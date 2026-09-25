@@ -1,0 +1,160 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Subprocess } from "bun";
+import { OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.ts";
+
+const ROOT = new URL("../..", import.meta.url).pathname;
+export const FAKE_PROVIDER = "fake";
+export const FAKE_MODEL = "fake-1";
+
+export interface Harness {
+	home: string;
+	agentDir: string;
+	workDir: string;
+	sessionDir: string;
+	fakeModelLog: string;
+	omo: OmoClient;
+	events: OmoEvent[];
+	waitForEvent(label: string, pred: (e: OmoEvent) => boolean, timeoutMs?: number): Promise<OmoEvent>;
+	fakeModelRequests(): { count: number; tools: string[] }[];
+	stop(): Promise<void>;
+}
+
+function freePort(): number {
+	const probe = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response() });
+	const port = probe.port as number;
+	probe.stop(true);
+	return port;
+}
+
+const readers: ReadableStreamDefaultReader<Uint8Array>[] = [];
+
+// Keeps draining both pipes for the life of the process (a full pipe would block omo) and resolves once `pattern` appears.
+// The bridge's omo child inherits these pipes, so stop() cancels the readers instead of waiting for every holder to exit.
+function waitForLine(proc: Subprocess<"ignore", "pipe", "pipe">, pattern: RegExp, label: string, timeoutMs: number): Promise<void> {
+	const decoder = new TextDecoder();
+	let seen = "";
+	const ready = Promise.withResolvers<void>();
+	const drain = async (stream: ReadableStream<Uint8Array>): Promise<void> => {
+		const reader = stream.getReader();
+		readers.push(reader);
+		for (;;) {
+			const { done, value } = await reader.read().catch(() => ({ done: true, value: undefined }));
+			if (done) return;
+			seen = (seen + decoder.decode(value)).slice(-20_000);
+			if (pattern.test(seen)) ready.resolve();
+		}
+	};
+	void Promise.all([drain(proc.stdout), drain(proc.stderr)]).then(() => ready.reject(new Error(`${label} exited before ready. output:\n${seen.slice(-2000)}`)));
+	const timer = setTimeout(() => ready.reject(new Error(`${label} not ready within ${timeoutMs}ms. output:\n${seen.slice(-2000)}`)), timeoutMs);
+	return ready.promise.finally(() => clearTimeout(timer));
+}
+
+export async function startHarness(): Promise<Harness> {
+	const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-contract-")));
+	const agentDir = join(home, "omo-agent");
+	const workDir = join(home, "work");
+	const sessionDir = join(agentDir, "sessions");
+	const fakeModelLog = join(home, "fake-model.jsonl");
+	for (const dir of [agentDir, workDir, sessionDir]) mkdirSync(dir, { recursive: true });
+
+	const modelPort = freePort();
+	writeFileSync(
+		join(agentDir, "models.json"),
+		JSON.stringify({
+			providers: {
+				[FAKE_PROVIDER]: { baseUrl: `http://127.0.0.1:${modelPort}/v1`, api: "openai-completions", apiKey: "fake", models: [{ id: FAKE_MODEL, reasoning: true }] },
+			},
+		}),
+	);
+	writeFileSync(join(agentDir, "settings.json"), JSON.stringify({ defaultProvider: FAKE_PROVIDER, defaultModel: FAKE_MODEL, permissionPreset: "read-only" }));
+
+	const procs: Subprocess<"ignore", "pipe", "pipe">[] = [];
+	let omo: OmoClient | null = null;
+	const stop = async (): Promise<void> => {
+		omo?.stop();
+		for (const p of procs.reverse()) {
+			p.kill("SIGTERM");
+			await p.exited;
+		}
+		for (const r of readers.splice(0)) await r.cancel().catch(() => {});
+		rmSync(home, { recursive: true, force: true });
+	};
+
+	try {
+		const fake = Bun.spawn(["bun", join(ROOT, "test/fixtures/fake-model.ts")], {
+			env: { ...process.env, FAKE_MODEL_PORT: String(modelPort), FAKE_MODEL_LOG: fakeModelLog },
+			stdin: "ignore",
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		procs.push(fake);
+		await waitForLine(fake, /fake model listening/, "fake model", 10_000);
+
+		const bridgePort = freePort();
+		const bridge = Bun.spawn(["bun", join(ROOT, "host/omo-bridge/bridge.ts")], {
+			env: { ...process.env, ZGW_HOME: home, ZGW_OMO_AGENT_DIR: agentDir, ZGW_OMO_PORT: String(bridgePort) },
+			stdin: "ignore",
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		procs.push(bridge);
+		await waitForLine(bridge, /omo bridge: ws:\/\//, "omo bridge", 90_000);
+
+		const events: OmoEvent[] = [];
+		const waiters: { pred: (e: OmoEvent) => boolean; resolve: (e: OmoEvent) => void }[] = [];
+		const token = readFileSync(join(home, "secrets", "omo-ws-token"), "utf8").trim();
+		const ready = Promise.withResolvers<void>();
+		omo = new OmoClient(`ws://127.0.0.1:${bridgePort}`, token, {
+			onEvent: (e) => {
+				events.push(e);
+				for (const w of [...waiters]) {
+					if (w.pred(e)) {
+						waiters.splice(waiters.indexOf(w), 1);
+						w.resolve(e);
+					}
+				}
+			},
+			onStatus: (s: OmoStatus, detail?: string) => {
+				if (s === "ready") ready.resolve();
+				else if (detail) ready.reject(new Error(`omo connect failed: ${detail}`));
+			},
+		});
+		omo.start();
+		await ready.promise;
+
+		const waitForEvent = (label: string, pred: (e: OmoEvent) => boolean, timeoutMs = 30_000): Promise<OmoEvent> => {
+			const hit = events.find(pred);
+			if (hit) return Promise.resolve(hit);
+			return new Promise((resolve, reject) => {
+				const timer = setTimeout(() => reject(new Error(`timeout waiting for ${label}; saw: ${events.map((e) => e.type).join(",")}`)), timeoutMs);
+				waiters.push({
+					pred,
+					resolve: (e) => {
+						clearTimeout(timer);
+						resolve(e);
+					},
+				});
+			});
+		};
+		const fakeModelRequests = () =>
+			(existsSync(fakeModelLog) ? readFileSync(fakeModelLog, "utf8") : "")
+				.trim()
+				.split("\n")
+				.filter(Boolean)
+				.map((l) => JSON.parse(l) as { count: number; tools: string[] });
+
+		return { home, agentDir, workDir, sessionDir, fakeModelLog, omo, events, waitForEvent, fakeModelRequests, stop };
+	} catch (error) {
+		await stop();
+		throw error;
+	}
+}
+
+export function installedVersions(): { omo: string; senpi: string } {
+	const out = Bun.spawnSync(["omo", "--version"]).stdout.toString();
+	const m = /omo\s+(\S+)\s+\(engine:\s*senpi\s+([^)\s]+)\)/.exec(out);
+	if (!m) throw new Error(`unrecognised omo --version output: ${out}`);
+	return { omo: m[1] as string, senpi: m[2] as string };
+}
