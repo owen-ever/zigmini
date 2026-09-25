@@ -18,6 +18,7 @@ export interface GatewayConfig {
 	ttsModel: string;
 	ttsLanguage: string;
 	ttsVoice: string | null;
+	ttsSummaryModels: string;
 	approvalTimeoutMs: number;
 }
 
@@ -47,6 +48,7 @@ export function loadConfig(): GatewayConfig {
 		ttsModel: env("ZGW_TTS_MODEL", "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16"),
 		ttsLanguage: env("ZGW_TTS_LANGUAGE", "korean"),
 		ttsVoice: process.env.ZGW_TTS_VOICE || null,
+		ttsSummaryModels: env("ZGW_TTS_SUMMARY_MODELS", "anthropic-subscription=claude-sonnet-5,chatgpt-subscription=gpt-6-luna-fast"),
 		approvalTimeoutMs: Number(env("ZGW_APPROVAL_TIMEOUT_MS", String(10 * 60 * 1000))),
 	};
 }
