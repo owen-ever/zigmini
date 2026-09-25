@@ -44,13 +44,64 @@ function send(obj) {
 	state.ws.send(JSON.stringify(obj));
 }
 
-function scrollToBottom() {
-	els.messages.scrollTop = els.messages.scrollHeight;
+const SCROLL_EDGE_PX = 4;
+const PINNED_SLACK_PX = 40;
+const scroll = { pinned: true, unread: false };
+const nav = { prev: $("nav-prev"), next: $("nav-next"), bottom: $("nav-bottom") };
+
+function distanceFromBottom() {
+	const m = els.messages;
+	return m.scrollHeight - m.scrollTop - m.clientHeight;
 }
+
+function updateScrollNav() {
+	const atBottom = distanceFromBottom() <= PINNED_SLACK_PX;
+	if (atBottom) scroll.unread = false;
+	nav.prev.disabled = els.messages.scrollTop <= SCROLL_EDGE_PX;
+	nav.next.disabled = distanceFromBottom() <= SCROLL_EDGE_PX;
+	nav.bottom.hidden = atBottom;
+	nav.bottom.textContent = scroll.unread ? "새 메시지 ↓" : "맨 아래 ↓";
+}
+
+function scrollToBottom(force = false) {
+	if (force) scroll.pinned = true;
+	if (scroll.pinned) els.messages.scrollTop = els.messages.scrollHeight;
+	else scroll.unread = true;
+	updateScrollNav();
+}
+
+function myRows() {
+	return [...els.messages.querySelectorAll(".msg.mine")];
+}
+
+els.messages.addEventListener("scroll", () => {
+	scroll.pinned = distanceFromBottom() <= PINNED_SLACK_PX;
+	updateScrollNav();
+});
+new ResizeObserver(() => {
+	if (scroll.pinned) els.messages.scrollTop = els.messages.scrollHeight;
+	updateScrollNav();
+}).observe(els.messages);
+nav.prev.onclick = () => {
+	const top = els.messages.scrollTop;
+	const target = myRows()
+		.filter((r) => r.offsetTop - 8 < top - SCROLL_EDGE_PX)
+		.at(-1);
+	els.messages.scrollTo({ top: target ? Math.max(0, target.offsetTop - 8) : 0, behavior: "smooth" });
+};
+nav.next.onclick = () => {
+	const top = els.messages.scrollTop;
+	const target = myRows().find((r) => r.offsetTop - 8 > top + SCROLL_EDGE_PX);
+	els.messages.scrollTo({ top: target ? target.offsetTop - 8 : els.messages.scrollHeight, behavior: "smooth" });
+};
+nav.bottom.onclick = () => {
+	scroll.pinned = true;
+	els.messages.scrollTo({ top: els.messages.scrollHeight, behavior: "smooth" });
+};
 
 function messageRow({ who, bot, ts, tag }) {
 	const row = document.createElement("div");
-	row.className = "msg";
+	row.className = bot ? "msg" : "msg mine";
 	const avatar = document.createElement("div");
 	avatar.className = `avatar ${bot ? "bot-avatar" : "me-avatar"}`;
 	avatar.textContent = bot ? "Z" : "자";
@@ -312,6 +363,7 @@ function selectConversation(id) {
 	els.title.textContent = conv ? conv.title : id;
 	els.thread.textContent = conv?.threadId ? `thread ${conv.threadId}` : "";
 	els.messages.innerHTML = "";
+	scroll.pinned = true;
 	state.liveItems.clear();
 	progressEls.clear();
 	renderConversations();
@@ -327,6 +379,7 @@ function applyHistory(events) {
 		else if (e.type !== "action.resolved") renderEvent(e, true);
 	}
 	for (const item of state.liveItems.values()) item.text.classList.remove("streaming");
+	scrollToBottom(true);
 }
 
 function recountPending(approvals) {
@@ -492,6 +545,7 @@ function sendText() {
 	if (!text) return;
 	els.input.value = "";
 	els.input.style.height = "";
+	scrollToBottom(true);
 	const command = parseOptionCommand(text);
 	if (command) {
 		void applyOptionCommand(command);
