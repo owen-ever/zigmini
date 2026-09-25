@@ -1,6 +1,58 @@
-node_modules
-data
+# 의존성 / 빌드 산출물 / 캐시
+node_modules/
+dist/
+build/
+coverage/
+.cache/
+.turbo/
+*.tsbuildinfo
+
+# Python (host/stt-server)
+__pycache__/
+*.py[cod]
+.venv/
+
+# macOS
+.DS_Store
+._*
+.AppleDouble
+.LSOverride
+.Spotlight-V100
+.Trashes
+.fseventsd
+.TemporaryItems
+.DocumentRevisions-V100
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+
+# 편집기
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.#*
+
+# 에이전트 실행 상태
+.omo/
+.omc/
+.pi/
+.claude/settings.local.json
+
+# 비밀값 / 환경 설정 (예시 파일만 커밋)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+secrets/
+
+# 로그 / 로컬 데이터
+*.log
+logs/
+data/
+tmp/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
-.omo
