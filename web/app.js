@@ -322,6 +322,7 @@ function applyHistory(events) {
 	const resolved = new Map();
 	for (const e of events) if (e.type === "action.resolved") resolved.set(e.data.actionId, e.data);
 	for (const e of events) {
+		if (e.type === "message.final") tts.lastText.set(e.conv, e.data.text);
 		if (e.type === "action.request") renderApproval(e.data, resolved.get(e.data.actionId) ?? null);
 		else if (e.type !== "action.resolved") renderEvent(e, true);
 	}
@@ -366,14 +367,17 @@ function onServerEvent(e) {
 			break;
 		}
 		case "message.final":
-			if (tts.enabled && e.conv === state.current) speak(e.data.text);
+			tts.lastText.set(e.conv, e.data.text);
+			break;
+		case "turn.completed":
+			if (tts.enabled && e.conv === state.current && tts.lastText.has(e.conv)) speakSummary(tts.lastText.get(e.conv));
 			break;
 	}
 	if (e.conv === state.current) renderEvent(e);
 }
 
 const TTS_KEY = "zgw.tts.enabled";
-const tts = { enabled: localStorage.getItem(TTS_KEY) === "1", queue: Promise.resolve(), audio: null };
+const tts = { enabled: localStorage.getItem(TTS_KEY) === "1", queue: Promise.resolve(), audio: null, lastText: new Map() };
 const ttsButton = $("toggle-tts");
 
 function renderTtsToggle() {
@@ -412,19 +416,20 @@ function playSpeech(url) {
 
 // 답변을 문장 묶음으로 나눠 조각마다 합성하고, 한 조각을 재생하는 동안 다음 조각을 미리 받아 둡니다.
 // (합성이 재생보다 빨라서 조각 사이가 끊기지 않고, 첫 소리가 전체 합성을 기다리지 않습니다.)
-function speak(text) {
+function speak(text, { force = false, maxChunks = Infinity } = {}) {
+	const active = () => force || tts.enabled;
 	tts.queue = tts.queue.then(async () => {
-		if (!tts.enabled) return;
+		if (!active()) return;
 		let next = null;
 		try {
-			const { chunks } = await (await postJson("/api/tts/chunks", { text })).json();
+			const chunks = (await (await postJson("/api/tts/chunks", { text })).json()).chunks.slice(0, maxChunks);
 			let index = 0;
 			next = chunks.length ? fetchSpeech(chunks[0]) : null;
-			while (next && tts.enabled) {
+			while (next && active()) {
 				const url = await next;
 				index += 1;
 				next = index < chunks.length ? fetchSpeech(chunks[index]) : null;
-				if (tts.enabled) await playSpeech(url);
+				if (active()) await playSpeech(url);
 				URL.revokeObjectURL(url);
 			}
 		} catch (err) {
@@ -432,6 +437,27 @@ function speak(text) {
 		}
 		next?.then(URL.revokeObjectURL, () => {});
 	});
+}
+
+async function speakSummary(text) {
+	try {
+		const { summary } = await (await postJson("/api/tts/summary", { text })).json();
+		devLog("in", { type: "tts.summary", data: { summary } });
+		speak(summary);
+	} catch (err) {
+		systemLine(`음성 요약 실패(${err instanceof Error ? err.message : err}), 앞부분만 읽습니다.`, true);
+		speak(text, { maxChunks: 2 });
+	}
+}
+
+function readLastInFull() {
+	const text = tts.lastText.get(state.current);
+	if (!text) {
+		systemLine("읽을 답변이 아직 없습니다.");
+		return;
+	}
+	if (tts.audio) tts.audio.pause();
+	speak(text, { force: true });
 }
 
 ttsButton.onclick = () => {
@@ -475,6 +501,10 @@ function sendText() {
 }
 
 async function applyOptionCommand(command) {
+	if (command.kind === "readFull") {
+		readLastInFull();
+		return;
+	}
 	if (command.kind === "set" && command.option === "tts" && tts.enabled !== command.value) ttsButton.onclick();
 	if (command.kind === "set" && command.option === "wake" && Boolean(wake.vad) !== command.value) await wakeButton.onclick();
 	systemLine(`옵션: 음성 답변 ${tts.enabled ? "켜짐" : "꺼짐"} · 호출어 ${wake.vad ? "켜짐" : "꺼짐"}`);

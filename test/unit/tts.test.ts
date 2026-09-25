@@ -72,6 +72,10 @@ test("splitForTts keeps the first chunk short so the first sound starts early", 
 	expect(splitForTts("가나 다라 마바 사아.", 100, 5)).toEqual(["가나 다라", "마바 사아."]);
 });
 
+test("speakableText skips the Ask/Now/Next status block but keeps other quotes", () => {
+	expect(speakableText("> Ask: 요청. For you: 결과.\n> Now: 없음. Next: 없음.\n\n**본문** 입니다.\n\n> 다른 인용")).toBe("본문 입니다. 다른 인용");
+});
+
 test("speakableText strips markdown and caps length", () => {
 	expect(speakableText("## 제목\n- **굵게** `code`\n```ts\nx()\n```\n[링크](http://a)")).toBe("제목 굵게 code 코드 생략. 링크");
 	expect(speakableText("가".repeat(20), 5)).toBe("가가가가가…");

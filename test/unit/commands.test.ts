@@ -10,6 +10,8 @@ test("parseOptionCommand turns short on/off phrases into option changes", () => 
 	expect(parseOptionCommand("호출어 대기 비활성화")).toEqual({ kind: "set", option: "wake", value: false });
 	expect(parseOptionCommand("/wake off")).toEqual({ kind: "set", option: "wake", value: false });
 	expect(parseOptionCommand("/옵션")).toEqual({ kind: "status" });
+	expect(parseOptionCommand("전체 읽어줘.")).toEqual({ kind: "readFull" });
+	expect(parseOptionCommand("/read")).toEqual({ kind: "readFull" });
 });
 
 test("parseOptionCommand leaves ordinary messages for the model", () => {

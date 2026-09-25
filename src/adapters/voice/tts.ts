@@ -127,6 +127,7 @@ export function concatWav(buffers: ArrayBuffer[]): ArrayBuffer {
 
 export function speakableText(markdown: string, maxChars = 1000): string {
 	const text = markdown
+		.replace(/^[ \t]{0,3}>[ \t]*Ask:.*(?:\n[ \t]{0,3}>.*)*/gm, "")
 		.replace(/```[\s\S]*?```/g, " 코드 생략. ")
 		.replace(/`([^`]*)`/g, "$1")
 		.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")

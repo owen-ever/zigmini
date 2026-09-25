@@ -6,6 +6,7 @@ import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/
 import { DialogGate } from "./approvals.ts";
 import { loadConfig } from "./config.ts";
 import { Hub } from "./hub.ts";
+import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { OmoClient } from "./omo/client.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, type Source } from "./protocol.ts";
 import { Store } from "./store.ts";
@@ -35,10 +36,21 @@ const hub = new Hub(
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
 const omo = new OmoClient(config.omoUrl, omoToken, {
-	onEvent: (e) => hub.onEvent(e),
-	onStatus: (s, d) => hub.onOmoStatus(s, d),
+	onEvent: (e) => {
+		summarizer.onEvent(e);
+		hub.onEvent(e);
+	},
+	onStatus: (s, d) => {
+		if (s !== "ready") summarizer.reset();
+		hub.onOmoStatus(s, d);
+	},
 });
 hub.attachOmo(omo);
+const summarizer = new SpeechSummarizer(omo, {
+	sessionDir: config.omoSessionDir,
+	cwd: config.omoCwd,
+	models: parseSummaryModels(config.ttsSummaryModels),
+});
 
 const WEB_SOURCE: Source = { channel: "web", adapter: "web-1" };
 
@@ -96,6 +108,16 @@ const server = Bun.serve({
 		}
 		if (url.pathname === "/api/health") {
 			return Response.json({ ok: true, omo: omo.currentStatus, stt: stt.name, tts: tts.name });
+		}
+		if (url.pathname === "/api/tts/summary" && req.method === "POST") {
+			const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
+			const text = typeof body?.text === "string" ? body.text.trim() : "";
+			if (!text) return Response.json({ error: "text_missing" }, { status: 400 });
+			try {
+				return Response.json({ summary: await summarizer.summarize(text) });
+			} catch (error) {
+				return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
+			}
 		}
 		if (url.pathname === "/api/tts/chunks" && req.method === "POST") {
 			const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
