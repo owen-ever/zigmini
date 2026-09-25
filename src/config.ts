@@ -1,0 +1,52 @@
+export interface GatewayConfig {
+	port: number;
+	host: string;
+	dataDir: string;
+	webDir: string;
+	omoUrl: string;
+	omoTokenFile: string;
+	omoCwd: string;
+	omoSessionDir: string;
+	omoPermissionPreset: string;
+	sttProvider: string;
+	sttBaseUrl: string;
+	sttTokenFile: string | null;
+	sttLanguage: string;
+	ttsProvider: string;
+	ttsBaseUrl: string;
+	ttsTokenFile: string | null;
+	ttsModel: string;
+	ttsLanguage: string;
+	ttsVoice: string | null;
+	approvalTimeoutMs: number;
+}
+
+function env(name: string, fallback: string): string {
+	const value = process.env[name];
+	return value === undefined || value === "" ? fallback : value;
+}
+
+export function loadConfig(): GatewayConfig {
+	return {
+		port: Number(env("ZGW_PORT", "8700")),
+		host: env("ZGW_HOST", "127.0.0.1"),
+		dataDir: env("ZGW_DATA_DIR", "./data"),
+		webDir: env("ZGW_WEB_DIR", new URL("../web", import.meta.url).pathname),
+		omoUrl: env("ZGW_OMO_URL", "ws://127.0.0.1:18990"),
+		omoTokenFile: env("ZGW_OMO_TOKEN_FILE", `${process.env.HOME}/.zigmini-gateway/secrets/omo-ws-token`),
+		omoCwd: env("ZGW_OMO_CWD", process.env.HOME ?? "/"),
+		omoSessionDir: env("ZGW_OMO_SESSION_DIR", `${process.env.HOME}/.zigmini-gateway/omo-agent/sessions`),
+		omoPermissionPreset: env("ZGW_OMO_PERMISSION_PRESET", "read-only"),
+		sttProvider: env("ZGW_STT_PROVIDER", "openai-compatible"),
+		sttBaseUrl: env("ZGW_STT_BASE_URL", "http://127.0.0.1:8787/v1"),
+		sttTokenFile: process.env.ZGW_STT_TOKEN_FILE || null,
+		sttLanguage: env("ZGW_STT_LANGUAGE", "ko"),
+		ttsProvider: env("ZGW_TTS_PROVIDER", "openai-compatible"),
+		ttsBaseUrl: env("ZGW_TTS_BASE_URL", "http://127.0.0.1:23244/v1"),
+		ttsTokenFile: process.env.ZGW_TTS_TOKEN_FILE || null,
+		ttsModel: env("ZGW_TTS_MODEL", "mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16"),
+		ttsLanguage: env("ZGW_TTS_LANGUAGE", "korean"),
+		ttsVoice: process.env.ZGW_TTS_VOICE || null,
+		approvalTimeoutMs: Number(env("ZGW_APPROVAL_TIMEOUT_MS", String(10 * 60 * 1000))),
+	};
+}

@@ -1,0 +1,169 @@
+import { readFileSync } from "node:fs";
+import { join, normalize } from "node:path";
+import type { ServerWebSocket } from "bun";
+import { createSttProvider } from "./adapters/voice/stt.ts";
+import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
+import { DialogGate } from "./approvals.ts";
+import { loadConfig } from "./config.ts";
+import { Hub } from "./hub.ts";
+import { OmoClient } from "./omo/client.ts";
+import { type ClientMessage, type Envelope, PROTOCOL_VERSION, type Source } from "./protocol.ts";
+import { Store } from "./store.ts";
+
+const config = loadConfig();
+const store = new Store(config.dataDir);
+const dialogs = new DialogGate(config.approvalTimeoutMs);
+const sttToken = config.sttTokenFile ? readFileSync(config.sttTokenFile, "utf8").trim() : null;
+const stt = createSttProvider(config.sttProvider, config.sttBaseUrl, sttToken);
+const tts = createTtsProvider(config.ttsProvider, {
+	baseUrl: config.ttsBaseUrl,
+	token: config.ttsTokenFile ? readFileSync(config.ttsTokenFile, "utf8").trim() : null,
+	model: config.ttsModel,
+	language: config.ttsLanguage,
+	voice: config.ttsVoice,
+});
+
+const TOPIC = "clients";
+let publish: (envelope: Envelope) => void = () => {};
+const hub = new Hub(
+	store,
+	dialogs,
+	stt,
+	{ cwd: config.omoCwd, sessionDir: config.omoSessionDir, permissionPreset: config.omoPermissionPreset, sttLanguage: config.sttLanguage },
+	(e) => publish(e),
+);
+
+const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
+const omo = new OmoClient(config.omoUrl, omoToken, {
+	onEvent: (e) => hub.onEvent(e),
+	onStatus: (s, d) => hub.onOmoStatus(s, d),
+});
+hub.attachOmo(omo);
+
+const WEB_SOURCE: Source = { channel: "web", adapter: "web-1" };
+
+function envelope(type: string, data: unknown, conv = "*"): string {
+	return JSON.stringify({ v: PROTOCOL_VERSION, id: `s${Date.now().toString(36)}`, ts: new Date().toISOString(), conv, type, data });
+}
+
+async function handleClient(ws: ServerWebSocket<unknown>, raw: string): Promise<void> {
+	let msg: ClientMessage;
+	try {
+		msg = JSON.parse(raw);
+	} catch {
+		ws.send(envelope("error", { message: "invalid_json" }));
+		return;
+	}
+	switch (msg.type) {
+		case "hello":
+			ws.send(envelope("state.snapshot", hub.snapshot()));
+			return;
+		case "history.get":
+			ws.send(envelope("history", { conv: msg.conv, events: hub.history(msg.conv) }, msg.conv));
+			return;
+		case "conversation.create":
+			hub.createConversation(msg.data.title);
+			return;
+		case "input.text":
+			await hub.sendText(msg.conv, msg.data.text, WEB_SOURCE, "owner");
+			return;
+		case "input.action":
+			if (!hub.answerAction(msg.data)) {
+				ws.send(envelope("error", { message: "approval_not_pending", actionId: msg.data.actionId }, msg.conv));
+			}
+			return;
+		case "input.interrupt":
+			await hub.interrupt(msg.conv).catch((e) => ws.send(envelope("error", { message: String(e) }, msg.conv)));
+			return;
+	}
+}
+
+async function serveStatic(pathname: string): Promise<Response> {
+	const rel = pathname === "/" ? "index.html" : pathname.slice(1);
+	const full = normalize(join(config.webDir, rel));
+	if (!full.startsWith(normalize(config.webDir))) return new Response("not found", { status: 404 });
+	const file = Bun.file(full);
+	return (await file.exists()) ? new Response(file, { headers: { "cache-control": "no-cache" } }) : new Response("not found", { status: 404 });
+}
+
+const server = Bun.serve({
+	port: config.port,
+	hostname: config.host,
+	async fetch(req, srv) {
+		const url = new URL(req.url);
+		if (url.pathname === "/ws") {
+			return srv.upgrade(req) ? undefined : new Response("upgrade failed", { status: 400 });
+		}
+		if (url.pathname === "/api/health") {
+			return Response.json({ ok: true, omo: omo.currentStatus, stt: stt.name, tts: tts.name });
+		}
+		if (url.pathname === "/api/tts/chunks" && req.method === "POST") {
+			const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
+			const text = typeof body?.text === "string" ? speakableText(body.text) : "";
+			return Response.json({ chunks: splitForTts(text, 200, 40) });
+		}
+		if (url.pathname === "/api/tts" && req.method === "POST") {
+			const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
+			const text = typeof body?.text === "string" ? speakableText(body.text) : "";
+			if (!text) return Response.json({ error: "text_missing" }, { status: 400 });
+			try {
+				const audio = await tts.synthesize(text);
+				return new Response(audio.body, { headers: { "content-type": audio.contentType } });
+			} catch (error) {
+				return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
+			}
+		}
+		if (url.pathname === "/api/transcribe" && req.method === "POST") {
+			const form = await req.formData();
+			const audio = form.get("audio");
+			if (!(audio instanceof Blob)) return Response.json({ error: "audio_missing" }, { status: 400 });
+			const prompt = form.get("prompt");
+			try {
+				const filename = audio instanceof File && audio.name ? audio.name : "voice.wav";
+				const text = await stt.transcribe(audio, { language: config.sttLanguage, filename, prompt: typeof prompt === "string" ? prompt : undefined });
+				console.log(`transcribe: ${JSON.stringify(text)}`);
+				return Response.json({ text });
+			} catch (error) {
+				return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
+			}
+		}
+		if (url.pathname === "/api/voice" && req.method === "POST") {
+			const conv = url.searchParams.get("conv") ?? "main";
+			const form = await req.formData();
+			const audio = form.get("audio");
+			if (!(audio instanceof Blob)) return Response.json({ error: "audio_missing" }, { status: 400 });
+			try {
+				const name = audio instanceof File && audio.name ? audio.name : "voice.webm";
+				const text = await hub.sendVoice(conv, audio, name, { ...WEB_SOURCE, device: "browser-mic" });
+				return Response.json({ text });
+			} catch (error) {
+				return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
+			}
+		}
+		return serveStatic(url.pathname);
+	},
+	websocket: {
+		open(ws) {
+			ws.subscribe(TOPIC);
+		},
+		message(ws, message) {
+			void handleClient(ws, String(message));
+		},
+	},
+});
+
+publish = (e) => {
+	server.publish(TOPIC, JSON.stringify(e));
+};
+
+omo.start();
+console.log(`zigmini-gateway listening on http://${config.host}:${config.port} (omo ${config.omoUrl})`);
+
+function shutdown(): void {
+	omo.stop();
+	server.stop();
+	store.close();
+	process.exit(0);
+}
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

@@ -1,0 +1,41 @@
+export const PROTOCOL_VERSION = 1;
+
+export type Channel = "web" | "app" | "home" | "hud" | "discord";
+export type Trust = "owner" | "owner-voice" | "unknown";
+
+export interface Source {
+	channel: Channel;
+	adapter: string;
+	device?: string;
+}
+
+export interface Envelope<T extends string = string, D = unknown> {
+	v: typeof PROTOCOL_VERSION;
+	id: string;
+	ts: string;
+	conv: string;
+	type: T;
+	data: D;
+}
+
+export interface ConversationInfo {
+	id: string;
+	title: string;
+	threadId: string | null;
+	createdAt: string;
+}
+
+export interface ActionAnswerData {
+	actionId: string;
+	value?: string;
+	confirmed?: boolean;
+	cancel?: boolean;
+}
+
+export type ClientMessage =
+	| { type: "hello"; data: { client: string; version: string } }
+	| { type: "history.get"; conv: string }
+	| { type: "conversation.create"; data: { title: string } }
+	| { type: "input.text"; conv: string; data: { text: string } }
+	| { type: "input.action"; conv: string; data: ActionAnswerData }
+	| { type: "input.interrupt"; conv: string; data: Record<string, never> };

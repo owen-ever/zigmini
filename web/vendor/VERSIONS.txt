@@ -1,0 +1,4 @@
+@ricky0123/vad-web 0.0.31 (ISC)
+onnxruntime-web 1.30.0 (MIT)
+marked 18.0.14 (MIT)
+dompurify 3.4.16 (MPL-2.0 OR Apache-2.0)

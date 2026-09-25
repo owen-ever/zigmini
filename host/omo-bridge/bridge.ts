@@ -1,0 +1,120 @@
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { dirname, join } from "node:path";
+import type { ServerWebSocket, Socket, Subprocess } from "bun";
+
+const home = process.env.ZGW_HOME ?? join(process.env.HOME ?? ".", ".zigmini-gateway");
+const agentDir = process.env.ZGW_OMO_AGENT_DIR ?? join(home, "omo-agent");
+const socketPath = process.env.ZGW_OMO_SOCKET ?? join(home, "run", "omo-rpc.sock");
+const tokenFile = process.env.ZGW_OMO_TOKEN_FILE ?? join(home, "secrets", "omo-ws-token");
+const port = Number(process.env.ZGW_OMO_PORT ?? 18990);
+// stop.sh / doctor.sh 가 이 파일의 PID만 골라 끕니다 (이름 매칭 pkill 은 bridge.ts 를 연 편집기까지 죽임).
+const pidFile = join(home, "run", "omo-bridge.pid");
+
+for (const dir of [agentDir, join(agentDir, "sessions"), dirname(socketPath), dirname(tokenFile), dirname(pidFile)]) {
+	mkdirSync(dir, { recursive: true, mode: 0o700 });
+}
+writeFileSync(pidFile, `${process.pid}\n`);
+if (!existsSync(tokenFile)) writeFileSync(tokenFile, randomBytes(32).toString("hex"), { mode: 0o600 });
+const token = readFileSync(tokenFile, "utf8").trim();
+const settingsFile = join(agentDir, "settings.json");
+if (!existsSync(settingsFile)) writeFileSync(settingsFile, `${JSON.stringify({ permissionPreset: "read-only" }, null, 2)}\n`);
+
+let shuttingDown = false;
+let restartDelayMs = 1000;
+
+function spawnOmo(): Subprocess {
+	if (existsSync(socketPath)) rmSync(socketPath);
+	const child = Bun.spawn(["omo", "--mode", "rpc", "--listen", `unix://${socketPath}`], {
+		cwd: process.env.HOME ?? home,
+		env: { ...process.env, OMO_CODING_AGENT_DIR: agentDir, SENPI_CODING_AGENT_DIR: agentDir },
+		stdout: "inherit",
+		stderr: "inherit",
+	});
+	const startedAt = Date.now();
+	void child.exited.then(async (code) => {
+		if (shuttingDown) return;
+		if (Date.now() - startedAt > 60_000) restartDelayMs = 1000;
+		console.error(`omo rpc host exited with ${code}; restarting in ${restartDelayMs}ms`);
+		await Bun.sleep(restartDelayMs);
+		restartDelayMs = Math.min(restartDelayMs * 2, 60_000);
+		if (!shuttingDown) omo = spawnOmo();
+	});
+	return child;
+}
+
+async function waitForSocket(child: Subprocess): Promise<void> {
+	for (let i = 0; i < 600; i++) {
+		if (existsSync(socketPath)) return;
+		if (child.exitCode !== null) throw new Error(`omo rpc host exited with ${child.exitCode}`);
+		await Bun.sleep(100);
+	}
+	throw new Error("omo rpc socket did not appear within 60s");
+}
+
+let omo = spawnOmo();
+await waitForSocket(omo);
+
+type Link = { upstream: Socket<undefined> | null; pending: string[]; buffer: string };
+
+const server = Bun.serve<Link>({
+	port,
+	hostname: "127.0.0.1",
+	fetch(req, srv) {
+		if (req.headers.get("authorization") !== `Bearer ${token}`) return new Response("unauthorized", { status: 401 });
+		if (req.headers.get("origin")) return new Response("forbidden", { status: 403 });
+		return srv.upgrade(req, { data: { upstream: null, pending: [], buffer: "" } })
+			? undefined
+			: new Response("upgrade required", { status: 426 });
+	},
+	websocket: {
+		async open(ws: ServerWebSocket<Link>) {
+			try {
+				ws.data.upstream = await Bun.connect({
+					unix: socketPath,
+					socket: {
+						data(_s, chunk) {
+							ws.data.buffer += new TextDecoder().decode(chunk);
+							let at = ws.data.buffer.indexOf("\n");
+							while (at >= 0) {
+								const line = ws.data.buffer.slice(0, at).replace(/\r$/, "");
+								ws.data.buffer = ws.data.buffer.slice(at + 1);
+								if (line) ws.send(line);
+								at = ws.data.buffer.indexOf("\n");
+							}
+						},
+						close() {
+							ws.close(1011, "omo disconnected");
+						},
+						error() {
+							ws.close(1011, "omo error");
+						},
+					},
+				});
+				for (const line of ws.data.pending.splice(0)) ws.data.upstream.write(`${line}\n`);
+			} catch {
+				ws.close(1011, "omo unavailable");
+			}
+		},
+		message(ws: ServerWebSocket<Link>, message) {
+			const line = String(message).replace(/\n/g, "");
+			if (ws.data.upstream) ws.data.upstream.write(`${line}\n`);
+			else ws.data.pending.push(line);
+		},
+		close(ws: ServerWebSocket<Link>) {
+			ws.data.upstream?.end();
+		},
+	},
+});
+
+console.log(`omo bridge: ws://127.0.0.1:${port} -> ${socketPath} (agent dir ${agentDir})`);
+
+function shutdown(): void {
+	shuttingDown = true;
+	server.stop(true);
+	omo.kill();
+	if (existsSync(pidFile) && readFileSync(pidFile, "utf8").trim() === String(process.pid)) rmSync(pidFile);
+	process.exit(0);
+}
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

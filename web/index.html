@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zigmini gateway</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app dev-hidden">
+  <nav class="rail">
+    <div class="rail-logo" title="zigmini">Z</div>
+  </nav>
+  <aside class="sidebar">
+    <header class="sidebar-head">
+      <span class="sidebar-title">zigmini</span>
+      <span class="badge" id="omo-status" title="omo app-server 연결 상태">omo</span>
+    </header>
+    <div class="sidebar-section">
+      <div class="section-label">
+        <span>대화</span>
+        <button class="icon-btn" id="new-conv" title="새 대화">+</button>
+      </div>
+      <ul class="conv-list" id="conv-list"></ul>
+    </div>
+    <footer class="sidebar-foot">
+      <div class="me">
+        <div class="avatar me-avatar">자</div>
+        <div>
+          <div class="me-name">자노</div>
+          <div class="me-sub" id="conn-status">연결 중</div>
+        </div>
+      </div>
+    </footer>
+  </aside>
+  <main class="chat">
+    <header class="chat-head">
+      <span class="hash">#</span>
+      <span id="conv-title">main</span>
+      <span class="chat-sub" id="conv-thread"></span>
+      <div class="chat-actions">
+        <button class="text-btn" id="toggle-wake" title="&quot;헤이 지그&quot;라고 부르면 받아 적어 입력창에 채우기" aria-pressed="false">호출어 꺼짐</button>
+        <button class="text-btn" id="toggle-tts" title="답변을 음성으로 읽기" aria-pressed="false">음성 답변 꺼짐</button>
+        <button class="text-btn" id="interrupt" title="진행 중인 작업 중단">중단</button>
+        <button class="text-btn" id="toggle-dev" title="이벤트 패널">이벤트</button>
+      </div>
+    </header>
+    <section class="messages" id="messages" aria-live="polite"></section>
+    <form class="composer" id="composer">
+      <button type="button" class="mic" id="mic" title="누르고 말하기 (다시 누르면 전송)">마이크</button>
+      <textarea id="input" rows="1" placeholder="메시지 보내기" title="Enter 전송, Shift+Enter 줄바꿈"></textarea>
+      <button type="submit" class="send" id="send">전송</button>
+    </form>
+  </main>
+  <aside class="dev" id="dev">
+    <header class="dev-head">
+      <span>이벤트</span>
+      <button class="text-btn" id="clear-dev">지우기</button>
+    </header>
+    <pre class="dev-log" id="dev-log"></pre>
+  </aside>
+</div>
+<script src="/vendor/marked.umd.js"></script>
+<script src="/vendor/purify.min.js"></script>
+<script src="/vendor/ort.wasm.min.js"></script>
+<script src="/vendor/vad.bundle.min.js"></script>
+<script src="/app.js" type="module"></script>
+</body>
+</html>

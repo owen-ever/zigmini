@@ -1,0 +1,22 @@
+services:
+  gateway:
+    build: .
+    image: zigmini-gateway:dev
+    ports:
+      - "127.0.0.1:${ZGW_WEB_PORT:-8700}:8700"
+    environment:
+      ZGW_OMO_URL: ws://host.docker.internal:${ZGW_OMO_PORT:-18990}
+      ZGW_OMO_TOKEN_FILE: /run/secrets/omo-ws-token
+      ZGW_OMO_CWD: ${ZGW_OMO_CWD:-${HOME}}
+      ZGW_OMO_SESSION_DIR: ${HOME}/.zigmini-gateway/omo-agent/sessions
+      ZGW_OMO_PERMISSION_PRESET: read-only
+      ZGW_STT_PROVIDER: openai-compatible
+      ZGW_STT_BASE_URL: http://host.docker.internal:${ZGW_STT_PORT:-8787}/v1
+      ZGW_STT_LANGUAGE: ko
+      ZGW_TTS_PROVIDER: openai-compatible
+      ZGW_TTS_BASE_URL: http://host.docker.internal:${ZGW_TTS_PORT:-23244}/v1
+      ZGW_TTS_LANGUAGE: korean
+    volumes:
+      - ${HOME}/.zigmini-gateway/gateway-data:/data
+      - ${HOME}/.zigmini-gateway/secrets/omo-ws-token:/run/secrets/omo-ws-token:ro
+    restart: unless-stopped
