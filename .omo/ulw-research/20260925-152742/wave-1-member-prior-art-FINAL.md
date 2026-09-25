@@ -1,0 +1,6 @@
+# prior-art FINAL (Fable) - digest
+Converged patterns: (1) one resident process owns channel creds; (2) deterministic session keys + owner 'main' session; (3) markdown memory SoT + derived index; (4) devices declare caps + pairing, server can push; (5) voice = separate realtime transport, control on gateway, realtime model delegates to agent loop; (6) reliability: idempotency, delivery ledger, circuit breaker, watchdog; (7) default-deny + pairing, loopback/tailnet only.
+Requirements from user's logs: provider backoff+fallback+visible degraded state; optional derived index; supervisor/watchdog; sessions retention; config in git validated at boot; Discord ack within window + dedupe by interaction id; single shared memory dir instead of cross-workspace paths.
+Designs: A single gateway thin nodes vs B split-plane bus. RECOMMEND A with 3 borrowings: voice pipeline as separate child process; delivery ledger + circuit breaker; canonical inbound/outbound envelope at adapter boundary.
+## EXPAND (verbatim ids)
+E1 OpenClaw sqlite migration + QMD removal; E2 OpenClaw protocol subpages; E3 Hermes session store/Relay; E4 Pipecat home assistant example; E5 HA long-term memory; E6 Letta local MemFS; E7 verify CVEs in NVD + Koi report; E8 openclaw.sqlite tables as schema checklist + user's agent-topology research.

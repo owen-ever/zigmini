@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zigmini 어시스턴트 통신 아키텍처 리서치</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--bg:#0b1016;--surface:#121a23;--text:#e6edf3;--muted:#9aa7b4;--rule:#243140;--accent:#38bdf8}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Pretendard,"Noto Sans KR",system-ui,sans-serif;line-height:1.72;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:960px;margin:0 auto;padding:48px 28px 96px}
+h1{font-size:2rem;line-height:1.3;margin:0 0 8px}
+h2{font-size:1.4rem;margin:56px 0 14px;padding-top:14px;border-top:1px solid var(--rule);color:var(--text)}
+h3{font-size:1.1rem;margin:28px 0 8px;color:var(--accent)}
+p,li{font-size:1rem}
+.lede{color:var(--muted);margin:0 0 24px}
+a{color:var(--accent)}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em;background:var(--surface);padding:1px 5px;border-radius:4px}
+.cite{color:var(--muted);font-size:.85em}
+.tag{display:inline-block;font-size:.72em;padding:0 6px;border:1px solid var(--rule);border-radius:4px;color:var(--muted);margin-left:4px}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:18px 22px;margin:16px 0}
+.card h3{margin-top:0}
+figure{margin:24px 0;background:var(--surface);border:1px solid var(--rule);border-radius:10px;padding:14px}
+figure .frame{width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+figure .frame.tall{aspect-ratio:12/7}
+figure img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+figure .frame a{display:flex;width:100%;height:100%;align-items:center;justify-content:center}
+figcaption{color:var(--muted);font-size:.85rem;margin-top:10px}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:.92rem}
+th,td{border-bottom:1px solid var(--rule);padding:8px 10px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600}
+.table-wrap{overflow-x:auto}
+ol.sources li{font-size:.86rem;color:var(--muted);margin:4px 0}
+@media (max-width:640px){main{padding:28px 16px 64px}h1{font-size:1.5rem}h2{font-size:1.2rem}}
+</style>
+</head>
+<body>
+<main>
+<h1>zigmini 어시스턴트 통신 아키텍처 리서치</h1>
+<p class="lede">자비스 역할을 하는 개인 AI 어시스턴트 zigmini를 두고, 경험과 지식이 쌓인 두뇌(zigmini 뱅크)와 아이언맨 슈트 같은 실행 코어(omo)에 무엇으로 어떻게 말을 걸지 정리한 보고서입니다. 조사일 2026-09-25, 대상 기기 MacBook M4 Pro.</p>
+
+<section id="summary">
+<h2>요약</h2>
+<div class="card">
+<h3>결론</h3>
+<ul>
+<li>흐름은 <strong>클라이언트 → 어댑터(Docker) → omo(네이티브) ↔ zigmini 뱅크(네이티브)</strong>입니다. 어댑터가 모든 채널을 받아 한 사람의 대화로 모으고, 지식은 zigmini의 omo 확장과 MCP로 omo에 들어갑니다 <span class="cite">[S166][S167]</span>.</li>
+<li>외부는 지금 <strong>Discord DM 봇</strong>(텍스트, 승인 버튼, 음성 메시지)으로 시작하고, 전용 앱은 <strong>네이티브 iOS + WebRTC + Tailscale</strong>로 갑니다 <span class="cite">[S5][S81][S116][S121]</span>.</li>
+<li>집에서도 <strong>같은 앱을 마이크와 스피커로</strong> 쓰면 집과 외부의 차이가 "네트워크 경로"와 "부르는 방식(웨이크워드 대 누르고 말하기)" 두 가지로 줄어듭니다 <span class="cite">[S28][S76]</span>.</li>
+<li>음성은 <strong>로컬 우선</strong>입니다. 이미 켜 둔 mlx-serve의 Qwen3-TTS가 한국어를 실시간의 2.4배 속도로 읽었고 <span class="tag">MEASURED</span>, MLX Whisper는 한국어를 실시간의 15배 속도로 받아 적었습니다 <span class="tag">MEASURED</span>.</li>
+<li>omo는 외부에서 조종할 수 있지만 <strong>기본값이 "승인 없음, 샌드박스 없음"</strong>입니다. 위험 등급 판단과 승인은 어댑터가 맡고, omo는 read-only 프리셋으로 두고 별도 macOS 사용자로 격리합니다 <span class="cite">[S1][S2][S128]</span>.</li>
+<li>음성 STT/TTS는 어댑터 안의 <strong>교체 가능한 제공자</strong>입니다. 기본은 로컬 mlx, 필요하면 Edge나 OpenAI로 설정만 바꿉니다. 같은 구조를 회사 PC에 회사 프로필로 올릴 수 있습니다 <span class="cite">[S114]</span>.</li>
+<li>데이터는 <strong>JARVIS_HOME 한 폴더</strong>에 원본(마크다운 기억, JSONL 이벤트, SQLite 상태)만 두고 인덱스는 언제든 다시 만들 수 있게 해 두면, 내보내기와 재설치가 파일 복사 수준이 됩니다. 실행 중 백업과 세션 이식은 직접 실행해 확인했습니다 <span class="tag">MEASURED</span>.</li>
+</ul>
+</div>
+</section>
+
+<section id="architecture">
+<h2>권장 아키텍처</h2>
+<p>이 프로젝트의 어시스턴트 이름은 <strong>zigmini</strong>입니다. "자비스"는 이름이 아니라 역할이고, 그 역할의 본질은 경험과 지식이 쌓인 두뇌라서 지식 뱅크 저장소 이름을 zigmini로 지었습니다. 그래서 전체 구조는 zigmini 뱅크(두뇌)를 중심에 두고, 실제 일은 omo(실행 코어)가 하며, 사람과의 접점은 어댑터가 맡는 세 층입니다. OpenClaw는 사용하지 않습니다.</p>
+<figure>
+<div class="frame" style="aspect-ratio:960/600"><a href="assets/diagram-architecture.svg"><img src="assets/diagram-architecture.svg" alt="클라이언트, 어댑터, omo, zigmini 뱅크의 연결 흐름"></a></div>
+<figcaption>그림 1(누르면 크게 보기). 클라이언트 → 어댑터(Docker) → omo(네이티브) ↔ zigmini 뱅크(네이티브). 지식은 zigmini의 omo 확장과 MCP로 omo에 들어가고, 음성 추론은 호스트의 mlx-serve가 하며 어댑터는 <code>host.docker.internal</code>로 호출합니다. 근거: zigmini 문서 [S166][S167][S168], omo 실행 검증 [S1].</figcaption>
+</figure>
+<div class="table-wrap"><table>
+<tr><th>층</th><th>구성 요소</th><th>실행 위치</th><th>역할</th></tr>
+<tr><td>클라이언트</td><td>Discord DM, iOS 앱(추후), Mac 메뉴바 앱(집 마이크·카메라), HUD, 회사 채널(추후)</td><td>각 기기</td><td>사람이 만지는 접점. 마이크와 카메라는 macOS 권한 때문에 서명된 앱이 잡음 <span class="cite">[S153]</span></td></tr>
+<tr><td>어댑터</td><td>채널 플러그인, 클라이언트 인증, 세션 라우팅과 이벤트 로그, 승인 게이트, 음성 제공자 레지스트리, omo 연결</td><td>Docker</td><td>클라이언트와 omo 사이의 유일한 연결고리. 채널과 음성 제공자를 설정으로 교체하고, omo의 승인 요청을 사용자 버튼으로 중계 <span class="cite">[S1][S114]</span></td></tr>
+<tr><td>실행 코어</td><td>omo app-server</td><td>Mac 네이티브</td><td>요청을 실제 행동으로 수행. zigmini 확장이 붙어 있어 시작할 때 지식을 받고, 끝나면 배운 것을 돌려줌 <span class="cite">[S167]</span></td></tr>
+<tr><td>두뇌</td><td>zigmini 뱅크</td><td>Mac 네이티브(launchd)</td><td>기억, 아이덴티티, 도메인 지식의 정본. 변경은 요청과 검토를 거쳐서만 반영 <span class="cite">[S166][S168]</span></td></tr>
+<tr><td>로컬 추론</td><td>mlx-serve(TTS, LLM), MLX Whisper(STT)</td><td>Mac 네이티브</td><td>Metal GPU가 필요해 도커 밖에서 실행. 어댑터는 HTTP로 호출 <span class="tag">MEASURED</span></td></tr>
+</table></div>
+<div class="card"><h3>왜 zigmini가 omo 앞이 아니라 옆인가</h3>
+<p>zigmini 문서는 zigmini를 "모델 프록시가 아닌 뱅크 전담 에이전트"로 정의합니다. 외부 도구는 승인된 지식을 읽고 변경을 요청하는 두 가지만 합니다 <span class="cite">[S166][S167]</span>. 지식을 omo에 넣는 일은 zigmini의 omo 확장이 senpi 공개 훅으로 처리하므로, 요청이 zigmini를 거쳐 omo로 가지 않아도 됩니다. 그래서 LLM을 두 번 거치지 않고, zigmini가 멈춰도 omo는 지식 없이 계속 동작하며, 승인 요청은 omo에서 어댑터로 곧바로 갑니다.</p></div>
+<p>어댑터가 zigmini에 직접 붙는 경우는 두 가지뿐입니다. 아이덴티티 승인 같은 owner 작업, 그리고 omo를 깨우지 않는 가벼운 기억 조회입니다. zigmini는 <code>127.0.0.1</code> 임시 포트에서만 받고 브라우저 Origin 요청을 거절하므로 <span class="cite">[S168]</span>, owner 작업은 호스트의 <code>zigmini</code> CLI로 하는 편이 단순합니다.</p>
+</section>
+
+<section id="remote">
+<h2>외부 채널: Discord와 전용 앱</h2>
+<h3>Discord로 시작할 때 알아둘 제약</h3>
+<ul>
+<li>봇 DM은 특권 인텐트(MESSAGE_CONTENT) 없이도 메시지 내용을 받습니다. 개인 서버와 스레드로 가면 개발자 포털에서 켜기만 하면 됩니다 <span class="cite">[S4]</span>.</li>
+<li>버튼 같은 상호작용에는 3초 안에 1차 응답을 보내야 하고, 이후 수정은 15분까지만 됩니다. 오래 걸리는 omo 작업은 즉시 "처리 중"으로 응답하고 결과는 새 메시지로 보내야 합니다 <span class="cite">[S5]</span>. 이전 OpenClaw에서 "이미 응답함" 오류가 932건 쌓였던 지점입니다 <span class="cite">[S165]</span>.</li>
+<li>메시지는 2000자, 파일은 2026-09-03부터 봇도 20 MiB까지입니다 <span class="cite">[S82]</span>. 스트리밍은 메시지 수정을 1초 이상 간격으로 모아서 합니다. 공식 문서에 수정 횟수 한도는 없고 헤더 기반 제한만 있습니다 <span class="cite">[S83]</span>.</li>
+<li>음성 채널은 2026년 3월부터 종단 간 암호화(DAVE)만 지원합니다 <span class="cite">[S6]</span>. 봇 음성 수신은 JS 라이브러리 0.19.2에서 고쳐졌지만 [S147] Discord가 문서화하지 않은 기능이고, 참가자가 바뀌어 키가 갱신될 때 조용히 먹통이 되는 문제가 아직 해결되지 않았습니다 [S148]. 파이썬 쪽은 여전히 깨져 있습니다 <span class="cite">[S8]</span>. 그래서 1단계 외부 음성은 <strong>음성 메시지</strong>로 받고, 음성 채널은 30분 soak 테스트를 통과하면 켭니다. 음성 메시지는 문서화되어 있고 봇도 보내고 받을 수 있습니다 <span class="cite">[S81]</span>.</li>
+</ul>
+<h3>다른 메신저는</h3>
+<div class="table-wrap"><table>
+<tr><th>채널</th><th>판단</th><th>근거</th></tr>
+<tr><td>Telegram</td><td>가장 싼 예비 채널. 음성 노트 양방향, 토픽으로 작업별 스레드</td><td><span class="cite">[S102][S103]</span></td></tr>
+<tr><td>iMessage (imsg + zigmini 전용 Apple ID)</td><td>Siri, 워치, 카플레이로 말 걸 수 있어 외부 체감이 집과 가장 비슷함. 약관 회색 지대이고 macOS 업데이트에 약함</td><td><span class="cite">[S108][S109]</span></td></tr>
+<tr><td>KakaoTalk</td><td>개인 봇이 메시지를 받을 수 없음(보내기만 가능)</td><td><span class="cite">[S110]</span></td></tr>
+<tr><td>Slack, Signal</td><td>음성 불가 또는 비공식 클라이언트라 제외</td><td><span class="cite">[S104][S106]</span></td></tr>
+</table></div>
+<h3>전용 앱</h3>
+<ul>
+<li>음성과 영상은 WebRTC, 텍스트와 승인과 상태는 WebSocket으로 나눕니다. 모바일 음성을 WebSocket PCM으로 보내지 않습니다 <span class="cite">[S56][S117]</span>.</li>
+<li>외부 음성은 네이티브 iOS 앱(LiveKit 또는 Pipecat SDK)이어야 합니다. iOS 웹앱은 홈 화면에 설치해야 푸시가 오고, 통화형 호출이나 잠금화면 활동 표시를 못 합니다 <span class="cite">[S120][S119]</span>. PWA는 집 벽걸이 HUD용으로 씁니다.</li>
+<li>잠금화면 Live Activity로 "작업 진행 중, 승인 필요"를 띄우는 것이 외부에서 HUD를 대신하는 가장 싼 방법입니다 <span class="cite">[S118]</span>.</li>
+<li>집 Mac 접속은 Tailscale을 씁니다. 공개 포트 없이 UDP가 직접 통해 WebRTC에 맞습니다. Cloudflare Tunnel은 HTTP와 WebSocket만 되므로 공개가 꼭 필요한 웹훅에만 씁니다 <span class="cite">[S121][S122][S124][S125]</span>.</li>
+</ul>
+</section>
+
+<section id="actor">
+<h2>두뇌와 실행 코어: zigmini와 omo</h2>
+<p>요청이 들어오면 어댑터는 omo에 작업을 넘기고, omo는 zigmini 뱅크의 지식을 받아 실행합니다. 지식이 omo로 가는 길은 세 가지이고, 모두 zigmini가 이미 제공하는 표준 방식입니다 <span class="cite">[S167]</span>.</p>
+<div class="table-wrap"><table>
+<tr><th>시점</th><th>방식</th><th>내용</th></tr>
+<tr><td>작업 시작</td><td>zigmini omo 확장의 <code>before_agent_start</code>, <code>context</code> 훅</td><td>승인된 지식을 <code>zigmini-context</code> 메시지로 주입(최대 32KiB). 기존 시스템 프롬프트는 건드리지 않음</td></tr>
+<tr><td>작업 중</td><td>MCP 도구 6개(<code>zigmini_query</code>, <code>zigmini_context</code>, <code>zigmini_read</code>, <code>zigmini_propose</code> 등)</td><td>omo가 필요할 때 추가 지식을 조회하거나 변경을 요청</td></tr>
+<tr><td>작업 종료</td><td>확장의 <code>agent_settled</code> 훅</td><td>작업 결과를 관찰로 제출. zigmini가 검토한 뒤 기억으로 반영</td></tr>
+</table></div>
+<p>연결 설정은 <code>zigmini integrations install --tool omo</code>가 omo의 settings.json과 mcp.json에 병합합니다. 확장은 <code>ZIGMINI_HOME</code>, <code>ZIGMINI_SCOPE</code>, <code>ZIGMINI_CONNECTION</code>을 omo 프로세스 환경에서 읽으므로, launchd로 omo app-server를 띄울 때 이 값을 넣어 줘야 합니다 <span class="cite">[S167]</span>.</p>
+<h3>omo 쪽 확인 결과</h3>
+<div class="table-wrap"><table>
+<tr><th>항목</th><th>확인 결과</th><th>방법</th></tr>
+<tr><td>외부 제어</td><td>stdio JSON-RPC로 initialize, thread/start 동작. 파일시스템 직접 API는 의도적으로 막혀 있음(-32601)</td><td>직접 실행 <span class="tag">MEASURED</span></td></tr>
+<tr><td>기본 권한</td><td><code>approval_policy: never</code>, <code>danger-full-access</code>. 기본 프리셋이 full-access라 승인 요청이 오지 않음</td><td>직접 실행 + 문서 <span class="cite">[S2]</span></td></tr>
+<tr><td>승인 요청</td><td>프리셋을 read-only나 ask로 두면 <code>item/commandExecution/requestApproval</code>이 어댑터로 오고, <code>{id, result:{decision}}</code>로 답함. 거절 이유는 모델에게 피드백으로 전달</td><td>소스 교차 확인 + 상위 문서 <span class="cite">[S143]</span></td></tr>
+<tr><td>프리셋 설정 위치</td><td>app-server는 인자를 3개만 받아서 settings.json에 넣어야 함. workspace 프리셋은 bash와 편집을 자동 허용하므로 부적합</td><td>소스 확인</td></tr>
+<tr><td>세션 저장 위치와 이식</td><td><code>OMO_CODING_AGENT_SESSION_DIR</code>만 적용됨. 세션 JSONL을 다른 폴더로 옮겨도 목록 조회와 재개 성공</td><td>직접 실행 <span class="tag">MEASURED</span></td></tr>
+<tr><td>실시간 음성</td><td><code>thread/realtime/*</code> 미구현(-32601). 음성은 어댑터의 음성 제공자가 처리</td><td>직접 실행 <span class="tag">MEASURED</span></td></tr>
+</table></div>
+<p>Discord 연결은 이렇게 대응시킵니다. turn/started는 "작업 중" 표시, 답변 조각은 1초 간격 메시지 수정, 명령 실행은 도구 카드, 파일 변경은 diff 첨부, 승인 요청은 버튼, 질문은 선택 메뉴, 완료는 최종 상태로 보냅니다. app-server 승인에는 서버 쪽 시간 제한이 없으므로 어댑터가 15분 안에 기한을 정하고, 기한이 지나면 이유와 함께 거절합니다 <span class="cite">[S5]</span>.</p>
+<h3>아직 확인하지 않은 것</h3>
+<ul>
+<li><code>omo app-server</code>는 omo 플러그인 없이 뜹니다. zigmini 확장이 settings.json 경로로 app-server에서도 로드되는지는 실제로 붙여 봐야 합니다. 안 되면 플러그인이 실린 <code>omo daemon</code>(네이티브 RPC)으로 붙습니다.</li>
+<li>zigmini는 senpi 2026.9.8에 패치를 걸어 검증했고, 설치된 omo의 senpi는 2026.9.24-3입니다. 훅 동작을 확인해야 합니다 <span class="cite">[S166]</span>.</li>
+<li>도커 안의 어댑터에서 호스트의 omo app-server(루프백, 토큰 인증)에 붙는 경로는 런타임마다 달라 테스트가 필요합니다.</li>
+</ul>
+</section>
+
+<section id="home">
+<h2>집 인터페이스: 음성과 카메라</h2>
+<h3>음성은 로컬 우선</h3>
+<figure>
+<div class="frame" style="aspect-ratio:720/222"><a href="assets/chart-m4pro-speed.svg"><img src="assets/chart-m4pro-speed.svg" alt="M4 Pro에서 측정한 한국어 STT와 TTS 처리 속도"></a></div>
+<figcaption>그림 2. 이 Mac에서 직접 잰 한국어 처리 속도(웜 상태). 실시간 대비 MLX Whisper 15배, Supertonic 3 6.1배, mlx-serve Qwen3-TTS 2.4배. 모두 MEASURED, 합성 음성 기준.</figcaption>
+</figure>
+<ul>
+<li><strong>TTS:</strong> 이미 켜 둔 mlx-serve(포트 23244)의 Qwen3-TTS 1.7B가 OpenAI 호환 <code>/v1/audio/speech</code>로 한국어를 읽습니다. 8.9초 음성에 약 3.6초가 걸립니다 <span class="tag">MEASURED</span>. <code>stream</code> 옵션은 진행 상황만 보내고 음성은 끝에 통째로 오므로 문장 단위로 끊어 요청합니다. 형식 지정을 무시하고 항상 WAV를 주므로 음성 메시지용 OGG/Opus 변환이 필요합니다 <span class="tag">MEASURED</span>. 빠른 예비로 Supertonic 3(MIT, 저장소는 보관 상태)가 있습니다 <span class="cite">[S60]</span>.</li>
+<li><strong>음성은 어댑터가 맡습니다:</strong> omo app-server는 Codex의 실시간 음성 메서드(thread/realtime/*)를 구현하지 않습니다(-32601) <span class="tag">MEASURED</span>. 그래서 음성 인식과 합성은 어댑터의 음성 파이프라인이 하고, omo에는 텍스트만 넘깁니다.</li>
+<li><strong>STT:</strong> mlx-serve에는 STT가 없습니다(404). MLX whisper-large-v3-turbo가 7.9초 한국어를 0.53초에 받아 적었고, 차이는 "세 시"가 "3시"로 적힌 숫자 표기뿐이었습니다 <span class="tag">MEASURED</span>. 그래서 한국어 숫자 정규화 단계가 필요합니다.</li>
+<li><strong>한국어의 진짜 위험은 한영 혼용</strong>입니다. 모든 모델이 혼용 발화에서 오류가 3~13배 늘었습니다 <span class="cite">[S39]</span>. 개발 용어 사전과 정규화를 붙이고, 혼용이 심하면 클라우드 STT로 넘기는 선택지를 둡니다.</li>
+<li><strong>웨이크워드와 턴 감지:</strong> 한국어 커스텀 웨이크워드는 Porcupine이, 발화 끝 감지는 Pipecat Smart Turn v3나 LiveKit turn detector가 한국어를 지원합니다 <span class="cite">[S19][S23][S24]</span>. 웨이크워드는 Mac이 아니라 앱(클라이언트)에서 돌립니다.</li>
+<li><strong>참고 모델 Hermes:</strong> 로컬 Hermes Agent의 음성 구조(제공자 등록, 명령어 제공자, 로컬 모델 예열과 해제, 분할, 정규화, 음성 메시지 변환)를 그대로 참고합니다. 지금 설정은 STT가 영어(en)와 base 모델, TTS가 Edge 클라우드라 한국어 로컬 기준으로는 바꿔야 합니다 <span class="cite">[S114][S115]</span>.</li>
+</ul>
+<figure>
+<div class="frame" style="aspect-ratio:720/380"><a href="assets/chart-stt-hike.svg"><img src="assets/chart-stt-hike.svg" alt="HiKE 벤치마크의 한국어 CER과 한영 혼용 MER 비교"></a></div>
+<figcaption>그림 3. 한국어 단일 발화(CER)와 한영 혼용(MER) 오류율. 출처 HiKE, arXiv 2509.24613 Table 2 [S39]. MEASURED(제3자).</figcaption>
+</figure>
+<div class="card">
+<h3>외부 유료 음성 툴 (가능 여부와 레퍼런스만)</h3>
+<ul>
+<li>STT: OpenAI gpt-4o-transcribe, 분당 0.006달러, 제3자 한국어 측정에서 가장 정확 <span class="cite">[S39][S73]</span>. 한국어 대화체는 리턴제로(RTZR)와 네이버 클로바가 강함(벤더 측정) <span class="cite">[S58]</span>.</li>
+<li>TTS: ElevenLabs(한국어 지원, Flash v2.5는 숫자 정규화 기본 꺼짐) <span class="cite">[S64]</span>, OpenAI gpt-4o-mini-tts(한국어 가능, 목소리는 영어 최적화) <span class="cite">[S65]</span>.</li>
+<li>실시간 음성 대 음성: OpenAI gpt-realtime, Gemini Live(한국어 지원). 한국어 품질을 공개 측정한 자료가 없어 기본값이 아닌 전환 모드로만 둡니다 <span class="cite">[S72][S74]</span>.</li>
+</ul>
+</div>
+<h3>카메라와 센서</h3>
+<ul>
+<li>Home Assistant를 기기 허브, Frigate 0.17을 카메라 층으로 둡니다. Frigate는 Mac의 Neural Engine에서 사물 감지를 약 10ms에 합니다(문서 수치) <span class="cite">[S88][S90]</span>.</li>
+<li>두뇌에는 영상이 아니라 <strong>텍스트 이벤트</strong>만 갑니다. 이미지는 기록이 남는 <code>vlm.query</code> 한 경로로만 나가고, 카메라마다 로컬 전용인지 정합니다.</li>
+<li>VLM은 이벤트가 있을 때만 돌립니다. 클라우드로 1초마다 분석하면 카메라 한 대에 월 약 200달러, 이벤트 기반이면 1달러 미만입니다 <span class="tag">DERIVED</span> <span class="cite">[S91][S92]</span>. 로컬 3B VLM은 이미지 한 장에 약 3초였고 <span class="tag">MEASURED</span>, TTS가 올라간 상태에서 12B 비전 모델은 메모리 부족으로 거절됐습니다 <span class="tag">MEASURED</span>. 어떤 모델을 상주시킬지 예산이 필요합니다.</li>
+<li>방마다 두는 음성 장치(HA Voice PE 등)는 <code>wyoming_openai</code> 브리지로 mlx-serve TTS를 쓸 수 있습니다 <span class="cite">[S111][S94]</span>.</li>
+</ul>
+<figure>
+<div class="frame" style="aspect-ratio:720/222"><a href="assets/chart-vlm-cost.svg"><img src="assets/chart-vlm-cost.svg" alt="카메라 한 대당 클라우드 VLM 월 비용 추정"></a></div>
+<figcaption>그림 4. 카메라 1대당 클라우드 VLM 월 비용. DERIVED: 720p 한 장 약 516 입력 토큰(Gemini 2.5 Flash-Lite, 100만 토큰당 0.10달러)과 약 60 출력 토큰 기준. 이미지 토큰 규칙은 Gemini 문서 기준이며 이번에 다시 확인하지는 못했습니다. 단가가 2배 틀려도 결론은 같습니다. [S91][S92]</figcaption>
+</figure>
+</section>
+
+<section id="parity">
+<h2>집과 외부의 경험 차이 줄이기</h2>
+<ul>
+<li><strong>기억과 정체성은 하나:</strong> 모든 채널이 같은 기억과 대화 기록을 봅니다(OpenClaw main session, Letta 채널 바인딩) <span class="cite">[S48][S55]</span>. 다만 권한은 채널마다 다릅니다. 집 마이크는 누가 말하는지 확인할 수 없어서(TV, 손님) 음성에서 온 요청은 신뢰 등급을 낮추고, omo 작업은 작업마다 스레드를 따로 둡니다 <span class="cite">[S150]</span>.</li>
+<li><strong>클라이언트도 하나:</strong> 집에서도 같은 앱을 벽걸이 iPad나 거치한 폰으로 씁니다. 차이는 LAN과 Tailscale, 웨이크워드와 누르고 말하기뿐입니다.</li>
+<li><strong>목소리도 하나:</strong> 외부 음성 메시지 답장도 집과 같은 로컬 TTS 목소리로 만들어 보냅니다 <span class="cite">[S81][S102]</span>.</li>
+<li><strong>승인도 하나:</strong> 승인 요청은 같은 ID로 모든 화면에 뜨고, 먼저 누른 답이 채택되고 나머지 화면의 버튼은 사라집니다. 이전 OpenClaw의 "이미 응답함" 오류 932건을 막는 방식입니다 <span class="cite">[S165]</span>.</li>
+<li><strong>상태도 하나:</strong> 집 HUD와 외부 잠금화면 Live Activity가 같은 어댑터 이벤트를 구독합니다 <span class="cite">[S118]</span>.</li>
+</ul>
+</section>
+
+<section id="data">
+<h2>데이터 이동성과 재설치</h2>
+<div class="table-wrap"><table>
+<tr><th>폴더</th><th>내용</th><th>내보내기</th></tr>
+<tr><td><code>config/</code></td><td>어댑터 설정, 승인 정책, Brewfile, compose, launchd (git)</td><td>git</td></tr>
+<tr><td><code>memory/</code></td><td>SOUL, USER, MEMORY.md와 일자별 노트: 원본 기억 (git)</td><td>git</td></tr>
+<tr><td><code>events/</code></td><td>JSONL 이벤트 로그: 채널 입출력, 승인, 카메라 이벤트 텍스트</td><td>복사</td></tr>
+<tr><td><code>state/</code></td><td>SQLite WAL: 세션 라우팅, 전달 원장, 페어링</td><td>VACUUM INTO</td></tr>
+<tr><td><code>actor/</code></td><td>omo 전용 에이전트 폴더(프리셋 read-only)와 세션</td><td>복사</td></tr>
+<tr><td><code>media/</code></td><td>음성 메시지, 스냅샷 (보존 기간 적용)</td><td>선택</td></tr>
+<tr><td><code>cache/</code></td><td>검색·벡터 인덱스, 모델 캐시</td><td>제외, 재생성</td></tr>
+</table></div>
+<ul>
+<li>실행 중인 SQLite를 멈추지 않고 VACUUM INTO로 3번 떠도 모두 무결성 검사를 통과했습니다 <span class="tag">MEASURED</span> <span class="cite">[S68]</span>. 이전 OpenClaw는 백업하려면 게이트웨이를 멈춰야 했습니다.</li>
+<li>OpenClaw는 설정 곳곳에 <code>/Users/janos</code> 절대경로가 박혀 있어 재설치가 어려웠습니다 <span class="cite">[S165]</span>. JARVIS_HOME 하나를 기준으로 상대경로만 씁니다. omo 세션 폴더 이름과 메모리 식별자에도 경로가 들어가므로 새 Mac에서도 같은 사용자 이름과 경로를 유지합니다.</li>
+<li>OpenClaw의 파생 메모리 인덱스는 6.4GB까지 커졌고 FTS 모듈 오류가 4,619건 났습니다. 인덱스는 원본이 아니라 캐시로 다룹니다 <span class="cite">[S165]</span>.</li>
+<li>macOS 권한 함정: 마이크와 카메라 권한(TCC)은 앱의 코드 서명에 묶입니다. launchd로 띄운 서명 없는 python·node 프로세스는 마이크에서 무음을 받는 사례가 2026년에 여러 번 보고됐습니다 <span class="cite">[S153][S154][S155]</span>. 그래서 음성과 카메라 프로세스는 서명된 .app으로 만들고, 새 Mac에서는 권한을 다시 허용합니다. 파이썬 환경(mlx-serve 등)은 lockfile로 고정하고, 인덱스를 다시 만들 때 필요한 임베딩 모델 ID와 차원을 manifest에 기록합니다.</li>
+<li>재설치 순서: <code>brew bundle</code>로 패키지 설치 → config 저장소 복제 → 데이터 압축 풀기 → 비밀값 다시 로그인 → 인덱스 재생성. 모델 파일은 복사하지 않고 목록만 두고 다시 받습니다 <span class="cite">[S70]</span>.</li>
+</ul>
+</section>
+
+<section id="security">
+<h2>보안과 승인 단계</h2>
+<p>zigmini는 내 Mac의 데이터를 읽고, 웹과 메시지 같은 외부 내용을 받고, 밖으로 메시지를 보냅니다. 이 세 가지가 한데 모이면 프롬프트 인젝션 하나로 데이터가 새어 나갈 수 있습니다(lethal trifecta) <span class="cite">[S129]</span>. 게다가 omo는 샌드박스가 없고 기본값이 모두 허용입니다 <span class="cite">[S2]</span>. 그래서 보안 경계는 두뇌가 아니라 <strong>어댑터와 액터 정책</strong>에 둡니다 <span class="cite">[S128]</span>.</p>
+<h3>누가 말하는가: 소유자 한 명만</h3>
+<ul>
+<li>Discord 사용자 ID(스노플레이크)로 어댑터에서 먼저 거릅니다. 모델은 허용된 메시지만 봅니다. DM 전용 허용목록, <code>bot_public: false</code>, 사용자 설치 끄기, Discord 게이트웨이(WebSocket) 방식으로 들어오는 포트 없이 운영합니다 <span class="cite">[S141][S131][S132]</span>.</li>
+<li>모든 입력 봉투에 <code>principal</code>(채널과 사용자, 검증 여부)과 <code>taint</code>(외부 내용을 읽었는지)를 어댑터가 찍습니다. 두뇌는 이 값을 바꿀 수 없습니다.</li>
+</ul>
+<h3>어디서 들어오는가: 인터넷에 존재하지 않게</h3>
+<ul>
+<li>Tailscale Serve만이 서비스를 인터넷에서 아예 안 보이게 합니다. Cloudflare Tunnel은 인증 없이는 못 들어오지만 공개 주소가 생깁니다 <span class="cite">[S122][S136]</span>.</li>
+<li>새 tailnet은 기본 정책이 "모두 허용"이므로 zigmini 태그로만 접근하게 바꾸고, Mac의 키 만료(기본 180일)를 끕니다. 인증서를 켜면 기기 이름이 공개 로그에 남으니 평범한 이름을 씁니다 <span class="cite">[S133][S134][S135]</span>.</li>
+<li>OpenClaw는 2026년에 공개 노출된 게이트웨이가 수만 개였고, CVE-2026-25253(링크 하나로 토큰 유출)과 CVE-2026-35634(캔버스 인증 우회)가 NVD에 등록됐습니다 <span class="cite">[S29][S66][S30]</span>. 사용자의 이전 설치는 루프백 바인딩이라 노출군에는 없었습니다.</li>
+</ul>
+<h3>무엇을 해도 되는가: 위험 등급과 승인</h3>
+<div class="table-wrap"><table>
+<tr><th>등급</th><th>예</th><th>평소</th><th>외부 내용을 읽은 뒤(taint)</th></tr>
+<tr><td>T0 읽기</td><td>파일 읽기, 검색, 상태 조회</td><td>자동, 기록</td><td>자동, 기록</td></tr>
+<tr><td>T1 되돌릴 수 있음</td><td>작업 폴더 수정, 브랜치 커밋, 타이머</td><td>자동, 되돌림 정보 기록</td><td>승인</td></tr>
+<tr><td>T2 외부 영향</td><td>메시지·메일 발송, HTTP POST, 집 기기 조작, 결제</td><td>Discord 버튼 승인</td><td>승인 + 허용된 목적지만</td></tr>
+<tr><td>T3 되돌릴 수 없음</td><td>작업 폴더 밖 삭제, sudo, 허용목록·감사 로그 수정</td><td>승인 + 입력 확인 + 별도 경로 확인</td><td>거부</td></tr>
+</table></div>
+<ul>
+<li>등급은 액터 쪽에서 도구와 인자로 정합니다. 두뇌는 등급을 올릴 수만 있고 내릴 수 없습니다 <span class="cite">[S128]</span>. 승인할 수단이 없으면 거부로 끝납니다(OpenClaw의 askFallback deny와 같음) <span class="cite">[S130]</span>.</li>
+<li>승인 버튼은 한 번만 쓰는 ID, 소유자 ID 확인, 10분 만료, 3초 안에 지연 응답으로 처리합니다 <span class="cite">[S5]</span>. omo는 read-only 프리셋으로 두어 편집과 셸 실행마다 승인 요청이 어댑터로 오게 하고, 작업 폴더만 공유하는 별도 macOS 사용자로 실행합니다. 프리셋은 확인 절차일 뿐 샌드박스가 아니기 때문입니다 <span class="cite">[S2]</span>.</li>
+<li>감사 로그는 실행 전과 후에 추가만 되는 JSONL로 남기고, 어떤 도구도 이 로그에 쓸 수 없게 합니다.</li>
+</ul>
+<h3>비밀값: 재설치까지 고려해서</h3>
+<p>sops+age로 암호화한 파일을 config 저장소에 두고, 수신자를 두 개(이 Mac의 키, 1Password에 보관한 백업 키) 지정합니다. 실행은 <code>sops exec-env</code>로 해서 평문이 디스크에 남지 않게 합니다. Secure Enclave 전용 키만 쓰면 다른 Mac으로 옮길 수 없고, 키체인만 쓰는 방식은 저장소에서 재현되지 않아 재설치 목표에 맞지 않습니다 <span class="cite">[S137][S138][S139][S140]</span>. 유출이 의심되면 다시 암호화하지 말고 값을 교체합니다. git 기록에 예전 값이 남기 때문입니다.</p>
+</section>
+
+<section id="roadmap">
+<h2>준비물과 단계별 로드맵</h2>
+<ol>
+<li><span class="tag">ASSUMED</span> 기간은 혼자 저녁 시간에 작업한다고 가정한 추정입니다. <strong>1주차, 뼈대:</strong> JARVIS_HOME 만들기, 어댑터 뼈대(Discord DM 플러그인, 이벤트 로그, 승인 게이트), omo 전용 에이전트 폴더와 read-only 프리셋, app-server 연결, 승인 버튼 <span class="cite">[S1][S5]</span>.</li>
+<li><span class="tag">ASSUMED</span> <strong>2주차, 음성 메시지:</strong> Discord 음성 메시지 → MLX Whisper → 두뇌 → mlx-serve TTS → OGG 음성 메시지 답장. 한국어 숫자 정규화 <span class="cite">[S81][S100]</span>.</li>
+<li><span class="tag">ASSUMED</span> <strong>3~4주차, 집:</strong> 앱 없이 먼저 Mac 브라우저 HUD(zigmini-hud)에 어댑터 이벤트 연결. Home Assistant와 Frigate를 OrbStack으로 올리고 이벤트만 두뇌로 <span class="cite">[S88][S95]</span>.</li>
+<li><span class="tag">ASSUMED</span> <strong>판정 테스트(병행):</strong> zigmini 확장의 app-server 로드 확인, 사용자 목소리 200문장 STT 비교, Discord 음성 30분 soak, omo 인젝션 모의 공격 테스트, 서명된 음성 앱의 권한 유지 확인 <span class="cite">[S147][S153][S156]</span>.</li>
+<li><strong>이후, 전용 앱:</strong> iOS 앱(WebRTC 음성, 웨이크워드, Live Activity, Siri 단축어)을 Tailscale로 연결. 같은 앱을 집 벽걸이로도 사용.</li>
+</ol>
+</section>
+
+<section id="debate">
+<h2>반론 검토와 수정 기록</h2>
+<p>조사 결론을 별도의 반론 전담 작업자(skeptic)가 공격했고, 그 결과 아래를 고쳤습니다. 전체 기록은 debate-log.md에 있습니다.</p>
+<div class="table-wrap"><table>
+<tr><th>주장</th><th>반론</th><th>판정과 반영</th></tr>
+<tr><td>새 게이트웨이를 직접 만든다</td><td>인용한 OpenClaw CVE는 사용자 버전(2026.6.11) 이전에 고쳐졌고 [S152], QMD 제거는 한 줄 마이그레이션이며 [S149], OpenClaw는 이미 main session, DAVE 음성, Talk를 갖췄다</td><td>약화. "직접 만들기"를 기본값에서 내리고 두 가지 선택지(아래)와 판정 테스트로 바꿈</td></tr>
+<tr><td>대화 하나로 모은다</td><td>"하나"는 기억, LLM 문맥, 턴 대기열 세 가지가 섞인 말. OpenClaw도 기록은 공유하지만 권한은 채널별로 나눔 [S150]</td><td>약화. 기억은 하나, 신뢰 등급과 스레드는 채널별로 분리</td></tr>
+<tr><td>Discord 음성 수신이 깨졌다</td><td>@discordjs/voice 0.19.2에서 고쳐짐 [S147]. 남은 위험은 참가자가 바뀔 때 키가 갱신되며 조용히 먹통이 되는 문제 [S148]</td><td>반박됨(원래 표현 기준). 음성 채널은 30분 soak 테스트 후 쓸 수 있는 선택지로 유지</td></tr>
+<tr><td>omo 프리셋과 승인으로 막는다</td><td>프리셋은 확인 절차일 뿐 샌드박스가 아님. workspace 프리셋은 bash를 자동 허용 [S2]</td><td>사실은 유지, 대책 강화: omo를 별도 macOS 사용자로 돌리고 밖으로 나가는 트래픽 허용목록 적용</td></tr>
+<tr><td>한국어 STT 수치</td><td>FLEURS는 낭독 음성이고, 리턴제로 표는 2025-08-15 이후 갱신되지 않음 [S58][S156]</td><td>약화. 엔진은 사용자 목소리 200문장으로 직접 잰 뒤 확정</td></tr>
+<tr><td>로컬 파이프라인이 실시간 S2S보다 낫다</td><td>두뇌에 일을 넘기는 S2S는 Hermes와 OpenClaw가 이미 구현했다 [S115]</td><td>이유를 수정. 결론(로컬)은 사생활, 오프라인, 사용자 선호로 유지하고 S2S는 전환 모드로 남김</td></tr>
+<tr><td>재설치는 파일 복사로 된다</td><td>macOS 마이크·카메라 권한(TCC)은 코드 서명에 묶여 있어서, launchd로 띄운 서명 없는 프로세스는 소리를 못 받는다 [S153][S154][S155]</td><td>데이터 층은 유지, 재설치는 보강: 음성 프로세스는 서명된 .app, 파이썬 환경 lockfile, 임베딩 모델 목록</td></tr>
+<tr><td>실시간 음성을 omo로 넘긴다</td><td>직접 호출하니 thread/realtime/* 메서드가 -32601로 거부됨 <span class="tag">MEASURED</span></td><td>반박됨. 음성은 게이트웨이의 음성 파이프라인에서 처리</td></tr>
+<tr><td>Supertonic은 M4 Pro에서 167배</td><td>이 Mac에서 Supertonic 3를 재니 6.1배 <span class="tag">MEASURED</span></td><td>벤더 수치 대신 실측치를 씀</td></tr>
+</table></div>
+</section>
+
+<section id="gaps">
+<h2>남은 불확실성</h2>
+<ul>
+<li>실제 마이크, 소음, 한영 혼용 발화에서 로컬 STT의 한국어 정확도는 재지 않았습니다. 이번 측정은 합성 음성이고, 공개 수치도 낭독 음성 기준입니다 <span class="cite">[S39][S156]</span>.</li>
+<li>omo 승인 요청이 실제 턴에서 오가는 것은 소스와 상위 문서로만 확인했습니다 <span class="cite">[S143]</span>. 모델을 호출하려면 인증 토큰을 복사해야 해서 실행하지 않았습니다.</li>
+<li>Docker on Mac에서 Home Assistant 기기 자동 발견이 되는지는 확인하지 못했습니다. 공식 지원은 macOS에서 HAOS 가상머신뿐입니다 <span class="cite">[S99]</span>.</li>
+</ul>
+</section>
+
+<section id="sources">
+<h2>출처</h2>
+<ol class="sources"><li id="s1" value="1">[S1] local:omo · app-server protocol docs · primary · 접근 2026-09-25<br><span class="cite">file:///Users/janos/.local/lib/node_modules/omo-ai/node_modules/@code-yeongyu/senpi/docs/app-server.md</span></li>
+<li id="s2" value="2">[S2] local:omo · security posture · primary · 접근 2026-09-25<br><span class="cite">file:///Users/janos/.local/lib/node_modules/omo-ai/node_modules/@code-yeongyu/senpi/docs/security.md</span></li>
+<li id="s3" value="3">[S3] <a href="https://github.com/owen-ever/zigmini">github.com</a> · empty private repo · primary · 접근 2026-09-25<br><span class="cite">https://github.com/owen-ever/zigmini</span></li>
+<li id="s4" value="4">[S4] <a href="https://discord.com/developers/docs/events/gateway">discord.com</a> · privileged intents · primary · 접근 2026-09-25<br><span class="cite">https://discord.com/developers/docs/events/gateway</span></li>
+<li id="s5" value="5">[S5] <a href="https://discord.com/developers/docs/interactions/receiving-and-responding">discord.com</a> · 3s ack / 15-min token · primary · 접근 2026-09-25<br><span class="cite">https://discord.com/developers/docs/interactions/receiving-and-responding</span></li>
+<li id="s6" value="6">[S6] <a href="https://docs.discord.com/developers/topics/voice-connections">docs.discord.com</a> · DAVE E2EE mandatory from 2026-03 · primary · 접근 2026-09-25<br><span class="cite">https://docs.discord.com/developers/topics/voice-connections</span></li>
+<li id="s7" value="7">[S7] <a href="https://github.com/openclaw/openclaw/issues/24825">github.com</a> · discord voice receive broken by DAVE (OpenClaw) · secondary · 접근 2026-09-25<br><span class="cite">https://github.com/openclaw/openclaw/issues/24825</span></li>
+<li id="s8" value="8">[S8] <a href="https://github.com/imayhaveborkedit/discord-ext-voice-recv/issues/64">github.com</a> · py voice-recv cannot decrypt DAVE · secondary · 접근 2026-09-25<br><span class="cite">https://github.com/imayhaveborkedit/discord-ext-voice-recv/issues/64</span></li>
+<li id="s9" value="9">[S9] <a href="https://xhepi.dev/logs/discord-dave-voice-receive/">xhepi.dev</a> · field report: bot went silent after DAVE · secondary · 접근 2026-09-25<br><span class="cite">https://xhepi.dev/logs/discord-dave-voice-receive/</span></li>
+<li id="s10" value="10">[S10] <a href="https://github.com/supertone-oss-archive/supertonic">github.com</a> · Supertonic on-device TTS · primary · 접근 2026-09-25<br><span class="cite">https://github.com/supertone-oss-archive/supertonic</span></li>
+<li id="s11" value="11">[S11] <a href="https://supertonic3.github.io/">supertonic3.github.io</a> · Supertonic 3, 31 langs · primary · 접근 2026-09-25<br><span class="cite">https://supertonic3.github.io/</span></li>
+<li id="s12" value="12">[S12] <a href="https://developer.apple.com/documentation/speech/speechtranscriber">developer.apple.com</a> · SpeechTranscriber · primary · 접근 2026-09-25<br><span class="cite">https://developer.apple.com/documentation/speech/speechtranscriber</span></li>
+<li id="s13" value="13">[S13] <a href="https://huggingface.co/ghost613/whisper-large-v3-turbo-korean">huggingface.co</a> · Korean fine-tune WER · secondary · 접근 2026-09-25<br><span class="cite">https://huggingface.co/ghost613/whisper-large-v3-turbo-korean</span></li>
+<li id="s14" value="14">[S14] <a href="https://mz-moonzoo.tistory.com/133">tistory.com</a> · Korean call data Qwen3-ASR vs whisper · secondary · 접근 2026-09-25<br><span class="cite">https://mz-moonzoo.tistory.com/133</span></li>
+<li id="s15" value="15">[S15] <a href="https://github.com/SecureNeural/openclaw-threat-intel/blob/main/docs/findings/exposures/mass-exposed-openclaw-instances-2026-02.md">github.com</a> · OpenClaw exposures · secondary · 접근 2026-09-25<br><span class="cite">https://github.com/SecureNeural/openclaw-threat-intel/blob/main/docs/findings/exposures/mass-exposed-openclaw-instances-2026-02.md</span></li>
+<li id="s16" value="16">[S16] <a href="https://openclawpulse.com/openclaw-security-guide-2026/">openclawpulse.com</a> · OpenClaw CVEs · secondary · 접근 2026-09-25<br><span class="cite">https://openclawpulse.com/openclaw-security-guide-2026/</span></li>
+<li id="s17" value="17">[S17] <a href="https://www.home-assistant.io/blog/2025/10/22/voice-chapter-11/">home-assistant.io</a> · multi wake word · primary · 접근 2026-09-25<br><span class="cite">https://www.home-assistant.io/blog/2025/10/22/voice-chapter-11/</span></li>
+<li id="s18" value="18">[S18] <a href="https://techfuelhq.com/networking/tailscale-vs-cloudflare-tunnel-2026/">techfuelhq.com</a> · tailscale vs CF · secondary · 접근 2026-09-25<br><span class="cite">https://techfuelhq.com/networking/tailscale-vs-cloudflare-tunnel-2026/</span></li>
+<li id="s19" value="19">[S19] <a href="https://github.com/Picovoice/porcupine">github.com</a> · Porcupine Korean wake word · primary · 접근 2026-09-25<br><span class="cite">https://github.com/Picovoice/porcupine</span></li>
+<li id="s20" value="20">[S20] <a href="https://picovoice.ai/docs/benchmark/wake-word/">picovoice.ai</a> · wake word benchmark · primary(vendor) · 접근 2026-09-25<br><span class="cite">https://picovoice.ai/docs/benchmark/wake-word/</span></li>
+<li id="s21" value="21">[S21] <a href="https://github.com/dscripka/openWakeWord">github.com</a> · openWakeWord · primary · 접근 2026-09-25<br><span class="cite">https://github.com/dscripka/openWakeWord</span></li>
+<li id="s22" value="22">[S22] <a href="https://github.com/snakers4/silero-vad">github.com</a> · Silero VAD · primary · 접근 2026-09-25<br><span class="cite">https://github.com/snakers4/silero-vad</span></li>
+<li id="s23" value="23">[S23] <a href="https://github.com/pipecat-ai/smart-turn">github.com</a> · Smart Turn v3 Korean · primary · 접근 2026-09-25<br><span class="cite">https://github.com/pipecat-ai/smart-turn</span></li>
+<li id="s24" value="24">[S24] <a href="https://docs.livekit.io/agents/build/turns/turn-detector/">docs.livekit.io</a> · LiveKit turn detector Korean · primary · 접근 2026-09-25<br><span class="cite">https://docs.livekit.io/agents/build/turns/turn-detector/</span></li>
+<li id="s25" value="25">[S25] <a href="https://github.com/kahrendt/microWakeWord">github.com</a> · microWakeWord · primary · 접근 2026-09-25<br><span class="cite">https://github.com/kahrendt/microWakeWord</span></li>
+<li id="s26" value="26">[S26] <a href="https://docs.openclaw.ai/concepts/architecture">docs.openclaw.ai</a> · gateway/nodes architecture · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/concepts/architecture</span></li>
+<li id="s27" value="27">[S27] <a href="https://docs.openclaw.ai/gateway/protocol">docs.openclaw.ai</a> · WS protocol · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/gateway/protocol</span></li>
+<li id="s28" value="28">[S28] <a href="https://docs.openclaw.ai/nodes/talk">docs.openclaw.ai</a> · Talk mode runtime shapes · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/nodes/talk</span></li>
+<li id="s29" value="29">[S29] <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-25253">nvd.nist.gov</a> · OpenClaw 1-click token exfil · primary · 접근 2026-09-25<br><span class="cite">https://nvd.nist.gov/vuln/detail/CVE-2026-25253</span></li>
+<li id="s30" value="30">[S30] <a href="https://hunt.io/blog/cve-2026-25253-openclaw-ai-agent-exposure">hunt.io</a> · exposed panels count · secondary · 접근 2026-09-25<br><span class="cite">https://hunt.io/blog/cve-2026-25253-openclaw-ai-agent-exposure</span></li>
+<li id="s31" value="31">[S31] <a href="https://www.kaspersky.com/blog/openclaw-vulnerabilities-exposed/55263/">kaspersky.com</a> · &#x27;unsafe for use&#x27; · secondary · 접근 2026-09-25<br><span class="cite">https://www.kaspersky.com/blog/openclaw-vulnerabilities-exposed/55263/</span></li>
+<li id="s32" value="32">[S32] <a href="https://thehackernews.com/2026/02/researchers-find-341-malicious-clawhub.html">thehackernews.com</a> · malicious skills · secondary · 접근 2026-09-25<br><span class="cite">https://thehackernews.com/2026/02/researchers-find-341-malicious-clawhub.html</span></li>
+<li id="s33" value="33">[S33] <a href="https://www.home-assistant.io/integrations/wyoming">home-assistant.io</a> · Wyoming · primary · 접근 2026-09-25<br><span class="cite">https://www.home-assistant.io/integrations/wyoming</span></li>
+<li id="s34" value="34">[S34] <a href="https://github.com/rhasspy/wyoming">github.com</a> · Wyoming protocol spec · primary · 접근 2026-09-25<br><span class="cite">https://github.com/rhasspy/wyoming</span></li>
+<li id="s35" value="35">[S35] <a href="https://theagenticline.com/articles/hermes-agent-architecture">theagenticline.com</a> · Hermes gateway · secondary · 접근 2026-09-25<br><span class="cite">https://theagenticline.com/articles/hermes-agent-architecture</span></li>
+<li id="s36" value="36">[S36] <a href="https://docs.letta.com/agent-sdk/memory">docs.letta.com</a> · Letta memory · primary · 접근 2026-09-25<br><span class="cite">https://docs.letta.com/agent-sdk/memory</span></li>
+<li id="s37" value="37">[S37] <a href="https://docs.pipecat.ai/pipecat/learn/pipeline">docs.pipecat.ai</a> · Pipecat pipeline · primary · 접근 2026-09-25<br><span class="cite">https://docs.pipecat.ai/pipecat/learn/pipeline</span></li>
+<li id="s38" value="38">[S38] <a href="https://docs.getleon.ai/architecture">docs.getleon.ai</a> · Leon architecture · primary · 접근 2026-09-25<br><span class="cite">https://docs.getleon.ai/architecture</span></li>
+<li id="s39" value="39">[S39] <a href="https://arxiv.org/abs/2509.24613">arxiv.org</a> · HiKE Korean-English CS benchmark · primary · 접근 2026-09-25<br><span class="cite">https://arxiv.org/abs/2509.24613</span></li>
+<li id="s40" value="40">[S40] <a href="https://github.com/QwenLM/Qwen3-ASR">github.com</a> · Qwen3-ASR · primary · 접근 2026-09-25<br><span class="cite">https://github.com/QwenLM/Qwen3-ASR</span></li>
+<li id="s41" value="41">[S41] <a href="https://huggingface.co/FunAudioLLM/SenseVoiceSmall">huggingface.co</a> · SenseVoice · primary · 접근 2026-09-25<br><span class="cite">https://huggingface.co/FunAudioLLM/SenseVoiceSmall</span></li>
+<li id="s42" value="42">[S42] <a href="https://github.com/ggml-org/whisper.cpp">github.com</a> · whisper.cpp · primary · 접근 2026-09-25<br><span class="cite">https://github.com/ggml-org/whisper.cpp</span></li>
+<li id="s43" value="43">[S43] <a href="https://github.com/argmaxinc/WhisperKit">github.com</a> · WhisperKit · primary · 접근 2026-09-25<br><span class="cite">https://github.com/argmaxinc/WhisperKit</span></li>
+<li id="s44" value="44">[S44] <a href="https://developer.apple.com/videos/play/wwdc2025/277/">developer.apple.com</a> · SpeechAnalyzer WWDC25 · primary · 접근 2026-09-25<br><span class="cite">https://developer.apple.com/videos/play/wwdc2025/277/</span></li>
+<li id="s45" value="45">[S45] <a href="https://elevenlabs.io/docs/capabilities/speech-to-text">elevenlabs.io</a> · Scribe Korean tier · primary · 접근 2026-09-25<br><span class="cite">https://elevenlabs.io/docs/capabilities/speech-to-text</span></li>
+<li id="s46" value="46">[S46] <a href="https://developers.deepgram.com/docs/models-languages-overview">developers.deepgram.com</a> · Deepgram Korean · primary · 접근 2026-09-25<br><span class="cite">https://developers.deepgram.com/docs/models-languages-overview</span></li>
+<li id="s47" value="47">[S47] <a href="https://www.rtzr.ai/">rtzr.ai</a> · RTZR Korean STT · primary(vendor) · 접근 2026-09-25<br><span class="cite">https://www.rtzr.ai/</span></li>
+<li id="s48" value="48">[S48] <a href="https://docs.openclaw.ai/concepts/main-session">docs.openclaw.ai</a> · main session cross-channel · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/concepts/main-session</span></li>
+<li id="s49" value="49">[S49] <a href="https://docs.openclaw.ai/nodes/camera">docs.openclaw.ai</a> · camera node commands · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/nodes/camera</span></li>
+<li id="s50" value="50">[S50] <a href="https://developers.home-assistant.io/docs/voice/pipelines">developers.home-assistant.io</a> · assist pipeline WS · primary · 접근 2026-09-25<br><span class="cite">https://developers.home-assistant.io/docs/voice/pipelines</span></li>
+<li id="s51" value="51">[S51] <a href="https://github.com/OpenInterpreter/01">github.com</a> · 01 project · primary · 접근 2026-09-25<br><span class="cite">https://github.com/OpenInterpreter/01</span></li>
+<li id="s52" value="52">[S52] <a href="https://github.com/leon-ai/leon">github.com</a> · Leon 2.0 · primary · 접근 2026-09-25<br><span class="cite">https://github.com/leon-ai/leon</span></li>
+<li id="s53" value="53">[S53] <a href="https://hermes-agent.nousresearch.com/docs/user-guide/messaging">hermes-agent.nousresearch.com</a> · Hermes messaging gateway · primary · 접근 2026-09-25<br><span class="cite">https://hermes-agent.nousresearch.com/docs/user-guide/messaging</span></li>
+<li id="s54" value="54">[S54] <a href="https://hermes-agent.nousresearch.com/docs/user-guide/features/voice-mode">hermes-agent.nousresearch.com</a> · Hermes voice · primary · 접근 2026-09-25<br><span class="cite">https://hermes-agent.nousresearch.com/docs/user-guide/features/voice-mode</span></li>
+<li id="s55" value="55">[S55] <a href="https://docs.letta.com/concepts/memfs">docs.letta.com</a> · MemFS · primary · 접근 2026-09-25<br><span class="cite">https://docs.letta.com/concepts/memfs</span></li>
+<li id="s56" value="56">[S56] <a href="https://docs.pipecat.ai/pipecat/learn/transports">docs.pipecat.ai</a> · transports guidance · primary · 접근 2026-09-25<br><span class="cite">https://docs.pipecat.ai/pipecat/learn/transports</span></li>
+<li id="s57" value="57">[S57] <a href="https://openjarvis.stanford.edu">openjarvis.stanford.edu</a> · OpenJarvis · primary · 접근 2026-09-25<br><span class="cite">https://openjarvis.stanford.edu</span></li>
+<li id="s58" value="58">[S58] <a href="https://github.com/rtzr/Awesome-Korean-Speech-Recognition">github.com</a> · Korean CER leaderboard · primary(vendor) · 접근 2026-09-25<br><span class="cite">https://github.com/rtzr/Awesome-Korean-Speech-Recognition</span></li>
+<li id="s59" value="59">[S59] <a href="https://get-inscribe.com/blog/apple-speech-api-benchmark.html">get-inscribe.com</a> · SpeechAnalyzer vs Whisper (English) · secondary · 접근 2026-09-25<br><span class="cite">https://get-inscribe.com/blog/apple-speech-api-benchmark.html</span></li>
+<li id="s60" value="60">[S60] <a href="https://github.com/supertone-inc/supertonic">github.com</a> · Supertonic (archived) · primary · 접근 2026-09-25<br><span class="cite">https://github.com/supertone-inc/supertonic</span></li>
+<li id="s61" value="61">[S61] <a href="https://github.com/myshell-ai/MeloTTS">github.com</a> · MeloTTS · primary · 접근 2026-09-25<br><span class="cite">https://github.com/myshell-ai/MeloTTS</span></li>
+<li id="s62" value="62">[S62] <a href="https://github.com/FunAudioLLM/CosyVoice">github.com</a> · CosyVoice 3 · primary · 접근 2026-09-25<br><span class="cite">https://github.com/FunAudioLLM/CosyVoice</span></li>
+<li id="s63" value="63">[S63] <a href="https://huggingface.co/ResembleAI/chatterbox">huggingface.co</a> · Chatterbox multilingual · primary · 접근 2026-09-25<br><span class="cite">https://huggingface.co/ResembleAI/chatterbox</span></li>
+<li id="s64" value="64">[S64] <a href="https://elevenlabs.io/docs/overview/models">elevenlabs.io</a> · ElevenLabs Korean TTS · primary · 접근 2026-09-25<br><span class="cite">https://elevenlabs.io/docs/overview/models</span></li>
+<li id="s65" value="65">[S65] <a href="https://platform.openai.com/docs/guides/text-to-speech">platform.openai.com</a> · gpt-4o-mini-tts · primary · 접근 2026-09-25<br><span class="cite">https://platform.openai.com/docs/guides/text-to-speech</span></li>
+<li id="s66" value="66">[S66] <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-35634">nvd.nist.gov</a> · Canvas auth bypass · primary · 접근 2026-09-25<br><span class="cite">https://nvd.nist.gov/vuln/detail/CVE-2026-35634</span></li>
+<li id="s67" value="67">[S67] <a href="https://huggingface.co/supertone-oss-archive/supertonic-3">huggingface.co</a> · Supertonic 3 weights · primary · 접근 2026-09-25<br><span class="cite">https://huggingface.co/supertone-oss-archive/supertonic-3</span></li>
+<li id="s68" value="68">[S68] <a href="https://www.sqlite.org/lang_vacuum.html">sqlite.org</a> · VACUUM INTO live backup · primary · 접근 2026-09-25<br><span class="cite">https://www.sqlite.org/lang_vacuum.html</span></li>
+<li id="s69" value="69">[S69] <a href="https://www.sqlite.org/backup.html">sqlite.org</a> · online backup API · primary · 접근 2026-09-25<br><span class="cite">https://www.sqlite.org/backup.html</span></li>
+<li id="s70" value="70">[S70] <a href="https://docs.brew.sh/Brew-Bundle-and-Brewfile">docs.brew.sh</a> · Brewfile declarative install · primary · 접근 2026-09-25<br><span class="cite">https://docs.brew.sh/Brew-Bundle-and-Brewfile</span></li>
+<li id="s71" value="71">[S71] <a href="https://litestream.io/how-it-works/">litestream.io</a> · continuous WAL replication · primary · 접근 2026-09-25<br><span class="cite">https://litestream.io/how-it-works/</span></li>
+<li id="s72" value="72">[S72] <a href="https://openai.com/index/introducing-gpt-realtime/">openai.com</a> · gpt-realtime · primary · 접근 2026-09-25<br><span class="cite">https://openai.com/index/introducing-gpt-realtime/</span></li>
+<li id="s73" value="73">[S73] <a href="https://developers.openai.com/api/docs/pricing">developers.openai.com</a> · OpenAI pricing · primary · 접근 2026-09-25<br><span class="cite">https://developers.openai.com/api/docs/pricing</span></li>
+<li id="s74" value="74">[S74] <a href="https://cloud.google.com/vertex-ai/generative-ai/docs/live-api">cloud.google.com</a> · Gemini Live languages · primary · 접근 2026-09-25<br><span class="cite">https://cloud.google.com/vertex-ai/generative-ai/docs/live-api</span></li>
+<li id="s75" value="75">[S75] <a href="https://github.com/pipecat-ai/pipecat">github.com</a> · Pipecat · primary · 접근 2026-09-25<br><span class="cite">https://github.com/pipecat-ai/pipecat</span></li>
+<li id="s76" value="76">[S76] <a href="https://docs.pipecat.ai/server/services/transport/small-webrtc">docs.pipecat.ai</a> · SmallWebRTC · primary · 접근 2026-09-25<br><span class="cite">https://docs.pipecat.ai/server/services/transport/small-webrtc</span></li>
+<li id="s77" value="77">[S77] <a href="https://github.com/livekit/agents">github.com</a> · LiveKit Agents · primary · 접근 2026-09-25<br><span class="cite">https://github.com/livekit/agents</span></li>
+<li id="s78" value="78">[S78] <a href="https://docs.livekit.io/home/self-hosting/deployment/">docs.livekit.io</a> · LiveKit self-host reqs · primary · 접근 2026-09-25<br><span class="cite">https://docs.livekit.io/home/self-hosting/deployment/</span></li>
+<li id="s79" value="79">[S79] <a href="https://github.com/OHF-Voice/wyoming">github.com</a> · Wyoming · primary · 접근 2026-09-25<br><span class="cite">https://github.com/OHF-Voice/wyoming</span></li>
+<li id="s80" value="80">[S80] <a href="https://developer.apple.com/forums/thread/733733">developer.apple.com</a> · macOS voice processing AEC · secondary · 접근 2026-09-25<br><span class="cite">https://developer.apple.com/forums/thread/733733</span></li>
+<li id="s81" value="81">[S81] <a href="https://docs.discord.com/developers/resources/message#voice-messages">docs.discord.com</a> · voice message spec · primary · 접근 2026-09-25<br><span class="cite">https://docs.discord.com/developers/resources/message#voice-messages</span></li>
+<li id="s82" value="82">[S82] <a href="https://docs.discord.com/developers/change-log">docs.discord.com</a> · 20 MiB upload, DAVE deprecation · primary · 접근 2026-09-25<br><span class="cite">https://docs.discord.com/developers/change-log</span></li>
+<li id="s83" value="83">[S83] <a href="https://docs.discord.com/developers/topics/rate-limits">docs.discord.com</a> · rate limits · primary · 접근 2026-09-25<br><span class="cite">https://docs.discord.com/developers/topics/rate-limits</span></li>
+<li id="s84" value="84">[S84] <a href="https://github.com/discordjs/discord.js/blob/main/packages/voice/CHANGELOG.md">github.com</a> · @discordjs/voice 0.19.x DAVE · primary · 접근 2026-09-25<br><span class="cite">https://github.com/discordjs/discord.js/blob/main/packages/voice/CHANGELOG.md</span></li>
+<li id="s85" value="85">[S85] <a href="https://github.com/NousResearch/hermes-agent/blob/main/plugins/platforms/discord/adapter_media.py">github.com</a> · Hermes DAVE receive via internals · primary · 접근 2026-09-25<br><span class="cite">https://github.com/NousResearch/hermes-agent/blob/main/plugins/platforms/discord/adapter_media.py</span></li>
+<li id="s86" value="86">[S86] <a href="https://docs.openclaw.ai/channels/discord/voice-channels">docs.openclaw.ai</a> · OpenClaw Discord voice · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/channels/discord/voice-channels</span></li>
+<li id="s87" value="87">[S87] <a href="https://docs.discord.com/developers/tutorials/developing-a-user-installable-app">docs.discord.com</a> · user-installable app DM · primary · 접근 2026-09-25<br><span class="cite">https://docs.discord.com/developers/tutorials/developing-a-user-installable-app</span></li>
+<li id="s88" value="88">[S88] <a href="https://docs.frigate.video/frigate/installation#macos---apple-silicon">docs.frigate.video</a> · Frigate on macOS · primary · 접근 2026-09-25<br><span class="cite">https://docs.frigate.video/frigate/installation#macos---apple-silicon</span></li>
+<li id="s89" value="89">[S89] <a href="https://docs.frigate.video/configuration/genai/genai_config">docs.frigate.video</a> · Frigate GenAI · primary · 접근 2026-09-25<br><span class="cite">https://docs.frigate.video/configuration/genai/genai_config</span></li>
+<li id="s90" value="90">[S90] <a href="https://github.com/blakeblackshear/frigate/releases/tag/v0.17.0">github.com</a> · Frigate 0.17 · primary · 접근 2026-09-25<br><span class="cite">https://github.com/blakeblackshear/frigate/releases/tag/v0.17.0</span></li>
+<li id="s91" value="91">[S91] <a href="https://platform.openai.com/docs/guides/images-vision">platform.openai.com</a> · image tokenization · primary · 접근 2026-09-25<br><span class="cite">https://platform.openai.com/docs/guides/images-vision</span></li>
+<li id="s92" value="92">[S92] <a href="https://openrouter.ai/api/v1/models">openrouter.ai</a> · model prices · secondary · 접근 2026-09-25<br><span class="cite">https://openrouter.ai/api/v1/models</span></li>
+<li id="s93" value="93">[S93] <a href="https://github.com/Blaizzy/mlx-vlm">github.com</a> · mlx-vlm · primary · 접근 2026-09-25<br><span class="cite">https://github.com/Blaizzy/mlx-vlm</span></li>
+<li id="s94" value="94">[S94] <a href="https://www.home-assistant.io/voice-pe/">home-assistant.io</a> · Voice PE · primary · 접근 2026-09-25<br><span class="cite">https://www.home-assistant.io/voice-pe/</span></li>
+<li id="s95" value="95">[S95] <a href="https://www.home-assistant.io/integrations/mcp_server/">home-assistant.io</a> · HA MCP server · primary · 접근 2026-09-25<br><span class="cite">https://www.home-assistant.io/integrations/mcp_server/</span></li>
+<li id="s96" value="96">[S96] <a href="https://www.home-assistant.io/integrations/backup/">home-assistant.io</a> · HA backup/restore · primary · 접근 2026-09-25<br><span class="cite">https://www.home-assistant.io/integrations/backup/</span></li>
+<li id="s97" value="97">[S97] <a href="https://github.com/agittins/bermuda">github.com</a> · Bermuda BLE presence · primary · 접근 2026-09-25<br><span class="cite">https://github.com/agittins/bermuda</span></li>
+<li id="s98" value="98">[S98] <a href="https://go2rtc.org/internal/ffmpeg/device/">go2rtc.org</a> · Mac camera streaming · primary · 접근 2026-09-25<br><span class="cite">https://go2rtc.org/internal/ffmpeg/device/</span></li>
+<li id="s99" value="99">[S99] <a href="https://www.home-assistant.io/installation/macos/">home-assistant.io</a> · HA on macOS = VM · primary · 접근 2026-09-25<br><span class="cite">https://www.home-assistant.io/installation/macos/</span></li>
+<li id="s100" value="100">[S100] local:mlx-serve · user&#x27;s local MLX server model list · primary · 접근 2026-09-25<br><span class="cite">http://127.0.0.1:23244/v1/models</span></li>
+<li id="s101" value="101">[S101] <a href="https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16">huggingface.co</a> · Qwen3-TTS MLX weights · primary · 접근 2026-09-25<br><span class="cite">https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-Base-bf16</span></li>
+<li id="s102" value="102">[S102] <a href="https://core.telegram.org/bots/api">core.telegram.org</a> · Telegram Bot API · primary · 접근 2026-09-25<br><span class="cite">https://core.telegram.org/bots/api</span></li>
+<li id="s103" value="103">[S103] <a href="https://core.telegram.org/bots/faq">core.telegram.org</a> · Telegram limits · primary · 접근 2026-09-25<br><span class="cite">https://core.telegram.org/bots/faq</span></li>
+<li id="s104" value="104">[S104] <a href="https://api.slack.com/apis/socket-mode">api.slack.com</a> · Slack socket mode · primary · 접근 2026-09-25<br><span class="cite">https://api.slack.com/apis/socket-mode</span></li>
+<li id="s105" value="105">[S105] <a href="https://github.com/element-hq/element-call">github.com</a> · Element Call on LiveKit · primary · 접근 2026-09-25<br><span class="cite">https://github.com/element-hq/element-call</span></li>
+<li id="s106" value="106">[S106] <a href="https://github.com/AsamK/signal-cli">github.com</a> · signal-cli · primary · 접근 2026-09-25<br><span class="cite">https://github.com/AsamK/signal-cli</span></li>
+<li id="s107" value="107">[S107] <a href="https://docs.bluebubbles.app/private-api/installation">docs.bluebubbles.app</a> · BlueBubbles SIP requirement · primary · 접근 2026-09-25<br><span class="cite">https://docs.bluebubbles.app/private-api/installation</span></li>
+<li id="s108" value="108">[S108] <a href="https://github.com/openclaw/imsg">github.com</a> · imsg iMessage CLI · primary · 접근 2026-09-25<br><span class="cite">https://github.com/openclaw/imsg</span></li>
+<li id="s109" value="109">[S109] <a href="https://docs.openclaw.ai/channels/imessage">docs.openclaw.ai</a> · OpenClaw iMessage via imsg · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/channels/imessage</span></li>
+<li id="s110" value="110">[S110] <a href="https://developers.kakao.com/docs/latest/ko/kakaotalk-message/common">developers.kakao.com</a> · Kakao message API send-only · primary · 접근 2026-09-25<br><span class="cite">https://developers.kakao.com/docs/latest/ko/kakaotalk-message/common</span></li>
+<li id="s111" value="111">[S111] <a href="https://github.com/roryeckel/wyoming_openai">github.com</a> · Wyoming&lt;-&gt;OpenAI-compatible bridge · primary · 접근 2026-09-25<br><span class="cite">https://github.com/roryeckel/wyoming_openai</span></li>
+<li id="s112" value="112">[S112] <a href="https://github.com/sfortis/openai_tts">github.com</a> · HA TTS custom endpoint · primary · 접근 2026-09-25<br><span class="cite">https://github.com/sfortis/openai_tts</span></li>
+<li id="s113" value="113">[S113] <a href="https://www.home-assistant.io/integrations/openai_conversation/">home-assistant.io</a> · core OpenAI official endpoint only · primary · 접근 2026-09-25<br><span class="cite">https://www.home-assistant.io/integrations/openai_conversation/</span></li>
+<li id="s114" value="114">[S114] local:hermes · Hermes TTS providers/command providers/warm-release · primary · 접근 2026-09-25<br><span class="cite">file:///Users/janos/.hermes/hermes-agent/website/docs/user-guide/features/tts.md</span></li>
+<li id="s115" value="115">[S115] local:hermes · Hermes voice mode, client-direct audio · primary · 접근 2026-09-25<br><span class="cite">file:///Users/janos/.hermes/hermes-agent/website/docs/user-guide/features/voice-mode.md</span></li>
+<li id="s116" value="116">[S116] <a href="https://docs.livekit.io/home/self-hosting/ports-firewall/">docs.livekit.io</a> · LiveKit ports · primary · 접근 2026-09-25<br><span class="cite">https://docs.livekit.io/home/self-hosting/ports-firewall/</span></li>
+<li id="s117" value="117">[S117] <a href="https://docs.pipecat.ai/client/introduction">docs.pipecat.ai</a> · RTVI clients · primary · 접근 2026-09-25<br><span class="cite">https://docs.pipecat.ai/client/introduction</span></li>
+<li id="s118" value="118">[S118] <a href="https://developer.apple.com/documentation/activitykit/starting-and-updating-live-activities-with-activitykit-push-notifications">developer.apple.com</a> · Live Activities push · primary · 접근 2026-09-25<br><span class="cite">https://developer.apple.com/documentation/activitykit/starting-and-updating-live-activities-with-activitykit-push-notifications</span></li>
+<li id="s119" value="119">[S119] <a href="https://developer.apple.com/documentation/pushkit/responding-to-voip-notifications-from-pushkit">developer.apple.com</a> · PushKit requires CallKit · primary · 접근 2026-09-25<br><span class="cite">https://developer.apple.com/documentation/pushkit/responding-to-voip-notifications-from-pushkit</span></li>
+<li id="s120" value="120">[S120] <a href="https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/">webkit.org</a> · iOS web push · primary · 접근 2026-09-25<br><span class="cite">https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/</span></li>
+<li id="s121" value="121">[S121] <a href="https://tailscale.com/kb/1223/funnel">tailscale.com</a> · Funnel ports · primary · 접근 2026-09-25<br><span class="cite">https://tailscale.com/kb/1223/funnel</span></li>
+<li id="s122" value="122">[S122] <a href="https://tailscale.com/kb/1312/serve">tailscale.com</a> · Tailscale Serve · primary · 접근 2026-09-25<br><span class="cite">https://tailscale.com/kb/1312/serve</span></li>
+<li id="s123" value="123">[S123] <a href="https://tailscale.com/kb/1105/other-vpns">tailscale.com</a> · one VPN on iOS · primary · 접근 2026-09-25<br><span class="cite">https://tailscale.com/kb/1105/other-vpns</span></li>
+<li id="s124" value="124">[S124] <a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/">developers.cloudflare.com</a> · CF Tunnel · primary · 접근 2026-09-25<br><span class="cite">https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/</span></li>
+<li id="s125" value="125">[S125] <a href="https://developers.cloudflare.com/realtime/turn/">developers.cloudflare.com</a> · CF TURN · primary · 접근 2026-09-25<br><span class="cite">https://developers.cloudflare.com/realtime/turn/</span></li>
+<li id="s126" value="126">[S126] <a href="https://developer.apple.com/documentation/updates/appintents">developer.apple.com</a> · App Intents 2026 · primary · 접근 2026-09-25<br><span class="cite">https://developer.apple.com/documentation/updates/appintents</span></li>
+<li id="s127" value="127">[S127] <a href="https://genai.owasp.org/llmrisk/llm01-prompt-injection/">genai.owasp.org</a> · LLM01 · primary · 접근 2026-09-25<br><span class="cite">https://genai.owasp.org/llmrisk/llm01-prompt-injection/</span></li>
+<li id="s128" value="128">[S128] <a href="https://genai.owasp.org/llmrisk/llm062025-excessive-agency/">genai.owasp.org</a> · LLM06 · primary · 접근 2026-09-25<br><span class="cite">https://genai.owasp.org/llmrisk/llm062025-excessive-agency/</span></li>
+<li id="s129" value="129">[S129] <a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">simonwillison.net</a> · lethal trifecta · primary · 접근 2026-09-25<br><span class="cite">https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/</span></li>
+<li id="s130" value="130">[S130] <a href="https://docs.openclaw.ai/tools/exec-approvals">docs.openclaw.ai</a> · exec approvals · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/tools/exec-approvals</span></li>
+<li id="s131" value="131">[S131] <a href="https://docs.openclaw.ai/channels/discord/access-control">docs.openclaw.ai</a> · Discord access control · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/channels/discord/access-control</span></li>
+<li id="s132" value="132">[S132] <a href="https://hermes-agent.nousresearch.com/docs/user-guide/messaging/discord">hermes-agent.nousresearch.com</a> · Hermes Discord allowlist · primary · 접근 2026-09-25<br><span class="cite">https://hermes-agent.nousresearch.com/docs/user-guide/messaging/discord</span></li>
+<li id="s133" value="133">[S133] <a href="https://tailscale.com/kb/1018/acls">tailscale.com</a> · default allow-all policy · primary · 접근 2026-09-25<br><span class="cite">https://tailscale.com/kb/1018/acls</span></li>
+<li id="s134" value="134">[S134] <a href="https://tailscale.com/kb/1028/key-expiry">tailscale.com</a> · key expiry 180 days · primary · 접근 2026-09-25<br><span class="cite">https://tailscale.com/kb/1028/key-expiry</span></li>
+<li id="s135" value="135">[S135] <a href="https://tailscale.com/kb/1153/enabling-https">tailscale.com</a> · CT log exposure · primary · 접근 2026-09-25<br><span class="cite">https://tailscale.com/kb/1153/enabling-https</span></li>
+<li id="s136" value="136">[S136] <a href="https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/">developers.cloudflare.com</a> · Access apps · primary · 접근 2026-09-25<br><span class="cite">https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/</span></li>
+<li id="s137" value="137">[S137] <a href="https://github.com/getsops/sops/blob/v3.9.4/README.rst">github.com</a> · sops · primary · 접근 2026-09-25<br><span class="cite">https://github.com/getsops/sops/blob/v3.9.4/README.rst</span></li>
+<li id="s138" value="138">[S138] <a href="https://github.com/FiloSottile/age">github.com</a> · age · primary · 접근 2026-09-25<br><span class="cite">https://github.com/FiloSottile/age</span></li>
+<li id="s139" value="139">[S139] <a href="https://developer.1password.com/docs/cli/reference/commands/run/">developer.1password.com</a> · op run · primary · 접근 2026-09-25<br><span class="cite">https://developer.1password.com/docs/cli/reference/commands/run/</span></li>
+<li id="s140" value="140">[S140] <a href="https://support.apple.com/guide/security/keychain-data-protection-overview-secb0694df1a/web">support.apple.com</a> · keychain protection · primary · 접근 2026-09-25<br><span class="cite">https://support.apple.com/guide/security/keychain-data-protection-overview-secb0694df1a/web</span></li>
+<li id="s141" value="141">[S141] <a href="https://docs.discord.com/developers/resources/application">docs.discord.com</a> · bot_public · primary · 접근 2026-09-25<br><span class="cite">https://docs.discord.com/developers/resources/application</span></li>
+<li id="s142" value="142">[S142] <a href="https://docs.discord.com/developers/gateway/getting-started-with-privileged-intent-review">docs.discord.com</a> · 10k-user threshold since 2026-06-10 · primary · 접근 2026-09-25<br><span class="cite">https://docs.discord.com/developers/gateway/getting-started-with-privileged-intent-review</span></li>
+<li id="s143" value="143">[S143] <a href="https://learn.chatgpt.com/docs/app-server">learn.chatgpt.com</a> · Codex app-server upstream docs · primary · 접근 2026-09-25<br><span class="cite">https://learn.chatgpt.com/docs/app-server</span></li>
+<li id="s144" value="144">[S144] <a href="https://docs.openclaw.ai/gateway/security">docs.openclaw.ai</a> · OpenClaw security model · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/gateway/security</span></li>
+<li id="s145" value="145">[S145] <a href="https://docs.openclaw.ai/nodes/voicewake">docs.openclaw.ai</a> · voice wake global list · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/nodes/voicewake</span></li>
+<li id="s146" value="146">[S146] <a href="https://web.archive.org/web/20260128165824id_/https://support-dev.discord.com/hc/en-us/articles/4404772028055-Message-Content-Privileged-Intent-FAQ">web.archive.org</a> · MESSAGE_CONTENT FAQ (snapshot 2026-01-28, historical) · secondary · 접근 2026-09-25<br><span class="cite">https://web.archive.org/web/20260128165824id_/https://support-dev.discord.com/hc/en-us/articles/4404772028055-Message-Content-Privileged-Intent-FAQ</span></li>
+<li id="s147" value="147">[S147] <a href="https://github.com/discordjs/discord.js/pull/11449">github.com</a> · DAVE receive fix · primary · 접근 2026-09-25<br><span class="cite">https://github.com/discordjs/discord.js/pull/11449</span></li>
+<li id="s148" value="148">[S148] <a href="https://github.com/NousResearch/hermes-agent/issues/77968">github.com</a> · Hermes DAVE re-key deafness · primary · 접근 2026-09-25<br><span class="cite">https://github.com/NousResearch/hermes-agent/issues/77968</span></li>
+<li id="s149" value="149">[S149] <a href="https://docs.openclaw.ai/releases/2026.8.1/memory">docs.openclaw.ai</a> · QMD removal migration · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/releases/2026.8.1/memory</span></li>
+<li id="s150" value="150">[S150] <a href="https://docs.openclaw.ai/channels/channel-routing">docs.openclaw.ai</a> · per-origin runtime key · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/channels/channel-routing</span></li>
+<li id="s151" value="151">[S151] <a href="https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/">snyk.io</a> · ToxicSkills audit · primary · 접근 2026-09-25<br><span class="cite">https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/</span></li>
+<li id="s152" value="152">[S152] <a href="https://cveawg.mitre.org/api/cve/CVE-2026-35634">cveawg.mitre.org</a> · CVE scope LOCAL, &lt;2026.3.23 · primary · 접근 2026-09-25<br><span class="cite">https://cveawg.mitre.org/api/cve/CVE-2026-35634</span></li>
+<li id="s153" value="153">[S153] <a href="https://github.com/anthropics/claude-code/issues/86217">github.com</a> · launchd mic silence · secondary · 접근 2026-09-25<br><span class="cite">https://github.com/anthropics/claude-code/issues/86217</span></li>
+<li id="s154" value="154">[S154] <a href="https://github.com/openclaw/wacrawl/issues/61">github.com</a> · macOS 26 TCC LaunchAgent · secondary · 접근 2026-09-25<br><span class="cite">https://github.com/openclaw/wacrawl/issues/61</span></li>
+<li id="s155" value="155">[S155] <a href="https://github.com/NousResearch/hermes-agent/issues/43788">github.com</a> · mic permission lost on update · secondary · 접근 2026-09-25<br><span class="cite">https://github.com/NousResearch/hermes-agent/issues/43788</span></li>
+<li id="s156" value="156">[S156] <a href="https://whispernotes.app/blog/qwen3-asr-vs-whisper">whispernotes.app</a> · Qwen3-ASR vs whisper Korean on Mac · secondary · 접근 2026-09-25<br><span class="cite">https://whispernotes.app/blog/qwen3-asr-vs-whisper</span></li>
+<li id="s157" value="157">[S157] <a href="https://support.apple.com/guide/keychain-access/copy-keychains-kyca1121/mac">support.apple.com</a> · keychain migration limits · primary · 접근 2026-09-25<br><span class="cite">https://support.apple.com/guide/keychain-access/copy-keychains-kyca1121/mac</span></li>
+<li id="s158" value="158">[S158] <a href="https://aclanthology.org/2026.findings-eacl.33/">aclanthology.org</a> · HiKE (EACL Findings 2026) · primary · 접근 2026-09-25<br><span class="cite">https://aclanthology.org/2026.findings-eacl.33/</span></li>
+<li id="s159" value="159">[S159] <a href="https://github.com/openai/codex/tree/main/codex-rs/app-server-protocol/schema/json">github.com</a> · Codex app-server schema incl ThreadRealtime · primary · 접근 2026-09-25<br><span class="cite">https://github.com/openai/codex/tree/main/codex-rs/app-server-protocol/schema/json</span></li>
+<li id="s160" value="160">[S160] <a href="https://docs.ag-ui.com/concepts/events">docs.ag-ui.com</a> · AG-UI event names · primary · 접근 2026-09-25<br><span class="cite">https://docs.ag-ui.com/concepts/events</span></li>
+<li id="s161" value="161">[S161] <a href="https://docs.pipecat.ai/client/rtvi-standard">docs.pipecat.ai</a> · RTVI voice events · primary · 접근 2026-09-25<br><span class="cite">https://docs.pipecat.ai/client/rtvi-standard</span></li>
+<li id="s162" value="162">[S162] <a href="https://kakaobusiness.gitbook.io/main/tool/chatbot/skill_guide/make_skill">kakaobusiness.gitbook.io</a> · Kakao skill server fixed timeout · primary · 접근 2026-09-25<br><span class="cite">https://kakaobusiness.gitbook.io/main/tool/chatbot/skill_guide/make_skill</span></li>
+<li id="s163" value="163">[S163] <a href="https://docs.openclaw.ai/channels/a2a">docs.openclaw.ai</a> · OpenClaw A2A external agents · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/channels/a2a</span></li>
+<li id="s164" value="164">[S164] <a href="https://docs.openclaw.ai/channels/discord/threads-and-sessions">docs.openclaw.ai</a> · thread bindings + ACP channel bindings · primary · 접근 2026-09-25<br><span class="cite">https://docs.openclaw.ai/channels/discord/threads-and-sessions</span></li><li id="s165" value="165">[S165] local:openclaw-backup · 사용자 OpenClaw 오류 로그 집계(읽기 전용) · primary · 접근 2026-09-25<br><span class="cite">file:///Users/janos/openclaw-backup-20260728/logs/gateway.err.log</span></li><li id="s166" value="166">[S166] <a href="https://github.com/owen-ever/zigmini/blob/aa906e8/README.md">github.com</a> · zigmini README · primary · 접근 2026-09-25<br><span class="cite">https://github.com/owen-ever/zigmini/blob/aa906e8/README.md</span></li><li id="s167" value="167">[S167] <a href="https://github.com/owen-ever/zigmini/blob/aa906e8/docs/integrations.md">github.com</a> · zigmini 외부 연결 · primary · 접근 2026-09-25<br><span class="cite">https://github.com/owen-ever/zigmini/blob/aa906e8/docs/integrations.md</span></li><li id="s168" value="168">[S168] <a href="https://github.com/owen-ever/zigmini/blob/aa906e8/docs/architecture.md">github.com</a> · zigmini 구조 · primary · 접근 2026-09-25<br><span class="cite">https://github.com/owen-ever/zigmini/blob/aa906e8/docs/architecture.md</span></li><li id="s169" value="169">[S169] <a href="https://github.com/owen-ever/zigmini/blob/aa906e8/docs/portability.md">github.com</a> · zigmini 이식과 백업 · primary · 접근 2026-09-25<br><span class="cite">https://github.com/owen-ever/zigmini/blob/aa906e8/docs/portability.md</span></li><li id="s170" value="170">[S170] <a href="https://github.com/owen-ever/zigmini/blob/aa906e8/docs/operations.md">github.com</a> · zigmini 운영 · primary · 접근 2026-09-25<br><span class="cite">https://github.com/owen-ever/zigmini/blob/aa906e8/docs/operations.md</span></li></ol>
+</section>
+
+<section id="method">
+<h2>이 보고서를 만든 방법</h2>
+<ul>
+<li>조사 방식: ulw-research. 조사 축 8개(Discord, 두뇌-액터 연결, 기존 사례, 집 음성, 집 카메라·센서, 전용 앱 통신, 보안, 데이터 이동성)를 두 차례 수집했습니다. 1차에는 팀원 8명과 보조 레인 6개를 띄웠고, 2차에는 접근 제어·브라우징·반론 레인을 띄웠습니다.</li>
+<li>운영 문제: 1차 팀원 8명은 ChatGPT 쿼터 소진으로 몇 초 만에 종료되어 Claude 경로로 다시 띄웠습니다. 대기열에서 시간이 초과된 3명(보안, 이동성, 반론)은 별도 레인으로 다시 돌리거나 제가 직접 맡았습니다.</li>
+<li>코드 검증 11건을 이 Mac에서 직접 실행했습니다. omo app-server 제어, 세션 저장 위치 변경, 세션 이식, 실시간 음성 메서드 확인, SQLite 실행 중 백업, Supertonic 한국어 속도, MLX Whisper 한국어 속도, mlx-serve TTS와 그 스트리밍 방식, 로컬 VLM 속도, NVD CVE 조회입니다. 결과 파일은 verify-*.md에 있습니다.</li>
+<li>반론 검토 13회를 debate-log.md에 기록했습니다. 사용자의 추가 지시 4건(HTML 형식과 요구사항, zigmini 내부 구조 제외, 로컬 TTS 우선, Hermes 참고)을 모든 작업자에게 전달했습니다.</li>
+<li>출처 165개(도메인 60개)를 기록했습니다. 주요 문서 30개는 실제 브라우저로 열어 화면을 캡처했습니다(assets/screens). Discord FAQ 하나는 접근이 막혀 2026-01-28 아카이브 사본을 썼습니다.</li>
+<li>남은 판정 테스트: 사용자 목소리 200문장 STT 비교, Discord 음성 30분 soak, OpenClaw 2주 시험 운영과 omo 연결 브리지 확인, omo 프리셋별 인젝션 모의 공격 테스트, 서명된 음성 앱의 권한 유지 확인.</li>
+</ul>
+</section>
+</main>
+</body>
+</html>

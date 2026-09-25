@@ -1,0 +1,9 @@
+# brain-actor FINAL (Fable) digest
+Surfaces: A Codex app-server (stdio/unix/ws loopback+bearer; daemon ws://127.0.0.1:18800; /healthz; bare senpi, no omo plugin); B native RPC host via 'omo daemon' (plugin loaded; JSONL over ~/.omo/agent/rpc/rpc.sock; macOS: no secret handshake, only 0700 perms); C -p json (auto-deny asks); D TS SDK.
+Recommendation: non-JS brain -> A over unix:// or daemon ws; one thread per Discord channel/task; approvals item/*/requestApproval -> Discord buttons; set permissionPreset (read-only/ask) in a DEDICATED OMO_CODING_AGENT_DIR; brain owns approval deadline (<15 min Discord token). If brain is TS/Bun -> B (RpcClient, per-session permissionPreset, same session attachable from TUI).
+Event->Discord map: turn/started->working embed; item/agentMessage/delta->edit ~1/s; commandExecution->tool card; turn/diff/updated->diff attachment; requestApproval->buttons; requestUserInput->select; serverRequest/resolved->disable buttons; turn/completed->final.
+Concurrency: busy thread queues turn/start; turn/steer, turn/interrupt need active turnId; threads idle-unload 30 min.
+Portability: export settings.json, auth.json(sensitive), models*.json, extensions/, omo-senpi/, sessions/, ~/.omo/memory (git); skip rpc/, daemons, ws-token, cache, logs, locks. Gotcha: sessions dir name embeds absolute cwd; memory identity keyed by repo path hash -> keep same username/paths on new Mac or use stable brain workspace path.
+ACP: not supported by senpi; use ACP shapes for brain's internal actor port. MCP: omo is client-only.
+## EXPAND (verbatim ids)
+E1 install omo plugin as settings package for app-server; E2 live approval capture; E3 turn/start while busy; E4 Codex upstream schema cross-check; E5 dedicated agent dir + auth symlink; E6 Discord approval timeout policy; E7 sessions path portability across Macs; E8 DEAD ACP transport; E9 DEAD -p json approvals; E10 DEAD preset flag on app-server.

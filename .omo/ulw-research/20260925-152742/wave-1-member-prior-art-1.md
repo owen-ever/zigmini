@@ -1,0 +1,11 @@
+# prior-art interim 1 (Fable) - OpenClaw backup forensic
+- Config single openclaw.json mutated by CLI patch (120 config.write events), 14 manual .bak snapshots.
+- 11 agents each with workspace markdown (AGENTS/SOUL/IDENTITY/USER/TOOLS/HEARTBEAT/MEMORY.md, memory/YYYY-MM-DD.md) + agents/<id>/sessions/*.jsonl (7,520 files in main incl .deleted/.reset/.bak -> sprawl).
+- Memory: canonical markdown + derived per-agent sqlite index (FTS5 + sqlite-vec) main.sqlite 4.9 GB, 6.4 GB total; later backend 'qmd' BM25.
+- Discord routing: bindings[] channel->agent; threadBindings bind a Discord thread to a subagent session (idle 24h); streaming mode block; presence shows 'token exhausted'.
+- Gateway loopback :18709, tailscale off; state/openclaw.sqlite has tables for voicewake, apns, web_push, capture sessions, node pairing (features existed but unused).
+- ACP backend acpx: external coding agents (pi, claude, codex...) attached via ACP.
+- Security drift: exec-approvals snapshot security 'full', ask 'off' despite 2026-07-09 hardening commands (allowlist/on-miss) in audit log.
+- Pain (gateway.err.log 926,634 lines): 67,360 timeouts, 7,348 rate-limited, 2,844 OAuth refresh failed, 4,619 'no such module: fts', 3,018 qmd update failed, 127 database locked, 864 disk I/O, crash loop 2026-04-29, 932 Discord 'Interaction has already been acknowledged', 124 WS closed before established.
+- User's own prior research: 4-role hybrid better than 6 fixed roles; BM25 0.18s vs vector 18.8s.
+- Web: CVE-2026-25253 1-click RCE via gatewayUrl WS hijack; 21k-42k exposed gateways on 18789.

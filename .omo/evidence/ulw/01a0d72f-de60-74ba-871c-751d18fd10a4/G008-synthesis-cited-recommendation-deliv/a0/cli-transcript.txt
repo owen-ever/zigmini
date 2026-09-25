@@ -1,0 +1,5 @@
+check: PASS - 0 blocker, 0 major, 0 minor; layout pass
+verify: OK
+verify-local-vlm-m4pro.md		verify-nvd-openclaw-cves.md		verify-sqlite-live-backup.md
+verify-mlx-serve-tts.md			verify-omo-app-server.md		verify-supertonic-korean-m4pro.md
+verify-mlx-whisper-korean-m4pro.md	verify-omo-session-import.md

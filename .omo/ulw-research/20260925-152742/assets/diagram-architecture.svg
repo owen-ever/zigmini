@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" role="img" aria-label="zigmini 어시스턴트 흐름도" font-family="Pretendard, 'Noto Sans KR', sans-serif">
+<rect width="960" height="600" fill="#121a23"/>
+<text x="24" y="34" fill="#e6edf3" font-size="18" font-weight="700">zigmini 어시스턴트 흐름도: 클라이언트 → 어댑터 → omo ↔ zigmini 뱅크</text>
+<g font-size="13" fill="#e6edf3">
+<rect x="20" y="60" width="190" height="480" rx="8" fill="#0b1016" stroke="#243140"/>
+<text x="34" y="84" font-weight="700">클라이언트</text>
+<rect x="34" y="100" width="162" height="66" rx="6" fill="#121a23" stroke="#38bdf8"/>
+<text x="46" y="124">Discord DM</text><text x="46" y="144" fill="#9aa7b4" font-size="11">텍스트 · 음성 메시지</text><text x="46" y="158" fill="#9aa7b4" font-size="11">승인 버튼</text>
+<rect x="34" y="178" width="162" height="66" rx="6" fill="#121a23" stroke="#243140"/>
+<text x="46" y="202">iOS 앱 (추후)</text><text x="46" y="222" fill="#9aa7b4" font-size="11">외부 · 집 벽걸이 겸용</text><text x="46" y="236" fill="#9aa7b4" font-size="11">WebRTC · Tailscale</text>
+<rect x="34" y="256" width="162" height="66" rx="6" fill="#121a23" stroke="#243140"/>
+<text x="46" y="280">Mac 메뉴바 앱</text><text x="46" y="300" fill="#9aa7b4" font-size="11">집 마이크 · 카메라</text><text x="46" y="314" fill="#9aa7b4" font-size="11">서명된 .app (TCC)</text>
+<rect x="34" y="334" width="162" height="56" rx="6" fill="#121a23" stroke="#243140"/>
+<text x="46" y="358">HUD (zigmini-hud)</text><text x="46" y="378" fill="#9aa7b4" font-size="11">상태 · 이벤트 구독</text>
+<rect x="34" y="402" width="162" height="56" rx="6" fill="#121a23" stroke="#243140"/>
+<text x="46" y="426">회사 채널 (추후)</text><text x="46" y="446" fill="#9aa7b4" font-size="11">Slack · Teams 플러그인</text>
+<rect x="250" y="60" width="290" height="480" rx="8" fill="#0b1016" stroke="#38bdf8"/>
+<text x="266" y="84" font-weight="700">어댑터 (Docker)</text>
+<text x="266" y="102" fill="#9aa7b4" font-size="11">클라이언트와 omo 사이의 유일한 연결고리</text>
+<rect x="266" y="114" width="258" height="50" rx="6" fill="#121a23" stroke="#243140"/><text x="278" y="136">채널 플러그인 · 클라이언트 인증</text><text x="278" y="154" fill="#9aa7b4" font-size="11">개인/회사 프로필로 교체</text>
+<rect x="266" y="174" width="258" height="50" rx="6" fill="#121a23" stroke="#243140"/><text x="278" y="196">세션 라우팅 · 이벤트 로그</text><text x="278" y="214" fill="#9aa7b4" font-size="11">출처 채널 · 신뢰 등급 · 스레드</text>
+<rect x="266" y="234" width="258" height="50" rx="6" fill="#121a23" stroke="#243140"/><text x="278" y="256">승인 게이트 (위험 등급)</text><text x="278" y="274" fill="#9aa7b4" font-size="11">omo 승인 요청 → 사용자 버튼</text>
+<rect x="266" y="354" width="258" height="64" rx="6" fill="#121a23" stroke="#243140"/><text x="278" y="376">음성 제공자 레지스트리</text><text x="278" y="394" fill="#9aa7b4" font-size="11">STT/TTS: mlx | Edge | OpenAI ...</text><text x="278" y="410" fill="#9aa7b4" font-size="11">설정 한 줄로 교체 (Hermes 방식)</text>
+<rect x="266" y="294" width="258" height="50" rx="6" fill="#121a23" stroke="#243140"/><text x="278" y="316">omo 연결 (app-server 클라이언트)</text><text x="278" y="334" fill="#9aa7b4" font-size="11">대화·작업마다 thread</text>
+<rect x="580" y="60" width="360" height="480" rx="8" fill="#0b1016" stroke="#243140"/>
+<text x="596" y="84" font-weight="700">엔진 (Mac 네이티브, launchd)</text>
+<rect x="596" y="100" width="328" height="136" rx="6" fill="#121a23" stroke="#38bdf8"/>
+<text x="608" y="124" font-weight="700">omo · 실행 코어</text>
+<text x="608" y="146" fill="#9aa7b4" font-size="12">omo app-server (127.0.0.1, 토큰 인증)</text>
+<text x="608" y="166" fill="#9aa7b4" font-size="12">permissionPreset: read-only</text>
+<text x="608" y="186" fill="#9aa7b4" font-size="12">zigmini 확장: 시작 시 지식 주입</text>
+<text x="608" y="206" fill="#9aa7b4" font-size="12">종료 시 관찰 제출 · MCP로 작업 중 조회</text>
+<rect x="596" y="270" width="328" height="150" rx="6" fill="#121a23" stroke="#38bdf8"/>
+<text x="608" y="294" font-weight="700">zigmini 뱅크 · 두뇌 (경험과 지식)</text>
+<text x="608" y="316" fill="#9aa7b4" font-size="12">기억 · 아이덴티티 · 도메인 마크다운 정본</text>
+<text x="608" y="336" fill="#9aa7b4" font-size="12">단일 writer · 변경은 요청 → 검토 → 발행</text>
+<text x="608" y="356" fill="#9aa7b4" font-size="12">127.0.0.1 HTTP · MCP 6개 도구</text>
+<text x="608" y="376" fill="#9aa7b4" font-size="12">scope·bank별 토큰 (개인/회사 분리)</text>
+<text x="608" y="396" fill="#9aa7b4" font-size="12">export/import 번들로 이동</text>
+<rect x="596" y="440" width="328" height="80" rx="6" fill="#121a23" stroke="#243140"/>
+<text x="608" y="464" font-weight="700">mlx-serve · 로컬 추론</text>
+<text x="608" y="486" fill="#9aa7b4" font-size="12">Qwen3-TTS · LLM (Metal GPU)</text>
+<text x="608" y="506" fill="#9aa7b4" font-size="12">STT는 MLX Whisper 별도</text>
+</g>
+<g stroke="#38bdf8" stroke-width="2" fill="none"><line x1="210" y1="300" x2="250" y2="300"/><polyline points="524,319 560,319 560,168 596,168"/><line x1="760" y1="236" x2="760" y2="270"/><polyline points="524,386 576,386 576,480 596,480"/></g>
+<g font-size="10" fill="#9aa7b4" font-family="Pretendard, 'Noto Sans KR', sans-serif"><text x="564" y="250">RPC</text><text x="544" y="440">HTTP</text><text x="768" y="258" font-size="11">주입 · 관찰 · MCP</text></g>
+<text x="24" y="580" fill="#9aa7b4" font-size="11" font-family="Pretendard, 'Noto Sans KR', sans-serif">출처: zigmini README · docs/integrations.md · docs/architecture.md (aa906e8), omo 실행 검증 [S1], mlx-serve 검증</text>
+</svg>
