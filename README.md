@@ -133,6 +133,20 @@ bun run typecheck
 bun test test/unit
 ```
 
+senpi/omo 계약 테스트 (인증 없이 가짜 모델로 실제 브리지와 omo를 임시 폴더에 띄움, 약 40초):
+```sh
+bun run test:contract      # test/contract/*.contract.test.ts
+bun run test:all           # 타입 검사 + 단위 + 계약
+```
+
+| 파일 | 확인하는 것 |
+|---|---|
+| `versions.contract.test.ts` | 설치된 omo/senpi가 마지막으로 계약 테스트를 통과한 버전(`compat.json`)과 같은지 |
+| `senpi-rpc.contract.test.ts` | 게이트웨이가 쓰는 RPC: 프로토콜/기능, `open_session`(재접속 attach, worker 세션), 턴 이벤트 모양, `get_entries`, 권한 요청 카드, steer, abort |
+| `omo-plugin.contract.test.ts` | `omo --version` 형식, `--mode rpc --listen`, `OMO_CODING_AGENT_DIR` 분리, RPC 모드의 omo 플러그인과 도구 로드, 알림 이벤트 |
+
+omo나 senpi를 올린 뒤에는 `versions` 테스트가 먼저 실패합니다. `bun run test:contract`의 나머지가 모두 통과하면 `test/contract/compat.json`의 버전을 같은 커밋에서 갱신하세요. CI(`.github/workflows/ci.yml`)는 `compat.json`의 omo 버전을 설치해 같은 테스트를 돌립니다.
+
 끝에서 끝 확인 (가짜 모델로 승인과 음성까지):
 ```sh
 bun test/fixtures/fake-model.ts                     # 가짜 OpenAI 호환 모델 (127.0.0.1:18994)
