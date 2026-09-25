@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# 게이트웨이 컨테이너 배포 (검사부터 교체까지 한 번에)
+#
+#   ./deploy.sh
+#
+#   1. 검사      타입 검사 + 단위 테스트. 실패하면 멈추고, 떠 있는 컨테이너는 그대로 둡니다.
+#   2. 빌드      마지막 배포 뒤 코드가 바뀌었을 때만 새 이미지를 만듭니다. 이 동안 기존 컨테이너는 계속 동작합니다.
+#   3. 교체      새 이미지로 컨테이너를 다시 띄웁니다 (몇 초 끊김).
+#   4. 헬스체크  새 컨테이너가 응답하고 omo 까지 붙는지 확인하고, 실패하면 이전 이미지로 되돌립니다.
+#
+# 웹 게이트웨이로 일하던 omo 가 이 스크립트를 돌려도 됩니다. 게이트웨이는 다시 뜨면서
+# 진행 중이던 작업에 다시 붙어 이어서 받습니다.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+cd "$ROOT"
+IMAGE="zigmini-gateway:dev"
+PREVIOUS="zigmini-gateway:previous"
+DEPLOYED="${ZGW_HOME:-$HOME/.zigmini-gateway}/run/deployed-source.sha256"
+
+# 빌드는 매번 생성 시각이 달라 이미지 ID 가 바뀌므로, 변경 여부는 빌드 입력 파일의 해시로 판단합니다.
+source_hash() {
+	find Dockerfile compose.yaml package.json bun.lock src web -type f -print0 | sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1
+}
+
+# omo 브리지가 떠 있으면 omo 연결(ready)까지, 없으면 게이트웨이 응답만 봅니다.
+healthy() {
+	local want='"ok":true'
+	lsof -nP -iTCP:18990 -sTCP:LISTEN >/dev/null 2>&1 && want='"omo":"ready"'
+	for _ in $(seq 1 "$1"); do
+		curl -sf -m 2 http://127.0.0.1:8700/api/health | grep -q "$want" && return 0
+		sleep 1
+	done
+	return 1
+}
+
+echo "[1/4] 검사"
+bun run typecheck
+bun test test/unit
+
+echo "[2/4] 이미지 빌드"
+hash="$(source_hash)"
+if [ "$hash" = "$(cat "$DEPLOYED" 2>/dev/null)" ] && [ -n "$(docker compose ps -q gateway 2>/dev/null)" ] && healthy 3; then
+	echo "  변경 없음: 마지막으로 배포한 코드와 같고 컨테이너도 정상입니다."
+	exit 0
+fi
+old_id="$(docker image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null || true)"
+if [ -n "$old_id" ]; then docker tag "$old_id" "$PREVIOUS"; fi
+docker compose build
+
+echo "[3/4] 컨테이너 교체"
+docker compose up -d --no-build
+
+echo "[4/4] 헬스체크"
+if healthy 60; then
+	mkdir -p "$(dirname "$DEPLOYED")"
+	echo "$hash" >"$DEPLOYED"
+	echo "  배포 완료: http://127.0.0.1:8700"
+	exit 0
+fi
+echo "  새 컨테이너가 60초 안에 준비되지 않았습니다. 최근 로그:" >&2
+docker compose logs --tail 30 gateway >&2 || true
+if [ -n "$old_id" ]; then
+	echo "  이전 이미지로 되돌립니다." >&2
+	docker tag "$PREVIOUS" "$IMAGE"
+	docker compose up -d --no-build --force-recreate
+	if healthy 60; then echo "  롤백 완료" >&2; else echo "  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요." >&2; fi
+fi
+exit 1

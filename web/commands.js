@@ -1,0 +1,20 @@
+const TARGETS = [
+	{ option: "tts", names: ["/tts", "tts", "음성답변", "음성응답"] },
+	{ option: "wake", names: ["/wake", "wake", "호출어대기", "호출어", "웨이크워드"] },
+];
+const ON = new Set(["on", "켜", "켜줘", "켜기", "켜라", "켜주세요", "활성화", "활성화해", "활성화해줘", "활성화해주세요", "활성화시켜", "활성화시켜줘"]);
+const OFF = new Set(["off", "꺼", "꺼줘", "끄기", "꺼라", "꺼주세요", "비활성화", "비활성화해", "비활성화해줘", "비활성화해주세요", "비활성화시켜", "비활성화시켜줘"]);
+const STATUS = new Set(["/옵션", "/options", "옵션", "옵션상태"]);
+
+export function parseOptionCommand(text) {
+	const s = text.toLowerCase().replace(/[\s.!?~,]/g, "");
+	if (STATUS.has(s)) return { kind: "status" };
+	for (const { option, names } of TARGETS) {
+		const name = names.find((n) => s.startsWith(n));
+		if (!name) continue;
+		const rest = s.slice(name.length).replace(/^모드/, "").replace(/^[을를]/, "");
+		if (ON.has(rest)) return { kind: "set", option, value: true };
+		if (OFF.has(rest)) return { kind: "set", option, value: false };
+	}
+	return null;
+}

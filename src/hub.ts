@@ -1,0 +1,448 @@
+import type { DialogAnswer, DialogGate, DialogMethod, DialogResolution } from "./approvals.ts";
+import type { SttProvider } from "./adapters/voice/stt.ts";
+import { type OmoClient, OmoCommandError, type OmoEvent, type OmoStatus } from "./omo/client.ts";
+import { type ActionAnswerData, type ConversationInfo, type Envelope, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
+import type { Store } from "./store.ts";
+
+export type Broadcast = (envelope: Envelope) => void;
+
+export interface HubOptions {
+	cwd: string;
+	sessionDir: string;
+	permissionPreset: string;
+	sttLanguage: string;
+}
+
+interface OpenResult {
+	sessionId: string;
+	streaming: boolean;
+}
+
+interface ConvRuntime {
+	sessionId: string | null;
+	opening: Promise<OpenResult> | null;
+	running: boolean;
+	itemId: string | null;
+	itemText: string;
+}
+
+interface ContentPart {
+	type?: string;
+	text?: string;
+	thinking?: string;
+}
+
+interface SessionEntry {
+	type?: string;
+	id?: string;
+	timestamp?: string;
+	message?: { role?: string; content?: ContentPart[] | string; stopReason?: string };
+}
+
+interface EntriesResult {
+	entries: SessionEntry[];
+	leafId: string | null;
+}
+
+const DIALOG_METHODS = new Set<DialogMethod>(["select", "confirm", "input", "editor"]);
+const PERMISSION_PREFIX = "Permission required:";
+const AUTO_CONTINUE_LIMIT = 2;
+const CONTINUE_PROMPT =
+	"[게이트웨이 알림] 게이트웨이나 omo가 재시작되면서 이전 작업이 중간에 끊겼습니다. 세션 기록에서 마지막으로 한 일을 확인하고, 이미 끝난 단계는 반복하지 말고 끊긴 지점부터 이어서 마무리해 주세요.";
+
+export class Hub {
+	private readonly runtime = new Map<string, ConvRuntime>();
+	private readonly sessionToConv = new Map<string, string>();
+	private omoStatus: OmoStatus = "disconnected";
+	private omo: OmoClient | null = null;
+	private counter = 0;
+
+	constructor(
+		private readonly store: Store,
+		private readonly dialogs: DialogGate,
+		private readonly stt: SttProvider,
+		private readonly options: HubOptions,
+		private readonly broadcast: Broadcast,
+	) {
+		if (!store.getConversation("main")) store.createConversation("main", "main");
+	}
+
+	attachOmo(omo: OmoClient): void {
+		this.omo = omo;
+	}
+
+	snapshot(): Record<string, unknown> {
+		return {
+			conversations: this.store.listConversations(),
+			approvals: this.dialogs.list(),
+			omo: this.omoStatus,
+			stt: this.stt.name,
+		};
+	}
+
+	history(conv: string): Envelope[] {
+		return this.store.recentEvents(conv).map((e) => ({ v: PROTOCOL_VERSION, id: `h${e.seq}`, ts: e.ts, conv: e.conv, type: e.type, data: e.data }));
+	}
+
+	createConversation(title: string): ConversationInfo {
+		const conv = this.store.createConversation(this.nextId("c"), title.trim() || "새 대화");
+		this.emit("*", "conversation.created", conv);
+		return conv;
+	}
+
+	onOmoStatus(status: OmoStatus, detail?: string): Promise<void> {
+		this.omoStatus = status;
+		if (status !== "ready") {
+			this.sessionToConv.clear();
+			for (const [conv, rt] of this.runtime) {
+				rt.sessionId = null;
+				rt.opening = null;
+				rt.running = false;
+				this.dialogs.cancelConversation(conv, "omo 연결이 끊겼습니다.");
+			}
+		}
+		this.emit("*", "omo.status", { status, detail: detail ?? null }, false);
+		return status === "ready" ? this.recover() : Promise.resolve();
+	}
+
+	/**
+	 * omo 연결이 (다시) 준비되면 끝나지 않은 턴이 남은 대화를 세션에 다시 붙입니다.
+	 * 게이트웨이가 꺼져 있던 동안 나온 답은 세션 기록에서 채우고, 그 사이 끝난 턴은 마무리 표시를 하고,
+	 * omo 쪽에서도 끊긴 턴은 자동으로 이어서 하라고 지시합니다(한 지시당 최대 AUTO_CONTINUE_LIMIT 번).
+	 */
+	async recover(): Promise<void> {
+		for (const conv of this.store.listConversations()) {
+			if (!this.hasUnfinishedTurn(conv.id)) continue;
+			try {
+				await this.recoverConversation(conv);
+			} catch (error) {
+				this.emit(conv.id, "error", { message: `이전 작업 복구 실패: ${errorMessage(error)}` });
+			}
+		}
+	}
+
+	async sendText(convId: string, text: string, src: Source, trust: Trust): Promise<void> {
+		const conv = this.store.getConversation(convId);
+		if (!conv) throw new Error(`unknown_conversation:${convId}`);
+		const body = text.trim();
+		if (!body) return;
+		this.emit(convId, "message.user", { text: body, src, trust });
+		try {
+			const { sessionId } = await this.ensureSession(conv);
+			const rt = this.rt(convId);
+			const params: Record<string, unknown> = { sessionId, message: body };
+			if (rt.running) params.streamingBehavior = "steer";
+			await this.requireOmo().command("prompt", params);
+		} catch (error) {
+			this.emit(convId, "error", { message: errorMessage(error) });
+		}
+	}
+
+	async sendVoice(convId: string, audio: Blob, filename: string, src: Source): Promise<string> {
+		const text = await this.stt.transcribe(audio, { language: this.options.sttLanguage, filename });
+		await this.sendText(convId, text, { ...src, device: src.device ?? "mic" }, "owner-voice");
+		return text;
+	}
+
+	async interrupt(convId: string): Promise<void> {
+		const rt = this.rt(convId);
+		if (!rt.sessionId || !rt.running) return;
+		await this.requireOmo().command("abort", { sessionId: rt.sessionId });
+	}
+
+	answerAction(data: ActionAnswerData): boolean {
+		let answer: DialogAnswer;
+		if (data.cancel) answer = { kind: "cancel", reason: null };
+		else if (typeof data.confirmed === "boolean") answer = { kind: "confirm", confirmed: data.confirmed };
+		else if (typeof data.value === "string") answer = { kind: "value", value: data.value };
+		else return false;
+		return this.dialogs.answer(data.actionId, answer);
+	}
+
+	onEvent(event: OmoEvent): void {
+		const sessionId = typeof event.sessionId === "string" ? event.sessionId : null;
+		const conv = sessionId ? this.sessionToConv.get(sessionId) : undefined;
+		if (!conv || !sessionId) return;
+		const rt = this.rt(conv);
+		switch (event.type) {
+			case "agent_start":
+				if (!rt.running) {
+					rt.running = true;
+					this.emit(conv, "turn.started", {});
+				}
+				return;
+			case "message_start": {
+				const message = event.message as { role?: string } | undefined;
+				if (message?.role === "assistant") {
+					rt.itemId = this.nextId("m");
+					rt.itemText = "";
+				}
+				return;
+			}
+			case "message_update": {
+				const delta = event.assistantMessageEvent as { type?: string; delta?: string } | undefined;
+				if (typeof delta?.delta !== "string" || !rt.itemId) return;
+				if (delta.type === "text_delta") {
+					rt.itemText += delta.delta;
+					this.emit(conv, "message.delta", { itemId: rt.itemId, delta: delta.delta }, false);
+				} else if (delta.type === "thinking_delta") {
+					this.emit(conv, "thinking.delta", { itemId: rt.itemId, delta: delta.delta }, false);
+				}
+				return;
+			}
+			case "message_end": {
+				const message = event.message as { role?: string; content?: ContentPart[]; stopReason?: string; errorMessage?: string } | undefined;
+				if (message?.role !== "assistant") return;
+				const itemId = rt.itemId ?? this.nextId("m");
+				const content = message.content ?? [];
+				const thinking = content.filter((c) => c.type === "thinking").map((c) => c.thinking ?? "").join("\n\n").trim();
+				if (thinking) this.emit(conv, "thinking.final", { itemId, text: thinking });
+				const text = content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+				if (text || rt.itemText) this.emit(conv, "message.final", { itemId, text: text || rt.itemText });
+				if (message.stopReason === "error" || message.errorMessage) {
+					this.emit(conv, "error", { message: message.errorMessage ?? "모델 응답 오류" });
+				}
+				rt.itemId = null;
+				rt.itemText = "";
+				return;
+			}
+			case "tool_execution_start":
+				this.emit(conv, "progress.update", {
+					itemId: event.toolCallId,
+					kind: event.toolName,
+					summary: summarizeArgs(event.args),
+					status: "inProgress",
+				});
+				return;
+			case "tool_execution_end": {
+				const result = event.result as { content?: ContentPart[] } | undefined;
+				const output = (result?.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n");
+				this.emit(conv, "progress.update", {
+					itemId: event.toolCallId,
+					kind: event.toolName,
+					summary: summarizeArgs(event.args),
+					status: event.isError ? "failed" : "completed",
+					output: output.slice(0, 2000),
+				});
+				return;
+			}
+			case "agent_settled":
+				rt.running = false;
+				this.dialogs.cancelConversation(conv, "작업이 끝났습니다.");
+				this.emit(conv, "turn.completed", { status: "completed" });
+				void this.saveCursor(conv, sessionId);
+				return;
+			case "extension_ui_request":
+				this.onUiRequest(conv, sessionId, event);
+				return;
+			case "session_closed":
+			case "session_parked":
+				this.sessionToConv.delete(sessionId);
+				rt.sessionId = null;
+				rt.running = false;
+				return;
+			default:
+				return;
+		}
+	}
+
+	private onUiRequest(conv: string, sessionId: string, event: OmoEvent): void {
+		const method = event.method as string;
+		const requestId = String(event.id);
+		if (method === "notify") {
+			this.emit(conv, "notice", { message: event.message, level: event.notifyType ?? "info" });
+			return;
+		}
+		if (!DIALOG_METHODS.has(method as DialogMethod)) return;
+		const rawTitle = typeof event.title === "string" ? event.title : "";
+		const permission = method === "select" && rawTitle.startsWith(PERMISSION_PREFIX);
+		const [firstLine, ...rest] = rawTitle.split("\n");
+		const detailParts = [rest.join("\n").trim(), typeof event.message === "string" ? event.message : "", typeof event.prefill === "string" ? event.prefill : ""];
+		const actionId = this.nextId("a");
+		const request = this.dialogs.open(
+			{
+				actionId,
+				conv,
+				method: method as DialogMethod,
+				permission,
+				title: permission ? `권한 요청: ${firstLine?.slice(PERMISSION_PREFIX.length).trim() ?? ""}` : (firstLine ?? ""),
+				detail: detailParts.filter(Boolean).join("\n\n"),
+				options: Array.isArray(event.options) ? (event.options as unknown[]).map(String) : [],
+			},
+			(resolution) => this.onDialogResolved(sessionId, requestId, conv, resolution),
+		);
+		this.emit(conv, "action.request", request);
+	}
+
+	private onDialogResolved(sessionId: string, requestId: string, conv: string, resolution: DialogResolution): void {
+		if (resolution.by !== "cancelled" || this.sessionToConv.has(sessionId)) {
+			const base = { type: "extension_ui_response", id: requestId, sessionId };
+			const a = resolution.answer;
+			if (a.kind === "value") this.omo?.send({ ...base, value: a.value });
+			else if (a.kind === "confirm") this.omo?.send({ ...base, confirmed: a.confirmed });
+			else this.omo?.send({ ...base, cancelled: true });
+		}
+		this.emit(conv, "action.resolved", resolution);
+	}
+
+	private async recoverConversation(conv: ConversationInfo): Promise<void> {
+		const { sessionId, streaming } = await this.ensureSession(conv);
+		const rt = this.rt(conv.id);
+		if (streaming) rt.running = true;
+		const { entries, leafId } = await this.entriesOfOpenTurn(conv.id, sessionId);
+		const recovered = this.emitMissedAnswers(conv.id, entries);
+		if (!this.hasUnfinishedTurn(conv.id)) return;
+		if (rt.running) {
+			this.emit(conv.id, "notice", { kind: "reattached", level: "info", message: `게이트웨이가 다시 연결돼 진행 중인 작업을 이어서 받습니다.${recoveredNote(recovered)}` });
+			return;
+		}
+		const last = [...entries].reverse().find((e) => e.type === "message" && e.message)?.message;
+		if (last?.role === "assistant" && last.stopReason === "stop") {
+			if (leafId) this.store.setCursor(conv.id, leafId);
+			this.emit(conv.id, "notice", { kind: "recovered", level: "info", message: `게이트웨이가 꺼져 있던 동안 끝난 작업 결과를 가져왔습니다.${recoveredNote(recovered)}` });
+			this.emit(conv.id, "turn.completed", { status: "completed" });
+			return;
+		}
+		const tries = this.store
+			.eventsAfter(conv.id, this.store.lastSeq(conv.id, "message.user"))
+			.filter((e) => e.type === "notice" && (e.data as { kind?: string }).kind === "auto-continue").length;
+		if (tries >= AUTO_CONTINUE_LIMIT) {
+			this.emit(conv.id, "notice", { kind: "interrupted", level: "warning", message: `작업이 끊겨 자동으로 ${tries}번 이어 보냈지만 끝나지 않았습니다. 확인 후 다시 지시해 주세요.` });
+			this.emit(conv.id, "turn.completed", { status: "interrupted" });
+			return;
+		}
+		const promptReached = entries.some((e) => e.type === "message" && e.message?.role === "user");
+		const lastUser = this.store.eventsAfter(conv.id, this.store.lastSeq(conv.id, "message.user") - 1)[0]?.data as { text?: string } | undefined;
+		const message = promptReached || !lastUser?.text ? CONTINUE_PROMPT : lastUser.text;
+		this.emit(conv.id, "notice", { kind: "auto-continue", level: "warning", message: `재시작으로 끊긴 작업을 이어서 진행합니다 (${tries + 1}/${AUTO_CONTINUE_LIMIT}).${recoveredNote(recovered)}` });
+		await this.requireOmo().command("prompt", { sessionId, message });
+	}
+
+	private hasUnfinishedTurn(conv: string): boolean {
+		return this.store.lastSeq(conv, "turn.started") > this.store.lastSeq(conv, "turn.completed");
+	}
+
+	/** 마지막으로 끝난 턴 이후의 세션 항목. 커서가 없거나 무효하면 전체에서 이번 턴 지시 시각 이후만 고릅니다. */
+	private async entriesOfOpenTurn(conv: string, sessionId: string): Promise<EntriesResult> {
+		const omo = this.requireOmo();
+		const cursor = this.store.getCursor(conv);
+		if (cursor) {
+			try {
+				return await omo.command<EntriesResult>("get_entries", { sessionId, since: cursor });
+			} catch (error) {
+				if (!(error instanceof OmoCommandError)) throw error;
+			}
+		}
+		const all = await omo.command<EntriesResult>("get_entries", { sessionId });
+		const firstUser = this.store.eventsAfter(conv, this.store.lastSeq(conv, "turn.completed")).find((e) => e.type === "message.user");
+		if (!firstUser) return all;
+		// 컨테이너와 호스트 시계가 조금 어긋날 수 있어 5초 여유를 둡니다. 겹친 답은 emitMissedAnswers 가 걸러 냅니다.
+		const since = new Date(Date.parse(firstUser.ts) - 5000).toISOString();
+		return { leafId: all.leafId, entries: all.entries.filter((e) => (e.timestamp ?? "") >= since) };
+	}
+
+	/** 세션에는 있지만 이번 턴 기록에 아직 없는 어시스턴트 답을 message.final 로 보냅니다. */
+	private emitMissedAnswers(conv: string, entries: SessionEntry[]): number {
+		const shown = new Set(
+			this.store
+				.eventsAfter(conv, this.store.lastSeq(conv, "turn.completed"))
+				.filter((e) => e.type === "message.final")
+				.map((e) => (e.data as { text?: string }).text),
+		);
+		let count = 0;
+		for (const entry of entries) {
+			if (entry.type !== "message" || entry.message?.role !== "assistant") continue;
+			const text = contentText(entry.message.content);
+			if (!text || shown.has(text)) continue;
+			shown.add(text);
+			this.emit(conv, "message.final", { itemId: this.nextId("m"), text, recovered: true });
+			count += 1;
+		}
+		return count;
+	}
+
+	private async saveCursor(conv: string, sessionId: string): Promise<void> {
+		const cursor = this.store.getCursor(conv);
+		try {
+			const result = await this.requireOmo().command<EntriesResult>("get_entries", cursor ? { sessionId, since: cursor } : { sessionId });
+			if (result.leafId) this.store.setCursor(conv, result.leafId);
+		} catch (error) {
+			console.error(`omo cursor update failed (${conv}): ${errorMessage(error)}`);
+		}
+	}
+
+	private async ensureSession(conv: ConversationInfo): Promise<OpenResult> {
+		const rt = this.rt(conv.id);
+		if (rt.sessionId) return { sessionId: rt.sessionId, streaming: rt.running };
+		if (rt.opening) return rt.opening;
+		const storedPath = conv.threadId?.startsWith("/") ? conv.threadId : null;
+		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
+		rt.opening = this.requireOmo()
+			.command<{ sessionId: string; state?: { isStreaming?: boolean } }>("open_session", {
+				sessionPath,
+				cwd: this.options.cwd,
+				permissionPreset: this.options.permissionPreset,
+				retain_on_disconnect: true,
+				kind: "interactive",
+				context: { zgw_conv: conv.id },
+			})
+			.then((data) => {
+				rt.sessionId = data.sessionId;
+				this.sessionToConv.set(data.sessionId, conv.id);
+				if (conv.threadId !== sessionPath) {
+					this.store.setThread(conv.id, sessionPath);
+					this.emit(conv.id, "conversation.thread", { threadId: sessionPath });
+				}
+				return { sessionId: data.sessionId, streaming: data.state?.isStreaming === true };
+			})
+			.finally(() => {
+				rt.opening = null;
+			});
+		return rt.opening;
+	}
+
+	private requireOmo(): OmoClient {
+		if (!this.omo) throw new Error("omo_not_attached");
+		return this.omo;
+	}
+
+	private rt(conv: string): ConvRuntime {
+		let rt = this.runtime.get(conv);
+		if (!rt) {
+			rt = { sessionId: null, opening: null, running: false, itemId: null, itemText: "" };
+			this.runtime.set(conv, rt);
+		}
+		return rt;
+	}
+
+	private nextId(prefix: string): string {
+		return `${prefix}${Date.now().toString(36)}${(this.counter++).toString(36)}`;
+	}
+
+	private emit(conv: string, type: string, data: unknown, persist = true): void {
+		if (persist && conv !== "*") this.store.appendEvent(conv, type, data);
+		this.broadcast({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: new Date().toISOString(), conv, type, data });
+	}
+}
+
+function summarizeArgs(args: unknown): string {
+	if (!args || typeof args !== "object") return "";
+	const a = args as Record<string, unknown>;
+	for (const key of ["command", "path", "file_path", "url", "query", "code"]) {
+		if (typeof a[key] === "string") return String(a[key]).slice(0, 300);
+	}
+	return JSON.stringify(a).slice(0, 300);
+}
+
+function contentText(content: ContentPart[] | string | undefined): string {
+	if (typeof content === "string") return content;
+	return (content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+}
+
+function recoveredNote(count: number): string {
+	return count > 0 ? ` 놓친 답변 ${count}개를 채웠습니다.` : "";
+}
+
+function errorMessage(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}

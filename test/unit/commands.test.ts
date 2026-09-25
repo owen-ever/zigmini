@@ -1,0 +1,19 @@
+import { expect, test } from "bun:test";
+// @ts-expect-error plain browser module without type declarations
+import { parseOptionCommand } from "../../web/commands.js";
+
+test("parseOptionCommand turns short on/off phrases into option changes", () => {
+	expect(parseOptionCommand("음성 답변 모드 활성화")).toEqual({ kind: "set", option: "tts", value: true });
+	expect(parseOptionCommand("음성 답변 꺼 줘.")).toEqual({ kind: "set", option: "tts", value: false });
+	expect(parseOptionCommand("/tts on")).toEqual({ kind: "set", option: "tts", value: true });
+	expect(parseOptionCommand("호출어 켜줘")).toEqual({ kind: "set", option: "wake", value: true });
+	expect(parseOptionCommand("호출어 대기 비활성화")).toEqual({ kind: "set", option: "wake", value: false });
+	expect(parseOptionCommand("/wake off")).toEqual({ kind: "set", option: "wake", value: false });
+	expect(parseOptionCommand("/옵션")).toEqual({ kind: "status" });
+});
+
+test("parseOptionCommand leaves ordinary messages for the model", () => {
+	expect(parseOptionCommand("음성 답변 켜는 방법 알려줘")).toBeNull();
+	expect(parseOptionCommand("호출어가 왜 안 되지?")).toBeNull();
+	expect(parseOptionCommand("오늘 일정 알려줘")).toBeNull();
+});

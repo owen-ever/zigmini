@@ -1,0 +1,659 @@
+import { parseOptionCommand } from "./commands.js";
+import { encodeWav, matchWake } from "./wake.js";
+
+const $ = (id) => document.getElementById(id);
+const state = {
+	conversations: [],
+	current: "main",
+	pendingByConv: new Map(),
+	liveItems: new Map(),
+	ws: null,
+};
+
+const els = {
+	app: document.querySelector(".app"),
+	convList: $("conv-list"),
+	messages: $("messages"),
+	title: $("conv-title"),
+	thread: $("conv-thread"),
+	input: $("input"),
+	composer: $("composer"),
+	mic: $("mic"),
+	omo: $("omo-status"),
+	conn: $("conn-status"),
+	devLog: $("dev-log"),
+};
+
+function timeLabel(ts) {
+	const d = ts ? new Date(ts) : new Date();
+	return d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+}
+
+function devLog(dir, obj) {
+	const line = document.createElement("div");
+	line.className = dir;
+	line.textContent = `${dir === "in" ? "<-" : "->"} ${JSON.stringify(obj)}`;
+	els.devLog.appendChild(line);
+	while (els.devLog.childElementCount > 400) els.devLog.firstElementChild.remove();
+	els.devLog.scrollTop = els.devLog.scrollHeight;
+}
+
+function send(obj) {
+	if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+	devLog("out", obj);
+	state.ws.send(JSON.stringify(obj));
+}
+
+function scrollToBottom() {
+	els.messages.scrollTop = els.messages.scrollHeight;
+}
+
+function messageRow({ who, bot, ts, tag }) {
+	const row = document.createElement("div");
+	row.className = "msg";
+	const avatar = document.createElement("div");
+	avatar.className = `avatar ${bot ? "bot-avatar" : "me-avatar"}`;
+	avatar.textContent = bot ? "Z" : "자";
+	const body = document.createElement("div");
+	body.className = "msg-body";
+	const head = document.createElement("div");
+	head.className = "msg-head";
+	const name = document.createElement("span");
+	name.className = `msg-name${bot ? " bot" : ""}`;
+	name.textContent = who;
+	const time = document.createElement("span");
+	time.className = "msg-time";
+	time.textContent = timeLabel(ts);
+	head.append(name, time);
+	if (tag) {
+		const t = document.createElement("span");
+		t.className = "msg-tag";
+		t.textContent = tag;
+		head.append(t);
+	}
+	body.append(head);
+	row.append(avatar, body);
+	els.messages.appendChild(row);
+	return body;
+}
+
+function systemLine(text, error = false) {
+	const div = document.createElement("div");
+	div.className = `system${error ? " error" : ""}`;
+	div.textContent = text;
+	els.messages.appendChild(div);
+}
+
+function renderMarkdown(el, text) {
+	el.dataset.raw = text;
+	el.innerHTML = DOMPurify.sanitize(marked.parse(text, { gfm: true, breaks: true }));
+	for (const a of el.querySelectorAll("a")) {
+		a.target = "_blank";
+		a.rel = "noopener noreferrer";
+	}
+}
+
+function textBlock(parent, text, streaming = false) {
+	const div = document.createElement("div");
+	div.className = `msg-text${streaming ? " streaming" : ""}`;
+	renderMarkdown(div, text);
+	parent.appendChild(div);
+	return div;
+}
+
+function ensureLiveItem(itemId, ts, fromThinking = false) {
+	let entry = state.liveItems.get(itemId);
+	if (!entry) {
+		const body = messageRow({ who: "zigmini", bot: true, ts });
+		if (fromThinking) body.parentElement.classList.add("thinking-only");
+		entry = { body, text: textBlock(body, "", true), thinking: null, progress: new Map() };
+		state.liveItems.set(itemId, entry);
+	}
+	return entry;
+}
+
+function markHasText(item) {
+	item.body.parentElement.classList.remove("thinking-only");
+}
+
+function thinkingBlock(item) {
+	if (!item.thinking) {
+		const box = document.createElement("details");
+		box.className = "thinking";
+		box.open = true;
+		const label = document.createElement("summary");
+		label.textContent = "thinking";
+		const pre = document.createElement("div");
+		pre.className = "thinking-text";
+		box.append(label, pre);
+		item.body.insertBefore(box, item.text);
+		item.thinking = pre;
+	}
+	return item.thinking;
+}
+
+const progressEls = new Map();
+
+function renderProgress(e) {
+	const d = e.data;
+	const label = { bash: "명령", eval: "코드 실행", write: "파일 쓰기", edit: "파일 수정", read: "파일 읽기" }[d.kind] ?? d.kind;
+	let el = progressEls.get(d.itemId);
+	if (!el) {
+		el = document.createElement("div");
+		el.className = "progress";
+		progressEls.set(d.itemId, el);
+		els.messages.appendChild(el);
+	}
+	const out = d.output ? `\n${String(d.output).slice(0, 800)}` : "";
+	el.textContent = `${label} [${d.status}] ${d.summary ?? ""}${out}`;
+}
+
+const OPTION_LABELS = {
+	"Allow once": "승인",
+	"Allow always": "항상 승인",
+	Deny: "거절",
+	"Deny with feedback": "이유와 함께 거절",
+};
+const OPTION_STYLE = { "Allow once": "ok", "Allow always": "neutral", Deny: "danger", "Deny with feedback": "danger" };
+
+function answer(req, data) {
+	send({ type: "input.action", conv: req.conv, data: { actionId: req.actionId, ...data } });
+}
+
+function renderApproval(req, resolved) {
+	const card = document.createElement("div");
+	card.className = "approval";
+	card.dataset.actionId = req.actionId;
+	const title = document.createElement("div");
+	title.className = "approval-title";
+	title.textContent = req.title || "확인 요청";
+	card.append(title);
+	if (req.detail) {
+		const detail = document.createElement("div");
+		detail.className = "approval-detail";
+		detail.textContent = req.detail;
+		card.append(detail);
+	}
+	const meta = document.createElement("div");
+	meta.className = "approval-meta";
+	meta.textContent = `기한 ${timeLabel(req.deadlineAt)} · ${req.permission ? "권한" : req.method}`;
+	const actions = document.createElement("div");
+	actions.className = "approval-actions";
+	const button = (label, cls, onClick) => {
+		const b = document.createElement("button");
+		b.className = `btn ${cls}`;
+		b.textContent = label;
+		b.onclick = onClick;
+		return b;
+	};
+	if (req.method === "select") {
+		for (const opt of req.options) {
+			actions.append(button(OPTION_LABELS[opt] ?? opt, req.permission ? (OPTION_STYLE[opt] ?? "neutral") : "neutral", () => answer(req, { value: opt })));
+		}
+		actions.append(button("취소", "neutral", () => answer(req, { cancel: true })));
+	} else if (req.method === "confirm") {
+		actions.append(button("예", "ok", () => answer(req, { confirmed: true })), button("아니오", "danger", () => answer(req, { confirmed: false })));
+	} else {
+		const box = document.createElement("textarea");
+		box.className = "approval-input";
+		box.rows = req.method === "editor" ? 6 : 2;
+		box.value = "";
+		card.append(box);
+		actions.append(button("보내기", "ok", () => answer(req, { value: box.value })), button("취소", "neutral", () => answer(req, { cancel: true })));
+	}
+	card.append(meta, actions);
+	const body = messageRow({ who: "zigmini", bot: true, ts: new Date(req.createdAt).toISOString(), tag: req.permission ? "권한 요청" : "질문" });
+	body.appendChild(card);
+	if (resolved) markResolved(card, resolved);
+}
+
+function markResolved(card, res) {
+	card.classList.add("resolved");
+	for (const el of card.querySelectorAll("button, textarea")) el.disabled = true;
+	const a = res.answer ?? {};
+	let label = "취소됨";
+	if (a.kind === "value") label = `선택: ${OPTION_LABELS[a.value] ?? a.value}`;
+	else if (a.kind === "confirm") label = a.confirmed ? "예" : "아니오";
+	const by = { user: "", timeout: " (기한 만료)", cancelled: " (자동 취소)" }[res.by] ?? "";
+	const note = document.createElement("div");
+	note.className = "approval-meta";
+	note.textContent = `${label}${by}${a.reason ? ` · ${a.reason}` : ""}`;
+	card.appendChild(note);
+}
+
+function renderEvent(e, fromHistory = false) {
+	switch (e.type) {
+		case "message.user": {
+			const tag = e.data.trust === "owner-voice" ? "음성" : undefined;
+			textBlock(messageRow({ who: "redacted", bot: false, ts: e.ts, tag }), e.data.text);
+			break;
+		}
+		case "message.delta": {
+			const item = ensureLiveItem(e.data.itemId, e.ts);
+			markHasText(item);
+			renderMarkdown(item.text, (item.text.dataset.raw ?? "") + e.data.delta);
+			break;
+		}
+		case "thinking.delta": {
+			const item = ensureLiveItem(e.data.itemId, e.ts, true);
+			thinkingBlock(item).textContent += e.data.delta;
+			break;
+		}
+		case "thinking.final": {
+			const item = ensureLiveItem(e.data.itemId, e.ts, true);
+			thinkingBlock(item).textContent = e.data.text;
+			break;
+		}
+		case "message.final": {
+			const item = state.liveItems.get(e.data.itemId);
+			if (item) {
+				markHasText(item);
+				renderMarkdown(item.text, e.data.text);
+				item.text.classList.remove("streaming");
+				state.liveItems.delete(e.data.itemId);
+			} else {
+				textBlock(messageRow({ who: "zigmini", bot: true, ts: e.ts }), e.data.text);
+			}
+			break;
+		}
+		case "progress.update":
+			renderProgress(e);
+			break;
+		case "action.request":
+			renderApproval(e.data, null);
+			break;
+		case "action.resolved": {
+			const card = els.messages.querySelector(`.approval[data-action-id="${e.data.actionId}"]`);
+			if (card && !card.classList.contains("resolved")) markResolved(card, e.data);
+			break;
+		}
+		case "turn.started":
+			if (!fromHistory) systemLine("zigmini가 작업을 시작했습니다.");
+			break;
+		case "turn.completed":
+			for (const item of state.liveItems.values()) item.text.classList.remove("streaming");
+			state.liveItems.clear();
+			systemLine(`작업 종료: ${e.data.status}${e.data.error ? ` (${JSON.stringify(e.data.error)})` : ""}`);
+			break;
+		case "conversation.thread":
+			els.thread.textContent = `thread ${e.data.threadId}`;
+			break;
+		case "error":
+			systemLine(`오류: ${e.data.message}`, true);
+			break;
+		case "notice":
+			systemLine(`알림: ${e.data.message}`, e.data.level === "error");
+			break;
+	}
+	scrollToBottom();
+}
+
+function renderConversations() {
+	els.convList.innerHTML = "";
+	for (const c of state.conversations) {
+		const li = document.createElement("li");
+		li.className = `${c.id === state.current ? "active" : ""}${state.pendingByConv.get(c.id) ? " pending" : ""}`;
+		const hash = document.createElement("span");
+		hash.className = "hash";
+		hash.textContent = "#";
+		const name = document.createElement("span");
+		name.textContent = c.title;
+		const dot = document.createElement("span");
+		dot.className = "dot";
+		li.append(hash, name, dot);
+		li.onclick = () => selectConversation(c.id);
+		els.convList.appendChild(li);
+	}
+}
+
+function selectConversation(id) {
+	state.current = id;
+	const conv = state.conversations.find((c) => c.id === id);
+	els.title.textContent = conv ? conv.title : id;
+	els.thread.textContent = conv?.threadId ? `thread ${conv.threadId}` : "";
+	els.messages.innerHTML = "";
+	state.liveItems.clear();
+	progressEls.clear();
+	renderConversations();
+	send({ type: "history.get", conv: id });
+}
+
+function applyHistory(events) {
+	const resolved = new Map();
+	for (const e of events) if (e.type === "action.resolved") resolved.set(e.data.actionId, e.data);
+	for (const e of events) {
+		if (e.type === "action.request") renderApproval(e.data, resolved.get(e.data.actionId) ?? null);
+		else if (e.type !== "action.resolved") renderEvent(e, true);
+	}
+	for (const item of state.liveItems.values()) item.text.classList.remove("streaming");
+}
+
+function recountPending(approvals) {
+	state.pendingByConv.clear();
+	for (const a of approvals) state.pendingByConv.set(a.conv, (state.pendingByConv.get(a.conv) ?? 0) + 1);
+}
+
+function onServerEvent(e) {
+	devLog("in", e);
+	switch (e.type) {
+		case "state.snapshot":
+			state.conversations = e.data.conversations;
+			recountPending(e.data.approvals);
+			setOmo(e.data.omo);
+			selectConversation(state.conversations.some((c) => c.id === state.current) ? state.current : "main");
+			return;
+		case "history":
+			if (e.data.conv === state.current) applyHistory(e.data.events);
+			return;
+		case "omo.status":
+			setOmo(e.data.status);
+			return;
+		case "conversation.created":
+			state.conversations.push(e.data);
+			selectConversation(e.data.id);
+			return;
+		case "action.request":
+			state.pendingByConv.set(e.conv, (state.pendingByConv.get(e.conv) ?? 0) + 1);
+			renderConversations();
+			break;
+		case "action.resolved":
+			if (state.pendingByConv.get(e.conv)) state.pendingByConv.set(e.conv, state.pendingByConv.get(e.conv) - 1);
+			renderConversations();
+			break;
+		case "conversation.thread": {
+			const conv = state.conversations.find((c) => c.id === e.conv);
+			if (conv) conv.threadId = e.data.threadId;
+			break;
+		}
+		case "message.final":
+			if (tts.enabled && e.conv === state.current) speak(e.data.text);
+			break;
+	}
+	if (e.conv === state.current) renderEvent(e);
+}
+
+const TTS_KEY = "zgw.tts.enabled";
+const tts = { enabled: localStorage.getItem(TTS_KEY) === "1", queue: Promise.resolve(), audio: null };
+const ttsButton = $("toggle-tts");
+
+function renderTtsToggle() {
+	ttsButton.textContent = tts.enabled ? "음성 답변 켜짐" : "음성 답변 꺼짐";
+	ttsButton.setAttribute("aria-pressed", String(tts.enabled));
+	ttsButton.classList.toggle("on", tts.enabled);
+}
+
+async function postJson(path, payload) {
+	const res = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+	if (!res.ok) {
+		const body = await res.json().catch(() => ({}));
+		throw new Error(body.error ?? String(res.status));
+	}
+	return res;
+}
+
+async function fetchSpeech(text) {
+	return URL.createObjectURL(await (await postJson("/api/tts", { text })).blob());
+}
+
+function playSpeech(url) {
+	tts.audio = new Audio(url);
+	return new Promise((resolve) => {
+		tts.audio.onended = resolve;
+		tts.audio.onerror = resolve;
+		tts.audio.onpause = resolve;
+		tts.audio.play().catch((err) => {
+			systemLine(`음성 재생 실패: ${err}`, true);
+			resolve();
+		});
+	}).finally(() => {
+		tts.audio = null;
+	});
+}
+
+// 답변을 문장 묶음으로 나눠 조각마다 합성하고, 한 조각을 재생하는 동안 다음 조각을 미리 받아 둡니다.
+// (합성이 재생보다 빨라서 조각 사이가 끊기지 않고, 첫 소리가 전체 합성을 기다리지 않습니다.)
+function speak(text) {
+	tts.queue = tts.queue.then(async () => {
+		if (!tts.enabled) return;
+		let next = null;
+		try {
+			const { chunks } = await (await postJson("/api/tts/chunks", { text })).json();
+			let index = 0;
+			next = chunks.length ? fetchSpeech(chunks[0]) : null;
+			while (next && tts.enabled) {
+				const url = await next;
+				index += 1;
+				next = index < chunks.length ? fetchSpeech(chunks[index]) : null;
+				if (tts.enabled) await playSpeech(url);
+				URL.revokeObjectURL(url);
+			}
+		} catch (err) {
+			systemLine(`음성 답변 실패: ${err instanceof Error ? err.message : err}`, true);
+		}
+		next?.then(URL.revokeObjectURL, () => {});
+	});
+}
+
+ttsButton.onclick = () => {
+	tts.enabled = !tts.enabled;
+	localStorage.setItem(TTS_KEY, tts.enabled ? "1" : "0");
+	if (!tts.enabled && tts.audio) tts.audio.pause();
+	renderTtsToggle();
+};
+renderTtsToggle();
+
+function setOmo(status) {
+	els.omo.textContent = status === "ready" ? "omo 연결됨" : status === "connecting" ? "omo 연결 중" : "omo 끊김";
+	els.omo.classList.toggle("ok", status === "ready");
+}
+
+function connect() {
+	const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+	state.ws = ws;
+	ws.onopen = () => {
+		els.conn.textContent = "게이트웨이 연결됨";
+		send({ type: "hello", data: { client: "web-dev", version: "0.1.0" } });
+	};
+	ws.onmessage = (m) => onServerEvent(JSON.parse(m.data));
+	ws.onclose = () => {
+		els.conn.textContent = "재연결 대기";
+		setTimeout(connect, 1500);
+	};
+}
+
+function sendText() {
+	const text = els.input.value.trim();
+	if (!text) return;
+	els.input.value = "";
+	els.input.style.height = "";
+	const command = parseOptionCommand(text);
+	if (command) {
+		void applyOptionCommand(command);
+		return;
+	}
+	send({ type: "input.text", conv: state.current, data: { text } });
+}
+
+async function applyOptionCommand(command) {
+	if (command.kind === "set" && command.option === "tts" && tts.enabled !== command.value) ttsButton.onclick();
+	if (command.kind === "set" && command.option === "wake" && Boolean(wake.vad) !== command.value) await wakeButton.onclick();
+	systemLine(`옵션: 음성 답변 ${tts.enabled ? "켜짐" : "꺼짐"} · 호출어 ${wake.vad ? "켜짐" : "꺼짐"}`);
+	scrollToBottom();
+}
+
+els.composer.addEventListener("submit", (ev) => {
+	ev.preventDefault();
+	sendText();
+});
+els.input.addEventListener("keydown", (ev) => {
+	if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
+		ev.preventDefault();
+		sendText();
+	}
+});
+els.input.addEventListener("input", () => {
+	els.input.style.height = "auto";
+	els.input.style.height = `${Math.min(els.input.scrollHeight, 200)}px`;
+});
+$("new-conv").onclick = () => {
+	const title = prompt("새 대화 이름", "새 작업");
+	if (title) send({ type: "conversation.create", data: { title } });
+};
+$("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.current, data: {} });
+$("toggle-dev").onclick = () => els.app.classList.toggle("dev-hidden");
+$("clear-dev").onclick = () => {
+	els.devLog.innerHTML = "";
+};
+
+let recorder = null;
+let chunks = [];
+els.mic.onclick = async () => {
+	if (recorder && recorder.state === "recording") {
+		recorder.stop();
+		return;
+	}
+	try {
+		const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+		chunks = [];
+		recorder = new MediaRecorder(stream);
+		recorder.ondataavailable = (ev) => chunks.push(ev.data);
+		recorder.onstop = async () => {
+			for (const t of stream.getTracks()) t.stop();
+			els.mic.classList.remove("recording");
+			els.mic.classList.add("busy");
+			els.mic.textContent = "인식 중";
+			const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+			const form = new FormData();
+			form.append("audio", blob, "voice.webm");
+			try {
+				const res = await fetch(`/api/voice?conv=${encodeURIComponent(state.current)}`, { method: "POST", body: form });
+				const body = await res.json();
+				if (!res.ok) systemLine(`음성 인식 실패: ${body.error}`, true);
+			} catch (err) {
+				systemLine(`음성 인식 실패: ${err}`, true);
+			} finally {
+				els.mic.classList.remove("busy");
+				els.mic.textContent = "마이크";
+			}
+		};
+		recorder.start();
+		els.mic.classList.add("recording");
+		els.mic.textContent = "녹음 중 (눌러서 전송)";
+	} catch (err) {
+		systemLine(`마이크를 쓸 수 없습니다: ${err}`, true);
+	}
+};
+
+const WAKE_SAMPLE_RATE = 16000;
+const WAKE_ARMED_MS = 8000;
+const wake = { vad: null, armedUntil: 0, queue: Promise.resolve() };
+const wakeButton = $("toggle-wake");
+
+function setWakeStatus(status) {
+	const labels = { off: "호출어 꺼짐", loading: "호출어 준비 중", listening: "헤이 지그 대기", armed: "말씀하세요" };
+	wakeButton.textContent = labels[status];
+	wakeButton.setAttribute("aria-pressed", String(status !== "off"));
+	wakeButton.classList.toggle("on", status === "listening" || status === "loading");
+	wakeButton.classList.toggle("armed", status === "armed");
+}
+
+function chime() {
+	const ctx = new AudioContext();
+	const osc = ctx.createOscillator();
+	const gain = ctx.createGain();
+	osc.frequency.value = 880;
+	gain.gain.setValueAtTime(0.15, ctx.currentTime);
+	gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+	osc.connect(gain).connect(ctx.destination);
+	osc.start();
+	osc.stop(ctx.currentTime + 0.25);
+	osc.onended = () => ctx.close();
+}
+
+async function transcribeSamples(samples, prompt) {
+	const form = new FormData();
+	form.append("audio", encodeWav(samples, WAKE_SAMPLE_RATE), "wake.wav");
+	if (prompt) form.append("prompt", prompt);
+	const res = await fetch("/api/transcribe", { method: "POST", body: form });
+	const body = await res.json();
+	if (!res.ok) throw new Error(body.error ?? String(res.status));
+	return String(body.text ?? "").trim();
+}
+
+function fillComposer(text) {
+	els.input.value = text;
+	els.input.dispatchEvent(new Event("input"));
+	els.input.focus();
+}
+
+function disarm() {
+	wake.armedUntil = 0;
+	if (wake.vad) setWakeStatus("listening");
+}
+
+function arm() {
+	wake.armedUntil = Date.now() + WAKE_ARMED_MS;
+	setWakeStatus("armed");
+	setTimeout(() => {
+		if (wake.armedUntil && Date.now() >= wake.armedUntil) disarm();
+	}, WAKE_ARMED_MS + 50);
+}
+
+async function onWakeSegment(samples, armed) {
+	let text;
+	try {
+		text = await transcribeSamples(samples, armed ? null : "헤이 지그.");
+	} catch (err) {
+		systemLine(`호출어 인식 실패: ${err instanceof Error ? err.message : err}`, true);
+		return;
+	}
+	devLog("in", { type: "wake.heard", data: { text, armed } });
+	const hit = matchWake(text);
+	if (!armed && !hit && text) els.input.placeholder = `들은 말: "${text.slice(0, 40)}" (호출어 아님)`;
+	else els.input.placeholder = "메시지 보내기";
+	if (armed) {
+		disarm();
+		const command = hit ? hit.command : text;
+		if (command) fillComposer(command);
+		return;
+	}
+	if (!hit) return;
+	chime();
+	if (hit.command) fillComposer(hit.command);
+	else arm();
+}
+
+wakeButton.onclick = async () => {
+	if (wake.vad) {
+		const current = wake.vad;
+		wake.vad = null;
+		wake.armedUntil = 0;
+		setWakeStatus("off");
+		await current.destroy();
+		return;
+	}
+	setWakeStatus("loading");
+	try {
+		wake.vad = await vad.MicVAD.new({
+			model: "v5",
+			baseAssetPath: "/vendor/",
+			onnxWASMBasePath: "/vendor/",
+			onSpeechStart: () => {
+				if (wake.armedUntil) wake.armedUntil = Date.now() + 30000;
+			},
+			onSpeechEnd: (samples) => {
+				if (tts.audio) return;
+				const armed = wake.armedUntil > 0;
+				wake.queue = wake.queue.then(() => onWakeSegment(samples, armed));
+			},
+		});
+		setWakeStatus("listening");
+	} catch (err) {
+		wake.vad = null;
+		setWakeStatus("off");
+		systemLine(`호출어 대기를 시작하지 못했습니다: ${err instanceof Error ? err.message : err}`, true);
+	}
+};
+setWakeStatus("off");
+
+connect();
