@@ -1,0 +1,8 @@
+# remote-channels FINAL (Fable) digest
+- New: Codex app-server schema (316 files) includes ThreadRealtime* (SDP, audio/transcript deltas) = live-voice lane in the actor protocol (presence in schema != implemented by omo).
+- Discord Age Assurance: no developer action expected. Kakao: Open Builder channel chatbot feasible with public URL, fixed ~5 s skill timeout + callback; no voice notes.
+- Cloudflare UDP only via WARP private network.
+- Designs: A hub gateway + thin adapters (RECOMMENDED); B actor-protocol-as-schema (use its names inside mapping only); C Matrix bus.
+- Event schema v1: envelope {v,id,ts,session,thread,turn,item,src{channel,adapter,conv,device},actor,type,data,render}; inbound capability.hello, input.text/audio_note/audio.*/image/action/interrupt, presence.update; outbound turn.started, message.delta/final, speech.chunk/final (one persona voice), action.request/resolved (first wins, others retracted), progress.update, turn.completed, state.snapshot, notify. Mapped 1:1 to omo app-server items/approvals.
+- Parity rules: one main session + task sessions per thread; persona voice applied by gateway; outside voice now = voice notes; reply to origin + mirror to active surfaces; presence-aware handoff (tailnet+LAN, Shortcuts geofence, manual); adapter contracts (ack deadline, followup TTL, rate-limit queues, dedupe).
+Local check by lead (omo realtime/ACP): redacted/.local/lib/node_modules/omo-ai/node_modules/@code-yeongyu/senpi/dist/modes/app-server/protocol/methods.js | redacted/.local/lib/node_modules/omo-ai/node_modules/@code-yeongyu/senpi/dist/modes/app-server/protocol/methods.d.ts | redacted/.local/lib/node_modules/omo-ai/node_modules/@code-yeongyu/senpi/dist/modes/app-server/protocol/methods.js.map | redacted/.local/lib/node_mo

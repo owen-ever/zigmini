@@ -1,0 +1,15 @@
+# home-vision batch 1 (Fable) digest
+- Frigate 0.17: Apple Silicon NPU detection via host-side ZMQ detector (container can't reach NPU); GenAI review summaries; macOS install: stable-standard-arm64 image on OrbStack/Docker Desktop, remap port 5000 (AirPlay). M4 YOLOv9-s-320 ~10 ms (docs).
+- Fregata ($10) native macOS Frigate runtime (proprietary). Scrypted NVR CoreML alt.
+- GenAI descriptions -> MQTT frigate/tracked_object_update; frigate/events, frigate/reviews.
+- go2rtc can stream Mac FaceTime/Continuity camera.
+- Reolink onboard AI sensors via HA without NVR.
+- VLM cost (DERIVED): 720p frame ~1,104 tokens OpenAI high / ~516 Gemini; 1 fps continuous ~ $6.5/day (~$200/mo) on gemini-2.5-flash-lite; 1 frame/10 s ~ $20/mo; event-driven 150 frames/day < $1/mo.
+- Local VLM: mlx-vlm server; Qwen3-VL 2B/4B/8B 4-bit, Gemma 3, FastVLM; M4 Pro throughput unmeasured (estimate 1-3 s/frame 4B).
+- HA AI Task with camera attachments; LLM Vision HACS.
+- Presence: Everything Presence Lite (LD2450), Aqara FP300/FP2; identity via Bermuda BLE + Private BLE Device; Mac companion sensors (active, camera_in_use, frontmost_app).
+- Satellites: HA Voice PE $69 (ESP32-S3+XMOS, 'Hey Jarvis' built-in, English), Satellite1, ESP32-S3-BOX, ReSpeaker Lite; Android on-device wake word; iOS no always-on wake word.
+- Old iPhone as camera node (HA iOS Camera Stream, foreground only).
+- assist_satellite announce/ask_question/start_conversation.
+- HA MCP Server (streamable HTTP) exposes entities to a brain; HUD via home-assistant-js-websocket + go2rtc WebRTC.
+- Backup: HA Backup integration encrypted tar, restore during onboarding. HA on macOS = HAOS VM (UTM) officially.

@@ -34,7 +34,26 @@ __pycache__/
 .#*
 
 # 에이전트 실행 상태
-.omo/
+# .omo 는 설계·리서치·계획·작업 기록(작은 텍스트)만 커밋해서 다른 환경에서도 이어서 작업할 수 있게 하고,
+# 실행 중 상태(잠금, 메일함, 하위 작업 세션 로그), 계획 스냅샷 사본, 스크린샷 같은 큰 이미지는 뺍니다.
+.omo/*
+!.omo/plans/
+!.omo/ulw-research/
+!.omo/ulw-loop/
+!.omo/evidence/
+!.omo/senpi-task/
+.omo/senpi-task/*
+!.omo/senpi-task/tasks/
+.omo/ulw-loop/*/revisions/
+.omo/**/*.png
+.omo/**/*.jpg
+.omo/**/*.jpeg
+.omo/**/*.gif
+.omo/**/*.webp
+.omo/**/*.mp4
+.omo/**/*.webm
+.omo/**/*.wav
+.omo/**/*.mp3
 .omc/
 .pi/
 .claude/settings.local.json

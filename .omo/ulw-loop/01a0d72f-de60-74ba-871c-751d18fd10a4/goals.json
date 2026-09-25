@@ -1,0 +1,515 @@
+{
+  "version": 1,
+  "revision": 48,
+  "ledgerResetRevision": 1,
+  "brief": "- A1 Discord remote channel: capabilities, limits, approvals, voice, security for a single-user JARVIS bot\n- A2 brain-actor contract: how zigmini drives omo (app-server/rpc/host) and streams events\n- A3 assistant prior art: how existing assistant gateways structure multi-channel I/O\n- A4 home voice pipeline: wake word, VAD, Korean STT/TTS, latency, frameworks\n- A5 home vision and sensors: cameras, VLM summarization, satellites, privacy\n- A6 dedicated app transport: WebRTC/WebSocket, push, reachability\n- A7 security and trust: remote access, authN, prompt injection, action risk tiers\n- Synthesis: cited recommendation delivered to chat + markdown doc, gates passed\n",
+  "evidenceLayoutVersion": 2,
+  "createdAt": "2026-09-25T06:28:50.869Z",
+  "updatedAt": "2026-09-25T07:18:50.072Z",
+  "briefPath": ".omo/ulw-loop/01a0d72f-de60-74ba-871c-751d18fd10a4/brief.md",
+  "goalsPath": ".omo/ulw-loop/01a0d72f-de60-74ba-871c-751d18fd10a4/goals.json",
+  "ledgerPath": ".omo/ulw-loop/01a0d72f-de60-74ba-871c-751d18fd10a4/ledger.jsonl",
+  "codexGoalMode": "aggregate",
+  "goals": [
+    {
+      "id": "G001-a1-discord-remote-channel-capabiliti",
+      "title": "A1 Discord remote channel: capabilities, limits, approvals, voice, se...",
+      "objective": "A1 Discord remote channel: capabilities, limits, approvals, voice, security for a single-user JARVIS bot",
+      "status": "complete",
+      "successCriteria": [
+        {
+          "id": "C001",
+          "scenario": "happy path for: A1 Discord remote channel: capabilities, limits, approvals, voice, security f...",
+          "userModel": "happy",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G001-a1-discord-remote-channel-capabiliti\", criterionId: \"C001\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with observable happy-path proof for goal 1.",
+          "essential": true,
+          "capturedEvidence": "Discord capabilities/limits/approvals/voice researched with primary docs + rendered screenshots",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:04:09.259Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-1-member-remote-channels-1.md",
+            ".omo/ulw-research/20260925-152742/wave-2-lane-browse.md"
+          ]
+        },
+        {
+          "id": "C002",
+          "scenario": "edge case (boundary/empty/malformed)",
+          "userModel": "edge",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G001-a1-discord-remote-channel-capabiliti\", criterionId: \"C002\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with boundary or malformed-input proof for: A1 Discord remote channel: capabilities, limits, approvals, voice, security f....",
+          "essential": true,
+          "capturedEvidence": "edge: DAVE voice receive contradiction settled by counter-search (JS 0.19.2 unofficial, Python broken); intent threshold corrected",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:04:09.273Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/debate-log.md",
+            ".omo/ulw-research/20260925-152742/cause-disappearance.md"
+          ]
+        },
+        {
+          "id": "C003",
+          "scenario": "regression: adjacent surface still works",
+          "userModel": "regression",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G001-a1-discord-remote-channel-capabiliti\", criterionId: \"C003\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with regression proof for neighboring behavior after: A1 Discord remote channel: capabilities, limits, approvals, voice, security f....",
+          "essential": false,
+          "capturedEvidence": "regression: alternatives compared (Telegram/iMessage/Kakao/Slack/Matrix/Signal)",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:04:09.281Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-1-member-remote-channels-2.md"
+          ]
+        }
+      ],
+      "attempt": 1,
+      "createdAt": "2026-09-25T06:28:50.869Z",
+      "updatedAt": "2026-09-25T07:14:02.105Z",
+      "startedAt": "2026-09-25T06:35:41.837Z",
+      "completedAt": "2026-09-25T07:14:02.105Z",
+      "evidence": "criteria recorded pass; artifacts in redacted/Documents/.omo/ulw-research/20260925-152742"
+    },
+    {
+      "id": "G002-a2-brain-actor-contract-how-zigmini",
+      "title": "A2 brain-actor contract: how zigmini drives omo (app-server/rpc/host)...",
+      "objective": "A2 brain-actor contract: how zigmini drives omo (app-server/rpc/host) and streams events",
+      "status": "complete",
+      "successCriteria": [
+        {
+          "id": "C001",
+          "scenario": "happy path for: A2 brain-actor contract: how zigmini drives omo (app-server/rpc/host) and str...",
+          "userModel": "happy",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G002-a2-brain-actor-contract-how-zigmini\", criterionId: \"C001\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with observable happy-path proof for goal 2.",
+          "essential": true,
+          "capturedEvidence": "axis report delivered and journaled with cited sources",
+          "status": "pass",
+          "capturedAt": "2026-09-25T06:49:42.684Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-1-member-brain-actor-FINAL.md",
+            ".omo/ulw-research/20260925-152742/verify-omo-app-server.md",
+            ".omo/ulw-research/20260925-152742/wave-1-member-brain-actor-1.md"
+          ]
+        },
+        {
+          "id": "C002",
+          "scenario": "edge case (boundary/empty/malformed)",
+          "userModel": "edge",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G002-a2-brain-actor-contract-how-zigmini\", criterionId: \"C002\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with boundary or malformed-input proof for: A2 brain-actor contract: how zigmini drives omo (app-server/rpc/host) and str....",
+          "essential": true,
+          "capturedEvidence": "edge: contested/vendor numbers re-checked by execution or source read",
+          "status": "pass",
+          "capturedAt": "2026-09-25T06:49:42.687Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-1-member-brain-actor-FINAL.md",
+            ".omo/ulw-research/20260925-152742/verify-omo-app-server.md",
+            ".omo/ulw-research/20260925-152742/wave-1-member-brain-actor-1.md"
+          ]
+        },
+        {
+          "id": "C003",
+          "scenario": "regression: adjacent surface still works",
+          "userModel": "regression",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G002-a2-brain-actor-contract-how-zigmini\", criterionId: \"C003\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with regression proof for neighboring behavior after: A2 brain-actor contract: how zigmini drives omo (app-server/rpc/host) and str....",
+          "essential": false,
+          "capturedEvidence": "regression: claims cross-checked by independent observer group",
+          "status": "pass",
+          "capturedAt": "2026-09-25T06:49:42.692Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-1-member-brain-actor-FINAL.md",
+            ".omo/ulw-research/20260925-152742/verify-omo-app-server.md",
+            ".omo/ulw-research/20260925-152742/wave-1-member-brain-actor-1.md"
+          ]
+        }
+      ],
+      "attempt": 0,
+      "createdAt": "2026-09-25T06:28:50.869Z",
+      "updatedAt": "2026-09-25T07:14:02.116Z",
+      "completedAt": "2026-09-25T07:14:02.116Z",
+      "evidence": "criteria recorded pass; artifacts in redacted/Documents/.omo/ulw-research/20260925-152742"
+    },
+    {
+      "id": "G003-a3-assistant-prior-art-how-existing",
+      "title": "A3 assistant prior art: how existing assistant gateways structure mul...",
+      "objective": "A3 assistant prior art: how existing assistant gateways structure multi-channel I/O",
+      "status": "complete",
+      "successCriteria": [
+        {
+          "id": "C001",
+          "scenario": "happy path for: A3 assistant prior art: how existing assistant gateways structure multi-chann...",
+          "userModel": "happy",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G003-a3-assistant-prior-art-how-existing\", criterionId: \"C001\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with observable happy-path proof for goal 3.",
+          "essential": true,
+          "capturedEvidence": "prior-art member final: 8 systems compared on architecture/devices/session sharing/state/lessons; journaled",
+          "status": "pass",
+          "capturedAt": "2026-09-25T06:46:06.162Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-1-member-prior-art-FINAL.md",
+            ".omo/ulw-research/20260925-152742/wave-1-member-prior-art-3.md"
+          ]
+        },
+        {
+          "id": "C002",
+          "scenario": "edge case (boundary/empty/malformed)",
+          "userModel": "edge",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G003-a3-assistant-prior-art-how-existing\", criterionId: \"C002\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with boundary or malformed-input proof for: A3 assistant prior art: how existing assistant gateways structure multi-chann....",
+          "essential": true,
+          "capturedEvidence": "edge: conflicting sources resolved (hunt.io vs NVD mechanism; secondary-only CVEs 24763/25157 not asserted after NVD check)",
+          "status": "pass",
+          "capturedAt": "2026-09-25T06:46:06.166Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/verify-nvd-openclaw-cves.md"
+          ]
+        },
+        {
+          "id": "C003",
+          "scenario": "regression: adjacent surface still works",
+          "userModel": "regression",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G003-a3-assistant-prior-art-how-existing\", criterionId: \"C003\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with regression proof for neighboring behavior after: A3 assistant prior art: how existing assistant gateways structure multi-chann....",
+          "essential": false,
+          "capturedEvidence": "regression: prior-art facts cross-checked against user local backup (two independent lanes O8,O14) and all EXPAND leads triaged",
+          "status": "pass",
+          "capturedAt": "2026-09-25T06:46:06.169Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/expansion-log.md",
+            ".omo/ulw-research/20260925-152742/wave-1-explore-openclaw-backup.md"
+          ]
+        }
+      ],
+      "attempt": 0,
+      "createdAt": "2026-09-25T06:28:50.869Z",
+      "updatedAt": "2026-09-25T07:14:02.126Z",
+      "completedAt": "2026-09-25T07:14:02.126Z",
+      "evidence": "criteria recorded pass; artifacts in redacted/Documents/.omo/ulw-research/20260925-152742"
+    },
+    {
+      "id": "G004-a4-home-voice-pipeline-wake-word-vad",
+      "title": "A4 home voice pipeline: wake word, VAD, Korean STT/TTS, latency, fram...",
+      "objective": "A4 home voice pipeline: wake word, VAD, Korean STT/TTS, latency, frameworks",
+      "status": "complete",
+      "successCriteria": [
+        {
+          "id": "C001",
+          "scenario": "happy path for: A4 home voice pipeline: wake word, VAD, Korean STT/TTS, latency, frameworks",
+          "userModel": "happy",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G004-a4-home-voice-pipeline-wake-word-vad\", criterionId: \"C001\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with observable happy-path proof for goal 4.",
+          "essential": true,
+          "capturedEvidence": "axis report delivered and journaled with cited sources",
+          "status": "pass",
+          "capturedAt": "2026-09-25T06:49:42.695Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-1-member-home-voice-FINAL.md",
+            ".omo/ulw-research/20260925-152742/verify-supertonic-korean-m4pro.md",
+            ".omo/ulw-research/20260925-152742/wave-1-member-home-voice-2.md"
+          ]
+        },
+        {
+          "id": "C002",
+          "scenario": "edge case (boundary/empty/malformed)",
+          "userModel": "edge",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G004-a4-home-voice-pipeline-wake-word-vad\", criterionId: \"C002\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with boundary or malformed-input proof for: A4 home voice pipeline: wake word, VAD, Korean STT/TTS, latency, frameworks.",
+          "essential": true,
+          "capturedEvidence": "edge: contested/vendor numbers re-checked by execution or source read",
+          "status": "pass",
+          "capturedAt": "2026-09-25T06:49:42.699Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-1-member-home-voice-FINAL.md",
+            ".omo/ulw-research/20260925-152742/verify-supertonic-korean-m4pro.md",
+            ".omo/ulw-research/20260925-152742/wave-1-member-home-voice-2.md"
+          ]
+        },
+        {
+          "id": "C003",
+          "scenario": "regression: adjacent surface still works",
+          "userModel": "regression",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G004-a4-home-voice-pipeline-wake-word-vad\", criterionId: \"C003\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with regression proof for neighboring behavior after: A4 home voice pipeline: wake word, VAD, Korean STT/TTS, latency, frameworks.",
+          "essential": false,
+          "capturedEvidence": "regression: claims cross-checked by independent observer group",
+          "status": "pass",
+          "capturedAt": "2026-09-25T06:49:42.703Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-1-member-home-voice-FINAL.md",
+            ".omo/ulw-research/20260925-152742/verify-supertonic-korean-m4pro.md",
+            ".omo/ulw-research/20260925-152742/wave-1-member-home-voice-2.md"
+          ]
+        }
+      ],
+      "attempt": 0,
+      "createdAt": "2026-09-25T06:28:50.869Z",
+      "updatedAt": "2026-09-25T07:14:02.137Z",
+      "completedAt": "2026-09-25T07:14:02.137Z",
+      "evidence": "criteria recorded pass; artifacts in redacted/Documents/.omo/ulw-research/20260925-152742"
+    },
+    {
+      "id": "G005-a5-home-vision-and-sensors-cameras-v",
+      "title": "A5 home vision and sensors: cameras, VLM summarization, satellites, p...",
+      "objective": "A5 home vision and sensors: cameras, VLM summarization, satellites, privacy",
+      "status": "complete",
+      "successCriteria": [
+        {
+          "id": "C001",
+          "scenario": "happy path for: A5 home vision and sensors: cameras, VLM summarization, satellites, privacy",
+          "userModel": "happy",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G005-a5-home-vision-and-sensors-cameras-v\", criterionId: \"C001\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with observable happy-path proof for goal 5.",
+          "essential": true,
+          "capturedEvidence": "A5 axis report journaled",
+          "status": "pass",
+          "capturedAt": "2026-09-25T06:56:11.966Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-1-member-home-vision-FINAL.md",
+            ".omo/ulw-research/20260925-152742/wave-1-member-home-vision-1.md"
+          ]
+        },
+        {
+          "id": "C002",
+          "scenario": "edge case (boundary/empty/malformed)",
+          "userModel": "edge",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G005-a5-home-vision-and-sensors-cameras-v\", criterionId: \"C002\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with boundary or malformed-input proof for: A5 home vision and sensors: cameras, VLM summarization, satellites, privacy.",
+          "essential": true,
+          "capturedEvidence": "edge: VLM speed estimate replaced by measurement; OOM limit found",
+          "status": "pass",
+          "capturedAt": "2026-09-25T06:56:11.972Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/verify-local-vlm-m4pro.md"
+          ]
+        },
+        {
+          "id": "C003",
+          "scenario": "regression: adjacent surface still works",
+          "userModel": "regression",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G005-a5-home-vision-and-sensors-cameras-v\", criterionId: \"C003\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with regression proof for neighboring behavior after: A5 home vision and sensors: cameras, VLM summarization, satellites, privacy.",
+          "essential": false,
+          "capturedEvidence": "regression: cost derivation recorded with formula + sensitivity",
+          "status": "pass",
+          "capturedAt": "2026-09-25T06:56:11.977Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/assets/vlm-cost-scenarios.csv"
+          ]
+        }
+      ],
+      "attempt": 0,
+      "createdAt": "2026-09-25T06:28:50.869Z",
+      "updatedAt": "2026-09-25T07:14:02.148Z",
+      "completedAt": "2026-09-25T07:14:02.148Z",
+      "evidence": "criteria recorded pass; artifacts in redacted/Documents/.omo/ulw-research/20260925-152742"
+    },
+    {
+      "id": "G006-a6-dedicated-app-transport-webrtc-we",
+      "title": "A6 dedicated app transport: WebRTC/WebSocket, push, reachability",
+      "objective": "A6 dedicated app transport: WebRTC/WebSocket, push, reachability",
+      "status": "complete",
+      "successCriteria": [
+        {
+          "id": "C001",
+          "scenario": "happy path for: A6 dedicated app transport: WebRTC/WebSocket, push, reachability",
+          "userModel": "happy",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G006-a6-dedicated-app-transport-webrtc-we\", criterionId: \"C001\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with observable happy-path proof for goal 6.",
+          "essential": true,
+          "capturedEvidence": "axis report journaled with cited primary sources",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:03:13.314Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-1-member-remote-channels-3.md",
+            ".omo/ulw-research/20260925-152742/wave-2-lane-access-control.md"
+          ]
+        },
+        {
+          "id": "C002",
+          "scenario": "edge case (boundary/empty/malformed)",
+          "userModel": "edge",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G006-a6-dedicated-app-transport-webrtc-we\", criterionId: \"C002\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with boundary or malformed-input proof for: A6 dedicated app transport: WebRTC/WebSocket, push, reachability.",
+          "essential": true,
+          "capturedEvidence": "edge: failure modes + fail-closed rules recorded",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:03:13.320Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-1-member-remote-channels-3.md",
+            ".omo/ulw-research/20260925-152742/wave-2-lane-access-control.md"
+          ]
+        },
+        {
+          "id": "C003",
+          "scenario": "regression: adjacent surface still works",
+          "userModel": "regression",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G006-a6-dedicated-app-transport-webrtc-we\", criterionId: \"C003\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with regression proof for neighboring behavior after: A6 dedicated app transport: WebRTC/WebSocket, push, reachability.",
+          "essential": false,
+          "capturedEvidence": "regression: cross-checked against executed omo verification and prior-art",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:03:13.326Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-1-member-remote-channels-3.md",
+            ".omo/ulw-research/20260925-152742/wave-2-lane-access-control.md"
+          ]
+        }
+      ],
+      "attempt": 0,
+      "createdAt": "2026-09-25T06:28:50.869Z",
+      "updatedAt": "2026-09-25T07:14:02.158Z",
+      "completedAt": "2026-09-25T07:14:02.158Z",
+      "evidence": "criteria recorded pass; artifacts in redacted/Documents/.omo/ulw-research/20260925-152742"
+    },
+    {
+      "id": "G007-a7-security-and-trust-remote-access",
+      "title": "A7 security and trust: remote access, authN, prompt injection, action...",
+      "objective": "A7 security and trust: remote access, authN, prompt injection, action risk tiers",
+      "status": "complete",
+      "successCriteria": [
+        {
+          "id": "C001",
+          "scenario": "happy path for: A7 security and trust: remote access, authN, prompt injection, action risk tiers",
+          "userModel": "happy",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G007-a7-security-and-trust-remote-access\", criterionId: \"C001\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with observable happy-path proof for goal 7.",
+          "essential": true,
+          "capturedEvidence": "axis report journaled with cited primary sources",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:03:13.280Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-2-lane-access-control.md",
+            ".omo/ulw-research/20260925-152742/verify-omo-app-server.md"
+          ]
+        },
+        {
+          "id": "C002",
+          "scenario": "edge case (boundary/empty/malformed)",
+          "userModel": "edge",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G007-a7-security-and-trust-remote-access\", criterionId: \"C002\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with boundary or malformed-input proof for: A7 security and trust: remote access, authN, prompt injection, action risk tiers.",
+          "essential": true,
+          "capturedEvidence": "edge: failure modes + fail-closed rules recorded",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:03:13.285Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-2-lane-access-control.md",
+            ".omo/ulw-research/20260925-152742/verify-omo-app-server.md"
+          ]
+        },
+        {
+          "id": "C003",
+          "scenario": "regression: adjacent surface still works",
+          "userModel": "regression",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G007-a7-security-and-trust-remote-access\", criterionId: \"C003\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with regression proof for neighboring behavior after: A7 security and trust: remote access, authN, prompt injection, action risk tiers.",
+          "essential": false,
+          "capturedEvidence": "regression: cross-checked against executed omo verification and prior-art",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:03:13.290Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/wave-2-lane-access-control.md",
+            ".omo/ulw-research/20260925-152742/verify-omo-app-server.md"
+          ]
+        }
+      ],
+      "attempt": 0,
+      "createdAt": "2026-09-25T06:28:50.869Z",
+      "updatedAt": "2026-09-25T07:14:02.169Z",
+      "completedAt": "2026-09-25T07:14:02.169Z",
+      "evidence": "criteria recorded pass; artifacts in redacted/Documents/.omo/ulw-research/20260925-152742"
+    },
+    {
+      "id": "G008-synthesis-cited-recommendation-deliv",
+      "title": "Synthesis: cited recommendation delivered to chat + markdown doc, gat...",
+      "objective": "Synthesis: cited recommendation delivered to chat + markdown doc, gates passed",
+      "status": "blocked",
+      "successCriteria": [
+        {
+          "id": "C001",
+          "scenario": "happy path for: Synthesis: cited recommendation delivered to chat + markdown doc, gates passed",
+          "userModel": "happy",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G008-synthesis-cited-recommendation-deliv\", criterionId: \"C001\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with observable happy-path proof for goal 8.",
+          "essential": true,
+          "capturedEvidence": "report.html + SYNTHESIS.md delivered with 165 cited sources; gates static/layout/visual/proofread pass",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:13:37.494Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/report.html",
+            ".omo/ulw-research/20260925-152742/SYNTHESIS.md",
+            ".omo/ulw-research/20260925-152742/outcome.json"
+          ]
+        },
+        {
+          "id": "C002",
+          "scenario": "edge case (boundary/empty/malformed)",
+          "userModel": "edge",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G008-synthesis-cited-recommendation-deliv\", criterionId: \"C002\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with boundary or malformed-input proof for: Synthesis: cited recommendation delivered to chat + markdown doc, gates passed.",
+          "essential": true,
+          "capturedEvidence": "edge: phone width 390 no overflow; charts contain-fit with Korean labels",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:13:37.503Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/renders/phone-crop-0.png",
+            ".omo/ulw-research/20260925-152742/renders/figures-desktop.png"
+          ]
+        },
+        {
+          "id": "C003",
+          "scenario": "regression: adjacent surface still works",
+          "userModel": "regression",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G008-synthesis-cited-recommendation-deliv\", criterionId: \"C003\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with regression proof for neighboring behavior after: Synthesis: cited recommendation delivered to chat + markdown doc, gates passed.",
+          "essential": false,
+          "capturedEvidence": "regression: static+layout recheck after proofread fixes PASS 0/0/0",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:13:37.512Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/defects.json",
+            ".omo/ulw-research/20260925-152742/proofread-log.md"
+          ]
+        }
+      ],
+      "attempt": 0,
+      "createdAt": "2026-09-25T06:28:50.869Z",
+      "updatedAt": "2026-09-25T07:18:50.072Z",
+      "blockedReason": "Deliverables delivered and verified (outcome verify OK, 4 gates pass, architect gate review blockers fixed; gate-review.md). Loop quality gate requires gateReview.by in deep-*/unspecified-* categories, all routed to chatgpt-subscription which returns \"usage limit reached\" (st_01a0d76e). Not claiming a review that did not run."
+    },
+    {
+      "id": "G009",
+      "title": "A8 data portability and reinstall + R1 home/remote UX parity",
+      "objective": "Design storage so all JARVIS data is import/export friendly, reinstall on another Mac is easy, and home vs remote UX differs minimally",
+      "status": "complete",
+      "successCriteria": [
+        {
+          "id": "C001",
+          "scenario": "happy path for: Design storage so all JARVIS data is import/export friendly, reinstall on ano...",
+          "userModel": "happy",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G009\", criterionId: \"C001\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with observable happy-path proof for goal 9.",
+          "essential": true,
+          "capturedEvidence": "A8 layout + export/import/bootstrap designed (lead, member failed to start)",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:03:22.361Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/SYNTHESIS.md"
+          ]
+        },
+        {
+          "id": "C002",
+          "scenario": "edge case (boundary/empty/malformed)",
+          "userModel": "edge",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G009\", criterionId: \"C002\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with boundary or malformed-input proof for: Design storage so all JARVIS data is import/export friendly, reinstall on ano....",
+          "essential": true,
+          "capturedEvidence": "edge: live export while writing verified (VACUUM INTO x3 integrity ok); empty omo threads not persisted",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:03:22.369Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/verify-sqlite-live-backup.md",
+            ".omo/ulw-research/20260925-152742/verify-omo-session-import.md"
+          ]
+        },
+        {
+          "id": "C003",
+          "scenario": "regression: adjacent surface still works",
+          "userModel": "regression",
+          "expectedEvidence": "Replace via agentToolkit.steer({ kind: \"revise_criterion\", source: \"finding\", goalId: \"G009\", criterionId: \"C003\", scenario, expectedEvidence, evidence, rationale }) (or pass successCriteria to addGoal) with regression proof for neighboring behavior after: Design storage so all JARVIS data is import/export friendly, reinstall on ano....",
+          "essential": false,
+          "capturedEvidence": "regression: omo session import from different dir/cwd lists + resumes",
+          "status": "pass",
+          "capturedAt": "2026-09-25T07:03:22.376Z",
+          "artifacts": [
+            ".omo/ulw-research/20260925-152742/verify-omo-session-import.md"
+          ]
+        }
+      ],
+      "attempt": 0,
+      "createdAt": "2026-09-25T06:30:51.506Z",
+      "updatedAt": "2026-09-25T07:14:02.182Z",
+      "evidence": "criteria recorded pass; artifacts in redacted/Documents/.omo/ulw-research/20260925-152742",
+      "completedAt": "2026-09-25T07:14:02.182Z"
+    }
+  ],
+  "codexObjective": "Complete the durable ulw-loop plan in .omo/ulw-loop/01a0d72f-de60-74ba-871c-751d18fd10a4/goals.json, including later accepted/appended stories, under the original brief constraints; use .omo/ulw-loop/01a0d72f-de60-74ba-871c-751d18fd10a4/ledger.jsonl as the audit trail.",
+  "acknowledgedDriverObjectives": [
+    "ulw-research: JARVIS communication layer for redacted (zigmini brain + omo actor; Discord now, dedicated app later, home camera/STT/TTS). Session dir redacted/Documents/.omo/ulw-research/20260925-152742 (brief.md holds axes A1-A7). Done when: all axes covered, convergence reached, skeptic-debated claims logged, contested claims verified by code, SYNTHESIS.md + Korean chat answer delivered with citations, gates + outcome verify passed, team deleted, closing briefing printed."
+  ]
+}

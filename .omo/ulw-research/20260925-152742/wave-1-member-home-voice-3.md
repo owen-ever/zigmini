@@ -1,0 +1,11 @@
+# home-voice batch 3 (Fable) - Korean TTS + STT addenda
+- RTZR leaderboard (rtzr/Awesome-Korean-Speech-Recognition, AI-Hub sets, vendor-run, method+data published, run date unstated): avg CER Returnzero 5.91, RTZR-finetuned Whisper 6.59, Naver Clova 7.52, ETRI 10.19, Azure 10.88, AWS 11.11, OpenAI Whisper 11.39, Google v2 11.50, Gemini 2.0 Flash 16.58, Deepgram nova-2 21.02.
+- Korean must use CER not WER (spacing) -> ElevenLabs WER tier not comparable.
+- Apple SpeechAnalyzer 3rd-party bench English only (M2 Pro): 2.12/4.56 WER vs Whisper Small 3.74/7.95, ~3x faster. No Korean number (gap).
+- Supertonic: ONNX CPU; v1 66M 'up to 167x RT on M4 Pro' (vendor); v3 99M 31 langs incl ko; repo ARCHIVED (supertone-oss-archive) - check LICENSE.
+- MeloTTS MIT Korean single speaker, CPU realtime (fallback).
+- CosyVoice 3 0.5B: ko, bi-streaming ~150ms (vendor GPU); only 2,200h Korean training data.
+- Chatterbox Multilingual V3 500M MIT 23 langs incl ko; GPU oriented.
+- ElevenLabs Korean in Multilingual v2 / v3 / Flash v2.5 (cloud).
+- gpt-4o-mini-tts: voices optimized for English -> accented Korean expected.
+- HF signal: Qwen3-TTS-12Hz-0.6B Korean fine-tunes trending.

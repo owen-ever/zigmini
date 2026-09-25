@@ -1,0 +1,57 @@
+{
+	"schemaVersion": 1,
+	"sessionDir": "redacted/Documents/.omo/ulw-research/20260925-152742",
+	"startedAt": "2026-09-25T06:27:42.000Z",
+	"finishedAt": "2026-09-25T07:13:51.036Z",
+	"elapsedMinutes": 46,
+	"lane": "template-vibe",
+	"interview": null,
+	"deliverables": [
+		{
+			"format": "html",
+			"status": "delivered",
+			"promised": true,
+			"updatedAt": "2026-09-25T11:26:12.614Z",
+			"path": "redacted/Documents/.omo/ulw-research/20260925-152742/report.html",
+			"bytes": 82282
+		},
+		{
+			"format": "post",
+			"status": "delivered",
+			"promised": true,
+			"updatedAt": "2026-09-25T07:13:37.390Z",
+			"path": "redacted/Documents/.omo/ulw-research/20260925-152742/post.md",
+			"bytes": 1092
+		}
+	],
+	"renders": [
+		{
+			"path": "redacted/Documents/.omo/ulw-research/20260925-152742/renders/figures-desktop.png",
+			"page": 1
+		},
+		{
+			"path": "redacted/Documents/.omo/ulw-research/20260925-152742/renders/phone-crop-0.png",
+			"page": 2
+		},
+		{
+			"path": "redacted/Documents/.omo/ulw-research/20260925-152742/renders/desk-0.png",
+			"page": 3
+		}
+	],
+	"gates": {
+		"static": "pass",
+		"layout": "pass",
+		"visual": "pass",
+		"proofread": "pass"
+	},
+	"residualDefects": [],
+	"repair": {
+		"attempts": 1,
+		"action": "deliver",
+		"reason": "clean"
+	},
+	"sources": {
+		"total": 165,
+		"domains": 60
+	}
+}

@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "startedAt": "2026-09-25T07:13:37.260Z",
+  "budget": {
+    "maxAttempts": 3,
+    "plateauLimit": 2,
+    "wallClockMs": 900000
+  },
+  "integrityCodes": [
+    "broken_asset_reference",
+    "missing_citation_section",
+    "missing_closing_section",
+    "missing_promised_deliverable",
+    "missing_required_section"
+  ],
+  "attempts": [
+    {
+      "at": "2026-09-25T07:13:37.260Z",
+      "measure": [
+        0,
+        0,
+        0
+      ],
+      "signature": "",
+      "action": "deliver"
+    }
+  ],
+  "consecutiveNonProgress": 0,
+  "seenSignatures": [
+    ""
+  ]
+}

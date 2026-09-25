@@ -1,0 +1,11 @@
+# prior-art interim 3 (Fable) - deep facts
+- OpenClaw 'main session': all DMs from any channel land in ONE rolling conversation key agent:<id>:main; groups isolated but summarized into main; identityLinks map one person's identities across channels. => UX parity = same session key from every channel.
+- OpenClaw state now per-agent sqlite (openclaw-agent.sqlite); QMD backend removed in v2026.8.1; user's backup 2026.6.11 => upgrade is a migration (doctor --fix).
+- Nodes: camera.list/snap/clip (jpg<5MB, mp4<=60s), screen.record, location.get, system.run; wake words one global list at gateway; Apple Watch uses signed HTTPS polling.
+- HA satellite contract: assist_pipeline/run WS; states IDLE/LISTENING/PROCESSING/RESPONDING; ANNOUNCE + START_CONVERSATION (server-initiated).
+- Open Interpreter 01: dormant; lesson: no durable session/memory => stayed a demo.
+- Leon 2.0: Socket.IO 'live dialogue contract' for all clients; profile:<token> auth; Satellite = generic transport running tools on device.
+- Hermes: GatewayRunner + 25+ adapters; per-chat sessions; cross-platform continuity via MEMORY.md/USER.md + FTS session_search; delivery ledger at-least-once; per-adapter circuit breaker; approvals smart|manual|off; unattended_mode deny; 'hermes claw migrate' imports OpenClaw SOUL/MEMORY/USER.md -> markdown memory = de facto portability layer. Voice: Discord voice channels (claimed), Telegram/Discord voice bubbles, desktop client-direct STT/TTS, GPT-Live full duplex.
+- Letta: MemFS git memory; channels bind chat -> agent conversation; agent replies via MessageChannel tool.
+- Pipecat: media/turn engine not a gateway; WebRTC for clients, WebSocket for server-to-server.
+- OpenJarvis (Stanford) single-device; Open-Jarvis (fedcal) device-mesh concept, WIP; jmtitan/Jarvis splits device I/O process from brain over one WS.

@@ -1,0 +1,4 @@
+# lead direct check - Discord primary docs (2026-09-25)
+- Gateway: MESSAGE_CONTENT is a privileged intent; must be enabled in app settings before IDENTIFY; verification-required apps must be approved. [discord.com/developers/docs/events/gateway]
+- Interactions: "Interaction tokens are valid for 15 minutes ... you must send an initial response within 3 seconds" [discord.com/developers/docs/interactions/receiving-and-responding]
+- Voice: Discord only supports E2EE (DAVE) calls from March 1-2, 2026 for DMs, GDMs, voice channels, Go Live [docs.discord.com/developers/topics/voice-connections]; bot audio RECEIVE broke in @discordjs/voice 0.19 and discord-ext-voice-recv (github.com/openclaw/openclaw/issues/24825, github.com/imayhaveborkedit/discord-ext-voice-recv/issues/64, xhepi.dev field report). Sending works.

@@ -1,0 +1,8 @@
+- A1 Discord remote channel: capabilities, limits, approvals, voice, security for a single-user JARVIS bot
+- A2 brain-actor contract: how zigmini drives omo (app-server/rpc/host) and streams events
+- A3 assistant prior art: how existing assistant gateways structure multi-channel I/O
+- A4 home voice pipeline: wake word, VAD, Korean STT/TTS, latency, frameworks
+- A5 home vision and sensors: cameras, VLM summarization, satellites, privacy
+- A6 dedicated app transport: WebRTC/WebSocket, push, reachability
+- A7 security and trust: remote access, authN, prompt injection, action risk tiers
+- Synthesis: cited recommendation delivered to chat + markdown doc, gates passed
