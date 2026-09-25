@@ -45,7 +45,14 @@
         <button class="text-btn" id="toggle-dev" title="이벤트 패널">이벤트</button>
       </div>
     </header>
-    <section class="messages" id="messages" aria-live="polite"></section>
+    <div class="messages-wrap">
+      <section class="messages" id="messages" aria-live="polite"></section>
+      <div class="scroll-nav">
+        <button type="button" class="nav-btn" id="nav-prev" title="이전 내 메시지로" aria-label="이전 내 메시지로">▲</button>
+        <button type="button" class="nav-btn" id="nav-next" title="다음 내 메시지로" aria-label="다음 내 메시지로">▼</button>
+        <button type="button" class="nav-btn nav-bottom" id="nav-bottom" title="맨 아래로" hidden>맨 아래 ↓</button>
+      </div>
+    </div>
     <form class="composer" id="composer">
       <button type="button" class="mic" id="mic" title="누르고 말하기 (다시 누르면 전송)">마이크</button>
       <textarea id="input" rows="1" placeholder="메시지 보내기" title="Enter 전송, Shift+Enter 줄바꿈"></textarea>
