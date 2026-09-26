@@ -14,9 +14,10 @@ class FakeOmo {
 	readonly sent: Record<string, unknown>[] = [];
 	streaming = false;
 	entries: Record<string, unknown>[] = [];
+	pendingQuestions: Record<string, unknown>[] = [];
 	async command(type: string, params: Record<string, unknown> = {}): Promise<unknown> {
 		this.commands.push({ type, params });
-		if (type === "open_session") return { sessionId: "rpc-1", state: { isStreaming: this.streaming } };
+		if (type === "open_session") return { sessionId: "rpc-1", state: { isStreaming: this.streaming, pendingQuestions: this.pendingQuestions } };
 		if (type === "get_entries") return { entries: this.entries, leafId: this.entries.at(-1)?.id ?? null };
 		return {};
 	}
@@ -25,25 +26,41 @@ class FakeOmo {
 	}
 }
 
+const QUESTION = { id: "db", header: "DB", question: "Which databases?", multiSelect: true, options: [{ label: "SQLite" }, { label: "Postgres" }] };
 const stt: SttProvider = { name: "fake", transcribe: async () => "음성으로 한 말" };
 const dirs: string[] = [];
 const src = { channel: "web" as const, adapter: "test" };
 
-function setup() {
+function setup(questionGraceMs?: number) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-hub-"));
 	dirs.push(dir);
 	const events: Envelope[] = [];
+	const listeners = new Set<(e: Envelope) => void>();
 	const omo = new FakeOmo();
 	const hub = new Hub(
 		new Store(dir),
 		new DialogGate(60_000),
 		stt,
-		{ cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko" },
-		(e) => events.push(e),
+		{ cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko", questionGraceMs },
+		(e) => {
+			events.push(e);
+			for (const l of listeners) l(e);
+		},
 	);
 	hub.attachOmo(omo as unknown as OmoClient);
 	hub.onOmoStatus("ready");
-	return { hub, omo, events };
+	const next = (type: string) =>
+		new Promise<Envelope>((resolve, reject) => {
+			const timer = setTimeout(() => reject(new Error(`no ${type} event`)), 2000);
+			const l = (e: Envelope) => {
+				if (e.type !== type) return;
+				clearTimeout(timer);
+				listeners.delete(l);
+				resolve(e);
+			};
+			listeners.add(l);
+		});
+	return { hub, omo, events, next };
 }
 
 afterEach(() => {
@@ -190,6 +207,24 @@ describe("Hub (native omo RPC)", () => {
 		]);
 	});
 
+	test("an ask_user_question request shows one card, the answer goes back as answers/comment, and omo's resolution closes it", async () => {
+		const { hub, omo, events } = setup();
+		await hub.sendText("main", "q", src, "owner");
+		const frame = { type: "extension_ui_request", sessionId: "rpc-1", id: "q-1", method: "question", questions: [QUESTION], askedAtMs: 1, deadlineAtMs: 2 };
+		hub.onEvent(frame);
+		hub.onEvent(frame);
+		const cards = events.filter((e) => e.type === "action.request");
+		expect(cards.map((e) => e.data)).toEqual([expect.objectContaining({ actionId: "q-1", method: "question", questions: [QUESTION], deadlineAt: 2 })]);
+		expect((hub.snapshot().approvals as unknown[]).length).toBe(1);
+		const answers = { db: { selected: ["SQLite", "Postgres"] } };
+		expect(hub.answerAction({ actionId: "q-1", answers, comment: "둘 다" })).toBe(true);
+		expect(omo.sent).toEqual([{ type: "extension_ui_response", id: "q-1", sessionId: "rpc-1", answers, comment: "둘 다" }]);
+		hub.onEvent({ type: "question_resolved", sessionId: "rpc-1", id: "q-1", outcome: "answered", answers, comment: "둘 다" });
+		expect(events.at(-1)).toMatchObject({ type: "action.resolved", data: { actionId: "q-1", by: "user", answer: { kind: "question", answers } } });
+		expect(hub.snapshot().approvals).toEqual([]);
+		expect(hub.answerAction({ actionId: "q-1", cancel: true })).toBe(false);
+	});
+
 	test("connecting with no unfinished turn opens no session", () => {
 		const { omo } = setup();
 		expect(omo.commands).toEqual([]);
@@ -277,5 +312,64 @@ describe("Hub recovery after a gateway restart", () => {
 		});
 		await hub.onOmoStatus("ready");
 		expect(prompts(omo)).toEqual(["긴 작업 해줘"]);
+	});
+
+	test("a question still pending in omo is re-armed without a second card, and a card omo no longer has is closed", async () => {
+		const { hub, omo, store, events } = restarted((omo) => {
+			omo.streaming = true;
+			omo.pendingQuestions = [{ type: "extension_ui_request", method: "question", id: "q-live", questions: [QUESTION], deadlineAtMs: 5 }];
+		});
+		store.appendEvent("main", "action.request", { actionId: "q-live", conv: "main", method: "question", questions: [QUESTION] });
+		store.appendEvent("main", "action.request", { actionId: "q-gone", conv: "main", method: "question", questions: [QUESTION] });
+		await hub.onOmoStatus("ready");
+		expect(events.filter((e) => e.type === "action.request")).toEqual([]);
+		expect(events.filter((e) => e.type === "action.resolved").map((e) => e.data)).toEqual([expect.objectContaining({ actionId: "q-gone", by: "cancelled" })]);
+		expect(hub.answerAction({ actionId: "q-live", answers: { db: { selected: ["SQLite"] } } })).toBe(true);
+		expect(omo.sent).toEqual([{ type: "extension_ui_response", id: "q-live", sessionId: "rpc-1", answers: { db: { selected: ["SQLite"] } }, comment: "" }]);
+	});
+
+	test("an open question card alone reattaches the session after a restart, even with no unfinished turn", async () => {
+		const { hub, omo, store } = restarted((omo) => {
+			omo.pendingQuestions = [{ id: "q-late", questions: [QUESTION] }];
+		});
+		store.appendEvent("main", "turn.completed", { status: "completed" });
+		store.appendEvent("main", "action.request", { actionId: "q-late", conv: "main", method: "question", questions: [QUESTION] });
+		await hub.onOmoStatus("ready");
+		expect(omo.commands.map((c) => c.type)).toEqual(["open_session"]);
+		expect(hub.answerAction({ actionId: "q-late", cancel: true })).toBe(true);
+	});
+});
+
+describe("Hub ask_user_question whose card never arrives", () => {
+	const ASK = { type: "tool_execution_start", sessionId: "rpc-1", toolCallId: "call-1", toolName: "ask_user_question", args: { questions: [QUESTION] } };
+
+	test("re-attaching picks up the question omo still waits on and shows it as a card", async () => {
+		const { hub, omo, next } = setup(0);
+		await hub.sendText("main", "질문해 줘", src, "owner");
+		omo.pendingQuestions = [{ id: "q-routed", toolCallId: "call-1", questions: [QUESTION] }];
+		const card = next("action.request");
+		hub.onEvent(ASK);
+		expect((await card).data).toMatchObject({ actionId: "q-routed", method: "question" });
+		expect(omo.commands.filter((c) => c.type === "open_session")).toHaveLength(2);
+	});
+
+	test("when omo has no such question either, its text is shown as a warning notice", async () => {
+		const { hub, next } = setup(0);
+		await hub.sendText("main", "질문해 줘", src, "owner");
+		const notice = next("notice");
+		hub.onEvent(ASK);
+		const data = (await notice).data as { kind: string; message: string };
+		expect(data.kind).toBe("question-unreachable");
+		expect(data.message).toContain("[DB] Which databases? (여러 개 선택 가능): SQLite / Postgres");
+	});
+
+	test("a card that arrives normally cancels the recovery", async () => {
+		const { hub, omo, events } = setup(0);
+		await hub.sendText("main", "질문해 줘", src, "owner");
+		hub.onEvent(ASK);
+		hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", method: "question", id: "q-direct", toolCallId: "call-1", questions: [QUESTION] });
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(omo.commands.filter((c) => c.type === "open_session")).toHaveLength(1);
+		expect(events.filter((e) => e.type === "notice")).toEqual([]);
 	});
 });
