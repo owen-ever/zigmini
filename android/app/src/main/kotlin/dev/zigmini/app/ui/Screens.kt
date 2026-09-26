@@ -11,8 +11,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -426,9 +428,7 @@ private fun MemoPanel(text: String, actions: AppActions, modifier: Modifier) {
 @Composable
 private fun Composer(state: UiState, actions: AppActions) {
     var text by rememberSaveable { mutableStateOf("") }
-    var inputFocused by remember { mutableStateOf(false) }
-    val focusManager = LocalFocusManager.current
-    LaunchedEffect(state.memoOpen) { if (state.memoOpen) focusManager.clearFocus() }
+    val memoOpen by rememberUpdatedState(state.memoOpen)
     val pttLabel = when {
         state.recording -> "녹음 중"
         state.voiceBusy -> "인식 중"
@@ -450,10 +450,11 @@ private fun Composer(state: UiState, actions: AppActions) {
                 placeholder = { Text("메시지 보내기") },
                 maxLines = 5,
                 colors = fieldColors(),
-                modifier = Modifier.weight(1f).testTag("input").onFocusChanged {
-                    val gained = it.isFocused && !inputFocused
-                    inputFocused = it.isFocused
-                    if (gained && state.memoOpen) actions.setMemoOpen(false)
+                modifier = Modifier.weight(1f).testTag("input").pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        if (memoOpen) actions.setMemoOpen(false)
+                    }
                 },
             )
             PillButton("전송", Zig.accent) { if (actions.send(text)) text = "" }
