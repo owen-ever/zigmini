@@ -1,0 +1,98 @@
+package dev.zigmini.app.ui
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+object Zig {
+    val bg = Color(0xFF313338)
+    val card = Color(0xFF2B2D31)
+    val input = Color(0xFF383A40)
+    val deep = Color(0xFF1E1F22)
+    val text = Color(0xFFDBDEE1)
+    val muted = Color(0xFF949BA4)
+    val accent = Color(0xFF5865F2)
+    val botName = Color(0xFFA3ACFF)
+    val ok = Color(0xFF23A55A)
+    val warn = Color(0xFFF0B232)
+    val danger = Color(0xFFDA373C)
+    val neutral = Color(0xFF4E5058)
+    val errorText = Color(0xFFF38B8D)
+}
+
+@Composable
+fun ZigTheme(content: @Composable () -> Unit) {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = Zig.accent,
+            onPrimary = Color.White,
+            background = Zig.bg,
+            onBackground = Zig.text,
+            surface = Zig.card,
+            onSurface = Zig.text,
+            surfaceVariant = Zig.input,
+            onSurfaceVariant = Zig.muted,
+            error = Zig.danger,
+        ),
+        content = content,
+    )
+}
+
+private val CLOCK = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault())
+
+fun clock(ts: String): String = runCatching { CLOCK.format(Instant.parse(ts)) }.getOrDefault("")
+
+fun clock(epochMs: Long): String = if (epochMs <= 0) "" else CLOCK.format(Instant.ofEpochMilli(epochMs))
+
+private val INLINE = Regex("\\*\\*([^*]+)\\*\\*|`([^`]+)`")
+private val HEADING = Regex("^#{1,6}\\s+(.*)$")
+private val BULLET = Regex("^(\\s*)[-*+]\\s+(.*)$")
+private val CODE_STYLE = SpanStyle(fontFamily = FontFamily.Monospace, color = Zig.warn, background = Zig.deep)
+
+/** Enough markdown for chat answers: headings, bullets, quotes, **bold**, `code` and fenced blocks. */
+fun markdownLite(text: String): AnnotatedString = buildAnnotatedString {
+    var inFence = false
+    var first = true
+    for (line in text.lines()) {
+        if (line.trimStart().startsWith("```")) {
+            inFence = !inFence
+            continue
+        }
+        if (!first) append('\n')
+        first = false
+        when {
+            inFence -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, color = Zig.text, background = Zig.deep)) { append(line) }
+            HEADING.matches(line) -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(HEADING.find(line)!!.groupValues[1]) }
+            BULLET.matches(line) -> {
+                val m = BULLET.find(line)!!
+                append(m.groupValues[1])
+                append("• ")
+                inline(m.groupValues[2])
+            }
+            line.startsWith(">") -> withStyle(SpanStyle(color = Zig.muted)) { inline(line.removePrefix(">").trimStart()) }
+            else -> inline(line)
+        }
+    }
+}
+
+private fun AnnotatedString.Builder.inline(s: String) {
+    var at = 0
+    for (m in INLINE.findAll(s)) {
+        append(s.substring(at, m.range.first))
+        val bold = m.groups[1]?.value
+        if (bold != null) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(bold) }
+        else withStyle(CODE_STYLE) { append(m.groups[2]!!.value) }
+        at = m.range.last + 1
+    }
+    append(s.substring(at))
+}

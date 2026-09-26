@@ -1,0 +1,111 @@
+package dev.zigmini.app
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertCountEquals
+import dev.zigmini.app.ui.AppActions
+import dev.zigmini.app.ui.ZigApp
+import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.core.ActionAnswer
+import dev.zigmini.core.ChatState
+import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.PairingStatus
+import dev.zigmini.core.parseEnvelope
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
+class ScreensTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun env(type: String, data: String) =
+        parseEnvelope("""{"v":1,"id":"x","ts":"2026-09-26T06:10:00.000Z","conv":"main","type":"$type","data":$data}""")!!
+
+    private val chat = ChatState(omo = "ready").withHistory(
+        listOf(
+            env("message.user", """{"text":"오늘 할 일 정리해줘","trust":"owner"}"""),
+            env("message.final", """{"itemId":"m1","text":"## 오늘 할 일\n- **게이트웨이** 배포 확인\n- `android/build.sh` 로 APK 빌드\n\n끝나면 알려 드릴게요."}"""),
+            env("message.user", """{"text":"헤이 지그 쪽지 확인해","trust":"owner-voice"}"""),
+            env("turn.started", "{}"),
+            env("action.request", """{"actionId":"a1","conv":"main","method":"select","permission":true,"title":"권한 요청: write","detail":"notes/today.md","options":["Allow once","Allow always","Deny"],"deadlineAt":1790406000000}"""),
+            env("action.request", """{"actionId":"q1","conv":"main","method":"question","title":"범위","questions":[{"id":"scope","header":"범위","question":"어디까지 진행할까요?","multiSelect":false,"options":[{"label":"MVP"},{"label":"전체"}]}],"deadlineAt":1790406000000}"""),
+        ),
+    )
+
+    private fun shoot(name: String) {
+        rule.waitForIdle()
+        val view = rule.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun pairingPendingShowsTheCode() {
+        val state = UiState(screen = Screen.Pairing, pairing = PairingStatus(state = "pending", code = "5149", name = "Android · 지그미니 앱", msLeft = 24_000))
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.onNodeWithTag("code").assertIsDisplayed()
+        rule.onNodeWithTag("request").assertDoesNotExist()
+        shoot("pairing-pending")
+    }
+
+    @Test
+    fun pairingLockedDisablesTheRequest() {
+        val state = UiState(screen = Screen.Pairing, pairing = PairingStatus(state = "denied", attemptsLeft = 0, locked = true), pairingMessage = "등록 요청이 3번 실패해 잠겼습니다. 맥에서 잠금을 풀어야 다시 요청할 수 있습니다.")
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        shoot("pairing-locked")
+    }
+
+    @Test
+    fun chatShowsMessagesCardsAndInterruptWhileRunning() {
+        val answers = mutableListOf<ActionAnswer>()
+        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat)
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(answer = { answers += it })) } }
+        rule.onNodeWithTag("interrupt").assertIsDisplayed()
+        shoot("chat")
+        rule.onAllNodesWithTag("resolved").assertCountEquals(0)
+        rule.onNodeWithText("승인").performClick()
+        assertEquals(ActionAnswer.Value("a1", "Allow once"), answers.single())
+    }
+
+    @Test
+    fun answersRenderMarkdown() {
+        val answer = ChatState(omo = "ready").withHistory(
+            listOf(
+                env("message.user", """{"text":"오늘 할 일 정리해줘","trust":"owner"}"""),
+                env("message.final", """{"itemId":"m1","text":"## 오늘 할 일\n- **게이트웨이** 배포 확인\n- `android/build.sh` 로 APK 빌드\n> 급한 건 없어요.\n\n끝나면 알려 드릴게요."}"""),
+                env("notice", """{"message":"작업을 중단했습니다.","level":"info"}"""),
+            ),
+        )
+        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = answer)
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.onNodeWithTag("interrupt").assertDoesNotExist()
+        shoot("chat-answer")
+    }
+
+    @Test
+    fun memoPanelOpensOverTheChat() {
+        val idle = chat.apply(env("turn.completed", """{"status":"completed"}"""))
+        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = idle, memoOpen = true, memoText = "리뷰 프롬프트: 변경 파일 기준으로 버그만 찾아줘")
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.onNodeWithTag("memo").assertIsDisplayed()
+        rule.onNodeWithTag("interrupt").assertDoesNotExist()
+        shoot("memo")
+    }
+}

@@ -1,0 +1,175 @@
+package dev.zigmini.core
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import java.io.IOException
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+class GatewayException(val status: Int, val error: String) : IOException("gateway $status: $error")
+
+private val JSON_TYPE = "application/json".toMediaType()
+
+/**
+ * HTTP side of the gateway's LAN port. Calls block; run them off the main thread.
+ * Every request carries the device credential as the `zgw_device` cookie the gateway's pairing issued.
+ */
+class GatewayApi(
+    baseUrl: String,
+    private val credential: () -> String?,
+    val userAgent: String,
+    val http: OkHttpClient = defaultHttpClient(),
+) {
+    val base: HttpUrl = baseUrl.trim().trimEnd('/').toHttpUrl()
+
+    fun status(): PairingStatus = call(request("api/device/status").get()).use { PairingStatus.from(bodyJson(it)) }
+
+    fun requestPairing(): PairingResult = call(request("api/device/request").post(ByteArray(0).toRequestBody())).use { res ->
+        val credential = res.headers("Set-Cookie").firstNotNullOfOrNull(::parseDeviceCookie)
+        PairingResult(PairingStatus.from(bodyJson(res)), credential, res.code)
+    }
+
+    fun memo(): Memo = GatewayJson.decodeFromJsonElement(Memo.serializer(), ok(request("api/memo").get()))
+
+    fun saveMemo(text: String, clientId: String): Memo {
+        val body = buildJsonObject { put("text", text); put("clientId", clientId) }
+        return GatewayJson.decodeFromJsonElement(Memo.serializer(), ok(request("api/memo").put(body.toString().toRequestBody(JSON_TYPE))))
+    }
+
+    /** Uploads a recording; the gateway transcribes it and sends the text to [conv] as a voice message. Returns the transcript. */
+    fun voice(conv: String, audio: ByteArray, filename: String, mime: String): String {
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("audio", filename, audio.toRequestBody(mime.toMediaType()))
+            .build()
+        return ok(request("api/voice", "conv" to conv).post(form)).str("text").orEmpty()
+    }
+
+    fun ttsSummary(text: String): String = ok(postJson("api/tts/summary", text)).str("summary").orEmpty()
+
+    fun tts(text: String): ByteArray = call(postJson("api/tts", text)).use { res ->
+        if (!res.isSuccessful) throw GatewayException(res.code, bodyJson(res).str("error") ?: "http_${res.code}")
+        res.body?.bytes() ?: ByteArray(0)
+    }
+
+    fun socketRequest(): Request {
+        val url = base.newBuilder().addPathSegment("ws").build().toString().replaceFirst(Regex("^http"), "ws")
+        return withAuth(Request.Builder().url(url)).build()
+    }
+
+    private fun postJson(path: String, text: String): Request.Builder =
+        request(path).post(buildJsonObject { put("text", text) }.toString().toRequestBody(JSON_TYPE))
+
+    private fun request(path: String, vararg query: Pair<String, String>): Request.Builder {
+        val url = base.newBuilder().addPathSegments(path).apply { query.forEach { (k, v) -> addQueryParameter(k, v) } }.build()
+        return withAuth(Request.Builder().url(url))
+    }
+
+    private fun withAuth(b: Request.Builder): Request.Builder {
+        b.header("User-Agent", userAgent)
+        credential()?.let { b.header("Cookie", "$DEVICE_COOKIE=$it") }
+        return b
+    }
+
+    private fun call(b: Request.Builder): Response = http.newCall(b.build()).execute()
+
+    private fun ok(b: Request.Builder): JsonObject = call(b).use { res ->
+        val json = bodyJson(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, json.str("error") ?: "http_${res.code}")
+        json
+    }
+
+    private fun bodyJson(res: Response): JsonObject {
+        val text = res.body?.string().orEmpty()
+        return runCatching { GatewayJson.parseToJsonElement(text).jsonObject }.getOrElse { JsonObject(emptyMap()) }
+    }
+
+    companion object {
+        fun defaultHttpClient(): OkHttpClient = OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(90, TimeUnit.SECONDS)
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .build()
+    }
+}
+
+/** `/ws` with reconnect. Sends `hello` on every (re)connect; stops for good when the gateway rejects the device. */
+class GatewaySocket(private val api: GatewayApi, private val version: String, private val listener: Listener) {
+    enum class State { CONNECTING, OPEN, CLOSED, UNAUTHORIZED }
+
+    interface Listener {
+        fun onState(state: State)
+        fun onEnvelope(envelope: Envelope)
+    }
+
+    private val client = api.http.newBuilder().readTimeout(0, TimeUnit.MILLISECONDS).pingInterval(20, TimeUnit.SECONDS).build()
+    private val scheduler = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "zgw-socket").apply { isDaemon = true } }
+
+    @Volatile private var socket: WebSocket? = null
+    @Volatile private var stopped = true
+    @Volatile private var retryMs = 1_000L
+
+    fun start() {
+        stopped = false
+        connect()
+    }
+
+    fun stop() {
+        stopped = true
+        socket?.close(1000, "bye")
+        socket = null
+    }
+
+    fun send(text: String): Boolean = socket?.send(text) ?: false
+
+    private fun connect() {
+        if (stopped) return
+        listener.onState(State.CONNECTING)
+        socket = client.newWebSocket(api.socketRequest(), object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                retryMs = 1_000L
+                listener.onState(State.OPEN)
+                webSocket.send(ClientMessages.hello(version))
+            }
+
+            override fun onMessage(webSocket: WebSocket, text: String) {
+                parseEnvelope(text)?.let(listener::onEnvelope)
+            }
+
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                webSocket.close(1000, null)
+                lost(webSocket, code == 4401)
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                lost(webSocket, response?.code == 401)
+            }
+        })
+    }
+
+    private fun lost(webSocket: WebSocket, unauthorized: Boolean) {
+        if (webSocket !== socket) return
+        socket = null
+        if (unauthorized) {
+            stopped = true
+            listener.onState(State.UNAUTHORIZED)
+            return
+        }
+        listener.onState(State.CLOSED)
+        if (stopped) return
+        val delay = retryMs
+        retryMs = (retryMs * 2).coerceAtMost(15_000L)
+        scheduler.schedule({ connect() }, delay, TimeUnit.MILLISECONDS)
+    }
+}

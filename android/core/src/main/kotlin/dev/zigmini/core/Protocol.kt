@@ -1,0 +1,177 @@
+package dev.zigmini.core
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+
+const val DEVICE_COOKIE = "zgw_device"
+const val MAIN_CONV = "main"
+
+val GatewayJson = Json {
+    ignoreUnknownKeys = true
+    explicitNulls = false
+    coerceInputValues = true
+}
+
+/** One server frame: `{v, id, ts, conv, type, data}` (gateway src/protocol.ts). */
+data class Envelope(val type: String, val conv: String, val ts: String, val data: JsonElement) {
+    val obj: JsonObject get() = data as? JsonObject ?: JsonObject(emptyMap())
+
+    fun str(key: String): String? = obj.str(key)
+}
+
+fun parseEnvelope(text: String): Envelope? =
+    runCatching { GatewayJson.parseToJsonElement(text).jsonObject }.getOrNull()?.let(::envelopeOf)
+
+fun envelopeOf(root: JsonObject): Envelope? {
+    val type = root.str("type") ?: return null
+    return Envelope(type, root.str("conv") ?: "*", root.str("ts") ?: "", root["data"] ?: JsonNull)
+}
+
+/** The stored frames inside a `history` reply (`data.events`). */
+fun Envelope.historyEvents(): List<Envelope> =
+    (obj["events"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.let(::envelopeOf) }.orEmpty()
+
+internal fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+
+internal fun JsonObject.int(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
+
+internal fun JsonObject.long(key: String): Long? = (this[key] as? JsonPrimitive)?.longOrNull
+
+internal fun JsonObject.bool(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
+
+internal fun JsonObject.obj(key: String): JsonObject = this[key] as? JsonObject ?: JsonObject(emptyMap())
+
+/** `GET /api/device/status` and `POST /api/device/request` bodies. */
+data class PairingStatus(
+    val state: String,
+    val code: String? = null,
+    val name: String? = null,
+    val msLeft: Long? = null,
+    val attemptsLeft: Int? = null,
+    val locked: Boolean = false,
+    val error: String? = null,
+) {
+    companion object {
+        fun from(o: JsonObject) = PairingStatus(
+            state = o.str("state") ?: "none",
+            code = o.str("code"),
+            name = o.str("name"),
+            msLeft = o.long("msLeft"),
+            attemptsLeft = o.int("attemptsLeft"),
+            locked = o.bool("locked") ?: false,
+            error = o.str("error"),
+        )
+    }
+}
+
+/** A pairing request's answer plus the `zgw_device` cookie value (`<id>.<secret>`) it set, if any. */
+data class PairingResult(val status: PairingStatus, val credential: String?, val httpStatus: Int)
+
+private val DEVICE_COOKIE_VALUE = Regex("^$DEVICE_COOKIE=([0-9a-f]{16}\\.[0-9a-f]{64})(;|$)")
+
+fun parseDeviceCookie(setCookie: String): String? = DEVICE_COOKIE_VALUE.find(setCookie.trim())?.groupValues?.get(1)
+
+fun deviceIdOf(credential: String): String = credential.substringBefore('.')
+
+@Serializable
+data class Memo(val text: String = "", val width: Int? = null, val height: Int? = null, val updatedAt: String? = null, val clientId: String? = null)
+
+@Serializable
+data class QuestionOption(val label: String, val description: String? = null)
+
+@Serializable
+data class Question(
+    val id: String,
+    val header: String? = null,
+    val question: String = "",
+    val options: List<QuestionOption> = emptyList(),
+    val multiSelect: Boolean = false,
+)
+
+/** `action.request` data: a permission/select/confirm/input dialog or an ask_user_question card (`method: "question"`). */
+@Serializable
+data class ActionRequest(
+    val actionId: String,
+    val conv: String = MAIN_CONV,
+    val method: String,
+    val permission: Boolean = false,
+    val title: String = "",
+    val detail: String = "",
+    val options: List<String> = emptyList(),
+    val questions: List<Question> = emptyList(),
+    val createdAt: Long = 0,
+    val deadlineAt: Long = 0,
+)
+
+data class QuestionAnswer(val selected: List<String>, val text: String? = null)
+
+sealed interface ActionAnswer {
+    val actionId: String
+
+    data class Value(override val actionId: String, val value: String) : ActionAnswer
+    data class Confirm(override val actionId: String, val confirmed: Boolean) : ActionAnswer
+    data class Cancel(override val actionId: String) : ActionAnswer
+    data class Questions(override val actionId: String, val answers: Map<String, QuestionAnswer>, val comment: String) : ActionAnswer
+}
+
+/** Client frames the gateway accepts (gateway src/protocol.ts ClientMessage). */
+object ClientMessages {
+    const val CLIENT = "android"
+
+    fun hello(version: String): String = frame("hello") {
+        put("data", buildJsonObject { put("client", CLIENT); put("version", version) })
+    }
+
+    fun historyGet(conv: String): String = frame("history.get") { put("conv", conv) }
+
+    fun text(conv: String, text: String): String = frame("input.text") {
+        put("conv", conv)
+        put("data", buildJsonObject { put("text", text) })
+    }
+
+    fun interrupt(conv: String): String = frame("input.interrupt") {
+        put("conv", conv)
+        put("data", JsonObject(emptyMap()))
+    }
+
+    fun action(conv: String, answer: ActionAnswer): String = frame("input.action") {
+        put("conv", conv)
+        put("data", buildJsonObject {
+            put("actionId", answer.actionId)
+            when (answer) {
+                is ActionAnswer.Value -> put("value", answer.value)
+                is ActionAnswer.Confirm -> put("confirmed", answer.confirmed)
+                is ActionAnswer.Cancel -> put("cancel", true)
+                is ActionAnswer.Questions -> {
+                    put("answers", buildJsonObject {
+                        for ((id, a) in answer.answers) {
+                            put(id, buildJsonObject {
+                                put("selected", buildJsonArray { a.selected.forEach { add(JsonPrimitive(it)) } })
+                                if (!a.text.isNullOrBlank()) put("text", a.text)
+                            })
+                        }
+                    })
+                    put("comment", answer.comment)
+                }
+            }
+        })
+    }
+
+    private fun frame(type: String, body: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit): String =
+        buildJsonObject {
+            put("type", type)
+            body()
+        }.toString()
+}
