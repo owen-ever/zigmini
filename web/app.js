@@ -1,6 +1,7 @@
 import { ClapDetector } from "./clap.js";
 import { parseOptionCommand } from "./commands.js";
 import { describeEvent } from "./devlog.js";
+import { commandInsertText, filterCommands, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 
 const $ = (id) => document.getElementById(id);
@@ -705,7 +706,103 @@ els.composer.addEventListener("submit", (ev) => {
 	ev.preventDefault();
 	sendText();
 });
+const slash = { el: $("slash-menu"), omo: null, loading: null, failed: false, items: [], index: 0 };
+
+function loadSlashCommands() {
+	slash.loading ??= fetch(`/api/commands?conv=${encodeURIComponent(state.current)}`)
+		.then(async (res) => {
+			if (!res.ok) throw new Error(String(res.status));
+			slash.omo = await res.json();
+			slash.failed = false;
+		})
+		.catch(() => {
+			slash.failed = true;
+		})
+		.finally(() => {
+			slash.loading = null;
+			renderSlashMenu();
+		});
+}
+
+function closeSlashMenu() {
+	slash.el.hidden = true;
+	slash.items = [];
+}
+
+function renderSlashMenu() {
+	const query = slashQuery(els.input.value);
+	if (query === null) return closeSlashMenu();
+	if (!slash.omo && !slash.loading && !slash.failed) loadSlashCommands();
+	slash.items = filterCommands([...(slash.omo ?? []), ...WEB_COMMANDS], query);
+	slash.index = Math.min(slash.index, Math.max(0, slash.items.length - 1));
+	const rows = slash.items.map((c, i) => {
+		const row = document.createElement("div");
+		row.className = `slash-item${i === slash.index ? " active" : ""}`;
+		row.setAttribute("role", "option");
+		const name = document.createElement("span");
+		name.className = "slash-name";
+		name.textContent = `/${c.name}`;
+		const desc = document.createElement("span");
+		desc.className = "slash-desc";
+		desc.textContent = c.description;
+		desc.title = c.description;
+		const src = document.createElement("span");
+		src.className = "slash-src";
+		src.textContent = SOURCE_LABELS[c.source] ?? c.source;
+		row.append(name, desc, src);
+		row.addEventListener("pointerdown", (ev) => {
+			ev.preventDefault();
+			pickSlashCommand(i);
+		});
+		return row;
+	});
+	const note = slash.loading ? "omo 명령과 스킬을 불러오는 중…" : slash.failed ? "omo 명령과 스킬을 불러오지 못했습니다. 웹 지그 명령만 보입니다." : rows.length === 0 ? "맞는 명령이나 스킬이 없습니다." : "";
+	if (note) {
+		const div = document.createElement("div");
+		div.className = "slash-note";
+		div.textContent = note;
+		rows.push(div);
+	}
+	slash.el.replaceChildren(...rows);
+	slash.el.hidden = false;
+	slash.el.querySelector(".slash-item.active")?.scrollIntoView({ block: "nearest" });
+}
+
+function pickSlashCommand(i) {
+	const c = slash.items[i];
+	if (!c) return;
+	els.input.value = commandInsertText(c);
+	els.input.dispatchEvent(new Event("input"));
+	closeSlashMenu();
+	els.input.focus();
+	els.input.setSelectionRange(els.input.value.length, els.input.value.length);
+}
+
+function slashMenuKey(ev) {
+	if (slash.el.hidden || ev.isComposing) return false;
+	if (ev.key === "Escape") {
+		closeSlashMenu();
+		return true;
+	}
+	if (slash.items.length === 0) return false;
+	if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+		const step = ev.key === "ArrowDown" ? 1 : -1;
+		slash.index = (slash.index + step + slash.items.length) % slash.items.length;
+		renderSlashMenu();
+		return true;
+	}
+	if (ev.key === "Tab" || (ev.key === "Enter" && !ev.shiftKey)) {
+		pickSlashCommand(slash.index);
+		return true;
+	}
+	return false;
+}
+
 els.input.addEventListener("keydown", (ev) => {
+	if (slashMenuKey(ev)) {
+		ev.preventDefault();
+		return;
+	}
 	if (ev.key === "Escape") cancelAutoSend("Esc");
 	if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
 		ev.preventDefault();
@@ -716,7 +813,11 @@ els.input.addEventListener("input", (ev) => {
 	if (ev.isTrusted) cancelAutoSend("입력창을 고쳐서");
 	els.input.style.height = "auto";
 	els.input.style.height = `${Math.min(els.input.scrollHeight, 200)}px`;
+	slash.index = 0;
+	renderSlashMenu();
 });
+els.input.addEventListener("blur", closeSlashMenu);
+slash.el.addEventListener("pointerdown", (ev) => ev.preventDefault());
 $("new-conv").onclick = () => {
 	const title = prompt("새 대화 이름", "새 작업");
 	if (title) send({ type: "conversation.create", data: { title } });

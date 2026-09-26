@@ -18,6 +18,12 @@ interface OpenResult {
 	streaming: boolean;
 }
 
+export interface SlashCommand {
+	name: string;
+	description: string;
+	source: string;
+}
+
 interface ConvRuntime {
 	sessionId: string | null;
 	opening: Promise<OpenResult> | null;
@@ -149,6 +155,15 @@ export class Hub {
 		if (!rt.sessionId || !rt.running) return;
 		await this.requireOmo().command("abort", { sessionId: rt.sessionId });
 		this.dialogs.cancelConversation(convId, "사용자가 작업을 중단했습니다.");
+	}
+
+	/** omo's slash commands and skills for the conversation's session, trimmed to what the input menu shows. */
+	async commands(convId: string): Promise<SlashCommand[]> {
+		const conv = this.store.getConversation(convId);
+		if (!conv) throw new Error(`unknown_conversation:${convId}`);
+		const { sessionId } = await this.ensureSession(conv);
+		const { commands } = await this.requireOmo().command<{ commands: { name: string; description?: string; source: string }[] }>("get_commands", { sessionId });
+		return commands.map((c) => ({ name: c.name, description: c.description ?? "", source: c.source }));
 	}
 
 	answerAction(data: ActionAnswerData): boolean {

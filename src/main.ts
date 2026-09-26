@@ -222,6 +222,14 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 	if (url.pathname === "/api/health") {
 		return Response.json({ ok: true, omo: omo.currentStatus, stt: stt.name, tts: tts.name });
 	}
+	if (url.pathname === "/api/commands" && req.method === "GET") {
+		const conv = url.searchParams.get("conv") ?? "main";
+		try {
+			return Response.json(await hub.commands(conv));
+		} catch (error) {
+			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 503 });
+		}
+	}
 	if (url.pathname === "/api/memo" && req.method === "GET") {
 		return Response.json(store.getMemo());
 	}
