@@ -89,6 +89,19 @@ describe("Hub (native omo RPC)", () => {
 		expect(events.find((e) => e.type === "action.resolved")?.data).toMatchObject({ by: "cancelled" });
 	});
 
+	test("an aborted answer is reported as a notice, not an error", async () => {
+		const { hub, events } = setup();
+		await hub.sendText("main", "hi", src, "owner");
+		hub.onEvent({ type: "message_start", sessionId: "rpc-1", message: { role: "assistant" } });
+		hub.onEvent({
+			type: "message_end",
+			sessionId: "rpc-1",
+			message: { role: "assistant", content: [], stopReason: "aborted", errorMessage: "This operation was aborted" },
+		});
+		expect(events.some((e) => e.type === "error")).toBe(false);
+		expect(events.find((e) => e.type === "notice")?.data).toEqual({ message: "작업을 중단했습니다.", level: "info" });
+	});
+
 	test("assistant streaming maps to delta/final and settle completes the turn", async () => {
 		const { hub, events } = setup();
 		await hub.sendText("main", "hi", src, "owner");
