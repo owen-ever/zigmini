@@ -48,7 +48,7 @@ function send(obj) {
 const SCROLL_EDGE_PX = 4;
 const PINNED_SLACK_PX = 40;
 const scroll = { pinned: true, unread: false };
-const nav = { prev: $("nav-prev"), next: $("nav-next"), bottom: $("nav-bottom") };
+const nav = { prev: $("nav-prev"), next: $("nav-next") };
 
 function distanceFromBottom() {
 	const m = els.messages;
@@ -60,8 +60,8 @@ function updateScrollNav() {
 	if (atBottom) scroll.unread = false;
 	nav.prev.disabled = els.messages.scrollTop <= SCROLL_EDGE_PX;
 	nav.next.disabled = distanceFromBottom() <= SCROLL_EDGE_PX;
-	nav.bottom.hidden = atBottom;
-	nav.bottom.textContent = scroll.unread ? "새 메시지 ↓" : "맨 아래 ↓";
+	nav.next.classList.toggle("unread", scroll.unread);
+	nav.next.title = scroll.unread ? "새 메시지 있음 · 더블클릭하면 맨 아래로" : "다음 내 메시지로 · 더블클릭하면 맨 아래로";
 }
 
 function scrollToBottom(force = false) {
@@ -95,7 +95,7 @@ nav.next.onclick = () => {
 	const target = myRows().find((r) => r.offsetTop - 8 > top + SCROLL_EDGE_PX);
 	els.messages.scrollTo({ top: target ? target.offsetTop - 8 : els.messages.scrollHeight, behavior: "smooth" });
 };
-nav.bottom.onclick = () => {
+nav.next.ondblclick = () => {
 	scroll.pinned = true;
 	els.messages.scrollTo({ top: els.messages.scrollHeight, behavior: "smooth" });
 };
@@ -415,6 +415,9 @@ function onServerEvent(e) {
 			if (state.pendingByConv.get(e.conv)) state.pendingByConv.set(e.conv, state.pendingByConv.get(e.conv) - 1);
 			renderConversations();
 			break;
+		case "memo.updated":
+			if (e.data.clientId !== memoSync.clientId) applyMemo(e.data);
+			return;
 		case "conversation.thread": {
 			const conv = state.conversations.find((c) => c.id === e.conv);
 			if (conv) conv.threadId = e.data.threadId;
@@ -807,50 +810,93 @@ function loadMemo() {
 	}
 }
 
-function saveMemo(fromTyping = false) {
-	const prev = loadMemo();
-	const open = !memo.box.hidden;
-	localStorage.setItem(
-		MEMO_KEY,
-		JSON.stringify({
-			text: fromTyping || typeof prev.text !== "string" ? memo.text.value : prev.text,
-			width: open ? memo.box.offsetWidth : prev.width,
-			height: open ? memo.box.offsetHeight : prev.height,
-			open,
-		}),
-	);
+const memoSync = { clientId: Math.random().toString(36).slice(2), timer: null, pending: null };
+
+function saveMemoOpen(open) {
+	localStorage.setItem(MEMO_KEY, JSON.stringify({ open }));
+}
+
+function applyMemo(m) {
+	if (typeof m.text === "string" && (document.activeElement !== memo.text || memoSync.pending === null)) memo.text.value = m.text;
+	if (m.width) memo.box.style.width = `${m.width}px`;
+	if (m.height) memo.box.style.height = `${m.height}px`;
+}
+
+async function pullMemo() {
+	const res = await fetch("/api/memo");
+	if (!res.ok) throw new Error(`memo_${res.status}`);
+	const m = await res.json();
+	applyMemo(m);
+	return m;
+}
+
+async function putMemo(patch, keepalive = false) {
+	const res = await fetch("/api/memo", {
+		method: "PUT",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({ ...patch, clientId: memoSync.clientId }),
+		keepalive,
+	});
+	if (!res.ok) throw new Error(`memo_${res.status}`);
+}
+
+function flushMemoText(keepalive = false) {
+	clearTimeout(memoSync.timer);
+	memoSync.timer = null;
+	const text = memoSync.pending;
+	if (text === null) return;
+	memoSync.pending = null;
+	putMemo({ text }, keepalive).catch((err) => {
+		memoSync.pending ??= text;
+		systemLine(`쪽지 저장 실패: ${err instanceof Error ? err.message : err}`, true);
+	});
 }
 
 function setMemoOpen(open) {
-	const saved = loadMemo();
-	if (open && typeof saved.text === "string") memo.text.value = saved.text;
 	memo.box.hidden = !open;
 	memo.button.classList.toggle("on", open);
 	memo.button.setAttribute("aria-pressed", String(open));
-	if (open) memo.text.focus();
-	saveMemo();
+	saveMemoOpen(open);
+	if (open) {
+		memo.text.focus();
+		pullMemo().catch(() => {});
+	} else {
+		flushMemoText();
+	}
 }
 
 {
 	const saved = loadMemo();
-	memo.text.value = typeof saved.text === "string" ? saved.text : "";
-	if (saved.width) memo.box.style.width = `${saved.width}px`;
-	if (saved.height) memo.box.style.height = `${saved.height}px`;
+	const legacy = { text: typeof saved.text === "string" ? saved.text : "", width: saved.width, height: saved.height };
 	memo.box.hidden = !saved.open;
 	memo.button.classList.toggle("on", Boolean(saved.open));
 	memo.button.setAttribute("aria-pressed", String(Boolean(saved.open)));
+	applyMemo(legacy);
+	pullMemo()
+		.then(async (m) => {
+			const patch = {};
+			if (!m.text && legacy.text) patch.text = legacy.text;
+			if (!m.width && legacy.width) Object.assign(patch, { width: legacy.width, height: legacy.height });
+			if (Object.keys(patch).length) {
+				applyMemo(patch);
+				await putMemo(patch);
+			}
+			saveMemoOpen(Boolean(saved.open));
+		})
+		.catch((err) => systemLine(`쪽지를 불러오지 못했습니다: ${err instanceof Error ? err.message : err}`, true));
 }
 memo.button.onclick = () => setMemoOpen(memo.box.hidden);
 document.addEventListener("pointerdown", (ev) => {
 	if (memo.box.hidden || memo.box.contains(ev.target) || memo.button.contains(ev.target)) return;
 	setMemoOpen(false);
 });
-memo.text.addEventListener("input", () => saveMemo(true));
-window.addEventListener("storage", (ev) => {
-	if (ev.key !== MEMO_KEY) return;
-	const saved = loadMemo();
-	if (typeof saved.text === "string" && document.activeElement !== memo.text) memo.text.value = saved.text;
+memo.text.addEventListener("input", () => {
+	memoSync.pending = memo.text.value;
+	clearTimeout(memoSync.timer);
+	memoSync.timer = setTimeout(flushMemoText, 400);
 });
+memo.text.addEventListener("blur", () => flushMemoText());
+window.addEventListener("pagehide", () => flushMemoText(true));
 $("memo-resize").addEventListener("pointerdown", (ev) => {
 	ev.preventDefault();
 	const handle = ev.currentTarget;
@@ -864,7 +910,9 @@ $("memo-resize").addEventListener("pointerdown", (ev) => {
 		handle.removeEventListener("pointermove", move);
 		handle.removeEventListener("pointerup", end);
 		handle.removeEventListener("pointercancel", end);
-		saveMemo();
+		putMemo({ width: memo.box.offsetWidth, height: memo.box.offsetHeight }).catch((err) =>
+			systemLine(`쪽지 크기 저장 실패: ${err instanceof Error ? err.message : err}`, true),
+		);
 	};
 	handle.addEventListener("pointermove", move);
 	handle.addEventListener("pointerup", end);

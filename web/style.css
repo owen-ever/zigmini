@@ -64,8 +64,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .nav-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #4e5058; background: rgba(43, 45, 49, 0.92); color: var(--text); font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
 .nav-btn:hover:not(:disabled) { background: #404249; }
 .nav-btn:disabled { opacity: 0.35; cursor: default; }
-.nav-btn.nav-bottom { width: auto; border-radius: 17px; padding: 0 12px; border: 0; background: var(--accent); color: #fff; font-weight: 600; }
-.nav-btn.nav-bottom[hidden] { display: none; }
+.nav-btn.unread { border-color: var(--accent); background: var(--accent); color: #fff; }
 .msg { display: flex; gap: 16px; padding: 4px 16px; }
 .msg:hover { background: #2e3035; }
 .msg-body { min-width: 0; flex: 1; }

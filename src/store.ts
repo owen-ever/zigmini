@@ -11,6 +11,13 @@ export interface StoredEvent {
 	ts: string;
 }
 
+export interface Memo {
+	text: string;
+	width: number | null;
+	height: number | null;
+	updatedAt: string | null;
+}
+
 export class Store {
 	private readonly db: Database;
 
@@ -33,6 +40,13 @@ export class Store {
 				ts TEXT NOT NULL
 			);
 			CREATE INDEX IF NOT EXISTS events_conv ON events(conv, seq);
+			CREATE TABLE IF NOT EXISTS memo (
+				id INTEGER PRIMARY KEY CHECK (id = 1),
+				text TEXT NOT NULL,
+				width INTEGER,
+				height INTEGER,
+				updated_at TEXT NOT NULL
+			);
 		`);
 		const columns = this.db.query<{ name: string }, []>("PRAGMA table_info(conversations)").all();
 		if (!columns.some((c) => c.name === "omo_cursor")) this.db.exec("ALTER TABLE conversations ADD COLUMN omo_cursor TEXT");
@@ -98,6 +112,23 @@ export class Store {
 			)
 			.all(conv, limit);
 		return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as unknown }));
+	}
+
+	getMemo(): Memo {
+		const row = this.db
+			.query<{ text: string; width: number | null; height: number | null; updated_at: string }, []>("SELECT text, width, height, updated_at FROM memo WHERE id = 1")
+			.get();
+		return row ? { text: row.text, width: row.width, height: row.height, updatedAt: row.updated_at } : { text: "", width: null, height: null, updatedAt: null };
+	}
+
+	setMemo(patch: { text?: string; width?: number; height?: number }): Memo & { updatedAt: string } {
+		const next = { ...this.getMemo(), ...patch, updatedAt: new Date().toISOString() };
+		this.db
+			.query(
+				"INSERT INTO memo (id, text, width, height, updated_at) VALUES (1, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET text = excluded.text, width = excluded.width, height = excluded.height, updated_at = excluded.updated_at",
+			)
+			.run(next.text, next.width, next.height, next.updatedAt);
+		return next;
 	}
 
 	snapshotTo(path: string): void {
