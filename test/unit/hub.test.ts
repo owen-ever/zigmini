@@ -71,6 +71,24 @@ describe("Hub (native omo RPC)", () => {
 		expect(omo.commands.at(-1)).toEqual({ type: "prompt", params: { sessionId: "rpc-1", message: "추가 지시", streamingBehavior: "steer" } });
 	});
 
+	test("interrupt aborts the turn and cancels a pending permission prompt so the turn can end", async () => {
+		const { hub, omo, events } = setup();
+		await hub.sendText("main", "파일 써줘", src, "owner");
+		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		hub.onEvent({
+			type: "extension_ui_request",
+			sessionId: "rpc-1",
+			id: "ui-1",
+			method: "select",
+			title: "Permission required: write zgw-note.txt",
+			options: ["Allow once", "Allow always", "Deny"],
+		});
+		await hub.interrupt("main");
+		expect(omo.commands.at(-1)).toEqual({ type: "abort", params: { sessionId: "rpc-1" } });
+		expect(omo.sent).toEqual([{ type: "extension_ui_response", id: "ui-1", sessionId: "rpc-1", cancelled: true }]);
+		expect(events.find((e) => e.type === "action.resolved")?.data).toMatchObject({ by: "cancelled" });
+	});
+
 	test("assistant streaming maps to delta/final and settle completes the turn", async () => {
 		const { hub, events } = setup();
 		await hub.sendText("main", "hi", src, "owner");
