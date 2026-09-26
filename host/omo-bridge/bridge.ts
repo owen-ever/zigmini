@@ -55,7 +55,7 @@ async function waitForSocket(child: Subprocess): Promise<void> {
 let omo = spawnOmo();
 await waitForSocket(omo);
 
-type Link = { upstream: Socket<undefined> | null; pending: string[]; buffer: string };
+type Link = { upstream: Socket<undefined> | null; pending: string[]; buffer: string; decoder: TextDecoder };
 
 const server = Bun.serve<Link>({
 	port,
@@ -63,7 +63,7 @@ const server = Bun.serve<Link>({
 	fetch(req, srv) {
 		if (req.headers.get("authorization") !== `Bearer ${token}`) return new Response("unauthorized", { status: 401 });
 		if (req.headers.get("origin")) return new Response("forbidden", { status: 403 });
-		return srv.upgrade(req, { data: { upstream: null, pending: [], buffer: "" } })
+		return srv.upgrade(req, { data: { upstream: null, pending: [], buffer: "", decoder: new TextDecoder() } })
 			? undefined
 			: new Response("upgrade required", { status: 426 });
 	},
@@ -74,7 +74,7 @@ const server = Bun.serve<Link>({
 					unix: socketPath,
 					socket: {
 						data(_s, chunk) {
-							ws.data.buffer += new TextDecoder().decode(chunk);
+							ws.data.buffer += ws.data.decoder.decode(chunk, { stream: true });
 							let at = ws.data.buffer.indexOf("\n");
 							while (at >= 0) {
 								const line = ws.data.buffer.slice(0, at).replace(/\r$/, "");

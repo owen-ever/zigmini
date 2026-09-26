@@ -148,6 +148,7 @@ export class Hub {
 		const rt = this.rt(convId);
 		if (!rt.sessionId || !rt.running) return;
 		await this.requireOmo().command("abort", { sessionId: rt.sessionId });
+		this.dialogs.cancelConversation(convId, "사용자가 작업을 중단했습니다.");
 	}
 
 	answerAction(data: ActionAnswerData): boolean {
