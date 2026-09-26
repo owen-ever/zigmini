@@ -31,13 +31,22 @@ data class ChatState(
         return s.copy(items = s.items.map { if (it is ChatItem.Bot && it.streaming) it.copy(streaming = false) else it })
     }
 
+    /** Rebuilds from [events] (an older page plus everything loaded so far), keeping an answer that is still streaming. */
+    fun rebuiltFrom(events: List<Envelope>): ChatState {
+        val fresh = withHistory(events)
+        val keys = fresh.items.mapTo(HashSet()) { it.key }
+        val streaming = items.filter { it is ChatItem.Bot && it.streaming && it.key !in keys }
+        return fresh.copy(items = fresh.items + streaming, running = running, lastAnswer = lastAnswer ?: fresh.lastAnswer)
+    }
+
     fun apply(e: Envelope, fromHistory: Boolean = false): ChatState {
+        val key = { prefix: String -> e.seq?.let { "$prefix$it" } ?: nextKey(prefix) }
         if (e.type == "omo.status") return copy(omo = e.str("status") ?: omo)
         if (e.type == "state.snapshot") return copy(omo = e.str("omo") ?: omo)
         if (e.conv != conv) return this
         val d = e.obj
         return when (e.type) {
-            "message.user" -> add(ChatItem.User(nextKey("u"), e.ts, d.str("text").orEmpty(), d.str("trust") == "owner-voice"))
+            "message.user" -> add(ChatItem.User(key("u"), e.ts, d.str("text").orEmpty(), d.str("trust") == "owner-voice"))
             "message.delta" -> {
                 val id = d.str("itemId") ?: return this
                 val delta = d.str("delta").orEmpty()
@@ -46,7 +55,7 @@ data class ChatState(
                 else replace(existing) { (it as ChatItem.Bot).copy(text = it.text + delta) }
             }
             "message.final" -> {
-                val id = d.str("itemId") ?: nextKey("b")
+                val id = d.str("itemId") ?: key("b")
                 val text = d.str("text").orEmpty()
                 val existing = items.indexOfFirst { it is ChatItem.Bot && it.key == id }
                 val next = if (existing < 0) add(ChatItem.Bot(id, e.ts, text, streaming = false))
@@ -65,13 +74,13 @@ data class ChatState(
             }
             "turn.started" -> copy(running = true)
             "turn.completed" -> copy(running = false, items = items.map { if (it is ChatItem.Bot && it.streaming) it.copy(streaming = false) else it })
-            "notice" -> add(ChatItem.System(nextKey("n"), "알림: ${d.str("message").orEmpty()}", error = d.str("level") == "error"))
-            "error" -> add(ChatItem.System(nextKey("x"), "오류: ${d.str("message").orEmpty()}", error = true))
+            "notice" -> add(ChatItem.System(key("n"), "알림: ${d.str("message").orEmpty()}", error = d.str("level") == "error"))
+            "error" -> add(ChatItem.System(key("x"), "오류: ${d.str("message").orEmpty()}", error = true))
             else -> this
         }
     }
 
-    private fun nextKey(prefix: String) = "$prefix${seq}"
+    private fun nextKey(prefix: String) = "$prefix-l$seq"
 
     private fun add(item: ChatItem) = copy(items = items + item, seq = seq + 1)
 
