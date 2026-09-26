@@ -832,6 +832,10 @@ function setMemoOpen(open) {
 	memo.button.setAttribute("aria-pressed", String(Boolean(saved.open)));
 }
 memo.button.onclick = () => setMemoOpen(memo.box.hidden);
+document.addEventListener("pointerdown", (ev) => {
+	if (memo.box.hidden || memo.box.contains(ev.target) || memo.button.contains(ev.target)) return;
+	setMemoOpen(false);
+});
 memo.text.addEventListener("input", saveMemo);
 $("memo-resize").addEventListener("pointerdown", (ev) => {
 	ev.preventDefault();
