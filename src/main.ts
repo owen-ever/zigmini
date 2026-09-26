@@ -4,7 +4,19 @@ import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
 import { DialogGate } from "./approvals.ts";
-import { deviceCookie, deviceName, hashSecret, identifyDevice, MAX_PENDING_DEVICES, newDeviceCredentials, publicDevice } from "./devices.ts";
+import {
+	deviceCookie,
+	deviceName,
+	hashSecret,
+	identifyDevice,
+	MAX_PAIRING_ATTEMPTS,
+	newDeviceCredentials,
+	PAIRING_TIMEOUT_MS,
+	pairingGate,
+	pairingMsLeft,
+	publicDevice,
+} from "./devices.ts";
+import type { DeviceRecord } from "./store.ts";
 import { loadConfig } from "./config.ts";
 import { Hub } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
@@ -75,7 +87,11 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 	switch (msg.type) {
 		case "hello":
 			ws.send(envelope("state.snapshot", hub.snapshot()));
-			if (ws.data.trusted) ws.send(envelope("device.list", store.listDevices().map(publicDevice)));
+			if (ws.data.trusted) {
+				expirePairing();
+				ws.send(envelope("device.list", store.listDevices().map(publicDevice)));
+				ws.send(envelope("device.pairing", pairingInfo()));
+			}
 			return;
 		case "history.get":
 			ws.send(envelope("history", { conv: msg.conv, events: hub.history(msg.conv) }, msg.conv));
@@ -105,37 +121,74 @@ async function serveStatic(pathname: string): Promise<Response> {
 	return (await file.exists()) ? new Response(file, { headers: { "cache-control": "no-cache" } }) : new Response("not found", { status: 404 });
 }
 
+function pairingInfo(): { failures: number; max: number; locked: boolean } {
+	const failures = store.getPairingFailures();
+	return { failures, max: MAX_PAIRING_ATTEMPTS, locked: failures >= MAX_PAIRING_ATTEMPTS };
+}
+
 function publishDevices(): void {
 	trustedServer.publish(TRUSTED_TOPIC, envelope("device.list", store.listDevices().map(publicDevice)));
+	trustedServer.publish(TRUSTED_TOPIC, envelope("device.pairing", pairingInfo()));
+}
+
+/** Requests not approved within PAIRING_TIMEOUT_MS are denied and count as failed attempts. */
+function expirePairing(): void {
+	const now = Date.now();
+	const expired = store.listDevices().filter((d) => d.status === "pending" && pairingMsLeft(d, now) === 0);
+	for (const d of expired) {
+		store.setDeviceStatus(d.id, "denied");
+		store.addPairingFailure();
+	}
+	if (expired.length > 0) publishDevices();
+}
+
+function devicePayload(d: DeviceRecord | null): Record<string, unknown> {
+	if (d?.status === "pending") return { state: "pending", code: d.code, name: d.name, msLeft: pairingMsLeft(d, Date.now()) };
+	const { failures, max, locked } = pairingInfo();
+	return { state: d?.status ?? "none", attemptsLeft: Math.max(0, max - failures), locked };
 }
 
 function deviceStatus(req: Request, trusted: boolean): Response {
 	if (trusted) return Response.json({ state: "trusted" });
-	const device = identifyDevice(store, req.headers.get("cookie"));
-	return Response.json(device ? { state: device.status, code: device.code, name: device.name } : { state: "none" });
+	expirePairing();
+	return Response.json(devicePayload(identifyDevice(store, req.headers.get("cookie"))));
 }
 
 function deviceRequest(req: Request): Response {
+	expirePairing();
 	const existing = identifyDevice(store, req.headers.get("cookie"));
-	if (existing && existing.status !== "denied") return Response.json({ state: existing.status, code: existing.code, name: existing.name });
+	if (existing && existing.status !== "denied") return Response.json(devicePayload(existing));
+	const gate = pairingGate(store.getPairingFailures(), store.listDevices().filter((d) => d.status === "pending").length);
+	if (gate === "locked") return Response.json({ error: "pairing_locked", ...devicePayload(existing) }, { status: 423 });
+	if (gate === "busy") return Response.json({ error: "pairing_busy" }, { status: 429 });
 	if (existing) store.deleteDevice(existing.id);
-	if (store.listDevices().filter((d) => d.status === "pending").length >= MAX_PENDING_DEVICES) {
-		return Response.json({ error: "too_many_pending" }, { status: 429 });
-	}
 	const cred = newDeviceCredentials();
 	const device = store.createDevice({ id: cred.id, name: deviceName(req.headers.get("user-agent")), secretHash: hashSecret(cred.secret), code: cred.code });
+	setTimeout(expirePairing, PAIRING_TIMEOUT_MS + 100);
 	publishDevices();
-	return Response.json({ state: "pending", code: device.code, name: device.name }, { headers: { "set-cookie": deviceCookie(cred.id, cred.secret) } });
+	return Response.json(devicePayload(device), { headers: { "set-cookie": deviceCookie(cred.id, cred.secret) } });
 }
 
 function deviceAdmin(req: Request, url: URL): Response {
 	if (url.pathname === "/api/devices" && req.method === "GET") return Response.json(store.listDevices().map(publicDevice));
+	if (url.pathname === "/api/devices/unlock" && req.method === "POST") {
+		store.resetPairingFailures();
+		publishDevices();
+		return Response.json({ ok: true });
+	}
 	const m = /^\/api\/devices\/([0-9a-f]{16})(?:\/(approve|deny))?$/.exec(url.pathname);
 	if (!m) return Response.json({ error: "not_found" }, { status: 404 });
 	const id = m[1] as string;
 	const action = m[2];
 	let changed: boolean;
-	if (action && req.method === "POST") changed = store.setDeviceStatus(id, action === "approve" ? "approved" : "denied");
+	expirePairing();
+	if (action && req.method === "POST") {
+		const wasPending = store.getDevice(id)?.status === "pending";
+		if (action === "approve" && !wasPending) return Response.json({ error: "request_expired" }, { status: 409 });
+		changed = store.setDeviceStatus(id, action === "approve" ? "approved" : "denied");
+		if (action === "approve") store.resetPairingFailures();
+		else if (wasPending) store.addPairingFailure();
+	}
 	else if (!action && req.method === "DELETE") changed = store.deleteDevice(id);
 	else return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	if (!changed) return Response.json({ error: "unknown_device" }, { status: 404 });

@@ -2,10 +2,21 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto
 import type { DeviceRecord, Store } from "./store.ts";
 
 export const DEVICE_COOKIE = "zgw_device";
-export const MAX_PENDING_DEVICES = 5;
+export const MAX_PAIRING_ATTEMPTS = 3;
+export const PAIRING_TIMEOUT_MS = 30_000;
 const COOKIE_MAX_AGE_S = 400 * 24 * 60 * 60;
 
 export type PublicDevice = Omit<DeviceRecord, "secretHash">;
+
+/** Failed attempts (denied or timed out) and requests still waiting both use up the attempt budget; approval resets it. */
+export function pairingGate(failures: number, pending: number): "open" | "busy" | "locked" {
+	if (failures >= MAX_PAIRING_ATTEMPTS) return "locked";
+	return failures + pending >= MAX_PAIRING_ATTEMPTS ? "busy" : "open";
+}
+
+export function pairingMsLeft(d: DeviceRecord, now: number): number {
+	return Math.max(0, PAIRING_TIMEOUT_MS - (now - Date.parse(d.createdAt)));
+}
 
 export function hashSecret(secret: string): string {
 	return createHash("sha256").update(secret).digest("hex");
