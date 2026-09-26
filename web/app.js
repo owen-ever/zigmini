@@ -252,8 +252,8 @@ function renderProgress(e) {
 		progressEls.set(d.itemId, el);
 		out(el);
 	}
-	const out = d.output ? `\n${String(d.output).slice(0, 800)}` : "";
-	el.textContent = `${label} [${d.status}] ${d.summary ?? ""}${out}`;
+	const output = d.output ? `\n${String(d.output).slice(0, 800)}` : "";
+	el.textContent = `${label} [${d.status}] ${d.summary ?? ""}${output}`;
 }
 
 const OPTION_LABELS = {
