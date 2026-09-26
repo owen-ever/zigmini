@@ -75,3 +75,10 @@ tmp/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+
+# Android (android/): Gradle·Kotlin 캐시, APK 산출물
+.gradle/
+.kotlin/
+android/dist/
+local.properties
+*.apk

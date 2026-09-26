@@ -64,3 +64,6 @@ tsconfig.json
 test
 docs
 host
+
+# 안드로이드 앱 소스는 게이트웨이 이미지에 필요 없음
+android

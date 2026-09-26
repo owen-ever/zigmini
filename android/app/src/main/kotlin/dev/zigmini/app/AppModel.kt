@@ -1,0 +1,301 @@
+package dev.zigmini.app
+
+import android.app.Application
+import android.content.Context
+import android.os.Build
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import dev.zigmini.core.ActionAnswer
+import dev.zigmini.core.ChatState
+import dev.zigmini.core.ClientMessages
+import dev.zigmini.core.Envelope
+import dev.zigmini.core.GatewayApi
+import dev.zigmini.core.GatewayException
+import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.PairingStatus
+import dev.zigmini.core.historyEvents
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.UUID
+
+const val DEFAULT_SERVER = "http://172.30.1.75:8701"
+
+enum class Screen { Loading, Pairing, Chat }
+
+data class UiState(
+    val serverUrl: String = DEFAULT_SERVER,
+    val screen: Screen = Screen.Loading,
+    val pairing: PairingStatus? = null,
+    val pairingMessage: String? = null,
+    val busy: Boolean = false,
+    val connection: GatewaySocket.State = GatewaySocket.State.CLOSED,
+    val chat: ChatState = ChatState(),
+    val ttsEnabled: Boolean = false,
+    val speaking: Boolean = false,
+    val memoOpen: Boolean = false,
+    val memoText: String = "",
+    val recording: Boolean = false,
+    val voiceBusy: Boolean = false,
+    val notice: String? = null,
+)
+
+class AppModel(app: Application) : AndroidViewModel(app) {
+    private val prefs = app.getSharedPreferences("zigmini", Context.MODE_PRIVATE)
+    private val secrets = SecretStore(app)
+    private val recorder = PushToTalk(app)
+    private val player = ReplyPlayer(app)
+    private val memoClientId = "android-${UUID.randomUUID()}"
+    private val userAgent = "zigmini-android/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE}; ${Build.MODEL})"
+
+    private val _ui = MutableStateFlow(
+        UiState(serverUrl = prefs.getString(KEY_SERVER, null) ?: DEFAULT_SERVER, ttsEnabled = prefs.getBoolean(KEY_TTS, false)),
+    )
+    val ui: StateFlow<UiState> = _ui
+
+    @Volatile private var credential: String? = secrets.load()
+    private var api = newApi(_ui.value.serverUrl)
+    private var socket: GatewaySocket? = null
+    private var poll: Job? = null
+    private var memoSave: Job? = null
+
+    init {
+        refresh()
+    }
+
+    private fun newApi(url: String) = GatewayApi(url, { credential }, userAgent)
+
+    private fun io(block: suspend () -> Unit) = viewModelScope.launch {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _ui.update { it.copy(busy = false, notice = describe(e)) }
+        }
+    }
+
+    private fun describe(e: Exception): String = when (e) {
+        is GatewayException -> "게이트웨이 오류 ${e.status}: ${e.error}"
+        is IllegalArgumentException -> "서버 주소가 올바르지 않습니다."
+        else -> "게이트웨이에 연결할 수 없습니다 (${e.message ?: e::class.simpleName})"
+    }
+
+    fun dismissNotice() = _ui.update { it.copy(notice = null) }
+
+    fun setServer(url: String) {
+        val trimmed = url.trim().trimEnd('/')
+        if (trimmed == _ui.value.serverUrl) {
+            refresh()
+            return
+        }
+        val next = runCatching { newApi(trimmed) }.getOrElse {
+            _ui.update { it.copy(notice = "서버 주소가 올바르지 않습니다.") }
+            return
+        }
+        stopChat()
+        prefs.edit().putString(KEY_SERVER, trimmed).apply()
+        credential = null
+        secrets.clear()
+        api = next
+        _ui.update { it.copy(serverUrl = trimmed) }
+        refresh()
+    }
+
+    fun refresh() = io {
+        _ui.update { it.copy(busy = true) }
+        val status = withContext(Dispatchers.IO) { api.status() }
+        _ui.update { it.copy(busy = false) }
+        onPairingStatus(status)
+    }
+
+    fun requestPairing() = io {
+        _ui.update { it.copy(busy = true, pairingMessage = null) }
+        val result = withContext(Dispatchers.IO) { api.requestPairing() }
+        result.credential?.let {
+            credential = it
+            secrets.save(it)
+        }
+        _ui.update { it.copy(busy = false) }
+        val message = when (result.status.error) {
+            "pairing_locked" -> "등록 요청이 3번 실패해 잠겼습니다. 맥에서 잠금을 풀어야 다시 요청할 수 있습니다."
+            "pairing_busy" -> "다른 기기의 등록 요청이 처리 중입니다. 잠시 뒤 다시 시도하세요."
+            null -> null
+            else -> "등록 요청 실패: ${result.status.error}"
+        }
+        if (message != null) _ui.update { it.copy(pairingMessage = message, pairing = result.status) }
+        else onPairingStatus(result.status)
+    }
+
+    private fun onPairingStatus(status: PairingStatus) {
+        poll?.cancel()
+        when (status.state) {
+            "approved" -> startChat()
+            "pending" -> {
+                _ui.update { it.copy(screen = Screen.Pairing, pairing = status, pairingMessage = null) }
+                poll = io {
+                    delay(POLL_MS)
+                    onPairingStatus(withContext(Dispatchers.IO) { api.status() })
+                }
+            }
+            else -> {
+                if (status.state == "none" && credential != null) {
+                    credential = null
+                    secrets.clear()
+                }
+                val message = when {
+                    status.locked -> "등록 요청이 3번 실패해 잠겼습니다. 맥에서 잠금을 풀어야 다시 요청할 수 있습니다."
+                    status.state == "denied" -> "등록이 거절됐거나 30초 안에 승인되지 않았습니다."
+                    else -> null
+                }
+                _ui.update { it.copy(screen = Screen.Pairing, pairing = status, pairingMessage = message) }
+            }
+        }
+    }
+
+    private fun startChat() {
+        if (socket != null) return
+        _ui.update { it.copy(screen = Screen.Chat, pairing = null, pairingMessage = null) }
+        socket = GatewaySocket(api, BuildConfig.VERSION_NAME, object : GatewaySocket.Listener {
+            override fun onState(state: GatewaySocket.State) {
+                viewModelScope.launch { onSocketState(state) }
+            }
+
+            override fun onEnvelope(envelope: Envelope) {
+                viewModelScope.launch { onEnvelope(envelope) }
+            }
+        }).also { it.start() }
+        loadMemo()
+    }
+
+    private fun stopChat() {
+        socket?.stop()
+        socket = null
+        player.stop()
+    }
+
+    private fun onSocketState(state: GatewaySocket.State) {
+        _ui.update { it.copy(connection = state) }
+        when (state) {
+            GatewaySocket.State.OPEN -> socket?.send(ClientMessages.historyGet(_ui.value.chat.conv))
+            GatewaySocket.State.UNAUTHORIZED -> {
+                stopChat()
+                credential = null
+                secrets.clear()
+                _ui.update { it.copy(screen = Screen.Pairing, pairing = null, pairingMessage = "이 기기의 등록이 해제됐습니다. 다시 등록을 요청하세요.") }
+            }
+            else -> Unit
+        }
+    }
+
+    private fun onEnvelope(e: Envelope) {
+        when (e.type) {
+            "history" -> if (e.str("conv") == _ui.value.chat.conv) _ui.update { it.copy(chat = it.chat.withHistory(e.historyEvents())) }
+            "memo.updated" -> if (e.str("clientId") != memoClientId && memoSave?.isActive != true) {
+                _ui.update { it.copy(memoText = e.str("text").orEmpty()) }
+            }
+            else -> {
+                val before = _ui.value.chat
+                val after = before.apply(e)
+                _ui.update { it.copy(chat = after) }
+                if (e.type == "turn.completed" && e.conv == before.conv && _ui.value.ttsEnabled) after.lastAnswer?.let(::speakSummary)
+            }
+        }
+    }
+
+    fun sendText(text: String): Boolean {
+        val body = text.trim()
+        if (body.isEmpty()) return false
+        return sendFrame(ClientMessages.text(_ui.value.chat.conv, body))
+    }
+
+    fun interrupt() {
+        sendFrame(ClientMessages.interrupt(_ui.value.chat.conv))
+    }
+
+    fun answer(answer: ActionAnswer) {
+        sendFrame(ClientMessages.action(_ui.value.chat.conv, answer))
+    }
+
+    private fun sendFrame(frame: String): Boolean {
+        val sent = socket?.send(frame) == true
+        if (!sent) _ui.update { it.copy(notice = "게이트웨이 연결이 끊겨 보내지 못했습니다.") }
+        return sent
+    }
+
+    fun setMemoOpen(open: Boolean) {
+        _ui.update { it.copy(memoOpen = open) }
+        if (open) loadMemo()
+    }
+
+    private fun loadMemo() = io {
+        val memo = withContext(Dispatchers.IO) { api.memo() }
+        if (memoSave?.isActive != true) _ui.update { it.copy(memoText = memo.text) }
+    }
+
+    fun editMemo(text: String) {
+        _ui.update { it.copy(memoText = text) }
+        memoSave?.cancel()
+        memoSave = io {
+            delay(MEMO_DEBOUNCE_MS)
+            withContext(Dispatchers.IO) { api.saveMemo(text, memoClientId) }
+        }
+    }
+
+    fun setTts(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_TTS, enabled).apply()
+        if (!enabled) player.stop()
+        _ui.update { it.copy(ttsEnabled = enabled, speaking = false) }
+    }
+
+    private fun speakSummary(answer: String) = io {
+        _ui.update { it.copy(speaking = true) }
+        try {
+            val wav = withContext(Dispatchers.IO) {
+                val summary = api.ttsSummary(answer)
+                api.tts(summary.ifBlank { answer.take(200) })
+            }
+            if (_ui.value.ttsEnabled) player.play(wav)
+        } finally {
+            _ui.update { it.copy(speaking = false) }
+        }
+    }
+
+    fun startRecording() {
+        runCatching { recorder.start() }
+            .onSuccess { _ui.update { it.copy(recording = true) } }
+            .onFailure { e -> _ui.update { it.copy(notice = "녹음을 시작하지 못했습니다: ${e.message}") } }
+    }
+
+    fun stopRecording() {
+        val audio = recorder.stop()
+        _ui.update { it.copy(recording = false) }
+        if (audio == null) return
+        io {
+            _ui.update { it.copy(voiceBusy = true) }
+            try {
+                withContext(Dispatchers.IO) { api.voice(_ui.value.chat.conv, audio, "voice.m4a", "audio/mp4") }
+            } finally {
+                _ui.update { it.copy(voiceBusy = false) }
+            }
+        }
+    }
+
+    override fun onCleared() {
+        stopChat()
+        recorder.stop()
+    }
+
+    private companion object {
+        const val KEY_SERVER = "server"
+        const val KEY_TTS = "tts"
+        const val POLL_MS = 2_000L
+        const val MEMO_DEBOUNCE_MS = 600L
+    }
+}
