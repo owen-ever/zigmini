@@ -1,0 +1,96 @@
+const CATEGORY = {
+	"message.user": "chat",
+	"message.delta": "chat",
+	"message.final": "chat",
+	"thinking.delta": "think",
+	"thinking.final": "think",
+	"progress.update": "tool",
+	"action.request": "approval",
+	"action.resolved": "approval",
+	"turn.started": "turn",
+	"turn.completed": "turn",
+	error: "error",
+	notice: "system",
+	"omo.status": "system",
+	"state.snapshot": "system",
+	history: "system",
+	"conversation.created": "system",
+	"conversation.thread": "system",
+	"memo.updated": "memo",
+	"wake.heard": "voice",
+	"clap.double": "voice",
+	"tts.summary": "voice",
+};
+
+const clip = (s, n = 90) => {
+	const t = String(s ?? "").replace(/\s+/g, " ").trim();
+	return t.length > n ? `${t.slice(0, n)}…` : t;
+};
+
+function summary(type, d = {}) {
+	switch (type) {
+		case "message.user":
+		case "message.final":
+		case "thinking.final":
+			return clip(d.text);
+		case "message.delta":
+		case "thinking.delta":
+			return clip(d.delta);
+		case "progress.update":
+			return clip(`${d.kind ?? ""} ${d.status ?? ""} · ${d.summary ?? ""}`);
+		case "action.request":
+			return clip(d.title || d.method);
+		case "action.resolved": {
+			const a = d.answer ?? {};
+			const v = a.kind === "value" ? a.value : a.kind === "confirm" ? (a.confirmed ? "예" : "아니오") : "취소";
+			return clip(`${v} (${d.by})${a.reason ? ` · ${a.reason}` : ""}`);
+		}
+		case "turn.started":
+			return "작업 시작";
+		case "turn.completed":
+			return clip(`작업 종료 · ${d.status}`);
+		case "error":
+		case "notice":
+			return clip(d.message);
+		case "omo.status":
+			return clip(`omo ${d.status}${d.detail ? ` · ${d.detail}` : ""}`);
+		case "state.snapshot":
+			return `대화 ${d.conversations?.length ?? 0} · 승인 대기 ${d.approvals?.length ?? 0} · omo ${d.omo}`;
+		case "history":
+			return `${d.conv} 기록 ${d.events?.length ?? 0}건`;
+		case "conversation.created":
+			return clip(`새 대화 ${d.title}`);
+		case "conversation.thread":
+			return clip(d.threadId);
+		case "memo.updated":
+			return `쪽지 ${d.text?.length ?? 0}자${d.width ? ` · ${d.width}×${d.height}` : ""}`;
+		case "wake.heard":
+			return clip(`"${d.text ?? ""}"${d.armed ? " · 말씀하세요 상태" : ""}${d.duringSpeech ? " · 음성 답변 중" : ""}`);
+		case "clap.double":
+			return d.wakeWasOn ? "박수 두 번 → 호출어 끔" : "박수 두 번 → 호출어 켬";
+		case "tts.summary":
+			return clip(d.summary);
+		case "input.text":
+			return clip(d.text);
+		case "input.action":
+			return clip(`${d.actionId} → ${d.value ?? (d.confirmed !== undefined ? d.confirmed : "취소")}`);
+		case "hello":
+			return clip(`${d.client} ${d.version}`);
+		default:
+			return clip(JSON.stringify(d));
+	}
+}
+
+export function describeEvent(dir, obj) {
+	const type = String(obj?.type ?? "?");
+	const data = obj?.data ?? {};
+	const out = dir === "out";
+	const cat = out ? "out" : type === "notice" && data.level === "error" ? "error" : (CATEGORY[type] ?? "other");
+	const streaming = !out && (type === "message.delta" || type === "thinking.delta");
+	return {
+		cat,
+		type: type === "history.get" ? `history.get ${obj.conv ?? ""}`.trim() : type,
+		text: type === "history.get" ? "" : summary(type, data),
+		mergeKey: streaming ? `${type}:${data.itemId}` : null,
+	};
+}

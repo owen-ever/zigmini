@@ -1,5 +1,6 @@
 import { ClapDetector } from "./clap.js";
 import { parseOptionCommand } from "./commands.js";
+import { describeEvent } from "./devlog.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 
 const $ = (id) => document.getElementById(id);
@@ -30,13 +31,49 @@ function timeLabel(ts) {
 	return d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
 }
 
+const DEV_MAX_ROWS = 400;
+let devLast = null;
+
 function devLog(dir, obj) {
-	const line = document.createElement("div");
-	line.className = dir;
-	line.textContent = `${dir === "in" ? "<-" : "->"} ${JSON.stringify(obj)}`;
-	els.devLog.appendChild(line);
-	while (els.devLog.childElementCount > 400) els.devLog.firstElementChild.remove();
-	els.devLog.scrollTop = els.devLog.scrollHeight;
+	const log = els.devLog;
+	const pinned = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+	const ev = describeEvent(dir, obj);
+	if (ev.mergeKey && devLast?.key === ev.mergeKey) {
+		devLast.raw.push(obj);
+		devLast.acc += obj.data?.delta ?? "";
+		devLast.count.textContent = `×${devLast.raw.length}`;
+		devLast.text.textContent = devLast.acc.replace(/\s+/g, " ").slice(-90);
+	} else {
+		const row = document.createElement("details");
+		row.className = `ev ev-${ev.cat}`;
+		const head = document.createElement("summary");
+		const cell = (cls, text) => {
+			const s = document.createElement("span");
+			s.className = cls;
+			s.textContent = text;
+			head.append(s);
+			return s;
+		};
+		cell("ev-time", new Date(obj.ts ?? Date.now()).toLocaleTimeString("en-GB", { hour12: false }));
+		cell("ev-dir", dir === "in" ? "↓" : "↑");
+		cell("ev-type", ev.type);
+		const text = cell("ev-text", ev.text);
+		const count = cell("ev-count", "");
+		const raw = [obj];
+		row.append(head);
+		row.addEventListener("toggle", () => {
+			if (!row.open || row.querySelector("pre")) return;
+			const pre = document.createElement("pre");
+			pre.className = "ev-json";
+			const merged = { merged: raw.length, text: raw.map((e) => e.data?.delta ?? "").join(""), first: raw[0], last: raw.at(-1) };
+			pre.textContent = JSON.stringify(raw.length > 1 ? merged : obj, null, 2);
+			row.append(pre);
+		});
+		log.appendChild(row);
+		devLast = ev.mergeKey ? { key: ev.mergeKey, raw, acc: obj.data?.delta ?? "", count, text } : null;
+		while (log.childElementCount > DEV_MAX_ROWS) log.firstElementChild.remove();
+	}
+	if (pinned) log.scrollTop = log.scrollHeight;
 }
 
 function send(obj) {
@@ -601,6 +638,7 @@ $("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.curre
 $("toggle-dev").onclick = () => els.app.classList.toggle("dev-hidden");
 $("clear-dev").onclick = () => {
 	els.devLog.innerHTML = "";
+	devLast = null;
 };
 
 let recorder = null;
