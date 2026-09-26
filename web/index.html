@@ -42,7 +42,6 @@
         <button class="text-btn" id="toggle-clap" title="박수를 두 번 치면 호출어 대기를 켜고 끄기" aria-pressed="false">박수 감지 꺼짐</button>
         <button class="text-btn" id="toggle-wake" title="&quot;헤이 지그&quot;라고 부르면 받아 적어 입력창에 채우기" aria-pressed="false">호출어 꺼짐</button>
         <button class="text-btn" id="toggle-tts" title="답변을 음성으로 읽기" aria-pressed="false">음성 답변 꺼짐</button>
-        <button class="text-btn" id="interrupt" title="진행 중인 작업 중단">중단</button>
         <button class="text-btn" id="toggle-dev" title="이벤트 패널">이벤트</button>
       </div>
     </header>
@@ -64,6 +63,7 @@
       <button type="button" class="mic" id="mic" title="누르고 말하기 (다시 누르면 전송)">마이크</button>
       <textarea id="input" rows="1" placeholder="메시지 보내기" title="Enter 전송, Shift+Enter 줄바꿈"></textarea>
       <button type="submit" class="send" id="send">전송</button>
+      <button type="button" class="stop" id="interrupt" title="진행 중인 작업 중단">중단</button>
     </form>
   </main>
   <aside class="dev" id="dev">
