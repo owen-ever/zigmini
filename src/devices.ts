@@ -59,6 +59,7 @@ export function publicDevice(d: DeviceRecord): PublicDevice {
 
 export function deviceName(userAgent: string | null): string {
 	const ua = userAgent ?? "";
+	if (/zigmini-android\//.test(ua)) return "Android · 지그미니 앱";
 	const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "기기";
 	const browser = /CriOS|Chrome\//.test(ua) && !/Edg/.test(ua) ? "Chrome" : /Edg/.test(ua) ? "Edge" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Safari/.test(ua) ? "Safari" : "브라우저";
 	return `${os} · ${browser}`;

@@ -84,4 +84,5 @@ test("a pairing request runs out after the timeout", () => {
 test("device names come from the user agent", () => {
 	expect(deviceName("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1")).toBe("iPhone · Safari");
 	expect(deviceName("Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36")).toBe("Android · Chrome");
+	expect(deviceName("zigmini-android/0.1.0 (Android 15; Pixel 8)")).toBe("Android · 지그미니 앱");
 });
