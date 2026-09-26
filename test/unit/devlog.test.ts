@@ -1,0 +1,16 @@
+import { expect, test } from "bun:test";
+// @ts-expect-error plain browser module without type declarations
+import { describeEvent } from "../../web/devlog.js";
+
+test("events get a category and a one-line summary", () => {
+	expect(describeEvent("in", { type: "message.final", data: { text: "안녕\n하세요" } })).toEqual({ cat: "chat", type: "message.final", text: "안녕 하세요", mergeKey: null });
+	expect(describeEvent("in", { type: "progress.update", data: { kind: "bash", status: "completed", summary: "ls" } }).text).toBe("bash completed · ls");
+	expect(describeEvent("in", { type: "notice", data: { message: "x", level: "error" } }).cat).toBe("error");
+	expect(describeEvent("out", { type: "input.text", data: { text: "보내기" } })).toMatchObject({ cat: "out", text: "보내기" });
+	expect(describeEvent("in", { type: "wake.heard", data: { text: "헤이 지그", armed: true } }).text).toBe('"헤이 지그" · 말씀하세요 상태');
+});
+
+test("streaming deltas share a merge key per item; long text is clipped", () => {
+	expect(describeEvent("in", { type: "message.delta", data: { itemId: "m1", delta: "a" } }).mergeKey).toBe("message.delta:m1");
+	expect(describeEvent("in", { type: "message.final", data: { text: "가".repeat(200) } }).text).toHaveLength(91);
+});
