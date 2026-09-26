@@ -16,6 +16,8 @@ export interface Envelope<T extends string = string, D = unknown> {
 	conv: string;
 	type: T;
 	data: D;
+	/** Position in the conversation's stored event log; absent for events that are not stored (deltas). */
+	seq?: number;
 }
 
 export interface ConversationInfo {
@@ -37,7 +39,7 @@ export interface ActionAnswerData {
 
 export type ClientMessage =
 	| { type: "hello"; data: { client: string; version: string } }
-	| { type: "history.get"; conv: string }
+	| { type: "history.get"; conv: string; before?: number; after?: number; limit?: number }
 	| { type: "conversation.create"; data: { title: string } }
 	| { type: "input.text"; conv: string; data: { text: string } }
 	| { type: "input.action"; conv: string; data: ActionAnswerData }

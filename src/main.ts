@@ -76,6 +76,10 @@ type Conn = { trusted: boolean; deviceId: string | null };
 const TRUSTED_TOPIC = "trusted";
 const deviceSockets = new Map<string, Set<ServerWebSocket<Conn>>>();
 
+function seqParam(v: unknown): number | undefined {
+	return typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : undefined;
+}
+
 async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<void> {
 	let msg: ClientMessage;
 	try {
@@ -94,7 +98,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			}
 			return;
 		case "history.get":
-			ws.send(envelope("history", { conv: msg.conv, events: hub.history(msg.conv) }, msg.conv));
+			ws.send(envelope("history", { conv: msg.conv, ...hub.history(msg.conv, { before: seqParam(msg.before), after: seqParam(msg.after), limit: seqParam(msg.limit) }) }, msg.conv));
 			return;
 		case "conversation.create":
 			hub.createConversation(msg.data.title);

@@ -13,6 +13,17 @@ const state = {
 	running: new Set(),
 	ws: null,
 };
+const HISTORY_PAGE = 100;
+// Loaded window of the current conversation's stored events (by seq), for resuming after a reconnect and paging back.
+let hist = { conv: null, oldest: null, newest: 0, hasMore: false, loading: false };
+const resolvedSeen = new Map();
+// While older history is rendered, output goes to this detached container instead of the message list.
+let sink = null;
+let sinkSkip = null;
+
+function out(node) {
+	(sink ?? els.messages).appendChild(node);
+}
 
 function renderInterrupt() {
 	$("interrupt").hidden = !state.running.has(state.current);
@@ -121,6 +132,7 @@ function myRows() {
 els.messages.addEventListener("scroll", () => {
 	scroll.pinned = distanceFromBottom() <= PINNED_SLACK_PX;
 	updateScrollNav();
+	if (els.messages.scrollTop < 400) loadOlder();
 });
 new ResizeObserver(() => {
 	if (scroll.pinned) els.messages.scrollTop = els.messages.scrollHeight;
@@ -168,7 +180,7 @@ function messageRow({ who, bot, ts, tag }) {
 	}
 	body.append(head);
 	row.append(avatar, body);
-	els.messages.appendChild(row);
+	out(row);
 	return body;
 }
 
@@ -176,7 +188,7 @@ function systemLine(text, error = false) {
 	const div = document.createElement("div");
 	div.className = `system${error ? " error" : ""}`;
 	div.textContent = text;
-	els.messages.appendChild(div);
+	out(div);
 }
 
 function renderMarkdown(el, text) {
@@ -232,12 +244,13 @@ const progressEls = new Map();
 function renderProgress(e) {
 	const d = e.data;
 	const label = { bash: "명령", eval: "코드 실행", write: "파일 쓰기", edit: "파일 수정", read: "파일 읽기" }[d.kind] ?? d.kind;
+	if (sinkSkip?.has(d.itemId)) return;
 	let el = progressEls.get(d.itemId);
 	if (!el) {
 		el = document.createElement("div");
 		el.className = "progress";
 		progressEls.set(d.itemId, el);
-		els.messages.appendChild(el);
+		out(el);
 	}
 	const out = d.output ? `\n${String(d.output).slice(0, 800)}` : "";
 	el.textContent = `${label} [${d.status}] ${d.summary ?? ""}${out}`;
@@ -415,9 +428,10 @@ function renderEvent(e, fromHistory = false) {
 			renderProgress(e);
 			break;
 		case "action.request":
-			renderApproval(e.data, null);
+			renderApproval(e.data, resolvedSeen.get(e.data.actionId) ?? null);
 			break;
 		case "action.resolved": {
+			resolvedSeen.set(e.data.actionId, e.data);
 			const card = els.messages.querySelector(`.approval[data-action-id="${e.data.actionId}"]`);
 			if (card && !card.classList.contains("resolved")) markResolved(card, e.data);
 			break;
@@ -426,8 +440,10 @@ function renderEvent(e, fromHistory = false) {
 			if (!fromHistory) systemLine("zigmini가 작업을 시작했습니다.");
 			break;
 		case "turn.completed":
-			for (const item of state.liveItems.values()) item.text.classList.remove("streaming");
-			state.liveItems.clear();
+			if (!sink) {
+				for (const item of state.liveItems.values()) item.text.classList.remove("streaming");
+				state.liveItems.clear();
+			}
 			systemLine(`작업 종료: ${e.data.status}${e.data.error ? ` (${JSON.stringify(e.data.error)})` : ""}`);
 			break;
 		case "conversation.thread":
@@ -440,7 +456,7 @@ function renderEvent(e, fromHistory = false) {
 			systemLine(`알림: ${e.data.message}`, e.data.level === "error");
 			break;
 	}
-	scrollToBottom();
+	if (!sink) scrollToBottom();
 }
 
 function renderConversations() {
@@ -461,32 +477,112 @@ function renderConversations() {
 	}
 }
 
-function selectConversation(id) {
-	state.current = id;
-	const conv = state.conversations.find((c) => c.id === id);
-	els.title.textContent = conv ? conv.title : id;
-	els.thread.textContent = conv?.threadId ? `thread ${conv.threadId}` : "";
+function clearMessages(conv) {
 	els.messages.innerHTML = "";
 	scroll.pinned = true;
 	state.liveItems.clear();
 	progressEls.clear();
+	resolvedSeen.clear();
+	hist = { conv, oldest: null, newest: 0, hasMore: false, loading: false };
+}
+
+/** `resume`: after a reconnect, keep what is on screen and fetch only the events missed meanwhile. */
+function selectConversation(id, resume = false) {
+	const canResume = resume && id === state.current && hist.conv === id && hist.newest > 0;
+	state.current = id;
+	const conv = state.conversations.find((c) => c.id === id);
+	els.title.textContent = conv ? conv.title : id;
+	els.thread.textContent = conv?.threadId ? `thread ${conv.threadId}` : "";
 	renderConversations();
 	renderInterrupt();
-	send({ type: "history.get", conv: id });
+	if (canResume) {
+		send({ type: "history.get", conv: id, after: hist.newest });
+		return;
+	}
+	clearMessages(id);
+	send({ type: "history.get", conv: id, limit: HISTORY_PAGE });
+}
+
+function trackSeq(e) {
+	if (!e.seq) return;
+	hist.newest = Math.max(hist.newest, e.seq);
+	if (hist.oldest === null || e.seq < hist.oldest) hist.oldest = e.seq;
 }
 
 function applyHistory(events) {
-	const resolved = new Map();
-	for (const e of events) if (e.type === "action.resolved") resolved.set(e.data.actionId, e.data);
+	for (const e of events) if (e.type === "action.resolved") resolvedSeen.set(e.data.actionId, e.data);
 	for (const e of events) {
+		trackSeq(e);
 		if (e.type === "turn.started") state.running.add(state.current);
 		if (e.type === "turn.completed") state.running.delete(state.current);
 		if (e.type === "message.final") tts.lastText.set(e.conv, e.data.text);
-		if (e.type === "action.request") renderApproval(e.data, resolved.get(e.data.actionId) ?? null);
-		else if (e.type !== "action.resolved") renderEvent(e, true);
+		if (e.type !== "action.resolved") renderEvent(e, true);
 	}
 	for (const item of state.liveItems.values()) item.text.classList.remove("streaming");
+	renderInterrupt();
 	scrollToBottom(true);
+}
+
+function applyHistoryPage(page) {
+	if (page.mode === "before") {
+		prependOlder(page);
+	} else if (page.mode === "after") {
+		const missed = page.events.filter((e) => e.seq > hist.newest);
+		for (const e of missed) {
+			trackSeq(e);
+			if (e.type === "turn.started") state.running.add(state.current);
+			if (e.type === "turn.completed") state.running.delete(state.current);
+			if (e.type === "message.final") tts.lastText.set(e.conv, e.data.text);
+			renderEvent(e, true);
+		}
+		renderInterrupt();
+	} else {
+		if (page.reset) clearMessages(state.current);
+		hist.hasMore = page.hasMore;
+		applyHistory(page.events);
+		fillViewport();
+	}
+}
+
+function loadOlder() {
+	if (!hist.hasMore || hist.loading || hist.oldest === null) return;
+	hist.loading = true;
+	send({ type: "history.get", conv: state.current, before: hist.oldest, limit: HISTORY_PAGE });
+}
+
+/** Keeps paging back while the loaded history is too short to scroll. */
+function fillViewport() {
+	if (els.messages.scrollHeight <= els.messages.clientHeight + 40) loadOlder();
+}
+
+function prependOlder(page) {
+	hist.loading = false;
+	hist.hasMore = page.hasMore;
+	if (page.events.length === 0) return;
+	for (const e of page.events) if (e.type === "action.resolved") resolvedSeen.set(e.data.actionId, e.data);
+	const box = document.createElement("div");
+	const liveBefore = new Set(state.liveItems.keys());
+	sink = box;
+	sinkSkip = new Set(progressEls.keys());
+	try {
+		for (const e of page.events) if (e.type !== "action.resolved") renderEvent(e, true);
+	} finally {
+		sink = null;
+		sinkSkip = null;
+	}
+	for (const [key, item] of state.liveItems) {
+		if (liveBefore.has(key)) continue;
+		item.text.classList.remove("streaming");
+		state.liveItems.delete(key);
+	}
+	const m = els.messages;
+	const height = m.scrollHeight;
+	const top = m.scrollTop;
+	m.prepend(...box.childNodes);
+	m.scrollTop = top + (m.scrollHeight - height);
+	hist.oldest = Math.min(hist.oldest ?? Infinity, page.events[0].seq);
+	updateScrollNav();
+	fillViewport();
 }
 
 function recountPending(approvals) {
@@ -496,15 +592,16 @@ function recountPending(approvals) {
 
 function onServerEvent(e) {
 	devLog("in", e);
+	if (e.seq && e.conv === state.current && hist.conv === e.conv && e.seq <= hist.newest) return;
 	switch (e.type) {
 		case "state.snapshot":
 			state.conversations = e.data.conversations;
 			recountPending(e.data.approvals);
 			setOmo(e.data.omo);
-			selectConversation(state.conversations.some((c) => c.id === state.current) ? state.current : "main");
+			selectConversation(state.conversations.some((c) => c.id === state.current) ? state.current : "main", true);
 			return;
 		case "history":
-			if (e.data.conv === state.current) applyHistory(e.data.events);
+			if (e.data.conv === state.current) applyHistoryPage(e.data);
 			return;
 		case "omo.status":
 			setOmo(e.data.status);
@@ -549,7 +646,10 @@ function onServerEvent(e) {
 			if (tts.enabled && e.conv === state.current && tts.lastText.has(e.conv)) speakSummary(tts.lastText.get(e.conv));
 			break;
 	}
-	if (e.conv === state.current) renderEvent(e);
+	if (e.conv === state.current) {
+		trackSeq(e);
+		renderEvent(e);
+	}
 }
 
 const TTS_KEY = "zgw.tts.enabled";
