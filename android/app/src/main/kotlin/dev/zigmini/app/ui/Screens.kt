@@ -80,6 +80,7 @@ class AppActions(
     val setTts: (Boolean) -> Unit = {},
     val pttStart: () -> Unit = {},
     val pttStop: () -> Unit = {},
+    val pttCancel: () -> Unit = {},
     val dismissNotice: () -> Unit = {},
     val loadOlder: () -> Unit = {},
 )
@@ -435,9 +436,9 @@ private fun Composer(state: UiState, actions: AppActions) {
     var text by rememberSaveable { mutableStateOf("") }
     val memoOpen by rememberUpdatedState(state.memoOpen)
     val pttLabel = when {
-        state.recording -> "녹음 중"
+        state.recording -> "녹음 중 · 눌러서 보내기"
         state.voiceBusy -> "인식 중"
-        else -> "말하기"
+        else -> "눌러서 말하기"
     }
     val pttColor = when {
         state.recording -> Zig.danger
@@ -467,15 +468,12 @@ private fun Composer(state: UiState, actions: AppActions) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PillButton("쪽지", if (state.memoOpen) Zig.ok else Zig.neutral) { actions.setMemoOpen(!state.memoOpen) }
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(pttColor).pointerInput(Unit) {
-                    detectTapGestures(onPress = {
-                        actions.pttStart()
-                        tryAwaitRelease()
-                        actions.pttStop()
-                    })
+                Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(pttColor).clickable(enabled = !state.voiceBusy) {
+                    if (state.recording) actions.pttStop() else actions.pttStart()
                 }.padding(vertical = 10.dp).testTag("ptt"),
                 contentAlignment = Alignment.Center,
-            ) { Text(if (pttLabel == "말하기") "누르고 말하기" else pttLabel, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+            ) { Text(pttLabel, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+            if (state.recording) PillButton("취소", Zig.neutral, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
             if (state.chat.running) PillButton("중단", Zig.danger, modifier = Modifier.testTag("interrupt")) { actions.interrupt() }
         }
     }

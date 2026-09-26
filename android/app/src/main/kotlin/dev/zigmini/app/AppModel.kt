@@ -331,6 +331,11 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun cancelRecording() {
+        recorder.stop()
+        _ui.update { it.copy(recording = false) }
+    }
+
     override fun onCleared() {
         stopChat()
         recorder.stop()
