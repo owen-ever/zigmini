@@ -1,6 +1,6 @@
 import { ClapDetector } from "./clap.js";
 import { parseOptionCommand } from "./commands.js";
-import { encodeWav, matchWake } from "./wake.js";
+import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -434,7 +434,12 @@ function onServerEvent(e) {
 }
 
 const TTS_KEY = "zgw.tts.enabled";
-const tts = { enabled: localStorage.getItem(TTS_KEY) === "1", queue: Promise.resolve(), audio: null, lastText: new Map() };
+const tts = { enabled: localStorage.getItem(TTS_KEY) === "1", queue: Promise.resolve(), audio: null, lastText: new Map(), gen: 0 };
+
+function stopSpeech() {
+	tts.gen += 1;
+	if (tts.audio) tts.audio.pause();
+}
 const ttsButton = $("toggle-tts");
 
 function renderTtsToggle() {
@@ -474,7 +479,8 @@ function playSpeech(url) {
 // 답변을 문장 묶음으로 나눠 조각마다 합성하고, 한 조각을 재생하는 동안 다음 조각을 미리 받아 둡니다.
 // (합성이 재생보다 빨라서 조각 사이가 끊기지 않고, 첫 소리가 전체 합성을 기다리지 않습니다.)
 function speak(text, { force = false, maxChunks = Infinity } = {}) {
-	const active = () => force || tts.enabled;
+	const gen = tts.gen;
+	const active = () => (force || tts.enabled) && tts.gen === gen;
 	tts.queue = tts.queue.then(async () => {
 		if (!active()) return;
 		let next = null;
@@ -545,6 +551,7 @@ function connect() {
 }
 
 function sendText() {
+	cancelAutoSend();
 	const text = els.input.value.trim();
 	if (!text) return;
 	els.input.value = "";
@@ -575,12 +582,14 @@ els.composer.addEventListener("submit", (ev) => {
 	sendText();
 });
 els.input.addEventListener("keydown", (ev) => {
+	if (ev.key === "Escape") cancelAutoSend("Esc");
 	if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
 		ev.preventDefault();
 		sendText();
 	}
 });
-els.input.addEventListener("input", () => {
+els.input.addEventListener("input", (ev) => {
+	if (ev.isTrusted) cancelAutoSend("입력창을 고쳐서");
 	els.input.style.height = "auto";
 	els.input.style.height = `${Math.min(els.input.scrollHeight, 200)}px`;
 });
@@ -688,27 +697,78 @@ function arm() {
 	}, WAKE_ARMED_MS + 50);
 }
 
-async function onWakeSegment(samples, armed) {
+const AUTO_SEND_SECONDS = 3;
+const autoSend = { timer: null, left: 0 };
+const sendButton = $("send");
+
+function cancelAutoSend(reason) {
+	if (!autoSend.timer) return;
+	clearInterval(autoSend.timer);
+	autoSend.timer = null;
+	sendButton.textContent = "전송";
+	sendButton.classList.remove("counting");
+	if (reason) systemLine(`자동 전송 취소 (${reason})`);
+}
+
+function scheduleAutoSend() {
+	cancelAutoSend();
+	autoSend.left = AUTO_SEND_SECONDS;
+	sendButton.textContent = `전송 ${autoSend.left}`;
+	sendButton.classList.add("counting");
+	autoSend.timer = setInterval(() => {
+		autoSend.left -= 1;
+		if (autoSend.left > 0) {
+			sendButton.textContent = `전송 ${autoSend.left}`;
+			return;
+		}
+		sendText();
+	}, 1000);
+}
+
+function voiceCommand(text) {
+	fillComposer(text);
+	scheduleAutoSend();
+}
+
+function stopForTripleHey() {
+	stopSpeech();
+	cancelAutoSend();
+	send({ type: "input.interrupt", conv: state.current, data: {} });
+	systemLine("헤이 헤이 헤이: 하던 작업을 멈췄습니다. 말씀하세요.");
+	chime();
+	arm();
+}
+
+async function onWakeSegment(samples, armed, duringSpeech) {
 	let text;
 	try {
-		text = await transcribeSamples(samples, armed ? null : "헤이 지그.");
+		text = await transcribeSamples(samples, armed ? null : "헤이 지그. 헤이 헤이 헤이.");
 	} catch (err) {
 		systemLine(`호출어 인식 실패: ${err instanceof Error ? err.message : err}`, true);
 		return;
 	}
-	devLog("in", { type: "wake.heard", data: { text, armed } });
+	devLog("in", { type: "wake.heard", data: { text, armed, duringSpeech } });
+	if (isTripleHey(text)) {
+		stopForTripleHey();
+		return;
+	}
+	if (duringSpeech) return;
+	if (autoSend.timer && isCancelWord(text)) {
+		cancelAutoSend("음성");
+		return;
+	}
 	const hit = matchWake(text);
 	if (!armed && !hit && text) els.input.placeholder = `들은 말: "${text.slice(0, 40)}" (호출어 아님)`;
 	else els.input.placeholder = "메시지 보내기";
 	if (armed) {
 		disarm();
 		const command = hit ? hit.command : text;
-		if (command) fillComposer(command);
+		if (command) voiceCommand(command);
 		return;
 	}
 	if (!hit) return;
 	chime();
-	if (hit.command) fillComposer(hit.command);
+	if (hit.command) voiceCommand(hit.command);
 	else arm();
 }
 
@@ -731,9 +791,9 @@ wakeButton.onclick = async () => {
 				if (wake.armedUntil) wake.armedUntil = Date.now() + 30000;
 			},
 			onSpeechEnd: (samples) => {
-				if (tts.audio) return;
 				const armed = wake.armedUntil > 0;
-				wake.queue = wake.queue.then(() => onWakeSegment(samples, armed));
+				const duringSpeech = Boolean(tts.audio);
+				wake.queue = wake.queue.then(() => onWakeSegment(samples, armed, duringSpeech));
 			},
 		});
 		setWakeStatus("listening");
@@ -749,7 +809,7 @@ const clap = { ctx: null, stream: null };
 const clapButton = $("toggle-clap");
 
 function renderClapToggle() {
-	clapButton.textContent = clap.ctx ? "박수 감지 켜짐" : "박수 감지 꺼짐";
+	clapButton.textContent = !clap.ctx ? "박수 감지 꺼짐" : clap.ctx.state === "suspended" ? "박수 감지 (화면 클릭하면 시작)" : "박수 감지 켜짐";
 	clapButton.setAttribute("aria-pressed", String(Boolean(clap.ctx)));
 	clapButton.classList.toggle("on", Boolean(clap.ctx));
 }
@@ -795,9 +855,21 @@ clapButton.onclick = async () => {
 	} catch (err) {
 		systemLine(`박수 감지를 시작하지 못했습니다: ${err instanceof Error ? err.message : err}`, true);
 	}
+	localStorage.setItem(CLAP_KEY, clap.ctx ? "1" : "0");
 	renderClapToggle();
 };
+
+const CLAP_KEY = "zgw.clap.enabled";
 renderClapToggle();
+if (localStorage.getItem(CLAP_KEY) !== "0") {
+	startClap()
+		.then(() => {
+			renderClapToggle();
+			if (clap.ctx?.state !== "suspended") return;
+			document.addEventListener("pointerdown", () => clap.ctx?.resume().then(renderClapToggle), { once: true, capture: true });
+		})
+		.catch((err) => systemLine(`박수 감지를 켜지 못했습니다: ${err instanceof Error ? err.message : err}`, true));
+}
 
 const MEMO_KEY = "zgw.memo";
 const memo = { box: $("memo"), text: $("memo-text"), button: $("toggle-memo") };

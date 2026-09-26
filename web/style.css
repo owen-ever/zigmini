@@ -117,6 +117,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .composer textarea { flex: 1; resize: none; background: transparent; border: 0; color: var(--text); font: inherit; font-size: 15px; line-height: 1.4; max-height: 200px; padding: 6px 4px; outline: none; }
 .mic, .send { border: 0; border-radius: 6px; padding: 6px 12px; background: #4e5058; color: #fff; font-size: 13px; font-weight: 600; }
 .send { background: var(--accent); }
+.send.counting { background: var(--warn); color: #111; }
 .stop { border: 0; border-radius: 6px; padding: 6px 12px; background: var(--danger); color: #fff; font-size: 13px; font-weight: 600; }
 .mic.recording { background: var(--danger); }
 .mic.busy { background: var(--warn); color: #111; }
