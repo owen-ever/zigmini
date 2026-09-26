@@ -53,6 +53,7 @@ const summarizer = new SpeechSummarizer(omo, {
 });
 
 const WEB_SOURCE: Source = { channel: "web", adapter: "web-1" };
+const MEMO_MAX_CHARS = 100_000;
 
 function envelope(type: string, data: unknown, conv = "*"): string {
 	return JSON.stringify({ v: PROTOCOL_VERSION, id: `s${Date.now().toString(36)}`, ts: new Date().toISOString(), conv, type, data });
@@ -108,6 +109,30 @@ const server = Bun.serve({
 		}
 		if (url.pathname === "/api/health") {
 			return Response.json({ ok: true, omo: omo.currentStatus, stt: stt.name, tts: tts.name });
+		}
+		if (url.pathname === "/api/memo" && req.method === "GET") {
+			return Response.json(store.getMemo());
+		}
+		if (url.pathname === "/api/memo" && req.method === "PUT") {
+			const body = ((await req.json().catch(() => null)) ?? {}) as { text?: unknown; width?: unknown; height?: unknown; clientId?: unknown };
+			const patch: { text?: string; width?: number; height?: number } = {};
+			if (typeof body?.text === "string") patch.text = body.text;
+			for (const key of ["width", "height"] as const) {
+				const v = body?.[key];
+				if (typeof v === "number" && Number.isFinite(v)) patch[key] = Math.round(Math.min(Math.max(v, 100), 4000));
+			}
+			if (Object.keys(patch).length === 0) return Response.json({ error: "nothing_to_save" }, { status: 400 });
+			if ((patch.text?.length ?? 0) > MEMO_MAX_CHARS) return Response.json({ error: "memo_too_long" }, { status: 413 });
+			const saved = store.setMemo(patch);
+			publish({
+				v: PROTOCOL_VERSION,
+				id: `s${Date.now().toString(36)}`,
+				ts: saved.updatedAt,
+				conv: "*",
+				type: "memo.updated",
+				data: { ...saved, clientId: typeof body.clientId === "string" ? body.clientId : null },
+			});
+			return Response.json(saved);
 		}
 		if (url.pathname === "/api/tts/summary" && req.method === "POST") {
 			const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
