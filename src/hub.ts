@@ -11,6 +11,7 @@ export interface HubOptions {
 	sessionDir: string;
 	permissionPreset: string;
 	sttLanguage: string;
+	questionGraceMs?: number;
 }
 
 interface OpenResult {
@@ -50,7 +51,41 @@ interface EntriesResult {
 	leafId: string | null;
 }
 
+interface QuestionItem {
+	id: string;
+	header?: string;
+	question: string;
+	options: { label: string; description?: string }[];
+	multiSelect?: boolean;
+}
+
+/** omo's `extension_ui_request{method:"question"}` frame (ask_user_question), also listed in open_session `state.pendingQuestions`. */
+interface QuestionFrame {
+	id: string;
+	toolCallId?: string;
+	questions: QuestionItem[];
+	askedAtMs?: number;
+	deadlineAtMs?: number;
+}
+
+interface QuestionCard {
+	actionId: string;
+	conv: string;
+	method: "question";
+	permission: false;
+	title: string;
+	detail: string;
+	options: string[];
+	questions: QuestionItem[];
+	createdAt: number;
+	deadlineAt: number;
+}
+
+const QUESTION_OUTCOME_BY: Record<string, "user" | "timeout" | "cancelled"> = { answered: "user", "comment-submitted": "user", timed_out: "timeout", cancelled: "cancelled" };
+
 const DIALOG_METHODS = new Set<DialogMethod>(["select", "confirm", "input", "editor"]);
+const ASK_TOOL = /(^|__)ask_user_question$/;
+const QUESTION_GRACE_MS = 4000;
 const PERMISSION_PREFIX = "Permission required:";
 const AUTO_CONTINUE_LIMIT = 2;
 const CONTINUE_PROMPT =
@@ -59,6 +94,10 @@ const CONTINUE_PROMPT =
 export class Hub {
 	private readonly runtime = new Map<string, ConvRuntime>();
 	private readonly sessionToConv = new Map<string, string>();
+	/** Open ask_user_question cards by omo question id (also the card's actionId). omo owns their lifetime. */
+	private readonly questions = new Map<string, QuestionCard>();
+	/** ask_user_question calls whose card has not reached this connection yet, by tool call id. */
+	private readonly askWatches = new Map<string, { conv: string; timer: ReturnType<typeof setTimeout> }>();
 	private omoStatus: OmoStatus = "disconnected";
 	private omo: OmoClient | null = null;
 	private counter = 0;
@@ -80,7 +119,7 @@ export class Hub {
 	snapshot(): Record<string, unknown> {
 		return {
 			conversations: this.store.listConversations(),
-			approvals: this.dialogs.list(),
+			approvals: [...this.dialogs.list(), ...this.questions.values()],
 			omo: this.omoStatus,
 			stt: this.stt.name,
 		};
@@ -100,6 +139,8 @@ export class Hub {
 		this.omoStatus = status;
 		if (status !== "ready") {
 			this.sessionToConv.clear();
+			// Questions survive in omo; open_session replays the ones still pending (syncQuestions).
+			this.questions.clear();
 			for (const [conv, rt] of this.runtime) {
 				rt.sessionId = null;
 				rt.opening = null;
@@ -118,9 +159,9 @@ export class Hub {
 	 */
 	async recover(): Promise<void> {
 		for (const conv of this.store.listConversations()) {
-			if (!this.hasUnfinishedTurn(conv.id)) continue;
 			try {
-				await this.recoverConversation(conv);
+				if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(conv);
+				else if (this.openQuestionCards(conv.id).size > 0) await this.ensureSession(conv);
 			} catch (error) {
 				this.emit(conv.id, "error", { message: `이전 작업 복구 실패: ${errorMessage(error)}` });
 			}
@@ -167,6 +208,8 @@ export class Hub {
 	}
 
 	answerAction(data: ActionAnswerData): boolean {
+		const question = this.questions.get(data.actionId);
+		if (question) return this.answerQuestion(question, data);
 		let answer: DialogAnswer;
 		if (data.cancel) answer = { kind: "cancel", reason: null };
 		else if (typeof data.confirmed === "boolean") answer = { kind: "confirm", confirmed: data.confirmed };
@@ -176,6 +219,10 @@ export class Hub {
 	}
 
 	onEvent(event: OmoEvent): void {
+		if (event.type === "question_resolved") {
+			this.resolveQuestion(event);
+			return;
+		}
 		const sessionId = typeof event.sessionId === "string" ? event.sessionId : null;
 		const conv = sessionId ? this.sessionToConv.get(sessionId) : undefined;
 		if (!conv || !sessionId) return;
@@ -231,8 +278,10 @@ export class Hub {
 					summary: summarizeArgs(event.args),
 					status: "inProgress",
 				});
+				if (ASK_TOOL.test(String(event.toolName))) this.watchAsk(conv, String(event.toolCallId), event.args);
 				return;
 			case "tool_execution_end": {
+				this.unwatchAsk(String(event.toolCallId));
 				const result = event.result as { content?: ContentPart[] } | undefined;
 				const output = (result?.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n");
 				this.emit(conv, "progress.update", {
@@ -246,6 +295,7 @@ export class Hub {
 			}
 			case "agent_settled":
 				rt.running = false;
+				this.unwatchConversation(conv);
 				this.dialogs.cancelConversation(conv, "작업이 끝났습니다.");
 				this.emit(conv, "turn.completed", { status: "completed" });
 				void this.saveCursor(conv, sessionId);
@@ -271,7 +321,13 @@ export class Hub {
 			this.emit(conv, "notice", { message: event.message, level: event.notifyType ?? "info" });
 			return;
 		}
+		if (method === "question") {
+			this.unwatchConversation(conv);
+			this.openQuestion(conv, event as unknown as QuestionFrame);
+			return;
+		}
 		if (!DIALOG_METHODS.has(method as DialogMethod)) return;
+		this.unwatchConversation(conv);
 		const rawTitle = typeof event.title === "string" ? event.title : "";
 		const permission = method === "select" && rawTitle.startsWith(PERMISSION_PREFIX);
 		const [firstLine, ...rest] = rawTitle.split("\n");
@@ -301,6 +357,71 @@ export class Hub {
 			else this.omo?.send({ ...base, cancelled: true });
 		}
 		this.emit(conv, "action.resolved", resolution);
+	}
+
+	/** Shows an ask_user_question card once; a replay of a card already in the conversation history only re-arms it. */
+	private openQuestion(conv: string, frame: QuestionFrame): void {
+		if (this.questions.has(frame.id)) return;
+		const now = Date.now();
+		const card: QuestionCard = {
+			actionId: frame.id,
+			conv,
+			method: "question",
+			permission: false,
+			title: frame.questions.map((q) => q.header || q.question).join(" · "),
+			detail: "",
+			options: [],
+			questions: frame.questions,
+			createdAt: frame.askedAtMs ?? now,
+			deadlineAt: frame.deadlineAtMs ?? now,
+		};
+		this.questions.set(frame.id, card);
+		if (!this.openQuestionCards(conv).has(frame.id)) this.emit(conv, "action.request", card);
+	}
+
+	private answerQuestion(card: QuestionCard, data: ActionAnswerData): boolean {
+		const sessionId = this.rt(card.conv).sessionId;
+		if (!sessionId || !this.omo) return false;
+		const base = { type: "extension_ui_response", id: card.actionId, sessionId };
+		if (data.cancel) this.omo.send({ ...base, cancelled: true });
+		else if (data.answers) this.omo.send({ ...base, answers: data.answers, comment: data.comment ?? "" });
+		else return false;
+		return true;
+	}
+
+	private resolveQuestion(event: OmoEvent): void {
+		const id = String(event.id);
+		const card = this.questions.get(id);
+		if (!card) return;
+		this.questions.delete(id);
+		const outcome = String(event.outcome);
+		this.emit(card.conv, "action.resolved", {
+			actionId: id,
+			answer: { kind: "question", outcome, answers: event.answers ?? {}, comment: event.comment ?? "" },
+			by: QUESTION_OUTCOME_BY[outcome] ?? "user",
+		});
+	}
+
+	/** After (re)attaching: re-arm the questions omo still waits on, and close history cards omo no longer has. */
+	private syncQuestions(conv: string, pending: QuestionFrame[]): void {
+		for (const frame of pending) this.openQuestion(conv, frame);
+		const live = new Set(pending.map((f) => f.id));
+		for (const id of this.openQuestionCards(conv)) {
+			if (live.has(id)) continue;
+			this.emit(conv, "action.resolved", { actionId: id, answer: { kind: "cancel", reason: "게이트웨이가 꺼져 있던 동안 끝난 질문입니다." }, by: "cancelled" });
+		}
+	}
+
+	/** ids of question cards in the conversation history that have no action.resolved yet. */
+	private openQuestionCards(conv: string): Set<string> {
+		const open = new Set<string>();
+		for (const e of this.store.recentEvents(conv)) {
+			const data = e.data as { actionId?: string; method?: string };
+			if (!data.actionId) continue;
+			if (e.type === "action.request" && data.method === "question") open.add(data.actionId);
+			else if (e.type === "action.resolved") open.delete(data.actionId);
+		}
+		return open;
 	}
 
 	private async recoverConversation(conv: ConversationInfo): Promise<void> {
@@ -389,21 +510,63 @@ export class Hub {
 		}
 	}
 
+	private openSession(conv: ConversationInfo) {
+		const storedPath = conv.threadId?.startsWith("/") ? conv.threadId : null;
+		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
+		const opened = this.requireOmo().command<{ sessionId: string; state?: { isStreaming?: boolean; pendingQuestions?: QuestionFrame[] } }>("open_session", {
+			sessionPath,
+			cwd: this.options.cwd,
+			permissionPreset: this.options.permissionPreset,
+			retain_on_disconnect: true,
+			kind: "interactive",
+			context: { zgw_conv: conv.id },
+		});
+		return { sessionPath, opened };
+	}
+
+	private watchAsk(conv: string, toolCallId: string, args: unknown): void {
+		this.unwatchAsk(toolCallId);
+		const timer = setTimeout(() => void this.recoverMissingQuestion(conv, toolCallId, args), this.options.questionGraceMs ?? QUESTION_GRACE_MS);
+		this.askWatches.set(toolCallId, { conv, timer });
+	}
+
+	private unwatchAsk(toolCallId: string): void {
+		const watch = this.askWatches.get(toolCallId);
+		if (!watch) return;
+		clearTimeout(watch.timer);
+		this.askWatches.delete(toolCallId);
+	}
+
+	private unwatchConversation(conv: string): void {
+		for (const [id, watch] of this.askWatches) if (watch.conv === conv) this.unwatchAsk(id);
+	}
+
+	/**
+	 * An ask_user_question whose card never arrived: omo may have routed it to another connection.
+	 * Re-attaching lists the questions omo still waits on; if ours is not among them, show its text so it is not invisible.
+	 */
+	private async recoverMissingQuestion(conv: string, toolCallId: string, args: unknown): Promise<void> {
+		if (!this.askWatches.delete(toolCallId)) return;
+		const info = this.store.getConversation(conv);
+		if (info) {
+			try {
+				const { state } = await this.openSession(info).opened;
+				const pending = state?.pendingQuestions ?? [];
+				for (const frame of pending) this.openQuestion(conv, frame);
+				if (pending.some((f) => f.toolCallId === toolCallId || f.toolCallId === undefined)) return;
+			} catch (error) {
+				console.error(`question recovery failed (${conv}): ${errorMessage(error)}`);
+			}
+		}
+		this.emit(conv, "notice", { kind: "question-unreachable", level: "warning", message: unreachableQuestionText(args) });
+	}
+
 	private async ensureSession(conv: ConversationInfo): Promise<OpenResult> {
 		const rt = this.rt(conv.id);
 		if (rt.sessionId) return { sessionId: rt.sessionId, streaming: rt.running };
 		if (rt.opening) return rt.opening;
-		const storedPath = conv.threadId?.startsWith("/") ? conv.threadId : null;
-		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
-		rt.opening = this.requireOmo()
-			.command<{ sessionId: string; state?: { isStreaming?: boolean } }>("open_session", {
-				sessionPath,
-				cwd: this.options.cwd,
-				permissionPreset: this.options.permissionPreset,
-				retain_on_disconnect: true,
-				kind: "interactive",
-				context: { zgw_conv: conv.id },
-			})
+		const { sessionPath, opened } = this.openSession(conv);
+		rt.opening = opened
 			.then((data) => {
 				rt.sessionId = data.sessionId;
 				this.sessionToConv.set(data.sessionId, conv.id);
@@ -411,6 +574,7 @@ export class Hub {
 					this.store.setThread(conv.id, sessionPath);
 					this.emit(conv.id, "conversation.thread", { threadId: sessionPath });
 				}
+				this.syncQuestions(conv.id, data.state?.pendingQuestions ?? []);
 				return { sessionId: data.sessionId, streaming: data.state?.isStreaming === true };
 			})
 			.finally(() => {
@@ -441,6 +605,15 @@ export class Hub {
 		if (persist && conv !== "*") this.store.appendEvent(conv, type, data);
 		this.broadcast({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: new Date().toISOString(), conv, type, data });
 	}
+}
+
+function unreachableQuestionText(args: unknown): string {
+	const questions = ((args as { questions?: unknown } | undefined)?.questions ?? []) as Partial<QuestionItem>[];
+	const lines = questions.map((q) => {
+		const options = (q.options ?? []).map((o) => o.label).join(" / ");
+		return `- ${q.header ? `[${q.header}] ` : ""}${q.question ?? ""}${q.multiSelect ? " (여러 개 선택 가능)" : ""}${options ? `: ${options}` : ""}`;
+	});
+	return ["질문 창이 웹에 도착하지 않았습니다. 중단 버튼을 누른 뒤 채팅으로 답해 주세요.", ...lines].join("\n");
 }
 
 function summarizeArgs(args: unknown): string {

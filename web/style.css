@@ -106,12 +106,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .approval-meta { font-size: 12px; color: var(--muted); margin: 6px 0; }
 .approval-input { width: 100%; margin-top: 8px; background: #1e1f22; color: var(--text); border: 1px solid #4e5058; border-radius: 4px; font: inherit; padding: 6px; }
 .approval-actions { display: flex; gap: 8px; margin-top: 8px; }
+.approval-question { margin-top: 10px; }
+.approval-qtitle { font-weight: 600; }
+.approval-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.approval-options .btn { text-align: left; }
+.approval-options .btn small { display: block; font-weight: 400; font-size: 12px; opacity: 0.85; }
+.approval-options .btn.picked { background: var(--ok); }
 .btn { border: 0; border-radius: 4px; padding: 6px 14px; font-weight: 600; font-size: 14px; }
 .btn.ok { background: var(--ok); color: #fff; }
 .btn.neutral { background: #4e5058; color: #fff; }
 .btn.danger { background: var(--danger); color: #fff; }
 .btn:disabled { opacity: 0.5; cursor: default; }
-.system { color: var(--muted); font-size: 13px; padding: 4px 16px 4px 68px; }
+.system { color: var(--muted); font-size: 13px; padding: 4px 16px 4px 68px; white-space: pre-line; }
 .system.error { color: #f38b8d; }
 .composer { position: relative; display: flex; gap: 8px; margin: 0 16px 20px; background: var(--bg-input); border-radius: 8px; padding: 8px; align-items: flex-end; }
 .slash-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 10; max-height: min(360px, 45vh); overflow-y: auto; background: #2b2d31; border: 1px solid #4e5058; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); padding: 4px; }
