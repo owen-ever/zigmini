@@ -200,7 +200,9 @@ export class Hub {
 				if (thinking) this.emit(conv, "thinking.final", { itemId, text: thinking });
 				const text = content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
 				if (text || rt.itemText) this.emit(conv, "message.final", { itemId, text: text || rt.itemText });
-				if (message.stopReason === "error" || message.errorMessage) {
+				if (message.stopReason === "aborted") {
+					this.emit(conv, "notice", { message: "작업을 중단했습니다.", level: "info" });
+				} else if (message.stopReason === "error" || message.errorMessage) {
 					this.emit(conv, "error", { message: message.errorMessage ?? "모델 응답 오류" });
 				}
 				rt.itemId = null;
