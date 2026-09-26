@@ -807,13 +807,13 @@ function loadMemo() {
 	}
 }
 
-function saveMemo() {
+function saveMemo(fromTyping = false) {
 	const prev = loadMemo();
 	const open = !memo.box.hidden;
 	localStorage.setItem(
 		MEMO_KEY,
 		JSON.stringify({
-			text: memo.text.value,
+			text: fromTyping || typeof prev.text !== "string" ? memo.text.value : prev.text,
 			width: open ? memo.box.offsetWidth : prev.width,
 			height: open ? memo.box.offsetHeight : prev.height,
 			open,
@@ -822,6 +822,8 @@ function saveMemo() {
 }
 
 function setMemoOpen(open) {
+	const saved = loadMemo();
+	if (open && typeof saved.text === "string") memo.text.value = saved.text;
 	memo.box.hidden = !open;
 	memo.button.classList.toggle("on", open);
 	memo.button.setAttribute("aria-pressed", String(open));
@@ -843,7 +845,12 @@ document.addEventListener("pointerdown", (ev) => {
 	if (memo.box.hidden || memo.box.contains(ev.target) || memo.button.contains(ev.target)) return;
 	setMemoOpen(false);
 });
-memo.text.addEventListener("input", saveMemo);
+memo.text.addEventListener("input", () => saveMemo(true));
+window.addEventListener("storage", (ev) => {
+	if (ev.key !== MEMO_KEY) return;
+	const saved = loadMemo();
+	if (typeof saved.text === "string" && document.activeElement !== memo.text) memo.text.value = saved.text;
+});
 $("memo-resize").addEventListener("pointerdown", (ev) => {
 	ev.preventDefault();
 	const handle = ev.currentTarget;
