@@ -48,6 +48,19 @@ old_id="$(docker image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null || true)"
 if [ -n "$old_id" ]; then docker tag "$old_id" "$PREVIOUS"; fi
 docker compose build
 
+# 호스트(macOS)에서 gateway.sqlite 를 직접 열면 도커 공유 폴더 너머 WAL 이 어긋나 컨테이너의 최근 기록이 사라집니다.
+# 백업은 반드시 컨테이너 안에서(같은 커널에서) 뜹니다. 결과는 ~/.zigmini-gateway/gateway-data/backups/ 에 쌓입니다.
+if [ -n "$(docker compose ps -q gateway 2>/dev/null)" ]; then
+	stamp="$(date +%Y%m%d-%H%M%S)"
+	docker compose exec -T gateway bun -e "
+		const { Database } = require('bun:sqlite');
+		require('node:fs').mkdirSync('/data/backups', { recursive: true });
+		const db = new Database('/data/gateway.sqlite');
+		db.query('VACUUM INTO ?').run('/data/backups/predeploy-${stamp}.sqlite');
+		console.log('  DB 백업: gateway-data/backups/predeploy-${stamp}.sqlite');
+	"
+fi
+
 echo "[3/4] 컨테이너 교체"
 docker compose up -d --no-build
 
