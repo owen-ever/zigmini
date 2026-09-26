@@ -271,7 +271,7 @@ function renderApproval(req, resolved) {
 	}
 	const meta = document.createElement("div");
 	meta.className = "approval-meta";
-	meta.textContent = `기한 ${timeLabel(req.deadlineAt)} · ${req.permission ? "권한" : req.method}`;
+	meta.textContent = `기한 ${timeLabel(req.deadlineAt)} · ${req.permission ? "권한" : req.method === "question" ? "질문" : req.method}`;
 	const actions = document.createElement("div");
 	actions.className = "approval-actions";
 	const button = (label, cls, onClick) => {
@@ -281,7 +281,62 @@ function renderApproval(req, resolved) {
 		b.onclick = onClick;
 		return b;
 	};
-	if (req.method === "select") {
+	if (req.method === "question") {
+		const picked = new Map();
+		const texts = new Map();
+		for (const q of req.questions) {
+			const block = document.createElement("div");
+			block.className = "approval-question";
+			const head = document.createElement("div");
+			head.className = "approval-qtitle";
+			head.textContent = `${q.header ? `[${q.header}] ` : ""}${q.question}${q.multiSelect ? " (여러 개 선택 가능)" : ""}`;
+			const opts = document.createElement("div");
+			opts.className = "approval-options";
+			const chosen = new Set();
+			picked.set(q.id, chosen);
+			for (const o of q.options) {
+				const b = button(o.label, "neutral", () => {
+					if (chosen.has(o.label)) chosen.delete(o.label);
+					else {
+						if (!q.multiSelect) chosen.clear();
+						chosen.add(o.label);
+					}
+					for (const el of opts.children) el.classList.toggle("picked", chosen.has(el.dataset.label));
+				});
+				b.dataset.label = o.label;
+				if (o.description) {
+					const small = document.createElement("small");
+					small.textContent = o.description;
+					b.append(small);
+				}
+				opts.append(b);
+			}
+			const other = document.createElement("input");
+			other.className = "approval-input";
+			other.placeholder = "직접 입력 (선택)";
+			texts.set(q.id, other);
+			block.append(head, opts, other);
+			card.append(block);
+		}
+		const comment = document.createElement("textarea");
+		comment.className = "approval-input";
+		comment.rows = 2;
+		comment.placeholder = "덧붙일 말 (선택)";
+		card.append(comment);
+		actions.append(
+			button("보내기", "ok", () => {
+				const answers = {};
+				for (const q of req.questions) {
+					const selected = [...picked.get(q.id)];
+					const text = texts.get(q.id).value.trim();
+					if (selected.length || text) answers[q.id] = text ? { selected, text } : { selected };
+				}
+				if (!Object.keys(answers).length && !comment.value.trim()) return;
+				answer(req, { answers, comment: comment.value.trim() });
+			}),
+			button("취소", "neutral", () => answer(req, { cancel: true })),
+		);
+	} else if (req.method === "select") {
 		for (const opt of req.options) {
 			actions.append(button(OPTION_LABELS[opt] ?? opt, req.permission ? (OPTION_STYLE[opt] ?? "neutral") : "neutral", () => answer(req, { value: opt })));
 		}
@@ -304,10 +359,15 @@ function renderApproval(req, resolved) {
 
 function markResolved(card, res) {
 	card.classList.add("resolved");
-	for (const el of card.querySelectorAll("button, textarea")) el.disabled = true;
+	for (const el of card.querySelectorAll("button, textarea, input")) el.disabled = true;
 	const a = res.answer ?? {};
 	let label = "취소됨";
 	if (a.kind === "value") label = `선택: ${OPTION_LABELS[a.value] ?? a.value}`;
+	else if (a.kind === "question" && res.by === "user") {
+		const parts = Object.values(a.answers ?? {}).map((x) => [...(x.selected ?? []), x.text].filter(Boolean).join(", "));
+		if (a.comment) parts.push(a.comment);
+		label = `답변: ${parts.join(" / ") || "(없음)"}`;
+	}
 	else if (a.kind === "confirm") label = a.confirmed ? "예" : "아니오";
 	const by = { user: "", timeout: " (기한 만료)", cancelled: " (자동 취소)" }[res.by] ?? "";
 	const note = document.createElement("div");

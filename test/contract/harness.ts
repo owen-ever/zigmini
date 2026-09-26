@@ -14,6 +14,9 @@ export interface Harness {
 	workDir: string;
 	sessionDir: string;
 	fakeModelLog: string;
+	/** Bridge URL and token, for opening a second connection (a restarted gateway). */
+	url: string;
+	token: string;
 	omo: OmoClient;
 	events: OmoEvent[];
 	waitForEvent(label: string, pred: (e: OmoEvent) => boolean, timeoutMs?: number): Promise<OmoEvent>;
@@ -145,7 +148,7 @@ export async function startHarness(): Promise<Harness> {
 				.filter(Boolean)
 				.map((l) => JSON.parse(l) as { count: number; tools: string[] });
 
-		return { home, agentDir, workDir, sessionDir, fakeModelLog, omo, events, waitForEvent, fakeModelRequests, stop };
+		return { home, agentDir, workDir, sessionDir, fakeModelLog, url: `ws://127.0.0.1:${bridgePort}`, token, omo, events, waitForEvent, fakeModelRequests, stop };
 	} catch (error) {
 		await stop();
 		throw error;

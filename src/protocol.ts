@@ -30,6 +30,9 @@ export interface ActionAnswerData {
 	value?: string;
 	confirmed?: boolean;
 	cancel?: boolean;
+	/** ask_user_question answer: question id -> chosen option labels and/or free text. */
+	answers?: Record<string, { selected: string[]; text?: string }>;
+	comment?: string;
 }
 
 export type ClientMessage =
