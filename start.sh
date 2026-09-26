@@ -13,6 +13,7 @@
 #                           omo가 죽으면 브리지가 자동으로 다시 띄웁니다.   ws://127.0.0.1:18990
 #   5. 게이트웨이 (docker)  웹 채팅 화면 + 대화/승인/이벤트 기록. 위 서버들에 붙습니다.
 #                           http://127.0.0.1:8700
+#   6. BrowserSkill 데몬    omo가 Aside 브라우저를 조종할 때 쓰는 연결 데몬(bsk). bsk가 설치돼 있을 때만.
 #
 # 이미 떠 있는 서버는 건너뜁니다. 로그는 ~/.zigmini-gateway/logs/ 에 쌓입니다.
 set -euo pipefail
@@ -35,7 +36,7 @@ wait_for() {
 	return 1
 }
 
-echo "[1/5] Docker Desktop"
+echo "[1/6] Docker Desktop"
 if ! docker info >/dev/null 2>&1; then
 	open -a Docker
 	wait_for "Docker" 120 docker info
@@ -43,7 +44,7 @@ else
 	echo "  이미 실행 중"
 fi
 
-echo "[2/5] STT 서버 (mlx-whisper, 포트 8787)"
+echo "[2/6] STT 서버 (mlx-whisper, 포트 8787)"
 if listening 8787; then
 	echo "  이미 실행 중"
 else
@@ -52,7 +53,7 @@ else
 	wait_for "STT 서버" 300 curl -sf http://127.0.0.1:8787/health
 fi
 
-echo "[3/5] TTS 서버 (mlx-serve, 포트 23244)"
+echo "[3/6] TTS 서버 (mlx-serve, 포트 23244)"
 if listening 23244; then
 	echo "  이미 실행 중"
 elif [ ! -x "$MLX_SERVE_BIN" ]; then
@@ -68,7 +69,7 @@ else
 	wait_for "TTS 서버" 60 curl -sf http://127.0.0.1:23244/health
 fi
 
-echo "[4/5] omo 브리지 (포트 18990)"
+echo "[4/6] omo 브리지 (포트 18990)"
 if listening 18990; then
 	echo "  이미 실행 중"
 else
@@ -77,9 +78,19 @@ else
 	wait_for "omo 브리지" 90 lsof -nP -iTCP:18990 -sTCP:LISTEN
 fi
 
-echo "[5/5] 게이트웨이 컨테이너 (포트 8700)"
+echo "[5/6] 게이트웨이 컨테이너 (포트 8700)"
 (cd "$ROOT" && docker compose up -d --build)
 wait_for "게이트웨이-omo 연결" 60 sh -c 'curl -sf http://127.0.0.1:8700/api/health | grep -q "\"omo\":\"ready\""'
+
+echo "[6/6] BrowserSkill 데몬 (Aside 연결)"
+BSK_BIN="$HOME/.local/bin/bsk"
+if [ ! -x "$BSK_BIN" ]; then
+	echo "  bsk 가 없어 건너뜀 (브라우저 연결만 안 됨)"
+elif "$BSK_BIN" status >/dev/null 2>&1; then
+	echo "  실행 중"
+else
+	echo "  bsk 데몬이 응답하지 않습니다. 확인: $BSK_BIN status" >&2
+fi
 
 echo
 echo "완료: http://127.0.0.1:8700"
