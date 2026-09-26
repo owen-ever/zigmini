@@ -7,6 +7,12 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertCountEquals
@@ -107,5 +113,25 @@ class ScreensTest {
         rule.onNodeWithTag("memo").assertIsDisplayed()
         rule.onNodeWithTag("interrupt").assertDoesNotExist()
         shoot("memo")
+    }
+
+    @Test
+    fun theMemoOpensWhileTheInputHasFocus() {
+        var state by mutableStateOf(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat))
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(setMemoOpen = { state = state.copy(memoOpen = it) })) } }
+        rule.onNodeWithTag("input").performClick()
+        rule.onNodeWithText("쪽지").performClick()
+        rule.onNodeWithTag("memo").assertIsDisplayed()
+        rule.onNodeWithTag("input").performClick()
+        rule.onNodeWithTag("memo").assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingOutsideTheMemoClosesIt() {
+        val calls = mutableListOf<Boolean>()
+        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, memoOpen = true, memoText = "쪽지")
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(setMemoOpen = { calls += it })) } }
+        rule.onNodeWithTag("memo-scrim").performTouchInput { click(percentOffset(0.5f, 0.05f)) }
+        assertEquals(listOf(false), calls)
     }
 }

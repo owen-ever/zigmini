@@ -1,9 +1,18 @@
 package dev.zigmini.app.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -167,7 +176,14 @@ fun ChatScreen(state: UiState, actions: AppActions) {
         ChatHeader(state, actions)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             MessageList(state.chat.items, actions)
-            if (state.memoOpen) MemoPanel(state.memoText, actions, Modifier.align(Alignment.BottomCenter))
+            if (state.memoOpen) {
+                Box(
+                    Modifier.matchParentSize().testTag("memo-scrim").pointerInput(Unit) {
+                        detectTapGestures(onPress = { actions.setMemoOpen(false) })
+                    },
+                )
+                MemoPanel(state.memoText, actions, Modifier.align(Alignment.BottomCenter))
+            }
         }
         state.notice?.let {
             Text(
@@ -212,13 +228,19 @@ private fun ChatHeader(state: UiState, actions: AppActions) {
 @Composable
 private fun MessageList(items: List<ChatItem>, actions: AppActions) {
     val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
     val last = items.lastOrNull()
     val lastLength = (last as? ChatItem.Bot)?.text?.length ?: 0
+    var shownOnce by remember { mutableStateOf(false) }
     LaunchedEffect(items.size, lastLength) {
         if (items.isEmpty()) return@LaunchedEffect
         val visible = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-        if (visible >= items.size - 3 || visible < 0) list.scrollToItem(items.size - 1, Int.MAX_VALUE / 2)
+        if (!shownOnce || visible >= items.size - 3 || visible < 0) list.toBottom(items.size)
+        shownOnce = true
     }
+    val canUp by remember { derivedStateOf { list.canScrollBackward } }
+    val canDown by remember { derivedStateOf { list.canScrollForward } }
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize().testTag("messages"), state = list, contentPadding = PaddingValues(vertical = 8.dp)) {
         items(items, key = { it.key }) { item ->
             when (item) {
@@ -240,6 +262,40 @@ private fun MessageList(items: List<ChatItem>, actions: AppActions) {
             }
         }
     }
+    Column(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        NavButton("▲", "up", canUp, onClick = {
+            scope.launch {
+                val first = list.firstVisibleItemIndex
+                val partly = list.firstVisibleItemScrollOffset > 0
+                val target = items.indices.lastOrNull { items[it] is ChatItem.User && (it < first || (it == first && partly)) }
+                list.scrollToItem(target ?: 0)
+            }
+        })
+        NavButton("▼", "down", canDown, onClick = {
+            scope.launch {
+                val first = list.firstVisibleItemIndex
+                val target = items.indices.firstOrNull { items[it] is ChatItem.User && it > first }
+                if (target != null) list.scrollToItem(target) else list.toBottom(items.size)
+            }
+        }, onDoubleClick = { scope.launch { list.toBottom(items.size) } })
+    }
+    }
+}
+
+private suspend fun LazyListState.toBottom(count: Int) {
+    if (count == 0) return
+    scrollToItem(count - 1)
+    scrollBy(1_000_000f)
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () -> Unit, onDoubleClick: (() -> Unit)? = null) {
+    Box(
+        Modifier.size(40.dp).clip(CircleShape).background(Zig.input.copy(alpha = 0.92f)).border(1.dp, Zig.neutral, CircleShape)
+            .combinedClickable(enabled = enabled, onClick = onClick, onDoubleClick = onDoubleClick).testTag("nav-$tag"),
+        contentAlignment = Alignment.Center,
+    ) { Text(label, color = if (enabled) Zig.text else Zig.muted.copy(alpha = 0.4f), fontSize = 15.sp) }
 }
 
 @Composable
@@ -370,6 +426,9 @@ private fun MemoPanel(text: String, actions: AppActions, modifier: Modifier) {
 @Composable
 private fun Composer(state: UiState, actions: AppActions) {
     var text by rememberSaveable { mutableStateOf("") }
+    var inputFocused by remember { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(state.memoOpen) { if (state.memoOpen) focusManager.clearFocus() }
     val pttLabel = when {
         state.recording -> "녹음 중"
         state.voiceBusy -> "인식 중"
@@ -391,7 +450,11 @@ private fun Composer(state: UiState, actions: AppActions) {
                 placeholder = { Text("메시지 보내기") },
                 maxLines = 5,
                 colors = fieldColors(),
-                modifier = Modifier.weight(1f).testTag("input"),
+                modifier = Modifier.weight(1f).testTag("input").onFocusChanged {
+                    val gained = it.isFocused && !inputFocused
+                    inputFocused = it.isFocused
+                    if (gained && state.memoOpen) actions.setMemoOpen(false)
+                },
             )
             PillButton("전송", Zig.accent) { if (actions.send(text)) text = "" }
         }
