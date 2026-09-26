@@ -168,7 +168,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             }
 
             override fun onEnvelope(envelope: Envelope) {
-                viewModelScope.launch { onEnvelope(envelope) }
+                viewModelScope.launch { handleEnvelope(envelope) }
             }
         }).also { it.start() }
         loadMemo()
@@ -194,7 +194,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun onEnvelope(e: Envelope) {
+    private fun handleEnvelope(e: Envelope) {
         when (e.type) {
             "history" -> if (e.str("conv") == _ui.value.chat.conv) _ui.update { it.copy(chat = it.chat.withHistory(e.historyEvents())) }
             "memo.updated" -> if (e.str("clientId") != memoClientId && memoSave?.isActive != true) {
