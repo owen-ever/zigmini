@@ -9,8 +9,13 @@ const state = {
 	current: "main",
 	pendingByConv: new Map(),
 	liveItems: new Map(),
+	running: new Set(),
 	ws: null,
 };
+
+function renderInterrupt() {
+	$("interrupt").hidden = !state.running.has(state.current);
+}
 
 const els = {
 	app: document.querySelector(".app"),
@@ -405,6 +410,7 @@ function selectConversation(id) {
 	state.liveItems.clear();
 	progressEls.clear();
 	renderConversations();
+	renderInterrupt();
 	send({ type: "history.get", conv: id });
 }
 
@@ -412,6 +418,8 @@ function applyHistory(events) {
 	const resolved = new Map();
 	for (const e of events) if (e.type === "action.resolved") resolved.set(e.data.actionId, e.data);
 	for (const e of events) {
+		if (e.type === "turn.started") state.running.add(state.current);
+		if (e.type === "turn.completed") state.running.delete(state.current);
 		if (e.type === "message.final") tts.lastText.set(e.conv, e.data.text);
 		if (e.type === "action.request") renderApproval(e.data, resolved.get(e.data.actionId) ?? null);
 		else if (e.type !== "action.resolved") renderEvent(e, true);
@@ -466,7 +474,13 @@ function onServerEvent(e) {
 		case "message.final":
 			tts.lastText.set(e.conv, e.data.text);
 			break;
+		case "turn.started":
+			state.running.add(e.conv);
+			renderInterrupt();
+			break;
 		case "turn.completed":
+			state.running.delete(e.conv);
+			renderInterrupt();
 			if (tts.enabled && e.conv === state.current && tts.lastText.has(e.conv)) speakSummary(tts.lastText.get(e.conv));
 			break;
 	}
