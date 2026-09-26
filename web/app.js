@@ -1,3 +1,4 @@
+import { ClapDetector } from "./clap.js";
 import { parseOptionCommand } from "./commands.js";
 import { encodeWav, matchWake } from "./wake.js";
 
@@ -561,7 +562,8 @@ async function applyOptionCommand(command) {
 	}
 	if (command.kind === "set" && command.option === "tts" && tts.enabled !== command.value) ttsButton.onclick();
 	if (command.kind === "set" && command.option === "wake" && Boolean(wake.vad) !== command.value) await wakeButton.onclick();
-	systemLine(`옵션: 음성 답변 ${tts.enabled ? "켜짐" : "꺼짐"} · 호출어 ${wake.vad ? "켜짐" : "꺼짐"}`);
+	if (command.kind === "set" && command.option === "clap" && Boolean(clap.ctx) !== command.value) await clapButton.onclick();
+	systemLine(`옵션: 음성 답변 ${tts.enabled ? "켜짐" : "꺼짐"} · 호출어 ${wake.vad ? "켜짐" : "꺼짐"} · 박수 감지 ${clap.ctx ? "켜짐" : "꺼짐"}`);
 	scrollToBottom();
 }
 
@@ -641,11 +643,11 @@ function setWakeStatus(status) {
 	wakeButton.classList.toggle("armed", status === "armed");
 }
 
-function chime() {
+function chime(frequency = 880) {
 	const ctx = new AudioContext();
 	const osc = ctx.createOscillator();
 	const gain = ctx.createGain();
-	osc.frequency.value = 880;
+	osc.frequency.value = frequency;
 	gain.gain.setValueAtTime(0.15, ctx.currentTime);
 	gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
 	osc.connect(gain).connect(ctx.destination);
@@ -739,5 +741,59 @@ wakeButton.onclick = async () => {
 	}
 };
 setWakeStatus("off");
+
+const clap = { ctx: null, stream: null };
+const clapButton = $("toggle-clap");
+
+function renderClapToggle() {
+	clapButton.textContent = clap.ctx ? "박수 감지 켜짐" : "박수 감지 꺼짐";
+	clapButton.setAttribute("aria-pressed", String(Boolean(clap.ctx)));
+	clapButton.classList.toggle("on", Boolean(clap.ctx));
+}
+
+async function onDoubleClap() {
+	devLog("in", { type: "clap.double", data: { wakeWasOn: Boolean(wake.vad) } });
+	chime(wake.vad ? 440 : 880);
+	await wakeButton.onclick();
+}
+
+async function startClap() {
+	const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+	const ctx = new AudioContext();
+	try {
+		await ctx.audioWorklet.addModule("/clap-worklet.js");
+		const node = new AudioWorkletNode(ctx, "clap-peak");
+		const detector = new ClapDetector();
+		node.port.onmessage = (ev) => {
+			if (tts.audio) return;
+			if (detector.feed(ev.data.t, ev.data.peak)) void onDoubleClap();
+		};
+		ctx.createMediaStreamSource(stream).connect(node).connect(ctx.destination);
+	} catch (err) {
+		for (const t of stream.getTracks()) t.stop();
+		await ctx.close();
+		throw err;
+	}
+	clap.ctx = ctx;
+	clap.stream = stream;
+}
+
+async function stopClap() {
+	for (const t of clap.stream?.getTracks() ?? []) t.stop();
+	await clap.ctx?.close();
+	clap.ctx = null;
+	clap.stream = null;
+}
+
+clapButton.onclick = async () => {
+	try {
+		if (clap.ctx) await stopClap();
+		else await startClap();
+	} catch (err) {
+		systemLine(`박수 감지를 시작하지 못했습니다: ${err instanceof Error ? err.message : err}`, true);
+	}
+	renderClapToggle();
+};
+renderClapToggle();
 
 connect();
