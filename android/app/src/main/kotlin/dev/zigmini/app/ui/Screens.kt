@@ -179,7 +179,7 @@ fun ChatScreen(state: UiState, actions: AppActions) {
     Column(Modifier.fillMaxSize()) {
         ChatHeader(state, actions)
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            MessageList(state.chat.items, state.hasOlder, actions)
+            MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions)
             if (state.memoOpen) {
                 Box(
                     Modifier.matchParentSize().testTag("memo-scrim").pointerInput(Unit) {
@@ -230,7 +230,7 @@ private fun ChatHeader(state: UiState, actions: AppActions) {
 }
 
 @Composable
-private fun MessageList(items: List<ChatItem>, hasOlder: Boolean, actions: AppActions) {
+private fun MessageList(items: List<ChatItem>, hasOlder: Boolean, serverUrl: String, actions: AppActions) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val last = items.lastOrNull()
@@ -256,7 +256,9 @@ private fun MessageList(items: List<ChatItem>, hasOlder: Boolean, actions: AppAc
                     Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp)
                 }
                 is ChatItem.Bot -> MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), null, nameColor = Zig.botName) {
-                    Text(markdownLite(item.text + if (item.streaming) " ▍" else ""), color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp)
+                    AnswerText(item.text + if (item.streaming) " ▍" else "", serverUrl) {
+                        Text(markdownLite(it), color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp)
+                    }
                 }
                 is ChatItem.System -> Text(
                     item.text,
