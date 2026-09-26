@@ -808,9 +808,16 @@ function loadMemo() {
 }
 
 function saveMemo() {
+	const prev = loadMemo();
+	const open = !memo.box.hidden;
 	localStorage.setItem(
 		MEMO_KEY,
-		JSON.stringify({ text: memo.text.value, width: memo.box.offsetWidth, height: memo.box.offsetHeight, open: !memo.box.hidden }),
+		JSON.stringify({
+			text: memo.text.value,
+			width: open ? memo.box.offsetWidth : prev.width,
+			height: open ? memo.box.offsetHeight : prev.height,
+			open,
+		}),
 	);
 }
 
