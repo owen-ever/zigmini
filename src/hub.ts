@@ -2,9 +2,27 @@ import type { DialogAnswer, DialogGate, DialogMethod, DialogResolution } from ".
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { type OmoClient, OmoCommandError, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { type ActionAnswerData, type ConversationInfo, type Envelope, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
-import type { Store } from "./store.ts";
+import type { Store, StoredEvent } from "./store.ts";
 
 export type Broadcast = (envelope: Envelope) => void;
+
+export interface HistoryQuery {
+	before?: number;
+	after?: number;
+	limit?: number;
+}
+
+/** `hasMore`: whether older events exist before this page (null for a resume page, which says nothing about that). */
+export interface HistoryPage {
+	mode: "latest" | "before" | "after";
+	events: Envelope[];
+	hasMore: boolean | null;
+	reset?: true;
+}
+
+const HISTORY_PAGE = 100;
+const HISTORY_MAX_PAGE = 500;
+const HISTORY_MAX_RESUME = 1000;
 
 export interface HubOptions {
 	cwd: string;
@@ -125,8 +143,22 @@ export class Hub {
 		};
 	}
 
-	history(conv: string): Envelope[] {
-		return this.store.recentEvents(conv).map((e) => ({ v: PROTOCOL_VERSION, id: `h${e.seq}`, ts: e.ts, conv: e.conv, type: e.type, data: e.data }));
+	/**
+	 * One page of a conversation's stored events, oldest first. `after` resumes from the last event a client has
+	 * (falling back to the latest page with `reset` when too much was missed), `before` pages further back.
+	 */
+	history(conv: string, query: HistoryQuery = {}): HistoryPage {
+		const limit = Math.min(Math.max(Math.trunc(query.limit ?? HISTORY_PAGE), 1), HISTORY_MAX_PAGE);
+		const toEnvelope = (e: StoredEvent): Envelope => ({ v: PROTOCOL_VERSION, id: `h${e.seq}`, ts: e.ts, conv: e.conv, type: e.type, data: e.data, seq: e.seq });
+		if (query.after !== undefined) {
+			const missed = this.store.eventsAfter(conv, query.after, HISTORY_MAX_RESUME + 1);
+			if (missed.length <= HISTORY_MAX_RESUME) return { mode: "after", events: missed.map(toEnvelope), hasMore: null };
+		}
+		const rows = query.before !== undefined ? this.store.eventsBefore(conv, query.before, limit + 1) : this.store.recentEvents(conv, limit + 1);
+		const hasMore = rows.length > limit;
+		const events = (hasMore ? rows.slice(1) : rows).map(toEnvelope);
+		if (query.before !== undefined) return { mode: "before", events, hasMore };
+		return { mode: "latest", events, hasMore, ...(query.after !== undefined ? { reset: true } : {}) };
 	}
 
 	createConversation(title: string): ConversationInfo {
@@ -602,8 +634,8 @@ export class Hub {
 	}
 
 	private emit(conv: string, type: string, data: unknown, persist = true): void {
-		if (persist && conv !== "*") this.store.appendEvent(conv, type, data);
-		this.broadcast({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: new Date().toISOString(), conv, type, data });
+		const stored = persist && conv !== "*" ? this.store.appendEvent(conv, type, data) : null;
+		this.broadcast({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: stored?.ts ?? new Date().toISOString(), conv, type, data, ...(stored ? { seq: stored.seq } : {}) });
 	}
 }
 

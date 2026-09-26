@@ -104,12 +104,22 @@ export class Store {
 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
 	}
 
-	eventsAfter(conv: string, seq: number): StoredEvent[] {
+	eventsAfter(conv: string, seq: number, limit = -1): StoredEvent[] {
 		const rows = this.db
-			.query<{ seq: number; conv: string; type: string; data: string; ts: string }, [string, number]>(
-				"SELECT seq, conv, type, data, ts FROM events WHERE conv = ? AND seq > ? ORDER BY seq",
+			.query<{ seq: number; conv: string; type: string; data: string; ts: string }, [string, number, number]>(
+				"SELECT seq, conv, type, data, ts FROM events WHERE conv = ? AND seq > ? ORDER BY seq LIMIT ?",
 			)
-			.all(conv, seq);
+			.all(conv, seq, limit);
+		return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as unknown }));
+	}
+
+	/** The `limit` newest events older than `seq`, oldest first. */
+	eventsBefore(conv: string, seq: number, limit: number): StoredEvent[] {
+		const rows = this.db
+			.query<{ seq: number; conv: string; type: string; data: string; ts: string }, [string, number, number]>(
+				"SELECT seq, conv, type, data, ts FROM (SELECT * FROM events WHERE conv = ? AND seq < ? ORDER BY seq DESC LIMIT ?) ORDER BY seq",
+			)
+			.all(conv, seq, limit);
 		return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as unknown }));
 	}
 
