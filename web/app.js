@@ -466,6 +466,10 @@ function onServerEvent(e) {
 		case "device.list":
 			renderDeviceRequests(e.data);
 			return;
+		case "device.pairing":
+			deviceBannerState.pairing = e.data;
+			renderDeviceRequests();
+			return;
 		case "conversation.thread": {
 			const conv = state.conversations.find((c) => c.id === e.conv);
 			if (conv) conv.threadId = e.data.threadId;
@@ -626,8 +630,24 @@ async function deviceAction(id, path, method) {
 	if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? String(res.status));
 }
 
-function renderDeviceRequests(devices) {
+const deviceBannerState = { devices: [], pairing: null };
+
+function renderDeviceRequests(devices = deviceBannerState.devices) {
+	deviceBannerState.devices = devices;
 	deviceBanner.replaceChildren();
+	const pairing = deviceBannerState.pairing;
+	if (pairing?.locked) {
+		const row = document.createElement("div");
+		row.className = "device-request";
+		const text = document.createElement("span");
+		text.textContent = `기기 등록 요청이 ${pairing.failures}번 거절·만료되어 잠겼습니다. 새 기기를 등록하려면 잠금을 푸세요.`;
+		const unlock = document.createElement("button");
+		unlock.className = "btn ok";
+		unlock.textContent = "잠금 해제";
+		unlock.onclick = () => deviceAction("unlock", "", "POST").catch((err) => systemLine(`잠금 해제 실패: ${err.message}`, true));
+		row.append(text, unlock);
+		deviceBanner.append(row);
+	}
 	for (const d of devices.filter((x) => x.status === "pending")) {
 		const row = document.createElement("div");
 		row.className = "device-request";
@@ -635,7 +655,7 @@ function renderDeviceRequests(devices) {
 		text.textContent = `새 기기 접속 요청: ${d.name} · 확인 번호 `;
 		const code = document.createElement("b");
 		code.textContent = d.code;
-		text.append(code);
+		text.append(code, " · 30초 안에 승인하지 않으면 자동 거절");
 		const button = (label, cls, path) => {
 			const b = document.createElement("button");
 			b.className = `btn ${cls}`;

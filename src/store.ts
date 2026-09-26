@@ -82,6 +82,10 @@ export class Store {
 				height INTEGER,
 				updated_at TEXT NOT NULL
 			);
+			CREATE TABLE IF NOT EXISTS pairing_guard (
+				id INTEGER PRIMARY KEY CHECK (id = 1),
+				failures INTEGER NOT NULL
+			);
 		`);
 		const columns = this.db.query<{ name: string }, []>("PRAGMA table_info(conversations)").all();
 		if (!columns.some((c) => c.name === "omo_cursor")) this.db.exec("ALTER TABLE conversations ADD COLUMN omo_cursor TEXT");
@@ -182,6 +186,18 @@ export class Store {
 
 	listDevices(): DeviceRecord[] {
 		return this.db.query<DeviceRow, []>("SELECT * FROM devices ORDER BY created_at").all().map(toDevice);
+	}
+
+	getPairingFailures(): number {
+		return this.db.query<{ failures: number }, []>("SELECT failures FROM pairing_guard WHERE id = 1").get()?.failures ?? 0;
+	}
+
+	addPairingFailure(): void {
+		this.db.query("INSERT INTO pairing_guard (id, failures) VALUES (1, 1) ON CONFLICT(id) DO UPDATE SET failures = failures + 1").run();
+	}
+
+	resetPairingFailures(): void {
+		this.db.query("DELETE FROM pairing_guard").run();
 	}
 
 	setDeviceStatus(id: string, status: DeviceStatus): boolean {

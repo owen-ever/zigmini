@@ -2,7 +2,18 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { deviceCookie, deviceName, hashSecret, identifyDevice, newDeviceCredentials, publicDevice, readDeviceCookie } from "../../src/devices.ts";
+import {
+	deviceCookie,
+	deviceName,
+	hashSecret,
+	identifyDevice,
+	newDeviceCredentials,
+	PAIRING_TIMEOUT_MS,
+	pairingGate,
+	pairingMsLeft,
+	publicDevice,
+	readDeviceCookie,
+} from "../../src/devices.ts";
 import { Store } from "../../src/store.ts";
 
 const dirs: string[] = [];
@@ -44,6 +55,30 @@ test("a device is identified only with the right secret, and the secret hash nev
 	expect(Object.keys(publicDevice(device!))).not.toContain("secretHash");
 	store.deleteDevice(cred.id);
 	expect(identifyDevice(store, cookie)).toBeNull();
+});
+
+test("three failed or waiting pairing attempts close the gate until the Mac unlocks it", () => {
+	expect(pairingGate(0, 0)).toBe("open");
+	expect(pairingGate(2, 0)).toBe("open");
+	expect(pairingGate(1, 2)).toBe("busy");
+	expect(pairingGate(3, 0)).toBe("locked");
+
+	const dir = mkdtempSync(join(tmpdir(), "zgw-dev-"));
+	dirs.push(dir);
+	const store = new Store(dir);
+	for (let i = 0; i < 3; i++) store.addPairingFailure();
+	expect(new Store(dir).getPairingFailures()).toBe(3);
+	store.resetPairingFailures();
+	expect(store.getPairingFailures()).toBe(0);
+});
+
+test("a pairing request runs out after the timeout", () => {
+	const store = freshStore();
+	const { cred } = register(store);
+	const device = store.getDevice(cred.id)!;
+	const created = Date.parse(device.createdAt);
+	expect(pairingMsLeft(device, created + 1_000)).toBe(PAIRING_TIMEOUT_MS - 1_000);
+	expect(pairingMsLeft(device, created + PAIRING_TIMEOUT_MS)).toBe(0);
 });
 
 test("device names come from the user agent", () => {
