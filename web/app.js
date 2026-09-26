@@ -796,4 +796,61 @@ clapButton.onclick = async () => {
 };
 renderClapToggle();
 
+const MEMO_KEY = "zgw.memo";
+const memo = { box: $("memo"), text: $("memo-text"), button: $("toggle-memo") };
+
+function loadMemo() {
+	try {
+		return JSON.parse(localStorage.getItem(MEMO_KEY) ?? "{}");
+	} catch {
+		return {};
+	}
+}
+
+function saveMemo() {
+	localStorage.setItem(
+		MEMO_KEY,
+		JSON.stringify({ text: memo.text.value, width: memo.box.offsetWidth, height: memo.box.offsetHeight, open: !memo.box.hidden }),
+	);
+}
+
+function setMemoOpen(open) {
+	memo.box.hidden = !open;
+	memo.button.classList.toggle("on", open);
+	memo.button.setAttribute("aria-pressed", String(open));
+	if (open) memo.text.focus();
+	saveMemo();
+}
+
+{
+	const saved = loadMemo();
+	memo.text.value = typeof saved.text === "string" ? saved.text : "";
+	if (saved.width) memo.box.style.width = `${saved.width}px`;
+	if (saved.height) memo.box.style.height = `${saved.height}px`;
+	memo.box.hidden = !saved.open;
+	memo.button.classList.toggle("on", Boolean(saved.open));
+	memo.button.setAttribute("aria-pressed", String(Boolean(saved.open)));
+}
+memo.button.onclick = () => setMemoOpen(memo.box.hidden);
+memo.text.addEventListener("input", saveMemo);
+$("memo-resize").addEventListener("pointerdown", (ev) => {
+	ev.preventDefault();
+	const handle = ev.currentTarget;
+	handle.setPointerCapture(ev.pointerId);
+	const start = { x: ev.clientX, y: ev.clientY, w: memo.box.offsetWidth, h: memo.box.offsetHeight };
+	const move = (e) => {
+		memo.box.style.width = `${start.w + e.clientX - start.x}px`;
+		memo.box.style.height = `${start.h - (e.clientY - start.y)}px`;
+	};
+	const end = () => {
+		handle.removeEventListener("pointermove", move);
+		handle.removeEventListener("pointerup", end);
+		handle.removeEventListener("pointercancel", end);
+		saveMemo();
+	};
+	handle.addEventListener("pointermove", move);
+	handle.addEventListener("pointerup", end);
+	handle.addEventListener("pointercancel", end);
+});
+
 connect();

@@ -54,6 +54,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .text-btn.on { background: #248046; color: #fff; }
 .messages-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 0; }
+.memo { position: absolute; left: 16px; bottom: 8px; z-index: 5; width: 400px; height: 400px; min-width: 220px; min-height: 160px; max-width: calc(100% - 80px); max-height: calc(100% - 16px); display: flex; flex-direction: column; background: #2b2d31; border: 1px solid #4e5058; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
+.memo[hidden] { display: none; }
+.memo-head { padding: 8px 12px; font-size: 12px; font-weight: 700; color: var(--muted); border-bottom: 1px solid #1f2023; }
+.memo-text { flex: 1; min-height: 0; resize: none; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; line-height: 1.5; padding: 10px 12px; }
+.memo-resize { position: absolute; right: -1px; top: -1px; width: 16px; height: 16px; cursor: nesw-resize; border-top: 3px solid #6d6f78; border-right: 3px solid #6d6f78; border-top-right-radius: 8px; }
+.mic.on { background: #248046; }
 .scroll-nav { position: absolute; right: 20px; bottom: 12px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .nav-btn { width: 34px; height: 34px; border-radius: 50%; border: 1px solid #4e5058; background: rgba(43, 45, 49, 0.92); color: var(--text); font-size: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
 .nav-btn:hover:not(:disabled) { background: #404249; }
