@@ -33,7 +33,7 @@ const els = {
 
 function timeLabel(ts) {
 	const d = ts ? new Date(ts) : new Date();
-	return d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
+	return d.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 }
 
 const DEV_MAX_ROWS = 400;
@@ -680,7 +680,7 @@ async function listDevicesCommand(deleteIndex) {
 		return;
 	}
 	const status = { pending: "승인 대기", approved: "승인됨", denied: "거절됨" };
-	const when = (ts) => (ts ? new Date(ts).toLocaleString("ko-KR") : "접속 기록 없음");
+	const when = (ts) => (ts ? new Date(ts).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "medium", hourCycle: "h23" }) : "접속 기록 없음");
 	systemLine(devices.length ? `등록된 기기: ${devices.map((d, i) => `${i + 1}. ${d.name} · ${status[d.status] ?? d.status} · 마지막 접속 ${when(d.lastSeen)}`).join(" / ")}` : "등록된 기기가 없습니다.");
 }
 
