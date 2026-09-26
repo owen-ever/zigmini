@@ -24,6 +24,9 @@ import dev.zigmini.core.ChatState
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.PairingStatus
 import dev.zigmini.core.parseEnvelope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -103,6 +106,23 @@ class ScreensTest {
         rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
         rule.onNodeWithTag("interrupt").assertDoesNotExist()
         shoot("chat-answer")
+    }
+
+    @Test
+    fun recordingTapSendsAndCancelDiscards() {
+        val calls = mutableListOf<String>()
+        val idle = chat.apply(env("turn.completed", """{"status":"completed"}"""))
+        var state by mutableStateOf(UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = idle))
+        val actions = AppActions(pttStart = { calls += "start" }, pttStop = { calls += "stop" }, pttCancel = { calls += "cancel" })
+        rule.setContent { ZigTheme { ZigApp(state, actions) } }
+        rule.onNodeWithTag("ptt-cancel").assertDoesNotExist()
+        rule.onNodeWithTag("ptt").performClick()
+        state = state.copy(recording = true)
+        rule.onNodeWithTag("ptt-cancel").assertIsDisplayed()
+        shoot("recording")
+        rule.onNodeWithTag("ptt-cancel").performClick()
+        rule.onNodeWithTag("ptt").performClick()
+        assertEquals(listOf("start", "cancel", "stop"), calls)
     }
 
     @Test

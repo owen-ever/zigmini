@@ -34,6 +34,7 @@ class MainActivity : ComponentActivity() {
                 else askMic.launch(Manifest.permission.RECORD_AUDIO)
             },
             pttStop = model::stopRecording,
+            pttCancel = model::cancelRecording,
             dismissNotice = model::dismissNotice,
             loadOlder = model::loadOlder,
         )
