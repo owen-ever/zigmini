@@ -1,6 +1,17 @@
 import { expect, test } from "bun:test";
 // @ts-expect-error plain browser module without type declarations
-import { encodeWav, matchWake } from "../../web/wake.js";
+import { encodeWav, isCancelWord, isTripleHey, matchWake } from "../../web/wake.js";
+
+test("isTripleHey accepts three or more heys and nothing else", () => {
+	for (const t of ["헤이 헤이 헤이", "헤이헤이헤이.", "헤이, 헤이, 헤이!", "Hey hey hey", "헤이 해이 헤이 헤이"]) expect(isTripleHey(t)).toBe(true);
+	for (const t of ["헤이 헤이", "헤이 지그", "헤이 헤이 헤이 지그", "오늘 헤이 헤이 헤이"]) expect(isTripleHey(t)).toBe(false);
+});
+
+test("isCancelWord only matches a bare cancel word", () => {
+	expect(isCancelWord("취소.")).toBe(true);
+	expect(isCancelWord("그만!")).toBe(true);
+	expect(isCancelWord("취소하고 다시 해줘")).toBe(false);
+});
 
 test("matchWake accepts whisper spellings of the wake word and returns the rest as the command", () => {
 	expect(matchWake("헤이 지그, 오늘 일정 알려줘.")).toEqual({ command: "오늘 일정 알려줘." });

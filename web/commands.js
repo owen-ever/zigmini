@@ -7,11 +7,13 @@ const ON = new Set(["on", "켜", "켜줘", "켜기", "켜라", "켜주세요", "
 const OFF = new Set(["off", "꺼", "꺼줘", "끄기", "꺼라", "꺼주세요", "비활성화", "비활성화해", "비활성화해줘", "비활성화해주세요", "비활성화시켜", "비활성화시켜줘"]);
 const STATUS = new Set(["/옵션", "/options", "옵션", "옵션상태"]);
 const READ_FULL = new Set(["/read", "전체읽어줘", "전체읽어", "전체다읽어줘", "전부읽어줘", "다읽어줘", "전체읽어주세요", "전체듣기"]);
+const CLOSE_EARS = new Set(["귀닫아", "귀닫아줘", "귀좀닫아", "귀좀닫아줘", "귀닫아라"]);
 
 export function parseOptionCommand(text) {
 	const s = text.toLowerCase().replace(/[\s.!?~,]/g, "");
 	if (STATUS.has(s)) return { kind: "status" };
 	if (READ_FULL.has(s)) return { kind: "readFull" };
+	if (CLOSE_EARS.has(s)) return { kind: "set", option: "wake", value: false };
 	for (const { option, names } of TARGETS) {
 		const name = names.find((n) => s.startsWith(n));
 		if (!name) continue;

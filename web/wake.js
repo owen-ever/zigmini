@@ -7,6 +7,17 @@ export function matchWake(text) {
 	return { command: text.slice(m.index + m[0].length).trim() };
 }
 
+const TRIPLE_HEY_RE = /^[\s,.!?~-]*(?:(?:헤이|해이|헤의|해의|에이|hey)[\s,.!?~-]*){3,}$/i;
+const CANCEL_RE = /^[\s,.!?~-]*(?:취소|그만|아니야|아니|멈춰)[\s,.!?~-]*$/;
+
+export function isTripleHey(text) {
+	return TRIPLE_HEY_RE.test(text);
+}
+
+export function isCancelWord(text) {
+	return CANCEL_RE.test(text);
+}
+
 export function encodeWav(samples, sampleRate) {
 	const buffer = new ArrayBuffer(44 + samples.length * 2);
 	const view = new DataView(buffer);
