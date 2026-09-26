@@ -8,7 +8,24 @@ import kotlin.test.assertTrue
 private fun env(type: String, data: String, conv: String = MAIN_CONV) =
     parseEnvelope("""{"v":1,"id":"x","ts":"2026-09-26T06:00:00.000Z","conv":"$conv","type":"$type","data":$data}""")!!
 
+private fun stored(seq: Int, type: String, data: String) =
+    parseEnvelope("""{"v":1,"id":"h$seq","seq":$seq,"ts":"2026-09-26T06:00:00.000Z","conv":"$MAIN_CONV","type":"$type","data":$data}""")!!
+
 class ChatStateTest {
+    @Test
+    fun olderPagesKeepItemKeysStableAndAStreamingAnswer() {
+        val newer = listOf(stored(11, "message.user", """{"text":"둘"}"""), stored(12, "notice", """{"message":"n"}"""))
+        val older = listOf(stored(9, "message.user", """{"text":"하나"}"""), stored(10, "message.final", """{"itemId":"m1","text":"답"}"""))
+        val live = ChatState().withHistory(newer).apply(env("message.delta", """{"itemId":"m2","delta":"스트리밍"}"""))
+        val merged = live.rebuiltFrom(older + newer)
+        assertEquals(listOf("u9", "m1", "u11", "n12", "m2"), merged.items.map { it.key })
+        assertEquals(live.items.map { it.key }, merged.items.takeLast(3).map { it.key })
+        assertEquals("""{"type":"history.get","conv":"main","before":9,"limit":100}""", ClientMessages.historyGet(MAIN_CONV, before = 9, limit = 100))
+        val page = parseEnvelope("""{"type":"history","conv":"main","data":{"conv":"main","mode":"before","hasMore":false,"events":[{"seq":3,"type":"notice","conv":"main","ts":"","data":{}}]}}""")!!.historyPage()
+        assertEquals(HistoryPage("main", "before", page.events, hasMore = false, reset = false), page)
+        assertEquals(3L, page.events.single().seq)
+    }
+
     @Test
     fun historyRebuildsMessagesCardsAndRunningState() {
         val s = ChatState().withHistory(

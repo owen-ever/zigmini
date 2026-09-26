@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
             },
             pttStop = model::stopRecording,
             dismissNotice = model::dismissNotice,
+            loadOlder = model::loadOlder,
         )
         setContent {
             ZigTheme {

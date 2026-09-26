@@ -13,7 +13,8 @@ import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewayException
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.PairingStatus
-import dev.zigmini.core.historyEvents
+import dev.zigmini.core.HistoryPage
+import dev.zigmini.core.historyPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,6 +45,8 @@ data class UiState(
     val recording: Boolean = false,
     val voiceBusy: Boolean = false,
     val notice: String? = null,
+    val hasOlder: Boolean = false,
+    val loadingOlder: Boolean = false,
 )
 
 class AppModel(app: Application) : AndroidViewModel(app) {
@@ -51,6 +54,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private val secrets = SecretStore(app)
     private val recorder = PushToTalk(app)
     private val player = ReplyPlayer(app)
+    private var loaded: List<Envelope> = emptyList()
+    private var newest = 0L
     private val memoClientId = "android-${UUID.randomUUID()}"
     private val userAgent = "zigmini-android/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE}; ${Build.MODEL})"
 
@@ -177,13 +182,19 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     private fun stopChat() {
         socket?.stop()
         socket = null
+        loaded = emptyList()
+        newest = 0
         player.stop()
     }
 
     private fun onSocketState(state: GatewaySocket.State) {
         _ui.update { it.copy(connection = state) }
         when (state) {
-            GatewaySocket.State.OPEN -> socket?.send(ClientMessages.historyGet(_ui.value.chat.conv))
+            GatewaySocket.State.OPEN -> {
+                _ui.update { it.copy(loadingOlder = false) }
+                val conv = _ui.value.chat.conv
+                socket?.send(if (newest > 0) ClientMessages.historyGet(conv, after = newest) else ClientMessages.historyGet(conv, limit = HISTORY_PAGE))
+            }
             GatewaySocket.State.UNAUTHORIZED -> {
                 stopChat()
                 credential = null
@@ -196,17 +207,50 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private fun handleEnvelope(e: Envelope) {
         when (e.type) {
-            "history" -> if (e.str("conv") == _ui.value.chat.conv) _ui.update { it.copy(chat = it.chat.withHistory(e.historyEvents())) }
+            "history" -> if (e.str("conv") == _ui.value.chat.conv) applyHistory(e.historyPage())
             "memo.updated" -> if (e.str("clientId") != memoClientId && memoSave?.isActive != true) {
                 _ui.update { it.copy(memoText = e.str("text").orEmpty()) }
             }
             else -> {
+                val seq = e.seq
+                if (seq != null && e.conv == _ui.value.chat.conv) {
+                    if (seq <= newest) return
+                    newest = seq
+                    loaded = loaded + e
+                }
                 val before = _ui.value.chat
                 val after = before.apply(e)
                 _ui.update { it.copy(chat = after) }
                 if (e.type == "turn.completed" && e.conv == before.conv && _ui.value.ttsEnabled) after.lastAnswer?.let(::speakSummary)
             }
         }
+    }
+
+    private fun applyHistory(page: HistoryPage) {
+        when (page.mode) {
+            "before" -> {
+                loaded = page.events + loaded
+                _ui.update { it.copy(chat = it.chat.rebuiltFrom(loaded), hasOlder = page.hasMore == true, loadingOlder = false) }
+            }
+            "after" -> {
+                val missed = page.events.filter { (it.seq ?: 0) > newest }
+                loaded = loaded + missed
+                newest = maxOf(newest, missed.maxOfOrNull { it.seq ?: 0 } ?: 0)
+                _ui.update { it.copy(chat = missed.fold(it.chat) { chat, ev -> chat.apply(ev, fromHistory = true) }) }
+            }
+            else -> {
+                loaded = page.events
+                newest = page.events.maxOfOrNull { it.seq ?: 0 } ?: 0
+                _ui.update { it.copy(chat = it.chat.withHistory(page.events), hasOlder = page.hasMore == true, loadingOlder = false) }
+            }
+        }
+    }
+
+    fun loadOlder() {
+        val state = _ui.value
+        val oldest = loaded.firstOrNull()?.seq ?: return
+        if (!state.hasOlder || state.loadingOlder) return
+        if (socket?.send(ClientMessages.historyGet(state.chat.conv, before = oldest, limit = HISTORY_PAGE)) == true) _ui.update { it.copy(loadingOlder = true) }
     }
 
     fun sendText(text: String): Boolean {
@@ -296,6 +340,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         const val KEY_SERVER = "server"
         const val KEY_TTS = "tts"
         const val POLL_MS = 2_000L
+        const val HISTORY_PAGE = 100
         const val MEMO_DEBOUNCE_MS = 600L
     }
 }

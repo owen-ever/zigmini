@@ -25,7 +25,7 @@ val GatewayJson = Json {
 }
 
 /** One server frame: `{v, id, ts, conv, type, data}` (gateway src/protocol.ts). */
-data class Envelope(val type: String, val conv: String, val ts: String, val data: JsonElement) {
+data class Envelope(val type: String, val conv: String, val ts: String, val data: JsonElement, val seq: Long? = null) {
     val obj: JsonObject get() = data as? JsonObject ?: JsonObject(emptyMap())
 
     fun str(key: String): String? = obj.str(key)
@@ -36,12 +36,18 @@ fun parseEnvelope(text: String): Envelope? =
 
 fun envelopeOf(root: JsonObject): Envelope? {
     val type = root.str("type") ?: return null
-    return Envelope(type, root.str("conv") ?: "*", root.str("ts") ?: "", root["data"] ?: JsonNull)
+    return Envelope(type, root.str("conv") ?: "*", root.str("ts") ?: "", root["data"] ?: JsonNull, root.long("seq"))
 }
 
 /** The stored frames inside a `history` reply (`data.events`). */
 fun Envelope.historyEvents(): List<Envelope> =
     (obj["events"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? JsonObject)?.let(::envelopeOf) }.orEmpty()
+
+/** A `history` reply: the newest page, an older page (`before`) or the events missed since a reconnect (`after`). */
+data class HistoryPage(val conv: String, val mode: String, val events: List<Envelope>, val hasMore: Boolean?, val reset: Boolean)
+
+fun Envelope.historyPage(): HistoryPage =
+    HistoryPage(str("conv") ?: conv, str("mode") ?: "latest", historyEvents(), obj.bool("hasMore"), obj.bool("reset") ?: false)
 
 internal fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
@@ -134,7 +140,12 @@ object ClientMessages {
         put("data", buildJsonObject { put("client", CLIENT); put("version", version) })
     }
 
-    fun historyGet(conv: String): String = frame("history.get") { put("conv", conv) }
+    fun historyGet(conv: String, before: Long? = null, after: Long? = null, limit: Int? = null): String = frame("history.get") {
+        put("conv", conv)
+        before?.let { put("before", it) }
+        after?.let { put("after", it) }
+        limit?.let { put("limit", it) }
+    }
 
     fun text(conv: String, text: String): String = frame("input.text") {
         put("conv", conv)

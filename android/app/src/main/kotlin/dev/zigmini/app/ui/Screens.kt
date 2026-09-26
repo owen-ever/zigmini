@@ -81,6 +81,7 @@ class AppActions(
     val pttStart: () -> Unit = {},
     val pttStop: () -> Unit = {},
     val dismissNotice: () -> Unit = {},
+    val loadOlder: () -> Unit = {},
 )
 
 @Composable
@@ -177,7 +178,7 @@ fun ChatScreen(state: UiState, actions: AppActions) {
     Column(Modifier.fillMaxSize()) {
         ChatHeader(state, actions)
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            MessageList(state.chat.items, actions)
+            MessageList(state.chat.items, state.hasOlder, actions)
             if (state.memoOpen) {
                 Box(
                     Modifier.matchParentSize().testTag("memo-scrim").pointerInput(Unit) {
@@ -228,7 +229,7 @@ private fun ChatHeader(state: UiState, actions: AppActions) {
 }
 
 @Composable
-private fun MessageList(items: List<ChatItem>, actions: AppActions) {
+private fun MessageList(items: List<ChatItem>, hasOlder: Boolean, actions: AppActions) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val last = items.lastOrNull()
@@ -239,6 +240,10 @@ private fun MessageList(items: List<ChatItem>, actions: AppActions) {
         val visible = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
         if (!shownOnce || visible >= items.size - 3 || visible < 0) list.toBottom(items.size)
         shownOnce = true
+    }
+    val nearTop by remember { derivedStateOf { list.firstVisibleItemIndex <= 2 } }
+    LaunchedEffect(nearTop, hasOlder, items.size, shownOnce) {
+        if (nearTop && hasOlder && shownOnce) actions.loadOlder()
     }
     val canUp by remember { derivedStateOf { list.canScrollBackward } }
     val canDown by remember { derivedStateOf { list.canScrollForward } }
