@@ -4,7 +4,9 @@ services:
     image: zigmini-gateway:dev
     ports:
       - "127.0.0.1:${ZGW_WEB_PORT:-8700}:8700"
+      - "${ZGW_LAN_BIND:-0.0.0.0}:${ZGW_LAN_PORT:-8701}:8701"
     environment:
+      ZGW_LAN_PORT: 8701
       ZGW_OMO_URL: ws://host.docker.internal:${ZGW_OMO_PORT:-18990}
       ZGW_OMO_TOKEN_FILE: /run/secrets/omo-ws-token
       ZGW_OMO_CWD: ${ZGW_OMO_CWD:-${HOME}}

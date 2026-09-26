@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 import { join, normalize } from "node:path";
-import type { ServerWebSocket } from "bun";
+import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
 import { DialogGate } from "./approvals.ts";
+import { deviceCookie, deviceName, hashSecret, identifyDevice, MAX_PENDING_DEVICES, newDeviceCredentials, publicDevice } from "./devices.ts";
 import { loadConfig } from "./config.ts";
 import { Hub } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
@@ -59,7 +60,11 @@ function envelope(type: string, data: unknown, conv = "*"): string {
 	return JSON.stringify({ v: PROTOCOL_VERSION, id: `s${Date.now().toString(36)}`, ts: new Date().toISOString(), conv, type, data });
 }
 
-async function handleClient(ws: ServerWebSocket<unknown>, raw: string): Promise<void> {
+type Conn = { trusted: boolean; deviceId: string | null };
+const TRUSTED_TOPIC = "trusted";
+const deviceSockets = new Map<string, Set<ServerWebSocket<Conn>>>();
+
+async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<void> {
 	let msg: ClientMessage;
 	try {
 		msg = JSON.parse(raw);
@@ -70,6 +75,7 @@ async function handleClient(ws: ServerWebSocket<unknown>, raw: string): Promise<
 	switch (msg.type) {
 		case "hello":
 			ws.send(envelope("state.snapshot", hub.snapshot()));
+			if (ws.data.trusted) ws.send(envelope("device.list", store.listDevices().map(publicDevice)));
 			return;
 		case "history.get":
 			ws.send(envelope("history", { conv: msg.conv, events: hub.history(msg.conv) }, msg.conv));
@@ -99,116 +105,190 @@ async function serveStatic(pathname: string): Promise<Response> {
 	return (await file.exists()) ? new Response(file, { headers: { "cache-control": "no-cache" } }) : new Response("not found", { status: 404 });
 }
 
-const server = Bun.serve({
-	port: config.port,
-	hostname: config.host,
-	async fetch(req, srv) {
-		const url = new URL(req.url);
-		if (url.pathname === "/ws") {
-			return srv.upgrade(req) ? undefined : new Response("upgrade failed", { status: 400 });
+function publishDevices(): void {
+	trustedServer.publish(TRUSTED_TOPIC, envelope("device.list", store.listDevices().map(publicDevice)));
+}
+
+function deviceStatus(req: Request, trusted: boolean): Response {
+	if (trusted) return Response.json({ state: "trusted" });
+	const device = identifyDevice(store, req.headers.get("cookie"));
+	return Response.json(device ? { state: device.status, code: device.code, name: device.name } : { state: "none" });
+}
+
+function deviceRequest(req: Request): Response {
+	const existing = identifyDevice(store, req.headers.get("cookie"));
+	if (existing && existing.status !== "denied") return Response.json({ state: existing.status, code: existing.code, name: existing.name });
+	if (existing) store.deleteDevice(existing.id);
+	if (store.listDevices().filter((d) => d.status === "pending").length >= MAX_PENDING_DEVICES) {
+		return Response.json({ error: "too_many_pending" }, { status: 429 });
+	}
+	const cred = newDeviceCredentials();
+	const device = store.createDevice({ id: cred.id, name: deviceName(req.headers.get("user-agent")), secretHash: hashSecret(cred.secret), code: cred.code });
+	publishDevices();
+	return Response.json({ state: "pending", code: device.code, name: device.name }, { headers: { "set-cookie": deviceCookie(cred.id, cred.secret) } });
+}
+
+function deviceAdmin(req: Request, url: URL): Response {
+	if (url.pathname === "/api/devices" && req.method === "GET") return Response.json(store.listDevices().map(publicDevice));
+	const m = /^\/api\/devices\/([0-9a-f]{16})(?:\/(approve|deny))?$/.exec(url.pathname);
+	if (!m) return Response.json({ error: "not_found" }, { status: 404 });
+	const id = m[1] as string;
+	const action = m[2];
+	let changed: boolean;
+	if (action && req.method === "POST") changed = store.setDeviceStatus(id, action === "approve" ? "approved" : "denied");
+	else if (!action && req.method === "DELETE") changed = store.deleteDevice(id);
+	else return Response.json({ error: "method_not_allowed" }, { status: 405 });
+	if (!changed) return Response.json({ error: "unknown_device" }, { status: 404 });
+	if (action !== "approve") for (const ws of deviceSockets.get(id) ?? []) ws.close(4401, "device revoked");
+	publishDevices();
+	return Response.json({ ok: true });
+}
+
+async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
+	const url = new URL(req.url);
+	let deviceId: string | null = null;
+	if (url.pathname === "/api/device/status") return deviceStatus(req, trusted);
+	if (trusted) {
+		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
+	} else {
+		if (url.pathname === "/api/device/request" && req.method === "POST") return deviceRequest(req);
+		if (url.pathname.startsWith("/api/devices")) return Response.json({ error: "forbidden" }, { status: 403 });
+		if (url.pathname === "/ws" || url.pathname.startsWith("/api/")) {
+			const device = identifyDevice(store, req.headers.get("cookie"));
+			if (device?.status !== "approved") return Response.json({ error: "device_not_approved" }, { status: 401 });
+			deviceId = device.id;
 		}
-		if (url.pathname === "/api/health") {
-			return Response.json({ ok: true, omo: omo.currentStatus, stt: stt.name, tts: tts.name });
+	}
+	if (url.pathname === "/ws") {
+		return srv.upgrade(req, { data: { trusted, deviceId } }) ? undefined : new Response("upgrade failed", { status: 400 });
+	}
+	return routeApi(req, url);
+}
+
+async function routeApi(req: Request, url: URL): Promise<Response> {
+	if (url.pathname === "/api/health") {
+		return Response.json({ ok: true, omo: omo.currentStatus, stt: stt.name, tts: tts.name });
+	}
+	if (url.pathname === "/api/memo" && req.method === "GET") {
+		return Response.json(store.getMemo());
+	}
+	if (url.pathname === "/api/memo" && req.method === "PUT") {
+		const body = ((await req.json().catch(() => null)) ?? {}) as { text?: unknown; width?: unknown; height?: unknown; clientId?: unknown };
+		const patch: { text?: string; width?: number; height?: number } = {};
+		if (typeof body?.text === "string") patch.text = body.text;
+		for (const key of ["width", "height"] as const) {
+			const v = body?.[key];
+			if (typeof v === "number" && Number.isFinite(v)) patch[key] = Math.round(Math.min(Math.max(v, 100), 4000));
 		}
-		if (url.pathname === "/api/memo" && req.method === "GET") {
-			return Response.json(store.getMemo());
+		if (Object.keys(patch).length === 0) return Response.json({ error: "nothing_to_save" }, { status: 400 });
+		if ((patch.text?.length ?? 0) > MEMO_MAX_CHARS) return Response.json({ error: "memo_too_long" }, { status: 413 });
+		const saved = store.setMemo(patch);
+		publish({
+			v: PROTOCOL_VERSION,
+			id: `s${Date.now().toString(36)}`,
+			ts: saved.updatedAt,
+			conv: "*",
+			type: "memo.updated",
+			data: { ...saved, clientId: typeof body.clientId === "string" ? body.clientId : null },
+		});
+		return Response.json(saved);
+	}
+	if (url.pathname === "/api/tts/summary" && req.method === "POST") {
+		const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
+		const text = typeof body?.text === "string" ? body.text.trim() : "";
+		if (!text) return Response.json({ error: "text_missing" }, { status: 400 });
+		try {
+			return Response.json({ summary: await summarizer.summarize(text) });
+		} catch (error) {
+			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
 		}
-		if (url.pathname === "/api/memo" && req.method === "PUT") {
-			const body = ((await req.json().catch(() => null)) ?? {}) as { text?: unknown; width?: unknown; height?: unknown; clientId?: unknown };
-			const patch: { text?: string; width?: number; height?: number } = {};
-			if (typeof body?.text === "string") patch.text = body.text;
-			for (const key of ["width", "height"] as const) {
-				const v = body?.[key];
-				if (typeof v === "number" && Number.isFinite(v)) patch[key] = Math.round(Math.min(Math.max(v, 100), 4000));
-			}
-			if (Object.keys(patch).length === 0) return Response.json({ error: "nothing_to_save" }, { status: 400 });
-			if ((patch.text?.length ?? 0) > MEMO_MAX_CHARS) return Response.json({ error: "memo_too_long" }, { status: 413 });
-			const saved = store.setMemo(patch);
-			publish({
-				v: PROTOCOL_VERSION,
-				id: `s${Date.now().toString(36)}`,
-				ts: saved.updatedAt,
-				conv: "*",
-				type: "memo.updated",
-				data: { ...saved, clientId: typeof body.clientId === "string" ? body.clientId : null },
-			});
-			return Response.json(saved);
+	}
+	if (url.pathname === "/api/tts/chunks" && req.method === "POST") {
+		const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
+		const text = typeof body?.text === "string" ? speakableText(body.text) : "";
+		return Response.json({ chunks: splitForTts(text, 200, 40) });
+	}
+	if (url.pathname === "/api/tts" && req.method === "POST") {
+		const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
+		const text = typeof body?.text === "string" ? speakableText(body.text) : "";
+		if (!text) return Response.json({ error: "text_missing" }, { status: 400 });
+		try {
+			const audio = await tts.synthesize(text);
+			return new Response(audio.body, { headers: { "content-type": audio.contentType } });
+		} catch (error) {
+			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
 		}
-		if (url.pathname === "/api/tts/summary" && req.method === "POST") {
-			const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
-			const text = typeof body?.text === "string" ? body.text.trim() : "";
-			if (!text) return Response.json({ error: "text_missing" }, { status: 400 });
-			try {
-				return Response.json({ summary: await summarizer.summarize(text) });
-			} catch (error) {
-				return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
-			}
+	}
+	if (url.pathname === "/api/transcribe" && req.method === "POST") {
+		const form = await req.formData();
+		const audio = form.get("audio");
+		if (!(audio instanceof Blob)) return Response.json({ error: "audio_missing" }, { status: 400 });
+		const prompt = form.get("prompt");
+		try {
+			const filename = audio instanceof File && audio.name ? audio.name : "voice.wav";
+			const text = await stt.transcribe(audio, { language: config.sttLanguage, filename, prompt: typeof prompt === "string" ? prompt : undefined });
+			console.log(`transcribe: ${JSON.stringify(text)}`);
+			return Response.json({ text });
+		} catch (error) {
+			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
 		}
-		if (url.pathname === "/api/tts/chunks" && req.method === "POST") {
-			const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
-			const text = typeof body?.text === "string" ? speakableText(body.text) : "";
-			return Response.json({ chunks: splitForTts(text, 200, 40) });
+	}
+	if (url.pathname === "/api/voice" && req.method === "POST") {
+		const conv = url.searchParams.get("conv") ?? "main";
+		const form = await req.formData();
+		const audio = form.get("audio");
+		if (!(audio instanceof Blob)) return Response.json({ error: "audio_missing" }, { status: 400 });
+		try {
+			const name = audio instanceof File && audio.name ? audio.name : "voice.webm";
+			const text = await hub.sendVoice(conv, audio, name, { ...WEB_SOURCE, device: "browser-mic" });
+			return Response.json({ text });
+		} catch (error) {
+			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
 		}
-		if (url.pathname === "/api/tts" && req.method === "POST") {
-			const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
-			const text = typeof body?.text === "string" ? speakableText(body.text) : "";
-			if (!text) return Response.json({ error: "text_missing" }, { status: 400 });
-			try {
-				const audio = await tts.synthesize(text);
-				return new Response(audio.body, { headers: { "content-type": audio.contentType } });
-			} catch (error) {
-				return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
-			}
+	}
+	return serveStatic(url.pathname);
+}
+
+const websocket: WebSocketHandler<Conn> = {
+	open(ws) {
+		ws.subscribe(TOPIC);
+		if (ws.data.trusted) ws.subscribe(TRUSTED_TOPIC);
+		const id = ws.data.deviceId;
+		if (id) {
+			store.touchDevice(id);
+			const set = deviceSockets.get(id) ?? new Set();
+			set.add(ws);
+			deviceSockets.set(id, set);
 		}
-		if (url.pathname === "/api/transcribe" && req.method === "POST") {
-			const form = await req.formData();
-			const audio = form.get("audio");
-			if (!(audio instanceof Blob)) return Response.json({ error: "audio_missing" }, { status: 400 });
-			const prompt = form.get("prompt");
-			try {
-				const filename = audio instanceof File && audio.name ? audio.name : "voice.wav";
-				const text = await stt.transcribe(audio, { language: config.sttLanguage, filename, prompt: typeof prompt === "string" ? prompt : undefined });
-				console.log(`transcribe: ${JSON.stringify(text)}`);
-				return Response.json({ text });
-			} catch (error) {
-				return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
-			}
-		}
-		if (url.pathname === "/api/voice" && req.method === "POST") {
-			const conv = url.searchParams.get("conv") ?? "main";
-			const form = await req.formData();
-			const audio = form.get("audio");
-			if (!(audio instanceof Blob)) return Response.json({ error: "audio_missing" }, { status: 400 });
-			try {
-				const name = audio instanceof File && audio.name ? audio.name : "voice.webm";
-				const text = await hub.sendVoice(conv, audio, name, { ...WEB_SOURCE, device: "browser-mic" });
-				return Response.json({ text });
-			} catch (error) {
-				return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
-			}
-		}
-		return serveStatic(url.pathname);
 	},
-	websocket: {
-		open(ws) {
-			ws.subscribe(TOPIC);
-		},
-		message(ws, message) {
-			void handleClient(ws, String(message));
-		},
+	message(ws, message) {
+		void handleClient(ws, String(message));
 	},
-});
+	close(ws) {
+		if (ws.data.deviceId) deviceSockets.get(ws.data.deviceId)?.delete(ws);
+	},
+};
+
+const trustedServer = Bun.serve<Conn>({ port: config.port, hostname: config.host, fetch: (req, srv) => handle(req, srv, true), websocket });
+const lanServer = config.lanPort
+	? Bun.serve<Conn>({ port: config.lanPort, hostname: config.lanHost, fetch: (req, srv) => handle(req, srv, false), websocket })
+	: null;
 
 publish = (e) => {
-	server.publish(TOPIC, JSON.stringify(e));
+	const text = JSON.stringify(e);
+	trustedServer.publish(TOPIC, text);
+	lanServer?.publish(TOPIC, text);
 };
 
 omo.start();
-console.log(`zigmini-gateway listening on http://${config.host}:${config.port} (omo ${config.omoUrl})`);
+console.log(
+	`zigmini-gateway listening on http://${config.host}:${config.port}${lanServer ? ` and device-login LAN http://${config.lanHost}:${config.lanPort}` : ""} (omo ${config.omoUrl})`,
+);
 
 function shutdown(): void {
 	omo.stop();
-	server.stop();
+	trustedServer.stop();
+	lanServer?.stop();
 	store.close();
 	process.exit(0);
 }
