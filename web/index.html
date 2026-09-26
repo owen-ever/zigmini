@@ -48,6 +48,11 @@
     </header>
     <div class="messages-wrap">
       <section class="messages" id="messages" aria-live="polite"></section>
+      <div class="memo" id="memo" hidden>
+        <div class="memo-head">프롬프트 메모</div>
+        <textarea class="memo-text" id="memo-text" placeholder="자주 쓰는 프롬프트나 메모를 적어 두세요. 자동 저장됩니다." spellcheck="false"></textarea>
+        <div class="memo-resize" id="memo-resize" title="드래그해서 크기 조절"></div>
+      </div>
       <div class="scroll-nav">
         <button type="button" class="nav-btn" id="nav-prev" title="이전 내 메시지로" aria-label="이전 내 메시지로">▲</button>
         <button type="button" class="nav-btn" id="nav-next" title="다음 내 메시지로" aria-label="다음 내 메시지로">▼</button>
@@ -55,6 +60,7 @@
       </div>
     </div>
     <form class="composer" id="composer">
+      <button type="button" class="mic" id="toggle-memo" title="프롬프트 메모장 열기/닫기" aria-pressed="false">메모</button>
       <button type="button" class="mic" id="mic" title="누르고 말하기 (다시 누르면 전송)">마이크</button>
       <textarea id="input" rows="1" placeholder="메시지 보내기" title="Enter 전송, Shift+Enter 줄바꿈"></textarea>
       <button type="submit" class="send" id="send">전송</button>
