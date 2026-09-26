@@ -18,6 +18,32 @@ export interface Memo {
 	updatedAt: string | null;
 }
 
+export type DeviceStatus = "pending" | "approved" | "denied";
+
+export interface DeviceRecord {
+	id: string;
+	name: string;
+	secretHash: string;
+	code: string;
+	status: DeviceStatus;
+	createdAt: string;
+	lastSeen: string | null;
+}
+
+interface DeviceRow {
+	id: string;
+	name: string;
+	secret_hash: string;
+	code: string;
+	status: DeviceStatus;
+	created_at: string;
+	last_seen: string | null;
+}
+
+function toDevice(r: DeviceRow): DeviceRecord {
+	return { id: r.id, name: r.name, secretHash: r.secret_hash, code: r.code, status: r.status, createdAt: r.created_at, lastSeen: r.last_seen };
+}
+
 export class Store {
 	private readonly db: Database;
 
@@ -40,6 +66,15 @@ export class Store {
 				ts TEXT NOT NULL
 			);
 			CREATE INDEX IF NOT EXISTS events_conv ON events(conv, seq);
+			CREATE TABLE IF NOT EXISTS devices (
+				id TEXT PRIMARY KEY,
+				name TEXT NOT NULL,
+				secret_hash TEXT NOT NULL,
+				code TEXT NOT NULL,
+				status TEXT NOT NULL,
+				created_at TEXT NOT NULL,
+				last_seen TEXT
+			);
 			CREATE TABLE IF NOT EXISTS memo (
 				id INTEGER PRIMARY KEY CHECK (id = 1),
 				text TEXT NOT NULL,
@@ -129,6 +164,36 @@ export class Store {
 			)
 			.run(next.text, next.width, next.height, next.updatedAt);
 		return next;
+	}
+
+	createDevice(device: { id: string; name: string; secretHash: string; code: string }): DeviceRecord {
+		this.db
+			.query("INSERT INTO devices (id, name, secret_hash, code, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)")
+			.run(device.id, device.name, device.secretHash, device.code, new Date().toISOString());
+		const created = this.getDevice(device.id);
+		if (!created) throw new Error(`device_create_failed:${device.id}`);
+		return created;
+	}
+
+	getDevice(id: string): DeviceRecord | null {
+		const row = this.db.query<DeviceRow, [string]>("SELECT * FROM devices WHERE id = ?").get(id);
+		return row ? toDevice(row) : null;
+	}
+
+	listDevices(): DeviceRecord[] {
+		return this.db.query<DeviceRow, []>("SELECT * FROM devices ORDER BY created_at").all().map(toDevice);
+	}
+
+	setDeviceStatus(id: string, status: DeviceStatus): boolean {
+		return this.db.query("UPDATE devices SET status = ? WHERE id = ?").run(status, id).changes > 0;
+	}
+
+	deleteDevice(id: string): boolean {
+		return this.db.query("DELETE FROM devices WHERE id = ?").run(id).changes > 0;
+	}
+
+	touchDevice(id: string): void {
+		this.db.query("UPDATE devices SET last_seen = ? WHERE id = ?").run(new Date().toISOString(), id);
 	}
 
 	snapshotTo(path: string): void {

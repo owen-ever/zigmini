@@ -1,6 +1,8 @@
 export interface GatewayConfig {
 	port: number;
 	host: string;
+	lanPort: number;
+	lanHost: string;
 	dataDir: string;
 	webDir: string;
 	omoUrl: string;
@@ -31,6 +33,8 @@ export function loadConfig(): GatewayConfig {
 	return {
 		port: Number(env("ZGW_PORT", "8700")),
 		host: env("ZGW_HOST", "127.0.0.1"),
+		lanPort: Number(env("ZGW_LAN_PORT", "0")),
+		lanHost: env("ZGW_LAN_HOST", "0.0.0.0"),
 		dataDir: env("ZGW_DATA_DIR", "./data"),
 		webDir: env("ZGW_WEB_DIR", new URL("../web", import.meta.url).pathname),
 		omoUrl: env("ZGW_OMO_URL", "ws://127.0.0.1:18990"),

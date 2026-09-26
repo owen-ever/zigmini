@@ -14,6 +14,9 @@ export function parseOptionCommand(text) {
 	if (STATUS.has(s)) return { kind: "status" };
 	if (READ_FULL.has(s)) return { kind: "readFull" };
 	if (CLOSE_EARS.has(s)) return { kind: "set", option: "wake", value: false };
+	if (s === "/기기" || s === "기기목록") return { kind: "devices" };
+	const del = /^\/기기(?:삭제|지워|지워줘)(\d+)$/.exec(s);
+	if (del) return { kind: "deviceDelete", index: Number(del[1]) };
 	for (const { option, names } of TARGETS) {
 		const name = names.find((n) => s.startsWith(n));
 		if (!name) continue;

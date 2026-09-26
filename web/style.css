@@ -118,6 +118,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .mic, .send { border: 0; border-radius: 6px; padding: 6px 12px; background: #4e5058; color: #fff; font-size: 13px; font-weight: 600; }
 .send { background: var(--accent); }
 .send.counting { background: var(--warn); color: #111; }
+.no-mic #mic, .no-mic #toggle-wake, .no-mic #toggle-clap { display: none; }
+.device-requests:empty { display: none; }
+.device-request { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #3a2f12; border-bottom: 1px solid var(--warn); font-size: 14px; }
+.device-request span { flex: 1; }
+.device-request b { color: var(--warn); font-size: 16px; letter-spacing: 0.1em; }
+.pairing { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: var(--bg-chat); }
+.pairing-card { max-width: 360px; text-align: center; }
+.pairing-logo { width: 56px; height: 56px; margin: 0 auto 16px; border-radius: 18px; background: var(--accent); display: grid; place-items: center; font-weight: 800; font-size: 24px; }
+.pairing-card h1 { font-size: 20px; margin: 0 0 8px; }
+.pairing-msg { color: var(--muted); line-height: 1.5; }
+.pairing-code { margin: 20px 0; font-size: 44px; font-weight: 800; letter-spacing: 0.2em; color: var(--warn); }
+.pairing-btn { padding: 10px 20px; font-size: 15px; }
 .stop { border: 0; border-radius: 6px; padding: 6px 12px; background: var(--danger); color: #fff; font-size: 13px; font-weight: 600; }
 .mic.recording { background: var(--danger); }
 .mic.busy { background: var(--warn); color: #111; }

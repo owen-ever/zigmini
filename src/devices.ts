@@ -1,0 +1,54 @@
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import type { DeviceRecord, Store } from "./store.ts";
+
+export const DEVICE_COOKIE = "zgw_device";
+export const MAX_PENDING_DEVICES = 5;
+const COOKIE_MAX_AGE_S = 400 * 24 * 60 * 60;
+
+export type PublicDevice = Omit<DeviceRecord, "secretHash">;
+
+export function hashSecret(secret: string): string {
+	return createHash("sha256").update(secret).digest("hex");
+}
+
+export function newDeviceCredentials(): { id: string; secret: string; code: string } {
+	return { id: randomBytes(8).toString("hex"), secret: randomBytes(32).toString("hex"), code: String(randomInt(1000, 10000)) };
+}
+
+export function deviceCookie(id: string, secret: string): string {
+	return `${DEVICE_COOKIE}=${id}.${secret}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${COOKIE_MAX_AGE_S}`;
+}
+
+export function readDeviceCookie(header: string | null): { id: string; secret: string } | null {
+	if (!header) return null;
+	for (const part of header.split(";")) {
+		const [name, value] = part.trim().split("=", 2);
+		if (name !== DEVICE_COOKIE || !value) continue;
+		const m = /^([0-9a-f]{16})\.([0-9a-f]{64})$/.exec(value);
+		if (m) return { id: m[1] as string, secret: m[2] as string };
+	}
+	return null;
+}
+
+/** The device named by the cookie, if its secret matches (any status). */
+export function identifyDevice(store: Store, cookieHeader: string | null): DeviceRecord | null {
+	const cred = readDeviceCookie(cookieHeader);
+	if (!cred) return null;
+	const device = store.getDevice(cred.id);
+	if (!device) return null;
+	const a = Buffer.from(hashSecret(cred.secret), "hex");
+	const b = Buffer.from(device.secretHash, "hex");
+	return a.length === b.length && timingSafeEqual(a, b) ? device : null;
+}
+
+export function publicDevice(d: DeviceRecord): PublicDevice {
+	const { secretHash: _secretHash, ...rest } = d;
+	return rest;
+}
+
+export function deviceName(userAgent: string | null): string {
+	const ua = userAgent ?? "";
+	const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "기기";
+	const browser = /CriOS|Chrome\//.test(ua) && !/Edg/.test(ua) ? "Chrome" : /Edg/.test(ua) ? "Edge" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Safari/.test(ua) ? "Safari" : "브라우저";
+	return `${os} · ${browser}`;
+}

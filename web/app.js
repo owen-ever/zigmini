@@ -455,6 +455,9 @@ function onServerEvent(e) {
 		case "memo.updated":
 			if (e.data.clientId !== memoSync.clientId) applyMemo(e.data);
 			return;
+		case "device.list":
+			renderDeviceRequests(e.data);
+			return;
 		case "conversation.thread": {
 			const conv = state.conversations.find((c) => c.id === e.conv);
 			if (conv) conv.threadId = e.data.threadId;
@@ -602,9 +605,59 @@ function sendText() {
 	send({ type: "input.text", conv: state.current, data: { text } });
 }
 
+const deviceBanner = $("device-requests");
+
+async function deviceAction(id, path, method) {
+	const res = await fetch(`/api/devices/${id}${path}`, { method });
+	if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? String(res.status));
+}
+
+function renderDeviceRequests(devices) {
+	deviceBanner.replaceChildren();
+	for (const d of devices.filter((x) => x.status === "pending")) {
+		const row = document.createElement("div");
+		row.className = "device-request";
+		const text = document.createElement("span");
+		text.textContent = `새 기기 접속 요청: ${d.name} · 확인 번호 `;
+		const code = document.createElement("b");
+		code.textContent = d.code;
+		text.append(code);
+		const button = (label, cls, path) => {
+			const b = document.createElement("button");
+			b.className = `btn ${cls}`;
+			b.textContent = label;
+			b.onclick = () => deviceAction(d.id, path, "POST").catch((err) => systemLine(`기기 ${label} 실패: ${err.message}`, true));
+			return b;
+		};
+		row.append(text, button("승인", "ok", "/approve"), button("거절", "danger", "/deny"));
+		deviceBanner.append(row);
+	}
+}
+
+async function listDevicesCommand(deleteIndex) {
+	const res = await fetch("/api/devices");
+	if (!res.ok) throw new Error(res.status === 403 ? "기기 관리는 맥에서만 할 수 있습니다" : String(res.status));
+	const devices = await res.json();
+	if (deleteIndex !== undefined) {
+		const target = devices[deleteIndex - 1];
+		if (!target) throw new Error(`${deleteIndex}번 기기가 없습니다`);
+		await deviceAction(target.id, "", "DELETE");
+		systemLine(`기기 삭제: ${target.name} (이 기기는 다시 등록해야 접속할 수 있습니다)`);
+		return;
+	}
+	const status = { pending: "승인 대기", approved: "승인됨", denied: "거절됨" };
+	const when = (ts) => (ts ? new Date(ts).toLocaleString("ko-KR") : "접속 기록 없음");
+	systemLine(devices.length ? `등록된 기기: ${devices.map((d, i) => `${i + 1}. ${d.name} · ${status[d.status] ?? d.status} · 마지막 접속 ${when(d.lastSeen)}`).join(" / ")}` : "등록된 기기가 없습니다.");
+}
+
 async function applyOptionCommand(command) {
 	if (command.kind === "readFull") {
 		readLastInFull();
+		return;
+	}
+	if (command.kind === "devices" || command.kind === "deviceDelete") {
+		await listDevicesCommand(command.index).catch((err) => systemLine(`기기 명령 실패: ${err.message}`, true));
+		scrollToBottom();
 		return;
 	}
 	if (command.kind === "set" && command.option === "tts" && tts.enabled !== command.value) ttsButton.onclick();
@@ -899,7 +952,9 @@ clapButton.onclick = async () => {
 
 const CLAP_KEY = "zgw.clap.enabled";
 renderClapToggle();
-if (localStorage.getItem(CLAP_KEY) !== "0") {
+const micAvailable = Boolean(navigator.mediaDevices?.getUserMedia);
+if (!micAvailable) els.app.classList.add("no-mic");
+if (micAvailable && localStorage.getItem(CLAP_KEY) !== "0") {
 	startClap()
 		.then(() => {
 			renderClapToggle();

@@ -14,6 +14,8 @@ test("parseOptionCommand turns short on/off phrases into option changes", () => 
 	expect(parseOptionCommand("/clap off")).toEqual({ kind: "set", option: "clap", value: false });
 	expect(parseOptionCommand("귀 닫아.")).toEqual({ kind: "set", option: "wake", value: false });
 	expect(parseOptionCommand("귀 닫아줘")).toEqual({ kind: "set", option: "wake", value: false });
+	expect(parseOptionCommand("/기기")).toEqual({ kind: "devices" });
+	expect(parseOptionCommand("/기기 삭제 2")).toEqual({ kind: "deviceDelete", index: 2 });
 	expect(parseOptionCommand("전체 읽어줘.")).toEqual({ kind: "readFull" });
 	expect(parseOptionCommand("/read")).toEqual({ kind: "readFull" });
 });
