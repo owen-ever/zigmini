@@ -16,7 +16,11 @@ import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.graphics.asImageBitmap
 import dev.zigmini.app.ui.AppActions
+import dev.zigmini.app.ui.ImageLoader
+import dev.zigmini.app.ui.LocalImageLoader
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.core.ActionAnswer
@@ -106,6 +110,26 @@ class ScreensTest {
         rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
         rule.onNodeWithTag("interrupt").assertDoesNotExist()
         shoot("chat-answer")
+    }
+
+    @Test
+    fun answerImagesRenderFromTheGatewayHost() {
+        val asked = mutableListOf<String>()
+        val qr = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.WHITE) }.asImageBitmap()
+        val loader = ImageLoader { url -> asked += url; if (url.endsWith("qr.png")) qr else null }
+        val answer = ChatState(omo = "ready").withHistory(
+            listOf(
+                env("message.final", """{"itemId":"m1","text":"QR을 찍어 주세요.\n\n![APK 설치 QR](http://127.0.0.1:8702/zigmini-qr.png)\n\n![깨진 그림](http://127.0.0.1:8702/missing.png)\n\n**설치**"}"""),
+            ),
+        )
+        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = answer, serverUrl = "http://redacted75:8701")
+        rule.setContent { ZigTheme { CompositionLocalProvider(LocalImageLoader provides loader) { ZigApp(state, AppActions()) } } }
+        rule.waitForIdle()
+        rule.onNodeWithTag("chat-image").assertIsDisplayed()
+        rule.onNodeWithTag("chat-image-failed").assertIsDisplayed()
+        rule.onNodeWithText("설치").assertIsDisplayed()
+        assertEquals(setOf("http://redacted75:8702/zigmini-qr.png", "http://redacted75:8702/missing.png"), asked.toSet())
+        shoot("chat-image")
     }
 
     @Test
