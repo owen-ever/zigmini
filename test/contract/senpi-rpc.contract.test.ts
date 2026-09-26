@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { OmoEvent } from "../../src/omo/client.ts";
+import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
 import { FAKE_MODEL, FAKE_PROVIDER, type Harness, startHarness } from "./harness.ts";
 
 setDefaultTimeout(60_000);
@@ -184,5 +184,66 @@ describe("senpi RPC: permission dialogs, steering and abort", () => {
 		h.omo.send({ type: "extension_ui_response", id: ui.id, sessionId, cancelled: true });
 		await h.waitForEvent("agent_settled", after(mark, sessionId, "agent_settled"));
 		expect(existsSync(join(cwd, "zgw-note.txt"))).toBe(false);
+	});
+});
+
+type Conn = { omo: OmoClient; events: OmoEvent[]; wait(label: string, pred: (e: OmoEvent) => boolean): Promise<OmoEvent> };
+
+/** A separate gateway connection, like the one a restarted gateway opens. */
+async function connect(): Promise<Conn> {
+	const events: OmoEvent[] = [];
+	const waiters: { pred: (e: OmoEvent) => boolean; resolve: (e: OmoEvent) => void }[] = [];
+	const ready = Promise.withResolvers<void>();
+	const omo = new OmoClient(h.url, h.token, {
+		onEvent: (e) => {
+			events.push(e);
+			for (const w of [...waiters]) if (w.pred(e)) waiters.splice(waiters.indexOf(w), 1)[0]?.resolve(e);
+		},
+		onStatus: (s) => {
+			if (s === "ready") ready.resolve();
+		},
+	});
+	omo.start();
+	await ready.promise;
+	const wait = (label: string, pred: (e: OmoEvent) => boolean): Promise<OmoEvent> => {
+		const hit = events.find(pred);
+		if (hit) return Promise.resolve(hit);
+		return new Promise((resolve, reject) => {
+			const timer = setTimeout(() => reject(new Error(`timeout waiting for ${label}; saw: ${events.map((e) => e.type).join(",")}`)), 30_000);
+			waiters.push({ pred, resolve: (e) => (clearTimeout(timer), resolve(e)) });
+		});
+	};
+	return { omo, events, wait };
+}
+
+describe("senpi RPC: ask_user_question with the question capability", () => {
+	test("a question asked in a turn started by a gone connection is replayed to a new one, and its answer resumes the turn", async () => {
+		const first = await connect();
+		const s = await openInteractive();
+		const sessionPath = s.sessionPath;
+		const a = await first.omo.command<OpenResult>("open_session", { sessionPath, cwd: s.cwd });
+		await first.omo.command("prompt", { sessionId: a.sessionId, message: "please ask me something" });
+		const permission = await first.wait("permission", (e) => e.type === "extension_ui_request" && e.method === "select");
+		first.omo.send({ type: "extension_ui_response", id: permission.id, sessionId: a.sessionId, value: "Allow once" });
+		const asked = await first.wait("question", (e) => e.type === "extension_ui_request" && e.method === "question");
+		const q = (asked.questions as { id: string; header: string; question: string; options: { label: string }[] }[])[0];
+		expect(q).toMatchObject({ header: "DB", question: "Which databases?" });
+		expect(q?.options.map((o) => o.label)).toEqual(expect.arrayContaining(["SQLite", "Postgres"]));
+		expect(typeof asked.id).toBe("string");
+		expect(typeof q?.id).toBe("string");
+		expect(asked.sessionId).toBe(a.sessionId);
+		expect(typeof asked.deadlineAtMs).toBe("number");
+		first.omo.stop();
+
+		const second = await connect();
+		const b = await second.omo.command<OpenResult & { state: { pendingQuestions?: { id: string }[] } }>("open_session", { sessionPath, cwd: s.cwd });
+		expect(b.state.pendingQuestions?.map((p) => p.id)).toEqual([asked.id as string]);
+		second.omo.send({ type: "extension_ui_response", id: asked.id, sessionId: b.sessionId, answers: { [q?.id ?? ""]: { selected: ["SQLite"] } } });
+		const resolved = await second.wait("question_resolved", (e) => e.type === "question_resolved");
+		expect(resolved).toMatchObject({ id: asked.id, outcome: "answered", sessionId: b.sessionId });
+		const end = await second.wait("tool end", (e) => e.type === "tool_execution_end" && e.sessionId === b.sessionId);
+		expect(end.isError).toBe(false);
+		await second.wait("agent_idle", (e) => e.type === "agent_idle" && e.sessionId === b.sessionId);
+		second.omo.stop();
 	});
 });
