@@ -55,7 +55,31 @@ async function waitForSocket(child: Subprocess): Promise<void> {
 let omo = spawnOmo();
 await waitForSocket(omo);
 
-type Link = { upstream: Socket<undefined> | null; pending: string[]; buffer: string; decoder: TextDecoder };
+type Link = { upstream: Socket<undefined> | null; pending: string[]; out: Uint8Array[]; buffer: string; decoder: TextDecoder };
+
+const encoder = new TextEncoder();
+
+// Bun's Socket.write writes only what fits in the socket buffer (8 KB for macOS unix sockets) and returns that count.
+// The rest must be queued and written on drain; otherwise a long line (a pasted text, a session handoff) is cut, omo
+// cannot parse it, and the next command glued to the cut-off tail is lost too.
+function flush(link: Link): void {
+	const upstream = link.upstream;
+	if (!upstream) return;
+	while (link.out.length > 0) {
+		const chunk = link.out[0] as Uint8Array;
+		const written = Math.max(upstream.write(chunk), 0);
+		if (written < chunk.length) {
+			link.out[0] = chunk.subarray(written);
+			return;
+		}
+		link.out.shift();
+	}
+}
+
+function forward(link: Link, line: string): void {
+	link.out.push(encoder.encode(`${line}\n`));
+	flush(link);
+}
 
 const server = Bun.serve<Link>({
 	port,
@@ -63,7 +87,7 @@ const server = Bun.serve<Link>({
 	fetch(req, srv) {
 		if (req.headers.get("authorization") !== `Bearer ${token}`) return new Response("unauthorized", { status: 401 });
 		if (req.headers.get("origin")) return new Response("forbidden", { status: 403 });
-		return srv.upgrade(req, { data: { upstream: null, pending: [], buffer: "", decoder: new TextDecoder() } })
+		return srv.upgrade(req, { data: { upstream: null, pending: [], out: [], buffer: "", decoder: new TextDecoder() } })
 			? undefined
 			: new Response("upgrade required", { status: 426 });
 	},
@@ -83,6 +107,9 @@ const server = Bun.serve<Link>({
 								at = ws.data.buffer.indexOf("\n");
 							}
 						},
+						drain() {
+							flush(ws.data);
+						},
 						close() {
 							ws.close(1011, "omo disconnected");
 						},
@@ -91,14 +118,14 @@ const server = Bun.serve<Link>({
 						},
 					},
 				});
-				for (const line of ws.data.pending.splice(0)) ws.data.upstream.write(`${line}\n`);
+				for (const line of ws.data.pending.splice(0)) forward(ws.data, line);
 			} catch {
 				ws.close(1011, "omo unavailable");
 			}
 		},
 		message(ws: ServerWebSocket<Link>, message) {
 			const line = String(message).replace(/\n/g, "");
-			if (ws.data.upstream) ws.data.upstream.write(`${line}\n`);
+			if (ws.data.upstream) forward(ws.data, line);
 			else ws.data.pending.push(line);
 		},
 		close(ws: ServerWebSocket<Link>) {

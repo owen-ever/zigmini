@@ -117,6 +117,19 @@ describe("senpi RPC: turn event stream", () => {
 		expect(end).toMatchObject({ provider: FAKE_PROVIDER, model: FAKE_MODEL, stopReason: "stop" });
 	});
 
+	test("a prompt far larger than the unix socket buffer reaches omo whole, and the next command still works", async () => {
+		const { sessionId } = await openInteractive();
+		const mark = h.events.length;
+		const long = `긴 인계 메모 ${"가나다라마바사아자차카타파하 ".repeat(1500)}끝`;
+		expect(new TextEncoder().encode(long).length).toBeGreaterThan(40_000);
+		await h.omo.command("prompt", { sessionId, message: long });
+		const user = await h.waitForEvent("user message", after(mark, sessionId, "message_end", (e) => (e.message as { role?: string }).role === "user"));
+		const content = (user.message as { content: { type: string; text?: string }[] }).content;
+		expect(content.map((c) => c.text ?? "").join("")).toBe(long);
+		await h.waitForEvent("agent_idle", after(mark, sessionId, "agent_idle"));
+		await expect(h.omo.command("get_state", { sessionId })).resolves.toBeDefined();
+	});
+
 	test("get_entries returns entries with ids and a leaf, and `since` returns only later entries (resume after restart)", async () => {
 		const { sessionId } = await openInteractive();
 		const mark = h.events.length;
