@@ -22,6 +22,7 @@ export interface GatewayConfig {
 	ttsVoice: string | null;
 	ttsSummaryModels: string;
 	approvalTimeoutMs: number;
+	mediaDir: string;
 }
 
 function env(name: string, fallback: string): string {
@@ -54,5 +55,6 @@ export function loadConfig(): GatewayConfig {
 		ttsVoice: process.env.ZGW_TTS_VOICE || null,
 		ttsSummaryModels: env("ZGW_TTS_SUMMARY_MODELS", "anthropic-subscription=claude-sonnet-5,chatgpt-subscription=gpt-6-luna-fast"),
 		approvalTimeoutMs: Number(env("ZGW_APPROVAL_TIMEOUT_MS", String(10 * 60 * 1000))),
+		mediaDir: env("ZGW_MEDIA_DIR", `${env("ZGW_DATA_DIR", "./data")}/media`),
 	};
 }

@@ -7,9 +7,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zigmini.app.ui.AppActions
+import dev.zigmini.app.ui.LocalImageLoader
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 
@@ -41,7 +43,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             ZigTheme {
                 val state by model.ui.collectAsStateWithLifecycle()
-                ZigApp(state, actions)
+                CompositionLocalProvider(LocalImageLoader provides model.images) { ZigApp(state, actions) }
             }
         }
     }

@@ -44,7 +44,8 @@ fun interface ImageLoader {
 private const val MAX_BYTES = 8 * 1024 * 1024
 private const val MAX_SIDE = 1600
 
-object HttpImageLoader : ImageLoader {
+/** [cookieFor] returns the Cookie header for a URL, or null; only the gateway server should get one. */
+class HttpImageLoader(private val cookieFor: (String) -> String? = { null }) : ImageLoader {
     private val cache = LruCache<String, ImageBitmap>(24)
 
     override suspend fun load(url: String): ImageBitmap? {
@@ -58,6 +59,8 @@ object HttpImageLoader : ImageLoader {
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 5_000
         conn.readTimeout = 10_000
+        conn.instanceFollowRedirects = false
+        cookieFor(url)?.let { conn.setRequestProperty("Cookie", it) }
         try {
             if (conn.responseCode !in 200..299) return null
             val out = java.io.ByteArrayOutputStream()
@@ -84,7 +87,7 @@ object HttpImageLoader : ImageLoader {
     }
 }
 
-val LocalImageLoader = staticCompositionLocalOf<ImageLoader> { HttpImageLoader }
+val LocalImageLoader = staticCompositionLocalOf<ImageLoader> { HttpImageLoader() }
 
 @Composable
 fun AnswerText(text: String, serverUrl: String, body: @Composable (String) -> Unit) {
