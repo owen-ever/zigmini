@@ -88,7 +88,8 @@ function envelope(type: string, data: unknown, conv = "*"): string {
 	return JSON.stringify({ v: PROTOCOL_VERSION, id: `s${Date.now().toString(36)}`, ts: new Date().toISOString(), conv, type, data });
 }
 
-type Conn = { trusted: boolean; deviceId: string | null };
+/** `notifyOnly`: the app's background connection (`/ws?role=notify`); it gets reminders and nothing of the chat. */
+type Conn = { trusted: boolean; deviceId: string | null; notifyOnly: boolean };
 const TRUSTED_TOPIC = "trusted";
 const deviceSockets = new Map<string, Set<ServerWebSocket<Conn>>>();
 
@@ -115,8 +116,13 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 		ws.send(envelope("error", { message: "invalid_json" }));
 		return;
 	}
+	if (ws.data.notifyOnly && msg.type !== "hello" && msg.type !== "reminder.ack") return;
 	switch (msg.type) {
 		case "hello":
+			if (ws.data.notifyOnly) {
+				for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
+				return;
+			}
 			ws.send(envelope("state.snapshot", hub.snapshot()));
 			if (ws.data.trusted) {
 				expirePairing();
@@ -266,7 +272,8 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		deviceId = device.id;
 	}
 	if (url.pathname === "/ws") {
-		return srv.upgrade(req, { data: { trusted, deviceId } }) ? undefined : new Response("upgrade failed", { status: 400 });
+		const notifyOnly = url.searchParams.get("role") === "notify";
+		return srv.upgrade(req, { data: { trusted, deviceId, notifyOnly } }) ? undefined : new Response("upgrade failed", { status: 400 });
 	}
 	return routeApi(req, url);
 }
@@ -376,8 +383,8 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 
 const websocket: WebSocketHandler<Conn> = {
 	open(ws) {
-		ws.subscribe(TOPIC);
-		if (ws.data.trusted) ws.subscribe(TRUSTED_TOPIC);
+		if (!ws.data.notifyOnly) ws.subscribe(TOPIC);
+		if (ws.data.trusted && !ws.data.notifyOnly) ws.subscribe(TRUSTED_TOPIC);
 		const id = ws.data.deviceId;
 		if (id) {
 			store.touchDevice(id);

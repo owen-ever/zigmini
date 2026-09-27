@@ -75,7 +75,7 @@ class ConnectionService : Service() {
             override fun onEnvelope(envelope: Envelope) {
                 notifier.handle(envelope) { frame -> socket?.send(frame) == true }
             }
-        }).also { it.start() }
+        }, notifyOnly = true).also { it.start() }
     }
 
     override fun onDestroy() {
