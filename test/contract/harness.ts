@@ -99,7 +99,7 @@ export async function startHarness(): Promise<Harness> {
 		const bridge = Bun.spawn(["bun", join(ROOT, "host/omo-bridge/bridge.ts")], {
 			// OMO_MEMORY_HOME keeps omo's memory (one folder per session cwd: work, s1, s2, ...) inside the temp home;
 			// without it every run left a dozen folders in the real ~/.omo/memory/agents.
-			env: { ...process.env, ZGW_HOME: home, ZGW_OMO_AGENT_DIR: agentDir, ZGW_OMO_PORT: String(bridgePort), OMO_MEMORY_HOME: join(home, "omo-memory") },
+			env: { ...process.env, ZGW_HOME: home, ZGW_OMO_AGENT_DIR: agentDir, ZGW_OMO_PORT: String(bridgePort), OMO_MEMORY_HOME: join(home, "omo-memory"), ZGW_OMO_BIN: omoUnderTest() },
 			stdin: "ignore",
 			stdout: "pipe",
 			stderr: "pipe",
@@ -157,8 +157,18 @@ export async function startHarness(): Promise<Harness> {
 	}
 }
 
+/**
+ * The omo these tests exercise: ZGW_OMO_BIN (a candidate from ./check-omo.sh), else the gateway's pinned omo,
+ * else the omo on PATH. The bridge started by the harness gets the same one.
+ */
+export function omoUnderTest(): string {
+	if (process.env.ZGW_OMO_BIN) return process.env.ZGW_OMO_BIN;
+	const pinned = join(process.env.HOME ?? ".", ".zigmini-gateway", "omo", "current", "node_modules", ".bin", "omo");
+	return existsSync(pinned) ? pinned : "omo";
+}
+
 export function installedVersions(): { omo: string; senpi: string } {
-	const out = Bun.spawnSync(["omo", "--version"]).stdout.toString();
+	const out = Bun.spawnSync([omoUnderTest(), "--version"]).stdout.toString();
 	const m = /omo\s+(\S+)\s+\(engine:\s*senpi\s+([^)\s]+)\)/.exec(out);
 	if (!m) throw new Error(`unrecognised omo --version output: ${out}`);
 	return { omo: m[1] as string, senpi: m[2] as string };

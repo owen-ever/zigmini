@@ -257,6 +257,11 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (trusted) {
 		if (url.pathname === "/api/device/status") return deviceStatus(req, true);
 		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
+		if (url.pathname === "/api/notify" && req.method === "POST") {
+			const body = (await req.json().catch(() => null)) as { title?: unknown; note?: unknown } | null;
+			if (typeof body?.title !== "string" || !body.title.trim()) return Response.json({ error: "title_required" }, { status: 400 });
+			return Response.json({ sent: reminders.notify(body.title.trim(), typeof body.note === "string" ? body.note : "", Date.now()) });
+		}
 		const routineTest = /^\/api\/routines\/([^/]+)\/test$/.exec(url.pathname);
 		if (routineTest && req.method === "POST") {
 			const sent = await reminders.testRoutine(decodeURIComponent(routineTest[1] as string), Date.now());
