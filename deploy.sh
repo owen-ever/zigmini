@@ -34,6 +34,10 @@ healthy() {
 	return 1
 }
 
+NOTION_TOKEN="${ZGW_HOME:-$HOME/.zigmini-gateway}/secrets/notion-token"
+# compose 가 마운트하는 파일입니다. 없으면 도커가 폴더로 만들어 버리니 빈 파일이라도 둡니다(비어 있으면 일정 알림 꺼짐).
+[ -e "$NOTION_TOKEN" ] || (mkdir -p "$(dirname "$NOTION_TOKEN")" && umask 077 && : > "$NOTION_TOKEN")
+
 echo "[1/4] 검사"
 bun run typecheck
 bun test test/unit

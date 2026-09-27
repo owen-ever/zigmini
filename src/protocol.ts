@@ -44,4 +44,5 @@ export type ClientMessage =
 	| { type: "input.text"; conv: string; data: { text: string } }
 	| { type: "input.action"; conv: string; data: ActionAnswerData }
 	| { type: "input.interrupt"; conv: string; data: Record<string, never> }
-	| { type: "conversation.rotate"; conv: string };
+	| { type: "conversation.rotate"; conv: string }
+	| { type: "reminder.ack"; data: { id: string } };

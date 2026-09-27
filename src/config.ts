@@ -29,6 +29,11 @@ export interface GatewayConfig {
 	transcriptDir: string;
 	mediaDir: string;
 	timeZone: string;
+	notionTokenFile: string;
+	scheduleFile: string;
+	remindDefaultMinutes: number;
+	remindAllDayHour: number;
+	reminderTickMs: number;
 }
 
 function env(name: string, fallback: string): string {
@@ -68,5 +73,10 @@ export function loadConfig(): GatewayConfig {
 		transcriptDir: env("ZGW_TRANSCRIPT_DIR", `${env("ZGW_DATA_DIR", "./data")}/transcripts`),
 		mediaDir: env("ZGW_MEDIA_DIR", `${env("ZGW_DATA_DIR", "./data")}/media`),
 		timeZone: env("ZGW_TIMEZONE", "Asia/Seoul"),
+		notionTokenFile: env("ZGW_NOTION_TOKEN_FILE", "/run/secrets/notion-token"),
+		scheduleFile: env("ZGW_SCHEDULE_FILE", `${env("ZGW_DATA_DIR", "./data")}/schedule.json`),
+		remindDefaultMinutes: Number(env("ZGW_REMIND_DEFAULT_MIN", "10")),
+		remindAllDayHour: Number(env("ZGW_REMIND_ALLDAY_HOUR", "8")),
+		reminderTickMs: Number(env("ZGW_REMINDER_TICK_MS", String(60 * 1000))),
 	};
 }
