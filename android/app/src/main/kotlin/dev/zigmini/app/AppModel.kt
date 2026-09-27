@@ -60,6 +60,9 @@ data class UiState(
     val notice: String? = null,
     val hasOlder: Boolean = false,
     val loadingOlder: Boolean = false,
+    val attachments: List<Attachment> = emptyList(),
+    val preparingImages: Boolean = false,
+    val sendingImages: Boolean = false,
 )
 
 class AppModel(app: Application) : AndroidViewModel(app) {
@@ -277,6 +280,56 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         val body = text.trim()
         if (body.isEmpty()) return false
         return sendFrame(ClientMessages.text(_ui.value.chat.conv, body))
+    }
+
+    fun addImages(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val room = MAX_ATTACHMENTS - _ui.value.attachments.size
+        if (uris.size > room) _ui.update { it.copy(notice = "사진은 한 번에 ${MAX_ATTACHMENTS}장까지 보낼 수 있습니다.") }
+        if (room <= 0) return
+        val resolver = getApplication<Application>().contentResolver
+        io {
+            _ui.update { it.copy(preparingImages = true) }
+            try {
+                val results = withContext(Dispatchers.Default) {
+                    uris.take(room).map { uri -> runCatching { prepareAttachment(resolver, uri, "photo-${UUID.randomUUID().toString().take(8)}") } }
+                }
+                val ready = results.mapNotNull { it.getOrNull() }
+                _ui.update { it.copy(attachments = (it.attachments + ready).take(MAX_ATTACHMENTS)) }
+                if (ready.size < results.size) _ui.update { it.copy(notice = "사진 ${results.size - ready.size}장을 읽지 못했습니다.") }
+            } finally {
+                _ui.update { it.copy(preparingImages = false) }
+            }
+        }
+    }
+
+    fun removeAttachment(id: String) = _ui.update { s -> s.copy(attachments = s.attachments.filterNot { it.id == id }) }
+
+    /** Uploads the pending photos, then sends them with [text]; on any failure the draft and photos stay. */
+    fun sendWithImages(text: String, onSent: () -> Unit) {
+        val state = _ui.value
+        val photos = state.attachments
+        if (photos.isEmpty()) {
+            if (sendText(text)) onSent()
+            return
+        }
+        if (state.sendingImages || state.preparingImages) return
+        if (socket == null || state.connection != GatewaySocket.State.OPEN) {
+            _ui.update { it.copy(notice = "게이트웨이 연결이 끊겨 보내지 못했습니다.") }
+            return
+        }
+        io {
+            _ui.update { it.copy(sendingImages = true) }
+            try {
+                val names = withContext(Dispatchers.IO) { photos.map { api.uploadImage(it.bytes, it.mime, it.filename) } }
+                if (sendFrame(ClientMessages.text(state.chat.conv, text.trim(), names))) {
+                    _ui.update { s -> s.copy(attachments = s.attachments.filterNot { it in photos }) }
+                    onSent()
+                }
+            } finally {
+                _ui.update { it.copy(sendingImages = false) }
+            }
+        }
     }
 
     fun interrupt() {

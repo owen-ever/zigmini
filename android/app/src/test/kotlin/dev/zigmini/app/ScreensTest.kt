@@ -133,6 +133,66 @@ class ScreensTest {
     }
 
     @Test
+    fun userBubblesShowTheirPhotosFromTheGatewayMedia() {
+        val asked = mutableListOf<String>()
+        val photo = Bitmap.createBitmap(400, 300, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.rgb(90, 140, 200)) }.asImageBitmap()
+        val loader = ImageLoader { url -> asked += url; if ("/api/media/" in url) photo else null }
+        val sent = ChatState(omo = "ready").withHistory(
+            listOf(
+                env("message.user", """{"text":"이거 봐","trust":"owner","images":["up-20260928T101500-1a2b3c4d.jpg"]}"""),
+                env("message.final", """{"itemId":"m1","text":"하늘 사진이네요."}"""),
+                env("message.user", """{"text":"","trust":"owner","images":["up-2.jpg"]}"""),
+            ),
+        )
+        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = sent, serverUrl = "http://redacted75:8701")
+        rule.setContent { ZigTheme { CompositionLocalProvider(LocalImageLoader provides loader) { ZigApp(state, AppActions()) } } }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("chat-image").assertCountEquals(2)
+        rule.onNodeWithText("이거 봐").assertIsDisplayed()
+        assertEquals(
+            setOf("http://redacted75:8701/api/media/up-20260928T101500-1a2b3c4d.jpg", "http://redacted75:8701/api/media/up-2.jpg"),
+            asked.toSet(),
+        )
+        shoot("chat-user-image")
+    }
+
+    @Test
+    fun pendingPhotosShowAsRemovableThumbnailsAndSendWithoutText() {
+        fun photo(id: String, color: Int) = Attachment(
+            id,
+            Bitmap.createBitmap(160, 120, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.asImageBitmap(),
+            ByteArray(4),
+            "image/jpeg",
+            "$id.jpg",
+        )
+        val idle = chat.apply(env("turn.completed", """{"status":"completed"}"""))
+        var state by mutableStateOf(
+            UiState(
+                screen = Screen.Chat,
+                connection = GatewaySocket.State.OPEN,
+                chat = idle,
+                attachments = listOf(photo("p1", android.graphics.Color.rgb(200, 120, 60)), photo("p2", android.graphics.Color.rgb(60, 160, 110))),
+            ),
+        )
+        val removed = mutableListOf<String>()
+        val sentTexts = mutableListOf<String>()
+        val actions = AppActions(
+            removeAttachment = { id -> removed += id; state = state.copy(attachments = state.attachments.filterNot { it.id == id }) },
+            sendWithImages = { text, onSent -> sentTexts += text; onSent() },
+            send = { error("text-only send must not run while photos are attached") },
+        )
+        rule.setContent { ZigTheme { ZigApp(state, actions) } }
+        rule.onAllNodesWithTag("attachment").assertCountEquals(2)
+        rule.onNodeWithTag("attach").assertIsDisplayed()
+        shoot("composer-attachments")
+        rule.onAllNodesWithTag("attachment-remove")[0].performClick()
+        rule.onAllNodesWithTag("attachment").assertCountEquals(1)
+        rule.onNodeWithTag("send-images").performClick()
+        assertEquals(listOf("p1"), removed)
+        assertEquals(listOf(""), sentTexts)
+    }
+
+    @Test
     fun recordingTapSendsAndCancelDiscards() {
         val calls = mutableListOf<String>()
         val idle = chat.apply(env("turn.completed", """{"status":"completed"}"""))

@@ -59,6 +59,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import dev.zigmini.app.MAX_ATTACHMENTS
 import dev.zigmini.app.Screen
 import dev.zigmini.app.UiState
 import dev.zigmini.core.ActionAnswer
@@ -73,6 +76,9 @@ class AppActions(
     val requestPairing: () -> Unit = {},
     val refresh: () -> Unit = {},
     val send: (String) -> Boolean = { true },
+    val sendWithImages: (String, () -> Unit) -> Unit = { _, onSent -> onSent() },
+    val pickImages: () -> Unit = {},
+    val removeAttachment: (String) -> Unit = {},
     val interrupt: () -> Unit = {},
     val answer: (ActionAnswer) -> Unit = {},
     val setMemoOpen: (Boolean) -> Unit = {},
@@ -253,7 +259,8 @@ private fun MessageList(items: List<ChatItem>, hasOlder: Boolean, serverUrl: Str
         items(items, key = { it.key }) { item ->
             when (item) {
                 is ChatItem.User -> MessageRow("redacted", "자", Zig.ok, clock(item.ts), if (item.voice) "음성" else null) {
-                    Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp)
+                    if (item.images.isNotEmpty()) UserImages(item.images, serverUrl)
+                    if (item.images.isEmpty() || item.text.isNotBlank()) Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp)
                 }
                 is ChatItem.Bot -> MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), null, nameColor = Zig.botName) {
                     AnswerText(item.text + if (item.streaming) " ▍" else "", serverUrl) {
@@ -451,7 +458,23 @@ private fun Composer(state: UiState, actions: AppActions) {
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).clip(RoundedCornerShape(8.dp)).background(Zig.input).padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        if (state.attachments.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                for (a in state.attachments) {
+                    Box(Modifier.size(64.dp).testTag("attachment")) {
+                        Image(a.thumb, contentDescription = "첨부한 사진", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)))
+                        Box(
+                            Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.65f))
+                                .clickable(enabled = !state.sendingImages) { actions.removeAttachment(a.id) }.testTag("attachment-remove"),
+                            contentAlignment = Alignment.Center,
+                        ) { Text("✕", color = Color.White, fontSize = 12.sp) }
+                    }
+                }
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val canAttach = !state.sendingImages && !state.preparingImages && state.attachments.size < MAX_ATTACHMENTS
+            PillButton(if (state.preparingImages) "…" else "📎", Zig.neutral, enabled = canAttach, modifier = Modifier.testTag("attach")) { actions.pickImages() }
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
@@ -465,7 +488,10 @@ private fun Composer(state: UiState, actions: AppActions) {
                     }
                 },
             )
-            PillButton("전송", Zig.accent) { if (actions.send(text)) text = "" }
+            if (state.attachments.isEmpty()) PillButton("전송", Zig.accent) { if (actions.send(text)) text = "" }
+            else PillButton(if (state.sendingImages) "올리는 중" else "전송", Zig.accent, enabled = !state.sendingImages && !state.preparingImages, modifier = Modifier.testTag("send-images")) {
+                actions.sendWithImages(text) { text = "" }
+            }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PillButton("쪽지", if (state.memoOpen) Zig.ok else Zig.neutral) { actions.setMemoOpen(!state.memoOpen) }

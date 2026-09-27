@@ -177,9 +177,13 @@ object ClientMessages {
         limit?.let { put("limit", it) }
     }
 
-    fun text(conv: String, text: String): String = frame("input.text") {
+    /** [images] are names returned by `POST /api/upload`; the key is left out when there are none. */
+    fun text(conv: String, text: String, images: List<String> = emptyList()): String = frame("input.text") {
         put("conv", conv)
-        put("data", buildJsonObject { put("text", text) })
+        put("data", buildJsonObject {
+            put("text", text)
+            if (images.isNotEmpty()) put("images", buildJsonArray { images.forEach { add(JsonPrimitive(it)) } })
+        })
     }
 
     fun reminderAck(id: String): String = frame("reminder.ack") {

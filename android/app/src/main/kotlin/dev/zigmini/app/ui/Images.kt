@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zigmini.core.AnswerPart
@@ -111,6 +112,14 @@ fun AnswerText(text: String, serverUrl: String, body: @Composable (String) -> Un
     }
 }
 
+/** Photos the user sent, stored by the gateway under `/api/media/<name>`. */
+@Composable
+fun UserImages(names: List<String>, serverUrl: String) {
+    Column {
+        for (name in names) ChatImage("", resolveImageUrl("/api/media/$name", serverUrl), name, maxWidth = 220.dp, openOnTap = false)
+    }
+}
+
 private sealed interface Loaded {
     data object Loading : Loaded
     data object Failed : Loaded
@@ -118,14 +127,14 @@ private sealed interface Loaded {
 }
 
 @Composable
-private fun ChatImage(alt: String, url: String?, original: String) {
+private fun ChatImage(alt: String, url: String?, original: String, maxWidth: Dp = 280.dp, openOnTap: Boolean = true) {
     val loader = LocalImageLoader.current
     val uri = LocalUriHandler.current
     val loaded by produceState<Loaded>(Loaded.Loading, url, loader) {
         value = url?.let { loader.load(it) }?.let { Loaded.Done(it) } ?: Loaded.Failed
     }
     val shape = RoundedCornerShape(8.dp)
-    val frame = Modifier.padding(vertical = 6.dp).widthIn(max = 280.dp).fillMaxWidth().clip(shape)
+    val frame = Modifier.padding(vertical = 6.dp).widthIn(max = maxWidth).fillMaxWidth().clip(shape)
     when (val state = loaded) {
         is Loaded.Done -> Image(
             state.image,
@@ -133,7 +142,7 @@ private fun ChatImage(alt: String, url: String?, original: String) {
             contentScale = ContentScale.Fit,
             modifier = frame
                 .aspectRatio(state.image.width.toFloat() / state.image.height.coerceAtLeast(1))
-                .clickable(enabled = url != null) { url?.let { runCatching { uri.openUri(it) } } }
+                .clickable(enabled = openOnTap && url != null) { url?.let { runCatching { uri.openUri(it) } } }
                 .testTag("chat-image"),
         )
         Loaded.Loading -> Box(frame.height(120.dp).background(Zig.deep).testTag("chat-image-loading"), contentAlignment = Alignment.Center) {
