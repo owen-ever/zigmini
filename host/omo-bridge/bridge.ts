@@ -20,14 +20,23 @@ const token = readFileSync(tokenFile, "utf8").trim();
 const settingsFile = join(agentDir, "settings.json");
 if (!existsSync(settingsFile)) writeFileSync(settingsFile, `${JSON.stringify({ permissionPreset: "read-only" }, null, 2)}\n`);
 
+// The gateway runs its own pinned omo (installed by ./check-omo.sh --accept into <home>/omo/<version>, with
+// <home>/omo/current pointing at the verified one), so a global `omo update` cannot change it underneath.
+// ZGW_OMO_BIN overrides (contract tests point it at a candidate); with no pin yet, the omo on PATH is used.
+const pinnedBin = join(home, "omo", "current", "node_modules", ".bin", "omo");
+const omoBin = process.env.ZGW_OMO_BIN || (existsSync(pinnedBin) ? pinnedBin : "omo");
+const omoPath =
+	omoBin === "omo" ? process.env.PATH : [dirname(omoBin), join(dirname(omoBin), "..", "omo-ai", "node_modules", ".bin"), process.env.PATH].join(":");
+console.log(`omo bridge: using ${omoBin}`);
+
 let shuttingDown = false;
 let restartDelayMs = 1000;
 
 function spawnOmo(): Subprocess {
 	if (existsSync(socketPath)) rmSync(socketPath);
-	const child = Bun.spawn(["omo", "--mode", "rpc", "--listen", `unix://${socketPath}`], {
+	const child = Bun.spawn([omoBin, "--mode", "rpc", "--listen", `unix://${socketPath}`], {
 		cwd: process.env.HOME ?? home,
-		env: { ...process.env, OMO_CODING_AGENT_DIR: agentDir, SENPI_CODING_AGENT_DIR: agentDir },
+		env: { ...process.env, PATH: omoPath, OMO_CODING_AGENT_DIR: agentDir, SENPI_CODING_AGENT_DIR: agentDir },
 		stdout: "inherit",
 		stderr: "inherit",
 	});

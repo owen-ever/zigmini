@@ -56,6 +56,22 @@ else report "게이트웨이" bad "컨테이너가 없거나 응답 없음"; fi
 if echo "$health" | grep -q '"omo":"ready"'; then report "omo 연결" ok ""
 else report "omo 연결" bad "$(echo "$health" | grep -o '"omo":"[a-z]*"' || echo '게이트웨이 응답 없음')"; fi
 
+# omo 버전 (정보만, 이상 판정에는 넣지 않음): 게이트웨이 고정 버전 / 전역 omo / npm 최신 / 마지막 검증 기록
+pinned="$(readlink "$ZGW_HOME/omo/current" 2>/dev/null || true)"
+global="$(omo --version 2>/dev/null | grep -o 'omo [^ ]*' | cut -d' ' -f2 || true)"
+latest="$(npm view omo-ai version 2>/dev/null || true)"
+verified="$(grep -o '"omo": *"[^"]*"' "$ROOT/test/contract/compat.json" 2>/dev/null | grep -o '"[^"]*"$' | tr -d '"')"
+echo
+echo "omo 버전"
+echo "  게이트웨이(고정)  ${pinned:-없음 — 전역 omo 사용}"
+echo "  전역 omo          ${global:-?}"
+echo "  npm 최신          ${latest:-확인 실패}"
+echo "  마지막 검증       ${verified:-?} (test/contract/compat.json)"
+if [ -n "$latest" ] && [ -n "$pinned" ] && [ "$latest" != "$pinned" ]; then
+	echo "  → 새 버전 $latest 이 있습니다. 시험: ./check-omo.sh $latest   (통과 시 고정: --accept)"
+fi
+[ -z "$pinned" ] && echo "  → 게이트웨이 omo 가 고정돼 있지 않습니다: ./check-omo.sh ${global:-latest} --accept"
+
 echo
 if [ ${#bad[@]} -eq 0 ]; then echo "모두 정상입니다."; exit 0; fi
 if [ $FIX -eq 0 ]; then

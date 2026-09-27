@@ -207,8 +207,16 @@ export class ReminderLoop {
 	async testRoutine(routineId: string, now: number): Promise<ReminderPayload | null> {
 		const routine = (await this.routines()).find((r) => r.id === routineId);
 		if (!routine) return null;
-		const id = `test:${routine.id}@${new Date(now).toISOString()}`;
-		const data = routinePayload(routine, id, now, this.opts.timeZone);
+		return this.sendNow(`test:${routine.id}@${new Date(now).toISOString()}`, routine.title, routine.note ?? "", now);
+	}
+
+	/** A one-off phone notification (e.g. the nightly omo version check), re-offered until a phone acks it. */
+	notify(title: string, note: string, now: number): ReminderPayload {
+		return this.sendNow(`notice:${new Date(now).toISOString()}`, title, note, now);
+	}
+
+	private sendNow(id: string, title: string, note: string, now: number): ReminderPayload {
+		const data = routinePayload({ id, time: "00:00", title, note }, id, now, this.opts.timeZone);
 		this.store.upsertReminders([{ id, fireAt: now, data }]);
 		this.store.markReminderFired(id, now);
 		this.push(data);
