@@ -71,7 +71,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var credential: String? = secrets.load()
     private var api = newApi(_ui.value.serverUrl)
     private var socket: GatewaySocket? = null
-    val images: ImageLoader = HttpImageLoader { url ->
+    val images: ImageLoader = HttpImageLoader(userAgent) { url ->
         credential?.takeIf { isServerUrl(url, _ui.value.serverUrl) }?.let { "$DEVICE_COOKIE=$it" }
     }
     private var poll: Job? = null
