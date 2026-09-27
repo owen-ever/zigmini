@@ -2,6 +2,7 @@ package dev.zigmini.app
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -31,6 +32,14 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 const val DEFAULT_SERVER = "http://redacted75:8701"
+internal const val PREFS = "zigmini"
+private const val KEY_SERVER = "server"
+
+/** The gateway only accepts app devices that send this User-Agent. */
+internal fun userAgent() = "zigmini-android/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE}; ${Build.MODEL})"
+
+internal fun serverUrl(context: Context): String =
+    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_SERVER, null) ?: DEFAULT_SERVER
 
 enum class Screen { Loading, Pairing, Chat }
 
@@ -54,17 +63,17 @@ data class UiState(
 )
 
 class AppModel(app: Application) : AndroidViewModel(app) {
-    private val prefs = app.getSharedPreferences("zigmini", Context.MODE_PRIVATE)
+    private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val secrets = SecretStore(app)
     private val recorder = PushToTalk(app)
     private val player = ReplyPlayer(app)
     private var loaded: List<Envelope> = emptyList()
     private var newest = 0L
     private val memoClientId = "android-${UUID.randomUUID()}"
-    private val userAgent = "zigmini-android/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE}; ${Build.MODEL})"
+    private val userAgent = userAgent()
 
     private val _ui = MutableStateFlow(
-        UiState(serverUrl = prefs.getString(KEY_SERVER, null) ?: DEFAULT_SERVER, ttsEnabled = prefs.getBoolean(KEY_TTS, false)),
+        UiState(serverUrl = serverUrl(app), ttsEnabled = prefs.getBoolean(KEY_TTS, false)),
     )
     val ui: StateFlow<UiState> = _ui
 
@@ -112,6 +121,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             return
         }
         stopChat()
+        ConnectionService.stop(getApplication())
         prefs.edit().putString(KEY_SERVER, trimmed).apply()
         credential = null
         secrets.clear()
@@ -160,6 +170,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 if (status.state == "none" && credential != null) {
                     credential = null
                     secrets.clear()
+                    ConnectionService.stop(getApplication())
                 }
                 val message = when {
                     status.locked -> "등록 요청이 3번 실패해 잠겼습니다. 맥에서 잠금을 풀어야 다시 요청할 수 있습니다."
@@ -173,6 +184,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     private fun startChat() {
         if (socket != null) return
+        ConnectionService.start(getApplication())
         _ui.update { it.copy(screen = Screen.Chat, pairing = null, pairingMessage = null) }
         socket = GatewaySocket(api, BuildConfig.VERSION_NAME, object : GatewaySocket.Listener {
             override fun onState(state: GatewaySocket.State) {
@@ -206,6 +218,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 stopChat()
                 credential = null
                 secrets.clear()
+                ConnectionService.stop(getApplication())
                 _ui.update { it.copy(screen = Screen.Pairing, pairing = null, pairingMessage = "이 기기의 등록이 해제됐습니다. 다시 등록을 요청하세요.") }
             }
             else -> Unit
@@ -349,7 +362,6 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     private companion object {
-        const val KEY_SERVER = "server"
         const val KEY_TTS = "tts"
         const val POLL_MS = 2_000L
         const val HISTORY_PAGE = 100
