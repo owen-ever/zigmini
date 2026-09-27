@@ -1,4 +1,5 @@
-import { lstatSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { lstatSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -29,6 +30,33 @@ export function mediaFile(dir: string, name: string): { path: string; type: stri
 		return null;
 	}
 	return { path, type };
+}
+
+/** Type from the file's first bytes; the client's claimed type and file name are never trusted. */
+export function sniffImage(bytes: Uint8Array): { ext: string; type: string } | null {
+	const b = (i: number) => bytes[i] ?? -1;
+	if (b(0) === 0x89 && b(1) === 0x50 && b(2) === 0x4e && b(3) === 0x47) return { ext: "png", type: "image/png" };
+	if (b(0) === 0xff && b(1) === 0xd8 && b(2) === 0xff) return { ext: "jpg", type: "image/jpeg" };
+	if (b(0) === 0x47 && b(1) === 0x49 && b(2) === 0x46 && b(3) === 0x38) return { ext: "gif", type: "image/gif" };
+	if (b(0) === 0x52 && b(1) === 0x49 && b(2) === 0x46 && b(3) === 0x46 && b(8) === 0x57 && b(9) === 0x45 && b(10) === 0x42 && b(11) === 0x50) {
+		return { ext: "webp", type: "image/webp" };
+	}
+	return null;
+}
+
+export type UploadResult = { name: string; type: string } | { error: "unsupported_type" | "too_large" | "missing_file" };
+
+/** Saves an image the user attached under a fresh random name (`up-<time>-<hex>.<ext>`) in the media folder. */
+export function saveUpload(dir: string, bytes: Uint8Array, now = new Date()): UploadResult {
+	if (bytes.length === 0) return { error: "missing_file" };
+	if (bytes.length > MEDIA_MAX_BYTES) return { error: "too_large" };
+	const kind = sniffImage(bytes);
+	if (!kind) return { error: "unsupported_type" };
+	mkdirSync(dir, { recursive: true });
+	const stamp = now.toISOString().replace(/[-:]/g, "").slice(0, 15);
+	const name = `up-${stamp}-${randomBytes(4).toString("hex")}.${kind.ext}`;
+	writeFileSync(join(dir, name), bytes, { flag: "wx" });
+	return { name, type: kind.type };
 }
 
 export function serveMedia(dir: string, name: string): Response {

@@ -2,7 +2,8 @@ import type { DialogAnswer, DialogGate, DialogMethod, DialogResolution } from ".
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { type OmoClient, OmoCommandError, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { type ActionAnswerData, type ConversationInfo, type Envelope, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
-import { statSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
+import { mediaFile } from "./media.ts";
 import type { Store, StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 
@@ -37,8 +38,14 @@ export interface HubOptions {
 	/** Size of an omo session file, or null when it cannot be read. */
 	sessionBytes?: (path: string) => number | null;
 	transcript?: TranscriptLog;
+	/** Where attached images live (`dir`, as this process sees it) and the same folder's path on the Mac, for the agent. */
+	media?: { dir: string; hostDir?: string };
 	now?: () => number;
 }
+
+/** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
+const PROMPT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+const MAX_ATTACHMENTS = 4;
 
 export type RotationReason = "manual" | "age" | "size" | "overflow";
 
@@ -222,15 +229,32 @@ export class Hub {
 		}
 	}
 
-	async sendText(convId: string, text: string, src: Source, trust: Trust): Promise<void> {
+	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. */
+	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = []): Promise<void> {
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const body = text.trim();
-		if (!body) return;
+		const dir = this.options.media?.dir;
+		const attached = dir ? [...new Set(images)].filter((n) => mediaFile(dir, n)).slice(0, MAX_ATTACHMENTS) : [];
+		if (!body && attached.length === 0) return;
 		const reason = this.rotationReason(conv);
 		if (reason) await this.rotateSession(convId, reason).catch((error) => this.emit(convId, "error", { message: `세션 교체 실패: ${errorMessage(error)}` }));
-		this.emit(convId, "message.user", { text: body, src, trust });
-		await this.prompt(convId, body, false);
+		this.emit(convId, "message.user", { text: body, src, trust, ...(attached.length ? { images: attached } : {}) });
+		await this.prompt(convId, body, false, attached);
+	}
+
+	/** The attached files as model image blocks, plus a line naming where they are on the Mac. */
+	private attachments(names: string[]): { images: { type: "image"; data: string; mimeType: string }[]; note: string } {
+		const media = this.options.media;
+		if (!media || names.length === 0) return { images: [], note: "" };
+		const images: { type: "image"; data: string; mimeType: string }[] = [];
+		for (const name of names) {
+			const file = mediaFile(media.dir, name);
+			if (!file || statSync(file.path).size > PROMPT_IMAGE_MAX_BYTES) continue;
+			images.push({ type: "image", data: readFileSync(file.path).toString("base64"), mimeType: file.type });
+		}
+		const where = media.hostDir ?? media.dir;
+		return { images, note: `[첨부 이미지 ${names.length}장: ${names.map((n) => `${where}/${n}`).join(", ")}]` };
 	}
 
 	/**
@@ -349,14 +373,17 @@ export class Hub {
 	}
 
 	/** Sends one prompt; a pending handoff is prepended once. A context-overflow rejection moves to a fresh session and retries once. */
-	private async prompt(convId: string, body: string, isRetry: boolean): Promise<void> {
+	private async prompt(convId: string, body: string, isRetry: boolean, images: string[] = []): Promise<void> {
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
 		const rt = this.rt(convId);
 		try {
 			const { sessionId } = await this.ensureSession(conv);
 			const handoff = rt.running ? null : this.store.getSessionMeta(convId).handoff;
-			const params: Record<string, unknown> = { sessionId, message: handoff ? `${handoff}\n\n[이번 메시지]\n${body}` : body };
+			const attached = this.attachments(images);
+			const text = [body, attached.note].filter(Boolean).join("\n\n");
+			const params: Record<string, unknown> = { sessionId, message: handoff ? `${handoff}\n\n[이번 메시지]\n${text}` : text };
+			if (attached.images.length) params.images = attached.images;
 			if (rt.running) params.streamingBehavior = "steer";
 			rt.lastPrompt = body;
 			rt.lastPromptIsRetry = isRetry;

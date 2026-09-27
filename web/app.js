@@ -393,7 +393,9 @@ function renderEvent(e, fromHistory = false) {
 	switch (e.type) {
 		case "message.user": {
 			const tag = e.data.trust === "owner-voice" ? "음성" : undefined;
-			textBlock(messageRow({ who: "자노", bot: false, ts: e.ts, tag }), e.data.text);
+			const body = messageRow({ who: "자노", bot: false, ts: e.ts, tag });
+			if (Array.isArray(e.data.images) && e.data.images.length) body.appendChild(imageStrip(e.data.images));
+			textBlock(body, e.data.text ?? "");
 			break;
 		}
 		case "message.delta": {
@@ -772,6 +774,10 @@ function connect() {
 function sendText() {
 	cancelAutoSend();
 	const text = els.input.value.trim();
+	if (attach.items.length) {
+		void sendWithImages(text);
+		return;
+	}
 	if (!text) return;
 	els.input.value = "";
 	els.input.style.height = "";
@@ -782,6 +788,143 @@ function sendText() {
 		return;
 	}
 	send({ type: "input.text", conv: state.current, data: { text } });
+}
+
+// Image attachments: picked, pasted or dropped images wait in the tray, are uploaded on send, and go out by name.
+const MAX_ATTACH = 4;
+const MAX_SIDE = 2048;
+const attach = { items: [], busy: false, tray: $("attach-tray"), input: $("attach-input"), button: $("attach") };
+
+function imageStrip(names) {
+	const strip = document.createElement("div");
+	strip.className = "msg-images";
+	for (const name of names) {
+		const a = document.createElement("a");
+		a.href = `/api/media/${encodeURIComponent(name)}`;
+		a.target = "_blank";
+		a.rel = "noopener noreferrer";
+		const img = document.createElement("img");
+		img.src = a.href;
+		img.alt = "첨부 이미지";
+		img.loading = "lazy";
+		img.addEventListener("load", () => scrollToBottom());
+		a.appendChild(img);
+		strip.appendChild(a);
+	}
+	return strip;
+}
+
+function renderTray() {
+	attach.tray.replaceChildren();
+	attach.tray.hidden = attach.items.length === 0;
+	attach.items.forEach((item, i) => {
+		const box = document.createElement("div");
+		box.className = "attach-thumb";
+		const img = document.createElement("img");
+		img.src = item.url;
+		img.alt = item.file.name || "첨부 이미지";
+		const remove = document.createElement("button");
+		remove.type = "button";
+		remove.textContent = "×";
+		remove.title = "빼기";
+		remove.disabled = attach.busy;
+		remove.onclick = () => {
+			URL.revokeObjectURL(item.url);
+			attach.items.splice(i, 1);
+			renderTray();
+		};
+		box.append(img, remove);
+		attach.tray.appendChild(box);
+	});
+	if (attach.busy) {
+		const note = document.createElement("span");
+		note.className = "attach-note";
+		note.textContent = "올리는 중…";
+		attach.tray.appendChild(note);
+	}
+}
+
+function addAttachments(files) {
+	const images = [...files].filter((f) => /^image\/(png|jpeg|gif|webp)$/.test(f.type));
+	if (images.length < files.length) systemLine("PNG, JPG, GIF, WebP 이미지만 보낼 수 있습니다.", true);
+	for (const file of images) {
+		if (attach.items.length >= MAX_ATTACH) {
+			systemLine(`이미지는 한 번에 ${MAX_ATTACH}장까지 보낼 수 있습니다.`, true);
+			break;
+		}
+		attach.items.push({ file, url: URL.createObjectURL(file) });
+	}
+	renderTray();
+	els.input.focus();
+}
+
+/** Big photos are shrunk to MAX_SIDE and re-encoded as JPEG before upload; GIFs go as they are (animation). */
+async function prepareImage(file) {
+	if (file.type === "image/gif") return file;
+	const bitmap = await createImageBitmap(file);
+	const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+	if (scale === 1 && file.size <= 4 * 1024 * 1024) {
+		bitmap.close();
+		return file;
+	}
+	const canvas = document.createElement("canvas");
+	canvas.width = Math.round(bitmap.width * scale);
+	canvas.height = Math.round(bitmap.height * scale);
+	canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+	bitmap.close();
+	return await new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("encode failed"))), "image/jpeg", 0.85));
+}
+
+async function uploadImage(file) {
+	const form = new FormData();
+	form.append("image", await prepareImage(file), file.name || "image");
+	const res = await fetch("/api/upload", { method: "POST", body: form });
+	const body = await res.json().catch(() => ({}));
+	if (!res.ok || !body.name) throw new Error(body.error ?? String(res.status));
+	return body.name;
+}
+
+async function sendWithImages(text) {
+	if (attach.busy) return;
+	attach.busy = true;
+	renderTray();
+	try {
+		const names = [];
+		for (const item of attach.items) names.push(await uploadImage(item.file));
+		send({ type: "input.text", conv: state.current, data: { text, images: names } });
+		for (const item of attach.items) URL.revokeObjectURL(item.url);
+		attach.items = [];
+		els.input.value = "";
+		els.input.style.height = "";
+		scrollToBottom(true);
+	} catch (error) {
+		systemLine(`이미지를 올리지 못했습니다: ${error.message}`, true);
+	} finally {
+		attach.busy = false;
+		renderTray();
+	}
+}
+
+attach.button.onclick = () => attach.input.click();
+attach.input.onchange = () => {
+	addAttachments(attach.input.files);
+	attach.input.value = "";
+};
+els.input.addEventListener("paste", (ev) => {
+	const files = [...(ev.clipboardData?.files ?? [])];
+	if (files.length === 0) return;
+	ev.preventDefault();
+	addAttachments(files);
+});
+for (const zone of [els.messages, els.composer]) {
+	zone.addEventListener("dragover", (ev) => {
+		if ([...ev.dataTransfer.types].includes("Files")) ev.preventDefault();
+	});
+	zone.addEventListener("drop", (ev) => {
+		if (!ev.dataTransfer.files.length) return;
+		ev.preventDefault();
+		addAttachments(ev.dataTransfer.files);
+	});
 }
 
 const deviceBanner = $("device-requests");

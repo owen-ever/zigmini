@@ -28,6 +28,8 @@ export interface GatewayConfig {
 	sessionSweepMs: number;
 	transcriptDir: string;
 	mediaDir: string;
+	/** The media folder's path on the Mac when the gateway runs in a container (told to the agent with attachments). */
+	mediaHostDir: string | null;
 	timeZone: string;
 	notionTokenFile: string;
 	scheduleFile: string;
@@ -72,6 +74,7 @@ export function loadConfig(): GatewayConfig {
 		sessionSweepMs: Number(env("ZGW_SESSION_SWEEP_MS", String(5 * 60 * 1000))),
 		transcriptDir: env("ZGW_TRANSCRIPT_DIR", `${env("ZGW_DATA_DIR", "./data")}/transcripts`),
 		mediaDir: env("ZGW_MEDIA_DIR", `${env("ZGW_DATA_DIR", "./data")}/media`),
+		mediaHostDir: process.env.ZGW_MEDIA_HOST_DIR || null,
 		timeZone: env("ZGW_TIMEZONE", "Asia/Seoul"),
 		notionTokenFile: env("ZGW_NOTION_TOKEN_FILE", "/run/secrets/notion-token"),
 		scheduleFile: env("ZGW_SCHEDULE_FILE", `${env("ZGW_DATA_DIR", "./data")}/schedule.json`),

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DialogGate } from "../../src/approvals.ts";
@@ -531,5 +531,34 @@ describe("Hub session rotation", () => {
 		expect(prompts()[1]).toEndWith("[이번 메시지]\nhello");
 		overflow();
 		expect(prompts()).toHaveLength(2);
+	});
+});
+
+
+describe("Hub image attachments", () => {
+	test("attached uploads reach omo as image blocks with their Mac path, and the echo lists them; unknown names are dropped", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-hub-"));
+		dirs.push(dir);
+		const media = join(dir, "media");
+		mkdirSync(media);
+		writeFileSync(join(media, "up-1.png"), new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1]));
+		const events: Envelope[] = [];
+		const omo = new FakeOmo();
+		const hub = new Hub(
+			new Store(dir),
+			new DialogGate(60_000),
+			stt,
+			{ cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko", media: { dir: media, hostDir: "/Users/me/media" } },
+			(e) => events.push(e),
+		);
+		hub.attachOmo(omo as unknown as OmoClient);
+		hub.onOmoStatus("ready");
+		await hub.sendText("main", "", src, "owner", ["up-1.png", "../secret.png", "missing.png"]);
+		const prompt = omo.commands.find((c) => c.type === "prompt")?.params as { message: string; images: { type: string; mimeType: string; data: string }[] };
+		expect(prompt.images).toEqual([{ type: "image", mimeType: "image/png", data: Buffer.from([0x89, 0x50, 0x4e, 0x47, 1]).toString("base64") }]);
+		expect(prompt.message).toBe("[첨부 이미지 1장: /Users/me/media/up-1.png]");
+		expect(events.find((e) => e.type === "message.user")?.data).toMatchObject({ text: "", images: ["up-1.png"] });
+		await hub.sendText("main", "", src, "owner", ["missing.png"]);
+		expect(omo.commands.filter((c) => c.type === "prompt")).toHaveLength(1);
 	});
 });

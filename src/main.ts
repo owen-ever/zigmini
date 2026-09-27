@@ -22,7 +22,7 @@ import type { DeviceRecord } from "./store.ts";
 import { loadConfig } from "./config.ts";
 import { Hub } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
-import { serveMedia } from "./media.ts";
+import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { OmoClient } from "./omo/client.ts";
 import { fileScheduleSource, ReminderLoop } from "./schedule/reminders.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, type Source } from "./protocol.ts";
@@ -58,6 +58,7 @@ const hub = new Hub(
 		sttLanguage: config.sttLanguage,
 		rotation: { maxAgeMs: config.sessionMaxAgeMs, idleMs: config.sessionIdleMs, maxBytes: config.sessionMaxBytes },
 		transcript,
+		media: { dir: config.mediaDir, hostDir: config.mediaHostDir ?? undefined },
 	},
 	(e) => publish(e),
 );
@@ -134,7 +135,13 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			hub.createConversation(msg.data.title);
 			return;
 		case "input.text":
-			await hub.sendText(msg.conv, msg.data.text, WEB_SOURCE, "owner");
+			await hub.sendText(
+				msg.conv,
+				typeof msg.data.text === "string" ? msg.data.text : "",
+				WEB_SOURCE,
+				"owner",
+				Array.isArray(msg.data.images) ? msg.data.images.filter((n): n is string => typeof n === "string") : [],
+			);
 			return;
 		case "input.action":
 			if (!hub.answerAction(msg.data)) {
@@ -352,6 +359,15 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		} catch (error) {
 			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
 		}
+	}
+	if (url.pathname === "/api/upload" && req.method === "POST") {
+		if (Number(req.headers.get("content-length") ?? 0) > MEDIA_MAX_BYTES + 64 * 1024) return Response.json({ error: "too_large" }, { status: 413 });
+		const form = await req.formData().catch(() => null);
+		const image = form?.get("image");
+		if (!(image instanceof Blob)) return Response.json({ error: "missing_file" }, { status: 400 });
+		const saved = saveUpload(config.mediaDir, new Uint8Array(await image.arrayBuffer()));
+		if ("error" in saved) return Response.json(saved, { status: saved.error === "too_large" ? 413 : 400 });
+		return Response.json({ name: saved.name });
 	}
 	const media = /^\/api\/media\/([^/]+)$/.exec(url.pathname);
 	if (media && req.method === "GET") return serveMedia(config.mediaDir, media[1] as string);
