@@ -4,11 +4,9 @@ import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
-import android.os.Build
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import java.io.ByteArrayOutputStream
@@ -43,21 +41,17 @@ fun prepareAttachment(resolver: ContentResolver, uri: Uri, id: String): Attachme
 }
 
 private fun decodeUpright(resolver: ContentResolver, uri: Uri): Bitmap {
+    // Read once, then decode from memory: one path on every Android version (and under Robolectric).
+    val raw = resolver.openInputStream(uri)?.use { it.readBytes() } ?: throw IOException("cannot open $uri")
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) } ?: throw IOException("cannot open $uri")
+    BitmapFactory.decodeByteArray(raw, 0, raw.size, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException("not a readable image: $uri")
     var sample = 1
     while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        // ImageDecoder applies the EXIF orientation itself.
-        return ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, _, _ ->
-            decoder.setTargetSampleSize(sample)
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        }
-    }
-    val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+    val bitmap = BitmapFactory.decodeByteArray(raw, 0, raw.size, BitmapFactory.Options().apply { inSampleSize = sample })
         ?: throw IOException("cannot decode $uri")
-    val orientation = resolver.openInputStream(uri)?.use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
-        ?: ExifInterface.ORIENTATION_NORMAL
+    val orientation = runCatching { ExifInterface(raw.inputStream()).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) }
+        .getOrDefault(ExifInterface.ORIENTATION_NORMAL)
     val m = Matrix()
     when (orientation) {
         ExifInterface.ORIENTATION_ROTATE_90 -> m.postRotate(90f)
