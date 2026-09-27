@@ -49,6 +49,36 @@ data class HistoryPage(val conv: String, val mode: String, val events: List<Enve
 fun Envelope.historyPage(): HistoryPage =
     HistoryPage(str("conv") ?: conv, str("mode") ?: "latest", historyEvents(), obj.bool("hasMore"), obj.bool("reset") ?: false)
 
+/** A schedule reminder the gateway pushes to paired app devices; it re-sends unacknowledged ones on every `hello`. */
+data class Reminder(
+    val id: String,
+    val title: String,
+    /** ISO-8601 with offset (`2026-09-28T15:00:00.000+09:00`) or a plain date (`2026-09-28`) for all-day events. */
+    val start: String,
+    val end: String?,
+    val allDay: Boolean,
+    val minutesBefore: Int,
+    val note: String,
+)
+
+/** The reminder carried by a `reminder` envelope, or null when this is not one or its data is malformed. */
+fun Envelope.reminder(): Reminder? {
+    if (type != "reminder") return null
+    val o = data as? JsonObject ?: return null
+    val id = o.str("id")?.takeIf { it.isNotBlank() } ?: return null
+    val title = o.str("title") ?: return null
+    val start = o.str("start")?.takeIf { it.isNotBlank() } ?: return null
+    return Reminder(
+        id = id,
+        title = title,
+        start = start,
+        end = o.str("end")?.takeIf { it.isNotBlank() },
+        allDay = o.bool("allDay") ?: false,
+        minutesBefore = o.int("minutesBefore") ?: 0,
+        note = o.str("note").orEmpty(),
+    )
+}
+
 internal fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
 internal fun JsonObject.int(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
@@ -150,6 +180,10 @@ object ClientMessages {
     fun text(conv: String, text: String): String = frame("input.text") {
         put("conv", conv)
         put("data", buildJsonObject { put("text", text) })
+    }
+
+    fun reminderAck(id: String): String = frame("reminder.ack") {
+        put("data", buildJsonObject { put("id", id) })
     }
 
     fun interrupt(conv: String): String = frame("input.interrupt") {

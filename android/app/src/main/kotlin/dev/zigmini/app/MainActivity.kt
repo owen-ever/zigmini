@@ -1,8 +1,14 @@
 package dev.zigmini.app
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -18,9 +24,32 @@ import dev.zigmini.app.ui.ZigTheme
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
     private val askMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askBatteryOnce() }
+    private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
+
+    private fun askNotificationsOnce() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !prefs.getBoolean(ASKED_NOTIFICATIONS, false) &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            prefs.edit().putBoolean(ASKED_NOTIFICATIONS, true).apply()
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            askBatteryOnce()
+        }
+    }
+
+    private fun askBatteryOnce() {
+        if (prefs.getBoolean(ASKED_BATTERY, false)) return
+        if (getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)) return
+        prefs.edit().putBoolean(ASKED_BATTERY, true).apply()
+        runCatching { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) }
+            .onFailure { Log.w("MainActivity", "battery optimization prompt unavailable", it) }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) askNotificationsOnce()
         val actions = AppActions(
             setServer = model::setServer,
             requestPairing = { model.requestPairing() },
@@ -46,5 +75,10 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalImageLoader provides model.images) { ZigApp(state, actions) }
             }
         }
+    }
+
+    private companion object {
+        const val ASKED_NOTIFICATIONS = "asked_notifications"
+        const val ASKED_BATTERY = "asked_battery"
     }
 }

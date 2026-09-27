@@ -16,6 +16,7 @@ import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import java.io.IOException
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 
 class GatewayException(val status: Int, val error: String) : IOException("gateway $status: $error")
@@ -133,6 +134,21 @@ class GatewaySocket(private val api: GatewayApi, private val version: String, pr
 
     fun send(text: String): Boolean = socket?.send(text) ?: false
 
+    /** Drops the current attempt and any pending backoff and connects right away (e.g. when the network comes back). */
+    fun reconnectNow() {
+        scheduler.execute {
+            if (stopped) return@execute
+            pending?.cancel(false)
+            pending = null
+            val old = socket
+            socket = null
+            old?.cancel()
+            connect()
+        }
+    }
+
+    @Volatile private var pending: ScheduledFuture<*>? = null
+
     private fun connect() {
         if (stopped) return
         listener.onState(State.CONNECTING)
@@ -170,6 +186,7 @@ class GatewaySocket(private val api: GatewayApi, private val version: String, pr
         if (stopped) return
         val delay = retryMs
         retryMs = (retryMs * 2).coerceAtMost(15_000L)
-        scheduler.schedule({ connect() }, delay, TimeUnit.MILLISECONDS)
+        // Skip if a reconnectNow()/start() already opened a newer socket meanwhile, so no second connection leaks.
+        pending = scheduler.schedule({ if (socket == null) connect() }, delay, TimeUnit.MILLISECONDS)
     }
 }
