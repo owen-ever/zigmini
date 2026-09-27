@@ -86,11 +86,61 @@ export class Store {
 				id INTEGER PRIMARY KEY CHECK (id = 1),
 				failures INTEGER NOT NULL
 			);
+			CREATE TABLE IF NOT EXISTS reminders (
+				id TEXT PRIMARY KEY,
+				fire_at INTEGER NOT NULL,
+				data TEXT NOT NULL,
+				fired_at INTEGER,
+				acked_at INTEGER
+			);
+			CREATE INDEX IF NOT EXISTS reminders_fire ON reminders(fired_at, fire_at);
 		`);
 		const columns = this.db.query<{ name: string }, []>("PRAGMA table_info(conversations)").all();
 		if (!columns.some((c) => c.name === "omo_cursor")) this.db.exec("ALTER TABLE conversations ADD COLUMN omo_cursor TEXT");
 		if (!columns.some((c) => c.name === "session_started_at")) this.db.exec("ALTER TABLE conversations ADD COLUMN session_started_at TEXT");
 		if (!columns.some((c) => c.name === "handoff")) this.db.exec("ALTER TABLE conversations ADD COLUMN handoff TEXT");
+	}
+
+	/**
+	 * Makes the not-yet-fired reminders with fire_at in [from, to) exactly `planned`: new ones are added, changed
+	 * ones updated, and ones whose event moved or disappeared are dropped. Fired reminders are never touched.
+	 */
+	syncReminders(planned: { id: string; fireAt: number; data: unknown }[], from: number, to: number): void {
+		const tx = this.db.transaction(() => {
+			const keep = new Set(planned.map((p) => p.id));
+			const pending = this.db.query<{ id: string }, [number, number]>("SELECT id FROM reminders WHERE fired_at IS NULL AND fire_at >= ? AND fire_at < ?").all(from, to);
+			const drop = this.db.query("DELETE FROM reminders WHERE id = ?");
+			for (const r of pending) if (!keep.has(r.id)) drop.run(r.id);
+			const put = this.db.query(
+				"INSERT INTO reminders (id, fire_at, data) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data WHERE reminders.fired_at IS NULL",
+			);
+			for (const p of planned) put.run(p.id, p.fireAt, JSON.stringify(p.data));
+		});
+		tx();
+	}
+
+	dueReminders(now: number): { id: string; fireAt: number; data: unknown }[] {
+		return this.db
+			.query<{ id: string; fire_at: number; data: string }, [number]>("SELECT id, fire_at, data FROM reminders WHERE fired_at IS NULL AND fire_at <= ? ORDER BY fire_at")
+			.all(now)
+			.map((r) => ({ id: r.id, fireAt: r.fire_at, data: JSON.parse(r.data) }));
+	}
+
+	/** `acked` also marks one that was skipped because it came due too long ago. */
+	markReminderFired(id: string, at: number, acked = false): void {
+		this.db.query("UPDATE reminders SET fired_at = ?, acked_at = ? WHERE id = ?").run(at, acked ? at : null, id);
+	}
+
+	ackReminder(id: string, at: number): boolean {
+		return this.db.query("UPDATE reminders SET acked_at = ? WHERE id = ? AND fired_at IS NOT NULL AND acked_at IS NULL").run(at, id).changes > 0;
+	}
+
+	/** Fired since `since` but not yet shown on any phone; re-sent when the app reconnects. */
+	unackedReminders(since: number): { id: string; data: unknown }[] {
+		return this.db
+			.query<{ id: string; data: string }, [number]>("SELECT id, data FROM reminders WHERE fired_at >= ? AND acked_at IS NULL ORDER BY fire_at")
+			.all(since)
+			.map((r) => ({ id: r.id, data: JSON.parse(r.data) }));
 	}
 
 	/** When the conversation's current omo session began, and the context note owed to its first prompt. */

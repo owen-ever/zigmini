@@ -24,6 +24,7 @@ import { Hub } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { serveMedia } from "./media.ts";
 import { OmoClient } from "./omo/client.ts";
+import { fileScheduleSource, ReminderLoop } from "./schedule/reminders.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, type Source } from "./protocol.ts";
 import { Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
@@ -90,6 +91,17 @@ type Conn = { trusted: boolean; deviceId: string | null };
 const TRUSTED_TOPIC = "trusted";
 const deviceSockets = new Map<string, Set<ServerWebSocket<Conn>>>();
 
+/** Schedule reminders go only to paired app devices; one the phone misses is re-sent on its next hello. */
+const reminders = new ReminderLoop(
+	store,
+	fileScheduleSource(config.notionTokenFile, config.scheduleFile),
+	(r) => {
+		const text = envelope("reminder", r);
+		for (const sockets of deviceSockets.values()) for (const ws of sockets) ws.send(text);
+	},
+	{ defaultMinutes: config.remindDefaultMinutes, timeZone: config.timeZone, allDayHour: config.remindAllDayHour },
+);
+
 function seqParam(v: unknown): number | undefined {
 	return typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : undefined;
 }
@@ -110,6 +122,10 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				ws.send(envelope("device.list", store.listDevices().map(publicDevice)));
 				ws.send(envelope("device.pairing", pairingInfo()));
 			}
+			if (ws.data.deviceId) for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
+			return;
+		case "reminder.ack":
+			if (typeof msg.data?.id === "string") reminders.ack(msg.data.id, Date.now());
 			return;
 		case "history.get":
 			ws.send(envelope("history", { conv: msg.conv, ...hub.history(msg.conv, { before: seqParam(msg.before), after: seqParam(msg.after), limit: seqParam(msg.limit) }) }, msg.conv));
@@ -375,12 +391,15 @@ publish = (e) => {
 
 omo.start();
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
+const reminderTick = setInterval(() => void reminders.tick(Date.now()), config.reminderTickMs);
+void reminders.tick(Date.now());
 console.log(
 	`zigmini-gateway listening on http://${config.host}:${config.port}${lanServer ? ` and device-login LAN http://${config.lanHost}:${config.lanPort}` : ""} (omo ${config.omoUrl})`,
 );
 
 function shutdown(): void {
 	clearInterval(sessionSweep);
+	clearInterval(reminderTick);
 	omo.stop();
 	trustedServer.stop();
 	lanServer?.stop();
