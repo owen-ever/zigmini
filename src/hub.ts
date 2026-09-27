@@ -163,6 +163,12 @@ export class Hub {
 		this.omo = omo;
 	}
 
+	/** True while any conversation has a turn running or a session opening (the nightly omo upgrade waits for idle). */
+	busy(): boolean {
+		for (const rt of this.runtime.values()) if (rt.running || rt.opening) return true;
+		return false;
+	}
+
 	snapshot(): Record<string, unknown> {
 		return {
 			conversations: this.store.listConversations(),

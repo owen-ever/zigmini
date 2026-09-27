@@ -108,7 +108,7 @@ export class Store {
 	syncReminders(planned: { id: string; fireAt: number; data: unknown }[], from: number, to: number): void {
 		const tx = this.db.transaction(() => {
 			const keep = new Set(planned.map((p) => p.id));
-			const pending = this.db.query<{ id: string }, [number, number]>("SELECT id FROM reminders WHERE fired_at IS NULL AND fire_at >= ? AND fire_at < ?").all(from, to);
+			const pending = this.db.query<{ id: string }, [number, number]>("SELECT id FROM reminders WHERE fired_at IS NULL AND fire_at >= ? AND fire_at < ? AND id NOT LIKE 'notice:%' AND id NOT LIKE 'test:%'").all(from, to);
 			const drop = this.db.query("DELETE FROM reminders WHERE id = ?");
 			for (const r of pending) if (!keep.has(r.id)) drop.run(r.id);
 			this.upsertReminders(planned);
