@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,6 +26,7 @@ class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
     private val askMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askBatteryOnce() }
+    private val pickImages = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_ATTACHMENTS)) { model.addImages(it) }
     private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
 
     private fun askNotificationsOnce() {
@@ -55,6 +57,9 @@ class MainActivity : ComponentActivity() {
             requestPairing = { model.requestPairing() },
             refresh = { model.refresh() },
             send = model::sendText,
+            sendWithImages = model::sendWithImages,
+            pickImages = { pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            removeAttachment = model::removeAttachment,
             interrupt = model::interrupt,
             answer = model::answer,
             setMemoOpen = model::setMemoOpen,

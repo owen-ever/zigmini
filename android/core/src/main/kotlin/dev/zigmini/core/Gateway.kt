@@ -57,6 +57,15 @@ class GatewayApi(
         return ok(request("api/voice", "conv" to conv).post(form)).str("text").orEmpty()
     }
 
+    /** Uploads a chat image (JPEG/PNG/GIF/WebP, at most 10 MB) and returns the stored name to put in `input.text` `images`. */
+    fun uploadImage(bytes: ByteArray, mime: String, filename: String): String {
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("image", filename, bytes.toRequestBody(mime.toMediaType()))
+            .build()
+        return ok(request("api/upload").post(form)).str("name")?.takeIf { it.isNotBlank() }
+            ?: throw GatewayException(200, "missing_name")
+    }
+
     fun ttsSummary(text: String): String = ok(postJson("api/tts/summary", text)).str("summary").orEmpty()
 
     fun tts(text: String): ByteArray = call(postJson("api/tts", text)).use { res ->

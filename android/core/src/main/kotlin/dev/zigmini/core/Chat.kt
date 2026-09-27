@@ -8,7 +8,8 @@ import kotlinx.serialization.json.contentOrNull
 sealed interface ChatItem {
     val key: String
 
-    data class User(override val key: String, val ts: String, val text: String, val voice: Boolean) : ChatItem
+    /** [images] are uploaded file names, served at `<server>/api/media/<name>`. */
+    data class User(override val key: String, val ts: String, val text: String, val voice: Boolean, val images: List<String> = emptyList()) : ChatItem
     data class Bot(override val key: String, val ts: String, val text: String, val streaming: Boolean) : ChatItem
     data class System(override val key: String, val text: String, val error: Boolean) : ChatItem
     data class Action(override val key: String, val ts: String, val request: ActionRequest, val resolved: String?) : ChatItem
@@ -46,7 +47,10 @@ data class ChatState(
         if (e.conv != conv) return this
         val d = e.obj
         return when (e.type) {
-            "message.user" -> add(ChatItem.User(key("u"), e.ts, d.str("text").orEmpty(), d.str("trust") == "owner-voice"))
+            "message.user" -> {
+                val images = (d["images"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }.orEmpty()
+                add(ChatItem.User(key("u"), e.ts, d.str("text").orEmpty(), d.str("trust") == "owner-voice", images))
+            }
             "message.delta" -> {
                 val id = d.str("itemId") ?: return this
                 val delta = d.str("delta").orEmpty()
