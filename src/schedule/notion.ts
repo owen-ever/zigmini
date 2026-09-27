@@ -147,6 +147,138 @@ export async function createScheduleDatabase(
 	return { databaseId: res.id as string, dataSourceId, url: (res.url as string | undefined) ?? null };
 }
 
+export const ROUTINE_PROP = { title: "이름", time: "시각", days: "요일", note: "메모", active: "사용" } as const;
+/** Weekday option names in Notion, index = JS getUTCDay() (0 = Sunday). */
+export const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"] as const;
+
+export interface RoutineRecord {
+	id: string;
+	title: string;
+	time: string;
+	days?: number[];
+	note?: string;
+	active: boolean;
+	url?: string | null;
+}
+
+export interface RoutineInput {
+	title?: string;
+	time?: string;
+	days?: number[] | null;
+	note?: string;
+	active?: boolean;
+}
+
+/** Repeating reminders ("매일 21시 …") kept in their own Notion database so redacted can see and edit them. */
+export class NotionRoutines {
+	constructor(
+		private readonly token: string,
+		private readonly dataSourceId: string,
+		private readonly baseUrl = "https://api.notion.com",
+		private readonly fetchImpl: typeof fetch = fetch,
+	) {}
+
+	async list(includeInactive = false): Promise<RoutineRecord[]> {
+		const out: RoutineRecord[] = [];
+		let cursor: string | undefined;
+		do {
+			const res = await notionRequest(this.fetchImpl, this.baseUrl, this.token, "POST", `/v1/data_sources/${this.dataSourceId}/query`, {
+				page_size: 100,
+				...(cursor ? { start_cursor: cursor } : {}),
+			});
+			for (const page of (res.results as Json[] | undefined) ?? []) {
+				const r = toRoutine(page);
+				if (r && (includeInactive || r.active)) out.push(r);
+			}
+			cursor = res.has_more ? (res.next_cursor as string) : undefined;
+		} while (cursor);
+		return out;
+	}
+
+	async add(input: RoutineInput & { title: string; time: string }): Promise<RoutineRecord> {
+		const page = await notionRequest(this.fetchImpl, this.baseUrl, this.token, "POST", "/v1/pages", {
+			parent: { type: "data_source_id", data_source_id: this.dataSourceId },
+			properties: toRoutineProperties({ active: true, ...input }),
+		});
+		return mustRoutine(page);
+	}
+
+	async update(id: string, input: RoutineInput): Promise<RoutineRecord> {
+		return mustRoutine(await notionRequest(this.fetchImpl, this.baseUrl, this.token, "PATCH", `/v1/pages/${id}`, { properties: toRoutineProperties(input) }));
+	}
+
+	async remove(id: string): Promise<void> {
+		await notionRequest(this.fetchImpl, this.baseUrl, this.token, "PATCH", `/v1/pages/${id}`, { in_trash: true });
+	}
+}
+
+export async function createRoutinesDatabase(
+	token: string,
+	parentPageId: string,
+	baseUrl = "https://api.notion.com",
+	fetchImpl: typeof fetch = fetch,
+): Promise<{ databaseId: string; dataSourceId: string; url: string | null }> {
+	const res = await notionRequest(fetchImpl, baseUrl, token, "POST", "/v1/databases", {
+		parent: { type: "page_id", page_id: parentPageId },
+		title: [{ type: "text", text: { content: "지그미니 반복 알림" } }],
+		initial_data_source: {
+			properties: {
+				[ROUTINE_PROP.title]: { title: {} },
+				[ROUTINE_PROP.time]: { rich_text: {} },
+				[ROUTINE_PROP.days]: { multi_select: { options: WEEKDAYS.map((name) => ({ name })) } },
+				[ROUTINE_PROP.note]: { rich_text: {} },
+				[ROUTINE_PROP.active]: { checkbox: {} },
+			},
+		},
+	});
+	const dataSourceId = ((res.data_sources as { id: string }[] | undefined) ?? [])[0]?.id;
+	if (!dataSourceId) throw new NotionError(500, "no_data_source", "database created without a data source");
+	return { databaseId: res.id as string, dataSourceId, url: (res.url as string | undefined) ?? null };
+}
+
+/** The page a database lives under (to put a sibling database next to it). */
+export async function databaseParentPage(token: string, databaseId: string, baseUrl = "https://api.notion.com", fetchImpl: typeof fetch = fetch): Promise<string | null> {
+	const res = await notionRequest(fetchImpl, baseUrl, token, "GET", `/v1/databases/${databaseId}`);
+	const parent = res.parent as { type?: string; page_id?: string } | undefined;
+	return parent?.type === "page_id" ? (parent.page_id ?? null) : null;
+}
+
+function toRoutineProperties(input: RoutineInput): Json {
+	const props: Json = {};
+	const text = (s: string) => (s ? [{ type: "text", text: { content: s } }] : []);
+	if (input.title !== undefined) props[ROUTINE_PROP.title] = { title: text(input.title) };
+	if (input.time !== undefined) props[ROUTINE_PROP.time] = { rich_text: text(input.time) };
+	if (input.days !== undefined) props[ROUTINE_PROP.days] = { multi_select: (input.days ?? []).map((d) => ({ name: WEEKDAYS[d] })) };
+	if (input.note !== undefined) props[ROUTINE_PROP.note] = { rich_text: text(input.note) };
+	if (input.active !== undefined) props[ROUTINE_PROP.active] = { checkbox: input.active };
+	return props;
+}
+
+function mustRoutine(page: Json): RoutineRecord {
+	const r = toRoutine(page);
+	if (!r) throw new NotionError(500, "bad_page", "Notion returned a routine page without a time");
+	return r;
+}
+
+function toRoutine(page: Json): RoutineRecord | null {
+	if (page.in_trash || page.archived) return null;
+	const props = (page.properties as Record<string, Json> | undefined) ?? {};
+	const time = plain(props[ROUTINE_PROP.time]?.rich_text).trim();
+	if (!time) return null;
+	const names = ((props[ROUTINE_PROP.days]?.multi_select as { name?: string }[] | undefined) ?? []).map((o) => o.name);
+	const days = names.map((n) => WEEKDAYS.indexOf(n as (typeof WEEKDAYS)[number])).filter((d) => d >= 0);
+	const note = plain(props[ROUTINE_PROP.note]?.rich_text);
+	return {
+		id: page.id as string,
+		title: plain(props[ROUTINE_PROP.title]?.title) || "(제목 없음)",
+		time,
+		...(days.length ? { days } : {}),
+		...(note ? { note } : {}),
+		active: props[ROUTINE_PROP.active]?.checkbox === true,
+		url: (page.url as string | undefined) ?? null,
+	};
+}
+
 /** Accepts a bare id, a dashed id, or a Notion page URL, and returns the 32-hex id. */
 export function notionId(input: string): string | null {
 	const hex = input.replace(/-/g, "").match(/[0-9a-f]{32}(?![0-9a-f])/i);

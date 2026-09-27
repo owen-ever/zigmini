@@ -111,12 +111,17 @@ export class Store {
 			const pending = this.db.query<{ id: string }, [number, number]>("SELECT id FROM reminders WHERE fired_at IS NULL AND fire_at >= ? AND fire_at < ?").all(from, to);
 			const drop = this.db.query("DELETE FROM reminders WHERE id = ?");
 			for (const r of pending) if (!keep.has(r.id)) drop.run(r.id);
-			const put = this.db.query(
-				"INSERT INTO reminders (id, fire_at, data) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data WHERE reminders.fired_at IS NULL",
-			);
-			for (const p of planned) put.run(p.id, p.fireAt, JSON.stringify(p.data));
+			this.upsertReminders(planned);
 		});
 		tx();
+	}
+
+	/** Adds new reminders and refreshes the data of unfired ones; never removes anything. */
+	upsertReminders(planned: { id: string; fireAt: number; data: unknown }[]): void {
+		const put = this.db.query(
+			"INSERT INTO reminders (id, fire_at, data) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data WHERE reminders.fired_at IS NULL",
+		);
+		for (const p of planned) put.run(p.id, p.fireAt, JSON.stringify(p.data));
 	}
 
 	dueReminders(now: number): { id: string; fireAt: number; data: unknown }[] {
