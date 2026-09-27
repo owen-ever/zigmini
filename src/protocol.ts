@@ -43,4 +43,5 @@ export type ClientMessage =
 	| { type: "conversation.create"; data: { title: string } }
 	| { type: "input.text"; conv: string; data: { text: string } }
 	| { type: "input.action"; conv: string; data: ActionAnswerData }
-	| { type: "input.interrupt"; conv: string; data: Record<string, never> };
+	| { type: "input.interrupt"; conv: string; data: Record<string, never> }
+	| { type: "conversation.rotate"; conv: string };

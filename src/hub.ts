@@ -2,7 +2,9 @@ import type { DialogAnswer, DialogGate, DialogMethod, DialogResolution } from ".
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { type OmoClient, OmoCommandError, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { type ActionAnswerData, type ConversationInfo, type Envelope, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
+import { statSync } from "node:fs";
 import type { Store, StoredEvent } from "./store.ts";
+import { type TranscriptLog, toRecord } from "./transcript.ts";
 
 export type Broadcast = (envelope: Envelope) => void;
 
@@ -30,7 +32,23 @@ export interface HubOptions {
 	permissionPreset: string;
 	sttLanguage: string;
 	questionGraceMs?: number;
+	/** When a conversation moves to a fresh omo session (see rotationReason). */
+	rotation?: { maxAgeMs?: number; idleMs?: number; maxBytes?: number };
+	/** Size of an omo session file, or null when it cannot be read. */
+	sessionBytes?: (path: string) => number | null;
+	transcript?: TranscriptLog;
+	now?: () => number;
 }
+
+export type RotationReason = "manual" | "age" | "size" | "overflow";
+
+const ROTATE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const ROTATE_IDLE_MS = 20 * 60 * 1000;
+// The failed main session was 18 MB on disk for a ~1.34M-token request; 8 MB keeps a flattened replay well under 1M.
+const ROTATE_MAX_BYTES = 8 * 1024 * 1024;
+const HANDOFF_MAX_CHARS = 8000;
+const HANDOFF_LINE_CHARS = 600;
+const CONTEXT_OVERFLOW = /prompt is too long|context overflow/i;
 
 interface OpenResult {
 	sessionId: string;
@@ -49,6 +67,10 @@ interface ConvRuntime {
 	running: boolean;
 	itemId: string | null;
 	itemText: string;
+	lastPrompt: string | null;
+	lastPromptIsRetry: boolean;
+	/** A prompt that hit the model's context limit, re-sent in a fresh session once the turn settles. */
+	overflowRetry: string | null;
 }
 
 interface ContentPart {
@@ -205,16 +227,164 @@ export class Hub {
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const body = text.trim();
 		if (!body) return;
+		const reason = this.rotationReason(conv);
+		if (reason) await this.rotateSession(convId, reason).catch((error) => this.emit(convId, "error", { message: `세션 교체 실패: ${errorMessage(error)}` }));
 		this.emit(convId, "message.user", { text: body, src, trust });
+		await this.prompt(convId, body, false);
+	}
+
+	/**
+	 * Moves the conversation to a fresh omo session file. The chat history stays; the old session file stays on disk,
+	 * and the next prompt carries a short note with the recent exchange (the handoff) so the new session has context.
+	 */
+	async rotateSession(convId: string, reason: RotationReason): Promise<ConversationInfo> {
+		const conv = this.store.getConversation(convId);
+		if (!conv) throw new Error(`unknown_conversation:${convId}`);
+		const rt = this.rt(convId);
+		if (rt.running || rt.opening) throw new Error("turn_running");
+		const from = conv.threadId;
+		const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}-${fileStamp(this.now())}.jsonl`;
+		const handoff = this.buildHandoff(convId, reason, from);
+		const oldSession = rt.sessionId;
+		rt.sessionId = null;
+		rt.itemId = null;
+		rt.itemText = "";
+		this.unwatchConversation(convId);
+		this.dialogs.cancelConversation(convId, "omo 세션을 새로 시작했습니다.");
+		for (const [id, card] of this.questions) if (card.conv === convId) this.questions.delete(id);
+		if (oldSession) this.sessionToConv.delete(oldSession);
+		if (this.omoStatus === "ready") {
+			await this.closeOldSession(oldSession, from).catch((error) => console.error(`close_session failed (${convId}): ${errorMessage(error)}`));
+		}
+		this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), handoff);
+		this.syncQuestions(convId, []);
+		this.emit(convId, "conversation.thread", { threadId: to });
+		this.emit(convId, "session.rotated", { reason, from, to });
+		this.emit(convId, "notice", {
+			kind: "session-rotated",
+			level: "info",
+			message: `새 omo 세션으로 교체했습니다 (${this.reasonLabel(reason)}). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다.`,
+		});
+		return this.store.getConversation(convId) ?? conv;
+	}
+
+	/**
+	 * Frees the replaced session in omo. One this connection never attached (e.g. retained across a gateway restart)
+	 * is attached first only if omo still has it loaded, so a big old file is never loaded just to be closed.
+	 */
+	private async closeOldSession(sessionId: string | null, path: string | null): Promise<void> {
+		const omo = this.requireOmo();
+		if (sessionId) {
+			await omo.command("close_session", { sessionId });
+			return;
+		}
+		if (!path) return;
+		const listed = await omo.command<{ sessions?: { sessionPath?: string }[] }>("list_sessions", { include_all: true });
+		if (!(listed.sessions ?? []).some((s) => s.sessionPath === path)) return;
+		const attached = await omo.command<{ sessionId: string }>("open_session", { sessionPath: path, cwd: this.options.cwd });
+		await omo.command("close_session", { sessionId: attached.sessionId });
+	}
+
+	/** Rotates every conversation that is due (see rotationReason). Run periodically. */
+	async sweepSessions(): Promise<void> {
+		if (this.omoStatus !== "ready") return;
+		for (const conv of this.store.listConversations()) {
+			const reason = this.rotationReason(conv);
+			if (!reason) continue;
+			await this.rotateSession(conv.id, reason).catch((error) => console.error(`session rotation failed (${conv.id}): ${errorMessage(error)}`));
+		}
+	}
+
+	/**
+	 * Why the conversation should move to a fresh session now, or null. Never while it is in use (a running or
+	 * unfinished turn, an open approval or question). "size": the session file is big enough that a full replay could
+	 * exceed the model window. "age": the session is older than maxAgeMs, has been used, and was quiet for idleMs.
+	 */
+	private rotationReason(conv: ConversationInfo): RotationReason | null {
+		if (!conv.threadId?.startsWith("/")) return null;
+		const rt = this.rt(conv.id);
+		if (rt.running || rt.opening || this.hasUnfinishedTurn(conv.id)) return null;
+		if (this.dialogs.list(conv.id).length > 0 || [...this.questions.values()].some((q) => q.conv === conv.id)) return null;
+		const bytes = (this.options.sessionBytes ?? fileBytes)(conv.threadId);
+		if (bytes !== null && bytes >= (this.options.rotation?.maxBytes ?? ROTATE_MAX_BYTES)) return "size";
+		const now = this.now();
+		const started = Date.parse(this.store.getSessionMeta(conv.id).startedAt ?? conv.createdAt);
+		const usedSinceRotation = this.store.lastSeq(conv.id, "message.user") > this.store.lastSeq(conv.id, "session.rotated");
+		if (!usedSinceRotation) return null;
+		const last = this.store.lastActivity(conv.id);
+		const quietFor = last ? now - Date.parse(last) : Number.POSITIVE_INFINITY;
+		if (now - started >= (this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) && quietFor >= (this.options.rotation?.idleMs ?? ROTATE_IDLE_MS)) return "age";
+		return null;
+	}
+
+	private reasonLabel(reason: RotationReason): string {
+		const hours = Math.round((this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) / 3_600_000);
+		return { manual: "직접 요청", age: `세션이 ${hours}시간을 넘겨 쉬는 중`, size: "세션 기록이 너무 커짐", overflow: "모델 컨텍스트 한도 초과" }[reason];
+	}
+
+	/** Recent user/assistant lines from the gateway's own history, newest kept, within HANDOFF_MAX_CHARS. */
+	private buildHandoff(conv: string, reason: RotationReason, from: string | null): string {
+		const lines: string[] = [];
+		let budget = HANDOFF_MAX_CHARS;
+		const said = this.store.recentEvents(conv, 400).filter((e) => e.type === "message.user" || e.type === "message.final");
+		for (const e of said.reverse()) {
+			const text = (e.data as { text?: string }).text?.trim();
+			if (!text) continue;
+			const clipped = text.length > HANDOFF_LINE_CHARS ? `${text.slice(0, HANDOFF_LINE_CHARS)}…` : text;
+			const line = `${e.type === "message.user" ? "redacted" : "지그"}: ${clipped}`;
+			if (line.length > budget) break;
+			budget -= line.length;
+			lines.unshift(line);
+		}
+		return [
+			`[게이트웨이 알림] 이 대화는 새 omo 세션으로 교체됐습니다 (${this.reasonLabel(reason)}).`,
+			from ? `이전 세션의 전체 기록은 ${from} 에 남아 있습니다. 파일이 크니 필요할 때 필요한 부분만 검색해서 보세요.` : "",
+			"아래는 직전 대화의 최근 부분입니다. 맥락으로만 참고하세요.",
+			"---",
+			...lines,
+			"---",
+		]
+			.filter(Boolean)
+			.join("\n");
+	}
+
+	/** Sends one prompt; a pending handoff is prepended once. A context-overflow rejection moves to a fresh session and retries once. */
+	private async prompt(convId: string, body: string, isRetry: boolean): Promise<void> {
+		const conv = this.store.getConversation(convId);
+		if (!conv) return;
+		const rt = this.rt(convId);
 		try {
 			const { sessionId } = await this.ensureSession(conv);
-			const rt = this.rt(convId);
-			const params: Record<string, unknown> = { sessionId, message: body };
+			const handoff = rt.running ? null : this.store.getSessionMeta(convId).handoff;
+			const params: Record<string, unknown> = { sessionId, message: handoff ? `${handoff}\n\n[이번 메시지]\n${body}` : body };
 			if (rt.running) params.streamingBehavior = "steer";
+			rt.lastPrompt = body;
+			rt.lastPromptIsRetry = isRetry;
 			await this.requireOmo().command("prompt", params);
+			if (handoff) this.store.setHandoff(convId, null);
 		} catch (error) {
-			this.emit(convId, "error", { message: errorMessage(error) });
+			const message = errorMessage(error);
+			if (!isRetry && CONTEXT_OVERFLOW.test(message)) {
+				await this.recoverFromOverflow(convId, body);
+				return;
+			}
+			this.emit(convId, "error", { message });
 		}
+	}
+
+	private async recoverFromOverflow(convId: string, body: string): Promise<void> {
+		this.emit(convId, "notice", { kind: "overflow-rotate", level: "warning", message: "모델 컨텍스트 한도를 넘어 새 omo 세션으로 옮기고 마지막 메시지를 다시 보냅니다." });
+		try {
+			await this.rotateSession(convId, "overflow");
+		} catch (error) {
+			this.emit(convId, "error", { message: `세션 교체 실패: ${errorMessage(error)}` });
+			return;
+		}
+		await this.prompt(convId, body, true);
+	}
+
+	private now(): number {
+		return this.options.now?.() ?? Date.now();
 	}
 
 	async sendVoice(convId: string, audio: Blob, filename: string, src: Source): Promise<string> {
@@ -298,6 +468,7 @@ export class Hub {
 					this.emit(conv, "notice", { message: "작업을 중단했습니다.", level: "info" });
 				} else if (message.stopReason === "error" || message.errorMessage) {
 					this.emit(conv, "error", { message: message.errorMessage ?? "모델 응답 오류" });
+					if (CONTEXT_OVERFLOW.test(message.errorMessage ?? "") && rt.lastPrompt && !rt.lastPromptIsRetry) rt.overflowRetry = rt.lastPrompt;
 				}
 				rt.itemId = null;
 				rt.itemText = "";
@@ -330,6 +501,12 @@ export class Hub {
 				this.unwatchConversation(conv);
 				this.dialogs.cancelConversation(conv, "작업이 끝났습니다.");
 				this.emit(conv, "turn.completed", { status: "completed" });
+				if (rt.overflowRetry) {
+					const body = rt.overflowRetry;
+					rt.overflowRetry = null;
+					void this.recoverFromOverflow(conv, body);
+					return;
+				}
 				void this.saveCursor(conv, sessionId);
 				return;
 			case "extension_ui_request":
@@ -536,6 +713,8 @@ export class Hub {
 		const cursor = this.store.getCursor(conv);
 		try {
 			const result = await this.requireOmo().command<EntriesResult>("get_entries", cursor ? { sessionId, since: cursor } : { sessionId });
+			// A rotation while this was in flight: the leaf belongs to the old session file.
+			if (this.rt(conv).sessionId !== sessionId) return;
 			if (result.leafId) this.store.setCursor(conv, result.leafId);
 		} catch (error) {
 			console.error(`omo cursor update failed (${conv}): ${errorMessage(error)}`);
@@ -604,6 +783,7 @@ export class Hub {
 				this.sessionToConv.set(data.sessionId, conv.id);
 				if (conv.threadId !== sessionPath) {
 					this.store.setThread(conv.id, sessionPath);
+					if (!this.store.getSessionMeta(conv.id).startedAt) this.store.setSessionStarted(conv.id, new Date(this.now()).toISOString());
 					this.emit(conv.id, "conversation.thread", { threadId: sessionPath });
 				}
 				this.syncQuestions(conv.id, data.state?.pendingQuestions ?? []);
@@ -623,7 +803,7 @@ export class Hub {
 	private rt(conv: string): ConvRuntime {
 		let rt = this.runtime.get(conv);
 		if (!rt) {
-			rt = { sessionId: null, opening: null, running: false, itemId: null, itemText: "" };
+			rt = { sessionId: null, opening: null, running: false, itemId: null, itemText: "", lastPrompt: null, lastPromptIsRetry: false, overflowRetry: null };
 			this.runtime.set(conv, rt);
 		}
 		return rt;
@@ -635,6 +815,14 @@ export class Hub {
 
 	private emit(conv: string, type: string, data: unknown, persist = true): void {
 		const stored = persist && conv !== "*" ? this.store.appendEvent(conv, type, data) : null;
+		if (stored && this.options.transcript) {
+			const record = toRecord(type, data, { ts: stored.ts, conv, session: this.store.getConversation(conv)?.threadId ?? null });
+			try {
+				if (record) this.options.transcript.append(record);
+			} catch (error) {
+				console.error(`transcript append failed (${conv}): ${errorMessage(error)}`);
+			}
+		}
 		this.broadcast({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: stored?.ts ?? new Date().toISOString(), conv, type, data, ...(stored ? { seq: stored.seq } : {}) });
 	}
 }
@@ -646,6 +834,19 @@ function unreachableQuestionText(args: unknown): string {
 		return `- ${q.header ? `[${q.header}] ` : ""}${q.question ?? ""}${q.multiSelect ? " (여러 개 선택 가능)" : ""}${options ? `: ${options}` : ""}`;
 	});
 	return ["질문 창이 웹에 도착하지 않았습니다. 중단 버튼을 누른 뒤 채팅으로 답해 주세요.", ...lines].join("\n");
+}
+
+function fileBytes(path: string): number | null {
+	try {
+		return statSync(path).size;
+	} catch {
+		return null;
+	}
+}
+
+/** 2026-09-26T15:43:01.123Z -> 20260926T154301Z */
+function fileStamp(ms: number): string {
+	return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
 }
 
 function summarizeArgs(args: unknown): string {
