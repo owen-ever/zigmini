@@ -73,8 +73,10 @@ class GatewayApi(
         res.body?.bytes() ?: ByteArray(0)
     }
 
-    fun socketRequest(): Request {
-        val url = base.newBuilder().addPathSegment("ws").build().toString().replaceFirst(Regex("^http"), "ws")
+    /** [notifyOnly]: a background connection that gets reminders only, none of the chat traffic. */
+    fun socketRequest(notifyOnly: Boolean = false): Request {
+        val http = base.newBuilder().addPathSegment("ws").apply { if (notifyOnly) addQueryParameter("role", "notify") }.build()
+        val url = http.toString().replaceFirst(Regex("^http"), "ws")
         return withAuth(Request.Builder().url(url)).build()
     }
 
@@ -115,7 +117,12 @@ class GatewayApi(
 }
 
 /** `/ws` with reconnect. Sends `hello` on every (re)connect; stops for good when the gateway rejects the device. */
-class GatewaySocket(private val api: GatewayApi, private val version: String, private val listener: Listener) {
+class GatewaySocket(
+    private val api: GatewayApi,
+    private val version: String,
+    private val listener: Listener,
+    private val notifyOnly: Boolean = false,
+) {
     enum class State { CONNECTING, OPEN, CLOSED, UNAUTHORIZED }
 
     interface Listener {
@@ -161,7 +168,7 @@ class GatewaySocket(private val api: GatewayApi, private val version: String, pr
     private fun connect() {
         if (stopped) return
         listener.onState(State.CONNECTING)
-        socket = client.newWebSocket(api.socketRequest(), object : WebSocketListener() {
+        socket = client.newWebSocket(api.socketRequest(notifyOnly), object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 retryMs = 1_000L
                 listener.onState(State.OPEN)
