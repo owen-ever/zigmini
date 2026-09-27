@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zigmini.core.ActionAnswer
@@ -294,6 +295,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 val results = withContext(Dispatchers.Default) {
                     uris.take(room).map { uri -> runCatching { prepareAttachment(resolver, uri, "photo-${UUID.randomUUID().toString().take(8)}") } }
                 }
+                results.forEach { r -> r.exceptionOrNull()?.let { Log.w("AppModel", "could not read a picked photo", it) } }
                 val ready = results.mapNotNull { it.getOrNull() }
                 _ui.update { it.copy(attachments = (it.attachments + ready).take(MAX_ATTACHMENTS)) }
                 if (ready.size < results.size) _ui.update { it.copy(notice = "사진 ${results.size - ready.size}장을 읽지 못했습니다.") }
