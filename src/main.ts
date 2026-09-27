@@ -5,10 +5,12 @@ import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
 import { DialogGate } from "./approvals.ts";
 import {
+	APP_DEVICE_NAME,
 	deviceCookie,
 	deviceName,
 	hashSecret,
 	identifyDevice,
+	isAppUserAgent,
 	MAX_PAIRING_ATTEMPTS,
 	newDeviceCredentials,
 	PAIRING_TIMEOUT_MS,
@@ -222,17 +224,23 @@ function deviceAdmin(req: Request, url: URL): Response {
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
 	let deviceId: string | null = null;
-	if (url.pathname === "/api/device/status") return deviceStatus(req, trusted);
 	if (trusted) {
+		if (url.pathname === "/api/device/status") return deviceStatus(req, true);
 		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
 	} else {
+		// The LAN port, also published as https://redacted, serves only the Android app: no web UI and no browsers.
+		// Browsers send Origin on every POST and websocket upgrade and cannot set User-Agent from a page; the app never sends Origin.
+		const appOnly = Response.json({ error: "app_only" }, { status: 403 });
+		if (req.headers.has("origin") || !isAppUserAgent(req.headers.get("user-agent"))) return appOnly;
+		if (url.pathname === "/api/device/status") return deviceStatus(req, false);
 		if (url.pathname === "/api/device/request" && req.method === "POST") return deviceRequest(req);
 		if (url.pathname.startsWith("/api/devices")) return Response.json({ error: "forbidden" }, { status: 403 });
-		if (url.pathname === "/ws" || url.pathname.startsWith("/api/")) {
-			const device = identifyDevice(store, req.headers.get("cookie"));
-			if (device?.status !== "approved") return Response.json({ error: "device_not_approved" }, { status: 401 });
-			deviceId = device.id;
-		}
+		if (url.pathname !== "/ws" && !url.pathname.startsWith("/api/")) return new Response("not found", { status: 404 });
+		const device = identifyDevice(store, req.headers.get("cookie"));
+		if (device?.status !== "approved") return Response.json({ error: "device_not_approved" }, { status: 401 });
+		// Devices paired from a browser before the app-only rule keep a valid cookie; refuse them.
+		if (device.name !== APP_DEVICE_NAME) return appOnly;
+		deviceId = device.id;
 	}
 	if (url.pathname === "/ws") {
 		return srv.upgrade(req, { data: { trusted, deviceId } }) ? undefined : new Response("upgrade failed", { status: 400 });

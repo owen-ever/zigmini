@@ -3,10 +3,12 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+	APP_DEVICE_NAME,
 	deviceCookie,
 	deviceName,
 	hashSecret,
 	identifyDevice,
+	isAppUserAgent,
 	newDeviceCredentials,
 	PAIRING_TIMEOUT_MS,
 	pairingGate,
@@ -84,5 +86,12 @@ test("a pairing request runs out after the timeout", () => {
 test("device names come from the user agent", () => {
 	expect(deviceName("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1")).toBe("iPhone · Safari");
 	expect(deviceName("Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36")).toBe("Android · Chrome");
-	expect(deviceName("zigmini-android/0.1.0 (Android 15; Pixel 8)")).toBe("Android · 지그미니 앱");
+	expect(deviceName("zigmini-android/0.1.0 (Android 15; Pixel 8)")).toBe(APP_DEVICE_NAME);
+});
+
+test("only the Android app's user agent counts as the app", () => {
+	expect(isAppUserAgent("zigmini-android/0.1.0 (Android 15; Pixel 8)")).toBe(true);
+	expect(isAppUserAgent("Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 Chrome/140.0 Mobile Safari/537.36 zigmini-android/0.1.0")).toBe(false);
+	expect(isAppUserAgent("curl/8.7.1")).toBe(false);
+	expect(isAppUserAgent(null)).toBe(false);
 });

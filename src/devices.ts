@@ -57,9 +57,17 @@ export function publicDevice(d: DeviceRecord): PublicDevice {
 	return rest;
 }
 
+/** Name given to devices paired by the Android app; the LAN port (and the public domain) accepts no other device. */
+export const APP_DEVICE_NAME = "Android · 지그미니 앱";
+
+/** Page scripts cannot set User-Agent, so a browser can never pass this; the LAN port refuses any request without it. */
+export function isAppUserAgent(userAgent: string | null): boolean {
+	return /^zigmini-android\//.test(userAgent ?? "");
+}
+
 export function deviceName(userAgent: string | null): string {
 	const ua = userAgent ?? "";
-	if (/zigmini-android\//.test(ua)) return "Android · 지그미니 앱";
+	if (isAppUserAgent(ua)) return APP_DEVICE_NAME;
 	const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Mac OS X/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : "기기";
 	const browser = /CriOS|Chrome\//.test(ua) && !/Edg/.test(ua) ? "Chrome" : /Edg/.test(ua) ? "Edge" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Safari/.test(ua) ? "Safari" : "브라우저";
 	return `${os} · ${browser}`;

@@ -44,8 +44,14 @@ fun interface ImageLoader {
 private const val MAX_BYTES = 8 * 1024 * 1024
 private const val MAX_SIDE = 1600
 
-/** [cookieFor] returns the Cookie header for a URL, or null; only the gateway server should get one. */
-class HttpImageLoader(private val cookieFor: (String) -> String? = { null }) : ImageLoader {
+/**
+ * [cookieFor] returns the Cookie header for a URL, or null; only the gateway server should get one.
+ * [userAgent] identifies the app: the gateway's LAN port and public domain refuse any other client.
+ */
+class HttpImageLoader(
+    private val userAgent: String? = null,
+    private val cookieFor: (String) -> String? = { null },
+) : ImageLoader {
     private val cache = LruCache<String, ImageBitmap>(24)
 
     override suspend fun load(url: String): ImageBitmap? {
@@ -60,6 +66,7 @@ class HttpImageLoader(private val cookieFor: (String) -> String? = { null }) : I
         conn.connectTimeout = 5_000
         conn.readTimeout = 10_000
         conn.instanceFollowRedirects = false
+        userAgent?.let { conn.setRequestProperty("User-Agent", it) }
         cookieFor(url)?.let { conn.setRequestProperty("Cookie", it) }
         try {
             if (conn.responseCode !in 200..299) return null
