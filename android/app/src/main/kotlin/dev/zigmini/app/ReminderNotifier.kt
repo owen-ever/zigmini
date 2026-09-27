@@ -52,7 +52,8 @@ class ReminderNotifier(private val context: Context) {
         val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(reminder.title)
-            .setContentText(whenText)
+            // An on-time nudge (a routine) says what to do; an event reminder says when it starts.
+            .setContentText(if (reminder.minutesBefore == 0 && !reminder.allDay && reminder.note.isNotBlank()) reminder.note else whenText)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
@@ -82,15 +83,15 @@ class ReminderNotifier(private val context: Context) {
     private fun describeTime(r: Reminder, zone: ZoneId = ZoneId.systemDefault()): String {
         val today = LocalDate.now(zone)
         fun dayPrefix(date: LocalDate) = if (date == today) "오늘" else "${date.monthValue}월 ${date.dayOfMonth}일"
-        val lead = if (r.minutesBefore > 0) " (${r.minutesBefore}분 전 알림)" else ""
+        val lead = if (r.minutesBefore > 0) " 시작 (${r.minutesBefore}분 전 알림)" else ""
         if (r.allDay || r.start.length == DATE_ONLY_LENGTH) {
             val date = runCatching { LocalDate.parse(r.start.take(DATE_ONLY_LENGTH)) }.getOrNull() ?: return "${r.start} 종일 일정"
             return "${dayPrefix(date)} 종일 일정"
         }
-        val start = runCatching { OffsetDateTime.parse(r.start).atZoneSameInstant(zone) }.getOrNull() ?: return "${r.start} 시작$lead"
+        val start = runCatching { OffsetDateTime.parse(r.start).atZoneSameInstant(zone) }.getOrNull() ?: return "${r.start}$lead"
         val time = start.format(HOUR_MINUTE)
         val day = start.toLocalDate()
-        return if (day == today) "$time 시작$lead" else "${dayPrefix(day)} $time 시작$lead"
+        return if (day == today) "$time$lead" else "${dayPrefix(day)} $time$lead"
     }
 
     companion object {

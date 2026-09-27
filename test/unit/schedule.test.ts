@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { toNotionTime } from "../../host/schedule/cli.ts";
-import { createScheduleDatabase, NotionSchedule, notionId, PROP, type ScheduleEvent } from "../../src/schedule/notion.ts";
-import { planReminders, type ReminderPayload, ReminderLoop, utcOffset } from "../../src/schedule/reminders.ts";
+import { createRoutinesDatabase, createScheduleDatabase, NotionRoutines, NotionSchedule, notionId, PROP, ROUTINE_PROP, type ScheduleEvent } from "../../src/schedule/notion.ts";
+import { planReminders, planRoutines, type ReminderPayload, ReminderLoop, type Routine, utcOffset } from "../../src/schedule/reminders.ts";
 import { Store } from "../../src/store.ts";
 
 type Call = { method: string; path: string; body: Record<string, unknown> | null; version: string | null; auth: string | null };
@@ -23,7 +23,8 @@ function fakeNotion() {
 			if (url.pathname === "/v1/databases") return Response.json({ id: "db1", url: "https://notion.so/db1", data_sources: [{ id: "ds1", name: "지그미니 일정" }] });
 			if (url.pathname === "/v1/pages" && req.method === "POST") {
 				const id = `page${next++}`;
-				const page = { id, url: `https://notion.so/${id}`, properties: toStored(body?.properties as Record<string, unknown>) };
+				const ds = (body?.parent as { data_source_id?: string } | undefined)?.data_source_id;
+				const page = { id, ds, url: `https://notion.so/${id}`, properties: toStored(body?.properties as Record<string, unknown>) };
 				pages.set(id, page);
 				return Response.json(page);
 			}
@@ -37,8 +38,9 @@ function fakeNotion() {
 				}
 				return Response.json(page);
 			}
-			if (url.pathname === "/v1/data_sources/ds1/query") {
-				const all = [...pages.values()].filter((p) => !p.in_trash);
+			const query = /^\/v1\/data_sources\/(\w+)\/query$/.exec(url.pathname);
+			if (query) {
+				const all = [...pages.values()].filter((p) => !p.in_trash && p.ds === query[1]);
 				const cursor = Number(body?.start_cursor ?? 0);
 				const slice = all.slice(cursor, cursor + 2);
 				const more = cursor + 2 < all.length;
@@ -219,7 +221,78 @@ describe("reminder loop", () => {
 		await loop.tick(START - 60 * 60_000);
 		fail = true;
 		await loop.tick(START - 10 * 60_000);
-		expect(loop.lastError).toBe("notion down");
+		expect(loop.lastError).toBe("schedule: notion down");
 		expect(pushed).toHaveLength(1);
+	});
+});
+
+describe("daily routines", () => {
+	const STUDY: Routine = { id: "study", time: "21:00", title: "외국어 공부할 시간", note: "지그미니 앱으로 공부하세요" };
+	const FROM = Date.parse("2026-09-28T00:00:00Z");
+
+	test("each local day in the window gets one occurrence at the routine's local time; weekdays filter", () => {
+		const planned = planRoutines([STUDY, { ...STUDY, id: "mon", days: [1] }, { ...STUDY, id: "bad", time: "25:00" }], FROM, FROM + 48 * 3600_000, "Asia/Seoul");
+		expect(planned.map((p) => [p.id, p.data.start])).toEqual([
+			["routine:study@2026-09-28T12:00:00.000Z", "2026-09-28T21:00:00+09:00"],
+			["routine:mon@2026-09-28T12:00:00.000Z", "2026-09-28T21:00:00+09:00"],
+			["routine:study@2026-09-29T12:00:00.000Z", "2026-09-29T21:00:00+09:00"],
+		]);
+		expect(planned[0]?.data).toMatchObject({ title: "외국어 공부할 시간", note: "지그미니 앱으로 공부하세요", allDay: false, minutesBefore: 0 });
+	});
+
+	function loopWith(routines: Routine[]) {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-rt-"));
+		loopDirs.push(dir);
+		const pushed: ReminderPayload[] = [];
+		const loop = new ReminderLoop(new Store(dir), () => null, (r) => pushed.push(r), OPTS, () => routines);
+		return { loop, pushed };
+	}
+	const loopDirs: string[] = [];
+	afterEach(() => {
+		for (const d of loopDirs.splice(0)) rmSync(d, { recursive: true, force: true });
+	});
+
+	test("a routine fires at its time without any Notion schedule, once, and is offered again until acked", async () => {
+		const { loop, pushed } = loopWith([STUDY]);
+		const nine = Date.parse("2026-09-28T12:00:00Z");
+		await loop.tick(nine - 60_000);
+		expect(pushed).toHaveLength(0);
+		await loop.tick(nine + 5_000);
+		await loop.tick(nine + 65_000);
+		expect(pushed.map((r) => r.title)).toEqual(["외국어 공부할 시간"]);
+		expect(loop.pending(nine + 70_000).map((r) => r.id)).toEqual([pushed[0]?.id as string]);
+		loop.ack(pushed[0]?.id as string, nine + 80_000);
+		expect(loop.pending(nine + 90_000)).toEqual([]);
+	});
+
+	test("a test send goes out right away as its own reminder, and unknown routines are refused", async () => {
+		const { loop, pushed } = loopWith([STUDY]);
+		const now = Date.parse("2026-09-28T01:30:00Z");
+		const sent = await loop.testRoutine("study", now);
+		expect(sent).toMatchObject({ title: "외국어 공부할 시간", start: "2026-09-28T10:30:00+09:00" });
+		expect(pushed).toEqual([sent as ReminderPayload]);
+		expect(loop.pending(now).map((r) => r.id)).toEqual([sent?.id as string]);
+		expect(await loop.testRoutine("nope", now)).toBeNull();
+	});
+});
+
+describe("routines in Notion", () => {
+	test("setup makes the repeating-reminders database with time, weekday, note and on/off columns", async () => {
+		await createRoutinesDatabase("tok", "home", notion.base);
+		const call = notion.calls.at(-1) as Call;
+		const props = (call.body?.initial_data_source as { properties: Record<string, { multi_select?: { options: { name: string }[] } }> }).properties;
+		expect(Object.keys(props).sort()).toEqual(Object.values(ROUTINE_PROP).sort());
+		expect(props[ROUTINE_PROP.days]?.multi_select?.options.map((o) => o.name)).toEqual(["일", "월", "화", "수", "목", "금", "토"]);
+	});
+
+	test("routines round-trip through Notion; switched-off ones are left out unless asked for", async () => {
+		const r = new NotionRoutines("tok", "ds2", notion.base);
+		const study = await r.add({ title: "외국어 공부할 시간", time: "21:00", note: "앱으로 공부", days: [1, 3, 5] });
+		expect(study).toMatchObject({ title: "외국어 공부할 시간", time: "21:00", note: "앱으로 공부", days: [1, 3, 5], active: true });
+		const off = await r.add({ title: "쉬는 알림", time: "07:00" });
+		await r.update(off.id, { active: false });
+		expect((await r.list()).map((x) => x.title)).toEqual(["외국어 공부할 시간"]);
+		expect((await r.list(true)).map((x) => x.title)).toEqual(["외국어 공부할 시간", "쉬는 알림"]);
+		expect(planRoutines(await r.list(), Date.parse("2026-09-28T00:00:00Z"), Date.parse("2026-09-29T00:00:00Z"), "Asia/Seoul").map((p) => p.data.title)).toEqual(["외국어 공부할 시간"]);
 	});
 });

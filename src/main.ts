@@ -24,7 +24,7 @@ import { Hub } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { OmoClient } from "./omo/client.ts";
-import { fileScheduleSource, ReminderLoop } from "./schedule/reminders.ts";
+import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedule/reminders.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, type Source } from "./protocol.ts";
 import { Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
@@ -102,6 +102,7 @@ const reminders = new ReminderLoop(
 		for (const sockets of deviceSockets.values()) for (const ws of sockets) ws.send(text);
 	},
 	{ defaultMinutes: config.remindDefaultMinutes, timeZone: config.timeZone, allDayHour: config.remindAllDayHour },
+	notionRoutineSource(config.notionTokenFile, config.scheduleFile),
 );
 
 function seqParam(v: unknown): number | undefined {
@@ -256,6 +257,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (trusted) {
 		if (url.pathname === "/api/device/status") return deviceStatus(req, true);
 		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
+		const routineTest = /^\/api\/routines\/([^/]+)\/test$/.exec(url.pathname);
+		if (routineTest && req.method === "POST") {
+			const sent = await reminders.testRoutine(decodeURIComponent(routineTest[1] as string), Date.now());
+			const phones = [...deviceSockets.values()].reduce((n, s) => n + [...s].filter((ws) => ws.data.notifyOnly).length, 0);
+			return sent ? Response.json({ sent, backgroundConnections: phones }) : Response.json({ error: "unknown_routine" }, { status: 404 });
+		}
 	} else {
 		// The LAN port, also published as https://dm.zigmini.com, serves only the Android app: no web UI and no browsers.
 		// Browsers send Origin on every POST and websocket upgrade and cannot set User-Agent from a page; the app never sends Origin.
