@@ -24,9 +24,13 @@ import { serveMedia } from "./media.ts";
 import { OmoClient } from "./omo/client.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, type Source } from "./protocol.ts";
 import { Store } from "./store.ts";
+import { TranscriptLog } from "./transcript.ts";
 
 const config = loadConfig();
 const store = new Store(config.dataDir);
+const transcript = new TranscriptLog(config.transcriptDir, config.timeZone);
+const backfilled = transcript.backfill(store);
+if (backfilled > 0) console.log(`transcript: wrote ${backfilled} earlier lines to ${config.transcriptDir}`);
 const dialogs = new DialogGate(config.approvalTimeoutMs);
 const sttToken = config.sttTokenFile ? readFileSync(config.sttTokenFile, "utf8").trim() : null;
 const stt = createSttProvider(config.sttProvider, config.sttBaseUrl, sttToken);
@@ -44,7 +48,14 @@ const hub = new Hub(
 	store,
 	dialogs,
 	stt,
-	{ cwd: config.omoCwd, sessionDir: config.omoSessionDir, permissionPreset: config.omoPermissionPreset, sttLanguage: config.sttLanguage },
+	{
+		cwd: config.omoCwd,
+		sessionDir: config.omoSessionDir,
+		permissionPreset: config.omoPermissionPreset,
+		sttLanguage: config.sttLanguage,
+		rotation: { maxAgeMs: config.sessionMaxAgeMs, idleMs: config.sessionIdleMs, maxBytes: config.sessionMaxBytes },
+		transcript,
+	},
 	(e) => publish(e),
 );
 
@@ -114,6 +125,12 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			return;
 		case "input.interrupt":
 			await hub.interrupt(msg.conv).catch((e) => ws.send(envelope("error", { message: String(e) }, msg.conv)));
+			return;
+		case "conversation.rotate":
+			await hub.rotateSession(msg.conv, "manual").catch((e) => {
+				const message = e instanceof Error && e.message === "turn_running" ? "작업이 진행 중이라 세션을 바꿀 수 없습니다. 중단한 뒤 다시 눌러 주세요." : String(e);
+				ws.send(envelope("error", { message }, msg.conv));
+			});
 			return;
 	}
 }
@@ -349,11 +366,13 @@ publish = (e) => {
 };
 
 omo.start();
+const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
 console.log(
 	`zigmini-gateway listening on http://${config.host}:${config.port}${lanServer ? ` and device-login LAN http://${config.lanHost}:${config.lanPort}` : ""} (omo ${config.omoUrl})`,
 );
 
 function shutdown(): void {
+	clearInterval(sessionSweep);
 	omo.stop();
 	trustedServer.stop();
 	lanServer?.stop();

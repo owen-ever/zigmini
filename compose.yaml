@@ -21,4 +21,6 @@ services:
     volumes:
       - ${HOME}/.zigmini-gateway/gateway-data:/data
       - ${HOME}/.zigmini-gateway/secrets/omo-ws-token:/run/secrets/omo-ws-token:ro
+      # Same path as on the host, read-only: the gateway checks omo session file sizes to rotate before they overflow.
+      - ${HOME}/.zigmini-gateway/omo-agent/sessions:${HOME}/.zigmini-gateway/omo-agent/sessions:ro
     restart: unless-stopped

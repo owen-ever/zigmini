@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DialogGate } from "../../src/approvals.ts";
@@ -8,6 +8,7 @@ import { Hub } from "../../src/hub.ts";
 import type { OmoClient } from "../../src/omo/client.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { Store } from "../../src/store.ts";
+import { TranscriptLog } from "../../src/transcript.ts";
 
 class FakeOmo {
 	readonly commands: { type: string; params: Record<string, unknown> }[] = [];
@@ -15,8 +16,23 @@ class FakeOmo {
 	streaming = false;
 	entries: Record<string, unknown>[] = [];
 	pendingQuestions: Record<string, unknown>[] = [];
+	/** Error messages the next prompts are rejected with, in order. */
+	failPrompts: string[] = [];
+	private readonly waiters: { type: string; count: number; resolve: () => void }[] = [];
+	/** Resolves once `count` commands of `type` have been received. */
+	waitFor(type: string, count: number): Promise<void> {
+		if (this.commands.filter((c) => c.type === type).length >= count) return Promise.resolve();
+		return new Promise((resolve) => this.waiters.push({ type, count, resolve }));
+	}
 	async command(type: string, params: Record<string, unknown> = {}): Promise<unknown> {
 		this.commands.push({ type, params });
+		for (const w of [...this.waiters]) {
+			if (this.commands.filter((c) => c.type === w.type).length >= w.count) {
+				this.waiters.splice(this.waiters.indexOf(w), 1);
+				w.resolve();
+			}
+		}
+		if (type === "prompt" && this.failPrompts.length > 0) throw new Error(this.failPrompts.shift());
 		if (type === "open_session") return { sessionId: "rpc-1", state: { isStreaming: this.streaming, pendingQuestions: this.pendingQuestions } };
 		if (type === "get_entries") return { entries: this.entries, leafId: this.entries.at(-1)?.id ?? null };
 		return {};
@@ -371,5 +387,149 @@ describe("Hub ask_user_question whose card never arrives", () => {
 		await new Promise((resolve) => setTimeout(resolve, 0));
 		expect(omo.commands.filter((c) => c.type === "open_session")).toHaveLength(1);
 		expect(events.filter((e) => e.type === "notice")).toEqual([]);
+	});
+});
+
+describe("Hub session rotation", () => {
+	const HOUR = 60 * 60 * 1000;
+	const NEW_PATH = /^\/sessions\/zgw-main-\d{8}T\d{6}Z\.jsonl$/;
+
+	function rotating(opts: { bytes?: number; offsetMs?: () => number } = {}) {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-hub-rotate-"));
+		dirs.push(dir);
+		const store = new Store(dir);
+		const transcript = new TranscriptLog(join(dir, "transcripts"), "Asia/Seoul");
+		const events: Envelope[] = [];
+		const omo = new FakeOmo();
+		const hub = new Hub(
+			store,
+			new DialogGate(60_000),
+			stt,
+			{
+				cwd: "/work",
+				sessionDir: "/sessions",
+				permissionPreset: "read-only",
+				sttLanguage: "ko",
+				sessionBytes: () => opts.bytes ?? 1000,
+				now: () => Date.now() + (opts.offsetMs?.() ?? 0),
+				transcript,
+			},
+			(e) => events.push(e),
+		);
+		hub.attachOmo(omo as unknown as OmoClient);
+		hub.onOmoStatus("ready");
+		const answer = (text: string) => hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "assistant", content: [{ type: "text", text }] } });
+		const prompts = () => omo.commands.filter((c) => c.type === "prompt").map((c) => String(c.params.message));
+		return { hub, omo, store, events, dir, answer, prompts };
+	}
+
+	test("manual rotation closes the old session, moves to a new file, and hands recent context to the next prompt once", async () => {
+		const { hub, omo, store, events, dir, answer, prompts } = rotating();
+		await hub.sendText("main", "안녕", src, "owner");
+		answer("반가워요");
+		const before = store.getConversation("main")?.threadId;
+		await hub.rotateSession("main", "manual");
+		const after = store.getConversation("main")?.threadId ?? "";
+		expect(omo.commands.find((c) => c.type === "close_session")?.params).toEqual({ sessionId: "rpc-1" });
+		expect(after).toMatch(NEW_PATH);
+		expect(events.find((e) => e.type === "session.rotated")?.data).toEqual({ reason: "manual", from: before, to: after });
+		await hub.sendText("main", "다음", src, "owner");
+		await hub.sendText("main", "또", src, "owner");
+		expect(omo.commands.filter((c) => c.type === "open_session").at(-1)?.params.sessionPath).toBe(after);
+		const [, handedOff, plain] = prompts();
+		expect(handedOff).toContain("자노: 안녕\n지그: 반가워요");
+		expect(handedOff).toContain(`이전 세션의 전체 기록은 ${before}`);
+		expect(handedOff).toEndWith("[이번 메시지]\n다음");
+		expect(plain).toBe("또");
+		const day = readdirSync(join(dir, "transcripts", "main"))[0] ?? "";
+		const lines = readFileSync(join(dir, "transcripts", "main", day), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+		expect(lines.map((l) => [l.role, l.event ?? l.text])).toEqual([
+			["user", "안녕"],
+			["assistant", "반가워요"],
+			["system", "session.rotated"],
+			["user", "다음"],
+			["user", "또"],
+		]);
+		expect(lines.at(-1).session).toBe(after);
+	});
+
+	test("an old session omo still holds but this connection never attached is attached and closed; one omo dropped is left alone", async () => {
+		const { hub, omo, store } = rotating();
+		store.setThread("main", "/sessions/zgw-main.jsonl");
+		store.appendEvent("main", "message.user", { text: "재시작 전 대화" });
+		const listed = (paths: string[]) => (omo.command = async (type: string, params: Record<string, unknown> = {}) => {
+			omo.commands.push({ type, params });
+			if (type === "list_sessions") return { sessions: paths.map((sessionPath) => ({ sessionPath })) };
+			if (type === "open_session") return { sessionId: "rpc-old", state: {} };
+			return {};
+		});
+		listed(["/sessions/zgw-main.jsonl"]);
+		await hub.rotateSession("main", "manual");
+		expect(omo.commands.map((c) => [c.type, c.params.sessionPath ?? c.params.sessionId ?? null])).toEqual([
+			["list_sessions", null],
+			["open_session", "/sessions/zgw-main.jsonl"],
+			["close_session", "rpc-old"],
+		]);
+		omo.commands.length = 0;
+		listed([]);
+		await hub.rotateSession("main", "manual");
+		expect(omo.commands.map((c) => c.type)).toEqual(["list_sessions"]);
+	});
+
+	test("rotation is refused while a turn is running", async () => {
+		const { hub } = rotating();
+		await hub.sendText("main", "긴 작업", src, "owner");
+		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		await expect(hub.rotateSession("main", "manual")).rejects.toThrow("turn_running");
+	});
+
+	test("a session file over the size limit is replaced before the next prompt", async () => {
+		const { hub, omo, store, prompts } = rotating({ bytes: 9 * 1024 * 1024 });
+		await hub.sendText("main", "첫 메시지", src, "owner");
+		await hub.sendText("main", "두 번째", src, "owner");
+		expect(omo.commands.map((c) => c.type)).toEqual(["open_session", "prompt", "close_session", "open_session", "prompt"]);
+		expect(store.getConversation("main")?.threadId).toMatch(NEW_PATH);
+		expect(prompts()[1]).toContain("세션 기록이 너무 커짐");
+	});
+
+	test("age: the sweep replaces a used session after 6 hours and 20 quiet minutes, and leaves an unused one alone", async () => {
+		let offset = 0;
+		const { hub, omo, store } = rotating({ offsetMs: () => offset });
+		await hub.sendText("main", "오늘 할 일", src, "owner");
+		offset = 5 * HOUR;
+		await hub.sweepSessions();
+		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);
+		offset = 7 * HOUR;
+		await hub.sweepSessions();
+		const rotated = store.getConversation("main")?.threadId;
+		expect(rotated).toMatch(NEW_PATH);
+		offset = 14 * HOUR;
+		await hub.sweepSessions();
+		expect(store.getConversation("main")?.threadId).toBe(rotated);
+	});
+
+	test("a prompt rejected for context overflow moves to a fresh session and is sent again once", async () => {
+		const { hub, omo, events, prompts } = rotating();
+		omo.failPrompts = ["prompt: Context overflow recovery failed after one compact-and-retry attempt."];
+		await hub.sendText("main", "hello", src, "owner");
+		expect(prompts()).toHaveLength(2);
+		expect(prompts()[1]).toEndWith("[이번 메시지]\nhello");
+		expect(events.filter((e) => e.type === "notice").map((e) => (e.data as { kind: string }).kind)).toEqual(["overflow-rotate", "session-rotated"]);
+		expect(events.some((e) => e.type === "error")).toBe(false);
+	});
+
+	test("an overflow the model reports is retried in a fresh session after the turn settles, but only once", async () => {
+		const { hub, omo, prompts } = rotating();
+		await hub.sendText("main", "hello", src, "owner");
+		const overflow = () => {
+			hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+			hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "assistant", content: [], stopReason: "error", errorMessage: "Prompt is too long · the request is ~1337753 tokens (limit 1000000)" } });
+			hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		};
+		overflow();
+		await omo.waitFor("prompt", 2);
+		expect(prompts()[1]).toEndWith("[이번 메시지]\nhello");
+		overflow();
+		expect(prompts()).toHaveLength(2);
 	});
 });

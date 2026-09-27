@@ -89,6 +89,36 @@ export class Store {
 		`);
 		const columns = this.db.query<{ name: string }, []>("PRAGMA table_info(conversations)").all();
 		if (!columns.some((c) => c.name === "omo_cursor")) this.db.exec("ALTER TABLE conversations ADD COLUMN omo_cursor TEXT");
+		if (!columns.some((c) => c.name === "session_started_at")) this.db.exec("ALTER TABLE conversations ADD COLUMN session_started_at TEXT");
+		if (!columns.some((c) => c.name === "handoff")) this.db.exec("ALTER TABLE conversations ADD COLUMN handoff TEXT");
+	}
+
+	/** When the conversation's current omo session began, and the context note owed to its first prompt. */
+	getSessionMeta(convId: string): { startedAt: string | null; handoff: string | null } {
+		const row = this.db
+			.query<{ session_started_at: string | null; handoff: string | null }, [string]>("SELECT session_started_at, handoff FROM conversations WHERE id = ?")
+			.get(convId);
+		return { startedAt: row?.session_started_at ?? null, handoff: row?.handoff ?? null };
+	}
+
+	setSessionStarted(convId: string, startedAt: string): void {
+		this.db.query("UPDATE conversations SET session_started_at = ? WHERE id = ?").run(startedAt, convId);
+	}
+
+	setHandoff(convId: string, handoff: string | null): void {
+		this.db.query("UPDATE conversations SET handoff = ? WHERE id = ?").run(handoff, convId);
+	}
+
+	/** Points the conversation at a fresh omo session file; the old file stays on disk. */
+	rotateThread(convId: string, threadId: string, startedAt: string, handoff: string | null): void {
+		this.db
+			.query("UPDATE conversations SET thread_id = ?, omo_cursor = NULL, session_started_at = ?, handoff = ? WHERE id = ?")
+			.run(threadId, startedAt, handoff, convId);
+	}
+
+	/** Timestamp of the conversation's latest event, or null when it has none. */
+	lastActivity(conv: string): string | null {
+		return this.db.query<{ ts: string | null }, [string]>("SELECT MAX(ts) AS ts FROM events WHERE conv = ?").get(conv)?.ts ?? null;
 	}
 
 	/** 마지막으로 끝까지 반영한 omo 세션 항목 id (get_entries 의 since 커서). */

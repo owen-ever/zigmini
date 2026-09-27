@@ -983,6 +983,10 @@ $("new-conv").onclick = () => {
 	if (title) send({ type: "conversation.create", data: { title } });
 };
 $("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.current, data: {} });
+$("rotate-session").onclick = () => {
+	if (!confirm("이 대화의 omo 세션을 새로 시작할까요?\n화면의 기록은 그대로 남고, 최근 대화 일부를 새 세션에 넘겨 줍니다.")) return;
+	send({ type: "conversation.rotate", conv: state.current });
+};
 $("toggle-dev").onclick = () => els.app.classList.toggle("dev-hidden");
 $("clear-dev").onclick = () => {
 	els.devLog.innerHTML = "";
