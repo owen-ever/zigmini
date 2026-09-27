@@ -20,6 +20,7 @@ import type { DeviceRecord } from "./store.ts";
 import { loadConfig } from "./config.ts";
 import { Hub } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
+import { serveMedia } from "./media.ts";
 import { OmoClient } from "./omo/client.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, type Source } from "./protocol.ts";
 import { Store } from "./store.ts";
@@ -311,6 +312,8 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
 		}
 	}
+	const media = /^\/api\/media\/([^/]+)$/.exec(url.pathname);
+	if (media && req.method === "GET") return serveMedia(config.mediaDir, media[1] as string);
 	return serveStatic(url.pathname);
 }
 

@@ -2,7 +2,9 @@ package dev.zigmini.core
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ImagesTest {
     private val server = "http://redacted75:8701"
@@ -38,5 +40,23 @@ class ImagesTest {
         assertEquals("http://redacted75:8701/files/a.png", resolveImageUrl("/files/a.png", server))
         assertNull(resolveImageUrl("file:///etc/passwd", server))
         assertNull(resolveImageUrl("data:image/png;base64,AAAA", server))
+    }
+
+    @Test
+    fun gatewayMediaOnTheMacGoesToTheConfiguredServer() {
+        assertEquals("https://redacted/api/media/qr.png", resolveImageUrl("http://127.0.0.1:8700/api/media/qr.png", "https://redacted"))
+        assertEquals("http://redacted75:8701/api/media/qr.png", resolveImageUrl("http://localhost:8700/api/media/qr.png", server))
+        assertEquals("https://redacted/api/media/qr.png", resolveImageUrl("/api/media/qr.png", "https://redacted"))
+    }
+
+    @Test
+    fun theDeviceCookieIsOnlyForTheServerOrigin() {
+        assertTrue(isServerUrl("https://redacted/api/media/qr.png", "https://redacted"))
+        assertTrue(isServerUrl("https://redacted:443/api/media/qr.png", "https://redacted"))
+        assertTrue(isServerUrl("http://redacted75:8701/api/media/qr.png", server))
+        assertFalse(isServerUrl("http://redacted/api/media/qr.png", "https://redacted"))
+        assertFalse(isServerUrl("https://redacted.evil.io/qr.png", "https://redacted"))
+        assertFalse(isServerUrl("https://example.com/cat.png", "https://redacted"))
+        assertFalse(isServerUrl("http://redacted75:8702/qr.png", server))
     }
 }

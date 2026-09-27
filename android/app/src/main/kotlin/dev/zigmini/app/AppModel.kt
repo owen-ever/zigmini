@@ -7,7 +7,11 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zigmini.core.ActionAnswer
 import dev.zigmini.core.ChatState
+import dev.zigmini.app.ui.HttpImageLoader
+import dev.zigmini.app.ui.ImageLoader
 import dev.zigmini.core.ClientMessages
+import dev.zigmini.core.DEVICE_COOKIE
+import dev.zigmini.core.isServerUrl
 import dev.zigmini.core.Envelope
 import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewayException
@@ -67,6 +71,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     @Volatile private var credential: String? = secrets.load()
     private var api = newApi(_ui.value.serverUrl)
     private var socket: GatewaySocket? = null
+    val images: ImageLoader = HttpImageLoader { url ->
+        credential?.takeIf { isServerUrl(url, _ui.value.serverUrl) }?.let { "$DEVICE_COOKIE=$it" }
+    }
     private var poll: Job? = null
     private var memoSave: Job? = null
 
