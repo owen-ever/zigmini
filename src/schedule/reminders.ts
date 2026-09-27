@@ -42,6 +42,8 @@ const LOOKAHEAD_MS = 48 * 60 * 60 * 1000;
 /** A reminder that came due longer ago than this (gateway was down) is skipped instead of shown late. */
 const LATE_GRACE_MS = 30 * 60 * 1000;
 const RESEND_WINDOW_MS = 12 * 60 * 60 * 1000;
+/** Notices raised before this local hour are held until it. */
+const QUIET_END_HOUR = 7;
 
 /** "+09:00" for Asia/Seoul at `at`. */
 export function utcOffset(timeZone: string, at: number): string {
@@ -210,9 +212,20 @@ export class ReminderLoop {
 		return this.sendNow(`test:${routine.id}@${new Date(now).toISOString()}`, routine.title, routine.note ?? "", now);
 	}
 
-	/** A one-off phone notification (e.g. the nightly omo version check), re-offered until a phone acks it. */
-	notify(title: string, note: string, now: number): ReminderPayload {
-		return this.sendNow(`notice:${new Date(now).toISOString()}`, title, note, now);
+	/**
+	 * A one-off phone notification (e.g. the nightly omo check), re-offered until a phone acks it.
+	 * redacted wants nothing at night: one raised before 07:00 local time waits until 07:00.
+	 */
+	notify(title: string, note: string, now: number): { sent: ReminderPayload; deferredUntil: string | null } {
+		const id = `notice:${new Date(now).toISOString()}`;
+		const day = localDay(now, this.opts.timeZone);
+		const quietEnd = Date.parse(`${day}T${String(QUIET_END_HOUR).padStart(2, "0")}:00:00${utcOffset(this.opts.timeZone, now)}`);
+		if (now < quietEnd) {
+			const data = routinePayload({ id, time: "00:00", title, note }, id, quietEnd, this.opts.timeZone);
+			this.store.upsertReminders([{ id, fireAt: quietEnd, data }]);
+			return { sent: data, deferredUntil: new Date(quietEnd).toISOString() };
+		}
+		return { sent: this.sendNow(id, title, note, now), deferredUntil: null };
 	}
 
 	private sendNow(id: string, title: string, note: string, now: number): ReminderPayload {

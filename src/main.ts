@@ -260,7 +260,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		if (url.pathname === "/api/notify" && req.method === "POST") {
 			const body = (await req.json().catch(() => null)) as { title?: unknown; note?: unknown } | null;
 			if (typeof body?.title !== "string" || !body.title.trim()) return Response.json({ error: "title_required" }, { status: 400 });
-			return Response.json({ sent: reminders.notify(body.title.trim(), typeof body.note === "string" ? body.note : "", Date.now()) });
+			return Response.json(reminders.notify(body.title.trim(), typeof body.note === "string" ? body.note : "", Date.now()));
 		}
 		const routineTest = /^\/api\/routines\/([^/]+)\/test$/.exec(url.pathname);
 		if (routineTest && req.method === "POST") {
@@ -292,7 +292,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 
 async function routeApi(req: Request, url: URL): Promise<Response> {
 	if (url.pathname === "/api/health") {
-		return Response.json({ ok: true, omo: omo.currentStatus, stt: stt.name, tts: tts.name });
+		return Response.json({ ok: true, omo: omo.currentStatus, stt: stt.name, tts: tts.name, busy: hub.busy() });
 	}
 	if (url.pathname === "/api/commands" && req.method === "GET") {
 		const conv = url.searchParams.get("conv") ?? "main";

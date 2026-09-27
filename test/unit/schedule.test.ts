@@ -296,3 +296,21 @@ describe("routines in Notion", () => {
 		expect(planRoutines(await r.list(), Date.parse("2026-09-28T00:00:00Z"), Date.parse("2026-09-29T00:00:00Z"), "Asia/Seoul").map((p) => p.data.title)).toEqual(["외국어 공부할 시간"]);
 	});
 });
+
+describe("notices respect the night", () => {
+	test("a notice raised at 04:00 waits until 07:00 and survives the schedule sync; one at 09:00 goes out now", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-quiet-"));
+		const pushed: ReminderPayload[] = [];
+		const loop = new ReminderLoop(new Store(dir), () => null, (r) => pushed.push(r), OPTS, () => []);
+		const four = Date.parse("2026-09-28T19:00:00Z");
+		const held = loop.notify("omo 5.0.2 시험 실패", "확인 필요", four);
+		expect(held.deferredUntil).toBe("2026-09-28T22:00:00.000Z");
+		await loop.tick(four + 60_000);
+		expect(pushed).toHaveLength(0);
+		await loop.tick(Date.parse("2026-09-28T22:00:30Z"));
+		expect(pushed.map((r) => r.title)).toEqual(["omo 5.0.2 시험 실패"]);
+		expect(loop.notify("낮 알림", "", Date.parse("2026-09-29T00:00:00Z")).deferredUntil).toBeNull();
+		expect(pushed).toHaveLength(2);
+		rmSync(dir, { recursive: true, force: true });
+	});
+});
