@@ -97,7 +97,9 @@ export async function startHarness(): Promise<Harness> {
 
 		const bridgePort = freePort();
 		const bridge = Bun.spawn(["bun", join(ROOT, "host/omo-bridge/bridge.ts")], {
-			env: { ...process.env, ZGW_HOME: home, ZGW_OMO_AGENT_DIR: agentDir, ZGW_OMO_PORT: String(bridgePort) },
+			// OMO_MEMORY_HOME keeps omo's memory (one folder per session cwd: work, s1, s2, ...) inside the temp home;
+			// without it every run left a dozen folders in the real ~/.omo/memory/agents.
+			env: { ...process.env, ZGW_HOME: home, ZGW_OMO_AGENT_DIR: agentDir, ZGW_OMO_PORT: String(bridgePort), OMO_MEMORY_HOME: join(home, "omo-memory") },
 			stdin: "ignore",
 			stdout: "pipe",
 			stderr: "pipe",
