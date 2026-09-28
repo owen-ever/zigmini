@@ -11,6 +11,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import android.content.ClipData
+import androidx.compose.ui.res.painterResource
+import dev.zigmini.app.R
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import kotlinx.coroutines.delay
@@ -224,7 +226,7 @@ private fun ChatHeader(state: UiState, actions: AppActions) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("#", color = Zig.muted, fontSize = 22.sp)
+        Image(painterResource(R.drawable.zigmini_profile), contentDescription = "zigmini", modifier = Modifier.size(30.dp).testTag("head-avatar"))
         Text(state.chat.conv, color = Zig.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
         Text(
             status,

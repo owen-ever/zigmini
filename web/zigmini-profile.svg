@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none" role="img" aria-labelledby="zigmini-title">
+ <title id="zigmini-title">Zigmini voice assistant</title>
+ <desc>Glossy monochrome robot with a triangular mesh helmet, lightning antenna, ring eyes, and a w smile. Transparent background, no tile or cast shadow.</desc>
+ <defs>
+ <linearGradient id="black" x1="0" y1="0" x2=".65" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#5b5b5b"/><stop offset=".14" stop-color="#101010"/><stop offset=".48" stop-color="#000"/><stop offset=".78" stop-color="#080808"/><stop offset=".92" stop-color="#262626"/><stop offset="1" stop-color="#030303"/></linearGradient>
+ <linearGradient id="metal" x1="0" y1="0" x2="1" y2=".2"><stop stop-color="#060606"/><stop offset=".32" stop-color="#444"/><stop offset=".43" stop-color="#aaa"/><stop offset=".53" stop-color="#151515"/><stop offset=".83" stop-color="#050505"/><stop offset="1" stop-color="#424242"/></linearGradient>
+ <linearGradient id="glint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#bcbcbc"/><stop offset="1" stop-color="#333"/></linearGradient>
+ <linearGradient id="helmetWhite" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset=".55" stop-color="#fafafa"/><stop offset="1" stop-color="#d8d8d8"/></linearGradient>
+ <radialGradient id="faceWhite" cx=".4" cy=".32" r=".78"><stop stop-color="#fff"/><stop offset=".66" stop-color="#f9f9f9"/><stop offset=".9" stop-color="#e7e7e7"/><stop offset="1" stop-color="#bcbcbc"/></radialGradient>
+ <linearGradient id="earWhite" x1="0" y1="0" x2="1" y2=".35"><stop stop-color="#bcbcbc"/><stop offset=".28" stop-color="#fdfdfd"/><stop offset=".65" stop-color="#fff"/><stop offset="1" stop-color="#b8b8b8"/></linearGradient>
+ <linearGradient id="eyeWhite" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="#e4e4e4"/><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#f6f6f6"/></linearGradient>
+ <clipPath id="helmetClip"><path d="M625 421 C794 413 905 507 945 658 C983 809 928 916 790 953 C688 982 524 981 429 949 C297 905 273 806 307 666 C342 522 450 421 625 421Z"/></clipPath>
+ </defs>
+ <g transform="translate(-47.75 -41.675) scale(.486)" stroke-linecap="round" stroke-linejoin="round">
+ <g id="antenna">
+ <path d="M658 257 C671 243 689 256 679 274 L655 318 L691 319 C713 319 722 334 706 350 L635 424 C623 436 607 426 615 410 L638 361 L580 364 C558 365 552 348 568 332Z" fill="url(#black)" stroke="#0b0b0b" stroke-width="8"/>
+ <path d="M663 262 L572 345 Q568 350 580 349 L598 348 M675 330 L696 330 M625 416 L649 363" stroke="url(#glint)" stroke-width="4"/>
+ <ellipse cx="667" cy="260" rx="4" ry="3" fill="#fff"/>
+ </g>
+ <g id="helmet">
+ <path d="M625 421 C794 413 905 507 945 658 C983 809 928 916 790 953 C688 982 524 981 429 949 C297 905 273 806 307 666 C342 522 450 421 625 421Z" fill="url(#helmetWhite)"/>
+ <g clip-path="url(#helmetClip)" stroke="#080808" stroke-width="8"><path d="M314 664 L340 570 L396 574 L398 497 L492 490 L485 449 L626 478 L626 421"/><path d="M626 478 L756 443 L752 489 L852 497 L852 574 L909 568 L942 662"/><path d="M398 497 L626 478 L852 497 M396 574 L626 478 L480 552 L492 490 L550 543 L626 478 L699 547 L752 489 L788 568 L852 497"/><path d="M340 570 L368 642 L396 574 L437 620 L480 552 M852 574 L879 640 L909 568 M788 568 L819 620 L852 574"/><path d="M307 666 L368 642 L326 724 L376 736 L299 772 L362 802 L312 836 L384 856 L349 907"/><path d="M396 574 L368 642 L376 736 L326 724 L362 802 L384 856 L385 930"/><path d="M945 662 L879 640 L926 724 L878 737 L953 772 L887 802 L940 836 L866 856 L906 907"/><path d="M852 574 L879 640 L878 737 L926 724 L887 802 L866 856 L866 931"/><path d="M384 856 L436 943 L463 872 L500 963 L547 884 L568 971 L625 892 L682 971 L709 884 L751 964 L790 872 L818 946 L866 856"/><path d="M385 930 L463 872 L568 971 M436 943 L547 884 L625 958 L709 884 L818 946 M682 971 L790 872 L866 931 M625 892 L625 977"/></g>
+ <path d="M625 421 C794 413 905 507 945 658 C983 809 928 916 790 953 C688 982 524 981 429 949 C297 905 273 806 307 666 C342 522 450 421 625 421Z" stroke="url(#black)" stroke-width="16"/>
+ <path d="M313 645 C354 497 462 426 625 427 C780 421 891 506 930 636" stroke="url(#glint)" stroke-width="2.8"/>
+ <path d="M341 889 C423 1000 812 1000 912 889" stroke="#4d4d4d" stroke-width="2"/>
+ </g>
+ <g id="face">
+ <path d="M626 556 C741 554 827 578 864 637 C889 678 891 766 866 813 C832 875 734 881 623 881 C510 881 419 868 385 817 C354 771 357 694 375 650 C405 582 490 555 626 556Z" fill="url(#faceWhite)" stroke="#070707" stroke-width="18"/>
+ <path d="M377 642 C414 575 505 558 626 558 C746 556 826 583 862 639" stroke="url(#glint)" stroke-width="3"/>
+ <path d="M392 818 C432 868 516 880 623 880 C727 880 825 872 862 821" stroke="#666" stroke-width="2"/>
+ <path d="M413 617 C464 582 507 576 562 574" stroke="#fff" stroke-width="9" opacity=".85"/>
+ <g>
+ <ellipse cx="480" cy="736" rx="62" ry="65" fill="url(#black)" stroke="#080808" stroke-width="5"/>
+ <path d="M429 718 C439 675 491 662 522 695" fill="none" stroke="url(#glint)" stroke-width="2.6" stroke-linecap="round"/>
+ <ellipse cx="480" cy="736" rx="28" ry="29" fill="url(#eyeWhite)" stroke="#242424" stroke-width="3"/>
+ <ellipse cx="501" cy="695" rx="12" ry="6" transform="rotate(35 501 695)" fill="#fff"/>
+ <path d="M436 776 Q475 807 520 778" fill="none" stroke="#454545" stroke-width="2" opacity=".7"/>
+ </g><g>
+ <ellipse cx="774" cy="736" rx="62" ry="65" fill="url(#black)" stroke="#080808" stroke-width="5"/>
+ <path d="M723 718 C733 675 785 662 816 695" fill="none" stroke="url(#glint)" stroke-width="2.6" stroke-linecap="round"/>
+ <ellipse cx="774" cy="736" rx="28" ry="29" fill="url(#eyeWhite)" stroke="#242424" stroke-width="3"/>
+ <ellipse cx="795" cy="695" rx="12" ry="6" transform="rotate(35 795 695)" fill="#fff"/>
+ <path d="M730 776 Q769 807 814 778" fill="none" stroke="#454545" stroke-width="2" opacity=".7"/>
+ </g>
+ <path id="mouth" d="M573 761 C571 793 608 804 625 774 C642 804 679 793 677 761" stroke="url(#black)" stroke-width="24"/>
+ <path d="M570 759 L570 762 M583 783 Q601 798 617 779 M640 783 Q654 798 669 782 M675 758 L675 761" stroke="url(#glint)" stroke-width="2.5"/>
+ </g>
+ <g id="ear-speakers"><g transform="translate(294 0) scale(1 1)">
+ <ellipse cx="0" cy="725" rx="43" ry="84" fill="url(#metal)" stroke="#050505" stroke-width="10"/>
+ <path d="M-11 650 C14 663 19 778 -8 801" fill="none" stroke="#b7b7b7" stroke-width="4"/>
+ <ellipse cx="-15" cy="725" rx="29" ry="71" fill="url(#earWhite)" stroke="#101010" stroke-width="7"/>
+ <path d="M-17 664 C-36 681 -38 741 -25 770" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+ </g><g transform="translate(956 0) scale(-1 1)">
+ <ellipse cx="0" cy="725" rx="43" ry="84" fill="url(#metal)" stroke="#050505" stroke-width="10"/>
+ <path d="M-11 650 C14 663 19 778 -8 801" fill="none" stroke="#b7b7b7" stroke-width="4"/>
+ <ellipse cx="-15" cy="725" rx="29" ry="71" fill="url(#earWhite)" stroke="#101010" stroke-width="7"/>
+ <path d="M-17 664 C-36 681 -38 741 -25 770" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+ </g></g>
+ <g id="sound-waves" stroke="url(#black)" stroke-width="24">
+ <path d="M203 641 C156 679 151 733 195 783"/>
+ <path d="M224 675 C202 699 202 729 225 753"/>
+ <path d="M1047 641 C1094 679 1099 733 1055 783"/>
+ <path d="M1026 675 C1048 699 1048 729 1025 753"/>
+ </g>
+ <g stroke="url(#glint)" stroke-width="2.5"><path d="M202 638 C175 659 164 685 166 712"/><path d="M222 674 Q207 690 209 709"/><path d="M1048 638 C1071 658 1083 684 1084 709"/><path d="M1028 673 Q1041 690 1040 706"/></g>
+ </g>
+ </svg>
