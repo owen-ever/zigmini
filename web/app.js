@@ -27,6 +27,7 @@ function out(node) {
 
 function renderInterrupt() {
 	$("interrupt").hidden = !state.running.has(state.current);
+	$("head-avatar").classList.toggle("busy", state.running.has(state.current));
 }
 
 const els = {
@@ -762,11 +763,13 @@ function connect() {
 	state.ws = ws;
 	ws.onopen = () => {
 		els.conn.textContent = "게이트웨이 연결됨";
+		$("head-avatar").classList.add("live");
 		send({ type: "hello", data: { client: "web-dev", version: "0.1.0" } });
 	};
 	ws.onmessage = (m) => onServerEvent(JSON.parse(m.data));
 	ws.onclose = () => {
 		els.conn.textContent = "재연결 대기";
+		$("head-avatar").classList.remove("live");
 		setTimeout(connect, 1500);
 	};
 }

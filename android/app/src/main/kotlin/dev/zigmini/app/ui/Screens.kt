@@ -12,6 +12,15 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import android.content.ClipData
 import androidx.compose.ui.res.painterResource
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.sin
 import dev.zigmini.app.R
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -226,7 +235,7 @@ private fun ChatHeader(state: UiState, actions: AppActions) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Image(painterResource(R.drawable.zigmini_profile), contentDescription = "zigmini", modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(Color.White).padding(2.dp).testTag("head-avatar"))
+        BouncingAvatar(live = state.connection == GatewaySocket.State.OPEN, busy = state.chat.running)
         Text(
             status,
             color = Color.White,
@@ -238,6 +247,37 @@ private fun ChatHeader(state: UiState, actions: AppActions) {
         PillButton(if (state.ttsEnabled) "음성 답변 켜짐" else "음성 답변 꺼짐", if (state.ttsEnabled) Zig.ok else Zig.input) { actions.setTts(!state.ttsEnabled) }
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
+}
+
+private const val SWAY_DP = 40f
+private const val HOP_DP = 8f
+
+/**
+ * RunCat-style liveness: sways ±[SWAY_DP] around the middle of its track with a small hop on each half swing
+ * while [live] (gateway connected), three times faster while [busy] (Zig is working on a turn).
+ */
+@Composable
+private fun BouncingAvatar(live: Boolean, busy: Boolean) {
+    Box(Modifier.width((30 + 2 * SWAY_DP).dp)) {
+        val phase = if (live) {
+            val bounce = rememberInfiniteTransition(label = "zig-bounce")
+            val t by bounce.animateFloat(0f, 1f, infiniteRepeatable(tween(if (busy) 800 else 2400, easing = LinearEasing)), label = "zig-phase")
+            t
+        } else {
+            0f
+        }
+        Image(
+            painterResource(R.drawable.zigmini_profile),
+            contentDescription = "zigmini",
+            modifier = Modifier
+                .graphicsLayer {
+                    translationX = (SWAY_DP + SWAY_DP * sin(2 * PI * phase).toFloat()).dp.toPx()
+                    translationY = (-HOP_DP * abs(sin(4 * PI * phase)).toFloat()).dp.toPx()
+                }
+                .size(30.dp)
+                .testTag("head-avatar"),
+        )
+    }
 }
 
 @Composable
