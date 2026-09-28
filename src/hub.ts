@@ -253,7 +253,7 @@ export class Hub {
 		this.store.setSetting(MODEL_SETTING, JSON.stringify({ provider, modelId }));
 		const omo = this.requireOmo();
 		for (const rt of this.runtime.values()) {
-			if (rt.sessionId) await omo.command("set_model", { sessionId: rt.sessionId, provider, modelId });
+			if (rt.sessionId) await omo.command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: { provider, modelId } });
 		}
 		const info = await this.models("main");
 		this.emit("*", "model.changed", info, false);
@@ -891,7 +891,7 @@ export class Hub {
 				if (saved) {
 					// omo opens a session on its own default model; put it on the one chosen in web/app before any prompt.
 					await this.requireOmo()
-						.command("set_model", { sessionId: data.sessionId, ...saved })
+						.command("extension_request", { sessionId: data.sessionId, name: "zgw.set_model", data: saved })
 						.catch((error) => {
 							console.error(`saved model not applied (${saved.provider}/${saved.modelId}): ${errorMessage(error)}`);
 							this.emit(conv.id, "notice", { kind: "model-unavailable", level: "warning", message: `선택한 모델(${saved.modelId})을 쓸 수 없어 omo 기본 모델로 진행합니다.` });

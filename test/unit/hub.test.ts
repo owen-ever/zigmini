@@ -44,8 +44,10 @@ class FakeOmo {
 		if (type === "get_entries") return { entries: this.entries, leafId: this.entries.at(-1)?.id ?? null };
 		if (type === "get_available_models") return { models: this.models };
 		if (type === "get_state") return { model: this.model, thinkingLevel: "medium" };
-		if (type === "set_model") {
-			const found = this.models.find((m) => m.provider === params.provider && m.id === params.modelId);
+		if (type === "extension_request" && params.name === "zgw.set_model") {
+			const data = params.data;
+			if (typeof data !== "object" || data === null || !("provider" in data) || !("modelId" in data)) throw new Error("invalid_model_request");
+			const found = this.models.find((m) => m.provider === data.provider && m.id === data.modelId);
 			if (!found) throw new Error("model_not_found");
 			this.model = found;
 		}
@@ -600,23 +602,25 @@ describe("Hub model choice", () => {
 		const { hub, events } = hubOn(dir, first);
 		const info = await hub.setModel("chatgpt-subscription", "gpt-6");
 		expect(info.current?.id).toBe("gpt-6");
-		expect(first.commands.filter((c) => c.type === "set_model").map((c) => c.params)).toEqual([{ sessionId: "rpc-1", provider: "chatgpt-subscription", modelId: "gpt-6" }]);
+		expect(first.commands.filter((c) => c.type === "extension_request").map((c) => c.params)).toEqual([
+			{ sessionId: "rpc-1", name: "zgw.set_model", data: { provider: "chatgpt-subscription", modelId: "gpt-6" } },
+		]);
 		expect(events.find((e) => e.type === "model.changed")?.data).toMatchObject({ current: { id: "gpt-6" } });
 
 		const second = new FakeOmo();
 		const { hub: restarted } = hubOn(dir, second);
 		await restarted.sendText("main", "안녕", src, "owner");
 		const order = second.commands.map((c) => c.type);
-		expect(order.indexOf("set_model")).toBeGreaterThan(order.indexOf("open_session"));
-		expect(order.indexOf("set_model")).toBeLessThan(order.indexOf("prompt"));
+		expect(order.indexOf("extension_request")).toBeGreaterThan(order.indexOf("open_session"));
+		expect(order.indexOf("extension_request")).toBeLessThan(order.indexOf("prompt"));
 		expect(second.model.id).toBe("gpt-6");
 	});
 
 	test("a model omo does not offer is refused and nothing is remembered", async () => {
 		const { hub, omo } = setup();
 		await expect(hub.setModel("openai", "gpt-4")).rejects.toThrow("unknown_model");
-		expect(omo.commands.some((c) => c.type === "set_model")).toBe(false);
+		expect(omo.commands.some((c) => c.type === "extension_request")).toBe(false);
 		await hub.sendText("main", "안녕", src, "owner");
-		expect(omo.commands.some((c) => c.type === "set_model")).toBe(false);
+		expect(omo.commands.some((c) => c.type === "extension_request")).toBe(false);
 	});
 });

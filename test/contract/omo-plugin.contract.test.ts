@@ -1,15 +1,18 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { FAKE_MODEL, FAKE_PROVIDER, type Harness, installedVersions, startHarness } from "./harness.ts";
+import { FAKE_MODEL, FAKE_PROVIDER, type Harness, installedVersions, SECOND_FAKE_MODEL, startHarness } from "./harness.ts";
 
 setDefaultTimeout(60_000);
 
 let h: Harness;
+let defaultH: Harness;
 beforeAll(async () => {
 	h = await startHarness();
-}, 120_000);
+	defaultH = await startHarness({ agentDirMode: "default" });
+}, 180_000);
 afterAll(async () => {
+	await defaultH?.stop();
 	await h?.stop();
 }, 60_000);
 
@@ -27,7 +30,7 @@ describe("omo CLI", () => {
 });
 
 describe("omo agent directory isolation", () => {
-	test("OMO_CODING_AGENT_DIR supplies models.json/settings.json and receives the session files", async () => {
+	test("ZGW_OMO_AGENT_DIR overrides the default agent config while sessions remain under ZGW_HOME", async () => {
 		const sessionPath = join(h.sessionDir, "zgw-isolation.jsonl");
 		const open = await h.omo.command<{ sessionId: string; state: { model?: { provider: string; id: string } } }>("open_session", {
 			sessionPath,
@@ -36,9 +39,91 @@ describe("omo agent directory isolation", () => {
 		});
 		expect(open.state.model).toMatchObject({ provider: FAKE_PROVIDER, id: FAKE_MODEL });
 		const mark = h.events.length;
+		const idle = h.waitForEvent("agent_idle", (e) => e.type === "agent_idle" && e.sessionId === open.sessionId && h.events.indexOf(e) >= mark);
 		await h.omo.command("prompt", { sessionId: open.sessionId, message: "hello" });
-		await h.waitForEvent("agent_idle", (e) => e.type === "agent_idle" && e.sessionId === open.sessionId && h.events.indexOf(e) >= mark);
+		await idle;
 		expect(existsSync(sessionPath)).toBe(true);
+	});
+
+	test("the default agent directory uses HOME config without importing legacy gateway config", async () => {
+		const open = await defaultH.omo.command<{ state: { model?: { provider: string; id: string } } }>("open_session", {
+			sessionPath: join(defaultH.sessionDir, "zgw-default-config.jsonl"),
+			cwd: defaultH.workDir,
+			kind: "interactive",
+		});
+		expect(open.state.model).toMatchObject({ provider: FAKE_PROVIDER, id: FAKE_MODEL });
+		expect(JSON.parse(readFileSync(join(defaultH.agentDir, "settings.json"), "utf8"))).toMatchObject({
+			defaultProvider: FAKE_PROVIDER,
+			defaultModel: FAKE_MODEL,
+		});
+		expect(readFileSync(join(defaultH.agentDir, "auth.json"), "utf8")).toBe(defaultH.canonicalAuth);
+		expect(readFileSync(join(defaultH.legacyAgentDir, "settings.json"), "utf8")).toBe(defaultH.legacySettings);
+		expect(readFileSync(join(defaultH.legacyAgentDir, "auth.json"), "utf8")).toBe(defaultH.legacyAuth);
+	});
+
+	test("a gateway session model switch leaves the canonical default model unchanged", async () => {
+		const open = await defaultH.omo.command<{ sessionId: string; state: { model?: { provider: string; id: string } } }>("open_session", {
+			sessionPath: join(defaultH.sessionDir, "zgw-model-switch.jsonl"),
+			cwd: defaultH.workDir,
+			kind: "interactive",
+		});
+		expect(open.state.model).toMatchObject({ provider: FAKE_PROVIDER, id: FAKE_MODEL });
+		const switched = await defaultH.omo.command<{ provider: string; modelId: string }>("extension_request", {
+			sessionId: open.sessionId,
+			name: "zgw.set_model",
+			data: { provider: FAKE_PROVIDER, modelId: SECOND_FAKE_MODEL },
+		});
+		expect(switched).toEqual({ provider: FAKE_PROVIDER, modelId: SECOND_FAKE_MODEL });
+		const state = await defaultH.omo.command<{ model?: { provider: string; id: string } }>("get_state", { sessionId: open.sessionId });
+		expect(state.model).toMatchObject({ provider: FAKE_PROVIDER, id: SECOND_FAKE_MODEL });
+		const history = await defaultH.omo.command<{ entries: { type: string; provider?: string; modelId?: string }[] }>("get_entries", { sessionId: open.sessionId });
+		expect(history.entries).toContainEqual(expect.objectContaining({ type: "model_change", provider: FAKE_PROVIDER, modelId: SECOND_FAKE_MODEL }));
+		expect(JSON.parse(readFileSync(join(defaultH.agentDir, "settings.json"), "utf8"))).toMatchObject({
+			defaultProvider: FAKE_PROVIDER,
+			defaultModel: FAKE_MODEL,
+		});
+		expect(readFileSync(join(defaultH.agentDir, "auth.json"), "utf8")).toBe(defaultH.canonicalAuth);
+		const fresh = await defaultH.omo.command<{ state: { model?: { provider: string; id: string } } }>("open_session", {
+			sessionPath: join(defaultH.sessionDir, "zgw-after-model-switch.jsonl"),
+			cwd: defaultH.workDir,
+			kind: "interactive",
+		});
+		expect(fresh.state.model).toMatchObject({ provider: FAKE_PROVIDER, id: FAKE_MODEL });
+	});
+
+	test("an unknown gateway model switch fails without changing session or canonical defaults", async () => {
+		const open = await defaultH.omo.command<{ sessionId: string; state: { model?: { provider: string; id: string } } }>("open_session", {
+			sessionPath: join(defaultH.sessionDir, "zgw-unknown-model.jsonl"),
+			cwd: defaultH.workDir,
+			kind: "interactive",
+		});
+		await expect(
+			defaultH.omo.command("extension_request", {
+				sessionId: open.sessionId,
+				name: "zgw.set_model",
+				data: { provider: FAKE_PROVIDER, modelId: "missing" },
+			}),
+		).rejects.toThrow(/unknown_model:fake\/missing/);
+		const state = await defaultH.omo.command<{ model?: { provider: string; id: string } }>("get_state", { sessionId: open.sessionId });
+		expect(state.model).toMatchObject({ provider: FAKE_PROVIDER, id: FAKE_MODEL });
+		expect(JSON.parse(readFileSync(join(defaultH.agentDir, "settings.json"), "utf8"))).toMatchObject({
+			defaultProvider: FAKE_PROVIDER,
+			defaultModel: FAKE_MODEL,
+		});
+	});
+
+	test("the default session directory stays under ZGW_HOME and outside the global agent directory", async () => {
+		const open = await defaultH.omo.command<{ sessionId: string; state: { sessionFile?: string } }>("open_session", {
+			cwd: defaultH.workDir,
+			kind: "interactive",
+		});
+		const sessionFile = open.state.sessionFile;
+		expect(sessionFile?.startsWith(`${defaultH.sessionDir}/`)).toBe(true);
+		expect(sessionFile?.startsWith(`${defaultH.agentDir}/`)).toBe(false);
+		const idle = defaultH.waitForEvent("agent_idle", (e) => e.type === "agent_idle" && e.sessionId === open.sessionId);
+		await defaultH.omo.command("prompt", { sessionId: open.sessionId, message: "hello" });
+		await idle;
+		expect(sessionFile === undefined ? false : existsSync(sessionFile)).toBe(true);
 	});
 });
 
