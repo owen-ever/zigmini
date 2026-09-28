@@ -24,6 +24,8 @@ import dev.zigmini.app.ui.LocalImageLoader
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.core.ActionAnswer
+import dev.zigmini.core.ModelChoice
+import dev.zigmini.core.ModelInfo
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.PairingStatus
@@ -130,6 +132,24 @@ class ScreensTest {
         rule.onNodeWithText("설치").assertIsDisplayed()
         assertEquals(setOf("http://172.30.1.75:8702/zigmini-qr.png", "http://172.30.1.75:8702/missing.png"), asked.toSet())
         shoot("chat-image")
+    }
+
+    @Test
+    fun theHeaderShowsTheModelAndPickingAnotherAsksTheGatewayForIt() {
+        val picked = mutableListOf<ModelChoice>()
+        val opus = ModelChoice("anthropic-subscription", "claude-opus-5-5", "Claude Opus 5.5")
+        val haiku = ModelChoice("anthropic-subscription", "claude-haiku-4-5", "Claude Haiku 4.5")
+        val state = UiState(
+            screen = Screen.Chat,
+            connection = GatewaySocket.State.OPEN,
+            chat = ChatState(omo = "ready"),
+            models = ModelInfo(current = opus, options = listOf(opus, haiku)),
+        )
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(setModel = { picked += it })) } }
+        rule.onNodeWithTag("model-picker").assertIsDisplayed().performClick()
+        rule.onNodeWithText("Claude Haiku 4.5").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(haiku), picked)
     }
 
     @Test
