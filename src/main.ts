@@ -302,6 +302,23 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 503 });
 		}
 	}
+	if (url.pathname === "/api/model" && req.method === "GET") {
+		try {
+			return Response.json(await hub.models());
+		} catch (error) {
+			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 503 });
+		}
+	}
+	if (url.pathname === "/api/model" && req.method === "PUT") {
+		const body = (await req.json().catch(() => null)) as { provider?: unknown; modelId?: unknown } | null;
+		if (typeof body?.provider !== "string" || typeof body.modelId !== "string") return Response.json({ error: "provider_and_model_required" }, { status: 400 });
+		try {
+			return Response.json(await hub.setModel(body.provider, body.modelId));
+		} catch (error) {
+			const message = error instanceof Error ? error.message : String(error);
+			return Response.json({ error: message }, { status: message.startsWith("unknown_model") ? 400 : 503 });
+		}
+	}
 	if (url.pathname === "/api/memo" && req.method === "GET") {
 		return Response.json(store.getMemo());
 	}

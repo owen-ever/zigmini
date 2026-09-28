@@ -138,6 +138,39 @@ const AUTO_CONTINUE_LIMIT = 2;
 const CONTINUE_PROMPT =
 	"[게이트웨이 알림] 게이트웨이나 omo가 재시작되면서 이전 작업이 중간에 끊겼습니다. 세션 기록에서 마지막으로 한 일을 확인하고, 이미 끝난 단계는 반복하지 말고 끊긴 지점부터 이어서 마무리해 주세요.";
 
+/** A model as omo reports it (get_available_models / get_state); only the fields the gateway uses. */
+interface OmoModel {
+	provider: string;
+	id: string;
+	name?: string;
+}
+
+export interface ModelChoice {
+	provider: string;
+	id: string;
+	name: string;
+}
+
+export interface ModelInfo {
+	current: ModelChoice | null;
+	thinkingLevel: string | null;
+	options: ModelChoice[];
+}
+
+/** The model chosen from web/app, applied to every omo session the gateway opens. */
+const MODEL_SETTING = "omo.model";
+const DATED_MODEL_ID = /-\d{8}$/;
+
+function modelChoice(m: OmoModel): ModelChoice {
+	return { provider: m.provider, id: m.id, name: m.name || m.id };
+}
+
+/** omo's list without dated snapshots (claude-haiku-4-5-20251001) whose undated alias is also offered. */
+export function modelOptions(models: OmoModel[]): ModelChoice[] {
+	const ids = new Set(models.map((m) => `${m.provider}/${m.id}`));
+	return models.filter((m) => !(DATED_MODEL_ID.test(m.id) && ids.has(`${m.provider}/${m.id.replace(DATED_MODEL_ID, "")}`))).map(modelChoice);
+}
+
 export class Hub {
 	private readonly runtime = new Map<string, ConvRuntime>();
 	private readonly sessionToConv = new Map<string, string>();
@@ -194,6 +227,48 @@ export class Hub {
 		const events = (hasMore ? rows.slice(1) : rows).map(toEnvelope);
 		if (query.before !== undefined) return { mode: "before", events, hasMore };
 		return { mode: "latest", events, hasMore, ...(query.after !== undefined ? { reset: true } : {}) };
+	}
+
+	/** The models omo can use right now (its logged-in providers) and the one a conversation's session is on. */
+	async models(convId = "main"): Promise<ModelInfo> {
+		const conv = this.store.getConversation(convId);
+		if (!conv) throw new Error(`unknown_conversation:${convId}`);
+		const omo = this.requireOmo();
+		const { sessionId } = await this.ensureSession(conv);
+		const [available, state] = await Promise.all([
+			omo.command<{ models?: OmoModel[] }>("get_available_models", { sessionId }),
+			omo.command<{ model?: OmoModel | null; thinkingLevel?: string }>("get_state", { sessionId }),
+		]);
+		return {
+			current: state.model ? modelChoice(state.model) : null,
+			thinkingLevel: state.thinkingLevel ?? null,
+			options: modelOptions(available.models ?? []),
+		};
+	}
+
+	/** Switches every open session now and remembers the choice for sessions opened later (rotation, restart). */
+	async setModel(provider: string, modelId: string): Promise<ModelInfo> {
+		const offered = await this.models("main");
+		if (!offered.options.some((o) => o.provider === provider && o.id === modelId)) throw new Error(`unknown_model:${provider}/${modelId}`);
+		this.store.setSetting(MODEL_SETTING, JSON.stringify({ provider, modelId }));
+		const omo = this.requireOmo();
+		for (const rt of this.runtime.values()) {
+			if (rt.sessionId) await omo.command("set_model", { sessionId: rt.sessionId, provider, modelId });
+		}
+		const info = await this.models("main");
+		this.emit("*", "model.changed", info, false);
+		return info;
+	}
+
+	private savedModel(): { provider: string; modelId: string } | null {
+		const raw = this.store.getSetting(MODEL_SETTING);
+		if (!raw) return null;
+		try {
+			const v = JSON.parse(raw) as { provider?: unknown; modelId?: unknown };
+			return typeof v.provider === "string" && typeof v.modelId === "string" ? { provider: v.provider, modelId: v.modelId } : null;
+		} catch {
+			return null;
+		}
 	}
 
 	createConversation(title: string): ConversationInfo {
@@ -811,7 +886,17 @@ export class Hub {
 		if (rt.opening) return rt.opening;
 		const { sessionPath, opened } = this.openSession(conv);
 		rt.opening = opened
-			.then((data) => {
+			.then(async (data) => {
+				const saved = this.savedModel();
+				if (saved) {
+					// omo opens a session on its own default model; put it on the one chosen in web/app before any prompt.
+					await this.requireOmo()
+						.command("set_model", { sessionId: data.sessionId, ...saved })
+						.catch((error) => {
+							console.error(`saved model not applied (${saved.provider}/${saved.modelId}): ${errorMessage(error)}`);
+							this.emit(conv.id, "notice", { kind: "model-unavailable", level: "warning", message: `선택한 모델(${saved.modelId})을 쓸 수 없어 omo 기본 모델로 진행합니다.` });
+						});
+				}
 				rt.sessionId = data.sessionId;
 				this.sessionToConv.set(data.sessionId, conv.id);
 				if (conv.threadId !== sessionPath) {
