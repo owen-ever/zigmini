@@ -16,6 +16,13 @@ class FakeOmo {
 	streaming = false;
 	entries: Record<string, unknown>[] = [];
 	pendingQuestions: Record<string, unknown>[] = [];
+	models = [
+		{ provider: "anthropic-subscription", id: "claude-opus-5-5", name: "Claude Opus 5.5" },
+		{ provider: "anthropic-subscription", id: "claude-haiku-4-5", name: "Claude Haiku 4.5" },
+		{ provider: "anthropic-subscription", id: "claude-haiku-4-5-20251001", name: "Claude Haiku 4.5 (2025-10-01)" },
+		{ provider: "chatgpt-subscription", id: "gpt-6", name: "GPT-6" },
+	];
+	model: { provider: string; id: string; name: string } = { provider: "anthropic-subscription", id: "claude-opus-5-5", name: "Claude Opus 5.5" };
 	/** Error messages the next prompts are rejected with, in order. */
 	failPrompts: string[] = [];
 	private readonly waiters: { type: string; count: number; resolve: () => void }[] = [];
@@ -35,6 +42,13 @@ class FakeOmo {
 		if (type === "prompt" && this.failPrompts.length > 0) throw new Error(this.failPrompts.shift());
 		if (type === "open_session") return { sessionId: "rpc-1", state: { isStreaming: this.streaming, pendingQuestions: this.pendingQuestions } };
 		if (type === "get_entries") return { entries: this.entries, leafId: this.entries.at(-1)?.id ?? null };
+		if (type === "get_available_models") return { models: this.models };
+		if (type === "get_state") return { model: this.model, thinkingLevel: "medium" };
+		if (type === "set_model") {
+			const found = this.models.find((m) => m.provider === params.provider && m.id === params.modelId);
+			if (!found) throw new Error("model_not_found");
+			this.model = found;
+		}
 		return {};
 	}
 	send(record: Record<string, unknown>): void {
@@ -560,5 +574,49 @@ describe("Hub image attachments", () => {
 		expect(events.find((e) => e.type === "message.user")?.data).toMatchObject({ text: "", images: ["up-1.png"] });
 		await hub.sendText("main", "", src, "owner", ["missing.png"]);
 		expect(omo.commands.filter((c) => c.type === "prompt")).toHaveLength(1);
+	});
+});
+
+describe("Hub model choice", () => {
+	function hubOn(dir: string, omo: FakeOmo) {
+		const events: Envelope[] = [];
+		const hub = new Hub(new Store(dir), new DialogGate(60_000), stt, { cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko" }, (e) => events.push(e));
+		hub.attachOmo(omo as unknown as OmoClient);
+		hub.onOmoStatus("ready");
+		return { hub, events };
+	}
+
+	test("the list is what omo offers, without dated snapshots of an offered alias, and names the current model", async () => {
+		const { hub } = setup();
+		const info = await hub.models();
+		expect(info.current).toEqual({ provider: "anthropic-subscription", id: "claude-opus-5-5", name: "Claude Opus 5.5" });
+		expect(info.options.map((o) => o.id)).toEqual(["claude-opus-5-5", "claude-haiku-4-5", "gpt-6"]);
+	});
+
+	test("choosing a model switches the open session, tells every client, and survives a restart", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-model-"));
+		dirs.push(dir);
+		const first = new FakeOmo();
+		const { hub, events } = hubOn(dir, first);
+		const info = await hub.setModel("chatgpt-subscription", "gpt-6");
+		expect(info.current?.id).toBe("gpt-6");
+		expect(first.commands.filter((c) => c.type === "set_model").map((c) => c.params)).toEqual([{ sessionId: "rpc-1", provider: "chatgpt-subscription", modelId: "gpt-6" }]);
+		expect(events.find((e) => e.type === "model.changed")?.data).toMatchObject({ current: { id: "gpt-6" } });
+
+		const second = new FakeOmo();
+		const { hub: restarted } = hubOn(dir, second);
+		await restarted.sendText("main", "안녕", src, "owner");
+		const order = second.commands.map((c) => c.type);
+		expect(order.indexOf("set_model")).toBeGreaterThan(order.indexOf("open_session"));
+		expect(order.indexOf("set_model")).toBeLessThan(order.indexOf("prompt"));
+		expect(second.model.id).toBe("gpt-6");
+	});
+
+	test("a model omo does not offer is refused and nothing is remembered", async () => {
+		const { hub, omo } = setup();
+		await expect(hub.setModel("openai", "gpt-4")).rejects.toThrow("unknown_model");
+		expect(omo.commands.some((c) => c.type === "set_model")).toBe(false);
+		await hub.sendText("main", "안녕", src, "owner");
+		expect(omo.commands.some((c) => c.type === "set_model")).toBe(false);
 	});
 });

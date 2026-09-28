@@ -86,6 +86,10 @@ export class Store {
 				height INTEGER,
 				updated_at TEXT NOT NULL
 			);
+			CREATE TABLE IF NOT EXISTS settings (
+				key TEXT PRIMARY KEY,
+				value TEXT NOT NULL
+			);
 			CREATE TABLE IF NOT EXISTS pairing_guard (
 				id INTEGER PRIMARY KEY CHECK (id = 1),
 				failures INTEGER NOT NULL
@@ -250,6 +254,14 @@ export class Store {
 			)
 			.all(conv, limit);
 		return rows.map((r) => ({ ...r, data: JSON.parse(r.data) as unknown }));
+	}
+
+	getSetting(key: string): string | null {
+		return this.db.query<{ value: string }, [string]>("SELECT value FROM settings WHERE key = ?").get(key)?.value ?? null;
+	}
+
+	setSetting(key: string, value: string): void {
+		this.db.query("INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(key, value);
 	}
 
 	getMemo(): Memo {
