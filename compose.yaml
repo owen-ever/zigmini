@@ -17,8 +17,10 @@ services:
       ZGW_STT_BASE_URL: http://host.docker.internal:${ZGW_STT_PORT:-8787}/v1
       ZGW_STT_LANGUAGE: ko
       ZGW_TTS_PROVIDER: openai-compatible
-      ZGW_TTS_BASE_URL: http://host.docker.internal:${ZGW_TTS_PORT:-23244}/v1
+      ZGW_TTS_BASE_URL: http://host.docker.internal:${ZGW_TTS_PORT:-23245}/v1
+      ZGW_TTS_MODEL: Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit
       ZGW_TTS_LANGUAGE: korean
+      ZGW_TTS_VOICE: ${ZGW_TTS_VOICE:-sohee}
     volumes:
       - ${HOME}/.zigmini-gateway/gateway-data:/data
       - ${HOME}/.zigmini-gateway/secrets/omo-ws-token:/run/secrets/omo-ws-token:ro

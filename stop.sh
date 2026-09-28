@@ -49,3 +49,8 @@ if [ -n "$pids" ]; then
 else
 	echo "  실행 중 아님"
 fi
+
+echo "[+] 지그 음성 서버 (23245)"
+for pid in $(lsof -nP -iTCP:23245 -sTCP:LISTEN -t 2>/dev/null || true); do
+	if ps -o command= -p "$pid" | grep -q "server.py"; then kill "$pid" && echo "  종료됨"; else echo "  23245 포트를 다른 프로그램($pid)이 쓰고 있어 건드리지 않음"; fi
+done

@@ -70,6 +70,14 @@ else
 	disown
 	wait_for "TTS 서버" 60 curl -sf http://127.0.0.1:23244/health
 fi
+echo "  지그 음성 서버 (mlx-audio CustomVoice, 목소리 sohee, 포트 23245)"
+if listening 23245; then
+	echo "  이미 실행 중"
+else
+	(cd "$ROOT/host/tts-server" && exec nohup uv run server.py </dev/null >>"$LOG_DIR/tts.log" 2>&1) &
+	disown
+	wait_for "지그 음성 서버" 300 curl -sf http://127.0.0.1:23245/health
+fi
 
 echo "[4/6] omo 브리지 (포트 18990)"
 if listening 18990; then
