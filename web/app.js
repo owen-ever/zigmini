@@ -624,6 +624,9 @@ function onServerEvent(e) {
 		case "memo.updated":
 			if (e.data.clientId !== memoSync.clientId) applyMemo(e.data);
 			return;
+		case "model.changed":
+			renderModels(e.data);
+			return;
 		case "device.list":
 			renderDeviceRequests(e.data);
 			return;
@@ -756,7 +759,59 @@ renderTtsToggle();
 function setOmo(status) {
 	els.omo.textContent = status === "ready" ? "omo 연결됨" : status === "connecting" ? "omo 연결 중" : "omo 끊김";
 	els.omo.classList.toggle("ok", status === "ready");
+	if (status === "ready") void loadModels();
+	else modelSelect.disabled = true;
 }
+
+// ---- omo model choice (GET/PUT /api/model; other clients follow via model.changed) ----
+const modelSelect = $("model-select");
+const PROVIDER_LABELS = { "anthropic-subscription": "Claude", "chatgpt-subscription": "GPT" };
+let modelInfo = null;
+
+function renderModels(info) {
+	modelInfo = info;
+	modelSelect.replaceChildren();
+	const groups = new Map();
+	for (const m of info.options) {
+		if (!groups.has(m.provider)) groups.set(m.provider, []);
+		groups.get(m.provider).push(m);
+	}
+	for (const [provider, models] of groups) {
+		const group = document.createElement("optgroup");
+		group.label = PROVIDER_LABELS[provider] ?? provider;
+		for (const m of models) group.append(new Option(m.name, `${m.provider}/${m.id}`));
+		modelSelect.append(group);
+	}
+	if (info.current) modelSelect.value = `${info.current.provider}/${info.current.id}`;
+	modelSelect.title = info.current ? `omo 모델: ${info.current.name}` : "omo 모델";
+	modelSelect.disabled = info.options.length === 0;
+}
+
+async function loadModels() {
+	try {
+		const res = await fetch("/api/model");
+		const body = await res.json();
+		if (!res.ok) throw new Error(body.error ?? res.status);
+		renderModels(body);
+	} catch (error) {
+		modelSelect.disabled = true;
+		modelSelect.title = `모델 목록을 불러오지 못했습니다: ${error.message}`;
+	}
+}
+
+modelSelect.onchange = async () => {
+	const [provider, ...rest] = modelSelect.value.split("/");
+	modelSelect.disabled = true;
+	try {
+		const res = await fetch("/api/model", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ provider, modelId: rest.join("/") }) });
+		const body = await res.json();
+		if (!res.ok) throw new Error(body.error ?? res.status);
+		renderModels(body);
+	} catch (error) {
+		if (modelInfo) renderModels(modelInfo);
+		modelSelect.title = `모델을 바꾸지 못했습니다: ${error.message}`;
+	}
+};
 
 function connect() {
 	const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
