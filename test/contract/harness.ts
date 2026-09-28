@@ -7,13 +7,18 @@ import { OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.t
 const ROOT = new URL("../..", import.meta.url).pathname;
 export const FAKE_PROVIDER = "fake";
 export const FAKE_MODEL = "fake-1";
+export const SECOND_FAKE_MODEL = "fake-2";
 
 export interface Harness {
 	home: string;
 	agentDir: string;
+	legacyAgentDir: string;
 	workDir: string;
 	sessionDir: string;
 	fakeModelLog: string;
+	canonicalAuth: string;
+	legacySettings: string;
+	legacyAuth: string;
 	/** Bridge URL and token, for opening a second connection (a restarted gateway). */
 	url: string;
 	token: string;
@@ -22,6 +27,10 @@ export interface Harness {
 	waitForEvent(label: string, pred: (e: OmoEvent) => boolean, timeoutMs?: number): Promise<OmoEvent>;
 	fakeModelRequests(): { count: number; tools: string[] }[];
 	stop(): Promise<void>;
+}
+
+export interface HarnessOptions {
+	readonly agentDirMode?: "default" | "override";
 }
 
 function freePort(): number {
@@ -54,24 +63,46 @@ function waitForLine(proc: Subprocess<"ignore", "pipe", "pipe">, pattern: RegExp
 	return ready.promise.finally(() => clearTimeout(timer));
 }
 
-export async function startHarness(): Promise<Harness> {
-	const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-contract-")));
-	const agentDir = join(home, "omo-agent");
-	const workDir = join(home, "work");
-	const sessionDir = join(agentDir, "sessions");
-	const fakeModelLog = join(home, "fake-model.jsonl");
-	for (const dir of [agentDir, workDir, sessionDir]) mkdirSync(dir, { recursive: true });
+export async function startHarness(options: HarnessOptions = {}): Promise<Harness> {
+	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-contract-")));
+	const home = join(root, "gateway");
+	const userHome = join(root, "home");
+	const agentDir = options.agentDirMode === "default" ? join(userHome, ".omo", "agent") : join(root, "explicit-agent");
+	const legacyAgentDir = join(home, "omo-agent");
+	const workDir = join(root, "work");
+	const sessionDir = join(legacyAgentDir, "sessions");
+	const fakeModelLog = join(root, "fake-model.jsonl");
+	for (const dir of [agentDir, legacyAgentDir, workDir, sessionDir, userHome]) mkdirSync(dir, { recursive: true });
 
 	const modelPort = freePort();
-	writeFileSync(
-		join(agentDir, "models.json"),
-		JSON.stringify({
-			providers: {
-				[FAKE_PROVIDER]: { baseUrl: `http://127.0.0.1:${modelPort}/v1`, api: "openai-completions", apiKey: "fake", models: [{ id: FAKE_MODEL, reasoning: true }] },
+	const canonicalModels = JSON.stringify({
+		providers: {
+			[FAKE_PROVIDER]: {
+				baseUrl: `http://127.0.0.1:${modelPort}/v1`,
+				api: "openai-completions",
+				apiKey: "fake",
+				models: [
+					{ id: FAKE_MODEL, reasoning: true },
+					{ id: SECOND_FAKE_MODEL, reasoning: true },
+				],
 			},
-		}),
-	);
-	writeFileSync(join(agentDir, "settings.json"), JSON.stringify({ defaultProvider: FAKE_PROVIDER, defaultModel: FAKE_MODEL, permissionPreset: "read-only" }));
+		},
+	});
+	const canonicalSettings = JSON.stringify({ defaultProvider: FAKE_PROVIDER, defaultModel: FAKE_MODEL, permissionPreset: "read-only" });
+	const canonicalAuth = JSON.stringify({ [FAKE_PROVIDER]: { type: "api_key", key: "canonical-key" } });
+	const legacySettings = JSON.stringify({ defaultProvider: "legacy", defaultModel: "legacy-1", permissionPreset: "read-only" });
+	const legacyAuth = JSON.stringify({ legacy: { type: "api_key", key: "legacy-key" } });
+	const legacyModels = JSON.stringify({
+		providers: {
+			legacy: { baseUrl: `http://127.0.0.1:${modelPort}/v1`, api: "openai-completions", apiKey: "legacy", models: [{ id: "legacy-1", reasoning: true }] },
+		},
+	});
+	writeFileSync(join(agentDir, "models.json"), canonicalModels);
+	writeFileSync(join(agentDir, "settings.json"), canonicalSettings);
+	writeFileSync(join(agentDir, "auth.json"), canonicalAuth);
+	writeFileSync(join(legacyAgentDir, "models.json"), legacyModels);
+	writeFileSync(join(legacyAgentDir, "settings.json"), legacySettings);
+	writeFileSync(join(legacyAgentDir, "auth.json"), legacyAuth);
 
 	const procs: Subprocess<"ignore", "pipe", "pipe">[] = [];
 	let omo: OmoClient | null = null;
@@ -82,7 +113,7 @@ export async function startHarness(): Promise<Harness> {
 			await p.exited;
 		}
 		for (const r of readers.splice(0)) await r.cancel().catch(() => {});
-		rmSync(home, { recursive: true, force: true });
+		rmSync(root, { recursive: true, force: true });
 	};
 
 	try {
@@ -96,10 +127,21 @@ export async function startHarness(): Promise<Harness> {
 		await waitForLine(fake, /fake model listening/, "fake model", 10_000);
 
 		const bridgePort = freePort();
+		const bridgeEnv: Record<string, string | undefined> = {
+			...process.env,
+			HOME: userHome,
+			ZGW_HOME: home,
+			ZGW_OMO_PORT: String(bridgePort),
+			OMO_MEMORY_HOME: join(root, "omo-memory"),
+			ZGW_OMO_BIN: omoUnderTest(),
+		};
+		delete bridgeEnv.ZGW_OMO_AGENT_DIR;
+		delete bridgeEnv.ZGW_OMO_SESSION_DIR;
+		if (options.agentDirMode !== "default") bridgeEnv.ZGW_OMO_AGENT_DIR = agentDir;
 		const bridge = Bun.spawn(["bun", join(ROOT, "host/omo-bridge/bridge.ts")], {
 			// OMO_MEMORY_HOME keeps omo's memory (one folder per session cwd: work, s1, s2, ...) inside the temp home;
 			// without it every run left a dozen folders in the real ~/.omo/memory/agents.
-			env: { ...process.env, ZGW_HOME: home, ZGW_OMO_AGENT_DIR: agentDir, ZGW_OMO_PORT: String(bridgePort), OMO_MEMORY_HOME: join(home, "omo-memory"), ZGW_OMO_BIN: omoUnderTest() },
+			env: bridgeEnv,
 			stdin: "ignore",
 			stdout: "pipe",
 			stderr: "pipe",
@@ -150,7 +192,24 @@ export async function startHarness(): Promise<Harness> {
 				.filter(Boolean)
 				.map((l) => JSON.parse(l) as { count: number; tools: string[] });
 
-		return { home, agentDir, workDir, sessionDir, fakeModelLog, url: `ws://127.0.0.1:${bridgePort}`, token, omo, events, waitForEvent, fakeModelRequests, stop };
+		return {
+			home,
+			agentDir,
+			legacyAgentDir,
+			workDir,
+			sessionDir,
+			fakeModelLog,
+			canonicalAuth,
+			legacySettings,
+			legacyAuth,
+			url: `ws://127.0.0.1:${bridgePort}`,
+			token,
+			omo,
+			events,
+			waitForEvent,
+			fakeModelRequests,
+			stop,
+		};
 	} catch (error) {
 		await stop();
 		throw error;

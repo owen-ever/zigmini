@@ -21,14 +21,16 @@ Discord 봇은 아직 없습니다.
 
 ## 처음 한 번 준비
 
-1. **omo 전용 에이전트 폴더에 모델 인증과 기본 모델 설정.** 게이트웨이용 omo는 평소 쓰는 `~/.omo/agent`와 분리된 `~/.zigmini-gateway/omo-agent`를 씁니다. 이 폴더에서 omo를 한 번 대화형으로 실행해 로그인하고 모델을 고릅니다.
+1. **전역 omo에 모델 인증과 기본 모델 설정.** 게이트웨이도 평소 CLI가 쓰는 `~/.omo/agent`의 인증·모델·확장 설정을 공유합니다. 일반 omo에서 로그인하면 됩니다.
    ```sh
-   OMO_CODING_AGENT_DIR=~/.zigmini-gateway/omo-agent SENPI_CODING_AGENT_DIR=~/.zigmini-gateway/omo-agent omo
+   omo
    ```
-   `settings.json`의 게이트웨이는 세션을 열 때 `read-only` 프리셋을 직접 지정하므로 파일 수정과 셸 실행마다 웹 화면에 권한 요청 카드가 뜹니다.
+   게이트웨이의 기존 `~/.zigmini-gateway/omo-agent` 설정·인증은 전역 폴더로 복사하지 않습니다. 대화 기록은 기존 `~/.zigmini-gateway/omo-agent/sessions`에 유지합니다. 게이트웨이는 세션을 열 때 `read-only` 프리셋을 직접 지정하므로 전역 권한 기본값과 관계없이 파일 수정과 셸 실행마다 웹 화면에 권한 요청 카드가 뜹니다.
+
+   웹·앱에서 고른 모델은 게이트웨이 DB에 별도로 저장하고 열린 대화와 이후 생성되는 세션에 적용합니다. 새로고침·재시작·세션 교체 후에도 유지되며, 전역 omo의 기본 모델은 바꾸지 않습니다. 이를 위해 브리지가 `model-control.ts`를 실행 인자로만 로드하고 세션 전용 모델 변경 API를 사용합니다. 전역 확장 설정에는 등록하지 않습니다.
 
    `omo app-server`가 아니라 네이티브 RPC를 쓰는 이유: app-server 모드는 omo 플러그인 없이 떠서 Anthropic 구독 모델을 못 쓰고, 플러그인을 붙이면 크래시합니다(omo 5.0.0-0.beta.90).
-2. **(선택) 뱅크 시스템 연결.** `zigmini integrations install --tool omo --mcp-file ~/.zigmini-gateway/omo-agent/mcp.json --settings-file ~/.zigmini-gateway/omo-agent/settings.json ...`로 설치하고, 브리지를 띄울 때 `ZIGMINI_HOME`, `ZIGMINI_SCOPE`, `ZIGMINI_CONNECTION`을 환경변수로 넘깁니다. 홈 경로는 심볼릭 링크가 아닌 실제 경로여야 합니다.
+2. **(선택) 뱅크 시스템 연결.** 전역 omo에 이미 연결했다면 같은 확장·MCP 설정을 사용합니다. 새로 연결할 때는 `zigmini integrations install --tool omo --mcp-file ~/.omo/agent/mcp.json --settings-file ~/.omo/agent/settings.json ...`를 쓰고, 브리지를 띄울 때 `ZIGMINI_HOME`, `ZIGMINI_SCOPE`, `ZIGMINI_CONNECTION`을 환경변수로 넘깁니다. 홈 경로는 심볼릭 링크가 아닌 실제 경로여야 합니다.
 
 ## 실행
 
@@ -113,6 +115,7 @@ launchctl kickstart gui/$(id -u)/com.zigmini.gateway                            
 |---|---|---|
 | `ZGW_PORT` | 8700 | 게이트웨이 포트 |
 | `ZGW_OMO_URL` | ws://127.0.0.1:18990 | omo 브리지 주소 (컨테이너에서는 host.docker.internal) |
+| `ZGW_OMO_AGENT_DIR` | ~/.omo/agent | 브리지가 사용하는 전역 omo 설정·인증 폴더. 별도 테스트 환경에서만 재정의 |
 | `ZGW_OMO_SESSION_DIR` | ~/.zigmini-gateway/omo-agent/sessions | 대화별 omo 세션 파일 경로 (호스트 기준) |
 | `ZGW_OMO_PERMISSION_PRESET` | read-only | 세션을 열 때 쓰는 omo 권한 프리셋 |
 | `ZGW_OMO_TOKEN_FILE` | ~/.zigmini-gateway/secrets/omo-ws-token | 브리지 토큰 파일 |
@@ -143,7 +146,7 @@ bun run test:all           # 타입 검사 + 단위 + 계약
 |---|---|
 | `versions.contract.test.ts` | 설치된 omo/senpi가 마지막으로 계약 테스트를 통과한 버전(`compat.json`)과 같은지 |
 | `senpi-rpc.contract.test.ts` | 게이트웨이가 쓰는 RPC: 프로토콜/기능, `open_session`(재접속 attach, worker 세션), 턴 이벤트 모양, `get_entries`, 권한 요청 카드, steer, abort |
-| `omo-plugin.contract.test.ts` | `omo --version` 형식, `--mode rpc --listen`, `OMO_CODING_AGENT_DIR` 분리, RPC 모드의 omo 플러그인과 도구 로드, 알림 이벤트 |
+| `omo-plugin.contract.test.ts` | `omo --version` 형식, `--mode rpc --listen`, 전역 설정 공유와 게이트웨이 세션 분리, RPC 모드의 omo 플러그인과 도구 로드, 알림 이벤트 |
 
 omo나 senpi를 올린 뒤에는 `versions` 테스트가 먼저 실패합니다. `bun run test:contract`의 나머지가 모두 통과하면 `test/contract/compat.json`의 버전을 같은 커밋에서 갱신하세요. CI(`.github/workflows/ci.yml`)는 `compat.json`의 omo 버전을 설치해 같은 테스트를 돌립니다.
 
@@ -153,6 +156,10 @@ bun test/fixtures/fake-model.ts                     # 가짜 OpenAI 호환 모�
 # omo 에이전트 폴더의 models.json/settings.json이 fake 제공자를 기본으로 쓰게 한 뒤 브리지(ZGW_OMO_AGENT_DIR로 지정)와 게이트웨이를 띄우고
 ZGW_URL=http://127.0.0.1:8700 ZGW_VOICE_FILE=/path/to/voice.webm bun test/e2e/smoke.ts
 ```
+
+## 버전
+
+시멘틱 버저닝(`MAJOR.MINOR.PATCH`)을 쓰고, 지금은 모든 버전 뒤에 `-beta`를 붙입니다(예: `0.2.0-beta`). 검증을 마친 변경마다 `package.json`의 `version`을 올려 같은 커밋에 넣고, 그 커밋에 `v<버전>` 태그를 답니다. 기능 추가나 호환이 깨지는 변경은 MINOR, 버그 수정·스타일·문서는 PATCH를 올립니다(1.0 전이라 MAJOR는 올리지 않음). Android 앱은 별도로 설치되므로 앱을 다시 빌드할 때 `android/app/build.gradle.kts`의 `versionName`(같은 규칙)과 `versionCode`(1씩 증가)를 올립니다.
 
 ## 보안 메모
 
