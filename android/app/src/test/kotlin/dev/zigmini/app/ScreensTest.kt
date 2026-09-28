@@ -133,6 +133,25 @@ class ScreensTest {
     }
 
     @Test
+    fun chatImagesCanBeSavedToTheGallery() {
+        val saved = mutableListOf<String>()
+        val photo = Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.GRAY) }.asImageBitmap()
+        val loader = object : ImageLoader {
+            override suspend fun load(url: String) = photo
+            override suspend fun save(url: String): Boolean { saved += url; return true }
+        }
+        val answer = ChatState(omo = "ready").withHistory(
+            listOf(env("message.final", """{"itemId":"m1","text":"![캐릭터](/api/media/zig.png)"}""")),
+        )
+        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = answer, serverUrl = "http://redacted75:8701")
+        rule.setContent { ZigTheme { CompositionLocalProvider(LocalImageLoader provides loader) { ZigApp(state, AppActions()) } } }
+        rule.waitForIdle()
+        rule.onNodeWithTag("chat-image-save").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("http://redacted75:8701/api/media/zig.png"), saved)
+    }
+
+    @Test
     fun userBubblesShowTheirPhotosFromTheGatewayMedia() {
         val asked = mutableListOf<String>()
         val photo = Bitmap.createBitmap(400, 300, Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.rgb(90, 140, 200)) }.asImageBitmap()
