@@ -249,7 +249,7 @@ private fun ChatHeader(state: UiState, actions: AppActions) {
     Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
 }
 
-private const val SWAY_DP = 40f
+private const val SWAY_DP = 20f
 private const val HOP_DP = 8f
 
 /**

@@ -47,21 +47,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .chat-head { height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
 .hash { color: var(--muted); font-size: 22px; font-weight: 400; }
-/* RunCat-style liveness: the face sways ±40px around the middle of its track, hopping once per half swing,
+/* RunCat-style liveness: the face sways ±20px around the middle of its track, hopping once per half swing,
    slowly while the gateway is connected and fast while Zig is working on a turn. */
-.head-track { width: 110px; flex: none; display: flex; }
-.head-avatar { width: 30px; height: 30px; transform: translateX(40px); }
+.head-track { width: 70px; flex: none; display: flex; }
+.head-avatar { width: 30px; height: 30px; transform: translateX(20px); }
 .head-avatar.live { animation: zig-bounce 2.4s linear infinite; }
 .head-avatar.live.busy { animation-duration: 0.8s; }
 @keyframes zig-bounce {
-  0%, 100% { transform: translate(40px, 0); animation-timing-function: ease-out; }
-  12.5% { transform: translate(68px, -8px); animation-timing-function: ease-in; }
-  25% { transform: translate(80px, 0); animation-timing-function: ease-out; }
-  37.5% { transform: translate(68px, -8px); animation-timing-function: ease-in; }
-  50% { transform: translate(40px, 0); animation-timing-function: ease-out; }
-  62.5% { transform: translate(12px, -8px); animation-timing-function: ease-in; }
+  0%, 100% { transform: translate(20px, 0); animation-timing-function: ease-out; }
+  12.5% { transform: translate(34px, -8px); animation-timing-function: ease-in; }
+  25% { transform: translate(40px, 0); animation-timing-function: ease-out; }
+  37.5% { transform: translate(34px, -8px); animation-timing-function: ease-in; }
+  50% { transform: translate(20px, 0); animation-timing-function: ease-out; }
+  62.5% { transform: translate(6px, -8px); animation-timing-function: ease-in; }
   75% { transform: translate(0, 0); animation-timing-function: ease-out; }
-  87.5% { transform: translate(12px, -8px); animation-timing-function: ease-in; }
+  87.5% { transform: translate(6px, -8px); animation-timing-function: ease-in; }
 }
 @media (prefers-reduced-motion: reduce) { .head-avatar.live { animation: none; } }
 .chat-sub { color: var(--muted); font-weight: 400; font-size: 12px; font-family: ui-monospace, monospace; }
