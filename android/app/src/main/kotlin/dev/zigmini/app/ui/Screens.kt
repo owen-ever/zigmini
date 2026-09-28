@@ -10,6 +10,10 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import android.content.ClipData
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -428,6 +432,22 @@ private fun MemoPanel(text: String, actions: AppActions, modifier: Modifier) {
             Text("쪽지", color = Zig.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.weight(1f))
             Text("자동 저장", color = Zig.muted, fontSize = 11.sp)
+            Spacer(Modifier.width(8.dp))
+            val clipboard = LocalClipboard.current
+            val scope = rememberCoroutineScope()
+            var copied by remember { mutableStateOf(false) }
+            LaunchedEffect(copied) {
+                if (copied) {
+                    delay(1500)
+                    copied = false
+                }
+            }
+            PillButton(if (copied) "복사됨" else "복사", if (copied) Zig.ok else Zig.neutral, enabled = text.isNotEmpty(), modifier = Modifier.testTag("memo-copy")) {
+                scope.launch {
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("쪽지", text)))
+                    copied = true
+                }
+            }
         }
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(
@@ -473,8 +493,7 @@ private fun Composer(state: UiState, actions: AppActions) {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            val canAttach = !state.sendingImages && !state.preparingImages && state.attachments.size < MAX_ATTACHMENTS
-            PillButton(if (state.preparingImages) "…" else "📎", Zig.neutral, enabled = canAttach, modifier = Modifier.testTag("attach")) { actions.pickImages() }
+            PillButton("쪽지", if (state.memoOpen) Zig.ok else Zig.neutral) { actions.setMemoOpen(!state.memoOpen) }
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
@@ -494,7 +513,8 @@ private fun Composer(state: UiState, actions: AppActions) {
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            PillButton("쪽지", if (state.memoOpen) Zig.ok else Zig.neutral) { actions.setMemoOpen(!state.memoOpen) }
+            val canAttach = !state.sendingImages && !state.preparingImages && state.attachments.size < MAX_ATTACHMENTS
+            PillButton(if (state.preparingImages) "…" else "📎", Zig.neutral, enabled = canAttach, modifier = Modifier.testTag("attach")) { actions.pickImages() }
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(pttColor).clickable(enabled = !state.voiceBusy) {
                     if (state.recording) actions.pttStop() else actions.pttStart()
