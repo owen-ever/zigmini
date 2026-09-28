@@ -3,7 +3,18 @@ package dev.zigmini.app.ui
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
+import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -40,6 +51,9 @@ import java.net.URL
 
 fun interface ImageLoader {
     suspend fun load(url: String): ImageBitmap?
+
+    /** Saves the original bytes of [url] to the phone's gallery; false when that is not possible. */
+    suspend fun save(url: String): Boolean = false
 }
 
 private const val MAX_BYTES = 8 * 1024 * 1024
@@ -51,6 +65,7 @@ private const val MAX_SIDE = 1600
  */
 class HttpImageLoader(
     private val userAgent: String? = null,
+    private val saver: ((bytes: ByteArray, mime: String, name: String) -> Unit)? = null,
     private val cookieFor: (String) -> String? = { null },
 ) : ImageLoader {
     private val cache = LruCache<String, ImageBitmap>(24)
@@ -62,7 +77,30 @@ class HttpImageLoader(
         return image
     }
 
+    override suspend fun save(url: String): Boolean {
+        val save = saver ?: return false
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val (bytes, mime) = download(url) ?: return@runCatching false
+                save(bytes, mime, fileName(url, mime))
+                true
+            }.getOrDefault(false)
+        }
+    }
+
     private fun fetch(url: String): ImageBitmap? {
+        val bytes = download(url)?.first ?: return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / sample > MAX_SIDE) sample *= 2
+        val bitmap: Bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+            ?: return null
+        return bitmap.asImageBitmap()
+    }
+
+    /** The body and its image mime type, or null for a non-2xx, non-image or oversized response. */
+    private fun download(url: String): Pair<ByteArray, String>? {
         val conn = URL(url).openConnection() as HttpURLConnection
         conn.connectTimeout = 5_000
         conn.readTimeout = 10_000
@@ -71,6 +109,7 @@ class HttpImageLoader(
         cookieFor(url)?.let { conn.setRequestProperty("Cookie", it) }
         try {
             if (conn.responseCode !in 200..299) return null
+            val mime = conn.contentType?.substringBefore(';')?.trim()?.lowercase()?.takeIf { it.startsWith("image/") } ?: mimeOf(url) ?: return null
             val out = java.io.ByteArrayOutputStream()
             conn.inputStream.use { input ->
                 val buf = ByteArray(16 * 1024)
@@ -81,18 +120,24 @@ class HttpImageLoader(
                     if (out.size() > MAX_BYTES) return null
                 }
             }
-            val bytes = out.toByteArray()
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-            var sample = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight) / sample > MAX_SIDE) sample *= 2
-            val bitmap: Bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
-                ?: return null
-            return bitmap.asImageBitmap()
+            return out.toByteArray() to mime
         } finally {
             conn.disconnect()
         }
     }
+}
+
+private val EXTENSIONS = mapOf("png" to "image/png", "jpg" to "image/jpeg", "jpeg" to "image/jpeg", "gif" to "image/gif", "webp" to "image/webp")
+
+private fun lastSegment(url: String) = url.substringBefore('?').substringBefore('#').substringAfterLast('/')
+
+private fun mimeOf(url: String) = EXTENSIONS[lastSegment(url).substringAfterLast('.', "").lowercase()]
+
+internal fun fileName(url: String, mime: String): String {
+    val base = lastSegment(url).filter { it.isLetterOrDigit() || it in "._-" }.ifBlank { "zigmini-${System.currentTimeMillis()}" }
+    if (mimeOf(base) != null) return base
+    val ext = EXTENSIONS.entries.firstOrNull { it.value == mime }?.key ?: "img"
+    return "$base.$ext"
 }
 
 val LocalImageLoader = staticCompositionLocalOf<ImageLoader> { HttpImageLoader() }
@@ -120,6 +165,26 @@ fun UserImages(names: List<String>, serverUrl: String) {
     }
 }
 
+@Composable
+private fun SaveButton(url: String, loader: ImageLoader, modifier: Modifier) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    Box(
+        modifier.padding(6.dp).size(34.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f))
+            .clickable(enabled = !saving) {
+                saving = true
+                scope.launch {
+                    val ok = loader.save(url)
+                    saving = false
+                    Toast.makeText(context, if (ok) "사진에 저장했습니다 (Pictures/zigmini)" else "저장하지 못했습니다", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .testTag("chat-image-save"),
+        contentAlignment = Alignment.Center,
+    ) { Text(if (saving) "…" else "⬇", color = Color.White, fontSize = 16.sp) }
+}
+
 private sealed interface Loaded {
     data object Loading : Loaded
     data object Failed : Loaded
@@ -136,15 +201,17 @@ private fun ChatImage(alt: String, url: String?, original: String, maxWidth: Dp 
     val shape = RoundedCornerShape(8.dp)
     val frame = Modifier.padding(vertical = 6.dp).widthIn(max = maxWidth).fillMaxWidth().clip(shape)
     when (val state = loaded) {
-        is Loaded.Done -> Image(
-            state.image,
-            contentDescription = alt,
-            contentScale = ContentScale.Fit,
-            modifier = frame
-                .aspectRatio(state.image.width.toFloat() / state.image.height.coerceAtLeast(1))
-                .clickable(enabled = openOnTap && url != null) { url?.let { runCatching { uri.openUri(it) } } }
-                .testTag("chat-image"),
-        )
+        is Loaded.Done -> Box(frame.aspectRatio(state.image.width.toFloat() / state.image.height.coerceAtLeast(1))) {
+            Image(
+                state.image,
+                contentDescription = alt,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+                    .clickable(enabled = openOnTap && url != null) { url?.let { runCatching { uri.openUri(it) } } }
+                    .testTag("chat-image"),
+            )
+            if (url != null) SaveButton(url, loader, Modifier.align(Alignment.BottomEnd))
+        }
         Loaded.Loading -> Box(frame.height(120.dp).background(Zig.deep).testTag("chat-image-loading"), contentAlignment = Alignment.Center) {
             Text("이미지 불러오는 중…", color = Zig.muted, fontSize = 13.sp)
         }
