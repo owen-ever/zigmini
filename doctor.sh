@@ -46,6 +46,10 @@ if curl -sf -m 3 http://127.0.0.1:23244/health >/dev/null; then report "TTS" ok 
 elif lsof -nP -iTCP:23244 -sTCP:LISTEN >/dev/null 2>&1; then report "TTS" bad "포트는 열려 있지만 /health 응답 없음"
 else report "TTS" bad "실행 중 아님 (MLX Core 앱이 켜져 있어도 mlx-serve 가 죽었을 수 있음)"; fi
 
+if curl -sf -m 3 http://127.0.0.1:23245/health >/dev/null; then report "지그 음성" ok "http://127.0.0.1:23245"
+elif lsof -nP -iTCP:23245 -sTCP:LISTEN >/dev/null 2>&1; then report "지그 음성" bad "포트는 열려 있지만 /health 응답 없음"
+else report "지그 음성" bad "실행 중 아님"; fi
+
 if lsof -nP -iTCP:18990 -sTCP:LISTEN >/dev/null 2>&1; then report "omo 브리지" ok "ws://127.0.0.1:18990"
 else report "omo 브리지" bad "실행 중 아님"; fi
 
@@ -92,6 +96,12 @@ if has_bad "TTS"; then
 		ps -o command= -p "$pid" | grep -q "mlx-serve" && kill "$pid" 2>/dev/null
 	done
 	for _ in $(seq 1 10); do lsof -nP -iTCP:23244 -sTCP:LISTEN >/dev/null 2>&1 || break; sleep 1; done
+fi
+if has_bad "지그 음성"; then
+	for pid in $(lsof -nP -iTCP:23245 -sTCP:LISTEN -t 2>/dev/null); do
+		ps -o command= -p "$pid" | grep -q "server.py" && kill "$pid" 2>/dev/null
+	done
+	for _ in $(seq 1 10); do lsof -nP -iTCP:23245 -sTCP:LISTEN >/dev/null 2>&1 || break; sleep 1; done
 fi
 if has_bad "omo 브리지" || { has_bad "omo 연결" && ! has_bad "게이트웨이"; }; then
 	pids="$(bridge_pids)"
