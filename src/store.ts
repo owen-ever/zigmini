@@ -51,6 +51,10 @@ export class Store {
 		mkdirSync(dataDir, { recursive: true });
 		this.db = new Database(join(dataDir, "gateway.sqlite"), { create: true });
 		this.db.exec("PRAGMA journal_mode = WAL;");
+		// Linux builds of bun:sqlite default to synchronous=FULL, which fsyncs every appended event (~80x slower,
+		// and a stalled disk stalls the gateway). WAL + NORMAL cannot corrupt the database; a power cut may drop
+		// only the last few commits. This also matches the macOS default.
+		this.db.exec("PRAGMA synchronous = NORMAL;");
 		this.db.exec(`
 			CREATE TABLE IF NOT EXISTS conversations (
 				id TEXT PRIMARY KEY,
