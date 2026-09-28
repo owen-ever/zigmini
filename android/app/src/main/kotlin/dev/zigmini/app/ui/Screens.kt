@@ -226,8 +226,7 @@ private fun ChatHeader(state: UiState, actions: AppActions) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Image(painterResource(R.drawable.zigmini_profile), contentDescription = "zigmini", modifier = Modifier.size(30.dp).testTag("head-avatar"))
-        Text(state.chat.conv, color = Zig.text, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+        Image(painterResource(R.drawable.zigmini_profile), contentDescription = "zigmini", modifier = Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(Color.White).padding(2.dp).testTag("head-avatar"))
         Text(
             status,
             color = Color.White,
