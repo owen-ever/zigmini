@@ -249,19 +249,19 @@ private fun ChatHeader(state: UiState, actions: AppActions) {
     Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
 }
 
-private const val SWAY_DP = 20f
+private const val SWAY_DP = 10f
 private const val HOP_DP = 8f
 
 /**
  * RunCat-style liveness: sways ±[SWAY_DP] around the middle of its track with a small hop on each half swing
- * while [live] (gateway connected), three times faster while [busy] (Zig is working on a turn).
+ * while [live] (gateway connected): one second per side, twice as fast while [busy] (Zig is working on a turn).
  */
 @Composable
 private fun BouncingAvatar(live: Boolean, busy: Boolean) {
     Box(Modifier.width((30 + 2 * SWAY_DP).dp)) {
         val phase = if (live) {
             val bounce = rememberInfiniteTransition(label = "zig-bounce")
-            val t by bounce.animateFloat(0f, 1f, infiniteRepeatable(tween(if (busy) 800 else 2400, easing = LinearEasing)), label = "zig-phase")
+            val t by bounce.animateFloat(0f, 1f, infiniteRepeatable(tween(if (busy) 1000 else 2000, easing = LinearEasing)), label = "zig-phase")
             t
         } else {
             0f
