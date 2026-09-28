@@ -52,6 +52,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import dev.zigmini.core.ModelChoice
+import dev.zigmini.core.ModelInfo
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -99,6 +103,7 @@ class AppActions(
     val setMemoOpen: (Boolean) -> Unit = {},
     val editMemo: (String) -> Unit = {},
     val setTts: (Boolean) -> Unit = {},
+    val setModel: (ModelChoice) -> Unit = {},
     val pttStart: () -> Unit = {},
     val pttStop: () -> Unit = {},
     val pttCancel: () -> Unit = {},
@@ -244,9 +249,37 @@ private fun ChatHeader(state: UiState, actions: AppActions) {
             modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (connected) Zig.ok else Zig.danger).padding(horizontal = 8.dp, vertical = 2.dp),
         )
         Spacer(Modifier.weight(1f))
+        state.models?.takeIf { it.options.isNotEmpty() }?.let { ModelPicker(it, state.switchingModel, actions.setModel) }
         PillButton(if (state.ttsEnabled) "음성 답변 켜짐" else "음성 답변 꺼짐", if (state.ttsEnabled) Zig.ok else Zig.input) { actions.setTts(!state.ttsEnabled) }
     }
     Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
+}
+
+private val PROVIDER_LABELS = mapOf("anthropic-subscription" to "Claude", "chatgpt-subscription" to "GPT")
+
+/** The omo model in use; tapping lists what omo offers, grouped by provider, and switches on pick. */
+@Composable
+private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        PillButton(if (switching) "바꾸는 중…" else info.current?.name ?: "모델", Zig.input, enabled = !switching, modifier = Modifier.testTag("model-picker")) { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            for ((provider, models) in info.options.groupBy { it.provider }) {
+                Text(PROVIDER_LABELS[provider] ?: provider, color = Zig.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                for (m in models) {
+                    val selected = info.current?.let { it.provider == m.provider && it.id == m.id } == true
+                    DropdownMenuItem(
+                        text = { Text(if (selected) "✓ ${m.name}" else m.name, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal) },
+                        onClick = {
+                            open = false
+                            if (!selected) pick(m)
+                        },
+                        modifier = Modifier.testTag("model-option"),
+                    )
+                }
+            }
+        }
+    }
 }
 
 private const val AVATAR_COLUMN_DP = 36f

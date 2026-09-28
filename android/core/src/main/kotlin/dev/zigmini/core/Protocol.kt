@@ -124,6 +124,14 @@ fun deviceIdOf(credential: String): String = credential.substringBefore('.')
 @Serializable
 data class Memo(val text: String = "", val width: Int? = null, val height: Int? = null, val updatedAt: String? = null, val clientId: String? = null)
 
+/** One model omo can run, as `GET /api/model` lists it. */
+@Serializable
+data class ModelChoice(val provider: String, val id: String, val name: String)
+
+/** `GET/PUT /api/model` and the `model.changed` event: the model omo is on and the ones it offers. */
+@Serializable
+data class ModelInfo(val current: ModelChoice? = null, val thinkingLevel: String? = null, val options: List<ModelChoice> = emptyList())
+
 @Serializable
 data class QuestionOption(val label: String, val description: String? = null)
 

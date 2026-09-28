@@ -49,6 +49,13 @@ class GatewayApi(
         return GatewayJson.decodeFromJsonElement(Memo.serializer(), ok(request("api/memo").put(body.toString().toRequestBody(JSON_TYPE))))
     }
 
+    fun models(): ModelInfo = GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), ok(request("api/model").get()))
+
+    fun setModel(provider: String, modelId: String): ModelInfo {
+        val body = buildJsonObject { put("provider", provider); put("modelId", modelId) }
+        return GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), ok(request("api/model").put(body.toString().toRequestBody(JSON_TYPE))))
+    }
+
     /** Uploads a recording; the gateway transcribes it and sends the text to [conv] as a voice message. Returns the transcript. */
     fun voice(conv: String, audio: ByteArray, filename: String, mime: String): String {
         val form = MultipartBody.Builder().setType(MultipartBody.FORM)

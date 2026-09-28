@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
             setMemoOpen = model::setMemoOpen,
             editMemo = model::editMemo,
             setTts = model::setTts,
+            setModel = { model.setModel(it) },
             pttStart = {
                 if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) model.startRecording()
                 else askMic.launch(Manifest.permission.RECORD_AUDIO)

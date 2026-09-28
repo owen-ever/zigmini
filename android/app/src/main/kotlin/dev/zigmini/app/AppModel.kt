@@ -20,6 +20,9 @@ import dev.zigmini.core.GatewayException
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.PairingStatus
 import dev.zigmini.core.HistoryPage
+import dev.zigmini.core.GatewayJson
+import dev.zigmini.core.ModelChoice
+import dev.zigmini.core.ModelInfo
 import dev.zigmini.core.historyPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +59,9 @@ data class UiState(
     val speaking: Boolean = false,
     val memoOpen: Boolean = false,
     val memoText: String = "",
+    /** omo's current model and the ones it offers; null until omo is ready and the gateway answered. */
+    val models: ModelInfo? = null,
+    val switchingModel: Boolean = false,
     val recording: Boolean = false,
     val voiceBusy: Boolean = false,
     val notice: String? = null,
@@ -235,6 +241,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             "memo.updated" -> if (e.str("clientId") != memoClientId && memoSave?.isActive != true) {
                 _ui.update { it.copy(memoText = e.str("text").orEmpty()) }
             }
+            "model.changed" -> runCatching { GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), e.data) }
+                .onSuccess { info -> _ui.update { it.copy(models = info) } }
             else -> {
                 val seq = e.seq
                 if (seq != null && e.conv == _ui.value.chat.conv) {
@@ -245,6 +253,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                 val before = _ui.value.chat
                 val after = before.apply(e)
                 _ui.update { it.copy(chat = after) }
+                if (after.omo == "ready" && (before.omo != "ready" || _ui.value.models == null)) loadModels()
                 if (e.type == "turn.completed" && e.conv == before.conv && _ui.value.ttsEnabled) after.lastAnswer?.let(::speakSummary)
             }
         }
@@ -364,6 +373,26 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         memoSave = io {
             delay(MEMO_DEBOUNCE_MS)
             withContext(Dispatchers.IO) { api.saveMemo(text, memoClientId) }
+        }
+    }
+
+    private var modelLoad: Job? = null
+
+    private fun loadModels() {
+        if (modelLoad?.isActive == true) return
+        modelLoad = viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { api.models() } }
+                .onSuccess { info -> _ui.update { it.copy(models = info) } }
+        }
+    }
+
+    fun setModel(choice: ModelChoice) = io {
+        _ui.update { it.copy(switchingModel = true) }
+        try {
+            val info = withContext(Dispatchers.IO) { api.setModel(choice.provider, choice.id) }
+            _ui.update { it.copy(models = info) }
+        } finally {
+            _ui.update { it.copy(switchingModel = false) }
         }
     }
 
