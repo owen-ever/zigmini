@@ -45,6 +45,8 @@ Bun.serve({
 		const userText = JSON.stringify(messages.filter((m) => m.role === "user").map((m) => m.content));
 		const wantsTool = userText.includes("write a note");
 		const wantsQuestion = userText.includes("ask me");
+		const dialogKind = /ordinary tool dialog (select|confirm|input|editor)/.exec(userText)?.[1];
+		const dialogMarker = /marker-(a|b)/.exec(userText)?.[1];
 		const hasToolResult = messages.some((m) => m.role === "tool");
 		const offered = (body.tools ?? []).map((t) => t.function?.name);
 		const askTool = offered.includes("ask_user_question") ? "ask_user_question" : "request_user_input";
@@ -53,7 +55,10 @@ Bun.serve({
 				? { questions: [{ header: "DB", question: "Which databases?", multiSelect: true, options: [{ label: "SQLite" }, { label: "Postgres" }] }], waitForAnswer: true }
 				: { questions: [{ id: "db", header: "DB", question: "Which databases?", options: [{ label: "SQLite", description: "a" }, { label: "Postgres", description: "b" }] }], wait_for_answer: true };
 		let stream: string;
-		if (wantsQuestion && !hasToolResult) {
+		if (dialogKind !== undefined && !hasToolResult) {
+			const suffix = dialogMarker === undefined ? dialogKind : `${dialogKind}_${dialogMarker}`;
+			stream = chunk({ role: "assistant", tool_calls: [{ index: 0, id: `call_dialog_${suffix}`, type: "function", function: { name: "zgw_dialog_probe", arguments: JSON.stringify({ kind: dialogKind, marker: dialogMarker }) } }] }, null) + chunk({}, "tool_calls");
+		} else if (wantsQuestion && !hasToolResult) {
 			stream =
 				chunk({ role: "assistant", tool_calls: [{ index: 0, id: "call_q", type: "function", function: { name: askTool, arguments: JSON.stringify(askArgs) } }] }, null) +
 				chunk({}, "tool_calls");
