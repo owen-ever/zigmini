@@ -1,6 +1,7 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import type { ConversationInfo } from "./protocol.ts";
 
 export interface StoredEvent {
@@ -42,6 +43,96 @@ interface DeviceRow {
 
 function toDevice(r: DeviceRow): DeviceRecord {
 	return { id: r.id, name: r.name, secretHash: r.secret_hash, code: r.code, status: r.status, createdAt: r.created_at, lastSeen: r.last_seen };
+}
+
+export type WorkStatus = "submitted" | "running" | "waiting" | "waiting_input" | "completed" | "failed" | "cancelled" | "unknown";
+export type WorkCommandKind = "start" | "instruct" | "cancel";
+export type WorkDelivery = "pending" | "sending" | "accepted" | "rejected" | "unknown" | "superseded";
+export type WorkUpdateKind = "progress" | "waiting" | "question" | "completed" | "failed" | "cancelled" | "observation";
+
+export interface WorkItem {
+	readonly id: string;
+	readonly ownerConv: string;
+	readonly title: string;
+	readonly goal: string;
+	readonly cwd: string;
+	readonly sessionPath: string;
+	readonly status: WorkStatus;
+	readonly statusReason: string | null;
+	readonly latestCommandSeq: number;
+	readonly omoCursor: string | null;
+	readonly createdAt: string;
+	readonly updatedAt: string;
+}
+
+export interface WorkCommand {
+	readonly id: string;
+	readonly workId: string;
+	readonly seq: number;
+	readonly requestKey: string;
+	readonly kind: WorkCommandKind;
+	readonly payload: unknown;
+	readonly delivery: WorkDelivery;
+	readonly disposition: string | null;
+	readonly sourceSessionPath: string;
+	readonly createdAt: string;
+	readonly acceptedAt: string | null;
+	readonly error: string | null;
+}
+
+export interface WorkUpdate {
+	readonly id: string;
+	readonly workId: string;
+	readonly sourceKey: string;
+	readonly kind: WorkUpdateKind;
+	readonly commandSeq: number | null;
+	readonly summary: string;
+	readonly details: unknown;
+	readonly receivedAt: string;
+	readonly notifiedSessionPath: string | null;
+	readonly reportedEventSeq: number | null;
+}
+
+export interface WorkCommandRequest {
+	readonly requestKey: string;
+	readonly sourceSessionPath: string;
+	readonly payload: unknown;
+}
+
+export interface WorkStartRequest extends WorkCommandRequest {
+	readonly ownerConv: string;
+	readonly title: string;
+	readonly goal: string;
+	readonly cwd: string;
+	readonly sessionPath: string;
+}
+
+export type WorkReport = Pick<WorkUpdate, "sourceKey" | "kind" | "commandSeq" | "summary" | "details">;
+
+export class WorkStoreError extends Error {
+	constructor(readonly code: "work_not_found" | "command_not_found" | "request_key_conflict" | "report_conflict" | "invalid_report_command" | "invalid_delivery_transition" | "invalid_publish" | "publish_conflict", readonly ids: readonly string[] = []) {
+		super(code);
+	}
+}
+
+const workColumns = `id, owner_conv AS ownerConv, title, goal, cwd, session_path AS sessionPath,
+	status, status_reason AS statusReason, latest_command_seq AS latestCommandSeq, omo_cursor AS omoCursor,
+	created_at AS createdAt, updated_at AS updatedAt`;
+const commandColumns = `id, work_id AS workId, seq, request_key AS requestKey, kind, payload, delivery,
+	disposition, source_session_path AS sourceSessionPath, created_at AS createdAt, accepted_at AS acceptedAt, error`;
+const updateColumns = `id, work_id AS workId, source_key AS sourceKey, kind, command_seq AS commandSeq,
+	summary, details, received_at AS receivedAt, notified_session_path AS notifiedSessionPath, reported_event_seq AS reportedEventSeq`;
+
+function toWorkCommand(row: Omit<WorkCommand, "payload"> & { payload: string }): WorkCommand {
+	return { ...row, payload: JSON.parse(row.payload) };
+}
+
+function toWorkUpdate(row: Omit<WorkUpdate, "details"> & { details: string }): WorkUpdate {
+	return { ...row, details: JSON.parse(row.details) };
+}
+
+function terminalWork(status: WorkStatus): boolean {
+	return status === "completed" || status === "failed" || status === "cancelled";
 }
 
 export class Store {
@@ -107,6 +198,37 @@ export class Store {
 		if (!columns.some((c) => c.name === "omo_cursor")) this.db.exec("ALTER TABLE conversations ADD COLUMN omo_cursor TEXT");
 		if (!columns.some((c) => c.name === "session_started_at")) this.db.exec("ALTER TABLE conversations ADD COLUMN session_started_at TEXT");
 		if (!columns.some((c) => c.name === "handoff")) this.db.exec("ALTER TABLE conversations ADD COLUMN handoff TEXT");
+		// Keep the work schema upgrade all-or-nothing on existing databases.
+		try {
+			this.db.transaction(() => {
+				this.db.exec(`
+					CREATE TABLE IF NOT EXISTS work_items (
+						id TEXT PRIMARY KEY, owner_conv TEXT NOT NULL, title TEXT NOT NULL, goal TEXT NOT NULL,
+						cwd TEXT NOT NULL, session_path TEXT NOT NULL,
+						status TEXT NOT NULL CHECK(status IN ('submitted','running','waiting','waiting_input','completed','failed','cancelled','unknown')),
+						status_reason TEXT, latest_command_seq INTEGER NOT NULL DEFAULT 0, omo_cursor TEXT,
+						created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+					);
+					CREATE TABLE IF NOT EXISTS work_commands (
+						id TEXT PRIMARY KEY, work_id TEXT NOT NULL REFERENCES work_items(id), seq INTEGER NOT NULL CHECK(seq > 0),
+						request_key TEXT NOT NULL UNIQUE, kind TEXT NOT NULL CHECK(kind IN ('start','instruct','cancel')),
+						payload TEXT NOT NULL, delivery TEXT NOT NULL CHECK(delivery IN ('pending','sending','accepted','rejected','unknown','superseded')),
+						disposition TEXT, source_session_path TEXT NOT NULL, created_at TEXT NOT NULL, accepted_at TEXT, error TEXT,
+						UNIQUE(work_id, seq)
+					);
+					CREATE TABLE IF NOT EXISTS work_updates (
+						id TEXT PRIMARY KEY, work_id TEXT NOT NULL REFERENCES work_items(id), source_key TEXT NOT NULL,
+						kind TEXT NOT NULL CHECK(kind IN ('progress','waiting','question','completed','failed','cancelled','observation')),
+						command_seq INTEGER, summary TEXT NOT NULL, details TEXT NOT NULL, received_at TEXT NOT NULL,
+						notified_session_path TEXT, reported_event_seq INTEGER REFERENCES events(seq), UNIQUE(work_id, source_key)
+					);
+					CREATE INDEX IF NOT EXISTS work_updates_unreported ON work_updates(reported_event_seq, work_id);
+				`);
+			}).immediate();
+		} catch (error) {
+			this.db.close();
+			throw error;
+		}
 	}
 
 	/**
@@ -321,6 +443,180 @@ export class Store {
 
 	touchDevice(id: string): void {
 		this.db.query("UPDATE devices SET last_seen = ? WHERE id = ?").run(new Date().toISOString(), id);
+	}
+
+	getWork(id: string): WorkItem | null {
+		return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items WHERE id = ?`).get(id);
+	}
+
+	listWorks(ownerConv: string): WorkItem[] {
+		return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items WHERE owner_conv = ? ORDER BY created_at, id`).all(ownerConv);
+	}
+
+	getWorkCommand(id: string): WorkCommand | null {
+		const row = this.db.query<Omit<WorkCommand, "payload"> & { payload: string }, [string]>(`SELECT ${commandColumns} FROM work_commands WHERE id = ?`).get(id);
+		return row ? toWorkCommand(row) : null;
+	}
+
+	private workCommandByKey(key: string): WorkCommand | null {
+		const row = this.db.query<Omit<WorkCommand, "payload"> & { payload: string }, [string]>(`SELECT ${commandColumns} FROM work_commands WHERE request_key = ?`).get(key);
+		return row ? toWorkCommand(row) : null;
+	}
+
+	listWorkCommands(workId: string): WorkCommand[] {
+		return this.db.query<Omit<WorkCommand, "payload"> & { payload: string }, [string]>(`SELECT ${commandColumns} FROM work_commands WHERE work_id = ? ORDER BY seq`).all(workId).map(toWorkCommand);
+	}
+
+	/** Atomically creates the work and its first command; retries return the original identities. */
+	createWork(request: WorkStartRequest): { work: WorkItem; command: WorkCommand } {
+		return this.db.transaction(() => {
+			const existing = this.workCommandByKey(request.requestKey);
+			if (existing) {
+				const work = this.getWork(existing.workId);
+				if (!work || existing.kind !== "start" || existing.sourceSessionPath !== request.sourceSessionPath ||
+					!isDeepStrictEqual(existing.payload, request.payload) || work.ownerConv !== request.ownerConv ||
+					work.title !== request.title || work.goal !== request.goal || work.cwd !== request.cwd || work.sessionPath !== request.sessionPath) {
+					throw new WorkStoreError("request_key_conflict", [request.requestKey]);
+				}
+				return { work, command: existing };
+			}
+			const now = new Date().toISOString();
+			const work: WorkItem = { id: crypto.randomUUID(), ownerConv: request.ownerConv, title: request.title, goal: request.goal,
+				cwd: request.cwd, sessionPath: request.sessionPath, status: "submitted", statusReason: null,
+				latestCommandSeq: 1, omoCursor: null, createdAt: now, updatedAt: now };
+			this.db.query("INSERT INTO work_items (id, owner_conv, title, goal, cwd, session_path, status, latest_command_seq, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'submitted', 0, ?, ?)")
+				.run(work.id, work.ownerConv, work.title, work.goal, work.cwd, work.sessionPath, now, now);
+			const command = this.insertWorkCommand(work.id, { ...request, kind: "start" }, now);
+			return { work, command };
+		}).immediate();
+	}
+
+	addWorkCommand(workId: string, request: WorkCommandRequest & { readonly kind: "instruct" | "cancel" }): WorkCommand {
+		return this.db.transaction(() => {
+			const existing = this.workCommandByKey(request.requestKey);
+			if (existing) {
+				if (existing.workId !== workId || existing.kind !== request.kind || existing.sourceSessionPath !== request.sourceSessionPath || !isDeepStrictEqual(existing.payload, request.payload)) {
+					throw new WorkStoreError("request_key_conflict", [request.requestKey]);
+				}
+				return existing;
+			}
+			return this.insertWorkCommand(workId, request, new Date().toISOString());
+		}).immediate();
+	}
+
+	private insertWorkCommand(workId: string, request: WorkCommandRequest & { readonly kind: WorkCommandKind }, now: string): WorkCommand {
+		const work = this.getWork(workId);
+		if (!work) throw new WorkStoreError("work_not_found", [workId]);
+		const command: WorkCommand = { id: crypto.randomUUID(), workId, seq: work.latestCommandSeq + 1,
+			requestKey: request.requestKey, kind: request.kind, payload: request.payload, delivery: "pending", disposition: null,
+			sourceSessionPath: request.sourceSessionPath, createdAt: now, acceptedAt: null, error: null };
+		this.db.query("INSERT INTO work_commands (id, work_id, seq, request_key, kind, payload, delivery, source_session_path, created_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)")
+			.run(command.id, workId, command.seq, command.requestKey, command.kind, JSON.stringify(command.payload), command.sourceSessionPath, now);
+		this.db.query("UPDATE work_items SET latest_command_seq = ?, status = ?, status_reason = ?, updated_at = ? WHERE id = ?")
+			.run(command.seq, request.kind === "instruct" ? "submitted" : work.status, request.kind === "instruct" ? null : work.statusReason, now, workId);
+		return command;
+	}
+
+	/** A positive receipt wins over a delayed timeout. Unknown is never made pending for retry. */
+	setWorkCommandDelivery(id: string, delivery: WorkDelivery, evidence: { disposition?: string; error?: string } = {}): WorkCommand {
+		return this.db.transaction(() => {
+			const command = this.getWorkCommand(id);
+			if (!command) throw new WorkStoreError("command_not_found", [id]);
+			if (command.delivery === "accepted" || command.delivery === "superseded") return command;
+			const transitions: Record<WorkDelivery, readonly WorkDelivery[]> = {
+				pending: ["sending", "accepted", "rejected", "superseded"], sending: ["accepted", "rejected", "unknown"],
+				unknown: ["accepted", "rejected", "superseded"], rejected: ["superseded"], accepted: [], superseded: [],
+			};
+			if (command.delivery !== delivery && !transitions[command.delivery].includes(delivery)) throw new WorkStoreError("invalid_delivery_transition", [id]);
+			const next: WorkCommand = { ...command, delivery, disposition: evidence.disposition ?? command.disposition,
+				acceptedAt: delivery === "accepted" ? new Date().toISOString() : command.acceptedAt,
+				error: delivery === "accepted" ? null : evidence.error ?? command.error };
+			this.db.query("UPDATE work_commands SET delivery = ?, disposition = ?, accepted_at = ?, error = ? WHERE id = ?")
+				.run(next.delivery, next.disposition, next.acceptedAt, next.error, id);
+			return next;
+		}).immediate();
+	}
+
+	getWorkUpdate(id: string): WorkUpdate | null {
+		const row = this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE id = ?`).get(id);
+		return row ? toWorkUpdate(row) : null;
+	}
+
+	listWorkUpdates(workId: string): WorkUpdate[] {
+		return this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? ORDER BY rowid`).all(workId).map(toWorkUpdate);
+	}
+
+	unreportedWorkUpdates(ownerConv: string): WorkUpdate[] {
+		return this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE reported_event_seq IS NULL AND work_id IN (SELECT id FROM work_items WHERE owner_conv = ?) ORDER BY rowid`).all(ownerConv).map(toWorkUpdate);
+	}
+
+	/** The caller supplies a cursor only while consuming entries in session order, never from live HTTP. */
+	recordWorkUpdate(workId: string, report: WorkReport, cursor?: string): WorkUpdate {
+		return this.db.transaction(() => {
+			const work = this.getWork(workId);
+			if (!work) throw new WorkStoreError("work_not_found", [workId]);
+			const row = this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string, string]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? AND source_key = ?`).get(workId, report.sourceKey);
+			if (row) {
+				const existing = toWorkUpdate(row);
+				if (existing.kind !== report.kind || existing.commandSeq !== report.commandSeq || existing.summary !== report.summary || !isDeepStrictEqual(existing.details, report.details)) {
+					throw new WorkStoreError("report_conflict", [existing.id]);
+				}
+				if (cursor !== undefined) this.db.query("UPDATE work_items SET omo_cursor = ? WHERE id = ?").run(cursor, workId);
+				return existing;
+			}
+			const command = this.listWorkCommands(workId).find((c) => c.seq === report.commandSeq);
+			if ((!command && report.commandSeq !== null) || (!command && report.kind !== "observation")) {
+				throw new WorkStoreError("invalid_report_command", [workId]);
+			}
+			// Structured reports prove receipt of this envelope; an ordinary observation does not.
+			if (command && report.kind !== "observation" && (command.delivery === "pending" || command.delivery === "sending" || command.delivery === "unknown")) {
+				this.setWorkCommandDelivery(command.id, "accepted", { disposition: "work_report" });
+			}
+			const accepted = command && this.getWorkCommand(command.id)?.delivery === "accepted";
+			let status = work.status;
+			const states: Record<WorkUpdateKind, WorkStatus | null> = {
+				progress: "running", waiting: "waiting", question: "waiting_input", completed: "completed", failed: "failed", cancelled: "cancelled", observation: null,
+			};
+			const nextStatus = states[report.kind];
+			if (accepted && report.commandSeq === work.latestCommandSeq && nextStatus !== null) {
+				const lastTerminal = this.db.query<{ seq: number | null }, [string]>("SELECT MAX(command_seq) AS seq FROM work_updates WHERE work_id = ? AND kind IN ('completed','failed','cancelled')").get(workId)?.seq ?? 0;
+				if (!terminalWork(work.status) || (terminalWork(nextStatus) && command.seq > lastTerminal)) status = nextStatus;
+			}
+			const update: WorkUpdate = { ...report, id: crypto.randomUUID(), workId, receivedAt: new Date().toISOString(), notifiedSessionPath: null, reportedEventSeq: null };
+			this.db.query("INSERT INTO work_updates (id, work_id, source_key, kind, command_seq, summary, details, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+				.run(update.id, workId, report.sourceKey, report.kind, report.commandSeq, report.summary, JSON.stringify(report.details), update.receivedAt);
+			this.db.query("UPDATE work_items SET status = ?, status_reason = ?, omo_cursor = ?, updated_at = ? WHERE id = ?")
+				.run(status, status !== work.status ? report.summary : work.statusReason, cursor ?? work.omoCursor, update.receivedAt, workId);
+			return update;
+		}).immediate();
+	}
+
+	markWorkUpdateNotified(id: string, sessionPath: string): boolean {
+		return this.db.query("UPDATE work_updates SET notified_session_path = ? WHERE id = ?").run(sessionPath, id).changes > 0;
+	}
+
+	/** All reported: return prior events. Mixed reported/unreported: require a rewritten message. */
+	publishWorkUpdates(ownerConv: string, updateIds: readonly string[], text: string): StoredEvent[] {
+		return this.db.transaction(() => {
+			if (!updateIds.length) throw new WorkStoreError("invalid_publish");
+			const updates = [...new Set(updateIds)].map((id) => {
+				const update = this.getWorkUpdate(id);
+				if (!update || this.getWork(update.workId)?.ownerConv !== ownerConv) throw new WorkStoreError("invalid_publish", [id]);
+				return update;
+			});
+			const unreported = updates.filter((u) => u.reportedEventSeq === null);
+			if (unreported.length === 0) {
+				return [...new Set(updates.map((u) => u.reportedEventSeq))].map((seq) => {
+					const event = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [number | null]>("SELECT * FROM events WHERE seq = ?").get(seq);
+					if (!event) throw new WorkStoreError("invalid_publish");
+					return { ...event, data: JSON.parse(event.data) };
+				});
+			}
+			if (unreported.length !== updates.length) throw new WorkStoreError("publish_conflict", unreported.map((u) => u.id));
+			const event = this.appendEvent(ownerConv, "message.final", { text });
+			for (const update of updates) this.db.query("UPDATE work_updates SET reported_event_seq = ? WHERE id = ?").run(event.seq, update.id);
+			return [event];
+		}).immediate();
 	}
 
 	snapshotTo(path: string): void {
