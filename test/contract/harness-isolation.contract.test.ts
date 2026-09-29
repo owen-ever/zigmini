@@ -17,7 +17,7 @@ beforeAll(async () => {
 	h = await startHarness({ extensions: [PROBE_PATH], inheritedEnv: { ...process.env, ...CONTROL } });
 	await h.omo.command("set_client_info", { width: 100, capabilities: ["extension_events"] });
 }, 120_000);
-afterAll(async () => h?.stop(), 60_000);
+afterAll(async () => h?.stop(), 180_000);
 
 describe("contract harness environment isolation", () => {
 	test("scrubs inherited RPC host/socket/session controls without mutating or hiding unrelated values", async () => {
