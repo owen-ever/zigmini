@@ -159,7 +159,7 @@ ZGW_URL=http://127.0.0.1:8700 ZGW_VOICE_FILE=/path/to/voice.webm bun test/e2e/sm
 
 ## 버전
 
-시멘틱 버저닝(`MAJOR.MINOR.PATCH`)을 쓰고, 지금은 모든 버전 뒤에 `-beta`를 붙입니다(예: `0.2.0-beta`). 검증을 마친 변경마다 `package.json`의 `version`을 올려 같은 커밋에 넣고, 그 커밋에 `v<버전>` 태그를 답니다. 기능 추가나 호환이 깨지는 변경은 MINOR, 버그 수정·스타일·문서는 PATCH를 올립니다(1.0 전이라 MAJOR는 올리지 않음). Android 앱은 별도로 설치되므로 앱을 다시 빌드할 때 `android/app/build.gradle.kts`의 `versionName`(같은 규칙)과 `versionCode`(1씩 증가)를 올립니다.
+시멘틱 버저닝(`MAJOR.MINOR.PATCH`)을 쓰고, 지금은 모든 버전 뒤에 `-beta`를 붙입니다(예: `0.2.0-beta`). 검증을 마친 변경마다 `package.json`의 `version`을 올려 같은 커밋에 넣고, 그 커밋에 `v<버전>` 태그를 답니다. 기능 추가나 호환이 깨지는 변경은 MINOR, 버그 수정·스타일·문서는 PATCH를 올립니다(1.0 전이라 MAJOR는 올리지 않음). Android 앱을 다시 빌드할 때는 `android/app/build.gradle.kts`의 `versionName`을 그 커밋의 저장소 버전과 같게 맞추고 `versionCode`를 1 올립니다.
 
 ## 보안 메모
 
