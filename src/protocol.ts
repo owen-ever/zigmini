@@ -29,12 +29,76 @@ export interface ConversationInfo {
 
 export interface ActionAnswerData {
 	actionId: string;
+	expectedRevision?: number;
+	submissionId?: string;
 	value?: string;
 	confirmed?: boolean;
 	cancel?: boolean;
 	/** ask_user_question answer: question id -> chosen option labels and/or free text. */
 	answers?: Record<string, { selected: string[]; text?: string }>;
 	comment?: string;
+}
+
+export type DecisionResponse =
+	| { readonly value: string; readonly confirmed?: never; readonly answers?: never; readonly comment?: never; readonly cancelled?: never }
+	| { readonly confirmed: boolean; readonly value?: never; readonly answers?: never; readonly comment?: never; readonly cancelled?: never }
+	| { readonly answers: Readonly<Record<string, { readonly selected: readonly string[]; readonly text?: string }>>; readonly comment?: string; readonly value?: never; readonly confirmed?: never; readonly cancelled?: never };
+
+export type DecisionAnswerRequest = { readonly expectedRevision: number; readonly submissionId: string } & (
+	| { readonly mode: "answer"; readonly response: DecisionResponse | { readonly cancelled: true } }
+	| { readonly mode: "resume"; readonly response: DecisionResponse }
+	| { readonly mode: "request_permission" | "recheck"; readonly response?: never; readonly answers?: never; readonly value?: never; readonly confirmed?: never }
+);
+
+/** HTTP/event DTOs are separate from storage records; payload retains the existing action-card structure. */
+export interface DecisionInfo {
+	readonly id: string;
+	readonly revision: number;
+	readonly ownerConv: string;
+	readonly scope: string;
+	readonly workId: string | null;
+	readonly sourceSessionPath: string | null;
+	readonly sourceRequestId: string;
+	readonly sourceCommandSeq: number | null;
+	readonly legacyActionId: string | null;
+	readonly method: "select" | "confirm" | "input" | "editor" | "question" | "unknown";
+	readonly permission: boolean;
+	readonly required: boolean;
+	readonly payload: unknown;
+	readonly bindingState: "live" | "expired" | "closed" | "unknown";
+	readonly deadlineAt: number | null;
+	readonly status: "pending" | "submitted" | "delivered" | "needs_review" | "closed";
+	readonly submissionId: string | null;
+	readonly submissionRevision: number | null;
+	readonly submissionMode: "answer" | "resume" | null;
+	readonly answer: unknown;
+	readonly commandId: string | null;
+	readonly answerRoute: "live_response" | "follow_up_command" | null;
+	readonly supersededBy: string | null;
+	readonly reason: string | null;
+	readonly createdAt: string;
+	readonly updatedAt: string;
+	readonly work: { readonly id: string; readonly title: string; readonly status: string; readonly statusReason: string | null } | null;
+	readonly allowedActions: readonly DecisionAnswerRequest["mode"][];
+}
+
+export interface DecisionCountersInfo {
+	readonly pending: number;
+	readonly submitted: number;
+	readonly needsReview: number;
+	readonly unresolved: number;
+	readonly required: number;
+}
+
+export interface DecisionsPageData {
+	readonly decisions: readonly DecisionInfo[];
+	readonly counters: DecisionCountersInfo;
+	readonly nextCursor: string | null;
+}
+
+export interface DecisionUpdatedData {
+	readonly decision: DecisionInfo;
+	readonly counters: DecisionCountersInfo;
 }
 
 export type ClientMessage =
