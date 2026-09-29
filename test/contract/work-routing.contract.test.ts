@@ -32,7 +32,7 @@ beforeAll(async () => {
 	h = await startHarness({ extensions: [PROBE_PATH] });
 	await h.omo.command("set_client_info", { width: 100, capabilities: ["question", "extension_events"] });
 }, 120_000);
-afterAll(async () => h?.stop(), 60_000);
+afterAll(async () => h?.stop(), 180_000);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null;

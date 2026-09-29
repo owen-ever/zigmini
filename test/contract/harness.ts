@@ -35,6 +35,8 @@ export interface HarnessOptions {
 	readonly extensions?: readonly string[];
 	/** Test-owned environment presented to the isolated bridge; the caller environment is never mutated. */
 	readonly inheritedEnv?: Readonly<Record<string, string | undefined>>;
+	/** Test-only fault injection for the bridge stdout reader. */
+	readonly injectedBridgeStdoutReadFailure?: Promise<never>;
 }
 
 const RPC_CONTROL_ENV = /^(?:[A-Z][A-Z0-9]*_)?RPC_(?:HOST|SOCKET|SESSION)_/;
@@ -54,25 +56,37 @@ function freePort(): number {
 	return port;
 }
 
-const readers: ReadableStreamDefaultReader<Uint8Array>[] = [];
+type ProcessMonitor = { readonly ready: Promise<void>; readonly drained: Promise<void> };
 
-// Keeps draining both pipes for the life of the process (a full pipe would block omo) and resolves once `pattern` appears.
-// The bridge's omo child inherits these pipes, so stop() cancels the readers instead of waiting for every holder to exit.
+async function within<T>(promise: Promise<T>, label: string, timeoutMs: number): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => reject(new Error(`${label} did not complete within ${timeoutMs}ms`)), timeoutMs);
+	});
+	try {
+		return await Promise.race([promise, timeout]);
+	} finally {
+		if (timer !== undefined) clearTimeout(timer);
+	}
+}
+
+// Keeps draining both pipes for the life of the process (a full pipe would block omo).
+// `drained` resolves only after the process and every descendant inheriting the pipes has exited.
 function waitForLine(
 	proc: Subprocess<"ignore", "pipe", "pipe">,
 	pattern: RegExp,
 	label: string,
 	timeoutMs: number,
 	onOutput: (text: string) => void,
-): Promise<void> {
+	stdoutReadFailure?: Promise<never>,
+): ProcessMonitor {
 	const decoder = new TextDecoder();
 	let seen = "";
 	const ready = Promise.withResolvers<void>();
-	const drain = async (stream: ReadableStream<Uint8Array>): Promise<void> => {
+	const drain = async (stream: ReadableStream<Uint8Array>, readFailure?: Promise<never>): Promise<void> => {
 		const reader = stream.getReader();
-		readers.push(reader);
 		for (;;) {
-			const { done, value } = await reader.read().catch(() => ({ done: true, value: undefined }));
+			const { done, value } = await (readFailure === undefined ? reader.read() : Promise.race([reader.read(), readFailure]));
 			if (done) return;
 			const text = decoder.decode(value);
 			onOutput(text);
@@ -80,9 +94,17 @@ function waitForLine(
 			if (pattern.test(seen)) ready.resolve();
 		}
 	};
-	void Promise.all([drain(proc.stdout), drain(proc.stderr)]).then(() => ready.reject(new Error(`${label} exited before ready. output:\n${seen.slice(-2000)}`)));
+	const drained = Promise.allSettled([drain(proc.stdout, stdoutReadFailure), drain(proc.stderr)]).then((results) => {
+		const errors = results.flatMap((result) => (result.status === "rejected" ? [result.reason] : []));
+		if (errors.length === 1) throw errors[0];
+		if (errors.length > 1) throw new AggregateError(errors, `${label} pipe drains failed`);
+	});
+	void drained.then(
+		() => ready.reject(new Error(`${label} exited before ready. output:\n${seen.slice(-2000)}`)),
+		(error: unknown) => ready.reject(error),
+	);
 	const timer = setTimeout(() => ready.reject(new Error(`${label} not ready within ${timeoutMs}ms. output:\n${seen.slice(-2000)}`)), timeoutMs);
-	return ready.promise.finally(() => clearTimeout(timer));
+	return { ready: ready.promise.finally(() => clearTimeout(timer)), drained };
 }
 
 export async function startHarness(options: HarnessOptions = {}): Promise<Harness> {
@@ -132,16 +154,37 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	writeFileSync(join(legacyAgentDir, "auth.json"), legacyAuth);
 
 	const procs: Subprocess<"ignore", "pipe", "pipe">[] = [];
+	const drains = new Map<Subprocess<"ignore", "pipe", "pipe">, Promise<void>>();
 	const processOutput: string[] = [];
 	let omo: OmoClient | null = null;
-	const stop = async (): Promise<void> => {
-		omo?.stop();
-		for (const p of procs.reverse()) {
-			p.kill("SIGTERM");
-			await p.exited;
-		}
-		for (const r of readers.splice(0)) await r.cancel().catch(() => {});
-		rmSync(root, { recursive: true, force: true });
+	let stopPromise: Promise<void> | undefined;
+	const stop = (): Promise<void> => {
+		if (stopPromise !== undefined) return stopPromise;
+		stopPromise = (async () => {
+			const errors: unknown[] = [];
+			if (omo?.currentStatus === "ready") {
+				try {
+					const listed = await within(omo.command<{ sessions: { sessionId: string }[] }>("list_sessions", { include_workers: true }), "list harness sessions", 10_000);
+					await within(Promise.all(listed.sessions.map((session) => omo?.command("close_session", { sessionId: session.sessionId }))), "close harness sessions", 30_000);
+				} catch (error) {
+					errors.push(error);
+				}
+			}
+			omo?.stop();
+			for (const proc of [...procs].reverse()) {
+				try {
+					if (proc.exitCode === null) proc.kill("SIGTERM");
+					await within(proc.exited, `owned process ${proc.pid} exit`, 30_000);
+					const drained = drains.get(proc);
+					if (drained !== undefined) await within(drained, `owned process ${proc.pid} descendant drain`, 30_000);
+				} catch (error) {
+					errors.push(error);
+				}
+			}
+			if (errors.length === 0) rmSync(root, { recursive: true, force: true });
+			if (errors.length > 0) throw new AggregateError(errors, "contract harness teardown failed");
+		})();
+		return stopPromise;
 	};
 
 	try {
@@ -152,7 +195,9 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			stderr: "pipe",
 		});
 		procs.push(fake);
-		await waitForLine(fake, /fake model listening/, "fake model", 10_000, (text) => processOutput.push(`[fake-model] ${text}`));
+		const fakeMonitor = waitForLine(fake, /fake model listening/, "fake model", 10_000, (text) => processOutput.push(`[fake-model] ${text}`));
+		drains.set(fake, fakeMonitor.drained);
+		await fakeMonitor.ready;
 
 		const bridgePort = freePort();
 		const bridgeEnv: Record<string, string | undefined> = {
@@ -175,7 +220,16 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			stderr: "pipe",
 		});
 		procs.push(bridge);
-		await waitForLine(bridge, /omo bridge: ws:\/\//, "omo bridge", 90_000, (text) => processOutput.push(`[bridge] ${text}`));
+		const bridgeMonitor = waitForLine(
+			bridge,
+			/omo bridge: ws:\/\//,
+			"omo bridge",
+			90_000,
+			(text) => processOutput.push(`[bridge] ${text}`),
+			options.injectedBridgeStdoutReadFailure,
+		);
+		drains.set(bridge, bridgeMonitor.drained);
+		await bridgeMonitor.ready;
 
 		const events: OmoEvent[] = [];
 		const waiters: { pred: (e: OmoEvent) => boolean; resolve: (e: OmoEvent) => void }[] = [];
