@@ -12,6 +12,9 @@ services:
       ZGW_OMO_CWD: ${ZGW_OMO_CWD:-${HOME}}
       ZGW_OMO_SESSION_DIR: ${HOME}/.zigmini-gateway/omo-agent/sessions
       ZGW_OMO_PERMISSION_PRESET: read-only
+      # Temporary protection while gateway-only continuity is completed.
+      ZGW_SESSION_MAX_AGE_MS: "9007199254740991"
+      ZGW_SESSION_MAX_BYTES: "9007199254740991"
       ZGW_MEDIA_HOST_DIR: ${HOME}/.zigmini-gateway/gateway-data/media
       ZGW_STT_PROVIDER: openai-compatible
       ZGW_STT_BASE_URL: http://host.docker.internal:${ZGW_STT_PORT:-8787}/v1
