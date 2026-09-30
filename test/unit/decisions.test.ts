@@ -126,6 +126,29 @@ test("only the matching owning question result resolves a persisted complete ans
 	expect(h.service.list().counters.unresolved).toBe(0);
 });
 
+test("a native comment-submitted result delivers only a matching complete grouped answer", () => {
+	const owner = { conv: "main", scope: "conv:main", sessionPath: "/sessions/main.jsonl" };
+	const answers = { one: { selected: ["A"] }, two: { selected: ["B"] } };
+	for (const eventPatch of [
+		{},
+		{ comment: "different" },
+		{ answers: { one: { selected: ["A"] } } },
+		{ unanswered: ["two"] },
+	]) {
+		const h = setup();
+		const decision = h.decision({ method: "question", payload: { questions: [
+			{ id: "one", question: "First", options: [{ label: "A" }] },
+			{ id: "two", question: "Second", options: [{ label: "B" }] },
+		] } });
+		h.service.answer(decision.id, answer(decision, "answer", { answers, comment: "context" }));
+		h.service.questionResolved(owner, {
+			type: "question_resolved", id: decision.sourceRequestId, outcome: "comment-submitted",
+			answers, comment: "context", unanswered: [], ...eventPatch,
+		});
+		expect(h.store.getDecision(decision.id)?.status).toBe(Object.keys(eventPatch).length === 0 ? "delivered" : "needs_review");
+	}
+});
+
 test("native permission delivery requires the exact asked identity and persisted explicit choice", () => {
 	const owner = { conv: "main", scope: "conv:main", sessionPath: "/sessions/main.jsonl" };
 	for (const [choice, reply] of [["Allow once", "once"], ["Allow always", "always"], ["Deny", "reject"]]) {

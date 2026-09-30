@@ -296,10 +296,11 @@ export class DecisionService {
 		});
 		if (!decision || !unresolved(decision)) return;
 		const answer = decision.answer;
+		const receiptOutcome = event.outcome === "answered" ||
+			(event.outcome === "comment-submitted" && record(answer) && typeof answer.comment === "string" && answer.comment.length > 0);
 		const received = decision.method === "question" && decision.answerRoute === "live_response" &&
-			decision.submissionId !== null && record(answer) && record(answer.answers) &&
-			event.outcome === "answered" && isDeepStrictEqual(event.answers, answer.answers) &&
-			(event.comment ?? "") === (answer.comment ?? "") &&
+			decision.submissionId !== null && record(answer) && record(answer.answers) && receiptOutcome &&
+			isDeepStrictEqual(event.answers, answer.answers) && (event.comment ?? "") === (answer.comment ?? "") &&
 			Array.isArray(event.unanswered) && event.unanswered.length === 0;
 		decision = this.store.setDecisionBinding(decision.id, decision.revision, {
 			state: event.outcome === "timed_out" ? "expired" : "closed",
