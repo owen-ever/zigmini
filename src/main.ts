@@ -56,7 +56,6 @@ const hub = new Hub(
 		sessionDir: config.omoSessionDir,
 		permissionPreset: config.omoPermissionPreset,
 		sttLanguage: config.sttLanguage,
-		rotation: { maxAgeMs: config.sessionMaxAgeMs, idleMs: config.sessionIdleMs, maxBytes: config.sessionMaxBytes },
 		transcript,
 		media: { dir: config.mediaDir, hostDir: config.mediaHostDir ?? undefined },
 	},
@@ -442,7 +441,6 @@ publish = (e) => {
 };
 
 omo.start();
-const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
 const reminderTick = setInterval(() => void reminders.tick(Date.now()), config.reminderTickMs);
 void reminders.tick(Date.now());
 console.log(
@@ -450,7 +448,6 @@ console.log(
 );
 
 function shutdown(): void {
-	clearInterval(sessionSweep);
 	clearInterval(reminderTick);
 	omo.stop();
 	trustedServer.stop();

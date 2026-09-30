@@ -14,6 +14,7 @@ class FakeOmo {
 	readonly commands: { type: string; params: Record<string, unknown> }[] = [];
 	readonly sent: Record<string, unknown>[] = [];
 	streaming = false;
+	autoCompactionEnabled = true;
 	entries: Record<string, unknown>[] = [];
 	pendingQuestions: Record<string, unknown>[] = [];
 	models = [
@@ -40,7 +41,20 @@ class FakeOmo {
 			}
 		}
 		if (type === "prompt" && this.failPrompts.length > 0) throw new Error(this.failPrompts.shift());
-		if (type === "open_session") return { sessionId: "rpc-1", state: { isStreaming: this.streaming, pendingQuestions: this.pendingQuestions } };
+		if (type === "open_session") {
+			return {
+				sessionId: "rpc-1",
+				state: {
+					isStreaming: this.streaming,
+					autoCompactionEnabled: this.autoCompactionEnabled,
+					pendingQuestions: this.pendingQuestions,
+				},
+			};
+		}
+		if (type === "set_auto_compaction") {
+			this.autoCompactionEnabled = params.enabled === true;
+			return {};
+		}
 		if (type === "get_entries") return { entries: this.entries, leafId: this.entries.at(-1)?.id ?? null };
 		if (type === "get_available_models") return { models: this.models };
 		if (type === "get_state") return { model: this.model, thinkingLevel: "medium" };
@@ -118,6 +132,14 @@ describe("Hub (native omo RPC)", () => {
 		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
 		await hub.sendText("main", "추가 지시", src, "owner");
 		expect(omo.commands.at(-1)).toEqual({ type: "prompt", params: { sessionId: "rpc-1", message: "추가 지시", streamingBehavior: "steer" } });
+	});
+
+	test("attaching enables native automatic compaction before the first prompt when needed", async () => {
+		const { hub, omo } = setup();
+		omo.autoCompactionEnabled = false;
+		await hub.sendText("main", "안녕", src, "owner");
+		expect(omo.commands.map((command) => command.type)).toEqual(["open_session", "set_auto_compaction", "prompt"]);
+		expect(omo.commands[1]?.params).toEqual({ sessionId: "rpc-1", enabled: true });
 	});
 
 	test("interrupt aborts the turn and cancels a pending permission prompt so the turn can end", async () => {
@@ -408,11 +430,13 @@ describe("Hub ask_user_question whose card never arrives", () => {
 
 describe("Hub session rotation", () => {
 	const HOUR = 60 * 60 * 1000;
-	const NEW_PATH = /^\/sessions\/zgw-main-\d{8}T\d{6}Z\.jsonl$/;
+	const NEW_PATH = /\/zgw-main-\d{8}T\d{6}Z\.jsonl$/;
 
-	function rotating(opts: { bytes?: number; offsetMs?: () => number } = {}) {
+	function rotating(opts: { offsetMs?: () => number } = {}) {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-hub-rotate-"));
 		dirs.push(dir);
+		const sessionDir = join(dir, "sessions");
+		mkdirSync(sessionDir);
 		const store = new Store(dir);
 		const transcript = new TranscriptLog(join(dir, "transcripts"), "Asia/Seoul");
 		const events: Envelope[] = [];
@@ -423,10 +447,9 @@ describe("Hub session rotation", () => {
 			stt,
 			{
 				cwd: "/work",
-				sessionDir: "/sessions",
+				sessionDir,
 				permissionPreset: "read-only",
 				sttLanguage: "ko",
-				sessionBytes: () => opts.bytes ?? 1000,
 				now: () => Date.now() + (opts.offsetMs?.() ?? 0),
 				transcript,
 			},
@@ -499,54 +522,72 @@ describe("Hub session rotation", () => {
 		await expect(hub.rotateSession("main", "manual")).rejects.toThrow("turn_running");
 	});
 
-	test("a session file over the size limit is replaced before the next prompt", async () => {
-		const { hub, omo, store, prompts } = rotating({ bytes: 9 * 1024 * 1024 });
+	test("a session file over the old size limit stays on the same session", async () => {
+		const { hub, omo, store, prompts } = rotating();
 		await hub.sendText("main", "첫 메시지", src, "owner");
+		const before = store.getConversation("main")?.threadId;
+		writeFileSync(before ?? "", new Uint8Array(9 * 1024 * 1024));
 		await hub.sendText("main", "두 번째", src, "owner");
-		expect(omo.commands.map((c) => c.type)).toEqual(["open_session", "prompt", "close_session", "open_session", "prompt"]);
-		expect(store.getConversation("main")?.threadId).toMatch(NEW_PATH);
-		expect(prompts()[1]).toContain("세션 기록이 너무 커짐");
+		expect(omo.commands.map((c) => c.type)).toEqual(["open_session", "prompt", "prompt"]);
+		expect(store.getConversation("main")?.threadId).toBe(before);
+		expect(prompts()).toEqual(["첫 메시지", "두 번째"]);
 	});
 
-	test("age: the sweep replaces a used session after 6 hours and 20 quiet minutes, and leaves an unused one alone", async () => {
+	test("the automatic sweep never replaces an old idle session", async () => {
 		let offset = 0;
 		const { hub, omo, store } = rotating({ offsetMs: () => offset });
 		await hub.sendText("main", "오늘 할 일", src, "owner");
-		offset = 5 * HOUR;
-		await hub.sweepSessions();
-		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);
+		const before = store.getConversation("main")?.threadId;
 		offset = 7 * HOUR;
 		await hub.sweepSessions();
-		const rotated = store.getConversation("main")?.threadId;
-		expect(rotated).toMatch(NEW_PATH);
-		offset = 14 * HOUR;
-		await hub.sweepSessions();
-		expect(store.getConversation("main")?.threadId).toBe(rotated);
+		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);
+		expect(store.getConversation("main")?.threadId).toBe(before);
 	});
 
-	test("a prompt rejected for context overflow moves to a fresh session and is sent again once", async () => {
-		const { hub, omo, events, prompts } = rotating();
+	test("a synchronous overflow failure keeps the session and never replays the prompt", async () => {
+		const { hub, omo, store, events, prompts } = rotating();
 		omo.failPrompts = ["prompt: Context overflow recovery failed after one compact-and-retry attempt."];
 		await hub.sendText("main", "hello", src, "owner");
-		expect(prompts()).toHaveLength(2);
-		expect(prompts()[1]).toEndWith("[이번 메시지]\nhello");
-		expect(events.filter((e) => e.type === "notice").map((e) => (e.data as { kind: string }).kind)).toEqual(["overflow-rotate", "session-rotated"]);
-		expect(events.some((e) => e.type === "error")).toBe(false);
+		expect(prompts()).toEqual(["hello"]);
+		expect(store.getConversation("main")?.threadId).toMatch(/\/zgw-main\.jsonl$/);
+		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);
+		expect(events.filter((e) => e.type === "error").at(-1)?.data).toMatchObject({ kind: "continuity-protected" });
 	});
 
-	test("an overflow the model reports is retried in a fresh session after the turn settles, but only once", async () => {
-		const { hub, omo, prompts } = rotating();
+	test("an asynchronous overflow failure keeps the session and never replays the prompt", async () => {
+		const { hub, omo, store, events, prompts } = rotating();
 		await hub.sendText("main", "hello", src, "owner");
-		const overflow = () => {
-			hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
-			hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "assistant", content: [], stopReason: "error", errorMessage: "Prompt is too long · the request is ~1337753 tokens (limit 1000000)" } });
-			hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
-		};
-		overflow();
-		await omo.waitFor("prompt", 2);
-		expect(prompts()[1]).toEndWith("[이번 메시지]\nhello");
-		overflow();
-		expect(prompts()).toHaveLength(2);
+		const before = store.getConversation("main")?.threadId;
+		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		hub.onEvent({
+			type: "message_end",
+			sessionId: "rpc-1",
+			message: { role: "assistant", content: [], stopReason: "error", errorMessage: "Prompt is too long · the request is ~1337753 tokens (limit 1000000)" },
+		});
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		expect(prompts()).toEqual(["hello"]);
+		expect(store.getConversation("main")?.threadId).toBe(before);
+		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);
+		expect(events.filter((e) => e.type === "error").at(-1)?.data).toMatchObject({ kind: "continuity-protected" });
+	});
+
+	test("compaction cancellation and failure are surfaced without replacing the session", async () => {
+		const { hub, omo, store, events, prompts } = rotating();
+		await hub.sendText("main", "hello", src, "owner");
+		const before = store.getConversation("main")?.threadId;
+		hub.onEvent({ type: "compaction_start", sessionId: "rpc-1", reason: "overflow", requestId: "compact-1" });
+		hub.onEvent({ type: "compaction_end", sessionId: "rpc-1", reason: "overflow", requestId: "compact-1", aborted: true });
+		hub.onEvent({ type: "compaction_end", sessionId: "rpc-1", reason: "threshold", requestId: "compact-2", errorMessage: "provider unavailable" });
+		hub.onEvent({ type: "compaction_end", sessionId: "rpc-1", aborted: false });
+		hub.onEvent({ type: "compaction_end", sessionId: "rpc-1", accepted: false, rejectionCause: "hook_error", aborted: false });
+		hub.onEvent({ type: "compaction_end", sessionId: "rpc-1", accepted: true, aborted: false });
+		hub.onEvent({ type: "compaction_end", sessionId: "rpc-1", aborted: false, result: { summary: "retained", firstKeptEntryId: "entry", tokensBefore: 100 } });
+		expect(events.filter((e) => e.type === "session.compaction").map((e) => (e.data as { status: string }).status)).toEqual(["running", "cancelled", "failed", "failed", "failed", "completed", "completed"]);
+		expect(events.filter((e) => e.type === "notice").at(-1)?.data).toMatchObject({ kind: "compaction-cancelled" });
+		expect(events.filter((e) => e.type === "error").at(-1)?.data).toMatchObject({ kind: "compaction-failed" });
+		expect(store.getConversation("main")?.threadId).toBe(before);
+		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);
+		expect(prompts()).toEqual(["hello"]);
 	});
 });
 

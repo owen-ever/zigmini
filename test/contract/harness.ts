@@ -16,6 +16,7 @@ export interface Harness {
 	workDir: string;
 	sessionDir: string;
 	fakeModelLog: string;
+	fakeModelUrl: string;
 	canonicalAuth: string;
 	legacySettings: string;
 	legacyAuth: string;
@@ -26,6 +27,7 @@ export interface Harness {
 	events: OmoEvent[];
 	waitForEvent(label: string, pred: (e: OmoEvent) => boolean, timeoutMs?: number): Promise<OmoEvent>;
 	fakeModelRequests(): { count: number; tools: string[] }[];
+	processOutput(): string;
 	stop(): Promise<void>;
 }
 
@@ -44,7 +46,13 @@ const readers: ReadableStreamDefaultReader<Uint8Array>[] = [];
 
 // Keeps draining both pipes for the life of the process (a full pipe would block omo) and resolves once `pattern` appears.
 // The bridge's omo child inherits these pipes, so stop() cancels the readers instead of waiting for every holder to exit.
-function waitForLine(proc: Subprocess<"ignore", "pipe", "pipe">, pattern: RegExp, label: string, timeoutMs: number): Promise<void> {
+function waitForLine(
+	proc: Subprocess<"ignore", "pipe", "pipe">,
+	pattern: RegExp,
+	label: string,
+	timeoutMs: number,
+	capture?: (text: string) => void,
+): Promise<void> {
 	const decoder = new TextDecoder();
 	let seen = "";
 	const ready = Promise.withResolvers<void>();
@@ -54,7 +62,9 @@ function waitForLine(proc: Subprocess<"ignore", "pipe", "pipe">, pattern: RegExp
 		for (;;) {
 			const { done, value } = await reader.read().catch(() => ({ done: true, value: undefined }));
 			if (done) return;
-			seen = (seen + decoder.decode(value)).slice(-20_000);
+			const text = decoder.decode(value);
+			capture?.(text);
+			seen = (seen + text).slice(-20_000);
 			if (pattern.test(seen)) ready.resolve();
 		}
 	};
@@ -105,6 +115,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	writeFileSync(join(legacyAgentDir, "auth.json"), legacyAuth);
 
 	const procs: Subprocess<"ignore", "pipe", "pipe">[] = [];
+	let processOutput = "";
+	const capture = (text: string): void => {
+		processOutput = (processOutput + text).slice(-40_000);
+	};
 	let omo: OmoClient | null = null;
 	const stop = async (): Promise<void> => {
 		omo?.stop();
@@ -113,6 +127,18 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			await p.exited;
 		}
 		for (const r of readers.splice(0)) await r.cancel().catch(() => {});
+		const cleanup = Bun.spawn(["python3", join(ROOT, "test/fixtures/owned-processes.py"), root, "--stop"], {
+			stdin: "ignore",
+			stdout: "pipe",
+			stderr: "pipe",
+		});
+		const [code, stdout, stderr] = await Promise.all([
+			cleanup.exited,
+			new Response(cleanup.stdout).text(),
+			new Response(cleanup.stderr).text(),
+		]);
+		capture(`[owned-cleanup] ${stdout}${stderr}`);
+		if (code !== 0) throw new Error(`owned fixture cleanup failed (${code}): ${stderr}`);
 		rmSync(root, { recursive: true, force: true });
 	};
 
@@ -124,7 +150,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			stderr: "pipe",
 		});
 		procs.push(fake);
-		await waitForLine(fake, /fake model listening/, "fake model", 10_000);
+		await waitForLine(fake, /fake model listening/, "fake model", 10_000, capture);
 
 		const bridgePort = freePort();
 		const bridgeEnv: Record<string, string | undefined> = {
@@ -137,6 +163,9 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		};
 		delete bridgeEnv.ZGW_OMO_AGENT_DIR;
 		delete bridgeEnv.ZGW_OMO_SESSION_DIR;
+		for (const key of Object.keys(bridgeEnv)) {
+			if (key.startsWith("SENPI_RPC_HOST_")) delete bridgeEnv[key];
+		}
 		if (options.agentDirMode !== "default") bridgeEnv.ZGW_OMO_AGENT_DIR = agentDir;
 		const bridge = Bun.spawn(["bun", join(ROOT, "host/omo-bridge/bridge.ts")], {
 			// OMO_MEMORY_HOME keeps omo's memory (one folder per session cwd: work, s1, s2, ...) inside the temp home;
@@ -147,7 +176,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			stderr: "pipe",
 		});
 		procs.push(bridge);
-		await waitForLine(bridge, /omo bridge: ws:\/\//, "omo bridge", 90_000);
+		await waitForLine(bridge, /omo bridge: ws:\/\//, "omo bridge", 90_000, capture);
 
 		const events: OmoEvent[] = [];
 		const waiters: { pred: (e: OmoEvent) => boolean; resolve: (e: OmoEvent) => void }[] = [];
@@ -199,6 +228,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			workDir,
 			sessionDir,
 			fakeModelLog,
+			fakeModelUrl: `http://127.0.0.1:${modelPort}`,
 			canonicalAuth,
 			legacySettings,
 			legacyAuth,
@@ -208,6 +238,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			events,
 			waitForEvent,
 			fakeModelRequests,
+			processOutput: () => processOutput,
 			stop,
 		};
 	} catch (error) {
