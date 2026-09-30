@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.ts";
 import { DialogGate, scopedActionId } from "../../src/approvals.ts";
+import { DecisionService } from "../../src/decisions.ts";
 import { Hub, type ScopedQuestionFrame } from "../../src/hub.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { Store, type WorkCommand, type WorkItem, type StoredEvent, type WorkUpdate } from "../../src/store.ts";
@@ -99,7 +100,7 @@ function signal(events: EventEmitter, name: string, predicate: () => boolean): P
 }
 const cleanups: (() => void)[] = [];
 afterEach(() => { for (const cleanup of cleanups.splice(0)) cleanup(); });
-function setup(ackTimeoutMs = 30_000, integrateHub = false) {
+function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions = false) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-work-unit-"));
 	const store = new Store(dir);
 	store.createConversation("main", "main"); store.setThread("main", main);
@@ -119,6 +120,7 @@ function setup(ackTimeoutMs = 30_000, integrateHub = false) {
 	const unbound: { owner: WorkSessionOwner; reason: string }[] = [];
 	const ui: { owner: WorkSessionOwner; event: OmoEvent }[] = [];
 	const lifecycle: string[] = [];
+	let decisions: DecisionService | null = null;
 	const router = new WorkRouter(store, omo, { sessionDir: "/sessions", permissionPreset: "read-only", ackTimeoutMs,
 		onPublished: (e) => {
 			published.push(e);
@@ -126,6 +128,7 @@ function setup(ackTimeoutMs = 30_000, integrateHub = false) {
 		},
 		onUpdate: (work) => { void hub?.notifyWorkUpdates(work.ownerConv); events.emit("update"); },
 		onError: (e) => errors.push(e),
+		onDecisionsChanged: () => decisions?.refresh(),
 		onBound: (owner, pending) => {
 			bound.push({ owner, pending }); lifecycle.push("bound");
 			if (hub?.bindScopedUiOwner(owner)) hub.syncScopedQuestions(owner, pending as unknown as readonly ScopedQuestionFrame[]);
@@ -140,6 +143,17 @@ function setup(ackTimeoutMs = 30_000, integrateHub = false) {
 			else hub?.handleScopedUiRequest(owner, event);
 		},
 	});
+	if (hub && integrateDecisions) {
+		decisions = new DecisionService(store, {
+			liveBinding: (decision) => hub.decisionLiveBinding(decision),
+			sendLive: (decision) => hub.sendDecisionLive(decision),
+			dispatchWork: (workId) => router.dispatch(workId),
+			dispatchMain: (input) => hub.dispatchDecisionMain(input),
+			reconcile: (decision) => decision.workId !== null && store.getWork(decision.workId)?.sessionPath === decision.sourceSessionPath
+				? router.reconcile(decision.workId) : hub.reconcileDecisionMain(decision.ownerConv),
+		}, () => {}, { onHistory: (event) => hub.publishStored(event) });
+		hub.attachDecisions(decisions);
+	}
 	let storeClosed = false;
 	const closeStore = () => {
 		if (storeClosed) return;
@@ -148,6 +162,7 @@ function setup(ackTimeoutMs = 30_000, integrateHub = false) {
 	};
 	cleanups.push(() => {
 		router.stop();
+		decisions?.stop();
 		void hub?.onOmoStatus("disconnected");
 		closeStore();
 		rmSync(dir, { recursive: true, force: true });
@@ -373,6 +388,63 @@ test("report HTTP binds entry ID, report ID, work owner and exact command seq, t
 	const invalid = report(command, work.sessionPath, "completed", "invalid"); invalid.entry.data.command_id = "another-command";
 	h.omo.entries.set(sid, [invalid.entry]);
 	expect((await h.http(h.request("report", { work_id: work.id, entry_id: "invalid", report: invalid.entry.data }, "invalid", work.sessionPath))).status).toBe(409);
+});
+
+test("a worker replacement report publishes one canonical chat card and replay stays silent", async () => {
+	const h = setup(30_000, true, true);
+	await h.mainReady;
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const old = h.store.createDecision({
+		ownerConv: "main", scope: `work:${work.id}`, workId: work.id,
+		sourceSessionPath: work.sessionPath, sourceRequestId: "old-question", sourceCommandSeq: command.seq,
+		method: "select", payload: { title: "Old", options: ["A"] }, bindingState: "unknown",
+	});
+	const claim = h.store.claimDecision(old.id, {
+		expectedRevision: old.revision, submissionId: crypto.randomUUID(), mode: "recheck",
+	});
+	const operation = claim.operation;
+	if (!operation || operation.data.commandId === null) throw new TypeError("recheck operation missing command");
+	const control = h.store.getWorkCommand(operation.data.commandId);
+	if (!control) throw new TypeError("recheck command missing");
+	await h.router.dispatch(work.id);
+	const requestKey = JSON.stringify([work.sessionPath, "replacement-report"]);
+	const data = {
+		report_id: requestKey, work_id: work.id, command_id: control.id, command_seq: control.seq,
+		kind: "question", summary: "Current question", details: {
+			replaces_decision_id: old.id, submission_id: operation.data.request.submissionId,
+			replacement: { method: "select", required: true, payload: { title: "Current", options: ["Continue"] } },
+		},
+	};
+	const session = [...h.omo.sessions.values()].find((candidate) => candidate.sessionPath === work.sessionPath);
+	if (!session) throw new TypeError("worker session missing");
+	h.omo.entries.set(session.sessionId, [{ id: "replacement-report", type: "custom", customType: "zgw.work_report", data }]);
+	const body = h.request("report", { work_id: work.id, entry_id: "replacement-report", report: data }, "replacement-report", work.sessionPath);
+	const mark = h.mainEvents.length;
+	const liveCard = signal(h.events, "main", () => h.mainEvents.some((event) => event.type === "action.request" &&
+		(event.data as { decisionId?: string }).decisionId === h.store.getDecision(old.id)?.supersededBy));
+
+	expect((await h.http(body)).status).toBe(200);
+	await liveCard;
+	const replacementId = h.store.getDecision(old.id)?.supersededBy;
+	const accepted: Envelope[] = [];
+	let newestSeq = 0;
+	for (const event of h.mainEvents.slice(mark)) {
+		if (typeof event.seq === "number") {
+			if (event.seq <= newestSeq) continue;
+			newestSeq = event.seq;
+		}
+		accepted.push(event);
+	}
+	const cards = accepted.filter((event) => event.type === "action.request" &&
+		(event.data as { decisionId?: string }).decisionId === replacementId);
+	expect(cards).toHaveLength(1);
+	expect(cards[0]?.data).toMatchObject({ conv: "main", deadlineAt: null });
+	expect(typeof (cards[0]?.data as { createdAt?: unknown }).createdAt).toBe("number");
+	expect((await h.http(body)).status).toBe(200);
+	await h.router.reconcile(work.id);
+	expect(h.mainEvents.filter((event) => event.type === "action.request" &&
+		(event.data as { decisionId?: string }).decisionId === replacementId)).toHaveLength(1);
 });
 
 test("stale reports and stale runtime events do not complete a newer instruction", async () => {
