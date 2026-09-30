@@ -45,7 +45,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .me-name { font-weight: 600; font-size: 14px; }
 .me-sub { font-size: 12px; color: var(--muted); }
 .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.chat-head { height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
+.chat-head { min-height: 48px; flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
 .hash { color: var(--muted); font-size: 22px; font-weight: 400; }
 /* RunCat-style liveness: the face stays inside the 36px message-avatar column below it (same 16px left padding),
    swaying edge to edge (±3px) and hopping once per half swing.
@@ -65,8 +65,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   87.5% { transform: translate(1px, -8px); animation-timing-function: ease-in; }
 }
 @media (prefers-reduced-motion: reduce) { .head-avatar.live { animation: none; } }
-.chat-sub { color: var(--muted); font-weight: 400; font-size: 12px; font-family: ui-monospace, monospace; }
-.chat-actions { margin-left: auto; display: flex; gap: 8px; }
+.chat-sub { color: var(--muted); font-weight: 400; font-size: 12px; font-family: ui-monospace, monospace; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-actions { margin-left: auto; min-width: 0; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .text-btn { background: var(--bg-input); border: 0; border-radius: 4px; padding: 4px 10px; font-size: 13px; color: var(--text); }
 .text-btn:hover { background: #4e5058; }
 .model-select { background: var(--bg-input); color: var(--text); border: 0; border-radius: 4px; padding: 4px 6px; font-size: 13px; max-width: 200px; }
@@ -140,6 +140,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .system { color: var(--muted); font-size: 13px; padding: 4px 16px 4px 68px; white-space: pre-line; }
 .system.error { color: #f38b8d; }
 .composer { position: relative; display: flex; gap: 8px; margin: 0 16px 20px; background: var(--bg-input); border-radius: 8px; padding: 8px; align-items: flex-end; }
+.transition-status { flex: none; color: var(--warn); font-size: 13px; font-weight: 600; }
+.composer.transitioning { opacity: 0.72; }
+.composer :disabled { cursor: default; }
 .slash-menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); z-index: 10; max-height: min(360px, 45vh); overflow-y: auto; background: #2b2d31; border: 1px solid #4e5058; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); padding: 4px; }
 .slash-menu[hidden] { display: none; }
 .slash-item { display: flex; align-items: baseline; gap: 10px; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
@@ -195,7 +198,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ev-other { --ev-color: #b5bac1; }
 @media (max-width: 900px) {
 	.thinking, .msg.thinking-only, .progress { display: none; }
-	.app, .app.dev-hidden { grid-template-columns: 0 200px 1fr; }
+	.app, .app.dev-hidden { grid-template-columns: 200px minmax(0, 1fr); }
 	.rail { display: none; }
 	.dev { display: none; }
 }

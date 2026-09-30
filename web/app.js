@@ -11,6 +11,7 @@ const state = {
 	pendingByConv: new Map(),
 	liveItems: new Map(),
 	running: new Set(),
+	sessionTransitions: new Set(),
 	ws: null,
 };
 const HISTORY_PAGE = 100;
@@ -28,6 +29,16 @@ function out(node) {
 function renderInterrupt() {
 	$("interrupt").hidden = !state.running.has(state.current);
 	$("head-avatar").classList.toggle("busy", state.running.has(state.current));
+}
+
+function renderSessionTransition() {
+	const active = state.sessionTransitions.has(state.current);
+	$("session-transition").hidden = !active;
+	els.composer.classList.toggle("transitioning", active);
+	els.composer.setAttribute("aria-busy", String(active));
+	for (const id of ["input", "send", "attach", "mic", "rotate-session"]) {
+		$(id).disabled = active;
+	}
 }
 
 const els = {
@@ -498,6 +509,7 @@ function selectConversation(id, resume = false) {
 	els.thread.textContent = conv?.threadId ? `thread ${conv.threadId}` : "";
 	renderConversations();
 	renderInterrupt();
+	renderSessionTransition();
 	if (canResume) {
 		send({ type: "history.get", conv: id, after: hist.newest });
 		return;
@@ -600,6 +612,7 @@ function onServerEvent(e) {
 		case "state.snapshot":
 			state.conversations = e.data.conversations;
 			recountPending(e.data.approvals);
+			state.sessionTransitions = new Set(e.data.sessionTransitions ?? []);
 			setOmo(e.data.omo);
 			selectConversation(state.conversations.some((c) => c.id === state.current) ? state.current : "main", true);
 			return;
@@ -608,6 +621,11 @@ function onServerEvent(e) {
 			return;
 		case "omo.status":
 			setOmo(e.data.status);
+			return;
+		case "session.transition":
+			if (e.data.active) state.sessionTransitions.add(e.conv);
+			else state.sessionTransitions.delete(e.conv);
+			renderSessionTransition();
 			return;
 		case "conversation.created":
 			state.conversations.push(e.data);
@@ -825,11 +843,14 @@ function connect() {
 	ws.onclose = () => {
 		els.conn.textContent = "재연결 대기";
 		$("head-avatar").classList.remove("live");
+		state.sessionTransitions.clear();
+		renderSessionTransition();
 		setTimeout(connect, 1500);
 	};
 }
 
 function sendText() {
+	if (state.sessionTransitions.has(state.current)) return;
 	cancelAutoSend();
 	const text = els.input.value.trim();
 	if (attach.items.length) {
@@ -943,12 +964,13 @@ async function uploadImage(file) {
 }
 
 async function sendWithImages(text) {
-	if (attach.busy) return;
+	if (attach.busy || state.sessionTransitions.has(state.current)) return;
 	attach.busy = true;
 	renderTray();
 	try {
 		const names = [];
 		for (const item of attach.items) names.push(await uploadImage(item.file));
+		if (state.sessionTransitions.has(state.current)) return;
 		send({ type: "input.text", conv: state.current, data: { text, images: names } });
 		for (const item of attach.items) URL.revokeObjectURL(item.url);
 		attach.items = [];

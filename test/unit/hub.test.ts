@@ -15,6 +15,8 @@ class FakeOmo {
 	readonly sent: Record<string, unknown>[] = [];
 	streaming = false;
 	autoCompactionEnabled = true;
+	continuity: "ready" | "unknown" = "ready";
+	sessionPath = "";
 	entries: Record<string, unknown>[] = [];
 	pendingQuestions: Record<string, unknown>[] = [];
 	models = [
@@ -42,6 +44,7 @@ class FakeOmo {
 		}
 		if (type === "prompt" && this.failPrompts.length > 0) throw new Error(this.failPrompts.shift());
 		if (type === "open_session") {
+			this.sessionPath = String(params.sessionPath);
 			return {
 				sessionId: "rpc-1",
 				state: {
@@ -51,13 +54,36 @@ class FakeOmo {
 				},
 			};
 		}
+		if (type === "extension_request" && params.name === "zgw.continuity_readiness") {
+			return {
+				version: 1,
+				status: this.continuity,
+				reason: this.continuity === "ready" ? null : "unfinished_goal",
+				sessionId: "native-1",
+				sessionPath: this.sessionPath,
+			};
+		}
+		if (type === "list_sessions") return { sessions: [] };
 		if (type === "set_auto_compaction") {
 			this.autoCompactionEnabled = params.enabled === true;
 			return {};
 		}
 		if (type === "get_entries") return { entries: this.entries, leafId: this.entries.at(-1)?.id ?? null };
 		if (type === "get_available_models") return { models: this.models };
-		if (type === "get_state") return { model: this.model, thinkingLevel: "medium" };
+		if (type === "get_state") {
+			return {
+				model: this.model,
+				thinkingLevel: "medium",
+				sessionId: "native-1",
+				sessionFile: this.sessionPath,
+				isStreaming: this.streaming,
+				isCompacting: false,
+				isBashRunning: false,
+				pendingMessageCount: 0,
+				retryAttempt: 0,
+				pendingQuestions: this.pendingQuestions,
+			};
+		}
 		if (type === "extension_request" && params.name === "zgw.set_model") {
 			const data = params.data;
 			if (typeof data !== "object" || data === null || !("provider" in data) || !("modelId" in data)) throw new Error("invalid_model_request");
@@ -125,7 +151,7 @@ describe("Hub (native omo RPC)", () => {
 				permissionPreset: "read-only",
 				retain_on_disconnect: true,
 				kind: "interactive",
-				context: { zgw_conv: "main" },
+				context: { zgw_conv: "main", zgw_role: "main" },
 			},
 		});
 		expect(omo.commands[1]).toEqual({ type: "prompt", params: { sessionId: "rpc-1", message: "안녕" } });
@@ -430,7 +456,7 @@ describe("Hub ask_user_question whose card never arrives", () => {
 
 describe("Hub session rotation", () => {
 	const HOUR = 60 * 60 * 1000;
-	const NEW_PATH = /\/zgw-main-\d{8}T\d{6}Z\.jsonl$/;
+	const NEW_PATH = /\/zgw-main-\d{8}T\d{6}Z-[a-f0-9]{8}\.jsonl$/;
 
 	function rotating(opts: { offsetMs?: () => number } = {}) {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-hub-rotate-"));
@@ -492,27 +518,110 @@ describe("Hub session rotation", () => {
 		expect(lines.at(-1).session).toBe(after);
 	});
 
-	test("an old session omo still holds but this connection never attached is attached and closed; one omo dropped is left alone", async () => {
+	test("missing or unknown readiness retains the exact source without closing it", async () => {
 		const { hub, omo, store } = rotating();
-		store.setThread("main", "/sessions/zgw-main.jsonl");
-		store.appendEvent("main", "message.user", { text: "재시작 전 대화" });
-		const listed = (paths: string[]) => (omo.command = async (type: string, params: Record<string, unknown> = {}) => {
-			omo.commands.push({ type, params });
-			if (type === "list_sessions") return { sessions: paths.map((sessionPath) => ({ sessionPath })) };
-			if (type === "open_session") return { sessionId: "rpc-old", state: {} };
-			return {};
+		await hub.sendText("main", "establish parent", src, "owner");
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		const source = store.getConversation("main")?.threadId;
+		omo.continuity = "unknown";
+		await expect(hub.rotateSession("main", "manual")).rejects.toThrow("session_ownership_unknown");
+		expect(omo.commands.some((command) => command.type === "close_session")).toBe(false);
+		expect(store.getConversation("main")?.threadId).toBe(source);
+	});
+
+	test("input queued during readiness invalidates retirement and dispatches once on the source", async () => {
+		const { hub, omo, store, events, prompts } = rotating();
+		await hub.sendText("main", "establish parent", src, "owner");
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		const source = store.getConversation("main")?.threadId;
+		const entered = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<void>();
+		const command = omo.command.bind(omo);
+		omo.command = async (type, params = {}) => {
+			const result = await command(type, params);
+			if (type === "extension_request" && params.name === "zgw.continuity_readiness") {
+				entered.resolve();
+				await release.promise;
+			}
+			return result;
+		};
+		const rotation = hub.rotateSession("main", "manual").catch((error: unknown) => error);
+		await entered.promise;
+		expect(hub.snapshot().sessionTransitions).toEqual(["main"]);
+		expect(events.filter((event) => event.type === "session.transition").at(-1)?.data).toEqual({
+			active: true,
+			label: "세션 교체 중",
 		});
-		listed(["/sessions/zgw-main.jsonl"]);
-		await hub.rotateSession("main", "manual");
-		expect(omo.commands.map((c) => [c.type, c.params.sessionPath ?? c.params.sessionId ?? null])).toEqual([
-			["list_sessions", null],
-			["open_session", "/sessions/zgw-main.jsonl"],
-			["close_session", "rpc-old"],
-		]);
-		omo.commands.length = 0;
-		listed([]);
-		await hub.rotateSession("main", "manual");
-		expect(omo.commands.map((c) => c.type)).toEqual(["list_sessions"]);
+		const queued = hub.sendText("main", "queued during readiness", src, "owner");
+		expect(prompts()).toEqual(["establish parent"]);
+		release.resolve();
+		expect(await rotation).toBeInstanceOf(Error);
+		await queued;
+		expect(hub.snapshot().sessionTransitions).toEqual([]);
+		expect(events.filter((event) => event.type === "session.transition").at(-1)?.data).toEqual({
+			active: false,
+			label: null,
+		});
+		expect(store.getConversation("main")?.threadId).toBe(source);
+		expect(prompts()).toEqual(["establish parent", "queued during readiness"]);
+		expect(omo.commands.some((command) => command.type === "close_session")).toBe(false);
+	});
+
+	test("input admitted after close starts waits and dispatches once on the successor", async () => {
+		const { hub, omo, store, prompts } = rotating();
+		await hub.sendText("main", "establish parent", src, "owner");
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		const source = store.getConversation("main")?.threadId;
+		const entered = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<void>();
+		const command = omo.command.bind(omo);
+		omo.command = async (type, params = {}) => {
+			if (type === "close_session") {
+				entered.resolve();
+				await release.promise;
+			}
+			return command(type, params);
+		};
+		const rotation = hub.rotateSession("main", "manual");
+		await entered.promise;
+		const queued = hub.sendText("main", "queued after close admission", src, "owner");
+		expect(prompts()).toEqual(["establish parent"]);
+		release.resolve();
+		await rotation;
+		await queued;
+		expect(store.getConversation("main")?.threadId).not.toBe(source);
+		expect(prompts()).toHaveLength(2);
+		const successorPrompt = prompts().at(-1) ?? "";
+		expect(successorPrompt).toEndWith("[이번 메시지]\nqueued after close admission");
+		expect(successorPrompt.match(/queued after close admission/g)).toHaveLength(1);
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(2);
+	});
+
+	test("uncertain close pins the source and never replays queued input", async () => {
+		const { hub, omo, store, events, prompts } = rotating();
+		await hub.sendText("main", "establish parent", src, "owner");
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		const source = store.getConversation("main")?.threadId;
+		const entered = Promise.withResolvers<void>();
+		const release = Promise.withResolvers<void>();
+		const command = omo.command.bind(omo);
+		omo.command = async (type, params = {}) => {
+			if (type === "close_session") {
+				entered.resolve();
+				await release.promise;
+				throw new Error("fixture close failed");
+			}
+			return command(type, params);
+		};
+		const rotation = hub.rotateSession("main", "manual").catch((error: unknown) => error);
+		await entered.promise;
+		const queued = hub.sendText("main", "must remain pinned", src, "owner").catch((error: unknown) => error);
+		release.resolve();
+		expect(await rotation).toBeInstanceOf(Error);
+		expect(await queued).toBeInstanceOf(Error);
+		expect(store.getConversation("main")?.threadId).toBe(source);
+		expect(events.filter((event) => event.type === "session.close.unknown")).toHaveLength(1);
+		expect(prompts()).toEqual(["establish parent"]);
 	});
 
 	test("rotation is refused while a turn is running", async () => {
@@ -533,15 +642,25 @@ describe("Hub session rotation", () => {
 		expect(prompts()).toEqual(["첫 메시지", "두 번째"]);
 	});
 
-	test("the automatic sweep never replaces an old idle session", async () => {
+	test("the automatic sweep treats six hours as eligibility and rotates only a used quiet session", async () => {
 		let offset = 0;
 		const { hub, omo, store } = rotating({ offsetMs: () => offset });
 		await hub.sendText("main", "오늘 할 일", src, "owner");
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		const before = store.getConversation("main")?.threadId;
-		offset = 7 * HOUR;
+		offset = 5 * HOUR;
 		await hub.sweepSessions();
 		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);
 		expect(store.getConversation("main")?.threadId).toBe(before);
+		offset = 7 * HOUR;
+		await hub.sweepSessions();
+		const rotated = store.getConversation("main")?.threadId;
+		expect(rotated).not.toBe(before);
+		omo.commands.length = 0;
+		offset = 14 * HOUR;
+		await hub.sweepSessions();
+		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);
+		expect(store.getConversation("main")?.threadId).toBe(rotated);
 	});
 
 	test("a synchronous overflow failure keeps the session and never replays the prompt", async () => {
