@@ -43,8 +43,6 @@ function spawnOmo(): Subprocess {
 		sessionDir,
 		"-e",
 		join(import.meta.dir, "model-control.ts"),
-		"-e",
-		join(import.meta.dir, "continuity-control.ts"),
 	], {
 		cwd: process.env.HOME ?? home,
 		env: { ...process.env, PATH: omoPath, OMO_CODING_AGENT_DIR: agentDir, SENPI_CODING_AGENT_DIR: agentDir },

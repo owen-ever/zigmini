@@ -1,0 +1,145 @@
+{
+  "verdict": "PASS",
+  "surfaces": {
+    "http": "/usr/bin/curl -i --max-time 30 http://127.0.0.1:62215/api/model",
+    "browserWebSocket": "ws://127.0.0.1:62215/ws",
+    "maintenanceEntrypoint": "bun src/main.ts"
+  },
+  "nativePid": 54202,
+  "pidPreserved": true,
+  "durableSessionId": "01a0f45f-0635-7ed5-a742-6e109b965fea",
+  "routingSessionId": "rpc-1",
+  "canonicalSessionPath": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-gateway-hot-reload-70sS85/gateway-home/omo-agent/sessions/zgw-main.jsonl",
+  "gatewayAttachmentCountBeforeAndAfter": [
+    1,
+    1
+  ],
+  "legacyContext": {
+    "zgw_conv": "main"
+  },
+  "legacyReadinessMissing": true,
+  "goalId": "f320f8a4-4a57-422f-ba49-d91d9eefd2eb",
+  "model": {
+    "id": "fake-1",
+    "name": "fake-1",
+    "api": "openai-completions",
+    "provider": "fake",
+    "baseUrl": "http://127.0.0.1:62213/v1",
+    "reasoning": true,
+    "input": [
+      "text"
+    ],
+    "cost": {
+      "input": 0,
+      "output": 0,
+      "cacheRead": 0,
+      "cacheWrite": 0
+    },
+    "contextWindow": 128000,
+    "maxTokens": 16384
+  },
+  "thinkingLevel": "high",
+  "autoCompactionEnabled": true,
+  "historyPrefixEntries": 36,
+  "preReloadQuiescence": {
+    "pendingQuestions": [],
+    "model": {
+      "id": "fake-1",
+      "name": "fake-1",
+      "api": "openai-completions",
+      "provider": "fake",
+      "baseUrl": "http://127.0.0.1:62213/v1",
+      "reasoning": true,
+      "input": [
+        "text"
+      ],
+      "cost": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "contextWindow": 128000,
+      "maxTokens": 16384
+    },
+    "thinkingLevel": "high",
+    "thinkingSelection": {
+      "level": "high",
+      "source": "explicit"
+    },
+    "fastMode": false,
+    "isStreaming": false,
+    "isCompacting": false,
+    "retryAttempt": 0,
+    "isBashRunning": false,
+    "steeringMode": "all",
+    "followUpMode": "one-at-a-time",
+    "sessionFile": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-gateway-hot-reload-70sS85/gateway-home/omo-agent/sessions/zgw-main.jsonl",
+    "sessionId": "01a0f45f-0635-7ed5-a742-6e109b965fea",
+    "cwd": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-gateway-hot-reload-70sS85/work",
+    "projectTrusted": false,
+    "steering": [],
+    "followUp": [],
+    "ordered": [],
+    "autoCompactionEnabled": true,
+    "messageCount": 20,
+    "pendingMessageCount": 0,
+    "usageTotals": {
+      "input": 80,
+      "output": 40,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "cost": 0,
+      "latestCacheHitRate": 0
+    },
+    "contextUsage": {
+      "tokens": 15,
+      "contextWindow": 128000,
+      "percent": 0.01171875
+    },
+    "favoriteModels": [],
+    "scopedModels": []
+  },
+  "preReloadVeto": {
+    "cancelled": false
+  },
+  "reload": {
+    "cancelled": false
+  },
+  "readiness": {
+    "version": 1,
+    "status": "unknown",
+    "reason": "unfinished_goal",
+    "sessionPath": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-gateway-hot-reload-70sS85/gateway-home/omo-agent/sessions/zgw-main.jsonl",
+    "sessionId": "01a0f45f-0635-7ed5-a742-6e109b965fea"
+  },
+  "toolCounts": {
+    "todo": 2,
+    "create_goal": 1,
+    "update_goal": 1,
+    "write": 1
+  },
+  "inputCounts": {
+    "setup": 1,
+    "continuation": 1,
+    "privateWrite": 1
+  },
+  "privateUi": {
+    "actionId": "amuontf3b29",
+    "requests": 1,
+    "resolutions": 1,
+    "answer": "Allow once",
+    "effect": "gateway-private-ui-effect-once\n",
+    "effectCount": 1
+  },
+  "sourceHashes": {
+    "legacyBridge": "fe006ba853e81b51711fdafc879b64f143a0d469d98024a8ac251b21d7697993",
+    "effectiveLegacyBridgeShim": "93847d5e419adf50dd498217bc23e536986a047fff48436ca1faa7d471e0153c",
+    "legacyModelControl": "7ca49e417284a4531f5cfa7092d1453118d39158be76d8d96e63fe3501def298",
+    "finalModelControl": "0df64910b0be14499c8e618fd81473e6a1a19fe1bdc592f9f0ecbc5fba9c557e",
+    "finalContinuityControl": "e3337ac45197e1573650b1d3b11790e52ff87e7cbc451a13f6a5a4d49147c255",
+    "maintenanceMain": "5d34690aa175800d172c4d140f0f722cd3c6757655055349b81fb122392110d4",
+    "fakeModel": "4fde2c883b4fce72ddfa783b7910b8a00ec00dd9c5af72ab14b07cb50ae50bb6",
+    "proof": "403fbdad4f801fb5379589adfec4f3837d11504aebe27e6e5ccb6236100b30a7"
+  }
+}

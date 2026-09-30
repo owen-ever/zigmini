@@ -136,6 +136,37 @@ test("native goal todo and child remain owned by the same parent through automat
 			name: "omo.task.output",
 			data: { task_id: taskId, mode: "status" },
 		});
+		const veto = await active.omo.command<{ cancelled: boolean; reason?: string }>(
+			"check_reload_veto",
+			{ sessionId },
+		);
+		expect(veto.cancelled).toBe(true);
+		expect(veto.reason).toMatch(/running/i);
+		const refusedReload = await active.omo.command<{ cancelled: boolean; reason?: string }>(
+			"reload",
+			{ sessionId },
+		);
+		expect(refusedReload).toEqual(veto);
+		const afterRefusal = await active.omo.command<Snapshot>("extension_request", {
+			sessionId,
+			name: "zgw.contract.continuity_state",
+		});
+		expect(afterRefusal).toEqual(before);
+		const childAfterRefusal = await active.omo.command<ChildSnapshot>("extension_request", {
+			sessionId,
+			name: "omo.task.output",
+			data: { task_id: taskId, mode: "status" },
+		});
+		expect(childAfterRefusal).toMatchObject({
+			kind: "status",
+			snapshot: {
+				task_id: taskId,
+				parent_session_id: before.sessionId,
+				child_session_id: beforeChild.snapshot.child_session_id,
+				status: "running",
+				residency_state: "resident",
+			},
+		});
 		for (let index = 0; index < 20; index++) {
 			await active.omo.command("append_user_message", {
 				sessionId,

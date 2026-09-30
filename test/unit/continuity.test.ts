@@ -23,7 +23,13 @@ type Entry = {
 	};
 };
 
-function fixture() {
+function fixture(
+	sessionContext: Readonly<Record<string, string>> = {
+		zgw_role: "main",
+		zgw_conv: "main",
+	},
+	sessionKind = "interactive",
+) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-continuity-"));
 	dirs.push(dir);
 	const hooks = new Map<string, unknown>();
@@ -33,8 +39,8 @@ function fixture() {
 	const entries: Entry[] = [];
 	const goalStoreFile = join(dir, "goal.json");
 	continuityControl({
-		sessionKind: "interactive",
-		sessionContext: { zgw_role: "main", zgw_conv: "main" },
+		sessionKind,
+		sessionContext,
 		on(name, handler) {
 			hooks.set(name, handler);
 		},
@@ -72,6 +78,20 @@ function fixture() {
 		events.get("wake_source_state")?.({ source, activeCount });
 	return { ready, wake, branch, entries, goalStoreFile };
 }
+
+test("legacy gateway main registers while non-gateway and other roles do not", () => {
+	expect(fixture({ zgw_conv: "legacy-main" }).ready).toBeFunction();
+
+	for (const [context, kind] of [
+		[{ zgw_conv: "work", zgw_role: "work" }, "interactive"],
+		[{ zgw_conv: "unknown", zgw_role: "observer" }, "interactive"],
+		[{ zgw_conv: "malformed", zgw_role: "" }, "interactive"],
+		[{ zgw_role: "main" }, "interactive"],
+		[{ zgw_conv: "print", zgw_role: "main" }, "print"],
+	] as const) {
+		expect(() => fixture(context, kind)).toThrow("continuity handlers missing");
+	}
+});
 
 test("readiness requires initialized native task evidence and holds every positive wake owner", () => {
 	const f = fixture();
