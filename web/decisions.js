@@ -1,0 +1,368 @@
+// 확인함(confirmation inbox) state, presentation rules and request builders.
+// Pure: no DOM, no fetch. Rendering and transport live in app.js.
+
+const UNRESOLVED = new Set(["pending", "submitted", "needs_review"]);
+const TERMINAL_WORK = new Set(["completed", "failed", "cancelled"]);
+export const INBOX_PAGE = 50;
+
+/** Unresolved decisions keyed by id, plus the highest revision ever seen (also for resolved ones, to reject late events). */
+export function createInbox() {
+	return {
+		items: new Map(),
+		revisions: new Map(),
+		counters: null,
+		/** Incremented whenever socket counters arrive, so an older HTTP page cannot overwrite them. */
+		counterEpoch: 0,
+		nextCursor: null,
+		loaded: false,
+		/** submission key -> "ws" | "http"; a key is a decision id, or `action:<actionId>` for a card whose decision is not loaded. */
+		inflight: new Map(),
+		/** action id -> decision id; retained across a reset only while that decision has an active submission. */
+		decisionIdsByAction: new Map(),
+		/** decision id -> { revision, mode, response, submissionId }: the last request built, reused for an identical retry. */
+		drafts: new Map(),
+		/** decision id -> a draft that lost a 409; kept for reference only until the user reconfirms against the latest options. */
+		references: new Map(),
+	};
+}
+
+export function isUnresolved(decision) {
+	return UNRESOLVED.has(decision.status);
+}
+
+function place(inbox, decision) {
+	inbox.revisions.set(decision.id, decision.revision);
+	inbox.decisionIdsByAction.set(originalActionId(decision), decision.id);
+	if (isUnresolved(decision)) {
+		inbox.items.set(decision.id, decision);
+		return;
+	}
+	inbox.items.delete(decision.id);
+	inbox.drafts.delete(decision.id);
+	inbox.references.delete(decision.id);
+}
+
+/** Only a higher revision is applied; delivered/closed leave the list (history keeps them). */
+export function applyDecision(inbox, decision) {
+	const seen = inbox.revisions.get(decision.id) ?? 0;
+	if (decision.revision <= seen) return { changed: false, removed: false };
+	const listed = inbox.items.has(decision.id);
+	place(inbox, decision);
+	return { changed: true, removed: listed && !inbox.items.has(decision.id) };
+}
+
+export function applyUpdate(inbox, update) {
+	const result = applyDecision(inbox, update.decision);
+	if (update.counters) {
+		inbox.counters = update.counters;
+		inbox.counterEpoch += 1;
+	}
+	return result;
+}
+
+/**
+ * `reset`: the page is the server's first page after (re)connect; items outside it are dropped and can be loaded again.
+ * A locally newer revision (an event that overtook the request) is kept over the page's older copy.
+ */
+export function applyPage(inbox, page, { reset = false, counterEpoch } = {}) {
+	if (reset) {
+		const previous = inbox.items;
+		inbox.items = new Map();
+		for (const decision of page.decisions) {
+			const known = previous.get(decision.id);
+			const seen = inbox.revisions.get(decision.id) ?? 0;
+			if (seen > decision.revision) {
+				if (known) inbox.items.set(decision.id, known);
+				continue;
+			}
+			place(inbox, decision);
+		}
+		for (const id of [...inbox.drafts.keys(), ...inbox.references.keys()]) {
+			if (!inbox.items.has(id)) {
+				inbox.drafts.delete(id);
+				inbox.references.delete(id);
+			}
+		}
+		for (const [actionId, id] of inbox.decisionIdsByAction) {
+			if (!inbox.items.has(id) && !inbox.inflight.has(id)) inbox.decisionIdsByAction.delete(actionId);
+		}
+	} else {
+		for (const decision of page.decisions) {
+			if (decision.revision >= (inbox.revisions.get(decision.id) ?? 0)) place(inbox, decision);
+		}
+	}
+	inbox.nextCursor = page.nextCursor ?? null;
+	if (page.counters && (counterEpoch === undefined || counterEpoch === inbox.counterEpoch)) inbox.counters = page.counters;
+	inbox.loaded = true;
+}
+
+/** Server order: (created_at, id) descending, the same keyset the cursor pages on. */
+export function sortedDecisions(inbox) {
+	return [...inbox.items.values()].sort((a, b) => {
+		if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
+		return a.id === b.id ? 0 : a.id < b.id ? 1 : -1;
+	});
+}
+
+/** The header badge follows the server counters, never the loaded page. */
+export function badgeCount(counters) {
+	return counters ? counters.pending + counters.needsReview : 0;
+}
+
+export function originalActionId(decision) {
+	return decision.legacyActionId ?? `${decision.scope}::${decision.sourceRequestId}`;
+}
+
+export function decisionForAction(inbox, actionId) {
+	for (const decision of inbox.items.values()) {
+		if (decision.legacyActionId === actionId || `${decision.scope}::${decision.sourceRequestId}` === actionId) return decision;
+	}
+	return null;
+}
+
+/** A chat card may bind to a newer revision only when the question it displays is still identical. */
+export function actionMatchesDecision(action, decision) {
+	const payload = record(decision.payload) ? decision.payload : {};
+	const questions = (value) => (Array.isArray(value) ? value : []).map((q) => ({
+		id: q.id,
+		header: q.header ?? "",
+		question: q.question,
+		options: (Array.isArray(q.options) ? q.options : []).map((o) => ({ label: o.label, description: o.description ?? "" })),
+		multiSelect: q.multiSelect === true,
+		required: q.required !== false,
+	}));
+	const shape = (value) => ({
+		method: value.method,
+		permission: value.permission === true,
+		title: value.title ?? "",
+		detail: value.detail ?? "",
+		options: Array.isArray(value.options) ? value.options : [],
+		questions: questions(value.questions),
+	});
+	return JSON.stringify(shape(action)) === JSON.stringify(shape({ method: decision.method, permission: decision.permission, ...payload }));
+}
+
+export function submitKey(decision, actionId, inbox) {
+	const actionKey = `action:${actionId}`;
+	if (inbox?.inflight.has(actionKey)) return actionKey;
+	if (decision && inbox?.inflight.has(decision.id)) return decision.id;
+	return decision?.id ?? inbox?.decisionIdsByAction.get(actionId) ?? actionKey;
+}
+
+/** One submission at a time per decision, shared by the chat card and the inbox item. */
+export function beginSubmit(inbox, key, via) {
+	if (inbox.inflight.has(key)) return false;
+	inbox.inflight.set(key, via);
+	return true;
+}
+
+export function endSubmit(inbox, key) {
+	const ended = inbox.inflight.delete(key);
+	if (ended && !inbox.items.has(key)) {
+		for (const [actionId, id] of inbox.decisionIdsByAction) {
+			if (id === key) inbox.decisionIdsByAction.delete(actionId);
+		}
+	}
+	return ended;
+}
+
+export function isSubmitting(inbox, decision) {
+	return inbox.inflight.has(decision.id) || inbox.inflight.has(`action:${originalActionId(decision)}`);
+}
+
+/** After a reconnect the socket answers are gone; HTTP submissions still complete on their own. */
+export function dropSocketSubmissions(inbox) {
+	for (const [key, via] of inbox.inflight) if (via === "ws") inbox.inflight.delete(key);
+}
+
+/** A decision update is the socket answer's receipt; an HTTP submission ends with its own response. */
+export function endSocketSubmit(inbox, decision) {
+	if (decision.status === "pending") return false;
+	let ended = false;
+	for (const key of [decision.id, `action:${originalActionId(decision)}`]) {
+		if (inbox.inflight.get(key) === "ws") ended = inbox.inflight.delete(key) || ended;
+	}
+	return ended;
+}
+
+/** Releases the exact socket slot chosen before a Decision may have loaded; never ends an HTTP submission. */
+export function endSocketActionSubmit(inbox, decision, actionId) {
+	let ended = false;
+	const knownId = decision?.id ?? inbox.decisionIdsByAction.get(actionId);
+	for (const key of [knownId, `action:${actionId}`]) {
+		if (key && inbox.inflight.get(key) === "ws") ended = inbox.inflight.delete(key) || ended;
+	}
+	return ended;
+}
+
+/** The server no longer knows the decision (404). */
+export function forgetDecision(inbox, id) {
+	inbox.items.delete(id);
+	inbox.drafts.delete(id);
+	inbox.references.delete(id);
+	for (const [actionId, decisionId] of inbox.decisionIdsByAction) {
+		if (decisionId === id) inbox.decisionIdsByAction.delete(actionId);
+	}
+}
+
+/**
+ * What the user can do now, from the server's allowedActions.
+ * live: answer · resume: expired ordinary, answer and continue · permission: expired permission, fresh request only ·
+ * recheck: stale/unknown, ask the current owner · submitted: in transit · terminal: work finished, original and history only.
+ */
+export function presentation(decision) {
+	const actions = decision.allowedActions ?? [];
+	const terminal = TERMINAL_WORK.has(decision.work?.status ?? "");
+	let kind = "terminal";
+	if (decision.status === "submitted") kind = "submitted";
+	else if (actions.includes("answer")) kind = "live";
+	else if (actions.includes("resume")) kind = "resume";
+	else if (actions.includes("request_permission")) kind = "permission";
+	else if (actions.includes("recheck")) kind = "recheck";
+	const mode = { live: "answer", resume: "resume", permission: "request_permission", recheck: "recheck" }[kind] ?? null;
+	return { kind, mode, form: kind === "live" || kind === "resume", recheck: kind !== "recheck" && actions.includes("recheck"), terminal };
+}
+
+function record(value) {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Builds the typed response for the decision's method; grouped questions need every required answer. */
+export function composeResponse(decision, form = {}) {
+	const payload = record(decision.payload) ? decision.payload : {};
+	switch (decision.method) {
+		case "select": {
+			const options = Array.isArray(payload.options) ? payload.options : [];
+			return typeof form.value === "string" && options.includes(form.value) ? { ok: true, response: { value: form.value } } : { ok: false, reason: "incomplete" };
+		}
+		case "confirm":
+			return typeof form.confirmed === "boolean" ? { ok: true, response: { confirmed: form.confirmed } } : { ok: false, reason: "incomplete" };
+		case "input":
+		case "editor":
+			return { ok: true, response: { value: typeof form.value === "string" ? form.value : "" } };
+		case "question": {
+			const questions = Array.isArray(payload.questions) ? payload.questions : [];
+			if (questions.length === 0) return { ok: false, reason: "unsupported" };
+			const answers = {};
+			for (const q of questions) {
+				const given = record(form.answers?.[q.id]) ? form.answers[q.id] : {};
+				const labels = new Set((Array.isArray(q.options) ? q.options : []).map((o) => o.label));
+				const selected = [...new Set((Array.isArray(given.selected) ? given.selected : []).filter((label) => labels.has(label)))];
+				const text = typeof given.text === "string" ? given.text.trim() : "";
+				if (q.multiSelect !== true && selected.length > 1) return { ok: false, reason: "incomplete", questionId: q.id };
+				if (selected.length === 0 && !text) {
+					if (q.required === false) continue;
+					return { ok: false, reason: "incomplete", questionId: q.id };
+				}
+				answers[q.id] = text ? { selected, text } : { selected };
+			}
+			const comment = typeof form.comment === "string" ? form.comment.trim() : "";
+			return { ok: true, response: comment ? { answers, comment } : { answers } };
+		}
+		default:
+			return { ok: false, reason: "unsupported" };
+	}
+}
+
+/** An identical retry (same revision, mode and payload) reuses its submission id so the server dedupes it. */
+export function buildRequest(inbox, decision, mode, response, newId = () => crypto.randomUUID()) {
+	const draft = inbox.drafts.get(decision.id);
+	const payload = response === undefined ? null : response;
+	const same = draft !== undefined && draft.revision === decision.revision && draft.mode === mode &&
+		JSON.stringify(draft.response) === JSON.stringify(payload);
+	const submissionId = same ? draft.submissionId : newId();
+	inbox.drafts.set(decision.id, { revision: decision.revision, mode, response: payload, submissionId });
+	return { expectedRevision: decision.revision, submissionId, mode, ...(response === undefined ? {} : { response }) };
+}
+
+export function interpretAnswerResponse(status, body) {
+	const decision = record(body) && record(body.decision) ? body.decision : null;
+	const error = record(body) && typeof body.error === "string" ? body.error : null;
+	if (status === 200) return record(body) && typeof body.id === "string" ? { kind: "accepted", decision: body } : { kind: "unavailable", status, error };
+	if (status === 409) return { kind: "conflict", decision, error };
+	if (status === 404) return { kind: "gone", error };
+	if (status === 400) return { kind: "rejected", decision, error };
+	return { kind: "unavailable", status, error };
+}
+
+/** The lost draft stays visible for reference; the latest decision replaces the item and must be answered afresh. */
+export function noteConflict(inbox, decision, latest) {
+	const draft = inbox.drafts.get(decision.id);
+	inbox.drafts.delete(decision.id);
+	if (latest) applyDecision(inbox, latest);
+	if (draft && inbox.items.has(decision.id)) inbox.references.set(decision.id, { revision: draft.revision, mode: draft.mode, response: draft.response });
+}
+
+export function reference(inbox, decision) {
+	return inbox.references.get(decision.id) ?? null;
+}
+
+export function clearReference(inbox, id) {
+	inbox.references.delete(id);
+}
+
+/** A report-only turn names the published message; ordinary turns keep the last final text. */
+export function speechTextForTurn(turn, lastText, textAt) {
+	const seq = turn?.report_event_seq;
+	if (Number.isInteger(seq)) return textAt(seq) ?? null;
+	return lastText ?? null;
+}
+
+export const STATUS_LABELS = { pending: "확인 필요", needs_review: "확인 필요", submitted: "전달 중" };
+export const BINDING_LABELS = { live: "답 기다리는 중", expired: "기한 만료", closed: "요청 종료", unknown: "상태 불명" };
+export const WORK_STATUS_LABELS = {
+	submitted: "접수됨", running: "실행 중", waiting: "대기 중", waiting_input: "답변 기다리는 중",
+	completed: "완료", failed: "실패", cancelled: "취소됨", unknown: "상태 불명",
+};
+export const ROUTE_LABELS = { live_response: "실행 중인 요청에 바로 전달", follow_up_command: "후속 지시로 전달" };
+const REASON_LABELS = {
+	receipt_unknown: "전달 확인을 받지 못했습니다",
+	user_deferred: "나중에 답하기로 미뤘습니다",
+	source_changed: "질문 내용이 바뀌었습니다",
+	recheck_incomplete: "재확인 결과가 아직 오지 않았습니다",
+	engine_wait_closed: "원래 요청이 답 없이 끝났습니다",
+	engine_wait_cancelled: "원래 요청이 취소됐습니다",
+	request_missing: "원래 요청을 찾을 수 없습니다",
+	owner_disconnected: "담당 세션 연결이 끊겼습니다",
+	binding_unknown: "원래 요청 상태를 알 수 없습니다",
+	owner_unknown: "현재 담당 세션을 확인할 수 없습니다",
+	parked: "담당 세션이 잠시 멈춰 있습니다",
+	command_pending: "후속 지시를 보내는 중입니다",
+	timeout: "기한이 지났습니다",
+	report_only: "현재 담당이 다시 낸 질문입니다",
+	instructions_changed: "질문 이후 새 지시가 추가됐습니다",
+	context_changed: "질문 이후 새 지시가 추가됐습니다",
+	recheck_requested: "현재 상황 확인을 요청했습니다",
+	request_permission_requested: "새 승인 요청을 보냈습니다",
+};
+
+/** Why the item still waits, in the user's words; unmapped server codes are shown as-is. */
+export function waitReason(decision) {
+	const parts = [];
+	const work = decision.work;
+	if (work && TERMINAL_WORK.has(work.status)) {
+		parts.push(`작업이 ${WORK_STATUS_LABELS[work.status] ?? work.status} 상태라 더 실행할 수 없습니다. 원문과 이력만 볼 수 있습니다.`);
+		return parts.join(" ");
+	}
+	if (decision.status === "submitted") {
+		if (decision.reason?.endsWith("_requested")) parts.push(`${REASON_LABELS[decision.reason] ?? decision.reason}. 담당의 응답을 기다립니다.`);
+		else {
+			parts.push("답변을 전달하는 중입니다.");
+			if (decision.answerRoute) parts.push(`${ROUTE_LABELS[decision.answerRoute]}.`);
+		}
+	} else if (decision.status === "needs_review") {
+		parts.push(`${REASON_LABELS[decision.reason ?? ""] ?? decision.reason ?? "다시 확인이 필요합니다"}. 현재 상황을 확인해 주세요.`);
+	} else if (decision.bindingState === "live") {
+		parts.push("지금 답을 기다리고 있습니다.");
+	} else if (decision.bindingState === "expired") {
+		parts.push(decision.permission
+			? "승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않고 현재 실행 내용으로 새 승인 요청을 받아야 합니다."
+			: "기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다.");
+	} else if (decision.bindingState === "closed" && decision.reason === "report_only") {
+		parts.push("현재 담당이 다시 낸 질문입니다. 답하면 그대로 전달합니다.");
+	} else {
+		parts.push(`${REASON_LABELS[decision.reason ?? ""] ?? decision.reason ?? "요청 상태를 확인할 수 없습니다"}. 현재 상황을 확인해 주세요.`);
+	}
+	if (work) parts.push(`작업 상태: ${WORK_STATUS_LABELS[work.status] ?? work.status}${work.statusReason ? ` (${work.statusReason})` : ""}.`);
+	return parts.join(" ");
+}
