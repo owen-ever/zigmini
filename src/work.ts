@@ -1,0 +1,510 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { isAbsolute, join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "./omo/client.ts";
+import { Store, WorkStoreError, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
+
+const ACK_TIMEOUT_MS = 30_000;
+const PREFIX = "ZGW_WORK_COMMAND ";
+const reportKinds = new Set<WorkUpdateKind>(["progress", "waiting", "question", "completed", "failed", "cancelled"]);
+type Rpc = Pick<OmoClient, "command" | "send" | "currentStatus">;
+type RecordValue = Record<string, unknown>;
+type Session = { sessionId: string; sessionPath?: string; status: string };
+type State = { isStreaming?: boolean; steering?: string[]; followUp?: string[]; ordered?: { text: string }[]; pendingQuestions?: OmoEvent[] };
+type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown } };
+export interface WorkSessionOwner {
+	readonly conv: string;
+	readonly scope: `work:${string}`;
+	readonly sessionId: string;
+	readonly sessionPath: string;
+}
+type Binding = { sessionId: string; generation: number; questions: Set<string>; owner: WorkSessionOwner };
+export interface WorkRequest {
+	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish";
+	requestKey: string;
+	sourceSessionPath: string;
+	payload: RecordValue;
+}
+export interface WorkRouterOptions {
+	sessionDir: string;
+	permissionPreset: string;
+	/** Invoked only for newly committed events. Task 6 also uses this boundary for report-turn metadata. */
+	onPublished(event: StoredEvent): void;
+	onUpdate?(work: WorkItem): void;
+	onError?(error: unknown): void;
+	/** Synchronous: bind acknowledged authority, then sync this snapshot before replayed UI is forwarded. */
+	onBound?(owner: WorkSessionOwner, pendingQuestions: readonly OmoEvent[]): void;
+	/** Synchronous: release this exact old binding; never infer an owner from a later event. */
+	onUnbound?(owner: WorkSessionOwner, reason: "parked" | "closed" | "disconnected" | "stopped"): void;
+	onUiEvent?(owner: WorkSessionOwner, event: OmoEvent): void;
+	/** Production uses the locked 30s bound. Tests may exercise the timeout at a shorter bound. */
+	ackTimeoutMs?: number;
+}
+class RoutingError extends Error {
+	constructor(readonly code: string, readonly status = 409) { super(code); }
+}
+function record(value: unknown): value is RecordValue { return typeof value === "object" && value !== null && !Array.isArray(value); }
+function text(value: unknown): value is string { return typeof value === "string" && value.trim().length > 0; }
+function required(value: unknown): string { if (!text(value)) throw new RoutingError("invalid_work_request", 400); return value; }
+function errorText(error: unknown): string {
+	// Admission refusals are typed, not inferred from model output or a prose substring.
+	if (error instanceof OmoCommandError) return error.code;
+	return error instanceof Error ? error.message : String(error);
+}
+function envelope(command: WorkCommand): string {
+	return PREFIX + JSON.stringify({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload });
+}
+function parseEnvelope(value: unknown): RecordValue | null {
+	if (typeof value !== "string" || !value.startsWith(PREFIX)) return null;
+	try { const parsed: unknown = JSON.parse(value.slice(PREFIX.length)); return record(parsed) && parsed.version === 1 ? parsed : null; }
+	catch { return null; }
+}
+function messageText(content: unknown): string {
+	if (typeof content === "string") return content;
+	if (!Array.isArray(content)) return "";
+	return content.filter((p) => record(p) && p.type === "text" && typeof p.text === "string").map((p) => p.text).join("\n");
+}
+function queue(state: State): string[] { return [...(state.steering ?? []), ...(state.followUp ?? []), ...(state.ordered ?? []).map((q) => q.text)]; }
+
+/** A durable transmission adapter. It never schedules execution or replays an uncertain prompt. */
+export class WorkRouter {
+	private readonly bindings = new Map<string, Binding>();
+	private readonly opening = new Map<string, Promise<Binding>>();
+	/** Acknowledged handles still being prepared; each entry belongs to one active opening attempt. */
+	private readonly preparing = new Map<string, { invalidated: boolean }>();
+	private readonly flights = new Map<string, Promise<void>>();
+	private readonly reconciliations = new Map<string, Promise<void>>();
+	private readonly scheduled = new Set<string>();
+	private readonly pendingUi = new Map<string, OmoEvent[]>();
+	private generation = 0;
+	private stopped = false;
+	private status: OmoStatus;
+
+	constructor(private readonly store: Store, private readonly omo: Rpc, private readonly options: WorkRouterOptions) {
+		this.status = omo.currentStatus;
+	}
+
+	private get ready(): boolean { return !this.stopped && this.status === "ready" && this.omo.currentStatus === "ready"; }
+	private allWorks(): WorkItem[] { return this.store.listConversations().flatMap((conv) => this.store.listWorks(conv.id)); }
+	private work(id: string): WorkItem { const work = this.store.getWork(id); if (!work) throw new RoutingError("work_not_found", 404); return work; }
+	private current(workId: string, binding: Binding): boolean { return this.ready && binding.generation === this.generation && this.bindings.get(workId) === binding; }
+	private fail(error: unknown): void { if (this.options.onError) this.options.onError(error); else console.error("work routing:", error); }
+	private notify(workId: string): void { this.options.onUpdate?.(this.work(workId)); }
+
+	private unbind(workId: string, reason: "parked" | "closed" | "disconnected" | "stopped"): void {
+		const binding = this.bindings.get(workId);
+		if (!binding) return;
+		this.bindings.delete(workId);
+		this.pendingUi.delete(binding.sessionId);
+		this.options.onUnbound?.(binding.owner, reason);
+	}
+
+	async handleHttp(req: Request, localListener: boolean, token: string): Promise<Response> {
+		if (!localListener) return Response.json({ error: "not_found" }, { status: 404 });
+		if (req.headers.has("origin")) return Response.json({ error: "forbidden_origin" }, { status: 403 });
+		const expected = Buffer.from(`Bearer ${token}`);
+		const actual = Buffer.from(req.headers.get("authorization") ?? "");
+		if (!token || actual.length !== expected.length || !timingSafeEqual(actual, expected)) return Response.json({ error: "unauthorized" }, { status: 401 });
+		if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+		try {
+			const body: unknown = await req.json().catch(() => null);
+			if (!record(body) || !record(body.payload) || !text(body.requestKey) || !text(body.sourceSessionPath) || !isAbsolute(body.sourceSessionPath) ||
+				!["start", "send", "list", "get", "cancel", "report", "publish"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
+			// The extension, not the model, supplies this unambiguous session/tool-call key.
+			let key: unknown;
+			try { key = JSON.parse(body.requestKey); } catch { throw new RoutingError("invalid_request_key", 400); }
+			if (!Array.isArray(key) || key.length !== 2 || key[0] !== body.sourceSessionPath || !text(key[1])) throw new RoutingError("invalid_request_key", 400);
+			return Response.json(await this.request(body as unknown as WorkRequest));
+		} catch (error) {
+			if (error instanceof RoutingError) return Response.json({ error: error.code }, { status: error.status });
+			if (error instanceof WorkStoreError) return Response.json({ error: error.code, ids: error.ids }, { status: 409 });
+			this.fail(error);
+			return Response.json({ error: "work_unavailable", detail: errorText(error) }, { status: 503 });
+		}
+	}
+
+	private async owner(sourceSessionPath: string): Promise<{ role: "main"; conv: string } | { role: "work"; work: WorkItem; sessionId: string }> {
+		const { sessions } = await this.omo.command<{ sessions: Session[] }>("list_sessions", { include_workers: true });
+		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
+		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
+		const session = sessions.find((s) => s.status === "open" && s.sessionPath === sourceSessionPath);
+		if (!session) throw new RoutingError("source_session_not_current", 403);
+		const identity = await this.omo.command<{ role?: string; conv?: string; workId?: string; sessionPath?: string }>("extension_request", { sessionId: session.sessionId, name: "zgw.work_identity" });
+		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
+		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
+		if (identity.sessionPath !== sourceSessionPath) throw new RoutingError("source_session_mismatch", 403);
+		if (identity.role === "main" && identity.conv && this.store.getConversation(identity.conv)?.threadId === sourceSessionPath) return { role: "main", conv: identity.conv };
+		if (identity.role === "work" && identity.workId) {
+			const work = this.work(identity.workId);
+			if (work.sessionPath === sourceSessionPath && this.bindings.get(work.id)?.sessionId === session.sessionId) return { role: "work", work, sessionId: session.sessionId };
+		}
+		throw new RoutingError("source_role_forbidden", 403);
+	}
+
+	async request(request: WorkRequest): Promise<unknown> {
+		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
+		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
+		const generation = this.generation;
+		const owner = await this.owner(request.sourceSessionPath);
+		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
+		if (!this.ready || generation !== this.generation) throw new RoutingError("omo_not_ready", 503);
+		const p = request.payload;
+		if (request.operation === "report") {
+			if (owner.role !== "work") throw new RoutingError("role_forbidden", 403);
+			if (p.work_id !== owner.work.id) throw new RoutingError("work_owner_mismatch", 403);
+			const { entries } = await this.omo.command<{ entries: Entry[] }>("get_entries", { sessionId: owner.sessionId });
+			if (this.stopped || this.bindings.get(owner.work.id)?.sessionId !== owner.sessionId) throw new RoutingError("source_session_not_current", 403);
+			const entry = entries.find((e) => e.id === p.entry_id && e.type === "custom" && e.customType === "zgw.work_report");
+			if (!entry || !record(entry.data) || entry.data.report_id !== request.requestKey || !isDeepStrictEqual(entry.data, p.report)) throw new RoutingError("report_entry_mismatch");
+			return { update: this.report(owner.work, entry) };
+		}
+		if (owner.role !== "main") throw new RoutingError("role_forbidden", 403);
+		if (this.store.getConversation(owner.conv)?.threadId !== request.sourceSessionPath) throw new RoutingError("source_session_not_current", 403);
+		if (request.operation === "start") {
+			const cwd = required(p.cwd);
+			if (!isAbsolute(cwd)) throw new RoutingError("invalid_cwd", 400);
+			const result = this.store.createWork({ ownerConv: owner.conv, title: required(p.title), goal: required(p.goal), cwd,
+				sessionPath: join(this.options.sessionDir, `zgw-work-${createHash("sha256").update(request.requestKey).digest("hex")}.jsonl`),
+				requestKey: request.requestKey, sourceSessionPath: request.sourceSessionPath, payload: { instructions: required(p.instructions) } });
+			if (result.command.delivery === "pending") this.schedule(result.work.id);
+			return result;
+		}
+		if (request.operation === "list") {
+			const works = this.store.listWorks(owner.conv);
+			if (p.filter !== undefined && p.filter !== "all" && p.filter !== "active") throw new RoutingError("invalid_filter", 400);
+			return { works: p.filter === "active" ? works.filter((w) => !["completed", "failed", "cancelled"].includes(w.status)) : works,
+				unreported: this.store.unreportedWorkUpdates(owner.conv) };
+		}
+		if (request.operation === "publish") {
+			if (!Array.isArray(p.update_ids) || !p.update_ids.length || !p.update_ids.every(text)) throw new RoutingError("invalid_publish", 400);
+			const fresh = p.update_ids.some((id) => this.store.getWorkUpdate(id)?.reportedEventSeq === null);
+			const events = this.store.publishWorkUpdates(owner.conv, p.update_ids, required(p.text));
+			if (fresh) for (const event of events) this.options.onPublished(event);
+			return { events };
+		}
+		const work = this.work(required(p.work_id));
+		if (work.ownerConv !== owner.conv) throw new RoutingError("work_owner_mismatch", 403);
+		if (request.operation === "get") {
+			let reconciliationError: string | null = null;
+			try { await this.reconcile(work.id); } catch (error) { reconciliationError = errorText(error); }
+			if (this.stopped) throw new RoutingError("work_router_stopped", 503);
+			return { work: this.work(work.id), commands: this.store.listWorkCommands(work.id), updates: this.store.listWorkUpdates(work.id), reconciliationError };
+		}
+		if (request.operation === "send" && p.retry_command_id !== undefined) {
+			if (p.instructions !== undefined || p.supersedes_command_id !== undefined) throw new RoutingError("invalid_retry", 400);
+			const command = this.store.getWorkCommand(required(p.retry_command_id));
+			if (!command || command.workId !== work.id || command.delivery !== "pending") throw new RoutingError("command_not_pending");
+			this.schedule(work.id);
+			return { work, command };
+		}
+		const kind = request.operation === "cancel" ? "cancel" : "instruct";
+		const payload: RecordValue = kind === "cancel" ? { reason: required(p.reason), mode: p.mode ?? "cooperative" } : { instructions: required(p.instructions) };
+		if (kind === "cancel" && payload.mode !== "cooperative" && payload.mode !== "interrupt") throw new RoutingError("invalid_cancel_mode", 400);
+		// A replay returns the durable command even if its target has subsequently completed or been superseded.
+		let existing = this.store.listWorkCommands(work.id).find((c) => c.requestKey === request.requestKey);
+		if (p.supersedes_command_id !== undefined) payload.supersedes_command_id = required(p.supersedes_command_id);
+		if (!existing && kind === "instruct") {
+			const commands = this.store.listWorkCommands(work.id);
+			const target = commands.find((c) => c.id === p.supersedes_command_id);
+			if (p.supersedes_command_id !== undefined) {
+				if (!target || !["unknown", "pending", "rejected"].includes(target.delivery)) throw new RoutingError("invalid_supersede");
+				if (target.delivery !== "pending") {
+					const binding = await this.ensure(work);
+					const state = await this.omo.command<State>("get_state", { sessionId: binding.sessionId });
+					if (queue(state).some((value) => this.matches(value, target))) throw new RoutingError("superseded_command_in_live_queue");
+				}
+			}
+			if (commands.some((c) => c.delivery === "unknown" && c.id !== target?.id)) throw new RoutingError("prior_command_unknown");
+		}
+		// get_state above crosses an asynchronous boundary. A late ACK, another replacement,
+		// or a main rotation can arrive there. Revalidate before accepting any new DB command.
+		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
+		if (this.store.getConversation(owner.conv)?.threadId !== request.sourceSessionPath) throw new RoutingError("source_session_not_current", 403);
+		const currentCommands = this.store.listWorkCommands(work.id);
+		existing ??= currentCommands.find((c) => c.requestKey === request.requestKey);
+		if (!existing && kind === "instruct") {
+			if (p.supersedes_command_id !== undefined) {
+				const target = currentCommands.find((c) => c.id === p.supersedes_command_id);
+				if (!target || !["unknown", "pending", "rejected"].includes(target.delivery)) throw new RoutingError("invalid_supersede");
+			}
+			if (currentCommands.some((c) => c.delivery === "unknown" && c.id !== p.supersedes_command_id)) throw new RoutingError("prior_command_unknown");
+		}
+		const command = this.store.addWorkCommand(work.id, { kind, requestKey: request.requestKey, sourceSessionPath: request.sourceSessionPath, payload });
+		// The replacement command is a durable intent record before touching the old command. Recovery finishes this
+		// step from its payload, so a crash here never silently replays the original or loses the user's replacement.
+		this.applySupersede(command);
+		if (command.delivery === "pending") this.schedule(work.id);
+		return { work: this.work(work.id), command };
+	}
+
+	private applySupersede(command: WorkCommand): void {
+		if (!record(command.payload) || typeof command.payload.supersedes_command_id !== "string") return;
+		const old = this.store.getWorkCommand(command.payload.supersedes_command_id);
+		if (!old || old.workId !== command.workId) throw new RoutingError("invalid_supersede");
+		if (old.delivery === "accepted") throw new RoutingError("superseded_command_already_accepted");
+		this.store.setWorkCommandDelivery(old.id, "superseded", { disposition: `replaced_by:${command.id}` });
+	}
+
+	private schedule(workId: string): void {
+		if (this.stopped || this.scheduled.has(workId)) return;
+		this.scheduled.add(workId);
+		setImmediate(() => {
+			this.scheduled.delete(workId);
+			if (!this.stopped) void this.dispatch(workId).catch((error) => this.fail(error));
+		});
+	}
+
+	/** Resolves at the transmission boundary, not at worker completion. */
+	async dispatch(workId: string): Promise<void> {
+		if (!this.ready) return;
+		const previous = this.flights.get(workId);
+		if (previous) return previous;
+		const flight = this.transmit(workId).finally(() => { if (this.flights.get(workId) === flight) this.flights.delete(workId); });
+		this.flights.set(workId, flight);
+		return flight;
+	}
+
+	private async transmit(workId: string): Promise<void> {
+		const generation = this.generation;
+		for (;;) {
+			if (!this.ready || generation !== this.generation) return;
+			const commands = this.store.listWorkCommands(workId);
+			for (const replacement of commands.filter((c) => c.delivery === "pending")) this.applySupersede(replacement);
+			const current = this.store.listWorkCommands(workId);
+			const command = current.find((c) => c.delivery === "pending" && (c.kind === "cancel" || !current.some((prior) => prior.seq < c.seq && ["sending", "unknown", "pending"].includes(prior.delivery))));
+			if (!command) return;
+			let binding: Binding;
+			try { binding = await this.ensure(this.work(workId)); }
+			catch (error) {
+				if (!this.stopped) {
+					this.store.setWorkCommandDelivery(command.id, "pending", { error: errorText(error) });
+					this.notify(workId);
+				}
+				return; // Admission failure: no prompt was sent, no retry timer.
+			}
+			if (!this.current(workId, binding)) return;
+			// It may have been explicitly replaced while open_session was in flight.
+			if (this.store.getWorkCommand(command.id)?.delivery !== "pending") continue;
+			this.store.setWorkCommandDelivery(command.id, "sending");
+			const interrupt = command.kind === "cancel" && record(command.payload) && command.payload.mode === "interrupt";
+			const call = this.omo.command<RecordValue>(interrupt ? "abort" : "prompt", interrupt ? { sessionId: binding.sessionId } : { sessionId: binding.sessionId, message: envelope(command), streamingBehavior: "steer" });
+			if (interrupt) {
+				for (const id of binding.questions) this.omo.send({ type: "extension_ui_response", sessionId: binding.sessionId, id, cancelled: true });
+				this.store.recordWorkUpdate(workId, { sourceKey: `interrupt:${command.id}`, kind: "observation", commandSeq: command.seq,
+					summary: "Turn interruption requested; child cleanup is unconfirmed", details: { command_id: command.id, cleanupConfirmed: false } });
+				this.store.observeWork(workId, "unknown", "interrupt_unconfirmed");
+			}
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			const receipt = call.then((data) => {
+				if (this.stopped) return;
+				this.store.setWorkCommandDelivery(command.id, "accepted", { disposition: interrupt ? "turn_aborted_cleanup_unconfirmed" : typeof data?.disposition === "string" ? data.disposition : "prompt_ack" });
+				this.notify(workId);
+			}, (error: unknown) => {
+				if (this.stopped) return;
+				this.store.setWorkCommandDelivery(command.id, error instanceof OmoCommandError ? "rejected" : "unknown", { error: errorText(error) });
+				if (!(error instanceof OmoCommandError)) this.store.observeWork(workId, "unknown", "prompt_receipt_unknown");
+				this.notify(workId);
+			});
+			await Promise.race([receipt, new Promise<void>((resolve) => {
+				timer = setTimeout(() => {
+					if (!this.stopped) {
+						const delivery = this.store.setWorkCommandDelivery(command.id, "unknown", { error: "ack_timeout" });
+						if (delivery.delivery === "unknown") this.store.observeWork(workId, "unknown", "ack_timeout");
+						this.notify(workId);
+					}
+					resolve();
+				}, this.options.ackTimeoutMs ?? ACK_TIMEOUT_MS);
+			})]).finally(() => clearTimeout(timer));
+			// Keep listening for a late ACK, but it can update only the captured command, never the next one.
+			void receipt.catch((error) => this.fail(error));
+		}
+	}
+
+	private async ensure(work: WorkItem): Promise<Binding> {
+		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
+		const existing = this.bindings.get(work.id);
+		if (existing) return existing;
+		const opening = this.opening.get(work.id);
+		if (opening) return opening;
+		const generation = this.generation;
+		const promise = this.omo.command<{ sessionId: string; attached?: boolean; state?: State }>("open_session", {
+			sessionPath: work.sessionPath, cwd: work.cwd, permissionPreset: this.options.permissionPreset, kind: "worker", retain_on_disconnect: true, auto_title: false,
+			context: { zgw_role: "work", zgw_work: work.id, zgw_conv: work.ownerConv },
+		}).then(async (opened) => {
+			if (!this.ready || generation !== this.generation) throw new Error("stale_open_session");
+			const owner: WorkSessionOwner = {
+				conv: work.ownerConv, scope: `work:${work.id}`,
+				sessionId: opened.sessionId, sessionPath: work.sessionPath,
+			};
+			const binding: Binding = { sessionId: opened.sessionId, generation, questions: new Set(), owner };
+			const preparation = { invalidated: false };
+			this.preparing.set(opened.sessionId, preparation);
+			try {
+				// Preserve the saved gateway model; never fall back silently to a different model.
+				const saved = this.store.getSetting("omo.model");
+				if (saved) await this.omo.command("extension_request", { sessionId: opened.sessionId, name: "zgw.set_model", data: JSON.parse(saved) });
+				if (!this.ready || generation !== this.generation || preparation.invalidated) throw new Error("stale_open_session");
+				this.bindings.set(work.id, binding);
+				this.options.onBound?.(owner, opened.state?.pendingQuestions ?? []);
+				const replay = this.pendingUi.get(opened.sessionId) ?? [];
+				this.pendingUi.delete(opened.sessionId);
+				for (const event of replay) this.onEvent(event);
+				return binding;
+			} finally {
+				// A prior generation finishing must not remove a newer attempt's tracking.
+				if (this.preparing.get(opened.sessionId) === preparation) this.preparing.delete(opened.sessionId);
+			}
+		}).finally(() => {
+			if (this.opening.get(work.id) === promise) this.opening.delete(work.id);
+			if (this.opening.size === 0) this.pendingUi.clear();
+		});
+		this.opening.set(work.id, promise);
+		return promise;
+	}
+
+	private matches(value: unknown, command: WorkCommand): boolean {
+		const e = parseEnvelope(value);
+		return e !== null && e.work_id === command.workId && e.command_id === command.id && e.command_seq === command.seq && e.kind === command.kind && isDeepStrictEqual(e.payload, command.payload);
+	}
+
+	private report(work: WorkItem, entry: Entry, cursor?: string) {
+		const data = entry.data;
+		if (!record(data) || data.work_id !== work.id || !text(data.report_id) || !text(data.summary) || !reportKinds.has(data.kind as WorkUpdateKind) || !Number.isSafeInteger(data.command_seq)) throw new RoutingError("invalid_work_report", 400);
+		let source: unknown;
+		try { source = JSON.parse(data.report_id); } catch { throw new RoutingError("invalid_report_source", 400); }
+		if (!Array.isArray(source) || source.length !== 2 || source[0] !== work.sessionPath || !text(source[1])) throw new RoutingError("invalid_report_source", 400);
+		const command = this.store.listWorkCommands(work.id).find((c) => c.seq === data.command_seq);
+		if (!command || command.id !== data.command_id) throw new RoutingError("report_command_mismatch");
+		const report: WorkReport = { sourceKey: data.report_id, kind: data.kind as WorkUpdateKind, commandSeq: command.seq, summary: data.summary, details: data.details ?? null };
+		const known = this.store.listWorkUpdates(work.id).some((u) => u.sourceKey === report.sourceKey);
+		const update = this.store.recordWorkUpdate(work.id, report, cursor);
+		if (!known) this.notify(work.id);
+		return update;
+	}
+
+	async reconcile(workId: string): Promise<void> {
+		const prior = this.reconciliations.get(workId);
+		if (prior) return prior;
+		const run = this.readEvidence(workId).finally(() => { if (this.reconciliations.get(workId) === run) this.reconciliations.delete(workId); });
+		this.reconciliations.set(workId, run);
+		return run;
+	}
+	private async readEvidence(workId: string): Promise<void> {
+		const work = this.work(workId);
+		const binding = await this.ensure(work);
+		const [{ entries }, state] = await Promise.all([
+			this.omo.command<{ entries: Entry[] }>("get_entries", { sessionId: binding.sessionId }),
+			this.omo.command<State>("get_state", { sessionId: binding.sessionId }),
+		]);
+		if (!this.current(workId, binding)) return;
+		const evidence = [...queue(state), ...entries.filter((e) => e.type === "message" && e.message?.role === "user").map((e) => messageText(e.message?.content))];
+		for (const command of this.store.listWorkCommands(workId)) {
+			if (["pending", "sending", "unknown"].includes(command.delivery) && evidence.some((value) => this.matches(value, command))) this.store.setWorkCommandDelivery(command.id, "accepted", { disposition: "command_envelope" });
+		}
+		for (const entry of entries) {
+			if (entry.type === "custom" && entry.customType === "zgw.work_report") this.report(work, entry, entry.id);
+		}
+		const observed = this.work(workId);
+		if (state.isStreaming === true && ["submitted", "running", "unknown"].includes(observed.status)) {
+			this.store.observeWork(workId, "running", "streaming_state");
+		} else if (state.isStreaming === false) {
+			const latest = this.store.listWorkCommands(workId).at(-1);
+			if (observed.status === "running" || (observed.status === "submitted" && latest && ["sending", "accepted", "unknown"].includes(latest.delivery))) {
+				this.store.observeWork(workId, "unknown", "runtime_not_running");
+			}
+		}
+		// Absence, idle, and queue emptiness never authorize a replay.
+		this.notify(workId);
+	}
+
+	onEvent(event: OmoEvent): boolean {
+		if (!this.ready) return false;
+		const ui = event.type === "extension_ui_request" || event.type === "question_resolved";
+		const found = [...this.bindings].find(([, binding]) => binding.sessionId === event.sessionId);
+		if (!found) {
+			if (event.sessionId) {
+				const preparation = this.preparing.get(event.sessionId);
+				if (preparation && (event.type === "session_closed" || event.type === "session_parked")) {
+					preparation.invalidated = true;
+					this.pendingUi.delete(event.sessionId);
+				}
+				// Do not retain or forward UI arriving after this attempt lost its handle.
+				if (preparation?.invalidated) return true;
+			}
+			// Retain replay frames only during an acknowledged-open attempt. A frame cannot bind
+			// itself: only the later matching open ACK may select and forward this buffer.
+			if (ui && event.sessionId && this.opening.size > 0) {
+				const replay = this.pendingUi.get(event.sessionId) ?? [];
+				replay.push(event);
+				this.pendingUi.set(event.sessionId, replay);
+			}
+			return false;
+		}
+		const [workId, binding] = found;
+		if (!this.current(workId, binding)) return false;
+		if (ui) this.options.onUiEvent?.(binding.owner, event);
+		if (event.type === "agent_start") {
+			this.store.observeWork(workId, "running", "agent_start");
+			this.notify(workId);
+		}
+		if (event.type === "extension_ui_request" && typeof event.id === "string" && event.method !== "notify") binding.questions.add(event.id);
+		if (event.type === "question_resolved" && typeof event.id === "string") binding.questions.delete(event.id);
+		if (event.type === "session_parked" || event.type === "session_closed") {
+			this.unbind(workId, event.type === "session_parked" || event.reason === "handoff_parked" ? "parked" : "closed");
+			if (event.type === "session_closed" && event.reason !== "handoff_parked") {
+				this.store.observeWork(workId, "unknown", "session_closed");
+				this.notify(workId);
+			}
+		}
+		else if (event.type === "agent_settled") void this.reconcile(workId).catch((error) => this.fail(error));
+		return true;
+	}
+
+	/** Main recovery is awaited by main.ts before this is invoked; work reconciliation never blocks main input. */
+	async onStatus(status: OmoStatus): Promise<void> {
+		if (this.stopped) return;
+		if (status === "ready" && this.omo.currentStatus !== "ready") return;
+		this.status = status;
+		if (status !== "ready") {
+			const attached = new Set(this.bindings.keys());
+			this.generation++;
+			for (const workId of [...this.bindings.keys()]) this.unbind(workId, "disconnected");
+			this.opening.clear();
+			this.preparing.clear();
+			this.pendingUi.clear();
+			for (const work of this.allWorks()) {
+				const commands = this.store.listWorkCommands(work.id);
+				for (const command of commands) {
+					if (command.delivery === "sending") this.store.setWorkCommandDelivery(command.id, "unknown", { error: "omo_disconnected" });
+				}
+				const latest = commands.at(-1);
+				if (attached.has(work.id) || ["running", "waiting", "waiting_input", "unknown"].includes(work.status) ||
+					(latest && ["sending", "accepted", "unknown"].includes(latest.delivery))) {
+					this.store.observeWork(work.id, "unknown", "omo_disconnected");
+					this.notify(work.id);
+				}
+			}
+			return;
+		}
+		const generation = this.generation;
+		await this.omo.command("list_sessions", { include_workers: true });
+		if (!this.ready || generation !== this.generation) return;
+		await Promise.all(this.allWorks().map(async (work) => {
+			try {
+				for (const command of this.store.listWorkCommands(work.id)) if (command.delivery === "sending") this.store.setWorkCommandDelivery(command.id, "unknown", { error: "gateway_restarted" });
+				await this.reconcile(work.id);
+				this.schedule(work.id);
+			} catch (error) { this.fail(error); }
+		}));
+	}
+
+	/** Stops local delivery only. Retained OMO workers are not cancelled or closed by gateway shutdown. */
+	stop(): void {
+		if (this.stopped) return;
+		this.stopped = true;
+		this.generation++;
+		for (const workId of [...this.bindings.keys()]) this.unbind(workId, "stopped");
+		this.preparing.clear();
+		this.pendingUi.clear();
+	}
+}

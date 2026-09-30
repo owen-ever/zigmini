@@ -110,7 +110,7 @@ export interface WorkStartRequest extends WorkCommandRequest {
 export type WorkReport = Pick<WorkUpdate, "sourceKey" | "kind" | "commandSeq" | "summary" | "details">;
 
 export class WorkStoreError extends Error {
-	constructor(readonly code: "work_not_found" | "command_not_found" | "request_key_conflict" | "report_conflict" | "invalid_report_command" | "invalid_delivery_transition" | "invalid_publish" | "publish_conflict", readonly ids: readonly string[] = []) {
+	constructor(readonly code: "work_not_found" | "command_not_found" | "request_key_conflict" | "report_conflict" | "invalid_report_command" | "invalid_delivery_transition" | "invalid_publish" | "publish_conflict" | "unresolved_work_commands", readonly ids: readonly string[] = []) {
 		super(code);
 	}
 }
@@ -603,6 +603,25 @@ export class Store {
 		return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items WHERE owner_conv = ? ORDER BY created_at, id`).all(ownerConv);
 	}
 
+	/** Runtime evidence changes observation state, never command receipt or a known terminal result. */
+	observeWork(workId: string, status: "running" | "unknown", reason: string): WorkItem {
+		return this.db.transaction(() => {
+			const work = this.getWork(workId);
+			if (!work) throw new WorkStoreError("work_not_found", [workId]);
+			if (terminalWork(work.status) || work.status === status) return work;
+			const observation = this.recordWorkUpdate(workId, {
+				sourceKey: `observation:${crypto.randomUUID()}`,
+				kind: "observation",
+				commandSeq: null,
+				summary: reason,
+				details: { status, previousStatus: work.status, previousReason: work.statusReason },
+			});
+			this.db.query("UPDATE work_items SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?")
+				.run(status, reason, observation.receivedAt, workId);
+			return { ...work, status, statusReason: reason, updatedAt: observation.receivedAt };
+		}).immediate();
+	}
+
 	getWorkCommand(id: string): WorkCommand | null {
 		const row = this.db.query<Omit<WorkCommand, "payload"> & { payload: string }, [string]>(`SELECT ${commandColumns} FROM work_commands WHERE id = ?`).get(id);
 		return row ? toWorkCommand(row) : null;
@@ -702,7 +721,7 @@ export class Store {
 
 	/** The caller supplies a cursor only while consuming entries in session order, never from live HTTP. */
 	recordWorkUpdate(workId: string, report: WorkReport, cursor?: string): WorkUpdate {
-		return this.db.transaction(() => {
+		const result = this.db.transaction(() => {
 			const work = this.getWork(workId);
 			if (!work) throw new WorkStoreError("work_not_found", [workId]);
 			const row = this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string, string]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? AND source_key = ?`).get(workId, report.sourceKey);
@@ -723,6 +742,14 @@ export class Store {
 				this.setWorkCommandDelivery(command.id, "accepted", { disposition: "work_report" });
 			}
 			const accepted = command && this.getWorkCommand(command.id)?.delivery === "accepted";
+			if (accepted && report.kind === "completed" && report.commandSeq === work.latestCommandSeq) {
+				const unresolved = this.listWorkCommands(workId).filter((c) => ["pending", "sending", "unknown"].includes(c.delivery));
+				if (unresolved.length > 0) {
+					// Commit the positive receipt above, but neither completion nor its cursor.
+					// Returning the error lets this transaction commit before the caller receives the rejection.
+					return new WorkStoreError("unresolved_work_commands", unresolved.map((c) => c.id));
+				}
+			}
 			let status = work.status;
 			const states: Record<WorkUpdateKind, WorkStatus | null> = {
 				progress: "running", waiting: "waiting", question: "waiting_input", completed: "completed", failed: "failed", cancelled: "cancelled", observation: null,
@@ -739,6 +766,8 @@ export class Store {
 				.run(status, status !== work.status ? report.summary : work.statusReason, cursor ?? work.omoCursor, update.receivedAt, workId);
 			return update;
 		}).immediate();
+		if (result instanceof WorkStoreError) throw result;
+		return result;
 	}
 
 	markWorkUpdateNotified(id: string, sessionPath: string): boolean {
