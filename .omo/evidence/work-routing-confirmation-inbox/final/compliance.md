@@ -1,6 +1,6 @@
 # F1 - Original confirmation-inbox plan compliance
 
-recommendation: **APPROVE pre-release gate after bounded B1 closure**
+recommendation: **APPROVE beta.2 candidate, including bounded fixture-readiness correction**
 confidence: **HIGH**
 reviewer: `st_01a0f46c` (`omo-native-gate-reviewer`)
 reviewed: 2026-09-30 UTC
@@ -10,7 +10,29 @@ This is the F1 half of ONE combined independent review. `review.md` is the accom
 blockers: []
 initialRecommendation: **REJECT**, B1 only, now superseded by the bounded correction.
 
-## B1 delta acceptance update
+## Current bounded acceptance - fixture readiness and beta.2
+
+**APPROVE, HIGH confidence; no blockers.** The same reviewer checked the exact67ff164 fixture delta and freshly prepared beta.2 identity. B1 remains closed. Initial rejection, beta.1 approval and subsequently failed beta.1 CI remain in the audit history; no failure is relabeled as success.
+
+| Criterion / artifact | Current result | Concrete evidence |
+|---|---|---|
+| Task11 / deterministic maintenance fixture | ACHIEVED | `R/test/fixtures/maintenance-gateway.ts:1-16` calls and awaits REAL `Hub.admitWorkRequest`; `src/hub.ts:531-536` releases in finally before the marker. `maintenance-server.ts:100-107` waits for that marker before connecting clients. No assertion/runtime change. |
+| First-return caller assumption | VERIFIED for this fresh fixture | All callers are `src/main.ts:85,144,343,382`. Before factory readiness, no HTTP/client maintenance/work input exists, fresh DB has no previous work/hold, and controlled native peer has no gateway HTTP writer. Therefore the first returned admission is initial owner recovery, not a competing request. The marker is setup synchronization, not a general idle certificate. |
+| Independent focused execution | PASS | Existing A compiler on R, then `bun test test/contract/maintenance-guard.contract.test.ts` and diff checks: exit0, **5 pass / 0 fail / 52 assertions**, one run. All five fixture cleanup audits removed:true/errors:0; independent root/PID audit empty. |
+| Unchanged tests and product | VERIFIED | Contract SHA256 `621e98ed67baaa6c150b62606aafc3992c9aa020f60a4b31b027072e62b07b39` equals fb395f8 and A. Fixture files equal67ff164 and A. Checked gateway/Hub/bridge/checker/web runtime bytes unchanged. No sleeps/retries/skips/suppressions or weakened assertions. |
+| beta.1 failed CI history | PRESERVED FAILURE | Runs36789036327 and36789034650 at8e09994 both independently fetched: 59 pass/1 fail/506 assertions; first acquire at maintenance-guard.contract.test.ts:134 rejected with `maintenance_admission_pending`. Correct runtime guard, premature old fixture. |
+| Corrected Linux branch CI | PASS | Run36789895763 independently queried completed/success for exact `67ff1644fa6e4ebe7f6d57e4b74d5b3fa0f7efde`. This is not beta.2 tag CI. |
+| Task11 / IS-7 beta.2 APK | ACHIEVED | Actual `A/android/dist/zigmini-0.7.0-beta.2-debug.apk`, 12,100,602 bytes, SHA256 `2365e1a1f237bda172fef8b74aca013f7fdb54c6b113ad1e9afea7bf123f955f`. Fresh aapt/apkanalyzer and actual BuildConfig agree: `dev.zigmini.app`, `0.7.0-beta.2`, code4, min26/target36. Standard APK is byte-identical. |
+| beta.1 artifact preservation | ACHIEVED | Actual versioned `zigmini-0.7.0-beta.1-debug.apk` still hashes `fde878385db0ed0a64836760e791b74b332e34bc828a615f9130fba4dce5781a`; not overwritten or relabeled beta.2. |
+| beta.2 release/tag CI and delivery | POST-GATE | Designated release integration/commit/tag/push, beta.2 tag CI, artifact handoff and parent-owned cleanup remain pending. No deployment/device/native-pin/global changes authorized. |
+
+Exact source/metadata hashes, failed-run links/output, fresh commands, scope limits and direct remove-ai-slops/programming checks are in `review.md`'s current section. Current packaging evidence is `E/task-11/release-beta.2/{release-artifact-notes.md,apk-metadata.txt}`. Older task-11 root metadata and prior standard-APK hashes describe beta.1. Current three release source files in R exactly match A's beta.2 overlay.
+
+No unchanged Android, browser or actual-OMO-native suite was rerun. Prior behavioral evidence remains valid for unchanged code, not newly executed. LSP remains unavailable; compiler passed. All owned fixture processes/roots and the read-only APK inspection container were cleaned. R remains locked for parent removal. Original32 todo identities and separate two-item continuity scope remain untouched.
+
+## Previous B1 delta acceptance update (retained history)
+
+This B1 section describes the preceding beta.1 snapshot. Its pending-release and artifact statements are superseded by the current beta.2 section above; the actual initial rejection and successful B1 correction are preserved.
 
 Reviewed the exact two-file correction from `23d00912ee15f7ff23e7795a3deb322698295aa0` in the still-locked R at fb395f8 plus authorized overlays. Declaration/test bytes match both that commit and A. Test delta is exactly removal of the one suppression line; all assertions and runtime JavaScript remain unchanged. No original todo identity or status was written by this reviewer.
 
@@ -33,7 +55,7 @@ The user wants to delegate independent long work while continuing the main conve
 
 ## desiredOutcome and userOutcomeReview
 
-The reviewed implementation demonstrates these behaviors in isolated real gateway/native executions and in the designated browser/Compose evidence. The prepared APK has the correct package, version and hash. Production activation of the Task7 runtime candidate is NOT demonstrated or authorized. The initial pre-release gate rejected F2 because the browser test suppressed its import diagnostic. The bounded correction at 23d0091 removes that suppression and supplies a genuine typed consumer boundary; fresh typecheck and all 16 focused tests pass. F2 is now closed with no blockers. The initial rejection and its evidence are retained below.
+The reviewed implementation demonstrates these behaviors in isolated real gateway/native executions and in the designated browser/Compose evidence. The current prepared beta.2 APK has the verified package/version/code/hash listed above; the original beta.1 artifact is preserved separately. Production activation of the Task7 runtime candidate is NOT demonstrated or authorized. The initial pre-release gate rejected F2 because the browser test suppressed its import diagnostic. The bounded correction at 23d0091 removes that suppression and supplies a genuine typed consumer boundary; fresh typecheck and all 16 focused tests pass. F2 is now closed with no blockers. The initial rejection and its evidence are retained below.
 
 ## Roots, source identity and evidence policy
 
@@ -69,7 +91,7 @@ This was the sole initial blocker, not an architecture preference. It is now CLO
 | IS-4: unresolved/expired inbox independent of chat page | ACHIEVED | `R/src/store.ts:1603-1630`, `R/src/decisions.ts:119-158`; `R/test/unit/decision-store.test.ts:233-265,282-361`; fresh U. `E/final/traces/final-qa.json` assertions S1 and layout rows; viewed `E/final/screenshots/desktop-open-1440x900.png`, `final-390-open.png`, `android-inbox-expired.png`. Global count 125 remains independent of loaded 50/100/125 pages. |
 | IS-5: required decisions block completion; no late implicit approval/revival | ACHIEVED | `R/src/store.ts:914-951,1053-1152,1395-1427`; `R/src/decisions.ts:279-329`; fresh U and Q permission closure. Actual expired permission gets a distinct fresh request, matching explicit user receipt and explicit replacement link before completed. Q includes old `12495fc5-76db-4293-9ef6-97b7d19068bf`, new `fcd63740-00df-4cb8-b073-cedd103f5e82`. `R/.omo/evidence/work-routing-confirmation-inbox/task-7/races.json:13-16` correctly distinguishes transaction faults/reopen from physical power-loss tests. |
 | IS-6: one concurrent answer and visible delivery/revision state across clients | ACHIEVED | `R/src/store.ts:1053-1115,1505-1551`; `R/test/unit/decision-store.test.ts:112-165`; fresh `Q:46`: HTTP statuses 200/409, winning submission `2a14a9ae-eb65-493a-84e1-cdc4a8867d92`, same delivery on both sockets. `A/android/core/build/test-results/test/TEST-dev.zigmini.core.GatewayLiveTest.xml:2-14` proves seven shipped GatewayApi/GatewaySocket scenarios, zero skipped; Android wins and web conflicts, separately from simultaneous web/web CAS. Viewed `E/final/screenshots/android-inbox-conflict.png`. |
-| IS-7: existing chat/auth/voice/operations/update path | ACHIEVED; F2 B1 CLOSED | Fresh U: 420 pass, no fail/skip; compiler and three bundles pass. `R/src/hub.ts:315-369` plus fresh actual native maintenance test `U:446-447` prove busy/hold distinction and same UUID/path after guarded restart. `E/final/traces/task20-qa.json` and native main journal lines 18-20,28-30 prove exact report TTS selection. APK metadata freshly reproduced from actual artifact. The B1 delta now passes consumer typechecking without suppression. The handwritten declaration does not imply that all runtime JS is compiler-checked. |
+| IS-7: existing chat/auth/voice/operations/update path | ACHIEVED; F2 B1 CLOSED | Fresh U: 420 pass, no fail/skip; compiler and three bundles pass. `R/src/hub.ts:315-369` plus fresh actual native maintenance test `U:446-447` prove busy/hold distinction and same UUID/path after guarded restart. `E/final/traces/task20-qa.json` and native main journal lines 18-20,28-30 prove exact report TTS selection. APK metadata freshly reproduced from actual artifact. The B1 delta passes consumer typechecking without suppression. The latest67ff164 fixture correction passes 5 contracts/52 assertions; current beta.2/code4 APK identity is independently inspected above. The handwritten declaration does not imply all runtime JS is compiler-checked. |
 
 ## Tasks 1-20 and final-wave matrix
 
@@ -87,7 +109,7 @@ Evidence names below are aliases where the planned filename is not the actual re
 | Task8 web inbox/speech | ACHIEVED; B1 CLOSED by typed import boundary | Fresh F3 core/state/native artifacts, current asset hash match, 16 focused state tests within U; current web source read directly. Prior Task8 delta gate is not rewritten or misrepresented as the final branch gate. |
 | Task9 Android parity | ACHIEVED | Actual current app JUnit: AppModel 6, Screens 25, Attachments 2, Reminder 3, no skips/errors/failures; actual live XML 7 named scenarios; F3 20 Compose images. Reviewer opened representative expiry/conflict images; designated QA opened all 20. APK freshly inspected, not installed. |
 | Task10 real cross-process integration | ACHIEVED | Prior `E/task-10/combined-policy/gate-review.md` bounded to 10236fa, plus fresh 22-case Q at fb395f8 with all candidate cases imported, zero skipped. Full actual acceptance includes latest active-parent override. |
-| Task11 operations/artifacts | TECHNICAL CHECKS ACHIEVED; release completion pending | Fresh 420-test U includes strengthened 17-assertion native restart case; exact APK and built Docker image inspected. Parent chain independently located at `P:1622`, exit 0. `task-11/parent-acceptance.md`, `maintenance-guard/verification.md`, actual native archives, Android build log and release notes are aliases for build.log/health.log/release-notes.md. Release commit/tag/tag CI and final handoff are explicitly post-gate. |
+| Task11 operations/artifacts | TECHNICAL CHECKS ACHIEVED; release completion pending | Fresh 420-test U includes strengthened 17-assertion native restart case; exact APK and built Docker image inspected. Parent chain independently located at `P:1622`, exit 0. `task-11/parent-acceptance.md`, `maintenance-guard/verification.md`, actual native archives, Android build log and release notes are aliases for build.log/health.log/release-notes.md. The latest readiness correction and beta.2 APK are independently verified above; beta.2 release commit/tag/tag CI and final handoff remain post-gate. Historical beta.1 CI failures remain preserved. |
 | Task12 harness environment isolation | ACHIEVED | `F/.../task-12/verification.json`; actual installed isolation test rerun in U; inherited RPC controls filtered in the child, not by mutating production. Historical non-RPC metadata caveat remains historical and is not exaggerated into a complete environment-isolation guarantee. |
 | Task13 process-runner recovery | ACHIEVED in stated bounded fallback | `F/.../task-13/cli-canary-session.jsonl:9-14`, exact canary JSON, `cli-canary.exit=OMO_CANARY_EXIT=0`, byte-equal final-pre/final-post diffs. This proves a real separate CLI canary, not repair of every managed TaskRunner path. |
 | Task14 deterministic teardown | ACHIEVED | `F/.../task-14/full-contract.log:5-7,59-63`; fresh harness-cleanup tests in U and retained process logs. Fresh 49 owned roots absent; exact process audit described in review.md. |
@@ -98,7 +120,7 @@ Evidence names below are aliases where the planned filename is not the actual re
 | Task19 tablet grid | ACHIEVED | Fresh 768 closed grid `200px 568px`, open `445.453px 322.547px`, scrollWidth 768 in both; retained final-768 captures. |
 | Task20 actual report speech | ACHIEVED | Fresh designated QA trace: publish seq47, completion seq50 names47, exact TTS body; actual source/session/request/correlation receipts in `zgw-contract-uY2hk4` journals. Ordinary user speech still selects itself. Not an audio-quality claim. |
 | F1 | AUDIT DELIVERED | This matrix and review.md. No todo/plan status mutation was performed. |
-| F2 | ACHIEVED | Direct code-quality review plus bounded 23d0091 delta APPROVE; B1 closed with independent typecheck and 16 tests / 99 assertions. |
+| F2 | ACHIEVED | Direct code-quality review plus bounded23d0091 and67ff164 delta APPROVE; B1 closed with 16 tests/99 assertions; fixture readiness checked through real callers and 5 contracts/52 assertions. |
 | F3 | SUPPORTED with evidence qualifications | `E/final/manual.md` is the designated independent manual report. Count only 20 completed core assertions before timeout, 17 fresh state assertions and 10 fresh actual-native assertions. A5 count and screenshot hash notes are now corrected and independently checked; original partial-run/reuse limits remain. |
 
 `...` in F/I rows abbreviates `.omo/evidence/work-routing-confirmation-inbox`, not a missing directory. The attempted path `F/.../task-14/resume-verification/final-acceptance.md` does not exist and is NOT used as evidence; the actual full-contract log and fresh teardown cases are used.
@@ -149,9 +171,9 @@ The separate continuity phase currently has exactly two identities: `대화 중 
 ## Post-gate obligations, not missing pre-gate criteria
 
 1. B1 correction and independent verification are complete at 23d0091; preserve the initial rejection history and passing closure evidence. Parent still owns actual todo reconciliation.
-2. Designated release ownership remains: integrate the prepared manifests/artifacts, make the release commit, push the new version tag, and inspect THAT revision/tag's CI. Both fb395f8 and correction23d0091 CI success are verified; neither is future release-tag CI.
-3. Preserve published `v0.7.0-beta`; do not imply `v0.7.0-beta.1` is already published.
-4. Deliver the verified APK and final reports, then perform the original parent-owned worktree/final cleanup. Keep R locked until the parent removes it.
+2. Designated release ownership remains: integrate the beta.2 manifests/artifacts, make its release commit, push the new version tag, and inspect THAT revision/tag's CI. Correction67ff164 Linux branch CI success is verified; it is not beta.2 release-tag CI.
+3. Preserve published `v0.7.0-beta` and `v0.7.0-beta.1`, the versioned beta.1 APK and its failed tag/branch CI history. Do not claim beta.2 publication or tag CI is already complete.
+4. Deliver the verified versioned beta.2 APK and final reports, then perform original parent-owned worktree/final cleanup. Keep R locked until the parent removes it.
 5. Any production deployment, native candidate activation, nightly policy restoration or phone installation requires its separately authorized operational path. None is demanded or certified here.
 
 ## Exact evidence gaps / qualifications
@@ -163,5 +185,7 @@ The separate continuity phase currently has exactly two identities: `대화 중 
 - Initial task20 PNG hash note is corrected at source-hashes.txt:80. The unchanged image recomputes to `0e67f0d4d7ea4a66c136767b5e203af6a07bfe84429394d47f3b12d3fc1fc754`; initial mismatch history remains in review.md.
 - Android core 37-pass/one-env-skip evidence is retained build evidence; the current test-live run overwrote the core JUnit directory and now contains the live suite. App and live XML were directly parsed. Android tests/APK were not rebuilt by this reviewer; APK package metadata was freshly inspected in Docker.
 - Earlier full reports have bounded scopes and some incomplete skill-check enumeration. They do not substitute for this direct combined F2 pass.
+- beta.1 CI failed on the initial fixture race; both failed logs were independently inspected, not erased. The corrected fixture passes the focused local run and Linux branch CI. beta.2 tag CI remains a post-gate requirement.
+- beta.2 APK build exit0 is release-author evidence; the reviewer independently reproduced actual APK hashes, embedded metadata and generated BuildConfig rather than rebuilding or installing it.
 
 Full commands, checked paths, quality findings and cleanup: `review.md`.

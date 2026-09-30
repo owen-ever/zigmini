@@ -2,14 +2,114 @@
 
 recommendation: **APPROVE**
 confidence: **HIGH**
-codeQualityStatus: **APPROVED after bounded B1 correction**
+codeQualityStatus: **APPROVED including fixture-readiness correction and beta.2 packaging**
 reviewer: `st_01a0f46c`, `omo-native-gate-reviewer`
 reviewed: 2026-09-30 UTC
 
 blockers: []
 initialRecommendation: **REJECT**, B1 only; retained below as historical evidence.
 
-## Current decision - B1 delta at 23d0091
+## Current decision - fixture readiness 67ff164 and beta.2 packaging
+
+**APPROVE, HIGH confidence; blockers: [].** The bounded post-release correction and fresh beta.2 artifact satisfy the requested gate. This is the same reviewer continuing the existing gate, not a new panel. B1 remains closed. The beta.1 CI failures and all prior verdicts remain historical; approval does not erase them or claim beta.2 tag CI has already passed.
+
+### Exact scope and checked artifacts
+
+R remains detached at fb395f8 and locked `review:work-inbox-final`. It contains the prior B1 correction plus the exact fixture delta from `67ff1644fa6e4ebe7f6d57e4b74d5b3fa0f7efde` and the designated beta.2 release overlay. Both fixture files match commit67ff164 and A byte-for-byte. All three current release files (package.json, android/app/build.gradle.kts, android/README.md) match A. The previous six-path beta.1 overlay description below is historical, not the current status inventory.
+
+Directly inspected: `test/fixtures/{maintenance-gateway,maintenance-server,maintenance-native}.ts`; unchanged `test/contract/maintenance-guard.contract.test.ts`; all production `admitWorkRequest` callers; `src/hub.ts:453-544`, `src/main.ts:79-95,143-152,340-382,531-563`, `src/work.ts:568-604`; `test/contract/harness.ts:82-114`; `E/final/fixture-readiness-fix.md`; `E/task-11/release-beta.2/{release-artifact-notes.md,apk-metadata.txt}`; actual standard/versioned APKs and generated BuildConfig.
+
+| Identity | Reproduced value |
+|---|---|
+| maintenance-gateway.ts SHA256 | `78fb7d7e0d7d8be3f0690757e1613df41516418ce726a167bc8c99764cd90cf1` |
+| maintenance-server.ts SHA256 | `9e913b0116894794d59fcfd903af8e63821f9bcb4045d482044cdd27c4315eff` |
+| unchanged maintenance-guard.contract.test.ts SHA256 | `621e98ed67baaa6c150b62606aafc3992c9aa020f60a4b31b027072e62b07b39` |
+| package.json SHA256 | `8345ce28efbadf6f60dc9259071383624f3f65829fb6355b8cf373a69016aea6` |
+| android/app/build.gradle.kts SHA256 | `4cd5c440e84b018af3e014796580f83c86c21a09dda48158eac74baeec856658` |
+| android/README.md SHA256 | `c7a41eaa19647f593607ef5ce77162288486c3bda80e599c1b3c76a2e05133a0` |
+
+The contract file is byte-identical to fb395f8 and A: no skipped/deleted/weakened assertion. Gateway, Hub, maintenance controllers, bridge, checker and web runtime files checked remain byte-identical to fb395f8 and A. Commit67ff164 changes two fixture files and its evidence report only. This is not a production readiness change.
+
+### Barrier and first-caller assumption - verified
+
+1. The old public `omo.status=ready` is emitted inside `Hub.onOmoStatus` before recovery finishes (`hub.ts:453-479`). `main.ts:85-94` separately reserves admission while awaiting main recovery, work reconciliation and UI resume. Therefore the observed early `maintenance_admission_pending` is a correct product refusal, not permission to bypass the guard.
+2. The wrapper imports the real Hub class, saves its original method, invokes that method with the original `this` and operation, and awaits its actual promise. The original `try { return await operation(); } finally { release(); }` completes before the wrapper emits `ZGW_MAINTENANCE_INITIAL_RECOVERY_SETTLED`. It neither substitutes the operation nor invents a response. A rejection propagates without emitting the marker.
+3. The checked caller set is startup/reconnect recovery, maintenance-release recovery, internal-work HTTP, and native-route HTTP. In this **fresh fixture**, no client or observer receives the URLs until `launch(wrapper, marker)` completes; `connect()` occurs afterward. Its new data directory has no hold, work or unfinished input, and the controlled native peer does not initiate external gateway HTTP. Release callbacks require an earlier maintenance action, which has not happened. Thus no other admission can finish first during this initial setup. The flag technically selects the first returned admission; this caller ordering is what makes it the initial recovery boundary here.
+4. `waitForLine` drains buffered stdout/stderr and awaits an exact sentinel with a bounded failure timeout, not polling. The process-launch/log observer is armed before fixture clients connect. The wrapper's prototype change is confined to that disposable gateway subprocess; parent/test process Hub is not patched.
+5. The marker means initial recovery admission settled, not that arbitrary future activity is idle. All unchanged HTTP/bridge checks still determine actual maintenance authority. Later native restart runs while maintenance is already held; it does not reuse this startup marker as a new idle certificate. This is not a general-purpose readiness API for arbitrary persisted or concurrently driven gateways.
+
+### Failed release history and fresh verification
+
+Independently fetched both beta.1 CI conclusions and failed logs:
+
+- tag run https://github.com/redacted/zigmini-gateway/actions/runs/36789036327
+- branch run https://github.com/redacted/zigmini-gateway/actions/runs/36789034650
+
+Both are **failure** at exact `8e0999400dd1dc3381e04ff21f28fbacdcbd44e9`, with 59 pass / 1 fail / 506 assertions. Both show:
+
+```text
+error: guard:409:{"error":"maintenance_admission_pending","held":false}
+... test/contract/maintenance-guard.contract.test.ts:134:23
+(fail) owned native restart keeps the fence and rejects old-generation release with no input replay
+```
+
+The fixture race is now corrected; those historical failures are not relabeled PASS. From R, independently ran this chain once:
+
+```sh
+A/node_modules/.bin/tsc --noEmit --project tsconfig.json --typeRoots A/node_modules/@types &&
+bun test test/contract/maintenance-guard.contract.test.ts &&
+git diff --check && git diff --check 67ff164^ 67ff164
+```
+
+Here A expands to the full acceptance path documented below. **Exit0; 5 pass / 0 fail / 52 assertions, 2.21s; `FIXTURE_DELTA_VALIDATION_EXIT=0`.** No sleep, polling, retry or skip was added. The affected actual gateway entrypoint ran through the new wrapper, actual HTTP/WS bridge fence and controlled native wire peer. This is not an actual OMO-native rerun, and none is claimed.
+
+Observed assertions include auth/Origin/LAN denial, no pre-acceptance prompt, unknown readiness refusal, pending RPC and duplicate-ID refusal, plus restart under the same fence. Fresh restart generations were `a225a04d-763a-49fc-b637-dadb3d68d20a` -> `04376b09-f5a6-4c3f-b5fd-408d73bbe88d`, stale release409 and prompt count0.
+
+LSP diagnostics on both changed fixtures again report adapter unavailable. Compiler passed; no adapter install or diagnostic suppression. Linux branch CI was independently queried: run https://github.com/redacted/zigmini-gateway/actions/runs/36789895763 is **completed/success** at exact67ff164. It is not beta.2 release-tag CI.
+
+### Fresh beta.2 packaging identity
+
+The release author changed package/Android metadata only; runtime/client implementation is unchanged. Independently hashed the actual APKs and inspected the **versioned beta.2 APK** in a read-only Docker mount using both aapt and apkanalyzer:
+
+```sh
+docker run --rm --platform linux/amd64 --memory 3584m \
+  -v A/android/dist:/review:ro zigmini-android-toolchain sh -lc 'set -eu;
+  /opt/android-sdk/build-tools/35.0.0/aapt dump badging /review/zigmini-0.7.0-beta.2-debug.apk;
+  /opt/android-sdk/cmdline-tools/latest/bin/apkanalyzer manifest application-id /review/zigmini-0.7.0-beta.2-debug.apk;
+  /opt/android-sdk/cmdline-tools/latest/bin/apkanalyzer manifest version-name /review/zigmini-0.7.0-beta.2-debug.apk;
+  /opt/android-sdk/cmdline-tools/latest/bin/apkanalyzer manifest version-code /review/zigmini-0.7.0-beta.2-debug.apk'
+```
+
+Inspection exit0: **dev.zigmini.app / 0.7.0-beta.2 / code4**, min26/target36. Actual generated `A/android/app/build/generated/source/buildConfig/debug/dev/zigmini/app/BuildConfig.java:8-11` agrees. Root package and Android manifest agree.
+
+| Actual artifact | Size / SHA256 |
+|---|---|
+| `A/android/dist/zigmini-0.7.0-beta.2-debug.apk` | 12,100,602 bytes; `2365e1a1f237bda172fef8b74aca013f7fdb54c6b113ad1e9afea7bf123f955f` |
+| `A/android/dist/zigmini-debug.apk` | Byte-identical to the beta.2 versioned copy, same size/hash |
+| Preserved `A/android/dist/zigmini-0.7.0-beta.1-debug.apk` | 12,100,602 bytes; `fde878385db0ed0a64836760e791b74b332e34bc828a615f9130fba4dce5781a` |
+
+The beta.2 file is not the beta.1 bytes under a new name: embedded version/code and digest differ. The original beta.1 hash still identifies its preserved versioned copy; earlier references to the standard filename below describe its earlier contents. Release author records `./android/build.sh apk` exit0 in the beta.2 metadata/notes; reviewer reproduced artifact identity rather than rerunning the APK build. No unchanged Android, browser or actual-native QA was rerun or newly claimed.
+
+### Direct remove-ai-slops / programming delta pass
+
+Applied the already consulted skills directly to the two fixture files, unchanged contract tests, production callers and metadata delta. No additional reviewer was spawned.
+
+- Synchronization observes a real awaited operation/finally boundary. It does not mock out admission, synthesize native state, relax guard responses or pass by elapsed time.
+- No new redundant, deletion-only, tautological, implementation-mirroring or prose-pinning test. The new console token is a machine-consumed fixture signal, not a prose assertion. Existing five scenarios still execute all52 assertions.
+- The16-line wrapper is a test-only observation seam required by this race; no production extraction, parsing, normalization, scheduler or new dependency. Original errors/return values and receiver are preserved. No suppression or assertion deletion.
+- Caller coupling is explicit and bounded to the fresh fixture. If future setup admits another operation before recovery completes, this assumption needs revision; no hypothetical extension was added now.
+
+### Owned-resource cleanup and current obligations
+
+All five fresh fixture cleanup records reported removed:true/errors:0. Independently checked absent roots `zgw-maintenance-http-{eMD87k,zW62UH,cIuh33,bKF6AM,9lTmVJ}` under the OS temp directory. None of the ten recorded gateway/bridge PIDs10456,10459,10460,10464,10465,10467,10468,10470,10472,10474 or exact-root command fingerprints remained. Pipe-drain teardown covered their controlled peer. The inspection container used--rm, completed, and the subsequent toolchain container query was empty. No browser or actual-native fixture was started in this delta.
+
+**Remaining:** parent/designated release author must integrate beta.2 manifests/artifacts, commit/tag/push the release and verify **beta.2 tag CI**, deliver the versioned APK/reports, then complete original parent-owned cleanup. Preserve both published beta and beta.1 tags/artifacts and failed-run history. This gate does not authorize production deployment, phone installation, native candidate activation, pin/auth/model/global changes, or the separate two-item continuity rollout. R remains locked for parent removal. Only these reports were edited by the reviewer.
+
+---
+
+## Previous B1 closure - 23d0091 (retained history)
+
+This section and the initial full review below record earlier beta.1 snapshots. Their artifact paths, CI obligations and prior status statements are historical; the beta.2 section above is the current disposition.
 
 **APPROVE the original confirmation-inbox pre-release gate. B1 is CLOSED; no blockers remain.** This is a bounded continuation by the same reviewer, not another panel or a re-certification of unchanged runtime work. The original complete audit and rejection remain below. This section supersedes their open-B1 statements, not their evidence limits or operational exclusions.
 
