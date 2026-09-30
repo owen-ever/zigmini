@@ -1,14 +1,21 @@
+import continuityControl, {
+	type ContinuityContext,
+	type ContinuityExtensionApi,
+} from "./continuity-control.ts";
+
 // Only the SDK surface this extension uses; omo supplies it at runtime.
 // Keeping the type local avoids installing a second senpi alongside the pinned executable.
 type Model = { readonly provider: string; readonly id: string };
-type SessionContext = { readonly modelRegistry: { getAvailable(): Promise<Model[]> } };
-interface ExtensionApi {
-	on(event: "session_start", handler: (event: unknown, ctx: SessionContext) => void): void;
+type SessionContext = ContinuityContext & {
+	readonly modelRegistry: { getAvailable(): Promise<Model[]> };
+};
+interface ExtensionApi extends ContinuityExtensionApi<SessionContext> {
 	readonly rpc: { handle(name: string, handler: (data: unknown) => Promise<unknown>): void };
 	setSessionModel(model: Model): Promise<boolean>;
 }
 
 export default function modelControl(pi: ExtensionApi): void {
+	continuityControl(pi);
 	let context: SessionContext | undefined;
 	pi.on("session_start", (_event, ctx) => {
 		context = ctx;

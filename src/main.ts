@@ -28,6 +28,7 @@ import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedul
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, type Source } from "./protocol.ts";
 import { Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
+import { MaintenanceController, MaintenanceError } from "./maintenance.ts";
 
 const config = loadConfig();
 const store = new Store(config.dataDir);
@@ -64,21 +65,43 @@ const hub = new Hub(
 );
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
+// Stable for this gateway database, never implicitly shared with RPC observers.
+const connectionId = store.getSetting("omo.requesterConnectionId") ?? crypto.randomUUID();
+store.setSetting("omo.requesterConnectionId", connectionId);
+let connectionGeneration = 0;
 const omo = new OmoClient(config.omoUrl, omoToken, {
 	onEvent: (e) => {
 		summarizer.onEvent(e);
 		hub.onEvent(e);
 	},
 	onStatus: (s, d) => {
+		const generation = ++connectionGeneration;
 		if (s !== "ready") summarizer.reset();
-		hub.onOmoStatus(s, d);
+		const recovered = hub.onOmoStatus(s, d);
+		if (s === "ready") {
+			void recovered
+				.then(async () => {
+					if (
+						generation === connectionGeneration &&
+						omo.currentStatus === "ready" &&
+						!hub.maintenanceOwner()
+					) {
+						await omo.resumeUi();
+					}
+				})
+				.catch((error) => console.error("owner recovery:", error));
+		}
 	},
-});
+}, connectionId);
 hub.attachOmo(omo);
 const summarizer = new SpeechSummarizer(omo, {
 	sessionDir: config.omoSessionDir,
 	cwd: config.omoCwd,
 	models: parseSummaryModels(config.ttsSummaryModels),
+});
+const maintenance = new MaintenanceController(hub, config.omoUrl, omoToken, async () => {
+	await hub.recover();
+	if (omo.currentStatus === "ready") await omo.resumeUi();
 });
 
 const WEB_SOURCE: Source = { channel: "web", adapter: "web-1" };
@@ -118,6 +141,13 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 		return;
 	}
 	if (ws.data.notifyOnly && msg.type !== "hello" && msg.type !== "reminder.ack") return;
+	if (
+		hub.maintenanceOwner() &&
+		["input.text", "input.action", "input.interrupt", "conversation.rotate"].includes(msg.type)
+	) {
+		ws.send(envelope("error", { message: "maintenance_held" }, "conv" in msg ? msg.conv : "*"));
+		return;
+	}
 	switch (msg.type) {
 		case "hello":
 			if (ws.data.notifyOnly) {
@@ -142,12 +172,14 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			hub.createConversation(msg.data.title);
 			return;
 		case "input.text":
-			await hub.sendText(
-				msg.conv,
-				typeof msg.data.text === "string" ? msg.data.text : "",
-				WEB_SOURCE,
-				"owner",
-				Array.isArray(msg.data.images) ? msg.data.images.filter((n): n is string => typeof n === "string") : [],
+			await hub.admitNative(() =>
+				hub.sendText(
+					msg.conv,
+					typeof msg.data.text === "string" ? msg.data.text : "",
+					WEB_SOURCE,
+					"owner",
+					Array.isArray(msg.data.images) ? msg.data.images.filter((n): n is string => typeof n === "string") : [],
+				),
 			);
 			return;
 		case "input.action":
@@ -156,10 +188,12 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			}
 			return;
 		case "input.interrupt":
-			await hub.interrupt(msg.conv).catch((e) => ws.send(envelope("error", { message: String(e) }, msg.conv)));
+			await hub.admitNative(() => hub.interrupt(msg.conv)).catch((e) =>
+				ws.send(envelope("error", { message: String(e) }, msg.conv)),
+			);
 			return;
 		case "conversation.rotate":
-			await hub.rotateSession(msg.conv, "manual").catch((e) => {
+			await hub.admitNative(() => hub.rotateSession(msg.conv, "manual")).catch((e) => {
 				const message = e instanceof Error && e.message === "turn_running" ? "작업이 진행 중이라 세션을 바꿀 수 없습니다. 중단한 뒤 다시 눌러 주세요." : String(e);
 				ws.send(envelope("error", { message }, msg.conv));
 			});
@@ -253,6 +287,7 @@ function deviceAdmin(req: Request, url: URL): Response {
 
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
+	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
 	let deviceId: string | null = null;
 	if (trusted) {
 		if (url.pathname === "/api/device/status") return deviceStatus(req, true);
@@ -287,12 +322,32 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		const notifyOnly = url.searchParams.get("role") === "notify";
 		return srv.upgrade(req, { data: { trusted, deviceId, notifyOnly } }) ? undefined : new Response("upgrade failed", { status: 400 });
 	}
-	return routeApi(req, url);
+	const nativeRoute =
+		url.pathname === "/api/voice" ||
+		url.pathname === "/api/tts/summary" ||
+		url.pathname === "/api/model" ||
+		url.pathname === "/api/commands";
+	if (!nativeRoute) return routeApi(req, url);
+	try {
+		return await hub.admitNative(() => routeApi(req, url));
+	} catch (error) {
+		if (error instanceof MaintenanceError) {
+			return Response.json({ error: error.code }, { status: 503 });
+		}
+		throw error;
+	}
 }
 
 async function routeApi(req: Request, url: URL): Promise<Response> {
 	if (url.pathname === "/api/health") {
-		return Response.json({ ok: true, omo: omo.currentStatus, stt: stt.name, tts: tts.name, busy: hub.busy() });
+		return Response.json({
+			ok: true,
+			omo: omo.currentStatus,
+			stt: stt.name,
+			tts: tts.name,
+			busy: hub.busy(),
+			maintenanceHeld: hub.maintenanceOwner() !== null,
+		});
 	}
 	if (url.pathname === "/api/commands" && req.method === "GET") {
 		const conv = url.searchParams.get("conv") ?? "main";
@@ -423,7 +478,9 @@ const websocket: WebSocketHandler<Conn> = {
 		}
 	},
 	message(ws, message) {
-		void handleClient(ws, String(message));
+		void handleClient(ws, String(message)).catch((error) =>
+			ws.send(envelope("error", { message: error instanceof Error ? error.message : String(error) })),
+		);
 	},
 	close(ws) {
 		if (ws.data.deviceId) deviceSockets.get(ws.data.deviceId)?.delete(ws);

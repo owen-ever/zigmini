@@ -14,7 +14,7 @@ type Entry = {
 	};
 };
 
-type ContinuityContext = {
+export type ContinuityContext = {
 	readonly goalStoreFile?: string;
 	isIdle(): boolean;
 	hasPendingMessages(): boolean;
@@ -27,12 +27,12 @@ type ContinuityContext = {
 	};
 };
 
-interface ExtensionApi {
+export interface ContinuityExtensionApi<Context extends ContinuityContext = ContinuityContext> {
 	readonly sessionKind: string;
 	readonly sessionContext: Readonly<Record<string, string>>;
 	readonly rpc: { handle(name: string, handler: () => unknown): void };
 	readonly events: { on(name: string, handler: (data: unknown) => void): () => void };
-	on(event: "session_start", handler: (event: unknown, ctx: ContinuityContext) => void): void;
+	on(event: "session_start", handler: (event: unknown, ctx: Context) => void): void;
 }
 
 type RecordValue = Record<string, unknown>;
@@ -126,10 +126,13 @@ function durableReadiness(ctx: ContinuityContext): string | null {
 	return null;
 }
 
-export default function continuityControl(pi: ExtensionApi): void {
+export default function continuityControl<Context extends ContinuityContext>(
+	pi: ContinuityExtensionApi<Context>,
+): void {
+	const role = pi.sessionContext.zgw_role;
 	const isMain =
 		pi.sessionKind === "interactive" &&
-		pi.sessionContext.zgw_role === "main" &&
+		(role === "main" || role === undefined) &&
 		Boolean(pi.sessionContext.zgw_conv);
 	if (!isMain) return;
 

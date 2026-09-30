@@ -6,6 +6,7 @@ import { readFileSync, statSync } from "node:fs";
 import { mediaFile } from "./media.ts";
 import type { Store, StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
+import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 
 export type Broadcast = (envelope: Envelope) => void;
 
@@ -176,6 +177,9 @@ export class Hub {
 	private omoStatus: OmoStatus = "disconnected";
 	private omo: OmoClient | null = null;
 	private counter = 0;
+	private generation = 0;
+	private admissions = 0;
+	private maintenanceId: string | null = null;
 
 	constructor(
 		private readonly store: Store,
@@ -185,6 +189,7 @@ export class Hub {
 		private readonly broadcast: Broadcast,
 	) {
 		if (!store.getConversation("main")) store.createConversation("main", "main");
+		this.maintenanceId = store.getSetting("maintenance.owner") || null;
 	}
 
 	attachOmo(omo: OmoClient): void {
@@ -197,6 +202,67 @@ export class Hub {
 			if (rt.running || rt.opening || rt.rotating || rt.admitting > 0) return true;
 		}
 		return false;
+	}
+
+	maintenanceOwner(): string | null {
+		return this.maintenanceId;
+	}
+
+	private maintenanceBlocker(): string | null {
+		if (this.omoStatus !== "ready") return "maintenance_omo_not_ready";
+		if (this.admissions > 0) return "maintenance_admission_pending";
+		if (this.dialogs.list().length > 0 || this.questions.size > 0 || this.askWatches.size > 0) {
+			return "maintenance_decisions_pending";
+		}
+		for (const conv of this.store.listConversations()) {
+			if (this.rotationBlocked(conv.id) || this.closeUncertain(conv.id)) return "maintenance_gateway_work";
+		}
+		return null;
+	}
+
+	holdMaintenance(id: string): string | null {
+		if (this.maintenanceId) return "maintenance_already_held";
+		const blocked = this.maintenanceBlocker();
+		if (blocked) return blocked;
+		this.maintenanceId = id;
+		this.store.setSetting("maintenance.owner", id);
+		return null;
+	}
+
+	releaseMaintenance(id: string): void {
+		if (this.maintenanceId !== id) throw new MaintenanceError("maintenance_owner_mismatch");
+		this.store.setSetting("maintenance.owner", "");
+		this.maintenanceId = null;
+	}
+
+	async checkMaintenance(signal: AbortSignal): Promise<string | null> {
+		const blocked = this.maintenanceBlocker();
+		if (blocked) return blocked;
+		const generation = this.generation;
+		const owners = new Map<string, string>();
+		for (const [conv, rt] of this.runtime) {
+			const path = this.store.getConversation(conv)?.threadId;
+			if (rt.sessionId && path) owners.set(rt.sessionId, path);
+		}
+		const reason = await nativeMaintenanceBlocker(
+			(type, params) => this.requireOmo().command(type, params),
+			owners,
+			signal,
+		);
+		if (generation !== this.generation || this.omoStatus !== "ready") {
+			return "maintenance_generation_changed";
+		}
+		return reason ?? this.maintenanceBlocker();
+	}
+
+	async admitNative<T>(operation: () => Promise<T>): Promise<T> {
+		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+		this.admissions += 1;
+		try {
+			return await operation();
+		} finally {
+			this.admissions -= 1;
+		}
 	}
 
 	snapshot(): Record<string, unknown> {
@@ -280,6 +346,7 @@ export class Hub {
 	onOmoStatus(status: OmoStatus, detail?: string): Promise<void> {
 		this.omoStatus = status;
 		if (status !== "ready") {
+			this.generation += 1;
 			this.sessionToConv.clear();
 			// Questions survive in omo; open_session replays the ones still pending (syncQuestions).
 			this.questions.clear();
@@ -291,7 +358,7 @@ export class Hub {
 			}
 		}
 		this.emit("*", "omo.status", { status, detail: detail ?? null }, false);
-		return status === "ready" ? this.recover() : Promise.resolve();
+		return status === "ready" && !this.maintenanceId ? this.recover() : Promise.resolve();
 	}
 
 	/**
@@ -300,6 +367,7 @@ export class Hub {
 	 * omo 쪽에서도 끊긴 턴은 자동으로 이어서 하라고 지시합니다(한 지시당 최대 AUTO_CONTINUE_LIMIT 번).
 	 */
 	async recover(): Promise<void> {
+		if (this.maintenanceId) return;
 		for (const conv of this.store.listConversations()) {
 			try {
 				if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(conv);
@@ -312,6 +380,7 @@ export class Hub {
 
 	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. */
 	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = []): Promise<void> {
+		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const body = text.trim();
@@ -344,6 +413,7 @@ export class Hub {
 	 * and the next prompt carries a short note with the recent exchange (the handoff) so the new session has context.
 	 */
 	async rotateSession(convId: string, reason: RotationReason): Promise<ConversationInfo> {
+		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const rt = this.rt(convId);
@@ -479,6 +549,7 @@ export class Hub {
 	}
 
 	async sweepSessions(): Promise<void> {
+		if (this.maintenanceId) return;
 		if (this.omoStatus !== "ready") return;
 		for (const conv of this.store.listConversations()) {
 			if (!this.rotationEligible(conv)) continue;
@@ -572,6 +643,7 @@ export class Hub {
 	}
 
 	async sendVoice(convId: string, audio: Blob, filename: string, src: Source): Promise<string> {
+		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const rt = this.rt(convId);
 		rt.admitting += 1;
 		try {
@@ -584,6 +656,7 @@ export class Hub {
 	}
 
 	async interrupt(convId: string): Promise<void> {
+		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const rt = this.rt(convId);
 		if (!rt.sessionId || !rt.running) return;
 		await this.requireOmo().command("abort", { sessionId: rt.sessionId });
@@ -600,6 +673,7 @@ export class Hub {
 	}
 
 	answerAction(data: ActionAnswerData): boolean {
+		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const question = this.questions.get(data.actionId);
 		if (question) return this.answerQuestion(question, data);
 		let answer: DialogAnswer;
@@ -987,6 +1061,7 @@ export class Hub {
 	}
 
 	private async ensureSession(conv: ConversationInfo, duringRotation = false): Promise<OpenResult> {
+		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		if (this.closeUncertain(conv.id)) throw new Error("session_close_unknown");
 		const rt = this.rt(conv.id);
 		if (rt.rotating && !duringRotation) throw new Error("session_rotating");

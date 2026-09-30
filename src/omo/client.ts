@@ -34,15 +34,19 @@ type Pending = { command: string; resolve: (data: unknown) => void; reject: (err
 export class OmoClient {
 	private ws: WebSocket | null = null;
 	private nextId = 1;
+	private readonly instanceId = crypto.randomUUID();
 	private readonly pending = new Map<string, Pending>();
 	private status: OmoStatus = "disconnected";
 	private stopped = false;
 	private retryMs = 1000;
+	private retryTimer: ReturnType<typeof setTimeout> | undefined;
 
 	constructor(
 		private readonly url: string,
 		private readonly token: string,
 		private readonly handlers: OmoClientHandlers,
+		/** Explicit opt-in; independent observers must never share the gateway requester. */
+		private readonly connectionId?: string,
 	) {}
 
 	get currentStatus(): OmoStatus {
@@ -56,13 +60,14 @@ export class OmoClient {
 
 	stop(): void {
 		this.stopped = true;
+		clearTimeout(this.retryTimer);
 		this.ws?.close();
 	}
 
 	command<T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> {
 		const ws = this.ws;
 		if (!ws || ws.readyState !== WebSocket.OPEN) return Promise.reject(new Error("omo_not_connected"));
-		const id = `g${this.nextId++}`;
+		const id = `g${this.instanceId}:${this.nextId++}`;
 		return new Promise<T>((resolve, reject) => {
 			this.pending.set(id, { command: type, resolve: resolve as (d: unknown) => void, reject });
 			ws.send(JSON.stringify({ id, type, ...params }));
@@ -73,6 +78,11 @@ export class OmoClient {
 		this.ws?.send(JSON.stringify(record));
 	}
 
+	/** Call only after acknowledged owner recovery for this connection. */
+	resumeUi(): Promise<unknown> {
+		return this.connectionId ? this.command("zgw_transport_resume") : Promise.resolve();
+	}
+
 	private setStatus(status: OmoStatus, detail?: string): void {
 		this.status = status;
 		this.handlers.onStatus(status, detail);
@@ -80,34 +90,45 @@ export class OmoClient {
 
 	private connect(): void {
 		this.setStatus("connecting");
-		const ws = new WebSocket(this.url, { headers: { Authorization: `Bearer ${this.token}` } } as unknown as string[]);
+		if (this.stopped) return;
+		const ws = new WebSocket(this.url, { headers: {
+			Authorization: `Bearer ${this.token}`,
+			...(this.connectionId ? { "x-zgw-connection-id": this.connectionId } : {}),
+		} } as unknown as string[]);
 		this.ws = ws;
 		ws.onopen = () => {
-			this.command("get_protocol_info")
+			let continuityLoss: string | undefined;
+			(this.connectionId ? this.command<{ previousFailure: string | null }>("zgw_transport_info") : Promise.resolve({ previousFailure: null }))
+				.then((transport) => {
+					if (transport.previousFailure) continuityLoss = `requester_continuity_lost:${transport.previousFailure}`;
+					return this.command("get_protocol_info");
+				})
 				.then((info) => {
 					const mode = (info as { mode?: string }).mode;
 					if (mode !== "multi") throw new Error(`omo host is not multi-session (mode=${mode})`);
 					// "question": ask_user_question arrives as one broadcast `question` request that omo replays to
 					// connections attaching later, instead of per-connection select/input dialogs lost on reconnect.
-					return this.command("set_client_info", { width: 100, capabilities: ["question"] });
+					return this.command("set_client_info", { width: 100, capabilities: ["question", "extension_events"] });
 				})
 				.then(() => {
+					if (this.ws !== ws || this.stopped) return;
 					this.retryMs = 1000;
-					this.setStatus("ready");
+					this.setStatus("ready", continuityLoss);
 				})
 				.catch((error: Error) => {
 					this.setStatus("disconnected", error.message);
 					ws.close();
 				});
 		};
-		ws.onmessage = (event) => this.handleLine(String(event.data));
-		ws.onclose = () => {
+		ws.onmessage = (event) => { if (this.ws === ws) this.handleLine(String(event.data)); };
+		ws.onclose = (event) => {
+			if (this.ws !== ws) return;
 			for (const [, p] of this.pending) p.reject(new Error("omo_disconnected"));
 			this.pending.clear();
 			this.ws = null;
-			this.setStatus("disconnected");
+			this.setStatus("disconnected", event.reason || undefined);
 			if (!this.stopped) {
-				setTimeout(() => this.connect(), this.retryMs);
+				this.retryTimer = setTimeout(() => this.connect(), this.retryMs);
 				this.retryMs = Math.min(this.retryMs * 2, 30_000);
 			}
 		};
