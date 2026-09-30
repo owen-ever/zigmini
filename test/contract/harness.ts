@@ -32,6 +32,8 @@ export interface Harness {
 }
 
 export interface HarnessOptions {
+	/** Independent deterministic provider fixture; does not alter the shared inbox model. */
+	readonly modelFixture?: string;
 	/** Durable evidence location outside the disposable fixture root. */
 	readonly evidenceDir?: string;
 	readonly agentDirMode?: "default" | "override";
@@ -235,7 +237,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	};
 
 	try {
-		const fake = Bun.spawn(["bun", join(ROOT, "test/fixtures/fake-model.ts")], {
+		const fake = Bun.spawn(["bun", options.modelFixture ?? join(ROOT, "test/fixtures/fake-model.ts")], {
 			env: { ...process.env, FAKE_MODEL_PORT: String(modelPort), FAKE_MODEL_LOG: fakeModelLog },
 			stdin: "ignore",
 			stdout: "pipe",
