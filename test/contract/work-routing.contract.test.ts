@@ -5,6 +5,8 @@ import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
 import { EventEmitter } from "node:events";
 import { Store, type StoredEvent, type WorkItem } from "../../src/store.ts";
 import { WorkRouter, type WorkRequest, type WorkRouterOptions } from "../../src/work.ts";
+import { Hub } from "../../src/hub.ts";
+import { DialogGate } from "../../src/approvals.ts";
 import { type Harness, startHarness } from "./harness.ts";
 
 setDefaultTimeout(60_000);
@@ -281,6 +283,135 @@ test("production task tools route ten durable starts through real authenticated 
 		], "work routing fixture cleanup failed");
 	}
 }, 240_000);
+
+for (const mixed of [false, true]) {
+	test(`native cold-main consumption retains publication provenance (mixed=${mixed})`, async () => {
+		let runtime: Harness | undefined;
+		let hub: Hub | undefined;
+		let store: Store | undefined;
+		let router: WorkRouter | undefined;
+		let published: StoredEvent | undefined;
+		let sourceAtPublication: unknown;
+		let notification: Promise<void> | undefined;
+		const events: { type: string; data: unknown }[] = [];
+		const responses: { status: number; result: unknown }[] = [];
+		const gate = `cold_${crypto.randomUUID().replaceAll("-", "")}`;
+		const local = Bun.serve({
+			hostname: "127.0.0.1", port: 0,
+			async fetch(req) {
+				if (!runtime || !router) return new Response("fixture starting", { status: 503 });
+				const response = await router.handleHttp(req, true, runtime.token);
+				responses.push({ status: response.status, result: await response.clone().json() });
+				return response;
+			},
+		});
+		try {
+			runtime = await startHarness({
+				workUrl: `http://127.0.0.1:${local.port}`,
+				onEvent(event) {
+					if (!router?.onEvent(event)) hub?.onEvent(event);
+					// Explicit fixture-owned approval; the native session remains read-only.
+					if (event.type === "extension_ui_request" && event.method === "select"
+						&& Array.isArray(event.options) && event.options.includes("Allow once")) {
+						runtime?.omo.send({ type: "extension_ui_response", sessionId: event.sessionId, id: event.id, value: "Allow once" });
+					}
+				},
+			});
+			const active = runtime;
+			const db = new Store(join(active.home, "cold-main-db"));
+			store = db;
+			const mainHub = new Hub(db, new DialogGate(60_000), { name: "fake", transcribe: async () => "" }, {
+				cwd: active.workDir, sessionDir: active.sessionDir, permissionPreset: "read-only", sttLanguage: "ko",
+			}, (event) => events.push({ type: event.type, data: event.data }));
+			hub = mainHub;
+			mainHub.attachOmo(active.omo);
+			router = new WorkRouter(db, active.omo, {
+				sessionDir: active.sessionDir, permissionPreset: "read-only",
+				onPublished(event) {
+					sourceAtPublication = db.mainTurn("main")?.source;
+					published = event;
+					mainHub.publishStored(event);
+				},
+			});
+			await mainHub.onOmoStatus("ready");
+			const { work, command } = db.createWork({
+				ownerConv: "main", title: "cold-main", goal: "verify", cwd: active.workDir,
+				sessionPath: join(active.sessionDir, "fixture-work.jsonl"), requestKey: "cold-main-fixture",
+				sourceSessionPath: join(active.sessionDir, "zgw-main.jsonl"), payload: { instructions: "fixture result" },
+			});
+			const update = db.recordWorkUpdate(work.id, {
+				sourceKey: "cold-main-result", kind: "completed", commandSeq: command.seq,
+				summary: `ZGW_TEST_REPORT ${gate}`, details: { fixture: true },
+			});
+			const control = (operation: string, method: string) => fetch(`${active.fakeModelUrl}/__control/${operation}/${gate}`, {
+				method, signal: AbortSignal.timeout(30_000),
+			});
+			expect((await control("hold", "POST")).status).toBe(200);
+			const modelEntered = control("entered", "GET");
+			const consumed = active.waitForEvent("native report custom-message consumption", (event) => {
+				const message = event.message;
+				return event.type === "message_end" && isRecord(message)
+					&& message.customType === "zgw.work_update" && isRecord(message.details)
+					&& Array.isArray(message.details.update_ids) && message.details.update_ids.includes(update.id);
+			});
+			const toolReturned = active.waitForEvent("native publish tool result", (event) =>
+				event.type === "tool_execution_end" && event.toolName === "zgw_work_publish");
+			const idle = active.waitForEvent("native report idle after publication", (event) =>
+				event.type === "agent_idle" && published !== undefined);
+			notification = mainHub.notifyWorkUpdates("main");
+			const consumedEvent = await consumed;
+			expect((await modelEntered).status).toBe(200);
+			expect(db.mainTurn("main")?.source.origin).toBe("work_update");
+			if (mixed) await mainHub.sendText("main", "mixed-user", { channel: "web", adapter: "native-contract" }, "owner");
+			expect((await control("release", "POST")).status).toBe(200);
+			const tool = await toolReturned;
+			await idle;
+			await notification;
+			expect(tool.isError).not.toBe(true);
+			expect(published).toBeDefined();
+			expect(sourceAtPublication).toMatchObject({ origin: mixed ? "user" : "work_update" });
+			expect(responses).toHaveLength(1);
+			expect(responses[0]).toMatchObject({ status: 200, result: { terminate: !mixed } });
+			const completion = db.recentEvents("main").filter((event) => event.type === "turn.completed").at(-1);
+			expect(completion?.data).toEqual({
+				status: "completed", ...(!mixed ? { report_event_seq: published!.seq } : {}),
+			});
+			expect(db.getWorkUpdate(update.id)?.reportedEventSeq).toBe(published!.seq);
+			expect(db.recentEvents("main").filter((event) => event.type === "message.final"
+				&& Array.isArray((event.data as { work_update_ids?: unknown }).work_update_ids))).toHaveLength(1);
+			for (const event of events.filter((event) => event.type === "turn.started")) {
+				expect((event.data as { input_ref?: { message_seq?: number } }).input_ref?.message_seq).not.toBe(0);
+			}
+			const history = await active.omo.command<{ entries: { type: string; customType?: string; details?: { update_ids?: string[] } }[] }>(
+				"get_entries", { sessionId: consumedEvent.sessionId },
+			);
+			expect(history.entries.some((entry) => entry.type === "custom_message"
+				&& entry.customType === "zgw.work_update" && entry.details?.update_ids?.includes(update.id))).toBe(true);
+			console.log(`COLD_MAIN_PUBLISH_TRACE ${JSON.stringify({ mixed, consumedEvent, sourceAtPublication, published, completion, responses, tool, events })}`);
+		} finally {
+			const errors: unknown[] = [];
+			if (runtime) {
+				try {
+					const response = await fetch(`${runtime.fakeModelUrl}/__control/release/${gate}`, {
+						method: "POST", signal: AbortSignal.timeout(10_000),
+					});
+					if (!response.ok && response.status !== 404) throw new Error(`gate_release:${response.status}`);
+				} catch (error) { errors.push(error); }
+			}
+			for (const close of [
+				() => router?.stop(),
+				() => hub?.onOmoStatus("disconnected"),
+				() => notification,
+				() => runtime?.stop(),
+				() => local.stop(true),
+				() => store?.close(),
+			]) {
+				try { await close(); } catch (error) { errors.push(error); }
+			}
+			if (errors.length) throw new AggregateError(errors, "cold-main fixture cleanup failed");
+		}
+	}, 120_000);
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null;

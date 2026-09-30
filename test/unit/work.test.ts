@@ -1,11 +1,15 @@
 import { afterEach, expect, test } from "bun:test";
 import { EventEmitter } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { OmoCommandError, type OmoEvent, type OmoStatus } from "../../src/omo/client.ts";
-import { Store, type WorkCommand, type WorkItem, type StoredEvent } from "../../src/store.ts";
+import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.ts";
+import { DialogGate, scopedActionId } from "../../src/approvals.ts";
+import { Hub, type ScopedQuestionFrame } from "../../src/hub.ts";
+import type { Envelope } from "../../src/protocol.ts";
+import { Store, type WorkCommand, type WorkItem, type StoredEvent, type WorkUpdate } from "../../src/store.ts";
 import { WorkRouter, type WorkRequest, type WorkSessionOwner } from "../../src/work.ts";
+import taskControl from "../../host/omo-bridge/task-control.ts";
 
 const main = "/sessions/main.jsonl";
 const token = "unit-owned-secret";
@@ -21,6 +25,9 @@ class FakeOmo {
 	openGate: Promise<unknown> | null = null;
 	identityGate: Promise<void> | null = null;
 	promptGate: Promise<Record<string, unknown>> | null = null;
+	customGate: Promise<void> | null = null;
+	customHistory = true;
+	entriesGate: Promise<void> | null = null;
 	promptError: Error | null = null;
 	stateHook: (() => void) | null = null;
 	modelError: Error | null = null;
@@ -49,14 +56,29 @@ class FakeOmo {
 			const context = params.context as Record<string, string>;
 			const sessionId = existing?.sessionId ?? `worker-${++this.serial}`;
 			this.sessions.set(sessionId, { sessionId, sessionPath: String(params.sessionPath), status: "open", role: context.zgw_role, workId: context.zgw_work, conv: context.zgw_conv });
-			value = { sessionId, attached: Boolean(existing), state: { pendingQuestions: this.pendingQuestions } };
-		} else if (type === "get_entries") value = { entries: this.entries.get(String(params.sessionId)) ?? [] };
+			value = { sessionId, attached: Boolean(existing), state: { pendingQuestions: this.pendingQuestions, isStreaming: this.streaming } };
+		} else if (type === "get_entries") {
+			if (this.entriesGate) await this.entriesGate;
+			const entries = this.entries.get(String(params.sessionId)) ?? [];
+			value = { entries, leafId: entries.at(-1)?.id ?? null };
+		}
 		else if (type === "get_state") {
 			this.stateHook?.();
 			value = { steering: this.queues.get(String(params.sessionId)) ?? [], followUp: [], ordered: [], isStreaming: this.streaming };
 		} else if (type === "prompt") {
 			if (this.promptError) throw this.promptError;
 			value = this.promptGate ? await this.promptGate : { disposition: "started" };
+		} else if (type === "send_custom_message") {
+			const sessionId = String(params.sessionId);
+			const entries = this.entries.get(sessionId) ?? [];
+			if (this.customHistory) entries.push({
+				id: `custom-${this.calls.length}`, type: "custom_message",
+				customType: params.customType, content: params.content, details: params.details,
+			});
+			this.entries.set(sessionId, entries);
+			if (this.customGate) await this.customGate;
+		} else if (type === "close_session") {
+			this.sessions.delete(String(params.sessionId));
 		}
 		return value as T;
 	}
@@ -76,7 +98,7 @@ function signal(events: EventEmitter, name: string, predicate: () => boolean): P
 }
 const cleanups: (() => void)[] = [];
 afterEach(() => { for (const cleanup of cleanups.splice(0)) cleanup(); });
-function setup(ackTimeoutMs = 30_000) {
+function setup(ackTimeoutMs = 30_000, integrateHub = false) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-work-unit-"));
 	const store = new Store(dir);
 	store.createConversation("main", "main"); store.setThread("main", main);
@@ -84,15 +106,38 @@ function setup(ackTimeoutMs = 30_000) {
 	const published: StoredEvent[] = [];
 	const errors: unknown[] = [];
 	const events = new EventEmitter();
+	const mainEvents: Envelope[] = [];
+	const publicationDelivery = { drop: false };
+	const hub = integrateHub ? new Hub(store, new DialogGate(60_000), { name: "fake", transcribe: async () => "" }, {
+		cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko",
+		workNotificationAckMs: ackTimeoutMs,
+	}, (event) => { mainEvents.push(event); events.emit("main", event); }) : null;
+	hub?.attachOmo(omo as unknown as OmoClient);
+	const mainReady = hub?.onOmoStatus("ready") ?? Promise.resolve();
 	const bound: { owner: WorkSessionOwner; pending: readonly OmoEvent[] }[] = [];
 	const unbound: { owner: WorkSessionOwner; reason: string }[] = [];
 	const ui: { owner: WorkSessionOwner; event: OmoEvent }[] = [];
 	const lifecycle: string[] = [];
 	const router = new WorkRouter(store, omo, { sessionDir: "/sessions", permissionPreset: "read-only", ackTimeoutMs,
-		onPublished: (e) => published.push(e), onUpdate: () => events.emit("update"), onError: (e) => errors.push(e),
-		onBound: (owner, pending) => { bound.push({ owner, pending }); lifecycle.push("bound"); },
-		onUnbound: (owner, reason) => { unbound.push({ owner, reason }); lifecycle.push("unbound"); },
-		onUiEvent: (owner, event) => { ui.push({ owner, event }); lifecycle.push("ui"); },
+		onPublished: (e) => {
+			published.push(e);
+			if (!publicationDelivery.drop) hub?.publishStored(e);
+		},
+		onUpdate: (work) => { void hub?.notifyWorkUpdates(work.ownerConv); events.emit("update"); },
+		onError: (e) => errors.push(e),
+		onBound: (owner, pending) => {
+			bound.push({ owner, pending }); lifecycle.push("bound");
+			if (hub?.bindScopedUiOwner(owner)) hub.syncScopedQuestions(owner, pending as unknown as readonly ScopedQuestionFrame[]);
+		},
+		onUnbound: (owner, reason) => {
+			unbound.push({ owner, reason }); lifecycle.push("unbound");
+			hub?.releaseScopedUiOwner(owner);
+		},
+		onUiEvent: (owner, event) => {
+			ui.push({ owner, event }); lifecycle.push("ui");
+			if (event.type === "question_resolved") hub?.handleScopedQuestionResolution(owner, event);
+			else hub?.handleScopedUiRequest(owner, event);
+		},
 	});
 	let storeClosed = false;
 	const closeStore = () => {
@@ -100,12 +145,20 @@ function setup(ackTimeoutMs = 30_000) {
 		storeClosed = true;
 		store.close();
 	};
-	cleanups.push(() => { router.stop(); closeStore(); rmSync(dir, { recursive: true, force: true }); });
+	cleanups.push(() => {
+		router.stop();
+		void hub?.onOmoStatus("disconnected");
+		closeStore();
+		rmSync(dir, { recursive: true, force: true });
+	});
 	let key = 0;
 	const request = (operation: WorkRequest["operation"], payload: Record<string, unknown>, id = `call-${++key}`, sourceSessionPath = main): WorkRequest => ({ operation, payload, sourceSessionPath, requestKey: JSON.stringify([sourceSessionPath, id]) });
 	const http = (body: WorkRequest, headers: Record<string, string> = {}, local = true) => router.handleHttp(new Request("http://127.0.0.1/internal/work", { method: "POST", headers: { authorization: `Bearer ${token}`, ...headers }, body: JSON.stringify(body) }), local, token);
 	const start = (id?: string) => router.request(request("start", { title: "work", goal: "verify", cwd: "/work", instructions: "do work" }, id)) as Promise<{ work: WorkItem; command: WorkCommand }>;
-	return { store, omo, router, published, errors, events, request, http, start, bound, unbound, ui, lifecycle, closeStore };
+	return {
+		store, omo, router, published, errors, events, request, http, start, bound, unbound, ui, lifecycle, closeStore,
+		dir, hub, mainEvents, mainReady, publicationDelivery,
+	};
 }
 function report(command: WorkCommand, sourceSessionPath: string, kind = "completed", reportId = "report-1") {
 	const requestKey = JSON.stringify([sourceSessionPath, reportId]);
@@ -626,4 +679,628 @@ test("unexpected session closure marks unfinished work unknown but preserves com
 	h.router.onEvent({ type: "agent_start", sessionId: sid });
 	await h.router.onStatus("disconnected");
 	expect(h.store.getWork(work.id)?.status).toBe("completed");
+});
+
+async function reportThroughRouter(h: ReturnType<typeof setup>, work: WorkItem, command: WorkCommand, id: string): Promise<WorkUpdate> {
+	const session = [...h.omo.sessions.values()].find((candidate) => candidate.sessionPath === work.sessionPath);
+	if (!session) throw new Error("worker_not_attached");
+	const r = report(command, work.sessionPath, "completed", id);
+	const entries = h.omo.entries.get(session.sessionId) ?? [];
+	entries.push(r.entry);
+	h.omo.entries.set(session.sessionId, entries);
+	const result = await h.router.request(h.request("report", {
+		work_id: work.id, entry_id: r.entry.id, report: r.entry.data,
+	}, id, work.sessionPath)) as { update: WorkUpdate };
+	return result.update;
+}
+
+const userSource = { channel: "web" as const, adapter: "integration-test" };
+
+function consumeNotification(h: ReturnType<typeof setup>): void {
+	const call = h.omo.calls.filter((candidate) => candidate.type === "send_custom_message").at(-1);
+	if (!call) throw new Error("notification_not_sent");
+	h.hub!.onEvent({
+		type: "message_end", sessionId: String(call.params.sessionId),
+		message: { role: "custom", customType: call.params.customType, details: call.params.details, content: call.params.content },
+	});
+}
+
+test("Hub coalesces report wakes before agent_start, accepts user steer, and publishes atomically through the router", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const ack = Promise.withResolvers<void>();
+	h.omo.customGate = ack.promise;
+	const injecting = h.omo.wait("send_custom_message");
+	const first = await reportThroughRouter(h, work, command, "first");
+	await injecting;
+	const notification = hub.notifyWorkUpdates("main");
+	try {
+		await hub.sendText("main", "new-user-input", userSource, "owner");
+		const second = await reportThroughRouter(h, work, command, "second");
+		const third = await reportThroughRouter(h, work, command, "third");
+		expect(h.omo.count("send_custom_message")).toBe(1);
+		expect(h.store.unreportedWorkUpdates("main").map((update) => update.id)).toEqual([first.id, second.id, third.id]);
+		const prompt = h.omo.calls.filter((call) => call.type === "prompt" && call.params.sessionId === "main").at(-1);
+		expect(prompt?.params).toMatchObject({ message: "new-user-input", streamingBehavior: "steer" });
+		expect(h.store.mainTurn("main")?.source).toEqual({
+			origin: "user", input_ref: { message_seq: h.store.lastSeq("main", "message.user") },
+		});
+		const publication = h.request("publish", { update_ids: [first.id, second.id], text: "combined-result" });
+		consumeNotification(h);
+		const published = await h.router.request(publication) as { events: StoredEvent[]; terminate: boolean };
+		expect(published.terminate).toBe(false);
+		expect(h.store.getWorkUpdate(first.id)?.reportedEventSeq).toBe(published.events[0]?.seq);
+		expect(h.store.getWorkUpdate(second.id)?.reportedEventSeq).toBe(published.events[0]?.seq);
+		const repeated = await h.router.request(publication) as { events: StoredEvent[] };
+		expect(repeated.events).toEqual(published.events);
+		const conflict = await h.http(h.request("publish", { update_ids: [second.id, third.id], text: "mixed-result" }));
+		expect(conflict.status).toBe(409);
+		expect(await conflict.json()).toEqual({ error: "publish_conflict", ids: [third.id] });
+		expect(h.store.getWorkUpdate(third.id)?.reportedEventSeq).toBeNull();
+		await h.router.request(h.request("publish", { update_ids: [third.id], text: "remaining-result" }));
+		expect(h.mainEvents.filter((event) => event.type === "message.final")).toHaveLength(2);
+		hub.onEvent({ type: "agent_start", sessionId: "main" });
+		ack.resolve();
+		await notification;
+		hub.onEvent({ type: "agent_settled", sessionId: "main" });
+		expect(h.mainEvents.filter((event) => event.type === "turn.completed").at(-1)?.data).toEqual({ status: "completed" });
+		expect(h.store.unreportedWorkUpdates("main")).toEqual([]);
+		expect(h.errors).toEqual([]);
+	} finally {
+		ack.resolve();
+		await notification;
+	}
+});
+
+test("report-only completion selects the stored publication, not a trailing assistant sentence", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const injected = h.omo.wait("send_custom_message");
+	const update = await reportThroughRouter(h, work, command, "report-only");
+	await injected;
+	await hub.notifyWorkUpdates("main");
+	hub.onEvent({ type: "agent_start", sessionId: "main" });
+	consumeNotification(h);
+	const result = await h.router.request(h.request("publish", { update_ids: [update.id], text: "published-result" })) as {
+		events: StoredEvent[]; terminate: boolean;
+	};
+	expect(result.terminate).toBe(true);
+	hub.onEvent({ type: "message_end", sessionId: "main", message: { role: "assistant", content: [{ type: "text", text: "trailing" }] } });
+	hub.onEvent({ type: "agent_settled", sessionId: "main" });
+	const seq = result.events[0]!.seq;
+	expect(h.mainEvents.filter((event) => event.type === "turn.completed").at(-1)?.data)
+		.toEqual({ status: "completed", report_event_seq: seq });
+	expect(h.store.getEvent(seq)?.data).toMatchObject({ text: "published-result", work_update_ids: [update.id] });
+	expect(h.store.recentEvents("main").filter((event) => event.type === "message.final")).toHaveLength(2);
+});
+
+test("lost injection ACK is reconciled from actual custom history before recovery can send another notification", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	await hub.sendText("main", "old-delegation", userSource, "owner");
+	hub.onEvent({ type: "agent_settled", sessionId: "main" });
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const ack = Promise.withResolvers<void>();
+	h.omo.customGate = ack.promise;
+	const injecting = h.omo.wait("send_custom_message");
+	const update = await reportThroughRouter(h, work, command, "lost-ack");
+	await injecting;
+	const notification = hub.notifyWorkUpdates("main");
+	await hub.onOmoStatus("disconnected");
+	await h.router.onStatus("disconnected");
+	ack.reject(new Error("lost_ack"));
+	await notification;
+	h.omo.customGate = null;
+	h.omo.streaming = true;
+	const count = h.omo.count("prompt");
+	await hub.onOmoStatus("ready");
+	await h.router.onStatus("ready");
+	expect(h.omo.count("prompt")).toBe(count);
+	expect(h.omo.count("send_custom_message")).toBe(1);
+	expect(h.store.getWorkUpdate(update.id)?.notifiedSessionPath).toBe(main);
+	expect(h.store.getWorkUpdate(update.id)?.reportedEventSeq).toBeNull();
+	expect(h.store.mainTurn("main")?.source.origin).toBe("work_update");
+
+	// Cold main: no living execution is assumed from the retained path or old input.
+	await hub.onOmoStatus("disconnected");
+	await h.router.onStatus("disconnected");
+	h.omo.streaming = false;
+	const mark = h.omo.calls.length;
+	const reinjected = h.omo.wait("send_custom_message", 2);
+	await hub.onOmoStatus("ready");
+	await reinjected;
+	await hub.notifyWorkUpdates("main");
+	expect(h.omo.count("prompt")).toBe(count);
+	const calls = h.omo.calls.slice(mark);
+	expect(calls.findIndex((call) => call.type === "get_entries"))
+		.toBeLessThan(calls.findIndex((call) => call.type === "send_custom_message"));
+	expect(h.mainEvents.filter((event) => event.type === "turn.completed").at(-1)?.data)
+		.toEqual({ status: "interrupted" });
+	expect(h.store.getWorkUpdate(update.id)?.reportedEventSeq).toBeNull();
+});
+
+test("disconnect before publish commit preserves unreported updates; after commit recovery preserves the report reference", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const injected = h.omo.wait("send_custom_message");
+	const update = await reportThroughRouter(h, work, command, "commit-boundary");
+	await injected;
+	await hub.notifyWorkUpdates("main");
+	const identity = Promise.withResolvers<void>();
+	h.omo.identityGate = identity.promise;
+	const validating = h.omo.wait("extension_request", h.omo.count("extension_request") + 1);
+	const pending = h.http(h.request("publish", { update_ids: [update.id], text: "before-commit" }));
+	await validating;
+	await hub.onOmoStatus("disconnected");
+	await h.router.onStatus("disconnected");
+	identity.resolve();
+	expect((await pending).status).toBe(503);
+	expect(h.store.getWorkUpdate(update.id)?.reportedEventSeq).toBeNull();
+	expect(h.store.recentEvents("main").filter((event) => event.type === "message.final")).toEqual([]);
+	h.omo.identityGate = null;
+	await hub.onOmoStatus("ready");
+	await h.router.onStatus("ready");
+	await hub.notifyWorkUpdates("main");
+	h.publicationDelivery.drop = true; // Commit succeeds, but no client receives its broadcast.
+	consumeNotification(h);
+	const result = await h.router.request(h.request("publish", { update_ids: [update.id], text: "after-commit" })) as { events: StoredEvent[] };
+	const seq = result.events[0]!.seq;
+	expect(h.mainEvents.some((event) => event.type === "message.final")).toBe(false);
+	await hub.onOmoStatus("disconnected");
+	h.router.stop();
+	h.closeStore();
+	const reopened = new Store(h.dir);
+	const recoveredEvents: Envelope[] = [];
+	const replacement = new Hub(reopened, new DialogGate(60_000), { name: "fake", transcribe: async () => "" }, {
+		cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko",
+	}, (event) => recoveredEvents.push(event));
+	replacement.attachOmo(h.omo as unknown as OmoClient);
+	try {
+		const prompts = h.omo.count("prompt");
+		await replacement.onOmoStatus("ready");
+		expect(recoveredEvents.find((event) => event.type === "turn.completed")?.data)
+			.toEqual({ status: "completed", report_event_seq: seq });
+		expect(reopened.getWorkUpdate(update.id)?.reportedEventSeq).toBe(seq);
+		expect(reopened.recentEvents("main").filter((event) => event.type === "message.final")).toHaveLength(1);
+		expect(h.omo.count("prompt")).toBe(prompts);
+	} finally {
+		await replacement.onOmoStatus("disconnected");
+		reopened.close();
+	}
+});
+
+test("replacement main includes current unfinished work in its first notification and consumes handoff only after receipt", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	await hub.sendText("main", "context", userSource, "owner");
+	hub.onEvent({ type: "agent_settled", sessionId: "main" });
+	await hub.rotateSession("main", "manual");
+	const path = h.store.getConversation("main")!.threadId!;
+	const { work, command } = h.store.createWork({
+		ownerConv: "main", title: "unfinished", goal: "verify", cwd: "/work",
+		sessionPath: "/sessions/unfinished.jsonl", requestKey: "handoff-fixture",
+		sourceSessionPath: path, payload: { instructions: "wait" },
+	});
+	h.store.recordWorkUpdate(work.id, {
+		sourceKey: "waiting", kind: "waiting", commandSeq: command.seq,
+		summary: "external wait", details: {},
+	});
+	const handoff = h.store.getSessionMeta("main").handoff;
+	expect(handoff).not.toBeNull();
+	const ack = Promise.withResolvers<void>();
+	h.omo.customGate = ack.promise;
+	const injecting = h.omo.wait("send_custom_message");
+	const notification = hub.notifyWorkUpdates("main");
+	try {
+		await injecting;
+		const call = h.omo.calls.find((candidate) => candidate.type === "send_custom_message")!;
+		const content = JSON.parse(String(call.params.content));
+		expect(content.handoff).toBe(handoff);
+		expect(content.works).toContainEqual(expect.objectContaining({
+			id: work.id, cwd: "/work", status: "waiting", latest_command_seq: command.seq,
+		}));
+		expect(h.store.getSessionMeta("main").handoff).toBe(handoff);
+		expect(h.store.unreportedWorkUpdates("main")[0]?.notifiedSessionPath).toBeNull();
+		ack.resolve();
+		await notification;
+		expect(h.store.getSessionMeta("main").handoff).toBeNull();
+		expect(h.store.unreportedWorkUpdates("main")[0]?.notifiedSessionPath).toBe(path);
+		expect(h.store.unreportedWorkUpdates("main")[0]?.reportedEventSeq).toBeNull();
+	} finally {
+		ack.resolve();
+		await notification;
+	}
+});
+
+test("acknowledged router binding synchronizes worker questions before replay and survives main rotation and stale release", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	await hub.sendText("main", "main-input", userSource, "owner");
+	hub.onEvent({ type: "agent_settled", sessionId: "main" });
+	const gate = Promise.withResolvers<void>();
+	h.omo.openGate = gate.promise;
+	const question = { id: "worker-question", questions: [{ id: "q", question: "Choose", options: [{ label: "A" }] }] };
+	h.omo.pendingQuestions = [{ type: "extension_ui_request", method: "question", ...question }];
+	const opening = h.omo.wait("open_session", h.omo.count("open_session") + 1);
+	const { work } = await h.start();
+	const dispatch = h.router.dispatch(work.id);
+	await opening;
+	h.router.onEvent({
+		type: "extension_ui_request", sessionId: "worker-1", id: "worker-confirm",
+		method: "confirm", scope: "work:forged", conv: "forged", title: "Confirm",
+	});
+	expect(hub.answerAction({ actionId: scopedActionId(`work:${work.id}`, question.id), cancel: true })).toBe(false);
+	gate.resolve();
+	await dispatch;
+	const old = h.bound[0]!.owner;
+	expect(h.mainEvents.filter((event) => event.type === "action.request").map((event) => (event.data as { actionId: string }).actionId))
+		.toEqual([scopedActionId(old.scope, question.id), scopedActionId(old.scope, "worker-confirm")]);
+	expect(hub.answerAction({ actionId: scopedActionId(old.scope, "worker-confirm"), confirmed: true })).toBe(true);
+	await hub.rotateSession("main", "manual");
+	expect(hub.answerAction({ actionId: scopedActionId(old.scope, question.id), answers: { q: { selected: ["A"] } } })).toBe(true);
+	expect(h.omo.sent.at(-1)?.sessionId).toBe(old.sessionId);
+	h.router.onEvent({ type: "session_parked", sessionId: old.sessionId });
+	h.omo.sessions.delete(old.sessionId);
+	expect(hub.answerAction({ actionId: scopedActionId(old.scope, question.id), cancel: true })).toBe(false);
+	h.omo.openGate = null;
+	await h.router.reconcile(work.id);
+	const current = h.bound.at(-1)!.owner;
+	hub.releaseScopedUiOwner(old);
+	expect(h.router.onEvent({ type: "session_closed", sessionId: old.sessionId })).toBe(false);
+	expect(hub.answerAction({ actionId: scopedActionId(current.scope, question.id), cancel: true })).toBe(true);
+	expect(h.omo.sent.at(-1)?.sessionId).toBe(current.sessionId);
+	expect(h.omo.calls.filter((call) => call.type === "close_session").map((call) => call.params.sessionId)).toEqual(["main"]);
+});
+
+test("the host publish tool propagates the router's report-only termination decision over actual HTTP", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const injected = h.omo.wait("send_custom_message");
+	const update = await reportThroughRouter(h, work, command, "extension-publish");
+	await injected;
+	await hub.notifyWorkUpdates("main");
+	consumeNotification(h);
+	type Api = Parameters<typeof taskControl>[0];
+	type Tool = Parameters<Api["registerTool"]>[0];
+	const tools = new Map<string, Tool>();
+	taskControl({
+		sessionKind: "interactive", sessionContext: { zgw_role: "main", zgw_conv: "main" },
+		rpc: { handle() {} }, on() {}, registerTool(tool) { tools.set(tool.name, tool); },
+		appendEntry() { throw new Error("main_must_not_append_worker_reports"); },
+	});
+	const tool = tools.get("zgw_work_publish");
+	if (!tool) throw new Error("missing_publish_tool");
+	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (req) => h.router.handleHttp(req, true, token) });
+	const tokenPath = join(h.dir, "test-token");
+	writeFileSync(tokenPath, token);
+	const oldUrl = process.env.ZGW_WORK_URL;
+	const oldToken = process.env.ZGW_OMO_TOKEN_FILE;
+	process.env.ZGW_WORK_URL = `http://127.0.0.1:${server.port}`;
+	process.env.ZGW_OMO_TOKEN_FILE = tokenPath;
+	try {
+		const context = { sessionManager: { getSessionFile: () => main, getEntries: () => [] } };
+		const result = await tool.execute("publish-call", { update_ids: [update.id], text: "extension-result" }, undefined, undefined, context) as { terminate?: boolean };
+		expect(result.terminate).toBe(true);
+		await hub.sendText("main", "user-follow-up", userSource, "owner");
+		const repeated = await tool.execute("publish-again", { update_ids: [update.id], text: "extension-result" }, undefined, undefined, context) as { terminate?: boolean };
+		expect(repeated.terminate).toBeUndefined();
+		expect(h.store.recentEvents("main").filter((event) => event.type === "message.final")).toHaveLength(1);
+	} finally {
+		server.stop(true);
+		if (oldUrl === undefined) delete process.env.ZGW_WORK_URL; else process.env.ZGW_WORK_URL = oldUrl;
+		if (oldToken === undefined) delete process.env.ZGW_OMO_TOKEN_FILE; else process.env.ZGW_OMO_TOKEN_FILE = oldToken;
+	}
+});
+
+test("a live lost custom ACK cannot hold later wakes after settled; receipt is reconciled before another injection", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const ack = Promise.withResolvers<void>();
+	h.omo.customGate = ack.promise;
+	const injecting = h.omo.wait("send_custom_message");
+	const first = await reportThroughRouter(h, work, command, "live-lost-first");
+	await injecting;
+	const firstFlight = hub.notifyWorkUpdates("main");
+	try {
+		hub.onEvent({ type: "agent_start", sessionId: "main" });
+		await h.router.request(h.request("publish", { update_ids: [first.id], text: "first-result" }));
+		const mark = h.omo.calls.length;
+		const nextInjection = h.omo.wait("send_custom_message", 2);
+		hub.onEvent({ type: "agent_settled", sessionId: "main" });
+		h.omo.customGate = null;
+		const second = await reportThroughRouter(h, work, command, "live-lost-second");
+		await nextInjection;
+		await firstFlight;
+		await hub.notifyWorkUpdates("main");
+		const calls = h.omo.calls.slice(mark);
+		expect(calls.findIndex((call) => call.type === "get_entries"))
+			.toBeLessThan(calls.findIndex((call) => call.type === "send_custom_message"));
+		expect(h.omo.currentStatus).toBe("ready");
+		expect(h.store.getWorkUpdate(first.id)?.notifiedSessionPath).toBe(main);
+		expect(h.store.getWorkUpdate(second.id)?.reportedEventSeq).toBeNull();
+		await hub.sendText("main", "after-settled-user", userSource, "owner");
+		expect(h.store.mainTurn("main")?.source).toEqual({
+			origin: "user", input_ref: { message_seq: h.store.lastSeq("main", "message.user") },
+		});
+		expect(h.errors).toEqual([]);
+	} finally {
+		ack.resolve();
+		await firstFlight;
+	}
+});
+
+for (const historyMatches of [true, false]) {
+	test(`custom ACK timeout reconciles exact history without treating absence as receipt (${historyMatches})`, async () => {
+		const h = setup(20, true);
+		await h.mainReady;
+		const hub = h.hub!;
+		const { work, command } = await h.start();
+		await h.router.dispatch(work.id);
+		const ack = Promise.withResolvers<void>();
+		h.omo.customGate = ack.promise;
+		const injected = h.omo.wait("send_custom_message");
+		const update = await reportThroughRouter(h, work, command, `timeout-${historyMatches}`);
+		await injected;
+		const flight = hub.notifyWorkUpdates("main");
+		try {
+			if (!historyMatches) {
+				h.omo.entries.set("main", [{
+					id: "unrelated", type: "custom_message", customType: "zgw.work_update",
+					details: { notification_id: "different-notification" },
+				}]);
+			}
+			await flight; // The receipt deadline itself is the behavior under test.
+			expect(h.store.getWorkUpdate(update.id)?.notifiedSessionPath).toBe(historyMatches ? main : null);
+			expect(h.store.getWorkUpdate(update.id)?.reportedEventSeq).toBeNull();
+			expect(h.omo.count("send_custom_message")).toBe(1);
+			expect(h.mainEvents.some((event) => event.type === "notice"
+				&& (event.data as { kind?: string }).kind === "work-input-receipt-unknown")).toBe(!historyMatches);
+			await hub.sendText("main", "still-responsive", userSource, "owner");
+			expect(h.omo.calls.filter((call) => call.type === "prompt" && call.params.sessionId === "main").at(-1)?.params)
+				.toMatchObject({ message: "still-responsive", streamingBehavior: "steer" });
+		} finally {
+			ack.resolve();
+			await flight;
+		}
+	});
+}
+
+test("recovery cannot close a user input accepted while the older reporting history is in flight", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	await hub.sendText("main", "old-delegation", userSource, "owner");
+	hub.onEvent({ type: "agent_settled", sessionId: "main" });
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const injected = h.omo.wait("send_custom_message");
+	await reportThroughRouter(h, work, command, "recovery-race");
+	await injected;
+	await hub.notifyWorkUpdates("main");
+	await hub.onOmoStatus("disconnected");
+	await h.router.onStatus("disconnected");
+	const release = Promise.withResolvers<void>();
+	h.omo.entriesGate = release.promise;
+	const reading = h.omo.wait("get_entries", h.omo.count("get_entries") + 1);
+	const recovering = hub.onOmoStatus("ready");
+	try {
+		await reading;
+		const completed = h.store.lastSeq("main", "turn.completed");
+		await hub.sendText("main", "new-user", userSource, "owner");
+		const messageSeq = h.store.lastSeq("main", "message.user");
+		release.resolve();
+		await recovering;
+		expect(h.store.lastSeq("main", "turn.completed")).toBe(completed);
+		expect(h.store.mainTurn("main")?.source).toEqual({ origin: "user", input_ref: { message_seq: messageSeq } });
+		expect(h.omo.calls.filter((call) => call.type === "prompt" && call.params.sessionId === "main").map((call) => call.params.message))
+			.toEqual(["old-delegation", "new-user"]);
+	} finally {
+		release.resolve();
+		await recovering;
+		h.omo.entriesGate = null;
+	}
+});
+
+test("ready attaches main before a worker with no reports, and worker admission does not block main input", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	await hub.onOmoStatus("disconnected");
+	await h.router.onStatus("disconnected");
+	const { work, command } = h.store.createWork({
+		ownerConv: "main", title: "pending", goal: "verify", cwd: "/work",
+		sessionPath: "/sessions/ready-worker.jsonl", requestKey: "ready-worker",
+		sourceSessionPath: main, payload: { instructions: "wait" },
+	});
+	const mark = h.omo.calls.length;
+	await hub.onOmoStatus("ready");
+	expect(h.omo.calls.slice(mark).find((call) => call.type === "open_session")?.params)
+		.toMatchObject({ sessionPath: main, kind: "interactive", context: { zgw_role: "main" } });
+	const gate = Promise.withResolvers<void>();
+	h.omo.openGate = gate.promise;
+	const workerOpening = h.omo.wait("open_session", h.omo.count("open_session") + 1);
+	const workReady = h.router.onStatus("ready");
+	try {
+		await workerOpening;
+		await hub.sendText("main", "while-worker-opens", userSource, "owner");
+		expect(h.store.mainTurn("main")?.source.origin).toBe("user");
+		expect(h.bound).toEqual([]);
+		expect(h.store.getWorkCommand(command.id)?.delivery).toBe("pending");
+		gate.resolve();
+		await workReady;
+		await h.router.dispatch(work.id);
+		expect(h.bound[0]?.owner).toMatchObject({ conv: "main", scope: `work:${work.id}`, sessionPath: work.sessionPath });
+		expect(h.store.getWorkCommand(command.id)?.delivery).toBe("accepted");
+	} finally {
+		gate.resolve();
+		await workReady;
+	}
+});
+
+test("accepted user intent survives notification admission disconnect and is dispatched once", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	await hub.sendText("main", "old-delegation", userSource, "owner");
+	hub.onEvent({ type: "agent_settled", sessionId: "main" });
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	await hub.rotateSession("main", "manual");
+	const gate = Promise.withResolvers<void>();
+	h.omo.openGate = gate.promise;
+	const opening = h.omo.wait("open_session", h.omo.count("open_session") + 1);
+	await reportThroughRouter(h, work, command, "admission-result");
+	await opening;
+	const accepted = signal(h.events, "main", () => h.mainEvents.some((event) =>
+		event.type === "message.user" && (event.data as { text?: string }).text === "admission-user"));
+	const sending = hub.sendText("main", "admission-user", userSource, "owner");
+	await accepted;
+	const messageSeq = h.store.lastSeq("main", "message.user");
+	try {
+		expect(h.store.pendingMainUsers("main").map((event) => event.seq)).toEqual([messageSeq]);
+		await hub.onOmoStatus("disconnected");
+		await h.router.onStatus("disconnected");
+		gate.resolve();
+		await sending;
+		const reopened = new Store(h.dir);
+		try {
+			expect(reopened.pendingMainUsers("main").map((event) => event.seq)).toEqual([messageSeq]);
+		} finally { reopened.close(); }
+		h.omo.openGate = null;
+		await hub.onOmoStatus("ready");
+		await h.router.onStatus("ready");
+		await hub.notifyWorkUpdates("main");
+		expect(h.store.pendingMainUsers("main")).toEqual([]);
+		expect(h.omo.calls.filter((call) => call.type === "prompt"
+			&& String(call.params.message).endsWith("admission-user"))).toHaveLength(1);
+		expect(h.omo.calls.filter((call) => call.type === "prompt" && call.params.message === "old-delegation")).toHaveLength(1);
+		h.omo.streaming = true;
+		await hub.onOmoStatus("disconnected");
+		await h.router.onStatus("disconnected");
+		await hub.onOmoStatus("ready");
+		expect(h.omo.calls.filter((call) => call.type === "prompt"
+			&& String(call.params.message).endsWith("admission-user"))).toHaveLength(1);
+	} finally {
+		gate.resolve();
+		await sending;
+	}
+});
+
+test("a dispatched user with lost ACK is uncertain, not a definitely-unsent admission retry", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	const ack = Promise.withResolvers<Record<string, unknown>>();
+	h.omo.promptGate = ack.promise;
+	const dispatched = h.omo.wait("prompt");
+	const sending = hub.sendText("main", "uncertain-user", userSource, "owner");
+	await dispatched;
+	try {
+		expect(h.store.pendingMainUsers("main")).toEqual([]);
+		await hub.onOmoStatus("disconnected");
+		ack.resolve({});
+		await sending;
+		h.omo.promptGate = null;
+		await hub.onOmoStatus("ready");
+		expect(h.omo.calls.filter((call) => call.type === "prompt")).toHaveLength(1);
+		expect(h.mainEvents.some((event) => event.type === "notice"
+			&& (event.data as { kind?: string }).kind === "user-input-receipt-unknown")).toBe(true);
+	} finally {
+		ack.resolve({});
+		await sending;
+	}
+});
+
+test("an acknowledged queued notification survives bootstrap settle until exact consumption", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	h.omo.customHistory = false;
+	const injected = h.omo.wait("send_custom_message");
+	const update = await reportThroughRouter(h, work, command, "bootstrap-result");
+	await injected;
+	await hub.notifyWorkUpdates("main");
+	hub.onEvent({ type: "agent_start", sessionId: "main" });
+	await hub.onEvent({ type: "agent_settled", sessionId: "main" });
+	expect(h.store.lastSeq("main", "turn.completed")).toBe(0);
+	expect(h.store.mainTurn("main")?.source.origin).toBe("work_update");
+	expect(h.omo.count("send_custom_message")).toBe(1);
+	hub.onEvent({ type: "agent_start", sessionId: "main" });
+	consumeNotification(h);
+	const published = await h.router.request(h.request("publish", { update_ids: [update.id], text: "native-result" })) as {
+		events: StoredEvent[]; terminate: boolean;
+	};
+	expect(published.terminate).toBe(true);
+	hub.onEvent({ type: "agent_settled", sessionId: "main" });
+	expect(h.mainEvents.filter((event) => event.type === "turn.completed").at(-1)?.data)
+		.toEqual({ status: "completed", report_event_seq: published.events[0]!.seq });
+});
+
+test("missing ACK and missing history reply have a bounded uncertain outcome without late-generation writes", async () => {
+	const h = setup(10, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const replies: Promise<unknown>[] = [];
+	const rpcCommand = h.omo.command.bind(h.omo);
+	h.omo.command = <T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> => {
+		const response = rpcCommand<T>(type, params);
+		if (type === "send_custom_message" || (type === "get_entries" && params.sessionId === "main")) replies.push(response);
+		return response;
+	};
+	h.store.setHandoff("main", "pending-handoff");
+	const ack = Promise.withResolvers<void>();
+	const history = Promise.withResolvers<void>();
+	h.omo.customGate = ack.promise;
+	h.omo.entriesGate = history.promise;
+	const uncertain = signal(h.events, "main", () => h.mainEvents.some((event) =>
+		event.type === "notice" && (event.data as { kind?: string }).kind === "work-input-receipt-unknown"));
+	const injected = h.omo.wait("send_custom_message");
+	// Report verification also reads entries, so hold only main history after the report is accepted.
+	h.omo.entriesGate = null;
+	const update = await reportThroughRouter(h, work, command, "missing-history");
+	h.omo.entriesGate = history.promise;
+	await injected;
+	const flight = hub.notifyWorkUpdates("main");
+	try {
+		await uncertain;
+		await flight;
+		expect(h.store.getWorkUpdate(update.id)?.notifiedSessionPath).toBeNull();
+		expect(h.store.getWorkUpdate(update.id)?.reportedEventSeq).toBeNull();
+		await hub.sendText("main", "responsive-user", userSource, "owner");
+		expect(h.omo.count("send_custom_message")).toBe(1);
+		await hub.onOmoStatus("disconnected");
+		history.resolve();
+		ack.resolve();
+		await Promise.all(replies);
+		expect(h.store.getWorkUpdate(update.id)?.notifiedSessionPath).toBeNull();
+		expect(h.store.getWorkUpdate(update.id)?.reportedEventSeq).toBeNull();
+	} finally {
+		history.resolve();
+		ack.resolve();
+		await flight;
+		await Promise.all(replies);
+	}
 });

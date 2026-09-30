@@ -12,6 +12,22 @@ export interface StoredEvent {
 	ts: string;
 }
 
+export type MainInputSource =
+	| { origin: "user"; input_ref: { message_seq: number } }
+	| { origin: "work_update"; input_ref: { update_ids: string[]; notification_id: string } };
+
+export type MainInput = MainInputSource & {
+	session_path: string;
+	handoff: string | null;
+};
+
+export interface MainTurn {
+	seq: number;
+	source: MainInputSource;
+	inputs: StoredEvent[];
+	reportEventSeq: number | null;
+}
+
 export interface Memo {
 	text: string;
 	width: number | null;
@@ -469,6 +485,71 @@ export class Store {
 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
 	}
 
+	getEvent(seq: number): StoredEvent | null {
+		const row = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [number]>("SELECT * FROM events WHERE seq = ?").get(seq);
+		return row ? { ...row, data: JSON.parse(row.data) } : null;
+	}
+
+	/**
+	 * Input intent is durable before the RPC write, including the interval before agent_start.
+	 * A user steer makes the whole active turn a user turn; an older delegation does not.
+	 */
+	mainTurn(conv: string): MainTurn | null {
+		const completed = this.lastSeq(conv, "turn.completed");
+		const pending = (this.getEvent(completed)?.data as { pending_input_seqs?: number[] } | undefined)?.pending_input_seqs ?? [];
+		const carried = pending.map((seq) => this.getEvent(seq)).filter((event): event is StoredEvent =>
+			event !== null && event.conv === conv && event.type === "main.input");
+		const events = this.eventsAfter(conv, completed);
+		const first = carried[0] ?? events.find((event) => event.type === "main.input" || event.type === "turn.started");
+		if (!first) return null;
+		const inputs = [...carried, ...events.filter((event) => event.type === "main.input")];
+		const sources = [...carried, ...events.filter((event) => event.type === "main.input" || event.type === "turn.started")]
+			.map((event) => event.data as Partial<MainInputSource>);
+		const explicit = [...sources].reverse().find((source) => source.origin === "user")
+			?? sources.find((source) => source.origin === "work_update");
+		const source: MainInputSource = explicit?.origin === "work_update" && explicit.input_ref
+			? { origin: "work_update", input_ref: explicit.input_ref }
+			: {
+				origin: "user",
+				input_ref: explicit?.origin === "user" && explicit.input_ref
+					? explicit.input_ref : { message_seq: this.lastSeq(conv, "message.user") },
+			};
+		const report = events.filter((event) => event.type === "message.final"
+			&& Array.isArray((event.data as { work_update_ids?: unknown }).work_update_ids)).at(-1);
+		return { seq: first.seq, source, inputs, reportEventSeq: report?.seq ?? null };
+	}
+
+	mainInputConsumed(input: StoredEvent): boolean {
+		return this.eventsAfter(input.conv, input.seq).some((event) =>
+			event.type === "main.input.consumed" && (event.data as { input_seq?: number }).input_seq === input.seq);
+	}
+
+	/** Exact custom-message delivery/history proves consumption; a queue ACK alone does not. */
+	consumeMainInput(input: StoredEvent): void {
+		this.db.transaction(() => {
+			this.ackMainInput(input);
+			if (!this.mainInputConsumed(input)) this.appendEvent(input.conv, "main.input.consumed", { input_seq: input.seq });
+		}).immediate();
+	}
+
+	/** Positive RPC receipt or the exact custom-message history entry, never merely agent idle. */
+	ackMainInput(input: StoredEvent): void {
+		this.db.transaction(() => {
+			const data = input.data as MainInput;
+			const acknowledged = this.eventsAfter(input.conv, input.seq).some((event) =>
+				event.type === "main.input.ack" && (event.data as { input_seq?: number }).input_seq === input.seq);
+			if (!acknowledged) this.appendEvent(input.conv, "main.input.ack", { input_seq: input.seq, session_path: data.session_path });
+			if (data.origin === "work_update") {
+				for (const id of data.input_ref.update_ids) this.markWorkUpdateNotified(id, data.session_path);
+			}
+			// A delayed receipt for a replaced main must not consume its successor's handoff.
+			if (data.handoff !== null) {
+				this.db.query("UPDATE conversations SET handoff = NULL WHERE id = ? AND thread_id = ? AND handoff = ?")
+					.run(input.conv, data.session_path, data.handoff);
+			}
+		}).immediate();
+	}
+
 	eventsAfter(conv: string, seq: number, limit = -1): StoredEvent[] {
 		const rows = this.db
 			.query<{ seq: number; conv: string; type: string; data: string; ts: string }, [string, number, number]>(
@@ -517,6 +598,37 @@ export class Store {
 		const ts = new Date().toISOString();
 		const result = this.db.query("INSERT INTO events (conv, type, data, ts) VALUES (?, ?, ?, ?)").run(conv, type, JSON.stringify(data), ts);
 		return { seq: Number(result.lastInsertRowid), conv, type, data, ts };
+	}
+
+	/** Acceptance and definitely-unsent intent precede every session-admission await. */
+	acceptMainUser(conv: string, data: unknown): StoredEvent {
+		return this.db.transaction(() => {
+			const message = this.appendEvent(conv, "message.user", data);
+			this.appendEvent(conv, "main.user.pending", { message_seq: message.seq });
+			return message;
+		}).immediate();
+	}
+
+	mainUserDispatched(conv: string, messageSeq: number): boolean {
+		return this.db.query<{ seq: number }, [string, number]>(
+			"SELECT seq FROM events WHERE conv = ? AND type = 'main.user.dispatched' AND json_extract(data, '$.message_seq') = ? LIMIT 1",
+		).get(conv, messageSeq) !== null;
+	}
+
+	pendingMainUsers(conv: string): StoredEvent[] {
+		const rows = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [string]>(`
+			SELECT message.* FROM events AS message
+			JOIN events AS intent ON intent.conv = message.conv AND intent.type = 'main.user.pending'
+				AND json_extract(intent.data, '$.message_seq') = message.seq
+			WHERE message.conv = ? AND message.type = 'message.user'
+				AND NOT EXISTS (
+					SELECT 1 FROM events AS dispatched
+					WHERE dispatched.conv = message.conv AND dispatched.type = 'main.user.dispatched'
+						AND json_extract(dispatched.data, '$.message_seq') = message.seq
+				)
+			ORDER BY message.seq
+		`).all(conv);
+		return rows.map((row) => ({ ...row, data: JSON.parse(row.data) }));
 	}
 
 	recentEvents(conv: string, limit = 500): StoredEvent[] {
@@ -792,7 +904,7 @@ export class Store {
 				});
 			}
 			if (unreported.length !== updates.length) throw new WorkStoreError("publish_conflict", unreported.map((u) => u.id));
-			const event = this.appendEvent(ownerConv, "message.final", { text });
+			const event = this.appendEvent(ownerConv, "message.final", { text, work_update_ids: updates.map((update) => update.id) });
 			for (const update of updates) this.db.query("UPDATE work_updates SET reported_event_seq = ? WHERE id = ?").run(event.seq, update.id);
 			return [event];
 		}).immediate();

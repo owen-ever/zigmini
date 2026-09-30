@@ -94,7 +94,10 @@ export default function taskControl(pi: ExtensionApi): void {
 				});
 				const result: unknown = await response.json();
 				if (!response.ok) throw new Error(`work_http_${response.status}:${JSON.stringify(result)}`);
-				return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
+				return {
+					content: [{ type: "text", text: JSON.stringify(result) }], details: result,
+					...(operation === "publish" && record(result) && result.terminate === true ? { terminate: true } : {}),
+				};
 			},
 		});
 	}

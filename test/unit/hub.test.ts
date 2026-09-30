@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -111,10 +111,10 @@ describe("Hub (native omo RPC)", () => {
 				permissionPreset: "read-only",
 				retain_on_disconnect: true,
 				kind: "interactive",
-				context: { zgw_conv: "main" },
+				context: { zgw_conv: "main", zgw_role: "main" },
 			},
 		});
-		expect(omo.commands[1]).toEqual({ type: "prompt", params: { sessionId: "rpc-1", message: "안녕" } });
+		expect(omo.commands[1]).toEqual({ type: "prompt", params: { sessionId: "rpc-1", message: "안녕", streamingBehavior: "steer" } });
 		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
 		await hub.sendText("main", "추가 지시", src, "owner");
 		expect(omo.commands.at(-1)).toEqual({ type: "prompt", params: { sessionId: "rpc-1", message: "추가 지시", streamingBehavior: "steer" } });
@@ -175,6 +175,7 @@ describe("Hub (native omo RPC)", () => {
 		const omo = new FakeOmo();
 		const hub = new Hub(store, new DialogGate(60_000), stt, { cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko" }, () => {});
 		hub.attachOmo(omo as unknown as OmoClient);
+		await hub.onOmoStatus("ready");
 		await hub.sendText("main", "오?", src, "owner");
 		expect(omo.commands[0]?.params.sessionPath).toBe("/sessions/zgw-main.jsonl");
 		expect(store.getConversation("main")?.threadId).toBe("/sessions/zgw-main.jsonl");
@@ -597,11 +598,27 @@ describe("Hub ask_user_question whose card never arrives", () => {
 	test("a card that arrives normally cancels the recovery", async () => {
 		const { hub, omo, events } = setup(0);
 		await hub.sendText("main", "질문해 줘", src, "owner");
-		hub.onEvent(ASK);
-		hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", method: "question", id: "q-direct", toolCallId: "call-1", questions: [QUESTION] });
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		expect(omo.commands.filter((c) => c.type === "open_session")).toHaveLength(1);
-		expect(events.filter((e) => e.type === "notice")).toEqual([]);
+		const timers = new Map<ReturnType<typeof setTimeout>, () => void>();
+		let serial = 0;
+		const schedule = spyOn(globalThis, "setTimeout").mockImplementation(((callback: () => void) => {
+			const id = ++serial as unknown as ReturnType<typeof setTimeout>;
+			timers.set(id, callback);
+			return id;
+		}) as typeof setTimeout);
+		const cancel = spyOn(globalThis, "clearTimeout").mockImplementation((id) => {
+			timers.delete(id as ReturnType<typeof setTimeout>);
+		});
+		try {
+			hub.onEvent(ASK);
+			hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", method: "question", id: "q-direct", toolCallId: "call-1", questions: [QUESTION] });
+			for (const callback of timers.values()) callback();
+			expect(omo.commands.filter((c) => c.type === "open_session")).toHaveLength(1);
+			expect(events.filter((e) => e.type === "notice")).toEqual([]);
+			expect(hub.answerAction({ actionId: "q-direct", cancel: true })).toBe(true);
+		} finally {
+			schedule.mockRestore();
+			cancel.mockRestore();
+		}
 	});
 });
 
@@ -642,6 +659,7 @@ describe("Hub session rotation", () => {
 		const { hub, omo, store, events, dir, answer, prompts } = rotating();
 		await hub.sendText("main", "안녕", src, "owner");
 		answer("반가워요");
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		const before = store.getConversation("main")?.threadId;
 		await hub.rotateSession("main", "manual");
 		const after = store.getConversation("main")?.threadId ?? "";
@@ -701,8 +719,9 @@ describe("Hub session rotation", () => {
 	test("a session file over the size limit is replaced before the next prompt", async () => {
 		const { hub, omo, store, prompts } = rotating({ bytes: 9 * 1024 * 1024 });
 		await hub.sendText("main", "첫 메시지", src, "owner");
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		await hub.sendText("main", "두 번째", src, "owner");
-		expect(omo.commands.map((c) => c.type)).toEqual(["open_session", "prompt", "close_session", "open_session", "prompt"]);
+		expect(omo.commands.filter((c) => c.type !== "get_entries").map((c) => c.type)).toEqual(["open_session", "prompt", "close_session", "open_session", "prompt"]);
 		expect(store.getConversation("main")?.threadId).toMatch(NEW_PATH);
 		expect(prompts()[1]).toContain("세션 기록이 너무 커짐");
 	});
@@ -711,6 +730,7 @@ describe("Hub session rotation", () => {
 		let offset = 0;
 		const { hub, omo, store } = rotating({ offsetMs: () => offset });
 		await hub.sendText("main", "오늘 할 일", src, "owner");
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		offset = 5 * HOUR;
 		await hub.sweepSessions();
 		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);

@@ -180,7 +180,11 @@ export class WorkRouter {
 			const fresh = p.update_ids.some((id) => this.store.getWorkUpdate(id)?.reportedEventSeq === null);
 			const events = this.store.publishWorkUpdates(owner.conv, p.update_ids, required(p.text));
 			if (fresh) for (const event of events) this.options.onPublished(event);
-			return { events };
+			const turn = this.store.mainTurn(owner.conv);
+			return {
+				events,
+				terminate: turn?.source.origin === "work_update" && turn.inputs.some((input) => this.store.mainInputConsumed(input)),
+			};
 		}
 		const work = this.work(required(p.work_id));
 		if (work.ownerConv !== owner.conv) throw new RoutingError("work_owner_mismatch", 403);
