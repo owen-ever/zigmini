@@ -81,7 +81,7 @@ function durableReadiness(ctx: ContinuityContext): string | null {
 		for (const phase of todo.phases) {
 			if (!record(phase) || typeof phase.name !== "string" || !Array.isArray(phase.tasks)) return "todo_state_unknown";
 			for (const task of phase.tasks) {
-				if (!record(task) || typeof task.content !== "string" || !["completed", "abandoned"].includes(String(task.status))) return "unfinished_todo";
+				if (!record(task) || typeof task.content !== "string" || (task.status !== "completed" && task.status !== "abandoned")) return "unfinished_todo";
 			}
 		}
 	}

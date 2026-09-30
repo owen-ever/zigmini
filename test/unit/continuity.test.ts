@@ -79,6 +79,15 @@ test.each(["custom", "todo", "todowrite"])("missing %s todo payload never clears
 	f.branch.push({ id: "cleared", type: "custom", customType: "senpi.todo-state", data: { schema: "v2", phases: [] } });
 	expect(f.ready()).toMatchObject({ status: "ready" });
 });
+test.each([{ status: ["completed"] }, { status: ["abandoned"] }])("noncanonical todo status %j never permits retirement", ({ status }) => {
+	const f = fixture();
+	f.wake("senpi-task", 0);
+	f.branch.push({ id: "pending", type: "custom", customType: "senpi.todo-state",
+		data: { schema: "v2", phases: [{ name: "Fixture", tasks: [{ content: "Native work", status: "in_progress" }] }] } });
+	f.branch.push({ id: "malformed", type: "custom", customType: "senpi.todo-state",
+		data: { schema: "v2", phases: [{ name: "Fixture", tasks: [{ content: "Native work", status }] }] } });
+	expect(f.ready()).toMatchObject({ reason: "unfinished_todo" });
+});
 test("completed synchronous tools permit idle while async executor history remains unverified", () => {
 	const f = fixture();
 	f.wake("senpi-task", 0);
