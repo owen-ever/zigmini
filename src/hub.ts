@@ -1,4 +1,4 @@
-import type { DialogAnswer, DialogGate, DialogMethod, DialogResolution } from "./approvals.ts";
+import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, type DialogRequest, type DialogResolution } from "./approvals.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { type OmoClient, OmoCommandError, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { type ActionAnswerData, type ConversationInfo, type Envelope, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
@@ -107,7 +107,7 @@ interface QuestionItem {
 }
 
 /** omo's `extension_ui_request{method:"question"}` frame (ask_user_question), also listed in open_session `state.pendingQuestions`. */
-interface QuestionFrame {
+export interface ScopedQuestionFrame {
 	id: string;
 	toolCallId?: string;
 	questions: QuestionItem[];
@@ -117,7 +117,11 @@ interface QuestionFrame {
 
 interface QuestionCard {
 	actionId: string;
+	scope: string;
 	conv: string;
+	targetSessionPath: string;
+	sourceRequestId: string;
+	legacyActionId: string;
 	method: "question";
 	permission: false;
 	title: string;
@@ -126,6 +130,13 @@ interface QuestionCard {
 	questions: QuestionItem[];
 	createdAt: number;
 	deadlineAt: number;
+}
+
+export interface ScopedUiOwner {
+	readonly conv: string;
+	readonly scope: string;
+	readonly sessionId: string;
+	readonly sessionPath: string;
 }
 
 const QUESTION_OUTCOME_BY: Record<string, "user" | "timeout" | "cancelled"> = { answered: "user", "comment-submitted": "user", timed_out: "timeout", cancelled: "cancelled" };
@@ -174,8 +185,11 @@ export function modelOptions(models: OmoModel[]): ModelChoice[] {
 export class Hub {
 	private readonly runtime = new Map<string, ConvRuntime>();
 	private readonly sessionToConv = new Map<string, string>();
-	/** Open ask_user_question cards by omo question id (also the card's actionId). omo owns their lifetime. */
+	/** Open ask_user_question cards by scope-qualified gateway action ID. omo owns their lifetime. */
 	private readonly questions = new Map<string, QuestionCard>();
+	private readonly legacyQuestionHistoryAliases = new Map<string, string>();
+	private readonly uiOwners = new Map<string, ScopedUiOwner>();
+	private readonly uiSessionScopes = new Map<string, string>();
 	/** ask_user_question calls whose card has not reached this connection yet, by tool call id. */
 	private readonly askWatches = new Map<string, { conv: string; timer: ReturnType<typeof setTimeout> }>();
 	private omoStatus: OmoStatus = "disconnected";
@@ -281,13 +295,19 @@ export class Hub {
 		this.omoStatus = status;
 		if (status !== "ready") {
 			this.sessionToConv.clear();
-			// Questions survive in omo; open_session replays the ones still pending (syncQuestions).
-			this.questions.clear();
+			this.uiOwners.clear();
+			this.uiSessionScopes.clear();
 			for (const [conv, rt] of this.runtime) {
 				rt.sessionId = null;
 				rt.opening = null;
 				rt.running = false;
-				this.dialogs.cancelConversation(conv, "omo 연결이 끊겼습니다.");
+				const scope = this.conversationScope(conv);
+				this.dialogs.cancelScope(scope, "omo 연결이 끊겼습니다.");
+				for (const [id, card] of this.questions) {
+					if (card.scope !== scope) continue;
+					this.questions.delete(id);
+					this.legacyQuestionHistoryAliases.delete(id);
+				}
 			}
 		}
 		this.emit("*", "omo.status", { status, detail: detail ?? null }, false);
@@ -303,7 +323,7 @@ export class Hub {
 		for (const conv of this.store.listConversations()) {
 			try {
 				if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(conv);
-				else if (this.openQuestionCards(conv.id).size > 0) await this.ensureSession(conv);
+				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(conv);
 			} catch (error) {
 				this.emit(conv.id, "error", { message: `이전 작업 복구 실패: ${errorMessage(error)}` });
 			}
@@ -351,18 +371,22 @@ export class Hub {
 		const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}-${fileStamp(this.now())}.jsonl`;
 		const handoff = this.buildHandoff(convId, reason, from);
 		const oldSession = rt.sessionId;
+		const oldOwner = oldSession ? this.ownerForConversation(convId, oldSession) : null;
+		const scope = this.conversationScope(convId);
+		this.dialogs.cancelScope(scope, "omo 세션을 새로 시작했습니다.");
+		if (oldOwner) this.syncScopedQuestions(oldOwner, []);
 		rt.sessionId = null;
 		rt.itemId = null;
 		rt.itemText = "";
 		this.unwatchConversation(convId);
-		this.dialogs.cancelConversation(convId, "omo 세션을 새로 시작했습니다.");
-		for (const [id, card] of this.questions) if (card.conv === convId) this.questions.delete(id);
-		if (oldSession) this.sessionToConv.delete(oldSession);
+		if (oldSession) {
+			this.sessionToConv.delete(oldSession);
+			if (oldOwner) this.releaseScopedUiOwner(oldOwner);
+		}
 		if (this.omoStatus === "ready") {
 			await this.closeOldSession(oldSession, from).catch((error) => console.error(`close_session failed (${convId}): ${errorMessage(error)}`));
 		}
 		this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), handoff);
-		this.syncQuestions(convId, []);
 		this.emit(convId, "conversation.thread", { threadId: to });
 		this.emit(convId, "session.rotated", { reason, from, to });
 		this.emit(convId, "notice", {
@@ -409,7 +433,8 @@ export class Hub {
 		if (!conv.threadId?.startsWith("/")) return null;
 		const rt = this.rt(conv.id);
 		if (rt.running || rt.opening || this.hasUnfinishedTurn(conv.id)) return null;
-		if (this.dialogs.list(conv.id).length > 0 || [...this.questions.values()].some((q) => q.conv === conv.id)) return null;
+		const scope = this.conversationScope(conv.id);
+		if (this.dialogs.listScope(scope).length > 0 || [...this.questions.values()].some((q) => q.scope === scope)) return null;
 		const bytes = (this.options.sessionBytes ?? fileBytes)(conv.threadId);
 		if (bytes !== null && bytes >= (this.options.rotation?.maxBytes ?? ROTATE_MAX_BYTES)) return "size";
 		const now = this.now();
@@ -505,7 +530,7 @@ export class Hub {
 		const rt = this.rt(convId);
 		if (!rt.sessionId || !rt.running) return;
 		await this.requireOmo().command("abort", { sessionId: rt.sessionId });
-		this.dialogs.cancelConversation(convId, "사용자가 작업을 중단했습니다.");
+		this.dialogs.cancelScope(this.conversationScope(convId), "사용자가 작업을 중단했습니다.");
 	}
 
 	/** omo's slash commands and skills for the conversation's session, trimmed to what the input menu shows. */
@@ -518,24 +543,29 @@ export class Hub {
 	}
 
 	answerAction(data: ActionAnswerData): boolean {
-		const question = this.questions.get(data.actionId);
-		if (question) return this.answerQuestion(question, data);
+		const pending = this.resolvePendingAction(data.actionId);
+		if (!pending) return false;
+		if (pending.question) return this.answerQuestion(pending.question, data);
+		const request = pending.dialog;
+		if (!request || !this.currentScopedUiOwner(request.scope, request.targetSessionPath)) return false;
 		let answer: DialogAnswer;
 		if (data.cancel) answer = { kind: "cancel", reason: null };
 		else if (typeof data.confirmed === "boolean") answer = { kind: "confirm", confirmed: data.confirmed };
 		else if (typeof data.value === "string") answer = { kind: "value", value: data.value };
 		else return false;
-		return this.dialogs.answer(data.actionId, answer);
+		return this.dialogs.answer(request.actionId, answer);
 	}
 
 	onEvent(event: OmoEvent): void {
-		if (event.type === "question_resolved") {
-			this.resolveQuestion(event);
-			return;
-		}
 		const sessionId = typeof event.sessionId === "string" ? event.sessionId : null;
 		const conv = sessionId ? this.sessionToConv.get(sessionId) : undefined;
 		if (!conv || !sessionId) return;
+		const owner = this.ownerForConversation(conv, sessionId);
+		if (!owner) return;
+		if (event.type === "question_resolved") {
+			this.handleScopedQuestionResolution(owner, event);
+			return;
+		}
 		const rt = this.rt(conv);
 		switch (event.type) {
 			case "agent_start":
@@ -607,7 +637,7 @@ export class Hub {
 			case "agent_settled":
 				rt.running = false;
 				this.unwatchConversation(conv);
-				this.dialogs.cancelConversation(conv, "작업이 끝났습니다.");
+				this.dialogs.cancelScope(owner.scope, "작업이 끝났습니다.");
 				this.emit(conv, "turn.completed", { status: "completed" });
 				if (rt.overflowRetry) {
 					const body = rt.overflowRetry;
@@ -618,11 +648,12 @@ export class Hub {
 				void this.saveCursor(conv, sessionId);
 				return;
 			case "extension_ui_request":
-				this.onUiRequest(conv, sessionId, event);
+				this.handleScopedUiRequest(owner, event);
 				return;
 			case "session_closed":
 			case "session_parked":
 				this.sessionToConv.delete(sessionId);
+				this.releaseScopedUiOwner(owner);
 				rt.sessionId = null;
 				rt.running = false;
 				return;
@@ -631,58 +662,71 @@ export class Hub {
 		}
 	}
 
-	private onUiRequest(conv: string, sessionId: string, event: OmoEvent): void {
+	handleScopedUiRequest(owner: ScopedUiOwner, event: OmoEvent): void {
+		if (event.sessionId !== owner.sessionId) return;
+		if (!this.isCurrentScopedUiOwner(owner)) return;
 		const method = event.method as string;
 		const requestId = String(event.id);
 		if (method === "notify") {
-			this.emit(conv, "notice", { message: event.message, level: event.notifyType ?? "info" });
+			this.emit(owner.conv, "notice", { message: event.message, level: event.notifyType ?? "info" });
 			return;
 		}
 		if (method === "question") {
-			this.unwatchConversation(conv);
-			this.openQuestion(conv, event as unknown as QuestionFrame);
+			if (owner.scope === this.conversationScope(owner.conv)) this.unwatchConversation(owner.conv);
+			this.openQuestion(owner, event as unknown as ScopedQuestionFrame);
 			return;
 		}
 		if (!DIALOG_METHODS.has(method as DialogMethod)) return;
-		this.unwatchConversation(conv);
+		if (owner.scope === this.conversationScope(owner.conv)) this.unwatchConversation(owner.conv);
 		const rawTitle = typeof event.title === "string" ? event.title : "";
 		const permission = method === "select" && rawTitle.startsWith(PERMISSION_PREFIX);
 		const [firstLine, ...rest] = rawTitle.split("\n");
 		const detailParts = [rest.join("\n").trim(), typeof event.message === "string" ? event.message : "", typeof event.prefill === "string" ? event.prefill : ""];
-		const actionId = this.nextId("a");
+		const actionId = scopedActionId(owner.scope, requestId);
+		if (this.dialogs.getExact(actionId) || this.questions.has(actionId)) return;
 		const request = this.dialogs.open(
 			{
 				actionId,
-				conv,
+				scope: owner.scope,
+				conv: owner.conv,
+				targetSessionPath: owner.sessionPath,
+				sourceRequestId: requestId,
+				legacyActionIds: [requestId],
 				method: method as DialogMethod,
 				permission,
 				title: permission ? `권한 요청: ${firstLine?.slice(PERMISSION_PREFIX.length).trim() ?? ""}` : (firstLine ?? ""),
 				detail: detailParts.filter(Boolean).join("\n\n"),
 				options: Array.isArray(event.options) ? (event.options as unknown[]).map(String) : [],
 			},
-			(resolution) => this.onDialogResolved(sessionId, requestId, conv, resolution),
+			(resolution) => this.onDialogResolved(owner, requestId, resolution),
 		);
-		this.emit(conv, "action.request", request);
+		this.emit(owner.conv, "action.request", request);
 	}
 
-	private onDialogResolved(sessionId: string, requestId: string, conv: string, resolution: DialogResolution): void {
-		if (resolution.by !== "cancelled" || this.sessionToConv.has(sessionId)) {
-			const base = { type: "extension_ui_response", id: requestId, sessionId };
+	private onDialogResolved(owner: ScopedUiOwner, sourceRequestId: string, resolution: DialogResolution): void {
+		const current = this.currentScopedUiOwner(owner.scope, owner.sessionPath);
+		if (current) {
+			const base = { type: "extension_ui_response", id: sourceRequestId, sessionId: current.sessionId };
 			const a = resolution.answer;
 			if (a.kind === "value") this.omo?.send({ ...base, value: a.value });
 			else if (a.kind === "confirm") this.omo?.send({ ...base, confirmed: a.confirmed });
 			else this.omo?.send({ ...base, cancelled: true });
 		}
-		this.emit(conv, "action.resolved", resolution);
+		this.emit(owner.conv, "action.resolved", resolution);
 	}
 
 	/** Shows an ask_user_question card once; a replay of a card already in the conversation history only re-arms it. */
-	private openQuestion(conv: string, frame: QuestionFrame): void {
-		if (this.questions.has(frame.id)) return;
+	private openQuestion(owner: ScopedUiOwner, frame: ScopedQuestionFrame): void {
+		const actionId = scopedActionId(owner.scope, frame.id);
+		if (this.questions.has(actionId) || this.dialogs.getExact(actionId)) return;
 		const now = Date.now();
 		const card: QuestionCard = {
-			actionId: frame.id,
-			conv,
+			actionId,
+			scope: owner.scope,
+			conv: owner.conv,
+			targetSessionPath: owner.sessionPath,
+			sourceRequestId: frame.id,
+			legacyActionId: frame.id,
 			method: "question",
 			permission: false,
 			title: frame.questions.map((q) => q.header || q.question).join(" · "),
@@ -692,53 +736,125 @@ export class Hub {
 			createdAt: frame.askedAtMs ?? now,
 			deadlineAt: frame.deadlineAtMs ?? now,
 		};
-		this.questions.set(frame.id, card);
-		if (!this.openQuestionCards(conv).has(frame.id)) this.emit(conv, "action.request", card);
+		this.questions.set(actionId, card);
+		const open = this.openQuestionCards(owner.conv, owner.scope);
+		if (open.has(frame.id)) this.legacyQuestionHistoryAliases.set(actionId, frame.id);
+		if (!open.has(actionId) && !open.has(frame.id)) this.emit(owner.conv, "action.request", card);
 	}
 
 	private answerQuestion(card: QuestionCard, data: ActionAnswerData): boolean {
-		const sessionId = this.rt(card.conv).sessionId;
-		if (!sessionId || !this.omo) return false;
-		const base = { type: "extension_ui_response", id: card.actionId, sessionId };
+		const owner = this.currentScopedUiOwner(card.scope, card.targetSessionPath);
+		if (!owner || !this.omo) return false;
+		const base = { type: "extension_ui_response", id: card.sourceRequestId, sessionId: owner.sessionId };
 		if (data.cancel) this.omo.send({ ...base, cancelled: true });
 		else if (data.answers) this.omo.send({ ...base, answers: data.answers, comment: data.comment ?? "" });
 		else return false;
 		return true;
 	}
 
-	private resolveQuestion(event: OmoEvent): void {
-		const id = String(event.id);
-		const card = this.questions.get(id);
+	handleScopedQuestionResolution(owner: ScopedUiOwner, event: OmoEvent): void {
+		const current = this.currentScopedUiOwner(owner.scope, owner.sessionPath);
+		if (!current || current.sessionId !== owner.sessionId || event.sessionId !== owner.sessionId) return;
+		const actionId = scopedActionId(owner.scope, String(event.id));
+		const card = this.questions.get(actionId);
 		if (!card) return;
-		this.questions.delete(id);
+		this.questions.delete(actionId);
+		const historyActionId = this.legacyQuestionHistoryAliases.get(actionId) ?? actionId;
+		this.legacyQuestionHistoryAliases.delete(actionId);
 		const outcome = String(event.outcome);
 		this.emit(card.conv, "action.resolved", {
-			actionId: id,
+			actionId: historyActionId,
 			answer: { kind: "question", outcome, answers: event.answers ?? {}, comment: event.comment ?? "" },
 			by: QUESTION_OUTCOME_BY[outcome] ?? "user",
 		});
 	}
 
 	/** After (re)attaching: re-arm the questions omo still waits on, and close history cards omo no longer has. */
-	private syncQuestions(conv: string, pending: QuestionFrame[]): void {
-		for (const frame of pending) this.openQuestion(conv, frame);
-		const live = new Set(pending.map((f) => f.id));
-		for (const id of this.openQuestionCards(conv)) {
+	syncScopedQuestions(owner: ScopedUiOwner, pending: ScopedQuestionFrame[]): void {
+		if (!this.isCurrentScopedUiOwner(owner)) return;
+		for (const frame of pending) this.openQuestion(owner, frame);
+		const live = new Set(pending.flatMap((frame) => [frame.id, scopedActionId(owner.scope, frame.id)]));
+		for (const [id, card] of [...this.questions]) {
+			if (card.scope !== owner.scope || live.has(id)) continue;
+			this.questions.delete(id);
+			const historyActionId = this.legacyQuestionHistoryAliases.get(id) ?? id;
+			this.legacyQuestionHistoryAliases.delete(id);
+			this.emit(owner.conv, "action.resolved", { actionId: historyActionId, answer: { kind: "cancel", reason: "게이트웨이가 꺼져 있던 동안 끝난 질문입니다." }, by: "cancelled" });
+		}
+		for (const id of this.openQuestionCards(owner.conv, owner.scope)) {
 			if (live.has(id)) continue;
-			this.emit(conv, "action.resolved", { actionId: id, answer: { kind: "cancel", reason: "게이트웨이가 꺼져 있던 동안 끝난 질문입니다." }, by: "cancelled" });
+			this.emit(owner.conv, "action.resolved", { actionId: id, answer: { kind: "cancel", reason: "게이트웨이가 꺼져 있던 동안 끝난 질문입니다." }, by: "cancelled" });
 		}
 	}
 
 	/** ids of question cards in the conversation history that have no action.resolved yet. */
-	private openQuestionCards(conv: string): Set<string> {
+	private openQuestionCards(conv: string, scope: string): Set<string> {
 		const open = new Set<string>();
 		for (const e of this.store.recentEvents(conv)) {
-			const data = e.data as { actionId?: string; method?: string };
+			const data = e.data as { actionId?: string; method?: string; scope?: string };
 			if (!data.actionId) continue;
-			if (e.type === "action.request" && data.method === "question") open.add(data.actionId);
+			if (e.type === "action.request" && data.method === "question" && (data.scope ?? this.conversationScope(conv)) === scope) open.add(data.actionId);
 			else if (e.type === "action.resolved") open.delete(data.actionId);
 		}
 		return open;
+	}
+
+	private resolvePendingAction(actionId: string): { question: QuestionCard | null; dialog: DialogRequest | null } | null {
+		const exactQuestion = this.questions.get(actionId) ?? null;
+		const exactDialog = this.dialogs.getExact(actionId);
+		if (exactQuestion || exactDialog) {
+			return exactQuestion && exactDialog ? null : { question: exactQuestion, dialog: exactDialog };
+		}
+		const questions = [...this.questions.values()].filter((card) => card.legacyActionId === actionId);
+		const dialogs = this.dialogs.findLegacy(actionId);
+		if (questions.length + dialogs.length !== 1) return null;
+		return { question: questions[0] ?? null, dialog: dialogs[0] ?? null };
+	}
+
+	/**
+	 * Trusted attachment boundary. WorkRouter must call this only after the current open_session/reattach
+	 * command has acknowledged this exact session ID and persistent session path. UI events and pending
+	 * question synchronization never create authority themselves.
+	 */
+	bindScopedUiOwner(owner: ScopedUiOwner): boolean {
+		if (this.omoStatus !== "ready" || !this.omo) return false;
+		const previous = this.uiOwners.get(owner.scope);
+		const sessionScope = this.uiSessionScopes.get(owner.sessionId);
+		if (sessionScope && sessionScope !== owner.scope) return false;
+		if (previous && previous.sessionId !== owner.sessionId && this.uiSessionScopes.get(previous.sessionId) === owner.scope) {
+			this.uiSessionScopes.delete(previous.sessionId);
+		}
+		this.uiOwners.set(owner.scope, owner);
+		this.uiSessionScopes.set(owner.sessionId, owner.scope);
+		return true;
+	}
+
+	private isCurrentScopedUiOwner(owner: ScopedUiOwner): boolean {
+		const current = this.uiOwners.get(owner.scope);
+		return this.omoStatus === "ready" && current?.sessionId === owner.sessionId && current.sessionPath === owner.sessionPath && current.conv === owner.conv;
+	}
+
+	releaseScopedUiOwner(owner: ScopedUiOwner): void {
+		const current = this.uiOwners.get(owner.scope);
+		if (!current || current.sessionId !== owner.sessionId || current.sessionPath !== owner.sessionPath) return;
+		this.uiOwners.delete(owner.scope);
+		if (this.uiSessionScopes.get(owner.sessionId) === owner.scope) this.uiSessionScopes.delete(owner.sessionId);
+	}
+
+	private currentScopedUiOwner(scope: string, sessionPath: string): ScopedUiOwner | null {
+		if (this.omoStatus !== "ready") return null;
+		const owner = this.uiOwners.get(scope);
+		return owner?.sessionPath === sessionPath ? owner : null;
+	}
+
+	private conversationScope(conv: string): string {
+		return `conv:${conv}`;
+	}
+
+	private ownerForConversation(conv: string, sessionId: string): ScopedUiOwner | null {
+		const sessionPath = this.store.getConversation(conv)?.threadId;
+		if (!sessionPath?.startsWith("/")) return null;
+		return { conv, scope: this.conversationScope(conv), sessionId, sessionPath };
 	}
 
 	private async recoverConversation(conv: ConversationInfo): Promise<void> {
@@ -832,7 +948,7 @@ export class Hub {
 	private openSession(conv: ConversationInfo) {
 		const storedPath = conv.threadId?.startsWith("/") ? conv.threadId : null;
 		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
-		const opened = this.requireOmo().command<{ sessionId: string; state?: { isStreaming?: boolean; pendingQuestions?: QuestionFrame[] } }>("open_session", {
+		const opened = this.requireOmo().command<{ sessionId: string; state?: { isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[] } }>("open_session", {
 			sessionPath,
 			cwd: this.options.cwd,
 			permissionPreset: this.options.permissionPreset,
@@ -869,9 +985,12 @@ export class Hub {
 		const info = this.store.getConversation(conv);
 		if (info) {
 			try {
-				const { state } = await this.openSession(info).opened;
+				const { sessionPath, opened } = this.openSession(info);
+				const { sessionId, state } = await opened;
 				const pending = state?.pendingQuestions ?? [];
-				for (const frame of pending) this.openQuestion(conv, frame);
+				const owner = { conv, scope: this.conversationScope(conv), sessionId, sessionPath };
+				if (!this.bindScopedUiOwner(owner)) return;
+				for (const frame of pending) this.openQuestion(owner, frame);
 				if (pending.some((f) => f.toolCallId === toolCallId || f.toolCallId === undefined)) return;
 			} catch (error) {
 				console.error(`question recovery failed (${conv}): ${errorMessage(error)}`);
@@ -904,7 +1023,9 @@ export class Hub {
 					if (!this.store.getSessionMeta(conv.id).startedAt) this.store.setSessionStarted(conv.id, new Date(this.now()).toISOString());
 					this.emit(conv.id, "conversation.thread", { threadId: sessionPath });
 				}
-				this.syncQuestions(conv.id, data.state?.pendingQuestions ?? []);
+				const owner = { conv: conv.id, scope: this.conversationScope(conv.id), sessionId: data.sessionId, sessionPath };
+				if (!this.bindScopedUiOwner(owner)) throw new Error("omo_owner_not_ready");
+				this.syncScopedQuestions(owner, data.state?.pendingQuestions ?? []);
 				return { sessionId: data.sessionId, streaming: data.state?.isStreaming === true };
 			})
 			.finally(() => {

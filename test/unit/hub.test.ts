@@ -2,10 +2,10 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DialogGate } from "../../src/approvals.ts";
+import { DialogGate, scopedActionId } from "../../src/approvals.ts";
 import type { SttProvider } from "../../src/adapters/voice/stt.ts";
 import { Hub } from "../../src/hub.ts";
-import type { OmoClient } from "../../src/omo/client.ts";
+import { OmoClient } from "../../src/omo/client.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { Store } from "../../src/store.ts";
 import { TranscriptLog } from "../../src/transcript.ts";
@@ -246,15 +246,214 @@ describe("Hub (native omo RPC)", () => {
 		hub.onEvent(frame);
 		hub.onEvent(frame);
 		const cards = events.filter((e) => e.type === "action.request");
-		expect(cards.map((e) => e.data)).toEqual([expect.objectContaining({ actionId: "q-1", method: "question", questions: [QUESTION], deadlineAt: 2 })]);
+		expect(cards.map((e) => e.data)).toEqual([expect.objectContaining({ actionId: scopedActionId("conv:main", "q-1"), sourceRequestId: "q-1", method: "question", questions: [QUESTION], deadlineAt: 2 })]);
 		expect((hub.snapshot().approvals as unknown[]).length).toBe(1);
 		const answers = { db: { selected: ["SQLite", "Postgres"] } };
-		expect(hub.answerAction({ actionId: "q-1", answers, comment: "둘 다" })).toBe(true);
+		expect(hub.answerAction({ actionId: scopedActionId("conv:main", "q-1"), answers, comment: "둘 다" })).toBe(true);
 		expect(omo.sent).toEqual([{ type: "extension_ui_response", id: "q-1", sessionId: "rpc-1", answers, comment: "둘 다" }]);
 		hub.onEvent({ type: "question_resolved", sessionId: "rpc-1", id: "q-1", outcome: "answered", answers, comment: "둘 다" });
-		expect(events.at(-1)).toMatchObject({ type: "action.resolved", data: { actionId: "q-1", by: "user", answer: { kind: "question", answers } } });
+		expect(events.at(-1)).toMatchObject({ type: "action.resolved", data: { actionId: scopedActionId("conv:main", "q-1"), by: "user", answer: { kind: "question", answers } } });
 		expect(hub.snapshot().approvals).toEqual([]);
 		expect(hub.answerAction({ actionId: "q-1", cancel: true })).toBe(false);
+	});
+
+	test("main and worker questions displayed in one conversation keep independent identities and answer routes", async () => {
+		const { hub, omo, events } = setup();
+		await hub.sendText("main", "q", src, "owner");
+		const worker = { conv: "main", scope: "work:w1", sessionId: "rpc-worker", sessionPath: "/sessions/work-w1.jsonl" };
+		expect(hub.bindScopedUiOwner(worker)).toBe(true);
+		hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", id: "shared", method: "question", questions: [QUESTION] });
+		hub.handleScopedUiRequest(worker, { type: "extension_ui_request", sessionId: "rpc-worker", id: "shared", method: "question", questions: [QUESTION] });
+
+		const mainId = scopedActionId("conv:main", "shared");
+		const workerId = scopedActionId("work:w1", "shared");
+		expect(events.filter((event) => event.type === "action.request").map((event) => (event.data as { actionId: string }).actionId)).toEqual([mainId, workerId]);
+		expect(hub.answerAction({ actionId: "shared", answers: { db: { selected: ["SQLite"] } } })).toBe(false);
+		expect(hub.answerAction({ actionId: workerId, answers: { db: { selected: ["Postgres"] } } })).toBe(true);
+		expect(hub.answerAction({ actionId: mainId, answers: { db: { selected: ["SQLite"] } } })).toBe(true);
+		expect(omo.sent).toEqual([
+			{ type: "extension_ui_response", id: "shared", sessionId: "rpc-worker", answers: { db: { selected: ["Postgres"] } }, comment: "" },
+			{ type: "extension_ui_response", id: "shared", sessionId: "rpc-1", answers: { db: { selected: ["SQLite"] } }, comment: "" },
+		]);
+
+		hub.handleScopedQuestionResolution(worker, { type: "question_resolved", sessionId: "rpc-worker", id: "shared", outcome: "answered", answers: { db: { selected: ["Postgres"] } } });
+		hub.onEvent({ type: "question_resolved", sessionId: "rpc-1", id: "shared", outcome: "answered", answers: { db: { selected: ["SQLite"] } } });
+		expect(events.filter((event) => event.type === "action.resolved").map((event) => (event.data as { actionId: string }).actionId)).toEqual([workerId, mainId]);
+	});
+
+	test("main settle, interrupt, and rotation leave worker-owned UI requests answerable", async () => {
+		const { hub, omo } = setup();
+		await hub.sendText("main", "q", src, "owner");
+		const worker = { conv: "main", scope: "work:w1", sessionId: "rpc-worker", sessionPath: "/sessions/work-w1.jsonl" };
+		expect(hub.bindScopedUiOwner(worker)).toBe(true);
+		hub.handleScopedUiRequest(worker, { type: "extension_ui_request", sessionId: "rpc-worker", id: "worker-select", method: "select", title: "Worker", options: ["A"] });
+		hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", id: "main-select", method: "select", title: "Main", options: ["A"] });
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		expect(hub.answerAction({ actionId: scopedActionId("conv:main", "main-select"), value: "A" })).toBe(false);
+		expect(hub.answerAction({ actionId: scopedActionId("work:w1", "worker-select"), value: "A" })).toBe(true);
+
+		hub.handleScopedUiRequest(worker, { type: "extension_ui_request", sessionId: "rpc-worker", id: "worker-confirm", method: "confirm", title: "Continue?" });
+		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		await hub.interrupt("main");
+		expect(hub.answerAction({ actionId: scopedActionId("work:w1", "worker-confirm"), confirmed: true })).toBe(true);
+
+		hub.handleScopedUiRequest(worker, { type: "extension_ui_request", sessionId: "rpc-worker", id: "worker-question", method: "question", questions: [QUESTION] });
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		await hub.rotateSession("main", "manual");
+		expect(hub.answerAction({ actionId: scopedActionId("work:w1", "worker-question"), answers: { db: { selected: ["SQLite"] } } })).toBe(true);
+		expect(omo.sent.at(-1)).toEqual({
+			type: "extension_ui_response",
+			id: "worker-question",
+			sessionId: "rpc-worker",
+			answers: { db: { selected: ["SQLite"] } },
+			comment: "",
+		});
+	});
+
+	test("disconnect rejects stale worker handles, then replay binds the card to the reconnected owner", async () => {
+		const { hub, omo, events } = setup();
+		const oldOwner = { conv: "main", scope: "work:w1", sessionId: "rpc-worker-old", sessionPath: "/sessions/work-w1.jsonl" };
+		const frame = { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "q-reconnect", method: "question", questions: [QUESTION] };
+		expect(hub.bindScopedUiOwner(oldOwner)).toBe(true);
+		hub.handleScopedUiRequest(oldOwner, frame);
+		hub.onOmoStatus("disconnected");
+		expect(hub.answerAction({ actionId: scopedActionId("work:w1", "q-reconnect"), cancel: true })).toBe(false);
+		await hub.onOmoStatus("ready");
+
+		const currentOwner = { ...oldOwner, sessionId: "rpc-worker-new" };
+		expect(hub.bindScopedUiOwner(currentOwner)).toBe(true);
+		hub.handleScopedUiRequest(currentOwner, { ...frame, sessionId: currentOwner.sessionId });
+		hub.releaseScopedUiOwner(oldOwner);
+		expect(events.filter((event) => event.type === "action.request")).toHaveLength(1);
+		expect(hub.answerAction({ actionId: "q-reconnect", answers: { db: { selected: ["SQLite"] } } })).toBe(true);
+		expect(omo.sent.at(-1)).toEqual({
+			type: "extension_ui_response",
+			id: "q-reconnect",
+			sessionId: "rpc-worker-new",
+			answers: { db: { selected: ["SQLite"] } },
+			comment: "",
+		});
+	});
+
+	test("generic dialogs retain their source IDs, survive owner loss, replay once, and reject stale handles", () => {
+		const { hub, omo, events } = setup();
+		const oldOwner = { conv: "main", scope: "work:w1", sessionId: "rpc-worker-old", sessionPath: "/sessions/work-w1.jsonl" };
+		const select = { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "source-select", method: "select", title: "Choose", options: ["A"] };
+		expect(hub.bindScopedUiOwner(oldOwner)).toBe(true);
+		hub.handleScopedUiRequest(oldOwner, select);
+		hub.releaseScopedUiOwner(oldOwner);
+
+		const selectId = scopedActionId("work:w1", "source-select");
+		expect(hub.answerAction({ actionId: selectId, value: "A" })).toBe(false);
+		expect((hub.snapshot().approvals as { actionId: string }[]).map((card) => card.actionId)).toContain(selectId);
+
+		const currentOwner = { ...oldOwner, sessionId: "rpc-worker-new" };
+		expect(hub.bindScopedUiOwner(currentOwner)).toBe(true);
+		hub.handleScopedUiRequest(currentOwner, { ...select, sessionId: currentOwner.sessionId });
+		hub.handleScopedUiRequest(oldOwner, { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "stale-confirm", method: "confirm", title: "Stale?" });
+		expect(events.filter((event) => event.type === "action.request")).toHaveLength(1);
+		expect(hub.answerAction({ actionId: selectId, value: "A" })).toBe(true);
+		expect(omo.sent.at(-1)).toEqual({ type: "extension_ui_response", id: "source-select", sessionId: "rpc-worker-new", value: "A" });
+
+		const confirm = { type: "extension_ui_request", sessionId: currentOwner.sessionId, id: "source-confirm", method: "confirm", title: "Continue?" };
+		hub.handleScopedUiRequest(currentOwner, confirm);
+		hub.releaseScopedUiOwner(currentOwner);
+		const confirmId = scopedActionId("work:w1", "source-confirm");
+		expect(hub.answerAction({ actionId: confirmId, confirmed: true })).toBe(false);
+		expect((hub.snapshot().approvals as { actionId: string }[]).map((card) => card.actionId)).toContain(confirmId);
+
+		const reconnectedOwner = { ...currentOwner, sessionId: "rpc-worker-reconnected" };
+		expect(hub.bindScopedUiOwner(reconnectedOwner)).toBe(true);
+		hub.handleScopedUiRequest(reconnectedOwner, { ...confirm, sessionId: reconnectedOwner.sessionId });
+		expect(events.filter((event) => event.type === "action.request")).toHaveLength(2);
+		expect(hub.answerAction({ actionId: "source-confirm", confirmed: true })).toBe(true);
+		expect(omo.sent.at(-1)).toEqual({ type: "extension_ui_response", id: "source-confirm", sessionId: "rpc-worker-reconnected", confirmed: true });
+		expect((hub.snapshot().approvals as unknown[])).toEqual([]);
+	});
+
+	test("a raw alias shared by a generic dialog and grouped question is rejected before dispatch", async () => {
+		const { hub, omo } = setup();
+		await hub.sendText("main", "q", src, "owner");
+		const worker = { conv: "main", scope: "work:w1", sessionId: "rpc-worker", sessionPath: "/sessions/work-w1.jsonl" };
+		expect(hub.bindScopedUiOwner(worker)).toBe(true);
+		hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", id: "mixed", method: "confirm", title: "Main confirm" });
+		hub.handleScopedUiRequest(worker, { type: "extension_ui_request", sessionId: worker.sessionId, id: "mixed", method: "question", questions: [QUESTION] });
+
+		expect(hub.answerAction({ actionId: "mixed", cancel: true })).toBe(false);
+		expect(omo.sent).toEqual([]);
+		expect((hub.snapshot().approvals as { actionId: string }[]).map((card) => card.actionId)).toEqual([
+			scopedActionId("conv:main", "mixed"),
+			scopedActionId("work:w1", "mixed"),
+		]);
+		expect(hub.answerAction({ actionId: scopedActionId("conv:main", "mixed"), confirmed: true })).toBe(true);
+		expect(hub.answerAction({ actionId: scopedActionId("work:w1", "mixed"), cancel: true })).toBe(true);
+		expect(omo.sent).toEqual([
+			{ type: "extension_ui_response", id: "mixed", sessionId: "rpc-1", confirmed: true },
+			{ type: "extension_ui_response", id: "mixed", sessionId: "rpc-worker", cancelled: true },
+		]);
+	});
+
+	test("released stale events and pending sync cannot establish authority before a legitimate reattachment", () => {
+		const { hub, omo, events } = setup();
+		const oldOwner = { conv: "main", scope: "work:w1", sessionId: "rpc-worker-old", sessionPath: "/sessions/work-w1.jsonl" };
+		const question = { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "live-question", method: "question", questions: [QUESTION] };
+		expect(hub.bindScopedUiOwner(oldOwner)).toBe(true);
+		hub.handleScopedUiRequest(oldOwner, question);
+		hub.releaseScopedUiOwner(oldOwner);
+
+		hub.handleScopedUiRequest(oldOwner, { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "late-old", method: "confirm", title: "Late" });
+		hub.syncScopedQuestions(oldOwner, []);
+		expect(events.filter((event) => event.type === "action.resolved")).toEqual([]);
+		expect((hub.snapshot().approvals as { actionId: string }[]).map((card) => card.actionId)).toEqual([scopedActionId("work:w1", "live-question")]);
+
+		const currentOwner = { ...oldOwner, sessionId: "rpc-worker-new" };
+		expect(hub.bindScopedUiOwner(currentOwner)).toBe(true);
+		hub.syncScopedQuestions(currentOwner, [{ id: "live-question", questions: [QUESTION] }]);
+		hub.releaseScopedUiOwner(oldOwner);
+		expect(hub.answerAction({ actionId: "live-question", answers: { db: { selected: ["SQLite"] } } })).toBe(true);
+		expect(omo.sent.at(-1)).toEqual({
+			type: "extension_ui_response",
+			id: "live-question",
+			sessionId: "rpc-worker-new",
+			answers: { db: { selected: ["SQLite"] } },
+			comment: "",
+		});
+		hub.handleScopedQuestionResolution(currentOwner, {
+			type: "question_resolved",
+			sessionId: currentOwner.sessionId,
+			id: "live-question",
+			outcome: "answered",
+			answers: { db: { selected: ["SQLite"] } },
+		});
+	});
+
+	test("disconnected events cannot bind an unstarted transport or consume generic cards", async () => {
+		const { hub, omo, events } = setup();
+		const oldOwner = { conv: "main", scope: "work:w1", sessionId: "rpc-worker-old", sessionPath: "/sessions/work-w1.jsonl" };
+		expect(hub.bindScopedUiOwner(oldOwner)).toBe(true);
+		hub.handleScopedUiRequest(oldOwner, { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "live-confirm", method: "confirm", title: "Confirm" });
+		await hub.onOmoStatus("disconnected");
+
+		hub.attachOmo(new OmoClient("ws://127.0.0.1:1", "not-started", { onEvent: (event) => hub.onEvent(event), onStatus: (status) => void hub.onOmoStatus(status) }));
+		expect(hub.bindScopedUiOwner(oldOwner)).toBe(false);
+		hub.handleScopedUiRequest(oldOwner, { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "late-confirm", method: "confirm", title: "Late" });
+		expect(hub.answerAction({ actionId: scopedActionId("work:w1", "live-confirm"), confirmed: true })).toBe(false);
+		expect((hub.snapshot().approvals as { actionId: string }[]).map((card) => card.actionId)).toEqual([scopedActionId("work:w1", "live-confirm")]);
+		expect(events.some((event) => event.type === "action.resolved" && (event.data as { by?: string }).by === "user")).toBe(false);
+
+		hub.attachOmo(omo as unknown as OmoClient);
+		await hub.onOmoStatus("ready");
+		const currentOwner = { ...oldOwner, sessionId: "rpc-worker-new" };
+		expect(hub.bindScopedUiOwner(currentOwner)).toBe(true);
+		hub.handleScopedUiRequest(currentOwner, {
+			type: "extension_ui_request",
+			sessionId: currentOwner.sessionId,
+			id: "live-confirm",
+			method: "confirm",
+			title: "Confirm",
+		});
+		expect(hub.answerAction({ actionId: "live-confirm", confirmed: true })).toBe(true);
+		expect(omo.sent.at(-1)).toEqual({ type: "extension_ui_response", id: "live-confirm", sessionId: "rpc-worker-new", confirmed: true });
 	});
 
 	test("connecting with no unfinished turn opens no session", () => {
@@ -381,7 +580,7 @@ describe("Hub ask_user_question whose card never arrives", () => {
 		omo.pendingQuestions = [{ id: "q-routed", toolCallId: "call-1", questions: [QUESTION] }];
 		const card = next("action.request");
 		hub.onEvent(ASK);
-		expect((await card).data).toMatchObject({ actionId: "q-routed", method: "question" });
+		expect((await card).data).toMatchObject({ actionId: scopedActionId("conv:main", "q-routed"), sourceRequestId: "q-routed", method: "question" });
 		expect(omo.commands.filter((c) => c.type === "open_session")).toHaveLength(2);
 	});
 
