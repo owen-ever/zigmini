@@ -226,10 +226,10 @@ Bun.serve({
 		} else if (newestText.startsWith("ZGW_TEST_MAIN_PING ")) {
 			routedStream = chunk({ role: "assistant", content: newestText.slice("ZGW_TEST_MAIN_PING ".length) }, null) + chunk({}, "stop");
 		} else if (newestText.startsWith("ZGW_TEST_WORK_START ") && !hasCurrentToolResult) {
-			const spec = JSON.parse(newestText.slice("ZGW_TEST_WORK_START ".length)) as { count: number; cwd: string; gate: string };
+			const spec = JSON.parse(newestText.slice("ZGW_TEST_WORK_START ".length)) as { count: number; cwd: string; gate: string; report?: boolean };
 			routedStream = toolStream(Array.from({ length: spec.count }, (_, index) => ({
 				id: `call_work_start_${index}`, name: "zgw_work_start",
-				args: { title: `fixture-${index}`, goal: "routing contract", cwd: spec.cwd, instructions: `fixture:hold:${spec.gate}` },
+				args: { title: `fixture-${index}`, goal: "routing contract", cwd: spec.cwd, instructions: `fixture:${spec.report ? "report" : "hold"}:${spec.gate}` },
 			})));
 		} else if (newestText.startsWith("ZGW_WORK_COMMAND ")) {
 			const command = JSON.parse(newestText.slice("ZGW_WORK_COMMAND ".length)) as {
@@ -258,6 +258,7 @@ Bun.serve({
 				}
 			} else if (!hasCurrentToolResult) {
 			const gateId = /fixture:hold:([A-Za-z0-9_-]+)/.exec(command.payload.instructions ?? "")?.[1];
+			const reportMarker = /^fixture:report:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
 			if (gateId) {
 				const gate = gates.get(gateId);
 				if (!gate) return Response.json({ error: "gate_missing" }, { status: 500 });
@@ -269,7 +270,7 @@ Bun.serve({
 				id: `call_work_report_${command.command_id}`, name: "zgw_work_report",
 				args: {
 					kind: command.kind === "cancel" ? "cancelled" : "completed",
-					command_seq: command.command_seq, summary: "Fixture result",
+					command_seq: command.command_seq, summary: reportMarker ? `ZGW_TEST_REPORT ${reportMarker}` : "Fixture result",
 					details: { fake_model: true, remaining: [] },
 				},
 			}]);
