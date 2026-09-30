@@ -338,7 +338,7 @@ Details: `.omo/evidence/work-routing-confirmation-inbox/task-7/isolated-runtime-
   - Evidence: `task-10/e2e.log`, `task-10/android-live.log`, `task-10/event-order.json`. Commit: Y, `test(gateway): cover concurrent work and inbox recovery`.
   - Final combined acceptance: `f24c120` integrates proven-idle retirement and `10236fa` fixes legitimate large-frame continuity. Parent final native E2E 20 pass, Android live 7 scenarios with no skipped scenario, compiler and backend bundle passed. Independent gate `st_01a0f41c` APPROVE, high confidence, no blockers; fresh 313 units, 11 transport contracts and both Task10 E2Es. Evidence: `task-10/combined-policy/{acceptance,gate-review}.md`. This is not Task11, live cutover, or +3 completion.
 
-- [ ] 11. 운영 가드와 배포 가능한 산출물을 준비한다
+- [x] 11. 운영 가드와 배포 가능한 산출물을 준비한다
   - Recommended task executor category: deep-low - 기존 배포·버전 규칙에 따른 문서와 산출물 검증.
   - What to do / Must NOT do: `src/hub.ts`/`src/work.ts` busy 집계, `src/main.ts` health 연결, `test/unit/work.test.ts`, `host/omo-check/check.ts`의 필요한 계약 테스트, `README.md`, `android/README.md`, `docs/task-routing-design.md`. worker 실행·미확인 중단·unknown은 idle로 보지 않는다. 단순 미답변 decision 자체가 CPU 실행 중인 것처럼 영원히 maintenance를 막지는 않되 native child 생존 여부를 모르면 idle 확정 금지.
   - Active-work protection follow-up: the 04:00 LaunchAgent is temporarily check-only (the `--nightly` auto-apply argument was removed) because legacy `waitIdle()` samples only `health.busy`. Restore the user's nightly auto-apply after verified work-aware restart gating, without changing the production pin during current work. Pending approvals are protected work under the latest user instruction even when CPU-idle. Keep `/session-continuity-protection` safe source behavior or its verified successor across every deployment. Evidence: that worktree's `nightly-check-only-hold.md`, `production-receipt.md` and six-hour checkpoint.
@@ -348,6 +348,7 @@ Details: `.omo/evidence/work-routing-confirmation-inbox/task-7/isolated-runtime-
   - QA happy: 임시 컨테이너에 새 image와 임시 DB를 사용해 inbox GET/answer smoke 후 종료. QA failure: worker 상태 unknown에서 maintenance 차단, 기존 DB backfill 실패 시 원본 보존, 앱 재연결 및 old client live card 경로 유지.
   - Evidence: `task-11/build.log`, `task-11/apk-metadata.txt`, `task-11/health.log`, `task-11/release-notes.md`. Commit: Y, `feat(gateway): finalize work inbox integration and release artifacts`.
   - 운영 배포·실기기 설치는 이 계획의 구현 완료 판정과 분리한다. 별도 요청을 받으면 idle 확인→컨테이너 내부 백업→`./deploy.sh`→필요한 브리지 확장 로드→health/작업/확인함 확인 순서다. `./stop.sh`나 직접 compose 재빌드는 사용하지 않는다.
+  - Final release: `0b5c53c` / `v0.7.0-beta.2`; branch CI `36791050161` and tag CI `36791052404` passed. APK `0.7.0-beta.2` / code 4, SHA256 `2365e1a1f237bda172fef8b74aca013f7fdb54c6b113ad1e9afea7bf123f955f`. Published beta.1 and its failed fixture-race CI remain unchanged; `67ff164` fixes the exact initial-recovery barrier. Final bounded gate approved the correction and fresh artifact. Operational activation remains separate.
 
 
 - [x] 12. 계약 테스트의 상속 환경 격리를 검증하고 복구한다
