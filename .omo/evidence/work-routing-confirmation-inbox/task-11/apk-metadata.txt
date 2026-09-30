@@ -1,0 +1,49 @@
+Task 11 Android APK metadata
+================================
+
+Artifact
+--------
+host_path=/Users/janos/Developer/zigmini-gateway-wt/work-routing-confirmation-inbox-acceptance/android/dist/zigmini-debug.apk
+container_path=/work/dist/zigmini-debug.apk
+size_bytes=12100602
+mtime_epoch=1790803370
+sha256=fde878385db0ed0a64836760e791b74b332e34bc828a615f9130fba4dce5781a
+
+Inspection command
+------------------
+docker run --rm --platform linux/amd64 --memory 3584m \
+  -v "$PWD/android:/work" \
+  -v zigmini-android-gradle:/gradle-home \
+  -v zigmini-android-m2:/root/.m2 \
+  -v zigmini-android-home:/root/.android \
+  -w /work zigmini-android-toolchain sh -lc '<aapt + apkanalyzer + sha256sum + stat>'
+
+Inspector paths
+---------------
+aapt=/opt/android-sdk/build-tools/35.0.0/aapt
+apkanalyzer=/opt/android-sdk/cmdline-tools/latest/bin/apkanalyzer
+
+aapt dump badging
+-----------------
+package: name='dev.zigmini.app' versionCode='3' versionName='0.7.0-beta.1' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+sdkVersion:'26'
+targetSdkVersion:'36'
+application-label:'지그미니'
+application-debuggable
+
+apkanalyzer manifest
+--------------------
+application-id=dev.zigmini.app
+version-name=0.7.0-beta.1
+version-code=3
+min-sdk=26
+target-sdk=36
+
+Cross-checks
+------------
+package.json version=0.7.0-beta.1
+android/app/build.gradle.kts versionName=0.7.0-beta.1
+android/app/build.gradle.kts versionCode=3
+generated BuildConfig VERSION_NAME=0.7.0-beta.1
+generated BuildConfig VERSION_CODE=3
+inspection_exit_code=0

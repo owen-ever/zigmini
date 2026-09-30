@@ -29,3 +29,16 @@ Parent also corrected A5's count to 17/17 from the actual trace and recomputed
 the task20 screenshot hash as
 `0e67f0d4d7ea4a66c136767b5e203af6a07bfe84429394d47f3b12d3fc1fc754`.
 The PNG itself was not changed. Final gate re-review remains required.
+
+Verified increment: `23d0091`, pushed to the acceptance branch.
+Remote CI completed successfully for this commit:
+https://github.com/owen-ever/zigmini-gateway/actions/runs/36787564283
+(`mon_VR8RPRQY9TER7SEH` / `bash_175`, exit 0).
+The existing reviewer has not yet resumed: its two resume requests were
+rejected by task capacity. The separate maintenance reviewer `st_01a0f47c`
+is still the live resumption channel; retry the bounded B1 review when it ends.
+
+Final disposition: the same reviewer resumed after capacity became available
+and **APPROVED** B1 with no blockers. Its fresh typecheck, 16 tests / 99
+assertions and diff checks passed; `review.md` and `compliance.md` retain the
+initial rejection and contain the superseding approval.
