@@ -5,7 +5,7 @@
  *   ./check-omo.sh [버전|latest]            그 omo 를 ~/.zigmini-gateway/omo/<버전> 에 따로 설치하고(쓰던 omo 는 그대로)
  *                                          게이트웨이 연동 테스트와 단위 테스트를 돌려 결과를 보여 줍니다.
  *   ./check-omo.sh <버전> --accept          통과하면 그 버전을 게이트웨이가 쓰는 omo 로 고정하고(omo/current),
- *                                          test/contract/compat.json 을 갱신합니다. 브리지를 다시 띄워야 적용됩니다.
+ *                                          소유권 hold 안에서 test/contract/compat.json 을 갱신합니다 (실행 중 버전은 유지).
  *   ./check-omo.sh latest --nightly        매일 밤 자동 점검용. 새 버전이 없거나, 시험을 통과해 게이트웨이를 무사히
  *                                          올렸으면 조용히 끝납니다. 게이트웨이가 쉬고 있을 때만 올리고(06:30 까지 대기),
  *                                          올린 뒤 브리지가 살아 있는지 다시 확인합니다. 안 되면 이전 버전으로 되돌리고,
@@ -15,9 +15,10 @@
  *
  * 결과는 ~/.zigmini-gateway/omo/checks/*.json 과 ~/.zigmini-gateway/logs/omo-check.log 에 남습니다.
  */
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { MaintenanceError, maintenanceRequest, type MaintenanceLease } from "../../src/maintenance.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 const HOME = process.env.HOME ?? "";
@@ -28,68 +29,88 @@ const CHECKS = join(OMO_DIR, "checks");
 const LOG = join(ZGW_HOME, "logs", "omo-check.log");
 const COMPAT = join(ROOT, "test", "contract", "compat.json");
 const GATEWAY = process.env.ZGW_TRUSTED_URL ?? "http://127.0.0.1:8700";
-const KEEP_VERSIONS = 3;
 const PLIST_LABEL = "com.zigmini.omo-check";
 const BLOCKED = join(OMO_DIR, "blocked");
-const RESTART = join(ZGW_HOME, "run", "restart-bridge.sh");
+const TOKEN = process.env.ZGW_OMO_TOKEN_FILE ?? join(ZGW_HOME, "secrets", "omo-ws-token");
 
-async function health(): Promise<{ omo?: string; busy?: boolean } | null> {
-	try {
-		return (await (await fetch(`${GATEWAY}/api/health`, { signal: AbortSignal.timeout(3000) })).json()) as { omo?: string; busy?: boolean };
-	} catch {
-		return null;
+function guard(body: Record<string, unknown>): Promise<MaintenanceLease> {
+	return maintenanceRequest(GATEWAY, readFileSync(TOKEN, "utf8").trim(), body, AbortSignal.timeout(120_000));
+}
+
+/** Only definite unfenced activity is retryable; unknown authority defers. */
+async function acquire(nightly: boolean): Promise<MaintenanceLease> {
+	for (;;) {
+		if (nightly && new Date().toLocaleTimeString("sv-SE", { timeZone: "Asia/Seoul", hour12: false }) >= "06:30:00") {
+			throw new MaintenanceError("maintenance_window_closed");
+		}
+		const id = crypto.randomUUID();
+		try {
+			const lease = await guard({ operation: "acquire", id });
+			if (lease.id !== id || lease.phase !== "held" || lease.failure) throw new MaintenanceError("maintenance_acquisition_unproved");
+			return lease;
+		} catch (error) {
+			const retryable = error instanceof MaintenanceError && [
+				"maintenance_gateway_work", "maintenance_admission_pending", "maintenance_decisions_pending",
+				"maintenance_command_unknown", "maintenance_transport_pending",
+			].includes(error.code);
+			if (!nightly || !retryable || new Date().toLocaleTimeString("sv-SE", { timeZone: "Asia/Seoul", hour12: false }) >= "06:30:00") throw error;
+			await Bun.sleep(60_000);
+		}
 	}
 }
 
-/** Waits (polling every minute) until no chat turn is running twice in a row, or gives up at 06:30 local time. */
-async function waitIdle(): Promise<boolean> {
-	let quiet = 0;
-	while (new Date().toLocaleTimeString("sv-SE", { timeZone: "Asia/Seoul", hour12: false }) < "06:30:00") {
-		const h = await health();
-		quiet = h?.omo === "ready" && h.busy === false ? quiet + 1 : 0;
-		if (quiet >= 2) return true;
-		await Bun.sleep(60_000);
-	}
-	return false;
-}
-
-/** Restarts the bridge, then checks it is still up a minute later (a bridge that dies right after start was the 2026-09-28 outage). */
-async function restartAndVerify(version: string): Promise<boolean> {
-	const r = run(["bash", RESTART]);
-	log(`브리지 재시작: exit ${r.code}`);
+/** Restart the fenced bridge's native child, never an unscoped shell script. */
+async function restartAndVerify(lease: MaintenanceLease, version: string): Promise<MaintenanceLease> {
+	const restarted = await guard({ ...lease, operation: "restart", step: crypto.randomUUID() });
 	await Bun.sleep(60_000);
-	const h = await health();
-	const running = run([binOf(version), "--version"]).out.includes(`omo ${version}`) && pinnedVersion() === version;
-	const bridgeUp = run(["lsof", "-nP", "-iTCP:18990", "-sTCP:LISTEN", "-t"]).out.trim() !== "";
-	return h?.omo === "ready" && running && bridgeUp;
+	const current = await guard({ operation: "status", id: lease.id });
+	if (current.id !== lease.id || current.epoch !== lease.epoch || current.generation !== restarted.generation ||
+		current.generation === lease.generation || current.phase !== "mutating" || current.failure ||
+		current.binary !== realpathSync(binOf(version)) || pinnedVersion() !== version) throw new MaintenanceError("maintenance_restart_unproved");
+	return current;
 }
 
-/** Pins a version that passed, restarts, and rolls back if the live gateway does not come back on it. */
-async function upgrade(version: string, versions: { omo: string; senpi: string }, previous: string | null): Promise<void> {
+/** Accept and nightly apply share one non-expiring ownership transaction. */
+async function applyVersion(version: string, versions: { omo: string; senpi: string }, previous: string | null, nightly: boolean): Promise<void> {
+	if (nightly && previous === null) throw new MaintenanceError("maintenance_rollback_version_missing");
 	const prevCompat = readFileSync(COMPAT, "utf8");
-	pin(version, versions);
-	if (await restartAndVerify(version)) {
-		const c = run(["git", "commit", "-q", "-m", `Verify and pin omo ${versions.omo} / senpi ${versions.senpi} (nightly check)`, "--", "test/contract/compat.json"]);
-		log(`게이트웨이를 omo ${version} 으로 올렸습니다${c.code === 0 ? " (compat.json 커밋)" : ` (커밋 실패: ${c.out.trim().slice(-200)})`}`);
-		return;
+	let lease = await acquire(nightly);
+	let pinAttempted = false;
+	let restartAttempted = false;
+	let releaseAttempted = false;
+	try {
+		lease = await guard({ ...lease, operation: "begin" });
+		if (lease.phase !== "mutating") throw new MaintenanceError("maintenance_begin_unproved");
+		pinAttempted = true;
+		pin(version, versions);
+		if (nightly) {
+			restartAttempted = true;
+			lease = await restartAndVerify(lease, version);
+		}
+		// After attempting release, never mutate again: a lost reply might have
+		// admitted a new owner. In particular, do not rollback after this point.
+		releaseAttempted = true;
+		const released = await guard({ ...lease, operation: "release" });
+		if (released.id !== lease.id || released.generation !== lease.generation || released.phase !== "released") throw new MaintenanceError("maintenance_release_unproved");
+	} catch (error) {
+		if (releaseAttempted) throw error;
+		lease = await guard({ operation: "status", id: lease.id });
+		if (lease.failure === "restart_unconfirmed") throw new MaintenanceError("maintenance_restart_unconfirmed");
+		if (pinAttempted) {
+			if (existsSync(CURRENT) || pinnedVersion()) rmSync(CURRENT, { force: true });
+			if (previous) symlinkSync(previous, CURRENT);
+			writeFileSync(COMPAT, prevCompat);
+			if (restartAttempted) {
+				if (!previous) throw new MaintenanceError("maintenance_rollback_version_missing");
+				lease = await restartAndVerify(lease, previous);
+			}
+		}
+		const operation = lease.phase === "mutating" ? "release" : "cancel";
+		const released = await guard({ ...lease, operation });
+		if (released.phase !== "released") throw new MaintenanceError("maintenance_release_unproved");
+		throw error;
 	}
-	log(`omo ${version} 로 올린 뒤 게이트웨이가 정상으로 돌아오지 않아 되돌립니다`);
-	writeFileSync(BLOCKED, `${version}\n`);
-	if (!previous) {
-		await notifyPhone(`omo ${version} 적용 실패`, "되돌릴 이전 고정 버전이 없습니다. 게이트웨이 omo 연결을 확인해야 합니다.");
-		return;
-	}
-	rmSync(CURRENT, { force: true });
-	symlinkSync(previous, CURRENT);
-	writeFileSync(COMPAT, prevCompat);
-	const back = await restartAndVerify(previous);
-	log(back ? `omo ${previous} 로 되돌렸습니다` : `omo ${previous} 로 되돌렸지만 게이트웨이가 아직 정상이 아닙니다`);
-	await notifyPhone(
-		back ? `omo ${version} 적용 실패, 되돌림` : `게이트웨이 omo 연결 이상`,
-		back
-			? `시험은 통과했지만 실제 게이트웨이에서 안 떠서 ${previous} 로 되돌렸습니다. 지금은 정상입니다. 원인은 제가 확인하겠습니다.`
-			: `omo ${version} 적용과 ${previous} 복구 모두 실패했습니다. ./doctor.sh --fix 가 필요할 수 있습니다. 로그: logs/omo-check.log`,
-	);
+	log(`omo ${version} ${nightly ? "적용" : "고정"} 완료 (maintenance ${lease.id})`);
 }
 
 function log(line: string): void {
@@ -166,14 +187,7 @@ function pin(version: string, versions: { omo: string; senpi: string }): void {
 	if (existsSync(CURRENT) || pinnedVersion()) rmSync(CURRENT, { force: true });
 	symlinkSync(version, CURRENT);
 	writeFileSync(COMPAT, `${JSON.stringify({ omo: versions.omo, senpi: versions.senpi, verifiedAt: new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" }) }, null, 2)}\n`);
-	log(`게이트웨이 omo 를 ${version} 으로 고정했습니다 (compat.json 갱신). 적용: ${join(ZGW_HOME, "run", "restart-bridge.sh")}`);
-}
-
-/** Keeps the pinned version and the newest few others; older installs are removed. */
-function prune(keep: string[]): void {
-	const dirs = readdirSync(OMO_DIR).filter((d) => /^\d/.test(d) && !keep.includes(d));
-	const byAge = dirs.sort((a, b) => Bun.semver.order(b, a));
-	for (const d of byAge.slice(Math.max(0, KEEP_VERSIONS - keep.length))) rmSync(join(OMO_DIR, d), { recursive: true, force: true });
+	log(`게이트웨이 omo 를 ${version} 으로 고정했습니다 (compat.json 갱신, 실행 중 버전 변경은 별도 guarded restart).`);
 }
 
 function installNightly(): void {
@@ -209,7 +223,7 @@ function installNightly(): void {
 	log(`매일 04:00 omo 점검을 launchd 에 등록했습니다 (${plist})`);
 }
 
-async function main(): Promise<void> {
+export async function main(): Promise<void> {
 	const { values, positionals } = parseArgs({
 		args: Bun.argv.slice(2),
 		allowPositionals: true,
@@ -248,20 +262,22 @@ async function main(): Promise<void> {
 	writeFileSync(join(CHECKS, `${report.checkedAt.replace(/[:.]/g, "-")}-${version}.json`), `${JSON.stringify(report, null, 2)}\n`);
 	for (const r of results) log(`  ${r.name}: 통과 ${r.pass}, 실패 ${r.fail}${r.failures.length ? ` — ${r.failures.join(" | ")}` : ""}`);
 	log(`omo ${version} (senpi ${versions.senpi}): ${passed ? "통과" : "실패"}`);
-	if (values.accept) {
-		if (passed) pin(version, versions);
-		else log("실패해서 고정 버전은 바꾸지 않았습니다");
-	}
-	if (values.nightly && passed) {
-		if (await waitIdle()) await upgrade(version, versions, pinned);
-		else log("게이트웨이가 06:30 까지 쉬지 않아 오늘은 올리지 않았습니다 (내일 다시)");
+	if ((values.accept || values.nightly) && passed) {
+		try { await applyVersion(version, versions, pinned, values.nightly === true); }
+		catch (error) {
+			const reason = error instanceof Error ? error.message : String(error);
+			log(`적용 보류/확인 필요: ${reason}. maintenance hold는 확인 없이 해제하지 않습니다.`);
+			writeFileSync(join(CHECKS, `${report.checkedAt.replace(/[:.]/g, "-")}-${version}-maintenance.json`),
+				`${JSON.stringify({ version, outcome: "deferred_or_held", reason }, null, 2)}\n`);
+			process.exitCode = 2;
+		}
 	} else if (values.nightly) {
 		writeFileSync(BLOCKED, `${version}\n`);
 		const failed = results.flatMap((r) => r.failures).slice(0, 2).join(" / ");
 		await notifyPhone(`omo ${version} 시험 실패`, `게이트웨이는 ${pinned ?? "전역 omo"} 를 그대로 씁니다. 게이트웨이 코드를 맞춰야 합니다: ${failed}`.slice(0, 300));
 	}
-	const now = pinnedVersion();
-	prune([now, version].filter((v): v is string => !!v));
+	// Retained native generations may still own old installations. Check-only
+	// and post-release cleanup must not remove them based on age/count.
 	if (!passed) process.exitCode = 1;
 }
 

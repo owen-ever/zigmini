@@ -30,6 +30,7 @@ import { type ClientMessage, type Envelope, PROTOCOL_VERSION, type Source } from
 import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
+import { MaintenanceController } from "./maintenance.ts";
 
 const config = loadConfig();
 const store = new Store(config.dataDir);
@@ -81,12 +82,14 @@ const omo = new OmoClient(config.omoUrl, omoToken, {
 		if (s !== "ready") summarizer.reset();
 		const mainReady = hub.onOmoStatus(s, d);
 		if (s !== "ready") void work.onStatus(s);
-		else void mainReady.then(async () => {
-			if (generation !== connectionGeneration || omo.currentStatus !== "ready") return;
+		else void hub.admitWorkRequest(async () => {
+			await mainReady;
+			if (generation !== connectionGeneration || omo.currentStatus !== "ready") return new Response(null, { status: 503 });
 			await work.onStatus(s);
 			// Transport replay is separate from input admission: no pending UI can
 			// precede the acknowledged main/work owner reconciliation boundary.
-			if (generation === connectionGeneration && omo.currentStatus === "ready") await omo.resumeUi();
+			if (generation === connectionGeneration && omo.currentStatus === "ready" && !hub.maintenanceOwner()) await omo.resumeUi();
+			return new Response();
 		}).catch((error) => console.error("work recovery:", error));
 	},
 }, connectionId);
@@ -137,6 +140,16 @@ const summarizer = new SpeechSummarizer(omo, {
 	cwd: config.omoCwd,
 	models: parseSummaryModels(config.ttsSummaryModels),
 });
+const maintenance = new MaintenanceController(hub, config.omoUrl, omoToken, async () => {
+	await hub.admitWorkRequest(async () => {
+		await hub.recover();
+		if (omo.currentStatus === "ready") {
+			await work.onStatus("ready");
+			await omo.resumeUi();
+		}
+		return new Response();
+	});
+});
 
 const WEB_SOURCE: Source = { channel: "web", adapter: "web-1" };
 const MEMO_MAX_CHARS = 100_000;
@@ -179,6 +192,10 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 		return;
 	}
 	if (ws.data.notifyOnly && msg.type !== "hello" && msg.type !== "reminder.ack") return;
+	if (hub.maintenanceOwner() && ["input.text", "input.action", "input.interrupt", "conversation.rotate"].includes(msg.type)) {
+		ws.send(envelope("error", { message: "maintenance_held" }, "conv" in msg ? msg.conv : "*"));
+		return;
+	}
 	switch (msg.type) {
 		case "hello":
 			if (ws.data.notifyOnly) {
@@ -322,6 +339,7 @@ function deviceAdmin(req: Request, url: URL): Response {
 
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
+	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
 	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));
 	let deviceId: string | null = null;
 	if (trusted) {
@@ -357,7 +375,11 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		const notifyOnly = url.searchParams.get("role") === "notify";
 		return srv.upgrade(req, { data: { trusted, deviceId, notifyOnly } }) ? undefined : new Response("upgrade failed", { status: 400 });
 	}
-	return routeApi(req, url);
+	// Reserve before parsing bodies: decisions, voice and auxiliary workers can
+	// otherwise cross native admission after a maintenance check.
+	const nativeRoute = url.pathname.startsWith("/api/decisions") || url.pathname === "/api/voice" ||
+		url.pathname === "/api/tts/summary" || url.pathname === "/api/model" || url.pathname === "/api/commands";
+	return nativeRoute ? hub.admitWorkRequest(() => routeApi(req, url)) : routeApi(req, url);
 }
 
 async function routeApi(req: Request, url: URL): Promise<Response> {
@@ -365,7 +387,8 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		return decisions.handleHttp(req);
 	}
 	if (url.pathname === "/api/health") {
-		return Response.json({ ok: true, omo: omo.currentStatus, stt: stt.name, tts: tts.name, busy: hub.busy() });
+		return Response.json({ ok: true, omo: omo.currentStatus, stt: stt.name, tts: tts.name,
+			busy: hub.busy(), maintenanceHeld: hub.maintenanceOwner() !== null });
 	}
 	if (url.pathname === "/api/commands" && req.method === "GET") {
 		const conv = url.searchParams.get("conv") ?? "main";
@@ -496,7 +519,9 @@ const websocket: WebSocketHandler<Conn> = {
 		}
 	},
 	message(ws, message) {
-		void handleClient(ws, String(message));
+		void handleClient(ws, String(message)).catch((error) => ws.send(envelope("error", {
+			message: error instanceof Error ? error.message : String(error),
+		})));
 	},
 	close(ws) {
 		if (ws.data.deviceId) deviceSockets.get(ws.data.deviceId)?.delete(ws);

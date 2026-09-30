@@ -223,9 +223,14 @@ export async function startInboxServer(options: {
 		// permission binding, receipt, or lifecycle event.
 		rpcObserver = Bun.serve<RpcLink>({
 			hostname: "127.0.0.1", port: 0,
-			fetch(req, server) {
+			async fetch(req, server) {
 				if (req.headers.get("authorization") !== `Bearer ${active.token}`) return new Response("unauthorized", { status: 401 });
 				if (req.headers.has("origin")) return new Response("forbidden", { status: 403 });
+				if (new URL(req.url).pathname === "/internal/maintenance") {
+					return fetch(new URL("/internal/maintenance", active.url.replace(/^ws/, "http")), {
+						method: req.method, headers: req.headers, body: await req.arrayBuffer(), redirect: "error",
+					});
+				}
 				return server.upgrade(req, {
 					data: {
 						connectionId: req.headers.get("x-zgw-connection-id"),
