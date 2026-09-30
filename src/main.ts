@@ -27,7 +27,8 @@ import { OmoClient } from "./omo/client.ts";
 import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedule/reminders.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, type Source } from "./protocol.ts";
 import { Store } from "./store.ts";
-import { TranscriptLog } from "./transcript.ts";
+import { TranscriptLog, toRecord } from "./transcript.ts";
+import { WorkRouter } from "./work.ts";
 
 const config = loadConfig();
 const store = new Store(config.dataDir);
@@ -66,12 +67,25 @@ const hub = new Hub(
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
 const omo = new OmoClient(config.omoUrl, omoToken, {
 	onEvent: (e) => {
+		if (work.onEvent(e)) return;
 		summarizer.onEvent(e);
 		hub.onEvent(e);
 	},
 	onStatus: (s, d) => {
 		if (s !== "ready") summarizer.reset();
-		hub.onOmoStatus(s, d);
+		const mainReady = hub.onOmoStatus(s, d);
+		if (s !== "ready") void work.onStatus(s);
+		else void mainReady.then(() => work.onStatus(s)).catch((error) => console.error("work recovery:", error));
+	},
+});
+const work = new WorkRouter(store, omo, {
+	sessionDir: config.omoSessionDir,
+	permissionPreset: config.omoPermissionPreset,
+	onPublished(event) {
+		// Store committed both the user-visible event and report markers. Emit that event, not a second DB write.
+		publish({ v: PROTOCOL_VERSION, id: `h${event.seq}`, ts: event.ts, conv: event.conv, type: event.type, data: event.data, seq: event.seq });
+		const record = toRecord(event.type, event.data, { ts: event.ts, conv: event.conv, session: store.getConversation(event.conv)?.threadId ?? null });
+		if (record) transcript.append(record);
 	},
 });
 hub.attachOmo(omo);
@@ -253,6 +267,7 @@ function deviceAdmin(req: Request, url: URL): Response {
 
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
+	if (url.pathname === "/internal/work") return work.handleHttp(req, trusted, omoToken);
 	let deviceId: string | null = null;
 	if (trusted) {
 		if (url.pathname === "/api/device/status") return deviceStatus(req, true);
@@ -452,6 +467,7 @@ console.log(
 function shutdown(): void {
 	clearInterval(sessionSweep);
 	clearInterval(reminderTick);
+	work.stop();
 	omo.stop();
 	trustedServer.stop();
 	lanServer?.stop();

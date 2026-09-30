@@ -1,7 +1,32 @@
+import { appendFileSync } from "node:fs";
+
 const port = Number(process.env.FAKE_MODEL_PORT ?? 18994);
 const logPath = process.env.FAKE_MODEL_LOG;
 
 type ChatMessage = { role: string; content?: unknown };
+
+type Gate = {
+	entered: ReturnType<typeof Promise.withResolvers<void>>;
+	released: ReturnType<typeof Promise.withResolvers<void>>;
+	count: number;
+};
+const gates = new Map<string, Gate>();
+
+function messageText(message: ChatMessage | undefined): string {
+	if (typeof message?.content === "string") return message.content;
+	if (!Array.isArray(message?.content)) return "";
+	return message.content.filter((part) => part?.type === "text").map((part) => String(part.text)).join("\n");
+}
+
+function toolStream(calls: { id: string; name: string; args: unknown }[]): string {
+	return chunk({
+		role: "assistant",
+		tool_calls: calls.map((call, index) => ({
+			index, id: call.id, type: "function",
+			function: { name: call.name, arguments: JSON.stringify(call.args) },
+		})),
+	}, null) + chunk({}, "tool_calls");
+}
 
 function chunk(delta: Record<string, unknown>, finish: string | null): string {
 	const body = {
@@ -26,8 +51,30 @@ const usage = `data: ${JSON.stringify({
 Bun.serve({
 	port,
 	hostname: "127.0.0.1",
+	idleTimeout: 0,
 	async fetch(req) {
 		const url = new URL(req.url);
+		const control = /^\/__control\/(hold|entered|release)\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
+		if (control) {
+			const operation = control[1];
+			const id = control[2] as string;
+			if (operation === "hold" && req.method === "POST") {
+				if (gates.has(id)) return Response.json({ error: "gate_exists" }, { status: 409 });
+				gates.set(id, { entered: Promise.withResolvers<void>(), released: Promise.withResolvers<void>(), count: 0 });
+				return Response.json({ held: id });
+			}
+			const gate = gates.get(id);
+			if (!gate) return Response.json({ error: "gate_missing" }, { status: 404 });
+			if (operation === "entered" && req.method === "GET") {
+				await gate.entered.promise;
+				return Response.json({ entered: id, count: gate.count });
+			}
+			if (operation === "release" && req.method === "POST") {
+				gate.released.resolve();
+				return Response.json({ released: id, count: gate.count });
+			}
+			return Response.json({ error: "invalid_control" }, { status: 400 });
+		}
 		if (url.pathname.endsWith("/models")) {
 			return Response.json({ object: "list", data: [{ id: "fake-1", object: "model" }] });
 		}
@@ -37,11 +84,54 @@ Bun.serve({
 		};
 		const messages = body.messages ?? [];
 		if (logPath) {
-			const file = Bun.file(logPath);
-			const prev = (await file.exists()) ? await file.text() : "";
 			const tools = (body.tools ?? []).map((t) => t.function?.name);
-			await Bun.write(logPath, `${prev}${JSON.stringify({ at: Date.now(), count: messages.length, tools })}\n`);
+			appendFileSync(logPath, `${JSON.stringify({ at: Date.now(), count: messages.length, tools })}\n`);
 		}
+		const prefixes = ["ZGW_TEST_WORK_START ", "ZGW_WORK_COMMAND ", "ZGW_TEST_MAIN_PING "];
+		let markerIndex = -1;
+		let newestText = "";
+		for (let index = 0; index < messages.length; index++) {
+			const message = messages[index];
+			if (message?.role !== "user") continue;
+			for (const line of messageText(message).split("\n")) {
+				if (prefixes.some((prefix) => line.startsWith(prefix))) {
+					markerIndex = index;
+					newestText = line;
+				}
+			}
+		}
+		const hasCurrentToolResult = markerIndex >= 0 && messages.slice(markerIndex + 1).some((message) => message.role === "tool");
+		let routedStream: string | undefined;
+		if (newestText.startsWith("ZGW_TEST_MAIN_PING ")) {
+			routedStream = chunk({ role: "assistant", content: newestText.slice("ZGW_TEST_MAIN_PING ".length) }, null) + chunk({}, "stop");
+		} else if (newestText.startsWith("ZGW_TEST_WORK_START ") && !hasCurrentToolResult) {
+			const spec = JSON.parse(newestText.slice("ZGW_TEST_WORK_START ".length)) as { count: number; cwd: string; gate: string };
+			routedStream = toolStream(Array.from({ length: spec.count }, (_, index) => ({
+				id: `call_work_start_${index}`, name: "zgw_work_start",
+				args: { title: `fixture-${index}`, goal: "routing contract", cwd: spec.cwd, instructions: `fixture:hold:${spec.gate}` },
+			})));
+		} else if (newestText.startsWith("ZGW_WORK_COMMAND ") && !hasCurrentToolResult) {
+			const command = JSON.parse(newestText.slice("ZGW_WORK_COMMAND ".length)) as {
+				command_id: string; command_seq: number; kind: string; payload: { instructions?: string };
+			};
+			const gateId = /fixture:hold:([A-Za-z0-9_-]+)/.exec(command.payload.instructions ?? "")?.[1];
+			if (gateId) {
+				const gate = gates.get(gateId);
+				if (!gate) return Response.json({ error: "gate_missing" }, { status: 500 });
+				gate.count++;
+				gate.entered.resolve();
+				await gate.released.promise;
+			}
+			routedStream = toolStream([{
+				id: `call_work_report_${command.command_id}`, name: "zgw_work_report",
+				args: {
+					kind: command.kind === "cancel" ? "cancelled" : "completed",
+					command_seq: command.command_seq, summary: "Fixture result",
+					details: { fake_model: true, remaining: [] },
+				},
+			}]);
+		}
+		if (routedStream !== undefined) return new Response(`${routedStream}${usage}data: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
 		const userText = JSON.stringify(messages.filter((m) => m.role === "user").map((m) => m.content));
 		const wantsTool = userText.includes("write a note");
 		const wantsQuestion = userText.includes("ask me");

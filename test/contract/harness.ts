@@ -16,6 +16,7 @@ export interface Harness {
 	workDir: string;
 	sessionDir: string;
 	fakeModelLog: string;
+	fakeModelUrl: string;
 	canonicalAuth: string;
 	legacySettings: string;
 	legacyAuth: string;
@@ -33,6 +34,8 @@ export interface Harness {
 export interface HarnessOptions {
 	readonly agentDirMode?: "default" | "override";
 	readonly extensions?: readonly string[];
+	readonly workUrl?: string;
+	readonly onEvent?: (event: OmoEvent) => void;
 	/** Test-owned environment presented to the isolated bridge; the caller environment is never mutated. */
 	readonly inheritedEnv?: Readonly<Record<string, string | undefined>>;
 	/** Test-only fault injection for the bridge stdout reader. */
@@ -207,6 +210,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			ZGW_OMO_PORT: String(bridgePort),
 			OMO_MEMORY_HOME: join(root, "omo-memory"),
 			ZGW_OMO_BIN: omoUnderTest(),
+			...(options.workUrl === undefined ? {} : { ZGW_WORK_URL: options.workUrl }),
 		};
 		delete bridgeEnv.ZGW_OMO_AGENT_DIR;
 		delete bridgeEnv.ZGW_OMO_SESSION_DIR;
@@ -238,6 +242,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		omo = new OmoClient(`ws://127.0.0.1:${bridgePort}`, token, {
 			onEvent: (e) => {
 				events.push(e);
+				options.onEvent?.(e);
 				for (const w of [...waiters]) {
 					if (w.pred(e)) {
 						waiters.splice(waiters.indexOf(w), 1);
@@ -281,6 +286,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			workDir,
 			sessionDir,
 			fakeModelLog,
+			fakeModelUrl: `http://127.0.0.1:${modelPort}`,
 			canonicalAuth,
 			legacySettings,
 			legacyAuth,

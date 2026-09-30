@@ -33,7 +33,7 @@ let restartDelayMs = 1000;
 
 function spawnOmo(): Subprocess {
 	if (existsSync(socketPath)) rmSync(socketPath);
-	const child = Bun.spawn([omoBin, "--mode", "rpc", "--listen", `unix://${socketPath}`, "--session-dir", sessionDir, "-e", join(import.meta.dir, "model-control.ts")], {
+	const child = Bun.spawn([omoBin, "--mode", "rpc", "--listen", `unix://${socketPath}`, "--session-dir", sessionDir, "-e", join(import.meta.dir, "model-control.ts"), "-e", join(import.meta.dir, "task-control.ts")], {
 		cwd: process.env.HOME ?? home,
 		env: { ...process.env, PATH: omoPath, OMO_CODING_AGENT_DIR: agentDir, SENPI_CODING_AGENT_DIR: agentDir },
 		stdout: "inherit",
@@ -137,8 +137,14 @@ const server = Bun.serve<Link>({
 				const request: unknown = JSON.parse(line);
 				// Multi-session RPC ignores --session-dir when open_session omits a path.
 				// Supply one here so implicit opens cannot write into the shared CLI sessions.
-				if (typeof request === "object" && request !== null && "type" in request && request.type === "open_session" && !("sessionPath" in request)) {
-					line = JSON.stringify({ ...request, sessionPath: join(sessionDir, `zgw-${randomUUID()}.jsonl`) });
+				if (typeof request === "object" && request !== null && "type" in request && request.type === "open_session") {
+					const context = "context" in request ? request.context : undefined;
+					// Hub's existing registered conversation scope is the main role. Do this before runtime creation,
+					// never pretend that reattaching changes an already-live extension's role.
+					const mainContext = typeof context === "object" && context !== null && "zgw_conv" in context && !("zgw_role" in context)
+						? { ...context, zgw_role: "main" } : context;
+					line = JSON.stringify({ ...request, ...("sessionPath" in request ? {} : { sessionPath: join(sessionDir, `zgw-${randomUUID()}.jsonl`) }),
+						...(mainContext === undefined ? {} : { context: mainContext }) });
 				}
 			} catch (error) {
 				// Let omo return its normal protocol error for malformed JSON.

@@ -245,6 +245,85 @@ test("ordinary observations neither accept a command nor infer completion", () =
 	expect(store.getWork(work.id)).toMatchObject({ status: "submitted", omoCursor: "observed-entry" });
 });
 
+test("runtime observations persist running and unknown with the previous state without accepting a command", () => {
+	const dir = tempDir();
+	const store = open(dir);
+	const { work, command } = store.createWork(start);
+	expect(store.observeWork(work.id, "running", "agent_start").status).toBe("running");
+	const unknown = store.observeWork(work.id, "unknown", "omo_disconnected");
+	expect(store.observeWork(work.id, "unknown", "repeated_disconnect")).toEqual(unknown);
+	expect(store.getWorkCommand(command.id)?.delivery).toBe("pending");
+	expect(store.listWorkUpdates(work.id)).toHaveLength(2);
+	expect(store.listWorkUpdates(work.id).at(-1)?.details).toEqual({
+		status: "unknown", previousStatus: "running", previousReason: "agent_start",
+	});
+	close(store);
+	const reopened = open(dir);
+	expect(reopened.getWork(work.id)).toMatchObject({ status: "unknown", statusReason: "omo_disconnected" });
+	expect(reopened.listWorkUpdates(work.id).at(-1)?.details).toMatchObject({ previousStatus: "running" });
+	expect(reopened.observeWork(work.id, "running", "streaming_state").status).toBe("running");
+});
+
+for (const kind of ["completed", "failed", "cancelled"] as const) {
+	test(`late runtime observations preserve a known ${kind} result`, () => {
+		const store = open();
+		const { work } = store.createWork(start);
+		store.recordWorkUpdate(work.id, { ...completed, kind });
+		const terminal = store.getWork(work.id);
+		if (terminal === null) throw new Error("missing_work_after_report");
+		expect(store.observeWork(work.id, "running", "agent_start")).toEqual(terminal);
+		expect(store.observeWork(work.id, "unknown", "omo_disconnected")).toEqual(terminal);
+		expect(store.listWorkUpdates(work.id)).toHaveLength(1);
+		store.addWorkCommand(work.id, instruction);
+		expect(store.observeWork(work.id, "running", "agent_start").status).toBe("running");
+	});
+}
+
+test("an observation and its state transition roll back together on a database fault", () => {
+	const dir = tempDir();
+	const store = open(dir);
+	const { work } = store.createWork(start);
+	const db = database(dir);
+	db.exec("CREATE TRIGGER observation_fault BEFORE UPDATE OF status ON work_items WHEN NEW.status = 'running' BEGIN SELECT RAISE(ABORT,'observation fault'); END");
+	expect(() => store.observeWork(work.id, "running", "agent_start")).toThrow("observation fault");
+	expect(store.getWork(work.id)?.status).toBe("submitted");
+	expect(store.listWorkUpdates(work.id)).toEqual([]);
+	db.exec("DROP TRIGGER observation_fault");
+	expect(store.observeWork(work.id, "running", "agent_start").status).toBe("running");
+});
+
+for (const delivery of ["pending", "sending", "unknown"] as const) {
+	test(`current completion is rejected over an earlier ${delivery} command inside the Store boundary`, () => {
+		const dir = tempDir();
+		const store = open(dir);
+		const { work, command } = store.createWork(start);
+		if (delivery !== "pending") store.setWorkCommandDelivery(command.id, "sending");
+		if (delivery === "unknown") store.setWorkCommandDelivery(command.id, "unknown");
+		const next = store.addWorkCommand(work.id, instruction);
+		const report = { ...completed, sourceKey: "current-completion", commandSeq: next.seq };
+		try {
+			store.recordWorkUpdate(work.id, report, "completion-entry");
+			throw new Error("expected completion rejection");
+		} catch (error) {
+			expect(error).toBeInstanceOf(WorkStoreError);
+			if (!(error instanceof WorkStoreError)) throw error;
+			expect(error.code).toBe("unresolved_work_commands");
+			expect(error.ids).toEqual([command.id]);
+		}
+		expect(store.getWorkCommand(next.id)?.delivery).toBe("accepted");
+		expect(store.getWorkCommand(command.id)?.delivery).toBe(delivery);
+		expect(store.getWork(work.id)).toMatchObject({ status: "submitted", omoCursor: null });
+		expect(store.listWorkUpdates(work.id)).toEqual([]);
+		close(store);
+		const reopened = open(dir);
+		expect(reopened.getWorkCommand(next.id)?.delivery).toBe("accepted");
+		reopened.setWorkCommandDelivery(command.id, "accepted", { disposition: "positive_receipt" });
+		reopened.recordWorkUpdate(work.id, report, "completion-entry");
+		expect(reopened.getWork(work.id)).toMatchObject({ status: "completed", omoCursor: "completion-entry" });
+		expect(reopened.listWorkUpdates(work.id)).toHaveLength(1);
+	});
+}
+
 for (const delivery of ["pending", "sending", "unknown"] as const) {
 	test(`stale completion and progress cannot finish or regress a newer ${delivery} instruction`, () => {
 		const store = open();

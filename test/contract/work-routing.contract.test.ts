@@ -2,6 +2,9 @@ import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
+import { EventEmitter } from "node:events";
+import { Store, type StoredEvent, type WorkItem } from "../../src/store.ts";
+import { WorkRouter, type WorkRequest, type WorkRouterOptions } from "../../src/work.ts";
 import { type Harness, startHarness } from "./harness.ts";
 
 setDefaultTimeout(60_000);
@@ -33,6 +36,251 @@ beforeAll(async () => {
 	await h.omo.command("set_client_info", { width: 100, capabilities: ["question", "extension_events"] });
 }, 120_000);
 afterAll(async () => h?.stop(), 180_000);
+
+function routingSignal(emitter: EventEmitter, predicate: () => boolean, label: string): Promise<void> {
+	if (predicate()) return Promise.resolve();
+	return new Promise((resolve, reject) => {
+		const listener = () => {
+			if (!predicate()) return;
+			clearTimeout(timer);
+			emitter.off("change", listener);
+			resolve();
+		};
+		const timer = setTimeout(() => {
+			emitter.off("change", listener);
+			reject(new Error(`routing signal timed out: ${label}`));
+		}, 90_000);
+		emitter.on("change", listener);
+	});
+}
+
+test("production task tools route ten durable starts through real authenticated HTTP and recover a lost report HTTP response", async () => {
+	let runtime: Harness | undefined;
+	let store: Store | undefined;
+	let router: WorkRouter | undefined;
+	const changes = new EventEmitter();
+	const requests: { request: WorkRequest; status: number; result: unknown }[] = [];
+	const published: StoredEvent[] = [];
+	const errors: unknown[] = [];
+	let dropReport = false;
+	let droppedWorkId: string | undefined;
+	const local = Bun.serve({
+		hostname: "127.0.0.1", port: 0,
+		async fetch(req) {
+			if (!runtime || !router) return new Response("fixture starting", { status: 503 });
+			const request = await req.clone().json() as WorkRequest;
+			let response: Response;
+			if (request.operation === "report" && dropReport) {
+				dropReport = false;
+				droppedWorkId = String(request.payload.work_id);
+				response = Response.json({ error: "fixture_report_http_loss" }, { status: 503 });
+			} else {
+				response = await router.handleHttp(req, true, runtime.token);
+			}
+			requests.push({ request, status: response.status, result: await response.clone().json() });
+			changes.emit("change");
+			return response;
+		},
+	});
+	const lan = Bun.serve({
+		hostname: "127.0.0.1", port: 0,
+		fetch: (req) => router && runtime ? router.handleHttp(req, false, runtime.token) : new Response("fixture starting", { status: 503 }),
+	});
+	const base = `http://127.0.0.1:${local.port}`;
+	const gate = `routing_${crypto.randomUUID().replaceAll("-", "")}`;
+	let failure: { error: unknown } | undefined;
+	try {
+		runtime = await startHarness({
+			extensions: [PROBE_PATH],
+			workUrl: base,
+			onEvent(event) {
+				router?.onEvent(event);
+				// Record an explicit test-owned Allow once for each native tool permission.
+				// The real session remains read-only; no preset or global policy is changed.
+				if (event.type === "extension_ui_request" && event.method === "select" &&
+					Array.isArray(event.options) && event.options.includes("Allow once")) {
+					runtime?.omo.send({ type: "extension_ui_response", sessionId: event.sessionId, id: event.id, value: "Allow once" });
+				}
+			},
+		});
+		const active = runtime;
+		const db = new Store(join(active.home, "routing-db"));
+		store = db;
+		db.createConversation("main", "main");
+		const mainPath = join(active.sessionDir, "routing-main.jsonl");
+		db.setThread("main", mainPath);
+		const routeOptions: WorkRouterOptions = {
+			sessionDir: active.sessionDir, permissionPreset: "read-only",
+			onPublished: (event) => published.push(event),
+			onUpdate: () => changes.emit("change"),
+			onError: (error) => { errors.push(error); changes.emit("change"); },
+		};
+		let route = new WorkRouter(db, active.omo, routeOptions);
+		router = route;
+		const mainSession = await active.omo.command<OpenResult>("open_session", {
+			sessionPath: mainPath, cwd: active.workDir, kind: "interactive",
+			permissionPreset: "read-only", retain_on_disconnect: true,
+			context: { zgw_conv: "main" }, auto_title: false,
+		});
+		const mainTools = await active.omo.command<Snapshot>("extension_request", {
+			sessionId: mainSession.sessionId, name: "zgw.contract.snapshot",
+		});
+		for (const operation of ["start", "send", "list", "get", "cancel", "publish"]) expect(mainTools.activeTools).toContain(`zgw_work_${operation}`);
+		expect(mainTools.activeTools).not.toContain("zgw_work_report");
+
+		const control = (operation: string, method: string) => fetch(`${active.fakeModelUrl}/__control/${operation}/${gate}`, {
+			method, signal: AbortSignal.timeout(90_000),
+		});
+		expect((await control("hold", "POST")).status).toBe(200);
+		const entered = control("entered", "GET");
+		const tenAccepted = routingSignal(changes, () => requests.filter((r) => r.request.operation === "start" && r.status === 200).length === 10, "ten accepted starts");
+		const admitted = Promise.all([tenAccepted, entered]);
+		await active.omo.command("prompt", {
+			sessionId: mainSession.sessionId, streamingBehavior: "steer",
+			message: `ZGW_TEST_WORK_START ${JSON.stringify({ count: 10, cwd: active.workDir, gate })}`,
+		});
+		const [, entryResponse] = await admitted;
+		expect(entryResponse.status).toBe(200);
+		const works = db.listWorks("main");
+		expect(works).toHaveLength(10);
+		expect(new Set(works.map((work) => work.sessionPath)).size).toBe(10);
+		expect(works.flatMap((work) => db.listWorkUpdates(work.id)).filter((update) => update.kind !== "observation")).toHaveLength(0);
+		const responses = requests.filter((r) => r.request.operation === "start" && r.status === 200);
+		for (const response of responses) expect(response.result).toMatchObject({ command: { delivery: "pending" } });
+
+		const nextMark = active.events.length;
+		const ping = `ZGW_MAIN_PONG_${crypto.randomUUID()}`;
+		const mainResponsive = active.waitForEvent("main responds while worker is held", (event) =>
+			active.events.indexOf(event) >= nextMark && event.sessionId === mainSession.sessionId &&
+			event.type === "message_end" && isRecord(event.message) && Array.isArray(event.message.content) &&
+			event.message.content.some((part) => isRecord(part) && part.type === "text" && part.text === ping));
+		await active.omo.command("prompt", { sessionId: mainSession.sessionId, message: `ZGW_TEST_MAIN_PING ${ping}`, streamingBehavior: "steer" });
+		await mainResponsive;
+		expect(works.flatMap((work) => db.listWorkUpdates(work.id)).filter((update) => update.kind !== "observation")).toHaveLength(0);
+
+		const post = async (request: WorkRequest, headers: Record<string, string> = {}, url = base) => fetch(`${url}/internal/work`, {
+			method: "POST", headers: { authorization: `Bearer ${active.token}`, "content-type": "application/json", ...headers },
+			body: JSON.stringify(request), signal: AbortSignal.timeout(30_000),
+		});
+		const request = (operation: WorkRequest["operation"], payload: Record<string, unknown>, sourceSessionPath = mainPath): WorkRequest => ({
+			operation, payload, sourceSessionPath, requestKey: JSON.stringify([sourceSessionPath, crypto.randomUUID()]),
+		});
+		const listing = request("list", { filter: "all" });
+		expect((await post(listing, { authorization: "Bearer incorrect" })).status).toBe(401);
+		expect((await post(listing, { origin: "https://invalid.example" })).status).toBe(403);
+		expect((await post(listing, {}, `http://127.0.0.1:${lan.port}`)).status).toBe(404);
+		const original = responses[0]!.request;
+		expect((await post(original)).status).toBe(200);
+		expect((await post({ ...original, payload: { ...original.payload, instructions: "different" } })).status).toBe(409);
+		expect(db.listWorks("main")).toHaveLength(10);
+		expect((await post(request("report", { work_id: works[0]!.id }))).status).toBe(403);
+
+		// Arm the transport fault only after authorization probes. Workers cannot
+		// report until the model gate below is released.
+		dropReport = true;
+		const recovered = routingSignal(changes, () => droppedWorkId !== undefined && db.getWork(droppedWorkId)?.status === "completed", "custom report recovered after HTTP loss");
+		expect((await control("release", "POST")).status).toBe(200);
+		await recovered;
+		const completed = db.getWork(droppedWorkId as string) as WorkItem;
+		expect(completed.status).toBe("completed");
+		expect(completed.omoCursor).toBeString();
+		const updates = db.listWorkUpdates(completed.id).filter((update) => update.kind !== "observation");
+		expect(updates).toHaveLength(1);
+		expect(updates[0]?.details).toMatchObject({ fake_model: true });
+		const reportAttempt = requests.find((r) => r.request.operation === "report" && r.status === 503);
+		expect(reportAttempt?.request.sourceSessionPath).toBe(completed.sessionPath);
+		expect(updates[0]?.sourceKey).toBe(reportAttempt?.request.requestKey);
+		expect(db.listWorkCommands(completed.id)[0]?.delivery).toBe("accepted");
+		await route.reconcile(completed.id);
+		expect(db.listWorkUpdates(completed.id).filter((update) => update.kind !== "observation")).toHaveLength(1);
+
+		const publishRequest = request("publish", { update_ids: [updates[0]!.id], text: "Published routing result" });
+		expect((await post(publishRequest)).status).toBe(200);
+		expect((await post(publishRequest)).status).toBe(200);
+		expect(published).toHaveLength(1);
+		expect(db.getWorkUpdate(updates[0]!.id)?.reportedEventSeq).toBe(published[0]?.seq);
+		expect(db.recentEvents("main")).toHaveLength(1);
+
+		const cancelled = routingSignal(changes, () => db.getWork(completed.id)?.status === "cancelled", "cooperative cleanup report");
+		expect((await post(request("cancel", { work_id: completed.id, reason: "fixture cleanup", mode: "cooperative" }))).status).toBe(200);
+		await cancelled;
+		expect(db.listWorkCommands(completed.id)).toHaveLength(2);
+		expect(db.listWorkUpdates(completed.id).at(-1)?.details).toMatchObject({ remaining: [] });
+
+		const listed = await active.omo.command<{ sessions: { sessionId: string; sessionPath: string }[] }>("list_sessions", { include_workers: true });
+		const worker = listed.sessions.find((session) => session.sessionPath === completed.sessionPath);
+		expect(worker).toBeDefined();
+		// The pinned host releases the caller's worker attachment before lifecycle
+		// fanout. Its close ACK is authoritative; do not await an event this caller
+		// no longer receives. Restart the router to exercise actual cold recovery.
+		await active.omo.command("close_session", { sessionId: worker!.sessionId });
+		route.stop();
+		route = new WorkRouter(db, active.omo, routeOptions);
+		router = route;
+		await route.onStatus("ready");
+		await route.reconcile(completed.id);
+		expect(db.getWork(completed.id)?.sessionPath).toBe(completed.sessionPath);
+		expect(db.getWork(completed.id)?.status).toBe("cancelled");
+		expect(db.listWorkCommands(completed.id)).toHaveLength(2);
+		const reopened = await active.omo.command<{ sessions: { sessionId: string; sessionPath: string }[] }>("list_sessions", { include_workers: true });
+		const recoveredWorker = reopened.sessions.find((session) => session.sessionPath === completed.sessionPath);
+		expect(recoveredWorker).toBeDefined();
+		expect(recoveredWorker?.sessionId).not.toBe(worker!.sessionId);
+
+		for (const kind of ["interactive", "worker"] as const) {
+			const unrelated = await active.omo.command<OpenResult>("open_session", {
+				sessionPath: join(active.sessionDir, `unrelated-${kind}.jsonl`), cwd: active.workDir,
+				kind, context: kind === "worker" ? { zgw_role: "voice" } : {}, auto_title: false,
+				permissionPreset: "read-only",
+			});
+			const tools = await active.omo.command<Snapshot>("extension_request", {
+				sessionId: unrelated.sessionId, name: "zgw.contract.snapshot",
+			});
+			expect(tools.activeTools.filter((name) => name.startsWith("zgw_work_"))).toEqual([]);
+		}
+		expect(errors).toEqual([]);
+		console.log(`WORK_HTTP_TRACE ${JSON.stringify({
+			localUrl: base, authorization: "Bearer <redacted>", requests,
+			works: db.listWorks("main"),
+			commands: db.listWorks("main").flatMap((work) => db.listWorkCommands(work.id)),
+			updates: db.listWorks("main").flatMap((work) => db.listWorkUpdates(work.id)),
+			published,
+		})}`);
+	} catch (error) {
+		failure = { error };
+		console.error(`WORK_ROUTING_FAILURE_TRACE ${JSON.stringify({
+			requests,
+			works: store?.listWorks("main"),
+			events: runtime?.events.slice(-30),
+			processLog: runtime?.processLog(),
+		})}`);
+		throw error;
+	} finally {
+		const cleanupErrors: unknown[] = [];
+		try {
+			if (runtime) {
+				const release = await fetch(`${runtime.fakeModelUrl}/__control/release/${gate}`, {
+					method: "POST", signal: AbortSignal.timeout(10_000),
+				});
+				if (!release.ok && release.status !== 404) throw new Error(`fixture release failed: ${release.status}`);
+			}
+		} catch (error) {
+			cleanupErrors.push(error);
+		}
+		for (const close of [
+			() => router?.stop(),
+			() => local.stop(true),
+			() => lan.stop(true),
+			() => store?.close(),
+			() => runtime?.stop(),
+		]) {
+			try { await close(); } catch (error) { cleanupErrors.push(error); }
+		}
+		if (cleanupErrors.length > 0) throw new AggregateError([
+			...(failure ? [failure.error] : []), ...cleanupErrors,
+		], "work routing fixture cleanup failed");
+	}
+}, 240_000);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null;
