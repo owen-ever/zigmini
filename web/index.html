@@ -39,6 +39,7 @@
       <span id="conv-title" hidden>main</span>
       <span class="chat-sub" id="conv-thread"></span>
       <div class="chat-actions">
+        <button type="button" class="text-btn inbox-toggle" id="toggle-inbox" title="답을 기다리는 질문과 승인 요청" aria-haspopup="dialog" aria-expanded="false" aria-controls="inbox">확인함<span class="inbox-badge" id="inbox-badge" hidden>0</span></button>
         <select class="model-select" id="model-select" title="omo가 쓸 모델" disabled><option>모델 불러오는 중</option></select>
         <button class="text-btn" id="rotate-session" title="이 대화의 omo 세션을 새로 시작합니다. 화면의 기록은 그대로 남습니다.">새 세션</button>
         <button class="text-btn" id="toggle-clap" title="박수를 두 번 치면 호출어 대기를 켜고 끄기" aria-pressed="false">박수 감지 꺼짐</button>
@@ -72,6 +73,18 @@
       <button type="button" class="stop" id="interrupt" title="진행 중인 작업 중단" hidden>중단</button>
     </form>
   </main>
+  <aside class="inbox" id="inbox" role="dialog" aria-labelledby="inbox-title" hidden>
+    <header class="inbox-head">
+      <h2 class="inbox-title" id="inbox-title" tabindex="-1">확인함</h2>
+      <span class="inbox-summary" id="inbox-summary"></span>
+      <button type="button" class="icon-btn inbox-close" id="inbox-close" aria-label="확인함 닫기" title="닫기 (Esc)">×</button>
+    </header>
+    <div class="inbox-status" id="inbox-status" role="status" aria-live="polite"></div>
+    <ul class="inbox-list" id="inbox-list" aria-label="미결정 항목"></ul>
+    <footer class="inbox-foot" hidden>
+      <button type="button" class="text-btn" id="inbox-more">더 보기</button>
+    </footer>
+  </aside>
   <aside class="dev" id="dev">
     <header class="dev-head">
       <span>이벤트</span>

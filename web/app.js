@@ -1,5 +1,11 @@
 import { ClapDetector } from "./clap.js";
 import { parseOptionCommand } from "./commands.js";
+import {
+	applyDecision, applyPage, applyUpdate, badgeCount, beginSubmit, buildRequest, clearReference, composeResponse, createInbox,
+	actionMatchesDecision, decisionForAction, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
+	isSubmitting, isUnresolved, noteConflict, originalActionId, presentation, reference, sortedDecisions, speechTextForTurn,
+	STATUS_LABELS, submitKey, BINDING_LABELS, waitReason,
+} from "./decisions.js";
 import { describeEvent } from "./devlog.js";
 import { commandInsertText, filterCommands, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
@@ -16,6 +22,7 @@ const state = {
 const HISTORY_PAGE = 100;
 // Loaded window of the current conversation's stored events (by seq), for resuming after a reconnect and paging back.
 let hist = { conv: null, oldest: null, newest: 0, hasMore: false, loading: false };
+const historyRequests = [];
 const resolvedSeen = new Map();
 // While older history is rendered, output goes to this detached container instead of the message list.
 let sink = null;
@@ -95,9 +102,10 @@ function devLog(dir, obj) {
 }
 
 function send(obj) {
-	if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+	if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return false;
 	devLog("out", obj);
 	state.ws.send(JSON.stringify(obj));
+	return true;
 }
 
 const SCROLL_EDGE_PX = 4;
@@ -265,14 +273,102 @@ const OPTION_LABELS = {
 };
 const OPTION_STYLE = { "Allow once": "ok", "Allow always": "neutral", Deny: "danger", "Deny with feedback": "danger" };
 
+/** Chat-card answers share one in-flight slot per decision with the inbox, and carry the known revision. */
 function answer(req, data) {
-	send({ type: "input.action", conv: req.conv, data: { actionId: req.actionId, ...data } });
+	const decision = decisionForAction(inbox.state, req.actionId);
+	const card = cardFor(req.actionId);
+	if (!inbox.online) {
+		systemLine("연결이 끊겨 답변을 보낼 수 없습니다. 다시 연결되면 보내 주세요.", true);
+		return;
+	}
+	if (decision && (!card || card.dataset.decisionRevision !== String(decision.revision) || !actionMatchesDecision(req, decision))) {
+		if (card) setCardState(card, { disabled: true, note: "질문 내용이 바뀌었습니다. 확인함에서 최신 내용을 다시 확인해 주세요." });
+		renderInboxItem(decision);
+		return;
+	}
+	if (!beginSubmit(inbox.state, submitKey(decision, req.actionId, inbox.state), "ws")) return;
+	setCardBusy(req.actionId, true);
+	if (decision) renderInboxItem(decision);
+	let submission = null;
+	if (decision) {
+		let response;
+		if (data.cancel === true) response = { cancelled: true };
+		else if (decision.method === "question") response = { answers: data.answers ?? {}, ...(data.comment ? { comment: data.comment } : {}) };
+		else if (decision.method === "confirm") response = { confirmed: data.confirmed };
+		else response = { value: data.value ?? "" };
+		submission = buildRequest(inbox.state, decision, "answer", response);
+	}
+	send({
+		type: "input.action",
+		conv: req.conv,
+		data: { actionId: req.actionId, ...(submission ? {
+			expectedRevision: submission.expectedRevision,
+			submissionId: submission.submissionId,
+		} : {}), ...data },
+	});
 }
 
-function renderApproval(req, resolved) {
+const cardRequests = new WeakMap();
+
+function cardFor(actionId) {
+	return els.messages.querySelector(`.approval[data-action-id="${CSS.escape(actionId)}"]`);
+}
+
+function setCardState(card, { disabled, note }) {
+	if (card.classList.contains("resolved")) return;
+	for (const el of card.querySelectorAll("button, textarea, input")) el.disabled = disabled;
+	let state = card.querySelector(".approval-state");
+	if (!note) {
+		state?.remove();
+		return;
+	}
+	if (!state) {
+		state = document.createElement("div");
+		state.className = "approval-meta approval-state";
+		state.setAttribute("role", "status");
+		card.appendChild(state);
+	}
+	state.textContent = note;
+}
+
+function setCardBusy(actionId, busy) {
+	const card = cardFor(actionId);
+	if (card) setCardState(card, { disabled: busy, note: busy ? "보내는 중…" : null });
+}
+
+const CARD_NOTES = {
+	submitted: "전달 중 · 확인함에서 상태를 볼 수 있습니다",
+	resume: "확인함에서 답하고 이어갈 수 있습니다",
+	permission: "기한 만료 · 확인함에서 새 승인을 요청하세요",
+	recheck: "확인함에서 현재 상황을 확인하세요",
+	terminal: "작업이 끝나 더 이상 답할 수 없습니다",
+};
+
+/** The chat card only answers live requests; every other state is handled from the inbox. */
+function syncCard(decision) {
+	const card = cardFor(originalActionId(decision));
+	if (!card) return;
+	const request = cardRequests.get(card);
+	if (!request || !actionMatchesDecision(request, decision)) {
+		setCardState(card, { disabled: true, note: "질문 내용이 바뀌었습니다. 확인함에서 최신 내용을 다시 확인해 주세요." });
+		return;
+	}
+	card.dataset.decisionRevision = String(decision.revision);
+	if (isSubmitting(inbox.state, decision)) {
+		setCardState(card, { disabled: true, note: "보내는 중…" });
+		return;
+	}
+	const kind = presentation(decision).kind;
+	if (kind === "live") setCardState(card, { disabled: false, note: null });
+	else setCardState(card, { disabled: true, note: CARD_NOTES[kind] });
+}
+
+/** `ts`: the envelope time, used when a stored card (a report-born replacement) carries no createdAt/deadlineAt. */
+function renderApproval(req, resolved, ts) {
 	const card = document.createElement("div");
 	card.className = "approval";
 	card.dataset.actionId = req.actionId;
+	cardRequests.set(card, req);
 	const title = document.createElement("div");
 	title.className = "approval-title";
 	title.textContent = req.title || "확인 요청";
@@ -285,7 +381,7 @@ function renderApproval(req, resolved) {
 	}
 	const meta = document.createElement("div");
 	meta.className = "approval-meta";
-	meta.textContent = `기한 ${timeLabel(req.deadlineAt)} · ${req.permission ? "권한" : req.method === "question" ? "질문" : req.method}`;
+	meta.textContent = `${req.deadlineAt ? `기한 ${timeLabel(req.deadlineAt)}` : "기한 없음"} · ${req.permission ? "권한" : req.method === "question" ? "질문" : req.method}`;
 	const actions = document.createElement("div");
 	actions.className = "approval-actions";
 	const button = (label, cls, onClick) => {
@@ -366,13 +462,18 @@ function renderApproval(req, resolved) {
 		actions.append(button("보내기", "ok", () => answer(req, { value: box.value })), button("취소", "neutral", () => answer(req, { cancel: true })));
 	}
 	card.append(meta, actions);
-	const body = messageRow({ who: "zigmini", bot: true, ts: new Date(req.createdAt).toISOString(), tag: req.permission ? "권한 요청" : "질문" });
+	const body = messageRow({ who: "zigmini", bot: true, ts: req.createdAt ? new Date(req.createdAt).toISOString() : ts, tag: req.permission ? "권한 요청" : "질문" });
 	body.appendChild(card);
 	if (resolved) markResolved(card, resolved);
+	else {
+		const decision = decisionForAction(inbox.state, req.actionId);
+		if (decision) syncCard(decision);
+	}
 }
 
 function markResolved(card, res) {
 	card.classList.add("resolved");
+	card.querySelector(".approval-state")?.remove();
 	for (const el of card.querySelectorAll("button, textarea, input")) el.disabled = true;
 	const a = res.answer ?? {};
 	let label = "취소됨";
@@ -431,11 +532,11 @@ function renderEvent(e, fromHistory = false) {
 			renderProgress(e);
 			break;
 		case "action.request":
-			renderApproval(e.data, resolvedSeen.get(e.data.actionId) ?? null);
+			renderApproval({ conv: e.conv, ...e.data }, resolvedSeen.get(e.data.actionId) ?? null, e.ts);
 			break;
 		case "action.resolved": {
 			resolvedSeen.set(e.data.actionId, e.data);
-			const card = els.messages.querySelector(`.approval[data-action-id="${e.data.actionId}"]`);
+			const card = cardFor(e.data.actionId);
 			if (card && !card.classList.contains("resolved")) markResolved(card, e.data);
 			break;
 		}
@@ -492,6 +593,7 @@ function clearMessages(conv) {
 /** `resume`: after a reconnect, keep what is on screen and fetch only the events missed meanwhile. */
 function selectConversation(id, resume = false) {
 	const canResume = resume && id === state.current && hist.conv === id && hist.newest > 0;
+	if (id !== state.current) clearPendingReportSpeech(state.current);
 	state.current = id;
 	const conv = state.conversations.find((c) => c.id === id);
 	els.title.textContent = conv ? conv.title : id;
@@ -499,11 +601,17 @@ function selectConversation(id, resume = false) {
 	renderConversations();
 	renderInterrupt();
 	if (canResume) {
-		send({ type: "history.get", conv: id, after: hist.newest });
+		sendHistory({ conv: id, after: hist.newest });
 		return;
 	}
 	clearMessages(id);
-	send({ type: "history.get", conv: id, limit: HISTORY_PAGE });
+	sendHistory({ conv: id, limit: HISTORY_PAGE });
+}
+
+function sendHistory(data) {
+	if (!send({ type: "history.get", ...data })) return false;
+	historyRequests.push({ kind: "chat", conv: data.conv });
+	return true;
 }
 
 function trackSeq(e) {
@@ -518,7 +626,10 @@ function applyHistory(events) {
 		trackSeq(e);
 		if (e.type === "turn.started") state.running.add(state.current);
 		if (e.type === "turn.completed") state.running.delete(state.current);
-		if (e.type === "message.final") tts.lastText.set(e.conv, e.data.text);
+		if (e.type === "message.final") {
+			tts.lastText.set(e.conv, e.data.text);
+			rememberFinal(e.conv, e.seq, e.data.text);
+		}
 		if (e.type !== "action.resolved") renderEvent(e, true);
 	}
 	for (const item of state.liveItems.values()) item.text.classList.remove("streaming");
@@ -535,7 +646,10 @@ function applyHistoryPage(page) {
 			trackSeq(e);
 			if (e.type === "turn.started") state.running.add(state.current);
 			if (e.type === "turn.completed") state.running.delete(state.current);
-			if (e.type === "message.final") tts.lastText.set(e.conv, e.data.text);
+			if (e.type === "message.final") {
+				tts.lastText.set(e.conv, e.data.text);
+				rememberFinal(e.conv, e.seq, e.data.text);
+			}
 			renderEvent(e, true);
 		}
 		renderInterrupt();
@@ -545,12 +659,12 @@ function applyHistoryPage(page) {
 		applyHistory(page.events);
 		fillViewport();
 	}
+	locateOriginal();
 }
 
 function loadOlder() {
 	if (!hist.hasMore || hist.loading || hist.oldest === null) return;
-	hist.loading = true;
-	send({ type: "history.get", conv: state.current, before: hist.oldest, limit: HISTORY_PAGE });
+	hist.loading = sendHistory({ conv: state.current, before: hist.oldest, limit: HISTORY_PAGE });
 }
 
 /** Keeps paging back while the loaded history is too short to scroll. */
@@ -601,10 +715,24 @@ function onServerEvent(e) {
 			state.conversations = e.data.conversations;
 			recountPending(e.data.approvals);
 			setOmo(e.data.omo);
+			void syncInbox({ reset: true });
 			selectConversation(state.conversations.some((c) => c.id === state.current) ? state.current : "main", true);
 			return;
+		case "decision.updated":
+			onDecisionUpdated(e.data);
+			return;
+		case "error":
+			if (typeof e.data?.actionId === "string") onActionError(e.data);
+			break;
 		case "history":
-			if (e.data.conv === state.current) applyHistoryPage(e.data);
+			{
+				const request = historyRequests.shift();
+				if (request?.kind === "report") {
+					resolveReportSpeech(request, e.data);
+					return;
+				}
+				if (e.data.conv === state.current) applyHistoryPage(e.data);
+			}
 			return;
 		case "omo.status":
 			setOmo(e.data.status);
@@ -641,16 +769,23 @@ function onServerEvent(e) {
 		}
 		case "message.final":
 			tts.lastText.set(e.conv, e.data.text);
+			rememberFinal(e.conv, e.seq, e.data.text);
 			break;
 		case "turn.started":
 			state.running.add(e.conv);
 			renderInterrupt();
 			break;
-		case "turn.completed":
+		case "turn.completed": {
 			state.running.delete(e.conv);
 			renderInterrupt();
-			if (tts.enabled && e.conv === state.current && tts.lastText.has(e.conv)) speakSummary(tts.lastText.get(e.conv));
+			// A report-only turn names its published message (report_event_seq); user turns keep the last answer.
+			const speech = e.conv === state.current ? speechTextForTurn(e.data, tts.lastText.get(e.conv), (seq) => tts.finals.get(`${e.conv}/${seq}`)) : null;
+			if (tts.enabled && speech) speakSummary(speech);
+			else if (tts.enabled && e.conv === state.current && Number.isInteger(e.data?.report_event_seq)) {
+				requestReportSpeech(e.conv, e.data.report_event_seq);
+			}
 			break;
+		}
 	}
 	if (e.conv === state.current) {
 		trackSeq(e);
@@ -659,7 +794,65 @@ function onServerEvent(e) {
 }
 
 const TTS_KEY = "zgw.tts.enabled";
-const tts = { enabled: localStorage.getItem(TTS_KEY) === "1", queue: Promise.resolve(), audio: null, lastText: new Map(), gen: 0 };
+const tts = {
+	enabled: localStorage.getItem(TTS_KEY) === "1",
+	queue: Promise.resolve(),
+	audio: null,
+	lastText: new Map(),
+	finals: new Map(),
+	pendingReports: new Map(),
+	gen: 0,
+};
+const FINALS_MAX = 400;
+
+/** Stored final messages by `conv/seq`, so a report-only turn can pick its published message for speech. */
+function rememberFinal(conv, seq, text) {
+	if (!seq || typeof text !== "string") return;
+	tts.finals.set(`${conv}/${seq}`, text);
+	while (tts.finals.size > FINALS_MAX) tts.finals.delete(tts.finals.keys().next().value);
+}
+
+/** Resolve a report-only turn from its exact stored event when that message was outside the loaded history window. */
+function requestReportSpeech(conv, seq) {
+	const key = `${conv}/${seq}`;
+	if (tts.pendingReports.has(key)) return;
+	const timeout = setTimeout(() => tts.pendingReports.delete(key), 30_000);
+	tts.pendingReports.set(key, { conv, seq, timeout, speak: true });
+	sendPendingReportSpeech({ conv, seq });
+}
+
+function sendPendingReportSpeech(report) {
+	if (!send({ type: "history.get", conv: report.conv, before: report.seq + 1, limit: 1 })) return;
+	historyRequests.push({ kind: "report", conv: report.conv, seq: report.seq });
+}
+
+function resendPendingReportSpeech() {
+	for (const report of tts.pendingReports.values()) {
+		if (report.speak) sendPendingReportSpeech(report);
+	}
+}
+
+function clearPendingReportSpeech(conv) {
+	for (const [key, report] of tts.pendingReports) {
+		if (conv !== undefined && !key.startsWith(`${conv}/`)) continue;
+		report.speak = false;
+	}
+}
+
+function resolveReportSpeech(request, page) {
+	const key = `${request.conv}/${request.seq}`;
+	const report = tts.pendingReports.get(key);
+	if (report) {
+		clearTimeout(report.timeout);
+		tts.pendingReports.delete(key);
+	}
+	const event = (page.events ?? []).find((candidate) =>
+		candidate.type === "message.final" && candidate.seq === request.seq,
+	);
+	if (!event) return;
+	rememberFinal(page.conv, event.seq, event.data.text);
+	if (report?.speak && tts.enabled && page.conv === state.current) void speakSummary(event.data.text);
+}
 
 function stopSpeech() {
 	tts.gen += 1;
@@ -751,7 +944,10 @@ function readLastInFull() {
 ttsButton.onclick = () => {
 	tts.enabled = !tts.enabled;
 	localStorage.setItem(TTS_KEY, tts.enabled ? "1" : "0");
-	if (!tts.enabled && tts.audio) tts.audio.pause();
+	if (!tts.enabled) {
+		clearPendingReportSpeech();
+		if (tts.audio) tts.audio.pause();
+	}
 	renderTtsToggle();
 };
 renderTtsToggle();
@@ -817,14 +1013,21 @@ function connect() {
 	const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
 	state.ws = ws;
 	ws.onopen = () => {
+		historyRequests.length = 0;
 		els.conn.textContent = "게이트웨이 연결됨";
 		$("head-avatar").classList.add("live");
+		inbox.online = true;
+		renderInboxOnline();
 		send({ type: "hello", data: { client: "web-dev", version: "0.1.0" } });
+		resendPendingReportSpeech();
 	};
 	ws.onmessage = (m) => onServerEvent(JSON.parse(m.data));
 	ws.onclose = () => {
 		els.conn.textContent = "재연결 대기";
 		$("head-avatar").classList.remove("live");
+		inbox.online = false;
+		historyRequests.length = 0;
+		renderInboxOnline();
 		setTimeout(connect, 1500);
 	};
 }
@@ -1583,5 +1786,519 @@ $("memo-resize").addEventListener("pointerdown", (ev) => {
 	handle.addEventListener("pointerup", end);
 	handle.addEventListener("pointercancel", end);
 });
+
+// ---- 확인함: the server's durable decisions (GET /api/decisions), independent of the loaded chat page ----
+const inbox = {
+	state: createInbox(),
+	open: false,
+	loading: false,
+	resync: false,
+	error: null,
+	online: false,
+	returnFocus: null,
+	locate: null,
+	forms: new Map(),
+	notes: new Map(),
+	nodes: new Map(),
+	el: $("inbox"),
+	list: $("inbox-list"),
+	toggle: $("toggle-inbox"),
+	badge: $("inbox-badge"),
+	status: $("inbox-status"),
+	summary: $("inbox-summary"),
+	more: $("inbox-more"),
+	foot: document.querySelector(".inbox-foot"),
+	close: $("inbox-close"),
+	title: $("inbox-title"),
+};
+const PRIMARY_LABELS = { live: "답변 보내기", resume: "답변하고 이어가기", permission: "새 승인 요청", recheck: "현재 상황 확인" };
+
+function make(tag, className, text) {
+	const node = document.createElement(tag);
+	if (className) node.className = className;
+	if (text !== undefined) node.textContent = text;
+	return node;
+}
+
+function dateTimeLabel(value) {
+	const d = new Date(value);
+	if (Number.isNaN(d.getTime())) return "";
+	if (d.toDateString() === new Date().toDateString()) return timeLabel(d.toISOString());
+	return d.toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+}
+
+function describeAnswer(a) {
+	if (!a || typeof a !== "object") return "";
+	if (a.cancelled === true) return "나중에";
+	if (typeof a.value === "string") return OPTION_LABELS[a.value] ?? a.value;
+	if (typeof a.confirmed === "boolean") return a.confirmed ? "예" : "아니오";
+	if (a.answers && typeof a.answers === "object") {
+		const parts = Object.values(a.answers).map((x) => [...(x.selected ?? []), x.text].filter(Boolean).join(", "));
+		if (a.comment) parts.push(a.comment);
+		return parts.join(" / ");
+	}
+	return "";
+}
+
+async function fetchDecisions(cursor) {
+	const query = `limit=${INBOX_PAGE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+	const res = await fetch(`/api/decisions?${query}`, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
+	const body = await res.json().catch(() => null);
+	if (!res.ok) throw new Error(body?.error ?? String(res.status));
+	return body;
+}
+
+/** `reset` after (re)connect replaces the loaded set with the server's first page; a cursor appends the next page. */
+async function syncInbox({ reset = false, cursor = null } = {}) {
+	if (inbox.loading) {
+		if (reset) inbox.resync = true;
+		return;
+	}
+	const counterEpoch = inbox.state.counterEpoch;
+	inbox.loading = true;
+	inbox.error = null;
+	renderInboxStatus();
+	try {
+		const page = await fetchDecisions(cursor);
+		if (reset) {
+			dropSocketSubmissions(inbox.state);
+		}
+		applyPage(inbox.state, page, { reset, counterEpoch });
+		renderInboxList();
+		for (const decision of inbox.state.items.values()) syncCard(decision);
+		if (reset) {
+			for (const card of els.messages.querySelectorAll(".approval:not(.resolved)")) {
+				const actionId = card.dataset.actionId;
+				if (!actionId || decisionForAction(inbox.state, actionId)) continue;
+				const busy = inbox.state.inflight.has(submitKey(null, actionId, inbox.state));
+				setCardState(card, { disabled: busy, note: busy ? "보내는 중…" : null });
+			}
+		}
+	} catch (err) {
+		inbox.error = err instanceof Error ? err.message : String(err);
+	} finally {
+		inbox.loading = false;
+		renderInboxStatus();
+		renderInboxBadge();
+		if (inbox.resync) {
+			inbox.resync = false;
+			void syncInbox({ reset: true });
+		}
+	}
+}
+
+function renderInboxBadge() {
+	const c = inbox.state.counters;
+	const n = badgeCount(c);
+	inbox.badge.hidden = n === 0;
+	inbox.badge.textContent = String(n);
+	inbox.toggle.setAttribute("aria-label", n ? `확인함, 확인 필요 ${n}건` : "확인함");
+	inbox.summary.textContent = c ? `확인 필요 ${c.pending + c.needsReview} · 전달 중 ${c.submitted}` : "";
+}
+
+function renderInboxStatus() {
+	const s = inbox.status;
+	s.classList.toggle("error", Boolean(inbox.error) && inbox.online);
+	s.replaceChildren();
+	if (!inbox.online) s.append("연결이 끊겼습니다. 답변을 보내려면 연결이 필요합니다.");
+	else if (inbox.loading) s.append("불러오는 중…");
+	else if (inbox.error) {
+		s.append(`목록을 불러오지 못했습니다: ${inbox.error} `);
+		const retry = make("button", "text-btn", "다시 시도");
+		retry.type = "button";
+		retry.onclick = () => void syncInbox({ reset: !inbox.state.loaded });
+		s.append(retry);
+	}
+}
+
+function renderInboxOnline() {
+	renderInboxStatus();
+	for (const decision of inbox.state.items.values()) renderInboxItem(decision);
+}
+
+/** Keyed nodes: only the changed item is rebuilt, so typing in another item survives updates. */
+function renderInboxList() {
+	const ordered = sortedDecisions(inbox.state);
+	const keep = new Set(ordered.map((d) => d.id));
+	for (const [id, node] of inbox.nodes) {
+		if (keep.has(id)) continue;
+		node.remove();
+		inbox.nodes.delete(id);
+		inbox.forms.delete(id);
+		inbox.notes.delete(id);
+	}
+	let empty = inbox.list.querySelector(".inbox-empty");
+	if (ordered.length === 0) {
+		if (!empty) {
+			empty = make("li", "inbox-empty");
+			inbox.list.append(empty);
+		}
+		empty.textContent = inbox.state.loaded ? "답을 기다리는 항목이 없습니다." : "";
+	} else empty?.remove();
+	ordered.forEach((decision, index) => {
+		let node = inbox.nodes.get(decision.id);
+		if (!node || node.dataset.revision !== String(decision.revision)) node = renderInboxItem(decision);
+		if (inbox.list.children[index] !== node) inbox.list.insertBefore(node, inbox.list.children[index] ?? null);
+	});
+	inbox.foot.hidden = inbox.state.nextCursor === null;
+}
+
+function formFor(decision) {
+	const key = JSON.stringify(decision.payload ?? null);
+	let form = inbox.forms.get(decision.id);
+	if (!form || form.key !== key) {
+		form = { key, value: undefined, confirmed: undefined, answers: {}, comment: "" };
+		inbox.forms.set(decision.id, form);
+	}
+	return form;
+}
+
+function noteFor(id, text, error = false) {
+	if (text) inbox.notes.set(id, { text, error });
+	else inbox.notes.delete(id);
+}
+
+function renderInboxItem(decision) {
+	const p = presentation(decision);
+	const payload = decision.payload && typeof decision.payload === "object" ? decision.payload : {};
+	const form = formFor(decision);
+	const busy = isSubmitting(inbox.state, decision);
+	const locked = busy || !inbox.online;
+	const li = make("li", `inbox-item kind-${p.kind}`);
+	li.dataset.id = decision.id;
+	li.dataset.revision = String(decision.revision);
+	li.setAttribute("aria-busy", String(busy));
+	const head = make("div", "inbox-item-head");
+	head.append(
+		make("span", "inbox-work", decision.work ? decision.work.title : decision.ownerConv === "main" ? "메인 대화" : decision.ownerConv),
+		make("span", `inbox-chip chip-${decision.status}`, STATUS_LABELS[decision.status] ?? decision.status),
+	);
+	const question = make("div", "inbox-question", payload.title || (decision.permission ? "권한 요청" : "질문"));
+	question.id = `inbox-q-${decision.id}`;
+	li.setAttribute("aria-labelledby", question.id);
+	li.append(head, question);
+	if (payload.detail) li.append(make("div", "approval-detail", payload.detail));
+	if (decision.answer) li.append(make("div", "inbox-note", `내 답변: ${describeAnswer(decision.answer)}`));
+	const button = (label, cls, onClick) => {
+		const b = make("button", `btn ${cls}`, label);
+		b.type = "button";
+		b.disabled = locked;
+		b.onclick = onClick;
+		return b;
+	};
+	const pickOptions = (opts, chosen) => {
+		for (const node of opts.children) {
+			node.classList.toggle("picked", chosen.has(node.dataset.label));
+			node.setAttribute("aria-pressed", String(chosen.has(node.dataset.label)));
+		}
+	};
+	if (p.form) {
+		if (decision.method === "select") {
+			const opts = make("div", "approval-options");
+			for (const opt of Array.isArray(payload.options) ? payload.options : []) {
+				const b = button(OPTION_LABELS[opt] ?? opt, decision.permission ? (OPTION_STYLE[opt] ?? "neutral") : "neutral", () => {
+					form.value = form.value === opt ? undefined : opt;
+					pickOptions(opts, new Set(form.value === undefined ? [] : [form.value]));
+				});
+				b.dataset.label = opt;
+				b.setAttribute("aria-pressed", String(form.value === opt));
+				b.classList.toggle("picked", form.value === opt);
+				opts.append(b);
+			}
+			li.append(opts);
+		} else if (decision.method === "confirm") {
+			const opts = make("div", "approval-options");
+			for (const [label, value, cls] of [["예", true, "ok"], ["아니오", false, "danger"]]) {
+				const b = button(label, cls, () => {
+					form.confirmed = form.confirmed === value ? undefined : value;
+					for (const node of opts.children) {
+						const on = form.confirmed !== undefined && String(form.confirmed) === node.dataset.label;
+						node.classList.toggle("picked", on);
+						node.setAttribute("aria-pressed", String(on));
+					}
+				});
+				b.dataset.label = String(value);
+				b.setAttribute("aria-pressed", String(form.confirmed === value));
+				b.classList.toggle("picked", form.confirmed === value);
+				opts.append(b);
+			}
+			li.append(opts);
+		} else if (decision.method === "input" || decision.method === "editor") {
+			const box = make("textarea", "approval-input");
+			box.rows = decision.method === "editor" ? 6 : 2;
+			box.value = form.value ?? "";
+			box.disabled = locked;
+			box.setAttribute("aria-label", "답변 입력");
+			box.oninput = () => {
+				form.value = box.value;
+			};
+			li.append(box);
+		} else if (decision.method === "question") {
+			for (const q of Array.isArray(payload.questions) ? payload.questions : []) {
+				const block = make("div", "approval-question");
+				const given = (form.answers[q.id] ??= { selected: [], text: "" });
+				block.append(make("div", "approval-qtitle", `${q.header ? `[${q.header}] ` : ""}${q.question}${q.multiSelect ? " (여러 개 선택 가능)" : ""}${q.required === false ? " (선택)" : ""}`));
+				const opts = make("div", "approval-options");
+				const chosen = new Set(given.selected);
+				for (const o of Array.isArray(q.options) ? q.options : []) {
+					const b = button(o.label, "neutral", () => {
+						if (chosen.has(o.label)) chosen.delete(o.label);
+						else {
+							if (!q.multiSelect) chosen.clear();
+							chosen.add(o.label);
+						}
+						given.selected = [...chosen];
+						pickOptions(opts, chosen);
+					});
+					b.dataset.label = o.label;
+					b.classList.toggle("picked", chosen.has(o.label));
+					b.setAttribute("aria-pressed", String(chosen.has(o.label)));
+					if (o.description) b.append(make("small", null, o.description));
+					opts.append(b);
+				}
+				const other = make("input", "approval-input");
+				other.placeholder = "직접 입력 (선택)";
+				other.value = given.text;
+				other.disabled = locked;
+				other.setAttribute("aria-label", `${q.question} 직접 입력`);
+				other.oninput = () => {
+					given.text = other.value;
+				};
+				block.append(opts, other);
+				li.append(block);
+			}
+			const comment = make("textarea", "approval-input");
+			comment.rows = 2;
+			comment.placeholder = "덧붙일 말 (선택)";
+			comment.value = form.comment;
+			comment.disabled = locked;
+			comment.setAttribute("aria-label", "덧붙일 말");
+			comment.oninput = () => {
+				form.comment = comment.value;
+			};
+			li.append(comment);
+		}
+	}
+	const lost = reference(inbox.state, decision);
+	if (lost) li.append(make("div", "inbox-reference", `이전에 고른 답 (참고용, 최신 내용을 확인한 뒤 다시 골라야 보낼 수 있습니다): ${describeAnswer(lost.response) || "(없음)"}`));
+	const meta = make("dl", "inbox-meta");
+	const row = (label, value) => {
+		if (!value) return;
+		meta.append(make("dt", null, label), make("dd", null, value));
+	};
+	row("생성", dateTimeLabel(decision.createdAt));
+	row("기한", decision.deadlineAt === null ? (decision.bindingState === "live" ? "없음" : "") : `${dateTimeLabel(decision.deadlineAt)}${decision.bindingState === "expired" ? " (지남)" : ""}`);
+	row("상태", `${BINDING_LABELS[decision.bindingState] ?? decision.bindingState}${decision.required ? " · 필수" : ""}`);
+	row("대기 이유", waitReason(decision));
+	li.append(meta);
+	const note = inbox.notes.get(decision.id);
+	const noteEl = make("div", `inbox-note${note?.error ? " error" : ""}`, note?.text ?? "");
+	noteEl.setAttribute("role", "status");
+	li.append(noteEl);
+	const actions = make("div", "inbox-actions");
+	if (p.mode) actions.append(button(PRIMARY_LABELS[p.kind], "ok", () => void submitInbox(decision, p.mode)));
+	if (p.recheck) actions.append(button(PRIMARY_LABELS.recheck, "neutral", () => void submitInbox(decision, "recheck")));
+	if (busy) actions.append(make("span", "inbox-note", "보내는 중…"));
+	const original = make("button", "link-btn", "원문 보기");
+	original.type = "button";
+	original.onclick = () => showOriginal(decision);
+	actions.append(original);
+	li.append(actions);
+	const previous = inbox.nodes.get(decision.id);
+	if (previous?.isConnected) previous.replaceWith(li);
+	inbox.nodes.set(decision.id, li);
+	return li;
+}
+
+async function submitInbox(decision, mode) {
+	const id = decision.id;
+	if (!inbox.online) {
+		noteFor(id, "연결이 끊겨 보낼 수 없습니다. 연결된 뒤 다시 시도하세요.", true);
+		renderInboxItem(decision);
+		return;
+	}
+	let response;
+	if (mode === "answer" || mode === "resume") {
+		const composed = composeResponse(decision, formFor(decision));
+		if (!composed.ok) {
+			noteFor(id, composed.reason === "incomplete" ? "필수 항목을 모두 고르거나 적어야 보낼 수 있습니다." : "이 질문 형식은 웹에서 답할 수 없습니다. 현재 상황 확인을 이용하세요.", true);
+			renderInboxItem(decision);
+			return;
+		}
+		response = composed.response;
+	}
+	if (!beginSubmit(inbox.state, id, "http")) return;
+	const body = buildRequest(inbox.state, decision, mode, response);
+	clearReference(inbox.state, id);
+	noteFor(id, null);
+	setCardBusy(originalActionId(decision), true);
+	renderInboxItem(decision);
+	let result;
+	try {
+		const res = await fetch(`/api/decisions/${encodeURIComponent(id)}/answer`, {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify(body),
+			signal: AbortSignal.timeout(30_000),
+		});
+		result = interpretAnswerResponse(res.status, await res.json().catch(() => null));
+	} catch (err) {
+		result = { kind: "offline", error: err instanceof Error ? err.message : String(err) };
+	}
+	endSubmit(inbox.state, id);
+	setCardBusy(originalActionId(decision), false);
+	devLog("in", { type: "decision.answer", data: { id, mode, submissionId: body.submissionId, result: result.kind, error: result.error ?? null } });
+	settleSubmit(decision, result);
+}
+
+function settleSubmit(decision, result) {
+	const id = decision.id;
+	switch (result.kind) {
+		case "accepted":
+			inbox.forms.delete(id);
+			applyDecision(inbox.state, result.decision);
+			break;
+		case "conflict":
+			inbox.forms.delete(id);
+			noteConflict(inbox.state, decision, result.decision);
+			noteFor(id, "다른 곳에서 먼저 처리됐거나 질문이 바뀌었습니다. 최신 내용을 확인하고 다시 골라 주세요.", true);
+			break;
+		case "rejected":
+			if (result.decision) applyDecision(inbox.state, result.decision);
+			noteFor(id, `서버가 답변을 받지 않았습니다 (${result.error ?? "invalid"}).`, true);
+			break;
+		case "gone":
+			forgetDecision(inbox.state, id);
+			break;
+		case "unavailable":
+			noteFor(id, `서버 오류 (${result.status}${result.error ? ` ${result.error}` : ""}). 작성 내용은 남아 있으니 잠시 후 다시 보내 주세요.`, true);
+			break;
+		default:
+			noteFor(id, "서버에 연결할 수 없습니다. 작성 내용은 남아 있으니 연결된 뒤 다시 보내 주세요.", true);
+	}
+	const current = inbox.state.items.get(id);
+	if (current) {
+		renderInboxItem(current);
+		syncCard(current);
+	}
+	renderInboxList();
+	renderInboxBadge();
+}
+
+function onDecisionUpdated(data) {
+	const decision = data.decision;
+	if (!decision) return;
+	const result = applyUpdate(inbox.state, data);
+	renderInboxBadge();
+	if (!result.changed) return;
+	if (endSocketSubmit(inbox.state, decision)) setCardBusy(originalActionId(decision), false);
+	if (isUnresolved(decision)) {
+		inbox.notes.delete(decision.id);
+		renderInboxItem(decision);
+		syncCard(decision);
+	}
+	renderInboxList();
+}
+
+/** A socket error for a card answer releases its in-flight slot; the latest decision, when sent, replaces ours. */
+function onActionError(data) {
+	const decision = decisionForAction(inbox.state, data.actionId);
+	endSocketActionSubmit(inbox.state, decision, data.actionId);
+	setCardBusy(data.actionId, false);
+	if (data.decision && decision) {
+		noteConflict(inbox.state, decision, data.decision);
+		noteFor(decision.id, "다른 곳에서 먼저 처리됐거나 질문이 바뀌었습니다. 최신 내용을 확인하고 다시 골라 주세요.", true);
+	} else if (data.decision) applyDecision(inbox.state, data.decision);
+	const current = inbox.state.items.get(decision?.id ?? data.decision?.id);
+	if (current) {
+		renderInboxItem(current);
+		syncCard(current);
+		renderInboxList();
+	}
+}
+
+function openInbox() {
+	if (inbox.open) return;
+	inbox.open = true;
+	inbox.returnFocus = document.activeElement;
+	inbox.el.hidden = false;
+	els.app.classList.add("inbox-open");
+	inbox.toggle.setAttribute("aria-expanded", "true");
+	if (!inbox.state.loaded && !inbox.loading) void syncInbox({ reset: true });
+	inbox.title.focus();
+}
+
+function closeInbox() {
+	if (!inbox.open) return;
+	inbox.open = false;
+	inbox.el.hidden = true;
+	els.app.classList.remove("inbox-open");
+	inbox.toggle.setAttribute("aria-expanded", "false");
+	const back = inbox.returnFocus;
+	inbox.returnFocus = null;
+	(back instanceof HTMLElement && back !== document.body && document.contains(back) ? back : inbox.toggle).focus();
+}
+
+/** Jumps to the original card in its conversation, paging back through history until it is on screen. */
+function showOriginal(decision) {
+	inbox.locate = { conv: decision.ownerConv, actionId: originalActionId(decision) };
+	if (window.matchMedia("(max-width: 560px)").matches) closeInbox();
+	if (state.current !== decision.ownerConv) {
+		selectConversation(decision.ownerConv);
+		return;
+	}
+	locateOriginal();
+}
+
+function locateOriginal() {
+	const target = inbox.locate;
+	if (!target || state.current !== target.conv || hist.conv !== target.conv) return;
+	const card = cardFor(target.actionId);
+	if (card) {
+		inbox.locate = null;
+		scroll.pinned = false;
+		card.scrollIntoView({ block: "center" });
+		card.tabIndex = -1;
+		card.focus({ preventScroll: true });
+		card.classList.add("located");
+		card.addEventListener("blur", () => card.classList.remove("located"), { once: true });
+		updateScrollNav();
+		return;
+	}
+	if (hist.loading) return;
+	if (hist.hasMore && hist.oldest !== null) {
+		loadOlder();
+		return;
+	}
+	inbox.locate = null;
+	systemLine("원문 카드가 불러온 기록에 없습니다.", true);
+}
+
+const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+inbox.el.addEventListener("keydown", (ev) => {
+	if (ev.isComposing) return;
+	if (ev.key === "Escape") {
+		ev.preventDefault();
+		closeInbox();
+		return;
+	}
+	if (ev.key !== "Tab") return;
+	const focusable = [...inbox.el.querySelectorAll(FOCUSABLE)].filter((node) => node.offsetParent !== null);
+	if (focusable.length === 0) return;
+	const first = focusable[0];
+	const last = focusable.at(-1);
+	if (ev.shiftKey && (document.activeElement === first || document.activeElement === inbox.title)) {
+		ev.preventDefault();
+		last.focus();
+	} else if (!ev.shiftKey && document.activeElement === last) {
+		ev.preventDefault();
+		first.focus();
+	}
+});
+inbox.toggle.onclick = () => (inbox.open ? closeInbox() : openInbox());
+inbox.close.onclick = closeInbox;
+inbox.more.onclick = () => void syncInbox({ cursor: inbox.state.nextCursor });
+renderInboxBadge();
+renderInboxStatus();
 
 connect();
