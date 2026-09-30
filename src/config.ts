@@ -24,7 +24,6 @@ export interface GatewayConfig {
 	approvalTimeoutMs: number;
 	sessionMaxAgeMs: number;
 	sessionIdleMs: number;
-	sessionMaxBytes: number;
 	sessionSweepMs: number;
 	transcriptDir: string;
 	mediaDir: string;
@@ -70,7 +69,6 @@ export function loadConfig(): GatewayConfig {
 		approvalTimeoutMs: Number(env("ZGW_APPROVAL_TIMEOUT_MS", String(10 * 60 * 1000))),
 		sessionMaxAgeMs: Number(env("ZGW_SESSION_MAX_AGE_MS", String(6 * 60 * 60 * 1000))),
 		sessionIdleMs: Number(env("ZGW_SESSION_IDLE_MS", String(20 * 60 * 1000))),
-		sessionMaxBytes: Number(env("ZGW_SESSION_MAX_BYTES", String(8 * 1024 * 1024))),
 		sessionSweepMs: Number(env("ZGW_SESSION_SWEEP_MS", String(5 * 60 * 1000))),
 		transcriptDir: env("ZGW_TRANSCRIPT_DIR", `${env("ZGW_DATA_DIR", "./data")}/transcripts`),
 		mediaDir: env("ZGW_MEDIA_DIR", `${env("ZGW_DATA_DIR", "./data")}/media`),

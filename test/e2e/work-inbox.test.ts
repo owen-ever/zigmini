@@ -39,15 +39,15 @@ function waitDecision(socket: InboxSocket, predicate: (value: DecisionInfo) => b
 	});
 }
 
-async function mainPing(server: InboxServer, socket: InboxSocket, token: string): Promise<void> {
-	const final = socket.wait((event) => event.type === "message.final" &&
+async function mainPing(server: InboxServer, socket: InboxSocket, token: string, conv = "main"): Promise<void> {
+	const final = socket.wait((event) => event.conv === conv && event.type === "message.final" &&
 		record(event.data) && event.data.text === token, socket.events.length);
 	const visible = final.then((event) => socket.wait((next) => next.type === "turn.completed", socket.events.indexOf(event) + 1));
 	const native = server.waitRpc("exact main response", (event) => event.type === "message_end" && nativeText(event) === token)
 		.then((event) => server.waitRpc("main response idle", (next) => next.type === "agent_idle" &&
 			next.sessionId === event.sessionId, server.rpcEvents.indexOf(event) + 1));
 	const done = Promise.all([visible, native]);
-	socket.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text: `ZGW_TEST_MAIN_PING ${token}` } }));
+	socket.socket.send(JSON.stringify({ type: "input.text", conv, data: { text: `ZGW_TEST_MAIN_PING ${token}` } }));
 	await done;
 }
 
@@ -171,22 +171,31 @@ test("Task10: ten exactly-once durable starts keep main responsive, preserve ord
 		expect(queue.ordered.map((input) => input.clientInputId)).toEqual(followups.map((item) => item.command.id));
 		order.push({ event: "followups-queued-in-order", commandIds: queue.ordered.map((input) => input.clientInputId) });
 
-		// A worker observation can start an automatic main notification at this exact
-		// boundary. Manual rotation correctly refuses a running main turn, so observe
-		// that response and its exact completion before retrying the user action.
-		let rotated: Envelope | undefined;
-		let rotationRetries = 0;
-		while (rotated?.type !== "session.rotated") {
-			const rotationMark = socket.events.length;
-			const rotationResult = socket.wait((event) => event.type === "session.rotated" || event.type === "error", rotationMark);
-			socket.socket.send(JSON.stringify({ type: "conversation.rotate", conv: "main" }));
-			rotated = await rotationResult;
-			if (rotated.type === "session.rotated") break;
-			rotationRetries++;
-			if (rotationRetries > accepted.length + 2) throw new Error("manual_rotation_never_reached_idle_boundary");
-			await socket.wait((event) => event.type === "turn.completed", rotationMark);
-		}
-		order.push({ event: "manual-main-rotation", retriesAfterBusy: rotationRetries, data: rotated.data });
+		// The newer user policy forbids replacing an active source parent. Prove
+		// deferral, then rotate an unrelated, positively idle conversation instead.
+		const sourceSessionPath = server.mainPath;
+		const rotationMark = socket.events.length;
+		const refused = socket.wait((event) => event.conv === "main" &&
+			(event.type === "session.rotated" || event.type === "error"), rotationMark);
+		socket.socket.send(JSON.stringify({ type: "conversation.rotate", conv: "main" }));
+		expect((await refused).type).toBe("error");
+		expect(server.mainPath).toBe(sourceSessionPath);
+		expect(socket.events.slice(rotationMark).some((event) => event.conv === "main" && event.type === "session.rotated")).toBe(false);
+		order.push({ event: "active-main-retirement-deferred", sourceSessionPath });
+		const idleTitle = `TASK10_IDLE_${crypto.randomUUID()}`;
+		const created = socket.wait((event) => event.type === "conversation.created" &&
+			record(event.data) && event.data.title === idleTitle, socket.events.length);
+		socket.socket.send(JSON.stringify({ type: "conversation.create", data: { title: idleTitle } }));
+		const idleData = (await created).data;
+		if (!record(idleData) || typeof idleData.id !== "string") throw new Error("idle_conversation_missing");
+		await mainPing(server, socket, `TASK10_IDLE_PING_${crypto.randomUUID()}`, idleData.id);
+		const idleRotation = socket.wait((event) => event.conv === idleData.id &&
+			(event.type === "session.rotated" || event.type === "error"), socket.events.length);
+		socket.socket.send(JSON.stringify({ type: "conversation.rotate", conv: idleData.id }));
+		const rotated = await idleRotation;
+		expect(rotated.type).toBe("session.rotated");
+		expect(server.mainPath).toBe(sourceSessionPath);
+		order.push({ event: "idle-unrelated-conversation-rotated", conv: idleData.id, data: rotated.data });
 		const stillRunning = await server.harness.omo.command<{ isStreaming: boolean }>("get_state", { sessionId: worker.sessionId });
 		expect(stillRunning.isStreaming).toBe(true);
 		const closed = socket.closed;
@@ -204,10 +213,8 @@ test("Task10: ten exactly-once durable starts keep main responsive, preserve ord
 		const followEntered = control("entered", followGate);
 		order.push({ event: "release-first-worker-model" });
 		await Promise.all([control("release", startGates[0]!), followEntered]);
-		const rotatedData = rotated.data as { to?: unknown };
-		if (typeof rotatedData.to !== "string") throw new Error("replacement_main_missing");
 		const state = await workRequest<WorkDetail>(server, {
-			operation: "get", payload: { work_id: owned.work.id }, sourceSessionPath: rotatedData.to,
+			operation: "get", payload: { work_id: owned.work.id }, sourceSessionPath,
 		});
 		expect(state.work.latestCommandSeq).toBe(3);
 		expect(state.work.status).not.toBe("completed");
@@ -224,7 +231,7 @@ test("Task10: ten exactly-once durable starts keep main responsive, preserve ord
 		await Promise.all(approvals.values());
 		expect(approvalErrors).toEqual([]);
 		const completed = await workRequest<WorkDetail>(server, {
-			operation: "get", payload: { work_id: owned.work.id }, sourceSessionPath: rotatedData.to,
+			operation: "get", payload: { work_id: owned.work.id }, sourceSessionPath,
 		});
 		expect(completed.work.status).toBe("completed");
 		const consumed = server.rpcEvents.filter((event) => event.sessionId === worker.sessionId &&

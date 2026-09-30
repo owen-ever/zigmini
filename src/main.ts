@@ -58,7 +58,7 @@ const hub = new Hub(
 		sessionDir: config.omoSessionDir,
 		permissionPreset: config.omoPermissionPreset,
 		sttLanguage: config.sttLanguage,
-		rotation: { maxAgeMs: config.sessionMaxAgeMs, idleMs: config.sessionIdleMs, maxBytes: config.sessionMaxBytes },
+		rotation: { maxAgeMs: config.sessionMaxAgeMs, idleMs: config.sessionIdleMs },
 		transcript,
 		media: { dir: config.mediaDir, hostDir: config.mediaHostDir ?? undefined },
 	},
@@ -229,7 +229,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			return;
 		case "conversation.rotate":
 			await hub.rotateSession(msg.conv, "manual").catch((e) => {
-				const message = e instanceof Error && e.message === "turn_running" ? "작업이 진행 중이라 세션을 바꿀 수 없습니다. 중단한 뒤 다시 눌러 주세요." : String(e);
+				const message = e instanceof Error && e.message === "turn_running" ? "진행 중이거나 확인되지 않은 작업이 있어 같은 세션을 유지합니다." : String(e);
 				ws.send(envelope("error", { message }, msg.conv));
 			});
 			return;
@@ -322,7 +322,7 @@ function deviceAdmin(req: Request, url: URL): Response {
 
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
-	if (url.pathname === "/internal/work") return work.handleHttp(req, trusted, omoToken);
+	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));
 	let deviceId: string | null = null;
 	if (trusted) {
 		if (url.pathname === "/api/device/status") return deviceStatus(req, true);

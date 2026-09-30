@@ -43,6 +43,9 @@ class FakeOmo {
 		if (typeof params.sessionId === "string" && !this.sessions.has(params.sessionId)) throw new OmoCommandError(type, "unknown_session");
 		let value: unknown = {};
 		if (type === "list_sessions") value = { sessions: [...this.sessions.values()] };
+		else if (type === "extension_request" && params.name === "zgw.continuity_readiness") {
+			value = { version: 1, status: "ready", sessionPath: this.sessions.get(String(params.sessionId))?.sessionPath };
+		}
 		else if (type === "extension_request" && params.name === "zgw.work_identity") {
 			if (this.identityGate) await this.identityGate;
 			value = this.sessions.get(String(params.sessionId));
@@ -58,7 +61,7 @@ class FakeOmo {
 			const context = params.context as Record<string, string>;
 			const sessionId = existing?.sessionId ?? `worker-${++this.serial}`;
 			this.sessions.set(sessionId, { sessionId, sessionPath: String(params.sessionPath), status: "open", role: context.zgw_role, workId: context.zgw_work, conv: context.zgw_conv });
-			value = { sessionId, attached: Boolean(existing), state: { pendingQuestions: this.pendingQuestions, isStreaming: this.streaming } };
+			value = { sessionId, attached: Boolean(existing), state: { pendingQuestions: this.pendingQuestions, isStreaming: this.streaming, autoCompactionEnabled: true } };
 		} else if (type === "get_entries") {
 			if (this.entriesGate) await this.entriesGate;
 			const entries = this.entries.get(String(params.sessionId)) ?? [];
@@ -66,7 +69,11 @@ class FakeOmo {
 		}
 		else if (type === "get_state") {
 			this.stateHook?.();
-			value = this.stateOverride ?? { steering: this.queues.get(String(params.sessionId)) ?? [], followUp: [], ordered: [], isStreaming: this.streaming };
+			value = this.stateOverride ?? {
+				steering: this.queues.get(String(params.sessionId)) ?? [], followUp: [], ordered: [], isStreaming: this.streaming,
+				isCompacting: false, isBashRunning: false, pendingMessageCount: this.queues.get(String(params.sessionId))?.length ?? 0,
+				retryAttempt: 0, pendingQuestions: this.pendingQuestions,
+			};
 		} else if (type === "prompt") {
 			if (this.promptError) throw this.promptError;
 			value = this.promptGate ? await this.promptGate : { disposition: "started" };
@@ -1072,7 +1079,7 @@ test("replacement main includes current unfinished work in its first notificatio
 	}
 });
 
-test("acknowledged router binding synchronizes worker questions before replay and survives main rotation and stale release", async () => {
+test("acknowledged worker questions prevent main retirement and survive stale release", async () => {
 	const h = setup(30_000, true);
 	await h.mainReady;
 	const hub = h.hub!;
@@ -1098,7 +1105,7 @@ test("acknowledged router binding synchronizes worker questions before replay an
 	expect(h.mainEvents.filter((event) => event.type === "action.request").map((event) => (event.data as { actionId: string }).actionId))
 		.toEqual([scopedActionId(old.scope, question.id), scopedActionId(old.scope, "worker-confirm")]);
 	expect(hub.answerAction({ actionId: scopedActionId(old.scope, "worker-confirm"), confirmed: true })).toBe(true);
-	await hub.rotateSession("main", "manual");
+	await expect(hub.rotateSession("main", "manual")).rejects.toThrow("turn_running");
 	expect(hub.answerAction({ actionId: scopedActionId(old.scope, question.id), answers: { q: { selected: ["A"] } } })).toBe(true);
 	expect(h.omo.sent.at(-1)?.sessionId).toBe(old.sessionId);
 	h.router.onEvent({ type: "session_parked", sessionId: old.sessionId });
@@ -1111,7 +1118,7 @@ test("acknowledged router binding synchronizes worker questions before replay an
 	expect(h.router.onEvent({ type: "session_closed", sessionId: old.sessionId })).toBe(false);
 	expect(hub.answerAction({ actionId: scopedActionId(current.scope, question.id), cancel: true })).toBe(true);
 	expect(h.omo.sent.at(-1)?.sessionId).toBe(current.sessionId);
-	expect(h.omo.calls.filter((call) => call.type === "close_session").map((call) => call.params.sessionId)).toEqual(["main"]);
+	expect(h.omo.calls.filter((call) => call.type === "close_session")).toHaveLength(0);
 });
 
 test("the host publish tool propagates the router's report-only termination decision over actual HTTP", async () => {
@@ -1317,7 +1324,7 @@ test("accepted user intent survives notification admission disconnect and is dis
 	hub.onEvent({ type: "agent_settled", sessionId: "main" });
 	const { work, command } = await h.start();
 	await h.router.dispatch(work.id);
-	await hub.rotateSession("main", "manual");
+	hub.onEvent({ type: "session_parked", sessionId: "main" });
 	const gate = Promise.withResolvers<void>();
 	h.omo.openGate = gate.promise;
 	const opening = h.omo.wait("open_session", h.omo.count("open_session") + 1);
