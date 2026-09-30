@@ -214,3 +214,144 @@ test("gateway restart keeps the native parent and does not repeat accepted input
 		await harness.stop();
 	}
 }, 180_000);
+
+test("gateway retires only a positively idle parent and dispatches the next input once", async () => {
+	const harness = await startHarness();
+	const port = freePort();
+	const env = {
+		ZGW_HOST: "127.0.0.1",
+		ZGW_LAN_PORT: "0",
+		ZGW_DATA_DIR: join(harness.home, "gateway-data"),
+		ZGW_WEB_DIR: join(ROOT, "web"),
+		ZGW_OMO_URL: harness.url,
+		ZGW_OMO_TOKEN_FILE: join(harness.home, "secrets", "omo-ws-token"),
+		ZGW_OMO_CWD: harness.workDir,
+		ZGW_OMO_SESSION_DIR: harness.sessionDir,
+		ZGW_APPROVAL_TIMEOUT_MS: "60000",
+		ZGW_SESSION_SWEEP_MS: "600000",
+		ZGW_REMINDER_TICK_MS: "600000",
+	};
+	let gateway: GatewayProcess | null = null;
+	const sockets: GatewaySocket[] = [];
+	try {
+		gateway = await startGateway(port, env);
+		const client = await connectGateway(port);
+		sockets.push(client);
+		await waitForReady(client);
+
+		const firstMark = client.events.length;
+		const firstDone = client.wait(
+			"first idle gateway turn",
+			(event) =>
+				event.conv === "main" &&
+				event.type === "turn.completed" &&
+				(event.data as { status?: string }).status === "completed",
+			firstMark,
+		);
+		client.socket.send(
+			JSON.stringify({
+				type: "input.text",
+				conv: "main",
+				data: { text: "first idle retirement probe" },
+			}),
+		);
+		await firstDone;
+
+		const sourcePath = join(harness.sessionDir, "zgw-main.jsonl");
+		const beforeList = await harness.omo.command<{
+			sessions?: { sessionId?: string; sessionPath?: string }[];
+		}>("list_sessions", { include_all: true });
+		const source = beforeList.sessions?.find((session) => session.sessionPath === sourcePath);
+		if (!source?.sessionId) throw new TypeError("source gateway parent not found");
+		const before = await harness.omo.command<{ sessionId: string; sessionFile: string }>(
+			"get_state",
+			{ sessionId: source.sessionId },
+		);
+
+		const rotateMark = client.events.length;
+		const transitionStarted = client.wait(
+			"visible session transition start",
+			(event) =>
+				event.conv === "main" &&
+				event.type === "session.transition" &&
+				(event.data as { active?: boolean; label?: string }).active === true,
+			rotateMark,
+		);
+		const rotated = client.wait(
+			"confirmed idle retirement",
+			(event) => event.conv === "main" && event.type === "session.rotated",
+			rotateMark,
+		);
+		const transitionFinished = client.wait(
+			"visible session transition finish",
+			(event) =>
+				event.conv === "main" &&
+				event.type === "session.transition" &&
+				(event.data as { active?: boolean }).active === false,
+			rotateMark,
+		);
+		client.socket.send(JSON.stringify({ type: "conversation.rotate", conv: "main" }));
+		const [started, rotation] = await Promise.all([transitionStarted, rotated]);
+		expect(started.data).toEqual({ active: true, label: "세션 교체 중" });
+		const successorPath = (rotation.data as { to?: string }).to;
+		if (!successorPath) throw new TypeError("successor path missing");
+		await transitionFinished;
+
+		const nextMark = client.events.length;
+		const nextDone = client.wait(
+			"successor gateway turn",
+			(event) =>
+				event.conv === "main" &&
+				event.type === "turn.completed" &&
+				(event.data as { status?: string }).status === "completed",
+			nextMark,
+		);
+		client.socket.send(
+			JSON.stringify({
+				type: "input.text",
+				conv: "main",
+				data: { text: "successor input exactly once" },
+			}),
+		);
+		await nextDone;
+
+		const afterList = await harness.omo.command<{
+			sessions?: { sessionId?: string; sessionPath?: string }[];
+		}>("list_sessions", { include_all: true });
+		expect(afterList.sessions?.some((session) => session.sessionPath === sourcePath)).toBe(false);
+		const successor = afterList.sessions?.find((session) => session.sessionPath === successorPath);
+		if (!successor?.sessionId) throw new TypeError("successor gateway parent not found");
+		const after = await harness.omo.command<{ sessionId: string; sessionFile: string }>(
+			"get_state",
+			{ sessionId: successor.sessionId },
+		);
+		expect(after.sessionId).not.toBe(before.sessionId);
+		expect(after.sessionFile).toBe(successorPath);
+		const entries = await harness.omo.command<{
+			entries: {
+				type: string;
+				message?: { role?: string; content?: { text?: string }[] };
+			}[];
+		}>("get_entries", { sessionId: successor.sessionId });
+		expect(
+			entries.entries.filter(
+				(entry) =>
+					entry.message?.role === "user" &&
+					entry.message.content?.some((part) =>
+						part.text?.includes("successor input exactly once"),
+					),
+			),
+		).toHaveLength(1);
+		expect(
+			harness.events.filter(
+				(event) =>
+					event.sessionId === source.sessionId &&
+					event.type === "session_replaced",
+			),
+		).toHaveLength(0);
+	} finally {
+		for (const client of sockets) client.socket.close();
+		await stopGateway(gateway);
+		await harness.stop();
+	}
+}, 180_000);

@@ -37,14 +37,17 @@ export interface HubOptions {
 	/** Where attached images live (`dir`, as this process sees it) and the same folder's path on the Mac, for the agent. */
 	media?: { dir: string; hostDir?: string };
 	now?: () => number;
+	rotation?: { maxAgeMs?: number; idleMs?: number };
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
 const PROMPT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const MAX_ATTACHMENTS = 4;
 
-export type RotationReason = "manual";
+export type RotationReason = "manual" | "age";
 
+const ROTATE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
+const ROTATE_IDLE_MS = 20 * 60 * 1000;
 const HANDOFF_MAX_CHARS = 8000;
 const HANDOFF_LINE_CHARS = 600;
 const CONTEXT_OVERFLOW = /prompt is too long|context overflow/i;
@@ -64,6 +67,10 @@ interface ConvRuntime {
 	sessionId: string | null;
 	opening: Promise<OpenResult> | null;
 	running: boolean;
+	rotating: boolean;
+	rotationDone: Promise<void> | null;
+	finishRotation: (() => void) | null;
+	admitting: number;
 	itemId: string | null;
 	itemText: string;
 }
@@ -186,7 +193,9 @@ export class Hub {
 
 	/** True while any conversation has a turn running or a session opening (the nightly omo upgrade waits for idle). */
 	busy(): boolean {
-		for (const rt of this.runtime.values()) if (rt.running || rt.opening) return true;
+		for (const rt of this.runtime.values()) {
+			if (rt.running || rt.opening || rt.rotating || rt.admitting > 0) return true;
+		}
 		return false;
 	}
 
@@ -194,6 +203,9 @@ export class Hub {
 		return {
 			conversations: this.store.listConversations(),
 			approvals: [...this.dialogs.list(), ...this.questions.values()],
+			sessionTransitions: [...this.runtime]
+				.filter(([, runtime]) => runtime.rotating)
+				.map(([conv]) => conv),
 			omo: this.omoStatus,
 			stt: this.stt.name,
 		};
@@ -307,6 +319,9 @@ export class Hub {
 		const attached = dir ? [...new Set(images)].filter((n) => mediaFile(dir, n)).slice(0, MAX_ATTACHMENTS) : [];
 		if (!body && attached.length === 0) return;
 		this.emit(convId, "message.user", { text: body, src, trust, ...(attached.length ? { images: attached } : {}) });
+		const rotationDone = this.rt(convId).rotationDone;
+		if (rotationDone) await rotationDone;
+		if (this.closeUncertain(convId)) throw new Error("session_close_unknown");
 		await this.prompt(convId, body, attached);
 	}
 
@@ -332,64 +347,173 @@ export class Hub {
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const rt = this.rt(convId);
-		if (rt.running || rt.opening) throw new Error("turn_running");
+		if (rt.rotating || this.rotationBlocked(convId)) throw new Error("turn_running");
+		if (this.omoStatus !== "ready" || this.closeUncertain(convId)) throw new Error("session_ownership_unknown");
 		const from = conv.threadId;
-		const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}-${fileStamp(this.now())}.jsonl`;
-		const handoff = this.buildHandoff(convId, reason, from);
-		const oldSession = rt.sessionId;
-		rt.sessionId = null;
-		rt.itemId = null;
-		rt.itemText = "";
-		this.unwatchConversation(convId);
-		this.dialogs.cancelConversation(convId, "omo 세션을 새로 시작했습니다.");
-		for (const [id, card] of this.questions) if (card.conv === convId) this.questions.delete(id);
-		if (oldSession) this.sessionToConv.delete(oldSession);
-		if (this.omoStatus === "ready") {
-			await this.closeOldSession(oldSession, from).catch((error) => console.error(`close_session failed (${convId}): ${errorMessage(error)}`));
+		const admittedUser = this.store.lastSeq(convId, "message.user");
+		const handoffThrough = this.store.recentEvents(convId, 1).at(-1)?.seq ?? 0;
+		const latch = Promise.withResolvers<void>();
+		rt.rotating = true;
+		rt.rotationDone = latch.promise;
+		rt.finishRotation = latch.resolve;
+		this.emit(convId, "session.transition", { active: true, label: "세션 교체 중" }, false);
+		try {
+			const { sessionId } = await this.ensureSession(conv, true);
+			const readiness = await this.requireOmo().command<{
+				version?: number;
+				status?: string;
+				reason?: string;
+				sessionId?: string;
+				sessionPath?: string;
+			}>("extension_request", { sessionId, name: "zgw.continuity_readiness" });
+			const state = await this.requireOmo().command<{
+				sessionId?: string;
+				sessionFile?: string;
+				isStreaming?: boolean;
+				isCompacting?: boolean;
+				isBashRunning?: boolean;
+				pendingMessageCount?: number;
+				retryAttempt?: number;
+				pendingQuestions?: unknown[];
+			}>("get_state", { sessionId });
+			const source = this.store.getConversation(convId)?.threadId;
+			if (
+				readiness.version !== 1 ||
+				readiness.status !== "ready" ||
+				typeof readiness.sessionId !== "string" ||
+				typeof readiness.sessionPath !== "string" ||
+				readiness.sessionId !== state.sessionId ||
+				readiness.sessionPath !== state.sessionFile ||
+				readiness.sessionPath !== source
+			) {
+				throw new Error(`session_ownership_unknown:${readiness.reason ?? "readiness_unavailable"}`);
+			}
+			if (
+				state.isStreaming !== false ||
+				state.isCompacting !== false ||
+				state.isBashRunning !== false ||
+				state.pendingMessageCount !== 0 ||
+				state.retryAttempt !== 0 ||
+				!Array.isArray(state.pendingQuestions) ||
+				state.pendingQuestions.length !== 0
+			) {
+				throw new Error("session_native_busy");
+			}
+			if (
+				this.omoStatus !== "ready" ||
+				rt.sessionId !== sessionId ||
+				from !== source ||
+				this.store.lastSeq(convId, "message.user") !== admittedUser ||
+				this.rotationBlocked(convId)
+			) {
+				throw new Error("turn_running");
+			}
+			try {
+				await this.requireOmo().command("close_session", { sessionId });
+				const listed = await this.requireOmo().command<{
+					sessions?: { sessionId?: string; sessionPath?: string }[];
+				}>("list_sessions", { include_all: true, include_workers: true });
+				if (
+					!Array.isArray(listed.sessions) ||
+					listed.sessions.some(
+						(entry) =>
+							!entry ||
+							typeof entry.sessionId !== "string" ||
+							typeof entry.sessionPath !== "string" ||
+							entry.sessionId === sessionId ||
+							entry.sessionPath === source,
+					)
+				) {
+					throw new Error("session_retirement_unconfirmed");
+				}
+			} catch (error) {
+				this.emit(convId, "session.close.unknown", {
+					sessionPath: source,
+					sessionId,
+					message: errorMessage(error),
+				});
+				throw error;
+			}
+			this.sessionToConv.delete(sessionId);
+			rt.sessionId = null;
+			rt.itemId = null;
+			rt.itemText = "";
+			this.unwatchConversation(convId);
+			this.dialogs.cancelConversation(convId, "omo 세션을 새로 시작했습니다.");
+			for (const [id, card] of this.questions) if (card.conv === convId) this.questions.delete(id);
+			const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}-${fileStamp(this.now())}-${crypto.randomUUID().slice(0, 8)}.jsonl`;
+			const handoff = this.buildHandoff(convId, reason, source, handoffThrough);
+			this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), handoff);
+			this.syncQuestions(convId, []);
+			this.emit(convId, "conversation.thread", { threadId: to });
+			this.emit(convId, "session.rotated", { reason, from, to });
+			this.emit(convId, "notice", {
+				kind: "session-rotated",
+				level: "info",
+				message: `새 omo 세션으로 교체했습니다 (${this.reasonLabel(reason)}). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다.`,
+			});
+			return this.store.getConversation(convId) ?? conv;
+		} finally {
+			rt.rotating = false;
+			this.emit(convId, "session.transition", { active: false, label: null }, false);
+			rt.finishRotation?.();
+			rt.finishRotation = null;
+			rt.rotationDone = null;
 		}
-		this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), handoff);
-		this.syncQuestions(convId, []);
-		this.emit(convId, "conversation.thread", { threadId: to });
-		this.emit(convId, "session.rotated", { reason, from, to });
-		this.emit(convId, "notice", {
-			kind: "session-rotated",
-			level: "info",
-			message: `새 omo 세션으로 교체했습니다 (${this.reasonLabel(reason)}). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다.`,
-		});
-		return this.store.getConversation(convId) ?? conv;
 	}
 
-	/**
-	 * Frees the replaced session in omo. One this connection never attached (e.g. retained across a gateway restart)
-	 * is attached first only if omo still has it loaded, so a big old file is never loaded just to be closed.
-	 */
-	private async closeOldSession(sessionId: string | null, path: string | null): Promise<void> {
-		const omo = this.requireOmo();
-		if (sessionId) {
-			await omo.command("close_session", { sessionId });
-			return;
+	private closeUncertain(conv: string): boolean {
+		return this.store.lastSeq(conv, "session.close.unknown") > this.store.lastSeq(conv, "session.rotated");
+	}
+
+	private rotationBlocked(conv: string): boolean {
+		const rt = this.rt(conv);
+		return (
+			rt.running ||
+			rt.opening !== null ||
+			rt.admitting > 0 ||
+			this.hasUnfinishedTurn(conv) ||
+			this.dialogs.list().some((dialog) => dialog.conv === conv) ||
+			[...this.questions.values()].some((question) => question.conv === conv)
+		);
+	}
+
+	async sweepSessions(): Promise<void> {
+		if (this.omoStatus !== "ready") return;
+		for (const conv of this.store.listConversations()) {
+			if (!this.rotationEligible(conv)) continue;
+			await this.rotateSession(conv.id, "age").catch((error) => {
+				console.error(`session rotation failed (${conv.id}): ${errorMessage(error)}`);
+			});
 		}
-		if (!path) return;
-		const listed = await omo.command<{ sessions?: { sessionPath?: string }[] }>("list_sessions", { include_all: true });
-		if (!(listed.sessions ?? []).some((s) => s.sessionPath === path)) return;
-		const attached = await omo.command<{ sessionId: string }>("open_session", { sessionPath: path, cwd: this.options.cwd });
-		await omo.command("close_session", { sessionId: attached.sessionId });
 	}
 
-	/** Emergency policy: unattended age/size replacement is disabled. */
-	sweepSessions(): Promise<void> {
-		return Promise.resolve();
+	private rotationEligible(conv: ConversationInfo): boolean {
+		if (!conv.threadId?.startsWith("/") || this.closeUncertain(conv.id) || this.rotationBlocked(conv.id)) return false;
+		const started = Date.parse(this.store.getSessionMeta(conv.id).startedAt ?? conv.createdAt);
+		const used = this.store.lastSeq(conv.id, "message.user") > this.store.lastSeq(conv.id, "session.rotated");
+		if (!used) return false;
+		const now = this.now();
+		const last = this.store.lastActivity(conv.id);
+		const quietFor = last ? now - Date.parse(last) : Number.POSITIVE_INFINITY;
+		return (
+			now - started >= (this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) &&
+			quietFor >= (this.options.rotation?.idleMs ?? ROTATE_IDLE_MS)
+		);
 	}
 
-	private reasonLabel(_reason: RotationReason): string {
-		return "직접 요청";
+	private reasonLabel(reason: RotationReason): string {
+		const hours = Math.round((this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) / 3_600_000);
+		return reason === "manual" ? "직접 요청" : `세션이 ${hours}시간을 넘겨 쉬는 중`;
 	}
 
 	/** Recent user/assistant lines from the gateway's own history, newest kept, within HANDOFF_MAX_CHARS. */
-	private buildHandoff(conv: string, reason: RotationReason, from: string | null): string {
+	private buildHandoff(conv: string, reason: RotationReason, from: string | null, throughSeq = Number.POSITIVE_INFINITY): string {
 		const lines: string[] = [];
 		let budget = HANDOFF_MAX_CHARS;
-		const said = this.store.recentEvents(conv, 400).filter((e) => e.type === "message.user" || e.type === "message.final");
+		const said = this.store
+			.recentEvents(conv, 400)
+			.filter((event) => event.seq <= throughSeq && (event.type === "message.user" || event.type === "message.final"));
 		for (const e of said.reverse()) {
 			const text = (e.data as { text?: string }).text?.trim();
 			if (!text) continue;
@@ -448,9 +572,15 @@ export class Hub {
 	}
 
 	async sendVoice(convId: string, audio: Blob, filename: string, src: Source): Promise<string> {
-		const text = await this.stt.transcribe(audio, { language: this.options.sttLanguage, filename });
-		await this.sendText(convId, text, { ...src, device: src.device ?? "mic" }, "owner-voice");
-		return text;
+		const rt = this.rt(convId);
+		rt.admitting += 1;
+		try {
+			const text = await this.stt.transcribe(audio, { language: this.options.sttLanguage, filename });
+			await this.sendText(convId, text, { ...src, device: src.device ?? "mic" }, "owner-voice");
+			return text;
+		} finally {
+			rt.admitting -= 1;
+		}
 	}
 
 	async interrupt(convId: string): Promise<void> {
@@ -814,7 +944,7 @@ export class Hub {
 			permissionPreset: this.options.permissionPreset,
 			retain_on_disconnect: true,
 			kind: "interactive",
-			context: { zgw_conv: conv.id },
+			context: { zgw_conv: conv.id, zgw_role: "main" },
 		});
 		return { sessionPath, opened };
 	}
@@ -856,8 +986,10 @@ export class Hub {
 		this.emit(conv, "notice", { kind: "question-unreachable", level: "warning", message: unreachableQuestionText(args) });
 	}
 
-	private async ensureSession(conv: ConversationInfo): Promise<OpenResult> {
+	private async ensureSession(conv: ConversationInfo, duringRotation = false): Promise<OpenResult> {
+		if (this.closeUncertain(conv.id)) throw new Error("session_close_unknown");
 		const rt = this.rt(conv.id);
+		if (rt.rotating && !duringRotation) throw new Error("session_rotating");
 		if (rt.sessionId) return { sessionId: rt.sessionId, streaming: rt.running };
 		if (rt.opening) return rt.opening;
 		const { sessionPath, opened } = this.openSession(conv);
@@ -900,7 +1032,17 @@ export class Hub {
 	private rt(conv: string): ConvRuntime {
 		let rt = this.runtime.get(conv);
 		if (!rt) {
-			rt = { sessionId: null, opening: null, running: false, itemId: null, itemText: "" };
+			rt = {
+				sessionId: null,
+				opening: null,
+				running: false,
+				rotating: false,
+				rotationDone: null,
+				finishRotation: null,
+				admitting: 0,
+				itemId: null,
+				itemText: "",
+			};
 			this.runtime.set(conv, rt);
 		}
 		return rt;

@@ -33,6 +33,9 @@ export interface Harness {
 
 export interface HarnessOptions {
 	readonly agentDirMode?: "default" | "override";
+	readonly modelFixture?: string;
+	readonly extensions?: readonly string[];
+	readonly onEvent?: (event: OmoEvent) => void;
 }
 
 function freePort(): number {
@@ -98,7 +101,12 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			},
 		},
 	});
-	const canonicalSettings = JSON.stringify({ defaultProvider: FAKE_PROVIDER, defaultModel: FAKE_MODEL, permissionPreset: "read-only" });
+	const canonicalSettings = JSON.stringify({
+		defaultProvider: FAKE_PROVIDER,
+		defaultModel: FAKE_MODEL,
+		permissionPreset: "read-only",
+		...(options.extensions === undefined ? {} : { extensions: options.extensions }),
+	});
 	const canonicalAuth = JSON.stringify({ [FAKE_PROVIDER]: { type: "api_key", key: "canonical-key" } });
 	const legacySettings = JSON.stringify({ defaultProvider: "legacy", defaultModel: "legacy-1", permissionPreset: "read-only" });
 	const legacyAuth = JSON.stringify({ legacy: { type: "api_key", key: "legacy-key" } });
@@ -143,7 +151,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	};
 
 	try {
-		const fake = Bun.spawn(["bun", join(ROOT, "test/fixtures/fake-model.ts")], {
+		const fake = Bun.spawn(["bun", options.modelFixture ?? join(ROOT, "test/fixtures/fake-model.ts")], {
 			env: { ...process.env, FAKE_MODEL_PORT: String(modelPort), FAKE_MODEL_LOG: fakeModelLog },
 			stdin: "ignore",
 			stdout: "pipe",
@@ -185,6 +193,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		omo = new OmoClient(`ws://127.0.0.1:${bridgePort}`, token, {
 			onEvent: (e) => {
 				events.push(e);
+				options.onEvent?.(e);
 				for (const w of [...waiters]) {
 					if (w.pred(e)) {
 						waiters.splice(waiters.indexOf(w), 1);
