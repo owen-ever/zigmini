@@ -63,9 +63,17 @@ ZGW_OMO_BIN="$PWD/$COPY/node_modules/.bin/omo" bun run test:contract
 The runtime tests cover transformed and identical-text input identity, cold
 reopen, concurrent atomic resume, stale epochs, permission source correlation,
 ordinary dialogs with identical titles, all permission choices and optional
-denial feedback, legacy input retirement, and actual permission
+denial feedback, legacy input preservation and rotation deferral, and actual permission
 expiry/re-request/new approval/explicit replacement/worker completion through
 authenticated HTTP and WebSocket clients.
+
+`bridge-continuity.test.ts` also verifies actual native permission receipts
+across frontend replacement and conservative recovery after native-host loss.
+These two tests require the candidate's receipt metadata. The nine deterministic
+wire transport tests remain in `test/contract/bridge-continuity.contract.test.ts`
+and run against the unchanged production-pin contract lane. Full
+`test/e2e/work-inbox.test.ts` imports the candidate-only cases too; they are not
+skipped or replaced by wire fixtures.
 
 The harness archives owned logs and sessions before removing temporary test
 roots. An archive failure preserves its source. The candidate, patch, manifest,
