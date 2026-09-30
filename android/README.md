@@ -23,13 +23,13 @@
 ./android/build.sh screens       # 화면 렌더 → android/app/build/screenshots/*.png
 ```
 
-현재 준비된 확인함 기능 빌드는 저장소 버전과 같은 `versionName 0.7.0-beta.1`, `versionCode 3`입니다. 배포 후보 APK는 반드시 현재 manifest에서 `./android/build.sh apk`로 새로 만들고, 생성된 `android/dist/zigmini-debug.apk`의 package/version/SHA256을 실제 파일에서 다시 확인합니다.
+현재 준비된 확인함 기능 빌드는 저장소 버전과 같은 `versionName 0.7.0-beta.2`, `versionCode 4`입니다. 배포 후보 APK는 반드시 현재 manifest에서 `./android/build.sh apk`로 새로 만들고, 생성된 `android/dist/zigmini-debug.apk`의 package/version/SHA256을 실제 파일에서 다시 확인합니다. 이번 후보의 고정 사본은 `android/dist/zigmini-0.7.0-beta.2-debug.apk`이며, 이전 후보는 `android/dist/zigmini-0.7.0-beta.1-debug.apk`로 보존합니다.
 
 Google의 aapt2가 x86_64 리눅스용만 있어서 빌드 컨테이너는 `linux/amd64`(애플 실리콘에서는 에뮬레이션)로 돕니다. 디버그 서명 키는 도커 볼륨 `zigmini-android-home`에 남아서, 다시 빌드해도 앱을 지우지 않고 덮어 설치할 수 있습니다.
 
 ## 폰에 설치
 
-1. `android/dist/zigmini-debug.apk`를 폰으로 옮깁니다. USB, 클라우드, 메신저 무엇이든 됩니다. `adb`가 있으면 `adb install -r android/dist/zigmini-debug.apk`로 설치해도 됩니다.
+1. `android/dist/zigmini-0.7.0-beta.2-debug.apk`(현재 빌드와 같은 `android/dist/zigmini-debug.apk`)를 폰으로 옮깁니다. USB, 클라우드, 메신저 무엇이든 됩니다. `adb`가 있으면 `adb install -r android/dist/zigmini-0.7.0-beta.2-debug.apk`로 설치해도 됩니다.
 2. 폰에서 APK를 열고, "출처를 알 수 없는 앱 설치"를 허용해 설치합니다.
 3. 앱을 열면 게이트웨이 주소가 `http://172.30.1.75:8701`로 채워져 있습니다. 다르면 고친 뒤 **주소 저장 후 다시 확인**을 누릅니다.
 4. **등록 요청**을 누르고, 맥의 웹 지그(127.0.0.1:8700) 상단에 뜬 번호가 앱과 같은지 확인한 뒤 **승인**합니다.

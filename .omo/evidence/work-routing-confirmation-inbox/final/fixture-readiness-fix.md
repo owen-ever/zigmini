@@ -26,4 +26,7 @@ removed roots and zero errors. LSP adapter remains unavailable.
 
 The published beta.1 tag is retained, including its failed CI history.
 A correctly versioned beta.2 artifact is being prepared; it is not the old APK
-under a new label. Successful CI and the release handoff remain pending.
+under a new label. Correction commit `67ff164` passed the Linux branch CI:
+https://github.com/owen-ever/zigmini-gateway/actions/runs/36789895763
+(`mon_88W3D5NP1DF8E2QD` / `bash_195`, exit 0). The beta.2 release/tag CI and
+artifact handoff remain pending.
