@@ -23,6 +23,8 @@
 ./android/build.sh screens       # 화면 렌더 → android/app/build/screenshots/*.png
 ```
 
+현재 준비된 확인함 기능 빌드는 저장소 버전과 같은 `versionName 0.7.0-beta.1`, `versionCode 3`입니다. 배포 후보 APK는 반드시 현재 manifest에서 `./android/build.sh apk`로 새로 만들고, 생성된 `android/dist/zigmini-debug.apk`의 package/version/SHA256을 실제 파일에서 다시 확인합니다.
+
 Google의 aapt2가 x86_64 리눅스용만 있어서 빌드 컨테이너는 `linux/amd64`(애플 실리콘에서는 에뮬레이션)로 돕니다. 디버그 서명 키는 도커 볼륨 `zigmini-android-home`에 남아서, 다시 빌드해도 앱을 지우지 않고 덮어 설치할 수 있습니다.
 
 ## 폰에 설치

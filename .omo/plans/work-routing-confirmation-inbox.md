@@ -409,12 +409,13 @@ Details: `.omo/evidence/work-routing-confirmation-inbox/task-7/isolated-runtime-
 
 ## Final verification wave
 
-- [ ] F1. Plan and acceptance audit
+- [x] F1. Plan and acceptance audit
   - 독립 검증 작업자가 각 작업의 실제 diff/명령 exit/산출물과 아래 IS-1..7 수용 기준을 한 번에 대조하고, parent는 그 증거와 판정을 확인한다. worker의 완료 문장만으로 통과시키지 않는다. 빠진 시나리오는 해당 구현을 고친 뒤 관련 검증으로 증명한다. Evidence: `final/compliance.md`.
-- [ ] F2. Code quality review
+- [x] F2. Code quality review
   - 실제 수동 QA 이후 독립 gate reviewer 한 명이 상태·명령 중복·권한 scope·회귀를 검토한다. 구현자가 자기 변경을 승인하지 않는다. Evidence: `final/review.md`.
-- [ ] F3. Real manual QA
+- [x] F3. Real manual QA
   - 지정된 QA 작업자가 임시 gateway+브라우저와 실제 Compose 렌더를 직접 조작하고 screenshots를 읽는다. parent는 실제 증거와 독립 판정을 확인하며 QA를 직접 실행하지 않는다. F2 호출 전 evidence를 완성한다. Evidence: `final/manual.md`, `final/screenshots/`.
+  - Final gate: `st_01a0f46c` APPROVE after the typed-browser boundary correction in `23d0091`; initial B1 rejection remains in the review history. Fresh 420 installed tests, 22 candidate E2Es and the 16-test typed delta passed. Release/tag CI and worktree cleanup remain post-gate obligations.
 
 ## Commit strategy
 
