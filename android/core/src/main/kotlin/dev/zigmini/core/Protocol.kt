@@ -79,6 +79,18 @@ fun Envelope.reminder(): Reminder? {
     )
 }
 
+/** The published report message a report-only `turn.completed` names (`report_event_seq`); null for ordinary turns. */
+fun Envelope.reportEventSeq(): Long? = if (type == "turn.completed") obj.long("report_event_seq") else null
+
+/**
+ * What a finished turn reads aloud: a report-only turn its published message ([textAt] looks it up by seq),
+ * an ordinary user turn the last answer as before.
+ */
+fun speechTextForTurn(turn: Envelope, lastAnswer: String?, textAt: (Long) -> String?): String? {
+    val reportSeq = turn.reportEventSeq()
+    return if (reportSeq == null) lastAnswer else textAt(reportSeq)
+}
+
 internal fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
 internal fun JsonObject.int(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
@@ -142,6 +154,8 @@ data class Question(
     val question: String = "",
     val options: List<QuestionOption> = emptyList(),
     val multiSelect: Boolean = false,
+    /** Only an explicit `false` makes a question optional (gateway store.ts completeDecisionAnswer). */
+    val required: Boolean = true,
 )
 
 /** `action.request` data: a permission/select/confirm/input dialog or an ask_user_question card (`method: "question"`). */
@@ -156,7 +170,8 @@ data class ActionRequest(
     val options: List<String> = emptyList(),
     val questions: List<Question> = emptyList(),
     val createdAt: Long = 0,
-    val deadlineAt: Long = 0,
+    /** Null when the request has no engine wait (a report-born replacement question). */
+    val deadlineAt: Long? = null,
 )
 
 data class QuestionAnswer(val selected: List<String>, val text: String? = null)
@@ -203,10 +218,16 @@ object ClientMessages {
         put("data", JsonObject(emptyMap()))
     }
 
-    fun action(conv: String, answer: ActionAnswer): String = frame("input.action") {
+    /**
+     * A chat-card answer. When the card's decision is known, [expectedRevision] and [submissionId] let the gateway apply it
+     * only against the revision the user saw; without them it checks the live request itself (older clients).
+     */
+    fun action(conv: String, answer: ActionAnswer, expectedRevision: Int? = null, submissionId: String? = null): String = frame("input.action") {
         put("conv", conv)
         put("data", buildJsonObject {
             put("actionId", answer.actionId)
+            expectedRevision?.let { put("expectedRevision", it) }
+            submissionId?.let { put("submissionId", it) }
             when (answer) {
                 is ActionAnswer.Value -> put("value", answer.value)
                 is ActionAnswer.Confirm -> put("confirmed", answer.confirmed)
