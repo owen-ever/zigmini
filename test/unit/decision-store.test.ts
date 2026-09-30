@@ -3,7 +3,7 @@ import { Database } from "bun:sqlite";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Store, DecisionStoreError, type Decision, type DecisionRequest, type DecisionSubmission } from "../../src/store.ts";
+import { Store, DecisionStoreError, WorkStoreError, type Decision, type DecisionRequest, type DecisionSubmission, type WorkItem, type WorkReport } from "../../src/store.ts";
 
 const dirs: string[] = [];
 const stores = new Set<Store>();
@@ -357,4 +357,504 @@ test("cancel is accepted only for a live answer, never an unknown binding", () =
 	const d = store.createDecision({ ...request, bindingState: "unknown" });
 	expect(() => store.submitDecision(d.id, submission(d, { cancelled: true }))).toThrow("invalid_decision_answer");
 	expect(store.getDecision(d.id)?.submissionId).toBeNull();
+});
+
+function decisionWork(store: Store) {
+	return store.createWork({ ownerConv: "main", title: "Decision closure", goal: "Receive required answers", cwd: "/work",
+		sessionPath: `/sessions/${crypto.randomUUID()}.jsonl`, requestKey: crypto.randomUUID(),
+		sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "Await a decision" } });
+}
+function workDecision(store: Store, work: WorkItem, patch: Partial<DecisionRequest> = {}): Decision {
+	return store.createDecision({ ...request, workId: work.id, scope: `work:${work.id}`, sourceSessionPath: work.sessionPath,
+		sourceRequestId: crypto.randomUUID(), sourceCommandSeq: work.latestCommandSeq, legacyActionId: null, ...patch });
+}
+function workCompletion(seq: number): WorkReport {
+	return { sourceKey: crypto.randomUUID(), kind: "completed", commandSeq: seq, summary: "Done", details: {} };
+}
+function requiredBlocked(store: Store, work: WorkItem, report: WorkReport, ids: string[]): void {
+	try {
+		store.recordWorkUpdate(work.id, report, "completion-cursor");
+		throw new Error("expected required decision rejection");
+	} catch (error) {
+		expect(error).toBeInstanceOf(WorkStoreError);
+		if (!(error instanceof WorkStoreError)) throw error;
+		expect(error.code).toBe("required_decisions_pending");
+		expect(error.ids).toEqual([...ids].sort());
+	}
+	expect(store.getWork(work.id)).toMatchObject({ status: "waiting_input", statusReason: "required_decisions_pending", omoCursor: null });
+	expect(store.listWorkUpdates(work.id)).toEqual([]);
+}
+
+for (const state of ["pending", "submitted", "needs_review"] as const) {
+	test(`required ${state} survives expiry and blocks completion atomically across reopen`, () => {
+		const dir = tempDir();
+		const store = open(dir);
+		const { work, command } = decisionWork(store);
+		let decision = workDecision(store, work);
+		if (state !== "pending") decision = store.submitDecision(decision.id, { ...submission(decision),
+			liveBinding: { sourceSessionPath: work.sessionPath, sourceRequestId: decision.sourceRequestId } });
+		if (state === "needs_review") decision = store.transitionDecision(decision.id, decision.revision, { status: "needs_review", reason: "receipt_unknown" });
+		decision = store.setDecisionBinding(decision.id, decision.revision, { state: "expired", reason: "timeout" });
+		const report = workCompletion(command.seq);
+		requiredBlocked(store, work, report, [decision.id]);
+		expect(store.getWorkCommand(command.id)?.delivery).toBe("accepted");
+		expect(store.getDecision(decision.id)).toEqual(decision);
+		close(store);
+		const reopened = open(dir);
+		requiredBlocked(reopened, work, report, [decision.id]);
+		expect(reopened.getDecision(decision.id)).toEqual(decision);
+	});
+}
+
+function lateAnswer(store: Store, payloadPatch: Record<string, unknown> = {}) {
+	const { work, command: start } = decisionWork(store);
+	store.setWorkCommandDelivery(start.id, "accepted", { disposition: "prompt_ack" });
+	const original = workDecision(store, work, { bindingState: "expired" });
+	const submitted = store.submitDecision(original.id, { ...submission(original), mode: "resume" });
+	// This fixture exercises the completion transaction, not atomic answer-command creation.
+	const command = store.addWorkCommand(work.id, { kind: "instruct", requestKey: crypto.randomUUID(), sourceSessionPath: work.sessionPath,
+		payload: { decision_id: submitted.id, decision_operation: "answer", decision_revision: submitted.submissionRevision,
+			submission_id: submitted.submissionId, response: submitted.answer, ...payloadPatch } });
+	const decision = store.transitionDecision(submitted.id, submitted.revision, { status: "needs_review", reason: "receipt_unknown", commandId: command.id });
+	return { work, command, decision };
+}
+
+test("correlated ordinary answer report reconciles lost ACK before the required guard and allows completion", () => {
+	const store = open();
+	const { work, command, decision } = lateAnswer(store);
+	store.setWorkCommandDelivery(command.id, "sending");
+	store.setWorkCommandDelivery(command.id, "unknown", { error: "ack_timeout" });
+	const report = workCompletion(command.seq);
+	store.recordWorkUpdate(work.id, report, "answer-complete");
+	expect(store.getDecision(decision.id)).toMatchObject({ status: "delivered", answerRoute: "follow_up_command", reason: "command_receipt", revision: decision.revision + 1 });
+	expect(store.getWorkCommand(command.id)).toMatchObject({ delivery: "accepted", disposition: "work_report" });
+	expect(store.getWork(work.id)).toMatchObject({ status: "completed", omoCursor: "answer-complete" });
+	expect(store.recordWorkUpdate(work.id, report).sourceKey).toBe(report.sourceKey);
+	expect(store.listWorkUpdates(work.id)).toHaveLength(1);
+	expect(store.getDecision(decision.id)?.revision).toBe(decision.revision + 1);
+});
+
+for (const mismatch of [
+	{ decision_operation: "recheck" }, { decision_operation: "request_permission" }, { decision_id: "another" },
+	{ submission_id: "another" }, { decision_revision: 999 }, { response: { value: "B" } },
+]) {
+	test(`nonmatching command receipt cannot resolve a decision: ${JSON.stringify(mismatch)}`, () => {
+		const store = open();
+		const { work, command, decision } = lateAnswer(store, mismatch);
+		requiredBlocked(store, work, workCompletion(command.seq), [decision.id]);
+		expect(store.getWorkCommand(command.id)?.delivery).toBe("accepted");
+		expect(store.getDecision(decision.id)).toEqual(decision);
+	});
+}
+
+test("one delivered sibling does not erase the remaining required decision", () => {
+	const store = open();
+	const { work, command, decision } = lateAnswer(store);
+	const sibling = workDecision(store, work, { bindingState: "expired" });
+	requiredBlocked(store, work, workCompletion(command.seq), [sibling.id]);
+	expect(store.getDecision(decision.id)?.status).toBe("delivered");
+	expect(store.getDecision(sibling.id)?.status).toBe("pending");
+});
+
+test("permission re-request ACK blocks both before and after an unanswered native replacement exists", () => {
+	const store = open();
+	const { work, command: start } = decisionWork(store);
+	store.setWorkCommandDelivery(start.id, "accepted");
+	const old = workDecision(store, work, { permission: true, bindingState: "expired" });
+	const command = store.addWorkCommand(work.id, { kind: "instruct", requestKey: crypto.randomUUID(), sourceSessionPath: work.sessionPath,
+		payload: { decision_id: old.id, decision_operation: "request_permission" } });
+	requiredBlocked(store, work, workCompletion(command.seq), [old.id]);
+	const currentWork = store.getWork(work.id);
+	if (!currentWork) throw new Error("work_missing");
+	const replacement = workDecision(store, currentWork, { permission: true });
+	requiredBlocked(store, work, workCompletion(command.seq), [old.id, replacement.id]);
+	expect(store.getDecision(old.id)?.status).toBe("pending");
+	expect(store.getDecision(replacement.id)?.status).toBe("pending");
+});
+
+test("cancelled user intent remains required even after a completed worker report", () => {
+	const store = open();
+	const { work, command } = decisionWork(store);
+	const question = workDecision(store, work);
+	const deferred = store.submitDecision(question.id, { ...submission(question, { cancelled: true }),
+		liveBinding: { sourceSessionPath: work.sessionPath, sourceRequestId: question.sourceRequestId } });
+	requiredBlocked(store, work, workCompletion(command.seq), [deferred.id]);
+	expect(store.getDecision(deferred.id)).toMatchObject({ reason: "user_deferred", status: "needs_review" });
+});
+
+test("completion observes a required decision committed by another Store connection", () => {
+	const dir = tempDir();
+	const first = open(dir);
+	const second = open(dir);
+	const { work, command } = decisionWork(first);
+	const required = workDecision(second, work, { bindingState: "expired" });
+	requiredBlocked(first, work, workCompletion(command.seq), [required.id]);
+});
+
+for (const terminal of ["failed", "cancelled"] as const) {
+	test(`${terminal} closes only its own unresolved decisions and keeps delivered evidence`, () => {
+		const store = open();
+		const { work, command } = decisionWork(store);
+		const other = decisionWork(store);
+		const foreign = workDecision(store, other.work);
+		const required = workDecision(store, work);
+		const optional = workDecision(store, work, { required: false, bindingState: "unknown" });
+		const answered = workDecision(store, work);
+		const submitted = store.submitDecision(answered.id, { ...submission(answered), liveBinding: { sourceSessionPath: work.sessionPath, sourceRequestId: answered.sourceRequestId } });
+		const delivered = store.transitionDecision(answered.id, submitted.revision, { status: "delivered", reason: "matched_receipt" });
+		store.recordWorkUpdate(work.id, { ...workCompletion(command.seq), kind: terminal });
+		for (const d of [required, optional]) expect(store.getDecision(d.id)).toMatchObject({ status: "closed", bindingState: "closed", reason: `work_${terminal}`, revision: d.revision + 1 });
+		expect(store.getDecision(delivered.id)).toEqual(delivered);
+		expect(store.getDecision(foreign.id)).toEqual(foreign);
+	});
+}
+
+test("optional leftovers close on completion, while unknown observations never close required decisions", () => {
+	const store = open();
+	const first = decisionWork(store);
+	const optional = workDecision(store, first.work, { required: false });
+	store.recordWorkUpdate(first.work.id, workCompletion(first.command.seq));
+	expect(store.getDecision(optional.id)).toMatchObject({ status: "closed", reason: "work_completed" });
+	const second = decisionWork(store);
+	const required = workDecision(store, second.work);
+	store.observeWork(second.work.id, "unknown", "omo_disconnected");
+	expect(store.getDecision(required.id)).toEqual(required);
+});
+
+for (const fault of [
+	"BEFORE UPDATE OF status ON decisions WHEN NEW.status = 'delivered'",
+	"BEFORE INSERT ON work_updates",
+	"BEFORE UPDATE OF omo_cursor ON work_items",
+]) {
+	test(`answer receipt and completion roll back together: ${fault}`, () => {
+		const dir = tempDir();
+		const store = open(dir);
+		const { work, command, decision } = lateAnswer(store);
+		const beforeWork = store.getWork(work.id);
+		const db = database(dir);
+		db.exec(`CREATE TRIGGER completion_fault ${fault} BEGIN SELECT RAISE(ABORT,'completion interrupted'); END`);
+		expect(() => store.recordWorkUpdate(work.id, workCompletion(command.seq), "new-cursor")).toThrow("completion interrupted");
+		expect(store.getWork(work.id)).toEqual(beforeWork);
+		expect(store.getDecision(decision.id)).toEqual(decision);
+		expect(store.getWorkCommand(command.id)?.delivery).toBe("pending");
+		expect(store.listWorkUpdates(work.id)).toEqual([]);
+	});
+}
+
+test("a waiting_input write fault also rolls back the positive command receipt", () => {
+	const dir = tempDir();
+	const store = open(dir);
+	const { work, command } = decisionWork(store);
+	const decision = workDecision(store, work);
+	database(dir).exec("CREATE TRIGGER waiting_fault BEFORE UPDATE OF status ON work_items WHEN NEW.status = 'waiting_input' BEGIN SELECT RAISE(ABORT,'waiting interrupted'); END");
+	expect(() => store.recordWorkUpdate(work.id, workCompletion(command.seq))).toThrow("waiting interrupted");
+	expect(store.getWorkCommand(command.id)?.delivery).toBe("pending");
+	expect(store.getWork(work.id)?.status).toBe("submitted");
+	expect(store.getDecision(decision.id)).toEqual(decision);
+});
+
+test("a stale completion remains history rather than waiting_input for a newer instruction", () => {
+	const store = open();
+	const { work, command } = decisionWork(store);
+	const decision = workDecision(store, work);
+	store.addWorkCommand(work.id, { kind: "instruct", requestKey: crypto.randomUUID(), sourceSessionPath: work.sessionPath, payload: { instructions: "New task context" } });
+	store.recordWorkUpdate(work.id, workCompletion(command.seq));
+	expect(store.getWork(work.id)?.status).toBe("submitted");
+	expect(store.getDecision(decision.id)).toEqual(decision);
+});
+
+test("atomic ordinary claim creates exactly one command and dedupes after reopen", () => {
+	const dir = tempDir();
+	const store = open(dir);
+	const { work, command } = decisionWork(store);
+	store.setWorkCommandDelivery(command.id, "accepted");
+	const decision = workDecision(store, work, { bindingState: "expired" });
+	const answer = {
+		expectedRevision: decision.revision, submissionId: crypto.randomUUID(),
+		mode: "resume" as const, response: { value: "A" },
+	};
+	const first = store.claimDecision(decision.id, answer);
+	expect(first.fresh).toBe(true);
+	expect(first.decision).toMatchObject({
+		status: "submitted", answerRoute: "follow_up_command",
+		submissionRevision: decision.revision, commandId: first.operation?.data.commandId,
+	});
+	expect(store.listWorkCommands(work.id)).toHaveLength(2);
+	expect(store.getWorkCommand(first.decision.commandId!)?.payload).toMatchObject({
+		decision_id: decision.id, decision_operation: "answer",
+		decision_revision: decision.revision, submission_id: answer.submissionId,
+		response: answer.response,
+	});
+	close(store);
+	const reopened = open(dir);
+	expect(reopened.claimDecision(decision.id, answer)).toMatchObject({ fresh: false, decision: first.decision });
+	expect(reopened.listWorkCommands(work.id)).toHaveLength(2);
+	expect(() => reopened.claimDecision(decision.id, { ...answer, response: { value: "B" } })).toThrow("submission_conflict");
+});
+
+for (const fault of [
+	"BEFORE INSERT ON work_commands",
+	"BEFORE INSERT ON events WHEN NEW.type = 'decision.operation'",
+]) {
+	test(`answer route, command and request key roll back together: ${fault}`, () => {
+		const dir = tempDir();
+		const store = open(dir);
+		const { work } = decisionWork(store);
+		const decision = workDecision(store, work, { bindingState: "expired" });
+		const answer = {
+			expectedRevision: decision.revision, submissionId: crypto.randomUUID(),
+			mode: "resume" as const, response: { value: "A" },
+		};
+		const db = database(dir);
+		db.exec(`CREATE TRIGGER claim_fault ${fault} BEGIN SELECT RAISE(ABORT,'claim interrupted'); END`);
+		expect(() => store.claimDecision(decision.id, answer)).toThrow("claim interrupted");
+		expect(store.getDecision(decision.id)).toEqual(decision);
+		expect(store.decisionOperation(answer.submissionId)).toBeNull();
+		expect(store.listWorkCommands(work.id)).toHaveLength(1);
+		db.exec("DROP TRIGGER claim_fault");
+		expect(store.claimDecision(decision.id, answer).fresh).toBe(true);
+		expect(store.listWorkCommands(work.id)).toHaveLength(2);
+	});
+}
+
+test("main late answer and accepted-user pending intent commit together", () => {
+	const dir = tempDir();
+	const store = open(dir);
+	store.createConversation("main", "main");
+	store.setThread("main", request.sourceSessionPath!);
+	const decision = store.createDecision({ ...request, bindingState: "expired" });
+	const answer = {
+		expectedRevision: decision.revision, submissionId: crypto.randomUUID(),
+		mode: "resume" as const, response: { value: "A" },
+	};
+	const db = database(dir);
+	db.exec("CREATE TRIGGER main_claim_fault BEFORE INSERT ON events WHEN NEW.type = 'decision.operation' BEGIN SELECT RAISE(ABORT,'main claim interrupted'); END");
+	expect(() => store.claimDecision(decision.id, answer)).toThrow("main claim interrupted");
+	expect(store.pendingMainUsers("main")).toEqual([]);
+	expect(store.getDecision(decision.id)).toEqual(decision);
+	db.exec("DROP TRIGGER main_claim_fault");
+	const claimed = store.claimDecision(decision.id, answer);
+	expect(store.pendingMainUsers("main")).toHaveLength(1);
+	expect(claimed.operation?.data.mainInputSeq).toBe(store.pendingMainUsers("main")[0]?.seq);
+	expect(store.pendingMainUsers("main")[0]?.data).toMatchObject({
+		decision_id: decision.id, decision_operation: "answer",
+	});
+	expect(store.claimDecision(decision.id, answer).fresh).toBe(false);
+	expect(store.pendingMainUsers("main")).toHaveLength(1);
+});
+
+test("two Store connections cannot create two answer commands", () => {
+	const dir = tempDir();
+	const first = open(dir);
+	const second = open(dir);
+	const { work } = decisionWork(first);
+	const decision = workDecision(first, work, { bindingState: "expired" });
+	first.claimDecision(decision.id, {
+		expectedRevision: decision.revision, submissionId: crypto.randomUUID(),
+		mode: "resume", response: { value: "A" },
+	});
+	expect(() => second.claimDecision(decision.id, {
+		expectedRevision: decision.revision, submissionId: crypto.randomUUID(),
+		mode: "resume", response: { value: "B" },
+	})).toThrow("decision_conflict");
+	expect(second.listWorkCommands(work.id)).toHaveLength(2);
+});
+
+test("an uncertain live answer can recheck without changing its answer or route", () => {
+	const store = open();
+	const { work } = decisionWork(store);
+	const decision = workDecision(store, work);
+	const live = store.claimDecision(decision.id, {
+		expectedRevision: decision.revision, submissionId: crypto.randomUUID(),
+		mode: "answer", response: { value: "A" },
+	}, { sourceSessionPath: work.sessionPath, sourceRequestId: decision.sourceRequestId });
+	const review = store.transitionDecision(decision.id, live.decision.revision, { status: "needs_review", reason: "receipt_unknown" });
+	const input = { expectedRevision: review.revision, submissionId: crypto.randomUUID(), mode: "recheck" as const };
+	const recheck = store.claimDecision(decision.id, input);
+	expect(recheck.decision).toMatchObject({
+		answer: review.answer, answerRoute: "live_response",
+		submissionId: review.submissionId, submissionRevision: review.submissionRevision,
+	});
+	const payload = store.getWorkCommand(recheck.operation!.data.commandId!)!.payload as Record<string, unknown>;
+	expect(payload.decision_operation).toBe("recheck");
+	expect(payload).not.toHaveProperty("response");
+	expect(payload).not.toHaveProperty("answer");
+	expect(payload).not.toHaveProperty("answers");
+	expect(store.claimDecision(decision.id, input).fresh).toBe(false);
+	expect(store.listWorkCommands(work.id)).toHaveLength(2);
+});
+
+test("sibling answer commands do not stale one another but general instructions do", () => {
+	const store = open();
+	const { work } = decisionWork(store);
+	const first = workDecision(store, work, { bindingState: "expired" });
+	const second = workDecision(store, work, { bindingState: "expired" });
+	store.claimDecision(first.id, {
+		expectedRevision: first.revision, submissionId: crypto.randomUUID(),
+		mode: "resume", response: { value: "A" },
+	});
+	expect(store.decisionContextReason(second)).toBeNull();
+	expect(store.claimDecision(second.id, {
+		expectedRevision: second.revision, submissionId: crypto.randomUUID(),
+		mode: "resume", response: { value: "B" },
+	}).fresh).toBe(true);
+	const current = store.getWork(work.id)!;
+	const third = workDecision(store, current, { bindingState: "expired" });
+	store.addWorkCommand(work.id, {
+		kind: "instruct", requestKey: crypto.randomUUID(), sourceSessionPath: work.sessionPath,
+		payload: { instructions: "Change the requirements" },
+	});
+	expect(() => store.claimDecision(third.id, {
+		expectedRevision: third.revision, submissionId: crypto.randomUUID(),
+		mode: "resume", response: { value: "A" },
+	})).toThrow("decision_conflict");
+	expect(store.getDecision(third.id)).toMatchObject({ status: "needs_review", reason: "context_changed" });
+});
+
+test("ordinary recheck explicitly replaces the question, accepts a new answer, and permits completion", () => {
+	const store = open();
+	const { work, command: start } = decisionWork(store);
+	store.setWorkCommandDelivery(start.id, "accepted");
+	const old = workDecision(store, work, { bindingState: "unknown" });
+	const control = store.claimDecision(old.id, {
+		expectedRevision: old.revision, submissionId: crypto.randomUUID(), mode: "recheck",
+	});
+	const recheckCommand = store.getWorkCommand(control.operation!.data.commandId!)!;
+	const unrelated = workDecision(store, store.getWork(work.id)!, { required: false });
+	expect(store.getDecision(old.id)?.supersededBy).toBeNull();
+	const report: WorkReport = {
+		sourceKey: "explicit-replacement-report", kind: "question", commandSeq: recheckCommand.seq,
+		summary: "Current question", details: {
+			replaces_decision_id: old.id,
+			replacement: { method: "select", payload: { title: "New question", options: ["C", "D"] }, required: true },
+		},
+	};
+	store.recordWorkUpdate(work.id, report);
+	const replacementId = store.getDecision(old.id)?.supersededBy;
+	expect(replacementId).toBeString();
+	expect(replacementId).not.toBe(unrelated.id);
+	const replacement = store.getDecision(replacementId!)!;
+	expect(replacement).toMatchObject({ status: "pending", bindingState: "closed", reason: "report_only", required: true });
+	expect(store.getDecision(old.id)).toMatchObject({ status: "closed", reason: "replaced" });
+	expect(() => store.recordWorkUpdate(work.id, workCompletion(recheckCommand.seq))).toThrow("required_decisions_pending");
+	const answer = store.claimDecision(replacement.id, {
+		expectedRevision: replacement.revision, submissionId: crypto.randomUUID(),
+		mode: "resume", response: { value: "C" },
+	});
+	const answerCommand = store.getWorkCommand(answer.operation!.data.commandId!)!;
+	store.recordWorkUpdate(work.id, workCompletion(answerCommand.seq));
+	expect(store.getDecision(replacement.id)?.status).toBe("delivered");
+	expect(store.getWork(work.id)?.status).toBe("completed");
+});
+
+test("replacement fault rolls back new question, old closure, receipt and work report", () => {
+	const dir = tempDir();
+	const store = open(dir);
+	const { work } = decisionWork(store);
+	const old = workDecision(store, work, { bindingState: "unknown" });
+	const control = store.claimDecision(old.id, {
+		expectedRevision: old.revision, submissionId: crypto.randomUUID(), mode: "recheck",
+	});
+	const command = store.getWorkCommand(control.operation!.data.commandId!)!;
+	database(dir).exec("CREATE TRIGGER replacement_fault BEFORE INSERT ON events WHEN NEW.type = 'decision.replacement' BEGIN SELECT RAISE(ABORT,'replacement interrupted'); END");
+	expect(() => store.recordWorkUpdate(work.id, {
+		sourceKey: "replacement-fault", kind: "question", commandSeq: command.seq,
+		summary: "Replace", details: {
+			replaces_decision_id: old.id,
+			replacement: { method: "confirm", payload: { title: "Current?" }, required: true },
+		},
+	})).toThrow("replacement interrupted");
+	expect(store.getDecision(old.id)).toEqual(control.decision);
+	expect(store.allDecisions()).toHaveLength(1);
+	expect(store.getWorkCommand(command.id)?.delivery).toBe("pending");
+	expect(store.listWorkUpdates(work.id)).toEqual([]);
+});
+
+test("main history requires the exact accepted envelope in the current owning session", () => {
+	const store = open();
+	store.createConversation("main", "main");
+	store.setThread("main", request.sourceSessionPath!);
+	const decision = store.createDecision({ ...request, bindingState: "expired" });
+	const claim = store.claimDecision(decision.id, {
+		expectedRevision: decision.revision, submissionId: crypto.randomUUID(),
+		mode: "resume", response: { value: "A" },
+	});
+	const input = store.getEvent(claim.operation!.data.mainInputSeq!)!;
+	const text = (input.data as { text: string }).text;
+	store.reconcileMainDecisionHistory("main", "/wrong-session", [text]);
+	expect(store.getDecision(decision.id)?.status).toBe("submitted");
+	store.reconcileMainDecisionHistory("main", request.sourceSessionPath!, [text.replace('"value":"A"', '"value":"B"')]);
+	expect(store.getDecision(decision.id)?.status).toBe("submitted");
+	store.reconcileMainDecisionHistory("main", request.sourceSessionPath!, [`handoff\n${text}`]);
+	expect(store.getDecision(decision.id)?.status).toBe("delivered");
+});
+
+test("known terminal work rejects a new late-answer command", () => {
+	const store = open();
+	const { work, command } = decisionWork(store);
+	store.recordWorkUpdate(work.id, workCompletion(command.seq));
+	const decision = workDecision(store, work, { bindingState: "expired" });
+	for (const mode of ["resume", "recheck"] as const) {
+		const common = { expectedRevision: decision.revision, submissionId: crypto.randomUUID() };
+		expect(() => store.claimDecision(decision.id, mode === "resume"
+			? { ...common, mode, response: { value: "A" } }
+			: { ...common, mode })).toThrow("decision_conflict");
+	}
+	expect(store.listWorkCommands(work.id)).toHaveLength(1);
+	expect(store.getWork(work.id)?.status).toBe("completed");
+});
+
+test("main replacement reports bind owner, received command and exact question; valid replay is idempotent", () => {
+	const store = open();
+	const path = "/sessions/main.jsonl";
+	store.createConversation("main", "main");
+	store.setThread("main", path);
+	store.createConversation("other", "other");
+	store.setThread("other", "/sessions/other.jsonl");
+	const old = store.createDecision({
+		...request, sourceSessionPath: path, sourceRequestId: "main-old", legacyActionId: null, bindingState: "unknown",
+	});
+	const foreign = store.createDecision({
+		...request, ownerConv: "other", scope: "conv:other", sourceSessionPath: "/sessions/other.jsonl",
+		sourceRequestId: "foreign", legacyActionId: null, bindingState: "unknown",
+	});
+	const work = decisionWork(store);
+	const workerQuestion = workDecision(store, work.work);
+	const submissionId = crypto.randomUUID();
+	const claim = store.claimDecision(old.id, { expectedRevision: old.revision, submissionId, mode: "recheck" });
+	const message = (store.getEvent(claim.operation!.data.mainInputSeq!)!.data as { text: string }).text;
+	const report = {
+		report_id: JSON.stringify([path, "main-question-report"]), owner_conv: "main",
+		work_id: null, command_id: submissionId, command_seq: null, kind: "question", summary: "Current question",
+		details: {
+			replaces_decision_id: old.id, submission_id: submissionId,
+			replacement: { method: "select", required: true, payload: { title: "Current", options: ["C"] } },
+		},
+	};
+	for (const patch of [
+		{ kind: "completed" },
+		{ owner_conv: "other" },
+		{ work_id: work.work.id },
+		{ command_seq: 1 },
+		{ command_id: crypto.randomUUID() },
+		{ report_id: JSON.stringify(["/sessions/other.jsonl", "wrong-source"]) },
+		{ details: { ...report.details, replaces_decision_id: foreign.id } },
+		{ details: { ...report.details, replaces_decision_id: workerQuestion.id } },
+	]) {
+		expect(() => store.recordMainDecisionReport("main", path, { ...report, ...patch }, [message]))
+			.toThrow("invalid_decision");
+	}
+	expect(() => store.recordMainDecisionReport("main", "/sessions/retired.jsonl", report, [message]))
+		.toThrow("invalid_decision");
+	expect(() => store.recordMainDecisionReport("main", path, report, [message.replace(submissionId, "different")]))
+		.toThrow("invalid_decision");
+	expect(store.getDecision(old.id)).toEqual(claim.decision);
+	expect(store.getDecision(foreign.id)).toEqual(foreign);
+	expect(store.getDecision(workerQuestion.id)).toEqual(workerQuestion);
+	const replacement = store.recordMainDecisionReport("main", path, report, [message]);
+	expect(replacement).toMatchObject({ scope: "conv:main", status: "pending", bindingState: "closed", required: true });
+	expect(store.getDecision(old.id)?.supersededBy).toBe(replacement.id);
+	const before = store.recentEvents("main");
+	expect(store.recordMainDecisionReport("main", path, report, [message]).id).toBe(replacement.id);
+	expect(store.recentEvents("main")).toEqual(before);
 });

@@ -1,25 +1,40 @@
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
-import { existsSync, mkdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { startHarness } from "./harness.ts";
 
 setDefaultTimeout(120_000);
 
 function ownedProcesses(root: string): { readonly pid: number; readonly command: string }[] {
-	const result = Bun.spawnSync(["ps", "ax", "-o", "pid=,command="]);
+	const result = Bun.spawnSync(["python3", new URL("../fixtures/owned-processes.py", import.meta.url).pathname, root]);
 	if (result.exitCode !== 0) throw new Error(result.stderr.toString());
-	return result.stdout
-		.toString()
-		.split("\n")
-		.flatMap((line) => {
-			if (!line.includes(root)) return [];
-			const match = /^\s*(\d+)\s+(.*)$/.exec(line);
-			return match === null ? [] : [{ pid: Number(match[1]), command: match[2] ?? "" }];
-		});
+	const data = JSON.parse(result.stdout.toString()) as { remaining: number[] };
+	return data.remaining.map((pid) => ({ pid, command: "fixture cwd or descendant" }));
 }
 
 describe("contract harness cleanup", () => {
-	test("stop reports an injected pipe read failure, retains diagnostics, and cleans owned processes", async () => {
+	test("failed evidence archival preserves its source while stopping owned processes", async () => {
+		const evidence = mkdtempSync(join(tmpdir(), "zgw-evidence-test-"));
+		const blocked = join(evidence, "not-a-directory");
+		writeFileSync(blocked, "fixture");
+		const h = await startHarness({ evidenceDir: blocked });
+		const root = dirname(h.home);
+		const source = join(h.sessionDir, "preserve.jsonl");
+		writeFileSync(source, '{"fixture":"evidence"}\n');
+		try {
+			await expect(h.stop()).rejects.toThrow("contract harness teardown failed");
+			expect(readFileSync(source, "utf8")).toBe('{"fixture":"evidence"}\n');
+			expect(ownedProcesses(root)).toEqual([]);
+			console.log(`HARNESS_ARCHIVE_FAILURE_TRACE ${JSON.stringify({ root, sourcePreserved: existsSync(source), remaining: ownedProcesses(root) })}`);
+		} finally {
+			// This test owns synthetic evidence, not a work result.
+			rmSync(root, { recursive: true, force: true });
+			rmSync(evidence, { recursive: true, force: true });
+		}
+	});
+
+	test("stop reports an injected pipe read failure, preserves its log, and removes stopped fixtures", async () => {
 		const drainFailure = Promise.withResolvers<never>();
 		const h = await startHarness({ injectedBridgeStdoutReadFailure: drainFailure.promise });
 		const root = dirname(h.home);
@@ -38,7 +53,8 @@ describe("contract harness cleanup", () => {
 		try {
 			expect(stopError).toBeInstanceOf(AggregateError);
 			expect((stopError as AggregateError).errors).toContain(injected);
-			expect(existsSync(root)).toBe(true);
+			expect(existsSync(root)).toBe(false);
+			expect(h.processLog().length).toBeGreaterThan(0);
 			expect(ownedProcesses(root)).toEqual([]);
 			let repeatedStopError: unknown;
 			try {

@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type { Subprocess } from "bun";
 import { OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.ts";
 
@@ -32,6 +32,8 @@ export interface Harness {
 }
 
 export interface HarnessOptions {
+	/** Durable evidence location outside the disposable fixture root. */
+	readonly evidenceDir?: string;
 	readonly agentDirMode?: "default" | "override";
 	readonly extensions?: readonly string[];
 	readonly workUrl?: string;
@@ -52,7 +54,7 @@ export function isolatedBridgeEnvironment(inherited: Readonly<Record<string, str
 	return env;
 }
 
-function freePort(): number {
+export function freePort(): number {
 	const probe = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response() });
 	const port = probe.port as number;
 	probe.stop(true);
@@ -61,7 +63,7 @@ function freePort(): number {
 
 type ProcessMonitor = { readonly ready: Promise<void>; readonly drained: Promise<void> };
 
-async function within<T>(promise: Promise<T>, label: string, timeoutMs: number): Promise<T> {
+export async function within<T>(promise: Promise<T>, label: string, timeoutMs: number): Promise<T> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const timeout = new Promise<never>((_, reject) => {
 		timer = setTimeout(() => reject(new Error(`${label} did not complete within ${timeoutMs}ms`)), timeoutMs);
@@ -75,7 +77,7 @@ async function within<T>(promise: Promise<T>, label: string, timeoutMs: number):
 
 // Keeps draining both pipes for the life of the process (a full pipe would block omo).
 // `drained` resolves only after the process and every descendant inheriting the pipes has exited.
-function waitForLine(
+export function waitForLine(
 	proc: Subprocess<"ignore", "pipe", "pipe">,
 	pattern: RegExp,
 	label: string,
@@ -158,6 +160,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 
 	const procs: Subprocess<"ignore", "pipe", "pipe">[] = [];
 	const drains = new Map<Subprocess<"ignore", "pipe", "pipe">, Promise<void>>();
+	const drainedProcesses = new Set<Subprocess<"ignore", "pipe", "pipe">>();
 	const processOutput: string[] = [];
 	let omo: OmoClient | null = null;
 	let stopPromise: Promise<void> | undefined;
@@ -167,8 +170,18 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			const errors: unknown[] = [];
 			if (omo?.currentStatus === "ready") {
 				try {
-					const listed = await within(omo.command<{ sessions: { sessionId: string }[] }>("list_sessions", { include_workers: true }), "list harness sessions", 10_000);
-					await within(Promise.all(listed.sessions.map((session) => omo?.command("close_session", { sessionId: session.sessionId }))), "close harness sessions", 30_000);
+					const client = omo;
+					const listed = await within(client.command<{
+						sessions: { sessionId: string; sessionPath: string; cwd: string }[];
+					}>("list_sessions", { include_workers: true }), "list harness sessions", 10_000);
+					await within(Promise.all(listed.sessions.map(async (session) => {
+						// The gateway may own the only attachment. list_sessions alone
+						// does not authorize close_session on this harness connection.
+						const attached = await client.command<{ sessionId: string }>("open_session", {
+							sessionPath: session.sessionPath, cwd: session.cwd,
+						});
+						await client.command("close_session", { sessionId: attached.sessionId });
+					})), "attach and close harness sessions", 30_000);
 				} catch (error) {
 					errors.push(error);
 				}
@@ -184,7 +197,38 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 					errors.push(error);
 				}
 			}
-			if (errors.length === 0) rmSync(root, { recursive: true, force: true });
+			let ownedStopped = false;
+			try {
+				// Native helpers (including the LSP daemon) can detach and rename
+				// their process title. Their fixture cwd is still an ownership proof.
+				const cleanup = Bun.spawn(["python3", join(ROOT, "test/fixtures/owned-processes.py"), root, "--stop"], {
+					stdout: "pipe", stderr: "pipe",
+				});
+				const [code, stdout, stderr] = await Promise.all([
+					cleanup.exited, new Response(cleanup.stdout).text(), new Response(cleanup.stderr).text(),
+				]);
+				processOutput.push(`[owned-cleanup] ${stdout}${stderr}`);
+				if (code !== 0) throw new Error(`owned fixture cleanup failed (${code}): ${stderr}`);
+				ownedStopped = true;
+			} catch (error) { errors.push(error); }
+			// Preserve diagnostics outside disposable infrastructure before removal.
+			// Never archive credentials or delete another harness's root.
+			const evidenceDir = options.evidenceDir ?? process.env.ZGW_TEST_EVIDENCE_DIR;
+			let archiveFailed = false;
+			if (evidenceDir) {
+				const archive = join(evidenceDir, basename(root));
+				try {
+					mkdirSync(archive, { recursive: true });
+					if (existsSync(sessionDir)) cpSync(sessionDir, join(archive, "sessions"), { recursive: true });
+					if (existsSync(fakeModelLog)) cpSync(fakeModelLog, join(archive, "fake-model.jsonl"));
+					writeFileSync(join(archive, "process.log"), processOutput.join(""));
+				} catch (error) { archiveFailed = true; errors.push(error); }
+			}
+			// A read error is still reported, but is not a reason to retain a stopped fixture.
+			// A process/drain timeout is different: keep its ownership data for recovery.
+			if (!archiveFailed && ownedStopped && procs.every((proc) => (proc.exitCode !== null || proc.signalCode !== null) && drainedProcesses.has(proc))) {
+				rmSync(root, { recursive: true, force: true });
+			}
 			if (errors.length > 0) throw new AggregateError(errors, "contract harness teardown failed");
 		})();
 		return stopPromise;
@@ -199,7 +243,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		});
 		procs.push(fake);
 		const fakeMonitor = waitForLine(fake, /fake model listening/, "fake model", 10_000, (text) => processOutput.push(`[fake-model] ${text}`));
-		drains.set(fake, fakeMonitor.drained);
+		drains.set(fake, fakeMonitor.drained.finally(() => { drainedProcesses.add(fake); }));
 		await fakeMonitor.ready;
 
 		const bridgePort = freePort();
@@ -232,7 +276,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			(text) => processOutput.push(`[bridge] ${text}`),
 			options.injectedBridgeStdoutReadFailure,
 		);
-		drains.set(bridge, bridgeMonitor.drained);
+		drains.set(bridge, bridgeMonitor.drained.finally(() => { drainedProcesses.add(bridge); }));
 		await bridgeMonitor.ready;
 
 		const events: OmoEvent[] = [];
@@ -300,7 +344,8 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			stop,
 		};
 	} catch (error) {
-		await stop();
+		try { await stop(); }
+		catch (cleanup) { throw new AggregateError([error, cleanup], "harness startup and cleanup failed"); }
 		throw error;
 	}
 }

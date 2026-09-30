@@ -89,7 +89,7 @@ export class OmoClient {
 					if (mode !== "multi") throw new Error(`omo host is not multi-session (mode=${mode})`);
 					// "question": ask_user_question arrives as one broadcast `question` request that omo replays to
 					// connections attaching later, instead of per-connection select/input dialogs lost on reconnect.
-					return this.command("set_client_info", { width: 100, capabilities: ["question"] });
+					return this.command("set_client_info", { width: 100, capabilities: ["question", "extension_events"] });
 				})
 				.then(() => {
 					this.retryMs = 1000;

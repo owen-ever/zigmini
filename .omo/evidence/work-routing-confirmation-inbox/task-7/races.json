@@ -1,0 +1,780 @@
+{
+  "schema": 1,
+  "task": 7,
+  "scope": "Isolated candidate validation; production pin unchanged",
+  "commands": {
+    "unit": "bun run typecheck && bun run test",
+    "candidate": "ZGW_OMO_BIN=<candidate>/node_modules/.bin/omo bun test test/runtime test/contract/decision-routing.contract.test.ts",
+    "worker": "ZGW_OMO_BIN=<candidate>/omo-worker ZGW_TEST_SESSION_RUNTIME=worker bun test test/runtime test/contract/decision-routing.contract.test.ts"
+  },
+  "boundaryInterpretation": {
+    "preCommit": "Injected SQLite trigger failures at submission, route/command/operation, replacement, and completion boundaries verify atomic rollback; not a claim of physical process power loss.",
+    "postCommit": "Close/reopen checks prove persisted submission and command deduplication. Real restart/resume and transport-receipt recovery are separately indexed.",
+    "nativeRequired": "Unit guard tests attempt completion before and after a fresh unanswered permission exists. Real closure refuses the initial completed report, observes incomplete work before and after the new receipt, and permits the actual completed report only after explicit linking.",
+    "identityCorrection": "The independent failing run is preserved at repository path .omo/evidence/work-routing-confirmation-inbox-task-7-gate-review.md. Corrected tests await idle strictly after the exact clientInputId consumption and handle queued ACK via the guarded runtime resume API; no sleeps, polling or retry-until-green."
+  },
+  "unitScenarios": [
+    {
+      "id": "submit_before_expiry",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "Live route remains live_response, returns needs_review on timeout, and creates no follow-up.",
+      "source": "test/unit/decisions.test.ts:170",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "timeout after live submission preserves its route and never creates a follow-up",
+          "lines": [
+            36
+          ]
+        }
+      ]
+    },
+    {
+      "id": "expiry_before_submit",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "Old revision conflicts; current live answer is rejected; explicit resume creates one follow-up.",
+      "source": "test/unit/decisions.test.ts:261",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "expiry before submission rejects the stale live route and requires explicit resume",
+          "lines": [
+            42
+          ]
+        }
+      ]
+    },
+    {
+      "id": "concurrent_cas",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "Two Store connections have one winner; the loser receives the latest decision.",
+      "source": "test/unit/decision-store.test.ts:112",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "two connections submit one winner and return latest decision on stale CAS",
+          "lines": [
+            190
+          ]
+        }
+      ]
+    },
+    {
+      "id": "post_commit_reopen_dedupe",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "Committed submission survives close/reopen and later revisions; changed answer or reused ID conflicts.",
+      "source": "test/unit/decision-store.test.ts:130",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "submission dedupe survives reopen and later revisions; changed payload and reused IDs conflict",
+          "lines": [
+            191
+          ]
+        },
+        {
+          "artifact": "final-unit-build.log",
+          "test": "atomic ordinary claim creates exactly one command and dedupes after reopen",
+          "lines": [
+            230
+          ]
+        }
+      ]
+    },
+    {
+      "id": "submission_precommit_fault",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "Injected SQLite failure rolls back the submission and its idempotency key on repeated attempts.",
+      "source": "test/unit/decision-store.test.ts:267",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "submission transaction rolls back repeatedly, including its idempotency key",
+          "lines": [
+            203
+          ]
+        }
+      ]
+    },
+    {
+      "id": "route_command_precommit_fault",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "BEFORE INSERT faults at work_commands and decision.operation leave no partial answer, route, operation or command.",
+      "source": "test/unit/decision-store.test.ts:599",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "answer route, command and request key roll back together: BEFORE INSERT ON work_commands",
+          "lines": [
+            231
+          ]
+        },
+        {
+          "artifact": "final-unit-build.log",
+          "test": "answer route, command and request key roll back together: BEFORE INSERT ON events WHEN NEW.type = 'decision.operation'",
+          "lines": [
+            232
+          ]
+        }
+      ]
+    },
+    {
+      "id": "completion_transaction_fault",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "Injected completion and waiting_input write failures roll back positive receipts and work transitions together.",
+      "source": "test/unit/decision-store.test.ts:529",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "answer receipt and completion roll back together:",
+          "lines": [
+            225,
+            226,
+            227
+          ]
+        },
+        {
+          "artifact": "final-unit-build.log",
+          "test": "a waiting_input write fault also rolls back the positive command receipt",
+          "lines": [
+            228
+          ]
+        }
+      ]
+    },
+    {
+      "id": "replacement_transaction_fault",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "Injected replacement event failure leaves the old question, command, new question count and reports unchanged.",
+      "source": "test/unit/decision-store.test.ts:750",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "replacement fault rolls back new question, old closure, receipt and work report",
+          "lines": [
+            238
+          ]
+        }
+      ]
+    },
+    {
+      "id": "answer_command_cas",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "Competing connections cannot create two answer commands.",
+      "source": "test/unit/decision-store.test.ts:646",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "two Store connections cannot create two answer commands",
+          "lines": [
+            234
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stale_options",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "Old revisions and old option values are rejected before any live send.",
+      "source": "test/unit/decisions.test.ts:280",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "changed options reject old revisions and values before any live send",
+          "lines": [
+            43
+          ]
+        }
+      ]
+    },
+    {
+      "id": "required_expiry_reopen",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "Pending, submitted and needs_review required decisions remain blocking after expiry and reopen.",
+      "source": "test/unit/decision-store.test.ts:389",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "required pending survives expiry and blocks completion atomically across reopen",
+          "lines": [
+            208
+          ]
+        },
+        {
+          "artifact": "final-unit-build.log",
+          "test": "required submitted survives expiry and blocks completion atomically across reopen",
+          "lines": [
+            209
+          ]
+        },
+        {
+          "artifact": "final-unit-build.log",
+          "test": "required needs_review survives expiry and blocks completion atomically across reopen",
+          "lines": [
+            210
+          ]
+        }
+      ]
+    },
+    {
+      "id": "permission_before_fresh_receipt",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "A request_permission ACK cannot complete work before or after an unanswered native replacement is created.",
+      "source": "test/unit/decision-store.test.ts:459",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "permission re-request ACK blocks both before and after an unanswered native replacement exists",
+          "lines": [
+            219
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cancel_partial_guard",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "Cancel, partial and comment-only answers cannot resolve required decisions.",
+      "source": "test/unit/decision-store.test.ts:192",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "cancelled user intent remains required even after a completed worker report",
+          "lines": [
+            220
+          ]
+        },
+        {
+          "artifact": "final-unit-build.log",
+          "test": "required grouped answers reject partial, comment-only, malformed and mixed payloads",
+          "lines": [
+            200
+          ]
+        }
+      ]
+    },
+    {
+      "id": "required_from_other_connection",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "Completion observes a required decision committed by a second connection.",
+      "source": "test/unit/decision-store.test.ts:485",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "completion observes a required decision committed by another Store connection",
+          "lines": [
+            221
+          ]
+        }
+      ]
+    },
+    {
+      "id": "recheck_without_replacement",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "A received recheck without an explicit replacement stays required and returns to the badge.",
+      "source": "test/unit/decisions.test.ts:301",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "a received recheck without replacement returns to review and remains required",
+          "lines": [
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "id": "explicit_ordinary_replacement",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "An unrelated same-method question is not automatically adopted; explicit replacement and a new answer unblock completion.",
+      "source": "test/unit/decision-store.test.ts:714",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "ordinary recheck explicitly replaces the question, accepts a new answer, and permits completion",
+          "lines": [
+            237
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sibling_and_terminal_context",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "Sibling answers do not stale each other; general instructions do; terminal work rejects new late-answer commands.",
+      "source": "test/unit/decision-store.test.ts:687",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "sibling answer commands do not stale one another but general instructions do",
+          "lines": [
+            236
+          ]
+        },
+        {
+          "artifact": "final-unit-build.log",
+          "test": "known terminal work rejects a new late-answer command",
+          "lines": [
+            240
+          ]
+        }
+      ]
+    },
+    {
+      "id": "native_receipt_adversaries",
+      "level": "unit",
+      "status": "passed",
+      "outcome": "Only exact asked identity plus persisted choice delivers; cancel, cascade, old receipt and contradictory outcome remain unresolved.",
+      "source": "test/unit/decisions.test.ts:129",
+      "evidence": [
+        {
+          "artifact": "final-unit-build.log",
+          "test": "native permission delivery requires the exact asked identity and persisted explicit choice",
+          "lines": [
+            34
+          ]
+        },
+        {
+          "artifact": "final-unit-build.log",
+          "test": "cancel, cascades, old receipts and contradictory native outcomes remain unresolved",
+          "lines": [
+            35
+          ]
+        }
+      ]
+    }
+  ],
+  "realScenarios": [
+    {
+      "id": "task7_real_surface_trace",
+      "level": "real_runtime_http_ws",
+      "mode": "in-process",
+      "status": "passed",
+      "evidence": {
+        "artifact": "gate-correction-in-process.log",
+        "line": 5,
+        "marker": "TASK7_REAL_SURFACE_TRACE"
+      },
+      "observed": [
+        {
+          "scenario": "cold-main-absolute-path",
+          "completion": "native-response-and-gateway-completion"
+        },
+        {
+          "scenario": "authenticated-race",
+          "statuses": [
+            200,
+            409
+          ],
+          "submissionId": "8b3e75bc-391a-412c-8a54-7c26b9ad6b39"
+        },
+        {
+          "scenario": "real-input-action",
+          "decisionId": "ae0efc4a-7290-4811-af33-904277bd850d",
+          "partial": "rejected",
+          "commentOnly": "rejected",
+          "complete": "question_receipt"
+        },
+        {
+          "scenario": "main-recheck",
+          "old": "5fa96952-8360-4e3e-83bc-8fe63f44a54d",
+          "replacement": "c2221490-8dc2-416b-b3b5-4425d21d7a7b",
+          "receipt": "command_receipt"
+        },
+        {
+          "scenario": "native-correlated-receipt",
+          "decisionId": "9ca96786-6663-4416-a1da-d0fcf7e06c83",
+          "status": "delivered",
+          "nativeDeliveredClaim": true
+        },
+        {
+          "scenario": "late-queued-input",
+          "inputSeq": 122,
+          "priorRunCarried": true,
+          "automaticResume": true,
+          "explicitContinueCompleted": false
+        },
+        {
+          "scenario": "native-question-expiry-restart-resume",
+          "decisionId": "0292385f-9068-4fe7-be75-7bc4824d94f3",
+          "receipt": "command_receipt"
+        },
+        {
+          "scenario": "revocation",
+          "socketCode": 4401,
+          "httpStatus": 401
+        }
+      ]
+    },
+    {
+      "id": "atomic_resume_trace",
+      "level": "real_runtime_http_ws",
+      "mode": "in-process",
+      "status": "passed",
+      "evidence": {
+        "artifact": "gate-correction-in-process.log",
+        "line": 12,
+        "marker": "ATOMIC_RESUME_TRACE"
+      },
+      "observed": {
+        "inputId": "3c67fc48-d695-4847-9048-e2dd2fd76ce3",
+        "dispositions": [
+          "scheduled",
+          "scheduled"
+        ],
+        "consumed": 1,
+        "modelRequests": 1,
+        "staleRejected": true,
+        "replayNoop": true
+      }
+    },
+    {
+      "id": "native_permission_closure_trace",
+      "level": "real_runtime_http_ws",
+      "mode": "in-process",
+      "status": "passed",
+      "evidence": {
+        "artifact": "gate-correction-in-process.log",
+        "line": 20,
+        "marker": "NATIVE_PERMISSION_CLOSURE_TRACE"
+      },
+      "observed": {
+        "workId": "27e72ab4-821c-4f63-bf85-3136428bc658",
+        "oldId": "182b8c9f-6db5-4465-b284-684277a855b0",
+        "newId": "f1195f25-da39-4de5-b9cb-7b02551b329b",
+        "submissionId": "b4c821d4-b227-4aab-b776-74486626fc3d",
+        "completionBlockedBeforeReplacement": true,
+        "newReceipt": "delivered",
+        "explicitlyLinked": true,
+        "workStatus": "completed",
+        "clients": 2
+      }
+    },
+    {
+      "id": "native_permission_identity_trace",
+      "level": "real_runtime_http_ws",
+      "mode": "in-process",
+      "status": "passed",
+      "evidence": {
+        "artifact": "gate-correction-in-process.log",
+        "line": 24,
+        "marker": "NATIVE_PERMISSION_IDENTITY_TRACE"
+      },
+      "observed": {
+        "runtime": "in-process",
+        "identicalOrdinaryDialogs": 2,
+        "wrongSourceRejected": true,
+        "cases": [
+          {
+            "choice": "Allow once",
+            "key": {
+              "requestID": "permission-1",
+              "sessionID": "01a0f1cd-b02c-7457-8f04-5a94f37a84b4",
+              "correlationId": "df4e7942-1582-41d5-ab84-c04bf8fd6800"
+            },
+            "persisted": true
+          },
+          {
+            "choice": "Deny",
+            "key": {
+              "requestID": "permission-1",
+              "sessionID": "01a0f1cd-c493-7290-94e0-3178ab09ea25",
+              "correlationId": "4af11866-076d-4d7d-8404-7b3e91066e7f"
+            },
+            "persisted": true
+          },
+          {
+            "choice": null,
+            "key": {
+              "requestID": "permission-1",
+              "sessionID": "01a0f1cd-daa2-7eb6-814c-b2422f2aaa0e",
+              "correlationId": "27fb147e-4a98-4162-b88c-7ff6ebc91a31"
+            },
+            "persisted": true
+          },
+          {
+            "choice": "Allow always",
+            "key": {
+              "requestID": "permission-1",
+              "sessionID": "01a0f1cd-eca5-7a04-83bb-b6051ce2ecdd",
+              "correlationId": "b29bcea7-9d26-4ccb-bd93-467bd42d8cc6"
+            },
+            "persisted": true
+          },
+          {
+            "choice": "Deny with feedback",
+            "key": {
+              "requestID": "permission-1",
+              "sessionID": "01a0f1cd-feec-7253-892f-fbb46099162d",
+              "correlationId": "f1b42006-f710-42ab-9e2d-35f443ee36bb"
+            },
+            "persisted": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "gateway_input_identity_trace",
+      "level": "real_runtime_http_ws",
+      "mode": "in-process",
+      "status": "passed",
+      "evidence": {
+        "artifact": "gate-correction-in-process.log",
+        "line": 18,
+        "marker": "GATEWAY_INPUT_IDENTITY_TRACE"
+      },
+      "observed": {
+        "legacyInputSeq": 2,
+        "legacyReplayed": false,
+        "explicitRotation": "interrupted",
+        "transformedRuns": 2
+      }
+    },
+    {
+      "id": "input_identity_trace",
+      "level": "real_runtime_http_ws",
+      "mode": "in-process",
+      "status": "passed",
+      "evidence": {
+        "artifact": "gate-correction-in-process.log",
+        "line": 10,
+        "marker": "INPUT_IDENTITY_TRACE"
+      },
+      "observed": {
+        "ids": [
+          "e1041677-0593-4d86-aa6d-2e55ecbc3984",
+          "14d92b57-70a3-4848-946a-f57a715f4350",
+          "9d3f0e55-1b82-4eea-83f8-6d821368adb4",
+          "8c886f1c-e946-475a-b0fa-ac03957ebc05"
+        ],
+        "distinctIdentities": 4,
+        "transformations": 2,
+        "reopened": true
+      }
+    },
+    {
+      "id": "task7_real_surface_trace",
+      "level": "real_runtime_http_ws",
+      "mode": "worker",
+      "status": "passed",
+      "evidence": {
+        "artifact": "gate-correction-worker.log",
+        "line": 5,
+        "marker": "TASK7_REAL_SURFACE_TRACE"
+      },
+      "observed": [
+        {
+          "scenario": "cold-main-absolute-path",
+          "completion": "native-response-and-gateway-completion"
+        },
+        {
+          "scenario": "authenticated-race",
+          "statuses": [
+            200,
+            409
+          ],
+          "submissionId": "1d7e7088-8991-4fe8-a0ac-cf0ff9e7a885"
+        },
+        {
+          "scenario": "real-input-action",
+          "decisionId": "24be2e95-ab77-4f3d-9c08-58c41aadc83c",
+          "partial": "rejected",
+          "commentOnly": "rejected",
+          "complete": "question_receipt"
+        },
+        {
+          "scenario": "main-recheck",
+          "old": "b0d9ce06-d8e3-4bad-b3e8-cbe34476c188",
+          "replacement": "3aac1498-3d5b-4201-9063-8b3b748c9175",
+          "receipt": "command_receipt"
+        },
+        {
+          "scenario": "native-correlated-receipt",
+          "decisionId": "d802ea4a-8e97-44d0-99a2-f53a44b1c1b4",
+          "status": "delivered",
+          "nativeDeliveredClaim": true
+        },
+        {
+          "scenario": "late-queued-input",
+          "inputSeq": 122,
+          "priorRunCarried": true,
+          "automaticResume": true,
+          "explicitContinueCompleted": false
+        },
+        {
+          "scenario": "native-question-expiry-restart-resume",
+          "decisionId": "4ca933bc-ac2b-4ef5-bc1d-2c3c94587580",
+          "receipt": "command_receipt"
+        },
+        {
+          "scenario": "revocation",
+          "socketCode": 4401,
+          "httpStatus": 401
+        }
+      ]
+    },
+    {
+      "id": "atomic_resume_trace",
+      "level": "real_runtime_http_ws",
+      "mode": "worker",
+      "status": "passed",
+      "evidence": {
+        "artifact": "gate-correction-worker.log",
+        "line": 12,
+        "marker": "ATOMIC_RESUME_TRACE"
+      },
+      "observed": {
+        "inputId": "e91c4fda-b61a-4f1d-9051-a3f2f18fba4b",
+        "dispositions": [
+          "scheduled",
+          "busy"
+        ],
+        "consumed": 1,
+        "modelRequests": 1,
+        "staleRejected": true,
+        "replayNoop": true
+      }
+    },
+    {
+      "id": "native_permission_closure_trace",
+      "level": "real_runtime_http_ws",
+      "mode": "worker",
+      "status": "passed",
+      "evidence": {
+        "artifact": "gate-correction-worker.log",
+        "line": 20,
+        "marker": "NATIVE_PERMISSION_CLOSURE_TRACE"
+      },
+      "observed": {
+        "workId": "a537e8c8-1be7-4ebe-b115-0e5fe51b8b72",
+        "oldId": "272b0590-746b-476e-8d59-b8fda91fcacc",
+        "newId": "d96428ee-1140-4fd9-8f45-3c3cf79f1de1",
+        "submissionId": "24180d73-e195-483b-8a49-6761a9b32420",
+        "completionBlockedBeforeReplacement": true,
+        "newReceipt": "delivered",
+        "explicitlyLinked": true,
+        "workStatus": "completed",
+        "clients": 2
+      }
+    },
+    {
+      "id": "native_permission_identity_trace",
+      "level": "real_runtime_http_ws",
+      "mode": "worker",
+      "status": "passed",
+      "evidence": {
+        "artifact": "gate-correction-worker.log",
+        "line": 24,
+        "marker": "NATIVE_PERMISSION_IDENTITY_TRACE"
+      },
+      "observed": {
+        "runtime": "worker",
+        "identicalOrdinaryDialogs": 2,
+        "wrongSourceRejected": true,
+        "cases": [
+          {
+            "choice": "Allow once",
+            "key": {
+              "requestID": "permission-1",
+              "sessionID": "01a0f1cd-bec5-7f67-94b6-b623b56a30c4",
+              "correlationId": "79e66238-67a5-4a0a-b5be-bf495f328842"
+            },
+            "persisted": true
+          },
+          {
+            "choice": "Deny",
+            "key": {
+              "requestID": "permission-1",
+              "sessionID": "01a0f1cd-d683-72e1-9170-fd379674e9dd",
+              "correlationId": "13eba4a0-e38d-43f1-ac17-e4ec7f64687f"
+            },
+            "persisted": true
+          },
+          {
+            "choice": null,
+            "key": {
+              "requestID": "permission-1",
+              "sessionID": "01a0f1cd-ec13-7f87-bf72-9d6838887158",
+              "correlationId": "adc81567-a1ab-42c9-bb69-335ef17ac7f9"
+            },
+            "persisted": true
+          },
+          {
+            "choice": "Allow always",
+            "key": {
+              "requestID": "permission-1",
+              "sessionID": "01a0f1cd-fc31-708e-be51-f4464a6b5eda",
+              "correlationId": "8c8cdf0c-5fbc-4f6a-8cb0-8373e309ab0d"
+            },
+            "persisted": true
+          },
+          {
+            "choice": "Deny with feedback",
+            "key": {
+              "requestID": "permission-1",
+              "sessionID": "01a0f1ce-0c66-7912-9582-fa3b36f27842",
+              "correlationId": "1322a9c1-cc9c-4fa6-bc5e-5edd1f86b91d"
+            },
+            "persisted": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "gateway_input_identity_trace",
+      "level": "real_runtime_http_ws",
+      "mode": "worker",
+      "status": "passed",
+      "evidence": {
+        "artifact": "gate-correction-worker.log",
+        "line": 18,
+        "marker": "GATEWAY_INPUT_IDENTITY_TRACE"
+      },
+      "observed": {
+        "legacyInputSeq": 2,
+        "legacyReplayed": false,
+        "explicitRotation": "interrupted",
+        "transformedRuns": 2
+      }
+    },
+    {
+      "id": "input_identity_trace",
+      "level": "real_runtime_http_ws",
+      "mode": "worker",
+      "status": "passed",
+      "evidence": {
+        "artifact": "gate-correction-worker.log",
+        "line": 10,
+        "marker": "INPUT_IDENTITY_TRACE"
+      },
+      "observed": {
+        "ids": [
+          "192762b9-48da-420f-adde-eb471e9115b2",
+          "cc712920-2383-4f61-b55a-090e93e6e5f3",
+          "bb4dc44b-2c35-4249-9d7d-56287734069f",
+          "bfe3e9e2-6cd2-4d8d-b6b6-901552fc930e"
+        ],
+        "distinctIdentities": 4,
+        "transformations": 2,
+        "reopened": true
+      }
+    }
+  ]
+}

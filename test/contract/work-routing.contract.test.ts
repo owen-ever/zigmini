@@ -128,7 +128,7 @@ test("production task tools route ten durable starts through real authenticated 
 			sessionId: mainSession.sessionId, name: "zgw.contract.snapshot",
 		});
 		for (const operation of ["start", "send", "list", "get", "cancel", "publish"]) expect(mainTools.activeTools).toContain(`zgw_work_${operation}`);
-		expect(mainTools.activeTools).not.toContain("zgw_work_report");
+		expect(mainTools.activeTools).toContain("zgw_work_report");
 
 		const control = (operation: string, method: string) => fetch(`${active.fakeModelUrl}/__control/${operation}/${gate}`, {
 			method, signal: AbortSignal.timeout(90_000),
@@ -201,7 +201,9 @@ test("production task tools route ten durable starts through real authenticated 
 		expect((await post(publishRequest)).status).toBe(200);
 		expect(published).toHaveLength(1);
 		expect(db.getWorkUpdate(updates[0]!.id)?.reportedEventSeq).toBe(published[0]?.seq);
-		expect(db.recentEvents("main")).toHaveLength(1);
+		// Native permission evidence shares the durable event log but is not a publication.
+		expect(db.recentEvents("main").filter((event) =>
+			event.type !== "decision.native.asked" && event.type !== "decision.native.replied")).toEqual(published);
 
 		const cancelled = routingSignal(changes, () => db.getWork(completed.id)?.status === "cancelled", "cooperative cleanup report");
 		expect((await post(request("cancel", { work_id: completed.id, reason: "fixture cleanup", mode: "cooperative" }))).status).toBe(200);
@@ -741,10 +743,12 @@ describe("work routing extension and session capabilities", () => {
 		owner.stop();
 
 		const mark = h.events.length;
-		const idle = h.waitForEvent("reattached acknowledged turn idle", after(mark, opened.sessionId, (event) => event.type === "agent_idle"));
 		const attached = await h.omo.command<OpenResult & { state: { isStreaming: boolean } }>("open_session", { sessionPath, cwd });
 		expect(attached).toMatchObject({ attached: true, sessionId: opened.sessionId });
-		if (attached.state.isStreaming) await idle;
+		// h.events already collects before open_session. Scan that buffered range
+		// when still running; an idle snapshot needs no abandoned timeout promise.
+		if (attached.state.isStreaming) await h.waitForEvent("reattached acknowledged turn idle",
+			after(mark, opened.sessionId, (event) => event.type === "agent_idle"));
 		const history = await h.omo.command<{ entries: { type: string; message?: { role?: string; content?: { type: string; text?: string }[] } }[] }>("get_entries", { sessionId: attached.sessionId });
 		const userText = history.entries.flatMap((entry) => entry.message?.role === "user" ? entry.message.content ?? [] : []).map((block) => block.text ?? "").join("");
 		const assistantText = history.entries.flatMap((entry) => entry.message?.role === "assistant" ? entry.message.content ?? [] : []).map((block) => block.text ?? "").join("");

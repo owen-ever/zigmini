@@ -1,10 +1,11 @@
 import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, type DialogRequest, type DialogResolution } from "./approvals.ts";
+import type { DecisionService } from "./decisions.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { type OmoClient, OmoCommandError, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { type ActionAnswerData, type ConversationInfo, type Envelope, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
 import { readFileSync, statSync } from "node:fs";
 import { mediaFile } from "./media.ts";
-import type { MainInput, MainInputSource, Store, StoredEvent } from "./store.ts";
+import type { Decision, DecisionSubmission, MainInput, MainInputSource, Store, StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 
 export type Broadcast = (envelope: Envelope) => void;
@@ -81,6 +82,9 @@ interface ConvRuntime {
 	opening: Promise<OpenResult> | null;
 	running: boolean;
 	run: number;
+	rotating: boolean;
+	clientInputIdentity: boolean;
+	atomicQueuedResume: boolean;
 	waking: Promise<void> | null;
 	wake: WorkWake | null;
 	notified: Set<string>;
@@ -103,8 +107,9 @@ interface SessionEntry {
 	id?: string;
 	timestamp?: string;
 	customType?: string;
+	data?: unknown;
 	details?: { notification_id?: string };
-	message?: { role?: string; content?: ContentPart[] | string; stopReason?: string };
+	message?: { role?: string; content?: ContentPart[] | string; stopReason?: string; clientInputId?: string };
 }
 
 interface EntriesResult {
@@ -210,6 +215,7 @@ export class Hub {
 	private omo: OmoClient | null = null;
 	private counter = 0;
 	private generation = 0;
+	private decisions: DecisionService | null = null;
 
 	constructor(
 		private readonly store: Store,
@@ -225,6 +231,86 @@ export class Hub {
 		this.omo = omo;
 	}
 
+	attachDecisions(decisions: DecisionService): void {
+		this.decisions = decisions;
+	}
+
+	decisionLiveBinding(decision: Decision): DecisionSubmission["liveBinding"] {
+		if (decision.sourceSessionPath === null || !this.currentScopedUiOwner(decision.scope, decision.sourceSessionPath)) return undefined;
+		if (decision.permission && typeof decision.payload === "object" && decision.payload !== null &&
+			"nativePermission" in decision.payload && !this.store.hasNativePermissionAsked(
+				decision.scope, decision.sourceSessionPath, decision.payload.nativePermission,
+			)) return undefined;
+		const pending = this.resolvePendingAction(scopedActionId(decision.scope, decision.sourceRequestId));
+		const request = pending?.question ?? pending?.dialog;
+		if (!request || request.targetSessionPath !== decision.sourceSessionPath ||
+			request.sourceRequestId !== decision.sourceRequestId) return undefined;
+		return { sourceSessionPath: decision.sourceSessionPath, sourceRequestId: decision.sourceRequestId };
+	}
+
+	sendDecisionLive(decision: Decision): boolean {
+		if (!this.decisionLiveBinding(decision) || !decision.answer || typeof decision.answer !== "object") return false;
+		const answer = decision.answer as Record<string, unknown>;
+		const data: ActionAnswerData = { actionId: scopedActionId(decision.scope, decision.sourceRequestId) };
+		if (answer.cancelled === true) data.cancel = true;
+		else if (typeof answer.value === "string") data.value = answer.value;
+		else if (typeof answer.confirmed === "boolean") data.confirmed = answer.confirmed;
+		else if (answer.answers && typeof answer.answers === "object") {
+			data.answers = answer.answers as NonNullable<ActionAnswerData["answers"]>;
+			if (typeof answer.comment === "string") data.comment = answer.comment;
+		}
+		return this.answerPendingAction(data);
+	}
+
+	/** Store already atomically accepted this input. Do not append another user message. */
+	async dispatchDecisionMain(input: StoredEvent): Promise<void> {
+		const data = input.data as { text: string };
+		this.publishStored(input);
+		await this.prompt(input.conv, data.text, false, [], input.seq, true);
+	}
+
+	/** Read-only positive evidence from the current main, bounded before any Store writes. */
+	async reconcileDecisionMain(convId: string): Promise<void> {
+		const conv = this.store.getConversation(convId);
+		if (!conv || this.omoStatus !== "ready") return;
+		const generation = this.generation;
+		const { sessionId } = await this.ensureSession(conv);
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		let result: EntriesResult | null;
+		try {
+			result = await Promise.race([
+				this.requireOmo().command<EntriesResult>("get_entries", { sessionId }),
+				new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 30_000); }),
+			]);
+		} finally {
+			clearTimeout(timer);
+		}
+		if (!result || generation !== this.generation || this.omoStatus !== "ready" || this.rt(convId).sessionId !== sessionId) return;
+		const path = this.store.getConversation(convId)?.threadId;
+		if (!path) return;
+		const userMessages = result.entries
+			.filter((entry) => entry.type === "message" && entry.message?.role === "user")
+			.map((entry) => contentText(entry.message?.content));
+		this.store.reconcileMainDecisionHistory(convId, path, userMessages);
+		for (const entry of result.entries) {
+			if (entry.type === "custom" && (entry.customType === "zgw.native_permission_asked" || entry.customType === "zgw.native_permission_replied")) {
+				this.decisions?.nativePermissionEvidence({ conv: convId, scope: this.conversationScope(convId), sessionPath: path },
+					entry.customType === "zgw.native_permission_asked" ? "asked" : "replied", entry.data);
+			}
+			if (entry.type !== "custom" || entry.customType !== "zgw.work_report") continue;
+			try {
+				const before = this.store.recentEvents(convId, 1).at(-1)?.seq ?? 0;
+				this.store.recordMainDecisionReport(convId, path, entry.data, userMessages);
+				for (const event of this.store.eventsAfter(convId, before)) {
+					if (event.type === "action.request" || event.type === "action.resolved") this.publishStored(event);
+				}
+			} catch (error) {
+				console.error("main question report reconciliation:", error);
+			}
+		}
+		this.decisions?.refresh();
+	}
+
 	/** An explicit positive ownership test; unknown and retired worker handles are not main sessions. */
 	ownsSession(sessionId: string | undefined): boolean {
 		return this.omoStatus === "ready" && sessionId !== undefined && this.sessionToConv.has(sessionId);
@@ -232,7 +318,7 @@ export class Hub {
 
 	/** True while any conversation has a turn running or a session opening (the nightly omo upgrade waits for idle). */
 	busy(): boolean {
-		for (const rt of this.runtime.values()) if (rt.running || rt.opening || rt.waking || rt.wake) return true;
+		for (const rt of this.runtime.values()) if (rt.running || rt.rotating || rt.opening || rt.waking || rt.wake) return true;
 		return false;
 	}
 
@@ -316,6 +402,7 @@ export class Hub {
 		if (status !== "ready") {
 			this.generation++;
 			this.sessionToConv.clear();
+			for (const owner of this.uiOwners.values()) this.decisions?.release(owner);
 			this.uiOwners.clear();
 			this.uiSessionScopes.clear();
 			for (const [conv, rt] of this.runtime) {
@@ -380,6 +467,7 @@ export class Hub {
 		if (reason) await this.rotateSession(convId, reason).catch((error) => this.emit(convId, "error", { message: `세션 교체 실패: ${errorMessage(error)}` }));
 		const input = this.store.acceptMainUser(convId, { text: body, src, trust, ...(attached.length ? { images: attached } : {}) });
 		this.publishStored(input);
+		this.decisions?.refresh();
 		await this.prompt(convId, body, false, attached, input.seq, true);
 	}
 
@@ -509,11 +597,10 @@ export class Hub {
 	}
 
 	private startMainTurn(conv: string): void {
-		const turn = this.store.mainTurn(conv);
-		if (!turn) return;
-		if (turn.source.origin === "work_update" && !turn.inputs.some((input) => this.store.mainInputConsumed(input))) return;
+		const source = this.store.mainConsumedSource(conv);
+		if (!source) return;
 		if (this.store.lastSeq(conv, "turn.started") > this.store.lastSeq(conv, "turn.completed")) return;
-		this.emit(conv, "turn.started", turn.source);
+		this.emit(conv, "turn.started", source);
 	}
 
 	/** A settle belongs to a native run, not necessarily to the notification queued behind that run. */
@@ -522,9 +609,9 @@ export class Hub {
 		const generation = this.generation;
 		const run = rt.run;
 		const wake = rt.wake;
-		const before = this.store.mainTurn(conv);
 		try {
-			if (wake && !this.store.mainInputConsumed(wake.input)) {
+			if (this.store.mainConsumedSource(conv)?.origin !== "user" &&
+				wake && !this.store.mainInputConsumed(wake.input)) {
 				await this.reconcileWorkInput(wake.input, sessionId, generation, true);
 			}
 		} catch (error) {
@@ -534,13 +621,30 @@ export class Hub {
 		}
 		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId || rt.run !== run) return;
 		const current = this.store.mainTurn(conv);
-		if (current?.seq !== before?.seq || current?.inputs.at(-1)?.seq !== before?.inputs.at(-1)?.seq) return;
-		const pendingWake = wake && !this.store.mainInputConsumed(wake.input) ? wake : null;
-		// Bootstrap/prior-run completion cannot retire a notification that has not been consumed.
-		if (pendingWake && current?.source.origin === "work_update") return;
-		if (current) {
+		let pendingWake = wake && !this.store.mainInputConsumed(wake.input) ? wake : null;
+		const pendingInputs = current?.inputs.filter((input) => !this.store.mainInputConsumed(input)) ?? [];
+		const source = this.store.mainConsumedSource(conv);
+		// ACKs and bootstrap/prior settles do not prove that a queued user input ran.
+		if (current && source) {
 			this.startMainTurn(conv);
-			this.completeTurn(conv, "completed", pendingWake ? [pendingWake.input.seq] : []);
+			this.completeTurn(conv, "completed", pendingInputs.map((input) => input.seq));
+		}
+		if (source?.origin === "user" && pendingWake) {
+			// The user completion is already published. Reconcile a missed custom
+			// event afterward, without losing the notification's receipt fallback.
+			try {
+				await this.reconcileWorkInput(pendingWake.input, sessionId, generation, true);
+			} catch (error) {
+				if (generation === this.generation && this.omoStatus === "ready") {
+					this.emit(conv, "error", { message: `작업 결과 알림 대조 실패: ${errorMessage(error)}` });
+				}
+			}
+			if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId || rt.run !== run) return;
+			if (this.store.mainInputConsumed(pendingWake.input)) {
+				// Late proof belongs to the run just settled, not a second voice turn.
+				this.emit(conv, "main.input.handled", { input_seq: pendingWake.input.seq, reason: "consumed_in_settled_run" });
+				pendingWake = null;
+			}
 		}
 		if (wake && !pendingWake && rt.wake === wake) {
 			rt.wake = null;
@@ -554,8 +658,90 @@ export class Hub {
 			await this.recoverFromOverflow(conv, body);
 			return;
 		}
-		if (!pendingWake) void this.saveCursor(conv, sessionId);
+		if (pendingInputs.some((input) => (input.data as MainInput).origin === "user")) {
+			void this.reconcileMainUsers(conv, sessionId, generation);
+		}
+		if (pendingInputs.length === 0) void this.saveCursor(conv, sessionId);
 		void this.notifyWorkUpdates(conv);
+	}
+
+	/** Observe only at lifecycle boundaries; never wake, clear, or resend an uncertain input. */
+	private async reconcileMainUsers(conv: string, sessionId: string, generation: number): Promise<void> {
+		const rt = this.rt(conv);
+		const run = rt.run;
+		const turn = this.store.mainTurn(conv);
+		const inputs = turn?.inputs.filter((input) => (input.data as MainInput).origin === "user"
+			&& !this.store.mainInputConsumed(input)) ?? [];
+		if (inputs.length === 0) return;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		try {
+			const result = await Promise.race([
+				Promise.all([
+					this.requireOmo().command<EntriesResult>("get_entries", { sessionId }),
+					this.requireOmo().command<{
+						isStreaming?: boolean; queueEpoch?: string;
+						ordered?: { text: string; mode: string; clientInputId?: string }[];
+					}>("get_state", { sessionId }),
+				]),
+				new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), this.options.workNotificationAckMs ?? 30_000); }),
+			]);
+			if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId || rt.run !== run) return;
+			let lastConsumedIndex = -1;
+			for (const input of inputs) {
+				if (this.store.mainInputConsumed(input)) continue;
+				const data = input.data as MainInput;
+				const index = data.input_id && result ? result[0].entries.findIndex((entry) =>
+					entry.type === "message" && entry.message?.role === "user" &&
+					(data.native_identity ? entry.message.clientInputId === data.input_id
+						: contentText(entry.message.content) === data.wire_message)) : -1;
+				if (result && index >= 0) {
+					lastConsumedIndex = Math.max(lastConsumedIndex, index);
+					const consumed = this.store.consumeMainInput(input);
+					if (consumed) this.publishStored(consumed);
+				} else {
+					const queued = result && data.input_id && result[1].ordered?.some((item) =>
+						item.mode === "steer" && (data.native_identity ? item.clientInputId === data.input_id : item.text === data.wire_message));
+					const kind = queued ? "user-input-queued" : this.workInputAcknowledged(input)
+						? "user-input-consumption-unknown" : "user-input-receipt-unknown";
+					const previous = this.store.eventsAfter(conv, input.seq).filter((event) => event.type === "notice"
+						&& (event.data as { input_seq?: number }).input_seq === input.seq).at(-1);
+					if ((previous?.data as { kind?: string } | undefined)?.kind !== kind) this.emit(conv, "notice", {
+						kind, input_seq: input.seq, level: "warning",
+						message: queued ? "메시지가 OMO 대기열에 남아 있습니다. 자동 재전송하지 않습니다."
+							: "메시지의 실행 소비를 확인하지 못했습니다. 기록을 보존하며 자동 재전송하지 않습니다.",
+					});
+					if (queued && data.native_identity && rt.atomicQueuedResume && result &&
+						result[1].isStreaming === false && typeof result[1].queueEpoch === "string") {
+						// Atomic native compare-and-resume, not another prompt and not
+						// a claim of consumption. Duplicate calls are native no-ops.
+						this.emit(conv, "main.input.resume", { input_seq: input.seq });
+						void this.requireOmo().command("resume_queued_input", {
+							sessionId, clientInputId: data.input_id, queueEpoch: result[1].queueEpoch,
+						}).catch((error) => {
+							if (generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
+								this.emit(conv, "error", { message: `대기 입력 재개 확인 실패: ${errorMessage(error)}` });
+							}
+						});
+					}
+				}
+			}
+			if (result && !rt.running && lastConsumedIndex >= 0) {
+				const afterInput = result[0].entries.slice(lastConsumedIndex + 1);
+				const last = afterInput.filter((entry) => entry.type === "message").at(-1)?.message;
+				if (last?.role === "assistant" && last.stopReason === "stop") {
+					this.emitMissedAnswers(conv, afterInput);
+					this.startMainTurn(conv);
+					const pending = this.store.mainTurn(conv)?.inputs.filter((input) => !this.store.mainInputConsumed(input)) ?? [];
+					this.completeTurn(conv, "completed", pending.map((input) => input.seq));
+				}
+			}
+		} catch (error) {
+			if (generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
+				this.emit(conv, "error", { message: `사용자 입력 대조 실패: ${errorMessage(error)}` });
+			}
+		} finally {
+			clearTimeout(timer);
+		}
 	}
 
 	/** The attached files as model image blocks, plus a line naming where they are on the Mac. */
@@ -580,7 +766,15 @@ export class Hub {
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const rt = this.rt(convId);
-		if (rt.running || rt.opening || rt.waking || rt.wake || this.hasUnfinishedTurn(convId)) throw new Error("turn_running");
+		const turn = this.store.mainTurn(convId);
+		const retireLegacy = reason === "manual" && this.omoStatus === "ready" &&
+			this.store.pendingMainUsers(convId).length === 0 && Boolean(turn?.inputs.length) &&
+			turn?.inputs.every((input) => {
+				const data = input.data as MainInput;
+				return data.origin === "user" && !data.input_id && !this.store.mainInputConsumed(input);
+			});
+		if (rt.running || rt.rotating || rt.opening || rt.waking || rt.wake ||
+			(this.hasUnfinishedTurn(convId) && !retireLegacy)) throw new Error("turn_running");
 		const from = conv.threadId;
 		const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}-${fileStamp(this.now())}.jsonl`;
 		const handoff = this.buildHandoff(convId, reason, from);
@@ -598,18 +792,28 @@ export class Hub {
 			this.sessionToConv.delete(oldSession);
 			if (oldOwner) this.releaseScopedUiOwner(oldOwner);
 		}
-		if (this.omoStatus === "ready") {
-			await this.closeOldSession(oldSession, from).catch((error) => console.error(`close_session failed (${convId}): ${errorMessage(error)}`));
+		rt.rotating = true;
+		try {
+			if (this.omoStatus === "ready") {
+				if (retireLegacy) await this.closeOldSession(oldSession, from);
+				else await this.closeOldSession(oldSession, from).catch((error) => console.error(`close_session failed (${convId}): ${errorMessage(error)}`));
+			}
+			// Only an explicit manual rotation and confirmed native closure can
+			// retire an old, unidentifiable input. It is interrupted, not consumed.
+			if (retireLegacy) this.completeTurn(convId, "interrupted");
+			this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), handoff);
+			this.emit(convId, "conversation.thread", { threadId: to });
+			this.emit(convId, "session.rotated", { reason, from, to });
+			this.emit(convId, "notice", {
+				kind: "session-rotated",
+				level: "info",
+				message: `새 omo 세션으로 교체했습니다 (${this.reasonLabel(reason)}). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다.`,
+			});
+			return this.store.getConversation(convId) ?? conv;
+		} finally {
+			rt.rotating = false;
+			if (this.omoStatus === "ready" && this.store.pendingMainUsers(convId).length > 0) void this.recover();
 		}
-		this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), handoff);
-		this.emit(convId, "conversation.thread", { threadId: to });
-		this.emit(convId, "session.rotated", { reason, from, to });
-		this.emit(convId, "notice", {
-			kind: "session-rotated",
-			level: "info",
-			message: `새 omo 세션으로 교체했습니다 (${this.reasonLabel(reason)}). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다.`,
-		});
-		return this.store.getConversation(convId) ?? conv;
 	}
 
 	/**
@@ -698,6 +902,7 @@ export class Hub {
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
 		const rt = this.rt(convId);
+		if (rt.rotating) return; // Accepted user intent remains definitely unsent until rotation finishes.
 		const generation = this.generation;
 		try {
 			const { sessionId } = await this.ensureSession(conv);
@@ -705,24 +910,42 @@ export class Hub {
 			const reference = messageSeq ?? this.store.lastSeq(convId, "message.user");
 			// sendText and reconnect recovery can share admission; only one may cross the write boundary.
 			if (admitted && this.store.mainUserDispatched(convId, reference)) return;
-			const handoff = this.store.getSessionMeta(convId).handoff;
+			const commandName = body.slice(1).split(" ", 1)[0];
+			const nativeCommand = (body === "." && images.length === 0) ||
+				(body.startsWith("/") && (await this.commands(convId)).some((command) => command.name === commandName));
+			if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
+			if (admitted && this.store.mainUserDispatched(convId, reference)) return;
+			const handoff = nativeCommand ? null : this.store.getSessionMeta(convId).handoff;
 			const attached = this.attachments(images);
 			const text = [body, attached.note].filter(Boolean).join("\n\n");
 			const context = handoff ? `${handoff}\n\nZGW_WORK_STATE ${JSON.stringify(this.workSummary(convId))}` : null;
+			const inputId = crypto.randomUUID();
+			const message = context ? `${context}\n\n[이번 메시지]\n${text}` : text;
+			const wire = nativeCommand || rt.clientInputIdentity ? message : `ZGW_MAIN_INPUT ${JSON.stringify({ input_id: inputId, message_seq: reference })}\n${message}`;
 			const params: Record<string, unknown> = {
-				sessionId, message: context ? `${context}\n\n[이번 메시지]\n${text}` : text,
+				sessionId, message: wire,
 				streamingBehavior: "steer",
+				sessionTitlePrompt: body,
+				...(rt.clientInputIdentity ? { clientInputId: inputId } : {}),
 			};
 			if (attached.images.length) params.images = attached.images;
 			const input = this.emit(convId, "main.input", {
 				origin: "user", input_ref: { message_seq: reference },
 				session_path: this.store.getConversation(convId)?.threadId, handoff,
+				...(!nativeCommand || rt.clientInputIdentity ? {
+					input_id: inputId, wire_message: wire, native_identity: rt.clientInputIdentity,
+				} : {}),
 			});
 			rt.lastPrompt = body;
 			rt.lastPromptIsRetry = isRetry;
 			if (admitted) this.store.appendEvent(convId, "main.user.dispatched", { message_seq: reference, input_seq: input?.seq });
-			await this.requireOmo().command("prompt", params);
-			if (input && generation === this.generation && this.omoStatus === "ready") this.store.ackMainInput(input);
+			const receipt = await this.requireOmo().command<{ disposition?: string }>("prompt", params);
+			if (input && generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
+				this.store.ackMainInput(input);
+				if (nativeCommand && receipt?.disposition === "handled") this.emit(convId, "main.input.handled", { input_seq: input.seq });
+				if (!rt.running && receipt?.disposition === "queued") void this.reconcileMainUsers(convId, sessionId, generation);
+			}
+			this.decisions?.refresh();
 		} catch (error) {
 			if (generation !== this.generation || this.omoStatus !== "ready") return;
 			const message = errorMessage(error);
@@ -772,7 +995,20 @@ export class Hub {
 		return commands.map((c) => ({ name: c.name, description: c.description ?? "", source: c.source }));
 	}
 
-	answerAction(data: ActionAnswerData): boolean {
+	answerAction(data: ActionAnswerData, conv?: string): boolean {
+		if (this.decisions) {
+			if (!data || typeof data.actionId !== "string") return this.decisions.answerAction(data, conv);
+			const pending = this.resolvePendingAction(data.actionId);
+			const request = pending?.question ?? pending?.dialog;
+			const decision = request ? this.store.getDecisionBySource({
+				scope: request.scope, sourceSessionPath: request.targetSessionPath, sourceRequestId: request.sourceRequestId,
+			}) : null;
+			return this.decisions.answerAction(data, conv, decision?.id);
+		}
+		return this.answerPendingAction(data);
+	}
+
+	private answerPendingAction(data: ActionAnswerData): boolean {
 		const pending = this.resolvePendingAction(data.actionId);
 		if (!pending) return false;
 		if (pending.question) return this.answerQuestion(pending.question, data);
@@ -793,6 +1029,7 @@ export class Hub {
 		const owner = this.ownerForConversation(conv, sessionId);
 		if (!owner) return;
 		if (!this.isCurrentScopedUiOwner(owner)) return;
+		if (this.handleScopedNativeEvidence(owner, event)) return;
 		if (event.type === "question_resolved") {
 			this.handleScopedQuestionResolution(owner, event);
 			return;
@@ -825,9 +1062,18 @@ export class Hub {
 			}
 			case "message_end": {
 				const message = event.message as {
-					role?: string; content?: ContentPart[]; stopReason?: string; errorMessage?: string;
+					role?: string; content?: ContentPart[] | string; stopReason?: string; errorMessage?: string; clientInputId?: string;
 					customType?: string; details?: { notification_id?: string };
 				} | undefined;
+				if (message?.role === "user") {
+					const input = this.store.mainUserInput(conv, owner.sessionPath, contentText(message.content), message.clientInputId);
+					if (input) {
+						const consumed = this.store.consumeMainInput(input);
+						if (consumed) this.publishStored(consumed);
+						this.startMainTurn(conv);
+					}
+					return;
+				}
 				const wakeInput = rt.wake?.input;
 				const wakeData = wakeInput?.data as MainInput | undefined;
 				if (message?.role === "custom" && message.customType === "zgw.work_update"
@@ -839,7 +1085,7 @@ export class Hub {
 				}
 				if (message?.role !== "assistant") return;
 				const itemId = rt.itemId ?? this.nextId("m");
-				const content = message.content ?? [];
+				const content = typeof message.content === "string" ? [{ type: "text", text: message.content }] : message.content ?? [];
 				const thinking = content.filter((c) => c.type === "thinking").map((c) => c.thinking ?? "").join("\n\n").trim();
 				if (thinking) this.emit(conv, "thinking.final", { itemId, text: thinking });
 				const text = content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
@@ -881,6 +1127,11 @@ export class Hub {
 				rt.running = false;
 				this.unwatchConversation(conv);
 				this.dialogs.cancelScope(owner.scope, "작업이 끝났습니다.");
+				if (this.decisions) {
+					void this.reconcileDecisionMain(conv)
+						.then(() => this.decisions?.settled(owner.scope))
+						.catch((error) => console.error("main decision reconciliation:", error));
+				}
 				return this.settleMainTurn(conv, sessionId);
 			}
 			case "extension_ui_request":
@@ -902,6 +1153,16 @@ export class Hub {
 		}
 	}
 
+	handleScopedNativeEvidence(owner: ScopedUiOwner, event: OmoEvent): boolean {
+		if (event.type !== "extension_event" ||
+			(event.name !== "zgw.native_permission_asked" && event.name !== "zgw.native_permission_replied")) return false;
+		if (event.sessionId === owner.sessionId && this.isCurrentScopedUiOwner(owner)) {
+			this.decisions?.nativePermissionEvidence(owner,
+				event.name === "zgw.native_permission_asked" ? "asked" : "replied", event.data);
+		}
+		return true;
+	}
+
 	handleScopedUiRequest(owner: ScopedUiOwner, event: OmoEvent): void {
 		if (event.sessionId !== owner.sessionId) return;
 		if (!this.isCurrentScopedUiOwner(owner)) return;
@@ -919,7 +1180,8 @@ export class Hub {
 		if (!DIALOG_METHODS.has(method as DialogMethod)) return;
 		if (owner.scope === this.conversationScope(owner.conv)) this.unwatchConversation(owner.conv);
 		const rawTitle = typeof event.title === "string" ? event.title : "";
-		const permission = method === "select" && rawTitle.startsWith(PERMISSION_PREFIX);
+		const permission = method === "select" && (event.nativePermission === undefined
+			? rawTitle.startsWith(PERMISSION_PREFIX) : event.nativePermission !== null);
 		const [firstLine, ...rest] = rawTitle.split("\n");
 		const detailParts = [rest.join("\n").trim(), typeof event.message === "string" ? event.message : "", typeof event.prefill === "string" ? event.prefill : ""];
 		const actionId = scopedActionId(owner.scope, requestId);
@@ -940,10 +1202,19 @@ export class Hub {
 			},
 			(resolution) => this.onDialogResolved(owner, requestId, resolution),
 		);
+		this.decisions?.observe(owner, {
+			actionId: request.actionId, sourceRequestId: requestId, method: request.method,
+			permission: request.permission,
+			...(typeof event.required === "boolean" ? { required: event.required } : {}),
+			payload: { title: request.title, detail: request.detail, options: request.options,
+				...(event.nativePermission ? { nativePermission: event.nativePermission } : {}) },
+			deadlineAt: typeof event.timeout === "number" ? Date.now() + event.timeout : request.deadlineAt,
+		});
 		this.emit(owner.conv, "action.request", request);
 	}
 
 	private onDialogResolved(owner: ScopedUiOwner, sourceRequestId: string, resolution: DialogResolution): void {
+		this.decisions?.dialogEnded(owner, sourceRequestId, resolution.by);
 		const current = this.currentScopedUiOwner(owner.scope, owner.sessionPath);
 		if (current) {
 			const base = { type: "extension_ui_response", id: sourceRequestId, sessionId: current.sessionId };
@@ -977,6 +1248,12 @@ export class Hub {
 			deadlineAt: frame.deadlineAtMs ?? now,
 		};
 		this.questions.set(actionId, card);
+		this.decisions?.observe(owner, {
+			actionId, sourceRequestId: frame.id, method: "question", permission: false,
+			payload: { title: card.title, detail: card.detail, options: [], questions: frame.questions,
+				...(frame.toolCallId ? { toolCallId: frame.toolCallId } : {}) },
+			deadlineAt: frame.deadlineAtMs ?? null,
+		});
 		const open = this.openQuestionCards(owner.conv, owner.scope);
 		if (open.has(frame.id)) this.legacyQuestionHistoryAliases.set(actionId, frame.id);
 		if (!open.has(actionId) && !open.has(frame.id)) this.emit(owner.conv, "action.request", card);
@@ -995,6 +1272,7 @@ export class Hub {
 	handleScopedQuestionResolution(owner: ScopedUiOwner, event: OmoEvent): void {
 		const current = this.currentScopedUiOwner(owner.scope, owner.sessionPath);
 		if (!current || current.sessionId !== owner.sessionId || event.sessionId !== owner.sessionId) return;
+		this.decisions?.questionResolved(owner, event);
 		const actionId = scopedActionId(owner.scope, String(event.id));
 		const card = this.questions.get(actionId);
 		if (!card) return;
@@ -1013,6 +1291,7 @@ export class Hub {
 	syncScopedQuestions(owner: ScopedUiOwner, pending: readonly ScopedQuestionFrame[]): void {
 		if (!this.isCurrentScopedUiOwner(owner)) return;
 		for (const frame of pending) this.openQuestion(owner, frame);
+		this.decisions?.syncQuestions(owner, new Set(pending.map((frame) => frame.id)));
 		const live = new Set(pending.flatMap((frame) => [frame.id, scopedActionId(owner.scope, frame.id)]));
 		for (const [id, card] of [...this.questions]) {
 			if (card.scope !== owner.scope || live.has(id)) continue;
@@ -1023,6 +1302,7 @@ export class Hub {
 		}
 		for (const id of this.openQuestionCards(owner.conv, owner.scope)) {
 			if (live.has(id)) continue;
+			if (this.store.getDecisionByAlias(owner.scope, id)?.sourceRequestId.startsWith("legacy:")) continue;
 			this.emit(owner.conv, "action.resolved", { actionId: id, answer: { kind: "cancel", reason: "게이트웨이가 꺼져 있던 동안 끝난 질문입니다." }, by: "cancelled" });
 		}
 	}
@@ -1077,6 +1357,7 @@ export class Hub {
 	releaseScopedUiOwner(owner: ScopedUiOwner): void {
 		const current = this.uiOwners.get(owner.scope);
 		if (!current || current.sessionId !== owner.sessionId || current.sessionPath !== owner.sessionPath) return;
+		this.decisions?.release(owner);
 		this.uiOwners.delete(owner.scope);
 		if (this.uiSessionScopes.get(owner.sessionId) === owner.scope) this.uiSessionScopes.delete(owner.sessionId);
 	}
@@ -1122,6 +1403,33 @@ export class Hub {
 		if (lastWorkInput) rt.wake ??= { input: lastWorkInput };
 		// A newly accepted user steer owns the live turn now. Recovery must not close or replay it.
 		if (currentTurn.inputs.at(-1)?.seq !== turn.inputs.at(-1)?.seq) return;
+		const userInputs = turn.inputs.filter((input) => (input.data as MainInput).origin === "user");
+		if (userInputs.length > 0) {
+			let lastConsumedIndex = -1;
+			for (const [index, entry] of entries.entries()) {
+				if (entry.type !== "message" || entry.message?.role !== "user") continue;
+				const input = this.store.mainUserInput(conv.id, conv.threadId ?? "", contentText(entry.message.content), entry.message.clientInputId);
+				if (!input) continue;
+				lastConsumedIndex = index;
+				const consumed = this.store.consumeMainInput(input);
+				if (consumed) this.publishStored(consumed);
+			}
+			const afterInput = lastConsumedIndex < 0 ? [] : entries.slice(lastConsumedIndex + 1);
+			this.emitMissedAnswers(conv.id, afterInput);
+			const last = afterInput.filter((entry) => entry.type === "message").at(-1)?.message;
+			if (!rt.running && last?.role === "assistant" && last.stopReason === "stop") {
+				this.startMainTurn(conv.id);
+				const pending = turn.inputs.filter((input) => !this.store.mainInputConsumed(input));
+				this.completeTurn(conv.id, "completed", pending.map((input) => input.seq));
+				if (pending.length === 0 && leafId) this.store.setCursor(conv.id, leafId);
+				if (rt.wake && this.store.mainInputConsumed(rt.wake.input)) {
+					rt.wake.release?.();
+					rt.wake = null;
+				}
+			}
+			await this.reconcileMainUsers(conv.id, sessionId, generation);
+			return;
+		}
 		// Without the exact report-input boundary, old assistant/user history belongs to an older turn.
 		const reportStart = entries.findIndex((entry) => entry.type === "custom_message" && entry.customType === "zgw.work_update"
 			&& workInputs.some((input) => {
@@ -1192,17 +1500,18 @@ export class Hub {
 
 	private completeTurn(conv: string, status: "completed" | "interrupted", pendingInputSeqs: number[] = []): void {
 		const turn = this.store.mainTurn(conv);
+		const source = this.store.mainConsumedSource(conv);
 		this.emit(conv, "turn.completed", {
 			status,
 			...(pendingInputSeqs.length > 0 ? { pending_input_seqs: pendingInputSeqs } : {}),
-			...(turn?.source.origin === "work_update" && turn.reportEventSeq !== null ? { report_event_seq: turn.reportEventSeq } : {}),
+			...(source?.origin === "work_update" && turn?.reportEventSeq != null ? { report_event_seq: turn.reportEventSeq } : {}),
 		});
 	}
 
 	/** 마지막으로 끝난 턴 이후의 세션 항목. 커서가 없거나 무효하면 전체에서 이번 턴 지시 시각 이후만 고릅니다. */
 	private async entriesOfOpenTurn(conv: string, sessionId: string): Promise<EntriesResult> {
 		const omo = this.requireOmo();
-		if (this.store.mainTurn(conv)?.source.origin === "work_update") {
+		if (this.store.mainTurn(conv)?.inputs.length) {
 			return omo.command<EntriesResult>("get_entries", { sessionId });
 		}
 		const cursor = this.store.getCursor(conv);
@@ -1256,7 +1565,10 @@ export class Hub {
 	private openSession(conv: ConversationInfo) {
 		const storedPath = conv.threadId?.startsWith("/") ? conv.threadId : null;
 		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
-		const opened = this.requireOmo().command<{ sessionId: string; state?: { isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[] } }>("open_session", {
+		const opened = this.requireOmo().command<{ sessionId: string; state?: {
+			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
+			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
+		} }>("open_session", {
 			sessionPath,
 			cwd: this.options.cwd,
 			permissionPreset: this.options.permissionPreset,
@@ -1310,6 +1622,7 @@ export class Hub {
 	private async ensureSession(conv: ConversationInfo): Promise<OpenResult> {
 		if (this.omoStatus !== "ready") throw new Error("omo_not_ready");
 		const rt = this.rt(conv.id);
+		if (rt.rotating) throw new Error("session_rotating");
 		if (rt.sessionId) return { sessionId: rt.sessionId, streaming: rt.running };
 		if (rt.opening) return rt.opening;
 		const generation = this.generation;
@@ -1329,6 +1642,8 @@ export class Hub {
 				}
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
 				rt.sessionId = data.sessionId;
+				rt.clientInputIdentity = data.state?.clientInputIdentity === true;
+				rt.atomicQueuedResume = data.state?.atomicQueuedResume === true;
 				this.sessionToConv.set(data.sessionId, conv.id);
 				if (conv.threadId !== sessionPath) {
 					this.store.setThread(conv.id, sessionPath);
@@ -1356,7 +1671,8 @@ export class Hub {
 		let rt = this.runtime.get(conv);
 		if (!rt) {
 			rt = {
-				sessionId: null, opening: null, running: false, run: 0, waking: null, wake: null, notified: new Set(),
+				sessionId: null, opening: null, running: false, run: 0, rotating: false, clientInputIdentity: false, atomicQueuedResume: false,
+				waking: null, wake: null, notified: new Set(),
 				itemId: null, itemText: "", lastPrompt: null, lastPromptIsRetry: false, overflowRetry: null,
 			};
 			this.runtime.set(conv, rt);
