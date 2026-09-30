@@ -22,10 +22,6 @@ export interface GatewayConfig {
 	ttsVoice: string | null;
 	ttsSummaryModels: string;
 	approvalTimeoutMs: number;
-	sessionMaxAgeMs: number;
-	sessionIdleMs: number;
-	sessionMaxBytes: number;
-	sessionSweepMs: number;
 	transcriptDir: string;
 	mediaDir: string;
 	/** The media folder's path on the Mac when the gateway runs in a container (told to the agent with attachments). */
@@ -68,10 +64,6 @@ export function loadConfig(): GatewayConfig {
 		ttsVoice: process.env.ZGW_TTS_VOICE || null,
 		ttsSummaryModels: env("ZGW_TTS_SUMMARY_MODELS", "anthropic-subscription=claude-sonnet-5,chatgpt-subscription=gpt-6-luna-fast"),
 		approvalTimeoutMs: Number(env("ZGW_APPROVAL_TIMEOUT_MS", String(10 * 60 * 1000))),
-		sessionMaxAgeMs: Number(env("ZGW_SESSION_MAX_AGE_MS", String(6 * 60 * 60 * 1000))),
-		sessionIdleMs: Number(env("ZGW_SESSION_IDLE_MS", String(20 * 60 * 1000))),
-		sessionMaxBytes: Number(env("ZGW_SESSION_MAX_BYTES", String(8 * 1024 * 1024))),
-		sessionSweepMs: Number(env("ZGW_SESSION_SWEEP_MS", String(5 * 60 * 1000))),
 		transcriptDir: env("ZGW_TRANSCRIPT_DIR", `${env("ZGW_DATA_DIR", "./data")}/transcripts`),
 		mediaDir: env("ZGW_MEDIA_DIR", `${env("ZGW_DATA_DIR", "./data")}/media`),
 		mediaHostDir: process.env.ZGW_MEDIA_HOST_DIR || null,
