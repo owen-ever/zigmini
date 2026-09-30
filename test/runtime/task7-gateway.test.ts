@@ -69,7 +69,7 @@ test("real gateway keeps native denial feedback optional while confirming the pe
 	}
 }, 120_000);
 
-test("real gateway preserves transformed input identity and explicitly retires only old ambiguous intent", async () => {
+test("real gateway preserves transformed input identity without retiring ambiguous intent", async () => {
 	let legacyInputSeq = 0;
 	const server = await startInboxServer({
 		prepare(harness, dataDir) {
@@ -105,11 +105,15 @@ test("real gateway preserves transformed input identity and explicitly retires o
 		expect(history.entries.filter((entry) => entry.message?.role === "user")
 			.some((entry) => JSON.stringify(entry.message?.content).includes("obsolete_input_must_not_run"))).toBe(false);
 		const rotationMark = socket.events.length;
-		const rotated = socket.wait((event) => event.type === "session.rotated", rotationMark);
+		const sourceSessionPath = server.mainPath;
+		const refused = socket.wait((event) => event.conv === "main" &&
+			(event.type === "session.rotated" || event.type === "error"), rotationMark);
 		socket.socket.send(JSON.stringify({ type: "conversation.rotate", conv: "main" }));
-		await rotated;
-		expect(socket.events.slice(rotationMark).find((event) => event.type === "turn.completed")?.data)
-			.toMatchObject({ status: "interrupted" });
+		expect((await refused).type).toBe("error");
+		expect(server.mainPath).toBe(sourceSessionPath);
+		expect(socket.events.slice(rotationMark).some((event) => event.type === "session.rotated")).toBe(false);
+		expect(socket.events.slice(rotationMark).some((event) => event.type === "turn.completed" &&
+			(event.data as { status?: string }).status === "interrupted")).toBe(false);
 		expect(socket.events.some((event) => event.type === "main.input.consumed" &&
 			(event.data as { input_seq?: number }).input_seq === legacyInputSeq)).toBe(false);
 		for (const command of ["identity-template", "skill:identity-probe"]) {
@@ -122,7 +126,7 @@ test("real gateway preserves transformed input identity and explicitly retires o
 			expect(socket.events.slice(mark).filter((event) => event.type === "main.input.consumed" &&
 				(event.data as { input_seq?: number }).input_seq === input?.seq)).toHaveLength(1);
 		}
-		console.log(`GATEWAY_INPUT_IDENTITY_TRACE ${JSON.stringify({ legacyInputSeq, legacyReplayed: false, explicitRotation: "interrupted", transformedRuns: 2 })}`);
+		console.log(`GATEWAY_INPUT_IDENTITY_TRACE ${JSON.stringify({ legacyInputSeq, legacyReplayed: false, explicitRotation: "deferred", sourceSessionPath, transformedRuns: 2 })}`);
 	} catch (error) {
 		console.error(server.log());
 		throw error;

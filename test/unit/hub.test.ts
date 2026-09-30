@@ -14,6 +14,9 @@ class FakeOmo {
 	readonly commands: { type: string; params: Record<string, unknown> }[] = [];
 	readonly sent: Record<string, unknown>[] = [];
 	streaming = false;
+	autoCompactionEnabled = true;
+	continuity: "ready" | "busy" | "unknown" = "ready";
+	sessionPath = "";
 	clientInputIdentity = false;
 	entries: Record<string, unknown>[] = [];
 	pendingQuestions: Record<string, unknown>[] = [];
@@ -41,13 +44,22 @@ class FakeOmo {
 			}
 		}
 		if (type === "prompt" && this.failPrompts.length > 0) throw new Error(this.failPrompts.shift());
-		if (type === "open_session") return { sessionId: "rpc-1", state: { isStreaming: this.streaming, pendingQuestions: this.pendingQuestions, clientInputIdentity: this.clientInputIdentity } };
+		if (type === "open_session") {
+			this.sessionPath = String(params.sessionPath);
+			return { sessionId: "rpc-1", state: { isStreaming: this.streaming, pendingQuestions: this.pendingQuestions, clientInputIdentity: this.clientInputIdentity, autoCompactionEnabled: this.autoCompactionEnabled } };
+		}
+		if (type === "extension_request" && params.name === "zgw.continuity_readiness") {
+			return { version: 1, status: this.continuity, sessionPath: this.sessionPath };
+		}
+		if (type === "list_sessions") return { sessions: [] };
 		if (type === "get_entries") return { entries: this.entries, leafId: this.entries.at(-1)?.id ?? null };
 		if (type === "get_available_models") return { models: this.models };
 		if (type === "get_commands") return { commands: [
 			{ name: "status", source: "extension" }, { name: "skill:identity-probe", source: "skill" }, { name: "identity-template", source: "prompt" },
 		] };
-		if (type === "get_state") return { model: this.model, thinkingLevel: "medium" };
+		if (type === "get_state") return { model: this.model, thinkingLevel: "medium",
+			isStreaming: this.streaming, isCompacting: false, isBashRunning: false,
+			pendingMessageCount: 0, retryAttempt: 0, pendingQuestions: this.pendingQuestions };
 		if (type === "extension_request" && params.name === "zgw.set_model") {
 			const data = params.data;
 			if (typeof data !== "object" || data === null || !("provider" in data) || !("modelId" in data)) throw new Error("invalid_model_request");
@@ -139,39 +151,17 @@ describe("Hub (native omo RPC)", () => {
 		await hub.rotateSession("main", "manual");
 	});
 
-	test("explicit rotation retires an unidentifiable old input only after closure and preserves new unsent intent", async () => {
+	test("manual rotation cannot retire an ambiguous input as implicit cancellation", async () => {
 		const { hub, omo, store, events } = setup();
 		await hub.commands("main");
 		const oldPath = store.getConversation("main")?.threadId;
 		const old = store.appendEvent("main", "message.user", { text: "old ambiguous input" });
 		store.appendEvent("main", "main.input", { origin: "user", input_ref: { message_seq: old.seq }, session_path: oldPath, handoff: null });
-		await expect(hub.rotateSession("main", "size")).rejects.toThrow("turn_running");
-		const closed = Promise.withResolvers<void>();
-		const command = omo.command.bind(omo);
-		omo.command = async (type, params) => {
-			const result = await command(type, params);
-			if (type === "close_session") await closed.promise;
-			return result;
-		};
-		const rotation = hub.rotateSession("main", "manual");
-		try {
-			await omo.waitFor("close_session", 1);
-			expect(events.some((event) => event.type === "turn.completed")).toBe(false);
-			await hub.sendText("main", "new explicit input", src, "owner");
-			expect(omo.commands.filter((call) => call.type === "prompt")).toHaveLength(0);
-			const dispatched = omo.waitFor("prompt", 1);
-			closed.resolve();
-			await rotation;
-			await dispatched;
-			expect(events.find((event) => event.type === "turn.completed")?.data).toMatchObject({ status: "interrupted" });
-			expect(events.filter((event) => event.type === "main.input.consumed")).toHaveLength(0);
-			expect(store.getConversation("main")?.threadId).not.toBe(oldPath);
-			expect(omo.commands.filter((call) => call.type === "prompt")).toHaveLength(1);
-			expect(promptBody(omo.commands.find((call) => call.type === "prompt")?.params.message)).toEndWith("new explicit input");
-		} finally {
-			closed.resolve();
-			await rotation;
-		}
+		await expect(hub.rotateSession("main", "age")).rejects.toThrow("turn_running");
+		await expect(hub.rotateSession("main", "manual")).rejects.toThrow("turn_running");
+		expect(events.some((event) => event.type === "turn.completed")).toBe(false);
+		expect(omo.commands.filter((call) => call.type === "close_session")).toHaveLength(0);
+		expect(store.getConversation("main")?.threadId).toBe(oldPath);
 	});
 
 	test("bootstrap settle cannot complete an acknowledged user input before native consumption", async () => {
@@ -807,7 +797,7 @@ describe("Hub ask_user_question whose card never arrives", () => {
 
 describe("Hub session rotation", () => {
 	const HOUR = 60 * 60 * 1000;
-	const NEW_PATH = /^\/sessions\/zgw-main-\d{8}T\d{6}Z\.jsonl$/;
+	const NEW_PATH = /^\/sessions\/zgw-main-\d{8}T\d{6}Z-[0-9a-f]{8}\.jsonl$/;
 
 	function rotating(opts: { bytes?: number; offsetMs?: () => number } = {}) {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-hub-rotate-"));
@@ -825,7 +815,6 @@ describe("Hub session rotation", () => {
 				sessionDir: "/sessions",
 				permissionPreset: "read-only",
 				sttLanguage: "ko",
-				sessionBytes: () => opts.bytes ?? 1000,
 				now: () => Date.now() + (opts.offsetMs?.() ?? 0),
 				transcript,
 			},
@@ -834,6 +823,11 @@ describe("Hub session rotation", () => {
 		hub.attachOmo(omo as unknown as OmoClient);
 		hub.onOmoStatus("ready");
 		const answer = (text: string) => hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "assistant", content: [{ type: "text", text }] } });
+		if (opts.bytes !== undefined) {
+			const path = join(dir, "large-session.jsonl");
+			writeFileSync(path, " ".repeat(opts.bytes));
+			store.setThread("main", path);
+		}
 		const prompts = () => omo.commands.filter((c) => c.type === "prompt").map((c) => promptBody(c.params.message));
 		return { hub, omo, store, events, dir, answer, prompts };
 	}
@@ -870,27 +864,124 @@ describe("Hub session rotation", () => {
 		expect(lines.at(-1).session).toBe(after);
 	});
 
-	test("an old session omo still holds but this connection never attached is attached and closed; one omo dropped is left alone", async () => {
+	test("unknown ownership on a retained source defers without closing or moving it", async () => {
 		const { hub, omo, store } = rotating();
 		store.setThread("main", "/sessions/zgw-main.jsonl");
-		store.appendEvent("main", "message.user", { text: "재시작 전 대화" });
-		const listed = (paths: string[]) => (omo.command = async (type: string, params: Record<string, unknown> = {}) => {
-			omo.commands.push({ type, params });
-			if (type === "list_sessions") return { sessions: paths.map((sessionPath) => ({ sessionPath })) };
-			if (type === "open_session") return { sessionId: "rpc-old", state: {} };
-			return {};
-		});
-		listed(["/sessions/zgw-main.jsonl"]);
-		await hub.rotateSession("main", "manual");
-		expect(omo.commands.map((c) => [c.type, c.params.sessionPath ?? c.params.sessionId ?? null])).toEqual([
-			["list_sessions", null],
-			["open_session", "/sessions/zgw-main.jsonl"],
-			["close_session", "rpc-old"],
-		]);
-		omo.commands.length = 0;
-		listed([]);
-		await hub.rotateSession("main", "manual");
-		expect(omo.commands.map((c) => c.type)).toEqual(["list_sessions"]);
+		omo.continuity = "unknown";
+		await expect(hub.rotateSession("main", "manual")).rejects.toThrow("session_ownership_unknown");
+		expect(omo.commands.filter((call) => call.type === "close_session")).toHaveLength(0);
+		expect(store.getConversation("main")?.threadId).toBe("/sessions/zgw-main.jsonl");
+	});
+
+	test("input admitted during the idle check invalidates rotation and runs once on the source", async () => {
+		const { hub, omo, store, prompts } = rotating();
+		await hub.commands("main");
+		const source = store.getConversation("main")?.threadId;
+		const gate = Promise.withResolvers<void>();
+		const entered = Promise.withResolvers<void>();
+		const command = omo.command.bind(omo);
+		omo.command = async (type, params = {}) => {
+			const result = await command(type, params);
+			if (type === "extension_request" && params.name === "zgw.continuity_readiness") {
+				entered.resolve(); await gate.promise;
+			}
+			return result;
+		};
+		const rotation = hub.rotateSession("main", "manual").catch((error: unknown) => error);
+		try {
+			await entered.promise;
+			await hub.sendText("main", "concurrent input", src, "owner");
+			expect(prompts()).toHaveLength(0);
+			const dispatched = omo.waitFor("prompt", 1);
+			gate.resolve();
+			expect(await rotation).toBeInstanceOf(Error);
+			await dispatched;
+			expect(store.getConversation("main")?.threadId).toBe(source);
+			expect(prompts()).toEqual(["concurrent input"]);
+			expect(omo.commands.filter((call) => call.type === "close_session")).toHaveLength(0);
+		} finally { gate.resolve(); await rotation; }
+	});
+
+	test("input accepted after close admission waits and dispatches once to the confirmed successor", async () => {
+		const { hub, omo, store, prompts } = rotating();
+		await hub.commands("main");
+		const source = store.getConversation("main")?.threadId;
+		const gate = Promise.withResolvers<void>();
+		const command = omo.command.bind(omo);
+		omo.command = async (type, params) => {
+			const result = await command(type, params);
+			if (type === "close_session") await gate.promise;
+			return result;
+		};
+		const entered = omo.waitFor("close_session", 1);
+		const rotation = hub.rotateSession("main", "manual");
+		try {
+			await entered;
+			await hub.sendText("main", "after close admission", src, "owner");
+			expect(prompts()).toHaveLength(0);
+			const dispatched = omo.waitFor("prompt", 1);
+			gate.resolve();
+			await rotation;
+			await dispatched;
+			expect(store.getConversation("main")?.threadId).not.toBe(source);
+			expect(prompts()).toHaveLength(1);
+			expect(omo.commands.filter((call) => call.type === "open_session").at(-1)?.params.sessionPath).toBe(store.getConversation("main")?.threadId);
+		} finally { gate.resolve(); await rotation; }
+	});
+
+	test.each(["close-error", "retained-attachment", "malformed-registry"])("uncertain retirement %s retains source and blocks automatic input replay", async (failure) => {
+		const { hub, omo, store, events, prompts } = rotating();
+		await hub.commands("main");
+		const source = store.getConversation("main")?.threadId;
+		const command = omo.command.bind(omo);
+		omo.command = async (type, params) => {
+			const result = await command(type, params);
+			if (type === "close_session" && failure === "close-error") throw new Error("fixture close failed");
+			if (type === "list_sessions") return { sessions: failure === "malformed-registry" ? [{}] : [{ sessionId: "rpc-1", sessionPath: source }] };
+			return result;
+		};
+		await expect(hub.rotateSession("main", "manual")).rejects.toThrow();
+		await hub.sendText("main", "retained pending input", src, "owner");
+		await hub.onOmoStatus("disconnected");
+		await hub.onOmoStatus("ready");
+		expect(store.getConversation("main")?.threadId).toBe(source);
+		expect(events.filter((event) => event.type === "session.close.unknown")).toHaveLength(1);
+		expect(events.filter((event) => event.type === "session.rotated")).toHaveLength(0);
+		expect(store.pendingMainUsers("main")).toHaveLength(1);
+		expect(prompts()).toHaveLength(0);
+	});
+
+	test("gateway reports and pending approvals hold ordinary manual retirement", async () => {
+		const { hub, omo } = rotating();
+		await hub.commands("main");
+		const held = Promise.withResolvers<Response>();
+		const report = hub.admitWorkRequest(() => held.promise);
+		try {
+			await expect(hub.rotateSession("main", "manual")).rejects.toThrow("turn_running");
+		} finally { held.resolve(new Response()); await report; }
+		hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", id: "held-approval", method: "confirm", title: "Fixture approval", message: "Continue?" });
+		await expect(hub.rotateSession("main", "manual")).rejects.toThrow("turn_running");
+		expect(omo.commands.filter((call) => call.type === "close_session")).toHaveLength(0);
+		hub.answerAction({ actionId: "held-approval", confirmed: false }, "main");
+	});
+
+	test("an admitted model change holds retirement until its native mutation finishes", async () => {
+		const { hub, omo } = rotating();
+		await hub.commands("main");
+		const gate = Promise.withResolvers<void>();
+		const command = omo.command.bind(omo);
+		omo.command = async (type, params) => {
+			const result = await command(type, params);
+			if (type === "get_available_models") await gate.promise;
+			return result;
+		};
+		const entered = omo.waitFor("get_available_models", 1);
+		const selecting = hub.setModel("chatgpt-subscription", "gpt-6");
+		try {
+			await entered;
+			await expect(hub.rotateSession("main", "manual")).rejects.toThrow("turn_running");
+			expect(omo.commands.filter((call) => call.type === "close_session")).toHaveLength(0);
+		} finally { gate.resolve(); await selecting; }
 	});
 
 	test("rotation is refused while a turn is running", async () => {
@@ -900,15 +991,16 @@ describe("Hub session rotation", () => {
 		await expect(hub.rotateSession("main", "manual")).rejects.toThrow("turn_running");
 	});
 
-	test("a session file over the size limit is replaced before the next prompt", async () => {
+	test("physical transcript growth does not replace the native session before input", async () => {
 		const { hub, omo, store, prompts } = rotating({ bytes: 9 * 1024 * 1024 });
 		await hub.sendText("main", "첫 메시지", src, "owner");
 		consumePrompt(hub, omo);
-		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		const before = store.getConversation("main")?.threadId;
 		await hub.sendText("main", "두 번째", src, "owner");
-		expect(omo.commands.filter((c) => c.type !== "get_entries").map((c) => c.type)).toEqual(["open_session", "prompt", "close_session", "open_session", "prompt"]);
-		expect(store.getConversation("main")?.threadId).toMatch(NEW_PATH);
-		expect(prompts()[1]).toContain("세션 기록이 너무 커짐");
+		expect(omo.commands.filter((c) => c.type === "close_session")).toHaveLength(0);
+		expect(store.getConversation("main")?.threadId).toBe(before);
+		expect(prompts()).toEqual(["첫 메시지", "두 번째"]);
 	});
 
 	test("age: the sweep replaces a used session after 6 hours and 20 quiet minutes, and leaves an unused one alone", async () => {
@@ -929,29 +1021,65 @@ describe("Hub session rotation", () => {
 		expect(store.getConversation("main")?.threadId).toBe(rotated);
 	});
 
-	test("a prompt rejected for context overflow moves to a fresh session and is sent again once", async () => {
-		const { hub, omo, events, prompts } = rotating();
+	test("a terminal native overflow rejection is surfaced without replacing or replaying input", async () => {
+		const { hub, omo, events, prompts, store } = rotating();
 		omo.failPrompts = ["prompt: Context overflow recovery failed after one compact-and-retry attempt."];
 		await hub.sendText("main", "hello", src, "owner");
-		expect(prompts()).toHaveLength(2);
-		expect(prompts()[1]).toEndWith("[이번 메시지]\nhello");
-		expect(events.filter((e) => e.type === "notice").map((e) => (e.data as { kind: string }).kind)).toEqual(["overflow-rotate", "session-rotated"]);
-		expect(events.some((e) => e.type === "error")).toBe(false);
+		expect(prompts()).toEqual(["hello"]);
+		expect(omo.commands.filter((c) => c.type === "close_session")).toHaveLength(0);
+		expect(events.filter((e) => e.type === "session.rotated")).toHaveLength(0);
+		expect(events.filter((e) => e.type === "error")).toHaveLength(1);
+		expect(store.getConversation("main")?.threadId).toBe("/sessions/zgw-main.jsonl");
 	});
 
-	test("an overflow the model reports is retried in a fresh session after the turn settles, but only once", async () => {
-		const { hub, omo, prompts } = rotating();
+	test("an asynchronous overflow settles on its original owner without gateway replay", async () => {
+		const { hub, omo, prompts, store, events } = rotating();
 		await hub.sendText("main", "hello", src, "owner");
-		const overflow = () => {
-			hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
-			hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "assistant", content: [], stopReason: "error", errorMessage: "Prompt is too long · the request is ~1337753 tokens (limit 1000000)" } });
-			hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
-		};
-		overflow();
-		await omo.waitFor("prompt", 2);
-		expect(prompts()[1]).toEndWith("[이번 메시지]\nhello");
-		overflow();
-		expect(prompts()).toHaveLength(2);
+		consumePrompt(hub, omo);
+		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "assistant", content: [], stopReason: "error", errorMessage: "Prompt is too long · the request is ~1337753 tokens (limit 1000000)" } });
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		expect(prompts()).toEqual(["hello"]);
+		expect(omo.commands.filter((c) => c.type === "close_session")).toHaveLength(0);
+		expect(store.getConversation("main")?.threadId).toBe("/sessions/zgw-main.jsonl");
+		expect(events.filter((e) => e.type === "error")).toHaveLength(1);
+	});
+
+	test("attach enables native automatic compaction before sending any input", async () => {
+		const { hub, omo } = rotating();
+		omo.autoCompactionEnabled = false;
+		await hub.sendText("main", "hello", src, "owner");
+		expect(omo.commands.slice(0, 3).map((command) => command.type)).toEqual(["open_session", "set_auto_compaction", "prompt"]);
+		expect(omo.commands[1]?.params).toEqual({ sessionId: "rpc-1", enabled: true });
+	});
+
+	test.each([
+		{ aborted: true, kind: "compaction-cancelled", status: "cancelled" },
+		{ aborted: false, errorMessage: "fixture provider exhausted", kind: "compaction-failed", status: "failed" },
+		{ aborted: true, errorMessage: "fixture provider rejected by extension", kind: "compaction-failed", status: "failed" },
+		{ aborted: false, accepted: false, rejectionCause: "extension-rejected", kind: "compaction-failed", status: "failed" },
+		{ aborted: false, kind: "compaction-failed", status: "failed" },
+	])("compaction outcome $kind preserves input and the native owner through reconnect", async (outcome) => {
+		const { hub, omo, store, events, prompts } = rotating();
+		await hub.sendText("main", "original input", src, "owner");
+		const before = store.getConversation("main")?.threadId;
+		const input = store.mainTurn("main")?.inputs[0];
+		const commandsBefore = omo.commands.length;
+		hub.onEvent({ type: "compaction_start", sessionId: "rpc-1", reason: "threshold" });
+		hub.onEvent({ type: "compaction_end", sessionId: "rpc-1", reason: "threshold", ...outcome });
+		expect(events.some((event) =>
+			(event.data as { kind?: string }).kind === outcome.kind)).toBe(true);
+		expect([...events].reverse().find((event) => event.type === "session.compaction")?.data).toMatchObject({ status: outcome.status });
+		expect(omo.commands).toHaveLength(commandsBefore);
+		expect(store.mainTurn("main")?.inputs[0]?.seq).toBe(input?.seq);
+		await hub.onOmoStatus("disconnected");
+		await hub.onOmoStatus("ready");
+		expect(store.getConversation("main")?.threadId).toBe(before);
+		expect(prompts()).toEqual(["original input"]);
+		expect(omo.commands.filter((command) => command.type === "close_session")).toHaveLength(0);
+		await hub.sendText("main", "explicit subsequent input", src, "owner");
+		expect(prompts()).toEqual(["original input", "explicit subsequent input"]);
+		expect(omo.commands.filter((command) => command.type === "prompt").every((command) => command.params.sessionId === "rpc-1")).toBe(true);
 	});
 });
 

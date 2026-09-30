@@ -122,6 +122,7 @@ export async function cleanupInbox(
  * Optional extensions are test-only probes, never production configuration.
  */
 export async function startInboxServer(options: {
+	modelFixture?: string;
 	extensions?: readonly string[];
 	approvalTimeoutMs?: number;
 	/** Test-owned resources or historical DB fixtures, before the gateway opens them. */
@@ -212,7 +213,7 @@ export async function startInboxServer(options: {
 		return stopPromise;
 	};
 	try {
-		harness = await startHarness({ workUrl: webUrl, extensions: options.extensions });
+		harness = await startHarness({ workUrl: webUrl, extensions: options.extensions, modelFixture: options.modelFixture });
 		const active = harness;
 		const mainPath = join(active.sessionDir, "zgw-main.jsonl");
 		const ids = seedInbox(dataDir, mainPath);
