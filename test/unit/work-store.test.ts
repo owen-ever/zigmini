@@ -81,7 +81,9 @@ test("old schema upgrades twice without losing history, memo, settings or work r
 	expect(reopened.getCursor("main")).toBe("old-cursor");
 	expect(reopened.getMemo().text).toBe("keep memo");
 	expect(reopened.getSetting("model")).toBe("keep-model");
-	expect(reopened.recentEvents("main").map((e) => e.data)).toEqual([{ text: "old" }, { text: "Feature ready" }]);
+	expect(reopened.recentEvents("main").map((e) => e.data)).toEqual([
+		{ text: "old" }, { text: "Feature ready", work_update_ids: [update.id] },
+	]);
 	expect(reopened.getWork(work.id)).toMatchObject({ status: "completed", latestCommandSeq: 1, omoCursor: "entry:done", sessionPath: start.sessionPath });
 	expect(reopened.getWorkCommand(command.id)?.delivery).toBe("accepted");
 	expect(reopened.getWorkUpdate(update.id)).toMatchObject({ reportedEventSeq: events[0]?.seq, notifiedSessionPath: "/sessions/new-main.jsonl" });
@@ -418,7 +420,9 @@ test("publish dedupes batches, persists event refs and rejects mixed or foreign 
 	expect(() => store.publishWorkUpdates("main", ["missing"], "missing")).toThrow("invalid_publish");
 	const second = store.publishWorkUpdates("main", [b.id], "Complete");
 	expect(store.publishWorkUpdates("main", [a.id, b.id], "Retry all")).toEqual([...first, ...second]);
-	expect(store.recentEvents("main").map((e) => e.data)).toEqual([{ text: "Progress" }, { text: "Complete" }]);
+	expect(store.recentEvents("main").map((e) => e.data)).toEqual([
+		{ text: "Progress", work_update_ids: [a.id] }, { text: "Complete", work_update_ids: [b.id] },
+	]);
 	expect(store.unreportedWorkUpdates("main")).toEqual([]);
 });
 

@@ -94,6 +94,18 @@ Bun.serve({
 			const message = messages[index];
 			if (message?.role !== "user") continue;
 			for (const line of messageText(message).split("\n")) {
+				if (line.startsWith('{"update_ids":')) {
+					const notice = JSON.parse(line) as {
+						update_ids: string[]; notification_id: string; updates: { summary: string }[];
+					};
+					const gate = notice.updates.map((update) => /^ZGW_TEST_REPORT ([A-Za-z0-9_-]+)$/.exec(update.summary)?.[1]).find(Boolean);
+					if (gate) {
+						markerIndex = index;
+						newestText = "ZGW_TEST_PUBLISH " + JSON.stringify({
+							update_ids: notice.update_ids, notification_id: notice.notification_id, gate,
+						});
+					}
+				}
 				if (prefixes.some((prefix) => line.startsWith(prefix))) {
 					markerIndex = index;
 					newestText = line;
@@ -102,7 +114,20 @@ Bun.serve({
 		}
 		const hasCurrentToolResult = markerIndex >= 0 && messages.slice(markerIndex + 1).some((message) => message.role === "tool");
 		let routedStream: string | undefined;
-		if (newestText.startsWith("ZGW_TEST_MAIN_PING ")) {
+		if (newestText.startsWith("ZGW_TEST_PUBLISH ") && !hasCurrentToolResult) {
+			const spec = JSON.parse(newestText.slice("ZGW_TEST_PUBLISH ".length)) as {
+				update_ids: string[]; notification_id: string; gate: string;
+			};
+			const gate = gates.get(spec.gate);
+			if (!gate) return Response.json({ error: "gate_missing" }, { status: 500 });
+			gate.count++;
+			gate.entered.resolve();
+			await gate.released.promise;
+			routedStream = toolStream([{
+				id: `call_publish_${spec.notification_id}`, name: "zgw_work_publish",
+				args: { update_ids: spec.update_ids, text: `ZGW_PUBLISHED_${spec.notification_id}` },
+			}]);
+		} else if (newestText.startsWith("ZGW_TEST_MAIN_PING ")) {
 			routedStream = chunk({ role: "assistant", content: newestText.slice("ZGW_TEST_MAIN_PING ".length) }, null) + chunk({}, "stop");
 		} else if (newestText.startsWith("ZGW_TEST_WORK_START ") && !hasCurrentToolResult) {
 			const spec = JSON.parse(newestText.slice("ZGW_TEST_WORK_START ".length)) as { count: number; cwd: string; gate: string };

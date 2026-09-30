@@ -4,7 +4,7 @@ import { type OmoClient, OmoCommandError, type OmoEvent, type OmoStatus } from "
 import { type ActionAnswerData, type ConversationInfo, type Envelope, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
 import { readFileSync, statSync } from "node:fs";
 import { mediaFile } from "./media.ts";
-import type { Store, StoredEvent } from "./store.ts";
+import type { MainInput, MainInputSource, Store, StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 
 export type Broadcast = (envelope: Envelope) => void;
@@ -33,6 +33,8 @@ export interface HubOptions {
 	permissionPreset: string;
 	sttLanguage: string;
 	questionGraceMs?: number;
+	/** Bound for each receipt/history phase; the complete decision is at most twice this bound. */
+	workNotificationAckMs?: number;
 	/** When a conversation moves to a fresh omo session (see rotationReason). */
 	rotation?: { maxAgeMs?: number; idleMs?: number; maxBytes?: number };
 	/** Size of an omo session file, or null when it cannot be read. */
@@ -68,10 +70,20 @@ export interface SlashCommand {
 	source: string;
 }
 
+interface WorkWake {
+	input: StoredEvent;
+	/** Releases a live receipt wait after reconciliation or connection loss. Absent after restart. */
+	release?: () => void;
+}
+
 interface ConvRuntime {
 	sessionId: string | null;
 	opening: Promise<OpenResult> | null;
 	running: boolean;
+	run: number;
+	waking: Promise<void> | null;
+	wake: WorkWake | null;
+	notified: Set<string>;
 	itemId: string | null;
 	itemText: string;
 	lastPrompt: string | null;
@@ -90,6 +102,8 @@ interface SessionEntry {
 	type?: string;
 	id?: string;
 	timestamp?: string;
+	customType?: string;
+	details?: { notification_id?: string };
 	message?: { role?: string; content?: ContentPart[] | string; stopReason?: string };
 }
 
@@ -195,6 +209,7 @@ export class Hub {
 	private omoStatus: OmoStatus = "disconnected";
 	private omo: OmoClient | null = null;
 	private counter = 0;
+	private generation = 0;
 
 	constructor(
 		private readonly store: Store,
@@ -210,9 +225,14 @@ export class Hub {
 		this.omo = omo;
 	}
 
+	/** An explicit positive ownership test; unknown and retired worker handles are not main sessions. */
+	ownsSession(sessionId: string | undefined): boolean {
+		return this.omoStatus === "ready" && sessionId !== undefined && this.sessionToConv.has(sessionId);
+	}
+
 	/** True while any conversation has a turn running or a session opening (the nightly omo upgrade waits for idle). */
 	busy(): boolean {
-		for (const rt of this.runtime.values()) if (rt.running || rt.opening) return true;
+		for (const rt of this.runtime.values()) if (rt.running || rt.opening || rt.waking || rt.wake) return true;
 		return false;
 	}
 
@@ -294,6 +314,7 @@ export class Hub {
 	onOmoStatus(status: OmoStatus, detail?: string): Promise<void> {
 		this.omoStatus = status;
 		if (status !== "ready") {
+			this.generation++;
 			this.sessionToConv.clear();
 			this.uiOwners.clear();
 			this.uiSessionScopes.clear();
@@ -301,6 +322,10 @@ export class Hub {
 				rt.sessionId = null;
 				rt.opening = null;
 				rt.running = false;
+				rt.waking = null;
+				rt.wake?.release?.();
+				rt.wake = null;
+				rt.notified.clear();
 				const scope = this.conversationScope(conv);
 				this.dialogs.cancelScope(scope, "omo 연결이 끊겼습니다.");
 				for (const [id, card] of this.questions) {
@@ -320,10 +345,23 @@ export class Hub {
 	 * omo 쪽에서도 끊긴 턴은 자동으로 이어서 하라고 지시합니다(한 지시당 최대 AUTO_CONTINUE_LIMIT 번).
 	 */
 	async recover(): Promise<void> {
-		for (const conv of this.store.listConversations()) {
+		const generation = this.generation;
+		const conversations = this.store.listConversations().sort((a, b) => Number(b.id === "main") - Number(a.id === "main"));
+		for (const conv of conversations) {
+			if (this.omoStatus !== "ready" || generation !== this.generation) return;
 			try {
-				if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(conv);
+				const pendingUsers = this.store.pendingMainUsers(conv.id);
+				if (pendingUsers.length > 0) {
+					await this.ensureSession(conv);
+					for (const user of pendingUsers) {
+						const data = user.data as { text: string; images?: string[] };
+						await this.prompt(conv.id, data.text, false, data.images ?? [], user.seq, true);
+					}
+				} else if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(conv);
 				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(conv);
+				else if (this.store.unreportedWorkUpdates(conv.id).length > 0 || this.workSummary(conv.id).length > 0) await this.ensureSession(conv);
+				// Opening main comes first. A notification ACK or worker reconciliation cannot hold readiness.
+				void this.notifyWorkUpdates(conv.id);
 			} catch (error) {
 				this.emit(conv.id, "error", { message: `이전 작업 복구 실패: ${errorMessage(error)}` });
 			}
@@ -340,8 +378,184 @@ export class Hub {
 		if (!body && attached.length === 0) return;
 		const reason = this.rotationReason(conv);
 		if (reason) await this.rotateSession(convId, reason).catch((error) => this.emit(convId, "error", { message: `세션 교체 실패: ${errorMessage(error)}` }));
-		this.emit(convId, "message.user", { text: body, src, trust, ...(attached.length ? { images: attached } : {}) });
-		await this.prompt(convId, body, false, attached);
+		const input = this.store.acceptMainUser(convId, { text: body, src, trust, ...(attached.length ? { images: attached } : {}) });
+		this.publishStored(input);
+		await this.prompt(convId, body, false, attached, input.seq, true);
+	}
+
+	private workSummary(conv: string) {
+		return this.store.listWorks(conv)
+			.filter((work) => !["completed", "failed", "cancelled"].includes(work.status))
+			.map((work) => ({
+				id: work.id, title: work.title, cwd: work.cwd, status: work.status,
+				status_reason: work.statusReason, latest_command_seq: work.latestCommandSeq, updated_at: work.updatedAt,
+			}));
+	}
+
+	/**
+	 * Hub is the sole main-input writer. One wake spans admission, ACK, and the active agent run.
+	 * Later updates remain in Store and are read by zgw_work_list; they are not queued as more wakes.
+	 */
+	notifyWorkUpdates(convId: string): Promise<void> {
+		const rt = this.rt(convId);
+		if (this.omoStatus !== "ready") return Promise.resolve();
+		if (rt.waking) return rt.waking;
+		if (rt.wake) return Promise.resolve();
+		if (!this.store.unreportedWorkUpdates(convId).some((update) => !rt.notified.has(update.id))) return Promise.resolve();
+		const generation = this.generation;
+		const flight = this.injectWorkUpdates(convId, generation).catch((error) => {
+			if (this.omoStatus === "ready" && generation === this.generation) {
+				this.emit(convId, "error", { message: `작업 결과 알림 실패: ${errorMessage(error)}` });
+			}
+		}).finally(() => {
+			if (rt.waking !== flight) return;
+			rt.waking = null;
+			// agent_settled may precede the RPC ACK. Do not strand updates arriving in that interval.
+			if (this.omoStatus === "ready" && generation === this.generation && !rt.wake && !rt.overflowRetry
+				&& this.store.unreportedWorkUpdates(convId).some((update) => !rt.notified.has(update.id))) {
+				void this.notifyWorkUpdates(convId);
+			}
+		});
+		rt.waking = flight;
+		return flight;
+	}
+
+	private async injectWorkUpdates(convId: string, generation: number): Promise<void> {
+		const conv = this.store.getConversation(convId);
+		if (!conv) return;
+		const { sessionId } = await this.ensureSession(conv);
+		if (this.omoStatus !== "ready" || generation !== this.generation) return;
+		const rt = this.rt(convId);
+		const updates = this.store.unreportedWorkUpdates(convId).filter((update) => !rt.notified.has(update.id));
+		if (updates.length === 0) return;
+		const sessionPath = this.store.getConversation(convId)?.threadId;
+		if (!sessionPath) return;
+		const handoff = this.store.getSessionMeta(convId).handoff;
+		const source: MainInputSource = {
+			origin: "work_update",
+			input_ref: { update_ids: updates.map((update) => update.id), notification_id: crypto.randomUUID() },
+		};
+		const input = this.emit(convId, "main.input", { ...source, session_path: sessionPath, handoff });
+		if (!input) return;
+		const released = Promise.withResolvers<void>();
+		const wake: WorkWake = { input, release: released.resolve };
+		rt.wake = wake;
+		for (const update of updates) rt.notified.add(update.id);
+		if (this.store.mainTurn(convId)?.source.origin === "work_update") rt.lastPrompt = null;
+		const receipt = this.requireOmo().command("send_custom_message", {
+			sessionId, customType: "zgw.work_update", display: false, triggerTurn: true, deliverAs: "followUp",
+			details: source.input_ref,
+			content: JSON.stringify({
+				...source.input_ref, handoff, works: this.workSummary(convId),
+				updates: updates.map((update) => ({ id: update.id, work_id: update.workId, kind: update.kind, summary: update.summary })),
+				instruction: "Read the latest unreported updates with zgw_work_list, then publish the result with zgw_work_publish. Do not repeat the published text.",
+			}),
+		}).then(() => {
+			if (generation === this.generation && this.omoStatus === "ready") this.store.ackMainInput(input);
+			return "ack" as const;
+		});
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		try {
+			const outcome = await Promise.race([
+				receipt,
+				released.promise.then(() => "released" as const),
+				new Promise<"timeout">((resolve) => {
+					timer = setTimeout(() => resolve("timeout"), this.options.workNotificationAckMs ?? 30_000);
+				}),
+			]);
+			if (outcome === "timeout" && generation === this.generation && this.omoStatus === "ready" && rt.wake === wake) {
+				const acknowledged = await this.reconcileWorkInput(input, sessionId, generation);
+				if (!acknowledged && generation === this.generation && this.omoStatus === "ready" && rt.wake === wake) {
+					this.emit(convId, "notice", {
+						kind: "work-input-receipt-unknown", level: "warning",
+						input_seq: input.seq, message: "작업 결과 알림의 수신을 확인하지 못했습니다. 결과 기록은 보존되어 있습니다.",
+					});
+				}
+			}
+		} finally {
+			clearTimeout(timer);
+		}
+	}
+
+	private workInputAcknowledged(input: StoredEvent): boolean {
+		return this.store.eventsAfter(input.conv, input.seq).some((event) =>
+			event.type === "main.input.ack" && (event.data as { input_seq?: number }).input_seq === input.seq);
+	}
+
+	private async reconcileWorkInput(input: StoredEvent, sessionId: string, generation: number, consumptionOnly = false): Promise<boolean> {
+		if (consumptionOnly ? this.store.mainInputConsumed(input) : this.workInputAcknowledged(input)) return true;
+		const data = input.data as MainInput;
+		if (data.origin !== "work_update") return false;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		let result: EntriesResult | null;
+		try {
+			result = await Promise.race([
+				this.requireOmo().command<EntriesResult>("get_entries", { sessionId }),
+				new Promise<null>((resolve) => {
+					timer = setTimeout(() => resolve(null), this.options.workNotificationAckMs ?? 30_000);
+				}),
+			]);
+		} finally {
+			clearTimeout(timer);
+		}
+		// The losing RPC promise has no write callback. A late reply cannot acknowledge a timed-out read.
+		if (!result) return false;
+		if (generation !== this.generation || this.omoStatus !== "ready" || this.rt(input.conv).sessionId !== sessionId) return false;
+		if (result.entries.some((entry) => entry.type === "custom_message" && entry.customType === "zgw.work_update"
+			&& entry.details?.notification_id === data.input_ref.notification_id)) {
+			this.store.consumeMainInput(input);
+		}
+		return consumptionOnly ? this.store.mainInputConsumed(input) : this.workInputAcknowledged(input);
+	}
+
+	private startMainTurn(conv: string): void {
+		const turn = this.store.mainTurn(conv);
+		if (!turn) return;
+		if (turn.source.origin === "work_update" && !turn.inputs.some((input) => this.store.mainInputConsumed(input))) return;
+		if (this.store.lastSeq(conv, "turn.started") > this.store.lastSeq(conv, "turn.completed")) return;
+		this.emit(conv, "turn.started", turn.source);
+	}
+
+	/** A settle belongs to a native run, not necessarily to the notification queued behind that run. */
+	private async settleMainTurn(conv: string, sessionId: string): Promise<void> {
+		const rt = this.rt(conv);
+		const generation = this.generation;
+		const run = rt.run;
+		const wake = rt.wake;
+		const before = this.store.mainTurn(conv);
+		try {
+			if (wake && !this.store.mainInputConsumed(wake.input)) {
+				await this.reconcileWorkInput(wake.input, sessionId, generation, true);
+			}
+		} catch (error) {
+			if (generation === this.generation && this.omoStatus === "ready") {
+				this.emit(conv, "error", { message: `작업 결과 알림 대조 실패: ${errorMessage(error)}` });
+			}
+		}
+		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId || rt.run !== run) return;
+		const current = this.store.mainTurn(conv);
+		if (current?.seq !== before?.seq || current?.inputs.at(-1)?.seq !== before?.inputs.at(-1)?.seq) return;
+		const pendingWake = wake && !this.store.mainInputConsumed(wake.input) ? wake : null;
+		// Bootstrap/prior-run completion cannot retire a notification that has not been consumed.
+		if (pendingWake && current?.source.origin === "work_update") return;
+		if (current) {
+			this.startMainTurn(conv);
+			this.completeTurn(conv, "completed", pendingWake ? [pendingWake.input.seq] : []);
+		}
+		if (wake && !pendingWake && rt.wake === wake) {
+			rt.wake = null;
+			wake.release?.();
+		}
+		if (rt.overflowRetry) {
+			const body = rt.overflowRetry;
+			if (rt.waking) await rt.waking;
+			if (generation !== this.generation || this.omoStatus !== "ready") return;
+			rt.overflowRetry = null;
+			await this.recoverFromOverflow(conv, body);
+			return;
+		}
+		if (!pendingWake) void this.saveCursor(conv, sessionId);
+		void this.notifyWorkUpdates(conv);
 	}
 
 	/** The attached files as model image blocks, plus a line naming where they are on the Mac. */
@@ -366,7 +580,7 @@ export class Hub {
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const rt = this.rt(convId);
-		if (rt.running || rt.opening) throw new Error("turn_running");
+		if (rt.running || rt.opening || rt.waking || rt.wake || this.hasUnfinishedTurn(convId)) throw new Error("turn_running");
 		const from = conv.threadId;
 		const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}-${fileStamp(this.now())}.jsonl`;
 		const handoff = this.buildHandoff(convId, reason, from);
@@ -378,6 +592,7 @@ export class Hub {
 		rt.sessionId = null;
 		rt.itemId = null;
 		rt.itemText = "";
+		rt.notified.clear();
 		this.unwatchConversation(convId);
 		if (oldSession) {
 			this.sessionToConv.delete(oldSession);
@@ -479,23 +694,37 @@ export class Hub {
 	}
 
 	/** Sends one prompt; a pending handoff is prepended once. A context-overflow rejection moves to a fresh session and retries once. */
-	private async prompt(convId: string, body: string, isRetry: boolean, images: string[] = []): Promise<void> {
+	private async prompt(convId: string, body: string, isRetry: boolean, images: string[] = [], messageSeq?: number, admitted = false): Promise<void> {
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
 		const rt = this.rt(convId);
+		const generation = this.generation;
 		try {
 			const { sessionId } = await this.ensureSession(conv);
-			const handoff = rt.running ? null : this.store.getSessionMeta(convId).handoff;
+			if (generation !== this.generation || this.omoStatus !== "ready") return;
+			const reference = messageSeq ?? this.store.lastSeq(convId, "message.user");
+			// sendText and reconnect recovery can share admission; only one may cross the write boundary.
+			if (admitted && this.store.mainUserDispatched(convId, reference)) return;
+			const handoff = this.store.getSessionMeta(convId).handoff;
 			const attached = this.attachments(images);
 			const text = [body, attached.note].filter(Boolean).join("\n\n");
-			const params: Record<string, unknown> = { sessionId, message: handoff ? `${handoff}\n\n[이번 메시지]\n${text}` : text };
+			const context = handoff ? `${handoff}\n\nZGW_WORK_STATE ${JSON.stringify(this.workSummary(convId))}` : null;
+			const params: Record<string, unknown> = {
+				sessionId, message: context ? `${context}\n\n[이번 메시지]\n${text}` : text,
+				streamingBehavior: "steer",
+			};
 			if (attached.images.length) params.images = attached.images;
-			if (rt.running) params.streamingBehavior = "steer";
+			const input = this.emit(convId, "main.input", {
+				origin: "user", input_ref: { message_seq: reference },
+				session_path: this.store.getConversation(convId)?.threadId, handoff,
+			});
 			rt.lastPrompt = body;
 			rt.lastPromptIsRetry = isRetry;
+			if (admitted) this.store.appendEvent(convId, "main.user.dispatched", { message_seq: reference, input_seq: input?.seq });
 			await this.requireOmo().command("prompt", params);
-			if (handoff) this.store.setHandoff(convId, null);
+			if (input && generation === this.generation && this.omoStatus === "ready") this.store.ackMainInput(input);
 		} catch (error) {
+			if (generation !== this.generation || this.omoStatus !== "ready") return;
 			const message = errorMessage(error);
 			if (!isRetry && CONTEXT_OVERFLOW.test(message)) {
 				await this.recoverFromOverflow(convId, body);
@@ -507,6 +736,7 @@ export class Hub {
 
 	private async recoverFromOverflow(convId: string, body: string): Promise<void> {
 		this.emit(convId, "notice", { kind: "overflow-rotate", level: "warning", message: "모델 컨텍스트 한도를 넘어 새 omo 세션으로 옮기고 마지막 메시지를 다시 보냅니다." });
+		if (this.hasUnfinishedTurn(convId)) this.completeTurn(convId, "interrupted");
 		try {
 			await this.rotateSession(convId, "overflow");
 		} catch (error) {
@@ -556,12 +786,13 @@ export class Hub {
 		return this.dialogs.answer(request.actionId, answer);
 	}
 
-	onEvent(event: OmoEvent): void {
+	onEvent(event: OmoEvent): void | Promise<void> {
 		const sessionId = typeof event.sessionId === "string" ? event.sessionId : null;
 		const conv = sessionId ? this.sessionToConv.get(sessionId) : undefined;
 		if (!conv || !sessionId) return;
 		const owner = this.ownerForConversation(conv, sessionId);
 		if (!owner) return;
+		if (!this.isCurrentScopedUiOwner(owner)) return;
 		if (event.type === "question_resolved") {
 			this.handleScopedQuestionResolution(owner, event);
 			return;
@@ -569,10 +800,9 @@ export class Hub {
 		const rt = this.rt(conv);
 		switch (event.type) {
 			case "agent_start":
-				if (!rt.running) {
-					rt.running = true;
-					this.emit(conv, "turn.started", {});
-				}
+				rt.run++;
+				rt.running = true;
+				this.startMainTurn(conv);
 				return;
 			case "message_start": {
 				const message = event.message as { role?: string } | undefined;
@@ -594,7 +824,19 @@ export class Hub {
 				return;
 			}
 			case "message_end": {
-				const message = event.message as { role?: string; content?: ContentPart[]; stopReason?: string; errorMessage?: string } | undefined;
+				const message = event.message as {
+					role?: string; content?: ContentPart[]; stopReason?: string; errorMessage?: string;
+					customType?: string; details?: { notification_id?: string };
+				} | undefined;
+				const wakeInput = rt.wake?.input;
+				const wakeData = wakeInput?.data as MainInput | undefined;
+				if (message?.role === "custom" && message.customType === "zgw.work_update"
+					&& wakeInput && wakeData?.origin === "work_update"
+					&& message.details?.notification_id === wakeData.input_ref.notification_id) {
+					this.store.consumeMainInput(wakeInput);
+					this.startMainTurn(conv);
+					return;
+				}
 				if (message?.role !== "assistant") return;
 				const itemId = rt.itemId ?? this.nextId("m");
 				const content = message.content ?? [];
@@ -606,7 +848,8 @@ export class Hub {
 					this.emit(conv, "notice", { message: "작업을 중단했습니다.", level: "info" });
 				} else if (message.stopReason === "error" || message.errorMessage) {
 					this.emit(conv, "error", { message: message.errorMessage ?? "모델 응답 오류" });
-					if (CONTEXT_OVERFLOW.test(message.errorMessage ?? "") && rt.lastPrompt && !rt.lastPromptIsRetry) rt.overflowRetry = rt.lastPrompt;
+					if (this.store.mainTurn(conv)?.source.origin === "user"
+						&& CONTEXT_OVERFLOW.test(message.errorMessage ?? "") && rt.lastPrompt && !rt.lastPromptIsRetry) rt.overflowRetry = rt.lastPrompt;
 				}
 				rt.itemId = null;
 				rt.itemText = "";
@@ -634,19 +877,12 @@ export class Hub {
 				});
 				return;
 			}
-			case "agent_settled":
+			case "agent_settled": {
 				rt.running = false;
 				this.unwatchConversation(conv);
 				this.dialogs.cancelScope(owner.scope, "작업이 끝났습니다.");
-				this.emit(conv, "turn.completed", { status: "completed" });
-				if (rt.overflowRetry) {
-					const body = rt.overflowRetry;
-					rt.overflowRetry = null;
-					void this.recoverFromOverflow(conv, body);
-					return;
-				}
-				void this.saveCursor(conv, sessionId);
-				return;
+				return this.settleMainTurn(conv, sessionId);
+			}
 			case "extension_ui_request":
 				this.handleScopedUiRequest(owner, event);
 				return;
@@ -656,6 +892,10 @@ export class Hub {
 				this.releaseScopedUiOwner(owner);
 				rt.sessionId = null;
 				rt.running = false;
+				rt.run++;
+				rt.wake?.release?.();
+				rt.wake = null;
+				rt.notified.clear();
 				return;
 			default:
 				return;
@@ -770,7 +1010,7 @@ export class Hub {
 	}
 
 	/** After (re)attaching: re-arm the questions omo still waits on, and close history cards omo no longer has. */
-	syncScopedQuestions(owner: ScopedUiOwner, pending: ScopedQuestionFrame[]): void {
+	syncScopedQuestions(owner: ScopedUiOwner, pending: readonly ScopedQuestionFrame[]): void {
 		if (!this.isCurrentScopedUiOwner(owner)) return;
 		for (const frame of pending) this.openQuestion(owner, frame);
 		const live = new Set(pending.flatMap((frame) => [frame.id, scopedActionId(owner.scope, frame.id)]));
@@ -858,21 +1098,74 @@ export class Hub {
 	}
 
 	private async recoverConversation(conv: ConversationInfo): Promise<void> {
+		const generation = this.generation;
+		const turn = this.store.mainTurn(conv.id);
+		if (!turn) return;
 		const { sessionId, streaming } = await this.ensureSession(conv);
 		const rt = this.rt(conv.id);
 		if (streaming) rt.running = true;
 		const { entries, leafId } = await this.entriesOfOpenTurn(conv.id, sessionId);
-		const recovered = this.emitMissedAnswers(conv.id, entries);
+		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
+		const currentTurn = this.store.mainTurn(conv.id);
+		if (!currentTurn || currentTurn.seq !== turn.seq) return;
+		const workInputs = turn.inputs.filter((input) => (input.data as MainInput).origin === "work_update");
+		for (const input of workInputs) {
+			const data = input.data as MainInput;
+			if (data.origin !== "work_update") continue;
+			for (const id of data.input_ref.update_ids) rt.notified.add(id);
+			if (entries.some((entry) => entry.type === "custom_message" && entry.customType === "zgw.work_update"
+				&& entry.details?.notification_id === data.input_ref.notification_id)) {
+				this.store.consumeMainInput(input);
+			}
+		}
+		const lastWorkInput = workInputs.at(-1);
+		if (lastWorkInput) rt.wake ??= { input: lastWorkInput };
+		// A newly accepted user steer owns the live turn now. Recovery must not close or replay it.
+		if (currentTurn.inputs.at(-1)?.seq !== turn.inputs.at(-1)?.seq) return;
+		// Without the exact report-input boundary, old assistant/user history belongs to an older turn.
+		const reportStart = entries.findIndex((entry) => entry.type === "custom_message" && entry.customType === "zgw.work_update"
+			&& workInputs.some((input) => {
+				const data = input.data as MainInput;
+				return data.origin === "work_update" && data.input_ref.notification_id === entry.details?.notification_id;
+			}));
+		const currentEntries = turn.source.origin === "work_update" ? (reportStart < 0 ? [] : entries.slice(reportStart)) : entries;
+		const recovered = this.emitMissedAnswers(conv.id, currentEntries);
 		if (!this.hasUnfinishedTurn(conv.id)) return;
 		if (rt.running) {
 			this.emit(conv.id, "notice", { kind: "reattached", level: "info", message: `게이트웨이가 다시 연결돼 진행 중인 작업을 이어서 받습니다.${recoveredNote(recovered)}` });
+			return;
+		}
+		if (turn.source.origin === "work_update") {
+			if (leafId) this.store.setCursor(conv.id, leafId);
+			this.completeTurn(conv.id, turn.reportEventSeq === null ? "interrupted" : "completed");
+			rt.wake?.release?.();
+			rt.wake = null;
+			rt.notified.clear();
+			// Recovery may repeat a notification, but never the user's old delegation.
+			// Only publishWorkUpdates, not this receipt or idle state, completes reporting.
+			return;
+		}
+		const userMessageSeq = turn.source.input_ref.message_seq;
+		const userInput = [...turn.inputs].reverse().find((input) => {
+			const data = input.data as MainInput;
+			return data.origin === "user" && data.input_ref.message_seq === userMessageSeq;
+		});
+		if (userInput && this.store.mainUserDispatched(conv.id, turn.source.input_ref.message_seq)
+			&& !this.workInputAcknowledged(userInput)) {
+			this.emit(conv.id, "notice", {
+				kind: "user-input-receipt-unknown", level: "warning",
+				message_seq: turn.source.input_ref.message_seq,
+				message: "메시지 전송 이후 수신을 확인하지 못했습니다. 중복 실행을 피하기 위해 자동 재전송하지 않습니다.",
+			});
 			return;
 		}
 		const last = [...entries].reverse().find((e) => e.type === "message" && e.message)?.message;
 		if (last?.role === "assistant" && last.stopReason === "stop") {
 			if (leafId) this.store.setCursor(conv.id, leafId);
 			this.emit(conv.id, "notice", { kind: "recovered", level: "info", message: `게이트웨이가 꺼져 있던 동안 끝난 작업 결과를 가져왔습니다.${recoveredNote(recovered)}` });
-			this.emit(conv.id, "turn.completed", { status: "completed" });
+			this.completeTurn(conv.id, "completed");
+			rt.wake?.release?.();
+			rt.wake = null;
 			return;
 		}
 		const tries = this.store
@@ -880,23 +1173,38 @@ export class Hub {
 			.filter((e) => e.type === "notice" && (e.data as { kind?: string }).kind === "auto-continue").length;
 		if (tries >= AUTO_CONTINUE_LIMIT) {
 			this.emit(conv.id, "notice", { kind: "interrupted", level: "warning", message: `작업이 끊겨 자동으로 ${tries}번 이어 보냈지만 끝나지 않았습니다. 확인 후 다시 지시해 주세요.` });
-			this.emit(conv.id, "turn.completed", { status: "interrupted" });
+			this.completeTurn(conv.id, "interrupted");
+			rt.wake?.release?.();
+			rt.wake = null;
 			return;
 		}
-		const promptReached = entries.some((e) => e.type === "message" && e.message?.role === "user");
-		const lastUser = this.store.eventsAfter(conv.id, this.store.lastSeq(conv.id, "message.user") - 1)[0]?.data as { text?: string } | undefined;
+		const promptReached = (userInput !== undefined && this.workInputAcknowledged(userInput))
+			|| entries.some((e) => e.type === "message" && e.message?.role === "user");
+		const lastUser = this.store.getEvent(turn.source.input_ref.message_seq)?.data as { text?: string; images?: string[] } | undefined;
 		const message = promptReached || !lastUser?.text ? CONTINUE_PROMPT : lastUser.text;
 		this.emit(conv.id, "notice", { kind: "auto-continue", level: "warning", message: `재시작으로 끊긴 작업을 이어서 진행합니다 (${tries + 1}/${AUTO_CONTINUE_LIMIT}).${recoveredNote(recovered)}` });
-		await this.requireOmo().command("prompt", { sessionId, message });
+		await this.prompt(conv.id, message, false, promptReached ? [] : lastUser?.images ?? [], turn.source.input_ref.message_seq);
 	}
 
 	private hasUnfinishedTurn(conv: string): boolean {
-		return this.store.lastSeq(conv, "turn.started") > this.store.lastSeq(conv, "turn.completed");
+		return this.store.mainTurn(conv) !== null || this.store.pendingMainUsers(conv).length > 0;
+	}
+
+	private completeTurn(conv: string, status: "completed" | "interrupted", pendingInputSeqs: number[] = []): void {
+		const turn = this.store.mainTurn(conv);
+		this.emit(conv, "turn.completed", {
+			status,
+			...(pendingInputSeqs.length > 0 ? { pending_input_seqs: pendingInputSeqs } : {}),
+			...(turn?.source.origin === "work_update" && turn.reportEventSeq !== null ? { report_event_seq: turn.reportEventSeq } : {}),
+		});
 	}
 
 	/** 마지막으로 끝난 턴 이후의 세션 항목. 커서가 없거나 무효하면 전체에서 이번 턴 지시 시각 이후만 고릅니다. */
 	private async entriesOfOpenTurn(conv: string, sessionId: string): Promise<EntriesResult> {
 		const omo = this.requireOmo();
+		if (this.store.mainTurn(conv)?.source.origin === "work_update") {
+			return omo.command<EntriesResult>("get_entries", { sessionId });
+		}
 		const cursor = this.store.getCursor(conv);
 		if (cursor) {
 			try {
@@ -954,7 +1262,7 @@ export class Hub {
 			permissionPreset: this.options.permissionPreset,
 			retain_on_disconnect: true,
 			kind: "interactive",
-			context: { zgw_conv: conv.id },
+			context: { zgw_conv: conv.id, zgw_role: "main" },
 		});
 		return { sessionPath, opened };
 	}
@@ -1000,12 +1308,15 @@ export class Hub {
 	}
 
 	private async ensureSession(conv: ConversationInfo): Promise<OpenResult> {
+		if (this.omoStatus !== "ready") throw new Error("omo_not_ready");
 		const rt = this.rt(conv.id);
 		if (rt.sessionId) return { sessionId: rt.sessionId, streaming: rt.running };
 		if (rt.opening) return rt.opening;
+		const generation = this.generation;
 		const { sessionPath, opened } = this.openSession(conv);
-		rt.opening = opened
+		const opening = opened
 			.then(async (data) => {
+				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
 				const saved = this.savedModel();
 				if (saved) {
 					// omo opens a session on its own default model; put it on the one chosen in web/app before any prompt.
@@ -1016,6 +1327,7 @@ export class Hub {
 							this.emit(conv.id, "notice", { kind: "model-unavailable", level: "warning", message: `선택한 모델(${saved.modelId})을 쓸 수 없어 omo 기본 모델로 진행합니다.` });
 						});
 				}
+				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
 				rt.sessionId = data.sessionId;
 				this.sessionToConv.set(data.sessionId, conv.id);
 				if (conv.threadId !== sessionPath) {
@@ -1029,9 +1341,10 @@ export class Hub {
 				return { sessionId: data.sessionId, streaming: data.state?.isStreaming === true };
 			})
 			.finally(() => {
-				rt.opening = null;
+				if (rt.opening === opening) rt.opening = null;
 			});
-		return rt.opening;
+		rt.opening = opening;
+		return opening;
 	}
 
 	private requireOmo(): OmoClient {
@@ -1042,7 +1355,10 @@ export class Hub {
 	private rt(conv: string): ConvRuntime {
 		let rt = this.runtime.get(conv);
 		if (!rt) {
-			rt = { sessionId: null, opening: null, running: false, itemId: null, itemText: "", lastPrompt: null, lastPromptIsRetry: false, overflowRetry: null };
+			rt = {
+				sessionId: null, opening: null, running: false, run: 0, waking: null, wake: null, notified: new Set(),
+				itemId: null, itemText: "", lastPrompt: null, lastPromptIsRetry: false, overflowRetry: null,
+			};
 			this.runtime.set(conv, rt);
 		}
 		return rt;
@@ -1052,9 +1368,17 @@ export class Hub {
 		return `${prefix}${Date.now().toString(36)}${(this.counter++).toString(36)}`;
 	}
 
-	private emit(conv: string, type: string, data: unknown, persist = true): void {
+	private emit(conv: string, type: string, data: unknown, persist = true): StoredEvent | null {
 		const stored = persist && conv !== "*" ? this.store.appendEvent(conv, type, data) : null;
-		if (stored && this.options.transcript) {
+		if (stored) this.publishStored(stored);
+		else this.broadcast({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: new Date().toISOString(), conv, type, data });
+		return stored;
+	}
+
+	/** Broadcast a transaction's already committed event without appending another message. */
+	publishStored(stored: StoredEvent): void {
+		const { conv, type, data } = stored;
+		if (this.options.transcript) {
 			const record = toRecord(type, data, { ts: stored.ts, conv, session: this.store.getConversation(conv)?.threadId ?? null });
 			try {
 				if (record) this.options.transcript.append(record);
@@ -1062,7 +1386,7 @@ export class Hub {
 				console.error(`transcript append failed (${conv}): ${errorMessage(error)}`);
 			}
 		}
-		this.broadcast({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: stored?.ts ?? new Date().toISOString(), conv, type, data, ...(stored ? { seq: stored.seq } : {}) });
+		this.broadcast({ v: PROTOCOL_VERSION, id: this.nextId("e"), ts: stored.ts, conv, type, data, seq: stored.seq });
 	}
 }
 

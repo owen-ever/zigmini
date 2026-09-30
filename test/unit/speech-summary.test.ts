@@ -30,7 +30,7 @@ function setup() {
 
 test("summaries use the lower model of the provider that wrote the last answer and reuse one worker session", async () => {
 	const { omo, summarizer } = setup();
-	summarizer.onEvent({ type: "message_end", sessionId: "main", message: { role: "assistant", provider: "chatgpt-subscription" } });
+	summarizer.onEvent({ type: "message_end", sessionId: "main", message: { role: "assistant", provider: "chatgpt-subscription" } }, true);
 	expect(await summarizer.summarize("긴 답변")).toBe("요약입니다.");
 	expect(await summarizer.summarize("또 다른 답변")).toBe("요약입니다.");
 	const opens = omo.calls.filter((c) => c.type === "open_session");
@@ -41,7 +41,7 @@ test("summaries use the lower model of the provider that wrote the last answer a
 
 test("summary worker replies do not change which provider is followed", async () => {
 	const { omo, summarizer } = setup();
-	summarizer.onEvent({ type: "message_end", sessionId: "main", message: { role: "assistant", provider: "chatgpt-subscription" } });
+	summarizer.onEvent({ type: "message_end", sessionId: "main", message: { role: "assistant", provider: "chatgpt-subscription" } }, true);
 	await summarizer.summarize("a");
 	summarizer.reset();
 	await summarizer.summarize("b");
@@ -54,4 +54,19 @@ test("an empty summary is reported as an error and the worker is closed", async 
 	omo.reply = (sessionId) => summarizer.onEvent({ type: "agent_settled", sessionId });
 	await expect(summarizer.summarize("x")).rejects.toThrow("summary_empty");
 	expect(omo.calls.some((c) => c.type === "close_session")).toBe(true);
+});
+
+test("unbound, work, and retired summary events cannot select a provider or supply the speech result", async () => {
+	const { omo, summarizer } = setup();
+	summarizer.onEvent({ type: "message_end", sessionId: "main", message: { role: "assistant", provider: "chatgpt-subscription" } }, true);
+	for (const sessionId of ["work-live", "work-stale", "unknown"]) {
+		summarizer.onEvent({ type: "message_end", sessionId, message: { role: "assistant", provider: "anthropic-subscription", content: [{ type: "text", text: "worker-output" }] } });
+		summarizer.onEvent({ type: "agent_settled", sessionId });
+	}
+	expect(await summarizer.summarize("published")).toBe("요약입니다.");
+	summarizer.reset();
+	summarizer.onEvent({ type: "message_end", sessionId: "sum1", message: { role: "assistant", provider: "anthropic-subscription" } });
+	expect(await summarizer.summarize("next")).toBe("요약입니다.");
+	expect(omo.calls.filter((call) => call.type === "open_session").map((call) => call.params.provider))
+		.toEqual(["chatgpt-subscription", "chatgpt-subscription"]);
 });

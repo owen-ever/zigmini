@@ -20,14 +20,14 @@ import {
 } from "./devices.ts";
 import type { DeviceRecord } from "./store.ts";
 import { loadConfig } from "./config.ts";
-import { Hub } from "./hub.ts";
+import { Hub, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { OmoClient } from "./omo/client.ts";
 import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedule/reminders.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, type Source } from "./protocol.ts";
 import { Store } from "./store.ts";
-import { TranscriptLog, toRecord } from "./transcript.ts";
+import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
 
 const config = loadConfig();
@@ -65,27 +65,43 @@ const hub = new Hub(
 );
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
+let connectionGeneration = 0;
 const omo = new OmoClient(config.omoUrl, omoToken, {
 	onEvent: (e) => {
 		if (work.onEvent(e)) return;
-		summarizer.onEvent(e);
+		summarizer.onEvent(e, hub.ownsSession(e.sessionId));
 		hub.onEvent(e);
 	},
 	onStatus: (s, d) => {
+		const generation = ++connectionGeneration;
 		if (s !== "ready") summarizer.reset();
 		const mainReady = hub.onOmoStatus(s, d);
 		if (s !== "ready") void work.onStatus(s);
-		else void mainReady.then(() => work.onStatus(s)).catch((error) => console.error("work recovery:", error));
+		else void mainReady.then(() => {
+			if (generation === connectionGeneration && omo.currentStatus === "ready") return work.onStatus(s);
+		}).catch((error) => console.error("work recovery:", error));
 	},
 });
 const work = new WorkRouter(store, omo, {
 	sessionDir: config.omoSessionDir,
 	permissionPreset: config.omoPermissionPreset,
 	onPublished(event) {
-		// Store committed both the user-visible event and report markers. Emit that event, not a second DB write.
-		publish({ v: PROTOCOL_VERSION, id: `h${event.seq}`, ts: event.ts, conv: event.conv, type: event.type, data: event.data, seq: event.seq });
-		const record = toRecord(event.type, event.data, { ts: event.ts, conv: event.conv, session: store.getConversation(event.conv)?.threadId ?? null });
-		if (record) transcript.append(record);
+		hub.publishStored(event);
+	},
+	onUpdate(work) {
+		void hub.notifyWorkUpdates(work.ownerConv);
+	},
+	onBound(owner, pendingQuestions) {
+		if (hub.bindScopedUiOwner(owner)) {
+			hub.syncScopedQuestions(owner, pendingQuestions as unknown as readonly ScopedQuestionFrame[]);
+		}
+	},
+	onUnbound(owner) {
+		hub.releaseScopedUiOwner(owner);
+	},
+	onUiEvent(owner, event) {
+		if (event.type === "question_resolved") hub.handleScopedQuestionResolution(owner, event);
+		else hub.handleScopedUiRequest(owner, event);
 	},
 });
 hub.attachOmo(omo);
