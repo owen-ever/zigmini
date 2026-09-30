@@ -44,8 +44,10 @@ A deterministic red test reproduced `gateway_upstream_frame_overflow`. The
 corrected bridge distinguishes one active protocol frame from later queued
 frames and retains the existing bounds for queued backlog and private UI.
 A 12,606,321-byte history response crossed 1539 Unix writes without changing the
-requester epoch or losing its pending private UI; two replies produced one native
-receipt. One accepted 9 MiB client command also completed. Genuine queued
+requester epoch or losing its pending private UI; two replies produced one
+response command at the deterministic Unix peer, not a native engine receipt.
+The separate actual-native replay contract proves that receipt. One accepted
+9 MiB client command also completed. Genuine queued
 overload still fails explicitly. This is not a raised history-size threshold.
 
 The parent reran the complete native acceptance and Android live chain after
@@ -61,6 +63,8 @@ The language-server adapter could not resolve its executable; clean repository
 TypeScript checks supplied compiler diagnostics instead. No native/vendor,
 production pin, authentication, model selection, or live parent was changed.
 
-This record does not authorize Task 11 release artifacts or a live native-host
-cutover. An independent combined-policy gate is still required before Task 10
-is marked complete.
+Independent combined-policy gate `st_01a0f41c` approved `10236fa` with high
+confidence and no blockers. It freshly passed 313 units, 11 transport contracts,
+both Task10 E2Es, compiler and build checks, and verified the final full native
+and Android artifacts. Task 10 is complete. This does not authorize Task 11
+release artifacts or a live native-host cutover.
