@@ -37,9 +37,7 @@ export interface HubOptions {
 	/** Bound for each receipt/history phase; the complete decision is at most twice this bound. */
 	workNotificationAckMs?: number;
 	/** When a conversation moves to a fresh omo session (see rotationReason). */
-	rotation?: { maxAgeMs?: number; idleMs?: number; maxBytes?: number };
-	/** Size of an omo session file, or null when it cannot be read. */
-	sessionBytes?: (path: string) => number | null;
+	rotation?: { maxAgeMs?: number; idleMs?: number };
 	transcript?: TranscriptLog;
 	/** Where attached images live (`dir`, as this process sees it) and the same folder's path on the Mac, for the agent. */
 	media?: { dir: string; hostDir?: string };
@@ -50,15 +48,12 @@ export interface HubOptions {
 const PROMPT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const MAX_ATTACHMENTS = 4;
 
-export type RotationReason = "manual" | "age" | "size" | "overflow";
+export type RotationReason = "manual" | "age";
 
 const ROTATE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const ROTATE_IDLE_MS = 20 * 60 * 1000;
-// The failed main session was 18 MB on disk for a ~1.34M-token request; 8 MB keeps a flattened replay well under 1M.
-const ROTATE_MAX_BYTES = 8 * 1024 * 1024;
 const HANDOFF_MAX_CHARS = 8000;
 const HANDOFF_LINE_CHARS = 600;
-const CONTEXT_OVERFLOW = /prompt is too long|context overflow/i;
 
 interface OpenResult {
 	sessionId: string;
@@ -83,6 +78,7 @@ interface ConvRuntime {
 	running: boolean;
 	run: number;
 	rotating: boolean;
+	admitting: number;
 	clientInputIdentity: boolean;
 	atomicQueuedResume: boolean;
 	waking: Promise<void> | null;
@@ -90,10 +86,6 @@ interface ConvRuntime {
 	notified: Set<string>;
 	itemId: string | null;
 	itemText: string;
-	lastPrompt: string | null;
-	lastPromptIsRetry: boolean;
-	/** A prompt that hit the model's context limit, re-sent in a fresh session once the turn settles. */
-	overflowRetry: string | null;
 }
 
 interface ContentPart {
@@ -215,6 +207,7 @@ export class Hub {
 	private omo: OmoClient | null = null;
 	private counter = 0;
 	private generation = 0;
+	private admissions = 0;
 	private decisions: DecisionService | null = null;
 
 	constructor(
@@ -266,7 +259,7 @@ export class Hub {
 	async dispatchDecisionMain(input: StoredEvent): Promise<void> {
 		const data = input.data as { text: string };
 		this.publishStored(input);
-		await this.prompt(input.conv, data.text, false, [], input.seq, true);
+		await this.prompt(input.conv, data.text, [], input.seq, true);
 	}
 
 	/** Read-only positive evidence from the current main, bounded before any Store writes. */
@@ -368,16 +361,22 @@ export class Hub {
 
 	/** Switches every open session now and remembers the choice for sessions opened later (rotation, restart). */
 	async setModel(provider: string, modelId: string): Promise<ModelInfo> {
-		const offered = await this.models("main");
-		if (!offered.options.some((o) => o.provider === provider && o.id === modelId)) throw new Error(`unknown_model:${provider}/${modelId}`);
-		this.store.setSetting(MODEL_SETTING, JSON.stringify({ provider, modelId }));
-		const omo = this.requireOmo();
-		for (const rt of this.runtime.values()) {
-			if (rt.sessionId) await omo.command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: { provider, modelId } });
+		const release = this.reserveAdmission();
+		if (!release) throw new Error("session_rotating");
+		try {
+			const offered = await this.models("main");
+			if (!offered.options.some((o) => o.provider === provider && o.id === modelId)) throw new Error(`unknown_model:${provider}/${modelId}`);
+			this.store.setSetting(MODEL_SETTING, JSON.stringify({ provider, modelId }));
+			const omo = this.requireOmo();
+			for (const rt of this.runtime.values()) {
+				if (rt.sessionId) await omo.command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: { provider, modelId } });
+			}
+			const info = await this.models("main");
+			this.emit("*", "model.changed", info, false);
+			return info;
+		} finally {
+			release();
 		}
-		const info = await this.models("main");
-		this.emit("*", "model.changed", info, false);
-		return info;
 	}
 
 	private savedModel(): { provider: string; modelId: string } | null {
@@ -442,7 +441,7 @@ export class Hub {
 					await this.ensureSession(conv);
 					for (const user of pendingUsers) {
 						const data = user.data as { text: string; images?: string[] };
-						await this.prompt(conv.id, data.text, false, data.images ?? [], user.seq, true);
+						await this.prompt(conv.id, data.text, data.images ?? [], user.seq, true);
 					}
 				} else if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(conv);
 				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(conv);
@@ -463,12 +462,27 @@ export class Hub {
 		const dir = this.options.media?.dir;
 		const attached = dir ? [...new Set(images)].filter((n) => mediaFile(dir, n)).slice(0, MAX_ATTACHMENTS) : [];
 		if (!body && attached.length === 0) return;
-		const reason = this.rotationReason(conv);
-		if (reason) await this.rotateSession(convId, reason).catch((error) => this.emit(convId, "error", { message: `세션 교체 실패: ${errorMessage(error)}` }));
 		const input = this.store.acceptMainUser(convId, { text: body, src, trust, ...(attached.length ? { images: attached } : {}) });
 		this.publishStored(input);
 		this.decisions?.refresh();
-		await this.prompt(convId, body, false, attached, input.seq, true);
+		await this.prompt(convId, body, attached, input.seq, true);
+	}
+
+	/** Reserve gateway report admission before its HTTP body is parsed. The source
+	 * is not known yet, so this short request conservatively holds every conversation.
+	 * It never waits for a worker run or interrupts native work.
+	 */
+	async admitWorkRequest(operation: () => Promise<Response>): Promise<Response> {
+		const release = this.reserveAdmission();
+		if (!release) return Response.json({ error: "session_rotating" }, { status: 409 });
+		try { return await operation(); }
+		finally { release(); }
+	}
+
+	private reserveAdmission(): (() => void) | null {
+		if ([...this.runtime.values()].some((rt) => rt.rotating)) return null;
+		this.admissions++;
+		return () => { this.admissions--; };
 	}
 
 	private workSummary(conv: string) {
@@ -487,6 +501,7 @@ export class Hub {
 	notifyWorkUpdates(convId: string): Promise<void> {
 		const rt = this.rt(convId);
 		if (this.omoStatus !== "ready") return Promise.resolve();
+		if (rt.rotating || this.closeUncertain(convId)) return Promise.resolve();
 		if (rt.waking) return rt.waking;
 		if (rt.wake) return Promise.resolve();
 		if (!this.store.unreportedWorkUpdates(convId).some((update) => !rt.notified.has(update.id))) return Promise.resolve();
@@ -499,7 +514,7 @@ export class Hub {
 			if (rt.waking !== flight) return;
 			rt.waking = null;
 			// agent_settled may precede the RPC ACK. Do not strand updates arriving in that interval.
-			if (this.omoStatus === "ready" && generation === this.generation && !rt.wake && !rt.overflowRetry
+			if (this.omoStatus === "ready" && generation === this.generation && !rt.wake
 				&& this.store.unreportedWorkUpdates(convId).some((update) => !rt.notified.has(update.id))) {
 				void this.notifyWorkUpdates(convId);
 			}
@@ -529,7 +544,6 @@ export class Hub {
 		const wake: WorkWake = { input, release: released.resolve };
 		rt.wake = wake;
 		for (const update of updates) rt.notified.add(update.id);
-		if (this.store.mainTurn(convId)?.source.origin === "work_update") rt.lastPrompt = null;
 		const receipt = this.requireOmo().command("send_custom_message", {
 			sessionId, customType: "zgw.work_update", display: false, triggerTurn: true, deliverAs: "followUp",
 			details: source.input_ref,
@@ -650,14 +664,6 @@ export class Hub {
 			rt.wake = null;
 			wake.release?.();
 		}
-		if (rt.overflowRetry) {
-			const body = rt.overflowRetry;
-			if (rt.waking) await rt.waking;
-			if (generation !== this.generation || this.omoStatus !== "ready") return;
-			rt.overflowRetry = null;
-			await this.recoverFromOverflow(conv, body);
-			return;
-		}
 		if (pendingInputs.some((input) => (input.data as MainInput).origin === "user")) {
 			void this.reconcileMainUsers(conv, sessionId, generation);
 		}
@@ -766,41 +772,55 @@ export class Hub {
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const rt = this.rt(convId);
-		const turn = this.store.mainTurn(convId);
-		const retireLegacy = reason === "manual" && this.omoStatus === "ready" &&
-			this.store.pendingMainUsers(convId).length === 0 && Boolean(turn?.inputs.length) &&
-			turn?.inputs.every((input) => {
-				const data = input.data as MainInput;
-				return data.origin === "user" && !data.input_id && !this.store.mainInputConsumed(input);
-			});
-		if (rt.running || rt.rotating || rt.opening || rt.waking || rt.wake ||
-			(this.hasUnfinishedTurn(convId) && !retireLegacy)) throw new Error("turn_running");
+		if (rt.rotating || this.rotationBlocked(convId)) throw new Error("turn_running");
+		if (this.omoStatus !== "ready" || this.closeUncertain(convId)) throw new Error("session_ownership_unknown");
+		const generation = this.generation;
 		const from = conv.threadId;
-		const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}-${fileStamp(this.now())}.jsonl`;
-		const handoff = this.buildHandoff(convId, reason, from);
-		const oldSession = rt.sessionId;
-		const oldOwner = oldSession ? this.ownerForConversation(convId, oldSession) : null;
-		const scope = this.conversationScope(convId);
-		this.dialogs.cancelScope(scope, "omo 세션을 새로 시작했습니다.");
-		if (oldOwner) this.syncScopedQuestions(oldOwner, []);
-		rt.sessionId = null;
-		rt.itemId = null;
-		rt.itemText = "";
-		rt.notified.clear();
-		this.unwatchConversation(convId);
-		if (oldSession) {
-			this.sessionToConv.delete(oldSession);
-			if (oldOwner) this.releaseScopedUiOwner(oldOwner);
-		}
 		rt.rotating = true;
 		try {
-			if (this.omoStatus === "ready") {
-				if (retireLegacy) await this.closeOldSession(oldSession, from);
-				else await this.closeOldSession(oldSession, from).catch((error) => console.error(`close_session failed (${convId}): ${errorMessage(error)}`));
+			const { sessionId } = await this.ensureSession(conv, true);
+			const readiness = await this.requireOmo().command<{
+				version?: number; status?: string; sessionPath?: string; reason?: string;
+			}>("extension_request", { sessionId, name: "zgw.continuity_readiness" });
+			if (readiness?.version !== 1 || readiness.status !== "ready" ||
+				readiness.sessionPath !== this.store.getConversation(convId)?.threadId) {
+				throw new Error(`session_ownership_unknown:${readiness?.reason ?? "readiness_unavailable"}`);
 			}
-			// Only an explicit manual rotation and confirmed native closure can
-			// retire an old, unidentifiable input. It is interrupted, not consumed.
-			if (retireLegacy) this.completeTurn(convId, "interrupted");
+			const state = await this.requireOmo().command<{
+				isStreaming?: boolean; isCompacting?: boolean; isBashRunning?: boolean;
+				pendingMessageCount?: number; retryAttempt?: number; pendingQuestions?: unknown[];
+			}>("get_state", { sessionId });
+			if (state.isStreaming !== false || state.isCompacting !== false || state.isBashRunning !== false ||
+				state.pendingMessageCount !== 0 || state.retryAttempt !== 0 ||
+				!Array.isArray(state.pendingQuestions) || state.pendingQuestions.length !== 0) throw new Error("session_native_busy");
+			// This gates gateway admissions only. Native async ownership is conservatively
+			// excluded by readiness; arbitrary external native writers are outside this scope.
+			if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId ||
+				this.rotationBlocked(convId)) throw new Error("turn_running");
+			const source = this.store.getConversation(convId)?.threadId;
+			if (from !== null && source !== from) throw new Error("session_source_changed");
+			try {
+				await this.requireOmo().command("close_session", { sessionId });
+				const listed = await this.requireOmo().command<{ sessions?: { sessionId?: string; sessionPath?: string }[] }>(
+					"list_sessions", { include_workers: true });
+				if (generation !== this.generation || this.omoStatus !== "ready" || !Array.isArray(listed.sessions) ||
+					listed.sessions.some((entry) => !entry || typeof entry.sessionId !== "string" || typeof entry.sessionPath !== "string" ||
+						entry.sessionId === sessionId || entry.sessionPath === source)) {
+					throw new Error("session_retirement_unconfirmed");
+				}
+			} catch (error) {
+				this.emit(convId, "session.close.unknown", { sessionPath: source, sessionId, message: errorMessage(error) });
+				throw error;
+			}
+			const owner = this.ownerForConversation(convId, sessionId);
+			this.sessionToConv.delete(sessionId);
+			if (owner) this.releaseScopedUiOwner(owner);
+			rt.sessionId = null;
+			rt.itemId = null;
+			rt.itemText = "";
+			rt.notified.clear();
+			const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}-${fileStamp(this.now())}-${crypto.randomUUID().slice(0, 8)}.jsonl`;
+			const handoff = this.buildHandoff(convId, reason, source ?? null);
 			this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), handoff);
 			this.emit(convId, "conversation.thread", { threadId: to });
 			this.emit(convId, "session.rotated", { reason, from, to });
@@ -812,25 +832,30 @@ export class Hub {
 			return this.store.getConversation(convId) ?? conv;
 		} finally {
 			rt.rotating = false;
-			if (this.omoStatus === "ready" && this.store.pendingMainUsers(convId).length > 0) void this.recover();
+			if (this.omoStatus === "ready" && !this.closeUncertain(convId)) {
+				if (this.store.pendingMainUsers(convId).length > 0) void this.recover();
+				void this.notifyWorkUpdates(convId);
+			}
 		}
 	}
 
-	/**
-	 * Frees the replaced session in omo. One this connection never attached (e.g. retained across a gateway restart)
-	 * is attached first only if omo still has it loaded, so a big old file is never loaded just to be closed.
-	 */
-	private async closeOldSession(sessionId: string | null, path: string | null): Promise<void> {
-		const omo = this.requireOmo();
-		if (sessionId) {
-			await omo.command("close_session", { sessionId });
-			return;
-		}
-		if (!path) return;
-		const listed = await omo.command<{ sessions?: { sessionPath?: string }[] }>("list_sessions", { include_all: true });
-		if (!(listed.sessions ?? []).some((s) => s.sessionPath === path)) return;
-		const attached = await omo.command<{ sessionId: string }>("open_session", { sessionPath: path, cwd: this.options.cwd });
-		await omo.command("close_session", { sessionId: attached.sessionId });
+	private closeUncertain(conv: string): boolean {
+		return this.store.lastSeq(conv, "session.close.unknown") > this.store.lastSeq(conv, "session.rotated");
+	}
+
+	private rotationBlocked(conv: string): boolean {
+		const rt = this.rt(conv);
+		if (rt.running || rt.opening || rt.admitting > 0 || this.admissions > 0 || rt.waking || rt.wake || this.hasUnfinishedTurn(conv)) return true;
+		if (this.workSummary(conv).length > 0 || this.store.unreportedWorkUpdates(conv).length > 0) return true;
+		const scope = this.conversationScope(conv);
+		if (this.dialogs.listScope(scope).length > 0 || [...this.questions.values()].some((q) => q.scope === scope)) return true;
+		let cursor: string | undefined;
+		do {
+			const page = this.store.listDecisions({ limit: 200, cursor });
+			if (page.decisions.some((decision) => decision.ownerConv === conv)) return true;
+			cursor = page.nextCursor ?? undefined;
+		} while (cursor);
+		return false;
 	}
 
 	/** Rotates every conversation that is due (see rotationReason). Run periodically. */
@@ -845,17 +870,15 @@ export class Hub {
 
 	/**
 	 * Why the conversation should move to a fresh session now, or null. Never while it is in use (a running or
-	 * unfinished turn, an open approval or question). "size": the session file is big enough that a full replay could
-	 * exceed the model window. "age": the session is older than maxAgeMs, has been used, and was quiet for idleMs.
+	 * unfinished turn, an open approval or question). The session is older than maxAgeMs, has been used,
+	 * and was quiet for idleMs. Append-only transcript bytes are not native context pressure.
 	 */
 	private rotationReason(conv: ConversationInfo): RotationReason | null {
 		if (!conv.threadId?.startsWith("/")) return null;
 		const rt = this.rt(conv.id);
-		if (rt.running || rt.opening || this.hasUnfinishedTurn(conv.id)) return null;
+		if (rt.rotating || this.closeUncertain(conv.id) || this.rotationBlocked(conv.id)) return null;
 		const scope = this.conversationScope(conv.id);
 		if (this.dialogs.listScope(scope).length > 0 || [...this.questions.values()].some((q) => q.scope === scope)) return null;
-		const bytes = (this.options.sessionBytes ?? fileBytes)(conv.threadId);
-		if (bytes !== null && bytes >= (this.options.rotation?.maxBytes ?? ROTATE_MAX_BYTES)) return "size";
 		const now = this.now();
 		const started = Date.parse(this.store.getSessionMeta(conv.id).startedAt ?? conv.createdAt);
 		const usedSinceRotation = this.store.lastSeq(conv.id, "message.user") > this.store.lastSeq(conv.id, "session.rotated");
@@ -868,7 +891,7 @@ export class Hub {
 
 	private reasonLabel(reason: RotationReason): string {
 		const hours = Math.round((this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) / 3_600_000);
-		return { manual: "직접 요청", age: `세션이 ${hours}시간을 넘겨 쉬는 중`, size: "세션 기록이 너무 커짐", overflow: "모델 컨텍스트 한도 초과" }[reason];
+		return { manual: "직접 요청", age: `세션이 ${hours}시간을 넘겨 쉬는 중` }[reason];
 	}
 
 	/** Recent user/assistant lines from the gateway's own history, newest kept, within HANDOFF_MAX_CHARS. */
@@ -897,8 +920,8 @@ export class Hub {
 			.join("\n");
 	}
 
-	/** Sends one prompt; a pending handoff is prepended once. A context-overflow rejection moves to a fresh session and retries once. */
-	private async prompt(convId: string, body: string, isRetry: boolean, images: string[] = [], messageSeq?: number, admitted = false): Promise<void> {
+	/** Sends input once. Native same-session compaction owns overflow recovery, never gateway replay. */
+	private async prompt(convId: string, body: string, images: string[] = [], messageSeq?: number, admitted = false): Promise<void> {
 		const conv = this.store.getConversation(convId);
 		if (!conv) return;
 		const rt = this.rt(convId);
@@ -936,8 +959,6 @@ export class Hub {
 					input_id: inputId, wire_message: wire, native_identity: rt.clientInputIdentity,
 				} : {}),
 			});
-			rt.lastPrompt = body;
-			rt.lastPromptIsRetry = isRetry;
 			if (admitted) this.store.appendEvent(convId, "main.user.dispatched", { message_seq: reference, input_seq: input?.seq });
 			const receipt = await this.requireOmo().command<{ disposition?: string }>("prompt", params);
 			if (input && generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
@@ -949,24 +970,8 @@ export class Hub {
 		} catch (error) {
 			if (generation !== this.generation || this.omoStatus !== "ready") return;
 			const message = errorMessage(error);
-			if (!isRetry && CONTEXT_OVERFLOW.test(message)) {
-				await this.recoverFromOverflow(convId, body);
-				return;
-			}
 			this.emit(convId, "error", { message });
 		}
-	}
-
-	private async recoverFromOverflow(convId: string, body: string): Promise<void> {
-		this.emit(convId, "notice", { kind: "overflow-rotate", level: "warning", message: "모델 컨텍스트 한도를 넘어 새 omo 세션으로 옮기고 마지막 메시지를 다시 보냅니다." });
-		if (this.hasUnfinishedTurn(convId)) this.completeTurn(convId, "interrupted");
-		try {
-			await this.rotateSession(convId, "overflow");
-		} catch (error) {
-			this.emit(convId, "error", { message: `세션 교체 실패: ${errorMessage(error)}` });
-			return;
-		}
-		await this.prompt(convId, body, true);
 	}
 
 	private now(): number {
@@ -974,9 +979,13 @@ export class Hub {
 	}
 
 	async sendVoice(convId: string, audio: Blob, filename: string, src: Source): Promise<string> {
-		const text = await this.stt.transcribe(audio, { language: this.options.sttLanguage, filename });
-		await this.sendText(convId, text, { ...src, device: src.device ?? "mic" }, "owner-voice");
-		return text;
+		const rt = this.rt(convId);
+		rt.admitting++;
+		try {
+			const text = await this.stt.transcribe(audio, { language: this.options.sttLanguage, filename });
+			await this.sendText(convId, text, { ...src, device: src.device ?? "mic" }, "owner-voice");
+			return text;
+		} finally { rt.admitting--; }
 	}
 
 	async interrupt(convId: string): Promise<void> {
@@ -1094,8 +1103,6 @@ export class Hub {
 					this.emit(conv, "notice", { message: "작업을 중단했습니다.", level: "info" });
 				} else if (message.stopReason === "error" || message.errorMessage) {
 					this.emit(conv, "error", { message: message.errorMessage ?? "모델 응답 오류" });
-					if (this.store.mainTurn(conv)?.source.origin === "user"
-						&& CONTEXT_OVERFLOW.test(message.errorMessage ?? "") && rt.lastPrompt && !rt.lastPromptIsRetry) rt.overflowRetry = rt.lastPrompt;
 				}
 				rt.itemId = null;
 				rt.itemText = "";
@@ -1121,6 +1128,33 @@ export class Hub {
 					status: event.isError ? "failed" : "completed",
 					output: output.slice(0, 2000),
 				});
+				return;
+			}
+			case "compaction_start":
+				this.emit(conv, "session.compaction", { status: "running", reason: event.reason, requestId: event.requestId });
+				return;
+			case "compaction_end": {
+				// Lifecycle feedback never owns input replay, turn completion or session teardown.
+				const failed = typeof event.errorMessage === "string" || event.accepted === false ||
+					(event.accepted !== true && event.result === undefined && event.aborted !== true);
+				this.emit(conv, "session.compaction", {
+					status: failed ? "failed" : event.aborted === true ? "cancelled" : "completed",
+					reason: event.reason, requestId: event.requestId, accepted: event.accepted,
+					rejectionCause: event.rejectionCause, error: event.errorMessage,
+				});
+				if (failed) {
+					const detail = typeof event.errorMessage === "string" ? event.errorMessage
+						: typeof event.rejectionCause === "string" ? event.rejectionCause : "압축 완료가 확인되지 않았습니다";
+					this.emit(conv, "error", {
+						kind: "compaction-failed",
+						message: `컨텍스트 압축 실패: ${detail}. 같은 세션을 유지합니다. 원인을 해결한 뒤 계속할 지시를 보내 주세요. 이전 입력은 자동 재전송하지 않습니다.`,
+					});
+				} else if (event.aborted === true) {
+					this.emit(conv, "notice", {
+						kind: "compaction-cancelled", level: "warning",
+						message: "컨텍스트 압축이 취소됐습니다. 같은 세션을 유지하며 이전 입력을 자동으로 다시 보내지 않습니다.",
+					});
+				}
 				return;
 			}
 			case "agent_settled": {
@@ -1491,7 +1525,7 @@ export class Hub {
 		const lastUser = this.store.getEvent(turn.source.input_ref.message_seq)?.data as { text?: string; images?: string[] } | undefined;
 		const message = promptReached || !lastUser?.text ? CONTINUE_PROMPT : lastUser.text;
 		this.emit(conv.id, "notice", { kind: "auto-continue", level: "warning", message: `재시작으로 끊긴 작업을 이어서 진행합니다 (${tries + 1}/${AUTO_CONTINUE_LIMIT}).${recoveredNote(recovered)}` });
-		await this.prompt(conv.id, message, false, promptReached ? [] : lastUser?.images ?? [], turn.source.input_ref.message_seq);
+		await this.prompt(conv.id, message, promptReached ? [] : lastUser?.images ?? [], turn.source.input_ref.message_seq);
 	}
 
 	private hasUnfinishedTurn(conv: string): boolean {
@@ -1568,6 +1602,7 @@ export class Hub {
 		const opened = this.requireOmo().command<{ sessionId: string; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
+			autoCompactionEnabled?: boolean;
 		} }>("open_session", {
 			sessionPath,
 			cwd: this.options.cwd,
@@ -1619,10 +1654,11 @@ export class Hub {
 		this.emit(conv, "notice", { kind: "question-unreachable", level: "warning", message: unreachableQuestionText(args) });
 	}
 
-	private async ensureSession(conv: ConversationInfo): Promise<OpenResult> {
+	private async ensureSession(conv: ConversationInfo, duringRotation = false): Promise<OpenResult> {
 		if (this.omoStatus !== "ready") throw new Error("omo_not_ready");
+		if (this.closeUncertain(conv.id)) throw new Error("session_close_unknown: source retained; verify native closure before retry");
 		const rt = this.rt(conv.id);
-		if (rt.rotating) throw new Error("session_rotating");
+		if (rt.rotating && !duringRotation) throw new Error("session_rotating");
 		if (rt.sessionId) return { sessionId: rt.sessionId, streaming: rt.running };
 		if (rt.opening) return rt.opening;
 		const generation = this.generation;
@@ -1630,6 +1666,9 @@ export class Hub {
 		const opening = opened
 			.then(async (data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
+				if (data.state?.autoCompactionEnabled !== true) {
+					await this.requireOmo().command("set_auto_compaction", { sessionId: data.sessionId, enabled: true });
+				}
 				const saved = this.savedModel();
 				if (saved) {
 					// omo opens a session on its own default model; put it on the one chosen in web/app before any prompt.
@@ -1671,9 +1710,9 @@ export class Hub {
 		let rt = this.runtime.get(conv);
 		if (!rt) {
 			rt = {
-				sessionId: null, opening: null, running: false, run: 0, rotating: false, clientInputIdentity: false, atomicQueuedResume: false,
+				sessionId: null, opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, atomicQueuedResume: false,
 				waking: null, wake: null, notified: new Set(),
-				itemId: null, itemText: "", lastPrompt: null, lastPromptIsRetry: false, overflowRetry: null,
+				itemId: null, itemText: "",
 			};
 			this.runtime.set(conv, rt);
 		}
@@ -1713,14 +1752,6 @@ function unreachableQuestionText(args: unknown): string {
 		return `- ${q.header ? `[${q.header}] ` : ""}${q.question ?? ""}${q.multiSelect ? " (여러 개 선택 가능)" : ""}${options ? `: ${options}` : ""}`;
 	});
 	return ["질문 창이 웹에 도착하지 않았습니다. 중단 버튼을 누른 뒤 채팅으로 답해 주세요.", ...lines].join("\n");
-}
-
-function fileBytes(path: string): number | null {
-	try {
-		return statSync(path).size;
-	} catch {
-		return null;
-	}
 }
 
 /** 2026-09-26T15:43:01.123Z -> 20260926T154301Z */
