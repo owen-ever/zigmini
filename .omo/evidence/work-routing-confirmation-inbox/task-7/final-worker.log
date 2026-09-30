@@ -1,0 +1,24 @@
+bun test v1.4.2 (744846f84)
+
+test/runtime/task7-runtime.test.ts:
+INPUT_IDENTITY_TRACE {"ids":["8fc97d40-eceb-42d7-a111-7dffb17b26a6","553c50a1-34a9-48bc-acba-767e0c88b008","dc098141-350d-4776-a5e3-68e5eedcf3ab","340b92df-649b-41a8-9449-802784188606"],"distinctIdentities":4,"transformations":2,"reopened":true}
+(pass) candidate RPC preserves exact input identity through plain, duplicate, skill and template inputs and reopen [9206.16ms]
+ATOMIC_RESUME_TRACE {"inputId":"952849c5-ef86-484f-b98c-59e2e3297c9f","dispositions":["scheduled","busy"],"consumed":1,"modelRequests":1,"staleRejected":true,"replayNoop":true}
+(pass) candidate atomically resumes an identified stranded input without duplicate or stale replay [8603.39ms]
+
+test/runtime/task7-gateway.test.ts:
+NATIVE_FEEDBACK_TRACE {"permissionId":"8aba3022-1465-4092-a780-8c32b5736c6f","feedbackId":"89d887ed-ff99-468c-81eb-45fa2e87d7e2","feedbackRequired":false,"permissionReceipt":"delivered","fileWritten":false}
+(pass) real gateway keeps native denial feedback optional while confirming the permission receipt [7698.66ms]
+GATEWAY_INPUT_IDENTITY_TRACE {"legacyInputSeq":2,"legacyReplayed":false,"explicitRotation":"interrupted","transformedRuns":2}
+(pass) real gateway preserves transformed input identity and explicitly retires only old ambiguous intent [8250.90ms]
+NATIVE_PERMISSION_CLOSURE_TRACE {"workId":"76602b4e-cdbb-4813-b3ce-73df6da48413","oldId":"e8f8b179-3579-4a08-99b0-db1e060abb26","newId":"b97e32f5-2263-45bf-9379-271fb0cd0fe9","submissionId":"fe3bba95-0fbc-43e9-bd46-044b2925a8a7","completionBlockedBeforeReplacement":true,"newReceipt":"delivered","explicitlyLinked":true,"workStatus":"completed","clients":2}
+(pass) real worker expires an unanswered permission, obtains a new approval, links it explicitly and completes [12817.02ms]
+
+test/runtime/task7-permission.test.ts:
+NATIVE_PERMISSION_IDENTITY_TRACE {"runtime":"worker","identicalOrdinaryDialogs":2,"wrongSourceRejected":true,"cases":[{"choice":"Allow once","key":{"requestID":"permission-1","sessionID":"01a0f1b1-979d-7ba4-aa3e-353fa60e3191","correlationId":"24bef81c-f881-4298-baf2-0a3d4299fb58"},"persisted":true},{"choice":"Deny","key":{"requestID":"permission-1","sessionID":"01a0f1b1-adb2-7985-a0cf-31fa98097f93","correlationId":"6ffca834-5277-4504-83ec-8b148d24e41f"},"persisted":true},{"choice":null,"key":{"requestID":"permission-1","sessionID":"01a0f1b1-c0ab-7f2d-b383-29ca3ca1210c","correlationId":"c4c80c22-92c5-4e71-9ebb-ba6c27c58428"},"persisted":true},{"choice":"Allow always","key":{"requestID":"permission-1","sessionID":"01a0f1b1-d086-7fb0-b019-5c308174ca51","correlationId":"fdaeaa7c-8665-4ee2-a98a-8e233ed180b8"},"persisted":true},{"choice":"Deny with feedback","key":{"requestID":"permission-1","sessionID":"01a0f1b1-e89c-75a6-b355-c14c6c9b1644","correlationId":"3c4f2242-2fc9-48b3-8490-0f055566523d"},"persisted":true}]}
+(pass) candidate native permission identity survives the real transport without changing choices or confusing identical dialogs [26853.47ms]
+
+ 6 pass
+ 0 fail
+ 90 expect() calls
+Ran 6 tests across 3 files. [73.44s]

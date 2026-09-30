@@ -41,9 +41,13 @@ type PermissionAsked = {
 	readonly permission: string;
 	readonly patterns: readonly string[];
 	readonly metadata: Readonly<Record<string, unknown>>;
+	readonly correlationId?: string;
 };
 
-type PermissionReplied = { readonly requestID: string; readonly sessionID: string; readonly reply: string };
+type PermissionReplied = {
+	readonly requestID: string; readonly sessionID: string; readonly reply: string;
+	readonly correlationId?: string; readonly source?: string; readonly choice?: string;
+};
 type InputRecord = { readonly inputId: string; readonly text?: string; readonly disposition?: string };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -55,19 +59,58 @@ function isStringArray(value: unknown): value is readonly string[] {
 function parsePermissionAsked(value: unknown): PermissionAsked | undefined {
 	if (!isRecord(value) || !isRecord(value.metadata) || !isStringArray(value.patterns)) return undefined;
 	if (typeof value.id !== "string" || typeof value.sessionID !== "string" || typeof value.permission !== "string") return undefined;
-	return { id: value.id, sessionID: value.sessionID, permission: value.permission, patterns: value.patterns, metadata: value.metadata };
+	return { id: value.id, sessionID: value.sessionID, permission: value.permission, patterns: value.patterns, metadata: value.metadata,
+		...(typeof value.correlationId === "string" ? { correlationId: value.correlationId } : {}) };
 }
 function parsePermissionReplied(value: unknown): PermissionReplied | undefined {
 	if (!isRecord(value) || typeof value.requestID !== "string" || typeof value.sessionID !== "string" || typeof value.reply !== "string") return undefined;
-	return { requestID: value.requestID, sessionID: value.sessionID, reply: value.reply };
+	return { requestID: value.requestID, sessionID: value.sessionID, reply: value.reply,
+		...(typeof value.correlationId === "string" ? { correlationId: value.correlationId } : {}),
+		...(typeof value.source === "string" ? { source: value.source } : {}),
+		...(typeof value.choice === "string" ? { choice: value.choice } : {}) };
 }
 
 export default function rpcProbe(pi: ProbeApi): void {
 	const asked: PermissionAsked[] = [];
 	const replied: PermissionReplied[] = [];
 	const inputs = new Map<string, InputRecord>();
+	const gates = new Map<string, {
+		release: ReturnType<typeof Promise.withResolvers<void>>;
+		held: ReturnType<typeof Promise.withResolvers<void>>;
+		disposition: ReturnType<typeof Promise.withResolvers<string>>;
+		inputId?: string;
+	}>();
 	let runtimeContext: RuntimeContext | undefined;
 	const roleTool = pi.sessionKind === "worker" ? "zgw_worker_probe" : "zgw_main_probe";
+	pi.rpc.handle("zgw.contract.input_gate", (data) => {
+		if (!isRecord(data) || typeof data.token !== "string") throw new Error("invalid input gate");
+		if (data.operation === "arm") {
+			gates.set(data.token, { release: Promise.withResolvers<void>(), held: Promise.withResolvers<void>(), disposition: Promise.withResolvers<string>() });
+			return;
+		}
+		const gate = gates.get(data.token);
+		if (!gate) throw new Error("input gate missing");
+		switch (data.operation) {
+			case "held": return gate.held.promise;
+			case "release": gate.release.resolve(); return;
+			case "disposition": return gate.disposition.promise;
+			default: throw new Error("unknown input gate operation");
+		}
+	});
+	pi.on("input", async (event) => {
+		if (!isRecord(event) || typeof event.text !== "string" || typeof event.inputId !== "string") return;
+		for (const [token, gate] of gates) {
+			if (!event.text.includes(token)) continue;
+			gate.inputId = event.inputId;
+			gate.held.resolve();
+			await gate.release.promise;
+		}
+	});
+	pi.on("input_disposition", (event) => {
+		if (!isRecord(event) || typeof event.disposition !== "string") return;
+		for (const gate of gates.values()) if (gate.inputId === event.inputId) gate.disposition.resolve(event.disposition);
+	});
+	pi.on("session_shutdown", () => { for (const gate of gates.values()) gate.release.resolve(); });
 
 	pi.registerTool({
 		name: roleTool,
@@ -159,6 +202,10 @@ export default function rpcProbe(pi: ProbeApi): void {
 		return Object.fromEntries(data.names.map((name) => [name, process.env[name] ?? null]));
 	});
 	pi.rpc.handle("zgw.contract.timeout_select", async () => emitResult("timeout_select", await context().ui.select("Contract timeout", ["one"], { timeout: 25 })));
+	pi.rpc.handle("zgw.contract.same_select", async (data) => {
+		if (!isRecord(data) || typeof data.title !== "string" || !isStringArray(data.options)) throw new Error("invalid same-select request");
+		return emitResult("same_select", await context().ui.select(data.title, [...data.options]));
+	});
 	pi.rpc.handle("zgw.contract.timeout_question", async () => {
 		const question = context().ui.question;
 		if (question === undefined) throw new Error("question UI unavailable");

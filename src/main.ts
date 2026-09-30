@@ -4,6 +4,7 @@ import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
 import { DialogGate } from "./approvals.ts";
+import { DecisionService } from "./decisions.ts";
 import {
 	APP_DEVICE_NAME,
 	deviceCookie,
@@ -26,7 +27,7 @@ import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { OmoClient } from "./omo/client.ts";
 import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedule/reminders.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, type Source } from "./protocol.ts";
-import { Store } from "./store.ts";
+import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
 
@@ -91,6 +92,12 @@ const work = new WorkRouter(store, omo, {
 	onUpdate(work) {
 		void hub.notifyWorkUpdates(work.ownerConv);
 	},
+	onDecisionsChanged() {
+		decisions.refresh();
+	},
+	onSettled(owner) {
+		decisions.settled(owner.scope);
+	},
 	onBound(owner, pendingQuestions) {
 		if (hub.bindScopedUiOwner(owner)) {
 			hub.syncScopedQuestions(owner, pendingQuestions as unknown as readonly ScopedQuestionFrame[]);
@@ -100,11 +107,24 @@ const work = new WorkRouter(store, omo, {
 		hub.releaseScopedUiOwner(owner);
 	},
 	onUiEvent(owner, event) {
+		if (hub.handleScopedNativeEvidence(owner, event)) return;
 		if (event.type === "question_resolved") hub.handleScopedQuestionResolution(owner, event);
 		else hub.handleScopedUiRequest(owner, event);
 	},
 });
 hub.attachOmo(omo);
+const decisions = new DecisionService(store, {
+	liveBinding: (decision) => hub.decisionLiveBinding(decision),
+	sendLive: (decision) => hub.sendDecisionLive(decision),
+	dispatchWork: (workId) => work.dispatch(workId),
+	dispatchMain: (input) => hub.dispatchDecisionMain(input),
+	reconcile: (decision) => decision.workId !== null && store.getWork(decision.workId)?.sessionPath === decision.sourceSessionPath
+		? work.reconcile(decision.workId) : hub.reconcileDecisionMain(decision.ownerConv),
+}, (data) => publish({
+	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(),
+	conv: data.decision.ownerConv, type: "decision.updated", data,
+}), { onHistory: (event) => hub.publishStored(event) });
+hub.attachDecisions(decisions);
 const summarizer = new SpeechSummarizer(omo, {
 	sessionDir: config.omoSessionDir,
 	cwd: config.omoCwd,
@@ -140,6 +160,10 @@ function seqParam(v: unknown): number | undefined {
 }
 
 async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<void> {
+	if (ws.data.deviceId && store.getDevice(ws.data.deviceId)?.status !== "approved") {
+		ws.close(4401, "device revoked");
+		return;
+	}
 	let msg: ClientMessage;
 	try {
 		msg = JSON.parse(raw);
@@ -181,8 +205,16 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			);
 			return;
 		case "input.action":
-			if (!hub.answerAction(msg.data)) {
-				ws.send(envelope("error", { message: "approval_not_pending", actionId: msg.data.actionId }, msg.conv));
+			try {
+				if (!hub.answerAction(msg.data, msg.conv)) {
+					ws.send(envelope("error", { message: "approval_not_pending", actionId: msg.data.actionId }, msg.conv));
+				}
+			} catch (error) {
+				if (!(error instanceof DecisionStoreError)) throw error;
+				ws.send(envelope("error", {
+					message: error.code, actionId: msg.data.actionId,
+					decision: error.decision ? decisions.info(error.decision) : null,
+				}, msg.conv));
 			}
 			return;
 		case "input.interrupt":
@@ -322,6 +354,9 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 }
 
 async function routeApi(req: Request, url: URL): Promise<Response> {
+	if (url.pathname === "/api/decisions" || url.pathname.startsWith("/api/decisions/")) {
+		return decisions.handleHttp(req);
+	}
 	if (url.pathname === "/api/health") {
 		return Response.json({ ok: true, omo: omo.currentStatus, stt: stt.name, tts: tts.name, busy: hub.busy() });
 	}
@@ -483,6 +518,7 @@ console.log(
 function shutdown(): void {
 	clearInterval(sessionSweep);
 	clearInterval(reminderTick);
+	decisions.stop();
 	work.stop();
 	omo.stop();
 	trustedServer.stop();

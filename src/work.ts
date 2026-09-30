@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "./omo/client.ts";
-import { Store, WorkStoreError, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
+import { DecisionStoreError, Store, WorkStoreError, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
 const PREFIX = "ZGW_WORK_COMMAND ";
@@ -10,7 +10,11 @@ const reportKinds = new Set<WorkUpdateKind>(["progress", "waiting", "question", 
 type Rpc = Pick<OmoClient, "command" | "send" | "currentStatus">;
 type RecordValue = Record<string, unknown>;
 type Session = { sessionId: string; sessionPath?: string; status: string };
-type State = { isStreaming?: boolean; steering?: string[]; followUp?: string[]; ordered?: { text: string }[]; pendingQuestions?: OmoEvent[] };
+type State = {
+	isStreaming?: boolean; steering?: string[]; followUp?: string[];
+	ordered?: { text: string; mode?: string; clientInputId?: string }[];
+	pendingQuestions?: OmoEvent[]; atomicQueuedResume?: boolean; queueEpoch?: string;
+};
 type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown } };
 export interface WorkSessionOwner {
 	readonly conv: string;
@@ -37,6 +41,8 @@ export interface WorkRouterOptions {
 	/** Synchronous: release this exact old binding; never infer an owner from a later event. */
 	onUnbound?(owner: WorkSessionOwner, reason: "parked" | "closed" | "disconnected" | "stopped"): void;
 	onUiEvent?(owner: WorkSessionOwner, event: OmoEvent): void;
+	onDecisionsChanged?(): void;
+	onSettled?(owner: WorkSessionOwner): void;
 	/** Production uses the locked 30s bound. Tests may exercise the timeout at a shorter bound. */
 	ackTimeoutMs?: number;
 }
@@ -89,7 +95,10 @@ export class WorkRouter {
 	private work(id: string): WorkItem { const work = this.store.getWork(id); if (!work) throw new RoutingError("work_not_found", 404); return work; }
 	private current(workId: string, binding: Binding): boolean { return this.ready && binding.generation === this.generation && this.bindings.get(workId) === binding; }
 	private fail(error: unknown): void { if (this.options.onError) this.options.onError(error); else console.error("work routing:", error); }
-	private notify(workId: string): void { this.options.onUpdate?.(this.work(workId)); }
+	private notify(workId: string): void {
+		this.options.onDecisionsChanged?.();
+		this.options.onUpdate?.(this.work(workId));
+	}
 
 	private unbind(workId: string, reason: "parked" | "closed" | "disconnected" | "stopped"): void {
 		const binding = this.bindings.get(workId);
@@ -118,12 +127,15 @@ export class WorkRouter {
 		} catch (error) {
 			if (error instanceof RoutingError) return Response.json({ error: error.code }, { status: error.status });
 			if (error instanceof WorkStoreError) return Response.json({ error: error.code, ids: error.ids }, { status: 409 });
+			if (error instanceof DecisionStoreError) return Response.json({ error: error.code }, {
+				status: error.code === "decision_not_found" ? 404 : error.code.startsWith("invalid_") ? 400 : 409,
+			});
 			this.fail(error);
 			return Response.json({ error: "work_unavailable", detail: errorText(error) }, { status: 503 });
 		}
 	}
 
-	private async owner(sourceSessionPath: string): Promise<{ role: "main"; conv: string } | { role: "work"; work: WorkItem; sessionId: string }> {
+	private async owner(sourceSessionPath: string): Promise<{ role: "main"; conv: string; sessionId: string } | { role: "work"; work: WorkItem; sessionId: string }> {
 		const { sessions } = await this.omo.command<{ sessions: Session[] }>("list_sessions", { include_workers: true });
 		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
 		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
@@ -133,7 +145,9 @@ export class WorkRouter {
 		if (this.stopped) throw new RoutingError("work_router_stopped", 503);
 		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
 		if (identity.sessionPath !== sourceSessionPath) throw new RoutingError("source_session_mismatch", 403);
-		if (identity.role === "main" && identity.conv && this.store.getConversation(identity.conv)?.threadId === sourceSessionPath) return { role: "main", conv: identity.conv };
+		if (identity.role === "main" && identity.conv && this.store.getConversation(identity.conv)?.threadId === sourceSessionPath) {
+			return { role: "main", conv: identity.conv, sessionId: session.sessionId };
+		}
 		if (identity.role === "work" && identity.workId) {
 			const work = this.work(identity.workId);
 			if (work.sessionPath === sourceSessionPath && this.bindings.get(work.id)?.sessionId === session.sessionId) return { role: "work", work, sessionId: session.sessionId };
@@ -150,13 +164,52 @@ export class WorkRouter {
 		if (!this.ready || generation !== this.generation) throw new RoutingError("omo_not_ready", 503);
 		const p = request.payload;
 		if (request.operation === "report") {
-			if (owner.role !== "work") throw new RoutingError("role_forbidden", 403);
+			if (owner.role === "main") {
+				if (p.work_id !== null || p.owner_conv !== owner.conv || !record(p.report) ||
+					p.report.kind !== "question" || p.report.work_id !== null || p.report.owner_conv !== owner.conv ||
+					!record(p.report.details) || typeof p.report.details.replaces_decision_id !== "string") {
+					throw new RoutingError("role_forbidden", 403);
+				}
+				const old = this.store.getDecision(p.report.details.replaces_decision_id);
+				if (!old || old.ownerConv !== owner.conv || old.workId !== null) throw new RoutingError("decision_owner_mismatch", 403);
+				const { entries } = await this.omo.command<{ entries: Entry[] }>("get_entries", { sessionId: owner.sessionId });
+				if (this.stopped || !this.ready || generation !== this.generation ||
+					this.store.getConversation(owner.conv)?.threadId !== request.sourceSessionPath) {
+					throw new RoutingError("source_session_not_current", 403);
+				}
+				const entry = entries.find((candidate) => candidate.id === p.entry_id &&
+					candidate.type === "custom" && candidate.customType === "zgw.work_report");
+				if (!entry || !record(entry.data) || entry.data.report_id !== request.requestKey ||
+					!isDeepStrictEqual(entry.data, p.report)) throw new RoutingError("report_entry_mismatch");
+				const before = this.store.recentEvents(owner.conv, 1).at(-1)?.seq ?? 0;
+				try {
+					const decision = this.store.recordMainDecisionReport(owner.conv, request.sourceSessionPath, entry.data,
+						entries.filter((candidate) => candidate.type === "message" && candidate.message?.role === "user")
+							.map((candidate) => messageText(candidate.message?.content)));
+					for (const event of this.store.eventsAfter(owner.conv, before)) {
+						if (event.type === "action.request" || event.type === "action.resolved") this.options.onPublished(event);
+					}
+					return { decision };
+				} finally {
+					this.options.onDecisionsChanged?.();
+				}
+			}
 			if (p.work_id !== owner.work.id) throw new RoutingError("work_owner_mismatch", 403);
 			const { entries } = await this.omo.command<{ entries: Entry[] }>("get_entries", { sessionId: owner.sessionId });
 			if (this.stopped || this.bindings.get(owner.work.id)?.sessionId !== owner.sessionId) throw new RoutingError("source_session_not_current", 403);
 			const entry = entries.find((e) => e.id === p.entry_id && e.type === "custom" && e.customType === "zgw.work_report");
 			if (!entry || !record(entry.data) || entry.data.report_id !== request.requestKey || !isDeepStrictEqual(entry.data, p.report)) throw new RoutingError("report_entry_mismatch");
-			return { update: this.report(owner.work, entry) };
+			for (const native of entries) {
+				if (native.type === "custom" && (native.customType === "zgw.native_permission_asked" || native.customType === "zgw.native_permission_replied")) {
+					this.store.recordNativePermissionEvidence({
+						conv: owner.work.ownerConv, scope: `work:${owner.work.id}`, sessionPath: owner.work.sessionPath,
+					}, native.customType === "zgw.native_permission_asked" ? "asked" : "replied", native.data);
+				}
+			}
+			const update = this.report(owner.work, entry);
+			// The owning worker needs exact durable IDs for an explicit replacement
+			// report. Return only its own decisions, without adding a tool or role.
+			return { update, decisions: this.store.allDecisions(`work:${owner.work.id}`) };
 		}
 		if (owner.role !== "main") throw new RoutingError("role_forbidden", 403);
 		if (this.store.getConversation(owner.conv)?.threadId !== request.sourceSessionPath) throw new RoutingError("source_session_not_current", 403);
@@ -173,7 +226,8 @@ export class WorkRouter {
 			const works = this.store.listWorks(owner.conv);
 			if (p.filter !== undefined && p.filter !== "all" && p.filter !== "active") throw new RoutingError("invalid_filter", 400);
 			return { works: p.filter === "active" ? works.filter((w) => !["completed", "failed", "cancelled"].includes(w.status)) : works,
-				unreported: this.store.unreportedWorkUpdates(owner.conv) };
+				unreported: this.store.unreportedWorkUpdates(owner.conv),
+				decisions: this.store.allDecisions(`conv:${owner.conv}`) };
 		}
 		if (request.operation === "publish") {
 			if (!Array.isArray(p.update_ids) || !p.update_ids.length || !p.update_ids.every(text)) throw new RoutingError("invalid_publish", 400);
@@ -291,7 +345,9 @@ export class WorkRouter {
 			if (this.store.getWorkCommand(command.id)?.delivery !== "pending") continue;
 			this.store.setWorkCommandDelivery(command.id, "sending");
 			const interrupt = command.kind === "cancel" && record(command.payload) && command.payload.mode === "interrupt";
-			const call = this.omo.command<RecordValue>(interrupt ? "abort" : "prompt", interrupt ? { sessionId: binding.sessionId } : { sessionId: binding.sessionId, message: envelope(command), streamingBehavior: "steer" });
+			const call = this.omo.command<RecordValue>(interrupt ? "abort" : "prompt", interrupt ? { sessionId: binding.sessionId } : {
+				sessionId: binding.sessionId, message: envelope(command), streamingBehavior: "steer", clientInputId: command.id,
+			});
 			if (interrupt) {
 				for (const id of binding.questions) this.omo.send({ type: "extension_ui_response", sessionId: binding.sessionId, id, cancelled: true });
 				this.store.recordWorkUpdate(workId, { sourceKey: `interrupt:${command.id}`, kind: "observation", commandSeq: command.seq,
@@ -303,6 +359,11 @@ export class WorkRouter {
 				if (this.stopped) return;
 				this.store.setWorkCommandDelivery(command.id, "accepted", { disposition: interrupt ? "turn_aborted_cleanup_unconfirmed" : typeof data?.disposition === "string" ? data.disposition : "prompt_ack" });
 				this.notify(workId);
+				if (!interrupt && data?.disposition === "queued" && this.current(workId, binding)) {
+					void this.omo.command<State>("get_state", { sessionId: binding.sessionId })
+						.then((state) => { if (this.current(workId, binding)) this.resumeQueuedCommand(workId, binding, state); })
+						.catch((error) => this.fail(error));
+				}
 			}, (error: unknown) => {
 				if (this.stopped) return;
 				this.store.setWorkCommandDelivery(command.id, error instanceof OmoCommandError ? "rejected" : "unknown", { error: errorText(error) });
@@ -381,7 +442,12 @@ export class WorkRouter {
 		if (!command || command.id !== data.command_id) throw new RoutingError("report_command_mismatch");
 		const report: WorkReport = { sourceKey: data.report_id, kind: data.kind as WorkUpdateKind, commandSeq: command.seq, summary: data.summary, details: data.details ?? null };
 		const known = this.store.listWorkUpdates(work.id).some((u) => u.sourceKey === report.sourceKey);
-		const update = this.store.recordWorkUpdate(work.id, report, cursor);
+		let update;
+		try {
+			update = this.store.recordWorkUpdate(work.id, report, cursor);
+		} finally {
+			this.options.onDecisionsChanged?.();
+		}
 		if (!known) this.notify(work.id);
 		return update;
 	}
@@ -393,6 +459,17 @@ export class WorkRouter {
 		this.reconciliations.set(workId, run);
 		return run;
 	}
+	private resumeQueuedCommand(workId: string, binding: Binding, state: State): void {
+		if (state.atomicQueuedResume !== true || state.isStreaming !== false || !state.queueEpoch ||
+			["completed", "failed", "cancelled"].includes(this.work(workId).status)) return;
+		const input = state.ordered?.find((item) => item.mode === "steer") ?? state.ordered?.[0];
+		if (!input?.clientInputId) return;
+		const command = this.store.getWorkCommand(input.clientInputId);
+		if (!command || command.workId !== workId || command.delivery !== "accepted" || !this.matches(input.text, command)) return;
+		void this.omo.command("resume_queued_input", {
+			sessionId: binding.sessionId, clientInputId: command.id, queueEpoch: state.queueEpoch,
+		}).catch((error) => this.fail(error));
+	}
 	private async readEvidence(workId: string): Promise<void> {
 		const work = this.work(workId);
 		const binding = await this.ensure(work);
@@ -401,12 +478,24 @@ export class WorkRouter {
 			this.omo.command<State>("get_state", { sessionId: binding.sessionId }),
 		]);
 		if (!this.current(workId, binding)) return;
+		for (const entry of entries) {
+			if (entry.type === "custom" && (entry.customType === "zgw.native_permission_asked" || entry.customType === "zgw.native_permission_replied")) {
+				this.store.recordNativePermissionEvidence(binding.owner,
+					entry.customType === "zgw.native_permission_asked" ? "asked" : "replied", entry.data);
+			}
+		}
 		const evidence = [...queue(state), ...entries.filter((e) => e.type === "message" && e.message?.role === "user").map((e) => messageText(e.message?.content))];
 		for (const command of this.store.listWorkCommands(workId)) {
 			if (["pending", "sending", "unknown"].includes(command.delivery) && evidence.some((value) => this.matches(value, command))) this.store.setWorkCommandDelivery(command.id, "accepted", { disposition: "command_envelope" });
 		}
+		this.resumeQueuedCommand(workId, binding, state);
 		for (const entry of entries) {
-			if (entry.type === "custom" && entry.customType === "zgw.work_report") this.report(work, entry, entry.id);
+			if (entry.type !== "custom" || entry.customType !== "zgw.work_report") continue;
+			try {
+				this.report(work, entry, entry.id);
+			} catch (error) {
+				if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;
+			}
 		}
 		const observed = this.work(workId);
 		if (state.isStreaming === true && ["submitted", "running", "unknown"].includes(observed.status)) {
@@ -423,7 +512,8 @@ export class WorkRouter {
 
 	onEvent(event: OmoEvent): boolean {
 		if (!this.ready) return false;
-		const ui = event.type === "extension_ui_request" || event.type === "question_resolved";
+		const ui = event.type === "extension_ui_request" || event.type === "question_resolved" ||
+			(event.type === "extension_event" && (event.name === "zgw.native_permission_asked" || event.name === "zgw.native_permission_replied"));
 		const found = [...this.bindings].find(([, binding]) => binding.sessionId === event.sessionId);
 		if (!found) {
 			if (event.sessionId) {
@@ -460,7 +550,11 @@ export class WorkRouter {
 				this.notify(workId);
 			}
 		}
-		else if (event.type === "agent_settled") void this.reconcile(workId).catch((error) => this.fail(error));
+		else if (event.type === "agent_settled") {
+			void this.reconcile(workId).then(() => {
+				if (this.current(workId, binding)) this.options.onSettled?.(binding.owner);
+			}).catch((error) => this.fail(error));
+		}
 		return true;
 	}
 
