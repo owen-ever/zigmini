@@ -1,0 +1,48 @@
+{
+  "source": ".omo/evidence/work-routing-confirmation-inbox/task-10/android-live/zgw-contract-5qSh3e/sessions/zgw-main.jsonl",
+  "claims": {
+    "answerLogicalCommandCount": 1,
+    "permissionRequestCommandCount": 1,
+    "nativePermissionAskedCount": 1
+  },
+  "commands": [
+    {
+      "eventId": "d000a0e4",
+      "timestamp": "2026-09-30T16:28:26.860Z",
+      "decisionId": "72e47ea4-8a4f-45c5-a764-2ca2869de1e1",
+      "operation": "answer",
+      "submissionId": "ea484517-29f7-4efb-9726-16691c824c4f"
+    },
+    {
+      "eventId": "279c9fa2",
+      "timestamp": "2026-09-30T16:28:26.883Z",
+      "decisionId": "6f6ffcb2-66dc-4141-9853-49e9443529a6",
+      "operation": "request_permission",
+      "submissionId": "17c8e83c-e664-4ef5-9012-8e80eb28714f"
+    }
+  ],
+  "permissionAsked": [
+    {
+      "eventId": "6f2b381d",
+      "timestamp": "2026-09-30T16:28:26.886Z",
+      "requestId": "permission-1",
+      "correlationId": "0e73209b-893c-4047-9b8f-3b358c89bb44",
+      "sessionId": "01a0f325-1f75-7ad8-b5ac-9eebf3fb0dc4",
+      "permission": "edit",
+      "patterns": [
+        "permission-17c8e83c-e664-4ef5-9012-8e80eb28714f.txt"
+      ]
+    }
+  ],
+  "permissionReplied": [
+    {
+      "eventId": "b44b81f5",
+      "timestamp": "2026-09-30T16:28:28.538Z",
+      "requestId": "permission-1",
+      "correlationId": "0e73209b-893c-4047-9b8f-3b358c89bb44",
+      "reply": "reject",
+      "source": "system"
+    }
+  ],
+  "interpretation": "The answer command was natively admitted once. The permission request produced a distinct real native request. Its system reject is not claimed as user approval, delivery, or execution."
+}
