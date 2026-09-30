@@ -74,6 +74,13 @@ class MainActivity : ComponentActivity() {
             pttCancel = model::cancelRecording,
             dismissNotice = model::dismissNotice,
             loadOlder = model::loadOlder,
+            setInboxOpen = model::setInboxOpen,
+            submitDecision = model::submitDecision,
+            confirmLatest = model::confirmLatest,
+            loadMoreDecisions = model::loadMoreDecisions,
+            reloadDecisions = model::reloadDecisions,
+            openOriginal = model::openOriginal,
+            focusHandled = model::focusHandled,
         )
         setContent {
             ZigTheme {

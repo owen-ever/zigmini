@@ -1,0 +1,504 @@
+package dev.zigmini.core
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
+
+/** Inbox page size (`GET /api/decisions?limit=50`). */
+const val INBOX_PAGE = 50
+
+private val UNRESOLVED = setOf("pending", "submitted", "needs_review")
+private val FINISHED_WORK = setOf("completed", "failed", "cancelled")
+
+/** The work a decision belongs to (gateway src/protocol.ts `DecisionInfo.work`). */
+@Serializable
+data class DecisionWork(val id: String, val title: String = "", val status: String = "unknown", val statusReason: String? = null) {
+    /** completed, failed or cancelled work takes no more answers. */
+    val finished: Boolean get() = status in FINISHED_WORK
+}
+
+/** Server-wide counts of unresolved decisions (`DecisionCountersInfo`), not just the loaded page. */
+@Serializable
+data class DecisionCounters(val pending: Int = 0, val submitted: Int = 0, val needsReview: Int = 0, val unresolved: Int = 0, val required: Int = 0) {
+    /** The header badge: what still needs the user. 전달 중 (submitted) waits on the gateway, not on them. */
+    val badge: Int get() = pending + needsReview
+}
+
+/** A durable user decision as `GET /api/decisions` and `decision.updated` carry it (gateway `DecisionInfo`). */
+@Serializable
+data class DecisionInfo(
+    val id: String,
+    val revision: Int,
+    val ownerConv: String = MAIN_CONV,
+    val scope: String = "",
+    val workId: String? = null,
+    val sourceRequestId: String = "",
+    val legacyActionId: String? = null,
+    val method: String = "unknown",
+    val permission: Boolean = false,
+    val required: Boolean = true,
+    /** The original card: `{title, detail, options, questions}`. */
+    val payload: JsonElement = JsonNull,
+    /** live | expired | closed | unknown: the engine's wait, not the decision's lifetime. */
+    val bindingState: String = "unknown",
+    val deadlineAt: Long? = null,
+    /** pending | submitted | delivered | needs_review | closed. */
+    val status: String = "pending",
+    val submissionId: String? = null,
+    val submissionMode: String? = null,
+    val answer: JsonElement = JsonNull,
+    val answerRoute: String? = null,
+    val supersededBy: String? = null,
+    val reason: String? = null,
+    val createdAt: String = "",
+    val updatedAt: String = "",
+    val work: DecisionWork? = null,
+    /** What the gateway takes now: answer | resume | request_permission | recheck. */
+    val allowedActions: List<String> = emptyList(),
+) {
+    /** pending, submitted and needs_review are listed; delivered and closed remain only in the conversation history. */
+    val unresolved: Boolean get() = status in UNRESOLVED
+
+    /** The chat card this decision was shown as (the `action.request` actionId). */
+    val originalActionId: String get() = legacyActionId ?: "$scope::$sourceRequestId"
+}
+
+/** One keyset page of `GET /api/decisions`. */
+@Serializable
+data class DecisionsPage(val decisions: List<DecisionInfo> = emptyList(), val counters: DecisionCounters = DecisionCounters(), val nextCursor: String? = null)
+
+/** `decision.updated` data. */
+@Serializable
+data class DecisionUpdate(val decision: DecisionInfo, val counters: DecisionCounters? = null)
+
+private fun decisionOf(o: JsonObject): DecisionInfo? = runCatching { GatewayJson.decodeFromJsonElement(DecisionInfo.serializer(), o) }.getOrNull()
+
+/** The update a `decision.updated` envelope carries; null for any other frame or malformed data. */
+fun Envelope.decisionUpdate(): DecisionUpdate? =
+    if (type != "decision.updated") null else runCatching { GatewayJson.decodeFromJsonElement(DecisionUpdate.serializer(), data) }.getOrNull()
+
+/** The latest decision a socket `error` for a card answer carries (`{message, actionId, decision}`), if any. */
+fun Envelope.errorDecision(): DecisionInfo? = (obj["decision"] as? JsonObject)?.let(::decisionOf)
+
+/** The decision as its chat card's request, so the inbox shows and answers it with the same controls. */
+fun DecisionInfo.asActionRequest(): ActionRequest {
+    val p = payload as? JsonObject ?: JsonObject(emptyMap())
+    val questions = (p["questions"] as? JsonArray)
+        ?.let { runCatching { GatewayJson.decodeFromJsonElement(ListSerializer(Question.serializer()), it) }.getOrNull() }
+    return ActionRequest(
+        actionId = originalActionId,
+        conv = ownerConv,
+        method = method,
+        permission = permission,
+        title = p.str("title").orEmpty(),
+        detail = p.str("detail").orEmpty(),
+        options = (p["options"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty(),
+        questions = questions.orEmpty(),
+        deadlineAt = deadlineAt,
+    )
+}
+
+/** What the inbox offers for a decision now. */
+enum class DecisionKind { Live, Resume, Permission, Recheck, Submitted, Terminal }
+
+/** [mode] is the primary request; [recheck] adds 현재 상황 확인 beside it. */
+data class DecisionView(val kind: DecisionKind, val mode: String?, val recheck: Boolean) {
+    /** live and resume take an answer; the other kinds send a control request or nothing. */
+    val form: Boolean get() = kind == DecisionKind.Live || kind == DecisionKind.Resume
+}
+
+/**
+ * From the gateway's allowedActions: a live request is answered, an expired ordinary question is answered and continued,
+ * an expired permission may only ask for a fresh approval (an old approval is never offered again), a stale or unknown one
+ * asks the current owner to recheck, and finished work shows only the original and its history.
+ */
+fun DecisionInfo.view(): DecisionView {
+    val kind = when {
+        status == "submitted" -> DecisionKind.Submitted
+        "answer" in allowedActions && (!permission || bindingState == "live") -> DecisionKind.Live
+        "resume" in allowedActions && !permission -> DecisionKind.Resume
+        "request_permission" in allowedActions && permission -> DecisionKind.Permission
+        "recheck" in allowedActions -> DecisionKind.Recheck
+        else -> DecisionKind.Terminal
+    }
+    val mode = when (kind) {
+        DecisionKind.Live -> "answer"
+        DecisionKind.Resume -> "resume"
+        DecisionKind.Permission -> "request_permission"
+        DecisionKind.Recheck -> "recheck"
+        DecisionKind.Submitted, DecisionKind.Terminal -> null
+    }
+    return DecisionView(kind, mode, recheck = mode != null && kind != DecisionKind.Recheck && "recheck" in allowedActions)
+}
+
+/** An answer body (gateway `DecisionResponse`, plus the live-only deferral older cards send). */
+sealed interface DecisionResponse {
+    data class Value(val value: String) : DecisionResponse
+    data class Confirmed(val confirmed: Boolean) : DecisionResponse
+    data class Answers(val answers: Map<String, QuestionAnswer>, val comment: String? = null) : DecisionResponse
+
+    /** `{cancelled: true}`: the live request was put off without an answer; the decision stays open. */
+    data object Deferred : DecisionResponse
+}
+
+/** The durable answer represented by a chat-card submission. */
+fun ActionAnswer.toDecisionResponse(): DecisionResponse = when (this) {
+    is ActionAnswer.Value -> DecisionResponse.Value(value)
+    is ActionAnswer.Confirm -> DecisionResponse.Confirmed(confirmed)
+    is ActionAnswer.Cancel -> DecisionResponse.Deferred
+    is ActionAnswer.Questions -> DecisionResponse.Answers(answers, comment.takeIf { it.isNotBlank() })
+}
+
+fun DecisionResponse.toJson(): JsonObject = when (this) {
+    is DecisionResponse.Value -> buildJsonObject { put("value", value) }
+    is DecisionResponse.Confirmed -> buildJsonObject { put("confirmed", confirmed) }
+    is DecisionResponse.Answers -> buildJsonObject {
+        put("answers", buildJsonObject {
+            for ((id, a) in answers) {
+                put(id, buildJsonObject {
+                    put("selected", buildJsonArray { a.selected.forEach { add(JsonPrimitive(it)) } })
+                    a.text?.let { put("text", it) }
+                })
+            }
+        })
+        comment?.let { put("comment", it) }
+    }
+    DecisionResponse.Deferred -> buildJsonObject { put("cancelled", true) }
+}
+
+/** Reads an answer the gateway recorded (`DecisionInfo.answer`) back; null when there is none. */
+fun responseOf(answer: JsonElement): DecisionResponse? {
+    val o = answer as? JsonObject ?: return null
+    return when {
+        o.bool("cancelled") == true -> DecisionResponse.Deferred
+        o["value"] is JsonPrimitive -> o.str("value")?.let { DecisionResponse.Value(it) }
+        o["confirmed"] is JsonPrimitive -> o.bool("confirmed")?.let { DecisionResponse.Confirmed(it) }
+        o["answers"] is JsonObject -> DecisionResponse.Answers(
+            o.obj("answers").mapValues { (_, v) ->
+                val a = v as? JsonObject ?: JsonObject(emptyMap())
+                QuestionAnswer((a["selected"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty(), a.str("text"))
+            },
+            o.str("comment"),
+        )
+        else -> null
+    }
+}
+
+/**
+ * Whether the gateway takes [response] for this card (mirrors gateway store.ts completeDecisionAnswer), so the inbox
+ * never sends an answer that can only be rejected: every required question needs a choice or text.
+ */
+fun ActionRequest.accepts(response: DecisionResponse): Boolean = when (response) {
+    is DecisionResponse.Value -> when (method) {
+        "select" -> response.value in options
+        "input", "editor" -> true
+        else -> false
+    }
+    is DecisionResponse.Confirmed -> method == "confirm"
+    is DecisionResponse.Answers -> method == "question" && questions.isNotEmpty() &&
+        response.answers.keys.all { id -> questions.any { it.id == id } } &&
+        questions.all { q ->
+            val a = response.answers[q.id]
+            when {
+                a == null -> !q.required
+                a.selected.toSet().size != a.selected.size -> false
+                !q.multiSelect && a.selected.size > 1 -> false
+                a.selected.any { label -> q.options.none { it.label == label } } -> false
+                else -> !q.required || a.selected.isNotEmpty() || !a.text.isNullOrBlank()
+            }
+        }
+    DecisionResponse.Deferred -> false
+}
+
+/** `POST /api/decisions/:id/answer` body: the revision the user saw, an idempotency id and the mode. */
+data class DecisionAnswerRequest(val expectedRevision: Int, val submissionId: String, val mode: String, val response: DecisionResponse? = null) {
+    fun toJson(): String = buildJsonObject {
+        put("expectedRevision", expectedRevision)
+        put("submissionId", submissionId)
+        put("mode", mode)
+        response?.let { put("response", it.toJson()) }
+    }.toString()
+}
+
+/** How the gateway took an answer. A transport failure is not a result: then nobody knows whether it was applied. */
+sealed interface DecisionAnswerResult {
+    /** Accepted, or an identical retry of an accepted submission: the latest decision. */
+    data class Accepted(val decision: DecisionInfo) : DecisionAnswerResult
+
+    /** 409: answered elsewhere first, changed, or a stale revision; [latest] is the current decision. */
+    data class Conflict(val error: String?, val latest: DecisionInfo?) : DecisionAnswerResult
+
+    /** 400: the body does not fit this decision's method or mode. */
+    data class Rejected(val error: String?, val latest: DecisionInfo?) : DecisionAnswerResult
+
+    /** 404: the gateway no longer knows the decision. */
+    data class Gone(val error: String?) : DecisionAnswerResult
+
+    /** Anything else (503 decision_unavailable, 401, ...): the same request may be sent again. */
+    data class Unavailable(val status: Int, val error: String?) : DecisionAnswerResult
+}
+
+fun interpretAnswer(status: Int, body: JsonObject): DecisionAnswerResult {
+    val error = body.str("error")
+    val latest = (body["decision"] as? JsonObject)?.let(::decisionOf)
+    return when (status) {
+        in 200..299 -> decisionOf(body)?.let { DecisionAnswerResult.Accepted(it) } ?: DecisionAnswerResult.Unavailable(status, error ?: "invalid_body")
+        409 -> DecisionAnswerResult.Conflict(error, latest)
+        400 -> DecisionAnswerResult.Rejected(error, latest)
+        404 -> DecisionAnswerResult.Gone(error)
+        else -> DecisionAnswerResult.Unavailable(status, error)
+    }
+}
+
+enum class SubmitVia { Socket, Http }
+
+/** The request last built for a decision; an identical retry reuses its submission id. */
+data class DecisionDraft(val revision: Int, val mode: String, val response: DecisionResponse?, val submissionId: String)
+
+/** Why the last answer for a decision did not settle; shown on its inbox item. */
+sealed interface DecisionFailure {
+    /** No reply from the gateway: whether it took the answer is unknown. */
+    data object NoReply : DecisionFailure
+    data class Unavailable(val status: Int, val error: String?) : DecisionFailure
+    data class Rejected(val error: String?) : DecisionFailure
+}
+
+/** What a chat card may do: answer a live request itself, wait on its submission, or point to the inbox. */
+sealed interface CardGate {
+    data object Open : CardGate
+    data object Busy : CardGate
+    data class Elsewhere(val kind: DecisionKind) : CardGate
+}
+
+/**
+ * The inbox: every unresolved decision the gateway reported, independent of the loaded chat page.
+ * Pure state; the view model feeds it pages, `decision.updated` events and answer results.
+ */
+data class InboxState(
+    val items: Map<String, DecisionInfo> = emptyMap(),
+    /** Highest revision seen per decision, resolved ones included, so late copies never bring an item back. */
+    val revisions: Map<String, Int> = emptyMap(),
+    val counters: DecisionCounters? = null,
+    val nextCursor: String? = null,
+    val loaded: Boolean = false,
+    /** One submission slot per decision: its id, or `action:<actionId>` for a chat card whose decision is not loaded. */
+    val inflight: Map<String, SubmitVia> = emptyMap(),
+    /** Rendered action id -> submission slot, retained even when a page reset unloads the decision item. */
+    val inflightActions: Map<String, String> = emptyMap(),
+    val drafts: Map<String, DecisionDraft> = emptyMap(),
+    /** Drafts that lost a 409, kept for reference only until the user reconfirms against the latest decision. */
+    val references: Map<String, DecisionDraft> = emptyMap(),
+    val failures: Map<String, DecisionFailure> = emptyMap(),
+    /** Decision revision whose contents the still-rendered chat card actually shows. */
+    val displayedRevisions: Map<String, Int> = emptyMap(),
+    /** Decisions an event changed since a snapshot was requested; null while none is on its way. */
+    val touched: Set<String>? = null,
+) {
+    val badge: Int get() = counters?.badge ?: 0
+
+    /** Server order: (createdAt, id) descending, the keyset the cursor pages on. */
+    val sorted: List<DecisionInfo>
+        get() = items.values.sortedWith(compareByDescending<DecisionInfo> { it.createdAt }.thenByDescending { it.id })
+
+    /** Applies [decision] only when it is newer than any revision seen; delivered and closed ones leave the list. */
+    fun applyDecision(decision: DecisionInfo): InboxState {
+        if (decision.revision <= (revisions[decision.id] ?: 0)) return this
+        return place(decision).copy(touched = touched?.plus(decision.id))
+    }
+
+    /**
+     * A `decision.updated` event: also the receipt of a socket answer. Same-revision events still carry authoritative
+     * counters after an HTTP response installed the decision first; strictly older decisions and their counters are ignored.
+     */
+    fun applyUpdate(update: DecisionUpdate): InboxState {
+        val seen = revisions[update.decision.id] ?: 0
+        if (update.decision.revision < seen) return this
+        val next = if (update.decision.revision == seen) this else applyDecision(update.decision)
+        val touchedNext = next.copy(touched = next.touched?.plus(update.decision.id))
+        return touchedNext.endSocketSubmit(update.decision).copy(counters = update.counters ?: touchedNext.counters)
+    }
+
+    /** A first page was asked for; events from now on may be newer than it. */
+    fun snapshotRequested(): InboxState = copy(touched = emptySet())
+
+    /**
+     * A page from the gateway. [reset] (the first page after (re)connect or open) replaces the list; otherwise it appends.
+     * A decision seen at a newer revision keeps the newer copy, and one an event changed after the request stays even if
+     * the snapshot misses it; the page's counters are then older than ours and are not taken.
+     */
+    fun withPage(page: DecisionsPage, reset: Boolean): InboxState {
+        var next = if (reset) copy(items = emptyMap()) else this
+        var stale = false
+        for (d in page.decisions) {
+            if (d.revision < (revisions[d.id] ?: 0)) {
+                stale = true
+                items[d.id]?.let { local -> next = next.copy(items = next.items + (d.id to local)) }
+            } else {
+                next = next.place(d)
+            }
+        }
+        if (reset) {
+            for (id in touched.orEmpty()) {
+                if (page.decisions.none { it.id == id }) {
+                    stale = true
+                    items[id]?.let { local -> next = next.copy(items = next.items + (id to local)) }
+                }
+            }
+            val ids = next.items.keys
+            next = next.copy(
+                drafts = next.drafts.filterKeys { it in ids || it in next.inflight },
+                references = next.references.filterKeys { it in ids },
+                failures = next.failures.filterKeys { it in ids },
+                touched = null,
+            )
+        }
+        return next.copy(counters = if (stale && counters != null) counters else page.counters, nextCursor = page.nextCursor, loaded = true)
+    }
+
+    private fun place(d: DecisionInfo): InboxState {
+        val seen = revisions + (d.id to d.revision)
+        return if (d.unresolved) copy(items = items + (d.id to d), revisions = seen, failures = failures - d.id)
+        else copy(items = items - d.id, revisions = seen, drafts = drafts - d.id, references = references - d.id, failures = failures - d.id)
+    }
+
+    fun decisionForAction(actionId: String): DecisionInfo? =
+        items.values.firstOrNull { it.legacyActionId == actionId || "${it.scope}::${it.sourceRequestId}" == actionId }
+
+    /**
+     * Binds each rendered chat card to the decision contents it matches. A later decision revision never rewrites this
+     * binding: the old card must point to the inbox instead of submitting its old controls with a new revision.
+     */
+    fun bindDisplayedCards(cards: List<ActionRequest>): InboxState {
+        var bindings = displayedRevisions
+        for (card in cards) {
+            if (card.actionId in bindings) continue
+            val decision = decisionForAction(card.actionId) ?: continue
+            if (card.sameContents(decision.asActionRequest())) bindings = bindings + (card.actionId to decision.revision)
+        }
+        return if (bindings === displayedRevisions) this else copy(displayedRevisions = bindings)
+    }
+
+    fun isSubmitting(decision: DecisionInfo): Boolean =
+        decision.id in inflight ||
+            "action:${decision.originalActionId}" in inflight ||
+            decision.originalActionId in inflightActions
+
+    /** Takes the decision's one submission slot (the card's, when its decision is not loaded); null while one is in flight. */
+    fun begin(decision: DecisionInfo?, actionId: String, via: SubmitVia): InboxState? {
+        if (actionId in inflightActions || "action:$actionId" in inflight || (decision != null && isSubmitting(decision))) return null
+        val key = decision?.id ?: "action:$actionId"
+        return copy(
+            inflight = inflight + (key to via),
+            inflightActions = inflightActions + (actionId to key),
+            failures = if (decision == null) failures else failures - decision.id,
+        )
+    }
+
+    /** After a reconnect a socket answer's outcome shows in the fresh snapshot; HTTP answers settle on their own. */
+    fun dropSocketSubmissions(): InboxState {
+        val kept = inflight.filterValues { it != SubmitVia.Socket }
+        return copy(inflight = kept, inflightActions = inflightActions.filterValues { it in kept })
+    }
+
+    /** A newer decision is the receipt of a socket answer for it. */
+    fun endSocketSubmit(decision: DecisionInfo): InboxState =
+        clearSlots(
+            setOfNotNull(decision.id, "action:${decision.originalActionId}", inflightActions[decision.originalActionId]),
+            SubmitVia.Socket,
+        )
+
+    /** A socket error or resolution for card [actionId] frees its slot; [latest], when the gateway sent it, replaces ours. */
+    fun releaseAction(actionId: String, latest: DecisionInfo?): InboxState {
+        val keys = setOfNotNull("action:$actionId", decisionForAction(actionId)?.id, inflightActions[actionId])
+        val freed = clearSlots(keys, SubmitVia.Socket)
+        return if (latest == null) freed else freed.applyDecision(latest)
+    }
+
+    /** A socket 409 follows the same lost-draft/reference contract as an HTTP 409. */
+    fun conflictAction(actionId: String, latest: DecisionInfo?): InboxState {
+        val decisionId = decisionForAction(actionId)?.id
+            ?: latest?.takeIf { it.originalActionId == actionId }?.id
+            ?: return releaseAction(actionId, latest)
+        val freed = clearSlots(setOfNotNull(decisionId, "action:$actionId", inflightActions[actionId]), SubmitVia.Socket)
+        return freed.conflict(decisionId, latest)
+    }
+
+    /** The chat card answers only a live request nobody is submitting; everything else is handled in the inbox. */
+    fun cardGate(actionId: String): CardGate {
+        if (actionId in inflightActions || "action:$actionId" in inflight) return CardGate.Busy
+        val decision = decisionForAction(actionId) ?: return CardGate.Open
+        if (isSubmitting(decision)) return CardGate.Busy
+        val kind = decision.view().kind
+        val displayed = displayedRevisions[actionId]
+        return if (kind == DecisionKind.Live && decision.id !in references && displayed == decision.revision) {
+            CardGate.Open
+        } else {
+            CardGate.Elsewhere(kind)
+        }
+    }
+
+    /** An identical retry (same revision, mode and response) reuses its submission id, so the gateway dedupes it. */
+    fun requestFor(decision: DecisionInfo, mode: String, response: DecisionResponse?, newId: () -> String): DecisionAnswerRequest {
+        val reused = drafts[decision.id]
+            ?.takeIf { it.revision == decision.revision && it.mode == mode && it.response == response }
+            ?.submissionId
+        return DecisionAnswerRequest(decision.revision, reused ?: newId(), mode, response)
+    }
+
+    fun remember(decisionId: String, request: DecisionAnswerRequest): InboxState =
+        copy(drafts = drafts + (decisionId to DecisionDraft(request.expectedRevision, request.mode, request.response, request.submissionId)))
+
+    /** Settles an HTTP answer: frees the slot and applies the gateway's reply; null is no reply (outcome unknown). */
+    fun settle(decisionId: String, result: DecisionAnswerResult?): InboxState {
+        val freed = clearSlots(setOf(decisionId))
+        return when (result) {
+            is DecisionAnswerResult.Accepted -> freed.applyDecision(result.decision)
+            is DecisionAnswerResult.Conflict -> freed.conflict(decisionId, result.latest)
+            is DecisionAnswerResult.Rejected -> {
+                val latest = if (result.latest == null) freed else freed.applyDecision(result.latest)
+                latest.copy(drafts = latest.drafts - decisionId).fail(decisionId, DecisionFailure.Rejected(result.error))
+            }
+            is DecisionAnswerResult.Gone -> freed.forget(decisionId)
+            is DecisionAnswerResult.Unavailable -> freed.fail(decisionId, DecisionFailure.Unavailable(result.status, result.error))
+            null -> freed.fail(decisionId, DecisionFailure.NoReply)
+        }
+    }
+
+    /** A lost submission: its draft becomes a read-only reference and the latest decision must be answered afresh. */
+    fun conflict(decisionId: String, latest: DecisionInfo?): InboxState {
+        val draft = drafts[decisionId]
+        val next = copy(drafts = drafts - decisionId).let { if (latest == null) it else it.applyDecision(latest) }
+        return if (draft != null && decisionId in next.items) next.copy(references = next.references + (decisionId to draft)) else next
+    }
+
+    /** The user has looked at the latest decision; it may be answered again. */
+    fun confirmLatest(decisionId: String): InboxState = copy(references = references - decisionId)
+
+    fun forget(decisionId: String): InboxState =
+        copy(items = items - decisionId, drafts = drafts - decisionId, references = references - decisionId, failures = failures - decisionId)
+
+    private fun fail(decisionId: String, failure: DecisionFailure): InboxState =
+        if (decisionId in items) copy(failures = failures + (decisionId to failure)) else this
+
+    private fun clearSlots(keys: Set<String>, via: SubmitVia? = null): InboxState {
+        val kept = inflight.filterNot { (key, value) -> key in keys && (via == null || value == via) }
+        val removed = inflight.keys - kept.keys
+        return copy(inflight = kept, inflightActions = inflightActions.filterValues { it !in removed })
+    }
+}
+
+private fun ActionRequest.sameContents(other: ActionRequest): Boolean =
+    method == other.method &&
+        permission == other.permission &&
+        title == other.title &&
+        detail == other.detail &&
+        options == other.options &&
+        questions == other.questions
