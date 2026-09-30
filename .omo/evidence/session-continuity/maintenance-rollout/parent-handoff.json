@@ -1,0 +1,168 @@
+{
+  "outcome": "complete",
+  "writerTaskId": "st_01a0f468",
+  "worktree": "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance",
+  "branch": "fix/session-continuity-maintenance",
+  "head": "e71abd39a82d814ac1c1ce41bca11d762cf12afe",
+  "requiredBaseAncestor": true,
+  "implemented": {
+    "requesterTransport": [
+      "stable authenticated requester identity",
+      "owner recovery before transport resume",
+      "exact retained private UI replay",
+      "one large accepted frame outside bounded later-frame backlog",
+      "explicit requester-loss tombstone",
+      "duplicate UI response suppression",
+      "unique command IDs across client instances"
+    ],
+    "maintenance": [
+      "durable gateway admission owner",
+      "bridge transport and mutating-RPC fence",
+      "positive native registry/readiness/idle check",
+      "generation-bound native-child restart",
+      "uncertain restart/release hold preservation",
+      "guarded checker accept/nightly/rollback transaction"
+    ],
+    "mainOnlyAdaptation": true,
+    "wrapper": {
+      "modelControlLoadsContinuityControl": true,
+      "bridgeLoadsWrapperOnce": true,
+      "legacyInteractiveAbsentRoleAccepted": true,
+      "explicitWorkUnknownMalformedNonGatewayRejected": true
+    }
+  },
+  "changedFiles": [
+    "host/omo-bridge/bridge.ts",
+    "host/omo-bridge/continuity-control.ts",
+    "host/omo-bridge/model-control.ts",
+    "host/omo-bridge/maintenance.ts",
+    "host/omo-check/check.ts",
+    "src/hub.ts",
+    "src/main.ts",
+    "src/maintenance.ts",
+    "src/omo/client.ts",
+    "test/unit/continuity.test.ts",
+    "test/unit/maintenance.test.ts",
+    "test/unit/omo-check-maintenance.test.ts",
+    "test/contract/bridge-continuity.contract.test.ts",
+    "test/contract/maintenance-guard.contract.test.ts",
+    "test/fixtures/bridge-native.ts",
+    "test/fixtures/maintenance-native.ts",
+    ".omo/evidence/session-continuity/maintenance-rollout/provenance.md",
+    ".omo/evidence/session-continuity/maintenance-rollout/verification.md",
+    ".omo/evidence/session-continuity/maintenance-rollout/manual-installed-5.0.1-proof.ts",
+    ".omo/evidence/session-continuity/maintenance-rollout/manual-result.json",
+    ".omo/evidence/session-continuity/maintenance-rollout/gateway.build.js",
+    ".omo/evidence/session-continuity/maintenance-rollout/bridge.build.js",
+    ".omo/evidence/session-continuity/maintenance-rollout/checker.build.js",
+    ".omo/evidence/session-continuity/maintenance-rollout/parent-handoff.json"
+  ],
+  "commands": [
+    {
+      "command": "bun install --frozen-lockfile",
+      "result": "exit 0; installed declared worktree-local dev tools"
+    },
+    {
+      "command": "bun run typecheck",
+      "result": "exit 0"
+    },
+    {
+      "command": "bun test test/unit",
+      "result": "exit 0; 137 pass, 0 fail, 485 expect()"
+    },
+    {
+      "command": "bun test test/contract/maintenance-guard.contract.test.ts",
+      "result": "exit 0; 1 pass, 0 fail, 13 expect()"
+    },
+    {
+      "command": "bun test test/contract",
+      "handle": "bash_59",
+      "result": "exit 0; 35 pass, 0 fail, 135 expect(); 7 files; 67.46s"
+    },
+    {
+      "command": "bun build src/main.ts --target=bun --outfile .omo/evidence/session-continuity/maintenance-rollout/gateway.build.js",
+      "result": "exit 0; 16 modules; 123.28 KB"
+    },
+    {
+      "command": "bun build host/omo-bridge/bridge.ts --target=bun --outfile .omo/evidence/session-continuity/maintenance-rollout/bridge.build.js",
+      "result": "exit 0; 3 modules; 25.00 KB"
+    },
+    {
+      "command": "bun build host/omo-check/check.ts --target=bun --outfile .omo/evidence/session-continuity/maintenance-rollout/checker.build.js",
+      "result": "exit 0; 2 modules; 15.33 KB"
+    },
+    {
+      "command": "ZGW_OMO_BIN=redacted/.zigmini-gateway/omo/5.0.1/node_modules/.bin/omo bun .omo/evidence/session-continuity/maintenance-rollout/manual-installed-5.0.1-proof.ts",
+      "handle": "bash_86",
+      "result": "exit 0; idle acquire/cancel, fenced restart, durable UUID/path, old PID gone, refusal before admission, one fresh input, gateway reconnect, one retained private-question effect"
+    },
+    {
+      "command": "git diff --check",
+      "result": "exit 0"
+    }
+  ],
+  "manualResult": {
+    "runtime": "omo 5.0.1 (engine: senpi 2026.9.27)",
+    "durableSessionId": "01a0f477-a757-7582-98ad-57f00fdc99f6",
+    "oldNativePid": 93632,
+    "oldNativePidGone": true,
+    "idleAcquireCancelled": true,
+    "refusedBeforeNativeAdmission": true,
+    "freshPostReleaseInputs": 1,
+    "gatewayReconnect": true,
+    "privateQuestionId": "2a395250-98c8-4ba0-be85-fa5eabb110fb",
+    "explicitQuestionEffects": 1
+  },
+  "evidencePaths": [
+    ".omo/evidence/session-continuity/maintenance-rollout/provenance.md",
+    ".omo/evidence/session-continuity/maintenance-rollout/verification.md",
+    ".omo/evidence/session-continuity/maintenance-rollout/manual-installed-5.0.1-proof.ts",
+    ".omo/evidence/session-continuity/maintenance-rollout/manual-result.json",
+    ".omo/evidence/session-continuity/maintenance-rollout/gateway.build.js",
+    ".omo/evidence/session-continuity/maintenance-rollout/bridge.build.js",
+    ".omo/evidence/session-continuity/maintenance-rollout/checker.build.js",
+    ".omo/evidence/session-continuity/maintenance-rollout/parent-handoff.json"
+  ],
+  "sourceHashes": {
+    "host/omo-bridge/bridge.ts": "c66cc66c21d5a1dfbe0d229e80708eb1c91aa3fb1a16182136169fa4b8428d22",
+    "host/omo-bridge/continuity-control.ts": "e3337ac45197e1573650b1d3b11790e52ff87e7cbc451a13f6a5a4d49147c255",
+    "host/omo-bridge/model-control.ts": "0df64910b0be14499c8e618fd81473e6a1a19fe1bdc592f9f0ecbc5fba9c557e",
+    "host/omo-bridge/maintenance.ts": "c321e878426662523028a732953972c1c00a8758041598aca9f8864c7a5c1093",
+    "host/omo-check/check.ts": "8ee1d203f43289e4f8dcc5df02b2cb0be533d528e6a0527d5957080827ab359c",
+    "src/hub.ts": "f0822ca9c969d46f965baf2deb614f64270c04b9c68fa6bf7d8d28c7a42f8ebf",
+    "src/main.ts": "8fbf54a49293df2830869b4b366ca63356b68feb4d2bddbf143ca36998c71775",
+    "src/maintenance.ts": "e57c0c7939757cec124e728aef511fccadab5d99059779b860aac25a2762a118",
+    "src/omo/client.ts": "7cfe08f83bda96289bf8c38d87a0f6e52f6fac2b8dd1e5abbc1482e410b7788a",
+    "test/unit/continuity.test.ts": "b2202c59bba9c510dae0f18208973a2358b6444b9b4eea29ed48ac7459463656",
+    "test/unit/maintenance.test.ts": "c983f68e01180b6d11ddaae19c8a7048910ed431fc7f17f4c168c274c7a37e56",
+    "test/unit/omo-check-maintenance.test.ts": "8dc34ef86afe281c1387c9b6c62d5c01df9f8d6f18451bc3effa0b19e4054806",
+    "test/contract/bridge-continuity.contract.test.ts": "fccb2e00d0dbc6b90086b19f1873f20ba5b4d04b0ee2c91284bff79575d8092a",
+    "test/contract/maintenance-guard.contract.test.ts": "b878746ec1b90757fd8df6708f9c1770d35afa03fa46d0d713d38e49271ecd50",
+    "test/fixtures/bridge-native.ts": "85776ccc68270ef5647e8e07140014ee2ccff4eefb72ff1a8fc419ae5f4ba29f",
+    "test/fixtures/maintenance-native.ts": "1949a9554da89c63328ad1c3f9ebbae6b6702789ed702a277def25d9376bf4d3",
+    "manualProof": "de2a8d90ea514b7eaf91cb1bdbe45cd7af0e7fc4043884a4c44d8a30b07487bc"
+  },
+  "sourceProvenance": {
+    "transport": [
+      "440db74",
+      "10236fa"
+    ],
+    "maintenance": "fb395f8",
+    "wrapper": "99fa5e88d84d2d8f9c588193db089b3d0688083e",
+    "maintenanceCi": "36783664506 SUCCESS"
+  },
+  "cleanupProof": {
+    "ownedTempRoots": 0,
+    "ownedProcesses": 0,
+    "liveBackgroundHandles": 0,
+    "inspection": "No zgw-contract-* directory and no worktree gateway/bridge/manual/native-fixture process remained."
+  },
+  "remainingLimits": [
+    "No production or native parent reload was performed.",
+    "LSP harness could not resolve the worktree-local typescript-language-server; tsc --noEmit passed.",
+    "Strict no-excuse scan reports inherited findings in pre-existing src/hub.ts and the existing Bun WebSocket header assertion; all newly created TypeScript files pass."
+  ],
+  "noProductionReload": true,
+  "noCommitTagPush": true,
+  "noDeployment": true
+}

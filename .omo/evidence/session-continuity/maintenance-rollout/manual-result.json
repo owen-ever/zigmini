@@ -1,0 +1,22 @@
+{
+  "outcome": "PASS",
+  "writerTaskId": "st_01a0f468",
+  "runtime": "omo 5.0.1 (engine: senpi 2026.9.27)",
+  "sessionPath": "/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-s2ZY0F/gateway/omo-agent/sessions/zgw-main.jsonl",
+  "durableSessionId": "01a0f477-a757-7582-98ad-57f00fdc99f6",
+  "idleAcquireCancelled": true,
+  "restartGenerationChanged": true,
+  "oldNativePid": 93632,
+  "oldNativePidGone": true,
+  "refusedBeforeNativeAdmission": true,
+  "freshPostReleaseInputs": 1,
+  "requesterConnectionPreserved": true,
+  "privateQuestionId": "2a395250-98c8-4ba0-be85-fa5eabb110fb",
+  "explicitQuestionEffects": 1,
+  "gatewayReconnect": true,
+  "productionReloaded": false,
+  "cleanup": {
+    "ownedTempRoots": 0,
+    "ownedProcesses": 0
+  }
+}

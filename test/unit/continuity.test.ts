@@ -73,6 +73,44 @@ function fixture() {
 	return { ready, wake, branch, entries, goalStoreFile };
 }
 
+function registersReadiness(
+	sessionKind: string,
+	sessionContext: Readonly<Record<string, string>>,
+): boolean {
+	let registered = false;
+	continuityControl({
+		sessionKind,
+		sessionContext,
+		on() {},
+		events: {
+			on() {
+				return () => {};
+			},
+		},
+		rpc: {
+			handle(name) {
+				if (name === "zgw.continuity_readiness") registered = true;
+			},
+		},
+	});
+	return registered;
+}
+
+test("only interactive gateway main or legacy absent role registers continuity", () => {
+	expect(registersReadiness("interactive", { zgw_conv: "main", zgw_role: "main" })).toBe(true);
+	expect(registersReadiness("interactive", { zgw_conv: "main" })).toBe(true);
+	const rejectedContexts: Readonly<Record<string, string>>[] = [
+		{ zgw_conv: "main", zgw_role: "work" },
+		{ zgw_conv: "main", zgw_role: "unknown" },
+		{ zgw_conv: "main", zgw_role: "" },
+		{ zgw_role: "main" },
+	];
+	for (const context of rejectedContexts) {
+		expect(registersReadiness("interactive", context)).toBe(false);
+	}
+	expect(registersReadiness("worker", { zgw_conv: "main", zgw_role: "main" })).toBe(false);
+});
+
 test("readiness requires initialized native task evidence and holds every positive wake owner", () => {
 	const f = fixture();
 	expect(f.ready()).toMatchObject({ status: "unknown", reason: "task_registry_uninitialized" });
