@@ -10,6 +10,9 @@ import { freePort, isolatedBridgeEnvironment, startHarness, waitForLine, within 
 
 const ROOT = new URL("../..", import.meta.url).pathname;
 type Probe = { peer: number; commands: Record<string, unknown>[] };
+type WireState = {
+	readonly writes: { readonly peer: number; readonly type: string; readonly id: unknown; readonly bytes: number; readonly writeCalls: number }[];
+};
 async function fixture() {
 	const home = realpathSync(mkdtempSync(join(tmpdir(), "zgw-contract-transport-")));
 	const port = freePort();
@@ -28,12 +31,27 @@ async function fixture() {
 	const clients: OmoClient[] = [];
 	async function stop() {
 		for (const client of clients) client.stop();
+		const nativePidFile = join(home, "native-fixture.pid");
+		const nativePid = existsSync(nativePidFile) ? Number(readFileSync(nativePidFile, "utf8").trim()) : undefined;
 		if (proc.exitCode === null) proc.kill("SIGTERM");
 		await within(proc.exited, "bridge shutdown", 10_000);
-		await within(monitor.drained, "native fixture shutdown", 10_000);
+		let cleanupError: AggregateError | undefined;
+		try {
+			await within(monitor.drained, "native fixture shutdown", 10_000);
+		} catch (error) {
+			if (nativePid !== undefined && nativePid > 1) {
+				try { process.kill(nativePid, "SIGKILL"); }
+				catch (killError) {
+					if (!(killError instanceof Error) || !killError.message.includes("ESRCH")) throw killError;
+				}
+			}
+			await within(monitor.drained, "forced native fixture shutdown", 10_000);
+			cleanupError = new AggregateError([error, new Error(output.join("").slice(-4_000))], "wire fixture cleanup required SIGKILL");
+		}
 		rmSync(home, { recursive: true, force: true });
 		expect(existsSync(home)).toBe(false);
 		console.log(`TRANSPORT_CLEANUP ${JSON.stringify({ home, bridge: proc.pid, exit: proc.exitCode, removed: true })}`);
+		if (cleanupError) throw cleanupError;
 	}
 	try {
 		await monitor.ready;
@@ -160,6 +178,81 @@ test("pending approval capacity fails explicitly instead of evicting one pending
 		for (let index = 0; index <= 1024; index++) await h.control("emit", peer, question(`ui-${index}`));
 		expect(await within(first.disconnected, "explicit capacity failure", 10_000)).toBe("gateway_pending_ui_overflow");
 		expect(first.events).toEqual([]);
+	} finally { await h.stop(); }
+}, 30_000);
+
+test("large native history preserves requester epoch, pending UI and ordered drain", async () => {
+	const h = await fixture();
+	try {
+		const owner = await h.connect(crypto.randomUUID());
+		const before = await owner.client.command<Probe>("probe");
+		const epoch = await owner.client.command<{ epoch: string }>("zgw_transport_info");
+		await owner.client.resumeUi();
+		await h.control("emit", before.peer, question("large-history-private-ui"));
+		await owner.client.command("barrier");
+		expect(owner.events.filter((event) => event.id === "large-history-private-ui")).toHaveLength(1);
+
+		let history: {
+			readonly entries: { readonly type: string; readonly id: string; readonly message: { readonly role: string } }[];
+			readonly leafId: string;
+		};
+		try {
+			history = await owner.client.command<typeof history>("get_entries", { fixtureEntryCount: 5_700, fixtureTextBytes: 2_048 });
+		} catch (error) {
+			console.log(`TRANSPORT_LARGE_HISTORY_RED ${JSON.stringify({
+				reason: await within(owner.disconnected, "large history disconnect reason", 10_000),
+				bridge: h.output.join("").split("\n").filter((line) => line.includes("lost:")).at(-1),
+			})}`);
+			throw error;
+		}
+		expect(history.entries).toHaveLength(5_700);
+		expect(history.entries[0]).toMatchObject({ type: "message", id: "entry-0", message: { role: "user" } });
+		expect(history.leafId).toBe("entry-5699");
+		await owner.client.command("barrier");
+
+		const response = { type: "extension_ui_response", sessionId: "worker-1", id: "large-history-private-ui", value: "Allow once" };
+		owner.client.send(response);
+		owner.client.send(response);
+		const sent = await owner.client.command<Probe>("probe");
+		expect(sent.commands.filter((command) => command.type === "extension_ui_response" &&
+			command.id === "large-history-private-ui")).toHaveLength(1);
+		expect(await owner.client.command<{ epoch: string }>("zgw_transport_info")).toEqual(epoch);
+		const state = await h.control("state") as WireState;
+		const frame = state.writes.find((write) => write.type === "response" && write.id ===
+			sent.commands.find((command) => command.type === "get_entries")?.id);
+		expect(frame?.bytes).toBeGreaterThan(8 * 1024 * 1024);
+		expect(frame?.writeCalls).toBeGreaterThan(1);
+		console.log(`TRANSPORT_LARGE_HISTORY ${JSON.stringify({
+			bytes: frame?.bytes, writeCalls: frame?.writeCalls, entries: history.entries.length,
+			epoch, uiId: response.id, replies: 1,
+		})}`);
+	} finally { await h.stop(); }
+}, 60_000);
+
+test("one accepted large client frame drains before later commands without becoming backlog", async () => {
+	const h = await fixture();
+	try {
+		const owner = await h.connect(crypto.randomUUID());
+		const epoch = await owner.client.command<{ epoch: string }>("zgw_transport_info");
+		const bytes = 9 * 1024 * 1024;
+		expect(await owner.client.command<{ receivedBytes: number }>("large_command", { message: "c".repeat(bytes) }))
+			.toMatchObject({ receivedBytes: bytes });
+		expect(await owner.client.command<{ epoch: string }>("zgw_transport_info")).toEqual(epoch);
+		console.log(`TRANSPORT_LARGE_COMMAND ${JSON.stringify({ bytes, epoch })}`);
+	} finally { await h.stop(); }
+}, 60_000);
+
+test("later client frames still fail explicitly when queued backlog exceeds its bound", async () => {
+	const h = await fixture();
+	try {
+		const owner = await h.connect(crypto.randomUUID());
+		const { peer } = await owner.client.command<Probe>("probe");
+		await h.control("pause", peer);
+		const payload = "q".repeat(1024 * 1024);
+		for (let index = 0; index < 10; index++) owner.client.send({ type: "queued_command", index, payload });
+		expect(await within(owner.disconnected, "queued backlog failure", 10_000)).toBe("gateway_upstream_backpressure");
+		console.log(`TRANSPORT_BACKLOG_BOUND ${JSON.stringify({ laterFrames: 9, payloadBytes: Buffer.byteLength(payload),
+			reason: "gateway_upstream_backpressure" })}`);
 	} finally { await h.stop(); }
 }, 30_000);
 
