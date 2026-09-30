@@ -442,13 +442,19 @@ export class WorkRouter {
 		if (!command || command.id !== data.command_id) throw new RoutingError("report_command_mismatch");
 		const report: WorkReport = { sourceKey: data.report_id, kind: data.kind as WorkUpdateKind, commandSeq: command.seq, summary: data.summary, details: data.details ?? null };
 		const known = this.store.listWorkUpdates(work.id).some((u) => u.sourceKey === report.sourceKey);
+		const before = this.store.recentEvents(work.ownerConv, 1).at(-1)?.seq ?? 0;
 		let update;
 		try {
 			update = this.store.recordWorkUpdate(work.id, report, cursor);
+			if (!known) {
+				for (const event of this.store.eventsAfter(work.ownerConv, before)) {
+					if (event.type === "action.request" || event.type === "action.resolved") this.options.onPublished(event);
+				}
+			}
 		} finally {
 			this.options.onDecisionsChanged?.();
 		}
-		if (!known) this.notify(work.id);
+		if (!known) this.options.onUpdate?.(this.work(work.id));
 		return update;
 	}
 

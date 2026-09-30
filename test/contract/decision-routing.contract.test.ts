@@ -58,6 +58,7 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 	const sockets: InboxSocket[] = [];
 	const trace: Record<string, unknown>[] = [];
 	let gate: string | undefined;
+	let workerGate: string | undefined;
 	let failure: unknown;
 	try {
 		const first = await server.pair();
@@ -158,12 +159,12 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 		const groupFinished = fixtureTurn(server, a, [groupRun.token], groupRun.rpcMark);
 		a.socket.send(JSON.stringify({
 			type: "input.action", conv: "main", data: {
-				actionId: group.legacyActionId,
+				actionId: group.legacyActionId, comment: "from inbox",
 				answers: Object.fromEntries(questions.map((question) => [question.id, { selected: [question.options[0]!.label] }])),
 			},
 		}));
 		await Promise.all([fullA, fullB, groupFinished]);
-		trace.push({ scenario: "real-input-action", decisionId: group.id, partial: "rejected", commentOnly: "rejected", complete: "question_receipt" });
+		trace.push({ scenario: "real-input-action", decisionId: group.id, partial: "rejected", commentOnly: "rejected", completeWithComment: "question_receipt" });
 
 		const deferredRun = await askGroup();
 		const deferred = deferredRun.decision;
@@ -185,9 +186,13 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 			decision.id !== server.ids.permission && decision.status === "pending", mark);
 		const replaced = waitDecision(a, (decision) => decision.id === old.id && decision.status === "closed", mark);
 		const replacedB = waitDecision(b, (decision) => decision.id === old.id && decision.status === "closed");
+		const replacementCard = a.wait((event) => event.type === "action.request" &&
+			(event.data as { decisionId?: string; permission?: boolean; scope?: string }).decisionId !== old.id &&
+			(event.data as { permission?: boolean }).permission === false &&
+			(event.data as { scope?: string }).scope === "conv:main", mark);
 		const recheck = post(first, review, "recheck");
-		const [closed, closedB] = await Promise.all([
-			replaced, replacedB,
+		const [closed, closedB, card] = await Promise.all([
+			replaced, replacedB, replacementCard,
 			recheckPermission.then(async (permission) => {
 				expect((await post(first, permission, "answer", { value: "Allow once" }).send()).status).toBe(200);
 			}),
@@ -198,8 +203,37 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 		expect(closed.answerRoute).toBe(review.answerRoute);
 		expect(closed.supersededBy).toBeString();
 		expect(closedB.supersededBy).toBe(closed.supersededBy);
-		const replacement = await detail(first, closed.supersededBy!);
+		if (closed.supersededBy === null) throw new TypeError("replacement decision missing");
+		const replacement = await detail(first, closed.supersededBy);
 		expect(replacement).toMatchObject({ bindingState: "closed", status: "pending", reason: "report_only", required: true });
+		expect(card.data).toMatchObject({
+			conv: "main", decisionId: replacement.id, createdAt: Date.parse(replacement.createdAt), deadlineAt: null,
+		});
+		const mainSessionId = server.mainSessionId;
+		if (mainSessionId === null) throw new TypeError("main session missing");
+		const entries = await server.harness.omo.command<{ entries: { id: string; type: string; customType?: string; data?: unknown }[] }>(
+			"get_entries", { sessionId: mainSessionId },
+		);
+		const reportEntry = entries.entries.find((entry) => entry.type === "custom" && entry.customType === "zgw.work_report" &&
+			typeof entry.data === "object" && entry.data !== null && "details" in entry.data &&
+			typeof entry.data.details === "object" && entry.data.details !== null &&
+			"replaces_decision_id" in entry.data.details && entry.data.details.replaces_decision_id === old.id);
+		if (!reportEntry || typeof reportEntry.data !== "object" || reportEntry.data === null ||
+			!("report_id" in reportEntry.data) || typeof reportEntry.data.report_id !== "string") {
+			throw new TypeError("replacement report entry missing");
+		}
+		const replay = await fetch(`${server.webUrl}/internal/work`, {
+			method: "POST", headers: { authorization: `Bearer ${server.harness.token}`, "content-type": "application/json" },
+			body: JSON.stringify({
+				operation: "report", sourceSessionPath: server.mainPath, requestKey: reportEntry.data.report_id,
+				payload: { work_id: null, owner_conv: "main", entry_id: reportEntry.id, report: reportEntry.data },
+			}),
+			signal: AbortSignal.timeout(30_000),
+		});
+		expect(replay.status).toBe(200);
+		const replacementCardCount = a.events.slice(mark).filter((event) => event.type === "action.request" &&
+			(event.data as { decisionId?: string }).decisionId === replacement.id).length;
+		expect(replacementCardCount).toBe(1);
 		expect((await post(first, replacement, "resume", { value: "A" }).send()).status).toBe(400);
 		const replacementDeliveredA = waitDecision(a, (decision) => decision.id === replacement.id && decision.status === "delivered");
 		const replacementDelivered = waitDecision(b, (decision) => decision.id === replacement.id && decision.status === "delivered");
@@ -209,7 +243,161 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 			fixtureTurn(server, a, [`ZGW_DECISION_RECEIVED ${replacementAnswer.body.submissionId}`], server.rpcEvents.length),
 			replacementAnswer.send().then((response) => { expect(response.status).toBe(200); }),
 		]);
-		trace.push({ scenario: "main-recheck", old: old.id, replacement: replacement.id, receipt: "command_receipt" });
+		trace.push({
+			scenario: "main-recheck", old: old.id, replacement: replacement.id, receipt: "command_receipt",
+			liveCard: true, replayStatus: replay.status, replacementCardCount,
+			card: { conv: (card.data as { conv?: unknown }).conv, createdAt: (card.data as { createdAt?: unknown }).createdAt,
+				deadlineAt: (card.data as { deadlineAt?: unknown }).deadlineAt },
+		});
+
+		workerGate = `worker_${crypto.randomUUID().replaceAll("-", "")}`;
+		const workerControl = (operation: string, method: string) => fetch(
+			`${server.harness.fakeModelUrl}/__control/${operation}/${workerGate}`,
+			{ method, signal: AbortSignal.timeout(30_000) },
+		);
+		expect((await workerControl("hold", "POST")).status).toBe(200);
+		const workerEntered = workerControl("entered", "GET");
+		const startMark = a.events.length;
+		const mainAcceptedWork = a.wait((event) => event.type === "turn.completed", startMark);
+		const startPermission = waitDecision(a, (decision) =>
+			decision.permission && decision.status === "pending", startMark);
+		a.socket.send(JSON.stringify({
+			type: "input.text", conv: "main",
+			data: { text: `ZGW_TEST_WORK_START ${JSON.stringify({ count: 1, cwd: server.harness.workDir, gate: workerGate })}` },
+		}));
+		await Promise.all([
+			mainAcceptedWork,
+			workerEntered.then((response) => { expect(response.status).toBe(200); }),
+			startPermission.then(async (permission) => {
+				expect((await post(first, permission, "answer", { value: "Allow once" }).send()).status).toBe(200);
+			}),
+		]);
+		const sessions = await server.harness.omo.command<{
+			sessions: { sessionId: string; sessionPath?: string; status: string }[];
+		}>("list_sessions", { include_workers: true });
+		const snapshots = await Promise.all(sessions.sessions.map(async (session) => ({
+			session,
+			snapshot: await server.harness.omo.command<{
+				sessionContext?: { zgw_role?: string; zgw_work?: string };
+			}>("extension_request", { sessionId: session.sessionId, name: "zgw.contract.snapshot" }),
+		})));
+		const worker = snapshots.find(({ snapshot }) =>
+			snapshot.sessionContext?.zgw_role === "work" && typeof snapshot.sessionContext.zgw_work === "string");
+		if (!worker?.session.sessionPath || !worker.snapshot.sessionContext?.zgw_work) {
+			throw new TypeError("native worker session missing");
+		}
+		const workerId = worker.snapshot.sessionContext.zgw_work;
+		const workerDecisionWait = waitDecision(a, (decision) =>
+			decision.scope === `work:${workerId}` && decision.method === "question" &&
+			decision.bindingState === "expired" && decision.status === "pending");
+		const [, workerDecision] = await Promise.all([
+			server.harness.omo.command("extension_request", {
+				sessionId: worker.session.sessionId, name: "zgw.contract.timeout_question",
+			}),
+			workerDecisionWait,
+		]);
+		const workerRecheck = post(first, workerDecision, "recheck");
+		const workerRecheckResponse = await workerRecheck.send();
+		expect(workerRecheckResponse.status).toBe(200);
+		await workerRecheckResponse.json() as DecisionInfo;
+		const getWork = await fetch(`${server.webUrl}/internal/work`, {
+			method: "POST",
+			headers: { authorization: `Bearer ${server.harness.token}`, "content-type": "application/json" },
+			body: JSON.stringify({
+				operation: "get", sourceSessionPath: server.mainPath,
+				requestKey: JSON.stringify([server.mainPath, crypto.randomUUID()]),
+				payload: { work_id: workerId },
+			}),
+			signal: AbortSignal.timeout(30_000),
+		});
+		expect(getWork.status).toBe(200);
+		const workerState = await getWork.json() as {
+			commands: {
+				id: string; seq: number;
+				payload: { decision_id?: string; submission_id?: string };
+			}[];
+		};
+		const recheckCommand = workerState.commands.find((command) =>
+			command.payload.decision_id === workerDecision.id &&
+			command.payload.submission_id === workerRecheck.body.submissionId);
+		if (!recheckCommand) throw new TypeError("worker recheck command state missing");
+		const workerReportId = JSON.stringify([worker.session.sessionPath, crypto.randomUUID()]);
+		const workerReport = {
+			report_id: workerReportId, work_id: workerId, command_id: recheckCommand.id,
+			command_seq: recheckCommand.seq, kind: "question", summary: "Current worker question",
+			details: {
+				replaces_decision_id: workerDecision.id,
+				submission_id: workerRecheck.body.submissionId,
+				replacement: {
+					method: "select", required: true,
+					payload: { title: "Current worker choice", options: ["Continue", "Change"] },
+				},
+			},
+		};
+		await server.harness.omo.command("extension_request", {
+			sessionId: worker.session.sessionId, name: "zgw.contract.append_entry",
+			data: { customType: "zgw.work_report", data: workerReport },
+		});
+		const workerEntries = await server.harness.omo.command<{
+			entries: { id: string; type: string; customType?: string; data?: unknown }[];
+		}>("get_entries", { sessionId: worker.session.sessionId });
+		const workerReportEntry = workerEntries.entries.find((entry) =>
+			entry.customType === "zgw.work_report" &&
+			typeof entry.data === "object" && entry.data !== null &&
+			"report_id" in entry.data && entry.data.report_id === workerReportId);
+		if (!workerReportEntry) throw new TypeError("worker replacement report entry missing");
+		const workerCardMark = a.events.length;
+		const workerCardWait = a.wait((event) => event.type === "action.request" &&
+			(event.data as { scope?: string; decisionId?: string }).scope === `work:${workerId}` &&
+			(event.data as { decisionId?: string }).decisionId !== workerDecision.id, workerCardMark);
+		const workerReportResponse = await fetch(`${server.webUrl}/internal/work`, {
+			method: "POST",
+			headers: { authorization: `Bearer ${server.harness.token}`, "content-type": "application/json" },
+			body: JSON.stringify({
+				operation: "report", sourceSessionPath: worker.session.sessionPath,
+				requestKey: workerReportId,
+				payload: {
+					work_id: workerId, entry_id: workerReportEntry.id, report: workerReport,
+				},
+			}),
+			signal: AbortSignal.timeout(30_000),
+		});
+		expect(workerReportResponse.status).toBe(200);
+		const workerCard = await workerCardWait;
+		const replacedWorkerDecision = await detail(first, workerDecision.id);
+		if (replacedWorkerDecision.supersededBy === null) throw new TypeError("worker replacement decision missing");
+		let newestSeq = Math.max(0, ...a.events.slice(0, workerCardMark)
+			.map((event) => event.seq).filter((seq): seq is number => typeof seq === "number"));
+		const accepted = a.events.slice(workerCardMark).filter((event) => {
+			if (typeof event.seq !== "number") return true;
+			if (event.seq <= newestSeq) return false;
+			newestSeq = event.seq;
+			return true;
+		});
+		const acceptedWorkerCards = accepted.filter((event) => event.type === "action.request" &&
+			(event.data as { decisionId?: string }).decisionId === replacedWorkerDecision.supersededBy);
+		expect(acceptedWorkerCards).toHaveLength(1);
+		expect(workerCard.seq).toBe(acceptedWorkerCards[0]?.seq);
+		expect((await fetch(`${server.webUrl}/internal/work`, {
+			method: "POST",
+			headers: { authorization: `Bearer ${server.harness.token}`, "content-type": "application/json" },
+			body: JSON.stringify({
+				operation: "report", sourceSessionPath: worker.session.sessionPath,
+				requestKey: workerReportId,
+				payload: { work_id: workerId, entry_id: workerReportEntry.id, report: workerReport },
+			}),
+			signal: AbortSignal.timeout(30_000),
+		})).status).toBe(200);
+		expect(a.events.slice(workerCardMark).filter((event) => event.type === "action.request" &&
+			(event.data as { decisionId?: string }).decisionId === replacedWorkerDecision.supersededBy)).toHaveLength(1);
+		trace.push({
+			scenario: "worker-recheck", workId: workerId, old: workerDecision.id,
+			replacement: replacedWorkerDecision.supersededBy, rawCardCount: 1,
+			sequenceAcceptedCardCount: acceptedWorkerCards.length,
+			sentSeq: a.events.slice(workerCardMark)
+				.filter((event) => typeof event.seq === "number")
+				.map((event) => ({ type: event.type, seq: event.seq })),
+		});
 
 		// Main cannot report completion or another work/conversation.
 		for (const patch of [{ kind: "completed" }, { owner_conv: "other" }, { work_id: crypto.randomUUID() }]) {
@@ -344,11 +532,14 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 		console.error(server.log());
 	} finally {
 		try {
-			await cleanupInbox(server, sockets, gate ? async () => {
-				const released = await fetch(`${server.harness.fakeModelUrl}/__control/release/${gate}`, {
-					method: "POST", signal: AbortSignal.timeout(10_000),
-				});
-				if (!released.ok) throw new Error(`fixture_gate_cleanup:${released.status}`);
+			await cleanupInbox(server, sockets, gate || workerGate ? async () => {
+				for (const id of [gate, workerGate]) {
+					if (!id) continue;
+					const released = await fetch(`${server.harness.fakeModelUrl}/__control/release/${id}`, {
+						method: "POST", signal: AbortSignal.timeout(10_000),
+					});
+					if (!released.ok) throw new Error(`fixture_gate_cleanup:${released.status}`);
+				}
 			} : undefined);
 			expect(existsSync(server.dataDir)).toBe(false);
 			console.log(`TASK7_CLEANUP ${JSON.stringify({ dataDir: server.dataDir, removed: true })}`);
