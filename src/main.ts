@@ -66,6 +66,9 @@ const hub = new Hub(
 );
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
+// Stable for this gateway database, never implicitly shared with RPC observers.
+const connectionId = store.getSetting("omo.requesterConnectionId") ?? crypto.randomUUID();
+store.setSetting("omo.requesterConnectionId", connectionId);
 let connectionGeneration = 0;
 const omo = new OmoClient(config.omoUrl, omoToken, {
 	onEvent: (e) => {
@@ -78,11 +81,15 @@ const omo = new OmoClient(config.omoUrl, omoToken, {
 		if (s !== "ready") summarizer.reset();
 		const mainReady = hub.onOmoStatus(s, d);
 		if (s !== "ready") void work.onStatus(s);
-		else void mainReady.then(() => {
-			if (generation === connectionGeneration && omo.currentStatus === "ready") return work.onStatus(s);
+		else void mainReady.then(async () => {
+			if (generation !== connectionGeneration || omo.currentStatus !== "ready") return;
+			await work.onStatus(s);
+			// Transport replay is separate from input admission: no pending UI can
+			// precede the acknowledged main/work owner reconciliation boundary.
+			if (generation === connectionGeneration && omo.currentStatus === "ready") await omo.resumeUi();
 		}).catch((error) => console.error("work recovery:", error));
 	},
-});
+}, connectionId);
 const work = new WorkRouter(store, omo, {
 	sessionDir: config.omoSessionDir,
 	permissionPreset: config.omoPermissionPreset,

@@ -1,6 +1,6 @@
-import { existsSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type { Server, Subprocess } from "bun";
 import type { OmoEvent } from "../../src/omo/client.ts";
 import type { Envelope } from "../../src/protocol.ts";
@@ -82,6 +82,7 @@ export interface InboxServer {
 	readonly ids: ReturnType<typeof seedInbox>;
 	readonly harness: Harness;
 	readonly rpcEvents: readonly OmoEvent[];
+	readonly rpcCommands: readonly OmoEvent[];
 	readonly mainSessionId: string | null;
 	waitRpc(label: string, predicate: (event: OmoEvent) => boolean, after?: number, timeoutMs?: number): Promise<OmoEvent>;
 	pair(): Promise<InboxDevice>;
@@ -91,6 +92,7 @@ export interface InboxServer {
 }
 
 type RpcLink = {
+	readonly connectionId: string | null;
 	upstream: WebSocket | null;
 	pending: string[];
 	mainOpens: Set<string>;
@@ -160,13 +162,24 @@ export async function startInboxServer(options: {
 		});
 	};
 	const output: string[] = [];
+	const wire: { direction: string; frame: OmoEvent }[] = [];
 	let stopPromise: Promise<void> | undefined;
 
 	const stopGateway = async () => {
 		const owned = gateway;
 		if (!owned) return;
 		if (owned.exitCode === null) owned.kill("SIGTERM");
-		await within(owned.exited, "inbox gateway exit", 30_000);
+		try {
+			await within(owned.exited, "inbox gateway exit", 30_000);
+		} catch (error) {
+			// A failed graceful shutdown must not leave this test's gateway behind.
+			owned.kill("SIGKILL");
+			await within(owned.exited, "inbox forced gateway exit", 10_000);
+			if (drain) await within(drain, "inbox forced gateway pipe drain", 10_000);
+			gateway = undefined;
+			drain = undefined;
+			throw error;
+		}
 		if (drain) await within(drain, "inbox gateway pipe drain", 30_000);
 		gateway = undefined;
 		drain = undefined;
@@ -185,6 +198,13 @@ export async function startInboxServer(options: {
 			} catch (error) { errors.push(error); }
 			for (const waiter of [...rpcWaiters]) waiter.reject(new Error("inbox_fixture_stopped"));
 			try { await harness?.stop(); } catch (error) { errors.push(error); }
+			const evidence = process.env.ZGW_TEST_EVIDENCE_DIR;
+			if (evidence) {
+				const archive = join(evidence, basename(root));
+				mkdirSync(archive, { recursive: true });
+				writeFileSync(join(archive, "gateway.log"), output.join(""));
+				writeFileSync(join(archive, "rpc-wire.jsonl"), wire.map((event) => JSON.stringify(event)).join("\n"));
+			}
 			if (!gateway || gateway.exitCode !== null || gateway.signalCode !== null) rmSync(root, { recursive: true, force: true });
 			if (existsSync(root)) errors.push(new Error(`inbox process still live; retained ${root}`));
 			if (errors.length) throw new AggregateError(errors, "inbox cleanup failed");
@@ -207,6 +227,7 @@ export async function startInboxServer(options: {
 				if (req.headers.has("origin")) return new Response("forbidden", { status: 403 });
 				return server.upgrade(req, {
 					data: {
+						connectionId: req.headers.get("x-zgw-connection-id"),
 						upstream: null, pending: [], mainOpens: new Set(),
 						closed: Promise.withResolvers<void>(),
 					},
@@ -217,7 +238,8 @@ export async function startInboxServer(options: {
 					const link = socket.data;
 					rpcLinks.add(link);
 					const upstream = new WebSocket(active.url, {
-						headers: { Authorization: `Bearer ${active.token}` },
+						headers: { Authorization: `Bearer ${active.token}`,
+							...(link.connectionId ? { "x-zgw-connection-id": link.connectionId } : {}) },
 					} as unknown as string[]);
 					link.upstream = upstream;
 					upstream.onopen = () => {
@@ -226,6 +248,7 @@ export async function startInboxServer(options: {
 					upstream.onmessage = (message) => {
 						const raw = String(message.data);
 						const frame = JSON.parse(raw) as OmoEvent;
+						wire.push({ direction: "native-to-gateway", frame });
 						if (frame.type === "response" && typeof frame.id === "string" && link.mainOpens.delete(frame.id)) {
 							const data = frame.data as { sessionId?: unknown } | undefined;
 							if (frame.success === true && typeof data?.sessionId === "string") mainSessionId = data.sessionId;
@@ -246,6 +269,7 @@ export async function startInboxServer(options: {
 				message(socket, message) {
 					const raw = String(message);
 					const frame = JSON.parse(raw) as OmoEvent;
+					wire.push({ direction: "gateway-to-native", frame });
 					if (frame.type === "open_session" && frame.sessionPath === mainPath && typeof frame.id === "string") {
 						socket.data.mainOpens.add(frame.id);
 					}
@@ -299,6 +323,7 @@ export async function startInboxServer(options: {
 		return {
 			webUrl, appUrl, dataDir, mainPath, ids, harness: active,
 			rpcEvents, waitRpc,
+			get rpcCommands() { return wire.filter((event) => event.direction === "gateway-to-native").map((event) => event.frame); },
 			get mainSessionId() { return mainSessionId; },
 			async pair() {
 				const headers = { "user-agent": "zigmini-android/task7-contract" };
