@@ -64,6 +64,7 @@ let omo = spawnOmo();
 await waitForSocket(omo);
 
 type UiFrame = { readonly frame: Record<string, unknown>; readonly line: string; readonly deadline: number | null };
+type FrontendFrame = { readonly line: string; readonly bytes: number };
 type Link = {
 	readonly identity: string | null;
 	readonly epoch: string;
@@ -73,9 +74,13 @@ type Link = {
 	connecting: boolean;
 	ready: boolean;
 	failure: string | null;
+	activeOut: Uint8Array | null;
 	out: Uint8Array[];
 	outBytes: number;
-	buffer: string;
+	frontendOut: FrontendFrame[];
+	frontendOutBytes: number;
+	frontendBlocked: boolean;
+	buffer: string[];
 	readonly decoder: TextDecoder;
 	readonly ui: Map<string, UiFrame>;
 	uiBytes: number;
@@ -108,18 +113,44 @@ function fail(link: Link, reason: string): void {
 	link.frontend?.close(1011, reason);
 	link.upstream?.end();
 	link.upstream = null;
+	link.activeOut = null;
 	link.out = [];
 	link.outBytes = 0;
+	link.frontendOut = [];
+	link.frontendOutBytes = 0;
+	link.frontendBlocked = false;
 	link.ui.clear();
 	link.uiBytes = 0;
-	link.buffer = "";
+	link.buffer = [];
 	// Keep identified failures as bounded tombstones so the next authenticated
 	// reconnect is explicitly a fresh requester, not claimed continuity.
 	if (!link.identity) links.delete(link);
 }
+function flushFrontend(link: Link): void {
+	const ws = link.frontend;
+	if (!ws || ws.readyState !== WebSocket.OPEN) return;
+	link.frontendBlocked = false;
+	while (link.frontendOut.length > 0) {
+		const pending = link.frontendOut.shift() as FrontendFrame;
+		link.frontendOutBytes -= pending.bytes;
+		const status = ws.send(pending.line);
+		if (status === 0) { fail(link, "gateway_frontend_backpressure"); return; }
+		if (status < 0) { link.frontendBlocked = true; return; }
+	}
+}
 function deliver(link: Link, line: string): void {
 	const ws = link.frontend;
-	if (ws?.readyState === WebSocket.OPEN && ws.send(line) === 0) ws.close(1013, "gateway_frontend_backpressure");
+	if (!ws || ws.readyState !== WebSocket.OPEN) return;
+	if (link.frontendBlocked || link.frontendOut.length > 0) {
+		const bytes = Buffer.byteLength(line);
+		if (link.frontendOutBytes + bytes > MAX_BYTES) { fail(link, "gateway_frontend_backpressure"); return; }
+		link.frontendOut.push({ line, bytes });
+		link.frontendOutBytes += bytes;
+		return;
+	}
+	const status = ws.send(line);
+	if (status === 0) fail(link, "gateway_frontend_backpressure");
+	else if (status < 0) link.frontendBlocked = true;
 }
 function receive(link: Link, line: string): void {
 	if (!link.identity) { deliver(link, line); return; }
@@ -165,24 +196,28 @@ const encoder = new TextEncoder();
 function flush(link: Link): void {
 	const upstream = link.upstream;
 	if (!upstream) return;
-	while (link.out.length > 0) {
-		const chunk = link.out[0] as Uint8Array;
+	while (link.activeOut) {
+		const chunk = link.activeOut;
 		const written = Math.max(upstream.write(chunk), 0);
-		link.outBytes -= written;
 		if (written < chunk.length) {
-			link.out[0] = chunk.subarray(written);
+			link.activeOut = chunk.subarray(written);
 			return;
 		}
-		link.out.shift();
+		link.activeOut = link.out.shift() ?? null;
+		if (link.activeOut) link.outBytes -= link.activeOut.length;
 	}
 }
 
 function forward(link: Link, line: string): void {
 	const chunk = encoder.encode(`${line}\n`);
+	if (!link.activeOut) {
+		link.activeOut = chunk;
+		flush(link);
+		return;
+	}
 	if (link.outBytes + chunk.length > MAX_BYTES) { fail(link, "gateway_upstream_backpressure"); return; }
 	link.out.push(chunk);
 	link.outBytes += chunk.length;
-	flush(link);
 }
 
 const server = Bun.serve<Link>({
@@ -199,7 +234,9 @@ const server = Bun.serve<Link>({
 		const link: Link = existing && !existing.failure ? existing : {
 			identity, epoch: randomUUID(), previousFailure: existing?.failure ?? null,
 			upstream: null, frontend: null, connecting: false, ready: false,
-			failure: null, out: [], outBytes: 0, buffer: "", decoder: new TextDecoder(), ui: new Map(), uiBytes: 0,
+			failure: null, activeOut: null, out: [], outBytes: 0,
+			frontendOut: [], frontendOutBytes: 0, frontendBlocked: false,
+			buffer: [], decoder: new TextDecoder(), ui: new Map(), uiBytes: 0,
 		};
 		if (!srv.upgrade(req, { data: link })) return new Response("upgrade required", { status: 426 });
 		if (existing && existing !== link) links.delete(existing);
@@ -207,8 +244,11 @@ const server = Bun.serve<Link>({
 		if (identity !== null) retained.set(identity, link);
 	},
 	websocket: {
+		// Bun retains one accepted frame and reports -1 until drain. Do not close
+		// that frame at the queue boundary; application queues below bound only
+		// later frames waiting behind it.
 		backpressureLimit: MAX_BYTES,
-		closeOnBackpressureLimit: true,
+		closeOnBackpressureLimit: false,
 		async open(ws: ServerWebSocket<Link>) {
 			const link = ws.data;
 			// Covers two upgrades accepted before either open callback.
@@ -224,15 +264,17 @@ const server = Bun.serve<Link>({
 					socket: {
 						data(_s, chunk) {
 							if (link.failure) return;
-							link.buffer += link.decoder.decode(chunk, { stream: true });
-							if (Buffer.byteLength(link.buffer) > MAX_BYTES) { fail(link, "gateway_upstream_frame_overflow"); return; }
-							let at = link.buffer.indexOf("\n");
+							const text = link.decoder.decode(chunk, { stream: true });
+							let start = 0;
+							let at = text.indexOf("\n");
 							while (at >= 0) {
-								const line = link.buffer.slice(0, at).replace(/\r$/, "");
-								link.buffer = link.buffer.slice(at + 1);
+								const line = `${link.buffer.join("")}${text.slice(start, at)}`.replace(/\r$/, "");
+								link.buffer = [];
 								if (line) receive(link, line);
-								at = link.buffer.indexOf("\n");
+								start = at + 1;
+								at = text.indexOf("\n", start);
 							}
+							if (start < text.length) link.buffer.push(text.slice(start));
 						},
 						drain() {
 							flush(link);
@@ -253,6 +295,10 @@ const server = Bun.serve<Link>({
 			} finally {
 				link.connecting = false;
 			}
+		},
+		drain(ws: ServerWebSocket<Link>) {
+			const link = ws.data;
+			if (link.frontend === ws && !link.failure) flushFrontend(link);
 		},
 		message(ws: ServerWebSocket<Link>, message) {
 			const link = ws.data;
@@ -308,6 +354,9 @@ const server = Bun.serve<Link>({
 			if (link.frontend !== ws) return;
 			link.frontend = null;
 			link.ready = false;
+			link.frontendOut = [];
+			link.frontendOutBytes = 0;
+			link.frontendBlocked = false;
 			if (!link.identity) fail(link, "frontend_closed");
 		},
 	},
