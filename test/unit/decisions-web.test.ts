@@ -4,7 +4,6 @@ import {
 	actionMatchesDecision, applyDecision, applyPage, applyUpdate, badgeCount, beginSubmit, buildRequest, composeResponse, createInbox,
 	decisionForAction, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, interpretAnswerResponse, isSubmitting, noteConflict,
 	originalActionId, presentation, reference, sortedDecisions, speechTextForTurn, submitKey,
-	// @ts-expect-error plain browser module without type declarations
 } from "../../web/decisions.js";
 
 const COUNTERS: DecisionCountersInfo = { pending: 2, submitted: 1, needsReview: 1, unresolved: 4, required: 4 };
