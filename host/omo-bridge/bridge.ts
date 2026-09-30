@@ -1,7 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 import type { ServerWebSocket, Socket, Subprocess } from "bun";
+import { bounded, maintenanceAuth, MaintenanceError } from "../../src/maintenance.ts";
+import { BridgeMaintenance } from "./maintenance.ts";
 
 const home = process.env.ZGW_HOME ?? join(process.env.HOME ?? ".", ".zigmini-gateway");
 const agentDir = process.env.ZGW_OMO_AGENT_DIR ?? join(process.env.HOME ?? ".", ".omo", "agent");
@@ -23,15 +25,19 @@ const token = readFileSync(tokenFile, "utf8").trim();
 // <home>/omo/current pointing at the verified one), so a global `omo update` cannot change it underneath.
 // ZGW_OMO_BIN overrides (contract tests point it at a candidate); with no pin yet, the omo on PATH is used.
 const pinnedBin = join(home, "omo", "current", "node_modules", ".bin", "omo");
-const omoBin = process.env.ZGW_OMO_BIN || (existsSync(pinnedBin) ? pinnedBin : "omo");
-const omoPath =
-	omoBin === "omo" ? process.env.PATH : [dirname(omoBin), join(dirname(omoBin), "..", "omo-ai", "node_modules", ".bin"), process.env.PATH].join(":");
-console.log(`omo bridge: using ${omoBin}`);
-
 let shuttingDown = false;
 let restartDelayMs = 1000;
+let nativeGeneration = randomUUID();
+let nativeBinary = "";
+let maintenance: BridgeMaintenance | undefined;
 
 function spawnOmo(): Subprocess {
+	const omoBin = process.env.ZGW_OMO_BIN || (existsSync(pinnedBin) ? pinnedBin : "omo");
+	const omoPath = omoBin === "omo" ? process.env.PATH
+		: [dirname(omoBin), join(dirname(omoBin), "..", "omo-ai", "node_modules", ".bin"), process.env.PATH].join(":");
+	nativeGeneration = randomUUID();
+	nativeBinary = omoBin === "omo" ? omoBin : realpathSync(omoBin);
+	console.log(`omo bridge: using ${omoBin}`);
 	if (existsSync(socketPath)) rmSync(socketPath);
 	const child = Bun.spawn([omoBin, "--mode", "rpc", "--listen", `unix://${socketPath}`, "--session-dir", sessionDir, "-e", join(import.meta.dir, "model-control.ts"), "-e", join(import.meta.dir, "task-control.ts")], {
 		cwd: process.env.HOME ?? home,
@@ -41,12 +47,12 @@ function spawnOmo(): Subprocess {
 	});
 	const startedAt = Date.now();
 	void child.exited.then(async (code) => {
-		if (shuttingDown) return;
+		if (shuttingDown || maintenance?.held) return;
 		if (Date.now() - startedAt > 60_000) restartDelayMs = 1000;
 		console.error(`omo rpc host exited with ${code}; restarting in ${restartDelayMs}ms`);
 		await Bun.sleep(restartDelayMs);
 		restartDelayMs = Math.min(restartDelayMs * 2, 60_000);
-		if (!shuttingDown) omo = spawnOmo();
+		if (!shuttingDown && !maintenance?.held) omo = spawnOmo();
 	});
 	return child;
 }
@@ -66,6 +72,10 @@ await waitForSocket(omo);
 type UiFrame = { readonly frame: Record<string, unknown>; readonly line: string; readonly deadline: number | null };
 type FrontendFrame = { readonly line: string; readonly bytes: number };
 type Link = {
+	readonly nativeGeneration: string;
+	readonly pending: Map<string, number>;
+	readonly pendingUiWrites: Map<string, UiFrame | undefined>;
+	untrackedWrite: boolean;
 	readonly identity: string | null;
 	readonly epoch: string;
 	readonly previousFailure: string | null;
@@ -91,6 +101,19 @@ const MAX_UI = 1024;
 const MAX_TRANSPORTS = 32;
 const retained = new Map<string, Link>();
 const links = new Set<Link>();
+maintenance = new BridgeMaintenance(join(home, "run", "maintenance.json"),
+	() => ({ generation: nativeGeneration, binary: nativeBinary }),
+	() => omo.exitCode === null && [...links].filter((link) => link.nativeGeneration === nativeGeneration).every((link) =>
+		!link.connecting && !link.activeOut && link.out.length === 0 && link.pending.size === 0 &&
+		link.pendingUiWrites.size === 0 && !link.untrackedWrite && link.ui.size === 0),
+	async () => {
+		const old = omo;
+		if (old.exitCode === null) old.kill();
+		await bounded(old.exited, AbortSignal.timeout(15_000));
+		if (shuttingDown) throw new MaintenanceError("maintenance_bridge_stopping");
+		omo = spawnOmo();
+		await waitForSocket(omo);
+	});
 const dialogMethods = new Set(["select", "confirm", "input", "editor", "question"]);
 function record(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -153,9 +176,25 @@ function deliver(link: Link, line: string): void {
 	else if (status < 0) link.frontendBlocked = true;
 }
 function receive(link: Link, line: string): void {
-	if (!link.identity) { deliver(link, line); return; }
 	const frame: unknown = JSON.parse(line);
 	if (!record(frame)) return;
+	if (frame.type === "response" && typeof frame.id === "string") {
+		const count = link.pending.get(frame.id) ?? 0;
+		if (count > 1) link.pending.set(frame.id, count - 1);
+		else link.pending.delete(frame.id);
+	}
+	if (frame.type === "question_resolved") link.pendingUiWrites.delete(uiKey(frame));
+	if (frame.type === "session_closed") {
+		for (const key of link.pendingUiWrites.keys()) if (JSON.parse(key)[0] === frame.sessionId) link.pendingUiWrites.delete(key);
+	}
+	if (frame.type === "extension_event" && frame.name === "zgw.native_permission_replied" && record(frame.data)) {
+		for (const [key, ui] of link.pendingUiWrites) {
+			const native = ui?.frame.nativePermission;
+			if (record(native) && ui?.frame.sessionId === frame.sessionId && native.requestID === frame.data.requestID &&
+				native.sessionID === frame.data.sessionID && native.correlationId === frame.data.correlationId) link.pendingUiWrites.delete(key);
+		}
+	}
+	if (!link.identity) { deliver(link, line); return; }
 	expire(link);
 	if (frame.type === "question_resolved") forget(link, uiKey(frame));
 	if (frame.type === "session_closed" || frame.type === "session_parked") {
@@ -223,7 +262,19 @@ function forward(link: Link, line: string): void {
 const server = Bun.serve<Link>({
 	port,
 	hostname: "127.0.0.1",
-	fetch(req, srv) {
+	async fetch(req, srv) {
+		if (new URL(req.url).pathname === "/internal/maintenance") {
+			const denied = maintenanceAuth(req, true, token);
+			if (denied) return denied;
+			if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+			try {
+				if (!maintenance) throw new MaintenanceError("maintenance_unavailable", 503);
+				return Response.json(await maintenance.handle(await req.json()));
+			} catch (error) {
+				return Response.json({ error: error instanceof MaintenanceError ? error.code : "maintenance_unavailable" },
+					{ status: error instanceof MaintenanceError ? error.status : 503 });
+			}
+		}
 		if (req.headers.get("authorization") !== `Bearer ${token}`) return new Response("unauthorized", { status: 401 });
 		if (req.headers.get("origin")) return new Response("forbidden", { status: 403 });
 		const identity = req.headers.get("x-zgw-connection-id");
@@ -232,6 +283,7 @@ const server = Bun.serve<Link>({
 		if (existing?.frontend && existing.frontend.readyState !== WebSocket.CLOSED) return new Response("requester already connected", { status: 409 });
 		if (identity !== null && !existing && retained.size >= MAX_TRANSPORTS) return new Response("requester capacity exceeded", { status: 503 });
 		const link: Link = existing && !existing.failure ? existing : {
+			nativeGeneration, pending: new Map(), pendingUiWrites: new Map(), untrackedWrite: false,
 			identity, epoch: randomUUID(), previousFailure: existing?.failure ?? null,
 			upstream: null, frontend: null, connecting: false, ready: false,
 			failure: null, activeOut: null, out: [], outBytes: 0,
@@ -306,6 +358,11 @@ const server = Bun.serve<Link>({
 			let line = String(message).replace(/\n/g, "");
 			try {
 				const request: unknown = JSON.parse(line);
+				if (maintenance && !maintenance.allows(request)) {
+					deliver(link, JSON.stringify({ type: "response", id: record(request) ? request.id : undefined,
+						command: record(request) ? request.type : undefined, success: false, error: "maintenance_held" }));
+					return;
+				}
 				if (record(request) && link.identity) {
 					if (request.type === "zgw_transport_info" || request.type === "zgw_transport_resume") {
 						if (request.type === "zgw_transport_resume" && !link.ready) {
@@ -327,6 +384,7 @@ const server = Bun.serve<Link>({
 							deliver(link, JSON.stringify({ type: "response", command: request.type, success: false, error: "unknown_extension_ui_request" }));
 							return;
 						}
+						link.pendingUiWrites.set(key, ui);
 						// Question validation can reject incomplete answers, so its native
 						// question_resolved event (not a write) retires the retained frame.
 						if (ui.frame.method !== "question") forget(link, key);
@@ -343,9 +401,20 @@ const server = Bun.serve<Link>({
 					line = JSON.stringify({ ...request, ...("sessionPath" in request ? {} : { sessionPath: join(sessionDir, `zgw-${randomUUID()}.jsonl`) }),
 						...(mainContext === undefined ? {} : { context: mainContext }) });
 				}
+				if (record(request)) {
+					if (request.type === "extension_ui_response") {
+						if (!link.identity) link.pendingUiWrites.set(uiKey(request), undefined);
+					} else if (typeof request.id === "string") link.pending.set(request.id, (link.pending.get(request.id) ?? 0) + 1);
+					else link.untrackedWrite = true;
+				}
 			} catch (error) {
 				// Let omo return its normal protocol error for malformed JSON.
 				if (!(error instanceof SyntaxError)) throw error;
+				if (maintenance?.held) {
+					deliver(link, JSON.stringify({ type: "response", success: false, error: "maintenance_held" }));
+					return;
+				}
+				link.untrackedWrite = true;
 			}
 			forward(link, line);
 		},
