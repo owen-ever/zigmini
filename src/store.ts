@@ -1239,7 +1239,8 @@ export class Store {
 				this.appendEvent(old.ownerConv, "action.request", {
 					...next.payload, actionId: replacement.legacyActionId, decisionId: replacement.id,
 					method: replacement.method, required: replacement.required, permission: false,
-					scope: replacement.scope,
+					scope: replacement.scope, conv: replacement.ownerConv,
+					createdAt: Date.parse(replacement.createdAt), deadlineAt: replacement.deadlineAt,
 				});
 			}
 			this.db.query("UPDATE decisions SET status = 'closed', binding_state = 'closed', superseded_by = ?, reason = 'replaced', revision = revision + 1, updated_at = ? WHERE id = ?")
