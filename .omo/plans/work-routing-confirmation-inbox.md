@@ -307,7 +307,7 @@ Details: `.omo/evidence/work-routing-confirmation-inbox/task-7/isolated-runtime-
   - fixture는 기존 Store에 pending 일반 질문, expired 일반 질문, required permission 각 1개를 넣고 counters=3을 검증한다. 실제 답변·worker 재개 QA는 inbox-server의 pinned OMO 흐름을 사용하고, seed-only는 목록·오프라인 접수·표시용이다.
   - Evidence: `task-7/api.log`, `task-7/races.json`. Commit: Y, `feat(gateway): expose durable confirmation inbox and late answers`.
 
-- [ ] 8. 웹 확인함과 결과 음성 선택을 구현한다
+- [x] 8. 웹 확인함과 결과 음성 선택을 구현한다
   - Recommended task executor category: visual-engineering - 기존 웹의 상태·접근성·반응형 화면.
   - What to do / Must NOT do: `web/index.html`, `web/style.css`, 새 `web/decisions.js`, `web/app.js`, `test/unit/decisions-web.test.ts`. UI contract를 기존 스타일로 구현하고 API adapter/state reducer는 작은 순수 함수로 테스트한다. badge, 미결정 목록·더 보기, 원문 링크, 답변/재개/재확인, reconnect/409, report_event_seq 음성을 연결한다. 프레임워크 도입과 별도 UI 설계 문서 추가 금지.
   - Closes: GAP-4, GAP-6, GAP-7. Blocked by: 7. Blocks: 10. Can parallelize with: 9.
@@ -315,8 +315,9 @@ Details: `.omo/evidence/work-routing-confirmation-inbox/task-7/isolated-runtime-
   - Acceptance: `bun test test/unit/decisions-web.test.ts`; browser에서 1440x900·390x844 실제 HTTP/WS 흐름 통과. 확인함 닫기/열기로 항목이 사라지지 않음. 채팅과 확인함 두 표현의 중복 제출 불가.
   - QA happy: browser로 live 질문 답변, expired resume, 더 보기와 전달 후 목록 갱신, 키보드-only 조작, 원문 이동, report 음성 대상 확인. QA failure: offline, 서버 409/500, 긴 질문·많은 옵션, badge와 서버 counters 일치, focus/scroll/좁은 폭 overlap 확인.
   - Evidence: `task-8/web.log`, `task-8/desktop.png`, `task-8/mobile.png`, `task-8/browser-trace`. Commit: Y, `feat(web): add confirmation inbox`.
+  - Final acceptance: independent gate `st_01a0f302` APPROVE closes prior full-gate blocker; 17 actual browser assertions, 16 focused tests, retained real-native report/TTS evidence and clean owned resources. The final offline-navigation correction keeps unsent history requests out of response ownership. Commit: `8beccab`. Evidence: `task-8-final-qa/offline-delta-gate/work-routing-confirmation-inbox-gate-review.md`. Concurrent continuity Context fixture diagnostics are outside this approved web commit and remain owned by that lane.
 
-- [ ] 9. Android 확인함과 동일한 상태 계약을 구현한다
+- [x] 9. Android 확인함과 동일한 상태 계약을 구현한다
   - Recommended task executor category: visual-engineering - Compose 화면과 Kotlin 클라이언트 동기화.
   - What to do / Must NOT do: `android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt`, 같은 디렉터리의 `Gateway.kt`, 새 `Decisions.kt`; `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt`, 같은 디렉터리의 `MainActivity.kt` 및 `ui/Screens.kt`; 기존 `android/app/src/test/kotlin/dev/zigmini/app/ScreensTest.kt`, 새 `android/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt` 및 새 `ProtocolTest.kt`. MainActivity의 AppActions 연결에 확인함 조회/제출/닫기 동작을 추가한다. Android 버전 변경은 parent commit 단계에 맡긴다.
   - Closes: GAP-4, GAP-6, GAP-7. Blocked by: 7. Blocks: 10. Can parallelize with: 8.
@@ -324,6 +325,7 @@ Details: `.omo/evidence/work-routing-confirmation-inbox/task-7/isolated-runtime-
   - Acceptance: `./android/build.sh test`와 `./android/build.sh screens` 통과. 실제 Compose click이 해당 revision/submission ID를 전송. reconnect 시 server snapshot으로 갱신. report_event_seq를 음성 재생에서 사용.
   - QA happy: Robolectric에서 확인함 열기→선택→submit→전달 중→delivered/목록 갱신→back, Canvas screenshots 직접 확인. QA failure: 390dp 폭, 긴 옵션, 시스템 back, 연결 끊김, stale conflict, 두 update 순서 역전, 만료 permission에 승인 재사용 버튼 없음.
   - Evidence: `task-9/android-tests.log`, `task-9/inbox-pending.png`, `task-9/inbox-expired.png`, `task-9/inbox-conflict.png`. Commit: Y, `feat(android): add confirmation inbox`.
+  - Final correction acceptance: the four independent-gate defects were corrected through real AppModel tests; second-pass code review APPROVE and parent independent final voice-delta review. Final screens container exited 0 with 36 app tests, including 6 AppModel and 25 screen tests; core 37 pass and the existing live-env test remains assigned to Task10. All 11 visual states passed independent review; no layout changes in the correction. Evidence: `task-9/integration-fix/parent-final-acceptance.md` and `.omo/evidence/work-routing-confirmation-inbox-task-9-code-review-pass2.md`.
 
 - [ ] 10. 실제 경로로 동시 작업·만료·재시작을 검증한다
   - Recommended task executor category: deep-high - 여러 프로세스와 두 클라이언트 사이의 실패 경계 검증.
@@ -365,6 +367,42 @@ Details: `.omo/evidence/work-routing-confirmation-inbox/task-7/isolated-runtime-
   - Scope: test/contract/harness.ts, directly affected contract cleanup call sites and a focused regression under test/contract/. No production or OMO-internal changes. Read existing teardown and reproduce the recorded race before fixing.
   - Acceptance/QA: deterministic termination acknowledgement before final path removal; real retained worker/host cleanup with no owned process or recreated root after stop completes. Subscribe to exact exit/state signals with bounds, no sleeps/polling or hidden leak suppression. Run focused regression and the pinned full contract suite once reliably.
   - Evidence: .omo/evidence/work-routing-confirmation-inbox/task-14/ including reproduction, commands, scoped PID/path ownership and cleanup. Blocked by: Task1/12 fixture writes and release completed. Independent of Task3/4 product files. Commit: Y, PATCH under repository rules.
+
+- [x] 15. 댓글을 포함한 완전한 그룹 답변의 실제 수신을 처리한다
+  - Discovered during Task8 real browser QA: native `comment-submitted` is not accepted by DecisionService despite matching complete answers and comment.
+  - Scope: `src/decisions.ts`, related unit/contract tests and fixture only if necessary. Reproduce first, preserve exact owner/request/answer/comment and unanswered guards; comment-only must remain unresolved.
+  - Acceptance: regression fails before fix and passes after; real native commented complete answer reaches delivered. Preserve evidence and clean only owned test infrastructure.
+  - Verification: independent gate `st_01a0f2a4` confirms T15 PASS, including native complete commented receipt and mismatch/partial/owner guards. Source and focused-test hashes still match the reviewed tree. Evidence: `task-15-17/recovery-gate/work-routing-confirmation-inbox-task-15-17-gate-review.md`. The same gate rejected Task17 only; Task8 remains open.
+
+- [x] 16. 교체 질문 카드의 필수 메타데이터를 완성한다
+  - Discovered during Task8: report-born `action.request` lacks `createdAt`, `deadlineAt`, and `conv`.
+  - Scope: Store report/replacement producer and its direct callers/tests. Keep the existing ActionRequest contract; do not make clients guess missing required fields.
+  - Acceptance: generated stored/live replacement has canonical metadata; rollback, ownership and idempotency remain correct.
+  - Verification: independent gate `st_01a0f2a4` confirms T16 PASS, including canonical producer fields, rollback and ownership/idempotency. Source and focused-test hashes still match the reviewed tree. Evidence: `task-15-17/recovery-gate/work-routing-confirmation-inbox-task-15-17-gate-review.md`. Live worker card ordering remains the separate Task17 blocker.
+
+- [x] 17. 교체 질문 카드를 실시간으로 전달한다
+  - Discovered during Task8: replacement is stored and appears on reload, but its chat card is not pushed live.
+  - Scope: report/replacement event publication in Store/WorkRouter/Hub and related tests.
+  - Acceptance: authenticated connected client receives the replacement card without reload, once; replay/reconciliation does not duplicate it.
+  - Verification: fresh independent delta gate `st_01a0f2ca` APPROVE; 118 focused tests and real native contract 1 pass/67 assertions, typecheck and failure-path probes exit 0. Ordinary worker card seq 134 precedes resolution seq 136/137 and the existing sequence-aware client accepts exactly one card; replay stays silent. Commit: `90408a6`. Evidence: `task-15-17/ordering-fix/delta-gate/work-routing-confirmation-inbox-task-17-gate-review.md`.
+
+- [x] 18. 좁은 화면의 채팅 헤더 넘침을 수정한다
+  - Discovered during Task8 visual QA at 390px.
+  - Scope: existing web header layout, preserving all controls and theme.
+  - Acceptance: actual mobile and desktop rendering has no header overlap/viewport overflow; controls stay operable; retain fresh screenshots.
+  - Verification: independent browser QA `st_01a0f29e` passed all 375/390/768/1280/1440 open/closed layout assertions; parent inspected mobile, tablet and desktop captures and confirmed unchanged CSS fingerprint. Evidence: `task-8-final-qa/browser-trace/core-ui-run.json` and `screenshots/final-*.png`. Task8 state-race fixes remain separate.
+
+- [x] 19. 태블릿 폭의 숨겨진 레일 열을 제거한다
+  - Discovered during Task18 actual 768px capture: hidden rail still occupies a declared zero-width grid track, moving sidebar/chat into the wrong tracks.
+  - Scope: existing <=900px web shell grid definitions.
+  - Acceptance: 768px closed inbox retains the sidebar; open inbox temporarily releases its space for readable chat and the right panel. Closing restores navigation; mobile/desktop retain their layouts.
+  - Verification: independent browser QA observed 768px closed grid `200px 568px`, open grid `445.453px 322.547px`, with viewport scrollWidth 768 in both states. Parent opened both captures. Evidence: `task-8-final-qa/browser-trace/core-ui-run.json`, `screenshots/final-768-closed.png` and `final-768-open.png`.
+
+- [x] 20. 보고 음성 선택을 실제 서버 이벤트로 검증한다
+  - Task8's first QA only injected report completion at the client boundary because the fake worker always reported a generic summary.
+  - Scope: explicit test-model report scenario and owned browser QA, not production routing or speech behavior.
+  - Acceptance: actual start/report/publish path emits `report_event_seq`; the browser selects that published message for its speech request without injecting the completion frame.
+  - Final evidence: fresh native/browser path after the voice correction published seq 47; completion seq 50 named `report_event_seq:47`, and TTS selected exactly the stored published text. Ordinary-user speech passed. Independent final gate `st_01a0f302` verified raw/native artifacts and approved retained evidence. Paths: `task-8-final-qa/browser-trace/task20-qa.json` and `task-8-final-qa/offline-delta-gate/work-routing-confirmation-inbox-gate-review.md`.
 
 ## Final verification wave
 
