@@ -12,6 +12,7 @@ import "../contract/work-routing.contract.test.ts";
 import "../runtime/task7-gateway.test.ts";
 import "../runtime/task7-permission.test.ts";
 import "../runtime/task7-runtime.test.ts";
+import "../runtime/bridge-continuity.test.ts";
 
 function record(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
