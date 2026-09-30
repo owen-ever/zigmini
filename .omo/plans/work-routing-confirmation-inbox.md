@@ -377,10 +377,10 @@ Details: `.omo/evidence/work-routing-confirmation-inbox/task-7/isolated-runtime-
 
 ## Commit strategy
 
-- 사용자 standing 지시와 README 규칙: 검증한 increment마다 버전 확인→bump를 같은 commit에 포함→`v<version>` tag→push→해당 CI를 monitor로 추적한다. 기능은 MINOR, 문서/테스트/수정은 PATCH, 항상 `-beta`.
+- 2026-09-30 사용자 변경 지시: 검증한 작업마다 커밋·push하되 태스크와 릴리스 버전을 분리한다. MINOR는 완성된 사용자 기능 묶음, PATCH는 기존 제공 기능의 버그 수정 릴리스 기준이다. 개발 중간 빌드는 같은 대상 버전의 `-beta.N`을 증가시킨다. 현재 확인함은 `0.7.0` 묶음이며 Task8/9마다 MINOR를 올리지 않는다. 공개된 태그는 유지한다.
 - task별 commit은 독립적으로 green이어야 한다. feature dependency 때문에 단독 동작할 수 없는 변경은 연결된 task와 한 검증 increment로 묶되 placeholder/no-op을 커밋하지 않는다.
 - ulw-execute의 사용자 지시에 따라 지정된 릴리스 작업자가 version manifest를 변경하고, parent는 검증 결과를 확인한 뒤 통합만 수행한다. Android APK를 내는 increment에는 앱 versionName을 당시 repo 버전과 맞추고 versionCode를 1 증가시킨 뒤 빌드한다. 이전 APK를 새 버전이라고 보고하지 않는다.
-- 이 계획 문서 자체의 변경은 PATCH. 구현 작업의 첫 버전은 실행 당시 README/package/tag 상태로 계산하고 미리 다수 버전을 예약하지 않는다.
+- 문서·테스트 변경만으로는 버전·태그를 만들지 않는다. 버전이 바뀌는 릴리스에는 manifest 변경을 같은 커밋에 포함하고 `v<version>` 태그를 push하며 CI를 추적한다. 매번 README/package/tag와 실제 릴리스 범위를 확인하고 여러 태스크의 버전을 미리 예약하지 않는다.
 - CI는 기존 typecheck/unit/contract 디렉터리의 새 핵심 테스트를 자동 포함한다. 신규 e2e와 Android Docker 검증은 이 계획에서는 로컬 실행 evidence이며 CI 통과가 대신하지 않는다. 실제 운영 데이터와 무관한 기존 작업 기록은 stage하지 않는다.
 
 ## Success criteria
