@@ -327,7 +327,7 @@ Details: `.omo/evidence/work-routing-confirmation-inbox/task-7/isolated-runtime-
   - Evidence: `task-9/android-tests.log`, `task-9/inbox-pending.png`, `task-9/inbox-expired.png`, `task-9/inbox-conflict.png`. Commit: Y, `feat(android): add confirmation inbox`.
   - Final correction acceptance: the four independent-gate defects were corrected through real AppModel tests; second-pass code review APPROVE and parent independent final voice-delta review. Final screens container exited 0 with 36 app tests, including 6 AppModel and 25 screen tests; core 37 pass and the existing live-env test remains assigned to Task10. All 11 visual states passed independent review; no layout changes in the correction. Evidence: `task-9/integration-fix/parent-final-acceptance.md` and `.omo/evidence/work-routing-confirmation-inbox-task-9-code-review-pass2.md`.
 
-- [ ] 10. 실제 경로로 동시 작업·만료·재시작을 검증한다
+- [x] 10. 실제 경로로 동시 작업·만료·재시작을 검증한다
   - Recommended task executor category: deep-high - 여러 프로세스와 두 클라이언트 사이의 실패 경계 검증.
   - What to do / Must NOT do: 새 `test/e2e/work-inbox.test.ts`, `test/contract/harness.ts`, `test/fixtures/fake-model.ts`, `android/core/src/test/kotlin/dev/zigmini/core/GatewayLiveTest.kt`, `android/build.sh`의 test-live 준비 경로를 확장한다. production 전용 seed API를 추가하지 않는다. test fixture는 별도 임시 DB/서버와 실제 인증 경로를 쓴다.
   - Closes: GAP-1..GAP-7. Blocked by: 8,9. Blocks: 11.
@@ -336,6 +336,7 @@ Details: `.omo/evidence/work-routing-confirmation-inbox/task-7/isolated-runtime-
   - QA happy: 웹 API client와 실제 Android GatewayApi/GatewaySocket이 같은 decision을 관측하고 첫 제출만 실행. QA failure: ACK/DB commit/main wake/worker report/host restart 경계의 제어된 단절, 질문 만료와 제출 양 순서, engine question 종료, main rotation, native child가 남은 interrupt, 앱 권한 회수.
   - Latest user override (2026-10-01): active or uncertain work stays on the same parent with native automatic compaction; only positively idle conversations may retire under a gateway admission lock. Integration must therefore assert active-source rotation deferral and unchanged ownership, and exercise successful rotation on a positively idle unrelated conversation or after work settles. Existing orphan/source-loss negative cases may use explicit isolated failure injection, not a production bypass that closes an active parent. Preserve all receipt, CAS, expiry and no-replay assertions; this replaces the earlier assumption that an active source parent may be manually rotated.
   - Evidence: `task-10/e2e.log`, `task-10/android-live.log`, `task-10/event-order.json`. Commit: Y, `test(gateway): cover concurrent work and inbox recovery`.
+  - Final combined acceptance: `f24c120` integrates proven-idle retirement and `10236fa` fixes legitimate large-frame continuity. Parent final native E2E 20 pass, Android live 7 scenarios with no skipped scenario, compiler and backend bundle passed. Independent gate `st_01a0f41c` APPROVE, high confidence, no blockers; fresh 313 units, 11 transport contracts and both Task10 E2Es. Evidence: `task-10/combined-policy/{acceptance,gate-review}.md`. This is not Task11, live cutover, or +3 completion.
 
 - [ ] 11. 운영 가드와 배포 가능한 산출물을 준비한다
   - Recommended task executor category: deep-low - 기존 배포·버전 규칙에 따른 문서와 산출물 검증.

@@ -62,8 +62,10 @@ Final full transport run:
 ```
 
 The same requester then completed a separate barrier response, replied twice to
-the retained private UI, and the native fixture observed exactly one
+the retained private UI, and the deterministic Unix peer observed exactly one
 `extension_ui_response`. A later `zgw_transport_info` returned the same epoch.
+This count is a wire-level response command, not an actual native permission
+receipt. The separate actual-native replay contract below proves that receipt.
 
 One accepted client command also crossed the real WebSocket -> bridge -> Unix
 fixture path:
