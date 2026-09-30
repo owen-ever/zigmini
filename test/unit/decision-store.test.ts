@@ -735,6 +735,12 @@ test("ordinary recheck explicitly replaces the question, accepts a new answer, a
 	expect(replacementId).not.toBe(unrelated.id);
 	const replacement = store.getDecision(replacementId!)!;
 	expect(replacement).toMatchObject({ status: "pending", bindingState: "closed", reason: "report_only", required: true });
+	const card = store.recentEvents("main").find((event) => event.type === "action.request" &&
+		(event.data as { decisionId?: string }).decisionId === replacement.id);
+	expect(card?.data).toMatchObject({
+		conv: "main", createdAt: Date.parse(replacement.createdAt), deadlineAt: null,
+		decisionId: replacement.id, actionId: replacement.legacyActionId,
+	});
 	expect(store.getDecision(old.id)).toMatchObject({ status: "closed", reason: "replaced" });
 	expect(() => store.recordWorkUpdate(work.id, workCompletion(recheckCommand.seq))).toThrow("required_decisions_pending");
 	const answer = store.claimDecision(replacement.id, {
