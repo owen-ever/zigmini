@@ -100,7 +100,7 @@ export async function maintenanceServer() {
 	}
 	try {
 		await launch("host/omo-bridge/bridge.ts", /omo bridge: ws:\/\//);
-		await launch("src/main.ts", /zigmini-gateway listening/);
+		await launch("test/fixtures/maintenance-gateway.ts", /ZGW_MAINTENANCE_INITIAL_RECOVERY_SETTLED/);
 		const socket = await connect();
 		return { home, data, token, url, bridgeUrl, lanUrl: `http://127.0.0.1:${lanPort}`,
 			socket, connect, request, control, guard, stop, output, env };
