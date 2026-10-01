@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DialogGate, scopedActionId } from "../../src/approvals.ts";
+import { DecisionService } from "../../src/decisions.ts";
 import type { SttProvider } from "../../src/adapters/voice/stt.ts";
 import { Hub } from "../../src/hub.ts";
 import { OmoClient, OmoCommandError } from "../../src/omo/client.ts";
@@ -167,6 +168,52 @@ afterEach(() => {
 });
 
 describe("Hub (native omo RPC)", () => {
+	test("native reload replaces an unanswered question from the same owning tool without losing required intent", async () => {
+		const { hub, omo, store, events } = setup();
+		const decisions = new DecisionService(store, {
+			liveBinding: (decision) => hub.decisionLiveBinding(decision),
+			sendLive: (decision) => hub.sendDecisionLive(decision),
+			dispatchMain: (input) => hub.dispatchDecisionMain(input),
+			dispatchWork: async () => { throw new Error("unexpected_work_dispatch"); },
+			reconcile: (decision) => hub.reconcileDecisionMain(decision.ownerConv),
+		}, () => {}, { onHistory: (event) => hub.publishStored(event) });
+		hub.attachDecisions(decisions);
+		try {
+			// Given the old native wait closed without a submitted or native answer.
+			await hub.commands("main");
+			const frame = { type: "extension_ui_request", sessionId: "rpc-1", id: "before-reload",
+				method: "question", toolCallId: "same-owning-tool", questions: [QUESTION] };
+			hub.onEvent(frame);
+			const old = store.getDecisionByAlias("conv:main", scopedActionId("conv:main", frame.id));
+			if (!old) throw new Error("old_decision_missing");
+			hub.onEvent({ type: "question_resolved", sessionId: frame.sessionId, id: frame.id,
+				outcome: "cancelled", answers: {}, comment: "", unanswered: [QUESTION.id] });
+			expect(store.getDecision(old.id)).toMatchObject({ status: "needs_review", reason: "engine_wait_closed" });
+			const history = store.eventsAfter("main", 0);
+
+			// When reload reissues the same native question with a new request UUID.
+			hub.onEvent({ ...frame, id: "after-reload" });
+
+			// Then exactly one required decision remains, with an auditable replacement.
+			const replacement = store.getDecisionByAlias("conv:main", scopedActionId("conv:main", "after-reload"));
+			if (!replacement) throw new Error("replacement_decision_missing");
+			expect(decisions.list().counters).toMatchObject({ required: 1, unresolved: 1, pending: 1, needsReview: 0 });
+			expect(store.getDecision(old.id)).toMatchObject({
+				status: "closed", reason: "replaced", supersededBy: replacement.id, answer: null, submissionId: null,
+			});
+			expect(replacement).toMatchObject({ status: "pending", required: true, bindingState: "live" });
+			expect(store.eventsAfter("main", 0).slice(0, history.length)).toEqual(history);
+			expect(store.eventsAfter("main", 0).filter((event) => event.type === "decision.replacement")).toHaveLength(1);
+			expect(events.some((event) => event.type === "action.resolved" &&
+				(event.data as { decisionId?: string }).decisionId === old.id)).toBe(true);
+			expect(omo.sent).toEqual([]);
+		} finally {
+			decisions.stop();
+			hub.onOmoStatus("disconnected");
+			store.close();
+		}
+	});
+
 	test("native identity binds transformed skill/template messages, not started ACK or equal prose", async () => {
 		const { hub, omo, events } = setup();
 		omo.clientInputIdentity = true;
