@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -10,7 +10,9 @@ function startup(deployExit: number) {
 		const trace = join(root, "calls");
 		mkdirSync(bin);
 		writeFileSync(trace, "");
-		writeFileSync(join(root, "start.sh"), readFileSync(new URL("../../start.sh", import.meta.url)));
+		const source = new URL("../../start.sh", import.meta.url);
+		writeFileSync(join(root, "start.sh"), readFileSync(source));
+		chmodSync(join(root, "start.sh"), statSync(source).mode);
 		const scripts = {
 			[ join(bin, "lsof") ]: "#!/bin/sh\nexit 0\n",
 			[ join(bin, "docker") ]: '#!/bin/sh\nprintf "docker:%s\\n" "$*" >> "$STARTUP_TRACE"\n[ "$1" = info ]\n',
@@ -21,7 +23,7 @@ function startup(deployExit: number) {
 			writeFileSync(path, source);
 			chmodSync(path, 0o700);
 		}
-		const result = Bun.spawnSync(["/bin/bash", join(root, "start.sh")], {
+		const result = Bun.spawnSync([join(root, "start.sh")], {
 			cwd: root,
 			env: {
 				PATH: `${bin}:/usr/bin:/bin`,
