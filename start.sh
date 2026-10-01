@@ -89,7 +89,7 @@ else
 fi
 
 echo "[5/6] 게이트웨이 컨테이너 (포트 8700)"
-(cd "$ROOT" && docker compose up -d --build)
+(cd "$ROOT" && ./deploy.sh)
 wait_for "게이트웨이-omo 연결" 60 sh -c 'curl -sf http://127.0.0.1:8700/api/health | grep -q "\"omo\":\"ready\""'
 
 echo "[6/6] BrowserSkill 데몬 (Aside 연결)"
