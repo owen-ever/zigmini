@@ -44,7 +44,10 @@ class FakeOmo {
 		let value: unknown = {};
 		if (type === "list_sessions") value = { sessions: [...this.sessions.values()] };
 		else if (type === "extension_request" && params.name === "zgw.continuity_readiness") {
-			value = { version: 1, status: "ready", sessionPath: this.sessions.get(String(params.sessionId))?.sessionPath };
+			value = {
+				version: 1, status: "ready", sessionId: `durable-${params.sessionId}`,
+				sessionPath: this.sessions.get(String(params.sessionId))?.sessionPath,
+			};
 		}
 		else if (type === "extension_request" && params.name === "zgw.work_identity") {
 			if (this.identityGate) await this.identityGate;
@@ -70,6 +73,8 @@ class FakeOmo {
 		else if (type === "get_state") {
 			this.stateHook?.();
 			value = this.stateOverride ?? {
+				sessionId: `durable-${params.sessionId}`,
+				sessionFile: this.sessions.get(String(params.sessionId))?.sessionPath,
 				steering: this.queues.get(String(params.sessionId)) ?? [], followUp: [], ordered: [], isStreaming: this.streaming,
 				isCompacting: false, isBashRunning: false, pendingMessageCount: this.queues.get(String(params.sessionId))?.length ?? 0,
 				retryAttempt: 0, pendingQuestions: this.pendingQuestions,
