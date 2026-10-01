@@ -1,0 +1,23 @@
+{
+  "scope": "savedSnapshot header correction only; no operational execution",
+  "cause": "RPC get_entries excludes the session header, raw JSONL includes it",
+  "tests": {
+    "pass": 9,
+    "assertions": 14
+  },
+  "strictTypecheck": "exit0",
+  "realSnapshot": {
+    "code": 0,
+    "stdout": "{\"exactSavedRpcEntries\":true,\"count\":869,\"rawHistoryBytes\":8110985}\n",
+    "stderr": ""
+  },
+  "build": {
+    "code": 0,
+    "bytes": 45421,
+    "sha256": "3ead1e0804aad5664da0faba8e5bfed1780ee93b101551ef0ac9111215f85831"
+  },
+  "sourceSha256": {
+    "finalize-bootstrap.ts": "82efedec19c0d80c97be9df035ff410b1d50445884faf8cd7152e3f31d52c2dd",
+    "finalize-bootstrap.test.ts": "c32b48c6ebda55618a123382eea215a090cafe261c61cdc213551c852b1a5b44"
+  }
+}

@@ -8,7 +8,27 @@ import {
 	assertPriorRunAdmission,
 	createFinalizationEvidenceDirectory,
 	readPlistFile,
+	savedSnapshot,
 } from "./finalize-bootstrap.ts";
+
+test("keeps the raw history header but excludes it from RPC entry comparisons", () => {
+	const root = mkdtempSync(join(tmpdir(), "zgw-finalize-snapshot-"));
+	try {
+		const entries = [
+			{ type: "model_change", id: "entry-model" },
+			{ type: "custom", customType: "senpi.todo-state", data: { schema: "v2", phases: [] } },
+		];
+		const raw = [{ type: "session", id: TARGET.uuid }, ...entries].map(entry => JSON.stringify(entry)).join("\n") + "\n";
+		writeFileSync(join(root, "protected-before.json"), JSON.stringify({ handle: "rpc-1", state: {}, entries }, null, 2));
+		writeFileSync(join(root, "parent-before.jsonl"), raw);
+		writeFileSync(join(root, "goal-before.json"), "{}");
+		const restored = savedSnapshot(root);
+		expect(restored.entries).toEqual(entries);
+		expect(restored.sessionBytes.toString()).toBe(raw);
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+});
 
 test("reads original service backups as XML plists rather than JSON", async () => {
 	const root = mkdtempSync(join(tmpdir(), "zgw-finalize-plist-"));

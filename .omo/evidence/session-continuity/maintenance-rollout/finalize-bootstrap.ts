@@ -240,8 +240,8 @@ export function createFinalizationEvidenceDirectory(root: string, runName: strin
 	return directory;
 }
 
-export function savedSnapshot(): Snapshot {
-	const protectedPath = join(PRIOR, "protected-before.json");
+export function savedSnapshot(directory: string = PRIOR): Snapshot {
+	const protectedPath = join(directory, "protected-before.json");
 	const marker = Buffer.from('\n  "entries": [');
 	const fd = openSync(protectedPath, "r");
 	const chunks: Buffer[] = [];
@@ -257,9 +257,11 @@ export function savedSnapshot(): Snapshot {
 			const index = joined.indexOf(marker);
 			if (index < 0) continue;
 			const header = object(JSON.parse(`${joined.subarray(0, index).toString()}\n  "entries": []\n}`), "saved_snapshot");
-			const sessionBytes = readFileSync(join(PRIOR, "parent-before.jsonl"));
-			const entries = sessionBytes.toString().trimEnd().split("\n").map(line => JSON.parse(line));
-			const goalBytes = readFileSync(join(PRIOR, "goal-before.json"));
+			const sessionBytes = readFileSync(join(directory, "parent-before.jsonl"));
+			const [sessionHeader, ...entries] = sessionBytes.toString().trimEnd().split("\n").map(line => JSON.parse(line));
+			requireFact(record(sessionHeader) && sessionHeader.type === "session" &&
+				sessionHeader.id === TARGET.uuid, "saved_session_header");
+			const goalBytes = readFileSync(join(directory, "goal-before.json"));
 			return {
 				handle: text(header.handle, "saved_handle"),
 				state: object(header.state, "saved_state"),
