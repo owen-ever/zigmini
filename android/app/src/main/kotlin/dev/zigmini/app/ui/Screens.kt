@@ -98,7 +98,9 @@ import dev.zigmini.core.ActionAnswer
 import dev.zigmini.core.ActionRequest
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.Question
 import dev.zigmini.core.QuestionAnswer
+import dev.zigmini.core.QuestionOption
 import dev.zigmini.core.optionLabel
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.RowScope
@@ -216,6 +218,7 @@ private fun PillButton(
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
     singleLine: Boolean = false,
+    description: String? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
@@ -227,7 +230,14 @@ private fun PillButton(
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White, disabledContainerColor = color.copy(alpha = 0.4f)),
     ) {
-        Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+        if (description.isNullOrBlank()) {
+            Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+        } else {
+            Column {
+                Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+                Text(description, fontSize = 12.sp, color = Color.White.copy(alpha = 0.85f))
+            }
+        }
         trailing?.invoke(this)
     }
 }
@@ -236,6 +246,15 @@ private fun PillButton(
 @Composable
 private fun OutlineTag(text: String, color: Color = Zig.muted, modifier: Modifier = Modifier) {
     Text(text, color = color, fontSize = 11.sp, modifier = modifier.border(1.dp, Zig.neutral, RoundedCornerShape(4.dp)).padding(horizontal = 4.dp))
+}
+
+/** A choice that can only be read: the option and its description in the tag outline, never a button. */
+@Composable
+private fun ChoiceTag(label: String, description: String? = null, modifier: Modifier = Modifier) {
+    Column(modifier.border(1.dp, Zig.neutral, RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+        Text(label, color = Zig.muted, fontSize = 13.sp)
+        if (!description.isNullOrBlank()) Text(description, color = Zig.muted, fontSize = 12.sp)
+    }
 }
 
 @Composable
@@ -898,14 +917,12 @@ private fun QuestionForm(req: ActionRequest, answer: (ActionAnswer) -> Unit, ena
 @Composable
 private fun QuestionFields(req: ActionRequest, draft: AnswerDraft, enabled: Boolean) {
     for (q in req.questions) {
-        val header = listOfNotNull(q.header?.let { "[$it]" }, q.question, if (q.multiSelect) "(여러 개 선택 가능)" else null, if (!q.required) "(선택)" else null)
-            .joinToString(" ")
-        Text(header, color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(questionHeader(q), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (option in q.options) {
                 val chosen = draft.picked[q.id].orEmpty()
                 val on = option.label in chosen
-                PillButton(option.label, if (on) Zig.accent else Zig.neutral, enabled = enabled, modifier = Modifier.semantics { selected = on }.testTag("answer-choice")) {
+                PillButton(option.label, if (on) Zig.accent else Zig.neutral, enabled = enabled, description = option.description, modifier = Modifier.semantics { selected = on }.testTag("answer-choice")) {
                     draft.picked[q.id] = when {
                         on -> chosen - option.label
                         q.multiSelect -> chosen + option.label
@@ -1276,19 +1293,34 @@ private fun Unsupported() {
     Text("이 질문 형식은 앱에서 답할 수 없습니다. 현재 상황 확인을 이용해 주세요.", color = Zig.muted, fontSize = 13.sp)
 }
 
-/** The original choices, read-only: an expired permission shows them but never offers them as buttons again. */
+/**
+ * The original questions and choices, read-only, so the item itself tells what was asked: an expired permission shows
+ * its options but never offers them as buttons again; a question card shows each question with its options and their
+ * descriptions.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OriginalChoices(req: ActionRequest) {
-    val lines = when (req.method) {
-        "select" -> listOf(req.options.joinToString(" · ") { optionLabel(it) })
-        "confirm" -> listOf("예 · 아니오")
-        "question" -> req.questions.map { q -> "${q.header?.let { "[$it] " }.orEmpty()}${q.question}: ${q.options.joinToString(" · ") { it.label }}" }
+    val groups: List<Pair<String?, List<QuestionOption>>> = when (req.method) {
+        "select" -> listOf(null to req.options.map { QuestionOption(optionLabel(it)) })
+        "confirm" -> listOf(null to listOf(QuestionOption("예"), QuestionOption("아니오")))
+        "question" -> req.questions.map { questionHeader(it) to it.options }
         else -> emptyList()
-    }.filter { it.isNotBlank() }
-    if (lines.isEmpty()) return
+    }.filter { (header, options) -> header != null || options.isNotEmpty() }
+    if (groups.isEmpty()) return
     Text("원래 선택지", color = Zig.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-    for (line in lines) Text(line, color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp)
+    for ((header, options) in groups) {
+        if (header != null) Text(header, color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (option in options) ChoiceTag(option.label, option.description, Modifier.testTag("decision-choice"))
+        }
+    }
 }
+
+/** One question's line: its header, text and the multi-select / optional hints, the same on the form and read-only. */
+private fun questionHeader(q: Question): String =
+    listOfNotNull(q.header?.let { "[$it]" }, q.question, if (q.multiSelect) "(여러 개 선택 가능)" else null, if (!q.required) "(선택)" else null)
+        .joinToString(" ")
 
 @Composable
 private fun FailureLine(failure: DecisionFailure) {
