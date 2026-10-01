@@ -272,8 +272,8 @@ async function command(argv, project, timeout = 15000) {
     throw error;
   }
 }
-async function http(path, body) {
-  const response = await fetch(`${TARGET.gateway}${path}`, {
+async function http(path, body, baseUrl = TARGET.gateway) {
+  const response = await fetch(`${baseUrl}${path}`, {
     method: body ? "POST" : "GET",
     redirect: "error",
     signal: AbortSignal.timeout(20000),
@@ -627,6 +627,53 @@ async function healthy(upgraded) {
   if (upgraded)
     requireFact(value.maintenanceHeld === false, "gateway_maintenance_held");
 }
+async function waitGatewayQuiescent(url) {
+  const completed = Promise.withResolvers();
+  const socket = new WebSocket(`${url.replace(/^http/, "ws")}/ws`);
+  let checking = false;
+  let checkAgain = false;
+  const check = async () => {
+    checkAgain = true;
+    if (checking)
+      return;
+    checking = true;
+    try {
+      do {
+        checkAgain = false;
+        const result = await http("/api/health", undefined, url);
+        const value = object(result.value, "health");
+        requireFact(result.status === 200 && value.ok === true && value.omo === "ready" && typeof value.busy === "boolean", "gateway_not_ready");
+        if (!value.busy) {
+          completed.resolve();
+          return;
+        }
+      } while (checkAgain);
+    } finally {
+      checking = false;
+    }
+  };
+  socket.onopen = () => socket.send(JSON.stringify({
+    type: "hello",
+    data: { client: "continuity-cutover", version: "1" }
+  }));
+  socket.onmessage = (event) => {
+    try {
+      const value = object(JSON.parse(String(event.data)), "gateway_event");
+      if (value.type === "state.snapshot" || value.type === "turn.completed" && value.conv === "main") {
+        check().catch((error) => completed.reject(error instanceof Error ? error : new Hold("gateway_settlement_error", error)));
+      }
+    } catch (error) {
+      completed.reject(error instanceof Error ? error : new Hold("gateway_settlement_error", error));
+    }
+  };
+  socket.onerror = () => completed.reject(new Hold("gateway_settlement_socket_error"));
+  socket.onclose = () => completed.reject(new Hold("gateway_settlement_socket_closed"));
+  try {
+    await bounded(completed.promise, AbortSignal.timeout(120000));
+  } finally {
+    socket.close();
+  }
+}
 async function observe(label, check, ms) {
   const deadline = Date.now() + ms;
   do {
@@ -718,7 +765,7 @@ async function execute(review, runName) {
         throw error;
       }
     }, 120000);
-    await healthy(false);
+    await waitGatewayQuiescent(TARGET.gateway);
     const before = await snapshot(client, 1, false);
     requireFact(object(object(before.goal, "goal").goal, "goal").status === "paused", "goal_not_paused");
     requireFact(digest(canonical(before.todo)) === beforePlan.protectedState.todoSha256 && digest(text(object(object(before.goal, "goal").goal, "goal").objective, "goal_objective")) === beforePlan.protectedState.goalObjectiveSha256, "reviewed_state_changed");
@@ -937,5 +984,6 @@ export {
   recovery,
   requireFact,
   resumeOnce,
-  reviewDigest
+  reviewDigest,
+  waitGatewayQuiescent
 };

@@ -90,8 +90,8 @@ async function command(argv: readonly string[], project?: string, timeout = 15_0
 		throw error;
 	}
 }
-async function http(path: string, body?: Record<string, unknown>): Promise<{ status: number; value: unknown }> {
-	const response = await fetch(`${TARGET.gateway}${path}`, {
+async function http(path: string, body?: Record<string, unknown>, baseUrl: string = TARGET.gateway): Promise<{ status: number; value: unknown }> {
+	const response = await fetch(`${baseUrl}${path}`, {
 		method: body ? "POST" : "GET", redirect: "error", signal: AbortSignal.timeout(20_000),
 		headers: body ? { authorization: `Bearer ${readFileSync(TOKEN, "utf8").trim()}`, "content-type": "application/json" } : {},
 		...(body ? { body: JSON.stringify(body) } : {}),
@@ -435,6 +435,45 @@ async function healthy(upgraded: boolean) {
 	requireFact(result.status === 200 && value.ok === true && value.omo === "ready" && value.busy === false, "gateway_not_quiescent");
 	if (upgraded) requireFact(value.maintenanceHeld === false, "gateway_maintenance_held");
 }
+export async function waitGatewayQuiescent(url: string): Promise<void> {
+	const completed = Promise.withResolvers<void>();
+	const socket = new WebSocket(`${url.replace(/^http/, "ws")}/ws`);
+	let checking = false;
+	let checkAgain = false;
+	const check = async () => {
+		checkAgain = true;
+		if (checking) return;
+		checking = true;
+		try {
+			do {
+				checkAgain = false;
+				const result = await http("/api/health", undefined, url);
+				const value = object(result.value, "health");
+				requireFact(result.status === 200 && value.ok === true && value.omo === "ready" &&
+					typeof value.busy === "boolean", "gateway_not_ready");
+				if (!value.busy) { completed.resolve(); return; }
+			} while (checkAgain);
+		} finally { checking = false; }
+	};
+	socket.onopen = () => socket.send(JSON.stringify({
+		type: "hello", data: { client: "continuity-cutover", version: "1" },
+	}));
+	socket.onmessage = event => {
+		try {
+			const value = object(JSON.parse(String(event.data)), "gateway_event");
+			if (value.type === "state.snapshot" || (value.type === "turn.completed" && value.conv === "main")) {
+				void check().catch((error: unknown) =>
+					completed.reject(error instanceof Error ? error : new Hold("gateway_settlement_error", error)));
+			}
+		} catch (error) {
+			completed.reject(error instanceof Error ? error : new Hold("gateway_settlement_error", error));
+		}
+	};
+	socket.onerror = () => completed.reject(new Hold("gateway_settlement_socket_error"));
+	socket.onclose = () => completed.reject(new Hold("gateway_settlement_socket_closed"));
+	try { await bounded(completed.promise, AbortSignal.timeout(120_000)); }
+	finally { socket.close(); }
+}
 async function observe(label: string, check: () => Promise<boolean>, ms: number): Promise<void> {
 	const deadline = Date.now() + ms;
 	do {
@@ -521,7 +560,7 @@ async function execute(review: string, runName: string) {
 				throw error;
 			}
 		}, 120_000);
-		await healthy(false);
+		await waitGatewayQuiescent(TARGET.gateway);
 		const before = await snapshot(client, 1, false);
 		requireFact(object(object(before.goal, "goal").goal, "goal").status === "paused", "goal_not_paused");
 		requireFact(digest(canonical(before.todo)) === beforePlan.protectedState.todoSha256 &&

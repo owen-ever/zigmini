@@ -198,8 +198,9 @@ This task did not create any launchd job.
 ## Execution and failure boundaries
 
 Every step is bounded. RPC/connect deadlines are 10-15 seconds, HTTP is
-20 seconds, Goal/PID observations 30 seconds, bridge startup 90 seconds, SQLite
-backup 60 seconds, and each `start.sh`/gateway boot observation 20 minutes.
+20 seconds, Goal/PID observations 30 seconds, current-turn/gateway settlement
+and native drain 120 seconds, bridge startup 90 seconds, SQLite backup
+60 seconds, and each `start.sh`/gateway boot observation 20 minutes.
 Operational state observation uses an explicit deadline; the isolated tests
 have no polling or sleeps.
 
@@ -208,7 +209,9 @@ have no polling or sleeps.
    identities, durable header/Goal/todo and native drain capability. No mutation
    has happened when this fails.
 2. **Pause and backup.** Use public `/goal pause` through the owning gateway if
-   needed, then await the current native turn settling. Capture the
+   needed, then await the current native turn settling and the gateway's
+   completion event/healthy idle state. Native idle precedes publication of
+   `agent_settled`, so it must not stand in for gateway idle. Capture the
    exact paused Goal bytes, complete raw parent JSONL, native entries, todo,
    model/thinking/compaction state and old service definitions. Run
    `VACUUM INTO` and `integrity_check` inside the still-running container,

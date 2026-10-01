@@ -235,3 +235,69 @@ strict compiler, 45 tests / 64 assertions, static audit and rebuilt bundle,
 `mon_WVYJAFK2Y4K47YBF` / `bash_244`, exit 0. This closes B1 only. The current
 operator-artifact verdict is **APPROVE**; the live prechecks and actual cutover
 remain separate, unperformed work.
+
+
+## Gateway settlement race - bounded operational-failure delta gate
+
+- recommendation: **APPROVE this bounded controller delta**
+- confidence: **High**
+- openBlockers: `[]`; B1 remains closed
+- reviewer: `st_01a0f47c`, same reviewer, no children
+- date: 2026-10-01
+- baseline: committed `71c8ab75b748d651e4677de1f67979cc89c2cfe1`
+- scope: only `waitGatewayQuiescent`, its HTTP test seam/call site, the new event-ordering regression, and the recorded first-operator HOLD
+
+This addendum preserves all prior rejection/closure history and supersedes only the earlier artifact hashes for the newly reviewed controller delta. It does not declare a completed cutover or reopen the product/native review.
+
+### Observed safe-stop evidence and race
+
+Read `cutover-run-20261001-a/journal.jsonl` and `HOLD.json`. The journal contains only `pause-attempted`; HOLD records `gateway_not_quiescent` and `automaticRetry:false`. The run directory contains only those files and `reviewed-plan.json`. The failing call in the reviewed baseline precedes snapshot/backup, gateway stop, native drain, deployment, service replacement and resume. Thus the recorded failure is a pre-teardown stop, not a completed or partially deployed cutover. The paused Goal and unchanged production PID/container observations remain parent-supplied facts; this reviewer performed no live query or operation.
+
+The causal ordering is grounded in the installed native `core/agent-session.js:1141-1157`: `_isAgentRunActive = false` precedes awaiting extension `agent_settled` hooks and emitting that event. The deployed **Git blob** `54214ac:src/hub.ts:586-591` clears `rt.running` only upon that later event and then publishes `turn.completed`. Mutable working-root source was not used as deployed-code evidence. A native-idle result followed immediately by one gateway health sample can therefore legitimately see `busy:true`.
+
+### Delta assessment
+
+- `cutover.ts:438-476` opens the gateway WebSocket and sends `hello`; the initial health probe is triggered by `state.snapshot`, after subscription. A settlement that already happened is caught by that initial HTTP sample; a later main-conversation `turn.completed` triggers another sample.
+- `checking`/`checkAgain` coalesce settlement arriving during an in-flight HTTP probe, avoiding a lost event when the older response still says busy. Completion requires a fresh HTTP 200 result with `ok:true`, `omo:"ready"`, a boolean busy field, and **busy:false**. An event alone never grants quiescence.
+- Invalid health/JSON and WebSocket errors/disconnect reject. The overall wait is bounded at 120 seconds, HTTP remains bounded at 20 seconds, and the socket closes in finally. There is no busy reset, force flag, guessed idle, deployment retry or native patch.
+- The only execute-path substitution is at `cutover.ts:563`: wait after native idle, **before** full snapshot and backups. The diff against `71c8ab7` leaves all identity/veto/byte/drain/guard/service/resume checks unchanged. The read-only `check` command's immediate health check remains unchanged; this approval concerns the operational execute-path race.
+- `http` only gains an optional base URL for the owned ephemeral HTTP/WS fixture; existing callers retain the same target and behavior.
+- The new test (`cutover.test.ts:254-285`) uses the real exported waiter with an ephemeral HTTP/WebSocket server. Its first health response captures busy=true before resolving the event latch; it then publishes `turn.completed` and requires a second health sample with busy=false. There are no sleeps or polling-to-pass conditions.
+- Direct programming/remove-ai-slops delta check: this is one real asynchronous boundary fix and one behavioral regression, not a prose pin, deletion-only test, or implementation-text assertion. Event coalescing has a concrete purpose; no unrelated parsing, normalization or abstraction was introduced.
+
+### Fresh bounded verification
+
+1. Strict compiler with `cutover.tsconfig.json`: exit 0.
+2. One focused test invocation matching `^waits for gateway settlement after native idle instead of rejecting busy$`: **1 pass, 0 fail, 1 assertion**, 43 unrelated controller cases filtered out. The full review, native proofs, full controller suite and unrelated suites were not rerun.
+3. In-memory `Bun.build(..., write:false)`: successful and byte-identical to the supplied rebuilt controller bundle.
+
+Approved delta identities:
+
+| Artifact | SHA-256 |
+| --- | --- |
+| cutover.ts | `d355e6a432351984642c9e640113ccc044796947a9ad4ce20a4d7c24cdef0617` |
+| cutover.test.ts | `f5eb2d7b114ddabcc4ee11ad6c19e9e76a069dbad659fbe752ef3ca6fe0b4e08` |
+| cutover.build.js | `5a56e4713ea755e32d0331239103111ca9c4af1462552c9b923a69ef8d48e3a6` |
+
+The parent-reported `mon_VVW4RQZ5YYMQG1QC/bash278` compiler/full focused-suite/static/build result, 46 tests/65 assertions, was not rerun or represented as a fresh reviewer result. Fresh reviewer evidence is the compiler, single regression and bundle comparison above.
+
+### Unchanged execution boundary
+
+The consumed run `20261001-a` and its journal/HOLD must remain preserved. Any next attempt needs a new exclusive run name and a freshly reviewed actual plan/digest for these bytes and current state; this is not permission to replay an old run or reuse its review hash. All prior identity, admission-quiescence, backup, native-drain, post-preservation, ordinary-guard, future-service and exactly-once resume prerequisites remain.
+
+The independently controlled Mac recovery terminal/window 7048 and removed one-shot registration are parent-reported operational context, not facts newly verified here. No long-lived reviewer/parent monitor was started; this review does not authorize creating wake ownership across bootstrap. The external operator's single public Goal resume remains the intended continuation channel. Memo and inbox work remain excluded.
+
+**Current verdict: APPROVE the bounded settlement-wait delta. Actual operational completion still requires the separate live checks and successful cutover evidence.** This reviewer performed no controller plan/check/execute, Goal command, signal, deployment, service mutation, notification or production operation.
+
+Report-write note: `apply_patch` is not installed in this environment; the available `/usr/bin/patch` applied this append-only unified patch to this file. The appended verdict was then read back from the actual file; no success claim relies only on delivered prose.
+
+
+### Settlement-gate qualification: paused Goal backstop and run-a limits
+
+**Verdict remains APPROVE for the same bounded correction; no scope change.** Read `live-attempt-a.md` and the installed native `dist/core/extensions/builtin/goal/todo-owed-backstop.js`. `firstTodoOwedSuppression` suppresses on an **active** Goal, not merely a paused Goal. Subject to its other suppression conditions, `TodoOwedBackstop` can deliver up to **two** hidden follow-up nudges per chain (`TODO_OWED_CHAIN_LIMIT = 2`, `display:false`, `triggerTurn:true`); direct-user input/session lifecycle can reset the chain. A paused Goal therefore does not establish that its current turn, queues or owed todo work have finished. This behavior is consistent with the parent-reported reminder; this reviewer did not inspect or trigger a live reminder.
+
+The initial `20261001-a` HOLD did **not** archive the health response body. It proves the combined `gateway_not_quiescent` check failed at `pause-attempted`, not which HTTP/ok/omo/busy conjunct failed. The installed/deployed event ordering and focused regression establish a real race addressed by this fix; they do not reconstruct the missing sample. A later busy health observation is parent-reported context, not the original failed response.
+
+Native idle/pending-queue checks and the new gateway settlement wait must allow legitimate native turns to settle without interference. A paused Goal, a reminder, or `turn.completed` alone cannot authorize teardown. The full control snapshot remains after the wait, preservation/zero-attachment rechecks remain after gateway stop, and native-enforced drain remains mandatory. If further legitimate work or uncertainty is observed, retain HOLD rather than reset busy, alter native/settings/todo, interrupt work, or bypass those checks. No long-lived monitor is introduced across bootstrap; terminal-monitor wake ownership is not something this gate authorizes creating or clearing.
+
+No tests or runtime proofs were rerun for this qualification, and no live commands were issued. The controller/test/build hashes remain the approved settlement-delta hashes above. Existing fresh-plan/new-run, recovery-terminal, backup, post-state and exactly-once resume prerequisites remain unchanged; memo/inbox work remains excluded.
