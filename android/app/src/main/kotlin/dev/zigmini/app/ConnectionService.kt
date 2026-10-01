@@ -15,8 +15,8 @@ import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewaySocket
 
 /**
- * Keeps a gateway socket of its own open while the app is in the background so schedule reminders arrive as
- * notifications. Runs until the device is unpaired (no credential or the gateway answers UNAUTHORIZED).
+ * Keeps a gateway socket of its own open while the app is in the background so schedule reminders and work questions
+ * arrive as notifications. Runs until the device is unpaired (no credential or the gateway answers UNAUTHORIZED).
  */
 class ConnectionService : Service() {
     private lateinit var notifier: ReminderNotifier

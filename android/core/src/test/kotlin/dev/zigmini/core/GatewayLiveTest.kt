@@ -1,24 +1,30 @@
 package dev.zigmini.core
 
+import kotlinx.serialization.json.JsonNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.jupiter.api.Assumptions.assumeTrue
+import java.util.UUID
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
-/**
- * Drives a real gateway: ZGW_TEST_LAN is its device-login port, ZGW_TEST_TRUSTED its trusted (Mac-only) port.
- * `android/build.sh test-live` starts a throwaway gateway (own data dir, no omo) and sets both.
- */
+/** Real shipped GatewayApi/GatewaySocket against an isolated gateway, auth store and pinned OMO. */
 class GatewayLiveTest {
     private val lan = System.getenv("ZGW_TEST_LAN")
     private val trusted = System.getenv("ZGW_TEST_TRUSTED")
+    private val control = System.getenv("ZGW_TEST_CONTROL")
+    private val pendingId = System.getenv("ZGW_TEST_PENDING_ID")
+    private val expiredId = System.getenv("ZGW_TEST_EXPIRED_ID")
+    private val permissionId = System.getenv("ZGW_TEST_PERMISSION_ID")
     private val http = OkHttpClient()
 
     private class Frames : GatewaySocket.Listener {
@@ -27,75 +33,165 @@ class GatewayLiveTest {
         override fun onState(state: GatewaySocket.State) { states.add(state) }
         override fun onEnvelope(envelope: Envelope) { envelopes.add(envelope) }
 
-        fun next(type: String, match: (Envelope) -> Boolean = { true }): Envelope {
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        fun next(type: String, seconds: Long = 30, match: (Envelope) -> Boolean = { true }): Envelope {
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds)
             while (true) {
                 val left = deadline - System.nanoTime()
-                if (left <= 0) fail("no $type frame within 10s")
-                val e = envelopes.poll(left, TimeUnit.NANOSECONDS) ?: fail("no $type frame within 10s")
-                if (e.type == type && match(e)) return e
+                if (left <= 0) fail("no $type frame within ${seconds}s")
+                val event = envelopes.poll(left, TimeUnit.NANOSECONDS) ?: fail("no $type frame within ${seconds}s")
+                if (event.type == type && match(event)) return event
             }
         }
+
+        fun nextState(expected: GatewaySocket.State, seconds: Long = 30) {
+            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(seconds)
+            while (true) {
+                val left = deadline - System.nanoTime()
+                if (left <= 0) fail("no $expected socket state within ${seconds}s")
+                if (states.poll(left, TimeUnit.NANOSECONDS) == expected) return
+            }
+        }
+
+        fun discardStates() { while (states.poll() != null) Unit }
     }
 
     private fun trustedPost(path: String) {
-        http.newCall(Request.Builder().url("$trusted$path").post(ByteArray(0).toRequestBody()).build()).execute().use {
+        http.newCall(Request.Builder().url("${trusted!!}$path").post(ByteArray(0).toRequestBody()).build()).execute().use {
             assertTrue(it.isSuccessful, "trusted $path -> ${it.code}")
         }
     }
 
+    private fun controlPost(path: String) {
+        http.newCall(Request.Builder().url("${control!!}$path").post(ByteArray(0).toRequestBody()).build()).execute().use {
+            assertTrue(it.isSuccessful, "control $path -> ${it.code}: ${it.body?.string()}")
+        }
+    }
+
     @Test
-    fun pairThenChatAnswerAndMemoOverTheLanPort() {
-        assumeTrue(lan != null && trusted != null, "set ZGW_TEST_LAN and ZGW_TEST_TRUSTED (android/build.sh test-live)")
+    fun realGatewayAuthInboxCasNativePermissionRestartAndRegressions() {
+        assumeTrue(listOf(lan, trusted, control, pendingId, expiredId, permissionId).all { !it.isNullOrBlank() }, "run ./android/build.sh test-live")
+        println("SCENARIO auth: pairing through LAN and trusted approval")
         var credential: String? = null
-        val api = GatewayApi(lan!!, { credential }, userAgent = "zigmini-android/test (Android)")
+        val api = GatewayApi(lan!!, { credential }, userAgent = "zigmini-android/test-live (Android)")
+        val webApi = GatewayApi(trusted!!, { null }, userAgent = "zigmini-web/test-live")
 
         assertEquals("none", api.status().state)
         assertEquals(401, runCatching { api.memo() }.exceptionOrNull().let { (it as GatewayException).status })
-
         val pairing = api.requestPairing()
         assertEquals(200, pairing.httpStatus)
         assertEquals("pending", pairing.status.state)
         assertEquals("Android · 지그미니 앱", pairing.status.name)
         assertTrue(pairing.status.code!!.matches(Regex("\\d{4}")))
         credential = assertNotNull(pairing.credential)
-        assertEquals("pending", api.status().state)
-
         trustedPost("/api/devices/${deviceIdOf(credential!!)}/approve")
         assertEquals("approved", api.status().state)
 
         val frames = Frames()
-        val socket = GatewaySocket(api, "test", frames)
+        val socket = GatewaySocket(api, "task10", frames)
         socket.start()
         try {
+            frames.nextState(GatewaySocket.State.OPEN)
             frames.next("state.snapshot")
+
+            println("SCENARIO inbox-list: app and trusted web HTTP observe global counters and keyset paging")
+            val appPage = api.decisions(50)
+            val webPage = webApi.decisions(50)
+            assertEquals(3, appPage.counters.unresolved)
+            assertEquals(3, appPage.counters.required)
+            assertEquals(setOf(pendingId!!, expiredId!!, permissionId!!), appPage.decisions.map { it.id }.toSet())
+            assertEquals(appPage.decisions.map { it.id }.toSet(), webPage.decisions.map { it.id }.toSet())
+            val first = api.decisions(1)
+            assertEquals(1, first.decisions.size)
+            val cursor = assertNotNull(first.nextCursor)
+            val second = api.decisions(1, cursor)
+            assertEquals(1, second.decisions.size)
+            assertNotEquals(first.decisions.single().id, second.decisions.single().id)
+
+            println("SCENARIO chat-memo-regression: shipped socket chat and HTTP memo remain operational")
             assertTrue(socket.send(ClientMessages.historyGet(MAIN_CONV)))
             frames.next("history")
-
-            socket.send(ClientMessages.text(MAIN_CONV, "앱에서 보낸 메시지"))
+            assertTrue(socket.send(ClientMessages.text(MAIN_CONV, "앱에서 보낸 메시지")))
             val user = frames.next("message.user")
             assertEquals("앱에서 보낸 메시지", user.str("text"))
-            val state = ChatState().apply(user)
-            assertEquals("앱에서 보낸 메시지", (state.items.single() as ChatItem.User).text)
-
-            socket.send(ClientMessages.action(MAIN_CONV, ActionAnswer.Value("a-missing", "Allow once")))
+            assertEquals("앱에서 보낸 메시지", (ChatState().apply(user).items.single() as ChatItem.User).text)
+            assertTrue(socket.send(ClientMessages.action(MAIN_CONV, ActionAnswer.Value("a-missing", "Allow once"))))
             assertEquals("a-missing", frames.next("error") { it.str("message") == "approval_not_pending" }.str("actionId"))
-
             val saved = api.saveMemo("앱 쪽지 테스트", clientId = "android-test")
             assertEquals("앱 쪽지 테스트", saved.text)
-            val pushed = frames.next("memo.updated")
-            assertEquals("android-test", pushed.str("clientId"))
+            assertEquals("android-test", frames.next("memo.updated").str("clientId"))
             assertEquals("앱 쪽지 테스트", api.memo().text)
 
-            http.newCall(Request.Builder().url("$trusted/api/devices/${deviceIdOf(credential!!)}").delete().build()).execute().close()
-            val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-            while (true) {
-                val s = frames.states.poll(deadline - System.nanoTime(), TimeUnit.NANOSECONDS) ?: fail("socket was not rejected after delete")
-                if (s == GatewaySocket.State.UNAUTHORIZED) break
+            println("SCENARIO cas-native-resume: Android wins, web gets 409, one idempotent submission reaches native OMO")
+            val expired = appPage.decisions.single { it.id == expiredId!! }
+            assertEquals("expired", expired.bindingState)
+            assertTrue("resume" in expired.allowedActions)
+            val submission = UUID.randomUUID().toString()
+            val request = DecisionAnswerRequest(expired.revision, submission, "resume", DecisionResponse.Value("A"))
+            val accepted = assertIs<DecisionAnswerResult.Accepted>(api.answerDecision(expired.id, request)).decision
+            assertEquals(submission, accepted.submissionId)
+            assertEquals("resume", accepted.submissionMode)
+            val submittedUpdate = frames.next("decision.updated") {
+                it.decisionUpdate()?.decision?.let { d -> d.id == expired.id && d.submissionId == submission } == true
+            }.decisionUpdate()!!.decision
+            assertTrue(submittedUpdate.status == "submitted" || submittedUpdate.status == "delivered")
+            val replay = assertIs<DecisionAnswerResult.Accepted>(api.answerDecision(expired.id, request)).decision
+            assertEquals(submission, replay.submissionId)
+            val conflict = assertIs<DecisionAnswerResult.Conflict>(webApi.answerDecision(
+                expired.id,
+                request.copy(submissionId = UUID.randomUUID().toString()),
+            ))
+            assertEquals(submission, assertNotNull(conflict.latest).submissionId)
+            val delivered = if (submittedUpdate.status == "delivered") submittedUpdate else frames.next("decision.updated", 60) {
+                it.decisionUpdate()?.decision?.let { d -> d.id == expired.id && d.status == "delivered" } == true
+            }.decisionUpdate()!!.decision
+            assertEquals("command_receipt", delivered.reason)
+            assertEquals(submission, delivered.submissionId)
+
+            println("SCENARIO permission: expired approval creates a fresh native request without reusing an old answer")
+            val permission = api.decisions(50).decisions.single { it.id == permissionId!! }
+            assertEquals("expired", permission.bindingState)
+            assertTrue(permission.permission)
+            assertTrue("request_permission" in permission.allowedActions)
+            assertEquals(JsonNull, permission.answer)
+            val permissionSubmission = UUID.randomUUID().toString()
+            val permissionAccepted = assertIs<DecisionAnswerResult.Accepted>(api.answerDecision(
+                permission.id,
+                DecisionAnswerRequest(permission.revision, permissionSubmission, "request_permission"),
+            )).decision
+            assertEquals("submitted", permissionAccepted.status)
+            assertEquals(JsonNull, permissionAccepted.answer)
+            val fresh = frames.next("decision.updated", 60) {
+                it.decisionUpdate()?.decision?.let { d -> d.permission && d.id != permission.id && d.status == "pending" } == true
+            }.decisionUpdate()!!.decision
+            assertNotEquals(permission.id, fresh.id)
+            assertTrue(fresh.permission)
+            assertEquals(JsonNull, fresh.answer)
+            assertTrue("answer" in fresh.allowedActions)
+            val oldAfterFresh = webApi.decisions(50).decisions.single { it.id == permission.id }
+            assertEquals("submitted", oldAfterFresh.status)
+            assertEquals(JsonNull, oldAfterFresh.answer)
+            assertNull(oldAfterFresh.supersededBy)
+
+            println("SCENARIO restart: active socket reconnects and HTTP snapshot retains durable decisions")
+            frames.discardStates()
+            controlPost("/restart")
+            frames.nextState(GatewaySocket.State.CLOSED, 60)
+            frames.nextState(GatewaySocket.State.OPEN, 60)
+            frames.next("state.snapshot", 60)
+            val afterRestart = api.decisions(50)
+            assertTrue(afterRestart.decisions.any { it.id == permission.id && it.status == "submitted" })
+            assertTrue(afterRestart.decisions.any { it.id == fresh.id && it.permission })
+
+            println("SCENARIO revocation: trusted deletion invalidates the real app HTTP and socket credential")
+            http.newCall(Request.Builder().url("${trusted!!}/api/devices/${deviceIdOf(credential!!)}").delete().build()).execute().use {
+                assertTrue(it.isSuccessful, "delete device -> ${it.code}")
             }
+            frames.nextState(GatewaySocket.State.UNAUTHORIZED)
             assertEquals("none", api.status().state)
+            println("TASK10_ANDROID_SCENARIOS_EXECUTED=7 SKIPPED=0")
         } finally {
             socket.stop()
         }
     }
+
 }

@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,15 +17,55 @@ function open(dir?: string): { store: Store; dir: string } {
 }
 
 test("a fresh store has an empty memo", () => {
-	expect(open().store.getMemo()).toEqual({ text: "", width: null, height: null, updatedAt: null });
+	const { store } = open();
+	expect(store.getMemo()).toEqual({ text: "", width: null, height: null, images: [], updatedAt: null });
+	store.close();
 });
 
-test("text and size are saved independently and survive reopening the database", () => {
+test("an existing memo without an images column loads with an empty image list", () => {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-memo-old-"));
+	dirs.push(dir);
+	const db = new Database(join(dir, "gateway.sqlite"), { create: true });
+	db.exec(`
+		CREATE TABLE memo (
+			id INTEGER PRIMARY KEY CHECK (id = 1),
+			text TEXT NOT NULL,
+			width INTEGER,
+			height INTEGER,
+			updated_at TEXT NOT NULL
+		);
+		INSERT INTO memo (id, text, width, height, updated_at)
+		VALUES (1, 'saved before images', 320, 240, '2026-10-01T00:00:00.000Z');
+	`);
+	db.close();
+
+	const store = new Store(dir);
+	expect(store.getMemo()).toEqual({
+		text: "saved before images",
+		width: 320,
+		height: 240,
+		images: [],
+		updatedAt: "2026-10-01T00:00:00.000Z",
+	});
+	store.close();
+});
+
+test("text, layout, and images update independently and survive reopening", () => {
 	const { store, dir } = open();
 	store.setMemo({ text: "쪽지 내용" });
+	store.setMemo({ images: ["up-first.png", "up-second.webp"] });
 	store.setMemo({ width: 306, height: 280 });
 	store.close();
-	const reopened = open(dir).store.getMemo();
-	expect(reopened).toMatchObject({ text: "쪽지 내용", width: 306, height: 280 });
+	const reopenedStore = open(dir).store;
+	const reopened = reopenedStore.getMemo();
+	expect(reopened).toMatchObject({
+		text: "쪽지 내용",
+		width: 306,
+		height: 280,
+		images: ["up-first.png", "up-second.webp"],
+	});
 	expect(typeof reopened.updatedAt).toBe("string");
+	reopenedStore.setMemo({ images: [] });
+	expect(reopenedStore.getMemo()).toMatchObject({ text: "쪽지 내용", width: 306, height: 280, images: [] });
+	reopenedStore.close();
 });

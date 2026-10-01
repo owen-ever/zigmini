@@ -52,8 +52,11 @@
     <div class="messages-wrap">
       <section class="messages" id="messages" aria-live="polite"></section>
       <div class="memo" id="memo" hidden>
-        <div class="memo-head">쪽지</div>
+        <div class="memo-head"><span>쪽지</span><span id="memo-image-count">0/2</span><button class="text-btn" id="memo-add-image" type="button">이미지 보관</button></div>
         <textarea class="memo-text" id="memo-text" placeholder="자주 쓰는 프롬프트나 메모를 적어 두세요. 자동 저장됩니다." spellcheck="false"></textarea>
+        <input id="memo-image-input" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple aria-label="쪽지에 보관할 이미지 선택" hidden>
+        <div id="memo-images" class="memo-images" hidden></div>
+        <div id="memo-status" class="memo-status" role="status" aria-live="polite"></div>
         <div class="memo-resize" id="memo-resize" title="드래그해서 크기 조절"></div>
       </div>
       <div class="scroll-nav">

@@ -15,7 +15,26 @@ export interface Memo {
 	text: string;
 	width: number | null;
 	height: number | null;
+	images: string[];
 	updatedAt: string | null;
+}
+
+export type MemoPatch = {
+	readonly text?: string;
+	readonly width?: number;
+	readonly height?: number;
+	readonly images?: string[];
+};
+
+function decodeMemoImages(serialized: string): string[] {
+	const value: unknown = JSON.parse(serialized);
+	if (!Array.isArray(value)) throw new TypeError("memo images must be an array");
+	const images: string[] = [];
+	for (const item of value) {
+		if (typeof item !== "string") throw new TypeError("memo image reference must be a string");
+		images.push(item);
+	}
+	return images;
 }
 
 export type DeviceStatus = "pending" | "approved" | "denied";
@@ -84,6 +103,7 @@ export class Store {
 				text TEXT NOT NULL,
 				width INTEGER,
 				height INTEGER,
+				images TEXT NOT NULL DEFAULT '[]',
 				updated_at TEXT NOT NULL
 			);
 			CREATE TABLE IF NOT EXISTS settings (
@@ -107,6 +127,8 @@ export class Store {
 		if (!columns.some((c) => c.name === "omo_cursor")) this.db.exec("ALTER TABLE conversations ADD COLUMN omo_cursor TEXT");
 		if (!columns.some((c) => c.name === "session_started_at")) this.db.exec("ALTER TABLE conversations ADD COLUMN session_started_at TEXT");
 		if (!columns.some((c) => c.name === "handoff")) this.db.exec("ALTER TABLE conversations ADD COLUMN handoff TEXT");
+		const memoColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(memo)").all();
+		if (!memoColumns.some((c) => c.name === "images")) this.db.exec("ALTER TABLE memo ADD COLUMN images TEXT NOT NULL DEFAULT '[]'");
 	}
 
 	/**
@@ -266,18 +288,22 @@ export class Store {
 
 	getMemo(): Memo {
 		const row = this.db
-			.query<{ text: string; width: number | null; height: number | null; updated_at: string }, []>("SELECT text, width, height, updated_at FROM memo WHERE id = 1")
+			.query<{ text: string; width: number | null; height: number | null; images: string; updated_at: string }, []>(
+				"SELECT text, width, height, images, updated_at FROM memo WHERE id = 1",
+			)
 			.get();
-		return row ? { text: row.text, width: row.width, height: row.height, updatedAt: row.updated_at } : { text: "", width: null, height: null, updatedAt: null };
+		return row
+			? { text: row.text, width: row.width, height: row.height, images: decodeMemoImages(row.images), updatedAt: row.updated_at }
+			: { text: "", width: null, height: null, images: [], updatedAt: null };
 	}
 
-	setMemo(patch: { text?: string; width?: number; height?: number }): Memo & { updatedAt: string } {
+	setMemo(patch: MemoPatch): Memo & { updatedAt: string } {
 		const next = { ...this.getMemo(), ...patch, updatedAt: new Date().toISOString() };
 		this.db
 			.query(
-				"INSERT INTO memo (id, text, width, height, updated_at) VALUES (1, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET text = excluded.text, width = excluded.width, height = excluded.height, updated_at = excluded.updated_at",
+				"INSERT INTO memo (id, text, width, height, images, updated_at) VALUES (1, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET text = excluded.text, width = excluded.width, height = excluded.height, images = excluded.images, updated_at = excluded.updated_at",
 			)
-			.run(next.text, next.width, next.height, next.updatedAt);
+			.run(next.text, next.width, next.height, JSON.stringify(next.images), next.updatedAt);
 		return next;
 	}
 

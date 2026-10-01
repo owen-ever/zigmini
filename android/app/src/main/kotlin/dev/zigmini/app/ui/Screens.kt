@@ -12,12 +12,23 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import android.content.ClipData
 import androidx.compose.ui.res.painterResource
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.IntOffset
+import dev.zigmini.core.MEMO_MAX_IMAGES
+import dev.zigmini.core.SlashCommand
+import dev.zigmini.core.commandInsertText
+import dev.zigmini.core.filterCommands
+import dev.zigmini.core.resolveImageUrl
+import dev.zigmini.core.slashQuery
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -89,6 +100,52 @@ import dev.zigmini.core.ChatItem
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.QuestionAnswer
 import dev.zigmini.core.optionLabel
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import dev.zigmini.core.CardGate
+import dev.zigmini.core.DecisionAnswerRequest
+import dev.zigmini.core.DecisionDraft
+import dev.zigmini.core.DecisionFailure
+import dev.zigmini.core.DecisionInfo
+import dev.zigmini.core.DecisionKind
+import dev.zigmini.core.DecisionResponse
+import dev.zigmini.core.DecisionView
+import dev.zigmini.core.InboxState
+import dev.zigmini.core.MAIN_CONV
+import dev.zigmini.core.accepts
+import dev.zigmini.core.asActionRequest
+import dev.zigmini.core.responseOf
+import dev.zigmini.core.view
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.UUID
 
 class AppActions(
     val setServer: (String) -> Unit = {},
@@ -102,6 +159,11 @@ class AppActions(
     val answer: (ActionAnswer) -> Unit = {},
     val setMemoOpen: (Boolean) -> Unit = {},
     val editMemo: (String) -> Unit = {},
+    /** Opens the photo picker for the memo; the memo keeps at most MEMO_MAX_IMAGES photos. */
+    val pickMemoImages: () -> Unit = {},
+    val removeMemoImage: (String) -> Unit = {},
+    /** Asks for omo's slash commands and skills; a no-op once they are loaded or while they load. */
+    val loadCommands: () -> Unit = {},
     val setTts: (Boolean) -> Unit = {},
     val setModel: (ModelChoice) -> Unit = {},
     val pttStart: () -> Unit = {},
@@ -109,6 +171,14 @@ class AppActions(
     val pttCancel: () -> Unit = {},
     val dismissNotice: () -> Unit = {},
     val loadOlder: () -> Unit = {},
+    val setInboxOpen: (Boolean) -> Unit = {},
+    /** Sends an inbox answer: the decision id and the request built against the revision on screen. */
+    val submitDecision: (String, DecisionAnswerRequest) -> Unit = { _, _ -> },
+    val confirmLatest: (String) -> Unit = {},
+    val loadMoreDecisions: () -> Unit = {},
+    val reloadDecisions: () -> Unit = {},
+    val openOriginal: (DecisionInfo) -> Unit = {},
+    val focusHandled: () -> Unit = {},
 )
 
 @Composable
@@ -117,13 +187,38 @@ fun ZigApp(state: UiState, actions: AppActions) {
         when (state.screen) {
             Screen.Loading -> Text("게이트웨이 확인 중…", color = Zig.muted, modifier = Modifier.align(Alignment.Center))
             Screen.Pairing -> PairingScreen(state, actions)
-            Screen.Chat -> ChatScreen(state, actions)
+            Screen.Chat -> ChatSurface(state, actions)
         }
     }
 }
 
+/**
+ * The chat, or the full-screen inbox in its place; the inbox opens only from its header button. The chat keeps its
+ * own state (scroll position, draft) while the inbox is open, and focus goes back to the 확인함 button when it closes.
+ */
 @Composable
-private fun PillButton(label: String, color: Color, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun ChatSurface(state: UiState, actions: AppActions) {
+    val chat = rememberSaveableStateHolder()
+    val inboxButton = remember { FocusRequester() }
+    var wasOpen by remember { mutableStateOf(state.inboxOpen) }
+    if (state.inboxOpen) InboxPanel(state, actions)
+    else chat.SaveableStateProvider("chat") { ChatScreen(state, actions, inboxButton) }
+    LaunchedEffect(state.inboxOpen) {
+        if (wasOpen && !state.inboxOpen) inboxButton.requestFocus()
+        wasOpen = state.inboxOpen
+    }
+}
+
+@Composable
+private fun PillButton(
+    label: String,
+    color: Color,
+    enabled: Boolean = true,
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = false,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -131,7 +226,16 @@ private fun PillButton(label: String, color: Color, enabled: Boolean = true, mod
         shape = RoundedCornerShape(6.dp),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = Color.White, disabledContainerColor = color.copy(alpha = 0.4f)),
-    ) { Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
+    ) {
+        Text(label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+        trailing?.invoke(this)
+    }
+}
+
+/** The small outlined label beside a message name, also used for an inbox item's kind and state. */
+@Composable
+private fun OutlineTag(text: String, color: Color = Zig.muted, modifier: Modifier = Modifier) {
+    Text(text, color = color, fontSize = 11.sp, modifier = modifier.border(1.dp, Zig.neutral, RoundedCornerShape(4.dp)).padding(horizontal = 4.dp))
 }
 
 @Composable
@@ -200,19 +304,80 @@ fun PairingScreen(state: UiState, actions: AppActions) {
     }
 }
 
+/** The slash menu's highlight and dismissal, shared by the composer's keys and the menu's rows. */
+private class SlashMenuState {
+    var index by mutableIntStateOf(0)
+
+    /** Escape closed the menu; it stays closed until the draft text changes. */
+    var dismissed by mutableStateOf(false)
+}
+
+/**
+ * The chat. The draft lives here so the slash menu over the chat and the composer share it: a draft that is one
+ * `/word` opens the menu (web/app.js slashQuery), and picking an entry replaces the draft without sending anything.
+ */
 @Composable
-fun ChatScreen(state: UiState, actions: AppActions) {
+fun ChatScreen(state: UiState, actions: AppActions, inboxButton: FocusRequester = remember { FocusRequester() }) {
+    var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
+    val menu = remember { SlashMenuState() }
+    val setDraft = { value: TextFieldValue ->
+        if (value.text != draft.text) {
+            menu.index = 0
+            menu.dismissed = false
+        }
+        draft = value
+    }
+    val query = slashQuery(draft.text)
+    val menuOpen = query != null && !menu.dismissed
+    val commands = remember(state.commands, query) { if (query == null) emptyList() else filterCommands(state.commands.orEmpty(), query) }
+    val active = if (commands.isEmpty()) -1 else menu.index.coerceIn(0, commands.lastIndex)
+    val pick = { command: SlashCommand ->
+        val text = commandInsertText(command)
+        setDraft(TextFieldValue(text, TextRange(text.length)))
+    }
+    val onKey = { event: KeyEvent ->
+        if (!menuOpen) {
+            false
+        } else when (event.key) {
+            Key.Escape -> {
+                if (event.type == KeyEventType.KeyDown) menu.dismissed = true
+                true
+            }
+            Key.DirectionDown, Key.DirectionUp -> {
+                if (event.type == KeyEventType.KeyDown && active >= 0) {
+                    menu.index = (active + (if (event.key == Key.DirectionDown) 1 else -1) + commands.size) % commands.size
+                }
+                true
+            }
+            Key.Enter, Key.NumPadEnter, Key.Tab -> {
+                // With nothing to pick the key goes to the field as usual (a newline closes the menu).
+                if (active < 0) {
+                    false
+                } else {
+                    if (event.type == KeyEventType.KeyDown) pick(commands[active])
+                    true
+                }
+            }
+            else -> false
+        }
+    }
+    LaunchedEffect(menuOpen, state.commands == null) {
+        if (menuOpen && state.commands == null) actions.loadCommands()
+    }
     Column(Modifier.fillMaxSize()) {
-        ChatHeader(state, actions)
+        ChatHeader(state, actions, inboxButton)
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions)
+            MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox::cardGate)
             if (state.memoOpen) {
                 Box(
                     Modifier.matchParentSize().testTag("memo-scrim").pointerInput(Unit) {
                         detectTapGestures(onPress = { actions.setMemoOpen(false) })
                     },
                 )
-                MemoPanel(state.memoText, actions, Modifier.align(Alignment.BottomCenter))
+                MemoPanel(state, actions, Modifier.align(Alignment.BottomCenter))
+            }
+            if (menuOpen) {
+                SlashMenu(state, commands, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier.align(Alignment.BottomCenter))
             }
         }
         state.notice?.let {
@@ -223,36 +388,193 @@ fun ChatScreen(state: UiState, actions: AppActions) {
                 modifier = Modifier.fillMaxWidth().clickable { actions.dismissNotice() }.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
-        Composer(state, actions)
+        Composer(state, actions, draft, setDraft, onKey)
+    }
+}
+
+private val SOURCE_LABELS = mapOf("skill" to "스킬", "extension" to "명령", "prompt" to "템플릿")
+
+/**
+ * omo's commands and skills matching the draft, over the chat right above the composer (the web's slash menu). A tap,
+ * Enter or Tab puts the entry in the draft with a trailing space for its arguments; nothing is sent until 전송.
+ */
+@Composable
+private fun SlashMenu(
+    state: UiState,
+    items: List<SlashCommand>,
+    active: Int,
+    onHighlight: (Int) -> Unit,
+    onPick: (SlashCommand) -> Unit,
+    retry: () -> Unit,
+    modifier: Modifier,
+) {
+    val list = rememberLazyListState()
+    // The highlighted row stays in view as the keys move it (the web's scrollIntoView nearest).
+    LaunchedEffect(active, items) {
+        if (active < 0) return@LaunchedEffect
+        val info = list.layoutInfo
+        val row = info.visibleItemsInfo.firstOrNull { it.index == active }
+        val shown = row != null && row.offset >= info.viewportStartOffset && row.offset + row.size <= info.viewportEndOffset
+        if (!shown) list.scrollToItem(active)
+    }
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 12.dp).heightIn(max = 280.dp).clip(RoundedCornerShape(8.dp)).background(Zig.card)
+            .border(1.dp, Zig.neutral, RoundedCornerShape(8.dp)).padding(4.dp).testTag("slash-menu"),
+    ) {
+        LazyColumn(Modifier.weight(1f, fill = false), state = list) {
+            itemsIndexed(items) { i, command ->
+                SlashRow(command, i == active) {
+                    onHighlight(i)
+                    onPick(command)
+                }
+            }
+        }
+        val failed = state.commandsError
+        val note = when {
+            failed != null -> "omo 명령과 스킬을 불러오지 못했습니다. $failed"
+            state.commands == null -> "omo 명령과 스킬을 불러오는 중…"
+            items.isEmpty() -> "맞는 명령이나 스킬이 없습니다."
+            else -> return@Column
+        }
+        Row(Modifier.padding(horizontal = 10.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(note, color = Zig.muted, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }.testTag("slash-note"))
+            if (failed != null) PillButton("다시 시도", Zig.neutral, modifier = Modifier.testTag("slash-retry"), onClick = retry)
+        }
     }
 }
 
 @Composable
-private fun ChatHeader(state: UiState, actions: AppActions) {
+private fun SlashRow(command: SlashCommand, active: Boolean, pick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(if (active) Zig.highlight else Color.Transparent)
+            .clickable(onClick = pick).padding(horizontal = 10.dp, vertical = 7.dp).semantics { selected = active }.testTag("slash-item"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            "/${command.name}",
+            color = Zig.text,
+            fontFamily = FontFamily.Monospace,
+            fontSize = 13.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 200.dp),
+        )
+        Text(command.description, color = Zig.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        OutlineTag(SOURCE_LABELS[command.source] ?: command.source)
+    }
+}
+
+@Composable
+private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRequester) {
     val connected = state.connection == GatewaySocket.State.OPEN && state.chat.omo == "ready"
     val status = when {
         state.connection != GatewaySocket.State.OPEN -> "게이트웨이 재연결 중"
         state.chat.omo == "ready" -> "omo 연결됨"
         else -> "omo 끊김"
     }
-    Row(
+    val models = state.models?.takeIf { it.options.isNotEmpty() }
+    HeaderLayout(
         Modifier.fillMaxWidth().background(Zig.bg).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        BouncingAvatar(live = state.connection == GatewaySocket.State.OPEN, busy = state.chat.running)
-        Text(
-            status,
-            color = Color.White,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (connected) Zig.ok else Zig.danger).padding(horizontal = 8.dp, vertical = 2.dp),
-        )
-        Spacer(Modifier.weight(1f))
-        state.models?.takeIf { it.options.isNotEmpty() }?.let { ModelPicker(it, state.switchingModel, actions.setModel) }
-        PillButton(if (state.ttsEnabled) "음성 답변 켜짐" else "음성 답변 꺼짐", if (state.ttsEnabled) Zig.ok else Zig.input) { actions.setTts(!state.ttsEnabled) }
-    }
+        lead = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                BouncingAvatar(live = state.connection == GatewaySocket.State.OPEN, busy = state.chat.running)
+                Text(
+                    status,
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (connected) Zig.ok else Zig.danger).padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
+        },
+        inbox = { InboxButton(state.inbox.badge, inboxButton) { actions.setInboxOpen(true) } },
+        model = models?.let { info -> @Composable { ModelPicker(info, state.switchingModel, actions.setModel) } },
+        voice = {
+            PillButton(if (state.ttsEnabled) "음성 답변 켜짐" else "음성 답변 꺼짐", if (state.ttsEnabled) Zig.ok else Zig.input, modifier = Modifier.testTag("tts")) {
+                actions.setTts(!state.ttsEnabled)
+            }
+        },
+    )
     Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
+}
+
+/**
+ * One row when everything fits. On a narrow phone the 확인함 button stays on the first row with the status, and the
+ * model and voice toggles move to a second row, so no control is squeezed into a label broken mid-word.
+ */
+@Composable
+private fun HeaderLayout(
+    modifier: Modifier,
+    lead: @Composable () -> Unit,
+    inbox: @Composable () -> Unit,
+    model: (@Composable () -> Unit)?,
+    voice: @Composable () -> Unit,
+) {
+    Layout(
+        content = {
+            Box { lead() }
+            Box { inbox() }
+            Box { voice() }
+            if (model != null) Box { model() }
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        val gap = 8.dp.roundToPx()
+        val rowGap = 6.dp.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val leadP = measurables[0].measure(loose)
+        val inboxP = measurables[1].measure(loose)
+        val voiceP = measurables[2].measure(loose)
+        val modelP = measurables.getOrNull(3)?.measure(loose)
+        val width = constraints.maxWidth
+        val right = listOfNotNull(inboxP, modelP, voiceP)
+        if (leadP.width + right.sumOf { it.width + gap } <= width) {
+            val height = maxOf(leadP.height, right.maxOf { it.height })
+            layout(width, height) {
+                leadP.placeRelative(0, (height - leadP.height) / 2)
+                var x = width
+                for (p in right.asReversed()) {
+                    x -= p.width
+                    p.placeRelative(x, (height - p.height) / 2)
+                    x -= gap
+                }
+            }
+        } else {
+            val top = maxOf(leadP.height, inboxP.height)
+            val bottom = maxOf(voiceP.height, modelP?.height ?: 0)
+            layout(width, top + rowGap + bottom) {
+                leadP.placeRelative(0, (top - leadP.height) / 2)
+                inboxP.placeRelative(width - inboxP.width, (top - inboxP.height) / 2)
+                if (modelP != null) modelP.placeRelative(0, top + rowGap + (bottom - modelP.height) / 2)
+                voiceP.placeRelative(width - voiceP.width, top + rowGap + (bottom - voiceP.height) / 2)
+            }
+        }
+    }
+}
+
+/** 확인함 with the server's pending + needs_review count; it never opens by itself. */
+@Composable
+private fun InboxButton(count: Int, focus: FocusRequester, open: () -> Unit) {
+    val description = if (count > 0) "확인함, 확인 필요 ${count}건" else "확인함"
+    PillButton(
+        "확인함",
+        Zig.input,
+        modifier = Modifier.focusRequester(focus).semantics { contentDescription = description }.testTag("inbox-open"),
+        trailing = if (count > 0) ({ CountBadge(count) }) else null,
+        onClick = open,
+    )
+}
+
+@Composable
+private fun CountBadge(count: Int) {
+    Spacer(Modifier.width(6.dp))
+    Box(
+        Modifier.heightIn(min = 20.dp).widthIn(min = 20.dp).clip(CircleShape).background(Zig.danger).padding(horizontal = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(if (count > 99) "99+" else count.toString(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("inbox-badge"))
+    }
 }
 
 private val PROVIDER_LABELS = mapOf("anthropic-subscription" to "Claude", "chatgpt-subscription" to "GPT")
@@ -262,7 +584,13 @@ private val PROVIDER_LABELS = mapOf("anthropic-subscription" to "Claude", "chatg
 private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        PillButton(if (switching) "바꾸는 중…" else info.current?.name ?: "모델", Zig.input, enabled = !switching, modifier = Modifier.testTag("model-picker")) { open = true }
+        PillButton(
+            if (switching) "바꾸는 중…" else info.current?.name ?: "모델",
+            Zig.input,
+            enabled = !switching,
+            modifier = Modifier.widthIn(max = 200.dp).testTag("model-picker"),
+            singleLine = true,
+        ) { open = true }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             for ((provider, models) in info.options.groupBy { it.provider }) {
                 Text(PROVIDER_LABELS[provider] ?: provider, color = Zig.muted, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
@@ -284,31 +612,51 @@ private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice)
 
 private const val AVATAR_COLUMN_DP = 36f
 private const val FACE_DP = 30f
-private const val SWAY_DP = (AVATAR_COLUMN_DP - FACE_DP) / 2
+internal const val SWAY_DP = (AVATAR_COLUMN_DP - FACE_DP) / 2
 private const val HOP_DP = 8f
+/** One full sway (edge to edge and back) while the gateway is connected and Zig is idle. */
+internal const val IDLE_CYCLE_MS = 2000
+/** Half the idle cycle: twice as fast while Zig is working on a turn. */
+internal const val BUSY_CYCLE_MS = IDLE_CYCLE_MS / 2
 
 /**
  * RunCat-style liveness: stays inside the message-avatar column below it (same 12dp row padding, [AVATAR_COLUMN_DP] wide),
- * swaying edge to edge (±[SWAY_DP]) with a small hop on each half swing
- * while [live] (gateway connected): one second per side, twice as fast while [busy] (Zig is working on a turn).
+ * swaying edge to edge (±[SWAY_DP]) with a small hop on each half swing while [live] (gateway connected): one sway per
+ * [IDLE_CYCLE_MS], one per [BUSY_CYCLE_MS] while [busy] (Zig is working on a turn).
+ *
+ * The phase advances per frame at the speed in effect, so a busy change applies at once and keeps the mascot where it
+ * is. An InfiniteTransition cannot do this: it re-reads its animation spec only when the initial/target values change,
+ * so a spec built from [busy] stays at whatever speed the first frame had.
  */
 @Composable
 private fun BouncingAvatar(live: Boolean, busy: Boolean) {
-    Box(Modifier.width(AVATAR_COLUMN_DP.dp)) {
-        val phase = if (live) {
-            val bounce = rememberInfiniteTransition(label = "zig-bounce")
-            val t by bounce.animateFloat(0f, 1f, infiniteRepeatable(tween(if (busy) 1000 else 2000, easing = LinearEasing)), label = "zig-phase")
-            t
-        } else {
-            0f
+    var phase by remember { mutableFloatStateOf(0f) }
+    val cycleMs by rememberUpdatedState(if (busy) BUSY_CYCLE_MS else IDLE_CYCLE_MS)
+    LaunchedEffect(live) {
+        if (!live) {
+            phase = 0f
+            return@LaunchedEffect
         }
+        val durationScale = coroutineContext[MotionDurationScale]
+        var last = withInfiniteAnimationFrameNanos { it }
+        while (true) {
+            withInfiniteAnimationFrameNanos { now ->
+                val scale = durationScale?.scaleFactor ?: 1f
+                phase = if (scale == 0f) 0f else (phase + (now - last) / 1_000_000f / cycleMs / scale) % 1f
+                last = now
+            }
+        }
+    }
+    Box(Modifier.width(AVATAR_COLUMN_DP.dp)) {
         Image(
             painterResource(R.drawable.zigmini_profile),
             contentDescription = "zigmini",
             modifier = Modifier
-                .graphicsLayer {
-                    translationX = (SWAY_DP + SWAY_DP * sin(2 * PI * phase).toFloat()).dp.toPx()
-                    translationY = (-HOP_DP * abs(sin(4 * PI * phase)).toFloat()).dp.toPx()
+                .offset {
+                    IntOffset(
+                        (SWAY_DP + SWAY_DP * sin(2 * PI * phase).toFloat()).dp.roundToPx(),
+                        (-HOP_DP * abs(sin(4 * PI * phase)).toFloat()).dp.roundToPx(),
+                    )
                 }
                 .size(FACE_DP.dp)
                 .testTag("head-avatar"),
@@ -316,22 +664,41 @@ private fun BouncingAvatar(live: Boolean, busy: Boolean) {
     }
 }
 
+/** [focusKey]: a card the inbox's 원문 보기 asked for; the list scrolls to it once it is loaded. */
 @Composable
-private fun MessageList(items: List<ChatItem>, hasOlder: Boolean, serverUrl: String, actions: AppActions) {
+private fun MessageList(
+    items: List<ChatItem>,
+    hasOlder: Boolean,
+    serverUrl: String,
+    actions: AppActions,
+    focusKey: String? = null,
+    gate: (String) -> CardGate = { CardGate.Open },
+) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val last = items.lastOrNull()
     val lastLength = (last as? ChatItem.Bot)?.text?.length ?: 0
-    var shownOnce by remember { mutableStateOf(false) }
+    // Saved with the chat, so coming back from the inbox keeps the position unless something new arrived meanwhile.
+    var shownSize by rememberSaveable { mutableIntStateOf(-1) }
+    var shownLength by rememberSaveable { mutableIntStateOf(-1) }
+    val focusing by rememberUpdatedState(focusKey != null)
     LaunchedEffect(items.size, lastLength) {
-        if (items.isEmpty()) return@LaunchedEffect
+        if (items.isEmpty() || focusing || (items.size == shownSize && lastLength == shownLength)) return@LaunchedEffect
         val visible = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-        if (!shownOnce || visible >= items.size - 3 || visible < 0) list.toBottom(items.size)
-        shownOnce = true
+        if (shownSize < 0 || visible >= items.size - 3 || visible < 0) list.toBottom(items.size)
+        shownSize = items.size
+        shownLength = lastLength
     }
+    LaunchedEffect(focusKey, items.size) {
+        val index = focusKey?.let { key -> items.indexOfFirst { it.key == key } } ?: -1
+        if (index < 0) return@LaunchedEffect
+        list.scrollToItem(index)
+        actions.focusHandled()
+    }
+    val shown = shownSize >= 0
     val nearTop by remember { derivedStateOf { list.firstVisibleItemIndex <= 2 } }
-    LaunchedEffect(nearTop, hasOlder, items.size, shownOnce) {
-        if (nearTop && hasOlder && shownOnce) actions.loadOlder()
+    LaunchedEffect(nearTop, hasOlder, items.size, shown) {
+        if (nearTop && hasOlder && shown) actions.loadOlder()
     }
     val canUp by remember { derivedStateOf { list.canScrollBackward } }
     val canDown by remember { derivedStateOf { list.canScrollForward } }
@@ -355,7 +722,7 @@ private fun MessageList(items: List<ChatItem>, hasOlder: Boolean, serverUrl: Str
                     modifier = Modifier.padding(start = 64.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
                 )
                 is ChatItem.Action -> MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), if (item.request.permission) "권한 요청" else "질문", nameColor = Zig.botName) {
-                    ActionCard(item, actions.answer)
+                    ActionCard(item, actions.answer, gate(item.key)) { actions.setInboxOpen(true) }
                 }
             }
         }
@@ -405,21 +772,27 @@ private fun MessageRow(name: String, avatar: String, color: Color, time: String,
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(name, color = nameColor, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 Text(time, color = Zig.muted, fontSize = 12.sp)
-                tag?.let {
-                    Text(it, color = Zig.muted, fontSize = 11.sp, modifier = Modifier.border(1.dp, Zig.neutral, RoundedCornerShape(4.dp)).padding(horizontal = 4.dp))
-                }
+                tag?.let { OutlineTag(it) }
             }
             body()
         }
     }
 }
 
+/**
+ * A permission/question card in the chat. [gate]: the card shares its decision's one submission with the inbox; while
+ * either sends it, or once the decision is handled from the inbox, the controls stay visible but inert.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ActionCard(item: ChatItem.Action, answer: (ActionAnswer) -> Unit) {
+fun ActionCard(item: ChatItem.Action, answer: (ActionAnswer) -> Unit, gate: CardGate = CardGate.Open, openInbox: () -> Unit = {}) {
     val req = item.request
     val open = item.resolved == null
-    Row(Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))) {
+    val enabled = gate == CardGate.Open
+    Row(
+        Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
+            .testTag("action-${req.actionId}"),
+    ) {
         Box(Modifier.width(4.dp).heightIn(min = 40.dp).background(if (open) Zig.warn else Zig.neutral))
         Column(Modifier.padding(12.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(req.title.ifBlank { "확인 요청" }, color = Zig.text, fontWeight = FontWeight.Bold)
@@ -427,13 +800,13 @@ fun ActionCard(item: ChatItem.Action, answer: (ActionAnswer) -> Unit) {
                 Text(req.detail, color = Zig.text, fontFamily = FontFamily.Monospace, fontSize = 13.sp, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Zig.deep).padding(8.dp))
             }
             val kind = if (req.permission) "권한" else if (req.method == "question") "질문" else req.method
-            Text("기한 ${clock(req.deadlineAt)} · $kind", color = Zig.muted, fontSize = 12.sp)
+            Text("${req.deadlineAt?.let { "기한 ${clock(it)}" } ?: "기한 없음"} · $kind", color = Zig.muted, fontSize = 12.sp)
             if (!open) {
                 Text(item.resolved.orEmpty(), color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("resolved"))
                 return@Column
             }
             when (req.method) {
-                "question" -> QuestionForm(req, answer)
+                "question" -> QuestionForm(req, answer, enabled)
                 "select" -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (option in req.options) {
                         val color = if (!req.permission) Zig.neutral else when (option) {
@@ -441,42 +814,99 @@ fun ActionCard(item: ChatItem.Action, answer: (ActionAnswer) -> Unit) {
                             "Deny", "Deny with feedback" -> Zig.danger
                             else -> Zig.neutral
                         }
-                        PillButton(optionLabel(option), color) { answer(ActionAnswer.Value(req.actionId, option)) }
+                        PillButton(optionLabel(option), color, enabled = enabled) { answer(ActionAnswer.Value(req.actionId, option)) }
                     }
-                    PillButton("취소", Zig.neutral) { answer(ActionAnswer.Cancel(req.actionId)) }
+                    PillButton("취소", Zig.neutral, enabled = enabled) { answer(ActionAnswer.Cancel(req.actionId)) }
                 }
                 "confirm" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillButton("예", Zig.ok) { answer(ActionAnswer.Confirm(req.actionId, true)) }
-                    PillButton("아니오", Zig.danger) { answer(ActionAnswer.Confirm(req.actionId, false)) }
+                    PillButton("예", Zig.ok, enabled = enabled) { answer(ActionAnswer.Confirm(req.actionId, true)) }
+                    PillButton("아니오", Zig.danger, enabled = enabled) { answer(ActionAnswer.Confirm(req.actionId, false)) }
                 }
                 else -> {
                     var value by rememberSaveable(req.actionId) { mutableStateOf("") }
-                    OutlinedTextField(value, { value = it }, colors = fieldColors(), minLines = if (req.method == "editor") 4 else 1, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value, { value = it }, enabled = enabled, colors = fieldColors(), minLines = if (req.method == "editor") 4 else 1, modifier = Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PillButton("보내기", Zig.ok) { answer(ActionAnswer.Value(req.actionId, value)) }
-                        PillButton("취소", Zig.neutral) { answer(ActionAnswer.Cancel(req.actionId)) }
+                        PillButton("보내기", Zig.ok, enabled = enabled) { answer(ActionAnswer.Value(req.actionId, value)) }
+                        PillButton("취소", Zig.neutral, enabled = enabled) { answer(ActionAnswer.Cancel(req.actionId)) }
                     }
                 }
             }
+            CardGateNote(gate, openInbox)
         }
+    }
+}
+
+private val CARD_NOTES = mapOf(
+    DecisionKind.Live to "확인함에서 최신 내용을 확인한 뒤 다시 답해 주세요",
+    DecisionKind.Submitted to "전달 중 · 확인함에서 상태를 볼 수 있습니다",
+    DecisionKind.Resume to "확인함에서 답하고 이어갈 수 있습니다",
+    DecisionKind.Permission to "기한 만료 · 확인함에서 새 승인을 요청하세요",
+    DecisionKind.Recheck to "확인함에서 현재 상황을 확인하세요",
+    DecisionKind.Terminal to "작업이 끝나 더 이상 답할 수 없습니다",
+)
+
+@Composable
+private fun CardGateNote(gate: CardGate, openInbox: () -> Unit) {
+    val note = when (gate) {
+        CardGate.Open -> return
+        CardGate.Busy -> "보내는 중…"
+        is CardGate.Elsewhere -> CARD_NOTES.getValue(gate.kind)
+    }
+    Text(note, color = Zig.muted, fontSize = 13.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("card-gate"))
+    if (gate is CardGate.Elsewhere) PillButton("확인함 열기", Zig.accent, modifier = Modifier.testTag("card-open-inbox"), onClick = openInbox)
+}
+
+/** What the user has picked or typed on a card and not sent yet; the chat card's questions and the inbox share it. */
+private class AnswerDraft {
+    var value by mutableStateOf<String?>(null)
+    var confirmed by mutableStateOf<Boolean?>(null)
+    val picked = mutableStateMapOf<String, List<String>>()
+    val texts = mutableStateMapOf<String, String>()
+    var comment by mutableStateOf("")
+
+    fun answers(req: ActionRequest): Map<String, QuestionAnswer> = req.questions.mapNotNull { q ->
+        val selected = picked[q.id].orEmpty()
+        val text = texts[q.id]?.trim().orEmpty()
+        if (selected.isEmpty() && text.isEmpty()) null else q.id to QuestionAnswer(selected, text.ifEmpty { null })
+    }.toMap()
+
+    /** The answer this draft stands for in the card's method; null until something answerable is picked. */
+    fun response(req: ActionRequest): DecisionResponse? = when (req.method) {
+        "select" -> value?.let { DecisionResponse.Value(it) }
+        "confirm" -> confirmed?.let { DecisionResponse.Confirmed(it) }
+        "input", "editor" -> DecisionResponse.Value(value.orEmpty())
+        "question" -> DecisionResponse.Answers(answers(req), comment.trim().ifEmpty { null })
+        else -> null
+    }
+}
+
+@Composable
+private fun QuestionForm(req: ActionRequest, answer: (ActionAnswer) -> Unit, enabled: Boolean) {
+    val draft = remember(req.actionId) { AnswerDraft() }
+    QuestionFields(req, draft, enabled)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        PillButton("보내기", Zig.ok, enabled = enabled) {
+            val answers = draft.answers(req)
+            val comment = draft.comment.trim()
+            if (answers.isNotEmpty() || comment.isNotBlank()) answer(ActionAnswer.Questions(req.actionId, answers, comment))
+        }
+        PillButton("취소", Zig.neutral, enabled = enabled) { answer(ActionAnswer.Cancel(req.actionId)) }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun QuestionForm(req: ActionRequest, answer: (ActionAnswer) -> Unit) {
-    val picked = remember(req.actionId) { mutableStateMapOf<String, List<String>>() }
-    val texts = remember(req.actionId) { mutableStateMapOf<String, String>() }
-    var comment by remember(req.actionId) { mutableStateOf("") }
+private fun QuestionFields(req: ActionRequest, draft: AnswerDraft, enabled: Boolean) {
     for (q in req.questions) {
-        val header = listOfNotNull(q.header?.let { "[$it]" }, q.question, if (q.multiSelect) "(여러 개 선택 가능)" else null).joinToString(" ")
+        val header = listOfNotNull(q.header?.let { "[$it]" }, q.question, if (q.multiSelect) "(여러 개 선택 가능)" else null, if (!q.required) "(선택)" else null)
+            .joinToString(" ")
         Text(header, color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (option in q.options) {
-                val chosen = picked[q.id].orEmpty()
+                val chosen = draft.picked[q.id].orEmpty()
                 val on = option.label in chosen
-                PillButton(option.label, if (on) Zig.accent else Zig.neutral) {
-                    picked[q.id] = when {
+                PillButton(option.label, if (on) Zig.accent else Zig.neutral, enabled = enabled, modifier = Modifier.semantics { selected = on }.testTag("answer-choice")) {
+                    draft.picked[q.id] = when {
                         on -> chosen - option.label
                         q.multiSelect -> chosen + option.label
                         else -> listOf(option.label)
@@ -484,24 +914,454 @@ private fun QuestionForm(req: ActionRequest, answer: (ActionAnswer) -> Unit) {
                 }
             }
         }
-        OutlinedTextField(texts[q.id].orEmpty(), { texts[q.id] = it }, placeholder = { Text("직접 입력 (선택)") }, singleLine = true, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            draft.texts[q.id].orEmpty(),
+            { draft.texts[q.id] = it },
+            enabled = enabled,
+            placeholder = { Text("직접 입력 (선택)") },
+            singleLine = true,
+            colors = fieldColors(),
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
-    OutlinedTextField(comment, { comment = it }, placeholder = { Text("덧붙일 말 (선택)") }, colors = fieldColors(), modifier = Modifier.fillMaxWidth())
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PillButton("보내기", Zig.ok) {
-            val answers = req.questions.mapNotNull { q ->
-                val selected = picked[q.id].orEmpty()
-                val text = texts[q.id]?.trim().orEmpty()
-                if (selected.isEmpty() && text.isEmpty()) null else q.id to QuestionAnswer(selected, text.ifEmpty { null })
-            }.toMap()
-            if (answers.isNotEmpty() || comment.isNotBlank()) answer(ActionAnswer.Questions(req.actionId, answers, comment.trim()))
+    OutlinedTextField(
+        draft.comment,
+        { draft.comment = it },
+        enabled = enabled,
+        placeholder = { Text("덧붙일 말 (선택)") },
+        colors = fieldColors(),
+        modifier = Modifier.fillMaxWidth().testTag("answer-comment"),
+    )
+}
+
+private val ArrowLeft: ImageVector = ImageVector.Builder(name = "arrow-left", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f).apply {
+    path(stroke = SolidColor(Color.White), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round) {
+        moveTo(12f, 19f)
+        lineTo(5f, 12f)
+        lineTo(12f, 5f)
+        moveTo(19f, 12f)
+        lineTo(5f, 12f)
+    }
+}.build()
+
+private val PRIMARY_LABELS = mapOf("answer" to "답변 보내기", "resume" to "답변하고 이어가기", "request_permission" to "새 승인 요청", "recheck" to "현재 상황 확인")
+private val BINDING_LABELS = mapOf("live" to "답 기다리는 중", "expired" to "기한 만료", "closed" to "요청 종료", "unknown" to "상태 불명")
+private val WORK_STATUS_LABELS = mapOf(
+    "submitted" to "접수됨", "running" to "실행 중", "waiting" to "대기 중", "waiting_input" to "답변 기다리는 중",
+    "completed" to "완료", "failed" to "실패", "cancelled" to "취소됨", "unknown" to "상태 불명",
+)
+private val ROUTE_LABELS = mapOf("live_response" to "실행 중인 요청에 바로 전달합니다", "follow_up_command" to "후속 지시로 전달합니다")
+private val REASON_LABELS = mapOf(
+    "receipt_unknown" to "전달 확인을 받지 못했습니다",
+    "user_deferred" to "나중에 답하기로 미뤘습니다",
+    "source_changed" to "질문 내용이 바뀌었습니다",
+    "recheck_incomplete" to "재확인 결과가 아직 오지 않았습니다",
+    "engine_wait_closed" to "원래 요청이 답 없이 끝났습니다",
+    "engine_wait_cancelled" to "원래 요청이 취소됐습니다",
+    "request_missing" to "원래 요청을 찾을 수 없습니다",
+    "owner_disconnected" to "담당 세션 연결이 끊겼습니다",
+    "owner_unknown" to "지금 담당을 확인할 수 없습니다",
+    "binding_unknown" to "원래 요청 상태를 알 수 없습니다",
+    "timeout" to "기한이 지났습니다",
+    "report_only" to "현재 담당이 다시 낸 질문입니다",
+    "context_changed" to "질문 이후 새 지시가 추가됐습니다",
+    "recheck_requested" to "현재 상황 확인을 요청했습니다",
+    "request_permission_requested" to "새 승인 요청을 보냈습니다",
+    "command_pending" to "후속 지시를 보내는 중입니다",
+)
+private val DATE_TIME = DateTimeFormatter.ofPattern("M/d HH:mm").withZone(ZoneId.systemDefault())
+private const val DETAIL_LINES = 6
+
+/**
+ * The inbox: every unresolved decision in one list, newest first, full screen with a back button. Closing it changes
+ * nothing on the gateway; the list scrolls on its own and stays usable above the keyboard.
+ */
+@Composable
+private fun InboxPanel(state: UiState, actions: AppActions) {
+    val inbox = state.inbox
+    val online = state.connection == GatewaySocket.State.OPEN
+    val close = { actions.setInboxOpen(false) }
+    val back = remember { FocusRequester() }
+    BackHandler(onBack = close)
+    Column(
+        Modifier.fillMaxSize().background(Zig.bg).testTag("inbox").onPreviewKeyEvent {
+            if (it.key != Key.Escape) return@onPreviewKeyEvent false
+            if (it.type == KeyEventType.KeyUp) close()
+            true
+        },
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).focusRequester(back)
+                    .clickable(onClickLabel = "확인함 닫기", role = Role.Button, onClick = close)
+                    .semantics { contentDescription = "뒤로" }.testTag("inbox-back"),
+                contentAlignment = Alignment.Center,
+            ) { Icon(ArrowLeft, contentDescription = null, tint = Zig.text, modifier = Modifier.size(22.dp)) }
+            Column(Modifier.weight(1f)) {
+                Text("확인함", color = Zig.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                inbox.counters?.let { Text("확인 필요 ${it.badge} · 전달 중 ${it.submitted}", color = Zig.muted, fontSize = 12.sp) }
+            }
         }
-        PillButton("취소", Zig.neutral) { answer(ActionAnswer.Cancel(req.actionId)) }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
+        InboxStatus(state, online, actions)
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth().testTag("inbox-list"),
+            contentPadding = PaddingValues(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            val decisions = inbox.sorted
+            if (decisions.isEmpty() && inbox.loaded) item(key = "empty") { InboxEmpty() }
+            items(decisions, key = { it.id }) { DecisionItem(it, inbox, online, actions) }
+            if (inbox.nextCursor != null) {
+                item(key = "more") {
+                    PillButton(
+                        if (state.inboxLoading) "불러오는 중…" else "더 보기",
+                        Zig.neutral,
+                        enabled = online && !state.inboxLoading,
+                        modifier = Modifier.fillMaxWidth().testTag("inbox-more"),
+                    ) { actions.loadMoreDecisions() }
+                }
+            }
+        }
+        state.notice?.let {
+            Text(
+                it,
+                color = Zig.errorText,
+                fontSize = 13.sp,
+                modifier = Modifier.fillMaxWidth().clickable { actions.dismissNotice() }.padding(horizontal = 16.dp, vertical = 8.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+    LaunchedEffect(Unit) { back.requestFocus() }
+}
+
+@Composable
+private fun InboxStatus(state: UiState, online: Boolean, actions: AppActions) {
+    val error = state.inboxError
+    val (text, tag) = when {
+        !online -> "게이트웨이 연결이 끊겼습니다. 목록은 마지막으로 받은 내용이고, 답변은 다시 연결된 뒤에 보낼 수 있습니다." to "inbox-offline"
+        error != null -> "목록을 불러오지 못했습니다. $error" to "inbox-error"
+        state.inboxLoading && !state.inbox.loaded -> "불러오는 중…" to "inbox-loading"
+        else -> return
+    }
+    Row(
+        Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.deep).padding(10.dp).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text,
+            color = if (tag == "inbox-loading") Zig.muted else Zig.errorText,
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
+            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        if (tag == "inbox-error") PillButton("다시 시도", Zig.neutral, modifier = Modifier.testTag("inbox-retry")) { actions.reloadDecisions() }
     }
 }
 
 @Composable
-private fun MemoPanel(text: String, actions: AppActions, modifier: Modifier) {
+private fun InboxEmpty() {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 48.dp).testTag("inbox-empty"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("답을 기다리는 항목이 없습니다.", color = Zig.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text("지난 답변은 원래 대화 기록에서 볼 수 있습니다.", color = Zig.muted, fontSize = 13.sp)
+    }
+}
+
+@Composable
+private fun DecisionItem(decision: DecisionInfo, inbox: InboxState, online: Boolean, actions: AppActions) {
+    val view = decision.view()
+    val req = remember(decision) { decision.asActionRequest() }
+    val reference = inbox.references[decision.id]
+    val busy = inbox.isSubmitting(decision)
+    // Nothing is sent offline, twice, or from a lost draft before the latest decision is reconfirmed.
+    val locked = busy || !online || reference != null
+    // A lost draft is not carried over: after a conflict or a changed question the form starts empty.
+    val draft = remember(decision.id, reference, decision.payload) { AnswerDraft() }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
+            .padding(12.dp).testTag("decision-${decision.id}"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        DecisionTags(decision, busy)
+        Text(workLabel(decision), color = Zig.botName, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(req.title.ifBlank { if (decision.permission) "권한 요청" else "질문" }, color = Zig.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        if (req.detail.isNotBlank()) DetailText(req.detail)
+        timesLabel(decision).takeIf { it.isNotEmpty() }?.let { Text(it, color = Zig.muted, fontSize = 12.sp) }
+        Text(waitReason(decision), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp)
+        responseOf(decision.answer)?.let { Text("내 답변: ${describe(it)}", color = Zig.muted, fontSize = 13.sp) }
+        reference?.let { ConflictReference(it, enabled = online && !busy) { actions.confirmLatest(decision.id) } }
+        if (view.form) AnswerFields(req, draft, enabled = !locked) else OriginalChoices(req)
+        inbox.failures[decision.id]?.let { FailureLine(it) }
+        DecisionActions(decision, view, req, draft, inbox, locked, busy, actions)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DecisionTags(decision: DecisionInfo, busy: Boolean) {
+    val (label, fill, ink) = when {
+        busy -> Triple("보내는 중", Zig.accent, Color.White)
+        decision.status == "submitted" -> Triple("전달 중", Zig.accent, Color.White)
+        else -> Triple("확인 필요", Zig.warn, Zig.deep)
+    }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            label,
+            color = ink,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(fill).padding(horizontal = 8.dp, vertical = 2.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite }.testTag("decision-status"),
+        )
+        OutlineTag(kindLabel(decision))
+        OutlineTag(bindingLabel(decision), if (decision.bindingState == "expired") Zig.errorText else Zig.muted)
+        if (decision.required) OutlineTag("필수")
+    }
+}
+
+private fun kindLabel(d: DecisionInfo): String = if (d.permission) "권한" else when (d.method) {
+    "question" -> "질문"
+    "select" -> "선택"
+    "confirm" -> "확인"
+    "input", "editor" -> "입력"
+    else -> d.method
+}
+
+/** A report-born question has no engine wait (closed, report_only); it is waiting for an answer, not expired. */
+private fun bindingLabel(d: DecisionInfo): String =
+    if (d.bindingState == "closed" && d.reason == "report_only") "답변 대기" else BINDING_LABELS[d.bindingState] ?: d.bindingState
+
+private fun workLabel(d: DecisionInfo): String {
+    val work = d.work
+    return when {
+        work != null -> "작업 · ${work.title.ifBlank { work.id }}"
+        d.ownerConv == MAIN_CONV -> "메인 대화"
+        else -> "대화 · ${d.ownerConv}"
+    }
+}
+
+private fun timesLabel(d: DecisionInfo): String {
+    val created = runCatching { DATE_TIME.format(Instant.parse(d.createdAt)) }.getOrNull()?.let { "생성 $it" }
+    val deadlineAt = d.deadlineAt
+    val deadline = when {
+        deadlineAt != null -> "기한 ${DATE_TIME.format(Instant.ofEpochMilli(deadlineAt))}${if (d.bindingState == "expired") " (지남)" else ""}"
+        d.bindingState == "live" -> "기한 없음"
+        else -> null
+    }
+    return listOfNotNull(created, deadline).joinToString(" · ")
+}
+
+/** Why the item still waits, in the user's words; an unmapped server code is shown as it is. */
+private fun waitReason(d: DecisionInfo): String {
+    val work = d.work
+    if (work != null && work.finished) {
+        return "작업이 ${WORK_STATUS_LABELS[work.status] ?: work.status} 상태라 더 실행할 수 없습니다. 원문과 이력만 볼 수 있습니다."
+    }
+    fun reason(fallback: String) = d.reason?.let { REASON_LABELS[it] ?: it } ?: fallback
+    val why = when {
+        d.status == "submitted" -> "답변을 전달하는 중입니다." + (d.answerRoute?.let { ROUTE_LABELS[it] }?.let { " $it." } ?: "")
+        d.status == "needs_review" -> "${reason("다시 확인이 필요합니다")}. 현재 상황을 확인해 주세요."
+        d.bindingState == "live" -> "지금 답을 기다리고 있습니다."
+        d.bindingState == "expired" && d.permission ->
+            "승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않고, 현재 실행 내용으로 새 승인 요청을 받아야 합니다."
+        d.bindingState == "expired" -> "기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
+        d.bindingState == "closed" && d.reason == "report_only" -> "현재 담당이 다시 낸 질문입니다. 답하면 그대로 전달합니다."
+        else -> "${reason("요청 상태를 확인할 수 없습니다")}. 현재 상황을 확인해 주세요."
+    }
+    if (work == null) return why
+    return "$why 작업 상태: ${WORK_STATUS_LABELS[work.status] ?: work.status}${work.statusReason?.let { " ($it)" } ?: ""}."
+}
+
+private fun describe(response: DecisionResponse): String = when (response) {
+    is DecisionResponse.Value -> optionLabel(response.value)
+    is DecisionResponse.Confirmed -> if (response.confirmed) "예" else "아니오"
+    is DecisionResponse.Answers -> (response.answers.values.map { (it.selected + listOfNotNull(it.text)).joinToString(", ") } + listOfNotNull(response.comment))
+        .filter { it.isNotBlank() }
+        .joinToString(" / ")
+    DecisionResponse.Deferred -> "나중에"
+}
+
+/** Long details (a command, a diff) fold to a few lines; 전체 보기 unfolds them in place. */
+@Composable
+private fun DetailText(detail: String) {
+    var expanded by rememberSaveable(detail) { mutableStateOf(false) }
+    var clipped by remember(detail) { mutableStateOf(false) }
+    Text(
+        detail,
+        color = Zig.text,
+        fontFamily = FontFamily.Monospace,
+        fontSize = 13.sp,
+        maxLines = if (expanded) Int.MAX_VALUE else DETAIL_LINES,
+        overflow = TextOverflow.Ellipsis,
+        onTextLayout = { if (!expanded) clipped = it.hasVisualOverflow },
+        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Zig.deep).padding(8.dp),
+    )
+    if (clipped || expanded) {
+        TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("decision-detail-toggle")) {
+            Text(if (expanded) "접기" else "전체 보기", color = Zig.botName, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** After a 409: the lost answer, for reference only; the form stays locked until the user turns to the latest decision. */
+@Composable
+private fun ConflictReference(draft: DecisionDraft, enabled: Boolean, reconfirm: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.deep).padding(10.dp).testTag("decision-reference"),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            "다른 곳에서 먼저 처리됐거나 질문이 바뀌어 보내지 못했습니다. 아래 답은 참고용이고, 최신 내용을 확인한 뒤 다시 골라야 보낼 수 있습니다.",
+            color = Zig.errorText,
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        Text("보내려던 답: ${draft.response?.let(::describe) ?: PRIMARY_LABELS[draft.mode] ?: draft.mode}", color = Zig.text, fontSize = 13.sp)
+        PillButton("최신 내용으로 다시 답하기", Zig.accent, enabled = enabled, modifier = Modifier.testTag("decision-reconfirm"), onClick = reconfirm)
+    }
+}
+
+/** The inbox form: choices are picked first and sent with the primary button, never on the first tap. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AnswerFields(req: ActionRequest, draft: AnswerDraft, enabled: Boolean) {
+    when (req.method) {
+        "question" -> if (req.questions.isEmpty()) Unsupported() else QuestionFields(req, draft, enabled)
+        "select" -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (option in req.options) {
+                val on = draft.value == option
+                PillButton(optionLabel(option), if (on) Zig.accent else Zig.neutral, enabled = enabled, modifier = Modifier.semantics { selected = on }.testTag("answer-choice")) {
+                    draft.value = if (on) null else option
+                }
+            }
+        }
+        "confirm" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for ((label, value) in listOf("예" to true, "아니오" to false)) {
+                val on = draft.confirmed == value
+                PillButton(label, if (on) Zig.accent else Zig.neutral, enabled = enabled, modifier = Modifier.semantics { selected = on }.testTag("answer-choice")) {
+                    draft.confirmed = if (on) null else value
+                }
+            }
+        }
+        "input", "editor" -> OutlinedTextField(
+            draft.value.orEmpty(),
+            { draft.value = it },
+            enabled = enabled,
+            placeholder = { Text("답변 입력") },
+            colors = fieldColors(),
+            minLines = if (req.method == "editor") 4 else 1,
+            modifier = Modifier.fillMaxWidth().testTag("answer-text"),
+        )
+        else -> Unsupported()
+    }
+}
+
+@Composable
+private fun Unsupported() {
+    Text("이 질문 형식은 앱에서 답할 수 없습니다. 현재 상황 확인을 이용해 주세요.", color = Zig.muted, fontSize = 13.sp)
+}
+
+/** The original choices, read-only: an expired permission shows them but never offers them as buttons again. */
+@Composable
+private fun OriginalChoices(req: ActionRequest) {
+    val lines = when (req.method) {
+        "select" -> listOf(req.options.joinToString(" · ") { optionLabel(it) })
+        "confirm" -> listOf("예 · 아니오")
+        "question" -> req.questions.map { q -> "${q.header?.let { "[$it] " }.orEmpty()}${q.question}: ${q.options.joinToString(" · ") { it.label }}" }
+        else -> emptyList()
+    }.filter { it.isNotBlank() }
+    if (lines.isEmpty()) return
+    Text("원래 선택지", color = Zig.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    for (line in lines) Text(line, color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp)
+}
+
+@Composable
+private fun FailureLine(failure: DecisionFailure) {
+    val text = when (failure) {
+        DecisionFailure.NoReply -> "게이트웨이 응답을 받지 못해 전달됐는지 알 수 없습니다. 같은 답을 다시 보내면 한 번만 처리됩니다."
+        is DecisionFailure.Unavailable ->
+            "게이트웨이 오류 (${failure.status}${failure.error?.let { " $it" } ?: ""}). 고른 답은 그대로 있으니 잠시 뒤 다시 보내 주세요."
+        is DecisionFailure.Rejected -> "게이트웨이가 이 답을 받지 않았습니다 (${failure.error ?: "invalid"}). 선택지를 다시 확인해 주세요."
+    }
+    Text(
+        text,
+        color = Zig.errorText,
+        fontSize = 13.sp,
+        lineHeight = 19.sp,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("decision-failure"),
+    )
+}
+
+/**
+ * The item's requests, from allowedActions only: answer / answer and continue / fresh approval / recheck, plus 원문 보기.
+ * A request is built against the revision on screen; an identical retry keeps its submission id.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DecisionActions(
+    decision: DecisionInfo,
+    view: DecisionView,
+    req: ActionRequest,
+    draft: AnswerDraft,
+    inbox: InboxState,
+    locked: Boolean,
+    busy: Boolean,
+    actions: AppActions,
+) {
+    val response = if (view.form) draft.response(req) else null
+    val ready = !view.form || (response != null && req.accepts(response))
+    val send = { mode: String, body: DecisionResponse? ->
+        actions.submitDecision(decision.id, inbox.requestFor(decision, mode, body) { UUID.randomUUID().toString() })
+    }
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        view.mode?.let { mode ->
+            PillButton(
+                if (busy) "보내는 중…" else PRIMARY_LABELS.getValue(mode),
+                if (view.form) Zig.ok else Zig.accent,
+                enabled = !locked && ready,
+                modifier = Modifier.testTag("decision-submit"),
+            ) { send(mode, response) }
+        }
+        if (view.recheck) {
+            PillButton(PRIMARY_LABELS.getValue("recheck"), Zig.neutral, enabled = !locked, modifier = Modifier.testTag("decision-recheck")) { send("recheck", null) }
+        }
+        TextButton(onClick = { actions.openOriginal(decision) }, modifier = Modifier.testTag("decision-original")) {
+            Text("원문 보기", color = Zig.botName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+    if (view.form && !ready && !locked && req.method == "question" && req.questions.isNotEmpty()) {
+        Text("필수 질문에 모두 답해야 보낼 수 있습니다.", color = Zig.muted, fontSize = 12.sp)
+    }
+}
+
+/**
+ * The memo over the chat: its text (saved as it is typed) and up to [MEMO_MAX_IMAGES] photos. The 📎 pill shows the
+ * count and goes inert when the memo is full, so a third photo is refused in plain sight rather than swapped in.
+ */
+@Composable
+private fun MemoPanel(state: UiState, actions: AppActions, modifier: Modifier) {
+    val text = state.memoText
+    val photos = state.memoImages.size + state.memoUploads.size
+    val full = photos >= MEMO_MAX_IMAGES
     Column(
         modifier.fillMaxWidth().padding(12.dp).clip(RoundedCornerShape(8.dp)).background(Zig.card).border(1.dp, Zig.neutral, RoundedCornerShape(8.dp)).padding(10.dp),
     ) {
@@ -510,6 +1370,13 @@ private fun MemoPanel(text: String, actions: AppActions, modifier: Modifier) {
             Spacer(Modifier.weight(1f))
             Text("자동 저장", color = Zig.muted, fontSize = 11.sp)
             Spacer(Modifier.width(8.dp))
+            PillButton(
+                if (photos > 0) "📎 $photos/$MEMO_MAX_IMAGES" else "📎",
+                Zig.neutral,
+                enabled = !full && !state.memoImagesBusy,
+                modifier = Modifier.semantics { contentDescription = if (full) "쪽지 사진 ${MEMO_MAX_IMAGES}장 모두 채움" else "쪽지 사진 추가" }.testTag("memo-attach"),
+            ) { actions.pickMemoImages() }
+            Spacer(Modifier.width(6.dp))
             val clipboard = LocalClipboard.current
             val scope = rememberCoroutineScope()
             var copied by remember { mutableStateOf(false) }
@@ -526,6 +1393,21 @@ private fun MemoPanel(text: String, actions: AppActions, modifier: Modifier) {
                 }
             }
         }
+        if (photos > 0) {
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (name in state.memoImages) MemoPhoto(name, state.serverUrl, enabled = !state.memoImagesBusy) { actions.removeMemoImage(name) }
+                for (upload in state.memoUploads) PhotoTile(upload.thumb, "올리는 중인 쪽지 사진", pending = true, modifier = Modifier.testTag("memo-upload"))
+            }
+            if (full) {
+                Text(
+                    "사진은 ${MEMO_MAX_IMAGES}장까지입니다. 더 넣으려면 한 장을 지우세요.",
+                    color = Zig.muted,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("memo-full"),
+                )
+            }
+        }
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(
             value = text,
@@ -537,9 +1419,53 @@ private fun MemoPanel(text: String, actions: AppActions, modifier: Modifier) {
     }
 }
 
+/** One memo photo from the gateway's media folder (`/api/media/<name>`), with its remove button. */
 @Composable
-private fun Composer(state: UiState, actions: AppActions) {
-    var text by rememberSaveable { mutableStateOf("") }
+private fun MemoPhoto(name: String, serverUrl: String, enabled: Boolean, remove: () -> Unit) {
+    val loader = LocalImageLoader.current
+    val url = resolveImageUrl("/api/media/$name", serverUrl)
+    val image by produceState<ImageBitmap?>(null, url, loader) { value = url?.let { loader.load(it) } }
+    PhotoTile(image, "쪽지 사진", pending = false, removeEnabled = enabled, onRemove = remove, modifier = Modifier.testTag("memo-image"), removeTag = "memo-image-remove")
+}
+
+/**
+ * A 64dp thumbnail: a photo waiting in the composer or kept on the memo. A null [image] (still loading) is a deep
+ * placeholder; while [pending] (being uploaded) it shows 올리는 중 instead of its ✕ button.
+ */
+@Composable
+private fun PhotoTile(
+    image: ImageBitmap?,
+    description: String,
+    pending: Boolean,
+    modifier: Modifier = Modifier,
+    removeEnabled: Boolean = true,
+    onRemove: () -> Unit = {},
+    removeTag: String = "attachment-remove",
+) {
+    val shape = RoundedCornerShape(6.dp)
+    Box(modifier.size(64.dp)) {
+        if (image != null) Image(image, contentDescription = description, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(shape))
+        else Box(Modifier.fillMaxSize().clip(shape).background(Zig.deep).semantics { contentDescription = description })
+        if (pending) {
+            Box(Modifier.fillMaxSize().clip(shape).background(Color.Black.copy(alpha = 0.6f)), contentAlignment = Alignment.Center) {
+                Text("올리는 중", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
+        } else {
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.65f))
+                    .clickable(enabled = removeEnabled, onClick = onRemove).semantics { contentDescription = "사진 지우기" }.testTag(removeTag),
+                contentAlignment = Alignment.Center,
+            ) { Text("✕", color = Color.White, fontSize = 12.sp) }
+        }
+    }
+}
+
+/**
+ * The input. [draft] is the chat's, so the slash menu can replace it; [onKey] sees hardware keys first while that menu
+ * is open. 전송 is the only thing that sends.
+ */
+@Composable
+private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue, onDraft: (TextFieldValue) -> Unit, onKey: (KeyEvent) -> Boolean) {
     val memoOpen by rememberUpdatedState(state.memoOpen)
     val pttLabel = when {
         state.recording -> "녹음 중 · 눌러서 보내기"
@@ -558,35 +1484,28 @@ private fun Composer(state: UiState, actions: AppActions) {
         if (state.attachments.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                 for (a in state.attachments) {
-                    Box(Modifier.size(64.dp).testTag("attachment")) {
-                        Image(a.thumb, contentDescription = "첨부한 사진", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)))
-                        Box(
-                            Modifier.align(Alignment.TopEnd).padding(2.dp).size(22.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.65f))
-                                .clickable(enabled = !state.sendingImages) { actions.removeAttachment(a.id) }.testTag("attachment-remove"),
-                            contentAlignment = Alignment.Center,
-                        ) { Text("✕", color = Color.White, fontSize = 12.sp) }
-                    }
+                    PhotoTile(a.thumb, "첨부한 사진", pending = false, removeEnabled = !state.sendingImages, onRemove = { actions.removeAttachment(a.id) }, modifier = Modifier.testTag("attachment"))
                 }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             PillButton("쪽지", if (state.memoOpen) Zig.ok else Zig.neutral) { actions.setMemoOpen(!state.memoOpen) }
             OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
+                value = draft,
+                onValueChange = onDraft,
                 placeholder = { Text("메시지 보내기") },
                 maxLines = 5,
                 colors = fieldColors(),
-                modifier = Modifier.weight(1f).testTag("input").pointerInput(Unit) {
+                modifier = Modifier.weight(1f).testTag("input").onPreviewKeyEvent(onKey).pointerInput(Unit) {
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                         if (memoOpen) actions.setMemoOpen(false)
                     }
                 },
             )
-            if (state.attachments.isEmpty()) PillButton("전송", Zig.accent) { if (actions.send(text)) text = "" }
+            if (state.attachments.isEmpty()) PillButton("전송", Zig.accent) { if (actions.send(draft.text)) onDraft(TextFieldValue()) }
             else PillButton(if (state.sendingImages) "올리는 중" else "전송", Zig.accent, enabled = !state.sendingImages && !state.preparingImages, modifier = Modifier.testTag("send-images")) {
-                actions.sendWithImages(text) { text = "" }
+                actions.sendWithImages(draft.text) { onDraft(TextFieldValue()) }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {

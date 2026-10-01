@@ -79,6 +79,18 @@ fun Envelope.reminder(): Reminder? {
     )
 }
 
+/** The published report message a report-only `turn.completed` names (`report_event_seq`); null for ordinary turns. */
+fun Envelope.reportEventSeq(): Long? = if (type == "turn.completed") obj.long("report_event_seq") else null
+
+/**
+ * What a finished turn reads aloud: a report-only turn its published message ([textAt] looks it up by seq),
+ * an ordinary user turn the last answer as before.
+ */
+fun speechTextForTurn(turn: Envelope, lastAnswer: String?, textAt: (Long) -> String?): String? {
+    val reportSeq = turn.reportEventSeq()
+    return if (reportSeq == null) lastAnswer else textAt(reportSeq)
+}
+
 internal fun JsonObject.str(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
 internal fun JsonObject.int(key: String): Int? = (this[key] as? JsonPrimitive)?.intOrNull
@@ -121,8 +133,54 @@ fun parseDeviceCookie(setCookie: String): String? = DEVICE_COOKIE_VALUE.find(set
 
 fun deviceIdOf(credential: String): String = credential.substringBefore('.')
 
+/** The gateway keeps at most this many photos on the memo (`PUT /api/memo` refuses more). */
+const val MEMO_MAX_IMAGES = 2
+
+/** `GET/PUT /api/memo` and the `memo.updated` event. [images] are upload names served at `/api/media/<name>`. */
 @Serializable
-data class Memo(val text: String = "", val width: Int? = null, val height: Int? = null, val updatedAt: String? = null, val clientId: String? = null)
+data class Memo(
+    val text: String = "",
+    val width: Int? = null,
+    val height: Int? = null,
+    val images: List<String> = emptyList(),
+    val updatedAt: String? = null,
+    val clientId: String? = null,
+)
+
+/** One entry of `GET /api/commands`: an omo slash command (`extension`, `prompt`) or a skill (`skill`, named `skill:<name>`). */
+@Serializable
+data class SlashCommand(val name: String, val description: String = "", val source: String = "")
+
+private val SLASH_QUERY = Regex("^/(\\S*)$")
+private val SOURCE_ORDER = listOf("skill", "extension", "prompt")
+
+/** The text after a lone leading slash (`/fr` -> `fr`, `/` -> ``); null once the draft has whitespace or no leading slash. */
+fun slashQuery(text: String): String? = SLASH_QUERY.matchEntire(text)?.groupValues?.get(1)
+
+/**
+ * The menu for [query], ranked like the web (web/slash.js): name prefix matches first (a skill also matches without
+ * `skill:`), then name substrings, then description matches; ties go skill, extension, prompt, then by name.
+ */
+fun filterCommands(list: List<SlashCommand>, query: String): List<SlashCommand> {
+    val q = query.lowercase()
+    fun rank(c: SlashCommand): Int? {
+        val name = c.name.lowercase()
+        val bare = name.removePrefix("skill:")
+        return when {
+            q.isEmpty() || name.startsWith(q) || bare.startsWith(q) -> 0
+            q in name -> 1
+            q in c.description.lowercase() -> 2
+            else -> null
+        }
+    }
+    fun sourceRank(c: SlashCommand) = SOURCE_ORDER.indexOf(c.source).let { if (it < 0) SOURCE_ORDER.size else it }
+    return list.mapNotNull { c -> rank(c)?.let { c to it } }
+        .sortedWith(compareBy({ it.second }, { sourceRank(it.first) }, { it.first.name }))
+        .map { it.first }
+}
+
+/** What picking [command] puts in the draft: the command with a trailing space, ready for its arguments; never sent by itself. */
+fun commandInsertText(command: SlashCommand): String = "/${command.name} "
 
 /** One model omo can run, as `GET /api/model` lists it. */
 @Serializable
@@ -142,6 +200,8 @@ data class Question(
     val question: String = "",
     val options: List<QuestionOption> = emptyList(),
     val multiSelect: Boolean = false,
+    /** Only an explicit `false` makes a question optional (gateway store.ts completeDecisionAnswer). */
+    val required: Boolean = true,
 )
 
 /** `action.request` data: a permission/select/confirm/input dialog or an ask_user_question card (`method: "question"`). */
@@ -156,7 +216,8 @@ data class ActionRequest(
     val options: List<String> = emptyList(),
     val questions: List<Question> = emptyList(),
     val createdAt: Long = 0,
-    val deadlineAt: Long = 0,
+    /** Null when the request has no engine wait (a report-born replacement question). */
+    val deadlineAt: Long? = null,
 )
 
 data class QuestionAnswer(val selected: List<String>, val text: String? = null)
@@ -203,10 +264,16 @@ object ClientMessages {
         put("data", JsonObject(emptyMap()))
     }
 
-    fun action(conv: String, answer: ActionAnswer): String = frame("input.action") {
+    /**
+     * A chat-card answer. When the card's decision is known, [expectedRevision] and [submissionId] let the gateway apply it
+     * only against the revision the user saw; without them it checks the live request itself (older clients).
+     */
+    fun action(conv: String, answer: ActionAnswer, expectedRevision: Int? = null, submissionId: String? = null): String = frame("input.action") {
         put("conv", conv)
         put("data", buildJsonObject {
             put("actionId", answer.actionId)
+            expectedRevision?.let { put("expectedRevision", it) }
+            submissionId?.let { put("submissionId", it) }
             when (answer) {
                 is ActionAnswer.Value -> put("value", answer.value)
                 is ActionAnswer.Confirm -> put("confirmed", answer.confirmed)

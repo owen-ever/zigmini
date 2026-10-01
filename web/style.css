@@ -76,7 +76,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 0; }
 .memo { position: absolute; left: 16px; bottom: 8px; z-index: 5; width: 400px; height: 400px; min-width: 220px; min-height: 160px; max-width: calc(100% - 80px); max-height: calc(100% - 16px); display: flex; flex-direction: column; background: #2b2d31; border: 1px solid #4e5058; border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
 .memo[hidden] { display: none; }
-.memo-head { padding: 8px 12px; font-size: 12px; font-weight: 700; color: var(--muted); border-bottom: 1px solid #1f2023; }
+.memo-head { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; font-weight: 700; color: var(--muted); border-bottom: 1px solid var(--border); }
+.memo-head > :first-child { flex: 1; }
+.memo-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; flex: none; padding: 0 12px 8px; }
+.memo-images[hidden] { display: none; }
+.memo-image { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.memo-image img { display: block; width: 100%; height: 72px; object-fit: contain; background: var(--bg-input); border-radius: 4px; }
+.memo-status { flex: none; padding: 0 12px 8px; color: var(--muted); font-size: 12px; }
+.memo-status:empty { padding: 0; }
+.memo button:disabled { opacity: 0.6; cursor: default; }
 .memo-text { flex: 1; min-height: 0; resize: none; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 14px; line-height: 1.5; padding: 10px 12px; }
 .memo-resize { position: absolute; right: -1px; top: -1px; width: 16px; height: 16px; cursor: nesw-resize; border-top: 3px solid #6d6f78; border-right: 3px solid #6d6f78; border-top-right-radius: 8px; }
 .mic.on { background: #248046; }

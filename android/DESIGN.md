@@ -1,0 +1,118 @@
+# zigmini Android design system
+
+Extracted from the shipped app (`app/src/main/kotlin/dev/zigmini/app/ui/Theme.kt`, `Screens.kt`, `Images.kt`). This is the
+contract for every screen change: use the tokens and primitives below, extend this file first when something new is needed,
+and keep the current look. No redesign.
+
+## 1. Atmosphere
+
+A dark Discord-style chat with the Mac's web zig: one conversation, a bouncing mascot in the header, pill buttons, and
+cards that sit on a slightly darker surface. Dense but calm; status is shown with small colored chips, never with dialogs.
+The signature is the Zig mascot swaying in the header while the gateway is connected, twice as fast while it works.
+
+## 2. Color (`Zig` object, Theme.kt)
+
+| Token | Hex | Usage |
+|---|---|---|
+| `Zig.bg` | `#313338` | Screen background, header |
+| `Zig.card` | `#2B2D31` | Cards, memo panel, slash menu, inbox items (Material `surface`) |
+| `Zig.input` | `#383A40` | Composer, text fields, quiet pill buttons (Material `surfaceVariant`) |
+| `Zig.deep` | `#1E1F22` | Divider lines, code/detail blocks, image placeholders, status boxes |
+| `Zig.highlight` | `#404249` | The active row of a list menu (web `.slash-item.active`) |
+| `Zig.text` | `#DBDEE1` | Body text |
+| `Zig.muted` | `#949BA4` | Secondary text, timestamps, tags, notes |
+| `Zig.accent` | `#5865F2` | Primary action (send, open inbox from a card, selected choice) |
+| `Zig.botName` | `#A3ACFF` | zigmini's name, text links (원문 보기, 전체 보기) |
+| `Zig.ok` | `#23A55A` | Positive: connected chip, approve, 예, user avatar, TTS on, copied |
+| `Zig.warn` | `#F0B232` | Attention: pairing code, open card stripe, 확인 필요 chip, inline code, STT busy |
+| `Zig.danger` | `#DA373C` | Destructive/negative: deny, 아니오, 중단, recording, badge, disconnected chip |
+| `Zig.neutral` | `#4E5058` | Borders, neutral pill buttons, resolved card stripe |
+| `Zig.errorText` | `#F38B8D` | Error/notice text |
+
+Rules: `Color.White` only as text on a filled pill/chip/avatar and `Color.Black.copy(alpha = 0.6..0.65)` only as the scrim
+behind an overlay icon on a photo. Disabled pills are the same color at `alpha = 0.4` (PillButton). Never add a literal
+color in a screen; add a token here first.
+
+## 3. Typography (system font; `FontFamily.Monospace` for code, details and command names)
+
+| Role | Size | Weight | Line height |
+|---|---|---|---|
+| Pairing code | 44sp | ExtraBold, letterSpacing 8sp | - |
+| Screen title (등록, 확인함) | 20sp | Bold | - |
+| Item title (inbox) | 16sp | Bold | - |
+| Message body, names, hints on the pairing screen | 15sp | Normal / SemiBold for names | 22sp body |
+| Pill label, question header, PTT label, link buttons | 14sp | SemiBold | - |
+| Secondary text, notes, system lines, code/detail blocks | 13sp | Normal | 19sp |
+| Meta (time, counters, menu description, provider header) | 12sp | Normal / Bold for group headers | - |
+| Tags and status chips | 11sp | SemiBold (chips) / Normal (outline tags) | - |
+
+## 4. Spacing, shape, size
+
+4dp grid: `2, 4, 6, 8, 10, 12, 16, 24, 48`. Screen edge padding 12dp (header, message rows, composer, inbox list,
+overlays); 24dp on the pairing screen. Card inner padding 12dp, overlay panel inner padding 10dp, composer inner 6dp.
+Gaps: 6dp inside a row of controls, 8dp between pills, 10dp between inbox items.
+
+Corner radii: 4dp tags and code blocks, 6dp pills, cards, thumbnails and menu rows, 8dp composer, memo panel, slash menu
+and chat images, 10dp status chips, `CircleShape` avatars, badges, nav and overlay icon buttons. Borders are always
+`1.dp, Zig.neutral`. Dividers are a 1dp `Zig.deep` line.
+
+Fixed sizes: avatar column 36dp (face image 30dp), nav button 40dp, thumbnail 64dp with a 22dp remove button, overlay
+icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp for user photos), slash menu max height
+280dp with its command name capped at 200dp, model picker max width 200dp.
+
+## 5. Components (Screens.kt unless noted)
+
+- **PillButton** (`label, color, enabled, singleLine, trailing`): the only button. Rounded 6dp, 12x6dp padding,
+  white 14sp SemiBold label. Color says the role: accent primary, ok positive, danger negative, neutral quiet,
+  input for header toggles. Disabled = 40% alpha.
+- **OutlineTag**: 11sp muted text in a 1dp neutral 4dp-rounded outline; message kind (음성, 권한 요청), inbox kind/state,
+  slash menu source (스킬 / 명령 / 템플릿).
+- **Status chip**: 11sp SemiBold white text on `ok`/`danger`/`accent`/`warn`, 10dp radius, 8x2dp padding.
+- **CountBadge**: 12sp Bold white on `danger` circle, min 20dp; `99+` cap.
+- **Avatar**: 36dp circle, one-letter label; `ok` for the user, `accent` for zigmini.
+- **BouncingAvatar**: the mascot in its 36dp column, see Motion.
+- **Text field**: `OutlinedTextField` with `fieldColors()` (input background, accent focus border, neutral border).
+- **MessageRow**: avatar + name/time/tag line + body; 12x6dp padding.
+- **ActionCard**: card with a 4dp stripe (`warn` open, `neutral` resolved), title, monospace detail block on `deep`,
+  deadline line, answer controls, `CardGateNote`.
+- **Composer**: `input` surface, 8dp radius; optional attachment strip of 64dp thumbnails, input row (쪽지 pill, field,
+  전송), control row (📎, PTT bar, 취소/중단).
+- **Overlay panel** (MemoPanel, SlashMenu): anchored to the bottom of the chat area over a tap-to-close scrim or none,
+  `card` background, 1dp neutral border, 8dp radius, 12dp outer margin, 10dp (memo) / 4dp (menu) inner padding.
+- **SlashMenu**: a list of `/name` (monospace 13sp text), one-line description (12sp muted, ellipsis), source
+  OutlineTag; the active row on `highlight`; a 12sp muted note for loading / failure (with a 다시 시도 pill) / no match.
+- **PhotoTile**: 64dp 6dp-rounded thumbnail with a 22dp ✕ button top-right on a 65% black circle; a pending upload shows
+  "올리는 중" on a 60% black scrim instead of the button. Used by the composer attachments and the memo photos.
+- **DropdownMenu** (model picker): Material 3 defaults with 12sp Bold muted provider headers.
+- **NavButton**: 40dp circle, `input` at 92% alpha, neutral border, ▲/▼ glyph.
+- **Inbox item**: card with tag row, work label (`botName` 13sp SemiBold), title, folded detail, times, reason, form,
+  failure line, action row.
+- **Notice line**: 13sp `errorText` text across the width, tap to dismiss.
+
+## 6. Motion
+
+Only the mascot moves on its own. `BouncingAvatar` sways edge to edge inside its 36dp column (±3dp around the center)
+with an 8dp hop on each half swing; one full sway is `IDLE_CYCLE_MS = 2000` while the gateway socket is open and
+`BUSY_CYCLE_MS = 1000` (half) while a turn is running (`chat.running`). The phase is continuous across idle/busy
+changes, so a speed change never jumps the mascot. Everything else switches state instantly; the only timed feedback is
+복사됨 reverting after 1.5 s.
+
+## 7. Layout
+
+Column shell: header / chat area (`weight(1f)`, hosts the message list and the bottom-anchored overlays) / notice /
+composer, inside `safeDrawingPadding()`. The inbox replaces the chat full screen. `HeaderLayout` keeps the status and
+확인함 on one row and moves the model picker and voice toggle to a second row when they do not fit, so the Galaxy Fold
+cover screen and the inner screen use the same code with no breakpoints; `ScreensTest` renders at 390x844dp and at
+390x460dp (keyboard open). Overlays never push the composer: the memo panel and the slash menu are placed over the
+chat area with `Alignment.BottomCenter`.
+
+## 8. Accessibility and testing hooks
+
+Every control carries a `testTag`; icon-only controls carry a `contentDescription`; status text that changes on its own
+uses `liveRegion = Polite`; selectable choices set `semantics { selected }`. Hardware keys: Escape closes the inbox and
+the slash menu, Up/Down move the menu highlight, Enter/Tab pick it. Text is never below 11sp.
+
+## 9. Accepted debt
+
+Sizes are dp/sp literals in Screens.kt rather than named constants; icons are glyphs (📎 ✕ ⬇ ▲ ▼) except the drawn
+back arrow; there is no light theme; the slash menu height is a fixed cap instead of a fraction of the chat area.
