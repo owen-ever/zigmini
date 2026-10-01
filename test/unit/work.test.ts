@@ -14,6 +14,17 @@ import taskControl from "../../host/omo-bridge/task-control.ts";
 
 const main = "/sessions/main.jsonl";
 const token = "unit-owned-secret";
+
+/** Real omo links each appended entry to the previous one and answers `since` strictly after that id. */
+function nativeEntries(entries: Record<string, unknown>[], since: unknown): { entries: Record<string, unknown>[]; leafId: string | null } {
+	const linked: Record<string, unknown>[] = entries.map((entry, index) => ({ parentId: index === 0 ? null : entries[index - 1]?.id ?? null, ...entry }));
+	const leafId = (linked.at(-1)?.id as string | undefined) ?? null;
+	if (since === undefined) return { entries: linked, leafId };
+	const at = linked.findIndex((entry) => entry.id === since);
+	if (at < 0) throw new OmoCommandError("get_entries", `Entry not found: ${String(since)}`);
+	return { entries: linked.slice(at + 1), leafId };
+}
+
 class FakeOmo {
 	currentStatus: OmoStatus = "ready";
 	readonly calls: { type: string; params: Record<string, unknown> }[] = [];
@@ -67,8 +78,7 @@ class FakeOmo {
 			value = { sessionId, attached: Boolean(existing), state: { pendingQuestions: this.pendingQuestions, isStreaming: this.streaming, autoCompactionEnabled: true } };
 		} else if (type === "get_entries") {
 			if (this.entriesGate) await this.entriesGate;
-			const entries = this.entries.get(String(params.sessionId)) ?? [];
-			value = { entries, leafId: entries.at(-1)?.id ?? null };
+			value = nativeEntries(this.entries.get(String(params.sessionId)) ?? [], params.since);
 		}
 		else if (type === "get_state") {
 			this.stateHook?.();

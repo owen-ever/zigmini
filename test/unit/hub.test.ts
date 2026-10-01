@@ -5,10 +5,20 @@ import { join } from "node:path";
 import { DialogGate, scopedActionId } from "../../src/approvals.ts";
 import type { SttProvider } from "../../src/adapters/voice/stt.ts";
 import { Hub } from "../../src/hub.ts";
-import { OmoClient } from "../../src/omo/client.ts";
+import { OmoClient, OmoCommandError } from "../../src/omo/client.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { Store } from "../../src/store.ts";
 import { TranscriptLog } from "../../src/transcript.ts";
+
+/** Real omo links each appended entry to the previous one and answers `since` strictly after that id. */
+function nativeEntries(entries: Record<string, unknown>[], since: unknown): { entries: Record<string, unknown>[]; leafId: string | null } {
+	const linked: Record<string, unknown>[] = entries.map((entry, index) => ({ parentId: index === 0 ? null : entries[index - 1]?.id ?? null, ...entry }));
+	const leafId = (linked.at(-1)?.id as string | undefined) ?? null;
+	if (since === undefined) return { entries: linked, leafId };
+	const at = linked.findIndex((entry) => entry.id === since);
+	if (at < 0) throw new OmoCommandError("get_entries", `Entry not found: ${String(since)}`);
+	return { entries: linked.slice(at + 1), leafId };
+}
 
 class FakeOmo {
 	readonly commands: { type: string; params: Record<string, unknown> }[] = [];
@@ -70,7 +80,7 @@ class FakeOmo {
 			this.autoCompactionEnabled = params.enabled === true;
 			return {};
 		}
-		if (type === "get_entries") return { entries: this.entries, leafId: this.entries.at(-1)?.id ?? null };
+		if (type === "get_entries") return nativeEntries(this.entries, params.since);
 		if (type === "get_available_models") return { models: this.models };
 		if (type === "get_commands") return { commands: [
 			{ name: "status", source: "extension" }, { name: "skill:identity-probe", source: "skill" }, { name: "identity-template", source: "prompt" },
@@ -720,7 +730,7 @@ describe("Hub recovery after a gateway restart", () => {
 		expect(events.at(-1)?.type).toBe("turn.completed");
 	});
 
-	test("a turn that finished while the gateway was down shows its answer and completes, advancing the cursor", async () => {
+	test("a turn that finished while the gateway was down shows its answer and completes, advancing the ledger cursor", async () => {
 		const { hub, omo, store, events } = restarted((omo) => {
 			omo.entries = [msg("e1", "user", { content: text("긴 작업 해줘") }), msg("e2", "assistant", { content: text("다 했어요"), stopReason: "stop" })];
 		});
@@ -729,21 +739,25 @@ describe("Hub recovery after a gateway restart", () => {
 		expect(noticeKinds(events)).toEqual(["recovered"]);
 		expect(events.at(-1)?.type).toBe("turn.completed");
 		expect(prompts(omo)).toEqual([]);
-		expect(store.getCursor("main")).toBe("e2");
+		expect(store.getLedger("main")?.lastEntryId).toBe("e2");
 	});
 
 	test("a legacy continuation with uncertain consumption is not dispatched again", async () => {
 		const { hub, omo, store, events } = restarted((omo) => {
 			omo.entries = [msg("e1", "user", { content: text("긴 작업 해줘") }), msg("e2", "assistant", { content: text("시작할게요"), stopReason: "toolUse" }), msg("e3", "toolResult")];
 		});
+		// A pre-ledger cursor has no stored evidence before it: the first read is a full one, later reads are incremental.
 		store.setCursor("main", "e0");
 		await hub.onOmoStatus("ready");
-		expect(omo.commands.find((c) => c.type === "get_entries")?.params).toEqual({ sessionId: "rpc-1", since: "e0" });
+		expect(omo.commands.find((c) => c.type === "get_entries")?.params).toEqual({ sessionId: "rpc-1" });
 		expect(prompts(omo)).toHaveLength(1);
 		expect(String(prompts(omo)[0])).toStartWith("[게이트웨이 알림]");
 		await hub.recover();
 		await hub.recover();
 		expect(prompts(omo)).toHaveLength(1);
+		const reads = omo.commands.filter((c) => c.type === "get_entries");
+		expect(reads.length).toBeGreaterThan(2);
+		expect(reads.slice(1).every((c) => c.params.since === "e3")).toBe(true);
 		expect(noticeKinds(events)).toEqual(["auto-continue", "user-input-consumption-unknown"]);
 		expect(events.some((event) => event.type === "turn.completed")).toBe(false);
 	});
