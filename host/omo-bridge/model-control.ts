@@ -7,6 +7,7 @@ import continuityControl, {
 // Keeping the type local avoids installing a second senpi alongside the pinned executable.
 type Model = { readonly provider: string; readonly id: string };
 type SessionContext = ContinuityContext & {
+	readonly model: Model | undefined;
 	readonly modelRegistry: { getAvailable(): Promise<Model[]> };
 };
 interface ExtensionApi extends ContinuityExtensionApi<SessionContext> {
@@ -28,6 +29,11 @@ export default function modelControl(pi: ExtensionApi): void {
 		if (!context) throw new Error("session_not_ready");
 		const model = (await context.modelRegistry.getAvailable()).find((m) => m.provider === data.provider && m.id === data.modelId);
 		if (!model) throw new Error(`unknown_model:${data.provider}/${data.modelId}`);
+		// Reattach reapplies the saved model. A native switch, even to the same model,
+		// restores its remembered thinking preference over explicit session thinking.
+		if (context.model?.provider === model.provider && context.model.id === model.id) {
+			return { provider: model.provider, modelId: model.id };
+		}
 		// Persist in this session's history, never in the shared CLI defaults.
 		if (!(await pi.setSessionModel(model))) throw new Error(`model_auth_unavailable:${model.provider}/${model.id}`);
 		return { provider: model.provider, modelId: model.id };

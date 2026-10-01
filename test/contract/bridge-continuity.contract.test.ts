@@ -383,8 +383,10 @@ test("blocked frontend preserves one large history frame before later events", a
 		}>("get_entries", {
 			fixtureEntryCount: 5_700,
 			fixtureTextBytes: 2_048,
-			fixturePreludeBytes: 7 * 1024 * 1024,
+			fixturePreludeBytes: 32 * 1024 * 1024,
 			fixturePauseAfterPrelude: true,
+			fixtureAdditionalEventBytes: 3 * 1024 * 1024,
+			fixtureAdditionalEventCount: 2,
 			fixtureTrailingEvent: true,
 			fixtureSequenceId: sequenceId,
 		}).then(
@@ -418,7 +420,12 @@ test("blocked frontend preserves one large history frame before later events", a
 						? [event.name]
 						: []
 				),
-		).toEqual(["fixture.frontend-prelude", "fixture.frontend-trailing"]);
+		).toEqual([
+			"fixture.frontend-prelude",
+			"fixture.frontend-additional-0",
+			"fixture.frontend-additional-1",
+			"fixture.frontend-trailing",
+		]);
 		expect(await owner.client.command<{ epoch: string }>("zgw_transport_info")).toEqual(epoch);
 
 		const state = await h.control("state") as WireState;
@@ -428,8 +435,8 @@ test("blocked frontend preserves one large history frame before later events", a
 		const response = state.writes.find((write) =>
 			write.peer === before.peer && write.type === "response" && write.bytes > 8 * 1024 * 1024
 		);
-		expect(prelude?.bytes).toBeGreaterThan(7 * 1024 * 1024);
-		expect(prelude?.bytes).toBeLessThan(8 * 1024 * 1024);
+		expect(prelude?.bytes).toBeGreaterThan(32 * 1024 * 1024);
+		expect(prelude?.bytes).toBeLessThan(33 * 1024 * 1024);
 		expect(response?.writeCalls).toBeGreaterThan(1);
 	} finally {
 		await h.stop();
@@ -502,6 +509,7 @@ test("additional frontend backlog remains bounded after one pending large frame"
 		const identity = crypto.randomUUID();
 		const proxy = await h.openProxy();
 		const owner = await h.connect(identity, proxy.url);
+		const { peer } = await owner.client.command<Probe>("probe");
 		const epoch = await owner.client.command<{ epoch: string }>("zgw_transport_info");
 		await owner.client.resumeUi();
 
@@ -511,26 +519,34 @@ test("additional frontend backlog remains bounded after one pending large frame"
 		const historyResult = owner.client.command("get_entries", {
 			fixtureEntryCount: 5_700,
 			fixtureTextBytes: 2_048,
-			fixturePreludeBytes: 7 * 1024 * 1024,
+			fixturePreludeBytes: 32 * 1024 * 1024,
 			fixturePauseAfterPrelude: true,
-			fixturePauseAfterHistory: true,
-			fixtureAdditionalEventBytes: 9 * 1024 * 1024,
-			fixtureAdditionalEventCount: 2,
+			fixtureAdditionalEventBytes: 3 * 1024 * 1024,
+			fixtureAdditionalEventCount: 3,
 			fixtureSequenceId: sequenceId,
 		}).then(
 			(value) => ({ ok: true as const, value }),
 			(error: unknown) => ({ ok: false as const, error }),
 		);
 		await within(frontendBlocked, "frontend backpressure signal", 10_000);
-		const historyBlocked = h.waitOutput(/frontend backpressure applied/);
+		// The blocked prelude is Bun's active frame; history occupies the pending
+		// slot without another send/log. Only the following events count as backlog.
+		const frontendLost = h.waitOutput(/requester .* lost: gateway_frontend_backpressure/);
 		await h.control(`release?key=${sequenceId}`);
-		await within(historyBlocked, "large history backpressure signal", 10_000);
-		await h.control(`release?key=${sequenceId}:history`);
+		await within(frontendLost, "additional backlog failure log", 10_000);
 		await h.control(`sequence?key=${sequenceId}`);
 		proxy.resume();
 
 		await within(owner.disconnected, "additional backlog disconnect", 10_000);
 		expect((await historyResult).ok).toBe(false);
+
+		const state = await h.control("state") as WireState;
+		const additional = state.writes.filter((write) =>
+			write.peer === peer && typeof write.name === "string" && write.name.startsWith("fixture.frontend-additional-")
+		);
+		expect(additional).toHaveLength(3);
+		for (const frame of additional) expect(frame.bytes).toBeLessThan(8 * 1024 * 1024);
+		expect(additional.reduce((bytes, frame) => bytes + frame.bytes, 0)).toBeGreaterThan(8 * 1024 * 1024);
 
 		const next = await h.connect(identity);
 		const transport = await next.client.command<{ epoch: string; previousFailure: string }>("zgw_transport_info");
