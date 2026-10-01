@@ -39,10 +39,12 @@ export interface ActionAnswerData {
 
 export type ClientMessage =
 	| { type: "hello"; data: { client: string; version: string } }
+	| { type: "client.presence"; data: { visible: boolean } }
 	| { type: "history.get"; conv: string; before?: number; after?: number; limit?: number }
 	| { type: "conversation.create"; data: { title: string } }
 	| { type: "input.text"; conv: string; data: { text: string; images?: string[] } }
 	| { type: "input.action"; conv: string; data: ActionAnswerData }
 	| { type: "input.interrupt"; conv: string; data: Record<string, never> }
 	| { type: "conversation.rotate"; conv: string }
-	| { type: "reminder.ack"; data: { id: string } };
+	| { type: "reminder.ack"; data: { id: string } }
+	| { type: "question.notification.ack"; data: { id: string } };

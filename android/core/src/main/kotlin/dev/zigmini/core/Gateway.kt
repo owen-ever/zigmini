@@ -1,8 +1,12 @@
 package dev.zigmini.core
 
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -44,9 +48,27 @@ class GatewayApi(
 
     fun memo(): Memo = GatewayJson.decodeFromJsonElement(Memo.serializer(), ok(request("api/memo").get()))
 
-    fun saveMemo(text: String, clientId: String): Memo {
-        val body = buildJsonObject { put("text", text); put("clientId", clientId) }
+    /**
+     * `PUT /api/memo` is a patch: a null [text] or [images] is left out and the gateway keeps that field; an empty
+     * [images] list clears the photos. At least one of the two must be given.
+     */
+    fun saveMemo(text: String? = null, clientId: String, images: List<String>? = null): Memo {
+        require(text != null || images != null) { "nothing to save" }
+        val body = buildJsonObject {
+            text?.let { put("text", it) }
+            images?.let { list -> put("images", buildJsonArray { list.forEach { add(JsonPrimitive(it)) } }) }
+            put("clientId", clientId)
+        }
         return GatewayJson.decodeFromJsonElement(Memo.serializer(), ok(request("api/memo").put(body.toString().toRequestBody(JSON_TYPE))))
+    }
+
+    /** `GET /api/commands?conv=`: omo's slash commands and skills for the conversation's session; 503 while omo is away. */
+    fun commands(conv: String): List<SlashCommand> = call(request("api/commands", "conv" to conv).get()).use { res ->
+        val json = body(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+        val list = json as? JsonArray ?: throw GatewayException(res.code, "malformed_commands")
+        runCatching { list.map { GatewayJson.decodeFromJsonElement(SlashCommand.serializer(), it) } }
+            .getOrElse { throw GatewayException(res.code, "malformed_commands") }
     }
 
     fun models(): ModelInfo = GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), ok(request("api/model").get()))
@@ -71,6 +93,18 @@ class GatewayApi(
             .build()
         return ok(request("api/upload").post(form)).str("name")?.takeIf { it.isNotBlank() }
             ?: throw GatewayException(200, "missing_name")
+    }
+
+    /** `GET /api/decisions`: one keyset page of unresolved decisions and the server-wide counters. */
+    fun decisions(limit: Int, cursor: String? = null): DecisionsPage {
+        val query = listOfNotNull("limit" to limit.toString(), cursor?.let { "cursor" to it })
+        return GatewayJson.decodeFromJsonElement(DecisionsPage.serializer(), ok(request("api/decisions", *query.toTypedArray()).get()))
+    }
+
+    /** `POST /api/decisions/:id/answer`. Gateway refusals come back as results; only a transport failure throws (outcome unknown). */
+    fun answerDecision(id: String, answer: DecisionAnswerRequest): DecisionAnswerResult {
+        val url = base.newBuilder().addPathSegments("api/decisions").addPathSegment(id).addPathSegment("answer").build()
+        return call(withAuth(Request.Builder().url(url)).post(answer.toJson().toRequestBody(JSON_TYPE))).use { interpretAnswer(it.code, bodyJson(it)) }
     }
 
     fun ttsSummary(text: String): String = ok(postJson("api/tts/summary", text)).str("summary").orEmpty()
@@ -109,10 +143,11 @@ class GatewayApi(
         json
     }
 
-    private fun bodyJson(res: Response): JsonObject {
-        val text = res.body?.string().orEmpty()
-        return runCatching { GatewayJson.parseToJsonElement(text).jsonObject }.getOrElse { JsonObject(emptyMap()) }
-    }
+    /** The parsed body, or [JsonNull] when it is empty or not JSON. */
+    private fun body(res: Response): JsonElement =
+        runCatching { GatewayJson.parseToJsonElement(res.body?.string().orEmpty()) }.getOrDefault(JsonNull)
+
+    private fun bodyJson(res: Response): JsonObject = body(res) as? JsonObject ?: JsonObject(emptyMap())
 
     companion object {
         fun defaultHttpClient(): OkHttpClient = OkHttpClient.Builder()

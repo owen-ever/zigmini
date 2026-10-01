@@ -1,0 +1,667 @@
+package dev.zigmini.app
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Looper
+import androidx.compose.ui.graphics.asImageBitmap
+import dev.zigmini.core.ActionAnswer
+import dev.zigmini.core.GatewayException
+import dev.zigmini.core.Memo
+import dev.zigmini.core.SlashCommand
+import dev.zigmini.core.ActionRequest
+import dev.zigmini.core.CardGate
+import dev.zigmini.core.ChatState
+import dev.zigmini.core.DecisionAnswerRequest
+import dev.zigmini.core.DecisionAnswerResult
+import dev.zigmini.core.DecisionCounters
+import dev.zigmini.core.DecisionDraft
+import dev.zigmini.core.DecisionInfo
+import dev.zigmini.core.DecisionKind
+import dev.zigmini.core.DecisionResponse
+import dev.zigmini.core.DecisionUpdate
+import dev.zigmini.core.DecisionsPage
+import dev.zigmini.core.Envelope
+import dev.zigmini.core.GatewayJson
+import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.INBOX_PAGE
+import dev.zigmini.core.InboxState
+import dev.zigmini.core.SubmitVia
+import dev.zigmini.core.asActionRequest
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class AppModelTest {
+    private val app: Application get() = RuntimeEnvironment.getApplication()
+
+    private fun decision(
+        id: String,
+        revision: Int,
+        legacy: String = "card-$id",
+        status: String = "pending",
+        options: List<String> = listOf("A", "B"),
+        createdAt: String = "2026-09-30T03:00:00.000Z",
+    ) = DecisionInfo(
+        id = id,
+        revision = revision,
+        scope = "conv:main",
+        sourceRequestId = "src-$id",
+        legacyActionId = legacy,
+        method = "select",
+        payload = buildJsonObject {
+            put("title", "질문 $id")
+            put("options", JsonArray(options.map(::JsonPrimitive)))
+        },
+        bindingState = "live",
+        status = status,
+        createdAt = createdAt,
+        allowedActions = if (status == "pending") listOf("answer") else emptyList(),
+    )
+
+    private fun actionEnvelope(request: ActionRequest, seq: Long = 1) = Envelope(
+        type = "action.request",
+        conv = "main",
+        ts = "2026-09-30T03:00:00.000Z",
+        data = GatewayJson.encodeToJsonElement(ActionRequest.serializer(), request),
+        seq = seq,
+    )
+
+    private fun decisionUpdateEnvelope(decision: DecisionInfo, counters: DecisionCounters) = Envelope(
+        type = "decision.updated",
+        conv = "main",
+        ts = "2026-09-30T03:00:01.000Z",
+        data = buildJsonObject {
+            put("decision", GatewayJson.encodeToJsonElement(DecisionInfo.serializer(), decision))
+            put("counters", GatewayJson.encodeToJsonElement(DecisionCounters.serializer(), counters))
+        },
+        seq = null,
+    )
+
+    private fun initialState(
+        chat: ChatState,
+        inbox: InboxState,
+        tts: Boolean = false,
+        inboxOpen: Boolean = false,
+    ) = UiState(
+        screen = Screen.Chat,
+        connection = GatewaySocket.State.OPEN,
+        chat = chat,
+        inbox = inbox.bindDisplayedCards(chat.pendingActions.map { it.request }),
+        inboxOpen = inboxOpen,
+        ttsEnabled = tts,
+    )
+
+    private fun drainMain() = shadowOf(Looper.getMainLooper()).idle()
+
+    private fun omoStatus(status: String) = Envelope(
+        type = "omo.status",
+        conv = "*",
+        ts = "2026-10-01T00:00:00.000Z",
+        data = buildJsonObject { put("status", status) },
+    )
+
+    private fun memoUpdated(text: String, images: List<String>, clientId: String) = Envelope(
+        type = "memo.updated",
+        conv = "*",
+        ts = "2026-10-01T00:00:00.000Z",
+        data = buildJsonObject {
+            put("text", text)
+            put("images", JsonArray(images.map(::JsonPrimitive)))
+            put("updatedAt", "2026-10-01T00:00:00.000Z")
+            put("clientId", clientId)
+        },
+    )
+
+    @Test
+    fun slashCommandsLoadOncePerSessionAndAgainAfterAFailureOrAFreshOmo() {
+        val todo = SlashCommand("todo", "Show or edit the todo list", "extension")
+        val asked = mutableListOf<String>()
+        val model = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(ChatState(omo = "ready"), InboxState()),
+                decisions = { _, _ -> DecisionsPage() },
+                answerDecision = { _, _ -> error("answer is not used") },
+                commands = { conv ->
+                    asked += conv
+                    if (asked.size == 1) throw GatewayException(503, "omo_not_ready") else listOf(todo)
+                },
+            ),
+        )
+        // the first ask fails: the menu shows the error and the list stays unknown
+        model.loadCommands()
+        drainMain()
+        assertNull(model.ui.value.commands)
+        assertFalse(model.ui.value.commandsLoading)
+        assertNotNull(model.ui.value.commandsError)
+        // the next ask (the retry button or the next "/") fetches again, then the list is cached for the session
+        model.loadCommands()
+        drainMain()
+        assertEquals(listOf(todo), model.ui.value.commands)
+        assertNull(model.ui.value.commandsError)
+        model.loadCommands()
+        drainMain()
+        assertEquals(listOf("main", "main"), asked)
+        // a fresh omo session may offer other commands: the cache is dropped and the next ask fetches again
+        model.handleEnvelope(omoStatus("disconnected"))
+        model.handleEnvelope(omoStatus("ready"))
+        assertNull(model.ui.value.commands)
+        model.loadCommands()
+        drainMain()
+        assertEquals(3, asked.size)
+        assertEquals(listOf(todo), model.ui.value.commands)
+    }
+
+    @Test
+    fun memoPhotosGoUpThenOntoTheMemoAndAFailureKeepsTheTextAndTheOldPhotos() {
+        val thumb = Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImageBitmap()
+        val saves = mutableListOf<Pair<String?, List<String>?>>()
+        var failUpload = false
+        var failSave = false
+        val model = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(ChatState(omo = "ready"), InboxState()),
+                decisions = { _, _ -> DecisionsPage() },
+                answerDecision = { _, _ -> error("answer is not used") },
+                memo = { Memo(text = "쪽지 본문", images = listOf("up-old.jpg")) },
+                saveMemo = { text, images ->
+                    saves += text to images
+                    if (failSave) throw GatewayException(503, "memo_unavailable")
+                    Memo(text = text ?: "쪽지 본문", images = images ?: listOf("up-old.jpg"))
+                },
+                upload = { if (failUpload) throw GatewayException(413, "too_large") else "up-${it.id}" },
+                prepare = { uri -> Attachment(uri.lastPathSegment!!, thumb, ByteArray(3), "image/jpeg", "${uri.lastPathSegment}.jpg") },
+            ),
+        )
+        model.setMemoOpen(true)
+        drainMain()
+        assertEquals("쪽지 본문", model.ui.value.memoText)
+        assertEquals(listOf("up-old.jpg"), model.ui.value.memoImages)
+
+        // one of two picked photos fits: it goes up and is saved as a photo-only patch, with a notice about the other
+        model.addMemoImages(listOf(Uri.parse("content://pick/a"), Uri.parse("content://pick/b")))
+        drainMain()
+        assertEquals(listOf<Pair<String?, List<String>?>>(null to listOf("up-old.jpg", "up-a")), saves)
+        assertEquals(listOf("up-old.jpg", "up-a"), model.ui.value.memoImages)
+        assertTrue(model.ui.value.memoUploads.isEmpty())
+        assertFalse(model.ui.value.memoImagesBusy)
+        assertNotNull(model.ui.value.notice)
+
+        // the memo is full: a third photo is refused before any upload or save
+        model.dismissNotice()
+        model.addMemoImages(listOf(Uri.parse("content://pick/c")))
+        drainMain()
+        assertEquals(1, saves.size)
+        assertNotNull(model.ui.value.notice)
+        assertEquals(listOf("up-old.jpg", "up-a"), model.ui.value.memoImages)
+
+        // removing one frees a slot; the gateway's answer is the list shown
+        model.dismissNotice()
+        model.removeMemoImage("up-old.jpg")
+        drainMain()
+        assertEquals(null to listOf("up-a"), saves.last())
+        assertEquals(listOf("up-a"), model.ui.value.memoImages)
+
+        // a failed upload changes nothing on the memo and drops the pending tile
+        failUpload = true
+        model.addMemoImages(listOf(Uri.parse("content://pick/d")))
+        drainMain()
+        assertEquals(2, saves.size)
+        assertNotNull(model.ui.value.notice)
+        assertEquals(listOf("up-a"), model.ui.value.memoImages)
+        assertTrue(model.ui.value.memoUploads.isEmpty())
+        assertFalse(model.ui.value.memoImagesBusy)
+
+        // a save the gateway refuses after a good upload also keeps the old list
+        failUpload = false
+        failSave = true
+        model.dismissNotice()
+        model.addMemoImages(listOf(Uri.parse("content://pick/e")))
+        drainMain()
+        assertEquals(null to listOf("up-a", "up-e"), saves.last())
+        assertEquals(listOf("up-a"), model.ui.value.memoImages)
+        assertNotNull(model.ui.value.notice)
+        assertEquals("쪽지 본문", model.ui.value.memoText)
+
+        // typing saves the text alone, never the photos
+        failSave = false
+        model.editMemo("고친 쪽지")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertEquals("고친 쪽지" to null, saves.last())
+        assertEquals(listOf("up-a"), model.ui.value.memoImages)
+
+        // another client's memo.updated brings both fields
+        model.handleEnvelope(memoUpdated("웹에서 고침", listOf("up-web.png"), clientId = "web-1"))
+        assertEquals("웹에서 고침", model.ui.value.memoText)
+        assertEquals(listOf("up-web.png"), model.ui.value.memoImages)
+    }
+
+    @Test
+    fun socketConflictAndPlainNewerUpdateStayBoundToTheRenderedCardRevision() {
+        val shown = decision("d", 2, legacy = "card-d", options = listOf("main", "release"))
+        val card = shown.asActionRequest()
+        val action = actionEnvelope(card)
+        val chat = ChatState(omo = "ready").withHistory(listOf(action))
+        val latest = shown.copy(
+            revision = 3,
+            payload = buildJsonObject {
+                put("title", "질문 d")
+                put("options", JsonArray(listOf("main", "release", "hotfix").map(::JsonPrimitive)))
+            },
+        )
+        val frames = mutableListOf<String>()
+        val reload = CountDownLatch(1)
+        val model = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(chat, InboxState().applyDecision(shown)),
+                initialHistory = listOf(action),
+                sendFrame = { frames += it; true },
+                decisions = { _, _ ->
+                    reload.countDown()
+                    DecisionsPage(listOf(latest), DecisionCounters(pending = 1))
+                },
+                answerDecision = { _, _ -> error("HTTP answer is not used") },
+            ),
+        )
+
+        model.answer(ActionAnswer.Value(card.actionId, "release"))
+        assertTrue(frames.single().contains(""""expectedRevision":2"""))
+        val socketDraft = model.ui.value.inbox.drafts.getValue(shown.id)
+        assertEquals(DecisionDraft(2, "answer", DecisionResponse.Value("release"), socketDraft.submissionId), socketDraft)
+
+        model.handleEnvelope(
+            Envelope(
+                type = "error",
+                conv = "main",
+                ts = "2026-09-30T03:00:02.000Z",
+                data = buildJsonObject {
+                    put("message", "decision_conflict")
+                    put("actionId", card.actionId)
+                    put("decision", GatewayJson.encodeToJsonElement(DecisionInfo.serializer(), latest))
+                },
+            ),
+        )
+        assertTrue(reload.await(5, TimeUnit.SECONDS))
+        val conflicted = model.ui.value.inbox
+        assertEquals(socketDraft, conflicted.references[shown.id])
+        assertEquals(CardGate.Elsewhere(DecisionKind.Live), conflicted.cardGate(card.actionId))
+        model.confirmLatest(shown.id)
+        model.answer(ActionAnswer.Value(card.actionId, "hotfix"))
+        assertEquals(1, frames.size)
+
+        val plainFrames = mutableListOf<String>()
+        val plain = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(chat, InboxState().applyDecision(shown)),
+                initialHistory = listOf(action),
+                sendFrame = { plainFrames += it; true },
+                decisions = { _, _ -> DecisionsPage(listOf(latest), DecisionCounters(pending = 1)) },
+                answerDecision = { _, _ -> error("HTTP answer is not used") },
+            ),
+        )
+        plain.handleEnvelope(decisionUpdateEnvelope(latest, DecisionCounters(pending = 1)))
+        plain.answer(ActionAnswer.Value(card.actionId, "release"))
+        assertTrue(plainFrames.isEmpty())
+        assertEquals(CardGate.Elsewhere(DecisionKind.Live), plain.ui.value.inbox.cardGate(card.actionId))
+
+        val coldFrames = mutableListOf<String>()
+        val cold = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(chat, InboxState().applyDecision(latest)),
+                initialHistory = listOf(action),
+                sendFrame = { coldFrames += it; true },
+                decisions = { _, _ -> DecisionsPage(listOf(latest), DecisionCounters(pending = 1)) },
+                answerDecision = { _, _ -> error("HTTP answer is not used") },
+            ),
+        )
+        assertNull(cold.ui.value.inbox.displayedRevisions[card.actionId])
+        cold.answer(ActionAnswer.Value(card.actionId, "release"))
+        assertTrue(coldFrames.isEmpty())
+        assertEquals(CardGate.Elsewhere(DecisionKind.Live), cold.ui.value.inbox.cardGate(card.actionId))
+    }
+
+    @Test
+    fun submissionIdentitySurvivesPagingInBothChatAndInboxDirections() {
+        val target = decision("old", 1, legacy = "old-card", createdAt = "2026-09-29T00:00:00.000Z")
+        val action = actionEnvelope(target.asActionRequest())
+        val chat = ChatState(omo = "ready").withHistory(listOf(action))
+        val firstPage = (1..INBOX_PAGE).map { i ->
+            decision("new-$i", 1, createdAt = "2026-09-30T${i.toString().padStart(2, '0')}:00:00.000Z")
+        }
+        val all = InboxState().withPage(
+            DecisionsPage(firstPage, DecisionCounters(pending = INBOX_PAGE + 1), nextCursor = "page-2"),
+            reset = true,
+        ).withPage(
+            DecisionsPage(listOf(target), DecisionCounters(pending = INBOX_PAGE + 1)),
+            reset = false,
+        )
+        val answerGate = CompletableDeferred<DecisionAnswerResult?>()
+        val pageReturned = CountDownLatch(1)
+        val socketFrames = mutableListOf<String>()
+        val request = DecisionAnswerRequest(1, "sub-http", "answer", DecisionResponse.Value("A"))
+        val model = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(chat, all),
+                initialHistory = listOf(action),
+                sendFrame = { socketFrames += it; true },
+                decisions = { _, _ ->
+                    pageReturned.countDown()
+                    DecisionsPage(firstPage, DecisionCounters(pending = INBOX_PAGE + 1), nextCursor = "page-2")
+                },
+                answerDecision = { _, _ -> answerGate.await() },
+            ),
+        )
+
+        model.submitDecision(target.id, request)
+        assertEquals(SubmitVia.Http, model.ui.value.inbox.inflight[target.id])
+        model.setInboxOpen(true)
+        drainMain()
+        assertTrue(pageReturned.await(5, TimeUnit.SECONDS))
+        assertFalse(model.ui.value.inboxLoading)
+        assertFalse(target.id in model.ui.value.inbox.items)
+        assertEquals(CardGate.Busy, model.ui.value.inbox.cardGate(target.originalActionId))
+        model.answer(ActionAnswer.Value(target.originalActionId, "A"))
+        assertTrue(socketFrames.isEmpty())
+        answerGate.complete(DecisionAnswerResult.Accepted(target.copy(revision = 2, status = "submitted", allowedActions = emptyList())))
+        drainMain()
+        assertFalse(target.id in model.ui.value.inbox.inflight)
+
+        var httpCalls = 0
+        val reverseFrames = mutableListOf<String>()
+        val reverse = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(chat, all),
+                initialHistory = listOf(action),
+                sendFrame = { reverseFrames += it; true },
+                decisions = { _, cursor ->
+                    if (cursor == null) {
+                        DecisionsPage(firstPage, DecisionCounters(pending = INBOX_PAGE + 1), nextCursor = "page-2")
+                    } else {
+                        DecisionsPage(listOf(target), DecisionCounters(pending = INBOX_PAGE + 1))
+                    }
+                },
+                answerDecision = { _, _ -> httpCalls++; null },
+            ),
+        )
+        reverse.answer(ActionAnswer.Value(target.originalActionId, "A"))
+        reverse.setInboxOpen(true)
+        drainMain()
+        assertFalse(target.id in reverse.ui.value.inbox.items)
+        reverse.loadMoreDecisions()
+        drainMain()
+        assertTrue(target.id in reverse.ui.value.inbox.items)
+        reverse.submitDecision(target.id, request)
+        assertEquals(1, reverseFrames.size)
+        assertEquals(0, httpCalls)
+        assertEquals(SubmitVia.Socket, reverse.ui.value.inbox.inflight[target.id])
+    }
+
+    @Test
+    fun sameRevisionCountersAndOvertakenPageSnapshotsConvergeThroughAppModel() {
+        val answered = decision("answered", 2)
+        val request = DecisionAnswerRequest(2, "sub-accepted", "answer", DecisionResponse.Value("A"))
+        val accepted = answered.copy(revision = 3, status = "submitted", allowedActions = emptyList())
+        val model = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(ChatState(omo = "ready"), InboxState().withPage(
+                    DecisionsPage(listOf(answered), DecisionCounters(pending = 1, unresolved = 1)),
+                    reset = true,
+                )),
+                decisions = { _, _ -> DecisionsPage(listOf(accepted), DecisionCounters(submitted = 1, unresolved = 1)) },
+                answerDecision = { _, _ -> DecisionAnswerResult.Accepted(accepted) },
+            ),
+        )
+        model.submitDecision(answered.id, request)
+        drainMain()
+        assertEquals(3, model.ui.value.inbox.revisions[answered.id])
+        model.handleEnvelope(decisionUpdateEnvelope(accepted, DecisionCounters(submitted = 1, unresolved = 1)))
+        assertEquals(DecisionCounters(submitted = 1, unresolved = 1), model.ui.value.inbox.counters)
+
+        val target = decision("old", 1, createdAt = "2026-09-29T00:00:00.000Z")
+        val firstPage = (1..INBOX_PAGE).map { i ->
+            decision("new-$i", 1, createdAt = "2026-09-30T${i.toString().padStart(2, '0')}:00:00.000Z")
+        }
+        val initial = InboxState().withPage(
+            DecisionsPage(firstPage, DecisionCounters(pending = INBOX_PAGE + 1), nextCursor = "page-2"),
+            reset = true,
+        ).withPage(DecisionsPage(listOf(target), DecisionCounters(pending = INBOX_PAGE + 1)), reset = false)
+        val pageGate = CompletableDeferred<DecisionsPage>()
+        val requested = CountDownLatch(1)
+        val raced = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(ChatState(omo = "ready"), initial),
+                decisions = { _, _ -> requested.countDown(); pageGate.await() },
+                answerDecision = { _, _ -> error("answer is not used") },
+            ),
+        )
+        raced.setInboxOpen(true)
+        drainMain()
+        assertTrue(requested.await(5, TimeUnit.SECONDS))
+        raced.handleEnvelope(
+            decisionUpdateEnvelope(target.copy(revision = 2, status = "delivered"), DecisionCounters(pending = INBOX_PAGE)),
+        )
+        pageGate.complete(DecisionsPage(firstPage, DecisionCounters(pending = INBOX_PAGE + 1), nextCursor = "page-2"))
+        drainMain()
+        assertFalse(raced.ui.value.inboxLoading)
+        assertEquals(DecisionCounters(pending = INBOX_PAGE), raced.ui.value.inbox.counters)
+        assertFalse(target.id in raced.ui.value.inbox.items)
+    }
+
+    @Test
+    fun missingNamedReportLoadsHistoryBeforeVoiceAndNeverFallsBack() {
+        val previous = Envelope(
+            type = "message.final",
+            conv = "main",
+            ts = "2026-09-30T03:00:00.000Z",
+            data = buildJsonObject { put("itemId", "previous"); put("text", "관련 없는 직전 답") },
+            seq = 30,
+        )
+        val spoken = mutableListOf<String>()
+        val reportSpoken = CountDownLatch(1)
+        val ordinarySpoken = CountDownLatch(1)
+        val frames = mutableListOf<String>()
+        val model = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(
+                    ChatState(omo = "ready").withHistory(listOf(previous)),
+                    InboxState(),
+                    tts = true,
+                ),
+                initialHistory = listOf(previous),
+                sendFrame = { frames += it; true },
+                decisions = { _, _ -> DecisionsPage() },
+                answerDecision = { _, _ -> error("answer is not used") },
+                speak = {
+                    spoken += it
+                    if (spoken.size == 1) reportSpoken.countDown() else ordinarySpoken.countDown()
+                },
+            ),
+        )
+        model.handleEnvelope(
+            Envelope(
+                type = "turn.completed",
+                conv = "main",
+                ts = "2026-09-30T03:00:02.000Z",
+                data = buildJsonObject { put("status", "completed"); put("report_event_seq", 41) },
+                seq = 42,
+            ),
+        )
+        assertTrue(spoken.isEmpty())
+        assertTrue(frames.single().contains(""""after":40"""))
+
+        val reportRoot = buildJsonObject {
+            put("type", "message.final")
+            put("conv", "main")
+            put("ts", "2026-09-30T03:00:01.000Z")
+            put("seq", 41)
+            put("data", buildJsonObject { put("itemId", "report"); put("text", "지정된 작업 보고") })
+        }
+        model.handleEnvelope(
+            Envelope(
+                type = "history",
+                conv = "main",
+                ts = "2026-09-30T03:00:03.000Z",
+                data = buildJsonObject {
+                    put("conv", "main")
+                    put("mode", "after")
+                    put("events", buildJsonArray { add(reportRoot) })
+                    put("reset", false)
+                },
+            ),
+        )
+        assertTrue(reportSpoken.await(5, TimeUnit.SECONDS))
+        assertEquals(listOf("지정된 작업 보고"), spoken)
+
+        model.handleEnvelope(
+            Envelope(
+                type = "turn.completed",
+                conv = "main",
+                ts = "2026-09-30T03:00:04.000Z",
+                data = buildJsonObject { put("status", "completed") },
+                seq = 44,
+            ),
+        )
+        assertTrue(ordinarySpoken.await(5, TimeUnit.SECONDS))
+        assertEquals(listOf("지정된 작업 보고", "관련 없는 직전 답"), spoken)
+        assertNull(model.ui.value.notice)
+    }
+
+    @Test
+    fun pendingNamedReportIsRequestedAgainAfterReconnectAndSpokenOnce() {
+        val spoken = mutableListOf<String>()
+        val frames = mutableListOf<String>()
+        val model = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(ChatState(omo = "ready"), InboxState(), tts = true),
+                sendFrame = { frames += it; true },
+                decisions = { _, _ -> DecisionsPage() },
+                answerDecision = { _, _ -> error("answer is not used") },
+                speak = { spoken += it },
+            ),
+        )
+        val completed = Envelope(
+            type = "turn.completed",
+            conv = "main",
+            ts = "2026-09-30T03:00:02.000Z",
+            data = buildJsonObject { put("status", "completed"); put("report_event_seq", 41) },
+            seq = 42,
+        )
+        model.handleEnvelope(completed)
+        assertEquals(1, frames.count { """"after":40""" in it })
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        model.onSocketState(GatewaySocket.State.OPEN)
+        assertEquals(2, frames.count { """"after":40""" in it })
+        assertTrue(spoken.isEmpty())
+
+        val reportRoot = buildJsonObject {
+            put("type", "message.final")
+            put("conv", "main")
+            put("ts", "2026-09-30T03:00:01.000Z")
+            put("seq", 41)
+            put("data", buildJsonObject { put("itemId", "report"); put("text", "재연결 뒤 작업 보고") })
+        }
+        val history = Envelope(
+            type = "history",
+            conv = "main",
+            ts = "2026-09-30T03:00:03.000Z",
+            data = buildJsonObject {
+                put("conv", "main")
+                put("mode", "after")
+                put("events", buildJsonArray { add(reportRoot) })
+                put("reset", false)
+            },
+        )
+        model.handleEnvelope(history)
+        drainMain()
+        assertEquals(listOf("재연결 뒤 작업 보고"), spoken)
+
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        model.onSocketState(GatewaySocket.State.OPEN)
+        model.handleEnvelope(history)
+        drainMain()
+        assertEquals(2, frames.count { """"after":40""" in it })
+        assertEquals(listOf("재연결 뒤 작업 보고"), spoken)
+    }
+
+    @Test
+    fun turningTtsOffBeforeNamedReportHistoryArrivesSuppressesSpeech() {
+        val spoken = mutableListOf<String>()
+        val frames = mutableListOf<String>()
+        val model = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(ChatState(omo = "ready"), InboxState(), tts = true),
+                sendFrame = { frames += it; true },
+                decisions = { _, _ -> DecisionsPage() },
+                answerDecision = { _, _ -> error("answer is not used") },
+                speak = { spoken += it },
+            ),
+        )
+        model.handleEnvelope(
+            Envelope(
+                type = "turn.completed",
+                conv = "main",
+                ts = "2026-09-30T03:00:02.000Z",
+                data = buildJsonObject { put("status", "completed"); put("report_event_seq", 41) },
+                seq = 42,
+            ),
+        )
+        assertEquals(1, frames.count { """"after":40""" in it })
+        model.setTts(false)
+
+        val reportRoot = buildJsonObject {
+            put("type", "message.final")
+            put("conv", "main")
+            put("ts", "2026-09-30T03:00:01.000Z")
+            put("seq", 41)
+            put("data", buildJsonObject { put("itemId", "report"); put("text", "말하면 안 되는 보고") })
+        }
+        model.handleEnvelope(
+            Envelope(
+                type = "history",
+                conv = "main",
+                ts = "2026-09-30T03:00:03.000Z",
+                data = buildJsonObject {
+                    put("conv", "main")
+                    put("mode", "after")
+                    put("events", buildJsonArray { add(reportRoot) })
+                    put("reset", false)
+                },
+            ),
+        )
+        drainMain()
+        assertTrue(spoken.isEmpty())
+        model.onSocketState(GatewaySocket.State.OPEN)
+        assertEquals(1, frames.count { """"after":40""" in it })
+    }
+}

@@ -8,7 +8,19 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zigmini.core.ActionAnswer
+import dev.zigmini.core.CardGate
 import dev.zigmini.core.ChatState
+import dev.zigmini.core.DecisionAnswerRequest
+import dev.zigmini.core.DecisionAnswerResult
+import dev.zigmini.core.DecisionInfo
+import dev.zigmini.core.INBOX_PAGE
+import dev.zigmini.core.InboxState
+import dev.zigmini.core.SubmitVia
+import dev.zigmini.core.decisionUpdate
+import dev.zigmini.core.errorDecision
+import dev.zigmini.core.reportEventSeq
+import dev.zigmini.core.speechTextForTurn
+import dev.zigmini.core.toDecisionResponse
 import dev.zigmini.app.ui.HttpImageLoader
 import dev.zigmini.app.ui.ImageLoader
 import dev.zigmini.core.ClientMessages
@@ -21,8 +33,11 @@ import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.PairingStatus
 import dev.zigmini.core.HistoryPage
 import dev.zigmini.core.GatewayJson
+import dev.zigmini.core.MEMO_MAX_IMAGES
+import dev.zigmini.core.Memo
 import dev.zigmini.core.ModelChoice
 import dev.zigmini.core.ModelInfo
+import dev.zigmini.core.SlashCommand
 import dev.zigmini.core.historyPage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +74,16 @@ data class UiState(
     val speaking: Boolean = false,
     val memoOpen: Boolean = false,
     val memoText: String = "",
+    /** The memo's photos (upload names served at `/api/media/<name>`), at most [MEMO_MAX_IMAGES]. */
+    val memoImages: List<String> = emptyList(),
+    /** Memo photos picked and on their way to the gateway, shown as pending tiles until they are saved. */
+    val memoUploads: List<Attachment> = emptyList(),
+    /** A memo photo change (add or remove) is being saved; the photo controls wait for it. */
+    val memoImagesBusy: Boolean = false,
+    /** omo's slash commands and skills for this session; null until the composer asks for them (its first "/"). */
+    val commands: List<SlashCommand>? = null,
+    val commandsLoading: Boolean = false,
+    val commandsError: String? = null,
     /** omo's current model and the ones it offers; null until omo is ready and the gateway answered. */
     val models: ModelInfo? = null,
     val switchingModel: Boolean = false,
@@ -70,20 +95,51 @@ data class UiState(
     val attachments: List<Attachment> = emptyList(),
     val preparingImages: Boolean = false,
     val sendingImages: Boolean = false,
+    /** The confirmation inbox: the gateway's unresolved decisions, independent of the loaded chat page. */
+    val inbox: InboxState = InboxState(),
+    val inboxOpen: Boolean = false,
+    val inboxLoading: Boolean = false,
+    val inboxError: String? = null,
+    /** The chat card to bring into view after the inbox's 원문 보기. */
+    val focusAction: String? = null,
 )
 
-class AppModel(app: Application) : AndroidViewModel(app) {
+/**
+ * Test-only I/O boundary for AppModel regressions. Production keeps using GatewayApi/GatewaySocket/ReplyPlayer;
+ * tests replace only those external effects while exercising the actual AppModel state and event wiring.
+ */
+internal data class AppModelTestHooks(
+    val initialState: UiState,
+    val initialHistory: List<Envelope> = emptyList(),
+    val sendFrame: (String) -> Boolean = { true },
+    val decisions: suspend (Int, String?) -> dev.zigmini.core.DecisionsPage,
+    val answerDecision: suspend (String, DecisionAnswerRequest) -> DecisionAnswerResult?,
+    val speak: (String) -> Unit = {},
+    val commands: suspend (String) -> List<SlashCommand> = { emptyList() },
+    val memo: suspend () -> Memo = { Memo() },
+    /** `PUT /api/memo` as the model sends it: the text or the photo list, never both in one request. */
+    val saveMemo: suspend (String?, List<String>?) -> Memo = { text, images -> Memo(text = text.orEmpty(), images = images.orEmpty()) },
+    val upload: suspend (Attachment) -> String = { it.filename },
+    /** Replaces the content-resolver decode of a picked memo photo (production reads it off the main thread). */
+    val prepare: ((Uri) -> Attachment)? = null,
+)
+
+class AppModel internal constructor(app: Application, private val testHooks: AppModelTestHooks?) : AndroidViewModel(app) {
+    constructor(app: Application) : this(app, null)
+
     private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val secrets = SecretStore(app)
     private val recorder = PushToTalk(app)
     private val player = ReplyPlayer(app)
-    private var loaded: List<Envelope> = emptyList()
-    private var newest = 0L
+    private var loaded: List<Envelope> = testHooks?.initialHistory.orEmpty()
+    private var newest = loaded.maxOfOrNull { it.seq ?: 0 } ?: 0L
+    private val pendingReportSpeech = mutableSetOf<Long>()
+    private val spokenReportSpeech = mutableSetOf<Long>()
     private val memoClientId = "android-${UUID.randomUUID()}"
     private val userAgent = userAgent()
 
     private val _ui = MutableStateFlow(
-        UiState(serverUrl = serverUrl(app), ttsEnabled = prefs.getBoolean(KEY_TTS, false)),
+        testHooks?.initialState ?: UiState(serverUrl = serverUrl(app), ttsEnabled = prefs.getBoolean(KEY_TTS, false)),
     )
     val ui: StateFlow<UiState> = _ui
 
@@ -95,9 +151,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
     private var poll: Job? = null
     private var memoSave: Job? = null
+    private var inboxLoad: Job? = null
 
     init {
-        refresh()
+        if (testHooks == null) refresh()
     }
 
     private fun newApi(url: String) = GatewayApi(url, { credential }, userAgent)
@@ -213,16 +270,31 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         socket = null
         loaded = emptyList()
         newest = 0
+        pendingReportSpeech.clear()
+        spokenReportSpeech.clear()
         player.stop()
+        inboxLoad?.cancel()
+        commandsLoad?.cancel()
+        _ui.update {
+            it.copy(
+                inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
+                commands = null, commandsLoading = false, commandsError = null,
+            )
+        }
     }
 
-    private fun onSocketState(state: GatewaySocket.State) {
+    internal fun onSocketState(state: GatewaySocket.State) {
         _ui.update { it.copy(connection = state) }
         when (state) {
             GatewaySocket.State.OPEN -> {
-                _ui.update { it.copy(loadingOlder = false) }
+                // A socket answer sent before the drop shows its outcome in the fresh inbox snapshot below.
+                _ui.update { it.copy(loadingOlder = false, inbox = it.inbox.dropSocketSubmissions()) }
                 val conv = _ui.value.chat.conv
                 socket?.send(if (newest > 0) ClientMessages.historyGet(conv, after = newest) else ClientMessages.historyGet(conv, limit = HISTORY_PAGE))
+                pendingReportSpeech.forEach(::requestReportHistory)
+                loadInbox(reset = true)
+                // memo.updated frames missed while offline: the open panel shows the gateway's memo again.
+                if (_ui.value.memoOpen) loadMemo()
             }
             GatewaySocket.State.UNAUTHORIZED -> {
                 stopChat()
@@ -235,14 +307,18 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun handleEnvelope(e: Envelope) {
+    internal fun handleEnvelope(e: Envelope) {
         when (e.type) {
             "history" -> if (e.str("conv") == _ui.value.chat.conv) applyHistory(e.historyPage())
-            "memo.updated" -> if (e.str("clientId") != memoClientId && memoSave?.isActive != true) {
-                _ui.update { it.copy(memoText = e.str("text").orEmpty()) }
+            "memo.updated" -> if (e.str("clientId") != memoClientId) {
+                runCatching { GatewayJson.decodeFromJsonElement(Memo.serializer(), e.data) }.onSuccess(::applyMemo)
             }
             "model.changed" -> runCatching { GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), e.data) }
                 .onSuccess { info -> _ui.update { it.copy(models = info) } }
+            // Every conversation's decisions: the inbox and its badge are global.
+            "decision.updated" -> e.decisionUpdate()?.let { update ->
+                _ui.update { it.copy(inbox = it.inbox.applyUpdate(update).bindDisplayedCards(it.chat.pendingActions.map { action -> action.request })) }
+            }
             else -> {
                 val seq = e.seq
                 if (seq != null && e.conv == _ui.value.chat.conv) {
@@ -250,40 +326,217 @@ class AppModel(app: Application) : AndroidViewModel(app) {
                     newest = seq
                     loaded = loaded + e
                 }
+                if (e.type == "error" || e.type == "action.resolved") {
+                    e.str("actionId")?.let { id ->
+                        val latest = e.errorDecision()
+                        val conflict = e.type == "error" && e.str("message") in setOf("decision_conflict", "submission_conflict")
+                        _ui.update {
+                            val inbox = if (conflict) it.inbox.conflictAction(id, latest) else it.inbox.releaseAction(id, latest)
+                            it.copy(inbox = inbox)
+                        }
+                        if (conflict) loadInbox(reset = true)
+                    }
+                }
                 val before = _ui.value.chat
                 val after = before.apply(e)
-                _ui.update { it.copy(chat = after) }
+                _ui.update {
+                    it.copy(chat = after, inbox = it.inbox.bindDisplayedCards(after.pendingActions.map { action -> action.request }))
+                }
                 if (after.omo == "ready" && (before.omo != "ready" || _ui.value.models == null)) loadModels()
-                if (e.type == "turn.completed" && e.conv == before.conv && _ui.value.ttsEnabled) after.lastAnswer?.let(::speakSummary)
+                // A fresh omo may offer other commands and skills; the next "/" asks again.
+                if (after.omo == "ready" && before.omo != "ready") {
+                    commandsLoad?.cancel()
+                    _ui.update { it.copy(commands = null, commandsLoading = false, commandsError = null) }
+                }
+                if (e.type == "turn.completed" && e.conv == before.conv && _ui.value.ttsEnabled) {
+                    speakTurn(e, after.lastAnswer)
+                }
             }
         }
     }
+
+    private fun speakTurn(turn: Envelope, lastAnswer: String?) {
+        val reportSeq = turn.reportEventSeq()
+        val selected = speechTextForTurn(turn, lastAnswer, ::publishedText)
+        if (reportSeq == null) {
+            selected?.let(::speakSummary)
+            return
+        }
+        if (selected != null) {
+            if (spokenReportSpeech.add(reportSeq)) speakSummary(selected)
+            return
+        }
+        if (!pendingReportSpeech.add(reportSeq)) return
+        requestReportHistory(reportSeq)
+    }
+
+    private fun requestReportHistory(reportSeq: Long) {
+        if (!sendFrame(ClientMessages.historyGet(_ui.value.chat.conv, after = (reportSeq - 1).coerceAtLeast(0), limit = HISTORY_PAGE))) {
+            _ui.update { it.copy(notice = "작업 보고 음성을 불러오지 못했습니다. 연결 후 다시 확인해 주세요.") }
+        }
+    }
+
+    /** The stored final message at [seq] in the loaded conversation: a report-only turn's published report. */
+    private fun publishedText(seq: Long): String? = loaded.lastOrNull { it.seq == seq && it.type == "message.final" }?.str("text")
 
     private fun applyHistory(page: HistoryPage) {
         when (page.mode) {
             "before" -> {
                 loaded = page.events + loaded
-                _ui.update { it.copy(chat = it.chat.rebuiltFrom(loaded), hasOlder = page.hasMore == true, loadingOlder = false) }
+                _ui.update {
+                    val chat = it.chat.rebuiltFrom(loaded)
+                    it.copy(
+                        chat = chat,
+                        inbox = it.inbox.bindDisplayedCards(chat.pendingActions.map { action -> action.request }),
+                        hasOlder = page.hasMore == true,
+                        loadingOlder = false,
+                    )
+                }
             }
             "after" -> {
                 val missed = page.events.filter { (it.seq ?: 0) > newest }
                 loaded = loaded + missed
                 newest = maxOf(newest, missed.maxOfOrNull { it.seq ?: 0 } ?: 0)
-                _ui.update { it.copy(chat = missed.fold(it.chat) { chat, ev -> chat.apply(ev, fromHistory = true) }) }
+                _ui.update {
+                    val chat = missed.fold(it.chat) { current, ev -> current.apply(ev, fromHistory = true) }
+                    it.copy(chat = chat, inbox = it.inbox.bindDisplayedCards(chat.pendingActions.map { action -> action.request }))
+                }
             }
             else -> {
                 loaded = page.events
                 newest = page.events.maxOfOrNull { it.seq ?: 0 } ?: 0
-                _ui.update { it.copy(chat = it.chat.withHistory(page.events), hasOlder = page.hasMore == true, loadingOlder = false) }
+                _ui.update {
+                    val chat = it.chat.withHistory(page.events)
+                    it.copy(
+                        chat = chat,
+                        inbox = it.inbox.bindDisplayedCards(chat.pendingActions.map { action -> action.request }),
+                        hasOlder = page.hasMore == true,
+                        loadingOlder = false,
+                    )
+                }
+            }
+        }
+        resolveReportSpeech(page.events)
+        seekFocus()
+    }
+
+    /** Resolves report audio from the requested history page itself, even when its event is older than [newest]. */
+    private fun resolveReportSpeech(events: List<Envelope>) {
+        if (pendingReportSpeech.isEmpty()) return
+        if (!_ui.value.ttsEnabled) {
+            pendingReportSpeech.clear()
+            return
+        }
+        val bySeq = events.filter { it.type == "message.final" }.associateBy { it.seq }
+        for (seq in pendingReportSpeech.toList()) {
+            val text = bySeq[seq]?.str("text") ?: publishedText(seq)
+            if (text != null) {
+                pendingReportSpeech.remove(seq)
+                if (spokenReportSpeech.add(seq)) speakSummary(text)
+            } else if (events.any { (it.seq ?: Long.MIN_VALUE) >= seq }) {
+                pendingReportSpeech.remove(seq)
+                _ui.update { it.copy(notice = "지정된 작업 보고를 대화 기록에서 찾지 못해 음성을 재생하지 않았습니다.") }
             }
         }
     }
 
     fun loadOlder() {
+        requestOlder()
+    }
+
+    /** Asks for the page before the oldest loaded event; false when there is none, one is on its way or the socket is down. */
+    private fun requestOlder(): Boolean {
         val state = _ui.value
-        val oldest = loaded.firstOrNull()?.seq ?: return
-        if (!state.hasOlder || state.loadingOlder) return
-        if (socket?.send(ClientMessages.historyGet(state.chat.conv, before = oldest, limit = HISTORY_PAGE)) == true) _ui.update { it.copy(loadingOlder = true) }
+        val oldest = loaded.firstOrNull()?.seq ?: return false
+        if (!state.hasOlder || state.loadingOlder) return false
+        val sent = socket?.send(ClientMessages.historyGet(state.chat.conv, before = oldest, limit = HISTORY_PAGE)) == true
+        if (sent) _ui.update { it.copy(loadingOlder = true) }
+        return sent
+    }
+
+    fun setInboxOpen(open: Boolean) {
+        _ui.update { it.copy(inboxOpen = open) }
+        if (open && _ui.value.connection == GatewaySocket.State.OPEN) loadInbox(reset = true)
+    }
+
+    fun reloadDecisions() = loadInbox(reset = true)
+
+    fun loadMoreDecisions() = loadInbox(reset = false)
+
+    /** [reset]: the first page, replacing the list (on open and every (re)connect); otherwise the next page. */
+    private fun loadInbox(reset: Boolean) {
+        val cursor = _ui.value.inbox.nextCursor
+        if (!reset && (cursor == null || inboxLoad?.isActive == true)) return
+        inboxLoad?.cancel()
+        _ui.update { it.copy(inboxLoading = true, inboxError = null, inbox = if (reset) it.inbox.snapshotRequested() else it.inbox) }
+        inboxLoad = viewModelScope.launch {
+            try {
+                val page = if (testHooks != null) {
+                    testHooks.decisions(INBOX_PAGE, if (reset) null else cursor)
+                } else {
+                    withContext(Dispatchers.IO) { api.decisions(INBOX_PAGE, if (reset) null else cursor) }
+                }
+                _ui.update {
+                    val inbox = it.inbox.withPage(page, reset).bindDisplayedCards(it.chat.pendingActions.map { action -> action.request })
+                    it.copy(inbox = inbox, inboxLoading = false)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _ui.update { it.copy(inboxLoading = false, inboxError = describe(e)) }
+            }
+        }
+    }
+
+    /**
+     * An inbox answer over HTTP. The decision's one submission slot (shared with its chat card) is held until the gateway
+     * replies; offline nothing is sent, and a conflict keeps the draft only as a reference until the user reconfirms.
+     */
+    fun submitDecision(id: String, request: DecisionAnswerRequest) {
+        val state = _ui.value
+        val decision = state.inbox.items[id] ?: return
+        if (state.connection != GatewaySocket.State.OPEN) {
+            _ui.update { it.copy(notice = "게이트웨이 연결이 끊겨 보내지 못했습니다. 연결된 뒤 다시 보내 주세요.") }
+            return
+        }
+        if (id in state.inbox.references) return
+        val started = state.inbox.begin(decision, decision.originalActionId, SubmitVia.Http) ?: return
+        _ui.update { it.copy(inbox = started.remember(id, request)) }
+        viewModelScope.launch {
+            val result = try {
+                if (testHooks != null) testHooks.answerDecision(id, request)
+                else withContext(Dispatchers.IO) { api.answerDecision(id, request) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AppModel", "no reply to decision answer ${request.submissionId}", e)
+                null
+            }
+            _ui.update { it.copy(inbox = it.inbox.settle(id, result)) }
+            if (result is DecisionAnswerResult.Conflict || result is DecisionAnswerResult.Gone) loadInbox(reset = true)
+        }
+    }
+
+    fun confirmLatest(id: String) = _ui.update { it.copy(inbox = it.inbox.confirmLatest(id)) }
+
+    /** Closes the inbox and brings the decision's original chat card into view, paging back through history if needed. */
+    fun openOriginal(decision: DecisionInfo) {
+        if (decision.ownerConv != _ui.value.chat.conv) {
+            _ui.update { it.copy(notice = "원문은 '${decision.ownerConv}' 대화에 있습니다. 앱은 main 대화만 보여 주므로 웹에서 확인해 주세요.") }
+            return
+        }
+        _ui.update { it.copy(inboxOpen = false, focusAction = decision.originalActionId) }
+        seekFocus()
+    }
+
+    fun focusHandled() = _ui.update { it.copy(focusAction = null) }
+
+    /** While a card is asked for and not loaded, pages back; when history has no more, says so. The list scrolls once it is loaded. */
+    private fun seekFocus() {
+        val state = _ui.value
+        val key = state.focusAction ?: return
+        if (state.chat.items.any { it.key == key } || state.loadingOlder) return
+        if (!requestOlder()) _ui.update { it.copy(focusAction = null, notice = "원문 카드가 불러온 대화 기록에 없습니다.") }
     }
 
     fun sendText(text: String): Boolean {
@@ -347,12 +600,30 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         sendFrame(ClientMessages.interrupt(_ui.value.chat.conv))
     }
 
+    /**
+     * A chat-card answer over the socket. It takes the decision's one submission slot, shared with the inbox, and carries
+     * the revision the card showed; a card whose decision is not loaded yet answers as before and the gateway checks it.
+     */
     fun answer(answer: ActionAnswer) {
-        sendFrame(ClientMessages.action(_ui.value.chat.conv, answer))
+        val state = _ui.value
+        if (state.inbox.cardGate(answer.actionId) != CardGate.Open) return
+        val decision = state.inbox.decisionForAction(answer.actionId)
+        val started = state.inbox.begin(decision, answer.actionId, SubmitVia.Socket) ?: return
+        val submissionId = if (decision == null) null else UUID.randomUUID().toString()
+        val frame = ClientMessages.action(state.chat.conv, answer, decision?.revision, submissionId)
+        if (sendFrame(frame)) {
+            _ui.update {
+                val inbox = if (decision == null) started else started.remember(
+                    decision.id,
+                    DecisionAnswerRequest(decision.revision, submissionId!!, "answer", answer.toDecisionResponse()),
+                )
+                it.copy(inbox = inbox)
+            }
+        }
     }
 
     private fun sendFrame(frame: String): Boolean {
-        val sent = socket?.send(frame) == true
+        val sent = testHooks?.sendFrame?.invoke(frame) ?: (socket?.send(frame) == true)
         if (!sent) _ui.update { it.copy(notice = "게이트웨이 연결이 끊겨 보내지 못했습니다.") }
         return sent
     }
@@ -363,16 +634,116 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun loadMemo() = io {
-        val memo = withContext(Dispatchers.IO) { api.memo() }
-        if (memoSave?.isActive != true) _ui.update { it.copy(memoText = memo.text) }
+        applyMemo(if (testHooks != null) testHooks.memo() else withContext(Dispatchers.IO) { api.memo() })
     }
+
+    /** The gateway's memo, except a field this device is still saving (its own value wins until the save lands). */
+    private fun applyMemo(memo: Memo) = _ui.update {
+        it.copy(
+            memoText = if (memoSave?.isActive == true) it.memoText else memo.text,
+            memoImages = if (it.memoImagesBusy) it.memoImages else memo.images,
+        )
+    }
+
+    private suspend fun saveMemo(text: String?, images: List<String>?): Memo =
+        if (testHooks != null) testHooks.saveMemo(text, images) else withContext(Dispatchers.IO) { api.saveMemo(text, memoClientId, images) }
 
     fun editMemo(text: String) {
         _ui.update { it.copy(memoText = text) }
         memoSave?.cancel()
         memoSave = io {
             delay(MEMO_DEBOUNCE_MS)
-            withContext(Dispatchers.IO) { api.saveMemo(text, memoClientId) }
+            saveMemo(text, null)
+        }
+    }
+
+    /**
+     * Uploads picked photos and adds them to the memo. The memo keeps at most [MEMO_MAX_IMAGES]: extra picks are refused
+     * with a notice, never swapped in for an existing photo. A failed upload or save changes nothing on the memo.
+     */
+    fun addMemoImages(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val state = _ui.value
+        if (state.memoImagesBusy) return
+        val room = MEMO_MAX_IMAGES - state.memoImages.size
+        if (room <= 0) {
+            _ui.update { it.copy(notice = "쪽지 사진은 ${MEMO_MAX_IMAGES}장까지입니다. 먼저 한 장을 지워 주세요.") }
+            return
+        }
+        if (uris.size > room) _ui.update { it.copy(notice = "쪽지 사진은 ${MEMO_MAX_IMAGES}장까지입니다. 처음 ${room}장만 올립니다.") }
+        val resolver = getApplication<Application>().contentResolver
+        val picked = uris.take(room)
+        io {
+            _ui.update { it.copy(memoImagesBusy = true) }
+            try {
+                val prepare = testHooks?.prepare
+                val results = if (prepare != null) {
+                    picked.map { uri -> runCatching { prepare(uri) } }
+                } else {
+                    withContext(Dispatchers.Default) {
+                        picked.map { uri -> runCatching { prepareAttachment(resolver, uri, "memo-${UUID.randomUUID().toString().take(8)}") } }
+                    }
+                }
+                results.forEach { r -> r.exceptionOrNull()?.let { Log.w("AppModel", "could not read a picked memo photo", it) } }
+                val ready = results.mapNotNull { it.getOrNull() }
+                if (ready.size < results.size) _ui.update { it.copy(notice = "사진 ${results.size - ready.size}장을 읽지 못했습니다.") }
+                if (ready.isEmpty()) return@io
+                _ui.update { it.copy(memoUploads = it.memoUploads + ready) }
+                try {
+                    val names = ready.map { upload(it) }
+                    val saved = saveMemo(null, _ui.value.memoImages + names)
+                    _ui.update { it.copy(memoImages = saved.images) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _ui.update { it.copy(notice = "쪽지 사진을 올리지 못했습니다. ${describe(e)}") }
+                } finally {
+                    _ui.update { s -> s.copy(memoUploads = s.memoUploads.filterNot { it in ready }) }
+                }
+            } finally {
+                _ui.update { it.copy(memoImagesBusy = false) }
+            }
+        }
+    }
+
+    private suspend fun upload(photo: Attachment): String =
+        if (testHooks != null) testHooks.upload(photo) else withContext(Dispatchers.IO) { api.uploadImage(photo.bytes, photo.mime, photo.filename) }
+
+    /** Drops one photo from the memo; the gateway's answer is the list shown, and a failure keeps the photo. */
+    fun removeMemoImage(name: String) {
+        val state = _ui.value
+        if (state.memoImagesBusy || name !in state.memoImages) return
+        io {
+            _ui.update { it.copy(memoImagesBusy = true) }
+            try {
+                val saved = saveMemo(null, _ui.value.memoImages - name)
+                _ui.update { it.copy(memoImages = saved.images) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _ui.update { it.copy(notice = "쪽지 사진을 지우지 못했습니다. ${describe(e)}") }
+            } finally {
+                _ui.update { it.copy(memoImagesBusy = false) }
+            }
+        }
+    }
+
+    private var commandsLoad: Job? = null
+
+    /** Fetches omo's slash commands and skills once per session; a failure is shown in the menu and the next call retries. */
+    fun loadCommands() {
+        if (_ui.value.commands != null || commandsLoad?.isActive == true) return
+        val conv = _ui.value.chat.conv
+        commandsLoad = viewModelScope.launch {
+            _ui.update { it.copy(commandsLoading = true, commandsError = null) }
+            try {
+                val list = if (testHooks != null) testHooks.commands(conv) else withContext(Dispatchers.IO) { api.commands(conv) }
+                _ui.update { it.copy(commands = list, commandsLoading = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _ui.update { it.copy(commandsLoading = false, commandsError = describe(e)) }
+            }
         }
     }
 
@@ -398,11 +769,19 @@ class AppModel(app: Application) : AndroidViewModel(app) {
 
     fun setTts(enabled: Boolean) {
         prefs.edit().putBoolean(KEY_TTS, enabled).apply()
-        if (!enabled) player.stop()
+        if (!enabled) {
+            player.stop()
+            pendingReportSpeech.clear()
+        }
         _ui.update { it.copy(ttsEnabled = enabled, speaking = false) }
     }
 
     private fun speakSummary(answer: String) = io {
+        if (!_ui.value.ttsEnabled) return@io
+        testHooks?.let {
+            it.speak(answer)
+            return@io
+        }
         _ui.update { it.copy(speaking = true) }
         try {
             val wav = withContext(Dispatchers.IO) {

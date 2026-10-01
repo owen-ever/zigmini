@@ -1,0 +1,45 @@
+# Existing Zigmini web UI contract
+
+## 1. Scope
+Preserve the current chat UI. This change adds memo image controls and web
+presence reporting; it is not a redesign.
+
+## 2. Tokens
+Use the existing `style.css` variables: `--bg-chat`, `--bg-card`, `--bg-input`,
+`--bg-hover`, `--text`, `--muted`, `--accent`, `--ok`, `--warn`, `--danger`,
+and `--border`. The font stack remains Pretendard/Noto Sans KR/system.
+
+## 3. Layout
+The chat retains its bounded scroll area. The memo remains an anchored,
+resizable panel inside `messages-wrap`, constrained to the available width
+and height. Text owns the remaining panel height; image controls do not
+overlap the composer or resize handle.
+
+## 4. Typography and spacing
+Keep existing 12px panel labels, 14px memo text, 8/12px control spacing,
+4px control radii and 8px panel radius. Korean labels must remain readable
+at phone, tablet and desktop widths without clipping.
+
+## 5. Components and states
+Reuse `text-btn` buttons and the existing memo panel/textarea.
+The image section has an add button, a 0/2 through 2/2 count, up to two
+previews, and an explicit remove button per preview. Adding/saving disables
+conflicting image actions. A third image is rejected with a visible reason.
+Error text uses a live status region; retained images remain visible on failure.
+
+## 6. Motion and interaction
+Existing Zig liveness motion is unchanged: connected idle cycle 2000ms,
+busy cycle 1000ms, transform-only, with reduced-motion handling.
+Memo image controls do not introduce decorative motion. File selection
+uses the native picker; preview links open the authenticated original.
+
+## 7. Accessibility
+Use native buttons, named file input, descriptive image alternatives and
+image-specific remove labels. Keyboard focus remains visible. Closing or
+reopening the memo must not lose saved text or image references.
+
+## 8. Verification and retained debt
+Exercise empty/one/two/full/uploading/error/remove/reopen/remote-update states
+at narrow and wide sizes. Preserve the existing theme and unrelated controls.
+Existing broad application-script size is outside this feature; extract only
+the memo concern into its own module as it is touched.

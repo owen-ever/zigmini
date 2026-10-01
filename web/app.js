@@ -1,4 +1,5 @@
 import { ClapDetector } from "./clap.js";
+import { setupMemo } from "./memo.js";
 import { parseOptionCommand } from "./commands.js";
 import { describeEvent } from "./devlog.js";
 import { commandInsertText, filterCommands, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
@@ -640,7 +641,7 @@ function onServerEvent(e) {
 			renderConversations();
 			break;
 		case "memo.updated":
-			if (e.data.clientId !== memoSync.clientId) applyMemo(e.data);
+			memoController.receive(e.data);
 			return;
 		case "model.changed":
 			renderModels(e.data);
@@ -831,6 +832,13 @@ modelSelect.onchange = async () => {
 	}
 };
 
+function sendWebPresence(visible = document.visibilityState === "visible") {
+	if (state.ws?.readyState === WebSocket.OPEN) send({ type: "client.presence", data: { visible } });
+}
+document.addEventListener("visibilitychange", () => sendWebPresence());
+window.addEventListener("pagehide", () => sendWebPresence(false));
+window.addEventListener("pageshow", () => sendWebPresence());
+
 function connect() {
 	const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
 	state.ws = ws;
@@ -838,6 +846,7 @@ function connect() {
 		els.conn.textContent = "게이트웨이 연결됨";
 		$("head-avatar").classList.add("live");
 		send({ type: "hello", data: { client: "web-dev", version: "0.1.0" } });
+		sendWebPresence();
 	};
 	ws.onmessage = (m) => onServerEvent(JSON.parse(m.data));
 	ws.onclose = () => {
@@ -1486,124 +1495,6 @@ if (micAvailable && localStorage.getItem(CLAP_KEY) !== "0") {
 		.catch((err) => systemLine(`박수 감지를 켜지 못했습니다: ${err instanceof Error ? err.message : err}`, true));
 }
 
-const MEMO_KEY = "zgw.memo";
-const memo = { box: $("memo"), text: $("memo-text"), button: $("toggle-memo") };
-
-function loadMemo() {
-	try {
-		return JSON.parse(localStorage.getItem(MEMO_KEY) ?? "{}");
-	} catch {
-		return {};
-	}
-}
-
-const memoSync = { clientId: Math.random().toString(36).slice(2), timer: null, pending: null };
-
-function saveMemoOpen(open) {
-	localStorage.setItem(MEMO_KEY, JSON.stringify({ open }));
-}
-
-function applyMemo(m) {
-	if (typeof m.text === "string" && (document.activeElement !== memo.text || memoSync.pending === null)) memo.text.value = m.text;
-	if (m.width) memo.box.style.width = `${m.width}px`;
-	if (m.height) memo.box.style.height = `${m.height}px`;
-}
-
-async function pullMemo() {
-	const res = await fetch("/api/memo");
-	if (!res.ok) throw new Error(`memo_${res.status}`);
-	const m = await res.json();
-	applyMemo(m);
-	return m;
-}
-
-async function putMemo(patch, keepalive = false) {
-	const res = await fetch("/api/memo", {
-		method: "PUT",
-		headers: { "content-type": "application/json" },
-		body: JSON.stringify({ ...patch, clientId: memoSync.clientId }),
-		keepalive,
-	});
-	if (!res.ok) throw new Error(`memo_${res.status}`);
-}
-
-function flushMemoText(keepalive = false) {
-	clearTimeout(memoSync.timer);
-	memoSync.timer = null;
-	const text = memoSync.pending;
-	if (text === null) return;
-	memoSync.pending = null;
-	putMemo({ text }, keepalive).catch((err) => {
-		memoSync.pending ??= text;
-		systemLine(`쪽지 저장 실패: ${err instanceof Error ? err.message : err}`, true);
-	});
-}
-
-function setMemoOpen(open) {
-	memo.box.hidden = !open;
-	memo.button.classList.toggle("on", open);
-	memo.button.setAttribute("aria-pressed", String(open));
-	saveMemoOpen(open);
-	if (open) {
-		memo.text.focus();
-		pullMemo().catch(() => {});
-	} else {
-		flushMemoText();
-	}
-}
-
-{
-	const saved = loadMemo();
-	const legacy = { text: typeof saved.text === "string" ? saved.text : "", width: saved.width, height: saved.height };
-	memo.box.hidden = !saved.open;
-	memo.button.classList.toggle("on", Boolean(saved.open));
-	memo.button.setAttribute("aria-pressed", String(Boolean(saved.open)));
-	applyMemo(legacy);
-	pullMemo()
-		.then(async (m) => {
-			const patch = {};
-			if (!m.text && legacy.text) patch.text = legacy.text;
-			if (!m.width && legacy.width) Object.assign(patch, { width: legacy.width, height: legacy.height });
-			if (Object.keys(patch).length) {
-				applyMemo(patch);
-				await putMemo(patch);
-			}
-			saveMemoOpen(Boolean(saved.open));
-		})
-		.catch((err) => systemLine(`쪽지를 불러오지 못했습니다: ${err instanceof Error ? err.message : err}`, true));
-}
-memo.button.onclick = () => setMemoOpen(memo.box.hidden);
-document.addEventListener("pointerdown", (ev) => {
-	if (memo.box.hidden || memo.box.contains(ev.target) || memo.button.contains(ev.target)) return;
-	setMemoOpen(false);
-});
-memo.text.addEventListener("input", () => {
-	memoSync.pending = memo.text.value;
-	clearTimeout(memoSync.timer);
-	memoSync.timer = setTimeout(flushMemoText, 400);
-});
-memo.text.addEventListener("blur", () => flushMemoText());
-window.addEventListener("pagehide", () => flushMemoText(true));
-$("memo-resize").addEventListener("pointerdown", (ev) => {
-	ev.preventDefault();
-	const handle = ev.currentTarget;
-	handle.setPointerCapture(ev.pointerId);
-	const start = { x: ev.clientX, y: ev.clientY, w: memo.box.offsetWidth, h: memo.box.offsetHeight };
-	const move = (e) => {
-		memo.box.style.width = `${start.w + e.clientX - start.x}px`;
-		memo.box.style.height = `${start.h - (e.clientY - start.y)}px`;
-	};
-	const end = () => {
-		handle.removeEventListener("pointermove", move);
-		handle.removeEventListener("pointerup", end);
-		handle.removeEventListener("pointercancel", end);
-		putMemo({ width: memo.box.offsetWidth, height: memo.box.offsetHeight }).catch((err) =>
-			systemLine(`쪽지 크기 저장 실패: ${err instanceof Error ? err.message : err}`, true),
-		);
-	};
-	handle.addEventListener("pointermove", move);
-	handle.addEventListener("pointerup", end);
-	handle.addEventListener("pointercancel", end);
-});
+const memoController = setupMemo({ uploadImage, reportError: (message) => systemLine(message, true) });
 
 connect();

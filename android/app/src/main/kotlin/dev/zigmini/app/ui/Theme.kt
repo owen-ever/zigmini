@@ -19,6 +19,8 @@ object Zig {
     val card = Color(0xFF2B2D31)
     val input = Color(0xFF383A40)
     val deep = Color(0xFF1E1F22)
+    /** The active row of a list menu (web `.slash-item.active`). */
+    val highlight = Color(0xFF404249)
     val text = Color(0xFFDBDEE1)
     val muted = Color(0xFF949BA4)
     val accent = Color(0xFF5865F2)

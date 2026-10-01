@@ -20,12 +20,14 @@ import {
 } from "./devices.ts";
 import type { DeviceRecord } from "./store.ts";
 import { loadConfig } from "./config.ts";
+import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { Hub } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { OmoClient } from "./omo/client.ts";
 import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedule/reminders.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, type Source } from "./protocol.ts";
+import { QuestionNotifications } from "./question-notifications.ts";
 import { Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { MaintenanceController, MaintenanceError } from "./maintenance.ts";
@@ -63,6 +65,7 @@ const hub = new Hub(
 	},
 	(e) => publish(e),
 );
+let syncQuestionNotifications: () => void = () => {};
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
 // Stable for this gateway database, never implicitly shared with RPC observers.
@@ -83,10 +86,10 @@ const omo = new OmoClient(config.omoUrl, omoToken, {
 				.then(async () => {
 					if (
 						generation === connectionGeneration &&
-						omo.currentStatus === "ready" &&
-						!hub.maintenanceOwner()
+						omo.currentStatus === "ready"
 					) {
-						await omo.resumeUi();
+						syncQuestionNotifications();
+						if (!hub.maintenanceOwner()) await omo.resumeUi();
 					}
 				})
 				.catch((error) => console.error("owner recovery:", error));
@@ -105,16 +108,19 @@ const maintenance = new MaintenanceController(hub, config.omoUrl, omoToken, asyn
 });
 
 const WEB_SOURCE: Source = { channel: "web", adapter: "web-1" };
-const MEMO_MAX_CHARS = 100_000;
 
 function envelope(type: string, data: unknown, conv = "*"): string {
 	return JSON.stringify({ v: PROTOCOL_VERSION, id: `s${Date.now().toString(36)}`, ts: new Date().toISOString(), conv, type, data });
 }
 
-/** `notifyOnly`: the app's background connection (`/ws?role=notify`); it gets reminders and nothing of the chat. */
-type Conn = { trusted: boolean; deviceId: string | null; notifyOnly: boolean };
+/** `notifyOnly`: the app's background connection (`/ws?role=notify`); it gets phone notifications and no chat traffic. */
+type Conn = { trusted: boolean; deviceId: string | null; notifyOnly: boolean; webClient: boolean };
 const TRUSTED_TOPIC = "trusted";
 const deviceSockets = new Map<string, Set<ServerWebSocket<Conn>>>();
+const questionNotifications = new QuestionNotifications<ServerWebSocket<Conn>>((ws, notification) => {
+	ws.send(envelope("question.notification", notification, notification.conv));
+});
+syncQuestionNotifications = () => questionNotifications.sync(hub.snapshot().approvals);
 
 /** Schedule reminders go only to paired app devices; one the phone misses is re-sent on its next hello. */
 const reminders = new ReminderLoop(
@@ -140,7 +146,12 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 		ws.send(envelope("error", { message: "invalid_json" }));
 		return;
 	}
-	if (ws.data.notifyOnly && msg.type !== "hello" && msg.type !== "reminder.ack") return;
+	if (
+		ws.data.notifyOnly &&
+		msg.type !== "hello" &&
+		msg.type !== "reminder.ack" &&
+		msg.type !== "question.notification.ack"
+	) return;
 	if (
 		hub.maintenanceOwner() &&
 		["input.text", "input.action", "input.interrupt", "conversation.rotate"].includes(msg.type)
@@ -149,12 +160,28 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 		return;
 	}
 	switch (msg.type) {
-		case "hello":
+		case "hello": {
+			if (
+				!ws.data.webClient &&
+				ws.data.trusted &&
+				!ws.data.notifyOnly &&
+				msg.data?.client === "web-dev"
+			) {
+				ws.data.webClient = true;
+				// The page follows with its actual visibility. Treat the hello as visible so a pending
+				// question cannot race into a phone notification between those adjacent frames.
+				questionNotifications.setWebPresence(ws, true);
+			}
+			const snapshot = hub.snapshot();
+			// While omo is reconnecting, Hub intentionally clears its in-memory question cards until
+			// open_session replays the authoritative pending list. Keep our last-known notices until then.
+			if (snapshot.omo === "ready") questionNotifications.sync(snapshot.approvals);
 			if (ws.data.notifyOnly) {
+				if (ws.data.deviceId) questionNotifications.connectDevice(ws, ws.data.deviceId);
 				for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 				return;
 			}
-			ws.send(envelope("state.snapshot", hub.snapshot()));
+			ws.send(envelope("state.snapshot", snapshot));
 			if (ws.data.trusted) {
 				expirePairing();
 				ws.send(envelope("device.list", store.listDevices().map(publicDevice)));
@@ -162,9 +189,27 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			}
 			if (ws.data.deviceId) for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 			return;
+		}
+		case "client.presence":
+			if (ws.data.webClient && typeof msg.data?.visible === "boolean") {
+				questionNotifications.setWebPresence(ws, msg.data.visible);
+			}
+			return;
 		case "reminder.ack":
 			if (typeof msg.data?.id === "string") reminders.ack(msg.data.id, Date.now());
 			return;
+		case "question.notification.ack": {
+			const id = ws.data.deviceId;
+			if (
+				ws.data.notifyOnly &&
+				id &&
+				typeof msg.data?.id === "string" &&
+				store.getDevice(id)?.status === "approved"
+			) {
+				questionNotifications.ack(ws, msg.data.id);
+			}
+			return;
+		}
 		case "history.get":
 			ws.send(envelope("history", { conv: msg.conv, ...hub.history(msg.conv, { before: seqParam(msg.before), after: seqParam(msg.after), limit: seqParam(msg.limit) }) }, msg.conv));
 			return;
@@ -320,7 +365,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	}
 	if (url.pathname === "/ws") {
 		const notifyOnly = url.searchParams.get("role") === "notify";
-		return srv.upgrade(req, { data: { trusted, deviceId, notifyOnly } }) ? undefined : new Response("upgrade failed", { status: 400 });
+		return srv.upgrade(req, { data: { trusted, deviceId, notifyOnly, webClient: false } }) ? undefined : new Response("upgrade failed", { status: 400 });
 	}
 	const nativeRoute =
 		url.pathname === "/api/voice" ||
@@ -378,23 +423,17 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		return Response.json(store.getMemo());
 	}
 	if (url.pathname === "/api/memo" && req.method === "PUT") {
-		const body = ((await req.json().catch(() => null)) ?? {}) as { text?: unknown; width?: unknown; height?: unknown; clientId?: unknown };
-		const patch: { text?: string; width?: number; height?: number } = {};
-		if (typeof body?.text === "string") patch.text = body.text;
-		for (const key of ["width", "height"] as const) {
-			const v = body?.[key];
-			if (typeof v === "number" && Number.isFinite(v)) patch[key] = Math.round(Math.min(Math.max(v, 100), 4000));
-		}
-		if (Object.keys(patch).length === 0) return Response.json({ error: "nothing_to_save" }, { status: 400 });
-		if ((patch.text?.length ?? 0) > MEMO_MAX_CHARS) return Response.json({ error: "memo_too_long" }, { status: 413 });
-		const saved = store.setMemo(patch);
+		const body: unknown = await req.json().catch(() => null);
+		const parsed = parseMemoPatch(body, config.mediaDir);
+		if (!parsed.ok) return Response.json({ error: parsed.error }, { status: parsed.status });
+		const saved = store.setMemo(parsed.patch);
 		publish({
 			v: PROTOCOL_VERSION,
 			id: `s${Date.now().toString(36)}`,
 			ts: saved.updatedAt,
 			conv: "*",
 			type: "memo.updated",
-			data: { ...saved, clientId: typeof body.clientId === "string" ? body.clientId : null },
+			data: memoUpdatedData(saved, parsed.clientId),
 		});
 		return Response.json(saved);
 	}
@@ -484,6 +523,8 @@ const websocket: WebSocketHandler<Conn> = {
 	},
 	close(ws) {
 		if (ws.data.deviceId) deviceSockets.get(ws.data.deviceId)?.delete(ws);
+		questionNotifications.disconnectDevice(ws);
+		questionNotifications.disconnectWeb(ws);
 	},
 };
 
@@ -493,6 +534,7 @@ const lanServer = config.lanPort
 	: null;
 
 publish = (e) => {
+	questionNotifications.onEnvelope(e);
 	const text = JSON.stringify(e);
 	trustedServer.publish(TOPIC, text);
 	lanServer?.publish(TOPIC, text);

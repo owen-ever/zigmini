@@ -21,12 +21,14 @@ import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.LocalImageLoader
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.core.MEMO_MAX_IMAGES
 
 class MainActivity : ComponentActivity() {
     private val model: AppModel by viewModels()
     private val askMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
     private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { askBatteryOnce() }
     private val pickImages = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_ATTACHMENTS)) { model.addImages(it) }
+    private val pickMemoImages = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MEMO_MAX_IMAGES)) { model.addMemoImages(it) }
     private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
 
     private fun askNotificationsOnce() {
@@ -64,6 +66,9 @@ class MainActivity : ComponentActivity() {
             answer = model::answer,
             setMemoOpen = model::setMemoOpen,
             editMemo = model::editMemo,
+            pickMemoImages = { pickMemoImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+            removeMemoImage = model::removeMemoImage,
+            loadCommands = model::loadCommands,
             setTts = model::setTts,
             setModel = { model.setModel(it) },
             pttStart = {
@@ -74,6 +79,13 @@ class MainActivity : ComponentActivity() {
             pttCancel = model::cancelRecording,
             dismissNotice = model::dismissNotice,
             loadOlder = model::loadOlder,
+            setInboxOpen = model::setInboxOpen,
+            submitDecision = model::submitDecision,
+            confirmLatest = model::confirmLatest,
+            loadMoreDecisions = model::loadMoreDecisions,
+            reloadDecisions = model::reloadDecisions,
+            openOriginal = model::openOriginal,
+            focusHandled = model::focusHandled,
         )
         setContent {
             ZigTheme {
