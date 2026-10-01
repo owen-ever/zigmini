@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>/Users/janos</string>
+		<key>OMO_RUNTIME</key>
+		<string>node</string>
+		<key>PATH</key>
+		<string>/Users/janos/.hermes/node/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>Label</key>
+	<string>com.zigmini.continuity-monitor-20261001-c-rpc</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/janos/.hermes/node/bin/node</string>
+		<string>/Users/janos/.zigmini-gateway/omo/5.0.1/node_modules/.bin/omo</string>
+		<string>--mode</string>
+		<string>rpc</string>
+		<string>--listen</string>
+		<string>unix:///private/tmp/zgw-monitor-20261001-c.sock</string>
+		<string>--session-dir</string>
+		<string>/Users/janos/Developer/zigmini-gateway-wt/session-continuity-maintenance/.omo/evidence/session-continuity/maintenance-rollout/monitor-20261001-c-rpc-sessions</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/Users/janos/Developer/zigmini-gateway-wt/session-continuity-maintenance/.omo/evidence/session-continuity/maintenance-rollout/monitor-20261001-c-rpc.stderr.log</string>
+	<key>StandardOutPath</key>
+	<string>/Users/janos/Developer/zigmini-gateway-wt/session-continuity-maintenance/.omo/evidence/session-continuity/maintenance-rollout/monitor-20261001-c-rpc.stdout.log</string>
+	<key>WorkingDirectory</key>
+	<string>/Users/janos/Developer/zigmini-gateway-wt/session-continuity-maintenance</string>
+</dict>
+</plist>
