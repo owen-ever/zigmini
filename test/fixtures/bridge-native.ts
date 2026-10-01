@@ -7,6 +7,7 @@ type WriteRecord = {
 	readonly peer: number;
 	readonly type: string;
 	readonly id: unknown;
+	readonly name: unknown;
 	readonly bytes: number;
 	writeCalls: number;
 };
@@ -29,7 +30,25 @@ const peers = new Map<number, Socket<Peer>>();
 const commands: Record<string, unknown>[] = [];
 const writes: WriteRecord[] = [];
 const closed = new Map<number, ReturnType<typeof Promise.withResolvers<void>>>();
+const sequences = new Map<string, ReturnType<typeof Promise.withResolvers<void>>>();
+const releases = new Map<string, ReturnType<typeof Promise.withResolvers<void>>>();
 const encoder = new TextEncoder();
+
+function sequence(key: string): ReturnType<typeof Promise.withResolvers<void>> {
+	const existing = sequences.get(key);
+	if (existing) return existing;
+	const created = Promise.withResolvers<void>();
+	sequences.set(key, created);
+	return created;
+}
+
+function release(key: string): ReturnType<typeof Promise.withResolvers<void>> {
+	const existing = releases.get(key);
+	if (existing) return existing;
+	const created = Promise.withResolvers<void>();
+	releases.set(key, created);
+	return created;
+}
 
 function flush(socket: Socket<Peer>): void {
 	while (socket.data.out.length > 0) {
@@ -57,6 +76,7 @@ function send(
 		peer: socket.data.id,
 		type: String(value.type),
 		id: value.id,
+		name: value.name,
 		bytes: bytes.length,
 		writeCalls: 0,
 	};
@@ -87,6 +107,12 @@ const listener = Bun.listen<Peer>({
 				if (command.type === "get_entries") {
 					const entryCount = typeof command.fixtureEntryCount === "number" ? command.fixtureEntryCount : 0;
 					const textBytes = typeof command.fixtureTextBytes === "number" ? command.fixtureTextBytes : 0;
+					const preludeBytes = typeof command.fixturePreludeBytes === "number" ? command.fixturePreludeBytes : 0;
+					const additionalEventBytes =
+						typeof command.fixtureAdditionalEventBytes === "number" ? command.fixtureAdditionalEventBytes : 0;
+					const additionalEventCount =
+						typeof command.fixtureAdditionalEventCount === "number" ? command.fixtureAdditionalEventCount : 1;
+					const sequenceId = typeof command.fixtureSequenceId === "string" ? command.fixtureSequenceId : undefined;
 					const text = "h".repeat(textBytes);
 					const entries = Array.from({ length: entryCount }, (_, index) => ({
 						type: "message",
@@ -95,17 +121,51 @@ const listener = Bun.listen<Peer>({
 						timestamp: "2026-09-30T00:00:00.000Z",
 						message: { role: "user", content: [{ type: "text", text }] },
 					}));
-					void send(
-						socket,
-						{
+					void (async () => {
+						if (preludeBytes > 0) {
+							await send(socket, {
+								type: "extension_event",
+								sessionId: "main-1",
+								name: "fixture.frontend-prelude",
+								data: { payload: "p".repeat(preludeBytes) },
+							}, 64 * 1024);
+							if (command.fixturePauseAfterPrelude === true && sequenceId) {
+								await release(sequenceId).promise;
+							}
+						}
+						await send(socket, {
 							type: "response",
 							id: command.id,
 							command: "get_entries",
 							success: true,
 							data: { entries, leafId: `entry-${entryCount - 1}` },
-						},
-						64 * 1024,
-					).catch((error: unknown) => console.error("fixture_send_failed", error));
+						}, 64 * 1024);
+						if (command.fixturePauseAfterHistory === true && sequenceId) {
+							await release(`${sequenceId}:history`).promise;
+						}
+						if (additionalEventBytes > 0) {
+							for (let index = 0; index < additionalEventCount; index += 1) {
+								await send(socket, {
+									type: "extension_event",
+									sessionId: "main-1",
+									name: `fixture.frontend-additional-${index}`,
+									data: { payload: "a".repeat(additionalEventBytes) },
+								}, 64 * 1024);
+							}
+						}
+						if (command.fixtureTrailingEvent === true) {
+							await send(socket, {
+								type: "extension_event",
+								sessionId: "main-1",
+								name: "fixture.frontend-trailing",
+								data: { sequence: 2 },
+							});
+						}
+					})()
+						.catch((error: unknown) => console.error("fixture_send_failed", error))
+						.finally(() => {
+							if (sequenceId) sequence(sequenceId).resolve();
+						});
 				} else if (command.type === "large_command") {
 					void send(socket, {
 						type: "response",
@@ -150,6 +210,18 @@ const control = Bun.serve({
 		if (url.pathname === "/closed") {
 			await closed.get(id)?.promise;
 			return Response.json({ closed: id });
+		}
+		if (url.pathname === "/sequence") {
+			const key = url.searchParams.get("key");
+			if (!key) return new Response("sequence key missing", { status: 400 });
+			await sequence(key).promise;
+			return Response.json({ key });
+		}
+		if (url.pathname === "/release") {
+			const key = url.searchParams.get("key");
+			if (!key) return new Response("release key missing", { status: 400 });
+			release(key).resolve();
+			return Response.json({ key });
 		}
 		if (url.pathname === "/state") return Response.json({ peers: [...peers.keys()], commands, writes });
 		const peer = peers.get(id);

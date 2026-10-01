@@ -99,6 +99,7 @@ type Link = {
 	activeOut: Uint8Array | null;
 	out: Uint8Array[];
 	outBytes: number;
+	frontendPending: FrontendFrame | null;
 	frontendOut: FrontendFrame[];
 	frontendOutBytes: number;
 	frontendBlocked: boolean;
@@ -117,6 +118,7 @@ maintenance = new BridgeMaintenance(join(home, "run", "maintenance.json"),
 	() => ({ generation: nativeGeneration, binary: nativeBinary }),
 	() => omo.exitCode === null && [...links].filter((link) => link.nativeGeneration === nativeGeneration).every((link) =>
 		!link.connecting && !link.activeOut && link.out.length === 0 && link.pending.size === 0 &&
+		!link.frontendBlocked && !link.frontendPending && link.frontendOut.length === 0 &&
 		link.pendingUiWrites.size === 0 && !link.untrackedWrite && link.ui.size === 0),
 	async () => {
 		const old = omo;
@@ -146,6 +148,11 @@ function expire(link: Link): void {
 	for (const [key, ui] of link.ui) if (ui.deadline !== null && ui.deadline <= Date.now()) forget(link, key);
 }
 
+function markFrontendBlocked(link: Link, ws: ServerWebSocket<Link>): void {
+	link.frontendBlocked = true;
+	console.error(`omo bridge: requester ${link.epoch} frontend backpressure applied: buffered=${ws.getBufferedAmount()}`);
+}
+
 function fail(link: Link, reason: string): void {
 	if (link.failure) return;
 	link.failure = reason;
@@ -156,6 +163,7 @@ function fail(link: Link, reason: string): void {
 	link.activeOut = null;
 	link.out = [];
 	link.outBytes = 0;
+	link.frontendPending = null;
 	link.frontendOut = [];
 	link.frontendOutBytes = 0;
 	link.frontendBlocked = false;
@@ -168,17 +176,25 @@ function fail(link: Link, reason: string): void {
 function flushFrontend(link: Link): void {
 	const ws = link.frontend;
 	if (!ws || ws.readyState !== WebSocket.OPEN) return;
+	if (ws.getBufferedAmount() >= MAX_BYTES) {
+		link.frontendBlocked = true;
+		return;
+	}
 	link.frontendBlocked = false;
-	while (link.frontendOut.length > 0) {
-		const pending = link.frontendOut.shift() as FrontendFrame;
-		link.frontendOutBytes -= pending.bytes;
+	while (link.frontendPending || link.frontendOut.length > 0) {
+		const wasPending = link.frontendPending !== null;
+		const pending = link.frontendPending ?? link.frontendOut.shift();
+		if (!pending) return;
+		if (wasPending) link.frontendPending = null;
+		else link.frontendOutBytes -= pending.bytes;
 		const status = ws.send(pending.line);
 		if (status === 0) {
+			console.error(`omo bridge: requester ${link.epoch} frontend send dropped: buffered=${ws.getBufferedAmount()}`);
 			fail(link, "gateway_frontend_backpressure");
 			return;
 		}
 		if (status < 0) {
-			link.frontendBlocked = true;
+			markFrontendBlocked(link, ws);
 			return;
 		}
 	}
@@ -187,8 +203,12 @@ function flushFrontend(link: Link): void {
 function deliver(link: Link, line: string): void {
 	const ws = link.frontend;
 	if (!ws || ws.readyState !== WebSocket.OPEN) return;
-	if (link.frontendBlocked || link.frontendOut.length > 0) {
+	if (link.frontendBlocked || link.frontendPending || link.frontendOut.length > 0) {
 		const bytes = Buffer.byteLength(line);
+		if (!link.frontendPending) {
+			link.frontendPending = { line, bytes };
+			return;
+		}
 		if (link.frontendOutBytes + bytes > MAX_BYTES) {
 			fail(link, "gateway_frontend_backpressure");
 			return;
@@ -198,8 +218,11 @@ function deliver(link: Link, line: string): void {
 		return;
 	}
 	const status = ws.send(line);
-	if (status === 0) fail(link, "gateway_frontend_backpressure");
-	else if (status < 0) link.frontendBlocked = true;
+	if (status === 0) {
+		console.error(`omo bridge: requester ${link.epoch} frontend send dropped: buffered=${ws.getBufferedAmount()}`);
+		fail(link, "gateway_frontend_backpressure");
+	}
+	else if (status < 0) markFrontendBlocked(link, ws);
 }
 
 function receive(link: Link, line: string): void {
@@ -338,6 +361,7 @@ const server = Bun.serve<Link>({
 			activeOut: null,
 			out: [],
 			outBytes: 0,
+			frontendPending: null,
 			frontendOut: [],
 			frontendOutBytes: 0,
 			frontendBlocked: false,
@@ -507,6 +531,7 @@ const server = Bun.serve<Link>({
 			if (link.frontend !== ws) return;
 			link.frontend = null;
 			link.ready = false;
+			link.frontendPending = null;
 			link.frontendOut = [];
 			link.frontendOutBytes = 0;
 			link.frontendBlocked = false;
