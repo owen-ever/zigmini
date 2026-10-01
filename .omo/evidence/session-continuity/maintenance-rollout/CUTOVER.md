@@ -169,10 +169,11 @@ All are requirements, not facts established by the isolated tests:
    the effective loaded job's PID and exact reviewed invocation, requires
    `AbandonProcessGroup`, and rejects KeepAlive. File contents and `unref()`
    alone are not sufficient.
-6. Root retains an independent macOS terminal and access to the evidence
-   directory throughout the cutover. If bootstrap fails with native stopped,
-   that terminal is the recovery channel; the old native task cannot rescue
-   its own terminated host.
+6. A temporary, independent monitoring session observes this one operation's
+   journal and terminal receipt. It runs outside the retiring native host.
+   The user clarified that this is a temporary monitoring request, not a
+   standing requirement for the user to provide a terminal or SSH connection.
+   The monitor reports HOLD without inventing an automatic retry or rollback.
 7. The run name is new. `cutover-run-NAME` is created exclusively. An existing
    run is not resumable by invoking `execute` again.
 

@@ -1,0 +1,49 @@
+{
+  "run": "20261001-c",
+  "job": "com.zigmini.continuity-monitor-20261001-c-rpc",
+  "hostPid": 8950,
+  "watcher": {
+    "pid": 9254,
+    "run": "20261001-c",
+    "readOnly": true
+  },
+  "ancestry": [
+    "9254  8950 /Library/Developer/CommandLineTools/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python",
+    "8950     1 OmO"
+  ],
+  "sessionUuid": "01a0f678-5ec7-7521-ba16-80ff7c25a682",
+  "sessionFile": "redacted/.omo/agent/sessions/--Users-redacted-Developer-zigmini-gateway-wt-session-continuity-maintenance--/2026-10-01T07-57-58-855Z_01a0f678-5ec7-7521-ba16-80ff7c25a682.jsonl",
+  "socket": "/private/tmp/zgw-monitor-20261001-c.sock",
+  "temporary": true,
+  "readOnly": true,
+  "smoke": [
+    {
+      "mode": "complete",
+      "code": 0,
+      "receipt": {
+        "run": "probe",
+        "status": "COMPLETE",
+        "lastStage": "complete",
+        "journal": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-monitor-probe-6uuy3o8k/cutover-run-probe/journal.jsonl",
+        "hold": null,
+        "readOnly": true
+      },
+      "stdout": "{\"run\": \"probe\", \"stage\": \"complete\"}\nCOMPLETE\n",
+      "stderr": ""
+    },
+    {
+      "mode": "hold",
+      "code": 2,
+      "receipt": {
+        "run": "probe",
+        "status": "HOLD",
+        "lastStage": "",
+        "journal": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-monitor-probe-y5_19c_o/cutover-run-probe/journal.jsonl",
+        "hold": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-monitor-probe-y5_19c_o/cutover-run-probe/HOLD.json",
+        "readOnly": true
+      },
+      "stdout": "HOLD\n",
+      "stderr": ""
+    }
+  ]
+}

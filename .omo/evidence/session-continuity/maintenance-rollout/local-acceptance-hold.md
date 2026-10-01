@@ -1,5 +1,12 @@
 # Local acceptance and operational hold
 
+Superseded hold: the user clarified that the requested safeguard was a
+temporary separate monitoring session, not a user-provided terminal/SSH
+prerequisite, and explicitly instructed the assistant to start a simple
+monitor and proceed with the verified operation. Goal continuation is active
+again. The historical hold explanation below is retained as incident context,
+not current policy; `CUTOVER.md` describes the corrected monitoring condition.
+
 Local code and reusable test infrastructure are independently approved at
 `c006446` after controller correction `2b66c1e`. See
 `gate-delta-review-approved.md` (reviewer `st_01a0f62e`, APPROVE, high confidence,
