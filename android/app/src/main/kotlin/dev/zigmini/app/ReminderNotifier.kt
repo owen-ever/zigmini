@@ -35,7 +35,6 @@ class ReminderNotifier(private val context: Context) {
                 vibratingChannel(CHANNEL_QUESTIONS, "확인 요청", NotificationManager.IMPORTANCE_HIGH),
                 vibratingChannel(CHANNEL_CONNECTION, "연결 유지", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     setShowBadge(false)
-                    setSound(null, null)
                 },
             ),
         )
@@ -43,8 +42,8 @@ class ReminderNotifier(private val context: Context) {
 
     private fun vibratingChannel(id: String, name: String, importance: Int) =
         NotificationChannel(id, name, importance).apply {
+            setSound(null, null)
             enableVibration(true)
-            vibrationPattern = VIBRATION_PATTERN
         }
 
     /** Posts a supported envelope and acks only after NotificationManager accepts it. */
@@ -77,7 +76,6 @@ class ReminderNotifier(private val context: Context) {
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-            .setVibrate(VIBRATION_PATTERN)
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .setContentIntent(openApp(reminder.id.hashCode()))
@@ -93,7 +91,6 @@ class ReminderNotifier(private val context: Context) {
             .setStyle(NotificationCompat.BigTextStyle().bigText(question.text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            .setVibrate(VIBRATION_PATTERN)
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
             .setContentIntent(openApp(question.id.hashCode()))
@@ -116,7 +113,6 @@ class ReminderNotifier(private val context: Context) {
             .setContentTitle("지그미니 연결 유지 중")
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setVibrate(VIBRATION_PATTERN)
             .setOnlyAlertOnce(true)
             .setContentIntent(openApp(0))
             .build()
@@ -144,17 +140,16 @@ class ReminderNotifier(private val context: Context) {
     }
 
     companion object {
-        // Channel behavior is immutable after first creation. Versioned ids migrate installs whose legacy channels
-        // were created without vibration; Android remains the authority for later user changes and DND behavior.
-        const val CHANNEL_REMINDERS = "reminders_v2"
-        const val CHANNEL_QUESTIONS = "questions_v1"
-        const val CHANNEL_CONNECTION = "connection_v2"
+        // Channel behavior is immutable after first creation. Versioned ids migrate installs to silent channels that
+        // use the device's default notification vibration; Android remains authoritative for user changes and DND.
+        const val CHANNEL_REMINDERS = "reminders_v3"
+        const val CHANNEL_QUESTIONS = "questions_v2"
+        const val CHANNEL_CONNECTION = "connection_v3"
         const val CONNECTION_ID = 1
         const val REMINDER_ID = 2
         const val QUESTION_ID = 3
         private const val TAG = "ReminderNotifier"
         private const val DATE_ONLY_LENGTH = 10
-        private val VIBRATION_PATTERN = longArrayOf(0, 250)
         private val HOUR_MINUTE = DateTimeFormatter.ofPattern("HH:mm")
     }
 }
