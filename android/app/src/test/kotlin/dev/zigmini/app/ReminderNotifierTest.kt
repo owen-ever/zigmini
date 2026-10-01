@@ -3,13 +3,14 @@ package dev.zigmini.app
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.media.AudioManager
 import dev.zigmini.core.ClientMessages
 import dev.zigmini.core.parseEnvelope
 import dev.zigmini.core.questionNotificationAck
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,16 +40,44 @@ class ReminderNotifierTest {
     private fun assertVibratingChannel(notification: Notification, expectedChannel: String) {
         assertEquals(expectedChannel, notification.channelId)
         val channel = app.getSystemService(NotificationManager::class.java).getNotificationChannel(notification.channelId)
+        assertNull(channel.sound)
         assertTrue(channel.shouldVibrate())
         assertTrue(channel.importance >= NotificationManager.IMPORTANCE_DEFAULT)
-        assertArrayEquals(longArrayOf(0, 250), channel.vibrationPattern)
+        assertNull(channel.vibrationPattern)
+    }
+
+    @Test
+    fun everyNotificationIsVibrationOnlyInSoundAndVibrateModes() {
+        val audio = app.getSystemService(AudioManager::class.java)
+        val manager = app.getSystemService(NotificationManager::class.java)
+        for (mode in listOf(AudioManager.RINGER_MODE_NORMAL, AudioManager.RINGER_MODE_VIBRATE)) {
+            audio.ringerMode = mode
+            assertEquals(mode, audio.ringerMode)
+            assertTrue(notifier.handle(reminder("mode-reminder-$mode", "reminder-$mode")) { true })
+            assertTrue(notifier.handle(question("mode-question-$mode", "question-$mode")) { true })
+            (shadow.allNotifications + notifier.connectionNotification()).forEach { notification ->
+                val channel = manager.getNotificationChannel(notification.channelId)
+                assertNull("No notification sound in ringer mode $mode", channel.sound)
+                assertTrue("Vibration remains enabled in ringer mode $mode", channel.shouldVibrate())
+                assertNull("Use the platform default vibration in ringer mode $mode", channel.vibrationPattern)
+                assertEquals(Notification.GROUP_ALERT_ALL, notification.groupAlertBehavior)
+            }
+        }
     }
 
     @Test
     fun versionedChannelsMigrateLegacyChannelsAndRequestVibration() {
         val manager = app.getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel("reminders", "legacy reminders", NotificationManager.IMPORTANCE_HIGH))
-        manager.createNotificationChannel(NotificationChannel("connection", "legacy connection", NotificationManager.IMPORTANCE_LOW))
+        listOf(
+            NotificationChannel("reminders_v2", "beta.3 reminders", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel("questions_v1", "beta.3 questions", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel("connection_v2", "beta.3 connection", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                setSound(null, null)
+            },
+        ).forEach { channel ->
+            channel.vibrationPattern = longArrayOf(0, 250)
+            manager.createNotificationChannel(channel)
+        }
 
         notifier.ensureChannels()
 
@@ -59,12 +88,14 @@ class ReminderNotifierTest {
         ).forEach { id ->
             val channel = manager.getNotificationChannel(id)
             assertNotNull(channel)
+            assertNull("$id must never play sound", channel.sound)
             assertTrue("$id should request vibration", channel.shouldVibrate())
-            assertTrue("$id must allow audible or vibrating alerts", channel.importance >= NotificationManager.IMPORTANCE_DEFAULT)
-            assertArrayEquals(longArrayOf(0, 250), channel.vibrationPattern)
+            assertTrue("$id must allow vibration alerts", channel.importance >= NotificationManager.IMPORTANCE_DEFAULT)
+            assertNull("$id should use the platform default vibration", channel.vibrationPattern)
         }
-        assertTrue(ReminderNotifier.CHANNEL_REMINDERS != "reminders")
-        assertTrue(ReminderNotifier.CHANNEL_CONNECTION != "connection")
+        assertTrue(ReminderNotifier.CHANNEL_REMINDERS != "reminders_v2")
+        assertTrue(ReminderNotifier.CHANNEL_QUESTIONS != "questions_v1")
+        assertTrue(ReminderNotifier.CHANNEL_CONNECTION != "connection_v2")
     }
 
     @Test
