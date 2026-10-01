@@ -1389,6 +1389,55 @@ export class Store {
 	}
 
 	/**
+	 * A native reload may reissue one owning tool's question under a new request ID.
+	 * Positive current binding plus the old empty native cancellation is required;
+	 * engine_wait_closed alone can also mean an answer we never submitted/received.
+	 */
+	reconcileReissuedQuestion(id: string, liveBinding: DecisionSubmission["liveBinding"]): void {
+		this.db.transaction(() => {
+			const replacement = this.getDecision(id);
+			if (!replacement || replacement.method !== "question" || replacement.permission || !replacement.required ||
+				replacement.status !== "pending" || replacement.bindingState !== "live" ||
+				replacement.answer !== null || replacement.submissionId !== null || this.latestDecisionOperation(id) ||
+				!liveBinding || liveBinding.sourceSessionPath !== replacement.sourceSessionPath ||
+				liveBinding.sourceRequestId !== replacement.sourceRequestId || this.decisionContextReason(replacement) ||
+				!object(replacement.payload) || typeof replacement.payload.toolCallId !== "string" || !replacement.payload.toolCallId ||
+				!Array.isArray(replacement.payload.questions) || replacement.payload.questions.length === 0) return;
+			const payload = replacement.payload;
+			const siblings = this.allDecisions(replacement.scope).filter((decision) =>
+				decision.sourceSessionPath === replacement.sourceSessionPath &&
+				object(decision.payload) && decision.payload.toolCallId === payload.toolCallId);
+			// Never pick an arbitrary winner among concurrent native waits.
+			if (siblings.filter((decision) => decision.bindingState === "live" &&
+				decision.status !== "closed" && decision.status !== "delivered").length !== 1) return;
+			for (const old of siblings) {
+				if (old.id === id || old.ownerConv !== replacement.ownerConv || old.workId !== replacement.workId ||
+					old.sourceCommandSeq !== replacement.sourceCommandSeq || old.method !== "question" || old.permission ||
+					old.status !== "needs_review" || old.bindingState !== "closed" || old.reason !== "engine_wait_closed" ||
+					old.answer !== null || old.submissionId !== null || this.latestDecisionOperation(old.id) ||
+					this.decisionContextReason(old) || !isDeepStrictEqual(old.payload, payload) ||
+					old.legacyActionId !== `${old.scope}::${old.sourceRequestId}`) continue;
+				const resolutions = this.eventsAfter(old.ownerConv, 0).filter((event) =>
+					event.type === "action.resolved" && object(event.data) && event.data.actionId === old.legacyActionId);
+				if (!resolutions.length || !resolutions.every((event) => {
+					const data = event.data;
+					return object(data) && data.by === "cancelled" && object(data.answer) &&
+						data.answer.kind === "question" && data.answer.outcome === "cancelled" &&
+						isDeepStrictEqual(data.answer.answers, {}) && data.answer.comment === "";
+				})) continue;
+				this.db.query("UPDATE decisions SET status = 'closed', superseded_by = ?, reason = 'replaced', revision = revision + 1, updated_at = ? WHERE id = ?")
+					.run(id, new Date().toISOString(), old.id);
+				this.appendEvent(old.ownerConv, "decision.replacement", {
+					scope: old.scope, sourceSessionPath: old.sourceSessionPath, oldId: old.id, replacementId: id,
+					details: { reason: "native_question_reissued", toolCallId: payload.toolCallId,
+						sourceRequestId: old.sourceRequestId, replacementSourceRequestId: replacement.sourceRequestId,
+						resolutionEventSeqs: resolutions.map((event) => event.seq) },
+				});
+			}
+		}).immediate();
+	}
+
+	/**
 	 * The router authenticates the source and its persisted report entry first.
 	 * Ordinary replacement creation and old-question closure cannot split.
 	 */

@@ -410,6 +410,11 @@ export class DecisionService {
 					}
 				}
 			}
+			for (const decision of this.store.allDecisions()) {
+				if (decision.method === "question" && decision.status === "pending" && decision.bindingState === "live") {
+					this.store.reconcileReissuedQuestion(decision.id, this.ports.liveBinding(decision));
+				}
+			}
 			const all = this.store.allDecisions();
 			for (const decision of all) {
 				const previous = this.known.get(decision.id);
