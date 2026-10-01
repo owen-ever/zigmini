@@ -2,7 +2,34 @@
 
 ## Status and native-enforced legacy boundary
 
-Prepared, **not executed**. Entry point: `cutover.ts`. This is a bounded
+**Operational HOLD after failed run `20261001-b`. Do not execute the current
+controller or reuse either saved run.** The new bridge failed with `EADDRINUSE`
+after launchd respawned the legacy Submitted KeepAlive job. The gateway had
+already stopped and the controller did not reach `start.sh`.
+
+Read-only investigation also found that native socket disappearance is not a
+process-exit barrier: native shutdown temporarily renames the socket before
+restoring it and eventually exiting. The old 46-test suite passed despite this
+defect. The local correction now uses identity-bound kernel process-exit events
+with normal-exit status, captures the effective Submitted KeepAlive owner, and
+retires that owner before continuing the bridge. This is not yet operational
+approval: isolated Bun 1.4.2 bridge / Node v26.9.0 native lifecycle and
+failure recovery now pass, while independent review and fresh live gates remain.
+The reusable entry point is `bun test/runtime/continuity-cutover/run.ts`;
+see `reusable-node-gate-delta/report.json` for the latest matrix and preserved logs.
+The first independent gate rejected runtime-selection drift and a path-watcher
+timeout leak. Both have local regression fixes and passing revalidation; a
+fresh independent delta review is still required.
+
+The user explicitly chose to keep the current conversation. The fixed target
+below now names that current parent and its continuation Goal; the older parent,
+paused Goal and saved plans remain untouched historical evidence. There is no
+cross-parent rebinding or replay. Isolated lifecycle and failure-path
+verification, independent review, and a fresh applicable plan are required
+before another operation. See
+`incident-20261001-b-investigation.md` and `incident-baseline-verification.md`.
+
+Entry point: `cutover.ts`. This is a bounded
 operational artifact, not a scheduler, worker, cross-parent handoff, or product
 change. Root owns review, authorization, any product commit, execution, and the
 final live-state check.
@@ -13,8 +40,11 @@ do not prove zero hidden work. The revised path does **not** infer that proof:
 it requires the installed native's advertised `generation_handoff` contract
 and requests its SIGUSR1 drain. Native owns settling requests and its full
 session-work barrier, parking retained sessions and preserving durable wakes.
-Only after native removes its socket through that shutdown path may the empty
-legacy bridge be terminated. There is no SIGTERM of an active native host.
+The intended boundary is termination of an already native-empty legacy bridge,
+without SIGTERM of an active native host. Socket disappearance is not used as
+the exit barrier. The system-Python observer subscribes before gateway teardown
+and reports `NOTE_EXIT` with `NOTE_EXITSTATUS`; nonzero or signal termination
+is HOLD rather than permission to retire the bridge.
 
 The new runtime must still return exact `unfinished_goal` readiness after its
 initialized task/wake checks, and must refuse ordinary maintenance for that
@@ -37,23 +67,27 @@ answer is used to drain work.
   Package version remains `0.2.3-beta`, not the inbox release.
 - Source directory:
   `/Users/janos/Developer/zigmini-gateway-wt/session-continuity-maintenance`.
-- Durable UUID: `01a0f25b-cbd7-7f75-b3ba-f236d81bf905`.
+- Durable UUID: `01a0f554-3f54-7e0d-a5b6-6acbad6ce47d`.
 - Canonical JSONL:
-  `/Users/janos/.zigmini-gateway/omo-agent/sessions/zgw-main-20260930T115358Z.jsonl`.
-- Goal: `c21191e6-68c4-458f-9c17-fc5273bda440`.
+  `/Users/janos/.zigmini-gateway/omo-agent/sessions/zgw-main-20261001T023850Z.jsonl`.
+- Goal: `cfdf3ef3-163f-4b80-ac40-81615089e8cf`.
 - Goal file:
-  `/Users/janos/.zigmini-gateway/omo-agent/sessions/extensions/goal/01a0f25b-cbd7-7f75-b3ba-f236d81bf905.json`.
+  `/Users/janos/.zigmini-gateway/omo-agent/sessions/extensions/goal/01a0f554-3f54-7e0d-a5b6-6acbad6ce47d.json`.
 - Pin remains `5.0.1`, engine `2026.9.27`; model remains
   `chatgpt-subscription/gpt-6-astra`, thinking `high`, automatic compaction on.
+- Native remains `/Users/janos/.hermes/node/bin/node` v26.9.0 and bridge Bun
+  remains 1.4.2. The controller and future services explicitly select Node
+  and put its directory first on PATH. Executable ownership, versions and
+  protected binary hashes are checked; the replacement native is checked too.
 - Existing Compose project is **`zigmini-gateway`**, read from the actual
   container labels and checked against this reviewed value.
   `compose.yaml` has no project name. Every Compose command and both future
   LaunchAgent environments preserve `COMPOSE_PROJECT_NAME=zigmini-gateway`.
-- Observed legacy container: `93e94385500a`, name
+- Current read-only observed container: `eb5bda37ca78`, name
   `zigmini-gateway-gateway-1`, image `zigmini-gateway:dev`.
   The source expectation is `54214ac`; the plan compares image source blobs,
   not an image tag or the worktree's current HEAD.
-- Observed old bridge/native PIDs were `33796`/`33800`. They are not constants
+- Run b originally observed bridge/native PIDs `33796`/`33800`. They are not constants
   in the controller: listener ownership, parent-child relationship, complete
   process identity including start time, and native socket ownership must
   agree immediately before teardown.
@@ -131,7 +165,10 @@ All are requirements, not facts established by the isolated tests:
 5. The external operator runs in `gui/501`, as `janos`, with PPID `1` and
    `XPC_SERVICE_NAME=com.zigmini.continuity-cutover`. Here “root” means the
    supervising task/operator, **not UID 0**. A tool-owned process/monitor
-   cannot execute the controller.
+   cannot execute the controller. Before any pause, the controller verifies
+   the effective loaded job's PID and exact reviewed invocation, requires
+   `AbandonProcessGroup`, and rejects KeepAlive. File contents and `unref()`
+   alone are not sufficient.
 6. Root retains an independent macOS terminal and access to the evidence
    directory throughout the cutover. If bootstrap fails with native stopped,
    that terminal is the recovery channel; the old native task cannot rescue
@@ -222,12 +259,17 @@ have no polling or sleeps.
    leave the native host alive. Root may restore the gateway through a
    separately reviewed `start.sh`/`deploy.sh` using the captured project;
    never use `stop.sh` or direct Compose up.
-4. **Native drain / bootstrap.** Revalidate both process identities. Subscribe
-   to the exact native socket removal, pause only the bridge with SIGSTOP so
-   its child-exit callback cannot race a respawn, then send the advertised
-   SIGUSR1 drain to the exact native PID. Await native-owned socket removal.
-   Only then send SIGTERM to the empty bridge and SIGCONT it. Always SIGCONT
-   the bridge in finally, including failure. Observe both old PIDs gone.
+4. **Native drain / bootstrap.** Subscribe to both exact process incarnations
+   before gateway teardown. Revalidate identities, freeze only the bridge with
+   SIGSTOP, verify it is stopped, and request native SIGUSR1 drain. Require the
+   native's normal execution exit from the kernel observer, not a filesystem
+   event or eventual reaping. Recheck the effective bridge service owner and
+   remove that exact Submitted job before sending TERM then CONT to the
+   identity-checked bridge. Require normal bridge exit, absent job, absent old
+   process group and vacant replacement endpoints.
+   Once drain was requested, an uncertain failure does not automatically
+   continue the frozen bridge: that could start an unreviewed native generation.
+   Keep the external recovery boundary and inspect the recorded stage.
    Never SIGKILL or replace a timed-out native drain.
    Start the verified new bridge bundle and use maintenance `start.sh`, which
    calls `deploy.sh`. Never restore fabricated state or automatically restore
@@ -263,8 +305,16 @@ result as uncertain and does not follow it with teardown or another deploy.
 
 ## Validation scope
 
-See `cutover-validation.md` for actual commands, outputs, failed attempts,
-cleanup, and limits. Tests cover parsing, HOLD boundaries, preservation,
+The revised local checks pass 76 tests / 132 assertions, strict TypeScript
+checking, Python type/lint checks and builds. `reusable-node-gate-delta/report.json`
+records the actual legacy Bun bridge and pinned Node native: normal retirement,
+EADDRINUSE orphan recovery, exact preservation, one continuation without replay,
+and survival after external operator exit and stopped-job removal. Independent
+timeout and early-observer-failure regressions require natural process exit.
+`launchd-fixture/RESULTS.md` remains historical Python-model evidence.
+
+See `gate-delta-verification.json` and `gate-delta-qa.md` for current commands,
+outputs, cleanup and limits. Tests cover parsing, HOLD boundaries, preservation,
 Compose ownership, generated service settings, execution admission, and
 exactly-once public resume through the gateway WebSocket protocol against an
 owned ephemeral fixture. They do **not** execute Docker replacement,

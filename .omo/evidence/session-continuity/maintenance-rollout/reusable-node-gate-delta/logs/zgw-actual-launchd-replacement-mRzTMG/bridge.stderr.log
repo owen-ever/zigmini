@@ -1,0 +1,5 @@
+senpi rpc host: child reaper unavailable under Node: children orphaned by a terminated worker thread stay as zombies until this host exits
+senpi rpc listening on unix:///private/tmp/zgw-actual-launchd-replacement-mRzTMG/run/omo-rpc.sock
+senpi rpc host stall: event loop blocked 2597ms (no attributed session)
+senpi rpc host: draining for a generation handoff
+omo rpc host exited with 0; restarting in 1000ms

@@ -1,0 +1,4 @@
+{"ts":"2026-10-01T06:15:55.087Z","level":"debug","event":"todo_owed_backstop_suppressed","reason":"no-open-tasks"}
+{"ts":"2026-10-01T06:15:55.123Z","level":"info","event":"todo_first_turn","mode":"forced"}
+{"ts":"2026-10-01T06:15:55.158Z","level":"debug","event":"todo_owed_backstop_suppressed","reason":"continuation-pending"}
+{"ts":"2026-10-01T06:15:58.009Z","level":"debug","event":"todo_owed_backstop_suppressed","reason":"no-open-tasks"}
