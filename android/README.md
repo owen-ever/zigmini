@@ -11,7 +11,7 @@
 - **명령과 스킬:** 입력창에 `/`를 입력하면 게이트웨이의 명령·스킬 목록이 뜹니다. 항목을 고르면 입력창에 삽입되고, 전송 버튼을 눌러 실행합니다.
 - **작업 표시:** 지그 캐릭터는 작업 중 평소의 두 배 속도로 움직이고, 작업이 끝나면 원래 속도로 돌아옵니다. 시스템 애니메이션 끄기 설정을 따릅니다.
 - **쪽지:** 웹 지그와 같은 쪽지를 보고 고칩니다. 텍스트와 이미지 최대 두 장을 게이트웨이 DB에 보관하고, 다른 기기의 수정도 반영합니다. 이미지 삭제는 쪽지에서만 제거하며 대화가 공유하는 업로드 파일은 지우지 않습니다.
-- **질문 알림:** 보이는 웹 지그 화면이 없을 때 작업 질문을 앱 알림으로 받습니다. 일정·질문·연결 유지 알림에 진동 채널을 사용하며, 반복 상태 갱신은 다시 울리지 않습니다. 기기 설정과 방해 금지 설정은 Android가 적용합니다.
+- **질문 알림:** 보이는 웹 지그 화면이 없을 때 작업 질문을 앱 알림으로 받습니다. 일정·질문·연결 유지 알림은 소리 없이 Android 기본 알림 진동만 사용하며, 반복 상태 갱신은 다시 울리지 않습니다. 기기 설정과 방해 금지 설정은 Android가 적용합니다.
 - **말하기:** 버튼을 누르고 있는 동안 녹음하고, 떼면 게이트웨이 STT를 거쳐 메시지로 보냅니다.
 - **음성 답변:** 켜 두면 답변이 끝날 때 요약본을 읽어 줍니다. 기본값은 꺼짐입니다.
 
@@ -26,7 +26,11 @@
 ./android/build.sh screens       # 화면 렌더 → android/app/build/screenshots/*.png
 ```
 
-현재 앱 사용성 개선 후보는 `versionName 0.7.0-beta.3`, `versionCode 5`입니다. 배포 후보 APK는 반드시 현재 manifest에서 `./android/build.sh apk`로 새로 만들고, 생성된 `android/dist/zigmini-debug.apk`의 package/version/SHA256을 실제 파일에서 다시 확인합니다.
+현재 앱 사용성 개선 후보는 `versionName 0.7.0-beta.4`, `versionCode 6`입니다. 배포 후보 APK는 반드시 현재 manifest에서 `./android/build.sh apk`로 새로 만들고, 생성된 `android/dist/zigmini-debug.apk`의 package/version/SHA256을 실제 파일에서 다시 확인합니다. 빌드 전 보존한 beta.3 APK는 `android/dist/zigmini-debug-0.7.0-beta.3.apk`이며 SHA256은 `dc4c4ba460112413e510879090b3c916ecf0334d595d27ebee756b515fd659c4`입니다.
+
+검증된 beta.4 후보는 `android/dist/zigmini-debug.apk`이며 package는 `dev.zigmini.app`, SHA256은 `ebf0b7c68560d7d28b9f0f71034acc992c7eb2e308277dd7ff54b2ada2d037bf`입니다. 아직 폰에 설치하거나 배포하지 않았습니다.
+
+beta.4의 실기기 검증은 기존 앱을 덮어 설치한 뒤 서버 주소와 전역 소리·진동·방해 금지 설정을 바꾸지 않고 `https://redacted` 연결에서만 진행합니다.
 
 이 작업 트리는 검증된 세션 연속성 게이트웨이에 Android `0.7.0-beta.2` 소스를 가져와 수정한 것입니다. 별도 확인함 서버 기능은 포함하지 않습니다. 위의 `test-live`는 확인함 작업 트리의 `test/fixtures/android-inbox-live.ts`가 필요한 기존 명령이며, 이 작업 트리에서는 실행할 수 없습니다. 현재 변경의 서버 HTTP·웹소켓 연동 검증은 `bun test test/contract/memo-images.contract.test.ts test/contract/question-notifications.contract.test.ts`를 사용합니다.
 
