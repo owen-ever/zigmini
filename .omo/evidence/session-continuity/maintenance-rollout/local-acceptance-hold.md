@@ -30,9 +30,11 @@ was changed during this verification work.
 - Establish an independent recovery terminal/channel. Current eval ancestry
   is Python42595 -> native40959 -> bridge36602, so this session's tools do not
   survive native retirement as a usable recovery operator.
-- The user was asked whether an independent Mac terminal/SSH is available;
-  that question remains unanswered. Do not infer availability or replace the
-  missing channel with a blind restart/rollback script.
+- The recovery-channel question expired without an answer after 30 minutes.
+  A fresh read-only ancestry check still showed Python42595 -> native40959 ->
+  bridge36602. Independent Mac terminal/SSH availability remains unproved.
+  Keep the operation blocked; do not infer availability, automatically repeat
+  the question, or substitute a blind restart/rollback script.
 - After that condition is met, obtain and review a fresh live plan against
   the final checkout/Goal/todo and effective service/process state. Existing
   plan digests are historical and must not be reused for execution.
