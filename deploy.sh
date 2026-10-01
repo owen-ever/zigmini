@@ -53,16 +53,25 @@ if [ -n "$old_id" ]; then docker tag "$old_id" "$PREVIOUS"; fi
 docker compose build
 
 # 호스트(macOS)에서 gateway.sqlite 를 직접 열면 도커 공유 폴더 너머 WAL 이 어긋나 컨테이너의 최근 기록이 사라집니다.
-# 백업은 반드시 컨테이너 안에서(같은 커널에서) 뜹니다. 결과는 ~/.zigmini-gateway/gateway-data/backups/ 에 쌓입니다.
+# 떠 있는 게이트웨이 옆에서 다른 프로세스가 DB 를 열어도 안 됩니다: 2026-10-02 00:51 그런 읽기 조회와 같은 시각에
+# 게이트웨이 Bun 이 Bus error 로 죽었습니다(WAL/virtiofs 관련 가능성 조사 중, 원인 미확정).
+# 그래서 게이트웨이를 먼저 멈추고(DB 를 닫고) 일회용 컨테이너에서 백업합니다.
+# 어차피 다음 단계에서 컨테이너를 바꾸므로 끊김은 백업 시간(수 초)만큼만 늘어납니다. 결과는 ~/.zigmini-gateway/gateway-data/backups/ 에 쌓입니다.
 if [ -n "$(docker compose ps -q gateway 2>/dev/null)" ]; then
 	stamp="$(date +%Y%m%d-%H%M%S)"
-	docker compose exec -T gateway bun -e "
+	docker compose stop gateway
+	if ! docker compose run --rm --no-deps -T --entrypoint bun gateway -e "
 		const { Database } = require('bun:sqlite');
 		require('node:fs').mkdirSync('/data/backups', { recursive: true });
 		const db = new Database('/data/gateway.sqlite');
 		db.query('VACUUM INTO ?').run('/data/backups/predeploy-${stamp}.sqlite');
+		db.close();
 		console.log('  DB 백업: gateway-data/backups/predeploy-${stamp}.sqlite');
-	"
+	"; then
+		echo "  DB 백업에 실패해 교체하지 않습니다. 기존 컨테이너를 다시 띄웁니다." >&2
+		docker compose start gateway
+		exit 1
+	fi
 fi
 
 echo "[3/4] 컨테이너 교체"
