@@ -73,6 +73,53 @@ test("stable UUID, source identity, aliases and required defaults survive reopen
 	expect(optional.required).toBe(false);
 });
 
+test("native question replacement survives reopen and requires an exact current binding", () => {
+	const dir = tempDir();
+	const store = open(dir);
+	store.createConversation("main", "main");
+	store.setThread("main", "/sessions/main.jsonl");
+	const payload = { toolCallId: "same-tool", sourceEventSeq: 0,
+		questions: [{ id: "install", question: "Install?", options: [{ label: "Yes" }] }] };
+	const old = store.createDecision({ ...request, sourceRequestId: "old", legacyActionId: "conv:main::old",
+		method: "question", payload, deadlineAt: null });
+	const closed = store.setDecisionBinding(old.id, old.revision, { state: "closed", reason: "engine_wait_closed" });
+	store.transitionDecision(old.id, closed.revision, { status: "needs_review", reason: "engine_wait_closed" });
+	const evidence = store.appendEvent("main", "action.resolved", {
+		actionId: old.legacyActionId, by: "cancelled",
+		answer: { kind: "question", outcome: "cancelled", answers: {}, comment: "" },
+	});
+	const replacement = store.createDecision({ ...request, sourceRequestId: "new", legacyActionId: "conv:main::new",
+		method: "question", payload, deadlineAt: null });
+	close(store);
+
+	const reopened = open(dir);
+	for (const binding of [undefined,
+		{ sourceSessionPath: "/sessions/stale.jsonl", sourceRequestId: "new" },
+		{ sourceSessionPath: "/sessions/main.jsonl", sourceRequestId: "wrong" },
+	]) reopened.reconcileReissuedQuestion(replacement.id, binding);
+	expect(reopened.decisionCounters().required).toBe(2);
+	reopened.reconcileReissuedQuestion(replacement.id, {
+		sourceSessionPath: "/sessions/main.jsonl", sourceRequestId: "new",
+	});
+	expect(reopened.getDecision(old.id)).toMatchObject({
+		status: "closed", bindingState: "closed", reason: "replaced", supersededBy: replacement.id,
+		answer: null, submissionId: null, required: true, payload,
+	});
+	expect(reopened.getDecision(replacement.id)).toEqual(replacement);
+	expect(reopened.getEvent(evidence.seq)).toEqual(evidence);
+	expect(reopened.eventsAfter("main", evidence.seq)).toMatchObject([{
+		type: "decision.replacement", data: {
+			oldId: old.id, replacementId: replacement.id, sourceSessionPath: old.sourceSessionPath,
+			details: { reason: "native_question_reissued", toolCallId: "same-tool", resolutionEventSeqs: [evidence.seq] },
+		},
+	}]);
+	close(reopened);
+	const again = open(dir);
+	again.reconcileReissuedQuestion(replacement.id, { sourceSessionPath: "/sessions/main.jsonl", sourceRequestId: "new" });
+	expect(again.eventsAfter("main", evidence.seq)).toHaveLength(1);
+	expect(again.decisionCounters()).toMatchObject({ required: 1, unresolved: 1, pending: 1 });
+});
+
 test("NULL source paths dedupe across connections while source scope and path remain distinct", () => {
 	const dir = tempDir();
 	const a = open(dir);
