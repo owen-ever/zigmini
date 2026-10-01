@@ -171,6 +171,21 @@ test("native permission delivery requires the exact asked identity and persisted
 	}
 });
 
+test("stored native permission evidence publishes nothing and still binds a decision created after it at a later boundary", () => {
+	const owner = { conv: "main", scope: "conv:main", sessionPath: "/sessions/main.jsonl" };
+	const h = setup();
+	const key = { sessionID: "native-session", requestID: "permission-1", correlationId: crypto.randomUUID() };
+	const published = h.updates.length;
+	h.service.recordNativePermissionEvidence(owner, "asked", { ...key, id: key.requestID });
+	h.service.recordNativePermissionEvidence(owner, "asked", { ...key, id: key.requestID });
+	expect(h.updates.length).toBe(published);
+	const decision = h.decision({ permission: true, bindingState: "unknown", payload: {
+		options: ["Allow once", "Allow always", "Deny"], nativePermission: key,
+	} });
+	h.service.reconcileNativePermissions(owner);
+	expect(h.store.getDecision(decision.id)).toMatchObject({ bindingState: "live" });
+});
+
 test("cancel, cascades, old receipts and contradictory native outcomes remain unresolved", () => {
 	const owner = { conv: "main", scope: "conv:main", sessionPath: "/sessions/main.jsonl" };
 	for (const variant of ["cancel", "cascade", "old", "mismatch"]) {

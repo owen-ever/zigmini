@@ -276,16 +276,34 @@ export class DecisionService {
 	nativePermissionEvidence(owner: DecisionOwner, kind: "asked" | "replied", value: unknown): void {
 		if (this.stopped) return;
 		this.store.recordNativePermissionEvidence(owner, kind, value);
-		if (kind === "asked") {
-			for (const decision of this.store.allDecisions(owner.scope)) {
-				if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== "unknown" ||
-					!unresolved(decision) || !record(decision.payload) ||
-					!this.store.hasNativePermissionAsked(owner.scope, owner.sessionPath, decision.payload.nativePermission) ||
-					!this.ports.liveBinding(decision)) continue;
-				this.store.setDecisionBinding(decision.id, decision.revision, { state: "live", reason: "native_pending_observed" });
-			}
-		}
+		if (kind === "asked") this.bindObservedNativePermissions(owner);
 		this.refresh();
+	}
+
+	/** Stores immutable native permission evidence only: no decision change and nothing published. Idempotent. */
+	recordNativePermissionEvidence(owner: DecisionOwner, kind: "asked" | "replied", value: unknown): void {
+		if (this.stopped) throw new Error("decision_service_stopped");
+		this.store.recordNativePermissionEvidence(owner, kind, value);
+	}
+
+	/**
+	 * Binds unknown decisions to stored native permission evidence. Repeated at every reconciliation boundary, since a
+	 * card or a live binding can appear after the evidence was stored.
+	 */
+	reconcileNativePermissions(owner: DecisionOwner): void {
+		if (this.stopped) return;
+		this.bindObservedNativePermissions(owner);
+		this.refresh();
+	}
+
+	private bindObservedNativePermissions(owner: DecisionOwner): void {
+		for (const decision of this.store.allDecisions(owner.scope)) {
+			if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== "unknown" ||
+				!unresolved(decision) || !record(decision.payload) ||
+				!this.store.hasNativePermissionAsked(owner.scope, owner.sessionPath, decision.payload.nativePermission) ||
+				!this.ports.liveBinding(decision)) continue;
+			this.store.setDecisionBinding(decision.id, decision.revision, { state: "live", reason: "native_pending_observed" });
+		}
 	}
 
 	/** Only an owning source/request answered event with the persisted full answer is receipt. */
