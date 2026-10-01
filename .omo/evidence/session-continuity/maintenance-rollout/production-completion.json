@@ -1,0 +1,80 @@
+{
+  "status": "APPLIED_AND_CONTINUED",
+  "completedAt": {
+    "status": "FINALIZED",
+    "uuid": "01a0f554-3f54-7e0d-a5b6-6acbad6ce47d",
+    "goal": "cfdf3ef3-163f-4b80-ac40-81615089e8cf",
+    "container": "b855034e6437becfd048f8fa5d8c906c0b5d73f46a12da6d3920efa56934e9fa",
+    "composeProject": "zigmini-gateway",
+    "bridgePid": 16616,
+    "nativePid": 16619,
+    "services": [
+      "com.zigmini.gateway",
+      "com.zigmini.omo-check"
+    ],
+    "resumeMarker": "/Users/janos/Developer/zigmini-gateway-wt/session-continuity-maintenance/.omo/evidence/session-continuity/maintenance-rollout/finalize-run-20261001-d-complete2/resume-attempt.json"
+  },
+  "actualLiveState": {
+    "uuid": "01a0f554-3f54-7e0d-a5b6-6acbad6ce47d",
+    "path": "/Users/janos/.zigmini-gateway/omo-agent/sessions/zgw-main-20261001T023850Z.jsonl",
+    "attachments": 1,
+    "thinking": "high",
+    "thinkingSelection": {
+      "level": "high",
+      "source": "explicit"
+    },
+    "autoCompaction": true,
+    "model": "gpt-6-astra",
+    "provider": "chatgpt-subscription"
+  },
+  "originalLedger": "32/32 + 2/2",
+  "reusableHarnessComplete": true,
+  "sameGoalActiveAfterSingleResume": true,
+  "sameNativeExecutedPostResumeTools": true,
+  "allBeforeGoalBytesPreservedUntilResume": true,
+  "allBeforeHistoryBytesPreserved": 8110985,
+  "oldPidsAbsent": [
+    36602,
+    40959
+  ],
+  "runtimeUnchangedDuringFinalization": {
+    "bridge": 16616,
+    "native": 16619,
+    "container": "b855034e6437becfd048f8fa5d8c906c0b5d73f46a12da6d3920efa56934e9fa"
+  },
+  "guardProof": {
+    "httpStatus": 409,
+    "error": "native_unfinished_goal",
+    "held": false
+  },
+  "servicesExactlyMatchReviewedPlan": true,
+  "nightlySchedule": {
+    "Hour": 4,
+    "Minute": 0
+  },
+  "nightlyArguments": [
+    "/opt/homebrew/bin/bun",
+    "/Users/janos/Developer/zigmini-gateway-wt/session-continuity-maintenance/host/omo-check/check.ts",
+    "latest",
+    "--nightly"
+  ],
+  "cleanup": {
+    "independentMonitorNormalExit": true,
+    "monitorSocketAbsent": true,
+    "ownedMonitorProcessesRemaining": [],
+    "temporaryJobsRemoved": [
+      "com.zigmini.continuity-monitor-20261001-c-rpc",
+      "com.zigmini.continuity-finalize",
+      "com.zigmini.continuity-cutover"
+    ]
+  },
+  "evidence": [
+    "finalize-run-20261001-d-complete2/journal.jsonl",
+    "finalize-run-20261001-d-complete2/receipt.json",
+    "finalize-run-20261001-d-complete2/resume-attempt.json",
+    "finalizer-delta-approved.md",
+    "gate-delta-review-approved.md",
+    "reusable-node-gate-delta/report.json"
+  ],
+  "history": "Run-c and first finalizer HOLD records preserved; no rollback or duplicate resume was performed."
+}

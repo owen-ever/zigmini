@@ -1,0 +1,7 @@
+{"at":"2026-10-01T08:58:40.479Z","stage":"preflight"}
+{"at":"2026-10-01T08:58:46.877Z","stage":"preserved","data":{"docker":{"id":"b855034e6437becfd048f8fa5d8c906c0b5d73f46a12da6d3920efa56934e9fa","project":"zigmini-gateway","image":"sha256:415a6d7b17f3423cc9c972609be60307499a9be85c2e7d5333aaa459c7beff8a"},"bridgePid":16616,"nativePid":16619}}
+{"at":"2026-10-01T08:58:47.079Z","stage":"guard-proved","data":{"status":409,"value":{"error":"native_unfinished_goal","held":false}}}
+{"at":"2026-10-01T08:58:47.095Z","stage":"services-install-attempted"}
+{"at":"2026-10-01T08:58:53.527Z","stage":"services-installed"}
+{"at":"2026-10-01T08:58:53.527Z","stage":"resume-attempted","data":{"uuid":"01a0f554-3f54-7e0d-a5b6-6acbad6ce47d","goal":"cfdf3ef3-163f-4b80-ac40-81615089e8cf"}}
+{"at":"2026-10-01T08:58:53.802Z","stage":"complete"}
