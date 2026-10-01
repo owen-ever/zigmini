@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
+import { OmoClient, OmoCommandError, type OmoEvent } from "../../src/omo/client.ts";
 import { FAKE_MODEL, FAKE_PROVIDER, type Harness, startHarness } from "./harness.ts";
 
 setDefaultTimeout(60_000);
@@ -142,6 +142,13 @@ describe("senpi RPC: turn event stream", () => {
 		const pivot = all.entries[1]?.id;
 		const since = await h.omo.command<{ entries: { id: string }[] }>("get_entries", { sessionId, since: pivot });
 		expect(since.entries.map((e) => e.id)).toEqual(all.entries.slice(2).map((e) => e.id));
+		// The gateway ledger depends on these exact answers: an empty tail still names the leaf, and a lost cursor
+		// fails with a code starting "Entry not found" (hub.ts readLedger rebuilds on it).
+		const tail = await h.omo.command<{ entries: unknown[]; leafId: string | null }>("get_entries", { sessionId, since: all.entries.at(-1)?.id });
+		expect(tail).toEqual({ entries: [], leafId: all.leafId });
+		const lost = await h.omo.command("get_entries", { sessionId, since: "zgw-missing-entry" }).then(() => null, (error: unknown) => error);
+		expect(lost).toBeInstanceOf(OmoCommandError);
+		expect((lost as OmoCommandError).code).toStartWith("Entry not found");
 	});
 });
 

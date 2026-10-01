@@ -32,6 +32,66 @@ export interface MainTurn {
 	reportEventSeq: number | null;
 }
 
+/** Where the gateway's copy of a main session's history stands. */
+export interface LedgerState {
+	conv: string;
+	sessionPath: string;
+	durableId: string;
+	/** The `since` cursor: the last entry id a read returned, in append order. Null for an empty session. */
+	lastEntryId: string | null;
+	lastOrd: number;
+	leafId: string | null;
+}
+
+/** The parts of one native session entry the gateway reconciles against; tool output and media are not kept. */
+export interface LedgerEntryInput {
+	entryId: string;
+	parentId: string | null;
+	type: string;
+	ts: string | null;
+	role: string | null;
+	stopReason: string | null;
+	customType: string | null;
+	clientInputId: string | null;
+	notificationId: string | null;
+	text: string | null;
+	/** JSON of a `zgw.*` custom entry's data. */
+	data: string | null;
+}
+
+export interface LedgerEntry extends Omit<LedgerEntryInput, "data"> {
+	sessionPath: string;
+	ord: number;
+	data: unknown;
+	appliedAt: string | null;
+}
+
+interface LedgerRow {
+	session_path: string;
+	entry_id: string;
+	ord: number;
+	parent_id: string | null;
+	type: string;
+	ts: string | null;
+	role: string | null;
+	stop_reason: string | null;
+	custom_type: string | null;
+	client_input_id: string | null;
+	notification_id: string | null;
+	text: string | null;
+	data: string | null;
+	applied_at: string | null;
+}
+
+function ledgerEntry(row: LedgerRow): LedgerEntry {
+	return {
+		sessionPath: row.session_path, entryId: row.entry_id, ord: row.ord, parentId: row.parent_id, type: row.type, ts: row.ts,
+		role: row.role, stopReason: row.stop_reason, customType: row.custom_type, clientInputId: row.client_input_id,
+		notificationId: row.notification_id, text: row.text, data: row.data === null ? null : JSON.parse(row.data) as unknown,
+		appliedAt: row.applied_at,
+	};
+}
+
 export interface Memo {
 	text: string;
 	width: number | null;
@@ -378,6 +438,33 @@ export class Store {
 				acked_at INTEGER
 			);
 			CREATE INDEX IF NOT EXISTS reminders_fire ON reminders(fired_at, fire_at);
+			CREATE TABLE IF NOT EXISTS omo_ledger (
+				conv TEXT PRIMARY KEY,
+				session_path TEXT NOT NULL,
+				durable_id TEXT NOT NULL,
+				last_entry_id TEXT,
+				last_ord INTEGER NOT NULL,
+				leaf_id TEXT,
+				synced_at TEXT NOT NULL
+			);
+			CREATE TABLE IF NOT EXISTS omo_entries (
+				session_path TEXT NOT NULL,
+				entry_id TEXT NOT NULL,
+				ord INTEGER NOT NULL,
+				parent_id TEXT,
+				type TEXT NOT NULL,
+				ts TEXT,
+				role TEXT,
+				stop_reason TEXT,
+				custom_type TEXT,
+				client_input_id TEXT,
+				notification_id TEXT,
+				text TEXT,
+				data TEXT,
+				applied_at TEXT,
+				PRIMARY KEY (session_path, entry_id),
+				UNIQUE (session_path, ord)
+			);
 		`);
 		const columns = this.db.query<{ name: string }, []>("PRAGMA table_info(conversations)").all();
 		if (!columns.some((c) => c.name === "omo_cursor")) this.db.exec("ALTER TABLE conversations ADD COLUMN omo_cursor TEXT");
@@ -528,6 +615,129 @@ export class Store {
 
 	setCursor(convId: string, cursor: string): void {
 		this.db.query("UPDATE conversations SET omo_cursor = ? WHERE id = ?").run(cursor, convId);
+	}
+
+	/**
+	 * The gateway's copy of one main session's history evidence. A row exists only after a full read of that
+	 * session file (the `since` cursor never starts from an id whose earlier evidence was not stored).
+	 */
+	getLedger(conv: string): LedgerState | null {
+		const row = this.db.query<{ session_path: string; durable_id: string; last_entry_id: string | null; last_ord: number; leaf_id: string | null }, [string]>(
+			"SELECT session_path, durable_id, last_entry_id, last_ord, leaf_id FROM omo_ledger WHERE conv = ?",
+		).get(conv);
+		return row ? { conv, sessionPath: row.session_path, durableId: row.durable_id, lastEntryId: row.last_entry_id, lastOrd: row.last_ord, leafId: row.leaf_id } : null;
+	}
+
+	/** Replaces the conversation's evidence with exactly the entries of one full read, in its order. */
+	rebuildLedger(conv: string, sessionPath: string, durableId: string, entries: readonly LedgerEntryInput[], leafId: string | null): void {
+		this.db.transaction(() => {
+			const previous = this.getLedger(conv);
+			const applied = new Map<string, string>();
+			if (previous?.sessionPath === sessionPath && previous.durableId === durableId) {
+				for (const row of this.db.query<{ entry_id: string; applied_at: string }, [string]>(
+					"SELECT entry_id, applied_at FROM omo_entries WHERE session_path = ? AND applied_at IS NOT NULL",
+				).all(sessionPath)) applied.set(row.entry_id, row.applied_at);
+			}
+			if (previous && previous.sessionPath !== sessionPath) this.db.query("DELETE FROM omo_entries WHERE session_path = ?").run(previous.sessionPath);
+			this.db.query("DELETE FROM omo_entries WHERE session_path = ?").run(sessionPath);
+			const lastOrd = this.insertLedgerEntries(sessionPath, entries, 0, applied);
+			this.db.query(`INSERT INTO omo_ledger (conv, session_path, durable_id, last_entry_id, last_ord, leaf_id, synced_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+				ON CONFLICT(conv) DO UPDATE SET session_path = excluded.session_path, durable_id = excluded.durable_id, last_entry_id = excluded.last_entry_id,
+				last_ord = excluded.last_ord, leaf_id = excluded.leaf_id, synced_at = excluded.synced_at`)
+				.run(conv, sessionPath, durableId, entries.at(-1)?.entryId ?? null, lastOrd, leafId, new Date().toISOString());
+		}).immediate();
+	}
+
+	/**
+	 * Appends the entries a `since` read returned after `expected.lastEntryId`. Returns false, writing nothing, when the
+	 * ledger moved on since the read was issued. A re-sent entry keeps its first order; `leafId` always follows the read.
+	 */
+	appendLedger(conv: string, expected: { sessionPath: string; durableId: string; lastEntryId: string }, entries: readonly LedgerEntryInput[], leafId: string | null): boolean {
+		return this.db.transaction(() => {
+			const current = this.getLedger(conv);
+			if (!current || current.sessionPath !== expected.sessionPath || current.durableId !== expected.durableId ||
+				current.lastEntryId !== expected.lastEntryId) return false;
+			const lastOrd = this.insertLedgerEntries(expected.sessionPath, entries, current.lastOrd, new Map());
+			this.db.query("UPDATE omo_ledger SET last_entry_id = ?, last_ord = ?, leaf_id = ?, synced_at = ? WHERE conv = ?")
+				.run(entries.at(-1)?.entryId ?? current.lastEntryId, lastOrd, leafId, new Date().toISOString(), conv);
+			return true;
+		}).immediate();
+	}
+
+	private insertLedgerEntries(sessionPath: string, entries: readonly LedgerEntryInput[], lastOrd: number, applied: ReadonlyMap<string, string>): number {
+		const insert = this.db.query(`INSERT OR IGNORE INTO omo_entries (session_path, entry_id, ord, parent_id, type, ts, role, stop_reason, custom_type,
+			client_input_id, notification_id, text, data, applied_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+		let ord = lastOrd;
+		for (const entry of entries) {
+			const result = insert.run(sessionPath, entry.entryId, ord + 1, entry.parentId, entry.type, entry.ts, entry.role, entry.stopReason,
+				entry.customType, entry.clientInputId, entry.notificationId, entry.text, entry.data, applied.get(entry.entryId) ?? null);
+			if (result.changes === 1) ord += 1;
+		}
+		return ord;
+	}
+
+	ledgerEntry(sessionPath: string, entryId: string): LedgerEntry | null {
+		const row = this.db.query<LedgerRow, [string, string]>("SELECT * FROM omo_entries WHERE session_path = ? AND entry_id = ?").get(sessionPath, entryId);
+		return row ? ledgerEntry(row) : null;
+	}
+
+	/** The newest user entry carrying this exact native input id or exact wire text. */
+	ledgerUser(sessionPath: string, match: { clientInputId: string } | { text: string }): LedgerEntry | null {
+		const row = "clientInputId" in match
+			? this.db.query<LedgerRow, [string, string]>("SELECT * FROM omo_entries WHERE session_path = ? AND role = 'user' AND client_input_id = ? ORDER BY ord DESC LIMIT 1").get(sessionPath, match.clientInputId)
+			: this.db.query<LedgerRow, [string, string]>("SELECT * FROM omo_entries WHERE session_path = ? AND role = 'user' AND text = ? ORDER BY ord DESC LIMIT 1").get(sessionPath, match.text);
+		return row ? ledgerEntry(row) : null;
+	}
+
+	ledgerUserTexts(sessionPath: string): string[] {
+		return this.db.query<{ text: string | null }, [string]>("SELECT text FROM omo_entries WHERE session_path = ? AND role = 'user' ORDER BY ord")
+			.all(sessionPath).map((row) => row.text ?? "");
+	}
+
+	ledgerWorkUpdate(sessionPath: string, notificationId: string): LedgerEntry | null {
+		const row = this.db.query<LedgerRow, [string, string]>(
+			"SELECT * FROM omo_entries WHERE session_path = ? AND type = 'custom_message' AND custom_type = 'zgw.work_update' AND notification_id = ? ORDER BY ord LIMIT 1",
+		).get(sessionPath, notificationId);
+		return row ? ledgerEntry(row) : null;
+	}
+
+	unappliedLedgerCustom(sessionPath: string, customTypes: readonly string[]): LedgerEntry[] {
+		return this.db.query<LedgerRow, string[]>(
+			`SELECT * FROM omo_entries WHERE session_path = ? AND type = 'custom' AND applied_at IS NULL AND custom_type IN (${customTypes.map(() => "?").join(", ")}) ORDER BY ord`,
+		).all(sessionPath, ...customTypes).map(ledgerEntry);
+	}
+
+	markLedgerApplied(sessionPath: string, entryId: string): void {
+		this.db.query("UPDATE omo_entries SET applied_at = ? WHERE session_path = ? AND entry_id = ? AND applied_at IS NULL").run(new Date().toISOString(), sessionPath, entryId);
+	}
+
+	/** Runs `apply` and records the entry as applied in one transaction; nothing is recorded when `apply` throws. */
+	applyLedgerEntry<T>(sessionPath: string, entryId: string, apply: () => T): T {
+		return this.db.transaction(() => {
+			const value = apply();
+			this.markLedgerApplied(sessionPath, entryId);
+			return value;
+		}).immediate();
+	}
+
+	/**
+	 * Walks the active path from `leafId` toward the root until `until` accepts an entry, returning that entry and
+	 * everything after it in path order. `anchored` is false when the root was reached first. A missing parent, or a
+	 * parent that was not appended strictly earlier (a cycle), makes the path unknown: null.
+	 */
+	ledgerPath(sessionPath: string, leafId: string | null, until: (entry: LedgerEntry) => boolean): { entries: LedgerEntry[]; anchored: boolean } | null {
+		const path: LedgerEntry[] = [];
+		let id = leafId;
+		let childOrd = Number.POSITIVE_INFINITY;
+		while (id !== null) {
+			const entry = this.ledgerEntry(sessionPath, id);
+			if (!entry || entry.ord >= childOrd) return null;
+			path.push(entry);
+			if (until(entry)) return { entries: path.reverse(), anchored: true };
+			childOrd = entry.ord;
+			id = entry.parentId;
+		}
+		return { entries: path.reverse(), anchored: false };
 	}
 
 	lastSeq(conv: string, type: string): number {
