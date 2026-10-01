@@ -1,0 +1,94 @@
+import type {
+	DecisionAnswerRequest, DecisionCountersInfo, DecisionInfo, DecisionResponse,
+	DecisionsPageData, DecisionUpdatedData,
+} from "../src/protocol.ts";
+
+type AnswerMode = DecisionAnswerRequest["mode"];
+type Answer = DecisionResponse | { readonly cancelled: true };
+type DraftReference = {
+	readonly revision: number;
+	readonly mode: AnswerMode;
+	readonly response: Answer | null;
+};
+type Draft = DraftReference & { readonly submissionId: string };
+
+/** Mutable state owned by the browser's inbox reducer. */
+export interface Inbox {
+	items: Map<string, DecisionInfo>;
+	readonly revisions: Map<string, number>;
+	counters: DecisionCountersInfo | null;
+	counterEpoch: number;
+	nextCursor: string | null;
+	loaded: boolean;
+	readonly inflight: Map<string, "ws" | "http">;
+	readonly decisionIdsByAction: Map<string, string>;
+	readonly drafts: Map<string, Draft>;
+	readonly references: Map<string, DraftReference>;
+}
+
+type UpdateResult = { readonly changed: boolean; readonly removed: boolean };
+type ComposeResult =
+	| { readonly ok: true; readonly response: DecisionResponse }
+	| { readonly ok: false; readonly reason: "incomplete" | "unsupported"; readonly questionId?: string };
+
+/** HTTP bodies are inspected structurally, not parsed into full DecisionInfo values. */
+type ResponseRecord = Readonly<Record<string, unknown>>;
+type AnswerResult =
+	| { readonly kind: "accepted"; readonly decision: { readonly id: string } }
+	| { readonly kind: "conflict" | "rejected"; readonly decision: object | null; readonly error: string | null }
+	| { readonly kind: "gone"; readonly error: string | null }
+	| { readonly kind: "unavailable"; readonly status: number; readonly error: string | null };
+
+export const INBOX_PAGE: 50;
+export function createInbox(): Inbox;
+export function isUnresolved(decision: DecisionInfo): boolean;
+export function applyDecision(inbox: Inbox, decision: DecisionInfo): UpdateResult;
+export function applyUpdate(inbox: Inbox, update: DecisionUpdatedData): UpdateResult;
+export function applyPage(
+	inbox: Inbox, page: DecisionsPageData,
+	options?: { readonly reset?: boolean; readonly counterEpoch?: number },
+): void;
+export function sortedDecisions(inbox: Inbox): DecisionInfo[];
+export function badgeCount(counters: DecisionCountersInfo | null | undefined): number;
+export function originalActionId(decision: DecisionInfo): string;
+export function decisionForAction(inbox: Inbox, actionId: string): DecisionInfo | null;
+export function actionMatchesDecision(action: ResponseRecord, decision: DecisionInfo): boolean;
+export function submitKey(decision: DecisionInfo | null | undefined, actionId: string, inbox?: Inbox): string;
+export function beginSubmit(inbox: Inbox, key: string, via: "ws" | "http"): boolean;
+export function endSubmit(inbox: Inbox, key: string): boolean;
+export function isSubmitting(inbox: Inbox, decision: DecisionInfo): boolean;
+export function dropSocketSubmissions(inbox: Inbox): void;
+export function endSocketSubmit(inbox: Inbox, decision: DecisionInfo): boolean;
+export function endSocketActionSubmit(inbox: Inbox, decision: DecisionInfo | null | undefined, actionId: string): boolean;
+export function forgetDecision(inbox: Inbox, id: string): void;
+export function presentation(decision: DecisionInfo): {
+	readonly kind: "terminal" | "submitted" | "live" | "resume" | "permission" | "recheck";
+	readonly mode: AnswerMode | null;
+	readonly form: boolean;
+	readonly recheck: boolean;
+	readonly terminal: boolean;
+};
+export function composeResponse(decision: DecisionInfo, form?: ResponseRecord): ComposeResult;
+export function buildRequest(
+	inbox: Inbox, decision: DecisionInfo,
+	...args:
+		| [mode: "answer", response: Answer, newId?: () => string]
+		| [mode: "resume", response: DecisionResponse, newId?: () => string]
+		| [mode: "request_permission" | "recheck", response: undefined, newId?: () => string]
+): DecisionAnswerRequest;
+export function interpretAnswerResponse(status: number, body: unknown): AnswerResult;
+export function noteConflict(inbox: Inbox, decision: DecisionInfo, latest: DecisionInfo | null | undefined): void;
+export function reference(inbox: Inbox, decision: DecisionInfo): DraftReference | null;
+export function clearReference(inbox: Inbox, id: string): void;
+export function speechTextForTurn(
+	turn: ResponseRecord | null | undefined,
+	lastText: string | null | undefined,
+	textAt: (seq: number) => string | null | undefined,
+): string | null;
+export function waitReason(decision: DecisionInfo): string;
+export const STATUS_LABELS: Readonly<Record<"pending" | "needs_review" | "submitted", string>>;
+export const BINDING_LABELS: Readonly<Record<DecisionInfo["bindingState"], string>>;
+export const WORK_STATUS_LABELS: Readonly<Record<
+	"submitted" | "running" | "waiting" | "waiting_input" | "completed" | "failed" | "cancelled" | "unknown", string
+>>;
+export const ROUTE_LABELS: Readonly<Record<NonNullable<DecisionInfo["answerRoute"]>, string>>;

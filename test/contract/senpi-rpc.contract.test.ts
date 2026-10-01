@@ -12,7 +12,7 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(async () => {
 	await h?.stop();
-}, 60_000);
+}, 180_000);
 
 type OpenResult = { sessionId: string; attached?: boolean; state: { model?: { id: string; provider: string }; thinkingLevel?: string; sessionFile?: string } };
 

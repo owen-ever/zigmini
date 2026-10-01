@@ -1,0 +1,33 @@
+$ tsc --noEmit
+bun test v1.4.2 (744846f84)
+
+test/runtime/task7-gateway.test.ts:
+GATEWAY_INPUT_IDENTITY_TRACE {"legacyInputSeq":2,"legacyReplayed":false,"explicitRotation":"interrupted","transformedRuns":2}
+(pass) real gateway preserves transformed input identity and explicitly retires only old ambiguous intent [9546.19ms]
+PERMISSION_CLOSURE_ERRORS []
+zigmini-gateway listening on http://127.0.0.1:52492 and device-login LAN http://127.0.0.1:52493 (omo ws://127.0.0.1:52499)
+[fake-model] fake model listening on 52494
+[bridge] omo bridge: using /Users/janos/Developer/zigmini-gateway-wt/work-routing-confirmation-inbox-integration/.omo/runtime/omo-5.0.1-task7/node_modules/.bin/omo
+[bridge] senpi rpc listening on unix:///private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-swpfuf/gateway/run/omo-rpc.sock
+[bridge] omo bridge: ws://127.0.0.1:52495 -> /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-swpfuf/gateway/run/omo-rpc.sock (agent dir /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-swpfuf/explicit-agent)
+[bridge] OmO Native: model profile "recommended" (Recommended) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-1, kimi-coding/kimi-k3, chatgpt-subscription/gpt-6-astra, chatgpt-subscription/gpt-6-sol, zai/glm-5.3); keeping senpi's default model
+[bridge] OmO Native: model profile "recommended" (Recommended) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-1, kimi-coding/kimi-k3, chatgpt-subscription/gpt-6-astra, chatgpt-subscription/gpt-6-sol, zai/glm-5.3); keeping senpi's default model
+[bridge] facts extractor quick category unavailable {
+  cause: "model_unavailable",
+}
+
+151 | 			const waiter = {
+152 | 				predicate,
+153 | 				resolve: (event: OmoEvent) => { finish(); resolve(event); },
+154 | 				reject: (error: Error) => { finish(); reject(error); },
+155 | 			};
+156 | 			const timer = setTimeout(() => waiter.reject(new Error(
+                                                          ^
+error: inbox_rpc_event_timeout:permission worker final; source=rpc-1; saw=message_update,message_update,message_end,entry_appended,tool_execution_start,tool_hook_status,tool_hook_status,tool_execution_end,message_start,message_end,entry_appended,turn_end,turn_start,message_start,message_update,message_update,message_update,message_end,entry_appended,tool_execution_start,tool_hook_status,extension_ui_request,tool_hook_status,tool_execution_end,message_start,message_end,entry_appended,entry_appended,message_start,message_end,turn_end,extension_ui_request,extension_ui_request,agent_end,extension_ui_request,agent_settled,agent_start,turn_start,message_start,message_end,message_start,message_update,message_update,message_update,message_end,entry_appended,tool_execution_start,tool_hook_status,tool_hook_status,tool_execution_end,message_start,message_end,entry_appended,turn_end,extension_ui_request,extension_ui_request,agent_end,extension_ui_request,agent_start,turn_start,message_start,message_end,message_start,message_update,message_update,message_update,message_update,message_end,entry_appended,turn_end,entry_appended,extension_ui_request,extension_ui_request,agent_end,extension_ui_request,agent_settled,agent_idle,extension_event,agent_settled,agent_idle,agent_start,turn_start,message_start,message_end,message_start,message_update,message_update,message_update,message_update,message_end,entry_appended,turn_end,entry_appended,extension_ui_request,extension_ui_request,agent_end,extension_ui_request,extension_event,agent_settled,agent_idle
+      at <anonymous> (/Users/janos/Developer/zigmini-gateway-wt/work-routing-confirmation-inbox-integration/test/fixtures/inbox-server.ts:156:53)
+(fail) real worker expires an unanswered permission, obtains a new approval, links it explicitly and completes [31939.62ms]
+
+ 1 pass
+ 1 fail
+ 9 expect() calls
+Ran 2 tests across 1 file. [41.50s]

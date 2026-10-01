@@ -26,15 +26,15 @@
 ./android/build.sh screens       # 화면 렌더 → android/app/build/screenshots/*.png
 ```
 
-현재 앱 사용성 개선 후보는 `versionName 0.7.0-beta.3`, `versionCode 5`입니다. 배포 후보 APK는 반드시 현재 manifest에서 `./android/build.sh apk`로 새로 만들고, 생성된 `android/dist/zigmini-debug.apk`의 package/version/SHA256을 실제 파일에서 다시 확인합니다.
+통합 릴리스 후보는 서버와 같은 `versionName 0.7.0-beta.4`, `versionCode 6`입니다. 작업 라우팅·확인함, 세션 연속성, 앱 사용성 개선을 함께 포함합니다. 이전 beta.2/beta.3 태그와 산출물은 변경하지 않습니다.
 
-이 작업 트리는 검증된 세션 연속성 게이트웨이에 Android `0.7.0-beta.2` 소스를 가져와 수정한 것입니다. 별도 확인함 서버 기능은 포함하지 않습니다. 위의 `test-live`는 확인함 작업 트리의 `test/fixtures/android-inbox-live.ts`가 필요한 기존 명령이며, 이 작업 트리에서는 실행할 수 없습니다. 현재 변경의 서버 HTTP·웹소켓 연동 검증은 `bun test test/contract/memo-images.contract.test.ts test/contract/question-notifications.contract.test.ts`를 사용합니다.
+최종 Android 소스가 기존 APK 빌드 커밋과 같으면 해당 APK를 재사용할 수 있습니다. 다르면 `./android/build.sh apk`로 다시 만들고 package/version/SHA256을 실제 파일에서 확인합니다. 이 통합의 추가 검증은 사용자 요청으로 취소됐으며, 이전 개별 기능 검증을 통합 검증으로 주장하지 않습니다.
 
 Google의 aapt2가 x86_64 리눅스용만 있어서 빌드 컨테이너는 `linux/amd64`(애플 실리콘에서는 에뮬레이션)로 돕니다. 디버그 서명 키는 도커 볼륨 `zigmini-android-home`에 남아서, 다시 빌드해도 앱을 지우지 않고 덮어 설치할 수 있습니다.
 
 ## 폰에 설치
 
-1. `android/dist/zigmini-debug.apk`를 폰으로 옮깁니다. USB, 클라우드, 메신저 무엇이든 됩니다. `adb`가 있으면 `adb install -r android/dist/zigmini-debug.apk`로 설치해도 됩니다.
+1. 최종 소스와 대응하는 `android/dist/zigmini-debug.apk`를 폰으로 옮깁니다. USB, 클라우드, 메신저 무엇이든 됩니다. `adb`가 있으면 `adb install -r android/dist/zigmini-debug.apk`로 설치해도 됩니다.
 2. 폰에서 APK를 열고, "출처를 알 수 없는 앱 설치"를 허용해 설치합니다.
 3. 앱을 열면 게이트웨이 주소가 `http://172.30.1.75:8701`로 채워져 있습니다. 다르면 고친 뒤 **주소 저장 후 다시 확인**을 누릅니다.
 4. **등록 요청**을 누르고, 맥의 웹 지그(127.0.0.1:8700) 상단에 뜬 번호가 앱과 같은지 확인한 뒤 **승인**합니다.

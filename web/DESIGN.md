@@ -1,8 +1,8 @@
 # Existing Zigmini web UI contract
 
 ## 1. Scope
-Preserve the current chat UI. This change adds memo image controls and web
-presence reporting; it is not a redesign.
+Preserve the current chat UI, memo image controls and web presence reporting.
+Import the previously accepted confirmation inbox without redesigning it.
 
 ## 2. Tokens
 Use the existing `style.css` variables: `--bg-chat`, `--bg-card`, `--bg-input`,
@@ -26,6 +26,9 @@ The image section has an add button, a 0/2 through 2/2 count, up to two
 previews, and an explicit remove button per preview. Adding/saving disables
 conflicting image actions. A third image is rejected with a visible reason.
 Error text uses a live status region; retained images remain visible on failure.
+The accepted inbox retains its header badge, independently scrolling panel,
+decision revision and delivery states, keyboard focus containment and
+responsive full-width phone layout. Memo and inbox controls coexist.
 
 ## 6. Motion and interaction
 Existing Zig liveness motion is unchanged: connected idle cycle 2000ms,

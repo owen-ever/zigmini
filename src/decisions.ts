@@ -1,0 +1,495 @@
+import { isDeepStrictEqual } from "node:util";
+import type { OmoEvent } from "./omo/client.ts";
+import type { ActionAnswerData, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
+import { DecisionStoreError, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
+
+export interface DecisionOwner {
+	readonly conv: string;
+	readonly scope: string;
+	readonly sessionPath: string;
+}
+
+export interface DecisionObservation {
+	readonly actionId: string;
+	readonly sourceRequestId: string;
+	readonly method: Exclude<DecisionMethod, "unknown">;
+	readonly permission: boolean;
+	readonly required?: boolean;
+	readonly payload: Record<string, unknown>;
+	readonly deadlineAt: number | null;
+}
+
+export interface DecisionPorts {
+	/** A positive current-owner/pending-request observation, not the database live flag. */
+	liveBinding(decision: Decision): DecisionSubmission["liveBinding"];
+	/** Sends only the answer already committed on this decision. Never claims receipt. */
+	sendLive(decision: Decision): boolean;
+	dispatchWork(workId: string): Promise<void>;
+	dispatchMain(input: StoredEvent): Promise<void>;
+	/** Reads existing owning-session evidence. Must not replay an uncertain command. */
+	reconcile(decision: Decision): Promise<void>;
+}
+
+export interface DecisionServiceOptions {
+	readonly receiptTimeoutMs?: number;
+	readonly onHistory?: (event: StoredEvent) => void;
+	readonly onError?: (error: unknown) => void;
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function unresolved(decision: Decision): boolean {
+	return decision.status !== "closed" && decision.status !== "delivered";
+}
+
+/** Validate the discriminant before method-specific validation in Store's transaction. */
+export function parseDecisionAnswer(value: unknown): DecisionAnswerRequest {
+	if (!record(value) || !Number.isSafeInteger(value.expectedRevision) ||
+		typeof value.expectedRevision !== "number" || value.expectedRevision < 1 ||
+		typeof value.submissionId !== "string" ||
+		!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.submissionId)) {
+		throw new DecisionStoreError("invalid_decision_answer");
+	}
+	const common = { expectedRevision: value.expectedRevision, submissionId: value.submissionId };
+	if (value.mode === "recheck" || value.mode === "request_permission") {
+		if (Object.keys(value).some((key) => !["expectedRevision", "submissionId", "mode"].includes(key))) {
+			throw new DecisionStoreError("invalid_decision_answer");
+		}
+		return { ...common, mode: value.mode };
+	}
+	if ((value.mode !== "answer" && value.mode !== "resume") || !record(value.response) ||
+		Object.keys(value).some((key) => !["expectedRevision", "submissionId", "mode", "response"].includes(key))) {
+		throw new DecisionStoreError("invalid_decision_answer");
+	}
+	const response = value.response;
+	if (response.cancelled === true) {
+		if (value.mode !== "answer" || Object.keys(response).length !== 1) throw new DecisionStoreError("invalid_decision_answer");
+		return { ...common, mode: "answer", response: { cancelled: true } };
+	}
+	if (typeof response.value === "string" && Object.keys(response).length === 1) {
+		return { ...common, mode: value.mode, response: { value: response.value } };
+	}
+	if (typeof response.confirmed === "boolean" && Object.keys(response).length === 1) {
+		return { ...common, mode: value.mode, response: { confirmed: response.confirmed } };
+	}
+	if (record(response.answers) &&
+		Object.keys(response).every((key) => key === "answers" || key === "comment") &&
+		(response.comment === undefined || typeof response.comment === "string")) {
+		const answers: Record<string, { selected: string[]; text?: string }> = {};
+		for (const [id, answer] of Object.entries(response.answers)) {
+			if (!record(answer) || !Array.isArray(answer.selected) ||
+				!answer.selected.every((item): item is string => typeof item === "string") ||
+				Object.keys(answer).some((key) => key !== "selected" && key !== "text") ||
+				(answer.text !== undefined && typeof answer.text !== "string")) {
+				throw new DecisionStoreError("invalid_decision_answer");
+			}
+			answers[id] = { selected: [...answer.selected], ...(typeof answer.text === "string" ? { text: answer.text } : {}) };
+		}
+		return {
+			...common, mode: value.mode,
+			response: { answers, ...(typeof response.comment === "string" ? { comment: response.comment } : {}) },
+		};
+	}
+	throw new DecisionStoreError("invalid_decision_answer");
+}
+
+/**
+ * Shared HTTP/legacy-card service. Store owns claims and replacements; Hub is
+ * the only main-input writer. Timers are receipt/deadline bounds, not a scheduler.
+ */
+export class DecisionService {
+	private readonly known = new Map<string, Decision>();
+	private readonly alarms = new Map<string, { at: number; timer: ReturnType<typeof setTimeout> }>();
+	private stopped = false;
+	private refreshing = false;
+	private readonly receiptMs: number;
+
+	constructor(
+		private readonly store: Store,
+		private readonly ports: DecisionPorts,
+		private readonly publish: (data: DecisionUpdatedData) => void,
+		private readonly options: DecisionServiceOptions = {},
+	) {
+		this.receiptMs = options.receiptTimeoutMs ?? 30_000;
+		for (const decision of store.allDecisions()) this.known.set(decision.id, decision);
+		this.refresh();
+	}
+
+	private error(error: unknown): void {
+		if (this.options.onError) this.options.onError(error);
+		else console.error("decision routing:", error);
+	}
+
+	private required(id: string): Decision {
+		const decision = this.store.getDecision(id);
+		if (!decision) throw new DecisionStoreError("decision_not_found");
+		return decision;
+	}
+
+	info(decision: Decision): DecisionInfo {
+		const work = decision.workId === null ? null : this.store.getWork(decision.workId);
+		let allowedActions: DecisionInfo["allowedActions"] = [];
+		if (unresolved(decision) && !["completed", "failed", "cancelled"].includes(work?.status ?? "") &&
+			decision.status !== "submitted") {
+			const context = this.store.decisionContextReason(decision);
+			if (context || decision.submissionId !== null || decision.bindingState === "unknown") {
+				allowedActions = ["recheck"];
+			} else if (decision.bindingState === "live") {
+				allowedActions = ["answer"];
+			} else if (decision.permission) {
+				allowedActions = ["request_permission", "recheck"];
+			} else if (decision.bindingState === "expired" ||
+				(decision.bindingState === "closed" && decision.reason === "report_only")) {
+				allowedActions = ["resume", "recheck"];
+			} else {
+				allowedActions = ["recheck"];
+			}
+		}
+		return {
+			...decision,
+			work: work ? { id: work.id, title: work.title, status: work.status, statusReason: work.statusReason } : null,
+			allowedActions,
+		};
+	}
+
+	list(options: { limit?: number; cursor?: string } = {}): DecisionsPageData {
+		this.refresh();
+		const page = this.store.listDecisions(options);
+		return { ...page, decisions: page.decisions.map((decision) => this.info(decision)) };
+	}
+
+	get(id: string): DecisionInfo {
+		this.refresh();
+		return this.info(this.required(id));
+	}
+
+	answer(id: string, input: unknown): DecisionInfo {
+		const request = parseDecisionAnswer(input);
+		this.refresh();
+		const before = this.required(id);
+		let claim;
+		try {
+			claim = this.store.claimDecision(id, request, this.ports.liveBinding(before));
+		} finally {
+			this.refresh();
+		}
+		if (!claim.fresh) return this.info(this.required(id));
+		const decision = claim.decision;
+		const operation = claim.operation;
+		if ((request.mode === "answer" || request.mode === "resume") && decision.answerRoute === "live_response") {
+			try {
+				if (!this.ports.sendLive(decision)) this.review(id, "receipt_unknown");
+			} catch (error) {
+				this.error(error);
+				this.review(id, "receipt_unknown");
+			}
+		} else if (operation?.data.mainInputSeq !== null && operation?.data.mainInputSeq !== undefined) {
+			const inputEvent = this.store.getEvent(operation.data.mainInputSeq);
+			if (!inputEvent) throw new Error("decision_main_intent_missing");
+			this.dispatch(id, () => this.ports.dispatchMain(inputEvent));
+		} else if (operation?.data.commandId && decision.workId) {
+			this.dispatch(id, () => this.ports.dispatchWork(decision.workId!));
+		}
+		this.refresh();
+		return this.info(this.required(id));
+	}
+
+	private dispatch(id: string, send: () => Promise<void>): void {
+		void send().catch((error: unknown) => {
+			this.error(error);
+			if (!this.stopped) this.review(id, "receipt_unknown");
+		}).finally(() => {
+			if (!this.stopped) this.refresh();
+		});
+	}
+
+	/** The Hub may supply the unambiguous currently owned decision for a raw legacy alias. */
+	answerAction(data: ActionAnswerData, conv?: string, decisionId?: string): boolean {
+		if (!record(data) || typeof data.actionId !== "string" ||
+			Object.keys(data).some((key) => !["actionId", "expectedRevision", "submissionId", "value", "confirmed", "cancel", "answers", "comment"].includes(key))) {
+			throw new DecisionStoreError("invalid_decision_answer");
+		}
+		this.refresh();
+		const candidates = decisionId ? [this.required(decisionId)] : this.store.allDecisions().filter((decision) =>
+			decision.legacyActionId === data.actionId || `${decision.scope}::${decision.sourceRequestId}` === data.actionId);
+		const decision = candidates.length === 1 ? candidates[0] : undefined;
+		if (!decision || (conv !== undefined && decision.ownerConv !== conv)) return false;
+		const supplied = data.expectedRevision !== undefined || data.submissionId !== undefined;
+		if (supplied && (data.expectedRevision === undefined || data.submissionId === undefined)) {
+			throw new DecisionStoreError("invalid_decision_answer", decision);
+		}
+		if (!supplied && (decision.bindingState !== "live" || !this.ports.liveBinding(decision))) return false;
+		const response: Record<string, unknown> = {};
+		if (data.cancel !== undefined) {
+			if (typeof data.cancel !== "boolean") throw new DecisionStoreError("invalid_decision_answer", decision);
+			if (data.cancel) response.cancelled = true;
+		}
+		for (const key of ["value", "confirmed", "answers", "comment"] as const) {
+			if (data[key] !== undefined) response[key] = data[key];
+		}
+		this.answer(decision.id, {
+			expectedRevision: data.expectedRevision ?? decision.revision,
+			submissionId: data.submissionId ?? crypto.randomUUID(),
+			mode: "answer", response,
+		});
+		return true;
+	}
+
+	observe(owner: DecisionOwner, observation: DecisionObservation): Decision | null {
+		if (this.stopped) return null;
+		const source = { scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: observation.sourceRequestId };
+		let decision = this.store.getDecisionBySource(source);
+		const workId = owner.scope.startsWith("work:") ? owner.scope.slice("work:".length) : null;
+		const sourceEventSeq = decision && record(decision.payload) && typeof decision.payload.sourceEventSeq === "number"
+			? decision.payload.sourceEventSeq : this.store.lastSeq(owner.conv, "message.user");
+		const payload: Record<string, unknown> = { ...observation.payload, ...(workId === null ? { sourceEventSeq } : {}) };
+		const bindingState = observation.permission && record(payload.nativePermission) &&
+			!this.store.hasNativePermissionAsked(owner.scope, owner.sessionPath, payload.nativePermission) ? "unknown" : "live";
+		if (!decision) {
+			decision = this.store.createDecision({
+				...source, ownerConv: owner.conv, workId,
+				sourceCommandSeq: workId === null ? null : this.store.getWork(workId)?.latestCommandSeq ?? null,
+				legacyActionId: observation.actionId, method: observation.method,
+				permission: observation.permission, required: observation.required,
+				payload, bindingState, deadlineAt: observation.deadlineAt,
+			});
+		} else if (unresolved(decision)) {
+			if (!isDeepStrictEqual(decision.payload, payload)) {
+				if (decision.submissionId === null && decision.status !== "submitted") {
+					decision = this.store.reviseDecision(decision.id, decision.revision, { payload, required: observation.required });
+				} else {
+					this.review(decision.id, "source_changed");
+					decision = this.required(decision.id);
+				}
+			}
+			if (decision.bindingState !== bindingState || decision.deadlineAt !== observation.deadlineAt) {
+				decision = this.store.setDecisionBinding(decision.id, decision.revision, {
+					state: bindingState, reason: "pending_observed", deadlineAt: observation.deadlineAt,
+				});
+			}
+		}
+		this.refresh();
+		return this.required(decision.id);
+	}
+
+	nativePermissionEvidence(owner: DecisionOwner, kind: "asked" | "replied", value: unknown): void {
+		if (this.stopped) return;
+		this.store.recordNativePermissionEvidence(owner, kind, value);
+		if (kind === "asked") {
+			for (const decision of this.store.allDecisions(owner.scope)) {
+				if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== "unknown" ||
+					!unresolved(decision) || !record(decision.payload) ||
+					!this.store.hasNativePermissionAsked(owner.scope, owner.sessionPath, decision.payload.nativePermission) ||
+					!this.ports.liveBinding(decision)) continue;
+				this.store.setDecisionBinding(decision.id, decision.revision, { state: "live", reason: "native_pending_observed" });
+			}
+		}
+		this.refresh();
+	}
+
+	/** Only an owning source/request answered event with the persisted full answer is receipt. */
+	questionResolved(owner: DecisionOwner, event: OmoEvent): void {
+		if (this.stopped || typeof event.id !== "string") return;
+		let decision = this.store.getDecisionBySource({
+			scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: event.id,
+		});
+		if (!decision || !unresolved(decision)) return;
+		const answer = decision.answer;
+		const receiptOutcome = event.outcome === "answered" ||
+			(event.outcome === "comment-submitted" && record(answer) && typeof answer.comment === "string" && answer.comment.length > 0);
+		const received = decision.method === "question" && decision.answerRoute === "live_response" &&
+			decision.submissionId !== null && record(answer) && record(answer.answers) && receiptOutcome &&
+			isDeepStrictEqual(event.answers, answer.answers) && (event.comment ?? "") === (answer.comment ?? "") &&
+			Array.isArray(event.unanswered) && event.unanswered.length === 0;
+		decision = this.store.setDecisionBinding(decision.id, decision.revision, {
+			state: event.outcome === "timed_out" ? "expired" : "closed",
+			reason: event.outcome === "timed_out" ? "timeout" : "engine_wait_closed",
+		});
+		if (received) {
+			this.store.transitionDecision(decision.id, decision.revision, { status: "delivered", reason: "question_receipt" });
+		} else if (decision.submissionId !== null) {
+			this.review(decision.id, record(answer) && answer.cancelled === true ? "user_deferred" : "receipt_unknown");
+		} else if (event.outcome !== "timed_out") {
+			this.review(decision.id, "engine_wait_closed");
+		}
+		this.refresh();
+	}
+
+	dialogEnded(owner: DecisionOwner, requestId: string, by: "user" | "timeout" | "cancelled"): void {
+		if (this.stopped || by === "user") return; // A gateway write is not a native or tool receipt.
+		const decision = this.store.getDecisionBySource({
+			scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: requestId,
+		});
+		if (!decision || !unresolved(decision)) return;
+		this.store.setDecisionBinding(decision.id, decision.revision, {
+			state: by === "timeout" ? "expired" : "unknown",
+			reason: by === "timeout" ? "timeout" : "engine_wait_cancelled",
+		});
+		if (decision.submissionId !== null) this.review(decision.id, "receipt_unknown");
+		this.refresh();
+	}
+
+	syncQuestions(owner: DecisionOwner, ids: ReadonlySet<string>): void {
+		if (this.stopped) return;
+		for (const decision of this.store.allDecisions(owner.scope)) {
+			if (decision.sourceSessionPath !== owner.sessionPath || decision.method !== "question" ||
+				decision.bindingState !== "live" || !unresolved(decision) || ids.has(decision.sourceRequestId)) continue;
+			this.store.setDecisionBinding(decision.id, decision.revision, { state: "unknown", reason: "request_missing" });
+		}
+		this.refresh();
+	}
+
+	release(owner: DecisionOwner): void {
+		if (this.stopped) return;
+		for (const decision of this.store.allDecisions(owner.scope)) {
+			if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== "live" || !unresolved(decision)) continue;
+			this.store.setDecisionBinding(decision.id, decision.revision, { state: "unknown", reason: "owner_disconnected" });
+		}
+		this.refresh();
+	}
+
+	private review(id: string, reason: string): void {
+		const decision = this.required(id);
+		if (!unresolved(decision) || (decision.status === "needs_review" && decision.reason === reason)) return;
+		this.store.transitionDecision(id, decision.revision, { status: "needs_review", reason });
+	}
+
+	settled(scope: string): void {
+		this.refresh(scope);
+	}
+
+	refresh(settledScope?: string): void {
+		if (this.stopped || this.refreshing) return;
+		this.refreshing = true;
+		try {
+			this.store.reconcileDecisionReceipts();
+			const now = Date.now();
+			for (let decision of this.store.allDecisions()) {
+				if (!unresolved(decision)) continue;
+				const context = this.store.decisionContextReason(decision);
+				if (context === "work_failed" || context === "work_cancelled") {
+					this.store.transitionDecision(decision.id, decision.revision, { status: "closed", reason: context });
+					continue;
+				}
+				if (context && decision.status !== "submitted" &&
+					!(decision.status === "needs_review" && decision.reason === context)) {
+					this.review(decision.id, context);
+					decision = this.required(decision.id);
+				}
+				if (decision.bindingState === "live" && decision.deadlineAt !== null && decision.deadlineAt <= now) {
+					decision = this.store.setDecisionBinding(decision.id, decision.revision, { state: "expired", reason: "timeout" });
+				}
+				if (decision.status === "submitted") {
+					const operation = this.store.latestDecisionOperation(decision.id);
+					const started = Date.parse(operation?.ts ?? decision.updatedAt);
+					const control = operation && ["recheck", "request_permission"].includes(operation.data.request.mode);
+					if (control && settledScope === operation.data.targetScope && this.store.decisionOperationReceived(operation)) {
+						this.review(decision.id, "recheck_incomplete");
+					} else if (now >= started + this.receiptMs ||
+						(settledScope === decision.scope && decision.answerRoute === "live_response")) {
+						this.review(decision.id, control ? "recheck_incomplete" : "receipt_unknown");
+					}
+				}
+			}
+			const all = this.store.allDecisions();
+			for (const decision of all) {
+				const previous = this.known.get(decision.id);
+				this.known.set(decision.id, decision);
+				if (!previous || previous.revision < decision.revision) {
+					if (previous && previous.status !== decision.status && !unresolved(decision)) {
+						const answer = record(decision.answer) ? decision.answer : {};
+						const event = this.store.appendEvent(decision.ownerConv, "action.resolved", {
+							actionId: decision.legacyActionId ?? `${decision.scope}::${decision.sourceRequestId}`,
+							decisionId: decision.id, receiptConfirmed: decision.status === "delivered",
+							by: decision.status === "delivered" ? "user" : "cancelled",
+							answer: decision.status === "closed"
+								? { kind: "cancel", reason: decision.reason, supersededBy: decision.supersededBy }
+								: { ...answer, kind: decision.method === "question" ? "question" : decision.method === "confirm" ? "confirm" : "value" },
+						});
+						this.options.onHistory?.(event);
+					}
+					this.publish({ decision: this.info(decision), counters: this.store.decisionCounters() });
+				}
+				const times: number[] = [];
+				if (unresolved(decision) && decision.bindingState === "live" && decision.deadlineAt !== null) times.push(decision.deadlineAt);
+				if (decision.status === "submitted") {
+					const operation = this.store.latestDecisionOperation(decision.id);
+					times.push(Date.parse(operation?.ts ?? decision.updatedAt) + this.receiptMs);
+				}
+				const at = times.length ? Math.min(...times) : null;
+				const alarm = this.alarms.get(decision.id);
+				if (alarm && alarm.at !== at) {
+					clearTimeout(alarm.timer);
+					this.alarms.delete(decision.id);
+				}
+				if (at !== null && !this.alarms.has(decision.id)) {
+					const timer = setTimeout(() => {
+						this.alarms.delete(decision.id);
+						this.refresh();
+					}, Math.max(0, at - Date.now()));
+					timer.unref();
+					this.alarms.set(decision.id, { at, timer });
+				}
+			}
+		} finally {
+			this.refreshing = false;
+		}
+	}
+
+	async handleHttp(req: Request): Promise<Response> {
+		const url = new URL(req.url);
+		try {
+			if (url.pathname === "/api/decisions") {
+				if (req.method !== "GET") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+				const rawLimit = url.searchParams.get("limit");
+				return Response.json(this.list({
+					...(rawLimit === null ? {} : { limit: Number(rawLimit) }),
+					...(url.searchParams.has("cursor") ? { cursor: url.searchParams.get("cursor")! } : {}),
+				}));
+			}
+			const route = /^\/api\/decisions\/([^/]+)(\/answer)?$/.exec(url.pathname);
+			if (!route?.[1]) return Response.json({ error: "not_found" }, { status: 404 });
+			const id = decodeURIComponent(route[1]);
+			if (route[2] && req.method === "POST") {
+				return Response.json(this.answer(id, await req.json().catch(() => null)));
+			}
+			if (!route[2] && req.method === "GET") {
+				const decision = this.required(id);
+				if (unresolved(decision)) {
+					let timer: ReturnType<typeof setTimeout> | undefined;
+					try {
+						await Promise.race([
+							this.ports.reconcile(decision),
+							new Promise<never>((_, reject) => {
+								timer = setTimeout(() => reject(new Error("decision_reconciliation_timeout")), this.receiptMs);
+							}),
+						]);
+					} catch (error) {
+						this.error(error);
+						if (this.required(id).status === "submitted") this.review(id, "receipt_unknown");
+					} finally {
+						clearTimeout(timer);
+					}
+				}
+				return Response.json(this.get(id));
+			}
+			return Response.json({ error: "method_not_allowed" }, { status: 405 });
+		} catch (error) {
+			if (error instanceof DecisionStoreError) {
+				return Response.json({
+					error: error.code, decision: error.decision ? this.info(error.decision) : null,
+				}, { status: error.code === "decision_not_found" ? 404 : error.code.startsWith("invalid_") ? 400 : 409 });
+			}
+			if (error instanceof URIError) return Response.json({ error: "invalid_decision" }, { status: 400 });
+			this.error(error);
+			return Response.json({ error: "decision_unavailable" }, { status: 503 });
+		}
+	}
+
+	stop(): void {
+		this.stopped = true;
+		for (const alarm of this.alarms.values()) clearTimeout(alarm.timer);
+		this.alarms.clear();
+	}
+}
