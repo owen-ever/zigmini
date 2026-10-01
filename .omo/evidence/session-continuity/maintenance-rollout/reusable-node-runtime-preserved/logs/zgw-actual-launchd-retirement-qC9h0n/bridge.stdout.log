@@ -1,0 +1,2 @@
+omo bridge: using redacted/.zigmini-gateway/omo/5.0.1/node_modules/.bin/omo
+omo bridge: ws://127.0.0.1:50725 -> /private/tmp/zgw-actual-launchd-retirement-qC9h0n/run/omo-rpc.sock (agent dir /private/tmp/zgw-actual-launchd-retirement-qC9h0n/agent)

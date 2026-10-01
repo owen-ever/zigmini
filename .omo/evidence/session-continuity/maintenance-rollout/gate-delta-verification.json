@@ -1,0 +1,116 @@
+{
+  "checks": [
+    {
+      "command": [
+        "node_modules/.bin/tsc",
+        "-p",
+        "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/test/runtime/continuity-cutover/tsconfig.json"
+      ],
+      "code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "command": [
+        "/opt/homebrew/bin/bun",
+        "test",
+        "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/test/runtime/continuity-cutover",
+        "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/.omo/evidence/session-continuity/maintenance-rollout/cutover.test.ts",
+        "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/.omo/evidence/session-continuity/maintenance-rollout/process-exit.test.ts",
+        "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/.omo/evidence/session-continuity/maintenance-rollout/bridge-owner.test.ts",
+        "./test/unit/startup-deploy.test.ts"
+      ],
+      "code": 0,
+      "stdout": "bun test v1.4.2 (744846f84)\n",
+      "stderr": "\ntest/runtime/continuity-cutover/fixture_config.test.ts:\n(pass) selects the configured native binary and resolves manifest-relative paths [0.68ms]\n(pass) rejects unsupported native runtimes before executing them [0.30ms]\n(pass) rejects incomplete source pins rather than blessing new source bytes [0.28ms]\n(pass) the default manifest matches the production cutover runtime selection [27.38ms]\n\ntest/runtime/continuity-cutover/actual_fake_provider.test.ts:\n(pass) routes ACTUAL_SETUP when native appends user context after the fixture command [1.95ms]\n(pass) routes ACTUAL_CONTINUATION fixture-42 when native appends user context after the fixture command [0.82ms]\n\ntest/runtime/continuity-cutover/run.test.ts:\n(pass) parses an explicit case and resolves caller-owned paths [0.12ms]\n(pass) refuses to reuse an existing report directory [0.32ms]\n(pass) removes only an exact registered fixture job [0.04ms]\n(pass) refuses a registered label outside the fixture namespace [0.04ms]\n(pass) does not interpret a failed launchd inspection as an absent service\ncontinuity cutover suite requires macOS GUI launchd\n(pass) rejects a non-macOS platform before creating output [0.22ms]\n\ntest/runtime/continuity-cutover/actual_events.test.ts:\n(pass) a settled path timeout releases the real watcher and lets its process exit [13.90ms]\n(pass) an exit observer that fails before readiness is joined and cancels its path watch [180.90ms]\n\n.omo/evidence/session-continuity/maintenance-rollout/cutover.test.ts:\n(pass) requires the effective operator to preserve descendants after its own exit [0.20ms]\n(pass) legacy bootstrap requires the advertised native drain contract [0.04ms]\n(pass) plan approval tolerates only transient history and Goal accounting changes [0.14ms]\n(pass) holds when native work or incomplete state exists: {\"isStreaming\":true} [0.03ms]\n(pass) holds when native work or incomplete state exists: {\"isCompacting\":true}\n(pass) holds when native work or incomplete state exists: {\"isBashRunning\":true}\n(pass) holds when native work or incomplete state exists: {\"pendingMessageCount\":1}\n(pass) holds when native work or incomplete state exists: {\"retryAttempt\":1}\n(pass) holds when native work or incomplete state exists: {\"pendingQuestions\":[{}]} [0.02ms]\n(pass) holds when native work or incomplete state exists: {\"steering\":[\"input\"]}\n(pass) holds when native work or incomplete state exists: {\"followUp\":[\"input\"]}\n(pass) holds when native work or incomplete state exists: {\"ordered\":[{}]}\n(pass) holds when native work or incomplete state exists: {}\n(pass) accepts complete idle state without treating it as wake proof [0.01ms]\n(pass) holds when full wake ownership is missing or positive: \n(pass) holds when full wake ownership is missing or positive: null\n(pass) holds when full wake ownership is missing or positive: {}\n(pass) holds when full wake ownership is missing or positive: {\"status\":\"ready\",\"reason\":null}\n(pass) holds when full wake ownership is missing or positive: {\"status\":\"unknown\",\"reason\":\"native_wake_ownership\"}\n(pass) holds when full wake ownership is missing or positive: {\"status\":\"unknown\",\"reason\":\"task_registry_uninitialized\"}\n(pass) holds when full wake ownership is missing or positive: {\"status\":\"unknown\",\"reason\":\"native_compaction\"}\n(pass) accepts only the exact unfinished-Goal bootstrap refusal\n(pass) uses durable UUID rather than a process-local routing handle [0.01ms]\n(pass) rejects the former parent even when a paused Goal and restored todo still exist [0.01ms]\n(pass) rejects another parent or worker even when target is idle\n(pass) requires attachment removal after stopping the old gateway\n(pass) takes project ownership from labels rather than worktree name [0.04ms]\n(pass) rejects a second Compose project sharing the database\n(pass) rejects a container with an unproved database mount\n(pass) allows new routing handle but preserves the complete history prefix [0.12ms]\n(pass) holds changed Goal bytes even when parsed Goal data is identical [0.02ms]\n(pass) rejects protected goal mutation [0.02ms]\n(pass) rejects protected todo mutation [0.01ms]\n(pass) rejects protected history mutation [0.06ms]\n(pass) rejects protected bytes mutation [0.02ms]\n(pass) rejects protected model mutation [0.03ms]\n(pass) rejects protected thinking mutation [0.01ms]\n(pass) rejects protected compaction mutation [0.01ms]\n(pass) does not let malformed latest todo erase the preserved todo [0.01ms]\n(pass) preserves durable todo when native appends a derived tool display result\n(pass) holds an unresolved tool call even when native streaming stopped [0.04ms]\n(pass) repoints the checker only to guarded nightly with exact project and schedule [0.02ms]\n(pass) execute cannot start from a tool-owned process [0.13ms]\n(pass) unknown modes never silently fall through into execution\n(pass) waits for gateway settlement after native idle instead of rejecting busy [1.62ms]\n(pass) public resume is sent once and a repeated call cannot replay it [1.35ms]\n(pass) lost resume response retains uncertainty and prevents another dispatch [1.04ms]\n\n.omo/evidence/session-continuity/maintenance-rollout/process-exit.test.ts:\n(pass) reports native and bridge execution exit after subscribing to their exact identities [62.69ms]\n(pass) rejects abnormal native exit rather than authorizing bridge retirement [47.16ms]\n(pass) rejects a changed process identity before announcing observation readiness [36.17ms]\n\n.omo/evidence/session-continuity/maintenance-rollout/bridge-owner.test.ts:\n(pass) binds the Submitted restart owner and its lifecycle configuration to the bridge PID [0.24ms]\n(pass) rejects an unproved bridge service owner: gui/501/ [0.03ms]\n(pass) rejects an unproved bridge service owner: type = Submitted\n(pass) rejects an unproved bridge service owner: state = running\n(pass) rejects an unproved bridge service owner: pid = 12345\n(pass) rejects an unproved bridge service owner: keepalive | inferred program\n(pass) rejects an unproved bridge service owner: HOME=redacted\n(pass) rejects an unproved bridge service owner: redacted/Developer/zigmini-gateway/host/omo-bridge/bridge.ts\n(pass) rejects an unproved bridge service owner: exit timeout = 5 [0.01ms]\n(pass) retains process-group and timeout changes in the reviewed owner record [0.03ms]\n\ntest/unit/startup-deploy.test.ts:\n(pass) service startup uses the deployment gate rather than direct compose mutation [1217.62ms]\n(pass) service startup propagates a failed deployment gate [334.41ms]\n\n 76 pass\n 0 fail\n 132 expect() calls\nRan 76 tests across 8 files. [1.95s]\n"
+    }
+  ],
+  "builds": [
+    {
+      "target": "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/.omo/evidence/session-continuity/maintenance-rollout/cutover.ts",
+      "code": 0,
+      "bytes": 55529,
+      "sha256": "26f254f28ef124ac8bef0b20b52e6c76679dae75857aa6e836dc0f9e46f166b1",
+      "stderr": ""
+    },
+    {
+      "target": "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/test/runtime/continuity-cutover/run.ts",
+      "code": 0,
+      "bytes": 90647,
+      "sha256": "26748e300827f99a98292acd2ab62ee536ee79ca9e800f9b14bbbab091df79ce",
+      "stderr": ""
+    }
+  ],
+  "actualSuite": {
+    "code": 0,
+    "stdout": "continuity suite passed: redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/.omo/evidence/session-continuity/maintenance-rollout/reusable-node-gate-delta\n",
+    "stderr": "",
+    "output": "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/.omo/evidence/session-continuity/maintenance-rollout/reusable-node-gate-delta"
+  },
+  "watcherRed": {
+    "code": 1,
+    "stdout": "bun test v1.4.2 (744846f84)\n",
+    "stderr": "\ntest/runtime/continuity-cutover/actual_events.test.ts:\n31 | \ttry {\n32 | \t\treturn await Promise.race([\n33 | \t\t\tpromise,\n34 | \t\t\tnew Promise<never>((_resolve, reject) => {\n35 | \t\t\t\ttimer = setTimeout(\n36 | \t\t\t\t\t() => reject(new ActualFixtureError(`${label} timed out after ${timeoutMs}ms`)),\n                       ^\nActualFixtureError: watcher child natural exit timed out after 2000ms\n      at <anonymous> (redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/test/runtime/continuity-cutover/actual_events.ts:36:19)\n(fail) a settled path timeout releases the real watcher and lets its process exit [2006.73ms]\n\n 0 pass\n 1 fail\nRan 1 test across 1 file. [2.01s]\n"
+  },
+  "runtimeCorrection": "runtime-selection-verification.json",
+  "sourceSha256": {
+    ".omo/evidence/session-continuity/maintenance-rollout/cutover.ts": "07a04a990b86c58c1cf9cd331d21880dc9cea57622836bd750642042d8276d67",
+    ".omo/evidence/session-continuity/maintenance-rollout/cutover.test.ts": "2f77bf9315d8e86270659953bf8f2c6165bf56b8ffb10d2ac662eef672d94d77",
+    ".omo/evidence/session-continuity/maintenance-rollout/cutover.tsconfig.json": "d6fc7be429b225975587a8713f76429ac0950c9f32f2d9020011b9dfbe93b5af",
+    ".omo/evidence/session-continuity/maintenance-rollout/CUTOVER.md": "d9fee65a2e92fb7b4d90e581539217a25303121184158244968d42a1da7a135f",
+    ".omo/evidence/session-continuity/maintenance-rollout/bridge-owner.ts": "bbf3ebd0cb7ca74765ca9ea243d7482f069457494db9b184996b6712e3d79a12",
+    ".omo/evidence/session-continuity/maintenance-rollout/bridge-owner.test.ts": "9c89a220b4165f3fe0e9d0c66c22ca6fb94bd0d64371507d7291dbd4590fdbf5",
+    ".omo/evidence/session-continuity/maintenance-rollout/process-exit.ts": "c4bad338e129932c8c8708f091bbf8aa6de74d133f0aeb40e0271bbdcfea01db",
+    ".omo/evidence/session-continuity/maintenance-rollout/process-exit.py": "11499fbe86984c90dad1ecc844919c96c7c26bd45f08bcd785435c73b041db26",
+    ".omo/evidence/session-continuity/maintenance-rollout/process-exit.test.ts": "306ac6863f0ce95a5c492992262f678fe6982f599b6ab487a926c28e6103f7c4",
+    ".omo/evidence/session-continuity/maintenance-rollout/local-repair-verification.md": "16b502506c178196c6d3c04eb790475f3c26b8db7b5b2b8eb4fbb9b1fd8210f5",
+    "test/runtime/continuity-cutover/actual_client.ts": "0ddbd717c10f14205b15101de69943e6b39ebf3393e138135203c468c638b024",
+    "test/runtime/continuity-cutover/fixture.json": "9c9f3e71b242e56e4a9ac1e4f23a3ae1dc5910d3995b26ed1fd4335ef15ad2e2",
+    "test/runtime/continuity-cutover/suite_cleanup.ts": "cb0d75805e2e21dd71e6c1fe368a13fd90338254f68d634a7fed233f7bf46806",
+    "test/runtime/continuity-cutover/suite_types.ts": "c629e681e63cd744c547f4f1115407a596986aaad63fa0e349f5314d8f8040b3",
+    "test/runtime/continuity-cutover/suite_report.ts": "a2ddda99d023926e65c57811f38fc1b36425a1a64b8de18a4f139fb65c583121",
+    "test/runtime/continuity-cutover/actual_events.ts": "6b8988432e062d05938fed6e1b581fc404a395d9de7b4a88edfe71c823d67f41",
+    "test/runtime/continuity-cutover/actual_state.ts": "e30470ef05b07e9c07eaf081becfccf8b2fad230933d894ed6c539da32607cca",
+    "test/runtime/continuity-cutover/fixture_config.test.ts": "9419442172c276283d9268e60618ee5e32980c05d830850908f780d73a3dbf10",
+    "test/runtime/continuity-cutover/actual_fake_provider.ts": "bb11677916a5952b1e0741cbda0c039ed094ba0d1dc50918554a960b83074233",
+    "test/runtime/continuity-cutover/actual_fake_provider.test.ts": "44d7beaac1b92b9db199c696588c97af5a1e4eedf910c266a8e8137718908aa5",
+    "test/runtime/continuity-cutover/actual_agent.ts": "fa2c27594b07001515c996bc91a05b82daae3f9dc25d376ef300cdddd57b4876",
+    "test/runtime/continuity-cutover/actual_cleanup.ts": "056a9cefd544acd467206d14d4d7bff4ecaeb7001ae99c81fbbf20fbfd9b5a3c",
+    "test/runtime/continuity-cutover/actual_runtime.ts": "8b1c9780ff101daa44ed0dafe8ab92f93001d692c1489d79de4de238ddfef49e",
+    "test/runtime/continuity-cutover/run.test.ts": "7fbc187146fd9d3a24333c86888c1d64e5ba9e077515fcf06450c715b283ae5a",
+    "test/runtime/continuity-cutover/README.md": "41c846eb2d45544845932e5c0103331817e05374767a36cfc6b49c09a2c783cb",
+    "test/runtime/continuity-cutover/actual_retirement.ts": "01df07b2059f47e2627999d8ffc44479a6980f637db1bebd2eab7a14bdf71975",
+    "test/runtime/continuity-cutover/fixture_config.ts": "aae99bebb1aa0f4bef2fc94e914820eff2d04794872c818e2c94cbc35b1f5c71",
+    "test/runtime/continuity-cutover/actual_events.test.ts": "d9293485552847af572069711c4241fffc2057a0b94c6834735dfd1025f520a5",
+    "test/runtime/continuity-cutover/actual_survival.ts": "5d42ba8fa819aaf82c5db62d364ad7b85e4c44086c6878a983eac40ee50fa1b3",
+    "test/runtime/continuity-cutover/actual_failure.ts": "0195804710e479d072a694aa1b316142e2cb7d23ad418ecd2fd0ff9fcc871c5b",
+    "test/runtime/continuity-cutover/suite_cli.ts": "2c3bf899e48f948a146e4b7610850e87e39574b4fd4259f183e71cf8fbbb9d36",
+    "test/runtime/continuity-cutover/fixture_registry.ts": "af0b63e8e8f39f31239b75e81c4fca45f76b05d9b0a21ae4d908e936abccf48e",
+    "test/runtime/continuity-cutover/actual_operator_fixture.ts": "0c9bd8af88df039f0233e21a1a6a536802621954ee334719aebf9a83d6758d30",
+    "test/runtime/continuity-cutover/actual_pins.ts": "9ee2b3361d546364c73801ab74ff4fad6a19597248bee9d7100c4de58c60c783",
+    "test/runtime/continuity-cutover/actual_wait_exit.py": "b063fdb10acde96bfc6af5f2ec6eddda06d0489cadb82b216e3ed918e12a61da",
+    "test/runtime/continuity-cutover/tsconfig.json": "f9eb15f67c40bc4d3b707db0dd0ee9558bdc2177767b5358aec01d93fc18b52e",
+    "test/runtime/continuity-cutover/actual_process.ts": "07e5e77aa7583a5cfbb0edf3b503a6b840ecbf4572fb98e5506025900ae652f6",
+    "test/runtime/continuity-cutover/actual_bridge_client.ts": "cbc4412bfeb863a5b918c671a1a2f9c172a2277604a5604ebc1ae1ce430694d8",
+    "test/runtime/continuity-cutover/actual_operator.ts": "4b22bf01d8328ff56976a3570831419449c7d92c8b0f78c356d75b9b3a3098d6",
+    "test/runtime/continuity-cutover/actual_log_watch.py": "50aaad92f8e63371472a97e59ae17ac0429f68b5e3d89bf4139d2911abf3c3cc",
+    "test/runtime/continuity-cutover/actual_environment.ts": "1c4e87f5d63e2e0986c4524aafd88951212662a0e31bdb673089f8caab5c36b0",
+    "test/runtime/continuity-cutover/actual_replacement.ts": "1b9cf0e271510ecb13e66f421e1443d893f424dfcddce7de0bab45d225ae6893",
+    "test/runtime/continuity-cutover/run.ts": "142d75e64bdfe0639dea9d56d51601b82ed6fb7aa8d414164b838b6ef4ee0296",
+    "test/runtime/continuity-cutover/legacy/model-control.ts": "7ca49e417284a4531f5cfa7092d1453118d39158be76d8d96e63fe3501def298",
+    "test/runtime/continuity-cutover/legacy/bridge.ts": "fe006ba853e81b51711fdafc879b64f143a0d469d98024a8ac251b21d7697993"
+  },
+  "cleanup": {
+    "fixtureRootsRemaining": 0,
+    "fixtureJobsRemaining": 0
+  },
+  "externalRecovery": {
+    "currentEvalAncestry": [
+      "42595 40959 /opt/homebrew/Cellar/python@3.14/3.14.3/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python",
+      "40959 36602 OmO",
+      "36602     1 /opt/homebrew/bin/bun"
+    ],
+    "independentRecoveryConfirmed": false
+  },
+  "postCaptureChange": "Only EOF whitespace and summary.md trailing-newline formatting changed after the actual matrix; lifecycle behavior is unchanged."
+}

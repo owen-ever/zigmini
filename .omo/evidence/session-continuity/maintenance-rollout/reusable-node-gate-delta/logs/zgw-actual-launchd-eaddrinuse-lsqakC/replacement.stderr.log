@@ -1,0 +1,20 @@
+senpi rpc host: child reaper unavailable under Node: children orphaned by a terminated worker thread stay as zombies until this host exits
+senpi rpc listening on unix:///private/tmp/zgw-actual-launchd-eaddrinuse-lsqakC/run/omo-rpc.sock
+448 |     fail(link, "gateway_upstream_backpressure");
+449 |     return;
+450 |   }
+451 |   link.out.push(chunk);
+452 |   link.outBytes += chunk.length;
+453 | var server = Bun.serve({
+                            ^
+error: Failed to start server. Is port 51580 in use?
+ syscall: "listen",
+   errno: 0,
+    code: "EADDRINUSE"
+
+      at /private/tmp/zgw-actual-launchd-eaddrinuse-lsqakC/replacement/bridge.build.js:453:23
+note: missing sourcemaps for /private/tmp/zgw-actual-launchd-eaddrinuse-lsqakC/replacement/bridge.build.js
+note: consider bundling with '--sourcemap' to get unminified traces
+
+Bun v1.4.2 (macOS arm64)
+senpi rpc host: draining for a generation handoff

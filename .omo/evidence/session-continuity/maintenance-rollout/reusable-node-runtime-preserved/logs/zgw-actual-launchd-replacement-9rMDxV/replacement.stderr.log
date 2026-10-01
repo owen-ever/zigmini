@@ -1,0 +1,6 @@
+senpi rpc host: child reaper unavailable under Node: children orphaned by a terminated worker thread stay as zombies until this host exits
+senpi rpc listening on unix:///private/tmp/zgw-actual-launchd-replacement-9rMDxV/run/omo-rpc.sock
+omo bridge: requester 6243c709-6847-483f-be22-45dd6b71cb7d lost: frontend_closed
+omo bridge: requester d6dd1e0c-5e8f-40e4-a91a-a009282752af lost: frontend_closed
+facts extractor quick category unavailable { cause: 'model_unavailable' }
+senpi rpc host: draining for a generation handoff

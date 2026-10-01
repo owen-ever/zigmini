@@ -1,0 +1,233 @@
+{
+  "startedAt": "2026-10-01T06:02:15.534Z",
+  "endedAt": "2026-10-01T06:02:55.389Z",
+  "status": "passed",
+  "interruptedBy": null,
+  "configPath": "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/test/runtime/continuity-cutover/fixture.json",
+  "outputPath": "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/.omo/evidence/session-continuity/maintenance-rollout/reusable-node-final",
+  "selectedCases": [
+    "retirement",
+    "eaddrinuse",
+    "replacement"
+  ],
+  "provenance": {
+    "actual": {
+      "bun": "/opt/homebrew/bin/bun",
+      "node": "redacted/.hermes/node/bin/node",
+      "bunVersion": "1.4.2",
+      "nodeVersion": "v26.9.0",
+      "nativeRuntime": "node",
+      "nativeExecutable": "redacted/.hermes/node/bin/node",
+      "nativeVersion": "v26.9.0",
+      "omo": "redacted/.zigmini-gateway/omo/5.0.1/node_modules/.bin/omo",
+      "omoVersion": "omo 5.0.1 (engine: senpi 2026.9.27)",
+      "legacyBridge": "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/test/runtime/continuity-cutover/legacy/bridge.ts",
+      "legacyModelControl": "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/test/runtime/continuity-cutover/legacy/model-control.ts",
+      "approvedBundle": "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/.omo/evidence/session-continuity/maintenance-rollout/bridge.build.js",
+      "replacementModelControl": "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/host/omo-bridge/model-control.ts",
+      "replacementContinuityControl": "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance/host/omo-bridge/continuity-control.ts",
+      "hashes": {
+        "legacyBridge": "fe006ba853e81b51711fdafc879b64f143a0d469d98024a8ac251b21d7697993",
+        "legacyModelControl": "7ca49e417284a4531f5cfa7092d1453118d39158be76d8d96e63fe3501def298",
+        "omo": "c3e26b5154fe283cf7d7e6d6e03a1ff7112467f3ef0094f89ea7a371523277fb",
+        "approvedBundle": "f2037e9e83e32d46920c85c965f37a212d8f16cdf66336f26567887559d14688",
+        "replacementModelControl": "0df64910b0be14499c8e618fd81473e6a1a19fe1bdc592f9f0ecbc5fba9c557e",
+        "replacementContinuityControl": "e3337ac45197e1573650b1d3b11790e52ff87e7cbc451a13f6a5a4d49147c255"
+      }
+    },
+    "fixturePath": "redacted/.hermes/node/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+  },
+  "cases": [
+    {
+      "case": "retirement",
+      "startedAt": "2026-10-01T06:02:15.540Z",
+      "endedAt": "2026-10-01T06:02:26.521Z",
+      "status": "passed",
+      "outcome": {
+        "scenario": "actual-retirement",
+        "sourceHashes": {
+          "legacyBridge": "fe006ba853e81b51711fdafc879b64f143a0d469d98024a8ac251b21d7697993",
+          "legacyModelControl": "7ca49e417284a4531f5cfa7092d1453118d39158be76d8d96e63fe3501def298",
+          "omo": "c3e26b5154fe283cf7d7e6d6e03a1ff7112467f3ef0094f89ea7a371523277fb",
+          "approvedBundle": "f2037e9e83e32d46920c85c965f37a212d8f16cdf66336f26567887559d14688",
+          "replacementModelControl": "0df64910b0be14499c8e618fd81473e6a1a19fe1bdc592f9f0ecbc5fba9c557e",
+          "replacementContinuityControl": "e3337ac45197e1573650b1d3b11790e52ff87e7cbc451a13f6a5a4d49147c255"
+        },
+        "nativeRuntime": "node v26.9.0",
+        "nativeExecutable": "redacted/.hermes/node/bin/node",
+        "oldBridgePid": 86633,
+        "oldNativePid": 86635,
+        "nativeDescendantPids": [
+          86635,
+          86645
+        ],
+        "nativeNoteExitBeforeContinue": true,
+        "ordering": "native NOTE_EXIT -> launchctl remove -> exact SIGTERM -> exact SIGCONT",
+        "legacyRespawned": false,
+        "sigkillRequired": false,
+        "bridgeRestartLogObserved": false,
+        "durableId": "2667521b-87db-4b4f-8367-ed0d1e1dcc4d",
+        "sessionSha256": "3e6d5b692be62d9f5795b913404426c1591bbd3133bfb1b0173e5d4ab3814799",
+        "goalSha256": "2832d714a1a85f4972b0f74965ca2e261beb9d487301605b2f134119c5bf25a7",
+        "todo": "{\"ask\":{\"capturedAt\":1790834544453,\"entryId\":\"3a489c50\",\"text\":\"ACTUAL_SETUP\"},\"phases\":[{\"name\":\"Tasks\",\"tasks\":[{\"content\":\"Preserve actual runtime continuity fixture\",\"status\":\"in_progress\"}]}],\"schema\":\"v2\"}",
+        "model": "{\"api\":\"openai-completions\",\"baseUrl\":\"http://127.0.0.1:49760/v1\",\"contextWindow\":128000,\"cost\":{\"cacheRead\":0,\"cacheWrite\":0,\"input\":0,\"output\":0},\"id\":\"fake-1\",\"input\":[\"text\"],\"maxTokens\":16384,\"name\":\"fake-1\",\"provider\":\"fake\",\"reasoning\":true}",
+        "thinkingLevel": "high",
+        "autoCompactionEnabled": true,
+        "cleanup": {
+          "actions": [],
+          "processesAbsent": true,
+          "runtimeAbsent": true
+        },
+        "jobAbsent": true,
+        "rootExists": false
+      },
+      "cleanupAudit": [
+        {
+          "root": "/private/tmp/zgw-actual-launchd-version-LR30Kc",
+          "marker": "/private/tmp/zgw-actual-launchd-version-LR30Kc",
+          "labels": [],
+          "errors": []
+        },
+        {
+          "root": "/private/tmp/zgw-actual-launchd-retirement-RVDweK",
+          "marker": "/private/tmp/zgw-actual-launchd-retirement-RVDweK",
+          "labels": [
+            "com.zigmini.continuity-fixture-actual-retirement-d6d71d05"
+          ],
+          "errors": []
+        }
+      ]
+    },
+    {
+      "case": "eaddrinuse",
+      "startedAt": "2026-10-01T06:02:26.521Z",
+      "endedAt": "2026-10-01T06:02:42.242Z",
+      "status": "passed",
+      "outcome": {
+        "scenario": "actual-approved-replacement-eaddrinuse",
+        "operatorLabel": "com.zigmini.continuity-fixture-actual-eaddrinuse-1eb6ab46.operator",
+        "operatorAbandonProcessGroupEffective": true,
+        "blockedPort": 49789,
+        "eaddrinuseObserved": true,
+        "preFailureDescendants": [],
+        "effectsAfterBridgeExit": [
+          {
+            "pid": 87455,
+            "ppid": 1,
+            "state": "S",
+            "command": "OmO",
+            "fingerprint": "87455 1 Thu Oct 1 15:02:36 2026 OmO"
+          }
+        ],
+        "failedBridgeExitObserved": true,
+        "operatorExitObserved": true,
+        "operatorJobRemoved": true,
+        "failureOutput": "omo bridge: using redacted/.zigmini-gateway/omo/5.0.1/node_modules/.bin/omo\n\nsenpi rpc host: child reaper unavailable under Node: children orphaned by a terminated worker thread stay as zombies until this host exits\nsenpi rpc listening on unix:///private/tmp/zgw-actual-launchd-eaddrinuse-KE1FWn/run/omo-rpc.sock\n448 |     fail(link, \"gateway_upstream_backpressure\");\n449 |     return;\n450 |   }\n451 |   link.out.push(chunk);\n452 |   link.outBytes += chunk.length;\n453 | var server = Bun.serve({\n                            ^\nerror: Failed to start server. Is port 49789 in use?\n syscall: \"listen\",\n   errno: 0,\n    code: \"EADDRINUSE\"\n\n      at /private/tmp/zgw-actual-launchd-eaddrinuse-KE1FWn/replacement/bridge.build.js:453:23\nnote: missing sourcemaps for /private/tmp/zgw-actual-launchd-eaddrinuse-KE1FWn/replacement/bridge.build.js\nnote: consider bundling with '--sourcemap' to get unminified traces\n\nBun v1.4.2 (macOS arm64)\n",
+        "orphanNativeDrainedNormally": true,
+        "recoveryDurableId": "ec67d9cd-dfbf-4567-9646-f93da18912cb",
+        "recoveryGoalBytesPreserved": true,
+        "recoveryTodoModelAndHistoryPreserved": true,
+        "recoveryEndpointReady": true,
+        "recoveryOperatorExitAndRemovalSurvived": true,
+        "cleanup": {
+          "actions": [],
+          "processesAbsent": true,
+          "runtimeAbsent": true
+        },
+        "jobAbsent": true,
+        "rootExists": false
+      },
+      "cleanupAudit": [
+        {
+          "root": "/private/tmp/zgw-actual-launchd-version-J7HPzd",
+          "marker": "/private/tmp/zgw-actual-launchd-version-J7HPzd",
+          "labels": [],
+          "errors": []
+        },
+        {
+          "root": "/private/tmp/zgw-actual-launchd-eaddrinuse-KE1FWn",
+          "marker": "/private/tmp/zgw-actual-launchd-eaddrinuse-KE1FWn",
+          "labels": [
+            "com.zigmini.continuity-fixture-actual-eaddrinuse-1eb6ab46",
+            "com.zigmini.continuity-fixture-actual-eaddrinuse-1eb6ab46.operator",
+            "com.zigmini.continuity-fixture-actual-eaddrinuse-1eb6ab46-recovery.operator"
+          ],
+          "errors": []
+        }
+      ]
+    },
+    {
+      "case": "replacement",
+      "startedAt": "2026-10-01T06:02:42.242Z",
+      "endedAt": "2026-10-01T06:02:55.389Z",
+      "status": "passed",
+      "outcome": {
+        "scenario": "actual-replacement",
+        "ordering": "native NOTE_EXIT -> launchctl remove -> exact SIGTERM -> exact SIGCONT",
+        "durableId": "56a265e5-2b7a-49fb-9c2d-74f8675ececc",
+        "historyPrefixPreserved": true,
+        "goalBytesPreservedBeforeContinuation": true,
+        "todoPreserved": true,
+        "unfinishedTodoPreserved": true,
+        "modelPreserved": true,
+        "thinkingLevelPreserved": "high",
+        "thinkingSelectionPreserved": true,
+        "autoCompactionEnabled": true,
+        "continuationMarker": "79db1232-8d9e-4f45-bff9-8744a0770fa1",
+        "continuationCounts": {
+          "userInputs": 1,
+          "replies": 1,
+          "effectResults": 1,
+          "successfulEffects": 1
+        },
+        "continuationProviderRequests": 2,
+        "countsAfterReconnect": {
+          "userInputs": 1,
+          "replies": 1,
+          "effectResults": 1,
+          "successfulEffects": 1
+        },
+        "providerRequestsAfterReconnect": 2,
+        "replayObserved": false,
+        "operatorLabel": "com.zigmini.continuity-fixture-actual-replacement-5d7aa4c5.operator",
+        "operatorAbandonProcessGroupEffective": true,
+        "operatorExitObserved": true,
+        "operatorJobRemoved": true,
+        "replacementBridgePid": 88097,
+        "replacementNativePid": 88106,
+        "replacementBridgeParentAfterOperatorExit": 1,
+        "sameReplacementSurvivedOperatorExit": true,
+        "sameReplacementSurvivedOperatorRemoval": true,
+        "replacementExitCode": 0,
+        "replacementRequiredSigkill": false,
+        "replacementOutputTail": "omo bridge: using redacted/.zigmini-gateway/omo/5.0.1/node_modules/.bin/omo\nomo bridge: ws://127.0.0.1:49826 -> /private/tmp/zgw-actual-launchd-replacement-VUi9Ef/run/omo-rpc.sock (agent dir /private/tmp/zgw-actual-launchd-replacement-VUi9Ef/agent)\n\nsenpi rpc host: child reaper unavailable under Node: children orphaned by a terminated worker thread stay as zombies until this host exits\nsenpi rpc listening on unix:///private/tmp/zgw-actual-launchd-replacement-VUi9Ef/run/omo-rpc.sock\nomo bridge: requester 5c5013d0-46ca-41b7-b187-e52ff04caa1a lost: frontend_closed\nomo bridge: requester ed1116d3-812e-4b3b-b40f-2742a8c6758d lost: frontend_closed\nfacts extractor quick category unavailable { cause: 'model_unavailable' }\nsenpi rpc host: draining for a generation handoff\n",
+        "cleanup": {
+          "actions": [],
+          "processesAbsent": true,
+          "runtimeAbsent": true
+        },
+        "jobAbsent": true,
+        "rootExists": false
+      },
+      "cleanupAudit": [
+        {
+          "root": "/private/tmp/zgw-actual-launchd-version-Ljurnm",
+          "marker": "/private/tmp/zgw-actual-launchd-version-Ljurnm",
+          "labels": [],
+          "errors": []
+        },
+        {
+          "root": "/private/tmp/zgw-actual-launchd-replacement-VUi9Ef",
+          "marker": "/private/tmp/zgw-actual-launchd-replacement-VUi9Ef",
+          "labels": [
+            "com.zigmini.continuity-fixture-actual-replacement-5d7aa4c5",
+            "com.zigmini.continuity-fixture-actual-replacement-5d7aa4c5.operator"
+          ],
+          "errors": []
+        }
+      ]
+    }
+  ],
+  "finalCleanupAudit": [],
+  "cleanupErrors": []
+}

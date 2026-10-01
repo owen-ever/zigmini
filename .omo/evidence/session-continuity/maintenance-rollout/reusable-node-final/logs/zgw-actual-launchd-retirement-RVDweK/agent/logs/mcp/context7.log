@@ -1,0 +1,2 @@
+{"timestamp":"2026-10-01T06:02:19.235Z","server":"context7","level":"warning","severity":4,"channel":"server","message":"MCP server <unknown> has 0 exposed tools after includeTools/excludeTools filters."}
+{"timestamp":"2026-10-01T06:02:19.356Z","server":"context7","level":"warning","severity":4,"channel":"server","message":"MCP server <unknown> has 0 exposed tools after includeTools/excludeTools filters."}
