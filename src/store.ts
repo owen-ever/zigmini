@@ -1,7 +1,8 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { ConversationInfo } from "./protocol.ts";
+import { isDeepStrictEqual } from "node:util";
+import type { ConversationInfo, DecisionAnswerRequest } from "./protocol.ts";
 
 export interface StoredEvent {
 	seq: number;
@@ -9,6 +10,26 @@ export interface StoredEvent {
 	type: string;
 	data: unknown;
 	ts: string;
+}
+
+export type MainInputSource =
+	| { origin: "user"; input_ref: { message_seq: number } }
+	| { origin: "work_update"; input_ref: { update_ids: string[]; notification_id: string } };
+
+export type MainInput = MainInputSource & {
+	session_path: string;
+	handoff: string | null;
+	/** The exact model-bound dispatch; commands retain their native syntax instead. */
+	input_id?: string;
+	wire_message?: string;
+	native_identity?: boolean;
+};
+
+export interface MainTurn {
+	seq: number;
+	source: MainInputSource;
+	inputs: StoredEvent[];
+	reportEventSeq: number | null;
 }
 
 export interface Memo {
@@ -61,6 +82,241 @@ interface DeviceRow {
 
 function toDevice(r: DeviceRow): DeviceRecord {
 	return { id: r.id, name: r.name, secretHash: r.secret_hash, code: r.code, status: r.status, createdAt: r.created_at, lastSeen: r.last_seen };
+}
+
+export type WorkStatus = "submitted" | "running" | "waiting" | "waiting_input" | "completed" | "failed" | "cancelled" | "unknown";
+export type WorkCommandKind = "start" | "instruct" | "cancel";
+export type WorkDelivery = "pending" | "sending" | "accepted" | "rejected" | "unknown" | "superseded";
+export type WorkUpdateKind = "progress" | "waiting" | "question" | "completed" | "failed" | "cancelled" | "observation";
+
+export interface WorkItem {
+	readonly id: string;
+	readonly ownerConv: string;
+	readonly title: string;
+	readonly goal: string;
+	readonly cwd: string;
+	readonly sessionPath: string;
+	readonly status: WorkStatus;
+	readonly statusReason: string | null;
+	readonly latestCommandSeq: number;
+	readonly omoCursor: string | null;
+	readonly createdAt: string;
+	readonly updatedAt: string;
+}
+
+export interface WorkCommand {
+	readonly id: string;
+	readonly workId: string;
+	readonly seq: number;
+	readonly requestKey: string;
+	readonly kind: WorkCommandKind;
+	readonly payload: unknown;
+	readonly delivery: WorkDelivery;
+	readonly disposition: string | null;
+	readonly sourceSessionPath: string;
+	readonly createdAt: string;
+	readonly acceptedAt: string | null;
+	readonly error: string | null;
+}
+
+export interface WorkUpdate {
+	readonly id: string;
+	readonly workId: string;
+	readonly sourceKey: string;
+	readonly kind: WorkUpdateKind;
+	readonly commandSeq: number | null;
+	readonly summary: string;
+	readonly details: unknown;
+	readonly receivedAt: string;
+	readonly notifiedSessionPath: string | null;
+	readonly reportedEventSeq: number | null;
+}
+
+export interface WorkCommandRequest {
+	readonly requestKey: string;
+	readonly sourceSessionPath: string;
+	readonly payload: unknown;
+}
+
+export interface WorkStartRequest extends WorkCommandRequest {
+	readonly ownerConv: string;
+	readonly title: string;
+	readonly goal: string;
+	readonly cwd: string;
+	readonly sessionPath: string;
+}
+
+export type WorkReport = Pick<WorkUpdate, "sourceKey" | "kind" | "commandSeq" | "summary" | "details">;
+
+export class WorkStoreError extends Error {
+	constructor(readonly code: "work_not_found" | "command_not_found" | "request_key_conflict" | "report_conflict" | "invalid_report_command" | "invalid_delivery_transition" | "invalid_publish" | "publish_conflict" | "unresolved_work_commands" | "required_decisions_pending", readonly ids: readonly string[] = []) {
+		super(code);
+	}
+}
+
+const workColumns = `id, owner_conv AS ownerConv, title, goal, cwd, session_path AS sessionPath,
+	status, status_reason AS statusReason, latest_command_seq AS latestCommandSeq, omo_cursor AS omoCursor,
+	created_at AS createdAt, updated_at AS updatedAt`;
+const commandColumns = `id, work_id AS workId, seq, request_key AS requestKey, kind, payload, delivery,
+	disposition, source_session_path AS sourceSessionPath, created_at AS createdAt, accepted_at AS acceptedAt, error`;
+const updateColumns = `id, work_id AS workId, source_key AS sourceKey, kind, command_seq AS commandSeq,
+	summary, details, received_at AS receivedAt, notified_session_path AS notifiedSessionPath, reported_event_seq AS reportedEventSeq`;
+
+function toWorkCommand(row: Omit<WorkCommand, "payload"> & { payload: string }): WorkCommand {
+	return { ...row, payload: JSON.parse(row.payload) };
+}
+
+function toWorkUpdate(row: Omit<WorkUpdate, "details"> & { details: string }): WorkUpdate {
+	return { ...row, details: JSON.parse(row.details) };
+}
+
+function terminalWork(status: WorkStatus): boolean {
+	return status === "completed" || status === "failed" || status === "cancelled";
+}
+
+export type DecisionMethod = "select" | "confirm" | "input" | "editor" | "question" | "unknown";
+export type DecisionBinding = "live" | "expired" | "closed" | "unknown";
+export type DecisionStatus = "pending" | "submitted" | "delivered" | "needs_review" | "closed";
+export type DecisionRoute = "live_response" | "follow_up_command";
+
+export interface Decision {
+	readonly id: string;
+	readonly revision: number;
+	readonly ownerConv: string;
+	readonly scope: string;
+	readonly workId: string | null;
+	readonly sourceSessionPath: string | null;
+	readonly sourceRequestId: string;
+	readonly sourceCommandSeq: number | null;
+	readonly legacyActionId: string | null;
+	readonly method: DecisionMethod;
+	readonly permission: boolean;
+	readonly required: boolean;
+	readonly payload: unknown;
+	readonly bindingState: DecisionBinding;
+	readonly deadlineAt: number | null;
+	readonly status: DecisionStatus;
+	readonly submissionId: string | null;
+	readonly submissionRevision: number | null;
+	readonly submissionMode: "answer" | "resume" | null;
+	readonly answer: unknown;
+	readonly commandId: string | null;
+	readonly answerRoute: DecisionRoute | null;
+	readonly supersededBy: string | null;
+	readonly reason: string | null;
+	readonly createdAt: string;
+	readonly updatedAt: string;
+}
+
+export interface DecisionRequest {
+	readonly ownerConv: string;
+	readonly scope: string;
+	readonly workId?: string | null;
+	readonly sourceSessionPath: string | null;
+	readonly sourceRequestId: string;
+	readonly sourceCommandSeq?: number | null;
+	readonly legacyActionId?: string | null;
+	readonly method: Exclude<DecisionMethod, "unknown">;
+	readonly permission?: boolean;
+	readonly required?: boolean;
+	readonly payload: unknown;
+	readonly bindingState: DecisionBinding;
+	readonly deadlineAt?: number | null;
+}
+
+export interface DecisionSubmission {
+	readonly expectedRevision: number;
+	readonly submissionId: string;
+	readonly mode: "answer" | "resume";
+	readonly response: unknown;
+	/** Positive pending-request observation by the caller, not a persisted live flag alone. */
+	readonly liveBinding?: { readonly sourceSessionPath: string; readonly sourceRequestId: string };
+}
+
+export interface DecisionCounters {
+	readonly pending: number;
+	readonly submitted: number;
+	readonly needsReview: number;
+	readonly unresolved: number;
+	readonly required: number;
+}
+
+export interface DecisionPage {
+	readonly decisions: readonly Decision[];
+	readonly nextCursor: string | null;
+	readonly counters: DecisionCounters;
+}
+
+/** Operation history lives in the existing event log; recheck never overwrites answer intent. */
+export interface DecisionOperation {
+	readonly decisionId: string;
+	readonly request: DecisionAnswerRequest;
+	readonly targetScope: string;
+	readonly commandId: string | null;
+	readonly mainInputSeq: number | null;
+}
+
+export type DecisionOperationEvent = StoredEvent & { data: DecisionOperation };
+
+export interface DecisionClaim {
+	readonly decision: Decision;
+	readonly operation: DecisionOperationEvent | null;
+	readonly fresh: boolean;
+}
+
+export class DecisionStoreError extends Error {
+	constructor(readonly code: "decision_not_found" | "decision_conflict" | "submission_conflict" | "source_conflict" | "invalid_decision" | "invalid_decision_answer" | "invalid_decision_cursor" | "invalid_decision_transition", readonly decision: Decision | null = null) {
+		super(code);
+	}
+}
+
+type DecisionRow = Omit<Decision, "permission" | "required" | "payload" | "answer"> & { permission: number; required: number; payload: string; answer: string | null };
+const decisionColumns = `id, revision, owner_conv AS ownerConv, scope, work_id AS workId,
+	source_session_path AS sourceSessionPath, source_request_id AS sourceRequestId, source_command_seq AS sourceCommandSeq,
+	legacy_action_id AS legacyActionId, method, permission, required, payload, binding_state AS bindingState,
+	deadline_at AS deadlineAt, status, submission_id AS submissionId, submission_revision AS submissionRevision,
+	submission_mode AS submissionMode, answer, command_id AS commandId, answer_route AS answerRoute,
+	superseded_by AS supersededBy, reason, created_at AS createdAt, updated_at AS updatedAt`;
+const unresolvedDecisions = "status IN ('pending','submitted','needs_review')";
+
+function toDecision(row: DecisionRow): Decision {
+	return { ...row, permission: row.permission === 1, required: row.required === 1,
+		payload: JSON.parse(row.payload), answer: row.answer === null ? null : JSON.parse(row.answer) };
+}
+
+function object(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** Checks structural completeness, not the semantic appropriateness of a historical answer. */
+function completeDecisionAnswer(method: DecisionMethod, payload: unknown, response: unknown): boolean {
+	if (!object(response) || !object(payload)) return false;
+	switch (method) {
+		case "select": return typeof response.value === "string" && Array.isArray(payload.options) && payload.options.includes(response.value);
+		case "confirm": return typeof response.confirmed === "boolean";
+		case "input":
+		case "editor": return typeof response.value === "string";
+		case "question": {
+			if (!Array.isArray(payload.questions) || payload.questions.length === 0 || !object(response.answers)) return false;
+			const questions = payload.questions;
+			const answers = response.answers;
+			if (Object.keys(answers).some((id) => !questions.some((q: unknown) => object(q) && q.id === id))) return false;
+			return questions.every((q: unknown) => {
+				if (!object(q) || typeof q.id !== "string") return false;
+				const answer = answers[q.id];
+				if (answer === undefined && q.required === false) return true;
+				if (!object(answer) || !Array.isArray(answer.selected) || !answer.selected.every((v: unknown) => typeof v === "string") ||
+					(answer.text !== undefined && typeof answer.text !== "string")) return false;
+				if (Object.keys(answer).some((key) => key !== "selected" && key !== "text") ||
+					new Set(answer.selected).size !== answer.selected.length) return false;
+				if (q.multiSelect !== true && answer.selected.length > 1) return false;
+				const options = q.options;
+				if (!Array.isArray(options) || !answer.selected.every((v: unknown) => options.some((o: unknown) => object(o) && o.label === v))) return false;
+				return q.required === false || answer.selected.length > 0 || (typeof answer.text === "string" && answer.text.trim().length > 0);
+			});
+		}
+		case "unknown": return false;
+	}
 }
 
 export class Store {
@@ -129,6 +385,65 @@ export class Store {
 		if (!columns.some((c) => c.name === "handoff")) this.db.exec("ALTER TABLE conversations ADD COLUMN handoff TEXT");
 		const memoColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(memo)").all();
 		if (!memoColumns.some((c) => c.name === "images")) this.db.exec("ALTER TABLE memo ADD COLUMN images TEXT NOT NULL DEFAULT '[]'");
+		// Keep the work schema upgrade all-or-nothing on existing databases.
+		try {
+			this.db.transaction(() => {
+				this.db.exec(`
+					CREATE TABLE IF NOT EXISTS work_items (
+						id TEXT PRIMARY KEY, owner_conv TEXT NOT NULL, title TEXT NOT NULL, goal TEXT NOT NULL,
+						cwd TEXT NOT NULL, session_path TEXT NOT NULL,
+						status TEXT NOT NULL CHECK(status IN ('submitted','running','waiting','waiting_input','completed','failed','cancelled','unknown')),
+						status_reason TEXT, latest_command_seq INTEGER NOT NULL DEFAULT 0, omo_cursor TEXT,
+						created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+					);
+					CREATE TABLE IF NOT EXISTS work_commands (
+						id TEXT PRIMARY KEY, work_id TEXT NOT NULL REFERENCES work_items(id), seq INTEGER NOT NULL CHECK(seq > 0),
+						request_key TEXT NOT NULL UNIQUE, kind TEXT NOT NULL CHECK(kind IN ('start','instruct','cancel')),
+						payload TEXT NOT NULL, delivery TEXT NOT NULL CHECK(delivery IN ('pending','sending','accepted','rejected','unknown','superseded')),
+						disposition TEXT, source_session_path TEXT NOT NULL, created_at TEXT NOT NULL, accepted_at TEXT, error TEXT,
+						UNIQUE(work_id, seq)
+					);
+					CREATE TABLE IF NOT EXISTS work_updates (
+						id TEXT PRIMARY KEY, work_id TEXT NOT NULL REFERENCES work_items(id), source_key TEXT NOT NULL,
+						kind TEXT NOT NULL CHECK(kind IN ('progress','waiting','question','completed','failed','cancelled','observation')),
+						command_seq INTEGER, summary TEXT NOT NULL, details TEXT NOT NULL, received_at TEXT NOT NULL,
+						notified_session_path TEXT, reported_event_seq INTEGER REFERENCES events(seq), UNIQUE(work_id, source_key)
+					);
+					CREATE INDEX IF NOT EXISTS work_updates_unreported ON work_updates(reported_event_seq, work_id);
+				`);
+			}).immediate();
+		} catch (error) {
+			this.db.close();
+			throw error;
+		}
+		try {
+			this.db.transaction(() => {
+				this.db.exec(`
+					CREATE TABLE IF NOT EXISTS decisions (
+						id TEXT PRIMARY KEY, revision INTEGER NOT NULL CHECK(revision > 0),
+						owner_conv TEXT NOT NULL, scope TEXT NOT NULL, work_id TEXT,
+						source_session_path TEXT, source_request_id TEXT NOT NULL, source_command_seq INTEGER,
+						legacy_action_id TEXT, method TEXT NOT NULL CHECK(method IN ('select','confirm','input','editor','question','unknown')),
+						permission INTEGER NOT NULL CHECK(permission IN (0,1)), required INTEGER NOT NULL CHECK(required IN (0,1)),
+						payload TEXT NOT NULL, binding_state TEXT NOT NULL CHECK(binding_state IN ('live','expired','closed','unknown')),
+						deadline_at INTEGER, status TEXT NOT NULL CHECK(status IN ('pending','submitted','delivered','needs_review','closed')),
+						submission_id TEXT UNIQUE, submission_revision INTEGER, submission_mode TEXT CHECK(submission_mode IN ('answer','resume')),
+						answer TEXT, command_id TEXT, answer_route TEXT CHECK(answer_route IN ('live_response','follow_up_command')),
+						superseded_by TEXT, reason TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+						CHECK(permission = 0 OR required = 1), UNIQUE(scope, source_session_path, source_request_id), UNIQUE(scope, legacy_action_id)
+					);
+					CREATE UNIQUE INDEX IF NOT EXISTS decisions_null_source ON decisions(scope, source_request_id) WHERE source_session_path IS NULL;
+					CREATE INDEX IF NOT EXISTS decisions_inbox ON decisions(created_at DESC, id DESC) WHERE ${unresolvedDecisions};
+					CREATE INDEX IF NOT EXISTS decisions_work ON decisions(work_id, required, status);
+					CREATE UNIQUE INDEX IF NOT EXISTS decision_operation_submission ON events(json_extract(data, '$.request.submissionId'))
+						WHERE type = 'decision.operation';
+				`);
+				this.backfillDecisions();
+			}).immediate();
+		} catch (error) {
+			this.db.close();
+			throw error;
+		}
 	}
 
 	/**
@@ -219,6 +534,96 @@ export class Store {
 		return this.db.query<{ seq: number | null }, [string, string]>("SELECT MAX(seq) AS seq FROM events WHERE conv = ? AND type = ?").get(conv, type)?.seq ?? 0;
 	}
 
+	getEvent(seq: number): StoredEvent | null {
+		const row = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [number]>("SELECT * FROM events WHERE seq = ?").get(seq);
+		return row ? { ...row, data: JSON.parse(row.data) } : null;
+	}
+
+	/**
+	 * Input intent is durable before the RPC write, including the interval before agent_start.
+	 * A user steer makes the whole active turn a user turn; an older delegation does not.
+	 */
+	mainTurn(conv: string): MainTurn | null {
+		const completed = this.lastSeq(conv, "turn.completed");
+		const pending = (this.getEvent(completed)?.data as { pending_input_seqs?: number[] } | undefined)?.pending_input_seqs ?? [];
+		const carried = pending.map((seq) => this.getEvent(seq)).filter((event): event is StoredEvent =>
+			event !== null && event.conv === conv && event.type === "main.input");
+		const events = this.eventsAfter(conv, completed);
+		const handled = new Set(events.filter((event) => event.type === "main.input.handled")
+			.map((event) => (event.data as { input_seq: number }).input_seq));
+		const inputs = [...carried, ...events.filter((event) => event.type === "main.input")]
+			.filter((input) => !handled.has(input.seq));
+		const first = inputs[0] ?? events.find((event) => event.type === "turn.started");
+		if (!first) return null;
+		const sources = (inputs.length ? inputs : events.filter((event) => event.type === "turn.started"))
+			.map((event) => event.data as Partial<MainInputSource>);
+		const explicit = [...sources].reverse().find((source) => source.origin === "user")
+			?? sources.find((source) => source.origin === "work_update");
+		const source: MainInputSource = explicit?.origin === "work_update" && explicit.input_ref
+			? { origin: "work_update", input_ref: explicit.input_ref }
+			: {
+				origin: "user",
+				input_ref: explicit?.origin === "user" && explicit.input_ref
+					? explicit.input_ref : { message_seq: this.lastSeq(conv, "message.user") },
+			};
+		const report = events.filter((event) => event.type === "message.final"
+			&& Array.isArray((event.data as { work_update_ids?: unknown }).work_update_ids)).at(-1);
+		return { seq: first.seq, source, inputs, reportEventSeq: report?.seq ?? null };
+	}
+
+	mainInputConsumed(input: StoredEvent): boolean {
+		return this.eventsAfter(input.conv, input.seq).some((event) =>
+			event.type === "main.input.consumed" && (event.data as { input_seq?: number }).input_seq === input.seq);
+	}
+
+	/** Exact native message/history proves consumption; a queue ACK alone does not. */
+	consumeMainInput(input: StoredEvent): StoredEvent | null {
+		return this.db.transaction(() => {
+			this.ackMainInput(input);
+			if (this.mainInputConsumed(input)) return null;
+			return this.appendEvent(input.conv, "main.input.consumed", { input_seq: input.seq });
+		}).immediate();
+	}
+
+	/** The unique wire envelope prevents equal user text from matching another dispatch. */
+	mainUserInput(conv: string, sessionPath: string, text: string, clientInputId?: string): StoredEvent | null {
+		return this.mainTurn(conv)?.inputs.find((input) => {
+			const data = input.data as MainInput;
+			return data.origin === "user" && data.session_path === sessionPath &&
+				typeof data.input_id === "string" && (data.native_identity
+					? data.input_id === clientInputId : data.wire_message === text);
+		}) ?? null;
+	}
+
+	mainConsumedSource(conv: string): MainInputSource | null {
+		const turn = this.mainTurn(conv);
+		if (!turn) return null;
+		const inputs = turn.inputs.filter((input) => this.mainInputConsumed(input));
+		const data = ([...inputs].reverse().find((input) => (input.data as MainInput).origin === "user") ?? inputs[0])?.data as MainInput | undefined;
+		if (data?.origin === "user") return { origin: "user", input_ref: data.input_ref };
+		if (data?.origin === "work_update") return { origin: "work_update", input_ref: data.input_ref };
+		// Older persisted turn.started events predate the durable input ledger.
+		return turn.inputs.length === 0 ? turn.source : null;
+	}
+
+	/** Positive RPC receipt or the exact custom-message history entry, never merely agent idle. */
+	ackMainInput(input: StoredEvent): void {
+		this.db.transaction(() => {
+			const data = input.data as MainInput;
+			const acknowledged = this.eventsAfter(input.conv, input.seq).some((event) =>
+				event.type === "main.input.ack" && (event.data as { input_seq?: number }).input_seq === input.seq);
+			if (!acknowledged) this.appendEvent(input.conv, "main.input.ack", { input_seq: input.seq, session_path: data.session_path });
+			if (data.origin === "work_update") {
+				for (const id of data.input_ref.update_ids) this.markWorkUpdateNotified(id, data.session_path);
+			}
+			// A delayed receipt for a replaced main must not consume its successor's handoff.
+			if (data.handoff !== null) {
+				this.db.query("UPDATE conversations SET handoff = NULL WHERE id = ? AND thread_id = ? AND handoff = ?")
+					.run(input.conv, data.session_path, data.handoff);
+			}
+		}).immediate();
+	}
+
 	eventsAfter(conv: string, seq: number, limit = -1): StoredEvent[] {
 		const rows = this.db
 			.query<{ seq: number; conv: string; type: string; data: string; ts: string }, [string, number, number]>(
@@ -267,6 +672,37 @@ export class Store {
 		const ts = new Date().toISOString();
 		const result = this.db.query("INSERT INTO events (conv, type, data, ts) VALUES (?, ?, ?, ?)").run(conv, type, JSON.stringify(data), ts);
 		return { seq: Number(result.lastInsertRowid), conv, type, data, ts };
+	}
+
+	/** Acceptance and definitely-unsent intent precede every session-admission await. */
+	acceptMainUser(conv: string, data: unknown): StoredEvent {
+		return this.db.transaction(() => {
+			const message = this.appendEvent(conv, "message.user", data);
+			this.appendEvent(conv, "main.user.pending", { message_seq: message.seq });
+			return message;
+		}).immediate();
+	}
+
+	mainUserDispatched(conv: string, messageSeq: number): boolean {
+		return this.db.query<{ seq: number }, [string, number]>(
+			"SELECT seq FROM events WHERE conv = ? AND type = 'main.user.dispatched' AND json_extract(data, '$.message_seq') = ? LIMIT 1",
+		).get(conv, messageSeq) !== null;
+	}
+
+	pendingMainUsers(conv: string): StoredEvent[] {
+		const rows = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [string]>(`
+			SELECT message.* FROM events AS message
+			JOIN events AS intent ON intent.conv = message.conv AND intent.type = 'main.user.pending'
+				AND json_extract(intent.data, '$.message_seq') = message.seq
+			WHERE message.conv = ? AND message.type = 'message.user'
+				AND NOT EXISTS (
+					SELECT 1 FROM events AS dispatched
+					WHERE dispatched.conv = message.conv AND dispatched.type = 'main.user.dispatched'
+						AND json_extract(dispatched.data, '$.message_seq') = message.seq
+				)
+			ORDER BY message.seq
+		`).all(conv);
+		return rows.map((row) => ({ ...row, data: JSON.parse(row.data) }));
 	}
 
 	recentEvents(conv: string, limit = 500): StoredEvent[] {
@@ -347,6 +783,914 @@ export class Store {
 
 	touchDevice(id: string): void {
 		this.db.query("UPDATE devices SET last_seen = ? WHERE id = ?").run(new Date().toISOString(), id);
+	}
+
+	getWork(id: string): WorkItem | null {
+		return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items WHERE id = ?`).get(id);
+	}
+
+	listWorks(ownerConv: string): WorkItem[] {
+		return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items WHERE owner_conv = ? ORDER BY created_at, id`).all(ownerConv);
+	}
+
+	/** Runtime evidence changes observation state, never command receipt or a known terminal result. */
+	observeWork(workId: string, status: "running" | "unknown", reason: string): WorkItem {
+		return this.db.transaction(() => {
+			const work = this.getWork(workId);
+			if (!work) throw new WorkStoreError("work_not_found", [workId]);
+			if (terminalWork(work.status) || work.status === status) return work;
+			const observation = this.recordWorkUpdate(workId, {
+				sourceKey: `observation:${crypto.randomUUID()}`,
+				kind: "observation",
+				commandSeq: null,
+				summary: reason,
+				details: { status, previousStatus: work.status, previousReason: work.statusReason },
+			});
+			this.db.query("UPDATE work_items SET status = ?, status_reason = ?, updated_at = ? WHERE id = ?")
+				.run(status, reason, observation.receivedAt, workId);
+			return { ...work, status, statusReason: reason, updatedAt: observation.receivedAt };
+		}).immediate();
+	}
+
+	getWorkCommand(id: string): WorkCommand | null {
+		const row = this.db.query<Omit<WorkCommand, "payload"> & { payload: string }, [string]>(`SELECT ${commandColumns} FROM work_commands WHERE id = ?`).get(id);
+		return row ? toWorkCommand(row) : null;
+	}
+
+	private workCommandByKey(key: string): WorkCommand | null {
+		const row = this.db.query<Omit<WorkCommand, "payload"> & { payload: string }, [string]>(`SELECT ${commandColumns} FROM work_commands WHERE request_key = ?`).get(key);
+		return row ? toWorkCommand(row) : null;
+	}
+
+	listWorkCommands(workId: string): WorkCommand[] {
+		return this.db.query<Omit<WorkCommand, "payload"> & { payload: string }, [string]>(`SELECT ${commandColumns} FROM work_commands WHERE work_id = ? ORDER BY seq`).all(workId).map(toWorkCommand);
+	}
+
+	/** Atomically creates the work and its first command; retries return the original identities. */
+	createWork(request: WorkStartRequest): { work: WorkItem; command: WorkCommand } {
+		return this.db.transaction(() => {
+			const existing = this.workCommandByKey(request.requestKey);
+			if (existing) {
+				const work = this.getWork(existing.workId);
+				if (!work || existing.kind !== "start" || existing.sourceSessionPath !== request.sourceSessionPath ||
+					!isDeepStrictEqual(existing.payload, request.payload) || work.ownerConv !== request.ownerConv ||
+					work.title !== request.title || work.goal !== request.goal || work.cwd !== request.cwd || work.sessionPath !== request.sessionPath) {
+					throw new WorkStoreError("request_key_conflict", [request.requestKey]);
+				}
+				return { work, command: existing };
+			}
+			const now = new Date().toISOString();
+			const work: WorkItem = { id: crypto.randomUUID(), ownerConv: request.ownerConv, title: request.title, goal: request.goal,
+				cwd: request.cwd, sessionPath: request.sessionPath, status: "submitted", statusReason: null,
+				latestCommandSeq: 1, omoCursor: null, createdAt: now, updatedAt: now };
+			this.db.query("INSERT INTO work_items (id, owner_conv, title, goal, cwd, session_path, status, latest_command_seq, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'submitted', 0, ?, ?)")
+				.run(work.id, work.ownerConv, work.title, work.goal, work.cwd, work.sessionPath, now, now);
+			const command = this.insertWorkCommand(work.id, { ...request, kind: "start" }, now);
+			return { work, command };
+		}).immediate();
+	}
+
+	addWorkCommand(workId: string, request: WorkCommandRequest & { readonly kind: "instruct" | "cancel" }): WorkCommand {
+		return this.db.transaction(() => {
+			const existing = this.workCommandByKey(request.requestKey);
+			if (existing) {
+				if (existing.workId !== workId || existing.kind !== request.kind || existing.sourceSessionPath !== request.sourceSessionPath || !isDeepStrictEqual(existing.payload, request.payload)) {
+					throw new WorkStoreError("request_key_conflict", [request.requestKey]);
+				}
+				return existing;
+			}
+			return this.insertWorkCommand(workId, request, new Date().toISOString());
+		}).immediate();
+	}
+
+	private insertWorkCommand(workId: string, request: WorkCommandRequest & { readonly kind: WorkCommandKind }, now: string): WorkCommand {
+		const work = this.getWork(workId);
+		if (!work) throw new WorkStoreError("work_not_found", [workId]);
+		const command: WorkCommand = { id: crypto.randomUUID(), workId, seq: work.latestCommandSeq + 1,
+			requestKey: request.requestKey, kind: request.kind, payload: request.payload, delivery: "pending", disposition: null,
+			sourceSessionPath: request.sourceSessionPath, createdAt: now, acceptedAt: null, error: null };
+		this.db.query("INSERT INTO work_commands (id, work_id, seq, request_key, kind, payload, delivery, source_session_path, created_at) VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)")
+			.run(command.id, workId, command.seq, command.requestKey, command.kind, JSON.stringify(command.payload), command.sourceSessionPath, now);
+		this.db.query("UPDATE work_items SET latest_command_seq = ?, status = ?, status_reason = ?, updated_at = ? WHERE id = ?")
+			.run(command.seq, request.kind === "instruct" ? "submitted" : work.status, request.kind === "instruct" ? null : work.statusReason, now, workId);
+		return command;
+	}
+
+	/** A positive receipt wins over a delayed timeout. Unknown is never made pending for retry. */
+	setWorkCommandDelivery(id: string, delivery: WorkDelivery, evidence: { disposition?: string; error?: string } = {}): WorkCommand {
+		return this.db.transaction(() => {
+			const command = this.getWorkCommand(id);
+			if (!command) throw new WorkStoreError("command_not_found", [id]);
+			if (command.delivery === "accepted" || command.delivery === "superseded") return command;
+			const transitions: Record<WorkDelivery, readonly WorkDelivery[]> = {
+				pending: ["sending", "accepted", "rejected", "superseded"], sending: ["accepted", "rejected", "unknown"],
+				unknown: ["accepted", "rejected", "superseded"], rejected: ["superseded"], accepted: [], superseded: [],
+			};
+			if (command.delivery !== delivery && !transitions[command.delivery].includes(delivery)) throw new WorkStoreError("invalid_delivery_transition", [id]);
+			const next: WorkCommand = { ...command, delivery, disposition: evidence.disposition ?? command.disposition,
+				acceptedAt: delivery === "accepted" ? new Date().toISOString() : command.acceptedAt,
+				error: delivery === "accepted" ? null : evidence.error ?? command.error };
+			this.db.query("UPDATE work_commands SET delivery = ?, disposition = ?, accepted_at = ?, error = ? WHERE id = ?")
+				.run(next.delivery, next.disposition, next.acceptedAt, next.error, id);
+			return next;
+		}).immediate();
+	}
+
+	getWorkUpdate(id: string): WorkUpdate | null {
+		const row = this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE id = ?`).get(id);
+		return row ? toWorkUpdate(row) : null;
+	}
+
+	listWorkUpdates(workId: string): WorkUpdate[] {
+		return this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? ORDER BY rowid`).all(workId).map(toWorkUpdate);
+	}
+
+	unreportedWorkUpdates(ownerConv: string): WorkUpdate[] {
+		return this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE reported_event_seq IS NULL AND work_id IN (SELECT id FROM work_items WHERE owner_conv = ?) ORDER BY rowid`).all(ownerConv).map(toWorkUpdate);
+	}
+
+	/** The caller supplies a cursor only while consuming entries in session order, never from live HTTP. */
+	recordWorkUpdate(workId: string, report: WorkReport, cursor?: string): WorkUpdate {
+		const result = this.db.transaction(() => {
+			const work = this.getWork(workId);
+			if (!work) throw new WorkStoreError("work_not_found", [workId]);
+			const row = this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string, string]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? AND source_key = ?`).get(workId, report.sourceKey);
+			if (row) {
+				const existing = toWorkUpdate(row);
+				if (existing.kind !== report.kind || existing.commandSeq !== report.commandSeq || existing.summary !== report.summary || !isDeepStrictEqual(existing.details, report.details)) {
+					throw new WorkStoreError("report_conflict", [existing.id]);
+				}
+				if (cursor !== undefined) this.db.query("UPDATE work_items SET omo_cursor = ? WHERE id = ?").run(cursor, workId);
+				return existing;
+			}
+			const command = this.listWorkCommands(workId).find((c) => c.seq === report.commandSeq);
+			if ((!command && report.commandSeq !== null) || (!command && report.kind !== "observation")) {
+				throw new WorkStoreError("invalid_report_command", [workId]);
+			}
+			// Structured reports prove receipt of this envelope; an ordinary observation does not.
+			if (command && report.kind !== "observation" && (command.delivery === "pending" || command.delivery === "sending" || command.delivery === "unknown")) {
+				this.setWorkCommandDelivery(command.id, "accepted", { disposition: "work_report" });
+			}
+			if (command && report.kind === "question" && object(report.details) && typeof report.details.replaces_decision_id === "string") {
+				this.replaceDecisionFromReport({
+					scope: `work:${workId}`, sourceSessionPath: work.sessionPath,
+					reportId: report.sourceKey, commandId: command.id, details: report.details,
+				});
+			}
+			// A report can prove the answer command's receipt even if its prompt ACK was lost.
+			// Reconcile before inspecting required decisions, inside this same transaction.
+			this.reconcileWorkDecisionReceipts(workId);
+			const accepted = command && this.getWorkCommand(command.id)?.delivery === "accepted";
+			let status = work.status;
+			const states: Record<WorkUpdateKind, WorkStatus | null> = {
+				progress: "running", waiting: "waiting", question: "waiting_input", completed: "completed", failed: "failed", cancelled: "cancelled", observation: null,
+			};
+			const nextStatus = states[report.kind];
+			if (accepted && report.commandSeq === work.latestCommandSeq && nextStatus !== null) {
+				const lastTerminal = this.db.query<{ seq: number | null }, [string]>("SELECT MAX(command_seq) AS seq FROM work_updates WHERE work_id = ? AND kind IN ('completed','failed','cancelled')").get(workId)?.seq ?? 0;
+				if (!terminalWork(work.status) || (terminalWork(nextStatus) && command.seq > lastTerminal)) status = nextStatus;
+			}
+			if (status === "completed" && status !== work.status) {
+				const required = this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} ORDER BY id`).all(workId);
+				if (required.length > 0) {
+					this.db.query("UPDATE work_items SET status = 'waiting_input', status_reason = 'required_decisions_pending', updated_at = ? WHERE id = ?")
+						.run(new Date().toISOString(), workId);
+					// Commit the positive receipt and waiting_input, but not completion or its cursor.
+					// Throw only after the transaction commits, as for unresolved commands below.
+					return new WorkStoreError("required_decisions_pending", required.map((decision) => decision.id));
+				}
+			}
+			if (accepted && report.kind === "completed" && report.commandSeq === work.latestCommandSeq) {
+				const unresolved = this.listWorkCommands(workId).filter((c) => ["pending", "sending", "unknown"].includes(c.delivery));
+				if (unresolved.length > 0) return new WorkStoreError("unresolved_work_commands", unresolved.map((c) => c.id));
+			}
+			const update: WorkUpdate = { ...report, id: crypto.randomUUID(), workId, receivedAt: new Date().toISOString(), notifiedSessionPath: null, reportedEventSeq: null };
+			if (status !== work.status && terminalWork(status)) {
+				// Completed has passed the required guard: only optional leftovers can close.
+				// Failure/cancellation closes all leftovers. Observed unknown never closes any.
+				this.db.query(`UPDATE decisions SET status = 'closed', binding_state = 'closed', reason = ?, revision = revision + 1, updated_at = ?
+					WHERE work_id = ? AND ${unresolvedDecisions} AND (? <> 'completed' OR required = 0)`)
+					.run(`work_${status}`, update.receivedAt, workId, status);
+			}
+			this.db.query("INSERT INTO work_updates (id, work_id, source_key, kind, command_seq, summary, details, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+				.run(update.id, workId, report.sourceKey, report.kind, report.commandSeq, report.summary, JSON.stringify(report.details), update.receivedAt);
+			this.db.query("UPDATE work_items SET status = ?, status_reason = ?, omo_cursor = ?, updated_at = ? WHERE id = ?")
+				.run(status, status !== work.status ? report.summary : work.statusReason, cursor ?? work.omoCursor, update.receivedAt, workId);
+			return update;
+		}).immediate();
+		if (result instanceof WorkStoreError) throw result;
+		return result;
+	}
+
+	markWorkUpdateNotified(id: string, sessionPath: string): boolean {
+		return this.db.query("UPDATE work_updates SET notified_session_path = ? WHERE id = ?").run(sessionPath, id).changes > 0;
+	}
+
+	/** All reported: return prior events. Mixed reported/unreported: require a rewritten message. */
+	publishWorkUpdates(ownerConv: string, updateIds: readonly string[], text: string): StoredEvent[] {
+		return this.db.transaction(() => {
+			if (!updateIds.length) throw new WorkStoreError("invalid_publish");
+			const updates = [...new Set(updateIds)].map((id) => {
+				const update = this.getWorkUpdate(id);
+				if (!update || this.getWork(update.workId)?.ownerConv !== ownerConv) throw new WorkStoreError("invalid_publish", [id]);
+				return update;
+			});
+			const unreported = updates.filter((u) => u.reportedEventSeq === null);
+			if (unreported.length === 0) {
+				return [...new Set(updates.map((u) => u.reportedEventSeq))].map((seq) => {
+					const event = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [number | null]>("SELECT * FROM events WHERE seq = ?").get(seq);
+					if (!event) throw new WorkStoreError("invalid_publish");
+					return { ...event, data: JSON.parse(event.data) };
+				});
+			}
+			if (unreported.length !== updates.length) throw new WorkStoreError("publish_conflict", unreported.map((u) => u.id));
+			const event = this.appendEvent(ownerConv, "message.final", { text, work_update_ids: updates.map((update) => update.id) });
+			for (const update of updates) this.db.query("UPDATE work_updates SET reported_event_seq = ? WHERE id = ?").run(event.seq, update.id);
+			return [event];
+		}).immediate();
+	}
+
+	getDecision(id: string): Decision | null {
+		const row = this.db.query<DecisionRow, [string]>(`SELECT ${decisionColumns} FROM decisions WHERE id = ?`).get(id);
+		return row ? toDecision(row) : null;
+	}
+
+	getDecisionBySource(source: Pick<Decision, "scope" | "sourceSessionPath" | "sourceRequestId">): Decision | null {
+		const row = this.db.query<DecisionRow, [string, string | null, string]>(`SELECT ${decisionColumns} FROM decisions WHERE scope = ? AND source_session_path IS ? AND source_request_id = ?`)
+			.get(source.scope, source.sourceSessionPath, source.sourceRequestId);
+		return row ? toDecision(row) : null;
+	}
+
+	getDecisionByAlias(scope: string, actionId: string): Decision | null {
+		const row = this.db.query<DecisionRow, [string, string]>(`SELECT ${decisionColumns} FROM decisions WHERE scope = ? AND legacy_action_id = ?`).get(scope, actionId);
+		return row ? toDecision(row) : null;
+	}
+
+	/** Internal reconciliation snapshot, not a second public history/list API. */
+	allDecisions(scope?: string): Decision[] {
+		return this.db.query<DecisionRow, [string | null, string | null]>(
+			`SELECT ${decisionColumns} FROM decisions WHERE (? IS NULL OR scope = ?) ORDER BY created_at, id`,
+		).all(scope ?? null, scope ?? null).map(toDecision);
+	}
+
+	decisionOperation(submissionId: string): DecisionOperationEvent | null {
+		const row = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [string]>(
+			"SELECT * FROM events WHERE type = 'decision.operation' AND json_extract(data, '$.request.submissionId') = ?",
+		).get(submissionId);
+		return row ? { ...row, data: JSON.parse(row.data) as DecisionOperation } : null;
+	}
+
+	latestDecisionOperation(id: string): DecisionOperationEvent | null {
+		const row = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [string]>(
+			"SELECT * FROM events WHERE type = 'decision.operation' AND json_extract(data, '$.decisionId') = ? ORDER BY seq DESC LIMIT 1",
+		).get(id);
+		return row ? { ...row, data: JSON.parse(row.data) as DecisionOperation } : null;
+	}
+
+	/**
+	 * Only ordinary instructions change work-question context. An answer or recheck
+	 * for sibling A cannot invalidate sibling B's options.
+	 */
+	decisionContextReason(decision: Decision): string | null {
+		if (decision.workId !== null) {
+			const work = this.getWork(decision.workId);
+			if (!work) return "owner_unknown";
+			if (terminalWork(work.status)) return `work_${work.status}`;
+			if (decision.sourceSessionPath !== work.sessionPath || decision.sourceCommandSeq === null) return "owner_unknown";
+			const newer = this.listWorkCommands(work.id).some((command) =>
+				command.kind === "instruct" && command.seq > decision.sourceCommandSeq! &&
+				(!object(command.payload) || !Object.hasOwn(command.payload, "decision_operation")));
+			return newer ? "context_changed" : null;
+		}
+		const current = this.getConversation(decision.ownerConv)?.threadId;
+		if (!decision.sourceSessionPath || decision.sourceSessionPath !== current) return "owner_unknown";
+		const sourceEventSeq = object(decision.payload) ? decision.payload.sourceEventSeq : undefined;
+		if (typeof sourceEventSeq === "number" && this.eventsAfter(decision.ownerConv, sourceEventSeq).some((event) =>
+			event.type === "message.user" && (!object(event.data) || !Object.hasOwn(event.data, "decision_operation")))) {
+			return "context_changed";
+		}
+		return null;
+	}
+
+	/**
+	 * One transaction owns submission dedupe, revision CAS, route choice and the
+	 * entire durable follow-up. No caller may dispatch until this returns fresh.
+	 */
+	claimDecision(id: string, request: DecisionAnswerRequest, liveBinding?: DecisionSubmission["liveBinding"]): DecisionClaim {
+		const result = this.db.transaction((): DecisionClaim | DecisionStoreError => {
+			let decision = this.getDecision(id);
+			if (!decision) throw new DecisionStoreError("decision_not_found");
+			if (!Number.isSafeInteger(request.expectedRevision) || request.expectedRevision < 1 ||
+				!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(request.submissionId)) {
+				throw new DecisionStoreError("invalid_decision_answer", decision);
+			}
+			const previous = this.decisionOperation(request.submissionId);
+			if (previous) {
+				if (previous.data.decisionId !== id || !isDeepStrictEqual(previous.data.request, request)) {
+					throw new DecisionStoreError("submission_conflict", decision);
+				}
+				return { decision, operation: previous, fresh: false };
+			}
+			const answerOwner = this.db.query<{ id: string }, [string]>(
+				"SELECT id FROM decisions WHERE submission_id = ?",
+			).get(request.submissionId);
+			if (answerOwner) {
+				if (answerOwner.id !== id || (request.mode !== "answer" && request.mode !== "resume")) {
+					throw new DecisionStoreError("submission_conflict", decision);
+				}
+				// A pre-service submission is never replayed to manufacture a missing receipt.
+				decision = this.submitDecision(id, { ...request, liveBinding });
+				return { decision, operation: null, fresh: false };
+			}
+			if (decision.revision !== request.expectedRevision || decision.status === "closed" || decision.status === "delivered") {
+				throw new DecisionStoreError("decision_conflict", decision);
+			}
+			const contextReason = this.decisionContextReason(decision);
+			if (contextReason?.startsWith("work_")) throw new DecisionStoreError("decision_conflict", decision);
+			if (contextReason && request.mode !== "recheck") {
+				if (decision.status !== "needs_review" || decision.reason !== contextReason) {
+					decision = this.transitionDecision(id, decision.revision, { status: "needs_review", reason: contextReason });
+				}
+				// Preserve this newly observed stale state, then return the conflict after commit.
+				return new DecisionStoreError("decision_conflict", decision);
+			}
+			const control = request.mode === "recheck" || request.mode === "request_permission";
+			if (request.mode === "recheck" || request.mode === "request_permission") {
+				if ("response" in request || decision.status === "submitted" ||
+					(request.mode === "request_permission" && (!decision.permission || decision.bindingState === "live"))) {
+					throw new DecisionStoreError("invalid_decision_answer", decision);
+				}
+				this.db.query("UPDATE decisions SET status = 'submitted', reason = ?, revision = revision + 1, updated_at = ? WHERE id = ?")
+					.run(`${request.mode}_requested`, new Date().toISOString(), id);
+				decision = this.getDecision(id)!;
+			} else {
+				if (request.mode !== "answer" && request.mode !== "resume") throw new DecisionStoreError("invalid_decision_answer", decision);
+				decision = this.submitDecision(id, {
+					expectedRevision: request.expectedRevision, submissionId: request.submissionId,
+					mode: request.mode, response: request.response, liveBinding,
+				});
+			}
+
+			let commandId: string | null = null;
+			let mainInputSeq: number | null = null;
+			const work = decision.workId === null ? null : this.getWork(decision.workId);
+			const knownWork = work !== null && decision.sourceSessionPath === work.sessionPath && decision.sourceCommandSeq !== null;
+			const targetScope = knownWork ? decision.scope : `conv:${decision.ownerConv}`;
+			if (control || decision.answerRoute === "follow_up_command") {
+				const operation = request.mode === "resume" ? "answer" : request.mode;
+				const instructions = control
+					? decision.permission
+						? "Recheck the current execution and obtain a NEW native permission request. Do not reuse an old approval. Report kind=question with details.replaces_decision_id, details.submission_id and the actual new replacement_decision_id. ACK alone does not answer the old decision."
+						: "Recheck the current question without resending an earlier answer. Report kind=question with details.replaces_decision_id, details.submission_id and replacement:{method,payload,required}. Do not complete work while required decisions are unresolved."
+					: "Receive this explicit answer to the original question in the current context. Report the actual work outcome through the existing work report path.";
+				const payload = {
+					decision_id: decision.id, decision_operation: operation,
+					decision_revision: request.expectedRevision, submission_id: request.submissionId,
+					method: decision.method, question: decision.payload, instructions,
+					...(!control && "response" in request ? { response: request.response } : {}),
+				};
+				if (knownWork && work) {
+					commandId = this.addWorkCommand(work.id, {
+						kind: "instruct", requestKey: `decision:${request.submissionId}`,
+						sourceSessionPath: work.sessionPath, payload,
+					}).id;
+				} else {
+					const input = this.acceptMainUser(decision.ownerConv, {
+						text: `ZGW_DECISION_COMMAND ${JSON.stringify(payload)}`,
+						src: { channel: "web", adapter: "decision-inbox" }, trust: "owner",
+						decision_id: decision.id, decision_operation: operation,
+					});
+					mainInputSeq = input.seq;
+					commandId = `main:${input.seq}`;
+				}
+				if (!control) {
+					// This is part of the original submission revision, not a second claim.
+					this.db.query("UPDATE decisions SET command_id = ?, reason = 'command_pending' WHERE id = ?")
+						.run(commandId, id);
+					decision = this.getDecision(id)!;
+				}
+			}
+			const data: DecisionOperation = { decisionId: id, request, targetScope, commandId, mainInputSeq };
+			const operation = this.appendEvent(decision.ownerConv, "decision.operation", data) as DecisionOperationEvent;
+			return { decision, operation, fresh: true };
+		}).immediate();
+		if (result instanceof DecisionStoreError) throw result;
+		return result;
+	}
+
+	/**
+	 * The router authenticates the source and its persisted report entry first.
+	 * Ordinary replacement creation and old-question closure cannot split.
+	 */
+	replaceDecisionFromReport(report: {
+		readonly scope: string;
+		readonly sourceSessionPath: string;
+		readonly reportId: string;
+		readonly commandId?: string;
+		readonly submissionId?: string;
+		readonly details: unknown;
+	}): Decision {
+		return this.db.transaction(() => {
+			const details = report.details;
+			if (!object(details) || typeof details.replaces_decision_id !== "string") throw new DecisionStoreError("invalid_decision");
+			const old = this.getDecision(details.replaces_decision_id);
+			if (!old) throw new DecisionStoreError("decision_not_found");
+			const operation = this.latestDecisionOperation(old.id);
+			if (!operation || operation.data.targetScope !== report.scope ||
+				!["recheck", "request_permission"].includes(operation.data.request.mode) ||
+				(report.commandId !== undefined && operation.data.commandId !== report.commandId) ||
+				(report.submissionId !== undefined && operation.data.request.submissionId !== report.submissionId) ||
+				(report.commandId === undefined && report.submissionId === undefined)) {
+				throw new DecisionStoreError("decision_conflict", old);
+			}
+			if (details.submission_id !== undefined && details.submission_id !== operation.data.request.submissionId) {
+				throw new DecisionStoreError("submission_conflict", old);
+			}
+			const work = old.workId === null ? null : this.getWork(old.workId);
+			if (work && (terminalWork(work.status) || report.scope !== old.scope || report.sourceSessionPath !== work.sessionPath)) {
+				throw new DecisionStoreError("decision_conflict", old);
+			}
+			if (report.scope.startsWith("conv:") &&
+				(report.scope !== `conv:${old.ownerConv}` || this.getConversation(old.ownerConv)?.threadId !== report.sourceSessionPath)) {
+				throw new DecisionStoreError("decision_conflict", old);
+			}
+			const previous = this.db.query<{ data: string }, [string, string]>(
+				"SELECT data FROM events WHERE type = 'decision.replacement' AND json_extract(data, '$.scope') = ? AND json_extract(data, '$.reportId') = ?",
+			).get(report.scope, report.reportId);
+			if (previous) {
+				const saved = JSON.parse(previous.data) as { details: unknown; replacementId: string; oldId: string };
+				if (saved.oldId !== old.id || !isDeepStrictEqual(saved.details, details)) throw new DecisionStoreError("source_conflict", old);
+				const replacement = this.getDecision(saved.replacementId);
+				if (!replacement) throw new DecisionStoreError("invalid_decision_transition", old);
+				return replacement;
+			}
+			if (old.status === "closed" || old.status === "delivered") throw new DecisionStoreError("decision_conflict", old);
+			const command = report.commandId ? this.getWorkCommand(report.commandId) : null;
+			let replacement: Decision;
+			if (old.permission) {
+				if (details.replacement !== undefined || typeof details.replacement_decision_id !== "string") {
+					throw new DecisionStoreError("invalid_decision", old);
+				}
+				const native = this.getDecision(details.replacement_decision_id);
+				if (!native || native.id === old.id || !native.permission || !native.required ||
+					native.scope !== old.scope || native.sourceSessionPath !== report.sourceSessionPath ||
+					native.sourceRequestId.startsWith("legacy:") || native.reason === "report_only" ||
+					(command !== null
+						? native.sourceCommandSeq === null || native.sourceCommandSeq < command.seq
+						: !object(native.payload) || typeof native.payload.sourceEventSeq !== "number" ||
+							operation.data.mainInputSeq === null || native.payload.sourceEventSeq < operation.data.mainInputSeq)) {
+					throw new DecisionStoreError("invalid_decision", old);
+				}
+				replacement = native;
+			} else {
+				const next = details.replacement;
+				if (details.replacement_decision_id !== undefined || !object(next) || !object(next.payload) ||
+					!["select", "confirm", "input", "editor", "question"].includes(String(next.method)) ||
+					(next.required !== undefined && typeof next.required !== "boolean") || next.payload.permission === true) {
+					throw new DecisionStoreError("invalid_decision", old);
+				}
+				replacement = this.createDecision({
+					ownerConv: old.ownerConv, scope: old.scope, workId: old.workId,
+					sourceSessionPath: report.sourceSessionPath, sourceRequestId: report.reportId,
+					sourceCommandSeq: command?.seq ?? null,
+					legacyActionId: `${old.scope}::${report.reportId}`,
+					method: next.method as Exclude<DecisionMethod, "unknown">,
+					required: old.required || next.required !== false,
+					payload: {
+						...next.payload,
+						...(old.workId === null ? { sourceEventSeq: operation.data.mainInputSeq } : {}),
+					},
+					bindingState: "closed", deadlineAt: null,
+				});
+				this.appendEvent(old.ownerConv, "action.request", {
+					...next.payload, actionId: replacement.legacyActionId, decisionId: replacement.id,
+					method: replacement.method, required: replacement.required, permission: false,
+					scope: replacement.scope, conv: replacement.ownerConv,
+					createdAt: Date.parse(replacement.createdAt), deadlineAt: replacement.deadlineAt,
+				});
+			}
+			this.db.query("UPDATE decisions SET status = 'closed', binding_state = 'closed', superseded_by = ?, reason = 'replaced', revision = revision + 1, updated_at = ? WHERE id = ?")
+				.run(replacement.id, new Date().toISOString(), old.id);
+			this.appendEvent(old.ownerConv, "decision.replacement", {
+				scope: report.scope, reportId: report.reportId, oldId: old.id,
+				replacementId: replacement.id, details,
+			});
+			this.appendEvent(old.ownerConv, "action.resolved", {
+				actionId: old.legacyActionId ?? `${old.scope}::${old.sourceRequestId}`,
+				by: "cancelled", answer: { kind: "cancel", reason: "replaced", supersededBy: replacement.id },
+			});
+			return replacement;
+		}).immediate();
+	}
+
+	/**
+	 * Main may report only a replacement question for its own conversation.
+	 * Both the persisted report and the exact received decision envelope are
+	 * supplied from the authenticated current session's native history.
+	 */
+	recordMainDecisionReport(conv: string, sessionPath: string, value: unknown, userMessages: readonly string[]): Decision {
+		return this.db.transaction(() => {
+			if (!object(value) || value.kind !== "question" || value.work_id !== null ||
+				value.owner_conv !== conv || value.command_seq !== null ||
+				typeof value.report_id !== "string" || typeof value.command_id !== "string" ||
+				!object(value.details) || typeof value.details.replaces_decision_id !== "string" ||
+				this.getConversation(conv)?.threadId !== sessionPath) {
+				throw new DecisionStoreError("invalid_decision");
+			}
+			let source: unknown;
+			try { source = JSON.parse(value.report_id); }
+			catch { throw new DecisionStoreError("invalid_decision"); }
+			if (!Array.isArray(source) || source.length !== 2 || source[0] !== sessionPath ||
+				typeof source[1] !== "string" || !source[1]) throw new DecisionStoreError("invalid_decision");
+			const operation = this.decisionOperation(value.command_id);
+			const old = this.getDecision(value.details.replaces_decision_id);
+			if (!old || old.ownerConv !== conv || old.workId !== null || !operation ||
+				operation.conv !== conv || operation.data.decisionId !== old.id ||
+				operation.data.targetScope !== `conv:${conv}` || operation.data.mainInputSeq === null ||
+				!["recheck", "request_permission"].includes(operation.data.request.mode)) {
+				throw new DecisionStoreError("invalid_decision");
+			}
+			const input = this.getEvent(operation.data.mainInputSeq);
+			if (!input || !object(input.data) || typeof input.data.text !== "string") throw new DecisionStoreError("invalid_decision");
+			const expected = input.data.text;
+			if (!userMessages.some((message) => message.split("\n").includes(expected))) throw new DecisionStoreError("invalid_decision");
+			const replacement = this.replaceDecisionFromReport({
+				scope: `conv:${conv}`, sourceSessionPath: sessionPath, reportId: value.report_id,
+				submissionId: value.command_id, details: value.details,
+			});
+			if (!this.decisionOperationReceived(operation)) this.appendEvent(conv, "decision.command.receipt", {
+				submissionId: operation.data.request.submissionId, sourceSessionPath: sessionPath,
+			});
+			return replacement;
+		}).immediate();
+	}
+
+	/** Exact owning main-session history is positive receipt evidence, never text similarity. */
+	reconcileMainDecisionHistory(conv: string, sessionPath: string, userMessages: readonly string[]): void {
+		this.db.transaction(() => {
+			if (this.getConversation(conv)?.threadId !== sessionPath) return;
+			for (const decision of this.allDecisions()) {
+				if (decision.ownerConv !== conv || decision.status === "closed" || decision.status === "delivered") continue;
+				const operation = this.latestDecisionOperation(decision.id);
+				const seq = operation?.data.mainInputSeq;
+				if (!operation || seq === null || seq === undefined) continue;
+				const input = this.getEvent(seq);
+				if (!input || !object(input.data) || typeof input.data.text !== "string") continue;
+				const expected = input.data.text;
+				if (!userMessages.some((message) => message.split("\n").includes(expected))) continue;
+				const existing = this.eventsAfter(conv, operation.seq).some((event) =>
+					event.type === "decision.command.receipt" && object(event.data) &&
+					event.data.submissionId === operation.data.request.submissionId);
+				if (!existing) this.appendEvent(conv, "decision.command.receipt", {
+					submissionId: operation.data.request.submissionId, sourceSessionPath: sessionPath,
+				});
+			}
+			this.reconcileDecisionReceipts();
+		}).immediate();
+	}
+
+	decisionOperationReceived(operation: DecisionOperationEvent): boolean {
+		if (operation.data.mainInputSeq === null) {
+			return operation.data.commandId !== null && this.getWorkCommand(operation.data.commandId)?.delivery === "accepted";
+		}
+		const after = this.eventsAfter(operation.conv, operation.data.mainInputSeq);
+		if (after.some((event) => event.type === "decision.command.receipt" && object(event.data) &&
+			event.data.submissionId === operation.data.request.submissionId)) return true;
+		const inputs = after.filter((event) => {
+			const data = event.data as Partial<MainInput>;
+			return event.type === "main.input" && data.origin === "user" &&
+				data.input_ref?.message_seq === operation.data.mainInputSeq;
+		});
+		return inputs.some((input) => after.some((event) => event.type === "main.input.ack" &&
+			object(event.data) && event.data.input_seq === input.seq &&
+			event.data.session_path === (input.data as MainInput).session_path));
+	}
+
+	/** Used on GET, ready, ACK and settled; no polling or automatic uncertain resend. */
+	reconcileDecisionReceipts(): void {
+		this.db.transaction(() => {
+			this.reconcileNativePermissionReceipts();
+			const decisions = this.allDecisions();
+			for (const workId of new Set(decisions.flatMap((decision) => decision.workId ? [decision.workId] : []))) {
+				this.reconcileWorkDecisionReceipts(workId);
+			}
+			for (const decision of decisions) {
+				if (decision.workId !== null || decision.permission || decision.submissionMode !== "resume" ||
+					decision.answerRoute !== "follow_up_command" || !["submitted", "needs_review"].includes(decision.status)) continue;
+				const operation = decision.submissionId ? this.decisionOperation(decision.submissionId) : null;
+				if (!operation || operation.data.request.mode !== "resume" ||
+					operation.data.commandId !== decision.commandId || !this.decisionOperationReceived(operation)) continue;
+				const current = this.getDecision(decision.id)!;
+				this.transitionDecision(current.id, current.revision, { status: "delivered", reason: "command_receipt" });
+			}
+		}).immediate();
+	}
+
+	/** Current-owner native evidence, never a gateway UI write or a title match. */
+	recordNativePermissionEvidence(owner: { conv: string; scope: string; sessionPath: string }, kind: "asked" | "replied", value: unknown): void {
+		if (!object(value)) return;
+		const requestID = kind === "asked" ? value.id : value.requestID;
+		if (typeof requestID !== "string" || typeof value.sessionID !== "string" ||
+			typeof value.correlationId !== "string" || !value.correlationId) return;
+		if (kind === "replied" && (typeof value.reply !== "string" || typeof value.source !== "string" ||
+			(value.choice !== undefined && typeof value.choice !== "string"))) return;
+		const nativePermission = { requestID, sessionID: value.sessionID, correlationId: value.correlationId };
+		if (kind === "replied" && !this.hasNativePermissionAsked(owner.scope, owner.sessionPath, nativePermission)) return;
+		const type = `decision.native.${kind}`;
+		const existing = this.db.query<{ data: string }, [string, string, string, string]>(
+			"SELECT data FROM events WHERE type = ? AND json_extract(data, '$.scope') = ? AND json_extract(data, '$.sourceSessionPath') = ? AND json_extract(data, '$.nativePermission.correlationId') = ? LIMIT 1",
+		).get(type, owner.scope, owner.sessionPath, value.correlationId);
+		const data = {
+			scope: owner.scope, sourceSessionPath: owner.sessionPath, nativePermission,
+			...(kind === "replied" ? {
+				reply: value.reply, source: value.source,
+				...(typeof value.choice === "string" ? { choice: value.choice } : {}),
+			} : {}),
+		};
+		if (existing) {
+			if (!isDeepStrictEqual(JSON.parse(existing.data), data)) throw new Error("native_permission_evidence_conflict");
+			return;
+		}
+		this.appendEvent(owner.conv, type, data);
+	}
+
+	hasNativePermissionAsked(scope: string, path: string, key: unknown): boolean {
+		if (!object(key) || typeof key.requestID !== "string" || typeof key.sessionID !== "string" || typeof key.correlationId !== "string") return false;
+		return this.db.query<{ seq: number }, [string, string, string, string, string]>(
+			`SELECT seq FROM events WHERE type = 'decision.native.asked'
+			 AND json_extract(data, '$.scope') = ? AND json_extract(data, '$.sourceSessionPath') = ?
+			 AND json_extract(data, '$.nativePermission.requestID') = ? AND json_extract(data, '$.nativePermission.sessionID') = ?
+			 AND json_extract(data, '$.nativePermission.correlationId') = ? LIMIT 1`,
+		).get(scope, path, key.requestID, key.sessionID, key.correlationId) !== null;
+	}
+
+	/** Also invoked inside the work-completion transaction, before its required guard. */
+	private reconcileNativePermissionReceipts(workId?: string): void {
+		for (const decision of this.allDecisions()) {
+			if (workId !== undefined && decision.workId !== workId) continue;
+			if (!decision.permission || !["submitted", "needs_review"].includes(decision.status) ||
+				decision.answerRoute !== "live_response" || decision.submissionMode !== "answer" || !decision.submissionId ||
+				!object(decision.payload) || !object(decision.payload.nativePermission) ||
+				!object(decision.answer) || typeof decision.answer.value !== "string" || !decision.sourceSessionPath) continue;
+			const key = decision.payload.nativePermission;
+			if (!this.hasNativePermissionAsked(decision.scope, decision.sourceSessionPath, key)) continue;
+			const operation = this.decisionOperation(decision.submissionId);
+			if (!operation || operation.data.request.mode !== "answer") continue;
+			const replies: Record<string, string> = { "Allow once": "once", "Allow always": "always", Deny: "reject", "Deny with feedback": "reject" };
+			const choice = decision.answer.value;
+			const expected = replies[choice];
+			if (!expected) continue;
+			const evidence = this.eventsAfter(decision.ownerConv, operation.seq).find((event) => {
+				const data = event.data;
+				return event.type === "decision.native.replied" && object(data) &&
+					data.scope === decision.scope && data.sourceSessionPath === decision.sourceSessionPath &&
+					isDeepStrictEqual(data.nativePermission, key) &&
+					data.source === "user" && data.choice === choice && data.reply === expected;
+			});
+			if (!evidence) continue;
+			const closed = this.setDecisionBinding(decision.id, decision.revision, { state: "closed", reason: "native_permission_receipt" });
+			this.transitionDecision(closed.id, closed.revision, { status: "delivered", reason: "native_permission_receipt" });
+		}
+	}
+
+	private decisionAtRevision(id: string, revision: number): Decision {
+		const decision = this.getDecision(id);
+		if (!decision) throw new DecisionStoreError("decision_not_found");
+		if (decision.revision !== revision) throw new DecisionStoreError("decision_conflict", decision);
+		return decision;
+	}
+
+	createDecision(request: DecisionRequest): Decision {
+		if (!request.ownerConv || !request.sourceRequestId || !object(request.payload) ||
+			request.scope !== (request.workId ? `work:${request.workId}` : `conv:${request.ownerConv}`) ||
+			(request.sourceSessionPath !== null && !request.sourceSessionPath) ||
+			(request.sourceCommandSeq != null && (!Number.isSafeInteger(request.sourceCommandSeq) || request.sourceCommandSeq < 1)) ||
+			(request.deadlineAt != null && !Number.isSafeInteger(request.deadlineAt))) throw new DecisionStoreError("invalid_decision");
+		return this.db.transaction(() => {
+			const existing = this.getDecisionBySource(request);
+			const required = request.permission === true || request.required !== false;
+			if (existing) {
+				if (existing.ownerConv !== request.ownerConv || existing.workId !== (request.workId ?? null) ||
+					existing.sourceCommandSeq !== (request.sourceCommandSeq ?? null) || existing.method !== request.method ||
+					existing.permission !== (request.permission ?? false) || existing.required !== required ||
+					!isDeepStrictEqual(existing.payload, request.payload) || existing.legacyActionId !== (request.legacyActionId ?? null)) {
+					throw new DecisionStoreError("source_conflict", existing);
+				}
+				return existing;
+			}
+			if (request.legacyActionId && this.getDecisionByAlias(request.scope, request.legacyActionId)) throw new DecisionStoreError("source_conflict");
+			const now = new Date().toISOString();
+			const decision: Decision = { id: crypto.randomUUID(), revision: 1, ownerConv: request.ownerConv, scope: request.scope,
+				workId: request.workId ?? null, sourceSessionPath: request.sourceSessionPath, sourceRequestId: request.sourceRequestId,
+				sourceCommandSeq: request.sourceCommandSeq ?? null, legacyActionId: request.legacyActionId ?? null,
+				method: request.method, permission: request.permission ?? false, required, payload: request.payload,
+				bindingState: request.bindingState, deadlineAt: request.deadlineAt ?? null,
+				status: request.bindingState === "unknown" ? "needs_review" : "pending",
+				submissionId: null, submissionRevision: null, submissionMode: null, answer: null, commandId: null, answerRoute: null,
+				supersededBy: null, reason: request.bindingState === "unknown" ? "binding_unknown" : request.bindingState === "closed" ? "report_only" : null,
+				createdAt: now, updatedAt: now };
+			this.insertDecision(decision);
+			return decision;
+		}).immediate();
+	}
+
+	private insertDecision(d: Decision): void {
+		this.db.query(`INSERT INTO decisions (id, revision, owner_conv, scope, work_id, source_session_path, source_request_id,
+			source_command_seq, legacy_action_id, method, permission, required, payload, binding_state, deadline_at, status,
+			submission_id, submission_revision, submission_mode, answer, command_id, answer_route, superseded_by, reason, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+			.run(d.id, d.revision, d.ownerConv, d.scope, d.workId, d.sourceSessionPath, d.sourceRequestId, d.sourceCommandSeq,
+				d.legacyActionId, d.method, Number(d.permission), Number(d.required), JSON.stringify(d.payload), d.bindingState, d.deadlineAt,
+				d.status, d.submissionId, d.submissionRevision, d.submissionMode, d.answer === null ? null : JSON.stringify(d.answer),
+				d.commandId, d.answerRoute, d.supersededBy, d.reason, d.createdAt, d.updatedAt);
+	}
+
+	/** Question/options edits share the same revision as binding and submission changes. */
+	reviseDecision(id: string, expectedRevision: number, question: { readonly payload: unknown; readonly required?: boolean }): Decision {
+		if (!object(question.payload)) throw new DecisionStoreError("invalid_decision");
+		return this.db.transaction(() => {
+			const d = this.decisionAtRevision(id, expectedRevision);
+			if (d.submissionId !== null || d.status === "delivered" || d.status === "closed") throw new DecisionStoreError("decision_conflict", d);
+			const next = { ...d, payload: question.payload, required: d.permission || (question.required ?? d.required), revision: d.revision + 1, updatedAt: new Date().toISOString() };
+			this.db.query("UPDATE decisions SET payload = ?, required = ?, revision = ?, updated_at = ? WHERE id = ?")
+				.run(JSON.stringify(next.payload), Number(next.required), next.revision, next.updatedAt, id);
+			return next;
+		}).immediate();
+	}
+
+	/** Expiry changes only the binding; it never disposes of pending intent or switches routes. */
+	setDecisionBinding(id: string, expectedRevision: number, binding: { readonly state: DecisionBinding; readonly reason: string; readonly deadlineAt?: number | null }): Decision {
+		if (!binding.reason) throw new DecisionStoreError("invalid_decision_transition");
+		return this.db.transaction(() => {
+			const d = this.decisionAtRevision(id, expectedRevision);
+			if (d.status === "delivered" || d.status === "closed") return d;
+			if (d.bindingState === binding.state && d.reason === binding.reason &&
+				(binding.deadlineAt === undefined || binding.deadlineAt === d.deadlineAt)) return d;
+			const next = { ...d, bindingState: binding.state, reason: binding.reason,
+				deadlineAt: binding.deadlineAt === undefined ? d.deadlineAt : binding.deadlineAt,
+				status: binding.state === "unknown" ? "needs_review" as const : d.status, revision: d.revision + 1, updatedAt: new Date().toISOString() };
+			this.db.query("UPDATE decisions SET binding_state = ?, deadline_at = ?, status = ?, reason = ?, revision = ?, updated_at = ? WHERE id = ?")
+				.run(next.bindingState, next.deadlineAt, next.status, next.reason, next.revision, next.updatedAt, id);
+			return next;
+		}).immediate();
+	}
+
+	/** Persists the actual selection and the one chosen route before any external dispatch. */
+	submitDecision(id: string, request: DecisionSubmission): Decision {
+		if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(request.submissionId) ||
+			!Number.isSafeInteger(request.expectedRevision) || request.expectedRevision < 1) throw new DecisionStoreError("invalid_decision_answer");
+		return this.db.transaction(() => {
+			const d = this.getDecision(id);
+			if (!d) throw new DecisionStoreError("decision_not_found");
+			const prior = this.db.query<{ id: string }, [string]>("SELECT id FROM decisions WHERE submission_id = ?").get(request.submissionId);
+			if (prior) {
+				if (prior.id !== id || d.submissionRevision !== request.expectedRevision || d.submissionMode !== request.mode || !isDeepStrictEqual(d.answer, request.response)) {
+					throw new DecisionStoreError("submission_conflict", d);
+				}
+				return d;
+			}
+			if (d.revision !== request.expectedRevision || d.submissionId !== null || d.status === "delivered" || d.status === "closed") throw new DecisionStoreError("decision_conflict", d);
+			const response = request.response;
+			const cancelled = object(response) && response.cancelled === true && Object.keys(response).length === 1;
+			const keys = d.method === "question" ? ["answers", "comment"] : d.method === "confirm" ? ["confirmed"] : ["value"];
+			if (!object(response) || (!cancelled && (!completeDecisionAnswer(d.method, d.payload, response) ||
+				Object.keys(response).some((key) => !keys.includes(key)) || (response.comment !== undefined && typeof response.comment !== "string")))) {
+				throw new DecisionStoreError("invalid_decision_answer", d);
+			}
+			let route: DecisionRoute | null = null;
+			switch (request.mode) {
+				case "answer":
+					if (d.bindingState === "expired" || d.bindingState === "closed" || (cancelled && d.bindingState !== "live")) throw new DecisionStoreError("invalid_decision_answer", d);
+					if (d.bindingState === "live" && d.sourceSessionPath !== null &&
+						request.liveBinding?.sourceSessionPath === d.sourceSessionPath && request.liveBinding.sourceRequestId === d.sourceRequestId) route = "live_response";
+					break;
+				case "resume":
+					if (cancelled || d.permission || d.bindingState === "live") throw new DecisionStoreError("invalid_decision_answer", d);
+					if (d.bindingState === "expired" || (d.bindingState === "closed" && d.reason === "report_only")) route = "follow_up_command";
+					break;
+				default: throw new DecisionStoreError("invalid_decision_answer", d);
+			}
+			const next: Decision = { ...d, submissionId: request.submissionId, submissionRevision: d.revision, submissionMode: request.mode,
+				answer: response, answerRoute: route, status: cancelled || route === null ? "needs_review" : "submitted",
+				reason: cancelled ? "user_deferred" : route === null ? "binding_unknown" : null,
+				revision: d.revision + 1, updatedAt: new Date().toISOString() };
+			this.db.query(`UPDATE decisions SET submission_id = ?, submission_revision = ?, submission_mode = ?, answer = ?, answer_route = ?,
+				status = ?, reason = ?, revision = ?, updated_at = ? WHERE id = ?`)
+				.run(next.submissionId, next.submissionRevision, next.submissionMode, JSON.stringify(response), route, next.status, next.reason, next.revision, next.updatedAt, id);
+			return next;
+		}).immediate();
+	}
+
+	/** Storage transition only: receipt correlation and system-close authorization belong to the decision service. */
+	transitionDecision(id: string, expectedRevision: number, transition: { readonly status: "delivered" | "needs_review" | "closed"; readonly reason: string; readonly commandId?: string }): Decision {
+		if (!transition.reason) throw new DecisionStoreError("invalid_decision_transition");
+		return this.db.transaction(() => {
+			const d = this.decisionAtRevision(id, expectedRevision);
+			if (d.status === "delivered" || d.status === "closed" ||
+				(transition.status === "delivered" && (d.submissionId === null || d.answerRoute === null || (object(d.answer) && d.answer.cancelled === true))) ||
+				(transition.commandId !== undefined && (d.answerRoute !== "follow_up_command" || (d.commandId !== null && d.commandId !== transition.commandId)))) {
+				throw new DecisionStoreError("invalid_decision_transition", d);
+			}
+			const next: Decision = { ...d, status: transition.status, reason: transition.reason, commandId: transition.commandId ?? d.commandId,
+				revision: d.revision + 1, updatedAt: new Date().toISOString() };
+			this.db.query("UPDATE decisions SET status = ?, reason = ?, command_id = ?, revision = ?, updated_at = ? WHERE id = ?")
+				.run(next.status, next.reason, next.commandId, next.revision, next.updatedAt, id);
+			return next;
+		}).immediate();
+	}
+
+	/** Called only inside recordWorkUpdate's transaction. Permission/recheck ACKs are not answers. */
+	private reconcileWorkDecisionReceipts(workId: string): void {
+		this.reconcileNativePermissionReceipts(workId);
+		const decisions = this.db.query<DecisionRow, [string]>(`SELECT ${decisionColumns} FROM decisions WHERE work_id = ?
+			AND ${unresolvedDecisions} AND permission = 0 AND submission_mode = 'resume' AND submission_id IS NOT NULL
+			AND answer_route = 'follow_up_command' AND command_id IS NOT NULL`).all(workId).map(toDecision);
+		for (const decision of decisions) {
+			const command = decision.commandId === null ? null : this.getWorkCommand(decision.commandId);
+			const payload = command?.payload;
+			if (!command || command.workId !== workId || command.kind !== "instruct" || command.delivery !== "accepted" || !object(payload) ||
+				payload.decision_id !== decision.id || payload.decision_operation !== "answer" ||
+				payload.decision_revision !== decision.submissionRevision || payload.submission_id !== decision.submissionId ||
+				!isDeepStrictEqual(payload.response, decision.answer)) continue;
+			this.transitionDecision(decision.id, decision.revision, { status: "delivered", reason: "command_receipt" });
+		}
+	}
+
+	decisionCounters(): DecisionCounters {
+		const counts = this.db.query<{ status: DecisionStatus; count: number; required: number }, []>(`SELECT status, COUNT(*) AS count, SUM(required) AS required FROM decisions WHERE ${unresolvedDecisions} GROUP BY status`).all();
+		return { pending: counts.find((c) => c.status === "pending")?.count ?? 0,
+			submitted: counts.find((c) => c.status === "submitted")?.count ?? 0,
+			needsReview: counts.find((c) => c.status === "needs_review")?.count ?? 0,
+			unresolved: counts.reduce((sum, c) => sum + c.count, 0), required: counts.reduce((sum, c) => sum + c.required, 0) };
+	}
+
+	listDecisions(options: { readonly limit?: number; readonly cursor?: string } = {}): DecisionPage {
+		const limit = Math.min(options.limit ?? 50, 200);
+		if (!Number.isSafeInteger(limit) || limit < 1) throw new DecisionStoreError("invalid_decision_cursor");
+		let cursor: { createdAt: string; id: string } | null = null;
+		if (options.cursor !== undefined) {
+			let value: unknown;
+			try { value = JSON.parse(Buffer.from(options.cursor, "base64url").toString()); }
+			catch (error) {
+				if (error instanceof SyntaxError) throw new DecisionStoreError("invalid_decision_cursor");
+				throw error;
+			}
+			if (!object(value) || typeof value.createdAt !== "string" || typeof value.id !== "string" || !value.createdAt || !value.id) throw new DecisionStoreError("invalid_decision_cursor");
+			cursor = { createdAt: value.createdAt, id: value.id };
+		}
+		return this.db.transaction(() => {
+			const rows = this.db.query<DecisionRow, [string | null, string | null, string | null, number]>(`SELECT ${decisionColumns} FROM decisions WHERE ${unresolvedDecisions}
+				AND (? IS NULL OR (created_at, id) < (?, ?)) ORDER BY created_at DESC, id DESC LIMIT ?`)
+				.all(cursor?.createdAt ?? null, cursor?.createdAt ?? null, cursor?.id ?? null, limit + 1);
+			const decisions = rows.slice(0, limit).map(toDecision);
+			const last = decisions.at(-1);
+			return { decisions, counters: this.decisionCounters(), nextCursor: rows.length > limit && last
+				? Buffer.from(JSON.stringify({ createdAt: last.createdAt, id: last.id })).toString("base64url") : null };
+		})();
+	}
+
+	/** Called inside the schema transaction: both every imported row and the one-time marker roll back together. */
+	private backfillDecisions(): void {
+		if (this.getSetting("decisions_backfill_v1") !== null) return;
+		const rows = this.db.query<Omit<StoredEvent, "data"> & { data: string }, []>("SELECT * FROM events WHERE type IN ('action.request','action.resolved') ORDER BY seq").all();
+		const actions = new Map<string, { conv: string; alias: string | null; first: string; request?: StoredEvent; resolution?: StoredEvent }>();
+		for (const row of rows) {
+			const event: StoredEvent = { ...row, data: JSON.parse(row.data) };
+			const alias = object(event.data) && typeof event.data.actionId === "string" && event.data.actionId ? event.data.actionId : null;
+			const key = JSON.stringify([row.conv, alias ?? row.seq]);
+			const action = actions.get(key) ?? { conv: row.conv, alias, first: row.ts };
+			if (row.type === "action.request") action.request = event;
+			else action.resolution = event;
+			actions.set(key, action);
+		}
+		for (const action of actions.values()) {
+			const payload = action.request?.data ?? { legacyResolution: action.resolution?.data };
+			const request = object(payload) ? payload : {};
+			const resolution = object(action.resolution?.data) ? action.resolution.data : {};
+			const answer = object(resolution.answer) ? resolution.answer : null;
+			const method: DecisionMethod = request.method === "select" || request.method === "confirm" || request.method === "input" || request.method === "editor" || request.method === "question" ? request.method : "unknown";
+			const originalComplete = action.alias !== null && action.request !== undefined && method !== "unknown" &&
+				(method !== "select" || (Array.isArray(request.options) && request.options.every((option: unknown) => typeof option === "string"))) &&
+				(method === "question" ? Array.isArray(request.questions) && request.questions.length > 0 && request.questions.every((q: unknown) => object(q) &&
+					typeof q.question === "string" && typeof q.id === "string" && Array.isArray(q.options) &&
+					q.options.every((option: unknown) => object(option) && typeof option.label === "string")) : typeof request.title === "string");
+			const complete = originalComplete && resolution.by === "user" && answer !== null &&
+				(method === "question" ? answer.kind === "question" && (answer.outcome === "answered" || answer.outcome === undefined) : answer.kind === (method === "confirm" ? "confirm" : "value")) &&
+				completeDecisionAnswer(method, payload, answer);
+			const timeout = originalComplete && (resolution.by === "timeout" || answer?.outcome === "timed_out");
+			const reason = complete ? "legacy_answered" : !originalComplete ? "legacy_missing_original" : timeout ? "timeout" :
+				resolution.by === "cancelled" || answer?.kind === "cancel" || answer?.outcome === "cancelled" ? "legacy_cancelled" : action.resolution ? "legacy_partial_answer" : "legacy_unresolved";
+			const event = action.request ?? action.resolution;
+			if (!event) continue;
+			this.insertDecision({ id: crypto.randomUUID(), revision: 1, ownerConv: action.conv, scope: `conv:${action.conv}`, workId: null,
+				sourceSessionPath: null, sourceRequestId: action.alias === null ? `legacy-event:${action.conv}:${event.seq}` : `legacy:${action.conv}:${action.alias}`, sourceCommandSeq: null,
+				legacyActionId: action.alias, method, permission: request.permission === true, required: request.permission === true || request.required !== false,
+				payload, bindingState: complete ? "closed" : timeout ? "expired" : "unknown", deadlineAt: typeof request.deadlineAt === "number" ? request.deadlineAt : null,
+				status: complete ? "delivered" : timeout ? "pending" : "needs_review", submissionId: null, submissionRevision: null, submissionMode: null,
+				answer: resolution.answer ?? null, commandId: null, answerRoute: null, supersededBy: null, reason,
+				createdAt: action.first, updatedAt: action.resolution?.ts ?? event.ts });
+		}
+		this.setSetting("decisions_backfill_v1", "complete");
 	}
 
 	snapshotTo(path: string): void {

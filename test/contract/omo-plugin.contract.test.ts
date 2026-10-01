@@ -14,7 +14,7 @@ beforeAll(async () => {
 afterAll(async () => {
 	await defaultH?.stop();
 	await h?.stop();
-}, 60_000);
+}, 180_000);
 
 describe("omo CLI", () => {
 	test("`omo --version` names both the omo version and the senpi engine version", () => {

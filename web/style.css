@@ -133,7 +133,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .approval-detail { font-family: ui-monospace, monospace; font-size: 13px; background: #1e1f22; padding: 8px; border-radius: 4px; white-space: pre-wrap; }
 .approval-meta { font-size: 12px; color: var(--muted); margin: 6px 0; }
 .approval-input { width: 100%; margin-top: 8px; background: #1e1f22; color: var(--text); border: 1px solid #4e5058; border-radius: 4px; font: inherit; padding: 6px; }
-.approval-actions { display: flex; gap: 8px; margin-top: 8px; }
+.approval-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .approval-question { margin-top: 10px; }
 .approval-qtitle { font-weight: 600; }
 .approval-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
@@ -224,3 +224,63 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .attach-note { font-size: 12px; color: var(--muted); }
 .msg-images { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
 .msg-images img { max-width: 240px; max-height: 240px; border-radius: 6px; display: block; }
+
+/* 확인함: the durable decision list, a right panel on desktop and a full-screen panel at 560px and below. */
+.inbox-toggle { display: inline-flex; align-items: center; gap: 6px; }
+.inbox-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--warn); color: #111; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; line-height: 1; }
+.inbox-badge[hidden] { display: none; }
+.app.inbox-open { grid-template-columns: 72px 240px minmax(0, 1fr) 380px 360px; }
+.app.inbox-open.dev-hidden { grid-template-columns: 72px 240px minmax(0, 1fr) 380px; }
+.inbox { background: var(--bg-side); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.inbox[hidden] { display: none; }
+.inbox-head { height: 48px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--border); }
+.inbox-title { margin: 0; font-size: 15px; font-weight: 700; outline: none; }
+.inbox-summary { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inbox-close { font-size: 22px; padding: 4px 8px; border-radius: 4px; }
+.inbox-status { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }
+.inbox-status:empty { display: none; }
+.inbox-status.error { color: #f38b8d; }
+.inbox-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none; margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.inbox-empty { color: var(--muted); font-size: 13px; text-align: center; padding: 24px 8px; }
+.inbox-foot { flex: none; display: flex; justify-content: center; padding: 8px 12px; border-top: 1px solid var(--border); }
+.inbox-foot[hidden] { display: none; }
+.inbox-item { background: var(--bg-card); border: 1px solid #4e5058; border-radius: 6px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.inbox-item[aria-busy="true"] { opacity: 0.75; }
+.inbox-item-head { display: flex; align-items: center; gap: 8px; }
+.inbox-work { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inbox-chip { flex: none; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px; }
+.chip-pending { background: rgba(240, 178, 50, 0.16); color: var(--warn); }
+.chip-needs_review { background: rgba(218, 55, 60, 0.18); color: #f38b8d; }
+.chip-submitted { background: rgba(88, 101, 242, 0.22); color: #a3acff; }
+.inbox-question { font-weight: 600; line-height: 1.4; white-space: pre-wrap; }
+.inbox-item .approval-detail { max-height: 220px; overflow: auto; }
+.inbox-item .approval-question { margin-top: 0; }
+.inbox-item .approval-options .btn { max-width: 100%; white-space: normal; }
+.inbox-item .approval-options .btn.picked::before { content: "\2713 "; }
+.inbox-item .approval-options .btn.ok.picked { background: var(--ok); }
+.inbox-item .approval-options .btn.danger.picked { background: var(--danger); }
+.inbox-item .approval-input { margin-top: 6px; }
+.inbox-meta { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; font-size: 12px; color: var(--muted); }
+.inbox-meta dt { font-weight: 600; }
+.inbox-meta dd { margin: 0; }
+.inbox-reference { font-size: 12px; color: var(--muted); border: 1px dashed #4e5058; border-radius: 4px; padding: 6px 8px; white-space: pre-wrap; }
+.inbox-note { font-size: 12px; color: var(--muted); }
+.inbox-note.error { color: #f38b8d; }
+.inbox-note:empty { display: none; }
+.inbox-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.link-btn { background: none; border: 0; padding: 4px 6px; border-radius: 4px; color: #00a8fc; font-size: 13px; }
+.link-btn:hover { text-decoration: underline; }
+.inbox-actions .link-btn { margin-left: auto; }
+.approval.located { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn:focus-visible, .text-btn:focus-visible, .icon-btn:focus-visible, .link-btn:focus-visible, .inbox-title:focus-visible, .approval-input:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+@media (max-width: 900px) {
+	.app.inbox-open, .app.inbox-open.dev-hidden { grid-template-columns: minmax(0, 1fr) minmax(280px, 42%); }
+	.app.inbox-open .sidebar { display: none; }
+}
+@media (max-width: 640px) {
+	.app.inbox-open, .app.inbox-open.dev-hidden { grid-template-columns: minmax(0, 1fr) minmax(260px, 46%); }
+}
+@media (max-width: 560px) {
+	.app.inbox-open, .app.inbox-open.dev-hidden { grid-template-columns: 1fr; }
+	.inbox { position: fixed; inset: 0; z-index: 30; height: 100dvh; border-left: 0; }
+}

@@ -1,8 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { DialogGate, type DialogResolution } from "../../src/approvals.ts";
+import { DialogGate, scopedActionId, type DialogResolution } from "../../src/approvals.ts";
 
 const base = {
 	conv: "main",
+	scope: "conv:main",
+	targetSessionPath: "/sessions/main.jsonl",
+	sourceRequestId: "source",
+	legacyActionIds: [] as string[],
 	method: "select" as const,
 	permission: true,
 	title: "권한 요청: write",
@@ -44,5 +48,32 @@ describe("DialogGate", () => {
 		expect(seen).toEqual(["x:cancelled"]);
 		expect(gate.list().map((r) => r.actionId)).toEqual(["y"]);
 		gate.cancel("y", "cleanup");
+	});
+
+	test("scope-qualified IDs isolate equal source IDs and a legacy alias is accepted only when unique", () => {
+		const gate = new DialogGate(60_000);
+		const seen: DialogResolution[] = [];
+		const mainId = scopedActionId("conv:main", "same");
+		const workerId = scopedActionId("work:w1", "same");
+		gate.open({ ...base, actionId: mainId, sourceRequestId: "same", legacyActionIds: ["same"] }, (r) => seen.push(r));
+		gate.open(
+			{ ...base, actionId: workerId, scope: "work:w1", targetSessionPath: "/sessions/w1.jsonl", sourceRequestId: "same", legacyActionIds: ["same"] },
+			(r) => seen.push(r),
+		);
+		expect(gate.answer("same", { kind: "value", value: "Allow once" })).toBe(false);
+		expect(gate.answer(workerId, { kind: "value", value: "Allow once" })).toBe(true);
+		expect(gate.answer("same", { kind: "value", value: "Deny" })).toBe(true);
+		expect(seen.map((r) => r.actionId)).toEqual([workerId, mainId]);
+	});
+
+	test("scope cancellation does not cancel a worker displayed in the same conversation", () => {
+		const gate = new DialogGate(60_000);
+		const seen: string[] = [];
+		gate.open({ ...base, actionId: "main" }, (r) => seen.push(r.actionId));
+		gate.open({ ...base, actionId: "worker", scope: "work:w1", targetSessionPath: "/sessions/w1.jsonl" }, (r) => seen.push(r.actionId));
+		gate.cancelScope("conv:main", "main settled");
+		expect(seen).toEqual(["main"]);
+		expect(gate.list().map((request) => request.actionId)).toEqual(["worker"]);
+		gate.cancel("worker", "cleanup");
 	});
 });

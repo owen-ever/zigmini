@@ -4,6 +4,7 @@ import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
 import { DialogGate } from "./approvals.ts";
+import { DecisionService } from "./decisions.ts";
 import {
 	APP_DEVICE_NAME,
 	deviceCookie,
@@ -21,16 +22,17 @@ import {
 import type { DeviceRecord } from "./store.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
-import { Hub } from "./hub.ts";
+import { Hub, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { OmoClient } from "./omo/client.ts";
 import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedule/reminders.ts";
 import { type ClientMessage, type Envelope, PROTOCOL_VERSION, type Source } from "./protocol.ts";
 import { QuestionNotifications } from "./question-notifications.ts";
-import { Store } from "./store.ts";
+import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
-import { MaintenanceController, MaintenanceError } from "./maintenance.ts";
+import { WorkRouter } from "./work.ts";
+import { MaintenanceController } from "./maintenance.ts";
 
 const config = loadConfig();
 const store = new Store(config.dataDir);
@@ -74,37 +76,84 @@ store.setSetting("omo.requesterConnectionId", connectionId);
 let connectionGeneration = 0;
 const omo = new OmoClient(config.omoUrl, omoToken, {
 	onEvent: (e) => {
-		summarizer.onEvent(e);
+		if (work.onEvent(e)) return;
+		summarizer.onEvent(e, hub.ownsSession(e.sessionId));
 		hub.onEvent(e);
 	},
 	onStatus: (s, d) => {
 		const generation = ++connectionGeneration;
 		if (s !== "ready") summarizer.reset();
-		const recovered = hub.onOmoStatus(s, d);
-		if (s === "ready") {
-			void recovered
-				.then(async () => {
-					if (
-						generation === connectionGeneration &&
-						omo.currentStatus === "ready"
-					) {
-						syncQuestionNotifications();
-						if (!hub.maintenanceOwner()) await omo.resumeUi();
-					}
-				})
-				.catch((error) => console.error("owner recovery:", error));
-		}
+		const mainReady = hub.onOmoStatus(s, d);
+		if (s !== "ready") void work.onStatus(s);
+		else void hub.admitWorkRequest(async () => {
+			await mainReady;
+			if (generation !== connectionGeneration || omo.currentStatus !== "ready") return new Response(null, { status: 503 });
+			await work.onStatus(s);
+			if (generation === connectionGeneration && omo.currentStatus === "ready") syncQuestionNotifications();
+			// Transport replay is separate from input admission: no pending UI can
+			// precede the acknowledged main/work owner reconciliation boundary.
+			if (generation === connectionGeneration && omo.currentStatus === "ready" && !hub.maintenanceOwner()) await omo.resumeUi();
+			return new Response();
+		}).catch((error) => console.error("work recovery:", error));
 	},
 }, connectionId);
+const work = new WorkRouter(store, omo, {
+	sessionDir: config.omoSessionDir,
+	permissionPreset: config.omoPermissionPreset,
+	onPublished(event) {
+		hub.publishStored(event);
+	},
+	onUpdate(work) {
+		void hub.notifyWorkUpdates(work.ownerConv);
+	},
+	onDecisionsChanged() {
+		decisions.refresh();
+	},
+	onSettled(owner) {
+		decisions.settled(owner.scope);
+	},
+	onBound(owner, pendingQuestions) {
+		if (hub.bindScopedUiOwner(owner)) {
+			hub.syncScopedQuestions(owner, pendingQuestions as unknown as readonly ScopedQuestionFrame[]);
+		}
+	},
+	onUnbound(owner) {
+		hub.releaseScopedUiOwner(owner);
+	},
+	onUiEvent(owner, event) {
+		if (hub.handleScopedNativeEvidence(owner, event)) return;
+		if (event.type === "question_resolved") hub.handleScopedQuestionResolution(owner, event);
+		else hub.handleScopedUiRequest(owner, event);
+	},
+});
 hub.attachOmo(omo);
+const decisions = new DecisionService(store, {
+	liveBinding: (decision) => hub.decisionLiveBinding(decision),
+	sendLive: (decision) => hub.sendDecisionLive(decision),
+	dispatchWork: (workId) => work.dispatch(workId),
+	dispatchMain: (input) => hub.dispatchDecisionMain(input),
+	reconcile: (decision) => decision.workId !== null && store.getWork(decision.workId)?.sessionPath === decision.sourceSessionPath
+		? work.reconcile(decision.workId) : hub.reconcileDecisionMain(decision.ownerConv),
+}, (data) => publish({
+	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(),
+	conv: data.decision.ownerConv, type: "decision.updated", data,
+}), { onHistory: (event) => hub.publishStored(event) });
+hub.attachDecisions(decisions);
 const summarizer = new SpeechSummarizer(omo, {
 	sessionDir: config.omoSessionDir,
 	cwd: config.omoCwd,
 	models: parseSummaryModels(config.ttsSummaryModels),
 });
 const maintenance = new MaintenanceController(hub, config.omoUrl, omoToken, async () => {
-	await hub.recover();
-	if (omo.currentStatus === "ready") await omo.resumeUi();
+	await hub.admitWorkRequest(async () => {
+		await hub.recover();
+		if (omo.currentStatus === "ready") {
+			await work.onStatus("ready");
+			syncQuestionNotifications();
+			await omo.resumeUi();
+		}
+		return new Response();
+	});
 });
 
 const WEB_SOURCE: Source = { channel: "web", adapter: "web-1" };
@@ -139,6 +188,10 @@ function seqParam(v: unknown): number | undefined {
 }
 
 async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<void> {
+	if (ws.data.deviceId && store.getDevice(ws.data.deviceId)?.status !== "approved") {
+		ws.close(4401, "device revoked");
+		return;
+	}
 	let msg: ClientMessage;
 	try {
 		msg = JSON.parse(raw);
@@ -228,8 +281,16 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			);
 			return;
 		case "input.action":
-			if (!hub.answerAction(msg.data)) {
-				ws.send(envelope("error", { message: "approval_not_pending", actionId: msg.data.actionId }, msg.conv));
+			try {
+				if (!hub.answerAction(msg.data, msg.conv)) {
+					ws.send(envelope("error", { message: "approval_not_pending", actionId: msg.data.actionId }, msg.conv));
+				}
+			} catch (error) {
+				if (!(error instanceof DecisionStoreError)) throw error;
+				ws.send(envelope("error", {
+					message: error.code, actionId: msg.data.actionId,
+					decision: error.decision ? decisions.info(error.decision) : null,
+				}, msg.conv));
 			}
 			return;
 		case "input.interrupt":
@@ -238,8 +299,8 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			);
 			return;
 		case "conversation.rotate":
-			await hub.admitNative(() => hub.rotateSession(msg.conv, "manual")).catch((e) => {
-				const message = e instanceof Error && e.message === "turn_running" ? "작업이 진행 중이라 세션을 바꿀 수 없습니다. 중단한 뒤 다시 눌러 주세요." : String(e);
+			await hub.rotateSession(msg.conv, "manual").catch((e) => {
+				const message = e instanceof Error && e.message === "turn_running" ? "진행 중이거나 확인되지 않은 작업이 있어 같은 세션을 유지합니다." : String(e);
 				ws.send(envelope("error", { message }, msg.conv));
 			});
 			return;
@@ -333,6 +394,7 @@ function deviceAdmin(req: Request, url: URL): Response {
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
 	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
+	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));
 	let deviceId: string | null = null;
 	if (trusted) {
 		if (url.pathname === "/api/device/status") return deviceStatus(req, true);
@@ -367,23 +429,17 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		const notifyOnly = url.searchParams.get("role") === "notify";
 		return srv.upgrade(req, { data: { trusted, deviceId, notifyOnly, webClient: false } }) ? undefined : new Response("upgrade failed", { status: 400 });
 	}
-	const nativeRoute =
-		url.pathname === "/api/voice" ||
-		url.pathname === "/api/tts/summary" ||
-		url.pathname === "/api/model" ||
-		url.pathname === "/api/commands";
-	if (!nativeRoute) return routeApi(req, url);
-	try {
-		return await hub.admitNative(() => routeApi(req, url));
-	} catch (error) {
-		if (error instanceof MaintenanceError) {
-			return Response.json({ error: error.code }, { status: 503 });
-		}
-		throw error;
-	}
+	// Reserve before parsing bodies: decisions, voice and auxiliary workers can
+	// otherwise cross native admission after a maintenance check.
+	const nativeRoute = url.pathname.startsWith("/api/decisions") || url.pathname === "/api/voice" ||
+		url.pathname === "/api/tts/summary" || url.pathname === "/api/model" || url.pathname === "/api/commands";
+	return nativeRoute ? hub.admitWorkRequest(() => routeApi(req, url)) : routeApi(req, url);
 }
 
 async function routeApi(req: Request, url: URL): Promise<Response> {
+	if (url.pathname === "/api/decisions" || url.pathname.startsWith("/api/decisions/")) {
+		return decisions.handleHttp(req);
+	}
 	if (url.pathname === "/api/health") {
 		return Response.json({
 			ok: true,
@@ -551,6 +607,8 @@ console.log(
 function shutdown(): void {
 	clearInterval(sessionSweep);
 	clearInterval(reminderTick);
+	decisions.stop();
+	work.stop();
 	omo.stop();
 	trustedServer.stop();
 	lanServer?.stop();

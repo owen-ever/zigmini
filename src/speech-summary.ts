@@ -48,12 +48,12 @@ export class SpeechSummarizer {
 		private readonly options: SpeechSummaryOptions,
 	) {}
 
-	onEvent(event: OmoEvent): void {
+	onEvent(event: OmoEvent, fromMain = false): void {
 		const sessionId = typeof event.sessionId === "string" ? event.sessionId : null;
 		if (!sessionId) return;
 		const message = event.message as AssistantMessage | undefined;
 		if (!this.workerSessions.has(sessionId)) {
-			if (event.type === "message_end" && message?.role === "assistant" && message.provider) this.lastProvider = message.provider;
+			if (fromMain && event.type === "message_end" && message?.role === "assistant" && message.provider) this.lastProvider = message.provider;
 			return;
 		}
 		const waiter = this.waiters.get(sessionId);

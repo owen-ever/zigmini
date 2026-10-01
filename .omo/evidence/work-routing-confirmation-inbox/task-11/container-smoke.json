@@ -1,0 +1,19 @@
+{
+  "image": "zigmini-gateway:work-inbox-qa",
+  "health": {
+    "ok": true,
+    "omo": "connecting",
+    "stt": "openai-compatible",
+    "tts": "openai-compatible",
+    "busy": false,
+    "maintenanceHeld": false
+  },
+  "inboxStatus": 200,
+  "initialUnresolved": 3,
+  "answerStatus": 200,
+  "decisionStatus": "submitted",
+  "retryStatus": 200,
+  "staleStatus": 409,
+  "submissionId": "8b231fff-57a0-4815-b792-ac5a8e4691a0",
+  "nativeDeliveryClaimed": false
+}

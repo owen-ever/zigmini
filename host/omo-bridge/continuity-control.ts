@@ -49,6 +49,13 @@ const retirementAccountedTools = new Set([
 	"create_goal",
 	"get_goal",
 	"update_goal",
+	"zgw_work_start",
+	"zgw_work_send",
+	"zgw_work_list",
+	"zgw_work_get",
+	"zgw_work_cancel",
+	"zgw_work_report",
+	"zgw_work_publish",
 ]);
 
 function durableReadiness(ctx: ContinuityContext): string | null {

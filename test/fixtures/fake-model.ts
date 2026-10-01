@@ -1,13 +1,33 @@
+import { appendFileSync } from "node:fs";
+
 const port = Number(process.env.FAKE_MODEL_PORT ?? 18994);
 const logPath = process.env.FAKE_MODEL_LOG;
 
-type ChatMessage = { role: string; content?: unknown };
+type ChatMessage = { role: string; content?: unknown; tool_call_id?: string };
 
-function createGate() {
-	return { entered: Promise.withResolvers<void>(), released: Promise.withResolvers<void>() };
+type Gate = {
+	entered: ReturnType<typeof Promise.withResolvers<void>>;
+	released: ReturnType<typeof Promise.withResolvers<void>>;
+	count: number;
+};
+const gates = new Map<string, Gate>();
+
+function messageText(message: ChatMessage | undefined): string {
+	if (typeof message?.content === "string") return message.content;
+	if (!Array.isArray(message?.content)) return "";
+	return message.content.filter((part) => part?.type === "text").map((part) => String(part.text)).join("\n");
 }
 
-const gates = new Map<string, ReturnType<typeof createGate>>();
+function toolStream(calls: { id: string; name: string; args: unknown }[]): string {
+	return chunk({
+		role: "assistant",
+		tool_calls: calls.map((call, index) => ({
+			index, id: call.id, type: "function",
+			function: { name: call.name, arguments: JSON.stringify(call.args) },
+		})),
+	}, null) + chunk({}, "tool_calls");
+}
+
 
 function chunk(delta: Record<string, unknown>, finish: string | null): string {
 	const body = {
@@ -29,9 +49,53 @@ const usage = `data: ${JSON.stringify({
 	usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
 })}\n\n`;
 
+function record(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** The fake model learns durable IDs through the real scoped tool result. */
+async function permissionReplacement(messages: ChatMessage[], start: number, command: {
+	id: string; decisionId: string; submissionId: string; seq?: number;
+}): Promise<string> {
+	const suffix = command.id.replaceAll("-", "");
+	// Keep IDs below the provider's 40-character normalization boundary.
+	const writeId = `pw_${suffix}`;
+	const lookupId = `pi_${suffix}`;
+	const linkId = `pl_${suffix}`;
+	const completeId = `pd_${suffix}`;
+	const result = (id: string) => messages.slice(start + 1).find((message) => message.role === "tool" && message.tool_call_id === id);
+	const filename = `permission-${command.submissionId}.txt`;
+	const common = command.seq === undefined ? {} : { command_seq: command.seq };
+	if (!result(writeId)) return toolStream([{ id: writeId, name: "write", args: { path: filename, content: "newly authorized fixture\n" } }]);
+	if (!result(lookupId)) return toolStream([command.seq === undefined
+		? { id: lookupId, name: "zgw_work_list", args: {} }
+		: { id: lookupId, name: "zgw_work_report", args: { ...common, kind: "progress", summary: "New permission received", details: {} } }]);
+	if (!result(linkId)) {
+		const lookup: unknown = JSON.parse(messageText(result(lookupId)));
+		if (!record(lookup) || !Array.isArray(lookup.decisions)) throw new Error("permission_decisions_not_returned");
+		const candidates = lookup.decisions.filter((decision) => record(decision) && decision.permission === true &&
+			decision.status === "delivered" && record(decision.payload) &&
+			typeof decision.payload.detail === "string" && decision.payload.detail.includes(filename));
+		if (candidates.length !== 1 || !record(candidates[0]) || typeof candidates[0].id !== "string") throw new Error("permission_replacement_not_unique");
+		const gate = gates.get(`permission_link_${command.submissionId.replaceAll("-", "")}`);
+		if (gate) { gate.count++; gate.entered.resolve(); await gate.released.promise; }
+		return toolStream([{ id: linkId, name: "zgw_work_report", args: {
+			...common, kind: "question", summary: "Explicit new native permission",
+			details: { replaces_decision_id: command.decisionId, submission_id: command.submissionId, replacement_decision_id: candidates[0].id },
+		} }]);
+	}
+	if (command.seq !== undefined && !result(completeId)) return toolStream([{ id: completeId, name: "zgw_work_report", args: {
+		...common, kind: "completed", summary: "Verified permission replacement", details: { verified: true, remaining: [] },
+	} }]);
+	const final: unknown = JSON.parse(messageText(result(command.seq === undefined ? linkId : completeId)));
+	const succeeded = record(final) && (command.seq === undefined ? record(final.decision) : record(final.update) && final.update.kind === "completed");
+	return chunk({ role: "assistant", content: `ZGW_PERMISSION_${succeeded ? "DONE" : "FAILED"} ${command.submissionId}` }, null) + chunk({}, "stop");
+}
+
 Bun.serve({
 	port,
 	hostname: "127.0.0.1",
+	idleTimeout: 0,
 	async fetch(req) {
 		const url = new URL(req.url);
 		const control = /^\/__control\/(hold|entered|release)\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
@@ -39,21 +103,21 @@ Bun.serve({
 			const operation = control[1];
 			const id = control[2] as string;
 			if (operation === "hold" && req.method === "POST") {
-				gates.set(id, createGate());
-				return Response.json({ ok: true });
+				if (gates.has(id)) return Response.json({ error: "gate_exists" }, { status: 409 });
+				gates.set(id, { entered: Promise.withResolvers<void>(), released: Promise.withResolvers<void>(), count: 0 });
+				return Response.json({ held: id });
 			}
 			const gate = gates.get(id);
-			if (!gate) return Response.json({ error: "unknown_gate" }, { status: 404 });
+			if (!gate) return Response.json({ error: "gate_missing" }, { status: 404 });
 			if (operation === "entered" && req.method === "GET") {
 				await gate.entered.promise;
-				return Response.json({ ok: true });
+				return Response.json({ entered: id, count: gate.count });
 			}
 			if (operation === "release" && req.method === "POST") {
 				gate.released.resolve();
-				gates.delete(id);
-				return Response.json({ ok: true });
+				return Response.json({ released: id, count: gate.count });
 			}
-			return Response.json({ error: "method_not_allowed" }, { status: 405 });
+			return Response.json({ error: "invalid_control" }, { status: 400 });
 		}
 		if (url.pathname.endsWith("/models")) {
 			return Response.json({ object: "list", data: [{ id: "fake-1", object: "model" }] });
@@ -64,12 +128,161 @@ Bun.serve({
 		};
 		const messages = body.messages ?? [];
 		if (logPath) {
-			const file = Bun.file(logPath);
-			const prev = (await file.exists()) ? await file.text() : "";
 			const tools = (body.tools ?? []).map((t) => t.function?.name);
-			await Bun.write(logPath, `${prev}${JSON.stringify({ at: Date.now(), count: messages.length, tools })}\n`);
+			appendFileSync(logPath, `${JSON.stringify({ at: Date.now(), count: messages.length, tools })}\n`);
 		}
+		const prefixes = [
+			"ZGW_TEST_WORK_START ", "ZGW_WORK_COMMAND ", "ZGW_TEST_MAIN_PING ",
+			"ZGW_DECISION_COMMAND ", "ZGW_TEST_INBOX_QUESTION ", "ZGW_TEST_INBOX_WRITE_HOLD ",
+		];
+		let markerIndex = -1;
+		let newestText = "";
+		for (let index = 0; index < messages.length; index++) {
+			const message = messages[index];
+			if (message?.role !== "user") continue;
+			for (const line of messageText(message).split("\n")) {
+				if (line.startsWith('{"update_ids":')) {
+					const notice = JSON.parse(line) as {
+						update_ids: string[]; notification_id: string; updates: { summary: string }[];
+					};
+					const gate = notice.updates.map((update) => /^ZGW_TEST_REPORT ([A-Za-z0-9_-]+)$/.exec(update.summary)?.[1]).find(Boolean);
+					if (gate) {
+						markerIndex = index;
+						newestText = "ZGW_TEST_PUBLISH " + JSON.stringify({
+							update_ids: notice.update_ids, notification_id: notice.notification_id, gate,
+						});
+					}
+				}
+				if (prefixes.some((prefix) => line.startsWith(prefix))) {
+					markerIndex = index;
+					newestText = line;
+				}
+			}
+		}
+		const hasCurrentToolResult = markerIndex >= 0 && messages.slice(markerIndex + 1).some((message) => message.role === "tool");
+		let routedStream: string | undefined;
+		if (newestText.startsWith("ZGW_DECISION_COMMAND ")) {
+			const command = JSON.parse(newestText.slice("ZGW_DECISION_COMMAND ".length)) as {
+				decision_id: string; submission_id: string; decision_operation: string;
+			};
+			if (command.decision_operation === "request_permission") {
+				routedStream = await permissionReplacement(messages, markerIndex, {
+					id: command.submission_id, decisionId: command.decision_id, submissionId: command.submission_id,
+				});
+			} else if (command.decision_operation === "recheck" && !hasCurrentToolResult) {
+				routedStream = toolStream([{
+					id: `call_recheck_${command.submission_id}`, name: "zgw_work_report",
+					args: {
+						kind: "question", summary: "Current fixture question",
+						details: {
+							replaces_decision_id: command.decision_id, submission_id: command.submission_id,
+							replacement: { method: "select", required: true, payload: { title: "Current choice", options: ["Continue", "Change"] } },
+						},
+					},
+				}]);
+			} else {
+				routedStream = chunk({ role: "assistant", content: `ZGW_DECISION_RECEIVED ${command.submission_id}` }, null) + chunk({}, "stop");
+			}
+		} else if (newestText.startsWith("ZGW_TEST_INBOX_QUESTION ")) {
+			const id = newestText.slice("ZGW_TEST_INBOX_QUESTION ".length);
+			routedStream = hasCurrentToolResult
+				? chunk({ role: "assistant", content: `ZGW_INBOX_GROUP_FINISHED ${id}` }, null) + chunk({}, "stop")
+				: toolStream([{
+				id: `call_question_${id}`, name: "ask_user_question",
+				args: {
+					waitForAnswer: true,
+					questions: [
+						{ header: "First", question: "Choose the first value", multiSelect: false, options: [{ label: "A" }, { label: "B" }] },
+						{ header: "Second", question: "Choose the second value", multiSelect: false, options: [{ label: "C" }, { label: "D" }] },
+					],
+				},
+			}]);
+		} else if (newestText.startsWith("ZGW_TEST_INBOX_WRITE_HOLD ")) {
+			const id = newestText.slice("ZGW_TEST_INBOX_WRITE_HOLD ".length);
+			if (!hasCurrentToolResult) {
+				routedStream = toolStream([{
+					id: `call_write_${id}`, name: "write", args: { path: `inbox-${id}.txt`, content: "isolated fixture\n" },
+				}]);
+			} else {
+				const gate = gates.get(id);
+				if (!gate) return Response.json({ error: "gate_missing" }, { status: 500 });
+				gate.count++;
+				gate.entered.resolve();
+				await gate.released.promise;
+				routedStream = chunk({ role: "assistant", content: `ZGW_INBOX_WRITE_FINISHED ${id}` }, null) + chunk({}, "stop");
+			}
+		} else if (newestText.startsWith("ZGW_TEST_PUBLISH ") && !hasCurrentToolResult) {
+			const spec = JSON.parse(newestText.slice("ZGW_TEST_PUBLISH ".length)) as {
+				update_ids: string[]; notification_id: string; gate: string;
+			};
+			const gate = gates.get(spec.gate);
+			if (!gate) return Response.json({ error: "gate_missing" }, { status: 500 });
+			gate.count++;
+			gate.entered.resolve();
+			await gate.released.promise;
+			routedStream = toolStream([{
+				id: `call_publish_${spec.notification_id}`, name: "zgw_work_publish",
+				args: { update_ids: spec.update_ids, text: `ZGW_PUBLISHED_${spec.notification_id}` },
+			}]);
+		} else if (newestText.startsWith("ZGW_TEST_MAIN_PING ")) {
+			routedStream = chunk({ role: "assistant", content: newestText.slice("ZGW_TEST_MAIN_PING ".length) }, null) + chunk({}, "stop");
+		} else if (newestText.startsWith("ZGW_TEST_WORK_START ") && !hasCurrentToolResult) {
+			const spec = JSON.parse(newestText.slice("ZGW_TEST_WORK_START ".length)) as { count: number; cwd: string; gate: string; report?: boolean };
+			routedStream = toolStream(Array.from({ length: spec.count }, (_, index) => ({
+				id: `call_work_start_${index}`, name: "zgw_work_start",
+				args: { title: `fixture-${index}`, goal: "routing contract", cwd: spec.cwd, instructions: `fixture:${spec.report ? "report" : "hold"}:${spec.gate}` },
+			})));
+		} else if (newestText.startsWith("ZGW_WORK_COMMAND ")) {
+			const command = JSON.parse(newestText.slice("ZGW_WORK_COMMAND ".length)) as {
+				command_id: string; command_seq: number; kind: string;
+				payload: { instructions?: string; decision_operation?: string; decision_id?: string; submission_id?: string };
+			};
+			const expiry = /^fixture:permission-expire:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
+			if (command.payload.decision_operation === "request_permission" && command.payload.decision_id && command.payload.submission_id) {
+				routedStream = await permissionReplacement(messages, markerIndex, {
+					id: command.command_id, seq: command.command_seq,
+					decisionId: command.payload.decision_id, submissionId: command.payload.submission_id,
+				});
+			} else if (expiry) {
+				const writeId = `ew_${command.command_id.replaceAll("-", "")}`;
+				const reportId = `er_${command.command_id.replaceAll("-", "")}`;
+				const results = messages.slice(markerIndex + 1).filter((message) => message.role === "tool");
+				if (!results.some((message) => message.tool_call_id === writeId)) {
+					routedStream = toolStream([{ id: writeId, name: "write", args: { path: `expired-${expiry}.txt`, content: "must not write without approval\n" } }]);
+				} else if (!results.some((message) => message.tool_call_id === reportId)) {
+					routedStream = toolStream([{ id: reportId, name: "zgw_work_report", args: {
+						kind: "completed", command_seq: command.command_seq, summary: "Completion guard probe", details: {},
+					} }]);
+				} else {
+					const blocked = messageText(results.find((message) => message.tool_call_id === reportId)).includes("required_decisions_pending");
+					routedStream = chunk({ role: "assistant", content: `ZGW_PERMISSION_${blocked ? "BLOCKED" : "GUARD_FAILED"} ${expiry}` }, null) + chunk({}, "stop");
+				}
+			} else if (!hasCurrentToolResult) {
+			const gateId = /fixture:hold:([A-Za-z0-9_-]+)/.exec(command.payload.instructions ?? "")?.[1];
+			const reportMarker = /^fixture:report:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
+			if (gateId) {
+				const gate = gates.get(gateId);
+				if (!gate) return Response.json({ error: "gate_missing" }, { status: 500 });
+				gate.count++;
+				gate.entered.resolve();
+				await gate.released.promise;
+			}
+			routedStream = toolStream([{
+				id: `call_work_report_${command.command_id}`, name: "zgw_work_report",
+				args: {
+					kind: command.kind === "cancel" ? "cancelled" : "completed",
+					command_seq: command.command_seq, summary: reportMarker ? `ZGW_TEST_REPORT ${reportMarker}` : "Fixture result",
+					details: { fake_model: true, remaining: [] },
+				},
+			}]);
+			}
+		}
+		if (routedStream !== undefined) return new Response(`${routedStream}${usage}data: [DONE]\n\n`, { headers: { "content-type": "text/event-stream" } });
 		const userText = JSON.stringify(messages.filter((m) => m.role === "user").map((m) => m.content));
+		const wantsTool = userText.includes("write a note");
+		const wantsQuestion = userText.includes("ask me");
+		const dialogKind = /ordinary tool dialog (select|confirm|input|editor)/.exec(userText)?.[1];
+		const dialogMarker = /marker-(a|b)/.exec(userText)?.[1];
 		const hasToolResult = messages.some((m) => m.role === "tool");
 		const hold = /ZGW_TEST_WRITE_HOLD ([A-Za-z0-9_-]+)/.exec(userText);
 		if (hold && !hasToolResult) {
@@ -78,9 +291,7 @@ Bun.serve({
 			gate.entered.resolve();
 			await gate.released.promise;
 		}
-		const wantsTool = userText.includes("write a note");
 		const wantsRead = hold !== null;
-		const wantsQuestion = userText.includes("ask me");
 		const offered = (body.tools ?? []).map((t) => t.function?.name);
 		const askTool = offered.includes("ask_user_question") ? "ask_user_question" : "request_user_input";
 		const askArgs =
@@ -88,7 +299,10 @@ Bun.serve({
 				? { questions: [{ header: "DB", question: "Which databases?", multiSelect: true, options: [{ label: "SQLite" }, { label: "Postgres" }] }], waitForAnswer: true }
 				: { questions: [{ id: "db", header: "DB", question: "Which databases?", options: [{ label: "SQLite", description: "a" }, { label: "Postgres", description: "b" }] }], wait_for_answer: true };
 		let stream: string;
-		if (wantsQuestion && !hasToolResult) {
+		if (dialogKind !== undefined && !hasToolResult) {
+			const suffix = dialogMarker === undefined ? dialogKind : `${dialogKind}_${dialogMarker}`;
+			stream = chunk({ role: "assistant", tool_calls: [{ index: 0, id: `call_dialog_${suffix}`, type: "function", function: { name: "zgw_dialog_probe", arguments: JSON.stringify({ kind: dialogKind, marker: dialogMarker }) } }] }, null) + chunk({}, "tool_calls");
+		} else if (wantsQuestion && !hasToolResult) {
 			stream =
 				chunk({ role: "assistant", tool_calls: [{ index: 0, id: "call_q", type: "function", function: { name: askTool, arguments: JSON.stringify(askArgs) } }] }, null) +
 				chunk({}, "tool_calls");

@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import type { Subprocess } from "bun";
 import { OmoClient, type OmoEvent, type OmoStatus } from "../../src/omo/client.ts";
 
@@ -27,53 +27,91 @@ export interface Harness {
 	events: OmoEvent[];
 	waitForEvent(label: string, pred: (e: OmoEvent) => boolean, timeoutMs?: number): Promise<OmoEvent>;
 	fakeModelRequests(): { count: number; tools: string[] }[];
-	processOutput(): string;
+	processLog(): string;
 	stop(): Promise<void>;
 }
 
 export interface HarnessOptions {
-	readonly agentDirMode?: "default" | "override";
+	/** Independent deterministic provider fixture; does not alter the shared inbox model. */
 	readonly modelFixture?: string;
+	/** Durable evidence location outside the disposable fixture root. */
+	readonly evidenceDir?: string;
+	readonly agentDirMode?: "default" | "override";
 	readonly extensions?: readonly string[];
+	readonly workUrl?: string;
 	readonly onEvent?: (event: OmoEvent) => void;
+	/** Test-owned environment presented to the isolated bridge; the caller environment is never mutated. */
+	readonly inheritedEnv?: Readonly<Record<string, string | undefined>>;
+	/** Test-only fault injection for the bridge stdout reader. */
+	readonly injectedBridgeStdoutReadFailure?: Promise<never>;
 }
 
-function freePort(): number {
+const RPC_CONTROL_ENV = /^(?:[A-Z][A-Z0-9]*_)?RPC_(?:HOST|SOCKET|SESSION)_/;
+
+export function isolatedBridgeEnvironment(inherited: Readonly<Record<string, string | undefined>>): Record<string, string | undefined> {
+	const env = { ...inherited };
+	for (const key of Object.keys(env)) {
+		if (RPC_CONTROL_ENV.test(key)) delete env[key];
+	}
+	return env;
+}
+
+export function freePort(): number {
 	const probe = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response() });
 	const port = probe.port as number;
 	probe.stop(true);
 	return port;
 }
 
-const readers: ReadableStreamDefaultReader<Uint8Array>[] = [];
+type ProcessMonitor = { readonly ready: Promise<void>; readonly drained: Promise<void> };
 
-// Keeps draining both pipes for the life of the process (a full pipe would block omo) and resolves once `pattern` appears.
-// The bridge's omo child inherits these pipes, so stop() cancels the readers instead of waiting for every holder to exit.
-function waitForLine(
+export async function within<T>(promise: Promise<T>, label: string, timeoutMs: number): Promise<T> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<never>((_, reject) => {
+		timer = setTimeout(() => reject(new Error(`${label} did not complete within ${timeoutMs}ms`)), timeoutMs);
+	});
+	try {
+		return await Promise.race([promise, timeout]);
+	} finally {
+		if (timer !== undefined) clearTimeout(timer);
+	}
+}
+
+// Keeps draining both pipes for the life of the process (a full pipe would block omo).
+// `drained` resolves only after the process and every descendant inheriting the pipes has exited.
+export function waitForLine(
 	proc: Subprocess<"ignore", "pipe", "pipe">,
 	pattern: RegExp,
 	label: string,
 	timeoutMs: number,
-	capture?: (text: string) => void,
-): Promise<void> {
+	onOutput: (text: string) => void,
+	stdoutReadFailure?: Promise<never>,
+): ProcessMonitor {
 	const decoder = new TextDecoder();
 	let seen = "";
 	const ready = Promise.withResolvers<void>();
-	const drain = async (stream: ReadableStream<Uint8Array>): Promise<void> => {
+	const drain = async (stream: ReadableStream<Uint8Array>, readFailure?: Promise<never>): Promise<void> => {
 		const reader = stream.getReader();
-		readers.push(reader);
 		for (;;) {
-			const { done, value } = await reader.read().catch(() => ({ done: true, value: undefined }));
+			const { done, value } = await (readFailure === undefined ? reader.read() : Promise.race([reader.read(), readFailure]));
 			if (done) return;
 			const text = decoder.decode(value);
-			capture?.(text);
+			onOutput(text);
 			seen = (seen + text).slice(-20_000);
 			if (pattern.test(seen)) ready.resolve();
 		}
 	};
-	void Promise.all([drain(proc.stdout), drain(proc.stderr)]).then(() => ready.reject(new Error(`${label} exited before ready. output:\n${seen.slice(-2000)}`)));
+	const drained = Promise.allSettled([drain(proc.stdout, stdoutReadFailure), drain(proc.stderr)]).then((results) => {
+		const errors = results.flatMap((result) => (result.status === "rejected" ? [result.reason] : []));
+		if (errors.length === 1) throw errors[0];
+		if (errors.length > 1) throw new AggregateError(errors, `${label} pipe drains failed`);
+	});
+	void drained.then(
+		() => ready.reject(new Error(`${label} exited before ready. output:\n${seen.slice(-2000)}`)),
+		(error: unknown) => ready.reject(error),
+	);
 	const timer = setTimeout(() => ready.reject(new Error(`${label} not ready within ${timeoutMs}ms. output:\n${seen.slice(-2000)}`)), timeoutMs);
-	return ready.promise.finally(() => clearTimeout(timer));
+	return { ready: ready.promise.finally(() => clearTimeout(timer)), drained };
 }
 
 export async function startHarness(options: HarnessOptions = {}): Promise<Harness> {
@@ -123,31 +161,79 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	writeFileSync(join(legacyAgentDir, "auth.json"), legacyAuth);
 
 	const procs: Subprocess<"ignore", "pipe", "pipe">[] = [];
-	let processOutput = "";
-	const capture = (text: string): void => {
-		processOutput = (processOutput + text).slice(-40_000);
-	};
+	const drains = new Map<Subprocess<"ignore", "pipe", "pipe">, Promise<void>>();
+	const drainedProcesses = new Set<Subprocess<"ignore", "pipe", "pipe">>();
+	const processOutput: string[] = [];
 	let omo: OmoClient | null = null;
-	const stop = async (): Promise<void> => {
-		omo?.stop();
-		for (const p of procs.reverse()) {
-			p.kill("SIGTERM");
-			await p.exited;
-		}
-		for (const r of readers.splice(0)) await r.cancel().catch(() => {});
-		const cleanup = Bun.spawn(["python3", join(ROOT, "test/fixtures/owned-processes.py"), root, "--stop"], {
-			stdin: "ignore",
-			stdout: "pipe",
-			stderr: "pipe",
-		});
-		const [code, stdout, stderr] = await Promise.all([
-			cleanup.exited,
-			new Response(cleanup.stdout).text(),
-			new Response(cleanup.stderr).text(),
-		]);
-		capture(`[owned-cleanup] ${stdout}${stderr}`);
-		if (code !== 0) throw new Error(`owned fixture cleanup failed (${code}): ${stderr}`);
-		rmSync(root, { recursive: true, force: true });
+	let stopPromise: Promise<void> | undefined;
+	const stop = (): Promise<void> => {
+		if (stopPromise !== undefined) return stopPromise;
+		stopPromise = (async () => {
+			const errors: unknown[] = [];
+			if (omo?.currentStatus === "ready") {
+				try {
+					const client = omo;
+					const listed = await within(client.command<{
+						sessions: { sessionId: string; sessionPath: string; cwd: string }[];
+					}>("list_sessions", { include_workers: true }), "list harness sessions", 10_000);
+					await within(Promise.all(listed.sessions.map(async (session) => {
+						// The gateway may own the only attachment. list_sessions alone
+						// does not authorize close_session on this harness connection.
+						const attached = await client.command<{ sessionId: string }>("open_session", {
+							sessionPath: session.sessionPath, cwd: session.cwd,
+						});
+						await client.command("close_session", { sessionId: attached.sessionId });
+					})), "attach and close harness sessions", 30_000);
+				} catch (error) {
+					errors.push(error);
+				}
+			}
+			omo?.stop();
+			for (const proc of [...procs].reverse()) {
+				try {
+					if (proc.exitCode === null) proc.kill("SIGTERM");
+					await within(proc.exited, `owned process ${proc.pid} exit`, 30_000);
+					const drained = drains.get(proc);
+					if (drained !== undefined) await within(drained, `owned process ${proc.pid} descendant drain`, 30_000);
+				} catch (error) {
+					errors.push(error);
+				}
+			}
+			let ownedStopped = false;
+			try {
+				// Native helpers (including the LSP daemon) can detach and rename
+				// their process title. Their fixture cwd is still an ownership proof.
+				const cleanup = Bun.spawn(["python3", join(ROOT, "test/fixtures/owned-processes.py"), root, "--stop"], {
+					stdout: "pipe", stderr: "pipe",
+				});
+				const [code, stdout, stderr] = await Promise.all([
+					cleanup.exited, new Response(cleanup.stdout).text(), new Response(cleanup.stderr).text(),
+				]);
+				processOutput.push(`[owned-cleanup] ${stdout}${stderr}`);
+				if (code !== 0) throw new Error(`owned fixture cleanup failed (${code}): ${stderr}`);
+				ownedStopped = true;
+			} catch (error) { errors.push(error); }
+			// Preserve diagnostics outside disposable infrastructure before removal.
+			// Never archive credentials or delete another harness's root.
+			const evidenceDir = options.evidenceDir ?? process.env.ZGW_TEST_EVIDENCE_DIR;
+			let archiveFailed = false;
+			if (evidenceDir) {
+				const archive = join(evidenceDir, basename(root));
+				try {
+					mkdirSync(archive, { recursive: true });
+					if (existsSync(sessionDir)) cpSync(sessionDir, join(archive, "sessions"), { recursive: true });
+					if (existsSync(fakeModelLog)) cpSync(fakeModelLog, join(archive, "fake-model.jsonl"));
+					writeFileSync(join(archive, "process.log"), processOutput.join(""));
+				} catch (error) { archiveFailed = true; errors.push(error); }
+			}
+			// A read error is still reported, but is not a reason to retain a stopped fixture.
+			// A process/drain timeout is different: keep its ownership data for recovery.
+			if (!archiveFailed && ownedStopped && procs.every((proc) => (proc.exitCode !== null || proc.signalCode !== null) && drainedProcesses.has(proc))) {
+				rmSync(root, { recursive: true, force: true });
+			}
+			if (errors.length > 0) throw new AggregateError(errors, "contract harness teardown failed");
+		})();
+		return stopPromise;
 	};
 
 	try {
@@ -158,22 +244,22 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			stderr: "pipe",
 		});
 		procs.push(fake);
-		await waitForLine(fake, /fake model listening/, "fake model", 10_000, capture);
+		const fakeMonitor = waitForLine(fake, /fake model listening/, "fake model", 10_000, (text) => processOutput.push(`[fake-model] ${text}`));
+		drains.set(fake, fakeMonitor.drained.finally(() => { drainedProcesses.add(fake); }));
+		await fakeMonitor.ready;
 
 		const bridgePort = freePort();
 		const bridgeEnv: Record<string, string | undefined> = {
-			...process.env,
+			...isolatedBridgeEnvironment(options.inheritedEnv ?? process.env),
 			HOME: userHome,
 			ZGW_HOME: home,
 			ZGW_OMO_PORT: String(bridgePort),
 			OMO_MEMORY_HOME: join(root, "omo-memory"),
 			ZGW_OMO_BIN: omoUnderTest(),
+			...(options.workUrl === undefined ? {} : { ZGW_WORK_URL: options.workUrl }),
 		};
 		delete bridgeEnv.ZGW_OMO_AGENT_DIR;
 		delete bridgeEnv.ZGW_OMO_SESSION_DIR;
-		for (const key of Object.keys(bridgeEnv)) {
-			if (key.startsWith("SENPI_RPC_HOST_")) delete bridgeEnv[key];
-		}
 		if (options.agentDirMode !== "default") bridgeEnv.ZGW_OMO_AGENT_DIR = agentDir;
 		const bridge = Bun.spawn(["bun", join(ROOT, "host/omo-bridge/bridge.ts")], {
 			// OMO_MEMORY_HOME keeps omo's memory (one folder per session cwd: work, s1, s2, ...) inside the temp home;
@@ -184,7 +270,16 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			stderr: "pipe",
 		});
 		procs.push(bridge);
-		await waitForLine(bridge, /omo bridge: ws:\/\//, "omo bridge", 90_000, capture);
+		const bridgeMonitor = waitForLine(
+			bridge,
+			/omo bridge: ws:\/\//,
+			"omo bridge",
+			90_000,
+			(text) => processOutput.push(`[bridge] ${text}`),
+			options.injectedBridgeStdoutReadFailure,
+		);
+		drains.set(bridge, bridgeMonitor.drained.finally(() => { drainedProcesses.add(bridge); }));
+		await bridgeMonitor.ready;
 
 		const events: OmoEvent[] = [];
 		const waiters: { pred: (e: OmoEvent) => boolean; resolve: (e: OmoEvent) => void }[] = [];
@@ -247,11 +342,12 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			events,
 			waitForEvent,
 			fakeModelRequests,
-			processOutput: () => processOutput,
+			processLog: () => processOutput.join(""),
 			stop,
 		};
 	} catch (error) {
-		await stop();
+		try { await stop(); }
+		catch (cleanup) { throw new AggregateError([error, cleanup], "harness startup and cleanup failed"); }
 		throw error;
 	}
 }

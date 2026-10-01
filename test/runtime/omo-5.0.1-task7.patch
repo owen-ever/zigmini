@@ -1,0 +1,401 @@
+diff --git a/node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts b/node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts
+index 2deaab9..dc8e982 100644
+--- a/node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts
++++ b/node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts
+@@ -59,0 +60,4 @@ export type AgentSessionEvent = Exclude<AgentEvent, {
++} | {
++    type: "queued_input_resume";
++    clientInputId: string;
++    disposition: "stale_epoch" | "busy" | "not_head" | "resumed";
+@@ -92,0 +97 @@ export type AgentSessionEvent = Exclude<AgentEvent, {
++        clientInputId?: string;
+@@ -357,0 +363 @@ export type QueuedInput = {
++    readonly clientInputId?: string;
+@@ -375,0 +382,2 @@ export interface PromptOptions {
++    /** Opaque caller identity preserved through expansion into native user messages. */
++    clientInputId?: string;
+@@ -432,0 +441,2 @@ export declare class AgentSession {
++    queueEpoch: string;
++    resumeQueuedInput(clientInputId: string, queueEpoch: string): { disposition: "stale_epoch" | "not_queued" | "busy" | "scheduled" };
+@@ -1610 +1620 @@ export declare class AgentSession {
+-//# sourceMappingURL=agent-session.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=agent-session.d.ts.map
+diff --git a/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js b/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js
+index 72af84a..79cf81f 100644
+--- a/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/node_modules/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -273,0 +274 @@ export class AgentSession {
++        this.queueEpoch = randomUUID();
+@@ -1016,0 +1018 @@ export class AgentSession {
++            queueEpoch: this.queueEpoch,
+@@ -1510,5 +1512,8 @@ export class AgentSession {
+-                // Check steering queue first
+-                const steeringIndex = this._steeringMessages.indexOf(messageText);
+-                if (steeringIndex !== -1) {
+-                    this._steeringMessages.splice(steeringIndex, 1);
+-                    this._removeQueuedInput(messageText, "steer");
++                const queued = this._queuedInputOrder.find((input) => event.message.clientInputId
++                    ? input.clientInputId === event.message.clientInputId
++                    : !input.clientInputId && input.text === messageText);
++                if (queued) {
++                    const index = this._queuedInputOrder.filter((input) => input.mode === queued.mode).indexOf(queued);
++                    const texts = queued.mode === "steer" ? this._steeringMessages : this._followUpMessages;
++                    texts.splice(index, 1);
++                    this._queuedInputOrder.splice(this._queuedInputOrder.indexOf(queued), 1);
+@@ -1517,9 +1521,0 @@ export class AgentSession {
+-                else {
+-                    // Check follow-up queue
+-                    const followUpIndex = this._followUpMessages.indexOf(messageText);
+-                    if (followUpIndex !== -1) {
+-                        this._followUpMessages.splice(followUpIndex, 1);
+-                        this._removeQueuedInput(messageText, "followUp");
+-                        this._emitQueueUpdate();
+-                    }
+-                }
+@@ -2909 +2905 @@ export class AgentSession {
+-                    await this._queueFollowUp(expandedText, currentImages);
++                    await this._queueFollowUp(expandedText, currentImages, undefined, options?.clientInputId);
+@@ -2912 +2908 @@ export class AgentSession {
+-                    await this._queueSteer(expandedText, currentImages);
++                    await this._queueSteer(expandedText, currentImages, undefined, options?.clientInputId);
+@@ -2928 +2924 @@ export class AgentSession {
+-                    await this._queueFollowUp(expandedText, currentImages);
++                    await this._queueFollowUp(expandedText, currentImages, undefined, options?.clientInputId);
+@@ -2931 +2927 @@ export class AgentSession {
+-                    await this._queueSteer(expandedText, currentImages);
++                    await this._queueSteer(expandedText, currentImages, undefined, options?.clientInputId);
+@@ -2948 +2944 @@ export class AgentSession {
+-                    await this._queueFollowUp(expandedText, currentImages);
++                    await this._queueFollowUp(expandedText, currentImages, undefined, options?.clientInputId);
+@@ -2951 +2947 @@ export class AgentSession {
+-                    await this._queueSteer(expandedText, currentImages);
++                    await this._queueSteer(expandedText, currentImages, undefined, options?.clientInputId);
+@@ -2973 +2969 @@ export class AgentSession {
+-                        await this._queueFollowUp(expandedText, currentImages);
++                        await this._queueFollowUp(expandedText, currentImages, undefined, options?.clientInputId);
+@@ -2976 +2972 @@ export class AgentSession {
+-                        await this._queueSteer(expandedText, currentImages);
++                        await this._queueSteer(expandedText, currentImages, undefined, options?.clientInputId);
+@@ -2995 +2991 @@ export class AgentSession {
+-                    await this._queueFollowUp(expandedText, currentImages);
++                    await this._queueFollowUp(expandedText, currentImages, undefined, options?.clientInputId);
+@@ -2998 +2994 @@ export class AgentSession {
+-                    await this._queueSteer(expandedText, currentImages);
++                    await this._queueSteer(expandedText, currentImages, undefined, options?.clientInputId);
+@@ -3038,0 +3035 @@ export class AgentSession {
++                ...(options?.clientInputId ? { clientInputId: options.clientInputId } : {}),
+@@ -3363 +3360 @@ export class AgentSession {
+-    async _queueSteer(text, images, enqueueOrder) {
++    async _queueSteer(text, images, enqueueOrder, clientInputId) {
+@@ -3365 +3362 @@ export class AgentSession {
+-        this._recordQueuedInput(text, "steer", enqueueOrder);
++        this._recordQueuedInput(text, "steer", enqueueOrder, clientInputId);
+@@ -3378,0 +3376 @@ export class AgentSession {
++            ...(clientInputId ? { clientInputId } : {}),
+@@ -3389 +3387 @@ export class AgentSession {
+-    async _queueFollowUp(text, images, enqueueOrder) {
++    async _queueFollowUp(text, images, enqueueOrder, clientInputId) {
+@@ -3391 +3389 @@ export class AgentSession {
+-        this._recordQueuedInput(text, "followUp", enqueueOrder);
++        this._recordQueuedInput(text, "followUp", enqueueOrder, clientInputId);
+@@ -3404,0 +3403 @@ export class AgentSession {
++            ...(clientInputId ? { clientInputId } : {}),
+@@ -3676 +3675,13 @@ export class AgentSession {
+-    _recordQueuedInput(text, mode, enqueueOrder) {
++    resumeQueuedInput(clientInputId, queueEpoch) {
++        if (queueEpoch !== this.queueEpoch)
++            return { disposition: "stale_epoch" };
++        if (!this._queuedInputOrder.some((input) => input.clientInputId === clientInputId))
++            return { disposition: "not_queued" };
++        if (this.isStreaming || this.isCompacting)
++            return { disposition: "busy" };
++        // Reuse the engine's existing continuation/admission machinery. The core
++        // queue identity is checked again after all async admission work.
++        this._scheduleContinuationAfterCurrentEvent({ retainedInput: { clientInputId, queueEpoch } });
++        return { disposition: "scheduled" };
++    }
++    _recordQueuedInput(text, mode, enqueueOrder, clientInputId) {
+@@ -3679 +3690 @@ export class AgentSession {
+-        this._queuedInputOrder.push({ text, mode, enqueueOrder: order });
++        this._queuedInputOrder.push({ text, mode, enqueueOrder: order, ...(clientInputId ? { clientInputId } : {}) });
+@@ -3703,0 +3715 @@ export class AgentSession {
++        this.queueEpoch = randomUUID();
+@@ -5746,0 +5759,11 @@ export class AgentSession {
++                    if (options.retainedInput) {
++                        const { retainedInput, ...continuationOptions } = options;
++                        const disposition = retainedInput.queueEpoch !== this.queueEpoch
++                            ? "stale_epoch"
++                            : await this.agent.continueQueuedInput(retainedInput.clientInputId, {
++                                ...continuationOptions,
++                                onStart: () => { this._isAgentRunActive = true; },
++                            });
++                        this._emit({ type: "queued_input_resume", clientInputId: retainedInput.clientInputId, disposition });
++                        return;
++                    }
+@@ -8028 +8051 @@ export class AgentSession {
+-//# sourceMappingURL=agent-session.js.map
+\ No newline at end of file
++//# sourceMappingURL=agent-session.js.map
+diff --git a/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts b/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts
+index 45d2a5f..a278ffe 100644
+--- a/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts
++++ b/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts
+@@ -15,0 +16,3 @@ export type PermissionRepliedEvent = {
++    correlationId?: string;
++    source?: "user" | "system" | "policy" | "cascade";
++    choice?: string;
+@@ -33 +36 @@ export interface PermissionEventEmitter {
+-    emitReplied(requestID: string, sessionID: string, reply: PermissionDecision): void;
++    emitReplied(requestID: string, sessionID: string, reply: PermissionDecision, evidence?: Pick<PermissionRepliedEvent, "correlationId" | "source" | "choice">): void;
+@@ -67 +70 @@ export declare function createLocalEventEmitter(): PermissionEventEmitter & {
+-//# sourceMappingURL=events.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=events.d.ts.map
+diff --git a/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js b/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js
+index 36a358a..3c1a2ed 100644
+--- a/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js
++++ b/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js
+@@ -13,2 +13,2 @@ export function createEventEmitter(pi) {
+-        emitReplied: (requestID, sessionID, reply) => {
+-            pi.events.emit("permission_replied", { requestID, sessionID, reply });
++        emitReplied: (requestID, sessionID, reply, evidence) => {
++            pi.events.emit("permission_replied", { requestID, sessionID, reply, ...evidence });
+@@ -38,2 +38,2 @@ export function createLocalEventEmitter() {
+-        emitReplied: (requestID, sessionID, reply) => {
+-            const event = { requestID, sessionID, reply };
++        emitReplied: (requestID, sessionID, reply, evidence) => {
++            const event = { requestID, sessionID, reply, ...evidence };
+@@ -63 +63 @@ export function createLocalEventEmitter() {
+-//# sourceMappingURL=events.js.map
+\ No newline at end of file
++//# sourceMappingURL=events.js.map
+diff --git a/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js b/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js
+index b4f2847..8656b1a 100644
+--- a/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js
++++ b/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js
+@@ -0,0 +1 @@
++import { randomUUID } from "node:crypto";
+@@ -88,0 +90 @@ export default function permissionSystemExtension(pi) {
++                correlationId: randomUUID(),
+@@ -139 +141 @@ export default function permissionSystemExtension(pi) {
+-//# sourceMappingURL=index.js.map
+\ No newline at end of file
++//# sourceMappingURL=index.js.map
+diff --git a/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js b/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js
+index 3864578..048db11 100644
+--- a/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js
++++ b/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js
+@@ -6 +6,7 @@ export async function showPermissionPrompt(ctx, request) {
+-    const choice = await ctx.ui.select(displayTitle, options);
++    const choice = await ctx.ui.select(displayTitle, options, {
++        nativePermission: {
++            sessionID: request.sessionID,
++            requestID: request.id,
++            correlationId: request.correlationId,
++        },
++    });
+@@ -8 +14 @@ export async function showPermissionPrompt(ctx, request) {
+-        const feedback = await ctx.ui.input("Feedback", "Why are you denying this permission? (optional)");
++        const feedback = await ctx.ui.input("Feedback", "Why are you denying this permission? (optional)", { required: false });
+@@ -12,0 +19 @@ export async function showPermissionPrompt(ctx, request) {
++            choice,
+@@ -22,0 +30 @@ export async function showPermissionPrompt(ctx, request) {
++        choice,
+@@ -69 +77 @@ function formatRequestForDisplay(request) {
+-//# sourceMappingURL=prompt.js.map
+\ No newline at end of file
++//# sourceMappingURL=prompt.js.map
+diff --git a/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js b/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js
+index 3869454..e895e90 100644
+--- a/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js
++++ b/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js
+@@ -35 +35 @@ export class PermissionService {
+-            this.emitter.emitReplied(info.id, info.sessionID, "allow");
++            this.emitter.emitReplied(info.id, info.sessionID, "allow", { correlationId: info.correlationId, source: "policy" });
+@@ -62 +62,5 @@ export class PermissionService {
+-        this.emitter.emitReplied(existing.info.id, existing.info.sessionID, input.reply);
++        this.emitter.emitReplied(existing.info.id, existing.info.sessionID, input.reply, {
++            correlationId: existing.info.correlationId,
++            source: input.choice === undefined ? "system" : "user",
++            ...(input.choice === undefined ? {} : { choice: input.choice }),
++        });
+@@ -105 +109 @@ export class PermissionService {
+-            this.emitter.emitReplied(entry.info.id, entry.info.sessionID, "reject");
++            this.emitter.emitReplied(entry.info.id, entry.info.sessionID, "reject", { correlationId: entry.info.correlationId, source: "cascade" });
+@@ -121 +125 @@ export class PermissionService {
+-            this.emitter.emitReplied(entry.info.id, entry.info.sessionID, "always");
++            this.emitter.emitReplied(entry.info.id, entry.info.sessionID, "always", { correlationId: entry.info.correlationId, source: "cascade" });
+@@ -126 +130 @@ export class PermissionService {
+-//# sourceMappingURL=service.js.map
+\ No newline at end of file
++//# sourceMappingURL=service.js.map
+diff --git a/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts b/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts
+index 5359f19..67e2e4a 100644
+--- a/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts
++++ b/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts
+@@ -20,0 +21 @@ export type Request = {
++    correlationId?: string;
+@@ -35,0 +37,2 @@ export type ReplyInput = {
++    /** Actual UI choice, absent for system/cancellation paths. Metadata only. */
++    choice?: string;
+@@ -62 +65 @@ export type PendingEntry = {
+-//# sourceMappingURL=types.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=types.d.ts.map
+diff --git a/node_modules/@code-yeongyu/senpi/dist/core/extensions/types.d.ts b/node_modules/@code-yeongyu/senpi/dist/core/extensions/types.d.ts
+index 75b1a7e..6a9089a 100644
+--- a/node_modules/@code-yeongyu/senpi/dist/core/extensions/types.d.ts
++++ b/node_modules/@code-yeongyu/senpi/dist/core/extensions/types.d.ts
+@@ -47,0 +48,4 @@ export interface ExtensionUIDialogOptions {
++    /** Exact native permission identity; correlation only, never an approval. */
++    nativePermission?: { sessionID: string; requestID: string; correlationId: string };
++    /** Whether answering this dialog is required; omitted means required. */
++    required?: boolean;
+@@ -2140 +2144 @@ export interface ExtensionError {
+-//# sourceMappingURL=types.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=types.d.ts.map
+diff --git a/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js b/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
+index 9b1c97d..a06f9b0 100644
+--- a/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
++++ b/node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
+@@ -107,0 +108,3 @@ export function buildRpcSessionState(session, lastAbortSource) {
++        clientInputIdentity: true,
++        atomicQueuedResume: true,
++        queueEpoch: session.queueEpoch,
+@@ -376 +379,4 @@ export function createRpcConnectionHandler(runtimeHost, sink, options = {}) {
+-        select: (title, options, opts) => createDialogPromise(opts, undefined, { method: "select", title, options, timeout: opts?.timeout }, (r) => "cancelled" in r && r.cancelled ? undefined : "value" in r ? r.value : undefined),
++        select: (title, options, opts) => createDialogPromise(opts, undefined, {
++            method: "select", title, options, timeout: opts?.timeout,
++            nativePermission: opts?.nativePermission ?? null,
++        }, (r) => "cancelled" in r && r.cancelled ? undefined : "value" in r ? r.value : undefined),
+@@ -378 +384 @@ export function createRpcConnectionHandler(runtimeHost, sink, options = {}) {
+-        input: (title, placeholder, opts) => createDialogPromise(opts, undefined, { method: "input", title, placeholder, timeout: opts?.timeout }, (r) => "cancelled" in r && r.cancelled ? undefined : "value" in r ? r.value : undefined),
++        input: (title, placeholder, opts) => createDialogPromise(opts, undefined, { method: "input", title, placeholder, timeout: opts?.timeout, required: opts?.required }, (r) => "cancelled" in r && r.cancelled ? undefined : "value" in r ? r.value : undefined),
+@@ -917,0 +924 @@ export function createRpcConnectionHandler(runtimeHost, sink, options = {}) {
++                    clientInputId: command.clientInputId,
+@@ -978,0 +986,2 @@ export function createRpcConnectionHandler(runtimeHost, sink, options = {}) {
++            case "resume_queued_input":
++                return success(id, "resume_queued_input", session.resumeQueuedInput(command.clientInputId, command.queueEpoch));
+@@ -1625 +1634 @@ export function createRpcConnectionHandler(runtimeHost, sink, options = {}) {
+-//# sourceMappingURL=connection-handler.js.map
+\ No newline at end of file
++//# sourceMappingURL=connection-handler.js.map
+diff --git a/node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js b/node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js
+index ad68261..622acd8 100644
+--- a/node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js
++++ b/node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js
+@@ -72,0 +73,6 @@ export function rpcCommandPayloadError(command) {
++    if ((value.type === "prompt" && value.clientInputId !== undefined || value.type === "resume_queued_input") &&
++        (typeof value.clientInputId !== "string" || value.clientInputId.length === 0 || value.clientInputId.length > 128)) {
++        return "clientInputId must be a non-empty string of at most 128 characters.";
++    }
++    if (value.type === "resume_queued_input" && (typeof value.queueEpoch !== "string" || value.queueEpoch.length === 0 || value.queueEpoch.length > 128))
++        return "resume_queued_input requires a valid queueEpoch.";
+@@ -151 +157 @@ export function rpcMessageLengthError(command) {
+-//# sourceMappingURL=rpc-input-validation.js.map
+\ No newline at end of file
++//# sourceMappingURL=rpc-input-validation.js.map
+diff --git a/node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-types.d.ts b/node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-types.d.ts
+index c13e921..49aed5b 100644
+--- a/node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-types.d.ts
++++ b/node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-types.d.ts
+@@ -26,0 +27 @@ type RpcSessionCommand = {
++    clientInputId?: string;
+@@ -63,0 +65,5 @@ type RpcSessionCommand = {
++} | {
++    id?: string;
++    type: "resume_queued_input";
++    clientInputId: string;
++    queueEpoch: string;
+@@ -497,0 +504,3 @@ export interface RpcSessionState {
++    clientInputIdentity: boolean;
++    atomicQueuedResume: boolean;
++    queueEpoch: string;
+@@ -536,0 +546 @@ export interface RpcSessionState {
++        clientInputId?: string;
+@@ -662,0 +673,6 @@ export type RpcResponse = {
++} | {
++    id?: string;
++    type: "response";
++    command: "resume_queued_input";
++    success: true;
++    data: { disposition: "stale_epoch" | "not_queued" | "busy" | "scheduled" };
+@@ -697,0 +714 @@ export type RpcResponse = {
++            clientInputId?: string;
+@@ -1142,0 +1160 @@ export type RpcExtensionUIRequest = {
++    nativePermission?: { sessionID: string; requestID: string; correlationId: string } | null;
+@@ -1156,0 +1175 @@ export type RpcExtensionUIRequest = {
++    required?: boolean;
+@@ -1451 +1470 @@ export interface RpcAccountFailoverEvent {
+-//# sourceMappingURL=rpc-types.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=rpc-types.d.ts.map
+diff --git a/node_modules/@code-yeongyu/senpi/node_modules/@earendil-works/pi-agent-core/dist/agent.d.ts b/node_modules/@code-yeongyu/senpi/node_modules/@earendil-works/pi-agent-core/dist/agent.d.ts
+index a3fe073..97fbea7 100644
+--- a/node_modules/@code-yeongyu/senpi/node_modules/@earendil-works/pi-agent-core/dist/agent.d.ts
++++ b/node_modules/@code-yeongyu/senpi/node_modules/@earendil-works/pi-agent-core/dist/agent.d.ts
+@@ -149,0 +150 @@ export declare class Agent {
++    continueQueuedInput(clientInputId: string, options?: AgentContinuationOptions & { onStart?: () => void }): Promise<"busy" | "not_head" | "resumed">;
+@@ -186 +187 @@ export declare class Agent {
+-//# sourceMappingURL=agent.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=agent.d.ts.map
+diff --git a/node_modules/@code-yeongyu/senpi/node_modules/@earendil-works/pi-agent-core/dist/agent.js b/node_modules/@code-yeongyu/senpi/node_modules/@earendil-works/pi-agent-core/dist/agent.js
+index 177c279..81a9687 100644
+--- a/node_modules/@code-yeongyu/senpi/node_modules/@earendil-works/pi-agent-core/dist/agent.js
++++ b/node_modules/@code-yeongyu/senpi/node_modules/@earendil-works/pi-agent-core/dist/agent.js
+@@ -269,0 +270,20 @@ export class Agent {
++    /**
++     * Start only the identified retained head input. The identity check, drain,
++     * and run claim execute synchronously, with no empty-queue continuation.
++     */
++    async continueQueuedInput(clientInputId, options = {}) {
++        if (this.activeRun)
++            return "busy";
++        const steering = this.steeringQueue.hasItems();
++        const queue = steering ? this.steeringQueue : this.followUpQueue;
++        if (queue.messages[0]?.clientInputId !== clientInputId)
++            return "not_head";
++        const messages = queue.drain();
++        options.onStart?.();
++        await this.runPromptMessages(messages, {
++            skipInitialSteeringPoll: steering,
++            initialRequestTimeoutMs: options.timeoutMs,
++            initialRequestStreamStartTimeoutMs: options.streamStartTimeoutMs,
++        });
++        return "resumed";
++    }
+@@ -545 +565 @@ export class Agent {
+-//# sourceMappingURL=agent.js.map
+\ No newline at end of file
++//# sourceMappingURL=agent.js.map
+diff --git a/node_modules/@code-yeongyu/senpi/node_modules/@earendil-works/pi-ai/dist/types.d.ts b/node_modules/@code-yeongyu/senpi/node_modules/@earendil-works/pi-ai/dist/types.d.ts
+index a7a3676..d2be8df 100644
+--- a/node_modules/@code-yeongyu/senpi/node_modules/@earendil-works/pi-ai/dist/types.d.ts
++++ b/node_modules/@code-yeongyu/senpi/node_modules/@earendil-works/pi-ai/dist/types.d.ts
+@@ -426,0 +427,2 @@ export interface UserMessage {
++    /** Caller identity preserved through input expansion and queue consumption. */
++    clientInputId?: string;
+@@ -915 +917 @@ export interface ImagesModel<TApi extends ImagesApi> extends Omit<Model<Api>, "a
+-//# sourceMappingURL=types.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=types.d.ts.map
+diff --git a/node_modules/omo-ai/bin/lib/package-paths.js b/node_modules/omo-ai/bin/lib/package-paths.js
+index a6a2db9..46ba2d4 100644
+--- a/node_modules/omo-ai/bin/lib/package-paths.js
++++ b/node_modules/omo-ai/bin/lib/package-paths.js
+@@ -84 +84,3 @@ export function resolveSenpi(options = {}) {
+-  const cliPath = existsSync(bundlePath) ? bundlePath : unbundledPath
++  // Isolated Task7 candidate: execute the individually patchable module graph,
++  // including its relative RPC workers, rather than the untouched shipped bundle.
++  const cliPath = unbundledPath
+diff --git a/omo-worker b/omo-worker
+new file mode 100755
+index 0000000..26fd1ae
+--- /dev/null
++++ b/omo-worker
+@@ -0,0 +1,2 @@
++#!/bin/sh
++exec "$(dirname "$0")/node_modules/.bin/omo" --session-runtime worker "$@"

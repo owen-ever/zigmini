@@ -1,0 +1,73 @@
+Task 11 Android Docker verification
+===================================
+
+Command: ./android/build.sh test
+Exit code: 0
+Result: BUILD SUCCESSFUL in 23s
+Gradle suites: 7
+Tests: 38 total, 37 passed, 1 skipped, 0 failures, 0 errors
+Skip: GatewayLiveTest.realGatewayAuthInboxCasNativePermissionRestartAndRegressions
+Skip reason: the live fixture environment is intentionally absent in the ordinary core test target; run ./android/build.sh test-live for this scenario.
+Task 10 retained live evidence: TASK10_ANDROID_SCENARIOS_EXECUTED=7 SKIPPED=0.
+
+Suite counts:
+- ChatImagesTest: 4 passed
+- ChatStateTest: 6 passed
+- DecisionStateTest: 12 passed
+- GatewayLiveTest: 1 skipped
+- ImagesTest: 6 passed
+- ProtocolTest: 5 passed
+- ReminderTest: 4 passed
+
+Command: ./android/build.sh screens
+Exit code: 0
+Result: BUILD SUCCESSFUL in 1m 36s
+Gradle suites: 4
+Tests: 36 total, 36 passed, 0 skipped, 0 failures, 0 errors
+ScreensTest: 25 passed
+AppModelTest: 6 passed
+AttachmentsTest: 2 passed
+ReminderNotifierTest: 3 passed
+Screenshots generated: 20
+
+Generated screenshots:
+- chat-answer.png
+- chat-header-inbox.png
+- chat-image.png
+- chat-inbox-badge.png
+- chat-user-image.png
+- chat.png
+- composer-attachments.png
+- inbox-conflict.png
+- inbox-error.png
+- inbox-expired.png
+- inbox-long-scrolled.png
+- inbox-long.png
+- inbox-offline.png
+- inbox-pending.png
+- inbox-reconnect.png
+- inbox-replacement.png
+- memo.png
+- pairing-locked.png
+- pairing-pending.png
+- recording.png
+
+Manual screenshot inspection:
+- inbox-pending.png: pending ordinary and permission cards render legibly with controls reachable.
+- inbox-expired.png: expired ordinary and permission states expose the intended resume/recheck/new-approval actions.
+- inbox-conflict.png: stale answer is retained as reference and latest choices are visibly disabled until reconfirmation.
+- chat-header-inbox.png: 390dp header controls remain non-overlapping and inbox badge 15 is visible.
+
+Command: ./android/build.sh apk
+Exit code: 0
+Result: BUILD SUCCESSFUL in 38s
+Artifact: android/dist/zigmini-debug.apk
+SHA256: fde878385db0ed0a64836760e791b74b332e34bc828a615f9130fba4dce5781a
+
+Notes:
+- Every build used android/build.sh, whose Docker run has --rm, linux/amd64, and a 3584m memory limit.
+- No host Android SDK/JDK or device/emulator was used.
+- No separate SDK 36 app test rerun was required: this change is release metadata only, the existing app tests are SDK 35 Robolectric tests, and the APK compiled/targeted SDK 36 successfully.
+- The native seven-scenario test-live acceptance was not rerun; Task 10 already recorded all seven scenarios executed with zero skips, as required by the release-worker brief.
+- Final `docker ps --filter ancestor=zigmini-android-toolchain` output was empty; every owned build/inspection container was removed by `--rm`.
+- Existing gateway, dashboard, stock-monitor, md-reader, interview-cards, and Chroma containers remained running and were not modified.

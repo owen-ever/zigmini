@@ -1,0 +1,162 @@
+Task7 API acceptance evidence index, updated after independent gate corrections
+Current acceptance commands and retained output:
+  gate-correction-in-process.log: typecheck and real API plus runtime suite, 7 pass / 0 fail, exit 0.
+  gate-correction-worker.log: same suite in worker mode, 7 pass / 0 fail, exit 0.
+  final-candidate-2.log: complete candidate contract suite, 41 pass / 0 fail.
+  final-original.log: unchanged pinned runtime compatibility, 41 pass / 0 fail.
+TASK7_REAL_SURFACE_TRACE in the current logs records authenticated 200/409 CAS,
+partial/comment-only rejection, explicit recheck replacement, actual native
+receipt, automatic retained-input resume, native expiry/restart/resume, and
+HTTP 401 / WebSocket 4401 after revocation.
+NATIVE_PERMISSION_CLOSURE_TRACE records fresh Allow, both clients' delivery,
+explicit old/new linkage, required completion barriers and real worker completion.
+Detailed race orderings, transaction-fault boundaries, tests and trace values:
+  races.json
+The original discovery evidence is retained unchanged below; it is historical,
+not the current acceptance result.
+
+--- Historical discovery / focused correction evidence, st_01a0f065 ---
+cwd for commands below: redacted/Developer/zigmini-gateway-wt/work-routing-confirmation-inbox-integration
+No implemented decision API pass is claimed by this log.
+
+COMMAND: git rev-parse HEAD
+EXIT: 0
+13f45d76ef6792bf06fed1f32acf325e769a4881
+
+COMMAND: command -v apply_patch
+RESULT: no executable output; executed as part of initial read-only listing command. No actual apply_patch tool is exposed to this child.
+
+COMMAND (required guard reproduction):
+bun -e '
+import { Store } from "./src/store.ts";
+import { mkdtempSync, rmSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const dir = mkdtempSync(join(tmpdir(), "zgw-task7-repro-"));
+const store = new Store(dir);
+try {
+  const { work, command } = store.createWork({ ownerConv:"main", title:"Task7 reproduction", goal:"required guard", cwd:dir, sessionPath:join(dir,"worker.jsonl"), requestKey:"repro:start", sourceSessionPath:join(dir,"main.jsonl"), payload:{ instructions:"test" } });
+  const decision = store.createDecision({ ownerConv:"main", scope:`work:${work.id}`, workId:work.id, sourceSessionPath:work.sessionPath, sourceRequestId:"required-q", sourceCommandSeq:command.seq, method:"select", payload:{ title:"Choose", options:["A","B"] }, bindingState:"expired" });
+  let rejected = false;
+  try { store.recordWorkUpdate(work.id, { sourceKey:"repro:complete", kind:"completed", commandSeq:command.seq, summary:"Done", details:{} }); } catch(error) { rejected = true; console.log(String(error)); }
+  console.log(JSON.stringify({ requiredDecision:store.getDecision(decision.id)?.status, required:decision.required, binding:decision.bindingState, rejected, workStatus:store.getWork(work.id)?.status }));
+  if (!rejected && store.getWork(work.id)?.status === "completed") { console.error("REPRODUCED: required expired decision did not block completion"); process.exitCode = 1; }
+} finally { store.close(); rmSync(dir,{recursive:true,force:true}); console.log(JSON.stringify({temporaryRoot:dir, cleaned:!existsSync(dir)})); }
+'
+EXIT: 1 (expected reproduction)
+OUTPUT:
+{"requiredDecision":"pending","required":true,"binding":"expired","rejected":false,"workStatus":"completed"}
+REPRODUCED: required expired decision did not block completion
+{"temporaryRoot":"/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-task7-repro-6RwH8R","cleaned":true}
+
+COMMAND (actual native production surface, without probe extensions):
+bun -e '
+import { startHarness, installedVersions } from "./test/contract/harness.ts";
+import { join } from "node:path";
+import { existsSync } from "node:fs";
+const h = await startHarness();
+try {
+  console.log("VERSIONS", JSON.stringify(installedVersions()));
+  await h.omo.command("set_client_info", { width:100, capabilities:["question","extension_events"] });
+  const worker = await h.omo.command("open_session", { sessionPath:join(h.sessionDir,"task7-surface-worker.jsonl"), cwd:h.workDir, kind:"worker", permissionPreset:"read-only", retain_on_disconnect:true, auto_title:false, context:{zgw_role:"work",zgw_work:"task7-surface",zgw_conv:"main"} });
+  const mark = h.events.length;
+  const same = (e) => e.sessionId === worker.sessionId && h.events.indexOf(e) >= mark;
+  const uiWait = h.waitForEvent("production permission request", e => same(e) && e.type === "extension_ui_request" && e.method === "select");
+  const idleWait = h.waitForEvent("production permission settled", e => same(e) && e.type === "agent_idle");
+  await h.omo.command("prompt", {sessionId:worker.sessionId,message:"please write a note"});
+  const ui = await uiWait;
+  const outgoing = { type:"extension_ui_response", sessionId:worker.sessionId, id:ui.id, value:"Deny" };
+  h.omo.send(outgoing);
+  await idleWait;
+  const history = await h.omo.command("get_entries", {sessionId:worker.sessionId});
+  console.log("PRODUCTION_NATIVE_SURFACE", JSON.stringify({ sourceSessionPath:join(h.sessionDir,"task7-surface-worker.jsonl"), ui, outgoing, frames:h.events.slice(mark).filter(e => same(e) && ["extension_event","tool_execution_start","tool_execution_end","question_resolved"].includes(e.type)), customEntries:history.entries.filter(e => e.type === "custom") }));
+  const main = await h.omo.command("open_session", { sessionPath:join(h.sessionDir,"task7-surface-main.jsonl"), cwd:h.workDir, kind:"interactive", permissionPreset:"read-only", retain_on_disconnect:true, auto_title:false, context:{zgw_role:"main",zgw_conv:"main"} });
+  const mainMark = h.events.length;
+  const mainIdle = h.waitForEvent("main offered tools",e => e.sessionId === main.sessionId && h.events.indexOf(e) >= mainMark && e.type === "agent_idle");
+  await h.omo.command("prompt", {sessionId:main.sessionId,message:"hello"});
+  await mainIdle;
+  console.log("PRODUCTION_MAIN_TASK_TOOLS", JSON.stringify(h.fakeModelRequests().at(-1)?.tools.filter(t => t.startsWith("zgw_work_"))));
+} finally { const home=h.home; await h.stop(); console.log("CLEANUP", JSON.stringify({home,removed:!existsSync(home)})); }
+'
+EXIT: 0
+OUTPUT:
+VERSIONS {"omo":"5.0.1","senpi":"2026.9.27"}
+PRODUCTION_NATIVE_SURFACE {"sourceSessionPath":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-9U3RuN/gateway/omo-agent/sessions/task7-surface-worker.jsonl","ui":{"type":"extension_ui_request","id":"72acbe92-f98c-47ca-8d30-ae6f5cb68a0f","method":"select","title":"Permission required: edit\n\nFile: zgw-note.txt\n\nPatterns:\n  - zgw-note.txt","options":["Allow once","Allow always","Deny","Deny with feedback"],"sessionId":"rpc-1"},"outgoing":{"type":"extension_ui_response","sessionId":"rpc-1","id":"72acbe92-f98c-47ca-8d30-ae6f5cb68a0f","value":"Deny"},"frames":[{"type":"extension_event","name":"omo.memory.updated","data":{"schemaVersion":1,"identity":"work-a81bd2b4","repo":{"dirty":false,"dirtyPaths":0,"systemTokensEstimate":0},"reflection":{"backlogSteps":0,"pendingCompaction":false,"consecutiveFailures":0},"journal":{"sessionId":"01a0f067-ca47-79ec-bc61-4405b96c2e85","totalSteps":0,"reflectedSteps":0}},"sessionId":"rpc-1"},{"type":"extension_event","name":"omo.dag.updated","data":{"parent_session_id":"01a0f067-ca47-79ec-bc61-4405b96c2e85","runs":[]},"sessionId":"rpc-1"},{"type":"extension_event","name":"omo.memory.updated","data":{"schemaVersion":1,"identity":"work-a81bd2b4","repo":{"dirty":false,"dirtyPaths":0,"systemTokensEstimate":0},"reflection":{"backlogSteps":1,"pendingCompaction":false,"consecutiveFailures":0},"journal":{"sessionId":"01a0f067-ca47-79ec-bc61-4405b96c2e85","totalSteps":1,"reflectedSteps":0}},"sessionId":"rpc-1"},{"type":"tool_execution_start","toolCallId":"call_1","toolName":"write","args":{"path":"zgw-note.txt","content":"written through the gateway\n"},"sessionId":"rpc-1"},{"type":"tool_execution_end","toolCallId":"call_1","toolName":"write","result":{"content":[{"type":"text","text":"The user rejected permission to use this specific tool call."}],"details":{}},"isError":true,"sessionId":"rpc-1"}],"customEntries":[{"type":"custom","customType":"pi-rules.scan","data":{"cwd":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-9U3RuN/work","reason":"startup"},"id":"aeae78bc","parentId":"e3c33799","timestamp":"2026-09-30T03:42:09.307Z"},{"type":"custom","customType":"omo-onboarding:started","data":{"reason":"startup","forced":false},"id":"e88c8f2f","parentId":"e96f6406","timestamp":"2026-09-30T03:42:09.363Z"},{"type":"custom","customType":"senpi-memory.session-binding","data":{"identity":"work-a81bd2b4","repoPathHash":"ab5e11545d0331ab3873bd0203177fda664f821316dccb2f56ce2b157351db1a","boundAt":1790739729374},"id":"d641d760","parentId":"e88c8f2f","timestamp":"2026-09-30T03:42:09.374Z"},{"type":"custom","customType":"omo-memory:projection-pin","data":{"version":1,"sessionId":"01a0f067-ca47-79ec-bc61-4405b96c2e85","revision":null,"noticedThrough":null,"compactionId":null,"pinnedAtMs":1790739733448},"id":"b0776f44","parentId":"b2424556","timestamp":"2026-09-30T03:42:13.448Z"},{"type":"custom","customType":"senpi.hooks.stop-state","data":{"count":0,"sessionId":"01a0f067-ca47-79ec-bc61-4405b96c2e85","turnKey":"0:8ac238e6"},"id":"14a7d9fb","parentId":"8ac238e6","timestamp":"2026-09-30T03:42:13.558Z"},{"type":"custom","customType":"omo-memory:accepted-turns","data":{"version":1,"sessionId":"01a0f067-ca47-79ec-bc61-4405b96c2e85","priorUserTurns":1,"sessionBaselineTurns":0},"id":"45010b32","parentId":"14a7d9fb","timestamp":"2026-09-30T03:42:13.579Z"}]}
+PRODUCTION_MAIN_TASK_TOOLS ["zgw_work_start","zgw_work_send","zgw_work_list","zgw_work_get","zgw_work_cancel","zgw_work_publish"]
+CLEANUP {"home":"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-9U3RuN/gateway","removed":true}
+
+COMMAND: bun test test/unit/decision-store.test.ts test/unit/work-store.test.ts
+EXIT: 0
+bun test v1.4.2 (744846f84)
+60 pass
+0 fail
+379 expect() calls
+Ran 60 tests across 2 files. [418.00ms]
+This is the existing baseline only, BEFORE parent patch application.
+
+COMMAND (initial in-memory syntax validation):
+bun -e '
+import ts from "typescript";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+const artifact = ".omo/evidence/work-routing-confirmation-inbox/task-7/store-completion-correction.patch";
+const patch = readFileSync(artifact, "utf8");
+const sections = patch.split("*** Update File: ").slice(1);
+let failures = 0;
+for (const section of sections) {
+  const newline = section.indexOf("\n");
+  const path = section.slice(0,newline);
+  const original = readFileSync(path,"utf8");
+  let virtual = original;
+  for (const raw of section.slice(newline+1).split(/^@@.*\n/m).slice(1)) {
+    const lines = raw.split("\n").filter(l => !l.startsWith("*** ") && l.length > 0);
+    const oldText = lines.filter(l => l[0] !== "+").map(l=>l.slice(1)).join("\n") + "\n";
+    const newText = lines.filter(l => l[0] !== "-").map(l=>l.slice(1)).join("\n") + "\n";
+    if (virtual.indexOf(oldText) < 0 || virtual.indexOf(oldText) !== virtual.lastIndexOf(oldText)) throw new Error(`non-unique patch context: ${path}`);
+    virtual = virtual.replace(oldText,newText);
+  }
+  const parsed = ts.createSourceFile(path,virtual,ts.ScriptTarget.Latest,true,ts.ScriptKind.TS);
+  const diagnostics = parsed.parseDiagnostics;
+  for (const d of diagnostics) { console.error(ts.flattenDiagnosticMessageText(d.messageText,"\n")); failures++; }
+  console.log(JSON.stringify({path,originalSha256:createHash("sha256").update(original).digest("hex"),virtualSha256:createHash("sha256").update(virtual).digest("hex"),syntaxErrors:diagnostics.length,sourceWritten:false}));
+}
+console.log(JSON.stringify({artifact,sha256:createHash("sha256").update(patch).digest("hex"),validation:"unique contexts and TypeScript parse only; no source application or behavioral validation"}));
+process.exitCode = failures ? 1 : 0;
+'
+EXIT: 1
+TypeError: undefined is not an object (evaluating 'ts.ScriptTarget.Latest')
+at [eval]:21:54
+No source was written; this failed validator is not a product test failure.
+
+COMMAND (corrected validator using the available Bun parser):
+bun -e '
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+const artifact = ".omo/evidence/work-routing-confirmation-inbox/task-7/store-completion-correction.patch";
+const patch = readFileSync(artifact, "utf8");
+const sections = patch.split("*** Update File: ").slice(1);
+for (const section of sections) {
+  const newline = section.indexOf("\n");
+  const path = section.slice(0,newline);
+  const original = readFileSync(path,"utf8");
+  let virtual = original;
+  for (const raw of section.slice(newline+1).split(/^@@.*\n/m).slice(1)) {
+    const lines = raw.split("\n").filter(l => !l.startsWith("*** ") && l.length > 0);
+    const oldText = lines.filter(l => l[0] !== "+").map(l=>l.slice(1)).join("\n") + "\n";
+    const newText = lines.filter(l => l[0] !== "-").map(l=>l.slice(1)).join("\n") + "\n";
+    if (virtual.indexOf(oldText) < 0 || virtual.indexOf(oldText) !== virtual.lastIndexOf(oldText)) throw new Error(`non-unique patch context: ${path}`);
+    virtual = virtual.replace(oldText,newText);
+  }
+  new Bun.Transpiler({loader:"ts"}).transformSync(virtual);
+  console.log(JSON.stringify({path,originalSha256:createHash("sha256").update(original).digest("hex"),virtualSha256:createHash("sha256").update(virtual).digest("hex"),syntax:"parsed",sourceWritten:false}));
+}
+console.log(JSON.stringify({artifact,sha256:createHash("sha256").update(patch).digest("hex"),validation:"unique contexts and Bun TypeScript syntax parse only; no source application or behavioral validation"}));
+'
+EXIT: 0
+Both src/store.ts and test/unit/decision-store.test.ts parsed; unique contexts matched. Virtual hashes and artifact hash are recorded in parent-handoff.md.
+
+COMMAND: shasum -a 256 src/store.ts src/protocol.ts src/main.ts src/hub.ts src/work.ts test/unit/decision-store.test.ts test/contract/harness.ts test/fixtures/fake-model.ts test/fixtures/rpc-probe.ts host/omo-bridge/task-control.ts; git diff --stat; git status --short
+EXIT: 0
+Hashes recorded in parent-handoff.md.
+Only pre-existing tracked diff: .omo/plans/work-routing-confirmation-inbox.md (99 insertions, 33 deletions).
+No product source/test files modified.

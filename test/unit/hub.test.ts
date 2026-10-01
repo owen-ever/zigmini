@@ -1,11 +1,11 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DialogGate } from "../../src/approvals.ts";
+import { DialogGate, scopedActionId } from "../../src/approvals.ts";
 import type { SttProvider } from "../../src/adapters/voice/stt.ts";
 import { Hub } from "../../src/hub.ts";
-import type { OmoClient } from "../../src/omo/client.ts";
+import { OmoClient } from "../../src/omo/client.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { Store } from "../../src/store.ts";
 import { TranscriptLog } from "../../src/transcript.ts";
@@ -15,8 +15,9 @@ class FakeOmo {
 	readonly sent: Record<string, unknown>[] = [];
 	streaming = false;
 	autoCompactionEnabled = true;
-	continuity: "ready" | "unknown" = "ready";
+	continuity: "ready" | "busy" | "unknown" = "ready";
 	sessionPath = "";
+	clientInputIdentity = false;
 	entries: Record<string, unknown>[] = [];
 	pendingQuestions: Record<string, unknown>[] = [];
 	models = [
@@ -49,6 +50,7 @@ class FakeOmo {
 				sessionId: "rpc-1",
 				state: {
 					isStreaming: this.streaming,
+					clientInputIdentity: this.clientInputIdentity,
 					autoCompactionEnabled: this.autoCompactionEnabled,
 					pendingQuestions: this.pendingQuestions,
 				},
@@ -70,6 +72,9 @@ class FakeOmo {
 		}
 		if (type === "get_entries") return { entries: this.entries, leafId: this.entries.at(-1)?.id ?? null };
 		if (type === "get_available_models") return { models: this.models };
+		if (type === "get_commands") return { commands: [
+			{ name: "status", source: "extension" }, { name: "skill:identity-probe", source: "skill" }, { name: "identity-template", source: "prompt" },
+		] };
 		if (type === "get_state") {
 			return {
 				model: this.model,
@@ -103,14 +108,26 @@ const stt: SttProvider = { name: "fake", transcribe: async () => "음성으로 �
 const dirs: string[] = [];
 const src = { channel: "web" as const, adapter: "test" };
 
+function promptBody(message: unknown): string {
+	const wire = String(message);
+	return wire.startsWith("ZGW_MAIN_INPUT ") ? wire.slice(wire.indexOf("\n") + 1) : wire;
+}
+
+function consumePrompt(hub: Hub, omo: FakeOmo): void {
+	const prompt = omo.commands.filter((command) => command.type === "prompt").at(-1);
+	if (!prompt) throw new Error("no_prompt_to_consume");
+	hub.onEvent({ type: "message_end", sessionId: String(prompt.params.sessionId), message: { role: "user", content: prompt.params.message } });
+}
+
 function setup(questionGraceMs?: number) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-hub-"));
 	dirs.push(dir);
 	const events: Envelope[] = [];
 	const listeners = new Set<(e: Envelope) => void>();
 	const omo = new FakeOmo();
+	const store = new Store(dir);
 	const hub = new Hub(
-		new Store(dir),
+		store,
 		new DialogGate(60_000),
 		stt,
 		{ cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko", questionGraceMs },
@@ -132,7 +149,7 @@ function setup(questionGraceMs?: number) {
 			};
 			listeners.add(l);
 		});
-	return { hub, omo, events, next };
+	return { hub, omo, store, events, next };
 }
 
 afterEach(() => {
@@ -140,6 +157,147 @@ afterEach(() => {
 });
 
 describe("Hub (native omo RPC)", () => {
+	test("native identity binds transformed skill/template messages, not started ACK or equal prose", async () => {
+		const { hub, omo, events } = setup();
+		omo.clientInputIdentity = true;
+		for (const text of ["/skill:identity-probe request", "/identity-template request"]) {
+			const before = events.filter((event) => event.type === "turn.completed").length;
+			await hub.sendText("main", text, src, "owner");
+			const prompt = omo.commands.filter((command) => command.type === "prompt").at(-1);
+			expect(prompt?.params.message).toBe(text);
+			expect(prompt?.params.clientInputId).toBeString();
+			hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+			hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "user", content: text, clientInputId: "wrong" } });
+			await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+			expect(events.filter((event) => event.type === "turn.completed")).toHaveLength(before);
+			hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+			hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: {
+				role: "user", content: "transformed native content", clientInputId: prompt?.params.clientInputId,
+			} });
+			await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+			expect(events.filter((event) => event.type === "turn.completed")).toHaveLength(before + 1);
+		}
+		await hub.rotateSession("main", "manual");
+	});
+
+	test("manual rotation cannot retire an ambiguous input as implicit cancellation", async () => {
+		const { hub, omo, store, events } = setup();
+		await hub.commands("main");
+		const oldPath = store.getConversation("main")?.threadId;
+		const old = store.appendEvent("main", "message.user", { text: "old ambiguous input" });
+		store.appendEvent("main", "main.input", { origin: "user", input_ref: { message_seq: old.seq }, session_path: oldPath, handoff: null });
+		await expect(hub.rotateSession("main", "age")).rejects.toThrow("turn_running");
+		await expect(hub.rotateSession("main", "manual")).rejects.toThrow("turn_running");
+		expect(events.some((event) => event.type === "turn.completed")).toBe(false);
+		expect(omo.commands.filter((call) => call.type === "close_session")).toHaveLength(0);
+		expect(store.getConversation("main")?.threadId).toBe(oldPath);
+	});
+
+	test("bootstrap settle cannot complete an acknowledged user input before native consumption", async () => {
+		const { hub, omo, events } = setup();
+		await hub.sendText("main", "same-input", src, "owner");
+		const prompt = omo.commands.find((command) => command.type === "prompt");
+		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		expect(events.filter((event) => event.type === "turn.completed")).toHaveLength(0);
+
+		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "user", content: prompt?.params.message } });
+		hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "assistant", content: [{ type: "text", text: "done" }] } });
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		expect(events.filter((event) => event.type === "main.input.consumed")).toHaveLength(1);
+		expect(events.filter((event) => event.type === "turn.completed")).toHaveLength(1);
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(1);
+	});
+
+	test("identical user inputs keep separate identities and carry the unconsumed input", async () => {
+		const { hub, omo, events } = setup();
+		await hub.sendText("main", "same-input", src, "owner");
+		const first = omo.commands.find((command) => command.type === "prompt");
+		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "user", content: first?.params.message } });
+		await hub.sendText("main", "same-input", src, "owner");
+		const second = omo.commands.filter((command) => command.type === "prompt").at(-1);
+		expect(second?.params.message).not.toBe(first?.params.message);
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		const inputs = events.filter((event) => event.type === "main.input");
+		expect(events.filter((event) => event.type === "turn.completed").at(-1)?.data)
+			.toMatchObject({ pending_input_seqs: [inputs[1]?.seq] });
+
+		// A delayed duplicate or a different session's echo cannot consume the second input.
+		hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "user", content: first?.params.message } });
+		hub.onEvent({ type: "message_end", sessionId: "foreign", message: { role: "user", content: second?.params.message } });
+		expect(events.filter((event) => event.type === "main.input.consumed")).toHaveLength(1);
+		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "user", content: second?.params.message } });
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		expect(events.filter((event) => event.type === "main.input.consumed")).toHaveLength(2);
+		expect(events.filter((event) => event.type === "turn.completed")).toHaveLength(2);
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(2);
+	});
+
+	test("reconnect cannot use an unrelated old final to complete an acknowledged input", async () => {
+		const { hub, omo, events } = setup();
+		await hub.sendText("main", "pending-input", src, "owner");
+		omo.entries = [
+			{ type: "message", id: "old-user", message: { role: "user", content: "pending-input" } },
+			{ type: "message", id: "old-final", message: { role: "assistant", content: "old-result", stopReason: "stop" } },
+		];
+		await hub.onOmoStatus("disconnected");
+		await hub.onOmoStatus("ready");
+		expect(events.filter((event) => event.type === "turn.completed")).toHaveLength(0);
+		expect(events.filter((event) => event.type === "main.input.consumed")).toHaveLength(0);
+		expect(events.some((event) => event.type === "notice" &&
+			(event.data as { kind?: string }).kind === "user-input-consumption-unknown")).toBe(true);
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(1);
+	});
+
+	test("reconnect completes the exact consumed input once without replay", async () => {
+		const { hub, omo, events } = setup();
+		await hub.sendText("main", "pending-input", src, "owner");
+		const prompt = omo.commands.find((command) => command.type === "prompt");
+		omo.entries = [
+			{ type: "message", id: "old-final", message: { role: "assistant", content: "old-result", stopReason: "stop" } },
+			{ type: "message", id: "actual-user", message: { role: "user", content: prompt?.params.message } },
+			{ type: "message", id: "actual-final", message: { role: "assistant", content: "new-result", stopReason: "stop" } },
+		];
+		await hub.onOmoStatus("disconnected");
+		await hub.onOmoStatus("ready");
+		await hub.recover();
+		expect(events.filter((event) => event.type === "main.input.consumed")).toHaveLength(1);
+		expect(events.filter((event) => event.type === "turn.completed")).toHaveLength(1);
+		expect(events.filter((event) => event.type === "message.final").map((event) => (event.data as { text: string }).text)).toEqual(["new-result"]);
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(1);
+	});
+
+	test("native commands keep their syntax and handled receipts do not claim model consumption", async () => {
+		const { hub, omo, events } = setup();
+		const command = omo.command.bind(omo);
+		omo.command = async (type, params) => {
+			const result = await command(type, params);
+			return type === "prompt" ? { disposition: "handled" } : result;
+		};
+		await hub.sendText("main", "/status", src, "owner");
+		expect(omo.commands.find((call) => call.type === "prompt")?.params.message).toBe("/status");
+		expect(events.filter((event) => event.type === "main.input.consumed")).toHaveLength(0);
+		expect(events.filter((event) => event.type === "turn.completed")).toHaveLength(0);
+		await hub.rotateSession("main", "manual");
+	});
+
+	test("an absolute path is ordinary user text, not a native command", async () => {
+		const { hub, omo, events } = setup();
+		await hub.sendText("main", "redacted/project", src, "owner");
+		const prompt = omo.commands.find((command) => command.type === "prompt");
+		expect(promptBody(prompt?.params.message)).toBe("redacted/project");
+		expect(prompt?.params.sessionTitlePrompt).toBe("redacted/project");
+		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		consumePrompt(hub, omo);
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		expect(events.filter((event) => event.type === "main.input.consumed")).toHaveLength(1);
+		expect(events.filter((event) => event.type === "turn.completed")).toHaveLength(1);
+		await hub.rotateSession("main", "manual");
+	});
+
 	test("first message opens a retained read-only session, then prompts; a running turn is steered", async () => {
 		const { hub, omo } = setup();
 		await hub.sendText("main", "안녕", src, "owner");
@@ -154,10 +312,12 @@ describe("Hub (native omo RPC)", () => {
 				context: { zgw_conv: "main", zgw_role: "main" },
 			},
 		});
-		expect(omo.commands[1]).toEqual({ type: "prompt", params: { sessionId: "rpc-1", message: "안녕" } });
+		expect(omo.commands[1]).toMatchObject({ type: "prompt", params: { sessionId: "rpc-1", streamingBehavior: "steer" } });
+		expect(promptBody(omo.commands[1]?.params.message)).toBe("안녕");
 		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
 		await hub.sendText("main", "추가 지시", src, "owner");
-		expect(omo.commands.at(-1)).toEqual({ type: "prompt", params: { sessionId: "rpc-1", message: "추가 지시", streamingBehavior: "steer" } });
+		expect(omo.commands.at(-1)).toMatchObject({ type: "prompt", params: { sessionId: "rpc-1", streamingBehavior: "steer" } });
+		expect(promptBody(omo.commands.at(-1)?.params.message)).toBe("추가 지시");
 	});
 
 	test("attaching enables native automatic compaction before the first prompt when needed", async () => {
@@ -200,10 +360,11 @@ describe("Hub (native omo RPC)", () => {
 	});
 
 	test("assistant streaming maps to delta/final and settle completes the turn", async () => {
-		const { hub, events } = setup();
+		const { hub, omo, events } = setup();
 		await hub.sendText("main", "hi", src, "owner");
 		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
 		hub.onEvent({ type: "message_start", sessionId: "rpc-1", message: { role: "user" } });
+		consumePrompt(hub, omo);
 		hub.onEvent({ type: "message_start", sessionId: "rpc-1", message: { role: "assistant" } });
 		hub.onEvent({ type: "message_update", sessionId: "rpc-1", assistantMessageEvent: { type: "text_delta", delta: "안녕" } });
 		hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "assistant", content: [{ type: "text", text: "안녕!" }] } });
@@ -223,6 +384,7 @@ describe("Hub (native omo RPC)", () => {
 		const omo = new FakeOmo();
 		const hub = new Hub(store, new DialogGate(60_000), stt, { cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko" }, () => {});
 		hub.attachOmo(omo as unknown as OmoClient);
+		await hub.onOmoStatus("ready");
 		await hub.sendText("main", "오?", src, "owner");
 		expect(omo.commands[0]?.params.sessionPath).toBe("/sessions/zgw-main.jsonl");
 		expect(store.getConversation("main")?.threadId).toBe("/sessions/zgw-main.jsonl");
@@ -294,15 +456,215 @@ describe("Hub (native omo RPC)", () => {
 		hub.onEvent(frame);
 		hub.onEvent(frame);
 		const cards = events.filter((e) => e.type === "action.request");
-		expect(cards.map((e) => e.data)).toEqual([expect.objectContaining({ actionId: "q-1", method: "question", questions: [QUESTION], deadlineAt: 2 })]);
+		expect(cards.map((e) => e.data)).toEqual([expect.objectContaining({ actionId: scopedActionId("conv:main", "q-1"), sourceRequestId: "q-1", method: "question", questions: [QUESTION], deadlineAt: 2 })]);
 		expect((hub.snapshot().approvals as unknown[]).length).toBe(1);
 		const answers = { db: { selected: ["SQLite", "Postgres"] } };
-		expect(hub.answerAction({ actionId: "q-1", answers, comment: "둘 다" })).toBe(true);
+		expect(hub.answerAction({ actionId: scopedActionId("conv:main", "q-1"), answers, comment: "둘 다" })).toBe(true);
 		expect(omo.sent).toEqual([{ type: "extension_ui_response", id: "q-1", sessionId: "rpc-1", answers, comment: "둘 다" }]);
 		hub.onEvent({ type: "question_resolved", sessionId: "rpc-1", id: "q-1", outcome: "answered", answers, comment: "둘 다" });
-		expect(events.at(-1)).toMatchObject({ type: "action.resolved", data: { actionId: "q-1", by: "user", answer: { kind: "question", answers } } });
+		expect(events.at(-1)).toMatchObject({ type: "action.resolved", data: { actionId: scopedActionId("conv:main", "q-1"), by: "user", answer: { kind: "question", answers } } });
 		expect(hub.snapshot().approvals).toEqual([]);
 		expect(hub.answerAction({ actionId: "q-1", cancel: true })).toBe(false);
+	});
+
+	test("main and worker questions displayed in one conversation keep independent identities and answer routes", async () => {
+		const { hub, omo, events } = setup();
+		await hub.sendText("main", "q", src, "owner");
+		const worker = { conv: "main", scope: "work:w1", sessionId: "rpc-worker", sessionPath: "/sessions/work-w1.jsonl" };
+		expect(hub.bindScopedUiOwner(worker)).toBe(true);
+		hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", id: "shared", method: "question", questions: [QUESTION] });
+		hub.handleScopedUiRequest(worker, { type: "extension_ui_request", sessionId: "rpc-worker", id: "shared", method: "question", questions: [QUESTION] });
+
+		const mainId = scopedActionId("conv:main", "shared");
+		const workerId = scopedActionId("work:w1", "shared");
+		expect(events.filter((event) => event.type === "action.request").map((event) => (event.data as { actionId: string }).actionId)).toEqual([mainId, workerId]);
+		expect(hub.answerAction({ actionId: "shared", answers: { db: { selected: ["SQLite"] } } })).toBe(false);
+		expect(hub.answerAction({ actionId: workerId, answers: { db: { selected: ["Postgres"] } } })).toBe(true);
+		expect(hub.answerAction({ actionId: mainId, answers: { db: { selected: ["SQLite"] } } })).toBe(true);
+		expect(omo.sent).toEqual([
+			{ type: "extension_ui_response", id: "shared", sessionId: "rpc-worker", answers: { db: { selected: ["Postgres"] } }, comment: "" },
+			{ type: "extension_ui_response", id: "shared", sessionId: "rpc-1", answers: { db: { selected: ["SQLite"] } }, comment: "" },
+		]);
+
+		hub.handleScopedQuestionResolution(worker, { type: "question_resolved", sessionId: "rpc-worker", id: "shared", outcome: "answered", answers: { db: { selected: ["Postgres"] } } });
+		hub.onEvent({ type: "question_resolved", sessionId: "rpc-1", id: "shared", outcome: "answered", answers: { db: { selected: ["SQLite"] } } });
+		expect(events.filter((event) => event.type === "action.resolved").map((event) => (event.data as { actionId: string }).actionId)).toEqual([workerId, mainId]);
+	});
+
+	test("main settle, interrupt, and rotation leave worker-owned UI requests answerable", async () => {
+		const { hub, omo } = setup();
+		await hub.sendText("main", "q", src, "owner");
+		consumePrompt(hub, omo);
+		const worker = { conv: "main", scope: "work:w1", sessionId: "rpc-worker", sessionPath: "/sessions/work-w1.jsonl" };
+		expect(hub.bindScopedUiOwner(worker)).toBe(true);
+		hub.handleScopedUiRequest(worker, { type: "extension_ui_request", sessionId: "rpc-worker", id: "worker-select", method: "select", title: "Worker", options: ["A"] });
+		hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", id: "main-select", method: "select", title: "Main", options: ["A"] });
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		expect(hub.answerAction({ actionId: scopedActionId("conv:main", "main-select"), value: "A" })).toBe(false);
+		expect(hub.answerAction({ actionId: scopedActionId("work:w1", "worker-select"), value: "A" })).toBe(true);
+
+		hub.handleScopedUiRequest(worker, { type: "extension_ui_request", sessionId: "rpc-worker", id: "worker-confirm", method: "confirm", title: "Continue?" });
+		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		await hub.interrupt("main");
+		expect(hub.answerAction({ actionId: scopedActionId("work:w1", "worker-confirm"), confirmed: true })).toBe(true);
+
+		hub.handleScopedUiRequest(worker, { type: "extension_ui_request", sessionId: "rpc-worker", id: "worker-question", method: "question", questions: [QUESTION] });
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		await hub.rotateSession("main", "manual");
+		expect(hub.answerAction({ actionId: scopedActionId("work:w1", "worker-question"), answers: { db: { selected: ["SQLite"] } } })).toBe(true);
+		expect(omo.sent.at(-1)).toEqual({
+			type: "extension_ui_response",
+			id: "worker-question",
+			sessionId: "rpc-worker",
+			answers: { db: { selected: ["SQLite"] } },
+			comment: "",
+		});
+	});
+
+	test("disconnect rejects stale worker handles, then replay binds the card to the reconnected owner", async () => {
+		const { hub, omo, events } = setup();
+		const oldOwner = { conv: "main", scope: "work:w1", sessionId: "rpc-worker-old", sessionPath: "/sessions/work-w1.jsonl" };
+		const frame = { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "q-reconnect", method: "question", questions: [QUESTION] };
+		expect(hub.bindScopedUiOwner(oldOwner)).toBe(true);
+		hub.handleScopedUiRequest(oldOwner, frame);
+		hub.onOmoStatus("disconnected");
+		expect(hub.answerAction({ actionId: scopedActionId("work:w1", "q-reconnect"), cancel: true })).toBe(false);
+		await hub.onOmoStatus("ready");
+
+		const currentOwner = { ...oldOwner, sessionId: "rpc-worker-new" };
+		expect(hub.bindScopedUiOwner(currentOwner)).toBe(true);
+		hub.handleScopedUiRequest(currentOwner, { ...frame, sessionId: currentOwner.sessionId });
+		hub.releaseScopedUiOwner(oldOwner);
+		expect(events.filter((event) => event.type === "action.request")).toHaveLength(1);
+		expect(hub.answerAction({ actionId: "q-reconnect", answers: { db: { selected: ["SQLite"] } } })).toBe(true);
+		expect(omo.sent.at(-1)).toEqual({
+			type: "extension_ui_response",
+			id: "q-reconnect",
+			sessionId: "rpc-worker-new",
+			answers: { db: { selected: ["SQLite"] } },
+			comment: "",
+		});
+	});
+
+	test("generic dialogs retain their source IDs, survive owner loss, replay once, and reject stale handles", () => {
+		const { hub, omo, events } = setup();
+		const oldOwner = { conv: "main", scope: "work:w1", sessionId: "rpc-worker-old", sessionPath: "/sessions/work-w1.jsonl" };
+		const select = { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "source-select", method: "select", title: "Choose", options: ["A"] };
+		expect(hub.bindScopedUiOwner(oldOwner)).toBe(true);
+		hub.handleScopedUiRequest(oldOwner, select);
+		hub.releaseScopedUiOwner(oldOwner);
+
+		const selectId = scopedActionId("work:w1", "source-select");
+		expect(hub.answerAction({ actionId: selectId, value: "A" })).toBe(false);
+		expect((hub.snapshot().approvals as { actionId: string }[]).map((card) => card.actionId)).toContain(selectId);
+
+		const currentOwner = { ...oldOwner, sessionId: "rpc-worker-new" };
+		expect(hub.bindScopedUiOwner(currentOwner)).toBe(true);
+		hub.handleScopedUiRequest(currentOwner, { ...select, sessionId: currentOwner.sessionId });
+		hub.handleScopedUiRequest(oldOwner, { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "stale-confirm", method: "confirm", title: "Stale?" });
+		expect(events.filter((event) => event.type === "action.request")).toHaveLength(1);
+		expect(hub.answerAction({ actionId: selectId, value: "A" })).toBe(true);
+		expect(omo.sent.at(-1)).toEqual({ type: "extension_ui_response", id: "source-select", sessionId: "rpc-worker-new", value: "A" });
+
+		const confirm = { type: "extension_ui_request", sessionId: currentOwner.sessionId, id: "source-confirm", method: "confirm", title: "Continue?" };
+		hub.handleScopedUiRequest(currentOwner, confirm);
+		hub.releaseScopedUiOwner(currentOwner);
+		const confirmId = scopedActionId("work:w1", "source-confirm");
+		expect(hub.answerAction({ actionId: confirmId, confirmed: true })).toBe(false);
+		expect((hub.snapshot().approvals as { actionId: string }[]).map((card) => card.actionId)).toContain(confirmId);
+
+		const reconnectedOwner = { ...currentOwner, sessionId: "rpc-worker-reconnected" };
+		expect(hub.bindScopedUiOwner(reconnectedOwner)).toBe(true);
+		hub.handleScopedUiRequest(reconnectedOwner, { ...confirm, sessionId: reconnectedOwner.sessionId });
+		expect(events.filter((event) => event.type === "action.request")).toHaveLength(2);
+		expect(hub.answerAction({ actionId: "source-confirm", confirmed: true })).toBe(true);
+		expect(omo.sent.at(-1)).toEqual({ type: "extension_ui_response", id: "source-confirm", sessionId: "rpc-worker-reconnected", confirmed: true });
+		expect((hub.snapshot().approvals as unknown[])).toEqual([]);
+	});
+
+	test("a raw alias shared by a generic dialog and grouped question is rejected before dispatch", async () => {
+		const { hub, omo } = setup();
+		await hub.sendText("main", "q", src, "owner");
+		const worker = { conv: "main", scope: "work:w1", sessionId: "rpc-worker", sessionPath: "/sessions/work-w1.jsonl" };
+		expect(hub.bindScopedUiOwner(worker)).toBe(true);
+		hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", id: "mixed", method: "confirm", title: "Main confirm" });
+		hub.handleScopedUiRequest(worker, { type: "extension_ui_request", sessionId: worker.sessionId, id: "mixed", method: "question", questions: [QUESTION] });
+
+		expect(hub.answerAction({ actionId: "mixed", cancel: true })).toBe(false);
+		expect(omo.sent).toEqual([]);
+		expect((hub.snapshot().approvals as { actionId: string }[]).map((card) => card.actionId)).toEqual([
+			scopedActionId("conv:main", "mixed"),
+			scopedActionId("work:w1", "mixed"),
+		]);
+		expect(hub.answerAction({ actionId: scopedActionId("conv:main", "mixed"), confirmed: true })).toBe(true);
+		expect(hub.answerAction({ actionId: scopedActionId("work:w1", "mixed"), cancel: true })).toBe(true);
+		expect(omo.sent).toEqual([
+			{ type: "extension_ui_response", id: "mixed", sessionId: "rpc-1", confirmed: true },
+			{ type: "extension_ui_response", id: "mixed", sessionId: "rpc-worker", cancelled: true },
+		]);
+	});
+
+	test("released stale events and pending sync cannot establish authority before a legitimate reattachment", () => {
+		const { hub, omo, events } = setup();
+		const oldOwner = { conv: "main", scope: "work:w1", sessionId: "rpc-worker-old", sessionPath: "/sessions/work-w1.jsonl" };
+		const question = { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "live-question", method: "question", questions: [QUESTION] };
+		expect(hub.bindScopedUiOwner(oldOwner)).toBe(true);
+		hub.handleScopedUiRequest(oldOwner, question);
+		hub.releaseScopedUiOwner(oldOwner);
+
+		hub.handleScopedUiRequest(oldOwner, { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "late-old", method: "confirm", title: "Late" });
+		hub.syncScopedQuestions(oldOwner, []);
+		expect(events.filter((event) => event.type === "action.resolved")).toEqual([]);
+		expect((hub.snapshot().approvals as { actionId: string }[]).map((card) => card.actionId)).toEqual([scopedActionId("work:w1", "live-question")]);
+
+		const currentOwner = { ...oldOwner, sessionId: "rpc-worker-new" };
+		expect(hub.bindScopedUiOwner(currentOwner)).toBe(true);
+		hub.syncScopedQuestions(currentOwner, [{ id: "live-question", questions: [QUESTION] }]);
+		hub.releaseScopedUiOwner(oldOwner);
+		expect(hub.answerAction({ actionId: "live-question", answers: { db: { selected: ["SQLite"] } } })).toBe(true);
+		expect(omo.sent.at(-1)).toEqual({
+			type: "extension_ui_response",
+			id: "live-question",
+			sessionId: "rpc-worker-new",
+			answers: { db: { selected: ["SQLite"] } },
+			comment: "",
+		});
+		hub.handleScopedQuestionResolution(currentOwner, {
+			type: "question_resolved",
+			sessionId: currentOwner.sessionId,
+			id: "live-question",
+			outcome: "answered",
+			answers: { db: { selected: ["SQLite"] } },
+		});
+	});
+
+	test("disconnected events cannot bind an unstarted transport or consume generic cards", async () => {
+		const { hub, omo, events } = setup();
+		const oldOwner = { conv: "main", scope: "work:w1", sessionId: "rpc-worker-old", sessionPath: "/sessions/work-w1.jsonl" };
+		expect(hub.bindScopedUiOwner(oldOwner)).toBe(true);
+		hub.handleScopedUiRequest(oldOwner, { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "live-confirm", method: "confirm", title: "Confirm" });
+		await hub.onOmoStatus("disconnected");
+
+		hub.attachOmo(new OmoClient("ws://127.0.0.1:1", "not-started", { onEvent: (event) => hub.onEvent(event), onStatus: (status) => void hub.onOmoStatus(status) }));
+		expect(hub.bindScopedUiOwner(oldOwner)).toBe(false);
+		hub.handleScopedUiRequest(oldOwner, { type: "extension_ui_request", sessionId: oldOwner.sessionId, id: "late-confirm", method: "confirm", title: "Late" });
+		expect(hub.answerAction({ actionId: scopedActionId("work:w1", "live-confirm"), confirmed: true })).toBe(false);
+		expect((hub.snapshot().approvals as { actionId: string }[]).map((card) => card.actionId)).toEqual([scopedActionId("work:w1", "live-confirm")]);
+		expect(events.some((event) => event.type === "action.resolved" && (event.data as { by?: string }).by === "user")).toBe(false);
+
+		hub.attachOmo(omo as unknown as OmoClient);
+		await hub.onOmoStatus("ready");
+		const currentOwner = { ...oldOwner, sessionId: "rpc-worker-new" };
+		expect(hub.bindScopedUiOwner(currentOwner)).toBe(true);
+		hub.handleScopedUiRequest(currentOwner, {
+			type: "extension_ui_request",
+			sessionId: currentOwner.sessionId,
+			id: "live-confirm",
+			method: "confirm",
+			title: "Confirm",
+		});
+		expect(hub.answerAction({ actionId: "live-confirm", confirmed: true })).toBe(true);
+		expect(omo.sent.at(-1)).toEqual({ type: "extension_ui_response", id: "live-confirm", sessionId: "rpc-worker-new", confirmed: true });
 	});
 
 	test("connecting with no unfinished turn opens no session", () => {
@@ -338,7 +700,7 @@ describe("Hub recovery after a gateway restart", () => {
 		hub.attachOmo(omo as unknown as OmoClient);
 		return { hub, omo, store, events };
 	}
-	const prompts = (omo: FakeOmo) => omo.commands.filter((c) => c.type === "prompt").map((c) => c.params.message);
+	const prompts = (omo: FakeOmo) => omo.commands.filter((c) => c.type === "prompt").map((c) => promptBody(c.params.message));
 	const finals = (events: Envelope[]) => events.filter((e) => e.type === "message.final").map((e) => (e.data as { text: string }).text);
 	const noticeKinds = (events: Envelope[]) => events.filter((e) => e.type === "notice").map((e) => (e.data as { kind: string }).kind);
 
@@ -370,7 +732,7 @@ describe("Hub recovery after a gateway restart", () => {
 		expect(store.getCursor("main")).toBe("e2");
 	});
 
-	test("a turn cut off in omo too is continued automatically, at most twice", async () => {
+	test("a legacy continuation with uncertain consumption is not dispatched again", async () => {
 		const { hub, omo, store, events } = restarted((omo) => {
 			omo.entries = [msg("e1", "user", { content: text("긴 작업 해줘") }), msg("e2", "assistant", { content: text("시작할게요"), stopReason: "toolUse" }), msg("e3", "toolResult")];
 		});
@@ -381,9 +743,9 @@ describe("Hub recovery after a gateway restart", () => {
 		expect(String(prompts(omo)[0])).toStartWith("[게이트웨이 알림]");
 		await hub.recover();
 		await hub.recover();
-		expect(prompts(omo)).toHaveLength(2);
-		expect(noticeKinds(events)).toEqual(["auto-continue", "auto-continue", "interrupted"]);
-		expect(events.at(-1)?.data).toEqual({ status: "interrupted" });
+		expect(prompts(omo)).toHaveLength(1);
+		expect(noticeKinds(events)).toEqual(["auto-continue", "user-input-consumption-unknown"]);
+		expect(events.some((event) => event.type === "turn.completed")).toBe(false);
 	});
 
 	test("a prompt that never reached omo is sent again as the original instruction", async () => {
@@ -429,7 +791,7 @@ describe("Hub ask_user_question whose card never arrives", () => {
 		omo.pendingQuestions = [{ id: "q-routed", toolCallId: "call-1", questions: [QUESTION] }];
 		const card = next("action.request");
 		hub.onEvent(ASK);
-		expect((await card).data).toMatchObject({ actionId: "q-routed", method: "question" });
+		expect((await card).data).toMatchObject({ actionId: scopedActionId("conv:main", "q-routed"), sourceRequestId: "q-routed", method: "question" });
 		expect(omo.commands.filter((c) => c.type === "open_session")).toHaveLength(2);
 	});
 
@@ -446,11 +808,27 @@ describe("Hub ask_user_question whose card never arrives", () => {
 	test("a card that arrives normally cancels the recovery", async () => {
 		const { hub, omo, events } = setup(0);
 		await hub.sendText("main", "질문해 줘", src, "owner");
-		hub.onEvent(ASK);
-		hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", method: "question", id: "q-direct", toolCallId: "call-1", questions: [QUESTION] });
-		await new Promise((resolve) => setTimeout(resolve, 0));
-		expect(omo.commands.filter((c) => c.type === "open_session")).toHaveLength(1);
-		expect(events.filter((e) => e.type === "notice")).toEqual([]);
+		const timers = new Map<ReturnType<typeof setTimeout>, () => void>();
+		let serial = 0;
+		const schedule = spyOn(globalThis, "setTimeout").mockImplementation(((callback: () => void) => {
+			const id = ++serial as unknown as ReturnType<typeof setTimeout>;
+			timers.set(id, callback);
+			return id;
+		}) as typeof setTimeout);
+		const cancel = spyOn(globalThis, "clearTimeout").mockImplementation((id) => {
+			timers.delete(id as ReturnType<typeof setTimeout>);
+		});
+		try {
+			hub.onEvent(ASK);
+			hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", method: "question", id: "q-direct", toolCallId: "call-1", questions: [QUESTION] });
+			for (const callback of timers.values()) callback();
+			expect(omo.commands.filter((c) => c.type === "open_session")).toHaveLength(1);
+			expect(events.filter((e) => e.type === "notice")).toEqual([]);
+			expect(hub.answerAction({ actionId: "q-direct", cancel: true })).toBe(true);
+		} finally {
+			schedule.mockRestore();
+			cancel.mockRestore();
+		}
 	});
 });
 
@@ -458,7 +836,7 @@ describe("Hub session rotation", () => {
 	const HOUR = 60 * 60 * 1000;
 	const NEW_PATH = /\/zgw-main-\d{8}T\d{6}Z-[a-f0-9]{8}\.jsonl$/;
 
-	function rotating(opts: { offsetMs?: () => number } = {}) {
+	function rotating(opts: { offsetMs?: () => number; bytes?: number } = {}) {
 		const dir = mkdtempSync(join(tmpdir(), "zgw-hub-rotate-"));
 		dirs.push(dir);
 		const sessionDir = join(dir, "sessions");
@@ -484,14 +862,21 @@ describe("Hub session rotation", () => {
 		hub.attachOmo(omo as unknown as OmoClient);
 		hub.onOmoStatus("ready");
 		const answer = (text: string) => hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "assistant", content: [{ type: "text", text }] } });
-		const prompts = () => omo.commands.filter((c) => c.type === "prompt").map((c) => String(c.params.message));
+		if (opts.bytes !== undefined) {
+			const path = join(dir, "large-session.jsonl");
+			writeFileSync(path, " ".repeat(opts.bytes));
+			store.setThread("main", path);
+		}
+		const prompts = () => omo.commands.filter((c) => c.type === "prompt").map((c) => promptBody(c.params.message));
 		return { hub, omo, store, events, dir, answer, prompts };
 	}
 
 	test("manual rotation closes the old session, moves to a new file, and hands recent context to the next prompt once", async () => {
 		const { hub, omo, store, events, dir, answer, prompts } = rotating();
 		await hub.sendText("main", "안녕", src, "owner");
+		consumePrompt(hub, omo);
 		answer("반가워요");
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		const before = store.getConversation("main")?.threadId;
 		await hub.rotateSession("main", "manual");
 		const after = store.getConversation("main")?.threadId ?? "";
@@ -521,7 +906,8 @@ describe("Hub session rotation", () => {
 	test("missing or unknown readiness retains the exact source without closing it", async () => {
 		const { hub, omo, store } = rotating();
 		await hub.sendText("main", "establish parent", src, "owner");
-		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		consumePrompt(hub, omo);
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		const source = store.getConversation("main")?.threadId;
 		omo.continuity = "unknown";
 		await expect(hub.rotateSession("main", "manual")).rejects.toThrow("session_ownership_unknown");
@@ -532,7 +918,8 @@ describe("Hub session rotation", () => {
 	test("input queued during readiness invalidates retirement and dispatches once on the source", async () => {
 		const { hub, omo, store, events, prompts } = rotating();
 		await hub.sendText("main", "establish parent", src, "owner");
-		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		consumePrompt(hub, omo);
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		const source = store.getConversation("main")?.threadId;
 		const entered = Promise.withResolvers<void>();
 		const release = Promise.withResolvers<void>();
@@ -570,7 +957,8 @@ describe("Hub session rotation", () => {
 	test("input admitted after close starts waits and dispatches once on the successor", async () => {
 		const { hub, omo, store, prompts } = rotating();
 		await hub.sendText("main", "establish parent", src, "owner");
-		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		consumePrompt(hub, omo);
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		const source = store.getConversation("main")?.threadId;
 		const entered = Promise.withResolvers<void>();
 		const release = Promise.withResolvers<void>();
@@ -600,7 +988,8 @@ describe("Hub session rotation", () => {
 	test("uncertain close pins the source and never replays queued input", async () => {
 		const { hub, omo, store, events, prompts } = rotating();
 		await hub.sendText("main", "establish parent", src, "owner");
-		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		consumePrompt(hub, omo);
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		const source = store.getConversation("main")?.threadId;
 		const entered = Promise.withResolvers<void>();
 		const release = Promise.withResolvers<void>();
@@ -624,6 +1013,61 @@ describe("Hub session rotation", () => {
 		expect(prompts()).toEqual(["establish parent"]);
 	});
 
+	test.each(["close-error", "retained-attachment", "malformed-registry"])("uncertain retirement %s retains source and blocks automatic input replay", async (failure) => {
+		const { hub, omo, store, events, prompts } = rotating();
+		await hub.commands("main");
+		const source = store.getConversation("main")?.threadId;
+		const command = omo.command.bind(omo);
+		omo.command = async (type, params) => {
+			const result = await command(type, params);
+			if (type === "close_session" && failure === "close-error") throw new Error("fixture close failed");
+			if (type === "list_sessions") return { sessions: failure === "malformed-registry" ? [{}] : [{ sessionId: "rpc-1", sessionPath: source }] };
+			return result;
+		};
+		await expect(hub.rotateSession("main", "manual")).rejects.toThrow();
+		await expect(hub.sendText("main", "retained pending input", src, "owner")).rejects.toThrow("session_close_unknown");
+		await hub.onOmoStatus("disconnected");
+		await hub.onOmoStatus("ready");
+		expect(store.getConversation("main")?.threadId).toBe(source);
+		expect(events.filter((event) => event.type === "session.close.unknown")).toHaveLength(1);
+		expect(events.filter((event) => event.type === "session.rotated")).toHaveLength(0);
+		expect(store.pendingMainUsers("main")).toHaveLength(1);
+		expect(prompts()).toHaveLength(0);
+	});
+
+	test("gateway reports and pending approvals hold ordinary manual retirement", async () => {
+		const { hub, omo } = rotating();
+		await hub.commands("main");
+		const held = Promise.withResolvers<Response>();
+		const report = hub.admitWorkRequest(() => held.promise);
+		try {
+			await expect(hub.rotateSession("main", "manual")).rejects.toThrow("turn_running");
+		} finally { held.resolve(new Response()); await report; }
+		hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", id: "held-approval", method: "confirm", title: "Fixture approval", message: "Continue?" });
+		await expect(hub.rotateSession("main", "manual")).rejects.toThrow("turn_running");
+		expect(omo.commands.filter((call) => call.type === "close_session")).toHaveLength(0);
+		hub.answerAction({ actionId: "held-approval", confirmed: false }, "main");
+	});
+
+	test("an admitted model change holds retirement until its native mutation finishes", async () => {
+		const { hub, omo } = rotating();
+		await hub.commands("main");
+		const gate = Promise.withResolvers<void>();
+		const command = omo.command.bind(omo);
+		omo.command = async (type, params) => {
+			const result = await command(type, params);
+			if (type === "get_available_models") await gate.promise;
+			return result;
+		};
+		const entered = omo.waitFor("get_available_models", 1);
+		const selecting = hub.setModel("chatgpt-subscription", "gpt-6");
+		try {
+			await entered;
+			await expect(hub.rotateSession("main", "manual")).rejects.toThrow("turn_running");
+			expect(omo.commands.filter((call) => call.type === "close_session")).toHaveLength(0);
+		} finally { gate.resolve(); await selecting; }
+	});
+
 	test("rotation is refused while a turn is running", async () => {
 		const { hub } = rotating();
 		await hub.sendText("main", "긴 작업", src, "owner");
@@ -637,7 +1081,7 @@ describe("Hub session rotation", () => {
 		const before = store.getConversation("main")?.threadId;
 		writeFileSync(before ?? "", new Uint8Array(9 * 1024 * 1024));
 		await hub.sendText("main", "두 번째", src, "owner");
-		expect(omo.commands.map((c) => c.type)).toEqual(["open_session", "prompt", "prompt"]);
+		expect(omo.commands.filter((c) => c.type === "close_session")).toHaveLength(0);
 		expect(store.getConversation("main")?.threadId).toBe(before);
 		expect(prompts()).toEqual(["첫 메시지", "두 번째"]);
 	});
@@ -646,7 +1090,8 @@ describe("Hub session rotation", () => {
 		let offset = 0;
 		const { hub, omo, store } = rotating({ offsetMs: () => offset });
 		await hub.sendText("main", "오늘 할 일", src, "owner");
-		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		consumePrompt(hub, omo);
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		const before = store.getConversation("main")?.threadId;
 		offset = 5 * HOUR;
 		await hub.sweepSessions();
@@ -683,7 +1128,8 @@ describe("Hub session rotation", () => {
 			sessionId: "rpc-1",
 			message: { role: "assistant", content: [], stopReason: "error", errorMessage: "Prompt is too long · the request is ~1337753 tokens (limit 1000000)" },
 		});
-		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		consumePrompt(hub, omo);
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		expect(prompts()).toEqual(["hello"]);
 		expect(store.getConversation("main")?.threadId).toBe(before);
 		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);
@@ -707,6 +1153,35 @@ describe("Hub session rotation", () => {
 		expect(store.getConversation("main")?.threadId).toBe(before);
 		expect(omo.commands.some((c) => c.type === "close_session")).toBe(false);
 		expect(prompts()).toEqual(["hello"]);
+	});
+
+	test.each([
+		{ aborted: true, kind: "compaction-cancelled", status: "cancelled" },
+		{ aborted: false, errorMessage: "fixture provider exhausted", kind: "compaction-failed", status: "failed" },
+		{ aborted: true, errorMessage: "fixture provider rejected by extension", kind: "compaction-cancelled", status: "cancelled" },
+		{ aborted: false, accepted: false, rejectionCause: "extension-rejected", kind: "compaction-failed", status: "failed" },
+		{ aborted: false, kind: "compaction-failed", status: "failed" },
+	])("compaction outcome $kind preserves input and the native owner through reconnect", async (outcome) => {
+		const { hub, omo, store, events, prompts } = rotating();
+		await hub.sendText("main", "original input", src, "owner");
+		const before = store.getConversation("main")?.threadId;
+		const input = store.mainTurn("main")?.inputs[0];
+		const commandsBefore = omo.commands.length;
+		hub.onEvent({ type: "compaction_start", sessionId: "rpc-1", reason: "threshold" });
+		hub.onEvent({ type: "compaction_end", sessionId: "rpc-1", reason: "threshold", ...outcome });
+		expect(events.some((event) =>
+			(event.data as { kind?: string }).kind === outcome.kind)).toBe(true);
+		expect([...events].reverse().find((event) => event.type === "session.compaction")?.data).toMatchObject({ status: outcome.status });
+		expect(omo.commands).toHaveLength(commandsBefore);
+		expect(store.mainTurn("main")?.inputs[0]?.seq).toBe(input?.seq);
+		await hub.onOmoStatus("disconnected");
+		await hub.onOmoStatus("ready");
+		expect(store.getConversation("main")?.threadId).toBe(before);
+		expect(prompts()).toEqual(["original input"]);
+		expect(omo.commands.filter((command) => command.type === "close_session")).toHaveLength(0);
+		await hub.sendText("main", "explicit subsequent input", src, "owner");
+		expect(prompts()).toEqual(["original input", "explicit subsequent input"]);
+		expect(omo.commands.filter((command) => command.type === "prompt").every((command) => command.params.sessionId === "rpc-1")).toBe(true);
 	});
 });
 
@@ -732,7 +1207,7 @@ describe("Hub image attachments", () => {
 		await hub.sendText("main", "", src, "owner", ["up-1.png", "../secret.png", "missing.png"]);
 		const prompt = omo.commands.find((c) => c.type === "prompt")?.params as { message: string; images: { type: string; mimeType: string; data: string }[] };
 		expect(prompt.images).toEqual([{ type: "image", mimeType: "image/png", data: Buffer.from([0x89, 0x50, 0x4e, 0x47, 1]).toString("base64") }]);
-		expect(prompt.message).toBe("[첨부 이미지 1장: /Users/me/media/up-1.png]");
+		expect(promptBody(prompt.message)).toBe("[첨부 이미지 1장: /Users/me/media/up-1.png]");
 		expect(events.find((e) => e.type === "message.user")?.data).toMatchObject({ text: "", images: ["up-1.png"] });
 		await hub.sendText("main", "", src, "owner", ["missing.png"]);
 		expect(omo.commands.filter((c) => c.type === "prompt")).toHaveLength(1);

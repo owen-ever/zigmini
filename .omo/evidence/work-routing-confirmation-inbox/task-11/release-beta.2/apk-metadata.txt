@@ -1,0 +1,48 @@
+Task 11 Android APK metadata — 0.7.0-beta.2
+================================================
+
+Build
+-----
+command=./android/build.sh apk
+exit_code=0
+build_started_at=2026-09-30T23:13:59.467Z
+output=android/dist/zigmini-debug.apk
+
+Artifact
+--------
+standard_path=android/dist/zigmini-debug.apk
+versioned_path=android/dist/zigmini-0.7.0-beta.2-debug.apk
+size_bytes=12100602
+sha256=2365e1a1f237bda172fef8b74aca013f7fdb54c6b113ad1e9afea7bf123f955f
+versioned_copy_matches_standard=true
+
+APK inspection
+--------------
+aapt=/opt/android-sdk/build-tools/35.0.0/aapt
+apkanalyzer=/opt/android-sdk/cmdline-tools/latest/bin/apkanalyzer
+inspection_container=zigmini-android-toolchain (docker run --rm --platform linux/amd64)
+inspection_exit_codes=0
+application_id=dev.zigmini.app
+version_name=0.7.0-beta.2
+version_code=4
+min_sdk=26
+target_sdk=36
+
+Generated BuildConfig
+---------------------
+path=android/app/build/generated/source/buildConfig/debug/dev/zigmini/app/BuildConfig.java
+application_id=dev.zigmini.app
+version_name=0.7.0-beta.2
+version_code=4
+
+Preserved previous artifact
+---------------------------
+path=android/dist/zigmini-0.7.0-beta.1-debug.apk
+sha256=fde878385db0ed0a64836760e791b74b332e34bc828a615f9130fba4dce5781a
+preservation_check=passed
+
+Cleanup audit
+-------------
+running_zigmini_android_toolchain_containers=0
+owned_build_processes=0
+temporary_fixtures_created=0
