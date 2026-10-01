@@ -1,0 +1,25 @@
+{
+  "run": "20261001-d",
+  "controllerOutcome": "HOLD bootstrap_ownership_unproved/native_wake_ownership after startup",
+  "gatewayHealth": {
+    "ok": true,
+    "omo": "ready",
+    "stt": "openai-compatible",
+    "tts": "openai-compatible",
+    "busy": true,
+    "maintenanceHeld": false
+  },
+  "newContainer": "b855034e6437",
+  "newBridgePid": 16616,
+  "newNativePid": 16619,
+  "currentToolParentPid": 16619,
+  "sameParentUuid": "01a0f554-3f54-7e0d-a5b6-6acbad6ce47d",
+  "sameGoalId": "cfdf3ef3-163f-4b80-ac40-81615089e8cf",
+  "goalStillPaused": true,
+  "exactGoalBytesPreserved": true,
+  "entireBeforeHistoryPrefixPreserved": true,
+  "beforeHistoryBytes": 8110985,
+  "oldBridgeAndNativeAbsent": true,
+  "goalResumeAttempted": false,
+  "remaining": "Positive idle ownership check, guarded service definitions, one public Goal resume, final owned monitor cleanup."
+}

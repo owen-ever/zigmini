@@ -1,0 +1,4 @@
+{
+  "extends": "./cutover.tsconfig.json",
+  "include": ["finalize-bootstrap.ts", "finalize-bootstrap.test.ts"]
+}

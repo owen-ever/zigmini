@@ -1,0 +1,27 @@
+{
+  "scope": "Finalization only; no execute/deploy/teardown permitted",
+  "sourceRun": "20261001-d",
+  "tests": {
+    "passed": 8,
+    "assertions": 12
+  },
+  "strictTypecheck": "finalize-bootstrap.tsconfig.json exit0",
+  "build": {
+    "exit": 0,
+    "bytes": 45233,
+    "sha256": "08354c707b47d1a0357f70261d475a37ee83d405f52a5ac59079bf5af91bc26c"
+  },
+  "realInputQa": {
+    "code": 0,
+    "stdout": "{\"admitted\":true,\"originalPlistsDecoded\":true,\"beforeEntries\":870,\"goalBytes\":2069,\"historyBytes\":8110985}\n",
+    "stderr": ""
+  },
+  "protectedConfigDrift": [],
+  "livePreservation": "run-d-live-continuation-observed.json",
+  "execution": "not executed",
+  "sourceSha256": {
+    "finalize-bootstrap.ts": "98d33a628e4ae3ac989032f5a5fede04c0dfdd487bf4a58277e82084db128e9c",
+    "finalize-bootstrap.test.ts": "7f37049f9b00ad5686316454b1df3c3c446a7e91d00c04139867deb9bff4a107",
+    "finalize-bootstrap.tsconfig.json": "61b72e41827eb76cc6e4f3f60bb833be885e6b9d2bb45511c2a56ade85b99909"
+  }
+}
