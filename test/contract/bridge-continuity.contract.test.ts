@@ -436,6 +436,66 @@ test("blocked frontend preserves one large history frame before later events", a
 	}
 }, 60_000);
 
+test("second large response fails while the first remains pending behind frontend backpressure", async () => {
+	const h = await fixture();
+	try {
+		const proxy = await h.openProxy();
+		const owner = await h.connect(crypto.randomUUID(), proxy.url);
+		const { peer } = await owner.client.command<Probe>("probe");
+		await owner.client.resumeUi();
+
+		proxy.pause();
+		const sequenceId = crypto.randomUUID();
+		const frontendBlocked = h.waitOutput(/frontend backpressure applied/);
+		const first = owner.client.command("get_entries", {
+			fixtureEntryCount: 5_700,
+			fixtureTextBytes: 2_048,
+			fixturePreludeBytes: 32 * 1024 * 1024,
+			fixturePauseAfterPrelude: true,
+			fixtureSequenceId: sequenceId,
+		}).then(
+			(value) => ({ ok: true as const, value }),
+			(error: unknown) => ({ ok: false as const, error }),
+		);
+		await within(frontendBlocked, "frontend backpressure signal", 10_000);
+		await h.control(`release?key=${sequenceId}`);
+		await h.control(`sequence?key=${sequenceId}`);
+
+		const frontendLost = h.waitOutput(
+			/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z omo bridge: requester .* lost: gateway_frontend_backpressure/,
+		);
+		const second = owner.client.command("get_entries", {
+			fixtureEntryCount: 5_700,
+			fixtureTextBytes: 2_048,
+		}).then(
+			(value) => ({ ok: true as const, value }),
+			(error: unknown) => ({ ok: false as const, error }),
+		);
+		await within(frontendLost, "second large response failure log", 10_000);
+		proxy.resume();
+		try {
+			await within(owner.disconnected, "second large response disconnect", 10_000);
+		} catch (error) {
+			const state = await h.control("state");
+			throw new Error(
+				`bridge output:\n${h.output.join("").slice(-4000)}\nfixture state:\n${JSON.stringify(state).slice(-4000)}`,
+				{ cause: error },
+			);
+		}
+		expect((await first).ok).toBe(false);
+		expect((await second).ok).toBe(false);
+
+		const state = await h.control("state") as WireState;
+		expect(
+			state.writes.filter((write) =>
+				write.peer === peer && write.type === "response" && write.bytes > 8 * 1024 * 1024
+			),
+		).toHaveLength(2);
+	} finally {
+		await h.stop();
+	}
+}, 60_000);
+
 test("additional frontend backlog remains bounded after one pending large frame", async () => {
 	const h = await fixture();
 	try {

@@ -31,6 +31,10 @@ let nativeGeneration = randomUUID();
 let nativeBinary = "";
 let maintenance: BridgeMaintenance | undefined;
 
+function logBridgeError(message: string): void {
+	console.error(`${new Date().toISOString()} ${message}`);
+}
+
 function spawnOmo(): Subprocess {
 	const omoBin = process.env.ZGW_OMO_BIN || (existsSync(pinnedBin) ? pinnedBin : "omo");
 	const omoPath = omoBin === "omo" ? process.env.PATH
@@ -61,7 +65,7 @@ function spawnOmo(): Subprocess {
 	void child.exited.then(async (code) => {
 		if (shuttingDown || maintenance?.held) return;
 		if (Date.now() - startedAt > 60_000) restartDelayMs = 1000;
-		console.error(`omo rpc host exited with ${code}; restarting in ${restartDelayMs}ms`);
+		logBridgeError(`omo rpc host exited with ${code}; restarting in ${restartDelayMs}ms`);
 		await Bun.sleep(restartDelayMs);
 		restartDelayMs = Math.min(restartDelayMs * 2, 60_000);
 		if (!shuttingDown && !maintenance?.held) omo = spawnOmo();
@@ -150,13 +154,13 @@ function expire(link: Link): void {
 
 function markFrontendBlocked(link: Link, ws: ServerWebSocket<Link>): void {
 	link.frontendBlocked = true;
-	console.error(`omo bridge: requester ${link.epoch} frontend backpressure applied: buffered=${ws.getBufferedAmount()}`);
+	logBridgeError(`omo bridge: requester ${link.epoch} frontend backpressure applied: buffered=${ws.getBufferedAmount()}`);
 }
 
 function fail(link: Link, reason: string): void {
 	if (link.failure) return;
 	link.failure = reason;
-	console.error(`omo bridge: requester ${link.epoch} lost: ${reason}`);
+	logBridgeError(`omo bridge: requester ${link.epoch} lost: ${reason}`);
 	link.frontend?.close(1011, reason);
 	link.upstream?.end();
 	link.upstream = null;
@@ -189,7 +193,7 @@ function flushFrontend(link: Link): void {
 		else link.frontendOutBytes -= pending.bytes;
 		const status = ws.send(pending.line);
 		if (status === 0) {
-			console.error(`omo bridge: requester ${link.epoch} frontend send dropped: buffered=${ws.getBufferedAmount()}`);
+			logBridgeError(`omo bridge: requester ${link.epoch} frontend send dropped: buffered=${ws.getBufferedAmount()}`);
 			fail(link, "gateway_frontend_backpressure");
 			return;
 		}
@@ -219,7 +223,7 @@ function deliver(link: Link, line: string): void {
 	}
 	const status = ws.send(line);
 	if (status === 0) {
-		console.error(`omo bridge: requester ${link.epoch} frontend send dropped: buffered=${ws.getBufferedAmount()}`);
+		logBridgeError(`omo bridge: requester ${link.epoch} frontend send dropped: buffered=${ws.getBufferedAmount()}`);
 		fail(link, "gateway_frontend_backpressure");
 	}
 	else if (status < 0) markFrontendBlocked(link, ws);
