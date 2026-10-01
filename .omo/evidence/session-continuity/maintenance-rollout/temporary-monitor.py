@@ -10,8 +10,8 @@ import time
 from pathlib import Path
 
 
-def observe(base: Path, run: str, ready: Path, result: Path, seconds: int) -> int:
-    directory = base / f"cutover-run-{run}"
+def observe(base: Path, run: str, ready: Path, result: Path, seconds: int, prefix: str) -> int:
+    directory = base / f"{prefix}-{run}"
     descriptors: dict[Path, int] = {}
     deadline = time.monotonic() + seconds
     with contextlib.closing(select.kqueue()) as queue:
@@ -77,8 +77,9 @@ def main() -> int:
     parser.add_argument("ready", type=Path)
     parser.add_argument("result", type=Path)
     parser.add_argument("--seconds", type=int, default=1800)
+    parser.add_argument("--prefix", choices=("cutover-run", "finalize-run"), default="cutover-run")
     args = parser.parse_args()
-    return observe(args.base, args.run, args.ready, args.result, args.seconds)
+    return observe(args.base, args.run, args.ready, args.result, args.seconds, args.prefix)
 
 
 if __name__ == "__main__":
