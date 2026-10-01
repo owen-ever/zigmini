@@ -4,5 +4,10 @@
 - 웹 게이트웨이를 통해 이 리포를 고치는 중이어도 `./deploy.sh`를 돌려도 됩니다. 컨테이너가 바뀌는 몇 초 동안 연결이 끊기지만, 게이트웨이가 다시 뜨면서 이 작업에 다시 붙습니다. 배포가 끝나면 하던 일을 이어서 하세요.
 - `./stop.sh`는 omo 브리지까지 꺼서 지금 돌고 있는 omo 작업도 죽입니다. 웹 게이트웨이 작업 중에는 돌리지 마세요.
 - 서버 상태 점검은 `./doctor.sh`, 전체 켜기는 `./start.sh`입니다.
-- 게이트웨이가 떠 있는 동안 호스트(macOS)에서 `~/.zigmini-gateway/gateway-data/gateway.sqlite`를 `sqlite3`나 다른 도구로 절대 열지 마세요. 도커 공유 폴더 너머에서는 SQLite WAL 이 공유되지 않아, 호스트 쪽 연결이 닫힐 때 컨테이너의 최근 기록이 사라지거나 DB 가 깨집니다(2026-09-26 실제로 두 번 발생). 조회·백업은 `docker compose exec -T gateway bun -e ...`로 컨테이너 안에서 하고, 백업 파일(`gateway-data/backups/*.sqlite`)은 다 만들어진 뒤에만 호스트에서 여세요. `./deploy.sh`가 교체 직전에 이렇게 백업합니다.
+- 게이트웨이가 떠 있는 동안에는 운영 DB(`~/.zigmini-gateway/gateway-data/gateway.sqlite`, 컨테이너 안 `/data/gateway.sqlite`)를 게이트웨이 말고 다른 프로세스로 절대 열지 마세요. 호스트(macOS)의 `sqlite3`나 다른 도구는 물론, `docker compose exec ... bun -e`처럼 컨테이너 안의 별도 프로세스도 안 됩니다.
+  - 호스트 쪽: 도커 공유 폴더 너머에서는 SQLite WAL 이 공유되지 않아, 호스트 연결이 닫힐 때 컨테이너의 최근 기록이 사라지거나 DB 가 깨졌습니다(2026-09-26 두 번).
+  - 컨테이너 안 별도 프로세스: 2026-10-02 00:51 KST, 그런 읽기 전용 조회와 같은 시각에 게이트웨이 Bun 이 Bus error 로 죽었습니다. WAL/virtiofs 관련 가능성을 조사 중이고, 원인은 확정되지 않았습니다.
+  - 조회는 게이트웨이 API(`/api/health` 등)와 게이트웨이 로그(`docker compose logs gateway`)로 합니다.
+  - 백업은 게이트웨이를 완전히 멈춘 뒤에 하거나, 게이트웨이 자신의 연결로 합니다. `./deploy.sh`는 게이트웨이를 멈춘 뒤 일회용 컨테이너에서 백업하고 새 컨테이너를 띄웁니다.
+  - 격리된 테스트 DB와 다 만들어진 백업 사본(`gateway-data/backups/*.sqlite`)은 이 제한에 해당하지 않습니다.
 - 배경 설계와 이전 작업 기록: 게이트웨이 설계는 `docs/design-v0.md`에 있습니다. 그 바탕이 된 JARVIS 통신 구조 리서치는 `.omo/ulw-research/20260925-152742/`에 있고, 결론은 `SYNTHESIS.md`, 보고서는 `report.html`입니다. 리서치 목표와 진행 기록은 `.omo/ulw-loop/`, 하위 작업 지시와 결과는 `.omo/senpi-task/tasks/`에 있습니다. `.omo`에서 커밋할 것과 뺄 것은 `.gitignore`에 정해 두었습니다.
