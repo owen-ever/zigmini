@@ -5,9 +5,9 @@ import { join } from "node:path";
 import {
 	assertDrainProtocol, assertIdle, assertOwnership, assertPreserved, assertResolvedTools,
 	composeIdentity, futurePlist, gatewayGoalCommand, Hold, latestTodo, main, parentRow,
-	resumeOnce, reviewDigest, TARGET,
+	resumeOnce, reviewDigest, TARGET, waitGatewayQuiescent,
 } from "./cutover.ts";
-import { record } from "../../../../src/maintenance.ts";
+import { bounded, record } from "../../../../src/maintenance.ts";
 
 function idle() {
 	return {
@@ -251,6 +251,38 @@ async function wireFixture(dropResume: boolean) {
 	const dispatch = () => gatewayGoalCommand(`http://127.0.0.1:${server.port}`, "resume");
 	return { directory, messages, dispatch, cleanup };
 }
+test("waits for gateway settlement after native idle instead of rejecting busy", async () => {
+	// Given: native can become idle before its agent_settled event reaches Hub.
+	const firstHealth = Promise.withResolvers<void>();
+	const busySamples: boolean[] = [];
+	let busy = true;
+	const server = Bun.serve({
+		hostname: "127.0.0.1", port: 0,
+		fetch(request, server) {
+			if (new URL(request.url).pathname === "/api/health") {
+				busySamples.push(busy);
+				const response = Response.json({ ok: true, omo: "ready", busy });
+				firstHealth.resolve();
+				return response;
+			}
+			return server.upgrade(request) ? undefined : new Response("", { status: 400 });
+		},
+		websocket: {
+			open(ws) { ws.subscribe("settlement"); },
+			message(ws) { ws.send(JSON.stringify({ type: "state.snapshot", data: { omo: "ready" } })); },
+		},
+	});
+	try {
+		const waiting = waitGatewayQuiescent(`http://127.0.0.1:${server.port}`);
+		await bounded(Promise.race([firstHealth.promise, waiting]), AbortSignal.timeout(5_000));
+		// When: the real gateway event arrives, with no sleep or polling.
+		busy = false;
+		server.publish("settlement", JSON.stringify({ type: "turn.completed", conv: "main", data: { status: "completed" } }));
+		await waiting;
+		// Then: the initially busy gateway is rechecked before proceeding.
+		expect(busySamples).toEqual([true, false]);
+	} finally { await server.stop(true); }
+});
 test("public resume is sent once and a repeated call cannot replay it", async () => {
 	// Given
 	const fixture = await wireFixture(false);
