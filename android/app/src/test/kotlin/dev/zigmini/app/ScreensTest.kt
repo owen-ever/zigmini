@@ -582,6 +582,72 @@ class ScreensTest {
     }
 
     @Test
+    fun everyInboxItemShowsItsQuestionsAndChoicesInsideTheInboxWithoutOpeningTheOriginal() {
+        val questions = """[
+            {"id":"scope","header":"범위","question":"어디까지 진행할까요?","multiSelect":false,
+             "options":[{"label":"MVP","description":"로그인과 세션 유지만 먼저 바꿉니다"},{"label":"전체","description":"설정 화면과 오류 처리까지 한 번에 바꿉니다"}]},
+            {"id":"lang","question":"어느 언어까지 번역할까요?","multiSelect":true,"required":false,
+             "options":[{"label":"영어"},{"label":"일본어","description":"용어집이 아직 없습니다"}]}
+        ]"""
+        val live = decision(
+            "d-live", 1, "2026-09-30T03:50:00.000Z", "범위 · 어느 언어까지 번역할까요?", method = "question", questions = questions,
+            work = DecisionWork("w1", "로그인 화면 리팩터링", "waiting_input"),
+        )
+        val stale = decision(
+            "d-stale", 4, "2026-09-30T03:40:00.000Z", "범위 · 어느 언어까지 번역할까요?", method = "question", questions = questions,
+            status = "needs_review", binding = "unknown", reason = "owner_disconnected", allowed = listOf("recheck"), deadlineAt = null,
+        )
+        val approval = decision(
+            "d-approval", 5, "2026-09-30T03:30:00.000Z", "권한 요청: bash", detail = "rm -rf build/ && ./gradlew assembleRelease",
+            options = listOf("Allow once", "Allow always", "Deny"), permission = true, binding = "expired", reason = "timeout",
+            allowed = listOf("request_permission", "recheck"), deadlineAt = 1790740500000,
+        )
+        val inbox = Inbox(
+            UiState(
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inboxOpen = true,
+                inbox = inboxOf(live, stale, approval, counters = DecisionCounters(pending = 2, needsReview = 1, unresolved = 3, required = 3)),
+            ),
+        )
+        rule.setContent { ZigTheme { ZigApp(inbox.state, inbox.actions) } }
+        val list = rule.onNodeWithTag("inbox-list")
+
+        // a stale question reads its questions, options and descriptions in place, as tags that cannot be picked
+        list.performScrollToNode(hasText("[범위] 어디까지 진행할까요?") and inItem("d-stale"))
+        rule.onAllNodes(hasTestTag("decision-choice") and inItem("d-stale")).assertCountEquals(4)
+        rule.onAllNodes(hasTestTag("answer-choice") and inItem("d-stale")).assertCountEquals(0)
+        rule.onAllNodes(hasText("MVP") and hasClickAction() and inItem("d-stale")).assertCountEquals(0)
+        rule.onNode(hasText("[범위] 어디까지 진행할까요?") and inItem("d-stale")).assertIsDisplayed().performClick()
+        list.performScrollToNode(hasText("로그인과 세션 유지만 먼저 바꿉니다") and inItem("d-stale"))
+        rule.onNode(hasText("로그인과 세션 유지만 먼저 바꿉니다") and inItem("d-stale")).assertIsDisplayed()
+        shoot("inbox-stale-choices")
+        // tapping the question or a choice only reads it: the inbox stays, nothing is sent and the original is not opened
+        rule.onNode(hasText("MVP") and inItem("d-stale")).assertIsDisplayed().performClick()
+        list.performScrollToNode(hasText("용어집이 아직 없습니다") and inItem("d-stale"))
+        rule.onNode(hasText("용어집이 아직 없습니다") and inItem("d-stale")).assertIsDisplayed()
+        rule.onNodeWithTag("inbox").assertIsDisplayed()
+        assertTrue(inbox.opened.isEmpty())
+        assertTrue(inbox.sent.isEmpty())
+
+        // an expired permission shows its options the same way, still never as buttons
+        list.performScrollToNode(hasTestTag("decision-choice") and inItem("d-approval"))
+        rule.onAllNodes(hasTestTag("decision-choice") and inItem("d-approval")).assertCountEquals(3)
+        rule.onNode(hasText(optionLabel("Allow once")) and inItem("d-approval")).assertIsDisplayed()
+        rule.onAllNodes(hasText(optionLabel("Allow once")) and hasClickAction()).assertCountEquals(0)
+
+        // the live form carries the same descriptions on its pills, and picking and sending works as before
+        list.performScrollToNode(hasText("MVP") and hasClickAction() and inItem("d-live"))
+        rule.onNode(hasText("MVP") and hasClickAction() and inItem("d-live")).assertTextContains("로그인과 세션 유지만 먼저 바꿉니다").performClick()
+        rule.onNode(hasText("MVP") and inItem("d-live")).assertIsSelected()
+        shoot("inbox-live-descriptions")
+        list.performScrollToNode(hasTestTag("decision-submit") and inItem("d-live"))
+        rule.onNode(hasTestTag("decision-submit") and inItem("d-live")).assertIsEnabled().performClick()
+        val (id, request) = inbox.sent.single()
+        assertEquals("d-live", id)
+        assertEquals(DecisionAnswerRequest(1, request.submissionId, "answer", DecisionResponse.Answers(mapOf("scope" to QuestionAnswer(listOf("MVP"))))), request)
+        assertTrue(inbox.opened.isEmpty())
+    }
+
+    @Test
     fun aConflictKeepsTheLostAnswerOnlyAsAReferenceUntilTheLatestChoicesAreReconfirmed() {
         val live = decision(
             "d-live", 2, "2026-09-30T03:40:00.000Z", "어느 브랜치에 병합할까요?",

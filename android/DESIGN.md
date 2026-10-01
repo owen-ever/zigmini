@@ -62,11 +62,14 @@ icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp 
 
 ## 5. Components (Screens.kt unless noted)
 
-- **PillButton** (`label, color, enabled, singleLine, trailing`): the only button. Rounded 6dp, 12x6dp padding,
-  white 14sp SemiBold label. Color says the role: accent primary, ok positive, danger negative, neutral quiet,
+- **PillButton** (`label, color, enabled, singleLine, description, trailing`): the only button. Rounded 6dp, 12x6dp
+  padding, white 14sp SemiBold label; an optional description sits under the label at 12sp white 85% (a question
+  option's explanation). Color says the role: accent primary, ok positive, danger negative, neutral quiet,
   input for header toggles. Disabled = 40% alpha.
 - **OutlineTag**: 11sp muted text in a 1dp neutral 4dp-rounded outline; message kind (음성, 권한 요청), inbox kind/state,
   slash menu source (스킬 / 명령 / 템플릿).
+- **ChoiceTag**: a choice that can only be read: 13sp muted label and optional 12sp muted description in the same
+  1dp neutral 4dp-rounded outline with 8x2dp padding. Never a button; used for an inbox item's 원래 선택지.
 - **Status chip**: 11sp SemiBold white text on `ok`/`danger`/`accent`/`warn`, 10dp radius, 8x2dp padding.
 - **CountBadge**: 12sp Bold white on `danger` circle, min 20dp; `99+` cap.
 - **Avatar**: 36dp circle, one-letter label; `ok` for the user, `accent` for zigmini.
@@ -86,7 +89,10 @@ icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp 
 - **DropdownMenu** (model picker): Material 3 defaults with 12sp Bold muted provider headers.
 - **NavButton**: 40dp circle, `input` at 92% alpha, neutral border, ▲/▼ glyph.
 - **Inbox item**: card with tag row, work label (`botName` 13sp SemiBold), title, folded detail, times, reason, form,
-  failure line, action row.
+  failure line, action row. The question and its choices always read inside the item: a live or resumable item shows
+  the form (question header 14sp SemiBold, option pills with descriptions), every other item shows 원래 선택지 (12sp
+  muted SemiBold label, the same question headers, ChoiceTags). 원문 보기 is a secondary link, never the way to see
+  the question.
 - **Notice line**: 13sp `errorText` text across the width, tap to dismiss.
 
 ## 6. Motion
