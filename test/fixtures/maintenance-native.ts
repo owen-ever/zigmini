@@ -120,6 +120,7 @@ async function command(peer: Socket<Peer>, body: Record<string, unknown>): Promi
 	if (body.type === "prompt") {
 		for (const event of [
 			{ type: "agent_start" },
+			{ type: "message_end", message: { role: "user", content: body.message, clientInputId: body.clientInputId } },
 			{ type: "message_end", message: { role: "assistant", content: [{ type: "text", text: "fixture result" }], stopReason: "stop" } },
 			{ type: "agent_settled" },
 		]) {

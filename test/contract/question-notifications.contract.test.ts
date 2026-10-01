@@ -7,6 +7,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { scopedActionId } from "../../src/approvals.ts";
 import {
 	connectSocket,
 	freePort,
@@ -57,6 +58,8 @@ test("real gateway routes pending questions only to absent-web paired notify soc
 	const trustedBase = `http://127.0.0.1:${port}`;
 	const lanBase = `http://127.0.0.1:${lanPort}`;
 	const rpc = startQuestionRpc();
+	const firstActionId = scopedActionId("conv:main", "q-1");
+	const secondActionId = scopedActionId("conv:main", "q-2");
 	let gateway: GatewayProcess | null = null;
 	const clients: SocketClient[] = [];
 	try {
@@ -81,7 +84,7 @@ test("real gateway routes pending questions only to absent-web paired notify soc
 		rpc.emitQuestion("q-1", "Storage", "Which database should this use?");
 		await web.wait(
 			"question card",
-			(event) => event.type === "action.request" && (event.data as { actionId?: string }).actionId === "q-1",
+			(event) => event.type === "action.request" && (event.data as { actionId?: string }).actionId === firstActionId,
 			questionMark,
 		);
 
@@ -94,9 +97,9 @@ test("real gateway routes pending questions only to absent-web paired notify soc
 		web.socket.send(JSON.stringify({ type: "client.presence", data: { visible: false } }));
 		const firstQuestion = await first.wait("question after web hides", (event) => event.type === "question.notification", absentMark);
 		expect(firstQuestion.data).toEqual({
-			id: "question:q-1",
+			id: `question:${firstActionId}`,
 			conv: "main",
-			actionId: "q-1",
+			actionId: firstActionId,
 			title: "Storage",
 			text: "Storage: Which database should this use?",
 		});
@@ -108,7 +111,7 @@ test("real gateway routes pending questions only to absent-web paired notify soc
 		second.socket.send(JSON.stringify({ type: "hello", data: { client: "android", version: "test" } }));
 		await second.wait("unacknowledged reconnect", (event) => event.type === "question.notification");
 
-		web.socket.send(JSON.stringify({ type: "question.notification.ack", data: { id: "question:q-1" } }));
+		web.socket.send(JSON.stringify({ type: "question.notification.ack", data: { id: `question:${firstActionId}` } }));
 		const historyMark = web.events.length;
 		web.socket.send(JSON.stringify({ type: "history.get", conv: "main" }));
 		await web.wait("invalid web ack barrier", (event) => event.type === "history", historyMark);
@@ -118,7 +121,7 @@ test("real gateway routes pending questions only to absent-web paired notify soc
 		clients.push(third);
 		third.socket.send(JSON.stringify({ type: "hello", data: { client: "android", version: "test" } }));
 		await third.wait("invalid ack did not count", (event) => event.type === "question.notification");
-		third.socket.send(JSON.stringify({ type: "question.notification.ack", data: { id: "question:q-1" } }));
+		third.socket.send(JSON.stringify({ type: "question.notification.ack", data: { id: `question:${firstActionId}` } }));
 		third.socket.send("{");
 		await third.wait("approved ack barrier", (event) => event.type === "error");
 		await third.close();
@@ -137,7 +140,7 @@ test("real gateway routes pending questions only to absent-web paired notify soc
 			"second question",
 			(event) =>
 				event.type === "question.notification" &&
-				(event.data as { actionId?: string }).actionId === "q-2",
+				(event.data as { actionId?: string }).actionId === secondActionId,
 			secondQuestionMark,
 		);
 		await fourth.close();
@@ -152,7 +155,7 @@ test("real gateway routes pending questions only to absent-web paired notify soc
 		}));
 		await web.wait(
 			"question resolution",
-			(event) => event.type === "action.resolved" && (event.data as { actionId?: string }).actionId === "q-2",
+			(event) => event.type === "action.resolved" && (event.data as { actionId?: string }).actionId === secondActionId,
 			resolvedMark,
 		);
 
@@ -165,7 +168,7 @@ test("real gateway routes pending questions only to absent-web paired notify soc
 			fifth.events.some(
 				(event) =>
 					event.type === "question.notification" &&
-					(event.data as { actionId?: string }).actionId === "q-2",
+					(event.data as { actionId?: string }).actionId === secondActionId,
 			),
 		).toBe(false);
 	} finally {
