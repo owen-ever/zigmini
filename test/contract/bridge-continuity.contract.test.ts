@@ -10,6 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { connect as connectTcp, createServer, type Socket as TcpSocket } from "node:net";
 import type { Subprocess } from "bun";
 import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
 
@@ -20,10 +21,62 @@ type WireState = {
 		readonly peer: number;
 		readonly type: string;
 		readonly id: unknown;
+		readonly name: unknown;
 		readonly bytes: number;
 		readonly writeCalls: number;
 	}[];
 };
+type ProxyPair = { readonly downstream: TcpSocket; readonly upstream: TcpSocket };
+type FrontendProxy = {
+	readonly url: string;
+	readonly pause: () => void;
+	readonly resume: () => void;
+	readonly stop: () => Promise<void>;
+};
+
+async function frontendProxy(targetPort: number): Promise<FrontendProxy> {
+	const pairs = new Set<ProxyPair>();
+	const server = createServer((downstream) => {
+		const upstream = connectTcp({ host: "127.0.0.1", port: targetPort });
+		const pair = { downstream, upstream };
+		pairs.add(pair);
+		downstream.pipe(upstream);
+		upstream.pipe(downstream);
+		downstream.once("close", () => {
+			upstream.destroy();
+			pairs.delete(pair);
+		});
+		upstream.once("close", () => {
+			downstream.destroy();
+			pairs.delete(pair);
+		});
+	});
+	await new Promise<void>((resolve, reject) => {
+		server.once("listening", resolve);
+		server.once("error", reject);
+		server.listen(0, "127.0.0.1");
+	});
+	const address = server.address();
+	if (!address || typeof address === "string") throw new Error("frontend_proxy_address_missing");
+	return {
+		url: `ws://127.0.0.1:${address.port}`,
+		pause: () => {
+			for (const { upstream } of pairs) upstream.pause();
+		},
+		resume: () => {
+			for (const { upstream } of pairs) upstream.resume();
+		},
+		stop: async () => {
+			for (const { downstream, upstream } of pairs) {
+				downstream.destroy();
+				upstream.destroy();
+			}
+			await new Promise<void>((resolve, reject) => {
+				server.close((error) => error ? reject(error) : resolve());
+			});
+		},
+	};
+}
 
 function freePort(): number {
 	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
@@ -50,8 +103,9 @@ function monitor(
 	proc: Subprocess<"ignore", "pipe", "pipe">,
 	pattern: RegExp,
 	output: string[],
-): { ready: Promise<void>; drained: Promise<void> } {
+): { ready: Promise<void>; drained: Promise<void>; wait: (pattern: RegExp) => Promise<void> } {
 	const ready = Promise.withResolvers<void>();
+	const waiters = new Set<{ readonly pattern: RegExp; readonly done: ReturnType<typeof Promise.withResolvers<void>> }>();
 	const decoder = new TextDecoder();
 	const drain = async (stream: ReadableStream<Uint8Array>): Promise<void> => {
 		const reader = stream.getReader();
@@ -60,12 +114,26 @@ function monitor(
 			if (done) return;
 			const text = decoder.decode(value);
 			output.push(text);
-			if (pattern.test(output.join("").slice(-20_000))) ready.resolve();
+			const recent = output.join("").slice(-20_000);
+			if (pattern.test(recent)) ready.resolve();
+			for (const waiter of waiters) {
+				if (!waiter.pattern.test(recent)) continue;
+				waiter.done.resolve();
+				waiters.delete(waiter);
+			}
 		}
 	};
 	const drained = Promise.all([drain(proc.stdout), drain(proc.stderr)]).then(() => undefined);
 	void drained.then(() => ready.reject(new Error(`bridge exited before ready: ${output.join("").slice(-2000)}`)));
-	return { ready: ready.promise, drained };
+	return {
+		ready: ready.promise,
+		drained,
+		wait(waitPattern) {
+			const done = Promise.withResolvers<void>();
+			waiters.add({ pattern: waitPattern, done });
+			return done.promise;
+		},
+	};
 }
 
 async function fixture() {
@@ -96,8 +164,10 @@ async function fixture() {
 	const output: string[] = [];
 	const watched = monitor(proc, /omo bridge: ws:\/\//, output);
 	const clients: OmoClient[] = [];
+	const proxies: FrontendProxy[] = [];
 	async function stop(): Promise<void> {
 		for (const client of clients) client.stop();
+		for (const proxy of proxies) await proxy.stop();
 		const nativePidFile = join(home, "native-fixture.pid");
 		const nativePid = existsSync(nativePidFile)
 			? Number(readFileSync(nativePidFile, "utf8").trim())
@@ -138,12 +208,12 @@ async function fixture() {
 			if (!response.ok) throw new Error(`fixture_control:${response.status}`);
 			return response.json();
 		}
-		async function connect(identity?: string) {
+		async function connect(identity?: string, endpoint = url) {
 			const ready = Promise.withResolvers<void>();
 			const disconnected = Promise.withResolvers<string | undefined>();
 			const events: OmoEvent[] = [];
 			const client = new OmoClient(
-				url,
+				endpoint,
 				token,
 				{
 					onEvent: (event) => events.push(event),
@@ -170,7 +240,12 @@ async function fixture() {
 				},
 			};
 		}
-		return { home, port, token, connect, control, stop, output };
+		async function openProxy(): Promise<FrontendProxy> {
+			const proxy = await frontendProxy(port);
+			proxies.push(proxy);
+			return proxy;
+		}
+		return { home, port, token, connect, control, openProxy, stop, output, waitOutput: watched.wait };
 	} catch (error) {
 		await stop();
 		throw error;
@@ -285,6 +360,124 @@ test("large native history stays one frame outside the bounded backlog", async (
 		const state = await h.control("state") as WireState;
 		const frame = state.writes.find((write) => write.type === "response" && write.peer === before.peer && write.bytes > 8 * 1024 * 1024);
 		expect(frame?.writeCalls).toBeGreaterThan(1);
+	} finally {
+		await h.stop();
+	}
+}, 60_000);
+
+test("blocked frontend preserves one large history frame before later events", async () => {
+	const h = await fixture();
+	try {
+		const proxy = await h.openProxy();
+		const owner = await h.connect(crypto.randomUUID(), proxy.url);
+		const before = await owner.client.command<Probe>("probe");
+		const epoch = await owner.client.command<{ epoch: string }>("zgw_transport_info");
+		await owner.client.resumeUi();
+
+		proxy.pause();
+		const sequenceId = crypto.randomUUID();
+		const frontendBlocked = h.waitOutput(/frontend backpressure applied/);
+		const historyPromise = owner.client.command<{
+			readonly entries: readonly { readonly id: string }[];
+			readonly leafId: string;
+		}>("get_entries", {
+			fixtureEntryCount: 5_700,
+			fixtureTextBytes: 2_048,
+			fixturePreludeBytes: 7 * 1024 * 1024,
+			fixturePauseAfterPrelude: true,
+			fixtureTrailingEvent: true,
+			fixtureSequenceId: sequenceId,
+		}).then(
+			(value) => ({ ok: true as const, value }),
+			(error: unknown) => ({ ok: false as const, error }),
+		);
+		await within(
+			frontendBlocked,
+			"frontend backpressure signal",
+			10_000,
+		);
+		await h.control(`release?key=${sequenceId}`);
+		await h.control(`sequence?key=${sequenceId}`);
+		proxy.resume();
+		const historyResult = await historyPromise;
+		if (!historyResult.ok) {
+			if (!(historyResult.error instanceof Error)) throw historyResult.error;
+			throw new Error(`bridge output:\n${h.output.join("").slice(-4000)}`, { cause: historyResult.error });
+		}
+		const history = historyResult.value;
+		await owner.client.command("barrier");
+
+		expect(history.entries).toHaveLength(5_700);
+		expect(history.leafId).toBe("entry-5699");
+		expect(
+			owner.events
+				.flatMap((event) =>
+					event.type === "extension_event" &&
+					typeof event.name === "string" &&
+					event.name.startsWith("fixture.frontend-")
+						? [event.name]
+						: []
+				),
+		).toEqual(["fixture.frontend-prelude", "fixture.frontend-trailing"]);
+		expect(await owner.client.command<{ epoch: string }>("zgw_transport_info")).toEqual(epoch);
+
+		const state = await h.control("state") as WireState;
+		const prelude = state.writes.find((write) =>
+			write.peer === before.peer && write.type === "extension_event" && write.name === "fixture.frontend-prelude"
+		);
+		const response = state.writes.find((write) =>
+			write.peer === before.peer && write.type === "response" && write.bytes > 8 * 1024 * 1024
+		);
+		expect(prelude?.bytes).toBeGreaterThan(7 * 1024 * 1024);
+		expect(prelude?.bytes).toBeLessThan(8 * 1024 * 1024);
+		expect(response?.writeCalls).toBeGreaterThan(1);
+	} finally {
+		await h.stop();
+	}
+}, 60_000);
+
+test("additional frontend backlog remains bounded after one pending large frame", async () => {
+	const h = await fixture();
+	try {
+		const identity = crypto.randomUUID();
+		const proxy = await h.openProxy();
+		const owner = await h.connect(identity, proxy.url);
+		const epoch = await owner.client.command<{ epoch: string }>("zgw_transport_info");
+		await owner.client.resumeUi();
+
+		proxy.pause();
+		const sequenceId = crypto.randomUUID();
+		const frontendBlocked = h.waitOutput(/frontend backpressure applied/);
+		const historyResult = owner.client.command("get_entries", {
+			fixtureEntryCount: 5_700,
+			fixtureTextBytes: 2_048,
+			fixturePreludeBytes: 7 * 1024 * 1024,
+			fixturePauseAfterPrelude: true,
+			fixturePauseAfterHistory: true,
+			fixtureAdditionalEventBytes: 9 * 1024 * 1024,
+			fixtureAdditionalEventCount: 2,
+			fixtureSequenceId: sequenceId,
+		}).then(
+			(value) => ({ ok: true as const, value }),
+			(error: unknown) => ({ ok: false as const, error }),
+		);
+		await within(frontendBlocked, "frontend backpressure signal", 10_000);
+		const historyBlocked = h.waitOutput(/frontend backpressure applied/);
+		await h.control(`release?key=${sequenceId}`);
+		await within(historyBlocked, "large history backpressure signal", 10_000);
+		await h.control(`release?key=${sequenceId}:history`);
+		await h.control(`sequence?key=${sequenceId}`);
+		proxy.resume();
+
+		await within(owner.disconnected, "additional backlog disconnect", 10_000);
+		expect((await historyResult).ok).toBe(false);
+
+		const next = await h.connect(identity);
+		const transport = await next.client.command<{ epoch: string; previousFailure: string }>("zgw_transport_info");
+		expect(transport).toMatchObject({ previousFailure: "gateway_frontend_backpressure" });
+		expect(transport.epoch).not.toBe(epoch);
+		await next.client.resumeUi();
+		expect(next.events.filter((event) => event.name?.toString().startsWith("fixture.frontend-"))).toEqual([]);
 	} finally {
 		await h.stop();
 	}
