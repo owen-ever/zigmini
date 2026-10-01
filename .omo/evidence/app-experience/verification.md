@@ -137,3 +137,22 @@ closed/removed. The fixture source and build artifacts are retained as evidence.
 - Temporary native-PID monitor was stopped after these preservation checks.
 - The clean duplicate review worktree was removed without forcing away local
   edits; implementation and both review reports remain preserved here.
+
+## Release verification and remaining device blocker
+
+- Existing CI covered main and PRs only. Commit 5d33b30 adds version-tag pushes
+  to the same unchanged unit/contract jobs. Bun's YAML parser verified that
+  the original triggers remain present.
+- Branch fix/app-experience-20261001 and new tag v0.7.0-beta.3 were pushed.
+  No existing published tag was changed.
+- GitHub run 36857518555 completed successfully for exact tag commit
+  5d33b309ad3dd8ebe7fa3dc67f65777d0574b2b0: unit and contract both succeeded.
+  The official run/job result is preserved in ci-receipt.json.
+- The unlock question expired unanswered. Reconnect and mDNS attempts did not
+  recover device access. The isolated phone gateway and owned relay/FIFO were
+  stopped and removed rather than left running. The throwaway QA build directory
+  was removed after archiving its APK locally with a matching checksum.
+- Remaining: physical slash/memo/background-question scenarios and removal of
+  dev.zigmini.app.qa20261001 (plus checking the owned reverse mapping). These
+  require the user's phone to be unlocked and reachable by wireless debugging.
+  This is not recorded as full task completion.
