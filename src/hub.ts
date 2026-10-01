@@ -5,7 +5,7 @@ import { type OmoClient, OmoCommandError, type OmoEvent, type OmoStatus } from "
 import { type ActionAnswerData, type ConversationInfo, type Envelope, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
 import { readFileSync, statSync } from "node:fs";
 import { mediaFile } from "./media.ts";
-import type { Decision, DecisionSubmission, MainInput, MainInputSource, Store, StoredEvent } from "./store.ts";
+import type { Decision, DecisionSubmission, LedgerEntry, LedgerEntryInput, LedgerState, MainInput, MainInputSource, Store, StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 
@@ -82,6 +82,8 @@ interface ConvRuntime {
 	admitting: number;
 	clientInputIdentity: boolean;
 	atomicQueuedResume: boolean;
+	/** `open_session` state.sessionId: the session file's own identity, which survives reconnects. */
+	durableId: string | null;
 	waking: Promise<void> | null;
 	wake: WorkWake | null;
 	notified: Set<string>;
@@ -100,6 +102,7 @@ interface ContentPart {
 interface SessionEntry {
 	type?: string;
 	id?: string;
+	parentId?: string | null;
 	timestamp?: string;
 	customType?: string;
 	data?: unknown;
@@ -210,6 +213,11 @@ export class Hub {
 	private omo: OmoClient | null = null;
 	private counter = 0;
 	private generation = 0;
+	/** Counts native events received; a ledger read started at or after a caller's count saw what that caller saw. */
+	private eventCount = 0;
+	private readonly ledgerReads = new Map<string, { promise: Promise<void>; startedAt: number }>();
+	private readonly ledgerNextReads = new Map<string, Promise<void>>();
+	private ledgerRebuilds: Promise<void> = Promise.resolve();
 	private admissions = 0;
 	private decisions: DecisionService | null = null;
 	private maintenanceId: string | null = null;
@@ -267,46 +275,44 @@ export class Hub {
 		await this.prompt(input.conv, data.text, [], input.seq, true);
 	}
 
-	/** Read-only positive evidence from the current main, bounded before any Store writes. */
+	/**
+	 * Read-only positive evidence from the current main's ledger. Stored evidence is applied once per entry; the
+	 * native permission binding check repeats at every boundary because a card or live binding may appear later.
+	 */
 	async reconcileDecisionMain(convId: string): Promise<void> {
 		const conv = this.store.getConversation(convId);
 		if (!conv || this.omoStatus !== "ready") return;
 		const generation = this.generation;
 		const { sessionId } = await this.ensureSession(conv);
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		let result: EntriesResult | null;
-		try {
-			result = await Promise.race([
-				this.requireOmo().command<EntriesResult>("get_entries", { sessionId }),
-				new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), 30_000); }),
-			]);
-		} finally {
-			clearTimeout(timer);
-		}
-		if (!result || generation !== this.generation || this.omoStatus !== "ready" || this.rt(convId).sessionId !== sessionId) return;
-		const path = this.store.getConversation(convId)?.threadId;
-		if (!path) return;
-		const userMessages = result.entries
-			.filter((entry) => entry.type === "message" && entry.message?.role === "user")
-			.map((entry) => contentText(entry.message?.content));
+		const ledger = await this.currentLedger(convId, sessionId, generation, 30_000);
+		if (!ledger) return;
+		const path = ledger.sessionPath;
+		const owner = { conv: convId, scope: this.conversationScope(convId), sessionPath: path };
+		const userMessages = this.store.ledgerUserTexts(path);
 		this.store.reconcileMainDecisionHistory(convId, path, userMessages);
-		for (const entry of result.entries) {
-			if (entry.type === "custom" && (entry.customType === "zgw.native_permission_asked" || entry.customType === "zgw.native_permission_replied")) {
-				this.decisions?.nativePermissionEvidence({ conv: convId, scope: this.conversationScope(convId), sessionPath: path },
-					entry.customType === "zgw.native_permission_asked" ? "asked" : "replied", entry.data);
-			}
-			if (entry.type !== "custom" || entry.customType !== "zgw.work_report") continue;
-			try {
-				const before = this.store.recentEvents(convId, 1).at(-1)?.seq ?? 0;
-				this.store.recordMainDecisionReport(convId, path, entry.data, userMessages);
-				for (const event of this.store.eventsAfter(convId, before)) {
-					if (event.type === "action.request" || event.type === "action.resolved") this.publishStored(event);
+		for (const entry of this.store.unappliedLedgerCustom(path, LEDGER_CUSTOM_TYPES)) {
+			if (entry.customType === "zgw.work_report") {
+				try {
+					const before = this.store.recentEvents(convId, 1).at(-1)?.seq ?? 0;
+					this.store.applyLedgerEntry(path, entry.entryId, () => this.store.recordMainDecisionReport(convId, path, entry.data, userMessages));
+					for (const event of this.store.eventsAfter(convId, before)) {
+						if (event.type === "action.request" || event.type === "action.resolved") this.publishStored(event);
+					}
+				} catch (error) {
+					console.error("main question report reconciliation:", error);
 				}
+				continue;
+			}
+			const kind = entry.customType === "zgw.native_permission_asked" ? "asked" : "replied";
+			const decisions = this.decisions;
+			if (!decisions) continue;
+			try {
+				this.store.applyLedgerEntry(path, entry.entryId, () => decisions.recordNativePermissionEvidence(owner, kind, entry.data));
 			} catch (error) {
-				console.error("main question report reconciliation:", error);
+				console.error("main native permission evidence:", error);
 			}
 		}
-		this.decisions?.refresh();
+		if (this.decisions) this.decisions.reconcileNativePermissions(owner);
 	}
 
 	/** An explicit positive ownership test; unknown and retired worker handles are not main sessions. */
@@ -474,6 +480,8 @@ export class Hub {
 
 	onOmoStatus(status: OmoStatus, detail?: string): Promise<void> {
 		this.omoStatus = status;
+		// A connection change is an observation too: a ledger read issued before it is never shared after it.
+		this.eventCount += 1;
 		if (status !== "ready") {
 			this.generation += 1;
 			this.sessionToConv.clear();
@@ -672,25 +680,10 @@ export class Hub {
 		if (consumptionOnly ? this.store.mainInputConsumed(input) : this.workInputAcknowledged(input)) return true;
 		const data = input.data as MainInput;
 		if (data.origin !== "work_update") return false;
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		let result: EntriesResult | null;
-		try {
-			result = await Promise.race([
-				this.requireOmo().command<EntriesResult>("get_entries", { sessionId }),
-				new Promise<null>((resolve) => {
-					timer = setTimeout(() => resolve(null), this.options.workNotificationAckMs ?? 30_000);
-				}),
-			]);
-		} finally {
-			clearTimeout(timer);
-		}
-		// The losing RPC promise has no write callback. A late reply cannot acknowledge a timed-out read.
-		if (!result) return false;
-		if (generation !== this.generation || this.omoStatus !== "ready" || this.rt(input.conv).sessionId !== sessionId) return false;
-		if (result.entries.some((entry) => entry.type === "custom_message" && entry.customType === "zgw.work_update"
-			&& entry.details?.notification_id === data.input_ref.notification_id)) {
-			this.store.consumeMainInput(input);
-		}
+		// A read that loses the timeout may still store evidence; only a later boundary may act on it.
+		const ledger = await this.currentLedger(input.conv, sessionId, generation, this.options.workNotificationAckMs ?? 30_000);
+		if (!ledger || this.rt(input.conv).sessionId !== sessionId) return false;
+		if (this.store.ledgerWorkUpdate(ledger.sessionPath, data.input_ref.notification_id)) this.store.consumeMainInput(input);
 		return consumptionOnly ? this.store.mainInputConsumed(input) : this.workInputAcknowledged(input);
 	}
 
@@ -751,7 +744,6 @@ export class Hub {
 		if (pendingInputs.some((input) => (input.data as MainInput).origin === "user")) {
 			void this.reconcileMainUsers(conv, sessionId, generation);
 		}
-		if (pendingInputs.length === 0) void this.saveCursor(conv, sessionId);
 		void this.notifyWorkUpdates(conv);
 	}
 
@@ -767,7 +759,7 @@ export class Hub {
 		try {
 			const result = await Promise.race([
 				Promise.all([
-					this.requireOmo().command<EntriesResult>("get_entries", { sessionId }),
+					this.currentLedger(conv, sessionId, generation),
 					this.requireOmo().command<{
 						isStreaming?: boolean; queueEpoch?: string;
 						ordered?: { text: string; mode: string; clientInputId?: string }[];
@@ -776,20 +768,19 @@ export class Hub {
 				new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), this.options.workNotificationAckMs ?? 30_000); }),
 			]);
 			if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId || rt.run !== run) return;
-			let lastConsumedIndex = -1;
+			const ledger = result?.[0] ?? null;
+			const state = result?.[1] ?? null;
+			let anchor: LedgerEntry | null = null;
 			for (const input of inputs) {
 				if (this.store.mainInputConsumed(input)) continue;
 				const data = input.data as MainInput;
-				const index = data.input_id && result ? result[0].entries.findIndex((entry) =>
-					entry.type === "message" && entry.message?.role === "user" &&
-					(data.native_identity ? entry.message.clientInputId === data.input_id
-						: contentText(entry.message.content) === data.wire_message)) : -1;
-				if (result && index >= 0) {
-					lastConsumedIndex = Math.max(lastConsumedIndex, index);
+				const entry = data.input_id && ledger ? this.ledgerInputEntry(ledger, data) : null;
+				if (entry) {
+					if (!anchor || entry.ord > anchor.ord) anchor = entry;
 					const consumed = this.store.consumeMainInput(input);
 					if (consumed) this.publishStored(consumed);
 				} else {
-					const queued = result && data.input_id && result[1].ordered?.some((item) =>
+					const queued = state && data.input_id && state.ordered?.some((item) =>
 						item.mode === "steer" && (data.native_identity ? item.clientInputId === data.input_id : item.text === data.wire_message));
 					const kind = queued ? "user-input-queued" : this.workInputAcknowledged(input)
 						? "user-input-consumption-unknown" : "user-input-receipt-unknown";
@@ -800,13 +791,13 @@ export class Hub {
 						message: queued ? "메시지가 OMO 대기열에 남아 있습니다. 자동 재전송하지 않습니다."
 							: "메시지의 실행 소비를 확인하지 못했습니다. 기록을 보존하며 자동 재전송하지 않습니다.",
 					});
-					if (queued && data.native_identity && rt.atomicQueuedResume && result &&
-						result[1].isStreaming === false && typeof result[1].queueEpoch === "string") {
+					if (queued && data.native_identity && rt.atomicQueuedResume && state &&
+						state.isStreaming === false && typeof state.queueEpoch === "string") {
 						// Atomic native compare-and-resume, not another prompt and not
 						// a claim of consumption. Duplicate calls are native no-ops.
 						this.emit(conv, "main.input.resume", { input_seq: input.seq });
 						void this.requireOmo().command("resume_queued_input", {
-							sessionId, clientInputId: data.input_id, queueEpoch: result[1].queueEpoch,
+							sessionId, clientInputId: data.input_id, queueEpoch: state.queueEpoch,
 						}).catch((error) => {
 							if (generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId) {
 								this.emit(conv, "error", { message: `대기 입력 재개 확인 실패: ${errorMessage(error)}` });
@@ -815,11 +806,10 @@ export class Hub {
 					}
 				}
 			}
-			if (result && !rt.running && lastConsumedIndex >= 0) {
-				const afterInput = result[0].entries.slice(lastConsumedIndex + 1);
-				const last = afterInput.filter((entry) => entry.type === "message").at(-1)?.message;
-				if (last?.role === "assistant" && last.stopReason === "stop") {
-					this.emitMissedAnswers(conv, afterInput);
+			if (ledger && anchor && !rt.running) {
+				const afterInput = this.ledgerAfter(ledger, anchor);
+				if (afterInput && turnFinished(afterInput)) {
+					this.emitMissedAnswers(conv, assistantTexts(afterInput));
 					this.startMainTurn(conv);
 					const pending = this.store.mainTurn(conv)?.inputs.filter((input) => !this.store.mainInputConsumed(input)) ?? [];
 					this.completeTurn(conv, "completed", pending.map((input) => input.seq));
@@ -1178,6 +1168,7 @@ export class Hub {
 	}
 
 	onEvent(event: OmoEvent): void | Promise<void> {
+		this.eventCount += 1;
 		const sessionId = typeof event.sessionId === "string" ? event.sessionId : null;
 		const conv = sessionId ? this.sessionToConv.get(sessionId) : undefined;
 		if (!conv || !sessionId) return;
@@ -1323,6 +1314,7 @@ export class Hub {
 				this.sessionToConv.delete(sessionId);
 				this.releaseScopedUiOwner(owner);
 				rt.sessionId = null;
+				rt.durableId = null;
 				rt.running = false;
 				rt.run++;
 				rt.wake?.release?.();
@@ -1566,8 +1558,9 @@ export class Hub {
 		const { sessionId, streaming } = await this.ensureSession(conv);
 		const rt = this.rt(conv.id);
 		if (streaming) rt.running = true;
-		const { entries, leafId } = await this.entriesOfOpenTurn(conv.id, sessionId);
+		const ledger = await this.currentLedger(conv.id, sessionId, generation);
 		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
+		if (!ledger) throw new Error("session_history_unavailable");
 		const currentTurn = this.store.mainTurn(conv.id);
 		if (!currentTurn || currentTurn.seq !== turn.seq) return;
 		const workInputs = turn.inputs.filter((input) => (input.data as MainInput).origin === "work_update");
@@ -1575,10 +1568,7 @@ export class Hub {
 			const data = input.data as MainInput;
 			if (data.origin !== "work_update") continue;
 			for (const id of data.input_ref.update_ids) rt.notified.add(id);
-			if (entries.some((entry) => entry.type === "custom_message" && entry.customType === "zgw.work_update"
-				&& entry.details?.notification_id === data.input_ref.notification_id)) {
-				this.store.consumeMainInput(input);
-			}
+			if (this.store.ledgerWorkUpdate(ledger.sessionPath, data.input_ref.notification_id)) this.store.consumeMainInput(input);
 		}
 		const lastWorkInput = workInputs.at(-1);
 		if (lastWorkInput) rt.wake ??= { input: lastWorkInput };
@@ -1586,23 +1576,22 @@ export class Hub {
 		if (currentTurn.inputs.at(-1)?.seq !== turn.inputs.at(-1)?.seq) return;
 		const userInputs = turn.inputs.filter((input) => (input.data as MainInput).origin === "user");
 		if (userInputs.length > 0) {
-			let lastConsumedIndex = -1;
-			for (const [index, entry] of entries.entries()) {
-				if (entry.type !== "message" || entry.message?.role !== "user") continue;
-				const input = this.store.mainUserInput(conv.id, conv.threadId ?? "", contentText(entry.message.content), entry.message.clientInputId);
-				if (!input) continue;
-				lastConsumedIndex = index;
+			let anchor: LedgerEntry | null = null;
+			for (const input of userInputs) {
+				const data = input.data as MainInput;
+				if (data.origin !== "user" || data.session_path !== ledger.sessionPath) continue;
+				const entry = this.ledgerInputEntry(ledger, data);
+				if (!entry) continue;
+				if (!anchor || entry.ord > anchor.ord) anchor = entry;
 				const consumed = this.store.consumeMainInput(input);
 				if (consumed) this.publishStored(consumed);
 			}
-			const afterInput = lastConsumedIndex < 0 ? [] : entries.slice(lastConsumedIndex + 1);
-			this.emitMissedAnswers(conv.id, afterInput);
-			const last = afterInput.filter((entry) => entry.type === "message").at(-1)?.message;
-			if (!rt.running && last?.role === "assistant" && last.stopReason === "stop") {
+			const afterInput = anchor ? this.ledgerAfter(ledger, anchor) : null;
+			this.emitMissedAnswers(conv.id, assistantTexts(afterInput ?? []));
+			if (!rt.running && afterInput && turnFinished(afterInput)) {
 				this.startMainTurn(conv.id);
 				const pending = turn.inputs.filter((input) => !this.store.mainInputConsumed(input));
 				this.completeTurn(conv.id, "completed", pending.map((input) => input.seq));
-				if (pending.length === 0 && leafId) this.store.setCursor(conv.id, leafId);
 				if (rt.wake && this.store.mainInputConsumed(rt.wake.input)) {
 					rt.wake.release?.();
 					rt.wake = null;
@@ -1612,20 +1601,16 @@ export class Hub {
 			return;
 		}
 		// Without the exact report-input boundary, old assistant/user history belongs to an older turn.
-		const reportStart = entries.findIndex((entry) => entry.type === "custom_message" && entry.customType === "zgw.work_update"
-			&& workInputs.some((input) => {
-				const data = input.data as MainInput;
-				return data.origin === "work_update" && data.input_ref.notification_id === entry.details?.notification_id;
-			}));
-		const currentEntries = turn.source.origin === "work_update" ? (reportStart < 0 ? [] : entries.slice(reportStart)) : entries;
-		const recovered = this.emitMissedAnswers(conv.id, currentEntries);
+		const currentEntries = turn.source.origin === "work_update"
+			? this.reportTurnEntries(ledger, workInputs)
+			: this.legacyTurnEntries(conv.id, ledger);
+		const recovered = this.emitMissedAnswers(conv.id, assistantTexts(currentEntries));
 		if (!this.hasUnfinishedTurn(conv.id)) return;
 		if (rt.running) {
 			this.emit(conv.id, "notice", { kind: "reattached", level: "info", message: `게이트웨이가 다시 연결돼 진행 중인 작업을 이어서 받습니다.${recoveredNote(recovered)}` });
 			return;
 		}
 		if (turn.source.origin === "work_update") {
-			if (leafId) this.store.setCursor(conv.id, leafId);
 			this.completeTurn(conv.id, turn.reportEventSeq === null ? "interrupted" : "completed");
 			rt.wake?.release?.();
 			rt.wake = null;
@@ -1648,9 +1633,7 @@ export class Hub {
 			});
 			return;
 		}
-		const last = [...entries].reverse().find((e) => e.type === "message" && e.message)?.message;
-		if (last?.role === "assistant" && last.stopReason === "stop") {
-			if (leafId) this.store.setCursor(conv.id, leafId);
+		if (turnFinished(currentEntries)) {
 			this.emit(conv.id, "notice", { kind: "recovered", level: "info", message: `게이트웨이가 꺼져 있던 동안 끝난 작업 결과를 가져왔습니다.${recoveredNote(recovered)}` });
 			this.completeTurn(conv.id, "completed");
 			rt.wake?.release?.();
@@ -1668,7 +1651,7 @@ export class Hub {
 			return;
 		}
 		const promptReached = (userInput !== undefined && this.workInputAcknowledged(userInput))
-			|| entries.some((e) => e.type === "message" && e.message?.role === "user");
+			|| currentEntries.some((e) => e.type === "message" && e.role === "user");
 		const lastUser = this.store.getEvent(turn.source.input_ref.message_seq)?.data as { text?: string; images?: string[] } | undefined;
 		const message = promptReached || !lastUser?.text ? CONTINUE_PROMPT : lastUser.text;
 		this.emit(conv.id, "notice", { kind: "auto-continue", level: "warning", message: `재시작으로 끊긴 작업을 이어서 진행합니다 (${tries + 1}/${AUTO_CONTINUE_LIMIT}).${recoveredNote(recovered)}` });
@@ -1689,30 +1672,137 @@ export class Hub {
 		});
 	}
 
-	/** 마지막으로 끝난 턴 이후의 세션 항목. 커서가 없거나 무효하면 전체에서 이번 턴 지시 시각 이후만 고릅니다. */
-	private async entriesOfOpenTurn(conv: string, sessionId: string): Promise<EntriesResult> {
-		const omo = this.requireOmo();
-		if (this.store.mainTurn(conv)?.inputs.length) {
-			return omo.command<EntriesResult>("get_entries", { sessionId });
-		}
-		const cursor = this.store.getCursor(conv);
-		if (cursor) {
+	/**
+	 * Brings the ledger up to date with a read that started no earlier than the caller's last observed native event or
+	 * connection change; it is not a guarantee about entries native persisted without telling us since that read was
+	 * sent (such a gap degrades a consumer to unknown until a later boundary). Concurrent callers share that read; a
+	 * caller that arrives while an older read is in flight waits for the next one. Rejects when the read failed or was
+	 * discarded because the session it was issued against changed. It never changes input or turn state.
+	 */
+	private syncLedger(conv: string): Promise<void> {
+		const need = this.eventCount;
+		const running = this.ledgerReads.get(conv);
+		if (running && running.startedAt >= need) return running.promise;
+		const queued = this.ledgerNextReads.get(conv);
+		if (queued) return queued;
+		const start = (): Promise<void> => {
+			const read = { promise: this.readLedger(conv), startedAt: this.eventCount };
+			this.ledgerReads.set(conv, read);
+			void read.promise.catch(() => undefined).finally(() => {
+				if (this.ledgerReads.get(conv) === read) this.ledgerReads.delete(conv);
+			});
+			return read.promise;
+		};
+		if (!running) return start();
+		const next = running.promise.catch(() => undefined).then(() => {
+			this.ledgerNextReads.delete(conv);
+			return start();
+		});
+		this.ledgerNextReads.set(conv, next);
+		return next;
+	}
+
+	private async readLedger(conv: string): Promise<void> {
+		const rt = this.rt(conv);
+		const generation = this.generation;
+		const sessionId = rt.sessionId;
+		const sessionPath = this.store.getConversation(conv)?.threadId;
+		const durableId = rt.durableId ?? "";
+		if (!sessionId || !sessionPath) throw new Error("session_history_unavailable");
+		// Evidence is kept only for the exact session the read was issued against.
+		const current = () => generation === this.generation && this.omoStatus === "ready" && rt.sessionId === sessionId &&
+			(rt.durableId ?? "") === durableId && this.store.getConversation(conv)?.threadId === sessionPath;
+		const ledger = this.store.getLedger(conv);
+		if (ledger?.sessionPath === sessionPath && ledger.durableId === durableId && ledger.lastEntryId !== null) {
+			const since = ledger.lastEntryId;
 			try {
-				return await omo.command<EntriesResult>("get_entries", { sessionId, since: cursor });
+				const result = await this.requireOmo().command<EntriesResult>("get_entries", { sessionId, since });
+				logLedgerRead(conv, "since", result);
+				if (!current()) throw new LedgerReadDiscarded();
+				this.store.appendLedger(conv, { sessionPath, durableId, lastEntryId: since }, ledgerEntries(result.entries), result.leafId);
+				return;
 			} catch (error) {
-				if (!(error instanceof OmoCommandError)) throw error;
+				if (!(error instanceof OmoCommandError) || !error.code.startsWith("Entry not found")) throw error;
+				console.error(`omo history cursor lost (${conv}, ${since}); rebuilding from one full read`);
 			}
 		}
-		const all = await omo.command<EntriesResult>("get_entries", { sessionId });
+		// A full read is the one unbounded response the ledger asks for: one at a time across conversations.
+		const rebuild = this.ledgerRebuilds.then(async () => {
+			if (!current()) throw new LedgerReadDiscarded();
+			const result = await this.requireOmo().command<EntriesResult>("get_entries", { sessionId });
+			logLedgerRead(conv, "full", result);
+			if (!current()) throw new LedgerReadDiscarded();
+			this.store.rebuildLedger(conv, sessionPath, durableId, ledgerEntries(result.entries), result.leafId);
+		});
+		this.ledgerRebuilds = rebuild.catch(() => undefined);
+		await rebuild;
+	}
+
+	/** The current session's ledger after a fresh read; null on timeout or when the read was discarded. */
+	private async currentLedger(conv: string, sessionId: string, generation: number, timeoutMs?: number): Promise<LedgerState | null> {
+		const read = this.syncLedger(conv);
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		try {
+			const outcome = await Promise.race([
+				read.then(() => "read" as const),
+				...(timeoutMs === undefined ? [] : [new Promise<"timeout">((resolve) => { timer = setTimeout(() => resolve("timeout"), timeoutMs); })]),
+			]);
+			if (outcome === "timeout") return null;
+		} catch (error) {
+			// An older ledger row must never stand in for the read this caller asked for.
+			if (error instanceof LedgerReadDiscarded) return null;
+			throw error;
+		} finally {
+			clearTimeout(timer);
+		}
+		const rt = this.rt(conv);
+		const path = this.store.getConversation(conv)?.threadId;
+		const ledger = this.store.getLedger(conv);
+		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId || !path ||
+			ledger?.sessionPath !== path || ledger.durableId !== (rt.durableId ?? "")) return null;
+		return ledger;
+	}
+
+	private ledgerInputEntry(ledger: LedgerState, data: MainInput): LedgerEntry | null {
+		if (data.origin !== "user" || typeof data.input_id !== "string") return null;
+		if (data.native_identity) return this.store.ledgerUser(ledger.sessionPath, { clientInputId: data.input_id });
+		return typeof data.wire_message === "string" ? this.store.ledgerUser(ledger.sessionPath, { text: data.wire_message }) : null;
+	}
+
+	/** Entries after `anchor` on the active path; null when `anchor` is not provably on it. */
+	private ledgerAfter(ledger: LedgerState, anchor: LedgerEntry): LedgerEntry[] | null {
+		const path = this.store.ledgerPath(ledger.sessionPath, ledger.leafId, (entry) => entry.ord <= anchor.ord);
+		if (!path?.anchored || path.entries[0]?.entryId !== anchor.entryId) return null;
+		return path.entries.slice(1);
+	}
+
+	/** The work report entry this turn delivered and what followed it on the active path. */
+	private reportTurnEntries(ledger: LedgerState, workInputs: StoredEvent[]): LedgerEntry[] {
+		const reports = workInputs.flatMap((input) => {
+			const data = input.data as MainInput;
+			const entry = data.origin === "work_update" ? this.store.ledgerWorkUpdate(ledger.sessionPath, data.input_ref.notification_id) : null;
+			return entry ? [entry] : [];
+		});
+		const report = reports.sort((a, b) => a.ord - b.ord)[0];
+		if (!report) return [];
+		const after = this.ledgerAfter(ledger, report);
+		return after ? [report, ...after] : [];
+	}
+
+	/**
+	 * A turn recorded before the durable input ledger has no exact input entry: every active-path entry written after
+	 * this turn's instruction (5s for container/host clock skew), including answers before a mid-turn user message.
+	 */
+	private legacyTurnEntries(conv: string, ledger: LedgerState): LedgerEntry[] {
 		const firstUser = this.store.eventsAfter(conv, this.store.lastSeq(conv, "turn.completed")).find((e) => e.type === "message.user");
-		if (!firstUser) return all;
-		// 컨테이너와 호스트 시계가 조금 어긋날 수 있어 5초 여유를 둡니다. 겹친 답은 emitMissedAnswers 가 걸러 냅니다.
-		const since = new Date(Date.parse(firstUser.ts) - 5000).toISOString();
-		return { leafId: all.leafId, entries: all.entries.filter((e) => (e.timestamp ?? "") >= since) };
+		const since = firstUser ? new Date(Date.parse(firstUser.ts) - 5000).toISOString() : "";
+		const path = this.store.ledgerPath(ledger.sessionPath, ledger.leafId, (entry) => (entry.ts ?? "") < since);
+		if (!path) throw new Error("session_history_path_unknown");
+		return path.entries.filter((entry) => (entry.ts ?? "") >= since);
 	}
 
 	/** 세션에는 있지만 이번 턴 기록에 아직 없는 어시스턴트 답을 message.final 로 보냅니다. */
-	private emitMissedAnswers(conv: string, entries: SessionEntry[]): number {
+	private emitMissedAnswers(conv: string, texts: readonly string[]): number {
 		const shown = new Set(
 			this.store
 				.eventsAfter(conv, this.store.lastSeq(conv, "turn.completed"))
@@ -1720,9 +1810,7 @@ export class Hub {
 				.map((e) => (e.data as { text?: string }).text),
 		);
 		let count = 0;
-		for (const entry of entries) {
-			if (entry.type !== "message" || entry.message?.role !== "assistant") continue;
-			const text = contentText(entry.message.content);
+		for (const text of texts) {
 			if (!text || shown.has(text)) continue;
 			shown.add(text);
 			this.emit(conv, "message.final", { itemId: this.nextId("m"), text, recovered: true });
@@ -1731,25 +1819,13 @@ export class Hub {
 		return count;
 	}
 
-	private async saveCursor(conv: string, sessionId: string): Promise<void> {
-		const cursor = this.store.getCursor(conv);
-		try {
-			const result = await this.requireOmo().command<EntriesResult>("get_entries", cursor ? { sessionId, since: cursor } : { sessionId });
-			// A rotation while this was in flight: the leaf belongs to the old session file.
-			if (this.rt(conv).sessionId !== sessionId) return;
-			if (result.leafId) this.store.setCursor(conv, result.leafId);
-		} catch (error) {
-			console.error(`omo cursor update failed (${conv}): ${errorMessage(error)}`);
-		}
-	}
-
 	private openSession(conv: ConversationInfo) {
 		const storedPath = conv.threadId?.startsWith("/") ? conv.threadId : null;
 		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
 		const opened = this.requireOmo().command<{ sessionId: string; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
-			autoCompactionEnabled?: boolean;
+			autoCompactionEnabled?: boolean; sessionId?: string;
 		} }>("open_session", {
 			sessionPath,
 			cwd: this.options.cwd,
@@ -1829,6 +1905,7 @@ export class Hub {
 				}
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
 				rt.sessionId = data.sessionId;
+				rt.durableId = typeof data.state?.sessionId === "string" ? data.state.sessionId : null;
 				rt.clientInputIdentity = data.state?.clientInputIdentity === true;
 				rt.atomicQueuedResume = data.state?.atomicQueuedResume === true;
 				this.sessionToConv.set(data.sessionId, conv.id);
@@ -1858,7 +1935,7 @@ export class Hub {
 		let rt = this.runtime.get(conv);
 		if (!rt) {
 			rt = {
-				sessionId: null, opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, atomicQueuedResume: false,
+				sessionId: null, opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, atomicQueuedResume: false, durableId: null,
 				waking: null, wake: null, notified: new Set(),
 				itemId: null, itemText: "",
 				rotationDone: null, finishRotation: null,
@@ -1920,6 +1997,55 @@ function summarizeArgs(args: unknown): string {
 function contentText(content: ContentPart[] | string | undefined): string {
 	if (typeof content === "string") return content;
 	return (content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+}
+
+/** One line per completed history read, so operators can tell full reads from incremental ones. Counts only, no content. */
+function logLedgerRead(conv: string, kind: "full" | "since", result: EntriesResult): void {
+	console.log("omo history read", JSON.stringify({ conv, kind, entries: Array.isArray(result.entries) ? result.entries.length : null }));
+}
+
+/** A ledger read whose session changed before it could be stored; its caller learns nothing current from it. */
+class LedgerReadDiscarded extends Error {
+	constructor() {
+		super("session_history_read_discarded");
+	}
+}
+
+/** Custom entries whose stored data the main decision reconciliation applies. */
+const LEDGER_CUSTOM_TYPES = ["zgw.native_permission_asked", "zgw.native_permission_replied", "zgw.work_report"] as const;
+
+/** Validates a whole read before anything is stored: an entry without an id is a protocol violation, not skippable. */
+function ledgerEntries(entries: readonly SessionEntry[]): LedgerEntryInput[] {
+	return entries.map((entry) => {
+		if (typeof entry.id !== "string" || entry.id === "") throw new Error("session_history_entry_without_id");
+		const message = entry.type === "message" ? entry.message : undefined;
+		const role = typeof message?.role === "string" ? message.role : null;
+		const customType = typeof entry.customType === "string" ? entry.customType : null;
+		const kept = entry.type === "custom" && customType !== null && (LEDGER_CUSTOM_TYPES as readonly string[]).includes(customType);
+		return {
+			entryId: entry.id,
+			parentId: typeof entry.parentId === "string" ? entry.parentId : null,
+			type: typeof entry.type === "string" ? entry.type : "",
+			ts: typeof entry.timestamp === "string" ? entry.timestamp : null,
+			role,
+			stopReason: typeof message?.stopReason === "string" ? message.stopReason : null,
+			customType,
+			clientInputId: typeof message?.clientInputId === "string" ? message.clientInputId : null,
+			notificationId: entry.type === "custom_message" && typeof entry.details?.notification_id === "string" ? entry.details.notification_id : null,
+			text: role === "user" || role === "assistant" ? contentText(message?.content) : null,
+			data: kept ? JSON.stringify(entry.data ?? null) : null,
+		};
+	});
+}
+
+function assistantTexts(entries: readonly LedgerEntry[]): string[] {
+	return entries.flatMap((entry) => entry.type === "message" && entry.role === "assistant" && entry.text ? [entry.text] : []);
+}
+
+/** The last message on the segment is a completed assistant answer. */
+function turnFinished(entries: readonly LedgerEntry[]): boolean {
+	const last = entries.filter((entry) => entry.type === "message").at(-1);
+	return last?.role === "assistant" && last.stopReason === "stop";
 }
 
 function recoveredNote(count: number): string {
