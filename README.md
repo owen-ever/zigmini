@@ -80,6 +80,13 @@ bun host/omo-bridge/bridge.ts
 또는 `needs_review`로 남기며, 이전 승인이나 이미 접수된 작업 명령을 재실행하지
 않습니다.
 
+프런트 전송에 backpressure가 걸리면 브리지는 크기 제한이 없는 pending frame
+하나를 별도로 보존하고, 그 뒤의 추가 backlog만 8 MiB로 제한합니다. 따라서
+8 MiB보다 큰 응답 하나는 순서를 유지한 채 전달할 수 있지만, 먼저 보류된 큰
+frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리거나 제한을 늘리지
+않고 `gateway_frontend_backpressure`로 연결을 끊습니다. 여러 큰 응답을 동시에
+요청하면 여전히 이 제한에 걸릴 수 있습니다.
+
 ### 작업 중인 세션 유지
 
 진행 중인 goal·todo·자식 작업·대기 입력·승인 또는 확인되지 않은 활동이 있으면
