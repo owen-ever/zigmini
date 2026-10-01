@@ -351,3 +351,149 @@ test("a received recheck without replacement returns to review and remains requi
 	});
 	expect(h.service.list().counters.needsReview).toBe(1);
 });
+
+const reloadOwner = { conv: "main", scope: "conv:main", sessionPath: "/sessions/main.jsonl" };
+const reloadPayload = {
+	toolCallId: "owning-tool", sourceEventSeq: 0,
+	questions: [{ id: "install", header: "Install", question: "Install?", options: [{ label: "Yes", description: "Install now" }] }],
+};
+
+function closedReloadQuestion(h: ReturnType<typeof setup>, options: {
+	permission?: boolean;
+	resolution?: Record<string, unknown>;
+	submit?: boolean;
+	history?: boolean;
+} = {}) {
+	const old = h.decision({ sourceRequestId: "old", legacyActionId: "conv:main::old", method: "question",
+		payload: reloadPayload, permission: options.permission });
+	if (options.submit) h.service.answer(old.id, answer(old, "answer", { answers: { install: { selected: ["Yes"] } } }));
+	h.service.questionResolved(reloadOwner, {
+		type: "question_resolved", id: old.sourceRequestId, outcome: "cancelled",
+		answers: {}, comment: "", unanswered: ["install"], ...options.resolution,
+	});
+	if (options.history !== false) h.store.appendEvent("main", "action.resolved", {
+		actionId: old.legacyActionId, by: "cancelled",
+		answer: { kind: "question", outcome: "cancelled", answers: {}, comment: "", ...options.resolution },
+	});
+	return old;
+}
+
+function reissue(h: ReturnType<typeof setup>, payload: Record<string, unknown> = reloadPayload) {
+	return h.service.observe(reloadOwner, { sourceRequestId: "new", actionId: "conv:main::new",
+		method: "question", permission: false, deadlineAt: null, payload });
+}
+
+test("different owning tools with identical structured question text remain two required decisions", () => {
+	const h = setup();
+	const old = closedReloadQuestion(h);
+	reissue(h, { ...reloadPayload, toolCallId: "different-tool" });
+	expect(h.service.list().counters).toMatchObject({ required: 2, unresolved: 2 });
+	expect(h.store.getDecision(old.id)?.supersededBy).toBeNull();
+});
+
+for (const payload of [
+	{ ...reloadPayload, toolCallId: "" },
+	{ questions: reloadPayload.questions },
+	{ ...reloadPayload, questions: [{ ...reloadPayload.questions[0], id: "different" }] },
+	{ ...reloadPayload, questions: [{ ...reloadPayload.questions[0], question: "Changed?" }] },
+	{ ...reloadPayload, questions: [{ ...reloadPayload.questions[0], multiSelect: true }] },
+	{ ...reloadPayload, questions: [{ ...reloadPayload.questions[0], options: [{ label: "No" }] }] },
+	{ ...reloadPayload, questions: [{ ...reloadPayload.questions[0], options: [{ label: "Yes", description: "Different effect" }] }] },
+]) {
+	test(`changed or missing native question identity is not replaced: ${JSON.stringify(payload)}`, () => {
+		const h = setup();
+		const old = closedReloadQuestion(h);
+		reissue(h, payload);
+		expect(h.service.list().counters.required).toBe(2);
+		expect(h.store.getDecision(old.id)?.supersededBy).toBeNull();
+	});
+}
+
+for (const resolution of [
+	{ outcome: "answered", answers: { install: { selected: ["Yes"] } } },
+	{ outcome: "answered", answers: {} },
+	{ outcome: "comment-submitted", comment: "later" },
+	{ outcome: "cancelled", answers: { install: { selected: ["Yes"] } } },
+	{ outcome: "cancelled", comment: "partial intent" },
+	{ outcome: "timed_out" },
+	{ outcome: "unknown" },
+]) {
+	test(`uncertain native outcome does not authorize replacement: ${JSON.stringify(resolution)}`, () => {
+		const h = setup();
+		const old = closedReloadQuestion(h, { resolution });
+		reissue(h);
+		expect(h.service.list().counters.required).toBe(2);
+		expect(h.store.getDecision(old.id)?.supersededBy).toBeNull();
+	});
+}
+
+for (const variant of ["active", "permission", "submitted", "delivered", "closed", "no-history", "recheck",
+	"other-session", "other-conversation", "new-permission", "new-optional", "new-submitted", "no-current-binding",
+	"concurrent", "context-changed", "contradictory-history"] as const) {
+	test(`native reissue preserves excluded decision state: ${variant}`, () => {
+		const h = setup();
+		const old = variant === "active"
+			? h.decision({ sourceRequestId: "old", legacyActionId: "conv:main::old", method: "question", payload: reloadPayload })
+			: closedReloadQuestion(h, {
+				permission: variant === "permission", submit: variant === "submitted" || variant === "delivered",
+				history: variant !== "no-history",
+				...(variant === "delivered" ? { resolution: { outcome: "answered", answers: { install: { selected: ["Yes"] } }, unanswered: [] } } : {}),
+			});
+		if (variant === "closed") {
+			const current = h.service.get(old.id);
+			h.store.transitionDecision(old.id, current.revision, { status: "closed", reason: "user_authorized" });
+		}
+		if (variant === "recheck") {
+			h.service.answer(old.id, { expectedRevision: h.service.get(old.id).revision, submissionId: crypto.randomUUID(), mode: "recheck" });
+			h.service.questionResolved(reloadOwner, { type: "question_resolved", id: old.sourceRequestId, outcome: "cancelled" });
+		}
+		if (variant === "no-current-binding" || variant === "new-submitted") h.state.live = false;
+		if (variant === "concurrent") h.decision({ method: "question", payload: reloadPayload });
+		if (variant === "context-changed") h.store.appendEvent("main", "message.user", { text: "new instruction" });
+		if (variant === "contradictory-history") h.store.appendEvent("main", "action.resolved", {
+			actionId: old.legacyActionId, by: "user", answer: { kind: "question", outcome: "answered", answers: {} },
+		});
+		if (variant === "other-session") h.store.setThread("main", "/sessions/other.jsonl");
+		if (variant === "other-conversation") {
+			h.store.createConversation("other", "other");
+			h.store.setThread("other", reloadOwner.sessionPath);
+		}
+		const before = h.store.getDecision(old.id);
+		const next = h.service.observe({
+			...reloadOwner,
+			...(variant === "other-session" ? { sessionPath: "/sessions/other.jsonl" } : {}),
+			...(variant === "other-conversation" ? { conv: "other", scope: "conv:other" } : {}),
+		}, {
+			actionId: "new", sourceRequestId: "new", method: "question", payload: reloadPayload, deadlineAt: null,
+			permission: variant === "new-permission", required: variant !== "new-optional",
+		});
+		if (variant === "new-submitted" && next) {
+			h.service.answer(next.id, answer(next, "answer", { answers: { install: { selected: ["Yes"] } } }));
+			h.state.live = true;
+		}
+		h.service.list();
+		expect(h.store.getDecision(old.id)?.supersededBy).toBeNull();
+		expect(h.store.getDecision(old.id)?.status).toBe(before?.status);
+		expect(h.store.eventsAfter("main", 0).filter((event) => event.type === "decision.replacement")).toEqual([]);
+	});
+}
+
+test("normal HTTP list reconciliation backfills an existing pair only after current binding and is idempotent", async () => {
+	const h = setup();
+	const old = closedReloadQuestion(h);
+	h.state.live = false;
+	const replacement = reissue(h);
+	expect(h.service.list().counters.required).toBe(2);
+	h.state.live = true;
+	const request = () => new Request("http://fixture/api/decisions");
+	const response = await h.service.handleHttp(request());
+	expect(response.status).toBe(200);
+	expect(await response.json()).toMatchObject({ counters: { required: 1, pending: 1, unresolved: 1 } });
+	expect(h.store.getDecision(old.id)).toMatchObject({ status: "closed", supersededBy: replacement?.id });
+	const history = h.store.eventsAfter("main", 0);
+	await h.service.handleHttp(request());
+	expect(h.store.eventsAfter("main", 0)).toEqual(history);
+	expect(h.sent).toEqual([]);
+	expect(h.mainInputs).toEqual([]);
+	expect(h.workDispatches).toEqual([]);
+});
