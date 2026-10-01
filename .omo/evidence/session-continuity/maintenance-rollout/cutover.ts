@@ -9,12 +9,14 @@ import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import {
 	appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync,
-	realpathSync, watch, writeFileSync,
+	realpathSync, writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { OmoClient } from "../../../../src/omo/client.ts";
 import { bounded, record } from "../../../../src/maintenance.ts";
+import { bridgeOwner, BRIDGE_LABEL, BRIDGE_SERVICE } from "./bridge-owner.ts";
+import { watchProcessExits } from "./process-exit.ts";
 
 export const TARGET = {
 	repo: "redacted/Developer/zigmini-gateway-wt/session-continuity-maintenance",
@@ -23,10 +25,13 @@ export const TARGET = {
 	zgw: "redacted/.zigmini-gateway",
 	source: "60451b41063d5665320b1b1d12da5e6ced13b2b5",
 	protected: "54214ac",
-	uuid: "01a0f25b-cbd7-7f75-b3ba-f236d81bf905",
-	goal: "c21191e6-68c4-458f-9c17-fc5273bda440",
-	session: "redacted/.zigmini-gateway/omo-agent/sessions/zgw-main-20260930T115358Z.jsonl",
+	uuid: "01a0f554-3f54-7e0d-a5b6-6acbad6ce47d",
+	goal: "cfdf3ef3-163f-4b80-ac40-81615089e8cf",
+	session: "redacted/.zigmini-gateway/omo-agent/sessions/zgw-main-20261001T023850Z.jsonl",
 	version: "5.0.1",
+	node: "redacted/.hermes/node/bin/node",
+	nodeVersion: "v26.9.0",
+	bunVersion: "1.4.2",
 	bridge: "ws://127.0.0.1:18990",
 	gateway: "http://127.0.0.1:8700",
 } as const;
@@ -34,6 +39,7 @@ const ARTIFACT = join(TARGET.repo, ".omo/evidence/session-continuity/maintenance
 const GOAL = join(TARGET.zgw, "omo-agent/sessions/extensions/goal", `${TARGET.uuid}.json`);
 const TOKEN = join(TARGET.zgw, "secrets/omo-ws-token");
 const LABELS = ["com.zigmini.gateway", "com.zigmini.omo-check"] as const;
+const LIFECYCLE_FILES = ["bridge-owner.ts", "process-exit.ts", "process-exit.py"] as const;
 const BUNDLES = {
 	"bridge.build.js": "f2037e9e83e32d46920c85c965f37a212d8f16cdf66336f26567887559d14688",
 	"gateway.build.js": "6a3705dd7482a730f5da051914c393551b3c355b9f635883c8b704a0778d625e",
@@ -72,9 +78,10 @@ export function digest(value: string | Uint8Array): string {
 }
 function fileHash(path: string): string { return digest(readFileSync(path)); }
 const exec = promisify(execFile);
-const env = {
+export const env = {
 	HOME: TARGET.home, ZGW_HOME: TARGET.zgw,
-	PATH: "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+	PATH: `${dirname(TARGET.node)}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin`,
+	OMO_RUNTIME: "node",
 };
 async function command(argv: readonly string[], project?: string, timeout = 15_000): Promise<string> {
 	const [bin, ...args] = argv;
@@ -182,8 +189,6 @@ export function latestTodo(entries: readonly unknown[]): unknown {
 	for (const raw of entries) {
 		const entry = object(raw, "entry");
 		if (entry.type === "custom" && entry.customType === "senpi.todo-state") todo = entry.data;
-		if (record(entry.message) && entry.message.role === "toolResult" &&
-			["todo", "todowrite"].includes(String(entry.message.toolName))) todo = entry.message.details;
 	}
 	const state = object(todo, "todo");
 	requireFact(state.schema === "v2", "todo_schema");
@@ -271,16 +276,23 @@ async function processes() {
 	requireFact(Number.isSafeInteger(bridge) && bridge > 1, "bridge_listener_not_unique");
 	const bridgeIdentity = await command(["ps", "-ww", "-p", String(bridge), "-o", "pid=,ppid=,lstart=,command="]);
 	requireFact(bridgeIdentity.endsWith(`/opt/homebrew/bin/bun ${TARGET.root}/host/omo-bridge/bridge.ts`), "legacy_bridge_command");
+	requireFact(await command(["ps", "-p", String(bridge), "-o", "pgid="]) === String(bridge), "legacy_bridge_process_group");
+	const native = await nativeChild(bridge);
+	const nativeIdentity = await command(["ps", "-ww", "-p", String(native), "-o", "pid=,ppid=,lstart=,command="]);
+	return { bridge, native, bridgeIdentity, nativeIdentity };
+}
+async function nativeChild(bridge: number): Promise<number> {
 	const children = (await command(["ps", "-A", "-o", "pid=,ppid="]))
 		.split("\n").map(line => line.trim().split(/\s+/))
 		.filter(row => row[1] === String(bridge)).map(row => Number(row[0]));
 	requireFact(children.length === 1, "native_child_not_unique", children);
 	const native = children[0];
 	requireFact(typeof native === "number" && Number.isSafeInteger(native) && native > 1, "native_child_not_unique");
-	const nativeIdentity = await command(["ps", "-ww", "-p", String(native), "-o", "pid=,ppid=,lstart=,command="]);
 	const socket = await command(["lsof", "-a", "-p", String(native), "-U"]);
 	requireFact(socket.includes(join(TARGET.zgw, "run/omo-rpc.sock")), "native_socket_owner");
-	return { bridge, native, bridgeIdentity, nativeIdentity };
+	const executable = await command(["lsof", "-a", "-p", String(native), "-d", "txt", "-Fn"]);
+	requireFact(executable.split("\n").includes(`n${realpathSync(TARGET.node)}`), "native_executable_changed");
+	return native;
 }
 async function sourceChecks() {
 	// Root may commit the reviewed start.sh packaging fix and its tests. Pin the
@@ -316,6 +328,7 @@ function protectedConfig() {
 		join(TARGET.home, ".omo/agent/auth.json"), join(TARGET.home, ".omo/agent/settings.json"),
 		join(TARGET.home, ".omo/agent/models.json"), join(TARGET.home, ".omo/omo.jsonc"),
 		TOKEN, join(TARGET.zgw, "secrets/notion-token"),
+		TARGET.node, "/opt/homebrew/bin/bun",
 	];
 	const pin = realpathSync(join(TARGET.zgw, "omo/current"));
 	requireFact(pin === join(TARGET.zgw, "omo", TARGET.version), "pin_changed");
@@ -345,12 +358,16 @@ export function futurePlist(plist: Record<string, unknown>, checker: boolean, pr
 		ProgramArguments: checker
 			? ["/opt/homebrew/bin/bun", join(TARGET.repo, "host/omo-check/check.ts"), "latest", "--nightly"]
 			: ["/bin/bash", join(TARGET.repo, "start.sh")],
-		EnvironmentVariables: { ...vars, COMPOSE_PROJECT_NAME: project },
+		EnvironmentVariables: {
+			...vars, COMPOSE_PROJECT_NAME: project, OMO_RUNTIME: env.OMO_RUNTIME,
+			PATH: `${dirname(TARGET.node)}:${text(vars.PATH, "launchd_path")}`,
+		},
 	};
 }
 export const STAGES = [
 	"preflight", "pause-attempted", "backed-up", "gateway-stop-attempted",
-	"native-drain-attempted", "bridge-stop-attempted", "start-attempted", "preserved", "guard-proved",
+	"native-drain-attempted", "native-exited", "bridge-owner-retirement-attempted",
+	"bridge-stop-attempted", "bridge-owner-retired", "start-attempted", "preserved", "guard-proved",
 	"services-install-attempted", "resume-attempted", "complete",
 ] as const;
 export type Stage = typeof STAGES[number];
@@ -360,8 +377,11 @@ export function recovery(stage: Stage): string {
 		case "pause-attempted":
 		case "backed-up": return "Old runtime remains. Inspect the same Goal; a public resume is an operator decision, never an automatic retry.";
 		case "gateway-stop-attempted": return "Do not kill the bridge if ownership recheck fails. The native socket and external operator remain the recovery channel. Restore gateway only through reviewed start.sh/deploy.sh with the captured Compose project.";
-		case "native-drain-attempted": return "The bridge is continued in finally. Never kill a native whose drain has not finished. Inspect drain/socket/Goal state before recovery; no automatic retry.";
+		case "native-drain-attempted": return "Drain outcome may be unknown. Never kill native or automatically continue the frozen bridge after a drain request. Inspect exact process and service state using the external recovery channel.";
+		case "native-exited":
+		case "bridge-owner-retirement-attempted": return "Native execution ended. Service retirement may be uncertain; do not automatically continue the frozen bridge or start a replacement. Inspect the exact service owner and process incarnation using the external recovery channel.";
 		case "bridge-stop-attempted":
+		case "bridge-owner-retired":
 		case "start-attempted": return "Bootstrap outcome may be partial. Inspect exact PIDs, socket and container before any action. External operator plus durable backups remain the recovery channel. No automatic DB/history restore or legacy deploy.";
 		case "preserved":
 		case "guard-proved":
@@ -374,6 +394,9 @@ async function plan() {
 	const docker = await dockerIdentity();
 	requireFact(docker.project === "zigmini-gateway", "reviewed_compose_project_changed", docker.project);
 	const processIdentity = await processes();
+	const owner = bridgeOwner(await command(["launchctl", "print", BRIDGE_SERVICE]), processIdentity.bridge, TARGET.root);
+	requireFact(await command([TARGET.node, "--version"]) === TARGET.nodeVersion, "native_node_version_changed");
+	requireFact(await command(["/opt/homebrew/bin/bun", "--version"]) === TARGET.bunVersion, "bridge_bun_version_changed");
 	const source = await sourceChecks();
 	const config = protectedConfig();
 	const plists = await Promise.all(LABELS.map(readPlist));
@@ -394,9 +417,10 @@ async function plan() {
 	const goal = object(object(json(GOAL), "goal_store").goal, "goal");
 	requireFact(goal.id === TARGET.goal && goal.threadId === TARGET.uuid, "goal_identity");
 	return {
-		version: 1, target: TARGET, docker, processIdentity, source, config, uid,
+		version: 1, target: TARGET, docker, processIdentity, bridgeOwner: owner, source, config, uid,
 		checkoutHead: await command(["git", "rev-parse", "HEAD"]),
 		controllerSha256: fileHash(join(ARTIFACT, "cutover.ts")),
+		lifecycleHashes: LIFECYCLE_FILES.map(name => [name, fileHash(join(ARTIFACT, name))]),
 		protectedState: {
 			historySha256: digest(durable), goalSha256: fileHash(GOAL), todoSha256: digest(canonical(latestTodo(entries))),
 			goalObjectiveSha256: digest(text(goal.objective, "goal_objective")),
@@ -411,7 +435,8 @@ async function plan() {
 			`docker compose -p ${docker.project} exec -T gateway bun -e <VACUUM INTO unique backup; integrity_check>`,
 			`docker compose -p ${docker.project} kill -s SIGTERM gateway; bounded stopped-state observation`,
 			"Repeat native checks with zero gateway attachments; revalidate PID identities",
-			"Freeze the old bridge, request advertised native SIGUSR1 drain, await its socket removal; then terminate/continue the empty bridge and observe both PIDs gone",
+			"Subscribe to exact process exits, freeze the old bridge, request native SIGUSR1 drain, and require native NOTE_EXIT",
+			"Retire the reviewed Submitted KeepAlive owner before TERM/CONT; require bridge NOTE_EXIT, absent job/process group and free endpoints",
 			"Start verified bridge bundle beside unchanged model/continuity helpers in run evidence",
 			`COMPOSE_PROJECT_NAME=${docker.project} /bin/bash ${TARGET.repo}/start.sh (calls ./deploy.sh)`,
 			"Gateway /api/model opens retained canonical parent BEFORE observer; verify exact preservation",
@@ -487,6 +512,11 @@ async function pidGone(pid: number): Promise<boolean> {
 	const rows = await command(["ps", "-A", "-o", "pid="]);
 	return !rows.split(/\s+/).includes(String(pid));
 }
+async function signalProcess(pid: number, identity: string, signal: NodeJS.Signals): Promise<void> {
+	requireFact(await command(["ps", "-ww", "-p", String(pid), "-o", "pid=,ppid=,lstart=,command="]) === identity,
+		"process_identity_changed_before_signal", { pid, signal });
+	process.kill(pid, signal);
+}
 function save(path: string, value: unknown) {
 	writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, { flag: "wx", mode: 0o600 });
 }
@@ -523,10 +553,21 @@ export async function resumeOnce(dispatch: () => Promise<void>, directory: strin
 	save(join(directory, "resume-attempt.json"), { uuid: TARGET.uuid, goal: TARGET.goal, handle });
 	await dispatch();
 }
+export function assertExternalOperator(report: string, pid: number, args: readonly string[]): void {
+	const properties = /^\tproperties = (.+)$/m.exec(report)?.[1]?.split(" | ") ?? [];
+	const loadedArgs = /^\targuments = \{\n([\s\S]*?)^\t\}/m.exec(report)?.[1]?.trim().split("\n").map(line => line.trim());
+	requireFact(report.startsWith("gui/501/com.zigmini.continuity-cutover = {\n") &&
+		/^\ttype = LaunchAgent$/m.test(report) && /^\tstate = running$/m.test(report) &&
+		/^\tpid = (\d+)$/m.exec(report)?.[1] === String(pid) &&
+		properties.includes("abandon process group") && !properties.includes("keepalive") &&
+		canonical(loadedArgs) === canonical(args), "operator_lifecycle_unproved");
+}
 async function execute(review: string, runName: string) {
 	requireFact(/^[a-zA-Z0-9_-]{1,60}$/.test(runName), "run_name");
 	requireFact(process.ppid === 1 && process.env.XPC_SERVICE_NAME === "com.zigmini.continuity-cutover",
 		"external_launchd_operator_required");
+	assertExternalOperator(await command(["launchctl", "print", "gui/501/com.zigmini.continuity-cutover"]),
+		process.pid, ["/opt/homebrew/bin/bun", join(ARTIFACT, "cutover.ts"), "execute", review, runName]);
 	const beforePlan = await plan();
 	requireFact(reviewDigest(beforePlan) === review, "review_digest_mismatch");
 	const dir = join(ARTIFACT, `cutover-run-${runName}`);
@@ -537,6 +578,7 @@ async function execute(review: string, runName: string) {
 		appendFileSync(join(dir, "journal.jsonl"), `${JSON.stringify({ at: new Date().toISOString(), stage, data })}\n`, { mode: 0o600 });
 	};
 	let client: OmoClient | undefined;
+	let exits: ReturnType<typeof watchProcessExits> | undefined;
 	try {
 		save(join(dir, "reviewed-plan.json"), beforePlan);
 		client = await connect();
@@ -576,8 +618,13 @@ async function execute(review: string, runName: string) {
 			beforePlan.docker.project, 60_000);
 		save(join(dir, "sqlite-backup.json"), JSON.parse(backupResult));
 		mark("backed-up", { backup });
+		requireFact(fileHash(join(ARTIFACT, "cutover.ts")) === beforePlan.controllerSha256 &&
+			canonical(LIFECYCLE_FILES.map(name => [name, fileHash(join(ARTIFACT, name))])) ===
+			canonical(beforePlan.lifecycleHashes), "reviewed_controller_changed");
 		requireFact(canonical(protectedConfig()) === canonical(beforePlan.config), "protected_config_changed");
 		requireFact(canonical(await processes()) === canonical(beforePlan.processIdentity), "old_process_identity_changed");
+		requireFact(canonical(bridgeOwner(await command(["launchctl", "print", BRIDGE_SERVICE]),
+			beforePlan.processIdentity.bridge, TARGET.root)) === canonical(beforePlan.bridgeOwner), "bridge_owner_changed");
 		assertPreserved(before, await snapshot(client, 1, false));
 		requireFact(canonical(await dockerIdentity()) === canonical(beforePlan.docker), "container_identity_changed");
 		for (const label of LABELS) {
@@ -589,6 +636,9 @@ async function execute(review: string, runName: string) {
 		const listeners = await command(["lsof", "-nP", "-iTCP", "-sTCP:LISTEN"]);
 		for (const port of [8787, 23244, 23245]) requireFact(
 			listeners.includes(`:${port} (LISTEN)`), "unrelated_service_not_running", port);
+		// Fail before stopping the gateway if the OS exit observer cannot start.
+		exits = watchProcessExits(beforePlan.processIdentity);
+		await exits.expect("ready");
 		// Stop ingress first; never let the old gateway claim the new requester.
 		mark("gateway-stop-attempted");
 		await command(["docker", "compose", "-p", beforePlan.docker.project, "kill", "-s", "SIGTERM", "gateway"], beforePlan.docker.project);
@@ -601,28 +651,53 @@ async function execute(review: string, runName: string) {
 			"legacy_bridge_source_changed");
 		assertDrainProtocol(await rpc(client, "get_protocol_info"));
 		client.stop(); client = undefined;
-		const socket = join(TARGET.zgw, "run/omo-rpc.sock");
-		requireFact(existsSync(socket), "native_socket_missing_before_drain");
-		const drained = Promise.withResolvers<void>();
-		const watcher = watch(dirname(socket), () => {
-			if (!existsSync(socket)) drained.resolve();
-		});
+		const watcher = exits;
 		let bridgePaused = false;
+		let drainRequested = false;
 		try {
 			mark("native-drain-attempted");
-			process.kill(beforePlan.processIdentity.bridge, "SIGSTOP");
+			await signalProcess(beforePlan.processIdentity.bridge, beforePlan.processIdentity.bridgeIdentity, "SIGSTOP");
 			bridgePaused = true;
-			process.kill(beforePlan.processIdentity.native, "SIGUSR1");
-			await bounded(drained.promise, AbortSignal.timeout(120_000));
-			mark("bridge-stop-attempted", { nativeSocketRemovedByDrain: true });
-			process.kill(beforePlan.processIdentity.bridge, "SIGTERM");
+			requireFact((await command(["ps", "-p", String(beforePlan.processIdentity.bridge), "-o", "state="])).includes("T"),
+				"bridge_not_stopped");
+			drainRequested = true;
+			await signalProcess(beforePlan.processIdentity.native, beforePlan.processIdentity.nativeIdentity, "SIGUSR1");
+			await watcher.expect("native-exited");
+			mark("native-exited", { pid: beforePlan.processIdentity.native, barrier: "NOTE_EXIT" });
+			requireFact(canonical(bridgeOwner(await command(["launchctl", "print", BRIDGE_SERVICE]),
+				beforePlan.processIdentity.bridge, TARGET.root)) === canonical(beforePlan.bridgeOwner), "bridge_owner_changed");
+			requireFact(await command(["ps", "-ww", "-p", String(beforePlan.processIdentity.bridge),
+				"-o", "pid=,ppid=,lstart=,command="]) === beforePlan.processIdentity.bridgeIdentity, "bridge_identity_changed");
+			mark("bridge-owner-retirement-attempted", { service: BRIDGE_SERVICE });
+			await command(["launchctl", "remove", BRIDGE_LABEL]);
+			mark("bridge-stop-attempted");
+			await signalProcess(beforePlan.processIdentity.bridge, beforePlan.processIdentity.bridgeIdentity, "SIGTERM");
+			await signalProcess(beforePlan.processIdentity.bridge, beforePlan.processIdentity.bridgeIdentity, "SIGCONT");
+			bridgePaused = false;
+			await watcher.expect("bridge-exited");
 		} finally {
-			watcher.close();
-			if (bridgePaused) process.kill(beforePlan.processIdentity.bridge, "SIGCONT");
+			// An unsuccessful observer does not prove that native is still alive.
+			// Once drain was requested, keep an uncertain generation frozen.
+			if (bridgePaused && !drainRequested) {
+				await signalProcess(beforePlan.processIdentity.bridge, beforePlan.processIdentity.bridgeIdentity, "SIGCONT");
+			}
 		}
-		await observe("old bridge and native gone", async () =>
-			await pidGone(beforePlan.processIdentity.bridge) && await pidGone(beforePlan.processIdentity.native), 30_000);
+		await watcher.stop();
+		exits = undefined;
+		// NOTE_EXIT precedes reaping, and launchctl remove is asynchronous.
+		// Wait for positive retirement state; silence over an interval is not proof.
+		await observe("retired bridge owner and process group", async () => {
+			const registered = await command(["launchctl", "list"]);
+			const remaining = await command(["ps", "-A", "-o", "pid=,pgid="]);
+			return !registered.split("\n").some(line => line.trim().split(/\s+/).at(-1) === BRIDGE_LABEL) &&
+				!remaining.split("\n").some(line => line.trim().split(/\s+/)[1] === String(beforePlan.processIdentity.bridge));
+		}, 30_000);
+		const vacant = await command(["lsof", "-nP", "-iTCP", "-sTCP:LISTEN"]);
+		requireFact(!vacant.includes(":18990 (LISTEN)") && !existsSync(join(TARGET.zgw, "run/omo-rpc.sock")),
+			"replacement_endpoint_occupied");
+		mark("bridge-owner-retired", { service: BRIDGE_SERVICE });
 		requireFact(await sourceChecks() === beforePlan.source, "source_changed_before_start");
+		requireFact(canonical(protectedConfig()) === canonical(beforePlan.config), "protected_config_changed");
 		const bundleDir = join(dir, "bridge");
 		mkdirSync(bundleDir, { mode: 0o700 });
 		copyFileSync(join(ARTIFACT, "bridge.build.js"), join(bundleDir, "bridge.build.js"));
@@ -649,13 +724,14 @@ async function execute(review: string, runName: string) {
 		client = await connect(); // Never an open_session or attach_session.
 		const after = await snapshot(client, 1, true);
 		assertPreserved(before, after);
+		const newNative = await nativeChild(bridge.pid);
 		save(join(dir, "protected-after.json"), after);
 		requireFact(await pidGone(beforePlan.processIdentity.bridge) && await pidGone(beforePlan.processIdentity.native), "old_pid_returned");
 		requireFact(canonical(protectedConfig()) === canonical(beforePlan.config), "protected_config_changed");
 		const newDocker = await dockerIdentity();
 		requireFact(newDocker.project === beforePlan.docker.project && newDocker.id !== beforePlan.docker.id, "replacement_compose_identity");
 		await imageSource(newDocker.id, TARGET.source);
-		mark("preserved", { newDocker, bridgePid: bridge.pid });
+		mark("preserved", { newDocker, bridgePid: bridge.pid, nativePid: newNative });
 		const guard = await http("/internal/maintenance", { operation: "acquire", id: crypto.randomUUID() });
 		const refusal = object(guard.value, "guard");
 		requireFact(guard.status === 409 && refusal.error === "native_unfinished_goal" && refusal.held === false,
@@ -707,6 +783,7 @@ async function execute(review: string, runName: string) {
 		throw error;
 	} finally {
 		client?.stop(); // Only the nonattaching observer, never a live owner.
+		await exits?.stop();
 	}
 }
 

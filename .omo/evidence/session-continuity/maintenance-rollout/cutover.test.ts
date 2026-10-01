@@ -3,11 +3,34 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-	assertDrainProtocol, assertIdle, assertOwnership, assertPreserved, assertResolvedTools,
+	assertDrainProtocol, assertExternalOperator, assertIdle, assertOwnership, assertPreserved, assertResolvedTools,
 	composeIdentity, futurePlist, gatewayGoalCommand, Hold, latestTodo, main, parentRow,
 	resumeOnce, reviewDigest, TARGET, waitGatewayQuiescent,
 } from "./cutover.ts";
 import { bounded, record } from "../../../../src/maintenance.ts";
+
+test("requires the effective operator to preserve descendants after its own exit", () => {
+	// Given: the loaded service, not just an on-disk plist or an environment variable.
+	const args = ["/opt/homebrew/bin/bun", "/owned/cutover.ts", "execute", "review", "fresh-run"];
+	const operator = `gui/501/com.zigmini.continuity-cutover = {
+	type = LaunchAgent
+	state = running
+	arguments = {
+${args.map(arg => `\t\t${arg}`).join("\n")}
+	}
+	pid = 23456
+	properties = abandon process group | inferred program
+}`;
+	// When / Then
+	expect(() => assertExternalOperator(operator, 23456, args)).not.toThrow();
+	for (const changed of [
+		operator.replace("abandon process group | ", ""),
+		operator.replace("inferred program", "inferred program | keepalive"),
+		operator.replace("pid = 23456", "pid = 34567"),
+		operator.replace("fresh-run", "old-run"),
+		operator.replace("gui/501/", "user/501/"),
+	]) expect(() => assertExternalOperator(changed, 23456, args)).toThrow(Hold);
+});
 
 function idle() {
 	return {
@@ -94,6 +117,15 @@ test("uses durable UUID rather than a process-local routing handle", () => {
 	const parent = parentRow(rows, 1, false);
 	// Then
 	expect(parent.sessionId).toBe("rpc-77");
+});
+test("rejects the former parent even when a paused Goal and restored todo still exist", () => {
+	// Given: durable task information is not authority to reopen another parent.
+	const rows = { sessions: registry().sessions.map(row => ({
+		...row, durableSessionId: "01a0f25b-cbd7-7f75-b3ba-f236d81bf905",
+		sessionPath: "redacted/.zigmini-gateway/omo-agent/sessions/zgw-main-20260930T115358Z.jsonl",
+	})) };
+	// When / Then
+	expect(() => parentRow(rows, 1, false)).toThrow(Hold);
 });
 test("rejects another parent or worker even when target is idle", () => {
 	// Given
@@ -190,6 +222,15 @@ test("does not let malformed latest todo erase the preserved todo", () => {
 	// When / Then
 	expect(() => latestTodo(entries)).toThrow(Hold);
 });
+test("preserves durable todo when native appends a derived tool display result", () => {
+	// Given: installed native writes v2 custom state before an unversioned display result.
+	const entries = [...preserved().entries, { message: {
+		role: "toolResult", toolName: "todo",
+		details: { op: "init", phases: todo.phases, storage: "session" },
+	} }];
+	// When / Then
+	expect(latestTodo(entries)).toEqual(todo);
+});
 test("holds an unresolved tool call even when native streaming stopped", () => {
 	// Given
 	const entries = [{ message: { role: "assistant", content: [{ type: "toolCall", name: "bash", id: "owned-call" }] } }];
@@ -209,7 +250,10 @@ test("repoints the checker only to guarded nightly with exact project and schedu
 	// Then
 	expect(next.ProgramArguments).toEqual(["/opt/homebrew/bin/bun", `${TARGET.repo}/host/omo-check/check.ts`, "latest", "--nightly"]);
 	expect(next.StartCalendarInterval).toEqual({ Hour: 4, Minute: 0 });
-	expect(next.EnvironmentVariables).toEqual({ PATH: "/original/path", ZGW_HOME: TARGET.zgw, COMPOSE_PROJECT_NAME: "actual-project" });
+	expect(next.EnvironmentVariables).toEqual({
+		PATH: `${TARGET.home}/.hermes/node/bin:/original/path`,
+		ZGW_HOME: TARGET.zgw, COMPOSE_PROJECT_NAME: "actual-project", OMO_RUNTIME: "node",
+	});
 	expect(old.WorkingDirectory).toBe(TARGET.root);
 });
 test("execute cannot start from a tool-owned process", async () => {

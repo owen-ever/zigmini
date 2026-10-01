@@ -4,5 +4,5 @@
     "skipLibCheck": false,
     "noEmit": true
   },
-  "include": ["cutover.ts", "cutover.test.ts"]
+  "include": ["cutover.ts", "cutover.test.ts", "process-exit.ts", "process-exit.test.ts", "bridge-owner.ts", "bridge-owner.test.ts"]
 }
