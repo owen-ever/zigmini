@@ -1306,7 +1306,7 @@ private fun OriginalChoices(req: ActionRequest) {
         "confirm" -> listOf(null to listOf(QuestionOption("예"), QuestionOption("아니오")))
         "question" -> req.questions.map { questionHeader(it) to it.options }
         else -> emptyList()
-    }.filter { (_, options) -> options.isNotEmpty() }
+    }.filter { (header, options) -> header != null || options.isNotEmpty() }
     if (groups.isEmpty()) return
     Text("원래 선택지", color = Zig.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     for ((header, options) in groups) {

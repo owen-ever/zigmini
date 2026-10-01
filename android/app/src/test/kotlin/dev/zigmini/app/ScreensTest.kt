@@ -648,6 +648,31 @@ class ScreensTest {
     }
 
     @Test
+    fun aReadOnlyQuestionWithoutOptionsKeepsItsFullTextInsideTheInbox() {
+        val question = "선택지에 없는 요구사항을 자세히 알려 주세요."
+        val stale = decision(
+            "d-text", 4, "2026-09-30T03:40:00.000Z", "추가 요구사항", method = "question",
+            questions = """[{"id":"details","question":"$question","options":[]}]""",
+            status = "needs_review", binding = "unknown", reason = "owner_disconnected",
+            allowed = listOf("recheck"), deadlineAt = null,
+        )
+        val inbox = Inbox(
+            UiState(
+                screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inboxOpen = true,
+                inbox = inboxOf(stale, counters = DecisionCounters(needsReview = 1, unresolved = 1, required = 1)),
+            ),
+        )
+        rule.setContent { ZigTheme { ZigApp(inbox.state, inbox.actions) } }
+
+        rule.onNode(hasText(question) and inItem("d-text")).assertIsDisplayed().performClick()
+        rule.onNodeWithTag("inbox").assertIsDisplayed()
+        rule.onAllNodes(hasTestTag("answer-choice") and inItem("d-text")).assertCountEquals(0)
+        assertTrue(inbox.opened.isEmpty())
+        assertTrue(inbox.sent.isEmpty())
+        shoot("inbox-stale-free-text")
+    }
+
+    @Test
     fun aConflictKeepsTheLostAnswerOnlyAsAReferenceUntilTheLatestChoicesAreReconfirmed() {
         val live = decision(
             "d-live", 2, "2026-09-30T03:40:00.000Z", "어느 브랜치에 병합할까요?",
