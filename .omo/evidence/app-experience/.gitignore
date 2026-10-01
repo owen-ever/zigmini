@@ -1,0 +1,4 @@
+# Keep device captures and generated binaries local; do not publish personal UI.
+phone-*.png
+phone-*.mp4
+build/

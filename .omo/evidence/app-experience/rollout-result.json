@@ -1,0 +1,42 @@
+{
+  "commit": "b3ef732",
+  "version": "0.7.0-beta.3",
+  "androidVersionCode": 5,
+  "productionContainer": "8db8bf5bf558",
+  "productionImage": "sha256:8987ee1ee56f75ace46a02d93a60bdbbb619e93c962a09ae217a4137cc25f7e0",
+  "productionStartedAt": "2026-10-01T11:15:59.18598267Z",
+  "health": {
+    "ok": true,
+    "omo": "ready",
+    "stt": "openai-compatible",
+    "tts": "openai-compatible",
+    "busy": true,
+    "maintenanceHeld": false
+  },
+  "preservedBridgePid": 16616,
+  "preservedNativePid": 16619,
+  "deployedSourceHashesMatch": true,
+  "databaseBackup": "gateway-data/backups/predeploy-20261001-201558.sqlite",
+  "phoneInstalled": true,
+  "previousPhoneVersion": "0.1.0",
+  "appRegistrationAndConversationPreserved": true,
+  "notificationPermissionsGranted": [
+    "android.permission.POST_NOTIFICATIONS",
+    "android.permission.VIBRATE"
+  ],
+  "connectionVibrationRecord": [
+    "10-01 19:59:46.463 |   effect |             finished | duration:   289ms | start: 19:59:46.464 | end: 19:59:46.752 | scale:      NONE (1.00) | adaptiveScale=1.00 | flags:    0 | usage: NOTIFICATION | android (uid=1000, deviceId=0) | reason: Notification (dev.zigmini.app 10517)  | played: [Step=0ms(amplitude=0.00, startTime=-1),Step=250ms(amplitude=-1.00, startTime=-1)] | original: null"
+  ],
+  "physicalUiScenariosComplete": false,
+  "remainingDeviceWork": [
+    "slash and memo UI scenarios",
+    "background question and reminder scenarios",
+    "uninstall dev.zigmini.app.qa20261001",
+    "verify/remove owned reverse tcp:55321"
+  ],
+  "screenTimeoutOriginalMs": 600000,
+  "screenTimeoutChanged": false,
+  "qaGatewayRunning": false,
+  "ownedAdbRelayRunning": false,
+  "reviewWorktreeRemoved": true
+}
