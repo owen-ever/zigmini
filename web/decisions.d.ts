@@ -68,6 +68,11 @@ export function presentation(decision: DecisionInfo): {
 	readonly recheck: boolean;
 	readonly terminal: boolean;
 };
+export function questionTitle(q: ResponseRecord): string;
+export function originalChoices(decision: DecisionInfo): ReadonlyArray<{
+	readonly title: string;
+	readonly options: ReadonlyArray<{ readonly label: string; readonly description: string }>;
+}>;
 export function composeResponse(decision: DecisionInfo, form?: ResponseRecord): ComposeResult;
 export function buildRequest(
 	inbox: Inbox, decision: DecisionInfo,

@@ -3,7 +3,7 @@ import type { DecisionCountersInfo, DecisionInfo } from "../../src/protocol.ts";
 import {
 	actionMatchesDecision, applyDecision, applyPage, applyUpdate, badgeCount, beginSubmit, buildRequest, composeResponse, createInbox,
 	decisionForAction, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, interpretAnswerResponse, isSubmitting, noteConflict,
-	originalActionId, presentation, reference, sortedDecisions, speechTextForTurn, submitKey,
+	originalActionId, originalChoices, presentation, questionTitle, reference, sortedDecisions, speechTextForTurn, submitKey,
 } from "../../web/decisions.js";
 
 const COUNTERS: DecisionCountersInfo = { pending: 2, submitted: 1, needsReview: 1, unresolved: 4, required: 4 };
@@ -139,6 +139,33 @@ test("responses are typed per method and grouped questions need every required a
 	expect(composeResponse(group, { answers: { q1: { selected: [] , text: "typed" }, q2: { selected: ["D"] }, q3: { selected: ["E"] } } }))
 		.toEqual({ ok: true, response: { answers: { q1: { selected: [], text: "typed" }, q2: { selected: ["D"] }, q3: { selected: ["E"] } } } });
 	expect(composeResponse(decision({ method: "unknown" }), {})).toMatchObject({ ok: false, reason: "unsupported" });
+});
+
+test("an item that takes no answer still carries its saved questions, options and descriptions for the inbox to show", () => {
+	const scope = { id: "scope", header: "범위", question: "어디까지 진행할까요?", options: [{ label: "MVP", description: "핵심 기능만" }, { label: "전체" }], multiSelect: false };
+	const lang = { id: "lang", question: "어느 언어까지 번역할까요?", options: [{ label: "영어" }, { label: "일본어" }], multiSelect: true, required: false };
+	const stale = decision({
+		method: "question", status: "needs_review", bindingState: "unknown", allowedActions: ["recheck"],
+		payload: { title: "범위 · 어느 언어까지 번역할까요?", detail: "", options: [], questions: [scope, lang] },
+	});
+	expect(presentation(stale).form).toBe(false);
+	expect(originalChoices(stale)).toEqual([
+		{ title: questionTitle(scope), options: [{ label: "MVP", description: "핵심 기능만" }, { label: "전체", description: "" }] },
+		{ title: questionTitle(lang), options: [{ label: "영어", description: "" }, { label: "일본어", description: "" }] },
+	]);
+	// the line names the header and the question; the multi-select and optional hints extend it
+	expect(questionTitle(scope).startsWith("[범위] 어디까지 진행할까요?")).toBe(true);
+	expect(questionTitle(lang).startsWith("어느 언어까지 번역할까요?")).toBe(true);
+	expect(questionTitle(lang).length).toBeGreaterThan(questionTitle({ ...lang, multiSelect: false, required: true }).length);
+	// an expired permission keeps its original options (never offered as buttons again), a confirm its two answers
+	const permission = decision({ permission: true, bindingState: "expired", allowedActions: ["request_permission", "recheck"], payload: { title: "권한 요청: bash", options: ["Allow once", "Deny"] } });
+	expect(presentation(permission).form).toBe(false);
+	expect(originalChoices(permission)).toEqual([{ title: "", options: [{ label: "Allow once", description: "" }, { label: "Deny", description: "" }] }]);
+	expect(originalChoices(decision({ method: "confirm", payload: { title: "초기화할까요?" } }))[0]?.options).toHaveLength(2);
+	// free text has no choices; a question card without questions shows nothing rather than an empty block
+	expect(originalChoices(decision({ method: "input", payload: { title: "이름?" } }))).toEqual([]);
+	expect(originalChoices(decision({ method: "question", payload: { title: "x" } }))).toEqual([]);
+	expect(originalChoices(decision({ payload: null }))).toEqual([]);
 });
 
 test("a chat card binds only to a decision revision that displays the same question", () => {

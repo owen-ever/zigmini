@@ -4,7 +4,7 @@ import { parseOptionCommand } from "./commands.js";
 import {
 	applyDecision, applyPage, applyUpdate, badgeCount, beginSubmit, buildRequest, clearReference, composeResponse, createInbox,
 	actionMatchesDecision, decisionForAction, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
-	isSubmitting, isUnresolved, noteConflict, originalActionId, presentation, reference, sortedDecisions, speechTextForTurn,
+	isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, questionTitle, reference, sortedDecisions, speechTextForTurn,
 	STATUS_LABELS, submitKey, BINDING_LABELS, waitReason,
 } from "./decisions.js";
 import { describeEvent } from "./devlog.js";
@@ -1950,7 +1950,7 @@ function renderInboxItem(decision) {
 			for (const q of Array.isArray(payload.questions) ? payload.questions : []) {
 				const block = make("div", "approval-question");
 				const given = (form.answers[q.id] ??= { selected: [], text: "" });
-				block.append(make("div", "approval-qtitle", `${q.header ? `[${q.header}] ` : ""}${q.question}${q.multiSelect ? " (여러 개 선택 가능)" : ""}${q.required === false ? " (선택)" : ""}`));
+				block.append(make("div", "approval-qtitle", questionTitle(q)));
 				const opts = make("div", "approval-options");
 				const chosen = new Set(given.selected);
 				for (const o of Array.isArray(q.options) ? q.options : []) {
@@ -1990,6 +1990,26 @@ function renderInboxItem(decision) {
 				form.comment = comment.value;
 			};
 			li.append(comment);
+		}
+	} else {
+		// No answer is taken now, but the question and its choices still read here, not only on the original card.
+		const saved = originalChoices(decision);
+		if (saved.length) {
+			const box = make("div", "inbox-choices");
+			box.append(make("div", "inbox-choices-label", "원래 선택지"));
+			for (const group of saved) {
+				const block = make("div", "approval-question");
+				if (group.title) block.append(make("div", "approval-qtitle", group.title));
+				const list = make("ul", "inbox-choice-list");
+				for (const o of group.options) {
+					const item = make("li", null, decision.method === "select" ? (OPTION_LABELS[o.label] ?? o.label) : o.label);
+					if (o.description) item.append(make("small", null, o.description));
+					list.append(item);
+				}
+				block.append(list);
+				box.append(block);
+			}
+			li.append(box);
 		}
 	}
 	const lost = reference(inbox.state, decision);

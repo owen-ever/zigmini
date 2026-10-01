@@ -29,6 +29,12 @@ Error text uses a live status region; retained images remain visible on failure.
 The accepted inbox retains its header badge, independently scrolling panel,
 decision revision and delivery states, keyboard focus containment and
 responsive full-width phone layout. Memo and inbox controls coexist.
+Every inbox item shows its question and choices inside the panel: a live or
+resumable item as the answer form (option buttons carry their description as
+12px `small` text), any other item under a 12px muted "원래 선택지" label as
+read-only outlined tags (13px muted text, 12px description, the 1px #4e5058
+4px-radius tag outline) that are never buttons. 원문 보기 stays a secondary
+link; it is not required to read the question.
 
 ## 6. Motion and interaction
 Existing Zig liveness motion is unchanged: connected idle cycle 2000ms,
