@@ -227,6 +227,36 @@ function record(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** One question's line in the inbox: its header, text and the multi-select / optional hints. */
+export function questionTitle(q) {
+	return `${q.header ? `[${q.header}] ` : ""}${typeof q.question === "string" ? q.question : ""}${q.multiSelect === true ? " (여러 개 선택 가능)" : ""}${q.required === false ? " (선택)" : ""}`;
+}
+
+/**
+ * The saved question and choices of an item that takes no answer now (submitted, expired permission, recheck, finished
+ * work): every question's text with its options and their descriptions, so the inbox itself shows what was asked.
+ * Empty for free-text methods, whose question is the title and detail.
+ */
+export function originalChoices(decision) {
+	const payload = record(decision.payload) ? decision.payload : {};
+	const options = (list) => (Array.isArray(list) ? list : []).map((o) => (record(o)
+		? { label: typeof o.label === "string" ? o.label : "", description: typeof o.description === "string" ? o.description : "" }
+		: { label: String(o), description: "" }));
+	switch (decision.method) {
+		case "select": {
+			const choices = options(payload.options);
+			return choices.length ? [{ title: "", options: choices }] : [];
+		}
+		case "confirm":
+			return [{ title: "", options: [{ label: "예", description: "" }, { label: "아니오", description: "" }] }];
+		case "question":
+			return (Array.isArray(payload.questions) ? payload.questions : []).filter(record)
+				.map((q) => ({ title: questionTitle(q), options: options(q.options) }));
+		default:
+			return [];
+	}
+}
+
 /** Builds the typed response for the decision's method; grouped questions need every required answer. */
 export function composeResponse(decision, form = {}) {
 	const payload = record(decision.payload) ? decision.payload : {};
