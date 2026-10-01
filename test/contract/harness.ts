@@ -34,6 +34,8 @@ export interface Harness {
 export interface HarnessOptions {
 	/** Independent deterministic provider fixture; does not alter the shared inbox model. */
 	readonly modelFixture?: string;
+	/** Fake model reasoning capabilities, loaded before the native host starts. */
+	readonly thinkingLevelMap?: Readonly<Record<string, string | null>>;
 	/** Durable evidence location outside the disposable fixture root. */
 	readonly evidenceDir?: string;
 	readonly agentDirMode?: "default" | "override";
@@ -132,10 +134,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 				baseUrl: `http://127.0.0.1:${modelPort}/v1`,
 				api: "openai-completions",
 				apiKey: "fake",
-				models: [
-					{ id: FAKE_MODEL, reasoning: true },
-					{ id: SECOND_FAKE_MODEL, reasoning: true },
-				],
+				models: [FAKE_MODEL, SECOND_FAKE_MODEL].map((id) => ({
+					id, reasoning: true,
+					...(options.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: options.thinkingLevelMap }),
+				})),
 			},
 		},
 	});
