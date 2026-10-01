@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "sourceCommit": "8971f504e6eb1212a76aaf11ff36e0b58fe10128",
+  "branch": "feat/orchestration-integration-20261001",
+  "parents": {
+    "featureMerge": "5c0b3ecf3170d7d14ba3fb9d811be0f4bec8200f",
+    "appBase": "2cb8e4eb5ecc5944facdd895c21f187829987791",
+    "acceptedWorkRouter": "8bc4683b3e881b3bcacfcec7efeb0669bc9c1b26",
+    "notifier": "dc327d7e0448e76a2c17e82e92b1fdfcb9ade224",
+    "remoteMain": "8520a6f24f7ec46fb6c0eb689d9ca21f4fbf76a7"
+  },
+  "allAncestors": true,
+  "versions": {
+    "server": "0.7.0-beta.4",
+    "android": "0.7.0-beta.4",
+    "androidCode": 6,
+    "remoteBeta4Tag": "absent at handoff inspection"
+  },
+  "integrationValidation": "cancelled by explicit user instruction; no compiler, unit, contract, native, browser or Android run performed",
+  "android": {
+    "appTree": "0fee3768fa539ec2693acb6bf3cc3cde41d18551",
+    "coreTree": "f575efde70dab79438492c465710449bc53cbed7",
+    "sameBuildInputsAs": "dc327d7e0448e76a2c17e82e92b1fdfcb9ade224",
+    "onlyAndroidDifference": "README.md",
+    "apkPath": "redacted/Developer/zigmini-gateway-wt/app-experience-20261001/android/dist/zigmini-debug.apk",
+    "apkSha256": "ebf0b7c68560d7d28b9f0f71034acc992c7eb2e308277dd7ff54b2ada2d037bf"
+  },
+  "runtime": {
+    "installed": "redacted/.zigmini-gateway/omo/5.0.1",
+    "baseManifestHashesMatched": 16,
+    "candidate": "redacted/Developer/zigmini-gateway-artifacts/confirmation-inbox-integration/.omo/runtime/omo-5.0.1-task7",
+    "candidateManifestHashesMatched": 17,
+    "manifest": "test/runtime/omo-5.0.1-task7.json",
+    "promotion": "parent-owned; not applied"
+  },
+  "ownedTestInfrastructure": [],
+  "files": [
+    {
+      "path": "src/work.ts",
+      "sha256": "fac535e99d7a20045dee8cd1eb82c92eaeee32296114d1bb6f5eac1935ddcee3"
+    },
+    {
+      "path": "src/decisions.ts",
+      "sha256": "a760e2e3d3a012500c614da9fb260f2024c1376cbc1177e2a2511fe3552e1057"
+    },
+    {
+      "path": "src/store.ts",
+      "sha256": "1a3cab950a307f05eeaf504a8f8365fd879d87a6c14c21d89ba1b61df7b83844"
+    },
+    {
+      "path": "src/hub.ts",
+      "sha256": "fae987a189fd64c13bc29e897a5d1c3489b2e71a6915d194ab04c90777262c15"
+    },
+    {
+      "path": "src/main.ts",
+      "sha256": "2d03049f4ca12ed37466b36e3e161ab00081d99b883b2a7530e4df31b92124fb"
+    },
+    {
+      "path": "src/protocol.ts",
+      "sha256": "630cd76fe3539087da56f2ce424ca6a71b33423345f136459dcecc6f1fc1e841"
+    },
+    {
+      "path": "src/maintenance.ts",
+      "sha256": "e57c0c7939757cec124e728aef511fccadab5d99059779b860aac25a2762a118"
+    },
+    {
+      "path": "src/memo-images.ts",
+      "sha256": "d0a0875b10e5a1df00d5eaab1c50e37746cbf0ea6c0778df8a79a1dadaf47bae"
+    },
+    {
+      "path": "src/question-notifications.ts",
+      "sha256": "6ff07dd59078dce581df71af51ab6c4de4a188de48053f8577cfcdd1d3ad0058"
+    },
+    {
+      "path": "host/omo-bridge/bridge.ts",
+      "sha256": "0c947f9df5c9874fd3038bf3f7909418807a8a9a52a009a007180558b28ee381"
+    },
+    {
+      "path": "host/omo-bridge/continuity-control.ts",
+      "sha256": "6b83da4146f3bc8a93a03f9aeb85a7970f3cd07f91ca0ba9e8028c76526e400b"
+    },
+    {
+      "path": "host/omo-bridge/task-control.ts",
+      "sha256": "3b936a1916e991541ef2eecb49d9c3df0f45319bbb571c9ae69feb43c8e9395f"
+    },
+    {
+      "path": "web/app.js",
+      "sha256": "01375ddadb01462ae2e77d3b0545317fed800cb08caef437be2263e0a52c90c9"
+    },
+    {
+      "path": "web/decisions.js",
+      "sha256": "7bb821a536fcb3e7c743391b3b53e1f94cad6e644cdf7f7766188b9dc8cf2e87"
+    },
+    {
+      "path": "web/memo.js",
+      "sha256": "ffd820d967ae82fe26ba698687888006a6712db89a79c60c2e4a94f27386f649"
+    },
+    {
+      "path": "package.json",
+      "sha256": "0829a8cb0ea83386b1eb64c053eeb07779a0ea70cfec337d678fe4538b6b375a"
+    },
+    {
+      "path": "android/app/build.gradle.kts",
+      "sha256": "f961f8b1da795307f731cd1089d17f15e40a58ac81196e2e1cd3678c90f913bc"
+    }
+  ]
+}
