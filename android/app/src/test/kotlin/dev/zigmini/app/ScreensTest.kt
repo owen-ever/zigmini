@@ -1943,11 +1943,11 @@ class ScreensTest {
         chatNode(hasText("A") and hasClickAction() and inTwo).performClick()
         // q2 is required too: the send stays inert and says why
         chatNode(hasTestTag("decision-submit") and inTwo).assertIsNotEnabled().performClick()
-        chatNode(hasText("필수 질문에 모두 답해야 보낼 수 있습니다.") and inTwo).assertIsDisplayed()
+        chatNode(hasTestTag("decision-hint") and inTwo).assertIsDisplayed()
         assertTrue(live.requests.isEmpty())
         chatNode(hasText("단위") and hasClickAction() and inTwo).performClick()
         chatNode(hasText("통합") and hasClickAction() and inTwo).performClick()
-        rule.onAllNodes(hasText("필수 질문에 모두 답해야 보낼 수 있습니다.") and inTwo).assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("decision-hint") and inTwo).assertCountEquals(0)
         chatNode(hasTestTag("decision-submit") and inTwo).assertIsEnabled().performClick()
         live.settle()
         val (id, request) = live.requests.single()
