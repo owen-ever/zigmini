@@ -54,6 +54,92 @@ async function submissionHooks() {
 	return appHooks(SUBMISSION_HOOKS);
 }
 
+async function renderApprovalHarness({ resolved = null as unknown } = {}) {
+	const controls = [{ disabled: false }, { disabled: false }];
+	const card = {
+		className: "",
+		dataset: {} as Record<string, string>,
+		state: null as null | { text: string },
+		classList: {
+			contains: (name: string) => name === "resolved" && card.className.split(" ").includes(name),
+		},
+		querySelectorAll: (selector: string) => selector === "button, textarea, input" ? controls : [],
+		querySelector: (selector: string) => selector === ".approval-state" ? card.state : null,
+		appendChild: (node: { textContent?: string }) => {
+			card.state = { text: node.textContent ?? "" };
+		},
+	};
+	const body = {
+		appendChild: (_node: unknown) => {},
+	};
+	const loaded: string[] = [];
+	const context = {
+		cardRequests: new Map(),
+		decisionForCard: () => null,
+		document: { createElement: () => card },
+		inbox: { state: {} },
+		loadDecisionDetail: (id: string) => {
+			loaded.push(id);
+		},
+		make: (_tag: string, _className: string, text = "") => ({
+			textContent: text,
+			setAttribute: () => {},
+			replaceChildren: (value: string) => {
+				card.state = { text: value };
+			},
+			append: () => {},
+		}),
+		markResolved: () => {
+			card.className = "approval resolved";
+			card.state = { text: "legacy resolved" };
+			for (const control of controls) control.disabled = true;
+		},
+		messageRow: () => body,
+		renderCardBody: () => {},
+		renderLegacyBody: () => {},
+	};
+	const source = await appHooks(["setCardState", "renderApproval"]);
+	const renderApproval = new Function(...Object.keys(context), `${source}; return renderApproval;`)(...Object.values(context));
+	renderApproval({ actionId: "legacy-action", decisionId: "canonical-id" }, resolved, "2026-10-02T00:00:00.000Z");
+	return { card, controls, loaded };
+}
+
+async function cardStatusHarness() {
+	const context = {
+		inbox: { online: false },
+		isUnresolved: (value: DecisionInfo) => ["pending", "submitted", "needs_review"].includes(value.status),
+		waitReason: () => "waiting",
+	};
+	return new Function(...Object.keys(context), `${await appHooks(["cardStatus"])}; return cardStatus;`)(...Object.values(context)) as (
+		value: DecisionInfo,
+		presentation: { readonly kind: string },
+		busy: boolean,
+		review: boolean,
+	) => string | null;
+}
+
+test("an explicit unloaded canonical card shows Loading despite historical resolution", async () => {
+	// Given: history says the legacy action resolved, but canonical detail has not loaded.
+	const harness = await renderApprovalHarness({ resolved: { answer: { value: "A" } } });
+
+	// When: the explicit decision card renders before its detail GET completes.
+	// Then: canonical uncertainty is visible and every answer control is inert.
+	expect(harness.card.state?.text).toBe("확인 중…");
+	expect(harness.controls.every((control) => control.disabled)).toBe(true);
+	expect(harness.loaded).toEqual(["canonical-id"]);
+	expect(harness.card.classList.contains("resolved")).toBe(false);
+});
+
+test("terminal card truth outranks offline guidance while unresolved cards stay offline", async () => {
+	const cardStatus = await cardStatusHarness();
+	const p = { kind: "terminal" };
+
+	expect(cardStatus(decision({ status: "delivered", allowedActions: [] }), p, false, false)).toBe("답변이 전달됐습니다.");
+	expect(cardStatus(decision({ status: "closed", bindingState: "closed", allowedActions: [] }), p, false, false)).toBe("요청이 종료됐습니다.");
+	expect(cardStatus(decision({ status: "closed", bindingState: "closed", supersededBy: "replacement", allowedActions: [] }), p, false, false)).toBe("새 질문으로 대체됐습니다.");
+	expect(cardStatus(decision(), { kind: "live" }, false, false)).toBe("연결이 끊겨 답변을 보낼 수 없습니다. 다시 연결되면 보내 주세요.");
+});
+
 function aliasDecision(patch: Partial<DecisionInfo> = {}): DecisionInfo {
 	return decision({
 		id: "d-alias",
