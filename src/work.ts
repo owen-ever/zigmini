@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "./omo/client.ts";
-import { DecisionStoreError, Store, WorkStoreError, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
+import { DecisionStoreError, Store, WorkStoreError, type LedgerState, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
 const PREFIX = "ZGW_WORK_COMMAND ";
@@ -43,6 +43,8 @@ export interface WorkRouterOptions {
 	onUiEvent?(owner: WorkSessionOwner, event: OmoEvent): void;
 	onDecisionsChanged?(): void;
 	onSettled?(owner: WorkSessionOwner): void;
+	/** The Hub's incremental main ledger. Without it, a main report is checked against one whole-session read. */
+	mainLedger?(conv: string, sessionId: string): Promise<LedgerState | null>;
 	/** Production uses the locked 30s bound. Tests may exercise the timeout at a shorter bound. */
 	ackTimeoutMs?: number;
 }
@@ -82,6 +84,7 @@ export class WorkRouter {
 	private readonly reconciliations = new Map<string, Promise<void>>();
 	private readonly scheduled = new Set<string>();
 	private readonly pendingUi = new Map<string, OmoEvent[]>();
+	private wholeReads: Promise<unknown> = Promise.resolve();
 	private generation = 0;
 	private stopped = false;
 	private status: OmoStatus;
@@ -183,20 +186,16 @@ export class WorkRouter {
 				}
 				const old = this.store.getDecision(p.report.details.replaces_decision_id);
 				if (!old || old.ownerConv !== owner.conv || old.workId !== null) throw new RoutingError("decision_owner_mismatch", 403);
-				const { entries } = await this.omo.command<{ entries: Entry[] }>("get_entries", { sessionId: owner.sessionId });
-				if (this.stopped || !this.ready || generation !== this.generation ||
-					this.store.getConversation(owner.conv)?.threadId !== request.sourceSessionPath) {
-					throw new RoutingError("source_session_not_current", 403);
-				}
-				const entry = entries.find((candidate) => candidate.id === p.entry_id &&
-					candidate.type === "custom" && candidate.customType === "zgw.work_report");
-				if (!entry || !record(entry.data) || entry.data.report_id !== request.requestKey ||
-					!isDeepStrictEqual(entry.data, p.report)) throw new RoutingError("report_entry_mismatch");
+				const live = () => !this.stopped && this.ready && generation === this.generation &&
+					this.store.getConversation(owner.conv)?.threadId === request.sourceSessionPath;
+				const found = await this.mainReport(owner.conv, owner.sessionId, request.sourceSessionPath, p.entry_id, live);
+				if (!found || !live()) throw new RoutingError("source_session_not_current", 403);
+				const entry = found.entry;
+				if (!entry || entry.type !== "custom" || entry.customType !== "zgw.work_report" || !record(entry.data) ||
+					entry.data.report_id !== request.requestKey || !isDeepStrictEqual(entry.data, p.report)) throw new RoutingError("report_entry_mismatch");
 				const before = this.store.recentEvents(owner.conv, 1).at(-1)?.seq ?? 0;
 				try {
-					const decision = this.store.recordMainDecisionReport(owner.conv, request.sourceSessionPath, entry.data,
-						entries.filter((candidate) => candidate.type === "message" && candidate.message?.role === "user")
-							.map((candidate) => messageText(candidate.message?.content)));
+					const decision = this.store.recordMainDecisionReport(owner.conv, request.sourceSessionPath, entry.data, found.userMessages);
 					for (const event of this.store.eventsAfter(owner.conv, before)) {
 						if (event.type === "action.request" || event.type === "action.resolved") this.options.onPublished(event);
 					}
@@ -206,9 +205,14 @@ export class WorkRouter {
 				}
 			}
 			if (p.work_id !== owner.work.id) throw new RoutingError("work_owner_mismatch", 403);
-			const { entries } = await this.omo.command<{ entries: Entry[] }>("get_entries", { sessionId: owner.sessionId });
-			if (this.stopped || this.bindings.get(owner.work.id)?.sessionId !== owner.sessionId) throw new RoutingError("source_session_not_current", 403);
-			const entry = entries.find((e) => e.id === p.entry_id && e.type === "custom" && e.customType === "zgw.work_report");
+			const live = () => !this.stopped && this.bindings.get(owner.work.id)?.sessionId === owner.sessionId;
+			const reported = (e: Entry) => e.id === p.entry_id && e.type === "custom" && e.customType === "zgw.work_report";
+			const cursor = this.store.workEntryCursor(owner.work.id);
+			let entries = await this.entriesAfter(owner.sessionId, cursor, live);
+			// Recovery can already have read past this entry; only then is the whole session read.
+			if (entries && cursor !== null && !entries.some(reported)) entries = await this.wholeSession(owner.sessionId, live);
+			if (!entries || !live()) throw new RoutingError("source_session_not_current", 403);
+			const entry = entries.find(reported);
 			if (!entry || !record(entry.data) || entry.data.report_id !== request.requestKey || !isDeepStrictEqual(entry.data, p.report)) throw new RoutingError("report_entry_mismatch");
 			for (const native of entries) {
 				if (native.type === "custom" && (native.customType === "zgw.native_permission_asked" || native.customType === "zgw.native_permission_replied")) {
@@ -439,6 +443,46 @@ export class WorkRouter {
 		return promise;
 	}
 
+	/** The one unbounded response this router asks for: one whole-session read in flight at a time, across works. */
+	private wholeSession(sessionId: string, live: () => boolean): Promise<Entry[] | null> {
+		const read = this.wholeReads.then(() => live()
+			? this.omo.command<{ entries: Entry[] }>("get_entries", { sessionId }).then((result) => result.entries)
+			: null);
+		this.wholeReads = read.catch(() => undefined);
+		return read;
+	}
+
+	/** Entries appended after `since`; the whole session when there is no cursor yet or native no longer has it. */
+	private async entriesAfter(sessionId: string, since: string | null, live: () => boolean): Promise<Entry[] | null> {
+		if (since !== null) {
+			try {
+				return (await this.omo.command<{ entries: Entry[] }>("get_entries", { sessionId, since })).entries;
+			} catch (error) {
+				if (!(error instanceof OmoCommandError) || !error.code.startsWith("Entry not found")) throw error;
+			}
+		}
+		return this.wholeSession(sessionId, live);
+	}
+
+	/** A main report entry and main's user texts, from the Hub's ledger when one is attached. Null when stale. */
+	private async mainReport(conv: string, sessionId: string, sessionPath: string, entryId: unknown, live: () => boolean): Promise<{ entry: Entry | undefined; userMessages: string[] } | null> {
+		if (!this.options.mainLedger) {
+			const entries = await this.wholeSession(sessionId, live);
+			return entries && {
+				entry: entries.find((candidate) => candidate.id === entryId),
+				userMessages: entries.filter((candidate) => candidate.type === "message" && candidate.message?.role === "user")
+					.map((candidate) => messageText(candidate.message?.content)),
+			};
+		}
+		const ledger = await this.options.mainLedger(conv, sessionId);
+		if (!ledger || ledger.sessionPath !== sessionPath) return null;
+		const stored = typeof entryId === "string" ? this.store.ledgerEntry(sessionPath, entryId) : null;
+		return {
+			entry: stored ? { id: stored.entryId, type: stored.type, customType: stored.customType ?? undefined, data: stored.data } : undefined,
+			userMessages: this.store.ledgerUserTexts(sessionPath),
+		};
+	}
+
 	private matches(value: unknown, command: WorkCommand): boolean {
 		const e = parseEnvelope(value);
 		return e !== null && e.work_id === command.workId && e.command_id === command.id && e.command_seq === command.seq && e.kind === command.kind && isDeepStrictEqual(e.payload, command.payload);
@@ -491,11 +535,11 @@ export class WorkRouter {
 	private async readEvidence(workId: string): Promise<void> {
 		const work = this.work(workId);
 		const binding = await this.ensure(work);
-		const [{ entries }, state] = await Promise.all([
-			this.omo.command<{ entries: Entry[] }>("get_entries", { sessionId: binding.sessionId }),
+		const [entries, state] = await Promise.all([
+			this.entriesAfter(binding.sessionId, this.store.workEntryCursor(workId), () => this.current(workId, binding)),
 			this.omo.command<State>("get_state", { sessionId: binding.sessionId }),
 		]);
-		if (!this.current(workId, binding)) return;
+		if (!entries || !this.current(workId, binding)) return;
 		for (const entry of entries) {
 			if (entry.type === "custom" && (entry.customType === "zgw.native_permission_asked" || entry.customType === "zgw.native_permission_replied")) {
 				this.store.recordNativePermissionEvidence(binding.owner,
@@ -507,14 +551,19 @@ export class WorkRouter {
 			if (["pending", "sending", "unknown"].includes(command.delivery) && evidence.some((value) => this.matches(value, command))) this.store.setWorkCommandDelivery(command.id, "accepted", { disposition: "command_envelope" });
 		}
 		this.resumeQueuedCommand(workId, binding, state);
-		for (const entry of entries) {
+		let deferred = entries.length;
+		for (const [index, entry] of entries.entries()) {
 			if (entry.type !== "custom" || entry.customType !== "zgw.work_report") continue;
 			try {
 				this.report(work, entry, entry.id);
 			} catch (error) {
 				if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;
+				deferred = Math.min(deferred, index);
 			}
 		}
+		// Everything before the first deferred report is applied; that report is read again next time.
+		const applied = entries[deferred - 1];
+		if (applied) this.store.setWorkEntryCursor(workId, applied.id);
 		const observed = this.work(workId);
 		if (state.isStreaming === true && ["submitted", "running", "unknown"].includes(observed.status)) {
 			this.store.observeWork(workId, "running", "streaming_state");
@@ -614,13 +663,21 @@ export class WorkRouter {
 		const generation = this.generation;
 		await this.omo.command("list_sessions", { include_workers: true });
 		if (!this.ready || generation !== this.generation) return;
-		await Promise.all(this.allWorks().map(async (work) => {
+		const works = this.allWorks();
+		for (const work of works) {
 			try {
 				for (const command of this.store.listWorkCommands(work.id)) if (command.delivery === "sending") this.store.setWorkCommandDelivery(command.id, "unknown", { error: "gateway_restarted" });
+			} catch (error) { this.fail(error); }
+		}
+		// One whole-session read at a time: concurrent reads of large work sessions overflow
+		// the native per-connection queue and the bridge frontend budget, dropping this connection.
+		for (const work of works) {
+			if (!this.ready || generation !== this.generation) return;
+			try {
 				await this.reconcile(work.id);
 				this.schedule(work.id);
 			} catch (error) { this.fail(error); }
-		}));
+		}
 	}
 
 	/** Stops local delivery only. Retained OMO workers are not cancelled or closed by gateway shutdown. */

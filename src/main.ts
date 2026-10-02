@@ -112,6 +112,7 @@ const work = new WorkRouter(store, omo, {
 	onDecisionsChanged() {
 		decisions.refresh();
 	},
+	mainLedger: (conv, sessionId) => hub.mainLedger(conv, sessionId),
 	onSettled(owner) {
 		decisions.settled(owner.scope);
 	},

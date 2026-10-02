@@ -321,6 +321,11 @@ export class Hub {
 		if (this.decisions) this.decisions.reconcileNativePermissions(owner);
 	}
 
+	/** The main ledger after a fresh incremental read against `sessionId`; null when that read was discarded or timed out. */
+	mainLedger(convId: string, sessionId: string): Promise<LedgerState | null> {
+		return this.currentLedger(convId, sessionId, this.generation, 30_000);
+	}
+
 	/** An explicit positive ownership test; unknown and retired worker handles are not main sessions. */
 	ownsSession(sessionId: string | undefined): boolean {
 		return this.omoStatus === "ready" && sessionId !== undefined && this.sessionToConv.has(sessionId);
