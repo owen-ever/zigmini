@@ -137,7 +137,7 @@ function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions =
 		workNotificationAckMs: ackTimeoutMs,
 	}, (event) => { mainEvents.push(event); events.emit("main", event); }) : null;
 	hub?.attachOmo(omo as unknown as OmoClient);
-	const mainReady = hub?.onOmoStatus("ready") ?? Promise.resolve();
+	const mainReady = hub?.onOmoStatus("ready") ?? Promise.resolve(0);
 	const bound: { owner: WorkSessionOwner; pending: readonly OmoEvent[] }[] = [];
 	const unbound: { owner: WorkSessionOwner; reason: string }[] = [];
 	const ui: { owner: WorkSessionOwner; event: OmoEvent }[] = [];
@@ -148,7 +148,11 @@ function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions =
 			published.push(e);
 			if (!publicationDelivery.drop) hub?.publishStored(e);
 		},
-		onUpdate: (work) => { void hub?.notifyWorkUpdates(work.ownerConv); events.emit("update"); },
+		onUpdate: (work) => {
+			hub?.publishActivity(work.ownerConv);
+			void hub?.notifyWorkUpdates(work.ownerConv);
+			events.emit("update");
+		},
 		onError: (e) => errors.push(e),
 		onDecisionsChanged: () => decisions?.refresh(),
 		onBound: (owner, pending) => {
@@ -185,7 +189,7 @@ function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions =
 	cleanups.push(() => {
 		router.stop();
 		decisions?.stop();
-		void hub?.onOmoStatus("disconnected");
+		if (!storeClosed) void hub?.onOmoStatus("disconnected");
 		closeStore();
 		rmSync(dir, { recursive: true, force: true });
 	});
@@ -203,6 +207,39 @@ function report(command: WorkCommand, sourceSessionPath: string, kind = "complet
 	const data = { report_id: requestKey, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind, summary: "result", details: { verified: true } };
 	return { requestKey, entry: { id: reportId, type: "custom", customType: "zgw.work_report", data } };
 }
+
+test("activity publication follows real WorkRouter status transitions", async () => {
+	const h = setup(30_000, true);
+	const recovery = await h.mainReady;
+	if (recovery === null) throw new Error("activity_recovery_failed");
+	expect(h.hub?.finishActivityRecovery(recovery)).toBe(true);
+	const { work, command } = await h.start("activity-router");
+	await h.router.dispatch(work.id);
+	const session = [...h.omo.sessions.values()].find((candidate) => candidate.sessionPath === work.sessionPath);
+	if (!session) throw new Error("activity_worker_session_missing");
+
+	expect(h.router.onEvent({ type: "agent_start", sessionId: session.sessionId })).toBe(true);
+	expect(h.mainEvents.filter((event) => event.type === "activity.updated").at(-1)?.data)
+		.toMatchObject({ main: false, works: 1, state: "busy" });
+
+	await reportThroughRouter(h, work, command, "activity-router-complete");
+	expect(h.mainEvents.filter((event) => event.type === "activity.updated").at(-1)?.data)
+		.toMatchObject({ main: false, works: 0, state: "idle" });
+	expect(h.store.recentEvents("main").some((event) => event.type === "activity.updated")).toBe(false);
+
+	h.omo.currentStatus = "disconnected";
+	await h.hub?.onOmoStatus("disconnected");
+	await h.router.onStatus("disconnected");
+	h.omo.openError = new Error("owned_worker_recovery_failure");
+	h.omo.currentStatus = "ready";
+	const failedMainRecovery = await h.hub?.onOmoStatus("ready");
+	const workRecovered = await h.router.onStatus("ready");
+	expect(workRecovered).toBe(false);
+	if (failedMainRecovery !== null && failedMainRecovery !== undefined && workRecovered) {
+		h.hub?.finishActivityRecovery(failedMainRecovery);
+	}
+	expect(h.hub?.activity("main").state).toBe("unknown");
+});
 
 test("connection loss before identity validation rejects, while loss after durable acceptance preserves pending", async () => {
 	const h = setup();

@@ -40,6 +40,7 @@ class FakeOmo {
 	model: { provider: string; id: string; name: string } = { provider: "anthropic-subscription", id: "claude-opus-5-5", name: "Claude Opus 5.5" };
 	/** Error messages the next prompts are rejected with, in order. */
 	failPrompts: string[] = [];
+	entriesError: Error | null = null;
 	private readonly waiters: { type: string; count: number; resolve: () => void }[] = [];
 	/** Resolves once `count` commands of `type` have been received. */
 	waitFor(type: string, count: number): Promise<void> {
@@ -81,7 +82,10 @@ class FakeOmo {
 			this.autoCompactionEnabled = params.enabled === true;
 			return {};
 		}
-		if (type === "get_entries") return nativeEntries(this.entries, params.since);
+		if (type === "get_entries") {
+			if (this.entriesError) throw this.entriesError;
+			return nativeEntries(this.entries, params.since);
+		}
 		if (type === "get_available_models") return { models: this.models };
 		if (type === "get_commands") return { commands: [
 			{ name: "status", source: "extension" }, { name: "skill:identity-probe", source: "skill" }, { name: "identity-template", source: "prompt" },
@@ -165,6 +169,108 @@ function setup(questionGraceMs?: number) {
 
 afterEach(() => {
 	for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+describe("Hub conversation activity", () => {
+	test("activity follows main and durable worker state without changing turn authority", async () => {
+		const { hub, omo, store, events } = setup();
+		const recovery = await hub.onOmoStatus("ready");
+		if (recovery === null) throw new Error("activity_recovery_failed");
+		expect(hub.finishActivityRecovery(recovery)).toBe(true);
+		events.length = 0;
+
+		await hub.sendText("main", "run both", src, "owner");
+		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		consumePrompt(hub, omo);
+		const created = store.createWork({
+			ownerConv: "main",
+			title: "worker",
+			goal: "verify activity",
+			cwd: "/work",
+			sessionPath: "/sessions/worker.jsonl",
+			requestKey: "activity-worker",
+			sourceSessionPath: "/sessions/zgw-main.jsonl",
+			payload: { instructions: "work" },
+		});
+		store.observeWork(created.work.id, "running", "agent_start");
+		hub.publishActivity("main");
+		const both = events.filter((event) => event.type === "activity.updated").at(-1);
+		expect(both).toMatchObject({
+			conv: "main",
+			data: { main: true, works: 1, state: "busy" },
+		});
+		expect(both && "seq" in both).toBe(false);
+
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		const workerOnly = events.filter((event) => event.type === "activity.updated").at(-1);
+		expect(workerOnly).toMatchObject({
+			conv: "main",
+			data: { main: false, works: 1, state: "busy" },
+		});
+		expect(workerOnly && "seq" in workerOnly).toBe(false);
+		expect(events.filter((event) => event.type === "turn.completed")).toHaveLength(1);
+		const aborts = omo.commands.filter((command) => command.type === "abort").length;
+		await hub.interrupt("main");
+		expect(omo.commands.filter((command) => command.type === "abort")).toHaveLength(aborts);
+
+		store.recordWorkUpdate(created.work.id, {
+			sourceKey: "activity-complete",
+			kind: "completed",
+			commandSeq: created.command.seq,
+			summary: "done",
+			details: {},
+		});
+		hub.publishActivity("main");
+		const activity = events.filter((event) => event.type === "activity.updated");
+		expect(activity.at(-1)).toMatchObject({
+			conv: "main",
+			data: { main: false, works: 0, state: "idle" },
+		});
+		expect(activity.every((event, index) => index === 0 ||
+			(event.data as { rev: number }).rev > (activity[index - 1]?.data as { rev: number }).rev)).toBe(true);
+		expect(store.recentEvents("main").some((event) => event.type === "activity.updated")).toBe(false);
+	});
+
+	test("activity recovery rejects stale completion and keeps snapshot observation separate from publication", async () => {
+		const { hub, store, events } = setup();
+		const first = hub.beginActivityRecovery();
+		const current = hub.beginActivityRecovery();
+		expect(hub.finishActivityRecovery(first)).toBe(false);
+		expect(hub.activity("main")).toMatchObject({ main: false, works: 0, state: "unknown" });
+		expect(hub.finishActivityRecovery(current)).toBe(true);
+		expect(hub.activity("main")).toMatchObject({ main: false, works: 0, state: "idle" });
+
+		const created = store.createWork({
+			ownerConv: "main",
+			title: "worker",
+			goal: "verify ordering",
+			cwd: "/work",
+			sessionPath: "/sessions/worker-order.jsonl",
+			requestKey: "activity-order",
+			sourceSessionPath: "/sessions/zgw-main.jsonl",
+			payload: { instructions: "work" },
+		});
+		store.observeWork(created.work.id, "running", "agent_start");
+		const beforeSnapshot = events.filter((event) => event.type === "activity.updated").length;
+		const snapshot = hub.snapshot().activity as Record<string, { main: boolean; works: number; state: string; rev: number }>;
+		expect(snapshot.main).toMatchObject({ main: false, works: 1, state: "busy" });
+		expect(events.filter((event) => event.type === "activity.updated")).toHaveLength(beforeSnapshot);
+
+		hub.publishActivity("main");
+		const afterPublish = events.filter((event) => event.type === "activity.updated");
+		expect(afterPublish).toHaveLength(beforeSnapshot + 1);
+		expect(afterPublish.at(-1)?.data).toEqual(snapshot.main);
+		hub.publishActivity("main");
+		expect(events.filter((event) => event.type === "activity.updated")).toHaveLength(afterPublish.length);
+
+		store.observeWork(created.work.id, "unknown", "disconnected");
+		hub.publishActivity("main");
+		expect(events.filter((event) => event.type === "activity.updated").at(-1)?.data)
+			.toMatchObject({ main: false, works: 0, state: "unknown" });
+		const failed = hub.beginActivityRecovery();
+		expect(hub.activity("main").state).toBe("unknown");
+		expect(failed).toBeGreaterThan(current);
+	});
 });
 
 describe("Hub (native omo RPC)", () => {
@@ -815,6 +921,15 @@ describe("Hub recovery after a gateway restart", () => {
 		});
 		await hub.onOmoStatus("ready");
 		expect(prompts(omo)).toEqual(["긴 작업 해줘"]);
+	});
+
+	test("failed activity recovery remains unknown instead of claiming idle", async () => {
+		const { hub } = restarted((omo) => {
+			omo.entriesError = new Error("owned_recovery_failure");
+		});
+		const recovery = await hub.onOmoStatus("ready");
+		expect(recovery).toBeNull();
+		expect(hub.activity("main")).toMatchObject({ main: false, works: 0, state: "unknown" });
 	});
 
 	test("a question still pending in omo is re-armed without a second card, and a card omo no longer has is closed", async () => {
