@@ -96,24 +96,24 @@ export function waitForLine(
 	pattern: RegExp,
 	label: string,
 	timeoutMs: number,
-	onOutput: (text: string) => void,
+	onOutput: (text: string, source: "stdout" | "stderr") => void,
 	stdoutReadFailure?: Promise<never>,
 ): ProcessMonitor {
-	const decoder = new TextDecoder();
 	let seen = "";
 	const ready = Promise.withResolvers<void>();
-	const drain = async (stream: ReadableStream<Uint8Array>, readFailure?: Promise<never>): Promise<void> => {
+	const drain = async (stream: ReadableStream<Uint8Array>, source: "stdout" | "stderr", readFailure?: Promise<never>): Promise<void> => {
+		const decoder = new TextDecoder();
 		const reader = stream.getReader();
 		for (;;) {
 			const { done, value } = await (readFailure === undefined ? reader.read() : Promise.race([reader.read(), readFailure]));
 			if (done) return;
-			const text = decoder.decode(value);
-			onOutput(text);
+			const text = decoder.decode(value, { stream: true });
+			onOutput(text, source);
 			seen = (seen + text).slice(-20_000);
 			if (pattern.test(seen)) ready.resolve();
 		}
 	};
-	const drained = Promise.allSettled([drain(proc.stdout, stdoutReadFailure), drain(proc.stderr)]).then((results) => {
+	const drained = Promise.allSettled([drain(proc.stdout, "stdout", stdoutReadFailure), drain(proc.stderr, "stderr")]).then((results) => {
 		const errors = results.flatMap((result) => (result.status === "rejected" ? [result.reason] : []));
 		if (errors.length === 1) throw errors[0];
 		if (errors.length > 1) throw new AggregateError(errors, `${label} pipe drains failed`);
