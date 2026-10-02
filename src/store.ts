@@ -498,6 +498,8 @@ export class Store {
 					);
 					CREATE INDEX IF NOT EXISTS work_updates_unreported ON work_updates(reported_event_seq, work_id);
 				`);
+				const workItemColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(work_items)").all();
+				if (!workItemColumns.some((c) => c.name === "entry_cursor")) this.db.exec("ALTER TABLE work_items ADD COLUMN entry_cursor TEXT");
 			}).immediate();
 		} catch (error) {
 			this.db.close();
@@ -997,6 +999,15 @@ export class Store {
 
 	getWork(id: string): WorkItem | null {
 		return this.db.query<WorkItem, [string]>(`SELECT ${workColumns} FROM work_items WHERE id = ?`).get(id);
+	}
+
+	/** The last work-session entry id whose evidence has been fully applied: the `since` cursor of the next read. */
+	workEntryCursor(workId: string): string | null {
+		return this.db.query<{ entry_cursor: string | null }, [string]>("SELECT entry_cursor FROM work_items WHERE id = ?").get(workId)?.entry_cursor ?? null;
+	}
+
+	setWorkEntryCursor(workId: string, entryId: string): void {
+		this.db.query("UPDATE work_items SET entry_cursor = ? WHERE id = ?").run(entryId, workId);
 	}
 
 	listWorks(ownerConv: string): WorkItem[] {
