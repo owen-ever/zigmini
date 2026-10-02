@@ -23,6 +23,10 @@
       </div>
       <ul class="conv-list" id="conv-list"></ul>
     </div>
+    <section class="work-status" aria-labelledby="work-status-title">
+      <div class="section-label"><span id="work-status-title">작업 상태</span><span class="ws-summary" id="work-status-summary"></span></div>
+      <ul class="ws-list" id="work-status-list" aria-live="polite"></ul>
+    </section>
     <footer class="sidebar-foot">
       <div class="me">
         <div class="avatar me-avatar">자</div>
@@ -35,7 +39,7 @@
   </aside>
   <main class="chat">
     <header class="chat-head">
-      <span class="head-track"><img class="head-avatar" id="head-avatar" src="zigmini-profile.svg" alt="zigmini" width="30" height="30" /></span>
+      <button type="button" class="head-track" id="toggle-status" aria-label="작업 상태 보기" title="작업 상태 보기" aria-controls="status-pane" aria-expanded="false"><img class="head-avatar" id="head-avatar" src="zigmini-profile.svg" alt="" width="30" height="30" /></button>
       <span id="conv-title" hidden>main</span>
       <span class="chat-sub" id="conv-thread"></span>
       <span class="transition-status" id="session-transition" role="status" aria-live="polite" hidden>세션 교체 중</span>
@@ -49,6 +53,10 @@
         <button class="text-btn" id="toggle-dev" title="이벤트 패널">이벤트</button>
       </div>
     </header>
+    <section class="status-pane" id="status-pane" aria-labelledby="status-pane-title" hidden>
+      <div class="section-label"><span id="status-pane-title">작업 상태</span><span class="ws-summary" id="status-pane-summary"></span></div>
+      <ul class="ws-list" id="status-pane-list"></ul>
+    </section>
     <div class="device-requests" id="device-requests"></div>
     <div class="messages-wrap">
       <section class="messages" id="messages" aria-live="polite"></section>
