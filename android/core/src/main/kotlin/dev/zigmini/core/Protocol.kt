@@ -89,6 +89,9 @@ enum class ActivityState { Busy, Idle, Unknown }
  */
 data class ConversationActivity(val main: Boolean, val works: Int, val state: ActivityState, val rev: Long)
 
+/** A structurally valid `state.snapshot`; [activity] is null when this conversation has no activity entry. */
+data class ActivitySnapshot(val activity: ConversationActivity?)
+
 private val ACTIVITY_STATES = mapOf("busy" to ActivityState.Busy, "idle" to ActivityState.Idle, "unknown" to ActivityState.Unknown)
 
 /** [element] read as an activity, or null when a field is missing or of the wrong shape; keys this app does not know are ignored. */
@@ -104,9 +107,18 @@ fun conversationActivityOf(element: JsonElement?): ConversationActivity? {
 /** The JSON boolean or number under [key]; a quoted string is not one. */
 private fun JsonObject.literal(key: String): JsonPrimitive? = (this[key] as? JsonPrimitive)?.takeIf { !it.isString }
 
-/** The activity a `state.snapshot` reports for [conv]; null for an older gateway without `activity` or a malformed entry. */
-fun Envelope.snapshotActivity(conv: String): ConversationActivity? =
-    if (type == "state.snapshot") conversationActivityOf((obj["activity"] as? JsonObject)?.get(conv)) else null
+/**
+ * A `state.snapshot` parsed at the activity boundary. An older gateway without `activity`, or a snapshot without [conv],
+ * is valid with a null entry; malformed snapshot data, activity maps and present entries are rejected.
+ */
+fun Envelope.snapshotActivity(conv: String): ActivitySnapshot? {
+    if (type != "state.snapshot") return null
+    val snapshot = data as? JsonObject ?: return null
+    val activityElement = snapshot["activity"] ?: return ActivitySnapshot(null)
+    val activities = activityElement as? JsonObject ?: return null
+    val entry = activities[conv] ?: return ActivitySnapshot(null)
+    return ActivitySnapshot(conversationActivityOf(entry) ?: return null)
+}
 
 /** The activity an `activity.updated` frame carries, or null when this is not one or its data is malformed. */
 fun Envelope.activityUpdate(): ConversationActivity? = if (type == "activity.updated") conversationActivityOf(data) else null

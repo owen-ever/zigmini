@@ -98,12 +98,20 @@ class ChatStateTest {
             """{"omo":"ready","activity":{"main":{"main":false,"works":1,"state":"busy","rev":7,"since":"later-field"},"c2":{"main":true,"works":0,"state":"idle","rev":8}}}""",
             conv = "*",
         )
-        assertEquals(ConversationActivity(main = false, works = 1, state = ActivityState.Busy, rev = 7), snapshot.snapshotActivity("main"))
-        assertEquals(ConversationActivity(main = true, works = 0, state = ActivityState.Idle, rev = 8), snapshot.snapshotActivity("c2"))
-        assertNull(snapshot.snapshotActivity("c3"))
+        assertEquals(ActivitySnapshot(ConversationActivity(main = false, works = 1, state = ActivityState.Busy, rev = 7)), snapshot.snapshotActivity("main"))
+        assertEquals(ActivitySnapshot(ConversationActivity(main = true, works = 0, state = ActivityState.Idle, rev = 8)), snapshot.snapshotActivity("c2"))
+        assertEquals(ActivitySnapshot(null), snapshot.snapshotActivity("c3"))
         assertNull(snapshot.activityUpdate())
         // an older gateway's snapshot has no activity at all
-        assertNull(env("state.snapshot", """{"omo":"ready"}""", conv = "*").snapshotActivity("main"))
+        assertEquals(ActivitySnapshot(null), env("state.snapshot", """{"omo":"ready"}""", conv = "*").snapshotActivity("main"))
+        assertNull(env("state.snapshot", """[]""", conv = "*").snapshotActivity("main"))
+        assertNull(
+            env(
+                "state.snapshot",
+                """{"activity":{"main":{"main":"false","works":1,"state":"busy","rev":7}}}""",
+                conv = "*",
+            ).snapshotActivity("main"),
+        )
         assertEquals(
             ConversationActivity(main = true, works = 2, state = ActivityState.Unknown, rev = 9),
             env("activity.updated", """{"main":true,"works":2,"state":"unknown","rev":9}""").activityUpdate(),

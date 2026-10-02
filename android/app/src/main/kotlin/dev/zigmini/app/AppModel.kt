@@ -343,11 +343,12 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             }
             else -> {
                 if (e.type == "state.snapshot" && !activitySnapshotSeen) {
-                    // The connection's first snapshot is its activity baseline, whatever revision it carries; the chat state
-                    // below still reads omo from it as before.
-                    activitySnapshotSeen = true
-                    val activity = e.snapshotActivity(_ui.value.chat.conv)
-                    _ui.update { it.copy(activity = activity) }
+                    e.snapshotActivity(_ui.value.chat.conv)?.let { snapshot ->
+                        // Only a valid snapshot consumes this connection's handshake. An older gateway may validly omit
+                        // activity; malformed data or entries leave the first valid snapshot available as the baseline.
+                        activitySnapshotSeen = true
+                        _ui.update { it.copy(activity = snapshot.activity) }
+                    }
                 }
                 val seq = e.seq
                 if (seq != null && e.conv == _ui.value.chat.conv) {
