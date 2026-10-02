@@ -16,14 +16,17 @@ import dev.zigmini.core.DecisionInfo
 import dev.zigmini.core.INBOX_PAGE
 import dev.zigmini.core.InboxState
 import dev.zigmini.core.SubmitVia
+import dev.zigmini.core.activityUpdate
 import dev.zigmini.core.decisionUpdate
 import dev.zigmini.core.errorDecision
 import dev.zigmini.core.reportEventSeq
+import dev.zigmini.core.snapshotActivity
 import dev.zigmini.core.speechTextForTurn
 import dev.zigmini.core.toDecisionResponse
 import dev.zigmini.app.ui.HttpImageLoader
 import dev.zigmini.app.ui.ImageLoader
 import dev.zigmini.core.ClientMessages
+import dev.zigmini.core.ConversationActivity
 import dev.zigmini.core.DEVICE_COOKIE
 import dev.zigmini.core.isServerUrl
 import dev.zigmini.core.Envelope
@@ -102,6 +105,11 @@ data class UiState(
     val inboxError: String? = null,
     /** The chat card to bring into view after the inbox's 원문 보기. */
     val focusAction: String? = null,
+    /**
+     * The gateway's activity projection for this conversation on the current socket connection, kept apart from
+     * [chat]: null until the connection's `state.snapshot` arrives, and on an older gateway that sends none.
+     */
+    val activity: ConversationActivity? = null,
 )
 
 /**
@@ -146,6 +154,11 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     @Volatile private var credential: String? = secrets.load()
     private var api = newApi(_ui.value.serverUrl)
     private var socket: GatewaySocket? = null
+    /**
+     * Whether the current socket connection has delivered its `state.snapshot`, the only activity baseline it gets: before
+     * it an `activity.updated` frame has nothing to compare its revision against, after it a second snapshot is ignored.
+     */
+    private var activitySnapshotSeen = false
     val images: ImageLoader = HttpImageLoader(userAgent, saver = { bytes, mime, name -> saveToGallery(app.contentResolver, bytes, mime, name) }) { url ->
         credential?.takeIf { isServerUrl(url, _ui.value.serverUrl) }?.let { "$DEVICE_COOKIE=$it" }
     }
@@ -275,16 +288,20 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         player.stop()
         inboxLoad?.cancel()
         commandsLoad?.cancel()
+        activitySnapshotSeen = false
         _ui.update {
             it.copy(
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
-                commands = null, commandsLoading = false, commandsError = null,
+                commands = null, commandsLoading = false, commandsError = null, activity = null,
             )
         }
     }
 
     internal fun onSocketState(state: GatewaySocket.State) {
-        _ui.update { it.copy(connection = state) }
+        // Anything but OPEN starts a new connection generation: the activity shown belongs to the connection that reported
+        // it, and the next connection's snapshot is the new baseline (a restarted gateway may count revisions from 1 again).
+        if (state != GatewaySocket.State.OPEN) activitySnapshotSeen = false
+        _ui.update { it.copy(connection = state, activity = if (state == GatewaySocket.State.OPEN) it.activity else null) }
         when (state) {
             GatewaySocket.State.OPEN -> {
                 // A socket answer sent before the drop shows its outcome in the fresh inbox snapshot below.
@@ -319,7 +336,19 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             "decision.updated" -> e.decisionUpdate()?.let { update ->
                 _ui.update { it.copy(inbox = it.inbox.applyUpdate(update).bindDisplayedCards(it.chat.pendingActions.map { action -> action.request })) }
             }
+            // This conversation's activity, only once this connection's snapshot gave it a baseline and only when newer.
+            "activity.updated" -> e.activityUpdate()?.let { next ->
+                if (!activitySnapshotSeen || e.conv != _ui.value.chat.conv) return
+                _ui.update { if (it.activity == null || next.rev > it.activity.rev) it.copy(activity = next) else it }
+            }
             else -> {
+                if (e.type == "state.snapshot" && !activitySnapshotSeen) {
+                    // The connection's first snapshot is its activity baseline, whatever revision it carries; the chat state
+                    // below still reads omo from it as before.
+                    activitySnapshotSeen = true
+                    val activity = e.snapshotActivity(_ui.value.chat.conv)
+                    _ui.update { it.copy(activity = activity) }
+                }
                 val seq = e.seq
                 if (seq != null && e.conv == _ui.value.chat.conv) {
                     if (seq <= newest) return
