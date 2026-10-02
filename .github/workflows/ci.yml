@@ -2,7 +2,7 @@ name: ci
 
 on:
   push:
-    branches: [main, feat/orchestration-integration-20261001]
+    branches: [main, feat/orchestration-integration-20261001, fix/persisted-session-controls-20261003]
     tags: ["v*"]
   pull_request:
 
