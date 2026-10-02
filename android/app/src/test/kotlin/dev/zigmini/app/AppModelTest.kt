@@ -682,12 +682,60 @@ class AppModelTest {
     private fun activityFrame(data: String, conv: String = "main") =
         frame("""{"v":1,"id":"a","ts":"2026-10-02T06:00:00.000Z","conv":"$conv","type":"activity.updated","data":$data}""")
 
+    private fun activityModel() = AppModel(
+        app,
+        AppModelTestHooks(
+            initialState = initialState(ChatState(omo = "ready"), InboxState()),
+            decisions = { _, _ -> DecisionsPage() },
+            answerDecision = { _, _ -> error("answer is not used") },
+        ),
+    )
+
     private fun storedTurn(seq: Long, type: String) =
         """{"v":1,"id":"h$seq","ts":"2026-10-02T05:00:00.000Z","conv":"main","type":"$type","seq":$seq,"data":{"status":"completed"}}"""
 
     private fun latestPage(vararg events: String) = frame(
         """{"v":1,"id":"p","ts":"2026-10-02T06:00:00.000Z","conv":"main","type":"history","data":{"conv":"main","mode":"latest","hasMore":false,"events":[${events.joinToString(",")}]}}""",
     )
+
+    @Test
+    fun malformedSnapshotDataDoesNotAllowAnUpdateToEstablishTheBaseline() {
+        // Given: this connection has delivered only a malformed non-object snapshot.
+        val model = activityModel()
+        model.handleEnvelope(frame("""{"type":"state.snapshot","conv":"main","data":[]}"""))
+
+        // When: an otherwise valid activity update arrives with a high revision.
+        model.handleEnvelope(activityFrame("""{"main":false,"works":1,"state":"busy","rev":999}"""))
+
+        // Then: no activity is accepted before the first valid snapshot.
+        assertNull(model.ui.value.activity)
+    }
+
+    @Test
+    fun validSnapshotEstablishesTheBaselineAfterMalformedSnapshotData() {
+        // Given: malformed non-object snapshot data has arrived first.
+        val model = activityModel()
+        model.handleEnvelope(frame("""{"type":"state.snapshot","conv":"main","data":[]}"""))
+
+        // When: the connection's first valid snapshot arrives.
+        model.handleEnvelope(snapshotFrame("""{"main":false,"works":1,"state":"busy","rev":8}"""))
+
+        // Then: that snapshot establishes its own revision baseline.
+        assertEquals(ConversationActivity(false, 1, ActivityState.Busy, 8), model.ui.value.activity)
+    }
+
+    @Test
+    fun validSnapshotEstablishesTheBaselineAfterAMalformedActivityEntry() {
+        // Given: a snapshot object carries a malformed activity entry for this conversation.
+        val model = activityModel()
+        model.handleEnvelope(snapshotFrame("""{"main":"false","works":1,"state":"busy","rev":7}"""))
+
+        // When: the connection's first valid activity snapshot arrives.
+        model.handleEnvelope(snapshotFrame("""{"main":false,"works":1,"state":"busy","rev":8}"""))
+
+        // Then: frozen A8 treats the malformed entry as rejected, not as a consumed handshake.
+        assertEquals(ConversationActivity(false, 1, ActivityState.Busy, 8), model.ui.value.activity)
+    }
 
     /**
      * The header's activity follows one socket connection at a time: its first snapshot is the baseline, later frames count
@@ -696,14 +744,7 @@ class AppModelTest {
      */
     @Test
     fun activityFollowsTheConnectionsSnapshotThenOnlyNewerRevisionsOfThisConversation() {
-        val model = AppModel(
-            app,
-            AppModelTestHooks(
-                initialState = initialState(ChatState(omo = "ready"), InboxState()),
-                decisions = { _, _ -> DecisionsPage() },
-                answerDecision = { _, _ -> error("answer is not used") },
-            ),
-        )
+        val model = activityModel()
         val trace = mutableListOf<JsonObject>()
         fun step(name: String, input: String, act: () -> Unit): ConversationActivity? {
             act()
