@@ -85,8 +85,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
@@ -865,7 +867,14 @@ fun ActionCard(item: ChatItem.Action, inbox: InboxState, online: Boolean, action
 /** The line under a decision-backed card's meta line: what is happening to its decision now. */
 @Composable
 private fun CardState(text: String, color: Color = Zig.muted) {
-    Text(text, color = color, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("card-state"))
+    Text(
+        text,
+        color = color,
+        fontSize = 13.sp,
+        lineHeight = 19.sp,
+        style = DecisionParagraphStyle,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("card-state"),
+    )
 }
 
 private fun cardState(decision: DecisionInfo, inbox: InboxState): String = when {
@@ -980,7 +989,7 @@ private fun QuestionForm(req: ActionRequest, answer: (ActionAnswer) -> Unit, ena
 @Composable
 private fun QuestionFields(req: ActionRequest, draft: AnswerDraft, enabled: Boolean) {
     for (q in req.questions) {
-        Text(questionHeader(q), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(questionHeader(q), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = DecisionParagraphStyle)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (option in q.options) {
                 val chosen = draft.picked[q.id].orEmpty()
@@ -1051,6 +1060,7 @@ private val REASON_LABELS = mapOf(
 )
 private val DATE_TIME = DateTimeFormatter.ofPattern("M/d HH:mm").withZone(ZoneId.systemDefault())
 private const val DETAIL_LINES = 6
+private val DecisionParagraphStyle = TextStyle(lineBreak = LineBreak.Paragraph)
 
 /**
  * The inbox: every unresolved decision in one list, newest first, full screen with a back button. Closing it changes
@@ -1171,7 +1181,7 @@ private fun DecisionItem(decision: DecisionInfo, inbox: InboxState, online: Bool
         Text(req.title.ifBlank { if (decision.permission) "권한 요청" else "질문" }, color = Zig.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         if (req.detail.isNotBlank()) DetailText(req.detail)
         timesLabel(decision).takeIf { it.isNotEmpty() }?.let { Text(it, color = Zig.muted, fontSize = 12.sp) }
-        Text(waitReason(decision), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp)
+        Text(waitReason(decision), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp, style = DecisionParagraphStyle)
         DecisionBody(answering, actions, inChat = false)
     }
 }
@@ -1299,9 +1309,15 @@ private fun ConflictReference(draft: DecisionDraft, enabled: Boolean, reconfirm:
             color = Zig.errorText,
             fontSize = 13.sp,
             lineHeight = 19.sp,
+            style = DecisionParagraphStyle,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        Text("보내려던 답: ${draft.response?.let(::describe) ?: PRIMARY_LABELS[draft.mode] ?: draft.mode}", color = Zig.text, fontSize = 13.sp)
+        Text(
+            "보내려던 답: ${draft.response?.let(::describe) ?: PRIMARY_LABELS[draft.mode] ?: draft.mode}",
+            color = Zig.text,
+            fontSize = 13.sp,
+            style = DecisionParagraphStyle,
+        )
         PillButton("최신 내용으로 다시 답하기", Zig.accent, enabled = enabled, modifier = Modifier.testTag("decision-reconfirm"), onClick = reconfirm)
     }
 }
@@ -1363,7 +1379,7 @@ private fun OriginalChoices(req: ActionRequest) {
     if (groups.isEmpty()) return
     Text("원래 선택지", color = Zig.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     for ((header, options) in groups) {
-        if (header != null) Text(header, color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        if (header != null) Text(header, color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = DecisionParagraphStyle)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (option in options) ChoiceTag(option.label, option.description, Modifier.testTag("decision-choice"))
         }
@@ -1388,6 +1404,7 @@ private fun FailureLine(failure: DecisionFailure) {
         color = Zig.errorText,
         fontSize = 13.sp,
         lineHeight = 19.sp,
+        style = DecisionParagraphStyle,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("decision-failure"),
     )
 }
@@ -1489,7 +1506,9 @@ private fun DecisionActions(a: Answering, actions: AppActions, inChat: Boolean) 
         uncertain != null && uncertain.response != response -> "답이 전달됐는지 알 수 없어 같은 답만 다시 보낼 수 있습니다. 다른 답은 최신 내용으로 다시 답하기 뒤에 고르세요."
         else -> null
     }
-    hint?.let { Text(it, color = Zig.muted, fontSize = 12.sp) }
+    hint?.let {
+        Text(it, color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle, modifier = Modifier.testTag("decision-hint"))
+    }
 }
 
 /**
