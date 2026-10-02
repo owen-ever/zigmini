@@ -23,6 +23,137 @@ function decision(patch: Partial<DecisionInfo> = {}): DecisionInfo {
 	};
 }
 
+async function answerHook() {
+	const source = await Bun.file(new URL("../../web/app.js", import.meta.url)).text();
+	const start = source.search(/^function answer\(/m);
+	const end = source.indexOf("\n}", start) + 2;
+	if (start < 0 || end <= start) throw new Error("complete answer hook not found");
+	return source.slice(start, end);
+}
+
+function aliasDecision(patch: Partial<DecisionInfo> = {}): DecisionInfo {
+	return decision({
+		id: "d-alias",
+		revision: 2,
+		sourceRequestId: "q1",
+		legacyActionId: "action-alias",
+		payload: { title: "Choice", options: ["A", "C"] },
+		...patch,
+	});
+}
+
+async function aliasAnswerHarness(inbox = createInbox()) {
+	const slotCalls: Array<{ key: string; via: "ws" | "http"; accepted: boolean }> = [];
+	const sent: unknown[] = [];
+	const http: unknown[] = [];
+	const details: string[] = [];
+	const cardStates: unknown[] = [];
+	const context = {
+		actionMatchesDecision,
+		beginSubmit: (state: typeof inbox, key: string, via: "ws" | "http") => {
+			const accepted = beginSubmit(state, key, via);
+			slotCalls.push({ key, via, accepted });
+			return accepted;
+		},
+		buildRequest,
+		composeResponse,
+		decisionForCard,
+		inbox: { state: inbox, online: true },
+		cardFor: () => ({ dataset: { decisionRevision: "2" } }),
+		loadDecisionDetail: (id: string) => {
+			details.push(id);
+		},
+		renderInboxItem: () => {},
+		send: (frame: unknown) => {
+			sent.push(frame);
+		},
+		setCardBusy: () => {},
+		setCardState: (_card: unknown, state: unknown) => {
+			cardStates.push(state);
+		},
+		submitDecision: (id: string, mode: string, response: unknown) => {
+			http.push({ id, mode, response });
+		},
+		submitKey,
+		systemLine: () => {},
+	};
+	const factory = new Function(...Object.keys(context), `${await answerHook()}; return answer;`);
+	const answer = factory(...Object.values(context));
+	return { answer, slotCalls, sent, http, details, cardStates };
+}
+
+const ALIAS_REQUEST = {
+	actionId: "action-alias",
+	method: "select",
+	permission: false,
+	title: "Choice",
+	options: ["A", "C"],
+};
+
+test("a review-locked canonical alias acquires no slot and sends nothing", async () => {
+	// Given: an id-less card is exactly bound to the latest canonical decision, which still requires review.
+	const inbox = createInbox();
+	const current = aliasDecision({ revision: 1 });
+	applyDecision(inbox, current);
+	buildRequest(inbox, current, "answer", { value: "A" }, () => "77777777-7777-4777-8777-777777777777");
+	const latest = aliasDecision();
+	noteConflict(inbox, current, latest);
+	const harness = await aliasAnswerHarness(inbox);
+
+	// When: the bound alias attempts a changed answer before confirmLatest.
+	await harness.answer(ALIAS_REQUEST, { value: "C" });
+
+	// Then: canonical review authority blocks every transport before slot acquisition.
+	expect(harness.slotCalls).toEqual([]);
+	expect([...inbox.inflight]).toEqual([]);
+	expect(harness.http).toEqual([{ id: "d-alias", mode: "answer", response: { value: "C" } }]);
+	expect(harness.sent).toEqual([]);
+});
+
+test("an allowed canonical alias routes through the shared HTTP submission caller", async () => {
+	const inbox = createInbox();
+	applyDecision(inbox, aliasDecision());
+	const harness = await aliasAnswerHarness(inbox);
+
+	await harness.answer(ALIAS_REQUEST, { value: "C" });
+
+	expect(harness.slotCalls).toEqual([]);
+	expect(harness.sent).toEqual([]);
+	expect(harness.http).toEqual([{ id: "d-alias", mode: "answer", response: { value: "C" } }]);
+});
+
+test("only a genuinely unbound id-less card retains legacy input.action", async () => {
+	const inbox = createInbox();
+	const harness = await aliasAnswerHarness(inbox);
+
+	await harness.answer({ ...ALIAS_REQUEST, actionId: "legacy-unbound" }, { value: "C" });
+
+	expect(harness.slotCalls).toEqual([{ key: "action:legacy-unbound", via: "ws", accepted: true }]);
+	expect(harness.http).toEqual([]);
+	expect(harness.sent).toEqual([{
+		type: "input.action",
+		conv: undefined,
+		data: { actionId: "legacy-unbound", value: "C" },
+	}]);
+});
+
+test("explicit unloaded and ambiguous aliases never fall back to legacy send", async () => {
+	const explicitHarness = await aliasAnswerHarness(createInbox());
+	await explicitHarness.answer({ ...ALIAS_REQUEST, decisionId: "d-unloaded" }, { value: "C" });
+	expect(explicitHarness.details).toEqual(["d-unloaded"]);
+	expect(explicitHarness.slotCalls).toEqual([]);
+	expect(explicitHarness.sent).toEqual([]);
+
+	const ambiguous = createInbox();
+	applyDecision(ambiguous, aliasDecision({ id: "d-alias-1" }));
+	applyDecision(ambiguous, aliasDecision({ id: "d-alias-2" }));
+	const ambiguousHarness = await aliasAnswerHarness(ambiguous);
+	await ambiguousHarness.answer(ALIAS_REQUEST, { value: "C" });
+	expect(ambiguousHarness.slotCalls).toEqual([]);
+	expect(ambiguousHarness.http).toEqual([]);
+	expect(ambiguousHarness.sent).toEqual([]);
+});
+
 test("same-revision events refresh global counters while decision bodies still require a higher revision", () => {
 	const inbox = createInbox();
 	expect(applyUpdate(inbox, { decision: decision(), counters: COUNTERS })).toEqual({ changed: true, removed: false });
