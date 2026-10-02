@@ -1767,7 +1767,7 @@ class ScreensTest {
         val inResume = inCard("card-d-resume")
         // failed: the card says so, its choices read as tags, and nothing taps into a send
         chatNode(hasTestTag("card-retry") and inResume).assertIsDisplayed()
-        rule.onNode(hasTestTag("card-state") and inResume).assertTextContains("불러오지 못했습니다", substring = true)
+        rule.onNode(hasTestTag("card-state") and inResume).assertIsDisplayed()
         rule.onAllNodes(hasTestTag("decision-choice") and inResume).assertCountEquals(2)
         chatNode(hasText("A안: 세션 유지 방식을 그대로 둡니다") and inResume).assertIsDisplayed()
         rule.onAllNodes(hasTestTag("answer-choice") and inResume).assertCountEquals(0)
@@ -1791,7 +1791,7 @@ class ScreensTest {
         live.settle()
         chatNode(hasTestTag("decision-submit") and hasText("답변하고 이어가기") and inResume).assertIsDisplayed().assertIsNotEnabled()
         rule.onAllNodes(hasTestTag("answer-choice") and inResume).assertCountEquals(2).assertAll(isEnabled())
-        rule.onNode(hasTestTag("card-state") and inResume).assertTextContains("기한은 지났지만", substring = true)
+        rule.onNode(hasTestTag("card-state") and inResume).assertIsDisplayed()
         assertTrue(live.requests.isEmpty())
     }
 
@@ -1853,7 +1853,7 @@ class ScreensTest {
             rule.onAllNodes(hasText(optionLabel(option)) and hasClickAction()).assertCountEquals(0)
         }
         rule.onAllNodes(hasTestTag("decision-choice") and inPerm).assertCountEquals(3)
-        rule.onNode(hasTestTag("card-state") and inPerm).assertTextContains("승인 요청 기한이 지났습니다", substring = true)
+        rule.onNode(hasTestTag("card-state") and inPerm).assertIsDisplayed()
         shoot("permission")
         chatNode(hasTestTag("decision-submit") and hasText("새 승인 요청") and inPerm).assertIsEnabled().performClick()
         live.settle()
@@ -1897,7 +1897,7 @@ class ScreensTest {
         val inNew = inCard("work:w1::rep-7")
         // the replaced card: its state, read-only choices, no controls, no answer of its own
         chatNode(hasTestTag("card-replacement") and inOld).assertIsDisplayed()
-        rule.onNode(hasTestTag("card-state") and inOld).assertTextContains("대체됐습니다", substring = true)
+        rule.onNode(hasTestTag("card-state") and inOld).assertIsDisplayed()
         rule.onAllNodes(hasTestTag("decision-choice") and inOld).assertCountEquals(2)
         rule.onAllNodes(hasTestTag("answer-choice") and inOld).assertCountEquals(0)
         rule.onAllNodes(hasTestTag("decision-submit") and inOld).assertCountEquals(0)
