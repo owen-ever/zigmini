@@ -43,12 +43,17 @@ unfinished Goals and stored unresolved decisions. Those policies are unchanged.
 This change adds only authenticated, local `/internal/cutover`:
 
 - `GET`: `peer-preserving-cutover-v1`, configured permission preset, current
-  owner/blocker, all-conversation accepted-input/worker-command ledger and hash.
+  owner/blocker, all-conversation accepted-input/worker-command ledger and hash,
+  and `retainedRebind: true`. An older endpoint missing this capability is
+  refused before mutation as `cutover_rebind_contract_unavailable`.
 - `POST acquire`: requires the exact observed hash and a new owner ID.
   It checks current gateway/transport activity and sets the existing admission
   fence synchronously with the ledger read, so no input can enter between them.
 - `POST release`: requires the same owner/hash and safe gateway state.
-  It releases the fence once, then performs normal gateway owner recovery.
+  After native replacement, it validates the requested retained paths and binds
+  them under the still-held fence without applying model/compaction defaults
+  or running ordinary recovery/report wakes. It then releases the fence once.
+  Pre-drain cancellation without retained paths keeps ordinary recovery behavior.
   A lost reply is uncertain; never send another release or roll back blindly.
 
 The gateway reads its own existing Store connection. Neither controller
@@ -104,9 +109,21 @@ There is no native SIGTERM/SIGKILL fallback.
    stays fenced. Reopen the exact paths/UUIDs/kinds/contexts with the gateway's
    configured permission preset, and compare every protected invariant.
 7. Require exactly the original peer set and unchanged ledger/auth/settings.
-   Release the owned fence once, and bind interactive peers through their
-   normal gateway commands route. WorkRouter performs its normal worker
-   reconciliation. Never send an ordinary continuation, old input, or Goal resume.
+   Rebind the owning gateway to the validated retained main/peer/worker paths
+   while admission remains fenced. Native must acknowledge an existing peer;
+   an unexpected new peer is a failure, not permission to apply defaults.
+   Then release once and exercise the ordinary commands routes.
+8. Compare every protected invariant again AFTER owning-gateway rebind and
+   command access. Require both controller and gateway attachments, unchanged
+   full model digest/thinking provenance/compaction/tier/fast mode, UUID/path/
+   context, history prefix, Goal bytes, protected files and input cutoff.
+   `gateway-preserved` must precede `verified`; HTTP 200 alone never proves it.
+   Never send an ordinary continuation, old input, or Goal resume.
+
+The state-neutral bind is explicitly cutover-only. Normal gateway creation,
+recovery, attached-worker saved-model retry, and user-authorized model selection
+retain their existing behavior. A peer may differ from the saved gateway model;
+its choice is not rewritten to make the comparison pass.
 
 Bounds: gateway HTTP/RPC 15 seconds; native connection 10 seconds; each kernel
 exit event 125 seconds; bridge startup log 95 seconds; gateway reconnect
@@ -161,5 +178,14 @@ Cases cover persisted unanswered records, accepted-input fence refusal,
 an input racing the cutoff, real native bash activity, original-to-candidate
 replacement with every session preserved and default still pinned,
 pre-mutation HOLD, pre-drain fence rollback, and post-drain uncertainty.
+The preservation case deliberately uses a peer AND worker on fake/fake-2 with
+explicit high while gateway defaults select fake/fake-1. Strict final comparisons
+follow actual ordinary command access. A real HTTP proxy case changes a peer
+after a successful command response and must produce HOLD, never VERIFIED.
+An unsupported retained-rebind capability is rejected before any mutation.
+The unit suite additionally holds rebind on an event latch and proves ordinary
+input remains fenced until binding completes. Separate manual HTTP QA in
+`.omo/evidence/gpt-account-controller/rebind-qa.ts` verifies both preservation
+and subsequent explicit user model selection.
 All waits subscribe to exact events with bounded timeouts. Existing fixture
 ownership cleanup removes test processes/roots; evidence stays outside them.

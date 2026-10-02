@@ -75,6 +75,7 @@ export async function admission(config: CutoverConfig, body?: Record<string, unk
 	const value = object(await response.json(), "cutover_reply_invalid");
 	requireFact(response.ok, typeof value.error === "string" ? value.error : "cutover_http_failed");
 	requireFact(value.version === 1 && value.contract === "peer-preserving-cutover-v1", "cutover_contract_unavailable");
+	requireFact(value.retainedRebind === true, "cutover_rebind_contract_unavailable");
 	requireFact(value.permissionPreset === config.permissionPreset, "gateway_permission_mismatch");
 	requireFact(value.owner === null || typeof value.owner === "string", "cutover_owner_invalid");
 	requireFact(value.blocker === null || typeof value.blocker === "string", "cutover_blocker_invalid");
@@ -184,7 +185,7 @@ export async function snapshots(config: CutoverConfig, client: OmoClient, ledger
 	return result.sort((a, b) => a.row.durableSessionId.localeCompare(b.row.durableSessionId));
 }
 
-export async function preserve(config: CutoverConfig, client: OmoClient, before: readonly SessionSnapshot[], reopen: boolean): Promise<void> {
+export async function preserve(config: CutoverConfig, client: OmoClient, before: readonly SessionSnapshot[], reopen: boolean, attachments = 1): Promise<void> {
 	const listed = object(await rpc(client, "list_sessions", { include_workers: true, include_all: true }), "native_registry_invalid");
 	requireFact(Array.isArray(listed.sessions), "native_registry_invalid");
 	for (const saved of before) {
@@ -200,7 +201,8 @@ export async function preserve(config: CutoverConfig, client: OmoClient, before:
 		} else {
 			const current = listed.sessions.find((value: unknown) => record(value) && value.durableSessionId === row.durableSessionId);
 			requireFact(record(current) && current.sessionPath === row.sessionPath &&
-				current.kind === row.kind && canonical(current.context) === canonical(row.context), "native_peer_changed");
+				current.kind === row.kind && current.attachments === attachments &&
+				canonical(current.context) === canonical(row.context), "native_peer_changed");
 			sessionId = current.sessionId;
 		}
 		const state = object(await rpc(client, "get_state", { sessionId }), "native_state_invalid");
@@ -269,13 +271,21 @@ export async function executeCutover(
 		requireFact(stable.owner === id && stable.ledger.sha256 === cutoff, "cutover_input_changed");
 		journal("preserved", { sessionIds: before.map((value) => value.row.durableSessionId) });
 		releaseAttempted = true;
-		await admission(config, { operation: "release", id, cutoff });
+		await admission(config, { operation: "release", id, cutoff, retainedPaths: before.map((saved) => saved.row.sessionPath) });
 		// Bind all interactive peers through their normal owning gateway, not a new identity.
 		for (const saved of before.filter((value) => value.row.kind === "interactive")) {
 			const response = await fetch(new URL(`/api/commands?conv=${encodeURIComponent(saved.row.context.zgw_conv ?? "")}`, config.gateway),
 				{ signal: AbortSignal.timeout(15_000) });
 			requireFact(response.ok, "gateway_peer_rebind_failed");
 		}
+		// HTTP success is not preservation. Require both the controller's retained
+		// attachment and the owning gateway, and compare the actual final state.
+		await preserve(config, client, before, false, 2);
+		requireFact(protectedHashes(config) === protectedBefore, "protected_files_changed");
+		const released = await admission(config);
+		requireFact(released.owner === null && released.ledger.sha256 === cutoff, "cutover_input_changed",
+			{ expected: cutoff, actual: released.ledger, owner: released.owner });
+		journal("gateway-preserved");
 		journal("verified");
 		return { status: "verified", cutoff, sessionIds: before.map((value) => value.row.durableSessionId) };
 	} catch (error) {
