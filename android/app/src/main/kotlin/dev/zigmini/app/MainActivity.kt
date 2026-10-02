@@ -82,6 +82,7 @@ class MainActivity : ComponentActivity() {
             setInboxOpen = model::setInboxOpen,
             submitDecision = model::submitDecision,
             confirmLatest = model::confirmLatest,
+            retryDecisionDetail = model::retryDecisionDetail,
             loadMoreDecisions = model::loadMoreDecisions,
             reloadDecisions = model::reloadDecisions,
             openOriginal = model::openOriginal,
