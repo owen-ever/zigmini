@@ -1,0 +1,61 @@
+# 미해결 과제
+
+운영 중 확인됐지만 아직 해결하지 않은 문제를 적습니다. 해결하면 해당 항목에 해결 커밋을 적고 지웁니다.
+
+## Opus(Claude Agent SDK) 모델을 쓸 때 main 세션 압축
+
+**상태:** 미해결. 2026-10-03 장애 이후 main은 `chatgpt-subscription/gpt-6-astra`로 운영 중입니다. Opus 등 `anthropic-subscription` 모델로 다시 바꾸기 전에 해결해야 합니다.
+
+### 증상
+
+- OMO가 재시작된 뒤(런타임 교체, 브리지 재시작 등) main의 다음 요청이 `Prompt is too long`으로 실패합니다.
+- 이어서 모든 요청이 "컨텍스트 압축 실패: Context overflow recovery failed"로 끝나고, 작업 결과 알림(`send_custom_message`)도 실패합니다. main이 아무 답도 못 하는 상태가 됩니다.
+- 2026-09-27과 2026-10-03(02:08 KST 런타임 교체 직후, 약 142만 토큰 > 한도 100만) 두 번 발생했습니다.
+
+### 원인
+
+- `anthropic-subscription` 모델은 Claude Agent SDK의 상주 세션으로 돕니다. senpi는 이 경로에서 자동 압축을 하지 않습니다(`core/extensions/builtin/compaction/lane-policy.js`, 거부 사유 `external-owner`).
+- SDK는 자기 상주 세션 안에서만 압축하고, 그 경계가 senpi 기록으로 넘어오지 않는 경우가 있습니다(10/03 main에는 `claude-sdk-oauth-compact` 기록 0개).
+- 그래서 senpi 쪽 main 기록은 계속 커집니다(10/03 당시 세션 파일 35MB).
+- OMO가 재시작되면 SDK 상주 세션이 사라집니다. senpi가 쌓인 기록 전체를 요청 하나로 묶어 보내고(`~/.omo/agent/logs/session.log`의 `claude_sdk_oauth_session_continuity kind=flatten`), 이 요청이 한도를 넘습니다.
+- overflow 복구용 자동 압축도 `external-owner`로 거부돼 빠져나올 수 없습니다(`~/.omo/agent/logs/compaction.log`).
+
+### 함께 확인된 문제
+
+- 컨텍스트가 큰 상태에서 더 작은 모델로 바꾸면, senpi는 전환을 "압축 후 적용"으로 미뤄 둡니다(`AgentSession._setModel`, `_projectSwitchDeferral`).
+- 그런데 `host/omo-bridge/model-control.ts`의 `zgw.set_model`은 이 경우에도 성공을 돌려줍니다. 그래서 `PUT /api/model`은 성공처럼 보이지만 모델은 바뀌지 않습니다.
+- 모델을 바꾼 뒤에는 `get_state`로 실제 모델을 다시 읽어야 합니다.
+
+### 당시 복구 방법
+
+1. 지금 컨텍스트를 담을 수 있는 큰 GPT 모델로 바꿉니다. `PUT /api/model`로 `gpt-6-luna`(92만)를 지정했고, 이 경우는 전환이 미뤄지지 않습니다.
+2. main 세션에 RPC `compact`를 보냅니다. 수동 압축은 어느 모델 경로에서든 senpi가 직접 합니다. 10/03에는 91초 걸렸고 551,692 토큰이 20,922 토큰으로 줄었습니다.
+3. 원래 쓰려던 모델(`gpt-6-astra`)로 바꾸고 `GET /api/model`로 확인합니다.
+
+### omo 최신판(5.1.10, senpi 2026.10.1-3)의 처리 방식
+
+omo 최신판은 이 문제를 아래와 같이 다룹니다(`anthropic-subscription/cold-seed-budget.js`, `compaction/lane-policy.js`). 운영 런타임(5.0.1-task7)에는 없습니다.
+
+1. **보내기 전 예산 검사:** flatten·bootstrap처럼 기록 전체를 다시 보내는 요청은 보내기 전에 크기를 어림잡습니다(UTF-8 바이트/4). 모델 한도를 넘으면 SDK로 보내지 않고 "The conversation is too long to resend … Compacting it and retrying" 오류로 바로 멈춥니다. 이 어림값은 이전에 거절됐을 때 제공자가 알려준 실제 토큰 수로 보정합니다.
+2. **실패 표시:** 한도를 넘어 실패한 턴에는 `claude_sdk_oauth_cold_seed_overflow` 표시를 남깁니다. 표시는 세션 기록에 저장되므로 OMO가 재시작돼도 복구할 수 있습니다.
+3. **복구 압축은 senpi가 맡음:** 마지막 압축 이후 마지막 응답이 이 표시를 달고 있으면, SDK 경로에서도 overflow 복구 압축을 senpi가 직접 하고 다시 보냅니다. 평소 상주 세션의 자동 압축은 여전히 SDK가 맡습니다.
+4. **수동 압축:** 어느 경로에서든 senpi가 직접 합니다. 5.0.1도 같습니다.
+
+코드로만 확인했고 실제 SDK로 시험하지는 않았습니다. 5.1.10을 운영에 쓰려면 task7과 shared-auth 변경을 옮겨야 합니다(검수 보고서: dev 기준 worktree의 `.omo/evidence/omo-5.1.10-check/REPORT.md`).
+
+### 게이트웨이에서 같은 효과를 내는 방법
+
+omo가 쓰는 원리는 두 가지입니다. 하나는 "flatten이 넘치면 senpi가 압축한다", 다른 하나는 "수동 압축은 언제나 senpi가 한다"입니다. 게이트웨이는 RPC `compact`(수동 압축)와 `get_state`의 `contextUsage`만으로 지금 런타임에서도 같은 효과를 낼 수 있습니다.
+
+- **미리 줄이기(권장):** main이 `anthropic-subscription`일 때는 senpi 자동 압축이 꺼져 있습니다. 그러므로 main이 쉬고 있을 때 `contextUsage.tokens`가 기준(예: 모델 컨텍스트의 50%)을 넘으면 게이트웨이가 RPC `compact`를 보냅니다. senpi 기록이 항상 한도 안에 있으면 OMO가 재시작돼 flatten이 일어나도 넘치지 않습니다. 기존 5분 주기 세션 점검 자리에 붙이면 됩니다.
+- **OMO 재시작 전 압축:** 런타임 교체·브리지 재시작 절차에, SDK 경로를 쓰는 세션을 먼저 `compact`하는 단계를 넣습니다.
+- **넘친 뒤 복구(omo 1~3단계의 게이트웨이판):** main 요청이 `Prompt is too long` 또는 `Context overflow recovery failed`로 끝나면, 게이트웨이가 `compact`를 한 번 보내고 결과를 사용자에게 알립니다. 다시 보낼지는 연속성 보호 정책(자동 재전송 없음)에 맞춰 사용자가 정합니다.
+- **주의:** SDK 경로에서 수동 압축을 하면 요약도 그 모델로 만듭니다. 요약할 기록이 한도보다 크면 실패할 수 있습니다. 미리 줄이기를 우선하고, 이미 너무 커졌다면 10/03처럼 큰 컨텍스트 GPT 모델로 잠시 바꿔 압축합니다. 압축 설정에 `model`을 지정해 두면 요약 모델을 고정할 수도 있습니다.
+
+### 해결 후보 (결정 필요)
+
+- **senpi 압축 설정에 `model` 지정:** `lane-policy.js`가 공식으로 열어 둔 방법입니다. 지정하면 SDK 경로에서도 senpi가 직접 압축합니다. 게이트웨이 OMO의 agent 디렉터리가 지금 `~/.omo/agent`(사용자 CLI와 공유)라서, 게이트웨이 전용 agent 디렉터리를 쓰거나 CLI 영향까지 감안해 정해야 합니다.
+- **`anthropic-subscription` `resumeMode: "off"`:** senpi가 매 요청을 직접 만들고 압축도 senpi가 맡습니다. SDK 상주 세션의 캐시 이점은 잃습니다.
+- **게이트웨이 쪽 보호 장치:** 위 "게이트웨이에서 같은 효과를 내는 방법"입니다. 런타임을 바꾸지 않고 바로 할 수 있습니다.
+- **omo 5.1.10 이상 도입:** 넘친 뒤 복구를 senpi가 자체로 합니다. task7·shared-auth 이식이 먼저 필요합니다.
+- **`zgw.set_model` 보완:** 전환이 미뤄졌으면 성공 대신 미뤄졌다고 알리도록 고칩니다.

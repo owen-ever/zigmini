@@ -2,7 +2,7 @@ import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, 
 import type { DecisionService } from "./decisions.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { type OmoClient, OmoCommandError, type OmoEvent, type OmoStatus } from "./omo/client.ts";
-import { type ActionAnswerData, type ConversationInfo, type Envelope, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
+import { type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
 import { readFileSync, statSync } from "node:fs";
 import { mediaFile } from "./media.ts";
 import type { Decision, DecisionSubmission, LedgerEntry, LedgerEntryInput, LedgerState, MainInput, MainInputSource, Store, StoredEvent } from "./store.ts";
@@ -221,6 +221,12 @@ export class Hub {
 	private admissions = 0;
 	private decisions: DecisionService | null = null;
 	private maintenanceId: string | null = null;
+	private activityRevision = 0;
+	private readonly activityProjection = new Map<string, ConversationActivity>();
+	private readonly publishedActivityRevision = new Map<string, number>();
+	private activityRecovering = true;
+	private activityRecoveryGeneration = 0;
+	private activityRecoveryFailedGeneration: number | null = null;
 
 	constructor(
 		private readonly store: Store,
@@ -315,6 +321,11 @@ export class Hub {
 		if (this.decisions) this.decisions.reconcileNativePermissions(owner);
 	}
 
+	/** The main ledger after a fresh incremental read against `sessionId`; null when that read was discarded or timed out. */
+	mainLedger(convId: string, sessionId: string): Promise<LedgerState | null> {
+		return this.currentLedger(convId, sessionId, this.generation, 30_000);
+	}
+
 	/** An explicit positive ownership test; unknown and retired worker handles are not main sessions. */
 	ownsSession(sessionId: string | undefined): boolean {
 		return this.omoStatus === "ready" && sessionId !== undefined && this.sessionToConv.has(sessionId);
@@ -327,6 +338,54 @@ export class Hub {
 			if (this.store.listWorks(conv.id).some((work) => work.status === "running")) return true;
 		}
 		return false;
+	}
+
+	activity(conv: string): ConversationActivity {
+		const runtime = this.rt(conv);
+		const works = this.store.listWorks(conv);
+		const main = runtime.running;
+		const runningWorks = works.filter((work) => work.status === "running").length;
+		const state = this.omoStatus !== "ready" || this.maintenanceId !== null || this.activityRecovering ||
+			(this.hasUnfinishedTurn(conv) && runtime.sessionId === null)
+			? "unknown"
+			: main || runningWorks > 0
+				? "busy"
+				: works.some((work) => work.status === "unknown")
+					? "unknown"
+					: "idle";
+		const current = this.activityProjection.get(conv);
+		if (current && current.main === main && current.works === runningWorks && current.state === state) return current;
+		if (this.activityRevision >= Number.MAX_SAFE_INTEGER) throw new Error("activity_revision_exhausted");
+		const activity: ConversationActivity = { main, works: runningWorks, state, rev: ++this.activityRevision };
+		this.activityProjection.set(conv, activity);
+		return activity;
+	}
+
+	publishActivity(conv: string): void {
+		const activity = this.activity(conv);
+		if (this.publishedActivityRevision.get(conv) === activity.rev) return;
+		this.publishedActivityRevision.set(conv, activity.rev);
+		this.emit(conv, "activity.updated", activity, false);
+	}
+
+	beginActivityRecovery(): number {
+		this.activityRecovering = true;
+		const generation = ++this.activityRecoveryGeneration;
+		this.activityRecoveryFailedGeneration = null;
+		this.publishAllActivities();
+		return generation;
+	}
+
+	finishActivityRecovery(generation: number): boolean {
+		if (generation !== this.activityRecoveryGeneration || this.activityRecoveryFailedGeneration === generation ||
+			this.omoStatus !== "ready") return false;
+		this.activityRecovering = false;
+		this.publishAllActivities();
+		return true;
+	}
+
+	private publishAllActivities(): void {
+		for (const conv of this.store.listConversations()) this.publishActivity(conv.id);
 	}
 
 	maintenanceOwner(): string | null {
@@ -358,6 +417,7 @@ export class Hub {
 		if (blocked) throw new MaintenanceError(blocked);
 		this.maintenanceId = id;
 		this.store.setSetting("maintenance.owner", id);
+		this.beginActivityRecovery();
 	}
 
 	private maintenanceBlocker(): string | null {
@@ -382,6 +442,7 @@ export class Hub {
 		if (blocked) return blocked;
 		this.maintenanceId = id;
 		this.store.setSetting("maintenance.owner", id);
+		this.beginActivityRecovery();
 		return null;
 	}
 
@@ -389,6 +450,7 @@ export class Hub {
 		if (this.maintenanceId !== id) throw new MaintenanceError("maintenance_owner_mismatch");
 		this.store.setSetting("maintenance.owner", "");
 		this.maintenanceId = null;
+		this.publishAllActivities();
 	}
 
 	async checkMaintenance(signal: AbortSignal): Promise<string | null> {
@@ -424,6 +486,7 @@ export class Hub {
 	snapshot(): Record<string, unknown> {
 		return {
 			conversations: this.store.listConversations(),
+			activity: Object.fromEntries(this.store.listConversations().map((conv) => [conv.id, this.activity(conv.id)])),
 			approvals: [...this.dialogs.list(), ...this.questions.values()],
 			sessionTransitions: [...this.runtime]
 				.filter(([, runtime]) => runtime.rotating)
@@ -439,7 +502,17 @@ export class Hub {
 	 */
 	history(conv: string, query: HistoryQuery = {}): HistoryPage {
 		const limit = Math.min(Math.max(Math.trunc(query.limit ?? HISTORY_PAGE), 1), HISTORY_MAX_PAGE);
-		const toEnvelope = (e: StoredEvent): Envelope => ({ v: PROTOCOL_VERSION, id: `h${e.seq}`, ts: e.ts, conv: e.conv, type: e.type, data: e.data, seq: e.seq });
+		const toEnvelope = (e: StoredEvent): Envelope => {
+			const action = e.data;
+			if (e.type !== "action.request" || typeof action !== "object" || action === null || Array.isArray(action) ||
+				!("actionId" in action) || typeof action.actionId !== "string" || "decisionId" in action) {
+				return { v: PROTOCOL_VERSION, id: `h${e.seq}`, ts: e.ts, conv: e.conv, type: e.type, data: e.data, seq: e.seq };
+			}
+			const scope = "scope" in action && typeof action.scope === "string" ? action.scope : this.conversationScope(e.conv);
+			const decision = this.store.getDecisionByAlias(scope, action.actionId);
+			const data = decision?.ownerConv === e.conv ? { ...action, decisionId: decision.id } : e.data;
+			return { v: PROTOCOL_VERSION, id: `h${e.seq}`, ts: e.ts, conv: e.conv, type: e.type, data, seq: e.seq };
+		};
 		if (query.after !== undefined) {
 			const missed = this.store.eventsAfter(conv, query.after, HISTORY_MAX_RESUME + 1);
 			if (missed.length <= HISTORY_MAX_RESUME) return { mode: "after", events: missed.map(toEnvelope), hasMore: null };
@@ -468,7 +541,7 @@ export class Hub {
 		};
 	}
 
-	/** Switches every open session now and remembers the choice for sessions opened later (manual replacement, restart). */
+	/** Switches every open conversation now and remembers the choice for freshly hosted sessions. */
 	async setModel(provider: string, modelId: string): Promise<ModelInfo> {
 		const release = this.reserveAdmission();
 		if (!release) throw new Error("session_rotating");
@@ -501,11 +574,13 @@ export class Hub {
 
 	createConversation(title: string): ConversationInfo {
 		const conv = this.store.createConversation(this.nextId("c"), title.trim() || "새 대화");
+		this.activity(conv.id);
 		this.emit("*", "conversation.created", conv);
 		return conv;
 	}
 
-	onOmoStatus(status: OmoStatus, detail?: string): Promise<void> {
+	onOmoStatus(status: OmoStatus, detail?: string): Promise<number> {
+		const activityRecovery = this.beginActivityRecovery();
 		this.omoStatus = status;
 		// A connection change is an observation too: a ledger read issued before it is never shared after it.
 		this.eventCount += 1;
@@ -532,8 +607,11 @@ export class Hub {
 				}
 			}
 		}
+		this.publishAllActivities();
 		this.emit("*", "omo.status", { status, detail: detail ?? null }, false);
-		return status === "ready" && !this.maintenanceId ? this.recover() : Promise.resolve();
+		return status === "ready" && !this.maintenanceId
+			? this.recover().then(() => activityRecovery)
+			: Promise.resolve(activityRecovery);
 	}
 
 	/**
@@ -544,6 +622,7 @@ export class Hub {
 	async recover(): Promise<void> {
 		if (this.maintenanceId) return;
 		const generation = this.generation;
+		const activityRecovery = this.activityRecoveryGeneration;
 		const conversations = this.store.listConversations().sort((a, b) => Number(b.id === "main") - Number(a.id === "main"));
 		for (const conv of conversations) {
 			if (this.omoStatus !== "ready" || generation !== this.generation) return;
@@ -561,6 +640,10 @@ export class Hub {
 				// Opening main comes first. A notification ACK or worker reconciliation cannot hold readiness.
 				void this.notifyWorkUpdates(conv.id);
 			} catch (error) {
+				if (generation === this.generation && activityRecovery === this.activityRecoveryGeneration) {
+					this.activityRecoveryFailedGeneration = activityRecovery;
+					this.publishAllActivities();
+				}
 				this.emit(conv.id, "error", { message: `이전 작업 복구 실패: ${errorMessage(error)}` });
 			}
 		}
@@ -1222,6 +1305,7 @@ export class Hub {
 			case "agent_start":
 				rt.run++;
 				rt.running = true;
+				this.publishActivity(conv);
 				this.startMainTurn(conv);
 				return;
 			case "message_start": {
@@ -1334,6 +1418,7 @@ export class Hub {
 			}
 			case "agent_settled": {
 				rt.running = false;
+				this.publishActivity(conv);
 				this.unwatchConversation(conv);
 				this.dialogs.cancelScope(owner.scope, "작업이 끝났습니다.");
 				if (this.decisions) {
@@ -1353,6 +1438,7 @@ export class Hub {
 				rt.sessionId = null;
 				rt.durableId = null;
 				rt.running = false;
+				this.publishActivity(conv);
 				rt.run++;
 				rt.wake?.release?.();
 				rt.wake = null;
@@ -1412,7 +1498,7 @@ export class Hub {
 			},
 			(resolution) => this.onDialogResolved(owner, requestId, resolution),
 		);
-		this.decisions?.observe(owner, {
+		const decision = this.decisions?.observe(owner, {
 			actionId: request.actionId, sourceRequestId: requestId, method: request.method,
 			permission: request.permission,
 			...(typeof event.required === "boolean" ? { required: event.required } : {}),
@@ -1420,7 +1506,7 @@ export class Hub {
 				...(event.nativePermission ? { nativePermission: event.nativePermission } : {}) },
 			deadlineAt: typeof event.timeout === "number" ? Date.now() + event.timeout : request.deadlineAt,
 		});
-		this.emit(owner.conv, "action.request", request);
+		this.emit(owner.conv, "action.request", decision ? { ...request, decisionId: decision.id } : request);
 	}
 
 	private onDialogResolved(owner: ScopedUiOwner, sourceRequestId: string, resolution: DialogResolution): void {
@@ -1458,7 +1544,7 @@ export class Hub {
 			deadlineAt: frame.deadlineAtMs ?? now,
 		};
 		this.questions.set(actionId, card);
-		this.decisions?.observe(owner, {
+		const decision = this.decisions?.observe(owner, {
 			actionId, sourceRequestId: frame.id, method: "question", permission: false,
 			payload: { title: card.title, detail: card.detail, options: [], questions: frame.questions,
 				...(frame.toolCallId ? { toolCallId: frame.toolCallId } : {}) },
@@ -1466,7 +1552,9 @@ export class Hub {
 		});
 		const open = this.openQuestionCards(owner.conv, owner.scope);
 		if (open.has(frame.id)) this.legacyQuestionHistoryAliases.set(actionId, frame.id);
-		if (!open.has(actionId) && !open.has(frame.id)) this.emit(owner.conv, "action.request", card);
+		if (!open.has(actionId) && !open.has(frame.id)) {
+			this.emit(owner.conv, "action.request", decision ? { ...card, decisionId: decision.id } : card);
+		}
 	}
 
 	private answerQuestion(card: QuestionCard, data: ActionAnswerData): boolean {
@@ -1594,7 +1682,10 @@ export class Hub {
 		if (!turn) return;
 		const { sessionId, streaming } = await this.ensureSession(conv);
 		const rt = this.rt(conv.id);
-		if (streaming) rt.running = true;
+		if (streaming) {
+			rt.running = true;
+			this.publishActivity(conv.id);
+		}
 		const ledger = await this.currentLedger(conv.id, sessionId, generation);
 		if (generation !== this.generation || this.omoStatus !== "ready" || rt.sessionId !== sessionId) return;
 		if (!ledger) throw new Error("session_history_unavailable");
@@ -1928,12 +2019,12 @@ export class Hub {
 			.then(async (data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
 				if (preserveControls && data.attached !== true) throw new MaintenanceError("cutover_peer_not_retained");
-				if (!preserveControls && data.state?.autoCompactionEnabled !== true) {
+				if (!preserveControls && data.attached !== true && data.state?.autoCompactionEnabled !== true) {
 					await this.requireOmo().command("set_auto_compaction", { sessionId: data.sessionId, enabled: true });
 				}
 				const saved = this.savedModel();
-				if (saved && !preserveControls) {
-					// omo opens a session on its own default model; put it on the one chosen in web/app before any prompt.
+				if (saved && !preserveControls && data.attached !== true) {
+					// Initialize cold sessions from the gateway default; retained sessions own their controls.
 					await this.requireOmo()
 						.command("extension_request", { sessionId: data.sessionId, name: "zgw.set_model", data: saved })
 						.catch((error) => {
@@ -1955,6 +2046,7 @@ export class Hub {
 				const owner = { conv: conv.id, scope: this.conversationScope(conv.id), sessionId: data.sessionId, sessionPath };
 				if (!this.bindScopedUiOwner(owner)) throw new Error("omo_owner_not_ready");
 				this.syncScopedQuestions(owner, data.state?.pendingQuestions ?? []);
+				this.publishActivity(conv.id);
 				return { sessionId: data.sessionId, streaming: data.state?.isStreaming === true };
 			})
 			.finally(() => {

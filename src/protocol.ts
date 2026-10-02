@@ -27,6 +27,13 @@ export interface ConversationInfo {
 	createdAt: string;
 }
 
+export interface ConversationActivity {
+	main: boolean;
+	works: number;
+	state: "busy" | "idle" | "unknown";
+	rev: number;
+}
+
 export interface ActionAnswerData {
 	actionId: string;
 	expectedRevision?: number;

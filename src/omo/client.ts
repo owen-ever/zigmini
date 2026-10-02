@@ -31,6 +31,9 @@ export class OmoCommandError extends Error {
 
 type Pending = { command: string; resolve: (data: unknown) => void; reject: (error: Error) => void };
 
+/** A link that stayed ready this long reconnects quickly again; one dropped sooner keeps backing off. */
+const STABLE_READY_MS = 10_000;
+
 export class OmoClient {
 	private ws: WebSocket | null = null;
 	private nextId = 1;
@@ -39,6 +42,7 @@ export class OmoClient {
 	private status: OmoStatus = "disconnected";
 	private stopped = false;
 	private retryMs = 1000;
+	private readyAt: number | null = null;
 	private retryTimer: ReturnType<typeof setTimeout> | undefined;
 
 	constructor(
@@ -112,7 +116,7 @@ export class OmoClient {
 				})
 				.then(() => {
 					if (this.ws !== ws || this.stopped) return;
-					this.retryMs = 1000;
+					this.readyAt = Date.now();
 					this.setStatus("ready", continuityLoss);
 				})
 				.catch((error: Error) => {
@@ -127,6 +131,8 @@ export class OmoClient {
 			this.pending.clear();
 			this.ws = null;
 			this.setStatus("disconnected", event.reason || undefined);
+			if (this.readyAt !== null && Date.now() - this.readyAt >= STABLE_READY_MS) this.retryMs = 1000;
+			this.readyAt = null;
 			if (!this.stopped) {
 				this.retryTimer = setTimeout(() => this.connect(), this.retryMs);
 				this.retryMs = Math.min(this.retryMs * 2, 30_000);
