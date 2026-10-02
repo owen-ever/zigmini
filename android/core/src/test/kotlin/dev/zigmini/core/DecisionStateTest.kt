@@ -68,7 +68,7 @@ class DecisionStateTest {
         assertEquals("work:w1::r1", d.copy(legacyActionId = null).originalActionId)
         assertNull(responseOf(d.answer))
         val card = d.asActionRequest()
-        assertEquals(listOf("a1", "question", "범위"), listOf(card.actionId, card.method, card.title))
+        assertEquals(listOf("d1", "a1", "question", "범위"), listOf(card.decisionId, card.actionId, card.method, card.title))
         assertEquals(1790739729374, card.deadlineAt)
         val question = card.questions.single()
         assertEquals(listOf("MVP", "전체"), question.options.map { it.label })
@@ -326,6 +326,87 @@ class DecisionStateTest {
         assertNotEquals("id-3", s.requestFor(latest, "answer", DecisionResponse.Value("B"), newId).submissionId)
         s = s.settle("d", DecisionAnswerResult.Gone("decision_not_found"))
         assertTrue(s.items.isEmpty())
+    }
+
+    @Test
+    fun detailCopiesStayCanonicalWithoutJoiningPagedMembership() {
+        val detail = decision("detail", 2, binding = "expired", allowed = listOf("resume"), legacy = "card-detail")
+        val card = detail.asActionRequest()
+        var state = InboxState().withPage(page(counters = DecisionCounters(pending = 7)), reset = true)
+            .bindDisplayedCards(listOf(card))
+
+        state = state.applyDetail(detail)
+        assertEquals(detail, state.details[detail.id])
+        assertFalse(detail.id in state.items)
+        assertEquals(DecisionCounters(pending = 7), state.counters)
+        assertEquals(CardGate.Elsewhere(DecisionKind.Resume), state.cardGate(card))
+
+        state = state.applyDetail(detail.copy(payload = payloadOf(listOf("same-revision-stale"))))
+        assertEquals(detail, state.details[detail.id])
+
+        val delivered = detail.copy(revision = 4, status = "delivered", allowedActions = emptyList())
+        state = state.applyUpdate(DecisionUpdate(delivered, DecisionCounters(pending = 6)))
+        state = state.applyDetail(detail.copy(payload = payloadOf(listOf("stale"))))
+        state = state.applyUpdate(DecisionUpdate(detail, DecisionCounters(pending = 99)))
+        assertEquals(delivered, state.details[detail.id])
+        assertFalse(detail.id in state.items)
+        assertEquals(DecisionCounters(pending = 6), state.counters)
+        assertEquals(CardGate.Elsewhere(DecisionKind.Terminal), state.cardGate(card))
+    }
+
+    @Test
+    fun pageResetPrunesOnlyUnreferencedDetailCopies() {
+        val mounted = decision("mounted", 2, legacy = "card-mounted")
+        val retrying = decision("retrying", 2)
+        val referenced = decision("referenced", 2)
+        val orphan = decision("orphan", 2)
+        val retry = DecisionAnswerRequest(2, "same-id", "resume", DecisionResponse.Value("A"))
+        var state = InboxState()
+            .applyDetail(mounted)
+            .applyDetail(retrying)
+            .applyDetail(referenced)
+            .applyDetail(orphan)
+            .begin(retrying, retrying.originalActionId, SubmitVia.Http)!!
+            .remember(retrying.id, retry)
+            .remember(referenced.id, retry.copy(submissionId = "lost-id"))
+            .settle(
+                referenced.id,
+                DecisionAnswerResult.Conflict(
+                    "decision_conflict",
+                    referenced.copy(revision = 3, payload = payloadOf(listOf("A", "C"))),
+                ),
+            )
+            .bindDisplayedCards(listOf(mounted.asActionRequest()))
+
+        state = state.snapshotRequested().withPage(page(counters = DecisionCounters(pending = 4)), reset = true)
+
+        assertEquals(setOf(mounted.id, retrying.id, referenced.id), state.details.keys)
+        assertEquals(retry, state.drafts[retrying.id]?.let {
+            DecisionAnswerRequest(it.revision, it.submissionId, it.mode, it.response)
+        })
+        assertTrue(referenced.id in state.references)
+        assertFalse(orphan.id in state.details)
+    }
+
+    @Test
+    fun uncertainRetryKeepsOriginalRequestAfterCanonicalRevisionAdvances() {
+        val original = decision("retry", 2, binding = "expired", allowed = listOf("resume"))
+        val first = DecisionAnswerRequest(2, "original-id", "resume", DecisionResponse.Value("A"))
+        var state = InboxState().applyDetail(original)
+            .begin(original, original.originalActionId, SubmitVia.Http)!!
+            .remember(original.id, first)
+            .settle(original.id, null)
+        state = state.applyUpdate(
+            DecisionUpdate(
+                original.copy(revision = 3, status = "needs_review", allowedActions = listOf("resume")),
+                DecisionCounters(needsReview = 1),
+            ),
+        )
+
+        assertEquals(
+            first,
+            state.requestFor(state.details.getValue(original.id), "resume", DecisionResponse.Value("A")) { "new-id" },
+        )
     }
 
     @Test
