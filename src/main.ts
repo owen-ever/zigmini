@@ -87,9 +87,10 @@ const omo = new OmoClient(config.omoUrl, omoToken, {
 		const mainReady = hub.onOmoStatus(s, d);
 		if (s !== "ready") void work.onStatus(s);
 		else void hub.admitWorkRequest(async () => {
-			await mainReady;
+			const activityRecovery = await mainReady;
 			if (generation !== connectionGeneration || omo.currentStatus !== "ready") return new Response(null, { status: 503 });
 			await work.onStatus(s);
+			if (generation === connectionGeneration && omo.currentStatus === "ready") hub.finishActivityRecovery(activityRecovery);
 			if (generation === connectionGeneration && omo.currentStatus === "ready") syncQuestionNotifications();
 			// Transport replay is separate from input admission: no pending UI can
 			// precede the acknowledged main/work owner reconciliation boundary.
@@ -105,11 +106,13 @@ const work = new WorkRouter(store, omo, {
 		hub.publishStored(event);
 	},
 	onUpdate(work) {
+		hub.publishActivity(work.ownerConv);
 		void hub.notifyWorkUpdates(work.ownerConv);
 	},
 	onDecisionsChanged() {
 		decisions.refresh();
 	},
+	mainLedger: (conv, sessionId) => hub.mainLedger(conv, sessionId),
 	onSettled(owner) {
 		decisions.settled(owner.scope);
 	},
@@ -146,10 +149,12 @@ const summarizer = new SpeechSummarizer(omo, {
 	models: parseSummaryModels(config.ttsSummaryModels),
 });
 const maintenance = new MaintenanceController(hub, config.omoUrl, omoToken, async () => {
+	const activityRecovery = hub.beginActivityRecovery();
 	await hub.admitWorkRequest(async () => {
 		await hub.recover();
 		if (omo.currentStatus === "ready") {
 			await work.onStatus("ready");
+			hub.finishActivityRecovery(activityRecovery);
 			syncQuestionNotifications();
 			await omo.resumeUi();
 		}
@@ -158,6 +163,7 @@ const maintenance = new MaintenanceController(hub, config.omoUrl, omoToken, asyn
 });
 
 const cutover = new CutoverController(hub, work, store, omoToken, async (retainedPaths) => {
+	const activityRecovery = hub.beginActivityRecovery();
 	if (retainedPaths.length) {
 		await hub.rebindRetained(retainedPaths);
 		await work.rebindRetained(retainedPaths);
@@ -165,6 +171,7 @@ const cutover = new CutoverController(hub, work, store, omoToken, async (retaine
 		await hub.recover();
 		await work.onStatus("ready");
 	}
+	hub.finishActivityRecovery(activityRecovery);
 	syncQuestionNotifications();
 	await omo.resumeUi();
 }, config.omoPermissionPreset);

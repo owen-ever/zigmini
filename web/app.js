@@ -8,6 +8,7 @@ import {
 	STATUS_LABELS, submitKey, BINDING_LABELS, waitReason,
 } from "./decisions.js";
 import { describeEvent } from "./devlog.js";
+import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
 import { commandInsertText, filterCommands, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 
@@ -21,6 +22,9 @@ const state = {
 	sessionTransitions: new Set(),
 	ws: null,
 };
+// Work activity the gateway reports per conversation (snapshot + activity.updated). It drives the avatar only;
+// state.running stays the sole input of #interrupt, and history pages never write here.
+const activity = createActivity();
 const HISTORY_PAGE = 100;
 // Loaded window of the current conversation's stored events (by seq), for resuming after a reconnect and paging back.
 let hist = { conv: null, oldest: null, newest: 0, hasMore: false, loading: false };
@@ -36,7 +40,11 @@ function out(node) {
 
 function renderInterrupt() {
 	$("interrupt").hidden = !state.running.has(state.current);
-	$("head-avatar").classList.toggle("busy", state.running.has(state.current));
+}
+
+function renderActivity() {
+	$("head-avatar").classList.toggle("busy", isBusy(activity, state.current));
+	renderOmo();
 }
 
 function renderSessionTransition() {
@@ -612,6 +620,7 @@ function selectConversation(id, resume = false) {
 	els.thread.textContent = conv?.threadId ? `thread ${conv.threadId}` : "";
 	renderConversations();
 	renderInterrupt();
+	renderActivity();
 	renderSessionTransition();
 	if (canResume) {
 		sendHistory({ conv: id, after: hist.newest });
@@ -720,7 +729,7 @@ function recountPending(approvals) {
 	for (const a of approvals) state.pendingByConv.set(a.conv, (state.pendingByConv.get(a.conv) ?? 0) + 1);
 }
 
-function onServerEvent(e) {
+function onServerEvent(e, generation) {
 	devLog("in", e);
 	if (e.seq && e.conv === state.current && hist.conv === e.conv && e.seq <= hist.newest) return;
 	switch (e.type) {
@@ -728,6 +737,7 @@ function onServerEvent(e) {
 			state.conversations = e.data.conversations;
 			recountPending(e.data.approvals);
 			state.sessionTransitions = new Set(e.data.sessionTransitions ?? []);
+			applyActivitySnapshot(activity, generation, e.data);
 			setOmo(e.data.omo);
 			void syncInbox({ reset: true });
 			selectConversation(state.conversations.some((c) => c.id === state.current) ? state.current : "main", true);
@@ -750,6 +760,9 @@ function onServerEvent(e) {
 			return;
 		case "omo.status":
 			setOmo(e.data.status);
+			return;
+		case "activity.updated":
+			if (applyActivityEvent(activity, generation, e.conv, e.data) && e.conv === state.current) renderActivity();
 			return;
 		case "session.transition":
 			if (e.data.active) state.sessionTransitions.add(e.conv);
@@ -971,11 +984,21 @@ ttsButton.onclick = () => {
 };
 renderTtsToggle();
 
+let omoStatus = null;
+
 function setOmo(status) {
-	els.omo.textContent = status === "ready" ? "omo 연결됨" : status === "connecting" ? "omo 연결 중" : "omo 끊김";
-	els.omo.classList.toggle("ok", status === "ready");
+	omoStatus = status;
+	renderOmo();
 	if (status === "ready") void loadModels();
 	else modelSelect.disabled = true;
+}
+
+function renderOmo() {
+	if (omoStatus === null) return;
+	const ready = omoStatus === "ready";
+	const checking = ready && state.ws?.readyState === WebSocket.OPEN && isUnknown(activity, state.current);
+	els.omo.textContent = checking ? "작업 상태 확인 중" : ready ? "omo 연결됨" : omoStatus === "connecting" ? "omo 연결 중" : "omo 끊김";
+	els.omo.classList.toggle("ok", ready);
 }
 
 // ---- omo model choice (GET/PUT /api/model; other clients follow via model.changed) ----
@@ -1035,23 +1058,33 @@ document.addEventListener("visibilitychange", () => sendWebPresence());
 window.addEventListener("pagehide", () => sendWebPresence(false));
 window.addEventListener("pageshow", () => sendWebPresence());
 
+/** Callbacks belong to the socket that registered them: once state.ws moves on, a late open/message/close changes nothing. */
 function connect() {
 	const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+	const generation = beginGeneration(activity);
 	state.ws = ws;
 	ws.onopen = () => {
+		if (ws !== state.ws) return;
 		historyRequests.length = 0;
 		els.conn.textContent = "게이트웨이 연결됨";
 		$("head-avatar").classList.add("live");
+		renderActivity();
 		inbox.online = true;
 		renderInboxOnline();
 		send({ type: "hello", data: { client: "web-dev", version: "0.1.0" } });
 		sendWebPresence();
 		resendPendingReportSpeech();
 	};
-	ws.onmessage = (m) => onServerEvent(JSON.parse(m.data));
+	ws.onmessage = (m) => {
+		if (ws !== state.ws) return;
+		onServerEvent(JSON.parse(m.data), generation);
+	};
 	ws.onclose = () => {
+		if (ws !== state.ws) return;
+		endGeneration(activity, generation);
 		els.conn.textContent = "재연결 대기";
 		$("head-avatar").classList.remove("live");
+		renderActivity();
 		state.sessionTransitions.clear();
 		renderSessionTransition();
 		inbox.online = false;
