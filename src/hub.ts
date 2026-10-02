@@ -497,7 +497,17 @@ export class Hub {
 	 */
 	history(conv: string, query: HistoryQuery = {}): HistoryPage {
 		const limit = Math.min(Math.max(Math.trunc(query.limit ?? HISTORY_PAGE), 1), HISTORY_MAX_PAGE);
-		const toEnvelope = (e: StoredEvent): Envelope => ({ v: PROTOCOL_VERSION, id: `h${e.seq}`, ts: e.ts, conv: e.conv, type: e.type, data: e.data, seq: e.seq });
+		const toEnvelope = (e: StoredEvent): Envelope => {
+			const action = e.data;
+			if (e.type !== "action.request" || typeof action !== "object" || action === null || Array.isArray(action) ||
+				!("actionId" in action) || typeof action.actionId !== "string" || "decisionId" in action) {
+				return { v: PROTOCOL_VERSION, id: `h${e.seq}`, ts: e.ts, conv: e.conv, type: e.type, data: e.data, seq: e.seq };
+			}
+			const scope = "scope" in action && typeof action.scope === "string" ? action.scope : this.conversationScope(e.conv);
+			const decision = this.store.getDecisionByAlias(scope, action.actionId);
+			const data = decision?.ownerConv === e.conv ? { ...action, decisionId: decision.id } : e.data;
+			return { v: PROTOCOL_VERSION, id: `h${e.seq}`, ts: e.ts, conv: e.conv, type: e.type, data, seq: e.seq };
+		};
 		if (query.after !== undefined) {
 			const missed = this.store.eventsAfter(conv, query.after, HISTORY_MAX_RESUME + 1);
 			if (missed.length <= HISTORY_MAX_RESUME) return { mode: "after", events: missed.map(toEnvelope), hasMore: null };
@@ -1483,7 +1493,7 @@ export class Hub {
 			},
 			(resolution) => this.onDialogResolved(owner, requestId, resolution),
 		);
-		this.decisions?.observe(owner, {
+		const decision = this.decisions?.observe(owner, {
 			actionId: request.actionId, sourceRequestId: requestId, method: request.method,
 			permission: request.permission,
 			...(typeof event.required === "boolean" ? { required: event.required } : {}),
@@ -1491,7 +1501,7 @@ export class Hub {
 				...(event.nativePermission ? { nativePermission: event.nativePermission } : {}) },
 			deadlineAt: typeof event.timeout === "number" ? Date.now() + event.timeout : request.deadlineAt,
 		});
-		this.emit(owner.conv, "action.request", request);
+		this.emit(owner.conv, "action.request", decision ? { ...request, decisionId: decision.id } : request);
 	}
 
 	private onDialogResolved(owner: ScopedUiOwner, sourceRequestId: string, resolution: DialogResolution): void {
@@ -1529,7 +1539,7 @@ export class Hub {
 			deadlineAt: frame.deadlineAtMs ?? now,
 		};
 		this.questions.set(actionId, card);
-		this.decisions?.observe(owner, {
+		const decision = this.decisions?.observe(owner, {
 			actionId, sourceRequestId: frame.id, method: "question", permission: false,
 			payload: { title: card.title, detail: card.detail, options: [], questions: frame.questions,
 				...(frame.toolCallId ? { toolCallId: frame.toolCallId } : {}) },
@@ -1537,7 +1547,9 @@ export class Hub {
 		});
 		const open = this.openQuestionCards(owner.conv, owner.scope);
 		if (open.has(frame.id)) this.legacyQuestionHistoryAliases.set(actionId, frame.id);
-		if (!open.has(actionId) && !open.has(frame.id)) this.emit(owner.conv, "action.request", card);
+		if (!open.has(actionId) && !open.has(frame.id)) {
+			this.emit(owner.conv, "action.request", decision ? { ...card, decisionId: decision.id } : card);
+		}
 	}
 
 	private answerQuestion(card: QuestionCard, data: ActionAnswerData): boolean {

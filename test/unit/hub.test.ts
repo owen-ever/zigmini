@@ -630,6 +630,40 @@ describe("Hub (native omo RPC)", () => {
 		expect(hub.answerAction({ actionId: "q-1", cancel: true })).toBe(false);
 	});
 
+	test("native dialog and question cards carry their observed durable decision identities", async () => {
+		const { hub, store, events } = setup();
+		const decisions = new DecisionService(store, {
+			liveBinding: (decision) => hub.decisionLiveBinding(decision),
+			sendLive: (decision) => hub.sendDecisionLive(decision),
+			dispatchMain: (input) => hub.dispatchDecisionMain(input),
+			dispatchWork: async () => { throw new Error("unexpected_work_dispatch"); },
+			reconcile: (decision) => hub.reconcileDecisionMain(decision.ownerConv),
+		}, () => {}, { onHistory: (event) => hub.publishStored(event) });
+		hub.attachDecisions(decisions);
+		try {
+			// Given a current native owner with durable decision observation enabled.
+			await hub.commands("main");
+
+			// When a generic dialog and a grouped question are emitted.
+			hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", id: "confirm-id", method: "confirm", title: "Continue?" });
+			hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-1", id: "question-id", method: "question", questions: [QUESTION] });
+
+			// Then each card carries the exact decision created from its scoped action alias.
+			const cards = events.filter((event) => event.type === "action.request");
+			for (const sourceRequestId of ["confirm-id", "question-id"]) {
+				const actionId = scopedActionId("conv:main", sourceRequestId);
+				const decision = store.getDecisionByAlias("conv:main", actionId);
+				if (!decision) throw new Error(`decision_missing:${sourceRequestId}`);
+				expect(cards.find((event) => (event.data as { actionId?: string }).actionId === actionId)?.data)
+					.toMatchObject({ actionId, decisionId: decision.id });
+			}
+		} finally {
+			decisions.stop();
+			hub.onOmoStatus("disconnected");
+			store.close();
+		}
+	});
+
 	test("main and worker questions displayed in one conversation keep independent identities and answer routes", async () => {
 		const { hub, omo, events } = setup();
 		await hub.sendText("main", "q", src, "owner");

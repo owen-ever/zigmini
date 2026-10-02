@@ -74,3 +74,77 @@ test("stored live events carry their seq so a client can resume after them; delt
 	expect(user?.seq).toBe(4);
 	expect(broadcast.find((e) => e.type === "conversation.created")?.seq).toBeUndefined();
 });
+
+test("decision identity enriches legacy action cards in latest, before, and after history without changing storage", () => {
+	const { hub, store } = hubWith(0);
+	const actionId = "legacy-action";
+	const decision = store.createDecision({
+		ownerConv: "main",
+		scope: "conv:main",
+		sourceSessionPath: "/sessions/main.jsonl",
+		sourceRequestId: "request-1",
+		legacyActionId: actionId,
+		method: "confirm",
+		payload: { title: "Continue?" },
+		bindingState: "live",
+		deadlineAt: null,
+	});
+	const stored = store.appendEvent("main", "action.request", {
+		actionId,
+		method: "confirm",
+		title: "Continue?",
+	});
+	store.appendEvent("main", "notice", { message: "after" });
+	const before = JSON.stringify(store.eventsAfter("main", 0));
+
+	const modes = [
+		hub.history("main"),
+		hub.history("main", { before: stored.seq + 1 }),
+		hub.history("main", { after: stored.seq - 1 }),
+	];
+
+	for (const page of modes) {
+		const card = page.events.find((event) => event.seq === stored.seq);
+		expect(card).toMatchObject({
+			id: `h${stored.seq}`,
+			seq: stored.seq,
+			ts: stored.ts,
+			conv: stored.conv,
+			type: stored.type,
+			data: { actionId, method: "confirm", title: "Continue?", decisionId: decision.id },
+		});
+	}
+	expect(JSON.stringify(store.eventsAfter("main", 0))).toBe(before);
+});
+
+test("decision history keeps explicit identities and safely preserves missing, foreign-owner, and malformed action data", () => {
+	const { hub, store } = hubWith(0);
+	const explicit = store.appendEvent("main", "action.request", {
+		actionId: "report-card",
+		decisionId: "already-present",
+		scope: "conv:main",
+	});
+	const missing = store.appendEvent("main", "action.request", { actionId: "missing", scope: "conv:main" });
+	store.createDecision({
+		ownerConv: "other",
+		scope: "conv:other",
+		sourceSessionPath: "/sessions/other.jsonl",
+		sourceRequestId: "request-other",
+		legacyActionId: "shared-label",
+		method: "confirm",
+		payload: { title: "Other" },
+		bindingState: "live",
+		deadlineAt: null,
+	});
+	const foreign = store.appendEvent("main", "action.request", { actionId: "shared-label", scope: "conv:other" });
+	const malformed = store.appendEvent("main", "action.request", "not-an-object");
+	const before = JSON.stringify(store.eventsAfter("main", 0));
+
+	const events = hub.history("main").events;
+
+	expect(events.find((event) => event.seq === explicit.seq)?.data).toEqual(explicit.data);
+	expect(events.find((event) => event.seq === missing.seq)?.data).toEqual(missing.data);
+	expect(events.find((event) => event.seq === foreign.seq)?.data).toEqual(foreign.data);
+	expect(events.find((event) => event.seq === malformed.seq)?.data).toEqual(malformed.data);
+	expect(JSON.stringify(store.eventsAfter("main", 0))).toBe(before);
+});
