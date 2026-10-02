@@ -1947,7 +1947,7 @@ export class Hub {
 		return count;
 	}
 
-	private openSession(conv: ConversationInfo) {
+	private openSession(conv: ConversationInfo, preserveControls = false) {
 		const storedPath = conv.threadId?.startsWith("/") ? conv.threadId : null;
 		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
@@ -1956,6 +1956,8 @@ export class Hub {
 			autoCompactionEnabled?: boolean; sessionId?: string;
 		} }>("open_session", {
 			sessionPath,
+			// Native ignores creation defaults when the session file already exists.
+			...(preserveControls ? {} : this.savedModel() ?? {}),
 			cwd: this.options.cwd,
 			permissionPreset: this.options.permissionPreset,
 			retain_on_disconnect: true,
@@ -2014,25 +2016,11 @@ export class Hub {
 		if (rt.sessionId) return { sessionId: rt.sessionId, streaming: rt.running };
 		if (rt.opening) return rt.opening;
 		const generation = this.generation;
-		const { sessionPath, opened } = this.openSession(conv);
+		const { sessionPath, opened } = this.openSession(conv, preserveControls);
 		const opening = opened
-			.then(async (data) => {
+			.then((data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
 				if (preserveControls && data.attached !== true) throw new MaintenanceError("cutover_peer_not_retained");
-				if (!preserveControls && data.attached !== true && data.state?.autoCompactionEnabled !== true) {
-					await this.requireOmo().command("set_auto_compaction", { sessionId: data.sessionId, enabled: true });
-				}
-				const saved = this.savedModel();
-				if (saved && !preserveControls && data.attached !== true) {
-					// Initialize cold sessions from the gateway default; retained sessions own their controls.
-					await this.requireOmo()
-						.command("extension_request", { sessionId: data.sessionId, name: "zgw.set_model", data: saved })
-						.catch((error) => {
-							console.error(`saved model not applied (${saved.provider}/${saved.modelId}): ${errorMessage(error)}`);
-							this.emit(conv.id, "notice", { kind: "model-unavailable", level: "warning", message: `선택한 모델(${saved.modelId})을 쓸 수 없어 omo 기본 모델로 진행합니다.` });
-						});
-				}
-				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
 				rt.sessionId = data.sessionId;
 				rt.durableId = typeof data.state?.sessionId === "string" ? data.state.sessionId : null;
 				rt.clientInputIdentity = data.state?.clientInputIdentity === true;
