@@ -26,7 +26,15 @@ export interface Harness {
 	omo: OmoClient;
 	events: OmoEvent[];
 	waitForEvent(label: string, pred: (e: OmoEvent) => boolean, timeoutMs?: number): Promise<OmoEvent>;
-	fakeModelRequests(): { count: number; tools: string[] }[];
+	fakeModelRequests(): {
+		at: number;
+		count: number;
+		roles: string[];
+		userMessages: string[];
+		customTypes: (string | null)[];
+		workUpdateNotificationIds: string[];
+		tools: string[];
+	}[];
 	processLog(): string;
 	stop(): Promise<void>;
 }
@@ -327,7 +335,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 				.trim()
 				.split("\n")
 				.filter(Boolean)
-				.map((l) => JSON.parse(l) as { count: number; tools: string[] });
+				.map((l) => JSON.parse(l) as ReturnType<Harness["fakeModelRequests"]>[number]);
 
 		return {
 			home,

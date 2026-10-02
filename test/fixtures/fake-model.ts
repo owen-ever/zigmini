@@ -3,7 +3,7 @@ import { appendFileSync } from "node:fs";
 const port = Number(process.env.FAKE_MODEL_PORT ?? 18994);
 const logPath = process.env.FAKE_MODEL_LOG;
 
-type ChatMessage = { role: string; content?: unknown; tool_call_id?: string };
+type ChatMessage = { role: string; content?: unknown; tool_call_id?: string; customType?: string };
 
 type Gate = {
 	entered: ReturnType<typeof Promise.withResolvers<void>>;
@@ -128,8 +128,22 @@ Bun.serve({
 		};
 		const messages = body.messages ?? [];
 		if (logPath) {
-			const tools = (body.tools ?? []).map((t) => t.function?.name);
-			appendFileSync(logPath, `${JSON.stringify({ at: Date.now(), count: messages.length, tools })}\n`);
+			const tools = (body.tools ?? []).flatMap((tool) => tool.function?.name ?? []);
+			const workUpdateNotificationIds = messages.flatMap((message) =>
+				messageText(message).split("\n").flatMap((line) => {
+					if (!line.startsWith('{"update_ids":')) return [];
+					const parsed = JSON.parse(line) as { notification_id?: unknown };
+					return typeof parsed.notification_id === "string" ? [parsed.notification_id] : [];
+				}));
+			appendFileSync(logPath, `${JSON.stringify({
+				at: Date.now(),
+				count: messages.length,
+				roles: messages.map((message) => message.role),
+				userMessages: messages.filter((message) => message.role === "user").map(messageText),
+				customTypes: messages.map((message) => message.customType ?? null),
+				workUpdateNotificationIds,
+				tools,
+			})}\n`);
 		}
 		const prefixes = [
 			"ZGW_TEST_WORK_START ", "ZGW_WORK_COMMAND ", "ZGW_TEST_MAIN_PING ",

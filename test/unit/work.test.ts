@@ -33,6 +33,7 @@ class FakeOmo {
 	readonly sessions = new Map<string, { sessionId: string; sessionPath: string; status: string; role?: string; conv?: string; workId?: string }>([["main", { sessionId: "main", sessionPath: main, status: "open", role: "main", conv: "main" }]]);
 	readonly entries = new Map<string, Record<string, unknown>[]>();
 	readonly queues = new Map<string, string[]>();
+	readonly models = new Map<string, unknown>();
 	openError: Error | null = null;
 	openGate: Promise<unknown> | null = null;
 	identityGate: Promise<void> | null = null;
@@ -44,9 +45,9 @@ class FakeOmo {
 	stateHook: (() => void) | null = null;
 	stateOverride: Record<string, unknown> | null = null;
 	modelError: Error | null = null;
-	modelGate: Promise<void> | null = null;
 	pendingQuestions: OmoEvent[] = [];
 	streaming = false;
+	persisted = false;
 	private serial = 0;
 	async command<T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> {
 		this.calls.push({ type, params });
@@ -65,8 +66,8 @@ class FakeOmo {
 			value = this.sessions.get(String(params.sessionId));
 		}
 		else if (type === "extension_request" && params.name === "zgw.set_model") {
-			if (this.modelGate) await this.modelGate;
 			if (this.modelError) throw this.modelError;
+			this.models.set(this.sessions.get(String(params.sessionId))?.sessionPath ?? "", params.data);
 		}
 		else if (type === "open_session") {
 			if (params.kind === "worker" && this.openError) throw this.openError;
@@ -74,8 +75,15 @@ class FakeOmo {
 			const existing = [...this.sessions.values()].find((s) => s.sessionPath === params.sessionPath);
 			const context = params.context as Record<string, string>;
 			const sessionId = existing?.sessionId ?? `worker-${++this.serial}`;
+			if (!existing && !this.persisted && params.provider && params.modelId) {
+				if (this.modelError) throw this.modelError;
+				this.models.set(String(params.sessionPath), { provider: params.provider, modelId: params.modelId });
+			}
 			this.sessions.set(sessionId, { sessionId, sessionPath: String(params.sessionPath), status: "open", role: context.zgw_role, workId: context.zgw_work, conv: context.zgw_conv });
-			value = { sessionId, attached: Boolean(existing), state: { pendingQuestions: this.pendingQuestions, isStreaming: this.streaming, autoCompactionEnabled: true } };
+			value = { sessionId, attached: Boolean(existing), state: {
+				sessionId: `durable-${sessionId}`,
+				pendingQuestions: this.pendingQuestions, isStreaming: this.streaming, autoCompactionEnabled: true,
+			} };
 		} else if (type === "get_entries") {
 			if (this.entriesGate) await this.entriesGate;
 			value = nativeEntries(this.entries.get(String(params.sessionId)) ?? [], params.since);
@@ -381,24 +389,28 @@ test("same-work transmission serializes only to ACK and reuses the fixed worker 
 	expect(h.omo.count("open_session")).toBe(1);
 	expect(h.omo.calls.find((c) => c.type === "open_session")?.params).toMatchObject({ sessionPath: work.sessionPath, kind: "worker", permissionPreset: "read-only", context: { zgw_role: "work", zgw_work: work.id } });
 	expect(h.omo.calls.filter((c) => c.type === "prompt").map((c) => JSON.parse(String(c.params.message).slice("ZGW_WORK_COMMAND ".length)).command_id)).toEqual([command.id, next.command.id]);
-	expect(h.omo.calls.some((c) => c.type === "extension_request" && c.params.name === "zgw.set_model")).toBe(true);
+	expect(h.omo.models.get(work.sessionPath)).toEqual({ provider: "fake", modelId: "chosen" });
 	expect(h.store.getWork(work.id)?.status).toBe("submitted"); // ACK is not execution or completion.
 });
 
-test("ordinary work recovery and subsequent dispatch do not reapply saved defaults to a retained session", async () => {
+test.each([false, true])("ordinary work recovery preserves controls after cold eviction=%s", async (evicted) => {
 	const h = setup();
 	h.store.setSetting("omo.model", JSON.stringify({ provider: "fake", modelId: "chosen" }));
 	const { work } = await h.start();
 	await h.router.dispatch(work.id);
-	const applied = () => h.omo.calls.filter((call) => call.type === "extension_request" && call.params.name === "zgw.set_model");
-	expect(applied()).toHaveLength(1);
+	expect(h.omo.models.get(work.sessionPath)).toEqual({ provider: "fake", modelId: "chosen" });
 	await h.router.onStatus("disconnected");
+	if (evicted) {
+		for (const [id, session] of h.omo.sessions) if (session.sessionPath === work.sessionPath) h.omo.sessions.delete(id);
+		h.omo.persisted = true;
+	}
 	h.store.setSetting("omo.model", JSON.stringify({ provider: "fake", modelId: "different-default" }));
 	await h.router.onStatus("ready");
 	await h.router.request(h.request("send", { work_id: work.id, instructions: "next" }));
 	await h.router.dispatch(work.id);
 	expect(h.omo.count("prompt")).toBe(2);
-	expect(applied()).toHaveLength(1);
+	expect(h.omo.models.get(work.sessionPath)).toEqual({ provider: "fake", modelId: "chosen" });
+	expect(h.omo.calls.filter((call) => call.type === "extension_request" && call.params.name === "zgw.set_model")).toEqual([]);
 });
 
 test("lost ACK is unknown, blocks later instructions, and late ACK changes only its original command", async () => {
@@ -684,41 +696,30 @@ test("release callbacks identify the exact invalidated handle and stale closes c
 });
 
 for (const lifecycle of ["session_closed", "session_parked"] as const) {
-	test(`${lifecycle} during model preparation discards the handle and UI, then recovers the same path without consuming the pending command`, async () => {
+	test(`${lifecycle} during native creation leaves rejected admission unbound and permits an explicit retry`, async () => {
 		const h = setup();
 		h.store.setSetting("omo.model", JSON.stringify({ provider: "fake", modelId: "selected" }));
 		const gate = Promise.withResolvers<void>();
-		h.omo.modelGate = gate.promise;
-		h.omo.pendingQuestions = [{
-			type: "extension_ui_request", id: "old-snapshot", method: "question", questions: [],
-		}];
-		const modelStarted = signal(h.omo.events, "command", () =>
-			h.omo.calls.some((call) => call.type === "extension_request" && call.params.name === "zgw.set_model"));
+		h.omo.openGate = gate.promise;
+		const opening = h.omo.wait("open_session");
 		let flight: Promise<void> | undefined;
 		try {
 			const { work, command } = await h.start();
 			flight = h.router.dispatch(work.id);
-			await modelStarted;
-			const modelCall = h.omo.calls.find((call) => call.type === "extension_request" && call.params.name === "zgw.set_model");
-			if (!modelCall || typeof modelCall.params.sessionId !== "string") throw new Error("missing_model_session");
-			const oldSessionId = modelCall.params.sessionId;
+			await opening;
 			const staleUi: OmoEvent = {
-				type: "extension_ui_request", sessionId: oldSessionId,
+				type: "extension_ui_request", sessionId: "rejected-native-handle",
 				id: "permission-before-invalidation", method: "select", options: ["Allow once", "Deny"],
 			};
-
 			expect(h.router.onEvent(staleUi)).toBe(false);
-			// An unrelated event must not create a tombstone for a future opening.
-			expect(h.router.onEvent({ type: lifecycle, sessionId: "worker-2", reason: "error" })).toBe(false);
-			h.omo.sessions.delete(oldSessionId);
-			expect(h.router.onEvent({ type: lifecycle, sessionId: oldSessionId, reason: "error" })).toBe(true);
-			expect(h.router.onEvent({ ...staleUi, id: "permission-after-invalidation" })).toBe(true);
+			expect(h.router.onEvent({ type: lifecycle, sessionId: staleUi.sessionId, reason: "error" })).toBe(false);
 			expect(h.bound).toEqual([]);
 			expect(h.ui).toEqual([]);
-			expect(h.unbound).toEqual([]);
 			expect(h.store.getWorkCommand(command.id)?.delivery).toBe("pending");
 
-			gate.resolve();
+			// Model preparation now belongs to native open_session, so failure
+			// is returned before any handle is acknowledged to the gateway.
+			gate.reject(new OmoCommandError("open_session", "session_closing"));
 			await flight;
 			expect(h.bound).toEqual([]);
 			expect(h.ui).toEqual([]);
@@ -726,22 +727,19 @@ for (const lifecycle of ["session_closed", "session_parked"] as const) {
 			expect(h.omo.sent).toEqual([]);
 			expect(h.omo.count("prompt")).toBe(0);
 			expect(h.store.getWorkCommand(command.id)).toMatchObject({
-				delivery: "pending", acceptedAt: null, error: "stale_open_session",
+				delivery: "pending", acceptedAt: null, error: "session_closing",
 			});
 			expect(h.store.getWork(work.id)?.status).toBe("submitted");
-			// The completed attempt no longer retains lifecycle tracking.
-			expect(h.router.onEvent({ type: lifecycle, sessionId: oldSessionId, reason: "error" })).toBe(false);
 
-			h.omo.modelGate = null;
-			h.omo.pendingQuestions = [];
+			h.omo.openGate = null;
 			await h.router.reconcile(work.id);
 			expect(h.omo.calls.filter((call) => call.type === "open_session").map((call) => call.params.sessionPath))
 				.toEqual([work.sessionPath, work.sessionPath]);
-			expect(h.omo.calls.filter((call) => call.type === "extension_request" && call.params.name === "zgw.set_model")).toHaveLength(2);
+			expect(h.omo.models.get(work.sessionPath)).toEqual({ provider: "fake", modelId: "selected" });
 			expect(h.bound).toHaveLength(1);
 			const recovered = h.bound[0]!.owner;
 			expect(recovered).toEqual({
-				conv: "main", scope: `work:${work.id}`, sessionId: "worker-2", sessionPath: work.sessionPath,
+				conv: "main", scope: `work:${work.id}`, sessionId: "worker-1", sessionPath: work.sessionPath,
 			});
 			expect(h.bound[0]?.pending).toEqual([]);
 			expect(h.ui).toEqual([]);
@@ -755,7 +753,7 @@ for (const lifecycle of ["session_closed", "session_parked"] as const) {
 			expect(h.store.getWorkCommand(command.id)?.delivery).toBe("accepted");
 			expect(h.omo.calls.filter((call) => call.type === "prompt").map((call) => call.params.sessionId))
 				.toEqual([recovered.sessionId]);
-			expect(h.router.onEvent({ type: lifecycle, sessionId: oldSessionId, reason: "error" })).toBe(false);
+			expect(h.router.onEvent({ type: lifecycle, sessionId: staleUi.sessionId, reason: "error" })).toBe(false);
 			expect(h.unbound).toEqual([]);
 			expect(h.errors).toEqual([]);
 		} finally {
@@ -765,7 +763,7 @@ for (const lifecycle of ["session_closed", "session_parked"] as const) {
 	});
 }
 
-test("a failed fresh-session default blocks prompting, but reattachment preserves the native session", async () => {
+test("a failed native creation default blocks prompting until a successful explicit retry", async () => {
 	const h = setup();
 	h.store.setSetting("omo.model", JSON.stringify({ provider: "fake", modelId: "selected" }));
 	h.omo.modelError = new Error("model unavailable");
@@ -774,8 +772,9 @@ test("a failed fresh-session default blocks prompting, but reattachment preserve
 	expect(h.store.getWorkCommand(command.id)?.delivery).toBe("pending");
 	expect(h.bound).toEqual([]);
 	expect(h.omo.count("prompt")).toBe(0);
+	h.omo.modelError = null;
 	await h.router.dispatch(work.id);
-	expect(h.omo.calls.filter((call) => call.type === "extension_request" && call.params.name === "zgw.set_model")).toHaveLength(1);
+	expect(h.omo.models.get(work.sessionPath)).toEqual({ provider: "fake", modelId: "selected" });
 	expect(h.bound).toHaveLength(1);
 	expect(h.store.getWorkCommand(command.id)?.delivery).toBe("accepted");
 	expect(h.omo.count("prompt")).toBe(1);
