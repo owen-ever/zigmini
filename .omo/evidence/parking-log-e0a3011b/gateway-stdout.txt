@@ -1,0 +1,20 @@
+zgw.native_lifecycle {"v":1,"gatewayId":"96859fc7-7bf1-4dd0-a420-431f9146ee2c","pid":62140,"connectionGeneration":1,"seq":1,"at":1790979273200,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zigmini-gateway listening on http://127.0.0.1:49649 and device-login LAN http://127.0.0.1:49650 (omo ws://127.0.0.1:49654)
+zgw.native_lifecycle {"v":1,"gatewayId":"96859fc7-7bf1-4dd0-a420-431f9146ee2c","pid":62140,"connectionGeneration":1,"seq":2,"at":1790979273205,"event":"ready","bridgeEpoch":"2f174b4f-3978-4e2e-9150-50025cd5c137","nativeInstanceId":"7a2ed003-3346-4a19-bc87-0da883411bd9","nativeGeneration":0}
+omo history read {"conv":"main","kind":"full","entries":11}
+omo history read {"conv":"main","kind":"since","entries":5}
+zgw.native_lifecycle {"v":1,"gatewayId":"ad91ee75-5e92-48dc-bc30-cd2352d97a88","pid":63222,"connectionGeneration":1,"seq":1,"at":1790979278734,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+zigmini-gateway listening on http://127.0.0.1:49649 and device-login LAN http://127.0.0.1:49650 (omo ws://127.0.0.1:49654)
+zgw.native_lifecycle {"v":1,"gatewayId":"ad91ee75-5e92-48dc-bc30-cd2352d97a88","pid":63222,"connectionGeneration":1,"seq":2,"at":1790979278739,"event":"ready","bridgeEpoch":"2f174b4f-3978-4e2e-9150-50025cd5c137","nativeInstanceId":"7a2ed003-3346-4a19-bc87-0da883411bd9","nativeGeneration":0}
+zgw.native_lifecycle {"v":1,"gatewayId":"ad91ee75-5e92-48dc-bc30-cd2352d97a88","pid":63222,"connectionGeneration":1,"seq":3,"at":1790979403177,"event":"session_parked","bridgeEpoch":"2f174b4f-3978-4e2e-9150-50025cd5c137","nativeInstanceId":"7a2ed003-3346-4a19-bc87-0da883411bd9","nativeGeneration":0,"sessionId":"rpc-4","sessionPathSha256":"d49d110e843bfb33e8bdc2bd7f576ac0517401c3ab8bdc9b1037f1c52b4a3ddc"}
+zgw.native_lifecycle {"v":1,"gatewayId":"ad91ee75-5e92-48dc-bc30-cd2352d97a88","pid":63222,"connectionGeneration":1,"seq":4,"at":1790979403177,"event":"session_parked","bridgeEpoch":"2f174b4f-3978-4e2e-9150-50025cd5c137","nativeInstanceId":"7a2ed003-3346-4a19-bc87-0da883411bd9","nativeGeneration":0,"sessionId":"rpc-2","sessionPathSha256":"fe4f63120850a71a67299e840cb5fd9f11c1f5a451be5d9e5793dc89f0a99627"}
+zgw.native_lifecycle {"v":1,"gatewayId":"ad91ee75-5e92-48dc-bc30-cd2352d97a88","pid":63222,"connectionGeneration":1,"seq":5,"at":1790979403178,"event":"session_parked","bridgeEpoch":"2f174b4f-3978-4e2e-9150-50025cd5c137","nativeInstanceId":"7a2ed003-3346-4a19-bc87-0da883411bd9","nativeGeneration":0,"sessionId":"rpc-3","sessionPathSha256":"f7d9406cfa8458193ccbc0f782ea4e46790808aca82891448030fc2d9a03b949"}
+zgw.native_lifecycle {"v":1,"gatewayId":"ad91ee75-5e92-48dc-bc30-cd2352d97a88","pid":63222,"connectionGeneration":1,"seq":6,"at":1790979403190,"event":"session_parked","bridgeEpoch":"2f174b4f-3978-4e2e-9150-50025cd5c137","nativeInstanceId":"7a2ed003-3346-4a19-bc87-0da883411bd9","nativeGeneration":0,"sessionId":"rpc-5","sessionPathSha256":"0606504c2995e2adab034a01d702c5feaa091b42e7e655bfc14dab0315f3de41"}
+zgw.native_lifecycle {"v":1,"gatewayId":"ad91ee75-5e92-48dc-bc30-cd2352d97a88","pid":63222,"connectionGeneration":1,"seq":7,"at":1790979403328,"event":"session_parked","bridgeEpoch":"2f174b4f-3978-4e2e-9150-50025cd5c137","nativeInstanceId":"7a2ed003-3346-4a19-bc87-0da883411bd9","nativeGeneration":0,"sessionId":"rpc-1","sessionPathSha256":"00c772f33e8798b5742d03bd4d758a554c597095bde1895a7f1ed137261592c8"}
+omo history read {"conv":"main","kind":"since","entries":14}
+omo history read {"conv":"main","kind":"since","entries":4}
+omo history read {"conv":"main","kind":"since","entries":3}
+omo history read {"conv":"main","kind":"since","entries":4}
+omo history read {"conv":"main","kind":"since","entries":3}
+omo history read {"conv":"main","kind":"since","entries":3}
+omo history read {"conv":"main","kind":"since","entries":4}

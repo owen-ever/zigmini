@@ -1,3 +1,5 @@
+import { NativeLifecycleLog, type NativeLifecycleRecord } from "./lifecycle.ts";
+
 export type OmoStatus = "connecting" | "ready" | "disconnected";
 
 export interface OmoEvent {
@@ -18,6 +20,8 @@ export interface OmoResponse {
 export interface OmoClientHandlers {
 	onEvent(event: OmoEvent): void;
 	onStatus(status: OmoStatus, detail?: string): void;
+	/** Operational receipt log, separate from session/UI event delivery. */
+	onLifecycle?(record: NativeLifecycleRecord): void;
 }
 
 export class OmoCommandError extends Error {
@@ -44,6 +48,7 @@ export class OmoClient {
 	private retryMs = 1000;
 	private readyAt: number | null = null;
 	private retryTimer: ReturnType<typeof setTimeout> | undefined;
+	private readonly lifecycle: NativeLifecycleLog | undefined;
 
 	constructor(
 		private readonly url: string,
@@ -51,7 +56,9 @@ export class OmoClient {
 		private readonly handlers: OmoClientHandlers,
 		/** Explicit opt-in; independent observers must never share the gateway requester. */
 		private readonly connectionId?: string,
-	) {}
+	) {
+		if (handlers.onLifecycle) this.lifecycle = new NativeLifecycleLog(handlers.onLifecycle);
+	}
 
 	get currentStatus(): OmoStatus {
 		return this.status;
@@ -89,6 +96,7 @@ export class OmoClient {
 
 	private setStatus(status: OmoStatus, detail?: string): void {
 		this.status = status;
+		this.lifecycle?.status(status, status === "ready" && detail !== undefined);
 		this.handlers.onStatus(status, detail);
 	}
 
@@ -102,14 +110,16 @@ export class OmoClient {
 		this.ws = ws;
 		ws.onopen = () => {
 			let continuityLoss: string | undefined;
-			(this.connectionId ? this.command<{ previousFailure: string | null }>("zgw_transport_info") : Promise.resolve({ previousFailure: null }))
+			(this.connectionId ? this.command<{ epoch?: string; previousFailure: string | null }>("zgw_transport_info") : Promise.resolve({ epoch: undefined, previousFailure: null }))
 				.then((transport) => {
+					if (this.ws === ws) this.lifecycle?.transport(transport);
 					if (transport.previousFailure) continuityLoss = `requester_continuity_lost:${transport.previousFailure}`;
 					return this.command("get_protocol_info");
 				})
 				.then((info) => {
 					const mode = (info as { mode?: string }).mode;
 					if (mode !== "multi") throw new Error(`omo host is not multi-session (mode=${mode})`);
+					if (this.ws === ws) this.lifecycle?.protocol(info);
 					// "question": ask_user_question arrives as one broadcast `question` request that omo replays to
 					// connections attaching later, instead of per-connection select/input dialogs lost on reconnect.
 					return this.command("set_client_info", { width: 100, capabilities: ["question", "extension_events"] });
@@ -157,6 +167,7 @@ export class OmoClient {
 			else p.reject(new OmoCommandError(p.command, response.error ?? "unknown_error"));
 			return;
 		}
+		this.lifecycle?.received(record as OmoEvent);
 		this.handlers.onEvent(record as OmoEvent);
 	}
 }
