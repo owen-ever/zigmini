@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.AppModelTest" tests="14" skipped="0" failures="0" errors="0" timestamp="2026-10-02T10:21:26.624Z" hostname="c5fd94fc8d88" time="6.456">
+  <testcase name="detailFailureConflictAndDiscardedGenerationNeverReopenTerminalDecision" classname="dev.zigmini.app.AppModelTest" time="5.539"/>
+  <testcase name="slashCommandsLoadOncePerSessionAndAgainAfterAFailureOrAFreshOmo" classname="dev.zigmini.app.AppModelTest" time="0.107"/>
+  <testcase name="mountedDecisionDetailSubmitsAndRetriesTheExactOriginalRequest" classname="dev.zigmini.app.AppModelTest" time="0.118"/>
+  <testcase name="socketConflictAndPlainNewerUpdateStayBoundToTheRenderedCardRevision" classname="dev.zigmini.app.AppModelTest" time="0.118"/>
+  <testcase name="memoPhotosGoUpThenOntoTheMemoAndAFailureKeepsTheTextAndTheOldPhotos" classname="dev.zigmini.app.AppModelTest" time="0.097"/>
+  <testcase name="activityFollowsTheConnectionsSnapshotThenOnlyNewerRevisionsOfThisConversation" classname="dev.zigmini.app.AppModelTest" time="0.063"/>
+  <testcase name="sameRevisionCountersAndOvertakenPageSnapshotsConvergeThroughAppModel" classname="dev.zigmini.app.AppModelTest" time="0.066"/>
+  <testcase name="pendingNamedReportIsRequestedAgainAfterReconnectAndSpokenOnce" classname="dev.zigmini.app.AppModelTest" time="0.053"/>
+  <testcase name="validSnapshotEstablishesTheBaselineAfterAMalformedActivityEntry" classname="dev.zigmini.app.AppModelTest" time="0.051"/>
+  <testcase name="malformedSnapshotDataDoesNotAllowAnUpdateToEstablishTheBaseline" classname="dev.zigmini.app.AppModelTest" time="0.036"/>
+  <testcase name="submissionIdentitySurvivesPagingInBothChatAndInboxDirections" classname="dev.zigmini.app.AppModelTest" time="0.053"/>
+  <testcase name="turningTtsOffBeforeNamedReportHistoryArrivesSuppressesSpeech" classname="dev.zigmini.app.AppModelTest" time="0.066"/>
+  <testcase name="missingNamedReportLoadsHistoryBeforeVoiceAndNeverFallsBack" classname="dev.zigmini.app.AppModelTest" time="0.038"/>
+  <testcase name="validSnapshotEstablishesTheBaselineAfterMalformedSnapshotData" classname="dev.zigmini.app.AppModelTest" time="0.046"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[[Robolectric] WARN: Android SDK 36 requires Java 21 (have Java 17). Tests won't be run on SDK 36 unless explicitly requested.
+]]></system-err>
+</testsuite>

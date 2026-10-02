@@ -1,0 +1,45 @@
+{
+  "scenario": "B-DETAIL",
+  "status": "PASS",
+  "surface": "real AppModel with deferred detail/answer hooks plus real GatewayApi loopback HTTP transport",
+  "decisionId": "d-resume",
+  "detailRequest": {
+    "method": "GET",
+    "path": "/api/decisions/d-resume",
+    "deferred": true,
+    "returnedId": "d-resume",
+    "revision": 2,
+    "allowedMode": "resume",
+    "options": ["A", "B"],
+    "itemsInitiallyEmpty": true
+  },
+  "submission": {
+    "method": "POST",
+    "path": "/api/decisions/d-resume/answer",
+    "selected": "A",
+    "expectedRevision": 2,
+    "mode": "resume",
+    "submissionId": "e9557455-4482-41ee-93df-c687b68caa05",
+    "firstBody": "{\"expectedRevision\":2,\"submissionId\":\"e9557455-4482-41ee-93df-c687b68caa05\",\"mode\":\"resume\",\"response\":{\"value\":\"A\"}}",
+    "firstAttemptCount": 1,
+    "pendingVia": "Http",
+    "socketFrames": 0
+  },
+  "retryAfterTransportLoss": {
+    "canonicalRevisionBeforeRetry": 3,
+    "retryBody": "{\"expectedRevision\":2,\"submissionId\":\"e9557455-4482-41ee-93df-c687b68caa05\",\"mode\":\"resume\",\"response\":{\"value\":\"A\"}}",
+    "identicalOriginalBody": true,
+    "identicalOriginalUuid": true,
+    "finalRevision": 4
+  },
+  "transportProof": {
+    "test": "ProtocolTest.theInboxPagesAndAnswersOverHttpWithTheDeviceCredential",
+    "observed": "authenticated GET detail and URL-encoded POST answer routes with exact JSON bodies",
+    "xml": "protocol-green.xml"
+  },
+  "modelProof": {
+    "test": "AppModelTest.mountedDecisionDetailSubmitsAndRetriesTheExactOriginalRequest",
+    "xml": "appmodel-green.xml",
+    "runtimeTrace": "android/app/build/qa/task4-detail-retry.json"
+  }
+}
