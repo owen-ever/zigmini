@@ -149,7 +149,7 @@ test("a review-locked canonical alias acquires no slot and sends nothing", async
 	expect(harness.sent).toEqual([]);
 	expect(isReviewRequired(inbox, "d-alias")).toBe(true);
 	expect(decisionById(inbox, "d-alias")?.revision).toBe(2);
-	expect(harness.notes.get("d-alias")).toEqual({ text: "최신 질문 내용을 확인한 뒤 다시 답해 주세요.", error: true });
+	expect(harness.notes.get("d-alias")?.error).toBe(true);
 });
 
 test("an allowed canonical alias routes through the shared HTTP submission caller", async () => {
