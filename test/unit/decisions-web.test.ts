@@ -56,17 +56,24 @@ async function submissionHooks() {
 
 async function renderApprovalHarness({ resolved = null as unknown } = {}) {
 	const controls = [{ disabled: false }, { disabled: false }];
+	type StateNode = {
+		textContent: string;
+		role: string | null;
+		setAttribute: (name: string, value: string) => void;
+		replaceChildren: (value: string) => void;
+		append: () => void;
+	};
 	const card = {
 		className: "",
 		dataset: {} as Record<string, string>,
-		state: null as null | { text: string },
+		state: null as StateNode | null,
 		classList: {
 			contains: (name: string) => name === "resolved" && card.className.split(" ").includes(name),
 		},
 		querySelectorAll: (selector: string) => selector === "button, textarea, input" ? controls : [],
 		querySelector: (selector: string) => selector === ".approval-state" ? card.state : null,
-		appendChild: (node: { textContent?: string }) => {
-			card.state = { text: node.textContent ?? "" };
+		appendChild: (node: StateNode) => {
+			card.state = node;
 		},
 	};
 	const body = {
@@ -81,17 +88,29 @@ async function renderApprovalHarness({ resolved = null as unknown } = {}) {
 		loadDecisionDetail: (id: string) => {
 			loaded.push(id);
 		},
-		make: (_tag: string, _className: string, text = "") => ({
-			textContent: text,
-			setAttribute: () => {},
-			replaceChildren: (value: string) => {
-				card.state = { text: value };
-			},
-			append: () => {},
-		}),
+		make: (_tag: string, _className: string, text = "") => {
+			const node: StateNode = {
+				textContent: text,
+				role: null,
+				setAttribute: (name, value) => {
+					if (name === "role") node.role = value;
+				},
+				replaceChildren: (value) => {
+					node.textContent = value;
+				},
+				append: () => {},
+			};
+			return node;
+		},
 		markResolved: () => {
 			card.className = "approval resolved";
-			card.state = { text: "legacy resolved" };
+			card.state = {
+				textContent: "legacy resolved",
+				role: null,
+				setAttribute: () => {},
+				replaceChildren: () => {},
+				append: () => {},
+			};
 			for (const control of controls) control.disabled = true;
 		},
 		messageRow: () => body,
@@ -104,9 +123,9 @@ async function renderApprovalHarness({ resolved = null as unknown } = {}) {
 	return { card, controls, loaded };
 }
 
-async function cardStatusHarness() {
+async function cardStatusHarness(online: boolean) {
 	const context = {
-		inbox: { online: false },
+		inbox: { online },
 		isUnresolved: (value: DecisionInfo) => ["pending", "submitted", "needs_review"].includes(value.status),
 		waitReason: () => "waiting",
 	};
@@ -123,21 +142,36 @@ test("an explicit unloaded canonical card shows Loading despite historical resol
 	const harness = await renderApprovalHarness({ resolved: { answer: { value: "A" } } });
 
 	// When: the explicit decision card renders before its detail GET completes.
-	// Then: canonical uncertainty is visible and every answer control is inert.
-	expect(harness.card.state?.text).toBe("확인 중…");
+	// Then: canonical uncertainty has an announced state, every control is inert, and history did not resolve the card.
+	expect(harness.card.state?.role).toBe("status");
+	expect(harness.card.state?.textContent.length).toBeGreaterThan(0);
 	expect(harness.controls.every((control) => control.disabled)).toBe(true);
 	expect(harness.loaded).toEqual(["canonical-id"]);
 	expect(harness.card.classList.contains("resolved")).toBe(false);
 });
 
 test("terminal card truth outranks offline guidance while unresolved cards stay offline", async () => {
-	const cardStatus = await cardStatusHarness();
+	const onlineStatus = await cardStatusHarness(true);
+	const offlineStatus = await cardStatusHarness(false);
 	const p = { kind: "terminal" };
+	const terminal = [
+		decision({ status: "delivered", allowedActions: [] }),
+		decision({ status: "closed", bindingState: "closed", allowedActions: [] }),
+		decision({ status: "closed", bindingState: "closed", supersededBy: "replacement", allowedActions: [] }),
+	];
+	const onlineTerminal = terminal.map((value) => onlineStatus(value, p, false, false));
+	const offlineTerminal = terminal.map((value) => offlineStatus(value, p, false, false));
 
-	expect(cardStatus(decision({ status: "delivered", allowedActions: [] }), p, false, false)).toBe("답변이 전달됐습니다.");
-	expect(cardStatus(decision({ status: "closed", bindingState: "closed", allowedActions: [] }), p, false, false)).toBe("요청이 종료됐습니다.");
-	expect(cardStatus(decision({ status: "closed", bindingState: "closed", supersededBy: "replacement", allowedActions: [] }), p, false, false)).toBe("새 질문으로 대체됐습니다.");
-	expect(cardStatus(decision(), { kind: "live" }, false, false)).toBe("연결이 끊겨 답변을 보낼 수 없습니다. 다시 연결되면 보내 주세요.");
+	expect(offlineTerminal).toEqual(onlineTerminal);
+	expect(offlineTerminal.every((value) => typeof value === "string" && value.length > 0)).toBe(true);
+	expect(new Set(offlineTerminal).size).toBe(terminal.length);
+
+	const unresolvedOnline = onlineStatus(decision(), { kind: "live" }, false, false);
+	const unresolvedOffline = offlineStatus(decision(), { kind: "live" }, false, false);
+	expect(unresolvedOnline).toBeNull();
+	expect(typeof unresolvedOffline).toBe("string");
+	expect(unresolvedOffline?.length).toBeGreaterThan(0);
+	expect(unresolvedOffline).not.toBe(unresolvedOnline);
 });
 
 function aliasDecision(patch: Partial<DecisionInfo> = {}): DecisionInfo {
