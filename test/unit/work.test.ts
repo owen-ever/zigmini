@@ -385,6 +385,22 @@ test("same-work transmission serializes only to ACK and reuses the fixed worker 
 	expect(h.store.getWork(work.id)?.status).toBe("submitted"); // ACK is not execution or completion.
 });
 
+test("ordinary work recovery and subsequent dispatch do not reapply saved defaults to a retained session", async () => {
+	const h = setup();
+	h.store.setSetting("omo.model", JSON.stringify({ provider: "fake", modelId: "chosen" }));
+	const { work } = await h.start();
+	await h.router.dispatch(work.id);
+	const applied = () => h.omo.calls.filter((call) => call.type === "extension_request" && call.params.name === "zgw.set_model");
+	expect(applied()).toHaveLength(1);
+	await h.router.onStatus("disconnected");
+	h.store.setSetting("omo.model", JSON.stringify({ provider: "fake", modelId: "different-default" }));
+	await h.router.onStatus("ready");
+	await h.router.request(h.request("send", { work_id: work.id, instructions: "next" }));
+	await h.router.dispatch(work.id);
+	expect(h.omo.count("prompt")).toBe(2);
+	expect(applied()).toHaveLength(1);
+});
+
 test("lost ACK is unknown, blocks later instructions, and late ACK changes only its original command", async () => {
 	const h = setup(20);
 	const ack = Promise.withResolvers<Record<string, unknown>>(); h.omo.promptGate = ack.promise;
@@ -749,7 +765,7 @@ for (const lifecycle of ["session_closed", "session_parked"] as const) {
 	});
 }
 
-test("a failed saved-model application is retried before binding or prompting an attached session", async () => {
+test("a failed fresh-session default blocks prompting, but reattachment preserves the native session", async () => {
 	const h = setup();
 	h.store.setSetting("omo.model", JSON.stringify({ provider: "fake", modelId: "selected" }));
 	h.omo.modelError = new Error("model unavailable");
@@ -758,9 +774,8 @@ test("a failed saved-model application is retried before binding or prompting an
 	expect(h.store.getWorkCommand(command.id)?.delivery).toBe("pending");
 	expect(h.bound).toEqual([]);
 	expect(h.omo.count("prompt")).toBe(0);
-	h.omo.modelError = null;
 	await h.router.dispatch(work.id);
-	expect(h.omo.calls.filter((call) => call.type === "extension_request" && call.params.name === "zgw.set_model")).toHaveLength(2);
+	expect(h.omo.calls.filter((call) => call.type === "extension_request" && call.params.name === "zgw.set_model")).toHaveLength(1);
 	expect(h.bound).toHaveLength(1);
 	expect(h.store.getWorkCommand(command.id)?.delivery).toBe("accepted");
 	expect(h.omo.count("prompt")).toBe(1);
