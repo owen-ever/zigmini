@@ -290,3 +290,36 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	.app.inbox-open, .app.inbox-open.dev-hidden { grid-template-columns: 1fr; }
 	.inbox { position: fixed; inset: 0; z-index: 30; height: 100dvh; border-left: 0; }
 }
+
+/* 작업 상태: the gateway's sessions and works, above the profile in the sidebar and as a pane in place of the chat. */
+.head-track { background: none; border: 0; padding: 0; border-radius: 50%; cursor: pointer; }
+.head-track:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+.work-status { flex: none; max-height: 62%; overflow-y: auto; overscroll-behavior: contain; padding: 12px 8px 8px; border-top: 1px solid var(--border); }
+.ws-summary { font-size: 11px; font-weight: 600; color: #4fd18b; text-transform: none; }
+.ws-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.ws-item { display: flex; align-items: flex-start; gap: 8px; padding: 4px 8px; border-radius: 4px; min-width: 0; }
+.ws-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: #6d6f78; }
+.ws-running .ws-dot { background: var(--ok); }
+.ws-waiting_input .ws-dot { background: var(--warn); }
+.ws-waiting .ws-dot { background: var(--accent); }
+.ws-failed .ws-dot { background: var(--danger); }
+.ws-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ws-title { font-size: 13px; line-height: 1.35; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-completed .ws-title, .ws-cancelled .ws-title, .ws-idle .ws-title { color: var(--muted); }
+.ws-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 11px; color: var(--muted); min-width: 0; }
+.ws-kind { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-chip { flex: none; font-size: 11px; font-weight: 600; line-height: 16px; padding: 0 6px; border-radius: 10px; background: rgba(148, 155, 164, 0.16); color: var(--muted); }
+.ws-chip.chip-running { background: rgba(35, 165, 90, 0.18); color: #4fd18b; }
+.ws-chip.chip-waiting_input { background: rgba(240, 178, 50, 0.16); color: var(--warn); }
+.ws-chip.chip-waiting { background: rgba(88, 101, 242, 0.22); color: #a3acff; }
+.ws-chip.chip-failed { background: rgba(218, 55, 60, 0.18); color: #f38b8d; }
+.ws-note, .ws-more { padding: 6px 8px; font-size: 12px; color: var(--muted); }
+.ws-more { position: sticky; bottom: -8px; background: var(--bg-side); font-weight: 600; }
+.status-pane { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
+.status-pane[hidden] { display: none; }
+.status-pane .ws-list { max-width: 640px; gap: 4px; }
+.status-pane .ws-item { background: var(--bg-card); padding: 10px 12px; border-radius: 6px; }
+.status-pane .ws-more { position: static; background: none; }
+.status-pane .ws-title { font-size: 14px; }
+.status-pane .ws-meta { font-size: 12px; }
+.app.status-open .messages-wrap, .app.status-open .attach-tray, .app.status-open .composer, .app.status-open .device-requests { display: none; }

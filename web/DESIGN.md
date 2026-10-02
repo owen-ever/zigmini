@@ -36,6 +36,18 @@ read-only outlined tags (13px muted text, 12px description, the 1px #4e5058
 4px-radius tag outline) that are never buttons. 원문 보기 stays a secondary
 link; it is not required to read the question.
 
+The 작업 상태 list (`web/workstatus.js`) shows the gateway's sessions and works in
+gateway order (running first): in the sidebar between the conversation list and
+the profile block, and as a full chat-area pane toggled by the head Zig avatar
+(a native button; Esc or a second tap returns to the chat; the only way in on
+phone widths where the sidebar is hidden). At most 9 rows; the rest is an
+explicit, always-visible "+N개 더 있음" line. A row is an 8px state dot, a
+one-line 13px title (14px in the pane) and an 11px meta line: a text state chip
+(진행 중 / 입력 대기 / 대기 중 / 확인 중 / 쉬는 중 / 완료 / 실패 / 취소됨, never
+color alone; tints follow the inbox chips, running uses `--ok` with #4fd18b
+text), 세션 or 작업 · owner conversation, and a relative time. Before this
+connection's snapshot, or while disconnected, the list says it is checking.
+
 ## 6. Motion and interaction
 Existing Zig liveness motion is unchanged: connected idle cycle 2000ms,
 busy cycle 1000ms, transform-only, with reduced-motion handling.
