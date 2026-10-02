@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { BridgeMaintenance } from "../../host/omo-bridge/maintenance.ts";
 import { nativeMaintenanceBlocker } from "../../src/maintenance.ts";
 import { Hub } from "../../src/hub.ts";
+import type { Envelope } from "../../src/protocol.ts";
 import { Store } from "../../src/store.ts";
 import { DialogGate } from "../../src/approvals.ts";
 
@@ -216,4 +217,50 @@ test("main-only hold refuses fresh input and survives Hub reconstruction", async
 	);
 	expect(restored.maintenanceOwner()).toBe(id);
 	expect(() => restored.releaseMaintenance(crypto.randomUUID())).toThrow("maintenance_owner_mismatch");
+});
+
+test("maintenance cancellation keeps activity unknown until recovery completes", async () => {
+	const dir = directory();
+	const store = new Store(dir);
+	cleanups.push(() => store.close());
+	const events: Envelope[] = [];
+	const hub = new Hub(
+		store,
+		new DialogGate(60_000),
+		{ name: "fake", transcribe: async () => "" },
+		{ cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko" },
+		(event) => events.push(event),
+	);
+	expect(hub.finishActivityRecovery(await hub.onOmoStatus("ready"))).toBe(true);
+
+	const releaseBeforeRecovery = (): string[] => {
+		const id = crypto.randomUUID();
+		const mark = events.length;
+		expect(hub.holdMaintenance(id)).toBeNull();
+		hub.releaseMaintenance(id);
+		const states = () => events.slice(mark).filter((event) => event.type === "activity.updated")
+			.map((event) => (event.data as { state: string }).state);
+		expect(states()).toEqual(["unknown"]);
+		const recovery = hub.beginActivityRecovery();
+		expect(hub.finishActivityRecovery(recovery)).toBe(true);
+		expect(states()).toEqual(["unknown", "idle"]);
+		return states();
+	};
+
+	console.log("MAINTENANCE_ACTIVITY_TRACE", JSON.stringify([releaseBeforeRecovery(), releaseBeforeRecovery()]));
+
+	const mark = events.length;
+	const id = crypto.randomUUID();
+	hub.holdCutover(id);
+	const stale = hub.beginActivityRecovery();
+	const current = hub.beginActivityRecovery();
+	expect(hub.finishActivityRecovery(stale)).toBe(false);
+	expect(hub.finishActivityRecovery(current)).toBe(true);
+	expect(hub.activity("main").state).toBe("unknown");
+	hub.releaseMaintenance(id);
+	expect(hub.activity("main").state).toBe("idle");
+	const states = events.slice(mark).filter((event) => event.type === "activity.updated")
+		.map((event) => (event.data as { state: string }).state);
+	expect(states).toEqual(["unknown", "idle"]);
+	console.log("RETAINED_CUTOVER_ACTIVITY_TRACE", JSON.stringify(states));
 });
