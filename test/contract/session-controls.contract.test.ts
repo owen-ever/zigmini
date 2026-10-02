@@ -41,6 +41,20 @@ test("ordinary gateway restart preserves retained work and conversation controls
 		autoCompactionEnabled: value.autoCompactionEnabled,
 	});
 	try {
+		const mainSessionId = server.mainSessionId;
+		if (mainSessionId === null) throw new TypeError("main session missing");
+		const bootstrap = server.waitRpc("native onboarding bootstrap", (event) => {
+			if (event.type !== "message_end" || event.sessionId !== mainSessionId) return false;
+			const message = event.message as { role?: unknown; customType?: unknown } | undefined;
+			return message?.role === "custom" && message.customType === "omo-onboarding:bootstrap";
+		}, 0);
+		const drainedBootstrap = bootstrap.then(async (event) => {
+			await server.waitRpc("onboarding turn settles", (next) =>
+				next.type === "agent_idle" && next.sessionId === mainSessionId &&
+				server.rpcEvents.indexOf(next) > server.rpcEvents.indexOf(event),
+			server.rpcEvents.indexOf(event) + 1);
+			return event;
+		});
 		expect((await request("/api/commands?conv=peer")).status).toBe(200);
 		const rows = (await h.omo.command<{ sessions: { sessionId: string; sessionPath: string }[] }>(
 			"list_sessions", { include_workers: true })).sessions;
@@ -83,6 +97,23 @@ test("ordinary gateway restart preserves retained work and conversation controls
 			(command.type === "set_auto_compaction" || (command.type === "extension_request" && command.name === "zgw.set_model")),
 		)).toEqual([]);
 
+		const onboarding = await drainedBootstrap;
+		expect(onboarding).toMatchObject({
+			type: "message_end", sessionId: mainSessionId,
+			message: { role: "custom", customType: "omo-onboarding:bootstrap" },
+		});
+		const message = onboarding.message;
+		if (typeof message !== "object" || message === null || !("content" in message) || typeof message.content !== "string") {
+			throw new TypeError("onboarding content missing");
+		}
+		// Compare delivered content, not pinned prompt prose. before_agent_start
+		// may add usage hints, but only this known bootstrap turn is allowed.
+		expect(h.fakeModelRequests()).toHaveLength(1);
+		const bootstrapContent = message.content;
+		expect(h.fakeModelRequests()[0]?.userMessages.some((content) => content.includes(bootstrapContent))).toBe(true);
+		expect(h.fakeModelRequests()[0]?.workUpdateNotificationIds).toEqual([]);
+		const inferenceMark = h.fakeModelRequests().length;
+
 		expect((await request("/api/commands?conv=fresh")).status).toBe(200);
 		const fresh = await h.omo.command<{ sessionId: string }>("open_session", {
 			sessionPath: join(h.sessionDir, "zgw-fresh.jsonl"), cwd: h.workDir,
@@ -100,6 +131,9 @@ test("ordinary gateway restart preserves retained work and conversation controls
 		const explicit = controls(await state(fresh.sessionId));
 		console.log("CONTROLS explicit", JSON.stringify(explicit));
 		expect(explicit.model).toEqual({ provider: "fake", id: "fake-1" });
-		expect(h.fakeModelRequests()).toEqual([]);
+		expect(h.fakeModelRequests()).toHaveLength(inferenceMark);
+		expect(server.rpcCommands.filter((command) =>
+			command.type === "prompt" || (command.type === "send_custom_message" && command.triggerTurn === true),
+		)).toEqual([]);
 	} finally { await server.stop(); }
 }, 180_000);
