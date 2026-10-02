@@ -6,7 +6,7 @@ import {
 	actionMatchesDecision, applyDecision, applyDetail, applyPage, applyUpdate, badgeCount, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
 	beginDetailGeneration, composeResponse, confirmLatest, createInbox, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions,
 	endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad, finishDetailLoad, forgetDecision, interpretAnswerResponse, isReviewRequired,
-	isSubmitting, noteConflict, originalActionId, originalChoices, presentation,
+	isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation,
 	pruneDetails, questionTitle, reference, sortedDecisions, speechTextForTurn, submitKey,
 } from "../../web/decisions.js";
 
@@ -25,20 +25,33 @@ function decision(patch: Partial<DecisionInfo> = {}): DecisionInfo {
 	};
 }
 
-async function submissionHooks() {
+const SUBMISSION_HOOKS = ["answer", "submitDecision", "settleSubmit"] as const;
+/** The shared answering callers both surfaces use; absent from sources before the chat card reused the inbox controls. */
+const SHARED_HOOKS = [...SUBMISSION_HOOKS, "submitDecisionForm", "reviewLatest", "formFor", "noteFor"] as const;
+
+async function appSource(): Promise<string> {
 	const commit = process.env.TASK26_APP_COMMIT;
-	const source = commit
+	return commit
 		? execFileSync("git", ["show", `${commit}:web/app.js`], {
 			cwd: fileURLToPath(new URL("../../", import.meta.url)),
 			encoding: "utf8",
 		})
 		: await Bun.file(new URL("../../web/app.js", import.meta.url)).text();
-	return ["answer", "submitDecision", "settleSubmit"].map((name) => {
+}
+
+/** Exact complete top-level function bytes, so the real callers run against injected rendering and transport. */
+async function appHooks(names: readonly string[]): Promise<string> {
+	const source = await appSource();
+	return names.map((name) => {
 		const start = source.search(new RegExp(`^(?:async )?function ${name}\\(`, "m"));
 		const end = source.indexOf("\n}", start) + 2;
 		if (start < 0 || end <= start) throw new Error(`complete ${name} hook not found`);
 		return source.slice(start, end);
 	}).join("\n");
+}
+
+async function submissionHooks() {
+	return appHooks(SUBMISSION_HOOKS);
 }
 
 function aliasDecision(patch: Partial<DecisionInfo> = {}): DecisionInfo {
@@ -80,7 +93,11 @@ async function aliasAnswerHarness(inbox = createInbox()) {
 		interpretAnswerResponse,
 		noteConflict,
 		originalActionId,
+		presentation,
 		cardFor: () => ({ dataset: { decisionRevision: "2" } }),
+		cardForDecision: () => null,
+		renderCardBody: () => {},
+		syncDecisionSurfaces: () => {},
 		devLog: (_direction: string, event: unknown) => {
 			events.push(event);
 		},
@@ -219,6 +236,283 @@ test("alias and inbox callers contend for the actual shared HTTP slot", async ()
 	expect(harness.fetches).toEqual([]);
 	expect(harness.sent).toEqual([]);
 	expect([...inbox.inflight]).toEqual([["d-alias", "http"]]);
+});
+
+type PlannedResponse = { readonly status: number; readonly body: unknown };
+
+/** The shared controls of the chat card and the inbox over the real callers; rendering and transport are injected. */
+async function sharedControlsHarness({ inbox = createInbox(), online = true, responses = [] as PlannedResponse[] } = {}) {
+	const fetches: Array<{ readonly url: string; readonly method: string; readonly body: Record<string, unknown> | null }> = [];
+	const synced: string[] = [];
+	const notes = new Map<string, { readonly text: string; readonly error: boolean }>();
+	const appInbox = { state: inbox, online, forms: new Map(), notes, nodes: new Map() };
+	const context = {
+		applyDecision,
+		beginSubmit,
+		buildRequest,
+		composeResponse,
+		confirmLatest,
+		decisionById,
+		endSubmit,
+		forgetDecision,
+		inbox: appInbox,
+		interpretAnswerResponse,
+		noteConflict,
+		cardForDecision: () => null,
+		devLog: () => {},
+		fetch: async (url: string, options: RequestInit = {}) => {
+			const body = options.body === undefined ? null : JSON.parse(String(options.body)) as Record<string, unknown>;
+			fetches.push({ url, method: options.method ?? "GET", body });
+			const planned = responses.shift();
+			if (!planned) throw new TypeError("unplanned transport");
+			return new Response(JSON.stringify(planned.body), { status: planned.status, headers: { "content-type": "application/json" } });
+		},
+		renderInboxList: () => {},
+		renderInboxBadge: () => {},
+		setCardState: () => {},
+		syncDecisionSurfaces: (decision: DecisionInfo) => {
+			synced.push(decision.id);
+		},
+	};
+	const names = ["submitDecisionForm", "reviewLatest", "formFor", "submitDecision", "settleSubmit"];
+	const factory = new Function(...Object.keys(context), `${await appHooks(SHARED_HOOKS)}; return {${names.join(",")}};`);
+	const functions = factory(...Object.values(context)) as {
+		readonly submitDecisionForm: (decision: DecisionInfo, mode: string) => Promise<void>;
+		readonly reviewLatest: (decision: DecisionInfo) => void;
+		readonly formFor: (decision: DecisionInfo) => {
+			value?: string; confirmed?: boolean; answers: Record<string, { selected: string[]; text: string }>; comment: string;
+		};
+		readonly submitDecision: (id: string, mode: string, response?: unknown) => Promise<void>;
+		readonly settleSubmit: (decision: DecisionInfo, result: unknown) => void;
+	};
+	return { ...functions, inbox: appInbox, fetches, synced, notes };
+}
+
+test("offline and still-loading decisions send nothing from either surface", async () => {
+	// Given: the shared form holds a complete answer but the connection is gone.
+	const inbox = createInbox();
+	const live = decision();
+	applyDecision(inbox, live);
+	const offline = await sharedControlsHarness({ inbox, online: false });
+	offline.formFor(live).value = "A";
+
+	// When: the shared submit runs while offline.
+	await offline.submitDecisionForm(live, "answer");
+
+	// Then: no transport, no slot, and the shared error note for both surfaces.
+	expect(offline.fetches).toEqual([]);
+	expect([...inbox.inflight]).toEqual([]);
+	expect(offline.notes.get("d1")?.error).toBe(true);
+
+	// Given/When: an explicit modern card whose decision has not loaded answers.
+	const loading = await aliasAnswerHarness(createInbox());
+	await loading.answer({ ...ALIAS_REQUEST, decisionId: "d-loading" }, { value: "A" });
+
+	// Then: only the detail load starts; nothing is posted or sent.
+	expect(loading.details).toEqual(["d-loading"]);
+	expect(loading.fetches).toEqual([]);
+	expect(loading.sent).toEqual([]);
+});
+
+test("a 409 keeps the lost answer for reference, locks both surfaces, and the explicit review requires a fresh request", async () => {
+	// Given: a live decision answered A from the shared form while another client already moved it to revision 2.
+	const inbox = createInbox();
+	const current = decision();
+	applyDecision(inbox, current);
+	const latest = decision({ revision: 2, payload: { title: "Choose again", options: ["A", "C"] } });
+	const harness = await sharedControlsHarness({
+		inbox,
+		responses: [
+			{ status: 409, body: { error: "decision_conflict", decision: latest } },
+			{ status: 200, body: decision({ revision: 3, status: "submitted", allowedActions: [] }) },
+		],
+	});
+	harness.formFor(current).value = "A";
+
+	// When: the conflicting submit settles.
+	await harness.submitDecisionForm(current, "answer");
+
+	// Then: the losing answer is a read-only reference, the draft is cleared, and both surfaces are review-locked.
+	const first = harness.fetches[0]?.body;
+	expect(first).toMatchObject({ expectedRevision: 1, mode: "answer", response: { value: "A" } });
+	expect(reference(inbox, latest)).toEqual({ revision: 1, mode: "answer", response: { value: "A" } });
+	expect(isReviewRequired(inbox, "d1")).toBe(true);
+	expect(harness.inbox.forms.has("d1")).toBe(false);
+	expect(decisionById(inbox, "d1")?.revision).toBe(2);
+	expect(harness.synced.filter((id) => id === "d1").length).toBeGreaterThan(0);
+
+	// When: a changed answer is attempted before the review.
+	const reviewed = decisionById(inbox, "d1");
+	if (!reviewed) throw new Error("latest decision missing");
+	harness.formFor(reviewed).value = "C";
+	await harness.submitDecisionForm(reviewed, "answer");
+
+	// Then: nothing is posted and the error note stays shared.
+	expect(harness.fetches).toHaveLength(1);
+	expect([...inbox.inflight]).toEqual([]);
+	expect(harness.notes.get("d1")?.error).toBe(true);
+
+	// When: the explicit latest review runs from either surface.
+	harness.reviewLatest(reviewed);
+
+	// Then: the lock, reference, note and editable selection are gone; a fresh answer mints a new request identity.
+	expect(isReviewRequired(inbox, "d1")).toBe(false);
+	expect(reference(inbox, reviewed)).toBeNull();
+	expect(harness.notes.has("d1")).toBe(false);
+	expect(harness.inbox.forms.has("d1")).toBe(false);
+	harness.formFor(reviewed).value = "C";
+	await harness.submitDecisionForm(reviewed, "answer");
+	const second = harness.fetches[1]?.body;
+	expect(second).toMatchObject({ expectedRevision: 2, mode: "answer", response: { value: "C" } });
+	expect(second?.submissionId).not.toBe(first?.submissionId);
+	expect(decisionById(inbox, "d1")).toMatchObject({ revision: 3, status: "submitted" });
+});
+
+test("an expired permission offers no answer form and its renewed request carries no old approval", async () => {
+	// Given: an expired permission whose earlier answer was Allow once.
+	const inbox = createInbox();
+	const permission = decision({
+		id: "p1", permission: true, bindingState: "expired", allowedActions: ["request_permission", "recheck"],
+		payload: { title: "권한 요청: bash", options: ["Allow once", "Allow always", "Deny"] },
+		answer: { value: "Allow once" },
+	});
+	applyDecision(inbox, permission);
+	const harness = await sharedControlsHarness({
+		inbox,
+		responses: [{ status: 200, body: decision({ id: "p1", revision: 2, status: "submitted", allowedActions: [] }) }],
+	});
+
+	// When: the shared control request runs.
+	expect(presentation(permission)).toMatchObject({ kind: "permission", mode: "request_permission", form: false });
+	await harness.submitDecisionForm(permission, "request_permission");
+
+	// Then: the request is control-only; no response field resumes the old approval.
+	expect(harness.fetches).toHaveLength(1);
+	const body = harness.fetches[0]?.body ?? null;
+	expect(body).toMatchObject({ expectedRevision: 1, mode: "request_permission" });
+	expect(body !== null && "response" in body).toBe(false);
+});
+
+test("a replacement decision starts with an empty shared draft while the replaced one takes no answer", async () => {
+	// Given: the replaced decision's draft holds a selection.
+	const inbox = createInbox();
+	const old = decision({ id: "d-old", revision: 3, status: "closed", bindingState: "closed", supersededBy: "d-new", allowedActions: [] });
+	const replacement = decision({ id: "d-new", sourceRequestId: "req-2", legacyActionId: null, bindingState: "closed", reason: "report_only", allowedActions: ["resume", "recheck"] });
+	applyDecision(inbox, old);
+	applyDecision(inbox, replacement);
+	const harness = await sharedControlsHarness({ inbox });
+	harness.formFor(decision({ id: "d-old" })).value = "A";
+
+	// When/Then: the replacement's own draft is empty and the replaced decision has no answering mode.
+	expect(harness.formFor(replacement).value).toBeUndefined();
+	expect(presentation(old).mode).toBeNull();
+	expect(presentation(replacement)).toMatchObject({ kind: "resume", mode: "resume", form: true });
+});
+
+test("a required grouped question posts nothing from the shared form until every required answer is given", async () => {
+	// Given: two required questions with only the first answered in the shared draft.
+	const inbox = createInbox();
+	const group = decision({
+		method: "question",
+		payload: {
+			title: "Choose", questions: [
+				{ id: "q1", question: "One", options: [{ label: "A" }] },
+				{ id: "q2", question: "Two", options: [{ label: "B" }] },
+			],
+		},
+	});
+	applyDecision(inbox, group);
+	const harness = await sharedControlsHarness({
+		inbox,
+		responses: [{ status: 200, body: decision({ revision: 2, status: "submitted", allowedActions: [] }) }],
+	});
+	harness.formFor(group).answers = { q1: { selected: ["A"], text: "" } };
+
+	// When: the incomplete submit runs, then the completed one.
+	await harness.submitDecisionForm(group, "answer");
+	expect(harness.fetches).toEqual([]);
+	expect([...inbox.inflight]).toEqual([]);
+	expect(harness.notes.get("d1")?.error).toBe(true);
+	harness.formFor(group).answers.q2 = { selected: ["B"], text: "" };
+	await harness.submitDecisionForm(group, "answer");
+
+	// Then: exactly one complete grouped request leaves.
+	expect(harness.fetches).toHaveLength(1);
+	expect(harness.fetches[0]?.body).toMatchObject({ mode: "answer", response: { answers: { q1: { selected: ["A"] }, q2: { selected: ["B"] } } } });
+});
+
+test("the ordinary composer sends conversation text, never a decision answer", async () => {
+	// Given: the real composer sender over an injected socket, with text typed into the input.
+	const sent: unknown[] = [];
+	const context = {
+		state: { sessionTransitions: new Set<string>(), current: "main" },
+		els: { input: { value: "  답변 아님: A  ", style: { height: "" } } },
+		attach: { items: [] },
+		cancelAutoSend: () => {},
+		scrollToBottom: () => {},
+		parseOptionCommand: () => null,
+		applyOptionCommand: () => {},
+		sendWithImages: () => {},
+		send: (frame: unknown) => {
+			sent.push(frame);
+		},
+	};
+	const sendText = new Function(...Object.keys(context), `${await appHooks(["sendText"])}; return sendText;`)(...Object.values(context));
+
+	// When: the composer submits.
+	sendText();
+
+	// Then: exactly one input.text frame for the conversation, and nothing decision-shaped.
+	expect(sent).toEqual([{ type: "input.text", conv: "main", data: { text: "답변 아님: A" } }]);
+});
+
+test("an item leaving the inbox page keeps the shared draft its mounted chat card still answers", async () => {
+	// Given: a reset page dropped three decisions that each had an inbox node, a shared draft and a note;
+	// only d-card (still unresolved) and d-done (delivered) have a mounted chat card.
+	const inbox = createInbox();
+	const open = decision({ id: "d-card" });
+	applyDecision(inbox, open);
+	applyDecision(inbox, decision({ id: "d-gone", sourceRequestId: "req-2", legacyActionId: "conv:main::req-2" }));
+	applyDecision(inbox, decision({ id: "d-done", sourceRequestId: "req-3", legacyActionId: "conv:main::req-3" }));
+	applyDecision(inbox, decision({ id: "d-done", sourceRequestId: "req-3", legacyActionId: "conv:main::req-3", revision: 2, status: "delivered", allowedActions: [] }));
+	const counterEpoch = beginPageReset(inbox);
+	applyPage(inbox, { decisions: [], nextCursor: null, counters: COUNTERS }, { reset: true, counterEpoch });
+	const removed: string[] = [];
+	const ids = ["d-card", "d-gone", "d-done"];
+	const appInbox = {
+		state: inbox,
+		nodes: new Map(ids.map((id) => [id, { remove: () => removed.push(id) }])),
+		forms: new Map(ids.map((id) => [id, { key: "k", value: "A", confirmed: undefined, answers: {}, comment: "" }])),
+		notes: new Map(ids.map((id) => [id, { text: "note", error: true }])),
+		list: { querySelector: () => null, append: () => {}, children: [], insertBefore: () => {} },
+		foot: { hidden: false },
+	};
+	const mounted = new Set(["d-card", "d-done"]);
+	const context = {
+		inbox: appInbox,
+		decisionById,
+		isUnresolved,
+		sortedDecisions,
+		cardForDecision: (id: string) => (mounted.has(id) ? {} : null),
+		make: () => ({ textContent: "" }),
+		renderInboxItem: () => {
+			throw new Error("no item is listed");
+		},
+	};
+	const renderInboxList = new Function(...Object.keys(context), `${await appHooks(["renderInboxList"])}; return renderInboxList;`)(...Object.values(context));
+
+	// When: the list re-renders without them.
+	renderInboxList();
+
+	// Then: every node leaves the list; only the unresolved decision a mounted card still answers keeps its draft and note.
+	expect(removed.sort()).toEqual(["d-card", "d-done", "d-gone"]);
+	expect(decisionById(inbox, "d-card")).toEqual(open);
+	expect(appInbox.forms.get("d-card")?.value).toBe("A");
+	expect(appInbox.notes.has("d-card")).toBe(true);
+	expect(appInbox.forms.has("d-gone")).toBe(false);
+	expect(appInbox.notes.has("d-gone")).toBe(false);
+	expect(appInbox.forms.has("d-done")).toBe(false);
+	expect(appInbox.notes.has("d-done")).toBe(false);
 });
 
 test("same-revision events refresh global counters while decision bodies still require a higher revision", () => {
