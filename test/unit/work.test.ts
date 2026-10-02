@@ -155,6 +155,7 @@ function setup(ackTimeoutMs = 30_000, integrateHub = false, integrateDecisions =
 		},
 		onError: (e) => errors.push(e),
 		onDecisionsChanged: () => decisions?.refresh(),
+		...(hub ? { mainLedger: (conv: string, sessionId: string) => hub.mainLedger(conv, sessionId) } : {}),
 		onBound: (owner, pending) => {
 			bound.push({ owner, pending }); lifecycle.push("bound");
 			if (hub?.bindScopedUiOwner(owner)) hub.syncScopedQuestions(owner, pending as unknown as readonly ScopedQuestionFrame[]);
@@ -1521,4 +1522,123 @@ test("missing ACK and missing history reply have a bounded uncertain outcome wit
 		await flight;
 		await Promise.all(replies);
 	}
+});
+
+test("ready recovery reads one work session at a time", async () => {
+	const h = setup();
+	for (const id of ["serial-a", "serial-b", "serial-c"]) await h.start(id);
+	await h.router.onStatus("disconnected");
+	const gate = Promise.withResolvers<void>();
+	h.omo.entriesGate = gate.promise;
+	const mark = h.omo.calls.length;
+	let opensAtFirstRead = -1;
+	h.omo.events.on("command", ({ type }: { type: string }) => {
+		if (type === "get_entries" && opensAtFirstRead < 0) {
+			opensAtFirstRead = h.omo.calls.slice(mark).filter((call) => call.type === "open_session").length;
+		}
+	});
+	const recovering = h.router.onStatus("ready");
+	await h.omo.wait("get_entries", h.omo.count("get_entries") + 1);
+	expect(opensAtFirstRead).toBe(1);
+	gate.resolve();
+	await recovering;
+	expect(h.omo.calls.slice(mark).filter((call) => call.type === "open_session" || call.type === "get_entries").map((call) => call.type))
+		.toEqual(["open_session", "get_entries", "open_session", "get_entries", "open_session", "get_entries"]);
+	expect(h.errors).toEqual([]);
+});
+
+
+function workSession(h: ReturnType<typeof setup>, work: WorkItem): string {
+	const session = [...h.omo.sessions.values()].find((candidate) => candidate.sessionPath === work.sessionPath);
+	if (!session) throw new TypeError("worker session missing");
+	return session.sessionId;
+}
+function entryReads(h: ReturnType<typeof setup>, sessionId: string): (string | null)[] {
+	return h.omo.calls.filter((call) => call.type === "get_entries" && call.params.sessionId === sessionId)
+		.map((call) => typeof call.params.since === "string" ? call.params.since : null);
+}
+
+test("work recovery reads only entries after its applied cursor, which survives a gateway restart", async () => {
+	const h = setup();
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const sid = workSession(h, work);
+	const first = report(command, work.sessionPath, "progress", "report-1");
+	h.omo.entries.set(sid, [{ id: "user-1", type: "message", message: { role: "user", content: "hello" } }, first.entry]);
+	await h.router.reconcile(work.id);
+	expect(entryReads(h, sid)).toEqual([null]);
+	expect(h.store.workEntryCursor(work.id)).toBe("report-1");
+	h.omo.entries.get(sid)?.push({ id: "user-2", type: "message", message: { role: "user", content: "more" } });
+	await h.router.reconcile(work.id);
+	expect(entryReads(h, sid)).toEqual([null, "report-1"]);
+	expect(h.store.workEntryCursor(work.id)).toBe("user-2");
+
+	const restarted = new WorkRouter(h.store, h.omo, { sessionDir: "/sessions", permissionPreset: "read-only", onPublished() {} });
+	cleanups.push(() => restarted.stop());
+	await restarted.reconcile(work.id);
+	expect(entryReads(h, sid)).toEqual([null, "report-1", "user-2"]);
+	expect(h.store.listWorkUpdates(work.id).filter((update) => update.sourceKey.includes("report-1"))).toHaveLength(1);
+});
+
+test("a cursor native no longer has is rebuilt from one whole-session read", async () => {
+	const h = setup();
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const sid = workSession(h, work);
+	h.omo.entries.set(sid, [report(command, work.sessionPath, "progress", "report-1").entry]);
+	h.store.setWorkEntryCursor(work.id, "gone");
+	await h.router.reconcile(work.id);
+	expect(entryReads(h, sid)).toEqual(["gone", null]);
+	expect(h.store.workEntryCursor(work.id)).toBe("report-1");
+	expect(h.store.listWorkUpdates(work.id).filter((update) => update.sourceKey.includes("report-1"))).toHaveLength(1);
+});
+
+test("a completion deferred by a required decision stays after the cursor and is read again", async () => {
+	const h = setup();
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	h.store.createDecision({
+		ownerConv: "main", scope: `work:${work.id}`, workId: work.id,
+		sourceSessionPath: work.sessionPath, sourceRequestId: "pending-question", sourceCommandSeq: command.seq,
+		method: "select", payload: { title: "Pending", options: ["A"] }, bindingState: "unknown",
+	});
+	const sid = workSession(h, work);
+	h.omo.entries.set(sid, [
+		report(command, work.sessionPath, "progress", "progress-1").entry,
+		report(command, work.sessionPath, "completed", "done-1").entry,
+		{ id: "after", type: "message", message: { role: "assistant", content: "done" } },
+	]);
+	await h.router.reconcile(work.id);
+	expect(h.store.workEntryCursor(work.id)).toBe("progress-1");
+	expect(h.store.getWork(work.id)?.status).toBe("waiting_input");
+	await h.router.reconcile(work.id);
+	expect(entryReads(h, sid)).toEqual([null, "progress-1"]);
+	expect(h.store.workEntryCursor(work.id)).toBe("progress-1");
+});
+
+test("whole-session reads stay one at a time when works reconcile outside ready recovery", async () => {
+	const h = setup();
+	const a = await h.start("whole-a");
+	const b = await h.start("whole-b");
+	await h.router.dispatch(a.work.id);
+	await h.router.dispatch(b.work.id);
+	let inFlight = 0;
+	let most = 0;
+	const command = h.omo.command.bind(h.omo);
+	h.omo.command = async <T,>(type: string, params: Record<string, unknown> = {}): Promise<T> => {
+		const whole = type === "get_entries" && params.since === undefined;
+		if (whole) most = Math.max(most, ++inFlight);
+		try { return await command<T>(type, params); } finally { if (whole) inFlight--; }
+	};
+	const gate = Promise.withResolvers<void>();
+	h.omo.entriesGate = gate.promise;
+	const states = h.omo.count("get_state");
+	const both = Promise.all([h.router.reconcile(a.work.id), h.router.reconcile(b.work.id)]);
+	// Each reconcile asks for its entries in the same step as its state, so both reads have been requested here.
+	await h.omo.wait("get_state", states + 2);
+	gate.resolve();
+	await both;
+	expect(most).toBe(1);
+	expect(entryReads(h, workSession(h, a.work))).toEqual([null]);
+	expect(entryReads(h, workSession(h, b.work))).toEqual([null]);
 });
