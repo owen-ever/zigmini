@@ -9,6 +9,7 @@ export interface WorkStatusState {
 
 export interface WorkStatusRow {
 	readonly key: string;
+	readonly id: string;
 	readonly kind: WorkStatusItem["kind"];
 	readonly kindLabel: string;
 	readonly title: string;
@@ -21,12 +22,44 @@ export interface WorkStatusRow {
 
 export interface WorkStatusView {
 	readonly mode: "unavailable" | "empty" | "list";
+	readonly publisher: WorkStatusRow | null;
 	readonly rows: readonly WorkStatusRow[];
 	readonly overflow: number;
 	readonly running: number;
+	readonly done: number;
+	readonly caption: WorkStatusRow | null;
+}
+
+export interface GraphNode extends WorkStatusRow {
+	readonly x: number;
+	readonly y: number;
+	readonly w: number;
+	readonly h: number;
+	readonly label: string;
+	readonly hue: string;
+	readonly anchor: { readonly x: number; readonly y: number };
+	readonly link: string;
+}
+
+export interface GraphLayout {
+	readonly width: number;
+	readonly height: number;
+	readonly hub: { readonly x: number; readonly y: number; readonly r: number };
+	readonly publisher: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+	readonly nodes: readonly GraphNode[];
+	readonly feed: string;
+}
+
+export interface WorkStatusParts {
+	readonly hud: HTMLElement;
+	readonly graph: HTMLElement;
+	readonly caption: HTMLElement;
+	readonly more: HTMLElement;
+	readonly list: HTMLElement;
 }
 
 export const MAX_VISIBLE: number;
+export const GRAPH: { readonly width: number; readonly height: number; readonly chipW: number; readonly chipH: number; readonly rowGap: number; readonly top: number };
 export const STATE_LABELS: Readonly<Record<SessionState | WorkState, string>>;
 export function parseWorkStatus(value: unknown): WorkStatusData | null;
 export function createWorkStatus(): WorkStatusState;
@@ -36,4 +69,7 @@ export function applyWorkStatusSnapshot(status: WorkStatusState, generation: num
 export function applyWorkStatusEvent(status: WorkStatusState, generation: number, data: unknown): boolean;
 export function relativeTime(iso: string, now: number): string;
 export function workStatusView(status: WorkStatusState, conversationTitles: ReadonlyMap<string, string>, now: number): WorkStatusView;
-export function renderWorkStatus(list: HTMLElement, summary: HTMLElement, view: WorkStatusView): void;
+export function captionText(view: WorkStatusView): string;
+export function fitLabel(text: string, units: number): string;
+export function graphLayout(view: WorkStatusView): GraphLayout;
+export function renderWorkStatus(parts: WorkStatusParts, view: WorkStatusView, previous: ReadonlyMap<string, string>, motion: boolean): Map<string, string>;

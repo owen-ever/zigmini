@@ -51,31 +51,55 @@ function renderActivity() {
 	renderOmo();
 }
 
-// The gateway's work status list: the sidebar section, and the status pane the head avatar swaps in for the chat.
+// The gateway's work status, drawn only inside the sidebar region above the profile. On phone widths, where the sidebar
+// is hidden, the head Zig switches the screen to that region alone (like the app) and back.
 const workStatus = createWorkStatus();
+const statusParts = {
+	hud: $("work-status-hud"), graph: $("work-status-graph"), caption: $("work-status-caption"),
+	more: $("work-status-more"), list: $("work-status-list"),
+};
+let statusSignatures = new Map();
+const phone = matchMedia("(max-width: 640px)");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 function renderWorkStatusAll() {
 	const view = workStatusView(workStatus, new Map(state.conversations.map((c) => [c.id, c.title])), Date.now());
-	renderWorkStatus($("work-status-list"), $("work-status-summary"), view);
-	renderWorkStatus($("status-pane-list"), $("status-pane-summary"), view);
+	statusSignatures = renderWorkStatus(statusParts, view, statusSignatures, !reducedMotion.matches);
 }
 
-function setStatusOpen(open) {
+function setStatusOpen(open, fromHistory = false) {
+	if (open === els.app.classList.contains("status-open")) return;
 	els.app.classList.toggle("status-open", open);
-	$("status-pane").hidden = !open;
 	$("toggle-status").setAttribute("aria-expanded", String(open));
 	const label = open ? "채팅으로 돌아가기" : "작업 상태 보기";
 	$("toggle-status").setAttribute("aria-label", label);
 	$("toggle-status").title = label;
+	if (fromHistory) return;
+	// Back returns to the chat on phones: the open state is one history entry.
+	if (open) history.pushState({ workStatus: true }, "");
+	else if (history.state?.workStatus) history.back();
 }
 
-$("toggle-status").addEventListener("click", () => setStatusOpen(!els.app.classList.contains("status-open")));
+$("toggle-status").addEventListener("click", () => {
+	if (phone.matches) {
+		setStatusOpen(!els.app.classList.contains("status-open"));
+		if (els.app.classList.contains("status-open")) $("status-back").focus();
+	} else {
+		$("work-status").focus();
+	}
+});
+$("status-back").addEventListener("click", () => {
+	setStatusOpen(false);
+	$("toggle-status").focus();
+});
+window.addEventListener("popstate", () => setStatusOpen(false, true));
+phone.addEventListener("change", () => { if (!phone.matches) setStatusOpen(false); });
 document.addEventListener("keydown", (ev) => {
 	if (ev.key !== "Escape" || !els.app.classList.contains("status-open")) return;
 	setStatusOpen(false);
 	$("toggle-status").focus();
 });
-// Relative times ("3분 전") age on screen; the list itself only changes on gateway frames.
+// Relative times ("3분 전") age on screen; the diagram itself only changes on gateway frames.
 setInterval(renderWorkStatusAll, 30_000);
 
 function renderSessionTransition() {

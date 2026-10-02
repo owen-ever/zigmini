@@ -36,21 +36,24 @@ read-only outlined tags (13px muted text, 12px description, the 1px #4e5058
 4px-radius tag outline) that are never buttons. 원문 보기 stays a secondary
 link; it is not required to read the question.
 
-The 작업 상태 list (`web/workstatus.js`) shows the gateway's sessions and works in
-gateway order (running first): in the sidebar between the conversation list and
-the profile block, and as a full chat-area pane toggled by the head Zig avatar
-(a native button; Esc or a second tap returns to the chat; the only way in on
-phone widths where the sidebar is hidden). At most 9 rows; the rest is an
-explicit, always-visible "+N개 더 있음" line. A row is an 8px state dot, a
-one-line 13px title (14px in the pane) and an 11px meta line: a text state chip
-(진행 중 / 입력 대기 / 대기 중 / 확인 중 / 쉬는 중 / 완료 / 실패 / 취소됨, never
-color alone; tints follow the inbox chips, running uses `--ok` with #4fd18b
-text), 세션 or 작업 · owner conversation, and a relative time. Before this
-connection's snapshot, or while disconnected, the list says it is checking.
+The 작업 상태 region (`web/workstatus.js`, after the user's reference reel) is drawn ONLY inside the
+sidebar section between the conversation list and the profile block; nothing overlays or leaves it. A head
+row (title + two corner-bracket HUD counters 진행 중 / 완료), one fixed 224x206 SVG drawing on a darker
+`#1a1b1e` canvas (a MAIN publisher block with a 3x3 dot grid, a small ZIG/gateway hub with a dashed ring,
+up to 9 work chips alternating left/right with curved links and coloured ports), then a caption pill
+(latest change: title · state · relative time) and a dashed "+N" tag. Chips carry a per-work hue frame
+(#a3acff, --warn, #4fd18b, #00a8fc, --text) and a state dot + monospace state word (never colour alone).
+The drawing keeps its aspect ratio, so updates never resize the region or shift the page. Before this
+connection's snapshot or while disconnected the drawing dims and the caption says it is checking. At
+640px and below (sidebar hidden) the head Zig switches the screen to this region alone, scaled to the
+width; its own Zig button, Esc or browser Back return to the chat. Desktop Zig click focuses the region.
 
 ## 6. Motion and interaction
 Existing Zig liveness motion is unchanged: connected idle cycle 2000ms,
 busy cycle 1000ms, transform-only, with reduced-motion handling.
+Approved exception (user, 2026-10-03): the 작업 상태 drawing may move for real events only — a
+packet travels a link (0.9s) and the chip frame pulses when that item's state/time changes, and the hub
+ring turns slowly while anything runs. prefers-reduced-motion removes all of it.
 Memo image controls do not introduce decorative motion. File selection
 uses the native picker; preview links open the authenticated original.
 
