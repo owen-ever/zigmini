@@ -90,4 +90,39 @@ class ChatStateTest {
         assertNull(parseDeviceCookie("other=$value"))
         assertEquals("0123456789abcdef", deviceIdOf(value))
     }
+
+    @Test
+    fun activityIsReadStrictlyFromSnapshotsAndUpdatesAndLeavesTheChatAlone() {
+        val snapshot = env(
+            "state.snapshot",
+            """{"omo":"ready","activity":{"main":{"main":false,"works":1,"state":"busy","rev":7,"since":"later-field"},"c2":{"main":true,"works":0,"state":"idle","rev":8}}}""",
+            conv = "*",
+        )
+        assertEquals(ConversationActivity(main = false, works = 1, state = ActivityState.Busy, rev = 7), snapshot.snapshotActivity("main"))
+        assertEquals(ConversationActivity(main = true, works = 0, state = ActivityState.Idle, rev = 8), snapshot.snapshotActivity("c2"))
+        assertNull(snapshot.snapshotActivity("c3"))
+        assertNull(snapshot.activityUpdate())
+        // an older gateway's snapshot has no activity at all
+        assertNull(env("state.snapshot", """{"omo":"ready"}""", conv = "*").snapshotActivity("main"))
+        assertEquals(
+            ConversationActivity(main = true, works = 2, state = ActivityState.Unknown, rev = 9),
+            env("activity.updated", """{"main":true,"works":2,"state":"unknown","rev":9}""").activityUpdate(),
+        )
+        for (malformed in listOf(
+            """{"main":"true","works":1,"state":"busy","rev":7}""",
+            """{"main":false,"works":-1,"state":"busy","rev":7}""",
+            """{"main":false,"works":1.5,"state":"busy","rev":7}""",
+            """{"main":false,"works":"1","state":"busy","rev":7}""",
+            """{"main":false,"works":1,"state":"running","rev":7}""",
+            """{"main":false,"works":1,"state":"busy","rev":7.5}""",
+            """{"main":false,"works":1,"state":"busy","rev":-1}""",
+            """{"main":false,"works":1,"state":"busy"}""",
+            """[]""",
+        )) assertNull(env("activity.updated", malformed).activityUpdate(), malformed)
+        // only the two activity frames read as activity, and neither moves the chat's own running state
+        assertNull(env("turn.started", """{"main":true,"works":1,"state":"busy","rev":1}""").activityUpdate())
+        val chat = ChatState(omo = "ready")
+        assertEquals(chat, chat.apply(env("activity.updated", """{"main":true,"works":1,"state":"busy","rev":1}""")))
+        assertEquals(chat, chat.apply(snapshot))
+    }
 }

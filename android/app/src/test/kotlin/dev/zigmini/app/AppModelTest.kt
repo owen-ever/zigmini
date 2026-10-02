@@ -6,6 +6,8 @@ import android.net.Uri
 import android.os.Looper
 import androidx.compose.ui.graphics.asImageBitmap
 import dev.zigmini.core.ActionAnswer
+import dev.zigmini.core.ActivityState
+import dev.zigmini.core.ConversationActivity
 import dev.zigmini.core.GatewayException
 import dev.zigmini.core.Memo
 import dev.zigmini.core.SlashCommand
@@ -28,12 +30,17 @@ import dev.zigmini.core.INBOX_PAGE
 import dev.zigmini.core.InboxState
 import dev.zigmini.core.SubmitVia
 import dev.zigmini.core.asActionRequest
+import dev.zigmini.core.parseEnvelope
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -663,5 +670,89 @@ class AppModelTest {
         assertTrue(spoken.isEmpty())
         model.onSocketState(GatewaySocket.State.OPEN)
         assertEquals(1, frames.count { """"after":40""" in it })
+    }
+
+    private fun frame(json: String) = parseEnvelope(json)!!
+
+    /** The gateway's `state.snapshot`; [mainActivity] is the main conversation's activity entry, or null for an older gateway. */
+    private fun snapshotFrame(mainActivity: String?) = frame(
+        """{"v":1,"id":"s","ts":"2026-10-02T06:00:00.000Z","conv":"*","type":"state.snapshot","data":{"conversations":[],${mainActivity?.let { """"activity":{"main":$it},""" }.orEmpty()}"approvals":[],"omo":"ready"}}""",
+    )
+
+    private fun activityFrame(data: String, conv: String = "main") =
+        frame("""{"v":1,"id":"a","ts":"2026-10-02T06:00:00.000Z","conv":"$conv","type":"activity.updated","data":$data}""")
+
+    private fun storedTurn(seq: Long, type: String) =
+        """{"v":1,"id":"h$seq","ts":"2026-10-02T05:00:00.000Z","conv":"main","type":"$type","seq":$seq,"data":{"status":"completed"}}"""
+
+    private fun latestPage(vararg events: String) = frame(
+        """{"v":1,"id":"p","ts":"2026-10-02T06:00:00.000Z","conv":"main","type":"history","data":{"conv":"main","mode":"latest","hasMore":false,"events":[${events.joinToString(",")}]}}""",
+    )
+
+    /**
+     * The header's activity follows one socket connection at a time: its first snapshot is the baseline, later frames count
+     * only for this conversation with a strictly newer revision, history never touches it, and every new connection starts
+     * over because a restarted gateway may count revisions from 1 again. The trace goes to build/qa/reconnect.json.
+     */
+    @Test
+    fun activityFollowsTheConnectionsSnapshotThenOnlyNewerRevisionsOfThisConversation() {
+        val model = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(ChatState(omo = "ready"), InboxState()),
+                decisions = { _, _ -> DecisionsPage() },
+                answerDecision = { _, _ -> error("answer is not used") },
+            ),
+        )
+        val trace = mutableListOf<JsonObject>()
+        fun step(name: String, input: String, act: () -> Unit): ConversationActivity? {
+            act()
+            val activity = model.ui.value.activity
+            trace += buildJsonObject {
+                put("step", name)
+                put("input", input)
+                put("activity", activity?.let { a -> buildJsonObject { put("main", a.main); put("works", a.works); put("state", a.state.name.lowercase()); put("rev", a.rev) } } ?: JsonNull)
+                put("chatRunning", model.ui.value.chat.running)
+                put("connection", model.ui.value.connection.name)
+            }
+            return activity
+        }
+        fun feed(name: String, e: Envelope) = step(name, "${e.type} ${e.conv} ${e.data}") { model.handleEnvelope(e) }
+        fun socket(state: GatewaySocket.State) = step("socket-${state.name.lowercase()}", state.name) { model.onSocketState(state) }
+        val busy7 = ConversationActivity(main = false, works = 1, state = ActivityState.Busy, rev = 7)
+        val idle8 = ConversationActivity(main = false, works = 0, state = ActivityState.Idle, rev = 8)
+        val busy1 = ConversationActivity(main = true, works = 0, state = ActivityState.Busy, rev = 1)
+
+        // before the connection's snapshot there is no baseline, so an update is dropped
+        assertNull(feed("update-before-snapshot", activityFrame("""{"main":false,"works":1,"state":"busy","rev":5}""")))
+        assertEquals(busy7, feed("snapshot-rev7", snapshotFrame("""{"main":false,"works":1,"state":"busy","rev":7}""")))
+        // the newest history page rebuilds the chat's own turns, never the activity
+        assertEquals(busy7, feed("history-latest-finished-turn", latestPage(storedTurn(1, "turn.started"), storedTurn(2, "turn.completed"))))
+        assertFalse(model.ui.value.chat.running)
+        // stale, equal, foreign and malformed updates are dropped; a newer one is taken
+        assertEquals(busy7, feed("rev6-stale", activityFrame("""{"main":false,"works":0,"state":"idle","rev":6}""")))
+        assertEquals(busy7, feed("rev7-equal", activityFrame("""{"main":false,"works":0,"state":"idle","rev":7}""")))
+        assertEquals(busy7, feed("rev8-other-conversation", activityFrame("""{"main":false,"works":0,"state":"idle","rev":8}""", conv = "c2")))
+        assertEquals(busy7, feed("rev9-malformed", activityFrame("""{"main":false,"works":"0","state":"idle","rev":9}""")))
+        assertEquals(idle8, feed("rev8-newer", activityFrame("""{"main":false,"works":0,"state":"idle","rev":8}""")))
+        // a second snapshot on the same connection is not a new baseline
+        assertEquals(idle8, feed("duplicate-snapshot-rev3", snapshotFrame("""{"main":true,"works":0,"state":"busy","rev":3}""")))
+        // the connection drops: nothing until the next connection's snapshot, whose revision may start over
+        assertNull(socket(GatewaySocket.State.CLOSED))
+        assertNull(feed("rev100-before-new-snapshot", activityFrame("""{"main":true,"works":0,"state":"busy","rev":100}""")))
+        socket(GatewaySocket.State.CONNECTING)
+        assertNull(socket(GatewaySocket.State.OPEN))
+        assertEquals(busy1, feed("new-process-snapshot-rev1", snapshotFrame("""{"main":true,"works":0,"state":"busy","rev":1}""")))
+        assertEquals(busy1.copy(works = 1, rev = 2), feed("rev2-newer", activityFrame("""{"main":true,"works":1,"state":"busy","rev":2}""")))
+        // a snapshot without an entry for this conversation (an older gateway) shows nothing and the chat still follows its turns;
+        // the first valid update after that handshake is the baseline
+        socket(GatewaySocket.State.CLOSED)
+        socket(GatewaySocket.State.OPEN)
+        assertNull(feed("snapshot-without-activity", snapshotFrame(null)))
+        assertNull(feed("turn-started-without-activity", frame(storedTurn(3, "turn.started"))))
+        assertTrue(model.ui.value.chat.running)
+        assertEquals(busy1, feed("rev1-first-update-after-handshake", activityFrame("""{"main":true,"works":0,"state":"busy","rev":1}""")))
+        File("build/qa").mkdirs()
+        File("build/qa/reconnect.json").writeText(Json { prettyPrint = true }.encodeToString(JsonArray.serializer(), JsonArray(trace)))
     }
 }

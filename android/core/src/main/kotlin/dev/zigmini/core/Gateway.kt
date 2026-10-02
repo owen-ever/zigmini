@@ -22,6 +22,7 @@ import java.io.IOException
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 
 class GatewayException(val status: Int, val error: String) : IOException("gateway $status: $error")
 
@@ -164,6 +165,8 @@ class GatewaySocket(
     private val version: String,
     private val listener: Listener,
     private val notifyOnly: Boolean = false,
+    /** Test seam for the websocket transport; production opens every connection through the shared OkHttp client. */
+    private val open: ((Request, WebSocketListener) -> WebSocket)? = null,
 ) {
     enum class State { CONNECTING, OPEN, CLOSED, UNAUTHORIZED }
 
@@ -178,6 +181,12 @@ class GatewaySocket(
     @Volatile private var socket: WebSocket? = null
     @Volatile private var stopped = true
     @Volatile private var retryMs = 1_000L
+    /**
+     * The connection generation: bumped before every connect and before a connection is replaced or stopped. Callbacks
+     * carry the generation they were registered under and fall silent once it is over, so a replaced socket's late open,
+     * frame or close cannot reach the listener as if it were the current connection.
+     */
+    private val generation = AtomicLong()
 
     fun start() {
         stopped = false
@@ -186,6 +195,7 @@ class GatewaySocket(
 
     fun stop() {
         stopped = true
+        generation.incrementAndGet()
         socket?.close(1000, "bye")
         socket = null
     }
@@ -198,6 +208,7 @@ class GatewaySocket(
             if (stopped) return@execute
             pending?.cancel(false)
             pending = null
+            generation.incrementAndGet()
             val old = socket
             socket = null
             old?.cancel()
@@ -209,24 +220,33 @@ class GatewaySocket(
 
     private fun connect() {
         if (stopped) return
+        val attempt = generation.incrementAndGet()
         listener.onState(State.CONNECTING)
-        socket = client.newWebSocket(api.socketRequest(notifyOnly), object : WebSocketListener() {
+        socket = (open ?: client::newWebSocket)(api.socketRequest(notifyOnly), object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                if (attempt != generation.get()) {
+                    // Opened after it was replaced or stopped: nobody wants this connection any more.
+                    webSocket.cancel()
+                    return
+                }
                 retryMs = 1_000L
                 listener.onState(State.OPEN)
                 webSocket.send(ClientMessages.hello(version))
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                if (attempt != generation.get()) return
                 parseEnvelope(text)?.let(listener::onEnvelope)
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 webSocket.close(1000, null)
+                if (attempt != generation.get()) return
                 lost(webSocket, code == 4401)
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                if (attempt != generation.get()) return
                 lost(webSocket, response?.code == 401)
             }
         })
