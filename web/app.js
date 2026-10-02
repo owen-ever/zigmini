@@ -418,11 +418,11 @@ function syncCard(decision) {
 function cardStatus(decision, p, busy, review) {
 	if (busy) return "보내는 중…";
 	if (review) return "최신 내용을 확인한 뒤 다시 답해 주세요.";
-	if (!inbox.online) return "연결이 끊겨 답변을 보낼 수 없습니다. 다시 연결되면 보내 주세요.";
 	if (!isUnresolved(decision)) {
 		if (decision.status === "delivered") return "답변이 전달됐습니다.";
 		return decision.supersededBy ? "새 질문으로 대체됐습니다." : "요청이 종료됐습니다.";
 	}
+	if (!inbox.online) return "연결이 끊겨 답변을 보낼 수 없습니다. 다시 연결되면 보내 주세요.";
 	return p.kind === "live" ? null : waitReason(decision);
 }
 
@@ -488,11 +488,10 @@ function renderApproval(req, resolved, ts) {
 		return;
 	}
 	renderLegacyBody(card, req);
-	if (resolved) markResolved(card, resolved);
 	if (explicitId) {
-		if (!resolved) setCardState(card, { disabled: true, note: "확인 중…" });
+		setCardState(card, { disabled: true, note: "확인 중…" });
 		void loadDecisionDetail(explicitId, card);
-	}
+	} else if (resolved) markResolved(card, resolved);
 }
 
 /** The request's own question and controls, for a card whose decision is not (yet) known. */
