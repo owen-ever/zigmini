@@ -614,13 +614,21 @@ export class WorkRouter {
 		const generation = this.generation;
 		await this.omo.command("list_sessions", { include_workers: true });
 		if (!this.ready || generation !== this.generation) return;
-		await Promise.all(this.allWorks().map(async (work) => {
+		const works = this.allWorks();
+		for (const work of works) {
 			try {
 				for (const command of this.store.listWorkCommands(work.id)) if (command.delivery === "sending") this.store.setWorkCommandDelivery(command.id, "unknown", { error: "gateway_restarted" });
+			} catch (error) { this.fail(error); }
+		}
+		// One whole-session read at a time: concurrent reads of large work sessions overflow
+		// the native per-connection queue and the bridge frontend budget, dropping this connection.
+		for (const work of works) {
+			if (!this.ready || generation !== this.generation) return;
+			try {
 				await this.reconcile(work.id);
 				this.schedule(work.id);
 			} catch (error) { this.fail(error); }
-		}));
+		}
 	}
 
 	/** Stops local delivery only. Retained OMO workers are not cancelled or closed by gateway shutdown. */

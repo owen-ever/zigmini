@@ -1479,3 +1479,26 @@ test("missing ACK and missing history reply have a bounded uncertain outcome wit
 		await Promise.all(replies);
 	}
 });
+
+test("ready recovery reads one work session at a time", async () => {
+	const h = setup();
+	for (const id of ["serial-a", "serial-b", "serial-c"]) await h.start(id);
+	await h.router.onStatus("disconnected");
+	const gate = Promise.withResolvers<void>();
+	h.omo.entriesGate = gate.promise;
+	const mark = h.omo.calls.length;
+	let opensAtFirstRead = -1;
+	h.omo.events.on("command", ({ type }: { type: string }) => {
+		if (type === "get_entries" && opensAtFirstRead < 0) {
+			opensAtFirstRead = h.omo.calls.slice(mark).filter((call) => call.type === "open_session").length;
+		}
+	});
+	const recovering = h.router.onStatus("ready");
+	await h.omo.wait("get_entries", h.omo.count("get_entries") + 1);
+	expect(opensAtFirstRead).toBe(1);
+	gate.resolve();
+	await recovering;
+	expect(h.omo.calls.slice(mark).filter((call) => call.type === "open_session" || call.type === "get_entries").map((call) => call.type))
+		.toEqual(["open_session", "get_entries", "open_session", "get_entries", "open_session", "get_entries"]);
+	expect(h.errors).toEqual([]);
+});
