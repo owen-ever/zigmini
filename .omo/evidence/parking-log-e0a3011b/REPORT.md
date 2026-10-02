@@ -9,7 +9,10 @@ Work e0a3011b, commands 1 and 2. Base:
 **Local implementation and real-surface QA PASS.** The external OS consumer
 received all five actual native parking receipts through gateway stdout,
 without private-worker broadcast, observer attachment, new RPC or HTTP API.
-Independent review is recorded separately in REVIEW.md when complete.
+**Independent review APPROVE, high confidence, no blockers:** see REVIEW.md.
+The reviewer checked commit `5950679af04a1b9bb3ac94ff1d074e766a31d5ef`,
+tree `dc23e50b80874586a2d9ac0e965f71b204c88d3d`; the subsequent evidence-only
+commit persists that review without changing product or test code.
 
 The production change is limited to an optional lifecycle sink in
 `src/omo/client.ts`, its bounded serializer in `src/omo/lifecycle.ts`, and the
