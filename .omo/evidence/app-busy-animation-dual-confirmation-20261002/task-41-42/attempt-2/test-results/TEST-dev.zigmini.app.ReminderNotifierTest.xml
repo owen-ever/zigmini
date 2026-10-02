@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.ReminderNotifierTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-10-02T20:43:57.682Z" hostname="ba0420c67166" time="0.463">
+  <properties/>
+  <testcase name="everyNotificationIsVibrationOnlyInSoundAndVibrateModes" classname="dev.zigmini.app.ReminderNotifierTest" time="0.222"/>
+  <testcase name="aResentReminderReplacesItsNotification" classname="dev.zigmini.app.ReminderNotifierTest" time="0.049"/>
+  <testcase name="otherEnvelopesAreIgnored" classname="dev.zigmini.app.ReminderNotifierTest" time="0.029"/>
+  <testcase name="aReminderPostsOneNotificationAndIsAcked" classname="dev.zigmini.app.ReminderNotifierTest" time="0.026"/>
+  <testcase name="aBlockedQuestionChannelDoesNotPostOrAck" classname="dev.zigmini.app.ReminderNotifierTest" time="0.028"/>
+  <testcase name="versionedChannelsMigrateLegacyChannelsAndRequestVibration" classname="dev.zigmini.app.ReminderNotifierTest" time="0.043"/>
+  <testcase name="aResentQuestionReplacesItsNotificationAndRetriesAck" classname="dev.zigmini.app.ReminderNotifierTest" time="0.039"/>
+  <testcase name="persistentConnectionNotificationRequestsVibrationOnlyOnce" classname="dev.zigmini.app.ReminderNotifierTest" time="0.025"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

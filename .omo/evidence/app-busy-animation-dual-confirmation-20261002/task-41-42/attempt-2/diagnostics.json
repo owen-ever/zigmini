@@ -1,0 +1,17 @@
+{
+  "attemptedBeforeBuild": true,
+  "results": [
+    {
+      "path": "android/app/src/test/kotlin/dev/zigmini/app/ScreensTest.kt",
+      "result": "unavailable",
+      "detail": "kotlin-lsp is not installed"
+    },
+    {
+      "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/collect-attempt-1.py",
+      "result": "unavailable",
+      "detail": "basedpyright-langserver is not installed"
+    }
+  ],
+  "installationAttempted": false,
+  "reason": "The corrective assignment forbids dependency/toolchain changes; Docker compilation/tests and collector execution are the validators."
+}
