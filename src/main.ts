@@ -32,6 +32,7 @@ import { QuestionNotifications } from "./question-notifications.ts";
 import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
+import { WorkStatusFeed } from "./work-status.ts";
 import { MaintenanceController } from "./maintenance.ts";
 import { CutoverController } from "./cutover.ts";
 
@@ -68,6 +69,9 @@ const hub = new Hub(
 	},
 	(e) => publish(e),
 );
+const workStatus = new WorkStatusFeed(store, hub, (data) => publish({
+	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
+}));
 let syncQuestionNotifications: () => void = () => {};
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
@@ -107,6 +111,7 @@ const work = new WorkRouter(store, omo, {
 	},
 	onUpdate(work) {
 		hub.publishActivity(work.ownerConv);
+		workStatus.schedule();
 		void hub.notifyWorkUpdates(work.ownerConv);
 	},
 	onDecisionsChanged() {
@@ -253,7 +258,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
 				return;
 			}
-			ws.send(envelope("state.snapshot", snapshot));
+			ws.send(envelope("state.snapshot", { ...snapshot, workStatus: workStatus.refresh() }));
 			if (ws.data.trusted) {
 				expirePairing();
 				ws.send(envelope("device.list", store.listDevices().map(publicDevice)));
@@ -470,6 +475,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			maintenanceHeld: hub.maintenanceOwner() !== null,
 		});
 	}
+	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
 	if (url.pathname === "/api/commands" && req.method === "GET") {
 		const conv = url.searchParams.get("conv") ?? "main";
 		try {
@@ -614,6 +620,7 @@ publish = (e) => {
 	const text = JSON.stringify(e);
 	trustedServer.publish(TOPIC, text);
 	lanServer?.publish(TOPIC, text);
+	if (e.type === "activity.updated" || e.type === "conversation.created") workStatus.schedule();
 };
 
 omo.start();
