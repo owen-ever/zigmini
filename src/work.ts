@@ -586,9 +586,9 @@ export class WorkRouter {
 	}
 
 	/** Main recovery is awaited by main.ts before this is invoked; work reconciliation never blocks main input. */
-	async onStatus(status: OmoStatus): Promise<boolean> {
-		if (this.stopped) return false;
-		if (status === "ready" && this.omo.currentStatus !== "ready") return false;
+	async onStatus(status: OmoStatus): Promise<void> {
+		if (this.stopped) return;
+		if (status === "ready" && this.omo.currentStatus !== "ready") return;
 		this.status = status;
 		if (status !== "ready") {
 			const attached = new Set(this.bindings.keys());
@@ -609,23 +609,18 @@ export class WorkRouter {
 					this.notify(work.id);
 				}
 			}
-			return true;
+			return;
 		}
 		const generation = this.generation;
 		await this.omo.command("list_sessions", { include_workers: true });
-		if (!this.ready || generation !== this.generation) return false;
-		const recovered = await Promise.all(this.allWorks().map(async (work) => {
+		if (!this.ready || generation !== this.generation) return;
+		await Promise.all(this.allWorks().map(async (work) => {
 			try {
 				for (const command of this.store.listWorkCommands(work.id)) if (command.delivery === "sending") this.store.setWorkCommandDelivery(command.id, "unknown", { error: "gateway_restarted" });
 				await this.reconcile(work.id);
 				this.schedule(work.id);
-				return true;
-			} catch (error) {
-				this.fail(error);
-				return false;
-			}
+			} catch (error) { this.fail(error); }
 		}));
-		return recovered.every(Boolean);
 	}
 
 	/** Stops local delivery only. Retained OMO workers are not cancelled or closed by gateway shutdown. */

@@ -89,9 +89,8 @@ const omo = new OmoClient(config.omoUrl, omoToken, {
 		else void hub.admitWorkRequest(async () => {
 			const activityRecovery = await mainReady;
 			if (generation !== connectionGeneration || omo.currentStatus !== "ready") return new Response(null, { status: 503 });
-			const workRecovered = await work.onStatus(s);
-			if (generation === connectionGeneration && omo.currentStatus === "ready" &&
-				activityRecovery !== null && workRecovered) hub.finishActivityRecovery(activityRecovery);
+			await work.onStatus(s);
+			if (generation === connectionGeneration && omo.currentStatus === "ready") hub.finishActivityRecovery(activityRecovery);
 			if (generation === connectionGeneration && omo.currentStatus === "ready") syncQuestionNotifications();
 			// Transport replay is separate from input admission: no pending UI can
 			// precede the acknowledged main/work owner reconciliation boundary.
@@ -151,10 +150,10 @@ const summarizer = new SpeechSummarizer(omo, {
 const maintenance = new MaintenanceController(hub, config.omoUrl, omoToken, async () => {
 	const activityRecovery = hub.beginActivityRecovery();
 	await hub.admitWorkRequest(async () => {
-		const mainRecovered = await hub.recover();
+		await hub.recover();
 		if (omo.currentStatus === "ready") {
-			const workRecovered = await work.onStatus("ready");
-			if (mainRecovered && workRecovered) hub.finishActivityRecovery(activityRecovery);
+			await work.onStatus("ready");
+			hub.finishActivityRecovery(activityRecovery);
 			syncQuestionNotifications();
 			await omo.resumeUi();
 		}
@@ -164,16 +163,14 @@ const maintenance = new MaintenanceController(hub, config.omoUrl, omoToken, asyn
 
 const cutover = new CutoverController(hub, work, store, omoToken, async (retainedPaths) => {
 	const activityRecovery = hub.beginActivityRecovery();
-	let recovered = true;
 	if (retainedPaths.length) {
 		await hub.rebindRetained(retainedPaths);
 		await work.rebindRetained(retainedPaths);
 	} else {
-		const mainRecovered = await hub.recover();
-		const workRecovered = await work.onStatus("ready");
-		recovered = mainRecovered && workRecovered;
+		await hub.recover();
+		await work.onStatus("ready");
 	}
-	if (recovered) hub.finishActivityRecovery(activityRecovery);
+	hub.finishActivityRecovery(activityRecovery);
 	syncQuestionNotifications();
 	await omo.resumeUi();
 }, config.omoPermissionPreset);
