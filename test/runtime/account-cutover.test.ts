@@ -1,92 +1,11 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { admission, connectNative, executeCutover, protectedHashes, snapshots, type CutoverConfig, type Lifecycle } from "../../host/omo-check/account-cutover.ts";
-import { discover, nativeLifecycle } from "../../host/omo-check/account-cutover-runtime.ts";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { admission, connectNative, executeCutover, protectedHashes, snapshots, type Lifecycle } from "../../host/omo-check/account-cutover.ts";
 import { record } from "../../src/maintenance.ts";
-import { Store } from "../../src/store.ts";
-import { connectInboxSocket, startInboxServer } from "../fixtures/inbox-server.ts";
-import { omoUnderTest, within } from "../contract/harness.ts";
-
-const ROOT = new URL("../..", import.meta.url).pathname;
-const node = "/Users/janos/.hermes/node/bin/node";
-
-async function fixture() {
-	const server = await startInboxServer({
-		omoBin: process.env.ZGW_CUTOVER_BASE_BIN ?? omoUnderTest(),
-		prepare(h, dataDir) {
-			// Synthetic data only, before the gateway opens its isolated DB.
-			const configDir = join(dirname(h.home), "home/.omo");
-			mkdirSync(configDir, { recursive: true });
-			writeFileSync(join(configDir, "omo.jsonc"), JSON.stringify({ model_profile: "fake/fake-1" }));
-			const onboardingDir = join(h.agentDir, "omo-senpi/omo-native");
-			mkdirSync(onboardingDir, { recursive: true });
-			writeFileSync(join(onboardingDir, "onboarding-completed"), JSON.stringify({ version: 1, completedAt: "2026-01-01T00:00:00Z" }));
-			const store = new Store(dataDir);
-			try {
-				store.createConversation("peer", "peer");
-				store.setThread("peer", join(h.sessionDir, "peer.jsonl"));
-				const started = store.createWork({
-					ownerConv: "main", title: "retained-worker", goal: "preserve",
-					cwd: h.workDir, sessionPath: join(h.sessionDir, "worker.jsonl"),
-					requestKey: "cutover-fixture", sourceSessionPath: join(h.sessionDir, "zgw-main.jsonl"),
-					payload: { instructions: "never dispatched fixture" },
-				});
-				store.setWorkCommandDelivery(started.command.id, "rejected");
-			} finally { store.close(); }
-			const auth = {
-				fake: { type: "api_key", key: "canonical-key" },
-				"chatgpt-subscription": {
-					type: "oauth", pinned: "default",
-					accounts: ["default", "login-2", "login-3"].map((name) => ({
-						name, access: `fixture-${name}`, refresh: `fixture-refresh-${name}`,
-						expires: 4102444800000, source: "login",
-					})),
-				},
-			};
-			writeFileSync(join(h.agentDir, "auth.json"), JSON.stringify(auth));
-		},
-	});
-	try {
-		expect((await fetch(`${server.webUrl}/api/commands?conv=peer`)).ok).toBe(true);
-		const h = server.harness;
-		const config: CutoverConfig = {
-			gateway: server.webUrl, bridge: h.url, tokenFile: join(h.home, "secrets/omo-ws-token"),
-			sessionDir: h.sessionDir, permissionPreset: "read-only", candidate: omoUnderTest(),
-			protectedFiles: [join(h.agentDir, "auth.json"), join(h.agentDir, "settings.json")],
-		};
-		const listed = await h.omo.command<{ sessions: { sessionId: string; durableSessionId: string }[] }>(
-			"list_sessions", { include_workers: true, include_all: true });
-		expect(listed.sessions).toHaveLength(3);
-		for (const row of listed.sessions) {
-			const history = await h.omo.command<{ entries: { id: string }[] }>("get_entries", { sessionId: row.sessionId });
-			const entryId = crypto.randomUUID().slice(0, 8);
-			await h.omo.command("append_session_entry", { sessionId: row.sessionId, entry: {
-				type: "message", id: entryId, parentId: history.entries.at(-1)?.id ?? null,
-				timestamp: new Date().toISOString(),
-				message: { role: "assistant", content: [{ type: "text", text: "Synthetic durable fixture" }],
-					api: "openai-completions", provider: "fake", model: "fake-1", stopReason: "stop", timestamp: 1,
-					usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0,
-						cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } },
-			} });
-			await h.omo.command("append_session_entry", { sessionId: row.sessionId, entry: {
-				type: "custom", customType: "senpi.todo-state", id: crypto.randomUUID().slice(0, 8),
-				parentId: entryId, timestamp: new Date().toISOString(),
-				data: { schema: "v2", phases: [{ name: "Retained", tasks: [{ content: "Preserve this unfinished fixture task", status: "in_progress" }] }] },
-			} });
-			await h.omo.command("set_thinking_level", { sessionId: row.sessionId, level: "high", scope: "turn" });
-			// Seed a persisted blocked Goal, not an executing tool. The controller
-			// must leave these exact bytes alone; it never pauses/resumes any Goal.
-			const path = join(h.sessionDir, "extensions/goal", `${row.durableSessionId}.json`);
-			mkdirSync(dirname(path), { recursive: true });
-			writeFileSync(path, JSON.stringify({ version: 1, goal: {
-				id: crypto.randomUUID(), threadId: row.durableSessionId, objective: "synthetic retained Goal",
-				status: "blocked", tokensUsed: 0, timeUsedSeconds: 0, createdAt: 1, updatedAt: 1,
-			} }));
-		}
-		return { server, config };
-	} catch (error) { await server.stop(); throw error; }
-}
+import { connectInboxSocket } from "../fixtures/inbox-server.ts";
+import { startAccountCutoverFixture as fixture, accountCutoverLifecycle } from "../fixtures/account-cutover.ts";
+import { within } from "../contract/harness.ts";
 
 test("cutover fence uses accepted-input evidence and ignores stored unanswered inbox records", async () => {
 	const { server, config } = await fixture();
@@ -118,34 +37,34 @@ test("cutover fence uses accepted-input evidence and ignores stored unanswered i
 test("controller preserves main peer and worker across real native replacement without auth changes", async () => {
 	const { server, config } = await fixture();
 	const h = server.harness;
-	const root = dirname(h.home);
-	const logs = join(root, "account-cutover");
-	mkdirSync(logs);
-	const pair = await discover(Number(new URL(h.url).port), join(h.home, "run/omo-rpc.sock"), node);
-	const lifecycle = nativeLifecycle({
-		pair, bun: "/opt/homebrew/bin/bun", bridgeSource: join(ROOT, "host/omo-bridge/bridge.ts"),
-		cwd: join(root, "home"), output: logs,
-		env: {
-			HOME: join(root, "home"), ZGW_HOME: h.home, ZGW_OMO_AGENT_DIR: h.agentDir,
-			ZGW_OMO_SESSION_DIR: h.sessionDir, ZGW_OMO_PORT: new URL(h.url).port,
-			ZGW_OMO_BIN: config.candidate, ZGW_WORK_URL: server.webUrl,
-			OMO_MEMORY_HOME: join(root, "omo-memory"), OMO_RUNTIME: "node",
-			PATH: `${dirname(node)}:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin`,
-		},
-	});
 	const stages: string[] = [];
 	try {
+		const initial = await snapshots(config, h.omo, (await admission(config)).ledger);
+		for (const saved of initial.filter((value) => value.row.kind === "worker" || value.row.context.zgw_conv === "peer")) {
+			await h.omo.command("extension_request", { sessionId: saved.row.sessionId, name: "zgw.set_model",
+				data: { provider: "fake", modelId: "fake-2" } });
+			await h.omo.command("set_thinking_level", { sessionId: saved.row.sessionId, level: "high", scope: "turn" });
+		}
+		const before = await snapshots(config, h.omo, (await admission(config)).ledger);
 		const protectedBefore = protectedHashes(config);
-		const result = await executeCutover(config, lifecycle, (stage) => stages.push(stage));
+		const result = await executeCutover(config, await accountCutoverLifecycle(server, config), (stage) => stages.push(stage));
 		expect(result.status).toBe("verified");
 		expect(result.sessionIds).toHaveLength(3);
-		expect(stages).toEqual(["checked", "fenced", "drain-attempted", "replacement-ready", "preserved", "verified"]);
+		expect(stages).toEqual(["checked", "fenced", "drain-attempted", "replacement-ready", "preserved", "gateway-preserved", "verified"]);
 		expect(protectedHashes(config)).toBe(protectedBefore);
 		const client = await connectNative(config);
 		try {
+			for (const conv of ["main", "peer"]) expect((await fetch(`${server.webUrl}/api/commands?conv=${conv}`)).status).toBe(200);
 			const after = await snapshots(config, client, (await admission(config)).ledger);
 			expect(after.map((value) => value.row.durableSessionId).sort()).toEqual([...result.sessionIds].sort());
 			for (const value of after) {
+				const saved = before.find((entry) => entry.row.durableSessionId === value.row.durableSessionId);
+				if (!saved) throw new Error("protected_peer_missing");
+				expect(value.controls).toBe(saved.controls);
+				expect(value.goal).toBe(saved.goal);
+				expect({ ...value.row, sessionId: saved.row.sessionId }).toEqual(saved.row);
+				expect(createHash("sha256").update(readFileSync(value.row.sessionPath).subarray(0, saved.bytes)).digest("hex"))
+					.toBe(saved.history);
 				const accounts = await client.command<{ accounts: { name: string; pinned: boolean }[] }>(
 					"get_provider_accounts", { sessionId: value.row.sessionId, provider: "chatgpt-subscription" });
 				expect(accounts.accounts.map((account) => account.name)).toEqual(["default", "login-2", "login-3"]);
@@ -246,4 +165,103 @@ test("an executing native bash request holds before mutation while a stored Goal
 		try { if (command) await within(command, "native bash latch release", 10_000); }
 		finally { gate.stop(true); await server.stop(); }
 	}
+}, 180_000);
+
+test("HTTP command success cannot verify a peer changed after owning gateway rebind", async () => {
+	const { server, config } = await fixture();
+	const upstreams = new Set<WebSocket>();
+	const closes: Promise<void>[] = [];
+	let armed = false;
+	let changed = false;
+	const proxy = Bun.serve<{ upstream: WebSocket }>({
+		hostname: "127.0.0.1", port: 0,
+		async fetch(req, listener) {
+			const url = new URL(req.url);
+			if (url.pathname === "/ws") {
+				const upstream = new WebSocket(server.webUrl.replace("http:", "ws:") + "/ws");
+				upstreams.add(upstream);
+				const opened = Promise.withResolvers<void>();
+				const closed = Promise.withResolvers<void>();
+				closes.push(closed.promise);
+				upstream.addEventListener("open", () => opened.resolve(), { once: true });
+				upstream.addEventListener("error", () => opened.reject(new Error("proxy_upstream_failed")), { once: true });
+				upstream.addEventListener("close", () => { upstreams.delete(upstream); closed.resolve(); }, { once: true });
+				await within(opened.promise, "proxy upstream ready before downstream", 10_000);
+				return listener.upgrade(req, { data: { upstream } }) ? undefined : new Response("upgrade failed", { status: 400 });
+			}
+			const response = await fetch(new URL(url.pathname + url.search, server.webUrl), {
+				method: req.method, headers: req.headers,
+				...(req.method === "POST" ? { body: await req.arrayBuffer() } : {}),
+				signal: AbortSignal.timeout(15_000),
+			});
+			if (armed && !changed && url.pathname === "/api/commands" && url.searchParams.get("conv") === "peer") {
+				expect(response.status).toBe(200);
+				const client = await connectNative(config);
+				try {
+					const listed = await client.command<{ sessions: { sessionId: string; context: { zgw_conv?: string } }[] }>(
+						"list_sessions", { include_workers: true, include_all: true });
+					const peer = listed.sessions.find((row) => row.context.zgw_conv === "peer");
+					if (!peer) throw new Error("proxy_peer_missing");
+					await client.command("extension_request", { sessionId: peer.sessionId, name: "zgw.set_model",
+						data: { provider: "fake", modelId: "fake-2" } });
+					changed = true;
+				} finally { client.stop(); }
+			}
+			return response;
+		},
+		websocket: {
+			open(socket) {
+				socket.data.upstream.onmessage = (event) => socket.send(String(event.data));
+				socket.data.upstream.onclose = () => socket.close();
+			},
+			message(socket, message) { socket.data.upstream.send(String(message)); },
+			close(socket) { socket.data.upstream.close(); },
+		},
+	});
+	const stages: string[] = [];
+	try {
+		await expect(executeCutover({ ...config, gateway: `http://127.0.0.1:${proxy.port}` },
+			await accountCutoverLifecycle(server, config), (stage) => {
+				stages.push(stage);
+				if (stage === "preserved") armed = true;
+			})).rejects.toThrow("protected_session_changed");
+		expect(changed).toBe(true);
+		expect(stages).not.toContain("verified");
+		expect(stages.at(-1)).toBe("HOLD");
+	} finally {
+		for (const upstream of upstreams) upstream.close();
+		proxy.stop(true);
+		try { await within(Promise.all(closes), "proxy upstream teardown", 10_000); }
+		finally { await server.stop(); }
+	}
+}, 240_000);
+
+test("an older cutover API without retained rebind support holds before mutation", async () => {
+	const { server, config } = await fixture();
+	let mutations = 0;
+	let prepared = false;
+	const older = Bun.serve({
+		hostname: "127.0.0.1", port: 0,
+		async fetch(req) {
+			if (req.method !== "GET") mutations++;
+			const response = await fetch(`${server.webUrl}/internal/cutover`, {
+				headers: { authorization: `Bearer ${server.harness.token}` },
+				signal: AbortSignal.timeout(15_000),
+			});
+			const value: unknown = await response.json();
+			if (!record(value)) throw new Error("cutover_response_missing");
+			const { retainedRebind: _unsupported, ...oldContract } = value;
+			return Response.json(oldContract);
+		},
+	});
+	try {
+		await expect(executeCutover({ ...config, gateway: `http://127.0.0.1:${older.port}` }, {
+			async prepare() { prepared = true; },
+			async replace() { throw new Error("unsupported gateway must not reach native replacement"); },
+			async stop() {},
+		}, () => {})).rejects.toThrow("cutover_rebind_contract_unavailable");
+		expect(prepared).toBe(false);
+		expect(mutations).toBe(0);
+		expect((await admission(config)).owner).toBeNull();
+	} finally { older.stop(true); await server.stop(); }
 }, 180_000);

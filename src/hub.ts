@@ -566,6 +566,16 @@ export class Hub {
 		}
 	}
 
+	/** Cutover already reopened these exact peers; bind them without applying creation defaults. */
+	async rebindRetained(paths: readonly string[]): Promise<void> {
+		if (!this.maintenanceId || this.store.getSetting("cutover.owner") !== this.maintenanceId) {
+			throw new MaintenanceError("cutover_owner_mismatch");
+		}
+		for (const conv of this.store.listConversations()) {
+			if (conv.threadId && paths.includes(conv.threadId)) await this.ensureSession(conv, false, true);
+		}
+	}
+
 	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. */
 	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = []): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
@@ -1849,7 +1859,7 @@ export class Hub {
 	private openSession(conv: ConversationInfo) {
 		const storedPath = conv.threadId?.startsWith("/") ? conv.threadId : null;
 		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
-		const opened = this.requireOmo().command<{ sessionId: string; state?: {
+		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
 			isStreaming?: boolean; pendingQuestions?: ScopedQuestionFrame[];
 			clientInputIdentity?: boolean; atomicQueuedResume?: boolean;
 			autoCompactionEnabled?: boolean; sessionId?: string;
@@ -1904,8 +1914,8 @@ export class Hub {
 		this.emit(conv, "notice", { kind: "question-unreachable", level: "warning", message: unreachableQuestionText(args) });
 	}
 
-	private async ensureSession(conv: ConversationInfo, duringRotation = false): Promise<OpenResult> {
-		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
+	private async ensureSession(conv: ConversationInfo, duringRotation = false, preserveControls = false): Promise<OpenResult> {
+		if (this.maintenanceId && !preserveControls) throw new MaintenanceError("maintenance_held");
 		if (this.omoStatus !== "ready") throw new Error("omo_not_ready");
 		if (this.closeUncertain(conv.id)) throw new Error("session_close_unknown: source retained; verify native closure before retry");
 		const rt = this.rt(conv.id);
@@ -1917,11 +1927,12 @@ export class Hub {
 		const opening = opened
 			.then(async (data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
-				if (data.state?.autoCompactionEnabled !== true) {
+				if (preserveControls && data.attached !== true) throw new MaintenanceError("cutover_peer_not_retained");
+				if (!preserveControls && data.state?.autoCompactionEnabled !== true) {
 					await this.requireOmo().command("set_auto_compaction", { sessionId: data.sessionId, enabled: true });
 				}
 				const saved = this.savedModel();
-				if (saved) {
+				if (saved && !preserveControls) {
 					// omo opens a session on its own default model; put it on the one chosen in web/app before any prompt.
 					await this.requireOmo()
 						.command("extension_request", { sessionId: data.sessionId, name: "zgw.set_model", data: saved })

@@ -157,9 +157,14 @@ const maintenance = new MaintenanceController(hub, config.omoUrl, omoToken, asyn
 	});
 });
 
-const cutover = new CutoverController(hub, work, store, omoToken, async () => {
-	await hub.recover();
-	await work.onStatus("ready");
+const cutover = new CutoverController(hub, work, store, omoToken, async (retainedPaths) => {
+	if (retainedPaths.length) {
+		await hub.rebindRetained(retainedPaths);
+		await work.rebindRetained(retainedPaths);
+	} else {
+		await hub.recover();
+		await work.onStatus("ready");
+	}
 	syncQuestionNotifications();
 	await omo.resumeUi();
 }, config.omoPermissionPreset);
