@@ -2,11 +2,19 @@ package dev.zigmini.core
 
 import com.sun.net.httpserver.HttpServer
 import kotlinx.serialization.json.JsonNull
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okio.ByteString
 import java.io.IOException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -14,6 +22,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 class ProtocolTest {
     private class Seen(val method: String, val uri: String, val cookie: String?, val agent: String?, val contentType: String?, val body: String)
@@ -183,5 +192,77 @@ class ProtocolTest {
         val closed = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
         val offline = GatewayApi("http://127.0.0.1:$closed/", { "dev.secret" }, "zigmini-android/test")
         assertFailsWith<IOException> { offline.answerDecision("d", DecisionAnswerRequest(1, "0f8fad5b-d9cb-469f-a165-70867728950e", "recheck")) }
+    }
+
+    /** Stands in for OkHttp's websocket: each attempt keeps its listener so the test can replay callbacks from a connection the socket already replaced. */
+    private class FakeTransport {
+        class Attempt(private val wsRequest: Request, val listener: WebSocketListener) : WebSocket {
+            val sent = ConcurrentLinkedQueue<String>()
+            @Volatile var cancelled = false
+            @Volatile var closeCode: Int? = null
+            override fun request(): Request = wsRequest
+            override fun queueSize(): Long = 0
+            override fun send(text: String): Boolean = sent.add(text)
+            override fun send(bytes: ByteString): Boolean = false
+            override fun close(code: Int, reason: String?): Boolean { closeCode = code; return true }
+            override fun cancel() { cancelled = true }
+            fun opened() = listener.onOpen(this, Response.Builder().request(wsRequest).protocol(Protocol.HTTP_1_1).code(101).message("Switching Protocols").build())
+        }
+
+        val attempts = LinkedBlockingQueue<Attempt>()
+        fun open(request: Request, listener: WebSocketListener): WebSocket = Attempt(request, listener).also(attempts::add)
+        fun next(): Attempt = attempts.poll(10, TimeUnit.SECONDS) ?: fail("the socket opened no new connection")
+    }
+
+    private fun activityText(rev: Int) =
+        """{"v":1,"id":"a$rev","ts":"2026-10-02T06:00:00.000Z","conv":"main","type":"activity.updated","data":{"main":false,"works":1,"state":"busy","rev":$rev}}"""
+
+    @Test
+    fun aReplacedOrStoppedConnectionReportsNothingAnyMore() {
+        val transport = FakeTransport()
+        val states = ConcurrentLinkedQueue<GatewaySocket.State>()
+        val frames = ConcurrentLinkedQueue<Envelope>()
+        val listener = object : GatewaySocket.Listener {
+            override fun onState(state: GatewaySocket.State) { states += state }
+            override fun onEnvelope(envelope: Envelope) { frames += envelope }
+        }
+        val socket = GatewaySocket(api, "test", listener, open = transport::open)
+        socket.start()
+        val first = transport.next()
+        assertEquals(GatewaySocket.State.CONNECTING, states.poll())
+        first.opened()
+        assertEquals(GatewaySocket.State.OPEN, states.poll())
+        assertEquals(ClientMessages.hello("test"), first.sent.poll())
+        first.listener.onMessage(first, activityText(1))
+        assertEquals(1L, frames.poll()?.obj?.long("rev"))
+        // the app asks for a fresh connection: the first one is cancelled and replaced
+        socket.reconnectNow()
+        val second = transport.next()
+        assertTrue(first.cancelled)
+        assertEquals(GatewaySocket.State.CONNECTING, states.poll())
+        // whatever the replaced connection still reports is dropped: no frame, no state, no second hello
+        first.listener.onMessage(first, activityText(999))
+        first.listener.onFailure(first, IOException("cancelled"), null)
+        first.listener.onClosing(first, 1000, "bye")
+        first.opened()
+        assertNull(frames.poll(), "a replaced connection's frame must be dropped")
+        assertNull(states.poll(), "a replaced connection's close must not report a state")
+        assertNull(first.sent.poll(), "a replaced connection's late open must not send hello")
+        // the current connection works as before
+        second.opened()
+        assertEquals(GatewaySocket.State.OPEN, states.poll())
+        assertEquals(ClientMessages.hello("test"), second.sent.poll())
+        second.listener.onMessage(second, activityText(1))
+        assertEquals(1L, frames.poll()?.obj?.long("rev"))
+        assertNull(frames.poll())
+        // stopping closes the current connection; its closing handshake and anything after it are silent too
+        socket.stop()
+        assertEquals(1000, second.closeCode)
+        second.listener.onClosing(second, 1000, "bye")
+        second.listener.onFailure(second, IOException("closed"), null)
+        second.listener.onMessage(second, activityText(2))
+        assertNull(states.poll())
+        assertNull(frames.poll())
+        assertTrue(transport.attempts.isEmpty())
     }
 }

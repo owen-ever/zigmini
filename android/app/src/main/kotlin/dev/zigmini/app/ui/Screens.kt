@@ -96,6 +96,7 @@ import dev.zigmini.app.Screen
 import dev.zigmini.app.UiState
 import dev.zigmini.core.ActionAnswer
 import dev.zigmini.core.ActionRequest
+import dev.zigmini.core.ActivityState
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.Question
@@ -489,15 +490,21 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
     val connected = state.connection == GatewaySocket.State.OPEN && state.chat.omo == "ready"
     val status = when {
         state.connection != GatewaySocket.State.OPEN -> "게이트웨이 재연결 중"
-        state.chat.omo == "ready" -> "omo 연결됨"
-        else -> "omo 끊김"
+        state.chat.omo != "ready" -> "omo 끊김"
+        else -> when (state.activity?.state) {
+            ActivityState.Busy, ActivityState.Idle -> "omo 연결됨"
+            // The gateway has not said what this conversation is doing: no snapshot yet, a recovery in progress, or an older gateway.
+            ActivityState.Unknown, null -> "작업 상태 확인 중"
+        }
     }
     val models = state.models?.takeIf { it.options.isNotEmpty() }
     HeaderLayout(
         Modifier.fillMaxWidth().background(Zig.bg).padding(horizontal = 12.dp, vertical = 8.dp),
         lead = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                BouncingAvatar(live = state.connection == GatewaySocket.State.OPEN, busy = state.chat.running)
+                // Zig works whenever the gateway says this conversation is busy: its own turn or a delegated worker. The 중단 button
+                // in the composer still follows the chat's own running turn only.
+                BouncingAvatar(live = state.connection == GatewaySocket.State.OPEN, busy = state.activity?.state == ActivityState.Busy)
                 Text(
                     status,
                     color = Color.White,
