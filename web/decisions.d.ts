@@ -25,6 +25,7 @@ export interface Inbox {
 	readonly decisionIdsByAction: Map<string, string>;
 	readonly drafts: Map<string, Draft>;
 	readonly references: Map<string, DraftReference>;
+	readonly reviewRequired: Set<string>;
 	touched: Set<string> | null;
 	readonly detailLoads: Map<string, number>;
 	detailGeneration: number;
@@ -103,10 +104,12 @@ export function buildRequest(
 		| [mode: "answer", response: Answer, newId?: () => string]
 		| [mode: "resume", response: DecisionResponse, newId?: () => string]
 		| [mode: "request_permission" | "recheck", response: undefined, newId?: () => string]
-): DecisionAnswerRequest;
+): DecisionAnswerRequest | null;
 export function interpretAnswerResponse(status: number, body: unknown): AnswerResult;
 export function noteConflict(inbox: Inbox, decision: DecisionInfo, latest: DecisionInfo | null | undefined): void;
 export function reference(inbox: Inbox, decision: DecisionInfo): DraftReference | null;
+export function isReviewRequired(inbox: Inbox, id: string): boolean;
+export function confirmLatest(inbox: Inbox, id: string): boolean;
 export function clearReference(inbox: Inbox, id: string): void;
 export function speechTextForTurn(
 	turn: ResponseRecord | null | undefined,

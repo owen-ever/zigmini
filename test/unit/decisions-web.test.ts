@@ -2,8 +2,9 @@ import { expect, test } from "bun:test";
 import type { DecisionCountersInfo, DecisionInfo } from "../../src/protocol.ts";
 import {
 	actionMatchesDecision, applyDecision, applyDetail, applyPage, applyUpdate, badgeCount, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
-	beginDetailGeneration, composeResponse, createInbox, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit,
-	endSubmit, failDetailLoad, finishDetailLoad, interpretAnswerResponse, isSubmitting, noteConflict, originalActionId, originalChoices, presentation,
+	beginDetailGeneration, composeResponse, confirmLatest, createInbox, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions,
+	endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad, finishDetailLoad, interpretAnswerResponse, isReviewRequired, isSubmitting,
+	noteConflict, originalActionId, originalChoices, presentation,
 	pruneDetails, questionTitle, reference, sortedDecisions, speechTextForTurn, submitKey,
 } from "../../web/decisions.js";
 
@@ -215,7 +216,7 @@ test("a chat card binds only to a decision revision that displays the same quest
 	}))).toBe(false);
 });
 
-test("an uncertain retry preserves its exact original request after a status revision", () => {
+test("an uncertain retry preserves its exact original request after presentation changes", () => {
 	const inbox = createInbox();
 	const ids = [
 		"11111111-1111-4111-8111-111111111111",
@@ -231,17 +232,24 @@ test("an uncertain retry preserves its exact original request after a status rev
 	const first = buildRequest(inbox, decision(), "answer", { value: "A" }, next);
 	expect(first).toEqual({ expectedRevision: 1, submissionId: "11111111-1111-4111-8111-111111111111", mode: "answer", response: { value: "A" } });
 	expect(buildRequest(inbox, decision(), "answer", { value: "A" }, next)).toEqual(first);
-	expect(buildRequest(inbox, decision({ revision: 2, status: "needs_review" }), "answer", { value: "A" }, next)).toEqual(first);
-	const changed = buildRequest(inbox, decision({ revision: 2, status: "needs_review" }), "answer", { value: "B" }, next);
-	expect(changed).toEqual({
+	const expired = decision({ revision: 2, status: "needs_review", bindingState: "expired", allowedActions: ["resume", "recheck"] });
+	const expiredMode = presentation(expired).mode;
+	expect(expiredMode).toBe("resume");
+	if (expiredMode !== "resume") return;
+	expect(buildRequest(inbox, expired, expiredMode, { value: "A" }, next)).toEqual(first);
+	expect(buildRequest(inbox, expired, expiredMode, { value: "B" }, next)).toBeNull();
+	expect(isReviewRequired(inbox, expired.id)).toBe(true);
+	expect(confirmLatest(inbox, expired.id)).toBe(true);
+	const reviewed = buildRequest(inbox, expired, expiredMode, { value: "B" }, next);
+	expect(reviewed).toEqual({
 		expectedRevision: 2,
 		submissionId: "22222222-2222-4222-8222-222222222222",
-		mode: "answer",
+		mode: "resume",
 		response: { value: "B" },
 	});
-	const control = buildRequest(inbox, decision({ permission: true, bindingState: "expired" }), "request_permission", undefined, next);
+	const control = buildRequest(createInbox(), decision({ id: "permission", permission: true, bindingState: "expired" }), "request_permission", undefined, next);
 	expect(control).toEqual({ expectedRevision: 1, submissionId: "33333333-3333-4333-8333-333333333333", mode: "request_permission" });
-	expect("response" in control).toBe(false);
+	expect(control && "response" in control).toBe(false);
 });
 
 test("detail loads are generation-scoped, identity-exact, and do not change page counters or membership", () => {
@@ -321,6 +329,37 @@ test("detail-only decisions survive page resets while referenced or in flight an
 	pruneDetails(inbox, new Set());
 	expect(decisionById(inbox, detail.id)).toBeNull();
 	expect(inbox.revisions.get(detail.id)).toBe(2);
+});
+
+test("equal revisions rehydrate pruned bodies without replacing an existing canonical body", () => {
+	// Given: a terminal detail body was pruned while its revision tombstone remained.
+	const detailInbox = createInbox();
+	const terminal = decision({ revision: 2, status: "delivered", allowedActions: [] });
+	applyDetail(detailInbox, terminal);
+	pruneDetails(detailInbox, new Set());
+	expect(decisionById(detailInbox, terminal.id)).toBeNull();
+	expect(detailInbox.revisions.get(terminal.id)).toBe(2);
+
+	// When: the exact current detail returns again.
+	expect(applyDetail(detailInbox, terminal)).toEqual({ changed: true, removed: false });
+
+	// Then: the missing body is restored, but a lower or conflicting equal body cannot replace it.
+	expect(decisionById(detailInbox, terminal.id)).toEqual(terminal);
+	expect(applyDetail(detailInbox, decision({ revision: 1 }))).toEqual({ changed: false, removed: false });
+	expect(applyDetail(detailInbox, decision({ revision: 2, payload: { title: "Wrong", options: ["C"] } })))
+		.toEqual({ changed: false, removed: false });
+	expect(decisionById(detailInbox, terminal.id)).toEqual(terminal);
+
+	// Given/When: an unresolved page body returns at its retained revision after pruning.
+	const pageInbox = createInbox();
+	const pending = decision({ revision: 3 });
+	applyDetail(pageInbox, pending);
+	pruneDetails(pageInbox, new Set());
+	applyPage(pageInbox, { decisions: [pending], counters: COUNTERS, nextCursor: null }, { reset: true });
+
+	// Then: page membership and canonical detail are both restored.
+	expect(pageInbox.items.get(pending.id)).toEqual(pending);
+	expect(decisionById(pageInbox, pending.id)).toEqual(pending);
 });
 
 test("one submission per decision is shared by the chat card and the inbox; only socket submissions drop on reconnect", () => {
@@ -407,12 +446,22 @@ test("a 409 keeps the lost draft for reference and requires a fresh answer again
 	expect(inbox.items.get("d1")?.revision).toBe(2);
 	expect(reference(inbox, latest)).toEqual({ revision: 1, mode: "answer", response: { value: "A" } });
 	expect(inbox.drafts.has("d1")).toBe(false);
-	const retry = buildRequest(inbox, latest, "answer", { value: "A" }, () => "66666666-6666-4666-8666-666666666666");
-	expect(retry.submissionId).toBe("66666666-6666-4666-8666-666666666666");
-	expect(retry.expectedRevision).toBe(2);
-	noteConflict(inbox, latest, decision({ revision: 3, status: "delivered" }));
-	expect(inbox.items.has("d1")).toBe(false);
+	expect(isReviewRequired(inbox, "d1")).toBe(true);
+	expect(buildRequest(inbox, latest, "answer", { value: "C" }, () => "66666666-6666-4666-8666-666666666666")).toBeNull();
+	expect(confirmLatest(inbox, "d1")).toBe(true);
 	expect(reference(inbox, latest)).toBeNull();
+	expect(isReviewRequired(inbox, "d1")).toBe(false);
+	const retry = buildRequest(inbox, latest, "answer", { value: "C" }, () => "66666666-6666-4666-8666-666666666666");
+	expect(retry).toEqual({
+		expectedRevision: 2,
+		submissionId: "66666666-6666-4666-8666-666666666666",
+		mode: "answer",
+		response: { value: "C" },
+	});
+	noteConflict(inbox, latest, decision({ revision: 3, status: "delivered", allowedActions: [] }));
+	expect(inbox.items.has("d1")).toBe(false);
+	expect(presentation(decisionById(inbox, "d1") ?? latest).mode).toBeNull();
+	expect(buildRequest(inbox, decisionById(inbox, "d1") ?? latest, "answer", { value: "C" })).toBeNull();
 });
 
 test("report-only turns speak the published message by seq; ordinary turns keep the last final text", () => {
