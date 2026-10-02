@@ -14,6 +14,7 @@ type Draft = DraftReference & { readonly submissionId: string };
 
 /** Mutable state owned by the browser's inbox reducer. */
 export interface Inbox {
+	readonly details: Map<string, DecisionInfo>;
 	items: Map<string, DecisionInfo>;
 	readonly revisions: Map<string, number>;
 	counters: DecisionCountersInfo | null;
@@ -24,9 +25,18 @@ export interface Inbox {
 	readonly decisionIdsByAction: Map<string, string>;
 	readonly drafts: Map<string, Draft>;
 	readonly references: Map<string, DraftReference>;
+	touched: Set<string> | null;
+	readonly detailLoads: Map<string, number>;
+	detailGeneration: number;
+	readonly detailFailures: Set<string>;
 }
 
 type UpdateResult = { readonly changed: boolean; readonly removed: boolean };
+type DetailResult = {
+	readonly accepted: boolean;
+	readonly changed: boolean;
+	readonly reason: "stale" | "mismatch" | null;
+};
 type ComposeResult =
 	| { readonly ok: true; readonly response: DecisionResponse }
 	| { readonly ok: false; readonly reason: "incomplete" | "unsupported"; readonly questionId?: string };
@@ -43,7 +53,9 @@ export const INBOX_PAGE: 50;
 export function createInbox(): Inbox;
 export function isUnresolved(decision: DecisionInfo): boolean;
 export function applyDecision(inbox: Inbox, decision: DecisionInfo): UpdateResult;
+export function applyDetail(inbox: Inbox, decision: DecisionInfo): UpdateResult;
 export function applyUpdate(inbox: Inbox, update: DecisionUpdatedData): UpdateResult;
+export function beginPageReset(inbox: Inbox): number;
 export function applyPage(
 	inbox: Inbox, page: DecisionsPageData,
 	options?: { readonly reset?: boolean; readonly counterEpoch?: number },
@@ -51,7 +63,12 @@ export function applyPage(
 export function sortedDecisions(inbox: Inbox): DecisionInfo[];
 export function badgeCount(counters: DecisionCountersInfo | null | undefined): number;
 export function originalActionId(decision: DecisionInfo): string;
+export function decisionById(inbox: Inbox, id: string): DecisionInfo | null;
 export function decisionForAction(inbox: Inbox, actionId: string): DecisionInfo | null;
+export function decisionForCard(
+	inbox: Inbox, action: { readonly actionId: string; readonly decisionId?: string | null },
+): DecisionInfo | null;
+export function pruneDetails(inbox: Inbox, referencedIds: ReadonlySet<string>): void;
 export function actionMatchesDecision(action: ResponseRecord, decision: DecisionInfo): boolean;
 export function submitKey(decision: DecisionInfo | null | undefined, actionId: string, inbox?: Inbox): string;
 export function beginSubmit(inbox: Inbox, key: string, via: "ws" | "http"): boolean;
@@ -61,6 +78,12 @@ export function dropSocketSubmissions(inbox: Inbox): void;
 export function endSocketSubmit(inbox: Inbox, decision: DecisionInfo): boolean;
 export function endSocketActionSubmit(inbox: Inbox, decision: DecisionInfo | null | undefined, actionId: string): boolean;
 export function forgetDecision(inbox: Inbox, id: string): void;
+export function beginDetailGeneration(inbox: Inbox, generation: number): boolean;
+export function beginDetailLoad(inbox: Inbox, id: string, generation: number): boolean;
+export function finishDetailLoad(
+	inbox: Inbox, id: string, generation: number, decision: DecisionInfo | null | undefined,
+): DetailResult;
+export function failDetailLoad(inbox: Inbox, id: string, generation: number): boolean;
 export function presentation(decision: DecisionInfo): {
 	readonly kind: "terminal" | "submitted" | "live" | "resume" | "permission" | "recheck";
 	readonly mode: AnswerMode | null;

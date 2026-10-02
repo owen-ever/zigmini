@@ -1,5 +1,6 @@
 // 확인함(confirmation inbox) state, presentation rules and request builders.
 // Pure: no DOM, no fetch. Rendering and transport live in app.js.
+// allow: SIZE_OK — one pure reducer owns the indivisible canonical decision and answer-request state machine.
 
 const UNRESOLVED = new Set(["pending", "submitted", "needs_review"]);
 const TERMINAL_WORK = new Set(["completed", "failed", "cancelled"]);
@@ -8,6 +9,8 @@ export const INBOX_PAGE = 50;
 /** Unresolved decisions keyed by id, plus the highest revision ever seen (also for resolved ones, to reject late events). */
 export function createInbox() {
 	return {
+		/** Canonical decisions needed by mounted cards, including terminal and detail-only copies. */
+		details: new Map(),
 		items: new Map(),
 		revisions: new Map(),
 		counters: null,
@@ -23,6 +26,14 @@ export function createInbox() {
 		drafts: new Map(),
 		/** decision id -> a draft that lost a 409; kept for reference only until the user reconfirms against the latest options. */
 		references: new Map(),
+		/** Decisions changed after the current reset request started; null when no reset is pending. */
+		touched: null,
+		/** decision id -> websocket generation owning its current detail GET. */
+		detailLoads: new Map(),
+		/** Current websocket generation; older detail responses cannot mutate this state. */
+		detailGeneration: 0,
+		/** Detail IDs whose latest load failed and may be retried explicitly. */
+		detailFailures: new Set(),
 	};
 }
 
@@ -30,16 +41,19 @@ export function isUnresolved(decision) {
 	return UNRESOLVED.has(decision.status);
 }
 
-function place(inbox, decision) {
+function place(inbox, decision, membership) {
 	inbox.revisions.set(decision.id, decision.revision);
+	inbox.details.set(decision.id, decision);
 	inbox.decisionIdsByAction.set(originalActionId(decision), decision.id);
-	if (isUnresolved(decision)) {
+	if (membership && isUnresolved(decision)) {
 		inbox.items.set(decision.id, decision);
 		return;
 	}
-	inbox.items.delete(decision.id);
-	inbox.drafts.delete(decision.id);
-	inbox.references.delete(decision.id);
+	if (membership || !isUnresolved(decision)) inbox.items.delete(decision.id);
+	if (!isUnresolved(decision)) {
+		inbox.drafts.delete(decision.id);
+		inbox.references.delete(decision.id);
+	}
 }
 
 /** Only a higher revision is applied; delivered/closed leave the list (history keeps them). */
@@ -47,12 +61,27 @@ export function applyDecision(inbox, decision) {
 	const seen = inbox.revisions.get(decision.id) ?? 0;
 	if (decision.revision <= seen) return { changed: false, removed: false };
 	const listed = inbox.items.has(decision.id);
-	place(inbox, decision);
+	place(inbox, decision, true);
+	inbox.touched?.add(decision.id);
+	return { changed: true, removed: listed && !inbox.items.has(decision.id) };
+}
+
+/** A lazy card detail updates the canonical copy without adding an unpaged decision to inbox membership. */
+export function applyDetail(inbox, decision) {
+	const seen = inbox.revisions.get(decision.id) ?? 0;
+	if (decision.revision <= seen) return { changed: false, removed: false };
+	const listed = inbox.items.has(decision.id);
+	place(inbox, decision, listed);
 	return { changed: true, removed: listed && !inbox.items.has(decision.id) };
 }
 
 export function applyUpdate(inbox, update) {
-	const result = applyDecision(inbox, update.decision);
+	const seen = inbox.revisions.get(update.decision.id) ?? 0;
+	if (update.decision.revision < seen) return { changed: false, removed: false };
+	const result = update.decision.revision === seen
+		? { changed: false, removed: false }
+		: applyDecision(inbox, update.decision);
+	inbox.touched?.add(update.decision.id);
 	if (update.counters) {
 		inbox.counters = update.counters;
 		inbox.counterEpoch += 1;
@@ -60,39 +89,58 @@ export function applyUpdate(inbox, update) {
 	return result;
 }
 
+/** A first page was requested; subsequent decision events must survive that older response. */
+export function beginPageReset(inbox) {
+	inbox.touched = new Set();
+	return inbox.counterEpoch;
+}
+
 /**
  * `reset`: the page is the server's first page after (re)connect; items outside it are dropped and can be loaded again.
  * A locally newer revision (an event that overtook the request) is kept over the page's older copy.
  */
 export function applyPage(inbox, page, { reset = false, counterEpoch } = {}) {
+	let preserveCurrentCounters = false;
 	if (reset) {
 		const previous = inbox.items;
 		inbox.items = new Map();
+		let touchedAfterRequest = false;
+		const pageIds = new Set();
 		for (const decision of page.decisions) {
-			const known = previous.get(decision.id);
+			pageIds.add(decision.id);
 			const seen = inbox.revisions.get(decision.id) ?? 0;
-			if (seen > decision.revision) {
-				if (known) inbox.items.set(decision.id, known);
+			if (seen >= decision.revision) {
+				const known = inbox.details.get(decision.id) ?? previous.get(decision.id);
+				if (known && isUnresolved(known)) inbox.items.set(decision.id, known);
 				continue;
 			}
-			place(inbox, decision);
+			place(inbox, decision, true);
 		}
-		for (const id of [...inbox.drafts.keys(), ...inbox.references.keys()]) {
-			if (!inbox.items.has(id)) {
-				inbox.drafts.delete(id);
-				inbox.references.delete(id);
+		for (const id of inbox.touched ?? []) {
+			if (pageIds.has(id)) continue;
+			const known = inbox.details.get(id) ?? previous.get(id);
+			if (known && isUnresolved(known)) {
+				inbox.items.set(id, known);
+				touchedAfterRequest = true;
 			}
 		}
 		for (const [actionId, id] of inbox.decisionIdsByAction) {
-			if (!inbox.items.has(id) && !inbox.inflight.has(id)) inbox.decisionIdsByAction.delete(actionId);
+			if (!inbox.details.has(id) && !inbox.inflight.has(id)) inbox.decisionIdsByAction.delete(actionId);
 		}
+		inbox.touched = null;
+		preserveCurrentCounters = touchedAfterRequest && inbox.counters !== null;
 	} else {
 		for (const decision of page.decisions) {
-			if (decision.revision >= (inbox.revisions.get(decision.id) ?? 0)) place(inbox, decision);
+			const seen = inbox.revisions.get(decision.id) ?? 0;
+			if (decision.revision > seen) place(inbox, decision, true);
+			else if (decision.revision === seen) {
+				const known = inbox.details.get(decision.id);
+				if (known && isUnresolved(known)) inbox.items.set(decision.id, known);
+			}
 		}
 	}
 	inbox.nextCursor = page.nextCursor ?? null;
-	if (page.counters && (counterEpoch === undefined || counterEpoch === inbox.counterEpoch)) inbox.counters = page.counters;
+	if (page.counters && !preserveCurrentCounters && (counterEpoch === undefined || counterEpoch === inbox.counterEpoch)) inbox.counters = page.counters;
 	inbox.loaded = true;
 }
 
@@ -113,11 +161,33 @@ export function originalActionId(decision) {
 	return decision.legacyActionId ?? `${decision.scope}::${decision.sourceRequestId}`;
 }
 
+export function decisionById(inbox, id) {
+	return inbox.details.get(id) ?? inbox.items.get(id) ?? null;
+}
+
 export function decisionForAction(inbox, actionId) {
-	for (const decision of inbox.items.values()) {
-		if (decision.legacyActionId === actionId || `${decision.scope}::${decision.sourceRequestId}` === actionId) return decision;
+	const matches = [...inbox.details.values()]
+		.filter((decision) => decision.legacyActionId === actionId || `${decision.scope}::${decision.sourceRequestId}` === actionId);
+	return matches.length === 1 ? matches[0] : null;
+}
+
+/** An explicit modern ID never falls back to a legacy action alias. */
+export function decisionForCard(inbox, action) {
+	return typeof action.decisionId === "string"
+		? decisionById(inbox, action.decisionId)
+		: decisionForAction(inbox, action.actionId);
+}
+
+/** Drops detail-only copies after their chat cards leave the loaded window; active local work keeps its copy. */
+export function pruneDetails(inbox, referencedIds) {
+	for (const [id] of inbox.details) {
+		if (inbox.items.has(id) || referencedIds.has(id) || inbox.inflight.has(id) || inbox.drafts.has(id) ||
+			inbox.references.has(id) || inbox.detailLoads.has(id)) continue;
+		inbox.details.delete(id);
+		for (const [actionId, decisionId] of inbox.decisionIdsByAction) {
+			if (decisionId === id) inbox.decisionIdsByAction.delete(actionId);
+		}
 	}
-	return null;
 }
 
 /** A chat card may bind to a newer revision only when the question it displays is still identical. */
@@ -158,7 +228,7 @@ export function beginSubmit(inbox, key, via) {
 
 export function endSubmit(inbox, key) {
 	const ended = inbox.inflight.delete(key);
-	if (ended && !inbox.items.has(key)) {
+	if (ended && !decisionById(inbox, key)) {
 		for (const [actionId, id] of inbox.decisionIdsByAction) {
 			if (id === key) inbox.decisionIdsByAction.delete(actionId);
 		}
@@ -198,11 +268,52 @@ export function endSocketActionSubmit(inbox, decision, actionId) {
 /** The server no longer knows the decision (404). */
 export function forgetDecision(inbox, id) {
 	inbox.items.delete(id);
+	inbox.details.delete(id);
 	inbox.drafts.delete(id);
 	inbox.references.delete(id);
+	inbox.detailLoads.delete(id);
+	inbox.detailFailures.delete(id);
 	for (const [actionId, decisionId] of inbox.decisionIdsByAction) {
 		if (decisionId === id) inbox.decisionIdsByAction.delete(actionId);
 	}
+}
+
+/** One detail GET per decision and websocket generation; a newer generation supersedes the old request. */
+export function beginDetailGeneration(inbox, generation) {
+	if (inbox.detailGeneration === generation) return false;
+	inbox.detailGeneration = generation;
+	inbox.detailLoads.clear();
+	inbox.detailFailures.clear();
+	return true;
+}
+
+export function beginDetailLoad(inbox, id, generation) {
+	if (inbox.detailGeneration !== generation) return false;
+	if (inbox.detailLoads.get(id) === generation) return false;
+	inbox.detailLoads.set(id, generation);
+	inbox.detailFailures.delete(id);
+	return true;
+}
+
+export function finishDetailLoad(inbox, id, generation, decision) {
+	if (inbox.detailGeneration !== generation || inbox.detailLoads.get(id) !== generation) {
+		return { accepted: false, changed: false, reason: "stale" };
+	}
+	inbox.detailLoads.delete(id);
+	if (!decision || decision.id !== id) {
+		inbox.detailFailures.add(id);
+		return { accepted: false, changed: false, reason: "mismatch" };
+	}
+	const result = applyDetail(inbox, decision);
+	inbox.detailFailures.delete(id);
+	return { accepted: true, changed: result.changed, reason: null };
+}
+
+export function failDetailLoad(inbox, id, generation) {
+	if (inbox.detailGeneration !== generation || inbox.detailLoads.get(id) !== generation) return false;
+	inbox.detailLoads.delete(id);
+	inbox.detailFailures.add(id);
+	return true;
 }
 
 /**
@@ -298,9 +409,17 @@ export function composeResponse(decision, form = {}) {
 export function buildRequest(inbox, decision, mode, response, newId = () => crypto.randomUUID()) {
 	const draft = inbox.drafts.get(decision.id);
 	const payload = response === undefined ? null : response;
-	const same = draft !== undefined && draft.revision === decision.revision && draft.mode === mode &&
+	const same = draft !== undefined && draft.mode === mode &&
 		JSON.stringify(draft.response) === JSON.stringify(payload);
-	const submissionId = same ? draft.submissionId : newId();
+	if (same) {
+		return {
+			expectedRevision: draft.revision,
+			submissionId: draft.submissionId,
+			mode: draft.mode,
+			...(draft.response === null ? {} : { response: draft.response }),
+		};
+	}
+	const submissionId = newId();
 	inbox.drafts.set(decision.id, { revision: decision.revision, mode, response: payload, submissionId });
 	return { expectedRevision: decision.revision, submissionId, mode, ...(response === undefined ? {} : { response }) };
 }

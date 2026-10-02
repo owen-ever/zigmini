@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import type { DecisionCountersInfo, DecisionInfo } from "../../src/protocol.ts";
 import {
-	actionMatchesDecision, applyDecision, applyPage, applyUpdate, badgeCount, beginSubmit, buildRequest, composeResponse, createInbox,
-	decisionForAction, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, interpretAnswerResponse, isSubmitting, noteConflict,
-	originalActionId, originalChoices, presentation, questionTitle, reference, sortedDecisions, speechTextForTurn, submitKey,
+	actionMatchesDecision, applyDecision, applyDetail, applyPage, applyUpdate, badgeCount, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
+	beginDetailGeneration, composeResponse, createInbox, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit,
+	endSubmit, failDetailLoad, finishDetailLoad, interpretAnswerResponse, isSubmitting, noteConflict, originalActionId, originalChoices, presentation,
+	pruneDetails, questionTitle, reference, sortedDecisions, speechTextForTurn, submitKey,
 } from "../../web/decisions.js";
 
 const COUNTERS: DecisionCountersInfo = { pending: 2, submitted: 1, needsReview: 1, unresolved: 4, required: 4 };
@@ -56,7 +57,7 @@ test("a newer terminal event outside page one keeps its counters when an older r
 test("a stale reset page cannot resurrect a decision resolved while that page was loading", () => {
 	const inbox = createInbox();
 	applyDecision(inbox, decision({ id: "page1" }));
-	const requestCounterEpoch = inbox.counterEpoch;
+	const requestCounterEpoch = beginPageReset(inbox);
 	applyUpdate(inbox, {
 		decision: decision({ id: "page1", revision: 2, status: "delivered", allowedActions: [] }),
 		counters: { ...COUNTERS, pending: 1, unresolved: 1, required: 1 },
@@ -68,6 +69,41 @@ test("a stale reset page cannot resurrect a decision resolved while that page wa
 	}, { reset: true, counterEpoch: requestCounterEpoch });
 	expect(inbox.revisions.get("page1")).toBe(2);
 	expect(inbox.items.has("page1")).toBe(false);
+	expect(decisionById(inbox, "page1")?.status).toBe("delivered");
+});
+
+test("a reset page preserves a pending decision touched after the request started", () => {
+	// Given: d-existing was loaded before the reset request started.
+	const inbox = createInbox();
+	applyDecision(inbox, decision({ id: "d-existing", legacyActionId: "action-existing" }));
+	const requestCounterEpoch = beginPageReset(inbox);
+
+	// When: d-late arrives while the older page is in flight, then that page omits it.
+	const touchedCounters = { ...COUNTERS, pending: 2, submitted: 0, needsReview: 0, unresolved: 2, required: 2 };
+	applyUpdate(inbox, {
+		decision: decision({ id: "d-late", legacyActionId: "action-late" }),
+		counters: touchedCounters,
+	});
+	applyPage(inbox, {
+		decisions: [decision({ id: "d-existing", legacyActionId: "action-existing" })],
+		counters: { ...COUNTERS, pending: 1, unresolved: 1, required: 1 },
+		nextCursor: null,
+	}, { reset: true, counterEpoch: requestCounterEpoch });
+
+	// Then: the event-touched decision and its action mapping/counters remain canonical.
+	expect(inbox.items.get("d-late")?.revision).toBe(1);
+	expect(decisionForAction(inbox, "action-late")?.id).toBe("d-late");
+	expect(inbox.counters).toEqual(touchedCounters);
+
+	// When: the canonical event later delivers d-late.
+	applyUpdate(inbox, {
+		decision: decision({ id: "d-late", revision: 2, legacyActionId: "action-late", status: "delivered", allowedActions: [] }),
+		counters: { ...touchedCounters, pending: 1, unresolved: 1, required: 1 },
+	});
+
+	// Then: unresolved membership ends, while the mounted card's canonical detail remains.
+	expect(inbox.items.has("d-late")).toBe(false);
+	expect(decisionById(inbox, "d-late")).toMatchObject({ revision: 2, status: "delivered" });
 });
 
 test("a reset page replaces the loaded set but keeps a locally newer revision; later pages merge", () => {
@@ -179,18 +215,112 @@ test("a chat card binds only to a decision revision that displays the same quest
 	}))).toBe(false);
 });
 
-test("an identical retry reuses its submission id; a changed payload, mode or revision gets a new one", () => {
+test("an uncertain retry preserves its exact original request after a status revision", () => {
 	const inbox = createInbox();
-	const ids = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333"];
-	const next = () => ids.shift()!;
+	const ids = [
+		"11111111-1111-4111-8111-111111111111",
+		"22222222-2222-4222-8222-222222222222",
+		"33333333-3333-4333-8333-333333333333",
+		"44444444-4444-4444-8444-444444444444",
+	];
+	const next = () => {
+		const id = ids.shift();
+		if (id === undefined) throw new Error("test UUID fixture exhausted");
+		return id;
+	};
 	const first = buildRequest(inbox, decision(), "answer", { value: "A" }, next);
 	expect(first).toEqual({ expectedRevision: 1, submissionId: "11111111-1111-4111-8111-111111111111", mode: "answer", response: { value: "A" } });
-	expect(buildRequest(inbox, decision(), "answer", { value: "A" }, next).submissionId).toBe(first.submissionId);
-	expect(buildRequest(inbox, decision(), "answer", { value: "B" }, next).submissionId).toBe("22222222-2222-4222-8222-222222222222");
-	expect(buildRequest(inbox, decision({ revision: 2 }), "answer", { value: "B" }, next).submissionId).toBe("33333333-3333-4333-8333-333333333333");
-	const control = buildRequest(inbox, decision({ permission: true, bindingState: "expired" }), "request_permission", undefined, () => "44444444-4444-4444-8444-444444444444");
-	expect(control).toEqual({ expectedRevision: 1, submissionId: "44444444-4444-4444-8444-444444444444", mode: "request_permission" });
+	expect(buildRequest(inbox, decision(), "answer", { value: "A" }, next)).toEqual(first);
+	expect(buildRequest(inbox, decision({ revision: 2, status: "needs_review" }), "answer", { value: "A" }, next)).toEqual(first);
+	const changed = buildRequest(inbox, decision({ revision: 2, status: "needs_review" }), "answer", { value: "B" }, next);
+	expect(changed).toEqual({
+		expectedRevision: 2,
+		submissionId: "22222222-2222-4222-8222-222222222222",
+		mode: "answer",
+		response: { value: "B" },
+	});
+	const control = buildRequest(inbox, decision({ permission: true, bindingState: "expired" }), "request_permission", undefined, next);
+	expect(control).toEqual({ expectedRevision: 1, submissionId: "33333333-3333-4333-8333-333333333333", mode: "request_permission" });
 	expect("response" in control).toBe(false);
+});
+
+test("detail loads are generation-scoped, identity-exact, and do not change page counters or membership", () => {
+	// Given: server counters and one pending detail request in generation 7.
+	const inbox = createInbox();
+	inbox.counters = COUNTERS;
+	expect(beginDetailGeneration(inbox, 7)).toBe(true);
+	expect(beginDetailLoad(inbox, "detail-only", 7)).toBe(true);
+	expect(beginDetailLoad(inbox, "detail-only", 7)).toBe(false);
+
+	// When: a mismatched response arrives, then an explicit retry returns the requested decision.
+	expect(finishDetailLoad(inbox, "detail-only", 7, decision({ id: "wrong" }))).toEqual({
+		accepted: false,
+		changed: false,
+		reason: "mismatch",
+	});
+	expect(inbox.detailFailures.has("detail-only")).toBe(true);
+	expect(beginDetailLoad(inbox, "detail-only", 7)).toBe(true);
+	const detail = decision({
+		id: "detail-only",
+		revision: 4,
+		bindingState: "expired",
+		allowedActions: ["resume"],
+	});
+	expect(finishDetailLoad(inbox, "detail-only", 7, detail)).toEqual({ accepted: true, changed: true, reason: null });
+
+	// Then: the canonical detail can build a resume, without entering paged membership or changing counters.
+	expect(decisionById(inbox, "detail-only")).toEqual(detail);
+	expect(inbox.items.has("detail-only")).toBe(false);
+	expect(inbox.counters).toEqual(COUNTERS);
+	const loaded = decisionById(inbox, "detail-only");
+	expect(loaded).not.toBeNull();
+	if (!loaded) return;
+	expect(buildRequest(inbox, loaded, "resume", { value: "A" }, () => "55555555-5555-4555-8555-555555555555"))
+		.toEqual({
+			expectedRevision: 4,
+			submissionId: "55555555-5555-4555-8555-555555555555",
+			mode: "resume",
+			response: { value: "A" },
+		});
+});
+
+test("a newer detail generation supersedes the old request and explicit modern IDs never use legacy aliases", () => {
+	const inbox = createInbox();
+	const legacy = decision({ id: "legacy", legacyActionId: "same-action" });
+	applyDecision(inbox, legacy);
+
+	expect(decisionForCard(inbox, { actionId: "same-action", decisionId: "modern-unloaded" })).toBeNull();
+	expect(decisionForCard(inbox, { actionId: "same-action" })?.id).toBe("legacy");
+	expect(beginDetailGeneration(inbox, 8)).toBe(true);
+	expect(beginDetailLoad(inbox, "modern-unloaded", 8)).toBe(true);
+	expect(beginDetailGeneration(inbox, 9)).toBe(true);
+	expect(beginDetailLoad(inbox, "modern-unloaded", 9)).toBe(true);
+	expect(finishDetailLoad(inbox, "modern-unloaded", 8, decision({ id: "modern-unloaded" }))).toEqual({
+		accepted: false,
+		changed: false,
+		reason: "stale",
+	});
+	expect(failDetailLoad(inbox, "modern-unloaded", 8)).toBe(false);
+	expect(failDetailLoad(inbox, "modern-unloaded", 9)).toBe(true);
+});
+
+test("detail-only decisions survive page resets while referenced or in flight and prune after release", () => {
+	const inbox = createInbox();
+	const detail = decision({ id: "mounted-detail", revision: 2, status: "delivered", allowedActions: [] });
+	applyDetail(inbox, detail);
+	beginSubmit(inbox, detail.id, "http");
+
+	const requestCounterEpoch = beginPageReset(inbox);
+	applyPage(inbox, { decisions: [], counters: COUNTERS, nextCursor: null }, { reset: true, counterEpoch: requestCounterEpoch });
+	pruneDetails(inbox, new Set());
+	expect(decisionById(inbox, detail.id)).toEqual(detail);
+
+	endSubmit(inbox, detail.id);
+	pruneDetails(inbox, new Set([detail.id]));
+	expect(decisionById(inbox, detail.id)).toEqual(detail);
+	pruneDetails(inbox, new Set());
+	expect(decisionById(inbox, detail.id)).toBeNull();
+	expect(inbox.revisions.get(detail.id)).toBe(2);
 });
 
 test("one submission per decision is shared by the chat card and the inbox; only socket submissions drop on reconnect", () => {
@@ -227,7 +357,7 @@ test("an HTTP submission stays shared with its chat card after a page-one reset 
 	}, { reset: true });
 	const unloaded = decisionForAction(inbox, "action-page2");
 	const cardKey = submitKey(unloaded, "action-page2", inbox);
-	expect(unloaded).toBeNull();
+	expect(unloaded?.id).toBe("page2");
 	expect(cardKey).toBe("page2");
 	expect(beginSubmit(inbox, cardKey, "ws")).toBe(false);
 	expect([...inbox.inflight]).toEqual([["page2", "http"]]);
