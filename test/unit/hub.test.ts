@@ -25,6 +25,7 @@ class FakeOmo {
 	readonly commands: { type: string; params: Record<string, unknown> }[] = [];
 	readonly sent: Record<string, unknown>[] = [];
 	streaming = false;
+	attached: boolean | undefined = undefined;
 	autoCompactionEnabled = true;
 	continuity: "ready" | "busy" | "unknown" = "ready";
 	sessionPath = "";
@@ -60,6 +61,7 @@ class FakeOmo {
 			this.sessionPath = String(params.sessionPath);
 			return {
 				sessionId: "rpc-1",
+				attached: this.attached,
 				state: {
 					isStreaming: this.streaming,
 					clientInputIdentity: this.clientInputIdentity,
@@ -483,8 +485,9 @@ describe("Hub (native omo RPC)", () => {
 		expect(promptBody(omo.commands.at(-1)?.params.message)).toBe("추가 지시");
 	});
 
-	test("attaching enables native automatic compaction before the first prompt when needed", async () => {
+	test("a fresh session enables native automatic compaction before the first prompt when needed", async () => {
 		const { hub, omo } = setup();
+		omo.attached = false;
 		omo.autoCompactionEnabled = false;
 		await hub.sendText("main", "안녕", src, "owner");
 		expect(omo.commands.map((command) => command.type)).toEqual(["open_session", "set_auto_compaction", "prompt"]);
@@ -1427,6 +1430,24 @@ describe("Hub image attachments", () => {
 });
 
 describe("Hub model choice", () => {
+	test.each([true, false, undefined])("session attachment %s preserves controls only for an already hosted session", async (attached) => {
+		const { hub, omo, store } = setup();
+		omo.attached = attached;
+		omo.autoCompactionEnabled = false;
+		store.setSetting("omo.model", JSON.stringify({ provider: "chatgpt-subscription", modelId: "gpt-6" }));
+		await hub.commands("main");
+		expect(omo.model.id).toBe(attached === true ? "claude-opus-5-5" : "gpt-6");
+		expect(omo.autoCompactionEnabled).toBe(attached !== true);
+	});
+
+	test("explicit model selection still changes an attached session", async () => {
+		const { hub, omo } = setup();
+		omo.attached = true;
+		const info = await hub.setModel("chatgpt-subscription", "gpt-6");
+		expect(info.current?.id).toBe("gpt-6");
+		expect(omo.model.id).toBe("gpt-6");
+	});
+
 	function hubOn(dir: string, omo: FakeOmo) {
 		const events: Envelope[] = [];
 		const hub = new Hub(new Store(dir), new DialogGate(60_000), stt, { cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko" }, (e) => events.push(e));

@@ -421,9 +421,9 @@ export class WorkRouter {
 			const preparation = { invalidated: false };
 			this.preparing.set(opened.sessionId, preparation);
 			try {
-				// Preserve the saved gateway model; never fall back silently to a different model.
+				// Initialize cold sessions from the gateway default; retained sessions own their controls.
 				const saved = this.store.getSetting("omo.model");
-				if (saved && !preserveControls) await this.omo.command("extension_request", { sessionId: opened.sessionId, name: "zgw.set_model", data: JSON.parse(saved) });
+				if (saved && !preserveControls && opened.attached !== true) await this.omo.command("extension_request", { sessionId: opened.sessionId, name: "zgw.set_model", data: JSON.parse(saved) });
 				if (!this.ready || generation !== this.generation || preparation.invalidated) throw new Error("stale_open_session");
 				this.bindings.set(work.id, binding);
 				this.options.onBound?.(owner, opened.state?.pendingQuestions ?? []);

@@ -541,7 +541,7 @@ export class Hub {
 		};
 	}
 
-	/** Switches every open session now and remembers the choice for sessions opened later (manual replacement, restart). */
+	/** Switches every open conversation now and remembers the choice for freshly hosted sessions. */
 	async setModel(provider: string, modelId: string): Promise<ModelInfo> {
 		const release = this.reserveAdmission();
 		if (!release) throw new Error("session_rotating");
@@ -2019,12 +2019,12 @@ export class Hub {
 			.then(async (data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
 				if (preserveControls && data.attached !== true) throw new MaintenanceError("cutover_peer_not_retained");
-				if (!preserveControls && data.state?.autoCompactionEnabled !== true) {
+				if (!preserveControls && data.attached !== true && data.state?.autoCompactionEnabled !== true) {
 					await this.requireOmo().command("set_auto_compaction", { sessionId: data.sessionId, enabled: true });
 				}
 				const saved = this.savedModel();
-				if (saved && !preserveControls) {
-					// omo opens a session on its own default model; put it on the one chosen in web/app before any prompt.
+				if (saved && !preserveControls && data.attached !== true) {
+					// Initialize cold sessions from the gateway default; retained sessions own their controls.
 					await this.requireOmo()
 						.command("extension_request", { sessionId: data.sessionId, name: "zgw.set_model", data: saved })
 						.catch((error) => {
