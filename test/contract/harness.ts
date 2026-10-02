@@ -32,6 +32,8 @@ export interface Harness {
 }
 
 export interface HarnessOptions {
+	/** Explicit old generation for a package-transition fixture. */
+	readonly omoBin?: string;
 	/** Independent deterministic provider fixture; does not alter the shared inbox model. */
 	readonly modelFixture?: string;
 	/** Fake model reasoning capabilities, loaded before the native host starts. */
@@ -257,7 +259,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			ZGW_HOME: home,
 			ZGW_OMO_PORT: String(bridgePort),
 			OMO_MEMORY_HOME: join(root, "omo-memory"),
-			ZGW_OMO_BIN: omoUnderTest(),
+			ZGW_OMO_BIN: options.omoBin ?? omoUnderTest(),
 			...(options.workUrl === undefined ? {} : { ZGW_WORK_URL: options.workUrl }),
 		};
 		delete bridgeEnv.ZGW_OMO_AGENT_DIR;

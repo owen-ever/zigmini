@@ -333,6 +333,33 @@ export class Hub {
 		return this.maintenanceId;
 	}
 
+	/** Activity and unsettled accepted input, not persisted Goal/inbox/worker status. */
+	cutoverBlocker(): string | null {
+		if (this.omoStatus !== "ready") return "cutover_omo_not_ready";
+		if (this.admissions > 0) return "cutover_admission_pending";
+		if (this.dialogs.list().length || this.questions.size || this.askWatches.size) return "cutover_native_ui_pending";
+		for (const conv of this.store.listConversations()) {
+			const rt = this.rt(conv.id);
+			if (rt.running || rt.opening || rt.admitting || rt.rotating || rt.waking || rt.wake) {
+				return "cutover_gateway_activity";
+			}
+			if (this.closeUncertain(conv.id)) return "cutover_session_close_unknown";
+			if (this.hasUnfinishedTurn(conv.id)) return "cutover_accepted_input_unsettled";
+			// Native disconnect/rebind can publish lifecycle observations under the
+			// fence. Preserve them for ordinary delivery after release.
+			if (!this.maintenanceId && this.store.unreportedWorkUpdates(conv.id).length) return "cutover_report_delivery_pending";
+		}
+		return null;
+	}
+
+	holdCutover(id: string): void {
+		if (this.maintenanceId) throw new MaintenanceError("maintenance_already_held");
+		const blocked = this.cutoverBlocker();
+		if (blocked) throw new MaintenanceError(blocked);
+		this.maintenanceId = id;
+		this.store.setSetting("maintenance.owner", id);
+	}
+
 	private maintenanceBlocker(): string | null {
 		if (this.omoStatus !== "ready") return "maintenance_omo_not_ready";
 		if (this.admissions > 0) return "maintenance_admission_pending";

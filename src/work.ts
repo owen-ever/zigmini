@@ -91,6 +91,17 @@ export class WorkRouter {
 	}
 
 	private get ready(): boolean { return !this.stopped && this.status === "ready" && this.omo.currentStatus === "ready"; }
+	/** Observed transport work, never an inference from a persisted running/waiting label. */
+	cutoverBlocker(): string | null {
+		if (this.opening.size || this.preparing.size || this.flights.size || this.reconciliations.size || this.scheduled.size || this.pendingUi.size) {
+			return "cutover_worker_transport_pending";
+		}
+		if (this.allWorks().some((work) => this.store.listWorkCommands(work.id)
+			.some((command) => ["pending", "sending", "unknown"].includes(command.delivery)))) {
+			return "cutover_worker_command_unsettled";
+		}
+		return null;
+	}
 	private allWorks(): WorkItem[] { return this.store.listConversations().flatMap((conv) => this.store.listWorks(conv.id)); }
 	private work(id: string): WorkItem { const work = this.store.getWork(id); if (!work) throw new RoutingError("work_not_found", 404); return work; }
 	private current(workId: string, binding: Binding): boolean { return this.ready && binding.generation === this.generation && this.bindings.get(workId) === binding; }
