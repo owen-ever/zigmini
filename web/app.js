@@ -300,14 +300,18 @@ const OPTION_STYLE = { "Allow once": "ok", "Allow always": "neutral", Deny: "dan
 function answer(req, data) {
 	const explicitId = typeof req.decisionId === "string" ? req.decisionId : null;
 	const decision = decisionForCard(inbox.state, req);
+	const knownAlias = explicitId === null && inbox.state.decisionIdsByAction.has(req.actionId);
 	const card = cardFor(req.actionId);
 	if (!inbox.online) {
 		systemLine("연결이 끊겨 답변을 보낼 수 없습니다. 다시 연결되면 보내 주세요.", true);
 		return;
 	}
-	if (explicitId && !decision) {
-		if (card) setCardState(card, { disabled: true, note: "확인 중…" });
-		void loadDecisionDetail(explicitId, card);
+	if (!decision && (explicitId || knownAlias)) {
+		if (card) setCardState(card, {
+			disabled: true,
+			note: explicitId ? "확인 중…" : "확인함에서 최신 질문 내용을 확인해 주세요.",
+		});
+		if (explicitId) void loadDecisionDetail(explicitId, card);
 		return;
 	}
 	if (decision && (!card || card.dataset.decisionRevision !== String(decision.revision) || !actionMatchesDecision(req, decision))) {
@@ -315,7 +319,7 @@ function answer(req, data) {
 		renderInboxItem(decision);
 		return;
 	}
-	if (explicitId && decision) {
+	if (decision) {
 		let response;
 		if (data.cancel === true) response = { cancelled: true };
 		else {
@@ -335,27 +339,14 @@ function answer(req, data) {
 			}
 			response = composed.response;
 		}
-		return submitDecision(explicitId, "answer", response);
+		return submitDecision(decision.id, "answer", response);
 	}
-	if (!beginSubmit(inbox.state, submitKey(decision, req.actionId, inbox.state), "ws")) return;
+	if (!beginSubmit(inbox.state, submitKey(null, req.actionId, inbox.state), "ws")) return;
 	setCardBusy(req.actionId, true);
-	if (decision) renderInboxItem(decision);
-	let submission = null;
-	if (decision) {
-		let response;
-		if (data.cancel === true) response = { cancelled: true };
-		else if (decision.method === "question") response = { answers: data.answers ?? {}, ...(data.comment ? { comment: data.comment } : {}) };
-		else if (decision.method === "confirm") response = { confirmed: data.confirmed };
-		else response = { value: data.value ?? "" };
-		submission = buildRequest(inbox.state, decision, "answer", response);
-	}
 	send({
 		type: "input.action",
 		conv: req.conv,
-		data: { actionId: req.actionId, ...(submission ? {
-			expectedRevision: submission.expectedRevision,
-			submissionId: submission.submissionId,
-		} : {}), ...data },
+		data: { actionId: req.actionId, ...data },
 	});
 }
 
