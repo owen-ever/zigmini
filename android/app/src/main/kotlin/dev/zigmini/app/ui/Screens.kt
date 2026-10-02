@@ -175,6 +175,8 @@ class AppActions(
     val dismissNotice: () -> Unit = {},
     val loadOlder: () -> Unit = {},
     val setInboxOpen: (Boolean) -> Unit = {},
+    /** Shows the work status screen in place of the chat, or the chat again (the header's Zig toggles it). */
+    val setStatusOpen: (Boolean) -> Unit = {},
     /** Sends an inbox answer: the decision id and the request built against the revision on screen. */
     val submitDecision: (String, DecisionAnswerRequest) -> Unit = { _, _ -> },
     val confirmLatest: (String) -> Unit = {},
@@ -384,10 +386,19 @@ fun ChatScreen(state: UiState, actions: AppActions, inboxButton: FocusRequester 
     LaunchedEffect(menuOpen, state.commands == null) {
         if (menuOpen && state.commands == null) actions.loadCommands()
     }
+    // The message list keeps its scroll position while the work status screen stands in for it.
+    val messages = rememberSaveableStateHolder()
     Column(Modifier.fillMaxSize()) {
         ChatHeader(state, actions, inboxButton)
+        if (state.statusOpen) {
+            BackHandler { actions.setStatusOpen(false) }
+            WorkStatusPanel(state.workStatus, Modifier.weight(1f))
+            return@Column
+        }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox::cardGate)
+            messages.SaveableStateProvider("messages") {
+                MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox::cardGate)
+            }
             if (state.memoOpen) {
                 Box(
                     Modifier.matchParentSize().testTag("memo-scrim").pointerInput(Unit) {
@@ -504,7 +515,11 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // Zig works whenever the gateway says this conversation is busy: its own turn or a delegated worker. The 중단 button
                 // in the composer still follows the chat's own running turn only.
-                BouncingAvatar(live = state.connection == GatewaySocket.State.OPEN, busy = state.activity?.state == ActivityState.Busy)
+                BouncingAvatar(
+                    live = state.connection == GatewaySocket.State.OPEN,
+                    busy = state.activity?.state == ActivityState.Busy,
+                    statusOpen = state.statusOpen,
+                ) { actions.setStatusOpen(!state.statusOpen) }
                 Text(
                     status,
                     color = Color.White,
@@ -655,7 +670,7 @@ internal const val BUSY_CYCLE_MS = IDLE_CYCLE_MS / 2
  * so a spec built from [busy] stays at whatever speed the first frame had.
  */
 @Composable
-private fun BouncingAvatar(live: Boolean, busy: Boolean) {
+private fun BouncingAvatar(live: Boolean, busy: Boolean, statusOpen: Boolean = false, onToggleStatus: () -> Unit = {}) {
     var phase by remember { mutableFloatStateOf(0f) }
     val cycleMs by rememberUpdatedState(if (busy) BUSY_CYCLE_MS else IDLE_CYCLE_MS)
     LaunchedEffect(live) {
@@ -686,6 +701,17 @@ private fun BouncingAvatar(live: Boolean, busy: Boolean) {
                 }
                 .size(FACE_DP.dp)
                 .testTag("head-avatar"),
+        )
+        // A tap switches between the chat and the work status screen like a tab. A sibling over the column, so the moving
+        // face keeps its own semantics and the motion is unchanged.
+        Box(
+            Modifier.matchParentSize()
+                .clickable(role = Role.Button, onClick = onToggleStatus)
+                .semantics {
+                    contentDescription = if (statusOpen) "채팅으로 돌아가기" else "작업 상태 보기"
+                    selected = statusOpen
+                }
+                .testTag("status-toggle"),
         )
     }
 }
