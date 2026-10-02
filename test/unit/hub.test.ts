@@ -26,6 +26,7 @@ class FakeOmo {
 	readonly sent: Record<string, unknown>[] = [];
 	streaming = false;
 	attached: boolean | undefined = undefined;
+	persisted = false;
 	autoCompactionEnabled = true;
 	continuity: "ready" | "busy" | "unknown" = "ready";
 	sessionPath = "";
@@ -59,10 +60,16 @@ class FakeOmo {
 		if (type === "prompt" && this.failPrompts.length > 0) throw new Error(this.failPrompts.shift());
 		if (type === "open_session") {
 			this.sessionPath = String(params.sessionPath);
+			if (this.attached !== true && !this.persisted && params.provider && params.modelId) {
+				const found = this.models.find((model) => model.provider === params.provider && model.id === params.modelId);
+				if (!found) throw new Error("model_not_found");
+				this.model = found;
+			}
 			return {
 				sessionId: "rpc-1",
 				attached: this.attached,
 				state: {
+					sessionId: "native-1",
 					isStreaming: this.streaming,
 					clientInputIdentity: this.clientInputIdentity,
 					autoCompactionEnabled: this.autoCompactionEnabled,
@@ -485,13 +492,13 @@ describe("Hub (native omo RPC)", () => {
 		expect(promptBody(omo.commands.at(-1)?.params.message)).toBe("추가 지시");
 	});
 
-	test("a fresh session enables native automatic compaction before the first prompt when needed", async () => {
+	test("a fresh session keeps native effective automatic compaction before the first prompt", async () => {
 		const { hub, omo } = setup();
 		omo.attached = false;
 		omo.autoCompactionEnabled = false;
 		await hub.sendText("main", "안녕", src, "owner");
-		expect(omo.commands.map((command) => command.type)).toEqual(["open_session", "set_auto_compaction", "prompt"]);
-		expect(omo.commands[1]?.params).toEqual({ sessionId: "rpc-1", enabled: true });
+		expect(omo.commands.map((command) => command.type)).toEqual(["open_session", "prompt"]);
+		expect(omo.autoCompactionEnabled).toBe(false);
 	});
 
 	test("interrupt aborts the turn and cancels a pending permission prompt so the turn can end", async () => {
@@ -1430,6 +1437,17 @@ describe("Hub image attachments", () => {
 });
 
 describe("Hub model choice", () => {
+	test.each([false, undefined])("cold persisted attachment %s preserves native controls", async (attached) => {
+		const { hub, omo, store } = setup();
+		omo.attached = attached;
+		omo.persisted = true;
+		omo.autoCompactionEnabled = false;
+		store.setSetting("omo.model", JSON.stringify({ provider: "chatgpt-subscription", modelId: "gpt-6" }));
+		await hub.commands("main");
+		expect(omo.model.id).toBe("claude-opus-5-5");
+		expect(omo.autoCompactionEnabled).toBe(false);
+	});
+
 	test.each([true, false, undefined])("session attachment %s preserves controls only for an already hosted session", async (attached) => {
 		const { hub, omo, store } = setup();
 		omo.attached = attached;
@@ -1437,7 +1455,7 @@ describe("Hub model choice", () => {
 		store.setSetting("omo.model", JSON.stringify({ provider: "chatgpt-subscription", modelId: "gpt-6" }));
 		await hub.commands("main");
 		expect(omo.model.id).toBe(attached === true ? "claude-opus-5-5" : "gpt-6");
-		expect(omo.autoCompactionEnabled).toBe(attached !== true);
+		expect(omo.autoCompactionEnabled).toBe(false);
 	});
 
 	test("explicit model selection still changes an attached session", async () => {
@@ -1478,9 +1496,9 @@ describe("Hub model choice", () => {
 		const second = new FakeOmo();
 		const { hub: restarted } = hubOn(dir, second);
 		await restarted.sendText("main", "안녕", src, "owner");
-		const order = second.commands.map((c) => c.type);
-		expect(order.indexOf("extension_request")).toBeGreaterThan(order.indexOf("open_session"));
-		expect(order.indexOf("extension_request")).toBeLessThan(order.indexOf("prompt"));
+		expect(second.commands.find((c) => c.type === "open_session")?.params)
+			.toMatchObject({ provider: "chatgpt-subscription", modelId: "gpt-6" });
+		expect(second.commands.some((c) => c.type === "extension_request" && c.params.name === "zgw.set_model")).toBe(false);
 		expect(second.model.id).toBe("gpt-6");
 	});
 

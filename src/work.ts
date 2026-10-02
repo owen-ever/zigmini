@@ -78,8 +78,6 @@ function queue(state: State): string[] { return [...(state.steering ?? []), ...(
 export class WorkRouter {
 	private readonly bindings = new Map<string, Binding>();
 	private readonly opening = new Map<string, Promise<Binding>>();
-	/** Acknowledged handles still being prepared; each entry belongs to one active opening attempt. */
-	private readonly preparing = new Map<string, { invalidated: boolean }>();
 	private readonly flights = new Map<string, Promise<void>>();
 	private readonly reconciliations = new Map<string, Promise<void>>();
 	private readonly scheduled = new Set<string>();
@@ -96,7 +94,7 @@ export class WorkRouter {
 	private get ready(): boolean { return !this.stopped && this.status === "ready" && this.omo.currentStatus === "ready"; }
 	/** Observed transport work, never an inference from a persisted running/waiting label. */
 	cutoverBlocker(): string | null {
-		if (this.opening.size || this.preparing.size || this.flights.size || this.reconciliations.size || this.scheduled.size || this.pendingUi.size) {
+		if (this.opening.size || this.flights.size || this.reconciliations.size || this.scheduled.size || this.pendingUi.size) {
 			return "cutover_worker_transport_pending";
 		}
 		if (this.allWorks().some((work) => this.store.listWorkCommands(work.id)
@@ -407,10 +405,14 @@ export class WorkRouter {
 		const opening = this.opening.get(work.id);
 		if (opening) return opening;
 		const generation = this.generation;
+		const saved = preserveControls ? null : this.store.getSetting("omo.model");
+		const model: { provider: string; modelId: string } | null = saved ? JSON.parse(saved) : null;
 		const promise = this.omo.command<{ sessionId: string; attached?: boolean; state?: State }>("open_session", {
 			sessionPath: work.sessionPath, cwd: work.cwd, permissionPreset: this.options.permissionPreset, kind: "worker", retain_on_disconnect: true, auto_title: false,
+			// Native applies these only on first creation, never on a persisted resume.
+			...(model ? { provider: model.provider, modelId: model.modelId } : {}),
 			context: { zgw_role: "work", zgw_work: work.id, zgw_conv: work.ownerConv },
-		}).then(async (opened) => {
+		}).then((opened) => {
 			if (!this.ready || generation !== this.generation) throw new Error("stale_open_session");
 			if (preserveControls && opened.attached !== true) throw new RoutingError("cutover_peer_not_retained");
 			const owner: WorkSessionOwner = {
@@ -418,23 +420,12 @@ export class WorkRouter {
 				sessionId: opened.sessionId, sessionPath: work.sessionPath,
 			};
 			const binding: Binding = { sessionId: opened.sessionId, generation, questions: new Set(), owner };
-			const preparation = { invalidated: false };
-			this.preparing.set(opened.sessionId, preparation);
-			try {
-				// Initialize cold sessions from the gateway default; retained sessions own their controls.
-				const saved = this.store.getSetting("omo.model");
-				if (saved && !preserveControls && opened.attached !== true) await this.omo.command("extension_request", { sessionId: opened.sessionId, name: "zgw.set_model", data: JSON.parse(saved) });
-				if (!this.ready || generation !== this.generation || preparation.invalidated) throw new Error("stale_open_session");
-				this.bindings.set(work.id, binding);
-				this.options.onBound?.(owner, opened.state?.pendingQuestions ?? []);
-				const replay = this.pendingUi.get(opened.sessionId) ?? [];
-				this.pendingUi.delete(opened.sessionId);
-				for (const event of replay) this.onEvent(event);
-				return binding;
-			} finally {
-				// A prior generation finishing must not remove a newer attempt's tracking.
-				if (this.preparing.get(opened.sessionId) === preparation) this.preparing.delete(opened.sessionId);
-			}
+			this.bindings.set(work.id, binding);
+			this.options.onBound?.(owner, opened.state?.pendingQuestions ?? []);
+			const replay = this.pendingUi.get(opened.sessionId) ?? [];
+			this.pendingUi.delete(opened.sessionId);
+			for (const event of replay) this.onEvent(event);
+			return binding;
 		}).finally(() => {
 			if (this.opening.get(work.id) === promise) this.opening.delete(work.id);
 			if (this.opening.size === 0) this.pendingUi.clear();
@@ -583,15 +574,6 @@ export class WorkRouter {
 			(event.type === "extension_event" && (event.name === "zgw.native_permission_asked" || event.name === "zgw.native_permission_replied"));
 		const found = [...this.bindings].find(([, binding]) => binding.sessionId === event.sessionId);
 		if (!found) {
-			if (event.sessionId) {
-				const preparation = this.preparing.get(event.sessionId);
-				if (preparation && (event.type === "session_closed" || event.type === "session_parked")) {
-					preparation.invalidated = true;
-					this.pendingUi.delete(event.sessionId);
-				}
-				// Do not retain or forward UI arriving after this attempt lost its handle.
-				if (preparation?.invalidated) return true;
-			}
 			// Retain replay frames only during an acknowledged-open attempt. A frame cannot bind
 			// itself: only the later matching open ACK may select and forward this buffer.
 			if (ui && event.sessionId && this.opening.size > 0) {
@@ -644,7 +626,6 @@ export class WorkRouter {
 			this.generation++;
 			for (const workId of [...this.bindings.keys()]) this.unbind(workId, "disconnected");
 			this.opening.clear();
-			this.preparing.clear();
 			this.pendingUi.clear();
 			for (const work of this.allWorks()) {
 				const commands = this.store.listWorkCommands(work.id);
@@ -686,7 +667,6 @@ export class WorkRouter {
 		this.stopped = true;
 		this.generation++;
 		for (const workId of [...this.bindings.keys()]) this.unbind(workId, "stopped");
-		this.preparing.clear();
 		this.pendingUi.clear();
 	}
 }
