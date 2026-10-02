@@ -412,7 +412,7 @@ export class Hub {
 		if (blocked) throw new MaintenanceError(blocked);
 		this.maintenanceId = id;
 		this.store.setSetting("maintenance.owner", id);
-		this.publishAllActivities();
+		this.beginActivityRecovery();
 	}
 
 	private maintenanceBlocker(): string | null {
@@ -437,7 +437,7 @@ export class Hub {
 		if (blocked) return blocked;
 		this.maintenanceId = id;
 		this.store.setSetting("maintenance.owner", id);
-		this.publishAllActivities();
+		this.beginActivityRecovery();
 		return null;
 	}
 
