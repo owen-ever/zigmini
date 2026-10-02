@@ -88,8 +88,8 @@ private const val PUB_W = 164f
 private const val PUB_H = 52f
 private const val TOP = 84f
 private const val CHIP_W = 132f
-private const val CHIP_H = 48f
-private const val ROW_GAP = 60f
+private const val CHIP_H = 56f
+private const val ROW_GAP = 64f
 private const val GAP_X = 14f
 private const val HUB_R = 30f
 private const val MAX_DRAWING_W = 420f
@@ -237,11 +237,11 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier)
                 Diagram(geo, publisher, running > 0, packets)
                 Publisher(publisher, Modifier.offset(((width - PUB_W) / 2).dp, 0.dp))
                 Column(
-                    Modifier.offset((geo.cx - HUB_R).dp, (geo.cy - 17).dp).size((2 * HUB_R).dp, 34.dp),
+                    Modifier.offset((geo.cx - HUB_R).dp, (geo.cy - 20).dp).size((2 * HUB_R).dp, 40.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text("ZIG", color = Zig.text, fontSize = 13.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    Text("gateway", color = Zig.muted, fontSize = 11.sp, fontFamily = FontFamily.Monospace, lineHeight = 13.sp)
+                    Text("ZIG", color = Zig.text, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                    Text("gateway", color = Zig.muted, fontSize = 11.sp, lineHeight = 16.sp, fontFamily = FontFamily.Monospace)
                 }
                 for (node in geo.nodes) Chip(node, geo.chipW, packets[node.key])
             }
@@ -340,7 +340,7 @@ private fun Publisher(item: WorkStatusItem?, modifier: Modifier) {
     val state = item?.state ?: WorkItemState.Unknown
     Row(
         modifier.size(PUB_W.dp, PUB_H.dp).clip(RoundedCornerShape(6.dp)).background(Zig.card).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
-            .padding(horizontal = 12.dp).testTag("work-status-publisher"),
+            .padding(horizontal = 12.dp).semantics(mergeDescendants = true) {}.testTag("work-status-publisher"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -366,7 +366,7 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?) {
     val frame = node.hue.copy(alpha = if (finished(state)) 0.45f else 1f)
     Box(
         Modifier.offset(node.x.dp, node.y.dp).size(chipW.dp, CHIP_H.dp).clip(RoundedCornerShape(4.dp)).background(Zig.card)
-            .drawBehind { brackets(frame, strokeDp = 1.2f + 1.5f * pulse) }.padding(horizontal = 8.dp, vertical = 5.dp).testTag("work-status-item"),
+            .drawBehind { brackets(frame, strokeDp = 1.2f + 1.5f * pulse) }.padding(horizontal = 8.dp, vertical = 6.dp).testTag("work-status-item"),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -375,6 +375,7 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?) {
                     node.item.title,
                     color = if (finished(state)) Zig.muted else Zig.text,
                     fontSize = 13.sp,
+                    lineHeight = 20.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -384,6 +385,7 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?) {
                 STATE_LABELS.getValue(state),
                 color = if (state == WorkItemState.Running || state == WorkItemState.WaitingInput || state == WorkItemState.Failed) stateColor(state) else Zig.muted,
                 fontSize = 11.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 fontFamily = FontFamily.Monospace,
                 textAlign = TextAlign.Start,
