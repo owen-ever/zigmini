@@ -120,6 +120,8 @@ test("gateway Hub dispatches account switching to native without invoking the mo
 	const store = new Store(join(h.home, "account-gateway-test"));
 	const received = new EventEmitter();
 	const ready = Promise.withResolvers<void>();
+	const disconnected = Promise.withResolvers<void>();
+	const lifecycle: string[] = [];
 	const hub = new Hub(store, new DialogGate(60_000), { name: "unused", transcribe: async () => "" },
 		{ cwd: h.workDir, sessionDir: h.sessionDir, permissionPreset: "read-only", sttLanguage: "ko" },
 		(event) => {
@@ -129,8 +131,14 @@ test("gateway Hub dispatches account switching to native without invoking the mo
 	const client = new OmoClient(h.url, h.token, {
 		onEvent(event) { void hub.onEvent(event); },
 		onStatus(status, detail) {
-			hub.onOmoStatus(status);
+			const statusUpdate = hub.onOmoStatus(status);
 			if (status === "ready") ready.resolve();
+			else if (status === "disconnected") {
+				void statusUpdate.then(() => {
+					lifecycle.push("client.status.disconnected");
+					disconnected.resolve();
+				}, disconnected.reject);
+			}
 			else if (detail) ready.reject(new Error(detail));
 		},
 	});
@@ -146,7 +154,14 @@ test("gateway Hub dispatches account switching to native without invoking the mo
 		expect(h.fakeModelRequests()).toEqual([]);
 		expect(store.eventsAfter("main", 0).some((event) => event.type === "main.input.handled")).toBe(true);
 	} finally {
-		client.stop();
-		store.close();
+		try {
+			client.stop();
+			await within(disconnected.promise, "gateway account client disconnected", 10_000);
+		} finally {
+			lifecycle.push("store.close");
+			store.close();
+		}
 	}
+	expect(lifecycle).toEqual(["client.status.disconnected", "store.close"]);
+	console.log(`PROVIDER_ACCOUNT_LIFECYCLE ${JSON.stringify(lifecycle)}`);
 });
