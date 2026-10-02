@@ -86,7 +86,7 @@ export interface InboxServer {
 	readonly mainSessionId: string | null;
 	waitRpc(label: string, predicate: (event: OmoEvent) => boolean, after?: number, timeoutMs?: number): Promise<OmoEvent>;
 	pair(): Promise<InboxDevice>;
-	restart(): Promise<void>;
+	restart(whileStopped?: () => Promise<void>): Promise<void>;
 	log(): string;
 	stop(): Promise<void>;
 }
@@ -355,9 +355,11 @@ export async function startInboxServer(options: {
 					connect: () => connectInboxSocket(appUrl.replace("http:", "ws:") + "/ws", auth),
 				};
 			},
-			async restart() {
+			async restart(whileStopped) {
 				if (stopPromise) throw new Error("inbox_fixture_stopped");
 				await stopGateway();
+				await within(Promise.all([...rpcLinks].map((link) => link.closed.promise)), "stopped gateway RPC links close", 10_000);
+				await whileStopped?.();
 				await startGateway();
 			},
 			log: () => output.join("") + active.processLog(),
