@@ -2,9 +2,11 @@ import { ClapDetector } from "./clap.js";
 import { setupMemo } from "./memo.js";
 import { parseOptionCommand } from "./commands.js";
 import {
-	applyDecision, applyPage, applyUpdate, badgeCount, beginSubmit, buildRequest, clearReference, composeResponse, createInbox,
-	actionMatchesDecision, decisionForAction, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
-	isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, questionTitle, reference, sortedDecisions, speechTextForTurn,
+	applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest, clearReference,
+	composeResponse, createInbox,
+	actionMatchesDecision, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad,
+	finishDetailLoad, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
+	isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionTitle, reference, sortedDecisions, speechTextForTurn,
 	STATUS_LABELS, submitKey, BINDING_LABELS, waitReason,
 } from "./decisions.js";
 import { describeEvent } from "./devlog.js";
@@ -295,15 +297,30 @@ const OPTION_STYLE = { "Allow once": "ok", "Allow always": "neutral", Deny: "dan
 
 /** Chat-card answers share one in-flight slot per decision with the inbox, and carry the known revision. */
 function answer(req, data) {
-	const decision = decisionForAction(inbox.state, req.actionId);
+	const explicitId = typeof req.decisionId === "string" ? req.decisionId : null;
+	const decision = decisionForCard(inbox.state, req);
 	const card = cardFor(req.actionId);
 	if (!inbox.online) {
 		systemLine("연결이 끊겨 답변을 보낼 수 없습니다. 다시 연결되면 보내 주세요.", true);
 		return;
 	}
+	if (explicitId && !decision) {
+		if (card) setCardState(card, { disabled: true, note: "확인 중…" });
+		void loadDecisionDetail(explicitId, card);
+		return;
+	}
 	if (decision && (!card || card.dataset.decisionRevision !== String(decision.revision) || !actionMatchesDecision(req, decision))) {
 		if (card) setCardState(card, { disabled: true, note: "질문 내용이 바뀌었습니다. 확인함에서 최신 내용을 다시 확인해 주세요." });
 		renderInboxItem(decision);
+		return;
+	}
+	if (explicitId && decision) {
+		let response;
+		if (data.cancel === true) response = { cancelled: true };
+		else if (decision.method === "question") response = { answers: data.answers ?? {}, ...(data.comment ? { comment: data.comment } : {}) };
+		else if (decision.method === "confirm") response = { confirmed: data.confirmed };
+		else response = { value: data.value ?? "" };
+		void submitDecision(explicitId, "answer", response);
 		return;
 	}
 	if (!beginSubmit(inbox.state, submitKey(decision, req.actionId, inbox.state), "ws")) return;
@@ -486,8 +503,13 @@ function renderApproval(req, resolved, ts) {
 	body.appendChild(card);
 	if (resolved) markResolved(card, resolved);
 	else {
-		const decision = decisionForAction(inbox.state, req.actionId);
+		const explicitId = typeof req.decisionId === "string" ? req.decisionId : null;
+		const decision = decisionForCard(inbox.state, req);
 		if (decision) syncCard(decision);
+		else if (explicitId) {
+			setCardState(card, { disabled: true, note: "확인 중…" });
+			void loadDecisionDetail(explicitId, card);
+		}
 	}
 }
 
@@ -681,6 +703,12 @@ function applyHistoryPage(page) {
 		applyHistory(page.events);
 		fillViewport();
 	}
+	const referencedIds = new Set();
+	for (const card of els.messages.querySelectorAll(".approval")) {
+		const request = cardRequests.get(card);
+		if (typeof request?.decisionId === "string") referencedIds.add(request.decisionId);
+	}
+	pruneDetails(inbox.state, referencedIds);
 	locateOriginal();
 }
 
@@ -1062,6 +1090,8 @@ window.addEventListener("pageshow", () => sendWebPresence());
 function connect() {
 	const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
 	const generation = beginGeneration(activity);
+	decisionGeneration = generation;
+	beginDetailGeneration(inbox.state, generation);
 	state.ws = ws;
 	ws.onopen = () => {
 		if (ws !== state.ws) return;
@@ -1757,6 +1787,7 @@ const inbox = {
 	close: $("inbox-close"),
 	title: $("inbox-title"),
 };
+let decisionGeneration = 0;
 const PRIMARY_LABELS = { live: "답변 보내기", resume: "답변하고 이어가기", permission: "새 승인 요청", recheck: "현재 상황 확인" };
 
 function make(tag, className, text) {
@@ -1794,13 +1825,40 @@ async function fetchDecisions(cursor) {
 	return body;
 }
 
+async function loadDecisionDetail(id, card) {
+	const generation = decisionGeneration;
+	if (decisionById(inbox.state, id) || !inbox.online || !beginDetailLoad(inbox.state, id, generation)) return;
+	try {
+		const res = await fetch(`/api/decisions/${encodeURIComponent(id)}`, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
+		const body = await res.json().catch(() => null);
+		if (!res.ok) {
+			failDetailLoad(inbox.state, id, generation);
+			if (card?.isConnected) setCardState(card, { disabled: true, note: `결정 상태를 불러오지 못했습니다 (${res.status}).` });
+			return;
+		}
+		const result = finishDetailLoad(inbox.state, id, generation, body);
+		if (!result.accepted) {
+			if (card?.isConnected && result.reason === "mismatch") setCardState(card, { disabled: true, note: "결정 식별자가 일치하지 않습니다." });
+			return;
+		}
+		const decision = decisionById(inbox.state, id);
+		if (decision) syncCard(decision);
+	} catch (err) {
+		if (!failDetailLoad(inbox.state, id, generation)) return;
+		if (card?.isConnected) setCardState(card, {
+			disabled: true,
+			note: `결정 상태를 불러오지 못했습니다: ${err instanceof Error ? err.message : String(err)}`,
+		});
+	}
+}
+
 /** `reset` after (re)connect replaces the loaded set with the server's first page; a cursor appends the next page. */
 async function syncInbox({ reset = false, cursor = null } = {}) {
 	if (inbox.loading) {
 		if (reset) inbox.resync = true;
 		return;
 	}
-	const counterEpoch = inbox.state.counterEpoch;
+	const counterEpoch = reset ? beginPageReset(inbox.state) : inbox.state.counterEpoch;
 	inbox.loading = true;
 	inbox.error = null;
 	renderInboxStatus();
@@ -1815,7 +1873,19 @@ async function syncInbox({ reset = false, cursor = null } = {}) {
 		if (reset) {
 			for (const card of els.messages.querySelectorAll(".approval:not(.resolved)")) {
 				const actionId = card.dataset.actionId;
-				if (!actionId || decisionForAction(inbox.state, actionId)) continue;
+				if (!actionId) continue;
+				const request = cardRequests.get(card);
+				const explicitId = typeof request?.decisionId === "string" ? request.decisionId : null;
+				if (explicitId) {
+					const decision = decisionById(inbox.state, explicitId);
+					if (decision) syncCard(decision);
+					else {
+						setCardState(card, { disabled: true, note: "확인 중…" });
+						void loadDecisionDetail(explicitId, card);
+					}
+					continue;
+				}
+				if (decisionForAction(inbox.state, actionId)) continue;
 				const busy = inbox.state.inflight.has(submitKey(null, actionId, inbox.state));
 				setCardState(card, { disabled: busy, note: busy ? "보내는 중…" : null });
 			}
@@ -2093,6 +2163,17 @@ async function submitInbox(decision, mode) {
 		}
 		response = composed.response;
 	}
+	await submitDecision(id, mode, response);
+}
+
+async function submitDecision(id, mode, response) {
+	const decision = decisionById(inbox.state, id);
+	if (!decision) return;
+	if (!inbox.online) {
+		noteFor(id, "연결이 끊겨 보낼 수 없습니다. 연결된 뒤 다시 시도하세요.", true);
+		if (inbox.state.items.has(id)) renderInboxItem(decision);
+		return;
+	}
 	if (!beginSubmit(inbox.state, id, "http")) return;
 	const body = buildRequest(inbox.state, decision, mode, response);
 	clearReference(inbox.state, id);
@@ -2142,9 +2223,9 @@ function settleSubmit(decision, result) {
 		default:
 			noteFor(id, "서버에 연결할 수 없습니다. 작성 내용은 남아 있으니 연결된 뒤 다시 보내 주세요.", true);
 	}
-	const current = inbox.state.items.get(id);
+	const current = decisionById(inbox.state, id);
 	if (current) {
-		renderInboxItem(current);
+		if (inbox.state.items.has(id)) renderInboxItem(current);
 		syncCard(current);
 	}
 	renderInboxList();
@@ -2161,8 +2242,8 @@ function onDecisionUpdated(data) {
 	if (isUnresolved(decision)) {
 		inbox.notes.delete(decision.id);
 		renderInboxItem(decision);
-		syncCard(decision);
 	}
+	syncCard(decision);
 	renderInboxList();
 }
 
@@ -2175,9 +2256,10 @@ function onActionError(data) {
 		noteConflict(inbox.state, decision, data.decision);
 		noteFor(decision.id, "다른 곳에서 먼저 처리됐거나 질문이 바뀌었습니다. 최신 내용을 확인하고 다시 골라 주세요.", true);
 	} else if (data.decision) applyDecision(inbox.state, data.decision);
-	const current = inbox.state.items.get(decision?.id ?? data.decision?.id);
+	const currentId = decision?.id ?? data.decision?.id;
+	const current = currentId ? decisionById(inbox.state, currentId) : null;
 	if (current) {
-		renderInboxItem(current);
+		if (inbox.state.items.has(current.id)) renderInboxItem(current);
 		syncCard(current);
 		renderInboxList();
 	}
