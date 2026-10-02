@@ -2,11 +2,12 @@ import { ClapDetector } from "./clap.js";
 import { setupMemo } from "./memo.js";
 import { parseOptionCommand } from "./commands.js";
 import {
-	applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest, clearReference,
+	applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
 	composeResponse, createInbox,
 	actionMatchesDecision, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad,
 	finishDetailLoad, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
-	isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionTitle, reference, sortedDecisions, speechTextForTurn,
+	isReviewRequired, isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionTitle, reference,
+	sortedDecisions, speechTextForTurn,
 	STATUS_LABELS, submitKey, BINDING_LABELS, waitReason,
 } from "./decisions.js";
 import { describeEvent } from "./devlog.js";
@@ -317,11 +318,24 @@ function answer(req, data) {
 	if (explicitId && decision) {
 		let response;
 		if (data.cancel === true) response = { cancelled: true };
-		else if (decision.method === "question") response = { answers: data.answers ?? {}, ...(data.comment ? { comment: data.comment } : {}) };
-		else if (decision.method === "confirm") response = { confirmed: data.confirmed };
-		else response = { value: data.value ?? "" };
-		void submitDecision(explicitId, "answer", response);
-		return;
+		else {
+			const composed = composeResponse(decision, decision.method === "question"
+				? { answers: data.answers ?? {}, comment: data.comment ?? "" }
+				: decision.method === "confirm"
+					? { confirmed: data.confirmed }
+					: { value: data.value ?? "" });
+			if (!composed.ok) {
+				if (card) setCardState(card, {
+					disabled: false,
+					note: composed.reason === "incomplete"
+						? "필수 항목을 모두 고르거나 적어야 보낼 수 있습니다."
+						: "이 질문 형식은 웹에서 답할 수 없습니다.",
+				});
+				return;
+			}
+			response = composed.response;
+		}
+		return submitDecision(explicitId, "answer", response);
 	}
 	if (!beginSubmit(inbox.state, submitKey(decision, req.actionId, inbox.state), "ws")) return;
 	setCardBusy(req.actionId, true);
@@ -391,6 +405,10 @@ function syncCard(decision) {
 		return;
 	}
 	card.dataset.decisionRevision = String(decision.revision);
+	if (isReviewRequired(inbox.state, decision.id)) {
+		setCardState(card, { disabled: true, note: "최신 내용을 확인한 뒤 다시 답해 주세요." });
+		return;
+	}
 	if (isSubmitting(inbox.state, decision)) {
 		setCardState(card, { disabled: true, note: "보내는 중…" });
 		return;
@@ -1832,7 +1850,7 @@ async function loadDecisionDetail(id, card) {
 		const res = await fetch(`/api/decisions/${encodeURIComponent(id)}`, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
 		const body = await res.json().catch(() => null);
 		if (!res.ok) {
-			failDetailLoad(inbox.state, id, generation);
+			if (!failDetailLoad(inbox.state, id, generation)) return;
 			if (card?.isConnected) setCardState(card, { disabled: true, note: `결정 상태를 불러오지 못했습니다 (${res.status}).` });
 			return;
 		}
@@ -1979,7 +1997,7 @@ function renderInboxItem(decision) {
 	const payload = decision.payload && typeof decision.payload === "object" ? decision.payload : {};
 	const form = formFor(decision);
 	const busy = isSubmitting(inbox.state, decision);
-	const locked = busy || !inbox.online;
+	const locked = busy || !inbox.online || isReviewRequired(inbox.state, decision.id);
 	const li = make("li", `inbox-item kind-${p.kind}`);
 	li.dataset.id = decision.id;
 	li.dataset.revision = String(decision.revision);
@@ -2174,9 +2192,14 @@ async function submitDecision(id, mode, response) {
 		if (inbox.state.items.has(id)) renderInboxItem(decision);
 		return;
 	}
-	if (!beginSubmit(inbox.state, id, "http")) return;
 	const body = buildRequest(inbox.state, decision, mode, response);
-	clearReference(inbox.state, id);
+	if (!body) {
+		noteFor(id, "최신 질문 내용을 확인한 뒤 다시 답해 주세요.", true);
+		if (inbox.state.items.has(id)) renderInboxItem(decision);
+		syncCard(decision);
+		return;
+	}
+	if (!beginSubmit(inbox.state, id, "http")) return;
 	noteFor(id, null);
 	setCardBusy(originalActionId(decision), true);
 	renderInboxItem(decision);
@@ -2194,7 +2217,7 @@ async function submitDecision(id, mode, response) {
 	}
 	endSubmit(inbox.state, id);
 	setCardBusy(originalActionId(decision), false);
-	devLog("in", { type: "decision.answer", data: { id, mode, submissionId: body.submissionId, result: result.kind, error: result.error ?? null } });
+	devLog("in", { type: "decision.answer", data: { id, mode: body.mode, submissionId: body.submissionId, result: result.kind, error: result.error ?? null } });
 	settleSubmit(decision, result);
 }
 
@@ -2203,6 +2226,8 @@ function settleSubmit(decision, result) {
 	switch (result.kind) {
 		case "accepted":
 			inbox.forms.delete(id);
+			inbox.state.drafts.delete(id);
+			inbox.state.reviewRequired.delete(id);
 			applyDecision(inbox.state, result.decision);
 			break;
 		case "conflict":
@@ -2211,6 +2236,7 @@ function settleSubmit(decision, result) {
 			noteFor(id, "다른 곳에서 먼저 처리됐거나 질문이 바뀌었습니다. 최신 내용을 확인하고 다시 골라 주세요.", true);
 			break;
 		case "rejected":
+			inbox.state.drafts.delete(id);
 			if (result.decision) applyDecision(inbox.state, result.decision);
 			noteFor(id, `서버가 답변을 받지 않았습니다 (${result.error ?? "invalid"}).`, true);
 			break;
