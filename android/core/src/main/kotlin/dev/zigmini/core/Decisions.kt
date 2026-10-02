@@ -302,9 +302,11 @@ data class InboxState(
     val failures: Map<String, DecisionFailure> = emptyMap(),
     /** Decision revision whose contents the still-rendered chat card actually shows. */
     val displayedRevisions: Map<String, Int> = emptyMap(),
+    /** Mounted action -> canonical identity, retained even if a later replacement reuses its alias. */
+    val boundDecisionIds: Map<String, String> = emptyMap(),
     /** Decisions an event changed since a snapshot was requested; null while none is on its way. */
     val touched: Set<String>? = null,
-    /** Explicit decision IDs of action cards in the currently loaded chat pages. */
+    /** Explicit or uniquely bound decision IDs of cards in the currently loaded chat pages. */
     val mountedDecisionIds: Set<String> = emptySet(),
     /** Detail GET state exposed to the shared card body; one request per ID and connection generation. */
     val loadingDetails: Set<String> = emptySet(),
@@ -316,15 +318,17 @@ data class InboxState(
     val sorted: List<DecisionInfo>
         get() = items.values.sortedWith(compareByDescending<DecisionInfo> { it.createdAt }.thenByDescending { it.id })
 
-    /** Applies [decision] only when it is newer than any revision seen; delivered and closed ones leave the list. */
+    /** Places current data, restoring a pruned body at its retained revision but never replacing an equal body. */
     fun applyDecision(decision: DecisionInfo): InboxState {
-        if (decision.revision <= (revisions[decision.id] ?: 0)) return this
+        val seen = revisions[decision.id] ?: 0
+        if (decision.revision < seen || (decision.revision == seen && decision(decision.id) != null)) return this
         return place(decision, updateMembership = true).copy(touched = touched?.plus(decision.id))
     }
 
     /** A detail/answer response updates canonical data without adding an unpaged decision to unresolved membership. */
     fun applyDetail(decision: DecisionInfo): InboxState {
-        val next = if (decision.revision > (revisions[decision.id] ?: 0)) {
+        val seen = revisions[decision.id] ?: 0
+        val next = if (decision.revision > seen || (decision.revision == seen && decision(decision.id) == null)) {
             place(decision, updateMembership = false)
         } else {
             this
@@ -342,7 +346,7 @@ data class InboxState(
     fun applyUpdate(update: DecisionUpdate): InboxState {
         val seen = revisions[update.decision.id] ?: 0
         if (update.decision.revision < seen) return this
-        val next = if (update.decision.revision == seen) this else applyDecision(update.decision)
+        val next = applyDecision(update.decision)
         val touchedNext = next.copy(touched = next.touched?.plus(update.decision.id))
         return touchedNext.endSocketSubmit(update.decision).copy(counters = update.counters ?: touchedNext.counters)
     }
@@ -366,10 +370,8 @@ data class InboxState(
                     next = next.copy(items = next.items + (d.id to local))
                 }
             } else if (d.revision == seen) {
-                val canonical = details[d.id] ?: d
-                next = next.copy(
-                    items = if (canonical.unresolved) next.items + (d.id to canonical) else next.items - d.id,
-                )
+                val canonical = decision(d.id) ?: d
+                next = next.place(canonical, updateMembership = true)
             } else {
                 next = next.place(d, updateMembership = true)
             }
@@ -417,12 +419,17 @@ data class InboxState(
 
     /** Explicit ID is authoritative; only an id-less legacy card may use its exact current alias. */
     fun decisionForCard(card: ActionRequest): DecisionInfo? =
-        card.decisionId?.let(::decision) ?: decisionForAction(card.actionId)
+        if (card.decisionId != null) decision(card.decisionId) else decisionForAction(card.actionId)
 
     fun decision(id: String): DecisionInfo? = details[id] ?: items[id]
 
-    fun decisionForAction(actionId: String): DecisionInfo? =
-        details.values.firstOrNull { it.legacyActionId == actionId || "${it.scope}::${it.sourceRequestId}" == actionId }
+    fun decisionForAction(actionId: String): DecisionInfo? {
+        val bound = boundDecisionIds[actionId]
+        return if (bound != null) decision(bound) else matchingDecisions(actionId).singleOrNull()
+    }
+
+    private fun matchingDecisions(actionId: String): List<DecisionInfo> =
+        (items + details).values.filter { it.legacyActionId == actionId || "${it.scope}::${it.sourceRequestId}" == actionId }
 
     /**
      * Binds each rendered chat card to the decision contents it matches. A later decision revision never rewrites this
@@ -432,14 +439,22 @@ data class InboxState(
         val actionIds = cards.mapTo(mutableSetOf()) { it.actionId }
         val mounted = cards.mapNotNullTo(mutableSetOf()) { it.decisionId }
         var bindings = displayedRevisions.filterKeys { it in actionIds }
+        var identities = boundDecisionIds.filterKeys { it in actionIds }
         for (card in cards) {
-            if (card.actionId in bindings) continue
+            val explicit = card.decisionId
+            if (explicit != null && identities[card.actionId] != explicit) {
+                identities = identities + (card.actionId to explicit)
+                bindings = bindings - card.actionId
+            }
+            identities[card.actionId]?.let { mounted.add(it) }
             val decision = decisionForCard(card) ?: continue
-            if (card.decisionId != null || card.sameContents(decision.asActionRequest())) {
+            identities = identities + (card.actionId to decision.id)
+            mounted.add(decision.id)
+            if (card.actionId !in bindings && (explicit != null || card.sameContents(decision.asActionRequest()))) {
                 bindings = bindings + (card.actionId to decision.revision)
             }
         }
-        val bound = copy(displayedRevisions = bindings, mountedDecisionIds = mounted)
+        val bound = copy(displayedRevisions = bindings, boundDecisionIds = identities, mountedDecisionIds = mounted)
         val retained = bound.retainedDetailIds()
         return bound.copy(
             details = bound.details.filterKeys { it in retained },
@@ -508,7 +523,9 @@ data class InboxState(
     /** The chat card answers only a live request nobody is submitting; everything else is handled in the inbox. */
     fun cardGate(actionId: String): CardGate {
         if (actionId in inflightActions || "action:$actionId" in inflight) return CardGate.Busy
-        val decision = decisionForAction(actionId) ?: return CardGate.Open
+        val decision = decisionForAction(actionId) ?: return if (actionId in boundDecisionIds || matchingDecisions(actionId).isNotEmpty()) {
+            CardGate.Busy
+        } else CardGate.Open
         if (isSubmitting(decision)) return CardGate.Busy
         val kind = decision.view().kind
         val displayed = displayedRevisions[actionId]
@@ -528,14 +545,30 @@ data class InboxState(
         return if (kind == DecisionKind.Live && id !in references) CardGate.Open else CardGate.Elsewhere(kind)
     }
 
-    /** An identical retry (same revision, mode and response) reuses its submission id, so the gateway dedupes it. */
-    fun requestFor(decision: DecisionInfo, mode: String, response: DecisionResponse?, newId: () -> String): DecisionAnswerRequest {
-        val previous = drafts[decision.id]?.takeIf { it.mode == mode && it.response == response }
-        val uncertain = failures[decision.id] is DecisionFailure.NoReply || failures[decision.id] is DecisionFailure.Unavailable
-        if (previous != null && (uncertain || previous.revision == decision.revision)) {
+    /** An uncertain request is replayed intact or blocked until explicit latest-state review. */
+    fun uncertainRequest(id: String): DecisionDraft? =
+        drafts[id]?.takeIf { failures[id] is DecisionFailure.NoReply || failures[id] is DecisionFailure.Unavailable }
+
+    /** Null means no slot or send is allowed; callers must never replace a blocked request. */
+    fun requestFor(decision: DecisionInfo, mode: String, response: DecisionResponse?, newId: () -> String): DecisionAnswerRequest? {
+        if (isSubmitting(decision) || decision.id in references || !decision.unresolved || decision.status == "submitted") return null
+        val body = if (mode == "request_permission" || mode == "recheck") null else response
+        val uncertain = uncertainRequest(decision.id)
+        if (uncertain != null) {
+            val sameIntent = uncertain.mode == mode ||
+                (uncertain.mode in setOf("answer", "resume") && mode in setOf("answer", "resume"))
+            return if (sameIntent && uncertain.response == body) {
+                DecisionAnswerRequest(uncertain.revision, uncertain.submissionId, uncertain.mode, uncertain.response)
+            } else null
+        }
+        val view = decision.view()
+        if (mode != view.mode && !(mode == "recheck" && view.recheck)) return null
+        if (mode in setOf("answer", "resume") && (body == null || !decision.asActionRequest().accepts(body))) return null
+        val previous = drafts[decision.id]
+        if (previous != null && previous.revision == decision.revision && previous.mode == mode && previous.response == body) {
             return DecisionAnswerRequest(previous.revision, previous.submissionId, previous.mode, previous.response)
         }
-        return DecisionAnswerRequest(decision.revision, newId(), mode, response)
+        return DecisionAnswerRequest(decision.revision, newId(), mode, body)
     }
 
     fun remember(decisionId: String, request: DecisionAnswerRequest): InboxState =
@@ -568,8 +601,19 @@ data class InboxState(
         }
     }
 
-    /** The user has looked at the latest decision; it may be answered again. */
-    fun confirmLatest(decisionId: String): InboxState = copy(references = references - decisionId)
+    /** Review retires uncertainty without sending it; a new response must use current authority. */
+    fun confirmLatest(decisionId: String): InboxState {
+        val current = decision(decisionId) ?: return this
+        if (isSubmitting(current)) return this
+        return copy(
+            references = references - decisionId,
+            drafts = drafts - decisionId,
+            failures = failures - decisionId,
+            displayedRevisions = displayedRevisions.mapValues { (actionId, revision) ->
+                if (decisionForAction(actionId)?.id == decisionId) current.revision else revision
+            },
+        )
+    }
 
     fun forget(decisionId: String): InboxState =
         copy(

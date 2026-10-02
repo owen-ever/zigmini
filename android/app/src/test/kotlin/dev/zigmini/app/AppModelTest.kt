@@ -271,9 +271,9 @@ class AppModelTest {
     }
 
     @Test
-    fun socketConflictAndPlainNewerUpdateStayBoundToTheRenderedCardRevision() {
+    fun boundAliasUsesHttpAndRequiresReviewAfterConflictOrChangedContents() {
         val shown = decision("d", 2, legacy = "card-d", options = listOf("main", "release"))
-        // A truly legacy id-less card keeps the socket contract; modern decision-backed cards use HTTP below.
+        // No explicit ID, but the exact canonical alias is still bound and must use HTTP.
         val card = shown.asActionRequest().copy(decisionId = null)
         val action = actionEnvelope(card)
         val chat = ChatState(omo = "ready").withHistory(listOf(action))
@@ -285,6 +285,8 @@ class AppModelTest {
             },
         )
         val frames = mutableListOf<String>()
+        val requests = mutableListOf<DecisionAnswerRequest>()
+        val reply = CompletableDeferred<DecisionAnswerResult?>()
         val reload = CountDownLatch(1)
         val model = AppModel(
             app,
@@ -296,34 +298,36 @@ class AppModelTest {
                     reload.countDown()
                     DecisionsPage(listOf(latest), DecisionCounters(pending = 1))
                 },
-                answerDecision = { _, _ -> error("HTTP answer is not used") },
+                answerDecision = { id, request ->
+                    assertEquals(shown.id, id)
+                    requests += request
+                    reply.await()
+                },
             ),
         )
 
         model.answer(ActionAnswer.Value(card.actionId, "release"))
-        assertTrue(frames.single().contains(""""expectedRevision":2"""))
-        val socketDraft = model.ui.value.inbox.drafts.getValue(shown.id)
-        assertEquals(DecisionDraft(2, "answer", DecisionResponse.Value("release"), socketDraft.submissionId), socketDraft)
+        assertTrue(frames.isEmpty())
+        assertEquals(2, requests.single().expectedRevision)
+        assertEquals(SubmitVia.Http, model.ui.value.inbox.inflight[shown.id])
+        val draft = model.ui.value.inbox.drafts.getValue(shown.id)
+        assertEquals(DecisionDraft(2, "answer", DecisionResponse.Value("release"), draft.submissionId), draft)
 
-        model.handleEnvelope(
-            Envelope(
-                type = "error",
-                conv = "main",
-                ts = "2026-09-30T03:00:02.000Z",
-                data = buildJsonObject {
-                    put("message", "decision_conflict")
-                    put("actionId", card.actionId)
-                    put("decision", GatewayJson.encodeToJsonElement(DecisionInfo.serializer(), latest))
-                },
-            ),
-        )
+        reply.complete(DecisionAnswerResult.Conflict("decision_conflict", latest))
+        drainMain()
         assertTrue(reload.await(5, TimeUnit.SECONDS))
         val conflicted = model.ui.value.inbox
-        assertEquals(socketDraft, conflicted.references[shown.id])
+        assertEquals(draft, conflicted.references[shown.id])
         assertEquals(CardGate.Elsewhere(DecisionKind.Live), conflicted.cardGate(card.actionId))
+        model.answer(ActionAnswer.Value(card.actionId, "hotfix"))
+        assertEquals(1, requests.size)
         model.confirmLatest(shown.id)
         model.answer(ActionAnswer.Value(card.actionId, "hotfix"))
-        assertEquals(1, frames.size)
+        assertEquals(2, requests.size)
+        assertEquals(3, requests.last().expectedRevision)
+        assertEquals(DecisionResponse.Value("hotfix"), requests.last().response)
+        assertFalse(draft.submissionId == requests.last().submissionId)
+        assertTrue(frames.isEmpty())
 
         val plainFrames = mutableListOf<String>()
         val plain = AppModel(
@@ -361,7 +365,7 @@ class AppModelTest {
     @Test
     fun submissionIdentitySurvivesPagingInBothChatAndInboxDirections() {
         val target = decision("old", 1, legacy = "old-card", createdAt = "2026-09-29T00:00:00.000Z")
-        // Preserve the compatibility path this test owns: only id-less historical cards use input.action.
+        // Keep this exact canonical alias fixture: both directions must share HTTP, despite its absent explicit ID.
         val action = actionEnvelope(target.asActionRequest().copy(decisionId = null))
         val chat = ChatState(omo = "ready").withHistory(listOf(action))
         val firstPage = (1..INBOX_PAGE).map { i ->
@@ -407,6 +411,7 @@ class AppModelTest {
         assertFalse(target.id in model.ui.value.inbox.inflight)
 
         var httpCalls = 0
+        val reverseReply = CompletableDeferred<DecisionAnswerResult?>()
         val reverseFrames = mutableListOf<String>()
         val reverse = AppModel(
             app,
@@ -421,7 +426,7 @@ class AppModelTest {
                         DecisionsPage(listOf(target), DecisionCounters(pending = INBOX_PAGE + 1))
                     }
                 },
-                answerDecision = { _, _ -> httpCalls++; null },
+                answerDecision = { _, _ -> httpCalls++; reverseReply.await() },
             ),
         )
         reverse.answer(ActionAnswer.Value(target.originalActionId, "A"))
@@ -432,9 +437,12 @@ class AppModelTest {
         drainMain()
         assertTrue(target.id in reverse.ui.value.inbox.items)
         reverse.submitDecision(target.id, request)
-        assertEquals(1, reverseFrames.size)
-        assertEquals(0, httpCalls)
-        assertEquals(SubmitVia.Socket, reverse.ui.value.inbox.inflight[target.id])
+        assertTrue(reverseFrames.isEmpty())
+        assertEquals(1, httpCalls)
+        assertEquals(SubmitVia.Http, reverse.ui.value.inbox.inflight[target.id])
+        reverseReply.complete(DecisionAnswerResult.Accepted(target.copy(revision = 2, status = "submitted", allowedActions = emptyList())))
+        drainMain()
+        assertTrue(reverse.ui.value.inbox.inflight.isEmpty())
     }
 
     @Test
@@ -488,6 +496,86 @@ class AppModelTest {
         assertFalse(raced.ui.value.inboxLoading)
         assertEquals(DecisionCounters(pending = INBOX_PAGE), raced.ui.value.inbox.counters)
         assertFalse(target.id in raced.ui.value.inbox.items)
+    }
+
+    @Test
+    fun uncertainRequestCannotBeReplacedThroughTheInboxCallerBeforeExplicitReview() {
+        // Given: the actual model has an uncertain A request, then current authority advances to resume.
+        val d = decision("d", 2)
+        val requests = mutableListOf<DecisionAnswerRequest>()
+        val model = AppModel(app, AppModelTestHooks(
+            initialState = initialState(ChatState(omo = "disconnected"), InboxState().applyDecision(d)),
+            decisions = { _, _ -> DecisionsPage() },
+            answerDecision = { _, request -> requests += request; null },
+        ))
+        val first = DecisionAnswerRequest(2, "original", "answer", DecisionResponse.Value("A"))
+        model.submitDecision(d.id, first)
+        drainMain()
+        val latest = d.copy(revision = 3, bindingState = "expired", allowedActions = listOf("resume"))
+        model.handleEnvelope(decisionUpdateEnvelope(latest, DecisionCounters(pending = 1)))
+
+        // When: a sibling caller bypasses the UI builder with changed bodies or a different retry UUID.
+        model.submitDecision(d.id, DecisionAnswerRequest(3, "changed", "resume", DecisionResponse.Value("B")))
+        model.submitDecision(d.id, first.copy(submissionId = "not-the-original"))
+
+        // Then: nothing replaces or replays A, and no slot is acquired.
+        assertEquals(listOf(first), requests)
+        assertTrue(model.ui.value.inbox.inflight.isEmpty())
+        assertEquals("original", model.ui.value.inbox.drafts.getValue(d.id).submissionId)
+
+        // Explicit review is the separate transition that permits a new current-state answer.
+        model.confirmLatest(d.id)
+        assertTrue(model.ui.value.inbox.drafts.isEmpty())
+        assertEquals(listOf(first), requests)
+        val fresh = DecisionAnswerRequest(3, "reviewed", "resume", DecisionResponse.Value("B"))
+        model.submitDecision(d.id, fresh)
+        drainMain()
+        assertEquals(listOf(first, fresh), requests)
+    }
+
+    @Test
+    fun permissionControlCannotCarryAResponseThroughTheInboxCaller() {
+        // Given: current canonical permission only authorizes renewed approval.
+        val d = decision("p", 3, binding = "expired", allowed = listOf("request_permission", "recheck")).copy(permission = true)
+        val requests = mutableListOf<DecisionAnswerRequest>()
+        val model = AppModel(app, AppModelTestHooks(
+            initialState = initialState(ChatState(omo = "disconnected"), InboxState().applyDecision(d)),
+            decisions = { _, _ -> DecisionsPage() },
+            answerDecision = { _, request -> requests += request; null },
+        ))
+
+        assertEquals(d, model.ui.value.inbox.decision(d.id))
+        // When: an alternate caller supplies an old approval body for either control.
+        for (mode in listOf("request_permission", "recheck")) {
+            model.submitDecision(d.id, DecisionAnswerRequest(3, mode, mode, DecisionResponse.Confirmed(true)))
+        }
+
+        // Then: the malformed control requests are blocked before acquiring a slot or crossing HTTP.
+        assertTrue(requests.isEmpty())
+        assertTrue(model.ui.value.inbox.inflight.isEmpty())
+        assertTrue(model.ui.value.inbox.drafts.isEmpty())
+    }
+
+    @Test
+    fun genuinelyUnboundLegacyStillSendsItsOriginalSocketBody() {
+        // Given: no explicit ID and no canonical decision exists for this card.
+        val card = ActionRequest("old", method = "select", options = listOf("A"))
+        val event = actionEnvelope(card)
+        val frames = mutableListOf<String>()
+        val model = AppModel(app, AppModelTestHooks(
+            initialState = initialState(ChatState(omo = "disconnected").withHistory(listOf(event)), InboxState()),
+            initialHistory = listOf(event),
+            sendFrame = { frames += it; true },
+            decisions = { _, _ -> DecisionsPage() },
+            answerDecision = { _, _ -> error("unbound legacy must not invent a canonical HTTP ID") },
+        ))
+
+        // When: the legacy card is answered.
+        model.answer(ActionAnswer.Value("old", "A"))
+
+        // Then: compatibility retains the exact socket body and its legacy slot.
+        assertEquals(listOf("""{"type":"input.action","conv":"main","data":{"actionId":"old","value":"A"}}"""), frames)
+        assertEquals(mapOf("action:old" to SubmitVia.Socket), model.ui.value.inbox.inflight)
     }
 
     @Test
@@ -645,7 +733,7 @@ class AppModelTest {
         assertEquals(shown, model.ui.value.inbox.details[shown.id])
         assertFalse(shown.id in model.ui.value.inbox.items)
 
-        val request = model.ui.value.inbox.requestFor(shown, "answer", DecisionResponse.Value("A")) { "lost-id" }
+        val request = requireNotNull(model.ui.value.inbox.requestFor(shown, "answer", DecisionResponse.Value("A")) { "lost-id" })
         model.submitDecision(shown.id, request)
         drainMain()
         assertEquals(listOf(request), requests)

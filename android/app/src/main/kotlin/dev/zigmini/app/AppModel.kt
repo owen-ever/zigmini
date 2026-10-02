@@ -8,8 +8,6 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zigmini.core.ActionAnswer
-import dev.zigmini.core.accepts
-import dev.zigmini.core.asActionRequest
 import dev.zigmini.core.CardGate
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.ChatState
@@ -548,7 +546,8 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             _ui.update { it.copy(notice = "게이트웨이 연결이 끊겨 보내지 못했습니다. 연결된 뒤 다시 보내 주세요.") }
             return
         }
-        if (id in state.inbox.references) return
+        val eligible = state.inbox.requestFor(decision, request.mode, request.response) { request.submissionId } ?: return
+        if (eligible != request) return
         val started = state.inbox.begin(decision, decision.originalActionId, SubmitVia.Http) ?: return
         _ui.update { it.copy(inbox = started.remember(id, request)) }
         viewModelScope.launch {
@@ -688,38 +687,26 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     }
 
     /**
-     * A decision-backed chat card shares the inbox's HTTP submission slot and canonical request. Only a truly id-less
-     * legacy card keeps the socket path; an unloaded modern card stays inert until its explicit decision detail arrives.
+     * Explicit IDs and bound aliases share the inbox's HTTP contract. Only genuinely unbound legacy cards use socket.
      */
     fun answer(answer: ActionAnswer) {
         val state = _ui.value
         val card = state.chat.actionRequests().firstOrNull { it.actionId == answer.actionId }
-        val decisionId = card?.decisionId
-        if (decisionId != null) {
-            val decision = state.inbox.decision(decisionId) ?: return
-            if (state.inbox.isSubmitting(decision) || decision.id in state.inbox.references) return
+        val decision = if (card != null) state.inbox.decisionForCard(card) else state.inbox.decisionForAction(answer.actionId)
+        if (decision != null) {
+            if (card?.decisionId == null && state.inbox.displayedRevisions[answer.actionId] != decision.revision &&
+                state.inbox.uncertainRequest(decision.id) == null) return
             val mode = decision.view().mode ?: return
             val response = answer.toDecisionResponse()
-            if (decision.view().form && !decision.asActionRequest().accepts(response)) return
-            submitDecision(
-                decision.id,
-                state.inbox.requestFor(decision, mode, response) { UUID.randomUUID().toString() },
-            )
+            val request = state.inbox.requestFor(decision, mode, response) { UUID.randomUUID().toString() } ?: return
+            submitDecision(decision.id, request)
             return
         }
-        if (state.inbox.cardGate(answer.actionId) != CardGate.Open) return
-        val decision = state.inbox.decisionForAction(answer.actionId)
-        val started = state.inbox.begin(decision, answer.actionId, SubmitVia.Socket) ?: return
-        val submissionId = if (decision == null) null else UUID.randomUUID().toString()
-        val frame = ClientMessages.action(state.chat.conv, answer, decision?.revision, submissionId)
+        if (card?.decisionId != null || state.inbox.cardGate(answer.actionId) != CardGate.Open) return
+        val started = state.inbox.begin(null, answer.actionId, SubmitVia.Socket) ?: return
+        val frame = ClientMessages.action(state.chat.conv, answer)
         if (sendFrame(frame)) {
-            _ui.update {
-                val inbox = if (decision == null) started else started.remember(
-                    decision.id,
-                    DecisionAnswerRequest(decision.revision, submissionId!!, "answer", answer.toDecisionResponse()),
-                )
-                it.copy(inbox = inbox)
-            }
+            _ui.update { it.copy(inbox = started) }
         }
     }
 
