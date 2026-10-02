@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import type { DecisionCountersInfo, DecisionInfo } from "../../src/protocol.ts";
 import {
 	actionMatchesDecision, applyDecision, applyDetail, applyPage, applyUpdate, badgeCount, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
 	beginDetailGeneration, composeResponse, confirmLatest, createInbox, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions,
-	endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad, finishDetailLoad, interpretAnswerResponse, isReviewRequired, isSubmitting,
-	noteConflict, originalActionId, originalChoices, presentation,
+	endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad, finishDetailLoad, forgetDecision, interpretAnswerResponse, isReviewRequired,
+	isSubmitting, noteConflict, originalActionId, originalChoices, presentation,
 	pruneDetails, questionTitle, reference, sortedDecisions, speechTextForTurn, submitKey,
 } from "../../web/decisions.js";
 
@@ -23,12 +25,20 @@ function decision(patch: Partial<DecisionInfo> = {}): DecisionInfo {
 	};
 }
 
-async function answerHook() {
-	const source = await Bun.file(new URL("../../web/app.js", import.meta.url)).text();
-	const start = source.search(/^function answer\(/m);
-	const end = source.indexOf("\n}", start) + 2;
-	if (start < 0 || end <= start) throw new Error("complete answer hook not found");
-	return source.slice(start, end);
+async function submissionHooks() {
+	const commit = process.env.TASK26_APP_COMMIT;
+	const source = commit
+		? execFileSync("git", ["show", `${commit}:web/app.js`], {
+			cwd: fileURLToPath(new URL("../../", import.meta.url)),
+			encoding: "utf8",
+		})
+		: await Bun.file(new URL("../../web/app.js", import.meta.url)).text();
+	return ["answer", "submitDecision", "settleSubmit"].map((name) => {
+		const start = source.search(new RegExp(`^(?:async )?function ${name}\\(`, "m"));
+		const end = source.indexOf("\n}", start) + 2;
+		if (start < 0 || end <= start) throw new Error(`complete ${name} hook not found`);
+		return source.slice(start, end);
+	}).join("\n");
 }
 
 function aliasDecision(patch: Partial<DecisionInfo> = {}): DecisionInfo {
@@ -43,27 +53,59 @@ function aliasDecision(patch: Partial<DecisionInfo> = {}): DecisionInfo {
 }
 
 async function aliasAnswerHarness(inbox = createInbox()) {
-	const slotCalls: Array<{ key: string; via: "ws" | "http"; accepted: boolean }> = [];
 	const sent: unknown[] = [];
-	const http: unknown[] = [];
+	const fetches: Array<{ readonly url: string; readonly method: string; readonly body: unknown }> = [];
 	const details: string[] = [];
 	const cardStates: unknown[] = [];
+	const events: unknown[] = [];
+	const notes = new Map<string, { readonly text: string; readonly error: boolean }>();
+	const appInbox = {
+		state: inbox,
+		online: true,
+		forms: new Map(),
+		notes,
+		nodes: new Map(),
+	};
 	const context = {
 		actionMatchesDecision,
-		beginSubmit: (state: typeof inbox, key: string, via: "ws" | "http") => {
-			const accepted = beginSubmit(state, key, via);
-			slotCalls.push({ key, via, accepted });
-			return accepted;
-		},
+		applyDecision,
+		beginSubmit,
 		buildRequest,
 		composeResponse,
+		decisionById,
 		decisionForCard,
-		inbox: { state: inbox, online: true },
+		endSubmit,
+		forgetDecision,
+		inbox: appInbox,
+		interpretAnswerResponse,
+		noteConflict,
+		originalActionId,
 		cardFor: () => ({ dataset: { decisionRevision: "2" } }),
+		devLog: (_direction: string, event: unknown) => {
+			events.push(event);
+		},
+		fetch: async (url: string, options: RequestInit = {}) => {
+			const body = options.body === undefined ? null : JSON.parse(String(options.body));
+			fetches.push({ url, method: options.method ?? "GET", body });
+			return new Response(JSON.stringify(aliasDecision({
+				revision: 3,
+				status: "submitted",
+				allowedActions: [],
+			})), {
+				status: 200,
+				headers: { "content-type": "application/json", "x-test-boundary": "task26" },
+			});
+		},
 		loadDecisionDetail: (id: string) => {
 			details.push(id);
 		},
+		noteFor: (id: string, text: string | null, error = false) => {
+			if (text) notes.set(id, { text, error });
+			else notes.delete(id);
+		},
 		renderInboxItem: () => {},
+		renderInboxList: () => {},
+		renderInboxBadge: () => {},
 		send: (frame: unknown) => {
 			sent.push(frame);
 		},
@@ -71,15 +113,13 @@ async function aliasAnswerHarness(inbox = createInbox()) {
 		setCardState: (_card: unknown, state: unknown) => {
 			cardStates.push(state);
 		},
-		submitDecision: (id: string, mode: string, response: unknown) => {
-			http.push({ id, mode, response });
-		},
+		syncCard: () => {},
 		submitKey,
 		systemLine: () => {},
 	};
-	const factory = new Function(...Object.keys(context), `${await answerHook()}; return answer;`);
-	const answer = factory(...Object.values(context));
-	return { answer, slotCalls, sent, http, details, cardStates };
+	const factory = new Function(...Object.keys(context), `${await submissionHooks()}; return {answer, submitDecision, settleSubmit};`);
+	const functions = factory(...Object.values(context));
+	return { ...functions, inbox: appInbox, sent, fetches, details, cardStates, events, notes };
 }
 
 const ALIAS_REQUEST = {
@@ -103,11 +143,13 @@ test("a review-locked canonical alias acquires no slot and sends nothing", async
 	// When: the bound alias attempts a changed answer before confirmLatest.
 	await harness.answer(ALIAS_REQUEST, { value: "C" });
 
-	// Then: canonical review authority blocks every transport before slot acquisition.
-	expect(harness.slotCalls).toEqual([]);
+	// Then: the complete shared handler observes canonical review authority before slot acquisition or transport.
 	expect([...inbox.inflight]).toEqual([]);
-	expect(harness.http).toEqual([{ id: "d-alias", mode: "answer", response: { value: "C" } }]);
+	expect(harness.fetches).toEqual([]);
 	expect(harness.sent).toEqual([]);
+	expect(isReviewRequired(inbox, "d-alias")).toBe(true);
+	expect(decisionById(inbox, "d-alias")?.revision).toBe(2);
+	expect(harness.notes.get("d-alias")).toEqual({ text: "최신 질문 내용을 확인한 뒤 다시 답해 주세요.", error: true });
 });
 
 test("an allowed canonical alias routes through the shared HTTP submission caller", async () => {
@@ -117,9 +159,18 @@ test("an allowed canonical alias routes through the shared HTTP submission calle
 
 	await harness.answer(ALIAS_REQUEST, { value: "C" });
 
-	expect(harness.slotCalls).toEqual([]);
 	expect(harness.sent).toEqual([]);
-	expect(harness.http).toEqual([{ id: "d-alias", mode: "answer", response: { value: "C" } }]);
+	expect(harness.fetches).toHaveLength(1);
+	expect(harness.fetches[0]).toMatchObject({
+		url: "/api/decisions/d-alias/answer",
+		method: "POST",
+		body: { expectedRevision: 2, mode: "answer", response: { value: "C" } },
+	});
+	const body = harness.fetches[0]?.body;
+	expect(typeof body === "object" && body !== null && "submissionId" in body && typeof body.submissionId).toBe("string");
+	expect([...inbox.inflight]).toEqual([]);
+	expect(decisionById(inbox, "d-alias")).toMatchObject({ revision: 3, status: "submitted" });
+	expect(inbox.drafts.has("d-alias")).toBe(false);
 });
 
 test("only a genuinely unbound id-less card retains legacy input.action", async () => {
@@ -128,8 +179,8 @@ test("only a genuinely unbound id-less card retains legacy input.action", async 
 
 	await harness.answer({ ...ALIAS_REQUEST, actionId: "legacy-unbound" }, { value: "C" });
 
-	expect(harness.slotCalls).toEqual([{ key: "action:legacy-unbound", via: "ws", accepted: true }]);
-	expect(harness.http).toEqual([]);
+	expect([...inbox.inflight]).toEqual([["action:legacy-unbound", "ws"]]);
+	expect(harness.fetches).toEqual([]);
 	expect(harness.sent).toEqual([{
 		type: "input.action",
 		conv: undefined,
@@ -141,7 +192,8 @@ test("explicit unloaded and ambiguous aliases never fall back to legacy send", a
 	const explicitHarness = await aliasAnswerHarness(createInbox());
 	await explicitHarness.answer({ ...ALIAS_REQUEST, decisionId: "d-unloaded" }, { value: "C" });
 	expect(explicitHarness.details).toEqual(["d-unloaded"]);
-	expect(explicitHarness.slotCalls).toEqual([]);
+	expect([...explicitHarness.inbox.state.inflight]).toEqual([]);
+	expect(explicitHarness.fetches).toEqual([]);
 	expect(explicitHarness.sent).toEqual([]);
 
 	const ambiguous = createInbox();
@@ -149,9 +201,24 @@ test("explicit unloaded and ambiguous aliases never fall back to legacy send", a
 	applyDecision(ambiguous, aliasDecision({ id: "d-alias-2" }));
 	const ambiguousHarness = await aliasAnswerHarness(ambiguous);
 	await ambiguousHarness.answer(ALIAS_REQUEST, { value: "C" });
-	expect(ambiguousHarness.slotCalls).toEqual([]);
-	expect(ambiguousHarness.http).toEqual([]);
+	expect([...ambiguous.inflight]).toEqual([]);
+	expect(ambiguousHarness.fetches).toEqual([]);
 	expect(ambiguousHarness.sent).toEqual([]);
+});
+
+test("alias and inbox callers contend for the actual shared HTTP slot", async () => {
+	const inbox = createInbox();
+	const current = aliasDecision();
+	applyDecision(inbox, current);
+	buildRequest(inbox, current, "answer", { value: "C" }, () => "88888888-8888-4888-8888-888888888888");
+	expect(beginSubmit(inbox, current.id, "http")).toBe(true);
+	const harness = await aliasAnswerHarness(inbox);
+
+	await harness.answer(ALIAS_REQUEST, { value: "C" });
+
+	expect(harness.fetches).toEqual([]);
+	expect(harness.sent).toEqual([]);
+	expect([...inbox.inflight]).toEqual([["d-alias", "http"]]);
 });
 
 test("same-revision events refresh global counters while decision bodies still require a higher revision", () => {
