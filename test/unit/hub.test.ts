@@ -928,7 +928,9 @@ describe("Hub recovery after a gateway restart", () => {
 			omo.entriesError = new Error("owned_recovery_failure");
 		});
 		const recovery = await hub.onOmoStatus("ready");
-		expect(recovery).toBeNull();
+		expect(recovery).toBeNumber();
+		if (recovery === null) throw new Error("activity_recovery_token_missing");
+		expect(hub.finishActivityRecovery(recovery)).toBe(false);
 		expect(hub.activity("main")).toMatchObject({ main: false, works: 0, state: "unknown" });
 	});
 

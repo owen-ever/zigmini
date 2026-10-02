@@ -226,6 +226,7 @@ export class Hub {
 	private readonly publishedActivityRevision = new Map<string, number>();
 	private activityRecovering = true;
 	private activityRecoveryGeneration = 0;
+	private activityRecoveryFailedGeneration: number | null = null;
 
 	constructor(
 		private readonly store: Store,
@@ -365,12 +366,14 @@ export class Hub {
 	beginActivityRecovery(): number {
 		this.activityRecovering = true;
 		const generation = ++this.activityRecoveryGeneration;
+		this.activityRecoveryFailedGeneration = null;
 		this.publishAllActivities();
 		return generation;
 	}
 
 	finishActivityRecovery(generation: number): boolean {
-		if (generation !== this.activityRecoveryGeneration || this.omoStatus !== "ready") return false;
+		if (generation !== this.activityRecoveryGeneration || this.activityRecoveryFailedGeneration === generation ||
+			this.omoStatus !== "ready") return false;
 		this.activityRecovering = false;
 		this.publishAllActivities();
 		return true;
@@ -561,7 +564,7 @@ export class Hub {
 		return conv;
 	}
 
-	onOmoStatus(status: OmoStatus, detail?: string): Promise<number | null> {
+	onOmoStatus(status: OmoStatus, detail?: string): Promise<number> {
 		const activityRecovery = this.beginActivityRecovery();
 		this.omoStatus = status;
 		// A connection change is an observation too: a ledger read issued before it is never shared after it.
@@ -592,7 +595,7 @@ export class Hub {
 		this.publishAllActivities();
 		this.emit("*", "omo.status", { status, detail: detail ?? null }, false);
 		return status === "ready" && !this.maintenanceId
-			? this.recover().then((recovered) => recovered ? activityRecovery : null)
+			? this.recover().then(() => activityRecovery)
 			: Promise.resolve(activityRecovery);
 	}
 
@@ -601,13 +604,13 @@ export class Hub {
 	 * 게이트웨이가 꺼져 있던 동안 나온 답은 세션 기록에서 채우고, 그 사이 끝난 턴은 마무리 표시를 하고,
 	 * omo 쪽에서도 끊긴 턴은 자동으로 이어서 하라고 지시합니다(한 지시당 최대 AUTO_CONTINUE_LIMIT 번).
 	 */
-	async recover(): Promise<boolean> {
-		if (this.maintenanceId) return false;
+	async recover(): Promise<void> {
+		if (this.maintenanceId) return;
 		const generation = this.generation;
-		let recovered = true;
+		const activityRecovery = this.activityRecoveryGeneration;
 		const conversations = this.store.listConversations().sort((a, b) => Number(b.id === "main") - Number(a.id === "main"));
 		for (const conv of conversations) {
-			if (this.omoStatus !== "ready" || generation !== this.generation) return false;
+			if (this.omoStatus !== "ready" || generation !== this.generation) return;
 			try {
 				const pendingUsers = this.store.pendingMainUsers(conv.id);
 				if (pendingUsers.length > 0) {
@@ -622,11 +625,13 @@ export class Hub {
 				// Opening main comes first. A notification ACK or worker reconciliation cannot hold readiness.
 				void this.notifyWorkUpdates(conv.id);
 			} catch (error) {
-				recovered = false;
+				if (generation === this.generation && activityRecovery === this.activityRecoveryGeneration) {
+					this.activityRecoveryFailedGeneration = activityRecovery;
+					this.publishAllActivities();
+				}
 				this.emit(conv.id, "error", { message: `이전 작업 복구 실패: ${errorMessage(error)}` });
 			}
 		}
-		return recovered;
 	}
 
 	/** Cutover already reopened these exact peers; bind them without applying creation defaults. */

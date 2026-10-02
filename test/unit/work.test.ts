@@ -69,7 +69,7 @@ class FakeOmo {
 			if (this.modelError) throw this.modelError;
 		}
 		else if (type === "open_session") {
-			if (this.openError) throw this.openError;
+			if (params.kind === "worker" && this.openError) throw this.openError;
 			if (this.openGate) await this.openGate;
 			const existing = [...this.sessions.values()].find((s) => s.sessionPath === params.sessionPath);
 			const context = params.context as Record<string, string>;
@@ -227,17 +227,23 @@ test("activity publication follows real WorkRouter status transitions", async ()
 		.toMatchObject({ main: false, works: 0, state: "idle" });
 	expect(h.store.recentEvents("main").some((event) => event.type === "activity.updated")).toBe(false);
 
+	const unfinished = await h.start("activity-recovery-unknown");
+	await h.router.dispatch(unfinished.work.id);
+	const unfinishedSession = [...h.omo.sessions.values()].find((candidate) => candidate.sessionPath === unfinished.work.sessionPath);
+	if (!unfinishedSession) throw new Error("activity_recovery_worker_missing");
+	h.router.onEvent({ type: "agent_start", sessionId: unfinishedSession.sessionId });
 	h.omo.currentStatus = "disconnected";
 	await h.hub?.onOmoStatus("disconnected");
 	await h.router.onStatus("disconnected");
+	expect(h.store.getWork(unfinished.work.id)?.status).toBe("unknown");
 	h.omo.openError = new Error("owned_worker_recovery_failure");
 	h.omo.currentStatus = "ready";
 	const failedMainRecovery = await h.hub?.onOmoStatus("ready");
-	const workRecovered = await h.router.onStatus("ready");
-	expect(workRecovered).toBe(false);
-	if (failedMainRecovery !== null && failedMainRecovery !== undefined && workRecovered) {
-		h.hub?.finishActivityRecovery(failedMainRecovery);
-	}
+	const statusResult = await h.router.onStatus("ready");
+	expect(statusResult).toBeUndefined();
+	expect(h.errors.some((error) => error instanceof Error && error.message === "owned_worker_recovery_failure")).toBe(true);
+	if (failedMainRecovery === null || failedMainRecovery === undefined) throw new Error("main_recovery_token_missing");
+	expect(h.hub?.finishActivityRecovery(failedMainRecovery)).toBe(true);
 	expect(h.hub?.activity("main").state).toBe("unknown");
 });
 
