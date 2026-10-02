@@ -1365,7 +1365,8 @@ private fun DecisionActions(
     val response = if (view.form) draft.response(req) else null
     val ready = !view.form || (response != null && req.accepts(response))
     val send = { mode: String, body: DecisionResponse? ->
-        actions.submitDecision(decision.id, inbox.requestFor(decision, mode, body) { UUID.randomUUID().toString() })
+        inbox.requestFor(decision, mode, body) { UUID.randomUUID().toString() }
+            ?.let { actions.submitDecision(decision.id, it) }
     }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),

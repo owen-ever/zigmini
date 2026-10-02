@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -285,21 +286,21 @@ class DecisionStateTest {
         var ids = 0
         val newId = { "id-${++ids}" }
         var s = InboxState().applyDecision(d)
-        val first = s.requestFor(d, "answer", DecisionResponse.Value("B"), newId)
+        val first = assertNotNull(s.requestFor(d, "answer", DecisionResponse.Value("B"), newId))
         assertEquals(DecisionAnswerRequest(2, "id-1", "answer", DecisionResponse.Value("B")), first)
         s = s.begin(d, d.originalActionId, SubmitVia.Http)!!.remember("d", first)
 
-        // no reply: the outcome is unknown, so the same answer keeps its id and a different answer gets a new one
+        // No reply: a different answer cannot replace the uncertain request without explicit review.
         s = s.settle("d", null)
         assertEquals(DecisionFailure.NoReply, s.failures["d"])
         assertTrue(s.inflight.isEmpty())
-        assertEquals("id-1", s.requestFor(d, "answer", DecisionResponse.Value("B"), newId).submissionId)
-        assertEquals("id-2", s.requestFor(d, "answer", DecisionResponse.Value("A"), newId).submissionId)
+        assertEquals("id-1", assertNotNull(s.requestFor(d, "answer", DecisionResponse.Value("B"), newId)).submissionId)
+        assertNull(s.requestFor(d, "answer", DecisionResponse.Value("A"), newId))
 
         // 503: still the same id for the same answer
         s = s.begin(d, d.originalActionId, SubmitVia.Http)!!.remember("d", first).settle("d", DecisionAnswerResult.Unavailable(503, "decision_unavailable"))
         assertEquals(DecisionFailure.Unavailable(503, "decision_unavailable"), s.failures["d"])
-        assertEquals("id-1", s.requestFor(d, "answer", DecisionResponse.Value("B"), newId).submissionId)
+        assertEquals("id-1", assertNotNull(s.requestFor(d, "answer", DecisionResponse.Value("B"), newId)).submissionId)
 
         // 409: the latest decision replaces ours; the lost draft stays for reference until the user reconfirms
         val latest = d.copy(revision = 3, payload = payloadOf(listOf("A", "B", "C")))
@@ -308,13 +309,13 @@ class DecisionStateTest {
         assertEquals(DecisionDraft(2, "answer", DecisionResponse.Value("B"), "id-1"), s.references["d"])
         assertEquals(CardGate.Elsewhere(DecisionKind.Live), s.cardGate(d.originalActionId))
         s = s.confirmLatest("d")
-        val again = s.requestFor(latest, "answer", DecisionResponse.Value("B"), newId)
-        assertEquals(DecisionAnswerRequest(3, "id-3", "answer", DecisionResponse.Value("B")), again)
+        val again = assertNotNull(s.requestFor(latest, "answer", DecisionResponse.Value("B"), newId))
+        assertEquals(DecisionAnswerRequest(3, "id-2", "answer", DecisionResponse.Value("B")), again)
 
         // a conflict whose latest decision is already resolved leaves nothing to reconfirm
         val other = decision("o", 1)
         var o = InboxState().applyDecision(other)
-        o = o.remember("o", o.requestFor(other, "answer", DecisionResponse.Value("A"), newId))
+        o = o.remember("o", assertNotNull(o.requestFor(other, "answer", DecisionResponse.Value("A"), newId)))
             .settle("o", DecisionAnswerResult.Conflict("decision_conflict", other.copy(revision = 2, status = "delivered")))
         assertTrue(o.items.isEmpty() && o.references.isEmpty())
 
@@ -323,7 +324,7 @@ class DecisionStateTest {
             .settle("d", DecisionAnswerResult.Rejected("invalid_decision_answer", null))
         assertEquals(DecisionFailure.Rejected("invalid_decision_answer"), s.failures["d"])
         assertFalse("d" in s.drafts)
-        assertNotEquals("id-3", s.requestFor(latest, "answer", DecisionResponse.Value("B"), newId).submissionId)
+        assertNotEquals(again.submissionId, assertNotNull(s.requestFor(latest, "answer", DecisionResponse.Value("B"), newId)).submissionId)
         s = s.settle("d", DecisionAnswerResult.Gone("decision_not_found"))
         assertTrue(s.items.isEmpty())
     }
@@ -352,6 +353,55 @@ class DecisionStateTest {
         assertFalse(detail.id in state.items)
         assertEquals(DecisionCounters(pending = 6), state.counters)
         assertEquals(CardGate.Elsewhere(DecisionKind.Terminal), state.cardGate(card))
+    }
+
+    @Test
+    fun explicitMissingIdentityNeverFallsBackToAnExactAlias() {
+        // Given: a different canonical decision matches the explicit card's action alias.
+        val other = decision("other", 2)
+        val card = other.asActionRequest().copy(decisionId = "required-id")
+        val state = InboxState().applyDecision(other)
+
+        // When: the card is bound and resolved.
+        val bound = state.bindDisplayedCards(listOf(card))
+
+        // Then: the explicit missing identity stays unloaded and inert.
+        assertNull(bound.decisionForCard(card))
+        assertEquals(CardGate.Busy, bound.cardGate(card))
+        assertEquals(CardGate.Busy, bound.cardGate(card.actionId))
+    }
+
+    @Test
+    fun ambiguousAliasesNeverPickOrSubmitAnArbitraryDecision() {
+        // Given: two decisions expose the same exact legacy alias.
+        val a = decision("a", 2, legacy = "shared")
+        val b = decision("b", 2, legacy = "shared")
+        val state = InboxState().applyDecision(a).applyDecision(b)
+
+        // When: an id-less card tries to bind that alias.
+        val bound = state.bindDisplayedCards(listOf(a.asActionRequest().copy(decisionId = null)))
+
+        // Then: it is neither canonically resolved nor eligible for legacy fallback.
+        assertNull(bound.decisionForAction("shared"))
+        assertEquals(CardGate.Busy, bound.cardGate("shared"))
+    }
+
+    @Test
+    fun mountedAliasKeepsTerminalIdentityWhenAReplacementReusesItsAlias() {
+        // Given: an id-less card is already bound to the original canonical decision.
+        val original = decision("old", 2, legacy = "shared")
+        val card = original.asActionRequest().copy(decisionId = null)
+        val bound = InboxState().applyDecision(original).bindDisplayedCards(listOf(card))
+        val terminal = original.copy(revision = 3, status = "closed", supersededBy = "new", allowedActions = emptyList())
+
+        // When: a replacement and a page reset arrive after closure.
+        val state = bound.applyDecision(terminal).applyDecision(decision("new", 1, legacy = "shared"))
+            .bindDisplayedCards(listOf(card)).withPage(page(), reset = true)
+
+        // Then: the mounted card never retargets or regains legacy authority.
+        assertEquals(terminal, state.decisionForCard(card))
+        assertEquals(CardGate.Elsewhere(DecisionKind.Terminal), state.cardGate("shared"))
+        assertTrue(original.id in state.details)
     }
 
     @Test
@@ -389,6 +439,43 @@ class DecisionStateTest {
     }
 
     @Test
+    fun prunedDetailReturnsAtRetainedRevisionWithoutChangingCountersOrMembership() {
+        // Given: pruning retained the high-water mark but removed the unpaged body.
+        val d = decision("d", 2)
+        val counters = DecisionCounters(pending = 7)
+        val pruned = InboxState(counters = counters).applyDetail(d).bindDisplayedCards(emptyList())
+        assertNull(pruned.decision(d.id))
+        assertEquals(2, pruned.revisions[d.id])
+
+        // When: a mounted detail returns the same revision again.
+        val restored = pruned.bindDisplayedCards(listOf(d.asActionRequest())).applyDetail(d)
+
+        // Then: the body is usable without joining the page or changing global counts.
+        assertEquals(d, restored.decision(d.id))
+        assertTrue(restored.items.isEmpty())
+        assertEquals(counters, restored.counters)
+        assertEquals(d, restored.applyDetail(d.copy(payload = payloadOf(listOf("wrong")))).decision(d.id))
+        assertNull(pruned.applyDetail(d.copy(revision = 1)).decision(d.id))
+    }
+
+    @Test
+    fun aPageOrEventCanRestoreAPrunedBodyAtItsRetainedRevision() {
+        // Given: both delivery paths have only the retained revision.
+        val d = decision("d", 2)
+        val pruned = InboxState().applyDetail(d).bindDisplayedCards(emptyList())
+
+        // When: the current body arrives on either authoritative membership path.
+        val pageState = pruned.withPage(page(d), reset = true)
+        val eventState = pruned.applyUpdate(DecisionUpdate(d))
+
+        // Then: canonical details and unresolved membership both return.
+        for (state in listOf(pageState, eventState)) {
+            assertEquals(d, state.details[d.id])
+            assertEquals(d, state.items[d.id])
+        }
+    }
+
+    @Test
     fun uncertainRetryKeepsOriginalRequestAfterCanonicalRevisionAdvances() {
         val original = decision("retry", 2, binding = "expired", allowed = listOf("resume"))
         val first = DecisionAnswerRequest(2, "original-id", "resume", DecisionResponse.Value("A"))
@@ -407,6 +494,62 @@ class DecisionStateTest {
             first,
             state.requestFor(state.details.getValue(original.id), "resume", DecisionResponse.Value("A")) { "new-id" },
         )
+    }
+
+    @Test
+    fun uncertaintySurvivesModeChangesAndRequiresReviewBeforeDifferentAnswers() {
+        // Given: answer A has no reply, and the current presentation has become resume.
+        val original = decision("d", 2)
+        val first = DecisionAnswerRequest(2, "original-id", "answer", DecisionResponse.Value("A"))
+        val latest = original.copy(revision = 3, bindingState = "expired", allowedActions = listOf("resume", "recheck"))
+        val state = InboxState().applyDetail(original).remember(original.id, first).settle(original.id, null).applyDetail(latest)
+
+        // When: either surface constructs requests from the latest presentation.
+        val retry = state.requestFor(latest, "resume", DecisionResponse.Value("A")) { error("retry minted an ID") }
+        val changed = state.requestFor(latest, "resume", DecisionResponse.Value("B")) { error("unreviewed answer minted an ID") }
+        val recheck = state.requestFor(latest, "recheck", null) { error("control replaced uncertainty") }
+
+        // Then: only the exact original request can be sent.
+        assertEquals(first, retry)
+        assertNull(changed)
+        assertNull(recheck)
+        assertEquals(first.submissionId, state.drafts.getValue(original.id).submissionId)
+    }
+
+    @Test
+    fun explicitReviewRetiresUncertaintyWithoutReplayingTheOldAnswer() {
+        // Given: an uncertain answer at revision 2 and reviewed current authority at revision 3.
+        val original = decision("d", 2)
+        val first = DecisionAnswerRequest(2, "original-id", "answer", DecisionResponse.Value("A"))
+        val latest = original.copy(revision = 3, bindingState = "expired", allowedActions = listOf("resume"))
+        val state = InboxState().applyDetail(original).remember(original.id, first).settle(original.id, null).applyDetail(latest)
+
+        // When: the user explicitly reviews the latest decision.
+        val reviewed = state.confirmLatest(original.id)
+
+        // Then: no old draft remains; a new answer uses the new authority and UUID.
+        assertFalse(original.id in reviewed.drafts)
+        assertFalse(original.id in reviewed.failures)
+        assertEquals(
+            DecisionAnswerRequest(3, "new-id", "resume", DecisionResponse.Value("B")),
+            reviewed.requestFor(latest, "resume", DecisionResponse.Value("B")) { "new-id" },
+        )
+    }
+
+    @Test
+    fun controlRequestsOmitOldAnswers() {
+        // Given: expired permission allows only renewed permission or recheck.
+        val permission = decision("p", 3, binding = "expired", permission = true, allowed = listOf("request_permission", "recheck"))
+        val state = InboxState().applyDetail(permission)
+        val oldAnswer = DecisionResponse.Value("A")
+
+        // When: callers construct both control requests with an old selection.
+        val renewal = state.requestFor(permission, "request_permission", oldAnswer) { "renewal" }
+        val recheck = state.requestFor(permission, "recheck", oldAnswer) { "recheck" }
+
+        // Then: neither request carries approval authority.
+        assertEquals(DecisionAnswerRequest(3, "renewal", "request_permission"), renewal)
+        assertEquals(DecisionAnswerRequest(3, "recheck", "recheck"), recheck)
     }
 
     @Test
