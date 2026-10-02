@@ -122,6 +122,7 @@ export async function cleanupInbox(
  * Optional extensions are test-only probes, never production configuration.
  */
 export async function startInboxServer(options: {
+	omoBin?: string;
 	modelFixture?: string;
 	extensions?: readonly string[];
 	approvalTimeoutMs?: number;
@@ -213,7 +214,7 @@ export async function startInboxServer(options: {
 		return stopPromise;
 	};
 	try {
-		harness = await startHarness({ workUrl: webUrl, extensions: options.extensions, modelFixture: options.modelFixture });
+		harness = await startHarness({ omoBin: options.omoBin, workUrl: webUrl, extensions: options.extensions, modelFixture: options.modelFixture });
 		const active = harness;
 		const mainPath = join(active.sessionDir, "zgw-main.jsonl");
 		const ids = seedInbox(dataDir, mainPath);

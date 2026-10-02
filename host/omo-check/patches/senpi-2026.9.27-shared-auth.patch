@@ -1,0 +1,58 @@
+--- a/dist/core/auth-storage.js
++++ b/dist/core/auth-storage.js
+@@ -311,7 +311,6 @@
+  */
+ export class AuthStorage {
+     constructor(storage, authPath) {
+-        this.data = {};
+         this.runtimeOverrides = new Map();
+         this.extensionOAuthProviders = new Map();
+         this.errors = [];
+@@ -328,6 +327,14 @@
+                 return;
+         }
+         this.reload();
++    }
++    // Synchronous extension reads and async runtime reads share one snapshot.
++    get data() {
++        return this.readState.data;
++    }
++    set data(data) {
++        this.readState.data = data;
++        this.readState.revision = undefined;
+     }
+     static create(authPath = join(getAgentDir(), "auth.json")) {
+         const normalizedAuthPath = normalizePath(authPath);
+@@ -388,7 +395,6 @@
+         writeFileSync(backupPath, content, AUTH_FILE_WRITE_OPTIONS);
+     }
+     updateReadState(data, revision) {
+-        this.data = data;
+         this.readState.data = data;
+         this.readState.revision = revision;
+     }
+@@ -727,4 +733,4 @@
+         return undefined;
+     }
+ }
+-//# sourceMappingURL=auth-storage.js.map
+\ No newline at end of file
++//# sourceMappingURL=auth-storage.js.map
+--- a/dist/core/credential-accounts.js
++++ b/dist/core/credential-accounts.js
+@@ -52,6 +52,8 @@
+  * here without auth.json ever carrying block state.
+  */
+ export async function getCredentialAccounts(storage, provider, env = process.env, repository) {
++    // Refresh external changes without resolving keys or applying runtime overrides.
++    await storage.list();
+     return summarizeCredentialAccounts(provider, storage.get(provider), env, repository ?? defaultRepository(storage));
+ }
+ /** Storage-free variant for callers that already hold the credential (e.g. auth check). */
+@@ -176,4 +178,4 @@
+     await repo.mutateSlotState(provider, "stored", name, () => undefined);
+     emitProviderAccountsChanged(provider);
+ }
+-//# sourceMappingURL=credential-accounts.js.map
+\ No newline at end of file
++//# sourceMappingURL=credential-accounts.js.map

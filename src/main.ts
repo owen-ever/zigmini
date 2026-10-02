@@ -33,6 +33,7 @@ import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
 import { MaintenanceController } from "./maintenance.ts";
+import { CutoverController } from "./cutover.ts";
 
 const config = loadConfig();
 const store = new Store(config.dataDir);
@@ -156,6 +157,18 @@ const maintenance = new MaintenanceController(hub, config.omoUrl, omoToken, asyn
 	});
 });
 
+const cutover = new CutoverController(hub, work, store, omoToken, async (retainedPaths) => {
+	if (retainedPaths.length) {
+		await hub.rebindRetained(retainedPaths);
+		await work.rebindRetained(retainedPaths);
+	} else {
+		await hub.recover();
+		await work.onStatus("ready");
+	}
+	syncQuestionNotifications();
+	await omo.resumeUi();
+}, config.omoPermissionPreset);
+
 const WEB_SOURCE: Source = { channel: "web", adapter: "web-1" };
 
 function envelope(type: string, data: unknown, conv = "*"): string {
@@ -207,7 +220,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 	) return;
 	if (
 		hub.maintenanceOwner() &&
-		["input.text", "input.action", "input.interrupt", "conversation.rotate"].includes(msg.type)
+		["input.text", "input.action", "input.interrupt", "conversation.rotate", "conversation.create"].includes(msg.type)
 	) {
 		ws.send(envelope("error", { message: "maintenance_held" }, "conv" in msg ? msg.conv : "*"));
 		return;
@@ -394,6 +407,7 @@ function deviceAdmin(req: Request, url: URL): Response {
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
 	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
+	if (url.pathname === "/internal/cutover") return cutover.handle(req, trusted);
 	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));
 	let deviceId: string | null = null;
 	if (trusted) {

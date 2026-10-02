@@ -295,7 +295,7 @@ export async function main(): Promise<void> {
 	}
 	const env = { ZGW_OMO_BIN: binOf(version) };
 	const results = [
-		suite("연동 테스트", ["test/contract/senpi-rpc.contract.test.ts", "test/contract/omo-plugin.contract.test.ts"], env),
+		suite("연동 테스트", ["test/contract/senpi-rpc.contract.test.ts", "test/contract/omo-plugin.contract.test.ts", "test/contract/provider-accounts.contract.test.ts"], env),
 		suite("단위 테스트", ["test/unit"], env),
 	];
 	const passed = results.every((r) => r.fail === 0 && r.pass > 0);
