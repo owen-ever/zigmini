@@ -574,8 +574,8 @@ export class Hub {
 
 	createConversation(title: string): ConversationInfo {
 		const conv = this.store.createConversation(this.nextId("c"), title.trim() || "새 대화");
-		this.activity(conv.id);
 		this.emit("*", "conversation.created", conv);
+		this.publishActivity(conv.id);
 		return conv;
 	}
 

@@ -16,10 +16,12 @@ test("authenticated RPC reissue reconciles through HTTP without answers or nativ
 	const store = new Store(dir);
 	const received = new EventEmitter();
 	const ready = Promise.withResolvers<void>();
+	const disconnected = Promise.withResolvers<void>();
 	const closed = Promise.withResolvers<void>();
 	const connected = Promise.withResolvers<ServerWebSocket<undefined>>();
 	const token = crypto.randomUUID();
 	const frames: OmoEvent[] = [];
+	const lifecycle: string[] = [];
 	const sessionPath = join(dir, "main.jsonl");
 	store.createConversation("main", "main");
 	store.setThread("main", sessionPath);
@@ -54,8 +56,14 @@ test("authenticated RPC reissue reconciles through HTTP without answers or nativ
 	const omo = new OmoClient(`ws://127.0.0.1:${rpc.port}`, token, {
 		onEvent(event) { hub.onEvent(event); received.emit("frame", event); },
 		onStatus(status, detail) {
-			hub.onOmoStatus(status);
+			const statusUpdate = hub.onOmoStatus(status);
 			if (status === "ready") ready.resolve();
+			else if (status === "disconnected") {
+				void statusUpdate.then(() => {
+					lifecycle.push("client.status.disconnected");
+					disconnected.resolve();
+				}, disconnected.reject);
+			}
 			else if (detail) ready.reject(new Error(detail));
 		},
 	});
@@ -116,11 +124,19 @@ test("authenticated RPC reissue reconciles through HTTP without answers or nativ
 		omo.stop();
 		rpc.stop(true);
 		http.stop(true);
-		try { await within(closed.promise, "fixture RPC closed", 2000); }
+		try {
+			await Promise.all([
+				within(closed.promise, "fixture RPC closed", 2000),
+				within(disconnected.promise, "fixture client disconnected", 2000),
+			]);
+		}
 		finally {
+			lifecycle.push("store.close");
 			store.close();
 			rmSync(dir, { recursive: true, force: true });
 		}
 	}
+	expect(lifecycle).toEqual(["client.status.disconnected", "store.close"]);
+	console.log(`QUESTION_REISSUE_LIFECYCLE ${JSON.stringify(lifecycle)}`);
 	expect(existsSync(dir)).toBe(false);
 }, 10_000);
