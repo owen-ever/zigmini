@@ -92,6 +92,9 @@ export function presentation(decision: DecisionInfo): {
 	readonly recheck: boolean;
 	readonly terminal: boolean;
 };
+export function dismissMode(decision: DecisionInfo): "hide" | "cancel";
+export function canDismiss(decision: DecisionInfo): boolean;
+export const DISMISS_TEXT: Readonly<Record<"hide" | "cancel", { readonly prompt: string; readonly confirm: string }>>;
 export function questionTitle(q: ResponseRecord): string;
 export function originalChoices(decision: DecisionInfo): ReadonlyArray<{
 	readonly title: string;

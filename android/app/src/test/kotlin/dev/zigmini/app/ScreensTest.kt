@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.runtime.getValue
@@ -1049,24 +1051,100 @@ class ScreensTest {
     }
 
     @Test
-    fun theHeaderKeepsEveryControlOnOneLineAt390dp() {
-        val opus = ModelChoice("anthropic-subscription", "claude-opus-5-5", "Claude Opus 5.5")
+    fun anInboxItemIsDeletedAfterAnInlineConfirmationThatSaysWhenTheQuestionIsCancelled() {
+        val waiting = decision("d-wait", 1, "2026-09-30T03:40:00.000Z", "배포할까요?", options = listOf("배포", "보류"))
+        val answered = decision(
+            "d-answered", 3, "2026-09-30T03:30:00.000Z", "로그 보관 기간은?", options = listOf("7일", "30일"),
+            status = "needs_review", binding = "unknown", allowed = listOf("recheck"),
+        ).copy(submissionId = "sub-1", answer = buildJsonObject { put("value", "7일") }, reason = "receipt_unknown")
+        val sending = decision("d-sent", 2, "2026-09-30T03:20:00.000Z", "테스트 DB를 비울까요?", options = listOf("예", "아니오"), status = "submitted", allowed = emptyList())
+        val dismissed = mutableListOf<String>()
         val state = UiState(
-            screen = Screen.Chat,
-            connection = GatewaySocket.State.OPEN,
-            chat = ChatState(omo = "ready"),
-            models = ModelInfo(current = opus, options = listOf(opus)),
-            inbox = inboxOf(counters = DecisionCounters(pending = 12, needsReview = 3, unresolved = 15, required = 15)),
+            screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inboxOpen = true,
+            inbox = inboxOf(waiting, answered, sending, counters = DecisionCounters(pending = 1, submitted = 1, needsReview = 1, unresolved = 3, required = 3)),
         )
-        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(dismissDecision = { dismissed += it })) } }
+        val list = rule.onNodeWithTag("inbox-list")
+        list.performScrollToNode(hasTestTag("decision-dismiss") and inItem("d-wait"))
+        rule.onNode(hasTestTag("decision-dismiss") and inItem("d-wait")).performClick()
+        list.performScrollToNode(hasTestTag("decision-dismiss-confirm") and inItem("d-wait"))
+        rule.onNode(hasTestTag("decision-dismiss-confirm") and inItem("d-wait")).assertIsDisplayed()
+        rule.onNode(hasText("취소로 전달", substring = true) and inItem("d-wait")).assertIsDisplayed()
+        rule.onNode(hasTestTag("decision-dismiss-yes") and inItem("d-wait"), useUnmergedTree = true).assertExists()
+        rule.onNode(hasText("질문 취소하고 삭제") and inItem("d-wait"), useUnmergedTree = true).assertExists()
+        shoot("inbox-dismiss-cancel-confirm")
+        rule.onNode(hasTestTag("decision-dismiss-no") and inItem("d-wait")).performClick()
+        rule.onNode(hasTestTag("decision-dismiss-confirm") and inItem("d-wait")).assertDoesNotExist()
+        assertTrue(dismissed.isEmpty())
+
+        list.performScrollToNode(hasTestTag("decision-dismiss") and inItem("d-answered"))
+        rule.onNode(hasTestTag("decision-dismiss") and inItem("d-answered")).performClick()
+        list.performScrollToNode(hasTestTag("decision-dismiss-yes") and inItem("d-answered"))
+        rule.onNode(hasText("질문과 답변 기록은 남습니다", substring = true) and inItem("d-answered")).assertIsDisplayed()
+        shoot("inbox-dismiss-hide-confirm")
+        rule.onNode(hasTestTag("decision-dismiss-yes") and inItem("d-answered")).performClick()
+        assertEquals(listOf("d-answered"), dismissed)
+        rule.onNode(hasTestTag("decision-dismiss") and inItem("d-sent")).assertDoesNotExist()
+    }
+
+    @Test
+    fun theHeaderKeepsEveryControlOnOneRowAt390dp() = verifyOneRowHeader("chat-header-inbox")
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xxhdpi")
+    fun theHeaderKeepsEveryControlOnOneRowAt360dp() = verifyOneRowHeader("chat-header-360dp")
+
+    /** Galaxy Z Fold8 (redacted) cover screen, 1248 px wide, at an assumed xxhdpi density. */
+    @Test
+    @Config(qualifiers = "w416dp-h657dp-xxhdpi")
+    fun theHeaderKeepsEveryControlOnOneRowOnTheFoldCoverScreen() = verifyOneRowHeader("chat-header-416dp")
+
+    /** The voice toggle is a speaker / muted speaker icon named by its state, and every control shares one row. */
+    private fun verifyOneRowHeader(shot: String) {
+        val opus = ModelChoice("anthropic-subscription", "claude-opus-5-5", "Claude Opus 5.5")
+        var tts by mutableStateOf(false)
+        var connection by mutableStateOf(GatewaySocket.State.OPEN)
+        rule.setContent {
+            ZigTheme {
+                ZigApp(
+                    UiState(
+                        screen = Screen.Chat,
+                        connection = connection,
+                        chat = ChatState(omo = "ready"),
+                        ttsEnabled = tts,
+                        models = ModelInfo(current = opus, options = listOf(opus)),
+                        inbox = inboxOf(counters = DecisionCounters(pending = 12, needsReview = 3, unresolved = 15, required = 15)),
+                    ),
+                    AppActions(setTts = { tts = it }),
+                )
+            }
+        }
         rule.onNodeWithTag("inbox-badge", useUnmergedTree = true).assertTextEquals("15")
-        val bounds = listOf("inbox-open", "model-picker", "tts").map { rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() }
-        assertEquals("every header control is one line tall: $bounds", 1, bounds.map { it.height }.toSet().size)
+        rule.onNodeWithTag("inbox-open").assertContentDescriptionEquals("확인함, 확인 필요 15건")
+        rule.onNodeWithTag("tts").assertContentDescriptionEquals("음성 답변 꺼짐")
+        assertHeaderOnOneRow("작업 상태 확인 중")
+        shoot("$shot-tts-off")
+        rule.onNodeWithTag("tts").performClick()
+        rule.waitForIdle()
+        assertTrue(tts)
+        rule.onNodeWithTag("tts").assertContentDescriptionEquals("음성 답변 켜짐")
+        assertHeaderOnOneRow("작업 상태 확인 중")
+        shoot("$shot-tts-on")
+        connection = GatewaySocket.State.CLOSED
+        assertHeaderOnOneRow("게이트웨이 재연결 중")
+        shoot("$shot-reconnecting")
+    }
+
+    private fun assertHeaderOnOneRow(status: String) {
+        val width = rule.onRoot().getBoundsInRoot().right
+        val bounds = listOf("head-avatar", "inbox-open", "model-picker", "tts").map { rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() } +
+            rule.onNodeWithText(status).assertIsDisplayed().getBoundsInRoot()
+        assertTrue("every header control shares one row: $bounds", bounds.maxOf { it.top } < bounds.minOf { it.bottom })
+        assertTrue("every header control stays on screen ($width): $bounds", bounds.all { it.right <= width })
         for (i in bounds.indices) for (j in i + 1 until bounds.size) {
             val (a, b) = bounds[i] to bounds[j]
             assertTrue("header controls overlap: $a $b", a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)
         }
-        shoot("chat-header-inbox")
     }
 
     @OptIn(ExperimentalComposeUiApi::class, ExperimentalTestApi::class)

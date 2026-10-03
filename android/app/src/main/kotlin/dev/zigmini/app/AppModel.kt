@@ -134,6 +134,7 @@ internal data class AppModelTestHooks(
     val decisions: suspend (Int, String?) -> dev.zigmini.core.DecisionsPage,
     val decision: suspend (String) -> DecisionInfo = { error("decision detail is not configured") },
     val answerDecision: suspend (String, DecisionAnswerRequest) -> DecisionAnswerResult?,
+    val dismissDecision: suspend (String, Int) -> DecisionAnswerResult? = { _, _ -> error("dismissDecision is not configured") },
     val speak: (String) -> Unit = {},
     val commands: suspend (String) -> List<SlashCommand> = { emptyList() },
     val memo: suspend () -> Memo = { Memo() },
@@ -592,6 +593,31 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                 throw e
             } catch (e: Exception) {
                 Log.w("AppModel", "no reply to decision answer ${request.submissionId}", e)
+                null
+            }
+            _ui.update { it.copy(inbox = it.inbox.settle(id, result).bindDisplayedCards(it.chat.actionRequests())) }
+            if (result is DecisionAnswerResult.Conflict || result is DecisionAnswerResult.Gone) loadInbox(reset = true)
+        }
+    }
+
+    /** Deletes an inbox item over HTTP at the revision on screen, holding the decision's one submission slot meanwhile. */
+    fun dismissDecision(id: String) {
+        val state = _ui.value
+        val decision = state.inbox.decision(id)?.takeIf { it.canDismiss } ?: return
+        if (state.connection != GatewaySocket.State.OPEN) {
+            _ui.update { it.copy(notice = "게이트웨이 연결이 끊겨 지우지 못했습니다. 연결된 뒤 다시 지워 주세요.") }
+            return
+        }
+        val started = state.inbox.begin(decision, decision.originalActionId, SubmitVia.Http) ?: return
+        _ui.update { it.copy(inbox = started) }
+        viewModelScope.launch {
+            val result = try {
+                if (testHooks != null) testHooks.dismissDecision(id, decision.revision)
+                else withContext(Dispatchers.IO) { api.dismissDecision(id, decision.revision) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AppModel", "no reply to deleting decision $id", e)
                 null
             }
             _ui.update { it.copy(inbox = it.inbox.settle(id, result).bindDisplayedCards(it.chat.actionRequests())) }

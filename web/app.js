@@ -3,11 +3,11 @@ import { setupMemo } from "./memo.js";
 import { parseOptionCommand } from "./commands.js";
 import {
 	applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
-	composeResponse, confirmLatest, createInbox,
+	canDismiss, composeResponse, confirmLatest, createInbox,
 	actionMatchesDecision, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad,
 	finishDetailLoad, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
 	isReviewRequired, isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionTitle, reference,
-	sortedDecisions, speechTextForTurn,
+	sortedDecisions, speechTextForTurn, dismissMode, DISMISS_TEXT,
 	STATUS_LABELS, submitKey, BINDING_LABELS, waitReason,
 } from "./decisions.js";
 import { chatTurnEndLine, describeEvent } from "./devlog.js";
@@ -531,6 +531,8 @@ function cardStatus(decision, p, busy, review) {
 	if (review) return "최신 내용을 확인한 뒤 다시 답해 주세요.";
 	if (!isUnresolved(decision)) {
 		if (decision.status === "delivered") return "답변이 전달됐습니다.";
+		if (decision.reason === "user_cancelled") return "확인함에서 삭제해 질문을 취소했습니다.";
+		if (decision.reason === "user_dismissed") return "확인함에서 삭제했습니다.";
 		return decision.supersededBy ? "새 질문으로 대체됐습니다." : "요청이 종료됐습니다.";
 	}
 	if (!inbox.online) return "연결이 끊겨 답변을 보낼 수 없습니다. 다시 연결되면 보내 주세요.";
@@ -555,7 +557,8 @@ function renderCardBody(card, decision) {
 	card.setAttribute("aria-busy", String(busy));
 	const nodes = [make("div", "approval-title", payload.title || request?.title || (decision.permission ? "권한 요청" : "질문"))];
 	if (payload.detail) nodes.push(make("div", "approval-detail", payload.detail));
-	if (decision.answer) nodes.push(make("div", "inbox-note", `내 답변: ${describeAnswer(decision.answer)}`));
+	// A question cancelled by deleting it from the inbox stores { cancelled: true }, which is not an answer the user gave.
+	if (decision.answer && decision.reason !== "user_cancelled") nodes.push(make("div", "inbox-note", `내 답변: ${describeAnswer(decision.answer)}`));
 	if (p.form) nodes.push(...renderAnswerFields(decision, form, locked, () => syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision, card)));
 	else {
 		const saved = renderSavedChoices(decision);
@@ -1982,6 +1985,9 @@ const inbox = {
 	forms: new Map(),
 	notes: new Map(),
 	nodes: new Map(),
+	/** Items whose delete confirmation is open, and those whose delete request is in flight. */
+	dismissing: new Set(),
+	dismissBusy: new Set(),
 	el: $("inbox"),
 	list: $("inbox-list"),
 	toggle: $("toggle-inbox"),
@@ -2161,6 +2167,7 @@ function renderInboxList() {
 		if (keep.has(id)) continue;
 		node.remove();
 		inbox.nodes.delete(id);
+		inbox.dismissing.delete(id);
 		// The draft and note are shared with the chat card; a mounted card still answering the decision keeps them.
 		const shown = decisionById(inbox.state, id);
 		if (shown && isUnresolved(shown) && cardForDecision(id)) continue;
@@ -2361,6 +2368,11 @@ function renderDecisionActions(decision, p, { locked, busy, review, surface }) {
 		if (p.recheck) actions.append(button(PRIMARY_LABELS.recheck, "neutral", () => void submitDecisionForm(decision, "recheck")));
 	}
 	if (busy && surface === "inbox") actions.append(make("span", "inbox-note", "보내는 중…"));
+	if (surface === "inbox" && canDismiss(decision) && !inbox.dismissing.has(decision.id)) {
+		const remove = button("삭제", "neutral inbox-dismiss-open", () => openDismiss(decision.id), !busy && inbox.online && !inbox.dismissBusy.has(decision.id));
+		remove.setAttribute("aria-label", "확인함에서 삭제");
+		actions.append(remove);
+	}
 	if (surface === "inbox") {
 		const original = make("button", "link-btn", "원문 보기");
 		original.type = "button";
@@ -2430,10 +2442,99 @@ function renderInboxItem(decision) {
 	noteEl.setAttribute("role", "status");
 	li.append(noteEl);
 	li.append(renderDecisionActions(decision, p, { locked, busy, review, surface: "inbox" }));
+	if (inbox.dismissing.has(decision.id) && canDismiss(decision)) li.append(renderDismissConfirm(decision));
 	const previous = inbox.nodes.get(decision.id);
 	if (previous?.isConnected) previous.replaceWith(li);
 	inbox.nodes.set(decision.id, li);
 	return li;
+}
+
+/**
+ * Deleting asks once, inline: an answered or ended item only leaves the inbox; a question still waiting is cancelled to
+ * its asker, and the confirmation says so before anything is sent.
+ */
+function openDismiss(id) {
+	const decision = decisionById(inbox.state, id);
+	if (!decision) return;
+	inbox.dismissing.add(id);
+	renderInboxItem(decision).querySelector(".inbox-dismiss-keep")?.focus();
+}
+
+function closeDismiss(id) {
+	inbox.dismissing.delete(id);
+	const decision = decisionById(inbox.state, id);
+	if (decision) renderInboxItem(decision).querySelector(".inbox-dismiss-open")?.focus();
+}
+
+function renderDismissConfirm(decision) {
+	const mode = dismissMode(decision);
+	const text = DISMISS_TEXT[mode];
+	const busy = inbox.dismissBusy.has(decision.id);
+	const box = make("div", `inbox-dismiss mode-${mode}`);
+	box.setAttribute("role", "group");
+	box.setAttribute("aria-label", "삭제 확인");
+	box.append(make("p", "inbox-dismiss-text", text.prompt));
+	const row = make("div", "inbox-actions");
+	const confirm = make("button", "btn danger inbox-dismiss-confirm", busy ? "지우는 중…" : text.confirm);
+	confirm.type = "button";
+	confirm.disabled = busy || !inbox.online;
+	confirm.onclick = () => void dismissDecision(decision.id);
+	const keep = make("button", "btn neutral inbox-dismiss-keep", "그대로 두기");
+	keep.type = "button";
+	keep.disabled = busy;
+	keep.onclick = () => closeDismiss(decision.id);
+	row.append(confirm, keep);
+	box.append(row);
+	return box;
+}
+
+/** Deletes against the revision on screen; the closed decision leaves the list here and, by its update, everywhere. */
+async function dismissDecision(id) {
+	const decision = decisionById(inbox.state, id);
+	if (!decision || !inbox.online || inbox.dismissBusy.has(id)) return;
+	inbox.dismissBusy.add(id);
+	noteFor(id, null);
+	renderInboxItem(decision);
+	let result;
+	try {
+		const res = await fetch(`/api/decisions/${encodeURIComponent(id)}/dismiss`, {
+			method: "POST",
+			headers: { "content-type": "application/json" },
+			body: JSON.stringify({ expectedRevision: decision.revision }),
+			signal: AbortSignal.timeout(30_000),
+		});
+		result = interpretAnswerResponse(res.status, await res.json().catch(() => null));
+	} catch (err) {
+		result = { kind: "offline", error: err instanceof Error ? err.message : String(err) };
+	}
+	inbox.dismissBusy.delete(id);
+	inbox.dismissing.delete(id);
+	devLog("in", { type: "decision.dismiss", data: { id, revision: decision.revision, result: result.kind, error: result.error ?? null } });
+	switch (result.kind) {
+		case "accepted":
+			applyDecision(inbox.state, result.decision);
+			break;
+		case "conflict":
+			if (result.decision) applyDecision(inbox.state, result.decision);
+			noteFor(id, "다른 곳에서 먼저 처리됐거나 상태가 바뀌어 지우지 못했습니다. 최신 내용을 확인한 뒤 다시 지워 주세요.", true);
+			break;
+		case "gone":
+			forgetDecision(inbox.state, id);
+			break;
+		case "unavailable":
+		case "rejected":
+			noteFor(id, `서버가 삭제를 받지 않았습니다 (${result.status ?? 400}${result.error ? ` ${result.error}` : ""}).`, true);
+			break;
+		default:
+			noteFor(id, "서버에 연결할 수 없어 지우지 못했습니다. 연결된 뒤 다시 지워 주세요.", true);
+	}
+	const current = decisionById(inbox.state, id);
+	if (current) {
+		if (isUnresolved(current)) renderInboxItem(current);
+		syncCard(current);
+	}
+	renderInboxList();
+	renderInboxBadge();
 }
 
 /** The shared submit of either surface: the typed response comes from the one draft, the mode from the server. */

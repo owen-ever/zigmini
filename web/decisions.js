@@ -343,6 +343,28 @@ export function presentation(decision) {
 	return { kind, mode, form: kind === "live" || kind === "resume", recheck: kind !== "recheck" && actions.includes("recheck"), terminal };
 }
 
+/**
+ * Deleting an item from the inbox (POST /api/decisions/:id/dismiss, mirrors Store.dismissDecision). `hide`: it was
+ * answered already or its work has ended, so only the inbox stops listing it. `cancel`: its asker still waits, so the
+ * asker is told the question was cancelled without an answer. An answer in transit cannot be deleted.
+ */
+export function dismissMode(decision) {
+	const ended = decision.workId != null && (!decision.work || TERMINAL_WORK.has(decision.work.status));
+	return decision.submissionId != null || ended ? "hide" : "cancel";
+}
+
+export function canDismiss(decision) {
+	return isUnresolved(decision) && decision.status !== "submitted";
+}
+
+export const DISMISS_TEXT = {
+	hide: { prompt: "확인함에서 지웁니다. 질문과 답변 기록은 남습니다.", confirm: "삭제" },
+	cancel: {
+		prompt: "아직 답을 기다리는 질문입니다. 지우면 질문을 낸 작업에 취소로 전달되고, 그 작업은 답 없이 진행하거나 멈출 수 있습니다.",
+		confirm: "질문 취소하고 삭제",
+	},
+};
+
 function record(value) {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
