@@ -123,6 +123,13 @@ class GatewayApi(
         return call(withAuth(Request.Builder().url(url)).post(answer.toJson().toRequestBody(JSON_TYPE))).use { interpretAnswer(it.code, bodyJson(it)) }
     }
 
+    /** `POST /api/decisions/:id/dismiss`: deletes an inbox item at the revision on screen; refusals come back as results. */
+    fun dismissDecision(id: String, expectedRevision: Int): DecisionAnswerResult {
+        val url = base.newBuilder().addPathSegments("api/decisions").addPathSegment(id).addPathSegment("dismiss").build()
+        val body = buildJsonObject { put("expectedRevision", expectedRevision) }.toString().toRequestBody(JSON_TYPE)
+        return call(withAuth(Request.Builder().url(url)).post(body)).use { interpretAnswer(it.code, bodyJson(it)) }
+    }
+
     fun ttsSummary(text: String): String = ok(postJson("api/tts/summary", text)).str("summary").orEmpty()
 
     fun tts(text: String): ByteArray = call(postJson("api/tts", text)).use { res ->

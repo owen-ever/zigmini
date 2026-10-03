@@ -600,4 +600,19 @@ class DecisionStateTest {
         assertFalse(questions.accepts(DecisionResponse.Answers(full + ("x" to QuestionAnswer(listOf("A"))))))
         assertFalse(ActionRequest(actionId = "e", method = "question").accepts(DecisionResponse.Answers(emptyMap())))
     }
+
+    @Test
+    fun deletingCancelsOnlyAQuestionWhoseAskerStillWaits() {
+        val running = DecisionWork("w1", "Work", status = "running")
+        assertTrue(decision("live", 1).dismissCancels)
+        assertTrue(decision("expired", 2, binding = "expired", allowed = listOf("resume", "recheck")).dismissCancels)
+        assertTrue(decision("work", 1, work = running).copy(workId = "w1").dismissCancels)
+        assertFalse(decision("answered", 3, status = "needs_review", allowed = listOf("recheck")).copy(submissionId = "sub").dismissCancels)
+        assertFalse(decision("ended", 2, allowed = emptyList(), work = running.copy(status = "completed")).copy(workId = "w1").dismissCancels)
+        assertFalse(decision("unknown-work", 1).copy(workId = "w-gone").dismissCancels)
+        assertTrue(decision("pending", 1).canDismiss)
+        assertTrue(decision("review", 2, status = "needs_review").canDismiss)
+        assertFalse(decision("sent", 2, status = "submitted").canDismiss)
+        assertFalse(decision("closed", 4, status = "closed").canDismiss)
+    }
 }

@@ -69,6 +69,15 @@ data class DecisionInfo(
 
     /** The chat card this decision was shown as (the `action.request` actionId). */
     val originalActionId: String get() = legacyActionId ?: "$scope::$sourceRequestId"
+
+    /** May be deleted from the inbox: listed and not an answer in transit (gateway `Store.dismissDecision`). */
+    val canDismiss: Boolean get() = unresolved && status != "submitted"
+
+    /**
+     * Deleting cancels the question to its asker, which still waits: nothing was answered and its work, if any, runs.
+     * Otherwise (already answered, or its work has ended) deleting only takes it off the inbox.
+     */
+    val dismissCancels: Boolean get() = submissionId == null && (workId == null || work?.finished == false)
 }
 
 /** One keyset page of `GET /api/decisions`. */

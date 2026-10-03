@@ -508,6 +508,35 @@ class AppModelTest {
     }
 
     @Test
+    fun deletingAnInboxItemHoldsItsSlotAndTheClosedDecisionLeavesTheInbox() {
+        val d = decision("d", 2)
+        val closed = d.copy(revision = 3, status = "closed", bindingState = "closed", reason = "user_cancelled", allowedActions = emptyList())
+        val gate = CompletableDeferred<DecisionAnswerResult?>()
+        val calls = mutableListOf<Pair<String, Int>>()
+        val model = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(ChatState(omo = "ready"), InboxState().withPage(
+                    DecisionsPage(listOf(d), DecisionCounters(pending = 1, unresolved = 1)),
+                    reset = true,
+                )),
+                decisions = { _, _ -> DecisionsPage() },
+                answerDecision = { _, _ -> error("answer is not used") },
+                dismissDecision = { id, revision -> calls += id to revision; gate.await() },
+            ),
+        )
+        model.dismissDecision(d.id)
+        assertEquals(SubmitVia.Http, model.ui.value.inbox.inflight[d.id])
+        model.dismissDecision(d.id)
+        gate.complete(DecisionAnswerResult.Accepted(closed))
+        drainMain()
+        assertEquals(listOf("d" to 2), calls)
+        assertFalse(d.id in model.ui.value.inbox.items)
+        assertTrue(model.ui.value.inbox.inflight.isEmpty())
+        assertEquals(3, model.ui.value.inbox.revisions[d.id])
+    }
+
+    @Test
     fun sameRevisionCountersAndOvertakenPageSnapshotsConvergeThroughAppModel() {
         val answered = decision("answered", 2)
         val request = DecisionAnswerRequest(2, "sub-accepted", "answer", DecisionResponse.Value("A"))

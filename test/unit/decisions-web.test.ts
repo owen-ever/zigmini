@@ -7,7 +7,7 @@ import {
 	beginDetailGeneration, composeResponse, confirmLatest, createInbox, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions,
 	endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad, finishDetailLoad, forgetDecision, interpretAnswerResponse, isReviewRequired,
 	isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation,
-	pruneDetails, questionTitle, reference, sortedDecisions, speechTextForTurn, submitKey,
+	pruneDetails, questionTitle, reference, sortedDecisions, speechTextForTurn, submitKey, canDismiss, dismissMode,
 } from "../../web/decisions.js";
 
 const COUNTERS: DecisionCountersInfo = { pending: 2, submitted: 1, needsReview: 1, unresolved: 4, required: 4 };
@@ -604,6 +604,7 @@ test("an item leaving the inbox page keeps the shared draft its mounted chat car
 		nodes: new Map(ids.map((id) => [id, { remove: () => removed.push(id) }])),
 		forms: new Map(ids.map((id) => [id, { key: "k", value: "A", confirmed: undefined, answers: {}, comment: "" }])),
 		notes: new Map(ids.map((id) => [id, { text: "note", error: true }])),
+		dismissing: new Set(ids),
 		list: { querySelector: () => null, append: () => {}, children: [], insertBefore: () => {} },
 		foot: { hidden: false },
 	};
@@ -1083,4 +1084,18 @@ test("report-only turns speak the published message by seq; ordinary turns keep 
 	expect(speechTextForTurn({ status: "completed" }, "model sentence", textAt)).toBe("model sentence");
 	expect(speechTextForTurn({ status: "completed", report_event_seq: 99 }, "model sentence", textAt)).toBeNull();
 	expect(speechTextForTurn({ status: "interrupted" }, undefined, textAt)).toBeNull();
+});
+
+test("deleting cancels a question still waiting for its asker and only hides an answered or ended item", () => {
+	const work = { id: "w1", title: "Work", status: "running" as const, statusReason: null };
+	expect(dismissMode(decision())).toBe("cancel");
+	expect(dismissMode(decision({ bindingState: "expired", allowedActions: ["resume", "recheck"] }))).toBe("cancel");
+	expect(dismissMode(decision({ workId: "w1", work }))).toBe("cancel");
+	expect(dismissMode(decision({ status: "needs_review", submissionId: crypto.randomUUID(), answer: { value: "A" } }))).toBe("hide");
+	expect(dismissMode(decision({ workId: "w1", work: { ...work, status: "completed" }, allowedActions: [] }))).toBe("hide");
+	expect(dismissMode(decision({ workId: "w1", work: null }))).toBe("hide");
+	expect(canDismiss(decision())).toBe(true);
+	expect(canDismiss(decision({ status: "needs_review" }))).toBe(true);
+	expect(canDismiss(decision({ status: "submitted" }))).toBe(false);
+	expect(canDismiss(decision({ status: "closed" }))).toBe(false);
 });
