@@ -6,8 +6,9 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +17,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,7 +32,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +51,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
@@ -54,16 +62,19 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.zigmini.core.WorkItemKind
 import dev.zigmini.core.WorkItemState
 import dev.zigmini.core.WorkStatus
 import dev.zigmini.core.WorkStatusItem
+import dev.zigmini.core.WORK_SLOTS
 import dev.zigmini.core.relativeTime
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import kotlin.math.atan2
-import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -79,17 +90,20 @@ internal val STATE_LABELS = mapOf(
     WorkItemState.Cancelled to "취소됨",
 )
 
-internal const val MAX_NODES = 9
+internal const val MAX_NODES = WORK_SLOTS
 private const val CLOCK_TICK_MS = 30_000L
 private const val PACKET_MS = 900
+private const val REPORT_MS = 1600
+private val REPORT_HUE = Color(0xFFFFCF5C)
+private val USER_HUE = Color(0xFFE3E8FF)
 
-// The drawing, in dp: a MAIN publisher on top, the Zig hub at the centre, chips alternating left/right in rows.
+// The drawing, in dp: the user on top, the main-session Zig hub at the centre, fixed slots left/right in rows.
 private const val PUB_W = 164f
 private const val PUB_H = 52f
 private const val TOP = 84f
 private const val CHIP_W = 132f
-private const val CHIP_H = 56f
-private const val ROW_GAP = 64f
+private const val CHIP_H = 96f
+private const val ROW_GAP = 116f
 private const val GAP_X = 14f
 private const val HUB_R = 30f
 private const val MAX_DRAWING_W = 420f
@@ -113,11 +127,14 @@ private fun stateColor(state: WorkItemState): Color = when (state) {
     else -> Zig.neutral
 }
 
-private fun finished(state: WorkItemState) = state == WorkItemState.Completed || state == WorkItemState.Cancelled || state == WorkItemState.Idle
+private fun finished(state: WorkItemState) = state == WorkItemState.Completed || state == WorkItemState.Cancelled || state == WorkItemState.Failed
+
+private fun stateLabel(item: WorkStatusItem) =
+    if (item.state == WorkItemState.Waiting && item.waitingFor == "children") "하위 작업 대기" else STATE_LABELS.getValue(item.state)
 
 private fun keyOf(item: WorkStatusItem) = "${item.kind}:${item.id}"
 
-private class NodeGeo(val item: WorkStatusItem, val x: Float, val y: Float, val sx: Float, val sy: Float, val ex: Float, val ey: Float, val hue: Color) {
+internal class NodeGeo(val item: WorkStatusItem, val x: Float, val y: Float, val sx: Float, val sy: Float, val ex: Float, val ey: Float, val hue: Color) {
     val key = keyOf(item)
 
     /** The point [t] of the way along this node's link (a cubic from the hub port to the chip's inner edge). */
@@ -130,25 +147,53 @@ private class NodeGeo(val item: WorkStatusItem, val x: Float, val y: Float, val 
     }
 }
 
-private class Geo(val width: Float, val chipW: Float, val cx: Float, val cy: Float, val nodes: List<NodeGeo>)
+internal class Geo(val width: Float, val chipW: Float, val cx: Float, val cy: Float, val nodes: List<NodeGeo>, val empty: List<Offset>)
 
-private fun geometry(width: Float, shown: List<WorkStatusItem>): Geo {
+internal fun geometry(width: Float, slots: List<WorkStatusItem?>): Geo {
     val chipW = min(CHIP_W, (width - 2 * GAP_X - 2 * (HUB_R + 8)) / 2)
     val cx = width / 2
     val cy = TOP + (MAX_ROWS - 1) * ROW_GAP / 2 + CHIP_H / 2
-    val rows = maxOf(1, ceil(shown.size / 2.0).toInt())
-    val firstY = cy - CHIP_H / 2 - (rows - 1) * ROW_GAP / 2
-    val nodes = shown.mapIndexed { i, item ->
+    val empty = mutableListOf<Offset>()
+    val nodes = (0 until WORK_SLOTS).mapNotNull { i ->
+        val item = slots.getOrNull(i)
         val left = i % 2 == 0
         val x = if (left) 0f else width - chipW
-        val y = firstY + (i / 2) * ROW_GAP
+        val y = TOP + (i / 2) * ROW_GAP
+        if (item == null) {
+            empty.add(Offset(x, y))
+            return@mapNotNull null
+        }
         val ex = if (left) x + chipW else x
         val ey = y + CHIP_H / 2
         val angle = atan2(ey - cy, ex - cx)
         NodeGeo(item, x, y, cx + HUB_R * cos(angle), cy + HUB_R * sin(angle), ex, ey, hueOf(item.id))
     }
-    return Geo(width, chipW, cx, cy, nodes)
+    return Geo(width, chipW, cx, cy, nodes, empty)
 }
+
+internal data class ShotGeo(val node: NodeGeo, val phaseOffset: Float) {
+    fun phase(cycle: Float): Float = (cycle + phaseOffset) % 1f
+    fun at(phase: Float): Offset = node.at((phase / 0.55f).coerceIn(0f, 1f))
+}
+
+internal fun shotNodes(geo: Geo): List<ShotGeo> {
+    val running = geo.nodes.filter { it.item.state == WorkItemState.Running }
+    return running.mapIndexed { k, node -> ShotGeo(node, k.toFloat() / running.size) }
+}
+
+internal data class IncomingReports(val slotIndexes: List<Int> = emptyList(), val offBoard: Int = 0)
+
+/** A baseline belongs to this connection only; new identities and sessions never replay an old report. */
+internal fun incomingReports(previous: WorkStatus?, next: WorkStatus): IncomingReports {
+    if (previous == null || next.rev <= previous.rev) return IncomingReports()
+    val old = (previous.items + previous.slots.filterNotNull()).filter { it.kind == WorkItemKind.Work }.associate { it.id to it.reported }
+    val increased = (next.items + next.slots.filterNotNull()).filter { it.kind == WorkItemKind.Work }
+        .distinctBy { it.id }.filter { item -> old[item.id]?.let { item.reported > it } == true }
+    val indexes = increased.map { item -> next.slots.indexOfFirst { it?.kind == WorkItemKind.Work && it.id == item.id } }
+    return IncomingReports(indexes.filter { it >= 0 }, indexes.count { it < 0 })
+}
+
+private data class ReportSignal(val node: NodeGeo?, val elapsed: Float)
 
 /** Corner brackets, the reference's HUD frame, around this element. */
 private fun DrawScope.brackets(color: Color, strokeDp: Float = 1.2f, armDp: Float = 6f) {
@@ -168,10 +213,8 @@ private fun rememberNow(): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
-            withInfiniteAnimationFrameMillis {
-                val wall = System.currentTimeMillis()
-                if (wall - now >= CLOCK_TICK_MS) now = wall
-            }
+            delay(CLOCK_TICK_MS)
+            now = System.currentTimeMillis()
         }
     }
     return now
@@ -179,28 +222,50 @@ private fun rememberNow(): Long {
 
 /**
  * The gateway's sessions and works as the reference hub diagram, shown in place of the chat while the header's Zig is
- * toggled on: HUD counters, the MAIN publisher feeding the Zig hub, up to [MAX_NODES] bracket-framed work chips linked to
- * it, a caption of the latest change and "+N". A changed item sends a packet along its link; with animations off
+ * toggled on: HUD counters, the user above the main-session Zig hub, [MAX_NODES] fixed work slots linked to
+ * it, a caption of the latest change and "+N 대기". A changed item sends a packet along its link; with animations off
  * (animator duration scale 0) the packet lands at once. [status] is null before this connection's snapshot or offline.
  */
 @Composable
-internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier) {
+internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier, onDismiss: (String) -> Unit = {}, userMessageSignal: Long = 0) {
     val now = rememberNow()
     val items = status?.items.orEmpty()
-    val publisher = items.firstOrNull { it.kind == WorkItemKind.Session && it.id == "main" } ?: items.firstOrNull { it.kind == WorkItemKind.Session }
-    val nodes = items.filter { it !== publisher }
-    val shown = nodes.take(MAX_NODES)
-    val overflow = nodes.size - shown.size
+    val main = items.firstOrNull { it.kind == WorkItemKind.Session && it.id == "main" }
+    val nodes = items.filter { it.kind == WorkItemKind.Work }
+    val slots = status?.slots ?: List(WORK_SLOTS) { null }
+    val shown = slots.filterNotNull()
+    val overflow = status?.queued ?: 0
+    var nameKey by remember { mutableStateOf<String?>(null) }
     val running = items.count { it.state == WorkItemState.Running }
     val done = items.count { it.state == WorkItemState.Completed }
     val latest = (nodes.ifEmpty { items }).maxByOrNull { it.updatedAt }
     val caption = when {
         status == null -> "작업 상태를 확인하는 중입니다."
         latest == null || (shown.isEmpty() && running == 0) -> "지금 하고 있는 작업이 없습니다."
-        else -> latest?.let { "${it.title} · ${STATE_LABELS.getValue(it.state)} · ${relativeTime(it.updatedAt, now)}" }.orEmpty()
+        else -> latest?.let { "${it.title} · ${stateLabel(it)} · ${relativeTime(it.updatedAt, now)}" }.orEmpty()
     }
 
     val packets = remember { mutableStateMapOf<String, Float>() }
+    val reports = remember { mutableStateMapOf<String, ReportSignal>() }
+    val userSignals = remember { mutableStateMapOf<Long, Float>() }
+    val reportScope = rememberCoroutineScope()
+    val reportJobs = remember { mutableMapOf<String, Job>() }
+    var previousStatus by remember { mutableStateOf<WorkStatus?>(null) }
+    var previousUserSignal by remember { mutableLongStateOf(userMessageSignal) }
+    LaunchedEffect(userMessageSignal) {
+        if (userMessageSignal > previousUserSignal) {
+            for (key in (previousUserSignal + 1)..userMessageSignal) {
+                reportScope.launch {
+                    try {
+                        animate(0f, 1400f, animationSpec = tween(1400, easing = LinearEasing)) { value, _ -> userSignals[key] = value }
+                    } finally {
+                        userSignals.remove(key)
+                    }
+                }
+            }
+        }
+        previousUserSignal = userMessageSignal
+    }
     val seen = remember { mutableMapOf<String, String>() }
     LaunchedEffect(status) {
         val current = items.associate { keyOf(it) to "${it.state}|${it.updatedAt}" }
@@ -219,7 +284,8 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier)
     }
 
     Column(
-        modifier.fillMaxWidth().background(Zig.bg).verticalScroll(rememberScrollState()).padding(12.dp).testTag("work-status"),
+        modifier.fillMaxWidth().background(Zig.bg).pointerInput(Unit) { detectTapGestures { nameKey = null } }
+            .verticalScroll(rememberScrollState()).padding(12.dp).testTag("work-status"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -229,13 +295,40 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier)
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val width = min(maxWidth.value, MAX_DRAWING_W)
-            val geo = remember(width, shown) { geometry(width, shown) }
+            val geo = remember(width, slots) { geometry(width, slots) }
+            LaunchedEffect(status) {
+                val next = status
+                if (next == null) {
+                    previousStatus = null
+                    reportJobs.values.toList().forEach { it.cancel() }
+                    reportJobs.clear()
+                    reports.clear()
+                } else {
+                    val incoming = incomingReports(previousStatus, next)
+                    previousStatus = next
+                    val sources = incoming.slotIndexes.map { index -> geo.nodes.firstOrNull { it.item.id == next.slots[index]?.id } } +
+                        List<NodeGeo?>(incoming.offBoard) { null }
+                    sources.forEachIndexed { index, node ->
+                        val key = "${next.rev}:$index"
+                        reportJobs[key] = reportScope.launch {
+                            try {
+                                animate(0f, REPORT_MS.toFloat(), animationSpec = tween(REPORT_MS, easing = LinearEasing)) { value, _ ->
+                                    reports[key] = ReportSignal(node, value)
+                                }
+                            } finally {
+                                reports.remove(key)
+                                reportJobs.remove(key)
+                            }
+                        }
+                    }
+                }
+            }
             Box(
                 Modifier.align(Alignment.TopCenter).size(width.dp, DRAWING_H.dp).clip(RoundedCornerShape(8.dp)).background(Zig.deep)
                     .alpha(if (status == null) 0.45f else 1f).testTag("work-status-diagram"),
             ) {
-                Diagram(geo, publisher, running > 0, packets)
-                Publisher(publisher, Modifier.offset(((width - PUB_W) / 2).dp, 0.dp))
+                Diagram(geo, main?.state == WorkItemState.Running, packets, main?.let { packets[keyOf(it)] }, reports.values.toList(), userSignals.values.toList())
+                Publisher(Modifier.offset(((width - PUB_W) / 2).dp, 0.dp))
                 Column(
                     Modifier.offset((geo.cx - HUB_R).dp, (geo.cy - 20).dp).size((2 * HUB_R).dp, 40.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -243,7 +336,21 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier)
                     Text("ZIG", color = Zig.text, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
                     Text("gateway", color = Zig.muted, fontSize = 11.sp, lineHeight = 16.sp, fontFamily = FontFamily.Monospace)
                 }
-                for (node in geo.nodes) Chip(node, geo.chipW, packets[node.key])
+                for (point in geo.empty) {
+                    Box(
+                        Modifier.offset(point.x.dp, point.y.dp).size(geo.chipW.dp, CHIP_H.dp).drawBehind {
+                            drawRoundRect(Zig.neutral, style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))), cornerRadius = CornerRadius(4.dp.toPx()))
+                        }.testTag("work-status-empty"),
+                        contentAlignment = Alignment.Center,
+                    ) { Text("빈 칸", color = Zig.muted, fontSize = 12.sp) }
+                }
+                for (node in geo.nodes) Chip(node, geo.chipW, packets[node.key], now,
+                    onClick = { nameKey = null; if (finished(node.item.state)) onDismiss(node.item.id) },
+                    onLongClick = { nameKey = if (nameKey == node.key) null else node.key },
+                )
+                geo.nodes.firstOrNull { it.key == nameKey }?.let { node ->
+                    NameBubble(node, width) { nameKey = null }
+                }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -258,7 +365,7 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier)
             )
             if (overflow > 0) {
                 Text(
-                    "+$overflow",
+                    "+$overflow 대기",
                     color = Zig.muted,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
@@ -284,14 +391,22 @@ private fun Hud(value: Int, label: String, color: Color, tag: String) {
 }
 
 @Composable
-private fun Diagram(geo: Geo, publisher: WorkStatusItem?, live: Boolean, packets: Map<String, Float>) {
-    val spin = if (live) {
-        val turn by rememberInfiniteTransition().animateFloat(0f, 360f, infiniteRepeatable(tween(12_000, easing = LinearEasing)))
+private fun Diagram(geo: Geo, mainRunning: Boolean, packets: Map<String, Float>, mainPacket: Float?, reports: List<ReportSignal>, userSignals: List<Float>) {
+    val shots = shotNodes(geo)
+    val cycle = if (mainRunning || shots.isNotEmpty()) {
+        val turn by rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(12_000, easing = LinearEasing)))
         turn
     } else {
         0f
     }
-    Canvas(Modifier.size(geo.width.dp, DRAWING_H.dp)) {
+    val reportTag = when {
+        reports.any { it.elapsed < 1000f } -> "work-status-incoming"
+        reports.any { it.elapsed < 1600f } -> "work-status-report-flash"
+        userSignals.any { it < 800f } -> "work-status-user-signal"
+        userSignals.isNotEmpty() -> "work-status-user-signal-flash"
+        else -> "work-status-links"
+    }
+    Canvas(Modifier.size(geo.width.dp, DRAWING_H.dp).testTag(reportTag)) {
         fun p(x: Float, y: Float) = Offset(x.dp.toPx(), y.dp.toPx())
         val line = 1.dp.toPx()
         drawLine(Zig.text.copy(alpha = 0.35f), p(geo.cx, PUB_H), p(geo.cx, geo.cy - HUB_R - 6), line)
@@ -313,31 +428,82 @@ private fun Diagram(geo: Geo, publisher: WorkStatusItem?, live: Boolean, packets
         val hub = p(geo.cx, geo.cy)
         drawCircle(Zig.card, HUB_R.dp.toPx(), hub)
         drawCircle(Zig.neutral, HUB_R.dp.toPx(), hub, style = Stroke(line))
-        rotate(spin, pivot = hub) {
+        rotate(if (mainRunning) cycle * 360f else 0f, pivot = hub) {
             drawCircle(
-                if (live) Zig.botName else Zig.neutral,
+                if (mainRunning) Zig.botName else Zig.neutral,
                 (HUB_R + 6).dp.toPx(),
                 hub,
                 style = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 4.dp.toPx()))),
             )
         }
+        mainPacket?.let { t ->
+            drawCircle(Zig.botName.copy(alpha = 1f - t), (HUB_R + 6f + t * 4f).dp.toPx(), hub, style = Stroke((1.2f + (1f - t) * 1.5f).dp.toPx()))
+        }
         for (node in geo.nodes) drawCircle(node.hue, 3.dp.toPx(), p(node.sx, node.sy))
+        for (shot in shots) {
+            val phase = shot.phase((cycle * 5f) % 1f)
+            val node = shot.node
+            if (phase < 0.55f) {
+                val point = shot.at(phase).let { p(it.x, it.y) }
+                drawCircle(node.hue.copy(alpha = 0.18f), 6.dp.toPx(), point)
+                drawCircle(node.hue, 2.8.dp.toPx(), point)
+            } else if (phase < 0.75f) {
+                val ripple = (phase - 0.55f) / 0.2f
+                drawCircle(node.hue.copy(alpha = 0.9f * (1f - ripple)), (9f * ripple).dp.toPx(), p(node.ex, node.ey), style = Stroke(line))
+            }
+        }
         for ((key, t) in packets) {
             val node = geo.nodes.firstOrNull { it.key == key }
             val point = when {
                 node != null -> node.at(t).let { p(it.x, it.y) }
-                publisher != null && key == keyOf(publisher) -> p(geo.cx, PUB_H + t * (geo.cy - HUB_R - 6 - PUB_H))
                 else -> continue
             }
-            val hue = node?.hue ?: Zig.text
+            val hue = node.hue
             drawRoundRect(hue, point - Offset(4.dp.toPx(), 3.dp.toPx()), Size(8.dp.toPx(), 6.dp.toPx()), CornerRadius(1.5.dp.toPx()))
+        }
+        for (signal in reports) {
+            val elapsed = signal.elapsed
+            val point = when {
+                elapsed < 1000f -> {
+                    val t = elapsed / 1000f
+                    signal.node?.at(1f - t)?.let { p(it.x, it.y) }
+                        ?: p(geo.cx, DRAWING_H - 4f + t * (geo.cy + HUB_R - DRAWING_H + 4f))
+                }
+                elapsed < 1600f -> {
+                    val t = (elapsed - 1000f) / 600f
+                    drawCircle(REPORT_HUE.copy(alpha = 1f - t), (HUB_R + t * 12f).dp.toPx(), hub, style = Stroke(2.dp.toPx()))
+                    null
+                }
+                else -> null
+            }
+            if (point != null) {
+                rotate(45f, pivot = point) {
+                    drawRect(REPORT_HUE.copy(alpha = 0.18f), point - Offset(6.dp.toPx(), 6.dp.toPx()), Size(12.dp.toPx(), 12.dp.toPx()))
+                    drawRect(REPORT_HUE, point - Offset(3.dp.toPx(), 3.dp.toPx()), Size(6.dp.toPx(), 6.dp.toPx()))
+                }
+            }
+        }
+        for (elapsed in userSignals) {
+            if (elapsed < 800f) {
+                val t = elapsed / 800f
+                val point = p(geo.cx, PUB_H + t * (geo.cy - HUB_R - 6f - PUB_H))
+                val path = Path().apply {
+                    moveTo(point.x - 4.dp.toPx(), point.y - 3.dp.toPx())
+                    lineTo(point.x, point.y + 3.dp.toPx())
+                    lineTo(point.x + 4.dp.toPx(), point.y - 3.dp.toPx())
+                }
+                drawPath(path, USER_HUE.copy(alpha = 0.15f), style = Stroke(6.dp.toPx()))
+                drawPath(path, USER_HUE, style = Stroke(2.dp.toPx()))
+            } else {
+                val t = (elapsed - 800f) / 600f
+                drawCircle(USER_HUE.copy(alpha = 1f - t), (HUB_R + 12f * t).dp.toPx(), hub, style = Stroke(2.dp.toPx()))
+            }
         }
     }
 }
 
 @Composable
-private fun Publisher(item: WorkStatusItem?, modifier: Modifier) {
-    val state = item?.state ?: WorkItemState.Unknown
+private fun Publisher(modifier: Modifier) {
     Row(
         modifier.size(PUB_W.dp, PUB_H.dp).clip(RoundedCornerShape(6.dp)).background(Zig.card).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
             .padding(horizontal = 12.dp).semantics(mergeDescendants = true) {}.testTag("work-status-publisher"),
@@ -353,36 +519,42 @@ private fun Publisher(item: WorkStatusItem?, modifier: Modifier) {
             },
         )
         Column {
-            Text("MAIN", color = Zig.warn, fontSize = 12.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-            Text(STATE_LABELS.getValue(state), color = if (state == WorkItemState.Running) Zig.ok else Zig.muted, fontSize = 11.sp)
+            Text("나", color = Zig.warn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text("사용자", color = Zig.muted, fontSize = 11.sp)
         }
     }
 }
 
 @Composable
-private fun Chip(node: NodeGeo, chipW: Float, packet: Float?) {
+private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick: () -> Unit, onLongClick: () -> Unit) {
     val state = node.item.state
     val pulse = packet?.let { 1f - it } ?: 0f
     val frame = node.hue.copy(alpha = if (finished(state)) 0.45f else 1f)
     Box(
         Modifier.offset(node.x.dp, node.y.dp).size(chipW.dp, CHIP_H.dp).clip(RoundedCornerShape(4.dp)).background(Zig.card)
-            .drawBehind { brackets(frame, strokeDp = 1.2f + 1.5f * pulse) }.padding(horizontal = 8.dp, vertical = 6.dp).testTag("work-status-item"),
+            .combinedClickable(onClickLabel = if (finished(state)) "칸 비우기" else null, onLongClickLabel = "이름 보기", onClick = onClick, onLongClick = onLongClick)
+            .drawBehind { brackets(frame, strokeDp = 1.2f + 1.5f * pulse) }.padding(horizontal = 8.dp, vertical = 4.dp).testTag("work-status-item"),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Box(Modifier.size(6.dp).clip(CircleShape).background(if (finished(state) || state == WorkItemState.Unknown) Zig.neutral else stateColor(state)))
                 Text(
                     node.item.title,
                     color = if (finished(state)) Zig.muted else Zig.text,
-                    fontSize = 13.sp,
-                    lineHeight = 20.sp,
+                    fontSize = 14.sp,
+                    lineHeight = 17.sp,
+                    style = androidx.compose.ui.text.TextStyle(
+                        lineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase),
+                        localeList = androidx.compose.ui.text.intl.LocaleList("ko"),
+                    ),
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                    maxLines = 2,
+                    minLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
             Text(
-                STATE_LABELS.getValue(state),
+                stateLabel(node.item),
                 color = if (state == WorkItemState.Running || state == WorkItemState.WaitingInput || state == WorkItemState.Failed) stateColor(state) else Zig.muted,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
@@ -391,6 +563,25 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?) {
                 textAlign = TextAlign.Start,
                 modifier = Modifier.testTag("work-status-chip"),
             )
+            Text(relativeTime(node.item.updatedAt, now), color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp)
+            if (finished(state)) Text("눌러 비우기", color = Zig.muted, fontSize = 10.sp, lineHeight = 12.sp)
         }
     }
+}
+
+@Composable
+private fun NameBubble(node: NodeGeo, width: Float, onHide: () -> Unit) {
+    val bubbleW = min(300f, width - 8f)
+    val density = LocalDensity.current
+    var height by remember(node.key) { mutableStateOf(0f) }
+    val x = (node.x + CHIP_W / 2 - bubbleW / 2).coerceIn(4f, width - bubbleW - 4f)
+    val above = node.y - height - 6f
+    val y = (if (above >= 4f) above else node.y + CHIP_H + 6f).coerceIn(4f, maxOf(4f, DRAWING_H - height - 4f))
+    Text(
+        node.item.title, color = Zig.text, fontSize = 14.sp, lineHeight = 20.sp,
+        modifier = Modifier.offset(x.dp, y.dp).width(bubbleW.dp).heightIn(max = (DRAWING_H - 8f).dp)
+            .onSizeChanged { height = with(density) { it.height.toDp().value } }
+            .clip(RoundedCornerShape(6.dp)).background(Zig.card).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
+            .pointerInput(Unit) { detectTapGestures { onHide() } }.verticalScroll(rememberScrollState()).padding(10.dp).testTag("work-status-name"),
+    )
 }

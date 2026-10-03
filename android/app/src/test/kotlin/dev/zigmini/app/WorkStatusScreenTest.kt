@@ -5,8 +5,11 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -20,13 +23,24 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.click
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.app.ui.geometry
+import dev.zigmini.app.ui.shotNodes
+import dev.zigmini.app.ui.incomingReports
+import dev.zigmini.app.ui.IncomingReports
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.DecisionsPage
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.WorkItemState
+import dev.zigmini.core.WorkItemKind
+import dev.zigmini.core.WorkStatus
+import dev.zigmini.core.WorkStatusItem
+import androidx.compose.ui.geometry.Offset
 import dev.zigmini.core.parseEnvelope
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -44,7 +58,9 @@ import java.time.Instant
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
 class WorkStatusScreenTest {
-    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val motionScale = object : MotionDurationScale { override val scaleFactor = 1f }
+    @OptIn(ExperimentalTestApi::class)
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>(effectContext = motionScale)
 
     private fun shoot(name: String) {
         rule.waitForIdle()
@@ -137,7 +153,8 @@ class WorkStatusScreenTest {
             .assertIsSelected()
         rule.onNodeWithText("로그인 화면 리팩터링").assertIsDisplayed()
         rule.onNodeWithTag("work-status-running").assertTextContains("2").assertTextContains("진행 중")
-        rule.onNodeWithTag("work-status-publisher").assertTextContains("MAIN")
+        rule.onNodeWithTag("work-status-publisher").assertTextContains("나").assertTextContains("사용자")
+        rule.onNodeWithText("gateway").assertIsDisplayed()
 
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.onNodeWithTag("work-status").assertDoesNotExist()
@@ -155,9 +172,11 @@ class WorkStatusScreenTest {
         setContent(model)
         rule.onNodeWithTag("status-toggle").performClick()
         rule.onNodeWithTag("work-status-caption").assertTextEquals("작업 상태를 확인하는 중입니다.")
+        rule.onNodeWithText("gateway").assertIsDisplayed()
         model.handleEnvelope(snapshot(1))
         rule.onNodeWithTag("work-status-caption").assertTextEquals("지금 하고 있는 작업이 없습니다.")
         rule.onAllNodesWithTag("work-status-item").assertCountEquals(0)
+        rule.onAllNodesWithTag("work-status-empty").assertCountEquals(6)
         shoot("work-status-empty")
     }
 
@@ -185,19 +204,162 @@ class WorkStatusScreenTest {
         assertTrue("the list ($root) starts below the header ($header)", root.top >= header)
         val drawing = rule.onNodeWithTag("work-status-diagram").fetchSemanticsNode().boundsInRoot
         val rows = rule.onAllNodesWithTag("work-status-item").fetchSemanticsNodes().map { it.boundsInRoot }
-        assertEquals("every node except the publisher becomes a chip", items.size - 1, rows.size)
+        assertEquals("legacy works fill only six fixed slots", 6, rows.size)
         for ((i, bounds) in rows.withIndex()) {
             assertTrue("chip $bounds stays inside the drawing $drawing", bounds.left >= drawing.left - 1f && bounds.right <= drawing.right + 1f &&
                 bounds.top >= drawing.top - 1f && bounds.bottom <= drawing.bottom + 1f)
             assertTrue("chip $bounds stays within the screen width", bounds.left >= 0f && bounds.right <= rule.activity.window.decorView.width + 1f)
             for (other in rows.drop(i + 1)) assertTrue("chips $bounds and $other do not overlap", !bounds.overlaps(other))
         }
-        val chips = rule.onAllNodesWithTag("work-status-chip").fetchSemanticsNodes()
+        val chips = rule.onAllNodesWithTag("work-status-chip", useUnmergedTree = true).fetchSemanticsNodes()
             .map { it.config[SemanticsProperties.Text].joinToString("") { text -> text.text } }
         assertTrue("chips are text labels: $chips", chips.isNotEmpty() && chips.all { it.isNotBlank() })
         assertEquals("진행 중", chips.first())
         rule.onNodeWithTag("work-status-caption").assertTextContains("로그인 화면 리팩터링 · 진행 중 · 3분 전")
         shoot(shot)
+    }
+
+    @Test
+    fun sixMixedSlotsCanBeClearedAndLongPressShowsTheFullName() {
+        val fullTitle = "완료한 결제 웹훅 점검: 실패한 재시도와 서명 검증 로그를 모아 원인을 정리했습니다"
+        val running = WorkStatusItem(WorkItemKind.Work, "running", "main", "로그인 화면 리팩터링", WorkItemState.Running, ago(3))
+        val completed = running.copy(id = "done", title = fullTitle, state = WorkItemState.Completed)
+        val failed = running.copy(id = "failed", title = "백업 검증", state = WorkItemState.Failed)
+        val other = running.copy(id = "other", title = "STT 지연 조사")
+        val slots = listOf(running, completed, null, failed, other, null)
+        val dismissed = mutableListOf<String>()
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            ZigTheme {
+                ZigApp(UiState(screen = Screen.Chat, statusOpen = true, workStatus = WorkStatus(4, slots.filterNotNull(), slots, queued = 3)),
+                    AppActions(dismissWorkSlot = { dismissed.add(it) }))
+            }
+        }
+        rule.mainClock.advanceTimeBy(240)
+        rule.onAllNodesWithTag("work-status-item").assertCountEquals(4)
+        rule.onAllNodesWithTag("work-status-empty").assertCountEquals(2)
+        rule.onNodeWithTag("work-status-more").assertTextEquals("+3 대기")
+        rule.onAllNodesWithTag("work-status-item")[0].performClick()
+        assertTrue(dismissed.isEmpty())
+        rule.onAllNodesWithTag("work-status-item")[1].performClick()
+        assertEquals(listOf("done"), dismissed)
+        shoot("work-status-mixed-390x844")
+        rule.onAllNodesWithTag("work-status-item")[1].performTouchInput { longClick() }
+        rule.onNodeWithTag("work-status-name").assertTextEquals(fullTitle)
+        val bubble = rule.onNodeWithTag("work-status-name").getBoundsInRoot()
+        val drawing = rule.onNodeWithTag("work-status-diagram").getBoundsInRoot()
+        assertTrue("full name stays inside drawing", bubble.left >= drawing.left && bubble.right <= drawing.right && bubble.top >= drawing.top && bubble.bottom <= drawing.bottom)
+        shoot("work-status-name-390x844")
+        rule.onAllNodesWithTag("work-status-item")[0].performTouchInput { longClick() }
+        rule.onNodeWithTag("work-status-name").assertTextEquals(running.title)
+        rule.onNodeWithTag("work-status-publisher").performTouchInput { click() }
+        rule.mainClock.advanceTimeByFrame()
+        rule.onNodeWithTag("work-status-name").assertDoesNotExist()
+    }
+
+    @Test
+    fun shotsUseOnlyRunningLinksAndEndAtTheInnerCardEdge() {
+        val work = WorkStatusItem(WorkItemKind.Work, "one", "main", "작업", WorkItemState.Running, ago(1))
+        val geo = geometry(366f, listOf(work, null, work.copy(id = "done", state = WorkItemState.Completed), work.copy(id = "two"), work.copy(id = "three"), null))
+        val shots = shotNodes(geo)
+        assertEquals(listOf("one", "two", "three"), shots.map { it.node.item.id })
+        assertEquals(listOf(0f, 1f / 3f, 2f / 3f), shots.map { it.phaseOffset })
+        for (shot in shots) {
+            val node = shot.node
+            assertEquals(Offset(node.sx, node.sy), shot.at(0f))
+            assertEquals(Offset(node.ex, node.ey), shot.at(0.55f))
+            assertEquals(Offset(if (node.x == 0f) node.x + geo.chipW else node.x, node.y + 48f), shot.at(1f))
+            assertEquals(shot.phaseOffset, shot.phase(0f))
+        }
+        assertTrue(shotNodes(geometry(366f, listOf(work.copy(state = WorkItemState.Failed)))).isEmpty())
+    }
+
+    @Test
+    fun incomingReportsRequireAnExistingWorkAndAnIncreasingPublishedSequence() {
+        val work = WorkStatusItem(WorkItemKind.Work, "one", "main", "보고", WorkItemState.Completed, ago(1), reported = 10)
+        val queued = work.copy(id = "queued")
+        val session = work.copy(kind = WorkItemKind.Session, id = "main")
+        val previous = WorkStatus(4, listOf(work, queued, session), listOf(null, work, null, null, null, null))
+        val next = previous.copy(rev = 5, items = listOf(work.copy(reported = 11), queued.copy(reported = 12), session.copy(reported = 99)),
+            slots = listOf(null, work.copy(reported = 11), null, null, null, null))
+        assertEquals(IncomingReports(listOf(1), 1), incomingReports(previous, next))
+        assertEquals(IncomingReports(), incomingReports(null, next))
+        assertEquals(IncomingReports(), incomingReports(previous, previous.copy(rev = 5)))
+        assertEquals(IncomingReports(), incomingReports(next, previous.copy(rev = 6)))
+        val newWork = work.copy(id = "new", reported = 30)
+        assertEquals(IncomingReports(), incomingReports(previous, WorkStatus(5, listOf(newWork, session.copy(reported = 99)))))
+    }
+
+    @Test
+    fun publishedReportsArriveAtZigWithoutReplayingASnapshot() {
+        val work = WorkStatusItem(WorkItemKind.Work, "one", "main", "결제 점검 완료", WorkItemState.Completed, ago(1), reported = 10)
+        val queued = work.copy(id = "queued", title = "대기 작업 보고")
+        val main = work.copy(kind = WorkItemKind.Session, id = "main", state = WorkItemState.Idle, reported = 0)
+        val baseline = WorkStatus(4, listOf(work, queued, main), listOf(work, null, null, null, null, null), queued = 1)
+        val status = mutableStateOf<WorkStatus?>(baseline)
+        rule.mainClock.autoAdvance = false
+        rule.setContent { ZigTheme { ZigApp(UiState(screen = Screen.Chat, statusOpen = true, workStatus = status.value), AppActions()) } }
+        rule.waitForIdle()
+        rule.onNodeWithTag("work-status-incoming").assertDoesNotExist()
+        rule.onNodeWithTag("work-status-publisher").assertTextContains("나").assertTextContains("사용자")
+        rule.onNodeWithText("gateway").assertIsDisplayed()
+        rule.runOnIdle {
+            status.value = baseline.copy(rev = 5, items = listOf(work.copy(reported = 11), queued.copy(reported = 12), main),
+                slots = listOf(work.copy(reported = 11), null, null, null, null, null))
+        }
+        rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithTag("work-status-incoming").assertExists()
+        shoot("work-status-incoming-390x844")
+        rule.mainClock.advanceTimeBy(700)
+        rule.onNodeWithTag("work-status-report-flash").assertExists()
+        shoot("work-status-hub-flash-390x844")
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithTag("work-status-incoming").assertDoesNotExist()
+        rule.onNodeWithTag("work-status-report-flash").assertDoesNotExist()
+        rule.runOnIdle { status.value = null }
+        rule.mainClock.advanceTimeByFrame()
+        rule.runOnIdle { status.value = baseline.copy(rev = 1) }
+        rule.mainClock.advanceTimeByFrame()
+        rule.onNodeWithTag("work-status-incoming").assertDoesNotExist()
+        rule.onNodeWithText("gateway").assertIsDisplayed()
+    }
+
+    @Test
+    fun acceptedUserMessagesSendAChevronFromTheUserToZig() {
+        val nonce = mutableStateOf(5L)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            ZigTheme {
+                ZigApp(UiState(screen = Screen.Chat, statusOpen = true, workStatus = WorkStatus(1, emptyList()), userMessageSignal = nonce.value), AppActions())
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("work-status-user-signal").assertDoesNotExist()
+        rule.runOnIdle { nonce.value = 6 }
+        rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(400)
+        rule.onNodeWithTag("work-status-user-signal").assertExists()
+        shoot("work-status-user-signal-390x844")
+        rule.mainClock.advanceTimeBy(600)
+        rule.onNodeWithTag("work-status-user-signal-flash").assertExists()
+        shoot("work-status-user-signal-flash-390x844")
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithTag("work-status-user-signal").assertDoesNotExist()
+        rule.onNodeWithTag("work-status-user-signal-flash").assertDoesNotExist()
+    }
+
+    @Test
+    fun childrenWaitingReasonIsShownOnTheCardAndCaption() {
+        val model = model()
+        setContent(model)
+        val waiting = item("work", "children", "통합 작업", "waiting", 1).dropLast(1) + ""","waitingFor":"children"}"""
+        model.handleEnvelope(snapshot(1, waiting))
+        rule.onNodeWithTag("status-toggle").performClick()
+        rule.onNodeWithTag("work-status-chip", useUnmergedTree = true).assertTextEquals("하위 작업 대기")
+        rule.onNodeWithTag("work-status-caption").assertTextContains("통합 작업 · 하위 작업 대기", substring = true)
     }
 
 }

@@ -81,6 +81,7 @@ class MainActivity : ComponentActivity() {
             loadOlder = model::loadOlder,
             setInboxOpen = model::setInboxOpen,
             setStatusOpen = model::setStatusOpen,
+            dismissWorkSlot = model::dismissWorkSlot,
             submitDecision = model::submitDecision,
             confirmLatest = model::confirmLatest,
             loadMoreDecisions = model::loadMoreDecisions,

@@ -49,6 +49,15 @@ class GatewayApi(
 
     fun memo(): Memo = GatewayJson.decodeFromJsonElement(Memo.serializer(), ok(request("api/memo").get()))
 
+    fun dismissWork(id: String): WorkStatus {
+        val body = buildJsonObject { put("id", id) }
+        return call(request("api/work-status/dismiss").post(body.toString().toRequestBody(JSON_TYPE))).use { res ->
+            val json = body(res)
+            if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+            workStatusOf(json) ?: throw GatewayException(res.code, "malformed_work_status")
+        }
+    }
+
     /**
      * `PUT /api/memo` is a patch: a null [text] or [images] is left out and the gateway keeps that field; an empty
      * [images] list clears the photos. At least one of the two must be given.

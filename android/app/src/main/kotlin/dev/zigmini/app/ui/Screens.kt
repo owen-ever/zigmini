@@ -177,6 +177,7 @@ class AppActions(
     val setInboxOpen: (Boolean) -> Unit = {},
     /** Shows the work status screen in place of the chat, or the chat again (the header's Zig toggles it). */
     val setStatusOpen: (Boolean) -> Unit = {},
+    val dismissWorkSlot: (String) -> Unit = {},
     /** Sends an inbox answer: the decision id and the request built against the revision on screen. */
     val submitDecision: (String, DecisionAnswerRequest) -> Unit = { _, _ -> },
     val confirmLatest: (String) -> Unit = {},
@@ -392,7 +393,7 @@ fun ChatScreen(state: UiState, actions: AppActions, inboxButton: FocusRequester 
         ChatHeader(state, actions, inboxButton)
         if (state.statusOpen) {
             BackHandler { actions.setStatusOpen(false) }
-            WorkStatusPanel(state.workStatus, Modifier.weight(1f))
+            WorkStatusPanel(state.workStatus, Modifier.weight(1f), onDismiss = actions.dismissWorkSlot, userMessageSignal = state.userMessageSignal)
             return@Column
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
