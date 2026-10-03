@@ -38,10 +38,80 @@ Google의 aapt2가 x86_64 리눅스용만 있어서 빌드 컨테이너는 `linu
 
 ## 폰에 설치
 
-1. 최종 소스와 대응하는 `android/dist/zigmini-debug.apk`를 폰으로 옮깁니다. USB, 클라우드, 메신저 무엇이든 됩니다. `adb`가 있으면 `adb install -r android/dist/zigmini-debug.apk`로 설치해도 됩니다.
+1. 최종 소스와 대응하는 `android/dist/zigmini-debug.apk`를 폰으로 옮깁니다. USB, 클라우드, 메신저 무엇이든 됩니다. 이미 설치된 앱을 업데이트할 때는 아래 "무선 디버깅으로 업데이트 (맥의 adb)" 절차를 씁니다.
 2. 폰에서 APK를 열고, "출처를 알 수 없는 앱 설치"를 허용해 설치합니다.
 3. 앱을 열면 게이트웨이 주소가 `http://172.30.1.75:8701`로 채워져 있습니다. 다르면 고친 뒤 **주소 저장 후 다시 확인**을 누릅니다.
 4. **등록 요청**을 누르고, 맥의 웹 지그(127.0.0.1:8700) 상단에 뜬 번호가 앱과 같은지 확인한 뒤 **승인**합니다.
 5. 말하기 버튼을 처음 누를 때 마이크 권한을 허용합니다.
 
 외부(NPM 도메인)에서 쓸 때는 3번에서 주소를 `https://<도메인>`으로 바꾸면 됩니다. NPM 프록시에서 WebSocket 지원을 켜 두어야 채팅이 실시간으로 옵니다.
+
+### 무선 디버깅으로 업데이트 (맥의 adb)
+
+폰 연결과 APK 설치는 도커 컨테이너가 아니라 맥의 원래 adb로 합니다.
+
+- adb 실행 파일: `~/.zigmini-gateway/quarantine/platform-tools/platform-tools/adb` (2026-09-26 설치)
+- adb 키: `~/.android/adbkey`
+- 폰에 보이는 이름: `janos@agent-home`. 폰의 페어링된 기기 목록에는 `agent-home`으로 보입니다.
+
+adb는 폰에 보낼 이름을 `adbkey.pub`가 아니라 실행 환경의 `LOGNAME@호스트 이름`으로 만듭니다. 그래서 맥에서 실행하면 `janos@agent-home`이 갑니다. 기본 도커 툴체인 컨테이너에서 실행하면 `@<컨테이너 ID>`가 가서 폰에 모르는 이름이 생깁니다.
+
+지킬 것:
+
+- 설치는 `adb install -r`만 씁니다. 앱 데이터가 유지됩니다. `adb uninstall`은 쓰지 않습니다.
+- 앱의 게이트웨이 주소(HTTPS) 설정을 바꾸지 않습니다.
+- `127.0.0.1` 주소나 `adb reverse` 경로는 쓰지 않습니다.
+- 페어링 코드를 로그, 증거 파일, 커밋에 남기지 않습니다. 명령줄에 코드를 쓰지 말고, `adb pair`가 물을 때 입력합니다.
+
+절차 (맥 터미널에서 저장소 루트 기준):
+
+1. adb 경로를 변수에 넣습니다.
+
+   ```sh
+   ADB=~/.zigmini-gateway/quarantine/platform-tools/platform-tools/adb
+   ```
+
+2. 폰에서 설정 → 개발자 옵션 → 무선 디버깅 → "페어링 코드로 기기 페어링"을 엽니다. 화면에 페어링용 IP:포트와 코드가 보입니다. 이미 `agent-home`이 페어링되어 있으면 2~3단계를 건너뜁니다.
+3. 페어링합니다. 코드는 프롬프트에 입력합니다.
+
+   ```sh
+   $ADB pair <IP>:<페어링 포트>
+   ```
+
+4. 연결 포트를 찾습니다. 페어링 포트와 연결 포트는 다릅니다. 연결 포트는 무선 디버깅을 다시 켤 때마다 바뀝니다. 무선 디버깅 화면의 "IP 주소 및 포트"에서 볼 수 있고, 맥에서 다음 명령으로도 찾습니다(각 명령은 Ctrl+C로 끝냅니다).
+
+   ```sh
+   dns-sd -B _adb-tls-connect._tcp local.                   # 서비스 이름(adb-...) 찾기
+   dns-sd -L <서비스 이름> _adb-tls-connect._tcp local.     # 그 서비스의 현재 연결 포트
+   ```
+
+5. 연결하고 상태를 확인합니다. `device`가 나와야 합니다.
+
+   ```sh
+   $ADB connect <IP>:<연결 포트>
+   $ADB -s <IP>:<연결 포트> get-state
+   ```
+
+6. APK를 업데이트 설치합니다.
+
+   ```sh
+   shasum -a 256 android/dist/zigmini-debug.apk
+   $ADB -s <IP>:<연결 포트> install -r android/dist/zigmini-debug.apk
+   ```
+
+7. 설치된 버전을 확인합니다.
+
+   ```sh
+   $ADB -s <IP>:<연결 포트> shell dumpsys package dev.zigmini.app | grep -E 'versionName|versionCode'
+   ```
+
+이미 떠 있는 adb 서버(기본 포트 5037)로 페어링이나 연결이 `No route to host` 또는 `protocol fault`로 실패하면, 현재 셸에서 별도 포트로 서버를 띄워 3~7단계를 다시 합니다. 2026-10-03에 2026-09-26부터 떠 있던 서버는 실패했고, 현재 셸에서 띄운 포트 5038 서버는 성공했습니다. 원인은 macOS 로컬 네트워크 권한 차이로 추정하며, 확인되지 않았습니다.
+
+```sh
+ADB="$HOME/.zigmini-gateway/quarantine/platform-tools/platform-tools/adb -P 5038"
+$ADB start-server
+# 3~7단계를 같은 $ADB로 실행합니다.
+$ADB kill-server        # 끝나면 이 서버를 끕니다.
+```
+
+`./android/build.sh install <연결IP:포트> [<페어링IP:포트> <코드>]`는 같은 `~/.android` 키를 툴체인 컨테이너 안의 adb로 쓰는 대안입니다. 컨테이너에 `--hostname`(맥의 호스트 이름)과 `LOGNAME`(맥의 사용자 이름)을 주므로 폰에는 같은 `agent-home`으로 보입니다. 기본은 위의 맥 adb 절차입니다. 컨테이너를 따로 띄워 adb를 쓸 때도 `--hostname agent-home`과 `LOGNAME=janos`를 반드시 줍니다.

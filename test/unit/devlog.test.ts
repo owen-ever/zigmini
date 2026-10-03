@@ -1,6 +1,13 @@
 import { expect, test } from "bun:test";
 // @ts-expect-error plain browser module without type declarations
-import { describeEvent } from "../../web/devlog.js";
+import { chatTurnEndLine, describeEvent } from "../../web/devlog.js";
+
+test("a normal main turn end shows only in the event log; an abnormal end stays in the chat", () => {
+	expect(describeEvent("in", { type: "turn.completed", data: { status: "completed" } })).toMatchObject({ cat: "turn", type: "turn.completed" });
+	expect(describeEvent("in", { type: "turn.completed", data: { status: "completed" } }).text).toContain("completed");
+	expect(chatTurnEndLine({ status: "completed" })).toBeNull();
+	expect(chatTurnEndLine({ status: "interrupted" })).toContain("interrupted");
+});
 
 test("events get a category and a one-line summary", () => {
 	expect(describeEvent("in", { type: "message.final", data: { text: "안녕\n하세요" } })).toEqual({ cat: "chat", type: "message.final", text: "안녕 하세요", mergeKey: null });
