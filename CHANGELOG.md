@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Document that phone pairing and APK updates use the Mac's own adb (`~/.zigmini-gateway/quarantine/platform-tools/platform-tools/adb`, key `~/.android/adbkey`, shown on the phone as `redacted`): `AGENTS.md` states the rule and `android/README.md` gives the steps (pair, find the connect port with `dns-sd`, connect, `adb install -r`, check the version) and the fallback of a separate adb server port. Docs only; `./android/build.sh install` is unchanged and stays an alternative.
 - Fix the paired-device name sent by `./android/build.sh install`: adb names the key from the running user and hostname, not from `adbkey.pub`, so the container now runs with the Mac's user name and hostname (`redacted@redacted`) and prints that name before pairing. The previous container sent `@<container id>`.
 - Add `./android/build.sh install <connect ip:port> [<pair ip:port> <code>]`, which updates the phone app over wireless debugging with `adb install -r` (app data kept, never uninstalls). It uses the Mac's `~/.android` adb key (`redacted@redacted`), so the phone's paired-device list keeps showing `redacted` instead of a throwaway container hostname. Build commands and their signing volume are unchanged.
 - Work status observations (agent_start, streaming_state, runtime_not_running, ...) no longer wake main: they count as delivered when recorded and are left out of the unreported updates. Reports, failures and questions still wake main with `zgw.work_update`.
