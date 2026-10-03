@@ -1,0 +1,78 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.5/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+Warning: SDK processing. This version only understands SDK XML versions up to 3 but an SDK XML file of version 4 was encountered. This can happen if you use versions of Android Studio and the command-line tools that were released at different times.
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:compileKotlin UP-TO-DATE
+> Task :core:compileJava NO-SOURCE
+> Task :core:processResources NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar UP-TO-DATE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:checkDebugAarMetadata
+> Task :app:processDebugNavigationResources
+> Task :app:generateDebugResValues
+> Task :app:compileDebugNavigationResources
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:javaPreCompileDebug
+> Task :app:processDebugManifestForPackage
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :app:processDebugResources
+> Task :app:processDebugUnitTestManifest
+> Task :app:packageDebugUnitTestForUnitTest
+> Task :app:generateDebugUnitTestConfig
+> Task :app:compileDebugKotlin
+> Task :app:compileDebugJavaWithJavac
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:processDebugJavaRes
+
+> Task :app:compileDebugUnitTestKotlin FAILED
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:511:17 No parameter with name 'decision' found.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:526:50 Unresolved reference 'details'.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:536:67 Argument type mismatch: actual type is 'ActionRequest', but 'String' was expected.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:549:46 Unresolved reference 'details'.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:549:54 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:549:73 Unresolved reference 'revision'.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:565:47 No parameter with name 'options' found.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:576:17 No parameter with name 'decision' found.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:580:39 Suspend function 'suspend fun await(): Unit' can only be called from a coroutine or another suspend function.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:583:30 Suspend function 'suspend fun <T> withContext(context: CoroutineContext, block: suspend CoroutineScope.() -> T): T' can only be called from a coroutine or another suspend function.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:601:53 Unresolved reference 'detailFailures'.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:602:54 Unresolved reference 'details'.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:604:15 Unresolved reference 'retryDecisionDetail'.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:609:50 Unresolved reference 'details'.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:618:51 Unresolved reference 'details'.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:627:54 Unresolved reference 'details'.
+e: file:///work/app/src/test/kotlin/dev/zigmini/app/AppModelTest.kt:629:95 Argument type mismatch: actual type is 'ActionRequest', but 'String' was expected.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugUnitTestKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1m 11s
+31 actionable tasks: 29 executed, 2 up-to-date

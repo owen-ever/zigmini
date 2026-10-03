@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "androidContainersRemaining": 0,
+  "androidBuildOrGradleProcessesRemaining": 0,
+  "serversOrSocketsStarted": 0,
+  "browserSessionsStarted": 0,
+  "temporaryCopiesCreated": 0,
+  "otherOwnersTouched": false,
+  "sharedCachesRemovedOrMutated": false,
+  "deviceOrProductionOperations": 0,
+  "retainedArtifacts": [
+    "attempt-1",
+    "attempt-2"
+  ]
+}

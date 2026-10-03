@@ -252,6 +252,8 @@ data class Question(
 @Serializable
 data class ActionRequest(
     val actionId: String,
+    /** Durable decision identity when the gateway could bind this card; null only for a truly legacy card. */
+    val decisionId: String? = null,
     val conv: String = MAIN_CONV,
     val method: String,
     val permission: Boolean = false,
