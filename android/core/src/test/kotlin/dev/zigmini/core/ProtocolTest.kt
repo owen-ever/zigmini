@@ -194,6 +194,26 @@ class ProtocolTest {
         assertFailsWith<IOException> { offline.answerDecision("d", DecisionAnswerRequest(1, "0f8fad5b-d9cb-469f-a165-70867728950e", "recheck")) }
     }
 
+    @Test
+    fun dismissWorkPostsTheIdAndChecksGatewayErrorsAndMalformedBodies() {
+        replies += 200 to """{"rev":9,"items":[],"slots":[null,null,null,null,null,null],"queued":2}"""
+        assertEquals(WorkStatus(9, emptyList(), queued = 2), api.dismissWork("finished"))
+        for ((code, error) in listOf(400 to "id_required", 404 to "not_in_slot", 409 to "not_finished")) {
+            replies += code to """{"error":"$error"}"""
+            val failure = assertFailsWith<GatewayException> { api.dismissWork("finished") }
+            assertEquals(code, failure.status)
+            assertEquals(error, failure.error)
+        }
+        for (body in listOf("not JSON", "{}", """{"rev":1,"items":{}}""")) {
+            replies += 200 to body
+            assertEquals("malformed_work_status", assertFailsWith<GatewayException> { api.dismissWork("finished") }.error)
+        }
+        val requests = seen.toList()
+        assertEquals(List(7) { "POST /api/work-status/dismiss" }, requests.map { "${it.method} ${it.uri}" })
+        assertEquals(List(7) { """{"id":"finished"}""" }, requests.map { it.body })
+        assertEquals("zgw_device=dev.secret", requests.first().cookie)
+    }
+
     /** Stands in for OkHttp's websocket: each attempt keeps its listener so the test can replay callbacks from a connection the socket already replaced. */
     private class FakeTransport {
         class Attempt(private val wsRequest: Request, val listener: WebSocketListener) : WebSocket {

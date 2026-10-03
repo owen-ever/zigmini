@@ -47,6 +47,62 @@ class WorkStatusTest {
     }
 
     @Test
+    fun slotsKeepPositionsPadTrimAndRejectNonWorks() {
+        val status = env("work.status", """{"rev":7,"items":[$running],"slots":[null,$running,$idleMain,{},${running.replace("\"running\"", "\"idle\"")},$running,$running],"queued":3}""").workStatusUpdate()!!
+        assertEquals(WORK_SLOTS, status.slots.size)
+        assertEquals(listOf(null, "w1", null, null, null, "w1"), status.slots.map { it?.id })
+        assertEquals(3, status.queued)
+        val padded = env("work.status", """{"rev":8,"items":[],"slots":[$running]}""").workStatusUpdate()!!
+        assertEquals(listOf("w1", null, null, null, null, null), padded.slots.map { it?.id })
+        for (queued in listOf("-1", "\"3\"", "1.5", "2147483648", "null", "true")) {
+            assertEquals(0, env("work.status", """{"rev":8,"items":[],"slots":[],"queued":$queued}""").workStatusUpdate()!!.queued)
+        }
+        assertEquals(List<WorkStatusItem?>(6) { null }, env("work.status", """{"rev":8,"items":[$running],"slots":{}}""").workStatusUpdate()!!.slots)
+    }
+
+    @Test
+    fun missingSlotsUseFirstSixWorksInLegacyItemOrder() {
+        val works = (1..8).map { running.replace("w1", "w$it") }
+        val status = env("work.status", """{"rev":1,"items":[$idleMain,${works.joinToString(",")}]}""").workStatusUpdate()!!
+        assertEquals((1..6).map { "w$it" }, status.slots.map { it?.id })
+        assertEquals(0, status.queued)
+        assertEquals(listOf("w1", null, null, null, null, null), env("work.status", """{"rev":1,"items":[$idleMain,$running]}""").workStatusUpdate()!!.slots.map { it?.id })
+    }
+
+    @Test
+    fun publishedReportSequenceIsOptionalAndNeverDropsAnItem() {
+        for ((raw, expected) in listOf("12" to 12L, "9223372036854775807" to Long.MAX_VALUE, "-1" to 0L, "\"12\"" to 0L, "1.5" to 0L, "null" to 0L, "true" to 0L, "{}" to 0L)) {
+            val work = running.dropLast(1) + ""","reported":$raw}"""
+            val session = idleMain.dropLast(1) + ""","reported":12}"""
+            val status = env("work.status", """{"rev":1,"items":[$work,$session],"slots":[$work]}""").workStatusUpdate()!!
+            assertEquals(2, status.items.size)
+            assertEquals(expected, status.items[0].reported)
+            assertEquals(expected, status.slots[0]?.reported)
+            assertEquals(0L, status.items[1].reported)
+        }
+        assertEquals(0L, env("work.status", """{"rev":1,"items":[$running]}""").workStatusUpdate()!!.items.single().reported)
+    }
+
+    @Test
+    fun childrenWaitingReasonIsKeptOnlyForAWaitingWork() {
+        for ((state, reason, expected) in listOf(
+            Triple("waiting", "\"children\"", "children"),
+            Triple("running", "\"children\"", null),
+            Triple("waiting", "\"other\"", null),
+            Triple("waiting", "7", null),
+            Triple("waiting", "null", null),
+            Triple("waiting", "{}", null),
+        )) {
+            val work = running.replace("\"running\"", "\"$state\"").dropLast(1) + ""","waitingFor":$reason}"""
+            val status = env("work.status", """{"rev":1,"items":[$work],"slots":[$work]}""").workStatusUpdate()!!
+            assertEquals(1, status.items.size)
+            assertEquals(expected, status.items.single().waitingFor)
+            assertEquals(expected, status.slots.first()?.waitingFor)
+        }
+        assertNull(env("work.status", """{"rev":1,"items":[${running.replace("\"running\"", "\"waiting\"")}]}""").workStatusUpdate()!!.items.single().waitingFor)
+    }
+
+    @Test
     fun timesReadAsRelativeKorean() {
         val now = Instant.parse("2026-10-03T12:00:00Z").toEpochMilli()
         assertEquals("방금", relativeTime("2026-10-03T11:59:30Z", now))

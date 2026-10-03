@@ -48,7 +48,7 @@ function summary(type, d = {}) {
 		case "turn.started":
 			return "작업 시작";
 		case "turn.completed":
-			return clip(`작업 종료 · ${d.status}`);
+			return clip(`응답 완료 · ${d.status}`);
 		case "error":
 		case "notice":
 			return clip(d.message);

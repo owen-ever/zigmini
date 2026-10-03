@@ -1,0 +1,32 @@
+{
+  "units": "SVG units; hub centre (144,226) r=24; user card bottom y=36; slot 0 card inner edge (103.5,106)",
+  "workToZig": {
+    "trigger": "Store.publishWorkUpdates via /internal/work publish (QA driver /publish)",
+    "from": [
+      104.9,
+      106.1
+    ],
+    "to": [
+      136.4,
+      203.2
+    ],
+    "ms": 997,
+    "samples": 120
+  },
+  "userToZig": {
+    "trigger": "live message.user for conv main (Store.acceptMainUser), sent from the web composer",
+    "from": [
+      144,
+      37.6
+    ],
+    "to": [
+      144,
+      196.8
+    ],
+    "ms": 791,
+    "samples": 96
+  },
+  "mainRing": {
+    "note": "fake model main turn is brief: ws-live true in 2 of 529 frames after the message, false when idle (ring visible, still)"
+  }
+}

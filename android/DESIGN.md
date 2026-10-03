@@ -97,11 +97,19 @@ icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp 
 - **Work status screen** (`ui/WorkStatus.kt`, after the user's reference reel): tapping the header's Zig swaps the
   chat area (messages, overlays, notice, composer) for this screen, like a tab; the header stays, a second tap or Back
   returns and the message list keeps its scroll. A "작업 상태" heading with two corner-bracket HUD counters (진행 중 `ok`,
-  완료 `botName`), then one drawing on `deep`: a MAIN publisher block (3x3 dot grid, `warn` mono name) feeding a ZIG/gateway
-  hub with a dashed ring, and up to 9 work chips (`card`, 4dp, corner brackets in a per-work hue from botName / warn /
-  ok / accent / text) alternating left/right on curved links with hue ports on the hub. A chip shows a state dot, a 13sp
-  title (1 line) and an 11sp monospace state word. Below: a caption pill (latest change: title · state · relative time,
-  13sp, refreshed every 30 s) and a "+N" tag. Before this connection's snapshot or while offline the drawing dims and the
+  완료 `botName`), then one drawing on `deep`: a fixed user block (3x3 dot grid, warm bold "나", muted "사용자") above the ZIG
+  hub. The hub IS the main session; its fixed labels remain "ZIG" and "gateway". Main state is shown only by motion:
+  its ring spins while main is Running, and stays visible but still while idle, waiting, unknown or missing.
+  Other conversation sessions are absent from the board but remain in the HUD running count.
+  The hub has a dashed ring, and 6 fixed work slots in 3 left/right rows (`card`, 4dp, corner brackets in a per-work hue from
+  botName / warn / ok / accent / text) on curved links with hue ports on the hub. Cards are 96dp high with 116dp row spacing.
+  A card shows a 14sp title (up to 2 lines), an 11sp state word and relative time. A waiting work with `waitingFor: "children"`
+  says "하위 작업 대기" on its card and in the caption; other waiting works say "대기 중". Finished cards (completed, failed,
+  cancelled) show "눌러 비우기"; tapping them clears their slot through the gateway. Other cards cannot be cleared.
+  Empty slots have a dashed neutral outline and "빈 칸". Long-press any filled card to show its full title in an in-tree
+  bubble clamped inside the drawing; tapping anywhere hides it, and another long press replaces it (same card hides it).
+  Below: a caption pill (latest change: title · state · relative time,
+  13sp, refreshed every 30 s) and a "+N 대기" tag from the gateway queue. Before this connection's snapshot or while offline the drawing dims and the
   caption says it is checking; an empty list says no work is running. The screen scrolls when shorter than the drawing.
 
 ## 6. Motion
@@ -112,9 +120,23 @@ with an 8dp hop on each half swing; one full sway is `IDLE_CYCLE_MS = 2000` whil
 changes, so a speed change never jumps the mascot. Everything else switches state instantly; the only timed feedback is
 복사됨 reverting after 1.5 s.
 
-Approved exception (user, 2026-10-03): the work status drawing moves for real events only: a packet travels a link
-(900 ms) and that chip's brackets pulse when its state or time changes, and the hub ring turns (12 s) while anything
+Approved exception (user, 2026-10-03): the work status drawing moves for real events only: a packet travels a work link
+(900 ms) and that chip's brackets pulse when its state or time changes. Main session changes only pulse the hub ring,
+never send packets from the user card. The hub ring turns (12 s) only while the main session
 runs. All of it follows the animator duration scale (0 = no movement).
+While a slot is running, a glowing dot travels from the hub port to that card's inner edge on the same cubic link.
+Each 2400ms cycle travels for 55%, then ripples at the edge for 20%; running card k starts at k/n of the period.
+One shared infinite transition drives shots while slots run and the hub ring while main runs; no idle animation frame loop is kept.
+Published work reports use `reported` (non-negative event sequence, absent or malformed = 0).
+An increase for an existing work on the same connection sends a warm yellow (#FFCF5C) diamond inward on that slot's
+reverse cubic (1000ms); an off-board work sends it straight from drawing bottom centre to hub bottom instead.
+The hub flashes its core ring (600ms); reports never relay to or flash the user card.
+Simultaneous reports animate together. Initial snapshots, new work ids,
+sessions, unchanged or decreased sequences do not trigger reports. Disconnect clears the baseline and active reports.
+An accepted LIVE `message.user` socket envelope with conv `main` increments `UiState.userMessageSignal`.
+On a new signal a light #E3E8FF V-shaped chevron (2dp stroke, small glow) descends from the user's bottom edge to the
+hub top (800ms), then the hub core ring flashes in the same light colour (600ms). Other conversations, history pages
+and snapshots never trigger it; reopening the panel establishes the current nonce without replay.
 
 ## 7. Layout
 

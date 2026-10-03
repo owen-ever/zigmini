@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.intOrNull
 import java.time.Instant
 
 /** One row of the gateway's work status (gateway src/work-status.ts WorkStatusItem): a conversation's main session or a delegated work. */
@@ -20,10 +21,19 @@ data class WorkStatusItem(
     val title: String,
     val state: WorkItemState,
     val updatedAt: String,
+    val reported: Long = 0,
+    val waitingFor: String? = null,
 )
 
 /** The gateway's ordered list (running first) at revision [rev]; only a larger rev from the same connection replaces it. */
-data class WorkStatus(val rev: Long, val items: List<WorkStatusItem>)
+const val WORK_SLOTS = 6
+
+data class WorkStatus(
+    val rev: Long,
+    val items: List<WorkStatusItem>,
+    val slots: List<WorkStatusItem?> = List(WORK_SLOTS) { items.filter { it.kind == WorkItemKind.Work }.getOrNull(it) },
+    val queued: Int = 0,
+)
 
 private val SESSION_STATES = mapOf("running" to WorkItemState.Running, "idle" to WorkItemState.Idle, "unknown" to WorkItemState.Unknown)
 private val WORK_STATES = mapOf(
@@ -41,7 +51,13 @@ private fun workStatusItemOf(element: JsonElement): WorkStatusItem? {
     }
     val state = o.str("state")?.let { states[it] } ?: return null
     val strings = listOf("id", "conv", "title", "updatedAt").map { key -> (o[key] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null }
-    return WorkStatusItem(kind, strings[0], strings[1], strings[2], state, strings[3])
+    val reported = if (kind == WorkItemKind.Work) {
+        (o["reported"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull?.takeIf { it >= 0 } ?: 0
+    } else 0
+    val waitingFor = if (kind == WorkItemKind.Work && state == WorkItemState.Waiting) {
+        (o["waitingFor"] as? JsonPrimitive)?.takeIf { it.isString && it.content == "children" }?.content
+    } else null
+    return WorkStatusItem(kind, strings[0], strings[1], strings[2], state, strings[3], reported, waitingFor)
 }
 
 /** Protocol boundary: a malformed list is rejected, a malformed entry is dropped, unknown keys are ignored. */
@@ -49,7 +65,17 @@ fun workStatusOf(element: JsonElement?): WorkStatus? {
     val o = element as? JsonObject ?: return null
     val rev = (o["rev"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull?.takeIf { it >= 0 } ?: return null
     val items = o["items"] as? JsonArray ?: return null
-    return WorkStatus(rev, items.mapNotNull(::workStatusItemOf))
+    val parsed = items.mapNotNull(::workStatusItemOf)
+    val source = if ("slots" !in o) {
+        parsed.filter { it.kind == WorkItemKind.Work }
+    } else {
+        (o["slots"] as? JsonArray).orEmpty().map { entry ->
+            workStatusItemOf(entry)?.takeIf { it.kind == WorkItemKind.Work }
+        }
+    }
+    val slots = List(WORK_SLOTS) { source.getOrNull(it) }
+    val queued = (o["queued"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull?.takeIf { it >= 0 } ?: 0
+    return WorkStatus(rev, parsed, slots, queued)
 }
 
 /** The list a `state.snapshot` carries under `workStatus`; null for other frames and for an older gateway without one. */
