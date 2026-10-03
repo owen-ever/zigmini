@@ -237,7 +237,6 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
     val overflow = status?.queued ?: 0
     var nameKey by remember { mutableStateOf<String?>(null) }
     val running = items.count { it.state == WorkItemState.Running }
-    val done = items.count { it.state == WorkItemState.Completed }
     val latest = (nodes.ifEmpty { items }).maxByOrNull { it.updatedAt }
     val caption = when {
         status == null -> "작업 상태를 확인하는 중입니다."
@@ -290,8 +289,6 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("작업 상태", color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
-            Hud(running, "진행 중", Zig.ok, "work-status-running")
-            Hud(done, "완료", Zig.botName, "work-status-done")
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val width = min(maxWidth.value, MAX_DRAWING_W)
@@ -374,19 +371,6 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun Hud(value: Int, label: String, color: Color, tag: String) {
-    Row(
-        Modifier.semantics(mergeDescendants = true) {}.testTag(tag).background(Zig.deep).drawBehind { brackets(color.copy(alpha = 0.6f), armDp = 5f) }
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text("$value", color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-        Text(label, color = Zig.muted, fontSize = 11.sp)
     }
 }
 

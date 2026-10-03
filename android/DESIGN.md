@@ -96,11 +96,10 @@ icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp 
 - **Notice line**: 13sp `errorText` text across the width, tap to dismiss.
 - **Work status screen** (`ui/WorkStatus.kt`, after the user's reference reel): tapping the header's Zig swaps the
   chat area (messages, overlays, notice, composer) for this screen, like a tab; the header stays, a second tap or Back
-  returns and the message list keeps its scroll. A "작업 상태" heading with two corner-bracket HUD counters (진행 중 `ok`,
-  완료 `botName`), then one drawing on `deep`: a fixed user block (3x3 dot grid, warm bold "나", muted "사용자") above the ZIG
+  returns and the message list keeps its scroll. A "작업 상태" heading (no counters), then one drawing on `deep`: a fixed user block (3x3 dot grid, warm bold "나", muted "사용자") above the ZIG
   hub. The hub IS the main session; its fixed labels remain "ZIG" and "gateway". Main state is shown only by motion:
   its ring spins while main is Running, and stays visible but still while idle, waiting, unknown or missing.
-  Other conversation sessions are absent from the board but remain in the HUD running count.
+  Other conversation sessions are absent from the board, but a running one keeps the caption from reading "지금 하고 있는 작업이 없습니다".
   The hub has a dashed ring, and 6 fixed work slots in 3 left/right rows (`card`, 4dp, corner brackets in a per-work hue from
   botName / warn / ok / accent / text) on curved links with hue ports on the hub. Cards are 96dp high with 116dp row spacing.
   A card shows a 14sp title (up to 2 lines), an 11sp state word and relative time. A waiting work with `waitingFor: "children"`
