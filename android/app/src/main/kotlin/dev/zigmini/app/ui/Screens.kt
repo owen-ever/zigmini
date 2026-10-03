@@ -116,6 +116,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -532,18 +533,14 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
         },
         inbox = { InboxButton(state.inbox.badge, inboxButton) { actions.setInboxOpen(true) } },
         model = models?.let { info -> @Composable { ModelPicker(info, state.switchingModel, actions.setModel) } },
-        voice = {
-            PillButton(if (state.ttsEnabled) "음성 답변 켜짐" else "음성 답변 꺼짐", if (state.ttsEnabled) Zig.ok else Zig.input, modifier = Modifier.testTag("tts")) {
-                actions.setTts(!state.ttsEnabled)
-            }
-        },
+        voice = { VoiceToggle(state.ttsEnabled) { actions.setTts(!state.ttsEnabled) } },
     )
     Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
 }
 
 /**
- * One row when everything fits. On a narrow phone the 확인함 button stays on the first row with the status, and the
- * model and voice toggles move to a second row, so no control is squeezed into a label broken mid-word.
+ * Always one row: the status on the left, 확인함, the model and the voice toggle on the right. 확인함 and the voice toggle are
+ * icons, and the model name takes the width that is left, shortened with an ellipsis on the narrowest phones.
  */
 @Composable
 private fun HeaderLayout(
@@ -563,50 +560,91 @@ private fun HeaderLayout(
         modifier = modifier,
     ) { measurables, constraints ->
         val gap = 8.dp.roundToPx()
-        val rowGap = 6.dp.roundToPx()
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val leadP = measurables[0].measure(loose)
         val inboxP = measurables[1].measure(loose)
         val voiceP = measurables[2].measure(loose)
-        val modelP = measurables.getOrNull(3)?.measure(loose)
         val width = constraints.maxWidth
+        val left = width - leadP.width - inboxP.width - voiceP.width - 3 * gap
+        val modelP = measurables.getOrNull(3)?.measure(loose.copy(maxWidth = left.coerceAtLeast(0)))
         val right = listOfNotNull(inboxP, modelP, voiceP)
-        if (leadP.width + right.sumOf { it.width + gap } <= width) {
-            val height = maxOf(leadP.height, right.maxOf { it.height })
-            layout(width, height) {
-                leadP.placeRelative(0, (height - leadP.height) / 2)
-                var x = width
-                for (p in right.asReversed()) {
-                    x -= p.width
-                    p.placeRelative(x, (height - p.height) / 2)
-                    x -= gap
-                }
-            }
-        } else {
-            val top = maxOf(leadP.height, inboxP.height)
-            val bottom = maxOf(voiceP.height, modelP?.height ?: 0)
-            layout(width, top + rowGap + bottom) {
-                leadP.placeRelative(0, (top - leadP.height) / 2)
-                inboxP.placeRelative(width - inboxP.width, (top - inboxP.height) / 2)
-                if (modelP != null) modelP.placeRelative(0, top + rowGap + (bottom - modelP.height) / 2)
-                voiceP.placeRelative(width - voiceP.width, top + rowGap + (bottom - voiceP.height) / 2)
+        val height = maxOf(leadP.height, right.maxOf { it.height })
+        layout(width, height) {
+            leadP.placeRelative(0, (height - leadP.height) / 2)
+            var x = width
+            for (p in right.asReversed()) {
+                x -= p.width
+                p.placeRelative(x, (height - p.height) / 2)
+                x -= gap
             }
         }
     }
+}
+
+/** A 40dp header control: an icon on the toggle's colour, with an optional count beside it. */
+@Composable
+private fun HeaderIconButton(
+    icon: ImageVector,
+    color: Color,
+    description: String,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier.heightIn(min = 40.dp).widthIn(min = 40.dp).clip(RoundedCornerShape(6.dp)).background(color)
+            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description }.padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        trailing?.invoke(this)
+    }
+}
+
+/** 음성 답변: a speaker while answers are read aloud, a muted speaker while they are not. Tapping switches it. */
+@Composable
+private fun VoiceToggle(enabled: Boolean, toggle: () -> Unit) {
+    HeaderIconButton(
+        if (enabled) VolumeOn else VolumeOff,
+        if (enabled) Zig.ok else Zig.input,
+        if (enabled) "음성 답변 켜짐" else "음성 답변 꺼짐",
+        modifier = Modifier.testTag("tts"),
+        onClick = toggle,
+    )
 }
 
 /** 확인함 with the server's pending + needs_review count; it never opens by itself. */
 @Composable
 private fun InboxButton(count: Int, focus: FocusRequester, open: () -> Unit) {
     val description = if (count > 0) "확인함, 확인 필요 ${count}건" else "확인함"
-    PillButton(
-        "확인함",
+    HeaderIconButton(
+        InboxTray,
         Zig.input,
-        modifier = Modifier.focusRequester(focus).semantics { contentDescription = description }.testTag("inbox-open"),
+        description,
+        modifier = Modifier.focusRequester(focus).testTag("inbox-open"),
         trailing = if (count > 0) ({ CountBadge(count) }) else null,
         onClick = open,
     )
 }
+
+// Material Symbols paths (Apache License 2.0): volume_up, volume_off and inbox.
+private fun filledIcon(name: String, path: String): ImageVector =
+    ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .addPath(addPathNodes(path), fill = SolidColor(Color.White)).build()
+
+private val VolumeOn = filledIcon(
+    "volume-on",
+    "M3,9v6h4l5,5V4L7,9H3zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77s-2.99,-7.86 -7,-8.77z",
+)
+private val VolumeOff = filledIcon(
+    "volume-off",
+    "M16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v2.21l2.45,2.45c0.03,-0.2 0.05,-0.41 0.05,-0.63zM19,12c0,0.94 -0.2,1.82 -0.54,2.64l1.51,1.51C20.63,14.91 21,13.5 21,12c0,-4.28 -2.99,-7.86 -7,-8.77v2.06c2.89,0.86 5,3.54 5,6.71zM4.27,3L3,4.27 7.73,9H3v6h4l5,5v-6.73l4.25,4.25c-0.67,0.52 -1.42,0.93 -2.25,1.18v2.06c1.38,-0.31 2.63,-0.95 3.69,-1.81L19.73,21 21,19.73l-9,-9L4.27,3zM12,4L9.91,6.09 12,8.18V4z",
+)
+private val InboxTray = filledIcon(
+    "inbox",
+    "M19,3H4.99c-1.11,0 -1.98,0.89 -1.98,2L3,19c0,1.1 0.88,2 1.99,2H19c1.1,0 2,-0.9 2,-2V5c0,-1.11 -0.9,-2 -2,-2zM19,15h-4c0,1.66 -1.35,3 -3,3s-3,-1.34 -3,-3H4.99V5H19v10z",
+)
 
 @Composable
 private fun CountBadge(count: Int) {
