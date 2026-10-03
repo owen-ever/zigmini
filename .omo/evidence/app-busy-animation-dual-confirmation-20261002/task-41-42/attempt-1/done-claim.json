@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 2,
+  "status": "done",
+  "taskNumbers": [41, 42],
+  "baseline": {
+    "commit": "a80cbc533f7d25e12315a928ff4a490c0a789c18",
+    "tree": "30e298db5b5f4f3d3ea2dcd3628a93f606c4984a"
+  },
+  "source": {
+    "commit": "97e8b4bc5a9f2fa99091944b373ce67de6c5c3df",
+    "tree": "1a1dabab759abe66821cfc68a40d4408d8f59032",
+    "subject": "fix(android): preserve Korean decision line breaks",
+    "planFooter": "Plan: .omo/plans/app-busy-animation-dual-confirmation-20261002.md",
+    "changedProductAndTestFiles": [
+      "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt",
+      "android/app/src/test/kotlin/dev/zigmini/app/ScreensTest.kt"
+    ],
+    "sourceSha256": "9fade9507530d078146c780d386198df9f3b7684ab0df1dce7607ced8948642e",
+    "testSha256": "aa978c484f73768cd1571ee31cd437b30e18700915858a858fc668b18bf063da"
+  },
+  "correction41": {
+    "result": "PASS",
+    "change": "Apply one shared Compose LineBreak.Paragraph TextStyle to decision question, status, failure, hint, and conflict-reference text.",
+    "preserved": [
+      "Complete payload strings",
+      "System and monospace fonts",
+      "Android DESIGN.md tokens and layout dimensions",
+      "Controls, identity, transport, model, and authority",
+      "IDLE_CYCLE_MS=2000",
+      "BUSY_CYCLE_MS=IDLE_CYCLE_MS/2",
+      "Complete MotionDurationScale animation region"
+    ],
+    "motionRegionBaselineSha256": "c60cbe6cb941dd1358cee168d5746063475409681a6e6b1528a622839bedadf3",
+    "motionRegionCurrentSha256": "c60cbe6cb941dd1358cee168d5746063475409681a6e6b1528a622839bedadf3",
+    "hiddenFormatCharactersAdded": 0,
+    "payloadNormalizationAdded": false
+  },
+  "correction42": {
+    "result": "PASS",
+    "change": "Replace the full explanatory-sentence dependency with visibility/absence assertions on the stable decision-hint tag.",
+    "explanatorySentenceRemainingInScreensTest": false,
+    "retainedAssertions": [
+      "Required grouped answer keeps send disabled",
+      "No POST/request before completeness",
+      "Complete typed response",
+      "Canonical decision identity",
+      "Expected revision and mode",
+      "Submission UUID",
+      "Review and conflict behavior",
+      "Composer and transport separation",
+      "Fixture question, option, and answer payload text",
+      "Actual gesture selectors"
+    ],
+    "testsDeletedOrSkipped": 0
+  },
+  "verification": {
+    "diagnostics": {
+      "attemptedBeforeFinalBuild": true,
+      "result": "kotlin-lsp unavailable",
+      "installationAttempted": false,
+      "evidence": "diagnostics.json"
+    },
+    "sourceOnlyRender": {
+      "command": "./android/build.sh screens",
+      "exit": 0,
+      "allGeneratedPicturesOpened": true
+    },
+    "finalRun": {
+      "command": "./android/build.sh screens",
+      "exit": 0,
+      "buildSuccessful": true,
+      "tests": 79,
+      "passed": 79,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "screensTestXmlSha256": "38d64487670d3e4961101a94eaabae9a53f7213a02ac1a336390f0254ab870ba",
+      "mainActivityTestXmlSha256": "ee8d787352b8e075a8c2766b8fdb4b95c94d6e3f6e63e2ba7929272a14941c21",
+      "evidence": "final-validation.json"
+    },
+    "renders": {
+      "allGeneratedPicturesOpened": true,
+      "generatedCount": 51,
+      "configurationsDp": ["390x844", "720x900", "390x460"],
+      "actualMainActivityDetailFailureInspected": true,
+      "terminalSha256": "503d1f9d207ef3d4c1c209f21f3f62ae36c36439c86542d3b2f4d8484ba2dadb",
+      "cardDetailFailedSha256": "5924ceb92aa40147367ba82f7a6c0f7b238b35047cdfbeda6c016cee425805ef",
+      "mainActivityDetailRetrySha256": "e9cd6e15c559af1776dbf0d596ea561f090244a29537e4610d0ca8c04d7066ff",
+      "unfoldedSha256": "fd088733b9b71512cb8dc6a815fe9226f495b0a886c83aaf7d3186997d72019a",
+      "reducedHeightSha256": "2bdeba67ed47d596e825a543f9b5c3a84a752ae756e3706ecebf1df6f18bb518",
+      "conflictReferenceSha256": "d53aa65b1d8e285ed6185877460b6d353b17be0f291d07f77e99d56ca378d39a",
+      "verdict": "PASS: no orphan 바꿀까/요? or 주세/요., clipping, copy rewrite, hidden character, font change, or token change.",
+      "evidence": "render-inspection.md"
+    },
+    "diffCheckExit": 0,
+    "selfReview": "PASS",
+    "selfReviewEvidence": "self-review.md"
+  },
+  "reusableEvidenceBoundaries": {
+    "reused": [
+      "Unchanged MainActivity binding/model/core behavior from the predecessor exact-input gate",
+      "Unchanged IDLE/BUSY/MotionDurationScale source region by byte equality"
+    ],
+    "notReusedAsCurrentSuccess": [
+      "Predecessor 79/79 build",
+      "Predecessor rejected screenshots",
+      "Predecessor probes-3 wrapper exit"
+    ],
+    "historicalProbeDistinction": "The predecessor probes-3 Gradle/test passed but the screenshot-listing wrapper exited 1; this remains historical and is not relabeled green."
+  },
+  "cleanup": {
+    "status": "PASS",
+    "androidContainersRemaining": 0,
+    "androidBuildOrGradleProcessesRemaining": 0,
+    "serversOrSocketsStarted": 0,
+    "browserSessionsStarted": 0,
+    "temporaryCopiesCreated": 0,
+    "otherOwnersTouched": false,
+    "sharedCachesRemovedOrMutated": false,
+    "deviceOrProductionOperations": 0,
+    "evidence": "cleanup.json"
+  },
+  "scope": {
+    "readOnlyPathsChanged": [],
+    "mainActivityChanged": false,
+    "appModelOrCoreChanged": false,
+    "fixtureChanged": false,
+    "dependencyVersionTagPushMergeDevMainActions": []
+  },
+  "independentRecheck": {
+    "reviewerTaskId": "st_01a0fe11",
+    "status": "ready-for-parent-dispatch",
+    "performedByThisWriter": false
+  },
+  "limitations": [
+    "Kotlin LSP was unavailable; Docker compiler/tests passed instead.",
+    "No physical device, physical IME, APK install, or physical timing claim.",
+    "The same independent reviewer recheck is owned by the parent after this delivery."
+  ],
+  "writtenLastAfterCommitVerificationAndCleanup": true
+}
