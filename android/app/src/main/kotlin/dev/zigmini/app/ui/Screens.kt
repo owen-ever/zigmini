@@ -8,6 +8,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import android.content.ClipData
@@ -70,6 +71,7 @@ import dev.zigmini.core.ModelInfo
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -85,8 +87,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
@@ -116,6 +120,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -136,7 +141,6 @@ import dev.zigmini.core.DecisionAnswerRequest
 import dev.zigmini.core.DecisionDraft
 import dev.zigmini.core.DecisionFailure
 import dev.zigmini.core.DecisionInfo
-import dev.zigmini.core.DecisionKind
 import dev.zigmini.core.DecisionResponse
 import dev.zigmini.core.DecisionView
 import dev.zigmini.core.InboxState
@@ -181,6 +185,10 @@ class AppActions(
     /** Sends an inbox answer: the decision id and the request built against the revision on screen. */
     val submitDecision: (String, DecisionAnswerRequest) -> Unit = { _, _ -> },
     val confirmLatest: (String) -> Unit = {},
+    /** Deletes an inbox item (the decision id); the gateway cancels a question that still waits for its asker. */
+    val dismissDecision: (String) -> Unit = {},
+    /** Asks again for a chat card's decision after its detail request failed; the card stays inert until it is known. */
+    val retryDecisionDetail: (String) -> Unit = {},
     val loadMoreDecisions: () -> Unit = {},
     val reloadDecisions: () -> Unit = {},
     val openOriginal: (DecisionInfo) -> Unit = {},
@@ -398,7 +406,7 @@ fun ChatScreen(state: UiState, actions: AppActions, inboxButton: FocusRequester 
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             messages.SaveableStateProvider("messages") {
-                MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox::cardGate)
+                MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, online = state.connection == GatewaySocket.State.OPEN)
             }
             if (state.memoOpen) {
                 Box(
@@ -532,18 +540,14 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
         },
         inbox = { InboxButton(state.inbox.badge, inboxButton) { actions.setInboxOpen(true) } },
         model = models?.let { info -> @Composable { ModelPicker(info, state.switchingModel, actions.setModel) } },
-        voice = {
-            PillButton(if (state.ttsEnabled) "음성 답변 켜짐" else "음성 답변 꺼짐", if (state.ttsEnabled) Zig.ok else Zig.input, modifier = Modifier.testTag("tts")) {
-                actions.setTts(!state.ttsEnabled)
-            }
-        },
+        voice = { VoiceToggle(state.ttsEnabled) { actions.setTts(!state.ttsEnabled) } },
     )
     Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
 }
 
 /**
- * One row when everything fits. On a narrow phone the 확인함 button stays on the first row with the status, and the
- * model and voice toggles move to a second row, so no control is squeezed into a label broken mid-word.
+ * Always one row: the status on the left, 확인함, the model and the voice toggle on the right. 확인함 and the voice toggle are
+ * icons, and the model name takes the width that is left, shortened with an ellipsis on the narrowest phones.
  */
 @Composable
 private fun HeaderLayout(
@@ -563,50 +567,91 @@ private fun HeaderLayout(
         modifier = modifier,
     ) { measurables, constraints ->
         val gap = 8.dp.roundToPx()
-        val rowGap = 6.dp.roundToPx()
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val leadP = measurables[0].measure(loose)
         val inboxP = measurables[1].measure(loose)
         val voiceP = measurables[2].measure(loose)
-        val modelP = measurables.getOrNull(3)?.measure(loose)
         val width = constraints.maxWidth
+        val left = width - leadP.width - inboxP.width - voiceP.width - 3 * gap
+        val modelP = measurables.getOrNull(3)?.measure(loose.copy(maxWidth = left.coerceAtLeast(0)))
         val right = listOfNotNull(inboxP, modelP, voiceP)
-        if (leadP.width + right.sumOf { it.width + gap } <= width) {
-            val height = maxOf(leadP.height, right.maxOf { it.height })
-            layout(width, height) {
-                leadP.placeRelative(0, (height - leadP.height) / 2)
-                var x = width
-                for (p in right.asReversed()) {
-                    x -= p.width
-                    p.placeRelative(x, (height - p.height) / 2)
-                    x -= gap
-                }
-            }
-        } else {
-            val top = maxOf(leadP.height, inboxP.height)
-            val bottom = maxOf(voiceP.height, modelP?.height ?: 0)
-            layout(width, top + rowGap + bottom) {
-                leadP.placeRelative(0, (top - leadP.height) / 2)
-                inboxP.placeRelative(width - inboxP.width, (top - inboxP.height) / 2)
-                if (modelP != null) modelP.placeRelative(0, top + rowGap + (bottom - modelP.height) / 2)
-                voiceP.placeRelative(width - voiceP.width, top + rowGap + (bottom - voiceP.height) / 2)
+        val height = maxOf(leadP.height, right.maxOf { it.height })
+        layout(width, height) {
+            leadP.placeRelative(0, (height - leadP.height) / 2)
+            var x = width
+            for (p in right.asReversed()) {
+                x -= p.width
+                p.placeRelative(x, (height - p.height) / 2)
+                x -= gap
             }
         }
     }
+}
+
+/** A 40dp header control: an icon on the toggle's colour, with an optional count beside it. */
+@Composable
+private fun HeaderIconButton(
+    icon: ImageVector,
+    color: Color,
+    description: String,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier.heightIn(min = 40.dp).widthIn(min = 40.dp).clip(RoundedCornerShape(6.dp)).background(color)
+            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = description }.padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        trailing?.invoke(this)
+    }
+}
+
+/** 음성 답변: a speaker while answers are read aloud, a muted speaker while they are not. Tapping switches it. */
+@Composable
+private fun VoiceToggle(enabled: Boolean, toggle: () -> Unit) {
+    HeaderIconButton(
+        if (enabled) VolumeOn else VolumeOff,
+        if (enabled) Zig.ok else Zig.input,
+        if (enabled) "음성 답변 켜짐" else "음성 답변 꺼짐",
+        modifier = Modifier.testTag("tts"),
+        onClick = toggle,
+    )
 }
 
 /** 확인함 with the server's pending + needs_review count; it never opens by itself. */
 @Composable
 private fun InboxButton(count: Int, focus: FocusRequester, open: () -> Unit) {
     val description = if (count > 0) "확인함, 확인 필요 ${count}건" else "확인함"
-    PillButton(
-        "확인함",
+    HeaderIconButton(
+        InboxTray,
         Zig.input,
-        modifier = Modifier.focusRequester(focus).semantics { contentDescription = description }.testTag("inbox-open"),
+        description,
+        modifier = Modifier.focusRequester(focus).testTag("inbox-open"),
         trailing = if (count > 0) ({ CountBadge(count) }) else null,
         onClick = open,
     )
 }
+
+// Material Symbols paths (Apache License 2.0): volume_up, volume_off and inbox.
+private fun filledIcon(name: String, path: String): ImageVector =
+    ImageVector.Builder(name = name, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        .addPath(addPathNodes(path), fill = SolidColor(Color.White)).build()
+
+private val VolumeOn = filledIcon(
+    "volume-on",
+    "M3,9v6h4l5,5V4L7,9H3zM16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v8.05c1.48,-0.73 2.5,-2.25 2.5,-4.02zM14,3.23v2.06c2.89,0.86 5,3.54 5,6.71s-2.11,5.85 -5,6.71v2.06c4.01,-0.91 7,-4.49 7,-8.77s-2.99,-7.86 -7,-8.77z",
+)
+private val VolumeOff = filledIcon(
+    "volume-off",
+    "M16.5,12c0,-1.77 -1.02,-3.29 -2.5,-4.03v2.21l2.45,2.45c0.03,-0.2 0.05,-0.41 0.05,-0.63zM19,12c0,0.94 -0.2,1.82 -0.54,2.64l1.51,1.51C20.63,14.91 21,13.5 21,12c0,-4.28 -2.99,-7.86 -7,-8.77v2.06c2.89,0.86 5,3.54 5,6.71zM4.27,3L3,4.27 7.73,9H3v6h4l5,5v-6.73l4.25,4.25c-0.67,0.52 -1.42,0.93 -2.25,1.18v2.06c1.38,-0.31 2.63,-0.95 3.69,-1.81L19.73,21 21,19.73l-9,-9L4.27,3zM12,4L9.91,6.09 12,8.18V4z",
+)
+private val InboxTray = filledIcon(
+    "inbox",
+    "M19,3H4.99c-1.11,0 -1.98,0.89 -1.98,2L3,19c0,1.1 0.88,2 1.99,2H19c1.1,0 2,-0.9 2,-2V5c0,-1.11 -0.9,-2 -2,-2zM19,15h-4c0,1.66 -1.35,3 -3,3s-3,-1.34 -3,-3H4.99V5H19v10z",
+)
 
 @Composable
 private fun CountBadge(count: Int) {
@@ -717,15 +762,19 @@ private fun BouncingAvatar(live: Boolean, busy: Boolean, statusOpen: Boolean = f
     }
 }
 
-/** [focusKey]: a card the inbox's 원문 보기 asked for; the list scrolls to it once it is loaded. */
+/**
+ * [focusKey]: a card the inbox's 원문 보기 asked for; the list scrolls to it once it is loaded. [inbox] holds the decisions
+ * the cards show and answer, and [online] whether an answer can go out at all.
+ */
 @Composable
 private fun MessageList(
     items: List<ChatItem>,
     hasOlder: Boolean,
     serverUrl: String,
     actions: AppActions,
-    focusKey: String? = null,
-    gate: (String) -> CardGate = { CardGate.Open },
+    focusKey: String?,
+    inbox: InboxState,
+    online: Boolean,
 ) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -775,7 +824,7 @@ private fun MessageList(
                     modifier = Modifier.padding(start = 64.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
                 )
                 is ChatItem.Action -> MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), if (item.request.permission) "권한 요청" else "질문", nameColor = Zig.botName) {
-                    ActionCard(item, actions.answer, gate(item.key)) { actions.setInboxOpen(true) }
+                    ActionCard(item, inbox, online, actions)
                 }
             }
         }
@@ -833,18 +882,22 @@ private fun MessageRow(name: String, avatar: String, color: Color, time: String,
 }
 
 /**
- * A permission/question card in the chat. [gate]: the card shares its decision's one submission with the inbox; while
- * either sends it, or once the decision is handled from the inbox, the controls stay visible but inert.
+ * A permission/question card in the chat. A card the gateway bound to a durable decision (its id, or an exact current
+ * alias) shows and answers that decision in place, through the same body and requests as its inbox item; until the
+ * decision is known the card reads as asked and sends nothing. A truly legacy card keeps its one-tap socket controls.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ActionCard(item: ChatItem.Action, answer: (ActionAnswer) -> Unit, gate: CardGate = CardGate.Open, openInbox: () -> Unit = {}) {
-    val req = item.request
-    val open = item.resolved == null
-    val enabled = gate == CardGate.Open
+fun ActionCard(item: ChatItem.Action, inbox: InboxState, online: Boolean, actions: AppActions) {
+    val card = item.request
+    val resolved = item.resolved
+    val answering = inbox.decisionForCard(card)?.let { rememberAnswering(it, inbox, online) }
+    val decisionId = card.decisionId ?: inbox.boundDecisionIds[card.actionId] ?: answering?.decision?.id
+    // The canonical decision is what the user answers: its title, detail and choices, not the card's possibly older copy.
+    val req = answering?.req ?: card
+    val open = answering?.decision?.unresolved ?: (decisionId != null || resolved == null)
     Row(
         Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
-            .testTag("action-${req.actionId}"),
+            .testTag("action-${card.actionId}"),
     ) {
         Box(Modifier.width(4.dp).heightIn(min = 40.dp).background(if (open) Zig.warn else Zig.neutral))
         Column(Modifier.padding(12.dp).weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -854,59 +907,88 @@ fun ActionCard(item: ChatItem.Action, answer: (ActionAnswer) -> Unit, gate: Card
             }
             val kind = if (req.permission) "권한" else if (req.method == "question") "질문" else req.method
             Text("${req.deadlineAt?.let { "기한 ${clock(it)}" } ?: "기한 없음"} · $kind", color = Zig.muted, fontSize = 12.sp)
-            if (!open) {
-                Text(item.resolved.orEmpty(), color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("resolved"))
-                return@Column
-            }
-            when (req.method) {
-                "question" -> QuestionForm(req, answer, enabled)
-                "select" -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (option in req.options) {
-                        val color = if (!req.permission) Zig.neutral else when (option) {
-                            "Allow once" -> Zig.ok
-                            "Deny", "Deny with feedback" -> Zig.danger
-                            else -> Zig.neutral
+            when {
+                answering != null -> {
+                    val decision = answering.decision
+                    CardState(cardState(decision, inbox))
+                    // A replaced question is answered on its replacement's own card, never here.
+                    if (!decision.unresolved) decision.supersededBy?.let(inbox::decision)?.let { replacement ->
+                        TextButton(onClick = { actions.openOriginal(replacement) }, modifier = Modifier.testTag("card-replacement")) {
+                            Text("새 질문 보기", color = Zig.botName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        PillButton(optionLabel(option), color, enabled = enabled) { answer(ActionAnswer.Value(req.actionId, option)) }
                     }
-                    PillButton("취소", Zig.neutral, enabled = enabled) { answer(ActionAnswer.Cancel(req.actionId)) }
+                    DecisionBody(answering, actions, inChat = true)
                 }
-                "confirm" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillButton("예", Zig.ok, enabled = enabled) { answer(ActionAnswer.Confirm(req.actionId, true)) }
-                    PillButton("아니오", Zig.danger, enabled = enabled) { answer(ActionAnswer.Confirm(req.actionId, false)) }
+                // The gateway has not confirmed this decision yet (B5): the question reads as asked and nothing can be sent.
+                decisionId != null -> {
+                    val failed = decisionId in inbox.detailFailures
+                    CardState(if (failed) "질문 상태를 불러오지 못했습니다. 다시 시도해 주세요." else "확인 중…", if (failed) Zig.errorText else Zig.muted)
+                    if (failed) PillButton("다시 시도", Zig.neutral, enabled = online, modifier = Modifier.testTag("card-retry")) { actions.retryDecisionDetail(decisionId) }
+                    OriginalChoices(req)
                 }
-                else -> {
-                    var value by rememberSaveable(req.actionId) { mutableStateOf("") }
-                    OutlinedTextField(value, { value = it }, enabled = enabled, colors = fieldColors(), minLines = if (req.method == "editor") 4 else 1, modifier = Modifier.fillMaxWidth())
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PillButton("보내기", Zig.ok, enabled = enabled) { answer(ActionAnswer.Value(req.actionId, value)) }
-                        PillButton("취소", Zig.neutral, enabled = enabled) { answer(ActionAnswer.Cancel(req.actionId)) }
-                    }
-                }
+                resolved != null -> Text(resolved, color = Zig.muted, fontSize = 13.sp, modifier = Modifier.testTag("resolved"))
+                else -> LegacyControls(req, actions.answer, inbox.cardGate(card.actionId))
             }
-            CardGateNote(gate, openInbox)
         }
     }
 }
 
-private val CARD_NOTES = mapOf(
-    DecisionKind.Live to "확인함에서 최신 내용을 확인한 뒤 다시 답해 주세요",
-    DecisionKind.Submitted to "전달 중 · 확인함에서 상태를 볼 수 있습니다",
-    DecisionKind.Resume to "확인함에서 답하고 이어갈 수 있습니다",
-    DecisionKind.Permission to "기한 만료 · 확인함에서 새 승인을 요청하세요",
-    DecisionKind.Recheck to "확인함에서 현재 상황을 확인하세요",
-    DecisionKind.Terminal to "작업이 끝나 더 이상 답할 수 없습니다",
-)
-
+/** The line under a decision-backed card's meta line: what is happening to its decision now. */
 @Composable
-private fun CardGateNote(gate: CardGate, openInbox: () -> Unit) {
-    val note = when (gate) {
-        CardGate.Open -> return
-        CardGate.Busy -> "보내는 중…"
-        is CardGate.Elsewhere -> CARD_NOTES.getValue(gate.kind)
+private fun CardState(text: String, color: Color = Zig.muted) {
+    Text(
+        text,
+        color = color,
+        fontSize = 13.sp,
+        lineHeight = 19.sp,
+        style = DecisionParagraphStyle,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("card-state"),
+    )
+}
+
+private fun cardState(decision: DecisionInfo, inbox: InboxState): String = when {
+    inbox.isSubmitting(decision) -> "보내는 중…"
+    decision.unresolved -> waitReason(decision)
+    decision.status == "delivered" -> "답변을 전달했습니다."
+    decision.supersededBy != null -> "질문이 바뀌어 새 질문으로 대체됐습니다. 새 카드에서 답해 주세요."
+    else -> "${decision.reason?.let { REASON_LABELS[it] ?: it } ?: "요청이 종료됐습니다"}. 더 이상 답할 수 없습니다."
+}
+
+/**
+ * A card the gateway never bound to a decision: the original one-tap controls, sent over the socket (input.action). While
+ * that answer is on its way the controls stay visible but inert.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LegacyControls(req: ActionRequest, answer: (ActionAnswer) -> Unit, gate: CardGate) {
+    val enabled = gate == CardGate.Open
+    when (req.method) {
+        "question" -> QuestionForm(req, answer, enabled)
+        "select" -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            for (option in req.options) {
+                val color = if (!req.permission) Zig.neutral else when (option) {
+                    "Allow once" -> Zig.ok
+                    "Deny", "Deny with feedback" -> Zig.danger
+                    else -> Zig.neutral
+                }
+                PillButton(optionLabel(option), color, enabled = enabled) { answer(ActionAnswer.Value(req.actionId, option)) }
+            }
+            PillButton("취소", Zig.neutral, enabled = enabled) { answer(ActionAnswer.Cancel(req.actionId)) }
+        }
+        "confirm" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PillButton("예", Zig.ok, enabled = enabled) { answer(ActionAnswer.Confirm(req.actionId, true)) }
+            PillButton("아니오", Zig.danger, enabled = enabled) { answer(ActionAnswer.Confirm(req.actionId, false)) }
+        }
+        else -> {
+            var value by rememberSaveable(req.actionId) { mutableStateOf("") }
+            OutlinedTextField(value, { value = it }, enabled = enabled, colors = fieldColors(), minLines = if (req.method == "editor") 4 else 1, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton("보내기", Zig.ok, enabled = enabled) { answer(ActionAnswer.Value(req.actionId, value)) }
+                PillButton("취소", Zig.neutral, enabled = enabled) { answer(ActionAnswer.Cancel(req.actionId)) }
+            }
+        }
     }
-    Text(note, color = Zig.muted, fontSize = 13.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("card-gate"))
-    if (gate is CardGate.Elsewhere) PillButton("확인함 열기", Zig.accent, modifier = Modifier.testTag("card-open-inbox"), onClick = openInbox)
+    if (!enabled) Text("보내는 중…", color = Zig.muted, fontSize = 13.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("card-gate"))
 }
 
 /** What the user has picked or typed on a card and not sent yet; the chat card's questions and the inbox share it. */
@@ -916,6 +998,31 @@ private class AnswerDraft {
     val picked = mutableStateMapOf<String, List<String>>()
     val texts = mutableStateMapOf<String, String>()
     var comment by mutableStateOf("")
+
+    /** Shows an answer as picked again: the one a lost reply left uncertain, so the retry is the very same request. */
+    fun seed(response: DecisionResponse?) {
+        when (response) {
+            is DecisionResponse.Value -> value = response.value
+            is DecisionResponse.Confirmed -> confirmed = response.confirmed
+            is DecisionResponse.Answers -> {
+                for ((id, a) in response.answers) {
+                    if (a.selected.isNotEmpty()) picked[id] = a.selected
+                    a.text?.let { texts[id] = it }
+                }
+                comment = response.comment.orEmpty()
+            }
+            DecisionResponse.Deferred, null -> Unit
+        }
+    }
+
+    /** The review drops what was picked: a new answer starts from the latest decision, never from a lost one. */
+    fun clear() {
+        value = null
+        confirmed = null
+        picked.clear()
+        texts.clear()
+        comment = ""
+    }
 
     fun answers(req: ActionRequest): Map<String, QuestionAnswer> = req.questions.mapNotNull { q ->
         val selected = picked[q.id].orEmpty()
@@ -951,7 +1058,7 @@ private fun QuestionForm(req: ActionRequest, answer: (ActionAnswer) -> Unit, ena
 @Composable
 private fun QuestionFields(req: ActionRequest, draft: AnswerDraft, enabled: Boolean) {
     for (q in req.questions) {
-        Text(questionHeader(q), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(questionHeader(q), color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = DecisionParagraphStyle)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (option in q.options) {
                 val chosen = draft.picked[q.id].orEmpty()
@@ -972,7 +1079,7 @@ private fun QuestionFields(req: ActionRequest, draft: AnswerDraft, enabled: Bool
             placeholder = { Text("직접 입력 (선택)") },
             singleLine = true,
             colors = fieldColors(),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().testTag("question-text"),
         )
     }
     OutlinedTextField(
@@ -1005,6 +1112,8 @@ private val ROUTE_LABELS = mapOf("live_response" to "실행 중인 요청에 바
 private val REASON_LABELS = mapOf(
     "receipt_unknown" to "전달 확인을 받지 못했습니다",
     "user_deferred" to "나중에 답하기로 미뤘습니다",
+    "user_cancelled" to "확인함에서 삭제해 질문을 취소했습니다",
+    "user_dismissed" to "확인함에서 삭제했습니다",
     "source_changed" to "질문 내용이 바뀌었습니다",
     "recheck_incomplete" to "재확인 결과가 아직 오지 않았습니다",
     "engine_wait_closed" to "원래 요청이 답 없이 끝났습니다",
@@ -1022,6 +1131,9 @@ private val REASON_LABELS = mapOf(
 )
 private val DATE_TIME = DateTimeFormatter.ofPattern("M/d HH:mm").withZone(ZoneId.systemDefault())
 private const val DETAIL_LINES = 6
+/** The inherited text style (tracking, line height, paragraph defaults) with paragraph line breaking for decision prose. */
+private val DecisionParagraphStyle: TextStyle
+    @Composable @ReadOnlyComposable get() = LocalTextStyle.current.merge(TextStyle(lineBreak = LineBreak.Paragraph))
 
 /**
  * The inbox: every unresolved decision in one list, newest first, full screen with a back button. Closing it changes
@@ -1130,30 +1242,65 @@ private fun InboxEmpty() {
 
 @Composable
 private fun DecisionItem(decision: DecisionInfo, inbox: InboxState, online: Boolean, actions: AppActions) {
-    val view = decision.view()
-    val req = remember(decision) { decision.asActionRequest() }
-    val reference = inbox.references[decision.id]
-    val busy = inbox.isSubmitting(decision)
-    // Nothing is sent offline, twice, or from a lost draft before the latest decision is reconfirmed.
-    val locked = busy || !online || reference != null
-    // A lost draft is not carried over: after a conflict or a changed question the form starts empty.
-    val draft = remember(decision.id, reference, decision.payload) { AnswerDraft() }
+    val answering = rememberAnswering(decision, inbox, online)
+    val req = answering.req
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
             .padding(12.dp).testTag("decision-${decision.id}"),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        DecisionTags(decision, busy)
+        DecisionTags(decision, answering.busy)
         Text(workLabel(decision), color = Zig.botName, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Text(req.title.ifBlank { if (decision.permission) "권한 요청" else "질문" }, color = Zig.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         if (req.detail.isNotBlank()) DetailText(req.detail)
         timesLabel(decision).takeIf { it.isNotEmpty() }?.let { Text(it, color = Zig.muted, fontSize = 12.sp) }
-        Text(waitReason(decision), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp)
-        responseOf(decision.answer)?.let { Text("내 답변: ${describe(it)}", color = Zig.muted, fontSize = 13.sp) }
-        reference?.let { ConflictReference(it, enabled = online && !busy) { actions.confirmLatest(decision.id) } }
-        if (view.form) AnswerFields(req, draft, enabled = !locked) else OriginalChoices(req)
-        inbox.failures[decision.id]?.let { FailureLine(it) }
-        DecisionActions(decision, view, req, draft, inbox, locked, busy, actions)
+        Text(waitReason(decision), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp, style = DecisionParagraphStyle)
+        DecisionBody(answering, actions, inChat = false)
+        DismissControl(decision, answering.busy, online, actions)
+    }
+}
+
+/**
+ * 삭제 asks once, inline. An answered or ended item only leaves the inbox; a question that still waits is cancelled to
+ * its asker, so that confirmation says what may follow and uses the danger colour.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DismissControl(decision: DecisionInfo, busy: Boolean, online: Boolean, actions: AppActions) {
+    if (!decision.canDismiss) return
+    var confirming by remember(decision.id) { mutableStateOf(false) }
+    if (!confirming) {
+        PillButton(
+            "삭제",
+            Zig.neutral,
+            enabled = online && !busy,
+            modifier = Modifier.semantics { contentDescription = "확인함에서 삭제" }.testTag("decision-dismiss"),
+        ) { confirming = true }
+        return
+    }
+    val cancels = decision.dismissCancels
+    Column(
+        Modifier.fillMaxWidth().border(1.dp, if (cancels) Zig.danger else Zig.neutral, RoundedCornerShape(4.dp)).padding(8.dp)
+            .testTag("decision-dismiss-confirm"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            if (cancels) "아직 답을 기다리는 질문입니다. 지우면 질문을 낸 작업에 취소로 전달되고, 그 작업은 답 없이 진행하거나 멈출 수 있습니다."
+            else "확인함에서 지웁니다. 질문과 답변 기록은 남습니다.",
+            color = Zig.text,
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
+            style = DecisionParagraphStyle,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            PillButton(
+                if (busy) "지우는 중…" else if (cancels) "질문 취소하고 삭제" else "삭제",
+                Zig.danger,
+                enabled = online && !busy,
+                modifier = Modifier.testTag("decision-dismiss-yes"),
+            ) { actions.dismissDecision(decision.id) }
+            PillButton("그대로 두기", Zig.neutral, enabled = !busy, modifier = Modifier.testTag("decision-dismiss-no")) { confirming = false }
+        }
     }
 }
 
@@ -1280,9 +1427,15 @@ private fun ConflictReference(draft: DecisionDraft, enabled: Boolean, reconfirm:
             color = Zig.errorText,
             fontSize = 13.sp,
             lineHeight = 19.sp,
+            style = DecisionParagraphStyle,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
-        Text("보내려던 답: ${draft.response?.let(::describe) ?: PRIMARY_LABELS[draft.mode] ?: draft.mode}", color = Zig.text, fontSize = 13.sp)
+        Text(
+            "보내려던 답: ${draft.response?.let(::describe) ?: PRIMARY_LABELS[draft.mode] ?: draft.mode}",
+            color = Zig.text,
+            fontSize = 13.sp,
+            style = DecisionParagraphStyle,
+        )
         PillButton("최신 내용으로 다시 답하기", Zig.accent, enabled = enabled, modifier = Modifier.testTag("decision-reconfirm"), onClick = reconfirm)
     }
 }
@@ -1344,7 +1497,7 @@ private fun OriginalChoices(req: ActionRequest) {
     if (groups.isEmpty()) return
     Text("원래 선택지", color = Zig.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     for ((header, options) in groups) {
-        if (header != null) Text(header, color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        if (header != null) Text(header, color = Zig.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, style = DecisionParagraphStyle)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (option in options) ChoiceTag(option.label, option.description, Modifier.testTag("decision-choice"))
         }
@@ -1369,53 +1522,111 @@ private fun FailureLine(failure: DecisionFailure) {
         color = Zig.errorText,
         fontSize = 13.sp,
         lineHeight = 19.sp,
+        style = DecisionParagraphStyle,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }.testTag("decision-failure"),
     )
 }
 
 /**
- * The item's requests, from allowedActions only: answer / answer and continue / fresh approval / recheck, plus 원문 보기.
- * A request is built against the revision on screen; an identical retry keeps its submission id.
+ * One decision as either surface answers it: the current canonical copy, what the user has picked for it, and what the
+ * model lets go out now. The chat card and the inbox item build the same requests from it.
+ */
+private class Answering(val decision: DecisionInfo, val req: ActionRequest, val inbox: InboxState, val online: Boolean, val draft: AnswerDraft) {
+    val view: DecisionView = decision.view()
+    val reference: DecisionDraft? = inbox.references[decision.id]
+    val busy: Boolean = inbox.isSubmitting(decision)
+
+    /** Nothing is sent offline, twice, or from a lost draft before the latest decision is reconfirmed. */
+    val locked: Boolean = busy || !online || reference != null
+
+    /** An answer the gateway may or may not have taken: only that same request may go out until it is reviewed. */
+    val uncertain: DecisionDraft? = inbox.uncertainRequest(decision.id)
+    val response: DecisionResponse? get() = if (view.form) draft.response(req) else null
+    val complete: Boolean get() {
+        val body = response
+        return !view.form || (body != null && req.accepts(body))
+    }
+
+    /** Whether the model would send [mode] now: the slot, the review lock, completeness and an uncertain earlier request all count. */
+    fun allows(mode: String, body: DecisionResponse?): Boolean = online && inbox.requestFor(decision, mode, body) { "" } != null
+
+    fun request(mode: String, body: DecisionResponse?): DecisionAnswerRequest? = inbox.requestFor(decision, mode, body) { UUID.randomUUID().toString() }
+}
+
+@Composable
+private fun rememberAnswering(decision: DecisionInfo, inbox: InboxState, online: Boolean): Answering {
+    val req = remember(decision) { decision.asActionRequest() }
+    val reference = inbox.references[decision.id]
+    // A lost draft is not carried over: after a conflict or a changed question the form starts empty. An answer whose reply
+    // was lost shows as picked again, so the retry is the very same request.
+    val draft = remember(decision.id, reference, decision.payload) { AnswerDraft().also { it.seed(inbox.uncertainRequest(decision.id)?.response) } }
+    return Answering(decision, req, inbox, online, draft)
+}
+
+/**
+ * What both surfaces show for a decision under their own frame: the recorded answer, a lost answer kept for reference,
+ * the form or the read-only choices, why the last request failed, the review that retires an uncertain answer, and the
+ * requests the gateway takes now.
+ */
+@Composable
+private fun DecisionBody(a: Answering, actions: AppActions, inChat: Boolean) {
+    val id = a.decision.id
+    val review = {
+        a.draft.clear()
+        actions.confirmLatest(id)
+    }
+    // A question cancelled by deleting it from the inbox stores { cancelled: true }, which is not an answer the user gave.
+    responseOf(a.decision.answer)?.takeIf { a.decision.reason != "user_cancelled" }?.let { Text("내 답변: ${describe(it)}", color = Zig.muted, fontSize = 13.sp) }
+    a.reference?.let { ConflictReference(it, enabled = a.online && !a.busy, reconfirm = review) }
+    if (a.view.form) AnswerFields(a.req, a.draft, enabled = !a.locked) else OriginalChoices(a.req)
+    a.inbox.failures[id]?.let { FailureLine(it) }
+    if (a.uncertain != null && a.reference == null) {
+        PillButton("최신 내용으로 다시 답하기", Zig.accent, enabled = a.online && !a.busy, modifier = Modifier.testTag("decision-reconfirm"), onClick = review)
+    }
+    DecisionActions(a, actions, inChat)
+}
+
+/**
+ * The decision's requests, from allowedActions only: answer / answer and continue / fresh approval / recheck, plus 원문 보기
+ * in the inbox (the chat card is the original). A request is built against the revision on screen; an identical retry
+ * keeps its submission id, and a different answer after a lost reply waits for the review.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DecisionActions(
-    decision: DecisionInfo,
-    view: DecisionView,
-    req: ActionRequest,
-    draft: AnswerDraft,
-    inbox: InboxState,
-    locked: Boolean,
-    busy: Boolean,
-    actions: AppActions,
-) {
-    val response = if (view.form) draft.response(req) else null
-    val ready = !view.form || (response != null && req.accepts(response))
-    val send = { mode: String, body: DecisionResponse? ->
-        actions.submitDecision(decision.id, inbox.requestFor(decision, mode, body) { UUID.randomUUID().toString() })
-    }
+private fun DecisionActions(a: Answering, actions: AppActions, inChat: Boolean) {
+    val response = a.response
+    val send = { mode: String, body: DecisionResponse? -> a.request(mode, body)?.let { actions.submitDecision(a.decision.id, it) } }
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        view.mode?.let { mode ->
+        a.view.mode?.let { mode ->
             PillButton(
-                if (busy) "보내는 중…" else PRIMARY_LABELS.getValue(mode),
-                if (view.form) Zig.ok else Zig.accent,
-                enabled = !locked && ready,
+                if (a.busy) "보내는 중…" else PRIMARY_LABELS.getValue(mode),
+                if (a.view.form) Zig.ok else Zig.accent,
+                enabled = a.allows(mode, response),
                 modifier = Modifier.testTag("decision-submit"),
             ) { send(mode, response) }
         }
-        if (view.recheck) {
-            PillButton(PRIMARY_LABELS.getValue("recheck"), Zig.neutral, enabled = !locked, modifier = Modifier.testTag("decision-recheck")) { send("recheck", null) }
+        if (a.view.recheck) {
+            PillButton(PRIMARY_LABELS.getValue("recheck"), Zig.neutral, enabled = a.allows("recheck", null), modifier = Modifier.testTag("decision-recheck")) { send("recheck", null) }
         }
-        TextButton(onClick = { actions.openOriginal(decision) }, modifier = Modifier.testTag("decision-original")) {
-            Text("원문 보기", color = Zig.botName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        if (!inChat) {
+            TextButton(onClick = { actions.openOriginal(a.decision) }, modifier = Modifier.testTag("decision-original")) {
+                Text("원문 보기", color = Zig.botName, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
-    if (view.form && !ready && !locked && req.method == "question" && req.questions.isNotEmpty()) {
-        Text("필수 질문에 모두 답해야 보낼 수 있습니다.", color = Zig.muted, fontSize = 12.sp)
+    if (!a.view.form || a.locked) return
+    val uncertain = a.uncertain
+    val hint = when {
+        !a.complete -> if (a.req.method == "question" && a.req.questions.isNotEmpty()) "필수 질문에 모두 답해야 보낼 수 있습니다." else null
+        uncertain != null && uncertain.response != response -> "답이 전달됐는지 알 수 없어 같은 답만 다시 보낼 수 있습니다. 다른 답은 최신 내용으로 다시 답하기 뒤에 고르세요."
+        else -> null
+    }
+    hint?.let {
+        Text(it, color = Zig.muted, fontSize = 12.sp, style = DecisionParagraphStyle, modifier = Modifier.testTag("decision-hint"))
     }
 }
 

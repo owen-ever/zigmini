@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "baseCommit": "97e8b4bc5a9f2fa99091944b373ce67de6c5c3df",
+  "baseTree": "1a1dabab759abe66821cfc68a40d4408d8f59032",
+  "dirtyDiffSha256": "003baac1bed274a5b97bbcbe559cc9a86aa3be0f5fafc9d5c827aa035d069b22",
+  "command": "./android/build.sh screens",
+  "runner": "android/build.sh direct",
+  "historicalRunnerUsed": false,
+  "exit": 0,
+  "elapsedSeconds": 80.141,
+  "buildSuccessful": true,
+  "tests": {
+    "total": 79,
+    "passed": 79,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": {
+      "ScreensTest": 51,
+      "AppModelTest": 17,
+      "AttachmentsTest": 2,
+      "ReminderNotifierTest": 8,
+      "MainActivityTest": 1
+    },
+    "screensTestXmlSha256": "10cfcbcd3c223fd432219aba860a5bb7627805571f6ddda0348ccf8187588800",
+    "affectedCases": {
+      "aCardWaitsForItsDecisionAndRetriesAFailedDetailInPlace": "passed",
+      "anExpiredPermissionCardOnlyAsksForAFreshApprovalOrARecheckWithoutAnAnswer": "passed",
+      "aReplacedCardStaysReadOnlyAndItsReplacementAnswersFresh": "passed",
+      "aGroupedQuestionCannotBeSentFromTheCardUntilEveryRequiredAnswerIsPicked": "passed"
+    }
+  },
+  "inputSha256": {
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt": "9fade9507530d078146c780d386198df9f3b7684ab0df1dce7607ced8948642e",
+    "android/app/src/test/kotlin/dev/zigmini/app/ScreensTest.kt": "092ccb08043d47c3c838b8dd15719eec57ae97c3fc7c7aa847de5645da0d769a",
+    "android/app/src/main/kotlin/dev/zigmini/app/MainActivity.kt": "1d9bedae942f4bde2d2177fed7d52525e13e66d3b5d4d5f2027ba82c1f589e0c",
+    "android/app/src/test/kotlin/dev/zigmini/app/MainActivityTest.kt": "856bb6012eb4e3ef14d71dbfd443f93e223d5e8cb26838783df56b77d337d1bf",
+    "android/build.sh": "afbbc57f50587919c4e8487e048e12c2fccaa7987438dc3da04a0b3e89f23e8f",
+    "android/app/build.gradle.kts": "d8afb30d207fbc603c7dc7e763937948adfca7591421011d407420221c376890"
+  },
+  "artifactInventory": "inventory.json",
+  "rawOutput": [
+    "raw-command.stdout.log",
+    "raw-command.stderr.log",
+    "raw-command.exit.json"
+  ],
+  "diffCheckExit": 0
+}

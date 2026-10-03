@@ -9,6 +9,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.zigmini.core.ActionAnswer
 import dev.zigmini.core.CardGate
+import dev.zigmini.core.ChatItem
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.DecisionAnswerRequest
 import dev.zigmini.core.DecisionAnswerResult
@@ -26,6 +27,7 @@ import dev.zigmini.core.workStatusUpdate
 import dev.zigmini.core.WorkStatus
 import dev.zigmini.core.speechTextForTurn
 import dev.zigmini.core.toDecisionResponse
+import dev.zigmini.core.view
 import dev.zigmini.app.ui.HttpImageLoader
 import dev.zigmini.app.ui.ImageLoader
 import dev.zigmini.core.ClientMessages
@@ -130,7 +132,9 @@ internal data class AppModelTestHooks(
     val initialHistory: List<Envelope> = emptyList(),
     val sendFrame: (String) -> Boolean = { true },
     val decisions: suspend (Int, String?) -> dev.zigmini.core.DecisionsPage,
+    val decision: suspend (String) -> DecisionInfo = { error("decision detail is not configured") },
     val answerDecision: suspend (String, DecisionAnswerRequest) -> DecisionAnswerResult?,
+    val dismissDecision: suspend (String, Int) -> DecisionAnswerResult? = { _, _ -> error("dismissDecision is not configured") },
     val speak: (String) -> Unit = {},
     val commands: suspend (String) -> List<SlashCommand> = { emptyList() },
     val memo: suspend () -> Memo = { Memo() },
@@ -178,9 +182,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     private var poll: Job? = null
     private var memoSave: Job? = null
     private var inboxLoad: Job? = null
+    private var connectionGeneration = 0L
 
     init {
-        if (testHooks == null) refresh()
+        if (testHooks == null) refresh() else syncDecisionDetails()
     }
 
     private fun newApi(url: String) = GatewayApi(url, { credential }, userAgent)
@@ -303,6 +308,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         commandsLoad?.cancel()
         activitySnapshotSeen = false
         workStatusSnapshotSeen = false
+        connectionGeneration++
         _ui.update {
             it.copy(
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
@@ -315,8 +321,17 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     internal fun onSocketState(state: GatewaySocket.State) {
         // Anything but OPEN starts a new connection generation: the activity shown belongs to the connection that reported
         // it, and the next connection's snapshot is the new baseline (a restarted gateway may count revisions from 1 again).
-        if (state != GatewaySocket.State.OPEN) activitySnapshotSeen = false
-        _ui.update { it.copy(connection = state, activity = if (state == GatewaySocket.State.OPEN) it.activity else null) }
+        if (state != GatewaySocket.State.OPEN) {
+            activitySnapshotSeen = false
+            connectionGeneration++
+        }
+        _ui.update {
+            it.copy(
+                connection = state,
+                activity = if (state == GatewaySocket.State.OPEN) it.activity else null,
+                inbox = if (state == GatewaySocket.State.OPEN) it.inbox else it.inbox.dropDetailRequests(),
+            )
+        }
         if (state != GatewaySocket.State.OPEN) {
             workStatusSnapshotSeen = false
             _ui.update { it.copy(workStatus = null) }
@@ -329,6 +344,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                 socket?.send(if (newest > 0) ClientMessages.historyGet(conv, after = newest) else ClientMessages.historyGet(conv, limit = HISTORY_PAGE))
                 pendingReportSpeech.forEach(::requestReportHistory)
                 loadInbox(reset = true)
+                syncDecisionDetails()
                 // memo.updated frames missed while offline: the open panel shows the gateway's memo again.
                 if (_ui.value.memoOpen) loadMemo()
             }
@@ -353,7 +369,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                 .onSuccess { info -> _ui.update { it.copy(models = info) } }
             // Every conversation's decisions: the inbox and its badge are global.
             "decision.updated" -> e.decisionUpdate()?.let { update ->
-                _ui.update { it.copy(inbox = it.inbox.applyUpdate(update).bindDisplayedCards(it.chat.pendingActions.map { action -> action.request })) }
+                _ui.update { it.copy(inbox = it.inbox.applyUpdate(update).bindDisplayedCards(it.chat.actionRequests())) }
             }
             // This conversation's activity, only once this connection's snapshot gave it a baseline and only when newer.
             "activity.updated" -> e.activityUpdate()?.let { next ->
@@ -401,8 +417,9 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                 val before = _ui.value.chat
                 val after = before.apply(e)
                 _ui.update {
-                    it.copy(chat = after, inbox = it.inbox.bindDisplayedCards(after.pendingActions.map { action -> action.request }))
+                    it.copy(chat = after, inbox = it.inbox.bindDisplayedCards(after.actionRequests()))
                 }
+                syncDecisionDetails()
                 if (after.omo == "ready" && (before.omo != "ready" || _ui.value.models == null)) loadModels()
                 // A fresh omo may offer other commands and skills; the next "/" asks again.
                 if (after.omo == "ready" && before.omo != "ready") {
@@ -448,7 +465,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                     val chat = it.chat.rebuiltFrom(loaded)
                     it.copy(
                         chat = chat,
-                        inbox = it.inbox.bindDisplayedCards(chat.pendingActions.map { action -> action.request }),
+                        inbox = it.inbox.bindDisplayedCards(chat.actionRequests()),
                         hasOlder = page.hasMore == true,
                         loadingOlder = false,
                     )
@@ -460,7 +477,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                 newest = maxOf(newest, missed.maxOfOrNull { it.seq ?: 0 } ?: 0)
                 _ui.update {
                     val chat = missed.fold(it.chat) { current, ev -> current.apply(ev, fromHistory = true) }
-                    it.copy(chat = chat, inbox = it.inbox.bindDisplayedCards(chat.pendingActions.map { action -> action.request }))
+                    it.copy(chat = chat, inbox = it.inbox.bindDisplayedCards(chat.actionRequests()))
                 }
             }
             else -> {
@@ -470,13 +487,14 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                     val chat = it.chat.withHistory(page.events)
                     it.copy(
                         chat = chat,
-                        inbox = it.inbox.bindDisplayedCards(chat.pendingActions.map { action -> action.request }),
+                        inbox = it.inbox.bindDisplayedCards(chat.actionRequests()),
                         hasOlder = page.hasMore == true,
                         loadingOlder = false,
                     )
                 }
             }
         }
+        syncDecisionDetails()
         resolveReportSpeech(page.events)
         seekFocus()
     }
@@ -540,9 +558,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                     withContext(Dispatchers.IO) { api.decisions(INBOX_PAGE, if (reset) null else cursor) }
                 }
                 _ui.update {
-                    val inbox = it.inbox.withPage(page, reset).bindDisplayedCards(it.chat.pendingActions.map { action -> action.request })
+                    val inbox = it.inbox.withPage(page, reset).bindDisplayedCards(it.chat.actionRequests())
                     it.copy(inbox = inbox, inboxLoading = false)
                 }
+                if (reset) _ui.value.inbox.staleMountedDetails().forEach { loadDecisionDetail(it, refresh = true) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -557,12 +576,13 @@ class AppModel internal constructor(app: Application, private val testHooks: App
      */
     fun submitDecision(id: String, request: DecisionAnswerRequest) {
         val state = _ui.value
-        val decision = state.inbox.items[id] ?: return
+        val decision = state.inbox.decision(id) ?: return
         if (state.connection != GatewaySocket.State.OPEN) {
             _ui.update { it.copy(notice = "게이트웨이 연결이 끊겨 보내지 못했습니다. 연결된 뒤 다시 보내 주세요.") }
             return
         }
-        if (id in state.inbox.references) return
+        val eligible = state.inbox.requestFor(decision, request.mode, request.response) { request.submissionId } ?: return
+        if (eligible != request) return
         val started = state.inbox.begin(decision, decision.originalActionId, SubmitVia.Http) ?: return
         _ui.update { it.copy(inbox = started.remember(id, request)) }
         viewModelScope.launch {
@@ -575,12 +595,75 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                 Log.w("AppModel", "no reply to decision answer ${request.submissionId}", e)
                 null
             }
-            _ui.update { it.copy(inbox = it.inbox.settle(id, result)) }
+            _ui.update { it.copy(inbox = it.inbox.settle(id, result).bindDisplayedCards(it.chat.actionRequests())) }
+            if (result is DecisionAnswerResult.Conflict || result is DecisionAnswerResult.Gone) loadInbox(reset = true)
+        }
+    }
+
+    /** Deletes an inbox item over HTTP at the revision on screen, holding the decision's one submission slot meanwhile. */
+    fun dismissDecision(id: String) {
+        val state = _ui.value
+        val decision = state.inbox.decision(id)?.takeIf { it.canDismiss } ?: return
+        if (state.connection != GatewaySocket.State.OPEN) {
+            _ui.update { it.copy(notice = "게이트웨이 연결이 끊겨 지우지 못했습니다. 연결된 뒤 다시 지워 주세요.") }
+            return
+        }
+        val started = state.inbox.begin(decision, decision.originalActionId, SubmitVia.Http) ?: return
+        _ui.update { it.copy(inbox = started) }
+        viewModelScope.launch {
+            val result = try {
+                if (testHooks != null) testHooks.dismissDecision(id, decision.revision)
+                else withContext(Dispatchers.IO) { api.dismissDecision(id, decision.revision) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AppModel", "no reply to deleting decision $id", e)
+                null
+            }
+            _ui.update { it.copy(inbox = it.inbox.settle(id, result).bindDisplayedCards(it.chat.actionRequests())) }
             if (result is DecisionAnswerResult.Conflict || result is DecisionAnswerResult.Gone) loadInbox(reset = true)
         }
     }
 
     fun confirmLatest(id: String) = _ui.update { it.copy(inbox = it.inbox.confirmLatest(id)) }
+
+    fun retryDecisionDetail(id: String) {
+        _ui.update { it.copy(inbox = it.inbox.retryDetail(id)) }
+        loadDecisionDetail(id)
+    }
+
+    private fun syncDecisionDetails() {
+        val cards = _ui.value.chat.actionRequests()
+        _ui.update { it.copy(inbox = it.inbox.bindDisplayedCards(cards)) }
+        _ui.value.inbox.mountedDecisionIds.forEach(::loadDecisionDetail)
+    }
+
+    private fun loadDecisionDetail(id: String, refresh: Boolean = false) {
+        if (_ui.value.connection != GatewaySocket.State.OPEN) return
+        val started = _ui.value.inbox.startDetail(id, refresh) ?: return
+        val generation = connectionGeneration
+        val server = _ui.value.serverUrl
+        _ui.update { it.copy(inbox = started) }
+        viewModelScope.launch {
+            val detail = try {
+                if (testHooks != null) testHooks.decision(id)
+                else withContext(Dispatchers.IO) { api.decision(id) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AppModel", "could not load decision detail $id", e)
+                if (generation == connectionGeneration && server == _ui.value.serverUrl) {
+                    _ui.update { it.copy(inbox = it.inbox.failDetail(id)) }
+                }
+                return@launch
+            }
+            if (generation != connectionGeneration || server != _ui.value.serverUrl) return@launch
+            _ui.update {
+                val inbox = if (detail.id == id) it.inbox.applyDetail(detail) else it.inbox.failDetail(id)
+                it.copy(inbox = inbox.bindDisplayedCards(it.chat.actionRequests()))
+            }
+        }
+    }
 
     /** Closes the inbox and brings the decision's original chat card into view, paging back through history if needed. */
     fun openOriginal(decision: DecisionInfo) {
@@ -664,24 +747,26 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     }
 
     /**
-     * A chat-card answer over the socket. It takes the decision's one submission slot, shared with the inbox, and carries
-     * the revision the card showed; a card whose decision is not loaded yet answers as before and the gateway checks it.
+     * Explicit IDs and bound aliases share the inbox's HTTP contract. Only genuinely unbound legacy cards use socket.
      */
     fun answer(answer: ActionAnswer) {
         val state = _ui.value
-        if (state.inbox.cardGate(answer.actionId) != CardGate.Open) return
-        val decision = state.inbox.decisionForAction(answer.actionId)
-        val started = state.inbox.begin(decision, answer.actionId, SubmitVia.Socket) ?: return
-        val submissionId = if (decision == null) null else UUID.randomUUID().toString()
-        val frame = ClientMessages.action(state.chat.conv, answer, decision?.revision, submissionId)
+        val card = state.chat.actionRequests().firstOrNull { it.actionId == answer.actionId }
+        val decision = if (card != null) state.inbox.decisionForCard(card) else state.inbox.decisionForAction(answer.actionId)
+        if (decision != null) {
+            if (card?.decisionId == null && state.inbox.displayedRevisions[answer.actionId] != decision.revision &&
+                state.inbox.uncertainRequest(decision.id) == null) return
+            val mode = decision.view().mode ?: return
+            val response = answer.toDecisionResponse()
+            val request = state.inbox.requestFor(decision, mode, response) { UUID.randomUUID().toString() } ?: return
+            submitDecision(decision.id, request)
+            return
+        }
+        if (card?.decisionId != null || state.inbox.cardGate(answer.actionId) != CardGate.Open) return
+        val started = state.inbox.begin(null, answer.actionId, SubmitVia.Socket) ?: return
+        val frame = ClientMessages.action(state.chat.conv, answer)
         if (sendFrame(frame)) {
-            _ui.update {
-                val inbox = if (decision == null) started else started.remember(
-                    decision.id,
-                    DecisionAnswerRequest(decision.revision, submissionId!!, "answer", answer.toDecisionResponse()),
-                )
-                it.copy(inbox = inbox)
-            }
+            _ui.update { it.copy(inbox = started) }
         }
     }
 
@@ -690,6 +775,9 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         if (!sent) _ui.update { it.copy(notice = "게이트웨이 연결이 끊겨 보내지 못했습니다.") }
         return sent
     }
+
+    private fun ChatState.actionRequests(): List<dev.zigmini.core.ActionRequest> =
+        items.filterIsInstance<ChatItem.Action>().map { it.request }
 
     fun setMemoOpen(open: Boolean) {
         _ui.update { it.copy(memoOpen = open) }

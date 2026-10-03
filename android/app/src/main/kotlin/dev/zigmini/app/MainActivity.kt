@@ -84,6 +84,8 @@ class MainActivity : ComponentActivity() {
             dismissWorkSlot = model::dismissWorkSlot,
             submitDecision = model::submitDecision,
             confirmLatest = model::confirmLatest,
+            dismissDecision = model::dismissDecision,
+            retryDecisionDetail = model::retryDecisionDetail,
             loadMoreDecisions = model::loadMoreDecisions,
             reloadDecisions = model::reloadDecisions,
             openOriginal = model::openOriginal,

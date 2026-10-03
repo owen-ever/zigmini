@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.ScreensTest" tests="51" skipped="0" failures="0" errors="0" timestamp="2026-10-02T20:43:58.272Z" hostname="ba0420c67166" time="21.381">
+  <properties/>
+  <testcase name="aReconnectReplacesTheListWithTheServerSnapshotAndAnUnansweredHttpAnswerIsRetriedAsIs" classname="dev.zigmini.app.ScreensTest" time="1.107"/>
+  <testcase name="aCardWaitsForItsDecisionAndRetriesAFailedDetailInPlace" classname="dev.zigmini.app.ScreensTest" time="0.6"/>
+  <testcase name="aReplacedCardStaysReadOnlyAndItsReplacementAnswersFresh" classname="dev.zigmini.app.ScreensTest" time="0.527"/>
+  <testcase name="theMemoShowsItsPhotosAndRefusesAThirdInPlainSight" classname="dev.zigmini.app.ScreensTest" time="0.642"/>
+  <testcase name="aGroupedQuestionCannotBeSentFromTheCardUntilEveryRequiredAnswerIsPicked" classname="dev.zigmini.app.ScreensTest" time="0.516"/>
+  <testcase name="aRecheckedQuestionIsReplacedByTheOwnersNewOneWhichIsAnsweredAndContinuedWithAComment" classname="dev.zigmini.app.ScreensTest" time="0.829"/>
+  <testcase name="disabledSystemMotionKeepsZigStillUntilMotionIsEnabled" classname="dev.zigmini.app.ScreensTest" time="0.239"/>
+  <testcase name="memoPanelOpensOverTheChat" classname="dev.zigmini.app.ScreensTest" time="0.318"/>
+  <testcase name="aQuestionIsAnsweredFromItsChatCardOrTheInboxThroughTheSameDecision" classname="dev.zigmini.app.ScreensTest" time="1.777"/>
+  <testcase name="aTerminalDecisionShowsItsDeliveredAnswerFromTheDetailWithoutAnActionResolved" classname="dev.zigmini.app.ScreensTest" time="0.341"/>
+  <testcase name="theReviewInTheCardRetiresAnUncertainAnswerSoADifferentOneCanBeSent" classname="dev.zigmini.app.ScreensTest" time="0.261"/>
+  <testcase name="theQuestionCardAndTheInboxStayUsableAboveTheKeyboard" classname="dev.zigmini.app.ScreensTest" time="0.561"/>
+  <testcase name="withAKeyboardTheInboxTakesFocusEscapeClosesItAndFocusReturnsToItsButton" classname="dev.zigmini.app.ScreensTest" time="0.3"/>
+  <testcase name="memoPhotosFitTheUnfoldedScreen" classname="dev.zigmini.app.ScreensTest" time="0.77"/>
+  <testcase name="pairingLockedDisablesTheRequest" classname="dev.zigmini.app.ScreensTest" time="0.21"/>
+  <testcase name="pendingPhotosShowAsRemovableThumbnailsAndSendWithoutText" classname="dev.zigmini.app.ScreensTest" time="0.239"/>
+  <testcase name="longQuestionsScrollInsideThePanelAndTheSendStaysReachableAboveTheKeyboard" classname="dev.zigmini.app.ScreensTest" time="0.325"/>
+  <testcase name="theHeaderShowsTheModelAndPickingAnotherAsksTheGatewayForIt" classname="dev.zigmini.app.ScreensTest" time="0.474"/>
+  <testcase name="theComposerNeverAnswersADecisionAndALostReplyIsRetriedWithTheSameRequest" classname="dev.zigmini.app.ScreensTest" time="0.45"/>
+  <testcase name="aConflictInTheChatLocksBothSurfacesUntilTheLatestDecisionIsReviewedThere" classname="dev.zigmini.app.ScreensTest" time="0.391"/>
+  <testcase name="moreAsksForTheNextPageOnceAndAppendsItBelowTheFirst" classname="dev.zigmini.app.ScreensTest" time="0.106"/>
+  <testcase name="expiredDecisionsResumeOrAskForAFreshApprovalAndFinishedWorkOffersNoAction" classname="dev.zigmini.app.ScreensTest" time="0.24"/>
+  <testcase name="theHeaderKeepsEveryControlOnOneLineAt390dp" classname="dev.zigmini.app.ScreensTest" time="0.171"/>
+  <testcase name="whenOmoCommandsCannotBeLoadedTheMenuSaysSoAndOffersARetry" classname="dev.zigmini.app.ScreensTest" time="0.198"/>
+  <testcase name="tappingOutsideTheMemoClosesIt" classname="dev.zigmini.app.ScreensTest" time="0.156"/>
+  <testcase name="everyInboxItemShowsItsQuestionsAndChoicesInsideTheInboxWithoutOpeningTheOriginal" classname="dev.zigmini.app.ScreensTest" time="0.414"/>
+  <testcase name="theKeysMoveTheHighlightEnterPicksAndEscapeClosesTheMenu" classname="dev.zigmini.app.ScreensTest" time="0.234"/>
+  <testcase name="theInboxSendsThePickedAnswerWithItsRevisionAndSubmissionIdAndDropsItOnceDelivered" classname="dev.zigmini.app.ScreensTest" time="1.203"/>
+  <testcase name="offlineNothingIsSentAndAFailedAnswerKeepsItsPickAndSubmissionIdForTheRetry" classname="dev.zigmini.app.ScreensTest" time="0.72"/>
+  <testcase name="userBubblesShowTheirPhotosFromTheGatewayMedia" classname="dev.zigmini.app.ScreensTest" time="0.278"/>
+  <testcase name="chatImagesCanBeSavedToTheGallery" classname="dev.zigmini.app.ScreensTest" time="0.13"/>
+  <testcase name="chatShowsMessagesCardsAndInterruptWhileRunning" classname="dev.zigmini.app.ScreensTest" time="0.22"/>
+  <testcase name="theMemoOpensWhileTheInputHasFocus" classname="dev.zigmini.app.ScreensTest" time="0.891"/>
+  <testcase name="delegatedWorkKeepsTheHeaderReadableOnTheUnfoldedScreen" classname="dev.zigmini.app.ScreensTest" time="0.528"/>
+  <testcase name="typingASlashListsCommandsAndPickingOneFillsTheDraftWithoutSending" classname="dev.zigmini.app.ScreensTest" time="0.324"/>
+  <testcase name="delegatedWorkMovesZigAtBusySpeedWithoutAnInterruptAndHistoryCannotStopIt" classname="dev.zigmini.app.ScreensTest" time="0.545"/>
+  <testcase name="theQuestionCardAndTheInboxFitTheUnfoldedScreen" classname="dev.zigmini.app.ScreensTest" time="0.692"/>
+  <testcase name="answersRenderMarkdown" classname="dev.zigmini.app.ScreensTest" time="0.459"/>
+  <testcase name="pairingPendingShowsTheCode" classname="dev.zigmini.app.ScreensTest" time="0.541"/>
+  <testcase name="theChatCardAndTheInboxShareOneSubmission" classname="dev.zigmini.app.ScreensTest" time="0.279"/>
+  <testcase name="slashCommandsFitTheUnfoldedScreen" classname="dev.zigmini.app.ScreensTest" time="0.296"/>
+  <testcase name="recordingTapSendsAndCancelDiscards" classname="dev.zigmini.app.ScreensTest" time="0.246"/>
+  <testcase name="answerImagesRenderFromTheGatewayHost" classname="dev.zigmini.app.ScreensTest" time="0.19"/>
+  <testcase name="motionScaleStretchesEverySwayAndAClosedGatewayHoldsZigStill" classname="dev.zigmini.app.ScreensTest" time="0.209"/>
+  <testcase name="delegatedWorkKeepsTheHeaderReadableAboveTheKeyboard" classname="dev.zigmini.app.ScreensTest" time="0.192"/>
+  <testcase name="aConflictKeepsTheLostAnswerOnlyAsAReferenceUntilTheLatestChoicesAreReconfirmed" classname="dev.zigmini.app.ScreensTest" time="0.198"/>
+  <testcase name="theHeaderSaysItIsCheckingTheWorkStateUntilTheGatewayReportsActivity" classname="dev.zigmini.app.ScreensTest" time="0.141"/>
+  <testcase name="anExpiredPermissionCardOnlyAsksForAFreshApprovalOrARecheckWithoutAnAnswer" classname="dev.zigmini.app.ScreensTest" time="0.189"/>
+  <testcase name="zigSwaysTwiceAsFastWhileATurnRunsAndSettlesBackWhenItEnds" classname="dev.zigmini.app.ScreensTest" time="0.107"/>
+  <testcase name="theOriginalLinkClosesTheInboxAndBringsTheCardIntoView" classname="dev.zigmini.app.ScreensTest" time="0.224"/>
+  <testcase name="aReadOnlyQuestionWithoutOptionsKeepsItsFullTextInsideTheInbox" classname="dev.zigmini.app.ScreensTest" time="0.163"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

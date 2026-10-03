@@ -1,0 +1,48 @@
+{
+  "baselineCommit": "a80cbc533f7d25e12315a928ff4a490c0a789c18",
+  "baselineTree": "30e298db5b5f4f3d3ea2dcd3628a93f606c4984a",
+  "command": "./android/build.sh screens",
+  "commandExit": 0,
+  "buildSuccessful": true,
+  "tests": {
+    "total": 79,
+    "passed": 79,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "suites": {
+      "ScreensTest": 51,
+      "AppModelTest": 17,
+      "AttachmentsTest": 2,
+      "ReminderNotifierTest": 8,
+      "MainActivityTest": 1
+    },
+    "screensXmlSha256": "38d64487670d3e4961101a94eaabae9a53f7213a02ac1a336390f0254ab870ba",
+    "mainActivityXmlSha256": "ee8d787352b8e075a8c2766b8fdb4b95c94d6e3f6e63e2ba7929272a14941c21"
+  },
+  "affectedCases": {
+    "aGroupedQuestionCannotBeSentFromTheCardUntilEveryRequiredAnswerIsPicked": "passed",
+    "aCardWaitsForItsDecisionAndRetriesAFailedDetailInPlace": "passed",
+    "aConflictInTheChatLocksBothSurfacesUntilTheLatestDecisionIsReviewedThere": "passed",
+    "aQuestionIsAnsweredFromItsChatCardOrTheInboxThroughTheSameDecision": "passed",
+    "theQuestionCardAndTheInboxStayUsableAboveTheKeyboard": "passed",
+    "theQuestionCardAndTheInboxFitTheUnfoldedScreen": "passed",
+    "detailRetryLoadsCanonicalCard_whenMainActivityCardRequestFailed": "passed"
+  },
+  "sourceBytes": {
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt": "9fade9507530d078146c780d386198df9f3b7684ab0df1dce7607ced8948642e",
+    "android/app/src/test/kotlin/dev/zigmini/app/ScreensTest.kt": "aa978c484f73768cd1571ee31cd437b30e18700915858a858fc668b18bf063da",
+    "diffSha256": "8830efb4b50a93442377f3d1330d067d0e758b1958b7a57dfe396eaaf5d7776b"
+  },
+  "motionRegion": {
+    "baselineSha256": "c60cbe6cb941dd1358cee168d5746063475409681a6e6b1528a622839bedadf3",
+    "currentSha256": "c60cbe6cb941dd1358cee168d5746063475409681a6e6b1528a622839bedadf3",
+    "byteEqual": true,
+    "idleCycleMs": 2000,
+    "busyCycleExpression": "IDLE_CYCLE_MS / 2"
+  },
+  "diffCheckExit": 0,
+  "hiddenFormatCharactersInDiff": [],
+  "prohibitedExplanatorySentenceInScreensTest": false,
+  "historicalEvidenceBoundary": "The earlier probes-3 Gradle/test success and wrapper exit 1 remain historical and are not relabeled as this run."
+}
