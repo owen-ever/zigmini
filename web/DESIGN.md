@@ -49,7 +49,8 @@ ports), then a caption pill (latest change: title · state · relative time) and
 started works waiting for a slot. The gateway owns the slots (shared with the app): a work keeps its slot
 until it has finished and the user clicks it (Enter/Space on focus), which empties the slot; a new work
 takes the lowest empty slot in start order. Unfinished cards never clear. An empty slot is a dashed box
-reading "빈 칸". A card shows its title on two lines, the state and the relative time (finished: "· 눌러
+reading "빈 칸". A work waiting between turns on its sub-tasks (gateway `waitingFor: "children"`) reads
+"하위 작업 대기"; the gateway already holds its short running/unknown flips as that one state. A card shows its title on two lines, the state and the relative time (finished: "· 눌러
 비우기"); hovering or focusing it shows the full title in a tooltip kept inside the region.
 Cards carry a per-work hue frame
 (#a3acff, --warn, #4fd18b, #00a8fc, --text) and a state dot + monospace state word (never colour alone).

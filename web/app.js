@@ -642,7 +642,8 @@ function renderEvent(e, fromHistory = false) {
 				for (const item of state.liveItems.values()) item.text.classList.remove("streaming");
 				state.liveItems.clear();
 			}
-			systemLine(`작업 종료: ${e.data.status}${e.data.error ? ` (${JSON.stringify(e.data.error)})` : ""}`);
+			// One main answer ended (turn.completed); a work finishing is reported separately.
+			systemLine(`응답 완료${e.data.status === "completed" ? "" : `: ${e.data.status}`}${e.data.error ? ` (${JSON.stringify(e.data.error)})` : ""}`);
 			break;
 		case "conversation.thread":
 			els.thread.textContent = `thread ${e.data.threadId}`;

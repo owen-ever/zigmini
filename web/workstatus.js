@@ -14,6 +14,8 @@ export const STATE_LABELS = {
 	failed: "실패",
 	cancelled: "취소됨",
 };
+/** A work waiting between turns on its sub-tasks (gateway `waitingFor: "children"`). */
+export const CHILD_WAIT_LABEL = "하위 작업 대기";
 const SESSION_STATES = new Set(["running", "idle", "unknown"]);
 const WORK_STATES = new Set(["running", "waiting", "waiting_input", "completed", "failed", "cancelled", "unknown"]);
 /** Finished works are the only ones the user can clear from their slot. */
@@ -32,7 +34,8 @@ function parseItem(value) {
 	if ([id, conv, title, updatedAt].some((field) => typeof field !== "string")) return null;
 	if (kind === "session") return { kind, id, conv, title, state, updatedAt };
 	const reported = Number.isInteger(value.reported) && value.reported > 0 ? value.reported : 0;
-	return { kind, id, conv, title, state, updatedAt, reported };
+	const item = { kind, id, conv, title, state, updatedAt, reported };
+	return state === "waiting" && value.waitingFor === "children" ? { ...item, waitingFor: "children" } : item;
 }
 
 /**
@@ -119,7 +122,7 @@ export function workStatusView(status, conversationTitles, now) {
 		kindLabel: KIND_LABELS[item.kind],
 		title: item.title,
 		state: item.state,
-		stateLabel: STATE_LABELS[item.state],
+		stateLabel: item.waitingFor === "children" ? CHILD_WAIT_LABEL : STATE_LABELS[item.state],
 		owner: item.kind === "work" ? conversationTitles.get(item.conv) ?? item.conv : null,
 		updatedAt: item.updatedAt,
 		when: relativeTime(item.updatedAt, now),
