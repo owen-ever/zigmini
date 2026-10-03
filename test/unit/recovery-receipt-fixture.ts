@@ -5,7 +5,7 @@ import {
 	type OmoResponse,
 	type OmoStatus,
 } from "../../src/omo/client.ts";
-import type { RecoveryReceiptRecord } from "../../src/omo/recovery-receipt.ts";
+import type { RecoveryReceiptRecord } from "../../src/omo/recovery-receipt-types.ts";
 import { within } from "../contract/harness.ts";
 
 export const REQUESTER_ID = "123e4567-e89b-42d3-a456-426614174000";
@@ -14,6 +14,7 @@ export const SESSION_PATH = "/private/sessions/main.jsonl";
 
 export type Command = Record<string, unknown> & { readonly id?: unknown; readonly type?: unknown };
 type Reply = (ws: ServerWebSocket<unknown>, command: Command) => void;
+type HandshakeFault = { readonly command: string; readonly patch: Readonly<Record<string, unknown>> };
 
 export function response(
 	command: Command,
@@ -30,7 +31,7 @@ export function response(
 	};
 }
 
-function fixture(reply: Reply) {
+function fixture(reply: Reply, fault?: HandshakeFault) {
 	const commands: Command[] = [];
 	const sockets: ServerWebSocket<unknown>[] = [];
 	const rpc = Bun.serve({
@@ -46,17 +47,20 @@ function fixture(reply: Reply) {
 			message(ws, raw) {
 				const command: Command = JSON.parse(String(raw));
 				commands.push(command);
+				const handshakeReply = (data: unknown) => ws.send(JSON.stringify({
+					...response(command, data), ...(fault && fault.command === command.type ? fault.patch : {}),
+				}));
 				switch (command.type) {
 					case "zgw_transport_info":
-						ws.send(JSON.stringify(response(command, { epoch: "bridge-one", previousFailure: null })));
+						handshakeReply({ epoch: "bridge-one", previousFailure: null });
 						return;
 					case "get_protocol_info":
-						ws.send(JSON.stringify(response(command, {
+						handshakeReply({
 							mode: "multi", instanceId: "native-one", generation: 7,
-						})));
+						});
 						return;
 					case "set_client_info":
-						ws.send(JSON.stringify(response(command, {})));
+						handshakeReply({});
 						return;
 					default:
 						reply(ws, command);
@@ -72,8 +76,8 @@ function fixture(reply: Reply) {
 	};
 }
 
-export async function connect(reply: Reply, connectionId: string | null = REQUESTER_ID) {
-	const f = fixture(reply);
+export async function connect(reply: Reply, connectionId: string | null = REQUESTER_ID, fault?: HandshakeFault) {
+	const f = fixture(reply, fault);
 	const receipts: RecoveryReceiptRecord[] = [];
 	const waiters = new Set<{
 		readonly match: (record: RecoveryReceiptRecord) => boolean;

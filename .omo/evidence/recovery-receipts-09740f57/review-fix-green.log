@@ -1,0 +1,4 @@
+$ tsc --noEmit
+test/unit/recovery-receipt-fixture.ts(51,72): error TS18048: 'fault' is possibly 'undefined'.
+error: script "typecheck" exited with code 1
+REVIEW_FIX_SCOPED_EXIT=1
