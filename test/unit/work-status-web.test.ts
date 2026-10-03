@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import type { WorkStatusData, WorkStatusItem } from "../../src/work-status.ts";
 import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration, captionText, createWorkStatus, endGeneration, fitLabel, fitLines, GRAPH, graphLayout,
-	CHILD_WAIT_LABEL, incomingReports, parseWorkStatus, relativeTime, SHOT_PERIOD_S, SLOT_COUNT, STATE_LABELS, workStatusView,
+	CHILD_WAIT_LABEL, FOLD_KEY, foldLabel, incomingReports, parseWorkStatus, readFolded, relativeTime, SHOT_PERIOD_S, SLOT_COUNT, STATE_LABELS,
+	workStatusView, writeFolded,
 } from "../../web/workstatus.js";
 
 const NOW = Date.parse("2026-10-03T12:00:00.000Z");
@@ -15,6 +16,18 @@ const board = (slots: (WorkStatusItem | null)[]) => Array.from({ length: SLOT_CO
 const data = (rev: number, items: WorkStatusItem[], slots: (WorkStatusItem | null)[] = [], queued = 0): WorkStatusData =>
 	({ rev, items, slots: board(slots), queued });
 const titles = new Map([["main", "main"], ["c2", "두 번째 대화"]]);
+
+test("the region's hide/show choice survives a reload in the browser's storage and shows by default", () => {
+	const saved = new Map<string, string>();
+	const storage = { getItem: (key: string) => saved.get(key) ?? null, setItem: (key: string, value: string) => void saved.set(key, value) };
+	expect(readFolded(storage)).toBe(false);
+	expect(foldLabel(true)).not.toBe(foldLabel(false));
+	writeFolded(storage, true);
+	expect(saved.get(FOLD_KEY)).toBe("1");
+	expect(readFolded(storage)).toBe(true);
+	writeFolded(storage, false);
+	expect(readFolded(storage)).toBe(false);
+});
 
 test("the snapshot is the baseline and only a strictly newer frame of the same connection replaces it", () => {
 	const status = createWorkStatus();
@@ -85,7 +98,7 @@ test("main stays the publisher, the six slots keep their gateway positions, and 
 	expect(view.slots.map((slot) => slot?.finished ?? null)).toEqual([false, true, null, false, true, null]);
 	expect(view.queued).toBe(3);
 	expect(view.running).toBe(3);
-	expect(view.done).toBe(1);
+	expect(view).not.toHaveProperty("done");
 	expect(view.slots[0]).toMatchObject({ kindLabel: "작업", owner: "두 번째 대화", title: "work 1", when: "1분 전" });
 	expect(view.caption?.key).toBe("work:w1");
 	expect(captionText(view)).toBe("work 1 · 진행 중 · 1분 전");

@@ -291,20 +291,23 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* 작업 상태: the gateway's sessions and works as a small hub diagram, drawn only inside this sidebar region above the
    profile. The drawing keeps one aspect ratio, so state changes never resize the region or shift the page. */
 .head-track { background: none; border: 0; padding: 0; border-radius: 50%; cursor: pointer; }
-.head-track:focus-visible, .ws-back:focus-visible, .work-status:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
-.work-status { --ws-canvas: #1a1b1e; position: relative; flex: 0 1 auto; display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden; padding: 10px 8px 8px; border-top: 1px solid var(--border); outline: none; }
+.head-track:focus-visible, .ws-back:focus-visible, .ws-fold:focus-visible, .work-status:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+.work-status { --ws-canvas: #1a1b1e; position: relative; flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 10px 8px 8px; border-top: 1px solid var(--border); outline: none; }
 .ws-head { display: flex; align-items: center; gap: 6px; padding: 0 2px; min-width: 0; }
 .ws-back { display: none; flex: none; background: none; border: 0; padding: 0; border-radius: 50%; cursor: pointer; }
 .ws-title { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
-.ws-hud { display: flex; gap: 4px; flex: none; }
-.ws-hud-box { position: relative; display: inline-flex; align-items: baseline; gap: 3px; padding: 1px 6px; background: var(--ws-canvas); }
-.ws-hud-box::before, .ws-hud-box::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 1px solid currentColor; opacity: 0.55;
-	clip-path: polygon(0 0, 5px 0, 5px 1px, 1px 1px, 1px 5px, 0 5px, 0 0, 100% 0, 100% 5px, calc(100% - 1px) 5px, calc(100% - 1px) 1px, calc(100% - 5px) 1px, calc(100% - 5px) 0); }
-.ws-hud-box::after { transform: rotate(180deg); }
-.ws-hud-run { color: #4fd18b; }
-.ws-hud-done { color: #a3acff; }
-.ws-hud-num { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 700; }
-.ws-hud-label { font-size: 10px; font-weight: 600; color: var(--muted); }
+/* Hide/show: folding slides the body down behind the profile until only this head is left; the conversation list above
+   takes the freed height. Transitions run only for a click (.ws-animate), so a remembered fold applies without motion. */
+.ws-fold { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px;
+	background: none; color: var(--muted); cursor: pointer; }
+.ws-fold:hover { background: var(--bg-hover); color: var(--text); }
+.ws-fold svg { transition: transform 200ms ease; }
+.work-status.ws-folded .ws-fold svg { transform: rotate(180deg); }
+.ws-body { flex: 0 1 auto; display: flex; flex-direction: column; gap: 6px; min-height: 0; margin-top: 6px; overflow: hidden; height: auto; interpolate-size: allow-keywords; }
+.work-status.ws-folded .ws-body { height: 0; margin-top: 0; visibility: hidden; }
+.work-status.ws-folded .ws-hub-ring { animation: none; }
+.work-status.ws-animate .ws-body { transition: height 220ms ease, margin-top 220ms ease; }
+.work-status.ws-animate.ws-folded .ws-body { transition: height 220ms ease, margin-top 220ms ease, visibility 0s linear 220ms; }
 .ws-graph { flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; background: var(--ws-canvas); border-radius: 6px; padding: 6px 4px; }
 .ws-svg { display: block; width: 100%; height: auto; max-height: 100%; aspect-ratio: 288 / 400; overflow: hidden; }
 .ws-foot { display: flex; align-items: center; gap: 6px; min-width: 0; }
@@ -373,13 +376,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	.ws-hub.ws-live .ws-hub-ring, .ws-pulse .ws-node-frame, .ws-pulse .ws-pub-box { animation: none; }
 	.ws-shots, .ws-transients { display: none; }
 	.ws-hub.ws-receive .ws-hub-core, .ws-hub.ws-hear .ws-hub-core, .ws-hub.ws-pulse .ws-hub-core { animation: none; }
+	.work-status.ws-animate .ws-body, .work-status.ws-animate.ws-folded .ws-body, .ws-fold svg { transition: none; }
 }
 /* Phone widths: the sidebar is hidden, so the head Zig switches the whole screen to this region alone and back. */
 @media (max-width: 640px) {
 	.app.status-open .chat { display: none; }
 	.app.status-open .sidebar { display: flex; }
 	.app.status-open .sidebar-head, .app.status-open .sidebar-section, .app.status-open .sidebar-foot { display: none; }
-	.app.status-open .work-status { flex: 1; max-height: none; border-top: 0; padding: 12px 16px 16px; gap: 10px; }
+	.app.status-open .work-status { flex: 1; max-height: none; border-top: 0; padding: 12px 16px 16px; }
+	.app.status-open .work-status .ws-body { height: auto; margin-top: 10px; gap: 10px; visibility: visible; }
+	.app.status-open .ws-fold { display: none; }
 	.app.status-open .ws-back { display: inline-flex; }
 	.app.status-open .ws-title { font-size: 14px; color: var(--text); }
 	.app.status-open .ws-caption { font-size: 13px; padding: 4px 10px; }
