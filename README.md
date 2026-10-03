@@ -119,6 +119,20 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 
 세션이 작업 중이어도 기다리지 않습니다. 게이트웨이는 다시 뜨면서 같은 OMO 세션에 다시 붙습니다. 유지보수 잠금, 정지 구간 확인, 전후 대조는 필요하지 않습니다. `deploy.sh`는 브리지 코드가 실행 중인 브리지와 다르면 끝에 안내를 출력합니다.
 
+#### 운영 배포의 버전 번호
+
+운영 배포(`main` 머지 뒤 `./deploy.sh`, 또는 폰 APK 설치)마다 새 번호를 붙입니다.
+
+1. 다음 미사용 beta 번호를 정합니다(예: `0.7.0-beta.7`). `git tag -l`, `git ls-remote --tags origin`, `gh release list`에 없는 번호여야 합니다.
+2. 배포할 커밋에서 릴리스 브랜치를 만들고 버전 커밋을 만듭니다. `package.json`의 `version`, `android/app/build.gradle.kts`의 `versionName`(같은 번호)과 `versionCode`(+1)를 바꿉니다. `CHANGELOG.md`의 `## Unreleased` 중 배포 항목을 `## <버전> - <날짜>` 절로 옮기고 사용자 변화, 호환성, 검증 결과, 알려진 문제를 씁니다.
+3. 릴리스 브랜치를 `main`과 `dev`에 머지합니다. `dev`의 미배포 항목은 `## Unreleased`에 남깁니다.
+4. `main`의 릴리스 커밋에 `v<버전>` 태그를 붙입니다.
+5. `./deploy.sh`를 실행하고 `/api/health`와 채팅 `/version`의 버전·빌드 커밋을 확인합니다. APK는 같은 커밋에서 `./android/build.sh apk`로 빌드해 설치합니다.
+6. `main`, `dev`, 태그를 origin에 빨리감기로만 push합니다(강제 push 금지). 같은 SHA의 GitHub Actions CI 결과를 확인합니다. 실패하면 우회하지 않고 원인을 기록합니다.
+7. GitHub Pre-release `v<버전>`을 만들고 `zigmini-debug.apk`를 첨부합니다.
+
+기능 묶음이 끝났을 때 정식 버전(MINOR/PATCH)을 고르는 일은 사용자가 결정합니다. 이미 배정한 번호, 태그, 릴리스는 다시 쓰거나 고치지 않습니다.
+
 #### 브리지 코드
 
 1. 위 1~4를 마칩니다.
@@ -241,6 +255,7 @@ ZGW_URL=http://127.0.0.1:8700 ZGW_VOICE_FILE=/path/to/voice.webm bun test/e2e/sm
 - PATCH는 기존 제공 기능의 버그 수정 릴리스에 사용합니다.
 - 개발 중간 빌드는 대상 기능 버전의 `-beta.N` 번호를 올립니다(예: `0.7.0-beta.1`, `0.7.0-beta.2`). 현재 확인함 작업은 `0.7.0` 묶음으로 이어가며, 이미 공개한 `v0.7.0-beta`와 이전 태그는 재작성하지 않습니다.
 - 버전이 바뀌는 릴리스 커밋에는 `package.json` 변경을 함께 넣고 `v<버전>` 태그를 붙여 push합니다. 커밋 전에 기존 버전·태그와 릴리스 범위를 확인하고 CI 결과를 검증합니다.
+- 운영 배포마다 다음 beta 번호를 붙입니다. 절차는 "업데이트 절차"의 "운영 배포의 버전 번호"에 있습니다.
 
 Android APK를 새로 배포할 때는 해당 빌드의 `versionName`을 릴리스 버전과 맞추고 `versionCode`를 증가시킵니다. 단위 테스트나 화면 검증만으로 앱 버전을 올리지는 않습니다.
 
