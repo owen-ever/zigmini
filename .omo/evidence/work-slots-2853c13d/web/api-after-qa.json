@@ -1,0 +1,18 @@
+{
+  "slots": [
+    "17ddd0f8:running",
+    "ca767009:running",
+    "9751cb3e:running",
+    "6779b463:running",
+    "0e751886:running",
+    "cec5eb2d:running"
+  ],
+  "queued": 0,
+  "rev": 38,
+  "dismissRunning": {
+    "status": 409,
+    "body": {
+      "error": "not_finished"
+    }
+  }
+}

@@ -29,6 +29,10 @@ import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.INBOX_PAGE
 import dev.zigmini.core.InboxState
 import dev.zigmini.core.SubmitVia
+import dev.zigmini.core.WorkStatus
+import dev.zigmini.core.WorkStatusItem
+import dev.zigmini.core.WorkItemKind
+import dev.zigmini.core.WorkItemState
 import dev.zigmini.core.asActionRequest
 import dev.zigmini.core.parseEnvelope
 import kotlinx.coroutines.CompletableDeferred
@@ -60,6 +64,64 @@ import java.util.concurrent.TimeUnit
 @Config(sdk = [35])
 class AppModelTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
+
+    @Test
+    fun dismissAppliesOnlyNewerRepliesAndIgnoresInvalidOrInFlightIds() {
+        val finished = WorkStatusItem(WorkItemKind.Work, "done", "main", "완료 작업", WorkItemState.Completed, "2026-10-03T00:00:00Z")
+        val running = finished.copy(id = "run", state = WorkItemState.Running)
+        val status = WorkStatus(4, listOf(finished, running))
+        val calls = mutableListOf<String>()
+        val gate = CompletableDeferred<WorkStatus>()
+        val model = AppModel(app, AppModelTestHooks(
+            initialState = UiState(workStatus = status),
+            decisions = { _, _ -> DecisionsPage() },
+            answerDecision = { _, _ -> null },
+            dismissWork = { id -> calls.add(id); gate.await() },
+        ))
+        model.dismissWorkSlot("run")
+        model.dismissWorkSlot("missing")
+        assertTrue(calls.isEmpty())
+        model.dismissWorkSlot("done")
+        drainMain()
+        model.dismissWorkSlot("done")
+        assertEquals(listOf("done"), calls)
+        val newer = WorkStatus(5, listOf(running))
+        gate.complete(newer)
+        drainMain()
+        assertEquals(newer, model.ui.value.workStatus)
+
+        for (revision in listOf(3L, 4L)) {
+            val stale = AppModel(app, AppModelTestHooks(
+                initialState = UiState(workStatus = status),
+                decisions = { _, _ -> DecisionsPage() },
+                answerDecision = { _, _ -> null },
+                dismissWork = { WorkStatus(revision, emptyList()) },
+            ))
+            stale.dismissWorkSlot("done")
+            drainMain()
+            assertEquals(status, stale.ui.value.workStatus)
+        }
+    }
+
+    @Test
+    fun dismissFailureKeepsTheSlotAndShowsTheNotice() {
+        val finished = WorkStatusItem(WorkItemKind.Work, "failed", "main", "실패 작업", WorkItemState.Failed, "2026-10-03T00:00:00Z")
+        val status = WorkStatus(4, listOf(finished))
+        var calls = 0
+        val model = AppModel(app, AppModelTestHooks(
+            initialState = UiState(workStatus = status),
+            decisions = { _, _ -> DecisionsPage() },
+            answerDecision = { _, _ -> null },
+            dismissWork = { calls++; throw GatewayException(409, "not_finished") },
+        ))
+        model.dismissWorkSlot("failed")
+        drainMain()
+        assertEquals(status, model.ui.value.workStatus)
+        assertEquals("칸을 비우지 못했습니다. 잠시 후 다시 눌러 주세요.", model.ui.value.notice)
+        model.dismissWorkSlot("failed")
+        drainMain()
+        assertEquals("failure releases the in-flight guard", 2, calls)
+    }
 
     private fun decision(
         id: String,
@@ -697,6 +759,26 @@ class AppModelTest {
     private fun latestPage(vararg events: String) = frame(
         """{"v":1,"id":"p","ts":"2026-10-02T06:00:00.000Z","conv":"main","type":"history","data":{"conv":"main","mode":"latest","hasMore":false,"events":[${events.joinToString(",")}]}}""",
     )
+
+    @Test
+    fun onlyLiveMainUserMessagesIncrementTheSignalNotHistoryOrOtherConversations() {
+        val model = activityModel()
+        val message = storedTurn(1, "message.user")
+        model.handleEnvelope(latestPage(message))
+        assertEquals(0L, model.ui.value.userMessageSignal)
+        model.handleEnvelope(frame(message.replace("\"seq\":1", "\"seq\":2").replace("\"conv\":\"main\"", "\"conv\":\"other\"")))
+        assertEquals(0L, model.ui.value.userMessageSignal)
+        model.handleEnvelope(frame(message.replace("\"seq\":1", "\"seq\":3")))
+        assertEquals(1L, model.ui.value.userMessageSignal)
+        model.handleEnvelope(frame(message.replace("\"seq\":1", "\"seq\":3")))
+        assertEquals("a duplicate socket event is not a new message", 1L, model.ui.value.userMessageSignal)
+        model.handleEnvelope(latestPage(message, storedTurn(4, "message.user")))
+        assertEquals(1L, model.ui.value.userMessageSignal)
+        model.handleEnvelope(frame(message.replace("\"seq\":1", "\"seq\":5")))
+        assertEquals(2L, model.ui.value.userMessageSignal)
+        model.handleEnvelope(frame("""{"type":"state.snapshot","conv":"*","data":{"conversations":[]}}"""))
+        assertEquals(2L, model.ui.value.userMessageSignal)
+    }
 
     @Test
     fun malformedSnapshotDataDoesNotAllowAnUpdateToEstablishTheBaseline() {

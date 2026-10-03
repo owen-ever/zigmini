@@ -117,6 +117,8 @@ data class UiState(
     val workStatus: WorkStatus? = null,
     /** The work status screen is shown in place of the chat (the header's Zig toggles it). */
     val statusOpen: Boolean = false,
+    /** Accepted live main messages only; history and snapshots never increment this signal. */
+    val userMessageSignal: Long = 0,
 )
 
 /**
@@ -134,6 +136,7 @@ internal data class AppModelTestHooks(
     val memo: suspend () -> Memo = { Memo() },
     /** `PUT /api/memo` as the model sends it: the text or the photo list, never both in one request. */
     val saveMemo: suspend (String?, List<String>?) -> Memo = { text, images -> Memo(text = text.orEmpty(), images = images.orEmpty()) },
+    val dismissWork: suspend (String) -> WorkStatus = { error("dismissWork is not used") },
     val upload: suspend (Attachment) -> String = { it.filename },
     /** Replaces the content-resolver decode of a picked memo photo (production reads it off the main thread). */
     val prepare: ((Uri) -> Attachment)? = null,
@@ -168,6 +171,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     private var activitySnapshotSeen = false
     /** Same handshake for the work status list: this connection's snapshot is its baseline for `work.status` revisions. */
     private var workStatusSnapshotSeen = false
+    private val dismissingWork = mutableSetOf<String>()
     val images: ImageLoader = HttpImageLoader(userAgent, saver = { bytes, mime, name -> saveToGallery(app.contentResolver, bytes, mime, name) }) { url ->
         credential?.takeIf { isServerUrl(url, _ui.value.serverUrl) }?.let { "$DEVICE_COOKIE=$it" }
     }
@@ -379,6 +383,9 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                     if (seq <= newest) return
                     newest = seq
                     loaded = loaded + e
+                }
+                if (e.type == "message.user" && e.conv == "main") {
+                    _ui.update { it.copy(userMessageSignal = it.userMessageSignal + 1) }
                 }
                 if (e.type == "error" || e.type == "action.resolved") {
                     e.str("actionId")?.let { id ->
@@ -703,6 +710,26 @@ class AppModel internal constructor(app: Application, private val testHooks: App
 
     private suspend fun saveMemo(text: String?, images: List<String>?): Memo =
         if (testHooks != null) testHooks.saveMemo(text, images) else withContext(Dispatchers.IO) { api.saveMemo(text, memoClientId, images) }
+
+    fun dismissWorkSlot(id: String) {
+        val slot = _ui.value.workStatus?.slots?.filterNotNull()?.firstOrNull { it.id == id } ?: return
+        if (slot.state !in setOf(dev.zigmini.core.WorkItemState.Completed, dev.zigmini.core.WorkItemState.Failed, dev.zigmini.core.WorkItemState.Cancelled)) return
+        if (!dismissingWork.add(id)) return
+        viewModelScope.launch {
+            try {
+                val reply = if (testHooks != null) testHooks.dismissWork(id) else withContext(Dispatchers.IO) { api.dismissWork(id) }
+                _ui.update { current ->
+                    if (current.workStatus != null && reply.rev > current.workStatus.rev) current.copy(workStatus = reply) else current
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _ui.update { it.copy(notice = "칸을 비우지 못했습니다. 잠시 후 다시 눌러 주세요.") }
+            } finally {
+                dismissingWork.remove(id)
+            }
+        }
+    }
 
     fun editMemo(text: String) {
         _ui.update { it.copy(memoText = text) }

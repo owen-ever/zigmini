@@ -929,6 +929,39 @@ test("consumed user completion does not wait for an unrelated notification histo
 	expect(h.mainEvents.filter((event) => event.type === "turn.completed")).toHaveLength(1);
 });
 
+test("Hub does not wake main for work status observations, which count as delivered", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const hub = h.hub!;
+	const { work } = await h.start();
+	await h.router.dispatch(work.id);
+	const before = h.omo.count("send_custom_message");
+
+	h.store.observeWork(work.id, "unknown", "runtime_not_running");
+	h.store.observeWork(work.id, "running", "agent_start");
+	await hub.notifyWorkUpdates("main");
+
+	expect(h.store.listWorkUpdates(work.id).filter((update) => update.kind === "observation").length).toBeGreaterThan(0);
+	expect(h.store.unreportedWorkUpdates("main")).toEqual([]);
+	expect(h.omo.count("send_custom_message")).toBe(before);
+});
+
+test("Hub wakes main for a work report, carrying only the report and not earlier observations", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	h.store.observeWork(work.id, "unknown", "runtime_not_running");
+	const injecting = h.omo.wait("send_custom_message");
+
+	const update = await reportThroughRouter(h, work, command, "report-wakes-main");
+	await injecting;
+
+	const wake = h.omo.calls.filter((call) => call.type === "send_custom_message").at(-1);
+	expect(wake?.params).toMatchObject({ sessionId: "main", customType: "zgw.work_update", triggerTurn: true });
+	expect((wake?.params.details as { update_ids?: string[] }).update_ids).toEqual([update.id]);
+});
+
 test("Hub coalesces report wakes before agent_start, accepts user steer, and publishes atomically through the router", async () => {
 	const h = setup(30_000, true);
 	await h.mainReady;
