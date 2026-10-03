@@ -27,7 +27,7 @@ Discord 봇은 아직 없습니다.
    ```sh
    omo
    ```
-   게이트웨이의 기존 `~/.zigmini-gateway/omo-agent` 설정·인증은 전역 폴더로 복사하지 않습니다. 대화 기록은 기존 `~/.zigmini-gateway/omo-agent/sessions`에 유지합니다. 게이트웨이는 세션을 열 때 `read-only` 프리셋을 직접 지정하므로 전역 권한 기본값과 관계없이 파일 수정과 셸 실행마다 웹 화면에 권한 요청 카드가 뜹니다.
+   게이트웨이의 기존 `~/.zigmini-gateway/omo-agent` 설정·인증은 전역 폴더로 복사하지 않습니다. 대화 기록은 기존 `~/.zigmini-gateway/omo-agent/sessions`에 유지합니다. 게이트웨이는 세션을 열 때 `ZGW_OMO_PERMISSION_PRESET` 프리셋을 직접 지정합니다. 운영 compose는 `full-access`를 쓰므로 도구를 쓸 때 권한 요청 카드가 뜨지 않습니다. OMO 5.1부터 이 프리셋이 실제로 적용되므로, `read-only`로 바꾸면 읽기 외 도구마다 권한 카드가 뜹니다.
 
    웹·앱에서 고른 모델은 게이트웨이 DB에 별도로 저장하고 열린 대화와 이후 생성되는 세션에 적용합니다. 새로고침·재시작·세션 교체 후에도 유지되며, 전역 omo의 기본 모델은 바꾸지 않습니다. 이를 위해 브리지가 `model-control.ts`를 실행 인자로만 로드하고 세션 전용 모델 변경 API를 사용합니다. 전역 확장 설정에는 등록하지 않습니다.
 
@@ -163,7 +163,7 @@ launchctl kickstart gui/$(id -u)/com.zigmini.gateway                            
 | `ZGW_OMO_URL` | ws://127.0.0.1:18990 | omo 브리지 주소 (컨테이너에서는 host.docker.internal) |
 | `ZGW_OMO_AGENT_DIR` | ~/.omo/agent | 브리지가 사용하는 전역 omo 설정·인증 폴더. 별도 테스트 환경에서만 재정의 |
 | `ZGW_OMO_SESSION_DIR` | ~/.zigmini-gateway/omo-agent/sessions | 대화별 omo 세션 파일 경로 (호스트 기준) |
-| `ZGW_OMO_PERMISSION_PRESET` | read-only | 세션을 열 때 쓰는 omo 권한 프리셋 |
+| `ZGW_OMO_PERMISSION_PRESET` | read-only (운영 compose는 full-access) | 세션을 열 때 쓰는 omo 권한 프리셋 |
 | `ZGW_OMO_TOKEN_FILE` | ~/.zigmini-gateway/secrets/omo-ws-token | 브리지 토큰 파일 |
 | `ZGW_OMO_CWD` | $HOME | omo가 작업할 호스트 경로 |
 | `ZGW_STT_PROVIDER` | openai-compatible | STT 제공자 어댑터 |
@@ -225,5 +225,5 @@ Android APK를 새로 배포할 때는 해당 빌드의 `versionName`을 릴리�
 - Docker Desktop에서는 이 Mac의 모든 컨테이너가 `host.docker.internal`로 호스트 루프백 포트에 닿습니다. 브리지 토큰이 유일한 접근 통제이므로 토큰 파일은 0600으로 두고 공유하지 마세요. omo 네이티브 RPC 소켓 자체는 macOS에서 인증이 없으니 브리지만 쓰게 두세요.
 - 게이트웨이 웹 포트는 `127.0.0.1`에만 열려 있습니다. 밖에서 쓰려면 Tailscale Serve 같은 방식으로 여세요.
 - 앱 연결은 기기별 페어링 자격 증명을 사용하며, 권한을 회수하면 해당 API·소켓
-  접근도 차단합니다. 실행 권한은 별도로 OMO의 read-only 프리셋과 명시적 승인
-  수신 계약을 따릅니다.
+  접근도 차단합니다. 실행 권한은 별도로 OMO 세션 권한 프리셋(운영: full-access)을
+  따릅니다. 페어링된 기기는 게이트웨이 주인과 같은 실행 권한을 갖습니다.
