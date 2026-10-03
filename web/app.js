@@ -1991,10 +1991,11 @@ async function fetchDecisions(cursor) {
 	return body;
 }
 
-async function loadDecisionDetail(id, card) {
+/** `refresh`: load the current copy even though one is cached (a mounted card the reset page no longer lists). */
+async function loadDecisionDetail(id, card, { refresh = false } = {}) {
 	const generation = decisionGeneration;
-	if (decisionById(inbox.state, id) || !inbox.online || !beginDetailLoad(inbox.state, id, generation)) return;
-	const retry = () => void loadDecisionDetail(id, card);
+	if ((!refresh && decisionById(inbox.state, id)) || !inbox.online || !beginDetailLoad(inbox.state, id, generation)) return;
+	const retry = () => void loadDecisionDetail(id, card, { refresh });
 	try {
 		const res = await fetch(`/api/decisions/${encodeURIComponent(id)}`, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
 		const body = await res.json().catch(() => null);
@@ -2045,8 +2046,12 @@ async function syncInbox({ reset = false, cursor = null } = {}) {
 				const explicitId = typeof request.decisionId === "string" ? request.decisionId : null;
 				if (explicitId) {
 					const decision = decisionById(inbox.state, explicitId);
-					if (decision) syncCard(decision);
-					else {
+					if (decision) {
+						syncCard(decision);
+						// Unresolved in the cache but not on the fresh page: it may have been answered or expired while no event
+						// could arrive (for example during a disconnect), so the card asks for the current copy.
+						if (isUnresolved(decision) && !inbox.state.items.has(explicitId)) void loadDecisionDetail(explicitId, card, { refresh: true });
+					} else {
 						if (!card.classList.contains("resolved")) setCardState(card, { disabled: true, note: "확인 중…" });
 						void loadDecisionDetail(explicitId, card);
 					}
