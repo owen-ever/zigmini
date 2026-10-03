@@ -16,5 +16,6 @@
   - 조회는 게이트웨이 API(`/api/health` 등)와 게이트웨이 로그(`docker compose logs gateway`)로 합니다.
   - 백업은 게이트웨이를 완전히 멈춘 뒤에 하거나, 게이트웨이 자신의 연결로 합니다. `./deploy.sh`는 게이트웨이를 멈춘 뒤 일회용 컨테이너에서 백업하고 새 컨테이너를 띄웁니다.
   - 격리된 테스트 DB와 다 만들어진 백업 사본(`gateway-data/backups/*.sqlite`)은 이 제한에 해당하지 않습니다.
+- 폰 연결과 APK 설치는 도커 컨테이너가 아니라 맥의 원래 adb(`~/.zigmini-gateway/quarantine/platform-tools/platform-tools/adb`, 키 `~/.android/adbkey`, 폰에는 `redacted`으로 보임)로 합니다. 설치는 `adb install -r`만 쓰고, 앱 제거·앱 게이트웨이 주소 변경·`adb reverse`는 하지 않습니다. 절차는 `android/README.md`의 "무선 디버깅으로 업데이트 (맥의 adb)"를 따릅니다.
 - 미해결 과제는 `docs/open-issues.md`에 있습니다. main 모델을 Opus 등 `anthropic-subscription`으로 바꾸거나 OMO를 재시작·교체하기 전에 확인하세요.
 - 배경 설계와 이전 작업 기록: 게이트웨이 설계는 `docs/design-v0.md`에 있습니다. 그 바탕이 된 JARVIS 통신 구조 리서치는 `.omo/ulw-research/20260925-152742/`에 있고, 결론은 `SYNTHESIS.md`, 보고서는 `report.html`입니다. 리서치 목표와 진행 기록은 `.omo/ulw-loop/`, 하위 작업 지시와 결과는 `.omo/senpi-task/tasks/`에 있습니다. `.omo`에서 커밋할 것과 뺄 것은 `.gitignore`에 정해 두었습니다.
