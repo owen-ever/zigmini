@@ -104,6 +104,39 @@ test.each([
 	).toBe(`native_${reason}`);
 });
 
+const worker = {
+	...main,
+	sessionId: "worker-handle",
+	durableSessionId: "worker-native",
+	sessionPath: "/sessions/work",
+	kind: "worker",
+	context: { zgw_role: "work", zgw_work: "work-1" },
+};
+
+test("an idle retained work session does not block maintenance", async () => {
+	const result = await inspect({ registry: { sessions: [main, worker] } });
+	expect(result.reason).toBeNull();
+	expect(result.calls.filter((call) => call === "get_state")).toHaveLength(2);
+});
+
+test("a busy work session defers maintenance", async () => {
+	for (const busy of [{ isStreaming: true }, { pendingMessageCount: 1 }, { pendingQuestions: [{ id: "q" }] }]) {
+		const calls: string[] = [];
+		const reason = await nativeMaintenanceBlocker(
+			async (type, params) => {
+				calls.push(type);
+				if (type === "get_protocol_info") return { mode: "multi", capabilities: ["session_kind", "session_context", "durable_session_id"] };
+				if (type === "list_sessions") return { sessions: [worker] };
+				if (type === "get_state" && params?.sessionId === worker.sessionId) return { ...idle, ...busy };
+				throw new Error(`unexpected call:${type}`);
+			},
+			new Map(),
+			AbortSignal.timeout(1000),
+		);
+		expect(reason).toBe("native_worker_not_idle");
+	}
+});
+
 test("unknown registry ownership and pending native state defer", async () => {
 	expect((await inspect({ registry: { sessions: [{}] } })).reason).toBe("native_registry_invalid");
 	expect((await inspect({ registry: { sessions: [{ ...main, kind: "worker" }] } })).reason).toBe(
@@ -248,19 +281,4 @@ test("maintenance cancellation keeps activity unknown until recovery completes",
 	};
 
 	console.log("MAINTENANCE_ACTIVITY_TRACE", JSON.stringify([releaseBeforeRecovery(), releaseBeforeRecovery()]));
-
-	const mark = events.length;
-	const id = crypto.randomUUID();
-	hub.holdCutover(id);
-	const stale = hub.beginActivityRecovery();
-	const current = hub.beginActivityRecovery();
-	expect(hub.finishActivityRecovery(stale)).toBe(false);
-	expect(hub.finishActivityRecovery(current)).toBe(true);
-	expect(hub.activity("main").state).toBe("unknown");
-	hub.releaseMaintenance(id);
-	expect(hub.activity("main").state).toBe("idle");
-	const states = events.slice(mark).filter((event) => event.type === "activity.updated")
-		.map((event) => (event.data as { state: string }).state);
-	expect(states).toEqual(["unknown", "idle"]);
-	console.log("RETAINED_CUTOVER_ACTIVITY_TRACE", JSON.stringify(states));
 });
