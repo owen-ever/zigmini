@@ -36,6 +36,7 @@ import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
 import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { MaintenanceController } from "./maintenance.ts";
+import { createVersionReport, LatestOmoLookup } from "./version.ts";
 
 const config = loadConfig();
 const store = new Store(config.dataDir);
@@ -67,6 +68,12 @@ const hub = new Hub(
 		transcript,
 		media: { dir: config.mediaDir, hostDir: config.mediaHostDir ?? undefined },
 		rotation: { maxAgeMs: config.sessionMaxAgeMs, idleMs: config.sessionIdleMs },
+		versionReport: createVersionReport({
+			omoStatus: () => omo.currentStatus,
+			protocolInfo: () => omo.protocolInfo,
+			latest: new LatestOmoLookup(),
+			build: process.env.ZGW_BUILD_SHA,
+		}),
 	},
 	(e) => publish(e),
 );
