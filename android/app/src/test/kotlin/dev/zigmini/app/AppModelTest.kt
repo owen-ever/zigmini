@@ -729,6 +729,45 @@ class AppModelTest {
         )
     }
 
+    /** A card answered elsewhere while this client was disconnected shows that answer after the reconnect, not its old controls. */
+    @Test
+    fun reconnectRefreshesAMountedDecisionAnsweredElsewhereWhileDisconnected() {
+        val shown = decision("d-away", 1)
+        val card = shown.asActionRequest().copy(decisionId = shown.id)
+        val action = actionEnvelope(card)
+        val chat = ChatState(omo = "ready").withHistory(listOf(action))
+        val delivered = shown.copy(revision = 2, status = "delivered", allowedActions = emptyList())
+        var current = shown
+        val model = AppModel(
+            app,
+            AppModelTestHooks(
+                initialState = initialState(
+                    chat,
+                    InboxState().withPage(DecisionsPage(listOf(shown), DecisionCounters(pending = 1)), reset = true),
+                ),
+                initialHistory = listOf(action),
+                sendFrame = { error("a modern decision card must not use input.action") },
+                decisions = { _, _ ->
+                    if (current.unresolved) DecisionsPage(listOf(current), DecisionCounters(pending = 1)) else DecisionsPage(counters = DecisionCounters())
+                },
+                decision = { current },
+                answerDecision = { _, _ -> error("this test sends no answer") },
+            ),
+        )
+        drainMain()
+        assertEquals(CardGate.Open, model.ui.value.inbox.cardGate(card))
+
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        current = delivered
+        model.onSocketState(GatewaySocket.State.OPEN)
+        drainMain()
+        drainMain()
+
+        assertFalse(shown.id in model.ui.value.inbox.items)
+        assertEquals(delivered, model.ui.value.inbox.details[shown.id])
+        assertEquals(CardGate.Elsewhere(DecisionKind.Terminal), model.ui.value.inbox.cardGate(card))
+    }
+
     @Test
     fun detailFailureConflictAndDiscardedGenerationNeverReopenTerminalDecision() {
         val shown = decision("d-fail", 2)

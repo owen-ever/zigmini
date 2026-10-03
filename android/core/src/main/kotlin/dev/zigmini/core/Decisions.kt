@@ -462,10 +462,19 @@ data class InboxState(
         )
     }
 
-    fun startDetail(id: String): InboxState? {
-        if (decision(id) != null || id in loadingDetails || id in detailFailures) return null
+    /** [refresh]: load the current copy even though one is cached (see [staleMountedDetails]). */
+    fun startDetail(id: String, refresh: Boolean = false): InboxState? {
+        if ((!refresh && decision(id) != null) || id in loadingDetails || id in detailFailures) return null
         return copy(loadingDetails = loadingDetails + id)
     }
+
+    /**
+     * Mounted decisions whose cached copy is still unresolved although the first page just loaded does not list them: they
+     * may have changed while no event could arrive (answered on another device during a disconnect, or expired), so their
+     * cards need the current copy.
+     */
+    fun staleMountedDetails(): List<String> =
+        mountedDecisionIds.filter { id -> id !in items && decision(id)?.unresolved == true }
 
     fun failDetail(id: String): InboxState =
         copy(loadingDetails = loadingDetails - id, detailFailures = detailFailures + id)

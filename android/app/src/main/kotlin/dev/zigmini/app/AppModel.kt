@@ -560,6 +560,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                     val inbox = it.inbox.withPage(page, reset).bindDisplayedCards(it.chat.actionRequests())
                     it.copy(inbox = inbox, inboxLoading = false)
                 }
+                if (reset) _ui.value.inbox.staleMountedDetails().forEach { loadDecisionDetail(it, refresh = true) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -611,9 +612,9 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         _ui.value.inbox.mountedDecisionIds.forEach(::loadDecisionDetail)
     }
 
-    private fun loadDecisionDetail(id: String) {
+    private fun loadDecisionDetail(id: String, refresh: Boolean = false) {
         if (_ui.value.connection != GatewaySocket.State.OPEN) return
-        val started = _ui.value.inbox.startDetail(id) ?: return
+        val started = _ui.value.inbox.startDetail(id, refresh) ?: return
         val generation = connectionGeneration
         val server = _ui.value.serverUrl
         _ui.update { it.copy(inbox = started) }
