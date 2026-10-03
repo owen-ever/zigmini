@@ -1,0 +1,31 @@
+$ tsc --noEmit
+bun test v1.4.2 (744846f84)
+
+test/unit/native-lifecycle.test.ts:
+(pass) native parking is recorded before dispatch without extra RPC or payload leakage [2.05ms]
+(pass) a new connection cannot reuse the previous native source identity [0.02ms]
+(pass) incomplete source or requester continuity loss cannot claim observation readiness [0.03ms]
+
+test/unit/recovery-receipt.test.ts:
+(pass) identified handshake and open ACK emit content-safe receipts without changing wire values [1.03ms]
+(pass) anonymous handshake and open ACK remain explicit invalid evidence [0.76ms]
+(pass) missing returned open identity is invalid without changing the legacy response [0.79ms]
+(pass) wrong, duplicate, and unmatched open ACKs are invalid without changing resolution [0.93ms]
+(pass) ambiguous ACK with missing command cannot become accepted evidence [0.87ms]
+(pass) ambiguous ACK with non-boolean success cannot become accepted evidence [0.73ms]
+(pass) failed open emits only a fixed reason and error hash while preserving rejection [0.74ms]
+(pass) malformed wire error cannot prevent the original command rejection [0.93ms]
+(pass) wire id or type overrides emit ambiguity and preserve the existing command spread [0.74ms]
+(pass) disconnect with an outstanding open never fabricates acknowledgement [0.94ms]
+(pass) an ACK from a replaced connection is explicit stale evidence [1.19ms]
+
+test/unit/recovery-receipt-log.test.ts:
+(pass) missing, null, and hashed previous failure remain distinct identity evidence [0.05ms]
+(pass) receipt sink failure is isolated from the observed operation [0.08ms]
+(pass) an invalid unmatched response id is not invented as open evidence [0.02ms]
+
+ 17 pass
+ 0 fail
+ 66 expect() calls
+Ran 17 tests across 3 files. [21.00ms]
+RECEIPT_TARGETED3_EXIT=0

@@ -1,0 +1,21 @@
+bun test v1.4.2 (744846f84)
+
+test/runtime/recovery-receipts.test.ts:
+201 | 				await within(Promise.all([...rpcLinks].map((link) => {
+202 | 					link.upstream?.close();
+203 | 					return link.closed.promise;
+204 | 				})), "inbox RPC observer connections close", 10_000);
+205 | 			} catch (error) { errors.push(error); }
+206 | 			for (const waiter of [...rpcWaiters]) waiter.reject(new Error("inbox_fixture_stopped"));
+                                                                 ^
+error: inbox_fixture_stopped
+      at <anonymous> (/Users/janos/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/fixtures/inbox-server.ts:206:60)
+      at async cleanupInbox (/Users/janos/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/fixtures/inbox-server.ts:116:21)
+      at async <anonymous> (/Users/janos/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/runtime/recovery-receipts.test.ts:198:19)
+(fail) first receipt deployment preserves a legacy requester and delivers one private effect [6568.79ms]
+
+ 0 pass
+ 1 fail
+ 74 expect() calls
+Ran 1 test across 1 file. [6.58s]
+FIRST_DEPLOYMENT_GREEN1_EXIT=1

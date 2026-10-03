@@ -1,0 +1,11 @@
+bun test v1.4.2 (744846f84)
+
+test/runtime/recovery-receipts.test.ts:
+RECOVERY_FIRST_DEPLOYMENT_PASS {"backup":{"stoppedAt":1791018311638,"completedAt":1791018311639,"oldGatewayPid":54440,"path":"/private/tmp/zgw-inbox-server-wxsDAH/data/recovery-cold.sqlite","sha256":"12eabc63ec7c38f4eef248d55680c99d72b135b6b4664854180c1ea535d54e96","requesterSha256":"2f929c4562a8275a80dbc931b19bba1aa16dabe019486192e84b9203d3bad849"},"identity":{"protocol":{"protocolVersion":1,"serverVersion":"2026.9.27","capabilities":["multi_session","auto_title_sessions","media_placeholders","retain_on_disconnect","session_context","session_kind","auto_title_per_session","durable_session_id","generation_handoff"],"mode":"multi","instanceId":"a236904e-893e-4891-af56-720fc5979457","generation":0,"engineVersion":"2026.9.27","engineOrdinal":[2026,9,27,0,0],"launch_profile":{"profile_id":"b27d28626b6e2485425811cd6f90201ff293968ac59baf45b6eacc163a2626f3","core":{"extensions":["/Users/janos/Developer/zigmini-gateway-artifacts/gpt-account-01543a8c/omo-5.0.1-task7-shared-auth/node_modules/omo-ai/plugin","/Users/janos/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/model-control.ts","/Users/janos/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/task-control.ts"],"multi_session":true,"session_runtime":"in-process"}}},"pair":{"bridge":54426,"native":54427,"bridgeIdentity":"54426 54422 Sat Oct  3 18:05:05 2026     bun /Users/janos/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/bridge.ts","nativeIdentity":"54427 54426 Sat Oct  3 18:05:05 2026     OmO"}},"decisionId":"5a613c95-3ed8-4b82-b2c3-defdf9392486"}
+(pass) first receipt deployment preserves a legacy requester and delivers one private effect [7384.86ms]
+
+ 1 pass
+ 0 fail
+ 79 expect() calls
+Ran 1 test across 1 file. [7.40s]
+FIRST_DEPLOYMENT_GREEN2_EXIT=0

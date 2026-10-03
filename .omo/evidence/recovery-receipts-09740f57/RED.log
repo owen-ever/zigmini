@@ -1,0 +1,13 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/recovery-receipt.test.ts:
+78 | type ProcessMonitor = { readonly ready: Promise<void>; readonly drained: Promise<void> };
+79 | 
+80 | export async function within<T>(promise: Promise<T>, label: string, timeoutMs: number): Promise<T> {
+81 | 	let timer: ReturnType<typeof setTimeout> | undefined;
+82 | 	const timeout = new Promise<never>((_, reject) => {
+83 | 		timer = setTimeout(() => reject(new Error(`${label} did not complete within ${timeoutMs}ms`)), timeoutMs);
+                                           ^
+error: recovery receipt did not complete within 2000ms
+      at <anonymous> (/Users/janos/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/contract/harness.ts:83:39)
+(fail) identified handshake and o…

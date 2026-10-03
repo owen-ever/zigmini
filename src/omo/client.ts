@@ -1,4 +1,6 @@
 import { NativeLifecycleLog, type NativeLifecycleRecord } from "./lifecycle.ts";
+import { RecoveryReceiptLog } from "./recovery-receipt.ts";
+import type { RecoveryOpenContext, RecoveryReceiptRecord } from "./recovery-receipt-types.ts";
 
 export type OmoStatus = "connecting" | "ready" | "disconnected";
 
@@ -22,6 +24,8 @@ export interface OmoClientHandlers {
 	onStatus(status: OmoStatus, detail?: string): void;
 	/** Operational receipt log, separate from session/UI event delivery. */
 	onLifecycle?(record: NativeLifecycleRecord): void;
+	/** Content-safe recovery receipts, separate from native lifecycle evidence. */
+	onRecoveryReceipt?(record: RecoveryReceiptRecord): void;
 }
 
 export class OmoCommandError extends Error {
@@ -33,7 +37,12 @@ export class OmoCommandError extends Error {
 	}
 }
 
-type Pending = { command: string; resolve: (data: unknown) => void; reject: (error: Error) => void };
+type Pending = {
+	command: string;
+	resolve: (data: unknown) => void;
+	reject: (error: Error) => void;
+	recoveryOpen?: RecoveryOpenContext;
+};
 
 /** A link that stayed ready this long reconnects quickly again; one dropped sooner keeps backing off. */
 const STABLE_READY_MS = 10_000;
@@ -49,6 +58,7 @@ export class OmoClient {
 	private readyAt: number | null = null;
 	private retryTimer: ReturnType<typeof setTimeout> | undefined;
 	private readonly lifecycle: NativeLifecycleLog | undefined;
+	private readonly recovery: RecoveryReceiptLog | undefined;
 
 	constructor(
 		private readonly url: string,
@@ -58,6 +68,9 @@ export class OmoClient {
 		private readonly connectionId?: string,
 	) {
 		if (handlers.onLifecycle) this.lifecycle = new NativeLifecycleLog(handlers.onLifecycle);
+		if (handlers.onRecoveryReceipt) {
+			this.recovery = new RecoveryReceiptLog(connectionId, handlers.onRecoveryReceipt);
+		}
 	}
 
 	get currentStatus(): OmoStatus {
@@ -79,9 +92,16 @@ export class OmoClient {
 		const ws = this.ws;
 		if (!ws || ws.readyState !== WebSocket.OPEN) return Promise.reject(new Error("omo_not_connected"));
 		const id = `g${this.instanceId}:${this.nextId++}`;
+		const wire = { id, type, ...params };
 		return new Promise<T>((resolve, reject) => {
-			this.pending.set(id, { command: type, resolve: resolve as (d: unknown) => void, reject });
-			ws.send(JSON.stringify({ id, type, ...params }));
+			const recoveryOpen = this.recovery?.openRequested(type, id, wire);
+			this.pending.set(id, {
+				command: type,
+				resolve: resolve as (d: unknown) => void,
+				reject,
+				...(recoveryOpen ? { recoveryOpen } : {}),
+			});
+			ws.send(JSON.stringify(wire));
 		});
 	}
 
@@ -102,6 +122,7 @@ export class OmoClient {
 
 	private connect(): void {
 		this.setStatus("connecting");
+		this.recovery?.connecting();
 		if (this.stopped) return;
 		const ws = new WebSocket(this.url, { headers: {
 			Authorization: `Bearer ${this.token}`,
@@ -110,9 +131,10 @@ export class OmoClient {
 		this.ws = ws;
 		ws.onopen = () => {
 			let continuityLoss: string | undefined;
-			(this.connectionId ? this.command<{ epoch?: string; previousFailure: string | null }>("zgw_transport_info") : Promise.resolve({ epoch: undefined, previousFailure: null }))
+			(this.connectionId ? this.command<{ epoch?: unknown; previousFailure?: unknown }>("zgw_transport_info") : Promise.resolve({ epoch: undefined, previousFailure: null }))
 				.then((transport) => {
 					if (this.ws === ws) this.lifecycle?.transport(transport);
+					if (this.ws === ws) this.recovery?.transport(transport);
 					if (transport.previousFailure) continuityLoss = `requester_continuity_lost:${transport.previousFailure}`;
 					return this.command("get_protocol_info");
 				})
@@ -120,6 +142,7 @@ export class OmoClient {
 					const mode = (info as { mode?: string }).mode;
 					if (mode !== "multi") throw new Error(`omo host is not multi-session (mode=${mode})`);
 					if (this.ws === ws) this.lifecycle?.protocol(info);
+					if (this.ws === ws) this.recovery?.protocol(info);
 					// "question": ask_user_question arrives as one broadcast `question` request that omo replays to
 					// connections attaching later, instead of per-connection select/input dialogs lost on reconnect.
 					return this.command("set_client_info", { width: 100, capabilities: ["question", "extension_events"] });
@@ -127,17 +150,22 @@ export class OmoClient {
 				.then(() => {
 					if (this.ws !== ws || this.stopped) return;
 					this.readyAt = Date.now();
+					this.recovery?.handshake();
 					this.setStatus("ready", continuityLoss);
 				})
 				.catch((error: Error) => {
+					if (this.ws === ws) this.recovery?.handshakeFailed(error);
 					this.setStatus("disconnected", error.message);
 					ws.close();
 				});
 		};
-		ws.onmessage = (event) => { if (this.ws === ws) this.handleLine(String(event.data)); };
+		ws.onmessage = (event) => this.handleLine(String(event.data), this.ws !== ws);
 		ws.onclose = (event) => {
 			if (this.ws !== ws) return;
-			for (const [, p] of this.pending) p.reject(new Error("omo_disconnected"));
+			for (const [, p] of this.pending) {
+				if (p.recoveryOpen) this.recovery?.openDisconnected(p.recoveryOpen);
+				p.reject(new Error("omo_disconnected"));
+			}
 			this.pending.clear();
 			this.ws = null;
 			this.setStatus("disconnected", event.reason || undefined);
@@ -151,22 +179,33 @@ export class OmoClient {
 		ws.onerror = () => ws.close();
 	}
 
-	private handleLine(line: string): void {
+	private handleLine(line: string, stale = false): void {
 		let record: OmoEvent | OmoResponse;
 		try {
 			record = JSON.parse(line);
 		} catch {
 			return;
 		}
+		if (stale && (typeof record !== "object" || record === null)) return;
 		if (record.type === "response") {
 			const response = record as OmoResponse;
+			if (stale) {
+				this.recovery?.unmatchedOpenResponse(response, true);
+				return;
+			}
 			const p = this.pending.get(response.id);
-			if (!p) return;
+			if (!p) {
+				this.recovery?.unmatchedOpenResponse(response, false);
+				return;
+			}
 			this.pending.delete(response.id);
+			this.recovery?.handshakeResponse(p.command, response);
+			if (p.recoveryOpen) this.recovery?.openResponse(p.recoveryOpen, response);
 			if (response.success) p.resolve(response.data);
 			else p.reject(new OmoCommandError(p.command, response.error ?? "unknown_error"));
 			return;
 		}
+		if (stale) return;
 		this.lifecycle?.received(record as OmoEvent);
 		this.handlers.onEvent(record as OmoEvent);
 	}

@@ -84,6 +84,7 @@ export interface InboxServer {
 	readonly rpcEvents: readonly OmoEvent[];
 	readonly rpcCommands: readonly OmoEvent[];
 	readonly mainSessionId: string | null;
+	readonly gatewayPid: number | null;
 	waitRpc(label: string, predicate: (event: OmoEvent) => boolean, after?: number, timeoutMs?: number): Promise<OmoEvent>;
 	pair(): Promise<InboxDevice>;
 	restart(whileStopped?: () => Promise<void>): Promise<void>;
@@ -126,6 +127,8 @@ export async function startInboxServer(options: {
 	modelFixture?: string;
 	extensions?: readonly string[];
 	approvalTimeoutMs?: number;
+	/** Select a test gateway generation without replacing its native host or data. */
+	gatewayEntry?: () => string;
 	/** Raw process stdout only, never the fixture's owning RPC proxy. */
 	gatewayLog?: { write(text: string): void; end(): void };
 	/** Test-owned resources or historical DB fixtures, before the gateway opens them. */
@@ -292,7 +295,7 @@ export async function startInboxServer(options: {
 		});
 		const observedOmoUrl = `ws://127.0.0.1:${rpcObserver.port}`;
 		const startGateway = async () => {
-			gateway = Bun.spawn(["bun", join(ROOT, "src/main.ts")], {
+			gateway = Bun.spawn(["bun", options.gatewayEntry?.() ?? join(ROOT, "src/main.ts")], {
 				cwd: ROOT, stdin: "ignore", stdout: "pipe", stderr: "pipe",
 				env: {
 					...isolatedBridgeEnvironment(process.env),
@@ -335,6 +338,7 @@ export async function startInboxServer(options: {
 		return {
 			webUrl, appUrl, dataDir, mainPath, ids, harness: active,
 			rpcEvents, waitRpc,
+			get gatewayPid() { return gateway?.pid ?? null; },
 			get rpcCommands() { return wire.filter((event) => event.direction === "gateway-to-native").map((event) => event.frame); },
 			get mainSessionId() { return mainSessionId; },
 			async pair() {
