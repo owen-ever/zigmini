@@ -497,3 +497,107 @@ test("normal HTTP list reconciliation backfills an existing pair only after curr
 	expect(h.mainInputs).toEqual([]);
 	expect(h.workDispatches).toEqual([]);
 });
+
+// ---- deleting from the confirmation inbox ----
+
+function dismissRequest(id: string, body: unknown) {
+	return new Request(`http://fixture/api/decisions/${id}/dismiss`, { method: "POST", body: JSON.stringify(body) });
+}
+
+function resolutions(store: Store, actionId: string) {
+	return store.eventsAfter("main", 0).filter((event) => event.type === "action.resolved" &&
+		(event.data as { actionId?: string }).actionId === actionId).map((event) => event.data);
+}
+
+test("deleting an answered item hides it from the inbox and keeps its record and answer", async () => {
+	const h = setup();
+	const decision = h.decision({ legacyActionId: "answered-card" });
+	h.state.live = false;
+	const answered = h.service.answer(decision.id, answer(decision));
+	expect(answered).toMatchObject({ status: "needs_review", answer: { value: "A" } });
+	const response = await h.service.handleHttp(dismissRequest(decision.id, { expectedRevision: answered.revision }));
+	expect(response.status).toBe(200);
+	expect(await response.json()).toMatchObject({ status: "closed", reason: "user_dismissed", answer: { value: "A" } });
+	expect(h.service.list().decisions.map((d) => d.id)).not.toContain(decision.id);
+	expect(h.store.getDecision(decision.id)).toMatchObject({ submissionId: answered.submissionId, answer: { value: "A" } });
+	expect(h.sent).toEqual([]);
+	expect(h.mainInputs).toEqual([]);
+	expect(resolutions(h.store, "answered-card").at(-1)).toMatchObject({
+		by: "user", receiptConfirmed: false, answer: { kind: "value", value: "A", reason: "확인함에서 삭제했습니다" },
+	});
+	expect(h.store.eventsAfter("main", 0).some((event) => event.type === "decision.dismissed" &&
+		(event.data as { decisionId: string; mode: string }).decisionId === decision.id && (event.data as { mode: string }).mode === "hide")).toBe(true);
+});
+
+test("deleting a live waiting question sends the native cancel, leaves the inbox and rejects later answers", async () => {
+	const h = setup();
+	const decision = h.decision({
+		legacyActionId: "live-card", method: "question", required: true,
+		payload: { questions: [{ id: "one", question: "First", options: [{ label: "A" }] }] },
+	});
+	expect(h.service.list().counters).toMatchObject({ pending: 1, required: 1 });
+	const response = await h.service.handleHttp(dismissRequest(decision.id, { expectedRevision: decision.revision }));
+	expect(response.status).toBe(200);
+	expect(await response.json()).toMatchObject({ status: "closed", reason: "user_cancelled", answerRoute: "live_response", allowedActions: [] });
+	expect(h.sent.map((d) => [d.id, d.answer])).toEqual([[decision.id, { cancelled: true }]]);
+	expect(h.service.list()).toMatchObject({ decisions: [], counters: { pending: 0, unresolved: 0, required: 0 } });
+	expect(h.updates.at(-1)?.decision).toMatchObject({ id: decision.id, status: "closed" });
+	expect(resolutions(h.store, "live-card").at(-1)).toMatchObject({
+		by: "user", answer: { kind: "cancel", reason: "확인함에서 삭제해 질문을 취소했습니다" },
+	});
+	const late = await h.service.handleHttp(new Request(`http://fixture/api/decisions/${decision.id}/answer`, {
+		method: "POST", body: JSON.stringify(answer(h.store.getDecision(decision.id)!, "answer", { answers: { one: { selected: ["A"] } } })),
+	}));
+	expect(late.status).toBe(409);
+	expect(await late.json()).toMatchObject({ error: "decision_conflict", decision: { status: "closed" } });
+	expect(h.service.answerAction({ actionId: "live-card", answers: { one: { selected: ["A"] } } }, "main")).toBe(false);
+	expect(h.sent).toHaveLength(1);
+});
+
+test("deleting a waiting work question queues a cancel to that work and clears its required count", () => {
+	const h = setup();
+	const { work } = h.store.createWork({ ownerConv: "main", title: "Inbox delete", goal: "Ask the user", cwd: "/work",
+		sessionPath: `/sessions/${crypto.randomUUID()}.jsonl`, requestKey: crypto.randomUUID(),
+		sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "Ask" } });
+	const decision = h.decision({
+		workId: work.id, scope: `work:${work.id}`, sourceSessionPath: work.sessionPath, sourceCommandSeq: work.latestCommandSeq,
+		bindingState: "closed", required: true, method: "confirm", payload: { title: "Ship it?" },
+	});
+	expect(h.service.get(decision.id).allowedActions).toContain("resume");
+	const result = h.service.dismiss(decision.id, { expectedRevision: decision.revision });
+	expect(result).toMatchObject({ status: "closed", reason: "user_cancelled", answerRoute: "follow_up_command" });
+	const command = h.store.listWorkCommands(work.id).at(-1)!;
+	expect(command).toMatchObject({ id: result.commandId, kind: "instruct", requestKey: `decision-cancel:${decision.id}` });
+	expect(command.payload).toMatchObject({ decision_id: decision.id, decision_operation: "cancel", question: { title: "Ship it?" } });
+	expect(h.workDispatches).toEqual([work.id]);
+	expect(h.sent).toEqual([]);
+	expect(h.store.decisionCounters()).toMatchObject({ unresolved: 0, required: 0 });
+});
+
+test("deleting an expired main question tells main through a decision command input", () => {
+	const h = setup();
+	const decision = h.decision({ bindingState: "expired" });
+	const result = h.service.dismiss(decision.id, { expectedRevision: decision.revision });
+	expect(result).toMatchObject({ status: "closed", reason: "user_cancelled", answerRoute: "follow_up_command" });
+	expect(h.mainInputs).toHaveLength(1);
+	const input = h.mainInputs[0]!;
+	expect(input.data).toMatchObject({ decision_id: decision.id, decision_operation: "cancel" });
+	expect((input.data as { text: string }).text).toStartWith("ZGW_DECISION_COMMAND ");
+	expect(h.sent).toEqual([]);
+});
+
+test("an answer in transit, a stale revision or a malformed request cannot delete an item", async () => {
+	const h = setup();
+	const decision = h.decision();
+	const submitted = h.service.answer(decision.id, answer(decision));
+	expect(submitted.status).toBe("submitted");
+	const transit = await h.service.handleHttp(dismissRequest(decision.id, { expectedRevision: submitted.revision }));
+	expect(transit.status).toBe(409);
+	const other = h.decision();
+	const stale = await h.service.handleHttp(dismissRequest(other.id, { expectedRevision: other.revision + 1 }));
+	expect(stale.status).toBe(409);
+	expect((await h.service.handleHttp(dismissRequest(other.id, { expectedRevision: other.revision, extra: true }))).status).toBe(400);
+	expect((await h.service.handleHttp(dismissRequest("missing", { expectedRevision: 1 }))).status).toBe(404);
+	expect(h.service.get(other.id).status).toBe("pending");
+	expect(h.sent).toHaveLength(1);
+});
