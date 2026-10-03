@@ -196,10 +196,8 @@ bun run test:all           # 타입 검사 + 단위 + 계약
 
 omo나 senpi를 올린 뒤에는 `versions` 테스트가 먼저 실패합니다. `bun run test:contract`의 나머지가 모두 통과하면 `test/contract/compat.json`의 버전을 같은 커밋에서 갱신하세요. CI(`.github/workflows/ci.yml`)는 `compat.json`의 omo 버전을 설치해 같은 테스트를 돌립니다.
 
-전체 작업·확인함의 native 수신 계약은 별도 승인된 Task7 격리 후보에서도
-검증합니다. 재현 패치, 정확한 파일 해시와 명령은 `test/runtime/README.md`에
-있습니다. 이 후보는 검증 산출물이지 운영 pin 변경 승인이 아닙니다. 확인함의
-운영 배포와 실제 기기 설치는 구현·APK 검증과 별도로 진행합니다.
+작업·확인함의 native 수신 계약은 `test/runtime`의 런타임 테스트가 운영 OMO 빌드
+(`omo/current`)로 확인합니다. 실행 명령과 2026-10-04 결과는 `test/runtime/README.md`에 있습니다.
 
 끝에서 끝 확인 (가짜 모델로 승인과 음성까지):
 ```sh
