@@ -1,0 +1,343 @@
+{
+  "schemaVersion": 1,
+  "collector": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/collect-attempt-2.py",
+  "commandExecutedByCollector": false,
+  "historicalRunnerUsed": false,
+  "source": {
+    "baseCommit": "97e8b4bc5a9f2fa99091944b373ce67de6c5c3df",
+    "baseTree": "1a1dabab759abe66821cfc68a40d4408d8f59032",
+    "dirtyDiffPath": "android/app/src/test/kotlin/dev/zigmini/app/ScreensTest.kt",
+    "dirtyDiffSha256": "003baac1bed274a5b97bbcbe559cc9a86aa3be0f5fafc9d5c827aa035d069b22",
+    "inputs": {
+      "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt": {
+        "bytes": 84725,
+        "sha256": "9fade9507530d078146c780d386198df9f3b7684ab0df1dce7607ced8948642e"
+      },
+      "android/app/src/test/kotlin/dev/zigmini/app/ScreensTest.kt": {
+        "bytes": 128488,
+        "sha256": "092ccb08043d47c3c838b8dd15719eec57ae97c3fc7c7aa847de5645da0d769a"
+      },
+      "android/app/src/main/kotlin/dev/zigmini/app/MainActivity.kt": {
+        "bytes": 4912,
+        "sha256": "1d9bedae942f4bde2d2177fed7d52525e13e66d3b5d4d5f2027ba82c1f589e0c"
+      },
+      "android/app/src/test/kotlin/dev/zigmini/app/MainActivityTest.kt": {
+        "bytes": 7006,
+        "sha256": "856bb6012eb4e3ef14d71dbfd443f93e223d5e8cb26838783df56b77d337d1bf"
+      },
+      "android/build.sh": {
+        "bytes": 4763,
+        "sha256": "afbbc57f50587919c4e8487e048e12c2fccaa7987438dc3da04a0b3e89f23e8f"
+      },
+      "android/app/build.gradle.kts": {
+        "bytes": 1840,
+        "sha256": "d8afb30d207fbc603c7dc7e763937948adfca7591421011d407420221c376890"
+      }
+    }
+  },
+  "artifacts": {
+    "pngCount": 51,
+    "pngs": [
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/busy-worker-720x900-checking.png",
+        "bytes": 129327,
+        "sha256": "f4f6a298d90f5e7030c55e9ff39b44b01f0227c813bf4720fa82e5edc472ee00"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/busy-worker-720x900.png",
+        "bytes": 126632,
+        "sha256": "f579fc988addd66b0b4ab35f453cfb8a3b9b1c0d0d45d727d5846c8e5db087a4"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/busy-worker-keyboard-checking.png",
+        "bytes": 107288,
+        "sha256": "555cdf5197c99465150d5790db2c101f3bea6ed5939bf99bd03faea0e5a5e6d1"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/busy-worker-keyboard.png",
+        "bytes": 104258,
+        "sha256": "55581e3ffd9d802c482ed060726d7ba96bf33777723d291be967289fd08944b2"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/busy-worker.png",
+        "bytes": 68489,
+        "sha256": "fe172c4670010b74b2134d016d02d595918399becda05e03bb4e80ea65de256b"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/card-720x900.png",
+        "bytes": 224830,
+        "sha256": "fd088733b9b71512cb8dc6a815fe9226f495b0a886c83aaf7d3186997d72019a"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/card-detail-failed.png",
+        "bytes": 187562,
+        "sha256": "5924ceb92aa40147367ba82f7a6c0f7b238b35047cdfbeda6c016cee425805ef"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/card-keyboard.png",
+        "bytes": 107379,
+        "sha256": "2bdeba67ed47d596e825a543f9b5c3a84a752ae756e3706ecebf1df6f18bb518"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/card-loading.png",
+        "bytes": 175574,
+        "sha256": "3c777b9b93409d1ac76a665936dabab6838175aad72067e991ffc5b04052299d"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/card.png",
+        "bytes": 188971,
+        "sha256": "28cf4708448f4e0b2b44e0af6a9a24a6a17858325747379aa99d46c00cafb588"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/chat-answer.png",
+        "bytes": 131848,
+        "sha256": "060c8679982f4e7612ac8e94eb2089b670466694a3b3d4dea6aed92d76b040a2"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/chat-header-activity-unknown.png",
+        "bytes": 79124,
+        "sha256": "b632cf132257eff4f02073e778a7d9666c792a60ed026bb4ca1e6773e305cc22"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/chat-header-inbox.png",
+        "bytes": 81060,
+        "sha256": "7e98e952b46c86b0cd13ab0591615b6e20c58aeec29c37e0718a255bac3ad638"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/chat-image.png",
+        "bytes": 116500,
+        "sha256": "df5bce68df86492d43a3654c8167133931d1f380acaf1704165e285668adfec3"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/chat-inbox-badge.png",
+        "bytes": 182628,
+        "sha256": "3d69a618cf114409d41f29856369b28ab64aa575ac98c4d7148334bfcb9456be"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/chat-user-image.png",
+        "bytes": 109879,
+        "sha256": "541cd97a9a97ce5cfac8781e055b8bb71180d377a9fd65b226c16f37c90dfb05"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/chat.png",
+        "bytes": 180914,
+        "sha256": "5b9369715245b0124245f90c8cfe34976b2622e9285cd576798abe91dc5a71e4"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/composer-attachments.png",
+        "bytes": 163517,
+        "sha256": "691723f496a2907dbdfd4693a07fa9eadfa1e4467d92789ca5b7affb799cf507"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/conflict.png",
+        "bytes": 213655,
+        "sha256": "d53aa65b1d8e285ed6185877460b6d353b17be0f291d07f77e99d56ca378d39a"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/delivered.png",
+        "bytes": 186519,
+        "sha256": "5ff6ee9790f0e3e56f87ee1f179ab801909a3508fbd208574eb92a4da93a7225"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/idle.png",
+        "bytes": 68485,
+        "sha256": "e01d32401fcfa056488ffc76627dc7e447b286b2fba159c5f1c29bc6beec50da"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox-720x900.png",
+        "bytes": 256490,
+        "sha256": "3c7df14fe9b6da1a52e757edb8df136f37c40e442578a908f2104ee9596a9f32"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox-conflict.png",
+        "bytes": 140630,
+        "sha256": "a045473e5f28cf5df3af0a5b0d2b2ae549987a487acd501c0b86a5c9139d325d"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox-error.png",
+        "bytes": 136794,
+        "sha256": "213316c34aa359320fc8975d0b1bdda129dd73db72ddf3c8796c3359960c04ce"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox-expired.png",
+        "bytes": 251449,
+        "sha256": "3af3797c070a58771bfa8e1b4259ed236e148c2b276b847e80ec6f5ede808d08"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox-keyboard.png",
+        "bytes": 124978,
+        "sha256": "7319b0230d6accd0477157993f042c121e19a6ca5e11ac1b5f11c8d82c00cf30"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox-live-descriptions.png",
+        "bytes": 187683,
+        "sha256": "3d7dbb5eb899e3bf88243c7a9a48bc055bab31c7824dd87b5b712778c9122569"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox-long-scrolled.png",
+        "bytes": 100926,
+        "sha256": "3d644ff3842006bd4d66fba39701d5c62fc649ef085ed2653bbfdea5173f3b75"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox-long.png",
+        "bytes": 149633,
+        "sha256": "705a2550a7fa54d22ed6809bbe7dc37a8002d287fa68dfd53021a98d6bfe5acf"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox-offline.png",
+        "bytes": 104499,
+        "sha256": "1eb362e10d9736dc6037d30f0c0308f19434b206b84ebe9e612cbf3e020fd527"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox-pending.png",
+        "bytes": 171135,
+        "sha256": "21191946f4d5bf5d4414fbecb34e579303ea92dbd45e84f78d64fc9fc185b62e"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox-reconnect.png",
+        "bytes": 130591,
+        "sha256": "16bfd194d55d0a727b8b199cd55873ff0fcf4a8586ce338e608c8734b862f25d"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox-replacement.png",
+        "bytes": 134424,
+        "sha256": "ba5765a5fe6e4ee409a67b5254f26f7a7cf32ca8f8646f9f8dfb8411842ceb60"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox-stale-choices.png",
+        "bytes": 189816,
+        "sha256": "1e87387d2b6e47aca8d062231025abc32c00cab429809b43442b336f15b5cba2"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox-stale-free-text.png",
+        "bytes": 101245,
+        "sha256": "c3d8559b67907b62c166eb776deac1ebffbb6452b9e5e641c29c7595363561de"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/inbox.png",
+        "bytes": 163102,
+        "sha256": "490aa9f0ec1f6739334746b84dfbfa086da939b29a3bbec8298c3f94c2bf708f"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/main-activity-detail-retry.png",
+        "bytes": 162911,
+        "sha256": "e9cd6e15c559af1776dbf0d596ea561f090244a29537e4610d0ca8c04d7066ff"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/memo-photos-full-fold-inner.png",
+        "bytes": 93590,
+        "sha256": "7854452072ca7e2cc333f8e858ba3ccd137ccd2fc086d071dd17d68c1b054f78"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/memo-photos-full.png",
+        "bytes": 132579,
+        "sha256": "e38536fd9f3fb74541052636bdb7275e43c7bd749efb602d8b83c022ad498414"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/memo-photos-uploading-fold-inner.png",
+        "bytes": 96347,
+        "sha256": "a65bd7701068455e3d30724111c22d219fda0bcae43313dc832c7fe8aef3e6db"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/memo-photos-uploading.png",
+        "bytes": 135341,
+        "sha256": "892164236ebb8d3da216a8b97a61fa98a3ddc71269a5130ec35a3c6ebd680f34"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/memo.png",
+        "bytes": 143822,
+        "sha256": "77f008e2f8c49bafe75e6ac33492884aff7127e7bdcf3b8200a72e448001c652"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/pairing-locked.png",
+        "bytes": 84041,
+        "sha256": "c1d861babc52abc785f26f5b56b529c50f86e607a5a60ceee7c9ca040a373832"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/pairing-pending.png",
+        "bytes": 96867,
+        "sha256": "f79bf2822a13a5b169a00d6ef5ad5cc1ea5f570cf93e605cea9ab89377c6a5fb"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/permission.png",
+        "bytes": 211974,
+        "sha256": "8b49ad9a1d678805a2226c8f7bc76ac54c5166269401788b2a278b8f445c0f42"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/recording.png",
+        "bytes": 182712,
+        "sha256": "0c4be0b42a0934c9d85bd4854779657df8afc624ca62b3b2cc38479a022de509"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/replacement.png",
+        "bytes": 188901,
+        "sha256": "c2992624daeb83b8dadef0361737aa7c7744c3caf51796617d383682f7f99df4"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/slash-menu-fold-inner.png",
+        "bytes": 154615,
+        "sha256": "1d4fb1a7df0704209f303a820ae368d612a77375b84bf1814a68be869a8243e1"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/slash-menu.png",
+        "bytes": 196078,
+        "sha256": "e9870a0aebd0ea3e59175d2cd288aef419a00f9a395c11e362700ade94e20d31"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/submitted.png",
+        "bytes": 189774,
+        "sha256": "9b0430dd75374b33a35fec64d15c82175c92611902c3ba03fc21d58f24f7fe41"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/screenshots/terminal.png",
+        "bytes": 177263,
+        "sha256": "503d1f9d207ef3d4c1c209f21f3f62ae36c36439c86542d3b2f4d8484ba2dadb"
+      }
+    ],
+    "xmlCount": 5,
+    "xml": [
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/test-results/TEST-dev.zigmini.app.AppModelTest.xml",
+        "bytes": 2816,
+        "sha256": "57aa4a659010c95ddbc430b230cc537cba3c9e5ca6c535a06c0d7b22c5d0f532"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/test-results/TEST-dev.zigmini.app.AttachmentsTest.xml",
+        "bytes": 544,
+        "sha256": "5e6cf2508f19630a439712d6232e28f60cb1163821132b5755cbceb075535a2d"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/test-results/TEST-dev.zigmini.app.MainActivityTest.xml",
+        "bytes": 463,
+        "sha256": "170a9100c568209e2c51719a98df0b30eada0c5b620a15a214ede35cb4dfb824"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/test-results/TEST-dev.zigmini.app.ReminderNotifierTest.xml",
+        "bytes": 1355,
+        "sha256": "15302074931cf5e6e890afa674dc5fbbf12fb3207c8ae45f3c2be680a737d6c5"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/test-results/TEST-dev.zigmini.app.ScreensTest.xml",
+        "bytes": 6952,
+        "sha256": "10cfcbcd3c223fd432219aba860a5bb7627805571f6ddda0348ccf8187588800"
+      }
+    ],
+    "other": [
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/raw-command.stdout.log",
+        "bytes": 3396,
+        "sha256": "57d1e555dc2a2ad2cfd50298db55f55e1842bada8de048ef0f26faf3ec90797c"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/raw-command.stderr.log",
+        "bytes": 250,
+        "sha256": "8da39de6cb923047d35236ed262a74965faf488cbc82be3b1db8ee3adc1d36b3"
+      },
+      {
+        "path": ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42/attempt-2/raw-command.exit.json",
+        "bytes": 366,
+        "sha256": "8586c9318e2e25a506b9d7c35062260083dc9c0af28e96f283cc94b6e2e3c93b"
+      }
+    ]
+  }
+}

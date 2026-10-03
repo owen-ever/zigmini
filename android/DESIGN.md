@@ -93,6 +93,10 @@ icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp 
   the form (question header 14sp SemiBold, option pills with descriptions), every other item shows 원래 선택지 (12sp
   muted SemiBold label, the same question headers, ChoiceTags). 원문 보기 is a secondary link, never the way to see
   the question.
+- **Inbox delete**: a neutral 삭제 pill under every item except one in transit (전달 중). It opens an inline
+  confirmation, never a dialog: "확인함에서 지웁니다. 질문과 답변 기록은 남습니다." with a danger 삭제 for an answered or ended
+  item, and for a question that still waits a danger-outlined box saying the asker is told it was cancelled and may go
+  on without an answer or stop, with 질문 취소하고 삭제. 그대로 두기 closes it. No swipe gesture.
 - **Notice line**: 13sp `errorText` text across the width, tap to dismiss.
 - **Work status screen** (`ui/WorkStatus.kt`, after the user's reference reel): tapping the header's Zig swaps the
   chat area (messages, overlays, notice, composer) for this screen, like a tab; the header stays, a second tap or Back
@@ -140,15 +144,17 @@ and snapshots never trigger it; reopening the panel establishes the current nonc
 ## 7. Layout
 
 Column shell: header / chat area (`weight(1f)`, hosts the message list and the bottom-anchored overlays) / notice /
-composer, inside `safeDrawingPadding()`. The inbox replaces the chat full screen. `HeaderLayout` keeps the status and
-확인함 on one row and moves the model picker and voice toggle to a second row when they do not fit, so the Galaxy Fold
-cover screen and the inner screen use the same code with no breakpoints; `ScreensTest` renders at 390x844dp and at
+composer, inside `safeDrawingPadding()`. The inbox replaces the chat full screen. `HeaderLayout` keeps every header control on one
+row: 확인함 (tray icon and count) and 음성 답변 (speaker / muted speaker icon) are 40dp icon controls and the model name
+takes the width that is left, with an ellipsis on the narrowest phones, so the Galaxy Fold cover screen and the inner
+screen use the same code with no breakpoints (checked at 360dp and 416dp too); `ScreensTest` renders at 390x844dp and at
 390x460dp (keyboard open). Overlays never push the composer: the memo panel and the slash menu are placed over the
 chat area with `Alignment.BottomCenter`.
 
 ## 8. Accessibility and testing hooks
 
-Every control carries a `testTag`; icon-only controls carry a `contentDescription` (the header's Zig is the
+Every control carries a `testTag`; icon-only controls carry a `contentDescription` (확인함 says its count, the voice
+toggle says 음성 답변 켜짐 / 꺼짐; the header's Zig is the
 `status-toggle` button: "작업 상태 보기" / "채팅으로 돌아가기", selected while the status screen is shown); status text that changes on its own
 uses `liveRegion = Polite`; selectable choices set `semantics { selected }`. Hardware keys: Escape closes the inbox and
 the slash menu, Up/Down move the menu highlight, Enter/Tab pick it. Text is never below 11sp.

@@ -1,4 +1,4 @@
-# 이미지에는 Dockerfile 이 복사하는 package.json, bun.lock, src/, web/ 만 필요합니다.
+# 이미지에는 Dockerfile 이 복사하는 package.json, bun.lock, src/, web/, test/contract/compat.json 만 필요합니다.
 # 나머지는 빌드 컨텍스트에서 빼서 빌드를 가볍게 하고, src/ web/ 안에 섞인 잡파일이 이미지에 들어가지 않게 합니다.
 
 # 의존성 / 빌드 산출물 / 캐시
@@ -62,6 +62,7 @@ compose.yaml
 *.sh
 tsconfig.json
 test
+!test/contract/compat.json
 docs
 host
 

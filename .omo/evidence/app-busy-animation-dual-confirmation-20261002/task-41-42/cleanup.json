@@ -1,0 +1,27 @@
+{
+  "status": "PASS",
+  "sourceOnlyRun": {
+    "command": "./android/build.sh screens",
+    "exit": 0,
+    "androidContainersRemaining": 0,
+    "androidBuildOrGradleProcessesRemaining": 0
+  },
+  "finalRun": {
+    "command": "./android/build.sh screens",
+    "exit": 0,
+    "androidContainersRemaining": 0,
+    "androidBuildOrGradleProcessesRemaining": 0
+  },
+  "otherOwnersTouched": false,
+  "sharedCachesRemovedOrMutated": false,
+  "serversOrSocketsStarted": 0,
+  "temporaryCopiesCreated": 0,
+  "browserSessionsStarted": 0,
+  "deviceOperations": 0,
+  "productionRuntimeOperations": 0,
+  "retainedArtifacts": [
+    ".omo/evidence/app-busy-animation-dual-confirmation-20261002/task-41-42",
+    "android/app/build/screenshots",
+    "android/app/build/test-results/testDebugUnitTest"
+  ]
+}
