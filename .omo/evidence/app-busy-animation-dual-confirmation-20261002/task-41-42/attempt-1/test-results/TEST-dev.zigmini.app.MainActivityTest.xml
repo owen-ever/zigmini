@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.MainActivityTest" tests="1" skipped="0" failures="0" errors="0" timestamp="2026-10-02T20:19:42.237Z" hostname="a4b8464ae2c2" time="4.154">
+  <properties/>
+  <testcase name="detailRetryLoadsCanonicalCard_whenMainActivityCardRequestFailed" classname="dev.zigmini.app.MainActivityTest" time="4.154"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

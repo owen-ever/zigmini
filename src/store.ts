@@ -324,6 +324,17 @@ export interface DecisionClaim {
 	readonly fresh: boolean;
 }
 
+/**
+ * The user deleted an item from the confirmation inbox. `hide`: it was already answered or its work has ended, so only
+ * the inbox stops listing it. `cancel`: the asker still waits, so it is told the question was cancelled without an answer.
+ */
+export interface DecisionDismissal {
+	readonly decision: Decision;
+	readonly mode: "hide" | "cancel";
+	readonly commandId: string | null;
+	readonly mainInputSeq: number | null;
+}
+
 export class DecisionStoreError extends Error {
 	constructor(readonly code: "decision_not_found" | "decision_conflict" | "submission_conflict" | "source_conflict" | "invalid_decision" | "invalid_decision_answer" | "invalid_decision_cursor" | "invalid_decision_transition", readonly decision: Decision | null = null) {
 		super(code);
@@ -1899,6 +1910,62 @@ export class Store {
 			this.db.query("UPDATE decisions SET status = ?, reason = ?, command_id = ?, revision = ?, updated_at = ? WHERE id = ?")
 				.run(next.status, next.reason, next.commandId, next.revision, next.updatedAt, id);
 			return next;
+		}).immediate();
+	}
+
+	/**
+	 * Closes an unresolved decision the user deleted from the inbox. The row, any earlier answer and the event log stay,
+	 * so the audit record is kept; the inbox lists unresolved decisions only. An answer in transit cannot be deleted.
+	 * A cancel for a live wait is sent by the caller after commit; any other cancel is queued here as a follow-up.
+	 */
+	dismissDecision(id: string, expectedRevision: number, liveBinding?: DecisionSubmission["liveBinding"]): DecisionDismissal {
+		return this.db.transaction((): DecisionDismissal => {
+			const d = this.getDecision(id);
+			if (!d) throw new DecisionStoreError("decision_not_found");
+			if (d.revision !== expectedRevision || d.status === "delivered" || d.status === "closed" || d.status === "submitted") {
+				throw new DecisionStoreError("decision_conflict", d);
+			}
+			const work = d.workId === null ? null : this.getWork(d.workId);
+			const now = new Date().toISOString();
+			const hide = d.submissionId !== null || (d.workId !== null && (!work || terminalWork(work.status)));
+			let commandId: string | null = null;
+			let mainInputSeq: number | null = null;
+			let route: DecisionRoute | null = null;
+			if (hide) {
+				this.db.query("UPDATE decisions SET status = 'closed', binding_state = 'closed', reason = 'user_dismissed', revision = revision + 1, updated_at = ? WHERE id = ?")
+					.run(now, id);
+			} else {
+				if (d.bindingState === "live" && d.sourceSessionPath !== null &&
+					liveBinding?.sourceSessionPath === d.sourceSessionPath && liveBinding.sourceRequestId === d.sourceRequestId) {
+					route = "live_response";
+				} else {
+					route = "follow_up_command";
+					const payload = {
+						decision_id: d.id, decision_operation: "cancel", decision_revision: d.revision,
+						method: d.method, question: d.payload,
+						instructions: "The user deleted this question from the confirmation inbox without answering. Treat it as cancelled: do not wait for an answer and do not invent one. Continue without it if you can, otherwise stop, and report the actual outcome through the existing report path.",
+					};
+					if (work) {
+						commandId = this.addWorkCommand(work.id, {
+							kind: "instruct", requestKey: `decision-cancel:${d.id}`, sourceSessionPath: work.sessionPath, payload,
+						}).id;
+					} else {
+						const input = this.acceptMainUser(d.ownerConv, {
+							text: `ZGW_DECISION_COMMAND ${JSON.stringify(payload)}`,
+							src: { channel: "web", adapter: "decision-inbox" }, trust: "owner",
+							decision_id: d.id, decision_operation: "cancel",
+						});
+						mainInputSeq = input.seq;
+						commandId = `main:${input.seq}`;
+					}
+				}
+				this.db.query(`UPDATE decisions SET status = 'closed', binding_state = 'closed', reason = 'user_cancelled', answer = ?, answer_route = ?,
+					command_id = ?, revision = revision + 1, updated_at = ? WHERE id = ?`)
+					.run(JSON.stringify({ cancelled: true }), route, commandId, now, id);
+			}
+			const mode = hide ? "hide" : "cancel";
+			this.appendEvent(d.ownerConv, "decision.dismissed", { decisionId: id, expectedRevision, mode, route, commandId, mainInputSeq });
+			return { decision: this.getDecision(id)!, mode, commandId, mainInputSeq };
 		}).immediate();
 	}
 

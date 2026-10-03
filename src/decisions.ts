@@ -43,6 +43,20 @@ function unresolved(decision: Decision): boolean {
 	return decision.status !== "closed" && decision.status !== "delivered";
 }
 
+/** Chat card footer for an item the user deleted from the inbox (web markResolved, Android resolvedLabel). */
+const DISMISSED_REASONS: Record<string, string> = {
+	user_cancelled: "확인함에서 삭제해 질문을 취소했습니다",
+	user_dismissed: "확인함에서 삭제했습니다",
+};
+
+export function parseDecisionDismiss(value: unknown): number {
+	if (!record(value) || Object.keys(value).some((key) => key !== "expectedRevision") ||
+		typeof value.expectedRevision !== "number" || !Number.isSafeInteger(value.expectedRevision) || value.expectedRevision < 1) {
+		throw new DecisionStoreError("invalid_decision_answer");
+	}
+	return value.expectedRevision;
+}
+
 /** Validate the discriminant before method-specific validation in Store's transaction. */
 export function parseDecisionAnswer(value: unknown): DecisionAnswerRequest {
 	if (!record(value) || !Number.isSafeInteger(value.expectedRevision) ||
@@ -192,6 +206,37 @@ export class DecisionService {
 			this.dispatch(id, () => this.ports.dispatchWork(decision.workId!));
 		}
 		this.refresh();
+		return this.info(this.required(id));
+	}
+
+	/**
+	 * Deletes an item from the inbox (see Store.dismissDecision). A live wait gets the same native cancel as the card's
+	 * 취소 button; a later answer to the closed decision is rejected as a conflict.
+	 */
+	dismiss(id: string, input: unknown): DecisionInfo {
+		const expectedRevision = parseDecisionDismiss(input);
+		this.refresh();
+		let dismissal;
+		try {
+			dismissal = this.store.dismissDecision(id, expectedRevision, this.ports.liveBinding(this.required(id)));
+		} finally {
+			this.refresh();
+		}
+		const { decision, mainInputSeq, commandId } = dismissal;
+		const failed = (error: unknown) => this.error(error);
+		if (decision.answerRoute === "live_response") {
+			try {
+				if (!this.ports.sendLive(decision)) this.error(new Error(`decision_cancel_not_sent:${id}`));
+			} catch (error) {
+				failed(error);
+			}
+		} else if (mainInputSeq !== null) {
+			const inputEvent = this.store.getEvent(mainInputSeq);
+			if (!inputEvent) throw new Error("decision_main_intent_missing");
+			void this.ports.dispatchMain(inputEvent).catch(failed);
+		} else if (commandId !== null && decision.workId !== null) {
+			void this.ports.dispatchWork(decision.workId).catch(failed);
+		}
 		return this.info(this.required(id));
 	}
 
@@ -422,13 +467,18 @@ export class DecisionService {
 				if (!previous || previous.revision < decision.revision) {
 					if (previous && previous.status !== decision.status && !unresolved(decision)) {
 						const answer = record(decision.answer) ? decision.answer : {};
+						const kind = decision.method === "question" ? "question" : decision.method === "confirm" ? "confirm" : "value";
+						const dismissed = decision.status === "closed" ? DISMISSED_REASONS[decision.reason ?? ""] : undefined;
 						const event = this.store.appendEvent(decision.ownerConv, "action.resolved", {
 							actionId: decision.legacyActionId ?? `${decision.scope}::${decision.sourceRequestId}`,
 							decisionId: decision.id, receiptConfirmed: decision.status === "delivered",
-							by: decision.status === "delivered" ? "user" : "cancelled",
-							answer: decision.status === "closed"
-								? { kind: "cancel", reason: decision.reason, supersededBy: decision.supersededBy }
-								: { ...answer, kind: decision.method === "question" ? "question" : decision.method === "confirm" ? "confirm" : "value" },
+							by: decision.status === "delivered" || dismissed ? "user" : "cancelled",
+							answer: dismissed
+								// A deleted item the user had answered keeps showing that answer; otherwise it reads as cancelled.
+								? decision.submissionId !== null && answer.cancelled !== true ? { ...answer, kind, reason: dismissed } : { kind: "cancel", reason: dismissed }
+								: decision.status === "closed"
+									? { kind: "cancel", reason: decision.reason, supersededBy: decision.supersededBy }
+									: { ...answer, kind },
 						});
 						this.options.onHistory?.(event);
 					}
@@ -471,9 +521,12 @@ export class DecisionService {
 					...(url.searchParams.has("cursor") ? { cursor: url.searchParams.get("cursor")! } : {}),
 				}));
 			}
-			const route = /^\/api\/decisions\/([^/]+)(\/answer)?$/.exec(url.pathname);
+			const route = /^\/api\/decisions\/([^/]+)(\/answer|\/dismiss)?$/.exec(url.pathname);
 			if (!route?.[1]) return Response.json({ error: "not_found" }, { status: 404 });
 			const id = decodeURIComponent(route[1]);
+			if (route[2] === "/dismiss" && req.method === "POST") {
+				return Response.json(this.dismiss(id, await req.json().catch(() => null)));
+			}
 			if (route[2] && req.method === "POST") {
 				return Response.json(this.answer(id, await req.json().catch(() => null)));
 			}

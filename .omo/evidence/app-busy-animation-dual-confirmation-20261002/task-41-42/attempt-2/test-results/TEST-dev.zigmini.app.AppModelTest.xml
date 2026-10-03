@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.AppModelTest" tests="17" skipped="0" failures="0" errors="0" timestamp="2026-10-02T20:43:46.305Z" hostname="ba0420c67166" time="7.153">
+  <properties/>
+  <testcase name="detailFailureConflictAndDiscardedGenerationNeverReopenTerminalDecision" classname="dev.zigmini.app.AppModelTest" time="5.843"/>
+  <testcase name="slashCommandsLoadOncePerSessionAndAgainAfterAFailureOrAFreshOmo" classname="dev.zigmini.app.AppModelTest" time="0.133"/>
+  <testcase name="boundAliasUsesHttpAndRequiresReviewAfterConflictOrChangedContents" classname="dev.zigmini.app.AppModelTest" time="0.142"/>
+  <testcase name="mountedDecisionDetailSubmitsAndRetriesTheExactOriginalRequest" classname="dev.zigmini.app.AppModelTest" time="0.098"/>
+  <testcase name="memoPhotosGoUpThenOntoTheMemoAndAFailureKeepsTheTextAndTheOldPhotos" classname="dev.zigmini.app.AppModelTest" time="0.089"/>
+  <testcase name="activityFollowsTheConnectionsSnapshotThenOnlyNewerRevisionsOfThisConversation" classname="dev.zigmini.app.AppModelTest" time="0.069"/>
+  <testcase name="sameRevisionCountersAndOvertakenPageSnapshotsConvergeThroughAppModel" classname="dev.zigmini.app.AppModelTest" time="0.066"/>
+  <testcase name="pendingNamedReportIsRequestedAgainAfterReconnectAndSpokenOnce" classname="dev.zigmini.app.AppModelTest" time="0.127"/>
+  <testcase name="uncertainRequestCannotBeReplacedThroughTheInboxCallerBeforeExplicitReview" classname="dev.zigmini.app.AppModelTest" time="0.092"/>
+  <testcase name="genuinelyUnboundLegacyStillSendsItsOriginalSocketBody" classname="dev.zigmini.app.AppModelTest" time="0.043"/>
+  <testcase name="validSnapshotEstablishesTheBaselineAfterAMalformedActivityEntry" classname="dev.zigmini.app.AppModelTest" time="0.039"/>
+  <testcase name="malformedSnapshotDataDoesNotAllowAnUpdateToEstablishTheBaseline" classname="dev.zigmini.app.AppModelTest" time="0.035"/>
+  <testcase name="submissionIdentitySurvivesPagingInBothChatAndInboxDirections" classname="dev.zigmini.app.AppModelTest" time="0.048"/>
+  <testcase name="permissionControlCannotCarryAResponseThroughTheInboxCaller" classname="dev.zigmini.app.AppModelTest" time="0.051"/>
+  <testcase name="turningTtsOffBeforeNamedReportHistoryArrivesSuppressesSpeech" classname="dev.zigmini.app.AppModelTest" time="0.178"/>
+  <testcase name="missingNamedReportLoadsHistoryBeforeVoiceAndNeverFallsBack" classname="dev.zigmini.app.AppModelTest" time="0.061"/>
+  <testcase name="validSnapshotEstablishesTheBaselineAfterMalformedSnapshotData" classname="dev.zigmini.app.AppModelTest" time="0.032"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[[Robolectric] WARN: Android SDK 36 requires Java 21 (have Java 17). Tests won't be run on SDK 36 unless explicitly requested.
+]]></system-err>
+</testsuite>

@@ -1,0 +1,46 @@
+{
+  "scenario": "B-DETAIL-FAIL",
+  "status": "PASS",
+  "surface": "real AppModel state machine with deferred detail/answer hooks and revision-aware InboxState",
+  "decisionId": "d-fail",
+  "heldDetailBlockedSubmission": true,
+  "wrongReturnedIdRejected": true,
+  "discardedConnectionGenerationIgnored": true,
+  "pageReset": {
+    "detailOnlyItemAbsent": true,
+    "mountedDetailRetained": true,
+    "inflightAndReferenceDetailsRetained": true,
+    "unreferencedDetailPruned": true,
+    "globalCounterUnaffectedByDetailGet": 9
+  },
+  "sameRevision": {
+    "canonicalBodyRegressed": false,
+    "countersSettled": true
+  },
+  "conflict409": {
+    "latestRevision": 3,
+    "latestOptions": ["A", "C"],
+    "losingReferenceRevision": 2,
+    "editableDraftCleared": true,
+    "referenceRetainedUntilConfirmLatest": true
+  },
+  "terminal": {
+    "deliveredRevision": 4,
+    "staleDetailRevision2Ignored": true,
+    "staleEventRevision2Ignored": true,
+    "finalPendingCounter": 8,
+    "actionResolvedObserved": false
+  },
+  "proof": {
+    "modelTest": "AppModelTest.detailFailureConflictAndDiscardedGenerationNeverReopenTerminalDecision",
+    "stateTests": [
+      "DecisionStateTest.pageResetPrunesOnlyUnreferencedDetailCopies",
+      "DecisionStateTest.detailCopiesStayCanonicalWithoutJoiningPagedMembership",
+      "DecisionStateTest.identicalRetriesKeepTheSubmissionIdAndAConflictKeepsTheDraftOnlyAsReference",
+      "DecisionStateTest.countersConvergeAcrossSameRevisionEventsAndOvertakenPagedSnapshots"
+    ],
+    "appXml": "appmodel-green.xml",
+    "stateXml": "decision-state-green.xml",
+    "runtimeTrace": "android/app/build/qa/task4-stale-conflict.json"
+  }
+}

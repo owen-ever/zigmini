@@ -1,0 +1,180 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.5/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:processResources NO-SOURCE
+> Task :core:processTestResources NO-SOURCE
+> Task :core:compileKotlin
+> Task :core:compileJava NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar
+> Task :core:compileTestKotlin
+> Task :core:compileTestJava NO-SOURCE
+> Task :core:testClasses UP-TO-DATE
+
+> Task :core:test
+
+ChatImagesTest > userMessagesCarryTheirUploadedImages() PASSED
+
+ChatImagesTest > uploadImagePostsOneMultipartFieldWithTheDeviceCredential() PASSED
+
+ChatImagesTest > textFramesAddImagesOnlyWhenThereAreSome() PASSED
+
+ChatImagesTest > uploadImageErrorsBecomeGatewayExceptions() PASSED
+
+ChatStateTest > olderPagesKeepItemKeysStableAndAStreamingAnswer() PASSED
+
+ChatStateTest > actionFramesMatchTheGatewayActionAnswerShape() PASSED
+
+ChatStateTest > activityIsReadStrictlyFromSnapshotsAndUpdatesAndLeavesTheChatAlone() PASSED
+
+ChatStateTest > questionAnswersAndTimeoutsReadLikeTheWebCard() PASSED
+
+ChatStateTest > streamingDeltasMergeIntoOneAnswerThatTheFinalReplaces() PASSED
+
+ChatStateTest > historyRebuildsMessagesCardsAndRunningState() PASSED
+
+ChatStateTest > deviceCookieIsReadOnlyFromAWellFormedSetCookie() PASSED
+
+DecisionStateTest > theChatCardAndTheInboxShareOneSubmissionSlotPerDecision() PASSED
+
+DecisionStateTest > pageResetPrunesOnlyUnreferencedDetailCopies() FAILED
+    org.opentest4j.AssertionFailedError: expected: <[mounted, retrying, referenced]> but was: <[mounted, referenced]>
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at app//org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+        at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+        at app//org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1156)
+        at app//kotlin.test.junit5.JUnit5Asserter.assertEquals(JUnitSupport.kt:32)
+        at app//kotlin.test.AssertionsKt__AssertionsKt.assertEquals(Assertions.kt:63)
+        at app//kotlin.test.AssertionsKt.assertEquals(Unknown Source)
+        at app//kotlin.test.AssertionsKt__AssertionsKt.assertEquals$default(Assertions.kt:62)
+        at app//kotlin.test.AssertionsKt.assertEquals$default(Unknown Source)
+        at app//dev.zigmini.core.DecisionStateTest.pageResetPrunesOnlyUnreferencedDetailCopies(DecisionStateTest.kt:380)
+
+DecisionStateTest > decisionsParseTheGatewayShape() PASSED
+
+DecisionStateTest > identicalRetriesKeepTheSubmissionIdAndAConflictKeepsTheDraftOnlyAsReference() PASSED
+
+DecisionStateTest > completenessMirrorsTheGatewayRule() PASSED
+
+DecisionStateTest > anHttpSubmissionKeepsItsChatCardLockedAcrossAValidFirstPageReset() PASSED
+
+DecisionStateTest > uncertainRetryKeepsOriginalRequestAfterCanonicalRevisionAdvances() FAILED
+    org.opentest4j.AssertionFailedError: expected: <DecisionAnswerRequest(expectedRevision=2, submissionId=original-id, mode=resume, response=Value(value=A))> but was: <DecisionAnswerRequest(expectedRevision=3, submissionId=new-id, mode=resume, response=Value(value=A))>
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+        at app//org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+        at app//org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+        at app//org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+        at app//org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1156)
+        at app//kotlin.test.junit5.JUnit5Asserter.assertEquals(JUnitSupport.kt:32)
+        at app//kotlin.test.AssertionsKt__AssertionsKt.assertEquals(Assertions.kt:63)
+        at app//kotlin.test.AssertionsKt.assertEquals(Unknown Source)
+        at app//kotlin.test.AssertionsKt__AssertionsKt.assertEquals$default(Assertions.kt:62)
+        at app//kotlin.test.AssertionsKt.assertEquals$default(Unknown Source)
+        at app//dev.zigmini.core.DecisionStateTest.uncertainRetryKeepsOriginalRequestAfterCanonicalRevisionAdvances(DecisionStateTest.kt:403)
+
+DecisionStateTest > presentationFollowsAllowedActionsAndNeverOffersAnExpiredApprovalAgain() PASSED
+
+DecisionStateTest > aSocketConflictKeepsItsSubmittedDraftForExplicitReconfirmation() PASSED
+
+DecisionStateTest > moreAppendsTheNextPageInServerOrderAndTheBadgeFollowsTheServerCounters() PASSED
+
+DecisionStateTest > countersConvergeAcrossSameRevisionEventsAndOvertakenPagedSnapshots() PASSED
+
+DecisionStateTest > aReconnectSnapshotReplacesTheListYetKeepsWhatNewerEventsShowed() FAILED
+    org.opentest4j.AssertionFailedError: Expected value to be true.
+        at app//org.junit.jupiter.api.AssertionUtils.fail(AssertionUtils.java:38)
+        at app//org.junit.jupiter.api.Assertions.fail(Assertions.java:138)
+        at app//kotlin.test.junit5.JUnit5Asserter.fail(JUnitSupport.kt:56)
+        at app//kotlin.test.Asserter.assertTrue(Assertions.kt:694)
+        at app//kotlin.test.junit5.JUnit5Asserter.assertTrue(JUnitSupport.kt:30)
+        at app//kotlin.test.Asserter.assertTrue(Assertions.kt:704)
+        at app//kotlin.test.junit5.JUnit5Asserter.assertTrue(JUnitSupport.kt:30)
+        at app//kotlin.test.AssertionsKt__AssertionsKt.assertTrue(Assertions.kt:44)
+        at app//kotlin.test.AssertionsKt.assertTrue(Unknown Source)
+        at app//kotlin.test.AssertionsKt__AssertionsKt.assertTrue$default(Assertions.kt:42)
+        at app//kotlin.test.AssertionsKt.assertTrue$default(Unknown Source)
+        at app//dev.zigmini.core.DecisionStateTest.aReconnectSnapshotReplacesTheListYetKeepsWhatNewerEventsShowed(DecisionStateTest.kt:125)
+
+DecisionStateTest > onlyNewerRevisionsApplyAndResolvedDecisionsLeaveTheListButKeepTheirRevision() PASSED
+
+DecisionStateTest > detailCopiesStayCanonicalWithoutJoiningPagedMembership() PASSED
+
+DecisionStateTest > answerRepliesBecomeResults() PASSED
+
+GatewayLiveTest > realGatewayAuthInboxCasNativePermissionRestartAndRegressions() SKIPPED
+
+ImagesTest > splitsImagesOutOfTheAnswerInOrder() PASSED
+
+ImagesTest > plainAnswersStayOneTextPart() PASSED
+
+ImagesTest > theDeviceCookieIsOnlyForTheServerOrigin() PASSED
+
+ImagesTest > gatewayMediaOnTheMacGoesToTheConfiguredServer() PASSED
+
+ImagesTest > otherImagesAreKeptOrResolvedAgainstTheServer() PASSED
+
+ImagesTest > loopbackImagesPointAtTheGatewayHost() PASSED
+
+ProtocolTest > aReplacedOrStoppedConnectionReportsNothingAnyMore() PASSED
+
+ProtocolTest > theCommandListIsFetchedForTheConversationAndAnOmoOutageIsAGatewayError() PASSED
+
+ProtocolTest > memoPhotosRoundTripAndOnlyTheGivenFieldsArePatched() PASSED
+
+ProtocolTest > reportOnlyTurnsSpeakTheirPublishedMessageAndUserTurnsTheLastAnswer() PASSED
+
+ProtocolTest > aTransportFailureIsNotAnAnswerResult() PASSED
+
+ProtocolTest > cardAnswersCarryTheKnownRevisionAndSubmissionId() PASSED
+
+ProtocolTest > theInboxPagesAndAnswersOverHttpWithTheDeviceCredential() FAILED
+    org.opentest4j.AssertionFailedError: Expected value to be true.
+        at app//org.junit.jupiter.api.AssertionUtils.fail(AssertionUtils.java:38)
+        at app//org.junit.jupiter.api.Assertions.fail(Assertions.java:138)
+        at app//kotlin.test.junit5.JUnit5Asserter.fail(JUnitSupport.kt:56)
+        at app//kotlin.test.Asserter.assertTrue(Assertions.kt:694)
+        at app//kotlin.test.junit5.JUnit5Asserter.assertTrue(JUnitSupport.kt:30)
+        at app//kotlin.test.Asserter.assertTrue(Assertions.kt:704)
+        at app//kotlin.test.junit5.JUnit5Asserter.assertTrue(JUnitSupport.kt:30)
+        at app//kotlin.test.AssertionsKt__AssertionsKt.assertTrue(Assertions.kt:44)
+        at app//kotlin.test.AssertionsKt.assertTrue(Unknown Source)
+        at app//dev.zigmini.core.ProtocolTest.theInboxPagesAndAnswersOverHttpWithTheDeviceCredential(ProtocolTest.kt:142)
+
+ProtocolTest > answerBodiesFollowTheGatewayModes() PASSED
+
+QuestionNotificationsTest > rejectsMalformedAndForeignEnvelopes() PASSED
+
+QuestionNotificationsTest > parsesQuestionNotificationPayload() PASSED
+
+QuestionNotificationsTest > buildsQuestionNotificationAckFrame() PASSED
+
+ReminderTest > ackFrame() PASSED
+
+ReminderTest > parsesAFullReminder() PASSED
+
+ReminderTest > malformedOrForeignEnvelopesGiveNull() PASSED
+
+ReminderTest > parsesAnAllDayReminderWithNullEnd() PASSED
+
+SlashCommandsTest > aPickedCommandBecomesTheDraftWithRoomForItsArguments() PASSED
+
+SlashCommandsTest > onlyADraftThatIsOneLeadingSlashWordOpensTheMenu() PASSED
+
+SlashCommandsTest > matchesRankNamePrefixesThenNameThenDescriptionWithSkillsFirstAmongEquals() PASSED
+
+51 tests completed, 4 failed, 1 skipped
+
+> Task :core:test FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':core:test'.
+> There were failing tests. See the report at: file:///work/core/build/reports/tests/test/index.html
+
+* Try:
+> Run with --scan to get full insights.
+
+BUILD FAILED in 50s
+4 actionable tasks: 4 executed
