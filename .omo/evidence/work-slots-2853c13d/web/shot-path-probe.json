@@ -1,0 +1,25 @@
+{
+  "note": "SVG units; hub centre (144,226) r=24; sampled every 40ms while the dot is visible",
+  "probe": [
+    {
+      "edge": [
+        103.5,
+        106
+      ],
+      "key": "work:17ddd0f8-c628-471b-9f5e-5e890e14125d",
+      "minToEdge": "2.7",
+      "minToHubCentre": "28.8",
+      "n": 32
+    },
+    {
+      "edge": [
+        184.5,
+        106
+      ],
+      "key": "work:43020f62-2212-4195-ad8e-3fefce0f59c2",
+      "minToEdge": "4.0",
+      "minToHubCentre": "30.2",
+      "n": 30
+    }
+  ]
+}

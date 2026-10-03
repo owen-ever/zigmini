@@ -1126,8 +1126,13 @@ export class Store {
 		return this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE work_id = ? ORDER BY rowid`).all(workId).map(toWorkUpdate);
 	}
 
+	/**
+	 * Updates main still has to pass on to the user. A status observation (agent_start, streaming_state,
+	 * runtime_not_running, ...) is never passed on, so it counts as delivered once recorded: it does not wake main and
+	 * does not keep the conversation busy. Reports, failures and questions stay here until main publishes them.
+	 */
 	unreportedWorkUpdates(ownerConv: string): WorkUpdate[] {
-		return this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE reported_event_seq IS NULL AND work_id IN (SELECT id FROM work_items WHERE owner_conv = ?) ORDER BY rowid`).all(ownerConv).map(toWorkUpdate);
+		return this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE reported_event_seq IS NULL AND kind != 'observation' AND work_id IN (SELECT id FROM work_items WHERE owner_conv = ?) ORDER BY rowid`).all(ownerConv).map(toWorkUpdate);
 	}
 
 	/** The caller supplies a cursor only while consuming entries in session order, never from live HTTP. */
@@ -1201,6 +1206,14 @@ export class Store {
 		}).immediate();
 		if (result instanceof WorkStoreError) throw result;
 		return result;
+	}
+
+	/** Per work, the event seq of the latest report main published to the user; status observations are not reports. */
+	publishedReportSeqs(): Map<string, number> {
+		const rows = this.db.query<{ workId: string; seq: number }, []>(
+			"SELECT work_id AS workId, MAX(reported_event_seq) AS seq FROM work_updates WHERE reported_event_seq IS NOT NULL AND kind != 'observation' GROUP BY work_id",
+		).all();
+		return new Map(rows.map((row) => [row.workId, row.seq]));
 	}
 
 	markWorkUpdateNotified(id: string, sessionPath: string): boolean {

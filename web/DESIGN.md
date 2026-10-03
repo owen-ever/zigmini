@@ -36,12 +36,23 @@ read-only outlined tags (13px muted text, 12px description, the 1px #4e5058
 4px-radius tag outline) that are never buttons. 원문 보기 stays a secondary
 link; it is not required to read the question.
 
+There is no left rail (removed 2026-10-04 at the user's request); the sidebar is 312px wide (240 + the
+former 72px rail). The conversation list keeps at least 140px; the 작업 상태 drawing shrinks before it does.
+
 The 작업 상태 region (`web/workstatus.js`, after the user's reference reel) is drawn ONLY inside the
 sidebar section between the conversation list and the profile block; nothing overlays or leaves it. A head
-row (title + two corner-bracket HUD counters 진행 중 / 완료), one fixed 224x206 SVG drawing on a darker
-`#1a1b1e` canvas (a MAIN publisher block with a 3x3 dot grid, a small ZIG/gateway hub with a dashed ring,
-up to 9 work chips alternating left/right with curved links and coloured ports), then a caption pill
-(latest change: title · state · relative time) and a dashed "+N" tag. Chips carry a per-work hue frame
+row (title + two corner-bracket HUD counters 진행 중 / 완료), one fixed 288x400 SVG drawing on a darker
+`#1a1b1e` canvas (the user's card "나 / 사용자" with a 3x3 dot grid on top, fixed and never a slot; the ZIG/gateway
+hub is the main session, shown by motion only: its dashed ring turns while main works and stands still otherwise,
+SIX fixed work slots in three rows left/right of the hub, 104x92 cards with curved links and coloured
+ports), then a caption pill (latest change: title · state · relative time) and a dashed "+N 대기" tag for
+started works waiting for a slot. The gateway owns the slots (shared with the app): a work keeps its slot
+until it has finished and the user clicks it (Enter/Space on focus), which empties the slot; a new work
+takes the lowest empty slot in start order. Unfinished cards never clear. An empty slot is a dashed box
+reading "빈 칸". A work waiting between turns on its sub-tasks (gateway `waitingFor: "children"`) reads
+"하위 작업 대기"; the gateway already holds its short running/unknown flips as that one state. A card shows its title on two lines, the state and the relative time (finished: "· 눌러
+비우기"); hovering or focusing it shows the full title in a tooltip kept inside the region.
+Cards carry a per-work hue frame
 (#a3acff, --warn, #4fd18b, #00a8fc, --text) and a state dot + monospace state word (never colour alone).
 The drawing keeps its aspect ratio, so updates never resize the region or shift the page. Before this
 connection's snapshot or while disconnected the drawing dims and the caption says it is checking. At
@@ -53,7 +64,16 @@ Existing Zig liveness motion is unchanged: connected idle cycle 2000ms,
 busy cycle 1000ms, transform-only, with reduced-motion handling.
 Approved exception (user, 2026-10-03): the 작업 상태 drawing may move for real events only — a
 packet travels a link (0.9s) and the chip frame pulses when that item's state/time changes, and the hub
-ring turns slowly while anything runs. prefers-reduced-motion removes all of it.
+ring turns slowly while anything runs. Added 2026-10-04 (user): the hub shoots a small glowing dot along
+the link of every RUNNING card (never finished or empty slots) and a ripple opens where it lands; one shot
+per card every 2.4s, several running cards taking turns (card k of n offset by k/n of the period), drawn
+with SVG SMIL. Added 2026-10-04 (user): when main publishes a work's report to the user (the work's
+`reported` event seq rises; observations never count), a warm #ffcf5c diamond travels from that work's card
+into the hub (1s, warm hub flash). When the user sends main a message (a live `message.user` event of the
+`main` conversation), a light #e3e8ff chevron runs down the feed line from the user card into Zig (0.8s,
+light hub flash). The drawing keeps one <svg> whose layers are redrawn, so these signals survive updates. A report of a work waiting for a slot rises into the hub from below the drawing, where
+"+N 대기" sits. A first render never replays reports. A change of the main session pulses the hub only.
+prefers-reduced-motion removes all of it.
 Memo image controls do not introduce decorative motion. File selection
 uses the native picker; preview links open the authenticated original.
 
