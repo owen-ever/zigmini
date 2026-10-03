@@ -109,13 +109,35 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 | 브리지 코드 | `host/omo-bridge/*.ts` | `host/omo-bridge/restart.sh` | 브리지와 OMO가 다시 뜹니다. 진행 중인 턴은 끊깁니다. |
 | OMO 버전 | `~/.zigmini-gateway/omo/current` | 매일 04:00 `check.ts --nightly`, 또는 `./check-omo.sh <버전> --accept` 뒤 `restart.sh` | 위와 같습니다. |
 
+#### main 반영 규칙 (PR과 CI)
+
+코드는 세 단계로 올라갑니다. `main`은 GitHub의 dev→main PR 머지로만 바뀝니다.
+
+1. 단위 브랜치 → `dev`: CI를 기다리지 않습니다. 단위 브랜치의 PR은 만들지 않아도 됩니다.
+   1. 단위 브랜치에 최신 `dev`를 머지합니다.
+   2. 그 결과 트리에서 `bun run test:all`을 실행합니다. Android를 바꾼 경우 `./android/build.sh test`도 실행합니다. 실패가 0건이어야 합니다.
+   3. 단위 브랜치를 `dev`에 `--no-ff`로 머지합니다.
+   4. `dev`를 origin에 push합니다.
+2. `dev` push의 CI: push하면 CI가 돕니다. 이 CI는 알림용이며 머지를 막지 않습니다. 실패하면 머지한 쪽(작업 또는 main)이 바로 원인을 확인합니다.
+3. `dev` → `main`: CI 통과가 필수입니다.
+   1. `gh pr create --base main --head dev`로 PR을 만듭니다. PR에는 `dev`의 미배포 변경이 모두 들어갑니다. PR 설명에 그 목록을 씁니다.
+   2. PR의 CI job `unit`, `contract`, `android`가 모두 통과해야 합니다. 실패하면 `dev`에서 고치고 다시 push합니다.
+   3. 운영 배포 허가가 있을 때 GitHub에서 merge commit으로 머지합니다(`gh pr merge <번호> --merge`). squash와 rebase는 쓰지 않습니다.
+   4. main 체크아웃(`~/Developer/zigmini-gateway`)에서 `git pull --ff-only origin main`을 실행합니다.
+
+로컬에서 `dev`를 `main`에 머지하거나 `main`을 push하지 않습니다. 핫픽스 경로는 보류 중입니다(사용자가 방식을 검토 중). 정해질 때까지 `main`에 직접 push하지 않습니다.
+
+이 규칙은 GitHub 설정이 아니라 작업 규칙과 로컬 훅으로 지킵니다. 저장소가 private 무료 플랜이라 GitHub 브랜치 보호와 규칙셋을 쓸 수 없습니다(API가 403 `Upgrade to GitHub Pro or make this repository public`을 돌려줍니다).
+
+- 로컬 훅: `.githooks/pre-push`가 origin의 `main`으로 가는 push, `main`·`dev`의 강제 push(빨리감기가 아닌 갱신)와 삭제를 거부합니다. 태그, `dev` 빨리감기, 그 밖의 브랜치 push는 허용합니다.
+- 설치: 체크아웃마다 한 번 `git config core.hooksPath .githooks`를 실행합니다. 같은 체크아웃의 모든 worktree에 적용됩니다. main 체크아웃에는 설치되어 있습니다.
+- 한계: GitHub 웹에서 직접 바꾸는 일, 훅을 설치하지 않은 다른 기기·클론, `git push --no-verify`는 막지 못합니다.
+
 #### 게이트웨이 컨테이너
 
-1. 단위 브랜치를 `dev`에 머지합니다.
-2. `dev`에서 `bun run test:all`을 실행합니다. 실패가 0건이어야 합니다.
-3. main 체크아웃(`~/Developer/zigmini-gateway`)에서 `dev`를 `main`에 머지합니다.
-4. main 체크아웃에서 `./deploy.sh`를 실행합니다.
-5. `curl -s http://127.0.0.1:8700/api/health`에 `"omo":"ready"`가 있는지 확인합니다.
+1. 위 "main 반영 규칙"으로 dev→main PR을 CI 통과 뒤 머지하고, main 체크아웃을 `git pull --ff-only origin main`으로 갱신합니다.
+2. main 체크아웃에서 `./deploy.sh`를 실행합니다.
+3. `curl -s http://127.0.0.1:8700/api/health`에 `"omo":"ready"`가 있는지 확인합니다.
 
 세션이 작업 중이어도 기다리지 않습니다. 게이트웨이는 다시 뜨면서 같은 OMO 세션에 다시 붙습니다. 유지보수 잠금, 정지 구간 확인, 전후 대조는 필요하지 않습니다. `deploy.sh`는 브리지 코드가 실행 중인 브리지와 다르면 끝에 안내를 출력합니다.
 
@@ -124,18 +146,19 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 운영 배포(`main` 머지 뒤 `./deploy.sh`, 또는 폰 APK 설치)마다 새 번호를 붙입니다.
 
 1. 다음 미사용 beta 번호를 정합니다(예: `0.7.0-beta.7`). `git tag -l`, `git ls-remote --tags origin`, `gh release list`에 없는 번호여야 합니다.
-2. 배포할 커밋에서 릴리스 브랜치를 만들고 버전 커밋을 만듭니다. `package.json`의 `version`, `android/app/build.gradle.kts`의 `versionName`(같은 번호)과 `versionCode`(+1)를 바꿉니다. `CHANGELOG.md`의 `## Unreleased` 중 배포 항목을 `## <버전> - <날짜>` 절로 옮기고 사용자 변화, 호환성, 검증 결과, 알려진 문제를 씁니다.
-3. 릴리스 브랜치를 `main`과 `dev`에 머지합니다. `dev`의 미배포 항목은 `## Unreleased`에 남깁니다.
-4. `main`의 릴리스 커밋에 `v<버전>` 태그를 붙입니다.
-5. `./deploy.sh`를 실행하고 `/api/health`와 채팅 `/version`의 버전·빌드 커밋을 확인합니다. APK는 같은 커밋에서 `./android/build.sh apk`로 빌드해 설치합니다.
-6. `main`, `dev`, 태그를 origin에 빨리감기로만 push합니다(강제 push 금지). 같은 SHA의 GitHub Actions CI 결과를 확인합니다. 실패하면 우회하지 않고 원인을 기록합니다.
-7. GitHub Pre-release `v<버전>`을 만들고 `zigmini-debug.apk`를 첨부합니다.
+2. `dev`에서 릴리스 단위 브랜치를 만들고 버전 커밋을 만듭니다. `package.json`의 `version`, `android/app/build.gradle.kts`의 `versionName`(같은 번호)과 `versionCode`(+1)를 바꿉니다. dev→main PR에는 `dev` 전체가 들어가므로 `CHANGELOG.md`의 `## Unreleased` 항목을 모두 `## <버전> - <날짜>` 절로 옮기고 사용자 변화, 호환성, 검증 결과, 알려진 문제를 씁니다.
+3. 릴리스 단위 브랜치를 "main 반영 규칙"의 1단계로 `dev`에 머지하고 push합니다.
+4. dev→main PR의 CI가 통과하면 GitHub에서 merge commit으로 머지하고, main 체크아웃을 `git pull --ff-only origin main`으로 갱신합니다.
+5. `main`의 그 머지 커밋에 `v<버전>` 태그를 붙입니다.
+6. `./deploy.sh`를 실행하고 `/api/health`와 채팅 `/version`의 버전·빌드 커밋을 확인합니다. APK는 같은 커밋에서 `./android/build.sh apk`로 빌드해 설치합니다.
+7. 태그를 origin에 push합니다(`git push origin v<버전>`). 같은 SHA의 main push CI 결과를 확인합니다. 실패하면 우회하지 않고 원인을 기록합니다.
+8. GitHub Pre-release `v<버전>`을 만들고 `zigmini-debug.apk`를 첨부합니다.
 
 기능 묶음이 끝났을 때 정식 버전(MINOR/PATCH)을 고르는 일은 사용자가 결정합니다. 이미 배정한 번호, 태그, 릴리스는 다시 쓰거나 고치지 않습니다.
 
 #### 브리지 코드
 
-1. 위 1~4를 마칩니다.
+1. 위 "게이트웨이 컨테이너"의 1~2를 마칩니다.
 2. `host/omo-bridge/restart.sh`를 실행합니다. `/api/health`의 `busy`가 `true`이면 스크립트가 거부합니다.
 3. 진행 중인 턴을 끊어도 되면 `--force`를 붙입니다. 웹 지그의 OMO가 직접 부를 때는 `--delay 30`을 붙여 자기 턴을 끝낼 시간을 둡니다.
 4. 스크립트가 `gateway health`에 `"omo":"ready"`를 출력하는지 확인합니다.
@@ -234,7 +257,17 @@ bun run test:all           # 타입 검사 + 단위 + 계약
 | `senpi-rpc.contract.test.ts` | 게이트웨이가 쓰는 RPC: 프로토콜/기능, `open_session`(재접속 attach, worker 세션), 턴 이벤트 모양, `get_entries`, 권한 요청 카드, steer, abort |
 | `omo-plugin.contract.test.ts` | `omo --version` 형식, `--mode rpc --listen`, 전역 설정 공유와 게이트웨이 세션 분리, RPC 모드의 omo 플러그인과 도구 로드, 알림 이벤트 |
 
-omo나 senpi를 올린 뒤에는 `versions` 테스트가 먼저 실패합니다. `bun run test:contract`의 나머지가 모두 통과하면 `test/contract/compat.json`의 버전을 같은 커밋에서 갱신하세요. CI(`.github/workflows/ci.yml`)는 `compat.json`의 omo 버전을 설치해 같은 테스트를 돌립니다.
+omo나 senpi를 올린 뒤에는 `versions` 테스트가 먼저 실패합니다. `bun run test:contract`의 나머지가 모두 통과하면 `test/contract/compat.json`의 버전을 같은 커밋에서 갱신하세요.
+
+CI(`.github/workflows/ci.yml`)는 dev→main PR, `main`·`dev` push, 수동 실행에서 세 job을 동시에 돌립니다. 실제 모델 호출과 비밀 값은 쓰지 않습니다.
+
+| job | 하는 일 |
+|---|---|
+| `unit` | `bun run typecheck`, `bun test test/unit` |
+| `contract` | `compat.json`의 omo를 설치하고, 패치 매니페스트가 있으면 `buildPatched`로 운영과 같은 `<버전>-zgw`를 만든 뒤 `ZGW_OMO_BIN`으로 `bun run test:contract`(가짜 모델) |
+| `android` | Android 빌드 도구 이미지와 같은 JDK 17·SDK 36·Gradle 8.14.5로 `:core:test`(build.sh test), `:app:testDebugUnitTest`(screens), `:app:assembleDebug`(apk) |
+
+`android/build.sh test-live`(실제 OMO와 게이트웨이를 띄우는 연동 테스트)와 `test/runtime`, `test/e2e`는 CI에 넣지 않았습니다. 로컬에서 필요할 때 실행합니다.
 
 작업·확인함의 native 수신 계약은 `test/runtime`의 런타임 테스트가 운영 OMO 빌드
 (`omo/current`)로 확인합니다. 실행 명령과 2026-10-04 결과는 `test/runtime/README.md`에 있습니다.
