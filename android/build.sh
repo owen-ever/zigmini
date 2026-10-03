@@ -40,7 +40,7 @@ test)
 test-live)
 	evidence="${ZGW_TEST_EVIDENCE_DIR:-$ROOT/.omo/evidence/work-routing-confirmation-inbox/task-10/android-live}"
 	mkdir -p "$evidence"
-	candidate="${ZGW_OMO_BIN:-redacted/Developer/zigmini-gateway-wt/work-routing-confirmation-inbox-integration/.omo/runtime/omo-5.0.1-task7/node_modules/.bin/omo}"
+	candidate="${ZGW_OMO_BIN:-$HOME/.zigmini-gateway/omo/current/node_modules/.bin/omo}"
 	if [ ! -x "$candidate" ]; then
 		echo "승인된 격리 OMO 실행 파일이 없습니다: $candidate" >&2
 		exit 1

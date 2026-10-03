@@ -4,7 +4,12 @@
 
 ## Opus(Claude Agent SDK) 모델을 쓸 때 main 세션 압축
 
-**상태:** 미해결. 2026-10-03 장애 이후 main은 `chatgpt-subscription/gpt-6-astra`로 운영 중입니다. Opus 등 `anthropic-subscription` 모델로 다시 바꾸기 전에 해결해야 합니다.
+**상태:** 일부 해결(2026-10-04).
+
+- 운영 OMO가 `5.1.10-zgw`로 바뀌었습니다. 넘친 뒤 복구 코드(아래 "omo 최신판의 처리 방식")가 운영에 들어왔습니다.
+- 공유 설정 `~/.omo/agent/settings.json`에 `compaction.model = chatgpt-subscription/gpt-6-luna`를 적용했습니다.
+- main은 2026-10-04부터 다시 `anthropic-subscription/claude-opus-5-5`로 운영합니다.
+- 남은 확인: 아래 "검증 기준" 1~3을 운영 Claude 세션에서 아직 관찰하지 않았습니다.
 
 ### 증상
 
@@ -50,7 +55,7 @@ OMO의 "자동 압축" 스위치는 두 개입니다.
 - **줄어드는 것:** 원본 세션 파일이 아니라 다음 요청에 쓰이는 유효 문맥입니다. 세션 파일은 append-only라 압축 뒤에도 그대로 남습니다.
 - **대가:** senpi가 압축하면 Claude 상주 세션을 새로 시작하므로 그 턴은 프롬프트 캐시 이점을 잃습니다.
 - **적용 범위:** 게이트웨이 OMO의 agent 디렉터리가 `~/.omo/agent`(사용자 CLI와 공유)라서 사용자 CLI에도 같이 적용됩니다. CLI도 Claude를 쓰면 같은 문제가 생길 수 있어 함께 해결됩니다.
-- **적용 시점:** 공유 설정 파일을 바꾸므로 OMO 5.1.12 교체 뒤 후속으로 적용합니다(격리 환경에서는 Claude 인증이 거절돼 검증하지 못함).
+- **적용 시점:** 2026-10-04에 적용했습니다(사용자 결정). 격리 환경에서는 Claude 인증이 거절돼 사전 검증하지 못했습니다.
 - **검증 기준:** "루나 호출 여부"가 아니라 아래를 모두 확인합니다. 압축 경로(확장 / 기본 / Claude SDK 자체)는 트리거 이름이 아니라 실제 호출 경로와 모델로 구분해 기록합니다.
   1. Claude 세션에서 자동 요약이 성공합니다. `compaction.log`의 `accepted`만으로는 부족합니다. 결정적 축소(deterministic fallback)도 `accepted`로 기록되기 때문입니다.
   2. 다음 요청의 유효 문맥이 줄어듭니다.
@@ -59,14 +64,14 @@ OMO의 "자동 압축" 스위치는 두 개입니다.
 
 ### omo 최신판(5.1.10~5.1.12)의 처리 방식
 
-omo 최신판은 이 문제를 아래와 같이 다룹니다(`anthropic-subscription/cold-seed-budget.js`, `compaction/lane-policy.js`). 운영 런타임(5.0.1-task7)에는 없습니다.
+omo 최신판은 이 문제를 아래와 같이 다룹니다(`anthropic-subscription/cold-seed-budget.js`, `compaction/lane-policy.js`). 이전 운영 런타임(5.0.1-task7)에는 없었습니다. 2026-10-04부터 운영 `5.1.10-zgw`에 있습니다.
 
 1. **보내기 전 예산 검사:** flatten·bootstrap처럼 기록 전체를 다시 보내는 요청은 보내기 전에 크기를 어림잡습니다(UTF-8 바이트/4). 모델 한도를 넘으면 SDK로 보내지 않고 "The conversation is too long to resend … Compacting it and retrying" 오류로 바로 멈춥니다. 이 어림값은 이전에 거절됐을 때 제공자가 알려준 실제 토큰 수로 보정합니다.
 2. **실패 표시:** 한도를 넘어 실패한 턴에는 `claude_sdk_oauth_cold_seed_overflow` 표시를 남깁니다. 표시는 세션 기록에 저장되므로 OMO가 재시작돼도 복구할 수 있습니다.
 3. **복구 압축은 senpi가 맡음:** 마지막 압축 이후 마지막 응답이 이 표시를 달고 있으면, SDK 경로에서도 overflow 복구 압축을 senpi가 직접 하고 다시 보냅니다. 평소 상주 세션의 자동 압축은 여전히 SDK가 맡습니다.
 4. **수동 압축:** 어느 경로에서든 senpi가 직접 합니다. 5.0.1도 같습니다.
 
-5.1.12(senpi 2026.10.2)도 이 두 파일이 5.1.10과 똑같습니다. 다만 이것은 넘친 뒤에 복구하는 것이고, 평소에 senpi 기록을 줄이지는 않습니다. 코드로만 확인했고 실제 SDK로 시험하지는 않았습니다. 최신판을 운영에 쓰려면 task7과 shared-auth 변경을 옮겨야 합니다(검수 보고서: dev 기준 worktree의 `.omo/evidence/omo-5.1.10-check/REPORT.md`).
+5.1.12(senpi 2026.10.2)도 이 두 파일이 5.1.10과 똑같습니다. 다만 이것은 넘친 뒤에 복구하는 것이고, 평소에 senpi 기록을 줄이지는 않습니다. 코드로만 확인했고 실제 SDK로 시험하지는 않았습니다. task7과 shared-auth 변경은 `host/omo-check/patches/omo-5.1.10-*.patch`로 옮겨져 운영 빌드에 들어 있습니다.
 
 ### 게이트웨이에서 같은 효과를 내는 방법(보조)
 
@@ -79,10 +84,28 @@ omo가 쓰는 원리는 두 가지입니다. 하나는 "flatten이 넘치면 sen
 - **넘친 뒤 복구(omo 1~3단계의 게이트웨이판):** main 요청이 `Prompt is too long` 또는 `Context overflow recovery failed`로 끝나면, 게이트웨이가 `compact`를 한 번 보내고 결과를 사용자에게 알립니다. 다시 보낼지는 연속성 보호 정책(자동 재전송 없음)에 맞춰 사용자가 정합니다.
 - **주의:** SDK 경로에서 수동 압축을 하면 요약도 그 모델로 만듭니다. 요약할 기록이 한도보다 크면 실패할 수 있습니다. 미리 줄이기를 우선하고, 이미 너무 커졌다면 10/03처럼 큰 컨텍스트 GPT 모델로 잠시 바꿔 압축합니다. 압축 설정에 `model`을 지정해 두면 요약 모델을 고정할 수도 있습니다.
 
-### 해결 후보 (결정 필요)
+### 해결 후보와 상태
 
-- **(권장) senpi 압축 설정에 `model` 지정:** 위 "권장 해결"입니다. 요약 모델(후보 `chatgpt-subscription/gpt-6-luna`)과 적용 시점만 정하면 됩니다.
-- **`anthropic-subscription` `resumeMode: "off"`:** senpi가 매 요청을 직접 만들고 압축도 senpi가 맡습니다. SDK 상주 세션의 캐시 이점은 잃습니다.
-- **게이트웨이 쪽 보호 장치:** 위 "게이트웨이에서 같은 효과를 내는 방법"입니다. 런타임을 바꾸지 않고 바로 할 수 있습니다.
-- **omo 5.1.10 이상 도입:** 넘친 뒤 복구를 senpi가 자체로 합니다. task7·shared-auth 이식이 먼저 필요합니다.
-- **`zgw.set_model` 보완:** 전환이 미뤄졌으면 성공 대신 미뤄졌다고 알리도록 고칩니다.
+- **senpi 압축 설정에 `model` 지정:** 적용됨(2026-10-04, `gpt-6-luna`).
+- **omo 5.1.10 이상 도입:** 적용됨(2026-10-04, `5.1.10-zgw`).
+- **`anthropic-subscription` `resumeMode: "off"`:** 미적용. senpi가 매 요청을 직접 만들고 압축도 senpi가 맡습니다. SDK 상주 세션의 캐시 이점은 잃습니다.
+- **게이트웨이 쪽 보호 장치:** 미적용. 위 "게이트웨이에서 같은 효과를 내는 방법"입니다.
+- **`zgw.set_model` 보완:** 미적용. 전환이 미뤄졌으면 성공 대신 미뤄졌다고 알리도록 고칩니다.
+
+## OpenAI 원격 압축 뒤 Claude 모델로 바꾸면 맥락을 잃음
+
+**상태:** 미해결. 우회 절차만 있습니다.
+
+### 증상과 원인
+
+- `chatgpt-subscription` 모델 세션에서 압축하면 senpi는 OpenAI 원격 압축을 씁니다(`compaction/openai-remote*.js`). 결과는 암호화된 OpenAI 전용 항목 1개와 한 줄 요약("OpenAI remote compaction retained 1 native item")입니다.
+- 이 항목은 같은 제공자·API(`chatgpt-subscription` + `openai-codex-responses`)의 모델만 읽습니다(`openai-remote-model.js`의 `matchesOpenAiRemoteCompactionIdentity`).
+- 모델 전환 처리(`compaction/model-selection.js`)에는 다른 제공자용 변환이 없습니다. 그래서 압축 뒤 Claude로 바꾸면 Claude는 한 줄 요약과 압축 뒤 기록만 봅니다.
+- 2026-10-04 main 압축(73.6만 → 1만 토큰)에서 확인했습니다.
+
+### 우회 절차 (2026-10-04에 사용)
+
+1. GPT 모델 상태의 main에게 맥락을 `~/.zigmini-gateway/handoff/main-context.md` 파일 하나에 쓰게 합니다. 파일은 덮어씁니다.
+2. 작업자가 파일을 읽고 낡은 사실을 바로잡습니다.
+3. `PUT /api/model`로 Claude 모델로 바꾸고 `GET /api/model`로 확인합니다.
+4. Claude main에게 그 파일을 읽고 맥락으로 쓰게 합니다.

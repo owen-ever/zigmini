@@ -125,6 +125,19 @@ export async function bounded<T>(operation: Promise<T>, signal: AbortSignal): Pr
 
 type Rpc = (type: string, params?: Record<string, unknown>) => Promise<unknown>;
 
+function quiet(state: unknown): boolean {
+	return (
+		record(state) &&
+		state.isStreaming === false &&
+		state.isCompacting === false &&
+		state.isBashRunning === false &&
+		state.pendingMessageCount === 0 &&
+		state.retryAttempt === 0 &&
+		Array.isArray(state.pendingQuestions) &&
+		state.pendingQuestions.length === 0
+	);
+}
+
 /** Called only after all normal bridge writers have been fenced. No opens or closes. */
 export async function nativeMaintenanceBlocker(
 	rpc: Rpc,
@@ -164,6 +177,11 @@ export async function nativeMaintenanceBlocker(
 		paths.add(row.sessionPath);
 		handles.add(row.sessionId);
 		if (row.status !== "open") return "native_lifecycle_unknown";
+		// Retained work sessions stay open between commands; only in-memory activity blocks a restart.
+		if (row.kind === "worker" && record(row.context) && row.context.zgw_role === "work") {
+			if (!quiet(await call("get_state", { sessionId: row.sessionId }))) return "native_worker_not_idle";
+			continue;
+		}
 		if (
 			row.kind !== "interactive" ||
 			owners.get(row.sessionId) !== row.sessionPath ||
@@ -188,19 +206,7 @@ export async function nativeMaintenanceBlocker(
 				? `native_${ready.reason}`
 				: "native_readiness_unproved";
 		}
-		const state = await call("get_state", { sessionId: row.sessionId });
-		if (
-			!record(state) ||
-			state.isStreaming !== false ||
-			state.isCompacting !== false ||
-			state.isBashRunning !== false ||
-			state.pendingMessageCount !== 0 ||
-			state.retryAttempt !== 0 ||
-			!Array.isArray(state.pendingQuestions) ||
-			state.pendingQuestions.length !== 0
-		) {
-			return "native_state_not_idle";
-		}
+		if (!quiet(await call("get_state", { sessionId: row.sessionId }))) return "native_state_not_idle";
 	}
 	if ([...owners].some(([id, path]) => !handles.has(id) || !paths.has(path))) return "native_owner_missing";
 	return null;
