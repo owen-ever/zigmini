@@ -2,9 +2,12 @@ import { ClapDetector } from "./clap.js";
 import { setupMemo } from "./memo.js";
 import { parseOptionCommand } from "./commands.js";
 import {
-	applyDecision, applyPage, applyUpdate, badgeCount, beginSubmit, buildRequest, clearReference, composeResponse, createInbox,
-	actionMatchesDecision, decisionForAction, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
-	isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, questionTitle, reference, sortedDecisions, speechTextForTurn,
+	applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
+	composeResponse, confirmLatest, createInbox,
+	actionMatchesDecision, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions, endSocketActionSubmit, endSocketSubmit, endSubmit, failDetailLoad,
+	finishDetailLoad, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
+	isReviewRequired, isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionTitle, reference,
+	sortedDecisions, speechTextForTurn,
 	STATUS_LABELS, submitKey, BINDING_LABELS, waitReason,
 } from "./decisions.js";
 import { describeEvent } from "./devlog.js";
@@ -367,38 +370,63 @@ const OPTION_LABELS = {
 };
 const OPTION_STYLE = { "Allow once": "ok", "Allow always": "neutral", Deny: "danger", "Deny with feedback": "danger" };
 
-/** Chat-card answers share one in-flight slot per decision with the inbox, and carry the known revision. */
+/**
+ * Legacy card bodies (rendered before their decision was known) share the canonical slot, revision and HTTP route;
+ * only a genuinely unbound id-less card still answers over the socket.
+ */
 function answer(req, data) {
-	const decision = decisionForAction(inbox.state, req.actionId);
+	const explicitId = typeof req.decisionId === "string" ? req.decisionId : null;
+	const decision = decisionForCard(inbox.state, req);
+	const knownAlias = explicitId === null && inbox.state.decisionIdsByAction.has(req.actionId);
 	const card = cardFor(req.actionId);
 	if (!inbox.online) {
 		systemLine("연결이 끊겨 답변을 보낼 수 없습니다. 다시 연결되면 보내 주세요.", true);
 		return;
 	}
-	if (decision && (!card || card.dataset.decisionRevision !== String(decision.revision) || !actionMatchesDecision(req, decision))) {
-		if (card) setCardState(card, { disabled: true, note: "질문 내용이 바뀌었습니다. 확인함에서 최신 내용을 다시 확인해 주세요." });
-		renderInboxItem(decision);
+	if (!decision && (explicitId || knownAlias)) {
+		if (card) setCardState(card, {
+			disabled: true,
+			note: explicitId ? "확인 중…" : "확인함에서 최신 질문 내용을 확인해 주세요.",
+		});
+		if (explicitId) void loadDecisionDetail(explicitId, card);
 		return;
 	}
-	if (!beginSubmit(inbox.state, submitKey(decision, req.actionId, inbox.state), "ws")) return;
-	setCardBusy(req.actionId, true);
-	if (decision) renderInboxItem(decision);
-	let submission = null;
 	if (decision) {
+		const mode = presentation(decision).mode;
+		const current = card !== null && card.dataset.decisionRevision === String(decision.revision) && actionMatchesDecision(req, decision);
+		if (!current || (mode !== "answer" && mode !== "resume") || (data.cancel === true && mode !== "answer")) {
+			// The legacy body is out of date: show the canonical question and its current controls in place.
+			if (card) renderCardBody(card, decision);
+			else if (inbox.state.items.has(decision.id)) renderInboxItem(decision);
+			return;
+		}
 		let response;
 		if (data.cancel === true) response = { cancelled: true };
-		else if (decision.method === "question") response = { answers: data.answers ?? {}, ...(data.comment ? { comment: data.comment } : {}) };
-		else if (decision.method === "confirm") response = { confirmed: data.confirmed };
-		else response = { value: data.value ?? "" };
-		submission = buildRequest(inbox.state, decision, "answer", response);
+		else {
+			const composed = composeResponse(decision, decision.method === "question"
+				? { answers: data.answers ?? {}, comment: data.comment ?? "" }
+				: decision.method === "confirm"
+					? { confirmed: data.confirmed }
+					: { value: data.value ?? "" });
+			if (!composed.ok) {
+				if (card) setCardState(card, {
+					disabled: false,
+					note: composed.reason === "incomplete"
+						? "필수 항목을 모두 고르거나 적어야 보낼 수 있습니다."
+						: "이 질문 형식은 웹에서 답할 수 없습니다.",
+				});
+				return;
+			}
+			response = composed.response;
+		}
+		return submitDecision(decision.id, mode, response);
 	}
+	if (!beginSubmit(inbox.state, submitKey(null, req.actionId, inbox.state), "ws")) return;
+	setCardBusy(req.actionId, true);
 	send({
 		type: "input.action",
 		conv: req.conv,
-		data: { actionId: req.actionId, ...(submission ? {
-			expectedRevision: submission.expectedRevision,
-			submissionId: submission.submissionId,
-		} : {}), ...data },
+		data: { actionId: req.actionId, ...data },
 	});
 }
 
@@ -408,53 +436,114 @@ function cardFor(actionId) {
 	return els.messages.querySelector(`.approval[data-action-id="${CSS.escape(actionId)}"]`);
 }
 
-function setCardState(card, { disabled, note }) {
-	if (card.classList.contains("resolved")) return;
-	for (const el of card.querySelectorAll("button, textarea, input")) el.disabled = disabled;
+function cardForDecision(id) {
+	return els.messages.querySelector(`.approval[data-decision-id="${CSS.escape(id)}"]`);
+}
+
+/** The mounted card of a decision: its explicit identity first, then the original action alias of an id-less card. */
+function cardOf(decision) {
+	const explicit = cardForDecision(decision.id);
+	if (explicit) return explicit;
+	const card = cardFor(originalActionId(decision));
+	return card && (card.dataset.decisionId === undefined || card.dataset.decisionId === decision.id) ? card : null;
+}
+
+/** Legacy or still-loading card bodies: controls on or off plus one status line, optionally with a retry control. */
+function setCardState(card, { disabled, note, retry }) {
+	if (!card.classList.contains("resolved")) {
+		for (const el of card.querySelectorAll("button, textarea, input")) el.disabled = disabled;
+	}
 	let state = card.querySelector(".approval-state");
 	if (!note) {
 		state?.remove();
 		return;
 	}
 	if (!state) {
-		state = document.createElement("div");
-		state.className = "approval-meta approval-state";
+		state = make("div", "approval-meta approval-state");
 		state.setAttribute("role", "status");
 		card.appendChild(state);
 	}
-	state.textContent = note;
+	state.replaceChildren(note);
+	if (retry) {
+		const button = make("button", "text-btn", "다시 시도");
+		button.type = "button";
+		button.onclick = retry;
+		state.append(" ", button);
+	}
 }
 
+/** The socket answer of a legacy card; a canonical card renders its shared in-flight state instead. */
 function setCardBusy(actionId, busy) {
 	const card = cardFor(actionId);
-	if (card) setCardState(card, { disabled: busy, note: busy ? "보내는 중…" : null });
+	if (card && card.dataset.decisionRevision === undefined) setCardState(card, { disabled: busy, note: busy ? "보내는 중…" : null });
 }
 
-const CARD_NOTES = {
-	submitted: "전달 중 · 확인함에서 상태를 볼 수 있습니다",
-	resume: "확인함에서 답하고 이어갈 수 있습니다",
-	permission: "기한 만료 · 확인함에서 새 승인을 요청하세요",
-	recheck: "확인함에서 현재 상황을 확인하세요",
-	terminal: "작업이 끝나 더 이상 답할 수 없습니다",
-};
-
-/** The chat card only answers live requests; every other state is handled from the inbox. */
+/** Re-renders the mounted card of a decision from canonical state; an id-less card follows only its own unique alias. */
 function syncCard(decision) {
-	const card = cardFor(originalActionId(decision));
+	const card = cardOf(decision);
 	if (!card) return;
 	const request = cardRequests.get(card);
-	if (!request || !actionMatchesDecision(request, decision)) {
-		setCardState(card, { disabled: true, note: "질문 내용이 바뀌었습니다. 확인함에서 최신 내용을 다시 확인해 주세요." });
-		return;
+	if (!request) return;
+	if (typeof request.decisionId !== "string" && decisionForAction(inbox.state, request.actionId)?.id !== decision.id) return;
+	renderCardBody(card, decision);
+}
+
+/** One line of state under a canonical card: in transit, locked for review, offline, finished, or why it still waits. */
+function cardStatus(decision, p, busy, review) {
+	if (busy) return "보내는 중…";
+	if (review) return "최신 내용을 확인한 뒤 다시 답해 주세요.";
+	if (!isUnresolved(decision)) {
+		if (decision.status === "delivered") return "답변이 전달됐습니다.";
+		return decision.supersededBy ? "새 질문으로 대체됐습니다." : "요청이 종료됐습니다.";
 	}
+	if (!inbox.online) return "연결이 끊겨 답변을 보낼 수 없습니다. 다시 연결되면 보내 주세요.";
+	return p.kind === "live" ? null : waitReason(decision);
+}
+
+/**
+ * The decision-backed card shows the inbox item's fields over the same draft, lock, reference, notes and controls,
+ * inside its message frame; the canonical state decides what it offers, never the historical action.resolved.
+ */
+function renderCardBody(card, decision) {
+	const p = presentation(decision);
+	const payload = decision.payload && typeof decision.payload === "object" ? decision.payload : {};
+	const request = cardRequests.get(card);
+	const form = formFor(decision);
+	const busy = isSubmitting(inbox.state, decision);
+	const review = isReviewRequired(inbox.state, decision.id);
+	const locked = busy || !inbox.online || review;
+	card.dataset.decisionId = decision.id;
 	card.dataset.decisionRevision = String(decision.revision);
-	if (isSubmitting(inbox.state, decision)) {
-		setCardState(card, { disabled: true, note: "보내는 중…" });
-		return;
+	card.classList.toggle("resolved", p.terminal || !isUnresolved(decision));
+	card.setAttribute("aria-busy", String(busy));
+	const nodes = [make("div", "approval-title", payload.title || request?.title || (decision.permission ? "권한 요청" : "질문"))];
+	if (payload.detail) nodes.push(make("div", "approval-detail", payload.detail));
+	if (decision.answer) nodes.push(make("div", "inbox-note", `내 답변: ${describeAnswer(decision.answer)}`));
+	if (p.form) nodes.push(...renderAnswerFields(decision, form, locked, () => syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision, card)));
+	else {
+		const saved = renderSavedChoices(decision);
+		if (saved) nodes.push(saved);
 	}
-	const kind = presentation(decision).kind;
-	if (kind === "live") setCardState(card, { disabled: false, note: null });
-	else setCardState(card, { disabled: true, note: CARD_NOTES[kind] });
+	const lost = renderReference(decision);
+	if (lost) nodes.push(lost);
+	const kind = decision.permission ? "권한" : decision.method === "question" ? "질문" : decision.method;
+	const binding = p.kind === "live" ? "" : ` · ${BINDING_LABELS[decision.bindingState] ?? decision.bindingState}`;
+	nodes.push(make("div", "approval-meta", `${decision.deadlineAt ? `기한 ${timeLabel(decision.deadlineAt)}` : "기한 없음"} · ${kind}${binding}`));
+	const status = cardStatus(decision, p, busy, review);
+	if (status) {
+		const state = make("div", "approval-meta approval-state", status);
+		state.setAttribute("role", "status");
+		nodes.push(state);
+	}
+	const note = inbox.notes.get(decision.id);
+	if (note) {
+		const el = make("div", `inbox-note${note.error ? " error" : ""}`, note.text);
+		el.setAttribute("role", "status");
+		nodes.push(el);
+	}
+	const actions = renderDecisionActions(decision, p, { locked, busy, review, surface: "card" });
+	if (actions.childElementCount) nodes.push(actions);
+	card.replaceChildren(...nodes);
 }
 
 /** `ts`: the envelope time, used when a stored card (a report-born replacement) carries no createdAt/deadlineAt. */
@@ -462,7 +551,25 @@ function renderApproval(req, resolved, ts) {
 	const card = document.createElement("div");
 	card.className = "approval";
 	card.dataset.actionId = req.actionId;
+	const explicitId = typeof req.decisionId === "string" ? req.decisionId : null;
+	if (explicitId) card.dataset.decisionId = explicitId;
 	cardRequests.set(card, req);
+	const body = messageRow({ who: "zigmini", bot: true, ts: req.createdAt ? new Date(req.createdAt).toISOString() : ts, tag: req.permission ? "권한 요청" : "질문" });
+	body.appendChild(card);
+	const decision = decisionForCard(inbox.state, req);
+	if (decision) {
+		renderCardBody(card, decision);
+		return;
+	}
+	renderLegacyBody(card, req);
+	if (explicitId) {
+		setCardState(card, { disabled: true, note: "확인 중…" });
+		void loadDecisionDetail(explicitId, card);
+	} else if (resolved) markResolved(card, resolved);
+}
+
+/** The request's own question and controls, for a card whose decision is not (yet) known. */
+function renderLegacyBody(card, req) {
 	const title = document.createElement("div");
 	title.className = "approval-title";
 	title.textContent = req.title || "확인 요청";
@@ -556,13 +663,6 @@ function renderApproval(req, resolved, ts) {
 		actions.append(button("보내기", "ok", () => answer(req, { value: box.value })), button("취소", "neutral", () => answer(req, { cancel: true })));
 	}
 	card.append(meta, actions);
-	const body = messageRow({ who: "zigmini", bot: true, ts: req.createdAt ? new Date(req.createdAt).toISOString() : ts, tag: req.permission ? "권한 요청" : "질문" });
-	body.appendChild(card);
-	if (resolved) markResolved(card, resolved);
-	else {
-		const decision = decisionForAction(inbox.state, req.actionId);
-		if (decision) syncCard(decision);
-	}
 }
 
 function markResolved(card, res) {
@@ -631,7 +731,8 @@ function renderEvent(e, fromHistory = false) {
 		case "action.resolved": {
 			resolvedSeen.set(e.data.actionId, e.data);
 			const card = cardFor(e.data.actionId);
-			if (card && !card.classList.contains("resolved")) markResolved(card, e.data);
+			// A canonical card already shows its decision's outcome; the stored resolution is historical context only.
+			if (card && !card.classList.contains("resolved") && card.dataset.decisionRevision === undefined) markResolved(card, e.data);
 			break;
 		}
 		case "turn.started":
@@ -756,6 +857,13 @@ function applyHistoryPage(page) {
 		applyHistory(page.events);
 		fillViewport();
 	}
+	const referencedIds = new Set();
+	for (const card of els.messages.querySelectorAll(".approval")) {
+		const request = cardRequests.get(card);
+		if (typeof request?.decisionId === "string") referencedIds.add(request.decisionId);
+		if (card.dataset.decisionId !== undefined) referencedIds.add(card.dataset.decisionId);
+	}
+	pruneDetails(inbox.state, referencedIds);
 	locateOriginal();
 }
 
@@ -1147,6 +1255,8 @@ function connect() {
 	const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
 	const generation = beginGeneration(activity);
 	const statusGeneration = beginStatusGeneration(workStatus);
+	decisionGeneration = generation;
+	beginDetailGeneration(inbox.state, generation);
 	state.ws = ws;
 	ws.onopen = () => {
 		if (ws !== state.ws) return;
@@ -1843,6 +1953,7 @@ const inbox = {
 	close: $("inbox-close"),
 	title: $("inbox-title"),
 };
+let decisionGeneration = 0;
 const PRIMARY_LABELS = { live: "답변 보내기", resume: "답변하고 이어가기", permission: "새 승인 요청", recheck: "현재 상황 확인" };
 
 function make(tag, className, text) {
@@ -1880,13 +1991,42 @@ async function fetchDecisions(cursor) {
 	return body;
 }
 
+async function loadDecisionDetail(id, card) {
+	const generation = decisionGeneration;
+	if (decisionById(inbox.state, id) || !inbox.online || !beginDetailLoad(inbox.state, id, generation)) return;
+	const retry = () => void loadDecisionDetail(id, card);
+	try {
+		const res = await fetch(`/api/decisions/${encodeURIComponent(id)}`, { cache: "no-store", signal: AbortSignal.timeout(30_000) });
+		const body = await res.json().catch(() => null);
+		if (!res.ok) {
+			if (!failDetailLoad(inbox.state, id, generation)) return;
+			if (card?.isConnected) setCardState(card, { disabled: true, note: `결정 상태를 불러오지 못했습니다 (${res.status}).`, retry });
+			return;
+		}
+		const result = finishDetailLoad(inbox.state, id, generation, body);
+		if (!result.accepted) {
+			if (card?.isConnected && result.reason === "mismatch") setCardState(card, { disabled: true, note: "결정 식별자가 일치하지 않습니다.", retry });
+			return;
+		}
+		const decision = decisionById(inbox.state, id);
+		if (decision) syncCard(decision);
+	} catch (err) {
+		if (!failDetailLoad(inbox.state, id, generation)) return;
+		if (card?.isConnected) setCardState(card, {
+			disabled: true,
+			note: `결정 상태를 불러오지 못했습니다: ${err instanceof Error ? err.message : String(err)}`,
+			retry,
+		});
+	}
+}
+
 /** `reset` after (re)connect replaces the loaded set with the server's first page; a cursor appends the next page. */
 async function syncInbox({ reset = false, cursor = null } = {}) {
 	if (inbox.loading) {
 		if (reset) inbox.resync = true;
 		return;
 	}
-	const counterEpoch = inbox.state.counterEpoch;
+	const counterEpoch = reset ? beginPageReset(inbox.state) : inbox.state.counterEpoch;
 	inbox.loading = true;
 	inbox.error = null;
 	renderInboxStatus();
@@ -1899,10 +2039,26 @@ async function syncInbox({ reset = false, cursor = null } = {}) {
 		renderInboxList();
 		for (const decision of inbox.state.items.values()) syncCard(decision);
 		if (reset) {
-			for (const card of els.messages.querySelectorAll(".approval:not(.resolved)")) {
-				const actionId = card.dataset.actionId;
-				if (!actionId || decisionForAction(inbox.state, actionId)) continue;
-				const busy = inbox.state.inflight.has(submitKey(null, actionId, inbox.state));
+			for (const card of els.messages.querySelectorAll(".approval")) {
+				const request = cardRequests.get(card);
+				if (!request) continue;
+				const explicitId = typeof request.decisionId === "string" ? request.decisionId : null;
+				if (explicitId) {
+					const decision = decisionById(inbox.state, explicitId);
+					if (decision) syncCard(decision);
+					else {
+						if (!card.classList.contains("resolved")) setCardState(card, { disabled: true, note: "확인 중…" });
+						void loadDecisionDetail(explicitId, card);
+					}
+					continue;
+				}
+				const bound = decisionForAction(inbox.state, request.actionId);
+				if (bound) {
+					syncCard(bound);
+					continue;
+				}
+				if (card.classList.contains("resolved") || card.dataset.decisionRevision !== undefined) continue;
+				const busy = inbox.state.inflight.has(submitKey(null, request.actionId, inbox.state));
 				setCardState(card, { disabled: busy, note: busy ? "보내는 중…" : null });
 			}
 		}
@@ -1946,6 +2102,10 @@ function renderInboxStatus() {
 function renderInboxOnline() {
 	renderInboxStatus();
 	for (const decision of inbox.state.items.values()) renderInboxItem(decision);
+	for (const card of els.messages.querySelectorAll(".approval[data-decision-revision]")) {
+		const decision = decisionById(inbox.state, card.dataset.decisionId);
+		if (decision) renderCardBody(card, decision);
+	}
 }
 
 /** Keyed nodes: only the changed item is rebuilt, so typing in another item survives updates. */
@@ -1956,6 +2116,9 @@ function renderInboxList() {
 		if (keep.has(id)) continue;
 		node.remove();
 		inbox.nodes.delete(id);
+		// The draft and note are shared with the chat card; a mounted card still answering the decision keeps them.
+		const shown = decisionById(inbox.state, id);
+		if (shown && isUnresolved(shown) && cardForDecision(id)) continue;
 		inbox.forms.delete(id);
 		inbox.notes.delete(id);
 	}
@@ -1990,12 +2153,200 @@ function noteFor(id, text, error = false) {
 	else inbox.notes.delete(id);
 }
 
+/** The method-specific answer fields over one shared draft; `onEdit` lets the other surface follow the same draft. */
+function renderAnswerFields(decision, form, locked, onEdit) {
+	const payload = decision.payload && typeof decision.payload === "object" ? decision.payload : {};
+	const nodes = [];
+	const button = (label, cls, onClick) => {
+		const b = make("button", `btn ${cls}`, label);
+		b.type = "button";
+		b.disabled = locked;
+		b.onclick = onClick;
+		return b;
+	};
+	const pickOptions = (opts, chosen) => {
+		for (const node of opts.children) {
+			node.classList.toggle("picked", chosen.has(node.dataset.label));
+			node.setAttribute("aria-pressed", String(chosen.has(node.dataset.label)));
+		}
+	};
+	if (decision.method === "select") {
+		const opts = make("div", "approval-options");
+		for (const opt of Array.isArray(payload.options) ? payload.options : []) {
+			const b = button(OPTION_LABELS[opt] ?? opt, decision.permission ? (OPTION_STYLE[opt] ?? "neutral") : "neutral", () => {
+				form.value = form.value === opt ? undefined : opt;
+				pickOptions(opts, new Set(form.value === undefined ? [] : [form.value]));
+				onEdit();
+			});
+			b.dataset.label = opt;
+			b.setAttribute("aria-pressed", String(form.value === opt));
+			b.classList.toggle("picked", form.value === opt);
+			opts.append(b);
+		}
+		nodes.push(opts);
+	} else if (decision.method === "confirm") {
+		const opts = make("div", "approval-options");
+		for (const [label, value, cls] of [["예", true, "ok"], ["아니오", false, "danger"]]) {
+			const b = button(label, cls, () => {
+				form.confirmed = form.confirmed === value ? undefined : value;
+				pickOptions(opts, new Set(form.confirmed === undefined ? [] : [String(form.confirmed)]));
+				onEdit();
+			});
+			b.dataset.label = String(value);
+			b.setAttribute("aria-pressed", String(form.confirmed === value));
+			b.classList.toggle("picked", form.confirmed === value);
+			opts.append(b);
+		}
+		nodes.push(opts);
+	} else if (decision.method === "input" || decision.method === "editor") {
+		const box = make("textarea", "approval-input");
+		box.rows = decision.method === "editor" ? 6 : 2;
+		box.value = form.value ?? "";
+		box.disabled = locked;
+		box.setAttribute("aria-label", "답변 입력");
+		box.oninput = () => {
+			form.value = box.value;
+			onEdit();
+		};
+		nodes.push(box);
+	} else if (decision.method === "question") {
+		for (const q of Array.isArray(payload.questions) ? payload.questions : []) {
+			const block = make("div", "approval-question");
+			const given = (form.answers[q.id] ??= { selected: [], text: "" });
+			block.append(make("div", "approval-qtitle", questionTitle(q)));
+			const opts = make("div", "approval-options");
+			const chosen = new Set(given.selected);
+			for (const o of Array.isArray(q.options) ? q.options : []) {
+				const b = button(o.label, "neutral", () => {
+					if (chosen.has(o.label)) chosen.delete(o.label);
+					else {
+						if (!q.multiSelect) chosen.clear();
+						chosen.add(o.label);
+					}
+					given.selected = [...chosen];
+					pickOptions(opts, chosen);
+					onEdit();
+				});
+				b.dataset.label = o.label;
+				b.classList.toggle("picked", chosen.has(o.label));
+				b.setAttribute("aria-pressed", String(chosen.has(o.label)));
+				if (o.description) b.append(make("small", null, o.description));
+				opts.append(b);
+			}
+			const other = make("input", "approval-input");
+			other.placeholder = "직접 입력 (선택)";
+			other.value = given.text;
+			other.disabled = locked;
+			other.setAttribute("aria-label", `${q.question} 직접 입력`);
+			other.oninput = () => {
+				given.text = other.value;
+				onEdit();
+			};
+			block.append(opts, other);
+			nodes.push(block);
+		}
+		const comment = make("textarea", "approval-input");
+		comment.rows = 2;
+		comment.placeholder = "덧붙일 말 (선택)";
+		comment.value = form.comment;
+		comment.disabled = locked;
+		comment.setAttribute("aria-label", "덧붙일 말");
+		comment.oninput = () => {
+			form.comment = comment.value;
+			onEdit();
+		};
+		nodes.push(comment);
+	}
+	return nodes;
+}
+
+/** The saved question and choices of an item that takes no answer now: outlined tags, never buttons. */
+function renderSavedChoices(decision) {
+	const saved = originalChoices(decision);
+	if (!saved.length) return null;
+	const box = make("div", "inbox-choices");
+	box.append(make("div", "inbox-choices-label", "원래 선택지"));
+	for (const group of saved) {
+		const block = make("div", "approval-question");
+		if (group.title) block.append(make("div", "approval-qtitle", group.title));
+		const list = make("ul", "inbox-choice-list");
+		for (const o of group.options) {
+			const item = make("li", null, decision.method === "select" ? (OPTION_LABELS[o.label] ?? o.label) : o.label);
+			if (o.description) item.append(make("small", null, o.description));
+			list.append(item);
+		}
+		block.append(list);
+		box.append(block);
+	}
+	return box;
+}
+
+/** The answer that lost a conflict, or the unconfirmed one under review: read-only, never resent as it was. */
+function renderReference(decision) {
+	const lost = reference(inbox.state, decision);
+	if (lost) {
+		return make("div", "inbox-reference", `이전에 고른 답 (참고용, 최신 내용을 확인한 뒤 다시 골라야 보낼 수 있습니다): ${describeAnswer(lost.response) || "(없음)"}`);
+	}
+	if (!isReviewRequired(inbox.state, decision.id)) return null;
+	const draft = inbox.state.drafts.get(decision.id);
+	return draft ? make("div", "inbox-reference", `보낸 답 (전달 확인 안 됨, 참고용): ${describeAnswer(draft.response) || "(없음)"}`) : null;
+}
+
+/**
+ * The controls both surfaces share: the server-allowed mode, a recheck, the explicit latest review that unlocks a
+ * locked decision, and the identical resend of an unconfirmed request. Only the inbox links to the original card.
+ */
+function renderDecisionActions(decision, p, { locked, busy, review, surface }) {
+	const actions = make("div", surface === "card" ? "approval-actions" : "inbox-actions");
+	const button = (label, cls, onClick, enabled = !locked) => {
+		const b = make("button", `btn ${cls}`, label);
+		b.type = "button";
+		b.disabled = !enabled;
+		b.onclick = onClick;
+		return b;
+	};
+	if (review) actions.append(button("최신 내용 확인", "ok", () => reviewLatest(decision), !busy));
+	else {
+		if (p.mode) {
+			// The retry label appears once an earlier attempt is uncertain, never while that attempt is still in flight.
+			const label = !busy && inbox.state.drafts.has(decision.id) ? "다시 보내기" : PRIMARY_LABELS[p.kind];
+			actions.append(button(label, "ok", () => void submitDecisionForm(decision, p.mode)));
+		}
+		if (p.kind === "live" && surface === "card") actions.append(button("취소", "neutral", () => void submitDecision(decision.id, "answer", { cancelled: true })));
+		if (p.recheck) actions.append(button(PRIMARY_LABELS.recheck, "neutral", () => void submitDecisionForm(decision, "recheck")));
+	}
+	if (busy && surface === "inbox") actions.append(make("span", "inbox-note", "보내는 중…"));
+	if (surface === "inbox") {
+		const original = make("button", "link-btn", "원문 보기");
+		original.type = "button";
+		original.onclick = () => showOriginal(decision);
+		actions.append(original);
+	}
+	return actions;
+}
+
+/** The explicit review of the latest payload: both surfaces unlock for a fresh answer; the lost draft is never replayed. */
+function reviewLatest(decision) {
+	if (!confirmLatest(inbox.state, decision.id)) return;
+	inbox.forms.delete(decision.id);
+	noteFor(decision.id, null);
+	syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision);
+}
+
+/** Both surfaces render the same canonical decision; the surface being edited keeps its focus. */
+function syncDecisionSurfaces(decision, except = null) {
+	const card = cardOf(decision);
+	if (card && card !== except) syncCard(decision);
+	if (inbox.state.items.has(decision.id) && inbox.nodes.get(decision.id) !== except) renderInboxItem(decision);
+}
+
 function renderInboxItem(decision) {
 	const p = presentation(decision);
 	const payload = decision.payload && typeof decision.payload === "object" ? decision.payload : {};
 	const form = formFor(decision);
 	const busy = isSubmitting(inbox.state, decision);
-	const locked = busy || !inbox.online;
+	const review = isReviewRequired(inbox.state, decision.id);
+	const locked = busy || !inbox.online || review;
 	const li = make("li", `inbox-item kind-${p.kind}`);
 	li.dataset.id = decision.id;
 	li.dataset.revision = String(decision.revision);
@@ -2011,128 +2362,14 @@ function renderInboxItem(decision) {
 	li.append(head, question);
 	if (payload.detail) li.append(make("div", "approval-detail", payload.detail));
 	if (decision.answer) li.append(make("div", "inbox-note", `내 답변: ${describeAnswer(decision.answer)}`));
-	const button = (label, cls, onClick) => {
-		const b = make("button", `btn ${cls}`, label);
-		b.type = "button";
-		b.disabled = locked;
-		b.onclick = onClick;
-		return b;
-	};
-	const pickOptions = (opts, chosen) => {
-		for (const node of opts.children) {
-			node.classList.toggle("picked", chosen.has(node.dataset.label));
-			node.setAttribute("aria-pressed", String(chosen.has(node.dataset.label)));
-		}
-	};
-	if (p.form) {
-		if (decision.method === "select") {
-			const opts = make("div", "approval-options");
-			for (const opt of Array.isArray(payload.options) ? payload.options : []) {
-				const b = button(OPTION_LABELS[opt] ?? opt, decision.permission ? (OPTION_STYLE[opt] ?? "neutral") : "neutral", () => {
-					form.value = form.value === opt ? undefined : opt;
-					pickOptions(opts, new Set(form.value === undefined ? [] : [form.value]));
-				});
-				b.dataset.label = opt;
-				b.setAttribute("aria-pressed", String(form.value === opt));
-				b.classList.toggle("picked", form.value === opt);
-				opts.append(b);
-			}
-			li.append(opts);
-		} else if (decision.method === "confirm") {
-			const opts = make("div", "approval-options");
-			for (const [label, value, cls] of [["예", true, "ok"], ["아니오", false, "danger"]]) {
-				const b = button(label, cls, () => {
-					form.confirmed = form.confirmed === value ? undefined : value;
-					for (const node of opts.children) {
-						const on = form.confirmed !== undefined && String(form.confirmed) === node.dataset.label;
-						node.classList.toggle("picked", on);
-						node.setAttribute("aria-pressed", String(on));
-					}
-				});
-				b.dataset.label = String(value);
-				b.setAttribute("aria-pressed", String(form.confirmed === value));
-				b.classList.toggle("picked", form.confirmed === value);
-				opts.append(b);
-			}
-			li.append(opts);
-		} else if (decision.method === "input" || decision.method === "editor") {
-			const box = make("textarea", "approval-input");
-			box.rows = decision.method === "editor" ? 6 : 2;
-			box.value = form.value ?? "";
-			box.disabled = locked;
-			box.setAttribute("aria-label", "답변 입력");
-			box.oninput = () => {
-				form.value = box.value;
-			};
-			li.append(box);
-		} else if (decision.method === "question") {
-			for (const q of Array.isArray(payload.questions) ? payload.questions : []) {
-				const block = make("div", "approval-question");
-				const given = (form.answers[q.id] ??= { selected: [], text: "" });
-				block.append(make("div", "approval-qtitle", questionTitle(q)));
-				const opts = make("div", "approval-options");
-				const chosen = new Set(given.selected);
-				for (const o of Array.isArray(q.options) ? q.options : []) {
-					const b = button(o.label, "neutral", () => {
-						if (chosen.has(o.label)) chosen.delete(o.label);
-						else {
-							if (!q.multiSelect) chosen.clear();
-							chosen.add(o.label);
-						}
-						given.selected = [...chosen];
-						pickOptions(opts, chosen);
-					});
-					b.dataset.label = o.label;
-					b.classList.toggle("picked", chosen.has(o.label));
-					b.setAttribute("aria-pressed", String(chosen.has(o.label)));
-					if (o.description) b.append(make("small", null, o.description));
-					opts.append(b);
-				}
-				const other = make("input", "approval-input");
-				other.placeholder = "직접 입력 (선택)";
-				other.value = given.text;
-				other.disabled = locked;
-				other.setAttribute("aria-label", `${q.question} 직접 입력`);
-				other.oninput = () => {
-					given.text = other.value;
-				};
-				block.append(opts, other);
-				li.append(block);
-			}
-			const comment = make("textarea", "approval-input");
-			comment.rows = 2;
-			comment.placeholder = "덧붙일 말 (선택)";
-			comment.value = form.comment;
-			comment.disabled = locked;
-			comment.setAttribute("aria-label", "덧붙일 말");
-			comment.oninput = () => {
-				form.comment = comment.value;
-			};
-			li.append(comment);
-		}
-	} else {
+	if (p.form) li.append(...renderAnswerFields(decision, form, locked, () => syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision, li)));
+	else {
 		// No answer is taken now, but the question and its choices still read here, not only on the original card.
-		const saved = originalChoices(decision);
-		if (saved.length) {
-			const box = make("div", "inbox-choices");
-			box.append(make("div", "inbox-choices-label", "원래 선택지"));
-			for (const group of saved) {
-				const block = make("div", "approval-question");
-				if (group.title) block.append(make("div", "approval-qtitle", group.title));
-				const list = make("ul", "inbox-choice-list");
-				for (const o of group.options) {
-					const item = make("li", null, decision.method === "select" ? (OPTION_LABELS[o.label] ?? o.label) : o.label);
-					if (o.description) item.append(make("small", null, o.description));
-					list.append(item);
-				}
-				block.append(list);
-				box.append(block);
-			}
-			li.append(box);
-		}
+		const saved = renderSavedChoices(decision);
+		if (saved) li.append(saved);
 	}
-	const lost = reference(inbox.state, decision);
-	if (lost) li.append(make("div", "inbox-reference", `이전에 고른 답 (참고용, 최신 내용을 확인한 뒤 다시 골라야 보낼 수 있습니다): ${describeAnswer(lost.response) || "(없음)"}`));
+	const lost = renderReference(decision);
+	if (lost) li.append(lost);
 	const meta = make("dl", "inbox-meta");
 	const row = (label, value) => {
 		if (!value) return;
@@ -2147,26 +2384,19 @@ function renderInboxItem(decision) {
 	const noteEl = make("div", `inbox-note${note?.error ? " error" : ""}`, note?.text ?? "");
 	noteEl.setAttribute("role", "status");
 	li.append(noteEl);
-	const actions = make("div", "inbox-actions");
-	if (p.mode) actions.append(button(PRIMARY_LABELS[p.kind], "ok", () => void submitInbox(decision, p.mode)));
-	if (p.recheck) actions.append(button(PRIMARY_LABELS.recheck, "neutral", () => void submitInbox(decision, "recheck")));
-	if (busy) actions.append(make("span", "inbox-note", "보내는 중…"));
-	const original = make("button", "link-btn", "원문 보기");
-	original.type = "button";
-	original.onclick = () => showOriginal(decision);
-	actions.append(original);
-	li.append(actions);
+	li.append(renderDecisionActions(decision, p, { locked, busy, review, surface: "inbox" }));
 	const previous = inbox.nodes.get(decision.id);
 	if (previous?.isConnected) previous.replaceWith(li);
 	inbox.nodes.set(decision.id, li);
 	return li;
 }
 
-async function submitInbox(decision, mode) {
+/** The shared submit of either surface: the typed response comes from the one draft, the mode from the server. */
+async function submitDecisionForm(decision, mode) {
 	const id = decision.id;
 	if (!inbox.online) {
 		noteFor(id, "연결이 끊겨 보낼 수 없습니다. 연결된 뒤 다시 시도하세요.", true);
-		renderInboxItem(decision);
+		syncDecisionSurfaces(decision);
 		return;
 	}
 	let response;
@@ -2174,17 +2404,31 @@ async function submitInbox(decision, mode) {
 		const composed = composeResponse(decision, formFor(decision));
 		if (!composed.ok) {
 			noteFor(id, composed.reason === "incomplete" ? "필수 항목을 모두 고르거나 적어야 보낼 수 있습니다." : "이 질문 형식은 웹에서 답할 수 없습니다. 현재 상황 확인을 이용하세요.", true);
-			renderInboxItem(decision);
+			syncDecisionSurfaces(decision);
 			return;
 		}
 		response = composed.response;
 	}
-	if (!beginSubmit(inbox.state, id, "http")) return;
+	await submitDecision(id, mode, response);
+}
+
+async function submitDecision(id, mode, response) {
+	const decision = decisionById(inbox.state, id);
+	if (!decision) return;
+	if (!inbox.online) {
+		noteFor(id, "연결이 끊겨 보낼 수 없습니다. 연결된 뒤 다시 시도하세요.", true);
+		syncDecisionSurfaces(decision);
+		return;
+	}
 	const body = buildRequest(inbox.state, decision, mode, response);
-	clearReference(inbox.state, id);
+	if (!body) {
+		noteFor(id, "최신 질문 내용을 확인한 뒤 다시 답해 주세요.", true);
+		syncDecisionSurfaces(decision);
+		return;
+	}
+	if (!beginSubmit(inbox.state, id, "http")) return;
 	noteFor(id, null);
-	setCardBusy(originalActionId(decision), true);
-	renderInboxItem(decision);
+	syncDecisionSurfaces(decision);
 	let result;
 	try {
 		const res = await fetch(`/api/decisions/${encodeURIComponent(id)}/answer`, {
@@ -2198,8 +2442,7 @@ async function submitInbox(decision, mode) {
 		result = { kind: "offline", error: err instanceof Error ? err.message : String(err) };
 	}
 	endSubmit(inbox.state, id);
-	setCardBusy(originalActionId(decision), false);
-	devLog("in", { type: "decision.answer", data: { id, mode, submissionId: body.submissionId, result: result.kind, error: result.error ?? null } });
+	devLog("in", { type: "decision.answer", data: { id, mode: body.mode, submissionId: body.submissionId, result: result.kind, error: result.error ?? null } });
 	settleSubmit(decision, result);
 }
 
@@ -2208,6 +2451,8 @@ function settleSubmit(decision, result) {
 	switch (result.kind) {
 		case "accepted":
 			inbox.forms.delete(id);
+			inbox.state.drafts.delete(id);
+			inbox.state.reviewRequired.delete(id);
 			applyDecision(inbox.state, result.decision);
 			break;
 		case "conflict":
@@ -2216,23 +2461,27 @@ function settleSubmit(decision, result) {
 			noteFor(id, "다른 곳에서 먼저 처리됐거나 질문이 바뀌었습니다. 최신 내용을 확인하고 다시 골라 주세요.", true);
 			break;
 		case "rejected":
+			inbox.state.drafts.delete(id);
 			if (result.decision) applyDecision(inbox.state, result.decision);
 			noteFor(id, `서버가 답변을 받지 않았습니다 (${result.error ?? "invalid"}).`, true);
 			break;
-		case "gone":
+		case "gone": {
 			forgetDecision(inbox.state, id);
+			const card = cardForDecision(id);
+			if (card) {
+				card.removeAttribute("aria-busy");
+				setCardState(card, { disabled: true, note: "서버에 더 이상 없는 요청입니다." });
+			}
 			break;
+		}
 		case "unavailable":
 			noteFor(id, `서버 오류 (${result.status}${result.error ? ` ${result.error}` : ""}). 작성 내용은 남아 있으니 잠시 후 다시 보내 주세요.`, true);
 			break;
 		default:
 			noteFor(id, "서버에 연결할 수 없습니다. 작성 내용은 남아 있으니 연결된 뒤 다시 보내 주세요.", true);
 	}
-	const current = inbox.state.items.get(id);
-	if (current) {
-		renderInboxItem(current);
-		syncCard(current);
-	}
+	const current = decisionById(inbox.state, id);
+	if (current) syncDecisionSurfaces(current);
 	renderInboxList();
 	renderInboxBadge();
 }
@@ -2247,8 +2496,8 @@ function onDecisionUpdated(data) {
 	if (isUnresolved(decision)) {
 		inbox.notes.delete(decision.id);
 		renderInboxItem(decision);
-		syncCard(decision);
 	}
+	syncCard(decision);
 	renderInboxList();
 }
 
@@ -2261,9 +2510,10 @@ function onActionError(data) {
 		noteConflict(inbox.state, decision, data.decision);
 		noteFor(decision.id, "다른 곳에서 먼저 처리됐거나 질문이 바뀌었습니다. 최신 내용을 확인하고 다시 골라 주세요.", true);
 	} else if (data.decision) applyDecision(inbox.state, data.decision);
-	const current = inbox.state.items.get(decision?.id ?? data.decision?.id);
+	const currentId = decision?.id ?? data.decision?.id;
+	const current = currentId ? decisionById(inbox.state, currentId) : null;
 	if (current) {
-		renderInboxItem(current);
+		if (inbox.state.items.has(current.id)) renderInboxItem(current);
 		syncCard(current);
 		renderInboxList();
 	}
