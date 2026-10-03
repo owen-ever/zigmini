@@ -185,6 +185,8 @@ class AppActions(
     /** Sends an inbox answer: the decision id and the request built against the revision on screen. */
     val submitDecision: (String, DecisionAnswerRequest) -> Unit = { _, _ -> },
     val confirmLatest: (String) -> Unit = {},
+    /** Deletes an inbox item (the decision id); the gateway cancels a question that still waits for its asker. */
+    val dismissDecision: (String) -> Unit = {},
     /** Asks again for a chat card's decision after its detail request failed; the card stays inert until it is known. */
     val retryDecisionDetail: (String) -> Unit = {},
     val loadMoreDecisions: () -> Unit = {},
@@ -1110,6 +1112,8 @@ private val ROUTE_LABELS = mapOf("live_response" to "실행 중인 요청에 바
 private val REASON_LABELS = mapOf(
     "receipt_unknown" to "전달 확인을 받지 못했습니다",
     "user_deferred" to "나중에 답하기로 미뤘습니다",
+    "user_cancelled" to "확인함에서 삭제해 질문을 취소했습니다",
+    "user_dismissed" to "확인함에서 삭제했습니다",
     "source_changed" to "질문 내용이 바뀌었습니다",
     "recheck_incomplete" to "재확인 결과가 아직 오지 않았습니다",
     "engine_wait_closed" to "원래 요청이 답 없이 끝났습니다",
@@ -1252,6 +1256,51 @@ private fun DecisionItem(decision: DecisionInfo, inbox: InboxState, online: Bool
         timesLabel(decision).takeIf { it.isNotEmpty() }?.let { Text(it, color = Zig.muted, fontSize = 12.sp) }
         Text(waitReason(decision), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp, style = DecisionParagraphStyle)
         DecisionBody(answering, actions, inChat = false)
+        DismissControl(decision, answering.busy, online, actions)
+    }
+}
+
+/**
+ * 삭제 asks once, inline. An answered or ended item only leaves the inbox; a question that still waits is cancelled to
+ * its asker, so that confirmation says what may follow and uses the danger colour.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DismissControl(decision: DecisionInfo, busy: Boolean, online: Boolean, actions: AppActions) {
+    if (!decision.canDismiss) return
+    var confirming by remember(decision.id) { mutableStateOf(false) }
+    if (!confirming) {
+        PillButton(
+            "삭제",
+            Zig.neutral,
+            enabled = online && !busy,
+            modifier = Modifier.semantics { contentDescription = "확인함에서 삭제" }.testTag("decision-dismiss"),
+        ) { confirming = true }
+        return
+    }
+    val cancels = decision.dismissCancels
+    Column(
+        Modifier.fillMaxWidth().border(1.dp, if (cancels) Zig.danger else Zig.neutral, RoundedCornerShape(4.dp)).padding(8.dp)
+            .testTag("decision-dismiss-confirm"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            if (cancels) "아직 답을 기다리는 질문입니다. 지우면 질문을 낸 작업에 취소로 전달되고, 그 작업은 답 없이 진행하거나 멈출 수 있습니다."
+            else "확인함에서 지웁니다. 질문과 답변 기록은 남습니다.",
+            color = Zig.text,
+            fontSize = 13.sp,
+            lineHeight = 19.sp,
+            style = DecisionParagraphStyle,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            PillButton(
+                if (busy) "지우는 중…" else if (cancels) "질문 취소하고 삭제" else "삭제",
+                Zig.danger,
+                enabled = online && !busy,
+                modifier = Modifier.testTag("decision-dismiss-yes"),
+            ) { actions.dismissDecision(decision.id) }
+            PillButton("그대로 두기", Zig.neutral, enabled = !busy, modifier = Modifier.testTag("decision-dismiss-no")) { confirming = false }
+        }
     }
 }
 
@@ -1526,7 +1575,8 @@ private fun DecisionBody(a: Answering, actions: AppActions, inChat: Boolean) {
         a.draft.clear()
         actions.confirmLatest(id)
     }
-    responseOf(a.decision.answer)?.let { Text("내 답변: ${describe(it)}", color = Zig.muted, fontSize = 13.sp) }
+    // A question cancelled by deleting it from the inbox stores { cancelled: true }, which is not an answer the user gave.
+    responseOf(a.decision.answer)?.takeIf { a.decision.reason != "user_cancelled" }?.let { Text("내 답변: ${describe(it)}", color = Zig.muted, fontSize = 13.sp) }
     a.reference?.let { ConflictReference(it, enabled = a.online && !a.busy, reconfirm = review) }
     if (a.view.form) AnswerFields(a.req, a.draft, enabled = !a.locked) else OriginalChoices(a.req)
     a.inbox.failures[id]?.let { FailureLine(it) }

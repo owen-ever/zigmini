@@ -1051,6 +1051,43 @@ class ScreensTest {
     }
 
     @Test
+    fun anInboxItemIsDeletedAfterAnInlineConfirmationThatSaysWhenTheQuestionIsCancelled() {
+        val waiting = decision("d-wait", 1, "2026-09-30T03:40:00.000Z", "배포할까요?", options = listOf("배포", "보류"))
+        val answered = decision(
+            "d-answered", 3, "2026-09-30T03:30:00.000Z", "로그 보관 기간은?", options = listOf("7일", "30일"),
+            status = "needs_review", binding = "unknown", allowed = listOf("recheck"),
+        ).copy(submissionId = "sub-1", answer = buildJsonObject { put("value", "7일") }, reason = "receipt_unknown")
+        val sending = decision("d-sent", 2, "2026-09-30T03:20:00.000Z", "테스트 DB를 비울까요?", options = listOf("예", "아니오"), status = "submitted", allowed = emptyList())
+        val dismissed = mutableListOf<String>()
+        val state = UiState(
+            screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inboxOpen = true,
+            inbox = inboxOf(waiting, answered, sending, counters = DecisionCounters(pending = 1, submitted = 1, needsReview = 1, unresolved = 3, required = 3)),
+        )
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(dismissDecision = { dismissed += it })) } }
+        val list = rule.onNodeWithTag("inbox-list")
+        list.performScrollToNode(hasTestTag("decision-dismiss") and inItem("d-wait"))
+        rule.onNode(hasTestTag("decision-dismiss") and inItem("d-wait")).performClick()
+        list.performScrollToNode(hasTestTag("decision-dismiss-confirm") and inItem("d-wait"))
+        rule.onNode(hasTestTag("decision-dismiss-confirm") and inItem("d-wait")).assertIsDisplayed()
+        rule.onNode(hasText("취소로 전달", substring = true) and inItem("d-wait")).assertIsDisplayed()
+        rule.onNode(hasTestTag("decision-dismiss-yes") and inItem("d-wait"), useUnmergedTree = true).assertExists()
+        rule.onNode(hasText("질문 취소하고 삭제") and inItem("d-wait"), useUnmergedTree = true).assertExists()
+        shoot("inbox-dismiss-cancel-confirm")
+        rule.onNode(hasTestTag("decision-dismiss-no") and inItem("d-wait")).performClick()
+        rule.onNode(hasTestTag("decision-dismiss-confirm") and inItem("d-wait")).assertDoesNotExist()
+        assertTrue(dismissed.isEmpty())
+
+        list.performScrollToNode(hasTestTag("decision-dismiss") and inItem("d-answered"))
+        rule.onNode(hasTestTag("decision-dismiss") and inItem("d-answered")).performClick()
+        list.performScrollToNode(hasTestTag("decision-dismiss-yes") and inItem("d-answered"))
+        rule.onNode(hasText("질문과 답변 기록은 남습니다", substring = true) and inItem("d-answered")).assertIsDisplayed()
+        shoot("inbox-dismiss-hide-confirm")
+        rule.onNode(hasTestTag("decision-dismiss-yes") and inItem("d-answered")).performClick()
+        assertEquals(listOf("d-answered"), dismissed)
+        rule.onNode(hasTestTag("decision-dismiss") and inItem("d-sent")).assertDoesNotExist()
+    }
+
+    @Test
     fun theHeaderKeepsEveryControlOnOneRowAt390dp() = verifyOneRowHeader("chat-header-inbox")
 
     @Test
