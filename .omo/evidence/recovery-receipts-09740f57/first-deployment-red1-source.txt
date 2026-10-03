@@ -1,0 +1,168 @@
+import { expect, test } from "bun:test";
+import { Database } from "bun:sqlite";
+import { copyFileSync, existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { record } from "../../src/maintenance.ts";
+import { cleanupInbox, type InboxServer, type InboxSocket } from "../fixtures/inbox-server.ts";
+import { answerPermission, archive, bootstrapIdle, digest, internal, list, processIdentity,
+	seedAndSnapshot, startFive } from "./parking-log/fixture.ts";
+
+const PREFIX = "zgw.recovery_receipt ";
+
+function receipts(stdout: string): Record<string, unknown>[] {
+	return stdout.split("\n").filter(line => line.startsWith(PREFIX)).map(line => {
+		const value: unknown = JSON.parse(line.slice(PREFIX.length));
+		if (!record(value)) throw new TypeError("invalid recovery receipt");
+		return value;
+	});
+}
+
+async function snapshot(server: InboxServer) {
+	const rows = await list(server);
+	return Promise.all(rows.map(async row => ({
+		row,
+		state: await server.harness.omo.command<Record<string, unknown>>("get_state", { sessionId: row.sessionId }),
+		history: readFileSync(row.sessionPath),
+		goal: readFileSync(join(server.harness.sessionDir, "extensions/goal", `${row.durableSessionId}.json`), "utf8"),
+	})));
+}
+
+test("first receipt deployment preserves a legacy requester and a private pending effect", async () => {
+	// Given: actual legacy native/bridge and old gateway code with no receipt feature.
+	const oldRoot = process.env.ZGW_RECOVERY_BASELINE_ROOT;
+	const evidence = process.env.ZGW_TEST_EVIDENCE_DIR;
+	if (!oldRoot || !evidence) throw new TypeError("explicit baseline and evidence roots required");
+	const revision = Bun.spawn(["git", "-C", oldRoot, "rev-parse", "HEAD"], { stdout: "pipe", stderr: "pipe" });
+	const revisionText = await new Response(revision.stdout).text();
+	expect(await revision.exited).toBe(0);
+	expect(revisionText.trim()).toBe("d6f7ed9d734dcbd46026c34ba7d0c0d0a69cde00");
+	const clean = Bun.spawn(["git", "-C", oldRoot, "diff", "--exit-code", "HEAD", "--", "src"], { stdout: "pipe", stderr: "pipe" });
+	await Promise.all([new Response(clean.stdout).text(), new Response(clean.stderr).text()]);
+	expect(await clean.exited).toBe(0);
+	let entry = join(oldRoot, "src/main.ts");
+	const { server, roles, logs } = await startFive({ gatewayEntry: () => entry });
+	const sockets: InboxSocket[] = [];
+	let result: Record<string, unknown> = { status: "INCOMPLETE" };
+	try {
+		await bootstrapIdle(server);
+		await seedAndSnapshot(server);
+		expect(receipts(logs.chunks.join(""))).toEqual([]);
+		const oldGatewayPid = server.gatewayPid;
+		const identity = await processIdentity(server);
+		const device = await server.pair();
+		const oldSocket = await device.connect();
+		sockets.push(oldSocket);
+		const role = roles[0];
+		if (!role) throw new TypeError("missing private worker");
+		const worker = (await list(server)).find(row => row.sessionPath === role.path);
+		if (!worker) throw new TypeError("missing worker handle");
+		const pending = oldSocket.wait(event => event.type === "decision.updated" &&
+			record(event.data) && record(event.data.decision) &&
+			event.data.decision.scope === `work:${role.workId}` &&
+			event.data.decision.permission === true && event.data.decision.status === "pending", oldSocket.events.length);
+		const effectMark = server.rpcEvents.length;
+		await internal(server, "send", { work_id: role.workId, instructions: "Verify retained private permission effect" });
+		const decisionEvent = await pending;
+		if (!record(decisionEvent.data) || !record(decisionEvent.data.decision)) throw new TypeError("missing real decision");
+		const decisionId = decisionEvent.data.decision.id;
+		const before = await snapshot(server);
+		expect(before).toHaveLength(5);
+		expect(before.every(saved => saved.row.attachments === 1)).toBe(true);
+		const providerBefore = server.harness.fakeModelRequests().length;
+		const protectedBefore = ["auth.json", "settings.json"].map(name =>
+			({ name, hash: digest(readFileSync(join(server.harness.agentDir, name))) }));
+		const ledgerResponse = await fetch(`${server.webUrl}/internal/cutover`, {
+			headers: { authorization: `Bearer ${server.harness.token}` },
+			signal: AbortSignal.timeout(10_000),
+		});
+		expect(ledgerResponse.status).toBe(200);
+		const ledgerBefore: unknown = await ledgerResponse.json();
+		const commandMark = server.rpcCommands.length;
+		const recoveryEventMark = server.rpcEvents.length;
+		let backup: Record<string, unknown> | undefined;
+
+		// When: only the old gateway exits; finish cold backup, then start new source.
+		await server.restart(async () => {
+			expect(server.gatewayPid).toBeNull();
+			const stoppedAt = Date.now();
+			const path = join(server.dataDir, "recovery-cold.sqlite");
+			const source = new Database(join(server.dataDir, "gateway.sqlite"));
+			try { source.query("VACUUM INTO ?").run(path); }
+			finally { source.close(); }
+			const completedAt = Date.now();
+			const cold = new Database(path, { readonly: true });
+			try {
+				const row = cold.query<{ value: string }, [string]>(
+					"SELECT value FROM settings WHERE key = ?").get("omo.requesterConnectionId");
+				if (!row || !/^[0-9a-f-]{36}$/.test(row.value)) throw new TypeError("missing cold requester identity");
+				backup = { stoppedAt, completedAt, oldGatewayPid, path,
+					sha256: digest(readFileSync(path)), requesterSha256: digest(row.value) };
+			} finally { cold.close(); }
+			copyFileSync(path, join(evidence, "recovery-cold.sqlite"));
+			entry = process.env.ZGW_RECOVERY_TARGET_ENTRY ?? new URL("../../src/main.ts", import.meta.url).pathname;
+		});
+		// Existing owning routes settle each rebind; no observer opens a session.
+		for (const role of roles) expect(await internal(server, "get", { work_id: role.workId }))
+			.toMatchObject({ reconciliationError: null });
+		const after = await snapshot(server);
+
+		// Then: one counted ref per existing owner, no duplicate prompt/provider execution.
+		expect(server.gatewayPid).not.toBe(oldGatewayPid);
+		expect(await processIdentity(server)).toEqual(identity);
+		expect(after).toHaveLength(5);
+		for (const saved of before) {
+			const next = after.find(value => value.row.durableSessionId === saved.row.durableSessionId);
+			if (!next) throw new TypeError("lost durable session");
+			expect(next.row).toEqual({ ...saved.row, attachments: 2 });
+			expect(next.state).toEqual(saved.state);
+			expect(next.goal).toBe(saved.goal);
+			expect(next.history.subarray(0, saved.history.length)).toEqual(saved.history);
+		}
+		expect(server.harness.fakeModelRequests()).toHaveLength(providerBefore);
+		for (const { name, hash } of protectedBefore) {
+			expect(digest(readFileSync(join(server.harness.agentDir, name)))).toBe(hash);
+		}
+		const ledgerAfter: unknown = await (await fetch(`${server.webUrl}/internal/cutover`, {
+			headers: { authorization: `Bearer ${server.harness.token}` }, signal: AbortSignal.timeout(10_000),
+		})).json();
+		expect(ledgerAfter).toEqual(ledgerBefore);
+		const recoveryCommands = server.rpcCommands.slice(commandMark);
+		expect(recoveryCommands.filter(command => command.type === "open_session")).toHaveLength(5);
+		expect(recoveryCommands.filter(command => command.type === "prompt")).toEqual([]);
+		const emitted = receipts(logs.chunks.join(""));
+		expect(emitted.length).toBeGreaterThan(0);
+		expect(emitted.every(value => value.v === 1)).toBe(true);
+		result = { status: "PRESERVED_PENDING_UI", identity, backup, protectedBefore, ledgerBefore, ledgerAfter,
+			before, after, recoveryCommands, receipts: emitted };
+
+		// Intentional UI proof begins after closing the unchanged comparison interval.
+		const nextSocket = await device.connect();
+		sockets.push(nextSocket);
+		const privateReplay = server.rpcEvents.slice(recoveryEventMark).filter(event =>
+			event.type === "extension_ui_request" && event.sessionId === worker.sessionId);
+		expect(privateReplay).toHaveLength(1);
+		const decisionResponse = await device.request(`/api/decisions/${decisionId}`);
+		expect(decisionResponse.status).toBe(200);
+		const decisionData: unknown = await decisionResponse.json();
+		const idle = server.waitRpc("private permission effect settled", event =>
+			event.type === "agent_idle" && event.sessionId === worker.sessionId, server.rpcEvents.length);
+		await answerPermission(device, decisionData);
+		await idle;
+		const replies = server.rpcEvents.slice(effectMark).filter(event => event.type === "extension_event" &&
+			event.name === "zgw.native_permission_replied" && event.sessionId === worker.sessionId);
+		expect(replies).toHaveLength(1);
+		expect(server.rpcCommands.slice(commandMark).filter(command =>
+			command.type === "extension_ui_response" && command.sessionId === worker.sessionId)).toHaveLength(1);
+		expect(server.harness.events.filter(event =>
+			event.type === "extension_ui_request" && event.sessionId === worker.sessionId)).toEqual([]);
+		result = { ...result, status: "PASS", decisionId, privateReplay, replies };
+		console.log("RECOVERY_FIRST_DEPLOYMENT_PASS", JSON.stringify({ backup, identity, decisionId }));
+	} catch (error) {
+		result = { ...result, status: "HOLD", error: error instanceof Error ? error.message : String(error) };
+		throw error;
+	} finally {
+		try { archive(server, "recovery-first-deployment", { ...result, rawStdout: logs.chunks.join("") }); }
+		finally { await cleanupInbox(server, sockets); }
+		expect(existsSync(server.dataDir)).toBe(false);
+	}
+}, 120_000);

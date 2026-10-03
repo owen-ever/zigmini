@@ -1,0 +1,239 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/native-lifecycle.test.ts:
+(pass) native parking is recorded before dispatch without extra RPC or payload leakage [2.48ms]
+(pass) a new connection cannot reuse the previous native source identity [0.06ms]
+(pass) incomplete source or requester continuity loss cannot claim observation readiness [0.06ms]
+
+test/unit/decisions.test.ts:
+(pass) discriminants reject control modes carrying prior answers and mixed responses [0.25ms]
+(pass) HTTP service claim returns latest decision, dedupes and sends only once [9.32ms]
+(pass) legacy action uses the same completeness check and cannot resolve a required group partially [5.05ms]
+(pass) only the matching owning question result resolves a persisted complete answer [4.73ms]
+(pass) a native comment-submitted result delivers only a matching complete grouped answer [20.44ms]
+(pass) native permission delivery requires the exact asked identity and persisted explicit choice [16.58ms]
+(pass) stored native permission evidence publishes nothing and still binds a decision created after it at a later boundary [4.57ms]
+(pass) cancel, cascades, old receipts and contradictory native outcomes remain unresolved [17.87ms]
+(pass) timeout after live submission preserves its route and never creates a follow-up [4.76ms]
+(pass) unproven native receipt returns to the badge at the bounded receipt deadline [15.33ms]
+(pass) absent live owner accepts durable intent without pretending delivery [4.20ms]
+(pass) expired ordinary resume creates and dispatches the already accepted main input [4.96ms]
+(pass) list and detail return DTOs with global counters and cursor validation [3.97ms]
+(pass) cleanup attempts every socket and server stop despite gate and socket failures [0.22ms]
+(pass) expiry before submission rejects the stale live route and requires explicit resume [4.27ms]
+(pass) changed options reject old revisions and values before any live send [4.31ms]
+(pass) a received recheck without replacement returns to review and remains required [3.97ms]
+(pass) different owning tools with identical structured question text remain two required decisions [4.03ms]
+(pass) changed or missing native question identity is not replaced: {"toolCallId":"","sourceEventSeq":0,"questions":[{"id":"install","header":"Install","question":"Install?","options":[{"label":"Yes","description":"Install now"}]}]} [3.94ms]
+(pass) changed or missing native question identity is not replaced: {"questions":[{"id":"install","header":"Install","question":"Install?","options":[{"label":"Yes","description":"Install now"}]}]} [3.93ms]
+(pass) changed or missing native question identity is not replaced: {"toolCallId":"owning-tool","sourceEventSeq":0,"questions":[{"id":"different","header":"Install","question":"Install?","options":[{"label":"Yes","description":"Install now"}]}]} [3.93ms]
+(pass) changed or missing native question identity is not replaced: {"toolCallId":"owning-tool","sourceEventSeq":0,"questions":[{"id":"install","header":"Install","question":"Changed?","options":[{"label":"Yes","description":"Install now"}]}]} [4.02ms]
+(pass) changed or missing native question identity is not replaced: {"toolCallId":"owning-tool","sourceEventSeq":0,"questions":[{"id":"install","header":"Install","question":"Install?","options":[{"label":"Yes","description":"Install now"}],"multiSelect":true}]} [4.35ms]
+(pass) changed or missing native question identity is not replaced: {"toolCallId":"owning-tool","sourceEventSeq":0,"questions":[{"id":"install","header":"Install","question":"Install?","options":[{"label":"No"}]}]} [4.29ms]
+(pass) changed or missing native question identity is not replaced: {"toolCallId":"owning-tool","sourceEventSeq":0,"questions":[{"id":"install","header":"Install","question":"Install?","options":[{"label":"Yes","description":"Different effect"}]}]} [4.00ms]
+(pass) uncertain native outcome does not authorize replacement: {"outcome":"answered","answers":{"install":{"selected":["Yes"]}}} [4.22ms]
+(pass) uncertain native outcome does not authorize replacement: {"outcome":"answered","answers":{}} [4.48ms]
+(pass) uncertain native outcome does not authorize replacement: {"outcome":"comment-submitted","comment":"later"} [4.39ms]
+(pass) uncertain native outcome does not authorize replacement: {"outcome":"cancelled","answers":{"install":{"selected":["Yes"]}}} [4.67ms]
+(pass) uncertain native outcome does not authorize replacement: {"outcome":"cancelled","comment":"partial intent"} [4.69ms]
+(pass) uncertain native outcome does not authorize replacement: {"outcome":"timed_out"} [4.57ms]
+(pass) uncertain native outcome does not authorize replacement: {"outcome":"unknown"} [4.97ms]
+(pass) native reissue preserves excluded decision state: active [4.79ms]
+(pass) native reissue preserves excluded decision state: permission [4.86ms]
+(pass) native reissue preserves excluded decision state: submitted [5.06ms]
+(pass) native reissue preserves excluded decision state: delivered [5.40ms]
+(pass) native reissue preserves excluded decision state: closed [4.74ms]
+(pass) native reissue preserves excluded decision state: no-history [4.24ms]
+(pass) native reissue preserves excluded decision state: recheck [5.55ms]
+(pass) native reissue preserves excluded decision state: other-session [4.56ms]
+(pass) native reissue preserves excluded decision state: other-conversation [4.37ms]
+(pass) native reissue preserves excluded decision state: new-permission [5.39ms]
+(pass) native reissue preserves excluded decision state: new-optional [4.25ms]
+(pass) native reissue preserves excluded decision state: new-submitted [4.80ms]
+(pass) native reissue preserves excluded decision state: no-current-binding [4.29ms]
+(pass) native reissue preserves excluded decision state: concurrent [4.72ms]
+(pass) native reissue preserves excluded decision state: context-changed [4.43ms]
+(pass) native reissue preserves excluded decision state: contradictory-history [4.46ms]
+(pass) normal HTTP list reconciliation backfills an existing pair only after current binding and is idempotent [5.09ms]
+
+test/unit/work.test.ts:
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) activity publication follows real WorkRouter status transitions [10.66ms]
+(pass) connection loss before identity validation rejects, while loss after durable acceptance preserves pending [3.75ms]
+(pass) a new ready generation cannot authorize a request using an old identity response [2.98ms]
+(pass) shutdown while identity validation is pending never reads the closed Store [2.84ms]
+(pass) ten durable starts return before any open completes, duplicate source keys do not create more work [4.55ms]
+(pass) same request key with changed content conflicts; source keys must bind the caller's path [3.03ms]
+(pass) bearer, even empty Origin, LAN, wrong role and stale source paths are rejected without writes [2.88ms]
+(pass) typed pre-prompt host_memory_pressure preserves pending and only explicit retry reuses that command [3.33ms]
+(pass) same-work transmission serializes only to ACK and reuses the fixed worker path and model [3.30ms]
+(pass) ordinary work recovery preserves controls after cold eviction=%s [3.53ms]
+(pass) ordinary work recovery preserves controls after cold eviction=%s [3.28ms]
+(pass) lost ACK is unknown, blocks later instructions, and late ACK changes only its original command [25.32ms]
+(pass) queue and history are positive evidence; unrelated strings and absence never replay an unknown [3.62ms]
+(pass) explicit supersede refuses a live queued envelope, then replaces rather than retries unknown [3.69ms]
+(pass) report HTTP binds entry ID, report ID, work owner and exact command seq, then dedupes history recovery [4.00ms]
+(pass) a worker replacement report publishes one canonical chat card and replay stays silent [6.00ms]
+(pass) stale reports and stale runtime events do not complete a newer instruction [3.61ms]
+(pass) interrupt ACK and settled do not claim cancellation; only worker cleanup report does [3.77ms]
+(pass) cooperative cancellation is a steer command and publish emits precisely the committed event once [3.79ms]
+(pass) gateway restart reconciles sending to unknown without a prompt; cold reopen is not resumption [3.34ms]
+(pass) late ACK during supersede validation rejects before accepting a replacement command [3.07ms]
+(pass) a current completion receipt does not hide an earlier unknown command [3.64ms]
+(pass) only an acknowledged current open binds authority, before snapshot and buffered UI delivery [3.09ms]
+(pass) disconnect during open prevents stale ACK authority and readiness blocks reconciliation [3.11ms]
+(pass) release callbacks identify the exact invalidated handle and stale closes cannot release its replacement [3.25ms]
+(pass) session_closed during native creation leaves rejected admission unbound and permits an explicit retry [3.27ms]
+(pass) session_parked during native creation leaves rejected admission unbound and permits an explicit retry [3.23ms]
+(pass) a failed native creation default blocks prompting until a successful explicit retry [3.15ms]
+(pass) agent_start and unexpected loss persist observations; live-state recovery does not replay [3.35ms]
+(pass) parking preserves waiting; same-path reopen and stale events neither fail nor resume work [3.05ms]
+(pass) unexpected session closure marks unfinished work unknown but preserves completed results [3.40ms]
+(pass) a queued work ACK uses only an exact owned atomic resume and never resends its prompt [3.31ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) consumed user completion does not wait for an unrelated notification history read [5.35ms]
+(pass) Hub coalesces report wakes before agent_start, accepts user steer, and publishes atomically through the router [5.68ms]
+(pass) report-only completion selects the stored publication, not a trailing assistant sentence [4.60ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) lost injection ACK is reconciled from actual custom history before recovery can send another notification [6.09ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":1}
+(pass) disconnect before publish commit preserves unreported updates; after commit recovery preserves the report reference [6.72ms]
+(pass) replacement main includes current unfinished work in its first notification and consumes handoff only after receipt [5.01ms]
+(pass) acknowledged worker questions prevent main retirement and survive stale release [4.62ms]
+(pass) the host publish tool propagates the router's report-only termination decision over actual HTTP [7.40ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) a live lost custom ACK cannot hold later wakes after settled; receipt is reconciled before another injection [5.20ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) custom ACK timeout reconciles exact history without treating absence as receipt (true) [38.30ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) custom ACK timeout reconciles exact history without treating absence as receipt (false) [27.11ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) recovery cannot close a user input accepted while the older reporting history is in flight [7.12ms]
+(pass) ready attaches main before a worker with no reports, and worker admission does not block main input [6.23ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) accepted user intent survives notification admission disconnect and is dispatched once [9.81ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) a dispatched user with lost ACK is uncertain, not a definitely-unsent admission retry [5.16ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) an acknowledged queued notification survives bootstrap settle until exact consumption [5.88ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) missing ACK and missing history reply have a bounded uncertain outcome without late-generation writes [29.47ms]
+(pass) ready recovery reads one work session at a time [4.39ms]
+(pass) work recovery reads only entries after its applied cursor, which survives a gateway restart [4.86ms]
+(pass) a cursor native no longer has is rebuilt from one whole-session read [4.39ms]
+(pass) a completion deferred by a required decision stays after the cursor and is read again [4.67ms]
+(pass) whole-session reads stay one at a time when works reconcile outside ready recovery [6.12ms]
+
+test/unit/hub.test.ts:
+(pass) Hub conversation activity > activity follows main and durable worker state without changing turn authority [5.30ms]
+(pass) Hub conversation activity > activity recovery rejects stale completion and keeps snapshot observation separate from publication [3.90ms]
+(pass) Hub (native omo RPC) > native reload replaces an unanswered question from the same owning tool without losing required intent [6.35ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub (native omo RPC) > native identity binds transformed skill/template messages, not started ACK or equal prose [5.36ms]
+(pass) Hub (native omo RPC) > manual rotation cannot retire an ambiguous input as implicit cancellation [2.87ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub (native omo RPC) > bootstrap settle cannot complete an acknowledged user input before native consumption [3.73ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub (native omo RPC) > identical user inputs keep separate identities and carry the unconsumed input [4.31ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) Hub (native omo RPC) > reconnect cannot use an unrelated old final to complete an acknowledged input [3.25ms]
+omo history read {"conv":"main","kind":"full","entries":3}
+(pass) Hub (native omo RPC) > reconnect completes the exact consumed input once without replay [3.56ms]
+(pass) Hub (native omo RPC) > native commands keep their syntax and handled receipts do not claim model consumption [3.40ms]
+(pass) Hub (native omo RPC) > an absolute path is ordinary user text, not a native command [3.55ms]
+(pass) Hub (native omo RPC) > first message opens a retained read-only session, then prompts; a running turn is steered [2.98ms]
+(pass) Hub (native omo RPC) > a fresh session keeps native effective automatic compaction before the first prompt [2.71ms]
+(pass) Hub (native omo RPC) > interrupt aborts the turn and cancels a pending permission prompt so the turn can end [2.79ms]
+(pass) Hub (native omo RPC) > an aborted answer is reported as a notice, not an error [2.72ms]
+(pass) Hub (native omo RPC) > assistant streaming maps to delta/final and settle completes the turn [3.71ms]
+(pass) Hub (native omo RPC) > a legacy app-server thread id is replaced by an absolute session path [3.00ms]
+(pass) Hub (native omo RPC) > thinking streams and finalizes under the same item as the answer [2.82ms]
+(pass) Hub (native omo RPC) > events of unknown sessions are ignored [2.41ms]
+(pass) Hub (native omo RPC) > permission select is relayed and the chosen option goes back as extension_ui_response [2.77ms]
+(pass) Hub (native omo RPC) > confirm and input dialogs map to confirmed / value responses [2.70ms]
+(pass) Hub (native omo RPC) > an ask_user_question request shows one card, the answer goes back as answers/comment, and omo's resolution closes it [2.71ms]
+(pass) Hub (native omo RPC) > native dialog and question cards carry their observed durable decision identities [5.02ms]
+(pass) Hub (native omo RPC) > main and worker questions displayed in one conversation keep independent identities and answer routes [2.96ms]
+(pass) Hub (native omo RPC) > main settle, interrupt, and rotation leave worker-owned UI requests answerable [3.88ms]
+(pass) Hub (native omo RPC) > disconnect rejects stale worker handles, then replay binds the card to the reconnected owner [2.55ms]
+(pass) Hub (native omo RPC) > generic dialogs retain their source IDs, survive owner loss, replay once, and reject stale handles [2.52ms]
+(pass) Hub (native omo RPC) > a raw alias shared by a generic dialog and grouped question is rejected before dispatch [2.70ms]
+(pass) Hub (native omo RPC) > released stale events and pending sync cannot establish authority before a legitimate reattachment [2.40ms]
+(pass) Hub (native omo RPC) > disconnected events cannot bind an unstarted transport or consume generic cards [2.43ms]
+(pass) Hub (native omo RPC) > connecting with no unfinished turn opens no session [2.63ms]
+(pass) Hub (native omo RPC) > voice input is transcribed and marked with the voice trust tier [2.69ms]
+omo history read {"conv":"main","kind":"full","entries":4}
+(pass) Hub recovery after a gateway restart > a turn still running in omo is reattached, missed answers are filled, and live events finish it [3.20ms]
+omo history read {"conv":"main","kind":"full","entries":2}
+(pass) Hub recovery after a gateway restart > a turn that finished while the gateway was down shows its answer and completes, advancing the ledger cursor [2.73ms]
+omo history read {"conv":"main","kind":"full","entries":3}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) Hub recovery after a gateway restart > a legacy continuation with uncertain consumption is not dispatched again [3.37ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub recovery after a gateway restart > a prompt that never reached omo is sent again as the original instruction [2.67ms]
+(pass) Hub recovery after a gateway restart > failed activity recovery remains unknown instead of claiming idle [2.55ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub recovery after a gateway restart > a question still pending in omo is re-armed without a second card, and a card omo no longer has is closed [2.70ms]
+(pass) Hub recovery after a gateway restart > an open question card alone reattaches the session after a restart, even with no unfinished turn [2.43ms]
+(pass) Hub ask_user_question whose card never arrives > re-attaching picks up the question omo still waits on and shows it as a card [4.07ms]
+(pass) Hub ask_user_question whose card never arrives > when omo has no such question either, its text is shown as a warning notice [4.04ms]
+(pass) Hub ask_user_question whose card never arrives > a card that arrives normally cancels the recovery [2.69ms]
+(pass) Hub session rotation > manual rotation closes the old session, moves to a new file, and hands recent context to the next prompt once [7.60ms]
+(pass) Hub session rotation > missing or unknown readiness retains the exact source without closing it [3.80ms]
+(pass) Hub session rotation > input queued during readiness invalidates retirement and dispatches once on the source [4.02ms]
+(pass) Hub session rotation > input admitted after close starts waits and dispatches once on the successor [4.10ms]
+(pass) Hub session rotation > uncertain close pins the source and never replays queued input [5.11ms]
+(pass) Hub session rotation > uncertain retirement close-error retains source and blocks automatic input replay [3.65ms]
+(pass) Hub session rotation > uncertain retirement retained-attachment retains source and blocks automatic input replay [3.27ms]
+(pass) Hub session rotation > uncertain retirement malformed-registry retains source and blocks automatic input replay [3.20ms]
+(pass) Hub session rotation > gateway reports and pending approvals hold ordinary manual retirement [2.74ms]
+(pass) Hub session rotation > an admitted model change holds retirement until its native mutation finishes [2.80ms]
+(pass) Hub session rotation > rotation is refused while a turn is running [2.92ms]
+(pass) Hub session rotation > a session file over the old size limit stays on the same session [5.10ms]
+(pass) Hub session rotation > the automatic sweep treats six hours as eligibility and rotates only a used quiet session [4.26ms]
+(pass) Hub session rotation > a synchronous overflow failure keeps the session and never replays the prompt [2.91ms]
+(pass) Hub session rotation > an asynchronous overflow failure keeps the session and never replays the prompt [3.34ms]
+(pass) Hub session rotation > compaction cancellation and failure are surfaced without replacing the session [3.15ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-cancelled preserves input and the native owner through reconnect [3.63ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [3.49ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-cancelled preserves input and the native owner through reconnect [3.48ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [3.50ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) Hub session rotation > compaction outcome compaction-failed preserves input and the native owner through reconnect [3.38ms]
+(pass) Hub image attachments > attached uploads reach omo as image blocks with their Mac path, and the echo lists them; unknown names are dropped [2.77ms]
+(pass) Hub model choice > cold persisted attachment %s preserves native controls [2.23ms]
+(pass) Hub model choice > cold persisted attachment %s preserves native controls [2.19ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [2.17ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [2.10ms]
+(pass) Hub model choice > session attachment %s preserves controls only for an already hosted session [2.19ms]
+(pass) Hub model choice > explicit model selection still changes an attached session [2.61ms]
+(pass) Hub model choice > the list is what omo offers, without dated snapshots of an offered alias, and names the current model [2.14ms]
+(pass) Hub model choice > choosing a model switches the open session, tells every client, and survives a restart [2.81ms]
+(pass) Hub model choice > a model omo does not offer is refused and nothing is remembered [3.24ms]
+
+ 179 pass
+ 0 fail
+ 884 expect() calls
+Ran 179 tests across 4 files. [888.00ms]
+Bundled 22 modules in 5ms
+
+  main.js  0.32 MB  (entry point)
+

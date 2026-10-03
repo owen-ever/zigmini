@@ -1,0 +1,116 @@
+$ tsc --noEmit
+bun test v1.4.2 (744846f84)
+
+test/unit/recovery-receipt.test.ts:
+(pass) identified handshake and open ACK emit content-safe receipts without changing wire values [2.20ms]
+(pass) anonymous handshake and open ACK remain explicit invalid evidence [0.87ms]
+(pass) missing returned open identity is invalid without changing the legacy response [1.00ms]
+(pass) wrong, duplicate, and unmatched open ACKs are invalid without changing resolution [0.98ms]
+(pass) ambiguous ACK with missing command cannot become accepted evidence [0.93ms]
+(pass) ambiguous ACK with non-boolean success cannot become accepted evidence [0.84ms]
+(pass) failed open emits only a fixed reason and error hash while preserving rejection [0.98ms]
+(pass) malformed wire error cannot prevent the original command rejection [0.96ms]
+(pass) wire id or type overrides emit ambiguity and preserve the existing command spread [0.85ms]
+(pass) disconnect with an outstanding open never fabricates acknowledgement [0.93ms]
+(pass) an ACK from a replaced connection is explicit stale evidence [1.40ms]
+
+test/unit/recovery-receipt-log.test.ts:
+(pass) missing, null, and hashed previous failure remain distinct identity evidence [0.04ms]
+(pass) receipt sink failure is isolated from the observed operation [0.06ms]
+(pass) an invalid unmatched response id is not invented as open evidence
+
+test/unit/native-lifecycle.test.ts:
+(pass) native parking is recorded before dispatch without extra RPC or payload leakage [1.04ms]
+(pass) a new connection cannot reuse the previous native source identity [0.02ms]
+(pass) incomplete source or requester continuity loss cannot claim observation readiness [0.03ms]
+
+.omo/evidence/recovery-receipts-09740f57/stage-one-compare.test.ts:
+(pass) same-session attributed response and usage progress is preserved [0.41ms]
+(pass) HOLD on lost accepted command [0.08ms]
+(pass) HOLD on duplicated accepted command [0.25ms]
+(pass) HOLD on rewritten prior history [0.08ms]
+(pass) HOLD on Goal identity changed [0.09ms]
+(pass) HOLD on Goal objective changed [0.06ms]
+(pass) HOLD on Goal status changed [0.10ms]
+(pass) HOLD on protected auth drift [0.03ms]
+(pass) HOLD on thinking provenance drift [0.03ms]
+(pass) HOLD on unfinished task loss [0.03ms]
+(pass) HOLD on native process replacement [0.03ms]
+(pass) HOLD on attachment increase [0.05ms]
+(pass) HOLD on unattributed accounting [0.06ms]
+(pass) HOLD on excess usage [0.07ms]
+(pass) HOLD on regressed usage [0.06ms]
+(pass) HOLD on native duplicate input [0.05ms]
+(pass) HOLD on new input without reconciliation [0.06ms]
+(pass) HOLD on transient model change [0.05ms]
+(pass) HOLD on unverified ledger hash [0.03ms]
+(pass) HOLD on unsupported Goal continuation [0.04ms]
+(pass) missing Goal evidence cannot count as unchanged [0.04ms]
+(pass) a Goal belonging to another session cannot pass even when unchanged [0.03ms]
+(pass) invalid accounting cannot pass merely because both copies agree [0.04ms]
+(pass) suffix gate rejects reasoning restored after transient configuration change despite equal endpoint state [0.08ms]
+(pass) suffix gate rejects todo deletion restored through native custom state despite equal endpoint state [0.09ms]
+(pass) suffix gate rejects todo deletion through native tool-result fallback despite equal endpoint state [0.05ms]
+(pass) suffix gate rejects todowrite fallback state despite equal endpoint state [0.05ms]
+(pass) suffix gate rejects message missing body despite equal endpoint state [0.06ms]
+(pass) suffix gate rejects unknown entry variant despite equal endpoint state [0.04ms]
+(pass) suffix gate rejects assistant missing content despite equal endpoint state [0.04ms]
+(pass) suffix gate rejects assistant with unknown content variant despite equal endpoint state [0.06ms]
+(pass) suffix gate rejects unsupported tool call despite equal endpoint state [0.03ms]
+STAGE_ONE_CLI_RECEIPT {"pass":{"exit":0,"stdout":"{\"status\":\"VERIFIED\",\"sessions\":1}\n"},"hold":{"exit":2,"stderr":"{\"status\":\"HOLD\",\"code\":\"history_prefix_rewritten\"}\n"}}
+STAGE_ONE_FIXTURE_REMOVED /tmp/stage-one-compare-4gZGzZ
+(pass) real CLI emits VERIFIED and exits0, then HOLD and exits2 for rewritten history [24.07ms]
+
+.omo/evidence/recovery-receipts-09740f57/ownership.test.ts:
+(pass) only a bound same-requester receipt chain accepts raw refs1->2 [0.63ms]
+(pass) distinct container executions may both report PID1 without normalizing refs [0.10ms]
+(pass) ownership supplement HOLDs on different requester [0.25ms]
+(pass) ownership supplement HOLDs on unknown old ready state [0.04ms]
+(pass) ownership supplement HOLDs on wrong old source [0.04ms]
+(pass) ownership supplement HOLDs on same execution pretending to restart [0.04ms]
+(pass) ownership supplement HOLDs on different backup execution [0.04ms]
+(pass) ownership supplement HOLDs on wrong cold database [0.05ms]
+(pass) ownership supplement HOLDs on missing backup bytes [0.03ms]
+(pass) ownership supplement HOLDs on backup before stop [0.05ms]
+(pass) ownership supplement HOLDs on native generation changed [0.04ms]
+(pass) ownership supplement HOLDs on native instance changed [0.03ms]
+(pass) ownership supplement HOLDs on native process start changed [0.04ms]
+(pass) ownership supplement HOLDs on different native snapshot than receipt proof [0.05ms]
+(pass) ownership supplement HOLDs on unknown previous failure [0.05ms]
+(pass) ownership supplement HOLDs on failed previous Link [0.05ms]
+(pass) ownership supplement HOLDs on stale epoch ACK [0.04ms]
+(pass) ownership supplement HOLDs on stale connection ACK [0.04ms]
+(pass) ownership supplement HOLDs on failed ACK [0.04ms]
+(pass) ownership supplement HOLDs on ambiguous ACK [0.04ms]
+(pass) ownership supplement HOLDs on unmatched ACK [0.19ms]
+(pass) ownership supplement HOLDs on missing ACK [0.06ms]
+(pass) ownership supplement HOLDs on duplicate ACK [0.07ms]
+(pass) ownership supplement HOLDs on unexpected ref count [0.06ms]
+(pass) ownership supplement HOLDs on proof itself claims refs3 [0.05ms]
+(pass) ownership supplement HOLDs on different snapshot routing handle [0.05ms]
+(pass) ownership supplement HOLDs on old receipt outside capture [0.06ms]
+(pass) ownership supplement HOLDs on late ACK outside capture [0.05ms]
+(pass) ownership supplement HOLDs on lost accepted input coverage [0.03ms]
+(pass) ownership supplement HOLDs on settings drift [0.03ms]
+(pass) ownership supplement HOLDs on changed effective control [0.03ms]
+(pass) ownership supplement HOLDs on rewritten history [0.04ms]
+
+ 82 pass
+ 0 fail
+ 135 expect() calls
+Ran 82 tests across 5 files. [53.00ms]
+bun test v1.4.2 (744846f84)
+
+test/runtime/recovery-receipts.test.ts:
+RECOVERY_FIRST_DEPLOYMENT_PASS {"backup":{"stoppedAt":1791021249960,"completedAt":1791021249961,"oldGatewayPid":62174,"path":"/private/tmp/zgw-inbox-server-oasfe9/data/recovery-cold.sqlite","sha256":"0ccdedf9d79b8ee1fc31012e560be5ae25800dc914c6a60f056a4622b9f8f475","requesterSha256":"c90daec126ede64c501570b794198c3c600c1884a7c2582bd7d6146dd03aa688","sourceDatabase":{"path":"/private/tmp/zgw-inbox-server-oasfe9/data/gateway.sqlite","dev":16777230,"ino":168790005},"sourceExecutionIdentity":"process:62174 Sat Oct  3 18:54:04 2026     bun"},"identity":{"protocol":{"protocolVersion":1,"serverVersion":"2026.9.27","capabilities":["multi_session","auto_title_sessions","media_placeholders","retain_on_disconnect","session_context","session_kind","auto_title_per_session","durable_session_id","generation_handoff"],"mode":"multi","instanceId":"68947a73-0b0a-48d2-a9a9-06c5e3b46a48","generation":0,"engineVersion":"2026.9.27","engineOrdinal":[2026,9,27,0,0],"launch_profile":{"profile_id":"b27d28626b6e2485425811cd6f90201ff293968ac59baf45b6eacc163a2626f3","core":{"extensions":["redacted/Developer/zigmini-gateway-artifacts/gpt-account-01543a8c/omo-5.0.1-task7-shared-auth/node_modules/omo-ai/plugin","redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/model-control.ts","redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/task-control.ts"],"multi_session":true,"session_runtime":"in-process"}}},"pair":{"bridge":62160,"native":62161,"bridgeIdentity":"62160 62156 Sat Oct  3 18:54:03 2026     bun redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/bridge.ts","nativeIdentity":"62161 62160 Sat Oct  3 18:54:03 2026     OmO"}},"decisionId":"3f09f16c-283c-40a7-bef5-e0c95f0f5eda"}
+(pass) first receipt deployment preserves a legacy requester and delivers one private effect [7415.23ms]
+
+ 1 pass
+ 0 fail
+ 83 expect() calls
+Ran 1 test across 1 file. [7.43s]
+Bundled 23 modules in 5ms
+
+  main.js  0.33 MB  (entry point)
+
+RECEIPT_FINAL_EXIT=0
