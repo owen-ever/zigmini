@@ -4,6 +4,22 @@
 /** Work cards beside the fixed main card (gateway WORK_SLOTS). */
 export const SLOT_COUNT = 6;
 
+/** The browser's remembered hide/show choice for the region ("1" = folded to its head); anything else is shown. */
+export const FOLD_KEY = "zgw.workStatus.folded";
+
+export function readFolded(storage) {
+	return storage.getItem(FOLD_KEY) === "1";
+}
+
+export function writeFolded(storage, folded) {
+	storage.setItem(FOLD_KEY, folded ? "1" : "0");
+}
+
+/** The fold button's accessible name: what activating it does. */
+export function foldLabel(folded) {
+	return folded ? "작업 상태 펼치기" : "작업 상태 숨기기";
+}
+
 export const STATE_LABELS = {
 	running: "진행 중",
 	waiting_input: "입력 대기",
@@ -111,7 +127,7 @@ export function relativeTime(iso, now) {
  * item other than the publisher (the publisher when there is none).
  */
 export function workStatusView(status, conversationTitles, now) {
-	const base = { publisher: null, slots: Array(SLOT_COUNT).fill(null), queued: 0, running: 0, done: 0, caption: null };
+	const base = { publisher: null, slots: Array(SLOT_COUNT).fill(null), queued: 0, running: 0, caption: null };
 	if (!status.current) return { ...base, mode: "unavailable" };
 	const { items, slots, queued } = status.current;
 	if (items.length === 0 && slots.every((slot) => slot === null)) return { ...base, mode: "empty" };
@@ -145,7 +161,6 @@ export function workStatusView(status, conversationTitles, now) {
 		slots: slots.map((slot) => (slot ? row(slot) : null)),
 		queued,
 		running: items.filter((item) => item.state === "running").length,
-		done: items.filter((item) => item.state === "completed").length,
 		caption: row(latest),
 		reports: [...reports.values()],
 	};
@@ -295,12 +310,6 @@ function brackets(x, y, w, h, c = 6) {
 	return `M${x} ${y + c}V${y}H${x + c} M${x + w - c} ${y}H${x + w}V${y + c} M${x + w} ${y + h - c}V${y + h}H${x + w - c} M${x + c} ${y + h}H${x}V${y + h - c}`;
 }
 
-function hud(label, value, kind) {
-	const box = el("span", `ws-hud-box ws-hud-${kind}`);
-	box.append(el("b", "ws-hud-num", String(value)), el("span", "ws-hud-label", label));
-	return box;
-}
-
 /** A dot that leaves the hub along [shot]'s link, reaches the card and ripples there, once per period (SMIL, GPU-cheap). */
 function shotNodes(shot) {
 	const begin = `${(-shot.delay).toFixed(2)}s`;
@@ -394,10 +403,9 @@ export function signalUserMessage(parts, motion) {
  * finished card is a button: activating it calls `parts.onDismiss(id)`.
  */
 export function renderWorkStatus(parts, view, previous, motion) {
-	const { hud: hudEl, graph, caption, more, list, tip, region, onDismiss } = parts;
+	const { graph, caption, more, list, tip, region, onDismiss } = parts;
 	const layout = graphLayout(view);
 	hideTip(tip);
-	hudEl.replaceChildren(hud("진행 중", view.running, "run"), hud("완료", view.done, "done"));
 	const { root, transients } = drawing(graph, view, layout);
 	const links = svg("g", { class: "ws-layer ws-links" });
 	const nodes = svg("g", { class: "ws-layer ws-nodes" });

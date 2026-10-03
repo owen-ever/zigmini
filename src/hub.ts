@@ -8,6 +8,7 @@ import { mediaFile } from "./media.ts";
 import type { Decision, DecisionSubmission, LedgerEntry, LedgerEntryInput, LedgerState, MainInput, MainInputSource, Store, StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
+import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
 
 export type Broadcast = (envelope: Envelope) => void;
 
@@ -42,6 +43,8 @@ export interface HubOptions {
 	media?: { dir: string; hostDir?: string };
 	now?: () => number;
 	rotation?: { maxAgeMs?: number; idleMs?: number };
+	/** Answers `/version` as a notice; the command never reaches omo. */
+	versionReport?: () => Promise<string>;
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -627,6 +630,10 @@ export class Hub {
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const body = text.trim();
+		if (this.options.versionReport && images.length === 0 && isVersionCommand(body)) {
+			this.emit(convId, "notice", { kind: "version", level: "info", message: await this.options.versionReport() });
+			return;
+		}
 		const dir = this.options.media?.dir;
 		const attached = dir ? [...new Set(images)].filter((n) => mediaFile(dir, n)).slice(0, MAX_ATTACHMENTS) : [];
 		if (!body && attached.length === 0) return;
@@ -1219,7 +1226,8 @@ export class Hub {
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const { sessionId } = await this.ensureSession(conv);
 		const { commands } = await this.requireOmo().command<{ commands: { name: string; description?: string; source: string }[] }>("get_commands", { sessionId });
-		return commands.map((c) => ({ name: c.name, description: c.description ?? "", source: c.source }));
+		const listed = commands.map((c) => ({ name: c.name, description: c.description ?? "", source: c.source }));
+		return this.options.versionReport ? [...listed.filter((c) => c.name !== VERSION_COMMAND.name), VERSION_COMMAND] : listed;
 	}
 
 	answerAction(data: ActionAnswerData, conv?: string): boolean {

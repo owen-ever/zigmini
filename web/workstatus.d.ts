@@ -35,7 +35,6 @@ export interface WorkStatusView {
 	readonly slots: readonly (WorkStatusRow | null)[];
 	readonly queued: number;
 	readonly running: number;
-	readonly done: number;
 	readonly caption: WorkStatusRow | null;
 	readonly reports?: readonly ReportMark[];
 }
@@ -82,7 +81,6 @@ export interface GraphLayout {
 }
 
 export interface WorkStatusParts {
-	readonly hud: HTMLElement;
 	readonly graph: HTMLElement;
 	readonly caption: HTMLElement;
 	readonly more: HTMLElement;
@@ -93,6 +91,10 @@ export interface WorkStatusParts {
 }
 
 export const SLOT_COUNT: number;
+export const FOLD_KEY: string;
+export function readFolded(storage: Pick<Storage, "getItem">): boolean;
+export function writeFolded(storage: Pick<Storage, "setItem">, folded: boolean): void;
+export function foldLabel(folded: boolean): string;
 export const SHOT_PERIOD_S: number;
 export const SHOT_TRAVEL: number;
 export const REPORT_S: number;

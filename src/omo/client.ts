@@ -59,6 +59,8 @@ export class OmoClient {
 	private retryTimer: ReturnType<typeof setTimeout> | undefined;
 	private readonly lifecycle: NativeLifecycleLog | undefined;
 	private readonly recovery: RecoveryReceiptLog | undefined;
+	/** get_protocol_info of the latest handshake; read it only while the status is ready. */
+	protocolInfo: unknown = null;
 
 	constructor(
 		private readonly url: string,
@@ -141,6 +143,7 @@ export class OmoClient {
 				.then((info) => {
 					const mode = (info as { mode?: string }).mode;
 					if (mode !== "multi") throw new Error(`omo host is not multi-session (mode=${mode})`);
+					if (this.ws === ws) this.protocolInfo = info;
 					if (this.ws === ws) this.lifecycle?.protocol(info);
 					if (this.ws === ws) this.recovery?.protocol(info);
 					// "question": ask_user_question arrives as one broadcast `question` request that omo replays to

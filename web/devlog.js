@@ -1,3 +1,13 @@
+/**
+ * The chat line for a main turn end (turn.completed), or null. The 작업 상태 drawing already shows whether Zig is working,
+ * so a normal end appears only in this event log. An abnormal end ("interrupted") stays in the chat: a work report turn
+ * interrupted on reattach has no other notice.
+ */
+export function chatTurnEndLine(data) {
+	if (data.status === "completed") return null;
+	return `응답 완료: ${data.status}${data.error ? ` (${JSON.stringify(data.error)})` : ""}`;
+}
+
 const CATEGORY = {
 	"message.user": "chat",
 	"message.delta": "chat",
