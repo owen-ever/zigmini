@@ -1,0 +1,46 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.14.5/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:processResources NO-SOURCE
+> Task :core:processTestResources NO-SOURCE
+> Task :core:compileKotlin
+> Task :core:compileJava NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar
+
+> Task :core:compileTestKotlin FAILED
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:71:72 Unresolved reference 'decisionId'.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:338:23 Unresolved reference 'applyDetail'.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:339:9 Type inference failed. The value of the type parameter 'T' must be mentioned in input types (argument types, receiver type, or expected type). Try to specify it explicitly.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:339:36 Unresolved reference 'details'.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:342:78 Argument type mismatch: actual type is 'ActionRequest', but 'String' was expected.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:346:23 Unresolved reference 'applyDetail'.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:348:9 Type inference failed. The value of the type parameter 'T' must be mentioned in input types (argument types, receiver type, or expected type). Try to specify it explicitly.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:348:39 Unresolved reference 'details'.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:351:80 Argument type mismatch: actual type is 'ActionRequest', but 'String' was expected.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:362:14 Unresolved reference 'applyDetail'.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:368:14 Unresolved reference 'remember'.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:382:38 Unresolved reference 'revision'.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:382:51 Unresolved reference 'submissionId'.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:382:68 Unresolved reference 'mode'.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:382:77 Unresolved reference 'response'.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:392:34 Unresolved reference 'applyDetail'.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:394:14 Unresolved reference 'remember'.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/DecisionStateTest.kt:405:44 Cannot infer type for type parameter 'V'. Specify it explicitly.
+e: file:///work/core/src/test/kotlin/dev/zigmini/core/ProtocolTest.kt:122:33 Unresolved reference 'decision'.
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':core:compileTestKotlin'.
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 43s
+3 actionable tasks: 3 executed

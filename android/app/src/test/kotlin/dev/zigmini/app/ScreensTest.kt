@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.runtime.getValue
@@ -66,6 +68,8 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.height
+import dev.zigmini.core.ActionRequest
+import dev.zigmini.core.ClientMessages
 import dev.zigmini.core.DecisionAnswerRequest
 import dev.zigmini.core.DecisionAnswerResult
 import dev.zigmini.core.DecisionCounters
@@ -78,9 +82,30 @@ import dev.zigmini.core.GatewayJson
 import dev.zigmini.core.InboxState
 import dev.zigmini.core.QuestionAnswer
 import dev.zigmini.core.SubmitVia
+import dev.zigmini.core.asActionRequest
 import dev.zigmini.core.optionLabel
+import dev.zigmini.core.toJson
+import android.os.Looper
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.material3.Typography
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isNotSelected
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.robolectric.Shadows.shadowOf
+import java.io.IOException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -803,23 +828,36 @@ class ScreensTest {
             ),
         )
         rule.setContent { ZigTheme { ZigApp(inbox.state, inbox.actions) } }
-        rule.onNodeWithText(optionLabel("Allow once")).performClick()
-        assertEquals(listOf<ActionAnswer>(ActionAnswer.Value("a1", "Allow once")), inbox.answers)
+        // an id-less card bound by its exact alias answers through the shared HTTP contract: pick, then send (never input.action)
+        val inA1 = hasAnyAncestor(hasTestTag("action-a1"))
+        rule.onNode(hasText(optionLabel("Allow once")) and hasClickAction() and inA1).performClick()
+        rule.onNode(hasTestTag("decision-submit") and inA1).assertIsEnabled().performClick()
+        val (id, request) = inbox.sent.single()
+        assertEquals("d-a1", id)
+        assertEquals(DecisionAnswerRequest(2, request.submissionId, "answer", DecisionResponse.Value("Allow once")), request)
+        assertTrue(inbox.answers.isEmpty())
         // while it is in flight the card is inert and the inbox cannot send the same decision
-        rule.onNodeWithTag("card-gate").assertIsDisplayed()
-        rule.onNodeWithText(optionLabel("Allow once")).assertIsNotEnabled().performClick()
-        assertEquals(1, inbox.answers.size)
+        rule.onNode(hasTestTag("card-state") and inA1).assertTextEquals("보내는 중…")
+        rule.onNode(hasTestTag("decision-submit") and inA1).assertIsNotEnabled().performClick()
+        rule.onAllNodes(hasTestTag("answer-choice") and inA1).assertCountEquals(3).assertAll(isNotEnabled())
+        assertEquals(1, inbox.sent.size)
         rule.onNodeWithTag("inbox-open").performClick()
         rule.onAllNodes(hasTestTag("answer-choice") and inItem("d-a1")).assertCountEquals(3).assertAll(isNotEnabled())
         rule.onNode(hasTestTag("decision-submit") and inItem("d-a1")).assertIsNotEnabled().performClick()
-        // the gateway's update is the socket answer's receipt: submitted, so neither side offers it again
-        inbox.update(permission.copy(revision = 3, status = "submitted", allowedActions = emptyList()), DecisionCounters(submitted = 1, unresolved = 1, required = 1))
+        // the gateway accepted it: submitted, not delivered, so neither side offers it again and both show the answer
+        inbox.settle(
+            "d-a1",
+            DecisionAnswerResult.Accepted(permission.copy(revision = 3, status = "submitted", allowedActions = emptyList(), answer = DecisionResponse.Value("Allow once").toJson())),
+        )
         rule.onAllNodes(hasTestTag("decision-submit") and inItem("d-a1")).assertCountEquals(0)
+        rule.onNode(hasTestTag("decision-status") and inItem("d-a1")).assertTextEquals("전달 중")
         rule.onNodeWithTag("inbox-back").performClick()
-        rule.onNodeWithText(optionLabel("Allow once")).assertIsNotEnabled()
-        rule.onNodeWithTag("card-open-inbox").assertIsDisplayed()
-        assertTrue(inbox.sent.isEmpty())
-        assertEquals(1, inbox.answers.size)
+        rule.onAllNodes(hasTestTag("decision-submit") and inA1).assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("answer-choice") and inA1).assertCountEquals(0)
+        rule.onNode(hasText("내 답변: 승인") and inA1).assertIsDisplayed()
+        rule.onAllNodesWithTag("card-open-inbox").assertCountEquals(0)
+        assertEquals(1, inbox.sent.size)
+        assertTrue(inbox.answers.isEmpty())
     }
 
     @Test
@@ -851,7 +889,7 @@ class ScreensTest {
     }
 
     @Test
-    fun aReconnectReplacesTheListWithTheServerSnapshotAndFreesAnUnansweredSocketSubmission() {
+    fun aReconnectReplacesTheListWithTheServerSnapshotAndAnUnansweredHttpAnswerIsRetriedAsIs() {
         // the chat fixture's permission card a1 is this decision; d-b is answered elsewhere while the app is offline
         val permission = decision(
             "d-a1", 1, "2026-09-26T06:10:00.000Z", "권한 요청: write",
@@ -865,10 +903,15 @@ class ScreensTest {
             ),
         )
         rule.setContent { ZigTheme { ZigApp(inbox.state, inbox.actions) } }
-        // the card answer goes out over the socket and its slot stays taken until the gateway says something
-        rule.onNodeWithText(optionLabel("Allow once")).performClick()
-        assertEquals(1, inbox.answers.size)
-        rule.onNodeWithTag("card-gate").assertIsDisplayed()
+        // the bound card's answer goes out over HTTP and holds the decision's slot until the gateway replies
+        val inA1 = hasAnyAncestor(hasTestTag("action-a1"))
+        rule.onNode(hasText(optionLabel("Allow once")) and hasClickAction() and inA1).performClick()
+        rule.onNode(hasTestTag("decision-submit") and inA1).performClick()
+        val (id, request) = inbox.sent.single()
+        assertEquals("d-a1", id)
+        assertEquals(DecisionAnswerRequest(1, request.submissionId, "answer", DecisionResponse.Value("Allow once")), request)
+        assertTrue(inbox.answers.isEmpty())
+        rule.onNode(hasTestTag("card-state") and inA1).assertTextEquals("보내는 중…")
 
         // the connection drops before any reply: the inbox says so and sends nothing
         inbox.offline()
@@ -886,14 +929,20 @@ class ScreensTest {
         rule.onNodeWithTag("decision-d-a1").assertIsDisplayed()
         rule.onNode(hasTestTag("decision-submit") and inItem("d-c")).assertIsNotEnabled()
         shoot("inbox-reconnect")
-        assertTrue(inbox.sent.isEmpty())
+        assertEquals(1, inbox.sent.size)
+        // the HTTP answer is still on its way: the snapshot does not free its slot, so neither surface sends d-a1 again
+        rule.onAllNodes(hasTestTag("answer-choice") and inItem("d-a1")).assertCountEquals(3).assertAll(isNotEnabled())
 
-        // back in the chat the card is answerable again: a socket answer with no receipt is not treated as delivered
+        // no reply ever came: the outcome is unknown, so the card keeps the pick and offers the very same request again
+        inbox.settle("d-a1", null)
         rule.onNodeWithTag("inbox-back").performClick()
         rule.onNodeWithTag("inbox-badge", useUnmergedTree = true).assertTextEquals("2")
-        rule.onNodeWithTag("card-gate").assertDoesNotExist()
-        rule.onNodeWithText(optionLabel("Allow once")).assertIsEnabled().performClick()
-        assertEquals(listOf(ActionAnswer.Value("a1", "Allow once"), ActionAnswer.Value("a1", "Allow once")), inbox.answers)
+        rule.onNode(hasTestTag("decision-failure") and inA1).assertIsDisplayed()
+        rule.onNode(hasText(optionLabel("Allow once")) and inA1).assertIsSelected()
+        rule.onNode(hasTestTag("decision-submit") and inA1).assertIsEnabled().performClick()
+        assertEquals(2, inbox.sent.size)
+        assertEquals(inbox.sent[0].second, inbox.sent[1].second)
+        assertTrue(inbox.answers.isEmpty())
     }
 
     @Test
@@ -970,14 +1019,18 @@ class ScreensTest {
         rule.onAllNodes(hasText("기한 만료") and inItem("d-new")).assertCountEquals(0)
         shoot("inbox-replacement")
 
-        // the replacement card in the chat points to the inbox instead of answering by itself
+        // the replacement card in the chat answers and continues in place with the new decision's own choices
         rule.onNodeWithTag("inbox-back").performClick()
         rule.onAllNodesWithTag("action-work:w1::rep-7").assertCountEquals(1)
         rule.onNodeWithTag("messages").performScrollToNode(hasTestTag("action-work:w1::rep-7"))
         val inCard = hasAnyAncestor(hasTestTag("action-work:w1::rep-7"))
         rule.onNode(hasText("기한 없음 · 질문") and inCard).assertIsDisplayed()
-        rule.onAllNodes(hasTestTag("answer-choice") and inCard).assertCountEquals(3).assertAll(isNotEnabled())
-        rule.onNode(hasTestTag("card-open-inbox") and inCard).performClick()
+        rule.onAllNodes(hasTestTag("answer-choice") and inCard).assertCountEquals(3).assertAll(isEnabled())
+        rule.onNode(hasTestTag("decision-submit") and hasText("답변하고 이어가기") and inCard).assertIsNotEnabled()
+        rule.onAllNodesWithTag("card-open-inbox").assertCountEquals(0)
+        assertEquals(1, inbox.sent.size)
+        // the inbox offers the same decision; this time it is answered there
+        rule.onNodeWithTag("inbox-open").performClick()
 
         // answered and continued, with a comment, against the new decision's revision
         val list = rule.onNodeWithTag("inbox-list")
@@ -998,24 +1051,100 @@ class ScreensTest {
     }
 
     @Test
-    fun theHeaderKeepsEveryControlOnOneLineAt390dp() {
-        val opus = ModelChoice("anthropic-subscription", "claude-opus-5-5", "Claude Opus 5.5")
+    fun anInboxItemIsDeletedAfterAnInlineConfirmationThatSaysWhenTheQuestionIsCancelled() {
+        val waiting = decision("d-wait", 1, "2026-09-30T03:40:00.000Z", "배포할까요?", options = listOf("배포", "보류"))
+        val answered = decision(
+            "d-answered", 3, "2026-09-30T03:30:00.000Z", "로그 보관 기간은?", options = listOf("7일", "30일"),
+            status = "needs_review", binding = "unknown", allowed = listOf("recheck"),
+        ).copy(submissionId = "sub-1", answer = buildJsonObject { put("value", "7일") }, reason = "receipt_unknown")
+        val sending = decision("d-sent", 2, "2026-09-30T03:20:00.000Z", "테스트 DB를 비울까요?", options = listOf("예", "아니오"), status = "submitted", allowed = emptyList())
+        val dismissed = mutableListOf<String>()
         val state = UiState(
-            screen = Screen.Chat,
-            connection = GatewaySocket.State.OPEN,
-            chat = ChatState(omo = "ready"),
-            models = ModelInfo(current = opus, options = listOf(opus)),
-            inbox = inboxOf(counters = DecisionCounters(pending = 12, needsReview = 3, unresolved = 15, required = 15)),
+            screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat, inboxOpen = true,
+            inbox = inboxOf(waiting, answered, sending, counters = DecisionCounters(pending = 1, submitted = 1, needsReview = 1, unresolved = 3, required = 3)),
         )
-        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(dismissDecision = { dismissed += it })) } }
+        val list = rule.onNodeWithTag("inbox-list")
+        list.performScrollToNode(hasTestTag("decision-dismiss") and inItem("d-wait"))
+        rule.onNode(hasTestTag("decision-dismiss") and inItem("d-wait")).performClick()
+        list.performScrollToNode(hasTestTag("decision-dismiss-confirm") and inItem("d-wait"))
+        rule.onNode(hasTestTag("decision-dismiss-confirm") and inItem("d-wait")).assertIsDisplayed()
+        rule.onNode(hasText("취소로 전달", substring = true) and inItem("d-wait")).assertIsDisplayed()
+        rule.onNode(hasTestTag("decision-dismiss-yes") and inItem("d-wait"), useUnmergedTree = true).assertExists()
+        rule.onNode(hasText("질문 취소하고 삭제") and inItem("d-wait"), useUnmergedTree = true).assertExists()
+        shoot("inbox-dismiss-cancel-confirm")
+        rule.onNode(hasTestTag("decision-dismiss-no") and inItem("d-wait")).performClick()
+        rule.onNode(hasTestTag("decision-dismiss-confirm") and inItem("d-wait")).assertDoesNotExist()
+        assertTrue(dismissed.isEmpty())
+
+        list.performScrollToNode(hasTestTag("decision-dismiss") and inItem("d-answered"))
+        rule.onNode(hasTestTag("decision-dismiss") and inItem("d-answered")).performClick()
+        list.performScrollToNode(hasTestTag("decision-dismiss-yes") and inItem("d-answered"))
+        rule.onNode(hasText("질문과 답변 기록은 남습니다", substring = true) and inItem("d-answered")).assertIsDisplayed()
+        shoot("inbox-dismiss-hide-confirm")
+        rule.onNode(hasTestTag("decision-dismiss-yes") and inItem("d-answered")).performClick()
+        assertEquals(listOf("d-answered"), dismissed)
+        rule.onNode(hasTestTag("decision-dismiss") and inItem("d-sent")).assertDoesNotExist()
+    }
+
+    @Test
+    fun theHeaderKeepsEveryControlOnOneRowAt390dp() = verifyOneRowHeader("chat-header-inbox")
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xxhdpi")
+    fun theHeaderKeepsEveryControlOnOneRowAt360dp() = verifyOneRowHeader("chat-header-360dp")
+
+    /** Galaxy Z Fold8 (SM-F971N) cover screen, 1248 px wide, at an assumed xxhdpi density. */
+    @Test
+    @Config(qualifiers = "w416dp-h657dp-xxhdpi")
+    fun theHeaderKeepsEveryControlOnOneRowOnTheFoldCoverScreen() = verifyOneRowHeader("chat-header-416dp")
+
+    /** The voice toggle is a speaker / muted speaker icon named by its state, and every control shares one row. */
+    private fun verifyOneRowHeader(shot: String) {
+        val opus = ModelChoice("anthropic-subscription", "claude-opus-5-5", "Claude Opus 5.5")
+        var tts by mutableStateOf(false)
+        var connection by mutableStateOf(GatewaySocket.State.OPEN)
+        rule.setContent {
+            ZigTheme {
+                ZigApp(
+                    UiState(
+                        screen = Screen.Chat,
+                        connection = connection,
+                        chat = ChatState(omo = "ready"),
+                        ttsEnabled = tts,
+                        models = ModelInfo(current = opus, options = listOf(opus)),
+                        inbox = inboxOf(counters = DecisionCounters(pending = 12, needsReview = 3, unresolved = 15, required = 15)),
+                    ),
+                    AppActions(setTts = { tts = it }),
+                )
+            }
+        }
         rule.onNodeWithTag("inbox-badge", useUnmergedTree = true).assertTextEquals("15")
-        val bounds = listOf("inbox-open", "model-picker", "tts").map { rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() }
-        assertEquals("every header control is one line tall: $bounds", 1, bounds.map { it.height }.toSet().size)
+        rule.onNodeWithTag("inbox-open").assertContentDescriptionEquals("확인함, 확인 필요 15건")
+        rule.onNodeWithTag("tts").assertContentDescriptionEquals("음성 답변 꺼짐")
+        assertHeaderOnOneRow("작업 상태 확인 중")
+        shoot("$shot-tts-off")
+        rule.onNodeWithTag("tts").performClick()
+        rule.waitForIdle()
+        assertTrue(tts)
+        rule.onNodeWithTag("tts").assertContentDescriptionEquals("음성 답변 켜짐")
+        assertHeaderOnOneRow("작업 상태 확인 중")
+        shoot("$shot-tts-on")
+        connection = GatewaySocket.State.CLOSED
+        assertHeaderOnOneRow("게이트웨이 재연결 중")
+        shoot("$shot-reconnecting")
+    }
+
+    private fun assertHeaderOnOneRow(status: String) {
+        val width = rule.onRoot().getBoundsInRoot().right
+        val bounds = listOf("head-avatar", "inbox-open", "model-picker", "tts").map { rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() } +
+            rule.onNodeWithText(status).assertIsDisplayed().getBoundsInRoot()
+        assertTrue("every header control shares one row: $bounds", bounds.maxOf { it.top } < bounds.minOf { it.bottom })
+        assertTrue("every header control stays on screen ($width): $bounds", bounds.all { it.right <= width })
         for (i in bounds.indices) for (j in i + 1 until bounds.size) {
             val (a, b) = bounds[i] to bounds[j]
             assertTrue("header controls overlap: $a $b", a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)
         }
-        shoot("chat-header-inbox")
     }
 
     @OptIn(ExperimentalComposeUiApi::class, ExperimentalTestApi::class)
@@ -1472,5 +1601,661 @@ class ScreensTest {
         val input = rule.onNodeWithTag("input").assertIsDisplayed().getBoundsInRoot()
         assertTrue("the composer ($input) starts below the header ($headerBottom)", input.top >= headerBottom)
         shoot(shot)
+    }
+
+    // ---- one decision, answered from its chat card or from the inbox (task 5) ----
+
+    private fun decisionUpdate(decision: DecisionInfo, counters: DecisionCounters) = Envelope(
+        type = "decision.updated",
+        conv = "main",
+        ts = "2026-10-02T06:10:00.000Z",
+        data = buildJsonObject {
+            put("decision", GatewayJson.encodeToJsonElement(DecisionInfo.serializer(), decision))
+            put("counters", GatewayJson.encodeToJsonElement(DecisionCounters.serializer(), counters))
+        },
+        seq = null,
+    )
+
+    /** The chat card the gateway emitted for [d]: its action id is the decision's alias and it carries the decision id (B1). */
+    private fun card(d: DecisionInfo) =
+        env("action.request", GatewayJson.encodeToJsonElement(ActionRequest.serializer(), d.asActionRequest()).toString())
+
+    private fun inCard(actionId: String) = hasAnyAncestor(hasTestTag("action-$actionId"))
+
+    private fun textLayout(node: SemanticsNodeInteraction): TextLayoutResult {
+        val layouts = mutableListOf<TextLayoutResult>()
+        checkNotNull(node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action).invoke(layouts)
+        return layouts.single()
+    }
+
+    private val q1 = """[{"id":"q1","header":"방식","question":"로그인 유지 방식을 어느 쪽으로 바꿀까요?","multiSelect":false,
+        "options":[{"label":"A","description":"A안: 세션 유지 방식을 그대로 둡니다"},{"label":"B","description":"B안: 토큰 갱신으로 바꿉니다"}]}]"""
+    private val loginWork = DecisionWork("w1", "로그인 화면 리팩터링", "waiting_input")
+    private val dLive = decision("d-live", 1, "2026-10-02T06:00:00.000Z", "로그인 유지 방식", method = "question", questions = q1, work = loginWork)
+    private val dResume = decision(
+        "d-resume", 2, "2026-10-02T05:50:00.000Z", "로그인 유지 방식 (재개)", method = "question", questions = q1,
+        binding = "expired", reason = "timeout", allowed = listOf("resume", "recheck"), work = loginWork, deadlineAt = 1790740800000,
+    )
+    private val pickA = DecisionResponse.Answers(mapOf("q1" to QuestionAnswer(listOf("A"))))
+    private val dialogue = listOf(
+        env("message.user", """{"text":"로그인 유지 방식 바꾸는 작업 맡겨 줘","trust":"owner"}"""),
+        env("message.final", """{"itemId":"m1","text":"작업자에게 맡겼어요. 질문이 오면 카드로 보여 드릴게요."}"""),
+    )
+
+    /**
+     * The real AppModel behind the screens, with only the gateway I/O replaced (unresolved page, detail GET, answer POST,
+     * socket frame), so every click runs the actual shared detail/submission/review transitions of both surfaces. A reply
+     * can be held behind a Deferred so in-flight states are observable.
+     */
+    private inner class Live(
+        events: List<Envelope>,
+        private val page: () -> DecisionsPage,
+        private val detail: suspend (String) -> DecisionInfo = { error("no decision detail for $it") },
+        private val reply: suspend (String, DecisionAnswerRequest) -> DecisionAnswerResult?,
+    ) {
+        val frames = mutableListOf<String>()
+        val requests = mutableListOf<Pair<String, DecisionAnswerRequest>>()
+        val detailCalls = mutableListOf<String>()
+        val model = AppModel(
+            rule.activity.application,
+            AppModelTestHooks(
+                initialState = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready").withHistory(events)),
+                initialHistory = events,
+                sendFrame = { frames += it; true },
+                decisions = { _, _ -> page() },
+                decision = { id -> detailCalls += id; detail(id) },
+                answerDecision = { id, request -> requests += id to request; reply(id, request) },
+            ),
+        )
+
+        /** MainActivity's wiring of the decision actions, plus the detail retry the chat card exposes. */
+        val actions = AppActions(
+            send = model::sendText,
+            answer = model::answer,
+            setInboxOpen = model::setInboxOpen,
+            submitDecision = model::submitDecision,
+            confirmLatest = model::confirmLatest,
+            retryDecisionDetail = model::retryDecisionDetail,
+            loadMoreDecisions = model::loadMoreDecisions,
+            reloadDecisions = model::reloadDecisions,
+            openOriginal = model::openOriginal,
+            focusHandled = model::focusHandled,
+        )
+
+        fun show() = rule.setContent {
+            ZigTheme {
+                val state by model.ui.collectAsState()
+                ZigApp(state, actions)
+            }
+        }
+
+        /** Runs what the model posted to the main thread (a released reply, a reloaded page) and lets Compose settle. */
+        fun settle() {
+            shadowOf(Looper.getMainLooper()).idle()
+            rule.waitForIdle()
+        }
+
+        fun update(decision: DecisionInfo, counters: DecisionCounters) {
+            model.handleEnvelope(decisionUpdate(decision, counters))
+            settle()
+        }
+    }
+
+    /** Scrolls the chat to [matcher] and returns its node; everything on a long card is asserted and tapped in view. */
+    private fun chatNode(matcher: SemanticsMatcher): SemanticsNodeInteraction {
+        rule.onNodeWithTag("messages").performScrollToNode(matcher)
+        return rule.onNode(matcher)
+    }
+
+    private fun inboxNode(matcher: SemanticsMatcher): SemanticsNodeInteraction {
+        rule.onNodeWithTag("inbox-list").performScrollToNode(matcher)
+        return rule.onNode(matcher)
+    }
+
+    /**
+     * B-CARD: the expired question is answered and continued from its chat card, the live one from the inbox; each is one
+     * canonical decision on both surfaces: one HTTP request against the shown revision, one submission id, the pick shown
+     * as 전달 중 until the gateway's decision.updated delivers it, then a terminal card and a smaller badge.
+     */
+    @Test
+    fun aQuestionIsAnsweredFromItsChatCardOrTheInboxThroughTheSameDecision() {
+        val resumeReply = CompletableDeferred<DecisionAnswerResult?>()
+        val liveReply = CompletableDeferred<DecisionAnswerResult?>()
+        var page = DecisionsPage(listOf(dLive, dResume), DecisionCounters(pending = 2, unresolved = 2, required = 2))
+        val canonical = mapOf(dLive.id to dLive, dResume.id to dResume)
+        val live = Live(
+            dialogue + card(dResume) + card(dLive),
+            page = { page },
+            detail = { canonical.getValue(it) },
+            reply = { id, _ -> if (id == dResume.id) resumeReply.await() else liveReply.await() },
+        )
+        live.show()
+        // the cards fetched their decisions by id; the unresolved page was not needed for that
+        assertEquals(setOf(dLive.id, dResume.id), live.detailCalls.toSet())
+        val inResume = inCard("card-d-resume")
+        // the expired question answers in place: resume and recheck, no pointer to the inbox and no 원문 보기
+        chatNode(hasTestTag("decision-recheck") and inResume).assertIsDisplayed()
+        chatNode(hasTestTag("decision-submit") and hasText("답변하고 이어가기") and inResume).assertIsDisplayed().assertIsNotEnabled()
+        rule.onAllNodesWithTag("card-open-inbox").assertCountEquals(0)
+        rule.onAllNodesWithTag("decision-original").assertCountEquals(0)
+        chatNode(hasText("A") and hasClickAction() and inResume).assertTextContains("A안: 세션 유지 방식을 그대로 둡니다").performClick()
+        rule.onNode(hasText("A") and inResume).assertIsSelected()
+        shoot("card")
+        chatNode(hasTestTag("decision-submit") and inResume).assertIsEnabled().performClick()
+
+        val (id, request) = live.requests.single()
+        assertEquals(dResume.id, id)
+        assertEquals(DecisionAnswerRequest(2, request.submissionId, "resume", pickA), request)
+        assertTrue(request.submissionId, uuid.matches(request.submissionId))
+        // in flight: the card is inert and says so; a second press sends nothing
+        rule.onNode(hasTestTag("card-state") and inResume).assertTextEquals("보내는 중…")
+        chatNode(hasTestTag("decision-submit") and inResume).assertIsNotEnabled().performClick()
+        rule.onAllNodes(hasTestTag("answer-choice") and inResume).assertCountEquals(2).assertAll(isNotEnabled())
+        assertEquals(1, live.requests.size)
+        // the inbox holds the same slot: its item is 보내는 중 and cannot send either
+        rule.onNodeWithTag("inbox-open").performClick()
+        live.settle()
+        rule.onNode(hasTestTag("decision-status") and inItem("d-resume")).assertTextEquals("보내는 중")
+        rule.onAllNodes(hasTestTag("answer-choice") and inItem("d-resume")).assertCountEquals(2).assertAll(isNotEnabled())
+        inboxNode(hasTestTag("decision-submit") and inItem("d-resume")).assertIsNotEnabled().performClick()
+        assertEquals(1, live.requests.size)
+
+        // accepted: 전달 중 with the answer on both surfaces, nothing more to send, and not yet delivered
+        val submitted = dResume.copy(
+            revision = 3, status = "submitted", allowedActions = emptyList(), submissionId = request.submissionId, submissionMode = "resume",
+            answer = pickA.toJson(), answerRoute = "follow_up_command",
+        )
+        resumeReply.complete(DecisionAnswerResult.Accepted(submitted))
+        live.settle()
+        rule.onNode(hasTestTag("decision-status") and inItem("d-resume")).assertTextEquals("전달 중")
+        inboxNode(hasText("내 답변: A") and inItem("d-resume")).assertIsDisplayed()
+        rule.onAllNodes(hasTestTag("decision-submit") and inItem("d-resume")).assertCountEquals(0)
+        shoot("inbox")
+        rule.onNodeWithTag("inbox-back").performClick()
+        rule.onNodeWithTag("inbox-badge", useUnmergedTree = true).assertTextEquals("2")
+        rule.onNode(hasTestTag("card-state") and inResume).assertTextContains("답변을 전달하는 중입니다", substring = true)
+        chatNode(hasText("내 답변: A") and inResume).assertIsDisplayed()
+        rule.onAllNodes(hasTestTag("decision-submit") and inResume).assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("answer-choice") and inResume).assertCountEquals(0)
+        shoot("submitted")
+
+        // decision.updated is the delivery receipt: the card is terminal, the inbox drops the item, the badge shrinks
+        page = DecisionsPage(listOf(dLive), DecisionCounters(pending = 1, unresolved = 1, required = 1))
+        live.update(submitted.copy(revision = 4, status = "delivered"), DecisionCounters(pending = 1, unresolved = 1, required = 1))
+        rule.onNode(hasTestTag("card-state") and inResume).assertTextContains("답변을 전달했습니다", substring = true)
+        chatNode(hasText("내 답변: A") and inResume).assertIsDisplayed()
+        rule.onAllNodes(hasTestTag("decision-submit") and inResume).assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("decision-recheck") and inResume).assertCountEquals(0)
+        rule.onNodeWithTag("inbox-badge", useUnmergedTree = true).assertTextEquals("1")
+        rule.onNodeWithTag("inbox-open").performClick()
+        live.settle()
+        rule.onNodeWithTag("decision-d-resume").assertDoesNotExist()
+
+        // the other direction: the live question is answered in the inbox with a pick and free text
+        inboxNode(hasText("B") and hasClickAction() and inItem("d-live")).assertTextContains("B안: 토큰 갱신으로 바꿉니다").performClick()
+        inboxNode(hasTestTag("question-text") and inItem("d-live")).performTextInput("C안도 검토")
+        inboxNode(hasTestTag("decision-submit") and hasText("답변 보내기") and inItem("d-live")).assertIsEnabled().performClick()
+        val (liveId, liveRequest) = live.requests.last()
+        val pickB = DecisionResponse.Answers(mapOf("q1" to QuestionAnswer(listOf("B"), "C안도 검토")))
+        assertEquals(dLive.id, liveId)
+        assertEquals(DecisionAnswerRequest(1, liveRequest.submissionId, "answer", pickB), liveRequest)
+        assertNotEquals(request.submissionId, liveRequest.submissionId)
+        // the chat card holds the same slot while the inbox's request is on its way
+        rule.onNodeWithTag("inbox-back").performClick()
+        val inLive = inCard("card-d-live")
+        rule.onNode(hasTestTag("card-state") and inLive).assertTextEquals("보내는 중…")
+        rule.onAllNodes(hasTestTag("answer-choice") and inLive).assertCountEquals(2).assertAll(isNotEnabled())
+        rule.onNode(hasTestTag("decision-submit") and inLive).assertIsNotEnabled()
+        val liveSubmitted = dLive.copy(
+            revision = 2, status = "submitted", allowedActions = emptyList(), submissionId = liveRequest.submissionId, submissionMode = "answer",
+            answer = pickB.toJson(), answerRoute = "live_response",
+        )
+        liveReply.complete(DecisionAnswerResult.Accepted(liveSubmitted))
+        live.settle()
+        chatNode(hasText("내 답변: B, C안도 검토") and inLive).assertIsDisplayed()
+        rule.onAllNodes(hasTestTag("decision-submit") and inLive).assertCountEquals(0)
+        live.update(liveSubmitted.copy(revision = 3, status = "delivered"), DecisionCounters())
+        rule.onNode(hasTestTag("card-state") and inLive).assertTextContains("답변을 전달했습니다", substring = true)
+        rule.onAllNodesWithTag("inbox-badge", useUnmergedTree = true).assertCountEquals(0)
+        shoot("delivered")
+        assertEquals(2, live.requests.size)
+        assertTrue("decision-backed cards never use input.action: " + live.frames, live.frames.isEmpty())
+        record(
+            "task5-card-trace.json",
+            Json { prettyPrint = true }.encodeToString(
+                JsonObject.serializer(),
+                buildJsonObject {
+                    put("chatCard", "action-card-d-resume")
+                    put("chatRequest", request.toJson())
+                    put("inboxItem", "decision-d-live")
+                    put("inboxRequest", liveRequest.toJson())
+                    put("distinctSubmissionIds", live.requests.map { it.second.submissionId }.toSet().size)
+                    put("httpPosts", live.requests.size)
+                    put("socketFrames", live.frames.size)
+                    put("detailGets", JsonArray(live.detailCalls.map(::JsonPrimitive)))
+                    put("finalRevisions", buildJsonObject { put(dResume.id, 4); put(dLive.id, 3) })
+                    put("finalBadge", 0)
+                },
+            ),
+        )
+    }
+
+    /** B-CARD-FAIL: a card whose decision is unknown reads its question and sends nothing; a failed detail GET offers a retry (B5). */
+    @Test
+    fun aCardWaitsForItsDecisionAndRetriesAFailedDetailInPlace() {
+        val gate = CompletableDeferred<DecisionInfo>()
+        var detailCall = 0
+        val live = Live(
+            dialogue + card(dResume),
+            page = { DecisionsPage(counters = DecisionCounters(pending = 1, unresolved = 1, required = 1)) },
+            detail = { if (++detailCall == 1) throw IOException("gateway unreachable") else gate.await() },
+            reply = { _, _ -> error("nothing may be sent before the decision is known") },
+        )
+        live.show()
+        val inResume = inCard("card-d-resume")
+        // failed: the card says so, its choices read as tags, and nothing taps into a send
+        chatNode(hasTestTag("card-retry") and inResume).assertIsDisplayed()
+        rule.onNode(hasTestTag("card-state") and inResume).assertIsDisplayed()
+        rule.onAllNodes(hasTestTag("decision-choice") and inResume).assertCountEquals(2)
+        chatNode(hasText("A안: 세션 유지 방식을 그대로 둡니다") and inResume).assertIsDisplayed()
+        rule.onAllNodes(hasTestTag("answer-choice") and inResume).assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("decision-submit") and inResume).assertCountEquals(0)
+        chatNode(hasText("A") and inResume).performClick()
+        assertTrue(live.requests.isEmpty())
+        assertTrue(live.frames.isEmpty())
+        shoot("card-detail-failed")
+        // retry: loading, still inert
+        chatNode(hasTestTag("card-retry") and inResume).performClick()
+        live.settle()
+        assertEquals(2, detailCall)
+        rule.onNode(hasTestTag("card-state") and inResume).assertTextEquals("확인 중…")
+        rule.onAllNodesWithTag("card-retry").assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("decision-submit") and inResume).assertCountEquals(0)
+        chatNode(hasText("A") and inResume).performClick()
+        assertTrue(live.requests.isEmpty())
+        shoot("card-loading")
+        // loaded: the form and the resume controls appear against the loaded decision
+        gate.complete(dResume)
+        live.settle()
+        chatNode(hasTestTag("decision-submit") and hasText("답변하고 이어가기") and inResume).assertIsDisplayed().assertIsNotEnabled()
+        rule.onAllNodes(hasTestTag("answer-choice") and inResume).assertCountEquals(2).assertAll(isEnabled())
+        rule.onNode(hasTestTag("card-state") and inResume).assertIsDisplayed()
+        assertTrue(live.requests.isEmpty())
+    }
+
+    /** B-CARD-FAIL: a delivered decision renders its recorded answer from the detail alone; no action.resolved was loaded. */
+    @Test
+    fun aTerminalDecisionShowsItsDeliveredAnswerFromTheDetailWithoutAnActionResolved() {
+        val done = decision(
+            "d-done", 5, "2026-10-02T05:30:00.000Z", "로그인 유지 방식", method = "question", questions = q1,
+            status = "delivered", binding = "closed", allowed = emptyList(), answer = pickA.toJson().toString(), work = loginWork,
+        ).copy(submissionMode = "answer", answerRoute = "live_response")
+        val live = Live(
+            dialogue + card(done),
+            page = { DecisionsPage() },
+            detail = { done },
+            reply = { _, _ -> error("a terminal decision takes no answer") },
+        )
+        live.show()
+        val inDone = inCard("card-d-done")
+        chatNode(hasText("내 답변: A") and inDone).assertIsDisplayed()
+        rule.onNode(hasTestTag("card-state") and inDone).assertTextContains("답변을 전달했습니다", substring = true)
+        rule.onAllNodes(hasTestTag("decision-submit") and inDone).assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("decision-recheck") and inDone).assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("answer-choice") and inDone).assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("decision-choice") and inDone).assertCountEquals(2)
+        chatNode(hasText("A안: 세션 유지 방식을 그대로 둡니다") and inDone).assertIsDisplayed()
+        rule.onAllNodesWithTag("resolved").assertCountEquals(0)
+        chatNode(hasText("A") and inDone).performClick()
+        assertTrue(live.requests.isEmpty())
+        assertTrue(live.frames.isEmpty())
+        shoot("terminal")
+    }
+
+    /** B-CARD-FAIL: an expired permission card offers only a fresh approval or a recheck, and neither carries an answer (B7). */
+    @Test
+    fun anExpiredPermissionCardOnlyAsksForAFreshApprovalOrARecheckWithoutAnAnswer() {
+        val permission = decision(
+            "d-perm", 3, "2026-10-02T05:40:00.000Z", "권한 요청: bash", detail = "rm -rf build/ && ./gradlew assembleRelease",
+            options = listOf("Allow once", "Allow always", "Deny"), permission = true, binding = "expired", reason = "timeout",
+            allowed = listOf("request_permission", "recheck"), work = DecisionWork("w2", "릴리스 빌드", "waiting_input"), deadlineAt = 1790740500000,
+        )
+        val replies = ArrayDeque<DecisionAnswerResult?>(
+            listOf(
+                DecisionAnswerResult.Accepted(permission.copy(revision = 4, reason = "request_permission_requested")),
+                DecisionAnswerResult.Accepted(permission.copy(revision = 5, reason = "recheck_requested")),
+            ),
+        )
+        val live = Live(
+            dialogue + card(permission),
+            page = { DecisionsPage(listOf(permission), DecisionCounters(pending = 1, unresolved = 1, required = 1)) },
+            detail = { permission },
+            reply = { _, _ -> replies.removeFirst() },
+        )
+        live.show()
+        val inPerm = inCard("card-d-perm")
+        // the old choices read as tags and are never buttons again
+        chatNode(hasTestTag("decision-recheck") and inPerm).assertIsDisplayed()
+        rule.onAllNodes(hasTestTag("answer-choice") and inPerm).assertCountEquals(0)
+        for (option in listOf("Allow once", "Allow always", "Deny")) {
+            rule.onAllNodes(hasText(optionLabel(option)) and hasClickAction()).assertCountEquals(0)
+        }
+        rule.onAllNodes(hasTestTag("decision-choice") and inPerm).assertCountEquals(3)
+        rule.onNode(hasTestTag("card-state") and inPerm).assertIsDisplayed()
+        shoot("permission")
+        chatNode(hasTestTag("decision-submit") and hasText("새 승인 요청") and inPerm).assertIsEnabled().performClick()
+        live.settle()
+        chatNode(hasTestTag("decision-recheck") and inPerm).assertIsEnabled().performClick()
+        live.settle()
+        val (renewal, recheck) = live.requests.map { it.second }
+        assertEquals(listOf("d-perm", "d-perm"), live.requests.map { it.first })
+        assertEquals(DecisionAnswerRequest(3, renewal.submissionId, "request_permission", null), renewal)
+        assertEquals(DecisionAnswerRequest(4, recheck.submissionId, "recheck", null), recheck)
+        assertNotEquals(renewal.submissionId, recheck.submissionId)
+        assertTrue(live.frames.isEmpty())
+    }
+
+    /** B-CARD-FAIL: a replaced card stays read-only and points to its replacement, which is its own fresh decision (B11). */
+    @Test
+    fun aReplacedCardStaysReadOnlyAndItsReplacementAnswersFresh() {
+        val scopeQ = """[{"id":"scope","question":"어디까지 테스트할까요?","options":[{"label":"단위"},{"label":"통합"}],"multiSelect":false}]"""
+        val freshQ = """[{"id":"scope","question":"지금 기준으로 어디까지 테스트할까요?","options":[{"label":"단위"},{"label":"통합"},{"label":"E2E"}],"multiSelect":false}]"""
+        val payWork = DecisionWork("w1", "결제 모듈 수정", "waiting_input")
+        val old = decision(
+            "d-old", 6, "2026-09-30T03:40:00.000Z", "테스트 범위", method = "question", questions = scopeQ,
+            status = "closed", binding = "unknown", allowed = emptyList(), reason = "superseded", work = payWork, deadlineAt = null,
+        ).copy(supersededBy = "d-new")
+        val fresh = DecisionInfo(
+            id = "d-new", revision = 1, scope = "work:w1", workId = "w1", sourceRequestId = "rep-7", legacyActionId = null, method = "question",
+            payload = GatewayJson.parseToJsonElement("""{"title":"테스트 범위 (재확인)","detail":"","options":[],"questions":$freshQ}"""),
+            bindingState = "closed", deadlineAt = null, status = "pending", reason = "report_only", createdAt = "2026-09-30T03:55:00.000Z",
+            work = payWork, allowedActions = listOf("resume", "recheck"),
+        )
+        val canonical = mapOf(old.id to old, fresh.id to fresh)
+        val live = Live(
+            dialogue + card(old) + card(fresh),
+            page = { DecisionsPage(listOf(fresh), DecisionCounters(pending = 1, unresolved = 1, required = 1)) },
+            detail = { canonical.getValue(it) },
+            reply = { _, request ->
+                DecisionAnswerResult.Accepted(fresh.copy(revision = 2, status = "submitted", allowedActions = emptyList(), answer = checkNotNull(request.response).toJson()))
+            },
+        )
+        live.show()
+        val inOld = inCard("card-d-old")
+        val inNew = inCard("work:w1::rep-7")
+        // the replaced card: its state, read-only choices, no controls, no answer of its own
+        chatNode(hasTestTag("card-replacement") and inOld).assertIsDisplayed()
+        rule.onNode(hasTestTag("card-state") and inOld).assertIsDisplayed()
+        rule.onAllNodes(hasTestTag("decision-choice") and inOld).assertCountEquals(2)
+        rule.onAllNodes(hasTestTag("answer-choice") and inOld).assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("decision-submit") and inOld).assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("decision-recheck") and inOld).assertCountEquals(0)
+        rule.onAllNodes(hasText("내 답변", substring = true) and inOld).assertCountEquals(0)
+        shoot("replacement")
+        // its link brings the replacement into view
+        rule.onNode(hasTestTag("card-replacement") and inOld).performClick()
+        live.settle()
+        rule.onNodeWithTag("action-work:w1::rep-7").assertIsDisplayed()
+        assertNull(live.model.ui.value.focusAction)
+        // the replacement is its own decision: a fresh form with its own options, nothing preselected, answered and continued
+        rule.onAllNodes(hasTestTag("answer-choice") and inNew).assertCountEquals(3).assertAll(isEnabled() and isNotSelected())
+        rule.onNode(hasTestTag("decision-submit") and hasText("답변하고 이어가기") and inNew).assertIsNotEnabled()
+        chatNode(hasText("E2E") and hasClickAction() and inNew).performClick()
+        chatNode(hasTestTag("decision-submit") and inNew).assertIsEnabled().performClick()
+        live.settle()
+        val (id, request) = live.requests.single()
+        assertEquals(fresh.id, id)
+        assertEquals(DecisionAnswerRequest(1, request.submissionId, "resume", DecisionResponse.Answers(mapOf("scope" to QuestionAnswer(listOf("E2E"))))), request)
+        chatNode(hasText("내 답변: E2E") and inNew).assertIsDisplayed()
+        rule.onAllNodes(hasText("내 답변", substring = true) and inOld).assertCountEquals(0)
+        assertTrue(live.frames.isEmpty())
+    }
+
+    /** B-CARD-FAIL: a grouped question sends only once every required question has an answer (B7). */
+    @Test
+    fun aGroupedQuestionCannotBeSentFromTheCardUntilEveryRequiredAnswerIsPicked() {
+        val twoQuestions = """[{"id":"q1","header":"방식","question":"로그인 유지 방식을 어느 쪽으로 바꿀까요?","multiSelect":false,
+            "options":[{"label":"A","description":"A안: 세션 유지 방식을 그대로 둡니다"},{"label":"B","description":"B안: 토큰 갱신으로 바꿉니다"}]},
+            {"id":"q2","question":"테스트는 어디까지 할까요?","multiSelect":true,"options":[{"label":"단위"},{"label":"통합"}]}]"""
+        val grouped = decision("d-two", 1, "2026-10-02T06:00:00.000Z", "로그인 유지 방식과 테스트", method = "question", questions = twoQuestions, work = loginWork)
+        val live = Live(
+            dialogue + card(grouped),
+            page = { DecisionsPage(listOf(grouped), DecisionCounters(pending = 1, unresolved = 1, required = 1)) },
+            detail = { grouped },
+            reply = { _, request ->
+                DecisionAnswerResult.Accepted(grouped.copy(revision = 2, status = "submitted", allowedActions = emptyList(), answer = checkNotNull(request.response).toJson()))
+            },
+        )
+        live.show()
+        val inTwo = inCard("card-d-two")
+        chatNode(hasText("A") and hasClickAction() and inTwo).performClick()
+        // q2 is required too: the send stays inert and says why
+        chatNode(hasTestTag("decision-submit") and inTwo).assertIsNotEnabled().performClick()
+        chatNode(hasTestTag("decision-hint") and inTwo).assertIsDisplayed()
+        // decision prose keeps the inherited body style (tracking, line height) while breaking lines by paragraph
+        val hintStyle = textLayout(chatNode(hasTestTag("decision-hint") and inTwo)).layoutInput.style
+        val body = Typography().bodyLarge
+        assertEquals(body.letterSpacing, hintStyle.letterSpacing)
+        assertEquals(body.lineHeight, hintStyle.lineHeight)
+        assertEquals(LineBreak.Paragraph, hintStyle.lineBreak)
+        assertTrue(live.requests.isEmpty())
+        chatNode(hasText("단위") and hasClickAction() and inTwo).performClick()
+        chatNode(hasText("통합") and hasClickAction() and inTwo).performClick()
+        rule.onAllNodes(hasTestTag("decision-hint") and inTwo).assertCountEquals(0)
+        chatNode(hasTestTag("decision-submit") and inTwo).assertIsEnabled().performClick()
+        live.settle()
+        val (id, request) = live.requests.single()
+        assertEquals(grouped.id, id)
+        assertEquals(
+            DecisionAnswerRequest(1, request.submissionId, "answer", DecisionResponse.Answers(mapOf("q1" to QuestionAnswer(listOf("A")), "q2" to QuestionAnswer(listOf("단위", "통합"))))),
+            request,
+        )
+        chatNode(hasText("내 답변: A / 단위, 통합") and inTwo).assertIsDisplayed()
+    }
+
+    /**
+     * B-CARD-FAIL: a 409 in the chat keeps the lost answer as a reference and locks the decision on both surfaces; the
+     * review in the chat unlocks the same decision in the inbox, where a fresh pick goes out with the new revision and a
+     * new submission id, and the lost pick is never replayed (B9).
+     */
+    @Test
+    fun aConflictInTheChatLocksBothSurfacesUntilTheLatestDecisionIsReviewedThere() {
+        val merge = decision(
+            "d-merge", 2, "2026-10-02T06:00:00.000Z", "어느 브랜치에 병합할까요?", options = listOf("main", "release/0.7"),
+            work = DecisionWork("w1", "결제 모듈 수정", "waiting_input"),
+        )
+        val latest = merge.copy(
+            revision = 3,
+            payload = GatewayJson.parseToJsonElement("""{"title":"어느 브랜치에 병합할까요?","detail":"","options":["main","release/0.7","hotfix/0.7.1"],"questions":[]}"""),
+        )
+        var posts = 0
+        var page = DecisionsPage(listOf(merge), DecisionCounters(pending = 1, unresolved = 1, required = 1))
+        val live = Live(
+            dialogue + card(merge),
+            page = { page },
+            detail = { merge },
+            reply = { _, request ->
+                if (++posts == 1) {
+                    page = DecisionsPage(listOf(latest), DecisionCounters(pending = 1, unresolved = 1, required = 1))
+                    DecisionAnswerResult.Conflict("decision_conflict", latest)
+                } else {
+                    DecisionAnswerResult.Accepted(latest.copy(revision = 4, status = "submitted", allowedActions = emptyList(), answer = checkNotNull(request.response).toJson()))
+                }
+            },
+        )
+        live.show()
+        val inMerge = inCard("card-d-merge")
+        chatNode(hasText("release/0.7") and hasClickAction() and inMerge).performClick()
+        chatNode(hasTestTag("decision-submit") and inMerge).performClick()
+        live.settle()
+        val lost = live.requests.single().second
+        assertEquals(DecisionAnswerRequest(2, lost.submissionId, "answer", DecisionResponse.Value("release/0.7")), lost)
+        // the chat card: the lost answer for reference, the latest three options shown but locked
+        chatNode(hasTestTag("decision-reference") and inMerge).assertIsDisplayed()
+        rule.onAllNodes(hasTestTag("answer-choice") and inMerge).assertCountEquals(3).assertAll(isNotEnabled())
+        rule.onNode(hasTestTag("decision-submit") and inMerge).assertIsNotEnabled()
+        shoot("conflict")
+        // the inbox is locked the same way
+        rule.onNodeWithTag("inbox-open").performClick()
+        live.settle()
+        inboxNode(hasTestTag("decision-reference") and inItem("d-merge")).assertIsDisplayed()
+        rule.onAllNodes(hasTestTag("answer-choice") and inItem("d-merge")).assertCountEquals(3).assertAll(isNotEnabled())
+        rule.onNodeWithTag("inbox-back").performClick()
+        // the review in the chat: no replay, nothing preselected, and the inbox is unlocked for the same decision
+        chatNode(hasTestTag("decision-reconfirm") and inMerge).performClick()
+        rule.onAllNodesWithTag("decision-reference").assertCountEquals(0)
+        assertEquals(1, live.requests.size)
+        rule.onNode(hasText("release/0.7") and inMerge).assertIsNotSelected()
+        rule.onNode(hasTestTag("decision-submit") and inMerge).assertIsNotEnabled()
+        rule.onNodeWithTag("inbox-open").performClick()
+        live.settle()
+        rule.onAllNodes(hasTestTag("decision-reference") and inItem("d-merge")).assertCountEquals(0)
+        rule.onAllNodes(hasTestTag("answer-choice") and inItem("d-merge")).assertCountEquals(3).assertAll(isEnabled() and isNotSelected())
+        rule.onNode(hasTestTag("decision-submit") and inItem("d-merge")).assertIsNotEnabled()
+        inboxNode(hasText("hotfix/0.7.1") and inItem("d-merge")).performClick()
+        inboxNode(hasTestTag("decision-submit") and inItem("d-merge")).assertIsEnabled().performClick()
+        live.settle()
+        val again = live.requests.last().second
+        assertEquals(DecisionAnswerRequest(3, again.submissionId, "answer", DecisionResponse.Value("hotfix/0.7.1")), again)
+        assertNotEquals(lost.submissionId, again.submissionId)
+        assertEquals(2, live.requests.size)
+        rule.onNode(hasTestTag("decision-status") and inItem("d-merge")).assertTextEquals("전달 중")
+        assertTrue(live.frames.isEmpty())
+    }
+
+    /**
+     * B-CARD-FAIL: the ordinary composer never answers a decision, and an answer that got no reply keeps its pick and is
+     * retried with the very same body and submission id; a different answer waits for the explicit review (B7-B8).
+     */
+    @Test
+    fun theComposerNeverAnswersADecisionAndALostReplyIsRetriedWithTheSameRequest() {
+        var replies = 0
+        val live = Live(
+            dialogue + card(dLive),
+            page = { DecisionsPage(listOf(dLive), DecisionCounters(pending = 1, unresolved = 1, required = 1)) },
+            detail = { dLive },
+            reply = { _, request ->
+                if (++replies == 1) null
+                else DecisionAnswerResult.Accepted(dLive.copy(revision = 2, status = "submitted", allowedActions = emptyList(), answer = checkNotNull(request.response).toJson()))
+            },
+        )
+        live.show()
+        // an answer-looking message is an ordinary message
+        rule.onNodeWithTag("input").performTextInput("A")
+        rule.onNodeWithText("전송").performClick()
+        assertEquals(listOf(ClientMessages.text("main", "A")), live.frames)
+        assertTrue(live.requests.isEmpty())
+        val inLive = inCard("card-d-live")
+        chatNode(hasText("A") and hasClickAction() and inLive).performClick()
+        chatNode(hasTestTag("decision-submit") and inLive).performClick()
+        live.settle()
+        // no reply: the failure says so, the pick stays, and a different pick cannot go out until the review
+        val first = live.requests.single().second
+        chatNode(hasTestTag("decision-failure") and inLive).assertIsDisplayed()
+        rule.onNode(hasText("A") and inLive).assertIsSelected()
+        chatNode(hasText("B") and hasClickAction() and inLive).performClick()
+        chatNode(hasTestTag("decision-submit") and inLive).assertIsNotEnabled().performClick()
+        assertEquals(1, live.requests.size)
+        chatNode(hasText("A") and hasClickAction() and inLive).performClick()
+        chatNode(hasTestTag("decision-submit") and inLive).assertIsEnabled().performClick()
+        live.settle()
+        assertEquals(2, live.requests.size)
+        assertEquals(first, live.requests[1].second)
+        chatNode(hasText("내 답변: A") and inLive).assertIsDisplayed()
+        assertEquals(1, live.frames.size)
+    }
+
+    /** B-CARD-FAIL: after a lost reply, the explicit review in the card drops the uncertain answer so a different one can go out. */
+    @Test
+    fun theReviewInTheCardRetiresAnUncertainAnswerSoADifferentOneCanBeSent() {
+        var replies = 0
+        val live = Live(
+            dialogue + card(dLive),
+            page = { DecisionsPage(listOf(dLive), DecisionCounters(pending = 1, unresolved = 1, required = 1)) },
+            detail = { dLive },
+            reply = { _, request ->
+                if (++replies == 1) null
+                else DecisionAnswerResult.Accepted(dLive.copy(revision = 2, status = "submitted", allowedActions = emptyList(), answer = checkNotNull(request.response).toJson()))
+            },
+        )
+        live.show()
+        val inLive = inCard("card-d-live")
+        chatNode(hasText("A") and hasClickAction() and inLive).performClick()
+        chatNode(hasTestTag("decision-submit") and inLive).performClick()
+        live.settle()
+        val first = live.requests.single().second
+        chatNode(hasTestTag("decision-reconfirm") and inLive).performClick()
+        // reviewed: the form starts empty and the next pick is a new request with a new submission id
+        rule.onAllNodesWithTag("decision-failure").assertCountEquals(0)
+        rule.onAllNodesWithTag("decision-reconfirm").assertCountEquals(0)
+        rule.onNode(hasText("A") and inLive).assertIsNotSelected()
+        rule.onNode(hasTestTag("decision-submit") and inLive).assertIsNotEnabled()
+        chatNode(hasText("B") and hasClickAction() and inLive).performClick()
+        chatNode(hasTestTag("decision-submit") and inLive).assertIsEnabled().performClick()
+        live.settle()
+        val second = live.requests.last().second
+        assertEquals(DecisionAnswerRequest(1, second.submissionId, "answer", DecisionResponse.Answers(mapOf("q1" to QuestionAnswer(listOf("B"))))), second)
+        assertNotEquals(first.submissionId, second.submissionId)
+        assertEquals(2, live.requests.size)
+        chatNode(hasText("내 답변: B") and inLive).assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h900dp-xxhdpi")
+    fun theQuestionCardAndTheInboxFitTheUnfoldedScreen() = verifyCardAndInbox("720x900")
+
+    @Test
+    @Config(qualifiers = "w390dp-h460dp-xxhdpi")
+    fun theQuestionCardAndTheInboxStayUsableAboveTheKeyboard() = verifyCardAndInbox("keyboard")
+
+    /** Every control of the card and of its inbox item is reachable, option descriptions read whole, and nothing overlaps. */
+    private fun verifyCardAndInbox(shot: String) {
+        val canonical = mapOf(dLive.id to dLive, dResume.id to dResume)
+        val live = Live(
+            dialogue + card(dResume) + card(dLive),
+            page = { DecisionsPage(listOf(dLive, dResume), DecisionCounters(pending = 2, unresolved = 2, required = 2)) },
+            detail = { canonical.getValue(it) },
+            reply = { _, _ -> error("the layout check sends nothing") },
+        )
+        live.show()
+        val inResume = inCard("card-d-resume")
+        chatNode(hasText("A") and hasClickAction() and inResume).assertIsDisplayed().performClick()
+        // The layout's own bounds, not what the (keyboard-sized) viewport happens to show: a pill the list clips away reports
+        // no visible bounds at all, so sizes come from the layout and reachability is checked by scrolling to each control.
+        val card = rule.onNodeWithTag("action-card-d-resume").fetchSemanticsNode().laidOutBounds()
+        val choices = rule.onAllNodes(hasTestTag("answer-choice") and inResume).fetchSemanticsNodes().map { it.laidOutBounds() }
+        assertEquals(2, choices.size)
+        for (b in choices) {
+            assertTrue("option pill $b has a size", b.width > 0f && b.height > 0f)
+            assertTrue("option pill $b stays inside the card $card", b.left >= card.left && b.right <= card.right)
+        }
+        assertDisjoint("option pills", choices)
+        chatNode(hasText("B안: 토큰 갱신으로 바꿉니다") and inResume).assertIsDisplayed()
+        chatNode(hasTestTag("decision-submit") and inResume).assertIsDisplayed()
+        chatNode(hasTestTag("decision-recheck") and inResume).assertIsDisplayed()
+        val controls = listOf("decision-submit", "decision-recheck").map { rule.onNode(hasTestTag(it) and inResume).fetchSemanticsNode().laidOutBounds() }
+        for (b in controls) assertTrue("control $b stays inside the card $card", b.left >= card.left && b.right <= card.right)
+        assertDisjoint("card controls", controls)
+        shoot("card-$shot")
+        rule.onNodeWithTag("inbox-open").performClick()
+        live.settle()
+        inboxNode(hasText("A") and hasClickAction() and inItem("d-resume")).assertIsDisplayed().assertTextContains("A안: 세션 유지 방식을 그대로 둡니다")
+        inboxNode(hasTestTag("decision-submit") and inItem("d-resume")).assertIsDisplayed()
+        rule.onNodeWithTag("inbox-back").assertIsDisplayed()
+        shoot("inbox-$shot")
+        assertTrue(live.requests.isEmpty())
+    }
+
+    /** Where the layout put a node, in root coordinates, even when the chat list clips it out of the viewport. */
+    private fun SemanticsNode.laidOutBounds(): Rect {
+        val coordinates = layoutInfo.coordinates
+        return coordinates.findRootCoordinates().localBoundingBoxOf(coordinates, clipBounds = false)
+    }
+
+    private fun assertDisjoint(label: String, bounds: List<Rect>) {
+        for (i in bounds.indices) for (j in i + 1 until bounds.size) {
+            val (a, b) = bounds[i] to bounds[j]
+            assertTrue("$label overlap: $a $b", a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)
+        }
     }
 }

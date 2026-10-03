@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.app.AttachmentsTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-10-02T20:43:53.476Z" hostname="ba0420c67166" time="0.473">
+  <properties/>
+  <testcase name="aLargePhotoIsShrunkToTheLongSideLimit" classname="dev.zigmini.app.AttachmentsTest" time="0.374"/>
+  <testcase name="aPickedPhotoBecomesAJpegUpload" classname="dev.zigmini.app.AttachmentsTest" time="0.098"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

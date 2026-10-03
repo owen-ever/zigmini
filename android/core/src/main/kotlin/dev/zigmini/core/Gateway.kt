@@ -111,10 +111,23 @@ class GatewayApi(
         return GatewayJson.decodeFromJsonElement(DecisionsPage.serializer(), ok(request("api/decisions", *query.toTypedArray()).get()))
     }
 
+    /** `GET /api/decisions/:id`: the current canonical copy, including terminal decisions no longer in the inbox page. */
+    fun decision(id: String): DecisionInfo {
+        val url = base.newBuilder().addPathSegments("api/decisions").addPathSegment(id).build()
+        return GatewayJson.decodeFromJsonElement(DecisionInfo.serializer(), ok(withAuth(Request.Builder().url(url)).get()))
+    }
+
     /** `POST /api/decisions/:id/answer`. Gateway refusals come back as results; only a transport failure throws (outcome unknown). */
     fun answerDecision(id: String, answer: DecisionAnswerRequest): DecisionAnswerResult {
         val url = base.newBuilder().addPathSegments("api/decisions").addPathSegment(id).addPathSegment("answer").build()
         return call(withAuth(Request.Builder().url(url)).post(answer.toJson().toRequestBody(JSON_TYPE))).use { interpretAnswer(it.code, bodyJson(it)) }
+    }
+
+    /** `POST /api/decisions/:id/dismiss`: deletes an inbox item at the revision on screen; refusals come back as results. */
+    fun dismissDecision(id: String, expectedRevision: Int): DecisionAnswerResult {
+        val url = base.newBuilder().addPathSegments("api/decisions").addPathSegment(id).addPathSegment("dismiss").build()
+        val body = buildJsonObject { put("expectedRevision", expectedRevision) }.toString().toRequestBody(JSON_TYPE)
+        return call(withAuth(Request.Builder().url(url)).post(body)).use { interpretAnswer(it.code, bodyJson(it)) }
     }
 
     fun ttsSummary(text: String): String = ok(postJson("api/tts/summary", text)).str("summary").orEmpty()
