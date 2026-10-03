@@ -79,6 +79,50 @@ fun Envelope.reminder(): Reminder? {
     )
 }
 
+/** What the gateway's activity projection says a conversation is doing (gateway src/protocol.ts ConversationActivity.state). */
+enum class ActivityState { Busy, Idle, Unknown }
+
+/**
+ * The gateway's current display activity for one conversation: [main] its own running turn, [works] its running delegated
+ * workers, [rev] the gateway process's increasing revision of this projection. A `state.snapshot` carries every
+ * conversation's entry under `data.activity`; a later `activity.updated` frame carries one conversation's new entry.
+ */
+data class ConversationActivity(val main: Boolean, val works: Int, val state: ActivityState, val rev: Long)
+
+/** A structurally valid `state.snapshot`; [activity] is null when this conversation has no activity entry. */
+data class ActivitySnapshot(val activity: ConversationActivity?)
+
+private val ACTIVITY_STATES = mapOf("busy" to ActivityState.Busy, "idle" to ActivityState.Idle, "unknown" to ActivityState.Unknown)
+
+/** [element] read as an activity, or null when a field is missing or of the wrong shape; keys this app does not know are ignored. */
+fun conversationActivityOf(element: JsonElement?): ConversationActivity? {
+    val o = element as? JsonObject ?: return null
+    val main = o.literal("main")?.booleanOrNull ?: return null
+    val works = o.literal("works")?.intOrNull?.takeIf { it >= 0 } ?: return null
+    val state = o.str("state")?.let { ACTIVITY_STATES[it] } ?: return null
+    val rev = o.literal("rev")?.longOrNull?.takeIf { it >= 0 } ?: return null
+    return ConversationActivity(main, works, state, rev)
+}
+
+/** The JSON boolean or number under [key]; a quoted string is not one. */
+private fun JsonObject.literal(key: String): JsonPrimitive? = (this[key] as? JsonPrimitive)?.takeIf { !it.isString }
+
+/**
+ * A `state.snapshot` parsed at the activity boundary. An older gateway without `activity`, or a snapshot without [conv],
+ * is valid with a null entry; malformed snapshot data, activity maps and present entries are rejected.
+ */
+fun Envelope.snapshotActivity(conv: String): ActivitySnapshot? {
+    if (type != "state.snapshot") return null
+    val snapshot = data as? JsonObject ?: return null
+    val activityElement = snapshot["activity"] ?: return ActivitySnapshot(null)
+    val activities = activityElement as? JsonObject ?: return null
+    val entry = activities[conv] ?: return ActivitySnapshot(null)
+    return ActivitySnapshot(conversationActivityOf(entry) ?: return null)
+}
+
+/** The activity an `activity.updated` frame carries, or null when this is not one or its data is malformed. */
+fun Envelope.activityUpdate(): ConversationActivity? = if (type == "activity.updated") conversationActivityOf(data) else null
+
 /** The published report message a report-only `turn.completed` names (`report_event_seq`); null for ordinary turns. */
 fun Envelope.reportEventSeq(): Long? = if (type == "turn.completed") obj.long("report_event_seq") else null
 

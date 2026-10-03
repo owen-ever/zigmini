@@ -80,6 +80,7 @@ class MainActivity : ComponentActivity() {
             dismissNotice = model::dismissNotice,
             loadOlder = model::loadOlder,
             setInboxOpen = model::setInboxOpen,
+            setStatusOpen = model::setStatusOpen,
             submitDecision = model::submitDecision,
             confirmLatest = model::confirmLatest,
             loadMoreDecisions = model::loadMoreDecisions,

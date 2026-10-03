@@ -290,3 +290,77 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	.app.inbox-open, .app.inbox-open.dev-hidden { grid-template-columns: 1fr; }
 	.inbox { position: fixed; inset: 0; z-index: 30; height: 100dvh; border-left: 0; }
 }
+
+/* 작업 상태: the gateway's sessions and works as a small hub diagram, drawn only inside this sidebar region above the
+   profile. The drawing keeps one aspect ratio, so state changes never resize the region or shift the page. */
+.head-track { background: none; border: 0; padding: 0; border-radius: 50%; cursor: pointer; }
+.head-track:focus-visible, .ws-back:focus-visible, .work-status:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+.work-status { --ws-canvas: #1a1b1e; flex: none; display: flex; flex-direction: column; gap: 6px; max-height: 62%; min-height: 0; overflow: hidden; padding: 10px 8px 8px; border-top: 1px solid var(--border); outline: none; }
+.ws-head { display: flex; align-items: center; gap: 6px; padding: 0 2px; min-width: 0; }
+.ws-back { display: none; flex: none; background: none; border: 0; padding: 0; border-radius: 50%; cursor: pointer; }
+.ws-title { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.ws-hud { display: flex; gap: 4px; flex: none; }
+.ws-hud-box { position: relative; display: inline-flex; align-items: baseline; gap: 3px; padding: 1px 6px; background: var(--ws-canvas); }
+.ws-hud-box::before, .ws-hud-box::after { content: ""; position: absolute; inset: 0; pointer-events: none; border: 1px solid currentColor; opacity: 0.55;
+	clip-path: polygon(0 0, 5px 0, 5px 1px, 1px 1px, 1px 5px, 0 5px, 0 0, 100% 0, 100% 5px, calc(100% - 1px) 5px, calc(100% - 1px) 1px, calc(100% - 5px) 1px, calc(100% - 5px) 0); }
+.ws-hud-box::after { transform: rotate(180deg); }
+.ws-hud-run { color: #4fd18b; }
+.ws-hud-done { color: #a3acff; }
+.ws-hud-num { font-family: ui-monospace, monospace; font-size: 12px; font-weight: 700; }
+.ws-hud-label { font-size: 10px; font-weight: 600; color: var(--muted); }
+.ws-graph { flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; background: var(--ws-canvas); border-radius: 6px; padding: 6px 4px; }
+.ws-svg { display: block; width: 100%; height: auto; max-height: 100%; aspect-ratio: 224 / 206; overflow: hidden; }
+.ws-foot { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ws-caption { flex: 1; min-width: 0; font-size: 11px; color: var(--text); background: var(--ws-canvas); border: 1px solid #4e5058; border-radius: 10px; padding: 2px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-more { flex: none; font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; color: var(--muted); border: 1px dashed #4e5058; border-radius: 4px; padding: 1px 5px; }
+.ws-more[hidden] { display: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* The drawing (SVG units; 1 unit = 1px at the 240px sidebar). */
+.ws-link { fill: none; stroke: var(--hue, #6d6f78); stroke-width: 1; opacity: 0.45; }
+.ws-link.ws-running { opacity: 0.9; stroke-dasharray: 3 2; }
+.ws-link.ws-completed, .ws-link.ws-cancelled, .ws-link.ws-idle { opacity: 0.25; }
+.ws-feed { stroke: #dbdee1; opacity: 0.4; }
+.ws-pub-box { fill: #232428; stroke: #4e5058; }
+.ws-grid { fill: #4e5058; }
+.ws-grid-on { fill: #f0b232; }
+.ws-pub-name { fill: #f0b232; font: 700 9px ui-monospace, monospace; letter-spacing: 0.06em; }
+.ws-pub-state { fill: var(--muted); font-size: 9px; }
+.ws-pub.ws-running .ws-pub-state { fill: #4fd18b; }
+.ws-hub-ring { fill: none; stroke: #6d6f78; stroke-width: 1; stroke-dasharray: 2 3; transform-box: fill-box; transform-origin: center; }
+.ws-hub.ws-live .ws-hub-ring { stroke: #a3acff; animation: ws-spin 12s linear infinite; }
+.ws-hub-core { fill: #232428; stroke: #4e5058; }
+.ws-hub-name { fill: var(--text); font: 700 10px ui-monospace, monospace; text-anchor: middle; letter-spacing: 0.08em; }
+.ws-hub-sub { fill: var(--muted); font: 7px ui-monospace, monospace; text-anchor: middle; }
+.ws-port { fill: var(--hue); }
+.ws-node-box { fill: #232428; stroke: none; }
+.ws-node-frame { fill: none; stroke: var(--hue); stroke-width: 1.2; }
+.ws-node-dot { fill: #6d6f78; }
+.ws-node.ws-running .ws-node-dot { fill: var(--ok); }
+.ws-node.ws-waiting_input .ws-node-dot { fill: var(--warn); }
+.ws-node.ws-waiting .ws-node-dot { fill: var(--accent); }
+.ws-node.ws-failed .ws-node-dot { fill: var(--danger); }
+.ws-node-label { fill: var(--text); font-size: 10.5px; font-weight: 600; }
+.ws-node-state { fill: var(--muted); font: 600 8.5px ui-monospace, monospace; }
+.ws-node.ws-running .ws-node-state { fill: #4fd18b; }
+.ws-node.ws-waiting_input .ws-node-state { fill: var(--warn); }
+.ws-node.ws-failed .ws-node-state { fill: #f38b8d; }
+.ws-node.ws-completed .ws-node-label, .ws-node.ws-cancelled .ws-node-label, .ws-node.ws-idle .ws-node-label { fill: var(--muted); }
+.ws-node.ws-completed .ws-node-frame, .ws-node.ws-cancelled .ws-node-frame, .ws-node.ws-idle .ws-node-frame { opacity: 0.45; }
+.ws-mode-unavailable { opacity: 0.4; }
+.ws-packet { fill: var(--hue); }
+.ws-pulse .ws-node-frame, .ws-pulse .ws-pub-box { animation: ws-pulse 0.9s ease-out; }
+@keyframes ws-spin { to { transform: rotate(360deg); } }
+@keyframes ws-pulse { 0%, 60% { opacity: 1; stroke-width: 2.4; } 100% { stroke-width: 1.2; } }
+@media (prefers-reduced-motion: reduce) {
+	.ws-hub.ws-live .ws-hub-ring, .ws-pulse .ws-node-frame, .ws-pulse .ws-pub-box { animation: none; }
+}
+/* Phone widths: the sidebar is hidden, so the head Zig switches the whole screen to this region alone and back. */
+@media (max-width: 640px) {
+	.app.status-open .chat { display: none; }
+	.app.status-open .sidebar { display: flex; }
+	.app.status-open .sidebar-head, .app.status-open .sidebar-section, .app.status-open .sidebar-foot { display: none; }
+	.app.status-open .work-status { flex: 1; max-height: none; border-top: 0; padding: 12px 16px 16px; gap: 10px; }
+	.app.status-open .ws-back { display: inline-flex; }
+	.app.status-open .ws-title { font-size: 14px; color: var(--text); }
+	.app.status-open .ws-caption { font-size: 13px; padding: 4px 10px; }
+}
