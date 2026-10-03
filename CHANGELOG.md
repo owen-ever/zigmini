@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `./android/build.sh install <connect ip:port> [<pair ip:port> <code>]`, which updates the phone app over wireless debugging with `adb install -r` (app data kept, never uninstalls). It uses the Mac's `~/.android` adb key (`janos@agent-home`), so the phone's paired-device list keeps showing `agent-home` instead of a throwaway container hostname. Build commands and their signing volume are unchanged.
 - Work status observations (agent_start, streaming_state, runtime_not_running, ...) no longer wake main: they count as delivered when recorded and are left out of the unreported updates. Reports, failures and questions still wake main with `zgw.work_update`.
 - A work that waits between turns on its sub-tasks (running <-> unknown/runtime_not_running) shows as one "하위 작업 대기" state (`state: "waiting"`, `waitingFor: "children"`); runs shorter than 30 seconds inside that wait are ignored.
 - The chat line for a finished main answer now reads "응답 완료" instead of "작업 종료: completed" (other end states keep their status).
