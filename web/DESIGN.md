@@ -41,7 +41,10 @@ former 72px rail). The conversation list keeps at least 140px; the 작업 상태
 
 The 작업 상태 region (`web/workstatus.js`, after the user's reference reel) is drawn ONLY inside the
 sidebar section between the conversation list and the profile block; nothing overlays or leaves it. A head
-row (title + two corner-bracket HUD counters 진행 중 / 완료), one fixed 288x400 SVG drawing on a darker
+row (title + one hide/show chevron button at the right: hiding slides the rest down behind the profile block in
+220ms, or at once with reduced motion, until only the head row is left and the conversation list takes the freed
+height; a hidden drawing does not move; the choice is kept in `localStorage` `zgw.workStatus.folded`; the phone's
+full-screen view always shows everything and has no fold button), one fixed 288x400 SVG drawing on a darker
 `#1a1b1e` canvas (the user's card "나 / 사용자" with a 3x3 dot grid on top, fixed and never a slot; the ZIG/gateway
 hub is the main session, shown by motion only: its dashed ring turns while main works and stands still otherwise,
 SIX fixed work slots in three rows left/right of the hub, 104x92 cards with curved links and coloured
