@@ -152,7 +152,8 @@ class WorkStatusScreenTest {
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("채팅으로 돌아가기")))
             .assertIsSelected()
         rule.onNodeWithText("로그인 화면 리팩터링").assertIsDisplayed()
-        rule.onNodeWithTag("work-status-running").assertTextContains("2").assertTextContains("진행 중")
+        rule.onNodeWithTag("work-status-running").assertDoesNotExist()
+        rule.onNodeWithTag("work-status-done").assertDoesNotExist()
         rule.onNodeWithTag("work-status-publisher").assertTextContains("나").assertTextContains("사용자")
         rule.onNodeWithText("gateway").assertIsDisplayed()
 
