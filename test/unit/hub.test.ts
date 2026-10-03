@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { DialogGate, scopedActionId } from "../../src/approvals.ts";
 import { DecisionService } from "../../src/decisions.ts";
 import type { SttProvider } from "../../src/adapters/voice/stt.ts";
-import { Hub } from "../../src/hub.ts";
+import { Hub, type HubOptions } from "../../src/hub.ts";
 import { OmoClient, OmoCommandError } from "../../src/omo/client.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { Store } from "../../src/store.ts";
@@ -143,7 +143,7 @@ function consumePrompt(hub: Hub, omo: FakeOmo): void {
 	hub.onEvent({ type: "message_end", sessionId: String(prompt.params.sessionId), message: { role: "user", content: prompt.params.message } });
 }
 
-function setup(questionGraceMs?: number) {
+function setup(questionGraceMs?: number, extra: Partial<HubOptions> = {}) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-hub-"));
 	dirs.push(dir);
 	const events: Envelope[] = [];
@@ -154,7 +154,7 @@ function setup(questionGraceMs?: number) {
 		store,
 		new DialogGate(60_000),
 		stt,
-		{ cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko", questionGraceMs },
+		{ cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko", questionGraceMs, ...extra },
 		(e) => {
 			events.push(e);
 			for (const l of listeners) l(e);
@@ -478,6 +478,26 @@ describe("Hub (native omo RPC)", () => {
 		expect(events.filter((event) => event.type === "main.input.consumed")).toHaveLength(0);
 		expect(events.filter((event) => event.type === "turn.completed")).toHaveLength(0);
 		await hub.rotateSession("main", "manual");
+	});
+
+	test("/version is answered by the gateway as a notice and never reaches omo", async () => {
+		const { hub, omo, events, store } = setup(undefined, { versionReport: async () => "버전 정보\n· 게이트웨이: 1.2.3" });
+		await hub.sendText("main", " /version ", src, "owner");
+		const notice = events.find((event) => event.type === "notice");
+		expect(notice?.data).toEqual({ kind: "version", level: "info", message: "버전 정보\n· 게이트웨이: 1.2.3" });
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(0);
+		expect(events.filter((event) => event.type === "message.user")).toHaveLength(0);
+		expect(store.pendingMainUsers("main")).toHaveLength(0);
+		expect((await hub.commands("main")).filter((command) => command.name === "version")).toEqual([
+			{ name: "version", description: expect.any(String), source: "extension" },
+		]);
+	});
+
+	test("without a version reporter /version stays ordinary input", async () => {
+		const { hub, omo } = setup();
+		await hub.sendText("main", "/version", src, "owner");
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(1);
+		expect((await hub.commands("main")).some((command) => command.name === "version")).toBe(false);
 	});
 
 	test("an absolute path is ordinary user text, not a native command", async () => {
