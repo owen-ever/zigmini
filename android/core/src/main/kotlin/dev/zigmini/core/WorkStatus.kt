@@ -11,7 +11,7 @@ import java.time.Instant
 /** One row of the gateway's work status (gateway src/work-status.ts WorkStatusItem): a conversation's main session or a delegated work. */
 enum class WorkItemKind { Session, Work }
 
-enum class WorkItemState { Running, WaitingInput, Waiting, Unknown, Idle, Completed, Failed, Cancelled }
+enum class WorkItemState { Running, WaitingInput, Broken, Waiting, Unresponsive, Unknown, Idle, Completed, Failed, Cancelled }
 
 data class WorkStatusItem(
     val kind: WorkItemKind,
@@ -23,6 +23,7 @@ data class WorkStatusItem(
     val updatedAt: String,
     val reported: Long = 0,
     val waitingFor: String? = null,
+    val note: String? = null,
 )
 
 /** The gateway's ordered list (running first) at revision [rev]; only a larger rev from the same connection replaces it. */
@@ -40,6 +41,7 @@ private val WORK_STATES = mapOf(
     "running" to WorkItemState.Running, "waiting_input" to WorkItemState.WaitingInput, "waiting" to WorkItemState.Waiting,
     "unknown" to WorkItemState.Unknown, "completed" to WorkItemState.Completed, "failed" to WorkItemState.Failed,
     "cancelled" to WorkItemState.Cancelled,
+    "unresponsive" to WorkItemState.Unresponsive, "broken" to WorkItemState.Broken,
 )
 
 private fun workStatusItemOf(element: JsonElement): WorkStatusItem? {
@@ -57,7 +59,10 @@ private fun workStatusItemOf(element: JsonElement): WorkStatusItem? {
     val waitingFor = if (kind == WorkItemKind.Work && state == WorkItemState.Waiting) {
         (o["waitingFor"] as? JsonPrimitive)?.takeIf { it.isString && it.content == "children" }?.content
     } else null
-    return WorkStatusItem(kind, strings[0], strings[1], strings[2], state, strings[3], reported, waitingFor)
+    val note = if (kind == WorkItemKind.Work) {
+        (o["note"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+    } else null
+    return WorkStatusItem(kind, strings[0], strings[1], strings[2], state, strings[3], reported, waitingFor, note)
 }
 
 /** Protocol boundary: a malformed list is rejected, a malformed entry is dropped, unknown keys are ignored. */
