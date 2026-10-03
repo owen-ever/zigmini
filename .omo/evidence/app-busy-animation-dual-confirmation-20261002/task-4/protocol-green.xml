@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="dev.zigmini.core.ProtocolTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-10-02T10:10:43.104Z" hostname="758c06b42aad" time="0.511">
+  <testcase name="aReplacedOrStoppedConnectionReportsNothingAnyMore()" classname="dev.zigmini.core.ProtocolTest" time="0.011"/>
+  <testcase name="theCommandListIsFetchedForTheConversationAndAnOmoOutageIsAGatewayError()" classname="dev.zigmini.core.ProtocolTest" time="0.089"/>
+  <testcase name="memoPhotosRoundTripAndOnlyTheGivenFieldsArePatched()" classname="dev.zigmini.core.ProtocolTest" time="0.183"/>
+  <testcase name="reportOnlyTurnsSpeakTheirPublishedMessageAndUserTurnsTheLastAnswer()" classname="dev.zigmini.core.ProtocolTest" time="0.006"/>
+  <testcase name="aTransportFailureIsNotAnAnswerResult()" classname="dev.zigmini.core.ProtocolTest" time="0.011"/>
+  <testcase name="cardAnswersCarryTheKnownRevisionAndSubmissionId()" classname="dev.zigmini.core.ProtocolTest" time="0.001"/>
+  <testcase name="theInboxPagesAndAnswersOverHttpWithTheDeviceCredential()" classname="dev.zigmini.core.ProtocolTest" time="0.186"/>
+  <testcase name="answerBodiesFollowTheGatewayModes()" classname="dev.zigmini.core.ProtocolTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
