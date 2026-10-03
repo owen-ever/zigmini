@@ -120,7 +120,7 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
    4. `dev`를 origin에 push합니다.
 2. `dev` push의 CI: push하면 CI가 돕니다. 이 CI는 알림용이며 머지를 막지 않습니다. 실패하면 머지한 쪽(작업 또는 main)이 바로 원인을 확인합니다.
 3. `dev` → `main`: CI 통과가 필수입니다.
-   1. `gh pr create --base main --head dev`로 PR을 만듭니다. PR에는 `dev`의 미배포 변경이 모두 들어갑니다. PR 설명에 그 목록을 씁니다.
+   1. `gh pr create --base main --head dev`로 PR을 만듭니다. PR에는 `dev`의 미배포 변경이 모두 들어갑니다. PR 설명에 그 목록을 씁니다. `dev`에 이번에 내보내지 않을 작업이 있을 때만 "운영 배포의 버전 번호" 3의 릴리스 브랜치 → `main` PR을 씁니다.
    2. PR의 CI job `unit`, `contract`, `android`가 모두 통과해야 합니다. 실패하면 `dev`에서 고치고 다시 push합니다.
    3. 운영 배포 허가가 있을 때 GitHub에서 merge commit으로 머지합니다(`gh pr merge <번호> --merge`). squash와 rebase는 쓰지 않습니다.
    4. main 체크아웃(`~/Developer/zigmini-gateway`)에서 `git pull --ff-only origin main`을 실행합니다.
@@ -146,12 +146,12 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 운영 배포(`main` 머지 뒤 `./deploy.sh`, 또는 폰 APK 설치)마다 새 번호를 붙입니다.
 
 1. 다음 미사용 beta 번호를 정합니다(예: `0.7.0-beta.7`). `git tag -l`, `git ls-remote --tags origin`, `gh release list`에 없는 번호여야 합니다.
-2. `dev`에서 릴리스 단위 브랜치를 만들고 버전 커밋을 만듭니다. `package.json`의 `version`, `android/app/build.gradle.kts`의 `versionName`(같은 번호)과 `versionCode`(+1)를 바꿉니다. dev→main PR에는 `dev` 전체가 들어가므로 `CHANGELOG.md`의 `## Unreleased` 항목을 모두 `## <버전> - <날짜>` 절로 옮기고 사용자 변화, 호환성, 검증 결과, 알려진 문제를 씁니다.
-3. 릴리스 단위 브랜치를 "main 반영 규칙"의 1단계로 `dev`에 머지하고 push합니다.
-4. dev→main PR의 CI가 통과하면 GitHub에서 merge commit으로 머지하고, main 체크아웃을 `git pull --ff-only origin main`으로 갱신합니다.
-5. `main`의 그 머지 커밋에 `v<버전>` 태그를 붙입니다.
-6. `./deploy.sh`를 실행하고 `/api/health`와 채팅 `/version`의 버전·빌드 커밋을 확인합니다. APK는 같은 커밋에서 `./android/build.sh apk`로 빌드해 설치합니다.
-7. 태그를 origin에 push합니다(`git push origin v<버전>`). 같은 SHA의 main push CI 결과를 확인합니다. 실패하면 우회하지 않고 원인을 기록합니다.
+2. `dev`에서 릴리스 단위 브랜치를 만들고 버전 커밋을 만듭니다. `package.json`의 `version`, `android/app/build.gradle.kts`의 `versionName`(같은 번호)과 `versionCode`(+1)를 바꿉니다. `CHANGELOG.md`의 `## Unreleased` 중 배포 항목을 `## <버전> - <날짜>` 절로 옮기고 사용자 변화, 호환성, 검증 결과, 알려진 문제를 씁니다. dev→main PR에는 `dev` 전체가 들어가므로 이때는 `## Unreleased` 항목을 모두 옮깁니다.
+3. 릴리스 단위 브랜치를 "main 반영 규칙"의 1단계로 `dev`에 머지하고 push한 뒤 `dev` → `main` PR을 엽니다. `dev`에 이번에 내보내지 않을 작업이 있으면 배포할 커밋에서 만든 릴리스 브랜치 → `main` PR을 열고, 그 이유를 PR 설명에 씁니다. 릴리스 커밋은 `dev`에도 머지하고, `dev`의 미배포 항목은 `## Unreleased`에 남깁니다.
+4. PR의 GitHub Actions CI가 통과하면 GitHub에서 merge commit으로 PR을 머지합니다. CI가 실패하면 머지·배포하지 않고 원인을 기록합니다. `main`에 로컬 머지하거나 직접 push하지 않습니다.
+5. `main`의 머지 커밋에 `v<버전>` 태그를 붙여 push합니다(`git push origin v<버전>`, 강제 push 금지).
+6. main 체크아웃을 `git pull --ff-only origin main`으로 갱신하고 `./deploy.sh`를 실행합니다. `/api/health`와 채팅 `/version`의 버전·빌드 커밋을 확인합니다. APK는 같은 커밋에서 `./android/build.sh apk`로 빌드해 설치합니다.
+7. 머지 커밋의 `main` push CI 결과를 확인합니다. 실패하면 우회하지 않고 원인을 기록합니다.
 8. GitHub Pre-release `v<버전>`을 만들고 `zigmini-debug.apk`를 첨부합니다.
 
 기능 묶음이 끝났을 때 정식 버전(MINOR/PATCH)을 고르는 일은 사용자가 결정합니다. 이미 배정한 번호, 태그, 릴리스는 다시 쓰거나 고치지 않습니다.
