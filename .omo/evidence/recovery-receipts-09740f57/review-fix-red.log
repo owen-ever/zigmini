@@ -1,0 +1,556 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/recovery-receipt-review.test.ts:
+13 | 			const h = await connect((ws, request) => ws.send(JSON.stringify(response(request, openData))),
+14 | 				REQUESTER_ID, { command, patch: fault.patch });
+15 | 			try {
+16 | 				expect(h.client.currentStatus).toBe("ready");
+17 | 				expect(h.commands.map(value => value.type)).toEqual(handshakeCommands);
+18 | 				expect(h.receipts.find(value => value.event === "handshake")).toMatchObject({ outcome: "invalid" });
+                                                                       ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "outcome": "invalid",
++   "at": 1791024922156,
++   "bridgeEpoch": "bridge-one",
++   "connectionGeneration": 1,
++   "event": "handshake",
++   "failureSha256": null,
++   "gatewayId": "b3dc4afc-4f9a-441e-9541-7ae53ad41076",
++   "nativeGeneration": 7,
++   "nativeInstanceId": "native-one",
++   "open": null,
++   "outcome": "acknowledged",
++   "pid": 72193,
++   "reason": null,
++   "requestId": null,
++   "requester": {
++     "state": "identified",
++     "uuidSha256": "320159ebe3219112484baaa0aa1164dd93b25e98f4a1c7bee7fd602bc2a614c0",
++   },
++   "seq": 1,
++   "transport": {
++     "previousFailure": {
++       "sha256": null,
++       "state": "null",
++     },
++   },
++   "v": 1,
+  }
+
+- Expected  - 1
++ Received  + 25
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/unit/recovery-receipt-review.test.ts:18:67)
+(fail) RR-ACK-VALIDITY rejects zgw_transport_info with missing command without changing resolution [2.61ms]
+13 | 			const h = await connect((ws, request) => ws.send(JSON.stringify(response(request, openData))),
+14 | 				REQUESTER_ID, { command, patch: fault.patch });
+15 | 			try {
+16 | 				expect(h.client.currentStatus).toBe("ready");
+17 | 				expect(h.commands.map(value => value.type)).toEqual(handshakeCommands);
+18 | 				expect(h.receipts.find(value => value.event === "handshake")).toMatchObject({ outcome: "invalid" });
+                                                                       ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "outcome": "invalid",
++   "at": 1791024922158,
++   "bridgeEpoch": "bridge-one",
++   "connectionGeneration": 1,
++   "event": "handshake",
++   "failureSha256": null,
++   "gatewayId": "5da149ea-5ea3-48ca-bb31-380691fb3125",
++   "nativeGeneration": 7,
++   "nativeInstanceId": "native-one",
++   "open": null,
++   "outcome": "acknowledged",
++   "pid": 72193,
++   "reason": null,
++   "requestId": null,
++   "requester": {
++     "state": "identified",
++     "uuidSha256": "320159ebe3219112484baaa0aa1164dd93b25e98f4a1c7bee7fd602bc2a614c0",
++   },
++   "seq": 1,
++   "transport": {
++     "previousFailure": {
++       "sha256": null,
++       "state": "null",
++     },
++   },
++   "v": 1,
+  }
+
+- Expected  - 1
++ Received  + 25
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/unit/recovery-receipt-review.test.ts:18:67)
+(fail) RR-ACK-VALIDITY rejects zgw_transport_info with wrong command without changing resolution [0.97ms]
+13 | 			const h = await connect((ws, request) => ws.send(JSON.stringify(response(request, openData))),
+14 | 				REQUESTER_ID, { command, patch: fault.patch });
+15 | 			try {
+16 | 				expect(h.client.currentStatus).toBe("ready");
+17 | 				expect(h.commands.map(value => value.type)).toEqual(handshakeCommands);
+18 | 				expect(h.receipts.find(value => value.event === "handshake")).toMatchObject({ outcome: "invalid" });
+                                                                       ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "outcome": "invalid",
++   "at": 1791024922159,
++   "bridgeEpoch": "bridge-one",
++   "connectionGeneration": 1,
++   "event": "handshake",
++   "failureSha256": null,
++   "gatewayId": "89f2f8ea-1319-455a-bdb2-221cd524db41",
++   "nativeGeneration": 7,
++   "nativeInstanceId": "native-one",
++   "open": null,
++   "outcome": "acknowledged",
++   "pid": 72193,
++   "reason": null,
++   "requestId": null,
++   "requester": {
++     "state": "identified",
++     "uuidSha256": "320159ebe3219112484baaa0aa1164dd93b25e98f4a1c7bee7fd602bc2a614c0",
++   },
++   "seq": 1,
++   "transport": {
++     "previousFailure": {
++       "sha256": null,
++       "state": "null",
++     },
++   },
++   "v": 1,
+  }
+
+- Expected  - 1
++ Received  + 25
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/unit/recovery-receipt-review.test.ts:18:67)
+(fail) RR-ACK-VALIDITY rejects zgw_transport_info with string success without changing resolution [0.95ms]
+13 | 			const h = await connect((ws, request) => ws.send(JSON.stringify(response(request, openData))),
+14 | 				REQUESTER_ID, { command, patch: fault.patch });
+15 | 			try {
+16 | 				expect(h.client.currentStatus).toBe("ready");
+17 | 				expect(h.commands.map(value => value.type)).toEqual(handshakeCommands);
+18 | 				expect(h.receipts.find(value => value.event === "handshake")).toMatchObject({ outcome: "invalid" });
+                                                                       ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "outcome": "invalid",
++   "at": 1791024922159,
++   "bridgeEpoch": "bridge-one",
++   "connectionGeneration": 1,
++   "event": "handshake",
++   "failureSha256": null,
++   "gatewayId": "23af0a76-d552-4e74-9396-2abcf65936df",
++   "nativeGeneration": 7,
++   "nativeInstanceId": "native-one",
++   "open": null,
++   "outcome": "acknowledged",
++   "pid": 72193,
++   "reason": null,
++   "requestId": null,
++   "requester": {
++     "state": "identified",
++     "uuidSha256": "320159ebe3219112484baaa0aa1164dd93b25e98f4a1c7bee7fd602bc2a614c0",
++   },
++   "seq": 1,
++   "transport": {
++     "previousFailure": {
++       "sha256": null,
++       "state": "null",
++     },
++   },
++   "v": 1,
+  }
+
+- Expected  - 1
++ Received  + 25
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/unit/recovery-receipt-review.test.ts:18:67)
+(fail) RR-ACK-VALIDITY rejects get_protocol_info with missing command without changing resolution [0.77ms]
+13 | 			const h = await connect((ws, request) => ws.send(JSON.stringify(response(request, openData))),
+14 | 				REQUESTER_ID, { command, patch: fault.patch });
+15 | 			try {
+16 | 				expect(h.client.currentStatus).toBe("ready");
+17 | 				expect(h.commands.map(value => value.type)).toEqual(handshakeCommands);
+18 | 				expect(h.receipts.find(value => value.event === "handshake")).toMatchObject({ outcome: "invalid" });
+                                                                       ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "outcome": "invalid",
++   "at": 1791024922160,
++   "bridgeEpoch": "bridge-one",
++   "connectionGeneration": 1,
++   "event": "handshake",
++   "failureSha256": null,
++   "gatewayId": "bfb79ee6-73ab-4f2a-a788-d029553145e0",
++   "nativeGeneration": 7,
++   "nativeInstanceId": "native-one",
++   "open": null,
++   "outcome": "acknowledged",
++   "pid": 72193,
++   "reason": null,
++   "requestId": null,
++   "requester": {
++     "state": "identified",
++     "uuidSha256": "320159ebe3219112484baaa0aa1164dd93b25e98f4a1c7bee7fd602bc2a614c0",
++   },
++   "seq": 1,
++   "transport": {
++     "previousFailure": {
++       "sha256": null,
++       "state": "null",
++     },
++   },
++   "v": 1,
+  }
+
+- Expected  - 1
++ Received  + 25
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/unit/recovery-receipt-review.test.ts:18:67)
+(fail) RR-ACK-VALIDITY rejects get_protocol_info with wrong command without changing resolution [0.81ms]
+13 | 			const h = await connect((ws, request) => ws.send(JSON.stringify(response(request, openData))),
+14 | 				REQUESTER_ID, { command, patch: fault.patch });
+15 | 			try {
+16 | 				expect(h.client.currentStatus).toBe("ready");
+17 | 				expect(h.commands.map(value => value.type)).toEqual(handshakeCommands);
+18 | 				expect(h.receipts.find(value => value.event === "handshake")).toMatchObject({ outcome: "invalid" });
+                                                                       ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "outcome": "invalid",
++   "at": 1791024922161,
++   "bridgeEpoch": "bridge-one",
++   "connectionGeneration": 1,
++   "event": "handshake",
++   "failureSha256": null,
++   "gatewayId": "35b46973-5b58-4b90-90e4-547ce899a3f3",
++   "nativeGeneration": 7,
++   "nativeInstanceId": "native-one",
++   "open": null,
++   "outcome": "acknowledged",
++   "pid": 72193,
++   "reason": null,
++   "requestId": null,
++   "requester": {
++     "state": "identified",
++     "uuidSha256": "320159ebe3219112484baaa0aa1164dd93b25e98f4a1c7bee7fd602bc2a614c0",
++   },
++   "seq": 1,
++   "transport": {
++     "previousFailure": {
++       "sha256": null,
++       "state": "null",
++     },
++   },
++   "v": 1,
+  }
+
+- Expected  - 1
++ Received  + 25
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/unit/recovery-receipt-review.test.ts:18:67)
+(fail) RR-ACK-VALIDITY rejects get_protocol_info with string success without changing resolution [0.78ms]
+13 | 			const h = await connect((ws, request) => ws.send(JSON.stringify(response(request, openData))),
+14 | 				REQUESTER_ID, { command, patch: fault.patch });
+15 | 			try {
+16 | 				expect(h.client.currentStatus).toBe("ready");
+17 | 				expect(h.commands.map(value => value.type)).toEqual(handshakeCommands);
+18 | 				expect(h.receipts.find(value => value.event === "handshake")).toMatchObject({ outcome: "invalid" });
+                                                                       ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "outcome": "invalid",
++   "at": 1791024922162,
++   "bridgeEpoch": "bridge-one",
++   "connectionGeneration": 1,
++   "event": "handshake",
++   "failureSha256": null,
++   "gatewayId": "6c3f56b3-5e19-4495-a9d1-0a9e8e9b3d1a",
++   "nativeGeneration": 7,
++   "nativeInstanceId": "native-one",
++   "open": null,
++   "outcome": "acknowledged",
++   "pid": 72193,
++   "reason": null,
++   "requestId": null,
++   "requester": {
++     "state": "identified",
++     "uuidSha256": "320159ebe3219112484baaa0aa1164dd93b25e98f4a1c7bee7fd602bc2a614c0",
++   },
++   "seq": 1,
++   "transport": {
++     "previousFailure": {
++       "sha256": null,
++       "state": "null",
++     },
++   },
++   "v": 1,
+  }
+
+- Expected  - 1
++ Received  + 25
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/unit/recovery-receipt-review.test.ts:18:67)
+(fail) RR-ACK-VALIDITY rejects set_client_info with missing command without changing resolution [0.82ms]
+13 | 			const h = await connect((ws, request) => ws.send(JSON.stringify(response(request, openData))),
+14 | 				REQUESTER_ID, { command, patch: fault.patch });
+15 | 			try {
+16 | 				expect(h.client.currentStatus).toBe("ready");
+17 | 				expect(h.commands.map(value => value.type)).toEqual(handshakeCommands);
+18 | 				expect(h.receipts.find(value => value.event === "handshake")).toMatchObject({ outcome: "invalid" });
+                                                                       ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "outcome": "invalid",
++   "at": 1791024922163,
++   "bridgeEpoch": "bridge-one",
++   "connectionGeneration": 1,
++   "event": "handshake",
++   "failureSha256": null,
++   "gatewayId": "80bfaa9f-5c6f-4141-9509-a741208a2e0f",
++   "nativeGeneration": 7,
++   "nativeInstanceId": "native-one",
++   "open": null,
++   "outcome": "acknowledged",
++   "pid": 72193,
++   "reason": null,
++   "requestId": null,
++   "requester": {
++     "state": "identified",
++     "uuidSha256": "320159ebe3219112484baaa0aa1164dd93b25e98f4a1c7bee7fd602bc2a614c0",
++   },
++   "seq": 1,
++   "transport": {
++     "previousFailure": {
++       "sha256": null,
++       "state": "null",
++     },
++   },
++   "v": 1,
+  }
+
+- Expected  - 1
++ Received  + 25
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/unit/recovery-receipt-review.test.ts:18:67)
+(fail) RR-ACK-VALIDITY rejects set_client_info with wrong command without changing resolution [0.81ms]
+13 | 			const h = await connect((ws, request) => ws.send(JSON.stringify(response(request, openData))),
+14 | 				REQUESTER_ID, { command, patch: fault.patch });
+15 | 			try {
+16 | 				expect(h.client.currentStatus).toBe("ready");
+17 | 				expect(h.commands.map(value => value.type)).toEqual(handshakeCommands);
+18 | 				expect(h.receipts.find(value => value.event === "handshake")).toMatchObject({ outcome: "invalid" });
+                                                                       ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "outcome": "invalid",
++   "at": 1791024922163,
++   "bridgeEpoch": "bridge-one",
++   "connectionGeneration": 1,
++   "event": "handshake",
++   "failureSha256": null,
++   "gatewayId": "25113c90-28ad-4a62-89f6-1133d1a622fe",
++   "nativeGeneration": 7,
++   "nativeInstanceId": "native-one",
++   "open": null,
++   "outcome": "acknowledged",
++   "pid": 72193,
++   "reason": null,
++   "requestId": null,
++   "requester": {
++     "state": "identified",
++     "uuidSha256": "320159ebe3219112484baaa0aa1164dd93b25e98f4a1c7bee7fd602bc2a614c0",
++   },
++   "seq": 1,
++   "transport": {
++     "previousFailure": {
++       "sha256": null,
++       "state": "null",
++     },
++   },
++   "v": 1,
+  }
+
+- Expected  - 1
++ Received  + 25
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/unit/recovery-receipt-review.test.ts:18:67)
+(fail) RR-ACK-VALIDITY rejects set_client_info with string success without changing resolution [0.75ms]
+31 | 		try {
+32 | 			const terminal = h.next(value => value.event === "open_session" && value.outcome !== "requested");
+33 | 			const params = { sessionPath: SESSION_PATH, durableSessionId: requested, sessionId: "routing-envelope" };
+34 | 			expect(await h.client.command<typeof openData>("open_session", params)).toEqual(openData);
+35 | 			expect(h.commands.at(-1)).toMatchObject(params);
+36 | 			expect(await terminal).toMatchObject({
+                               ^
+error: expect(received).toMatchObject(expected)
+
+  {
++   "at": 1791024922165,
++   "bridgeEpoch": "bridge-one",
++   "connectionGeneration": 1,
++   "event": "open_session",
++   "failureSha256": null,
++   "gatewayId": "36cd5042-cf3a-49ec-b3f6-160406666dc6",
++   "nativeGeneration": 7,
++   "nativeInstanceId": "native-one",
+    "open": {
+-     "requestedDurableId": "223e4567-e89b-42d3-a456-426614174000",
++     "attached": true,
++     "requestedDurableId": "routing-envelope",
++     "requestedPathSha256": "05f2af15897ac527c1e6fcb5ef1fb8d98765bd5d98da2ba9b0cabe41621c67fc",
+      "returnedDurableId": "223e4567-e89b-42d3-a456-426614174000",
++     "returnedPathSha256": "05f2af15897ac527c1e6fcb5ef1fb8d98765bd5d98da2ba9b0cabe41621c67fc",
++     "returnedRoutingId": "routing-main",
+    },
+    "outcome": "acknowledged",
++   "pid": 72193,
++   "reason": null,
++   "requestId": "ge5a75ac1-cf0d-4a42-92c7-dac51db8deae:4",
++   "requester": {
++     "state": "identified",
++     "uuidSha256": "320159ebe3219112484baaa0aa1164dd93b25e98f4a1c7bee7fd602bc2a614c0",
++   },
++   "seq": 3,
++   "transport": {
++     "previousFailure": {
++       "sha256": null,
++       "state": "null",
++     },
++   },
++   "v": 1,
+  }
+
+- Expected  - 1
++ Received  + 28
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/unit/recovery-receipt-review.test.ts:36:27)
+(fail) RR-EXACT-REQUEST records actual durableSessionId 223e4567-e89b-42d3-a456-426614174000 [1.07ms]
+31 | 		try {
+32 | 			const terminal = h.next(value => value.event === "open_session" && value.outcome !== "requested");
+33 | 			const params = { sessionPath: SESSION_PATH, durableSessionId: requested, sessionId: "routing-envelope" };
+34 | 			expect(await h.client.command<typeof openData>("open_session", params)).toEqual(openData);
+35 | 			expect(h.commands.at(-1)).toMatchObject(params);
+36 | 			expect(await terminal).toMatchObject({
+                               ^
+error: expect(received).toMatchObject(expected)
+
+  {
++   "at": 1791024922166,
++   "bridgeEpoch": "bridge-one",
++   "connectionGeneration": 1,
++   "event": "open_session",
++   "failureSha256": null,
++   "gatewayId": "523168f8-436a-4940-b57b-4fc06a5f749f",
++   "nativeGeneration": 7,
++   "nativeInstanceId": "native-one",
+    "open": {
+-     "requestedDurableId": "323e4567-e89b-42d3-a456-426614174000",
++     "attached": true,
++     "requestedDurableId": "routing-envelope",
++     "requestedPathSha256": "05f2af15897ac527c1e6fcb5ef1fb8d98765bd5d98da2ba9b0cabe41621c67fc",
+      "returnedDurableId": "223e4567-e89b-42d3-a456-426614174000",
++     "returnedPathSha256": "05f2af15897ac527c1e6fcb5ef1fb8d98765bd5d98da2ba9b0cabe41621c67fc",
++     "returnedRoutingId": "routing-main",
+    },
+    "outcome": "acknowledged",
++   "pid": 72193,
++   "reason": null,
++   "requestId": "gfb9d83c7-841c-4191-ac48-bca1d071dbc5:4",
++   "requester": {
++     "state": "identified",
++     "uuidSha256": "320159ebe3219112484baaa0aa1164dd93b25e98f4a1c7bee7fd602bc2a614c0",
++   },
++   "seq": 3,
++   "transport": {
++     "previousFailure": {
++       "sha256": null,
++       "state": "null",
++     },
++   },
++   "v": 1,
+  }
+
+- Expected  - 1
++ Received  + 28
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/unit/recovery-receipt-review.test.ts:36:27)
+(fail) RR-EXACT-REQUEST records actual durableSessionId 323e4567-e89b-42d3-a456-426614174000 [1.04ms]
+45 | 	try {
+46 | 		const terminal = h.next(value => value.event === "open_session" && value.outcome !== "requested");
+47 | 		expect(await h.client.command<typeof openData>("open_session", {
+48 | 			sessionPath: SESSION_PATH, durableSessionId: "not-a-uuid",
+49 | 		})).toEqual(openData);
+50 | 		expect(await terminal).toMatchObject({ outcome: "invalid", reason: "requested_durable_id_malformed" });
+                              ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "outcome": "invalid",
+-   "reason": "requested_durable_id_malformed",
++   "at": 1791024922167,
++   "bridgeEpoch": "bridge-one",
++   "connectionGeneration": 1,
++   "event": "open_session",
++   "failureSha256": null,
++   "gatewayId": "b3582b23-0104-4c82-8c6d-52b6add2564f",
++   "nativeGeneration": 7,
++   "nativeInstanceId": "native-one",
++   "open": {
++     "attached": true,
++     "requestedDurableId": null,
++     "requestedPathSha256": "05f2af15897ac527c1e6fcb5ef1fb8d98765bd5d98da2ba9b0cabe41621c67fc",
++     "returnedDurableId": "223e4567-e89b-42d3-a456-426614174000",
++     "returnedPathSha256": "05f2af15897ac527c1e6fcb5ef1fb8d98765bd5d98da2ba9b0cabe41621c67fc",
++     "returnedRoutingId": "routing-main",
++   },
++   "outcome": "acknowledged",
++   "pid": 72193,
++   "reason": null,
++   "requestId": "gfb8e2808-4acc-4884-88bf-e57be57626b9:4",
++   "requester": {
++     "state": "identified",
++     "uuidSha256": "320159ebe3219112484baaa0aa1164dd93b25e98f4a1c7bee7fd602bc2a614c0",
++   },
++   "seq": 3,
++   "transport": {
++     "previousFailure": {
++       "sha256": null,
++       "state": "null",
++     },
++   },
++   "v": 1,
+  }
+
+- Expected  - 2
++ Received  + 32
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/unit/recovery-receipt-review.test.ts:50:26)
+(fail) RR-EXACT-REQUEST marks a malformed durableSessionId without changing the command [1.11ms]
+78 | type ProcessMonitor = { readonly ready: Promise<void>; readonly drained: Promise<void> };
+79 | 
+80 | export async function within<T>(promise: Promise<T>, label: string, timeoutMs: number): Promise<T> {
+81 | 	let timer: ReturnType<typeof setTimeout> | undefined;
+82 | 	const timeout = new Promise<never>((_, reject) => {
+83 | 		timer = setTimeout(() => reject(new Error(`${label} did not complete within ${timeoutMs}ms`)), timeoutMs);
+                                           ^
+error: recovery receipt did not complete within 2000ms
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/contract/harness.ts:83:39)
+(fail) RR-AMBIGUITY-COVERAGE refuses an earlier malformed duplicate after two completed opens [2002.44ms]
+
+ 0 pass
+ 13 fail
+ 36 expect() calls
+Ran 13 tests across 1 file. [2.02s]

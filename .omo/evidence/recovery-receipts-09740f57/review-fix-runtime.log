@@ -1,0 +1,15 @@
+bun test v1.4.2 (744846f84)
+
+test/runtime/recovery-receipts.test.ts:
+RECOVERY_FIRST_DEPLOYMENT_PASS {"backup":{"stoppedAt":1791025586669,"completedAt":1791025586670,"oldGatewayPid":73480,"path":"/private/tmp/zgw-inbox-server-4VeIM2/data/recovery-cold.sqlite","sha256":"d730f9f36a57551c1e862c7945fc0cfd9f448aa8576094c39811773eec76c05a","requesterSha256":"4823003cc5ddcc04bb84bb3abbbe2e50b30d5951c5f5d243518a5da07ba79bb8","sourceDatabase":{"path":"/private/tmp/zgw-inbox-server-4VeIM2/data/gateway.sqlite","dev":16777230,"ino":168807884},"sourceExecutionIdentity":"process:73480 Sat Oct  3 20:06:20 2026     bun"},"identity":{"protocol":{"protocolVersion":1,"serverVersion":"2026.9.27","capabilities":["multi_session","auto_title_sessions","media_placeholders","retain_on_disconnect","session_context","session_kind","auto_title_per_session","durable_session_id","generation_handoff"],"mode":"multi","instanceId":"13b97ea2-73d3-43ec-a5c0-a61bb9d05fc8","generation":0,"engineVersion":"2026.9.27","engineOrdinal":[2026,9,27,0,0],"launch_profile":{"profile_id":"b27d28626b6e2485425811cd6f90201ff293968ac59baf45b6eacc163a2626f3","core":{"extensions":["redacted/Developer/zigmini-gateway-artifacts/gpt-account-01543a8c/omo-5.0.1-task7-shared-auth/node_modules/omo-ai/plugin","redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/model-control.ts","redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/task-control.ts"],"multi_session":true,"session_runtime":"in-process"}}},"pair":{"bridge":73465,"native":73466,"bridgeIdentity":"73465 73461 Sat Oct  3 20:06:20 2026     bun redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/bridge.ts","nativeIdentity":"73466 73465 Sat Oct  3 20:06:20 2026     OmO"}},"decisionId":"99241671-9ec8-4cc1-9509-51e33ee0ffe6"}
+(pass) first receipt deployment preserves a legacy requester and delivers one private effect [7703.95ms]
+
+ 1 pass
+ 0 fail
+ 83 expect() calls
+Ran 1 test across 1 file. [7.72s]
+Bundled 23 modules in 5ms
+
+  main.js  0.34 MB  (entry point)
+
+REVIEW_FIX_RUNTIME_EXIT=0

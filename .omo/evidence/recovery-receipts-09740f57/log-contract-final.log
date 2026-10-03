@@ -1,0 +1,11 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/recovery-receipt-log.test.ts:
+(pass) missing, null, and hashed previous failure remain distinct identity evidence [0.27ms]
+(pass) receipt sink failure is isolated from the observed operation [0.10ms]
+(pass) an invalid unmatched response id is not invented as open evidence [0.02ms]
+
+ 3 pass
+ 0 fail
+ 9 expect() calls
+Ran 3 tests across 1 file. [9.00ms]
