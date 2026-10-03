@@ -35,6 +35,7 @@ import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
 import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
+import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { MaintenanceController } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
 
@@ -77,7 +78,17 @@ const hub = new Hub(
 	},
 	(e) => publish(e),
 );
-const workStatus = new WorkStatusFeed(store, hub, (data) => publish({
+const watcher = new WorkWatcher(store, {
+	requestStatus: (workId, requestKey, instructions) => {
+		work.requestStatus(workId, requestKey, instructions);
+	},
+	alerted: (alerted) => {
+		workStatus.schedule();
+		void hub.notifyWorkUpdates(alerted.ownerConv);
+	},
+	changed: () => workStatus.schedule(),
+}, watchConfigFromEnv());
+const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 	v: PROTOCOL_VERSION, id: `w${data.rev}-${Date.now().toString(36)}`, ts: new Date().toISOString(), conv: "*", type: "work.status", data,
 }));
 let syncQuestionNotifications: () => void = () => {};
@@ -99,11 +110,15 @@ const omo = new OmoClient(config.omoUrl, omoToken, {
 		const generation = ++connectionGeneration;
 		if (s !== "ready") summarizer.reset();
 		const mainReady = hub.onOmoStatus(s, d);
-		if (s !== "ready") void work.onStatus(s);
-		else void hub.admitWorkRequest(async () => {
+		if (s !== "ready") {
+			watcher.pause();
+			void work.onStatus(s);
+		} else void hub.admitWorkRequest(async () => {
 			const activityRecovery = await mainReady;
 			if (generation !== connectionGeneration || omo.currentStatus !== "ready") return new Response(null, { status: 503 });
+			watcher.beginObserving();
 			await work.onStatus(s);
+			if (generation === connectionGeneration && omo.currentStatus === "ready") watcher.resume();
 			if (generation === connectionGeneration && omo.currentStatus === "ready") hub.finishActivityRecovery(activityRecovery);
 			if (generation === connectionGeneration && omo.currentStatus === "ready") syncQuestionNotifications();
 			// Transport replay is separate from input admission: no pending UI can
@@ -123,6 +138,7 @@ const work = new WorkRouter(store, omo, {
 	},
 	onUpdate(work) {
 		hub.publishActivity(work.ownerConv);
+		watcher.schedule();
 		workStatus.schedule();
 		void hub.notifyWorkUpdates(work.ownerConv);
 	},
@@ -133,6 +149,8 @@ const work = new WorkRouter(store, omo, {
 	onSettled(owner) {
 		decisions.settled(owner.scope);
 	},
+	onWorkEvent: (workId, event) => watcher.observe(workId, event),
+	onRuntime: (workId, streaming) => watcher.runtime(workId, streaming),
 	onBound(owner, pendingQuestions) {
 		if (hub.bindScopedUiOwner(owner)) {
 			hub.syncScopedQuestions(owner, pendingQuestions as unknown as readonly ScopedQuestionFrame[]);
@@ -170,7 +188,9 @@ const maintenance = new MaintenanceController(hub, config.omoUrl, omoToken, asyn
 	await hub.admitWorkRequest(async () => {
 		await hub.recover();
 		if (omo.currentStatus === "ready") {
+			watcher.beginObserving();
 			await work.onStatus("ready");
+			if (omo.currentStatus === "ready") watcher.resume();
 			hub.finishActivityRecovery(activityRecovery);
 			syncQuestionNotifications();
 			await omo.resumeUi();
@@ -643,6 +663,7 @@ function shutdown(): void {
 	clearInterval(sessionSweep);
 	clearInterval(reminderTick);
 	decisions.stop();
+	watcher.stop();
 	work.stop();
 	omo.stop();
 	trustedServer.stop();

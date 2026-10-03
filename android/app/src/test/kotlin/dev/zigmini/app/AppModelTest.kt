@@ -108,6 +108,31 @@ class AppModelTest {
     }
 
     @Test
+    fun brokenSlotsCanBeDismissedButUnresponsiveAndUnknownSlotsCannot() {
+        val broken = WorkStatusItem(WorkItemKind.Work, "broken", "main", "고장 작업", WorkItemState.Broken, "2026-10-03T00:00:00Z")
+        val unresponsive = broken.copy(id = "unresponsive", state = WorkItemState.Unresponsive)
+        val unknown = broken.copy(id = "unknown", state = WorkItemState.Unknown)
+        val status = WorkStatus(4, listOf(broken, unresponsive, unknown))
+        val reply = WorkStatus(5, listOf(unresponsive, unknown), listOf(null, unresponsive, unknown, null, null, null))
+        val calls = mutableListOf<String>()
+        val model = AppModel(app, AppModelTestHooks(
+            initialState = UiState(workStatus = status),
+            decisions = { _, _ -> DecisionsPage() },
+            answerDecision = { _, _ -> null },
+            dismissWork = { id -> calls.add(id); reply },
+        ))
+        model.dismissWorkSlot("unresponsive")
+        model.dismissWorkSlot("unknown")
+        drainMain()
+        assertTrue(calls.isEmpty())
+        assertEquals(status, model.ui.value.workStatus)
+        model.dismissWorkSlot("broken")
+        drainMain()
+        assertEquals(listOf("broken"), calls)
+        assertEquals(reply, model.ui.value.workStatus)
+    }
+
+    @Test
     fun dismissFailureKeepsTheSlotAndShowsTheNotice() {
         val finished = WorkStatusItem(WorkItemKind.Work, "failed", "main", "실패 작업", WorkItemState.Failed, "2026-10-03T00:00:00Z")
         val status = WorkStatus(4, listOf(finished))

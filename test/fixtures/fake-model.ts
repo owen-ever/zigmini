@@ -271,6 +271,9 @@ Bun.serve({
 					const blocked = messageText(results.find((message) => message.tool_call_id === reportId)).includes("required_decisions_pending");
 					routedStream = chunk({ role: "assistant", content: `ZGW_PERMISSION_${blocked ? "BLOCKED" : "GUARD_FAILED"} ${expiry}` }, null) + chunk({}, "stop");
 				}
+			} else if (command.payload.instructions === "fixture:silent" && !hasCurrentToolResult) {
+				// Ends the turn with no zgw_work_report, as a work that forgets to report does.
+				routedStream = chunk({ role: "assistant", content: `ZGW_WORK_SILENT ${command.command_id}` }, null) + chunk({}, "stop");
 			} else if (!hasCurrentToolResult) {
 			const gateId = /fixture:hold:([A-Za-z0-9_-]+)/.exec(command.payload.instructions ?? "")?.[1];
 			const reportMarker = /^fixture:report:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];

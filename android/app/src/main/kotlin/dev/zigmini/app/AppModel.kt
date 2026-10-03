@@ -801,7 +801,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
 
     fun dismissWorkSlot(id: String) {
         val slot = _ui.value.workStatus?.slots?.filterNotNull()?.firstOrNull { it.id == id } ?: return
-        if (slot.state !in setOf(dev.zigmini.core.WorkItemState.Completed, dev.zigmini.core.WorkItemState.Failed, dev.zigmini.core.WorkItemState.Cancelled)) return
+        if (slot.state !in setOf(dev.zigmini.core.WorkItemState.Completed, dev.zigmini.core.WorkItemState.Failed, dev.zigmini.core.WorkItemState.Cancelled, dev.zigmini.core.WorkItemState.Broken)) return
         if (!dismissingWork.add(id)) return
         viewModelScope.launch {
             try {

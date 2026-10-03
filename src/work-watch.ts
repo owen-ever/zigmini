@@ -1,0 +1,487 @@
+import type { OmoEvent } from "./omo/client.ts";
+import type { Store, WorkCommand, WorkItem, WorkUpdate } from "./store.ts";
+
+/**
+ * The work watcher: rule-based judgement of what a delegated work is doing, from the signals the gateway actually
+ * receives (docs/work-watcher-design.md). The verdict is a display projection and never changes the stored work
+ * status. Its two actions are durable records with deterministic keys, so neither repeats across restarts: one status
+ * request command per latest command, and one broken alert update per latest command. It never restarts or cancels.
+ */
+
+export interface WatchConfig {
+	/** Running with no activity for this long is unresponsive. */
+	readonly unresponsiveMs: number;
+	/** The same, while a tool call is open (long builds and tests print nothing for a while). */
+	readonly toolQuietMs: number;
+	/** Unresponsive for this much longer is broken. */
+	readonly brokenAfterMs: number;
+	/** Stopped with no report since the latest command for this long draws one status request. */
+	readonly reportRequestMs: number;
+	/** Stopped with the status request (or an unconfirmed command) unanswered for this long is broken. */
+	readonly reportResponseMs: number;
+	/** A stop this long after an accepted cancel shows the work cancelled. */
+	readonly settleMs: number;
+	/** A run this short inside a sub-task wait still shows as the wait. */
+	readonly childHoldMs: number;
+}
+
+export const DEFAULT_WATCH: WatchConfig = {
+	unresponsiveMs: 10 * 60_000,
+	toolQuietMs: 60 * 60_000,
+	brokenAfterMs: 20 * 60_000,
+	reportRequestMs: 10 * 60_000,
+	reportResponseMs: 10 * 60_000,
+	settleMs: 60_000,
+	childHoldMs: 30_000,
+};
+
+export function watchConfigFromEnv(env: Record<string, string | undefined> = process.env): WatchConfig {
+	const read = (name: string, fallback: number): number => {
+		const value = Number(env[name]);
+		return env[name] !== undefined && Number.isFinite(value) && value > 0 ? value : fallback;
+	};
+	return {
+		unresponsiveMs: read("ZGW_WATCH_UNRESPONSIVE_MS", DEFAULT_WATCH.unresponsiveMs),
+		toolQuietMs: read("ZGW_WATCH_TOOL_QUIET_MS", DEFAULT_WATCH.toolQuietMs),
+		brokenAfterMs: read("ZGW_WATCH_BROKEN_AFTER_MS", DEFAULT_WATCH.brokenAfterMs),
+		reportRequestMs: read("ZGW_WATCH_REPORT_REQUEST_MS", DEFAULT_WATCH.reportRequestMs),
+		reportResponseMs: read("ZGW_WATCH_REPORT_RESPONSE_MS", DEFAULT_WATCH.reportResponseMs),
+		settleMs: read("ZGW_WATCH_SETTLE_MS", DEFAULT_WATCH.settleMs),
+		childHoldMs: read("ZGW_WATCH_CHILD_HOLD_MS", DEFAULT_WATCH.childHoldMs),
+	};
+}
+
+export type WatchState = "running" | "waiting" | "waiting_input" | "unresponsive" | "broken" | "completed" | "failed" | "cancelled" | "unknown";
+
+export interface Verdict {
+	readonly state: WatchState;
+	readonly waitingFor?: "children";
+	/** Machine-readable basis, e.g. no_activity, status_request_unanswered, model_error. */
+	readonly reason: string;
+	/** One short Korean line for the card's name view. */
+	readonly note?: string;
+	/** When the basis of this verdict began (ms). The board shows it as the card's time. */
+	readonly since: number;
+	/** The earliest time this verdict can change by time alone (ms); Infinity when only a signal can change it. */
+	readonly next: number;
+	readonly action?: "request_status";
+	readonly evidence?: Readonly<Record<string, unknown>>;
+}
+
+/** Live signals of one work session, kept in memory only and reset whenever the OMO connection changes. */
+export interface Live {
+	observedSince: number;
+	lastActivityAt: number;
+	/** null until an event or a reconciliation tells; nothing is judged while it is null. */
+	streaming: boolean | null;
+	runStartedAt: number | null;
+	/** The current run was seen from its agent_start, so its open tool calls are known. */
+	runObserved: boolean;
+	stoppedAt: number | null;
+	readonly openTools: Map<string, { name: string; at: number }>;
+	/** Running sub-tasks from senpi-task's `omo.task.updated`; null while unknown. */
+	children: { active: number; at: number } | null;
+	lastError: { kind: "model_error" | "compaction_failed" | "retry_exhausted"; message: string; at: number } | null;
+}
+
+export function newLive(now: number): Live {
+	return { observedSince: now, lastActivityAt: now, streaming: null, runStartedAt: null, runObserved: false, stoppedAt: null, openTools: new Map(), children: null, lastError: null };
+}
+
+export interface JudgeInput {
+	readonly work: WorkItem;
+	readonly commands: readonly WorkCommand[];
+	readonly updates: readonly WorkUpdate[];
+	/** Unresolved decisions (questions, permissions) of this work. */
+	readonly openDecisions: number;
+	readonly live: Live;
+	/** The OMO connection is ready and the works were reconciled. */
+	readonly ready: boolean;
+	readonly now: number;
+}
+
+const TERMINAL = new Set(["completed", "failed", "cancelled"]);
+const UNSETTLED = new Set(["pending", "sending", "unknown"]);
+const ERROR_LABELS = { model_error: "모델 오류", compaction_failed: "컨텍스트 압축 실패", retry_exhausted: "재시도 실패" } as const;
+
+function record(value: unknown): value is Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function isStatusRequest(command: WorkCommand | undefined): boolean {
+	return record(command?.payload) && command.payload.watcher === "status_request";
+}
+
+export function isWatchAlert(update: WorkUpdate): boolean {
+	return record(update.details) && update.details.source === "watcher";
+}
+
+/** The work's own reports: status observations and the watcher's alerts are not. */
+function workReports(updates: readonly WorkUpdate[]): WorkUpdate[] {
+	return updates.filter((update) => update.kind !== "observation" && !isWatchAlert(update));
+}
+
+function shorten(text: string, max: number): string {
+	const line = text.replace(/\s+/g, " ").trim();
+	return line.length > max ? `${line.slice(0, max - 1)}…` : line;
+}
+
+function duration(ms: number): string {
+	return ms < 60_000 ? `${Math.round(ms / 1000)}초` : `${Math.round(ms / 60_000)}분`;
+}
+
+function iso(ms: number): string {
+	return new Date(ms).toISOString();
+}
+
+function storeState(work: WorkItem): WatchState {
+	return work.status === "submitted" ? "running" : work.status;
+}
+
+export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): Verdict {
+	const { work, commands, updates, live, now } = input;
+	const base = Date.parse(work.updatedAt);
+	if (TERMINAL.has(work.status)) return { state: work.status as WatchState, reason: "reported", since: base, next: Infinity };
+	// While OMO is away nothing new can be observed: show the record, judge nothing.
+	if (!input.ready) return { state: storeState(work), reason: "omo_not_ready", since: base, next: Infinity };
+	if (input.openDecisions > 0 || work.status === "waiting_input") {
+		return { state: "waiting_input", reason: "decision_pending", since: base, next: Infinity };
+	}
+	const command = commands.at(-1);
+	if (!command) return { state: storeState(work), reason: "no_command", since: base, next: Infinity };
+	const commandAt = Date.parse(command.createdAt);
+	const reports = workReports(updates);
+	// Only a report on the latest command answers it; a late report on an older command does not.
+	const latestReport = reports.filter((update) => update.commandSeq === command.seq).at(-1);
+	const children = live.children?.active ?? 0;
+	// A sub-task wait keeps its time across the wait's short wakes: the work's last report, or its start.
+	const waitSince = Date.parse(reports.at(-1)?.receivedAt ?? work.createdAt);
+	const childWait = (next: number): Verdict => ({
+		state: "waiting", waitingFor: "children", reason: "children_running",
+		note: `하위 작업 ${children}개 실행 중`, since: waitSince, next,
+	});
+	// Without confirmed runtime evidence (no event, no reconciliation yet) the watcher shows the record and never acts.
+	if (live.streaming === null) return { state: storeState(work), reason: "runtime_unknown", since: base, next: Infinity };
+
+	if (live.streaming) {
+		const runStart = live.runStartedAt;
+		if (children > 0 && runStart !== null && live.stoppedAt !== null && now < runStart + config.childHoldMs) {
+			return childWait(runStart + config.childHoldMs);
+		}
+		const quietFrom = Math.max(live.lastActivityAt, live.observedSince);
+		const tools = [...live.openTools.values()];
+		// A run already under way when observation began may have a tool call open that no event announced.
+		const allowed = tools.length > 0 || !live.runObserved ? config.toolQuietMs : config.unresponsiveMs;
+		const unresponsiveAt = quietFrom + allowed;
+		const brokenAt = unresponsiveAt + config.brokenAfterMs;
+		const evidence = { signal: "no_activity", last_activity_at: iso(quietFrom), open_tools: tools.map((tool) => tool.name), observed_since: iso(live.observedSince) };
+		const what = tools.length > 0 ? `도구 실행(${shorten(tools[0]?.name ?? "", 24)}) 중 ` : "";
+		if (now >= brokenAt) {
+			return { state: "broken", reason: "no_activity", note: `${what}${duration(allowed + config.brokenAfterMs)} 넘게 활동이 없습니다`, since: quietFrom, next: Infinity, evidence };
+		}
+		if (now >= unresponsiveAt) {
+			return { state: "unresponsive", reason: "no_activity", note: `${what}${duration(allowed)} 넘게 활동이 없습니다`, since: quietFrom, next: brokenAt, evidence };
+		}
+		return { state: "running", reason: "active", since: base, next: unresponsiveAt };
+	}
+
+	// Stopped. Its start can never precede what this gateway connection has observed.
+	const stoppedAt = Math.max(live.stoppedAt ?? base, live.observedSince);
+	if (children > 0) return childWait(Infinity);
+	if (command.kind === "cancel" && command.delivery === "accepted") {
+		const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
+		if (now >= at + config.settleMs) return { state: "cancelled", reason: "cancel_stopped", note: "취소 명령 뒤 실행이 멈췄습니다", since: at, next: Infinity };
+		return { state: "unknown", reason: "cancel_settling", since: at, next: at + config.settleMs };
+	}
+	const error = live.lastError;
+	if (error && error.at >= commandAt && !(latestReport && Date.parse(latestReport.receivedAt) > error.at)) {
+		return {
+			state: "broken", reason: error.kind, note: `${ERROR_LABELS[error.kind]}: ${shorten(error.message, 80)}`, since: error.at, next: Infinity,
+			evidence: { signal: error.kind, at: iso(error.at), message: shorten(error.message, 300) },
+		};
+	}
+	if (command.delivery === "pending" || command.delivery === "sending") return { state: "running", reason: "command_sending", since: base, next: Infinity };
+	if (command.delivery === "unknown") {
+		const at = Math.max(stoppedAt, commandAt);
+		const brokenAt = at + config.reportResponseMs;
+		const evidence = { signal: "command_delivery_unknown", command_seq: command.seq, error: command.error, since: iso(at) };
+		if (now >= brokenAt) return { state: "broken", reason: "command_undelivered", note: "명령 수신을 확인하지 못했습니다", since: at, next: Infinity, evidence };
+		return { state: "unknown", reason: "command_delivery_unknown", note: "명령 수신을 확인하는 중입니다", since: at, next: brokenAt };
+	}
+	if (command.delivery !== "accepted") return { state: "unknown", reason: `command_${command.delivery}`, since: base, next: Infinity };
+	if (latestReport) {
+		return { state: "waiting", reason: `reported_${latestReport.kind}`, note: `보고: ${shorten(latestReport.summary, 80)}`, since: Date.parse(latestReport.receivedAt), next: Infinity };
+	}
+	if (isStatusRequest(command)) {
+		const at = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
+		const brokenAt = at + config.reportResponseMs;
+		if (now >= brokenAt) {
+			return {
+				state: "broken", reason: "status_request_unanswered", note: "상태 보고 요청에 응답이 없습니다", since: at, next: Infinity,
+				evidence: { signal: "status_request_unanswered", command_seq: command.seq, requested_at: command.createdAt, stopped_since: iso(at) },
+			};
+		}
+		return { state: "unknown", reason: "status_requested", note: "보고 없이 멈춰 상태 보고를 요청했습니다", since: at, next: brokenAt };
+	}
+	// The latest command gets the full window from its own acceptance, however long the work had been stopped before it.
+	const requestFrom = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
+	const requestAt = requestFrom + config.reportRequestMs;
+	if (now >= requestAt && !commands.some((candidate) => UNSETTLED.has(candidate.delivery))) {
+		return { state: "unknown", reason: "stopped_without_report", note: "보고 없이 멈췄습니다", since: requestFrom, next: Infinity, action: "request_status" };
+	}
+	return { state: "unknown", reason: "stopped", since: requestFrom, next: requestAt };
+}
+
+export const STATUS_REQUEST_INSTRUCTIONS =
+	"Gateway work watcher: this work stopped without a zgw_work_report since the previous instruction. Do not redo finished work. " +
+	"Report the current state of this work now with zgw_work_report, using this command's command_seq: completed (with the verified outcome), " +
+	"failed (with the cause), progress or waiting (what is still running or awaited, e.g. sub-tasks or terminal monitors), or question if you are blocked on the user. " +
+	"(게이트웨이 작업 감시자: 지난 지시 뒤 보고 없이 멈췄습니다. 현재 상태(완료·실패·진행 중·차단)를 zgw_work_report로 보고하세요.)";
+
+export interface WorkWatcherHooks {
+	/** Add the status request as an instruct command through the normal command path. Idempotent per key. */
+	requestStatus(workId: string, requestKey: string, instructions: string): void;
+	/** A broken alert was recorded: wake main and refresh the board. */
+	alerted(work: WorkItem): void;
+	/** A verdict changed: refresh the board. */
+	changed(): void;
+}
+
+/** Keeps the live signals, re-judges on signals and deadlines, and performs the two durable actions. */
+export class WorkWatcher {
+	private readonly lives = new Map<string, Live>();
+	private observing = false;
+	private ready = false;
+	private stopped = false;
+	private scheduled = false;
+	private timer: ReturnType<typeof setTimeout> | null = null;
+	private readonly lastKeys = new Map<string, string>();
+
+	constructor(
+		private readonly store: Store,
+		private readonly hooks: WorkWatcherHooks,
+		readonly config: WatchConfig = DEFAULT_WATCH,
+		private readonly clock: () => number = Date.now,
+	) {}
+
+	private live(workId: string): Live {
+		let live = this.lives.get(workId);
+		if (!live) {
+			live = newLive(this.clock());
+			this.lives.set(workId, live);
+		}
+		return live;
+	}
+
+	/** OMO is away: forget every live signal; judge and act on nothing. */
+	pause(): void {
+		if (this.stopped) return;
+		this.lives.clear();
+		this.observing = false;
+		this.ready = false;
+		this.schedule();
+	}
+
+	/** OMO is back and its works are being reconciled: collect signals from now, still without acting. */
+	beginObserving(): void {
+		if (this.stopped) return;
+		this.lives.clear();
+		this.observing = true;
+		this.ready = false;
+	}
+
+	/** Reconciliation finished: judge and act, keeping the signals collected while it ran. */
+	resume(): void {
+		if (this.stopped) return;
+		if (!this.observing) this.beginObserving();
+		this.ready = true;
+		this.schedule();
+	}
+
+	/** Every event of a bound work session. */
+	observe(workId: string, event: OmoEvent): void {
+		if (!this.observing) return;
+		const now = this.clock();
+		const live = this.live(workId);
+		live.lastActivityAt = now;
+		// Plain activity changes a verdict only when it clears an unresponsive or broken one.
+		if (this.apply(live, event, now) || this.flagged(workId)) this.schedule();
+	}
+
+	private flagged(workId: string): boolean {
+		const key = this.lastKeys.get(workId) ?? "";
+		return key.startsWith("unresponsive|") || key.startsWith("broken|");
+	}
+
+	/** Folds one event into the live signals; true when it can change a verdict by itself. */
+	private apply(live: Live, event: OmoEvent, now: number): boolean {
+		switch (event.type) {
+			case "agent_start":
+				live.streaming = true;
+				live.runStartedAt = now;
+				live.runObserved = true;
+				live.lastError = null;
+				return true;
+			case "agent_settled":
+				this.markStopped(live, now);
+				return true;
+			case "session_closed":
+				if (event.reason === "handoff_parked") return false;
+				this.markStopped(live, now);
+				return true;
+			case "tool_execution_start":
+				if (typeof event.toolCallId === "string") live.openTools.set(event.toolCallId, { name: String(event.toolName ?? "tool"), at: now });
+				return false;
+			case "tool_execution_end":
+				if (typeof event.toolCallId === "string") live.openTools.delete(event.toolCallId);
+				return false;
+			case "message_end": {
+				const message = record(event.message) ? event.message : null;
+				if (message?.role !== "assistant") return false;
+				if (message.stopReason === "error" || typeof message.errorMessage === "string") {
+					live.lastError = { kind: "model_error", message: typeof message.errorMessage === "string" ? message.errorMessage : "모델 응답 오류", at: now };
+				} else if (message.stopReason !== "aborted") {
+					live.lastError = null;
+				}
+				return true;
+			}
+			case "compaction_end": {
+				if (event.aborted === true) return false;
+				const failed = typeof event.errorMessage === "string" || event.accepted === false ||
+					(event.accepted !== true && !record(event.result));
+				if (!failed) return false;
+				const cause = typeof event.errorMessage === "string" ? event.errorMessage : typeof event.rejectionCause === "string" ? event.rejectionCause : "완료 결과가 없습니다";
+				live.lastError = { kind: "compaction_failed", message: cause, at: now };
+				return true;
+			}
+			case "auto_retry_end":
+				// A user abort cancels a pending retry; that is not a breakdown.
+				if (event.success !== false || event.finalError === "Retry cancelled") return false;
+				live.lastError = { kind: "retry_exhausted", message: typeof event.finalError === "string" ? event.finalError : "재시도 실패", at: now };
+				return true;
+			case "extension_event": {
+				if (event.name !== "omo.task.updated" || !record(event.data) || !Array.isArray(event.data.tasks)) return false;
+				const active = event.data.tasks.filter((task) => record(task) && (task.status === "pending" || task.status === "running")).length;
+				const before = live.children?.active;
+				live.children = { active, at: now };
+				return before !== active;
+			}
+			default:
+				return false;
+		}
+	}
+
+	/** A reconciliation read the native isStreaming. */
+	runtime(workId: string, streaming: boolean): void {
+		if (!this.observing) return;
+		const now = this.clock();
+		const live = this.live(workId);
+		if (streaming && live.streaming !== true) {
+			// A run seen first here started unobserved: its open tool calls are unknown.
+			live.streaming = true;
+			live.runStartedAt = now;
+			live.runObserved = false;
+		} else if (!streaming) {
+			this.markStopped(live, now);
+		}
+		this.schedule();
+	}
+
+	private markStopped(live: Live, now: number): void {
+		live.openTools.clear();
+		if (live.streaming === false) return;
+		live.streaming = false;
+		live.stoppedAt = now;
+	}
+
+	verdict(work: WorkItem, now = this.clock()): Verdict {
+		const terminal = TERMINAL.has(work.status);
+		return judge({
+			work,
+			commands: terminal ? [] : this.store.listWorkCommands(work.id),
+			updates: terminal ? [] : this.store.listWorkUpdates(work.id),
+			openDecisions: terminal ? 0 : this.store.unresolvedWorkDecisions(work.id),
+			live: terminal || !this.ready ? newLive(now) : this.live(work.id),
+			ready: this.ready,
+			now,
+		}, this.config);
+	}
+
+	/** Coalesces triggers in one tick into one evaluation. */
+	schedule(): void {
+		if (this.scheduled || this.stopped) return;
+		this.scheduled = true;
+		queueMicrotask(() => {
+			this.scheduled = false;
+			try {
+				this.evaluate();
+			} catch (error) {
+				console.error("work watcher:", error);
+			}
+		});
+	}
+
+	/** Judges every unfinished work, acts at most once per latest command, and arms one timer for the next deadline. */
+	evaluate(): void {
+		if (this.timer) clearTimeout(this.timer);
+		this.timer = null;
+		if (this.stopped) return;
+		const now = this.clock();
+		let next = Infinity;
+		let changed = false;
+		const seen = new Set<string>();
+		for (const conv of this.store.listConversations()) {
+			for (const work of this.store.listWorks(conv.id)) {
+				if (TERMINAL.has(work.status)) {
+					if (this.lastKeys.delete(work.id)) changed = true;
+					this.lives.delete(work.id);
+					continue;
+				}
+				seen.add(work.id);
+				let verdict = this.verdict(work, now);
+				if (verdict.action === "request_status") {
+					this.requestStatus(work);
+					verdict = this.verdict(this.store.getWork(work.id) ?? work, now);
+				}
+				if (verdict.state === "broken") this.alert(work, verdict);
+				next = Math.min(next, verdict.next);
+				const key = `${verdict.state}|${verdict.waitingFor ?? ""}|${verdict.reason}|${verdict.note ?? ""}`;
+				if (this.lastKeys.get(work.id) !== key) {
+					this.lastKeys.set(work.id, key);
+					changed = true;
+				}
+			}
+		}
+		for (const id of [...this.lastKeys.keys()]) if (!seen.has(id)) this.lastKeys.delete(id);
+		if (changed) this.hooks.changed();
+		if (this.ready && Number.isFinite(next)) {
+			this.timer = setTimeout(() => this.schedule(), Math.max(0, next - now) + 25);
+			this.timer.unref?.();
+		}
+	}
+
+	private requestStatus(work: WorkItem): void {
+		const command = this.store.listWorkCommands(work.id).at(-1);
+		if (!command || isStatusRequest(command)) return;
+		this.hooks.requestStatus(work.id, `watch:status:${work.id}:${command.seq}`, STATUS_REQUEST_INSTRUCTIONS);
+	}
+
+	private alert(work: WorkItem, verdict: Verdict): void {
+		const command = this.store.listWorkCommands(work.id).at(-1);
+		if (!command) return;
+		const recorded = this.store.recordWatchAlert(work.id, {
+			sourceKey: `watch:broken:${work.id}:${command.seq}`,
+			commandSeq: command.seq,
+			summary: `작업 감시자 판정: 고장 (${verdict.note ?? verdict.reason}). 저장된 작업 상태는 바꾸지 않았고 자동 재시작·취소는 하지 않았습니다.`,
+			details: { source: "watcher", verdict: "broken", reason: verdict.reason, judged_at: iso(this.clock()), evidence: verdict.evidence ?? null },
+		});
+		if (recorded) this.hooks.alerted(work);
+	}
+
+	stop(): void {
+		this.stopped = true;
+		if (this.timer) clearTimeout(this.timer);
+		this.timer = null;
+		this.lives.clear();
+	}
+}
