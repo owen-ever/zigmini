@@ -1,6 +1,9 @@
 services:
   gateway:
-    build: .
+    build:
+      context: .
+      args:
+        ZGW_BUILD_SHA: ${ZGW_BUILD_SHA:-}
     image: zigmini-gateway:dev
     ports:
       - "127.0.0.1:${ZGW_WEB_PORT:-8700}:8700"
