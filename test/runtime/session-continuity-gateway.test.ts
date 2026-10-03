@@ -104,9 +104,13 @@ test("gateway compaction failure and restart retain native goal todo child and e
 			return event.name === "omo.task.updated" && data?.tasks?.some((task) => task.status === "running") === true;
 		});
 		socket.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text: `CONTINUITY_SETUP ${gate}` } }));
-		for (let index = 0; index < 3; index++) {
-			const decision = (await permission).data as DecisionUpdatedData;
-			if (index < 2) permission = decisionWait();
+		// OMO 5.0.1 asks for every setup tool; OMO 5.1 exempts its internal tools. Answer prompts until the turn completes.
+		const setupCompleted = completed.then(() => null);
+		for (;;) {
+			const prompt = await Promise.race([permission, setupCompleted]);
+			if (!prompt) break;
+			const decision = prompt.data as DecisionUpdatedData;
+			permission = decisionWait();
 			const response = await device.request(`/api/decisions/${decision.decision.id}/answer`, {
 				method: "POST", headers: { "content-type": "application/json" },
 				body: JSON.stringify({ expectedRevision: decision.decision.revision, submissionId: crypto.randomUUID(),
@@ -124,9 +128,11 @@ test("gateway compaction failure and restart retain native goal todo child and e
 		for (let index = 0; index < 20; index++) await server.harness.omo.command("append_user_message", {
 			sessionId, content: `gateway-history-${index}\n${"x".repeat(30_000)}`,
 		});
-		const failed = socket.wait((event) => event.type === "error" && (event.data as { kind?: string }).kind === "compaction-failed", socket.events.length);
+		// A failed summary ends as "failed" on OMO 5.0.1 and as a completed deterministic fallback on OMO 5.1.
+		const compactionEnded = socket.wait((event) => event.type === "session.compaction" &&
+			["failed", "completed"].includes((event.data as { status?: string }).status ?? ""), socket.events.length);
 		socket.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text: "CONTINUITY_CONTINUE" } }));
-		await failed;
+		await compactionEnded;
 		await server.restart();
 		expect(server.mainSessionId).toBe(sessionId);
 		const after = await server.harness.omo.command<State>("extension_request", { sessionId, name: "zgw.contract.continuity_state" });

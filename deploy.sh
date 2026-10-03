@@ -14,6 +14,16 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
+source "$ROOT/host/omo-bridge/source-hash.sh"
+
+# deploy.sh 는 컨테이너만 바꿉니다. 브리지 코드(host/omo-bridge)는 브리지를 다시 띄워야 적용됩니다.
+bridge_notice() {
+	local running
+	running="$(cat "${ZGW_HOME:-$HOME/.zigmini-gateway}/run/bridge-source.sha256" 2>/dev/null || true)"
+	if [ "$running" != "$(bridge_source_hash "$ROOT")" ]; then
+		echo "  브리지 코드가 실행 중인 브리지와 다릅니다. 적용하려면 host/omo-bridge/restart.sh 를 실행하세요."
+	fi
+}
 IMAGE="zigmini-gateway:dev"
 PREVIOUS="zigmini-gateway:previous"
 DEPLOYED="${ZGW_HOME:-$HOME/.zigmini-gateway}/run/deployed-source.sha256"
@@ -46,6 +56,7 @@ echo "[2/4] 이미지 빌드"
 hash="$(source_hash)"
 if [ "$hash" = "$(cat "$DEPLOYED" 2>/dev/null)" ] && [ -n "$(docker compose ps -q gateway 2>/dev/null)" ] && healthy 3; then
 	echo "  변경 없음: 마지막으로 배포한 코드와 같고 컨테이너도 정상입니다."
+	bridge_notice
 	exit 0
 fi
 old_id="$(docker image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null || true)"
@@ -82,6 +93,7 @@ if healthy 60; then
 	mkdir -p "$(dirname "$DEPLOYED")"
 	echo "$hash" >"$DEPLOYED"
 	echo "  배포 완료: http://127.0.0.1:8700"
+	bridge_notice
 	exit 0
 fi
 echo "  새 컨테이너가 60초 안에 준비되지 않았습니다. 최근 로그:" >&2
