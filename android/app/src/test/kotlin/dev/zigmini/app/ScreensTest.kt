@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.runtime.getValue
@@ -998,24 +1000,63 @@ class ScreensTest {
     }
 
     @Test
-    fun theHeaderKeepsEveryControlOnOneLineAt390dp() {
+    fun theHeaderKeepsEveryControlOnOneRowAt390dp() = verifyOneRowHeader("chat-header-inbox")
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xxhdpi")
+    fun theHeaderKeepsEveryControlOnOneRowAt360dp() = verifyOneRowHeader("chat-header-360dp")
+
+    /** Galaxy Z Fold8 (redacted) cover screen, 1248 px wide, at an assumed xxhdpi density. */
+    @Test
+    @Config(qualifiers = "w416dp-h657dp-xxhdpi")
+    fun theHeaderKeepsEveryControlOnOneRowOnTheFoldCoverScreen() = verifyOneRowHeader("chat-header-416dp")
+
+    /** The voice toggle is a speaker / muted speaker icon named by its state, and every control shares one row. */
+    private fun verifyOneRowHeader(shot: String) {
         val opus = ModelChoice("anthropic-subscription", "claude-opus-5-5", "Claude Opus 5.5")
-        val state = UiState(
-            screen = Screen.Chat,
-            connection = GatewaySocket.State.OPEN,
-            chat = ChatState(omo = "ready"),
-            models = ModelInfo(current = opus, options = listOf(opus)),
-            inbox = inboxOf(counters = DecisionCounters(pending = 12, needsReview = 3, unresolved = 15, required = 15)),
-        )
-        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        var tts by mutableStateOf(false)
+        var connection by mutableStateOf(GatewaySocket.State.OPEN)
+        rule.setContent {
+            ZigTheme {
+                ZigApp(
+                    UiState(
+                        screen = Screen.Chat,
+                        connection = connection,
+                        chat = ChatState(omo = "ready"),
+                        ttsEnabled = tts,
+                        models = ModelInfo(current = opus, options = listOf(opus)),
+                        inbox = inboxOf(counters = DecisionCounters(pending = 12, needsReview = 3, unresolved = 15, required = 15)),
+                    ),
+                    AppActions(setTts = { tts = it }),
+                )
+            }
+        }
         rule.onNodeWithTag("inbox-badge", useUnmergedTree = true).assertTextEquals("15")
-        val bounds = listOf("inbox-open", "model-picker", "tts").map { rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() }
-        assertEquals("every header control is one line tall: $bounds", 1, bounds.map { it.height }.toSet().size)
+        rule.onNodeWithTag("inbox-open").assertContentDescriptionEquals("확인함, 확인 필요 15건")
+        rule.onNodeWithTag("tts").assertContentDescriptionEquals("음성 답변 꺼짐")
+        assertHeaderOnOneRow("작업 상태 확인 중")
+        shoot("$shot-tts-off")
+        rule.onNodeWithTag("tts").performClick()
+        rule.waitForIdle()
+        assertTrue(tts)
+        rule.onNodeWithTag("tts").assertContentDescriptionEquals("음성 답변 켜짐")
+        assertHeaderOnOneRow("작업 상태 확인 중")
+        shoot("$shot-tts-on")
+        connection = GatewaySocket.State.CLOSED
+        assertHeaderOnOneRow("게이트웨이 재연결 중")
+        shoot("$shot-reconnecting")
+    }
+
+    private fun assertHeaderOnOneRow(status: String) {
+        val width = rule.onRoot().getBoundsInRoot().right
+        val bounds = listOf("head-avatar", "inbox-open", "model-picker", "tts").map { rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() } +
+            rule.onNodeWithText(status).assertIsDisplayed().getBoundsInRoot()
+        assertTrue("every header control shares one row: $bounds", bounds.maxOf { it.top } < bounds.minOf { it.bottom })
+        assertTrue("every header control stays on screen ($width): $bounds", bounds.all { it.right <= width })
         for (i in bounds.indices) for (j in i + 1 until bounds.size) {
             val (a, b) = bounds[i] to bounds[j]
             assertTrue("header controls overlap: $a $b", a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)
         }
-        shoot("chat-header-inbox")
     }
 
     @OptIn(ExperimentalComposeUiApi::class, ExperimentalTestApi::class)
