@@ -6,6 +6,8 @@
 #   ./android/build.sh test-live   격리된 실제 OMO+게이트웨이를 띄워 Android HTTP/WS 연동 테스트
 #   ./android/build.sh screens     화면 렌더 테스트 → android/app/build/screenshots/*.png
 #   ./android/build.sh scan        Gradle·Maven 캐시(내려받은 라이브러리)를 ClamAV로 검사
+#   ./android/build.sh install <연결IP:포트> [<페어링IP:포트> <코드>]
+#                                  무선 디버깅으로 dist APK를 업데이트 설치 (앱 데이터 유지, 제거하지 않음)
 #
 # 빌드 도구 이미지가 없으면 먼저 ./android/toolchain/setup.sh 를 실행하세요.
 set -euo pipefail
@@ -108,8 +110,35 @@ scan)
 	docker image inspect zigmini-clamav >/dev/null 2>&1 || docker build -q -t zigmini-clamav -f "$HERE/toolchain/scan.Dockerfile" "$HERE/toolchain" >/dev/null
 	docker run --rm -v zigmini-android-gradle:/scan/gradle:ro -v zigmini-android-m2:/scan/m2:ro --entrypoint clamscan zigmini-clamav -r --infected /scan
 	;;
+install)
+	# adb 키는 맥의 ~/.android(redacted@redacted)를 씁니다. 폰의 '페어링된 기기'에는 이 키 이름이 보입니다.
+	# 빌드용 볼륨(zigmini-android-home)의 키는 컨테이너 호스트 이름으로 만들어져 쓰지 않습니다.
+	# adb 서버는 이 컨테이너 안에서만 살기 때문에 페어링·연결·설치를 한 번에 합니다.
+	[ $# -eq 2 ] || [ $# -eq 4 ] || { echo "사용법: $0 install <연결IP:포트> [<페어링IP:포트> <코드>]" >&2; exit 2; }
+	[ -f "$HOME/.android/adbkey" ] || { echo "$HOME/.android/adbkey 가 없습니다." >&2; exit 1; }
+	[ -f "$HERE/dist/zigmini-debug.apk" ] || { echo "android/dist/zigmini-debug.apk 가 없습니다. 먼저 $0 apk 를 실행하세요." >&2; exit 1; }
+	shasum -a 256 "$HERE/dist/zigmini-debug.apk"
+	docker run --rm --platform linux/amd64 \
+		-v "$HOME/.android":/root/.android \
+		-v "$HERE/dist":/apk:ro \
+		-e ADB_CONNECT="$2" -e ADB_PAIR="${3:-}" -e ADB_CODE="${4:-}" \
+		--entrypoint sh "$IMAGE" -c '
+			adb=/opt/android-sdk/platform-tools/adb
+			status=0
+			if [ -n "$ADB_PAIR" ]; then $adb pair "$ADB_PAIR" "$ADB_CODE" || status=1; fi
+			if [ $status -eq 0 ]; then $adb connect "$ADB_CONNECT"; fi
+			if [ $status -eq 0 ] && [ "$($adb -s "$ADB_CONNECT" get-state 2>/dev/null)" != device ]; then
+				echo "폰이 연결되지 않았습니다. 무선 디버깅 화면의 IP 주소 및 포트와 페어링 여부를 확인하세요." >&2
+				status=1
+			fi
+			if [ $status -eq 0 ]; then $adb -s "$ADB_CONNECT" install -r /apk/zigmini-debug.apk || status=1; fi
+			if [ $status -eq 0 ]; then $adb -s "$ADB_CONNECT" shell dumpsys package dev.zigmini.app | grep -E "versionName|versionCode"; fi
+			$adb kill-server >/dev/null 2>&1
+			exit $status
+		'
+	;;
 *)
-	echo "사용법: $0 [apk|test|test-live|screens|scan]" >&2
+	echo "사용법: $0 [apk|test|test-live|screens|scan|install]" >&2
 	exit 2
 	;;
 esac

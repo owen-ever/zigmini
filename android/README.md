@@ -38,7 +38,7 @@ Google의 aapt2가 x86_64 리눅스용만 있어서 빌드 컨테이너는 `linu
 
 ## 폰에 설치
 
-1. 최종 소스와 대응하는 `android/dist/zigmini-debug.apk`를 폰으로 옮깁니다. USB, 클라우드, 메신저 무엇이든 됩니다. `adb`가 있으면 `adb install -r android/dist/zigmini-debug.apk`로 설치해도 됩니다.
+1. 최종 소스와 대응하는 `android/dist/zigmini-debug.apk`를 폰으로 옮깁니다. USB, 클라우드, 메신저 무엇이든 됩니다. 폰의 무선 디버깅을 켰다면 `./android/build.sh install <연결IP:포트> [<페어링IP:포트> <코드>]`로 앱 데이터를 유지한 채 업데이트할 수 있습니다. 이 명령은 맥의 `~/.android` adb 키(`redacted@redacted`)를 쓰므로, 폰의 페어링된 기기 목록에는 항상 `redacted`으로 보입니다. 처음 한 번만 페어링 IP:포트와 코드를 함께 넘깁니다.
 2. 폰에서 APK를 열고, "출처를 알 수 없는 앱 설치"를 허용해 설치합니다.
 3. 앱을 열면 게이트웨이 주소가 `http://redacted75:8701`로 채워져 있습니다. 다르면 고친 뒤 **주소 저장 후 다시 확인**을 누릅니다.
 4. **등록 요청**을 누르고, 맥의 웹 지그(127.0.0.1:8700) 상단에 뜬 번호가 앱과 같은지 확인한 뒤 **승인**합니다.
