@@ -18,27 +18,55 @@ export interface WorkStatusRow {
 	readonly owner: string | null;
 	readonly updatedAt: string;
 	readonly when: string;
+	readonly finished: boolean;
+	readonly reported: number;
+}
+
+export interface ReportMark {
+	readonly key: string;
+	readonly reported: number;
+	/** The slot index, or null for a work that waits for a slot. */
+	readonly slot: number | null;
 }
 
 export interface WorkStatusView {
 	readonly mode: "unavailable" | "empty" | "list";
 	readonly publisher: WorkStatusRow | null;
-	readonly rows: readonly WorkStatusRow[];
-	readonly overflow: number;
+	readonly slots: readonly (WorkStatusRow | null)[];
+	readonly queued: number;
 	readonly running: number;
 	readonly done: number;
 	readonly caption: WorkStatusRow | null;
+	readonly reports?: readonly ReportMark[];
 }
 
-export interface GraphNode extends WorkStatusRow {
+interface SlotBox {
+	readonly index: number;
 	readonly x: number;
 	readonly y: number;
 	readonly w: number;
 	readonly h: number;
-	readonly label: string;
+}
+
+export interface EmptySlot extends SlotBox {
+	readonly empty: true;
+}
+
+export interface GraphNode extends WorkStatusRow, SlotBox {
+	readonly empty: false;
+	readonly lines: readonly string[];
 	readonly hue: string;
 	readonly anchor: { readonly x: number; readonly y: number };
+	readonly target: { readonly x: number; readonly y: number };
 	readonly link: string;
+}
+
+export interface Shot {
+	readonly key: string;
+	readonly path: string;
+	readonly target: { readonly x: number; readonly y: number };
+	readonly hue: string;
+	readonly delay: number;
 }
 
 export interface GraphLayout {
@@ -46,8 +74,11 @@ export interface GraphLayout {
 	readonly height: number;
 	readonly hub: { readonly x: number; readonly y: number; readonly r: number };
 	readonly publisher: { readonly x: number; readonly y: number; readonly w: number; readonly h: number };
+	readonly slots: readonly (GraphNode | EmptySlot)[];
 	readonly nodes: readonly GraphNode[];
+	readonly shots: readonly Shot[];
 	readonly feed: string;
+	readonly intake: string;
 }
 
 export interface WorkStatusParts {
@@ -56,10 +87,22 @@ export interface WorkStatusParts {
 	readonly caption: HTMLElement;
 	readonly more: HTMLElement;
 	readonly list: HTMLElement;
+	readonly tip?: HTMLElement;
+	readonly region?: HTMLElement;
+	readonly onDismiss?: (workId: string) => void;
 }
 
-export const MAX_VISIBLE: number;
-export const GRAPH: { readonly width: number; readonly height: number; readonly chipW: number; readonly chipH: number; readonly rowGap: number; readonly top: number };
+export const SLOT_COUNT: number;
+export const SHOT_PERIOD_S: number;
+export const SHOT_TRAVEL: number;
+export const REPORT_S: number;
+export const USER_MSG_S: number;
+export function signalUserMessage(parts: WorkStatusParts, motion: boolean): boolean;
+export function incomingReports(previous: ReadonlyMap<string, string>, view: WorkStatusView): { slots: number[]; offBoard: number };
+export const GRAPH: {
+	readonly width: number; readonly height: number; readonly chipW: number; readonly chipH: number; readonly rowGap: number; readonly top: number; readonly hubR: number;
+};
+export const CHILD_WAIT_LABEL: string;
 export const STATE_LABELS: Readonly<Record<SessionState | WorkState, string>>;
 export function parseWorkStatus(value: unknown): WorkStatusData | null;
 export function createWorkStatus(): WorkStatusState;
@@ -71,5 +114,6 @@ export function relativeTime(iso: string, now: number): string;
 export function workStatusView(status: WorkStatusState, conversationTitles: ReadonlyMap<string, string>, now: number): WorkStatusView;
 export function captionText(view: WorkStatusView): string;
 export function fitLabel(text: string, units: number): string;
+export function fitLines(text: string, units: number, maxLines: number): string[];
 export function graphLayout(view: WorkStatusView): GraphLayout;
 export function renderWorkStatus(parts: WorkStatusParts, view: WorkStatusView, previous: ReadonlyMap<string, string>, motion: boolean): Map<string, string>;

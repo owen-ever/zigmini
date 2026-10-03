@@ -19,12 +19,42 @@ export interface WorkStatusItem {
 	readonly state: SessionState | WorkState;
 	/** ISO time of the last change the gateway recorded. */
 	readonly updatedAt: string;
+	/**
+	 * Works only: the event seq of the latest report of this work that main published to the user (0 for none). An
+	 * increase is the moment Zig passed this work's message on, which clients draw as a signal from its card.
+	 */
+	readonly reported?: number;
+	/**
+	 * Works only, with state "waiting": "children" while the work sits between turns waiting on its sub-tasks. Clients
+	 * label it 하위 작업 대기; older clients still read a plain "waiting".
+	 */
+	readonly waitingFor?: "children";
 }
 
 export interface WorkStatusData {
 	/** Increases with every published change in this gateway process; a restarted process starts again. */
 	readonly rev: number;
 	readonly items: readonly WorkStatusItem[];
+	/** The [WORK_SLOTS] work cards beside the fixed main card, by position; null is an empty slot. */
+	readonly slots: readonly (WorkStatusItem | null)[];
+	/** Started works waiting for a free slot. */
+	readonly queued: number;
+}
+
+/** Work cards shown beside the main card. A work keeps its slot until the user clears it after it has finished. */
+export const WORK_SLOTS = 6;
+const SLOTS_SETTING = "workStatus.slots";
+
+/** Which work occupies each slot and which started works wait for one, in start order. Persisted in settings. */
+export interface SlotState {
+	readonly slots: readonly (string | null)[];
+	readonly queue: readonly string[];
+}
+
+export class WorkSlotError extends Error {
+	constructor(readonly code: "not_in_slot" | "not_finished") {
+		super(code);
+	}
 }
 
 /** Finished works stay listed so a just-completed result is visible; older ones fall off. */
@@ -50,7 +80,38 @@ function sessionState(activity: ConversationActivity): SessionState {
 	return activity.main ? "running" : "idle";
 }
 
-export function projectWorkStatus(store: Store, activity: ActivitySource): WorkStatusItem[] {
+/**
+ * How long a run inside a sub-task wait still counts as that wait. A work waiting on its sub-tasks flips between
+ * running (a sub-task result wakes it) and unknown/runtime_not_running (its turn ends again); runs shorter than this
+ * stay one "하위 작업 대기" on the board instead of flickering.
+ */
+export const CHILD_WAIT_HOLD_MS = 30_000;
+
+interface Projection {
+	readonly reports: ReadonlyMap<string, number>;
+	readonly now: number;
+	/** The earliest time a held sub-task wait ends and the board must be recomputed. */
+	holdUntil: number;
+}
+
+function projection(store: Store): Projection {
+	return { reports: store.publishedReportSeqs(), now: Date.now(), holdUntil: Number.POSITIVE_INFINITY };
+}
+
+function childWait(store: Store, work: WorkItem, p: Projection): boolean {
+	if (work.status === "unknown") return work.statusReason === "runtime_not_running";
+	if (work.status !== "running") return false;
+	const last = store.listWorkUpdates(work.id).at(-1);
+	const details = last?.kind === "observation" && typeof last.details === "object" && last.details !== null
+		? last.details as Record<string, unknown> : null;
+	if (details?.previousReason !== "runtime_not_running") return false;
+	const until = Date.parse(work.updatedAt) + CHILD_WAIT_HOLD_MS;
+	if (!(until > p.now)) return false;
+	p.holdUntil = Math.min(p.holdUntil, until);
+	return true;
+}
+
+export function projectWorkStatus(store: Store, activity: ActivitySource, p: Projection = projection(store)): WorkStatusItem[] {
 	const items: WorkStatusItem[] = [];
 	const finished: WorkItem[] = [];
 	for (const conv of store.listConversations()) {
@@ -64,16 +125,63 @@ export function projectWorkStatus(store: Store, activity: ActivitySource): WorkS
 		});
 		for (const work of store.listWorks(conv.id)) {
 			if (FINISHED.has(work.status)) finished.push(work);
-			else items.push(toItem(work));
+			else items.push(toItem(store, work, p));
 		}
 	}
 	finished.sort(newestFirst);
-	for (const work of finished.slice(0, RECENT_FINISHED_WORKS)) items.push(toItem(work));
+	for (const work of finished.slice(0, RECENT_FINISHED_WORKS)) items.push(toItem(store, work, p));
 	return items.sort((a, b) => RANK[a.state] - RANK[b.state] || newestFirst(a, b) || (a.kind === b.kind ? 0 : a.kind === "session" ? -1 : 1));
 }
 
-function toItem(work: WorkItem): WorkStatusItem {
-	return { kind: "work", id: work.id, conv: work.ownerConv, title: work.title, state: workState(work.status), updatedAt: work.updatedAt };
+function allWorks(store: Store): WorkItem[] {
+	return store.listConversations().flatMap((conv) => store.listWorks(conv.id));
+}
+
+/**
+ * The next slot state: occupants that still exist keep their slots; works that are running, waiting or asking and have
+ * no slot yet join the queue in start order; empty slots take queued works from the front, lowest slot first. A finished
+ * work never joins the queue, so a cleared work stays cleared unless it becomes unfinished again.
+ */
+export function assignSlots(previous: SlotState, works: readonly WorkItem[]): SlotState {
+	const known = new Set(works.map((work) => work.id));
+	const slots = Array.from({ length: WORK_SLOTS }, (_, i) => {
+		const id = previous.slots[i] ?? null;
+		return id !== null && known.has(id) ? id : null;
+	});
+	const placed = new Set(slots);
+	const queue = previous.queue.filter((id) => known.has(id) && !placed.has(id));
+	const waiting = new Set(queue);
+	for (const work of [...works].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))) {
+		if (!FINISHED.has(work.status) && !placed.has(work.id) && !waiting.has(work.id)) queue.push(work.id);
+	}
+	for (let i = 0; i < WORK_SLOTS && queue.length > 0; i++) if (slots[i] === null) slots[i] = queue.shift() ?? null;
+	return { slots, queue };
+}
+
+function readSlots(store: Store): SlotState {
+	try {
+		const value = JSON.parse(store.getSetting(SLOTS_SETTING) ?? "null") as unknown;
+		if (typeof value === "object" && value !== null) {
+			const { slots, queue } = value as Record<string, unknown>;
+			if (Array.isArray(slots) && Array.isArray(queue)) {
+				return {
+					slots: slots.map((id) => (typeof id === "string" ? id : null)),
+					queue: queue.filter((id): id is string => typeof id === "string"),
+				};
+			}
+		}
+	} catch {
+		// An unreadable value starts again from empty slots.
+	}
+	return { slots: [], queue: [] };
+}
+
+function toItem(store: Store, work: WorkItem, p: Projection): WorkStatusItem {
+	const base = { kind: "work" as const, id: work.id, conv: work.ownerConv, title: work.title, reported: p.reports.get(work.id) ?? 0 };
+	if (!childWait(store, work, p)) return { ...base, state: workState(work.status), updatedAt: work.updatedAt };
+	// The wait's flips are not changes the user should see: its time is the work's last report (or its start).
+	const lastReport = store.listWorkUpdates(work.id).filter((update) => update.kind !== "observation").at(-1);
+	return { ...base, state: "waiting", updatedAt: lastReport?.receivedAt ?? work.createdAt, waitingFor: "children" };
 }
 
 function newestFirst(a: { updatedAt: string }, b: { updatedAt: string }): number {
@@ -87,9 +195,10 @@ function newestFirst(a: { updatedAt: string }, b: { updatedAt: string }): number
  */
 export class WorkStatusFeed {
 	private rev = 0;
-	private last: WorkStatusData = { rev: 0, items: [] };
+	private last: WorkStatusData = { rev: 0, items: [], slots: Array(WORK_SLOTS).fill(null), queued: 0 };
 	private lastKey: string | null = null;
 	private scheduled = false;
+	private holdTimer: ReturnType<typeof setTimeout> | null = null;
 
 	constructor(
 		private readonly store: Store,
@@ -99,13 +208,57 @@ export class WorkStatusFeed {
 
 	/** The current projection, publishing it first when it differs from the last one. */
 	refresh(): WorkStatusData {
-		const items = projectWorkStatus(this.store, this.activity);
-		const key = JSON.stringify(items);
+		const p = projection(this.store);
+		const items = projectWorkStatus(this.store, this.activity, p);
+		const works = allWorks(this.store);
+		const state = this.saveSlots(assignSlots(readSlots(this.store), works));
+		const byId = new Map(works.map((work) => [work.id, work]));
+		const slots = state.slots.map((id) => {
+			const work = id === null ? undefined : byId.get(id);
+			return work ? toItem(this.store, work, p) : null;
+		});
+		const data = { items, slots, queued: state.queue.length };
+		this.recheckAt(p.holdUntil, p.now);
+		const key = JSON.stringify(data);
 		if (key === this.lastKey) return this.last;
 		this.lastKey = key;
-		this.last = { rev: ++this.rev, items };
+		this.last = { rev: ++this.rev, ...data };
 		this.publish(this.last);
 		return this.last;
+	}
+
+	/**
+	 * The user cleared the finished work [workId] from its slot: the slot empties and takes the next queued work, if any.
+	 * Running, waiting and asking works keep their slots.
+	 */
+	dismiss(workId: string): WorkStatusData {
+		const state = assignSlots(readSlots(this.store), allWorks(this.store));
+		const index = state.slots.indexOf(workId);
+		if (index < 0) throw new WorkSlotError("not_in_slot");
+		const work = this.store.getWork(workId);
+		if (!work || !FINISHED.has(work.status)) throw new WorkSlotError("not_finished");
+		const slots = [...state.slots];
+		slots[index] = null;
+		this.saveSlots({ slots, queue: state.queue });
+		return this.refresh();
+	}
+
+	/** A held sub-task wait ends by time alone, with no event to trigger a refresh; one timer covers the earliest end. */
+	private recheckAt(until: number, now: number): void {
+		if (this.holdTimer) clearTimeout(this.holdTimer);
+		this.holdTimer = null;
+		if (!Number.isFinite(until)) return;
+		this.holdTimer = setTimeout(() => {
+			this.holdTimer = null;
+			this.schedule();
+		}, Math.max(0, until - now) + 50);
+		this.holdTimer.unref?.();
+	}
+
+	private saveSlots(state: SlotState): SlotState {
+		const value = JSON.stringify(state);
+		if (value !== this.store.getSetting(SLOTS_SETTING)) this.store.setSetting(SLOTS_SETTING, value);
+		return state;
 	}
 
 	schedule(): void {
