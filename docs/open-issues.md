@@ -17,7 +17,7 @@
 - `anthropic-subscription` 모델은 Claude Agent SDK의 상주 세션으로 돕니다. senpi는 이 경로에서 자동 압축을 하지 않습니다(`core/extensions/builtin/compaction/lane-policy.js`, 거부 사유 `external-owner`).
 - SDK는 자기 상주 세션 안에서만 압축하고, 그 경계가 senpi 기록으로 넘어오지 않는 경우가 있습니다(10/03 main에는 `claude-sdk-oauth-compact` 기록 0개).
 - 그래서 senpi 쪽 main 기록은 계속 커집니다(10/03 당시 세션 파일 35MB).
-- OMO가 재시작되면 SDK 상주 세션이 사라집니다. senpi가 쌓인 기록 전체를 요청 하나로 묶어 보내고(`~/.omo/agent/logs/session.log`의 `claude_sdk_oauth_session_continuity kind=flatten`), 이 요청이 한도를 넘습니다.
+- OMO가 재시작되거나 세션이 30분 동안 쉬면 SDK 상주 세션이 사라집니다(senpi `docs/providers.md`: "Idle sessions retire after 30 minutes", "After a senpi process restart the lane always starts fresh"). 그러면 senpi가 쌓인 기록 전체를 요청 하나로 묶어 보내고(`~/.omo/agent/logs/session.log`의 `claude_sdk_oauth_session_continuity kind=flatten`), 이 요청이 한도를 넘습니다. 재시작뿐 아니라 긴 유휴 뒤에도 생길 수 있습니다.
 - overflow 복구용 자동 압축도 `external-owner`로 거부돼 빠져나올 수 없습니다(`~/.omo/agent/logs/compaction.log`).
 
 ### 함께 확인된 문제
@@ -32,7 +32,32 @@
 2. main 세션에 RPC `compact`를 보냅니다. 수동 압축은 어느 모델 경로에서든 senpi가 직접 합니다. 10/03에는 91초 걸렸고 551,692 토큰이 20,922 토큰으로 줄었습니다.
 3. 원래 쓰려던 모델(`gpt-6-astra`)로 바꾸고 `GET /api/model`로 확인합니다.
 
-### omo 최신판(5.1.10, senpi 2026.10.1-3)의 처리 방식
+### 권장 해결: 압축 설정 `compaction.model` 지정
+
+OMO의 "자동 압축" 스위치는 두 개입니다.
+
+| 스위치 | 대상 | Claude(`anthropic-subscription`)에서 |
+| --- | --- | --- |
+| senpi `compaction.enabled`(세션 상태의 `autoCompactionEnabled`) | senpi가 가진 대화 기록(세션 파일) | 켜져 있어도 동작하지 않음(`external-owner`) |
+| Claude Code `autoCompactEnabled: true`(senpi가 SDK를 띄울 때 항상 켬) | Claude Code 상주 세션의 대화 | 동작하지만 senpi 기록은 줄지 않음 |
+
+`compaction.model`을 지정하면 Claude 경로에서도 첫 번째 스위치가 다시 동작합니다. senpi가 지정한 모델로 자기 기록을 요약해 평소에도 작게 유지하므로, 재시작이나 30분 유휴 뒤 flatten이 일어나도 넘치지 않습니다(`lane-policy.js`의 `getCompactionSettings().model` 분기). 게이트웨이 코드를 바꿀 필요가 없습니다.
+
+- **설정 위치와 형식:** OMO agent 디렉터리의 `settings.json`에 `"compaction": { "model": "<provider>/<modelId>" }`를 넣습니다. 형식이 틀리거나 모델을 찾지 못하면 세션 모델로 요약합니다(`AgentSession._resolveCompactionModel`).
+- **공식 문서 상황(senpi 2026.10.2 기준):** `docs/settings.md`의 압축 설정 표에는 `compaction.model`이 없습니다. CHANGELOG("Re-enable senpi compaction on Claude SDK OAuth lanes when `compaction.model` is configured … falling back safely to the session model")와 코드 주석("compact on a cheaper/different model")에만 있고, 권장 모델은 적혀 있지 않습니다.
+- **요약 모델 고르는 기준(우리 판단):** 요약할 기록을 한 번에 담을 수 있도록 컨텍스트가 커야 하고, 인증이 되어 있어야 합니다. 2026-10-03 사용자 결정으로 `chatgpt-subscription/gpt-6-luna`(컨텍스트 92만)를 씁니다. 요약 시간 제한(`compaction.summarizationMaxDurationMs`)의 기본값은 입력 크기에 따라 늘어납니다.
+- **요약 모델이 적용되는 범위(5.1.12 확인):** `compaction.model`은 기본 압축 경로의 요약 호출에만 쓰입니다(`agent-session.js`의 `_resolveCompactionModel`). OMO 내장 압축 확장이 요약을 먼저 만들면(유휴·선행 요약, `compaction/speculative.js`의 `context.model`) 세션 모델로 요약하고, `threshold`·`overflow` 압축도 그 결과를 먼저 쓸 수 있습니다. 2026-10-03 격리 시험에서 루나를 설정했는데도 확장 경로가 세션 모델(Sonnet)로 요약한 것을 호출 스택으로 확인했습니다. 따라서 이 설정의 핵심 효과는 "Claude 경로에서 senpi 자동 압축을 다시 켜는 것"이고, 루나가 직접 요약하는 것은 기본 경로뿐입니다. 확장 경로에는 Claude 장애·한도에서 분리되는 효과가 없습니다.
+- **줄어드는 것:** 원본 세션 파일이 아니라 다음 요청에 쓰이는 유효 문맥입니다. 세션 파일은 append-only라 압축 뒤에도 그대로 남습니다.
+- **대가:** senpi가 압축하면 Claude 상주 세션을 새로 시작하므로 그 턴은 프롬프트 캐시 이점을 잃습니다.
+- **적용 범위:** 게이트웨이 OMO의 agent 디렉터리가 `~/.omo/agent`(사용자 CLI와 공유)라서 사용자 CLI에도 같이 적용됩니다. CLI도 Claude를 쓰면 같은 문제가 생길 수 있어 함께 해결됩니다.
+- **적용 시점:** 공유 설정 파일을 바꾸므로 OMO 5.1.12 교체 뒤 후속으로 적용합니다(격리 환경에서는 Claude 인증이 거절돼 검증하지 못함).
+- **검증 기준:** "루나 호출 여부"가 아니라 아래를 모두 확인합니다. 압축 경로(확장 / 기본 / Claude SDK 자체)는 트리거 이름이 아니라 실제 호출 경로와 모델로 구분해 기록합니다.
+  1. Claude 세션에서 자동 요약이 성공합니다. `compaction.log`의 `accepted`만으로는 부족합니다. 결정적 축소(deterministic fallback)도 `accepted`로 기록되기 때문입니다.
+  2. 다음 요청의 유효 문맥이 줄어듭니다.
+  3. OMO 재시작과 30분 유휴 뒤에도 다음 요청이 한도 안에 들어갑니다.
+- **루나 실패 시 Sonnet 재시도(후속):** 확장 경로는 이미 세션 모델로 요약하므로, 이 재시도는 기본 경로에서 실제로 필요하다고 확인될 때로 범위를 줄입니다. 결정적 축소가 끝난 뒤 다시 압축하면 원문을 다시 요약한다는 보장이 없으므로, 재시도는 원문을 유지한 상태에서 해야 합니다.
+
+### omo 최신판(5.1.10~5.1.12)의 처리 방식
 
 omo 최신판은 이 문제를 아래와 같이 다룹니다(`anthropic-subscription/cold-seed-budget.js`, `compaction/lane-policy.js`). 운영 런타임(5.0.1-task7)에는 없습니다.
 
@@ -41,9 +66,11 @@ omo 최신판은 이 문제를 아래와 같이 다룹니다(`anthropic-subscrip
 3. **복구 압축은 senpi가 맡음:** 마지막 압축 이후 마지막 응답이 이 표시를 달고 있으면, SDK 경로에서도 overflow 복구 압축을 senpi가 직접 하고 다시 보냅니다. 평소 상주 세션의 자동 압축은 여전히 SDK가 맡습니다.
 4. **수동 압축:** 어느 경로에서든 senpi가 직접 합니다. 5.0.1도 같습니다.
 
-코드로만 확인했고 실제 SDK로 시험하지는 않았습니다. 5.1.10을 운영에 쓰려면 task7과 shared-auth 변경을 옮겨야 합니다(검수 보고서: dev 기준 worktree의 `.omo/evidence/omo-5.1.10-check/REPORT.md`).
+5.1.12(senpi 2026.10.2)도 이 두 파일이 5.1.10과 똑같습니다. 다만 이것은 넘친 뒤에 복구하는 것이고, 평소에 senpi 기록을 줄이지는 않습니다. 코드로만 확인했고 실제 SDK로 시험하지는 않았습니다. 최신판을 운영에 쓰려면 task7과 shared-auth 변경을 옮겨야 합니다(검수 보고서: dev 기준 worktree의 `.omo/evidence/omo-5.1.10-check/REPORT.md`).
 
-### 게이트웨이에서 같은 효과를 내는 방법
+### 게이트웨이에서 같은 효과를 내는 방법(보조)
+
+`compaction.model`을 지정하면 아래 "미리 줄이기"는 OMO가 자체로 합니다. 설정을 쓸 수 없을 때만 게이트웨이 쪽에 둡니다.
 
 omo가 쓰는 원리는 두 가지입니다. 하나는 "flatten이 넘치면 senpi가 압축한다", 다른 하나는 "수동 압축은 언제나 senpi가 한다"입니다. 게이트웨이는 RPC `compact`(수동 압축)와 `get_state`의 `contextUsage`만으로 지금 런타임에서도 같은 효과를 낼 수 있습니다.
 
@@ -54,7 +81,7 @@ omo가 쓰는 원리는 두 가지입니다. 하나는 "flatten이 넘치면 sen
 
 ### 해결 후보 (결정 필요)
 
-- **senpi 압축 설정에 `model` 지정:** `lane-policy.js`가 공식으로 열어 둔 방법입니다. 지정하면 SDK 경로에서도 senpi가 직접 압축합니다. 게이트웨이 OMO의 agent 디렉터리가 지금 `~/.omo/agent`(사용자 CLI와 공유)라서, 게이트웨이 전용 agent 디렉터리를 쓰거나 CLI 영향까지 감안해 정해야 합니다.
+- **(권장) senpi 압축 설정에 `model` 지정:** 위 "권장 해결"입니다. 요약 모델(후보 `chatgpt-subscription/gpt-6-luna`)과 적용 시점만 정하면 됩니다.
 - **`anthropic-subscription` `resumeMode: "off"`:** senpi가 매 요청을 직접 만들고 압축도 senpi가 맡습니다. SDK 상주 세션의 캐시 이점은 잃습니다.
 - **게이트웨이 쪽 보호 장치:** 위 "게이트웨이에서 같은 효과를 내는 방법"입니다. 런타임을 바꾸지 않고 바로 할 수 있습니다.
 - **omo 5.1.10 이상 도입:** 넘친 뒤 복구를 senpi가 자체로 합니다. task7·shared-auth 이식이 먼저 필요합니다.

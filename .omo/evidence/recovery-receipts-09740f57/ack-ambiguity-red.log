@@ -1,0 +1,109 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/recovery-receipt.test.ts:
+126 | 	const h = await connect((ws, command) =>
+127 | 		ws.send(JSON.stringify({ ...response(command, openData), ...patch })));
+128 | 	try {
+129 | 		const terminal = h.next(record => record.event === "open_session" && record.outcome !== "requested");
+130 | 		expect(await h.client.command("open_session", { sessionPath: SESSION_PATH })).toEqual(openData);
+131 | 		expect(await terminal).toMatchObject({ outcome: "invalid" });
+                               ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "outcome": "invalid",
++   "at": 1791017722285,
++   "bridgeEpoch": "bridge-one",
++   "connectionGeneration": 1,
++   "event": "open_session",
++   "failureSha256": null,
++   "gatewayId": "39325c99-2577-48df-845f-d1884af34192",
++   "nativeGeneration": 7,
++   "nativeInstanceId": "native-one",
++   "open": {
++     "attached": true,
++     "requestedDurableId": null,
++     "requestedPathSha256": "05f2af15897ac527c1e6fcb5ef1fb8d98765bd5d98da2ba9b0cabe41621c67fc",
++     "returnedDurableId": "223e4567-e89b-42d3-a456-426614174000",
++     "returnedPathSha256": "05f2af15897ac527c1e6fcb5ef1fb8d98765bd5d98da2ba9b0cabe41621c67fc",
++     "returnedRoutingId": "routing-main",
++   },
++   "outcome": "acknowledged",
++   "pid": 52157,
++   "reason": null,
++   "requestId": "g1b20d880-57d6-4904-85c1-0c906901e853:4",
++   "requester": {
++     "state": "identified",
++     "uuidSha256": "320159ebe3219112484baaa0aa1164dd93b25e98f4a1c7bee7fd602bc2a614c0",
++   },
++   "seq": 3,
++   "transport": {
++     "previousFailure": {
++       "sha256": null,
++       "state": "null",
++     },
++   },
++   "v": 1,
+  }
+
+- Expected  - 1
++ Received  + 32
+
+      at <anonymous> (/Users/janos/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/unit/recovery-receipt.test.ts:131:26)
+(fail) ambiguous ACK with missing command cannot become accepted evidence [2.49ms]
+126 | 	const h = await connect((ws, command) =>
+127 | 		ws.send(JSON.stringify({ ...response(command, openData), ...patch })));
+128 | 	try {
+129 | 		const terminal = h.next(record => record.event === "open_session" && record.outcome !== "requested");
+130 | 		expect(await h.client.command("open_session", { sessionPath: SESSION_PATH })).toEqual(openData);
+131 | 		expect(await terminal).toMatchObject({ outcome: "invalid" });
+                               ^
+error: expect(received).toMatchObject(expected)
+
+  {
+-   "outcome": "invalid",
++   "at": 1791017722286,
++   "bridgeEpoch": "bridge-one",
++   "connectionGeneration": 1,
++   "event": "open_session",
++   "failureSha256": null,
++   "gatewayId": "a95a888f-8465-4a32-b2aa-8ce6f13f9a72",
++   "nativeGeneration": 7,
++   "nativeInstanceId": "native-one",
++   "open": {
++     "attached": true,
++     "requestedDurableId": null,
++     "requestedPathSha256": "05f2af15897ac527c1e6fcb5ef1fb8d98765bd5d98da2ba9b0cabe41621c67fc",
++     "returnedDurableId": "223e4567-e89b-42d3-a456-426614174000",
++     "returnedPathSha256": "05f2af15897ac527c1e6fcb5ef1fb8d98765bd5d98da2ba9b0cabe41621c67fc",
++     "returnedRoutingId": "routing-main",
++   },
++   "outcome": "acknowledged",
++   "pid": 52157,
++   "reason": null,
++   "requestId": "gbc66e636-d475-4379-bf92-93769e9c6174:4",
++   "requester": {
++     "state": "identified",
++     "uuidSha256": "320159ebe3219112484baaa0aa1164dd93b25e98f4a1c7bee7fd602bc2a614c0",
++   },
++   "seq": 3,
++   "transport": {
++     "previousFailure": {
++       "sha256": null,
++       "state": "null",
++     },
++   },
++   "v": 1,
+  }
+
+- Expected  - 1
++ Received  + 32
+
+      at <anonymous> (/Users/janos/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/unit/recovery-receipt.test.ts:131:26)
+(fail) ambiguous ACK with non-boolean success cannot become accepted evidence [1.02ms]
+
+ 0 pass
+ 9 filtered out
+ 2 fail
+ 4 expect() calls
+Ran 2 tests across 1 file. [12.00ms]

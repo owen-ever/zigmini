@@ -1,0 +1,33 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/native-lifecycle.test.ts:
+53 | 		client.start();
+54 | 		await within(ready.promise, "fixture handshake", 2_000);
+55 | 		await client.command("barrier");
+56 | 		await within(dispatched.promise, "native dispatch", 2_000);
+57 | 		expect(delivered).toEqual(frames);
+58 | 		expect(countsAtDispatch).toEqual([3, 4, 4, 5]);
+                                ^
+error: expect(received).toEqual(expected)
+
+  [
+-   3,
+-   4,
+-   4,
+-   5,
++   0,
++   0,
++   0,
++   0,
+  ]
+
+- Expected  - 4
++ Received  + 4
+
+      at <anonymous> (/Users/janos/Developer/zigmini-gateway-wt/parking-log-e0a3011b/test/unit/native-lifecycle.test.ts:58:28)
+(fail) native parking is recorded before dispatch without extra RPC or payload leakage [2.38ms]
+
+ 0 pass
+ 1 fail
+ 2 expect() calls
+Ran 1 test across 1 file. [13.00ms]

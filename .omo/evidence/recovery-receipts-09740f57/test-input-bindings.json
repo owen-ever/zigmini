@@ -1,0 +1,43 @@
+{
+  "files": [
+    {
+      "path": ".omo/evidence/recovery-receipts-09740f57/ownership.test.ts",
+      "sha256": "6a8e8237914b3a4d3542b2ad9e6bece5ee0d6afc3d79742e8dffe6d1b0cb8155"
+    },
+    {
+      "path": ".omo/evidence/recovery-receipts-09740f57/stage-one-compare.test.ts",
+      "sha256": "de8e2264779e9644b0117509fcbf8397cb2e66291316827b0593b8ba361cc60a"
+    },
+    {
+      "path": "host/omo-check/observe-parking.ts",
+      "sha256": "9cfeddeba2e9c5cf8ced9ae12613998a7f592afef09d6623441ea8af0aef14df"
+    },
+    {
+      "path": "test/runtime/parking-log/log-stream.ts",
+      "sha256": "43e5e9a94f92d04a92a52677561c2ac09719298e32012c23ef8c167cacea33e5"
+    },
+    {
+      "path": "test/contract/harness.ts",
+      "sha256": "89b41ff392b42dd5b14c23d53e809149b6cfbd03e763ee437d91df7360092e8c"
+    },
+    {
+      "path": "test/fixtures/owned-processes.py",
+      "sha256": "6a5933f05c57061f793048d5526b7b5dc0ce11b1e5d72999ee46b3d19d0ac082"
+    },
+    {
+      "path": "test/fixtures/fake-model.ts",
+      "sha256": "e2e021cb02b12a78aa8cebadcbf1d721425fc3229010851c579b3a18a862f8d8"
+    },
+    {
+      "path": "test/runtime/parking-log/shared-auth-fixture",
+      "sha256": "65ed301d9b0fa726d8e969aea814a27728678c754ec0545abe49999201d79278"
+    }
+  ],
+  "previousComparator": {
+    "source": "/Users/janos/Developer/zigmini-gateway-wt/omo-5112-rollout-09740f57/.omo/evidence/omo-5112-rollout-09740f57/stage-one-compare.ts",
+    "sha256": "a6c6405da98f05fa8c4866bdf23f3527789ed16f3ed6b2d3f19b9d7761ef010c",
+    "approvedCommit": "a425319b456dd02137990294cbaab370269d0d7d"
+  },
+  "baselineWorktree": "/Users/janos/Developer/zigmini-gateway-wt/gateway-recovery-baseline-09740f57",
+  "runtimeEvidence": "/Users/janos/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/.omo/evidence/recovery-receipts-09740f57/runs/green4"
+}

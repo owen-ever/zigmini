@@ -1,0 +1,36 @@
+{
+  "commandSeq": 34,
+  "workId": "09740f57-a15c-4957-af8a-d1fd613383ee",
+  "checkedAt": "2026-10-03T08:40:16Z",
+  "status": "returned_to_main_for_temporary_app_transfer",
+  "intendedBorrower": "320ae4df",
+  "activationAuthority": "MAIN, not this receipt",
+  "resources": {
+    "dockerOwnerLabel": "zgw.owner=09740f57",
+    "containersAllStates": [],
+    "networks": [],
+    "images": [],
+    "runningOwnedDockerOrAndroidBuild": [],
+    "scheduledOwnedDockerOrAndroidBuild": [],
+    "preparedGatewayJob": "com.zigmini.gateway-deploy-09740f57-stage1-20261003a",
+    "launchctlQueryExit": 113,
+    "launchctlResult": "Could not find service in gui:501",
+    "inspectionTerminal": "bash_108",
+    "inspectionExit": 0
+  },
+  "foreignResourcesPreserved": {
+    "dockerDesktopParentPid": 82311,
+    "dockerDesktopCliPid": 46683,
+    "action": "No Docker Desktop, foreign containers, caches or processes were changed"
+  },
+  "remainingOwnedActivity": {
+    "receiptWorker": "st_01a100e6",
+    "scope": "Local receipt source and non-Docker unit tests only",
+    "parentScope": "Source bootstrap, synthetic non-Docker native fixture and supplemental acceptance",
+    "lockedDependencyInstall": "Completed, exit 0",
+    "productionJobsArmed": false
+  },
+  "cleanup": "No owned build resource required stopping or removal; none was running or scheduled",
+  "futureDockerRule": "No Docker/build reservation use until MAIN explicitly returns the lease",
+  "publicationRule": "Gateway feature remains isolated from app B. Publish receipt source/tree through MAIN before app combined-source QA. No main deployment or native/settings change is authorized."
+}
