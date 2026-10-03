@@ -86,7 +86,11 @@ import dev.zigmini.core.toJson
 import android.os.Looper
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.material3.Typography
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.isEnabled
@@ -1540,6 +1544,12 @@ class ScreensTest {
 
     private fun inCard(actionId: String) = hasAnyAncestor(hasTestTag("action-$actionId"))
 
+    private fun textLayout(node: SemanticsNodeInteraction): TextLayoutResult {
+        val layouts = mutableListOf<TextLayoutResult>()
+        checkNotNull(node.fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action).invoke(layouts)
+        return layouts.single()
+    }
+
     private val q1 = """[{"id":"q1","header":"방식","question":"로그인 유지 방식을 어느 쪽으로 바꿀까요?","multiSelect":false,
         "options":[{"label":"A","description":"A안: 세션 유지 방식을 그대로 둡니다"},{"label":"B","description":"B안: 토큰 갱신으로 바꿉니다"}]}]"""
     private val loginWork = DecisionWork("w1", "로그인 화면 리팩터링", "waiting_input")
@@ -1944,6 +1954,12 @@ class ScreensTest {
         // q2 is required too: the send stays inert and says why
         chatNode(hasTestTag("decision-submit") and inTwo).assertIsNotEnabled().performClick()
         chatNode(hasTestTag("decision-hint") and inTwo).assertIsDisplayed()
+        // decision prose keeps the inherited body style (tracking, line height) while breaking lines by paragraph
+        val hintStyle = textLayout(chatNode(hasTestTag("decision-hint") and inTwo)).layoutInput.style
+        val body = Typography().bodyLarge
+        assertEquals(body.letterSpacing, hintStyle.letterSpacing)
+        assertEquals(body.lineHeight, hintStyle.lineHeight)
+        assertEquals(LineBreak.Paragraph, hintStyle.lineBreak)
         assertTrue(live.requests.isEmpty())
         chatNode(hasText("단위") and hasClickAction() and inTwo).performClick()
         chatNode(hasText("통합") and hasClickAction() and inTwo).performClick()
