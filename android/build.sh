@@ -113,17 +113,21 @@ scan)
 install)
 	# adb 키는 맥의 ~/.android(janos@agent-home)를 씁니다. 폰의 '페어링된 기기'에는 이 키 이름이 보입니다.
 	# 빌드용 볼륨(zigmini-android-home)의 키는 컨테이너 호스트 이름으로 만들어져 쓰지 않습니다.
+	# adb는 폰에 보낼 이름을 adbkey.pub가 아니라 실행 환경의 LOGNAME@호스트 이름으로 만듭니다.
+	# 그래서 컨테이너에 맥의 사용자 이름과 호스트 이름을 줍니다(없으면 '@컨테이너ID'로 보입니다).
 	# adb 서버는 이 컨테이너 안에서만 살기 때문에 페어링·연결·설치를 한 번에 합니다.
 	[ $# -eq 2 ] || [ $# -eq 4 ] || { echo "사용법: $0 install <연결IP:포트> [<페어링IP:포트> <코드>]" >&2; exit 2; }
 	[ -f "$HOME/.android/adbkey" ] || { echo "$HOME/.android/adbkey 가 없습니다." >&2; exit 1; }
 	[ -f "$HERE/dist/zigmini-debug.apk" ] || { echo "android/dist/zigmini-debug.apk 가 없습니다. 먼저 $0 apk 를 실행하세요." >&2; exit 1; }
 	shasum -a 256 "$HERE/dist/zigmini-debug.apk"
 	docker run --rm --platform linux/amd64 \
+		--hostname "$(hostname -s)" -e LOGNAME="$(id -un)" -e USER="$(id -un)" \
 		-v "$HOME/.android":/root/.android \
 		-v "$HERE/dist":/apk:ro \
 		-e ADB_CONNECT="$2" -e ADB_PAIR="${3:-}" -e ADB_CODE="${4:-}" \
 		--entrypoint sh "$IMAGE" -c '
 			adb=/opt/android-sdk/platform-tools/adb
+			echo "폰에 보일 adb 키 이름: $($adb pubkey /root/.android/adbkey | awk "{print \$2}")"
 			status=0
 			if [ -n "$ADB_PAIR" ]; then $adb pair "$ADB_PAIR" "$ADB_CODE" || status=1; fi
 			if [ $status -eq 0 ]; then $adb connect "$ADB_CONNECT"; fi
