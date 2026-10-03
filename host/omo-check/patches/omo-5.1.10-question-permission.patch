@@ -1,0 +1,19 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/internal-tools.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/internal-tools.js
+@@ -2,9 +2,6 @@
+ export const INTERNAL_PERMISSION_TOOLS = new Set([
+     "todo",
+     "tool_search",
+-    "ask_user",
+-    "request_user_input",
+-    "ask_user_question",
+     "memory",
+     "monitor",
+     "create_goal",
+@@ -14,4 +11,4 @@
+     "bash_resize",
+     "kill_bash",
+ ]);
+-//# sourceMappingURL=internal-tools.js.map
+\ No newline at end of file
++//# sourceMappingURL=internal-tools.js.map

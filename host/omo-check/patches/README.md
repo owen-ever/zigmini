@@ -93,3 +93,88 @@ Before any real production switch, explain that global impact and confirm the
 desired existing ID. The isolated tests use synthetic credentials only; they
 do not switch the user's account, log in, log out, reorder credentials, or
 create/delete real accounts.
+
+
+## OMO 5.1.10 gateway port (staged only)
+
+The package-only candidate is `/Users/janos/Developer/zigmini-gateway-artifacts/omo-5.1.10-gateway-port`; stock pristine is
+`/Users/janos/Developer/zigmini-gateway-artifacts/omo-5.1.10-stock-pristine`. Both are whole-prefix `cp -a` copies of the read-only
+`~/.zigmini-gateway/omo/5.1.10` install. This is OMO 5.1.10 / senpi
+2026.10.1-3. No production replacement is performed by these patches.
+
+- `omo-5.1.10-task7.patch` ports all 15 task7 senpi/dependency files
+  plus launcher selection. RPC state projection moved into
+  `rpc-session-state.js`; continuation fencing lives in the new
+  `_continueAgentAfterCurrentRun` admission helper. pi dependencies are
+  hoisted in this prefix, not nested below senpi.
+- `omo-5.1.10-shared-auth.patch` uses a shared synchronous getter/setter,
+  invalidates revisions on writes, refreshes account enumeration with
+  `list()`, and preserves loaded/busy-read bookkeeping.
+- `omo-5.1.10-question-permission.patch` restores task7's preset-based
+  question-tool authorization. Stock 5.1.10 bypasses permission checks for
+  `ask_user`, `request_user_input`, and `ask_user_question`. The existing
+  read-only question contracts wait for that authorization before answering
+  the question. The fix removes only those exemptions, leaving all other
+  new internal-tool policy intact. It does not grant permissions or weaken tests.
+
+All patches apply **from the new prefix's node_modules root**, with standard
+context and no fuzzy or zero-context flags. Check all original hashes against
+`omo-5.1.10-gateway-port.manifest.json` before applying, then all patched hashes.
+Never apply these patches inside a reference or loaded runtime.
+
+```sh
+# Use an unused destination and a reviewed stock 5.1.10 prefix.
+cp -a /absolute/omo-5.1.10-stock-pristine /absolute/omo-5.1.10-reproduction
+cd /absolute/omo-5.1.10-reproduction/node_modules
+PATCHES=/absolute/feat-worktree/host/omo-check/patches
+git apply --check "$PATCHES/omo-5.1.10-task7.patch" \
+  "$PATCHES/omo-5.1.10-shared-auth.patch" \
+  "$PATCHES/omo-5.1.10-question-permission.patch"
+git apply "$PATCHES/omo-5.1.10-task7.patch" \
+  "$PATCHES/omo-5.1.10-shared-auth.patch" \
+  "$PATCHES/omo-5.1.10-question-permission.patch"
+diff -qr /absolute/omo-5.1.10-gateway-port /absolute/omo-5.1.10-reproduction
+```
+
+The launcher always selects `dist/cli.js`. Unbundled RPC worker URLs remain
+relative to `session-worker-client.js` and resolve to `session-worker.js`,
+which imports the same patched graph. Bundles and source maps are deliberately
+unchanged; debugging maps therefore do not describe the port's added lines.
+Generated task7 Python caches and its convenience worker shell wrapper are not
+package changes and are not copied.
+
+`test/contract/compat.json` changes only on `feat/omo-5.1.10-port`, to the
+candidate versions. An old-runtime baseline will intentionally fail only that
+version assertion in addition to any shared pre-existing failures. See
+`.omo/evidence/omo-5.1.10-port/REPORT.md` for final comparison and exclusions.
+
+The additional cutover suite currently rejects this candidate: upstream
+5.1.10 adds host_socket/host_instance to session context, while the controller
+requires exact context preservation. Two candidate-only cutover failures remain.
+This port is staged, **not approved for a production swap**; the report records
+the contract decision that needs a deep-high review.
+
+SHA-256 for every changed file (paths below are relative to node_modules):
+
+| File | Original | Patched |
+| --- | --- | --- |
+| `@code-yeongyu/senpi/dist/core/agent-session.d.ts` | `f65188fdc14c304ef0740e4432547b512949b631c8bb94941e87a3e31faaf575` | `a683e054b452eaa4ef846f60814d17132ba97150f3cb11f51e3961086e01787a` |
+| `@code-yeongyu/senpi/dist/core/agent-session.js` | `f558b54146a98c63b831023abca0bfa0f29f85b2fa09641cd5b6871152aa1d1b` | `e7c1459867832ac199f93a7881c3ff7c0f51de9fc7eadec64dc6f94db0fc59db` |
+| `@code-yeongyu/senpi/dist/core/auth-storage.js` | `fc7de500c5cc5a0e25811c599ae969e5984aacb51549082e9309b3c8cce562b3` | `7d62b779dc67a86e925317cd5ff2aec56a62d977559e652373b32cc49b282b71` |
+| `@code-yeongyu/senpi/dist/core/credential-accounts.js` | `50b990a46fbc175efb6446034140f9590a028a3044f2547b9986604808340cf2` | `30e8dd21ed90902cf97f6d266ecca46834d36a28630f38b19fe3338268535f0d` |
+| `@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts` | `8fb12fba44abc0066360248855951833eca3684b0d340579db3409afe8a2c767` | `33b3c3f0257ffa9c1fb2158e533b59a3fab21e4dbfd10779e94f4f25d3589b10` |
+| `@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js` | `0cb3728dc72f402fe22c3a5d6bfd2b0d04c6f19e5b34a4bbba5bfd30036df76d` | `481473e54efa40db7026b8f7e746da3bd83fd576c86567cab2c9c182c2f4c6d2` |
+| `@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js` | `57ae490fddda45e2f7c08da571099833df098147908e7249f0a93469c6f4ee4d` | `130f2abaad5549c11d05759ee8e0c47d781736d89f4077bacc4f50ae9b2d153b` |
+| `@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/internal-tools.js` | `55e3bf1812cb479ea837fec6cf64b7c259c286ac33a3f9157b5f1c0720786728` | `e896a42e849d4ae162ee701e80defbf57dbd5ee0e55166589bd81a0c4fbe532b` |
+| `@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js` | `11831dcdd2db49018d84796ae48d43e3d449aa975941778f44eded8ab54f824f` | `002810a6356d107fa8fec9ee8b3e593f312188ef5cc31fa95af7cf95d5693da9` |
+| `@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js` | `15a0771182bd9fd80c3e20b00c8fd9795814d2556b5fbcf0a462823bfa4afd28` | `24571076a4a54266eb0a5905baf54f8f143b243ebfa75b7c1b1a2e854d905acf` |
+| `@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts` | `24c8767ff56e8134c8578a78e5363b850c44a02e90ac36080787aa343f43d4b5` | `3f0c0876cf8a3fe64e92ddf30f9aabd761573ee8bfc16a25a17fed55ce10c3ba` |
+| `@code-yeongyu/senpi/dist/core/extensions/types.d.ts` | `1d7142683ed9636c2add09e57d7511aa287d478331f5c4b65686186e09d444d7` | `de1e102a2c089de1301c7774d94745af09d0e706f0b1e3672317a5aec843a1ad` |
+| `@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js` | `39bc9c952b48ebe2903848acd62e117cde5da1d5ecb85f661211c31093c5ec2d` | `8baa2cf4139841e9dab09b2aa259c4c871d9da37df2ccbdd0cbe853efe8cc522` |
+| `@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js` | `1f40000b46a453957d56e3143c0b0c7274084c726795f4abc980287c8007c20f` | `6f273100ff7088593fd247b2e392ced3ee5d8dc52915942128fe0861e7edf3ed` |
+| `@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js` | `270dfd11183a92adc6118c3cce1ccb0a774d37588d4b2b285b6003a9a4a2c360` | `93698fbc411792eee407bf3c4f071a9d850443afff311a74dd0f11c5a7932054` |
+| `@code-yeongyu/senpi/dist/modes/rpc/rpc-types.d.ts` | `efbbf500e99762ec80f9997918b8503e8eab744b68c76a054e933e73ac74f450` | `1786bc153211ca5992e8112b6da530d340a227a8073e0ed57e5b65c8c5654958` |
+| `@earendil-works/pi-agent-core/dist/agent.d.ts` | `af6ade5767e8e4ee03e02f61a411e49908116308e43c2f9c88dc6951d2e83dae` | `2455a29e9012a1dc2b4a961cd903c2e3926539fc8a3727a15e6ce9d88c27b080` |
+| `@earendil-works/pi-agent-core/dist/agent.js` | `f121bd1f4ed2ceadffa4c3b6ff8a3dca91e38f8e9a671eb2eddc96f7fc2291cd` | `e95efadcc2a0db8fb84a80c6318423b81a7487138044f017958e6f0a889a5a79` |
+| `@earendil-works/pi-ai/dist/types.d.ts` | `9aadf90d4d891205c300497683b2421dc5c49def76b462017ece06056e5ef0ef` | `601ad2f2fa99857198a4fb7f9eb88166c3e59cefef26dbebb1df962487ef0391` |
+| `omo-ai/bin/lib/package-paths.js` | `da57bd6016ab85a0f65f53cde53ca3b2e8606e2efc515bcb592d637c24401e67` | `5b04c53e97e45832793963762f2af6dfedff00fe28e46a8a87061d64cfd3afb9` |

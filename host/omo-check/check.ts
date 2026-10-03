@@ -13,9 +13,12 @@
  *                                          실패한 버전은 omo/blocked 에 적어 다음 밤에 다시 시도하지 않습니다.
  *   ./check-omo.sh --install-nightly       위 점검을 매일 04:00 에 돌리는 launchd 작업을 설치합니다.
  *
+ * patches/omo-<버전>-gateway-port.manifest.json 이 있는 버전은 순정 설치를 그대로 두고, 그 복사본에 게이트웨이 패치를
+ * 적용한 ~/.zigmini-gateway/omo/<버전>-zgw 를 만들어 그것을 시험·고정합니다. 게이트웨이가 쓰는 omo 는 omo/current 하나로만 정합니다.
+ *
  * 결과는 ~/.zigmini-gateway/omo/checks/*.json 과 ~/.zigmini-gateway/logs/omo-check.log 에 남습니다.
  */
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { MaintenanceError, maintenanceRequest, type MaintenanceLease } from "../../src/maintenance.ts";
@@ -31,6 +34,8 @@ const COMPAT = join(ROOT, "test", "contract", "compat.json");
 const GATEWAY = process.env.ZGW_TRUSTED_URL ?? "http://127.0.0.1:8700";
 const PLIST_LABEL = "com.zigmini.omo-check";
 const BLOCKED = join(OMO_DIR, "blocked");
+const PATCHES = join(ROOT, "host", "omo-check", "patches");
+const PATCHED_SUFFIX = "-zgw";
 const TOKEN = process.env.ZGW_OMO_TOKEN_FILE ?? join(ZGW_HOME, "secrets", "omo-ws-token");
 
 function guard(body: Record<string, unknown>): Promise<MaintenanceLease> {
@@ -170,6 +175,62 @@ function binOf(version: string): string {
 	return join(OMO_DIR, version, "node_modules", ".bin", "omo");
 }
 
+interface PatchManifest {
+	patchRoot: string;
+	patches: string[];
+	files: { path: string; originalSha256: string; patchedSha256: string }[];
+}
+
+function manifestOf(version: string, patchDir = PATCHES): PatchManifest | null {
+	const file = join(patchDir, `omo-${version}-gateway-port.manifest.json`);
+	return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as PatchManifest) : null;
+}
+
+function mismatched(prefix: string, manifest: PatchManifest, side: "originalSha256" | "patchedSha256"): string[] {
+	return manifest.files
+		.filter((f) => {
+			const file = join(prefix, f.path);
+			return !existsSync(file) || new Bun.CryptoHasher("sha256").update(readFileSync(file)).digest("hex") !== f[side];
+		})
+		.map((f) => f.path);
+}
+
+/**
+ * Builds <version>-zgw: a copy of the stock install with the gateway patches applied.
+ * The stock install stays untouched; original and patched hashes must both match the manifest.
+ */
+export function buildPatched(version: string, omoDir = OMO_DIR, patchDir = PATCHES): string {
+	const manifest = manifestOf(version, patchDir);
+	if (!manifest) throw new Error(`omo ${version} 패치 매니페스트가 없습니다`);
+	const target = `${version}${PATCHED_SUFFIX}`;
+	const dest = join(omoDir, target);
+	if (existsSync(dest)) {
+		const bad = mismatched(dest, manifest, "patchedSha256");
+		if (bad.length) throw new Error(`${dest} 가 매니페스트와 다릅니다: ${bad.join(", ")}`);
+		return target;
+	}
+	const stock = join(omoDir, version);
+	const changed = mismatched(stock, manifest, "originalSha256");
+	if (changed.length) throw new Error(`순정 omo ${version} 가 매니페스트와 다릅니다: ${changed.join(", ")}`);
+	const partial = `${dest}.partial`;
+	rmSync(partial, { recursive: true, force: true });
+	try {
+		const copy = run(["cp", "-a", stock, partial]);
+		if (copy.code !== 0) throw new Error(`복사 실패: ${copy.out.trim().slice(-300)}`);
+		const patches = manifest.patches.map((p) => join(patchDir, p));
+		for (const check of [["--check"], []]) {
+			const r = run(["git", "apply", ...check, ...patches], {}, join(partial, manifest.patchRoot));
+			if (r.code !== 0) throw new Error(`패치 적용 실패: ${r.out.trim().slice(-600)}`);
+		}
+		const bad = mismatched(partial, manifest, "patchedSha256");
+		if (bad.length) throw new Error(`패치 결과가 매니페스트와 다릅니다: ${bad.join(", ")}`);
+		renameSync(partial, dest);
+	} finally {
+		rmSync(partial, { recursive: true, force: true });
+	}
+	return target;
+}
+
 export function pinnedVersion(): string | null {
 	try {
 		return lstatSync(CURRENT).isSymbolicLink() ? readlinkSync(CURRENT) : null;
@@ -274,7 +335,7 @@ export async function main(): Promise<void> {
 	mkdirSync(CHECKS, { recursive: true });
 	const version = resolveVersion(positionals[0] ?? "latest");
 	const pinned = pinnedVersion();
-	if (values.nightly && version === pinned) {
+	if (values.nightly && (version === pinned || `${version}${PATCHED_SUFFIX}` === pinned)) {
 		log(`최신 omo ${version} 을 이미 쓰고 있습니다`);
 		return;
 	}
@@ -284,8 +345,13 @@ export async function main(): Promise<void> {
 	}
 	log(`omo ${version} 시험 시작 (게이트웨이가 쓰는 omo: ${pinned ?? "고정 없음, 전역 omo"})`);
 	let versions: { omo: string; senpi: string };
+	let target = version;
 	try {
 		versions = install(version);
+		if (manifestOf(version)) {
+			target = buildPatched(version);
+			log(`omo ${version} 에 게이트웨이 패치를 적용한 ${join(OMO_DIR, target)} 를 시험합니다`);
+		}
 	} catch (error) {
 		const msg = error instanceof Error ? error.message : String(error);
 		log(msg);
@@ -293,19 +359,19 @@ export async function main(): Promise<void> {
 		process.exitCode = 1;
 		return;
 	}
-	const env = { ZGW_OMO_BIN: binOf(version) };
+	const env = { ZGW_OMO_BIN: binOf(target) };
 	const results = [
 		suite("연동 테스트", ["test/contract/senpi-rpc.contract.test.ts", "test/contract/omo-plugin.contract.test.ts", "test/contract/provider-accounts.contract.test.ts"], env),
 		suite("단위 테스트", ["test/unit"], env),
 	];
 	const passed = results.every((r) => r.fail === 0 && r.pass > 0);
-	const report = { checkedAt: new Date().toISOString(), version, versions, pinned, passed, results };
-	writeFileSync(join(CHECKS, `${report.checkedAt.replace(/[:.]/g, "-")}-${version}.json`), `${JSON.stringify(report, null, 2)}\n`);
+	const report = { checkedAt: new Date().toISOString(), version, target, versions, pinned, passed, results };
+	writeFileSync(join(CHECKS, `${report.checkedAt.replace(/[:.]/g, "-")}-${target}.json`), `${JSON.stringify(report, null, 2)}\n`);
 	for (const r of results) log(`  ${r.name}: 통과 ${r.pass}, 실패 ${r.fail}${r.failures.length ? ` — ${r.failures.join(" | ")}` : ""}`);
-	log(`omo ${version} (senpi ${versions.senpi}): ${passed ? "통과" : "실패"}`);
+	log(`omo ${target} (senpi ${versions.senpi}): ${passed ? "통과" : "실패"}`);
 	if ((values.accept || values.nightly) && passed) {
 		try {
-			await applyVersion(version, versions, pinned, values.nightly === true);
+			await applyVersion(target, versions, pinned, values.nightly === true);
 		} catch (error) {
 			const reason = error instanceof Error ? error.message : String(error);
 			log(`적용 보류/확인 필요: ${reason}. maintenance hold는 확인 없이 해제하지 않습니다.`);
