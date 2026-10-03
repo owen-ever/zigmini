@@ -35,6 +35,10 @@ resumable item as the answer form (option buttons carry their description as
 read-only outlined tags (13px muted text, 12px description, the 1px #4e5058
 4px-radius tag outline) that are never buttons. 원문 보기 stays a secondary
 link; it is not required to read the question.
+Every item except one in transit (전달 중) has a neutral 삭제 button before 원문 보기. It opens an inline
+confirmation inside the item (no dialog), focused on 그대로 두기: a danger 삭제 for an answered or ended item, and
+for a question that still waits a danger-outlined box saying the asker is told it was cancelled and may continue
+without an answer or stop, with a danger 질문 취소하고 삭제.
 
 There is no left rail (removed 2026-10-04 at the user's request); the sidebar is 312px wide (240 + the
 former 72px rail). The conversation list keeps at least 140px; the 작업 상태 drawing shrinks before it does.
