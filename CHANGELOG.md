@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fix the paired-device name sent by `./android/build.sh install`: adb names the key from the running user and hostname, not from `adbkey.pub`, so the container now runs with the Mac's user name and hostname (`redacted@redacted`) and prints that name before pairing. The previous container sent `@<container id>`.
 - Add `./android/build.sh install <connect ip:port> [<pair ip:port> <code>]`, which updates the phone app over wireless debugging with `adb install -r` (app data kept, never uninstalls). It uses the Mac's `~/.android` adb key (`redacted@redacted`), so the phone's paired-device list keeps showing `redacted` instead of a throwaway container hostname. Build commands and their signing volume are unchanged.
 - Work status observations (agent_start, streaming_state, runtime_not_running, ...) no longer wake main: they count as delivered when recorded and are left out of the unreported updates. Reports, failures and questions still wake main with `zgw.work_update`.
 - A work that waits between turns on its sub-tasks (running <-> unknown/runtime_not_running) shows as one "하위 작업 대기" state (`state: "waiting"`, `waitingFor: "children"`); runs shorter than 30 seconds inside that wait are ignored.
