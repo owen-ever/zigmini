@@ -8,6 +8,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import android.content.ClipData
@@ -70,6 +71,7 @@ import dev.zigmini.core.ModelInfo
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -1087,7 +1089,9 @@ private val REASON_LABELS = mapOf(
 )
 private val DATE_TIME = DateTimeFormatter.ofPattern("M/d HH:mm").withZone(ZoneId.systemDefault())
 private const val DETAIL_LINES = 6
-private val DecisionParagraphStyle = TextStyle(lineBreak = LineBreak.Paragraph)
+/** The inherited text style (tracking, line height, paragraph defaults) with paragraph line breaking for decision prose. */
+private val DecisionParagraphStyle: TextStyle
+    @Composable @ReadOnlyComposable get() = LocalTextStyle.current.merge(TextStyle(lineBreak = LineBreak.Paragraph))
 
 /**
  * The inbox: every unresolved decision in one list, newest first, full screen with a back button. Closing it changes
