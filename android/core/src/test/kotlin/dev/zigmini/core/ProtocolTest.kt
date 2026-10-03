@@ -118,6 +118,8 @@ class ProtocolTest {
         assertEquals("d/1", listed.decisions.single().id)
         assertEquals(1, listed.counters.submitted)
         assertEquals("next-2", listed.nextCursor)
+        replies += 200 to decision
+        assertEquals("d/1", api.decision("d/1").id)
 
         val request = DecisionAnswerRequest(3, "0f8fad5b-d9cb-469f-a165-70867728950e", "answer", DecisionResponse.Value("B"))
         replies += 200 to decision
@@ -129,17 +131,18 @@ class ProtocolTest {
 
         val requests = seen.toList()
         assertEquals(
-            listOf("GET /api/decisions?limit=50&cursor=next-1") + List(3) { "POST /api/decisions/d%2F1/answer" },
+            listOf("GET /api/decisions?limit=50&cursor=next-1", "GET /api/decisions/d%2F1") +
+                List(3) { "POST /api/decisions/d%2F1/answer" },
             requests.map { "${it.method} ${it.uri}" },
         )
         for (r in requests) {
             assertEquals("zgw_device=dev.secret", r.cookie)
             assertEquals("zigmini-android/test", r.agent)
         }
-        assertTrue(requests[1].contentType.orEmpty().startsWith("application/json"), requests[1].contentType)
-        assertEquals(request.toJson(), requests[1].body)
+        assertTrue(requests[2].contentType.orEmpty().startsWith("application/json"), requests[2].contentType)
+        assertEquals(request.toJson(), requests[2].body)
         // resending the same request sends the same submission id, so the gateway applies it once
-        assertEquals(setOf(request.toJson()), requests.drop(1).map { it.body }.toSet())
+        assertEquals(setOf(request.toJson()), requests.drop(2).map { it.body }.toSet())
     }
 
     @Test
