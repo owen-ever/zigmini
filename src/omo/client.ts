@@ -1,9 +1,6 @@
 import { NativeLifecycleLog, type NativeLifecycleRecord } from "./lifecycle.ts";
-import {
-	RecoveryReceiptLog,
-	type RecoveryOpenContext,
-	type RecoveryReceiptRecord,
-} from "./recovery-receipt.ts";
+import { RecoveryReceiptLog } from "./recovery-receipt.ts";
+import type { RecoveryOpenContext, RecoveryReceiptRecord } from "./recovery-receipt-types.ts";
 
 export type OmoStatus = "connecting" | "ready" | "disconnected";
 
@@ -202,6 +199,7 @@ export class OmoClient {
 				return;
 			}
 			this.pending.delete(response.id);
+			this.recovery?.handshakeResponse(p.command, response);
 			if (p.recoveryOpen) this.recovery?.openResponse(p.recoveryOpen, response);
 			if (response.success) p.resolve(response.data);
 			else p.reject(new OmoCommandError(p.command, response.error ?? "unknown_error"));

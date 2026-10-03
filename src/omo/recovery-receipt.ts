@@ -1,52 +1,14 @@
 import { createHash } from "node:crypto";
 import type { OmoResponse } from "./client.ts";
+import type { RecoveryReceiptReason, RequesterEvidence, PreviousFailureEvidence,
+	RecoveryOpenEvidence, RecoveryReceiptRecord, RecoveryOpenContext } from "./recovery-receipt-types.ts";
 
 export const RECOVERY_RECEIPT_PREFIX = "zgw.recovery_receipt ";
-
-export type RecoveryReceiptReason =
-	| "requester_missing" | "requester_malformed"
-	| "transport_previous_failure_missing" | "transport_previous_failure_malformed"
-	| "bridge_epoch_missing" | "native_instance_missing" | "native_generation_missing" | "handshake_failed"
-	| "wire_request_ambiguous" | "requested_path_missing" | "requested_path_malformed"
-	| "requested_durable_id_malformed" | "response_command_mismatch" | "response_success_malformed"
-	| "returned_routing_id_missing" | "returned_routing_id_malformed"
-	| "returned_durable_id_missing" | "returned_durable_id_malformed"
-	| "returned_path_missing" | "returned_path_malformed" | "attached_malformed"
-	| "remote_error" | "connection_closed" | "stale_open_ack" | "duplicate_open_ack" | "unmatched_open_ack";
-
-type RequesterEvidence = Readonly<{
-	state: "identified" | "missing" | "malformed"; uuidSha256: string | null;
-}>;
-
-type PreviousFailureEvidence = Readonly<{
-	state: "null" | "value" | "missing" | "malformed"; sha256: string | null;
-}>;
-
-export type RecoveryOpenEvidence = {
-	readonly requestedPathSha256: string | null; readonly requestedDurableId: string | null;
-	readonly attached: boolean | null; readonly returnedPathSha256: string | null;
-	readonly returnedRoutingId: string | null; readonly returnedDurableId: string | null;
-};
-
-export type RecoveryReceiptRecord = {
-	readonly v: 1; readonly gatewayId: string; readonly pid: number;
-	readonly connectionGeneration: number; readonly seq: number; readonly at: number;
-	readonly event: "handshake" | "open_session";
-	readonly outcome: "requested" | "acknowledged" | "failed" | "invalid" | "disconnected";
-	readonly reason: RecoveryReceiptReason | null; readonly requestId: string | null;
-	readonly requester: RequesterEvidence; readonly bridgeEpoch: string | null;
-	readonly nativeInstanceId: string | null; readonly nativeGeneration: number | null;
-	readonly transport: { readonly previousFailure: PreviousFailureEvidence };
-	readonly open: RecoveryOpenEvidence | null; readonly failureSha256: string | null;
-};
-
-export type RecoveryOpenContext = {
-	readonly connectionGeneration: number; readonly requestId: string | null;
-	readonly generatedRequestId: string; readonly open: RecoveryOpenEvidence; terminal: boolean;
-};
+export const MAX_TRACKED_OPEN_RECEIPTS = 256;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const IDENTIFIER = /^[A-Za-z0-9:._-]{1,128}$/, MAX_PATH = 4096;
+const HANDSHAKE = ["zgw_transport_info", "get_protocol_info", "set_client_info"] as const;
 
 function hash(value: string): string { return createHash("sha256").update(value).digest("hex"); }
 
@@ -72,7 +34,11 @@ export class RecoveryReceiptLog {
 	private nativeInstanceId: string | null = null;
 	private nativeGeneration: number | null = null;
 	private previousFailure: PreviousFailureEvidence = { state: "missing", sha256: null };
-	private lastOpenTerminalId: string | null = null;
+	private readonly terminalOpenIds = new Set<string>();
+	private correlationLimited = false;
+	private handshakeIndex = 0;
+	private handshakeInvalid = false;
+	private handshakeComplete = false;
 
 	constructor(
 		connectionId: string | undefined,
@@ -90,6 +56,9 @@ export class RecoveryReceiptLog {
 		this.nativeInstanceId = null;
 		this.nativeGeneration = null;
 		this.previousFailure = { state: "missing", sha256: null };
+		this.handshakeIndex = 0;
+		this.handshakeInvalid = false;
+		this.handshakeComplete = false;
 	}
 
 	transport(info: unknown): void {
@@ -112,7 +81,16 @@ export class RecoveryReceiptLog {
 			: null;
 	}
 
+	handshakeResponse(command: string, response: OmoResponse): void {
+		if (this.handshakeComplete || !HANDSHAKE.some(expected => expected === command)) return;
+		if (command !== HANDSHAKE[this.handshakeIndex] || response.command !== command || response.success !== true) {
+			this.handshakeInvalid = true;
+		}
+		if (command === HANDSHAKE[this.handshakeIndex]) this.handshakeIndex++;
+	}
+
 	handshake(): void {
+		this.handshakeComplete = true;
 		const reason = this.identityReason();
 		this.write("handshake", reason ? "invalid" : "acknowledged", reason, null, null, null);
 	}
@@ -131,8 +109,8 @@ export class RecoveryReceiptLog {
 		if (command !== "open_session" && wireCommand !== "open_session") return undefined;
 		const requestId = identifier(wire.id);
 		const requestedPathSha256 = pathHash(wire.sessionPath);
-		const requestedDurableValue = wire.sessionId;
-		const requestedDurableId = requestedDurableValue === undefined ? null : identifier(requestedDurableValue);
+		const requestedDurableValue = wire.durableSessionId;
+		const requestedDurableId = requestedDurableValue === undefined ? null : uuid(requestedDurableValue);
 		const open: RecoveryOpenEvidence = {
 			requestedPathSha256,
 			requestedDurableId,
@@ -208,13 +186,17 @@ export class RecoveryReceiptLog {
 
 	unmatchedOpenResponse(response: OmoResponse, stale: boolean): void {
 		const requestId = identifier(response.id);
-		if (response.command !== "open_session" && (requestId === null || requestId !== this.lastOpenTerminalId)) return;
+		const known = requestId !== null && this.terminalOpenIds.has(requestId);
+		if (response.command !== "open_session" && !known) {
+			if (this.correlationLimited) this.write("observation_invalid", "invalid", "open_correlation_limit", null, null, null);
+			return;
+		}
 		const reason = stale
 			? "stale_open_ack"
-			: requestId !== null && requestId === this.lastOpenTerminalId
+			: known
 				? "duplicate_open_ack"
 				: "unmatched_open_ack";
-		this.write("open_session", "invalid", reason, requestId, null, null);
+		this.write("open_session", "invalid", reason, known ? requestId : null, null, null);
 	}
 
 	private identityReason(): RecoveryReceiptReason | null {
@@ -225,6 +207,9 @@ export class RecoveryReceiptLog {
 		if (this.bridgeEpoch === null) return "bridge_epoch_missing";
 		if (this.nativeInstanceId === null) return "native_instance_missing";
 		if (this.nativeGeneration === null) return "native_generation_missing";
+		if (this.handshakeInvalid) return "handshake_ack_invalid";
+		if (this.handshakeIndex !== HANDSHAKE.length) return "handshake_ack_missing";
+		if (this.correlationLimited) return "open_correlation_limit";
 		return null;
 	}
 
@@ -236,7 +221,13 @@ export class RecoveryReceiptLog {
 		failureSha256: string | null,
 	): void {
 		context.terminal = true;
-		this.lastOpenTerminalId = context.requestId;
+		if (context.requestId !== null && !this.terminalOpenIds.has(context.requestId)) {
+			if (this.terminalOpenIds.size < MAX_TRACKED_OPEN_RECEIPTS) this.terminalOpenIds.add(context.requestId);
+			else if (!this.correlationLimited) {
+				this.correlationLimited = true;
+				this.write("observation_invalid", "invalid", "open_correlation_limit", null, null, null);
+			}
+		}
 		this.write("open_session", outcome, reason, context.requestId, open, failureSha256);
 	}
 

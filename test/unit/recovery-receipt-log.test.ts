@@ -1,10 +1,8 @@
 import { expect, spyOn, test } from "bun:test";
 import { createHash } from "node:crypto";
-import {
-	RecoveryReceiptLog,
-	type RecoveryReceiptRecord,
-} from "../../src/omo/recovery-receipt.ts";
-import { REQUESTER_ID } from "./recovery-receipt-fixture.ts";
+import { MAX_TRACKED_OPEN_RECEIPTS, RecoveryReceiptLog } from "../../src/omo/recovery-receipt.ts";
+import type { RecoveryReceiptRecord } from "../../src/omo/recovery-receipt-types.ts";
+import { openData, REQUESTER_ID, SESSION_PATH } from "./recovery-receipt-fixture.ts";
 
 test("missing, null, and hashed previous failure remain distinct identity evidence", () => {
 	const records: RecoveryReceiptRecord[] = [];
@@ -23,6 +21,9 @@ test("missing, null, and hashed previous failure remain distinct identity eviden
 	explicitNull.connecting();
 	explicitNull.transport({ epoch: "bridge-one", previousFailure: null });
 	explicitNull.protocol({ instanceId: "native-one", generation: 7 });
+	for (const command of ["zgw_transport_info", "get_protocol_info", "set_client_info"]) {
+		explicitNull.handshakeResponse(command, { type: "response", id: command, command, success: true });
+	}
 	explicitNull.handshake();
 	expect(records.at(-1)).toMatchObject({
 		outcome: "acknowledged",
@@ -70,4 +71,27 @@ test("an invalid unmatched response id is not invented as open evidence", () => 
 		type: "response", id: "raw private id", success: true,
 	}, false);
 	expect(records).toEqual([]);
+});
+
+test("bounded open correlation fails closed rather than dropping forgotten ACKs", () => {
+	const records: RecoveryReceiptRecord[] = [];
+	const log = new RecoveryReceiptLog(REQUESTER_ID, record => records.push(record));
+	log.connecting();
+	log.transport({ epoch: "bridge-one", previousFailure: null });
+	log.protocol({ instanceId: "native-one", generation: 7 });
+	for (const command of ["zgw_transport_info", "get_protocol_info", "set_client_info"]) {
+		log.handshakeResponse(command, { type: "response", id: command, command, success: true });
+	}
+	log.handshake();
+	for (let i = 0; i <= MAX_TRACKED_OPEN_RECEIPTS; i++) {
+		const id = `owned-${i}`;
+		const context = log.openRequested("open_session", id, { id, type: "open_session", sessionPath: SESSION_PATH });
+		if (!context) throw new TypeError("missing open context");
+		log.openResponse(context, { type: "response", id, command: "open_session", success: true, data: openData });
+	}
+	expect(records.some(record => record.event === "observation_invalid" && record.reason === "open_correlation_limit")).toBe(true);
+	log.unmatchedOpenResponse({ type: "response", id: "owned-0", success: true }, false);
+	expect(records.at(-1)).toMatchObject({ outcome: "invalid", reason: "duplicate_open_ack", requestId: "owned-0" });
+	log.unmatchedOpenResponse({ type: "response", id: `owned-${MAX_TRACKED_OPEN_RECEIPTS}`, success: true }, false);
+	expect(records.at(-1)).toMatchObject({ event: "observation_invalid", reason: "open_correlation_limit", requestId: null });
 });

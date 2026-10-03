@@ -113,7 +113,7 @@ test("wrong, duplicate, and unmatched open ACKs are invalid without changing res
 		expect(await h.client.command<typeof openData>("open_session", { sessionPath: SESSION_PATH })).toEqual(openData);
 		expect(await wrong).toMatchObject({ outcome: "invalid" });
 		expect(await duplicate).toMatchObject({ outcome: "invalid" });
-		expect(await unmatched).toMatchObject({ outcome: "invalid", requestId: "unmatched-open" });
+		expect(await unmatched).toMatchObject({ outcome: "invalid", requestId: null });
 	} finally {
 		await h.close();
 	}
