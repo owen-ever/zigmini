@@ -24,6 +24,11 @@ export interface WorkStatusItem {
 	 * increase is the moment Zig passed this work's message on, which clients draw as a signal from its card.
 	 */
 	readonly reported?: number;
+	/**
+	 * Works only, with state "waiting": "children" while the work sits between turns waiting on its sub-tasks. Clients
+	 * label it 하위 작업 대기; older clients still read a plain "waiting".
+	 */
+	readonly waitingFor?: "children";
 }
 
 export interface WorkStatusData {
@@ -75,7 +80,38 @@ function sessionState(activity: ConversationActivity): SessionState {
 	return activity.main ? "running" : "idle";
 }
 
-export function projectWorkStatus(store: Store, activity: ActivitySource, reports = store.publishedReportSeqs()): WorkStatusItem[] {
+/**
+ * How long a run inside a sub-task wait still counts as that wait. A work waiting on its sub-tasks flips between
+ * running (a sub-task result wakes it) and unknown/runtime_not_running (its turn ends again); runs shorter than this
+ * stay one "하위 작업 대기" on the board instead of flickering.
+ */
+export const CHILD_WAIT_HOLD_MS = 30_000;
+
+interface Projection {
+	readonly reports: ReadonlyMap<string, number>;
+	readonly now: number;
+	/** The earliest time a held sub-task wait ends and the board must be recomputed. */
+	holdUntil: number;
+}
+
+function projection(store: Store): Projection {
+	return { reports: store.publishedReportSeqs(), now: Date.now(), holdUntil: Number.POSITIVE_INFINITY };
+}
+
+function childWait(store: Store, work: WorkItem, p: Projection): boolean {
+	if (work.status === "unknown") return work.statusReason === "runtime_not_running";
+	if (work.status !== "running") return false;
+	const last = store.listWorkUpdates(work.id).at(-1);
+	const details = last?.kind === "observation" && typeof last.details === "object" && last.details !== null
+		? last.details as Record<string, unknown> : null;
+	if (details?.previousReason !== "runtime_not_running") return false;
+	const until = Date.parse(work.updatedAt) + CHILD_WAIT_HOLD_MS;
+	if (!(until > p.now)) return false;
+	p.holdUntil = Math.min(p.holdUntil, until);
+	return true;
+}
+
+export function projectWorkStatus(store: Store, activity: ActivitySource, p: Projection = projection(store)): WorkStatusItem[] {
 	const items: WorkStatusItem[] = [];
 	const finished: WorkItem[] = [];
 	for (const conv of store.listConversations()) {
@@ -89,11 +125,11 @@ export function projectWorkStatus(store: Store, activity: ActivitySource, report
 		});
 		for (const work of store.listWorks(conv.id)) {
 			if (FINISHED.has(work.status)) finished.push(work);
-			else items.push(toItem(work, reports));
+			else items.push(toItem(store, work, p));
 		}
 	}
 	finished.sort(newestFirst);
-	for (const work of finished.slice(0, RECENT_FINISHED_WORKS)) items.push(toItem(work, reports));
+	for (const work of finished.slice(0, RECENT_FINISHED_WORKS)) items.push(toItem(store, work, p));
 	return items.sort((a, b) => RANK[a.state] - RANK[b.state] || newestFirst(a, b) || (a.kind === b.kind ? 0 : a.kind === "session" ? -1 : 1));
 }
 
@@ -140,11 +176,12 @@ function readSlots(store: Store): SlotState {
 	return { slots: [], queue: [] };
 }
 
-function toItem(work: WorkItem, reports: ReadonlyMap<string, number>): WorkStatusItem {
-	return {
-		kind: "work", id: work.id, conv: work.ownerConv, title: work.title, state: workState(work.status), updatedAt: work.updatedAt,
-		reported: reports.get(work.id) ?? 0,
-	};
+function toItem(store: Store, work: WorkItem, p: Projection): WorkStatusItem {
+	const base = { kind: "work" as const, id: work.id, conv: work.ownerConv, title: work.title, reported: p.reports.get(work.id) ?? 0 };
+	if (!childWait(store, work, p)) return { ...base, state: workState(work.status), updatedAt: work.updatedAt };
+	// The wait's flips are not changes the user should see: its time is the work's last report (or its start).
+	const lastReport = store.listWorkUpdates(work.id).filter((update) => update.kind !== "observation").at(-1);
+	return { ...base, state: "waiting", updatedAt: lastReport?.receivedAt ?? work.createdAt, waitingFor: "children" };
 }
 
 function newestFirst(a: { updatedAt: string }, b: { updatedAt: string }): number {
@@ -161,6 +198,7 @@ export class WorkStatusFeed {
 	private last: WorkStatusData = { rev: 0, items: [], slots: Array(WORK_SLOTS).fill(null), queued: 0 };
 	private lastKey: string | null = null;
 	private scheduled = false;
+	private holdTimer: ReturnType<typeof setTimeout> | null = null;
 
 	constructor(
 		private readonly store: Store,
@@ -170,16 +208,17 @@ export class WorkStatusFeed {
 
 	/** The current projection, publishing it first when it differs from the last one. */
 	refresh(): WorkStatusData {
-		const reports = this.store.publishedReportSeqs();
-		const items = projectWorkStatus(this.store, this.activity, reports);
+		const p = projection(this.store);
+		const items = projectWorkStatus(this.store, this.activity, p);
 		const works = allWorks(this.store);
 		const state = this.saveSlots(assignSlots(readSlots(this.store), works));
 		const byId = new Map(works.map((work) => [work.id, work]));
 		const slots = state.slots.map((id) => {
 			const work = id === null ? undefined : byId.get(id);
-			return work ? toItem(work, reports) : null;
+			return work ? toItem(this.store, work, p) : null;
 		});
 		const data = { items, slots, queued: state.queue.length };
+		this.recheckAt(p.holdUntil, p.now);
 		const key = JSON.stringify(data);
 		if (key === this.lastKey) return this.last;
 		this.lastKey = key;
@@ -202,6 +241,18 @@ export class WorkStatusFeed {
 		slots[index] = null;
 		this.saveSlots({ slots, queue: state.queue });
 		return this.refresh();
+	}
+
+	/** A held sub-task wait ends by time alone, with no event to trigger a refresh; one timer covers the earliest end. */
+	private recheckAt(until: number, now: number): void {
+		if (this.holdTimer) clearTimeout(this.holdTimer);
+		this.holdTimer = null;
+		if (!Number.isFinite(until)) return;
+		this.holdTimer = setTimeout(() => {
+			this.holdTimer = null;
+			this.schedule();
+		}, Math.max(0, until - now) + 50);
+		this.holdTimer.unref?.();
 	}
 
 	private saveSlots(state: SlotState): SlotState {

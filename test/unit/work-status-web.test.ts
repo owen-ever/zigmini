@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { WorkStatusData, WorkStatusItem } from "../../src/work-status.ts";
 import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration, captionText, createWorkStatus, endGeneration, fitLabel, fitLines, GRAPH, graphLayout,
-	incomingReports, parseWorkStatus, relativeTime, SHOT_PERIOD_S, SLOT_COUNT, STATE_LABELS, workStatusView,
+	CHILD_WAIT_LABEL, incomingReports, parseWorkStatus, relativeTime, SHOT_PERIOD_S, SLOT_COUNT, STATE_LABELS, workStatusView,
 } from "../../web/workstatus.js";
 
 const NOW = Date.parse("2026-10-03T12:00:00.000Z");
@@ -174,6 +174,18 @@ test("a report Zig passes on comes from its work's card, or from below for a wai
 	expect(layout.intake.startsWith(`M${layout.hub.x} ${layout.height}`)).toBe(true);
 	expect(parseWorkStatus({ rev: 1, items: [{ ...workItem(1), reported: -3 }, { ...session("idle"), reported: 4 }] })?.items)
 		.toEqual([workItem(1), session("idle")]);
+});
+
+test("a work waiting on its sub-tasks reads as one 하위 작업 대기 card, and the hint is kept only on a waiting work", () => {
+	const status = createWorkStatus();
+	const generation = beginGeneration(status);
+	const parent = { ...workItem(1, "waiting"), waitingFor: "children" as const };
+	applyWorkStatusSnapshot(status, generation, { workStatus: data(1, [session("idle"), parent], [parent, { ...workItem(2), waitingFor: "children" }]) });
+
+	const view = workStatusView(status, titles, NOW);
+
+	expect(view.slots[0]).toMatchObject({ state: "waiting", stateLabel: CHILD_WAIT_LABEL, finished: false });
+	expect(view.slots[1]).toMatchObject({ state: "running", stateLabel: "진행 중" });
 });
 
 test("card titles wrap to two lines and shorten only beyond that", () => {

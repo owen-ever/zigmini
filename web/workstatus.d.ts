@@ -102,6 +102,7 @@ export function incomingReports(previous: ReadonlyMap<string, string>, view: Wor
 export const GRAPH: {
 	readonly width: number; readonly height: number; readonly chipW: number; readonly chipH: number; readonly rowGap: number; readonly top: number; readonly hubR: number;
 };
+export const CHILD_WAIT_LABEL: string;
 export const STATE_LABELS: Readonly<Record<SessionState | WorkState, string>>;
 export function parseWorkStatus(value: unknown): WorkStatusData | null;
 export function createWorkStatus(): WorkStatusState;

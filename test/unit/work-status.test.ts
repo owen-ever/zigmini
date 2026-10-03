@@ -8,7 +8,7 @@ import { Hub } from "../../src/hub.ts";
 import type { ConversationActivity } from "../../src/protocol.ts";
 import { Store, type WorkReport } from "../../src/store.ts";
 import {
-	projectWorkStatus, RECENT_FINISHED_WORKS, WORK_SLOTS, WorkSlotError, type WorkStatusData, WorkStatusFeed,
+	CHILD_WAIT_HOLD_MS, projectWorkStatus, RECENT_FINISHED_WORKS, WORK_SLOTS, WorkSlotError, type WorkStatusData, WorkStatusFeed,
 } from "../../src/work-status.ts";
 
 const dirs: string[] = [];
@@ -242,10 +242,57 @@ test("a work's reported rises when main publishes its report to the user, never 
 	expect(reportedOf(published, b.work.id)).toEqual({ slot: 0, item: 0 });
 
 	store.observeWork(b.work.id, "unknown", "session_closed");
-	const observation = store.unreportedWorkUpdates("main").find((update) => update.workId === b.work.id);
+	const observation = store.listWorkUpdates(b.work.id).find((update) => update.kind === "observation");
 	if (observation?.kind !== "observation") throw new Error("observation update missing");
 	store.publishWorkUpdates("main", [observation.id], "b state");
 	expect(reportedOf(feed.refresh(), b.work.id)).toEqual({ slot: 0, item: 0 });
+});
+
+test("a work flipping between running and runtime_not_running while it waits on sub-tasks stays one quiet sub-task wait", () => {
+	const store = open();
+	const published: WorkStatusData[] = [];
+	const feed = new WorkStatusFeed(store, { activity: idle }, (data) => published.push(data));
+	const parent = work(store, "parent");
+	report(store, parent, "progress");
+	const reportedAt = store.getWork(parent.work.id)?.updatedAt;
+	const lost = work(store, "lost");
+	tick();
+	store.observeWork(lost.work.id, "unknown", "session_closed");
+	const shown = (data: WorkStatusData, id: string) => {
+		const item = data.slots.find((slot) => slot?.id === id);
+		return { state: item?.state, waitingFor: item?.waitingFor, updatedAt: item?.updatedAt };
+	};
+
+	tick();
+	store.observeWork(parent.work.id, "unknown", "runtime_not_running");
+	const waiting = feed.refresh();
+	expect(shown(waiting, parent.work.id)).toEqual({ state: "waiting", waitingFor: "children", updatedAt: reportedAt });
+	expect(shown(waiting, lost.work.id)).toMatchObject({ state: "unknown", waitingFor: undefined });
+	const frames = published.length;
+
+	// A sub-task result wakes the work briefly, then its turn ends again: the board does not change.
+	tick();
+	store.observeWork(parent.work.id, "running", "agent_start");
+	expect(shown(feed.refresh(), parent.work.id)).toEqual({ state: "waiting", waitingFor: "children", updatedAt: reportedAt });
+	tick();
+	store.observeWork(parent.work.id, "unknown", "runtime_not_running");
+	tick();
+	store.observeWork(parent.work.id, "running", "streaming_state");
+	feed.refresh();
+	expect(published).toHaveLength(frames);
+
+	// A run longer than the hold is real work again.
+	setSystemTime(new Date(Date.now() + CHILD_WAIT_HOLD_MS + 1000));
+	expect(shown(feed.refresh(), parent.work.id)).toMatchObject({ state: "running", waitingFor: undefined });
+
+	// So is a run that reports progress.
+	tick();
+	store.observeWork(parent.work.id, "unknown", "runtime_not_running");
+	tick();
+	store.observeWork(parent.work.id, "running", "agent_start");
+	expect(shown(feed.refresh(), parent.work.id).waitingFor).toBe("children");
+	report(store, parent, "progress");
+	expect(shown(feed.refresh(), parent.work.id)).toMatchObject({ state: "running", waitingFor: undefined });
 });
 
 test("a real Hub reports its main session as unknown until activity recovery completes, then idle", async () => {
