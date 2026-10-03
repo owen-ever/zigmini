@@ -10,12 +10,12 @@ import {
 	sortedDecisions, speechTextForTurn,
 	STATUS_LABELS, submitKey, BINDING_LABELS, waitReason,
 } from "./decisions.js";
-import { describeEvent } from "./devlog.js";
+import { chatTurnEndLine, describeEvent } from "./devlog.js";
 import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
 import { commandInsertText, filterCommands, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
 import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration as beginStatusGeneration, createWorkStatus,
-	endGeneration as endStatusGeneration, renderWorkStatus, signalUserMessage, workStatusView,
+	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, signalUserMessage, workStatusView, writeFolded,
 } from "./workstatus.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 
@@ -59,7 +59,7 @@ function renderActivity() {
 const workStatus = createWorkStatus();
 const dismissing = new Set();
 const statusParts = {
-	hud: $("work-status-hud"), graph: $("work-status-graph"), caption: $("work-status-caption"),
+	graph: $("work-status-graph"), caption: $("work-status-caption"),
 	more: $("work-status-more"), list: $("work-status-list"), tip: $("work-status-tip"), region: $("work-status"),
 	onDismiss: dismissWorkSlot,
 };
@@ -83,15 +83,50 @@ async function dismissWorkSlot(id) {
 let statusSignatures = new Map();
 const phone = matchMedia("(max-width: 640px)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+// The hide/show choice is kept in this browser. The phone's full-screen status view always shows the whole region.
+let statusFolded = readFolded(localStorage);
+
+/** The drawing moves only while it is shown: a region folded to its head draws no shots, packets or ring. */
+function statusMotion() {
+	return !reducedMotion.matches && !statusParts.region.classList.contains("ws-folded");
+}
 
 function renderWorkStatusAll() {
 	const view = workStatusView(workStatus, new Map(state.conversations.map((c) => [c.id, c.title])), Date.now());
-	statusSignatures = renderWorkStatus(statusParts, view, statusSignatures, !reducedMotion.matches);
+	statusSignatures = renderWorkStatus(statusParts, view, statusSignatures, statusMotion());
 }
+
+/** Applies the fold to the region and its button, and stops the drawing's timeline (SMIL) while folded. */
+function syncStatusFold() {
+	const folded = statusFolded && !els.app.classList.contains("status-open");
+	statusParts.region.classList.toggle("ws-folded", folded);
+	const button = $("work-status-fold");
+	button.setAttribute("aria-expanded", String(!statusFolded));
+	button.setAttribute("aria-label", foldLabel(statusFolded));
+	button.title = foldLabel(statusFolded);
+	const drawing = statusParts.graph.querySelector(":scope > svg.ws-svg");
+	if (folded) {
+		statusParts.tip.hidden = true;
+		drawing?.pauseAnimations();
+	} else {
+		drawing?.unpauseAnimations();
+	}
+}
+
+$("work-status-fold").addEventListener("click", () => {
+	statusFolded = !statusFolded;
+	writeFolded(localStorage, statusFolded);
+	statusParts.region.classList.add("ws-animate");
+	syncStatusFold();
+	renderWorkStatusAll();
+});
 
 function setStatusOpen(open, fromHistory = false) {
 	if (open === els.app.classList.contains("status-open")) return;
 	els.app.classList.toggle("status-open", open);
+	statusParts.region.classList.remove("ws-animate");
+	syncStatusFold();
+	renderWorkStatusAll();
 	$("toggle-status").setAttribute("aria-expanded", String(open));
 	const label = open ? "채팅으로 돌아가기" : "작업 상태 보기";
 	$("toggle-status").setAttribute("aria-label", label);
@@ -147,6 +182,8 @@ const els = {
 	conn: $("conn-status"),
 	devLog: $("dev-log"),
 };
+// Before the first snapshot draws the region, so a remembered fold applies without motion.
+syncStatusFold();
 
 function timeLabel(ts) {
 	const d = ts ? new Date(ts) : new Date();
@@ -738,14 +775,17 @@ function renderEvent(e, fromHistory = false) {
 		case "turn.started":
 			if (!fromHistory) systemLine("zigmini가 작업을 시작했습니다.");
 			break;
-		case "turn.completed":
+		case "turn.completed": {
 			if (!sink) {
 				for (const item of state.liveItems.values()) item.text.classList.remove("streaming");
 				state.liveItems.clear();
 			}
-			// One main answer ended (turn.completed); a work finishing is reported separately.
-			systemLine(`응답 완료${e.data.status === "completed" ? "" : `: ${e.data.status}`}${e.data.error ? ` (${JSON.stringify(e.data.error)})` : ""}`);
+			// One main answer ended (turn.completed); a work finishing is reported separately. A normal end shows only in the
+			// event log.
+			const endLine = chatTurnEndLine(e.data);
+			if (endLine) systemLine(endLine);
 			break;
+		}
 		case "conversation.thread":
 			els.thread.textContent = `thread ${e.data.threadId}`;
 			break;
@@ -989,7 +1029,7 @@ function onServerEvent(e, generation, statusGeneration) {
 		}
 		case "message.user":
 			// The user just spoke to main (Store.acceptMainUser): show it entering Zig on the status drawing.
-			if (e.conv === "main") signalUserMessage(statusParts, !reducedMotion.matches);
+			if (e.conv === "main") signalUserMessage(statusParts, statusMotion());
 			break;
 		case "message.final":
 			tts.lastText.set(e.conv, e.data.text);
