@@ -1,0 +1,11 @@
+{
+  "attemptedBeforeFinalBuild": true,
+  "files": [
+    "android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt",
+    "android/app/src/test/kotlin/dev/zigmini/app/ScreensTest.kt"
+  ],
+  "result": "unavailable",
+  "detail": "LSP server 'kotlin-ls' is not installed; command kotlin-lsp was not found.",
+  "installationAttempted": false,
+  "reason": "The assignment forbids dependency/toolchain installation; Docker compiler and tests are the required validator."
+}
