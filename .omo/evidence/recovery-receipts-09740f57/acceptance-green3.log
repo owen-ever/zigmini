@@ -1,0 +1,41 @@
+$ tsc --noEmit
+bun test v1.4.2 (744846f84)
+
+test/unit/native-lifecycle.test.ts:
+(pass) native parking is recorded before dispatch without extra RPC or payload leakage [2.23ms]
+(pass) a new connection cannot reuse the previous native source identity [0.02ms]
+(pass) incomplete source or requester continuity loss cannot claim observation readiness [0.03ms]
+
+test/unit/recovery-receipt.test.ts:
+(pass) identified handshake and open ACK emit content-safe receipts without changing wire values [1.38ms]
+(pass) anonymous handshake and open ACK remain explicit invalid evidence [0.80ms]
+(pass) missing returned open identity is invalid without changing the legacy response [0.80ms]
+(pass) wrong, duplicate, and unmatched open ACKs are invalid without changing resolution [0.86ms]
+(pass) ambiguous ACK with missing command cannot become accepted evidence [0.67ms]
+(pass) ambiguous ACK with non-boolean success cannot become accepted evidence [0.76ms]
+(pass) failed open emits only a fixed reason and error hash while preserving rejection [0.67ms]
+(pass) malformed wire error cannot prevent the original command rejection [0.88ms]
+(pass) wire id or type overrides emit ambiguity and preserve the existing command spread [0.73ms]
+(pass) disconnect with an outstanding open never fabricates acknowledgement [0.91ms]
+(pass) an ACK from a replaced connection is explicit stale evidence [1.30ms]
+
+test/unit/recovery-receipt-log.test.ts:
+(pass) missing, null, and hashed previous failure remain distinct identity evidence [0.05ms]
+(pass) receipt sink failure is isolated from the observed operation [0.08ms]
+(pass) an invalid unmatched response id is not invented as open evidence [0.02ms]
+
+ 17 pass
+ 0 fail
+ 66 expect() calls
+Ran 17 tests across 3 files. [22.00ms]
+bun test v1.4.2 (744846f84)
+
+test/runtime/recovery-receipts.test.ts:
+RECOVERY_FIRST_DEPLOYMENT_PASS {"backup":{"stoppedAt":1791020208401,"completedAt":1791020208402,"oldGatewayPid":58925,"path":"/private/tmp/zgw-inbox-server-ybqldw/data/recovery-cold.sqlite","sha256":"79bf4c9885d5d85f85a71a8aa1d63e40d31ce55a0c7edb8b500f4c8e4491638c","requesterSha256":"a65dcd8a736a99cfe3f69c71c04348ede3a6db5c58e0157055ae11e8d3eb8703","sourceDatabase":{"path":"/private/tmp/zgw-inbox-server-ybqldw/data/gateway.sqlite","dev":16777230,"ino":168786314}},"identity":{"protocol":{"protocolVersion":1,"serverVersion":"2026.9.27","capabilities":["multi_session","auto_title_sessions","media_placeholders","retain_on_disconnect","session_context","session_kind","auto_title_per_session","durable_session_id","generation_handoff"],"mode":"multi","instanceId":"81cd2286-baf0-4040-9f60-9ee2ba4a4856","generation":0,"engineVersion":"2026.9.27","engineOrdinal":[2026,9,27,0,0],"launch_profile":{"profile_id":"b27d28626b6e2485425811cd6f90201ff293968ac59baf45b6eacc163a2626f3","core":{"extensions":["redacted/Developer/zigmini-gateway-artifacts/gpt-account-01543a8c/omo-5.0.1-task7-shared-auth/node_modules/omo-ai/plugin","redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/model-control.ts","redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/task-control.ts"],"multi_session":true,"session_runtime":"in-process"}}},"pair":{"bridge":58911,"native":58912,"bridgeIdentity":"58911 58907 Sat Oct  3 18:36:42 2026     bun redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/bridge.ts","nativeIdentity":"58912 58911 Sat Oct  3 18:36:42 2026     OmO"}},"decisionId":"6906851e-5266-45df-b1d2-9d76d3465b3d"}
+(pass) first receipt deployment preserves a legacy requester and delivers one private effect [7612.93ms]
+
+ 1 pass
+ 0 fail
+ 81 expect() calls
+Ran 1 test across 1 file. [7.62s]
+RECEIPT_ACCEPTANCE_EXIT=0

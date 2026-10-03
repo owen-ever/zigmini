@@ -1,0 +1,6 @@
+$ tsc --noEmit
+test/unit/recovery-receipt.test.ts(130,89): error TS2769: No overload matches this call.
+  The last overload gave the following error.
+    Argument of type '{ sessionId: string; attached: boolean; state: { sessionId: string; sessionFile: string; privateAnswer: string; }; }' is not assignable to parameter of type 'undefined'.
+error: script "typecheck" exited with code 1
+RECEIPT_TARGETED_EXIT=1

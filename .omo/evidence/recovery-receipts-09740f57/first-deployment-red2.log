@@ -1,0 +1,23 @@
+bun test v1.4.2 (744846f84)
+
+test/runtime/recovery-receipts.test.ts:
+120 | 		expect(ledgerAfter).toEqual(ledgerBefore);
+121 | 		const recoveryCommands = server.rpcCommands.slice(commandMark);
+122 | 		expect(recoveryCommands.filter(command => command.type === "open_session")).toHaveLength(5);
+123 | 		expect(recoveryCommands.filter(command => command.type === "prompt")).toEqual([]);
+124 | 		const emitted = receipts(logs.chunks.join(""));
+125 | 		expect(emitted.length).toBeGreaterThan(0);
+                               ^
+error: expect(received).toBeGreaterThan(expected)
+
+Expected: > 0
+Received: 0
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/runtime/recovery-receipts.test.ts:125:26)
+(fail) first receipt deployment preserves a legacy requester and delivers one private effect [7470.10ms]
+
+ 0 pass
+ 1 fail
+ 49 expect() calls
+Ran 1 test across 1 file. [7.48s]
+FIRST_DEPLOYMENT_RED2_EXIT=1

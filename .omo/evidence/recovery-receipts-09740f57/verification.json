@@ -1,0 +1,295 @@
+{
+  "commandSeq": 33,
+  "baseSha": "aff9e949c34f6c85a53b8119bface537a2e634ce",
+  "oldGatewaySource": "d6f7ed9d734dcbd46026c34ba7d0c0d0a69cde00",
+  "sourceFiles": [
+    {
+      "path": "src/main.ts",
+      "sha256": "754ed7ce590027b7e07d3301d6bf94e11516ced799c8877542bbe419e5c18a3c",
+      "mode": "644"
+    },
+    {
+      "path": "src/omo/client.ts",
+      "sha256": "97b1b4fb520833d0b629b88ce7159fe7ff4df62f61c5bffb9fb01ba803a96b6a",
+      "mode": "644"
+    },
+    {
+      "path": "src/omo/recovery-receipt.ts",
+      "sha256": "bb976f527a40c0a440d8a3a3f2638f2233240cf9c197368b42aca9df8f0c3091",
+      "mode": "644"
+    },
+    {
+      "path": "src/omo/lifecycle.ts",
+      "sha256": "b28371633126073ac7b3b3ff6c3cbcb75b96a87b88759edc8deb9b9d585fada9",
+      "mode": "644"
+    },
+    {
+      "path": "src/work.ts",
+      "sha256": "dd7c13351bf415225fd7b31c380c0b9e540826167f4dae7e522015dd21d060e7",
+      "mode": "644"
+    },
+    {
+      "path": "src/hub.ts",
+      "sha256": "ceb1b2320d9feebf6bcddb6f31e5dc76ba2036b4f860b11cd10baafd9a9ad57a",
+      "mode": "644"
+    },
+    {
+      "path": "src/store.ts",
+      "sha256": "59a63d2a1b17b6840239be9535226484ee6ac487ce86050689aeebcd49a38de2",
+      "mode": "644"
+    },
+    {
+      "path": "host/omo-bridge/bridge.ts",
+      "sha256": "fb6de3a1e00bd58ca7e9c507200babe31553a3ad2fa77e6c3bbeec7f3030bb5a",
+      "mode": "644"
+    },
+    {
+      "path": "host/omo-bridge/maintenance.ts",
+      "sha256": "c321e878426662523028a732953972c1c00a8758041598aca9f8864c7a5c1093",
+      "mode": "644"
+    },
+    {
+      "path": "deploy.sh",
+      "sha256": "1fe8ee8f1db8cacebde75682173c7616a9ab44ac9d02dfeae846e789ed423019",
+      "mode": "755"
+    },
+    {
+      "path": "test/contract/compat.json",
+      "sha256": "59387ec1a516db384ff77449ee27510fdb7077b32638db1f39aa2a258cf08273",
+      "mode": "644"
+    },
+    {
+      "path": "test/unit/recovery-receipt.test.ts",
+      "sha256": "b1f67c5b9aace0e7a17530b0deae95d9ea80c2d4f53b17f95c1b40784b4b686b",
+      "mode": "644"
+    },
+    {
+      "path": "test/unit/recovery-receipt-log.test.ts",
+      "sha256": "7589cc67f9e8c82379dccc2eb43f3a9a305f3b83be2495458592f59ccf94e7b8",
+      "mode": "644"
+    },
+    {
+      "path": "test/unit/recovery-receipt-fixture.ts",
+      "sha256": "7db8b80112b7866277a8771ff4ee36deb5a1c71ce235c6a6419a23f4453af248",
+      "mode": "644"
+    },
+    {
+      "path": "test/runtime/recovery-receipts.test.ts",
+      "sha256": "23d94412e2806b39a2be76b60ca013fe0ac01bbe10b834dcbb1a47f9e039f6d8",
+      "mode": "644"
+    },
+    {
+      "path": "test/runtime/parking-log/fixture.ts",
+      "sha256": "ad13994a26c335a733b3037c5aebceab2663b4493498d29ad81bf2317b1cf2f7",
+      "mode": "644"
+    },
+    {
+      "path": "test/fixtures/inbox-server.ts",
+      "sha256": "92608260deb9019312a63d0b1c8a6fda13ea03609b504e412a3e4dfdbe514933",
+      "mode": "644"
+    },
+    {
+      "path": ".omo/evidence/recovery-receipts-09740f57/ownership.ts",
+      "sha256": "7927f82a35b23a042e3465d52a2f0ffb417c918cbefa2834c66ec596a1121349",
+      "mode": "644"
+    },
+    {
+      "path": ".omo/evidence/recovery-receipts-09740f57/stage-one-compare.ts",
+      "sha256": "136df1a493def1b3224b6fc899f9a7195f6c1cb45299d02aff81e3fc1c2dcd67",
+      "mode": "644"
+    }
+  ],
+  "checks": {
+    "compiler": 0,
+    "focused": {
+      "pass": 82,
+      "fail": 0,
+      "assertions": 135
+    },
+    "runtime": {
+      "pass": 1,
+      "fail": 0,
+      "assertions": 83,
+      "exit": 0
+    },
+    "build": {
+      "modules": 23,
+      "exit": 0
+    },
+    "warningContract": {
+      "pass": 3,
+      "fail": 0
+    }
+  },
+  "runtime": {
+    "path": "runs/green4/recovery-first-deployment.json",
+    "backupPath": "runs/green4/recovery-cold.sqlite",
+    "backup": {
+      "stoppedAt": 1791021249960,
+      "completedAt": 1791021249961,
+      "oldGatewayPid": 62174,
+      "path": "/private/tmp/zgw-inbox-server-oasfe9/data/recovery-cold.sqlite",
+      "sha256": "0ccdedf9d79b8ee1fc31012e560be5ae25800dc914c6a60f056a4622b9f8f475",
+      "requesterSha256": "c90daec126ede64c501570b794198c3c600c1884a7c2582bd7d6146dd03aa688",
+      "sourceDatabase": {
+        "path": "/private/tmp/zgw-inbox-server-oasfe9/data/gateway.sqlite",
+        "dev": 16777230,
+        "ino": 168790005
+      },
+      "sourceExecutionIdentity": "process:62174 Sat Oct  3 18:54:04 2026     bun"
+    },
+    "identity": {
+      "protocol": {
+        "protocolVersion": 1,
+        "serverVersion": "2026.9.27",
+        "capabilities": [
+          "multi_session",
+          "auto_title_sessions",
+          "media_placeholders",
+          "retain_on_disconnect",
+          "session_context",
+          "session_kind",
+          "auto_title_per_session",
+          "durable_session_id",
+          "generation_handoff"
+        ],
+        "mode": "multi",
+        "instanceId": "68947a73-0b0a-48d2-a9a9-06c5e3b46a48",
+        "generation": 0,
+        "engineVersion": "2026.9.27",
+        "engineOrdinal": [
+          2026,
+          9,
+          27,
+          0,
+          0
+        ],
+        "launch_profile": {
+          "profile_id": "b27d28626b6e2485425811cd6f90201ff293968ac59baf45b6eacc163a2626f3",
+          "core": {
+            "extensions": [
+              "redacted/Developer/zigmini-gateway-artifacts/gpt-account-01543a8c/omo-5.0.1-task7-shared-auth/node_modules/omo-ai/plugin",
+              "redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/model-control.ts",
+              "redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/task-control.ts"
+            ],
+            "multi_session": true,
+            "session_runtime": "in-process"
+          }
+        }
+      },
+      "pair": {
+        "bridge": 62160,
+        "native": 62161,
+        "bridgeIdentity": "62160 62156 Sat Oct  3 18:54:03 2026     bun redacted/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/host/omo-bridge/bridge.ts",
+        "nativeIdentity": "62161 62160 Sat Oct  3 18:54:03 2026     OmO"
+      }
+    },
+    "acceptance": {
+      "status": "VERIFIED",
+      "sessions": 5,
+      "referenceAcceptance": "same-requester-recovery"
+    },
+    "receiptCount": 11,
+    "privateUi": 1,
+    "acceptedEffects": 1
+  },
+  "cleanup": [
+    {
+      "run": "red1",
+      "root": "/private/tmp/zgw-contract-k61vX4",
+      "rootExists": false,
+      "cleanup": [
+        "[owned-cleanup] {\"root\": \"/private/tmp/zgw-contract-k61vX4\", \"remaining\": [], \"stopped\": []}"
+      ]
+    },
+    {
+      "run": "red1",
+      "root": "/private/tmp/zgw-inbox-server-8EIxRM",
+      "rootExists": false,
+      "cleanup": []
+    },
+    {
+      "run": "red2",
+      "root": "/private/tmp/zgw-contract-nVdTml",
+      "rootExists": false,
+      "cleanup": [
+        "[owned-cleanup] {\"root\": \"/private/tmp/zgw-contract-nVdTml\", \"remaining\": [], \"stopped\": []}"
+      ]
+    },
+    {
+      "run": "red2",
+      "root": "/private/tmp/zgw-inbox-server-RaALUG",
+      "rootExists": false,
+      "cleanup": []
+    },
+    {
+      "run": "green2",
+      "root": "/private/tmp/zgw-contract-TJWwuI",
+      "rootExists": false,
+      "cleanup": [
+        "[owned-cleanup] {\"root\": \"/private/tmp/zgw-contract-TJWwuI\", \"remaining\": [], \"stopped\": []}"
+      ]
+    },
+    {
+      "run": "green2",
+      "root": "/private/tmp/zgw-inbox-server-wxsDAH",
+      "rootExists": false,
+      "cleanup": []
+    },
+    {
+      "run": "green3",
+      "root": "/private/tmp/zgw-contract-Zb5Wqm",
+      "rootExists": false,
+      "cleanup": [
+        "[owned-cleanup] {\"root\": \"/private/tmp/zgw-contract-Zb5Wqm\", \"remaining\": [], \"stopped\": []}"
+      ]
+    },
+    {
+      "run": "green3",
+      "root": "/private/tmp/zgw-inbox-server-ybqldw",
+      "rootExists": false,
+      "cleanup": []
+    },
+    {
+      "run": "green4",
+      "root": "/private/tmp/zgw-contract-Hw79sp",
+      "rootExists": false,
+      "cleanup": [
+        "[owned-cleanup] {\"root\": \"/private/tmp/zgw-contract-Hw79sp\", \"remaining\": [], \"stopped\": []}"
+      ]
+    },
+    {
+      "run": "green4",
+      "root": "/private/tmp/zgw-inbox-server-oasfe9",
+      "rootExists": false,
+      "cleanup": []
+    }
+  ],
+  "green1Recovery": {
+    "recordedPids": [
+      52775,
+      52776,
+      52789,
+      53753
+    ],
+    "processInspectionExit": 1,
+    "cwdInspection": [
+      {
+        "root": "/private/tmp/zgw-contract-jphO9q",
+        "remaining": []
+      },
+      {
+        "root": "/private/tmp/zgw-inbox-server-jeleDW",
+        "remaining": []
+      }
+    ],
+    "recoveredEvidence": "runs/green1/recovered",
+    "ownedTemporaryRemovalExit": 0
+  },
+  "limits": [
+    "No production operation or actual Docker deployment performed.",
+    "All prior snapshots and COMPARE_FAIL retained.",
+    "No full-suite rerun; prior two historical teardown failures remain non-green.",
+    "Only existing st_01a1002f can issue scoped acceptance; final review pending."
+  ]
+}

@@ -22,12 +22,13 @@ export type Saved = {
 	readonly history: Buffer; readonly goalPath: string; readonly goal: string;
 };
 
-export async function startFive() {
+export async function startFive(options: { readonly gatewayEntry?: () => string } = {}) {
 	const roles: Role[] = [];
 	const logs = new GatewayLogStream();
 	const server = await startInboxServer({
 		omoBin: new URL("./shared-auth-fixture", import.meta.url).pathname,
 		gatewayLog: logs,
+		gatewayEntry: options.gatewayEntry,
 		prepare(h, dataDir) {
 			const store = new Store(dataDir);
 			try {
