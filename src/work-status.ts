@@ -87,6 +87,13 @@ function sessionState(activity: ConversationActivity): SessionState {
  */
 export const CHILD_WAIT_HOLD_MS = 30_000;
 
+/**
+ * How long a stopped runtime can still be a sub-task wait. A sub-task result wakes its parent, and each wake starts this
+ * time again; a work that stays stopped longer is no longer shown as waiting. It shows its recorded result, or
+ * unknown (확인 중) when there is none.
+ */
+export const CHILD_WAIT_MAX_MS = 15 * 60_000;
+
 interface Projection {
 	readonly reports: ReadonlyMap<string, number>;
 	readonly now: number;
@@ -98,14 +105,37 @@ function projection(store: Store): Projection {
 	return { reports: store.publishedReportSeqs(), now: Date.now(), holdUntil: Number.POSITIVE_INFINITY };
 }
 
+/**
+ * The work as the board shows it. A report applies to the work only for its latest command, so a work that reported
+ * its result and then got one more command stays open in the store although its runtime has stopped. When the runtime
+ * has stayed stopped (unknown, or a submitted command that never ran) for [CHILD_WAIT_MAX_MS] since the work's last
+ * change, the board shows it finished if the record says so: its latest command is a cancel (cancelled), or its latest
+ * report is a result. The store is not changed, so a work that runs again shows as running again.
+ */
+function boardWork(store: Store, work: WorkItem, p: Projection): WorkItem {
+	if (work.status !== "unknown" && work.status !== "submitted") return work;
+	const quietAt = Date.parse(work.updatedAt) + CHILD_WAIT_MAX_MS;
+	if (quietAt > p.now) {
+		p.holdUntil = Math.min(p.holdUntil, quietAt);
+		return work;
+	}
+	if (store.listWorkCommands(work.id).at(-1)?.kind === "cancel") return { ...work, status: "cancelled" };
+	const last = store.listWorkUpdates(work.id).filter((update) => update.kind !== "observation").at(-1)?.kind;
+	return last === "completed" || last === "failed" || last === "cancelled" ? { ...work, status: last } : work;
+}
+
 function childWait(store: Store, work: WorkItem, p: Projection): boolean {
-	if (work.status === "unknown") return work.statusReason === "runtime_not_running";
+	if (work.status === "unknown") {
+		// The time limit is checked in [boardWork]; past it, the work is no longer a wait.
+		return work.statusReason === "runtime_not_running" && Date.parse(work.updatedAt) + CHILD_WAIT_MAX_MS > p.now;
+	}
 	if (work.status !== "running") return false;
 	const last = store.listWorkUpdates(work.id).at(-1);
 	const details = last?.kind === "observation" && typeof last.details === "object" && last.details !== null
 		? last.details as Record<string, unknown> : null;
 	if (details?.previousReason !== "runtime_not_running") return false;
-	const until = Date.parse(work.updatedAt) + CHILD_WAIT_HOLD_MS;
+	// Measured from the wake itself, not from a later command.
+	const until = Date.parse(last?.receivedAt ?? work.updatedAt) + CHILD_WAIT_HOLD_MS;
 	if (!(until > p.now)) return false;
 	p.holdUntil = Math.min(p.holdUntil, until);
 	return true;
@@ -123,7 +153,7 @@ export function projectWorkStatus(store: Store, activity: ActivitySource, p: Pro
 			state: sessionState(activity.activity(conv.id)),
 			updatedAt: store.recentEvents(conv.id, 1)[0]?.ts ?? conv.createdAt,
 		});
-		for (const work of store.listWorks(conv.id)) {
+		for (const work of store.listWorks(conv.id).map((stored) => boardWork(store, stored, p))) {
 			if (FINISHED.has(work.status)) finished.push(work);
 			else items.push(toItem(store, work, p));
 		}
@@ -133,8 +163,8 @@ export function projectWorkStatus(store: Store, activity: ActivitySource, p: Pro
 	return items.sort((a, b) => RANK[a.state] - RANK[b.state] || newestFirst(a, b) || (a.kind === b.kind ? 0 : a.kind === "session" ? -1 : 1));
 }
 
-function allWorks(store: Store): WorkItem[] {
-	return store.listConversations().flatMap((conv) => store.listWorks(conv.id));
+function allWorks(store: Store, p: Projection): WorkItem[] {
+	return store.listConversations().flatMap((conv) => store.listWorks(conv.id)).map((work) => boardWork(store, work, p));
 }
 
 /**
@@ -210,7 +240,7 @@ export class WorkStatusFeed {
 	refresh(): WorkStatusData {
 		const p = projection(this.store);
 		const items = projectWorkStatus(this.store, this.activity, p);
-		const works = allWorks(this.store);
+		const works = allWorks(this.store, p);
 		const state = this.saveSlots(assignSlots(readSlots(this.store), works));
 		const byId = new Map(works.map((work) => [work.id, work]));
 		const slots = state.slots.map((id) => {
@@ -232,10 +262,11 @@ export class WorkStatusFeed {
 	 * Running, waiting and asking works keep their slots.
 	 */
 	dismiss(workId: string): WorkStatusData {
-		const state = assignSlots(readSlots(this.store), allWorks(this.store));
+		const works = allWorks(this.store, projection(this.store));
+		const state = assignSlots(readSlots(this.store), works);
 		const index = state.slots.indexOf(workId);
 		if (index < 0) throw new WorkSlotError("not_in_slot");
-		const work = this.store.getWork(workId);
+		const work = works.find((candidate) => candidate.id === workId);
 		if (!work || !FINISHED.has(work.status)) throw new WorkSlotError("not_finished");
 		const slots = [...state.slots];
 		slots[index] = null;

@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "./omo/client.ts";
-import { DecisionStoreError, Store, WorkStoreError, type LedgerState, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
+import { DecisionStoreError, Store, WorkStoreError, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
 const PREFIX = "ZGW_WORK_COMMAND ";
@@ -236,10 +236,15 @@ export class WorkRouter {
 			const fresh = p.update_ids.some((id) => this.store.getWorkUpdate(id)?.reportedEventSeq === null);
 			const events = this.store.publishWorkUpdates(owner.conv, p.update_ids, required(p.text));
 			if (fresh) for (const event of events) this.options.onPublished(event);
-			const turn = this.store.mainTurn(owner.conv);
+			// A user input carried unconsumed from an earlier completed turn (e.g. a prompt rejected
+			// during compaction) is not this run's steer; it must not keep a report-only turn open.
+			const completed = this.store.lastSeq(owner.conv, "turn.completed");
+			const live = this.store.mainTurn(owner.conv)?.inputs.filter((input) =>
+				input.seq > completed || this.store.mainInputConsumed(input)) ?? [];
 			return {
 				events,
-				terminate: turn?.source.origin === "work_update" && turn.inputs.some((input) => this.store.mainInputConsumed(input)),
+				terminate: live.some((input) => this.store.mainInputConsumed(input))
+					&& live.every((input) => (input.data as MainInput).origin === "work_update"),
 			};
 		}
 		const work = this.work(required(p.work_id));

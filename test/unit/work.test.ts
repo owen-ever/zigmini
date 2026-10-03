@@ -1039,6 +1039,54 @@ test("report-only completion selects the stored publication, not a trailing assi
 	expect(h.store.recentEvents("main").filter((event) => event.type === "message.final")).toHaveLength(2);
 });
 
+/** A user turn settles while a second user prompt was never consumed, so that input is carried into later turns. */
+async function carryUnconsumedUserInput(h: ReturnType<typeof setup>): Promise<StoredEvent> {
+	const hub = h.hub!;
+	await hub.sendText("main", "delivered-user", userSource, "owner");
+	hub.onEvent({ type: "agent_start", sessionId: "main" });
+	consumeMainPrompt(h);
+	await hub.sendText("main", "lost-user", userSource, "owner");
+	const lost = h.store.mainTurn("main")!.inputs.at(-1)!;
+	await hub.onEvent({ type: "agent_settled", sessionId: "main" });
+	expect(h.store.getEvent(h.store.lastSeq("main", "turn.completed"))?.data)
+		.toMatchObject({ status: "completed", pending_input_seqs: [lost.seq] });
+	return lost;
+}
+
+async function publishAfterCarriedUser(h: ReturnType<typeof setup>, lateDelivery: boolean): Promise<boolean> {
+	const hub = h.hub!;
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const lost = await carryUnconsumedUserInput(h);
+	const injected = h.omo.wait("send_custom_message");
+	const update = await reportThroughRouter(h, work, command, "after-carried-user");
+	await injected;
+	await hub.notifyWorkUpdates("main");
+	hub.onEvent({ type: "agent_start", sessionId: "main" });
+	consumeNotification(h);
+	if (lateDelivery) consumeMainPrompt(h);
+	expect(h.store.mainInputConsumed(lost)).toBe(lateDelivery);
+	const result = await h.router.request(h.request("publish", { update_ids: [update.id], text: "carried-result" })) as {
+		events: StoredEvent[]; terminate: boolean;
+	};
+	expect(result.events[0]?.data).toMatchObject({ text: "carried-result", work_update_ids: [update.id] });
+	return result.terminate;
+}
+
+test("a report-only publish terminates even when an earlier turn carried an unconsumed user input", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	// Without termination the model is called again after publish and must add a filler sentence.
+	expect(await publishAfterCarriedUser(h, false)).toBe(true);
+});
+
+test("a publish does not terminate when the carried user input is delivered in the same run", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	// The user turn keeps its answer, so a response with no visible text is still re-prompted downstream.
+	expect(await publishAfterCarriedUser(h, true)).toBe(false);
+});
+
 test("lost injection ACK is reconciled from actual custom history before recovery can send another notification", async () => {
 	const h = setup(30_000, true);
 	await h.mainReady;
