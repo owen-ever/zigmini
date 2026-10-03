@@ -24,6 +24,8 @@ export const STATE_LABELS = {
 	running: "진행 중",
 	waiting_input: "입력 대기",
 	waiting: "대기 중",
+	unresponsive: "응답 없음",
+	broken: "고장",
 	unknown: "확인 중",
 	idle: "쉬는 중",
 	completed: "완료",
@@ -33,9 +35,11 @@ export const STATE_LABELS = {
 /** A work waiting between turns on its sub-tasks (gateway `waitingFor: "children"`). */
 export const CHILD_WAIT_LABEL = "하위 작업 대기";
 const SESSION_STATES = new Set(["running", "idle", "unknown"]);
-const WORK_STATES = new Set(["running", "waiting", "waiting_input", "completed", "failed", "cancelled", "unknown"]);
-/** Finished works are the only ones the user can clear from their slot. */
-const FINISHED = new Set(["completed", "failed", "cancelled"]);
+const WORK_STATES = new Set(["running", "waiting", "waiting_input", "unresponsive", "broken", "completed", "failed", "cancelled", "unknown"]);
+/** Finished works and works the gateway's watcher judged broken are the only ones the user can clear from their slot. */
+const FINISHED = new Set(["completed", "failed", "cancelled", "broken"]);
+/** The watcher's reason line is short by contract; anything longer is cut here. */
+const NOTE_MAX = 160;
 const KIND_LABELS = { session: "세션", work: "작업" };
 
 function record(value) {
@@ -51,6 +55,7 @@ function parseItem(value) {
 	if (kind === "session") return { kind, id, conv, title, state, updatedAt };
 	const reported = Number.isInteger(value.reported) && value.reported > 0 ? value.reported : 0;
 	const item = { kind, id, conv, title, state, updatedAt, reported };
+	if (typeof value.note === "string" && value.note.trim()) item.note = value.note.trim().slice(0, NOTE_MAX);
 	return state === "waiting" && value.waitingFor === "children" ? { ...item, waitingFor: "children" } : item;
 }
 
@@ -144,6 +149,7 @@ export function workStatusView(status, conversationTitles, now) {
 		when: relativeTime(item.updatedAt, now),
 		finished: FINISHED.has(item.state),
 		reported: item.reported ?? 0,
+		note: item.note ?? null,
 	});
 	const reports = new Map();
 	slots.forEach((slot, index) => { if (slot) reports.set(`work:${slot.id}`, { key: `work:${slot.id}`, reported: slot.reported, slot: index }); });
@@ -328,10 +334,14 @@ function shotNodes(shot) {
 	return [dot, hit];
 }
 
-/** Shows the full name of the card under the pointer (or keyboard focus) above it, kept inside the region. */
-function showTip(tip, region, g, title) {
+/**
+ * Shows the full name of the card under the pointer (or keyboard focus) above it, kept inside the region, with the
+ * watcher's reason line under it when there is one.
+ */
+function showTip(tip, region, g, title, note) {
 	if (!tip || !region) return;
-	tip.textContent = title;
+	tip.replaceChildren(document.createTextNode(title));
+	if (note) tip.append(el("span", "ws-tip-note", note));
 	tip.hidden = false;
 	const box = g.getBoundingClientRect();
 	const area = region.getBoundingClientRect();
@@ -447,9 +457,8 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		const node = slot;
 		links.append(svg("path", { d: node.link, class: `ws-link ws-${node.state}`, style: `--hue:${node.hue}` }));
 		hubG.append(svg("circle", { cx: node.anchor.x.toFixed(1), cy: node.anchor.y.toFixed(1), r: 2.4, class: "ws-port", style: `--hue:${node.hue}` }));
-		const label = node.finished
-			? `${node.title}, ${node.stateLabel}, ${node.when}. 누르면 이 칸을 비웁니다.`
-			: `${node.title}, ${node.stateLabel}, ${node.when}`;
+		const described = `${node.title}, ${node.stateLabel}${node.note ? ` (${node.note})` : ""}, ${node.when}`;
+		const label = node.finished ? `${described}. 누르면 이 칸을 비웁니다.` : described;
 		const g = svg("g", {
 			class: `ws-node ws-${node.state}${node.finished ? " ws-dismissable" : ""}`, style: `--hue:${node.hue}`, "data-key": node.key, "data-slot": node.index,
 			tabindex: "0", role: node.finished ? "button" : "img", "aria-label": label,
@@ -460,9 +469,9 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		g.append(svg("circle", { cx: node.x + 12, cy: node.y + 57, r: 3, class: "ws-node-dot" }));
 		g.append(svg("text", { x: node.x + 20, y: node.y + 61, class: "ws-node-state" }, node.stateLabel));
 		g.append(svg("text", { x: node.x + 9, y: node.y + 80, class: "ws-node-when" }, node.finished ? `${node.when} · 눌러 비우기` : node.when));
-		g.addEventListener("pointerenter", () => showTip(tip, region, g, node.title));
+		g.addEventListener("pointerenter", () => showTip(tip, region, g, node.title, node.note));
 		g.addEventListener("pointerleave", () => hideTip(tip));
-		g.addEventListener("focus", () => showTip(tip, region, g, node.title));
+		g.addEventListener("focus", () => showTip(tip, region, g, node.title, node.note));
 		g.addEventListener("blur", () => hideTip(tip));
 		if (node.finished && onDismiss) {
 			g.addEventListener("click", () => onDismiss(node.id));
@@ -515,7 +524,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 	more.textContent = view.queued > 0 ? `+${view.queued} 대기` : "";
 	more.title = view.queued > 0 ? `빈 칸을 기다리는 작업 ${view.queued}개` : "";
 	const rows = [view.publisher, ...view.slots.filter(Boolean)].filter(Boolean);
-	list.replaceChildren(...rows.map((row) => el("li", "", `${row.kindLabel} ${row.title}: ${row.stateLabel}, ${row.when}${row.owner ? ` (${row.owner})` : ""}`)));
+	list.replaceChildren(...rows.map((row) => el("li", "", `${row.kindLabel} ${row.title}: ${row.stateLabel}${row.note ? ` (${row.note})` : ""}, ${row.when}${row.owner ? ` (${row.owner})` : ""}`)));
 	if (view.queued > 0) list.append(el("li", "", `빈 칸을 기다리는 작업 ${view.queued}개`));
 	return signatures;
 }

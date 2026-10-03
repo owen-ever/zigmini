@@ -413,6 +413,27 @@ test.each([false, true])("ordinary work recovery preserves controls after cold e
 	expect(h.omo.calls.filter((call) => call.type === "extension_request" && call.params.name === "zgw.set_model")).toEqual([]);
 });
 
+test("the watcher's status request is one instruct prompt to the work's own session, never main, and waits for unsettled commands", async () => {
+	const h = setup();
+	const { work, command } = await h.start("watched");
+	await h.router.dispatch(work.id);
+	expect(h.store.getWorkCommand(command.id)?.delivery).toBe("accepted");
+	const before = h.omo.calls.length;
+
+	const request = h.router.requestStatus(work.id, `watch:status:${work.id}:1`, "report now");
+	expect(request).toMatchObject({ kind: "instruct", seq: 2, sourceSessionPath: work.sessionPath, payload: { instructions: "report now", watcher: "status_request" } });
+	expect(h.router.requestStatus(work.id, `watch:status:${work.id}:1`, "report now")).toBeNull();
+	await h.router.dispatch(work.id);
+
+	const prompts = h.omo.calls.slice(before).filter((call) => call.type === "prompt");
+	expect(prompts).toHaveLength(1);
+	const worker = [...h.omo.sessions.values()].find((session) => session.sessionPath === work.sessionPath);
+	expect(prompts[0]?.params.sessionId).toBe(worker?.sessionId);
+	expect(prompts[0]?.params.sessionId).not.toBe("main");
+	expect(String(prompts[0]?.params.message)).toContain('"watcher":"status_request"');
+	expect(h.store.listWorkCommands(work.id).map((c) => c.delivery)).toEqual(["accepted", "accepted"]);
+});
+
 test("lost ACK is unknown, blocks later instructions, and late ACK changes only its original command", async () => {
 	const h = setup(20);
 	const ack = Promise.withResolvers<Record<string, unknown>>(); h.omo.promptGate = ack.promise;
