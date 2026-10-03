@@ -1,0 +1,358 @@
+import { afterEach, expect, setSystemTime, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { OmoEvent } from "../../src/omo/client.ts";
+import { Store } from "../../src/store.ts";
+import { DEFAULT_WATCH, isWatchAlert, type WatchConfig, watchConfigFromEnv, WorkWatcher } from "../../src/work-watch.ts";
+
+const dirs: string[] = [];
+const cleanups: (() => void)[] = [];
+afterEach(() => {
+	setSystemTime();
+	for (const cleanup of cleanups.splice(0)) cleanup();
+	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+const MIN = 60_000;
+let seq = 0;
+
+function advance(ms: number): void {
+	setSystemTime(new Date(Date.now() + ms));
+}
+
+function setup(config: Partial<WatchConfig> = {}) {
+	setSystemTime(new Date("2026-10-04T00:00:00.000Z"));
+	const dir = mkdtempSync(join(tmpdir(), "zgw-work-watch-"));
+	dirs.push(dir);
+	const store = new Store(dir);
+	store.createConversation("main", "main");
+	const calls = { requests: [] as { workId: string; key: string }[], alerts: 0, changed: 0 };
+	const watcher = new WorkWatcher(store, {
+		// What WorkRouter.requestStatus does: one instruct command on the work's own session, never main.
+		requestStatus(workId, requestKey, instructions) {
+			calls.requests.push({ workId, key: requestKey });
+			const work = store.getWork(workId);
+			if (!work) throw new Error("work missing");
+			store.addWorkCommand(workId, { kind: "instruct", requestKey, sourceSessionPath: work.sessionPath, payload: { instructions, watcher: "status_request" } });
+		},
+		alerted() { calls.alerts += 1; },
+		changed() { calls.changed += 1; },
+	}, { ...DEFAULT_WATCH, ...config });
+	watcher.resume();
+	cleanups.push(() => { watcher.stop(); store.close(); });
+	const start = (title = "work") => {
+		seq += 1;
+		const created = store.createWork({
+			ownerConv: "main", title, goal: "goal", cwd: "/work", sessionPath: `/sessions/w${seq}.jsonl`,
+			requestKey: `start-${seq}`, sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "do it" },
+		});
+		store.setWorkCommandDelivery(created.command.id, "accepted");
+		return created.work.id;
+	};
+	const event = (workId: string, type: string, fields: Record<string, unknown> = {}) => watcher.observe(workId, { type, sessionId: "s", ...fields } as OmoEvent);
+	const verdict = (workId: string) => {
+		const work = store.getWork(workId);
+		if (!work) throw new Error("work missing");
+		return watcher.verdict(work);
+	};
+	const latest = (workId: string) => {
+		const command = store.listWorkCommands(workId).at(-1);
+		if (!command) throw new Error("command missing");
+		return command;
+	};
+	const report = (workId: string, kind: "progress" | "waiting" | "completed" | "question", commandSeq = latest(workId).seq) => {
+		seq += 1;
+		store.recordWorkUpdate(workId, { sourceKey: `report-${seq}`, kind, commandSeq, summary: `${kind} summary`, details: {} });
+	};
+	const alerts = (workId: string) => store.listWorkUpdates(workId).filter(isWatchAlert);
+	return { store, watcher, calls, start, event, verdict, latest, report, alerts };
+}
+
+test("a turn that ends without a report draws exactly one status request, even across restarts", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	t.event(id, "agent_settled");
+	advance(DEFAULT_WATCH.reportRequestMs - MIN);
+	t.watcher.evaluate();
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "stopped" });
+	expect(t.calls.requests).toHaveLength(0);
+
+	advance(2 * MIN);
+	t.watcher.evaluate();
+	t.watcher.evaluate();
+	expect(t.calls.requests).toEqual([{ workId: id, key: `watch:status:${id}:1` }]);
+	const request = t.latest(id);
+	expect(request).toMatchObject({ kind: "instruct", seq: 2, delivery: "pending", sourceSessionPath: "/sessions/w1.jsonl".replace("w1", `w${seq}`) });
+	expect(request.payload).toMatchObject({ watcher: "status_request" });
+	expect(String((request.payload as { instructions: string }).instructions)).toContain("zgw_work_report");
+
+	// Delivered, then the work stays silent: the latest command is the watcher's own request, so no second one.
+	t.store.setWorkCommandDelivery(request.id, "accepted");
+	advance(DEFAULT_WATCH.reportResponseMs - MIN);
+	t.watcher.evaluate();
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "status_requested" });
+	t.watcher.pause();
+	t.watcher.beginObserving();
+	t.watcher.runtime(id, false);
+	t.watcher.resume();
+	advance(3 * DEFAULT_WATCH.reportRequestMs);
+	t.watcher.evaluate();
+	expect(t.calls.requests).toHaveLength(1);
+	expect(t.store.listWorkCommands(id)).toHaveLength(2);
+});
+
+test("an unanswered status request is broken, alerts main once without changing the work, and a new run reverts it", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_settled");
+	advance(DEFAULT_WATCH.reportRequestMs + 1000);
+	t.watcher.evaluate();
+	t.store.setWorkCommandDelivery(t.latest(id).id, "accepted");
+	t.event(id, "agent_start");
+	t.event(id, "agent_settled");
+	advance(DEFAULT_WATCH.reportResponseMs + 1000);
+	t.watcher.evaluate();
+	t.watcher.evaluate();
+
+	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "status_request_unanswered", note: "상태 보고 요청에 응답이 없습니다" });
+	expect(t.calls.alerts).toBe(1);
+	const [alert] = t.alerts(id);
+	if (!alert) throw new Error("alert missing");
+	expect(t.alerts(id)).toHaveLength(1);
+	expect(alert).toMatchObject({ kind: "failed", commandSeq: 2, sourceKey: `watch:broken:${id}:2`, details: { source: "watcher", verdict: "broken", reason: "status_request_unanswered" } });
+	expect(t.store.unreportedWorkUpdates("main").map((update) => update.id)).toContain(alert.id);
+	expect(t.store.getWork(id)?.status).not.toBe("failed");
+
+	t.event(id, "agent_start");
+	expect(t.verdict(id).state).toBe("running");
+	t.event(id, "agent_settled");
+	advance(DEFAULT_WATCH.reportResponseMs + 1000);
+	t.watcher.evaluate();
+	expect(t.verdict(id).state).toBe("broken");
+	expect(t.calls.alerts).toBe(1);
+	t.report(id, "completed");
+	expect(t.verdict(id).state).toBe("completed");
+});
+
+test("a reply to the status request settles the wait: no further request and no broken verdict", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_settled");
+	advance(DEFAULT_WATCH.reportRequestMs + 1000);
+	t.watcher.evaluate();
+	t.store.setWorkCommandDelivery(t.latest(id).id, "accepted");
+	t.event(id, "agent_start");
+	t.report(id, "waiting");
+	t.event(id, "agent_settled");
+	advance(10 * DEFAULT_WATCH.reportResponseMs);
+	t.watcher.evaluate();
+	expect(t.verdict(id)).toMatchObject({ state: "waiting", reason: "reported_waiting", note: "보고: waiting summary" });
+	expect(t.calls.requests).toHaveLength(1);
+	expect(t.calls.alerts).toBe(0);
+});
+
+test("running sub-tasks hold the work as 하위 작업 대기 with no request, and short wakes stay inside the wait", () => {
+	const t = setup();
+	const id = t.start();
+	const tasks = (...statuses: string[]) => t.event(id, "extension_event", {
+		name: "omo.task.updated", data: { parent_session_id: "p", tasks: statuses.map((status, i) => ({ task_id: `st_${i}`, status })) },
+	});
+	t.event(id, "agent_start");
+	tasks("running", "pending", "completed");
+	t.event(id, "agent_settled");
+	advance(3 * 60 * MIN);
+	t.watcher.evaluate();
+	expect(t.verdict(id)).toMatchObject({ state: "waiting", waitingFor: "children", note: "하위 작업 2개 실행 중" });
+	expect(t.calls.requests).toHaveLength(0);
+
+	t.event(id, "agent_start");
+	expect(t.verdict(id)).toMatchObject({ state: "waiting", waitingFor: "children" });
+	advance(DEFAULT_WATCH.childHoldMs + 1000);
+	expect(t.verdict(id).state).toBe("running");
+
+	tasks("completed", "completed", "completed");
+	t.event(id, "agent_settled");
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "stopped" });
+});
+
+test("an open tool call stretches the silence allowed before unresponsive", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	t.event(id, "tool_execution_start", { toolCallId: "call-1", toolName: "bash" });
+	advance(DEFAULT_WATCH.unresponsiveMs + 5 * MIN);
+	expect(t.verdict(id).state).toBe("running");
+	advance(DEFAULT_WATCH.toolQuietMs);
+	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", note: "도구 실행(bash) 중 60분 넘게 활동이 없습니다" });
+	t.event(id, "tool_execution_end", { toolCallId: "call-1", toolName: "bash" });
+	expect(t.verdict(id).state).toBe("running");
+});
+
+test("a session stuck with isStreaming=true goes unresponsive, then broken with one alert, and activity reverts it", async () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	advance(DEFAULT_WATCH.unresponsiveMs - 1000);
+	expect(t.verdict(id).state).toBe("running");
+	advance(2000);
+	t.watcher.evaluate();
+	expect(t.verdict(id)).toMatchObject({ state: "unresponsive", reason: "no_activity", note: "10분 넘게 활동이 없습니다" });
+	expect(t.calls.alerts).toBe(0);
+	advance(DEFAULT_WATCH.brokenAfterMs);
+	t.watcher.evaluate();
+	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "no_activity", note: "30분 넘게 활동이 없습니다" });
+	expect(t.calls.alerts).toBe(1);
+	expect(t.alerts(id)[0]?.details).toMatchObject({ evidence: { signal: "no_activity", open_tools: [] } });
+
+	const changed = t.calls.changed;
+	t.event(id, "message_update");
+	await Promise.resolve();
+	expect(t.calls.changed).toBe(changed + 1);
+	expect(t.verdict(id).state).toBe("running");
+	advance(DEFAULT_WATCH.unresponsiveMs + DEFAULT_WATCH.brokenAfterMs + 1000);
+	t.watcher.evaluate();
+	expect(t.verdict(id).state).toBe("broken");
+	expect(t.calls.alerts).toBe(1);
+	expect(t.calls.requests).toHaveLength(0);
+});
+
+test("a turn that ends on a model error or a failed compaction is broken at once, and a new run reverts it", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	t.event(id, "message_end", { message: { role: "assistant", stopReason: "error", errorMessage: "websocket closed" } });
+	expect(t.verdict(id).state).toBe("running");
+	t.event(id, "agent_settled");
+	t.watcher.evaluate();
+	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "model_error", note: "모델 오류: websocket closed" });
+	expect(t.calls.alerts).toBe(1);
+
+	t.event(id, "agent_start");
+	expect(t.verdict(id).state).toBe("running");
+	t.event(id, "compaction_end", { errorMessage: "summary too long" });
+	t.event(id, "agent_settled");
+	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "compaction_failed", note: "컨텍스트 압축 실패: summary too long" });
+	t.watcher.evaluate();
+	expect(t.calls.alerts).toBe(1);
+
+	// A retry that recovered, an aborted compaction and a cancelled retry are not breakdowns.
+	t.event(id, "agent_start");
+	t.event(id, "message_end", { message: { role: "assistant", stopReason: "error", errorMessage: "overloaded" } });
+	t.event(id, "message_end", { message: { role: "assistant", stopReason: "stop" } });
+	t.event(id, "compaction_end", { aborted: true });
+	t.event(id, "auto_retry_end", { success: false, finalError: "Retry cancelled" });
+	t.event(id, "agent_settled");
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "stopped" });
+});
+
+test("after a cancel the stopped runtime shows cancelled, never a status request", () => {
+	const t = setup();
+	const id = t.start();
+	t.report(id, "progress");
+	const cancel = t.store.addWorkCommand(id, { kind: "cancel", requestKey: "cancel-1", sourceSessionPath: "/sessions/main.jsonl", payload: { reason: "stop", mode: "cooperative" } });
+	t.store.setWorkCommandDelivery(cancel.id, "accepted");
+	t.event(id, "agent_start");
+	t.event(id, "agent_settled");
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "cancel_settling" });
+	advance(DEFAULT_WATCH.settleMs + 1000);
+	expect(t.verdict(id)).toMatchObject({ state: "cancelled", reason: "cancel_stopped" });
+	advance(DEFAULT_WATCH.reportRequestMs + DEFAULT_WATCH.reportResponseMs);
+	t.watcher.evaluate();
+	expect(t.calls.requests).toHaveLength(0);
+	expect(t.calls.alerts).toBe(0);
+	expect(t.store.getWork(id)?.status).not.toBe("cancelled");
+});
+
+test("questions, unconfirmed commands and a disconnected OMO suppress requests; an unconfirmed command ends broken", () => {
+	const t = setup();
+	const asking = t.start("asking");
+	t.report(asking, "question");
+	t.event(asking, "agent_settled");
+	const lost = t.start("lost");
+	t.store.setWorkCommandDelivery(t.store.addWorkCommand(lost, { kind: "instruct", requestKey: "i-1", sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "more" } }).id, "sending");
+	t.store.setWorkCommandDelivery(t.latest(lost).id, "unknown", { error: "ack_timeout" });
+	t.event(lost, "agent_settled");
+	advance(DEFAULT_WATCH.reportResponseMs - MIN);
+	t.watcher.evaluate();
+	expect(t.verdict(lost)).toMatchObject({ state: "unknown", reason: "command_delivery_unknown" });
+	advance(DEFAULT_WATCH.reportRequestMs);
+	t.watcher.evaluate();
+	expect(t.verdict(asking).state).toBe("waiting_input");
+	expect(t.calls.requests).toHaveLength(0);
+	t.watcher.evaluate();
+	expect(t.verdict(lost)).toMatchObject({ state: "broken", reason: "command_undelivered" });
+	expect(t.calls.alerts).toBe(1);
+
+	const quiet = t.start("quiet");
+	t.event(quiet, "agent_settled");
+	t.watcher.pause();
+	advance(5 * DEFAULT_WATCH.reportRequestMs);
+	t.watcher.evaluate();
+	expect(t.calls.requests).toHaveLength(0);
+	expect(t.verdict(quiet).reason).toBe("omo_not_ready");
+});
+
+test("after a reconnect every clock restarts from the moment observation resumed", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_settled");
+	advance(DEFAULT_WATCH.reportRequestMs - MIN);
+	t.watcher.pause();
+	t.watcher.beginObserving();
+	t.watcher.runtime(id, false);
+	t.watcher.resume();
+	advance(2 * MIN);
+	t.watcher.evaluate();
+	expect(t.calls.requests).toHaveLength(0);
+	advance(DEFAULT_WATCH.reportRequestMs);
+	t.watcher.evaluate();
+	expect(t.calls.requests).toHaveLength(1);
+});
+
+test("the thresholds come from ZGW_WATCH_* with the documented defaults", () => {
+	expect(watchConfigFromEnv({})).toEqual(DEFAULT_WATCH);
+	expect(watchConfigFromEnv({ ZGW_WATCH_UNRESPONSIVE_MS: "1000", ZGW_WATCH_REPORT_REQUEST_MS: "bad", ZGW_WATCH_SETTLE_MS: "-5" }))
+		.toEqual({ ...DEFAULT_WATCH, unresponsiveMs: 1000 });
+	expect(DEFAULT_WATCH).toMatchObject({ unresponsiveMs: 10 * MIN, toolQuietMs: 60 * MIN, brokenAfterMs: 20 * MIN, reportRequestMs: 10 * MIN, reportResponseMs: 10 * MIN, settleMs: MIN });
+});
+
+test("signals collected while works are reconciled survive into judging; an unobserved run gets the tool allowance and an unknown runtime is never acted on", () => {
+	const t = setup();
+	const busy = t.start("busy");
+	const unseen = t.start("unseen");
+	t.watcher.pause();
+	t.watcher.beginObserving();
+	t.watcher.runtime(busy, true);
+	t.watcher.resume();
+	advance(DEFAULT_WATCH.unresponsiveMs + DEFAULT_WATCH.brokenAfterMs + MIN);
+	t.watcher.evaluate();
+	expect(t.verdict(busy)).toMatchObject({ state: "running", reason: "active" });
+	expect(t.verdict(unseen)).toMatchObject({ state: "running", reason: "runtime_unknown" });
+	advance(DEFAULT_WATCH.toolQuietMs - DEFAULT_WATCH.unresponsiveMs - DEFAULT_WATCH.brokenAfterMs);
+	t.watcher.evaluate();
+	expect(t.verdict(busy)).toMatchObject({ state: "unresponsive", note: "60분 넘게 활동이 없습니다" });
+	advance(10 * DEFAULT_WATCH.reportRequestMs);
+	t.watcher.evaluate();
+	expect(t.verdict(unseen).reason).toBe("runtime_unknown");
+	expect(t.calls.requests).toHaveLength(0);
+});
+
+test("a new instruction gets its own report window, and a late report on an older command does not answer it", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	t.event(id, "agent_settled");
+	const next = t.store.addWorkCommand(id, { kind: "instruct", requestKey: "i-2", sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "more" } });
+	advance(3 * DEFAULT_WATCH.reportRequestMs);
+	t.store.setWorkCommandDelivery(next.id, "accepted");
+	t.report(id, "completed", 1);
+	t.watcher.evaluate();
+	expect(t.store.getWork(id)?.status).not.toBe("completed");
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "stopped" });
+	expect(t.calls.requests).toHaveLength(0);
+	advance(DEFAULT_WATCH.reportRequestMs + 1000);
+	t.watcher.evaluate();
+	expect(t.calls.requests).toEqual([{ workId: id, key: `watch:status:${id}:2` }]);
+});

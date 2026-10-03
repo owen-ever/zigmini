@@ -1033,6 +1033,26 @@ export class Store {
 		}).immediate();
 	}
 
+	/** Unresolved decisions (questions, permissions) of one work. */
+	unresolvedWorkDecisions(workId: string): number {
+		return this.db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? AND ${unresolvedDecisions}`).get(workId)?.n ?? 0;
+	}
+
+	/**
+	 * The work watcher's broken alert: an unreported update that wakes main, recorded once per source key. It never
+	 * changes the work's status, command receipts or decisions, so a work that runs again is judged again from its signals.
+	 */
+	recordWatchAlert(workId: string, alert: Pick<WorkUpdate, "sourceKey" | "commandSeq" | "summary" | "details">): WorkUpdate | null {
+		return this.db.transaction(() => {
+			if (!this.getWork(workId)) throw new WorkStoreError("work_not_found", [workId]);
+			if (this.db.query("SELECT 1 FROM work_updates WHERE work_id = ? AND source_key = ?").get(workId, alert.sourceKey)) return null;
+			const update: WorkUpdate = { ...alert, kind: "failed", id: crypto.randomUUID(), workId, receivedAt: new Date().toISOString(), notifiedSessionPath: null, reportedEventSeq: null };
+			this.db.query("INSERT INTO work_updates (id, work_id, source_key, kind, command_seq, summary, details, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+				.run(update.id, workId, update.sourceKey, update.kind, update.commandSeq, update.summary, JSON.stringify(update.details), update.receivedAt);
+			return update;
+		}).immediate();
+	}
+
 	getWorkCommand(id: string): WorkCommand | null {
 		const row = this.db.query<Omit<WorkCommand, "payload"> & { payload: string }, [string]>(`SELECT ${commandColumns} FROM work_commands WHERE id = ?`).get(id);
 		return row ? toWorkCommand(row) : null;

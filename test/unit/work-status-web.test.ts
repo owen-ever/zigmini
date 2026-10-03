@@ -219,3 +219,20 @@ test("labels cover every state and times read as relative Korean text", () => {
 	expect(relativeTime(at(3 * 86400), NOW)).toBe("3일 전");
 	expect(relativeTime("not a time", NOW)).toBe("");
 });
+
+test("the watcher's unresponsive and broken states parse with their reason line; only broken cards can be cleared", () => {
+	const status = createWorkStatus();
+	const generation = beginGeneration(status);
+	const unresponsive = { ...workItem(1, "unresponsive"), note: "10분 넘게 활동이 없습니다" };
+	const broken = { ...workItem(2, "broken"), note: `  상태 보고 요청에 응답이 없습니다${"!".repeat(300)}  ` };
+	const plain = { ...workItem(3, "running"), note: 7 } as unknown as WorkStatusItem;
+	expect(applyWorkStatusSnapshot(status, generation, { workStatus: data(1, [session("idle"), unresponsive, broken, plain], [unresponsive, broken, plain]) })).toBe(true);
+
+	const view = workStatusView(status, titles, NOW);
+	expect(view.slots[0]).toMatchObject({ state: "unresponsive", stateLabel: "응답 없음", note: "10분 넘게 활동이 없습니다", finished: false });
+	expect(view.slots[1]).toMatchObject({ state: "broken", stateLabel: "고장", finished: true });
+	expect(view.slots[1]?.note?.startsWith("상태 보고 요청에 응답이 없습니다")).toBe(true);
+	expect(view.slots[1]?.note).toHaveLength(160);
+	expect(view.slots[2]).toMatchObject({ state: "running", note: null });
+	expect(STATE_LABELS).toMatchObject({ unresponsive: "응답 없음", broken: "고장" });
+});
