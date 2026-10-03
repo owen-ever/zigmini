@@ -4,6 +4,7 @@
   - `main`(운영): 실제 운영에서 실행하는 코드입니다. 운영 반영(`./deploy.sh`, 브리지·런타임 교체, `./start.sh`)은 main 체크아웃(`~/Developer/zigmini-gateway`)의 `main`에서 합니다. `main`에는 직접 커밋하지 않고, 운영에 반영할 때 `dev`를 머지합니다.
   - `dev`(개발): 운영 전 개발의 최종 상태입니다. 단위 작업을 끝낸 브랜치를 `dev`에 머지하고, 검증(`bun run test:all` 등)은 `dev` 기준으로 합니다.
   - 그 밖의 브랜치(`feat/…`, `fix/…` 등, 개발-단위작업): 기능 추가·버그 수정 같은 특정 작업용입니다. `dev`에서 만들고 `dev`로 머지합니다. worktree에서 작업해도 되지만, 운영 프로세스(브리지·게이트웨이·STT·TTS)는 worktree 경로에서 띄우지 않습니다.
+- 게이트웨이가 쓰는 OMO는 `~/.zigmini-gateway/omo/current` 하나로만 정합니다. 운영 plist에 `ZGW_OMO_BIN`을 넣지 않습니다. `ZGW_OMO_BIN`은 테스트에서 후보를 지정할 때만 씁니다. 패치가 필요한 버전은 `host/omo-check/check.ts`가 `<버전>-zgw`로 빌드합니다(`host/omo-check/patches/README.md`). 개발 산출물 폴더나 worktree를 가리키는 링크를 `omo/` 안에 만들지 않습니다.
 - 게이트웨이 컨테이너를 다시 올릴 때는 `./deploy.sh`만 씁니다. `docker compose up --build`를 직접 돌리지 마세요. 테스트, 헬스체크, 롤백이 빠집니다.
 - 웹 게이트웨이를 통해 이 리포를 고치는 중이어도 `./deploy.sh`를 돌려도 됩니다. 컨테이너가 바뀌는 몇 초 동안 연결이 끊기지만, 게이트웨이가 다시 뜨면서 이 작업에 다시 붙습니다. 배포가 끝나면 하던 일을 이어서 하세요.
 - `./stop.sh`는 omo 브리지까지 꺼서 지금 돌고 있는 omo 작업도 죽입니다. 웹 게이트웨이 작업 중에는 돌리지 마세요.
