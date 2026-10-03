@@ -19,6 +19,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
+source "$ROOT/host/omo-bridge/source-hash.sh"
 ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
 LOG_DIR="$ZGW_HOME/logs"
 MLX_SERVE_BIN="${MLX_SERVE_BIN:-/Applications/MLX Core.app/Contents/MacOS/mlx-serve}"
@@ -86,6 +87,7 @@ else
 	(cd "$ROOT" && exec nohup bun host/omo-bridge/bridge.ts </dev/null >>"$LOG_DIR/bridge.log" 2>&1) &
 	disown
 	wait_for "omo 브리지" 90 lsof -nP -iTCP:18990 -sTCP:LISTEN
+	mkdir -p "$ZGW_HOME/run" && bridge_source_hash "$ROOT" >"$ZGW_HOME/run/bridge-source.sha256"
 fi
 
 echo "[5/6] 게이트웨이 컨테이너 (포트 8700)"

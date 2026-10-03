@@ -23,12 +23,11 @@ roots. Check that `pgrep -f zgw-contract-` is empty after a run.
 | `bridge-continuity` | pass |
 | `session-continuity-protection` | pass |
 | `session-continuity-gateway` | pass (3/3). The "compaction failure" test now accepts OMO 5.1 behavior: fewer permission prompts during setup, and a deterministic fallback instead of a failed compaction. |
-| `recovery-receipts` | Operator rehearsal. Needs explicit baseline and evidence roots; it stops at setup without them. It uses `parking-log/fixture.ts`. |
 
-Removed on 2026-10-04 as finished one-off rehearsals: `parking-log/rehearsal.test.ts`,
-the `continuity-cutover/` suite, and the OMO 5.0.1 task7 manifest and patch.
-`continuity-cutover/actual_events.ts` and `actual_process.ts` remain only
-because `host/omo-check/account-cutover-runtime.ts` imports them.
+Removed on 2026-10-04 as finished one-off rehearsals: the `parking-log/` rehearsal
+and fixture, the `continuity-cutover/` suite, the OMO 5.0.1 task7 manifest and
+patch, and, together with the account-cutover path, `account-cutover.test.ts`
+and `recovery-receipts.test.ts` (both used `/internal/cutover`).
 
 The tests cover input identity, cold reopen, concurrent atomic resume, stale
 epochs, permission source correlation, dialogs, permission choices and

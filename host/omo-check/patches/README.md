@@ -157,10 +157,9 @@ package changes and are not copied.
 
 `test/contract/compat.json` on `main` records OMO 5.1.10 / senpi 2026.10.1-3.
 
-The account-cutover suite rejected this build because upstream 5.1.10 adds
-`host_socket`/`host_instance` to session context. Production did not switch
-through account cutover; it switched with an ordinary bridge restart after
-`dev` passed `bun run test:all` with this build.
+Production switched to this build with an ordinary bridge restart after `dev`
+passed `bun run test:all` with it. The separate account-cutover path was removed
+on 2026-10-04.
 
 SHA-256 for every changed file (paths below are relative to node_modules):
 

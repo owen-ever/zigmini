@@ -392,42 +392,14 @@ export class Hub {
 		return this.maintenanceId;
 	}
 
-	/** Activity and unsettled accepted input, not persisted Goal/inbox/worker status. */
-	cutoverBlocker(): string | null {
-		if (this.omoStatus !== "ready") return "cutover_omo_not_ready";
-		if (this.admissions > 0) return "cutover_admission_pending";
-		if (this.dialogs.list().length || this.questions.size || this.askWatches.size) return "cutover_native_ui_pending";
-		for (const conv of this.store.listConversations()) {
-			const rt = this.rt(conv.id);
-			if (rt.running || rt.opening || rt.admitting || rt.rotating || rt.waking || rt.wake) {
-				return "cutover_gateway_activity";
-			}
-			if (this.closeUncertain(conv.id)) return "cutover_session_close_unknown";
-			if (this.hasUnfinishedTurn(conv.id)) return "cutover_accepted_input_unsettled";
-			// Native disconnect/rebind can publish lifecycle observations under the
-			// fence. Preserve them for ordinary delivery after release.
-			if (!this.maintenanceId && this.store.unreportedWorkUpdates(conv.id).length) return "cutover_report_delivery_pending";
-		}
-		return null;
-	}
-
-	holdCutover(id: string): void {
-		if (this.maintenanceId) throw new MaintenanceError("maintenance_already_held");
-		const blocked = this.cutoverBlocker();
-		if (blocked) throw new MaintenanceError(blocked);
-		this.maintenanceId = id;
-		this.store.setSetting("maintenance.owner", id);
-		this.beginActivityRecovery();
-	}
-
 	private maintenanceBlocker(): string | null {
 		if (this.omoStatus !== "ready") return "maintenance_omo_not_ready";
 		if (this.admissions > 0) return "maintenance_admission_pending";
-		if (this.dialogs.list().length || this.questions.size || this.askWatches.size ||
-			this.store.listDecisions({ limit: 1 }).counters.unresolved > 0) return "maintenance_decisions_pending";
+		// Inbox decisions persist in SQLite across a native restart; live native UI requests do not.
+		if (this.dialogs.list().length || this.questions.size || this.askWatches.size) return "maintenance_decisions_pending";
 		for (const conv of this.store.listConversations()) {
 			const rt = this.rt(conv.id);
-			if (rt.rotating || this.rotationBlocked(conv.id) || this.closeUncertain(conv.id)) return "maintenance_gateway_work";
+			if (rt.rotating || this.rotationBlocked(conv.id, false) || this.closeUncertain(conv.id)) return "maintenance_gateway_work";
 			for (const work of this.store.listWorks(conv.id)) {
 				if (this.store.listWorkCommands(work.id).some((command) =>
 					["pending", "sending", "unknown"].includes(command.delivery))) return "maintenance_command_unknown";
@@ -646,16 +618,6 @@ export class Hub {
 				}
 				this.emit(conv.id, "error", { message: `이전 작업 복구 실패: ${errorMessage(error)}` });
 			}
-		}
-	}
-
-	/** Cutover already reopened these exact peers; bind them without applying creation defaults. */
-	async rebindRetained(paths: readonly string[]): Promise<void> {
-		if (!this.maintenanceId || this.store.getSetting("cutover.owner") !== this.maintenanceId) {
-			throw new MaintenanceError("cutover_owner_mismatch");
-		}
-		for (const conv of this.store.listConversations()) {
-			if (conv.threadId && paths.includes(conv.threadId)) await this.ensureSession(conv, false, true);
 		}
 	}
 
@@ -1090,12 +1052,13 @@ export class Hub {
 		return this.store.lastSeq(conv, "session.close.unknown") > this.store.lastSeq(conv, "session.rotated");
 	}
 
-	private rotationBlocked(conv: string): boolean {
+	private rotationBlocked(conv: string, inboxDecisions = true): boolean {
 		const rt = this.rt(conv);
 		if (rt.running || rt.opening || rt.admitting > 0 || this.admissions > 0 || rt.waking || rt.wake || this.hasUnfinishedTurn(conv)) return true;
 		if (this.workSummary(conv).length > 0 || this.store.unreportedWorkUpdates(conv).length > 0) return true;
 		const scope = this.conversationScope(conv);
 		if (this.dialogs.listScope(scope).length > 0 || [...this.questions.values()].some((q) => q.scope === scope)) return true;
+		if (!inboxDecisions) return false;
 		let cursor: string | undefined;
 		do {
 			const page = this.store.listDecisions({ limit: 200, cursor });
@@ -1947,7 +1910,7 @@ export class Hub {
 		return count;
 	}
 
-	private openSession(conv: ConversationInfo, preserveControls = false) {
+	private openSession(conv: ConversationInfo) {
 		const storedPath = conv.threadId?.startsWith("/") ? conv.threadId : null;
 		const sessionPath = storedPath ?? `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}.jsonl`;
 		const opened = this.requireOmo().command<{ sessionId: string; attached?: boolean; state?: {
@@ -1957,7 +1920,7 @@ export class Hub {
 		} }>("open_session", {
 			sessionPath,
 			// Native ignores creation defaults when the session file already exists.
-			...(preserveControls ? {} : this.savedModel() ?? {}),
+			...(this.savedModel() ?? {}),
 			cwd: this.options.cwd,
 			permissionPreset: this.options.permissionPreset,
 			retain_on_disconnect: true,
@@ -2007,8 +1970,8 @@ export class Hub {
 		this.emit(conv, "notice", { kind: "question-unreachable", level: "warning", message: unreachableQuestionText(args) });
 	}
 
-	private async ensureSession(conv: ConversationInfo, duringRotation = false, preserveControls = false): Promise<OpenResult> {
-		if (this.maintenanceId && !preserveControls) throw new MaintenanceError("maintenance_held");
+	private async ensureSession(conv: ConversationInfo, duringRotation = false): Promise<OpenResult> {
+		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		if (this.omoStatus !== "ready") throw new Error("omo_not_ready");
 		if (this.closeUncertain(conv.id)) throw new Error("session_close_unknown: source retained; verify native closure before retry");
 		const rt = this.rt(conv.id);
@@ -2016,11 +1979,10 @@ export class Hub {
 		if (rt.sessionId) return { sessionId: rt.sessionId, streaming: rt.running };
 		if (rt.opening) return rt.opening;
 		const generation = this.generation;
-		const { sessionPath, opened } = this.openSession(conv, preserveControls);
+		const { sessionPath, opened } = this.openSession(conv);
 		const opening = opened
 			.then((data) => {
 				if (generation !== this.generation || this.omoStatus !== "ready") throw new Error("stale_open_session");
-				if (preserveControls && data.attached !== true) throw new MaintenanceError("cutover_peer_not_retained");
 				rt.sessionId = data.sessionId;
 				rt.durableId = typeof data.state?.sessionId === "string" ? data.state.sessionId : null;
 				rt.clientInputIdentity = data.state?.clientInputIdentity === true;
