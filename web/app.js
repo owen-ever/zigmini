@@ -10,6 +10,10 @@ import {
 import { describeEvent } from "./devlog.js";
 import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
 import { commandInsertText, filterCommands, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
+import {
+	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration as beginStatusGeneration, createWorkStatus,
+	endGeneration as endStatusGeneration, renderWorkStatus, workStatusView,
+} from "./workstatus.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 
 const $ = (id) => document.getElementById(id);
@@ -46,6 +50,57 @@ function renderActivity() {
 	$("head-avatar").classList.toggle("busy", isBusy(activity, state.current));
 	renderOmo();
 }
+
+// The gateway's work status, drawn only inside the sidebar region above the profile. On phone widths, where the sidebar
+// is hidden, the head Zig switches the screen to that region alone (like the app) and back.
+const workStatus = createWorkStatus();
+const statusParts = {
+	hud: $("work-status-hud"), graph: $("work-status-graph"), caption: $("work-status-caption"),
+	more: $("work-status-more"), list: $("work-status-list"),
+};
+let statusSignatures = new Map();
+const phone = matchMedia("(max-width: 640px)");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+function renderWorkStatusAll() {
+	const view = workStatusView(workStatus, new Map(state.conversations.map((c) => [c.id, c.title])), Date.now());
+	statusSignatures = renderWorkStatus(statusParts, view, statusSignatures, !reducedMotion.matches);
+}
+
+function setStatusOpen(open, fromHistory = false) {
+	if (open === els.app.classList.contains("status-open")) return;
+	els.app.classList.toggle("status-open", open);
+	$("toggle-status").setAttribute("aria-expanded", String(open));
+	const label = open ? "채팅으로 돌아가기" : "작업 상태 보기";
+	$("toggle-status").setAttribute("aria-label", label);
+	$("toggle-status").title = label;
+	if (fromHistory) return;
+	// Back returns to the chat on phones: the open state is one history entry.
+	if (open) history.pushState({ workStatus: true }, "");
+	else if (history.state?.workStatus) history.back();
+}
+
+$("toggle-status").addEventListener("click", () => {
+	if (phone.matches) {
+		setStatusOpen(!els.app.classList.contains("status-open"));
+		if (els.app.classList.contains("status-open")) $("status-back").focus();
+	} else {
+		$("work-status").focus();
+	}
+});
+$("status-back").addEventListener("click", () => {
+	setStatusOpen(false);
+	$("toggle-status").focus();
+});
+window.addEventListener("popstate", () => setStatusOpen(false, true));
+phone.addEventListener("change", () => { if (!phone.matches) setStatusOpen(false); });
+document.addEventListener("keydown", (ev) => {
+	if (ev.key !== "Escape" || !els.app.classList.contains("status-open")) return;
+	setStatusOpen(false);
+	$("toggle-status").focus();
+});
+// Relative times ("3분 전") age on screen; the diagram itself only changes on gateway frames.
+setInterval(renderWorkStatusAll, 30_000);
 
 function renderSessionTransition() {
 	const active = state.sessionTransitions.has(state.current);
@@ -729,7 +784,7 @@ function recountPending(approvals) {
 	for (const a of approvals) state.pendingByConv.set(a.conv, (state.pendingByConv.get(a.conv) ?? 0) + 1);
 }
 
-function onServerEvent(e, generation) {
+function onServerEvent(e, generation, statusGeneration) {
 	devLog("in", e);
 	if (e.seq && e.conv === state.current && hist.conv === e.conv && e.seq <= hist.newest) return;
 	switch (e.type) {
@@ -738,6 +793,8 @@ function onServerEvent(e, generation) {
 			recountPending(e.data.approvals);
 			state.sessionTransitions = new Set(e.data.sessionTransitions ?? []);
 			applyActivitySnapshot(activity, generation, e.data);
+			applyWorkStatusSnapshot(workStatus, statusGeneration, e.data);
+			renderWorkStatusAll();
 			setOmo(e.data.omo);
 			void syncInbox({ reset: true });
 			selectConversation(state.conversations.some((c) => c.id === state.current) ? state.current : "main", true);
@@ -763,6 +820,9 @@ function onServerEvent(e, generation) {
 			return;
 		case "activity.updated":
 			if (applyActivityEvent(activity, generation, e.conv, e.data) && e.conv === state.current) renderActivity();
+			return;
+		case "work.status":
+			if (applyWorkStatusEvent(workStatus, statusGeneration, e.data)) renderWorkStatusAll();
 			return;
 		case "session.transition":
 			if (e.data.active) state.sessionTransitions.add(e.conv);
@@ -1062,6 +1122,7 @@ window.addEventListener("pageshow", () => sendWebPresence());
 function connect() {
 	const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
 	const generation = beginGeneration(activity);
+	const statusGeneration = beginStatusGeneration(workStatus);
 	state.ws = ws;
 	ws.onopen = () => {
 		if (ws !== state.ws) return;
@@ -1077,11 +1138,12 @@ function connect() {
 	};
 	ws.onmessage = (m) => {
 		if (ws !== state.ws) return;
-		onServerEvent(JSON.parse(m.data), generation);
+		onServerEvent(JSON.parse(m.data), generation, statusGeneration);
 	};
 	ws.onclose = () => {
 		if (ws !== state.ws) return;
 		endGeneration(activity, generation);
+		if (endStatusGeneration(workStatus, statusGeneration)) renderWorkStatusAll();
 		els.conn.textContent = "재연결 대기";
 		$("head-avatar").classList.remove("live");
 		renderActivity();

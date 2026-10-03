@@ -1212,8 +1212,9 @@ class ScreensTest {
     )
 
     /**
-     * Drives the real AppModel through a turn and reads Zig's position on the test clock: one sway takes IDLE_CYCLE_MS
-     * while idle and BUSY_CYCLE_MS while a turn runs, and the phase carries over at each change instead of restarting.
+     * Drives the real AppModel through a turn of this chat, which the gateway reports as its own activity (main), and reads
+     * Zig's position on the test clock: one sway takes IDLE_CYCLE_MS while idle and BUSY_CYCLE_MS while the gateway says
+     * busy, and the phase carries over at each change instead of restarting. 중단 follows the chat's own turn.
      */
     @Test
     fun zigSwaysTwiceAsFastWhileATurnRunsAndSettlesBackWhenItEnds() {
@@ -1238,6 +1239,7 @@ class ScreensTest {
                 ZigApp(state, AppActions())
             }
         }
+        model.handleEnvelope(snapshot("""{"main":false,"works":0,"state":"idle","rev":1}"""))
         rule.mainClock.advanceTimeByFrame()
         val center = rule.onNodeWithTag("head-avatar").getBoundsInRoot().left.value
         var phase = 0.0
@@ -1254,19 +1256,221 @@ class ScreensTest {
         // idle: a quarter cycle later Zig is at the right edge
         advance(500, IDLE_CYCLE_MS)
         assertSwing("idle quarter")
-        // a turn starts: the same 500ms now cover half a cycle, from the right edge through the center to the left edge
+        // a turn starts and the gateway reports it: the same 500ms now cover half a cycle, from the right edge through the center to the left edge
         model.handleEnvelope(turn("turn.started", seq = 1))
+        model.handleEnvelope(activity(true, 0, "busy", 2))
         rule.waitForIdle()
         advance(500, BUSY_CYCLE_MS)
         assertSwing("busy half")
         rule.onNodeWithTag("interrupt").assertIsDisplayed()
         // the turn ends: back to the idle speed from where Zig is, not from the start
         model.handleEnvelope(turn("turn.completed", seq = 2))
+        model.handleEnvelope(activity(false, 0, "idle", 3))
         rule.waitForIdle()
         advance(500, IDLE_CYCLE_MS)
         assertSwing("idle again, center")
         advance(500, IDLE_CYCLE_MS)
         assertSwing("idle again, right edge")
         rule.onNodeWithTag("interrupt").assertDoesNotExist()
+    }
+
+    private fun record(name: String, text: String) {
+        val dir = File("build/qa").apply { mkdirs() }
+        File(dir, name).writeText(text)
+    }
+
+    /** The gateway's `state.snapshot` reply to `hello`; [activity] is the main conversation's entry, or null for an older gateway. */
+    private fun snapshot(activity: String?) = parseEnvelope(
+        """{"v":1,"id":"s","ts":"2026-10-02T06:00:00.000Z","conv":"*","type":"state.snapshot","data":{"conversations":[{"id":"main","title":"main","threadId":null,"createdAt":"2026-10-02T00:00:00.000Z"}],${activity?.let { """"activity":{"main":$it},""" }.orEmpty()}"approvals":[],"sessionTransitions":[],"omo":"ready","stt":"none"}}""",
+    )!!
+
+    private fun activity(main: Boolean, works: Int, state: String, rev: Long) = parseEnvelope(
+        """{"v":1,"id":"a$rev","ts":"2026-10-02T06:00:00.000Z","conv":"main","type":"activity.updated","data":{"main":$main,"works":$works,"state":"$state","rev":$rev}}""",
+    )!!
+
+    private fun stored(seq: Long, type: String, data: String = """{"status":"completed"}""") =
+        """{"v":1,"id":"h$seq","ts":"2026-10-02T05:00:00.000Z","conv":"main","type":"$type","seq":$seq,"data":$data}"""
+
+    private fun latestPage(vararg events: String) = parseEnvelope(
+        """{"v":1,"id":"p","ts":"2026-10-02T06:00:00.000Z","conv":"main","type":"history","data":{"conv":"main","mode":"latest","hasMore":false,"events":[${events.joinToString(",")}]}}""",
+    )!!
+
+    private fun liveModel(models: ModelInfo? = null) = AppModel(
+        rule.activity.application,
+        AppModelTestHooks(
+            initialState = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready"), models = models),
+            decisions = { _, _ -> DecisionsPage() },
+            answerDecision = { _, _ -> error("answer is not used") },
+        ),
+    )
+
+    private fun setContent(model: AppModel) = rule.setContent {
+        ZigTheme {
+            val state by model.ui.collectAsState()
+            ZigApp(state, AppActions())
+        }
+    }
+
+    /**
+     * Reads Zig's left edge on every 16 ms test-clock frame and checks it against the literal DESIGN.md motion, not the
+     * constants the avatar is built from: ±3dp around [center], one full sway per the period in effect, the phase carrying
+     * over at every speed change. Every frame goes to `build/qa/[name]`; [sample] returns the full sways it saw, counted
+     * as separate visits to the right edge.
+     */
+    private inner class SwayOracle(private val center: Float, private val name: String) {
+        private var phase = 0.0
+        private var atRightEdge = false
+        private val rows = StringBuilder("segment,clock_ms,left_dp,top_dp,expected_left_dp\n")
+
+        fun sample(segment: String, periodMs: Int, ms: Long): Int {
+            var sways = 0
+            val end = rule.mainClock.currentTime + ms
+            while (rule.mainClock.currentTime < end) {
+                val before = rule.mainClock.currentTime
+                rule.mainClock.advanceTimeByFrame()
+                phase += (rule.mainClock.currentTime - before).toDouble() / periodMs
+                val bounds = rule.onNodeWithTag("head-avatar").getBoundsInRoot()
+                val offset = bounds.left.value - center
+                val expected = 3.0 * sin(2 * PI * phase)
+                rows.append("$segment,${rule.mainClock.currentTime},${bounds.left.value},${bounds.top.value},${center + expected}\n")
+                assertEquals("$segment at ${rule.mainClock.currentTime} ms (phase $phase)", expected, offset.toDouble(), 1.0)
+                val rightEdge = offset >= 2.5f
+                if (rightEdge && !atRightEdge) sways++
+                atRightEdge = rightEdge
+            }
+            return sways
+        }
+
+        fun save() = record(name, rows.toString())
+    }
+
+    /**
+     * The gateway's activity projection, not the chat's own turn, drives Zig: a delegated worker keeps him at the busy speed
+     * while no turn runs here (so no 중단 button), and the newest history page with an old finished turn cannot slow him down.
+     */
+    @Test
+    fun delegatedWorkMovesZigAtBusySpeedWithoutAnInterruptAndHistoryCannotStopIt() {
+        rule.mainClock.autoAdvance = false
+        val model = liveModel()
+        setContent(model)
+        rule.mainClock.advanceTimeByFrame()
+        val zig = SwayOracle(rule.onNodeWithTag("head-avatar").getBoundsInRoot().left.value, "phase.csv")
+        // worker only: the snapshot says busy, the chat's stored turns are all finished
+        model.handleEnvelope(snapshot("""{"main":false,"works":1,"state":"busy","rev":7}"""))
+        model.handleEnvelope(latestPage(stored(1, "turn.started"), stored(2, "turn.completed")))
+        assertEquals("busy worker: two sways in 2000 ms", 2, zig.sample("busy-worker", 1000, 2000))
+        rule.onNodeWithTag("interrupt").assertDoesNotExist()
+        shoot("busy-worker")
+        // the worker finished: back to one sway per 2000 ms
+        model.handleEnvelope(activity(false, 0, "idle", 8))
+        assertEquals("idle: one sway in 2000 ms", 1, zig.sample("idle", 2000, 2000))
+        shoot("idle")
+        // main only: a turn of this chat runs, so Zig is busy and 중단 shows
+        model.handleEnvelope(turn("turn.started", seq = 3))
+        model.handleEnvelope(activity(true, 0, "busy", 9))
+        assertEquals("main only", 1, zig.sample("main-only", 1000, 1000))
+        rule.onNodeWithTag("interrupt").assertIsDisplayed()
+        // both: a worker joins the running turn
+        model.handleEnvelope(activity(true, 1, "busy", 10))
+        assertEquals("main and worker", 1, zig.sample("both", 1000, 1000))
+        rule.onNodeWithTag("interrupt").assertIsDisplayed()
+        // the turn ends first: 중단 goes away while the worker keeps Zig busy
+        model.handleEnvelope(turn("turn.completed", seq = 4))
+        model.handleEnvelope(activity(false, 1, "busy", 11))
+        assertEquals("worker finishes last", 1, zig.sample("worker-finishes-last", 1000, 1000))
+        rule.onNodeWithTag("interrupt").assertDoesNotExist()
+        // the worker finishes last: idle again
+        model.handleEnvelope(activity(false, 0, "idle", 12))
+        assertEquals("idle again", 1, zig.sample("idle-again", 2000, 2000))
+        zig.save()
+    }
+
+    /** The connected pill says the work state is still being checked until the gateway's projection says busy or idle. */
+    @Test
+    fun theHeaderSaysItIsCheckingTheWorkStateUntilTheGatewayReportsActivity() {
+        val opus = ModelChoice("anthropic-subscription", "claude-opus-5-5", "Claude Opus 5.5")
+        val model = liveModel(ModelInfo(current = opus, options = listOf(opus)))
+        setContent(model)
+        rule.onNodeWithText("작업 상태 확인 중").assertIsDisplayed()
+        assertHeaderControlsDoNotOverlap("작업 상태 확인 중")
+        shoot("chat-header-activity-unknown")
+        model.handleEnvelope(snapshot("""{"main":false,"works":0,"state":"unknown","rev":1}"""))
+        rule.onNodeWithText("작업 상태 확인 중").assertIsDisplayed()
+        model.handleEnvelope(activity(false, 0, "idle", 2))
+        rule.onNodeWithText("omo 연결됨").assertIsDisplayed()
+        rule.onNodeWithText("작업 상태 확인 중").assertDoesNotExist()
+        model.handleEnvelope(activity(false, 1, "busy", 3))
+        rule.onNodeWithText("omo 연결됨").assertIsDisplayed()
+        assertHeaderControlsDoNotOverlap("omo 연결됨")
+    }
+
+    private fun assertHeaderControlsDoNotOverlap(status: String) {
+        val bounds = listOf("head-avatar", "inbox-open", "model-picker", "tts").map { rule.onNodeWithTag(it).assertIsDisplayed().getBoundsInRoot() } +
+            rule.onNodeWithText(status).assertIsDisplayed().getBoundsInRoot()
+        for (i in bounds.indices) for (j in i + 1 until bounds.size) {
+            val (a, b) = bounds[i] to bounds[j]
+            assertTrue("header controls overlap: $a $b", a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)
+        }
+    }
+
+    /**
+     * The system's animation scale stretches both periods alike (2x: a busy sway takes 2000 ms, an idle one 4000 ms), and a
+     * gateway socket that is not open holds Zig still at the centre of his column whatever the last activity said.
+     */
+    @Test
+    fun motionScaleStretchesEverySwayAndAClosedGatewayHoldsZigStill() {
+        rule.mainClock.autoAdvance = false
+        val model = liveModel()
+        setContent(model)
+        rule.mainClock.advanceTimeByFrame()
+        val center = rule.onNodeWithTag("head-avatar").getBoundsInRoot().left.value
+        val zig = SwayOracle(center, "motion-scale.csv")
+        model.handleEnvelope(snapshot("""{"main":false,"works":1,"state":"busy","rev":1}"""))
+        motionScale.scaleFactor = 2f
+        assertEquals("busy at scale 2: one sway per 2000 ms", 1, zig.sample("busy-scale2", 2000, 2000))
+        model.handleEnvelope(activity(false, 0, "idle", 2))
+        assertEquals("idle at scale 2: one sway per 4000 ms", 1, zig.sample("idle-scale2", 4000, 4000))
+        motionScale.scaleFactor = 1f
+        model.handleEnvelope(activity(false, 1, "busy", 3))
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        rule.mainClock.advanceTimeByFrame()
+        val still = rule.onNodeWithTag("head-avatar").getBoundsInRoot()
+        assertEquals("a closed gateway parks Zig at the centre", center, still.left.value, 0.5f)
+        rule.mainClock.advanceTimeBy(500)
+        assertEquals(still, rule.onNodeWithTag("head-avatar").getBoundsInRoot())
+        rule.onNodeWithText("게이트웨이 재연결 중").assertIsDisplayed()
+        zig.save()
+    }
+
+    @Test
+    @Config(qualifiers = "w720dp-h900dp-xxhdpi")
+    fun delegatedWorkKeepsTheHeaderReadableOnTheUnfoldedScreen() = verifyDelegatedWorkHeader("busy-worker-720x900")
+
+    @Test
+    @Config(qualifiers = "w390dp-h460dp-xxhdpi")
+    fun delegatedWorkKeepsTheHeaderReadableAboveTheKeyboard() = verifyDelegatedWorkHeader("busy-worker-keyboard")
+
+    /** Both header texts fit with the other controls, a worker-only busy shows no 중단, and the composer stays below the header. */
+    private fun verifyDelegatedWorkHeader(shot: String) {
+        val opus = ModelChoice("anthropic-subscription", "claude-opus-5-5", "Claude Opus 5.5")
+        val model = liveModel(ModelInfo(current = opus, options = listOf(opus)))
+        setContent(model)
+        model.handleEnvelope(
+            latestPage(
+                stored(1, "message.user", """{"text":"릴리스 노트 초안 잡아 줘","trust":"owner"}"""),
+                stored(2, "turn.started"),
+                stored(3, "message.final", """{"itemId":"m1","text":"작업자에게 맡겼어요. 끝나면 정리해서 드릴게요."}"""),
+                stored(4, "turn.completed"),
+            ),
+        )
+        assertHeaderControlsDoNotOverlap("작업 상태 확인 중")
+        shoot("$shot-checking")
+        model.handleEnvelope(snapshot("""{"main":false,"works":1,"state":"busy","rev":7}"""))
+        rule.onNodeWithTag("interrupt").assertDoesNotExist()
+        assertHeaderControlsDoNotOverlap("omo 연결됨")
+        val headerBottom = listOf("head-avatar", "inbox-open", "model-picker", "tts").maxOf { rule.onNodeWithTag(it).getBoundsInRoot().bottom }
+        val input = rule.onNodeWithTag("input").assertIsDisplayed().getBoundsInRoot()
+        assertTrue("the composer ($input) starts below the header ($headerBottom)", input.top >= headerBottom)
+        shoot(shot)
     }
 }

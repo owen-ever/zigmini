@@ -181,6 +181,30 @@ afterEach(() => {
 });
 
 describe("Hub conversation activity", () => {
+	test("publishes initial activity after conversation creation", async () => {
+		const { hub, store, events } = setup();
+		const recovery = await hub.onOmoStatus("ready");
+		if (recovery === null) throw new Error("activity_recovery_failed");
+		expect(hub.finishActivityRecovery(recovery)).toBe(true);
+		events.length = 0;
+
+		const conversation = hub.createConversation("new conversation");
+
+		expect(events.map((event) => event.type)).toEqual(["conversation.created", "activity.updated"]);
+		expect(events[0]).toMatchObject({
+			type: "conversation.created",
+			data: { id: conversation.id },
+		});
+		const activity = events[1];
+		expect(activity).toMatchObject({
+			conv: conversation.id,
+			data: { main: false, works: 0, state: "idle" },
+		});
+		expect(hub.snapshot()).toMatchObject({ activity: { [conversation.id]: activity?.data } });
+		expect(activity && "seq" in activity).toBe(false);
+		expect(store.recentEvents(conversation.id).some((event) => event.type === "activity.updated")).toBe(false);
+	});
+
 	test("activity follows main and durable worker state without changing turn authority", async () => {
 		const { hub, omo, store, events } = setup();
 		const recovery = await hub.onOmoStatus("ready");

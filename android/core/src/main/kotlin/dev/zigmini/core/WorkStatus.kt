@@ -1,0 +1,71 @@
+package dev.zigmini.core
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import java.time.Instant
+
+/** One row of the gateway's work status (gateway src/work-status.ts WorkStatusItem): a conversation's main session or a delegated work. */
+enum class WorkItemKind { Session, Work }
+
+enum class WorkItemState { Running, WaitingInput, Waiting, Unknown, Idle, Completed, Failed, Cancelled }
+
+data class WorkStatusItem(
+    val kind: WorkItemKind,
+    /** Conversation id for a session, work id for a work. */
+    val id: String,
+    val conv: String,
+    val title: String,
+    val state: WorkItemState,
+    val updatedAt: String,
+)
+
+/** The gateway's ordered list (running first) at revision [rev]; only a larger rev from the same connection replaces it. */
+data class WorkStatus(val rev: Long, val items: List<WorkStatusItem>)
+
+private val SESSION_STATES = mapOf("running" to WorkItemState.Running, "idle" to WorkItemState.Idle, "unknown" to WorkItemState.Unknown)
+private val WORK_STATES = mapOf(
+    "running" to WorkItemState.Running, "waiting_input" to WorkItemState.WaitingInput, "waiting" to WorkItemState.Waiting,
+    "unknown" to WorkItemState.Unknown, "completed" to WorkItemState.Completed, "failed" to WorkItemState.Failed,
+    "cancelled" to WorkItemState.Cancelled,
+)
+
+private fun workStatusItemOf(element: JsonElement): WorkStatusItem? {
+    val o = element as? JsonObject ?: return null
+    val (kind, states) = when (o.str("kind")) {
+        "session" -> WorkItemKind.Session to SESSION_STATES
+        "work" -> WorkItemKind.Work to WORK_STATES
+        else -> return null
+    }
+    val state = o.str("state")?.let { states[it] } ?: return null
+    val strings = listOf("id", "conv", "title", "updatedAt").map { key -> (o[key] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null }
+    return WorkStatusItem(kind, strings[0], strings[1], strings[2], state, strings[3])
+}
+
+/** Protocol boundary: a malformed list is rejected, a malformed entry is dropped, unknown keys are ignored. */
+fun workStatusOf(element: JsonElement?): WorkStatus? {
+    val o = element as? JsonObject ?: return null
+    val rev = (o["rev"] as? JsonPrimitive)?.takeIf { !it.isString }?.longOrNull?.takeIf { it >= 0 } ?: return null
+    val items = o["items"] as? JsonArray ?: return null
+    return WorkStatus(rev, items.mapNotNull(::workStatusItemOf))
+}
+
+/** The list a `state.snapshot` carries under `workStatus`; null for other frames and for an older gateway without one. */
+fun Envelope.snapshotWorkStatus(): WorkStatus? = if (type == "state.snapshot") workStatusOf(obj["workStatus"]) else null
+
+/** The list a `work.status` frame carries, or null when this is not one or its data is malformed. */
+fun Envelope.workStatusUpdate(): WorkStatus? = if (type == "work.status") workStatusOf(data) else null
+
+/** "방금", "N분 전", "N시간 전", "N일 전" from [iso] to [nowMs]; empty for an unreadable time. */
+fun relativeTime(iso: String, nowMs: Long): String {
+    val at = runCatching { Instant.parse(iso).toEpochMilli() }.getOrNull() ?: return ""
+    val seconds = maxOf(0L, (nowMs - at) / 1000)
+    return when {
+        seconds < 60 -> "방금"
+        seconds < 3600 -> "${seconds / 60}분 전"
+        seconds < 86_400 -> "${seconds / 3600}시간 전"
+        else -> "${seconds / 86_400}일 전"
+    }
+}
