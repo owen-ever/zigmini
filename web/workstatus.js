@@ -1,7 +1,8 @@
 // What the gateway is working on (state.snapshot `workStatus` + `work.status` frames): DTO validation, socket generation
 // and revision gating, the view and the hub diagram drawn inside the sidebar region above the profile block.
 
-export const MAX_VISIBLE = 9;
+/** Work cards beside the fixed main card (gateway WORK_SLOTS). */
+export const SLOT_COUNT = 6;
 
 export const STATE_LABELS = {
 	running: "진행 중",
@@ -15,6 +16,8 @@ export const STATE_LABELS = {
 };
 const SESSION_STATES = new Set(["running", "idle", "unknown"]);
 const WORK_STATES = new Set(["running", "waiting", "waiting_input", "completed", "failed", "cancelled", "unknown"]);
+/** Finished works are the only ones the user can clear from their slot. */
+const FINISHED = new Set(["completed", "failed", "cancelled"]);
 const KIND_LABELS = { session: "세션", work: "작업" };
 
 function record(value) {
@@ -27,13 +30,23 @@ function parseItem(value) {
 	if (kind !== "session" && kind !== "work") return null;
 	if (!(kind === "session" ? SESSION_STATES : WORK_STATES).has(state)) return null;
 	if ([id, conv, title, updatedAt].some((field) => typeof field !== "string")) return null;
-	return { kind, id, conv, title, state, updatedAt };
+	if (kind === "session") return { kind, id, conv, title, state, updatedAt };
+	const reported = Number.isInteger(value.reported) && value.reported > 0 ? value.reported : 0;
+	return { kind, id, conv, title, state, updatedAt, reported };
 }
 
-/** Protocol boundary: a malformed list is rejected, a malformed entry is dropped, unknown keys stay compatible. */
+/**
+ * Protocol boundary: a malformed list is rejected, a malformed entry is dropped (a malformed slot is empty), unknown
+ * keys stay compatible. A gateway without slots gets its first works in list order.
+ */
 export function parseWorkStatus(value) {
 	if (!record(value) || !Number.isInteger(value.rev) || value.rev < 0 || !Array.isArray(value.items)) return null;
-	return { rev: value.rev, items: value.items.map(parseItem).filter((item) => item !== null) };
+	const items = value.items.map(parseItem).filter((item) => item !== null);
+	const source = Array.isArray(value.slots) ? value.slots.map(parseItem) : items;
+	const works = Array.isArray(value.slots) ? source : source.filter((item) => item.kind === "work");
+	const slots = Array.from({ length: SLOT_COUNT }, (_, i) => (works[i]?.kind === "work" ? works[i] : null));
+	const queued = Number.isInteger(value.queued) && value.queued > 0 ? value.queued : 0;
+	return { rev: value.rev, items, slots, queued };
 }
 
 export function createWorkStatus() {
@@ -69,7 +82,7 @@ export function applyWorkStatusSnapshot(status, generation, data) {
 	return true;
 }
 
-/** After the baseline only a strictly newer list replaces it. */
+/** After the baseline only a strictly newer list replaces it (a frame, or the reply to clearing a slot). */
 export function applyWorkStatusEvent(status, generation, data) {
 	if (generation !== status.generation || !status.snapshotSeen) return false;
 	const next = parseWorkStatus(data);
@@ -90,14 +103,15 @@ export function relativeTime(iso, now) {
 
 /**
  * What to show: "unavailable" before this connection's baseline (or from an older gateway), "empty" when the gateway
- * knows nothing. The main session is the publisher; every other item is a node, at most MAX_VISIBLE in gateway order
- * (running first), with the rest counted in `overflow`. `caption` is the most recently changed node (the publisher when there is none).
+ * knows nothing. The main session is the fixed publisher; the [SLOT_COUNT] work slots are the gateway's, by position
+ * (null is an empty slot), and `queued` counts started works waiting for one. `caption` is the most recently changed
+ * item other than the publisher (the publisher when there is none).
  */
 export function workStatusView(status, conversationTitles, now) {
-	const base = { publisher: null, rows: [], overflow: 0, running: 0, done: 0, caption: null };
+	const base = { publisher: null, slots: Array(SLOT_COUNT).fill(null), queued: 0, running: 0, done: 0, caption: null };
 	if (!status.current) return { ...base, mode: "unavailable" };
-	const items = status.current.items;
-	if (items.length === 0) return { ...base, mode: "empty" };
+	const { items, slots, queued } = status.current;
+	if (items.length === 0 && slots.every((slot) => slot === null)) return { ...base, mode: "empty" };
 	const row = (item) => ({
 		key: `${item.kind}:${item.id}`,
 		id: item.id,
@@ -109,31 +123,67 @@ export function workStatusView(status, conversationTitles, now) {
 		owner: item.kind === "work" ? conversationTitles.get(item.conv) ?? item.conv : null,
 		updatedAt: item.updatedAt,
 		when: relativeTime(item.updatedAt, now),
+		finished: FINISHED.has(item.state),
+		reported: item.reported ?? 0,
 	});
+	const reports = new Map();
+	slots.forEach((slot, index) => { if (slot) reports.set(`work:${slot.id}`, { key: `work:${slot.id}`, reported: slot.reported, slot: index }); });
+	for (const item of items) {
+		const key = `work:${item.id}`;
+		if (item.kind === "work" && !reports.has(key)) reports.set(key, { key, reported: item.reported, slot: null });
+	}
 	const publisher = items.find((item) => item.kind === "session" && item.id === "main") ?? items.find((item) => item.kind === "session") ?? null;
-	const nodes = items.filter((item) => item !== publisher);
-	const latest = (nodes.length > 0 ? nodes : items).reduce((a, b) => (b.updatedAt > a.updatedAt ? b : a));
+	const others = [...items.filter((item) => item !== publisher), ...slots.filter((slot) => slot !== null)];
+	const all = publisher ? [publisher, ...others] : others;
+	const latest = (others.length > 0 ? others : all).reduce((a, b) => (b.updatedAt > a.updatedAt ? b : a));
 	return {
 		mode: "list",
 		publisher: publisher ? row(publisher) : null,
-		rows: nodes.slice(0, MAX_VISIBLE).map(row),
-		overflow: Math.max(0, nodes.length - MAX_VISIBLE),
+		slots: slots.map((slot) => (slot ? row(slot) : null)),
+		queued,
 		running: items.filter((item) => item.state === "running").length,
 		done: items.filter((item) => item.state === "completed").length,
 		caption: row(latest),
+		reports: [...reports.values()],
 	};
+}
+
+/**
+ * Works whose message Zig has just passed on to the user: `reported` rose since [previous] (a render's signatures), so
+ * nothing fires for a first render or a work seen for the first time. A work on the board is its slot index; a work
+ * waiting for a slot counts in `offBoard`.
+ */
+export function incomingReports(previous, view) {
+	const slots = [];
+	let offBoard = 0;
+	for (const report of view.reports ?? []) {
+		const before = previous.get(`report:${report.key}`);
+		if (before === undefined || report.reported <= Number(before)) continue;
+		if (report.slot === null) offBoard += 1;
+		else slots.push(report.slot);
+	}
+	return { slots: slots.sort((a, b) => a - b), offBoard };
 }
 
 /** The text under the diagram: the state of the region, or the latest change. */
 export function captionText(view) {
 	if (view.mode === "unavailable") return "작업 상태를 확인하는 중입니다.";
-	if (view.mode === "empty" || (view.rows.length === 0 && view.running === 0)) return "지금 하고 있는 작업이 없습니다.";
+	if (view.mode === "empty" || (view.slots.every((slot) => slot === null) && view.running === 0)) return "지금 하고 있는 작업이 없습니다.";
 	return `${view.caption.title} · ${view.caption.stateLabel} · ${view.caption.when}`;
 }
 
 // ---- The hub diagram: one fixed drawing as wide as the sidebar region, so nothing is ever placed outside it. ----
 
-export const GRAPH = { width: 224, height: 206, chipW: 84, chipH: 26, rowGap: 32, top: 46 };
+/** SVG units; 1 unit = 1px at the 312px sidebar. Six slots sit in three fixed rows, left and right of the Zig hub. */
+export const GRAPH = { width: 288, height: 400, chipW: 104, chipH: 92, rowGap: 120, top: 60, hubR: 24 };
+/** One shot every SHOT_PERIOD_S per running card; several running cards take turns inside one period. */
+export const SHOT_PERIOD_S = 2.4;
+/** The fraction of a period a shot spends travelling; the rest is the hit ripple and a pause. */
+export const SHOT_TRAVEL = 0.55;
+/** A report's trip from a card (or from below, for a waiting work) into the hub. */
+export const REPORT_S = 1;
+/** A message from the user travelling into Zig. */
+export const USER_MSG_S = 0.8;
 const HUES = ["#a3acff", "#f0b232", "#4fd18b", "#00a8fc", "#dbdee1"];
 
 function hueOf(id) {
@@ -142,12 +192,16 @@ function hueOf(id) {
 	return HUES[h % HUES.length];
 }
 
+function glyphWidth(ch) {
+	return /[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? 1 : 0.58;
+}
+
 /** Shortens [text] to about [units] wide: a Hangul/CJK glyph counts 1, anything else ~0.58. */
 export function fitLabel(text, units) {
 	let used = 0;
 	let out = "";
 	for (const ch of text) {
-		const w = /[\u1100-\u11ff\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch) ? 1 : 0.58;
+		const w = glyphWidth(ch);
 		if (used + w > units) return `${out.trimEnd()}…`;
 		used += w;
 		out += ch;
@@ -155,35 +209,66 @@ export function fitLabel(text, units) {
 	return out;
 }
 
-/** The hub sits at the drawing's centre under the publisher; node chips alternate left/right, rows centred on the hub. */
+/** Breaks [text] into at most [maxLines] lines about [units] wide; the last line is shortened with an ellipsis. */
+export function fitLines(text, units, maxLines) {
+	const lines = [];
+	let rest = text.trim();
+	while (rest && lines.length < maxLines - 1) {
+		let used = 0;
+		let cut = 0;
+		for (const ch of rest) {
+			if (used + glyphWidth(ch) > units) break;
+			used += glyphWidth(ch);
+			cut += ch.length;
+		}
+		if (cut >= rest.length) break;
+		const space = rest.lastIndexOf(" ", cut);
+		const at = space > 0 ? space : cut;
+		lines.push(rest.slice(0, at).trimEnd());
+		rest = rest.slice(at).trimStart();
+	}
+	if (rest) lines.push(fitLabel(rest, units));
+	return lines;
+}
+
+/**
+ * The publisher on top feeds the Zig hub at the centre; slot i is in row floor(i/2), on the left when i is even. Each
+ * filled slot has a link from its hub port to the card's inner edge; the shot to a running card follows that link.
+ */
 export function graphLayout(view) {
-	const { width, chipW, chipH, rowGap, top } = GRAPH;
-	const rows = Math.max(1, Math.ceil(view.rows.length / 2));
-	const maxRows = Math.ceil(MAX_VISIBLE / 2);
-	const hub = { x: width / 2, y: top + ((maxRows - 1) * rowGap) / 2 + chipH / 2, r: 21 };
-	const firstRowY = hub.y - chipH / 2 - ((rows - 1) * rowGap) / 2;
-	const publisher = { x: width / 2 - 46, y: 2, w: 92, h: 28 };
-	const nodes = view.rows.map((row, i) => {
+	const { width, chipW, chipH, rowGap, top, hubR } = GRAPH;
+	const hub = { x: width / 2, y: top + rowGap + chipH / 2, r: hubR };
+	const publisher = { x: width / 2 - 56, y: 2, w: 112, h: 34 };
+	const slots = view.slots.map((row, i) => {
 		const left = i % 2 === 0;
 		const x = left ? 0 : width - chipW;
-		const y = firstRowY + Math.floor(i / 2) * rowGap;
+		const y = top + Math.floor(i / 2) * rowGap;
 		const ex = left ? x + chipW : x;
 		const ey = y + chipH / 2;
 		const angle = Math.atan2(ey - hub.y, ex - hub.x);
 		const sx = hub.x + hub.r * Math.cos(angle);
 		const sy = hub.y + hub.r * Math.sin(angle);
 		const mx = (sx + ex) / 2;
+		const box = { index: i, x, y, w: chipW, h: chipH };
+		if (!row) return { ...box, empty: true };
 		return {
 			...row,
-			x, y, w: chipW, h: chipH,
-			label: fitLabel(row.title, 6.2),
+			...box,
+			empty: false,
+			lines: fitLines(row.title, 7.4, 2),
 			hue: hueOf(row.id),
 			anchor: { x: sx, y: sy },
+			target: { x: ex, y: ey },
 			link: `M${sx.toFixed(1)} ${sy.toFixed(1)} C${mx.toFixed(1)} ${sy.toFixed(1)} ${mx.toFixed(1)} ${ey.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`,
 		};
 	});
+	const nodes = slots.filter((slot) => !slot.empty);
+	const running = nodes.filter((node) => node.state === "running");
+	const shots = running.map((node, k) => ({ key: node.key, path: node.link, target: node.target, hue: node.hue, delay: (k * SHOT_PERIOD_S) / running.length }));
 	const feed = `M${hub.x} ${publisher.y + publisher.h} L${hub.x} ${(hub.y - hub.r - 5).toFixed(1)}`;
-	return { ...GRAPH, hub, publisher, nodes, feed };
+	// Reports of works waiting for a slot rise from below the drawing, where the "+N 대기" tag is.
+	const intake = `M${hub.x} ${GRAPH.height} L${hub.x} ${(hub.y + hub.r + 5).toFixed(1)}`;
+	return { ...GRAPH, hub, publisher, slots, nodes, shots, feed, intake };
 }
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -203,7 +288,7 @@ function svg(tag, attrs, text) {
 }
 
 /** Corner brackets around a box, the reel's HUD frame, as one path. */
-function brackets(x, y, w, h, c = 5) {
+function brackets(x, y, w, h, c = 6) {
 	return `M${x} ${y + c}V${y}H${x + c} M${x + w - c} ${y}H${x + w}V${y + c} M${x + w} ${y + h - c}V${y + h}H${x + w - c} M${x + c} ${y + h}H${x}V${y + h - c}`;
 }
 
@@ -213,49 +298,169 @@ function hud(label, value, kind) {
 	return box;
 }
 
+/** A dot that leaves the hub along [shot]'s link, reaches the card and ripples there, once per period (SMIL, GPU-cheap). */
+function shotNodes(shot) {
+	const begin = `${(-shot.delay).toFixed(2)}s`;
+	const dur = `${SHOT_PERIOD_S}s`;
+	const t = SHOT_TRAVEL;
+	const dot = svg("circle", { r: 2.8, class: "ws-shot", style: `--hue:${shot.hue}`, "data-key": shot.key });
+	dot.append(
+		svg("animateMotion", { path: shot.path, dur, begin, repeatCount: "indefinite", calcMode: "linear", keyPoints: "0;1;1", keyTimes: `0;${t};1` }),
+		svg("animate", { attributeName: "opacity", dur, begin, repeatCount: "indefinite", values: "0;1;1;0;0", keyTimes: `0;0.06;${t - 0.02};${t};1` }),
+	);
+	const hit = svg("circle", { cx: shot.target.x.toFixed(1), cy: shot.target.y.toFixed(1), r: 0, class: "ws-hit", style: `--hue:${shot.hue}` });
+	hit.append(
+		svg("animate", { attributeName: "r", dur, begin, repeatCount: "indefinite", values: "0;0;9;9", keyTimes: `0;${t};${t + 0.2};1` }),
+		svg("animate", { attributeName: "opacity", dur, begin, repeatCount: "indefinite", values: "0;0.9;0;0", keyTimes: `0;${t};${t + 0.2};1` }),
+	);
+	return [dot, hit];
+}
+
+/** Shows the full name of the card under the pointer (or keyboard focus) above it, kept inside the region. */
+function showTip(tip, region, g, title) {
+	if (!tip || !region) return;
+	tip.textContent = title;
+	tip.hidden = false;
+	const box = g.getBoundingClientRect();
+	const area = region.getBoundingClientRect();
+	const width = tip.offsetWidth;
+	const height = tip.offsetHeight;
+	const left = Math.min(Math.max(box.left - area.left + box.width / 2 - width / 2, 4), area.width - width - 4);
+	const above = box.top - area.top - height - 6;
+	tip.style.left = `${left}px`;
+	tip.style.top = `${above >= 0 ? above : box.bottom - area.top + 6}px`;
+}
+
+/** A one-shot diamond that carries a work's report along [path] (traversed from its end when [reverse]) in [seconds]. */
+function reportNode(path, reverse, seconds, onArrive) {
+	const diamond = svg("path", { d: "M0 -4.5L4.5 0L0 4.5L-4.5 0Z", class: "ws-report" });
+	const move = svg("animateMotion", {
+		path, dur: `${seconds}s`, begin: "indefinite", fill: "freeze", calcMode: "linear", keyPoints: reverse ? "1;0" : "0;1", keyTimes: "0;1",
+	});
+	diamond.append(move);
+	move.addEventListener("endEvent", () => { diamond.remove(); onArrive(); }, { once: true });
+	return { diamond, move };
+}
+
+function hideTip(tip) {
+	if (tip) tip.hidden = true;
+}
+
+/** The persistent drawing: one <svg> per region whose timeline keeps running, so a signal in flight survives a re-render. */
+function drawing(graph, view, layout) {
+	let root = graph.querySelector(":scope > svg.ws-svg");
+	if (!root) {
+		root = svg("svg", { viewBox: `0 0 ${layout.width} ${layout.height}`, focusable: "false" });
+		root.append(svg("g", { class: "ws-transients", "aria-hidden": "true" }));
+		graph.replaceChildren(root);
+	}
+	root.setAttribute("class", `ws-svg ws-mode-${view.mode}`);
+	for (const layer of root.querySelectorAll(":scope > .ws-layer")) layer.remove();
+	return { root, transients: root.querySelector(":scope > .ws-transients") };
+}
+
+function flash(g, kind) {
+	if (!g) return;
+	g.classList.remove(kind);
+	void g.getBBox();
+	g.classList.add(kind);
+}
+
 /**
- * Draws [view] into the region's parts and returns this render's node signatures (state + time per key). A node whose
- * signature differs from [previous] gets a packet along its link and a pulse, unless [motion] is off.
+ * The user sent main a message: a light chevron travels down the feed line from the user card into Zig. [parts] is the
+ * rendered region; nothing happens before the first render or when [motion] is off.
+ */
+export function signalUserMessage(parts, motion) {
+	const root = parts.graph.querySelector(":scope > svg.ws-svg");
+	const feed = root?.querySelector(".ws-feed")?.getAttribute("d");
+	if (!motion || !root || !feed) return false;
+	const chevron = svg("path", { d: "M-4.5 -3L0 2.5L4.5 -3", class: "ws-user-msg" });
+	const move = svg("animateMotion", { path: feed, dur: `${USER_MSG_S}s`, begin: "indefinite", fill: "freeze", calcMode: "linear", keyPoints: "0;1", keyTimes: "0;1" });
+	chevron.append(move);
+	move.addEventListener("endEvent", () => { chevron.remove(); flash(root.querySelector(".ws-hub"), "ws-hear"); }, { once: true });
+	root.querySelector(":scope > .ws-transients").append(chevron);
+	move.beginElement();
+	return true;
+}
+
+/**
+ * Draws [view] into the region's parts and returns this render's node signatures (state + time per key, and each work's
+ * `reported`). Zig (the hub) is the main session: its ring turns while main is working and stands still otherwise. While
+ * [motion] is on, Zig keeps shooting dots at running cards, a card whose signature changed gets a packet and a pulse, and a
+ * work whose report Zig has just passed on sends a diamond from its card (or from below, waiting for a slot) into Zig. A
+ * finished card is a button: activating it calls `parts.onDismiss(id)`.
  */
 export function renderWorkStatus(parts, view, previous, motion) {
-	const { hud: hudEl, graph, caption, more, list } = parts;
+	const { hud: hudEl, graph, caption, more, list, tip, region, onDismiss } = parts;
 	const layout = graphLayout(view);
+	hideTip(tip);
 	hudEl.replaceChildren(hud("진행 중", view.running, "run"), hud("완료", view.done, "done"));
-	const root = svg("svg", { viewBox: `0 0 ${layout.width} ${layout.height}`, class: `ws-svg ws-mode-${view.mode}`, "aria-hidden": "true", focusable: "false" });
-	const links = svg("g", { class: "ws-links" });
-	const nodes = svg("g", { class: "ws-nodes" });
-	root.append(links, nodes);
+	const { root, transients } = drawing(graph, view, layout);
+	const links = svg("g", { class: "ws-layer ws-links" });
+	const nodes = svg("g", { class: "ws-layer ws-nodes" });
+	const shots = svg("g", { class: "ws-layer ws-shots", "aria-hidden": "true" });
+	root.insertBefore(links, transients);
+	root.insertBefore(nodes, transients);
+	root.insertBefore(shots, transients);
 
 	const pub = layout.publisher;
 	links.append(svg("path", { d: layout.feed, class: "ws-link ws-feed" }));
-	const pubG = svg("g", { class: `ws-pub ws-${view.publisher?.state ?? "unknown"}` });
+	const pubG = svg("g", { class: "ws-pub ws-user", "aria-hidden": "true" });
 	pubG.append(svg("rect", { x: pub.x, y: pub.y, width: pub.w, height: pub.h, rx: 5, class: "ws-pub-box" }));
 	for (let i = 0; i < 9; i++) {
-		pubG.append(svg("circle", { cx: pub.x + 8 + (i % 3) * 4.5, cy: pub.y + 9 + Math.floor(i / 3) * 5, r: 1.2, class: i % 4 === 0 ? "ws-grid-on" : "ws-grid" }));
+		pubG.append(svg("circle", { cx: pub.x + 9 + (i % 3) * 5, cy: pub.y + 11 + Math.floor(i / 3) * 6, r: 1.3, class: i % 4 === 0 ? "ws-grid-on" : "ws-grid" }));
 	}
-	pubG.append(svg("text", { x: pub.x + 24, y: pub.y + 12, class: "ws-pub-name" }, "MAIN"));
-	pubG.append(svg("text", { x: pub.x + 24, y: pub.y + 23, class: "ws-pub-state" }, view.publisher?.stateLabel ?? "확인 중"));
+	pubG.append(svg("text", { x: pub.x + 30, y: pub.y + 16, class: "ws-pub-name" }, "나"));
+	pubG.append(svg("text", { x: pub.x + 30, y: pub.y + 28, class: "ws-pub-state" }, "사용자"));
 	nodes.append(pubG);
 
 	const { hub } = layout;
-	const hubG = svg("g", { class: `ws-hub${view.running > 0 ? " ws-live" : ""}` });
+	const mainWorking = view.publisher?.state === "running";
+	const hubG = svg("g", { class: `ws-hub${mainWorking ? " ws-live" : ""}`, "aria-hidden": "true" });
 	hubG.append(svg("circle", { cx: hub.x, cy: hub.y, r: hub.r + 5, class: "ws-hub-ring" }));
 	hubG.append(svg("circle", { cx: hub.x, cy: hub.y, r: hub.r, class: "ws-hub-core" }));
-	hubG.append(svg("text", { x: hub.x, y: hub.y, class: "ws-hub-name" }, "ZIG"));
-	hubG.append(svg("text", { x: hub.x, y: hub.y + 9, class: "ws-hub-sub" }, "gateway"));
+	hubG.append(svg("text", { x: hub.x, y: hub.y + 1, class: "ws-hub-name" }, "ZIG"));
+	hubG.append(svg("text", { x: hub.x, y: hub.y + 10, class: "ws-hub-sub" }, "gateway"));
 	nodes.append(hubG);
 
 	const signatures = new Map();
 	const changed = [];
-	for (const node of layout.nodes) {
+	for (const slot of layout.slots) {
+		if (slot.empty) {
+			const g = svg("g", { class: "ws-slot-empty", "data-slot": slot.index, "aria-hidden": "true" });
+			g.append(svg("rect", { x: slot.x + 0.5, y: slot.y + 0.5, width: slot.w - 1, height: slot.h - 1, rx: 4, class: "ws-empty-box" }));
+			g.append(svg("text", { x: slot.x + slot.w / 2, y: slot.y + slot.h / 2 + 4, class: "ws-empty-label" }, "빈 칸"));
+			nodes.append(g);
+			continue;
+		}
+		const node = slot;
 		links.append(svg("path", { d: node.link, class: `ws-link ws-${node.state}`, style: `--hue:${node.hue}` }));
 		hubG.append(svg("circle", { cx: node.anchor.x.toFixed(1), cy: node.anchor.y.toFixed(1), r: 2.4, class: "ws-port", style: `--hue:${node.hue}` }));
-		const g = svg("g", { class: `ws-node ws-${node.state}`, style: `--hue:${node.hue}`, "data-key": node.key });
-		g.append(svg("rect", { x: node.x + 0.5, y: node.y + 0.5, width: node.w - 1, height: node.h - 1, rx: 3, class: "ws-node-box" }));
+		const label = node.finished
+			? `${node.title}, ${node.stateLabel}, ${node.when}. 누르면 이 칸을 비웁니다.`
+			: `${node.title}, ${node.stateLabel}, ${node.when}`;
+		const g = svg("g", {
+			class: `ws-node ws-${node.state}${node.finished ? " ws-dismissable" : ""}`, style: `--hue:${node.hue}`, "data-key": node.key, "data-slot": node.index,
+			tabindex: "0", role: node.finished ? "button" : "img", "aria-label": label,
+		});
+		g.append(svg("rect", { x: node.x + 0.5, y: node.y + 0.5, width: node.w - 1, height: node.h - 1, rx: 4, class: "ws-node-box" }));
 		g.append(svg("path", { d: brackets(node.x + 0.5, node.y + 0.5, node.w - 1, node.h - 1), class: "ws-node-frame" }));
-		g.append(svg("circle", { cx: node.x + 8, cy: node.y + 9, r: 2.6, class: "ws-node-dot" }));
-		g.append(svg("text", { x: node.x + 14, y: node.y + 12, class: "ws-node-label" }, node.label));
-		g.append(svg("text", { x: node.x + 8, y: node.y + 22, class: "ws-node-state" }, node.stateLabel));
+		node.lines.forEach((line, i) => g.append(svg("text", { x: node.x + 9, y: node.y + 21 + i * 16, class: "ws-node-label" }, line)));
+		g.append(svg("circle", { cx: node.x + 12, cy: node.y + 57, r: 3, class: "ws-node-dot" }));
+		g.append(svg("text", { x: node.x + 20, y: node.y + 61, class: "ws-node-state" }, node.stateLabel));
+		g.append(svg("text", { x: node.x + 9, y: node.y + 80, class: "ws-node-when" }, node.finished ? `${node.when} · 눌러 비우기` : node.when));
+		g.addEventListener("pointerenter", () => showTip(tip, region, g, node.title));
+		g.addEventListener("pointerleave", () => hideTip(tip));
+		g.addEventListener("focus", () => showTip(tip, region, g, node.title));
+		g.addEventListener("blur", () => hideTip(tip));
+		if (node.finished && onDismiss) {
+			g.addEventListener("click", () => onDismiss(node.id));
+			g.addEventListener("keydown", (event) => {
+				if (event.key !== "Enter" && event.key !== " ") return;
+				event.preventDefault();
+				onDismiss(node.id);
+			});
+		}
 		nodes.append(g);
 		const signature = `${node.state}|${node.updatedAt}`;
 		signatures.set(node.key, signature);
@@ -264,16 +469,29 @@ export function renderWorkStatus(parts, view, previous, motion) {
 	if (view.publisher) {
 		const signature = `${view.publisher.state}|${view.publisher.updatedAt}`;
 		signatures.set(view.publisher.key, signature);
-		if (previous.has(view.publisher.key) && previous.get(view.publisher.key) !== signature) changed.push({ path: layout.feed, hue: "#dbdee1", g: pubG });
+		if (previous.has(view.publisher.key) && previous.get(view.publisher.key) !== signature) changed.push({ path: null, hue: null, g: hubG });
 	}
-	graph.replaceChildren(root);
+	for (const report of view.reports ?? []) signatures.set(`report:${report.key}`, String(report.reported));
+	const incoming = incomingReports(previous, view);
 	if (motion) {
+		for (const shot of layout.shots) shots.append(...shotNodes(shot));
+		const trips = [
+			...incoming.slots.map((index) => ({ path: layout.slots[index].link, reverse: true })),
+			...(incoming.offBoard > 0 ? [{ path: layout.intake, reverse: false }] : []),
+		];
+		for (const trip of trips) {
+			if (!trip.path) continue;
+			const { diamond, move } = reportNode(trip.path, trip.reverse, REPORT_S, () => flash(root.querySelector(".ws-hub"), "ws-receive"));
+			transients.append(diamond);
+			move.beginElement();
+		}
 		for (const { path, hue, g } of changed) {
 			g.classList.add("ws-pulse");
+			if (!path) continue;
 			const packet = svg("rect", { x: -3.5, y: -2.5, width: 7, height: 5, rx: 1, class: "ws-packet", style: `--hue:${hue}` });
 			const move = svg("animateMotion", { dur: "0.9s", path, fill: "freeze", begin: "indefinite" });
 			packet.append(move);
-			root.append(packet);
+			transients.append(packet);
 			move.addEventListener("endEvent", () => packet.remove(), { once: true });
 			move.beginElement();
 		}
@@ -282,11 +500,11 @@ export function renderWorkStatus(parts, view, previous, motion) {
 	const text = captionText(view);
 	caption.textContent = text;
 	caption.title = text;
-	more.hidden = view.overflow === 0;
-	more.textContent = view.overflow > 0 ? `+${view.overflow}` : "";
-	more.title = view.overflow > 0 ? `${view.overflow}개 더 있음` : "";
-	const rows = [view.publisher, ...view.rows].filter(Boolean);
+	more.hidden = view.queued === 0;
+	more.textContent = view.queued > 0 ? `+${view.queued} 대기` : "";
+	more.title = view.queued > 0 ? `빈 칸을 기다리는 작업 ${view.queued}개` : "";
+	const rows = [view.publisher, ...view.slots.filter(Boolean)].filter(Boolean);
 	list.replaceChildren(...rows.map((row) => el("li", "", `${row.kindLabel} ${row.title}: ${row.stateLabel}, ${row.when}${row.owner ? ` (${row.owner})` : ""}`)));
-	if (view.overflow > 0) list.append(el("li", "", `${view.overflow}개 더 있음`));
+	if (view.queued > 0) list.append(el("li", "", `빈 칸을 기다리는 작업 ${view.queued}개`));
 	return signatures;
 }

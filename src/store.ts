@@ -1203,6 +1203,14 @@ export class Store {
 		return result;
 	}
 
+	/** Per work, the event seq of the latest report main published to the user; status observations are not reports. */
+	publishedReportSeqs(): Map<string, number> {
+		const rows = this.db.query<{ workId: string; seq: number }, []>(
+			"SELECT work_id AS workId, MAX(reported_event_seq) AS seq FROM work_updates WHERE reported_event_seq IS NOT NULL AND kind != 'observation' GROUP BY work_id",
+		).all();
+		return new Map(rows.map((row) => [row.workId, row.seq]));
+	}
+
 	markWorkUpdateNotified(id: string, sessionPath: string): boolean {
 		return this.db.query("UPDATE work_updates SET notified_session_path = ? WHERE id = ?").run(sessionPath, id).changes > 0;
 	}

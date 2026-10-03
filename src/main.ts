@@ -34,7 +34,7 @@ import { QuestionNotifications } from "./question-notifications.ts";
 import { DecisionStoreError, Store } from "./store.ts";
 import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
-import { WorkStatusFeed } from "./work-status.ts";
+import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { MaintenanceController } from "./maintenance.ts";
 import { CutoverController } from "./cutover.ts";
 
@@ -112,6 +112,8 @@ const work = new WorkRouter(store, omo, {
 	permissionPreset: config.omoPermissionPreset,
 	onPublished(event) {
 		hub.publishStored(event);
+		// A published work report raises that work's `reported` in the work status.
+		workStatus.schedule();
 	},
 	onUpdate(work) {
 		hub.publishActivity(work.ownerConv);
@@ -481,6 +483,16 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		});
 	}
 	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
+	if (url.pathname === "/api/work-status/dismiss" && req.method === "POST") {
+		const body = (await req.json().catch(() => null)) as { id?: unknown } | null;
+		if (typeof body?.id !== "string" || !body.id) return Response.json({ error: "id_required" }, { status: 400 });
+		try {
+			return Response.json(workStatus.dismiss(body.id));
+		} catch (error) {
+			if (!(error instanceof WorkSlotError)) throw error;
+			return Response.json({ error: error.code }, { status: error.code === "not_in_slot" ? 404 : 409 });
+		}
+	}
 	if (url.pathname === "/api/commands" && req.method === "GET") {
 		const conv = url.searchParams.get("conv") ?? "main";
 		try {

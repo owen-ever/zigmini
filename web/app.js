@@ -12,7 +12,7 @@ import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActiv
 import { commandInsertText, filterCommands, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
 import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration as beginStatusGeneration, createWorkStatus,
-	endGeneration as endStatusGeneration, renderWorkStatus, workStatusView,
+	endGeneration as endStatusGeneration, renderWorkStatus, signalUserMessage, workStatusView,
 } from "./workstatus.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 
@@ -54,10 +54,29 @@ function renderActivity() {
 // The gateway's work status, drawn only inside the sidebar region above the profile. On phone widths, where the sidebar
 // is hidden, the head Zig switches the screen to that region alone (like the app) and back.
 const workStatus = createWorkStatus();
+const dismissing = new Set();
 const statusParts = {
 	hud: $("work-status-hud"), graph: $("work-status-graph"), caption: $("work-status-caption"),
-	more: $("work-status-more"), list: $("work-status-list"),
+	more: $("work-status-more"), list: $("work-status-list"), tip: $("work-status-tip"), region: $("work-status"),
+	onDismiss: dismissWorkSlot,
 };
+
+/** Clears a finished work's slot. The gateway keeps the slots, so the web and the app show the same board. */
+async function dismissWorkSlot(id) {
+	if (dismissing.has(id)) return;
+	dismissing.add(id);
+	try {
+		const res = await fetch("/api/work-status/dismiss", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) });
+		const body = await res.json().catch(() => null);
+		if (!res.ok) throw new Error(body?.error ?? `http_${res.status}`);
+		if (applyWorkStatusEvent(workStatus, workStatus.generation, body)) renderWorkStatusAll();
+	} catch (error) {
+		console.warn("work slot dismiss:", error);
+		statusParts.caption.textContent = "칸을 비우지 못했습니다. 잠시 후 다시 눌러 주세요.";
+	} finally {
+		dismissing.delete(id);
+	}
+}
 let statusSignatures = new Map();
 const phone = matchMedia("(max-width: 640px)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -859,6 +878,10 @@ function onServerEvent(e, generation, statusGeneration) {
 			if (conv) conv.threadId = e.data.threadId;
 			break;
 		}
+		case "message.user":
+			// The user just spoke to main (Store.acceptMainUser): show it entering Zig on the status drawing.
+			if (e.conv === "main") signalUserMessage(statusParts, !reducedMotion.matches);
+			break;
 		case "message.final":
 			tts.lastText.set(e.conv, e.data.text);
 			rememberFinal(e.conv, e.seq, e.data.text);

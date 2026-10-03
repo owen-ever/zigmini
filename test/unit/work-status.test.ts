@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, setSystemTime, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,11 +7,14 @@ import type { SttProvider } from "../../src/adapters/voice/stt.ts";
 import { Hub } from "../../src/hub.ts";
 import type { ConversationActivity } from "../../src/protocol.ts";
 import { Store, type WorkReport } from "../../src/store.ts";
-import { projectWorkStatus, RECENT_FINISHED_WORKS, type WorkStatusData, WorkStatusFeed } from "../../src/work-status.ts";
+import {
+	projectWorkStatus, RECENT_FINISHED_WORKS, WORK_SLOTS, WorkSlotError, type WorkStatusData, WorkStatusFeed,
+} from "../../src/work-status.ts";
 
 const dirs: string[] = [];
 const stores: Store[] = [];
 afterEach(() => {
+	setSystemTime();
 	for (const store of stores.splice(0)) store.close();
 	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
@@ -26,8 +29,14 @@ function open(): Store {
 }
 
 let keys = 0;
-function work(store: Store, title: string, conv = "main") {
+/** Every create and report happens one second after the previous one, so start order is never a same-millisecond tie. */
+function tick(): void {
 	keys += 1;
+	setSystemTime(new Date(Date.parse("2026-10-03T00:00:00.000Z") + keys * 1000));
+}
+
+function work(store: Store, title: string, conv = "main") {
+	tick();
 	return store.createWork({
 		ownerConv: conv, title, goal: `secret goal ${title}`, cwd: "/secret/cwd", sessionPath: `/secret/sessions/${keys}.jsonl`,
 		requestKey: `status-${keys}`, sourceSessionPath: "/secret/sessions/main.jsonl", payload: { instructions: "private instructions" },
@@ -35,7 +44,7 @@ function work(store: Store, title: string, conv = "main") {
 }
 
 function report(store: Store, created: ReturnType<typeof work>, kind: WorkReport["kind"]): void {
-	keys += 1;
+	tick();
 	store.recordWorkUpdate(created.work.id, { sourceKey: `r${keys}`, kind, commandSeq: created.command.seq, summary: kind, details: {} });
 }
 
@@ -82,7 +91,10 @@ test("sessions and works map to display states, running first and finished last,
 	const ranks = items.map((item) => rank.indexOf(["completed", "failed", "cancelled"].includes(item.state) ? "finished" : item.state));
 	expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
 	expect(items.slice(0, 3).map((item) => item.state)).toEqual(["running", "running", "running"]);
-	for (const item of items) expect(Object.keys(item).sort()).toEqual(["conv", "id", "kind", "state", "title", "updatedAt"]);
+	for (const item of items) {
+		const keys = ["conv", "id", "kind", "state", "title", "updatedAt"];
+		expect(Object.keys(item).sort()).toEqual(item.kind === "work" ? [...keys, "reported"].sort() : keys);
+	}
 	const wire = JSON.stringify(items);
 	for (const secret of ["secret", "private", "/sessions/"]) expect(wire).not.toContain(secret);
 });
@@ -133,6 +145,107 @@ test("the feed publishes one frame per actual change with an increasing revision
 	expect(published).toHaveLength(3);
 	expect(last.rev).toBeGreaterThan(published[1]?.rev ?? Infinity);
 	expect(last.items.find((item) => item.id === created.work.id)?.state).toBe("completed");
+});
+
+const slotIds = (data: WorkStatusData) => data.slots.map((item) => item?.id ?? null);
+
+test("started works fill six slots in start order, the rest wait as a count, and finished works keep their slots", () => {
+	const store = open();
+	store.createConversation("c2", "second");
+	const old = work(store, "finished before the slots existed");
+	report(store, old, "completed");
+	const started = Array.from({ length: WORK_SLOTS + 2 }, (_, i) => work(store, `started ${i}`, i % 2 === 0 ? "main" : "c2"));
+	const feed = new WorkStatusFeed(store, { activity: idle }, () => {});
+
+	const first = feed.refresh();
+
+	expect(first.slots).toHaveLength(WORK_SLOTS);
+	expect(slotIds(first)).toEqual(started.slice(0, WORK_SLOTS).map((created) => created.work.id));
+	expect(first.queued).toBe(2);
+	expect(slotIds(first)).not.toContain(old.work.id);
+	for (const item of first.slots) expect(Object.keys(item ?? {}).sort()).toEqual(["conv", "id", "kind", "reported", "state", "title", "updatedAt"]);
+
+	report(store, started[2] as ReturnType<typeof work>, "completed");
+	const done = feed.refresh();
+	expect(slotIds(done)).toEqual(slotIds(first));
+	expect(done.slots[2]?.state).toBe("completed");
+	expect(done.queued).toBe(2);
+});
+
+test("clearing a finished work empties its slot for the next started work; unfinished works cannot be cleared", () => {
+	const store = open();
+	const published: WorkStatusData[] = [];
+	const feed = new WorkStatusFeed(store, { activity: idle }, (data) => published.push(data));
+	const a = work(store, "a");
+	const b = work(store, "b");
+	report(store, b, "question");
+	const c = work(store, "c");
+	feed.refresh();
+	report(store, c, "completed");
+	expect(slotIds(feed.refresh())).toEqual([a.work.id, b.work.id, c.work.id, null, null, null]);
+
+	for (const created of [a, b]) {
+		expect(() => feed.dismiss(created.work.id)).toThrow(new WorkSlotError("not_finished"));
+	}
+	expect(() => feed.dismiss("no-such-work")).toThrow(new WorkSlotError("not_in_slot"));
+	const before = published.length;
+
+	const cleared = feed.dismiss(c.work.id);
+
+	expect(slotIds(cleared)).toEqual([a.work.id, b.work.id, null, null, null, null]);
+	expect(published).toHaveLength(before + 1);
+	expect(published.at(-1)).toBe(cleared);
+	expect(() => feed.dismiss(c.work.id)).toThrow(new WorkSlotError("not_in_slot"));
+	const d = work(store, "d");
+	expect(slotIds(feed.refresh())).toEqual([a.work.id, b.work.id, d.work.id, null, null, null]);
+});
+
+test("a full board places queued works in start order as slots are cleared, and the slots survive a gateway restart", () => {
+	const store = open();
+	const feed = new WorkStatusFeed(store, { activity: idle }, () => {});
+	const first = Array.from({ length: WORK_SLOTS }, (_, i) => work(store, `first ${i}`));
+	feed.refresh();
+	const late1 = work(store, "late 1");
+	const late2 = work(store, "late 2");
+	expect(feed.refresh().queued).toBe(2);
+	for (const created of [first[4], first[1]] as ReturnType<typeof work>[]) report(store, created, "completed");
+
+	const afterFirst = feed.dismiss((first[4] as ReturnType<typeof work>).work.id);
+	expect(afterFirst.slots[4]?.id).toBe(late1.work.id);
+	expect(afterFirst.queued).toBe(1);
+	const afterSecond = feed.dismiss((first[1] as ReturnType<typeof work>).work.id);
+	expect(afterSecond.slots[1]?.id).toBe(late2.work.id);
+	expect(afterSecond.queued).toBe(0);
+
+	const restarted = new WorkStatusFeed(store, { activity: idle }, () => {});
+	expect(slotIds(restarted.refresh())).toEqual(slotIds(afterSecond));
+});
+
+test("a work's reported rises when main publishes its report to the user, never for received or observation updates", () => {
+	const store = open();
+	const feed = new WorkStatusFeed(store, { activity: idle }, () => {});
+	const a = work(store, "a");
+	const b = work(store, "b");
+	const reportedOf = (data: WorkStatusData, id: string) => ({
+		slot: data.slots.find((item) => item?.id === id)?.reported,
+		item: data.items.find((item) => item.id === id)?.reported,
+	});
+	expect(reportedOf(feed.refresh(), a.work.id)).toEqual({ slot: 0, item: 0 });
+
+	report(store, a, "progress");
+	expect(reportedOf(feed.refresh(), a.work.id)).toEqual({ slot: 0, item: 0 });
+	const progress = store.unreportedWorkUpdates("main").find((update) => update.workId === a.work.id && update.kind === "progress");
+	if (!progress) throw new Error("progress update missing");
+	const [event] = store.publishWorkUpdates("main", [progress.id], "a progress");
+	const published = feed.refresh();
+	expect(reportedOf(published, a.work.id)).toEqual({ slot: event?.seq, item: event?.seq });
+	expect(reportedOf(published, b.work.id)).toEqual({ slot: 0, item: 0 });
+
+	store.observeWork(b.work.id, "unknown", "session_closed");
+	const observation = store.unreportedWorkUpdates("main").find((update) => update.workId === b.work.id);
+	if (observation?.kind !== "observation") throw new Error("observation update missing");
+	store.publishWorkUpdates("main", [observation.id], "b state");
+	expect(reportedOf(feed.refresh(), b.work.id)).toEqual({ slot: 0, item: 0 });
 });
 
 test("a real Hub reports its main session as unknown until activity recovery completes, then idle", async () => {
