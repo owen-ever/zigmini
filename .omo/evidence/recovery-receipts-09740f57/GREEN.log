@@ -1,0 +1,27 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/native-lifecycle.test.ts:
+(pass) native parking is recorded before dispatch without extra RPC or payload leakage [2.33ms]
+(pass) a new connection cannot reuse the previous native source identity [0.03ms]
+(pass) incomplete source or requester continuity loss cannot claim observation readiness [0.03ms]
+
+test/unit/recovery-receipt.test.ts:
+(pass) identified handshake and open ACK emit content-safe receipts without changing wire values [1.36ms]
+(pass) anonymous handshake and open ACK remain explicit invalid evidence [1.06ms]
+(pass) missing returned open identity is invalid without changing the legacy response [1.05ms]
+(pass) wrong, duplicate, and unmatched open ACKs are invalid without changing resolution [0.91ms]
+(pass) failed open emits only a fixed reason and error hash while preserving rejection [0.82ms]
+(pass) malformed wire error cannot prevent the original command rejection [0.94ms]
+(pass) wire id or type overrides emit ambiguity and preserve the existing command spread [1.04ms]
+(pass) disconnect with an outstanding open never fabricates acknowledgement [1.10ms]
+(pass) an ACK from a replaced connection is explicit stale evidence [1.66ms]
+
+test/unit/recovery-receipt-log.test.ts:
+(pass) missing, null, and hashed previous failure remain distinct identity evidence [0.06ms]
+(pass) receipt sink failure is isolated from the observed operation [0.09ms]
+(pass) an invalid unmatched response id is not invented as open evidence [0.01ms]
+
+ 15 pass
+ 0 fail
+ 62 expect() calls
+Ran 15 tests across 3 files. [23.00ms]

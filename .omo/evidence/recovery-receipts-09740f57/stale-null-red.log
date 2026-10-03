@@ -1,0 +1,19 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/recovery-receipt.test.ts:
+187 | 		try {
+188 | 			record = JSON.parse(line);
+189 | 		} catch {
+190 | 			return;
+191 | 		}
+192 | 		if (record.type === "response") {
+            ^
+TypeError: null is not an object (evaluating 'record.type')
+      at handleLine (/Users/janos/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/src/omo/client.ts:192:7)
+(fail) an ACK from a replaced connection is explicit stale evidence [2.42ms]
+
+ 0 pass
+ 10 filtered out
+ 1 fail
+ 4 expect() calls
+Ran 1 test across 1 file. [11.00ms]

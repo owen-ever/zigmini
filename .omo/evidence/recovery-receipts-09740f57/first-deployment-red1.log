@@ -1,0 +1,91 @@
+bun test v1.4.2 (744846f84)
+
+test/runtime/recovery-receipts.test.ts:
+112 | 		expect(after).toHaveLength(5);
+113 | 		for (const saved of before) {
+114 | 			const next = after.find(value => value.row.durableSessionId === saved.row.durableSessionId);
+115 | 			if (!next) throw new TypeError("lost durable session");
+116 | 			expect(next.row).toEqual({ ...saved.row, attachments: 2 });
+117 | 			expect(next.state).toEqual(saved.state);
+                            ^
+error: expect(received).toEqual(expected)
+
+  {
+    "atomicQueuedResume": true,
+    "autoCompactionEnabled": true,
+    "clientInputIdentity": true,
+    "contextUsage": {
+      "contextWindow": 128000,
+-     "percent": 0.02421875,
+-     "tokens": 31,
++     "percent": 0.01171875,
++     "tokens": 15,
+    },
+    "cwd": "/private/tmp/zgw-contract-k61vX4/work",
+    "fastMode": false,
+    "favoriteModels": [],
+    "followUp": [],
+    "followUpMode": "one-at-a-time",
+    "isBashRunning": false,
+    "isCompacting": false,
+    "isStreaming": false,
+-   "messageCount": 5,
++   "messageCount": 9,
+    "model": {
+      "api": "openai-completions",
+      "baseUrl": "http://127.0.0.1:55251/v1",
+      "contextWindow": 128000,
+      "cost": {
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "input": 0,
+        "output": 0,
+      },
+      "id": "fake-2",
+      "input": [
+        "text",
+      ],
+      "maxTokens": 16384,
+      "name": "fake-2",
+      "provider": "fake",
+      "reasoning": true,
+    },
+    "ordered": [],
+    "pendingMessageCount": 0,
+    "pendingQuestions": [],
+    "projectTrusted": false,
+    "queueEpoch": "3c310b4c-8bb5-4c1a-8df0-f7f0346e711a",
+    "retryAttempt": 0,
+    "scopedModels": [],
+    "sessionFile": "/private/tmp/zgw-contract-k61vX4/gateway/omo-agent/sessions/zgw-main.jsonl",
+    "sessionId": "01a100f3-6f20-7429-99f1-b1e96ec74fe5",
+    "steering": [],
+    "steeringMode": "all",
+    "thinkingLevel": "high",
+    "thinkingSelection": {
+      "level": "high",
+      "source": "explicit",
+    },
+    "usageTotals": {
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "cost": 0,
+-     "input": 10,
+-     "output": 5,
++     "input": 30,
++     "latestCacheHitRate": 0,
++     "output": 15,
+    },
+  }
+
+- Expected  - 5
++ Received  + 6
+
+      at <anonymous> (/Users/janos/Developer/zigmini-gateway-wt/gateway-recovery-receipts-09740f57/test/runtime/recovery-receipts.test.ts:117:23)
+(fail) first receipt deployment preserves a legacy requester and a private pending effect [9102.26ms]
+
+ 0 pass
+ 1 fail
+ 25 expect() calls
+Ran 1 test across 1 file. [9.12s]
+FIRST_DEPLOYMENT_RED1_EXIT=1
