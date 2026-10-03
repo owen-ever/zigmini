@@ -1,0 +1,70 @@
+status: completed exit_code: 0
+To honour the JVM settings for this build a single-use Daemon process will be forked.
+Daemon will be stopped at the end of the build
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:processResources NO-SOURCE
+> Task :core:processTestResources NO-SOURCE
+> Task :core:compileKotlin
+> Task :core:compileJava NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :core:jar
+> Task :core:compileTestKotlin
+> Task :core:compileTestJava NO-SOURCE
+> Task :core:testClasses UP-TO-DATE
+
+> Task :core:test
+
+ChatImagesTest > userMessagesCarryTheirUploadedImages() PASSED
+ChatImagesTest > uploadImagePostsOneMultipartFieldWithTheDeviceCredential() PASSED
+ChatImagesTest > textFramesAddImagesOnlyWhenThereAreSome() PASSED
+ChatImagesTest > uploadImageErrorsBecomeGatewayExceptions() PASSED
+ChatStateTest > olderPagesKeepItemKeysStableAndAStreamingAnswer() PASSED
+ChatStateTest > actionFramesMatchTheGatewayActionAnswerShape() PASSED
+ChatStateTest > activityIsReadStrictlyFromSnapshotsAndUpdatesAndLeavesTheChatAlone() PASSED
+ChatStateTest > questionAnswersAndTimeoutsReadLikeTheWebCard() PASSED
+ChatStateTest > streamingDeltasMergeIntoOneAnswerThatTheFinalReplaces() PASSED
+ChatStateTest > historyRebuildsMessagesCardsAndRunningState() PASSED
+ChatStateTest > deviceCookieIsReadOnlyFromAWellFormedSetCookie() PASSED
+DecisionStateTest > theChatCardAndTheInboxShareOneSubmissionSlotPerDecision() PASSED
+DecisionStateTest > pageResetPrunesOnlyUnreferencedDetailCopies() PASSED
+DecisionStateTest > decisionsParseTheGatewayShape() PASSED
+DecisionStateTest > identicalRetriesKeepTheSubmissionIdAndAConflictKeepsTheDraftOnlyAsReference() PASSED
+DecisionStateTest > completenessMirrorsTheGatewayRule() PASSED
+DecisionStateTest > anHttpSubmissionKeepsItsChatCardLockedAcrossAValidFirstPageReset() PASSED
+DecisionStateTest > uncertainRetryKeepsOriginalRequestAfterCanonicalRevisionAdvances() PASSED
+DecisionStateTest > presentationFollowsAllowedActionsAndNeverOffersAnExpiredApprovalAgain() PASSED
+DecisionStateTest > aSocketConflictKeepsItsSubmittedDraftForExplicitReconfirmation() PASSED
+DecisionStateTest > moreAppendsTheNextPageInServerOrderAndTheBadgeFollowsTheServerCounters() PASSED
+DecisionStateTest > countersConvergeAcrossSameRevisionEventsAndOvertakenPagedSnapshots() PASSED
+DecisionStateTest > aReconnectSnapshotReplacesTheListYetKeepsWhatNewerEventsShowed() PASSED
+DecisionStateTest > onlyNewerRevisionsApplyAndResolvedDecisionsLeaveTheListButKeepTheirRevision() PASSED
+DecisionStateTest > detailCopiesStayCanonicalWithoutJoiningPagedMembership() PASSED
+DecisionStateTest > answerRepliesBecomeResults() PASSED
+GatewayLiveTest > realGatewayAuthInboxCasNativePermissionRestartAndRegressions() SKIPPED
+ImagesTest > splitsImagesOutOfTheAnswerInOrder() PASSED
+ImagesTest > plainAnswersStayOneTextPart() PASSED
+ImagesTest > theDeviceCookieIsOnlyForTheServerOrigin() PASSED
+ImagesTest > gatewayMediaOnTheMacGoesToTheConfiguredServer() PASSED
+ImagesTest > otherImagesAreKeptOrResolvedAgainstTheServer() PASSED
+ImagesTest > loopbackImagesPointAtTheGatewayHost() PASSED
+ProtocolTest > aReplacedOrStoppedConnectionReportsNothingAnyMore() PASSED
+ProtocolTest > theCommandListIsFetchedForTheConversationAndAnOmoOutageIsAGatewayError() PASSED
+ProtocolTest > memoPhotosRoundTripAndOnlyTheGivenFieldsArePatched() PASSED
+ProtocolTest > reportOnlyTurnsSpeakTheirPublishedMessageAndUserTurnsTheLastAnswer() PASSED
+ProtocolTest > aTransportFailureIsNotAnAnswerResult() PASSED
+ProtocolTest > cardAnswersCarryTheKnownRevisionAndSubmissionId() PASSED
+ProtocolTest > theInboxPagesAndAnswersOverHttpWithTheDeviceCredential() PASSED
+ProtocolTest > answerBodiesFollowTheGatewayModes() PASSED
+QuestionNotificationsTest > rejectsMalformedAndForeignEnvelopes() PASSED
+QuestionNotificationsTest > parsesQuestionNotificationPayload() PASSED
+QuestionNotificationsTest > buildsQuestionNotificationAckFrame() PASSED
+ReminderTest > ackFrame() PASSED
+ReminderTest > parsesAFullReminder() PASSED
+ReminderTest > malformedOrForeignEnvelopesGiveNull() PASSED
+ReminderTest > parsesAnAllDayReminderWithNullEnd() PASSED
+SlashCommandsTest > aPickedCommandBecomesTheDraftWithRoomForItsArguments() PASSED
+SlashCommandsTest > onlyADraftThatIsOneLeadingSlashWordOpensTheMenu() PASSED
+SlashCommandsTest > matchesRankNamePrefixesThenNameThenDescriptionWithSkillsFirstAmongEquals() PASSED
+
+BUILD SUCCESSFUL in 50s
+4 actionable tasks: 4 executed
