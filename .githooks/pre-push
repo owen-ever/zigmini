@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# main 반영 규칙을 이 기기의 git push에서 지킵니다(GitHub 브랜치 보호를 쓸 수 없는 private 무료 플랜 대신).
+#   - main: push 하지 않습니다. dev push → dev→main PR → CI 통과 → GitHub에서 머지합니다.
+#   - main·dev: 강제 push(빨리감기가 아닌 갱신)와 삭제를 하지 않습니다.
+#   - 태그, dev 빨리감기, 그 밖의 브랜치 push는 허용합니다.
+# 설치(체크아웃마다 한 번, 모든 worktree에 적용): git config core.hooksPath .githooks
+set -euo pipefail
+
+status=0
+reject() {
+	printf 'pre-push: %s 로의 push를 거부합니다. %s\n' "$1" "$2" >&2
+	status=1
+}
+path='올바른 경로: dev를 push → dev→main PR 생성(gh pr create --base main --head dev) → CI 통과 → GitHub에서 머지.'
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+	case "$remote_ref" in
+	refs/heads/main | refs/heads/dev) ;;
+	*) continue ;;
+	esac
+	branch="${remote_ref#refs/heads/}"
+	if [[ "$local_sha" =~ ^0+$ ]]; then
+		reject "$branch" "브랜치 삭제는 금지입니다. $path"
+	elif [ "$branch" = main ]; then
+		reject main "main은 PR 머지로만 바뀝니다. $path"
+	elif ! [[ "$remote_sha" =~ ^0+$ ]] && ! git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null; then
+		reject "$branch" "빨리감기가 아닌 갱신(강제 push)은 금지입니다. 원격 $branch 를 받아 머지한 뒤 push하세요."
+	fi
+done
+exit "$status"

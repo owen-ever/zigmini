@@ -2,13 +2,19 @@ name: ci
 
 on:
   push:
-    branches: [main, feat/orchestration-integration-20261001, fix/persisted-session-controls-20261003]
-    tags: ["v*"]
+    branches: [main, dev]
   pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   unit:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -17,8 +23,8 @@ jobs:
       - run: bun test test/unit
 
   contract:
-    needs: unit
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: oven-sh/setup-bun@v2
@@ -26,7 +32,38 @@ jobs:
         with:
           node-version: 22
       - run: bun install --frozen-lockfile
-      - name: Install the omo version the contract suite was verified on
-        run: npm install -g "omo-ai@$(node -p "require('./test/contract/compat.json').omo")"
-      - run: omo --version
+      # 운영과 같은 OMO: 순정 omo-ai를 설치하고, 패치 매니페스트가 있으면 host/omo-check의 buildPatched로
+      # <버전>-zgw를 만듭니다(원본·패치 해시를 매니페스트와 대조). 실제 모델·비밀 값은 쓰지 않습니다(가짜 모델 fixture).
+      - name: Build the gateway OMO the contract suite was verified on
+        run: |
+          export ZGW_HOME="$RUNNER_TEMP/zgw"
+          version="$(node -p "require('./test/contract/compat.json').omo")"
+          npm install --prefix "$ZGW_HOME/omo/$version" --no-audit --no-fund --loglevel=error "omo-ai@$version"
+          if [ -f "host/omo-check/patches/omo-$version-gateway-port.manifest.json" ]; then
+            version="$(bun -e "import { buildPatched } from './host/omo-check/check.ts'; console.log(buildPatched('$version'))")"
+          fi
+          echo "ZGW_OMO_BIN=$ZGW_HOME/omo/$version/node_modules/.bin/omo" >> "$GITHUB_ENV"
+      - run: '"$ZGW_OMO_BIN" --version'
       - run: bun run test:contract
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      # android/toolchain/Dockerfile과 같은 도구: JDK 17, Android SDK platform 36·build-tools 35.0.0, Gradle 8.14.5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install the Android SDK packages of the toolchain image
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;35.0.0" "platform-tools" >/dev/null
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.14.5
+      - run: gradle --console=plain :core:test :app:testDebugUnitTest :app:assembleDebug
