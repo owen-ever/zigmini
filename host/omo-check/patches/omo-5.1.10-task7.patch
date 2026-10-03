@@ -1,0 +1,760 @@
+--- a/@code-yeongyu/senpi/dist/core/agent-session.d.ts
++++ b/@code-yeongyu/senpi/dist/core/agent-session.d.ts
+@@ -71,6 +71,10 @@
+ } | {
+     type: "session_abort";
+ } | {
++    type: "queued_input_resume";
++    clientInputId: string;
++    disposition: "stale_epoch" | "busy" | "not_head" | "resumed";
++} | {
+     type: "resume_compaction_required";
+     projection: ModelUsabilityBudgetProjection;
+     notice: string;
+@@ -101,12 +105,14 @@
+     command: CommandInvocation;
+ } | {
+     type: "queue_update";
++    queueEpoch: string;
+     steering: readonly string[];
+     followUp: readonly string[];
+     ordered: readonly {
+         text: string;
+         mode: "steer" | "followUp";
+         enqueueOrder: number;
++        clientInputId?: string;
+     }[];
+ } | {
+     type: "compaction_start";
+@@ -379,6 +385,7 @@
+ /** Options for AgentSession.prompt() */
+ export type PromptDisposition = QueuedInputDisposition | "started";
+ export type QueuedInput = {
++    readonly clientInputId?: string;
+     readonly text: string;
+     readonly mode: "steer" | "followUp";
+     readonly enqueueOrder: number;
+@@ -391,6 +398,7 @@
+ };
+ /** Options accepted by the queued-input entry points `steer()` and `followUp()`. */
+ export interface QueuedInputOptions {
++    clientInputId?: string;
+     /**
+      * Recovery-ordered enqueue position. A reconnecting client replays its pending
+      * messages with their original order so the queue is rebuilt as the user typed it.
+@@ -400,6 +408,8 @@
+     source?: InputSource;
+ }
+ export interface PromptOptions {
++    /** Opaque caller identity preserved through expansion into native user messages. */
++    clientInputId?: string;
+     /** Whether to dispatch extension commands and expand skill commands and prompt templates (default: true) */
+     expandPromptTemplates?: boolean;
+     /** Image attachments */
+@@ -464,6 +474,8 @@
+ export { CURSOR_TOOL_RESULT_MAX_CHARS, truncateToolResultBodies } from "./cursor-history-admission.ts";
+ export declare function providerRetryWatchdogAbortMessage(retryTimeoutMs: number | undefined, streamStartTimeoutMs: number | undefined): string;
+ export declare class AgentSession {
++    queueEpoch: string;
++    resumeQueuedInput(clientInputId: string, queueEpoch: string): { disposition: "stale_epoch" | "not_queued" | "busy" | "scheduled" };
+     readonly agent: Agent;
+     readonly sessionManager: SessionManager;
+     readonly settingsManager: SettingsManager;
+@@ -1775,4 +1787,4 @@
+      */
+     get extensionRunner(): ExtensionRunner;
+ }
+-//# sourceMappingURL=agent-session.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=agent-session.d.ts.map
+--- a/@code-yeongyu/senpi/dist/core/agent-session.js
++++ b/@code-yeongyu/senpi/dist/core/agent-session.js
+@@ -297,6 +297,7 @@
+         /** Recovery-only order across both native queue modes and TUI compaction ownership. */
+         this._queuedInputOrder = [];
+         this._nextQueuedInputOrder = 0;
++        this.queueEpoch = randomUUID();
+         this._supersededCompactionLogAttemptIds = new Set();
+         /** Messages queued to be included with the next user prompt as context ("asides"). */
+         this._pendingNextTurnMessages = [];
+@@ -1437,6 +1438,7 @@
+             steering: [...this._steeringMessages],
+             followUp: [...this._followUpMessages],
+             ordered: [...this._queuedInputOrder].sort((a, b) => a.enqueueOrder - b.enqueueOrder),
++            queueEpoch: this.queueEpoch,
+         });
+     }
+     _incrementMessageRevision() {
+@@ -1956,22 +1958,16 @@
+             this._retryFallback.resetTurn();
+             const messageText = contentText(event.message.content, "");
+             if (messageText) {
+-                // Check steering queue first
+-                const steeringIndex = this._steeringMessages.indexOf(messageText);
+-                if (steeringIndex !== -1) {
+-                    this._steeringMessages.splice(steeringIndex, 1);
+-                    this._removeQueuedInput(messageText, "steer");
++                const queued = this._queuedInputOrder.find((input) => event.message.clientInputId
++                    ? input.clientInputId === event.message.clientInputId
++                    : !input.clientInputId && input.text === messageText);
++                if (queued) {
++                    const index = this._queuedInputOrder.filter((input) => input.mode === queued.mode).indexOf(queued);
++                    const texts = queued.mode === "steer" ? this._steeringMessages : this._followUpMessages;
++                    texts.splice(index, 1);
++                    this._queuedInputOrder.splice(this._queuedInputOrder.indexOf(queued), 1);
+                     this._emitQueueUpdate();
+                 }
+-                else {
+-                    // Check follow-up queue
+-                    const followUpIndex = this._followUpMessages.indexOf(messageText);
+-                    if (followUpIndex !== -1) {
+-                        this._followUpMessages.splice(followUpIndex, 1);
+-                        this._removeQueuedInput(messageText, "followUp");
+-                        this._emitQueueUpdate();
+-                    }
+-                }
+             }
+         }
+         const agentEndWillRetry = event.type === "agent_end" && this._willRetryAfterAgentEnd(event.messages);
+@@ -3569,10 +3565,10 @@
+                     throw new Error("Cannot set thinkingLevel on a queued prompt; set it after the current turn completes.");
+                 }
+                 if (options.streamingBehavior === "followUp") {
+-                    await this._queueFollowUp(expandedText, currentImages);
++                    await this._queueFollowUp(expandedText, currentImages, undefined, options?.clientInputId);
+                 }
+                 else {
+-                    await this._queueSteer(expandedText, currentImages);
++                    await this._queueSteer(expandedText, currentImages, undefined, options?.clientInputId);
+                 }
+                 emitPendingCommandInvocation();
+                 await emitInputDisposition("queued");
+@@ -3588,10 +3584,10 @@
+                     throw new Error("Cannot set thinkingLevel on a queued prompt; set it after the current turn completes.");
+                 }
+                 if (options?.streamingBehavior === "followUp") {
+-                    await this._queueFollowUp(expandedText, currentImages);
++                    await this._queueFollowUp(expandedText, currentImages, undefined, options?.clientInputId);
+                 }
+                 else {
+-                    await this._queueSteer(expandedText, currentImages);
++                    await this._queueSteer(expandedText, currentImages, undefined, options?.clientInputId);
+                 }
+                 emitPendingCommandInvocation();
+                 await emitInputDisposition("queued");
+@@ -3608,10 +3604,10 @@
+                     throw new Error("Cannot set thinkingLevel on a queued prompt; set it after the current turn completes.");
+                 }
+                 if (options?.streamingBehavior === "followUp") {
+-                    await this._queueFollowUp(expandedText, currentImages);
++                    await this._queueFollowUp(expandedText, currentImages, undefined, options?.clientInputId);
+                 }
+                 else {
+-                    await this._queueSteer(expandedText, currentImages);
++                    await this._queueSteer(expandedText, currentImages, undefined, options?.clientInputId);
+                 }
+                 emitPendingCommandInvocation();
+                 await emitInputDisposition("queued");
+@@ -3633,10 +3629,10 @@
+                         throw new Error("Cannot set thinkingLevel on a queued prompt; set it after the current turn completes.");
+                     }
+                     if (options?.streamingBehavior === "followUp") {
+-                        await this._queueFollowUp(expandedText, currentImages);
++                        await this._queueFollowUp(expandedText, currentImages, undefined, options?.clientInputId);
+                     }
+                     else {
+-                        await this._queueSteer(expandedText, currentImages);
++                        await this._queueSteer(expandedText, currentImages, undefined, options?.clientInputId);
+                     }
+                     emitPendingCommandInvocation();
+                     await emitInputDisposition("queued");
+@@ -3655,10 +3651,10 @@
+                     (this._compactionLifecycle.state.status === "failed" ||
+                         this._compactionLifecycle.state.status === "aborted"))) {
+                 if (options?.streamingBehavior === "followUp") {
+-                    await this._queueFollowUp(expandedText, currentImages);
++                    await this._queueFollowUp(expandedText, currentImages, undefined, options?.clientInputId);
+                 }
+                 else {
+-                    await this._queueSteer(expandedText, currentImages);
++                    await this._queueSteer(expandedText, currentImages, undefined, options?.clientInputId);
+                 }
+                 emitPendingCommandInvocation();
+                 await emitInputDisposition("queued");
+@@ -3699,6 +3695,7 @@
+                 role: "user",
+                 content: userContent,
+                 timestamp: Date.now(),
++                ...(options?.clientInputId ? { clientInputId: options.clientInputId } : {}),
+             });
+             // Consume next-turn messages transactionally: a final admission rejection
+             // restores them in their original order rather than dropping or duplicating
+@@ -3928,10 +3925,10 @@
+         const templateExpansion = expandPromptTemplateWithMetadata(expandedText, [...this.promptTemplates]);
+         expandedText = templateExpansion.text;
+         if (behavior === "steer") {
+-            await this._queueSteer(expandedText, processedInput.images, options?.enqueueOrder);
++            await this._queueSteer(expandedText, processedInput.images, options?.enqueueOrder, options?.clientInputId);
+         }
+         else {
+-            await this._queueFollowUp(expandedText, processedInput.images, options?.enqueueOrder);
++            await this._queueFollowUp(expandedText, processedInput.images, options?.enqueueOrder, options?.clientInputId);
+         }
+         await this._emitInputDisposition(processedInput.inputId, "queued");
+         if (templateExpansion.template) {
+@@ -4042,9 +4039,9 @@
+     /**
+      * Internal: Queue a steering message (already expanded, no extension command check).
+      */
+-    async _queueSteer(text, images, enqueueOrder) {
++    async _queueSteer(text, images, enqueueOrder, clientInputId) {
+         this._steeringMessages.push(text);
+-        this._recordQueuedInput(text, "steer", enqueueOrder);
++        this._recordQueuedInput(text, "steer", enqueueOrder, clientInputId);
+         this._sessionLogger.debug("queue_enqueue", {
+             mode: "steer",
+             count: this._steeringMessages.length,
+@@ -4058,6 +4055,7 @@
+             role: "user",
+             content,
+             timestamp: Date.now(),
++            ...(clientInputId ? { clientInputId } : {}),
+         };
+         if (this._promptStartPending && this._skipNextPostCompactionAssistantCheck) {
+             this._postCompactionDeferredSteeringMessages.push(message);
+@@ -4068,9 +4066,9 @@
+     /**
+      * Internal: Queue a follow-up message (already expanded, no extension command check).
+      */
+-    async _queueFollowUp(text, images, enqueueOrder) {
++    async _queueFollowUp(text, images, enqueueOrder, clientInputId) {
+         this._followUpMessages.push(text);
+-        this._recordQueuedInput(text, "followUp", enqueueOrder);
++        this._recordQueuedInput(text, "followUp", enqueueOrder, clientInputId);
+         this._sessionLogger.debug("queue_enqueue", {
+             mode: "followUp",
+             count: this._followUpMessages.length,
+@@ -4084,6 +4082,7 @@
+             role: "user",
+             content,
+             timestamp: Date.now(),
++            ...(clientInputId ? { clientInputId } : {}),
+         };
+         if (this._promptStartPending && this._skipNextPostCompactionAssistantCheck) {
+             this._postCompactionDeferredFollowUpMessages.push(message);
+@@ -4357,10 +4356,20 @@
+         this._nextQueuedInputOrder += 1;
+         return this._nextQueuedInputOrder;
+     }
+-    _recordQueuedInput(text, mode, enqueueOrder) {
++    resumeQueuedInput(clientInputId, queueEpoch) {
++        if (queueEpoch !== this.queueEpoch)
++            return { disposition: "stale_epoch" };
++        if (!this._queuedInputOrder.some((input) => input.clientInputId === clientInputId))
++            return { disposition: "not_queued" };
++        if (this.isStreaming || this.isCompacting)
++            return { disposition: "busy" };
++        this._scheduleContinuationAfterCurrentEvent({ retainedInput: { clientInputId, queueEpoch } });
++        return { disposition: "scheduled" };
++    }
++    _recordQueuedInput(text, mode, enqueueOrder, clientInputId) {
+         const order = enqueueOrder ?? this.reserveQueuedInputOrder();
+         this._nextQueuedInputOrder = Math.max(this._nextQueuedInputOrder, order);
+-        this._queuedInputOrder.push({ text, mode, enqueueOrder: order });
++        this._queuedInputOrder.push({ text, mode, enqueueOrder: order, ...(clientInputId ? { clientInputId } : {}) });
+     }
+     _removeQueuedInput(text, mode) {
+         const index = this._queuedInputOrder.findIndex((message) => message.mode === mode && message.text === text);
+@@ -4385,6 +4394,7 @@
+         this._steeringMessages = [];
+         this._followUpMessages = [];
+         this._queuedInputOrder = [];
++        this.queueEpoch = randomUUID();
+         this._postCompactionDeferredSteeringMessages = [];
+         this._postCompactionDeferredFollowUpMessages = [];
+         this.agent.clearAllQueues();
+@@ -6502,6 +6512,17 @@
+                 this._transcriptWriteFailures.startRun();
+             await runBoundedRetryContinuation({
+                 continueRun: async () => {
++                    if (options.retainedInput) {
++                        const { retainedInput, ...continuationOptions } = options;
++                        const disposition = retainedInput.queueEpoch !== this.queueEpoch
++                            ? "stale_epoch"
++                            : await this.agent.continueQueuedInput(retainedInput.clientInputId, {
++                                ...continuationOptions,
++                                onStart: () => { this._isAgentRunActive = true; },
++                            });
++                        this._emit({ type: "queued_input_resume", clientInputId: retainedInput.clientInputId, disposition });
++                        return;
++                    }
+                     if (this._scheduledContinuationRecompacted) {
+                         const tail = this.agent.state.messages.at(-1);
+                         if (tail?.role === "assistant" && (tail.stopReason === "error" || tail.stopReason === "aborted")) {
+@@ -8861,4 +8882,4 @@
+         return this._extensionRunner;
+     }
+ }
+-//# sourceMappingURL=agent-session.js.map
+\ No newline at end of file
++//# sourceMappingURL=agent-session.js.map
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts
+@@ -13,6 +13,9 @@
+     requestID: string;
+     sessionID: string;
+     reply: PermissionDecision;
++    correlationId?: string;
++    source?: "user" | "system" | "policy" | "cascade";
++    choice?: string;
+ };
+ /**
+  * Event emitter interface for permission events.
+@@ -30,7 +33,7 @@
+      * @param sessionID - The session ID associated with the request
+      * @param reply - The user's reply (once, always, or reject)
+      */
+-    emitReplied(requestID: string, sessionID: string, reply: PermissionDecision): void;
++    emitReplied(requestID: string, sessionID: string, reply: PermissionDecision, evidence?: Pick<PermissionRepliedEvent, "correlationId" | "source" | "choice">): void;
+ }
+ /**
+  * Creates an event emitter that wraps pi.events for inter-extension communication.
+@@ -64,4 +67,4 @@
+      */
+     clear(): void;
+ };
+-//# sourceMappingURL=events.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=events.d.ts.map
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.js
+@@ -10,8 +10,8 @@
+         emitAsked: (request) => {
+             pi.events.emit("permission_asked", request);
+         },
+-        emitReplied: (requestID, sessionID, reply) => {
+-            pi.events.emit("permission_replied", { requestID, sessionID, reply });
++        emitReplied: (requestID, sessionID, reply, evidence = {}) => {
++            pi.events.emit("permission_replied", { requestID, sessionID, reply, ...evidence });
+         },
+     };
+ }
+@@ -35,8 +35,8 @@
+                 }
+             }
+         },
+-        emitReplied: (requestID, sessionID, reply) => {
+-            const event = { requestID, sessionID, reply };
++        emitReplied: (requestID, sessionID, reply, evidence = {}) => {
++            const event = { requestID, sessionID, reply, ...evidence };
+             for (const handler of repliedHandlers) {
+                 try {
+                     handler(event);
+@@ -60,4 +60,4 @@
+         },
+     };
+ }
+-//# sourceMappingURL=events.js.map
+\ No newline at end of file
++//# sourceMappingURL=events.js.map
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/index.js
+@@ -1,3 +1,4 @@
++import { randomUUID } from "node:crypto";
+ import { SettingsManager } from "../../../settings-manager.js";
+ import { extractPatchedPaths } from "../gpt-apply-patch/index.js";
+ import { parsePermissionFlag, parsePermissionPresetFlag } from "./cli.js";
+@@ -99,6 +100,7 @@
+             const request = {
+                 id: nextRequestID(),
+                 sessionID,
++                correlationId: randomUUID(),
+                 permission: permissionRequest.permission,
+                 patterns: permissionRequest.patterns,
+                 always: permissionRequest.always,
+@@ -153,4 +155,4 @@
+         }
+     });
+ }
+-//# sourceMappingURL=index.js.map
+\ No newline at end of file
++//# sourceMappingURL=index.js.map
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/prompt.js
+@@ -3,13 +3,20 @@
+     const message = formatRequestForDisplay(request);
+     const displayTitle = `${title}\n\n${message}`;
+     const options = ["Allow once", "Allow always", "Deny", "Deny with feedback"];
+-    const choice = await ctx.ui.select(displayTitle, options);
++    const choice = await ctx.ui.select(displayTitle, options, {
++        nativePermission: {
++            sessionID: request.sessionID,
++            requestID: request.id,
++            correlationId: request.correlationId,
++        },
++    });
+     if (choice === "Deny with feedback") {
+-        const feedback = await ctx.ui.input("Feedback", "Why are you denying this permission? (optional)");
++        const feedback = await ctx.ui.input("Feedback", "Why are you denying this permission? (optional)", { required: false });
+         return {
+             requestID: request.id,
+             reply: "reject",
+             message: feedback || undefined,
++            choice,
+         };
+     }
+     const replyMap = {
+@@ -20,6 +27,7 @@
+     return {
+         requestID: request.id,
+         reply: choice ? replyMap[choice] : "reject",
++        choice,
+     };
+ }
+ function formatRequestForDisplay(request) {
+@@ -66,4 +74,4 @@
+     }
+     return parts.join("\n");
+ }
+-//# sourceMappingURL=prompt.js.map
+\ No newline at end of file
++//# sourceMappingURL=prompt.js.map
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/service.js
+@@ -32,7 +32,7 @@
+             throw new DeniedError(deniedPatterns);
+         }
+         if (!needsAsk) {
+-            this.emitter.emitReplied(info.id, info.sessionID, "allow");
++            this.emitter.emitReplied(info.id, info.sessionID, "allow", { correlationId: info.correlationId, source: "policy" });
+             return;
+         }
+         const pendingPromise = new Promise((resolve, reject) => {
+@@ -59,7 +59,11 @@
+             return;
+         }
+         this.pending.delete(input.requestID);
+-        this.emitter.emitReplied(existing.info.id, existing.info.sessionID, input.reply);
++        this.emitter.emitReplied(existing.info.id, existing.info.sessionID, input.reply, {
++            correlationId: existing.info.correlationId,
++            source: input.choice === undefined ? "system" : "user",
++            ...(input.choice === undefined ? {} : { choice: input.choice }),
++        });
+         if (input.reply === "reject") {
+             existing.reject(input.message ? new CorrectedError(input.message) : new RejectedError());
+             this.rejectPendingInSession(existing.info.sessionID);
+@@ -102,7 +106,7 @@
+                 continue;
+             }
+             this.pending.delete(requestID);
+-            this.emitter.emitReplied(entry.info.id, entry.info.sessionID, "reject");
++            this.emitter.emitReplied(entry.info.id, entry.info.sessionID, "reject", { correlationId: entry.info.correlationId, source: "cascade" });
+             entry.reject(new RejectedError());
+         }
+     }
+@@ -118,9 +122,9 @@
+                 continue;
+             }
+             this.pending.delete(requestID);
+-            this.emitter.emitReplied(entry.info.id, entry.info.sessionID, "always");
++            this.emitter.emitReplied(entry.info.id, entry.info.sessionID, "always", { correlationId: entry.info.correlationId, source: "cascade" });
+             entry.resolve();
+         }
+     }
+ }
+-//# sourceMappingURL=service.js.map
+\ No newline at end of file
++//# sourceMappingURL=service.js.map
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/types.d.ts
+@@ -19,6 +19,7 @@
+ export type Request = {
+     id: string;
+     sessionID: string;
++    correlationId?: string;
+     permission: string;
+     patterns: string[];
+     always: string[];
+@@ -33,6 +34,8 @@
+     requestID: string;
+     reply: Reply;
+     message?: string;
++    /** Actual UI choice, absent for system/cancellation paths. Metadata only. */
++    choice?: string;
+ };
+ /** Error thrown when user rejects a permission request */
+ export declare class RejectedError extends Error {
+@@ -59,4 +62,4 @@
+     resolve: () => void;
+     reject: (err: RejectedError | CorrectedError) => void;
+ };
+-//# sourceMappingURL=types.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=types.d.ts.map
+--- a/@code-yeongyu/senpi/dist/core/extensions/types.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/types.d.ts
+@@ -45,6 +45,10 @@
+ export type CompactionRejectionCause = "cancelled-by-extension" | "external-owner" | "would-overflow" | "circuit-breaker" | "per-turn-cap" | "stale-revision";
+ /** Options for extension UI dialogs. */
+ export interface ExtensionUIDialogOptions {
++    /** Exact native permission identity; correlation only, never an approval. */
++    nativePermission?: { sessionID: string; requestID: string; correlationId: string };
++    /** Whether answering this dialog is required; omitted means required. */
++    required?: boolean;
+     /** AbortSignal to programmatically dismiss the dialog. */
+     signal?: AbortSignal;
+     /** Timeout in milliseconds. Dialog auto-dismisses with live countdown display. */
+@@ -2496,4 +2500,4 @@
+     error: string;
+     stack?: string;
+ }
+-//# sourceMappingURL=types.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=types.d.ts.map
+--- a/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
+@@ -286,9 +286,12 @@
+         question: (request, opts) => clientCapabilities?.includes(QUESTION_CAPABILITY)
+             ? questions.ask(request, opts)
+             : degradeQuestion(createExtensionUIContext(), request, opts),
+-        select: (title, options, opts) => createDialogPromise(opts, undefined, { method: "select", title, options, timeout: opts?.timeout }, (r) => "cancelled" in r && r.cancelled ? undefined : "value" in r ? r.value : undefined),
++        select: (title, options, opts) => createDialogPromise(opts, undefined, {
++            method: "select", title, options, timeout: opts?.timeout,
++            nativePermission: opts?.nativePermission ?? null,
++        }, (r) => "cancelled" in r && r.cancelled ? undefined : "value" in r ? r.value : undefined),
+         confirm: (title, message, opts) => createDialogPromise(opts, false, { method: "confirm", title, message, timeout: opts?.timeout }, (r) => "cancelled" in r && r.cancelled ? false : "confirmed" in r ? r.confirmed : false),
+-        input: (title, placeholder, opts) => createDialogPromise(opts, undefined, { method: "input", title, placeholder, timeout: opts?.timeout }, (r) => "cancelled" in r && r.cancelled ? undefined : "value" in r ? r.value : undefined),
++        input: (title, placeholder, opts) => createDialogPromise(opts, undefined, { method: "input", title, placeholder, timeout: opts?.timeout, required: opts?.required }, (r) => "cancelled" in r && r.cancelled ? undefined : "value" in r ? r.value : undefined),
+         notify(message, type) {
+             // Fire and forget - no response needed
+             output({
+@@ -742,6 +745,7 @@
+                 let disposition;
+                 const promptCall = session
+                     .prompt(command.message, {
++                    clientInputId: command.clientInputId,
+                     images: command.images,
+                     streamingBehavior: command.streamingBehavior,
+                     thinkingLevel: command.thinkingLevel,
+@@ -813,6 +817,8 @@
+                 });
+                 return success(id, "follow_up", { disposition });
+             }
++            case "resume_queued_input":
++                return success(id, "resume_queued_input", session.resumeQueuedInput(command.clientInputId, command.queueEpoch));
+             case "abort": {
+                 void session.abort().catch((cause) => {
+                     // Abort is acknowledged once dispatched; report quiesce failures out of band.
+@@ -1456,4 +1462,4 @@
+         },
+     };
+ }
+-//# sourceMappingURL=connection-handler.js.map
+\ No newline at end of file
++//# sourceMappingURL=connection-handler.js.map
+--- a/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js
+@@ -70,6 +70,12 @@
+     if (rpcCommandShapeError(command))
+         return undefined;
+     const value = command;
++    if ((value.type === "prompt" && value.clientInputId !== undefined || value.type === "resume_queued_input") &&
++        (typeof value.clientInputId !== "string" || value.clientInputId.length === 0 || value.clientInputId.length > 128)) {
++        return "clientInputId must be a non-empty string of at most 128 characters.";
++    }
++    if (value.type === "resume_queued_input" && (typeof value.queueEpoch !== "string" || value.queueEpoch.length === 0 || value.queueEpoch.length > 128))
++        return "resume_queued_input requires a valid queueEpoch.";
+     if (value.type === "append_user_message" && !validContent(value.content)) {
+         return "append_user_message content must be a string or text/image content array.";
+     }
+@@ -158,4 +164,4 @@
+     }
+     return `RPC ${input.type} message exceeds ${MAX_RPC_MESSAGE_CHARACTERS} characters.`;
+ }
+-//# sourceMappingURL=rpc-input-validation.js.map
+\ No newline at end of file
++//# sourceMappingURL=rpc-input-validation.js.map
+--- a/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/rpc-session-state.js
+@@ -27,6 +27,9 @@
+     const projectTrusted = new ProjectTrustStore(session.agentDir).get(cwd) === true;
+     const lastProviderDiagnostic = sanitizeProviderDiagnostic(session.agent.state.providerDiagnostic);
+     return {
++        clientInputIdentity: true,
++        atomicQueuedResume: true,
++        queueEpoch: session.queueEpoch,
+         pendingQuestions: sessionQuestionBridges.get(session)?.pendingQuestions(),
+         model: session.model,
+         thinkingLevel: session.thinkingLevel,
+@@ -69,4 +72,4 @@
+         scopedModels: session.scopedModels?.map((entry) => ({ ...entry })) ?? [],
+     };
+ }
+-//# sourceMappingURL=rpc-session-state.js.map
+\ No newline at end of file
++//# sourceMappingURL=rpc-session-state.js.map
+--- a/@code-yeongyu/senpi/dist/modes/rpc/rpc-types.d.ts
++++ b/@code-yeongyu/senpi/dist/modes/rpc/rpc-types.d.ts
+@@ -25,6 +25,7 @@
+ type RpcSessionCommand = {
+     id?: string;
+     type: "prompt";
++    clientInputId?: string;
+     message: string;
+     images?: ImageContent[];
+     streamingBehavior?: "steer" | "followUp";
+@@ -61,6 +62,11 @@
+     message: string;
+     images?: ImageContent[];
+     enqueueOrder?: number;
++} | {
++    id?: string;
++    type: "resume_queued_input";
++    clientInputId: string;
++    queueEpoch: string;
+ } | {
+     id?: string;
+     type: "abort";
+@@ -575,6 +581,9 @@
+     serviceTier?: ServiceTier;
+ }
+ export interface RpcSessionState {
++    clientInputIdentity: boolean;
++    atomicQueuedResume: boolean;
++    queueEpoch: string;
+     model?: Model<any>;
+     thinkingLevel: ThinkingLevel;
+     /**
+@@ -619,6 +628,7 @@
+         text: string;
+         mode: "steer" | "followUp";
+         enqueueOrder: number;
++        clientInputId?: string;
+     }>;
+     autoCompactionEnabled: boolean;
+     messageCount: number;
+@@ -790,6 +800,12 @@
+ } | {
+     id?: string;
+     type: "response";
++    command: "resume_queued_input";
++    success: true;
++    data: { disposition: "stale_epoch" | "not_queued" | "busy" | "scheduled" };
++} | {
++    id?: string;
++    type: "response";
+     command: "abort";
+     success: true;
+ } | {
+@@ -827,6 +843,7 @@
+             text: string;
+             mode: "steer" | "followUp";
+             enqueueOrder: number;
++            clientInputId?: string;
+         }>;
+     };
+ } | {
+@@ -1269,6 +1286,7 @@
+     type: "extension_ui_request";
+     id: string;
+     method: "select";
++    nativePermission?: { sessionID: string; requestID: string; correlationId: string } | null;
+     title: string;
+     options: string[];
+     timeout?: number;
+@@ -1283,6 +1301,7 @@
+     type: "extension_ui_request";
+     id: string;
+     method: "input";
++    required?: boolean;
+     title: string;
+     placeholder?: string;
+     timeout?: number;
+@@ -1594,4 +1613,4 @@
+     to: string;
+     reason: string;
+ }
+-//# sourceMappingURL=rpc-types.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=rpc-types.d.ts.map
+--- a/@earendil-works/pi-agent-core/dist/agent.d.ts
++++ b/@earendil-works/pi-agent-core/dist/agent.d.ts
+@@ -161,6 +161,7 @@
+      * the continuation input, while timeout overrides still apply to its first provider request.
+      */
+     continueWithQueuedMessages(options?: AgentContinuationOptions): Promise<void>;
++    continueQueuedInput(clientInputId: string, options?: AgentContinuationOptions & { onStart?: () => void }): Promise<"busy" | "not_head" | "resumed">;
+     /**
+      * Continue from the current transcript. The last message must be a user or tool-result message.
+      * Queue deferral and timeout overrides apply only to the first provider request; later requests in
+@@ -197,4 +198,4 @@
+      */
+     emitExternalEvent(event: AgentEvent, runSignal?: AbortSignal): Promise<void>;
+ }
+-//# sourceMappingURL=agent.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=agent.d.ts.map
+--- a/@earendil-works/pi-agent-core/dist/agent.js
++++ b/@earendil-works/pi-agent-core/dist/agent.js
+@@ -254,6 +254,22 @@
+      * Queue-first recovery takes precedence over `deferQueuedMessages`: the selected queued message is
+      * the continuation input, while timeout overrides still apply to its first provider request.
+      */
++    async continueQueuedInput(clientInputId, options = {}) {
++        if (this.activeRun)
++            return "busy";
++        const steering = this.steeringQueue.hasItems();
++        const queue = steering ? this.steeringQueue : this.followUpQueue;
++        if (queue.messages[0]?.clientInputId !== clientInputId)
++            return "not_head";
++        const messages = queue.drain();
++        options.onStart?.();
++        await this.runPromptMessages(messages, {
++            skipInitialSteeringPoll: steering,
++            initialRequestTimeoutMs: options.timeoutMs,
++            initialRequestStreamStartTimeoutMs: options.streamStartTimeoutMs,
++        });
++        return "resumed";
++    }
+     async continueWithQueuedMessages(options = {}) {
+         if (this.activeRun) {
+             throw new Error("Agent is already processing. Wait for completion before continuing.");
+@@ -569,4 +585,4 @@
+         await this.processEvents(event);
+     }
+ }
+-//# sourceMappingURL=agent.js.map
+\ No newline at end of file
++//# sourceMappingURL=agent.js.map
+--- a/@earendil-works/pi-ai/dist/types.d.ts
++++ b/@earendil-works/pi-ai/dist/types.d.ts
+@@ -493,6 +493,8 @@
+     timestamp: number;
+ }
+ export interface UserMessage {
++    /** Caller identity preserved through input expansion and queue consumption. */
++    clientInputId?: string;
+     role: "user";
+     content: string | (TextContent | ImageContent)[];
+     timestamp: number;
+@@ -1155,4 +1157,4 @@
+ export type ModelType = keyof ModelTypeMap;
+ /** Anything a provider can list. Narrow with `isModelType()`. */
+ export type AnyModel = ModelTypeMap[ModelType];
+-//# sourceMappingURL=types.d.ts.map
+\ No newline at end of file
++//# sourceMappingURL=types.d.ts.map
+--- a/omo-ai/bin/lib/package-paths.js
++++ b/omo-ai/bin/lib/package-paths.js
+@@ -111,9 +111,9 @@
+   // resolutions. It is the engine's artifact, not this launcher's: an installed engine without it
+   // resolves exactly as it always did, and the pin can move in either direction without a
+   // launcher change.
+-  const bundlePath = join(distDir, "bundle", "cli.js")
+   const unbundledPath = join(distDir, "cli.js")
+-  const cliPath = existsSync(bundlePath) ? bundlePath : unbundledPath
++  // Gateway ports live in the unbundled graph, including relative RPC workers.
++  const cliPath = unbundledPath
+   if (!existsSync(cliPath)) {
+     throw new Error(`senpi CLI is missing at ${cliPath}; reinstall with: ${updateTarget().command}`)
+   }

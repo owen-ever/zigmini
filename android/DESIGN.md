@@ -94,6 +94,15 @@ icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp 
   muted SemiBold label, the same question headers, ChoiceTags). 원문 보기 is a secondary link, never the way to see
   the question.
 - **Notice line**: 13sp `errorText` text across the width, tap to dismiss.
+- **Work status screen** (`ui/WorkStatus.kt`, after the user's reference reel): tapping the header's Zig swaps the
+  chat area (messages, overlays, notice, composer) for this screen, like a tab; the header stays, a second tap or Back
+  returns and the message list keeps its scroll. A "작업 상태" heading with two corner-bracket HUD counters (진행 중 `ok`,
+  완료 `botName`), then one drawing on `deep`: a MAIN publisher block (3x3 dot grid, `warn` mono name) feeding a ZIG/gateway
+  hub with a dashed ring, and up to 9 work chips (`card`, 4dp, corner brackets in a per-work hue from botName / warn /
+  ok / accent / text) alternating left/right on curved links with hue ports on the hub. A chip shows a state dot, a 13sp
+  title (1 line) and an 11sp monospace state word. Below: a caption pill (latest change: title · state · relative time,
+  13sp, refreshed every 30 s) and a "+N" tag. Before this connection's snapshot or while offline the drawing dims and the
+  caption says it is checking; an empty list says no work is running. The screen scrolls when shorter than the drawing.
 
 ## 6. Motion
 
@@ -102,6 +111,10 @@ with an 8dp hop on each half swing; one full sway is `IDLE_CYCLE_MS = 2000` whil
 `BUSY_CYCLE_MS = 1000` (half) while a turn is running (`chat.running`). The phase is continuous across idle/busy
 changes, so a speed change never jumps the mascot. Everything else switches state instantly; the only timed feedback is
 복사됨 reverting after 1.5 s.
+
+Approved exception (user, 2026-10-03): the work status drawing moves for real events only: a packet travels a link
+(900 ms) and that chip's brackets pulse when its state or time changes, and the hub ring turns (12 s) while anything
+runs. All of it follows the animator duration scale (0 = no movement).
 
 ## 7. Layout
 
@@ -114,7 +127,8 @@ chat area with `Alignment.BottomCenter`.
 
 ## 8. Accessibility and testing hooks
 
-Every control carries a `testTag`; icon-only controls carry a `contentDescription`; status text that changes on its own
+Every control carries a `testTag`; icon-only controls carry a `contentDescription` (the header's Zig is the
+`status-toggle` button: "작업 상태 보기" / "채팅으로 돌아가기", selected while the status screen is shown); status text that changes on its own
 uses `liveRegion = Polite`; selectable choices set `semantics { selected }`. Hardware keys: Escape closes the inbox and
 the slash menu, Up/Down move the menu highlight, Enter/Tab pick it. Text is never below 11sp.
 
