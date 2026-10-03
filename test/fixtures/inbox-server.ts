@@ -126,6 +126,8 @@ export async function startInboxServer(options: {
 	modelFixture?: string;
 	extensions?: readonly string[];
 	approvalTimeoutMs?: number;
+	/** Raw process stdout only, never the fixture's owning RPC proxy. */
+	gatewayLog?: { write(text: string): void; end(): void };
 	/** Test-owned resources or historical DB fixtures, before the gateway opens them. */
 	prepare?: (harness: Harness, dataDir: string) => void | Promise<void>;
 } = {}): Promise<InboxServer> {
@@ -308,8 +310,11 @@ export async function startInboxServer(options: {
 				},
 			});
 			const monitor = waitForLine(gateway, /zigmini-gateway listening/, "inbox gateway", 30_000,
-				(text) => output.push(text));
-			drain = monitor.drained;
+				(text, source) => {
+					output.push(text);
+					if (source === "stdout") options.gatewayLog?.write(text);
+				});
+			drain = monitor.drained.finally(() => options.gatewayLog?.end());
 			await monitor.ready;
 			const control = await connectInboxSocket(webUrl.replace("http:", "ws:") + "/ws");
 			try {
