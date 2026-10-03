@@ -22,10 +22,13 @@ roots. Check that `pgrep -f zgw-contract-` is empty after a run.
 | `task7-runtime`, `task7-permission`, `task7-gateway` | pass |
 | `bridge-continuity` | pass |
 | `session-continuity-protection` | pass |
-| `session-continuity-gateway` | 2 pass, 1 fail. "compaction failure and restart" waits for a `compaction-failed` event. OMO 5.1 falls back to deterministic compaction when summarization fails, so that event no longer arrives. The test premise is OMO 5.0.1 behavior. |
-| `recovery-receipts` | Operator rehearsal. Needs explicit baseline and evidence roots; it stops at setup without them. |
-| `parking-log/rehearsal` | One-off rehearsal for work 09740f57. Its fixture bridge does not start. |
-| `continuity-cutover/` | One-off 2026-10-01 migration rehearsal pinned to OMO 5.0.1 and a legacy bridge. Not run. |
+| `session-continuity-gateway` | pass (3/3). The "compaction failure" test now accepts OMO 5.1 behavior: fewer permission prompts during setup, and a deterministic fallback instead of a failed compaction. |
+| `recovery-receipts` | Operator rehearsal. Needs explicit baseline and evidence roots; it stops at setup without them. It uses `parking-log/fixture.ts`. |
+
+Removed on 2026-10-04 as finished one-off rehearsals: `parking-log/rehearsal.test.ts`,
+the `continuity-cutover/` suite, and the OMO 5.0.1 task7 manifest and patch.
+`continuity-cutover/actual_events.ts` and `actual_process.ts` remain only
+because `host/omo-check/account-cutover-runtime.ts` imports them.
 
 The tests cover input identity, cold reopen, concurrent atomic resume, stale
 epochs, permission source correlation, dialogs, permission choices and
