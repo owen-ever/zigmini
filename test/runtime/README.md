@@ -1,82 +1,37 @@
-# Task7 isolated runtime verification
+# Runtime tests against the production OMO build
 
-These tests require the separately patched OMO 5.0.1 candidate. They are not
-part of `test:contract`, which also verifies the unchanged production pin.
-The patch is an experimental verification artifact, not a production upgrade.
-It does not change global settings, authentication, permission decisions, or
-the `current` symlink.
-
-## Recreate the candidate
-
-Run from the repository root on macOS. Use a new destination, not an existing
-installation or the retained `.omo/runtime/omo-5.0.1-task7` verification copy.
-The manifest contains the exact SHA-256 values before and after patching.
+These tests start a real bridge and a real native OMO with a fake model. They
+are not part of `test:contract` or CI. Run them against the gateway's
+production OMO build (`~/.zigmini-gateway/omo/current`, currently
+`5.1.10-zgw`; see `host/omo-check/patches/README.md`).
 
 ```sh
-set -eu
-BASE="$HOME/.zigmini-gateway/omo/5.0.1"
-COPY=".omo/runtime/omo-5.0.1-task7-reproduction"
-test ! -e "$COPY"
-mkdir -p "$(dirname "$COPY")"
-cp -cR "$BASE" "$COPY"
-
-check_runtime() {
-  bun -e '
-    const [root, phase] = Bun.argv.slice(2);
-    const manifest = await Bun.file("test/runtime/omo-5.0.1-task7.json").json();
-    for (const file of manifest.files) {
-      const expected = file[phase + "Sha256"];
-      if (expected === null) continue;
-      const bytes = await Bun.file(root + "/" + file.path).arrayBuffer();
-      const actual = new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
-      if (actual !== expected) throw new Error("runtime_hash_mismatch:" + file.path);
-    }
-    console.log("Runtime hashes match: " + phase);
-  ' "$1" "$2"
-}
-
-check_runtime "$COPY" base
-git apply --unidiff-zero --check --directory="$COPY" test/runtime/omo-5.0.1-task7.patch
-git apply --unidiff-zero --directory="$COPY" test/runtime/omo-5.0.1-task7.patch
-check_runtime "$COPY" patched
+ZGW_OMO_BIN="$HOME/.zigmini-gateway/omo/current/node_modules/.bin/omo" \
+  bun test test/runtime/task7-runtime.test.ts test/runtime/task7-permission.test.ts \
+  test/runtime/task7-gateway.test.ts test/runtime/bridge-continuity.test.ts \
+  test/runtime/session-continuity-gateway.test.ts test/runtime/session-continuity-protection.test.ts
 ```
 
-The patch deliberately selects the unbundled `dist/cli.js`; otherwise the
-bundled launcher would bypass these changes. `omo-worker` selects worker mode
-using the same candidate. The zero-context patch requires the exact base hashes
-and `--unidiff-zero`, not a fuzzy application to another release.
+The harness archives owned logs and sessions before it removes temporary test
+roots. Check that `pgrep -f zgw-contract-` is empty after a run.
 
-## Verify
+## Status on 2026-10-04 (5.1.10-zgw)
 
-```sh
-ZGW_OMO_BIN="$PWD/$COPY/node_modules/.bin/omo" \
-  ZGW_TEST_EVIDENCE_DIR="$PWD/.omo/evidence/task7-reproduction/in-process" \
-  bun test test/runtime
+| Test file | Result |
+| --- | --- |
+| `task7-runtime`, `task7-permission`, `task7-gateway` | pass |
+| `bridge-continuity` | pass |
+| `session-continuity-protection` | pass |
+| `session-continuity-gateway` | pass (3/3). The "compaction failure" test now accepts OMO 5.1 behavior: fewer permission prompts during setup, and a deterministic fallback instead of a failed compaction. |
 
-ZGW_OMO_BIN="$PWD/$COPY/omo-worker" ZGW_TEST_SESSION_RUNTIME=worker \
-  ZGW_TEST_EVIDENCE_DIR="$PWD/.omo/evidence/task7-reproduction/worker" \
-  bun test test/runtime
+Removed on 2026-10-04 as finished one-off rehearsals: the `parking-log/` rehearsal
+and fixture, the `continuity-cutover/` suite, the OMO 5.0.1 task7 manifest and
+patch, and, together with the account-cutover path, `account-cutover.test.ts`
+and `recovery-receipts.test.ts` (both used `/internal/cutover`).
 
-ZGW_OMO_BIN="$PWD/$COPY/node_modules/.bin/omo" bun run test:contract
-```
-
-The runtime tests cover transformed and identical-text input identity, cold
-reopen, concurrent atomic resume, stale epochs, permission source correlation,
-ordinary dialogs with identical titles, all permission choices and optional
-denial feedback, legacy input preservation and rotation deferral, and actual permission
-expiry/re-request/new approval/explicit replacement/worker completion through
-authenticated HTTP and WebSocket clients.
-
-`bridge-continuity.test.ts` also verifies actual native permission receipts
-across frontend replacement and conservative recovery after native-host loss.
-These two tests require the candidate's receipt metadata. The nine deterministic
-wire transport tests remain in `test/contract/bridge-continuity.contract.test.ts`
-and run against the unchanged production-pin contract lane. Full
-`test/e2e/work-inbox.test.ts` imports the candidate-only cases too; they are not
-skipped or replaced by wire fixtures.
-
-The harness archives owned logs and sessions before removing temporary test
-roots. An archive failure preserves its source. The candidate, patch, manifest,
-and verification evidence are retained deliverables, not teardown targets.
-Production activation and any later OMO version change require the user's
-separately chosen rollout time.
+The tests cover input identity, cold reopen, concurrent atomic resume, stale
+epochs, permission source correlation, dialogs, permission choices and
+denial feedback, legacy input preservation, rotation deferral, permission
+expiry and re-request, and worker completion through authenticated HTTP and
+WebSocket clients. `test/e2e/work-inbox.test.ts` imports the three `task7-*`
+files.

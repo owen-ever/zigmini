@@ -36,7 +36,6 @@ import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
 import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { MaintenanceController } from "./maintenance.ts";
-import { CutoverController } from "./cutover.ts";
 
 const config = loadConfig();
 const store = new Store(config.dataDir);
@@ -172,20 +171,6 @@ const maintenance = new MaintenanceController(hub, config.omoUrl, omoToken, asyn
 		return new Response();
 	});
 });
-
-const cutover = new CutoverController(hub, work, store, omoToken, async (retainedPaths) => {
-	const activityRecovery = hub.beginActivityRecovery();
-	if (retainedPaths.length) {
-		await hub.rebindRetained(retainedPaths);
-		await work.rebindRetained(retainedPaths);
-	} else {
-		await hub.recover();
-		await work.onStatus("ready");
-	}
-	hub.finishActivityRecovery(activityRecovery);
-	syncQuestionNotifications();
-	await omo.resumeUi();
-}, config.omoPermissionPreset);
 
 const WEB_SOURCE: Source = { channel: "web", adapter: "web-1" };
 
@@ -425,7 +410,6 @@ function deviceAdmin(req: Request, url: URL): Response {
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
 	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
-	if (url.pathname === "/internal/cutover") return cutover.handle(req, trusted);
 	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));
 	let deviceId: string | null = null;
 	if (trusted) {

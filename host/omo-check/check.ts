@@ -72,6 +72,10 @@ async function acquire(nightly: boolean): Promise<MaintenanceLease> {
 					"maintenance_decisions_pending",
 					"maintenance_command_unknown",
 					"maintenance_transport_pending",
+					"native_state_not_idle",
+					"native_worker_not_idle",
+					"native_native_run",
+					"native_native_queue",
 				].includes(error.code);
 			if (
 				!nightly ||
