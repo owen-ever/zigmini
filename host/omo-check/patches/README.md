@@ -1,4 +1,29 @@
-# Shared provider-account cache correction
+# Gateway OMO patches
+
+## Current production build
+
+- The gateway runs `~/.zigmini-gateway/omo/current` -> `5.1.10-zgw`. Production
+  startup does not set `ZGW_OMO_BIN`; the bridge resolves `omo/current`.
+  `ZGW_OMO_BIN` is for tests only.
+- `buildPatched` in `host/omo-check/check.ts` builds `5.1.10-zgw`:
+  1. Copy the untouched stock install `~/.zigmini-gateway/omo/5.1.10` to
+     `5.1.10-zgw.partial`.
+  2. Check every original hash in `omo-5.1.10-gateway-port.manifest.json`.
+  3. From `node_modules`, run `git apply --check`, then apply the patches
+     listed in the manifest.
+  4. Check every patched hash, then rename the copy to `5.1.10-zgw`.
+  A failed build leaves no directory. The stock install is never modified.
+- `check.ts` does this automatically for any version that has
+  `omo-<version>-gateway-port.manifest.json`, then tests and pins the `-zgw`
+  build. A version without a manifest is tested and pinned as stock.
+- Build by hand from the repository root:
+  `bun -e 'import { buildPatched } from "./host/omo-check/check.ts"; console.log(buildPatched("5.1.10"))'`
+- The 2026-10-04 build is byte-identical to the earlier staged copy
+  `zigmini-gateway-artifacts/omo-5.1.10-gateway-port` (`diff -r` is empty).
+
+The sections below record why each patch exists.
+
+## OMO 5.0.1 shared-auth correction (history; not in production)
 
 `senpi-2026.9.27-shared-auth.patch` targets `@code-yeongyu/senpi`
 2026.9.27 inside the gateway's OMO 5.0.1 **task7 staged runtime**. It is an
@@ -95,12 +120,11 @@ do not switch the user's account, log in, log out, reorder credentials, or
 create/delete real accounts.
 
 
-## OMO 5.1.10 gateway port (staged only)
+## OMO 5.1.10 gateway port (in production since 2026-10-04)
 
-The package-only candidate is `/Users/janos/Developer/zigmini-gateway-artifacts/omo-5.1.10-gateway-port`; stock pristine is
-`/Users/janos/Developer/zigmini-gateway-artifacts/omo-5.1.10-stock-pristine`. Both are whole-prefix `cp -a` copies of the read-only
+The patches were first staged on a `cp -a` copy of the stock
 `~/.zigmini-gateway/omo/5.1.10` install. This is OMO 5.1.10 / senpi
-2026.10.1-3. No production replacement is performed by these patches.
+2026.10.1-3. Production now runs the `5.1.10-zgw` build described above.
 
 - `omo-5.1.10-task7.patch` ports all 15 task7 senpi/dependency files
   plus launcher selection. RPC state projection moved into
@@ -122,19 +146,7 @@ context and no fuzzy or zero-context flags. Check all original hashes against
 `omo-5.1.10-gateway-port.manifest.json` before applying, then all patched hashes.
 Never apply these patches inside a reference or loaded runtime.
 
-```sh
-# Use an unused destination and a reviewed stock 5.1.10 prefix.
-cp -a /absolute/omo-5.1.10-stock-pristine /absolute/omo-5.1.10-reproduction
-cd /absolute/omo-5.1.10-reproduction/node_modules
-PATCHES=/absolute/feat-worktree/host/omo-check/patches
-git apply --check "$PATCHES/omo-5.1.10-task7.patch" \
-  "$PATCHES/omo-5.1.10-shared-auth.patch" \
-  "$PATCHES/omo-5.1.10-question-permission.patch"
-git apply "$PATCHES/omo-5.1.10-task7.patch" \
-  "$PATCHES/omo-5.1.10-shared-auth.patch" \
-  "$PATCHES/omo-5.1.10-question-permission.patch"
-diff -qr /absolute/omo-5.1.10-gateway-port /absolute/omo-5.1.10-reproduction
-```
+`buildPatched` performs exactly these checks; do not apply the patches by hand.
 
 The launcher always selects `dist/cli.js`. Unbundled RPC worker URLs remain
 relative to `session-worker-client.js` and resolve to `session-worker.js`,
@@ -143,16 +155,11 @@ unchanged; debugging maps therefore do not describe the port's added lines.
 Generated task7 Python caches and its convenience worker shell wrapper are not
 package changes and are not copied.
 
-`test/contract/compat.json` changes only on `feat/omo-5.1.10-port`, to the
-candidate versions. An old-runtime baseline will intentionally fail only that
-version assertion in addition to any shared pre-existing failures. See
-`.omo/evidence/omo-5.1.10-port/REPORT.md` for final comparison and exclusions.
+`test/contract/compat.json` on `main` records OMO 5.1.10 / senpi 2026.10.1-3.
 
-The additional cutover suite currently rejects this candidate: upstream
-5.1.10 adds host_socket/host_instance to session context, while the controller
-requires exact context preservation. Two candidate-only cutover failures remain.
-This port is staged, **not approved for a production swap**; the report records
-the contract decision that needs a deep-high review.
+Production switched to this build with an ordinary bridge restart after `dev`
+passed `bun run test:all` with it. The separate account-cutover path was removed
+on 2026-10-04.
 
 SHA-256 for every changed file (paths below are relative to node_modules):
 

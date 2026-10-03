@@ -27,7 +27,7 @@ Discord 봇은 아직 없습니다.
    ```sh
    omo
    ```
-   게이트웨이의 기존 `~/.zigmini-gateway/omo-agent` 설정·인증은 전역 폴더로 복사하지 않습니다. 대화 기록은 기존 `~/.zigmini-gateway/omo-agent/sessions`에 유지합니다. 게이트웨이는 세션을 열 때 `read-only` 프리셋을 직접 지정하므로 전역 권한 기본값과 관계없이 파일 수정과 셸 실행마다 웹 화면에 권한 요청 카드가 뜹니다.
+   게이트웨이의 기존 `~/.zigmini-gateway/omo-agent` 설정·인증은 전역 폴더로 복사하지 않습니다. 대화 기록은 기존 `~/.zigmini-gateway/omo-agent/sessions`에 유지합니다. 게이트웨이는 세션을 열 때 `ZGW_OMO_PERMISSION_PRESET` 프리셋을 직접 지정합니다. 운영 compose는 `full-access`를 쓰므로 도구를 쓸 때 권한 요청 카드가 뜨지 않습니다. OMO 5.1부터 이 프리셋이 실제로 적용되므로, `read-only`로 바꾸면 읽기 외 도구마다 권한 카드가 뜹니다.
 
    웹·앱에서 고른 모델은 게이트웨이 DB에 별도로 저장하고 열린 대화와 이후 생성되는 세션에 적용합니다. 새로고침·재시작·세션 교체 후에도 유지되며, 전역 omo의 기본 모델은 바꾸지 않습니다. 이를 위해 브리지가 `model-control.ts`를 실행 인자로만 로드하고 세션 전용 모델 변경 API를 사용합니다. 전역 확장 설정에는 등록하지 않습니다.
 
@@ -61,6 +61,7 @@ bun host/omo-bridge/bridge.ts
 ./doctor.sh --fix   # 이상 있는 서버만 다시 띄움
 ./stop.sh           # 게이트웨이 컨테이너, omo 브리지, STT 종료 (Docker Desktop과 mlx-serve는 다른 프로그램도 써서 안 끔)
 ./deploy.sh         # 코드 바꾼 뒤 게이트웨이 컨테이너만 다시 배포: 타입 검사+단위 테스트 → 새 이미지 빌드(기존 컨테이너는 계속 동작) → 교체 → 헬스체크, 실패하면 이전 이미지로 롤백
+host/omo-bridge/restart.sh  # 브리지와 OMO만 다시 띄움 (브리지 코드·OMO 버전 적용). 아래 "업데이트 절차" 참고
 ```
 
 ### 게이트웨이가 다시 떴을 때 작업 이어가기
@@ -98,19 +99,44 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 취소되어도 부모를 교체하거나 기존 입력을 재전송하지 않습니다. 준비 상태를
 제공하지 않는 이전 실행 환경은 유휴로 추정하지 않고 기존 세션을 유지합니다.
 
-### OMO 업데이트의 작업 보호
+### 업데이트 절차
 
-`check-omo.sh --accept`와 야간 적용은 `health.busy`가 false라는 이유만으로
-pin이나 native 실행을 바꾸지 않습니다. 먼저 게이트웨이와 브리지의 입력
-접수를 막고, 전체 native 소유권과 goal·todo·대기 입력·승인·자식 작업을
-확인합니다. 지원하지 않는 조회, 알 수 없는 소유권, 미완료 작업은 적용 보류입니다.
+업데이트 대상은 세 가지입니다. 대상마다 적용 방법이 다릅니다.
 
-수동 accept는 검증된 pin 변경만 수행합니다. 야간 적용은 같은 유지보수
-소유권 아래 native 자식 재시작과 검증, 필요 시 롤백을 마친 뒤 접수를 풉니다.
-브리지 자체의 재시작이나 응답 상실로 소유권을 확정할 수 없으면 잠금을 유지하며,
-시간이 지났다는 이유로 풀지 않습니다. 이때는 운영자 상태 확인이 필요합니다.
-기존 guard API가 없는 실행 환경도 안전하게 보류하므로, 새 검사기만 복사했다고
-운영 자동 적용이 준비된 것은 아닙니다.
+| 대상 | 파일 | 적용 방법 | 세션 영향 |
+| --- | --- | --- | --- |
+| 게이트웨이 컨테이너 | `src`, `web`, `Dockerfile`, `compose.yaml`, `package.json`, `bun.lock` | `./deploy.sh` | 없음. 수 초 동안 연결만 끊깁니다. |
+| 브리지 코드 | `host/omo-bridge/*.ts` | `host/omo-bridge/restart.sh` | 브리지와 OMO가 다시 뜹니다. 진행 중인 턴은 끊깁니다. |
+| OMO 버전 | `~/.zigmini-gateway/omo/current` | 매일 04:00 `check.ts --nightly`, 또는 `./check-omo.sh <버전> --accept` 뒤 `restart.sh` | 위와 같습니다. |
+
+#### 게이트웨이 컨테이너
+
+1. 단위 브랜치를 `dev`에 머지합니다.
+2. `dev`에서 `bun run test:all`을 실행합니다. 실패가 0건이어야 합니다.
+3. main 체크아웃(`~/Developer/zigmini-gateway`)에서 `dev`를 `main`에 머지합니다.
+4. main 체크아웃에서 `./deploy.sh`를 실행합니다.
+5. `curl -s http://127.0.0.1:8700/api/health`에 `"omo":"ready"`가 있는지 확인합니다.
+
+세션이 작업 중이어도 기다리지 않습니다. 게이트웨이는 다시 뜨면서 같은 OMO 세션에 다시 붙습니다. 유지보수 잠금, 정지 구간 확인, 전후 대조는 필요하지 않습니다. `deploy.sh`는 브리지 코드가 실행 중인 브리지와 다르면 끝에 안내를 출력합니다.
+
+#### 브리지 코드
+
+1. 위 1~4를 마칩니다.
+2. `host/omo-bridge/restart.sh`를 실행합니다. `/api/health`의 `busy`가 `true`이면 스크립트가 거부합니다.
+3. 진행 중인 턴을 끊어도 되면 `--force`를 붙입니다. 웹 지그의 OMO가 직접 부를 때는 `--delay 30`을 붙여 자기 턴을 끝낼 시간을 둡니다.
+4. 스크립트가 `gateway health`에 `"omo":"ready"`를 출력하는지 확인합니다.
+
+main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작 뒤 첫 요청이 한도를 넘을 수 있습니다. 재시작 전에 `docs/open-issues.md`를 확인합니다.
+
+#### OMO 버전
+
+- 게이트웨이가 쓰는 OMO는 `~/.zigmini-gateway/omo/current` 하나로만 정합니다. 운영 시작 설정에는 `ZGW_OMO_BIN`을 넣지 않습니다.
+- `check.ts`는 새 버전을 `omo/<버전>`에 설치합니다. 그 버전의 패치 매니페스트가 있으면 `omo/<버전>-zgw`를 빌드합니다(`host/omo-check/patches/README.md`). 그다음 계약 테스트와 단위 테스트를 실행합니다.
+- `--accept`는 테스트를 통과한 빌드로 `current`만 바꿉니다. 실행 중인 OMO는 `restart.sh`로 바꿉니다.
+- 매일 04:00 자동 적용(`--nightly`)은 유지보수 잠금을 얻은 뒤 OMO를 재시작하고 검증합니다. 실패하면 이전 버전으로 되돌립니다. 테스트에 실패한 버전은 `omo/blocked`에 적고 다시 시도하지 않습니다.
+- 잠금을 막는 것: 진행 중인 턴, OMO 대기 메시지, 답을 기다리는 질문과 대화상자, 끝나지 않은 작업, 전달이 불확실한 작업 명령, main의 미완료 Goal·todo. 이 상태는 OMO 메모리에만 있어 재시작하면 사라집니다.
+- 잠금을 막지 않는 것: 쉬는 작업 세션(열려 있어도 됩니다), 확인함의 미해결 결정(SQLite에 남습니다).
+- 일시적인 사유로 잠금을 얻지 못하면 06:30까지 60초마다 다시 시도합니다.
 
 ### 로그인할 때 자동 실행 (launchd)
 
@@ -163,7 +189,7 @@ launchctl kickstart gui/$(id -u)/com.zigmini.gateway                            
 | `ZGW_OMO_URL` | ws://127.0.0.1:18990 | omo 브리지 주소 (컨테이너에서는 host.docker.internal) |
 | `ZGW_OMO_AGENT_DIR` | ~/.omo/agent | 브리지가 사용하는 전역 omo 설정·인증 폴더. 별도 테스트 환경에서만 재정의 |
 | `ZGW_OMO_SESSION_DIR` | ~/.zigmini-gateway/omo-agent/sessions | 대화별 omo 세션 파일 경로 (호스트 기준) |
-| `ZGW_OMO_PERMISSION_PRESET` | read-only | 세션을 열 때 쓰는 omo 권한 프리셋 |
+| `ZGW_OMO_PERMISSION_PRESET` | read-only (운영 compose는 full-access) | 세션을 열 때 쓰는 omo 권한 프리셋 |
 | `ZGW_OMO_TOKEN_FILE` | ~/.zigmini-gateway/secrets/omo-ws-token | 브리지 토큰 파일 |
 | `ZGW_OMO_CWD` | $HOME | omo가 작업할 호스트 경로 |
 | `ZGW_STT_PROVIDER` | openai-compatible | STT 제공자 어댑터 |
@@ -196,10 +222,8 @@ bun run test:all           # 타입 검사 + 단위 + 계약
 
 omo나 senpi를 올린 뒤에는 `versions` 테스트가 먼저 실패합니다. `bun run test:contract`의 나머지가 모두 통과하면 `test/contract/compat.json`의 버전을 같은 커밋에서 갱신하세요. CI(`.github/workflows/ci.yml`)는 `compat.json`의 omo 버전을 설치해 같은 테스트를 돌립니다.
 
-전체 작업·확인함의 native 수신 계약은 별도 승인된 Task7 격리 후보에서도
-검증합니다. 재현 패치, 정확한 파일 해시와 명령은 `test/runtime/README.md`에
-있습니다. 이 후보는 검증 산출물이지 운영 pin 변경 승인이 아닙니다. 확인함의
-운영 배포와 실제 기기 설치는 구현·APK 검증과 별도로 진행합니다.
+작업·확인함의 native 수신 계약은 `test/runtime`의 런타임 테스트가 운영 OMO 빌드
+(`omo/current`)로 확인합니다. 실행 명령과 2026-10-04 결과는 `test/runtime/README.md`에 있습니다.
 
 끝에서 끝 확인 (가짜 모델로 승인과 음성까지):
 ```sh
@@ -225,5 +249,5 @@ Android APK를 새로 배포할 때는 해당 빌드의 `versionName`을 릴리�
 - Docker Desktop에서는 이 Mac의 모든 컨테이너가 `host.docker.internal`로 호스트 루프백 포트에 닿습니다. 브리지 토큰이 유일한 접근 통제이므로 토큰 파일은 0600으로 두고 공유하지 마세요. omo 네이티브 RPC 소켓 자체는 macOS에서 인증이 없으니 브리지만 쓰게 두세요.
 - 게이트웨이 웹 포트는 `127.0.0.1`에만 열려 있습니다. 밖에서 쓰려면 Tailscale Serve 같은 방식으로 여세요.
 - 앱 연결은 기기별 페어링 자격 증명을 사용하며, 권한을 회수하면 해당 API·소켓
-  접근도 차단합니다. 실행 권한은 별도로 OMO의 read-only 프리셋과 명시적 승인
-  수신 계약을 따릅니다.
+  접근도 차단합니다. 실행 권한은 별도로 OMO 세션 권한 프리셋(운영: full-access)을
+  따릅니다. 페어링된 기기는 게이트웨이 주인과 같은 실행 권한을 갖습니다.

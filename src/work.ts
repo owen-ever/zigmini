@@ -92,17 +92,6 @@ export class WorkRouter {
 	}
 
 	private get ready(): boolean { return !this.stopped && this.status === "ready" && this.omo.currentStatus === "ready"; }
-	/** Observed transport work, never an inference from a persisted running/waiting label. */
-	cutoverBlocker(): string | null {
-		if (this.opening.size || this.flights.size || this.reconciliations.size || this.scheduled.size || this.pendingUi.size) {
-			return "cutover_worker_transport_pending";
-		}
-		if (this.allWorks().some((work) => this.store.listWorkCommands(work.id)
-			.some((command) => ["pending", "sending", "unknown"].includes(command.delivery)))) {
-			return "cutover_worker_command_unsettled";
-		}
-		return null;
-	}
 	private allWorks(): WorkItem[] { return this.store.listConversations().flatMap((conv) => this.store.listWorks(conv.id)); }
 	private work(id: string): WorkItem { const work = this.store.getWork(id); if (!work) throw new RoutingError("work_not_found", 404); return work; }
 	private current(workId: string, binding: Binding): boolean { return this.ready && binding.generation === this.generation && this.bindings.get(workId) === binding; }
@@ -398,14 +387,14 @@ export class WorkRouter {
 		}
 	}
 
-	private async ensure(work: WorkItem, preserveControls = false): Promise<Binding> {
+	private async ensure(work: WorkItem): Promise<Binding> {
 		if (!this.ready) throw new RoutingError("omo_not_ready", 503);
 		const existing = this.bindings.get(work.id);
 		if (existing) return existing;
 		const opening = this.opening.get(work.id);
 		if (opening) return opening;
 		const generation = this.generation;
-		const saved = preserveControls ? null : this.store.getSetting("omo.model");
+		const saved = this.store.getSetting("omo.model");
 		const model: { provider: string; modelId: string } | null = saved ? JSON.parse(saved) : null;
 		const promise = this.omo.command<{ sessionId: string; attached?: boolean; state?: State }>("open_session", {
 			sessionPath: work.sessionPath, cwd: work.cwd, permissionPreset: this.options.permissionPreset, kind: "worker", retain_on_disconnect: true, auto_title: false,
@@ -414,7 +403,6 @@ export class WorkRouter {
 			context: { zgw_role: "work", zgw_work: work.id, zgw_conv: work.ownerConv },
 		}).then((opened) => {
 			if (!this.ready || generation !== this.generation) throw new Error("stale_open_session");
-			if (preserveControls && opened.attached !== true) throw new RoutingError("cutover_peer_not_retained");
 			const owner: WorkSessionOwner = {
 				conv: work.ownerConv, scope: `work:${work.id}`,
 				sessionId: opened.sessionId, sessionPath: work.sessionPath,
@@ -605,15 +593,6 @@ export class WorkRouter {
 			}).catch((error) => this.fail(error));
 		}
 		return true;
-	}
-
-	/** Cutover binding is not ordinary recovery: do not reconcile, schedule, or inject report wakes. */
-	async rebindRetained(paths: readonly string[]): Promise<void> {
-		if (this.stopped || this.omo.currentStatus !== "ready") throw new RoutingError("omo_not_ready", 503);
-		this.status = "ready";
-		for (const work of this.allWorks()) {
-			if (paths.includes(work.sessionPath)) await this.ensure(work, true);
-		}
 	}
 
 	/** Main recovery is awaited by main.ts before this is invoked; work reconciliation never blocks main input. */
