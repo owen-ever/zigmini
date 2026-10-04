@@ -63,8 +63,10 @@ function errorText(error: unknown): string {
 	if (error instanceof OmoCommandError) return error.code;
 	return error instanceof Error ? error.message : String(error);
 }
+const REPORT_RULE = "Report completed or failed with the command_seq of the most recent ZGW_WORK_COMMAND you received. " +
+	"After a newer main or user command, a report on an older command_seq does not close the work.";
 function envelope(command: WorkCommand): string {
-	return PREFIX + JSON.stringify({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload });
+	return PREFIX + JSON.stringify({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
 }
 function parseEnvelope(value: unknown): RecordValue | null {
 	if (typeof value !== "string" || !value.startsWith(PREFIX)) return null;

@@ -6,7 +6,8 @@
 #
 # start.sh 는 서버들을 nohup 으로 띄우고 끝나므로 KeepAlive 없이 로그인 때 한 번만 돌립니다.
 # 도중에 죽은 서버를 다시 띄우는 건 ./doctor.sh --fix 몫입니다.
-# launchd 는 셸 PATH 를 모르므로, 등록하는 셸의 PATH 를 plist 에 그대로 적어 둡니다.
+# launchd 는 셸 PATH 를 모르므로, 등록하는 셸의 PATH 를 plist 에 적어 둡니다. 없는 폴더와, 실행 중인 에이전트가
+# 끼워 넣은 폴더(node_modules 안의 .bin, ~/.omo)는 뺍니다. omo 세션 안에서 등록해도 그 omo 경로가 남지 않습니다.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
@@ -30,8 +31,22 @@ case "$ROOT" in
 		;;
 esac
 
-for cmd in docker uv bun omo node; do
-	command -v "$cmd" >/dev/null || { echo "$cmd 를 PATH 에서 못 찾았습니다. 평소 쓰는 터미널에서 다시 실행하세요." >&2; exit 1; }
+service_path() {
+	local dir out="" parts
+	IFS=: read -r -a parts <<<"$PATH"
+	for dir in "${parts[@]}"; do
+		case "$dir" in "" | */node_modules/* | "$HOME/.omo" | "$HOME/.omo/"*) continue ;; esac
+		[ -d "$dir" ] || continue
+		case ":$out:" in *":$dir:"*) continue ;; esac
+		out="${out:+$out:}$dir"
+	done
+	printf '%s' "$out"
+}
+SERVICE_PATH="$(service_path)"
+
+# omo 브리지는 ~/.zigmini-gateway/omo/current 를 직접 실행하므로 PATH 의 omo 는 필요 없습니다.
+for cmd in docker uv bun node; do
+	(PATH="$SERVICE_PATH"; command -v "$cmd") >/dev/null || { echo "$cmd 를 PATH 에서 못 찾았습니다. 평소 쓰는 터미널에서 다시 실행하세요." >&2; exit 1; }
 done
 
 xml() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' <<<"$1"; }
@@ -54,7 +69,7 @@ cat >"$PLIST" <<EOF
 	<key>EnvironmentVariables</key>
 	<dict>
 		<key>PATH</key>
-		<string>$(xml "$PATH")</string>
+		<string>$(xml "$SERVICE_PATH")</string>
 		<key>ZGW_HOME</key>
 		<string>$(xml "$ZGW_HOME")</string>
 	</dict>

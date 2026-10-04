@@ -235,9 +235,31 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 			(event.data as { decisionId?: string }).decisionId === replacement.id).length;
 		expect(replacementCardCount).toBe(1);
 		expect((await post(first, replacement, "resume", { value: "A" }).send()).status).toBe(400);
-		const replacementDeliveredA = waitDecision(a, (decision) => decision.id === replacement.id && decision.status === "delivered");
-		const replacementDelivered = waitDecision(b, (decision) => decision.id === replacement.id && decision.status === "delivered");
-		const replacementAnswer = post(first, replacement, "resume", { value: "Continue" });
+		// Main models have reported recheck details as a JSON string; that real shape must replace too.
+		const stringMark = a.events.length;
+		const stringPermission = waitDecision(a, (decision) => decision.permission &&
+			decision.id !== server.ids.permission && decision.status === "pending", stringMark);
+		const stringReplaced = waitDecision(a, (decision) => decision.id === replacement.id && decision.status === "closed", stringMark);
+		const stringRecheck = post(first, replacement, "recheck");
+		const [stringClosed] = await Promise.all([
+			stringReplaced,
+			stringPermission.then(async (permission) => {
+				expect((await post(first, permission, "answer", { value: "Allow once" }).send()).status).toBe(200);
+			}),
+			fixtureTurn(server, a, [`ZGW_DECISION_RECEIVED ${stringRecheck.body.submissionId}`], server.rpcEvents.length),
+			stringRecheck.send().then((response) => { expect(response.status).toBe(200); }),
+		]);
+		expect(stringClosed.reason).toBe("replaced");
+		expect(stringClosed.supersededBy).toBeString();
+		if (stringClosed.supersededBy === null) throw new TypeError("string replacement decision missing");
+		const stringReplacement = await detail(first, stringClosed.supersededBy);
+		expect(stringReplacement).toMatchObject({
+			bindingState: "closed", status: "pending", required: true, payload: expect.objectContaining({ title: "String choice" }),
+		});
+		trace.push({ scenario: "main-recheck-string-details", old: replacement.id, replacement: stringReplacement.id, oldReason: stringClosed.reason });
+		const replacementDeliveredA = waitDecision(a, (decision) => decision.id === stringReplacement.id && decision.status === "delivered");
+		const replacementDelivered = waitDecision(b, (decision) => decision.id === stringReplacement.id && decision.status === "delivered");
+		const replacementAnswer = post(first, stringReplacement, "resume", { value: "Continue" });
 		await Promise.all([
 			replacementDeliveredA, replacementDelivered,
 			fixtureTurn(server, a, [`ZGW_DECISION_RECEIVED ${replacementAnswer.body.submissionId}`], server.rpcEvents.length),

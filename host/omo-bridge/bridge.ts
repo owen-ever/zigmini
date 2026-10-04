@@ -23,7 +23,8 @@ const token = readFileSync(tokenFile, "utf8").trim();
 
 // The gateway runs its own pinned omo (installed by ./check-omo.sh --accept into <home>/omo/<version>, with
 // <home>/omo/current pointing at the verified one), so a global `omo update` cannot change it underneath.
-// ZGW_OMO_BIN overrides (contract tests point it at a candidate); with no pin yet, the omo on PATH is used.
+// ZGW_OMO_BIN overrides (contract tests point it at a candidate). With no pin the bridge stops instead of running
+// an omo from PATH, so a personal omo install never becomes the gateway's OMO.
 const pinnedBin = join(home, "omo", "current", "node_modules", ".bin", "omo");
 let shuttingDown = false;
 let restartDelayMs = 1000;
@@ -35,8 +36,14 @@ function logBridgeError(message: string): void {
 	console.error(`${new Date().toISOString()} ${message}`);
 }
 
+function gatewayOmoBin(): string {
+	if (process.env.ZGW_OMO_BIN) return process.env.ZGW_OMO_BIN;
+	if (existsSync(pinnedBin)) return pinnedBin;
+	throw new Error(`gateway OMO is not pinned: ${pinnedBin} does not exist. Pin one with ./check-omo.sh <version> --accept; the bridge does not fall back to an omo on PATH.`);
+}
+
 function spawnOmo(): Subprocess {
-	const omoBin = process.env.ZGW_OMO_BIN || (existsSync(pinnedBin) ? pinnedBin : "omo");
+	const omoBin = gatewayOmoBin();
 	const omoPath = omoBin === "omo" ? process.env.PATH
 		: [dirname(omoBin), join(dirname(omoBin), "..", "omo-ai", "node_modules", ".bin"), process.env.PATH].join(":");
 	nativeGeneration = randomUUID();
