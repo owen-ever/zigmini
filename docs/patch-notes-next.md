@@ -127,7 +127,8 @@
 - **임시 조치:** main이 11317e4b에 progress 보고를 보내라고 지시했습니다. 2026-10-04 이 문서 작성 때 `GET /api/work-status`는 11317e4b를 `running`으로 보여 줬습니다(updatedAt `2026-10-04T03:54:18.718Z`).
 - **근거:** 작업 11317e4b의 보고·답 기록(main 보고), dev `d325860`의 `src/store.ts:1126-1127`, `:1207-1212`, `:1906-1921`, `src/decisions.ts:364-373`, `src/work-watch.ts:147-148`, `:403`.
 - **0.7.0-beta.8 확인(2026-10-05, 작업 56d93177):** 고쳐지지 않았습니다. beta.8 `main`(`8e3727e`)의 `src/store.ts`, `src/decisions.ts`, `src/work-watch.ts`는 dev `812d6b3`과 같고, `src/work-watch.ts:147-148`은 여전히 저장 상태 `waiting_input`만으로 입력 대기를 고릅니다.
-- **담당:** 미배정. **예정:** 미정. **상태:** 미착수(0.7.0-beta.8 미수정).
+- **수정(작업 33fcd0ed):** 고칠 방향 1을 게이트웨이 저장 상태로 구현했습니다. 결정이 `delivered`가 되고 그 작업에 미해결 결정이 남지 않으면, `waiting_input`인 작업을 `running`(사유 `decision_delivered`)으로 되돌립니다(`src/store.ts`의 `transitionDecision`). 감시자 판정(`work-watch.ts:147`)은 바꾸지 않았습니다. 결정 없이 `kind=question` 보고만 한 작업은 계속 입력 대기로 보여야 하기 때문입니다. `decision.updated` 이벤트 때 상태창도 다시 계산합니다(`src/main.ts`). 고칠 방향 2(봉투 안내)는 넣지 않았습니다. 방향 1로 충분하고, 추가 progress 보고는 main을 불필요하게 깨웁니다. 재현 테스트: `test/unit/decision-store.test.ts` "a delivered answer resumes a work that waits for input only when it was the work's last unresolved decision (bug 19)".
+- **담당:** 작업 33fcd0ed. **예정:** 다음 beta(게이트웨이 배포). **상태:** 수정 완료·배포 대기.
 
 ### 21. OMO가 작업 명령 뒤에 안내 블록을 덧붙이면 그 명령 기준 보고가 `report_command_not_received`로 거부됨
 
@@ -147,7 +148,8 @@
 - **영향 범위:** 진행 중인 ulw-execute 계획이 있는 cwd에서 일하는 작업. 그 작업은 블록이 붙은 명령에 대해 보고할 수 없습니다. completed·failed가 최신 명령으로 닫히지 않아 작업이 끝나지 않은 것으로 남고, 감시자가 상태 보고를 요청할 수 있습니다.
 - **고칠 방향(제안):** 브리지가 `ZGW_WORK_COMMAND ` 뒤의 첫 줄만 JSON으로 읽습니다. 명령 JSON은 한 줄입니다. `mainDecisionEntry`(`task-control.ts:60-82`)는 이미 줄 단위로 읽습니다.
 - **근거:** 작업 11317e4b 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-f53691ba….jsonl`의 명령 메시지(항목 1428, 1554, 1957, 1958, 2293)와 보고 결과(항목 1436, 1440, 1445, 1561, 1566, 1962, 2297). beta.8 `main`(`8e3727e`)의 `host/omo-bridge/task-control.ts`와 `src/store.ts`는 dev `812d6b3`과 같습니다.
-- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+- **수정(작업 33fcd0ed):** 브리지 `commandEntry`(`host/omo-bridge/task-control.ts`)와 게이트웨이 `parseEnvelope`(`src/work.ts`)가 `ZGW_WORK_COMMAND ` 뒤의 첫 줄만 JSON으로 읽습니다. 게이트웨이의 세션 기록 수신 확인도 같은 함수를 쓰므로, 블록이 붙은 명령도 전달 확인(`command_envelope`)이 됩니다. 받지 않은 명령의 보고는 계속 거부합니다. 재현 테스트: `test/unit/work.test.ts` "the worker report tool finds a received envelope that OMO extended with an injected block, and still refuses an unreceived seq", "a history envelope that OMO extended with an injected block is still receipt evidence".
+- **담당:** 작업 33fcd0ed. **예정:** 다음 beta(게이트웨이 배포와 브리지 재시작). **상태:** 수정 완료·배포 대기.
 
 ### 22. 작업 세션에서 30분 시간 초과로 끝난 질문이 게이트웨이에는 미해결 결정으로 남아 completed를 409로 막음
 
