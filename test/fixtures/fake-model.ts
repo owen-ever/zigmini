@@ -249,8 +249,14 @@ Bun.serve({
 		} else if (newestText.startsWith("ZGW_WORK_COMMAND ")) {
 			const command = JSON.parse(newestText.slice("ZGW_WORK_COMMAND ".length)) as {
 				command_id: string; command_seq: number; kind: string;
-				payload: { instructions?: string; decision_operation?: string; decision_id?: string; submission_id?: string };
+				payload: { instructions?: string; decision_operation?: string; decision_id?: string; submission_id?: string; watcher?: string };
 			};
+			// The seq of an earlier command of this session that asked to answer a later status request on the original command.
+			const originalSeq = command.payload.watcher === "status_request" ? messages.slice(0, markerIndex)
+				.flatMap((message) => message.role === "user" ? messageText(message).split("\n") : [])
+				.filter((line) => line.startsWith("ZGW_WORK_COMMAND "))
+				.map((line) => JSON.parse(line.slice("ZGW_WORK_COMMAND ".length)) as { command_seq: number; payload: { instructions?: string } })
+				.find((earlier) => earlier.payload.instructions === "fixture:silent-original")?.command_seq : undefined;
 			const expiry = /^fixture:permission-expire:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
 			if (command.payload.decision_operation === "request_permission" && command.payload.decision_id && command.payload.submission_id) {
 				routedStream = await permissionReplacement(messages, markerIndex, {
@@ -271,7 +277,23 @@ Bun.serve({
 					const blocked = messageText(results.find((message) => message.tool_call_id === reportId)).includes("required_decisions_pending");
 					routedStream = chunk({ role: "assistant", content: `ZGW_PERMISSION_${blocked ? "BLOCKED" : "GUARD_FAILED"} ${expiry}` }, null) + chunk({}, "stop");
 				}
-			} else if (command.payload.instructions === "fixture:silent" && !hasCurrentToolResult) {
+			} else if (originalSeq !== undefined) {
+				// Answers the status request with progress on it, then completed on the original command, as work c4570abe did.
+				const progressId = `sp_${command.command_id.replaceAll("-", "")}`;
+				const completedId = `sc_${command.command_id.replaceAll("-", "")}`;
+				const results = messages.slice(markerIndex + 1).filter((message) => message.role === "tool");
+				if (!results.some((message) => message.tool_call_id === progressId)) {
+					routedStream = toolStream([{ id: progressId, name: "zgw_work_report", args: {
+						kind: "progress", command_seq: command.command_seq, summary: "Full test run still going", details: {},
+					} }]);
+				} else if (!results.some((message) => message.tool_call_id === completedId)) {
+					routedStream = toolStream([{ id: completedId, name: "zgw_work_report", args: {
+						kind: "completed", command_seq: originalSeq, summary: "Original command finished", details: { remaining: [] },
+					} }]);
+				} else {
+					routedStream = chunk({ role: "assistant", content: `ZGW_WORK_ORIGINAL_REPORTED ${command.command_id}` }, null) + chunk({}, "stop");
+				}
+			} else if ((command.payload.instructions === "fixture:silent" || command.payload.instructions === "fixture:silent-original") && !hasCurrentToolResult) {
 				// Ends the turn with no zgw_work_report, as a work that forgets to report does.
 				routedStream = chunk({ role: "assistant", content: `ZGW_WORK_SILENT ${command.command_id}` }, null) + chunk({}, "stop");
 			} else if (!hasCurrentToolResult) {
