@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Add bug 16 to `docs/patch-notes-next.md`: a completed report for an earlier command does not close a work after the watcher's status request became its latest command, so the card stays 대기 중 and cannot be cleared. Docs only.
 - Add planned improvement 15 to `docs/patch-notes-next.md`: bring the web's particle work-status design (beta.7) to the Android work-status screen, which still has the earlier look and no profile nickname. Docs only.
 
 ## 0.7.0-beta.7 - 2026-10-04
