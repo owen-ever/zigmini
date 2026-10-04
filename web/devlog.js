@@ -27,6 +27,7 @@ const CATEGORY = {
 	"conversation.created": "system",
 	"conversation.thread": "system",
 	"memo.updated": "memo",
+	"profile.updated": "system",
 	"wake.heard": "voice",
 	"clap.double": "voice",
 	"tts.summary": "voice",
@@ -72,6 +73,8 @@ function summary(type, d = {}) {
 			return clip(`새 대화 ${d.title}`);
 		case "conversation.thread":
 			return clip(d.threadId);
+		case "profile.updated":
+			return clip(`닉네임 ${d.nickname ?? ""}`);
 		case "memo.updated":
 			return `쪽지 ${d.text?.length ?? 0}자${d.width ? ` · ${d.width}×${d.height}` : ""}`;
 		case "wake.heard":
