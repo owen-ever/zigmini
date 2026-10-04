@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Add planned improvement 20 to `docs/patch-notes-next.md`: move the web header's 확인함 button to the left of the 이벤트 button, and add Ctrl+E (open/close the 이벤트 panel) and Ctrl+I (open/close 확인함), with the presumed conflicts to check (macOS Ctrl+E moves to the line end in text inputs; browser Ctrl+E/Ctrl+I actions on Windows/Linux). Web only; the app has no 이벤트 button. Linked with item 12. Docs only.
+
 ## 0.7.0-beta.8 - 2026-10-05
 
 Release of the 0.7.0-beta.8 dev→main pull request (works 2739430f, 02d1c6d6, 4697fd92 and the patch-plan notes of work 5ddc8043). Version: `package.json` 0.7.0-beta.8, Android `versionName` 0.7.0-beta.8, `versionCode` 10.
