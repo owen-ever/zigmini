@@ -40,19 +40,23 @@ confirmation inside the item (no dialog), focused on 그대로 두기: a danger 
 for a question that still waits a danger-outlined box saying the asker is told it was cancelled and may continue
 without an answer or stop, with a danger 질문 취소하고 삭제.
 
-There is no left rail (removed 2026-10-04 at the user's request); the sidebar is 312px wide (240 + the
-former 72px rail). The conversation list keeps at least 140px; the 작업 상태 drawing shrinks before it does.
+There is no left rail (removed 2026-10-04 at the user's request); the sidebar is 512px wide (240 + the
+former 72px rail, widened by 200px on 2026-10-04 for the 작업 상태 drawing; 312px while the 확인함 panel is open
+below 1280px, 200px at 900px and below). The profile block shows the owner's nickname (double-click edits it:
+Enter or leaving saves, Esc cancels); the gateway keeps it (`GET/PUT /api/profile`, `profile.updated`) and the
+same name labels the user's chat messages, their avatar letter and the 작업 상태 user card. The conversation list keeps at least 140px; the 작업 상태 drawing shrinks before it does.
 
 The 작업 상태 region (`web/workstatus.js`, after the user's reference reel) is drawn ONLY inside the
 sidebar section between the conversation list and the profile block; nothing overlays or leaves it. A head
 row (title + one hide/show chevron button at the right: hiding slides the rest down behind the profile block in
 220ms, or at once with reduced motion, until only the head row is left and the conversation list takes the freed
 height; a hidden drawing does not move; the choice is kept in `localStorage` `zgw.workStatus.folded`; the phone's
-full-screen view always shows everything and has no fold button), one fixed 288x400 SVG drawing on a darker
-`#1a1b1e` canvas (the user's card "나 / 사용자" with a 3x3 dot grid on top, fixed and never a slot; the ZIG/gateway
-hub is the main session, shown by motion only: its dashed ring turns while main works and stands still otherwise,
-SIX fixed work slots in three rows left/right of the hub, 104x92 cards with curved links and coloured
-ports), then a caption pill (latest change: title · state · relative time) and a dashed "+N 대기" tag for
+full-screen view always shows everything and has no fold button), one fixed 488x400 SVG drawing on a dark
+space canvas (the user's card "<nickname> / 사용자" with a 3x3 dot grid on top, fixed and never a slot; the Zig
+hub (r 62) is the main session, drawn by `web/workstatus-gl.js` as a WebGL particle formation of the profile icon with
+two orbit rings and faint stars, shown by motion only (see 6); without WebGL the SVG hub with its dashed ring stays,
+SIX fixed work slots in three rows left/right of the hub, 148x92 glass cards with glowing hue frames, dotted
+curved links and coloured ports), then a caption pill (latest change: title · state · relative time) and a dashed "+N 대기" tag for
 started works waiting for a slot. The gateway owns the slots (shared with the app): a work keeps its slot
 until it has finished and the user clicks it (Enter/Space on focus), which empties the slot; a new work
 takes the lowest empty slot in start order. Unfinished cards never clear. An empty slot is a dashed box
@@ -80,7 +84,15 @@ into the hub (1s, warm hub flash). When the user sends main a message (a live `m
 `main` conversation), a light #e3e8ff chevron runs down the feed line from the user card into Zig (0.8s,
 light hub flash). The drawing keeps one <svg> whose layers are redrawn, so these signals survive updates. A report of a work waiting for a slot rises into the hub from below the drawing, where
 "+N 대기" sits. A first render never replays reports. A change of the main session pulses the hub only.
-prefers-reduced-motion removes all of it.
+Particle hub (user, 2026-10-04, confirmed in the design preview `test/preview/work-status-server.ts`): about 3200
+particles sampled from `zigmini-profile.svg` gather into the icon (1.8s, only for a viewer). While main works they
+shimmer and the two orbit rings turn clearly (bright arcs travel with them); when main is idle every particle and
+ring stands completely still. A signal reaching Zig makes the formation flare outward in the signal's tint and
+gather again. Every signal (shot, report, user message) is a comet: its head and a seven-particle tail that shrinks
+and fades, 28ms apart. Running links flow (dash offset). The render loop runs only while the region is shown, the
+page is visible, the canvas is on screen and something moves; steady motion is capped at 30fps; otherwise one still
+frame is drawn. three.js 0.186.1 (MIT) is vendored as a subset bundle (`web/vendor/three.points.min.js`).
+prefers-reduced-motion removes all of it (the formation is drawn still).
 Memo image controls do not introduce decorative motion. File selection
 uses the native picker; preview links open the authenticated original.
 
