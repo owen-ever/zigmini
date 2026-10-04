@@ -14,8 +14,8 @@ android {
         applicationId = "dev.zigmini.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.7.0-beta.6"
+        versionCode = 9
+        versionName = "0.7.0-beta.7"
     }
 
     buildFeatures {
