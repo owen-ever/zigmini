@@ -356,3 +356,38 @@ test("a new instruction gets its own report window, and a late report on an olde
 	t.watcher.evaluate();
 	expect(t.calls.requests).toEqual([{ workId: id, key: `watch:status:${id}:2` }]);
 });
+
+test("after the watcher's status request, a completed report on the original command closes the work", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_settled");
+	advance(DEFAULT_WATCH.reportRequestMs + 1000);
+	t.watcher.evaluate();
+	const request = t.latest(id);
+	expect(request).toMatchObject({ seq: 2, payload: { watcher: "status_request" } });
+	t.store.setWorkCommandDelivery(request.id, "accepted");
+	t.event(id, "agent_start");
+	t.report(id, "progress", 2);
+	t.report(id, "completed", 1);
+	t.event(id, "agent_settled");
+	t.watcher.evaluate();
+	expect(t.store.getWork(id)?.status).toBe("completed");
+	expect(t.verdict(id)).toMatchObject({ state: "completed", reason: "reported" });
+	expect(t.calls.requests).toHaveLength(1);
+});
+
+test("a main or user command after the status request still keeps an older-command completed from closing the work", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_settled");
+	advance(DEFAULT_WATCH.reportRequestMs + 1000);
+	t.watcher.evaluate();
+	t.store.setWorkCommandDelivery(t.latest(id).id, "accepted");
+	const next = t.store.addWorkCommand(id, { kind: "instruct", requestKey: "i-3", sourceSessionPath: "/sessions/main.jsonl", payload: { instructions: "more" } });
+	t.store.setWorkCommandDelivery(next.id, "accepted");
+	t.report(id, "completed", 1);
+	t.report(id, "completed", 2);
+	expect(t.store.getWork(id)?.status).not.toBe("completed");
+	t.report(id, "completed", 3);
+	expect(t.store.getWork(id)?.status).toBe("completed");
+});
