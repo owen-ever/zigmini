@@ -11,15 +11,16 @@
 	--warn: #f0b232;
 	--danger: #da373c;
 	--border: #1f2023;
+	--side-w: 512px;
 	font-family: Pretendard, "Noto Sans KR", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg-chat); color: var(--text); }
 body { word-break: keep-all; overflow-wrap: anywhere; overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; }
-/* The sidebar takes the former 72px rail's width as well: 240 + 72 = 312px. */
-.app { display: grid; grid-template-columns: 312px minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: hidden; }
-.app.dev-hidden { grid-template-columns: 312px minmax(0, 1fr); }
+/* The sidebar: 312px (240 + the former 72px rail) widened by 200px for the 작업 상태 drawing (2026-10-04). */
+.app { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; overflow: hidden; }
+.app.dev-hidden { grid-template-columns: var(--side-w) minmax(0, 1fr); }
 .app.dev-hidden .dev { display: none; }
 .sidebar { background: var(--bg-side); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .sidebar-head { height: 48px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
@@ -41,6 +42,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .me-avatar { background: #3ba55d; }
 .bot-avatar { background: var(--accent); }
 .me-name { font-weight: 600; font-size: 14px; }
+.me { user-select: none; }
+.me-name-input { width: 160px; font: inherit; color: var(--text); background: var(--bg-input); border: 1px solid var(--accent); border-radius: 4px; padding: 1px 6px; outline: none; }
 .me-sub { font-size: 12px; color: var(--muted); }
 .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .chat-head { min-height: 48px; flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
@@ -202,6 +205,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ev-error { --ev-color: #f38b8d; }
 .ev-out { --ev-color: #86efac; }
 .ev-other { --ev-color: #b5bac1; }
+/* With the 확인함 panel open the chat would be squeezed, so the sidebar returns to 312px below 1280px. */
+@media (max-width: 1280px) {
+	.app.inbox-open { --side-w: 312px; }
+}
 @media (max-width: 900px) {
 	.thinking, .msg.thinking-only, .progress { display: none; }
 	.app, .app.dev-hidden { grid-template-columns: 200px minmax(0, 1fr); }
@@ -226,8 +233,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .inbox-toggle { display: inline-flex; align-items: center; gap: 6px; }
 .inbox-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--warn); color: #111; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; line-height: 1; }
 .inbox-badge[hidden] { display: none; }
-.app.inbox-open { grid-template-columns: 312px minmax(0, 1fr) 380px 360px; }
-.app.inbox-open.dev-hidden { grid-template-columns: 312px minmax(0, 1fr) 380px; }
+.app.inbox-open { grid-template-columns: var(--side-w) minmax(0, 1fr) 380px 360px; }
+.app.inbox-open.dev-hidden { grid-template-columns: var(--side-w) minmax(0, 1fr) 380px; }
 .inbox { background: var(--bg-side); border-left: 1px solid var(--border); display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .inbox[hidden] { display: none; }
 .inbox-head { height: 48px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--border); }
@@ -295,10 +302,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
    profile. The drawing keeps one aspect ratio, so state changes never resize the region or shift the page. */
 .head-track { background: none; border: 0; padding: 0; border-radius: 50%; cursor: pointer; }
 .head-track:focus-visible, .ws-back:focus-visible, .ws-fold:focus-visible, .work-status:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
-.work-status { --ws-canvas: #1a1b1e; position: relative; flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 10px 8px 8px; border-top: 1px solid var(--border); outline: none; }
+.work-status { --ws-canvas: #0b0c14; --ws-glass: rgba(18, 20, 34, 0.78); --ws-line: rgba(140, 150, 255, 0.28); position: relative; flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 10px 8px 8px; border-top: 1px solid var(--border); outline: none; }
 .ws-head { display: flex; align-items: center; gap: 6px; padding: 0 2px; min-width: 0; }
 .ws-back { display: none; flex: none; background: none; border: 0; padding: 0; border-radius: 50%; cursor: pointer; }
-.ws-title { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.ws-title { flex: 1; min-width: 0; font: 700 11px ui-monospace, monospace; letter-spacing: 0.14em; color: #a9b0ff; white-space: nowrap; text-transform: uppercase; }
+.ws-title::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 7px 1px 1px; border-radius: 50%; background: #a3acff; box-shadow: 0 0 6px #a3acff; vertical-align: middle; }
 /* Hide/show: folding slides the body down behind the profile until only this head is left; the conversation list above
    takes the freed height. Transitions run only for a click (.ws-animate), so a remembered fold applies without motion. */
 .ws-fold { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px;
@@ -311,10 +319,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .work-status.ws-folded .ws-hub-ring { animation: none; }
 .work-status.ws-animate .ws-body { transition: height 220ms ease, margin-top 220ms ease; }
 .work-status.ws-animate.ws-folded .ws-body { transition: height 220ms ease, margin-top 220ms ease, visibility 0s linear 220ms; }
-.ws-graph { flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; background: var(--ws-canvas); border-radius: 6px; padding: 6px 4px; }
-.ws-svg { display: block; width: 100%; height: auto; max-height: 100%; aspect-ratio: 288 / 400; overflow: hidden; }
+.ws-graph { position: relative; flex: 0 1 auto; min-height: 0; display: flex; justify-content: center; border-radius: 8px; padding: 6px 4px; overflow: hidden;
+	background: radial-gradient(ellipse 60% 45% at 50% 55%, rgba(88, 101, 242, 0.16), transparent 70%), linear-gradient(180deg, #0e0f1a, var(--ws-canvas));
+	box-shadow: inset 0 0 0 1px rgba(120, 130, 255, 0.14), inset 0 0 40px rgba(0, 0, 0, 0.6); }
+.ws-svg { position: relative; display: block; width: 100%; height: auto; max-height: 100%; aspect-ratio: 488 / 400; overflow: hidden; }
+/* The particle hub's canvas sits exactly under the drawing (workstatus-gl.js places it) and never takes input. */
+.ws-gl-canvas { position: absolute; display: block; pointer-events: none; }
+.ws-gl .ws-hub-ring, .ws-gl .ws-hub-core, .ws-gl .ws-hub-name, .ws-gl .ws-hub-sub { display: none; }
 .ws-foot { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.ws-caption { flex: 1; min-width: 0; font-size: 11px; color: var(--text); background: var(--ws-canvas); border: 1px solid #4e5058; border-radius: 10px; padding: 2px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-caption { flex: 1; min-width: 0; font-size: 11px; color: #cfd3ff; background: var(--ws-canvas); border: 1px solid var(--ws-line); border-radius: 10px; padding: 2px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ws-more { flex: none; font-family: ui-monospace, monospace; font-size: 11px; font-weight: 700; color: var(--muted); border: 1px dashed #4e5058; border-radius: 4px; padding: 1px 5px; }
 .ws-more[hidden] { display: none; }
 .ws-tip { position: absolute; z-index: 2; max-width: calc(100% - 8px); padding: 4px 8px; border-radius: 4px; background: #111214; border: 1px solid #4e5058;
@@ -322,12 +335,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ws-tip[hidden] { display: none; }
 .ws-tip-note { display: block; color: var(--muted); font-size: 11px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-/* The drawing (SVG units; 1 unit = 1px at the 312px sidebar). */
-.ws-link { fill: none; stroke: var(--hue, #6d6f78); stroke-width: 1; opacity: 0.45; }
-.ws-link.ws-running { opacity: 0.9; stroke-dasharray: 3 2; }
+/* The drawing (SVG units; 1 unit = 1px at the 512px sidebar). */
+.ws-link { fill: none; stroke: var(--hue, #6d6f78); stroke-width: 1; opacity: 0.35; stroke-dasharray: 1 3; stroke-linecap: round; }
+.ws-link.ws-running { opacity: 0.85; stroke-width: 1.2; filter: drop-shadow(0 0 2px var(--hue)); animation: ws-flow 1.2s linear infinite; }
+@keyframes ws-flow { to { stroke-dashoffset: -8; } }
+.work-status.ws-folded .ws-link { animation: none; }
 .ws-link.ws-completed, .ws-link.ws-cancelled, .ws-link.ws-idle { opacity: 0.25; }
 .ws-feed { stroke: #dbdee1; opacity: 0.4; }
-.ws-pub-box { fill: #232428; stroke: #4e5058; }
+.ws-pub-box { fill: var(--ws-glass); stroke: var(--ws-line); }
 .ws-grid { fill: #4e5058; }
 .ws-grid-on { fill: #f0b232; }
 .ws-pub-name { fill: #f0b232; font: 700 11px ui-monospace, monospace; letter-spacing: 0.06em; }
@@ -335,12 +350,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ws-pub-name { font-family: Pretendard, "Noto Sans KR", system-ui, sans-serif; font-size: 13px; }
 .ws-hub-ring { fill: none; stroke: #6d6f78; stroke-width: 1; stroke-dasharray: 2 3; transform-box: fill-box; transform-origin: center; }
 .ws-hub.ws-live .ws-hub-ring { stroke: #a3acff; animation: ws-spin 12s linear infinite; }
-.ws-hub-core { fill: #232428; stroke: #4e5058; }
+.ws-hub-core { fill: #12131f; stroke: #4e5058; }
 .ws-hub-name { fill: var(--text); font: 700 11px ui-monospace, monospace; text-anchor: middle; letter-spacing: 0.08em; }
 .ws-hub-sub { fill: var(--muted); font: 7.5px ui-monospace, monospace; text-anchor: middle; }
 .ws-port { fill: var(--hue); }
-.ws-node-box { fill: #232428; stroke: none; }
-.ws-node-frame { fill: none; stroke: var(--hue); stroke-width: 1.2; }
+.ws-node-box { fill: var(--ws-glass); stroke: color-mix(in srgb, var(--hue) 22%, transparent); stroke-width: 1; }
+.ws-node-frame { fill: none; stroke: var(--hue); stroke-width: 1.4; filter: drop-shadow(0 0 3px var(--hue)); }
 .ws-node-dot { fill: #6d6f78; }
 .ws-node.ws-running .ws-node-dot { fill: var(--ok); }
 .ws-node.ws-waiting_input .ws-node-dot { fill: var(--warn); }
@@ -350,13 +365,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ws-node { outline: none; }
 .ws-node:focus-visible .ws-node-box { stroke: #a3acff; stroke-width: 1.5; }
 .ws-dismissable { cursor: pointer; }
-.ws-dismissable:hover .ws-node-box { fill: #2e3035; }
+.ws-dismissable:hover .ws-node-box { fill: rgba(40, 44, 70, 0.9); }
 .ws-node-label { fill: var(--text); font-size: 12px; font-weight: 600; }
-.ws-node-state { fill: var(--muted); font: 600 10px ui-monospace, monospace; }
+.ws-node-state { fill: var(--muted); font: 600 10px ui-monospace, monospace; letter-spacing: 0.04em; }
 .ws-node-when { fill: var(--muted); font-size: 9.5px; }
-.ws-empty-box { fill: none; stroke: #4e5058; stroke-dasharray: 3 3; }
-.ws-empty-label { fill: #6d6f78; font-size: 11px; text-anchor: middle; }
-.ws-shot { fill: var(--hue); filter: drop-shadow(0 0 2px var(--hue)); opacity: 0; }
+.ws-empty-box { fill: rgba(14, 15, 26, 0.5); stroke: rgba(120, 130, 200, 0.28); stroke-dasharray: 1 4; stroke-linecap: round; }
+.ws-empty-label { fill: #5c6080; font: 10.5px ui-monospace, monospace; letter-spacing: 0.08em; text-anchor: middle; }
+.ws-shot { fill: #fff; stroke: var(--hue); stroke-width: 0.8; filter: drop-shadow(0 0 3px var(--hue)); opacity: 0; }
+.ws-shot-tail { fill: var(--hue); stroke: none; filter: drop-shadow(0 0 2px var(--hue)); }
+.ws-report-tail { fill: #ffcf5c; filter: drop-shadow(0 0 2px #ffcf5c); }
+.ws-user-msg-tail { fill: #c9d0ff; filter: drop-shadow(0 0 2px #a3acff); }
 .ws-hit { fill: none; stroke: var(--hue); stroke-width: 1.2; opacity: 0; }
 /* A work's report coming in to Zig: a warm diamond (outgoing shots are round dots in the card's hue). */
 .ws-report { fill: #ffcf5c; stroke: #1a1b1e; stroke-width: 0.8; filter: drop-shadow(0 0 3px #ffcf5c); }
@@ -379,7 +397,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes ws-spin { to { transform: rotate(360deg); } }
 @keyframes ws-pulse { 0%, 60% { opacity: 1; stroke-width: 2.4; } 100% { stroke-width: 1.2; } }
 @media (prefers-reduced-motion: reduce) {
-	.ws-hub.ws-live .ws-hub-ring, .ws-pulse .ws-node-frame, .ws-pulse .ws-pub-box { animation: none; }
+	.ws-hub.ws-live .ws-hub-ring, .ws-pulse .ws-node-frame, .ws-pulse .ws-pub-box, .ws-link.ws-running { animation: none; }
 	.ws-shots, .ws-transients { display: none; }
 	.ws-hub.ws-receive .ws-hub-core, .ws-hub.ws-hear .ws-hub-core, .ws-hub.ws-pulse .ws-hub-core { animation: none; }
 	.work-status.ws-animate .ws-body, .work-status.ws-animate.ws-folded .ws-body, .ws-fold svg { transition: none; }
