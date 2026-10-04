@@ -911,3 +911,55 @@ test("main replacement reports bind owner, received command and exact question; 
 	expect(store.recordMainDecisionReport("main", path, report, [message]).id).toBe(replacement.id);
 	expect(store.recentEvents("main")).toEqual(before);
 });
+
+test("main recheck links an already answered newer question by replacement_decision_id; foreign, stale and mismatched links stay rejected", () => {
+	const store = open();
+	const path = "/sessions/main.jsonl";
+	store.createConversation("main", "main");
+	store.setThread("main", path);
+	store.createConversation("other", "other");
+	store.setThread("other", "/sessions/other.jsonl");
+	const old = store.createDecision({
+		...request, sourceSessionPath: path, sourceRequestId: "main-old", legacyActionId: null, bindingState: "unknown",
+	});
+	const stale = store.createDecision({
+		...request, sourceSessionPath: path, sourceRequestId: "main-stale", legacyActionId: null, payload: { title: "Stale", sourceEventSeq: 0 },
+	});
+	const submissionId = crypto.randomUUID();
+	const claim = store.claimDecision(old.id, { expectedRevision: old.revision, submissionId, mode: "recheck" });
+	const seq = claim.operation!.data.mainInputSeq!;
+	const message = (store.getEvent(seq)!.data as { text: string }).text;
+	const fresh = (sourceRequestId: string, patch: Partial<DecisionRequest> = {}) => store.createDecision({
+		...request, sourceSessionPath: path, sourceRequestId, legacyActionId: null, payload: { title: "New", options: ["A", "B"], sourceEventSeq: seq }, ...patch,
+	});
+	const answered = fresh("main-new");
+	store.submitDecision(answered.id, submission(answered));
+	store.transitionDecision(answered.id, 2, { status: "delivered", reason: "matched_receipt" });
+	const foreign = fresh("foreign", { ownerConv: "other", scope: "conv:other", sourceSessionPath: "/sessions/other.jsonl" });
+	const permission = fresh("permission", { permission: true });
+	const report = (details: Record<string, unknown>) => ({
+		report_id: JSON.stringify([path, crypto.randomUUID()]), owner_conv: "main", work_id: null, command_id: submissionId,
+		command_seq: null, kind: "question", summary: "Answered question",
+		details: { replaces_decision_id: old.id, submission_id: submissionId, ...details },
+	});
+	for (const details of [
+		{ replacement_decision_id: old.id },
+		{ replacement_decision_id: stale.id },
+		{ replacement_decision_id: foreign.id },
+		{ replacement_decision_id: permission.id },
+		{ replacement_decision_id: crypto.randomUUID() },
+		{ replacement_decision_id: answered.id, replacement: { method: "select", payload: { title: "Both" } } },
+	]) {
+		expect(() => store.recordMainDecisionReport("main", path, report(details), [message])).toThrow("invalid_decision");
+	}
+	// Without the received recheck envelope in the session history nothing is linked.
+	expect(() => store.recordMainDecisionReport("main", path, report({ replacement_decision_id: answered.id }), []))
+		.toThrow("invalid_decision");
+	expect(() => store.recordMainDecisionReport("main", path,
+		report({ submission_id: crypto.randomUUID(), replacement_decision_id: answered.id }), [message])).toThrow("submission_conflict");
+	expect(store.getDecision(old.id)).toEqual(claim.decision);
+	const linked = store.recordMainDecisionReport("main", path, report({ replacement_decision_id: answered.id }), [message]);
+	expect(linked.id).toBe(answered.id);
+	expect(store.getDecision(answered.id)?.status).toBe("delivered");
+	expect(store.getDecision(old.id)).toMatchObject({ status: "closed", reason: "replaced", supersededBy: answered.id });
+});
