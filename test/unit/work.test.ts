@@ -1340,6 +1340,67 @@ test("the host publish tool propagates the router's report-only termination deci
 	}
 });
 
+test("the main report tool accepts JSON-string details for a received recheck and still requires that exact command", async () => {
+	type Api = Parameters<typeof taskControl>[0];
+	type Tool = Parameters<Api["registerTool"]>[0];
+	type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown } };
+	const tools = new Map<string, Tool>();
+	const entries: Entry[] = [];
+	taskControl({
+		sessionKind: "interactive", sessionContext: { zgw_role: "main", zgw_conv: "main" },
+		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		on() {}, registerTool(tool) { tools.set(tool.name, tool); },
+		appendEntry(customType, data) { entries.push({ id: `entry-${entries.length}`, type: "custom", customType, data }); },
+	});
+	const tool = tools.get("zgw_work_report");
+	if (!tool) throw new Error("missing_report_tool");
+	const decisionId = crypto.randomUUID();
+	const submissionId = crypto.randomUUID();
+	entries.push({ id: "user", type: "message", message: { role: "user", content: `ZGW_DECISION_COMMAND ${JSON.stringify({
+		decision_id: decisionId, decision_operation: "recheck", decision_revision: 2, submission_id: submissionId,
+	})}` } });
+	const bodies: unknown[] = [];
+	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: async (req) => {
+		bodies.push(await req.json());
+		return Response.json({ decision: { id: "replacement" } });
+	} });
+	const dir = mkdtempSync(join(tmpdir(), "zgw-main-report-"));
+	const tokenPath = join(dir, "test-token");
+	writeFileSync(tokenPath, token);
+	const oldUrl = process.env.ZGW_WORK_URL;
+	const oldToken = process.env.ZGW_OMO_TOKEN_FILE;
+	process.env.ZGW_WORK_URL = `http://127.0.0.1:${server.port}`;
+	process.env.ZGW_OMO_TOKEN_FILE = tokenPath;
+	try {
+		const context = { sessionManager: { getSessionFile: () => main, getEntries: () => entries } };
+		const details = {
+			replaces_decision_id: decisionId, submission_id: submissionId,
+			replacement: { method: "select", required: true, payload: { title: "Current", options: ["A"] } },
+		};
+		for (const [call, value, error] of [
+			["unreceived", JSON.stringify({ ...details, replaces_decision_id: crypto.randomUUID() }), "report_command_not_received"],
+			["wrong-submission", JSON.stringify({ ...details, submission_id: crypto.randomUUID() }), "report_command_not_received"],
+			["not-json", "{replaces_decision_id", "main_question_command_required"],
+			["json-array", JSON.stringify([details]), "main_question_command_required"],
+		] as const) {
+			await expect(tool.execute(call, { kind: "question", summary: "Current", details: value }, undefined, undefined, context))
+				.rejects.toThrow(error);
+		}
+		expect(bodies).toHaveLength(0);
+		expect(entries).toHaveLength(1);
+		await tool.execute("string-details", { kind: "question", summary: "Current", details: JSON.stringify(details) }, undefined, undefined, context);
+		expect(entries[1]?.data).toMatchObject({ command_id: submissionId, owner_conv: "main", details });
+		expect(bodies).toEqual([expect.objectContaining({
+			operation: "report", payload: { work_id: null, entry_id: "entry-1", report: entries[1]?.data, owner_conv: "main" },
+		})]);
+	} finally {
+		server.stop(true);
+		rmSync(dir, { recursive: true, force: true });
+		if (oldUrl === undefined) delete process.env.ZGW_WORK_URL; else process.env.ZGW_WORK_URL = oldUrl;
+		if (oldToken === undefined) delete process.env.ZGW_OMO_TOKEN_FILE; else process.env.ZGW_OMO_TOKEN_FILE = oldToken;
+	}
+});
+
 test("a live lost custom ACK cannot hold later wakes after settled; receipt is reconciled before another injection", async () => {
 	const h = setup(30_000, true);
 	await h.mainReady;
