@@ -91,8 +91,19 @@ export interface WorkStatusParts {
 	readonly tip?: HTMLElement;
 	readonly region?: HTMLElement;
 	readonly onDismiss?: (workId: string) => void;
+	/** The profile nickname on the user card ("나" when absent). */
+	readonly userName?: string;
 }
 
+/** The particle hub handle from workstatus-gl.js. */
+export interface HubEffects {
+	update(frame: { width: number; height: number; hub: { x: number; y: number; r: number }; live: boolean }): void;
+	pulse(kind: "ws-receive" | "ws-hear" | "ws-pulse"): void;
+	setActive(active: boolean): void;
+	destroy(): void;
+}
+
+export function setHubEffects(effects: HubEffects | null): void;
 export const SLOT_COUNT: number;
 export const FOLD_KEY: string;
 export function readFolded(storage: Pick<Storage, "getItem">): boolean;

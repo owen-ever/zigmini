@@ -22,6 +22,7 @@ import {
 import type { DeviceRecord } from "./store.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
+import { readProfile, saveProfile } from "./profile.ts";
 import { Hub, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
@@ -545,6 +546,16 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			type: "memo.updated",
 			data: memoUpdatedData(saved, parsed.clientId),
 		});
+		return Response.json(saved);
+	}
+	if (url.pathname === "/api/profile" && req.method === "GET") {
+		return Response.json(readProfile(store));
+	}
+	if (url.pathname === "/api/profile" && req.method === "PUT") {
+		const saved = saveProfile(store, await req.json().catch(() => null));
+		if (!saved) return Response.json({ error: "nickname_required" }, { status: 400 });
+		const ts = new Date().toISOString();
+		publish({ v: PROTOCOL_VERSION, id: `s${Date.now().toString(36)}`, ts, conv: "*", type: "profile.updated", data: saved });
 		return Response.json(saved);
 	}
 	if (url.pathname === "/api/tts/summary" && req.method === "POST") {
