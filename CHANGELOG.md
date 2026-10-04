@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Add planned improvements 17 and 18 to `docs/patch-notes-next.md`: recall earlier sent messages into the chat input with the up arrow (web; app optional), and show the last sent message on one line under the web chat header. Docs only.
 - Add bug 16 to `docs/patch-notes-next.md`: a completed report for an earlier command does not close a work after the watcher's status request became its latest command, so the card stays 대기 중 and cannot be cleared. Docs only.
 - Add planned improvement 15 to `docs/patch-notes-next.md`: bring the web's particle work-status design (beta.7) to the Android work-status screen, which still has the earlier look and no profile nickname. Docs only.
 
