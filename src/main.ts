@@ -659,7 +659,8 @@ publish = (e) => {
 	const text = JSON.stringify(e);
 	trustedServer.publish(TOPIC, text);
 	lanServer?.publish(TOPIC, text);
-	if (e.type === "activity.updated" || e.type === "conversation.created") workStatus.schedule();
+	// A decision change can change a work's 입력 대기 state (its open decisions, or its status after a delivered answer).
+	if (e.type === "activity.updated" || e.type === "conversation.created" || e.type === "decision.updated") workStatus.schedule();
 };
 
 omo.start();
