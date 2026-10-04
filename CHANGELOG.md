@@ -4,6 +4,16 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 0.7.0-beta.8 - 2026-10-05
+
+Release of the 0.7.0-beta.8 dev→main pull request (works 2739430f, 02d1c6d6, 4697fd92 and the patch-plan notes of work 5ddc8043). Version: `package.json` 0.7.0-beta.8, Android `versionName` 0.7.0-beta.8, `versionCode` 10.
+
+- User changes: a work's `completed` or `failed` report on its original command now closes the work after the watcher's status request, so the card no longer stays 대기 중 (patch-plan bug 16); main can replace its question after an inbox recheck, so the old question no longer stays open in 확인함 (bug 3); the bridge no longer runs an `omo` found on PATH and uses only `omo/current`.
+- Compatibility: gateway container update (`./deploy.sh`) and a bridge restart (`host/omo-bridge/restart.sh`), which bug 3 and the PATH change need. No database migration. No OMO change; the gateway OMO stays `omo/current` (5.1.10-zgw). The launchd plists change only when `host/launchd/install.sh` or `./check-omo.sh --install-nightly` run again; this release does not re-register them. No app code change: the attached APK only carries the new version (versionCode 10), and this deployment does not install it on the phone.
+- Verification: local `bun run test:all` on the release commit, CI of that pull request (unit, contract, android), `./deploy.sh` with `/api/health` and `/version` checks, and the bridge restart log. Results are recorded in the GitHub pre-release `v0.7.0-beta.8`.
+- Patch plan: items 3 and 16 ship here and leave `docs/patch-notes-next.md`.
+- Known issues: see `docs/patch-notes-next.md`, notably bug 19 (a work keeps showing 입력 대기 after its inbox question is answered), the intermittent CI contract timeout (item 1) and the watcher limits after reconnect (item 8). Main questions left open before this release close only by a new recheck or by deleting them in the inbox.
+
 - The gateway no longer runs an omo from PATH. The bridge (`host/omo-bridge/bridge.ts`) uses `ZGW_OMO_BIN` when set, else `~/.zigmini-gateway/omo/current`; with neither it stops with an error that names the missing pin, instead of running the `omo` on PATH. The launchd plists written by `host/launchd/install.sh` and `./check-omo.sh --install-nightly` now drop PATH entries that do not exist or that a running agent injected (`*/node_modules/*`, `~/.omo/...`), so a removed personal omo install (`~/.local/lib/node_modules/omo-ai`) or an omo session's own paths do not get into the service PATH; `install.sh` no longer requires `omo` on PATH. Compatible while `omo/current` exists (it does in production). Takes effect for the bridge after `host/omo-bridge/restart.sh`; the production plists change only when `install.sh` / `--install-nightly` run again (work 4697fd92).
 
 - Add bug 19 to `docs/patch-notes-next.md`: after a work's question is answered from the inbox, the work keeps the stored `waiting_input` status and shows 입력 대기 until its next report, because a delivered answer does not change the work status. Docs only.

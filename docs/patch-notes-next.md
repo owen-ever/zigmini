@@ -2,18 +2,17 @@
 
 다음 패치에서 고칠 버그와 알려진 한계를 릴리스 노트 형식으로 적습니다.
 
-- 기준: `v0.7.0-beta.7`(dev→main PR #2). 작성일 2026-10-04. 0.7.0-beta.7 배포 때 항목 2를 CHANGELOG로 옮기고 항목 1·8의 상태를 갱신했습니다.
+- 기준: `v0.7.0-beta.8`. 작성일 2026-10-04, 갱신일 2026-10-05. 0.7.0-beta.7 배포 때 항목 2를 CHANGELOG로 옮기고 항목 1·8의 상태를 갱신했습니다. 0.7.0-beta.8 배포 때 항목 3·16을 CHANGELOG로 옮겼습니다.
 - 이 문서는 "무엇을 언제 고칠지"를 적습니다. 원인 조사의 긴 기록은 [`docs/open-issues.md`](open-issues.md)에 둡니다.
 - 출하된 변경은 [`CHANGELOG.md`](../CHANGELOG.md)에 적습니다. 항목을 고쳐 출하하면 이 문서에서 지우고 CHANGELOG의 해당 버전 절에 적습니다.
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 다음 패치 예정 (0.7.0-beta.7 이후)
+## 다음 패치 예정 (0.7.0-beta.8 이후)
 
 | 번호 | 제목 | 상태 | 예정 버전 | 담당 |
 | --- | --- | --- | --- | --- |
 | 1 | GitHub CI contract 작업 간헐 실패 (고정 실패는 beta.7에서 해결) | 미착수(간헐 실패) | 미정 | 미배정 |
-| 3 | main 질문의 recheck 요청을 대체 처리할 수 없음 | 미착수 | 미정 | 미배정 |
 | 4 | 확인함 삭제 때 `decision_cancel_not_sent` 오류 기록 | 미착수 | 미정 | 미배정 |
 | 5 | 작업 세션의 `zgw_work_report kind=question`이 403으로 거절됨 | 미착수 | 미정 | 미배정 |
 | 6 | Android 좁은 화면에서 한국어가 글자 단위로 줄바꿈 | 미착수 | 미정 | 미배정 |
@@ -22,7 +21,6 @@
 | 9 | `zgw.set_model`이 미뤄진 모델 전환을 성공으로 알림 | 미착수 | 미정 | 미배정 |
 | 10 | OpenAI 원격 압축 뒤 Claude로 바꾸면 맥락을 잃음 | 미착수(우회 절차만 있음) | 미정 | 미배정 |
 | 11 | Opus main 압축 대책의 운영 검증 미완 | 일부 해결, 검증 대기 | 미정 | 미배정 |
-| 16 | 작업 감시자의 상태 보고 요청 뒤 completed 보고가 작업을 닫지 못함 ('대기 중'에 머물음) | 수정 완료·배포 대기 | 다음 beta | 작업 2739430f |
 | 19 | 작업이 질문 보고 뒤 확인함 답을 받아도 상태창에 '대기 중(입력 대기)'으로 남음 | 미착수 | 미정 | 미배정 |
 
 ### 1. GitHub CI contract 작업 실패
@@ -41,18 +39,6 @@
 - **간헐 실패(2026-10-04 추가, 작업 b162e80c):** dev push run 37165670284(`6e0fced`, 웹 변경과 `/api/profile` 추가)에서 contract 1건이 실패했습니다. 테스트는 `ordinary gateway restart preserves retained work and conversation controls while fresh and explicit choices use defaults`입니다. 오류는 `inbox_rpc_event_timeout:onboarding turn settles; saw=queued,queued,queued,loaded_surfaces_changed`입니다. 같은 트리의 로컬 `bun run test:all`(contract 68 통과)과, 이 커밋을 포함한 뒤 dev run(`1156efe` 37166721555, `1209e84` 37167470057)은 통과했습니다. 원인: 추정. CI에서 온보딩 턴 완료 이벤트를 기다리는 시간이 부족한 타이밍 문제로 보입니다.
 - **beta.7 결과:** 고정 실패 6건의 원인(CI가 패치하지 않은 OMO를 씀)은 작업 d43fa508이 고쳤습니다. CI가 `<버전>-zgw`를 만들어 테스트합니다. 이 수정은 0.7.0-beta.7로 배포됐고, PR #2의 CI(unit·contract·android)가 통과했습니다. 간헐 실패(위 run 37165670284)의 원인은 아직 확인하지 않았습니다.
 - **담당:** 미배정(간헐 실패). **예정:** 미정. **상태:** 미착수(간헐 실패만 남음).
-
-### 3. main 질문의 recheck 요청을 대체 처리할 수 없음
-
-- **증상:** main이 낸 질문에 recheck 요청이 오면, 그 결정을 대체하는 보고를 할 수 없습니다. 옛 결정(예: `8462912a`, `001f631d`)이 `live`/`submitted` 상태로 확인함에 남습니다. 사용자가 직접 삭제해야 합니다.
-- **원인:** 확인됨. 원인은 두 가지입니다.
-  1. main 모델은 `zgw_work_report`의 `details`를 객체가 아니라 JSON 문자열로 보냈습니다(두 사례 모두). 브리지 확장 `host/omo-bridge/task-control.ts:49-50`(`mainDecisionEntry`)은 `details`가 객체가 아니면 받은 `ZGW_DECISION_COMMAND`를 찾기 전에 `main_question_command_required`로 거절합니다. 도구 스키마의 `details`는 형식이 없는 `{}`라서 문자열도 통과합니다. 같은 보고를 객체로 보내면 브리지와 게이트웨이를 통과합니다(기존 계약 테스트).
-  2. 첫 사례는 새 질문 대신 이미 답을 받은 결정을 `replacement_decision_id`로 가리켰습니다. 게이트웨이 `src/store.ts`(`replaceDecisionFromReport`)는 권한 결정만 `replacement_decision_id`를 받고, 일반 질문은 `replacement` 객체만 받았습니다. 그래서 1번을 고쳐도 `invalid_decision`으로 거절됐습니다.
-- **수정:** 브리지는 main 보고의 `details`가 객체로 해석되는 JSON 문자열이면 객체로 바꿔 기록하고 확인합니다. 게이트웨이는 일반 질문의 recheck에도 `replacement_decision_id`를 받습니다. 조건은 같은 대화·범위·세션의 질문이고, recheck 명령 뒤에 생긴 결정이며, 이미 다른 결정으로 대체되지 않은 것입니다. 답을 받은(`delivered`) 결정도 됩니다. 본인 확인, 받은 명령 확인, `submission_id` 일치 조건은 그대로입니다. 도구 설명과 recheck 명령 안내 문구도 이 계약에 맞췄습니다.
-- **영향 범위:** main이 낸 질문의 확인함 항목. 남은 항목은 삭제(확인함 → 삭제)로만 닫힙니다.
-- **근거:** `host/omo-bridge/task-control.ts:49-50`, `src/store.ts` `replaceDecisionFromReport`. 재현 테스트: `test/unit/work.test.ts`(JSON 문자열 details), `test/unit/decision-store.test.ts`(답을 받은 결정 연결), `test/contract/decision-routing.contract.test.ts`(main recheck를 JSON 문자열로 보고, 수정 전 `main_question_command_required`).
-- **운영 반영:** 게이트웨이 배포(`./deploy.sh`)와 브리지 재시작(`host/omo-bridge/restart.sh`)이 모두 필요합니다. 브리지가 HTTP 요청 전에 거절하므로 게이트웨이만으로는 고칠 수 없습니다. 남은 옛 결정은 배포 뒤 확인함에서 다시 recheck하거나 삭제해 닫습니다.
-- **담당:** 작업 02d1c6d6, 브랜치 `fix/main-recheck-replacement-02d1c6d6`의 수정 커밋(이 항목을 바꾼 커밋). **예정:** 다음 beta. **상태:** 수정 완료·배포 대기.
 
 ### 4. 확인함 삭제 때 `decision_cancel_not_sent` 오류 기록
 
@@ -120,27 +106,6 @@
 - **원인:** 확인됨. `docs/open-issues.md` "Opus(Claude Agent SDK) 모델을 쓸 때 main 세션 압축"에 적혀 있습니다.
 - **현재:** OMO `5.1.10-zgw`와 `compaction.model = chatgpt-subscription/gpt-6-luna`를 2026-10-04에 적용했습니다. 같은 문서의 "검증 기준" 1~3을 운영 Claude 세션에서 아직 관찰하지 않았습니다.
 - **담당:** 미배정. **예정:** 미정. **상태:** 일부 해결, 검증 대기.
-
-### 16. 작업 감시자의 상태 보고 요청 뒤 completed 보고가 작업을 닫지 못함 ('대기 중'에 머물음)
-
-번호 16은 추가 순서대로 붙였습니다(12~15는 '개선 예정' 항목).
-
-- **상태:** 수정 완료·배포 대기. 담당은 작업 2739430f, 커밋은 `f479eeb`(단위 브랜치 `fix/watch-status-completion-2739430f`)입니다. 고친 방향 1을 택했습니다. `recordWorkUpdate`(`src/store.ts`)는 보고한 명령 뒤의 명령이 모두 감시자 상태 보고 요청이면 그 보고를 최신 보고로 인정합니다. 그 뒤에 main·사용자 명령이 있으면 이전처럼 닫지 않습니다. 방향 2도 했습니다. 작업 명령 봉투(`src/work.ts`)에 `report_rule`(completed·failed는 받은 가장 최근 command_seq로 보고)을 넣었습니다. 운영 반영은 게이트웨이 컨테이너 배포(`./deploy.sh`)만 필요합니다. 브리지 재시작과 DB 이전은 필요하지 않습니다.
-
-- **증상:** 작업 c4570abe(zigmini 저장소 클론·규칙 적용, 릴리스)가 모든 일을 끝내고 completed를 보고했습니다. 그러나 상태창에는 계속 '대기 중'으로 보였고, 카드를 비울 수 없었습니다. 작업의 저장 상태는 unknown(runtime_not_running)으로 남았습니다.
-- **원인:** 확인됨(작업 기록과 코드 기준).
-  1. 긴 전체 테스트 중에 작업 감시자가 상태 보고 요청을 보냈습니다(command 9, requestKey `watch:status:c4570abe…:8`). 상태 보고 요청은 일반 명령과 같이 작업의 다음 명령 번호를 받습니다(`src/work-watch.ts:463-466`이 `src/work.ts:313`의 `requestStatus`를 부르고, `src/store.ts:1121`이 `latestCommandSeq + 1`을 붙임). 그래서 이 요청이 최신 명령이 됐습니다.
-  2. 작업은 command 9에 progress로 답한 뒤, 원래 일(command 8) 기준으로 completed를 보고했습니다.
-  3. 게이트웨이는 보고의 `commandSeq`가 최신 명령 번호와 같을 때만 작업 상태를 바꿉니다(`src/store.ts:1206`, 완료 전 미해결 명령 검사도 `:1220`에서 같은 조건). 그래서 command 8의 completed는 기록만 되고 작업을 닫지 않았습니다.
-  4. 감시자는 최신 명령 번호와 같은 번호의 자체 보고만 봅니다(`src/work-watch.ts:155`). 최신 명령(9)이 수락됐고 그 번호의 보고(progress)가 있으므로 '대기 중'(`reported_progress`)으로 판정합니다(`src/work-watch.ts:211-213`).
-  5. 같은 작업의 앞선 completed(command 1)도 최신 명령이 7일 때 들어와 닫히지 않았습니다(main 보고).
-- **영향 범위:** 상태 보고 요청을 받은 긴 작업은 completed를 보내도 닫히지 않을 수 있습니다. 사용자는 그 카드를 비울 수 없습니다. 작업이 여러 명령을 받은 뒤 예전 명령 번호로 보고하는 경우에도 같은 일이 생길 수 있습니다(추정).
-- **고칠 방향(제안):** 둘 중 하나 또는 둘 다 합니다.
-  1. 감시자 상태 보고 요청(`payload.watcher === "status_request"`, `src/work-watch.ts:111-113`)을 '최신 명령' 판정에서 제외합니다. 또는 그 요청이 가리키는 원래 명령(requestKey의 seq)에 대한 completed도 완료로 인정합니다.
-  2. 작업 프롬프트에 'completed는 받은 최신 command_seq로 보고' 안내를 넣습니다.
-- **임시 조치:** main이 c4570abe에 최신 command_seq로 completed를 다시 보내라고 지시했습니다. 2026-10-04 이 문서 작성 때 `GET /api/work-status`는 c4570abe를 `completed`로 보여 줬습니다(updatedAt `2026-10-04T02:56:56.905Z`).
-- **근거:** 작업 c4570abe의 명령·보고 기록(main 보고), dev `4f2c3c5`의 `src/store.ts:1121`, `:1206`, `:1220`, `src/work-watch.ts:111-113`, `:155`, `:211-213`, `:463-466`, `src/work.ts:313`.
-- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
 
 ### 19. 작업이 질문 보고 뒤 확인함 답을 받아도 상태창에 '대기 중(입력 대기)'으로 남음
 
