@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Add planned improvement 15 to `docs/patch-notes-next.md`: bring the web's particle work-status design (beta.7) to the Android work-status screen, which still has the earlier look and no profile nickname. Docs only.
+
 ## 0.7.0-beta.7 - 2026-10-04
 
 Release of dev→main pull request #2 (works 18d65122, the particle design work, d43fa508, b162e80c and the patch-plan notes). Version: `package.json` 0.7.0-beta.7, Android `versionName` 0.7.0-beta.7, `versionCode` 9.

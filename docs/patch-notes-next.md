@@ -124,6 +124,7 @@
 | 12 | 웹 우상단 '확인함'·'이벤트' 버튼의 활성/비활성 상태를 색으로 표시 | 미착수 | 미정 | 미배정 |
 | 13 | 채팅 텍스트를 드래그해 선택하면 자동 복사 (웹·앱) | 미착수 | 미정 | 미배정 |
 | 14 | 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영) | 미착수(사용자가 구현 보류) | 미정 | 미배정 |
+| 15 | 앱 작업 상태 화면에 웹 파티클 디자인 적용 (Android) | 미착수 | 미정 | 미배정 |
 
 ### 12. 웹 우상단 '확인함'·'이벤트' 버튼의 활성/비활성 상태를 색으로 표시
 
@@ -201,6 +202,30 @@
 - **사용자 결정이 필요한 것(report.md 7절):** 목표 순서, 브리지 재시작 시점, 수를 모를 때 상태 요청을 보류할지, 새 `waitingFor` 값과 APK 배포를 같은 묶음에 넣을지.
 - **근거 문서:** `.omo/ulw-research/20261004-082452/report.md`(omo-herdr-dag 상태 추적 활용 조사, 1·3·4·5·7절), `.omo/ulw-research/20261004-082452/state-checkpoints.md`(OMO DAG 상태 판정 근거, 1·2·6·7절). 두 문서는 저장소에 커밋하지 않은 로컬 조사 파일입니다(main 체크아웃 `~/Developer/zigmini-gateway`).
 - **담당:** 미배정. **예정:** 미정. **상태:** 미착수(사용자가 구현을 보류함).
+
+### 15. 앱 작업 상태 화면에 웹 파티클 디자인 적용 (Android)
+
+- **현재(dev·main `fec9322`, `v0.7.0-beta.7` 기준, 코드로 확인):**
+  - 웹: beta.7에서 작업 상태창의 지그 허브가 three.js(WebGL) 파티클 디자인으로 바뀌었습니다(작업 b162e80c, dev `6e0fced`, PR #2 머지 `fec9322`).
+    - `web/workstatus-gl.js`(345행)가 지그 프로필 아이콘(`zigmini-profile.svg`)을 점으로 뽑아 허브에 모으고, 궤도 링 2개와 옐은 먼지를 그립니다(1~7행). three.js는 `web/vendor/three.points.min.js`(three 0.186.1, MIT, `web/vendor/VERSIONS.txt`)를 불러 씁니다(`workstatus-gl.js:10`, `web/app.js:212`).
+    - main이 일할 때만 링이 돌고, 그 밖에는 정질0 한 장을 그리고 멈춥니다. `prefers-reduced-motion`이면 정지 화면만 그립니다. WebGL이 없으면 기존 SVG 허브를 씁니다(`workstatus-gl.js:5-7`). 페이지가 숨겨지면 그리기를 멈춥니다(`workstatus-gl.js:200`의 `pageVisible`, `:261`의 `cancelAnimationFrame`).
+    - 신호는 혜성 꼬리 모양입니다(머리와 작아지며 흐려지는 꼬리 입자, `web/workstatus.js:337`, `:375-415`).
+    - 사이드바 폭은 512px입니다(`web/style.css:14`의 `--side-w`).
+    - 프로필 닉네임은 게이트웨이가 저장합니다(`GET/PUT /api/profile`, `src/main.ts:551-558`, 이벤트 `profile.updated`). 웹은 `web/app.js:59-70`, `:223`, `:1084`에서 읽고 고칩니다.
+  - 앱(Android): 작업 상태 화면은 기능(응답 없음·고장 표시, 판정 근거, 고장 카드 비우기)만 반영했고, 화면 모양은 이전 디자인 그대로입니다(main 보고).
+    - 화면은 `android/.../ui/WorkStatus.kt`(581행)의 `WorkStatusPanel`(`:233`)과 `Diagram`(`:381`)입니다. `Diagram`은 Compose `Canvas`(`:396`)로 선·카드·패킷을 그립니다. main이 일하거나 신호가 있을 때 링이 12초 주기로 돕니다(`:383-386`, `rememberInfiniteTransition`).
+    - 앱 코드에는 파티클·혜성 꼬리 구현이 없습니다(`android/app/src/main`에서 `particle`·`comet` 검색 0건). `WorkStatus.kt`에는 화면 수명주기(lifecycle)에 따라 그리기를 멈추는 코드가 없습니다. 애니메이션 길이 배율이 0이면 패킷이 바로 도착합니다(`:230`).
+    - 상태 화면은 채팅 대신 보입니다. 헤더 좌상단의 지그 아바타 버튼(`Screens.kt:719`의 `BouncingAvatar`, 설명 '작업 상태 보기'/'채팅으로 돌아가기', `:757`)이 `statusOpen`을 바꾸고, `Screens.kt:402-404`가 `WorkStatusPanel`을 보여 줍니다.
+    - 앱에는 프로필 닉네임 기능이 없습니다. `/api/profile` 호출과 `profile.updated` 처리가 없고, 프로필은 내장 이미지(`Screens.kt:739`, `R.drawable.zigmini_profile`)만 씁니다.
+- **할 일:**
+  1. 지그 아이콘 모양의 파티클 형성, 작업 중 링 회전과 대기 중 정지, 혜성 꼬리 신호(지그→작업 카드, 작업 카드→지그, '나'→지그), 카드·배경 스타일을 웹과 맞춥니다.
+  2. three.js는 앱에 그대로 옮길 수 없습니다. Compose `Canvas` 또는 OpenGL ES로 다시 구현합니다.
+  3. 앱에서 프로필 닉네임(`GET/PUT /api/profile`, `profile.updated`)을 표시·수정할지 함께 정합니다. 지금은 웹 기능이고 앱에는 없습니다.
+- **성능:** 화면이 보이지 않거나 상태 화면이 닫히면 그리기를 멈춥니다. 저사양 기기와 시스템의 '애니메이션 줄이기' 설정에 대응합니다(웹의 정지 화면 방식과 같은 목표).
+- **진행 방식:** 사용자가 정한 '피드백 모드'로 진행합니다. 미리보기를 보며 확정과 수정을 반복하고, 확정 전에는 dev에 머지하지 않습니다. 앱 화면은 에뮬레이터 캡처나 폰 설치로 확인합니다.
+- **배포:** 반영하려면 새 APK(다음 beta, `versionCode` +1)를 폰에 설치해야 합니다.
+- **영향 범위:** Android 앱(`WorkStatus.kt`, 필요하면 `Screens.kt`와 프로필 호출). 게이트웨이 API는 이미 있습니다(`/api/profile`). 웹 변경은 없습니다.
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
 
 ## 운영 메모 (제품 버그 아님)
 
