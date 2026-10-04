@@ -37,6 +37,7 @@
 - **원인:** 추정. CI가 설치하는 OMO와 운영 OMO(`5.1.10-zgw`, 저장소 패치 적용판)가 다를 가능성이 있습니다. CI 로그의 확장 경로는 패치하지 않은 전역 설치(`/opt/hostedtoolcache/.../omo-ai`)입니다. 작업 d43fa508의 커밋 제목도 "test the patched gateway OMO"입니다.
 - **영향 범위:** 운영 동작에는 영향이 없습니다(같은 코드의 `./deploy.sh` 단위 테스트 554 통과). 새 규칙에서는 `main` 변경이 CI 통과 PR로만 들어가므로, 이 실패가 고쳐질 때까지 다음 운영 배포가 막힙니다.
 - **근거:** run 37159193975(main `78314d6`, contract 실패), run 37159354056(main `cc53d5a`), run 37159354346(태그 `v0.7.0-beta.6`). 작업 d43fa508의 브랜치 `ci/pr-merge-flow-d43fa508`(`e90316c`)의 run 37159959308도 2026-10-03 22:53Z에 실패했습니다.
+- **간헐 실패(2026-10-04 추가, 작업 b162e80c):** dev push run 37165670284(`6e0fced`, 웹 변경과 `/api/profile` 추가)에서 contract 1건이 실패했습니다. 테스트는 `ordinary gateway restart preserves retained work and conversation controls while fresh and explicit choices use defaults`입니다. 오류는 `inbox_rpc_event_timeout:onboarding turn settles; saw=queued,queued,queued,loaded_surfaces_changed`입니다. 같은 트리의 로컬 `bun run test:all`(contract 68 통과)과, 이 커밋을 포함한 뒤 dev run(`1156efe` 37166721555, `1209e84` 37167470057)은 통과했습니다. 원인: 추정. CI에서 온보딩 턴 완료 이벤트를 기다리는 시간이 부족한 타이밍 문제로 보입니다.
 - **담당:** d43fa508. **예정:** beta.7 예정. **상태:** 수정 중.
 
 ### 2. 일하는 작업이 '확인 중'/'하위 작업 대기'로 보임
