@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Fix patch-plan bug 16: after the work watcher's status request, a work's `completed` or `failed` report on the original command now closes the work, so the card no longer stays 대기 중. The watcher's status requests no longer make a report on the command before them stale; a later main or user command still does, as before. Each `ZGW_WORK_COMMAND` envelope now carries a `report_rule` field that tells the work to report `completed`/`failed` with the most recent `command_seq` it received. Compatible: gateway container update only (`./deploy.sh`); no database migration, no bridge restart, no OMO or app change. Patch-plan item 16 is marked fixed, waiting for deployment (work 2739430f).
+- Add planned improvements 17 and 18 to `docs/patch-notes-next.md`: recall earlier sent messages into the chat input with the up arrow (web; app optional), and show the last sent message on one line under the web chat header. Docs only.
 - Add bug 16 to `docs/patch-notes-next.md`: a completed report for an earlier command does not close a work after the watcher's status request became its latest command, so the card stays 대기 중 and cannot be cleared. Docs only.
 - Add planned improvement 15 to `docs/patch-notes-next.md`: bring the web's particle work-status design (beta.7) to the Android work-status screen, which still has the earlier look and no profile nickname. Docs only.
 
