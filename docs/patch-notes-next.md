@@ -22,6 +22,7 @@
 | 9 | `zgw.set_model`이 미뤄진 모델 전환을 성공으로 알림 | 미착수 | 미정 | 미배정 |
 | 10 | OpenAI 원격 압축 뒤 Claude로 바꾸면 맥락을 잃음 | 미착수(우회 절차만 있음) | 미정 | 미배정 |
 | 11 | Opus main 압축 대책의 운영 검증 미완 | 일부 해결, 검증 대기 | 미정 | 미배정 |
+| 16 | 작업 감시자의 상태 보고 요청 뒤 completed 보고가 작업을 닫지 못함 ('대기 중'에 머물음) | 미착수 | 미정 | 미배정 |
 
 ### 1. GitHub CI contract 작업 실패
 
@@ -114,6 +115,25 @@
 - **원인:** 확인됨. `docs/open-issues.md` "Opus(Claude Agent SDK) 모델을 쓸 때 main 세션 압축"에 적혀 있습니다.
 - **현재:** OMO `5.1.10-zgw`와 `compaction.model = chatgpt-subscription/gpt-6-luna`를 2026-10-04에 적용했습니다. 같은 문서의 "검증 기준" 1~3을 운영 Claude 세션에서 아직 관찰하지 않았습니다.
 - **담당:** 미배정. **예정:** 미정. **상태:** 일부 해결, 검증 대기.
+
+### 16. 작업 감시자의 상태 보고 요청 뒤 completed 보고가 작업을 닫지 못함 ('대기 중'에 머물음)
+
+번호 16은 추가 순서대로 붙였습니다(12~15는 '개선 예정' 항목).
+
+- **증상:** 작업 c4570abe(zigmini 저장소 클론·규칙 적용, 릴리스)가 모든 일을 끝내고 completed를 보고했습니다. 그러나 상태창에는 계속 '대기 중'으로 보였고, 카드를 비울 수 없었습니다. 작업의 저장 상태는 unknown(runtime_not_running)으로 남았습니다.
+- **원인:** 확인됨(작업 기록과 코드 기준).
+  1. 긴 전체 테스트 중에 작업 감시자가 상태 보고 요청을 보냈습니다(command 9, requestKey `watch:status:c4570abe…:8`). 상태 보고 요청은 일반 명령과 같이 작업의 다음 명령 번호를 받습니다(`src/work-watch.ts:463-466`이 `src/work.ts:313`의 `requestStatus`를 부르고, `src/store.ts:1121`이 `latestCommandSeq + 1`을 붙임). 그래서 이 요청이 최신 명령이 됐습니다.
+  2. 작업은 command 9에 progress로 답한 뒤, 원래 일(command 8) 기준으로 completed를 보고했습니다.
+  3. 게이트웨이는 보고의 `commandSeq`가 최신 명령 번호와 같을 때만 작업 상태를 바꿉니다(`src/store.ts:1206`, 완료 전 미해결 명령 검사도 `:1220`에서 같은 조건). 그래서 command 8의 completed는 기록만 되고 작업을 닫지 않았습니다.
+  4. 감시자는 최신 명령 번호와 같은 번호의 자체 보고만 봅니다(`src/work-watch.ts:155`). 최신 명령(9)이 수락됐고 그 번호의 보고(progress)가 있으므로 '대기 중'(`reported_progress`)으로 판정합니다(`src/work-watch.ts:211-213`).
+  5. 같은 작업의 앞선 completed(command 1)도 최신 명령이 7일 때 들어와 닫히지 않았습니다(main 보고).
+- **영향 범위:** 상태 보고 요청을 받은 긴 작업은 completed를 보내도 닫히지 않을 수 있습니다. 사용자는 그 카드를 비울 수 없습니다. 작업이 여러 명령을 받은 뒤 예전 명령 번호로 보고하는 경우에도 같은 일이 생길 수 있습니다(추정).
+- **고칠 방향(제안):** 둘 중 하나 또는 둘 다 합니다.
+  1. 감시자 상태 보고 요청(`payload.watcher === "status_request"`, `src/work-watch.ts:111-113`)을 '최신 명령' 판정에서 제외합니다. 또는 그 요청이 가리키는 원래 명령(requestKey의 seq)에 대한 completed도 완료로 인정합니다.
+  2. 작업 프롬프트에 'completed는 받은 최신 command_seq로 보고' 안내를 넣습니다.
+- **임시 조치:** main이 c4570abe에 최신 command_seq로 completed를 다시 보내라고 지시했습니다. 2026-10-04 이 문서 작성 때 `GET /api/work-status`는 c4570abe를 `completed`로 보여 줬습니다(updatedAt `2026-10-04T02:56:56.905Z`).
+- **근거:** 작업 c4570abe의 명령·보고 기록(main 보고), dev `4f2c3c5`의 `src/store.ts:1121`, `:1206`, `:1220`, `src/work-watch.ts:111-113`, `:155`, `:211-213`, `:463-466`, `src/work.ts:313`.
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
 
 ## 개선 예정
 
