@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record gateway bugs still present in 0.7.0-beta.8 in `docs/patch-notes-next.md` (work 56d93177): bug 21 (work reports on a command are rejected with `report_command_not_received` when OMO appends an `<omo-senpi-ulw-execute>` block to that command message; the work then stays `submitted`), bug 22 (a work question that timed out after 30 minutes stays an unresolved required decision and blocks `completed` with 409), bug 23 (the work watcher marks a work broken after one aborted model response), and bug 19 marked as not fixed in beta.8. Docs only; no behavior change.
 - Add planned improvement 20 to `docs/patch-notes-next.md`: move the web header's 확인함 button to the left of the 이벤트 button, and add Ctrl+E (open/close the 이벤트 panel) and Ctrl+I (open/close 확인함), with the presumed conflicts to check (macOS Ctrl+E moves to the line end in text inputs; browser Ctrl+E/Ctrl+I actions on Windows/Linux). Web only; the app has no 이벤트 button. Linked with item 12. Docs only.
 
 ## 0.7.0-beta.8 - 2026-10-05
