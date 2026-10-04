@@ -45,6 +45,18 @@ function commandEntry(entries: Entry[], workId: string, seq: unknown): Params {
 	throw new Error("report_command_not_received");
 }
 
+/** Main models have sent report details as a JSON string; only a string that parses to an object is unwrapped. */
+function mainReportDetails(details: unknown): unknown {
+	if (typeof details !== "string") return details;
+	try {
+		const parsed: unknown = JSON.parse(details);
+		return record(parsed) ? parsed : details;
+	} catch (error) {
+		if (error instanceof SyntaxError) return details;
+		throw error;
+	}
+}
+
 function mainDecisionEntry(entries: Entry[], details: unknown): Params {
 	if (!record(details) || typeof details.replaces_decision_id !== "string" ||
 		typeof details.submission_id !== "string") throw new Error("main_question_command_required");
@@ -98,7 +110,7 @@ export default function taskControl(pi: ExtensionApi): void {
 		const spec = isMain && operation === "report" ? {
 			fields: { kind: { type: "string", enum: ["question"] }, summary: string, details: {} },
 			required: ["kind", "summary", "details"],
-			description: "Report only a replacement question for this main conversation. Details must name replaces_decision_id and submission_id from a received ZGW_DECISION_COMMAND, plus replacement or replacement_decision_id. Never report another work's status.",
+			description: "Report only a replacement question for this main conversation. Details is a JSON object that must name replaces_decision_id and submission_id from a received ZGW_DECISION_COMMAND, plus either replacement:{method,payload,required} for a new question or replacement_decision_id for an existing newer decision of this conversation. Never report another work's status.",
 		} : properties[operation];
 		if (!spec) throw new Error(`unknown_work_operation:${operation}`);
 		pi.registerTool({
@@ -114,13 +126,14 @@ export default function taskControl(pi: ExtensionApi): void {
 						Object.keys(params).some((key) => !["kind", "summary", "details"].includes(key)))) {
 						throw new Error("main_question_only");
 					}
+					const details = isMain ? mainReportDetails(params.details) : params.details;
 					const command = isMain
-						? mainDecisionEntry(ctx.sessionManager.getEntries(), params.details)
+						? mainDecisionEntry(ctx.sessionManager.getEntries(), details)
 						: commandEntry(ctx.sessionManager.getEntries(), workId as string, params.command_seq);
 					const data = isMain ? {
 						report_id: requestKey, owner_conv: conv, work_id: null,
 						command_id: command.submission_id, command_seq: null,
-						kind: "question", summary: params.summary, details: params.details,
+						kind: "question", summary: params.summary, details,
 					} : {
 						report_id: requestKey, work_id: workId, command_id: command.command_id,
 						kind: params.kind, command_seq: params.command_seq, summary: params.summary, details: params.details,

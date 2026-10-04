@@ -177,22 +177,22 @@ Bun.serve({
 		let routedStream: string | undefined;
 		if (newestText.startsWith("ZGW_DECISION_COMMAND ")) {
 			const command = JSON.parse(newestText.slice("ZGW_DECISION_COMMAND ".length)) as {
-				decision_id: string; submission_id: string; decision_operation: string;
+				decision_id: string; submission_id: string; decision_operation: string; question?: { title?: unknown };
 			};
 			if (command.decision_operation === "request_permission") {
 				routedStream = await permissionReplacement(messages, markerIndex, {
 					id: command.submission_id, decisionId: command.decision_id, submissionId: command.submission_id,
 				});
 			} else if (command.decision_operation === "recheck" && !hasCurrentToolResult) {
+				// Rechecking an earlier replacement reports details as a JSON string, as real main models did.
+				const again = command.question?.title === "Current choice";
+				const details = {
+					replaces_decision_id: command.decision_id, submission_id: command.submission_id,
+					replacement: { method: "select", required: true, payload: { title: again ? "String choice" : "Current choice", options: ["Continue", "Change"] } },
+				};
 				routedStream = toolStream([{
 					id: `call_recheck_${command.submission_id}`, name: "zgw_work_report",
-					args: {
-						kind: "question", summary: "Current fixture question",
-						details: {
-							replaces_decision_id: command.decision_id, submission_id: command.submission_id,
-							replacement: { method: "select", required: true, payload: { title: "Current choice", options: ["Continue", "Change"] } },
-						},
-					},
+					args: { kind: "question", summary: "Current fixture question", details: again ? JSON.stringify(details) : details },
 				}]);
 			} else {
 				routedStream = chunk({ role: "assistant", content: `ZGW_DECISION_RECEIVED ${command.submission_id}` }, null) + chunk({}, "stop");

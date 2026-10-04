@@ -1406,7 +1406,7 @@ export class Store {
 				const instructions = control
 					? decision.permission
 						? "Recheck the current execution and obtain a NEW native permission request. Do not reuse an old approval. Report kind=question with details.replaces_decision_id, details.submission_id and the actual new replacement_decision_id. ACK alone does not answer the old decision."
-						: "Recheck the current question without resending an earlier answer. Report kind=question with details.replaces_decision_id, details.submission_id and replacement:{method,payload,required}. Do not complete work while required decisions are unresolved."
+						: "Recheck the current question without resending an earlier answer. Report kind=question with details as a JSON object naming replaces_decision_id, submission_id and either replacement:{method,payload,required} or the replacement_decision_id of a newer question already asked. Do not complete work while required decisions are unresolved."
 					: "Receive this explicit answer to the original question in the current context. Report the actual work outcome through the existing work report path.";
 				const payload = {
 					decision_id: decision.id, decision_operation: operation,
@@ -1541,14 +1541,17 @@ export class Store {
 			if (old.status === "closed" || old.status === "delivered") throw new DecisionStoreError("decision_conflict", old);
 			const command = report.commandId ? this.getWorkCommand(report.commandId) : null;
 			let replacement: Decision;
-			if (old.permission) {
+			// A permission is always replaced by a newer native permission. A question may
+			// name a newer question already asked (even already answered) instead of a new one.
+			if (old.permission || details.replacement_decision_id !== undefined) {
 				if (details.replacement !== undefined || typeof details.replacement_decision_id !== "string") {
 					throw new DecisionStoreError("invalid_decision", old);
 				}
 				const native = this.getDecision(details.replacement_decision_id);
-				if (!native || native.id === old.id || !native.permission || !native.required ||
-					native.scope !== old.scope || native.sourceSessionPath !== report.sourceSessionPath ||
-					native.sourceRequestId.startsWith("legacy:") || native.reason === "report_only" ||
+				if (!native || native.id === old.id || native.permission !== old.permission ||
+					(old.permission && (!native.required || native.reason === "report_only")) || native.supersededBy !== null ||
+					native.ownerConv !== old.ownerConv || native.scope !== old.scope || native.sourceSessionPath !== report.sourceSessionPath ||
+					native.sourceRequestId.startsWith("legacy:") ||
 					(command !== null
 						? native.sourceCommandSeq === null || native.sourceCommandSeq < command.seq
 						: !object(native.payload) || typeof native.payload.sourceEventSeq !== "number" ||

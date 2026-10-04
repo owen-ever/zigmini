@@ -43,11 +43,15 @@
 
 ### 3. main 질문의 recheck 요청을 대체 처리할 수 없음
 
-- **증상:** main이 낸 질문에 recheck 요청이 오면, 그 결정을 대체하는 보고를 할 수 없습니다. 옛 결정(예: `8462912a`)이 `live`/`submitted` 상태로 확인함에 남습니다. 사용자가 직접 삭제해야 합니다.
-- **원인:** 일부 확인됨. 브리지 확장 `host/omo-bridge/task-control.ts:50`(`mainDecisionEntry`)은 main 결정 보고에 `details.replaces_decision_id`와 `details.submission_id`를 요구합니다. 둘 중 하나가 없으면 `main_question_command_required`로 거절합니다. 이 두 값이 recheck 경로에서 왜 없는지는 추정 단계입니다.
+- **증상:** main이 낸 질문에 recheck 요청이 오면, 그 결정을 대체하는 보고를 할 수 없습니다. 옛 결정(예: `8462912a`, `001f631d`)이 `live`/`submitted` 상태로 확인함에 남습니다. 사용자가 직접 삭제해야 합니다.
+- **원인:** 확인됨. 원인은 두 가지입니다.
+  1. main 모델은 `zgw_work_report`의 `details`를 객체가 아니라 JSON 문자열로 보냈습니다(두 사례 모두). 브리지 확장 `host/omo-bridge/task-control.ts:49-50`(`mainDecisionEntry`)은 `details`가 객체가 아니면 받은 `ZGW_DECISION_COMMAND`를 찾기 전에 `main_question_command_required`로 거절합니다. 도구 스키마의 `details`는 형식이 없는 `{}`라서 문자열도 통과합니다. 같은 보고를 객체로 보내면 브리지와 게이트웨이를 통과합니다(기존 계약 테스트).
+  2. 첫 사례는 새 질문 대신 이미 답을 받은 결정을 `replacement_decision_id`로 가리켰습니다. 게이트웨이 `src/store.ts`(`replaceDecisionFromReport`)는 권한 결정만 `replacement_decision_id`를 받고, 일반 질문은 `replacement` 객체만 받았습니다. 그래서 1번을 고쳐도 `invalid_decision`으로 거절됐습니다.
+- **수정:** 브리지는 main 보고의 `details`가 객체로 해석되는 JSON 문자열이면 객체로 바꿔 기록하고 확인합니다. 게이트웨이는 일반 질문의 recheck에도 `replacement_decision_id`를 받습니다. 조건은 같은 대화·범위·세션의 질문이고, recheck 명령 뒤에 생긴 결정이며, 이미 다른 결정으로 대체되지 않은 것입니다. 답을 받은(`delivered`) 결정도 됩니다. 본인 확인, 받은 명령 확인, `submission_id` 일치 조건은 그대로입니다. 도구 설명과 recheck 명령 안내 문구도 이 계약에 맞췄습니다.
 - **영향 범위:** main이 낸 질문의 확인함 항목. 남은 항목은 삭제(확인함 → 삭제)로만 닫힙니다.
-- **근거:** `host/omo-bridge/task-control.ts:49-50`. 결정 ID `8462912a`는 저장소 증거에서 다시 찾지 못했습니다(미확인, main 보고).
-- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+- **근거:** `host/omo-bridge/task-control.ts:49-50`, `src/store.ts` `replaceDecisionFromReport`. 재현 테스트: `test/unit/work.test.ts`(JSON 문자열 details), `test/unit/decision-store.test.ts`(답을 받은 결정 연결), `test/contract/decision-routing.contract.test.ts`(main recheck를 JSON 문자열로 보고, 수정 전 `main_question_command_required`).
+- **운영 반영:** 게이트웨이 배포(`./deploy.sh`)와 브리지 재시작(`host/omo-bridge/restart.sh`)이 모두 필요합니다. 브리지가 HTTP 요청 전에 거절하므로 게이트웨이만으로는 고칠 수 없습니다. 남은 옛 결정은 배포 뒤 확인함에서 다시 recheck하거나 삭제해 닫습니다.
+- **담당:** 작업 02d1c6d6, 브랜치 `fix/main-recheck-replacement-02d1c6d6`의 수정 커밋(이 항목을 바꾼 커밋). **예정:** 다음 beta. **상태:** 수정 완료·배포 대기.
 
 ### 4. 확인함 삭제 때 `decision_cancel_not_sent` 오류 기록
 
