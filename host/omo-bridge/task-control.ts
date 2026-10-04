@@ -39,7 +39,8 @@ function commandEntry(entries: Entry[], workId: string, seq: unknown): Params {
 		const text = typeof content === "string" ? content : Array.isArray(content) ? content.filter((p) => record(p) && p.type === "text").map((p) => p.text).join("\n") : "";
 		if (!text.startsWith("ZGW_WORK_COMMAND ")) continue;
 		let data: unknown;
-		try { data = JSON.parse(text.slice("ZGW_WORK_COMMAND ".length)); } catch { continue; }
+		// The envelope is one JSON line; OMO can append its own blocks (an active ulw-execute plan) after it.
+		try { data = JSON.parse(text.slice("ZGW_WORK_COMMAND ".length).split("\n", 1)[0] as string); } catch { continue; }
 		if (record(data) && data.version === 1 && data.work_id === workId && data.command_seq === seq && typeof data.command_id === "string") return data;
 	}
 	throw new Error("report_command_not_received");
