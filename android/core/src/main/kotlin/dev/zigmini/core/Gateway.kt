@@ -209,13 +209,15 @@ class GatewaySocket(
      * frame or close cannot reach the listener as if it were the current connection.
      */
     private val generation = AtomicLong()
+    /** Makes opening a connection and publishing it in [socket] one step for [stop], so a stop cannot miss a connection being opened. */
+    private val lock = Any()
 
     fun start() {
         stopped = false
         connect()
     }
 
-    fun stop() {
+    fun stop() = synchronized(lock) {
         stopped = true
         generation.incrementAndGet()
         socket?.close(1000, "bye")
@@ -244,7 +246,14 @@ class GatewaySocket(
         if (stopped) return
         val attempt = generation.incrementAndGet()
         listener.onState(State.CONNECTING)
-        socket = (open ?: client::newWebSocket)(api.socketRequest(notifyOnly), object : WebSocketListener() {
+        synchronized(lock) {
+            if (stopped || attempt != generation.get()) return
+            socket = opened(attempt)
+        }
+    }
+
+    private fun opened(attempt: Long): WebSocket =
+        (open ?: client::newWebSocket)(api.socketRequest(notifyOnly), object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 if (attempt != generation.get()) {
                     // Opened after it was replaced or stopped: nobody wants this connection any more.
@@ -272,7 +281,6 @@ class GatewaySocket(
                 lost(webSocket, response?.code == 401)
             }
         })
-    }
 
     private fun lost(webSocket: WebSocket, unauthorized: Boolean) {
         if (webSocket !== socket) return
