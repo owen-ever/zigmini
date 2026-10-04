@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Fix patch-plan bug 3: main can replace a question after an inbox recheck. The bridge's main `zgw_work_report` now accepts `details` sent as a JSON string (main models did this, and the bridge answered `main_question_command_required`), and the gateway lets a recheck of an ordinary question name an existing newer question of the same conversation with `replacement_decision_id`, even one already answered. The old decision closes as replaced (`supersededBy`). Owner, received-command and `submission_id` checks are unchanged; the tool description and the recheck instructions now state this contract. Needs a gateway deploy and a bridge restart (`host/omo-bridge/restart.sh`). Old decisions left open in production are closed by a new recheck or by deleting them in the inbox.
+- Add planned improvements 17 and 18 to `docs/patch-notes-next.md`: recall earlier sent messages into the chat input with the up arrow (web; app optional), and show the last sent message on one line under the web chat header. Docs only.
 - Add bug 16 to `docs/patch-notes-next.md`: a completed report for an earlier command does not close a work after the watcher's status request became its latest command, so the card stays 대기 중 and cannot be cleared. Docs only.
 - Add planned improvement 15 to `docs/patch-notes-next.md`: bring the web's particle work-status design (beta.7) to the Android work-status screen, which still has the earlier look and no profile nickname. Docs only.
 
