@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { buildPatched } from "../../host/omo-check/check.ts";
+import { buildPatched, servicePath } from "../../host/omo-check/check.ts";
 
 const sha = (text: string) => new Bun.CryptoHasher("sha256").update(text).digest("hex");
 
@@ -45,5 +45,19 @@ test("refuses a stock install that differs from the manifest and leaves no parti
 		expect(existsSync(join(f.omo, "1.0.0-zgw.partial"))).toBe(false);
 	} finally {
 		rmSync(f.dir, { recursive: true, force: true });
+	}
+});
+
+test("launchd PATH drops missing dirs and agent-injected omo dirs from the registering shell PATH", () => {
+	const home = mkdtempSync(join(tmpdir(), "zgw-service-path-"));
+	try {
+		const keep = join(home, "bin");
+		const omoBin = join(home, ".zigmini-gateway/omo/current/node_modules/.bin");
+		const agentBin = join(home, ".omo/agent/bin");
+		for (const dir of [keep, omoBin, agentBin]) mkdirSync(dir, { recursive: true });
+		const shell = [agentBin, omoBin, join(home, "gone"), keep, "", keep, "/usr/bin"].join(":");
+		expect(servicePath(shell, home)).toBe(`${keep}:/usr/bin`);
+	} finally {
+		rmSync(home, { recursive: true, force: true });
 	}
 });

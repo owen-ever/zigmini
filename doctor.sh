@@ -67,7 +67,7 @@ latest="$(npm view omo-ai version 2>/dev/null || true)"
 verified="$(grep -o '"omo": *"[^"]*"' "$ROOT/test/contract/compat.json" 2>/dev/null | grep -o '"[^"]*"$' | tr -d '"')"
 echo
 echo "omo 버전"
-echo "  게이트웨이(고정)  ${pinned:-없음 — 전역 omo 사용}"
+echo "  게이트웨이(고정)  ${pinned:-없음 — 브리지가 OMO 를 띄우지 못함}"
 echo "  전역 omo          ${global:-?}"
 echo "  npm 최신          ${latest:-확인 실패}"
 echo "  마지막 검증       ${verified:-?} (test/contract/compat.json)"
