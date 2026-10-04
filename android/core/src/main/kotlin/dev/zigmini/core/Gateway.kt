@@ -244,7 +244,7 @@ class GatewaySocket(
         if (stopped) return
         val attempt = generation.incrementAndGet()
         listener.onState(State.CONNECTING)
-        socket = (open ?: client::newWebSocket)(api.socketRequest(notifyOnly), object : WebSocketListener() {
+        val ws = (open ?: client::newWebSocket)(api.socketRequest(notifyOnly), object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 if (attempt != generation.get()) {
                     // Opened after it was replaced or stopped: nobody wants this connection any more.
@@ -272,6 +272,8 @@ class GatewaySocket(
                 lost(webSocket, response?.code == 401)
             }
         })
+        Thread.sleep(300)
+        socket = ws
     }
 
     private fun lost(webSocket: WebSocket, unauthorized: Boolean) {
