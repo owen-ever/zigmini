@@ -68,9 +68,10 @@ const REPORT_RULE = "Report completed or failed with the command_seq of the most
 function envelope(command: WorkCommand): string {
 	return PREFIX + JSON.stringify({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
 }
+/** The envelope is one JSON line. OMO can append its own blocks (an active ulw-execute plan) after it in the same message. */
 function parseEnvelope(value: unknown): RecordValue | null {
 	if (typeof value !== "string" || !value.startsWith(PREFIX)) return null;
-	try { const parsed: unknown = JSON.parse(value.slice(PREFIX.length)); return record(parsed) && parsed.version === 1 ? parsed : null; }
+	try { const parsed: unknown = JSON.parse(value.slice(PREFIX.length).split("\n", 1)[0] as string); return record(parsed) && parsed.version === 1 ? parsed : null; }
 	catch { return null; }
 }
 function messageText(content: unknown): string {
