@@ -15,8 +15,9 @@ import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActiv
 import { commandInsertText, filterCommands, SOURCE_LABELS, slashQuery, WEB_COMMANDS } from "./slash.js";
 import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration as beginStatusGeneration, createWorkStatus,
-	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, signalUserMessage, workStatusView, writeFolded,
+	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
 } from "./workstatus.js";
+import { editNickname, nicknameInitial, readNickname, writeNickname } from "./profile.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 
 const $ = (id) => document.getElementById(id);
@@ -54,6 +55,51 @@ function renderActivity() {
 	renderOmo();
 }
 
+// The profile nickname names the user's messages, the profile and the 작업 상태 user card; double-click the profile to edit.
+// The gateway keeps it (/api/profile, `profile.updated`); localStorage is only this browser's cache for the first paint.
+let nickname = readNickname(localStorage);
+
+function receiveProfile(data) {
+	if (typeof data?.nickname !== "string") return;
+	nickname = writeNickname(localStorage, data.nickname);
+	applyNickname();
+}
+
+async function saveNickname(name) {
+	try {
+		const res = await fetch("/api/profile", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ nickname: name }) });
+		if (!res.ok) throw new Error(`http_${res.status}`);
+		receiveProfile(await res.json());
+	} catch (error) {
+		console.warn("profile save:", error);
+		systemLine("닉네임을 게이트웨이에 저장하지 못했습니다. 이 브라우저에만 바뀐 이름이 보입니다.", true);
+	}
+}
+
+function applyNickname() {
+	const initial = nicknameInitial(nickname);
+	const nameEl = document.querySelector(".me-name");
+	if (!nameEl.querySelector("input")) nameEl.textContent = nickname;
+	document.querySelector(".me .me-avatar").textContent = initial;
+	for (const row of document.querySelectorAll(".msg.mine")) {
+		const name = row.querySelector(".msg-name");
+		if (name) name.textContent = nickname;
+		const avatar = row.querySelector(".me-avatar");
+		if (avatar) avatar.textContent = initial;
+	}
+	statusParts.userName = nickname;
+	renderWorkStatusAll();
+}
+
+document.querySelector(".me").addEventListener("dblclick", () => {
+	editNickname(document.querySelector(".me-name"), nickname, (value) => {
+		nickname = writeNickname(localStorage, value);
+		queueMicrotask(applyNickname);
+		void saveNickname(nickname);
+		return nickname;
+	});
+});
+
 // The gateway's work status, drawn only inside the sidebar region above the profile. On phone widths, where the sidebar
 // is hidden, the head Zig switches the screen to that region alone (like the app) and back.
 const workStatus = createWorkStatus();
@@ -61,7 +107,7 @@ const dismissing = new Set();
 const statusParts = {
 	graph: $("work-status-graph"), caption: $("work-status-caption"),
 	more: $("work-status-more"), list: $("work-status-list"), tip: $("work-status-tip"), region: $("work-status"),
-	onDismiss: dismissWorkSlot,
+	onDismiss: dismissWorkSlot, userName: nickname,
 };
 
 /** Clears a finished work's slot. The gateway keeps the slots, so the web and the app show the same board. */
@@ -81,6 +127,8 @@ async function dismissWorkSlot(id) {
 	}
 }
 let statusSignatures = new Map();
+/** The particle hub (workstatus-gl.js), loaded below; null while loading or without WebGL. */
+let hubEffects = null;
 const phone = matchMedia("(max-width: 640px)");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 // The hide/show choice is kept in this browser. The phone's full-screen status view always shows the whole region.
@@ -105,6 +153,7 @@ function syncStatusFold() {
 	button.setAttribute("aria-label", foldLabel(statusFolded));
 	button.title = foldLabel(statusFolded);
 	const drawing = statusParts.graph.querySelector(":scope > svg.ws-svg");
+	hubEffects?.setActive(!folded);
 	if (folded) {
 		statusParts.tip.hidden = true;
 		drawing?.pauseAnimations();
@@ -158,6 +207,23 @@ document.addEventListener("keydown", (ev) => {
 });
 // Relative times ("3분 전") age on screen; the diagram itself only changes on gateway frames.
 setInterval(renderWorkStatusAll, 30_000);
+
+// The particle hub loads after the first drawing; without WebGL (or if its GPU context is lost) the SVG hub stays.
+import("./workstatus-gl.js")
+	.then(({ createHubEffects }) => createHubEffects(statusParts.graph, { reducedMotion, onLost: () => { hubEffects = null; setHubEffects(null); renderWorkStatusAll(); } }))
+	.then((effects) => {
+		if (!effects) return;
+		hubEffects = effects;
+		setHubEffects(effects);
+		syncStatusFold();
+		renderWorkStatusAll();
+	})
+	.catch((error) => console.warn("work status particles:", error));
+applyNickname();
+fetch("/api/profile")
+	.then((res) => (res.ok ? res.json() : null))
+	.then(receiveProfile)
+	.catch((error) => console.warn("profile load:", error));
 
 function renderSessionTransition() {
 	const active = state.sessionTransitions.has(state.current);
@@ -303,7 +369,7 @@ function messageRow({ who, bot, ts, tag }) {
 	row.className = bot ? "msg" : "msg mine";
 	const avatar = document.createElement("div");
 	avatar.className = `avatar ${bot ? "bot-avatar" : "me-avatar"}`;
-	avatar.textContent = bot ? "Z" : "자";
+	avatar.textContent = bot ? "Z" : nicknameInitial(nickname);
 	const body = document.createElement("div");
 	body.className = "msg-body";
 	const head = document.createElement("div");
@@ -729,7 +795,7 @@ function renderEvent(e, fromHistory = false) {
 	switch (e.type) {
 		case "message.user": {
 			const tag = e.data.trust === "owner-voice" ? "음성" : undefined;
-			const body = messageRow({ who: "자노", bot: false, ts: e.ts, tag });
+			const body = messageRow({ who: nickname, bot: false, ts: e.ts, tag });
 			if (Array.isArray(e.data.images) && e.data.images.length) body.appendChild(imageStrip(e.data.images));
 			textBlock(body, e.data.text ?? "");
 			break;
@@ -1014,6 +1080,9 @@ function onServerEvent(e, generation, statusGeneration) {
 			break;
 		case "memo.updated":
 			memoController.receive(e.data);
+			return;
+		case "profile.updated":
+			receiveProfile(e.data);
 			return;
 		case "model.changed":
 			renderModels(e.data);
