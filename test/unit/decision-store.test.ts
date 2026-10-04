@@ -453,6 +453,27 @@ for (const state of ["pending", "submitted", "needs_review"] as const) {
 	});
 }
 
+test("a delivered answer resumes a work that waits for input only when it was the work's last unresolved decision (bug 19)", () => {
+	const store = open();
+	const { work, command } = decisionWork(store);
+	store.setWorkCommandDelivery(command.id, "accepted");
+	const answered = workDecision(store, work);
+	const sibling = workDecision(store, work);
+	store.recordWorkUpdate(work.id, { sourceKey: crypto.randomUUID(), kind: "question", commandSeq: command.seq, summary: "Which?", details: {} });
+	const deliver = (d: Decision, owner: WorkItem = work) => {
+		const submitted = store.submitDecision(d.id, { ...submission(d), liveBinding: { sourceSessionPath: owner.sessionPath, sourceRequestId: d.sourceRequestId } });
+		return store.transitionDecision(d.id, submitted.revision, { status: "delivered", reason: "question_receipt" });
+	};
+	deliver(answered);
+	expect(store.getWork(work.id)?.status).toBe("waiting_input");
+	deliver(sibling);
+	expect(store.getWork(work.id)).toMatchObject({ status: "running", statusReason: "decision_delivered" });
+	const other = decisionWork(store);
+	store.setWorkCommandDelivery(other.command.id, "accepted");
+	deliver(workDecision(store, other.work), other.work);
+	expect(store.getWork(other.work.id)).toMatchObject({ status: "submitted", statusReason: null });
+});
+
 function lateAnswer(store: Store, payloadPatch: Record<string, unknown> = {}) {
 	const { work, command: start } = decisionWork(store);
 	store.setWorkCommandDelivery(start.id, "accepted", { disposition: "prompt_ack" });

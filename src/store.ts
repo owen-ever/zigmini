@@ -1916,6 +1916,13 @@ export class Store {
 				revision: d.revision + 1, updatedAt: new Date().toISOString() };
 			this.db.query("UPDATE decisions SET status = ?, reason = ?, command_id = ?, revision = ?, updated_at = ? WHERE id = ?")
 				.run(next.status, next.reason, next.commandId, next.revision, next.updatedAt, id);
+			// The work's last open question was answered and the answer reached it: it is no longer waiting for input.
+			// Only the work's next report or command set its status otherwise.
+			if (next.status === "delivered" && d.workId !== null) {
+				this.db.query(`UPDATE work_items SET status = 'running', status_reason = 'decision_delivered', updated_at = ?
+					WHERE id = ? AND status = 'waiting_input' AND NOT EXISTS (SELECT 1 FROM decisions WHERE work_id = ? AND ${unresolvedDecisions})`)
+					.run(next.updatedAt, d.workId, d.workId);
+			}
 			return next;
 		}).immediate();
 	}
