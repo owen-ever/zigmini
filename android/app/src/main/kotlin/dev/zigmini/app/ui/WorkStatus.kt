@@ -55,6 +55,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -82,7 +83,9 @@ import kotlin.math.sin
 internal val STATE_LABELS = mapOf(
     WorkItemState.Running to "진행 중",
     WorkItemState.WaitingInput to "입력 대기",
+    WorkItemState.Broken to "고장",
     WorkItemState.Waiting to "대기 중",
+    WorkItemState.Unresponsive to "응답 없음",
     WorkItemState.Unknown to "확인 중",
     WorkItemState.Idle to "쉬는 중",
     WorkItemState.Completed to "완료",
@@ -121,13 +124,13 @@ private fun hueOf(id: String): Color {
 
 private fun stateColor(state: WorkItemState): Color = when (state) {
     WorkItemState.Running -> Zig.ok
-    WorkItemState.WaitingInput -> Zig.warn
+    WorkItemState.WaitingInput, WorkItemState.Unresponsive -> Zig.warn
     WorkItemState.Waiting -> Zig.accent
-    WorkItemState.Failed -> Zig.danger
+    WorkItemState.Failed, WorkItemState.Broken -> Zig.danger
     else -> Zig.neutral
 }
 
-private fun finished(state: WorkItemState) = state == WorkItemState.Completed || state == WorkItemState.Cancelled || state == WorkItemState.Failed
+private fun finished(state: WorkItemState) = state == WorkItemState.Completed || state == WorkItemState.Cancelled || state == WorkItemState.Failed || state == WorkItemState.Broken
 
 private fun stateLabel(item: WorkStatusItem) =
     if (item.state == WorkItemState.Waiting && item.waitingFor == "children") "하위 작업 대기" else STATE_LABELS.getValue(item.state)
@@ -517,6 +520,7 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
     Box(
         Modifier.offset(node.x.dp, node.y.dp).size(chipW.dp, CHIP_H.dp).clip(RoundedCornerShape(4.dp)).background(Zig.card)
             .combinedClickable(onClickLabel = if (finished(state)) "칸 비우기" else null, onLongClickLabel = "이름 보기", onClick = onClick, onLongClick = onLongClick)
+            .semantics { node.item.note?.let { contentDescription = it } }
             .drawBehind { brackets(frame, strokeDp = 1.2f + 1.5f * pulse) }.padding(horizontal = 8.dp, vertical = 4.dp).testTag("work-status-item"),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
@@ -539,7 +543,7 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
             }
             Text(
                 stateLabel(node.item),
-                color = if (state == WorkItemState.Running || state == WorkItemState.WaitingInput || state == WorkItemState.Failed) stateColor(state) else Zig.muted,
+                color = if (state == WorkItemState.Running || state == WorkItemState.WaitingInput || state == WorkItemState.Failed || state == WorkItemState.Broken || state == WorkItemState.Unresponsive) stateColor(state) else Zig.muted,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -561,11 +565,17 @@ private fun NameBubble(node: NodeGeo, width: Float, onHide: () -> Unit) {
     val x = (node.x + CHIP_W / 2 - bubbleW / 2).coerceIn(4f, width - bubbleW - 4f)
     val above = node.y - height - 6f
     val y = (if (above >= 4f) above else node.y + CHIP_H + 6f).coerceIn(4f, maxOf(4f, DRAWING_H - height - 4f))
-    Text(
-        node.item.title, color = Zig.text, fontSize = 14.sp, lineHeight = 20.sp,
+    Column(
         modifier = Modifier.offset(x.dp, y.dp).width(bubbleW.dp).heightIn(max = (DRAWING_H - 8f).dp)
             .onSizeChanged { height = with(density) { it.height.toDp().value } }
             .clip(RoundedCornerShape(6.dp)).background(Zig.card).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
-            .pointerInput(Unit) { detectTapGestures { onHide() } }.verticalScroll(rememberScrollState()).padding(10.dp).testTag("work-status-name"),
-    )
+            .pointerInput(Unit) { detectTapGestures { onHide() } }.verticalScroll(rememberScrollState()).padding(10.dp)
+            .semantics(mergeDescendants = true) {}.testTag("work-status-name"),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(node.item.title, color = Zig.text, fontSize = 14.sp, lineHeight = 20.sp)
+        node.item.note?.let { note ->
+            Text(note, color = Zig.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.testTag("work-status-note"))
+        }
+    }
 }

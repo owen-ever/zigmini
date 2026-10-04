@@ -24,6 +24,8 @@ export const STATE_LABELS = {
 	running: "진행 중",
 	waiting_input: "입력 대기",
 	waiting: "대기 중",
+	unresponsive: "응답 없음",
+	broken: "고장",
 	unknown: "확인 중",
 	idle: "쉬는 중",
 	completed: "완료",
@@ -33,9 +35,11 @@ export const STATE_LABELS = {
 /** A work waiting between turns on its sub-tasks (gateway `waitingFor: "children"`). */
 export const CHILD_WAIT_LABEL = "하위 작업 대기";
 const SESSION_STATES = new Set(["running", "idle", "unknown"]);
-const WORK_STATES = new Set(["running", "waiting", "waiting_input", "completed", "failed", "cancelled", "unknown"]);
-/** Finished works are the only ones the user can clear from their slot. */
-const FINISHED = new Set(["completed", "failed", "cancelled"]);
+const WORK_STATES = new Set(["running", "waiting", "waiting_input", "unresponsive", "broken", "completed", "failed", "cancelled", "unknown"]);
+/** Finished works and works the gateway's watcher judged broken are the only ones the user can clear from their slot. */
+const FINISHED = new Set(["completed", "failed", "cancelled", "broken"]);
+/** The watcher's reason line is short by contract; anything longer is cut here. */
+const NOTE_MAX = 160;
 const KIND_LABELS = { session: "세션", work: "작업" };
 
 function record(value) {
@@ -51,6 +55,7 @@ function parseItem(value) {
 	if (kind === "session") return { kind, id, conv, title, state, updatedAt };
 	const reported = Number.isInteger(value.reported) && value.reported > 0 ? value.reported : 0;
 	const item = { kind, id, conv, title, state, updatedAt, reported };
+	if (typeof value.note === "string" && value.note.trim()) item.note = value.note.trim().slice(0, NOTE_MAX);
 	return state === "waiting" && value.waitingFor === "children" ? { ...item, waitingFor: "children" } : item;
 }
 
@@ -144,6 +149,7 @@ export function workStatusView(status, conversationTitles, now) {
 		when: relativeTime(item.updatedAt, now),
 		finished: FINISHED.has(item.state),
 		reported: item.reported ?? 0,
+		note: item.note ?? null,
 	});
 	const reports = new Map();
 	slots.forEach((slot, index) => { if (slot) reports.set(`work:${slot.id}`, { key: `work:${slot.id}`, reported: slot.reported, slot: index }); });
@@ -192,8 +198,8 @@ export function captionText(view) {
 
 // ---- The hub diagram: one fixed drawing as wide as the sidebar region, so nothing is ever placed outside it. ----
 
-/** SVG units; 1 unit = 1px at the 312px sidebar. Six slots sit in three fixed rows, left and right of the Zig hub. */
-export const GRAPH = { width: 288, height: 400, chipW: 104, chipH: 92, rowGap: 120, top: 60, hubR: 24 };
+/** SVG units; 1 unit = 1px at the 512px sidebar. Six slots sit in three fixed rows, left and right of the Zig hub. */
+export const GRAPH = { width: 488, height: 400, chipW: 148, chipH: 92, rowGap: 120, top: 60, hubR: 62 };
 /** One shot every SHOT_PERIOD_S per running card; several running cards take turns inside one period. */
 export const SHOT_PERIOD_S = 2.4;
 /** The fraction of a period a shot spends travelling; the rest is the hit ripple and a pause. */
@@ -256,7 +262,7 @@ export function fitLines(text, units, maxLines) {
 export function graphLayout(view) {
 	const { width, chipW, chipH, rowGap, top, hubR } = GRAPH;
 	const hub = { x: width / 2, y: top + rowGap + chipH / 2, r: hubR };
-	const publisher = { x: width / 2 - 56, y: 2, w: 112, h: 34 };
+	const publisher = { x: width / 2 - 70, y: 2, w: 140, h: 34 };
 	const slots = view.slots.map((row, i) => {
 		const left = i % 2 === 0;
 		const x = left ? 0 : width - chipW;
@@ -273,7 +279,7 @@ export function graphLayout(view) {
 			...row,
 			...box,
 			empty: false,
-			lines: fitLines(row.title, 7.4, 2),
+			lines: fitLines(row.title, 10.4, 2),
 			hue: hueOf(row.id),
 			anchor: { x: sx, y: sy },
 			target: { x: ex, y: ey },
@@ -290,6 +296,19 @@ export function graphLayout(view) {
 }
 
 const SVG = "http://www.w3.org/2000/svg";
+
+/** The particle hub (workstatus-gl.js) once it runs; without it the SVG hub is shown. */
+let hubEffects = null;
+
+export function setHubEffects(effects) {
+	hubEffects = effects;
+}
+
+/** A signal reached Zig: the SVG hub flashes and the particle hub, when present, flares in the same tint. */
+function hubSignal(root, kind) {
+	flash(root.querySelector(".ws-hub"), kind);
+	hubEffects?.pulse(kind);
+}
 
 function el(tag, className, text) {
 	const node = document.createElement(tag);
@@ -315,23 +334,33 @@ function shotNodes(shot) {
 	const begin = `${(-shot.delay).toFixed(2)}s`;
 	const dur = `${SHOT_PERIOD_S}s`;
 	const t = SHOT_TRAVEL;
-	const dot = svg("circle", { r: 2.8, class: "ws-shot", style: `--hue:${shot.hue}`, "data-key": shot.key });
-	dot.append(
-		svg("animateMotion", { path: shot.path, dur, begin, repeatCount: "indefinite", calcMode: "linear", keyPoints: "0;1;1", keyTimes: `0;${t};1` }),
-		svg("animate", { attributeName: "opacity", dur, begin, repeatCount: "indefinite", values: "0;1;1;0;0", keyTimes: `0;0.06;${t - 0.02};${t};1` }),
-	);
+	// A comet: the head and a tail of smaller, fainter particles a few hundredths of a second behind it.
+	const comet = Array.from({ length: TAIL + 1 }, (_, k) => {
+		const lag = `${(-shot.delay + k * TAIL_LAG_S).toFixed(3)}s`;
+		const dot = svg("circle", { r: tailRadius(3.1, k), class: `ws-shot${k > 0 ? " ws-shot-tail" : ""}`, style: `--hue:${shot.hue}`, ...(k === 0 ? { "data-key": shot.key } : {}) });
+		const peak = tailOpacity(k).toFixed(2);
+		dot.append(
+			svg("animateMotion", { path: shot.path, dur, begin: lag, repeatCount: "indefinite", calcMode: "linear", keyPoints: "0;1;1", keyTimes: `0;${t};1` }),
+			svg("animate", { attributeName: "opacity", dur, begin: lag, repeatCount: "indefinite", values: `0;${peak};${peak};0;0`, keyTimes: `0;0.06;${t - 0.02};${t};1` }),
+		);
+		return dot;
+	});
 	const hit = svg("circle", { cx: shot.target.x.toFixed(1), cy: shot.target.y.toFixed(1), r: 0, class: "ws-hit", style: `--hue:${shot.hue}` });
 	hit.append(
-		svg("animate", { attributeName: "r", dur, begin, repeatCount: "indefinite", values: "0;0;9;9", keyTimes: `0;${t};${t + 0.2};1` }),
+		svg("animate", { attributeName: "r", dur, begin, repeatCount: "indefinite", values: "0;0;11;11", keyTimes: `0;${t};${t + 0.2};1` }),
 		svg("animate", { attributeName: "opacity", dur, begin, repeatCount: "indefinite", values: "0;0.9;0;0", keyTimes: `0;${t};${t + 0.2};1` }),
 	);
-	return [dot, hit];
+	return [...comet, hit];
 }
 
-/** Shows the full name of the card under the pointer (or keyboard focus) above it, kept inside the region. */
-function showTip(tip, region, g, title) {
+/**
+ * Shows the full name of the card under the pointer (or keyboard focus) above it, kept inside the region, with the
+ * watcher's reason line under it when there is one.
+ */
+function showTip(tip, region, g, title, note) {
 	if (!tip || !region) return;
-	tip.textContent = title;
+	tip.replaceChildren(document.createTextNode(title));
+	if (note) tip.append(el("span", "ws-tip-note", note));
 	tip.hidden = false;
 	const box = g.getBoundingClientRect();
 	const area = region.getBoundingClientRect();
@@ -343,15 +372,47 @@ function showTip(tip, region, g, title) {
 	tip.style.top = `${above >= 0 ? above : box.bottom - area.top + 6}px`;
 }
 
-/** A one-shot diamond that carries a work's report along [path] (traversed from its end when [reverse]) in [seconds]. */
+/** Comet tails: TAIL particles, each TAIL_LAG_S behind the one before, shrinking and fading. */
+const TAIL = 7;
+const TAIL_LAG_S = 0.028;
+
+function tailRadius(head, k) {
+	return (head * (1 - k / (TAIL + 2))).toFixed(2);
+}
+
+function tailOpacity(k) {
+	return (1 - k / (TAIL + 1)) ** 1.5;
+}
+
+/**
+ * A one-shot signal: [head] and a comet tail of [tailClass] particles carried along [path] (traversed from its end when
+ * [reverse]) in [seconds]. Every particle starts together; a tail particle waits at the start for its lag, so it trails the
+ * head by the same distance all the way. Returns the group and its start function; arrival removes it and calls [onArrive].
+ */
+function cometSignal(head, tailClass, path, reverse, seconds, onArrive) {
+	const group = svg("g", { class: "ws-comet" });
+	const moves = [];
+	for (let k = TAIL; k >= 0; k--) {
+		const lag = Math.min(0.5, (k * TAIL_LAG_S) / seconds);
+		const node = k === 0 ? head : svg("circle", { r: tailRadius(3.4, k), class: tailClass, opacity: tailOpacity(k).toFixed(2) });
+		const [from, to] = reverse ? [1, lag] : [0, 1 - lag];
+		const move = svg("animateMotion", {
+			path, dur: `${seconds}s`, begin: "indefinite", fill: "freeze", calcMode: "linear", keyPoints: `${from};${from};${to}`, keyTimes: `0;${lag.toFixed(3)};1`,
+		});
+		node.append(move);
+		group.append(node);
+		moves.push(move);
+	}
+	const headMove = moves[moves.length - 1];
+	headMove.setAttribute("keyPoints", reverse ? "1;0" : "0;1");
+	headMove.setAttribute("keyTimes", "0;1");
+	headMove.addEventListener("endEvent", () => { group.remove(); onArrive(); }, { once: true });
+	return { group, start: () => { for (const move of moves) move.beginElement(); } };
+}
+
+/** A one-shot warm comet with a diamond head that carries a work's report into Zig. */
 function reportNode(path, reverse, seconds, onArrive) {
-	const diamond = svg("path", { d: "M0 -4.5L4.5 0L0 4.5L-4.5 0Z", class: "ws-report" });
-	const move = svg("animateMotion", {
-		path, dur: `${seconds}s`, begin: "indefinite", fill: "freeze", calcMode: "linear", keyPoints: reverse ? "1;0" : "0;1", keyTimes: "0;1",
-	});
-	diamond.append(move);
-	move.addEventListener("endEvent", () => { diamond.remove(); onArrive(); }, { once: true });
-	return { diamond, move };
+	return cometSignal(svg("path", { d: "M0 -5.5L5.5 0L0 5.5L-5.5 0Z", class: "ws-report" }), "ws-report-tail", path, reverse, seconds, onArrive);
 }
 
 function hideTip(tip) {
@@ -364,7 +425,7 @@ function drawing(graph, view, layout) {
 	if (!root) {
 		root = svg("svg", { viewBox: `0 0 ${layout.width} ${layout.height}`, focusable: "false" });
 		root.append(svg("g", { class: "ws-transients", "aria-hidden": "true" }));
-		graph.replaceChildren(root);
+		graph.append(root);
 	}
 	root.setAttribute("class", `ws-svg ws-mode-${view.mode}`);
 	for (const layer of root.querySelectorAll(":scope > .ws-layer")) layer.remove();
@@ -386,12 +447,10 @@ export function signalUserMessage(parts, motion) {
 	const root = parts.graph.querySelector(":scope > svg.ws-svg");
 	const feed = root?.querySelector(".ws-feed")?.getAttribute("d");
 	if (!motion || !root || !feed) return false;
-	const chevron = svg("path", { d: "M-4.5 -3L0 2.5L4.5 -3", class: "ws-user-msg" });
-	const move = svg("animateMotion", { path: feed, dur: `${USER_MSG_S}s`, begin: "indefinite", fill: "freeze", calcMode: "linear", keyPoints: "0;1", keyTimes: "0;1" });
-	chevron.append(move);
-	move.addEventListener("endEvent", () => { chevron.remove(); flash(root.querySelector(".ws-hub"), "ws-hear"); }, { once: true });
-	root.querySelector(":scope > .ws-transients").append(chevron);
-	move.beginElement();
+	const chevron = svg("path", { d: "M-5.5 -3.6L0 3L5.5 -3.6", class: "ws-user-msg" });
+	const { group, start } = cometSignal(chevron, "ws-user-msg-tail", feed, false, USER_MSG_S, () => hubSignal(root, "ws-hear"));
+	root.querySelector(":scope > .ws-transients").append(group);
+	start();
 	return true;
 }
 
@@ -421,7 +480,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 	for (let i = 0; i < 9; i++) {
 		pubG.append(svg("circle", { cx: pub.x + 9 + (i % 3) * 5, cy: pub.y + 11 + Math.floor(i / 3) * 6, r: 1.3, class: i % 4 === 0 ? "ws-grid-on" : "ws-grid" }));
 	}
-	pubG.append(svg("text", { x: pub.x + 30, y: pub.y + 16, class: "ws-pub-name" }, "나"));
+	pubG.append(svg("text", { x: pub.x + 30, y: pub.y + 16, class: "ws-pub-name" }, fitLabel(parts.userName ?? "나", 7.6)));
 	pubG.append(svg("text", { x: pub.x + 30, y: pub.y + 28, class: "ws-pub-state" }, "사용자"));
 	nodes.append(pubG);
 
@@ -433,6 +492,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 	hubG.append(svg("text", { x: hub.x, y: hub.y + 1, class: "ws-hub-name" }, "ZIG"));
 	hubG.append(svg("text", { x: hub.x, y: hub.y + 10, class: "ws-hub-sub" }, "gateway"));
 	nodes.append(hubG);
+	hubEffects?.update({ width: layout.width, height: layout.height, hub, live: mainWorking });
 
 	const signatures = new Map();
 	const changed = [];
@@ -447,9 +507,8 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		const node = slot;
 		links.append(svg("path", { d: node.link, class: `ws-link ws-${node.state}`, style: `--hue:${node.hue}` }));
 		hubG.append(svg("circle", { cx: node.anchor.x.toFixed(1), cy: node.anchor.y.toFixed(1), r: 2.4, class: "ws-port", style: `--hue:${node.hue}` }));
-		const label = node.finished
-			? `${node.title}, ${node.stateLabel}, ${node.when}. 누르면 이 칸을 비웁니다.`
-			: `${node.title}, ${node.stateLabel}, ${node.when}`;
+		const described = `${node.title}, ${node.stateLabel}${node.note ? ` (${node.note})` : ""}, ${node.when}`;
+		const label = node.finished ? `${described}. 누르면 이 칸을 비웁니다.` : described;
 		const g = svg("g", {
 			class: `ws-node ws-${node.state}${node.finished ? " ws-dismissable" : ""}`, style: `--hue:${node.hue}`, "data-key": node.key, "data-slot": node.index,
 			tabindex: "0", role: node.finished ? "button" : "img", "aria-label": label,
@@ -460,9 +519,9 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		g.append(svg("circle", { cx: node.x + 12, cy: node.y + 57, r: 3, class: "ws-node-dot" }));
 		g.append(svg("text", { x: node.x + 20, y: node.y + 61, class: "ws-node-state" }, node.stateLabel));
 		g.append(svg("text", { x: node.x + 9, y: node.y + 80, class: "ws-node-when" }, node.finished ? `${node.when} · 눌러 비우기` : node.when));
-		g.addEventListener("pointerenter", () => showTip(tip, region, g, node.title));
+		g.addEventListener("pointerenter", () => showTip(tip, region, g, node.title, node.note));
 		g.addEventListener("pointerleave", () => hideTip(tip));
-		g.addEventListener("focus", () => showTip(tip, region, g, node.title));
+		g.addEventListener("focus", () => showTip(tip, region, g, node.title, node.note));
 		g.addEventListener("blur", () => hideTip(tip));
 		if (node.finished && onDismiss) {
 			g.addEventListener("click", () => onDismiss(node.id));
@@ -492,12 +551,13 @@ export function renderWorkStatus(parts, view, previous, motion) {
 		];
 		for (const trip of trips) {
 			if (!trip.path) continue;
-			const { diamond, move } = reportNode(trip.path, trip.reverse, REPORT_S, () => flash(root.querySelector(".ws-hub"), "ws-receive"));
-			transients.append(diamond);
-			move.beginElement();
+			const { group, start } = reportNode(trip.path, trip.reverse, REPORT_S, () => hubSignal(root, "ws-receive"));
+			transients.append(group);
+			start();
 		}
 		for (const { path, hue, g } of changed) {
 			g.classList.add("ws-pulse");
+			if (g === hubG) hubEffects?.pulse("ws-pulse");
 			if (!path) continue;
 			const packet = svg("rect", { x: -3.5, y: -2.5, width: 7, height: 5, rx: 1, class: "ws-packet", style: `--hue:${hue}` });
 			const move = svg("animateMotion", { dur: "0.9s", path, fill: "freeze", begin: "indefinite" });
@@ -515,7 +575,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 	more.textContent = view.queued > 0 ? `+${view.queued} 대기` : "";
 	more.title = view.queued > 0 ? `빈 칸을 기다리는 작업 ${view.queued}개` : "";
 	const rows = [view.publisher, ...view.slots.filter(Boolean)].filter(Boolean);
-	list.replaceChildren(...rows.map((row) => el("li", "", `${row.kindLabel} ${row.title}: ${row.stateLabel}, ${row.when}${row.owner ? ` (${row.owner})` : ""}`)));
+	list.replaceChildren(...rows.map((row) => el("li", "", `${row.kindLabel} ${row.title}: ${row.stateLabel}${row.note ? ` (${row.note})` : ""}, ${row.when}${row.owner ? ` (${row.owner})` : ""}`)));
 	if (view.queued > 0) list.append(el("li", "", `빈 칸을 기다리는 작업 ${view.queued}개`));
 	return signatures;
 }

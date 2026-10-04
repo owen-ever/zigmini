@@ -259,6 +259,60 @@ class WorkStatusScreenTest {
     }
 
     @Test
+    fun watcherCardsShowLabelsNotesAndOnlyBrokenCanBeCleared() = verifyWatcherCards("work-status-watcher-390x844")
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xxhdpi")
+    fun watcherNotesStayInsideTheNarrowScreen() = verifyWatcherCards("work-status-watcher-320x640")
+
+    @Test
+    @Config(qualifiers = "w720dp-h900dp-xxhdpi")
+    fun watcherNotesStayInsideTheUnfoldedScreen() = verifyWatcherCards("work-status-watcher-720x900")
+
+    private fun verifyWatcherCards(shot: String) {
+        val model = model()
+        val brokenNote = "상태 보고 요청에 응답이 없습니다"
+        val unresponsiveNote = "10분 넘게 활동이 없습니다"
+        val broken = item("work", "broken", "결제 웹훅 점검과 서명 검증", "broken", 12).dropLast(1) + ""","note":"$brokenNote"}"""
+        val unresponsive = item("work", "unresponsive", "백업 검증", "unresponsive", 11).dropLast(1) + ""","note":"$unresponsiveNote"}"""
+        model.handleEnvelope(snapshot(1, broken, unresponsive, item("work", "unknown", "상태 확인", "unknown", 10)))
+        val dismissed = mutableListOf<String>()
+        rule.setContent {
+            ZigTheme {
+                ZigApp(model.ui.value.copy(statusOpen = true), AppActions(dismissWorkSlot = { dismissed.add(it) }))
+            }
+        }
+        rule.onNodeWithText("고장", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("응답 없음", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithText("확인 중", useUnmergedTree = true).assertIsDisplayed()
+        val cards = rule.onAllNodesWithTag("work-status-item")
+        cards[0].assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(brokenNote)))
+        cards[1].assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf(unresponsiveNote)))
+        cards[1].performClick()
+        cards[2].performClick()
+        assertTrue(dismissed.isEmpty())
+        cards[0].performClick()
+        assertEquals(listOf("broken"), dismissed)
+        shoot(shot)
+        for ((index, note) in listOf(0 to brokenNote, 1 to unresponsiveNote)) {
+            cards[index].performTouchInput { longClick() }
+            rule.onNodeWithTag("work-status-name").assertTextContains(note)
+            rule.onNodeWithTag("work-status-note", useUnmergedTree = true).assertTextEquals(note).assertIsDisplayed()
+            val bubble = rule.onNodeWithTag("work-status-name").getBoundsInRoot()
+            val noteBounds = rule.onNodeWithTag("work-status-note", useUnmergedTree = true).getBoundsInRoot()
+            val drawing = rule.onNodeWithTag("work-status-diagram").getBoundsInRoot()
+            assertTrue("name and note stay inside drawing", bubble.left >= drawing.left && bubble.right <= drawing.right &&
+                bubble.top >= drawing.top && bubble.bottom <= drawing.bottom)
+            assertTrue("note stays inside name view", noteBounds.left >= bubble.left && noteBounds.right <= bubble.right &&
+                noteBounds.top >= bubble.top && noteBounds.bottom <= bubble.bottom)
+            shoot("$shot-note-$index")
+        }
+        cards[2].performTouchInput { longClick() }
+        rule.onNodeWithTag("work-status-note", useUnmergedTree = true).assertDoesNotExist()
+        rule.onNodeWithTag("work-status-name").assertTextEquals("상태 확인")
+    }
+
+    @Test
     fun shotsUseOnlyRunningLinksAndEndAtTheInnerCardEdge() {
         val work = WorkStatusItem(WorkItemKind.Work, "one", "main", "작업", WorkItemState.Running, ago(1))
         val geo = geometry(366f, listOf(work, null, work.copy(id = "done", state = WorkItemState.Completed), work.copy(id = "two"), work.copy(id = "three"), null))

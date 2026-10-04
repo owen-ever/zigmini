@@ -43,6 +43,10 @@ export interface WorkRouterOptions {
 	onUiEvent?(owner: WorkSessionOwner, event: OmoEvent): void;
 	onDecisionsChanged?(): void;
 	onSettled?(owner: WorkSessionOwner): void;
+	/** Every event of a currently bound work session, for the work watcher's live signals. */
+	onWorkEvent?(workId: string, event: OmoEvent): void;
+	/** A reconciliation read the work session's native isStreaming. */
+	onRuntime?(workId: string, streaming: boolean): void;
 	/** The Hub's incremental main ledger. Without it, a main report is checked against one whole-session read. */
 	mainLedger?(conv: string, sessionId: string): Promise<LedgerState | null>;
 	/** Production uses the locked 30s bound. Tests may exercise the timeout at a shorter bound. */
@@ -302,6 +306,23 @@ export class WorkRouter {
 		return { work: this.work(work.id), command };
 	}
 
+	/**
+	 * The work watcher's status request: one instruct command through the normal command path. The deterministic key
+	 * makes a repeat return the same command. Skipped while OMO is away or a command is still unsettled.
+	 */
+	requestStatus(workId: string, requestKey: string, instructions: string): WorkCommand | null {
+		if (!this.ready) return null;
+		const work = this.work(workId);
+		if (["completed", "failed", "cancelled"].includes(work.status)) return null;
+		if (this.store.listWorkCommands(workId).some((c) => ["pending", "sending", "unknown"].includes(c.delivery))) return null;
+		const command = this.store.addWorkCommand(workId, {
+			kind: "instruct", requestKey, sourceSessionPath: work.sessionPath, payload: { instructions, watcher: "status_request" },
+		});
+		if (command.delivery === "pending") this.schedule(workId);
+		this.notify(workId);
+		return command;
+	}
+
 	private applySupersede(command: WorkCommand): void {
 		if (!record(command.payload) || typeof command.payload.supersedes_command_id !== "string") return;
 		const old = this.store.getWorkCommand(command.payload.supersedes_command_id);
@@ -524,6 +545,7 @@ export class WorkRouter {
 			this.omo.command<State>("get_state", { sessionId: binding.sessionId }),
 		]);
 		if (!entries || !this.current(workId, binding)) return;
+		if (typeof state.isStreaming === "boolean") this.options.onRuntime?.(workId, state.isStreaming);
 		for (const entry of entries) {
 			if (entry.type === "custom" && (entry.customType === "zgw.native_permission_asked" || entry.customType === "zgw.native_permission_replied")) {
 				this.store.recordNativePermissionEvidence(binding.owner,
@@ -578,6 +600,7 @@ export class WorkRouter {
 		}
 		const [workId, binding] = found;
 		if (!this.current(workId, binding)) return false;
+		this.options.onWorkEvent?.(workId, event);
 		if (ui) this.options.onUiEvent?.(binding.owner, event);
 		if (event.type === "agent_start") {
 			this.store.observeWork(workId, "running", "agent_start");
