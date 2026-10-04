@@ -133,6 +133,8 @@ export async function startInboxServer(options: {
 	gatewayLog?: { write(text: string): void; end(): void };
 	/** Test-owned resources or historical DB fixtures, before the gateway opens them. */
 	prepare?: (harness: Harness, dataDir: string) => void | Promise<void>;
+	/** Extra gateway environment, e.g. short ZGW_WATCH_* thresholds. */
+	env?: Readonly<Record<string, string>>;
 } = {}): Promise<InboxServer> {
 	const root = realpathSync(mkdtempSync(join(tmpdir(), "zgw-inbox-server-")));
 	const dataDir = join(root, "data");
@@ -310,6 +312,7 @@ export async function startInboxServer(options: {
 					ZGW_TRANSCRIPT_DIR: join(root, "transcripts"), ZGW_MEDIA_DIR: join(root, "media"),
 					ZGW_MEDIA_HOST_DIR: "", ZGW_STT_TOKEN_FILE: "", ZGW_TTS_TOKEN_FILE: "",
 					ZGW_NOTION_TOKEN_FILE: join(root, "no-notion-token"), ZGW_SCHEDULE_FILE: join(root, "schedule.json"),
+					...options.env,
 				},
 			});
 			const monitor = waitForLine(gateway, /zigmini-gateway listening/, "inbox gateway", 30_000,

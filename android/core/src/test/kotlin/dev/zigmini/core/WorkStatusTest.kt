@@ -103,6 +103,46 @@ class WorkStatusTest {
     }
 
     @Test
+    fun watcherStatesAndNotesReachItemsAndSlotsInSnapshotsAndUpdates() {
+        for ((raw, expected) in listOf("unresponsive" to WorkItemState.Unresponsive, "broken" to WorkItemState.Broken)) {
+            val note = "상태 보고 요청에 응답이 없습니다"
+            val work = running.replace("\"running\"", "\"$raw\"").dropLast(1) + ""","note":"$note"}"""
+            val data = """{"rev":1,"items":[$work],"slots":[null,$work]}"""
+            val statuses = listOf(
+                env("state.snapshot", """{"workStatus":$data}""").snapshotWorkStatus()!!,
+                env("work.status", data).workStatusUpdate()!!,
+            )
+            for (status in statuses) {
+                assertEquals(expected, status.items.single().state)
+                assertEquals(note, status.items.single().note)
+                assertEquals(status.items.single(), status.slots[1])
+                assertNull(status.slots[0])
+            }
+            val session = idleMain.replace("\"idle\"", "\"$raw\"")
+            assertEquals(emptyList(), env("work.status", """{"rev":1,"items":[$session]}""").workStatusUpdate()!!.items)
+        }
+    }
+
+    @Test
+    fun notesAcceptOnlyStringsOnWorksAndUnknownStateHandlingIsUnchanged() {
+        for ((raw, expected) in listOf("\"10분 넘게 활동이 없습니다\"" to "10분 넘게 활동이 없습니다", "\"\"" to "", "7" to null, "true" to null, "null" to null, "{}" to null, "[]" to null)) {
+            val work = running.dropLast(1) + ""","note":$raw}"""
+            val session = idleMain.dropLast(1) + ""","note":$raw}"""
+            val status = env("work.status", """{"rev":1,"items":[$work,$session],"slots":[$work]}""").workStatusUpdate()!!
+            assertEquals(expected, status.items.first().note)
+            assertEquals(expected, status.slots.first()?.note)
+            assertNull(status.items.last().note)
+        }
+        assertNull(env("work.status", """{"rev":1,"items":[$running]}""").workStatusUpdate()!!.items.single().note)
+        val unknown = running.replace("\"running\"", "\"unknown\"")
+        val future = running.replace("\"running\"", "\"future_state\"")
+        val status = env("work.status", """{"rev":1,"items":[$unknown,$future],"slots":[$unknown,$future]}""").workStatusUpdate()!!
+        assertEquals(listOf(WorkItemState.Unknown), status.items.map { it.state })
+        assertEquals(WorkItemState.Unknown, status.slots[0]?.state)
+        assertNull(status.slots[1])
+    }
+
+    @Test
     fun timesReadAsRelativeKorean() {
         val now = Instant.parse("2026-10-03T12:00:00Z").toEpochMilli()
         assertEquals("방금", relativeTime("2026-10-03T11:59:30Z", now))

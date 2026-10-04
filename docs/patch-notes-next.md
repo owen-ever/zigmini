@@ -1,0 +1,212 @@
+# 패치 예정 노트
+
+다음 패치에서 고칠 버그와 알려진 한계를 릴리스 노트 형식으로 적습니다.
+
+- 기준: `v0.7.0-beta.7`(dev→main PR #2). 작성일 2026-10-04. 0.7.0-beta.7 배포 때 항목 2를 CHANGELOG로 옮기고 항목 1·8의 상태를 갱신했습니다.
+- 이 문서는 "무엇을 언제 고칠지"를 적습니다. 원인 조사의 긴 기록은 [`docs/open-issues.md`](open-issues.md)에 둡니다.
+- 출하된 변경은 [`CHANGELOG.md`](../CHANGELOG.md)에 적습니다. 항목을 고쳐 출하하면 이 문서에서 지우고 CHANGELOG의 해당 버전 절에 적습니다.
+- 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
+- 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
+
+## 다음 패치 예정 (0.7.0-beta.7 이후)
+
+| 번호 | 제목 | 상태 | 예정 버전 | 담당 |
+| --- | --- | --- | --- | --- |
+| 1 | GitHub CI contract 작업 간헐 실패 (고정 실패는 beta.7에서 해결) | 미착수(간헐 실패) | 미정 | 미배정 |
+| 3 | main 질문의 recheck 요청을 대체 처리할 수 없음 | 미착수 | 미정 | 미배정 |
+| 4 | 확인함 삭제 때 `decision_cancel_not_sent` 오류 기록 | 미착수 | 미정 | 미배정 |
+| 5 | 작업 세션의 `zgw_work_report kind=question`이 403으로 거절됨 | 미착수 | 미정 | 미배정 |
+| 6 | Android 좁은 화면에서 한국어가 글자 단위로 줄바꿈 | 미착수 | 미정 | 미배정 |
+| 7 | 웹 390px 폭에서 '중단' 버튼이 입력창 안내 문구를 좁힘 | 미착수 | 미정 | 미배정 |
+| 8 | 작업 감시자의 알려진 한계와 이전 앱 호환 | 앱 호환은 beta.7 APK 배포(폰 설치 대기), 한계 2건 미착수 | 한계는 미정 | 한계는 미배정 |
+| 9 | `zgw.set_model`이 미뤄진 모델 전환을 성공으로 알림 | 미착수 | 미정 | 미배정 |
+| 10 | OpenAI 원격 압축 뒤 Claude로 바꾸면 맥락을 잃음 | 미착수(우회 절차만 있음) | 미정 | 미배정 |
+| 11 | Opus main 압축 대책의 운영 검증 미완 | 일부 해결, 검증 대기 | 미정 | 미배정 |
+
+### 1. GitHub CI contract 작업 실패
+
+- **증상:** `main`에 push하면 GitHub CI의 `contract` 작업이 실패합니다. `unit` 작업은 통과합니다. 2026-10-02 16:25Z(`ad1dde6`)부터 `main`의 CI가 계속 실패합니다. 마지막 성공은 2026-10-01 17:39Z(`cfc0574`)입니다.
+- **실패 테스트(beta.6 `cc53d5a`, run 37159354056, 62 통과·6 실패):**
+  1. `senpi RPC: ask_user_question ... a question asked in a turn started by a gone connection is replayed to a new one` — 30초 안에 `permission` 이벤트가 오지 않음.
+  2. `work routing ... worker question stays pending while main continues` — 30초 안에 `question tool permission` 이벤트가 오지 않음.
+  3. `slash pin updates shared selection without changing credentials or session configuration`
+  4. `account commands refresh external shared-auth changes in retained sessions`
+  5. `gateway Hub dispatches account switching to native without invoking the model`
+  6. `real gateway: authenticated races, legacy completeness, recheck, receipt bound, expiry/restart and revocation`
+- **원인:** 추정. CI가 설치하는 OMO와 운영 OMO(`5.1.10-zgw`, 저장소 패치 적용판)가 다를 가능성이 있습니다. CI 로그의 확장 경로는 패치하지 않은 전역 설치(`/opt/hostedtoolcache/.../omo-ai`)입니다. 작업 d43fa508의 커밋 제목도 "test the patched gateway OMO"입니다.
+- **영향 범위:** 운영 동작에는 영향이 없습니다(같은 코드의 `./deploy.sh` 단위 테스트 554 통과). 새 규칙에서는 `main` 변경이 CI 통과 PR로만 들어가므로, 이 실패가 고쳐질 때까지 다음 운영 배포가 막힙니다.
+- **근거:** run 37159193975(main `78314d6`, contract 실패), run 37159354056(main `cc53d5a`), run 37159354346(태그 `v0.7.0-beta.6`). 작업 d43fa508의 브랜치 `ci/pr-merge-flow-d43fa508`(`e90316c`)의 run 37159959308도 2026-10-03 22:53Z에 실패했습니다.
+- **간헐 실패(2026-10-04 추가, 작업 b162e80c):** dev push run 37165670284(`6e0fced`, 웹 변경과 `/api/profile` 추가)에서 contract 1건이 실패했습니다. 테스트는 `ordinary gateway restart preserves retained work and conversation controls while fresh and explicit choices use defaults`입니다. 오류는 `inbox_rpc_event_timeout:onboarding turn settles; saw=queued,queued,queued,loaded_surfaces_changed`입니다. 같은 트리의 로컬 `bun run test:all`(contract 68 통과)과, 이 커밋을 포함한 뒤 dev run(`1156efe` 37166721555, `1209e84` 37167470057)은 통과했습니다. 원인: 추정. CI에서 온보딩 턴 완료 이벤트를 기다리는 시간이 부족한 타이밍 문제로 보입니다.
+- **beta.7 결과:** 고정 실패 6건의 원인(CI가 패치하지 않은 OMO를 씀)은 작업 d43fa508이 고쳤습니다. CI가 `<버전>-zgw`를 만들어 테스트합니다. 이 수정은 0.7.0-beta.7로 배포됐고, PR #2의 CI(unit·contract·android)가 통과했습니다. 간헐 실패(위 run 37165670284)의 원인은 아직 확인하지 않았습니다.
+- **담당:** 미배정(간헐 실패). **예정:** 미정. **상태:** 미착수(간헐 실패만 남음).
+
+### 3. main 질문의 recheck 요청을 대체 처리할 수 없음
+
+- **증상:** main이 낸 질문에 recheck 요청이 오면, 그 결정을 대체하는 보고를 할 수 없습니다. 옛 결정(예: `8462912a`)이 `live`/`submitted` 상태로 확인함에 남습니다. 사용자가 직접 삭제해야 합니다.
+- **원인:** 일부 확인됨. 브리지 확장 `host/omo-bridge/task-control.ts:50`(`mainDecisionEntry`)은 main 결정 보고에 `details.replaces_decision_id`와 `details.submission_id`를 요구합니다. 둘 중 하나가 없으면 `main_question_command_required`로 거절합니다. 이 두 값이 recheck 경로에서 왜 없는지는 추정 단계입니다.
+- **영향 범위:** main이 낸 질문의 확인함 항목. 남은 항목은 삭제(확인함 → 삭제)로만 닫힙니다.
+- **근거:** `host/omo-bridge/task-control.ts:49-50`. 결정 ID `8462912a`는 저장소 증거에서 다시 찾지 못했습니다(미확인, main 보고).
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+
+### 4. 확인함 삭제 때 `decision_cancel_not_sent` 오류 기록
+
+- **증상:** 확인함에서 main의 실시간 질문을 삭제하면 목록에서는 정상으로 닫힙니다. 그런데 대기 요청이 이미 사라졌으면 게이트웨이 로그에 `error: decision_cancel_not_sent:<id>`가 남습니다.
+- **원인:** 확인됨. `src/decisions.ts:229`는 `answerRoute`가 `live_response`인 결정을 삭제할 때 실시간 취소(`sendLive`)를 보냅니다. 보낼 대기 요청이 없으면 `false`가 돌아오고, 이 경우를 오류로 기록합니다. 대기 요청이 이미 없는 것은 정상 상태일 수 있습니다.
+- **영향 범위:** 로그만. 결정은 `closed`(`user_cancelled`)로 바르게 닫힙니다. 오류 기록이 실제 장애 신호를 가립니다.
+- **근거:** 2026-10-04 07:33~07:34 KST에 3회(결정 `971aeb8e`, `4b60b274`, `f116f497`), 배포 작업 837b46be 보고. 현재 게이트웨이 컨테이너는 그 뒤 다시 시작돼 그때의 로그가 남아 있지 않습니다. beta.6 CHANGELOG의 "Known issues"에도 적혀 있습니다.
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+
+### 5. 작업 세션의 `zgw_work_report kind=question`이 403으로 거절됨
+
+- **증상:** 작업 세션이 `zgw_work_report`에 `kind=question`을 보내면 403 `source_role_forbidden`을 받습니다. 작업은 `ask_user_question`으로 우회했고, 그 질문은 확인함 결정이 됐습니다.
+- **원인:** 미확인. `src/work.ts:160`은 호출 세션이 main 대화도 아니고, 바인딩된 작업 세션(`work.sessionPath`와 `sessionId`가 같음)도 아니면 이 오류를 냅니다. 의도된 제한인지, 작업 세션 바인딩이 어긋난 버그인지 확인해야 합니다.
+- **영향 범위:** 작업이 보고 도구로 질문을 올리는 경로. 다른 보고 종류는 같은 작업에서 통과했는지 확인하지 않았습니다.
+- **근거:** `src/work.ts:150-160`. 배포 작업 9368a061과 837b46be 보고.
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+
+### 6. Android 좁은 화면에서 한국어가 글자 단위로 줄바꿈
+
+- **증상:** 좁은 화면의 Android 앱에서 한국어 문장이 단어 중간에서 줄바꿈됩니다(예: '바꿀까/요?', '드/릴게요'). 결정 카드와 일반 채팅 모두에서 생깁니다.
+- **원인:** 추정. `Screens.kt`의 텍스트 줄바꿈 정책이 한국어 어절 단위를 지키지 않습니다.
+- **영향 범위:** Android 앱의 결정 카드와 채팅 말풍선(가독성). 웹은 해당하지 않습니다(미확인).
+- **근거:** 작업 계획 항목 41 "Fix Korean wrapping in Android decision content"(`.omo/plans/app-busy-animation-dual-confirmation-20261002.md:514`, 저장소에 커밋하지 않은 로컬 계획 파일), 작업 c2e337ce 보고.
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+
+### 7. 웹 390px 폭에서 '중단' 버튼이 입력창 안내 문구를 좁힘
+
+- **증상:** 웹을 390px 폭으로 볼 때 '중단' 버튼이 보이면 입력창의 안내 문구 영역이 좁아집니다.
+- **원인:** 추정. 기존 입력 줄 레이아웃이 버튼 너비를 입력창에서 뺍니다.
+- **영향 범위:** 휴대폰 폭의 웹 화면. 기능에는 영향이 없습니다.
+- **근거:** 작업 c2e337ce 보고. 화면 증거는 이 문서 작성 중에 다시 확인하지 못했습니다(미확인).
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+
+### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
+
+- **증상과 원인(확인됨, 설계 문서에 적힘):**
+  1. 게이트웨이가 다시 연결된 직후에는 다음 변경 이벤트가 올 때까지 하위 작업 수를 모릅니다. senpi-task에 목록 조회 RPC가 없기 때문입니다.
+  2. 터미널 세션·터미널 모니터·DAG 실행을 기다리며 턴을 끝낸 작업은 명령마다 상태 보고 요청을 한 번 받을 수 있습니다. 이 대기원은 OMO 내부 버스의 `wake_source_state`로만 알려지고 RPC로 나오지 않습니다.
+  3. 이전 앱은 새 상태(응답 없음·고장) 항목을 목록에서 뺍니다.
+- **영향 범위:** 1·2는 작업 상태 표시와 작업 세션의 불필요한 요청 1회. 3은 앱을 업데이트하지 않은 휴대폰.
+- **해결 방향:** 3은 beta.7 배포 때 앱을 함께 업데이트합니다. 2는 브리지 확장(`host/omo-bridge/task-control.ts`)이 `wake_source_state`를 RPC 이벤트로 다시 보내야 합니다.
+- **해결 방안(조사 반영):** 1·2의 해결 방안은 아래 '개선 예정'의 [14번 항목](#14-작업-감시자-개선-대기-원인하위-작업-수-복구상태-표시-보강-herdrdag-조사-반영)에 적습니다. 조사 결과 2의 설명을 일부 바로잡습니다. 터미널 감시(`terminal_monitor_state`)와 분리 실행 eval(`wake_source_state`)은 이미 RPC로 옵니다. 내부에서만 보이는 것은 백그라운드 작업·팀원·백그라운드 bash 세션의 대기 수입니다(`.omo/ulw-research/20261004-082452/report.md` 4절).
+- **근거:** `docs/work-watcher-design.md` "하위 작업 상태의 출처와 한계", `CHANGELOG.md` Unreleased("Older apps drop items in the two new states"), 작업 18d65122 보고.
+- **담당:** 한계 1·2는 미배정. **예정:** 1·2는 미정. **상태:** 3은 0.7.0-beta.7 APK(versionCode 9)를 Pre-release에 첨부함(폰 설치 대기), 1·2는 미착수.
+
+### 9. `zgw.set_model`이 미뤄진 모델 전환을 성공으로 알림
+
+- **증상:** 컨텍스트가 큰 상태에서 더 작은 모델로 바꾸면 `PUT /api/model`은 성공을 돌려줍니다. 그러나 모델은 바뀌지 않습니다.
+- **원인:** 확인됨. senpi는 이 전환을 "압축 후 적용"으로 미룹니다. `host/omo-bridge/model-control.ts`의 `zgw.set_model`은 이 경우에도 성공을 돌려줍니다.
+- **영향 범위:** 모델 선택 화면과 API. 바꾼 뒤 `GET /api/model`로 실제 모델을 확인해야 합니다.
+- **근거:** `docs/open-issues.md` "함께 확인된 문제".
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+
+### 10. OpenAI 원격 압축 뒤 Claude로 바꾸면 맥락을 잃음
+
+- **증상:** `chatgpt-subscription` 모델 세션을 압축한 뒤 Claude 모델로 바꾸면, Claude는 한 줄 요약과 압축 뒤 기록만 봅니다.
+- **원인:** 확인됨. OpenAI 원격 압축 결과는 같은 제공자·API의 모델만 읽는 암호화 항목입니다. 다른 제공자용 변환이 없습니다.
+- **영향 범위:** main 모델을 GPT에서 Claude로 바꾸는 운영 절차. 우회 절차가 있습니다.
+- **근거:** `docs/open-issues.md` "OpenAI 원격 압축 뒤 Claude 모델로 바꾸면 맥락을 잃음"(2026-10-04 main 압축).
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수(우회 절차만 있음).
+
+### 11. Opus main 압축 대책의 운영 검증 미완
+
+- **증상:** 이전에는 OMO 재시작 뒤 Opus main이 `Prompt is too long`으로 멈췄습니다(2026-09-27, 2026-10-03).
+- **원인:** 확인됨. `docs/open-issues.md` "Opus(Claude Agent SDK) 모델을 쓸 때 main 세션 압축"에 적혀 있습니다.
+- **현재:** OMO `5.1.10-zgw`와 `compaction.model = chatgpt-subscription/gpt-6-luna`를 2026-10-04에 적용했습니다. 같은 문서의 "검증 기준" 1~3을 운영 Claude 세션에서 아직 관찰하지 않았습니다.
+- **담당:** 미배정. **예정:** 미정. **상태:** 일부 해결, 검증 대기.
+
+## 개선 예정
+
+버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
+
+| 번호 | 제목 | 상태 | 예정 버전 | 담당 |
+| --- | --- | --- | --- | --- |
+| 12 | 웹 우상단 '확인함'·'이벤트' 버튼의 활성/비활성 상태를 색으로 표시 | 미착수 | 미정 | 미배정 |
+| 13 | 채팅 텍스트를 드래그해 선택하면 자동 복사 (웹·앱) | 미착수 | 미정 | 미배정 |
+| 14 | 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영) | 미착수(사용자가 구현 보류) | 미정 | 미배정 |
+
+### 12. 웹 우상단 '확인함'·'이벤트' 버튼의 활성/비활성 상태를 색으로 표시
+
+- **현재:** 웹 헤더 우상단의 확인함 버튼과 이벤트 버튼은 패널이 열려 있는지(활성) 닫혀 있는지(비활성)를 색으로 구분하지 않습니다. 두 버튼은 열림과 닫힘에서 같은 기본색(`.text-btn`)으로 보입니다.
+- **확인한 구현(dev `c747c18`):**
+  - 확인함 버튼: `web/index.html:53`(`#toggle-inbox`, `.text-btn.inbox-toggle`). `web/app.js:2674`와 `web/app.js:2684`가 패널을 열고 닫을 때 `aria-expanded`를 `true`/`false`로 바꿉니다. 그러나 `web/style.css`에는 이 상태에 따른 색 규칙이 없습니다(`style.css:68` 기본색, `style.css:226` 배치만).
+  - 이벤트 버튼: `web/index.html:59`(`#toggle-dev`). `web/app.js:1697`은 `.app`의 `dev-hidden` 클래스만 바꿉니다. 첫 화면은 닫힘입니다(`web/index.html:10`의 `app dev-hidden`). 버튼에는 `aria-pressed`나 `aria-expanded`가 없고, 색 규칙도 없습니다. 640px 이하 폭에서는 버튼이 숨겨집니다(`style.css:214`).
+  - 참고: 같은 헤더의 박수 감지·호출어·음성 답변 버튼은 켜짐을 `.text-btn.on`(초록 `#248046`, `style.css:72`)과 `aria-pressed`로 표시합니다.
+- **개선 내용:**
+  1. 패널이 열린 버튼은 강조색(디자인 토큰 `--accent`, `style.css:9`, `web/DESIGN.md`)으로 보입니다. 닫힌 버튼은 지금의 기본색으로 보입니다.
+  2. 확인함 버튼의 색은 이미 있는 `aria-expanded` 상태를 따릅니다.
+  3. 이벤트 버튼에 키보드·스크린리더용 상태(`aria-expanded`와 `aria-controls`, 또는 `aria-pressed`)를 넣고, 열고 닫을 때 함께 바꿉니다. 색도 이 상태를 따릅니다.
+- **영향 범위:** 웹 화면(`web/index.html`, `web/app.js`, `web/style.css`)만. 서버·API·앱 변경은 없습니다.
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+
+### 13. 채팅 텍스트를 드래그해 선택하면 자동 복사 (웹·앱)
+
+- **요청:** "채팅창의 텍스트 드래그해서 선택하면 자동으로 복사되는 기능, 앱도 웹처럼 텍스트 드래그해서 선택하면 자동 복사되게 하는 기능 추가"(사용자).
+- **현재 동작(dev `5d83585`, 코드로 확인, 화면으로는 확인하지 않음):**
+  - 웹: 채팅 메시지는 일반 DOM 텍스트입니다. 메시지 행은 `web/app.js:301`(`messageRow`)이 만들고, 본문은 `web/app.js:348`(`.msg-text`)과 `renderMarkdown`(`web/app.js:337`)이 넣습니다. `web/style.css`에는 `user-select` 규칙이 없으므로 브라우저 기본 드래그 선택은 됩니다. 그러나 웹 코드에는 자동 복사가 없습니다. 클립보드 쓰기(`navigator.clipboard`), 선택 이벤트(`selectionchange`, `mouseup`), 복사 버튼이 모두 없습니다. 클립보드 코드는 붙여넣기용(`web/app.js:1478`, `web/memo.js:169`)뿐입니다. 지금은 사용자가 선택 뒤 직접 복사(Ctrl/Cmd+C)해야 합니다. 웹에서 자동 복사처럼 보인 경험이 있다면 운영체제나 브라우저 확장의 동작일 수 있습니다(미확인).
+  - 앱(Android): 메시지는 `LazyColumn`(`Screens.kt:808`) 안의 `MessageRow`(`Screens.kt:869`)가 보여 줍니다. 사용자 메시지 본문은 `Text`(`Screens.kt:813`), 봇 답변은 `AnswerText`와 `Text(markdownLite(...))`(`Screens.kt:816-817`)입니다. 앱 코드에는 `SelectionContainer`가 없습니다. Compose의 `Text`는 `SelectionContainer` 밖에서 선택되지 않으므로, 지금 앱에서는 채팅 텍스트를 선택하거나 복사할 수 없습니다. 클립보드 코드(`ClipboardManager`, `LocalClipboardManager`)와 복사 버튼도 없습니다.
+- **개선 내용:**
+  - 웹:
+    1. 채팅 메시지 텍스트를 마우스로 드래그해 선택을 끝내면, 선택한 텍스트를 클립보드에 자동으로 복사합니다.
+    2. 복사하면 짧은 표시(토스트 등)를 보입니다.
+    3. 입력창 안의 선택은 자동 복사하지 않습니다.
+  - 앱(Android):
+    1. 채팅 메시지 텍스트를 길게 눌러 드래그로 선택할 수 있게 합니다(예: 메시지 본문을 `SelectionContainer`로 감쌀).
+    2. 선택을 끝내면 선택한 텍스트를 자동으로 복사하고 짧은 표시를 보입니다.
+- **영향 범위:** 웹 화면(`web/app.js`, `web/style.css`)과 Android 앱(`android/.../ui/Screens.kt`). 서버·API 변경은 없습니다. 앱은 새 APK 설치가 필요합니다.
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+
+### 14. 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영)
+
+- **배경:** 8번 항목의 감시자 한계 1·2를 푸는 방안입니다. 조사는 omo-herdr-dag 확장을 그대로 설치해도 두 한계가 풀리지 않는다고 결론 내렸습니다. 이 확장은 Herdr 환경 변수가 있는 세션에서만 켜지고, 게이트웨이의 RPC 작업 세션에는 그 환경 변수가 없습니다. 권장안은 범위를 좁힌 '아이디어 차용'(가)입니다. 감시자는 OMO가 이미 RPC로 보내는 데이터를 읽습니다(report.md 1절).
+- **개선 내용:**
+  1. **재연결 직후 하위 작업 수 복구**
+     - 지금 감시자는 재연결 때 하위 작업 관측값을 비웁니다. 판정 함수는 모르는 수를 계산상 0으로 다룹니다(state-checkpoints.md 7절).
+     - 수를 모르는 동안에는 '하위 작업 수 미확인'으로 두고, 0으로 판정하지 않습니다.
+     - 호스트 브리지가 `.omo/senpi-task/tasks/*.json`을 부모 세션 ID로 걸러 pending·running 기록 수를 게이트웨이에 줍니다. 게이트웨이 컨테이너는 이 파일을 읽지 못합니다. 이 수는 실시간 수가 아니라 '저장 기록 기준 수'이므로 기록 시각과 함께 표시합니다.
+     - DAG에 연결된 작업은 OMO의 `omo.dag.list`·`omo.dag.snapshot` 요청으로 복구합니다. 목록은 기본 100개, 최대 256개이고, 스냅샷 요청에는 run ID가 필요합니다.
+     - senpi-task의 `activeCount`(대기 원인 수)로 하위 작업 수를 대신하지 않습니다. 이 값은 백그라운드 작업과 팀원만 세고, 감시자는 pending·running인 모든 작업을 셉니다.
+     - 근거: report.md 1절 권장안 2~4, 3절 매핑표, 4절 한계 1.
+  2. **대기 원인 읽기**
+     - 이미 RPC로 오는 채널을 감시자가 읽게 합니다: 터미널 감시(`terminal_monitor_state`, 일시정지된 감시도 수에 들어감), 분리 실행 eval(`wake_source_state`), DAG(`omo.dag.updated`).
+     - DAG는 끝나지 않은 run으로 대기를 판단할 수 있습니다. 단, 멈춘(paused) run은 스스로 깨어나지 않을 수 있습니다.
+     - 백그라운드 작업·팀원·백그라운드 bash 세션의 대기 수는 OMO 내부에서만 보입니다. 브리지가 다시 보내야 합니다.
+     - 하위 작업 수와 대기 원인 수는 따로 셉니다. 같은 작업을 두 채널에서 이중으로 세지 않습니다.
+     - 근거: report.md 1절 권장안 1·2, 4절 한계 2의 표.
+  3. **상태 표시 보강(표시만 바꿈, 고장 판정은 바꾸지 않음)**
+     - 실패 원인 코드를 표시합니다. 코드는 task_error, task_interrupted, task_lost, task_cancelled, depth_denied, plan_unresolved, start_failed, residency_denied, resume_task_missing, resume_task_orphaned입니다. 작업·노드 실패, 저장된 작업 실패, 감시자의 고장을 나눠 보입니다.
+     - 예약됨(scheduled)과 실행 중(running)을 구분합니다. 명령을 보낸 것만으로는 예약 신호가 아닙니다.
+     - 활동 단계(첫 토큰 대기, 텍스트·생각, 도구 인자, 도구 실행, 재시도)와 정지 의심 경고를 덧붙입니다. 참고 기준은 omo-herdr-dag의 토큰 무응답 30초, 첫 토큰 대기 90초입니다. 도구 실행·재시도 단계에는 시간만으로 경고하지 않습니다.
+     - 건너뛴 하위 단계(skipped)와 그 이유를 표시합니다.
+     - 웹·앱 표시는 기존 카드 설명(`note`) 칸으로 요약을 보내는 방식부터 씁니다. 새 `waitingFor` 값, APK 배포, 전체 DAG 화면은 필수 조건이 아닙니다.
+     - 근거: state-checkpoints.md 2절(실패 원인 코드), 6절(정지 의심·활동 단계), 7절(빌려 쓸 판정 근거), report.md 1절.
+  4. **빌리지 않을 것**
+     - 진행 중이 아닌 run을 모두 '완료 그룹'으로 묶는 규칙. running 노드가 없는 pending·paused·failed·cancelled run도 완료처럼 보입니다.
+     - skipped를 대기(waiting)로 세는 요약 집계 규칙.
+     - 연결 표시(`connected`)를 건강 상태로 쓰기. 이 표시는 소켓이나 모델 상태를 검사하지 않습니다.
+     - 정지 의심을 실패로 바꾸기.
+     - omo-herdr-dag의 `TaskData`를 권위 있는 하위 작업 목록으로 쓰기. 이 코드는 빈 스냅샷을 받아도 실행 중 작업을 지우지 않습니다(실행 반례 P1).
+     - 근거: state-checkpoints.md 6절·7절, report.md 1절 권장안 5, 3절.
+  5. **참고 사실(OMO 5.1.10 DAG 엔진)**
+     - 노드 상태는 8종입니다: pending, blocked, scheduled, running, completed, failed, cancelled, skipped. paused는 노드 상태가 아니라 run 상태입니다.
+     - 노드 상태의 판정 근거는 의존 노드의 결과와 하위 작업(task)의 결과뿐입니다.
+     - 시간 제한으로 노드 상태를 바꾸는 규칙은 없습니다.
+     - 근거: state-checkpoints.md 1절, 2절.
+  6. **비용과 위험**
+     - 핵심 작업량은 5~8.5일, 전체는 7~12.5일입니다. 항목별 값은 추정(ASSUMED)이고 측정값이 없습니다. 반론 검토는 활용안 사이의 작업량 순위가 근거 없다고 판정했습니다.
+     - 브리지 확장(`host/omo-bridge/task-control.ts`)을 바꾸면 `restart.sh`로 브리지를 다시 시작해야 합니다. 이때 진행 중인 턴과 브리지 소유 OMO가 중단됩니다.
+     - 새 `zgw.*` 계약이 생기고, OMO 업그레이드 때 이벤트 형태가 바뀔 위험이 있습니다.
+     - 근거: report.md 5절.
+- **확인하지 못한 것(report.md 7절):** 재연결 직후 각 채널의 초기 상태 복구를 실행하지 않았습니다. 작업 세션에서 `omo.dag.list`를 실제로 호출하지 않았고 코드만 읽었습니다. `activeCount`와 감시자의 pending·running 수가 같은지 확인하지 않았습니다.
+- **사용자 결정이 필요한 것(report.md 7절):** 목표 순서, 브리지 재시작 시점, 수를 모를 때 상태 요청을 보류할지, 새 `waitingFor` 값과 APK 배포를 같은 묶음에 넣을지.
+- **근거 문서:** `.omo/ulw-research/20261004-082452/report.md`(omo-herdr-dag 상태 추적 활용 조사, 1·3·4·5·7절), `.omo/ulw-research/20261004-082452/state-checkpoints.md`(OMO DAG 상태 판정 근거, 1·2·6·7절). 두 문서는 저장소에 커밋하지 않은 로컬 조사 파일입니다(main 체크아웃 `~/Developer/zigmini-gateway`).
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수(사용자가 구현을 보류함).
+
+## 운영 메모 (제품 버그 아님)
+
+### 맥 adb 서버(포트 5037)로 무선 페어링·연결이 실패함
+
+- **증상:** 맥에서 2026-09-26부터 떠 있는 adb 서버(포트 5037)는 휴대폰 무선 페어링·연결에서 `No route to host` 또는 `protocol fault`로 실패합니다. 작업 셸에서 띄운 별도 서버(`adb -P 5038`)는 성공합니다.
+- **원인:** 추정. macOS 로컬 네트워크 권한(미확인).
+- **현재 우회:** `android/README.md`의 별도 포트 adb 서버 절차(`adb -P 5038`)를 씁니다. 쓴 5038 서버는 작업 뒤 끕니다.
+- **근거:** 배포 작업 837b46be, 릴리스 작업 2eb14a0d, 앱 설치 작업 9368a061 보고.

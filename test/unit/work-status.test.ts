@@ -7,14 +7,18 @@ import type { SttProvider } from "../../src/adapters/voice/stt.ts";
 import { Hub } from "../../src/hub.ts";
 import type { ConversationActivity } from "../../src/protocol.ts";
 import { Store, type WorkReport } from "../../src/store.ts";
+import type { OmoEvent } from "../../src/omo/client.ts";
 import {
-	CHILD_WAIT_HOLD_MS, CHILD_WAIT_MAX_MS, projectWorkStatus, RECENT_FINISHED_WORKS, WORK_SLOTS, WorkSlotError, type WorkStatusData, WorkStatusFeed,
+	projectWorkStatus, RECENT_FINISHED_WORKS, WORK_SLOTS, WorkSlotError, type WorkStatusData, WorkStatusFeed,
 } from "../../src/work-status.ts";
+import { DEFAULT_WATCH, WorkWatcher } from "../../src/work-watch.ts";
 
 const dirs: string[] = [];
 const stores: Store[] = [];
+const watchers: WorkWatcher[] = [];
 afterEach(() => {
 	setSystemTime();
+	for (const watcher of watchers.splice(0)) watcher.stop();
 	for (const store of stores.splice(0)) store.close();
 	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
@@ -50,6 +54,14 @@ function report(store: Store, created: ReturnType<typeof work>, kind: WorkReport
 
 const idle = (): ConversationActivity => ({ main: false, works: 0, state: "idle", rev: 1 });
 
+/** The board's judge. Not ready (no OMO), it shows each work's stored state. */
+function judge(store: Store, ready = false): WorkWatcher {
+	const watcher = new WorkWatcher(store, { requestStatus: () => {}, alerted: () => {}, changed: () => {} });
+	watchers.push(watcher);
+	if (ready) watcher.resume();
+	return watcher;
+}
+
 test("sessions and works map to display states, running first and finished last, with no private fields", () => {
 	const store = open();
 	store.createConversation("c2", "second");
@@ -74,7 +86,7 @@ test("sessions and works map to display states, running first and finished last,
 			: { main: false, works: 1, state: "unknown", rev: 3 },
 	};
 
-	const items = projectWorkStatus(store, activity);
+	const items = projectWorkStatus(store, activity, judge(store));
 
 	const byTitle = Object.fromEntries(items.map((item) => [item.title, item]));
 	expect(byTitle.main).toMatchObject({ kind: "session", id: "main", conv: "main", state: "running" });
@@ -106,7 +118,7 @@ test("finished works keep only the most recent ones while unfinished works are n
 	const open1 = work(store, "still running");
 	report(store, open1, "progress");
 
-	const items = projectWorkStatus(store, { activity: idle });
+	const items = projectWorkStatus(store, { activity: idle }, judge(store));
 
 	const shownFinished = items.filter((item) => item.state === "completed");
 	expect(shownFinished).toHaveLength(RECENT_FINISHED_WORKS);
@@ -120,7 +132,7 @@ test("finished works keep only the most recent ones while unfinished works are n
 test("the feed publishes one frame per actual change with an increasing revision and coalesces triggers", async () => {
 	const store = open();
 	const published: WorkStatusData[] = [];
-	const feed = new WorkStatusFeed(store, { activity: idle }, (data) => published.push(data));
+	const feed = new WorkStatusFeed(store, { activity: idle }, judge(store), (data) => published.push(data));
 
 	const first = feed.refresh();
 	expect(published).toEqual([first]);
@@ -155,7 +167,7 @@ test("started works fill six slots in start order, the rest wait as a count, and
 	const old = work(store, "finished before the slots existed");
 	report(store, old, "completed");
 	const started = Array.from({ length: WORK_SLOTS + 2 }, (_, i) => work(store, `started ${i}`, i % 2 === 0 ? "main" : "c2"));
-	const feed = new WorkStatusFeed(store, { activity: idle }, () => {});
+	const feed = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {});
 
 	const first = feed.refresh();
 
@@ -175,7 +187,7 @@ test("started works fill six slots in start order, the rest wait as a count, and
 test("clearing a finished work empties its slot for the next started work; unfinished works cannot be cleared", () => {
 	const store = open();
 	const published: WorkStatusData[] = [];
-	const feed = new WorkStatusFeed(store, { activity: idle }, (data) => published.push(data));
+	const feed = new WorkStatusFeed(store, { activity: idle }, judge(store), (data) => published.push(data));
 	const a = work(store, "a");
 	const b = work(store, "b");
 	report(store, b, "question");
@@ -202,7 +214,7 @@ test("clearing a finished work empties its slot for the next started work; unfin
 
 test("a full board places queued works in start order as slots are cleared, and the slots survive a gateway restart", () => {
 	const store = open();
-	const feed = new WorkStatusFeed(store, { activity: idle }, () => {});
+	const feed = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {});
 	const first = Array.from({ length: WORK_SLOTS }, (_, i) => work(store, `first ${i}`));
 	feed.refresh();
 	const late1 = work(store, "late 1");
@@ -217,13 +229,13 @@ test("a full board places queued works in start order as slots are cleared, and 
 	expect(afterSecond.slots[1]?.id).toBe(late2.work.id);
 	expect(afterSecond.queued).toBe(0);
 
-	const restarted = new WorkStatusFeed(store, { activity: idle }, () => {});
+	const restarted = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {});
 	expect(slotIds(restarted.refresh())).toEqual(slotIds(afterSecond));
 });
 
 test("a work's reported rises when main publishes its report to the user, never for received or observation updates", () => {
 	const store = open();
-	const feed = new WorkStatusFeed(store, { activity: idle }, () => {});
+	const feed = new WorkStatusFeed(store, { activity: idle }, judge(store), () => {});
 	const a = work(store, "a");
 	const b = work(store, "b");
 	const reportedOf = (data: WorkStatusData, id: string) => ({
@@ -248,149 +260,81 @@ test("a work's reported rises when main publishes its report to the user, never 
 	expect(reportedOf(feed.refresh(), b.work.id)).toEqual({ slot: 0, item: 0 });
 });
 
-test("a work flipping between running and runtime_not_running while it waits on sub-tasks stays one quiet sub-task wait", () => {
+test("the board shows the watcher's verdicts: unresponsive and broken carry their reason, only broken can be cleared, and a run brings it back", () => {
 	const store = open();
-	const published: WorkStatusData[] = [];
-	const feed = new WorkStatusFeed(store, { activity: idle }, (data) => published.push(data));
-	const parent = work(store, "parent");
-	report(store, parent, "progress");
-	const reportedAt = store.getWork(parent.work.id)?.updatedAt;
-	const lost = work(store, "lost");
-	tick();
-	store.observeWork(lost.work.id, "unknown", "session_closed");
-	const shown = (data: WorkStatusData, id: string) => {
-		const item = data.slots.find((slot) => slot?.id === id);
-		return { state: item?.state, waitingFor: item?.waitingFor, updatedAt: item?.updatedAt };
-	};
+	const watcher = judge(store, true);
+	const feed = new WorkStatusFeed(store, { activity: idle }, watcher, () => {});
+	const stuck = work(store, "stuck");
+	store.setWorkCommandDelivery(stuck.command.id, "accepted");
+	const id = stuck.work.id;
+	const event = (type: string) => watcher.observe(id, { type, sessionId: "s" } as OmoEvent);
+	const slot = (data: WorkStatusData) => data.slots.find((item) => item?.id === id);
+	event("agent_start");
+	expect(slot(feed.refresh())).toMatchObject({ state: "running" });
+	expect(slot(feed.refresh())).not.toHaveProperty("note");
 
-	tick();
-	store.observeWork(parent.work.id, "unknown", "runtime_not_running");
-	const waiting = feed.refresh();
-	expect(shown(waiting, parent.work.id)).toEqual({ state: "waiting", waitingFor: "children", updatedAt: reportedAt });
-	expect(shown(waiting, lost.work.id)).toMatchObject({ state: "unknown", waitingFor: undefined });
-	const frames = published.length;
+	setSystemTime(new Date(Date.now() + DEFAULT_WATCH.unresponsiveMs + 1000));
+	const quietSince = new Date(Date.now() - DEFAULT_WATCH.unresponsiveMs - 1000).toISOString();
+	expect(slot(feed.refresh())).toEqual({
+		kind: "work", id, conv: "main", title: "stuck", reported: 0, state: "unresponsive", updatedAt: quietSince, note: "10분 넘게 활동이 없습니다",
+	});
+	expect(() => feed.dismiss(id)).toThrow(new WorkSlotError("not_finished"));
 
-	// A sub-task result wakes the work briefly, then its turn ends again: the board does not change.
-	tick();
-	store.observeWork(parent.work.id, "running", "agent_start");
-	expect(shown(feed.refresh(), parent.work.id)).toEqual({ state: "waiting", waitingFor: "children", updatedAt: reportedAt });
-	tick();
-	store.observeWork(parent.work.id, "unknown", "runtime_not_running");
-	tick();
-	store.observeWork(parent.work.id, "running", "streaming_state");
-	feed.refresh();
-	expect(published).toHaveLength(frames);
+	setSystemTime(new Date(Date.now() + DEFAULT_WATCH.brokenAfterMs));
+	expect(slot(feed.refresh())).toMatchObject({ state: "broken", note: "30분 넘게 활동이 없습니다" });
+	expect(feed.refresh().items.find((item) => item.id === id)?.state).toBe("broken");
+	expect(slot(feed.dismiss(id))).toBeUndefined();
+	expect(store.getWork(id)?.status).toBe("submitted");
 
-	// A run longer than the hold is real work again.
-	setSystemTime(new Date(Date.now() + CHILD_WAIT_HOLD_MS + 1000));
-	expect(shown(feed.refresh(), parent.work.id)).toMatchObject({ state: "running", waitingFor: undefined });
-
-	// So is a run that reports progress.
-	tick();
-	store.observeWork(parent.work.id, "unknown", "runtime_not_running");
-	tick();
-	store.observeWork(parent.work.id, "running", "agent_start");
-	expect(shown(feed.refresh(), parent.work.id).waitingFor).toBe("children");
-	report(store, parent, "progress");
-	expect(shown(feed.refresh(), parent.work.id)).toMatchObject({ state: "running", waitingFor: undefined });
+	event("message_update");
+	expect(slot(feed.refresh())).toMatchObject({ state: "running" });
 });
 
-test("works whose runtime stopped long ago leave the sub-task wait: recorded results and cancels finish, the rest show unknown", () => {
+test("a work waiting on running sub-tasks is one quiet 하위 작업 대기 on the board, short wakes included", () => {
 	const store = open();
-	const feed = new WorkStatusFeed(store, { activity: idle }, () => {});
-	const command = (created: ReturnType<typeof work>, kind: "instruct" | "cancel") => {
-		tick();
-		return store.addWorkCommand(created.work.id, {
-			kind, requestKey: `command-${keys}`, sourceSessionPath: "/secret/sessions/main.jsonl",
-			payload: kind === "cancel" ? { reason: "stop", mode: "cooperative" } : { instructions: "more" },
-		});
+	const watcher = judge(store, true);
+	const published: WorkStatusData[] = [];
+	const feed = new WorkStatusFeed(store, { activity: idle }, watcher, (data) => published.push(data));
+	const parent = work(store, "parent");
+	store.setWorkCommandDelivery(parent.command.id, "accepted");
+	const id = parent.work.id;
+	const event = (type: string, fields: Record<string, unknown> = {}) => watcher.observe(id, { type, sessionId: "s", ...fields } as OmoEvent);
+	const tasks = (status: string) => event("extension_event", { name: "omo.task.updated", data: { parent_session_id: "p", tasks: [{ task_id: "st_1", status }] } });
+	const shown = () => {
+		const item = feed.refresh().slots.find((slot) => slot?.id === id);
+		return { state: item?.state, waitingFor: item?.waitingFor, note: item?.note, updatedAt: item?.updatedAt };
 	};
-	const observe = (created: ReturnType<typeof work>, status: "running" | "unknown", reason: string) => {
-		tick();
-		store.observeWork(created.work.id, status, reason);
-	};
-	// Cancelled report for an older command, then a cancel command; the runtime then stopped (320ae4df).
-	const cancelled = work(store, "cancelled");
-	command(cancelled, "instruct");
+	event("agent_start");
+	tasks("running");
+	event("agent_settled");
+	const waiting = { state: "waiting" as const, waitingFor: "children" as const, note: "하위 작업 1개 실행 중", updatedAt: parent.work.createdAt };
+	expect(shown()).toEqual(waiting);
+	const frames = published.length;
+
 	tick();
-	store.recordWorkUpdate(cancelled.work.id, { sourceKey: `r${keys}`, kind: "cancelled", commandSeq: 1, summary: "stopped", details: {} });
-	command(cancelled, "cancel");
-	observe(cancelled, "running", "agent_start");
-	observe(cancelled, "unknown", "runtime_not_running");
-	// Completed, then one more command that drew no report (0679f605, 9f1a5700).
-	const completed = work(store, "completed");
-	report(store, completed, "completed");
-	command(completed, "instruct");
-	observe(completed, "running", "agent_start");
-	observe(completed, "unknown", "runtime_not_running");
-	// Completed, then a command still waiting to be sent (9368a061).
-	const pending = work(store, "pending");
-	report(store, pending, "completed");
-	command(pending, "instruct");
-	// Cut off mid-run, then cancelled while the runtime was gone (09740f57).
-	const cutOff = work(store, "cut off");
-	report(store, cutOff, "progress");
-	observe(cutOff, "unknown", "omo_disconnected");
-	command(cutOff, "cancel");
-	// Stopped with no result and no cancel.
-	const stale = work(store, "stale");
-	report(store, stale, "progress");
-	observe(stale, "unknown", "runtime_not_running");
-	// Running again with no report yet (57ffea16).
-	const quiet = work(store, "quiet");
-	observe(quiet, "unknown", "runtime_not_running");
-	observe(quiet, "running", "agent_start");
-	const next = work(store, "next");
-	report(store, next, "progress");
-	const ids = [cancelled, completed, pending, cutOff, stale, quiet].map((created) => created.work.id);
-	const shown = (data: WorkStatusData) => data.slots.map((item) => item && { state: item.state, waitingFor: item.waitingFor });
+	event("agent_start");
+	expect(shown()).toEqual(waiting);
+	event("agent_settled");
+	expect(shown()).toEqual(waiting);
+	expect(published).toHaveLength(frames);
 
-	const early = feed.refresh();
-	expect(early.slots.map((item) => item?.id)).toEqual(ids);
-	expect(early.queued).toBe(1);
-	expect(shown(early)).toEqual([
-		{ state: "waiting", waitingFor: "children" }, { state: "waiting", waitingFor: "children" }, { state: "running", waitingFor: undefined },
-		{ state: "unknown", waitingFor: undefined }, { state: "waiting", waitingFor: "children" }, { state: "waiting", waitingFor: "children" },
-	]);
-	expect(() => feed.dismiss(cancelled.work.id)).toThrow(WorkSlotError);
-
-	// A run longer than the short hold is running, with or without reports.
-	setSystemTime(new Date(Date.now() + CHILD_WAIT_HOLD_MS + 1000));
-	expect(shown(feed.refresh())[5]).toEqual({ state: "running", waitingFor: undefined });
-
-	setSystemTime(new Date(Date.now() + CHILD_WAIT_MAX_MS));
-	const late = feed.refresh();
-	expect(shown(late)).toEqual([
-		{ state: "cancelled", waitingFor: undefined }, { state: "completed", waitingFor: undefined }, { state: "completed", waitingFor: undefined },
-		{ state: "cancelled", waitingFor: undefined }, { state: "unknown", waitingFor: undefined }, { state: "running", waitingFor: undefined },
-	]);
-	// The store keeps what the runtime reported; only the board reads it as finished.
-	expect(store.getWork(cancelled.work.id)?.status).toBe("unknown");
-	expect(store.getWork(pending.work.id)?.status).toBe("submitted");
-
-	expect(() => feed.dismiss(stale.work.id)).toThrow(WorkSlotError);
-	expect(feed.dismiss(cancelled.work.id).slots[0]?.id).toBe(next.work.id);
-	for (const created of [completed, pending, cutOff]) feed.dismiss(created.work.id);
-	const cleared = feed.refresh();
-	expect(cleared.slots.map((item) => item?.id ?? null)).toEqual([next.work.id, null, null, null, stale.work.id, quiet.work.id]);
-
-	// A cleared work that runs again comes back: first as the short wake hold, then running.
-	store.observeWork(completed.work.id, "running", "agent_start");
-	const revived = (data: WorkStatusData) => data.slots.find((item) => item?.id === completed.work.id);
-	expect(revived(feed.refresh())).toMatchObject({ state: "waiting", waitingFor: "children" });
-	setSystemTime(new Date(Date.now() + CHILD_WAIT_HOLD_MS + 1000));
-	expect(revived(feed.refresh())).toMatchObject({ state: "running" });
+	event("agent_start");
+	setSystemTime(new Date(Date.now() + DEFAULT_WATCH.childHoldMs + 1000));
+	expect(shown()).toMatchObject({ state: "running", waitingFor: undefined });
+	tasks("completed");
+	event("agent_settled");
+	expect(shown()).toMatchObject({ state: "unknown", waitingFor: undefined });
 });
 
 test("a real Hub reports its main session as unknown until activity recovery completes, then idle", async () => {
 	const store = open();
 	const stt: SttProvider = { name: "fake", transcribe: async () => "" };
 	const hub = new Hub(store, new DialogGate(60_000), stt, { cwd: "/work", sessionDir: "/sessions", permissionPreset: "read-only", sttLanguage: "ko" }, () => {});
-	expect(projectWorkStatus(store, hub).find((item) => item.id === "main")?.state).toBe("unknown");
+	expect(projectWorkStatus(store, hub, judge(store)).find((item) => item.id === "main")?.state).toBe("unknown");
 
 	const recovery = await hub.onOmoStatus("ready");
 	if (recovery === null) throw new Error("activity_recovery_failed");
 	expect(hub.finishActivityRecovery(recovery)).toBe(true);
 
-	expect(projectWorkStatus(store, hub).find((item) => item.id === "main")).toMatchObject({ kind: "session", state: "idle" });
+	expect(projectWorkStatus(store, hub, judge(store)).find((item) => item.id === "main")).toMatchObject({ kind: "session", state: "idle" });
 });
