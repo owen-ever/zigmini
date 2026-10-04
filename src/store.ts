@@ -1180,7 +1180,11 @@ export class Store {
 				if (cursor !== undefined) this.db.query("UPDATE work_items SET omo_cursor = ? WHERE id = ?").run(cursor, workId);
 				return existing;
 			}
-			const command = this.listWorkCommands(workId).find((c) => c.seq === report.commandSeq);
+			const commands = this.listWorkCommands(workId);
+			const command = commands.find((c) => c.seq === report.commandSeq);
+			// The watcher's status requests ask about the command before them; they do not make its report stale.
+			// Any later main or user command still does.
+			const current = command !== undefined && commands.every((c) => c.seq <= command.seq || (object(c.payload) && c.payload.watcher === "status_request"));
 			if ((!command && report.commandSeq !== null) || (!command && report.kind !== "observation")) {
 				throw new WorkStoreError("invalid_report_command", [workId]);
 			}
@@ -1203,7 +1207,7 @@ export class Store {
 				progress: "running", waiting: "waiting", question: "waiting_input", completed: "completed", failed: "failed", cancelled: "cancelled", observation: null,
 			};
 			const nextStatus = states[report.kind];
-			if (accepted && report.commandSeq === work.latestCommandSeq && nextStatus !== null) {
+			if (accepted && current && nextStatus !== null) {
 				const lastTerminal = this.db.query<{ seq: number | null }, [string]>("SELECT MAX(command_seq) AS seq FROM work_updates WHERE work_id = ? AND kind IN ('completed','failed','cancelled')").get(workId)?.seq ?? 0;
 				if (!terminalWork(work.status) || (terminalWork(nextStatus) && command.seq > lastTerminal)) status = nextStatus;
 			}
@@ -1217,7 +1221,7 @@ export class Store {
 					return new WorkStoreError("required_decisions_pending", required.map((decision) => decision.id));
 				}
 			}
-			if (accepted && report.kind === "completed" && report.commandSeq === work.latestCommandSeq) {
+			if (accepted && report.kind === "completed" && current) {
 				const unresolved = this.listWorkCommands(workId).filter((c) => ["pending", "sending", "unknown"].includes(c.delivery));
 				if (unresolved.length > 0) return new WorkStoreError("unresolved_work_commands", unresolved.map((c) => c.id));
 			}
