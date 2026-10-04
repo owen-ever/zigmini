@@ -296,6 +296,13 @@ function pin(version: string, versions: { omo: string; senpi: string }): void {
 	log(`게이트웨이 omo 를 ${version} 으로 고정했습니다 (compat.json 갱신, 실행 중 버전 변경은 별도 guarded restart).`);
 }
 
+/** launchd 작업에 적을 PATH: 없는 폴더와, 실행 중인 에이전트가 끼워 넣은 폴더(node_modules 안의 .bin, ~/.omo)를 뺍니다. */
+export function servicePath(path = process.env.PATH ?? "", home = HOME): string {
+	const omoHome = join(home, ".omo");
+	return [...new Set(path.split(":").filter((dir) =>
+		dir && !dir.includes("/node_modules/") && dir !== omoHome && !dir.startsWith(`${omoHome}/`) && existsSync(dir)))].join(":");
+}
+
 function installNightly(): void {
 	const plist = join(HOME, "Library", "LaunchAgents", `${PLIST_LABEL}.plist`);
 	const bun = run(["which", "bun"]).out.trim() || "/opt/homebrew/bin/bun";
@@ -312,7 +319,7 @@ function installNightly(): void {
 	<key>AbandonProcessGroup</key><true/>
 	<key>EnvironmentVariables</key>
 	<dict>
-		<key>PATH</key><string>${process.env.PATH}</string>
+		<key>PATH</key><string>${servicePath()}</string>
 		<key>ZGW_HOME</key><string>${ZGW_HOME}</string>
 	</dict>
 	<key>StartCalendarInterval</key><dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>0</integer></dict>
