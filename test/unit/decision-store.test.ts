@@ -432,13 +432,31 @@ function requiredBlocked(store: Store, work: WorkItem, report: WorkReport, ids: 
 	expect(store.listWorkUpdates(work.id)).toEqual([]);
 }
 
-for (const state of ["pending", "submitted", "needs_review"] as const) {
+test("a required question that expired unanswered does not block completion and closes with the work, keeping its record (bug 22)", () => {
+	const dir = tempDir();
+	const store = open(dir);
+	const { work, command } = decisionWork(store);
+	const live = workDecision(store, work);
+	const expired = store.setDecisionBinding(workDecision(store, work).id, 1, { state: "expired", reason: "timeout" });
+	const permission = store.setDecisionBinding(workDecision(store, work, { permission: true }).id, 1, { state: "expired", reason: "timeout" });
+	requiredBlocked(store, work, workCompletion(command.seq), [live.id, permission.id]);
+	expect(store.getDecision(expired.id)).toEqual(expired);
+	for (const d of [live, permission]) store.transitionDecision(d.id, store.getDecision(d.id)!.revision, { status: "closed", reason: "user_cancelled" });
+	store.recordWorkUpdate(work.id, workCompletion(command.seq), "completion-cursor");
+	expect(store.getWork(work.id)).toMatchObject({ status: "completed", omoCursor: "completion-cursor" });
+	expect(store.getDecision(expired.id)).toEqual({ ...expired, status: "closed", bindingState: "closed", reason: "work_completed",
+		revision: expired.revision + 1, updatedAt: expect.any(String) });
+	close(store);
+	expect(open(dir).getDecision(expired.id)?.payload).toEqual(expired.payload);
+});
+
+for (const state of ["submitted", "needs_review"] as const) {
 	test(`required ${state} survives expiry and blocks completion atomically across reopen`, () => {
 		const dir = tempDir();
 		const store = open(dir);
 		const { work, command } = decisionWork(store);
 		let decision = workDecision(store, work);
-		if (state !== "pending") decision = store.submitDecision(decision.id, { ...submission(decision),
+		decision = store.submitDecision(decision.id, { ...submission(decision),
 			liveBinding: { sourceSessionPath: work.sessionPath, sourceRequestId: decision.sourceRequestId } });
 		if (state === "needs_review") decision = store.transitionDecision(decision.id, decision.revision, { status: "needs_review", reason: "receipt_unknown" });
 		decision = store.setDecisionBinding(decision.id, decision.revision, { state: "expired", reason: "timeout" });
@@ -452,6 +470,27 @@ for (const state of ["pending", "submitted", "needs_review"] as const) {
 		expect(reopened.getDecision(decision.id)).toEqual(decision);
 	});
 }
+
+test("a delivered answer resumes a work that waits for input only when it was the work's last unresolved decision (bug 19)", () => {
+	const store = open();
+	const { work, command } = decisionWork(store);
+	store.setWorkCommandDelivery(command.id, "accepted");
+	const answered = workDecision(store, work);
+	const sibling = workDecision(store, work);
+	store.recordWorkUpdate(work.id, { sourceKey: crypto.randomUUID(), kind: "question", commandSeq: command.seq, summary: "Which?", details: {} });
+	const deliver = (d: Decision, owner: WorkItem = work) => {
+		const submitted = store.submitDecision(d.id, { ...submission(d), liveBinding: { sourceSessionPath: owner.sessionPath, sourceRequestId: d.sourceRequestId } });
+		return store.transitionDecision(d.id, submitted.revision, { status: "delivered", reason: "question_receipt" });
+	};
+	deliver(answered);
+	expect(store.getWork(work.id)?.status).toBe("waiting_input");
+	deliver(sibling);
+	expect(store.getWork(work.id)).toMatchObject({ status: "running", statusReason: "decision_delivered" });
+	const other = decisionWork(store);
+	store.setWorkCommandDelivery(other.command.id, "accepted");
+	deliver(workDecision(store, other.work), other.work);
+	expect(store.getWork(other.work.id)).toMatchObject({ status: "submitted", statusReason: null });
+});
 
 function lateAnswer(store: Store, payloadPatch: Record<string, unknown> = {}) {
 	const { work, command: start } = decisionWork(store);
@@ -497,7 +536,7 @@ for (const mismatch of [
 test("one delivered sibling does not erase the remaining required decision", () => {
 	const store = open();
 	const { work, command, decision } = lateAnswer(store);
-	const sibling = workDecision(store, work, { bindingState: "expired" });
+	const sibling = workDecision(store, work, { bindingState: "live" });
 	requiredBlocked(store, work, workCompletion(command.seq), [sibling.id]);
 	expect(store.getDecision(decision.id)?.status).toBe("delivered");
 	expect(store.getDecision(sibling.id)?.status).toBe("pending");
@@ -534,7 +573,7 @@ test("completion observes a required decision committed by another Store connect
 	const first = open(dir);
 	const second = open(dir);
 	const { work, command } = decisionWork(first);
-	const required = workDecision(second, work, { bindingState: "expired" });
+	const required = workDecision(second, work, { bindingState: "unknown" });
 	requiredBlocked(first, work, workCompletion(command.seq), [required.id]);
 });
 
