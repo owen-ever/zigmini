@@ -349,6 +349,11 @@ const decisionColumns = `id, revision, owner_conv AS ownerConv, scope, work_id A
 	submission_mode AS submissionMode, answer, command_id AS commandId, answer_route AS answerRoute,
 	superseded_by AS supersededBy, reason, created_at AS createdAt, updated_at AS updatedAt`;
 const unresolvedDecisions = "status IN ('pending','submitted','needs_review')";
+/**
+ * A question whose wait ended in the work's session by timeout, with no user answer submitted. It stays answerable
+ * (resume) while the work runs, but the work has gone on without it, so it does not hold back the work's completion.
+ */
+const expiredUnansweredQuestion = "(status = 'pending' AND submission_id IS NULL AND permission = 0 AND binding_state = 'expired')";
 
 function toDecision(row: DecisionRow): Decision {
 	return { ...row, permission: row.permission === 1, required: row.required === 1,
@@ -1212,7 +1217,7 @@ export class Store {
 				if (!terminalWork(work.status) || (terminalWork(nextStatus) && command.seq > lastTerminal)) status = nextStatus;
 			}
 			if (status === "completed" && status !== work.status) {
-				const required = this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} ORDER BY id`).all(workId);
+				const required = this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`).all(workId);
 				if (required.length > 0) {
 					this.db.query("UPDATE work_items SET status = 'waiting_input', status_reason = 'required_decisions_pending', updated_at = ? WHERE id = ?")
 						.run(new Date().toISOString(), workId);
@@ -1227,10 +1232,10 @@ export class Store {
 			}
 			const update: WorkUpdate = { ...report, id: crypto.randomUUID(), workId, receivedAt: new Date().toISOString(), notifiedSessionPath: null, reportedEventSeq: null };
 			if (status !== work.status && terminalWork(status)) {
-				// Completed has passed the required guard: only optional leftovers can close.
+				// Completed has passed the required guard: only optional and expired-unanswered leftovers can close.
 				// Failure/cancellation closes all leftovers. Observed unknown never closes any.
 				this.db.query(`UPDATE decisions SET status = 'closed', binding_state = 'closed', reason = ?, revision = revision + 1, updated_at = ?
-					WHERE work_id = ? AND ${unresolvedDecisions} AND (? <> 'completed' OR required = 0)`)
+					WHERE work_id = ? AND ${unresolvedDecisions} AND (? <> 'completed' OR required = 0 OR ${expiredUnansweredQuestion})`)
 					.run(`work_${status}`, update.receivedAt, workId, status);
 			}
 			this.db.query("INSERT INTO work_updates (id, work_id, source_key, kind, command_seq, summary, details, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
