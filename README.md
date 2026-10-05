@@ -107,7 +107,7 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 | --- | --- | --- | --- |
 | 게이트웨이 컨테이너 | `src`, `web`, `Dockerfile`, `compose.yaml`, `package.json`, `bun.lock` | `./deploy.sh` | 없음. 수 초 동안 연결만 끊깁니다. |
 | 브리지 코드 | `host/omo-bridge/*.ts` | `host/omo-bridge/restart.sh` | 브리지와 OMO가 다시 뜹니다. 진행 중인 턴은 끊깁니다. |
-| OMO 버전 | `~/.zigmini-gateway/omo/current` | 매일 04:00 `check.ts --nightly`, 또는 `./check-omo.sh <버전> --accept` 뒤 `restart.sh` | 위와 같습니다. |
+| OMO 버전 | `~/.zigmini-gateway/omo/current` | 사전 검증 뒤 별도 교체 승인 시 `./check-omo.sh <버전> --accept` 뒤 `restart.sh`. 04:00 예약은 비활성 | 위와 같습니다. |
 
 #### main 반영 규칙 (PR과 CI)
 
@@ -167,10 +167,13 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 
 #### OMO 버전
 
+- 사전 검증의 기준 문서는 [임시 OMO 검증 전용 절차](host/omo-check/patches/README.md#임시-omo-검증-전용-절차)입니다. work `ee398023`처럼 시작 시 npm 최신 버전을 고정하고, 운영과 분리한 후보의 패치·비교 테스트로 교체 가능 여부까지만 보고합니다. 향후 04:00 검증도 같은 방식입니다. 검증 완료와 운영 교체 완료를 구분합니다.
+- 게이트웨이 코드·테스트 수정은 원인·영향·범위를 보고하고 **적용 전에 사용자 컨펌**을 받습니다. OMO 패치 포팅과 제품 코드 수정은 별개입니다.
+- `com.zigmini.omo-check`는 2026-10-06 work `788baa8c`에서 disable+bootout했습니다. 현재 예약은 꺼져 있으며 별도 예약 재개 지시 전에는 켜지 않습니다. 이 문서화는 재개 허가가 아닙니다.
 - 게이트웨이가 쓰는 OMO는 `~/.zigmini-gateway/omo/current` 하나로만 정합니다. 운영 시작 설정에는 `ZGW_OMO_BIN`을 넣지 않습니다.
 - `check.ts`는 새 버전을 `omo/<버전>`에 설치합니다. 그 버전의 패치 매니페스트가 있으면 `omo/<버전>-zgw`를 빌드합니다(`host/omo-check/patches/README.md`). 그다음 계약 테스트와 단위 테스트를 실행합니다.
-- `--accept`는 테스트를 통과한 빌드로 `current`만 바꿉니다. 실행 중인 OMO는 `restart.sh`로 바꿉니다.
-- 매일 04:00 자동 적용(`--nightly`)은 유지보수 잠금을 얻은 뒤 OMO를 재시작하고 검증합니다. 실패하면 이전 버전으로 되돌립니다. 테스트에 실패한 버전은 `omo/blocked`에 적고 다시 시도하지 않습니다.
+- 일반 실행 `./check-omo.sh <고정 버전>`은 검증만 합니다. `--accept`는 유지보수 잠금을 얻어 테스트를 통과한 빌드로 `current`와 `test/contract/compat.json`을 바꿉니다. 실행 중인 OMO는 별도 `restart.sh`로 바꿉니다. `--accept`·배포·재시작·launchd 활성화는 사전 검증에서 제외합니다.
+- **아래는 현재 구현의 기존 자동 교체 동작이며, 재개 지시가 아닙니다.** `--nightly`는 유지보수 잠금을 얻어 `current`와 `compat.json`을 바꾼 뒤 OMO를 재시작하고 검증합니다. 실패하면 이전 버전 복구를 시도합니다. 테스트에 실패한 버전은 `omo/blocked`에 적고 다음 야간 실행에서 건너뜁니다. 검증 전용 임시 절차와 충돌하므로 기존 예약을 그대로 재활성화하면 안 됩니다. 검증 전용 자동화 변경은 별도 컨펌 대상입니다.
 - 잠금을 막는 것: 진행 중인 턴, OMO 대기 메시지, 답을 기다리는 질문과 대화상자, 끝나지 않은 작업, 전달이 불확실한 작업 명령, main의 미완료 Goal·todo. 이 상태는 OMO 메모리에만 있어 재시작하면 사라집니다.
 - 잠금을 막지 않는 것: 쉬는 작업 세션(열려 있어도 됩니다), 확인함의 미해결 결정(SQLite에 남습니다).
 - 일시적인 사유로 잠금을 얻지 못하면 06:30까지 60초마다 다시 시도합니다.
