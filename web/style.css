@@ -149,6 +149,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn:disabled { opacity: 0.5; cursor: default; }
 .system { color: var(--muted); font-size: 13px; padding: 4px 16px 4px 68px; white-space: pre-line; }
 .system.error { color: #f38b8d; }
+.copy-toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 40; padding: 6px 14px; border-radius: 6px; background: #111214; border: 1px solid var(--ok); color: var(--text); font-size: 13px; pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
+.copy-toast.error { border-color: var(--danger); color: #f38b8d; }
+.copy-toast[hidden] { display: none; }
 .composer { position: relative; display: flex; gap: 8px; margin: 0 16px 20px; background: var(--bg-input); border-radius: 8px; padding: 8px; align-items: flex-end; }
 .transition-status { flex: none; color: var(--warn); font-size: 13px; font-weight: 600; }
 .composer.transitioning { opacity: 0.72; }

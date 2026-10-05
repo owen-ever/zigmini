@@ -1,0 +1,99 @@
+package dev.zigmini.app
+
+import android.content.ClipboardManager
+import android.widget.Magnifier
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import dev.zigmini.app.ui.AppActions
+import dev.zigmini.app.ui.COPIED_TOAST
+import dev.zigmini.app.ui.ZigApp
+import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.core.ChatState
+import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.parseEnvelope
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowToast
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi", shadows = [ChatCopyTest.NoMagnifierPopup::class])
+class ChatCopyTest {
+    /** Robolectric gives the selection magnifier's popup no Surface, so dismissing it throws; the popup is not under test. */
+    @Implements(Magnifier::class)
+    class NoMagnifierPopup {
+        @Implementation protected fun show(x: Float, y: Float) = Unit
+        @Implementation protected fun show(x: Float, y: Float, magnifierX: Float, magnifierY: Float) = Unit
+        @Implementation protected fun update() = Unit
+        @Implementation protected fun dismiss() = Unit
+    }
+
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun env(type: String, data: String) =
+        parseEnvelope("""{"v":1,"id":"x","ts":"2026-10-05T06:10:00.000Z","conv":"main","type":"$type","data":$data}""")!!
+
+    private fun show(vararg events: String) {
+        val history = events.mapIndexed { i, e -> if (i % 2 == 0) env("message.user", """{"text":"$e","trust":"owner"}""") else env("message.final", """{"itemId":"m$i","text":"$e"}""") }
+        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready").withHistory(history))
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.waitForIdle()
+    }
+
+    private fun clipboardText(): String? =
+        rule.activity.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString()
+
+    @Test
+    fun longPressOnAUserMessageCopiesTheWordAndSaysSo() {
+        show("alpha beta gamma delta", "reply")
+        rule.onNodeWithText("alpha beta gamma delta").performTouchInput { longClick(Offset(4f, height / 2f)) }
+        rule.waitForIdle()
+        assertEquals("alpha", clipboardText())
+        assertEquals(COPIED_TOAST, ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun dragSelectingAnAnswerCopiesTheSelectedTextWhenTheFingerLifts() {
+        val answer = "first second third fourth fifth"
+        show("question", answer)
+        assertNull(clipboardText())
+        rule.onNodeWithText(answer).performTouchInput {
+            down(Offset(4f, height / 2f))
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            for (step in 1..10) moveTo(Offset(width * step / 10f - 4f, height / 2f))
+            up()
+        }
+        rule.waitForIdle()
+        val copied = clipboardText()
+        assertTrue("copied <$copied> spans several words of the answer", copied != null && answer.startsWith(copied) && copied.contains("third"))
+        assertEquals(1, ShadowToast.shownToastCount())
+    }
+
+    @Test
+    fun scrollingAndTappingMessagesStillWorkAndCopyNothing() {
+        show(*Array(40) { "line $it" })
+        val before = rule.onNodeWithText("line 30").getBoundsInRoot().top
+        rule.onNodeWithTag("messages").performTouchInput { swipeDown(startY = centerY, endY = centerY + 200f, durationMillis = 800) }
+        rule.waitForIdle()
+        assertTrue("the list scrolled", rule.onNodeWithText("line 30").getBoundsInRoot().top > before)
+        rule.onNodeWithText("line 30").performClick()
+        rule.waitForIdle()
+        assertNull(clipboardText())
+        assertEquals(0, ShadowToast.shownToastCount())
+    }
+}
