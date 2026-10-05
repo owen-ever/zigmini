@@ -18,6 +18,7 @@ import {
 	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
 } from "./workstatus.js";
 import { editNickname, nicknameInitial, readNickname, writeNickname } from "./profile.js";
+import { panelShortcut } from "./shortcuts.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1763,7 +1764,11 @@ $("rotate-session").onclick = () => {
 	if (!confirm("이 대화의 omo 세션을 새로 시작할까요?\n화면의 기록은 그대로 남고, 최근 대화 일부를 새 세션에 넘겨 줍니다.")) return;
 	send({ type: "conversation.rotate", conv: state.current });
 };
-$("toggle-dev").onclick = () => els.app.classList.toggle("dev-hidden");
+function toggleDevPanel() {
+	const open = els.app.classList.toggle("dev-hidden") === false;
+	$("toggle-dev").setAttribute("aria-expanded", String(open));
+}
+$("toggle-dev").onclick = toggleDevPanel;
 $("clear-dev").onclick = () => {
 	els.devLog.innerHTML = "";
 	devLast = null;
@@ -2813,6 +2818,15 @@ inbox.el.addEventListener("keydown", (ev) => {
 	}
 });
 inbox.toggle.onclick = () => (inbox.open ? closeInbox() : openInbox());
+// The shortcuts win over the text field's own Ctrl+E (macOS: move to line end); End or Cmd+Right still does that.
+document.addEventListener("keydown", (ev) => {
+	const panel = panelShortcut(ev);
+	if (!panel) return;
+	ev.preventDefault();
+	if (ev.repeat) return;
+	if (panel === "events") toggleDevPanel();
+	else inbox.toggle.click();
+});
 inbox.close.onclick = closeInbox;
 inbox.more.onclick = () => void syncInbox({ cursor: inbox.state.nextCursor });
 renderInboxBadge();
