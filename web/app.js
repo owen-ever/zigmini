@@ -1,5 +1,6 @@
 import { ClapDetector } from "./clap.js";
 import { setupMemo } from "./memo.js";
+import { setupAutoCopy } from "./autocopy.js";
 import { parseOptionCommand } from "./commands.js";
 import {
 	applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
@@ -251,6 +252,7 @@ const els = {
 };
 // Before the first snapshot draws the region, so a remembered fold applies without motion.
 syncStatusFold();
+setupAutoCopy(els.messages);
 
 function timeLabel(ts) {
 	const d = ts ? new Date(ts) : new Date();
