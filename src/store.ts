@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite";
+import { OMO_CHECK_BASELINE, omoCheckActionable, omoCheckDaytime } from "./omo-check-policy.ts";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -1055,7 +1056,7 @@ export class Store {
 	}
 
 	/**
-	 * The work watcher's broken alert: an unreported update that wakes main, recorded once per source key. It never
+	 * A runtime alert (watcher or scheduled native error): an unreported update, recorded once per source key. It never
 	 * changes the work's status, command receipts or decisions, so a work that runs again is judged again from its signals.
 	 */
 	recordWatchAlert(workId: string, alert: Pick<WorkUpdate, "sourceKey" | "commandSeq" | "summary" | "details">): WorkUpdate | null {
@@ -1081,6 +1082,32 @@ export class Store {
 
 	listWorkCommands(workId: string): WorkCommand[] {
 		return this.db.query<Omit<WorkCommand, "payload"> & { payload: string }, [string]>(`SELECT ${commandColumns} FROM work_commands WHERE work_id = ? ORDER BY seq`).all(workId).map(toWorkCommand);
+	}
+
+	/** Persist the version claim and normal work/command in one transaction, before any dispatch. */
+	createOmoCheck(version: string, request: WorkStartRequest): {
+		readonly outcome: "started" | "unchanged"; readonly version: string; readonly workId: string | null;
+	} {
+		return this.db.transaction(() => {
+			const last = this.getSetting("omo-check.last-attempted-version") ?? OMO_CHECK_BASELINE;
+			if (version === last || version === OMO_CHECK_BASELINE) {
+				this.setSetting("omo-check.last-attempted-version", version);
+				return { outcome: "unchanged" as const, version, workId: null };
+			}
+			const existing = this.workCommandByKey(request.requestKey);
+			if (existing) {
+				this.setSetting("omo-check.last-attempted-version", version);
+				return { outcome: "unchanged" as const, version, workId: existing.workId };
+			}
+			const { work } = this.createWork(request);
+			this.setSetting(`omo-check.work.${work.id}`, version);
+			this.setSetting("omo-check.last-attempted-version", version);
+			return { outcome: "started" as const, version, workId: work.id };
+		}).immediate();
+	}
+
+	isOmoCheckWork(workId: string): boolean {
+		return this.getSetting(`omo-check.work.${workId}`) !== null;
 	}
 
 	/** Atomically creates the work and its first command; retries return the original identities. */
@@ -1167,8 +1194,9 @@ export class Store {
 	 * runtime_not_running, ...) is never passed on, so it counts as delivered once recorded: it does not wake main and
 	 * does not keep the conversation busy. Reports, failures and questions stay here until main publishes them.
 	 */
-	unreportedWorkUpdates(ownerConv: string): WorkUpdate[] {
-		return this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE reported_event_seq IS NULL AND kind != 'observation' AND work_id IN (SELECT id FROM work_items WHERE owner_conv = ?) ORDER BY rowid`).all(ownerConv).map(toWorkUpdate);
+	unreportedWorkUpdates(ownerConv: string, now = Date.now()): WorkUpdate[] {
+		return this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE reported_event_seq IS NULL AND kind != 'observation' AND work_id IN (SELECT id FROM work_items WHERE owner_conv = ?) ORDER BY rowid`).all(ownerConv).map(toWorkUpdate)
+			.filter((update) => !this.isOmoCheckWork(update.workId) || (omoCheckDaytime(now) && omoCheckActionable(update)));
 	}
 
 	/** The caller supplies a cursor only while consuming entries in session order, never from live HTTP. */
@@ -1275,6 +1303,10 @@ export class Store {
 				return update;
 			});
 			const unreported = updates.filter((u) => u.reportedEventSeq === null);
+			if (unreported.some((update) => this.isOmoCheckWork(update.workId)
+				&& (!omoCheckDaytime(Date.now()) || !omoCheckActionable(update)))) {
+				throw new WorkStoreError("invalid_publish", unreported.map((update) => update.id));
+			}
 			if (unreported.length === 0) {
 				return [...new Set(updates.map((u) => u.reportedEventSeq))].map((seq) => {
 					const event = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [number | null]>("SELECT * FROM events WHERE seq = ?").get(seq);

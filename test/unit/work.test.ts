@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, spyOn, test } from "bun:test";
 import { EventEmitter } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,6 +11,7 @@ import type { Envelope } from "../../src/protocol.ts";
 import { Store, type WorkCommand, type WorkItem, type StoredEvent, type WorkUpdate } from "../../src/store.ts";
 import { WorkRouter, type WorkRequest, type WorkSessionOwner } from "../../src/work.ts";
 import taskControl from "../../host/omo-bridge/task-control.ts";
+import { OmoCheckScheduler } from "../../src/omo-check.ts";
 
 const main = "/sessions/main.jsonl";
 const token = "unit-owned-secret";
@@ -217,6 +218,49 @@ function report(command: WorkCommand, sourceSessionPath: string, kind = "complet
 	return { requestKey, entry: { id: reportId, type: "custom", customType: "zgw.work_report", data } };
 }
 
+test.each(["success", "failure"] as const)("scheduled admission and native %s report use the durable router without an early main wake", async (outcome) => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const clock = spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-06T06:59:00+09:00"));
+	try {
+		let dispatch: Promise<void> = Promise.resolve();
+		const scheduler = new OmoCheckScheduler(h.store, {
+			cwd: "/work", sessionDir: "/sessions", token,
+			dispatch: (id) => { dispatch = h.router.dispatch(id); },
+		});
+		const response = await scheduler.handle(new Request("http://localhost/internal/omo-check", {
+			method: "POST", headers: { authorization: `Bearer ${token}` },
+			body: JSON.stringify({ version: "5.1.20", checkedAt: "2026-10-05T19:00:00Z" }),
+		}), true);
+		expect(response.status).toBe(200);
+		await dispatch;
+		const work = h.store.listWorks("main")[0];
+		if (!work) throw new Error("scheduled work missing");
+		const command = h.store.listWorkCommands(work.id)[0];
+		const session = [...h.omo.sessions.values()].find((s) => s.sessionPath === work.sessionPath);
+		if (!command || !session) throw new Error("scheduled receipt missing");
+		expect(command.delivery).toBe("accepted");
+		expect(h.omo.count("prompt")).toBe(1);
+		const r = report(command, work.sessionPath, outcome === "success" ? "completed" : "failed");
+		const entry = { ...r.entry, data: { ...r.entry.data, details: {
+			verdict: outcome === "success" ? "가능" : "불가", requiresUserAction: outcome !== "success",
+		} } };
+		h.omo.entries.set(session.sessionId, [entry]);
+		await h.router.request(h.request("report", {
+			work_id: work.id, entry_id: entry.id, report: entry.data,
+		}, "report-1", work.sessionPath));
+		await h.hub?.notifyWorkUpdates("main");
+		expect(h.omo.count("send_custom_message")).toBe(0);
+		expect(h.store.getWork(work.id)?.status).toBe(outcome === "success" ? "completed" : "failed");
+
+		clock.mockReturnValue(Date.parse("2026-10-06T07:00:00+09:00"));
+		await h.hub?.notifyWorkUpdates("main");
+		expect(h.omo.count("send_custom_message")).toBe(outcome === "success" ? 0 : 1);
+		expect(h.store.listWorkUpdates(work.id).some((u) => u.kind === entry.data.kind)).toBe(true);
+		expect(h.omo.calls.some((c) => ["maintenance", "restart", "set_model"].includes(c.type))).toBe(false);
+	} finally { clock.mockRestore(); }
+});
+
 test("activity publication follows real WorkRouter status transitions", async () => {
 	const h = setup(30_000, true);
 	const recovery = await h.mainReady;
@@ -254,6 +298,44 @@ test("activity publication follows real WorkRouter status transitions", async ()
 	if (failedMainRecovery === null || failedMainRecovery === undefined) throw new Error("main_recovery_token_missing");
 	expect(h.hub?.finishActivityRecovery(failedMainRecovery)).toBe(true);
 	expect(h.hub?.activity("main").state).toBe("unknown");
+});
+
+test.each([
+	{ scheduled: true, level: "info" },
+	{ scheduled: true, level: "error" },
+	{ scheduled: false, level: "info" },
+])("native notice policy preserves work identity for %j", async ({ scheduled, level }) => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const clock = spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-06T04:00:00+09:00"));
+	try {
+		const id = scheduled ? h.store.createOmoCheck("5.1.20", {
+			ownerConv: "main", title: "check", goal: "check", cwd: "/work", sessionPath: "/sessions/scheduled.jsonl",
+			requestKey: "omo-check:5.1.20", sourceSessionPath: "/internal/omo-check", payload: { instructions: "fixture" },
+		}).workId : (await h.start()).work.id;
+		if (!id) throw new Error("missing fixture work");
+		await h.router.dispatch(id);
+		const work = h.store.getWork(id);
+		const session = [...h.omo.sessions.values()].find((s) => s.sessionPath === work?.sessionPath);
+		if (!work || !session) throw new Error("missing fixture session");
+		const beforeCommands = h.store.listWorkCommands(id);
+		const frame = { type: "extension_ui_request", method: "notify", sessionId: session.sessionId,
+			id: "native-notice", message: "fixture native notice", notifyType: level };
+		expect(h.router.onEvent(frame)).toBe(true);
+		await h.hub?.notifyWorkUpdates("main");
+		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(scheduled ? 0 : 1);
+		expect(h.omo.count("send_custom_message")).toBe(0);
+		if (scheduled) {
+			expect(h.store.listWorkUpdates(id).filter((u) => u.sourceKey === "omo-check-notice:native-notice"))
+				.toMatchObject([{ kind: level === "error" ? "failed" : "observation", commandSeq: null }]);
+		}
+		expect(h.store.listWorkCommands(id)).toEqual(beforeCommands);
+		expect(h.store.getWork(id)?.status).toBe(work.status);
+		clock.mockReturnValue(Date.parse("2026-10-06T07:00:00+09:00"));
+		await h.hub?.notifyWorkUpdates("main");
+		expect(h.omo.count("send_custom_message")).toBe(scheduled && level === "error" ? 1 : 0);
+		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(scheduled ? 0 : 1);
+	} finally { clock.mockRestore(); }
 });
 
 test("connection loss before identity validation rejects, while loss after durable acceptance preserves pending", async () => {

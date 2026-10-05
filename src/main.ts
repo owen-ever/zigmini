@@ -5,6 +5,8 @@ import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
 import { DialogGate } from "./approvals.ts";
 import { DecisionService } from "./decisions.ts";
+import { OmoCheckScheduler } from "./omo-check.ts";
+import { OmoCheckNotifications } from "./omo-check-notifications.ts";
 import {
 	APP_DEVICE_NAME,
 	deviceCookie,
@@ -167,6 +169,12 @@ const work = new WorkRouter(store, omo, {
 	},
 });
 hub.attachOmo(omo);
+const omoCheck = new OmoCheckScheduler(store, {
+	cwd: process.env.ZGW_OMO_CHECK_CWD ?? "",
+	sessionDir: config.omoSessionDir,
+	token: omoToken,
+	dispatch: (id) => { void work.dispatch(id).catch((error) => console.error("omo check dispatch:", error)); },
+});
 const decisions = new DecisionService(store, {
 	liveBinding: (decision) => hub.decisionLiveBinding(decision),
 	sendLive: (decision) => hub.sendDecisionLive(decision),
@@ -213,7 +221,8 @@ const deviceSockets = new Map<string, Set<ServerWebSocket<Conn>>>();
 const questionNotifications = new QuestionNotifications<ServerWebSocket<Conn>>((ws, notification) => {
 	ws.send(envelope("question.notification", notification, notification.conv));
 });
-syncQuestionNotifications = () => questionNotifications.sync(hub.snapshot().approvals);
+const omoCheckNotifications = new OmoCheckNotifications(store, (event) => publish(event));
+syncQuestionNotifications = () => questionNotifications.sync(omoCheckNotifications.filterApprovals(hub.snapshot().approvals));
 
 /** Schedule reminders go only to paired app devices; one the phone misses is re-sent on its next hello. */
 const reminders = new ReminderLoop(
@@ -269,10 +278,11 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				// question cannot race into a phone notification between those adjacent frames.
 				questionNotifications.setWebPresence(ws, true);
 			}
-			const snapshot = hub.snapshot();
+			const state = hub.snapshot();
+			const snapshot = { ...state, approvals: omoCheckNotifications.filterApprovals(state.approvals) };
 			// While omo is reconnecting, Hub intentionally clears its in-memory question cards until
 			// open_session replays the authoritative pending list. Keep our last-known notices until then.
-			if (snapshot.omo === "ready") questionNotifications.sync(snapshot.approvals);
+			if (state.omo === "ready") questionNotifications.sync(snapshot.approvals);
 			if (ws.data.notifyOnly) {
 				if (ws.data.deviceId) questionNotifications.connectDevice(ws, ws.data.deviceId);
 				for (const r of reminders.pending(Date.now())) ws.send(envelope("reminder", r));
@@ -307,9 +317,11 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 			}
 			return;
 		}
-		case "history.get":
-			ws.send(envelope("history", { conv: msg.conv, ...hub.history(msg.conv, { before: seqParam(msg.before), after: seqParam(msg.after), limit: seqParam(msg.limit) }) }, msg.conv));
+		case "history.get": {
+			const history = hub.history(msg.conv, { before: seqParam(msg.before), after: seqParam(msg.after), limit: seqParam(msg.limit) });
+			ws.send(envelope("history", { conv: msg.conv, ...history, events: history.events.filter((event) => omoCheckNotifications.visible(event)) }, msg.conv));
 			return;
+		}
 		case "conversation.create":
 			hub.createConversation(msg.data.title);
 			return;
@@ -439,6 +451,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	const url = new URL(req.url);
 	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
 	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));
+	if (url.pathname === "/internal/omo-check") return hub.admitWorkRequest(() => omoCheck.handle(req, trusted));
 	let deviceId: string | null = null;
 	if (trusted) {
 		if (url.pathname === "/api/device/status") return deviceStatus(req, true);
@@ -655,6 +668,7 @@ const lanServer = config.lanPort
 	: null;
 
 publish = (e) => {
+	if (!omoCheckNotifications.allow(e)) return;
 	questionNotifications.onEnvelope(e);
 	const text = JSON.stringify(e);
 	trustedServer.publish(TOPIC, text);
@@ -665,8 +679,13 @@ publish = (e) => {
 
 omo.start();
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
-const reminderTick = setInterval(() => void reminders.tick(Date.now()), config.reminderTickMs);
-void reminders.tick(Date.now());
+function tickReminders(): void {
+	omoCheckNotifications.tick();
+	for (const conv of omoCheckNotifications.dueReportOwners()) void hub.notifyWorkUpdates(conv);
+	void reminders.tick(Date.now());
+}
+const reminderTick = setInterval(tickReminders, config.reminderTickMs);
+tickReminders();
 console.log(
 	`zigmini-gateway listening on http://${config.host}:${config.port}${lanServer ? ` and device-login LAN http://${config.lanHost}:${config.lanPort}` : ""} (omo ${config.omoUrl})`,
 );
