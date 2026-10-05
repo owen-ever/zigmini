@@ -76,7 +76,12 @@ test("supported session reload loads changed extensions and preserves main state
 		expect((await peerEntered).ok).toBe(true);
 		expect((await h.omo.command<State>("get_state", { sessionId: peer.sessionId })).isStreaming).toBe(true);
 
-		const registry = await h.omo.command<Record<string, unknown>>("list_sessions", { include_workers: true });
+		// Rows carry the host's current heap sizes (senpi 2026.10.5+), which change on their own.
+		const sessions = async () => {
+			const listed = await h.omo.command<{ sessions: Record<string, unknown>[] }>("list_sessions", { include_workers: true });
+			return { ...listed, sessions: listed.sessions.map(({ memory: _memory, ...row }) => row) };
+		};
+		const registry = await sessions();
 		const protocol = await h.omo.command<Record<string, unknown>>("get_protocol_info");
 		const history = readFileSync(mainPath);
 		const goal = readFileSync(mainProbe.goalStoreFile);
@@ -103,7 +108,7 @@ test("supported session reload loads changed extensions and preserves main state
 		expect(readFileSync(mainProbe.goalStoreFile)).toEqual(goal);
 		expect(readFileSync(join(h.agentDir, "settings.json"))).toEqual(settings);
 		expect(readFileSync(join(h.agentDir, "auth.json"))).toEqual(auth);
-		expect(await h.omo.command<Record<string, unknown>>("list_sessions", { include_workers: true })).toEqual(registry);
+		expect(await sessions()).toEqual(registry);
 		expect(await h.omo.command<Record<string, unknown>>("get_protocol_info")).toEqual(protocol);
 		expect((await h.omo.command<State>("get_state", { sessionId: peer.sessionId })).isStreaming).toBe(true);
 
