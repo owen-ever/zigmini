@@ -209,7 +209,7 @@ export interface WorkStartRequest extends WorkCommandRequest {
 export type WorkReport = Pick<WorkUpdate, "sourceKey" | "kind" | "commandSeq" | "summary" | "details">;
 
 export class WorkStoreError extends Error {
-	constructor(readonly code: "work_not_found" | "command_not_found" | "request_key_conflict" | "report_conflict" | "invalid_report_command" | "invalid_delivery_transition" | "invalid_publish" | "publish_conflict" | "unresolved_work_commands" | "required_decisions_pending", readonly ids: readonly string[] = []) {
+	constructor(readonly code: "work_not_found" | "command_not_found" | "request_key_conflict" | "report_conflict" | "invalid_report_command" | "invalid_delivery_transition" | "invalid_publish" | "publish_conflict" | "unresolved_work_commands" | "required_decisions_pending" | "question_without_decision", readonly ids: readonly string[] = []) {
 		super(code);
 	}
 }
@@ -1215,6 +1215,11 @@ export class Store {
 			if (accepted && current && nextStatus !== null) {
 				const lastTerminal = this.db.query<{ seq: number | null }, [string]>("SELECT MAX(command_seq) AS seq FROM work_updates WHERE work_id = ? AND kind IN ('completed','failed','cancelled')").get(workId)?.seq ?? 0;
 				if (!terminalWork(work.status) || (terminalWork(nextStatus) && command.seq > lastTerminal)) status = nextStatus;
+			}
+			// Only an inbox decision can be answered. A question report with none would wait forever (bug 24):
+			// refuse it, rolling back this transaction, so the worker sees why and asks with ask_user_question.
+			if (report.kind === "question" && accepted && current && status === "waiting_input" && this.unresolvedWorkDecisions(workId) === 0) {
+				throw new WorkStoreError("question_without_decision", [workId]);
 			}
 			if (status === "completed" && status !== work.status) {
 				const required = this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`).all(workId);

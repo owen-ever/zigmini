@@ -174,6 +174,9 @@ for (const [kind, status] of [["progress", "running"], ["waiting", "waiting"], [
 	test(`current ${kind} report records ${status} without inferring terminal completion`, () => {
 		const store = open();
 		const { work } = store.createWork(start);
+		// A question waits only through an open inbox decision (bug 24).
+		if (kind === "question") store.createDecision({ ownerConv: "main", scope: `work:${work.id}`, workId: work.id, sourceSessionPath: work.sessionPath,
+			sourceRequestId: "q", method: "select", payload: { title: "Which?", options: ["A"] }, bindingState: "live" });
 		store.recordWorkUpdate(work.id, { ...completed, kind });
 		expect(store.getWork(work.id)?.status).toBe(status);
 	});
