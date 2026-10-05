@@ -13,6 +13,7 @@ services:
       ZGW_OMO_URL: ws://host.docker.internal:${ZGW_OMO_PORT:-18990}
       ZGW_OMO_TOKEN_FILE: /run/secrets/omo-ws-token
       ZGW_OMO_CWD: ${ZGW_OMO_CWD:-${HOME}}
+      ZGW_OMO_CHECK_CWD: ${ZGW_OMO_CHECK_CWD:-${HOME}/Developer/zigmini-gateway}
       ZGW_OMO_SESSION_DIR: ${HOME}/.zigmini-gateway/omo-agent/sessions
       ZGW_OMO_PERMISSION_PRESET: full-access
       ZGW_MEDIA_HOST_DIR: ${HOME}/.zigmini-gateway/gateway-data/media
