@@ -85,6 +85,9 @@
 - 이 작업에 속한 질문·권한 카드의 능동 전달도 07시까지 보류합니다.
   기존 확인함에는 durable 결정 상태를 보존합니다. 일반 작업 보고, 일반 질문과
   `/api/notify`는 이 정책을 적용하지 않습니다.
+- 예약 worker의 native `notify`도 main 채팅으로 직접 전달하지 않습니다.
+  일반 상태 알림은 작업 기록에만 남깁니다. native error는 명령 수신이나 작업
+  완료 상태를 바꾸지 않는 runtime alert로 기록해 같은 07시 보고 경로로 보냅니다.
 
 구현 전 검사 계획과 조사 근거는
 [`docs/omo-check-scheduler-plan.md`](../../../docs/omo-check-scheduler-plan.md)에 있습니다.

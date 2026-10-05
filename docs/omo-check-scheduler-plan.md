@@ -81,7 +81,7 @@ manifest, 검사 로그와 결과 JSON은 보존한다.
 | 5.1.19 재사용·조회 실패 | scheduler.ts CLI 프로세스 + fake npm/HTTP | POST·검증·운영 변경 없음 | test-all.log, omo-check-scheduler.test.ts |
 | 변경 버전 고정·중복 | 인증 API + 실제 임시 Store, 동시 요청 | WorkItem·start 명령 1건, 재조회·실패 대기 재실행 없음 | test-all.log, omo-check-admission.test.ts |
 | 위임부터 native 보고까지 | OmoCheckScheduler + 실제 WorkRouter/Hub + FakeOmo | prompt 1회, 보고 저장, 성공 무알림, 실패는 07시부터 main wake | test-all.log, work.test.ts |
-| 조치·컨펌 전달 | 실제 Store + 알림 gate + QuestionNotifications, 고정 KST 시계 | 06:59 무전달, 07:00 동일 ID 전달, 재시작·만료 보존, 닫힌 질문 무전달 | test-all.log, notification-delta.log |
+| 조치·컨펌 전달 | 실제 Store + 알림 gate + QuestionNotifications, 고정 KST 시계 | 06:59 무전달, 07:00 동일 ID 전달, Store/gate 재생성·만료 보존, 닫힌 질문 무전달 | test-all.log, notification-delta.log |
 | 운영 불변·잘못된 입력 | CLI fake current/plist와 명령 감시, API 옵션 주입 거절 | current·plist 불변, 서비스 명령 0회, 일반 작업 보고 정책 유지 | test-all.log |
 | 미래 plist | 실제 renderer 출력 | scheduler.ts와 04:00, 즉시 시작/자동 재시작 없음 | test-all.log |
 
@@ -92,4 +92,13 @@ manifest, 검사 로그와 결과 JSON은 보존한다.
   (`notification-delta.log`). 이 변경만 영향 범위를 다시 검사했다.
 - LSP는 저장소 TypeScript 7.0.2에 `tsserver.js`가 없어 실행하지 못했다.
   `tsc --noEmit`으로 타입을 확인했다. YAML LSP도 설치되어 있지 않다.
-- 전체 계약 검사·최종 독립 검토·dev CI 결과는 완료 뒤 이어서 기록한다.
+- 전체 계약 검사: 68 통과, 0 실패. `bun run test:all` 종료 코드 0.
+- 첫 독립 검토에서 예약 native `notify`가 main `notice`로 즉시 전달되는
+  누락을 발견했다. 작업 식별자가 남아 있는 WorkRouter에서 예약 알림을
+  기록 전용으로 처리한다. error 수준은 명령 수신·작업 상태를 바꾸지 않는
+  기존 runtime alert로 남겨 07시 이후 보고 경로에 전달한다.
+  일반 worker 알림은 보존한다. 영향받은 WorkRouter 검사와 재검토 결과를 기록한다.
+- native 알림 수정 뒤 `bun run typecheck`와 WorkRouter·예약 입장·알림 검사
+  89건이 통과했다. 실패 0, 종료 코드 0(`native-notice-delta.log`).
+- 위 알림 재시작 검사는 Store/gate의 재생성을 증명한다.
+  전체 게이트웨이·폰 알림 프로세스 재시작 시험으로 표현하지 않는다.
