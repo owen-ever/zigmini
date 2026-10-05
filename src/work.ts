@@ -610,6 +610,21 @@ export class WorkRouter {
 		const [workId, binding] = found;
 		if (!this.current(workId, binding)) return false;
 		this.options.onWorkEvent?.(workId, event);
+		if (event.type === "extension_ui_request" && event.method === "notify" && this.store.isOmoCheckWork(workId)) {
+			// Preserve attribution before Hub turns the frame into an unattributed main-chat notice.
+			const sourceKey = `omo-check-notice:${typeof event.id === "string" ? event.id : crypto.randomUUID()}`;
+			const summary = typeof event.message === "string" ? event.message : "Native OMO notice";
+			const details = { origin: "native_notice", level: event.notifyType ?? "info" };
+			if (event.notifyType === "error") {
+				// This is an alert, not command receipt or proof the whole verification failed.
+				const update = this.store.recordWatchAlert(workId, { sourceKey, commandSeq: null, summary,
+					details: { ...details, requiresUserAction: true } });
+				if (update) this.options.onUpdate?.(this.work(workId));
+			} else {
+				this.store.recordWorkUpdate(workId, { sourceKey, commandSeq: null, summary, details, kind: "observation" });
+			}
+			return true;
+		}
 		if (ui) this.options.onUiEvent?.(binding.owner, event);
 		if (event.type === "agent_start") {
 			this.store.observeWork(workId, "running", "agent_start");

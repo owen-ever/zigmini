@@ -300,6 +300,44 @@ test("activity publication follows real WorkRouter status transitions", async ()
 	expect(h.hub?.activity("main").state).toBe("unknown");
 });
 
+test.each([
+	{ scheduled: true, level: "info" },
+	{ scheduled: true, level: "error" },
+	{ scheduled: false, level: "info" },
+])("native notice policy preserves work identity for %j", async ({ scheduled, level }) => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	const clock = spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-06T04:00:00+09:00"));
+	try {
+		const id = scheduled ? h.store.createOmoCheck("5.1.20", {
+			ownerConv: "main", title: "check", goal: "check", cwd: "/work", sessionPath: "/sessions/scheduled.jsonl",
+			requestKey: "omo-check:5.1.20", sourceSessionPath: "/internal/omo-check", payload: { instructions: "fixture" },
+		}).workId : (await h.start()).work.id;
+		if (!id) throw new Error("missing fixture work");
+		await h.router.dispatch(id);
+		const work = h.store.getWork(id);
+		const session = [...h.omo.sessions.values()].find((s) => s.sessionPath === work?.sessionPath);
+		if (!work || !session) throw new Error("missing fixture session");
+		const beforeCommands = h.store.listWorkCommands(id);
+		const frame = { type: "extension_ui_request", method: "notify", sessionId: session.sessionId,
+			id: "native-notice", message: "fixture native notice", notifyType: level };
+		expect(h.router.onEvent(frame)).toBe(true);
+		await h.hub?.notifyWorkUpdates("main");
+		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(scheduled ? 0 : 1);
+		expect(h.omo.count("send_custom_message")).toBe(0);
+		if (scheduled) {
+			expect(h.store.listWorkUpdates(id).filter((u) => u.sourceKey === "omo-check-notice:native-notice"))
+				.toMatchObject([{ kind: level === "error" ? "failed" : "observation", commandSeq: null }]);
+		}
+		expect(h.store.listWorkCommands(id)).toEqual(beforeCommands);
+		expect(h.store.getWork(id)?.status).toBe(work.status);
+		clock.mockReturnValue(Date.parse("2026-10-06T07:00:00+09:00"));
+		await h.hub?.notifyWorkUpdates("main");
+		expect(h.omo.count("send_custom_message")).toBe(scheduled && level === "error" ? 1 : 0);
+		expect(h.mainEvents.filter((e) => e.type === "notice")).toHaveLength(scheduled ? 0 : 1);
+	} finally { clock.mockRestore(); }
+});
+
 test("connection loss before identity validation rejects, while loss after durable acceptance preserves pending", async () => {
 	const h = setup();
 	const gate = Promise.withResolvers<void>();

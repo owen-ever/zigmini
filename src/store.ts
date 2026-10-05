@@ -1056,7 +1056,7 @@ export class Store {
 	}
 
 	/**
-	 * The work watcher's broken alert: an unreported update that wakes main, recorded once per source key. It never
+	 * A runtime alert (watcher or scheduled native error): an unreported update, recorded once per source key. It never
 	 * changes the work's status, command receipts or decisions, so a work that runs again is judged again from its signals.
 	 */
 	recordWatchAlert(workId: string, alert: Pick<WorkUpdate, "sourceKey" | "commandSeq" | "summary" | "details">): WorkUpdate | null {
