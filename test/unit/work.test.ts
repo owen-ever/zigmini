@@ -1854,6 +1854,33 @@ test("a completion deferred by a required decision stays after the cursor and is
 	expect(h.store.workEntryCursor(work.id)).toBe("progress-1");
 });
 
+test("a question report without an inbox decision is refused over HTTP and skipped by recovery; with one it waits for input (bug 24)", async () => {
+	const h = setup();
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const sid = workSession(h, work);
+	const bare = report(command, work.sessionPath, "question", "question-1");
+	h.omo.entries.set(sid, [bare.entry]);
+	const refused = await h.http(h.request("report", { work_id: work.id, entry_id: bare.entry.id, report: bare.entry.data }, "question-1", work.sessionPath));
+	expect(refused.status).toBe(409);
+	expect(await refused.json()).toMatchObject({ error: "question_without_decision", ids: [work.id] });
+	h.omo.entries.get(sid)?.push(report(command, work.sessionPath, "progress", "progress-1").entry);
+	await h.router.reconcile(work.id);
+	expect(h.store.workEntryCursor(work.id)).toBe("progress-1");
+	expect(h.store.listWorkUpdates(work.id).filter((update) => update.kind !== "observation").map((update) => update.kind)).toEqual(["progress"]);
+	expect(h.store.getWork(work.id)?.status).not.toBe("waiting_input");
+
+	h.store.createDecision({
+		ownerConv: "main", scope: `work:${work.id}`, workId: work.id,
+		sourceSessionPath: work.sessionPath, sourceRequestId: "asked", sourceCommandSeq: command.seq,
+		method: "select", payload: { title: "Which?", options: ["A"] }, bindingState: "live",
+	});
+	const asked = report(command, work.sessionPath, "question", "question-2");
+	h.omo.entries.get(sid)?.push(asked.entry);
+	expect((await h.http(h.request("report", { work_id: work.id, entry_id: asked.entry.id, report: asked.entry.data }, "question-2", work.sessionPath))).status).toBe(200);
+	expect(h.store.getWork(work.id)?.status).toBe("waiting_input");
+});
+
 test("whole-session reads stay one at a time when works reconcile outside ready recovery", async () => {
 	const h = setup();
 	const a = await h.start("whole-a");
