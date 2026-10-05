@@ -810,11 +810,13 @@ private fun MessageList(
             when (item) {
                 is ChatItem.User -> MessageRow("redacted", "자", Zig.ok, clock(item.ts), if (item.voice) "음성" else null) {
                     if (item.images.isNotEmpty()) UserImages(item.images, serverUrl)
-                    if (item.images.isEmpty() || item.text.isNotBlank()) Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp)
+                    if (item.images.isEmpty() || item.text.isNotBlank()) CopyOnSelect { Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
                 }
                 is ChatItem.Bot -> MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), null, nameColor = Zig.botName) {
-                    AnswerText(item.text + if (item.streaming) " ▍" else "", serverUrl) {
-                        Text(markdownLite(it), color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp)
+                    CopyOnSelect {
+                        AnswerText(item.text + if (item.streaming) " ▍" else "", serverUrl) {
+                            Text(markdownLite(it), color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp)
+                        }
                     }
                 }
                 is ChatItem.System -> Text(
