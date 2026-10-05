@@ -868,6 +868,20 @@ test("unexpected session closure marks unfinished work unknown but preserves com
 	expect(h.store.getWork(work.id)?.status).toBe("completed");
 });
 
+test("agent_settled that a closing session publishes does not read the closing session", async () => {
+	const h = setup();
+	const { work } = await h.start();
+	await h.router.dispatch(work.id);
+	const sid = String(h.omo.calls.find((c) => c.type === "prompt")!.params.sessionId);
+	// senpi 2026.10.6+ publishes the turn's agent_settled before it seals a session closed mid-turn.
+	h.omo.sessions.delete(sid);
+	expect(h.router.onEvent({ type: "agent_settled", sessionId: sid, reason: "session_closed" })).toBe(true);
+	expect(h.router.onEvent({ type: "session_closed", sessionId: sid, reason: "client_close" })).toBe(true);
+	await h.router.reconcile(work.id);
+	expect(h.omo.calls.filter((c) => c.type === "get_entries" && c.params.sessionId === sid)).toEqual([]);
+	expect(h.errors).toEqual([]);
+});
+
 async function reportThroughRouter(h: ReturnType<typeof setup>, work: WorkItem, command: WorkCommand, id: string): Promise<WorkUpdate> {
 	const session = [...h.omo.sessions.values()].find((candidate) => candidate.sessionPath === work.sessionPath);
 	if (!session) throw new Error("worker_not_attached");

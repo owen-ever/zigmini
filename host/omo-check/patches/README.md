@@ -185,3 +185,57 @@ SHA-256 for every changed file (paths below are relative to node_modules):
 | `@earendil-works/pi-agent-core/dist/agent.js` | `f121bd1f4ed2ceadffa4c3b6ff8a3dca91e38f8e9a671eb2eddc96f7fc2291cd` | `e95efadcc2a0db8fb84a80c6318423b81a7487138044f017958e6f0a889a5a79` |
 | `@earendil-works/pi-ai/dist/types.d.ts` | `9aadf90d4d891205c300497683b2421dc5c49def76b462017ece06056e5ef0ef` | `601ad2f2fa99857198a4fb7f9eb88166c3e59cefef26dbebb1df962487ef0391` |
 | `omo-ai/bin/lib/package-paths.js` | `da57bd6016ab85a0f65f53cde53ca3b2e8606e2efc515bcb592d637c24401e67` | `5b04c53e97e45832793963762f2af6dfedff00fe28e46a8a87061d64cfd3afb9` |
+
+## OMO 5.1.19 gateway port (candidate for 0.7.0-beta.9)
+
+Stock `~/.zigmini-gateway/omo/5.1.19` is OMO 5.1.19 / senpi 2026.10.10.
+`buildPatched("5.1.19")` builds `5.1.19-zgw` from it with
+`omo-5.1.19-gateway-port.manifest.json` (23 files, original and patched
+SHA-256 for each). Production keeps `5.1.10-zgw` until the beta.9 switch.
+
+Why the nightly check blocked 5.1.17: no 5.1.17 manifest existed, so the check
+tested the stock install. Stock 5.1.17 and stock 5.1.19 both fail the same four
+contract tests: the three `provider-accounts` shared-auth tests and the
+`ask_user_question` replay to a new connection.
+
+- `omo-5.1.19-shared-auth.patch`: same content as the 5.1.10 patch; it applies
+  unchanged. Still required: stock 5.1.19 fails the three shared-auth tests.
+- `omo-5.1.19-question-permission.patch`: same content as the 5.1.10 patch.
+  Still required: stock `internal-tools.js` still exempts `ask_user`,
+  `request_user_input` and `ask_user_question` from permission checks.
+- `omo-5.1.19-task7.patch`: the 5.1.10 patch fails on nine files. The port
+  starts from the 5.1.12 port (`feat/omo-5112-rollout-09740f57`, `912c484`),
+  which also maps `clientInputId` into upstream `clientMessageIdentity`.
+  On 5.1.19 that port fails six hunks; they were moved by hand:
+  - `connection-handler.js`: `select` and `input` keep upstream
+    `dialogCall(opts)` (`toolCallId`) and add `nativePermission` / `required`.
+  - `permission-system/prompt.js`: the dialog options keep the upstream
+    tool-call identity and add `nativePermission`; the feedback input is
+    `required: false`; a feedback denial returns its `choice`.
+  - `permission-system/service.js`: reply and cascade replies carry
+    `correlationId` and `source`; `permission-system/index.js` imports
+    `randomUUID`.
+  - `rpc-session-state.js` / `rpc-types.d.ts`: `clientInputIdentity`,
+    `atomicQueuedResume` and `queueEpoch` next to upstream
+    `pendingModelSwitch`.
+  Still required: senpi 2026.10.10 has no `resume_queued_input`, `queueEpoch`,
+  `atomicQueuedResume`, `clientInputIdentity` or `nativePermission`
+  correlation, and the gateway uses all of them (`src/hub.ts`, `src/work.ts`,
+  `src/decisions.ts`, `host/omo-bridge/bridge.ts`). Upstream
+  `clientMessageId` and permission `toolCallId` are different contracts.
+
+The launcher still selects `dist/cli.js`, as for 5.1.10.
+
+Two gateway changes ship with this port; both also pass with 5.1.10-zgw:
+
+- `src/work.ts`: senpi 2026.10.6 (#2567) publishes `agent_settled` with
+  `reason: "session_closed"` before it seals a session closed or parked
+  mid-turn. The work router no longer reconciles on that event; it read the
+  closing session and got `get_entries: unknown_session`.
+- `test/contract/session-reload.contract.test.ts`: senpi 2026.10.5 (#1960)
+  adds `memory` heap sizes to `list_sessions` rows. The test compares the rows
+  without that field.
+
+`test/contract/compat.json` stays at 5.1.10 until the beta.9 release commit:
+local tests without `ZGW_OMO_BIN` use `omo/current` (5.1.10-zgw), and the
+`versions` contract test compares it with `compat.json`.
