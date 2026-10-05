@@ -127,7 +127,8 @@
 - **임시 조치:** main이 11317e4b에 progress 보고를 보내라고 지시했습니다. 2026-10-04 이 문서 작성 때 `GET /api/work-status`는 11317e4b를 `running`으로 보여 줬습니다(updatedAt `2026-10-04T03:54:18.718Z`).
 - **근거:** 작업 11317e4b의 보고·답 기록(main 보고), dev `d325860`의 `src/store.ts:1126-1127`, `:1207-1212`, `:1906-1921`, `src/decisions.ts:364-373`, `src/work-watch.ts:147-148`, `:403`.
 - **0.7.0-beta.8 확인(2026-10-05, 작업 56d93177):** 고쳐지지 않았습니다. beta.8 `main`(`8e3727e`)의 `src/store.ts`, `src/decisions.ts`, `src/work-watch.ts`는 dev `812d6b3`과 같고, `src/work-watch.ts:147-148`은 여전히 저장 상태 `waiting_input`만으로 입력 대기를 고릅니다.
-- **담당:** 미배정. **예정:** 미정. **상태:** 미착수(0.7.0-beta.8 미수정).
+- **수정(작업 33fcd0ed):** 고칠 방향 1을 게이트웨이 저장 상태로 구현했습니다. 결정이 `delivered`가 되고 그 작업에 미해결 결정이 남지 않으면, `waiting_input`인 작업을 `running`(사유 `decision_delivered`)으로 되돌립니다(`src/store.ts`의 `transitionDecision`). 감시자 판정(`work-watch.ts:147`)은 바꾸지 않았습니다. 결정 없이 `kind=question` 보고만 한 작업은 계속 입력 대기로 보여야 하기 때문입니다. `decision.updated` 이벤트 때 상태창도 다시 계산합니다(`src/main.ts`). 고칠 방향 2(봉투 안내)는 넣지 않았습니다. 방향 1로 충분하고, 추가 progress 보고는 main을 불필요하게 깨웁니다. 재현 테스트: `test/unit/decision-store.test.ts` "a delivered answer resumes a work that waits for input only when it was the work's last unresolved decision (bug 19)".
+- **담당:** 작업 33fcd0ed. **예정:** 다음 beta(게이트웨이 배포). **상태:** 수정 완료·배포 대기.
 
 ### 21. OMO가 작업 명령 뒤에 안내 블록을 덧붙이면 그 명령 기준 보고가 `report_command_not_received`로 거부됨
 
@@ -147,7 +148,8 @@
 - **영향 범위:** 진행 중인 ulw-execute 계획이 있는 cwd에서 일하는 작업. 그 작업은 블록이 붙은 명령에 대해 보고할 수 없습니다. completed·failed가 최신 명령으로 닫히지 않아 작업이 끝나지 않은 것으로 남고, 감시자가 상태 보고를 요청할 수 있습니다.
 - **고칠 방향(제안):** 브리지가 `ZGW_WORK_COMMAND ` 뒤의 첫 줄만 JSON으로 읽습니다. 명령 JSON은 한 줄입니다. `mainDecisionEntry`(`task-control.ts:60-82`)는 이미 줄 단위로 읽습니다.
 - **근거:** 작업 11317e4b 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-f53691ba….jsonl`의 명령 메시지(항목 1428, 1554, 1957, 1958, 2293)와 보고 결과(항목 1436, 1440, 1445, 1561, 1566, 1962, 2297). beta.8 `main`(`8e3727e`)의 `host/omo-bridge/task-control.ts`와 `src/store.ts`는 dev `812d6b3`과 같습니다.
-- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+- **수정(작업 33fcd0ed):** 브리지 `commandEntry`(`host/omo-bridge/task-control.ts`)와 게이트웨이 `parseEnvelope`(`src/work.ts`)가 `ZGW_WORK_COMMAND ` 뒤의 첫 줄만 JSON으로 읽습니다. 게이트웨이의 세션 기록 수신 확인도 같은 함수를 쓰므로, 블록이 붙은 명령도 전달 확인(`command_envelope`)이 됩니다. 받지 않은 명령의 보고는 계속 거부합니다. 재현 테스트: `test/unit/work.test.ts` "the worker report tool finds a received envelope that OMO extended with an injected block, and still refuses an unreceived seq", "a history envelope that OMO extended with an injected block is still receipt evidence".
+- **담당:** 작업 33fcd0ed. **예정:** 다음 beta(게이트웨이 배포와 브리지 재시작). **상태:** 수정 완료·배포 대기.
 
 ### 22. 작업 세션에서 30분 시간 초과로 끝난 질문이 게이트웨이에는 미해결 결정으로 남아 completed를 409로 막음
 
@@ -167,7 +169,9 @@
 - **영향 범위:** 작업이 질문을 올리고 사용자가 30분 안에 답하지 않은 경우. 작업은 일을 끝내도 completed로 닫히지 않고, main이 결정마다 recheck·cancel 명령을 보내야 합니다. 확인함에는 작업 세션에서 이미 끝난 질문이 계속 보입니다.
 - **고칠 방향(제안):** 작업 질문의 기한이 지나면 결정을 닫거나(예: `reason=timeout`), 작업의 completed 보고에서 `expired` 결정을 필수 미해결로 세지 않습니다. 기한이 지난 결정에 사용자가 답할 때의 동작도 정합니다.
 - **근거:** 작업 11317e4b 세션 기록(항목 419·1184·1207 질문, 466·1243·1266 시간 초과, 1380 409 응답, 1483~1554·1957~1958 recheck·cancel 명령), 게이트웨이 API `GET /api/decisions/{500d3aa1…,7be601d0…,2783d5b4…}`(2026-10-05 조회), `src/decisions.ts:443-445`, `src/store.ts:351`, `:1214-1221`.
-- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+- **추가 확인(작업 33fcd0ed):** 작업 11317e4b의 명령 기록에서, 세 결정에 대한 확인함 조작은 '다시 확인(recheck)'과 '삭제(cancel)'뿐입니다(500d3aa1: 명령 4·5, 7be601d0: 명령 6·7, 2783d5b4: 명령 12). 세 결정에 답 제출 기록은 없고, 다른 결정에 연결된 답 기록도 찾지 못했습니다. 사용자가 '권장대로' 답한 경로는 여전히 확인하지 못했습니다(추정 유지).
+- **수정(작업 33fcd0ed, 사용자 결정 "c건 권장대로 진행해"):** 작업의 completed 보고 때, 연결 상태가 `expired`이고 사용자 제출이 없는(`status=pending`, `submission_id` 없음) 필수 질문 결정은 완료를 막지 않습니다. 이 결정은 `reason=work_completed`로 닫히고 기록은 확인함에 남습니다(`src/store.ts`의 `expiredUnansweredQuestion`). 작업이 실행 중일 때의 늦은 답(resume)은 그대로입니다. 아직 대기 중인 필수 질문, 전송 중·검토 필요 결정(사용자 보류 포함), 권한 요청은 계속 완료를 막습니다. 재현 테스트: `test/unit/decision-store.test.ts` "a required question that expired unanswered does not block completion and closes with the work, keeping its record (bug 22)".
+- **담당:** 작업 33fcd0ed. **예정:** 다음 beta(게이트웨이 배포). **상태:** 수정 완료·배포 대기.
 
 ### 23. 작업 감시자가 중단(aborted)된 모델 응답 1회만으로 작업을 '고장'으로 판정함
 
@@ -181,6 +185,21 @@
 - **고칠 방향(제안):** `stopReason=aborted`는 `errorMessage`가 있어도 모델 오류로 세지 않습니다. 또는 오류 뒤 짧은 유예 시간 안에 다음 활동이 오면 고장으로 판정하지 않습니다.
 - **관련 항목:** 개선 예정 [14번](#14-작업-감시자-개선-대기-원인하위-작업-수-복구상태-표시-보강-herdrdag-조사-반영)의 3번(상태 표시 보강)은 고장 판정을 바꾸지 않습니다. 이 항목은 고장 판정 자체의 오류입니다.
 - **근거:** 작업 11317e4b 세션 기록(항목 2075~2080, 2271), `src/work-watch.ts:196-201`, `:341-345`, `:446`, `:473`, `~/.zigmini-gateway/logs/bridge-restart-beta8.log`. beta.8 `main`(`8e3727e`)의 `src/work-watch.ts`는 dev `812d6b3`과 같습니다.
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+
+### 24. 작업이 확인함 질문 없이 `kind=question` 보고만 보내도 게이트웨이가 작업을 '입력 대기'로 바꿈(답할 곳이 없음)
+
+- **증상:** 확인됨. 작업 33fcd0ed가 2026-10-04 16:49Z에 설계 결정을 `zgw_work_report kind=question`으로만 보냈습니다. 게이트웨이는 작업을 `waiting_input`으로 바꿨습니다. 게이트웨이 `decisions`에는 이 작업의 행이 0건이었습니다(main 확인). 확인함에는 질문이 없었고, 작업은 약 7시간 40분 멈췄습니다. 보고의 도구 결과도 `"decisions":[]`였습니다.
+- **원인:**
+  1. 확인됨: 작업이 `ask_user_question` 호출을 빠뜨렸습니다. 확인함 결정은 작업 세션의 네이티브 질문에서만 생깁니다.
+  2. 확인됨: 게이트웨이는 연결된 결정이 없어도 `kind=question` 보고로 작업 상태를 `waiting_input`으로 바꿉니다(dev `104e960`의 `src/store.ts:1207` 상태 표, `:1210` 적용 조건). `replaces_decision_id`가 없는 질문 보고는 결정을 만들지 않습니다(`:1195-1201`).
+  3. 확인됨: 감시자는 저장 상태 `waiting_input`만으로 '입력 대기'를 고릅니다(`src/work-watch.ts:147-148`). 답이 갈 곳이 없으므로, main이 명령을 보낼 때까지 상태가 풀리지 않습니다.
+- **영향 범위:** 확인함 질문 없이 질문 보고만 보낸 작업. 사용자는 답할 곳이 없고, 작업은 계속 기다립니다. main이 보고를 읽고 사용자에게 물어야만 풀립니다.
+- **고칠 방향(후보):**
+  1. `kind=question` 보고에 미해결 결정이 연결되지 않으면 보고를 거부하거나 경고하고, `waiting_input`으로 바꾸지 않습니다.
+  2. 보고 요약으로 확인함 질문을 자동으로 만듭니다.
+- **관련 항목:** 버그 19(답을 받은 뒤에도 입력 대기로 남음). 19의 수정은 결정이 `delivered`될 때만 상태를 푼니다. 결정이 없는 이 경우는 풀지 않습니다.
+- **근거:** 작업 33fcd0ed의 보고(update `83e026ab`, 2026-10-04T16:49:29Z, 결과 `"decisions":[]`), main의 명령 2(결정 행 0건 확인), dev `104e960`의 `src/store.ts:1195-1210`, `src/work-watch.ts:147-148`.
 - **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
 
 ## 개선 예정

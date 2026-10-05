@@ -467,6 +467,19 @@ test("queue and history are positive evidence; unrelated strings and absence nev
 	expect(h.store.getWorkCommand(command.id)).toMatchObject({ delivery: "accepted", disposition: "command_envelope" });
 });
 
+test("a history envelope that OMO extended with an injected block is still receipt evidence", async () => {
+	const h = setup();
+	h.omo.promptError = new Error("omo_disconnected");
+	const { work, command } = await h.start(); await h.router.dispatch(work.id);
+	const prompt = h.omo.calls.find((c) => c.type === "prompt")!;
+	const sid = String(prompt.params.sessionId);
+	const text = `${String(prompt.params.message)}\n\n<omo-senpi-ulw-execute>\nAn active ulw-execute plan.\n</omo-senpi-ulw-execute>`;
+	h.omo.entries.set(sid, [{ id: "user", type: "message", message: { role: "user", content: [{ type: "text", text }] } }]);
+	await h.router.reconcile(work.id);
+	expect(h.store.getWorkCommand(command.id)).toMatchObject({ delivery: "accepted", disposition: "command_envelope" });
+	expect(h.omo.count("prompt")).toBe(1);
+});
+
 test("explicit supersede refuses a live queued envelope, then replaces rather than retries unknown", async () => {
 	const h = setup();
 	h.omo.promptError = new Error("lost");
@@ -1393,6 +1406,54 @@ test("the main report tool accepts JSON-string details for a received recheck an
 		expect(bodies).toEqual([expect.objectContaining({
 			operation: "report", payload: { work_id: null, entry_id: "entry-1", report: entries[1]?.data, owner_conv: "main" },
 		})]);
+	} finally {
+		server.stop(true);
+		rmSync(dir, { recursive: true, force: true });
+		if (oldUrl === undefined) delete process.env.ZGW_WORK_URL; else process.env.ZGW_WORK_URL = oldUrl;
+		if (oldToken === undefined) delete process.env.ZGW_OMO_TOKEN_FILE; else process.env.ZGW_OMO_TOKEN_FILE = oldToken;
+	}
+});
+
+test("the worker report tool finds a received envelope that OMO extended with an injected block, and still refuses an unreceived seq", async () => {
+	type Api = Parameters<typeof taskControl>[0];
+	type Tool = Parameters<Api["registerTool"]>[0];
+	type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown } };
+	const tools = new Map<string, Tool>();
+	const entries: Entry[] = [];
+	const workId = crypto.randomUUID();
+	taskControl({
+		sessionKind: "worker", sessionContext: { zgw_role: "work", zgw_work: workId, zgw_conv: "main" },
+		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		on() {}, registerTool(tool) { tools.set(tool.name, tool); },
+		appendEntry(customType, data) { entries.push({ id: `entry-${entries.length}`, type: "custom", customType, data }); },
+	});
+	const tool = tools.get("zgw_work_report");
+	if (!tool) throw new Error("missing_report_tool");
+	const commandId = crypto.randomUUID();
+	// Recorded shape (work 11317e4b, commands 3/8/12/15): OMO appended an ulw-execute block to the steered envelope.
+	entries.push({ id: "user", type: "message", message: { role: "user", content: [{ type: "text", text:
+		`ZGW_WORK_COMMAND ${JSON.stringify({ version: 1, work_id: workId, command_id: commandId, command_seq: 3, kind: "instruct", payload: { instructions: "x" } })}` +
+		"\n\n<omo-senpi-ulw-execute>\nAn active ulw-execute plan.\n</omo-senpi-ulw-execute>" }] } });
+	const bodies: unknown[] = [];
+	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: async (req) => {
+		bodies.push(await req.json());
+		return Response.json({ update: { id: "u" } });
+	} });
+	const dir = mkdtempSync(join(tmpdir(), "zgw-work-report-"));
+	const tokenPath = join(dir, "test-token");
+	writeFileSync(tokenPath, token);
+	const oldUrl = process.env.ZGW_WORK_URL;
+	const oldToken = process.env.ZGW_OMO_TOKEN_FILE;
+	process.env.ZGW_WORK_URL = `http://127.0.0.1:${server.port}`;
+	process.env.ZGW_OMO_TOKEN_FILE = tokenPath;
+	try {
+		const context = { sessionManager: { getSessionFile: () => "/work.jsonl", getEntries: () => entries } };
+		await expect(tool.execute("unreceived", { kind: "completed", command_seq: 4, summary: "done", details: {} }, undefined, undefined, context))
+			.rejects.toThrow("report_command_not_received");
+		expect(bodies).toHaveLength(0);
+		await tool.execute("received", { kind: "completed", command_seq: 3, summary: "done", details: {} }, undefined, undefined, context);
+		expect(entries[1]?.data).toMatchObject({ work_id: workId, command_id: commandId, command_seq: 3, kind: "completed" });
+		expect(bodies).toHaveLength(1);
 	} finally {
 		server.stop(true);
 		rmSync(dir, { recursive: true, force: true });
