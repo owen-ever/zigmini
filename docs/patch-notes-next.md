@@ -223,6 +223,7 @@
 | 17 | 입력칸에서 위쪽 방향키로 직전에 보낸 메시지 불러오기 | 미착수 | 미정 | 미배정 |
 | 18 | 웹 헤더 바로 아래에 마지막으로 보낸 내 메시지를 한 줄로 표시 | 미착수 | 미정 | 미배정 |
 | 20 | 웹 헤더의 확인함 버튼을 이벤트 버튼 왼쪽으로 옮기고 Ctrl+E(이벤트)·Ctrl+I(확인함) 단축키 추가 | 미착수 | 미정 | 미배정 |
+| 25 | beta.9에서 게이트웨이 OMO 5.1.10-zgw → 5.1.19-zgw 교체 (사전 검증 결과) | 사전 검증 완료·교체 대기 | 0.7.0-beta.9 | 작업 ee398023 |
 
 ### 12. 웹 우상단 '확인함'·'이벤트' 버튼의 활성/비활성 상태를 색으로 표시
 
@@ -396,6 +397,31 @@
 - **영향 범위:** 웹 `web/index.html`(버튼 순서)과 `web/app.js`(단축키). 서버·API 변경은 없습니다. Android 앱은 해당하지 않습니다. 앱에는 이벤트 버튼이 없어 버튼 순서를 바꿀 대상이 없고, 하드웨어 키보드 단축키도 대상이 아닙니다.
 - **근거:** dev `f1dc502`의 `web/index.html:10`, `:52-60`, `:67`, `:85`, `web/app.js:203-207`, `:1737-1747`, `:1766`, `:2737-2757`, `:2795-2801`, `:2815`, `web/style.css:49`, `:215`, `:221`, `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:541-543`, `:549-551`.
 - **담당:** 작업 b24a79ba(12번과 함께 구현). **예정:** 다음 운영 배포(번호 미정). **상태:** 수정 완료·배포 대기(dev 머지).
+
+### 25. beta.9에서 게이트웨이 OMO 5.1.10-zgw → 5.1.19-zgw 교체 (사전 검증 결과)
+
+번호 21~24는 버그 항목이 씁니다. 개선 항목은 25로 이어서 붙입니다.
+
+- **요청:** "게이트웨이 종속 omo 버전 업데이트 beta 9 배포할 때 올릴 수 있게 최신 미리 테스트 해봐"(사용자). 대상은 작업 시작 때의 npm 최신 omo-ai 5.1.19(senpi 2026.10.10)로 고정했습니다.
+- **5.1.17이 막힌 이유(확인됨):** 5.1.17에는 패치 매니페스트가 없었습니다. 그래서 야간 점검이 순정 5.1.17을 시험했고, 계약 테스트 4개가 실패했습니다(shared-auth 3개, `ask_user_question` 재전달 1개). `omo/blocked`에 5.1.17이 적혔습니다. 순정 5.1.19도 같은 4개가 실패합니다(`omo/checks/2026-10-05T13-54-45-041Z-5.1.19.json`).
+- **후보:** `~/.zigmini-gateway/omo/5.1.19-zgw`. `buildPatched("5.1.19")`가 순정 `omo/5.1.19`에 `host/omo-check/patches/omo-5.1.19-*`를 적용해 만들었습니다. 패치별 상태는 `host/omo-check/patches/README.md` "OMO 5.1.19 gateway port"에 있습니다.
+- **함께 바꾼 게이트웨이 코드:** 작업 라우터(`src/work.ts`)는 senpi가 닫히는 세션에 먼저 보내는 `agent_settled`(`reason: "session_closed"`)에서 세션을 다시 읽지 않습니다. session-reload 계약 테스트는 새 `list_sessions` `memory` 필드를 빼고 비교합니다. 두 변경은 5.1.10-zgw에서도 통과합니다.
+- **검증 결과(2026-10-05):**
+  - `check.ts 5.1.19`(`--accept` 없음): 연동 29/0, 단위 588/0, 통과(`omo/checks/2026-10-05T14-06-25-055Z-5.1.19-zgw.json`).
+  - 같은 트리에서 `ZGW_OMO_BIN`=후보로 `bun run test:all`: 게이트웨이 수정 전에는 5.1.10-zgw 대비 새 실패 2개(위 두 변경으로 해결), 그 밖에는 `versions` 테스트만 실패했습니다. `compat.json`이 아직 5.1.10이므로 예상된 실패입니다. dev 통합 트리의 최종 결과는 아래 "dev 통합"에 적습니다.
+- **`compat.json`:** 5.1.10에 둡니다. 로컬 테스트는 `ZGW_OMO_BIN`이 없으면 `omo/current`(5.1.10-zgw)를 쓰므로, 지금 바꾸면 다른 작업의 `test:all`이 `versions` 테스트에서 실패합니다.
+- **beta.9 교체 절차:**
+  1. dev의 beta.9 버전 커밋에서 `test/contract/compat.json`을 `{"omo":"5.1.19","senpi":"2026.10.10","verifiedAt":"<날짜>"}`로 바꿉니다. dev→main PR의 CI `contract` job이 5.1.19-zgw를 빌드해 시험합니다.
+  2. CI가 통과하면 GitHub에서 PR을 머지하고, main 체크아웃에서 `git pull --ff-only origin main`을 실행합니다.
+  3. `./deploy.sh`로 게이트웨이 컨테이너를 바꾸고 `/api/health`를 확인합니다.
+  4. `docs/open-issues.md`의 "Opus(Claude Agent SDK) 모델을 쓸 때 main 세션 압축"을 확인합니다. OMO 재시작 뒤 main 기록이 한도를 넘을 수 있습니다.
+  5. main 체크아웃에서 `./check-omo.sh 5.1.19 --accept`를 실행합니다. 후보를 다시 시험하고, 유지보수 잠금을 얻은 뒤 `omo/current`를 `5.1.19-zgw`로 바꿉니다. 이 명령은 `compat.json`을 다시 씁니다. `verifiedAt`만 다르면 `git checkout -- test/contract/compat.json`으로 되돌립니다.
+  6. `host/omo-bridge/restart.sh`를 실행합니다. 게이트웨이가 바쁘면 거부하므로, 끝난 뒤 다시 실행하거나 `--force`를 붙입니다.
+  7. `~/.zigmini-gateway/omo/current/node_modules/.bin/omo --version`이 `omo 5.1.19 (engine: senpi 2026.10.10)`이고, `/api/health`에 `"omo":"ready"`가 있는지 확인합니다.
+- **되돌리기:** `ln -sfn 5.1.10-zgw ~/.zigmini-gateway/omo/current`를 실행한 뒤 `host/omo-bridge/restart.sh`를 실행합니다. `5.1.10-zgw` 폴더는 그대로 있습니다. 게이트웨이 코드 변경은 5.1.10-zgw에서도 통과하므로 컨테이너는 되돌리지 않아도 됩니다.
+- **주의:** beta.9를 main에 머지한 뒤 교체 전에 04:00 야간 점검이 돌면, npm 최신이 5.1.19일 때 점검이 5.1.19-zgw를 직접 적용할 수 있습니다. 최신이 더 새 버전이면 매니페스트가 없어 그 버전은 `blocked`가 됩니다.
+- **영향 범위:** 호스트 OMO(브리지가 띄우는 OMO)와 게이트웨이 컨테이너(`src/work.ts`). 앱 변경은 없습니다.
+- **담당:** 작업 ee398023. **예정:** 0.7.0-beta.9. **상태:** 사전 검증 완료·교체 대기.
 
 ## 운영 메모 (제품 버그 아님)
 

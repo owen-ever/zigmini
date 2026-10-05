@@ -624,7 +624,9 @@ export class WorkRouter {
 				this.notify(workId);
 			}
 		}
-		else if (event.type === "agent_settled") {
+		// senpi publishes agent_settled (reason session_closed) before it seals a session closed or
+		// parked mid-turn; that session can no longer be read, and its lifecycle event follows.
+		else if (event.type === "agent_settled" && event.reason !== "session_closed") {
 			void this.reconcile(workId).then(() => {
 				if (this.current(workId, binding)) this.options.onSettled?.(binding.owner);
 			}).catch((error) => this.fail(error));
