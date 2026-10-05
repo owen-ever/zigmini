@@ -25,6 +25,7 @@
 | 21 | OMO가 작업 명령 뒤에 안내 블록을 덧붙이면 그 명령 기준 보고가 `report_command_not_received`로 거부됨 | 미착수 | 미정 | 미배정 |
 | 22 | 작업 세션에서 30분 시간 초과로 끝난 질문이 게이트웨이에는 미해결 결정으로 남아 completed를 409로 막음 | 미착수 | 미정 | 미배정 |
 | 23 | 작업 감시자가 중단(aborted)된 모델 응답 1회만으로 작업을 '고장'으로 판정함 | 미착수 | 미정 | 미배정 |
+| 24 | 작업이 확인함 질문 없이 `kind=question` 보고만 보내도 게이트웨이가 작업을 '입력 대기'로 바꿈 | 수정 완료·배포 대기 | 다음 beta | 작업 a8d86c8a |
 
 ### 1. GitHub CI contract 작업 실패
 
@@ -200,7 +201,14 @@
   2. 보고 요약으로 확인함 질문을 자동으로 만듭니다.
 - **관련 항목:** 버그 19(답을 받은 뒤에도 입력 대기로 남음). 19의 수정은 결정이 `delivered`될 때만 상태를 푼니다. 결정이 없는 이 경우는 풀지 않습니다.
 - **근거:** 작업 33fcd0ed의 보고(update `83e026ab`, 2026-10-04T16:49:29Z, 결과 `"decisions":[]`), main의 명령 2(결정 행 0건 확인), dev `104e960`의 `src/store.ts:1195-1210`, `src/work-watch.ts:147-148`.
-- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+- **수정(작업 a8d86c8a):** 고칠 방향 1을 거부 방식으로 구현했습니다.
+  1. 게이트웨이(`src/store.ts`의 `recordWorkUpdate`)는 `kind=question` 보고가 작업을 `waiting_input`으로 바꿀 때 그 작업의 미해결 결정이 0건이면 보고를 거부합니다. 오류 코드는 409 `question_without_decision`입니다. 작업 상태, 명령 수신 확인, 보고 기록은 바뀌지 않습니다. 같은 작업의 미해결 결정이 있는 질문 보고, 교체 보고(`replaces_decision_id`), 옛 명령 기준 보고, 끝난 작업의 보고는 전과 같습니다.
+  2. HTTP 응답의 `detail`은 'ask_user_question으로 확인함 질문을 먼저 만들고 다시 보고할 것'을 영어로 알립니다. 브리지는 이 응답을 도구 오류(`work_http_409:{…}`)로 작업 세션에 그대로 보여 줍니다. 그래서 작업 세션이 오류를 보고 스스로 고칠 수 있습니다.
+  3. 기록 재생(`src/work.ts`의 `readEvidence`)은 거부된 질문 엔트리를 건너뜁니다. 브리지가 HTTP 호출 전에 엔트리를 세션에 먼저 쓰므로, 건너뛰지 않으면 재생이 멈춥니다.
+  4. 작업 명령 봉투의 `report_rule`에 'kind=question 보고만으로는 확인함 질문이 생기지 않는다, ask_user_question으로 묻는다'를 넣었습니다.
+  - 고칠 방향 2(보고 요약으로 질문 자동 생성)는 넣지 않았습니다. 네이티브 질문이 없으면 답이 작업 세션에 전달될 경로가 없기 때문입니다. progress로 처리하는 방식도 고르지 않았습니다. 작업이 성공 결과를 받고 계속 기다리기 때문입니다.
+  - 재현 테스트: `test/unit/decision-store.test.ts` "a question report with no unresolved decision of its own work is refused and changes nothing (bug 24)", `test/unit/work.test.ts` "a question report without an inbox decision is refused over HTTP and skipped by recovery; with one it waits for input (bug 24)". 두 테스트는 수정 전 코드(dev `527099e`)에서 실패했습니다.
+- **담당:** 작업 a8d86c8a. **예정:** 다음 beta(게이트웨이 배포만). **상태:** 수정 완료·배포 대기.
 
 ## 개선 예정
 

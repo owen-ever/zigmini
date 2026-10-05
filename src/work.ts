@@ -64,7 +64,10 @@ function errorText(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
 const REPORT_RULE = "Report completed or failed with the command_seq of the most recent ZGW_WORK_COMMAND you received. " +
-	"After a newer main or user command, a report on an older command_seq does not close the work.";
+	"After a newer main or user command, a report on an older command_seq does not close the work. " +
+	"Ask the user for a decision with ask_user_question; a kind=question report alone creates no inbox question and is refused unless this work has an open question.";
+const QUESTION_WITHOUT_DECISION = "No inbox question is open for this work. Ask the user with ask_user_question first " +
+	"(waitForAnswer false if you also report), then send kind=question again. A kind=question report alone creates no inbox question.";
 function envelope(command: WorkCommand): string {
 	return PREFIX + JSON.stringify({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
 }
@@ -134,7 +137,8 @@ export class WorkRouter {
 			return Response.json(await this.request(body as unknown as WorkRequest));
 		} catch (error) {
 			if (error instanceof RoutingError) return Response.json({ error: error.code }, { status: error.status });
-			if (error instanceof WorkStoreError) return Response.json({ error: error.code, ids: error.ids }, { status: 409 });
+			if (error instanceof WorkStoreError) return Response.json({ error: error.code, ids: error.ids,
+				...(error.code === "question_without_decision" ? { detail: QUESTION_WITHOUT_DECISION } : {}) }, { status: 409 });
 			if (error instanceof DecisionStoreError) return Response.json({ error: error.code }, {
 				status: error.code === "decision_not_found" ? 404 : error.code.startsWith("invalid_") ? 400 : 409,
 			});
@@ -566,6 +570,8 @@ export class WorkRouter {
 			try {
 				this.report(work, entry, entry.id);
 			} catch (error) {
+				// The live report call already showed the worker this refusal; recovery skips the entry.
+				if (error instanceof WorkStoreError && error.code === "question_without_decision") continue;
 				if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;
 				deferred = Math.min(deferred, index);
 			}
