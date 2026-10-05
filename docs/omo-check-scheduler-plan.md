@@ -102,3 +102,11 @@ manifest, 검사 로그와 결과 JSON은 보존한다.
   89건이 통과했다. 실패 0, 종료 코드 0(`native-notice-delta.log`).
 - 위 알림 재시작 검사는 Store/gate의 재생성을 증명한다.
   전체 게이트웨이·폰 알림 프로세스 재시작 시험으로 표현하지 않는다.
+- 독립 delta gate: `574b6c1`을 검토해 APPROVE. 검토자가 native 알림 회귀
+  3건을 독립 실행해 통과했다. 최초 기능 커밋은 `a41b13a`이다.
+- dev 통합은 전체 검사를 통과한 기준 `5805266`에 위 두 커밋과 이 결과 문서를
+  한 번에 머지한다. 원격 dev의 unit·contract·android CI와 실제 dev SHA는
+  이 작업의 완료 보고에 남긴다. 후보 버전 CI로 해석하지 않는다.
+- 별도 운영 단계는 기준 문서에 있다. main PR/CI·게이트웨이 배포와 검증 전용
+  plist 교체·활성화는 이번 작업 밖이다. 마지막 읽기에서 current는
+  5.1.10-zgw, launchd는 disabled·미등록이었다.
