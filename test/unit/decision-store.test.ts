@@ -492,6 +492,28 @@ test("a delivered answer resumes a work that waits for input only when it was th
 	expect(store.getWork(other.work.id)).toMatchObject({ status: "submitted", statusReason: null });
 });
 
+test("a question report with no unresolved decision of its own work is refused and changes nothing (bug 24)", () => {
+	const store = open();
+	const { work, command } = decisionWork(store);
+	const other = decisionWork(store);
+	workDecision(store, other.work);
+	const question: WorkReport = { sourceKey: "question-1", kind: "question", commandSeq: command.seq, summary: "Which?", details: {} };
+	const refused = (() => { try { store.recordWorkUpdate(work.id, question); } catch (error) { return error; } })();
+	expect(refused).toBeInstanceOf(WorkStoreError);
+	expect(refused).toMatchObject({ code: "question_without_decision", ids: [work.id] });
+	expect(store.getWork(work.id)).toMatchObject({ status: "submitted", statusReason: null });
+	expect(store.getWorkCommand(command.id)?.delivery).toBe("pending");
+	expect(store.listWorkUpdates(work.id)).toEqual([]);
+
+	const asked = workDecision(store, work);
+	store.recordWorkUpdate(work.id, { ...question, sourceKey: "question-2" });
+	expect(store.getWork(work.id)?.status).toBe("waiting_input");
+	store.transitionDecision(asked.id, asked.revision, { status: "closed", reason: "user_cancelled" });
+	store.recordWorkUpdate(work.id, { ...question, sourceKey: "progress-1", kind: "progress" });
+	expect(() => store.recordWorkUpdate(work.id, { ...question, sourceKey: "question-3" })).toThrow(new WorkStoreError("question_without_decision", [work.id]));
+	expect(store.getWork(work.id)?.status).toBe("running");
+});
+
 function lateAnswer(store: Store, payloadPatch: Record<string, unknown> = {}) {
 	const { work, command: start } = decisionWork(store);
 	store.setWorkCommandDelivery(start.id, "accepted", { disposition: "prompt_ack" });

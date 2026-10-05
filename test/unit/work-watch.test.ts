@@ -63,6 +63,9 @@ function setup(config: Partial<WatchConfig> = {}) {
 	};
 	const report = (workId: string, kind: "progress" | "waiting" | "completed" | "question", commandSeq = latest(workId).seq) => {
 		seq += 1;
+		// A question waits only through an open inbox decision (bug 24).
+		if (kind === "question") store.createDecision({ ownerConv: "main", scope: `work:${workId}`, workId, sourceSessionPath: store.getWork(workId)?.sessionPath ?? null,
+			sourceRequestId: `q${seq}`, method: "select", payload: { title: "Which?", options: ["A"] }, bindingState: "live" });
 		store.recordWorkUpdate(workId, { sourceKey: `report-${seq}`, kind, commandSeq, summary: `${kind} summary`, details: {} });
 	};
 	const alerts = (workId: string) => store.listWorkUpdates(workId).filter(isWatchAlert);
