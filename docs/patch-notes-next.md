@@ -26,6 +26,7 @@
 | 22 | 작업 세션에서 30분 시간 초과로 끝난 질문이 게이트웨이에는 미해결 결정으로 남아 completed를 409로 막음 | 미착수 | 미정 | 미배정 |
 | 23 | 작업 감시자가 중단(aborted)된 모델 응답 1회만으로 작업을 '고장'으로 판정함 | 미착수 | 미정 | 미배정 |
 | 24 | 작업이 확인함 질문 없이 `kind=question` 보고만 보내도 게이트웨이가 작업을 '입력 대기'로 바꿈 | 수정 완료·배포 대기 | 다음 beta | 작업 a8d86c8a |
+| 27 | Android 채팅 답변의 Markdown 표가 일반 텍스트로 표시됨 | 수정 완료·배포 대기 | 다음 배포(0.7.0-beta.9 예정) | 작업 53d26217 |
 
 ### 1. GitHub CI contract 작업 실패
 
@@ -209,6 +210,20 @@
   - 고칠 방향 2(보고 요약으로 질문 자동 생성)는 넣지 않았습니다. 네이티브 질문이 없으면 답이 작업 세션에 전달될 경로가 없기 때문입니다. progress로 처리하는 방식도 고르지 않았습니다. 작업이 성공 결과를 받고 계속 기다리기 때문입니다.
   - 재현 테스트: `test/unit/decision-store.test.ts` "a question report with no unresolved decision of its own work is refused and changes nothing (bug 24)", `test/unit/work.test.ts` "a question report without an inbox decision is refused over HTTP and skipped by recovery; with one it waits for input (bug 24)". 두 테스트는 수정 전 코드(dev `527099e`)에서 실패했습니다.
 - **담당:** 작업 a8d86c8a. **예정:** 다음 beta(게이트웨이 배포만). **상태:** 수정 완료·배포 대기.
+
+### 27. Android 채팅 답변의 Markdown 표가 일반 텍스트로 표시됨
+
+번호 25·26은 개선 항목이 씁니다. 버그 항목은 27로 이어서 붙입니다.
+
+- **증상(사용자 보고):** "앱에서 md 의 표 형식 그냥 텍스트로 보임 수정 필요". Android 앱 채팅 답변의 Markdown 표가 열·행·헤더를 구분한 표 레이아웃이 아니라 일반 텍스트로 보입니다.
+- **원인(확인됨, dev `5805266` 코드):** 봇 답변은 `CopyOnSelect`와 `AnswerText` 안에서 `Text(markdownLite(...))` 하나로 표시합니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:816-819`). `markdownLite`는 제목·목록·인용·굵게·인라인 코드·코드 블록을 처리하지만 표 구문을 해석하거나 셀 레이아웃을 만들지 않습니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/Theme.kt:65-101`).
+- **미확인:** 사용자가 본 답변 원문과 당시 설치 APK는 확보하지 않았습니다. 사용자 실기기에서 같은 답변을 재현하지 않았습니다.
+- **수정 목표:** 표 헤더·열·행과 정렬을 구분해 표시합니다. 긴 셀은 읽을 수 있게 줄바꿈하고, 넓은 표는 앱 화면을 넘지 않게 탐색할 수 있도록 합니다. 표 밖의 기존 Markdown·링크·코드 블록, 채팅 스크롤, 선택·자동 복사는 유지합니다.
+- **수정(작업 53d26217):** `android/app/src/main/kotlin/dev/zigmini/app/ui/Markdown.kt`가 헤더·구분 행으로 표를 인식합니다. 같은 경로의 `Tables.kt`는 헤더와 본문을 선택 가능한 텍스트 셀로 배치하고, 열 정렬과 셀 경계선을 표시합니다. 열 너비는 최대 220dp이며 긴 셀은 줄바꿈합니다. 넓은 표만 가로로 스크롤하고 채팅의 세로 스크롤은 유지합니다. 표가 없는 답변은 기존 `markdownLite` 경로를 그대로 사용합니다. 기존 이미지와 `CopyOnSelect` 경로를 유지하며 새 의존성은 추가하지 않습니다. 스트리밍 커서는 표 구문에 넣지 않고 마지막 본문 또는 표 아래에 표시합니다.
+- **검증:** 최신 dev `9a114f2`를 합친 트리에서 `bun run test:all`(타입 검사, 단위 642개·계약 68개), `./android/build.sh test`(core 69개 통과, 별도 live 환경용 1개 제외), `./android/build.sh screens`(app 120개) 통과. `ChatTableTest`는 실제 채팅 경로의 셀·정렬·줄바꿈·가로/세로 스크롤·셀 간 선택과 자동 복사·스트리밍을 검사합니다. 390dp·320dp Robolectric 캡처 7장으로 일반 표, 넓은 표의 스크롤 전후, 코드 블록, 커서를 확인했습니다. 증거: `.omo/evidence/android-markdown-table-53d26217/verification.md`, `android/app/build/screenshots/chat-table*.png`(작업 worktree의 로컬 산출물). 실기기 APK 설치·확인은 하지 않았습니다.
+- **영향 범위:** Android 앱 채팅 답변. 웹·게이트웨이·확인함 디자인은 대상이 아닙니다. 수정 반영에는 새 APK 설치가 필요하며, 이 작업은 운영 배포나 폰 설치를 수행하지 않습니다.
+- **근거:** 작업 53d26217 명령 1의 사용자 보고와 명령 2의 실제 수정 지시, 위 dev 소스 경로. 기존 자동 복사는 dev 머지 `5d52d19`의 `android/app/src/main/kotlin/dev/zigmini/app/ui/AutoCopy.kt:28-48`입니다.
+- **담당:** 작업 53d26217. **예정:** 다음 배포(0.7.0-beta.9 예정, 버전 bump 없음). **상태:** 수정 완료·배포 대기.
 
 ## 개선 예정
 
