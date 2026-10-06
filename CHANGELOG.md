@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Android: improvement 15. The work status hub is now the web's particle formation (Zig icon points, two orbit rings and dust) drawn with Compose Canvas; rings turn and particles twinkle only while main works, and the hub stops drawing when idle, when the screen is not started, or when system animations are off. Signals (Zig to running cards, reports to Zig, user to Zig) carry comet tails and flare the hub on arrival. The user card shows the gateway profile nickname (`GET /api/profile`, `profile.updated`; display only). No server or API change; slots, +N, tap-to-clear and long-press names are unchanged. Requires the next APK install.
+
 ## 0.7.0-beta.9 - 2026-10-06
 
 Release of the completed dev changes through `e346d80` and OMO `5.1.19-zgw` (work 95306d41). Version: `package.json` and Android `versionName` `0.7.0-beta.9`, Android `versionCode` 11. The entries below retain each development work's original scope; this release supersedes their deployment-pending statements.
