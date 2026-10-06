@@ -49,6 +49,9 @@ class GatewayApi(
 
     fun memo(): Memo = GatewayJson.decodeFromJsonElement(Memo.serializer(), ok(request("api/memo").get()))
 
+    /** `GET /api/profile`: the user's nickname the gateway keeps, or null when none is set. */
+    fun nickname(): String? = (ok(request("api/profile").get()) as? JsonObject)?.str("nickname")?.takeIf { it.isNotBlank() }
+
     fun dismissWork(id: String): WorkStatus {
         val body = buildJsonObject { put("id", id) }
         return call(request("api/work-status/dismiss").post(body.toString().toRequestBody(JSON_TYPE))).use { res ->

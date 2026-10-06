@@ -121,6 +121,8 @@ data class UiState(
     val statusOpen: Boolean = false,
     /** Accepted live main messages only; history and snapshots never increment this signal. */
     val userMessageSignal: Long = 0,
+    /** The profile nickname the gateway keeps (`/api/profile`, `profile.updated`); null shows "나". */
+    val nickname: String? = null,
 )
 
 /**
@@ -347,6 +349,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                 syncDecisionDetails()
                 // memo.updated frames missed while offline: the open panel shows the gateway's memo again.
                 if (_ui.value.memoOpen) loadMemo()
+                loadNickname()
             }
             GatewaySocket.State.UNAUTHORIZED -> {
                 stopChat()
@@ -364,6 +367,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             "history" -> if (e.str("conv") == _ui.value.chat.conv) applyHistory(e.historyPage())
             "memo.updated" -> if (e.str("clientId") != memoClientId) {
                 runCatching { GatewayJson.decodeFromJsonElement(Memo.serializer(), e.data) }.onSuccess(::applyMemo)
+            }
+            "profile.updated" -> e.str("nickname")?.takeIf { it.isNotBlank() }?.let { name ->
+                profileEvents++
+                _ui.update { it.copy(nickname = name) }
             }
             "model.changed" -> runCatching { GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), e.data) }
                 .onSuccess { info -> _ui.update { it.copy(models = info) } }
@@ -798,6 +805,16 @@ class AppModel internal constructor(app: Application, private val testHooks: App
 
     private suspend fun saveMemo(text: String?, images: List<String>?): Memo =
         if (testHooks != null) testHooks.saveMemo(text, images) else withContext(Dispatchers.IO) { api.saveMemo(text, memoClientId, images) }
+
+    /** Counts `profile.updated` frames so a slower `GET /api/profile` never overwrites a newer nickname. */
+    private var profileEvents = 0
+
+    private fun loadNickname() = io {
+        val before = profileEvents
+        runCatching { withContext(Dispatchers.IO) { api.nickname() } }.onSuccess { name ->
+            if (profileEvents == before) _ui.update { it.copy(nickname = name) }
+        }
+    }
 
     fun dismissWorkSlot(id: String) {
         val slot = _ui.value.workStatus?.slots?.filterNotNull()?.firstOrNull { it.id == id } ?: return
