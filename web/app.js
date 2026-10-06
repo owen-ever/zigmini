@@ -903,6 +903,17 @@ function setLastSent(rec) {
 	lastSent.el.classList.remove("open");
 	lastSent.el.setAttribute("aria-expanded", "false");
 }
+// The first history page may hold no own message; scan older pages without rendering them until one appears.
+function seekLastSent(conv, before) {
+	if (!send({ type: "history.get", conv, before, limit: HISTORY_PAGE })) return;
+	historyRequests.push({ kind: "lastsent", conv });
+}
+function onLastSentPage(request, page) {
+	if (request.conv !== state.current || lastSent.rec) return;
+	const newest = page.events.findLast((e) => e.type === "message.user");
+	if (newest) setLastSent(nextLastSent(null, newest));
+	else if (page.hasMore && page.events.length) seekLastSent(request.conv, page.events[0].seq);
+}
 function toggleLastSent() {
 	const open = lastSent.el.classList.toggle("open");
 	lastSent.el.textContent = open ? lastSentTooltip(lastSent.rec) : lastSentLabel(lastSent.rec);
@@ -1008,6 +1019,7 @@ function applyHistoryPage(page) {
 		hist.hasMore = page.hasMore;
 		applyHistory(page.events);
 		fillViewport();
+		if (!lastSent.rec && page.hasMore && hist.oldest !== null) seekLastSent(state.current, hist.oldest);
 	}
 	const referencedIds = new Set();
 	for (const card of els.messages.querySelectorAll(".approval")) {
@@ -1088,6 +1100,10 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "history":
 			{
 				const request = historyRequests.shift();
+				if (request?.kind === "lastsent") {
+					onLastSentPage(request, e.data);
+					return;
+				}
 				if (request?.kind === "report") {
 					resolveReportSpeech(request, e.data);
 					return;
