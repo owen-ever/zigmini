@@ -18,7 +18,7 @@
 | 6 | Android 좁은 화면에서 한국어가 글자 단위로 줄바꿈 | 수정 완료·배포 대기 | 0.7.0-beta.10 | 작업 f44123c2 |
 | 7 | 웹 390px 폭에서 '중단' 버튼이 입력창 안내 문구를 좁힘 | 미착수 | 미정 | 미배정 |
 | 8 | 작업 감시자의 알려진 한계와 이전 앱 호환 | 앱 호환은 beta.7 APK 배포(폰 설치 대기), 한계 2건 미착수 | 한계는 미정 | 한계는 미배정 |
-| 9 | `zgw.set_model`이 미뤄진 모델 전환을 성공으로 알림 | 미착수 | 미정 | 미배정 |
+| 9 | `zgw.set_model`이 미뤄진 모델 전환을 성공으로 알림 | 수정 완료·배포 대기 | 0.7.0-beta.10 | 작업 a3cd9149 |
 | 10 | OpenAI 원격 압축 뒤 Claude로 바꾸면 맥락을 잃음 | 미착수(우회 절차만 있음) | 미정 | 미배정 |
 | 11 | Opus main 압축 대책의 운영 검증 미완 | 일부 해결, 검증 대기 | 미정 | 미배정 |
 | 23 | 작업 감시자가 중단(aborted)된 모델 응답 1회만으로 작업을 '고장'으로 판정함 | 수정 완료·배포 대기 | 0.7.0-beta.10 | 작업 024c4b47 |
@@ -89,10 +89,12 @@
 ### 9. `zgw.set_model`이 미뤄진 모델 전환을 성공으로 알림
 
 - **증상:** 컨텍스트가 큰 상태에서 더 작은 모델로 바꾸면 `PUT /api/model`은 성공을 돌려줍니다. 그러나 모델은 바뀌지 않습니다.
-- **원인:** 확인됨. senpi는 이 전환을 "압축 후 적용"으로 미룹니다. `host/omo-bridge/model-control.ts`의 `zgw.set_model`은 이 경우에도 성공을 돌려줍니다.
-- **영향 범위:** 모델 선택 화면과 API. 바꾼 뒤 `GET /api/model`로 실제 모델을 확인해야 합니다.
-- **근거:** `docs/open-issues.md` "함께 확인된 문제".
-- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+- **원인:** 확인됨(OMO 5.1.19 설치 코드). senpi `AgentSession._setModel`은 압축이 켜져 있고 대상 모델이 현재 컨텍스트를 압축 한 번 뒤에야 담을 수 있을 때(`fits-after-compaction`) 전환을 `_pendingModelSwitch`로 보류하고 현재 모델을 유지합니다(`core/agent-session.js` `_projectSwitchDeferral`, `_admitSwitchCompactionRequired`). 보류된 전환은 다음 전송의 압축 뒤 적용됩니다(`_applyPendingModelSwitch`). 확장의 `setSessionModel`은 이 경우에도 `true`를 돌려줍니다. RPC `get_state`는 `pendingModelSwitch: {provider, id} | null`을 돌려줍니다(`modes/rpc/rpc-session-state.js`). 게이트웨이 `Hub.models()`는 이 필드를 읽지 않아 보류 사실을 알리지 않았습니다.
+- **영향 범위:** 모델 선택 화면과 API.
+- **수정:** `GET`·`PUT /api/model`과 `model.changed`에 `pending`(보류된 모델 또는 `null`) 필드를 추가했습니다. `current`는 실제로 답하는 모델입니다. 다음 main 턴이 끝나면 게이트웨이가 상태를 다시 읽어 모든 클라이언트에 알립니다. 웹은 모델 메뉴 옆에 `→ <모델> 대기`를, 앱은 `<현재> → <대기> (다음 메시지 때 압축 뒤)`를 표시합니다. 브리지 코드는 바꾸지 않았습니다. 이전 클라이언트는 새 필드를 무시합니다.
+- **남은 한계(추정, 미수정):** 보류 중 현재 모델을 다시 고르면 브리지의 같은 모델 조기 반환(`model-control.ts:34`) 때문에 보류가 취소되지 않을 수 있습니다. 화면에는 대기가 계속 보입니다.
+- **근거:** `docs/open-issues.md` "함께 확인된 문제". 회귀 테스트: `test/unit/hub.test.ts`의 보류 전환·즉시 전환 테스트.
+- **담당:** 작업 a3cd9149. **예정:** 0.7.0-beta.10. **상태:** 수정 완료·배포 대기(게이트웨이 배포와 앱 APK 필요).
 
 ### 10. OpenAI 원격 압축 뒤 Claude로 바꾸면 맥락을 잃음
 

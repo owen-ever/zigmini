@@ -186,6 +186,8 @@ export interface ModelInfo {
 	current: ModelChoice | null;
 	thinkingLevel: string | null;
 	options: ModelChoice[];
+	/** A chosen model senpi holds until the next send compacts the context enough for it; null when nothing waits. */
+	pending: ModelChoice | null;
 }
 
 /** The model chosen from web/app, applied to every omo session the gateway opens. */
@@ -499,6 +501,9 @@ export class Hub {
 		return { mode: "latest", events, hasMore, ...(query.after !== undefined ? { reset: true } : {}) };
 	}
 
+	/** Whether the last model answer named a held switch; the next settled main turn re-reads it. */
+	private modelPending = false;
+
 	/** The models omo can use right now (its logged-in providers) and the one a conversation's session is on. */
 	async models(convId = "main"): Promise<ModelInfo> {
 		const conv = this.store.getConversation(convId);
@@ -507,12 +512,18 @@ export class Hub {
 		const { sessionId } = await this.ensureSession(conv);
 		const [available, state] = await Promise.all([
 			omo.command<{ models?: OmoModel[] }>("get_available_models", { sessionId }),
-			omo.command<{ model?: OmoModel | null; thinkingLevel?: string }>("get_state", { sessionId }),
+			omo.command<{ model?: OmoModel | null; thinkingLevel?: string; pendingModelSwitch?: { provider: string; id: string } | null }>("get_state", { sessionId }),
 		]);
+		const options = modelOptions(available.models ?? []);
+		const held = state.pendingModelSwitch;
+		const pending = held
+			? options.find((o) => o.provider === held.provider && o.id === held.id) ?? { provider: held.provider, id: held.id, name: held.id }
+			: null;
 		return {
 			current: state.model ? modelChoice(state.model) : null,
 			thinkingLevel: state.thinkingLevel ?? null,
-			options: modelOptions(available.models ?? []),
+			options,
+			pending,
 		};
 	}
 
@@ -529,10 +540,22 @@ export class Hub {
 				if (rt.sessionId) await omo.command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: { provider, modelId } });
 			}
 			const info = await this.models("main");
+			this.modelPending = info.pending !== null;
 			this.emit("*", "model.changed", info, false);
 			return info;
 		} finally {
 			release();
+		}
+	}
+
+	/** A held switch applies (or is refused) during the next turn; tell every client once that turn settles. */
+	private async refreshPendingModel(): Promise<void> {
+		try {
+			const info = await this.models("main");
+			this.modelPending = info.pending !== null;
+			this.emit("*", "model.changed", info, false);
+		} catch (error) {
+			console.error("pending model refresh:", error);
 		}
 	}
 
@@ -1397,7 +1420,10 @@ export class Hub {
 						.then(() => this.decisions?.settled(owner.scope))
 						.catch((error) => console.error("main decision reconciliation:", error));
 				}
-				return this.settleMainTurn(conv, sessionId);
+				const settled = this.settleMainTurn(conv, sessionId);
+				return conv === "main" && this.modelPending
+					? Promise.all([settled, this.refreshPendingModel()]).then(() => undefined)
+					: settled;
 			}
 			case "extension_ui_request":
 				this.handleScopedUiRequest(owner, event);

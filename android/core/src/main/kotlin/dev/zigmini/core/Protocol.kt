@@ -232,7 +232,13 @@ data class ModelChoice(val provider: String, val id: String, val name: String)
 
 /** `GET/PUT /api/model` and the `model.changed` event: the model omo is on and the ones it offers. */
 @Serializable
-data class ModelInfo(val current: ModelChoice? = null, val thinkingLevel: String? = null, val options: List<ModelChoice> = emptyList())
+data class ModelInfo(
+    val current: ModelChoice? = null,
+    val thinkingLevel: String? = null,
+    val options: List<ModelChoice> = emptyList(),
+    /** A chosen model held until the next message compacts the context for it; null when nothing waits. */
+    val pending: ModelChoice? = null,
+)
 
 @Serializable
 data class QuestionOption(val label: String, val description: String? = null)
