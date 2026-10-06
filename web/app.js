@@ -20,6 +20,7 @@ import {
 } from "./workstatus.js";
 import { editNickname, nicknameInitial, readNickname, writeNickname } from "./profile.js";
 import { panelShortcut } from "./shortcuts.js";
+import { lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 
 const $ = (id) => document.getElementById(id);
@@ -801,6 +802,7 @@ function renderEvent(e, fromHistory = false) {
 			const body = messageRow({ who: nickname, bot: false, ts: e.ts, tag });
 			if (Array.isArray(e.data.images) && e.data.images.length) body.appendChild(imageStrip(e.data.images));
 			textBlock(body, e.data.text ?? "");
+			setLastSent(nextLastSent(lastSent.rec, e));
 			break;
 		}
 		case "message.delta": {
@@ -889,8 +891,31 @@ function renderConversations() {
 	}
 }
 
+const lastSent = { el: $("last-sent"), rec: null };
+function setLastSent(rec) {
+	lastSent.rec = rec;
+	const label = lastSentLabel(rec);
+	lastSent.el.hidden = !label;
+	lastSent.el.textContent = label;
+	lastSent.el.title = lastSentTooltip(rec);
+	lastSent.el.classList.remove("open");
+	lastSent.el.setAttribute("aria-expanded", "false");
+}
+function toggleLastSent() {
+	const open = lastSent.el.classList.toggle("open");
+	lastSent.el.textContent = open ? lastSentTooltip(lastSent.rec) : lastSentLabel(lastSent.rec);
+	lastSent.el.setAttribute("aria-expanded", String(open));
+}
+lastSent.el.addEventListener("click", toggleLastSent);
+lastSent.el.addEventListener("keydown", (ev) => {
+	if (ev.key !== "Enter" && ev.key !== " ") return;
+	ev.preventDefault();
+	toggleLastSent();
+});
+
 function clearMessages(conv) {
 	els.messages.innerHTML = "";
+	setLastSent(null);
 	scroll.pinned = true;
 	state.liveItems.clear();
 	progressEls.clear();

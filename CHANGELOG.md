@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Web improvement 18: a one-line strip right under the chat header shows the last message the user sent in the current conversation, ellipsized when long; hovering shows the full text, and clicking (or Enter/Space) expands it for touch screens. Image-only messages show `[이미지 N장]`. It refreshes on new messages, conversation switches and reconnects, and hides when nothing was sent. Limitation: if the last own message is older than the first 100 history events, it appears only after older history loads. Web only; needs a gateway deploy (`./deploy.sh`); no server, API or app change. Planned for 0.7.0-beta.10 (work 3b1a99ff).
+
 ## 0.7.0-beta.9 - 2026-10-06
 
 Release of the completed dev changes through `e346d80` and OMO `5.1.19-zgw` (work 95306d41). Version: `package.json` and Android `versionName` `0.7.0-beta.9`, Android `versionCode` 11. The entries below retain each development work's original scope; this release supersedes their deployment-pending statements.
