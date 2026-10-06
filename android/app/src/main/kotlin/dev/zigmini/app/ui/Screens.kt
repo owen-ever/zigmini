@@ -90,7 +90,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
@@ -1131,9 +1130,9 @@ private val REASON_LABELS = mapOf(
 )
 private val DATE_TIME = DateTimeFormatter.ofPattern("M/d HH:mm").withZone(ZoneId.systemDefault())
 private const val DETAIL_LINES = 6
-/** The inherited text style (tracking, line height, paragraph defaults) with paragraph line breaking for decision prose. */
+/** The inherited text style (tracking, line height, paragraph defaults) with word-level Korean line breaking for decision prose. */
 private val DecisionParagraphStyle: TextStyle
-    @Composable @ReadOnlyComposable get() = LocalTextStyle.current.merge(TextStyle(lineBreak = LineBreak.Paragraph))
+    @Composable @ReadOnlyComposable get() = LocalTextStyle.current.merge(ZigProse)
 
 /**
  * The inbox: every unresolved decision in one list, newest first, full screen with a back button. Closing it changes
