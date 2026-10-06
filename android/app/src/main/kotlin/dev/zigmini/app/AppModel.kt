@@ -368,7 +368,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             "memo.updated" -> if (e.str("clientId") != memoClientId) {
                 runCatching { GatewayJson.decodeFromJsonElement(Memo.serializer(), e.data) }.onSuccess(::applyMemo)
             }
-            "profile.updated" -> e.str("nickname")?.takeIf { it.isNotBlank() }?.let { name -> _ui.update { it.copy(nickname = name) } }
+            "profile.updated" -> e.str("nickname")?.takeIf { it.isNotBlank() }?.let { name ->
+                profileEvents++
+                _ui.update { it.copy(nickname = name) }
+            }
             "model.changed" -> runCatching { GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), e.data) }
                 .onSuccess { info -> _ui.update { it.copy(models = info) } }
             // Every conversation's decisions: the inbox and its badge are global.
@@ -803,8 +806,14 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     private suspend fun saveMemo(text: String?, images: List<String>?): Memo =
         if (testHooks != null) testHooks.saveMemo(text, images) else withContext(Dispatchers.IO) { api.saveMemo(text, memoClientId, images) }
 
+    /** Counts `profile.updated` frames so a slower `GET /api/profile` never overwrites a newer nickname. */
+    private var profileEvents = 0
+
     private fun loadNickname() = io {
-        runCatching { withContext(Dispatchers.IO) { api.nickname() } }.onSuccess { name -> _ui.update { it.copy(nickname = name) } }
+        val before = profileEvents
+        runCatching { withContext(Dispatchers.IO) { api.nickname() } }.onSuccess { name ->
+            if (profileEvents == before) _ui.update { it.copy(nickname = name) }
+        }
     }
 
     fun dismissWorkSlot(id: String) {
