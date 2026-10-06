@@ -1,5 +1,21 @@
 # Gateway OMO patches
 
+## beta.9 release boundary (2026-10-06)
+
+Work `95306d41` releases the previously prepared `5.1.19-zgw` candidate.
+The release commit sets `compat.json` to OMO `5.1.19` / senpi `2026.10.10`;
+candidate `test:all` and patched-candidate PR CI are required before activation.
+The historical check-only results below remain unchanged, including their
+one failed version test. They are not evidence that activation already happened.
+Live version, restart, CI and resume evidence belong to the beta.9 release report.
+
+The verification-only scheduler code ships in beta.9, but
+`com.zigmini.omo-check` remains disabled and unregistered. The dev-only boundary
+below records work `14bc7a50`'s original authorization; work `95306d41` adds
+gateway deployment, not plist replacement or reservation activation.
+Item 28 is documentation only. No account, model or compaction setting changes
+are part of this release.
+
 ## 임시 OMO 검증 전용 절차
 
 2026-10-06 사용자 결정(work `02e31b40`). work `ee398023`의 방식을
@@ -231,7 +247,7 @@ OMO `5.1.10` / senpi `2026.10.1-3`인데 후보는 `5.1.19` /
 예약 재개는 운영 교체 승인과도 별개입니다. 현재 재개 허가와 배치 조건은
 위 "안전한 예약 재개 조건"을 따릅니다.
 
-## Current production build
+## Production build through beta.8 (historical baseline)
 
 - The gateway runs `~/.zigmini-gateway/omo/current` -> `5.1.10-zgw`. Production
   startup does not set `ZGW_OMO_BIN`; the bridge resolves `omo/current`.
@@ -418,12 +434,13 @@ SHA-256 for every changed file (paths below are relative to node_modules):
 | `@earendil-works/pi-ai/dist/types.d.ts` | `9aadf90d4d891205c300497683b2421dc5c49def76b462017ece06056e5ef0ef` | `601ad2f2fa99857198a4fb7f9eb88166c3e59cefef26dbebb1df962487ef0391` |
 | `omo-ai/bin/lib/package-paths.js` | `da57bd6016ab85a0f65f53cde53ca3b2e8606e2efc515bcb592d637c24401e67` | `5b04c53e97e45832793963762f2af6dfedff00fe28e46a8a87061d64cfd3afb9` |
 
-## OMO 5.1.19 gateway port (candidate for 0.7.0-beta.9)
+## OMO 5.1.19 gateway port (0.7.0-beta.9)
 
 Stock `~/.zigmini-gateway/omo/5.1.19` is OMO 5.1.19 / senpi 2026.10.10.
 `buildPatched("5.1.19")` builds `5.1.19-zgw` from it with
 `omo-5.1.19-gateway-port.manifest.json` (23 files, original and patched
-SHA-256 for each). Production keeps `5.1.10-zgw` until the beta.9 switch.
+SHA-256 for each). The beta.9 switch activates this build only after release
+verification and owner checkpoints; `5.1.10-zgw` is retained for rollback.
 
 Why the nightly check blocked 5.1.17: no 5.1.17 manifest existed, so the check
 tested the stock install. Stock 5.1.17 and stock 5.1.19 both fail the same four
@@ -468,6 +485,6 @@ Two gateway changes ship with this port; both also pass with 5.1.10-zgw:
   adds `memory` heap sizes to `list_sessions` rows. The test compares the rows
   without that field.
 
-`test/contract/compat.json` stays at 5.1.10 until the beta.9 release commit:
-local tests without `ZGW_OMO_BIN` use `omo/current` (5.1.10-zgw), and the
-`versions` contract test compares it with `compat.json`.
+The beta.9 release commit sets `test/contract/compat.json` to 5.1.19.
+Before production switches, local tests must explicitly select the candidate
+with `ZGW_OMO_BIN`; the `versions` contract test compares it with `compat.json`.
