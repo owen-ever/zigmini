@@ -143,16 +143,19 @@ internal fun fileName(url: String, mime: String): String {
 val LocalImageLoader = staticCompositionLocalOf<ImageLoader> { HttpImageLoader() }
 
 @Composable
-fun AnswerText(text: String, serverUrl: String, body: @Composable (String) -> Unit) {
+fun AnswerText(text: String, serverUrl: String, streaming: Boolean, body: @Composable (String, Boolean) -> Unit) {
     val parts = splitImages(text)
     if (parts.size == 1 && parts[0] is AnswerPart.Text) {
-        body(text)
+        body(text, streaming)
         return
     }
     Column {
-        for (part in parts) when (part) {
-            is AnswerPart.Text -> body(part.text)
-            is AnswerPart.Image -> ChatImage(part.alt, resolveImageUrl(part.url, serverUrl), part.url)
+        for ((index, part) in parts.withIndex()) when (part) {
+            is AnswerPart.Text -> body(part.text, streaming && index == parts.lastIndex)
+            is AnswerPart.Image -> {
+                ChatImage(part.alt, resolveImageUrl(part.url, serverUrl), part.url)
+                if (streaming && index == parts.lastIndex) body("", true)
+            }
         }
     }
 }
