@@ -68,6 +68,7 @@ try {
 	await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
 	await send("Page.navigate", { url: origin });
 	r.connected = await until(`document.getElementById('input') && !document.getElementById('model-select').disabled || document.querySelector('#conn-status')?.textContent?.includes('연결')`);
+	r.historyLoaded = await until(`document.getElementById('dev-log').innerText.includes('기록')`);
 	r.emptyHidden = (await strip()).hidden;
 
 	const long = "아주 긴 메시지입니다. ".repeat(30) + "끝";
@@ -123,13 +124,33 @@ try {
 	await shot("18-mobile-390-open.png");
 	await evaluate(`document.getElementById('last-sent').click()`);
 
+	await send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => {
+		const Native = WebSocket; let first = true;
+		window.WebSocket = class extends Native {
+			constructor(...a) { super(...a); const out = this.send.bind(this); window.__sent = []; this.send = (d) => { const m = JSON.parse(d); if (m.type === 'history.get') window.__sent.push(m); return out(d); }; const add = this.addEventListener.bind(this);
+				this.addEventListener = (type, fn, o) => add(type, type !== 'message' ? fn : (ev) => {
+					const m = JSON.parse(ev.data);
+					if (first && m.type === 'history' && m.data.mode !== 'before' && m.data.mode !== 'after') { first = false;
+						const last = Math.max(...m.data.events.filter((e) => e.type === 'message.user').map((e) => e.seq));
+						m.data.events = m.data.events.filter((e) => e.seq > last); m.data.hasMore = true; window.__trimmed = m.data.events.length;
+						return fn(new MessageEvent('message', { data: JSON.stringify(m) })); }
+					return fn(ev); }, o);
+				Object.defineProperty(this, 'onmessage', { set: (fn) => this.addEventListener('message', fn) });
+			} };
+	})()` });
+	await send("Page.reload");
+	r.scanFound = await until(`document.getElementById('last-sent').title.endsWith('끝') && !document.getElementById('last-sent').hidden`);
+	r.scanTrimmed = await evaluate(`window.__trimmed ?? null`);
+	r.scanRequests = await evaluate(`window.__sent.map((m) => m.before ?? null)`);
+
 	console.log(JSON.stringify(r, (_k, v) => typeof v === "string" && v.length > 40 ? v.slice(0, 20) + "…" + v.slice(-12) + ` (len ${v.length})` : v, 2));
 	const d = r.desktop as any, m = r.mobile as any, mo = r.mobileOpen as any;
 	const ok = r.emptyHidden === true && d.hidden === false && d.truncated && d.belowHeader && d.title === long && d.whiteSpace === "nowrap"
 		&& r.up1 === long && r.up2 === "첫째 메시지" && r.up3 === "첫째 메시지" && r.down1 === long && r.down2 === "작성 중 초안"
 		&& (r.multilineCaret as any).value === "한 줄\n두 줄" && r.slashOpen === true && r.slashValue === "/"
 		&& r.ctrlE === "true" && r.upAfterCtrlE === long && r.afterReload === true && r.upAfterReload === true
-		&& m.hidden === false && m.truncated && m.belowHeader && mo.whiteSpace === "pre-wrap" && mo.text === long;
+		&& m.hidden === false && m.truncated && m.belowHeader && mo.whiteSpace === "pre-wrap" && mo.text === long
+		&& r.scanFound === true && typeof r.scanTrimmed === "number" && (r.scanRequests as unknown[]).filter((b) => b !== null).length >= 1;
 	console.log(ok ? "QA_PASS" : "QA_FAIL");
 	process.exitCode = ok ? 0 : 1;
 } finally {
