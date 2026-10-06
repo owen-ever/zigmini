@@ -232,7 +232,7 @@ test.each(["success", "failure"] as const)("scheduled admission and native %s re
 			method: "POST", headers: { authorization: `Bearer ${token}` },
 			body: JSON.stringify({ version: "5.1.20", checkedAt: "2026-10-05T19:00:00Z" }),
 		}), true);
-		expect(response.status).toBe(200);
+		expect([response.status, await response.text()]).toEqual([200, expect.any(String)]);
 		await dispatch;
 		const work = h.store.listWorks("main")[0];
 		if (!work) throw new Error("scheduled work missing");
@@ -598,6 +598,48 @@ test("report HTTP binds entry ID, report ID, work owner and exact command seq, t
 	const invalid = report(command, work.sessionPath, "completed", "invalid"); invalid.entry.data.command_id = "another-command";
 	h.omo.entries.set(sid, [invalid.entry]);
 	expect((await h.http(h.request("report", { work_id: work.id, entry_id: "invalid", report: invalid.entry.data }, "invalid", work.sessionPath))).status).toBe(409);
+});
+
+test("a work session reports while restart recovery is still on an earlier work (bug 5)", async () => {
+	const h = setup();
+	const works = [await h.start("first"), await h.start("second")];
+	for (const { work } of works) await h.router.dispatch(work.id);
+	const sids = h.omo.calls.filter((c) => c.type === "prompt").map((c) => String(c.params.sessionId));
+	await h.router.onStatus("disconnected");
+	// Recovery reads works one at a time; hold it on whichever work it reads first.
+	let release!: () => void;
+	let reached!: (sessionId: string) => void;
+	const held = new Promise<void>((resolve) => { release = resolve; });
+	const holding = new Promise<string>((resolve) => { reached = resolve; });
+	let heldSid: string | null = null;
+	let reporterPath: string | null = null;
+	const command0 = h.omo.command.bind(h.omo);
+	h.omo.command = async <T,>(type: string, params: Record<string, unknown> = {}): Promise<T> => {
+		if (type === "get_entries" && (heldSid === null || heldSid === params.sessionId)) {
+			heldSid = String(params.sessionId); reached(heldSid); await held;
+		}
+		// The report's own rebind lets recovery go on; its read shares recovery's one-at-a-time queue.
+		if (type === "open_session" && params.sessionPath === reporterPath) release();
+		return command0<T>(type, params);
+	};
+	const recovery = h.router.onStatus("ready");
+	const index = sids.indexOf(await holding) === 0 ? 1 : 0;
+	const { work, command } = works[index]!;
+	const sid = sids[index]!;
+	reporterPath = work.sessionPath;
+	const r = report(command, work.sessionPath, "progress", "during-recovery");
+	h.omo.entries.set(sid, [r.entry]);
+	const response = await h.http(h.request("report", { work_id: work.id, entry_id: r.entry.id, report: r.entry.data }, "during-recovery", work.sessionPath));
+	expect(response.status).toBe(200);
+	expect(h.store.listWorkUpdates(work.id).map((u) => u.kind)).toContain("progress");
+	// A session that claims the work from another path stays forbidden.
+	h.omo.sessions.set("impostor", { sessionId: "impostor", sessionPath: "/sessions/impostor.jsonl", status: "open", role: "work", workId: work.id, conv: "main" });
+	const forged = report(command, "/sessions/impostor.jsonl", "progress", "forged");
+	expect((await h.http(h.request("report", { work_id: work.id, entry_id: forged.entry.id, report: forged.entry.data }, "forged", "/sessions/impostor.jsonl"))).status).toBe(403);
+	release();
+	await recovery;
+	expect(h.omo.count("prompt")).toBe(2);
+	expect(h.errors).toEqual([]);
 });
 
 test("a worker replacement report publishes one canonical chat card and replay stays silent", async () => {
