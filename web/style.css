@@ -170,6 +170,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .send.counting { background: var(--warn); color: #111; }
 .no-mic #mic, .no-mic #toggle-wake, .no-mic #toggle-clap { display: none; }
 .device-requests:empty { display: none; }
+.last-sent { flex: none; padding: 4px 16px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
+.last-sent::before { content: "마지막 보냄 · "; }
+.last-sent.open { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 30vh; overflow-y: auto; }
 .device-request { display: flex; align-items: center; gap: 8px; padding: 8px 16px; background: #3a2f12; border-bottom: 1px solid var(--warn); font-size: 14px; }
 .device-request span { flex: 1; }
 .device-request b { color: var(--warn); font-size: 16px; letter-spacing: 0.1em; }
