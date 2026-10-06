@@ -519,6 +519,8 @@ export class Hub {
 		const pending = held
 			? options.find((o) => o.provider === held.provider && o.id === held.id) ?? { provider: held.provider, id: held.id, name: held.id }
 			: null;
+		// Any main read tracks it, so a hold found after a gateway restart is still announced once it applies.
+		if (convId === "main") this.modelPending = pending !== null;
 		return {
 			current: state.model ? modelChoice(state.model) : null,
 			thinkingLevel: state.thinkingLevel ?? null,
@@ -540,7 +542,6 @@ export class Hub {
 				if (rt.sessionId) await omo.command("extension_request", { sessionId: rt.sessionId, name: "zgw.set_model", data: { provider, modelId } });
 			}
 			const info = await this.models("main");
-			this.modelPending = info.pending !== null;
 			this.emit("*", "model.changed", info, false);
 			return info;
 		} finally {
@@ -551,9 +552,7 @@ export class Hub {
 	/** A held switch applies (or is refused) during the next turn; tell every client once that turn settles. */
 	private async refreshPendingModel(): Promise<void> {
 		try {
-			const info = await this.models("main");
-			this.modelPending = info.pending !== null;
-			this.emit("*", "model.changed", info, false);
+			this.emit("*", "model.changed", await this.models("main"), false);
 		} catch (error) {
 			console.error("pending model refresh:", error);
 		}
