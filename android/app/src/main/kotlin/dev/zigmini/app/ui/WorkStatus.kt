@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -198,6 +199,24 @@ internal fun incomingReports(previous: WorkStatus?, next: WorkStatus): IncomingR
 
 private data class ReportSignal(val node: NodeGeo?, val elapsed: Float)
 
+/** Comet tails (web TAIL / TAIL_LAG_S): particles a fixed time behind the head, shrinking and fading. */
+private const val TAIL = 7
+private const val TAIL_LAG_MS = 28f
+
+private fun tailRadius(head: Float, k: Int) = head * (1f - k / (TAIL + 2f))
+
+private fun tailOpacity(k: Int) = (1f - k / (TAIL + 1f)).let { it * kotlin.math.sqrt(it) }
+
+/** The tail behind a head at [t] (0..1 of a [travelMs] trip); [at] maps a trip fraction to a point in px. */
+private fun DrawScope.cometTail(t: Float, travelMs: Float, color: Color, headDp: Float, at: (Float) -> Offset?) {
+    for (k in TAIL downTo 1) {
+        val tk = t - k * TAIL_LAG_MS / travelMs
+        if (tk < 0f) continue
+        val point = at(tk) ?: continue
+        drawCircle(color.copy(alpha = color.alpha * tailOpacity(k)), tailRadius(headDp, k).dp.toPx(), point)
+    }
+}
+
 /** Corner brackets, the reference's HUD frame, around this element. */
 private fun DrawScope.brackets(color: Color, strokeDp: Float = 1.2f, armDp: Float = 6f) {
     val c = armDp.dp.toPx()
@@ -230,7 +249,7 @@ private fun rememberNow(): Long {
  * (animator duration scale 0) the packet lands at once. [status] is null before this connection's snapshot or offline.
  */
 @Composable
-internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier, onDismiss: (String) -> Unit = {}, userMessageSignal: Long = 0) {
+internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier, onDismiss: (String) -> Unit = {}, userMessageSignal: Long = 0, userName: String? = null) {
     val now = rememberNow()
     val items = status?.items.orEmpty()
     val main = items.firstOrNull { it.kind == WorkItemKind.Session && it.id == "main" }
@@ -254,12 +273,22 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
     val reportJobs = remember { mutableMapOf<String, Job>() }
     var previousStatus by remember { mutableStateOf<WorkStatus?>(null) }
     var previousUserSignal by remember { mutableLongStateOf(userMessageSignal) }
+    var burstKey by remember { mutableIntStateOf(0) }
+    var burstKind by remember { mutableStateOf(HubBurst.Pulse) }
+    fun flare(kind: HubBurst) {
+        burstKind = kind
+        burstKey++
+    }
     LaunchedEffect(userMessageSignal) {
         if (userMessageSignal > previousUserSignal) {
             for (key in (previousUserSignal + 1)..userMessageSignal) {
                 reportScope.launch {
                     try {
-                        animate(0f, 1400f, animationSpec = tween(1400, easing = LinearEasing)) { value, _ -> userSignals[key] = value }
+                        var heard = false
+                        animate(0f, 1400f, animationSpec = tween(1400, easing = LinearEasing)) { value, _ ->
+                            userSignals[key] = value
+                            if (!heard && value >= 800f) { heard = true; flare(HubBurst.Hear) }
+                        }
                     } finally {
                         userSignals.remove(key)
                     }
@@ -274,6 +303,7 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
         val changed = current.filter { (key, signature) -> seen[key]?.let { it != signature } == true }.keys
         seen.clear()
         seen.putAll(current)
+        if (main != null && keyOf(main) in changed) flare(HubBurst.Pulse)
         for (key in changed) {
             launch {
                 try {
@@ -312,8 +342,10 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
                         val key = "${next.rev}:$index"
                         reportJobs[key] = reportScope.launch {
                             try {
+                                var received = false
                                 animate(0f, REPORT_MS.toFloat(), animationSpec = tween(REPORT_MS, easing = LinearEasing)) { value, _ ->
                                     reports[key] = ReportSignal(node, value)
+                                    if (!received && value >= 1000f) { received = true; flare(HubBurst.Receive) }
                                 }
                             } finally {
                                 reports.remove(key)
@@ -327,15 +359,9 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
                 Modifier.align(Alignment.TopCenter).size(width.dp, DRAWING_H.dp).clip(RoundedCornerShape(8.dp)).background(Zig.deep)
                     .alpha(if (status == null) 0.45f else 1f).testTag("work-status-diagram"),
             ) {
-                Diagram(geo, main?.state == WorkItemState.Running, packets, main?.let { packets[keyOf(it)] }, reports.values.toList(), userSignals.values.toList())
-                Publisher(Modifier.offset(((width - PUB_W) / 2).dp, 0.dp))
-                Column(
-                    Modifier.offset((geo.cx - HUB_R).dp, (geo.cy - 20).dp).size((2 * HUB_R).dp, 40.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text("ZIG", color = Zig.text, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
-                    Text("gateway", color = Zig.muted, fontSize = 11.sp, lineHeight = 16.sp, fontFamily = FontFamily.Monospace)
-                }
+                ParticleHub(width, DRAWING_H, geo.cx, geo.cy, HUB_R, main?.state == WorkItemState.Running, burstKey, burstKind, Modifier.size(width.dp, DRAWING_H.dp))
+                Diagram(geo, main?.state == WorkItemState.Running, packets, reports.values.toList(), userSignals.values.toList())
+                Publisher(Modifier.offset(((width - PUB_W) / 2).dp, 0.dp), userName)
                 for (point in geo.empty) {
                     Box(
                         Modifier.offset(point.x.dp, point.y.dp).size(geo.chipW.dp, CHIP_H.dp).drawBehind {
@@ -378,7 +404,7 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
 }
 
 @Composable
-private fun Diagram(geo: Geo, mainRunning: Boolean, packets: Map<String, Float>, mainPacket: Float?, reports: List<ReportSignal>, userSignals: List<Float>) {
+private fun Diagram(geo: Geo, mainRunning: Boolean, packets: Map<String, Float>, reports: List<ReportSignal>, userSignals: List<Float>) {
     val shots = shotNodes(geo)
     val cycle = if (mainRunning || shots.isNotEmpty()) {
         val turn by rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(12_000, easing = LinearEasing)))
@@ -413,24 +439,12 @@ private fun Diagram(geo: Geo, mainRunning: Boolean, packets: Map<String, Float>,
             drawPath(path, node.hue.copy(alpha = alpha), style = Stroke(width = line, pathEffect = dash))
         }
         val hub = p(geo.cx, geo.cy)
-        drawCircle(Zig.card, HUB_R.dp.toPx(), hub)
-        drawCircle(Zig.neutral, HUB_R.dp.toPx(), hub, style = Stroke(line))
-        rotate(if (mainRunning) cycle * 360f else 0f, pivot = hub) {
-            drawCircle(
-                if (mainRunning) Zig.botName else Zig.neutral,
-                (HUB_R + 6).dp.toPx(),
-                hub,
-                style = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 4.dp.toPx()))),
-            )
-        }
-        mainPacket?.let { t ->
-            drawCircle(Zig.botName.copy(alpha = 1f - t), (HUB_R + 6f + t * 4f).dp.toPx(), hub, style = Stroke((1.2f + (1f - t) * 1.5f).dp.toPx()))
-        }
         for (node in geo.nodes) drawCircle(node.hue, 3.dp.toPx(), p(node.sx, node.sy))
         for (shot in shots) {
             val phase = shot.phase((cycle * 5f) % 1f)
             val node = shot.node
             if (phase < 0.55f) {
+                cometTail(phase / 0.55f, 12_000f / 5f * 0.55f, node.hue, 2.8f) { t -> node.at(t).let { p(it.x, it.y) } }
                 val point = shot.at(phase).let { p(it.x, it.y) }
                 drawCircle(node.hue.copy(alpha = 0.18f), 6.dp.toPx(), point)
                 drawCircle(node.hue, 2.8.dp.toPx(), point)
@@ -446,6 +460,7 @@ private fun Diagram(geo: Geo, mainRunning: Boolean, packets: Map<String, Float>,
                 else -> continue
             }
             val hue = node.hue
+            cometTail(t, PACKET_MS.toFloat(), hue, 3f) { tk -> node.at(tk).let { p(it.x, it.y) } }
             drawRoundRect(hue, point - Offset(4.dp.toPx(), 3.dp.toPx()), Size(8.dp.toPx(), 6.dp.toPx()), CornerRadius(1.5.dp.toPx()))
         }
         for (signal in reports) {
@@ -453,8 +468,12 @@ private fun Diagram(geo: Geo, mainRunning: Boolean, packets: Map<String, Float>,
             val point = when {
                 elapsed < 1000f -> {
                     val t = elapsed / 1000f
-                    signal.node?.at(1f - t)?.let { p(it.x, it.y) }
-                        ?: p(geo.cx, DRAWING_H - 4f + t * (geo.cy + HUB_R - DRAWING_H + 4f))
+                    val along = { tk: Float ->
+                        signal.node?.at(1f - tk)?.let { p(it.x, it.y) }
+                            ?: p(geo.cx, DRAWING_H - 4f + tk * (geo.cy + HUB_R - DRAWING_H + 4f))
+                    }
+                    cometTail(t, 1000f, REPORT_HUE, 3.4f, along)
+                    along(t)
                 }
                 elapsed < 1600f -> {
                     val t = (elapsed - 1000f) / 600f
@@ -473,6 +492,7 @@ private fun Diagram(geo: Geo, mainRunning: Boolean, packets: Map<String, Float>,
         for (elapsed in userSignals) {
             if (elapsed < 800f) {
                 val t = elapsed / 800f
+                cometTail(t, 800f, USER_HUE, 3f) { tk -> p(geo.cx, PUB_H + tk * (geo.cy - HUB_R - 6f - PUB_H)) }
                 val point = p(geo.cx, PUB_H + t * (geo.cy - HUB_R - 6f - PUB_H))
                 val path = Path().apply {
                     moveTo(point.x - 4.dp.toPx(), point.y - 3.dp.toPx())
@@ -490,7 +510,7 @@ private fun Diagram(geo: Geo, mainRunning: Boolean, packets: Map<String, Float>,
 }
 
 @Composable
-private fun Publisher(modifier: Modifier) {
+private fun Publisher(modifier: Modifier, userName: String?) {
     Row(
         modifier.size(PUB_W.dp, PUB_H.dp).clip(RoundedCornerShape(6.dp)).background(Zig.card).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
             .padding(horizontal = 12.dp).semantics(mergeDescendants = true) {}.testTag("work-status-publisher"),
@@ -506,7 +526,7 @@ private fun Publisher(modifier: Modifier) {
             },
         )
         Column {
-            Text("나", color = Zig.warn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(userName?.takeIf { it.isNotBlank() } ?: "나", color = Zig.warn, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("사용자", color = Zig.muted, fontSize = 11.sp)
         }
     }

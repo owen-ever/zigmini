@@ -31,6 +31,8 @@ import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.app.ui.geometry
 import dev.zigmini.app.ui.shotNodes
+import dev.zigmini.app.ui.sampleIcon
+import dev.zigmini.app.ui.HubMotion
 import dev.zigmini.app.ui.incomingReports
 import dev.zigmini.app.ui.IncomingReports
 import dev.zigmini.core.ChatState
@@ -155,7 +157,7 @@ class WorkStatusScreenTest {
         rule.onNodeWithTag("work-status-running").assertDoesNotExist()
         rule.onNodeWithTag("work-status-done").assertDoesNotExist()
         rule.onNodeWithTag("work-status-publisher").assertTextContains("나").assertTextContains("사용자")
-        rule.onNodeWithText("gateway").assertIsDisplayed()
+        rule.onNodeWithTag("work-status-hub").assertIsDisplayed()
 
         rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
         rule.onNodeWithTag("work-status").assertDoesNotExist()
@@ -173,7 +175,7 @@ class WorkStatusScreenTest {
         setContent(model)
         rule.onNodeWithTag("status-toggle").performClick()
         rule.onNodeWithTag("work-status-caption").assertTextEquals("작업 상태를 확인하는 중입니다.")
-        rule.onNodeWithText("gateway").assertIsDisplayed()
+        rule.onNodeWithTag("work-status-hub").assertIsDisplayed()
         model.handleEnvelope(snapshot(1))
         rule.onNodeWithTag("work-status-caption").assertTextEquals("지금 하고 있는 작업이 없습니다.")
         rule.onAllNodesWithTag("work-status-item").assertCountEquals(0)
@@ -357,7 +359,7 @@ class WorkStatusScreenTest {
         rule.waitForIdle()
         rule.onNodeWithTag("work-status-incoming").assertDoesNotExist()
         rule.onNodeWithTag("work-status-publisher").assertTextContains("나").assertTextContains("사용자")
-        rule.onNodeWithText("gateway").assertIsDisplayed()
+        rule.onNodeWithTag("work-status-hub").assertIsDisplayed()
         rule.runOnIdle {
             status.value = baseline.copy(rev = 5, items = listOf(work.copy(reported = 11), queued.copy(reported = 12), main),
                 slots = listOf(work.copy(reported = 11), null, null, null, null, null))
@@ -378,7 +380,7 @@ class WorkStatusScreenTest {
         rule.runOnIdle { status.value = baseline.copy(rev = 1) }
         rule.mainClock.advanceTimeByFrame()
         rule.onNodeWithTag("work-status-incoming").assertDoesNotExist()
-        rule.onNodeWithText("gateway").assertIsDisplayed()
+        rule.onNodeWithTag("work-status-hub").assertIsDisplayed()
     }
 
     @Test
@@ -404,6 +406,78 @@ class WorkStatusScreenTest {
         rule.mainClock.advanceTimeBy(500)
         rule.onNodeWithTag("work-status-user-signal").assertDoesNotExist()
         rule.onNodeWithTag("work-status-user-signal-flash").assertDoesNotExist()
+    }
+
+    @Test
+    fun particleHubStatesAtThePhoneWidth() = verifyParticleStates("390x844")
+
+    @Test
+    @Config(qualifiers = "w320dp-h640dp-xxhdpi")
+    fun particleHubStatesAtTheNarrowWidth() = verifyParticleStates("320x640")
+
+    private fun verifyParticleStates(size: String) {
+        val running = WorkStatusItem(WorkItemKind.Work, "r", "main", "로그인 화면 리팩터링", WorkItemState.Running, ago(3))
+        val main = WorkStatusItem(WorkItemKind.Session, "main", "main", "main", WorkItemState.Running, ago(0))
+        val works = listOf(
+            running, running.copy(id = "d", title = "문서 번역", state = WorkItemState.Completed), running.copy(id = "w", title = "STT 지연 조사", state = WorkItemState.Waiting),
+            running.copy(id = "i", title = "결제 웹훅 점검", state = WorkItemState.WaitingInput), running.copy(id = "f", title = "릴리스 빌드", state = WorkItemState.Failed),
+            running.copy(id = "b", title = "백업 검증", state = WorkItemState.Running),
+        )
+        val status = mutableStateOf(WorkStatus(1, listOf(main) + works, works, queued = 2))
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            ZigTheme { ZigApp(UiState(screen = Screen.Chat, statusOpen = true, workStatus = status.value, nickname = "재노스"), AppActions()) }
+        }
+        rule.mainClock.advanceTimeBy(3000)
+        rule.onNodeWithTag("work-status-hub").assertIsDisplayed()
+        rule.onNodeWithTag("work-status-publisher").assertTextContains("재노스")
+        rule.onNodeWithTag("work-status-more").assertTextEquals("+2 대기")
+        shoot("work-status-particles-working-$size")
+        status.value = WorkStatus(2, listOf(main.copy(state = WorkItemState.Idle)) + works.map { it.copy(state = WorkItemState.Completed) },
+            works.map { it.copy(state = WorkItemState.Completed) }, queued = 0)
+        rule.mainClock.advanceTimeBy(3000)
+        shoot("work-status-particles-idle-$size")
+    }
+
+    @Test
+    fun profileNicknameNamesTheUserCard() {
+        val model = model()
+        setContent(model)
+        model.handleEnvelope(snapshot(1, *items.toTypedArray()))
+        rule.onNodeWithTag("status-toggle").performClick()
+        rule.onNodeWithTag("work-status-publisher").assertTextContains("나")
+        model.handleEnvelope(parseEnvelope("""{"v":1,"id":"p","ts":"2026-10-03T00:00:00.000Z","conv":"*","type":"profile.updated","data":{"nickname":"재노스"}}""")!!)
+        rule.onNodeWithTag("work-status-publisher").assertTextContains("재노스")
+    }
+
+    @Test
+    fun iconSamplingKeepsOpaquePixelsCentredInAUnitSquare() {
+        val clear = 0x00FFFFFF
+        val white = 0xFFFFFFFF.toInt()
+        val cloud = sampleIcon(intArrayOf(white, clear, clear, white), 2, 2)
+        assertEquals(4, cloud.count)
+        for (i in 0 until cloud.count) {
+            assertTrue(cloud.home[i * 2] in -0.5f..0.5f && cloud.home[i * 2 + 1] in -0.5f..0.5f)
+            assertEquals(1f, cloud.lum[i], 0.01f)
+        }
+    }
+
+    @Test
+    fun theHubStopsMovingWhenMainRestsAndSettlesForReducedMotion() {
+        val motion = HubMotion()
+        repeat(200) { motion.step(0.05f, working = true) }
+        assertTrue(motion.moving(working = true))
+        val spin = motion.spin
+        repeat(200) { motion.step(0.05f, working = false) }
+        assertTrue("an idle, formed hub stops its loop", !motion.moving(working = false))
+        val rest = motion.spin
+        motion.step(0.05f, working = false)
+        assertEquals(rest, motion.spin, 0f)
+        assertTrue(spin > 0f)
+        val reduced = HubMotion()
+        reduced.settle(working = true)
+        assertEquals(1f, reduced.form, 0f)
+        assertEquals(1f, reduced.live, 0f)
     }
 
     @Test
