@@ -21,6 +21,7 @@ import {
 import { editNickname, nicknameInitial, readNickname, writeNickname } from "./profile.js";
 import { panelShortcut } from "./shortcuts.js";
 import { lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
+import { createRecall, recallKey, resetRecall } from "./recall.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 
 const $ = (id) => document.getElementById(id);
@@ -803,6 +804,7 @@ function renderEvent(e, fromHistory = false) {
 			if (Array.isArray(e.data.images) && e.data.images.length) body.appendChild(imageStrip(e.data.images));
 			textBlock(body, e.data.text ?? "");
 			setLastSent(nextLastSent(lastSent.rec, e));
+			rememberSent(e);
 			break;
 		}
 		case "message.delta": {
@@ -913,9 +915,22 @@ lastSent.el.addEventListener("keydown", (ev) => {
 	toggleLastSent();
 });
 
+const recall = { rec: createRecall(), sent: [] };
+function rememberSent(e) {
+	const text = String(e.data.text ?? "");
+	if (!text.trim()) return;
+	const seq = typeof e.seq === "number" ? e.seq : Number.POSITIVE_INFINITY;
+	let at = recall.sent.length;
+	while (at > 0 && recall.sent[at - 1].seq > seq) at--;
+	recall.sent.splice(at, 0, { seq, text });
+	resetRecall(recall.rec);
+}
+
 function clearMessages(conv) {
 	els.messages.innerHTML = "";
 	setLastSent(null);
+	recall.sent.length = 0;
+	resetRecall(recall.rec);
 	scroll.pinned = true;
 	state.liveItems.clear();
 	progressEls.clear();
@@ -1767,6 +1782,18 @@ els.input.addEventListener("keydown", (ev) => {
 		ev.preventDefault();
 		return;
 	}
+	if (slash.el.hidden) {
+		const recalled = recallKey(ev, els.input, recall.rec, recall.sent.map((s) => s.text));
+		if (recalled !== null) {
+			ev.preventDefault();
+			cancelAutoSend();
+			els.input.value = recalled;
+			els.input.setSelectionRange(recalled.length, recalled.length);
+			els.input.style.height = "auto";
+			els.input.style.height = `${Math.min(els.input.scrollHeight, 200)}px`;
+			return;
+		}
+	}
 	if (ev.key === "Escape") cancelAutoSend("Esc");
 	if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
 		ev.preventDefault();
@@ -1774,7 +1801,10 @@ els.input.addEventListener("keydown", (ev) => {
 	}
 });
 els.input.addEventListener("input", (ev) => {
-	if (ev.isTrusted) cancelAutoSend("입력창을 고쳐서");
+	if (ev.isTrusted) {
+		cancelAutoSend("입력창을 고쳐서");
+		resetRecall(recall.rec);
+	}
 	els.input.style.height = "auto";
 	els.input.style.height = `${Math.min(els.input.scrollHeight, 200)}px`;
 	slash.index = 0;
