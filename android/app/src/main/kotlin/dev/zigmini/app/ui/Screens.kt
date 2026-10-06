@@ -401,7 +401,7 @@ fun ChatScreen(state: UiState, actions: AppActions, inboxButton: FocusRequester 
         ChatHeader(state, actions, inboxButton)
         if (state.statusOpen) {
             BackHandler { actions.setStatusOpen(false) }
-            WorkStatusPanel(state.workStatus, Modifier.weight(1f), onDismiss = actions.dismissWorkSlot, userMessageSignal = state.userMessageSignal)
+            WorkStatusPanel(state.workStatus, Modifier.weight(1f), onDismiss = actions.dismissWorkSlot, userMessageSignal = state.userMessageSignal, userName = state.nickname)
             return@Column
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
