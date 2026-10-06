@@ -21,22 +21,27 @@ function setup(receiptTimeoutMs = 30_000) {
 	const mainInputs: StoredEvent[] = [];
 	const updates: DecisionUpdatedData[] = [];
 	const changes = new EventEmitter();
-	const state = { live: true };
+	const state = { live: true, goneOnSend: false, refuse: false };
+	const errors: unknown[] = [];
 	const service = new DecisionService(store, {
 		liveBinding: (decision) => state.live && decision.sourceSessionPath !== null
 			? { sourceSessionPath: decision.sourceSessionPath, sourceRequestId: decision.sourceRequestId } : undefined,
-		sendLive: (decision) => { sent.push(decision); return state.live; },
+		sendLive: (decision) => {
+			sent.push(decision);
+			if (state.goneOnSend) state.live = false;
+			return state.live && !state.refuse;
+		},
 		dispatchWork: async (id) => { workDispatches.push(id); },
 		dispatchMain: async (input) => { mainInputs.push(input); },
 		reconcile: async () => {},
-	}, (update) => { updates.push(update); changes.emit("update", update); }, { receiptTimeoutMs });
+	}, (update) => { updates.push(update); changes.emit("update", update); }, { receiptTimeoutMs, onError: (error) => errors.push(error) });
 	cleanups.push(() => { service.stop(); store.close(); rmSync(dir, { recursive: true, force: true }); });
 	const decision = (patch: Partial<Parameters<Store["createDecision"]>[0]> = {}) => store.createDecision({
 		ownerConv: "main", scope: "conv:main", sourceSessionPath: "/sessions/main.jsonl",
 		sourceRequestId: crypto.randomUUID(), method: "select", payload: { title: "Choose", options: ["A", "B"] },
 		bindingState: "live", ...patch,
 	});
-	return { store, service, sent, workDispatches, mainInputs, updates, changes, state, decision };
+	return { store, service, sent, workDispatches, mainInputs, updates, changes, state, errors, decision };
 }
 
 function answer(decision: Decision, mode: "answer" | "resume" = "answer", response: unknown = { value: "A" }) {
@@ -552,6 +557,26 @@ test("deleting a live waiting question sends the native cancel, leaves the inbox
 	expect(await late.json()).toMatchObject({ error: "decision_conflict", decision: { status: "closed" } });
 	expect(h.service.answerAction({ actionId: "live-card", answers: { one: { selected: ["A"] } } }, "main")).toBe(false);
 	expect(h.sent).toHaveLength(1);
+});
+
+test("deleting a live question whose native wait already ended closes it without a cancel error", () => {
+	const h = setup();
+	const decision = h.decision({ method: "question", payload: { questions: [{ id: "one", question: "First", options: [{ label: "A" }] }] } });
+	h.state.goneOnSend = true;
+	const result = h.service.dismiss(decision.id, { expectedRevision: decision.revision });
+	expect(result).toMatchObject({ status: "closed", reason: "user_cancelled", answerRoute: "live_response" });
+	expect(h.sent).toHaveLength(1);
+	expect(h.errors).toEqual([]);
+	expect(h.mainInputs).toEqual([]);
+});
+
+test("deleting a live question still reports a cancel that its open native wait did not accept", () => {
+	const h = setup();
+	const decision = h.decision();
+	h.state.refuse = true;
+	const result = h.service.dismiss(decision.id, { expectedRevision: decision.revision });
+	expect(result).toMatchObject({ status: "closed", reason: "user_cancelled", answerRoute: "live_response" });
+	expect(h.errors.map(String)).toEqual([`Error: decision_cancel_not_sent:${decision.id}`]);
 });
 
 test("deleting a waiting work question queues a cancel to that work and clears its required count", () => {
