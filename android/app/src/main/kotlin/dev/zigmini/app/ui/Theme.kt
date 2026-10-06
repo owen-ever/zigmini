@@ -1,14 +1,18 @@
 package dev.zigmini.app.ui
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.withStyle
 import java.time.Instant
 import java.time.ZoneId
@@ -32,9 +36,26 @@ object Zig {
     val errorText = Color(0xFFF38B8D)
 }
 
+/**
+ * Korean prose breaks between words (eojeol) instead of between syllables. Phrase word breaking applies to Korean on
+ * Android 14+; a word wider than the line still breaks inside the word, so long URLs and code stay on screen.
+ */
+val ZigProse = TextStyle(lineBreak = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase), localeList = LocaleList("ko"))
+
+private val ZigTypography = Typography().run {
+    copy(
+        displayLarge = displayLarge.merge(ZigProse), displayMedium = displayMedium.merge(ZigProse), displaySmall = displaySmall.merge(ZigProse),
+        headlineLarge = headlineLarge.merge(ZigProse), headlineMedium = headlineMedium.merge(ZigProse), headlineSmall = headlineSmall.merge(ZigProse),
+        titleLarge = titleLarge.merge(ZigProse), titleMedium = titleMedium.merge(ZigProse), titleSmall = titleSmall.merge(ZigProse),
+        bodyLarge = bodyLarge.merge(ZigProse), bodyMedium = bodyMedium.merge(ZigProse), bodySmall = bodySmall.merge(ZigProse),
+        labelLarge = labelLarge.merge(ZigProse), labelMedium = labelMedium.merge(ZigProse), labelSmall = labelSmall.merge(ZigProse),
+    )
+}
+
 @Composable
 fun ZigTheme(content: @Composable () -> Unit) {
     MaterialTheme(
+        typography = ZigTypography,
         colorScheme = darkColorScheme(
             primary = Zig.accent,
             onPrimary = Color.White,
