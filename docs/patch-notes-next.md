@@ -92,7 +92,7 @@
 - **원인:** 확인됨(OMO 5.1.19 설치 코드). senpi `AgentSession._setModel`은 압축이 켜져 있고 대상 모델이 현재 컨텍스트를 압축 한 번 뒤에야 담을 수 있을 때(`fits-after-compaction`) 전환을 `_pendingModelSwitch`로 보류하고 현재 모델을 유지합니다(`core/agent-session.js` `_projectSwitchDeferral`, `_admitSwitchCompactionRequired`). 보류된 전환은 다음 전송의 압축 뒤 적용됩니다(`_applyPendingModelSwitch`). 확장의 `setSessionModel`은 이 경우에도 `true`를 돌려줍니다. RPC `get_state`는 `pendingModelSwitch: {provider, id} | null`을 돌려줍니다(`modes/rpc/rpc-session-state.js`). 게이트웨이 `Hub.models()`는 이 필드를 읽지 않아 보류 사실을 알리지 않았습니다.
 - **영향 범위:** 모델 선택 화면과 API.
 - **수정:** `GET`·`PUT /api/model`과 `model.changed`에 `pending`(보류된 모델 또는 `null`) 필드를 추가했습니다. `current`는 실제로 답하는 모델입니다. 다음 main 턴이 끝나면 게이트웨이가 상태를 다시 읽어 모든 클라이언트에 알립니다. 웹은 모델 메뉴 옆에 `→ <모델> 대기`를, 앱은 `<현재> → <대기> (다음 메시지 때 압축 뒤)`를 표시합니다. 브리지 코드는 바꾸지 않았습니다. 이전 클라이언트는 새 필드를 무시합니다.
-- **남은 한계(추정, 미수정):** 보류 중 현재 모델을 다시 고르면 브리지의 같은 모델 조기 반환(`model-control.ts:34`) 때문에 보류가 취소되지 않을 수 있습니다. 화면에는 대기가 계속 보입니다.
+- **남은 한계(추정, 미수정):** 보류 중 현재 모델을 다시 고르면 브리지의 같은 모델 조기 반환(`model-control.ts:34`) 때문에 보류가 취소되지 않을 수 있습니다. 화면에는 대기가 계속 보입니다. 모델 표시는 main 세션 기준이라, main은 바뀜고 다른 대화 세션만 보류된 경우는 표시하지 않습니다. 턴 종료 뒤 재조회가 실패하면 로그만 남기고, 화면은 다음 조회(새로고침·다음 main 턴 종료) 때 바로잡힙니다.
 - **근거:** `docs/open-issues.md` "함께 확인된 문제". 회귀 테스트: `test/unit/hub.test.ts`의 보류 전환·즉시 전환 테스트.
 - **담당:** 작업 a3cd9149. **예정:** 0.7.0-beta.10. **상태:** 수정 완료·배포 대기(게이트웨이 배포와 앱 APK 필요).
 

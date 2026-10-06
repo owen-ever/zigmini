@@ -1571,6 +1571,19 @@ describe("Hub model choice", () => {
 			.toMatchObject({ current: { id: "claude-haiku-4-5" }, pending: null });
 	});
 
+	test("a hold found by reading the model (e.g. after a gateway restart) is announced once it applies", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-model-"));
+		dirs.push(dir);
+		const omo = new FakeOmo();
+		omo.pendingModelSwitch = { provider: "chatgpt-subscription", id: "gpt-6" };
+		const { hub, events } = hubOn(dir, omo);
+		expect((await hub.models()).pending?.id).toBe("gpt-6");
+		omo.model = omo.models.find((m) => m.id === "gpt-6") ?? omo.model;
+		omo.pendingModelSwitch = null;
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		expect(events.find((e) => e.type === "model.changed")?.data).toMatchObject({ current: { id: "gpt-6" }, pending: null });
+	});
+
 	test("an immediate switch reports no pending model", async () => {
 		const { hub } = setup();
 		const info = await hub.setModel("chatgpt-subscription", "gpt-6");
