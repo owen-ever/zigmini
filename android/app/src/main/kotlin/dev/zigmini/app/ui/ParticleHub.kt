@@ -146,8 +146,8 @@ internal fun ParticleHub(widthDp: Float, heightDp: Float, cx: Float, cy: Float, 
     var lastBurst by remember { mutableFloatStateOf(burstKey.toFloat()) }
 
     LaunchedEffect(working, burstKey, shown) {
-        val scale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
-        if (scale == 0f) {
+        val durationScale = coroutineContext[MotionDurationScale]
+        if ((durationScale?.scaleFactor ?: 1f) == 0f) {
             motion.settle(working)
             lastBurst = burstKey.toFloat()
             return@LaunchedEffect
@@ -160,6 +160,11 @@ internal fun ParticleHub(widthDp: Float, heightDp: Float, cx: Float, cy: Float, 
         if (!shown) return@LaunchedEffect
         var last = 0L
         while (motion.moving(isWorking)) {
+            // Animations switched off mid-loop: settle to the still frame and stop; the next state change restarts it.
+            if ((durationScale?.scaleFactor ?: 1f) == 0f) {
+                motion.settle(isWorking)
+                break
+            }
             withInfiniteAnimationFrameNanos { now ->
                 val steady = isWorking && motion.burst <= 0.002f && motion.form >= 1f
                 if (last == 0L) {
