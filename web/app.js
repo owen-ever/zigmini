@@ -20,6 +20,8 @@ import {
 } from "./workstatus.js";
 import { editNickname, nicknameInitial, readNickname, writeNickname } from "./profile.js";
 import { panelShortcut } from "./shortcuts.js";
+import { lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
+import { createRecall, recallKey, resetRecall } from "./recall.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 
 const $ = (id) => document.getElementById(id);
@@ -801,6 +803,8 @@ function renderEvent(e, fromHistory = false) {
 			const body = messageRow({ who: nickname, bot: false, ts: e.ts, tag });
 			if (Array.isArray(e.data.images) && e.data.images.length) body.appendChild(imageStrip(e.data.images));
 			textBlock(body, e.data.text ?? "");
+			setLastSent(nextLastSent(lastSent.rec, e));
+			rememberSent(e);
 			break;
 		}
 		case "message.delta": {
@@ -889,8 +893,55 @@ function renderConversations() {
 	}
 }
 
+const lastSent = { el: $("last-sent"), rec: null };
+function setLastSent(rec) {
+	lastSent.rec = rec;
+	const label = lastSentLabel(rec);
+	lastSent.el.hidden = !label;
+	lastSent.el.textContent = label;
+	lastSent.el.title = lastSentTooltip(rec);
+	lastSent.el.classList.remove("open");
+	lastSent.el.setAttribute("aria-expanded", "false");
+}
+// The first history page may hold no own message; scan older pages without rendering them until one appears.
+function seekLastSent(conv, before) {
+	if (!send({ type: "history.get", conv, before, limit: HISTORY_PAGE })) return;
+	historyRequests.push({ kind: "lastsent", conv });
+}
+function onLastSentPage(request, page) {
+	if (request.conv !== state.current || lastSent.rec) return;
+	const newest = page.events.findLast((e) => e.type === "message.user");
+	if (newest) setLastSent(nextLastSent(null, newest));
+	else if (page.hasMore && page.events.length) seekLastSent(request.conv, page.events[0].seq);
+}
+function toggleLastSent() {
+	const open = lastSent.el.classList.toggle("open");
+	lastSent.el.textContent = open ? lastSentTooltip(lastSent.rec) : lastSentLabel(lastSent.rec);
+	lastSent.el.setAttribute("aria-expanded", String(open));
+}
+lastSent.el.addEventListener("click", toggleLastSent);
+lastSent.el.addEventListener("keydown", (ev) => {
+	if (ev.key !== "Enter" && ev.key !== " ") return;
+	ev.preventDefault();
+	toggleLastSent();
+});
+
+const recall = { rec: createRecall(), sent: [] };
+function rememberSent(e) {
+	const text = String(e.data.text ?? "");
+	if (!text.trim()) return;
+	const seq = typeof e.seq === "number" ? e.seq : Number.POSITIVE_INFINITY;
+	let at = recall.sent.length;
+	while (at > 0 && recall.sent[at - 1].seq > seq) at--;
+	recall.sent.splice(at, 0, { seq, text });
+	if (at === recall.sent.length - 1) resetRecall(recall.rec);
+}
+
 function clearMessages(conv) {
 	els.messages.innerHTML = "";
+	setLastSent(null);
+	recall.sent.length = 0;
+	resetRecall(recall.rec);
 	scroll.pinned = true;
 	state.liveItems.clear();
 	progressEls.clear();
@@ -969,6 +1020,7 @@ function applyHistoryPage(page) {
 		applyHistory(page.events);
 		fillViewport();
 	}
+	if (page.mode !== "before" && !lastSent.rec && hist.hasMore && hist.oldest !== null) seekLastSent(state.current, hist.oldest);
 	const referencedIds = new Set();
 	for (const card of els.messages.querySelectorAll(".approval")) {
 		const request = cardRequests.get(card);
@@ -1048,6 +1100,10 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "history":
 			{
 				const request = historyRequests.shift();
+				if (request?.kind === "lastsent") {
+					onLastSentPage(request, e.data);
+					return;
+				}
 				if (request?.kind === "report") {
 					resolveReportSpeech(request, e.data);
 					return;
@@ -1742,6 +1798,18 @@ els.input.addEventListener("keydown", (ev) => {
 		ev.preventDefault();
 		return;
 	}
+	if (slash.el.hidden) {
+		const recalled = recallKey(ev, els.input, recall.rec, recall.sent.map((s) => s.text));
+		if (recalled !== null) {
+			ev.preventDefault();
+			cancelAutoSend();
+			els.input.value = recalled;
+			els.input.setSelectionRange(recalled.length, recalled.length);
+			els.input.style.height = "auto";
+			els.input.style.height = `${Math.min(els.input.scrollHeight, 200)}px`;
+			return;
+		}
+	}
 	if (ev.key === "Escape") cancelAutoSend("Esc");
 	if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
 		ev.preventDefault();
@@ -1749,7 +1817,10 @@ els.input.addEventListener("keydown", (ev) => {
 	}
 });
 els.input.addEventListener("input", (ev) => {
-	if (ev.isTrusted) cancelAutoSend("입력창을 고쳐서");
+	if (ev.isTrusted) {
+		cancelAutoSend("입력창을 고쳐서");
+		resetRecall(recall.rec);
+	}
 	els.input.style.height = "auto";
 	els.input.style.height = `${Math.min(els.input.scrollHeight, 200)}px`;
 	slash.index = 0;
