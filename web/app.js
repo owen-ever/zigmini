@@ -1019,8 +1019,8 @@ function applyHistoryPage(page) {
 		hist.hasMore = page.hasMore;
 		applyHistory(page.events);
 		fillViewport();
-		if (!lastSent.rec && page.hasMore && hist.oldest !== null) seekLastSent(state.current, hist.oldest);
 	}
+	if (page.mode !== "before" && !lastSent.rec && hist.hasMore && hist.oldest !== null) seekLastSent(state.current, hist.oldest);
 	const referencedIds = new Set();
 	for (const card of els.messages.querySelectorAll(".approval")) {
 		const request = cardRequests.get(card);
