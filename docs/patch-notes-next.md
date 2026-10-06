@@ -60,7 +60,7 @@
 
 - **증상:** 좁은 화면의 Android 앱에서 한국어 문장이 단어 중간에서 줄바꿈됩니다(예: '바꿀까/요?', '드/릴게요'). 결정 카드와 일반 채팅 모두에서 생깁니다.
 - **원인:** 확인됨. 채팅 본문(`Tables.kt` `Text(markdownLite(...))`)에는 줄바꿈 설정이 없고, 결정 카드(`Screens.kt` `DecisionParagraphStyle`)는 `LineBreak.Paragraph`만 쓰며 `wordBreak`를 지정하지 않았습니다. 이 경우 Android 줄바꿈 엔진은 한글 음절 사이에서 줄을 바꿉니다. 수정 전 Robolectric 캐처(320dp·390dp)에서 '작업/이', '정리해/서'로 재현했습니다. 어절 단위 설정(`WordBreak.Phrase`)은 작업 상태창에만 있었습니다.
-- **수정:** 앱 테마의 모든 Material 글자 스타일과 결정 카드 스타일에 `LineBreak.Paragraph` + `WordBreak.Phrase` + `ko` 로케일을 적용했습니다. 한계: Phrase의 한국어 지원은 Android 14 이상 기능입니다. 그 이전 버전은 기존 줄바꿈을 유지합니다(추정, 기기 미확인). 입력창은 범위에서 제외했습니다.
+- **수정:** 앱 테마의 모든 Material 글자 스타일과 결정 카드 스타일에 `LineBreak.Paragraph` + `WordBreak.Phrase` + `ko` 로케일을 적용했습니다. 한계: Phrase의 한국어 지원은 Android 14 이상 기능입니다. 그 이전 버전에서는 어절 단위 줄바꿈이 적용되지 않습니다(추정, 기기 미확인). 입력창도 테마 글자 스타일을 상속하므로 같은 설정이 적용됩니다. ko 로캘 고정으로 한중일 공용 한자가 한국어 글꼴 모양으로 보일 수 있습니다(일본어·중국어 혼합 문장 미확인).
 - **영향 범위:** Android 앱의 결정 카드와 채팅 말풍선(가독성). 웹은 해당하지 않습니다(미확인).
 - **근거:** 작업 계획 항목 41 "Fix Korean wrapping in Android decision content"(`.omo/plans/app-busy-animation-dual-confirmation-20261002.md:514`, 저장소에 커밋하지 않은 로컬 계획 파일), 작업 c2e337ce 보고.
 - **담당:** 작업 f44123c2. **예정:** 0.7.0-beta.10. **상태:** 수정 완료·배포 대기(다음 APK 설치 필요).
