@@ -814,9 +814,7 @@ private fun MessageList(
                 }
                 is ChatItem.Bot -> MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), null, nameColor = Zig.botName) {
                     CopyOnSelect {
-                        AnswerText(item.text + if (item.streaming) " ▍" else "", serverUrl) {
-                            Text(markdownLite(it), color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp)
-                        }
+                        AnswerText(item.text, serverUrl, item.streaming) { text, streaming -> AnswerMarkdown(text, streaming) }
                     }
                 }
                 is ChatItem.System -> Text(

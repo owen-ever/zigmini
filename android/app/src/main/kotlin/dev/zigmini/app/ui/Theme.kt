@@ -87,6 +87,9 @@ fun markdownLite(text: String): AnnotatedString = buildAnnotatedString {
     }
 }
 
+/** The inline part of [markdownLite] alone (**bold** and `code`) for text that is already one line, such as a table cell. */
+fun inlineLite(text: String): AnnotatedString = buildAnnotatedString { inline(text) }
+
 private fun AnnotatedString.Builder.inline(s: String) {
     var at = 0
     for (m in INLINE.findAll(s)) {

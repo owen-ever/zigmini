@@ -58,7 +58,7 @@ and chat images, 10dp status chips, `CircleShape` avatars, badges, nav and overl
 
 Fixed sizes: avatar column 36dp (face image 30dp), nav button 40dp, thumbnail 64dp with a 22dp remove button, overlay
 icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp for user photos), slash menu max height
-280dp with its command name capped at 200dp, model picker max width 200dp.
+280dp with its command name capped at 200dp, model picker max width 200dp, table column max width 220dp.
 
 ## 5. Components (Screens.kt unless noted)
 
@@ -98,6 +98,19 @@ icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp 
   item, and for a question that still waits a danger-outlined box saying the asker is told it was cancelled and may go
   on without an answer or stop, with 질문 취소하고 삭제. 그대로 두기 closes it. No swipe gesture.
 - **Notice line**: 13sp `errorText` text across the width, tap to dismiss.
+- **MarkdownTable** (`ui/Tables.kt`, recognised by `ui/Markdown.kt`): a Markdown table inside a zigmini answer. A table is a
+  header row with at least one `|`, a delimiter row with the same number of cells (`---`, `:--`, `:-:` or `--:` per column,
+  outer pipes optional) and the pipe rows after it until a blank line, a line without a pipe or a code fence; `\|` is a
+  literal pipe, a short row is padded and a long row cut to the header's cells. Pipes in ordinary text, inside a fenced
+  block, a header without its delimiter row or a delimiter with another cell count stay text, exactly as before. Every
+  cell is its own selectable message-body text (15sp / 22sp, inline bold and code work) with 8x4dp padding, aligned as its
+  column says; the header row is SemiBold on `deep`; cell lines are 1dp `neutral` inside a 1dp `neutral` 4dp-rounded
+  frame. A column is as wide as its widest cell up to the 220dp cap, longer content wraps inside the cell, and all cells
+  of a row share the row's height (the table draws the grid, so a short cell never breaks a line). The table keeps its
+  content width: wider than the message body it scrolls sideways inside the answer, 6dp above and below, and never
+  widens the chat list, which stays the only vertical scroller; a long press still selects and auto-copies across cells
+  and the text around the table. Tags: `md-table` (the scrolling viewport), `md-table-grid`, `md-table-header`,
+  `md-table-cell`. The streaming cursor is not table input: it follows the last text block or appears below a final table.
 - **Work status screen** (`ui/WorkStatus.kt`, after the user's reference reel): tapping the header's Zig swaps the
   chat area (messages, overlays, notice, composer) for this screen, like a tab; the header stays, a second tap or Back
   returns and the message list keeps its scroll. A "작업 상태" heading (no counters), then one drawing on `deep`: a fixed user block (3x3 dot grid, warm bold "나", muted "사용자") above the ZIG
@@ -162,4 +175,5 @@ the slash menu, Up/Down move the menu highlight, Enter/Tab pick it. Text is neve
 ## 9. Accepted debt
 
 Sizes are dp/sp literals in Screens.kt rather than named constants; icons are glyphs (📎 ✕ ⬇ ▲ ▼) except the drawn
-back arrow; there is no light theme; the slash menu height is a fixed cap instead of a fraction of the chat area.
+back arrow; there is no light theme; the slash menu height is a fixed cap instead of a fraction of the chat area; table
+cells hold inline text only (no images, lists or nested blocks) and are top-aligned in their row.
