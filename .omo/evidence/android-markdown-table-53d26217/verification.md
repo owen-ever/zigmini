@@ -1,6 +1,6 @@
 # Verification ledger
 
-Work 53d26217, command_seq 2. Local verification is complete; independent review and dev integration are pending.
+Work 53d26217, command_seq 2. Local verification and independent review are complete; dev integration is pending.
 
 ## Completed
 
@@ -41,9 +41,9 @@ Android sources, Gradle configuration and core tests did not change upstream; th
 - SDK XML version warning is emitted by the existing toolchain; Kotlin compilation and tests succeed.
 
 All capture paths below are under this retained worktree's `android/app/build/screenshots/`.
-The parent opened all six initial captures. The final run regenerated them and all six PNGs are byte-identical to the inspected images.
+The parent opened all six initial captures. The final run regenerated them; the image reader returned identical display-image bytes for those six captures.
 The parent separately opened the seventh (streaming) final image. PNG signatures are valid.
-The 390dp captures are 924x2000px; the 320dp captures are 960x1920px, from the existing Robolectric density/capture setup.
+The 390dp capture originals are 1170x2532px (the image reader displays them at 924x2000px); the 320dp capture originals are 960x1920px.
 
 | Scenario | Action / test | Observation | Artifact |
 | --- | --- | --- | --- |
@@ -72,6 +72,14 @@ Table content remains reachable through chat/table scrolling.
 
 ## Pending
 
-- Final document/diff inspection and independent review.
-- Commit, dev integration/push, exact-SHA CI.
+- Dev integration/push, exact-SHA CI.
 - Cleanup and completion audit.
+
+## Independent review
+
+- st_01a10e85 approved feature commit 242d1cd9d3854934d776e5366adeb3d6afae122b for dev integration with no blockers.
+- Reviewer directly opened all seven captures and read production code, tests, logs and JUnit XML.
+- Report: `/Users/janos/Developer/zigmini-gateway/.omo/evidence/android-markdown-table-53d26217-gate-review.md`.
+- The report corrected the original-versus-displayed pixel dimensions above. This is a documentation correction, not a product change.
+- Known limits remain physical devices, other Android versions/font scales and OEM selection behavior. No physical-device pass is claimed.
+- Final staged diff and document numbering/link checks passed. No source or test changed after the final Android run.
