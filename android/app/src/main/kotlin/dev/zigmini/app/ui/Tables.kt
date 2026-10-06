@@ -1,0 +1,139 @@
+package dev.zigmini.app.ui
+
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** DESIGN.md 4: a table column is never wider than this; longer cell content wraps inside the cell. */
+private val COLUMN_MAX_WIDTH = 220.dp
+private val TABLE_SHAPE = RoundedCornerShape(4.dp)
+
+/** A zigmini answer part: [markdownLite] text, with every Markdown table in it shown as a [MarkdownTable]. */
+@Composable
+fun AnswerMarkdown(text: String, streaming: Boolean = false) {
+    val blocks = remember(text) { markdownBlocks(text) }
+    val cursor = if (streaming) " ▍" else ""
+    val only = blocks.singleOrNull() as? MarkdownBlock.Text
+    if (only != null) {
+        AnswerParagraph(only.text + cursor)
+        return
+    }
+    Column {
+        for ((index, block) in blocks.withIndex()) when (block) {
+            is MarkdownBlock.Text -> AnswerParagraph(block.text + if (index == blocks.lastIndex) cursor else "")
+            is MarkdownBlock.Table -> MarkdownTable(block)
+        }
+        if (streaming && blocks.lastOrNull() is MarkdownBlock.Table) AnswerParagraph(cursor)
+    }
+}
+
+@Composable
+private fun AnswerParagraph(text: String) {
+    Text(markdownLite(text), color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp)
+}
+
+/**
+ * DESIGN.md 5, MarkdownTable: the table at its content width inside a viewport as wide as the message body. Only this
+ * viewport scrolls sideways; vertical drags still reach the chat list, and a long press on a cell still selects it, because
+ * each cell is a plain selectable [Text] under the message's [CopyOnSelect].
+ */
+@Composable
+fun MarkdownTable(table: MarkdownBlock.Table) {
+    Box(Modifier.testTag("md-table").fillMaxWidth().padding(vertical = 6.dp).horizontalScroll(rememberScrollState())) {
+        TableGrid(table)
+    }
+}
+
+/** The column widths and row heights of the last measure, which the grid's own drawing follows. */
+private data class TableGeometry(val widths: List<Int>, val heights: List<Int>)
+
+/**
+ * Every cell is measured once at its column's width (the widest cell of the column, capped), so columns line up across
+ * rows and a row is as tall as its tallest cell. The header fill and the 1dp cell lines are drawn by the grid from that
+ * geometry rather than by the cells, which only know their own height.
+ */
+@Composable
+private fun TableGrid(table: MarkdownBlock.Table) {
+    val geometry = remember { mutableStateOf<TableGeometry?>(null) }
+    Layout(
+        content = {
+            table.header.forEachIndexed { c, cell -> TableCell(cell, table.align[c], header = true) }
+            for (row in table.rows) row.forEachIndexed { c, cell -> TableCell(cell, table.align[c], header = false) }
+        },
+        modifier = Modifier.testTag("md-table-grid").clip(TABLE_SHAPE).border(1.dp, Zig.neutral, TABLE_SHAPE).drawBehind {
+            val g = geometry.value ?: return@drawBehind
+            val stroke = 1.dp.toPx()
+            drawRect(Zig.deep, size = Size(size.width, g.heights[0].toFloat()))
+            var x = 0f
+            for (w in g.widths.dropLast(1)) {
+                x += w
+                drawLine(Zig.neutral, Offset(x, 0f), Offset(x, size.height), stroke)
+            }
+            var y = 0f
+            for (h in g.heights.dropLast(1)) {
+                y += h
+                drawLine(Zig.neutral, Offset(0f, y), Offset(size.width, y), stroke)
+            }
+        },
+    ) { measurables, _ ->
+        val columns = table.columns
+        val cap = COLUMN_MAX_WIDTH.roundToPx()
+        val widths = IntArray(columns)
+        measurables.forEachIndexed { i, m ->
+            widths[i % columns] = maxOf(widths[i % columns], minOf(m.maxIntrinsicWidth(Constraints.Infinity), cap))
+        }
+        val placeables = measurables.mapIndexed { i, m -> m.measure(Constraints.fixedWidth(widths[i % columns])) }
+        val heights = IntArray(placeables.size / columns) { r -> (0 until columns).maxOf { placeables[r * columns + it].height } }
+        val measured = TableGeometry(widths.toList(), heights.toList())
+        if (geometry.value != measured) geometry.value = measured
+        layout(widths.sum(), heights.sum()) {
+            var y = 0
+            for (r in heights.indices) {
+                var x = 0
+                for (c in 0 until columns) {
+                    placeables[r * columns + c].placeRelative(x, y)
+                    x += widths[c]
+                }
+                y += heights[r]
+            }
+        }
+    }
+}
+
+@Composable
+private fun TableCell(text: String, align: TableAlign, header: Boolean) {
+    Text(
+        inlineLite(text),
+        color = Zig.text,
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
+        fontWeight = if (header) FontWeight.SemiBold else null,
+        textAlign = when (align) {
+            TableAlign.Start -> TextAlign.Start
+            TableAlign.Center -> TextAlign.Center
+            TableAlign.End -> TextAlign.End
+        },
+        modifier = Modifier.testTag(if (header) "md-table-header" else "md-table-cell").padding(horizontal = 8.dp, vertical = 4.dp).fillMaxWidth(),
+    )
+}

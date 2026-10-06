@@ -1,4 +1,5 @@
 import { Database } from "bun:sqlite";
+import { OMO_CHECK_BASELINE, omoCheckActionable, omoCheckDaytime } from "./omo-check-policy.ts";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
@@ -209,7 +210,7 @@ export interface WorkStartRequest extends WorkCommandRequest {
 export type WorkReport = Pick<WorkUpdate, "sourceKey" | "kind" | "commandSeq" | "summary" | "details">;
 
 export class WorkStoreError extends Error {
-	constructor(readonly code: "work_not_found" | "command_not_found" | "request_key_conflict" | "report_conflict" | "invalid_report_command" | "invalid_delivery_transition" | "invalid_publish" | "publish_conflict" | "unresolved_work_commands" | "required_decisions_pending", readonly ids: readonly string[] = []) {
+	constructor(readonly code: "work_not_found" | "command_not_found" | "request_key_conflict" | "report_conflict" | "invalid_report_command" | "invalid_delivery_transition" | "invalid_publish" | "publish_conflict" | "unresolved_work_commands" | "required_decisions_pending" | "question_without_decision", readonly ids: readonly string[] = []) {
 		super(code);
 	}
 }
@@ -349,6 +350,11 @@ const decisionColumns = `id, revision, owner_conv AS ownerConv, scope, work_id A
 	submission_mode AS submissionMode, answer, command_id AS commandId, answer_route AS answerRoute,
 	superseded_by AS supersededBy, reason, created_at AS createdAt, updated_at AS updatedAt`;
 const unresolvedDecisions = "status IN ('pending','submitted','needs_review')";
+/**
+ * A question whose wait ended in the work's session by timeout, with no user answer submitted. It stays answerable
+ * (resume) while the work runs, but the work has gone on without it, so it does not hold back the work's completion.
+ */
+const expiredUnansweredQuestion = "(status = 'pending' AND submission_id IS NULL AND permission = 0 AND binding_state = 'expired')";
 
 function toDecision(row: DecisionRow): Decision {
 	return { ...row, permission: row.permission === 1, required: row.required === 1,
@@ -1050,7 +1056,7 @@ export class Store {
 	}
 
 	/**
-	 * The work watcher's broken alert: an unreported update that wakes main, recorded once per source key. It never
+	 * A runtime alert (watcher or scheduled native error): an unreported update, recorded once per source key. It never
 	 * changes the work's status, command receipts or decisions, so a work that runs again is judged again from its signals.
 	 */
 	recordWatchAlert(workId: string, alert: Pick<WorkUpdate, "sourceKey" | "commandSeq" | "summary" | "details">): WorkUpdate | null {
@@ -1076,6 +1082,32 @@ export class Store {
 
 	listWorkCommands(workId: string): WorkCommand[] {
 		return this.db.query<Omit<WorkCommand, "payload"> & { payload: string }, [string]>(`SELECT ${commandColumns} FROM work_commands WHERE work_id = ? ORDER BY seq`).all(workId).map(toWorkCommand);
+	}
+
+	/** Persist the version claim and normal work/command in one transaction, before any dispatch. */
+	createOmoCheck(version: string, request: WorkStartRequest): {
+		readonly outcome: "started" | "unchanged"; readonly version: string; readonly workId: string | null;
+	} {
+		return this.db.transaction(() => {
+			const last = this.getSetting("omo-check.last-attempted-version") ?? OMO_CHECK_BASELINE;
+			if (version === last || version === OMO_CHECK_BASELINE) {
+				this.setSetting("omo-check.last-attempted-version", version);
+				return { outcome: "unchanged" as const, version, workId: null };
+			}
+			const existing = this.workCommandByKey(request.requestKey);
+			if (existing) {
+				this.setSetting("omo-check.last-attempted-version", version);
+				return { outcome: "unchanged" as const, version, workId: existing.workId };
+			}
+			const { work } = this.createWork(request);
+			this.setSetting(`omo-check.work.${work.id}`, version);
+			this.setSetting("omo-check.last-attempted-version", version);
+			return { outcome: "started" as const, version, workId: work.id };
+		}).immediate();
+	}
+
+	isOmoCheckWork(workId: string): boolean {
+		return this.getSetting(`omo-check.work.${workId}`) !== null;
 	}
 
 	/** Atomically creates the work and its first command; retries return the original identities. */
@@ -1162,8 +1194,9 @@ export class Store {
 	 * runtime_not_running, ...) is never passed on, so it counts as delivered once recorded: it does not wake main and
 	 * does not keep the conversation busy. Reports, failures and questions stay here until main publishes them.
 	 */
-	unreportedWorkUpdates(ownerConv: string): WorkUpdate[] {
-		return this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE reported_event_seq IS NULL AND kind != 'observation' AND work_id IN (SELECT id FROM work_items WHERE owner_conv = ?) ORDER BY rowid`).all(ownerConv).map(toWorkUpdate);
+	unreportedWorkUpdates(ownerConv: string, now = Date.now()): WorkUpdate[] {
+		return this.db.query<Omit<WorkUpdate, "details"> & { details: string }, [string]>(`SELECT ${updateColumns} FROM work_updates WHERE reported_event_seq IS NULL AND kind != 'observation' AND work_id IN (SELECT id FROM work_items WHERE owner_conv = ?) ORDER BY rowid`).all(ownerConv).map(toWorkUpdate)
+			.filter((update) => !this.isOmoCheckWork(update.workId) || (omoCheckDaytime(now) && omoCheckActionable(update)));
 	}
 
 	/** The caller supplies a cursor only while consuming entries in session order, never from live HTTP. */
@@ -1211,8 +1244,13 @@ export class Store {
 				const lastTerminal = this.db.query<{ seq: number | null }, [string]>("SELECT MAX(command_seq) AS seq FROM work_updates WHERE work_id = ? AND kind IN ('completed','failed','cancelled')").get(workId)?.seq ?? 0;
 				if (!terminalWork(work.status) || (terminalWork(nextStatus) && command.seq > lastTerminal)) status = nextStatus;
 			}
+			// Only an inbox decision can be answered. A question report with none would wait forever (bug 24):
+			// refuse it, rolling back this transaction, so the worker sees why and asks with ask_user_question.
+			if (report.kind === "question" && accepted && current && status === "waiting_input" && this.unresolvedWorkDecisions(workId) === 0) {
+				throw new WorkStoreError("question_without_decision", [workId]);
+			}
 			if (status === "completed" && status !== work.status) {
-				const required = this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} ORDER BY id`).all(workId);
+				const required = this.db.query<{ id: string }, [string]>(`SELECT id FROM decisions WHERE work_id = ? AND required = 1 AND ${unresolvedDecisions} AND NOT ${expiredUnansweredQuestion} ORDER BY id`).all(workId);
 				if (required.length > 0) {
 					this.db.query("UPDATE work_items SET status = 'waiting_input', status_reason = 'required_decisions_pending', updated_at = ? WHERE id = ?")
 						.run(new Date().toISOString(), workId);
@@ -1227,10 +1265,10 @@ export class Store {
 			}
 			const update: WorkUpdate = { ...report, id: crypto.randomUUID(), workId, receivedAt: new Date().toISOString(), notifiedSessionPath: null, reportedEventSeq: null };
 			if (status !== work.status && terminalWork(status)) {
-				// Completed has passed the required guard: only optional leftovers can close.
+				// Completed has passed the required guard: only optional and expired-unanswered leftovers can close.
 				// Failure/cancellation closes all leftovers. Observed unknown never closes any.
 				this.db.query(`UPDATE decisions SET status = 'closed', binding_state = 'closed', reason = ?, revision = revision + 1, updated_at = ?
-					WHERE work_id = ? AND ${unresolvedDecisions} AND (? <> 'completed' OR required = 0)`)
+					WHERE work_id = ? AND ${unresolvedDecisions} AND (? <> 'completed' OR required = 0 OR ${expiredUnansweredQuestion})`)
 					.run(`work_${status}`, update.receivedAt, workId, status);
 			}
 			this.db.query("INSERT INTO work_updates (id, work_id, source_key, kind, command_seq, summary, details, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
@@ -1265,6 +1303,10 @@ export class Store {
 				return update;
 			});
 			const unreported = updates.filter((u) => u.reportedEventSeq === null);
+			if (unreported.some((update) => this.isOmoCheckWork(update.workId)
+				&& (!omoCheckDaytime(Date.now()) || !omoCheckActionable(update)))) {
+				throw new WorkStoreError("invalid_publish", unreported.map((update) => update.id));
+			}
 			if (unreported.length === 0) {
 				return [...new Set(updates.map((u) => u.reportedEventSeq))].map((seq) => {
 					const event = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [number | null]>("SELECT * FROM events WHERE seq = ?").get(seq);
@@ -1916,6 +1958,13 @@ export class Store {
 				revision: d.revision + 1, updatedAt: new Date().toISOString() };
 			this.db.query("UPDATE decisions SET status = ?, reason = ?, command_id = ?, revision = ?, updated_at = ? WHERE id = ?")
 				.run(next.status, next.reason, next.commandId, next.revision, next.updatedAt, id);
+			// The work's last open question was answered and the answer reached it: it is no longer waiting for input.
+			// Only the work's next report or command set its status otherwise.
+			if (next.status === "delivered" && d.workId !== null) {
+				this.db.query(`UPDATE work_items SET status = 'running', status_reason = 'decision_delivered', updated_at = ?
+					WHERE id = ? AND status = 'waiting_input' AND NOT EXISTS (SELECT 1 FROM decisions WHERE work_id = ? AND ${unresolvedDecisions})`)
+					.run(next.updatedAt, d.workId, d.workId);
+			}
 			return next;
 		}).immediate();
 	}

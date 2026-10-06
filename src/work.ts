@@ -64,13 +64,17 @@ function errorText(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
 const REPORT_RULE = "Report completed or failed with the command_seq of the most recent ZGW_WORK_COMMAND you received. " +
-	"After a newer main or user command, a report on an older command_seq does not close the work.";
+	"After a newer main or user command, a report on an older command_seq does not close the work. " +
+	"Ask the user for a decision with ask_user_question; a kind=question report alone creates no inbox question and is refused unless this work has an open question.";
+const QUESTION_WITHOUT_DECISION = "No inbox question is open for this work. Ask the user with ask_user_question first " +
+	"(waitForAnswer false if you also report), then send kind=question again. A kind=question report alone creates no inbox question.";
 function envelope(command: WorkCommand): string {
 	return PREFIX + JSON.stringify({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
 }
+/** The envelope is one JSON line. OMO can append its own blocks (an active ulw-execute plan) after it in the same message. */
 function parseEnvelope(value: unknown): RecordValue | null {
 	if (typeof value !== "string" || !value.startsWith(PREFIX)) return null;
-	try { const parsed: unknown = JSON.parse(value.slice(PREFIX.length)); return record(parsed) && parsed.version === 1 ? parsed : null; }
+	try { const parsed: unknown = JSON.parse(value.slice(PREFIX.length).split("\n", 1)[0] as string); return record(parsed) && parsed.version === 1 ? parsed : null; }
 	catch { return null; }
 }
 function messageText(content: unknown): string {
@@ -133,7 +137,8 @@ export class WorkRouter {
 			return Response.json(await this.request(body as unknown as WorkRequest));
 		} catch (error) {
 			if (error instanceof RoutingError) return Response.json({ error: error.code }, { status: error.status });
-			if (error instanceof WorkStoreError) return Response.json({ error: error.code, ids: error.ids }, { status: 409 });
+			if (error instanceof WorkStoreError) return Response.json({ error: error.code, ids: error.ids,
+				...(error.code === "question_without_decision" ? { detail: QUESTION_WITHOUT_DECISION } : {}) }, { status: 409 });
 			if (error instanceof DecisionStoreError) return Response.json({ error: error.code }, {
 				status: error.code === "decision_not_found" ? 404 : error.code.startsWith("invalid_") ? 400 : 409,
 			});
@@ -565,6 +570,8 @@ export class WorkRouter {
 			try {
 				this.report(work, entry, entry.id);
 			} catch (error) {
+				// The live report call already showed the worker this refusal; recovery skips the entry.
+				if (error instanceof WorkStoreError && error.code === "question_without_decision") continue;
 				if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;
 				deferred = Math.min(deferred, index);
 			}
@@ -603,6 +610,21 @@ export class WorkRouter {
 		const [workId, binding] = found;
 		if (!this.current(workId, binding)) return false;
 		this.options.onWorkEvent?.(workId, event);
+		if (event.type === "extension_ui_request" && event.method === "notify" && this.store.isOmoCheckWork(workId)) {
+			// Preserve attribution before Hub turns the frame into an unattributed main-chat notice.
+			const sourceKey = `omo-check-notice:${typeof event.id === "string" ? event.id : crypto.randomUUID()}`;
+			const summary = typeof event.message === "string" ? event.message : "Native OMO notice";
+			const details = { origin: "native_notice", level: event.notifyType ?? "info" };
+			if (event.notifyType === "error") {
+				// This is an alert, not command receipt or proof the whole verification failed.
+				const update = this.store.recordWatchAlert(workId, { sourceKey, commandSeq: null, summary,
+					details: { ...details, requiresUserAction: true } });
+				if (update) this.options.onUpdate?.(this.work(workId));
+			} else {
+				this.store.recordWorkUpdate(workId, { sourceKey, commandSeq: null, summary, details, kind: "observation" });
+			}
+			return true;
+		}
 		if (ui) this.options.onUiEvent?.(binding.owner, event);
 		if (event.type === "agent_start") {
 			this.store.observeWork(workId, "running", "agent_start");
@@ -617,7 +639,9 @@ export class WorkRouter {
 				this.notify(workId);
 			}
 		}
-		else if (event.type === "agent_settled") {
+		// senpi publishes agent_settled (reason session_closed) before it seals a session closed or
+		// parked mid-turn; that session can no longer be read, and its lifecycle event follows.
+		else if (event.type === "agent_settled" && event.reason !== "session_closed") {
 			void this.reconcile(workId).then(() => {
 				if (this.current(workId, binding)) this.options.onSettled?.(binding.owner);
 			}).catch((error) => this.fail(error));

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>지그미니 게이트웨이 아키텍처</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Tokens ─────────────────────────────────────────────────── */
+    :root {
+      --color-paper:       #f5f5f5;
+      --color-paper-2:     #ececec;
+      --color-ink:         #2d3142;
+      --color-muted:       #4f5d75;
+      --color-soft:        #7a8399;
+      --color-rule:        rgba(45,49,66,0.12);
+      --color-rule-solid:  rgba(79,93,117,0.25);
+      --color-accent:      #eb6c36;
+      --color-accent-tint: rgba(235,108,54,0.08);
+      --color-link:        #2e5aa8;
+      --font-sans:   'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', system-ui, sans-serif;
+      --font-serif:  'Instrument Serif', 'Noto Serif', 'Noto Serif KR', 'Times New Roman', serif;
+      --font-mono:   'Geist Mono', ui-monospace, Menlo, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      min-height: 100vh;
+      padding: 3rem 2rem;
+      color: var(--color-ink);
+    }
+
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    /* ── Header ─────────────────────────────────────────────────── */
+    .header { margin-bottom: 2.5rem; }
+
+    .header-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.75rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 3vw + 1rem, 2.5rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--color-ink);
+      margin-bottom: 0.5rem;
+    }
+
+    .subtitle {
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      line-height: 1.55;
+      color: var(--color-muted);
+      max-width: 52ch;
+    }
+
+    /* ── Diagram container ────────────────────────────────────────── */
+    /* Default: clean, borderless — diagram sits directly on the page paper.
+       For the framed/boxed variant, uncomment the background/border/padding below. */
+    .diagram-container {
+      background: transparent;
+      border: none;
+      padding: 0;
+      overflow-x: auto;
+      /* background: var(--color-paper-2); */
+      /* border: 1px solid var(--color-rule); */
+      /* border-radius: 8px; */
+      /* padding: 1.5rem; */
+    }
+
+    svg { width: 100%; min-width: 1280px; display: block; }  /* == viewBox width: never scale the type ramp down */
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+
+    /* ── Info cards ───────────────────────────────────────────────── */
+    .cards {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr 1fr 0.9fr;
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+
+    .card {
+      background: #ffffff;
+      border-radius: 6px;
+      border: 1px solid var(--color-rule);
+      padding: 1.25rem;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 0.875rem;
+      padding-bottom: 0.875rem;
+      border-bottom: 1px solid rgba(45,49,66,0.08);
+    }
+
+    .card-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .card-dot.ink    { background: var(--color-ink); }
+    .card-dot.muted  { background: var(--color-muted); }
+    .card-dot.coral  { background: var(--color-accent); }
+    .card-dot.link   { background: var(--color-link); }
+    .card-dot.soft   { background: var(--color-soft); }
+
+    .card h3 {
+      font-family: var(--font-sans);
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--color-ink);
+      letter-spacing: -0.005em;
+    }
+
+    .card ul {
+      list-style: none;
+      color: var(--color-muted);
+      font-size: 0.8125rem;
+      line-height: 1.55;
+    }
+
+    .card li {
+      margin-bottom: 0.3rem;
+      padding-left: 0.875rem;
+      position: relative;
+    }
+
+    .card li::before {
+      content: '—';
+      position: absolute;
+      left: 0;
+      color: rgba(45,49,66,0.25);
+      font-size: 0.75rem;
+    }
+
+    /* ── Footer ─────────────────────────────────────────────────── */
+    .footer {
+      margin-top: 2rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid rgba(45,49,66,0.10);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      color: var(--color-soft);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    @media (max-width: 900px) { .cards { grid-template-columns: 1fr; } }
+    code { font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-ink); }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <div class="header">
+      <p class="header-eyebrow">Architecture · dev 527099e · 2026-10-05</p>
+      <h1>지그미니 게이트웨이 아키텍처</h1>
+      <p class="subtitle">클라이언트, Docker 게이트웨이 컨테이너, 맥 호스트의 OMO 브리지와 OMO 세션, 외부 서비스를 연결 방향 기준으로 그렸습니다. 작업 위임과 보고 순서는 <code>work-delegation.html</code>에 있습니다.</p>
+    </div>
+
+    <div class="diagram-container">
+      <svg viewBox="0 0 1280 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
+        <title id="architecture-title">지그미니 게이트웨이 아키텍처</title>
+        <desc id="architecture-desc">웹과 Android 앱이 Docker의 게이트웨이에 붙고, 게이트웨이가 맥 호스트의 OMO 브리지를 거쳐 OMO의 main 세션과 작업 세션을 실행하며, OMO는 모델 공급자를, 게이트웨이는 SQLite, STT·TTS 서버, 노션 일정 DB를 사용하는 구조입니다.</desc>
+        <defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+<marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+<marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+</defs>
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+<g transform="translate(0,-88)">
+<rect x="232" y="128" width="264" height="472" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<rect x="240" y="132" width="148" height="12" rx="2" fill="#f5f5f5"/>
+<text x="314" y="141" fill="rgba(45,49,66,0.40)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">DOCKER · GATEWAY CONTAINER</text>
+<rect x="528" y="128" width="472" height="472" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<rect x="536" y="132" width="104" height="12" rx="2" fill="#f5f5f5"/>
+<text x="588" y="141" fill="rgba(45,49,66,0.40)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">MAC HOST · LAUNCHD</text>
+<rect x="1032" y="128" width="208" height="472" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<rect x="1040" y="132" width="52" height="12" rx="2" fill="#f5f5f5"/>
+<text x="1066" y="141" fill="rgba(45,49,66,0.40)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.14em">EXTERNAL</text>
+<path d="M 184 228 H 264" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<path d="M 184 340 H 264" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<path d="M 344 384 V 440" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 464 228 H 560" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 720 228 H 800" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 860 184 V 164 Q 860 156 852 156 H 372 Q 364 156 364 164 V 184" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<path d="M 464 344 H 512 Q 520 344 520 352 V 476 Q 520 484 528 484 H 560" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 980 228 H 1056" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<path d="M 444 384 V 576 Q 444 584 452 584 H 1128 Q 1136 584 1136 576 V 528" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<path d="M 980 320 H 1128 Q 1136 320 1136 328 V 440" fill="none" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<rect x="194" y="208" width="60" height="12" rx="2" fill="#f5f5f5"/>
+<text x="224" y="217" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">WS · HTTP</text>
+<rect x="192" y="320" width="64" height="12" rx="2" fill="#f5f5f5"/>
+<text x="224" y="329" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS · WS</text>
+<rect x="352" y="406" width="76" height="12" rx="2" fill="#f5f5f5"/>
+<text x="390" y="415" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">READ · WRITE</text>
+<rect x="482" y="208" width="60" height="12" rx="2" fill="#f5f5f5"/>
+<text x="512" y="217" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">WS :18990</text>
+<rect x="728" y="208" width="64" height="12" rx="2" fill="#f5f5f5"/>
+<text x="760" y="217" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">RPC SOCKET</text>
+<rect x="656" y="138" width="88" height="12" rx="2" fill="#f5f5f5"/>
+<text x="700" y="147" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">/INTERNAL/WORK</text>
+<rect x="528" y="400" width="52" height="12" rx="2" fill="#f5f5f5"/>
+<text x="554" y="409" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTP /V1</text>
+<rect x="1000" y="208" width="36" height="12" rx="2" fill="#f5f5f5"/>
+<text x="1018" y="217" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">HTTPS</text>
+<rect x="840" y="564" width="80" height="12" rx="2" fill="#f5f5f5"/>
+<text x="880" y="573" fill="#2e5aa8" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SCHEDULE POLL</text>
+<rect x="1018" y="300" width="76" height="12" rx="2" fill="#f5f5f5"/>
+<text x="1056" y="309" fill="#7a8399" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.06em">SCHEDULE CLI</text>
+<rect x="40" y="184" width="144" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="184" width="144" height="88" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+<rect x="48" y="190" width="28" height="12" rx="2" fill="transparent" stroke="rgba(122,131,153,0.4)" stroke-width="0.8"/>
+<text x="62" y="199" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">WEB</text>
+<text x="112" y="224" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">웹 클라이언트</text>
+<text x="112" y="241" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">http://127.0.0.1:8700</text>
+<text x="112" y="256" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">Mac 로컬 전용</text>
+<rect x="40" y="296" width="144" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="40" y="296" width="144" height="88" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+<rect x="48" y="302" width="28" height="12" rx="2" fill="transparent" stroke="rgba(122,131,153,0.4)" stroke-width="0.8"/>
+<text x="62" y="311" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">APP</text>
+<text x="112" y="336" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">Android 앱</text>
+<text x="112" y="353" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">https://redacted</text>
+<text x="112" y="367" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">LAN :8701 · app only</text>
+<rect x="264" y="184" width="200" height="200" rx="6" fill="#f5f5f5"/>
+<rect x="264" y="184" width="200" height="200" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="272" y="190" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="286" y="199" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">API</text>
+<text x="364" y="224" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">게이트웨이</text>
+<text x="364" y="241" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Bun · TypeScript</text>
+<text x="364" y="255" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">127.0.0.1:8700 · LAN :8701</text>
+<line x1="280" y1="268" x2="448" y2="268" stroke="rgba(45,49,66,0.12)" stroke-width="0.8"/>
+<text x="364" y="292" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">API · /ws · 확인함</text>
+<text x="364" y="314" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">작업 라우터 · 작업 감시자</text>
+<text x="364" y="336" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">일정 알림 · 음성 중계</text>
+<text x="364" y="358" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">세션 복구 · 모델 선택</text>
+<rect x="264" y="440" width="160" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="264" y="440" width="160" height="88" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="272" y="446" width="20" height="12" rx="2" fill="transparent" stroke="rgba(79,93,117,0.50)" stroke-width="0.8"/>
+<text x="282" y="455" fill="#4f5d75" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+<text x="344" y="480" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">gateway.sqlite</text>
+<text x="344" y="497" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">/data · SQLite WAL</text>
+<text x="344" y="512" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">작업·명령·결정·이벤트</text>
+<rect x="560" y="184" width="160" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="560" y="184" width="160" height="88" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+<rect x="568" y="190" width="20" height="12" rx="2" fill="transparent" stroke="rgba(235,108,54,0.50)" stroke-width="0.8"/>
+<text x="578" y="199" fill="#eb6c36" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">WS</text>
+<text x="640" y="224" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">OMO 브리지</text>
+<text x="640" y="241" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">bridge.ts · bun</text>
+<text x="640" y="255" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">:18990 · token auth</text>
+<rect x="800" y="184" width="180" height="200" rx="6" fill="#f5f5f5"/>
+<rect x="800" y="184" width="180" height="200" rx="6" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+<rect x="808" y="190" width="28" height="12" rx="2" fill="transparent" stroke="rgba(235,108,54,0.50)" stroke-width="0.8"/>
+<text x="822" y="199" fill="#eb6c36" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">OMO</text>
+<text x="890" y="224" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">OMO RPC 호스트</text>
+<text x="890" y="241" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">omo/current = 5.1.10-zgw</text>
+<text x="890" y="255" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">--mode rpc · omo-rpc.sock</text>
+<rect x="816" y="275" width="148" height="24" rx="4" fill="#f5f5f5" stroke="rgba(235,108,54,0.50)" stroke-width="0.8"/>
+<text x="890" y="291" fill="#2d3142" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">main 세션 · 지그</text>
+<rect x="816" y="307" width="148" height="24" rx="4" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="890" y="323" fill="#2d3142" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">작업 세션 × N</text>
+<rect x="816" y="339" width="148" height="24" rx="4" fill="#f5f5f5" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="890" y="355" fill="#2d3142" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">하위 작업 (task)</text>
+<rect x="560" y="440" width="160" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="560" y="440" width="160" height="88" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="568" y="446" width="32" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.40)" stroke-width="0.8"/>
+<text x="584" y="455" fill="#2d3142" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">HOST</text>
+<text x="640" y="480" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">STT · TTS 서버</text>
+<text x="640" y="497" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">mlx-whisper :8787</text>
+<text x="640" y="511" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">mlx-audio :23245</text>
+<rect x="1056" y="184" width="160" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="1056" y="184" width="160" height="88" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<rect x="1064" y="190" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="1078" y="199" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+<text x="1136" y="224" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">모델 공급자</text>
+<text x="1136" y="241" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">anthropic-subscription</text>
+<text x="1136" y="255" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">chatgpt-subscription</text>
+<rect x="1056" y="440" width="160" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="1056" y="440" width="160" height="88" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<rect x="1064" y="446" width="28" height="12" rx="2" fill="transparent" stroke="rgba(45,49,66,0.22)" stroke-width="0.8"/>
+<text x="1078" y="455" fill="#7a8399" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+<text x="1136" y="480" fill="#2d3142" font-size="12" font-weight="600" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">노션 일정 DB</text>
+<text x="1136" y="497" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">Notion API 2025-09-03</text>
+<text x="1136" y="512" fill="#4f5d75" font-size="12" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif" text-anchor="middle">일정 · 반복 알림</text>
+<path d="M 96 424 Q 92 404 96 388" fill="none" stroke="rgba(45,49,66,0.40)" stroke-width="1" stroke-dasharray="4,3"/>
+<circle cx="96" cy="388" r="2" fill="#2d3142"/>
+<text x="40" y="444" fill="#2d3142" font-size="14" font-style="italic" font-family="'Instrument Serif', 'Noto Serif KR', serif">LAN :8701과 redacted은</text>
+<text x="40" y="462" fill="#2d3142" font-size="14" font-style="italic" font-family="'Instrument Serif', 'Noto Serif KR', serif">Android 앱만 받습니다.</text>
+<text x="40" y="480" fill="#2d3142" font-size="14" font-style="italic" font-family="'Instrument Serif', 'Noto Serif KR', serif">브라우저 요청은 403입니다.</text>
+<line x1="40" y1="616" x2="1240" y2="616" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="644" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+<rect x="112" y="634" width="16" height="12" rx="2" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+<text x="136" y="644" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">클라이언트</text>
+<rect x="224" y="634" width="16" height="12" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<text x="248" y="644" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">프로세스</text>
+<rect x="324" y="634" width="16" height="12" rx="2" fill="rgba(235,108,54,0.08)" stroke="#eb6c36" stroke-width="1"/>
+<text x="348" y="644" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">핵심 경로</text>
+<rect x="432" y="634" width="16" height="12" rx="2" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<text x="456" y="644" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">저장소</text>
+<rect x="520" y="634" width="16" height="12" rx="2" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<text x="544" y="644" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">외부 서비스</text>
+<line x1="640" y1="640" x2="656" y2="640" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<text x="664" y="644" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">HTTP · API 호출</text>
+<line x1="796" y1="640" x2="812" y2="640" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="820" y="644" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">내부 연결</text>
+<line x1="904" y1="640" x2="920" y2="640" stroke="#4f5d75" stroke-width="1" stroke-dasharray="4,3" marker-end="url(#arrow)"/>
+<text x="928" y="644" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif">에이전트 CLI</text>
+</g>
+
+      </svg>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-dot coral"></span>
+          <h3>작업 위임 경로</h3>
+        </div>
+        <ul>
+          <li>main(지그)이 <code>zgw_work_start</code>·<code>zgw_work_send</code>로 작업을 맡깁니다. 게이트웨이는 작업과 명령을 SQLite에 먼저 기록합니다.</li>
+          <li>작업마다 OMO 작업 세션 하나를 <code>retain_on_disconnect</code>로 엽니다. 하위 작업은 OMO의 native task가 맡습니다.</li>
+          <li>작업 세션의 <code>zgw_work_report</code>와 main의 <code>zgw_work_publish</code>는 OMO 안의 브리지 확장(<code>task-control.ts</code>)이 <code>POST /internal/work</code>로 보냅니다.</li>
+          <li>작업 감시자는 보고 없이 멈춘 작업에 상태 요청을 한 번 보냅니다. 작업을 재시작하거나 취소하지 않습니다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-dot ink"></span>
+          <h3>접근 경계</h3>
+        </div>
+        <ul>
+          <li>웹 포트 8700은 <code>127.0.0.1</code>에만 열립니다. <code>/internal/work</code>도 이 로컬 리스너에만 있습니다.</li>
+          <li>LAN 포트 8701과 <code>https://redacted</code>은 페어링 승인된 Android 앱만 받습니다. <code>Origin</code> 헤더가 있거나 앱 User-Agent가 아니면 403입니다.</li>
+          <li>브리지는 토큰 파일(0600)로 인증합니다. OMO RPC 소켓은 인증이 없으므로 브리지만 씁니다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-dot muted"></span>
+          <h3>맥 호스트 운영</h3>
+        </div>
+        <ul>
+          <li>LaunchAgent <code>com.zigmini.gateway</code>: 로그인 때 <code>start.sh</code>를 한 번 실행합니다(Docker, STT, TTS, 브리지, 컨테이너).</li>
+          <li>LaunchAgent <code>com.zigmini.omo-check</code>: 매일 04:00 <code>check.ts --nightly</code>로 OMO 새 버전을 시험합니다.</li>
+          <li>컨테이너 교체는 <code>./deploy.sh</code>, 브리지와 OMO 교체는 <code>restart.sh</code>, 점검은 <code>./doctor.sh</code>입니다.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-dot soft"></span>
+          <h3>개발과 CI</h3>
+        </div>
+        <ul>
+          <li>GitHub Actions CI가 <code>main</code>·<code>dev</code> push와 <code>main</code> PR에서 <code>unit</code>, <code>contract</code>, <code>android</code> job을 실행합니다.</li>
+          <li>운영 반영은 dev→main PR의 CI 통과 뒤에만 합니다.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>zigmini-gateway · Architecture Overview</span>
+      <span>근거: docs/diagrams/README.md</span>
+    </div>
+
+  </div>
+</body>
+</html>

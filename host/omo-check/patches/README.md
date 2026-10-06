@@ -1,6 +1,253 @@
 # Gateway OMO patches
 
-## Current production build
+## beta.9 release boundary (2026-10-06)
+
+Work `95306d41` releases the previously prepared `5.1.19-zgw` candidate.
+The release commit sets `compat.json` to OMO `5.1.19` / senpi `2026.10.10`;
+candidate `test:all` and patched-candidate PR CI are required before activation.
+The historical check-only results below remain unchanged, including their
+one failed version test. They are not evidence that activation already happened.
+Live version, restart, CI and resume evidence belong to the beta.9 release report.
+
+The verification-only scheduler code ships in beta.9, but
+`com.zigmini.omo-check` remains disabled and unregistered. The dev-only boundary
+below records work `14bc7a50`'s original authorization; work `95306d41` adds
+gateway deployment, not plist replacement or reservation activation.
+Item 28 is documentation only. No account, model or compaction setting changes
+are part of this release.
+
+## 임시 OMO 검증 전용 절차
+
+2026-10-06 사용자 결정(work `02e31b40`). work `ee398023`의 방식을
+앞으로 새벽 04:00 버전 검증이 필요할 때도 사용합니다. 목표는 최신 OMO의
+**교체 가능 여부와 필요한 패치 검증**입니다. 검증 완료는 운영 교체 완료가
+아닙니다. 실제 교체는 아래의 별도 승인 절차로 분리합니다.
+
+### 예약 상태와 기존 자동 교체의 차이
+
+#### 최신 버전 변경 때만 검증
+
+2026-10-06 사용자 추가 지시(work `14bc7a50`, command 2·3):
+**매일 04:00 KST에는 최신 출시 버전만 조회합니다. 이전 검증 대상과 같으면
+검증과 알림 없이 종료합니다. 최신 버전이 변경된 경우에만 후보와 패치를
+검증합니다. 운영 OMO는 자동 교체하지 않습니다.**
+
+- 비교 기준은 운영 `omo/current`가 아니라 **마지막으로 검증을 시도한 최신
+  버전**입니다. 성공 여부와 무관하게 시도 버전을 보존합니다.
+- 최초 기준은 ee398023의 기존 검증 증거가 있는 `5.1.19`입니다.
+  아래 "ee398023 기준 사례"의 후보·패치·검사 결과를 재사용합니다.
+  첫 예약 조회가 `5.1.19`이면 다시 검증하지 않습니다.
+- 같은 버전이면 후보 빌드, 패치 포팅, 테스트, 새 작업 생성과 사용자 알림을
+  모두 생략합니다. 같은 버전의 실패 또는 컨펌 대기는 기존 작업에서 처리합니다.
+  예약이 매일 새 작업이나 자동 재실행을 만들지 않습니다.
+- 최신 버전 조회 실패는 버전 변경이 아닙니다. 이전 시도 버전을 유지하고
+  후보 검증을 시작하지 않습니다.
+- 새 버전은 조회 시 한 번 고정합니다. 중복 예약은 같은 검증을 동시에
+  시작하지 않습니다. 아래 전체 검증 순서와 변경 경계를 적용합니다.
+- 04:00 진행 상황은 기록과 작업 상태에만 남깁니다. 성공은 조용히 끝냅니다.
+  사용자 컨펌이나 조치가 필요한 문제만 07:00 KST 이후 기존 보고 경로로
+  알립니다. 일반 `/api/notify`의 시간 정책은 바꾸지 않습니다.
+
+#### 안전한 예약 재개 조건
+
+- 2026-10-06 work `788baa8c`에서 `com.zigmini.omo-check`를
+  `disable` + `bootout`했습니다. work `14bc7a50` command 4의 최신 허가는
+  **예약 전용 위임·무알림 계약의 구현·검사·dev 머지/push까지**입니다.
+  main 반영·배포, plist 교체·enable·bootstrap과 예약 활성화는 하지 않습니다.
+  예약은 disabled·미등록 상태로 유지하며, 코드는 운영 배포 대기입니다.
+- 기존 [check.ts](../check.ts)의 `--nightly`는 검증 전용이 아닙니다.
+  테스트를 통과하면 `applyVersion`이 유지보수 잠금을 얻고 `pin`으로
+  `omo/current`와 `test/contract/compat.json`을 바꿉니다. 이어서
+  `restartAndVerify`가 운영 native OMO를 재시작하고 확인합니다.
+  실패 시 이전 버전 복구를 시도하며, 확인되지 않은 상태는 보류로 남깁니다.
+- `--accept`도 같은 유지보수 경로에서 `current`와 `compat.json`을
+  바꿉니다. 다만 native 재시작은 하지 않습니다. 옵션 없는 일반 실행만
+  설치·후보 빌드·검증·결과 기록에서 끝납니다.
+- 기존 `--install-nightly`는 `latest --nightly`를 04:00에 실행하는
+  launchd 작업을 등록합니다. 임시 절차와 충돌하므로 기존 예약을 그대로
+  재활성화하면 안 됩니다. work `14bc7a50`의 자동화 구현 허가는 운영 교체,
+  브리지 재시작 또는 무관한 게이트웨이 제품 코드·테스트 변경 허가가 아닙니다.
+  실제 영속 활성화에는 별도 main 반영과 게이트웨이 배포가 필요합니다.
+  아래 운영 반영 단계를 별도로 허가받습니다.
+
+#### 검증 전용 실행·상태·보고 경로
+
+- 호스트 엔트리는 `bun host/omo-check/scheduler.ts`입니다. 인자를 받지 않으며
+  후보 설치·테스트나 운영 변경 명령을 직접 실행하지 않습니다.
+  기존 `check.ts latest --nightly`와는 별도 엔트리입니다.
+- 엔트리는 기존 토큰으로 `GET /internal/omo-check`의 마지막 시도 버전을 읽고
+  npm 최신을 한 번 조회합니다. 다를 때만 고정한 `{version, checkedAt}`을
+  같은 경로에 POST합니다. 조회 실패나 잘못된 응답은 실패 종료하며,
+  전달 응답이 불명확한 POST를 자동 재전송하지 않습니다.
+- `src/omo-check.ts`가 trusted listener·Bearer 인증을 확인합니다. 요청자는
+  버전과 조회 시각만 보낼 수 있습니다. 임의 명령·cwd·실행 옵션을 받지 않습니다.
+  main 세션을 가장하지 않고 고정된 `main` 대화 소유의 기존 WorkItem을 만듭니다.
+  호스트 저장소 경로는 `ZGW_OMO_CHECK_CWD`로 지정합니다. 미설정이면 시작을 거절합니다.
+- 게이트웨이 자신의 Store 트랜잭션이 `omo-check.last-attempted-version`,
+  `omo-check.work.<work ID>`와 일반 작업/명령을 함께 기록합니다.
+  초기값은 ee398023의 `5.1.19`입니다. `omo-check:<버전>` requestKey로
+  중복과 이미 시도한 버전으로의 되돌림도 재실행하지 않습니다.
+  예약은 운영 DB를 별도 프로세스로 열지 않습니다.
+- WorkRouter가 보존되는 native worker에 `ZGW_WORK_COMMAND`를 전달합니다.
+  `src/omo-check-instructions.ts`의 고정 지시가 아래 전체 절차를 위임합니다.
+  담당자는 그 작업의 OMO입니다. 패치별 판단·포팅, 비교 검사, 정리,
+  증거 보존과 최종 보고까지 수행합니다. 모델의 판단 작업을 순정 후보 시험으로
+  대체하지 않습니다. 후속 사용자 컨펌은 같은 작업의 확인함으로 받습니다.
+- 보고의 `details`는 `verdict`(`가능`/`조건부 가능`/`불가`),
+  `requiresUserAction`, 버전·소스 SHA·후보 경로·패치 근거·검사 결과·남은 조건·
+  정리 내역·운영 미변경 근거를 포함합니다. 진행과 정상 성공은 기록만 보존합니다.
+  실패·질문·조건부 결과와 불완전한 완료 보고는 07시 이후 기존 main 보고 경로로
+  전달합니다. `waiting`은 `requiresUserAction:true`일 때 전달합니다.
+- 이 작업에 속한 질문·권한 카드의 능동 전달도 07시까지 보류합니다.
+  기존 확인함에는 durable 결정 상태를 보존합니다. 일반 작업 보고, 일반 질문과
+  `/api/notify`는 이 정책을 적용하지 않습니다.
+- 예약 worker의 native `notify`도 main 채팅으로 직접 전달하지 않습니다.
+  일반 상태 알림은 작업 기록에만 남깁니다. native error는 명령 수신이나 작업
+  완료 상태를 바꾸지 않는 runtime alert로 기록해 같은 07시 보고 경로로 보냅니다.
+
+구현 전 검사 계획과 조사 근거는
+[`docs/omo-check-scheduler-plan.md`](../../../docs/omo-check-scheduler-plan.md)에 있습니다.
+위 경로는 dev 코드의 동작이며 운영에는 아직 없습니다.
+
+#### 별도 허가가 필요한 운영 반영
+
+1. 검증된 변경을 기존 main PR/CI 절차로 반영합니다. 게이트웨이 API·보고 정책
+   변경은 main 체크아웃의 `./deploy.sh`로 배포합니다. 릴리스 범위·번호는 별도 결정합니다.
+2. main의 `host/omo-check/scheduler.ts`와 관련 모듈이 영속 경로에 있는지 확인합니다.
+   `renderSchedulerPlist`로 검증 전용 plist를 준비합니다. worktree 경로는 쓰지 않습니다.
+3. macOS 현지 시간대가 KST인지 확인합니다. calendar는 Hour 4 / Minute 0이고
+   RunAtLoad·KeepAlive가 없습니다. 렌더 함수는 서비스나 파일을 바꾸지 않습니다.
+4. 별도 활성화 허가 뒤에만 보존 plist를 교체하고 enable+bootstrap합니다.
+   정확한 ProgramArguments와 enabled·등록 상태를 확인합니다.
+
+이 작업에서는 위 단계를 실행하지 않습니다. 전체 beta.9 배포, 운영 OMO 교체와
+브리지 재시작도 포함하지 않습니다.
+
+### 검증 순서와 변경 경계
+
+1. 시작 시 `npm view omo-ai@latest version`으로 최신 버전을 확인하고
+   해당 검증의 대상으로 고정합니다. 조회 시각, 정확한 OMO/senpi 버전,
+   운영 `omo/current` 대상과 실행 파일 경로, 기준 소스의 브랜치·커밋 SHA를
+   기록합니다. 도중에 `latest`가 바뀌어도 대상을 바꾸지 않습니다.
+2. 기존 `~/.zigmini-gateway/omo/checks/*.json`,
+   `~/.zigmini-gateway/logs/omo-check.log`, `omo/blocked`의 실패를 읽습니다.
+   게이트웨이 전용 패치별로 상류 반영 여부, 유지·수정·제거 필요성과 근거를
+   기록합니다. 패치가 적용된다는 사실만으로 상류 미반영을 판단하지 않습니다.
+3. 필요한 OMO 패치를 운영과 분리된 후보에 포팅합니다. 순정 설치와 운영
+   디렉터리는 수정하지 않습니다. 버전별 패치와 매니페스트의 원본·결과 SHA-256을
+   확인하고 기존 `buildPatched`로 `~/.zigmini-gateway/omo/<버전>-zgw`를
+   만듭니다. `omo/current`는 바꾸지 않습니다.
+4. 게이트웨이 제품 코드 또는 게이트웨이 테스트 수정이 필요하면 **적용 전에**
+   원인·영향·변경 파일과 범위를 보고하고 사용자 컨펌을 받습니다.
+   후보용 OMO 패치·매니페스트 포팅과 게이트웨이 코드·테스트 수정은 별개입니다.
+   `check.ts` 등 자동화 수정도 컨펌 대상이며, work `14bc7a50`에서는
+   검증 전용 예약 자동화 범위만 명시적으로 허가받았습니다. `ee398023`에서 승인한
+   `src/work.ts`와 session-reload 테스트 두 건은 미래 작업의 포괄 허가가 아닙니다.
+5. 고정한 버전으로 `./check-omo.sh <버전>`을 실행합니다.
+   `--accept`, `--nightly`, `--install-nightly`는 붙이지 않습니다.
+   현재 `check.ts`는 `senpi-rpc`, `omo-plugin`, `provider-accounts`
+   계약 테스트와 단위 테스트를 실행합니다. 타입 검사와 전체 계약 테스트는
+   이 검사에 포함되지 않으므로 다음 비교 결과와 구분합니다.
+6. **같은 소스 트리**에서 운영 버전과 후보를 각각
+   `ZGW_OMO_BIN=<각 버전의 절대 실행 파일 경로> bun run test:all`로 비교합니다.
+   소스 SHA, 실행 명령, 런타임, 패치·매니페스트 해시, 환경과 로그 경로를
+   결과에 묶습니다. 컨펌한 코드 수정으로 입력이 바뀌면 영향을 받는 비교를
+   새 소스 기준으로 수행합니다. 같은 입력으로 이미 얻은 증거는 재사용합니다.
+7. 기존 [계약 테스트 harness](../../../test/contract/harness.ts)와
+   [fake-model](../../../test/fixtures/fake-model.ts)을 사용합니다.
+   테스트의 HOME·agent·session·DB·포트는 운영과 분리합니다.
+   운영 계정·인증 설정 변경과 유료 모델 호출은 제외합니다.
+   운영 배포, 브리지/OMO 재시작, launchd 활성화도 사전 검증에 포함하지 않습니다.
+8. 테스트 소유 프로세스와 임시 환경만 정리합니다. 후보 설치, 원본 설치,
+   로그, 체크 결과 JSON과 검증 산출물은 보존합니다.
+   운영 프로세스나 다른 작업의 자원을 정리하지 않습니다.
+
+### 판정과 최종 보고
+
+실패를 예상했다는 이유로 통과로 바꾸거나 테스트를 약화하지 않습니다.
+`compat.json`이 운영 버전을 가리켜 후보의 `versions` 테스트만 실패한 경우도
+그 실행은 실패입니다. 사전 검증을 통과시키려고 `compat.json`을 바꾸지 않습니다.
+후보 버전 반영은 별도 컨펌한 릴리스 변경으로 처리합니다.
+
+| 판정 | 근거 |
+| --- | --- |
+| 교체 가능 | 정한 검증과 후보 버전 기준 CI를 모두 통과했고 미검증 조건이 없음. 실제 교체는 별도 사용자 승인 필요 |
+| 조건부 교체 가능 | 남은 조건과 실패 원인을 특정했으나 후보 CI 또는 일부 검증이 남음. 조건을 통과하기 전 교체하지 않음 |
+| 교체 불가 | 미해결 기능 회귀, 필요한 패치 누락 또는 원인이 확인되지 않은 실패로 호환성을 입증하지 못함 |
+
+최종 보고에는 다음을 모두 적습니다.
+
+- 판정, 운영 기준 버전과 후보 버전, 기준 소스 SHA와 후보 절대 경로.
+- 패치별 상류 반영 여부, 유지·포팅·제거 상태와 코드·해시·시험 근거.
+- `check.ts`와 두 버전의 `test:all` 결과(통과/실패 수·종료 코드),
+  재사용한 증거, 남은 조건과 미검증 항목.
+- 릴리스 PR에서 `compat.json`을 후보 버전으로 반영하고 **후보 기준 CI**를
+  통과시켜야 하는지 여부. 운영 버전을 설치한 dev CI는 후보 CI의 증거가 아닙니다.
+- 별도 승인 후 교체·복구 절차, 예약 상태, 운영 미변경 여부와 정리한 테스트 자원.
+
+### ee398023 기준 사례
+
+2026-10-05의 후보는 `5.1.19-zgw`(senpi `2026.10.10`),
+운영 기준은 `5.1.10-zgw`(senpi `2026.10.1-3`)입니다.
+후보 경로는 `redacted/.zigmini-gateway/omo/5.1.19-zgw`입니다.
+기능 커밋 `ccdd08d`, 비교 검사 커밋 `efef70a`, dev 머지
+`763fcd5229e3097796f9d1c3b768640bd632b74b`를 구분합니다.
+`efef70a`와 dev 머지는 같은 Git 트리
+`d0e536c24907e9237f885eda3a5472f69d08b49b`입니다.
+
+| 검사 | 단위 통과/실패 | 계약 통과/실패 | 실행 결과 |
+| --- | --- | --- | --- |
+| 후보 `check.ts 5.1.19` (앞선 검사) | 588/0 | 선택 계약 29/0 | 통과 |
+| `efef70a` 운영 기준 `test:all` | 594/0 | 전체 계약 68/0 | 종료 코드 0 |
+| 같은 트리 후보 `test:all` | 594/0 | 전체 계약 67/1 | 종료 코드 1 |
+
+후보 실패는 `versions.contract.test.ts` 한 건입니다. `compat.json`은
+OMO `5.1.10` / senpi `2026.10.1-3`인데 후보는 `5.1.19` /
+`2026.10.10`이므로 불일치했습니다. 판정은 **조건부 교체 가능**입니다.
+[dev CI 37324089788](https://github.com/redacted/zigmini-gateway/actions/runs/37324089788)는
+성공했으나 `compat.json`의 `5.1.10-zgw` 기준입니다.
+릴리스 PR에서 후보 버전 기준 CI를 통과시켜야 합니다.
+
+근거 파일(호스트 로컬, 재실행하지 않고 보존):
+
+- `~/.zigmini-gateway/omo/checks/2026-10-05T14-06-25-055Z-5.1.19-zgw.json`.
+- `redacted/Developer/zigmini-gateway-wt/omo-5119-ee398023/.omo/evidence/omo-5119-ee398023/`의
+  `run-final.sh`, `final-status.txt`, `final-test-all-default.log`,
+  `final-test-all-5.1.19-zgw.log`.
+- 패치별 근거는 아래 "OMO 5.1.19 gateway port" 절과
+  [버전별 매니페스트](omo-5.1.19-gateway-port.manifest.json)에 있습니다.
+  shared-auth와 question-permission은 유지했고 task7은 새 버전에 포팅했습니다.
+
+### 별도 승인 후 교체와 복구
+
+이 절은 사전 검증에서 실행하지 않습니다. 사용자 교체 승인과 남은 검증 조건의
+충족을 먼저 확인합니다. 저장소의 [업데이트 절차](../../../README.md#업데이트-절차)와
+버전·릴리스 규칙을 따릅니다.
+
+1. 릴리스 변경에서 후보의 `compat.json`과 필요한 게이트웨이 변경을 반영합니다.
+   후보 기준 릴리스 PR의 필수 CI를 통과시킨 뒤 승인된 PR을 GitHub에서
+   merge commit으로 머지합니다. main 체크아웃은 `git pull --ff-only`로 갱신합니다.
+2. 필요한 게이트웨이 변경은 main에서 `./deploy.sh`로 배포하고 헬스를 확인합니다.
+   [미해결 과제](../../../docs/open-issues.md)의 Opus 재시작·압축 문제를 확인합니다.
+3. main에서 `./check-omo.sh <고정 버전> --accept`로 후보를 다시 검사하고
+   운영 링크를 바꿉니다. 이 명령은 `compat.json`도 다시 씁니다.
+   결과 diff를 확인하고 해당 명령이 만든 차이만 처리합니다.
+   다른 변경을 일괄 되돌리지 않습니다.
+4. `host/omo-bridge/restart.sh`로 브리지와 OMO를 교체합니다.
+   바쁘면 스크립트가 거부합니다. 진행 중 턴을 끊는 `--force`는 그 중단까지
+   사용자가 허가했을 때만 사용합니다. 실행 버전과 `/api/health`의
+   `"omo":"ready"`를 확인한 뒤 운영 교체 완료로 보고합니다.
+5. 복구가 필요하면 보존한 이전 설치를 `current` 대상으로 되돌리고
+   같은 브리지 재시작·버전·헬스 확인을 수행합니다. ee398023의 복구 대상은
+   `5.1.10-zgw`이며, 링크 복구 명령은
+   `ln -sfn 5.1.10-zgw ~/.zigmini-gateway/omo/current`입니다.
+   해당 게이트웨이 변경은 이전 버전 비교 검사도 통과했습니다.
+   후속 후보에서는 그 호환성과 `compat.json` 복구 필요성도 따로 보고합니다.
+
+예약 재개는 운영 교체 승인과도 별개입니다. 현재 재개 허가와 배치 조건은
+위 "안전한 예약 재개 조건"을 따릅니다.
+
+## Production build through beta.8 (historical baseline)
 
 - The gateway runs `~/.zigmini-gateway/omo/current` -> `5.1.10-zgw`. Production
   startup does not set `ZGW_OMO_BIN`; the bridge resolves `omo/current`.
@@ -14,8 +261,9 @@
   4. Check every patched hash, then rename the copy to `5.1.10-zgw`.
   A failed build leaves no directory. The stock install is never modified.
 - `check.ts` does this automatically for any version that has
-  `omo-<version>-gateway-port.manifest.json`, then tests and pins the `-zgw`
-  build. A version without a manifest is tested and pinned as stock.
+  `omo-<version>-gateway-port.manifest.json`, then tests the `-zgw` build.
+  A version without a manifest is tested as stock. Pinning requires
+  `--accept` or `--nightly`; neither is part of the temporary check-only flow above.
 - Build by hand from the repository root:
   `bun -e 'import { buildPatched } from "./host/omo-check/check.ts"; console.log(buildPatched("5.1.10"))'`
 - The 2026-10-04 build is byte-identical to the earlier staged copy
@@ -185,3 +433,58 @@ SHA-256 for every changed file (paths below are relative to node_modules):
 | `@earendil-works/pi-agent-core/dist/agent.js` | `f121bd1f4ed2ceadffa4c3b6ff8a3dca91e38f8e9a671eb2eddc96f7fc2291cd` | `e95efadcc2a0db8fb84a80c6318423b81a7487138044f017958e6f0a889a5a79` |
 | `@earendil-works/pi-ai/dist/types.d.ts` | `9aadf90d4d891205c300497683b2421dc5c49def76b462017ece06056e5ef0ef` | `601ad2f2fa99857198a4fb7f9eb88166c3e59cefef26dbebb1df962487ef0391` |
 | `omo-ai/bin/lib/package-paths.js` | `da57bd6016ab85a0f65f53cde53ca3b2e8606e2efc515bcb592d637c24401e67` | `5b04c53e97e45832793963762f2af6dfedff00fe28e46a8a87061d64cfd3afb9` |
+
+## OMO 5.1.19 gateway port (0.7.0-beta.9)
+
+Stock `~/.zigmini-gateway/omo/5.1.19` is OMO 5.1.19 / senpi 2026.10.10.
+`buildPatched("5.1.19")` builds `5.1.19-zgw` from it with
+`omo-5.1.19-gateway-port.manifest.json` (23 files, original and patched
+SHA-256 for each). The beta.9 switch activates this build only after release
+verification and owner checkpoints; `5.1.10-zgw` is retained for rollback.
+
+Why the nightly check blocked 5.1.17: no 5.1.17 manifest existed, so the check
+tested the stock install. Stock 5.1.17 and stock 5.1.19 both fail the same four
+contract tests: the three `provider-accounts` shared-auth tests and the
+`ask_user_question` replay to a new connection.
+
+- `omo-5.1.19-shared-auth.patch`: same content as the 5.1.10 patch; it applies
+  unchanged. Still required: stock 5.1.19 fails the three shared-auth tests.
+- `omo-5.1.19-question-permission.patch`: same content as the 5.1.10 patch.
+  Still required: stock `internal-tools.js` still exempts `ask_user`,
+  `request_user_input` and `ask_user_question` from permission checks.
+- `omo-5.1.19-task7.patch`: the 5.1.10 patch fails on nine files. The port
+  starts from the 5.1.12 port (`feat/omo-5112-rollout-09740f57`, `912c484`),
+  which also maps `clientInputId` into upstream `clientMessageIdentity`.
+  On 5.1.19 that port fails six hunks; they were moved by hand:
+  - `connection-handler.js`: `select` and `input` keep upstream
+    `dialogCall(opts)` (`toolCallId`) and add `nativePermission` / `required`.
+  - `permission-system/prompt.js`: the dialog options keep the upstream
+    tool-call identity and add `nativePermission`; the feedback input is
+    `required: false`; a feedback denial returns its `choice`.
+  - `permission-system/service.js`: reply and cascade replies carry
+    `correlationId` and `source`; `permission-system/index.js` imports
+    `randomUUID`.
+  - `rpc-session-state.js` / `rpc-types.d.ts`: `clientInputIdentity`,
+    `atomicQueuedResume` and `queueEpoch` next to upstream
+    `pendingModelSwitch`.
+  Still required: senpi 2026.10.10 has no `resume_queued_input`, `queueEpoch`,
+  `atomicQueuedResume`, `clientInputIdentity` or `nativePermission`
+  correlation, and the gateway uses all of them (`src/hub.ts`, `src/work.ts`,
+  `src/decisions.ts`, `host/omo-bridge/bridge.ts`). Upstream
+  `clientMessageId` and permission `toolCallId` are different contracts.
+
+The launcher still selects `dist/cli.js`, as for 5.1.10.
+
+Two gateway changes ship with this port; both also pass with 5.1.10-zgw:
+
+- `src/work.ts`: senpi 2026.10.6 (#2567) publishes `agent_settled` with
+  `reason: "session_closed"` before it seals a session closed or parked
+  mid-turn. The work router no longer reconciles on that event; it read the
+  closing session and got `get_entries: unknown_session`.
+- `test/contract/session-reload.contract.test.ts`: senpi 2026.10.5 (#1960)
+  adds `memory` heap sizes to `list_sessions` rows. The test compares the rows
+  without that field.
+
+The beta.9 release commit sets `test/contract/compat.json` to 5.1.19.
+Before production switches, local tests must explicitly select the candidate
+with `ZGW_OMO_BIN`; the `versions` contract test compares it with `compat.json`.

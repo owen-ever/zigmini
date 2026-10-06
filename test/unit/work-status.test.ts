@@ -49,6 +49,9 @@ function work(store: Store, title: string, conv = "main") {
 
 function report(store: Store, created: ReturnType<typeof work>, kind: WorkReport["kind"]): void {
 	tick();
+	// A question waits only through an open inbox decision (bug 24).
+	if (kind === "question") store.createDecision({ ownerConv: created.work.ownerConv, scope: `work:${created.work.id}`, workId: created.work.id,
+		sourceSessionPath: created.work.sessionPath, sourceRequestId: `q${keys}`, method: "select", payload: { title: "Which?", options: ["A"] }, bindingState: "live" });
 	store.recordWorkUpdate(created.work.id, { sourceKey: `r${keys}`, kind, commandSeq: created.command.seq, summary: kind, details: {} });
 }
 
