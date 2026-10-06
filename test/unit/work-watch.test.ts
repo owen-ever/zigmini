@@ -250,6 +250,40 @@ test("a turn that ends on a model error or a failed compaction is broken at once
 	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "stopped" });
 });
 
+test("an aborted reply is not a model error: a following run recovers with no alert, and silence still goes through the status request (bug 23)", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	t.event(id, "message_end", { message: { role: "assistant", stopReason: "aborted", errorMessage: "The operation was aborted." } });
+	t.event(id, "agent_settled");
+	t.watcher.evaluate();
+	expect(t.verdict(id)).toMatchObject({ state: "unknown", reason: "stopped" });
+	expect(t.calls.alerts).toBe(0);
+	t.event(id, "agent_start");
+	t.event(id, "message_end", { message: { role: "assistant", stopReason: "stop" } });
+	expect(t.verdict(id).state).toBe("running");
+
+	// An abort does not hide an earlier real error of the same turn.
+	t.event(id, "message_end", { message: { role: "assistant", stopReason: "error", errorMessage: "overloaded" } });
+	t.event(id, "message_end", { message: { role: "assistant", stopReason: "aborted", errorMessage: "The operation was aborted." } });
+	t.event(id, "agent_settled");
+	t.watcher.evaluate();
+	expect(t.verdict(id)).toMatchObject({ state: "broken", reason: "model_error", note: "모델 오류: overloaded" });
+	expect(t.calls.alerts).toBe(1);
+
+	// A work that really stops after an abort is still judged by the unanswered status request.
+	const u = t.start();
+	t.event(u, "agent_start");
+	t.event(u, "message_end", { message: { role: "assistant", stopReason: "aborted", errorMessage: "The operation was aborted." } });
+	t.event(u, "agent_settled");
+	advance(DEFAULT_WATCH.reportRequestMs + 1000);
+	t.watcher.evaluate();
+	t.store.setWorkCommandDelivery(t.latest(u).id, "accepted");
+	advance(DEFAULT_WATCH.reportResponseMs + 1000);
+	t.watcher.evaluate();
+	expect(t.verdict(u)).toMatchObject({ state: "broken", reason: "status_request_unanswered" });
+});
+
 test("after a cancel the stopped runtime shows cancelled, never a status request", () => {
 	const t = setup();
 	const id = t.start();

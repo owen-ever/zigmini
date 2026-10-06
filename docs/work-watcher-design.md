@@ -62,7 +62,7 @@ running ──활동 없음 10분──▶ unresponsive ──20분 더──▶
 | 실행 여부 | `agent_start`(실행), `agent_settled`·`session_closed`(정지), 재조정 `get_state.isStreaming` | 실행 중/정지 구분 |
 | 마지막 활동 시각 | 작업 세션의 모든 이벤트(`message_update`, `tool_execution_*`, `compaction_*`, `auto_retry_*`, `extension_event` 등) | 응답 없음 판정 |
 | 열린 도구 호출 | `tool_execution_start` / `tool_execution_end` | 긴 도구 실행 오탐 방지 |
-| 오류 | 어시스턴트 `message_end`의 `stopReason: "error"`·`errorMessage`, 실패한 `compaction_end`(hub와 같은 조건), `auto_retry_end`의 `success: false` | 고장 판정 |
+| 오류 | 어시스턴트 `message_end`의 `stopReason: "error"`·`errorMessage`(`stopReason: "aborted"`는 `errorMessage`가 있어도 제외. 사용자 중단·OMO 출력 규칙의 재시도·브리지 재시작으로 끊긴 응답이며, 뒤이어 실제로 멈추면 보고 요청 규칙이 판정한다. 버그 23), 실패한 `compaction_end`(hub와 같은 조건), `auto_retry_end`의 `success: false` | 고장 판정 |
 | 하위 작업 | senpi-task 확장의 RPC 확장 이벤트 `extension_event` `omo.task.updated` | 하위 작업 대기, 보고 요청 보류 |
 | 보고·명령 | `work_updates`, `work_commands` | 보고 여부, 취소, 명령 수신 실패 |
 | 미해결 결정 | `decisions`(pending·submitted·needs_review), 작업 상태 `waiting_input` | 입력 대기 |
