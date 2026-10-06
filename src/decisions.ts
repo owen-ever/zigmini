@@ -226,7 +226,8 @@ export class DecisionService {
 		const failed = (error: unknown) => this.error(error);
 		if (decision.answerRoute === "live_response") {
 			try {
-				if (!this.ports.sendLive(decision)) this.error(new Error(`decision_cancel_not_sent:${id}`));
+				// A native wait that ended before the send has no one left to cancel; only an open wait that refused is an error.
+				if (!this.ports.sendLive(decision) && this.ports.liveBinding(decision)) this.error(new Error(`decision_cancel_not_sent:${id}`));
 			} catch (error) {
 				failed(error);
 			}
