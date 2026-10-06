@@ -26,6 +26,8 @@ class FakeOmo {
 	readonly sent: Record<string, unknown>[] = [];
 	streaming = false;
 	attached: boolean | undefined = undefined;
+	deferSwitch = false;
+	pendingModelSwitch: { provider: string; id: string } | null = null;
 	persisted = false;
 	autoCompactionEnabled = true;
 	continuity: "ready" | "busy" | "unknown" = "ready";
@@ -111,6 +113,7 @@ class FakeOmo {
 				pendingMessageCount: 0,
 				retryAttempt: 0,
 				pendingQuestions: this.pendingQuestions,
+				pendingModelSwitch: this.pendingModelSwitch,
 			};
 		}
 		if (type === "extension_request" && params.name === "zgw.set_model") {
@@ -118,7 +121,9 @@ class FakeOmo {
 			if (typeof data !== "object" || data === null || !("provider" in data) || !("modelId" in data)) throw new Error("invalid_model_request");
 			const found = this.models.find((m) => m.provider === data.provider && m.id === data.modelId);
 			if (!found) throw new Error("model_not_found");
-			this.model = found;
+			// senpi holds a switch the target cannot fit until one compaction (#1873) and reports it only in get_state.
+			if (this.deferSwitch) this.pendingModelSwitch = { provider: found.provider, id: found.id };
+			else this.model = found;
 		}
 		return {};
 	}
@@ -1544,6 +1549,45 @@ describe("Hub model choice", () => {
 			.toMatchObject({ provider: "chatgpt-subscription", modelId: "gpt-6" });
 		expect(second.commands.some((c) => c.type === "extension_request" && c.params.name === "zgw.set_model")).toBe(false);
 		expect(second.model.id).toBe("gpt-6");
+	});
+
+	test("a switch held until compaction is reported as pending, not as the current model, and clears once it applies", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-model-"));
+		dirs.push(dir);
+		const omo = new FakeOmo();
+		omo.deferSwitch = true;
+		const { hub, events } = hubOn(dir, omo);
+		const info = await hub.setModel("anthropic-subscription", "claude-haiku-4-5");
+		expect(info.current?.id).toBe("claude-opus-5-5");
+		expect(info.pending).toEqual({ provider: "anthropic-subscription", id: "claude-haiku-4-5", name: "Claude Haiku 4.5" });
+		expect(events.filter((e) => e.type === "model.changed").at(-1)?.data).toMatchObject({ pending: { id: "claude-haiku-4-5" } });
+
+		// The next send compacts and applies the held switch; the settled turn tells every client.
+		omo.model = omo.models.find((m) => m.id === "claude-haiku-4-5") ?? omo.model;
+		omo.pendingModelSwitch = null;
+		const before = events.length;
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		expect(events.slice(before).find((e) => e.type === "model.changed")?.data)
+			.toMatchObject({ current: { id: "claude-haiku-4-5" }, pending: null });
+	});
+
+	test("a hold found by reading the model (e.g. after a gateway restart) is announced once it applies", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-model-"));
+		dirs.push(dir);
+		const omo = new FakeOmo();
+		omo.pendingModelSwitch = { provider: "chatgpt-subscription", id: "gpt-6" };
+		const { hub, events } = hubOn(dir, omo);
+		expect((await hub.models()).pending?.id).toBe("gpt-6");
+		omo.model = omo.models.find((m) => m.id === "gpt-6") ?? omo.model;
+		omo.pendingModelSwitch = null;
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		expect(events.find((e) => e.type === "model.changed")?.data).toMatchObject({ current: { id: "gpt-6" }, pending: null });
+	});
+
+	test("an immediate switch reports no pending model", async () => {
+		const { hub } = setup();
+		const info = await hub.setModel("chatgpt-subscription", "gpt-6");
+		expect(info).toMatchObject({ current: { id: "gpt-6" }, pending: null });
 	});
 
 	test("a model omo does not offer is refused and nothing is remembered", async () => {

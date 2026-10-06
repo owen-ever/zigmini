@@ -671,7 +671,12 @@ private fun ModelPicker(info: ModelInfo, switching: Boolean, pick: (ModelChoice)
     var open by remember { mutableStateOf(false) }
     Box {
         PillButton(
-            if (switching) "바꾸는 중…" else info.current?.name ?: "모델",
+            when {
+                switching -> "바꾸는 중…"
+                // Held until the next message compacts the context; the current model still answers.
+                info.pending != null -> "${info.current?.name ?: "모델"} → ${info.pending?.name} (다음 메시지 때 압축 뒤)"
+                else -> info.current?.name ?: "모델"
+            },
             Zig.input,
             enabled = !switching,
             modifier = Modifier.widthIn(max = 200.dp).testTag("model-picker"),
