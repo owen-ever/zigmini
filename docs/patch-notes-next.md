@@ -2,13 +2,13 @@
 
 다음 패치에서 고칠 버그와 알려진 한계를 릴리스 노트 형식으로 적습니다.
 
-- 기준: `v0.7.0-beta.8`. 작성일 2026-10-04, 갱신일 2026-10-06. 0.7.0-beta.7 배포 때 항목 2를 CHANGELOG로 옮기고 항목 1·8의 상태를 갱신했습니다. 0.7.0-beta.8 배포 때 항목 3·16을 CHANGELOG로 옮겼습니다.
+- 기준: `v0.7.0-beta.9`. 작성일 2026-10-04, 갱신일 2026-10-06. beta.9 출하 항목 12·13·19·20·21·22·24·25·27과 26의 구현 내역은 CHANGELOG로 옮겼습니다. 앱 13·27은 APK 준비이며 폰 설치는 미실시입니다. 26의 예약 활성화는 별도 허가 대기로 남깁니다.
 - 이 문서는 "무엇을 언제 고칠지"를 적습니다. 원인 조사의 긴 기록은 [`docs/open-issues.md`](open-issues.md)에 둡니다.
 - 출하된 변경은 [`CHANGELOG.md`](../CHANGELOG.md)에 적습니다. 항목을 고쳐 출하하면 이 문서에서 지우고 CHANGELOG의 해당 버전 절에 적습니다.
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 다음 패치 예정 (0.7.0-beta.8 이후)
+## 다음 패치 예정 (0.7.0-beta.9 이후)
 
 | 번호 | 제목 | 상태 | 예정 버전 | 담당 |
 | --- | --- | --- | --- | --- |
@@ -21,12 +21,7 @@
 | 9 | `zgw.set_model`이 미뤄진 모델 전환을 성공으로 알림 | 미착수 | 미정 | 미배정 |
 | 10 | OpenAI 원격 압축 뒤 Claude로 바꾸면 맥락을 잃음 | 미착수(우회 절차만 있음) | 미정 | 미배정 |
 | 11 | Opus main 압축 대책의 운영 검증 미완 | 일부 해결, 검증 대기 | 미정 | 미배정 |
-| 19 | 작업이 질문 보고 뒤 확인함 답을 받아도 상태창에 '대기 중(입력 대기)'으로 남음 | 미착수(0.7.0-beta.8 미수정) | 미정 | 미배정 |
-| 21 | OMO가 작업 명령 뒤에 안내 블록을 덧붙이면 그 명령 기준 보고가 `report_command_not_received`로 거부됨 | 미착수 | 미정 | 미배정 |
-| 22 | 작업 세션에서 30분 시간 초과로 끝난 질문이 게이트웨이에는 미해결 결정으로 남아 completed를 409로 막음 | 미착수 | 미정 | 미배정 |
 | 23 | 작업 감시자가 중단(aborted)된 모델 응답 1회만으로 작업을 '고장'으로 판정함 | 미착수 | 미정 | 미배정 |
-| 24 | 작업이 확인함 질문 없이 `kind=question` 보고만 보내도 게이트웨이가 작업을 '입력 대기'로 바꿈 | 수정 완료·배포 대기 | 다음 beta | 작업 a8d86c8a |
-| 27 | Android 채팅 답변의 Markdown 표가 일반 텍스트로 표시됨 | 수정 완료·배포 대기 | 다음 배포(0.7.0-beta.9 예정) | 작업 53d26217 |
 
 ### 1. GitHub CI contract 작업 실패
 
@@ -112,69 +107,6 @@
 - **현재:** OMO `5.1.10-zgw`와 `compaction.model = chatgpt-subscription/gpt-6-luna`를 2026-10-04에 적용했습니다. 같은 문서의 "검증 기준" 1~3을 운영 Claude 세션에서 아직 관찰하지 않았습니다.
 - **담당:** 미배정. **예정:** 미정. **상태:** 일부 해결, 검증 대기.
 
-### 19. 작업이 질문 보고 뒤 확인함 답을 받아도 상태창에 '대기 중(입력 대기)'으로 남음
-
-번호 17·18은 개선 항목이 씁니다. 버그 항목은 19로 이어서 붙입니다.
-
-- **증상:** 작업 11317e4b(zigmini 플랜)가 GBrain 정책을 `zgw_work_report kind=question`으로 보고하고 확인함 질문을 올렸습니다. 사용자가 확인함에서 답했고, 답은 2026-10-04 03:33:18Z에 작업 세션에 도착했습니다. 작업은 그 뒤 전체 테스트와 Task 94를 계속 진행했습니다. 그런데도 게이트웨이 저장 상태는 `waiting_input`으로 남아 상태창에 대기 상태로 보였습니다. 사용자가 "확인함에서 답장 했는데?"라고 물었습니다(main 보고). `waiting_input`의 표시 이름은 웹 상태창과 앱 상태 화면에서 '입력 대기'(`web/workstatus.js:25`, `WorkStatus.kt:85`), 앱 작업 목록에서 '답변 기다리는 중'(`Screens.kt:1108`)입니다.
-- **원인(dev `d325860` 코드 기준):**
-  1. 확인됨: `kind=question` 보고는 작업 저장 상태를 `waiting_input`으로 바꿉니다(`src/store.ts:1207`의 상태 표, `:1210`의 적용 조건).
-  2. 확인됨: 작업 저장 상태를 다시 바꾸는 경로는 작업의 다음 보고(`src/store.ts:1207-1212`)와 새 `instruct` 명령(`src/store.ts:1126-1127`, `submitted`로 바꿈)뿐입니다. 결정을 `delivered`로 바꾸는 `transitionDecision`(`src/store.ts:1906-1921`)은 `decisions` 표만 고치고 작업 상태는 바꾸지 않습니다. 실시간 질문 답의 수신 확인(`src/decisions.ts:364-373`, reason `question_receipt`)도 같은 함수만 부릅니다.
-  3. 확인됨: 감시자는 미해결 결정이 없어도 저장 상태가 `waiting_input`이면 '입력 대기'로 판정합니다(`src/work-watch.ts:147-148`, 미해결 결정 수는 `:403`의 `unresolvedWorkDecisions`). 이 판정은 실행 중 여부보다 앞에 있습니다. 그래서 작업이 다시 일해도 다음 보고 전까지 입력 대기로 보입니다.
-  4. 추정: 11317e4b의 답이 실시간 응답(`live_response`)으로 전달되고 결정이 `delivered`가 됐다는 점은 결정 기록을 직접 보지 않았습니다(운영 DB를 열지 않음). 코드 경로는 어느 전달 경로든 작업 상태를 바꾸지 않습니다.
-- **영향 범위:** 질문을 한 번 한 작업은 답을 받은 뒤에도 다음 보고 전까지 입력 대기로 보입니다. 사용자는 답이 가지 않았다고 오해합니다.
-- **고칠 방향(제안):** 둘 중 하나 또는 둘 다 합니다.
-  1. 작업 질문에 연결된 결정이 답을 받아 `delivered`가 되고 그 작업에 다른 미해결 결정이 없으면, 저장 상태를 `running`으로 되돌리거나 판정을 감시자에 맡깁니다(예: `work-watch.ts:147`에서 미해결 결정이 0이면 저장 상태 `waiting_input`만으로 입력 대기를 고르지 않음).
-  2. 작업 명령 봉투에 '답을 받으면 progress 보고로 대기 상태를 푼다'를 안내합니다.
-- **임시 조치:** main이 11317e4b에 progress 보고를 보내라고 지시했습니다. 2026-10-04 이 문서 작성 때 `GET /api/work-status`는 11317e4b를 `running`으로 보여 줬습니다(updatedAt `2026-10-04T03:54:18.718Z`).
-- **근거:** 작업 11317e4b의 보고·답 기록(main 보고), dev `d325860`의 `src/store.ts:1126-1127`, `:1207-1212`, `:1906-1921`, `src/decisions.ts:364-373`, `src/work-watch.ts:147-148`, `:403`.
-- **0.7.0-beta.8 확인(2026-10-05, 작업 56d93177):** 고쳐지지 않았습니다. beta.8 `main`(`8e3727e`)의 `src/store.ts`, `src/decisions.ts`, `src/work-watch.ts`는 dev `812d6b3`과 같고, `src/work-watch.ts:147-148`은 여전히 저장 상태 `waiting_input`만으로 입력 대기를 고릅니다.
-- **수정(작업 33fcd0ed):** 고칠 방향 1을 게이트웨이 저장 상태로 구현했습니다. 결정이 `delivered`가 되고 그 작업에 미해결 결정이 남지 않으면, `waiting_input`인 작업을 `running`(사유 `decision_delivered`)으로 되돌립니다(`src/store.ts`의 `transitionDecision`). 감시자 판정(`work-watch.ts:147`)은 바꾸지 않았습니다. 결정 없이 `kind=question` 보고만 한 작업은 계속 입력 대기로 보여야 하기 때문입니다. `decision.updated` 이벤트 때 상태창도 다시 계산합니다(`src/main.ts`). 고칠 방향 2(봉투 안내)는 넣지 않았습니다. 방향 1로 충분하고, 추가 progress 보고는 main을 불필요하게 깨웁니다. 재현 테스트: `test/unit/decision-store.test.ts` "a delivered answer resumes a work that waits for input only when it was the work's last unresolved decision (bug 19)".
-- **담당:** 작업 33fcd0ed. **예정:** 다음 beta(게이트웨이 배포). **상태:** 수정 완료·배포 대기.
-
-### 21. OMO가 작업 명령 뒤에 안내 블록을 덧붙이면 그 명령 기준 보고가 `report_command_not_received`로 거부됨
-
-번호 20은 개선 항목이 씁니다. 버그 항목은 21로 이어서 붙입니다.
-
-- **증상:** 작업 11317e4b가 가장 최근 명령의 `command_seq`로 `zgw_work_report`를 보내면 `report_command_not_received`로 거부되는 일이 반복됐습니다. 작업은 직전 seq로 다시 보내 보고를 통과시켰습니다.
-  - 명령 3: 2026-10-04 19:06:57, 19:07:04 KST에 completed 거부. 19:07:10에 명령 2 기준 completed가 수락됨.
-  - 명령 8: 20:39:38, 20:39:45 KST에 question 거부. 명령 7 기준으로 다시 보냄.
-  - 명령 12: 23:41:46 KST에 progress 거부. 명령 10 기준으로 다시 보냄. 같은 메시지 묶음의 명령 11은 보고를 시도하지 않았습니다.
-  - 명령 15: 2026-10-05 01:36:17 KST에 question 거부. 명령 14 기준으로 다시 보냄. 이 시각은 0.7.0-beta.8 배포(`deploy-beta8.log` 01:23:07)와 브리지 재시작(`bridge-restart-beta8.log` 01:29:45) 뒤입니다.
-- **원인:**
-  1. 확인됨: 브리지 확장은 세션의 사용자 메시지 중 `ZGW_WORK_COMMAND `로 시작하는 글 전체를 `JSON.parse`로 읽습니다. 해석에 실패하면 그 메시지를 건너뛰고, 맞는 명령이 없으면 `report_command_not_received`를 던집니다(`host/omo-bridge/task-control.ts:35-46`, 해석은 `:42`). 이 검사는 게이트웨이 HTTP 호출 전에 브리지 안에서 끝납니다. 거부 응답은 9~20ms 만에 왔고 `work_http_` 접두어가 없습니다.
-  2. 확인됨: 거부된 명령 3, 8, 11, 12, 15의 사용자 메시지에는 명령 JSON 뒤에 빈 줄과 `<omo-senpi-ulw-execute>` 블록("An active ulw-execute work plan is present in this working directory. …")이 붙어 있습니다. 그래서 `JSON.parse`가 실패합니다. 같은 세션의 나머지 명령 1, 2, 4~7, 9, 10, 13, 14, 16은 블록이 없고 해석에 성공하며, 그 명령 기준 보고는 모두 수락됐습니다.
-  3. 추정: 이 블록은 OMO `5.1.10-zgw`(`omo-ai/plugin/extensions/omo.js`)가 작업 cwd에 진행 중인 ulw-execute 계획(`.omo/boulder.json`)이 있을 때 사용자 메시지에 덧붙입니다. 어떤 메시지에 붙이는지의 조건은 확인하지 않았습니다.
-  4. 바로잡음: 작업 명령에서 추정한 'delivery가 accepted 전인데 작업이 먼저 보고하는 순서 문제'는 원인이 아닙니다. 거부는 게이트웨이의 delivery 상태를 보기 전에 브리지에서 일어납니다.
-- **함께 생긴 증상(같은 원인으로 묶음):** 명령 3 기준 completed가 거부된 뒤, 명령 2 기준 completed는 19:07:10 KST에 수락됐습니다. 그러나 작업 상태는 바뀌지 않았습니다. 게이트웨이는 더 새 명령(3)이 있으면 옛 명령의 보고로 상태를 바꾸지 않습니다(`src/store.ts:1187`의 `current`, `:1210`). 명령 3을 보낼 때 상태는 `submitted`로 바뀝니다(`src/store.ts:1126-1127`). 그래서 목록은 `submitted`로 남았습니다. 이 동작은 설계대로이고, 명령 3 기준 보고가 거부된 것이 원인입니다. `submitted`로 남은 상태 자체는 main 보고로 알았고, 운영 DB를 열지 않아 직접 보지 않았습니다.
-- **영향 범위:** 진행 중인 ulw-execute 계획이 있는 cwd에서 일하는 작업. 그 작업은 블록이 붙은 명령에 대해 보고할 수 없습니다. completed·failed가 최신 명령으로 닫히지 않아 작업이 끝나지 않은 것으로 남고, 감시자가 상태 보고를 요청할 수 있습니다.
-- **고칠 방향(제안):** 브리지가 `ZGW_WORK_COMMAND ` 뒤의 첫 줄만 JSON으로 읽습니다. 명령 JSON은 한 줄입니다. `mainDecisionEntry`(`task-control.ts:60-82`)는 이미 줄 단위로 읽습니다.
-- **근거:** 작업 11317e4b 세션 기록 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-f53691ba….jsonl`의 명령 메시지(항목 1428, 1554, 1957, 1958, 2293)와 보고 결과(항목 1436, 1440, 1445, 1561, 1566, 1962, 2297). beta.8 `main`(`8e3727e`)의 `host/omo-bridge/task-control.ts`와 `src/store.ts`는 dev `812d6b3`과 같습니다.
-- **수정(작업 33fcd0ed):** 브리지 `commandEntry`(`host/omo-bridge/task-control.ts`)와 게이트웨이 `parseEnvelope`(`src/work.ts`)가 `ZGW_WORK_COMMAND ` 뒤의 첫 줄만 JSON으로 읽습니다. 게이트웨이의 세션 기록 수신 확인도 같은 함수를 쓰므로, 블록이 붙은 명령도 전달 확인(`command_envelope`)이 됩니다. 받지 않은 명령의 보고는 계속 거부합니다. 재현 테스트: `test/unit/work.test.ts` "the worker report tool finds a received envelope that OMO extended with an injected block, and still refuses an unreceived seq", "a history envelope that OMO extended with an injected block is still receipt evidence".
-- **담당:** 작업 33fcd0ed. **예정:** 다음 beta(게이트웨이 배포와 브리지 재시작). **상태:** 수정 완료·배포 대기.
-
-### 22. 작업 세션에서 30분 시간 초과로 끝난 질문이 게이트웨이에는 미해결 결정으로 남아 completed를 409로 막음
-
-- **증상:** 작업 11317e4b는 질문 3건을 `ask_user_question`과 `zgw_work_report kind=question`으로 함께 올렸습니다. 작업 세션에서는 세 질문이 모두 30분 뒤 시간 초과로 끝났습니다("The user did not answer within 30 minutes"). 작업은 그 뒤 스스로 판단해 진행했습니다. 그러나 게이트웨이의 결정 3건은 미해결로 남았습니다. 2026-10-04 18:35:01 KST에 작업의 completed 보고가 409 `required_decisions_pending`(ids 2783d5b4, 500d3aa1, 7be601d0)로 거부됐습니다.
-
-  | 결정 | 내용 | 생성(KST) | 결정 기한 = 세션 시간 초과(KST) |
-  | --- | --- | --- | --- |
-  | 500d3aa1 | GBrain 두 번째 SHA 고정값 | 13:32:12 | 14:02:12 |
-  | 7be601d0 | Product E 승인 | 17:23:06 | 17:53:06 |
-  | 2783d5b4 | Task 95 입력 | 17:28:57 | 17:58:57 |
-
-- **원인:**
-  1. 확인됨: 게이트웨이는 결정 기한이 지나면 연결 상태(`binding_state`)만 `expired`로 바꿉니다. 결정 상태(`status`)는 그대로입니다(`src/decisions.ts:443-445`). 미해결 조건은 `status IN ('pending','submitted','needs_review')`입니다(`src/store.ts:351`). 그래서 필수 결정이 미해결로 남고, completed는 `waiting_input`·409가 됩니다(`src/store.ts:1214-1221`).
-  2. 확인됨: 세 결정의 기한(`deadlineAt`)은 작업 세션의 시간 초과 시각과 0.2초 안에서 같습니다(게이트웨이 API `GET /api/decisions/<id>`, 세션 항목 466, 1243, 1266). 게이트웨이는 질문이 끝난 시각을 알았습니다.
-  3. 확인됨: 세 결정은 나중에 main의 recheck 명령(4, 6, 8)과 cancel 명령(5, 7, 12)으로 닫혔습니다. 현재 기록은 `status=closed`, `reason=user_cancelled`, `answer={"cancelled":true}`, `submissionId=null`입니다. 닫힌 시각은 500d3aa1 20:38:02, 7be601d0 20:39:16, 2783d5b4 23:41:33 KST입니다.
-  4. 추정: 사용자는 확인함에서 '권장대로' 답했다고 했습니다(명령 3 본문의 사용자 원문 "그거 확인함에서 답장 했는데? 아까 권장대로 하라고"). 그러나 세 결정에는 제출 기록(`submissionId`)이 없습니다. 답이 다른 항목에 연결됐는지, 기한이 지난(`expired`) 결정이라 제출이 반영되지 않았는지는 확인하지 못했습니다. 운영 DB를 열지 않았고, 게이트웨이 로그는 그 뒤 컨테이너 재시작으로 남아 있지 않습니다.
-- **영향 범위:** 작업이 질문을 올리고 사용자가 30분 안에 답하지 않은 경우. 작업은 일을 끝내도 completed로 닫히지 않고, main이 결정마다 recheck·cancel 명령을 보내야 합니다. 확인함에는 작업 세션에서 이미 끝난 질문이 계속 보입니다.
-- **고칠 방향(제안):** 작업 질문의 기한이 지나면 결정을 닫거나(예: `reason=timeout`), 작업의 completed 보고에서 `expired` 결정을 필수 미해결로 세지 않습니다. 기한이 지난 결정에 사용자가 답할 때의 동작도 정합니다.
-- **근거:** 작업 11317e4b 세션 기록(항목 419·1184·1207 질문, 466·1243·1266 시간 초과, 1380 409 응답, 1483~1554·1957~1958 recheck·cancel 명령), 게이트웨이 API `GET /api/decisions/{500d3aa1…,7be601d0…,2783d5b4…}`(2026-10-05 조회), `src/decisions.ts:443-445`, `src/store.ts:351`, `:1214-1221`.
-- **추가 확인(작업 33fcd0ed):** 작업 11317e4b의 명령 기록에서, 세 결정에 대한 확인함 조작은 '다시 확인(recheck)'과 '삭제(cancel)'뿐입니다(500d3aa1: 명령 4·5, 7be601d0: 명령 6·7, 2783d5b4: 명령 12). 세 결정에 답 제출 기록은 없고, 다른 결정에 연결된 답 기록도 찾지 못했습니다. 사용자가 '권장대로' 답한 경로는 여전히 확인하지 못했습니다(추정 유지).
-- **수정(작업 33fcd0ed, 사용자 결정 "c건 권장대로 진행해"):** 작업의 completed 보고 때, 연결 상태가 `expired`이고 사용자 제출이 없는(`status=pending`, `submission_id` 없음) 필수 질문 결정은 완료를 막지 않습니다. 이 결정은 `reason=work_completed`로 닫히고 기록은 확인함에 남습니다(`src/store.ts`의 `expiredUnansweredQuestion`). 작업이 실행 중일 때의 늦은 답(resume)은 그대로입니다. 아직 대기 중인 필수 질문, 전송 중·검토 필요 결정(사용자 보류 포함), 권한 요청은 계속 완료를 막습니다. 재현 테스트: `test/unit/decision-store.test.ts` "a required question that expired unanswered does not block completion and closes with the work, keeping its record (bug 22)".
-- **담당:** 작업 33fcd0ed. **예정:** 다음 beta(게이트웨이 배포). **상태:** 수정 완료·배포 대기.
-
 ### 23. 작업 감시자가 중단(aborted)된 모델 응답 1회만으로 작업을 '고장'으로 판정함
 
 - **증상:** 2026-10-05 00:18:59 KST에 작업 11317e4b의 모델 응답 하나가 `stopReason=aborted`, `errorMessage="The operation was aborted."`로 끝났습니다. 작업은 6초 뒤(00:19:05) 다음 응답을 이어서 했고 이후 정상 보고했습니다. 그런데 감시자는 이 작업을 '고장'으로 판정했습니다(main 보고).
@@ -189,93 +121,18 @@
 - **근거:** 작업 11317e4b 세션 기록(항목 2075~2080, 2271), `src/work-watch.ts:196-201`, `:341-345`, `:446`, `:473`, `~/.zigmini-gateway/logs/bridge-restart-beta8.log`. beta.8 `main`(`8e3727e`)의 `src/work-watch.ts`는 dev `812d6b3`과 같습니다.
 - **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
 
-### 24. 작업이 확인함 질문 없이 `kind=question` 보고만 보내도 게이트웨이가 작업을 '입력 대기'로 바꿈(답할 곳이 없음)
-
-- **증상:** 확인됨. 작업 33fcd0ed가 2026-10-04 16:49Z에 설계 결정을 `zgw_work_report kind=question`으로만 보냈습니다. 게이트웨이는 작업을 `waiting_input`으로 바꿨습니다. 게이트웨이 `decisions`에는 이 작업의 행이 0건이었습니다(main 확인). 확인함에는 질문이 없었고, 작업은 약 7시간 40분 멈췄습니다. 보고의 도구 결과도 `"decisions":[]`였습니다.
-- **원인:**
-  1. 확인됨: 작업이 `ask_user_question` 호출을 빠뜨렸습니다. 확인함 결정은 작업 세션의 네이티브 질문에서만 생깁니다.
-  2. 확인됨: 게이트웨이는 연결된 결정이 없어도 `kind=question` 보고로 작업 상태를 `waiting_input`으로 바꿉니다(dev `104e960`의 `src/store.ts:1207` 상태 표, `:1210` 적용 조건). `replaces_decision_id`가 없는 질문 보고는 결정을 만들지 않습니다(`:1195-1201`).
-  3. 확인됨: 감시자는 저장 상태 `waiting_input`만으로 '입력 대기'를 고릅니다(`src/work-watch.ts:147-148`). 답이 갈 곳이 없으므로, main이 명령을 보낼 때까지 상태가 풀리지 않습니다.
-- **영향 범위:** 확인함 질문 없이 질문 보고만 보낸 작업. 사용자는 답할 곳이 없고, 작업은 계속 기다립니다. main이 보고를 읽고 사용자에게 물어야만 풀립니다.
-- **고칠 방향(후보):**
-  1. `kind=question` 보고에 미해결 결정이 연결되지 않으면 보고를 거부하거나 경고하고, `waiting_input`으로 바꾸지 않습니다.
-  2. 보고 요약으로 확인함 질문을 자동으로 만듭니다.
-- **관련 항목:** 버그 19(답을 받은 뒤에도 입력 대기로 남음). 19의 수정은 결정이 `delivered`될 때만 상태를 푼니다. 결정이 없는 이 경우는 풀지 않습니다.
-- **근거:** 작업 33fcd0ed의 보고(update `83e026ab`, 2026-10-04T16:49:29Z, 결과 `"decisions":[]`), main의 명령 2(결정 행 0건 확인), dev `104e960`의 `src/store.ts:1195-1210`, `src/work-watch.ts:147-148`.
-- **수정(작업 a8d86c8a):** 고칠 방향 1을 거부 방식으로 구현했습니다.
-  1. 게이트웨이(`src/store.ts`의 `recordWorkUpdate`)는 `kind=question` 보고가 작업을 `waiting_input`으로 바꿀 때 그 작업의 미해결 결정이 0건이면 보고를 거부합니다. 오류 코드는 409 `question_without_decision`입니다. 작업 상태, 명령 수신 확인, 보고 기록은 바뀌지 않습니다. 같은 작업의 미해결 결정이 있는 질문 보고, 교체 보고(`replaces_decision_id`), 옛 명령 기준 보고, 끝난 작업의 보고는 전과 같습니다.
-  2. HTTP 응답의 `detail`은 'ask_user_question으로 확인함 질문을 먼저 만들고 다시 보고할 것'을 영어로 알립니다. 브리지는 이 응답을 도구 오류(`work_http_409:{…}`)로 작업 세션에 그대로 보여 줍니다. 그래서 작업 세션이 오류를 보고 스스로 고칠 수 있습니다.
-  3. 기록 재생(`src/work.ts`의 `readEvidence`)은 거부된 질문 엔트리를 건너뜁니다. 브리지가 HTTP 호출 전에 엔트리를 세션에 먼저 쓰므로, 건너뛰지 않으면 재생이 멈춥니다.
-  4. 작업 명령 봉투의 `report_rule`에 'kind=question 보고만으로는 확인함 질문이 생기지 않는다, ask_user_question으로 묻는다'를 넣었습니다.
-  - 고칠 방향 2(보고 요약으로 질문 자동 생성)는 넣지 않았습니다. 네이티브 질문이 없으면 답이 작업 세션에 전달될 경로가 없기 때문입니다. progress로 처리하는 방식도 고르지 않았습니다. 작업이 성공 결과를 받고 계속 기다리기 때문입니다.
-  - 재현 테스트: `test/unit/decision-store.test.ts` "a question report with no unresolved decision of its own work is refused and changes nothing (bug 24)", `test/unit/work.test.ts` "a question report without an inbox decision is refused over HTTP and skipped by recovery; with one it waits for input (bug 24)". 두 테스트는 수정 전 코드(dev `527099e`)에서 실패했습니다.
-- **담당:** 작업 a8d86c8a. **예정:** 다음 beta(게이트웨이 배포만). **상태:** 수정 완료·배포 대기.
-
-### 27. Android 채팅 답변의 Markdown 표가 일반 텍스트로 표시됨
-
-번호 25·26은 개선 항목이 씁니다. 버그 항목은 27로 이어서 붙입니다.
-
-- **증상(사용자 보고):** "앱에서 md 의 표 형식 그냥 텍스트로 보임 수정 필요". Android 앱 채팅 답변의 Markdown 표가 열·행·헤더를 구분한 표 레이아웃이 아니라 일반 텍스트로 보입니다.
-- **원인(확인됨, dev `5805266` 코드):** 봇 답변은 `CopyOnSelect`와 `AnswerText` 안에서 `Text(markdownLite(...))` 하나로 표시합니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:816-819`). `markdownLite`는 제목·목록·인용·굵게·인라인 코드·코드 블록을 처리하지만 표 구문을 해석하거나 셀 레이아웃을 만들지 않습니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/Theme.kt:65-101`).
-- **미확인:** 사용자가 본 답변 원문과 당시 설치 APK는 확보하지 않았습니다. 사용자 실기기에서 같은 답변을 재현하지 않았습니다.
-- **수정 목표:** 표 헤더·열·행과 정렬을 구분해 표시합니다. 긴 셀은 읽을 수 있게 줄바꿈하고, 넓은 표는 앱 화면을 넘지 않게 탐색할 수 있도록 합니다. 표 밖의 기존 Markdown·링크·코드 블록, 채팅 스크롤, 선택·자동 복사는 유지합니다.
-- **수정(작업 53d26217):** `android/app/src/main/kotlin/dev/zigmini/app/ui/Markdown.kt`가 헤더·구분 행으로 표를 인식합니다. 같은 경로의 `Tables.kt`는 헤더와 본문을 선택 가능한 텍스트 셀로 배치하고, 열 정렬과 셀 경계선을 표시합니다. 열 너비는 최대 220dp이며 긴 셀은 줄바꿈합니다. 넓은 표만 가로로 스크롤하고 채팅의 세로 스크롤은 유지합니다. 표가 없는 답변은 기존 `markdownLite` 경로를 그대로 사용합니다. 기존 이미지와 `CopyOnSelect` 경로를 유지하며 새 의존성은 추가하지 않습니다. 스트리밍 커서는 표 구문에 넣지 않고 마지막 본문 또는 표 아래에 표시합니다.
-- **검증:** 최신 dev `9a114f2`를 합친 트리에서 `bun run test:all`(타입 검사, 단위 642개·계약 68개), `./android/build.sh test`(core 69개 통과, 별도 live 환경용 1개 제외), `./android/build.sh screens`(app 120개) 통과. `ChatTableTest`는 실제 채팅 경로의 셀·정렬·줄바꿈·가로/세로 스크롤·셀 간 선택과 자동 복사·스트리밍을 검사합니다. 390dp·320dp Robolectric 캡처 7장으로 일반 표, 넓은 표의 스크롤 전후, 코드 블록, 커서를 확인했습니다. 증거: `.omo/evidence/android-markdown-table-53d26217/verification.md`, `android/app/build/screenshots/chat-table*.png`(작업 worktree의 로컬 산출물). 실기기 APK 설치·확인은 하지 않았습니다.
-- **영향 범위:** Android 앱 채팅 답변. 웹·게이트웨이·확인함 디자인은 대상이 아닙니다. 수정 반영에는 새 APK 설치가 필요하며, 이 작업은 운영 배포나 폰 설치를 수행하지 않습니다.
-- **근거:** 작업 53d26217 명령 1의 사용자 보고와 명령 2의 실제 수정 지시, 위 dev 소스 경로. 기존 자동 복사는 dev 머지 `5d52d19`의 `android/app/src/main/kotlin/dev/zigmini/app/ui/AutoCopy.kt:28-48`입니다.
-- **담당:** 작업 53d26217. **예정:** 다음 배포(0.7.0-beta.9 예정, 버전 bump 없음). **상태:** 수정 완료·배포 대기.
-
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
 
 | 번호 | 제목 | 상태 | 예정 버전 | 담당 |
 | --- | --- | --- | --- | --- |
-| 12 | 웹 우상단 '확인함'·'이벤트' 버튼의 활성/비활성 상태를 색으로 표시 | 미착수 | 미정 | 미배정 |
-| 13 | 채팅 텍스트를 드래그해 선택하면 자동 복사 (웹·앱) | 수정 완료·배포 대기 | 다음 beta | 작업 86614c7b |
 | 14 | 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영) | 미착수(사용자가 구현 보류) | 미정 | 미배정 |
 | 15 | 앱 작업 상태 화면에 웹 파티클 디자인 적용 (Android) | 미착수 | 미정 | 미배정 |
 | 17 | 입력칸에서 위쪽 방향키로 직전에 보낸 메시지 불러오기 | 미착수 | 미정 | 미배정 |
 | 18 | 웹 헤더 바로 아래에 마지막으로 보낸 내 메시지를 한 줄로 표시 | 미착수 | 미정 | 미배정 |
-| 20 | 웹 헤더의 확인함 버튼을 이벤트 버튼 왼쪽으로 옮기고 Ctrl+E(이벤트)·Ctrl+I(확인함) 단축키 추가 | 미착수 | 미정 | 미배정 |
-| 25 | beta.9에서 게이트웨이 OMO 5.1.10-zgw → 5.1.19-zgw 교체 (사전 검증 결과) | 조건부 교체 가능·후보 CI와 교체 승인 대기 | 0.7.0-beta.9 | 작업 ee398023 |
-| 26 | OMO 임시 검증 전용 절차와 예약 재개 경계 | 절차 기록 완료·검증 전용 자동화 미착수(별도 컨펌) | 미정(문서만 기록) | 작업 02e31b40(문서), 자동화 미배정 |
+| 26 | OMO 검증 전용 예약 활성화 | 코드 beta.9 출하·예약 disabled/미등록 유지 | 활성화 미정(별도 허가) | 활성화 미배정 |
 | 28 | [앱 스와이프·웹 우클릭으로 이전 메시지 참조 태그를 채팅 입력창에 추가](#28-앱-스와이프웹-우클릭으로-이전-메시지-참조-태그를-채팅-입력창에-추가) | 미착수 | 미정 | 미배정 |
-
-### 12. 웹 우상단 '확인함'·'이벤트' 버튼의 활성/비활성 상태를 색으로 표시
-
-- **현재:** 웹 헤더 우상단의 확인함 버튼과 이벤트 버튼은 패널이 열려 있는지(활성) 닫혀 있는지(비활성)를 색으로 구분하지 않습니다. 두 버튼은 열림과 닫힘에서 같은 기본색(`.text-btn`)으로 보입니다.
-- **확인한 구현(dev `c747c18`):**
-  - 확인함 버튼: `web/index.html:53`(`#toggle-inbox`, `.text-btn.inbox-toggle`). `web/app.js:2674`와 `web/app.js:2684`가 패널을 열고 닫을 때 `aria-expanded`를 `true`/`false`로 바꿉니다. 그러나 `web/style.css`에는 이 상태에 따른 색 규칙이 없습니다(`style.css:68` 기본색, `style.css:226` 배치만).
-  - 이벤트 버튼: `web/index.html:59`(`#toggle-dev`). `web/app.js:1697`은 `.app`의 `dev-hidden` 클래스만 바꿉니다. 첫 화면은 닫힘입니다(`web/index.html:10`의 `app dev-hidden`). 버튼에는 `aria-pressed`나 `aria-expanded`가 없고, 색 규칙도 없습니다. 640px 이하 폭에서는 버튼이 숨겨집니다(`style.css:214`).
-  - 참고: 같은 헤더의 박수 감지·호출어·음성 답변 버튼은 켜짐을 `.text-btn.on`(초록 `#248046`, `style.css:72`)과 `aria-pressed`로 표시합니다.
-- **개선 내용:**
-  1. 패널이 열린 버튼은 강조색(디자인 토큰 `--accent`, `style.css:9`, `web/DESIGN.md`)으로 보입니다. 닫힌 버튼은 지금의 기본색으로 보입니다.
-  2. 확인함 버튼의 색은 이미 있는 `aria-expanded` 상태를 따릅니다.
-  3. 이벤트 버튼에 키보드·스크린리더용 상태(`aria-expanded`와 `aria-controls`, 또는 `aria-pressed`)를 넣고, 열고 닫을 때 함께 바꿉니다. 색도 이 상태를 따릅니다.
-- **영향 범위:** 웹 화면(`web/index.html`, `web/app.js`, `web/style.css`)만. 서버·API·앱 변경은 없습니다.
-- **관련 항목:** [20번](#20-웹-헤더의-확인함-버튼을-이벤트-버튼-왼쪽으로-옮기고-ctrle이벤트ctrli확인함-단축키-추가)이 같은 두 버튼의 위치와 단축키를 바꿉니다. 이벤트 버튼에 넣는 상태 속성은 Ctrl+E로 열고 닫을 때도 같이 바꿔야 합니다.
-- **담당:** 작업 b24a79ba(20번과 함께 구현). **예정:** 다음 운영 배포(번호 미정). **상태:** 수정 완료·배포 대기(dev 머지).
-
-### 13. 채팅 텍스트를 드래그해 선택하면 자동 복사 (웹·앱)
-
-- **요청:** "채팅창의 텍스트 드래그해서 선택하면 자동으로 복사되는 기능, 앱도 웹처럼 텍스트 드래그해서 선택하면 자동 복사되게 하는 기능 추가"(사용자).
-- **현재 동작(dev `5d83585`, 코드로 확인, 화면으로는 확인하지 않음):**
-  - 웹: 채팅 메시지는 일반 DOM 텍스트입니다. 메시지 행은 `web/app.js:301`(`messageRow`)이 만들고, 본문은 `web/app.js:348`(`.msg-text`)과 `renderMarkdown`(`web/app.js:337`)이 넣습니다. `web/style.css`에는 `user-select` 규칙이 없으므로 브라우저 기본 드래그 선택은 됩니다. 그러나 웹 코드에는 자동 복사가 없습니다. 클립보드 쓰기(`navigator.clipboard`), 선택 이벤트(`selectionchange`, `mouseup`), 복사 버튼이 모두 없습니다. 클립보드 코드는 붙여넣기용(`web/app.js:1478`, `web/memo.js:169`)뿐입니다. 지금은 사용자가 선택 뒤 직접 복사(Ctrl/Cmd+C)해야 합니다. 웹에서 자동 복사처럼 보인 경험이 있다면 운영체제나 브라우저 확장의 동작일 수 있습니다(미확인).
-  - 앱(Android): 메시지는 `LazyColumn`(`Screens.kt:808`) 안의 `MessageRow`(`Screens.kt:869`)가 보여 줍니다. 사용자 메시지 본문은 `Text`(`Screens.kt:813`), 봇 답변은 `AnswerText`와 `Text(markdownLite(...))`(`Screens.kt:816-817`)입니다. 앱 코드에는 `SelectionContainer`가 없습니다. Compose의 `Text`는 `SelectionContainer` 밖에서 선택되지 않으므로, 지금 앱에서는 채팅 텍스트를 선택하거나 복사할 수 없습니다. 클립보드 코드(`ClipboardManager`, `LocalClipboardManager`)와 복사 버튼도 없습니다.
-- **개선 내용:**
-  - 웹:
-    1. 채팅 메시지 텍스트를 마우스로 드래그해 선택을 끝내면, 선택한 텍스트를 클립보드에 자동으로 복사합니다.
-    2. 복사하면 짧은 표시(토스트 등)를 보입니다.
-    3. 입력창 안의 선택은 자동 복사하지 않습니다.
-  - 앱(Android):
-    1. 채팅 메시지 텍스트를 길게 눌러 드래그로 선택할 수 있게 합니다(예: 메시지 본문을 `SelectionContainer`로 감쌀).
-    2. 선택을 끝내면 선택한 텍스트를 자동으로 복사하고 짧은 표시를 보입니다.
-- **영향 범위:** 웹 화면(`web/app.js`, `web/style.css`)과 Android 앱(`android/.../ui/Screens.kt`). 서버·API 변경은 없습니다. 앱은 새 APK 설치가 필요합니다.
-- **구현(작업 86614c7b):**
-  - 웹: `web/autocopy.js`가 마우스 선택이 끝날 때(`mouseup`) 선택 범위 전체가 `#messages` 안에 있고 입력 요소 밖이면 선택한 텍스트를 복사하고, 화면 아래쪽에 '복사했습니다' 표시를 1.5초 보입니다. Clipboard API(`navigator.clipboard.writeText`)를 먼저 쓰고, 그 API가 없거나 거절되면(LAN의 http 주소 등) `document.execCommand("copy")`로 현재 선택을 복사합니다. 둘 다 실패하면 '복사하지 못했습니다'를 빨간 테두리로 보입니다.
-  - 앱: 사용자 메시지 본문과 봇 답변을 `SelectionContainer`로 감쌌습니다(`ui/AutoCopy.kt`의 `CopyOnSelect`). Compose foundation 1.10은 길게 눌러 선택하거나 핸들을 끌기를 끝낸 순간에 선택 툴바를 엽니다. 앱은 이 시점에 시스템 메뉴 대신 그 컨테이너의 '복사' 항목을 실행하고(복사 뒤 선택 해제) '복사했습니다' 토스트를 보입니다. 공개 API `LocalTextContextMenuToolbarProvider`와 `TextContextMenuKeys.CopyKey`만 씁니다. 그래서 메시지 본문에서는 시스템 선택 메뉴(공유·번역 등)가 뜨지 않습니다.
-- **담당:** 작업 86614c7b. **예정:** 다음 beta(게이트웨이 배포와 APK 설치). **상태:** 수정 완료·배포 대기.
 
 ### 14. 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영)
 
@@ -387,52 +244,6 @@
 - **영향 범위:** 웹 `web/index.html`, `web/app.js`, `web/style.css`. 서버·API·앱 변경은 없습니다.
 - **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
 
-### 20. 웹 헤더의 확인함 버튼을 이벤트 버튼 왼쪽으로 옮기고 Ctrl+E(이벤트)·Ctrl+I(확인함) 단축키 추가
-
-번호 19는 버그 항목이 씁니다. 개선 항목은 20으로 이어서 붙입니다.
-
-- **요청:** "확인함 버튼 이벤트 버튼 좌측으로 위치 이동. 'ctrl + e'는 이벤트 창 열기/닫기, 'ctrl + i'는 확인함 열기/닫기"(사용자)
-- **현재(dev `f1dc502`, 코드로 확인):**
-  - 웹 헤더 오른쪽 버튼 묶음은 `.chat-actions`(`web/index.html:52-60`)입니다. 왼쪽부터 확인함(`#toggle-inbox`, `:53`), 모델 선택(`:54`), 새 세션(`:55`), 박수 감지(`:56`), 호출어(`:57`), 음성 답변(`:58`), 이벤트(`#toggle-dev`, `:59`)입니다. 화면 순서는 HTML 순서와 같습니다. `web/style.css`에는 순서를 바꾸는 `order`·`row-reverse` 규칙이 없습니다(헤더는 `.chat-head`의 flex, `style.css:49`).
-  - 이벤트 창: 버튼 클릭은 `.app`의 `dev-hidden` 클래스를 바꿉니다(`web/app.js:1766`). 첫 화면은 닫힘입니다(`web/index.html:10`). 900px 이하 폭에서는 이벤트 패널(`.dev`)이 숨겨지고(`style.css:215`), 640px 이하 폭에서는 이벤트 버튼도 숨겨집니다(`style.css:221`).
-  - 확인함: `openInbox`·`closeInbox`(`web/app.js:2737-2757`)가 열고 닫습니다. 버튼 클릭은 `web/app.js:2815`입니다. 열 때 포커스를 확인함 제목으로 옮기고(`:2745`), 닫을 때 이전 포커스로 되돌립니다(`:2756`). 확인함 안의 Esc 처리는 `web/app.js:2795-2801`입니다.
-  - 단축키: 웹 코드에는 Ctrl·Cmd 조합 처리가 없습니다(`web/`에서 `ctrlKey`·`metaKey` 검색 0건). 문서 전체 keydown은 작업 상태창의 Esc(`web/app.js:203-207`)뿐입니다. 채팅 입력칸 keydown(`web/app.js:1737-1747`)은 슬래시 메뉴 키, Esc, Enter만 다룹니다.
-  - Android 앱: 헤더는 상태, 확인함, 모델, 음성 답변 순서입니다(`Screens.kt:541-543`, `HeaderLayout` 설명 `:549-551`). 앱에는 이벤트 버튼과 이벤트 창이 없습니다(`android/app/src/main`에서 '이벤트' 검색 0건).
-- **개선 내용:**
-  1. 웹 헤더에서 확인함 버튼을 이벤트 버튼 바로 왼쪽으로 옮깁니다(`#toggle-inbox`를 `#toggle-dev` 앞으로). 새 순서는 모델 선택, 새 세션, 박수 감지, 호출어, 음성 답변, 확인함, 이벤트입니다.
-  2. Ctrl+E는 이벤트 창을 열고 닫습니다. 이벤트 버튼 클릭과 같은 동작입니다.
-  3. Ctrl+I는 확인함을 열고 닫습니다. 확인함 버튼 클릭과 같은 동작(`openInbox`·`closeInbox`)입니다.
-- **구현 때 확인할 충돌:**
-  1. 확인됨(코드): 게이트웨이 웹 코드의 다른 키 처리와 겹치지 않습니다(위 '단축키').
-  2. 추정: macOS 브라우저의 입력칸(`textarea`)에서 Ctrl+E는 줄 끝으로 이동(Emacs식 텍스트 키 바인딩)입니다. 단축키를 문서 전체에서 받아 기본 동작을 막으면, 채팅 입력칸(`#input`, `web/index.html:85`)과 쪽지 입력칸(`#memo-text`, `:67`)에서 이 이동이 사라집니다. 입력칸에 포커스가 있을 때 단축키와 줄 끝 이동 중 어느 쪽을 우선할지 구현 때 정합니다. 브라우저에서 실제로 확인하지 않았습니다.
-  3. 추정: macOS의 Ctrl+I는 입력칸 기본 동작이 없는 것으로 봅니다. 확인하지 않았습니다.
-  4. 추정: Windows·Linux의 Chrome·Edge에서 Ctrl+E는 주소창 검색으로 갑니다. Firefox에서는 Ctrl+E가 검색창으로 가고, Ctrl+I는 페이지 정보 창을 엽니다. 페이지가 `preventDefault`로 이 동작을 막을 수 있는지 브라우저마다 확인해야 합니다. macOS 브라우저는 이런 기능을 Cmd 조합에 두므로 Ctrl+E·Ctrl+I와 겹치지 않는 것으로 봅니다.
-  5. 추정: 한글 자판에서는 `ev.key`가 영문자가 아닐 수 있습니다. 판정은 `ev.code`(`KeyE`, `KeyI`)로 하고, 한글 조합 중(`ev.isComposing`)에는 동작하지 않게 합니다.
-  6. 확인됨(CSS): 900px 이하 폭에서는 이벤트 패널이 숨겨지므로 Ctrl+E가 화면에 변화를 만들지 않습니다. 이 폭에서 Ctrl+E를 무시할지 구현 때 정합니다.
-  7. 대상 키는 Ctrl만입니다(사용자 지정). Cmd+E·Cmd+I와 Shift·Alt가 붙은 조합은 제외합니다(예: Ctrl+Shift+I는 개발자 도구).
-- **관련 항목:** [12번](#12-웹-우상단-확인함이벤트-버튼의-활성비활성-상태를-색으로-표시)이 같은 두 버튼의 열림·닫힘 색과 상태 속성(`aria-expanded` 등)을 바꿉니다. 같은 버튼과 같은 파일을 바꾸므로 함께 구현하면 충돌이 줄어듭니다.
-- **영향 범위:** 웹 `web/index.html`(버튼 순서)과 `web/app.js`(단축키). 서버·API 변경은 없습니다. Android 앱은 해당하지 않습니다. 앱에는 이벤트 버튼이 없어 버튼 순서를 바꿀 대상이 없고, 하드웨어 키보드 단축키도 대상이 아닙니다.
-- **근거:** dev `f1dc502`의 `web/index.html:10`, `:52-60`, `:67`, `:85`, `web/app.js:203-207`, `:1737-1747`, `:1766`, `:2737-2757`, `:2795-2801`, `:2815`, `web/style.css:49`, `:215`, `:221`, `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:541-543`, `:549-551`.
-- **담당:** 작업 b24a79ba(12번과 함께 구현). **예정:** 다음 운영 배포(번호 미정). **상태:** 수정 완료·배포 대기(dev 머지).
-
-### 25. beta.9에서 게이트웨이 OMO 5.1.10-zgw → 5.1.19-zgw 교체 (사전 검증 결과)
-
-번호 21~24는 버그 항목이 씁니다. 개선 항목은 25로 이어서 붙입니다.
-
-- **요청:** "게이트웨이 종속 omo 버전 업데이트 beta 9 배포할 때 올릴 수 있게 최신 미리 테스트 해봐"(사용자). 대상은 작업 시작 때의 npm 최신 omo-ai 5.1.19(senpi 2026.10.10)로 고정했습니다.
-- **5.1.17이 막힌 이유(확인됨):** 5.1.17에는 패치 매니페스트가 없었습니다. 그래서 야간 점검이 순정 5.1.17을 시험했고, 계약 테스트 4개가 실패했습니다(shared-auth 3개, `ask_user_question` 재전달 1개). `omo/blocked`에 5.1.17이 적혔습니다. 순정 5.1.19도 같은 4개가 실패합니다(`omo/checks/2026-10-05T13-54-45-041Z-5.1.19.json`).
-- **후보:** `~/.zigmini-gateway/omo/5.1.19-zgw`. `buildPatched("5.1.19")`가 순정 `omo/5.1.19`에 `host/omo-check/patches/omo-5.1.19-*`를 적용해 만들었습니다. 패치별 상태는 `host/omo-check/patches/README.md` "OMO 5.1.19 gateway port"에 있습니다.
-- **함께 바꾼 게이트웨이 코드:** 작업 라우터(`src/work.ts`)는 senpi가 닫히는 세션에 먼저 보내는 `agent_settled`(`reason: "session_closed"`)에서 세션을 다시 읽지 않습니다. session-reload 계약 테스트는 새 `list_sessions` `memory` 필드를 빼고 비교합니다. 두 변경은 5.1.10-zgw에서도 통과합니다.
-- **검증 결과(2026-10-05):**
-  - `check.ts 5.1.19`(`--accept` 없음): 연동 29/0, 단위 588/0, 통과(`omo/checks/2026-10-05T14-06-25-055Z-5.1.19-zgw.json`).
-  - 최종 비교 소스 `efef70a`와 dev 머지 `763fcd5`는 같은 Git 트리입니다. 운영 기준 `test:all`은 unit 594/0, contract 68/0, 종료 코드 0입니다. 같은 트리의 후보는 unit 594/0, contract 67/1, 종료 코드 1입니다.
-  - 후보 실패는 `compat.json`이 운영 5.1.10을 가리킨 `versions` 한 건입니다. 원인을 아는 실패도 통과로 바꾸지 않습니다. 판정은 **조건부 교체 가능**입니다. dev CI는 5.1.10-zgw 기준이므로 릴리스 PR에서 후보 기준 CI를 통과시켜야 합니다. 로그·SHA·CI 근거는 [기준 절차의 ee398023 사례](../host/omo-check/patches/README.md#ee398023-기준-사례)에 있습니다.
-- **`compat.json`:** 5.1.10에 둡니다. 로컬 테스트는 `ZGW_OMO_BIN`이 없으면 `omo/current`(5.1.10-zgw)를 쓰므로, 지금 바꾸면 다른 작업의 `test:all`이 `versions` 테스트에서 실패합니다.
-- **교체·복구:** [기준 문서의 별도 승인 후 교체와 복구](../host/omo-check/patches/README.md#별도-승인-후-교체와-복구)를 따릅니다. 후보 기준 릴리스 CI와 사용자 교체 승인이 먼저입니다. 사전 검증 완료만으로 배포·`--accept`·재시작하지 않습니다.
-- **예약:** 2026-10-06 work `788baa8c`에서 `com.zigmini.omo-check` disable+bootout 완료. 현재 예약은 꺼져 있습니다. 기존 `--nightly`는 후보를 직접 적용할 수 있으므로 그대로 재개하지 않습니다. 항목 26의 경계를 따릅니다.
-- **영향 범위:** 호스트 OMO(브리지가 띄우는 OMO)와 게이트웨이 컨테이너(`src/work.ts`). 앱 변경은 없습니다.
-- **담당:** 작업 ee398023. **예정:** 0.7.0-beta.9. **상태:** 조건부 교체 가능·후보 CI와 교체 승인 대기.
-
 ### 26. OMO 임시 검증 전용 절차와 예약 재개 경계
 
 - **요청:** 앞으로 04:00 버전 검증이 필요할 때도 ee398023처럼 패치와 교체 가능 여부까지만 검증합니다.
@@ -440,10 +251,10 @@
 - **절차:** 상세 기준은 [임시 OMO 검증 전용 절차](../host/omo-check/patches/README.md#임시-omo-검증-전용-절차) 한 곳에 둡니다. 게이트웨이 코드·테스트 수정은 적용 전 사용자 컨펌이 필요합니다.
 - **영향 범위:** 호스트 검증 엔트리와 게이트웨이의 예약 작업 생성·보고·질문 전달 계약. 버전·운영 OMO 변경은 없습니다. 예약은 비활성으로 유지합니다.
 - **담당:** 작업 02e31b40(기존 문서), 작업 14bc7a50(검증 전용 예약 자동화).
-- **예정 버전:** 미정(dev 반영까지만 허가, 새 버전 배정 없음).
-- **상태:** 수정 완료·운영 배포 대기. 기능 `a41b13a`, native 알림 수정 `574b6c1`. 타입·전체 단위/계약 및 수정 영향 검사 통과, 독립 gate APPROVE. 최신 command 4는 구현·검사·dev 머지/push까지만 허가했습니다. main 반영·배포·plist 교체·예약 활성화는 하지 않습니다.
+- **예정 버전:** 검증 전용 코드는 0.7.0-beta.9. 예약 활성화 시점은 미정(별도 허가).
+- **상태:** 기능 `a41b13a`와 native 알림 수정 `574b6c1`은 beta.9 출하 범위로 CHANGELOG에 기록했습니다. 이번 배포 허가는 서버 코드 배포만 포함하며 plist 교체·enable·bootstrap은 제외합니다. `com.zigmini.omo-check`는 disabled·미등록을 유지합니다. 남은 일은 별도 허가 뒤 검증 전용 plist를 적용하고 예약을 활성화하는 것입니다.
 - **추가 조건:** 04:00 최신 조회 결과를 마지막 검증 시도 버전과 비교합니다. 최초 기준은 기존 증거의 5.1.19입니다. 같은 버전 또는 조회 실패이면 새 검증을 시작하지 않습니다. 같은 버전의 실패·컨펌 대기는 기존 작업에서 처리합니다. 상세 알림·운영 변경 경계는 기준 문서에 둡니다.
-- **근거:** work 02e31b40 사용자 확정 지시, work 788baa8c 예약 비활성 보고, `host/omo-check/check.ts`의 `main`·`applyVersion`·`installNightly`, 항목 25의 기존 검증 기록.
+- **근거:** work 02e31b40 사용자 확정 지시, work 788baa8c 예약 비활성 보고, beta.9 배포 work 95306d41 명령 1, `host/omo-check/check.ts`의 `main`·`applyVersion`·`installNightly`, CHANGELOG beta.9의 항목 25·26.
 
 ### 28. 앱 스와이프·웹 우클릭으로 이전 메시지 참조 태그를 채팅 입력창에 추가
 
