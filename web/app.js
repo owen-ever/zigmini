@@ -1366,6 +1366,7 @@ function renderOmo() {
 
 // ---- omo model choice (GET/PUT /api/model; other clients follow via model.changed) ----
 const modelSelect = $("model-select");
+const modelPending = $("model-pending");
 const PROVIDER_LABELS = { "anthropic-subscription": "Claude", "chatgpt-subscription": "GPT" };
 let modelInfo = null;
 
@@ -1385,6 +1386,14 @@ function renderModels(info) {
 	}
 	if (info.current) modelSelect.value = `${info.current.provider}/${info.current.id}`;
 	modelSelect.title = info.current ? `omo 모델: ${info.current.name}` : "omo 모델";
+	// A held switch stays on the current model until the next message compacts the context for the target.
+	const pending = info.pending ?? null;
+	modelPending.hidden = !pending;
+	if (pending) {
+		modelPending.textContent = `→ ${pending.name} 대기`;
+		modelPending.title = `${pending.name}(으)로 바꾸려면 컨텍스트를 줄여야 합니다. 다음 메시지를 보낼 때 압축한 뒤 적용됩니다. 그때까지 ${info.current?.name ?? "현재 모델"}을(를) 씁니다.`;
+		modelSelect.title += ` · ${pending.name}: 다음 메시지 때 압축 뒤 적용`;
+	}
 	modelSelect.disabled = info.options.length === 0;
 }
 
