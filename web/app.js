@@ -934,7 +934,7 @@ function rememberSent(e) {
 	let at = recall.sent.length;
 	while (at > 0 && recall.sent[at - 1].seq > seq) at--;
 	recall.sent.splice(at, 0, { seq, text });
-	resetRecall(recall.rec);
+	if (at === recall.sent.length - 1) resetRecall(recall.rec);
 }
 
 function clearMessages(conv) {
