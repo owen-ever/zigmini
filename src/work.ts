@@ -162,7 +162,10 @@ export class WorkRouter {
 		}
 		if (identity.role === "work" && identity.workId) {
 			const work = this.work(identity.workId);
-			if (work.sessionPath === sourceSessionPath && this.bindings.get(work.id)?.sessionId === session.sessionId) return { role: "work", work, sessionId: session.sessionId };
+			// After a gateway restart, recovery rebinds works one at a time; a work session that
+			// reports first is bound here on its own fixed path instead of being refused (bug 5).
+			const binding = work.sessionPath === sourceSessionPath ? this.bindings.get(work.id) ?? await this.ensure(work) : null;
+			if (binding?.sessionId === session.sessionId) return { role: "work", work, sessionId: session.sessionId };
 		}
 		throw new RoutingError("source_role_forbidden", 403);
 	}
