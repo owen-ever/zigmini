@@ -65,9 +65,12 @@ function errorText(error: unknown): string {
 }
 const REPORT_RULE = "Report completed or failed with the command_seq of the most recent ZGW_WORK_COMMAND you received. " +
 	"After a newer main or user command, a report on an older command_seq does not close the work. " +
-	"Ask the user for a decision with ask_user_question; a kind=question report alone creates no inbox question and is refused unless this work has an open question.";
+	"Ask the user for a decision with ask_user_question; a kind=question report alone creates no inbox question and is refused unless this work has an open question. " +
+	"A required confirmation uses waitForAnswer true: the work stays paused until the user answers or cancels, and never proceeds on its own judgment. " +
+	"Use waitForAnswer false only when the work may continue without the answer.";
 const QUESTION_WITHOUT_DECISION = "No inbox question is open for this work. Ask the user with ask_user_question first " +
-	"(waitForAnswer false if you also report), then send kind=question again. A kind=question report alone creates no inbox question.";
+	"(waitForAnswer true for a required confirmation, which then needs no kind=question report; " +
+	"waitForAnswer false only if the work may continue without the answer and you also report), then send kind=question again. A kind=question report alone creates no inbox question.";
 function envelope(command: WorkCommand): string {
 	return PREFIX + JSON.stringify({ version: 1, work_id: command.workId, command_id: command.id, command_seq: command.seq, kind: command.kind, payload: command.payload, report_rule: REPORT_RULE });
 }

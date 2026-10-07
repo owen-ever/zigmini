@@ -11,7 +11,8 @@
   "patches": [
     "omo-5.1.19-task7.patch",
     "omo-5.1.19-shared-auth.patch",
-    "omo-5.1.19-question-permission.patch"
+    "omo-5.1.19-question-permission.patch",
+    "omo-5.1.19-required-question.patch"
   ],
   "files": [
     {
@@ -43,6 +44,21 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/core/credential-accounts.js",
       "originalSha256": "4cdfbdd55efb4cebdc5f2d417d930b46ba1575b9bbce23e99fa54a96d5aa17f4",
       "patchedSha256": "33e224ae39f2c9781d5514f284b9ab0df726456944ef163fda054a0c61cb7f30"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js",
+      "originalSha256": "0f8156f0cdd1fbc4bb08486d0b8b6ff5f821b9ac5df4cf5056714689fb2bb0c5",
+      "patchedSha256": "cf61469744dbc521c94a8788953497988933ec8b0df1c8d0bf25e180fdff3c0e"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/schema.js",
+      "originalSha256": "79c725205f907fc21f61c4b8cdac830b72dad21dc2f57d60b1fcba7056b7e731",
+      "patchedSha256": "a4441701fe65b04c87f06d572d84f4156836c99092c892933106204213359f3e"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js",
+      "originalSha256": "481564e8a75e586f0cab518bc9c58474c69f0d7397dff3a58839d231b85d1083",
+      "patchedSha256": "e9357891e955972e43d482cfb4b06cdbdc7f397687e4b2fb7dfbed932df4c275"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/permission-system/events.d.ts",
@@ -92,7 +108,12 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
       "originalSha256": "1a346a69032eedc2ac57803835c1bf4bc0fd9e33a68b485125ba50ae1e63043d",
-      "patchedSha256": "8360a3070ea5f0a5b47d7b617ca3f52b697a75bf71127ccb793c3773f9910771"
+      "patchedSha256": "276009ceb5f1aa0bf1feae69e1463ca579c381de9dd0952f7d76b44989a5feee"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js",
+      "originalSha256": "0b63f63575df24ebf3f80dc891ffe876a9d908bc1a2264525919e4a8cef061b8",
+      "patchedSha256": "1307c0dca8ea2cae4400e0fdabd7efe6f0becdc01d3c29a64737fe4fc3dc8206"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-input-validation.js",

@@ -252,7 +252,8 @@ describe("senpi RPC: ask_user_question with the question capability", () => {
 		expect(typeof asked.id).toBe("string");
 		expect(typeof q?.id).toBe("string");
 		expect(asked.sessionId).toBe(a.sessionId);
-		expect(typeof asked.deadlineAtMs).toBe("number");
+		// A waiting (required) question has no deadline under the zgw ask-user patch; JSON carries Infinity as null.
+		expect(asked.deadlineAtMs ?? null).toBeNull();
 		first.omo.stop();
 
 		const second = await connect();
