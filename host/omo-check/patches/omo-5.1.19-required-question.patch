@@ -1,0 +1,76 @@
+diff --git a/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js b/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js
+index c92da17..48e4194 100644
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js
+@@ -39,7 +39,8 @@ function buildResponse(status, request, answers, comment, autoResolvedAfterMs, r
+ }
+ export function createPendingQuestion(options) {
+     const createdAtMs = options.now();
+-    const hardCapMs = options.hardCapMs ?? DEFAULT_HARD_CAP_MS;
++    // zgw: an unbounded idle timeout (required question) also has no hard cap.
++    const hardCapMs = Number.isFinite(options.idleTimeoutMs) ? (options.hardCapMs ?? DEFAULT_HARD_CAP_MS) : Infinity;
+     const hardDeadlineAtMs = createdAtMs + hardCapMs;
+     const schedule = options.setTimeout ?? ((handler, delayMs) => setTimeout(handler, delayMs));
+     const unsched = options.clearTimeout ?? clearTimeout;
+@@ -72,6 +73,8 @@ export function createPendingQuestion(options) {
+         if (terminal !== undefined)
+             return;
+         const delayMs = deadlineAtMs - options.now();
++        if (!Number.isFinite(delayMs))
++            return;
+         if (delayMs <= 0) {
+             fireTimeout();
+             return;
+diff --git a/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/schema.js b/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/schema.js
+index f01aceb..647373b 100644
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/schema.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/schema.js
+@@ -96,7 +96,9 @@ export function toCanonical(variant, args, options) {
+         requestId: options?.requestId ?? crypto.randomUUID(),
+         questions: args.questions.map((question, index) => parseQuestion(variant, question, index)),
+         waitForAnswer,
+-        timeoutMs: options?.timeoutMs ?? DEFAULT_ASK_USER_TIMEOUT_MS,
++        // zgw: a waiting question is a required decision; it has no idle timeout or hard cap and
++        // stays open until the user answers or cancels. Non-waiting questions keep the setting.
++        timeoutMs: waitForAnswer ? Infinity : (options?.timeoutMs ?? DEFAULT_ASK_USER_TIMEOUT_MS),
+     };
+ }
+ //# sourceMappingURL=schema.js.map
+\ No newline at end of file
+diff --git a/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js b/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js
+index c5dc314..f903f49 100644
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js
+@@ -165,7 +165,7 @@ export function startQuestion(initialPi, initialCtx, request, signal, initialSta
+         timeout: request.timeoutMs,
+         signal: controller.signal,
+         deliver: request.waitForAnswer ? "tool-result" : "user-message",
+-        hardDeadlineAtMs: Date.now() + 7_200_000,
++        hardDeadlineAtMs: Number.isFinite(request.timeoutMs) ? Date.now() + 7_200_000 : Infinity,
+         getDeadlineAtMs: () => pending.deadlineAtMs,
+         onProgress: (progress) => {
+             draft = { ...draft, ...progress, answers: progress.answers ?? draft.answers };
+@@ -258,7 +258,7 @@ export function createAskUserTool(variant, pi, state) {
+         allowLazyActivation: false,
+         parameters: variant === "codex" ? CODEX_PARAMS : CLAUDE_PARAMS,
+         promptSnippet: "Ask a material question, explicitly choosing whether to wait or receive the answer later.",
+-        description: `${opener} Set ${flag} true to pause here until the user answers (the answer returns as this tool's result, or a timeout result after 30 idle minutes); set ${flag} false to keep working while the question stays open (the answer arrives later as a user message). Use it only when the answer materially changes the work; if it returns no answers, continue with best judgment instead of asking again. Never use it for permission requests; ask those directly in your message. Unavailable to subagents.${variant === "claude" ? " Users will always be able to type a free-text answer or one comment covering everything; do not add an Other option." : ""} Call this tool directly, never from inside an eval cell (a cell that waits on the user would hold the kernel).`,
++        description: `${opener} Set ${flag} true for a required confirmation: the work pauses here until the user answers or cancels, with no timeout (the answer returns as this tool's result); never proceed on your own judgment past a required question. Set ${flag} false when the work may continue without the answer (it arrives later as a user message, or a timeout after 30 idle minutes); if such a question returns no answers, continue with best judgment instead of asking again. Use it only when the answer materially changes the work. Never use it for permission requests; ask those directly in your message. Unavailable to subagents.${variant === "claude" ? " Users will always be able to type a free-text answer or one comment covering everything; do not add an Other option." : ""} Call this tool directly, never from inside an eval cell (a cell that waits on the user would hold the kernel).`,
+         prepareArguments(args) {
+             toCanonical(variant, args);
+             return args;
+diff --git a/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js b/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js
+index 3ea8e61..7761fb9 100644
+--- a/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js
+@@ -76,7 +76,9 @@ export class ConnectionQuestionBridge {
+             const arm = () => {
+                 clearTimeout(timer);
+                 frame.deadlineAtMs = Date.now() + timeout;
+-                timer = setTimeout(() => finish("timed_out"), timeout);
++                // zgw: a required question (infinite timeout) has no timer; setTimeout(Infinity) fires at once.
++                if (Number.isFinite(timeout))
++                    timer = setTimeout(() => finish("timed_out"), timeout);
+             };
+             this.pending.set(id, {
+                 frame,
