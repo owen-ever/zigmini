@@ -108,7 +108,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
       "originalSha256": "1a346a69032eedc2ac57803835c1bf4bc0fd9e33a68b485125ba50ae1e63043d",
-      "patchedSha256": "8360a3070ea5f0a5b47d7b617ca3f52b697a75bf71127ccb793c3773f9910771"
+      "patchedSha256": "276009ceb5f1aa0bf1feae69e1463ca579c381de9dd0952f7d76b44989a5feee"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js",
