@@ -320,6 +320,8 @@ Bun.serve({
 		const userText = JSON.stringify(messages.filter((m) => m.role === "user").map((m) => m.content));
 		const wantsTool = userText.includes("write a note");
 		const wantsQuestion = userText.includes("ask me");
+		// "ask me later": a non-waiting (optional) question; "ask me" alone waits for the answer.
+		const waitForAnswer = !userText.includes("ask me later");
 		const dialogKind = /ordinary tool dialog (select|confirm|input|editor)/.exec(userText)?.[1];
 		const dialogMarker = /marker-(a|b)/.exec(userText)?.[1];
 		const hasToolResult = messages.some((m) => m.role === "tool");
@@ -335,8 +337,8 @@ Bun.serve({
 		const askTool = offered.includes("ask_user_question") ? "ask_user_question" : "request_user_input";
 		const askArgs =
 			askTool === "ask_user_question"
-				? { questions: [{ header: "DB", question: "Which databases?", multiSelect: true, options: [{ label: "SQLite" }, { label: "Postgres" }] }], waitForAnswer: true }
-				: { questions: [{ id: "db", header: "DB", question: "Which databases?", options: [{ label: "SQLite", description: "a" }, { label: "Postgres", description: "b" }] }], wait_for_answer: true };
+				? { questions: [{ header: "DB", question: "Which databases?", multiSelect: true, options: [{ label: "SQLite" }, { label: "Postgres" }] }], waitForAnswer }
+				: { questions: [{ id: "db", header: "DB", question: "Which databases?", options: [{ label: "SQLite", description: "a" }, { label: "Postgres", description: "b" }] }], wait_for_answer: waitForAnswer };
 		let stream: string;
 		if (dialogKind !== undefined && !hasToolResult) {
 			const suffix = dialogMarker === undefined ? dialogKind : `${dialogKind}_${dialogMarker}`;
