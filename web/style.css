@@ -227,6 +227,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	.app, .app.dev-hidden { grid-template-columns: 1fr; }
 	.sidebar { display: none; }
 	.chat-sub, #toggle-dev { display: none; }
+	/* Bug 7: the textarea gets its own full row so the buttons (and 중단 while running) never squeeze the placeholder. */
+	.composer { flex-wrap: wrap; gap: 6px; margin: 0 8px 12px; }
+	.composer textarea { order: -1; flex: 1 0 100%; min-width: 0; }
+	.composer .mic, .composer .send, .composer .stop { min-height: 36px; }
+	.composer .send { margin-left: auto; }
+	.composer .stop { padding: 6px 14px; }
 }
 
 .attach-tray { display: flex; gap: 8px; align-items: center; margin: 0 16px 6px; flex-wrap: wrap; }
