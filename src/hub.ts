@@ -149,7 +149,7 @@ interface QuestionCard {
 	options: string[];
 	questions: QuestionItem[];
 	createdAt: number;
-	deadlineAt: number;
+	deadlineAt: number | null;
 }
 
 export interface ScopedUiOwner {
@@ -1537,7 +1537,7 @@ export class Hub {
 			options: [],
 			questions: frame.questions,
 			createdAt: frame.askedAtMs ?? now,
-			deadlineAt: frame.deadlineAtMs ?? now,
+			deadlineAt: frame.deadlineAtMs ?? null,
 		};
 		this.questions.set(actionId, card);
 		const decision = this.decisions?.observe(owner, {

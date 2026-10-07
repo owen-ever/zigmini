@@ -50,6 +50,8 @@ export interface HarnessOptions {
 	readonly evidenceDir?: string;
 	readonly agentDirMode?: "default" | "override";
 	readonly extensions?: readonly string[];
+	/** OMO `askUser.timeoutMinutes` (minimum 1) for question-timeout fixtures. */
+	readonly askUserTimeoutMinutes?: number;
 	readonly workUrl?: string;
 	readonly onEvent?: (event: OmoEvent) => void;
 	/** Test-owned environment presented to the isolated bridge; the caller environment is never mutated. */
@@ -156,6 +158,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		defaultModel: FAKE_MODEL,
 		permissionPreset: "read-only",
 		...(options.extensions === undefined ? {} : { extensions: options.extensions }),
+		...(options.askUserTimeoutMinutes === undefined ? {} : { askUser: { timeoutMinutes: options.askUserTimeoutMinutes } }),
 	});
 	const canonicalAuth = JSON.stringify({ [FAKE_PROVIDER]: { type: "api_key", key: "canonical-key" } });
 	const legacySettings = JSON.stringify({ defaultProvider: "legacy", defaultModel: "legacy-1", permissionPreset: "read-only" });
