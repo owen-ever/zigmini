@@ -353,7 +353,9 @@
 - **수정:**
   1. OMO 패치 `host/omo-check/patches/omo-5.1.19-required-question.patch`(매니페스트에 추가): `waitForAnswer=true` 질문은 대기 시간과 2시간 상한이 없습니다(`schema.js`, `pending.js`, `tool.js`, `modes/rpc/connection-question-bridge.js`). RPC 질문 프레임의 `timeout`·`deadlineAtMs`는 `null`입니다. 도구 설명은 필수 질문에서 자율 진행을 금지합니다. `waitForAnswer=false` 질문은 기존처럼 설정 시간(기본 30분) 뒤 만료됩니다.
   2. 게이트웨이: 기한 없는 질문 카드는 `deadlineAt=null`('기한 없음')입니다(`src/hub.ts`). 작업 지시의 `report_rule`과 `question_without_decision` 안내가 필수 확인에 `waitForAnswer=true`를 쓰고 답 없이 진행하지 않도록 안내합니다(`src/work.ts`).
-  3. 알려진 한계: OMO TUI 화면의 카운트다운은 바꾸지 않았습니다. 게이트웨이는 TUI를 쓰지 않습니다.
+  3. 질문 기능이 없는 RPC 클라이언트의 대체 대화창 경로(`connection-handler.js`)도 무한 대기 시간에서 타이머를 걸지 않습니다(독립 검토 지적 반영).
+  4. 알려진 한계: OMO TUI 화면의 카운트다운은 바꾸지 않았습니다. 게이트웨이는 TUI를 쓰지 않습니다.
+  5. 알려진 한계(기존 OMO 동작, 후속 미배정): OMO 프로세스가 대기 중에 두 번 재시작되면 두 번째에는 질문을 다시 만들지 않습니다. `resume.js:70`, `:110`이 `ask-user:resumed` 기록이 있는 호출을 제외하기 때문입니다(확인됨, 독립 검토). 이번 변경이 만든 문제는 아닙니다.
 - **테스트:** `test/contract/required-question.contract.test.ts`(수정 전 OMO에서 실패, 후보 OMO에서 통과). 필수 질문 무만료·늦은 답 재개, 비필수 질문 만료 유지, 취소를 확인합니다.
 - **운영 반영:** OMO `5.1.19-zgw` 재빌드·교체와 브리지 재시작(`host/omo-bridge/restart.sh`), 게이트웨이 배포(`./deploy.sh`)가 필요합니다. 이 작업에서는 하지 않았습니다.
 - **영향 범위:** 방식에 따라 OMO native 패치, 게이트웨이(`src/decisions.ts`, `src/store.ts`, 작업 지시 문구), 브리지.

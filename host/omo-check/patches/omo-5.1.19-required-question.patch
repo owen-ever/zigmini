@@ -74,3 +74,17 @@ index 3ea8e61..7761fb9 100644
              };
              this.pending.set(id, {
                  frame,
+diff --git a/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js b/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
+index 7cbc3b1..9a81851 100644
+--- a/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
+@@ -280,7 +280,8 @@ export function createRpcConnectionHandler(runtimeHost, sink, options = {}) {
+                 resolve(defaultValue);
+             };
+             opts?.signal?.addEventListener("abort", onAbort, { once: true });
+-            if (opts?.timeout) {
++            // zgw: a required question degraded to dialogs has an infinite timeout; setTimeout(Infinity) fires at once.
++            if (opts?.timeout && Number.isFinite(opts.timeout)) {
+                 timeoutId = setTimeout(() => {
+                     cleanup();
+                     resolve(defaultValue);
