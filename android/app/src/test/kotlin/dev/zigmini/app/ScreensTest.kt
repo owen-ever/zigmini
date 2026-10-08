@@ -27,6 +27,7 @@ import dev.zigmini.app.ui.ImageLoader
 import dev.zigmini.app.ui.LocalImageLoader
 import dev.zigmini.app.ui.SWAY_DP
 import dev.zigmini.app.ui.ZigApp
+import dev.zigmini.app.ui.ZigProse
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.core.SlashCommand
 import androidx.compose.runtime.collectAsState
@@ -2032,12 +2033,13 @@ class ScreensTest {
         // q2 is required too: the send stays inert and says why
         chatNode(hasTestTag("decision-submit") and inTwo).assertIsNotEnabled().performClick()
         chatNode(hasTestTag("decision-hint") and inTwo).assertIsDisplayed()
-        // decision prose keeps the inherited body style (tracking, line height) while breaking lines by paragraph
+        // decision prose keeps the inherited body style (tracking, line height) while breaking Korean lines between words
         val hintStyle = textLayout(chatNode(hasTestTag("decision-hint") and inTwo)).layoutInput.style
         val body = Typography().bodyLarge
         assertEquals(body.letterSpacing, hintStyle.letterSpacing)
         assertEquals(body.lineHeight, hintStyle.lineHeight)
-        assertEquals(LineBreak.Paragraph, hintStyle.lineBreak)
+        assertEquals(ZigProse.lineBreak, hintStyle.lineBreak)
+        assertEquals(LineBreak.WordBreak.Phrase, hintStyle.lineBreak.wordBreak)
         assertTrue(live.requests.isEmpty())
         chatNode(hasText("단위") and hasClickAction() and inTwo).performClick()
         chatNode(hasText("통합") and hasClickAction() and inTwo).performClick()

@@ -338,9 +338,12 @@ export class WorkWatcher {
 			case "message_end": {
 				const message = record(event.message) ? event.message : null;
 				if (message?.role !== "assistant") return false;
+				// An aborted reply (user interrupt, an OMO rule restarting the turn, a bridge restart) is not a model error,
+				// even with errorMessage set; a work that really stops afterwards is judged by the status request (bug 23).
+				if (message.stopReason === "aborted") return false;
 				if (message.stopReason === "error" || typeof message.errorMessage === "string") {
 					live.lastError = { kind: "model_error", message: typeof message.errorMessage === "string" ? message.errorMessage : "모델 응답 오류", at: now };
-				} else if (message.stopReason !== "aborted") {
+				} else {
 					live.lastError = null;
 				}
 				return true;

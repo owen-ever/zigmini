@@ -71,6 +71,13 @@ icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp 
 - **ChoiceTag**: a choice that can only be read: 13sp muted label and optional 12sp muted description in the same
   1dp neutral 4dp-rounded outline with 8x2dp padding. Never a button; used for an inbox item's 원래 선택지.
 - **Status chip**: 11sp SemiBold white text on `ok`/`danger`/`accent`/`warn`, 10dp radius, 8x2dp padding.
+- **App version screen**: long-press the header connection chip, online or offline, to replace the chat with a local
+  version screen. A normal tap does nothing. Reuse the 20sp screen title, neutral 닫기 PillButton, 1dp deep divider
+  and a card with 12dp edge/inner padding and 8dp gaps. Show the installed build's versionName and versionCode with
+  12sp muted labels and 15sp text values. Close and system Back restore the prior chat draft and scroll position;
+  no server request, extra settings, new color, or transition animation. The chip exposes the 앱 버전 보기
+  accessibility long-click action. Tags: `connection-status`, `app-version`, `app-version-name`,
+  `app-version-code`, `app-version-close`.
 - **CountBadge**: 12sp Bold white on `danger` circle, min 20dp; `99+` cap.
 - **Avatar**: 36dp circle, one-letter label; `ok` for the user, `accent` for zigmini.
 - **BouncingAvatar**: the mascot in its 36dp column, see Motion.
@@ -127,6 +134,35 @@ icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp 
   Below: a caption pill (latest change: title · state · relative time,
   13sp, refreshed every 30 s) and a "+N 대기" tag from the gateway queue. Before this connection's snapshot or while offline the drawing dims and the
   caption says it is checking; an empty list says no work is running. The screen scrolls when shorter than the drawing.
+
+### Message references
+
+- A stored user message (including image-only messages) or a nonempty completed bot reply can be referenced.
+  Bot identity comes only from `message.final`, never a delta or `turn.completed`.
+- Swipe a message from RIGHT to LEFT by at least 48dp, before the long-press timeout. The observer never consumes
+  pointer input. Child-consumed gestures, long presses and vertical drags cancel reference recognition, so selection,
+  auto-copy, table horizontal scroll and the chat's vertical scroll retain ownership.
+- Each eligible message also has a visible neutral `참조` PillButton in its header. Its accessible label includes the
+  role and preview. Gesture and button use the same action; both remain available offline and disabled during upload.
+- Composer references appear above the text field as full-width outline tags, separated by 4dp: `Zig.card`,
+  1dp `Zig.neutral`, 4dp corners, 8dp inner padding, role/meta 12sp `Zig.muted`, preview 13sp `Zig.text`,
+  one line with the role followed by an ellipsized preview, so four tags leave room for chat and the keyboard.
+  Each has a neutral `제거` PillButton with a reference-specific accessible label.
+  The composer tag list scrolls within a maximum 144dp height. Its count stays outside the scroll area,
+  preserving the full text field and voice controls when the keyboard reduces the chat height.
+  Show `참조 N/4` above them. Image-only previews say `[이미지 N장]`. Dedupe by event seq; a fifth reference
+  reports the limit through the existing notice line. No new colors, theme or motion.
+- Sent user rows render the server's snapshots above the user's body as the same read-only tags, without remove controls.
+  Preview includes the image count when present; server snapshots, not a fabricated optimistic acknowledgement, own history.
+- References belong to the current conversation and never change typed draft text. References alone can be sent;
+  slash-prefixed drafts with references are ordinary text and do not open the local command picker.
+  Offline/enqueue failure retains references and draft; successful client enqueue clears only the sent references.
+  During image upload, add/remove are disabled and the conversation/references are snapshotted.
+- Hooks: `reference-message-<key>`, `reference-add-<seq>`, `reference-remove-<seq>`,
+  `composer-reference-<seq>`, `sent-reference-<seq>`, `reference-count`.
+- Native Compose capture scenarios use the existing dark theme at 320x640dp and 390x844dp:
+  long/multiple composer tags, sent snapshot tags and an offline retained draft. Parent runs and inspects captures;
+  no visual pass is claimed before that run.
 
 ## 6. Motion
 

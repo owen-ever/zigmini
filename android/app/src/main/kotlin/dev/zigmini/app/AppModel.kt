@@ -11,6 +11,9 @@ import dev.zigmini.core.ActionAnswer
 import dev.zigmini.core.CardGate
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.ChatState
+import dev.zigmini.core.MessageReference
+import dev.zigmini.core.MAX_REFERENCES
+import dev.zigmini.core.reference
 import dev.zigmini.core.DecisionAnswerRequest
 import dev.zigmini.core.DecisionAnswerResult
 import dev.zigmini.core.DecisionInfo
@@ -121,7 +124,13 @@ data class UiState(
     val statusOpen: Boolean = false,
     /** Accepted live main messages only; history and snapshots never increment this signal. */
     val userMessageSignal: Long = 0,
-)
+    /** The profile nickname the gateway keeps (`/api/profile`, `profile.updated`); null shows "나". */
+    val nickname: String? = null,
+    val referenceConv: String? = null,
+    val draftReferences: List<MessageReference> = emptyList(),
+) {
+    val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
+}
 
 /**
  * Test-only I/O boundary for AppModel regressions. Production keeps using GatewayApi/GatewaySocket/ReplyPlayer;
@@ -313,7 +322,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             it.copy(
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
-                workStatus = null, statusOpen = false,
+                workStatus = null, statusOpen = false, referenceConv = null, draftReferences = emptyList(),
             )
         }
     }
@@ -347,6 +356,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                 syncDecisionDetails()
                 // memo.updated frames missed while offline: the open panel shows the gateway's memo again.
                 if (_ui.value.memoOpen) loadMemo()
+                loadNickname()
             }
             GatewaySocket.State.UNAUTHORIZED -> {
                 stopChat()
@@ -364,6 +374,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             "history" -> if (e.str("conv") == _ui.value.chat.conv) applyHistory(e.historyPage())
             "memo.updated" -> if (e.str("clientId") != memoClientId) {
                 runCatching { GatewayJson.decodeFromJsonElement(Memo.serializer(), e.data) }.onSuccess(::applyMemo)
+            }
+            "profile.updated" -> e.str("nickname")?.takeIf { it.isNotBlank() }?.let { name ->
+                profileEvents++
+                _ui.update { it.copy(nickname = name) }
             }
             "model.changed" -> runCatching { GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), e.data) }
                 .onSuccess { info -> _ui.update { it.copy(models = info) } }
@@ -685,10 +699,35 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         if (!requestOlder()) _ui.update { it.copy(focusAction = null, notice = "원문 카드가 불러온 대화 기록에 없습니다.") }
     }
 
+    fun addReference(seq: Long) {
+        _ui.update { s ->
+            if (s.sendingImages) return@update s
+            val reference = s.chat.items.firstNotNullOfOrNull { it.reference()?.takeIf { ref -> ref.seq == seq } } ?: return@update s
+            if (s.references.any { it.seq == seq }) return@update s
+            if (s.references.size >= MAX_REFERENCES) return@update s.copy(notice = "참조는 한 번에 ${MAX_REFERENCES}개까지 보낼 수 있습니다.")
+            s.copy(referenceConv = s.chat.conv, draftReferences = s.references + reference)
+        }
+    }
+
+    fun removeReference(seq: Long) = _ui.update { s ->
+        if (s.sendingImages) s else s.copy(referenceConv = s.chat.conv, draftReferences = s.references.filterNot { it.seq == seq })
+    }
+
     fun sendText(text: String): Boolean {
+        val state = _ui.value
+        if (state.sendingImages) return false
         val body = text.trim()
-        if (body.isEmpty()) return false
-        return sendFrame(ClientMessages.text(_ui.value.chat.conv, body))
+        if (body.isEmpty() && state.references.isEmpty()) return false
+        if (state.references.flatMap { it.images }.distinct().size > MAX_ATTACHMENTS) {
+            _ui.update { it.copy(notice = "참조 이미지가 ${MAX_ATTACHMENTS}장을 넘습니다. 참조를 줄여 주세요.") }
+            return false
+        }
+        val sent = sendFrame(ClientMessages.text(state.chat.conv, body, references = state.references.map { it.seq }))
+        if (sent) _ui.update { s ->
+            if (s.referenceConv != state.chat.conv) s
+            else s.copy(draftReferences = s.draftReferences.filterNot { it in state.references })
+        }
+        return sent
     }
 
     fun addImages(uris: List<Uri>) {
@@ -724,16 +763,35 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             return
         }
         if (state.sendingImages || state.preparingImages) return
-        if (socket == null || state.connection != GatewaySocket.State.OPEN) {
+        if (state.references.flatMap { it.images }.distinct().size + photos.size > MAX_ATTACHMENTS) {
+            _ui.update { it.copy(notice = "이미지는 참조와 첨부를 합쳐 ${MAX_ATTACHMENTS}장까지 보낼 수 있습니다. 참조나 첨부를 줄여 주세요.") }
+            return
+        }
+        if ((socket == null && testHooks == null) || state.connection != GatewaySocket.State.OPEN) {
             _ui.update { it.copy(notice = "게이트웨이 연결이 끊겨 보내지 못했습니다.") }
             return
         }
         io {
             _ui.update { it.copy(sendingImages = true) }
             try {
-                val names = withContext(Dispatchers.IO) { photos.map { api.uploadImage(it.bytes, it.mime, it.filename) } }
-                if (sendFrame(ClientMessages.text(state.chat.conv, text.trim(), names))) {
-                    _ui.update { s -> s.copy(attachments = s.attachments.filterNot { it in photos }) }
+                val names = try {
+                    photos.map { upload(it) }
+                } catch (e: GatewayException) {
+                    if (e.status != 413) throw e
+                    val notice = if (e.error == "prepared_image_too_large") {
+                        "전송용 이미지 한 장이 10 MiB를 넘습니다. 이미지 파일 크기를 줄이거나 해당 첨부를 제거해 주세요."
+                    } else {
+                        "서버 또는 프록시가 이미지 업로드 요청을 크기 제한으로 거절했습니다 (413). 이미지 파일 크기를 줄이거나 해당 첨부를 제거해 주세요."
+                    }
+                    _ui.update { it.copy(busy = false, notice = notice) }
+                    return@io
+                }
+                if (_ui.value.chat.conv != state.chat.conv) return@io
+                if (sendFrame(ClientMessages.text(state.chat.conv, text.trim(), names, state.references.map { it.seq }))) {
+                    _ui.update { s -> s.copy(
+                        attachments = s.attachments.filterNot { it in photos },
+                        draftReferences = if (s.referenceConv == state.chat.conv) s.draftReferences.filterNot { it in state.references } else s.draftReferences,
+                    ) }
                     onSent()
                 }
             } finally {
@@ -798,6 +856,16 @@ class AppModel internal constructor(app: Application, private val testHooks: App
 
     private suspend fun saveMemo(text: String?, images: List<String>?): Memo =
         if (testHooks != null) testHooks.saveMemo(text, images) else withContext(Dispatchers.IO) { api.saveMemo(text, memoClientId, images) }
+
+    /** Counts `profile.updated` frames so a slower `GET /api/profile` never overwrites a newer nickname. */
+    private var profileEvents = 0
+
+    private fun loadNickname() = io {
+        val before = profileEvents
+        runCatching { withContext(Dispatchers.IO) { api.nickname() } }.onSuccess { name ->
+            if (profileEvents == before) _ui.update { it.copy(nickname = name) }
+        }
+    }
 
     fun dismissWorkSlot(id: String) {
         val slot = _ui.value.workStatus?.slots?.filterNotNull()?.firstOrNull { it.id == id } ?: return

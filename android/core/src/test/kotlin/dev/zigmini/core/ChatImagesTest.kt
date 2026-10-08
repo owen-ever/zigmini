@@ -13,6 +13,7 @@ class ChatImagesTest {
 
     private val seen = mutableListOf<Seen>()
     private var reply: Pair<Int, String> = 200 to """{"name":"up-20260928T101500-1a2b3c4d.jpg"}"""
+    private var replyContentType = "application/json"
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         createContext("/") { ex ->
             val body = ex.requestBody.readBytes().toString(Charsets.ISO_8859_1)
@@ -21,7 +22,7 @@ class ChatImagesTest {
             }
             val (code, json) = reply
             val bytes = json.toByteArray()
-            ex.responseHeaders.add("Content-Type", "application/json")
+            ex.responseHeaders.add("Content-Type", replyContentType)
             ex.sendResponseHeaders(code, bytes.size.toLong())
             ex.responseBody.use { it.write(bytes) }
         }
@@ -79,5 +80,40 @@ class ChatImagesTest {
         assertEquals("too_large", e.error)
         reply = 400 to """{"error":"unsupported_type"}"""
         assertEquals("unsupported_type", assertFailsWith<GatewayException> { api.uploadImage(ByteArray(3), "image/bmp", "x.bmp") }.error)
+    }
+
+    @Test
+    fun preparedImageLimitRejectsBeforeHttpAndAcceptsEqualityAsRawMultipart() {
+        val limited = GatewayApi("http://127.0.0.1:${server.address.port}/", { "dev.secret" },
+            "zigmini-android/test", imageUploadMaxBytes = 5)
+        val error = assertFailsWith<GatewayException> { limited.uploadImage(ByteArray(6), "image/jpeg", "photo.jpg") }
+        assertEquals(413, error.status)
+        assertEquals("prepared_image_too_large", error.error)
+        synchronized(seen) { assertTrue(seen.isEmpty(), "oversized prepared bytes must not reach HTTP") }
+
+        val bytes = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0, 1, 2)
+        assertEquals("up-20260928T101500-1a2b3c4d.jpg", limited.uploadImage(bytes, "image/jpeg", "photo.jpg"))
+        val req = synchronized(seen) { seen.single() }
+        val raw = bytes.toString(Charsets.ISO_8859_1)
+        assertTrue(req.body.contains("\r\n\r\n$raw\r\n"), "multipart carries raw file bytes")
+        assertEquals(1, Regex("Content-Disposition: form-data;").findAll(req.body).count())
+        assertTrue(req.body.length - bytes.size in 1 until 64 * 1024, "multipart overhead stays below 64 KiB")
+        assertTrue(req.body.contains("""name="image"; filename="photo.jpg""""), req.body)
+    }
+
+    @Test
+    fun nonJsonUpload413PreservesStatusWithoutLeakingResponseBody() {
+        for ((mime, rawBody) in listOf(
+            "text/html" to "<html>private proxy rejection</html>",
+            "text/plain" to "private server rejection",
+        )) {
+            replyContentType = mime
+            reply = 413 to rawBody
+            val error = assertFailsWith<GatewayException> { api.uploadImage(ByteArray(3), "image/jpeg", "photo.jpg") }
+            assertEquals(413, error.status)
+            assertEquals("http_413", error.error)
+            assertEquals("gateway 413: http_413", error.message)
+        }
+        assertEquals(2, synchronized(seen) { seen.size })
     }
 }

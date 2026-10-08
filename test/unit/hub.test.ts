@@ -26,6 +26,8 @@ class FakeOmo {
 	readonly sent: Record<string, unknown>[] = [];
 	streaming = false;
 	attached: boolean | undefined = undefined;
+	deferSwitch = false;
+	pendingModelSwitch: { provider: string; id: string } | null = null;
 	persisted = false;
 	autoCompactionEnabled = true;
 	continuity: "ready" | "busy" | "unknown" = "ready";
@@ -111,6 +113,7 @@ class FakeOmo {
 				pendingMessageCount: 0,
 				retryAttempt: 0,
 				pendingQuestions: this.pendingQuestions,
+				pendingModelSwitch: this.pendingModelSwitch,
 			};
 		}
 		if (type === "extension_request" && params.name === "zgw.set_model") {
@@ -118,7 +121,9 @@ class FakeOmo {
 			if (typeof data !== "object" || data === null || !("provider" in data) || !("modelId" in data)) throw new Error("invalid_model_request");
 			const found = this.models.find((m) => m.provider === data.provider && m.id === data.modelId);
 			if (!found) throw new Error("model_not_found");
-			this.model = found;
+			// senpi holds a switch the target cannot fit until one compaction (#1873) and reports it only in get_state.
+			if (this.deferSwitch) this.pendingModelSwitch = { provider: found.provider, id: found.id };
+			else this.model = found;
 		}
 		return {};
 	}
@@ -178,6 +183,135 @@ function setup(questionGraceMs?: number, extra: Partial<HubOptions> = {}) {
 
 afterEach(() => {
 	for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+describe("Hub message references", () => {
+	test("resolves canonical text in the current conversation and deduplicates selected identities", async () => {
+		const { hub, store, omo } = setup();
+		const original = store.appendEvent("main", "message.final", { itemId: "answer", text: "original answer" });
+
+		await hub.sendText("main", "compare this", src, "owner", [], [original.seq, original.seq]);
+
+		const saved = store.getEvent(store.lastSeq("main", "message.user"));
+		const references = [{ seq: original.seq, role: "assistant", text: "original answer" }];
+		expect(saved?.data).toMatchObject({ text: "compare this", references });
+		const prompt = omo.commands.find((command) => command.type === "prompt");
+		expect(String(prompt?.params.message)).toContain(JSON.stringify(references));
+		expect(String(prompt?.params.message)).toContain("compare this");
+	});
+
+	test.each(["missing", "other-conversation", "delta", "notice", "empty"])("rejects a %s source before accepting a message", async (kind) => {
+		const { hub, store, omo } = setup();
+		const event = store.appendEvent(kind === "other-conversation" ? "elsewhere" : "main",
+			kind === "delta" ? "message.delta" : kind === "notice" ? "notice" : "message.final",
+			{ text: kind === "empty" ? "" : "source" });
+		const seq = kind === "missing" ? event.seq + 1000 : event.seq;
+
+		await expect(hub.sendText("main", "new input", src, "owner", [], [seq])).rejects.toThrow("message_reference_unavailable");
+
+		expect(store.lastSeq("main", "message.user")).toBe(0);
+		expect(omo.commands.some((command) => command.type === "prompt")).toBe(false);
+	});
+
+	test.each([null, "1", [-1], [1.5], ["1"], [{ seq: 1, text: "forged" }]])("rejects malformed references %j", async (references) => {
+		const { hub, store } = setup();
+
+		await expect(hub.sendText("main", "input", src, "owner", [], references)).rejects.toThrow("invalid_message_references");
+
+		expect(store.lastSeq("main", "message.user")).toBe(0);
+	});
+
+	test("rejects more than four distinct references", async () => {
+		const { hub, store } = setup();
+		const ids = Array.from({ length: 5 }, (_, index) => store.appendEvent("main", "message.final", { text: `answer ${index}` }).seq);
+
+		await expect(hub.sendText("main", "input", src, "owner", [], ids)).rejects.toThrow("invalid_message_references");
+
+		expect(store.lastSeq("main", "message.user")).toBe(0);
+	});
+
+	test("allows reference-only input without recursively expanding older references", async () => {
+		const { hub, store, omo } = setup();
+		const original = store.appendEvent("main", "message.user", {
+			text: "chosen text", references: [{ seq: 999, role: "assistant", text: "older quotation" }],
+		});
+
+		await hub.sendText("main", "", src, "owner", [], [original.seq]);
+
+		expect(store.getEvent(store.lastSeq("main", "message.user"))?.data).toMatchObject({
+			text: "", references: [{ seq: original.seq, role: "user", text: "chosen text" }],
+		});
+		const prompt = String(omo.commands.find((command) => command.type === "prompt")?.params.message);
+		expect(prompt).toContain("chosen text");
+		expect(prompt).not.toContain("older quotation");
+	});
+
+	test("treats slash text with references as user input rather than a gateway command", async () => {
+		let versionCalls = 0;
+		const { hub, store, omo } = setup(undefined, { versionReport: async () => { versionCalls++; return "version"; } });
+		const original = store.appendEvent("main", "message.final", { text: "about version" });
+
+		await hub.sendText("main", "/version", src, "owner", [], [original.seq]);
+
+		expect(versionCalls).toBe(0);
+		expect(String(omo.commands.find((command) => command.type === "prompt")?.params.message)).toContain("/version");
+	});
+
+	test("recovers definitely-unsent input with the same canonical reference snapshots", async () => {
+		const { hub, store, omo } = setup();
+		await hub.onOmoStatus("disconnected");
+		const original = store.appendEvent("main", "message.final", { text: "retained answer" });
+		await hub.sendText("main", "continue", src, "owner", [], [original.seq]);
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(0);
+
+		await hub.onOmoStatus("ready");
+
+		const prompts = omo.commands.filter((command) => command.type === "prompt");
+		expect(prompts).toHaveLength(1);
+		expect(String(prompts[0]?.params.message)).toContain(JSON.stringify([{ seq: original.seq, role: "assistant", text: "retained answer" }]));
+		expect(store.pendingMainUsers("main")).toHaveLength(0);
+	});
+
+	test("forwards referenced images once while preserving their original message identity", async () => {
+		const media = mkdtempSync(join(tmpdir(), "zgw-reference-media-"));
+		dirs.push(media);
+		const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1]);
+		writeFileSync(join(media, "original.png"), bytes);
+		const { hub, store, omo } = setup(undefined, { media: { dir: media } });
+		const original = store.appendEvent("main", "message.user", { text: "", images: ["original.png"] });
+
+		await hub.sendText("main", "this image", src, "owner", ["original.png"], [original.seq]);
+
+		const prompt = omo.commands.find((command) => command.type === "prompt");
+		expect(prompt?.params.images).toEqual([{ type: "image", mimeType: "image/png", data: Buffer.from(bytes).toString("base64") }]);
+		expect(store.getEvent(store.lastSeq("main", "message.user"))?.data).toMatchObject({
+			references: [{ seq: original.seq, role: "user", text: "", images: ["original.png"] }],
+		});
+	});
+
+	test("rejects a reference whose image is unavailable instead of silently dropping context", async () => {
+		const { hub, store, omo } = setup();
+		const original = store.appendEvent("main", "message.user", { text: "photo", images: ["missing.png"] });
+
+		await expect(hub.sendText("main", "input", src, "owner", [], [original.seq])).rejects.toThrow("message_reference_images_unavailable");
+
+		expect(store.lastSeq("main", "message.user")).toBe(original.seq);
+		expect(omo.commands.some((command) => command.type === "prompt")).toBe(false);
+	});
+
+	test("rejects reference images exceeding the existing attachment bound", async () => {
+		const media = mkdtempSync(join(tmpdir(), "zgw-reference-media-"));
+		dirs.push(media);
+		const images = ["one.png", "two.png", "three.png", "four.png", "five.png"];
+		for (const image of images) writeFileSync(join(media, image), new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1]));
+		const { hub, store, omo } = setup(undefined, { media: { dir: media } });
+		const original = store.appendEvent("main", "message.user", { text: "four images", images: images.slice(0, 4) });
+
+		await expect(hub.sendText("main", "input", src, "owner", ["five.png"], [original.seq])).rejects.toThrow("too_many_reference_images");
+
+		expect(store.lastSeq("main", "message.user")).toBe(original.seq);
+		expect(omo.commands.some((command) => command.type === "prompt")).toBe(false);
+	});
 });
 
 describe("Hub conversation activity", () => {
@@ -1544,6 +1678,45 @@ describe("Hub model choice", () => {
 			.toMatchObject({ provider: "chatgpt-subscription", modelId: "gpt-6" });
 		expect(second.commands.some((c) => c.type === "extension_request" && c.params.name === "zgw.set_model")).toBe(false);
 		expect(second.model.id).toBe("gpt-6");
+	});
+
+	test("a switch held until compaction is reported as pending, not as the current model, and clears once it applies", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-model-"));
+		dirs.push(dir);
+		const omo = new FakeOmo();
+		omo.deferSwitch = true;
+		const { hub, events } = hubOn(dir, omo);
+		const info = await hub.setModel("anthropic-subscription", "claude-haiku-4-5");
+		expect(info.current?.id).toBe("claude-opus-5-5");
+		expect(info.pending).toEqual({ provider: "anthropic-subscription", id: "claude-haiku-4-5", name: "Claude Haiku 4.5" });
+		expect(events.filter((e) => e.type === "model.changed").at(-1)?.data).toMatchObject({ pending: { id: "claude-haiku-4-5" } });
+
+		// The next send compacts and applies the held switch; the settled turn tells every client.
+		omo.model = omo.models.find((m) => m.id === "claude-haiku-4-5") ?? omo.model;
+		omo.pendingModelSwitch = null;
+		const before = events.length;
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		expect(events.slice(before).find((e) => e.type === "model.changed")?.data)
+			.toMatchObject({ current: { id: "claude-haiku-4-5" }, pending: null });
+	});
+
+	test("a hold found by reading the model (e.g. after a gateway restart) is announced once it applies", async () => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-model-"));
+		dirs.push(dir);
+		const omo = new FakeOmo();
+		omo.pendingModelSwitch = { provider: "chatgpt-subscription", id: "gpt-6" };
+		const { hub, events } = hubOn(dir, omo);
+		expect((await hub.models()).pending?.id).toBe("gpt-6");
+		omo.model = omo.models.find((m) => m.id === "gpt-6") ?? omo.model;
+		omo.pendingModelSwitch = null;
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		expect(events.find((e) => e.type === "model.changed")?.data).toMatchObject({ current: { id: "gpt-6" }, pending: null });
+	});
+
+	test("an immediate switch reports no pending model", async () => {
+		const { hub } = setup();
+		const info = await hub.setModel("chatgpt-subscription", "gpt-6");
+		expect(info).toMatchObject({ current: { id: "gpt-6" }, pending: null });
 	});
 
 	test("a model omo does not offer is refused and nothing is remembered", async () => {

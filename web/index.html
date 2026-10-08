@@ -51,6 +51,7 @@
       <span class="transition-status" id="session-transition" role="status" aria-live="polite" hidden>세션 교체 중</span>
       <div class="chat-actions">
         <select class="model-select" id="model-select" title="omo가 쓸 모델" disabled><option>모델 불러오는 중</option></select>
+        <span class="model-pending" id="model-pending" hidden></span>
         <button class="text-btn" id="rotate-session" title="이 대화의 omo 세션을 새로 시작합니다. 화면의 기록은 그대로 남습니다.">새 세션</button>
         <button class="text-btn" id="toggle-clap" title="박수를 두 번 치면 호출어 대기를 켜고 끄기" aria-pressed="false">박수 감지 꺼짐</button>
         <button class="text-btn" id="toggle-wake" title="&quot;헤이 지그&quot;라고 부르면 받아 적어 입력창에 채우기" aria-pressed="false">호출어 꺼짐</button>
@@ -59,6 +60,7 @@
         <button type="button" class="text-btn" id="toggle-dev" title="이벤트 패널 (Ctrl+E)" aria-expanded="false" aria-controls="dev" aria-keyshortcuts="Control+E">이벤트</button>
       </div>
     </header>
+    <div class="last-sent" id="last-sent" role="button" tabindex="0" aria-expanded="false" aria-label="마지막으로 보낸 메시지" hidden></div>
     <div class="device-requests" id="device-requests"></div>
     <div class="messages-wrap">
       <section class="messages" id="messages" aria-live="polite"></section>
@@ -74,6 +76,10 @@
         <button type="button" class="nav-btn" id="nav-prev" title="이전 내 메시지로" aria-label="이전 내 메시지로">▲</button>
         <button type="button" class="nav-btn" id="nav-next" title="다음 내 메시지로 · 더블클릭하면 맨 아래로" aria-label="다음 내 메시지로, 더블클릭하면 맨 아래로">▼</button>
       </div>
+    </div>
+    <div class="ref-tray" id="ref-tray" hidden>
+      <ul class="ref-list" id="ref-list" aria-label="참조할 메시지"></ul>
+      <span class="ref-note" id="ref-note" role="status" aria-live="polite"></span>
     </div>
     <div class="attach-tray" id="attach-tray" hidden></div>
     <form class="composer" id="composer">
