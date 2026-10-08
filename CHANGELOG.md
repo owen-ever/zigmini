@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: record Android backlog improvements 33 (remove the explicit reference button; add references only by right-to-left swipe) and 34 (visibly move the message sideways during that gesture), plus user-observed bug 35 (work-status connection anchors do not align with Zig). For 35, the requested direction is to place Zig-side connection endpoints at the existing satellite-like particles orbiting Zig while working, preserving the character and orbit visual; the root cause is unconfirmed. Keep web reference controls and reference-tag display/removal unchanged. Request records only, not implemented or shipped in beta.10; owners and versions are unassigned. No compatibility or migration change (work 549a776e).
+
 ## 0.7.0-beta.10 - 2026-10-08
 
 Release of the completed dev changes through `964fda7` and OMO `5.1.19-zgw` rebuilt with a fourth patch (release work f81f93f2). Version: `package.json` and Android `versionName` `0.7.0-beta.10`, Android `versionCode` 12. The entries below preserve each work unit and describe the final release scope.
