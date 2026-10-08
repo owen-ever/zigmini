@@ -60,6 +60,8 @@ class MainActivity : ComponentActivity() {
             refresh = { model.refresh() },
             send = model::sendText,
             sendWithImages = model::sendWithImages,
+            addReference = model::addReference,
+            removeReference = model::removeReference,
             pickImages = { pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             removeAttachment = model::removeAttachment,
             interrupt = model::interrupt,

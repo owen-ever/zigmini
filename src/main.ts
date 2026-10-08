@@ -333,6 +333,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 					WEB_SOURCE,
 					"owner",
 					Array.isArray(msg.data.images) ? msg.data.images.filter((n): n is string => typeof n === "string") : [],
+					msg.data.references,
 				),
 			);
 			return;

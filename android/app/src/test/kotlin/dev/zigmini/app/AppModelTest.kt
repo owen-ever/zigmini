@@ -69,6 +69,223 @@ import java.util.concurrent.TimeUnit
 class AppModelTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
 
+    private fun referenceChat(): ChatState = ChatState(items = (1L..5L).map {
+        dev.zigmini.core.ChatItem.User("u$it", "", "source $it", false, sourceSeq = it)
+    } + listOf(
+        dev.zigmini.core.ChatItem.Bot("delta", "", "unfinished", true),
+        dev.zigmini.core.ChatItem.Bot("empty", "", " ", false, sourceSeq = 6),
+        dev.zigmini.core.ChatItem.User("image", "", "", false, images = listOf("one.png"), sourceSeq = 7),
+        dev.zigmini.core.ChatItem.Bot("final", "", "answer", false, sourceSeq = 8),
+    ))
+
+    @Test
+    fun imageUploadSnapshotsReferencesLocksMutationsAndClearsOnlyAfterEnqueue() {
+        val photo = Attachment("photo", Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImageBitmap(), byteArrayOf(1), "image/png", "photo.png")
+        val gate = CompletableDeferred<String>()
+        val frames = mutableListOf<String>()
+        var callbacks = 0
+        val model = AppModel(app, AppModelTestHooks(
+            initialState = UiState(chat = referenceChat(), connection = GatewaySocket.State.OPEN, attachments = listOf(photo)),
+            decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null },
+            upload = { gate.await() },
+            sendFrame = { frames.add(it); true },
+        ))
+        model.addReference(1)
+        model.sendWithImages("/new") { callbacks++ }
+        drainMain()
+        assertTrue(model.ui.value.sendingImages)
+        assertTrue(frames.isEmpty())
+        model.addReference(2)
+        model.removeReference(1)
+        assertEquals(listOf(1L), model.ui.value.references.map { it.seq })
+        gate.complete("uploaded.png")
+        drainMain()
+        assertEquals(1, callbacks)
+        val data = parseEnvelope(frames.single())!!.obj
+        assertEquals(JsonPrimitive("/new"), data["text"])
+        assertEquals(JsonArray(listOf(JsonPrimitive(1L))), data["references"])
+        assertEquals(JsonArray(listOf(JsonPrimitive("uploaded.png"))), data["images"])
+        assertTrue(model.ui.value.references.isEmpty())
+        assertTrue(model.ui.value.attachments.isEmpty())
+        assertFalse(model.ui.value.sendingImages)
+    }
+
+    @Test
+    fun imageUploadOfflineUploadAndEnqueueFailuresKeepReferencesAndPhotos() {
+        val photo = Attachment("photo", Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImageBitmap(), byteArrayOf(1), "image/png", "photo.png")
+        for (failure in listOf("offline", "upload", "enqueue")) {
+            var uploaded = false
+            var sent = false
+            val model = AppModel(app, AppModelTestHooks(
+                initialState = UiState(chat = referenceChat(), attachments = listOf(photo),
+                    connection = if (failure == "offline") GatewaySocket.State.CLOSED else GatewaySocket.State.OPEN),
+                decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null },
+                upload = { uploaded = true; if (failure == "upload") throw IOException("upload failed"); "uploaded.png" },
+                sendFrame = { sent = true; false },
+            ))
+            model.addReference(1)
+            model.sendWithImages("draft") { error("failure must not clear draft") }
+            drainMain()
+            assertEquals(listOf(1L), model.ui.value.references.map { it.seq })
+            assertEquals(listOf(photo), model.ui.value.attachments)
+            assertFalse(model.ui.value.sendingImages)
+            assertNotNull(model.ui.value.notice)
+            assertEquals(failure != "offline", uploaded)
+            assertEquals(failure == "enqueue", sent)
+        }
+    }
+
+    @Test
+    fun imageUpload413KeepsCompositionStopsSequentialUploadsAndResetsBusy() {
+        val photos = (1..3).map {
+            Attachment("photo-$it", Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImageBitmap(),
+                byteArrayOf(it.toByte()), "image/png", "photo-$it.png")
+        }
+        for (code in listOf("prepared_image_too_large", "too_large", "http_413")) {
+            for (rejectAt in listOf(0, 1)) {
+                val gate = CompletableDeferred<Unit>()
+                val uploads = mutableListOf<Attachment>()
+                val frames = mutableListOf<String>()
+                var callbacks = 0
+                val model = AppModel(app, AppModelTestHooks(
+                    initialState = UiState(chat = referenceChat(), connection = GatewaySocket.State.OPEN,
+                        attachments = photos, busy = true),
+                    decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null },
+                    upload = { photo ->
+                        uploads.add(photo)
+                        if (uploads.size == rejectAt + 1) {
+                            gate.await()
+                            throw GatewayException(413, code)
+                        }
+                        "uploaded-${photo.filename}"
+                    },
+                    sendFrame = { frames.add(it); true },
+                ))
+                model.addReference(1)
+                val original = model.ui.value
+                model.sendWithImages("original draft") { callbacks++ }
+                drainMain()
+                assertTrue(model.ui.value.sendingImages)
+                assertEquals(photos.take(rejectAt + 1), uploads)
+                assertTrue(frames.isEmpty())
+
+                gate.complete(Unit)
+                drainMain()
+                assertEquals(original.draftReferences, model.ui.value.draftReferences)
+                assertEquals(original.referenceConv, model.ui.value.referenceConv)
+                assertEquals(photos, model.ui.value.attachments)
+                assertEquals(original.chat, model.ui.value.chat)
+                assertFalse(model.ui.value.sendingImages)
+                assertFalse(model.ui.value.busy)
+                assertNotNull(model.ui.value.notice)
+                assertTrue(frames.isEmpty())
+                assertEquals(0, callbacks) // The composer keeps its original text.
+                // A previous upload may already exist on the server; no retry or later upload starts.
+                assertEquals(photos.take(rejectAt + 1), uploads)
+            }
+        }
+    }
+
+    @Test
+    fun referenceImageLimitRejectsBeforeEnqueueOrUploadAndRetainsDraftState() {
+        val photo = Attachment("photo", Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImageBitmap(), byteArrayOf(1), "image/png", "photo.png")
+        val first = dev.zigmini.core.MessageReference(1, "user", "", listOf("1.png", "2.png", "3.png", "4.png"))
+        for (withAttachment in listOf(false, true)) {
+            val refs = if (withAttachment) listOf(first) else listOf(first, first.copy(seq = 2, images = listOf("5.png")))
+            val model = AppModel(app, AppModelTestHooks(
+                initialState = UiState(
+                    chat = referenceChat(), referenceConv = "main", draftReferences = refs,
+                    attachments = if (withAttachment) listOf(photo) else emptyList(),
+                    connection = GatewaySocket.State.OPEN,
+                ),
+                decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null },
+                upload = { error("over-limit upload must not start") },
+                sendFrame = { error("over-limit input must not enqueue") },
+            ))
+            if (withAttachment) model.sendWithImages("draft") { error("draft must remain") }
+            else assertFalse(model.sendText("draft"))
+            drainMain()
+            assertEquals(refs, model.ui.value.references)
+            assertEquals(if (withAttachment) listOf(photo) else emptyList<Attachment>(), model.ui.value.attachments)
+            assertNotNull(model.ui.value.notice)
+        }
+    }
+
+    @Test
+    fun referencesResolveEligibleIdentityDedupeCapRemoveAndPreserveBody() {
+        val sent = mutableListOf<String>()
+        val model = AppModel(app, AppModelTestHooks(
+            initialState = UiState(chat = referenceChat()),
+            decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null },
+            sendFrame = { sent.add(it); true },
+        ))
+        for (seq in listOf(99L, 6L)) model.addReference(seq)
+        assertTrue(model.ui.value.references.isEmpty())
+        model.addReference(7)
+        model.addReference(7)
+        assertEquals("[이미지 1장]", model.ui.value.references.single().preview)
+        for (seq in listOf(8L, 1L, 2L, 3L)) model.addReference(seq)
+        assertEquals(listOf(7L, 8L, 1L, 2L), model.ui.value.references.map { it.seq })
+        assertNotNull(model.ui.value.notice)
+        model.removeReference(1)
+        model.addReference(3)
+        assertTrue(model.sendText("/new"))
+        val data = parseEnvelope(sent.single())!!.obj
+        assertEquals(JsonPrimitive("/new"), data["text"])
+        assertEquals(JsonArray(listOf(7L, 8L, 2L, 3L).map(::JsonPrimitive)), data["references"])
+        assertTrue(model.ui.value.references.isEmpty())
+        assertEquals(referenceChat().items, model.ui.value.chat.items) // no fabricated server acknowledgement
+    }
+
+    @Test
+    fun offlineReferenceOnlySendRetainsReferencesAndServerErrorRemainsVisible() {
+        var online = false
+        val sent = mutableListOf<String>()
+        val model = AppModel(app, AppModelTestHooks(
+            initialState = UiState(chat = referenceChat()),
+            decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null },
+            sendFrame = { if (online) sent.add(it); online },
+        ))
+        model.addReference(1)
+        assertFalse(model.sendText(""))
+        assertEquals(listOf(1L), model.ui.value.references.map { it.seq })
+        assertNotNull(model.ui.value.notice)
+        online = true
+        assertTrue(model.sendText(""))
+        assertEquals(JsonPrimitive(""), parseEnvelope(sent.single())!!.obj["text"])
+        assertTrue(model.ui.value.references.isEmpty())
+        model.handleEnvelope(parseEnvelope("""{"type":"error","conv":"main","data":{"message":"invalid_reference"}}""")!!)
+        val error = model.ui.value.chat.items.last() as dev.zigmini.core.ChatItem.System
+        assertTrue(error.error)
+        assertTrue(error.text.contains("invalid_reference"))
+    }
+
+    @Test
+    fun referencesFromAnotherConversationNeverAppearOrSendAndSendingLocksChanges() {
+        val sent = mutableListOf<String>()
+        val reference = dev.zigmini.core.MessageReference(1, "user", "old")
+        val model = AppModel(app, AppModelTestHooks(
+            initialState = UiState(chat = referenceChat().copy(conv = "other"), referenceConv = "main", draftReferences = listOf(reference)),
+            decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null },
+            sendFrame = { sent.add(it); true },
+        ))
+        assertTrue(model.ui.value.references.isEmpty())
+        assertFalse(model.sendText(""))
+        assertTrue(model.sendText("body"))
+        assertFalse(parseEnvelope(sent.single())!!.obj.containsKey("references"))
+        model.addReference(2)
+        assertEquals("other", model.ui.value.referenceConv)
+        assertEquals(listOf(2L), model.ui.value.references.map { it.seq })
+        val locked = AppModel(app, AppModelTestHooks(
+            initialState = UiState(chat = referenceChat(), referenceConv = "main", draftReferences = listOf(reference), sendingImages = true),
+            decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null },
+        ))
+        locked.addReference(2)
+        locked.removeReference(1)
+        assertFalse(locked.sendText("body"))
+        assertEquals(listOf(reference), locked.ui.value.references)
+    }
+
     @Test
     fun dismissAppliesOnlyNewerRepliesAndIgnoresInvalidOrInFlightIds() {
         val finished = WorkStatusItem(WorkItemKind.Work, "done", "main", "완료 작업", WorkItemState.Completed, "2026-10-03T00:00:00Z")

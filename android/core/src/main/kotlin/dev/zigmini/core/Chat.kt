@@ -4,13 +4,39 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
+
+const val MAX_REFERENCES = 4
+
+/** The server's stored message snapshot; the client sends only [seq]. */
+data class MessageReference(val seq: Long, val role: String, val text: String, val images: List<String> = emptyList()) {
+    val preview: String get() = listOfNotNull(
+        text.takeIf { it.isNotBlank() },
+        images.takeIf { it.isNotEmpty() }?.let { "[이미지 ${it.size}장]" },
+    ).joinToString(" ")
+}
+
+fun ChatItem.reference(): MessageReference? = when (this) {
+    is ChatItem.User -> sourceSeq?.takeIf { text.isNotBlank() || images.isNotEmpty() }?.let { MessageReference(it, "user", text, images) }
+    is ChatItem.Bot -> sourceSeq?.takeIf { !streaming && text.isNotBlank() }?.let { MessageReference(it, "assistant", text) }
+    else -> null
+}
+
+private fun JsonObject.referenceSnapshots(): List<MessageReference> =
+    (this["references"] as? JsonArray)?.mapNotNull { element ->
+        val o = element as? JsonObject ?: return@mapNotNull null
+        val seq = (o["seq"] as? JsonPrimitive)?.longOrNull ?: return@mapNotNull null
+        val role = o.str("role")?.takeIf { it == "user" || it == "assistant" } ?: return@mapNotNull null
+        MessageReference(seq, role, o.str("text").orEmpty(),
+            (o["images"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty())
+    }.orEmpty()
 
 sealed interface ChatItem {
     val key: String
 
     /** [images] are uploaded file names, served at `<server>/api/media/<name>`. */
-    data class User(override val key: String, val ts: String, val text: String, val voice: Boolean, val images: List<String> = emptyList()) : ChatItem
-    data class Bot(override val key: String, val ts: String, val text: String, val streaming: Boolean) : ChatItem
+    data class User(override val key: String, val ts: String, val text: String, val voice: Boolean, val images: List<String> = emptyList(), val sourceSeq: Long? = null, val references: List<MessageReference> = emptyList()) : ChatItem
+    data class Bot(override val key: String, val ts: String, val text: String, val streaming: Boolean, val sourceSeq: Long? = null) : ChatItem
     data class System(override val key: String, val text: String, val error: Boolean) : ChatItem
     data class Action(override val key: String, val ts: String, val request: ActionRequest, val resolved: String?) : ChatItem
 }
@@ -49,7 +75,7 @@ data class ChatState(
         return when (e.type) {
             "message.user" -> {
                 val images = (d["images"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }.orEmpty()
-                add(ChatItem.User(key("u"), e.ts, d.str("text").orEmpty(), d.str("trust") == "owner-voice", images))
+                add(ChatItem.User(key("u"), e.ts, d.str("text").orEmpty(), d.str("trust") == "owner-voice", images, e.seq, d.referenceSnapshots()))
             }
             "message.delta" -> {
                 val id = d.str("itemId") ?: return this
@@ -62,8 +88,8 @@ data class ChatState(
                 val id = d.str("itemId") ?: key("b")
                 val text = d.str("text").orEmpty()
                 val existing = items.indexOfFirst { it is ChatItem.Bot && it.key == id }
-                val next = if (existing < 0) add(ChatItem.Bot(id, e.ts, text, streaming = false))
-                else replace(existing) { (it as ChatItem.Bot).copy(text = text, streaming = false) }
+                val next = if (existing < 0) add(ChatItem.Bot(id, e.ts, text, streaming = false, sourceSeq = e.seq))
+                else replace(existing) { (it as ChatItem.Bot).copy(text = text, streaming = false, sourceSeq = e.seq) }
                 next.copy(lastAnswer = text)
             }
             "action.request" -> {

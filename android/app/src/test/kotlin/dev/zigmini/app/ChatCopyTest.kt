@@ -5,11 +5,13 @@ import android.widget.Magnifier
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import dev.zigmini.app.ui.AppActions
@@ -44,14 +46,15 @@ class ChatCopyTest {
     }
 
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val references = mutableListOf<Long>()
 
     private fun env(type: String, data: String) =
         parseEnvelope("""{"v":1,"id":"x","ts":"2026-10-05T06:10:00.000Z","conv":"main","type":"$type","data":$data}""")!!
 
     private fun show(vararg events: String) {
-        val history = events.mapIndexed { i, e -> if (i % 2 == 0) env("message.user", """{"text":"$e","trust":"owner"}""") else env("message.final", """{"itemId":"m$i","text":"$e"}""") }
+        val history = events.mapIndexed { i, e -> (if (i % 2 == 0) env("message.user", """{"text":"$e","trust":"owner"}""") else env("message.final", """{"itemId":"m$i","text":"$e"}""")).copy(seq = i.toLong() + 1) }
         val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready").withHistory(history))
-        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(addReference = { references.add(it) })) } }
         rule.waitForIdle()
     }
 
@@ -65,6 +68,7 @@ class ChatCopyTest {
         rule.waitForIdle()
         assertEquals("alpha", clipboardText())
         assertEquals(COPIED_TOAST, ShadowToast.getTextOfLatestToast())
+        assertTrue("selection does not add a reference", references.isEmpty())
     }
 
     @Test
@@ -82,11 +86,13 @@ class ChatCopyTest {
         val copied = clipboardText()
         assertTrue("copied <$copied> spans several words of the answer", copied != null && answer.startsWith(copied) && copied.contains("third"))
         assertEquals(1, ShadowToast.shownToastCount())
+        assertTrue("selection drag does not add a reference", references.isEmpty())
     }
 
     @Test
     fun scrollingAndTappingMessagesStillWorkAndCopyNothing() {
         show(*Array(40) { "line $it" })
+        rule.onNodeWithTag("messages").performScrollToNode(hasText("line 30"))
         val before = rule.onNodeWithText("line 30").getBoundsInRoot().top
         rule.onNodeWithTag("messages").performTouchInput { swipeDown(startY = centerY, endY = centerY + 200f, durationMillis = 800) }
         rule.waitForIdle()
@@ -95,5 +101,6 @@ class ChatCopyTest {
         rule.waitForIdle()
         assertNull(clipboardText())
         assertEquals(0, ShadowToast.shownToastCount())
+        assertTrue("vertical scroll and tap do not add a reference", references.isEmpty())
     }
 }

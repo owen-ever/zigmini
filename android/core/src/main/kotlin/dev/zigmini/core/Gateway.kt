@@ -37,6 +37,7 @@ class GatewayApi(
     private val credential: () -> String?,
     val userAgent: String,
     val http: OkHttpClient = defaultHttpClient(),
+    private val imageUploadMaxBytes: Int = 10 * 1024 * 1024,
 ) {
     val base: HttpUrl = baseUrl.trim().trimEnd('/').toHttpUrl()
 
@@ -99,8 +100,9 @@ class GatewayApi(
         return ok(request("api/voice", "conv" to conv).post(form)).str("text").orEmpty()
     }
 
-    /** Uploads a chat image (JPEG/PNG/GIF/WebP, at most 10 MB) and returns the stored name to put in `input.text` `images`. */
+    /** Uploads a prepared chat image (JPEG/PNG/GIF/WebP, at most 10 MiB) and returns the stored name for `input.text` `images`. */
     fun uploadImage(bytes: ByteArray, mime: String, filename: String): String {
+        if (bytes.size > imageUploadMaxBytes) throw GatewayException(413, "prepared_image_too_large")
         val form = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("image", filename, bytes.toRequestBody(mime.toMediaType()))
             .build()

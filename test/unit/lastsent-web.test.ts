@@ -23,3 +23,11 @@ test("image-only and image-with-text messages name the image count", () => {
 	expect(lastSentLabel(nextLastSent(null, user(1, "이거 봐", 1)))).toBe("[이미지 1장] 이거 봐");
 	expect(lastSentLabel(nextLastSent(null, user(1, "   ")))).toBe("");
 });
+
+test("reference-only messages keep a nonempty last-message label with the selected count", () => {
+	const rec = nextLastSent(null, { seq: 2, data: { text: "", references: [{ seq: 1 }, { seq: 3 }] } });
+	expect(rec.references).toBe(2);
+	expect(rec.text).toBe("");
+	expect(lastSentLabel(rec)).toBe("[참조 2개]");
+	expect(lastSentTooltip(rec)).toBe(lastSentLabel(rec));
+});

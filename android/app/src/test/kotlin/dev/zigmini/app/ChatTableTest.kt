@@ -67,9 +67,10 @@ class ChatTableTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private var ids = 0
+    private val references = mutableListOf<Long>()
 
     private fun env(type: String, data: String) =
-        parseEnvelope("""{"v":1,"id":"e${ids++}","ts":"2026-10-05T06:10:00.000Z","conv":"main","type":"$type","data":$data}""")!!
+        parseEnvelope("""{"v":1,"id":"e${ids++}","seq":$ids,"ts":"2026-10-05T06:10:00.000Z","conv":"main","type":"$type","data":$data}""")!!
 
     private fun user(text: String) = env("message.user", """{"text":${JsonPrimitive(text)},"trust":"owner"}""")
 
@@ -79,7 +80,7 @@ class ChatTableTest {
         val history = (1..filler).flatMap { listOf(user("질문 $it"), answer("답변 $it")) } +
             answers.flatMap { listOf(user("표로 정리해 줘"), answer(it)) }
         val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready").withHistory(history))
-        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(addReference = { references.add(it) })) } }
         rule.waitForIdle()
     }
 
@@ -116,10 +117,11 @@ class ChatTableTest {
         val max = scrollRange(table).maxValue()
         table.performTouchInput {
             val travel = max + viewConfiguration.touchSlop + 40f
-            down(Offset(width - 20f, height / 2f))
+            // Keep the start clear of the chat's floating navigation controls on the right.
+            down(Offset(width / 2f, height / 2f))
             for (step in 1..12) {
                 advanceEventTime(16)
-                moveTo(Offset(width - 20f - travel * step / 12, height / 2f))
+                moveTo(Offset(width / 2f - travel * step / 12, height / 2f))
             }
             advanceEventTime(400)
             up()
@@ -227,6 +229,7 @@ class ChatTableTest {
         assertTrue("a vertical drag on the table scrolls the chat list", rule.onNodeWithText("단계별 진행 상황입니다.").getBoundsInRoot().top > introTop)
         assertEquals("the vertical drag leaves the table where it was", max, scrollRange(table).value(), 1f)
         assertNull(clipboardText())
+        assertTrue("table horizontal and vertical scrolling add no references", references.isEmpty())
     }
 
     @Test
@@ -292,6 +295,7 @@ class ChatTableTest {
         rule.waitForIdle()
         assertEquals("alpha", clipboardText())
         assertEquals(COPIED_TOAST, ShadowToast.getTextOfLatestToast())
+        assertTrue("table selection adds no reference", references.isEmpty())
     }
 
     @Test
@@ -317,6 +321,7 @@ class ChatTableTest {
             copied != null && copied.startsWith("Intro words here.") && copied.contains("alpha beta") && copied.contains("gamma"),
         )
         assertEquals(1, ShadowToast.shownToastCount())
+        assertTrue("selection through the table adds no reference", references.isEmpty())
     }
 
     @Test
@@ -338,5 +343,6 @@ class ChatTableTest {
         val copied = clipboardText()
         assertTrue("copied <$copied> starts in the first cell and reaches the second", copied != null && copied.startsWith("alpha beta") && copied.contains("gamma"))
         assertEquals(1, ShadowToast.shownToastCount())
+        assertTrue("selection across cells adds no reference", references.isEmpty())
     }
 }
