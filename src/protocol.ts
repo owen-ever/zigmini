@@ -9,6 +9,13 @@ export interface Source {
 	device?: string;
 }
 
+export interface MessageReference {
+	readonly seq: number;
+	readonly role: "user" | "assistant";
+	readonly text: string;
+	readonly images?: readonly string[];
+}
+
 export interface Envelope<T extends string = string, D = unknown> {
 	v: typeof PROTOCOL_VERSION;
 	id: string;
@@ -113,7 +120,7 @@ export type ClientMessage =
 	| { type: "client.presence"; data: { visible: boolean } }
 	| { type: "history.get"; conv: string; before?: number; after?: number; limit?: number }
 	| { type: "conversation.create"; data: { title: string } }
-	| { type: "input.text"; conv: string; data: { text: string; images?: string[] } }
+	| { type: "input.text"; conv: string; data: { text: string; images?: string[]; references?: number[] } }
 	| { type: "input.action"; conv: string; data: ActionAnswerData }
 	| { type: "input.interrupt"; conv: string; data: Record<string, never> }
 	| { type: "conversation.rotate"; conv: string }

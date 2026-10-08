@@ -2,13 +2,14 @@ import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, 
 import type { DecisionService } from "./decisions.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { type OmoClient, OmoCommandError, type OmoEvent, type OmoStatus } from "./omo/client.ts";
-import { type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
+import { type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, type MessageReference, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
 import { readFileSync, statSync } from "node:fs";
 import { mediaFile } from "./media.ts";
 import type { Decision, DecisionSubmission, LedgerEntry, LedgerEntryInput, LedgerState, MainInput, MainInputSource, Store, StoredEvent } from "./store.ts";
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
+import { MessageReferenceError, referencedInput, resolveMessageReferences } from "./message-references.ts";
 
 export type Broadcast = (envelope: Envelope) => void;
 
@@ -628,8 +629,9 @@ export class Hub {
 				if (pendingUsers.length > 0) {
 					await this.ensureSession(conv);
 					for (const user of pendingUsers) {
-						const data = user.data as { text: string; images?: string[] };
-						await this.prompt(conv.id, data.text, data.images ?? [], user.seq, true);
+						const data = user.data as { text: string; images?: string[]; references?: MessageReference[] };
+						const input = referencedInput(data.text, data.images ?? [], data.references);
+						await this.prompt(conv.id, input.text, input.images, user.seq, true);
 					}
 				} else if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(conv);
 				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(conv);
@@ -647,25 +649,34 @@ export class Hub {
 	}
 
 	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. */
-	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = []): Promise<void> {
+	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const body = text.trim();
-		if (this.options.versionReport && images.length === 0 && isVersionCommand(body)) {
+		const references = resolveMessageReferences(this.store, convId, referenceIds);
+		if (this.options.versionReport && images.length === 0 && references.length === 0 && isVersionCommand(body)) {
 			this.emit(convId, "notice", { kind: "version", level: "info", message: await this.options.versionReport() });
 			return;
 		}
 		const dir = this.options.media?.dir;
 		const attached = dir ? [...new Set(images)].filter((n) => mediaFile(dir, n)).slice(0, MAX_ATTACHMENTS) : [];
-		if (!body && attached.length === 0) return;
-		const input = this.store.acceptMainUser(convId, { text: body, src, trust, ...(attached.length ? { images: attached } : {}) });
+		const prompt = referencedInput(body, attached, references);
+		if (prompt.images.length > MAX_ATTACHMENTS) throw new MessageReferenceError("too_many_reference_images");
+		if (references.some((reference) => reference.images?.some((name) => !dir || !mediaFile(dir, name)))) {
+			throw new MessageReferenceError("message_reference_images_unavailable");
+		}
+		if (!body && attached.length === 0 && references.length === 0) return;
+		const input = this.store.acceptMainUser(convId, {
+			text: body, src, trust, ...(attached.length ? { images: attached } : {}),
+			...(references.length ? { references } : {}),
+		});
 		this.publishStored(input);
 		this.decisions?.refresh();
 		const rotationDone = this.rt(convId).rotationDone;
 		if (rotationDone) await rotationDone;
 		if (this.closeUncertain(convId)) throw new Error("session_close_unknown");
-		await this.prompt(convId, body, attached, input.seq, true);
+		await this.prompt(convId, prompt.text, prompt.images, input.seq, true);
 	}
 
 	/** Reserve gateway report admission before its HTTP body is parsed. The source

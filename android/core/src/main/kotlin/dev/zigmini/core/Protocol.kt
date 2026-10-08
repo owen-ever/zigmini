@@ -299,11 +299,12 @@ object ClientMessages {
     }
 
     /** [images] are names returned by `POST /api/upload`; the key is left out when there are none. */
-    fun text(conv: String, text: String, images: List<String> = emptyList()): String = frame("input.text") {
+    fun text(conv: String, text: String, images: List<String> = emptyList(), references: List<Long> = emptyList()): String = frame("input.text") {
         put("conv", conv)
         put("data", buildJsonObject {
             put("text", text)
             if (images.isNotEmpty()) put("images", buildJsonArray { images.forEach { add(JsonPrimitive(it)) } })
+            if (references.isNotEmpty()) put("references", buildJsonArray { references.forEach { add(JsonPrimitive(it)) } })
         })
     }
 

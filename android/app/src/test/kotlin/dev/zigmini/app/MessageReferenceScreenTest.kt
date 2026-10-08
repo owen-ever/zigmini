@@ -1,0 +1,268 @@
+package dev.zigmini.app
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
+import dev.zigmini.app.ui.AppActions
+import dev.zigmini.app.ui.ImageLoader
+import dev.zigmini.app.ui.LocalImageLoader
+import dev.zigmini.app.ui.ZigApp
+import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.core.ChatItem
+import dev.zigmini.core.ChatState
+import dev.zigmini.core.DecisionsPage
+import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.GatewayException
+import dev.zigmini.core.MessageReference
+import dev.zigmini.core.reference
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi", shadows = [ChatCopyTest.NoMagnifierPopup::class])
+class MessageReferenceScreenTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private val longText = "긴 메시지 참조를 여러 개 골라도 입력한 초안과 제거 버튼이 화면 안에 남아야 합니다. ".repeat(4)
+    private val sources = listOf(
+        ChatItem.User("u1", "", longText, false, sourceSeq = 1),
+        ChatItem.Bot("b2", "", "완료된 답변 $longText", false, sourceSeq = 2),
+        ChatItem.User("u3", "", "", false, listOf("one.png", "two.png"), sourceSeq = 3),
+        ChatItem.User("u4", "", "공백없는긴참조".repeat(25), false, sourceSeq = 4),
+    )
+    private val refs = sources.map { it.reference()!! }
+
+    private fun state(references: List<MessageReference> = emptyList(), items: List<ChatItem> = sources) =
+        UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(items = items, omo = "ready"),
+            referenceConv = "main", draftReferences = references)
+
+    private fun show(state: UiState, actions: AppActions = AppActions()) {
+        rule.setContent {
+            ZigTheme {
+                CompositionLocalProvider(LocalImageLoader provides ImageLoader { null }) { ZigApp(state, actions) }
+            }
+        }
+    }
+
+    private fun shoot(name: String) {
+        rule.waitForIdle()
+        val view = rule.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        File("build/screenshots").apply { mkdirs() }.resolve("$name.png").outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
+    }
+
+    private fun captureTags(width: Int, name: String = "message-reference-tags-$width") {
+        show(state(refs))
+        rule.onNodeWithTag("input").performTextReplacement("작성 중인 초안")
+        val root = rule.onRoot().getBoundsInRoot()
+        refs.forEach {
+            rule.onNodeWithTag("composer-reference-${it.seq}").performScrollTo()
+            val bounds = rule.onNodeWithTag("composer-reference-${it.seq}").getBoundsInRoot()
+            assertTrue("tag stays inside ${width}dp root: $bounds", bounds.left >= root.left && bounds.right <= root.right)
+            rule.onNodeWithTag("reference-remove-${it.seq}").assertIsDisplayed()
+        }
+        rule.onNodeWithTag("input").assertIsDisplayed().assertTextContains("작성 중인 초안")
+        val input = rule.onNodeWithTag("input").getBoundsInRoot()
+        assertTrue("full input height is retained: $input", input.bottom - input.top >= 56.dp && input.bottom <= root.bottom)
+        rule.onNodeWithTag("ptt").assertIsDisplayed()
+        rule.onNodeWithText("전송").assertIsDisplayed()
+        rule.onNodeWithTag("composer-reference-1").performScrollTo()
+        shoot(name)
+    }
+
+    private fun captureSent(width: Int) {
+        show(state(items = listOf(ChatItem.User("sent", "", "참조를 보낸 본문", false, sourceSeq = 9, references = refs.take(3)))))
+        refs.take(3).forEach { rule.onNodeWithTag("sent-reference-${it.seq}").assertIsDisplayed() }
+        rule.onNodeWithText("참조를 보낸 본문").assertIsDisplayed()
+        shoot("message-reference-sent-$width")
+    }
+
+    private fun captureOffline(width: Int) {
+        val model = model(state(refs.take(2)).copy(connection = GatewaySocket.State.CLOSED), send = { false })
+        showModel(model)
+        rule.onNodeWithTag("input").performTextReplacement("연결이 돌아오면 보낼 초안")
+        rule.onNodeWithText("전송").performClick()
+        rule.onNodeWithTag("input").assertTextContains("연결이 돌아오면 보낼 초안")
+        refs.take(2).forEach { rule.onNodeWithTag("composer-reference-${it.seq}").assertIsDisplayed() }
+        assertEquals(2, model.ui.value.references.size)
+        assertTrue(model.ui.value.notice != null)
+        shoot("message-reference-offline-$width")
+    }
+
+    @Test fun tags390() = captureTags(390)
+    @Test fun sent390() = captureSent(390)
+    @Test fun offline390() = captureOffline(390)
+    @Test @Config(qualifiers = "w320dp-h640dp-xxhdpi") fun tags320() = captureTags(320)
+    @Test @Config(qualifiers = "w320dp-h640dp-xxhdpi") fun sent320() = captureSent(320)
+    @Test @Config(qualifiers = "w320dp-h640dp-xxhdpi") fun offline320() = captureOffline(320)
+    @Test @Config(qualifiers = "w390dp-h460dp-xxhdpi")
+    fun tagsWithKeyboard() = captureTags(390, "message-reference-tags-keyboard")
+
+    private fun model(initial: UiState, send: (String) -> Boolean = { true },
+        upload: suspend (Attachment) -> String = { it.filename }) =
+        AppModel(rule.activity.application, AppModelTestHooks(
+            initialState = initial, decisions = { _, _ -> DecisionsPage() }, answerDecision = { _, _ -> null },
+            sendFrame = send, upload = upload,
+        ))
+
+    private fun showModel(model: AppModel) {
+        rule.setContent {
+            val ui by model.ui.collectAsState()
+            ZigTheme {
+                CompositionLocalProvider(LocalImageLoader provides ImageLoader { null }) {
+                    ZigApp(ui, AppActions(send = model::sendText, sendWithImages = model::sendWithImages,
+                        addReference = model::addReference, removeReference = model::removeReference))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun onlyRightToLeftAddsAndButtonDedupeRemovePreserveTypedDraft() {
+        val item = ChatItem.User("u1", "", "source message", false, sourceSeq = 1)
+        val model = model(state(items = listOf(item)))
+        showModel(model)
+        rule.onNodeWithTag("input").performTextReplacement("typed draft")
+        rule.onNodeWithTag("reference-message-u1").performTouchInput { swipeRight() }
+        rule.runOnIdle { assertTrue(model.ui.value.references.isEmpty()) }
+        rule.onNodeWithTag("reference-message-u1").performTouchInput {
+            val start = Offset(width * 0.9f, height * 0.85f)
+            val end = Offset(width * 0.1f, start.y)
+            down(start)
+            for (step in 1..10) moveTo(start + (end - start) * (step / 10f))
+            up()
+        }
+        rule.onNodeWithTag("composer-reference-1").assertIsDisplayed()
+        rule.onNodeWithTag("reference-add-1").performClick()
+        rule.runOnIdle { assertEquals(1, model.ui.value.references.size) }
+        rule.onNodeWithTag("input").assertTextContains("typed draft")
+        rule.onNodeWithTag("reference-remove-1").performClick()
+        rule.onNodeWithTag("composer-reference-1").assertDoesNotExist()
+        rule.onNodeWithTag("input").assertTextContains("typed draft")
+    }
+
+    @Test
+    fun referenceOnlyAndSlashTextEnqueueClearDraftWithoutLocalPicker() {
+        val frames = mutableListOf<String>()
+        val model = model(state(refs.take(1), items = emptyList()), send = { frames.add(it); true })
+        showModel(model)
+        rule.onNodeWithText("전송").performClick()
+        rule.runOnIdle { assertEquals(1, frames.size); assertTrue(model.ui.value.references.isEmpty()) }
+        // Add another stored source through the actual model, then send the slash body unchanged.
+        rule.runOnIdle {
+            model.handleEnvelope(dev.zigmini.core.parseEnvelope("""{"seq":1,"type":"message.user","conv":"main","data":{"text":"source"}}""")!!)
+            model.addReference(1)
+        }
+        rule.onNodeWithTag("input").performTextReplacement("/new")
+        rule.onNodeWithTag("slash-menu").assertDoesNotExist()
+        rule.onNodeWithText("전송").performClick()
+        rule.onNodeWithTag("input").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+        rule.runOnIdle {
+            assertEquals(2, frames.size)
+            assertEquals(kotlinx.serialization.json.JsonPrimitive("/new"), dev.zigmini.core.parseEnvelope(frames.last())!!.obj["text"])
+            assertTrue(model.ui.value.references.isEmpty())
+        }
+    }
+
+    @Test
+    fun sendingLocksReferenceControlsAndConversationChangeHidesOldTagsAndDraft() {
+        var ui by mutableStateOf(state(refs.take(1), items = listOf(sources.first())).copy(sendingImages = true))
+        var changed = false
+        rule.setContent { ZigTheme { ZigApp(ui, AppActions(addReference = { changed = true }, removeReference = { changed = true })) } }
+        rule.onNodeWithTag("reference-add-1").assertIsNotEnabled()
+        rule.onNodeWithTag("reference-remove-1").assertIsNotEnabled()
+        rule.onNodeWithTag("reference-message-u1").performTouchInput { swipeLeft() }
+        rule.onNodeWithTag("input").performTextReplacement("old draft")
+        rule.runOnIdle { assertTrue(!changed); ui = ui.copy(chat = ChatState(conv = "other"), sendingImages = false) }
+        rule.onNodeWithTag("composer-reference-1").assertDoesNotExist()
+        rule.onNodeWithTag("input").assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+    }
+
+    @Test
+    fun completedBotAndImageOnlyUserHaveControlsButEmptyAndDeltaBotsDoNot() {
+        val image = ChatItem.User("image", "", "", false, listOf("one.png"), sourceSeq = 3)
+        val completed = ChatItem.Bot("final", "", "completed reply", false, sourceSeq = 4)
+        val empty = ChatItem.Bot("empty", "", "", false, sourceSeq = 5)
+        val delta = ChatItem.Bot("delta", "", "streaming reply", true)
+        show(state(items = listOf(image, completed, empty, delta)))
+        rule.onNodeWithTag("reference-add-3").assertIsDisplayed()
+        rule.onNodeWithTag("reference-add-4").assertIsDisplayed()
+        rule.onNodeWithTag("reference-add-5").assertDoesNotExist()
+        rule.onNodeWithTag("reference-message-delta").assertDoesNotExist()
+    }
+
+    @Test
+    fun upload413RetainsNativeComposerAndShowsSizeGuidance() {
+        val photo = Attachment("photo", Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImageBitmap(),
+            byteArrayOf(1), "image/png", "photo.png")
+        val model = model(state(refs.take(1)).copy(attachments = listOf(photo)),
+            send = { error("rejected upload must not enqueue input.text") },
+            upload = { throw GatewayException(413, "http_413") })
+        showModel(model)
+        rule.onNodeWithTag("input").performTextReplacement("이미지 크기를 줄인 뒤 보낼 초안")
+        rule.onNodeWithTag("send-images").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("input").assertTextContains("이미지 크기를 줄인 뒤 보낼 초안")
+        rule.onNodeWithTag("composer-reference-1").assertIsDisplayed()
+        rule.onNodeWithText(checkNotNull(model.ui.value.notice)).assertIsDisplayed()
+        rule.runOnIdle {
+            assertEquals(listOf(photo), model.ui.value.attachments)
+            assertEquals(refs.take(1), model.ui.value.references)
+            assertTrue(!model.ui.value.sendingImages && !model.ui.value.busy)
+        }
+        shoot("message-reference-upload-413-390")
+    }
+
+    @Test
+    fun asyncImageEnqueueDoesNotClearTextTypedAfterUploadStarted() {
+        val photo = Attachment("photo", Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).asImageBitmap(), byteArrayOf(1), "image/png", "photo.png")
+        var callback: (() -> Unit)? = null
+        show(state(refs.take(1), items = emptyList()).copy(attachments = listOf(photo)),
+            AppActions(sendWithImages = { text, onSent ->
+                assertEquals("upload draft", text)
+                callback = onSent
+            }))
+        rule.onNodeWithTag("input").performTextReplacement("upload draft")
+        rule.onNodeWithTag("send-images").performClick()
+        rule.onNodeWithTag("input").performTextReplacement("next draft")
+        rule.runOnIdle { checkNotNull(callback).invoke() }
+        rule.onNodeWithTag("input").assertTextContains("next draft")
+    }
+}

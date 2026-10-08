@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyListState
@@ -102,6 +104,8 @@ import dev.zigmini.core.ActionAnswer
 import dev.zigmini.core.ActionRequest
 import dev.zigmini.core.ActivityState
 import dev.zigmini.core.ChatItem
+import dev.zigmini.core.MessageReference
+import dev.zigmini.core.reference
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.Question
 import dev.zigmini.core.QuestionAnswer
@@ -194,6 +198,8 @@ class AppActions(
     val reloadDecisions: () -> Unit = {},
     val openOriginal: (DecisionInfo) -> Unit = {},
     val focusHandled: () -> Unit = {},
+    val addReference: (Long) -> Unit = {},
+    val removeReference: (Long) -> Unit = {},
 )
 
 @Composable
@@ -379,7 +385,7 @@ fun ChatScreen(
     inboxButton: FocusRequester = remember { FocusRequester() },
     onVersion: () -> Unit = {},
 ) {
-    var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
+    var draft by rememberSaveable(state.chat.conv, stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     val menu = remember { SlashMenuState() }
     val setDraft = { value: TextFieldValue ->
         if (value.text != draft.text) {
@@ -388,7 +394,7 @@ fun ChatScreen(
         }
         draft = value
     }
-    val query = slashQuery(draft.text)
+    val query = if (state.references.isEmpty()) slashQuery(draft.text) else null
     val menuOpen = query != null && !menu.dismissed
     val commands = remember(state.commands, query) { if (query == null) emptyList() else filterCommands(state.commands.orEmpty(), query) }
     val active = if (commands.isEmpty()) -1 else menu.index.coerceIn(0, commands.lastIndex)
@@ -436,7 +442,7 @@ fun ChatScreen(
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             messages.SaveableStateProvider("messages") {
-                MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, online = state.connection == GatewaySocket.State.OPEN)
+                MessageList(state.chat.items, state.hasOlder, state.serverUrl, actions, state.focusAction, state.inbox, online = state.connection == GatewaySocket.State.OPEN, referencesEnabled = !state.sendingImages)
             }
             if (state.memoOpen) {
                 Box(
@@ -813,6 +819,7 @@ private fun MessageList(
     focusKey: String?,
     inbox: InboxState,
     online: Boolean,
+    referencesEnabled: Boolean,
 ) {
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -846,11 +853,12 @@ private fun MessageList(
     LazyColumn(Modifier.fillMaxSize().testTag("messages"), state = list, contentPadding = PaddingValues(vertical = 8.dp)) {
         items(items, key = { it.key }) { item ->
             when (item) {
-                is ChatItem.User -> MessageRow("redacted", "자", Zig.ok, clock(item.ts), if (item.voice) "음성" else null) {
+                is ChatItem.User -> MessageRow("redacted", "자", Zig.ok, clock(item.ts), if (item.voice) "음성" else null, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key) {
+                    item.references.forEach { ReferenceTag(it, Modifier.testTag("sent-reference-${it.seq}")) }
                     if (item.images.isNotEmpty()) UserImages(item.images, serverUrl)
                     if (item.images.isEmpty() || item.text.isNotBlank()) CopyOnSelect { Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
                 }
-                is ChatItem.Bot -> MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), null, nameColor = Zig.botName) {
+                is ChatItem.Bot -> MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), null, nameColor = Zig.botName, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key) {
                     CopyOnSelect {
                         AnswerText(item.text, serverUrl, item.streaming) { text, streaming -> AnswerMarkdown(text, streaming) }
                     }
@@ -904,8 +912,14 @@ private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () 
 }
 
 @Composable
-private fun MessageRow(name: String, avatar: String, color: Color, time: String, tag: String?, nameColor: Color = Zig.text, body: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+private fun MessageRow(
+    name: String, avatar: String, color: Color, time: String, tag: String?, nameColor: Color = Zig.text,
+    reference: MessageReference? = null, referencesEnabled: Boolean = true, onReference: (Long) -> Unit = {},
+    messageKey: String = "", body: @Composable () -> Unit,
+) {
+    val swipe = if (reference == null) Modifier else Modifier.testTag("reference-message-$messageKey")
+        .referenceSwipe(reference.seq, referencesEnabled, onReference)
+    Row(swipe.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
         Avatar(avatar, color)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -913,9 +927,55 @@ private fun MessageRow(name: String, avatar: String, color: Color, time: String,
                 Text(name, color = nameColor, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 Text(time, color = Zig.muted, fontSize = 12.sp)
                 tag?.let { OutlineTag(it) }
+                if (reference != null) {
+                    Spacer(Modifier.weight(1f))
+                    PillButton("참조", Zig.neutral, enabled = referencesEnabled,
+                        modifier = Modifier.testTag("reference-add-${reference.seq}").semantics {
+                            contentDescription = "${reference.roleLabel()} 메시지 참조: ${reference.preview}"
+                        }) { onReference(reference.seq) }
+                }
             }
             body()
         }
+    }
+}
+
+/** Observe only after children: tables, selection and vertical scrolling own consumed gestures. */
+private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> Unit): Modifier =
+    pointerInput(seq, enabled, add) {
+        if (!enabled) return@pointerInput
+        val threshold = 48.dp.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
+            // A photo's tap handler consumes down. Only later consumption (scroll/selection) owns the drag.
+            var cancelled = false
+            var released = false
+            while (!released) {
+                val event = awaitPointerEvent(PointerEventPass.Final)
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                val distance = change.position - down.position
+                if (change.isConsumed || event.changes.size != 1 ||
+                    change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis ||
+                    abs(distance.y) > viewConfiguration.touchSlop) cancelled = true
+                released = !change.pressed
+                if (released && !cancelled && distance.x <= -threshold) add(seq)
+            }
+        }
+    }
+
+private fun MessageReference.roleLabel() = if (role == "user") "나" else "zigmini"
+
+@Composable
+private fun ReferenceTag(reference: MessageReference, modifier: Modifier = Modifier, enabled: Boolean = true, remove: (() -> Unit)? = null) {
+    Row(modifier.fillMaxWidth().padding(vertical = 2.dp).border(1.dp, Zig.neutral, RoundedCornerShape(4.dp))
+        .background(Zig.card, RoundedCornerShape(4.dp)).padding(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("${reference.roleLabel()}: ${reference.preview}", color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
+            modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (remove != null) PillButton("제거", Zig.neutral, enabled = enabled,
+            modifier = Modifier.testTag("reference-remove-${reference.seq}").semantics {
+                contentDescription = "참조 제거: ${reference.preview}"
+            }, onClick = remove)
     }
 }
 
@@ -1782,6 +1842,8 @@ private fun PhotoTile(
 @Composable
 private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue, onDraft: (TextFieldValue) -> Unit, onKey: (KeyEvent) -> Boolean) {
     val memoOpen by rememberUpdatedState(state.memoOpen)
+    val currentDraft by rememberUpdatedState(draft)
+    val currentConv by rememberUpdatedState(state.chat.conv)
     val pttLabel = when {
         state.recording -> "녹음 중 · 눌러서 보내기"
         state.voiceBusy -> "인식 중"
@@ -1796,6 +1858,16 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp).clip(RoundedCornerShape(8.dp)).background(Zig.input).padding(6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
+        if (state.references.isNotEmpty()) {
+            Text("참조 ${state.references.size}/4", color = Zig.muted, fontSize = 12.sp,
+                modifier = Modifier.testTag("reference-count").semantics { liveRegion = LiveRegionMode.Polite })
+            Column(Modifier.heightIn(max = 144.dp).verticalScroll(rememberScrollState()).testTag("reference-list")) {
+                state.references.forEach { reference ->
+                    ReferenceTag(reference, Modifier.testTag("composer-reference-${reference.seq}"), enabled = !state.sendingImages,
+                        remove = { actions.removeReference(reference.seq) })
+                }
+            }
+        }
         if (state.attachments.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                 for (a in state.attachments) {
@@ -1820,7 +1892,11 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
             )
             if (state.attachments.isEmpty()) PillButton("전송", Zig.accent) { if (actions.send(draft.text)) onDraft(TextFieldValue()) }
             else PillButton(if (state.sendingImages) "올리는 중" else "전송", Zig.accent, enabled = !state.sendingImages && !state.preparingImages, modifier = Modifier.testTag("send-images")) {
-                actions.sendWithImages(draft.text) { onDraft(TextFieldValue()) }
+                val sentDraft = draft
+                val sentConv = state.chat.conv
+                actions.sendWithImages(sentDraft.text) {
+                    if (currentConv == sentConv && currentDraft == sentDraft) onDraft(TextFieldValue())
+                }
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
