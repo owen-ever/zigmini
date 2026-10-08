@@ -78,6 +78,9 @@ test("ordinary gateway restart preserves retained work and conversation controls
 		}
 		console.log("CONTROLS before", JSON.stringify([...before]));
 
+		// agent_idle is not replayed if onboarding finishes while the gateway's
+		// RPC connection is down. Settle setup before testing retained controls.
+		const onboarding = await drainedBootstrap;
 		const mark = server.rpcCommands.length;
 		await server.restart();
 		expect((await request("/api/commands?conv=peer")).status).toBe(200);
@@ -97,7 +100,6 @@ test("ordinary gateway restart preserves retained work and conversation controls
 			(command.type === "set_auto_compaction" || (command.type === "extension_request" && command.name === "zgw.set_model")),
 		)).toEqual([]);
 
-		const onboarding = await drainedBootstrap;
 		expect(onboarding).toMatchObject({
 			type: "message_end", sessionId: mainSessionId,
 			message: { role: "custom", customType: "omo-onboarding:bootstrap" },

@@ -12,7 +12,7 @@
 
 | 번호 | 제목 | 상태 | 예정 버전 | 담당 |
 | --- | --- | --- | --- | --- |
-| 1 | GitHub CI contract 작업 간헐 실패 (고정 실패는 beta.7에서 해결) | 미착수(간헐 실패) | 미정 | 미배정 |
+| 1 | GitHub CI contract 작업 간헐 실패 (고정 실패는 beta.7에서 해결) | 수정 완료·dev 통합 대기(테스트 순서) | 버전 변경 없음 | 작업 d9a6e618 |
 | 4 | 확인함 삭제 때 `decision_cancel_not_sent` 오류 기록 | 수정 완료·배포 대기 | 0.7.0-beta.10 | 작업 ba5ad349 |
 | 5 | 게이트웨이 재시작 직후 작업 세션의 `zgw_work_report`가 403으로 거절됨 | 수정 완료·배포 대기 | 0.7.0-beta.10 | 작업 b1dc4c27 |
 | 6 | Android 좁은 화면에서 한국어가 글자 단위로 줄바꿈 | 수정 완료·배포 대기 | 0.7.0-beta.10 | 작업 f44123c2 |
@@ -38,7 +38,10 @@
 - **근거:** run 37159193975(main `78314d6`, contract 실패), run 37159354056(main `cc53d5a`), run 37159354346(태그 `v0.7.0-beta.6`). 작업 d43fa508의 브랜치 `ci/pr-merge-flow-d43fa508`(`e90316c`)의 run 37159959308도 2026-10-03 22:53Z에 실패했습니다.
 - **간헐 실패(2026-10-04 추가, 작업 b162e80c):** dev push run 37165670284(`6e0fced`, 웹 변경과 `/api/profile` 추가)에서 contract 1건이 실패했습니다. 테스트는 `ordinary gateway restart preserves retained work and conversation controls while fresh and explicit choices use defaults`입니다. 오류는 `inbox_rpc_event_timeout:onboarding turn settles; saw=queued,queued,queued,loaded_surfaces_changed`입니다. 같은 트리의 로컬 `bun run test:all`(contract 68 통과)과, 이 커밋을 포함한 뒤 dev run(`1156efe` 37166721555, `1209e84` 37167470057)은 통과했습니다. 원인: 추정. CI에서 온보딩 턴 완료 이벤트를 기다리는 시간이 부족한 타이밍 문제로 보입니다.
 - **beta.7 결과:** 고정 실패 6건의 원인(CI가 패치하지 않은 OMO를 씀)은 작업 d43fa508이 고쳤습니다. CI가 `<버전>-zgw`를 만들어 테스트합니다. 이 수정은 0.7.0-beta.7로 배포됐고, PR #2의 CI(unit·contract·android)가 통과했습니다. 간헐 실패(위 run 37165670284)의 원인은 아직 확인하지 않았습니다.
-- **담당:** 미배정(간헐 실패). **예정:** 미정. **상태:** 미착수(간헐 실패만 남음).
+- **재현과 수정(2026-10-08, 작업 d9a6e618):** 확인됨. `session-controls.contract.test.ts`는 온보딩 완료(`agent_idle`) 대기를 등록한 뒤, 그 대기를 끝내기 전에 게이트웨이를 재시작했습니다. 게이트웨이 RPC가 끊긴 동안 온보딩이 끝나면 이 이벤트는 재생되지 않습니다. 격리된 실제 OMO·브리지·게이트웨이와 응답 해제 신호로 제어한 가짜 모델에서, 독립 연결은 완료를 받았지만 게이트웨이 관측은 `inbox_rpc_event_timeout:onboarding turn settles`로 실패했습니다. 같은 재현에서 완료 관측을 재시작 앞으로 옮기면 통과합니다. 당시 CI 실패가 이 경로였는지는 과거 로그로 확정하지 않았습니다.
+- **수정 범위:** 기존 `drainedBootstrap` 대기를 재시작 직전으로 옮겼습니다. retained controls 보존, fresh 기본값, 명시 모델 선택과 추가 추론 없음 검사는 모두 유지합니다. 시간 제한·재시도·운영 코드는 바꾸지 않습니다. 별도 게이트웨이 로그 수집·CI 아티팩트도 추가하지 않습니다.
+- **검증:** 이벤트 제어 재현은 수정 전 순서 0 통과·1 실패, 수정 후 순서 1 통과·0 실패입니다. 기존 `session-controls.contract.test.ts`는 1 통과·0 실패(exit 0)입니다. 기준은 dev `994af691`과 그 매니페스트로 만든 격리 OMO `5.1.19-zgw`입니다. 전체 검사와 dev CI는 통합 단계에서 기록합니다. 재현 코드·증거는 보존할 작업 워크트리의 `.omo/evidence/backlog-d9a6e618/`에 있습니다(커밋하지 않은 로컬 증거이며 저장소 링크가 아님). 독립 코드 검토는 차단 문제 없이 통과했습니다.
+- **담당:** 작업 d9a6e618. **예정:** 버전 변경 없음(테스트 전용). **상태:** 수정 완료·dev 통합 대기. 운영 배포·브리지 재시작·APK·OMO 교체가 필요하지 않습니다.
 
 ### 4. 확인함 삭제 때 `decision_cancel_not_sent` 오류 기록
 
