@@ -34,6 +34,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 import dev.zigmini.app.R
+import dev.zigmini.app.BuildConfig
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import kotlinx.coroutines.delay
@@ -132,6 +133,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -213,9 +215,33 @@ fun ZigApp(state: UiState, actions: AppActions) {
 private fun ChatSurface(state: UiState, actions: AppActions) {
     val chat = rememberSaveableStateHolder()
     val inboxButton = remember { FocusRequester() }
+    var versionOpen by rememberSaveable { mutableStateOf(false) }
+    val openVersion = remember { { versionOpen = true } }
     var wasOpen by remember { mutableStateOf(state.inboxOpen) }
-    if (state.inboxOpen) InboxPanel(state, actions)
-    else chat.SaveableStateProvider("chat") { ChatScreen(state, actions, inboxButton) }
+    if (versionOpen) {
+        BackHandler { versionOpen = false }
+        Column(Modifier.fillMaxSize().testTag("app-version")) {
+            Row(
+                Modifier.fillMaxWidth().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("앱 버전", color = Zig.text, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.semantics { heading() })
+                PillButton("닫기", Zig.neutral, modifier = Modifier.testTag("app-version-close")) { versionOpen = false }
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
+            Column(
+                Modifier.padding(12.dp).fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text("버전 이름", color = Zig.muted, fontSize = 12.sp)
+                Text(BuildConfig.VERSION_NAME, color = Zig.text, fontSize = 15.sp, modifier = Modifier.testTag("app-version-name"))
+                Text("버전 코드", color = Zig.muted, fontSize = 12.sp)
+                Text(BuildConfig.VERSION_CODE.toString(), color = Zig.text, fontSize = 15.sp, modifier = Modifier.testTag("app-version-code"))
+            }
+        }
+    } else if (state.inboxOpen) InboxPanel(state, actions)
+    else chat.SaveableStateProvider("chat") { ChatScreen(state, actions, inboxButton, onVersion = openVersion) }
     LaunchedEffect(state.inboxOpen) {
         if (wasOpen && !state.inboxOpen) inboxButton.requestFocus()
         wasOpen = state.inboxOpen
@@ -347,7 +373,12 @@ private class SlashMenuState {
  * `/word` opens the menu (web/app.js slashQuery), and picking an entry replaces the draft without sending anything.
  */
 @Composable
-fun ChatScreen(state: UiState, actions: AppActions, inboxButton: FocusRequester = remember { FocusRequester() }) {
+fun ChatScreen(
+    state: UiState,
+    actions: AppActions,
+    inboxButton: FocusRequester = remember { FocusRequester() },
+    onVersion: () -> Unit = {},
+) {
     var draft by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue()) }
     val menu = remember { SlashMenuState() }
     val setDraft = { value: TextFieldValue ->
@@ -397,7 +428,7 @@ fun ChatScreen(state: UiState, actions: AppActions, inboxButton: FocusRequester 
     // The message list keeps its scroll position while the work status screen stands in for it.
     val messages = rememberSaveableStateHolder()
     Column(Modifier.fillMaxSize()) {
-        ChatHeader(state, actions, inboxButton)
+        ChatHeader(state, actions, inboxButton, onVersion)
         if (state.statusOpen) {
             BackHandler { actions.setStatusOpen(false) }
             WorkStatusPanel(state.workStatus, Modifier.weight(1f), onDismiss = actions.dismissWorkSlot, userMessageSignal = state.userMessageSignal, userName = state.nickname)
@@ -505,7 +536,7 @@ private fun SlashRow(command: SlashCommand, active: Boolean, pick: () -> Unit) {
 }
 
 @Composable
-private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRequester) {
+private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRequester, onVersion: () -> Unit) {
     val connected = state.connection == GatewaySocket.State.OPEN && state.chat.omo == "ready"
     val status = when {
         state.connection != GatewaySocket.State.OPEN -> "게이트웨이 재연결 중"
@@ -533,7 +564,10 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
                     color = Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (connected) Zig.ok else Zig.danger).padding(horizontal = 8.dp, vertical = 2.dp),
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (connected) Zig.ok else Zig.danger)
+                        .pointerInput(onVersion) { detectTapGestures(onLongPress = { onVersion() }) }
+                        .semantics { onLongClick(label = "앱 버전 보기") { onVersion(); true } }
+                        .testTag("connection-status").padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
         },
