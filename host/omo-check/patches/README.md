@@ -1,5 +1,29 @@
 # Gateway OMO patches
 
+## beta.10 release boundary (2026-10-08)
+
+Release work `f81f93f2` keeps OMO `5.1.19` / senpi `2026.10.10` and the
+`5.1.19-zgw` name, but rebuilds it. `omo-5.1.19-gateway-port.manifest.json`
+now applies four patches (task7, shared-auth, question-permission and
+`omo-5.1.19-required-question.patch`) to 27 files; the required-question patch
+touches five of them. The build copies the stock 5.1.19 package and applies the
+patches. It isn't an upstream upgrade or a compile.
+
+The live `~/.zigmini-gateway/omo/5.1.19-zgw` directory was built from the old
+23-file manifest, so it can't be reused. Activation steps:
+
+1. Stage the new build in an isolated path with `buildPatched("5.1.19")` and
+   check every manifest hash.
+2. Run the candidate `bun run test:all` with `ZGW_OMO_BIN` set to the staged build.
+3. Keep the prior installation for rollback.
+4. After the release PR CI passes and the merge is deployed, replace the
+   installation and restart the bridge with the existing
+   `host/omo-bridge/restart.sh`.
+
+These steps are planned. Actual results belong to the beta.10 release report.
+`com.zigmini.omo-check` stays disabled and unregistered. No account, model or
+compaction setting changes are part of this release.
+
 ## beta.9 release boundary (2026-10-06)
 
 Work `95306d41` releases the previously prepared `5.1.19-zgw` candidate.
@@ -438,7 +462,8 @@ SHA-256 for every changed file (paths below are relative to node_modules):
 
 Stock `~/.zigmini-gateway/omo/5.1.19` is OMO 5.1.19 / senpi 2026.10.10.
 `buildPatched("5.1.19")` builds `5.1.19-zgw` from it with
-`omo-5.1.19-gateway-port.manifest.json` (23 files, original and patched
+`omo-5.1.19-gateway-port.manifest.json` (23 files in beta.9, 27 files from
+beta.10 with `omo-5.1.19-required-question.patch`; original and patched
 SHA-256 for each). The beta.9 switch activates this build only after release
 verification and owner checkpoints; `5.1.10-zgw` is retained for rollback.
 
