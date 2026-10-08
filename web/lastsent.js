@@ -5,18 +5,21 @@ export function nextLastSent(prev, event) {
 	const seq = typeof event.seq === "number" ? event.seq : Number.POSITIVE_INFINITY;
 	if (prev && prev.seq > seq) return prev;
 	const images = Array.isArray(event.data?.images) ? event.data.images.length : 0;
-	return { seq, text: String(event.data?.text ?? ""), images };
+	const references = Array.isArray(event.data?.references) ? event.data.references.length : 0;
+	return { seq, text: String(event.data?.text ?? ""), images, references };
 }
 
 export function lastSentLabel(rec) {
 	if (!rec) return "";
 	const text = rec.text.replace(/\s+/g, " ").trim();
 	const image = rec.images > 0 ? `[이미지 ${rec.images}장]` : "";
-	return [image, text].filter(Boolean).join(" ");
+	const references = rec.references > 0 ? `[참조 ${rec.references}개]` : "";
+	return [references, image, text].filter(Boolean).join(" ");
 }
 
 export function lastSentTooltip(rec) {
 	if (!rec) return "";
 	const image = rec.images > 0 ? `[이미지 ${rec.images}장]` : "";
-	return [image, rec.text.trim()].filter(Boolean).join("\n");
+	const references = rec.references > 0 ? `[참조 ${rec.references}개]` : "";
+	return [references, image, rec.text.trim()].filter(Boolean).join("\n");
 }

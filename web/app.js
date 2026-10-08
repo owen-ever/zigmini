@@ -22,6 +22,10 @@ import { editNickname, nicknameInitial, readNickname, writeNickname } from "./pr
 import { panelShortcut } from "./shortcuts.js";
 import { lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
+import {
+	addReference, clearReferences, createReferences, inputData, markReferenceable, planSend, referenceSeqs, referenceSource, removeReference,
+	renderReferenceTray, rowSource, sentReferenceBlock, sentReferences,
+} from "./reference.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 
 const $ = (id) => document.getElementById(id);
@@ -801,8 +805,12 @@ function renderEvent(e, fromHistory = false) {
 		case "message.user": {
 			const tag = e.data.trust === "owner-voice" ? "음성" : undefined;
 			const body = messageRow({ who: nickname, bot: false, ts: e.ts, tag });
+			const quoted = sentReferences(e.data);
+			if (quoted.length) body.appendChild(sentReferenceBlock(quoted));
 			if (Array.isArray(e.data.images) && e.data.images.length) body.appendChild(imageStrip(e.data.images));
 			textBlock(body, e.data.text ?? "");
+			const source = referenceSource(e);
+			if (source) markReferenceable(body.parentElement, source);
 			setLastSent(nextLastSent(lastSent.rec, e));
 			rememberSent(e);
 			break;
@@ -825,14 +833,19 @@ function renderEvent(e, fromHistory = false) {
 		}
 		case "message.final": {
 			const item = state.liveItems.get(e.data.itemId);
+			let body;
 			if (item) {
 				markHasText(item);
 				renderMarkdown(item.text, e.data.text);
 				item.text.classList.remove("streaming");
 				state.liveItems.delete(e.data.itemId);
+				body = item.body;
 			} else {
-				textBlock(messageRow({ who: "zigmini", bot: true, ts: e.ts }), e.data.text);
+				body = messageRow({ who: "zigmini", bot: true, ts: e.ts });
+				textBlock(body, e.data.text);
 			}
+			const source = referenceSource(e);
+			if (source) markReferenceable(body.parentElement, source);
 			break;
 		}
 		case "progress.update":
@@ -952,7 +965,11 @@ function clearMessages(conv) {
 /** `resume`: after a reconnect, keep what is on screen and fetch only the events missed meanwhile. */
 function selectConversation(id, resume = false) {
 	const canResume = resume && id === state.current && hist.conv === id && hist.newest > 0;
-	if (id !== state.current) clearPendingReportSpeech(state.current);
+	if (id !== state.current) {
+		clearPendingReportSpeech(state.current);
+		clearReferences(refs.state);
+		renderReferences();
+	}
 	state.current = id;
 	const conv = state.conversations.find((c) => c.id === id);
 	els.title.textContent = conv ? conv.title : id;
@@ -1470,29 +1487,72 @@ function connect() {
 	};
 }
 
+// Message references (backlog 28): tags for stored messages of the open conversation, sent as their event seqs.
+const refs = { state: createReferences(), tray: $("ref-tray"), list: $("ref-list"), note: $("ref-note") };
+
+function renderReferences() {
+	renderReferenceTray(refs, refs.state, (seq, chip) => {
+		const at = [...refs.list.children].indexOf(chip);
+		const hadFocus = chip.contains(document.activeElement);
+		if (!removeReference(refs.state, seq)) return;
+		renderReferences();
+		if (hadFocus) (refs.list.children[Math.min(at, refs.list.children.length - 1)] ?? els.input).focus();
+	});
+}
+
+function addReferenceFromRow(row) {
+	const source = rowSource(row);
+	if (!source) return;
+	if (addReference(refs.state, state.current, source) === "added") els.input.focus();
+	renderReferences();
+}
+
+els.messages.addEventListener("contextmenu", (ev) => {
+	const row = ev.target instanceof Element ? ev.target.closest(".msg[data-ref-seq]") : null;
+	if (!row) return;
+	ev.preventDefault();
+	addReferenceFromRow(row);
+});
+els.messages.addEventListener("click", (ev) => {
+	const button = ev.target instanceof Element ? ev.target.closest(".msg-ref-btn") : null;
+	if (button) addReferenceFromRow(button.closest(".msg"));
+});
+
 function sendText() {
 	if (state.sessionTransitions.has(state.current)) return;
 	cancelAutoSend();
 	const text = els.input.value.trim();
-	if (attach.items.length) {
+	const plan = planSend(text, refs.state, parseOptionCommand, attach.items.length);
+	if (plan.kind === "none") return;
+	if (plan.kind === "blocked") {
+		refs.state.notice = plan.notice;
+		renderReferences();
+		return;
+	}
+	if (plan.kind === "upload") {
 		void sendWithImages(text);
 		return;
 	}
-	if (!text) return;
+	if (plan.kind === "command") {
+		els.input.value = "";
+		els.input.style.height = "";
+		scrollToBottom(true);
+		void applyOptionCommand(plan.command);
+		return;
+	}
+	// Not taken by the socket (offline): the draft and the tags stay for a retry.
+	if (!send({ type: "input.text", conv: state.current, data: plan.data })) return;
+	clearReferences(refs.state);
+	renderReferences();
 	els.input.value = "";
 	els.input.style.height = "";
 	scrollToBottom(true);
-	const command = parseOptionCommand(text);
-	if (command) {
-		void applyOptionCommand(command);
-		return;
-	}
-	send({ type: "input.text", conv: state.current, data: { text } });
 }
 
 // Image attachments: picked, pasted or dropped images wait in the tray, are uploaded on send, and go out by name.
 const MAX_ATTACH = 4;
 const MAX_SIDE = 2048;
+const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const attach = { items: [], busy: false, tray: $("attach-tray"), input: $("attach-input"), button: $("attach") };
 
 function imageStrip(names) {
@@ -1545,6 +1605,10 @@ function renderTray() {
 }
 
 function addAttachments(files) {
+	if (attach.busy) {
+		systemLine("이미지를 올리는 동안에는 첨부를 추가할 수 없습니다.");
+		return;
+	}
 	const images = [...files].filter((f) => /^image\/(png|jpeg|gif|webp)$/.test(f.type));
 	if (images.length < files.length) systemLine("PNG, JPG, GIF, WebP 이미지만 보낼 수 있습니다.", true);
 	for (const file of images) {
@@ -1576,33 +1640,47 @@ async function prepareImage(file) {
 }
 
 async function uploadImage(file) {
+	const image = await prepareImage(file);
+	if (image.size > MAX_UPLOAD_BYTES) throw new Error("이미지는 한 장당 10 MiB까지 업로드할 수 있습니다. 더 작은 이미지를 선택하세요.");
 	const form = new FormData();
-	form.append("image", await prepareImage(file), file.name || "image");
+	form.append("image", image, file.name || "image");
 	const res = await fetch("/api/upload", { method: "POST", body: form });
 	const body = await res.json().catch(() => ({}));
+	if (res.status === 413) throw new Error("서버 또는 프록시가 요청 크기를 거부했습니다(HTTP 413). 더 작은 이미지를 선택하세요. 초안은 유지했습니다.");
 	if (!res.ok || !body.name) throw new Error(body.error ?? String(res.status));
 	return body.name;
 }
 
 async function sendWithImages(text) {
 	if (attach.busy || state.sessionTransitions.has(state.current)) return;
+	// The conversation and the tags as they are now go out with the images; the tags are locked until the upload ends.
+	const conv = state.current;
+	const draft = els.input.value;
+	const references = referenceSeqs(refs.state);
 	attach.busy = true;
+	refs.state.locked = true;
 	renderTray();
+	renderReferences();
 	try {
 		const names = [];
 		for (const item of attach.items) names.push(await uploadImage(item.file));
-		if (state.sessionTransitions.has(state.current)) return;
-		send({ type: "input.text", conv: state.current, data: { text, images: names } });
+		if (state.sessionTransitions.has(conv)) return;
+		if (!send({ type: "input.text", conv, data: inputData(text, { images: names, references }) })) return;
 		for (const item of attach.items) URL.revokeObjectURL(item.url);
 		attach.items = [];
-		els.input.value = "";
-		els.input.style.height = "";
-		scrollToBottom(true);
+		clearReferences(refs.state);
+		if (state.current === conv && els.input.value === draft) {
+			els.input.value = "";
+			els.input.style.height = "";
+		}
+		if (state.current === conv) scrollToBottom(true);
 	} catch (error) {
 		systemLine(`이미지를 올리지 못했습니다: ${error.message}`, true);
 	} finally {
 		attach.busy = false;
+		refs.state.locked = false;
 		renderTray();
+		renderReferences();
 	}
 }
 

@@ -106,3 +106,33 @@ Exercise empty/one/two/full/uploading/error/remove/reopen/remote-update states
 at narrow and wide sizes. Preserve the existing theme and unrelated controls.
 Existing broad application-script size is outside this feature; extract only
 the memo concern into its own module as it is touched.
+
+## 9. Message references (backlog 28, web)
+A right-click on a stored message of the open conversation adds it at once as a tag in the reference tray above the
+image tray (`web/reference.js`). Sources are the user's own messages (text, images or both; an image-only message reads
+`[이미지 N장]`) and finished zigmini replies; a reply becomes a source only when its final text arrives (`message.final`).
+Streaming, thinking-only, empty, system, progress and question/permission rows are never sources. The identity of a
+source is its stored event seq (`data-ref-seq` on the row); nothing is copied into the draft. Each source row carries a
+참조 button at the right of its head row (the `msg-tag` outline, shown on hover/focus-within and always where there is no
+hover) as the keyboard route; the context-menu key on it does the same as a right-click.
+At phone widths (640px and below), the reference button stays visible and both it and the remove control have
+at least a 44px square hit area.
+A tag is one 13px chip with the 1px #4e5058 4px-radius tag outline: the 11px muted role label (나 / zigmini), the text on
+one clipped line (240px, ellipsis) with the full text as the chip's title, and a 참조 빼기 `icon-btn`. Chips are focusable
+(Delete or Backspace removes; focus moves to the next chip, else the input) and keep the #a3acff focus ring. At most
+four distinct messages; the same message again, a fifth, or a change during an image upload is refused with a 12px
+muted note in the tray's live status region, which the next change clears.
+Sending adds `data.references` (the seqs) beside `data.text`, which stays the user's typed text; a send with only
+references is allowed; a web command (`/tts on` …) typed with references goes out as text instead of running locally.
+Tags clear only when the socket accepted the send or another conversation is opened; an offline send leaves the draft
+and the tags. The gateway forwards the tagged sources' images with the new attachments and admits at most four in one
+message, so a send whose distinct referenced image names plus new attachments exceed four is refused before any upload
+with the same kind of note, keeping the draft and tags. While attached images upload, the snapshot of conversation and
+references taken at the start is what goes out, the chips are locked, and a failed upload keeps them.
+File selection, paste and drop cannot add attachments during upload, so the attachment set cannot outgrow the
+combined-image preflight while an upload response is pending.
+A sent message shows the references it carried above its text as quotes: the 1px dashed #4e5058 4px-radius box,
+12px muted, bold role label, one clipped line with the full text
+as the title; reference text is set as DOM text only, never HTML. No new tokens or motion; autocomplete, IME, autocopy,
+마지막 보냄 includes the reference count, including a reference-only send. ArrowUp still recalls typed text only,
+as it already does for image-only messages.

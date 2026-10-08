@@ -243,6 +243,32 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .msg-images { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0; }
 .msg-images img { max-width: 240px; max-height: 240px; border-radius: 6px; display: block; }
 
+/* 참조 (backlog 28): tags of stored messages above the image tray, each row's 참조 button, and the quotes a sent message shows. */
+.ref-tray { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 16px 6px; }
+.ref-tray[hidden] { display: none; }
+.ref-list { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 8px; max-width: 100%; }
+.ref-tag { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-size: 13px; color: var(--muted); border: 1px solid #4e5058; border-radius: 4px; padding: 2px 2px 2px 8px; }
+.ref-tag-role { flex: none; font-size: 11px; }
+.ref-tag-text { min-width: 0; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.ref-tag-remove { flex: none; background: none; border: 0; border-radius: 4px; color: var(--muted); font-size: 16px; line-height: 1; padding: 0 4px; }
+.ref-tag-remove:hover:not(:disabled) { color: var(--text); }
+.ref-tag-remove:disabled { opacity: 0.6; cursor: default; }
+.ref-note { font-size: 12px; color: var(--muted); }
+.ref-note:empty { display: none; }
+.msg-ref-btn { margin-left: auto; flex: none; background: none; border: 1px solid #4e5058; border-radius: 4px; color: var(--muted); font-size: 11px; padding: 0 6px; opacity: 0; }
+.msg:hover .msg-ref-btn, .msg:focus-within .msg-ref-btn, .msg-ref-btn:focus-visible { opacity: 1; }
+.msg-ref-btn:hover { color: var(--text); background: var(--bg-input); }
+@media (hover: none) { .msg-ref-btn { opacity: 1; } }
+@media (max-width: 640px) {
+	.msg-ref-btn { opacity: 1; min-width: 44px; min-height: 44px; }
+	.ref-tag-remove { min-width: 44px; min-height: 44px; }
+}
+.ref-tag:focus-visible, .ref-tag-remove:focus-visible, .msg-ref-btn:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+.msg-refs { display: flex; flex-direction: column; gap: 4px; margin: 4px 0; max-width: 640px; }
+.msg-ref { display: flex; align-items: baseline; gap: 6px; min-width: 0; font-size: 12px; color: var(--muted); border: 1px dashed #4e5058; border-radius: 4px; padding: 4px 8px; }
+.msg-ref-role { flex: none; font-weight: 600; }
+.msg-ref-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* 확인함: the durable decision list, a right panel on desktop and a full-screen panel at 560px and below. */
 .inbox-toggle { display: inline-flex; align-items: center; gap: 6px; }
 .inbox-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--warn); color: #111; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; line-height: 1; }
