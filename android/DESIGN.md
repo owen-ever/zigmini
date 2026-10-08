@@ -71,6 +71,13 @@ icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp 
 - **ChoiceTag**: a choice that can only be read: 13sp muted label and optional 12sp muted description in the same
   1dp neutral 4dp-rounded outline with 8x2dp padding. Never a button; used for an inbox item's 원래 선택지.
 - **Status chip**: 11sp SemiBold white text on `ok`/`danger`/`accent`/`warn`, 10dp radius, 8x2dp padding.
+- **App version screen**: long-press the header connection chip, online or offline, to replace the chat with a local
+  version screen. A normal tap does nothing. Reuse the 20sp screen title, neutral 닫기 PillButton, 1dp deep divider
+  and a card with 12dp edge/inner padding and 8dp gaps. Show the installed build's versionName and versionCode with
+  12sp muted labels and 15sp text values. Close and system Back restore the prior chat draft and scroll position;
+  no server request, extra settings, new color, or transition animation. The chip exposes the 앱 버전 보기
+  accessibility long-click action. Tags: `connection-status`, `app-version`, `app-version-name`,
+  `app-version-code`, `app-version-close`.
 - **CountBadge**: 12sp Bold white on `danger` circle, min 20dp; `99+` cap.
 - **Avatar**: 36dp circle, one-letter label; `ok` for the user, `accent` for zigmini.
 - **BouncingAvatar**: the mascot in its 36dp column, see Motion.
