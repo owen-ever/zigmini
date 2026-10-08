@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { DecisionCountersInfo, DecisionInfo } from "../../src/protocol.ts";
+import { clearReferences, createReferences, planSend } from "../../web/reference.js";
 import {
 	actionMatchesDecision, applyDecision, applyDetail, applyPage, applyUpdate, badgeCount, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
 	beginDetailGeneration, composeResponse, confirmLatest, createInbox, decisionById, decisionForAction, decisionForCard, dropSocketSubmissions,
@@ -568,6 +569,10 @@ test("the ordinary composer sends conversation text, never a decision answer", a
 		state: { sessionTransitions: new Set<string>(), current: "main" },
 		els: { input: { value: "  답변 아님: A  ", style: { height: "" } } },
 		attach: { items: [] },
+		refs: { state: createReferences() },
+		planSend,
+		clearReferences,
+		renderReferences: () => {},
 		cancelAutoSend: () => {},
 		scrollToBottom: () => {},
 		parseOptionCommand: () => null,
@@ -575,6 +580,7 @@ test("the ordinary composer sends conversation text, never a decision answer", a
 		sendWithImages: () => {},
 		send: (frame: unknown) => {
 			sent.push(frame);
+			return true;
 		},
 	};
 	const sendText = new Function(...Object.keys(context), `${await appHooks(["sendText"])}; return sendText;`)(...Object.values(context));

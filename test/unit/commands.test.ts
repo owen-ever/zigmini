@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-// @ts-expect-error plain browser module without type declarations
 import { parseOptionCommand } from "../../web/commands.js";
 
 test("parseOptionCommand turns short on/off phrases into option changes", () => {
