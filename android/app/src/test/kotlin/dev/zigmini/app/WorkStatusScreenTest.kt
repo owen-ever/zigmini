@@ -31,6 +31,10 @@ import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.app.ui.geometry
 import dev.zigmini.app.ui.shotNodes
+import dev.zigmini.app.ui.HUB_R
+import dev.zigmini.app.ui.orbitPoint
+import dev.zigmini.app.ui.orbitRadius
+import kotlin.math.hypot
 import dev.zigmini.app.ui.sampleIcon
 import dev.zigmini.app.ui.HubMotion
 import dev.zigmini.app.ui.incomingReports
@@ -329,6 +333,28 @@ class WorkStatusScreenTest {
             assertEquals(shot.phaseOffset, shot.phase(0f))
         }
         assertTrue(shotNodes(geometry(366f, listOf(work.copy(state = WorkItemState.Failed)))).isEmpty())
+    }
+
+    @Test
+    fun linksStartOnTheInnerRingAndARunningWorksSatelliteTurnsWithIt() {
+        val work = WorkStatusItem(WorkItemKind.Work, "one", "main", "작업", WorkItemState.Running, ago(1))
+        val geo = geometry(366f, listOf(work, work.copy(id = "idle", state = WorkItemState.Waiting)))
+        val ring = orbitRadius(HUB_R)
+        assertTrue("the inner ring ($ring) lies outside the old hub-radius ends ($HUB_R)", ring > HUB_R * 1.5f)
+        for (node in geo.nodes) {
+            assertEquals(ring, hypot(node.sx - geo.cx, node.sy - geo.cy), 0.01f)
+            assertEquals(orbitPoint(geo.cx, geo.cy, HUB_R, node.angle), Offset(node.sx, node.sy))
+        }
+        val turned = geo.orbiting(1.2f)
+        val running = turned.nodes.single { it.item.id == "one" }
+        val start = orbitPoint(geo.cx, geo.cy, HUB_R, running.angle + 1.2f)
+        assertEquals(start, Offset(running.sx, running.sy))
+        assertEquals(start, running.at(0f))
+        assertTrue("the satellite moved", hypot(running.sx - geo.nodes[0].sx, running.sy - geo.nodes[0].sy) > 10f)
+        assertEquals(Offset(geo.nodes[0].ex, geo.nodes[0].ey), running.at(1f))
+        val idle = turned.nodes.single { it.item.id == "idle" }
+        assertEquals(Offset(geo.nodes[1].sx, geo.nodes[1].sy), Offset(idle.sx, idle.sy))
+        assertEquals(running.sx, shotNodes(turned).single().at(0f).x)
     }
 
     @Test
