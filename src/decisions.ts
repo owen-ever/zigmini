@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import type { OmoEvent } from "./omo/client.ts";
 import type { ActionAnswerData, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
-import { blockedMainQuestion, DecisionStoreError, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
+import { blockedQuestion, DecisionStoreError, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
 
 export interface DecisionOwner {
 	readonly conv: string;
@@ -183,9 +183,10 @@ export class DecisionService {
 		this.refresh();
 		const before = this.required(id);
 		const binding = this.ports.liveBinding(before);
-		// Main's turn is blocked on this pending request: a recheck queued to main would wait behind it forever.
+		// The owner's turn (main's or a work's) is blocked on this pending request: a recheck queued there would wait behind it
+		// forever. An ended work keeps its decision_conflict.
 		const local = request.mode === "recheck" && binding !== undefined && (before.bindingState === "live" || before.bindingState === "unknown") &&
-			blockedMainQuestion({ ...before, bindingState: "live" });
+			blockedQuestion({ ...before, bindingState: "live" }) && !this.store.decisionContextReason(before)?.startsWith("work_");
 		let claim;
 		try {
 			claim = local ? this.store.recheckBlockedQuestion(id, request, binding) : this.store.claimDecision(id, request, binding);
