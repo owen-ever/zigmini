@@ -102,11 +102,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			t.store.setDecisionBinding(decision.id, decision.revision, { state: "unknown", reason: "owner_disconnected" });
 			const stale = t.service.get(asked.id);
 			deepStrictEqual(stale.allowedActions, ["recheck"]);
-			match(t.request(stale, { mode: "recheck" }), { status: "pending", reason: null, bindingState: "live", allowedActions: ["answer"], revision: stale.revision + 1 });
+			const body = { expectedRevision: stale.revision, submissionId: crypto.randomUUID(), mode: "recheck" };
+			const rechecked = t.service.answer(asked.id, body);
+			match(rechecked, { status: "pending", reason: null, bindingState: "live", allowedActions: ["answer"], revision: stale.revision + 1 });
+			strictEqual(t.service.answer(asked.id, body).revision, rechecked.revision);
+			throws(() => t.service.answer(asked.id, { ...body, expectedRevision: rechecked.revision }), /submission_conflict/);
+			strictEqual(t.store.getDecision(asked.id)!.revision, rechecked.revision);
 			deepStrictEqual(t.mainInputs, []);
 			deepStrictEqual(t.sent, []);
 			deepStrictEqual(t.store.eventsAfter("main", 0).filter((event) => event.type === "message.user").length, 1);
-			deepStrictEqual(t.store.eventsAfter("main", 0).filter((event) => event.type === "decision.operation"), []);
+			const operations = t.store.eventsAfter("main", 0).filter((event) => event.type === "decision.operation")
+				.map((event) => event.data as { request: { mode: string }; commandId: unknown; mainInputSeq: unknown });
+			deepStrictEqual(operations.map((op) => [op.request.mode, op.commandId, op.mainInputSeq]), [["recheck", null, null]]);
 		}),
 	},
 	{

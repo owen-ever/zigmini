@@ -1503,7 +1503,8 @@ export class Store {
 	 * Recheck of a blocked main question whose native request is still pending (positive live binding, and no ended wait
 	 * recorded: binding live or unknown), settled here
 	 * instead of queuing a command behind the blocked turn. It rebinds the question so it is answerable again; an answer
-	 * already committed is routed to the pending request once more (the caller sends it) under a recorded operation.
+	 * already committed is routed to the pending request once more (the caller sends it). Both record the operation (no
+	 * command, no main input) so a replayed submission is deduplicated.
 	 */
 	recheckBlockedQuestion(id: string, request: DecisionAnswerRequest, liveBinding: NonNullable<DecisionSubmission["liveBinding"]>): DecisionClaim {
 		return this.db.transaction((): DecisionClaim => {
@@ -1527,9 +1528,9 @@ export class Store {
 			this.db.query(`UPDATE decisions SET binding_state = 'live', status = ?, reason = ?, answer_route = ?, revision = revision + 1,
 				updated_at = ? WHERE id = ?`).run(resend ? "submitted" : "pending", resend ? "recheck_resend" : null,
 				resend ? "live_response" : decision.answerRoute, new Date().toISOString(), id);
-			const operation = resend ? this.appendEvent(decision.ownerConv, "decision.operation", {
+			const operation = this.appendEvent(decision.ownerConv, "decision.operation", {
 				decisionId: id, request, targetScope: decision.scope, commandId: null, mainInputSeq: null,
-			} satisfies DecisionOperation) as DecisionOperationEvent : null;
+			} satisfies DecisionOperation) as DecisionOperationEvent;
 			return { decision: this.getDecision(id)!, operation, fresh: true };
 		}).immediate();
 	}
