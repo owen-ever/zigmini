@@ -24,7 +24,15 @@
 ./android/build.sh test          # 프로토콜·채팅 상태 단위 테스트
 ./android/build.sh test-live     # 임시 게이트웨이를 띄워 등록·채팅·쪽지 실제 연동 테스트
 ./android/build.sh screens       # 화면 렌더 → android/app/build/screenshots/*.png
+./android/build.sh mutation [시드] # 변이 테스트(로컬 전용, dev 머지 직전) → .omo/evidence/mutation/
 ```
+
+변이 테스트는 일반 테스트(`test`, `screens`)와 CI에서 돌지 않습니다. Gradle은 `-PzgwMutation`이 없으면 `*MutationTest`를 뺍니다. 단위 브랜치를 dev에 머지하기 직전에 `./android/build.sh mutation`을 한 번 돌립니다.
+
+- 대상: 작업 상태 배치 코드(`WorkStatus.kt`의 `geometry`와 기본값 브리지). 실행마다 새 시드가 변이체 20개를 골라, 가드 테스트(`WorkStatusLayoutGuardTest`의 두 테스트)를 각 변이체에 돌립니다. 살아남은 변이체가 있으면 실패합니다. 변이체당 제한 시간은 2초입니다.
+- 재현: 출력의 `seed=`를 `./android/build.sh mutation <시드>`(또는 `ZGW_MUTATION_SEED`)로 넘기면 같은 변이체와 결과가 나옵니다. `ZGW_MUTANTS=all`은 모든 변이체를 돌립니다.
+- 기록: 시드, 변이체와 결과, 제외한 동등 변이체와 이유를 `.omo/evidence/mutation/android-work-status-layout-<시각>-seed<시드>.txt`에 남깁니다.
+- 도구: 작은 자체 바이트코드 변이기(ASM)입니다. PIT 1.19.5(`pl.droidsonroids.pitest` 0.2.27)도 이 도커 환경에서 같은 가드 테스트로 돌아갑니다(2026-10-09 확인, `geometry` 변이체 29개 모두 제거). 하지만 PIT에는 실행마다 시드로 일부 변이체를 무작위로 고르는 기능이 없습니다. 그래서 자체 변이기를 씁니다.
 
 통합 릴리스 후보는 서버와 같은 `versionName 0.7.0-beta.4`, `versionCode 6`입니다. 작업 라우팅·확인함, 세션 연속성, 앱 사용성 개선을 함께 포함합니다. 이전 beta.2/beta.3 태그와 산출물은 변경하지 않습니다.
 
