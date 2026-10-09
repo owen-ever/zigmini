@@ -326,12 +326,18 @@ export interface DecisionClaim {
 }
 
 /**
- * Main's required question (no idle deadline) that main's turn is blocked on. Input queued behind that turn cannot reach
- * main before the answer, so it does not change the question's context, and a recheck must not be queued there either.
+ * A required question (no idle deadline) that its owner's turn, main's or a work's, is blocked on. Input queued behind
+ * that turn (main chat, or a work instruction sent as a steer) cannot reach the owner before the answer, so it does not
+ * change the question's context, and a recheck must not be queued there either.
  */
-export function blockedMainQuestion(decision: Pick<Decision, "workId" | "method" | "permission" | "bindingState" | "deadlineAt">): boolean {
-	return decision.workId === null && decision.method === "question" && !decision.permission &&
+export function blockedQuestion(decision: Pick<Decision, "method" | "permission" | "bindingState" | "deadlineAt">): boolean {
+	return decision.method === "question" && !decision.permission &&
 		decision.bindingState === "live" && decision.deadlineAt === null;
+}
+
+/** blockedQuestion owned by main. */
+export function blockedMainQuestion(decision: Pick<Decision, "workId" | "method" | "permission" | "bindingState" | "deadlineAt">): boolean {
+	return decision.workId === null && blockedQuestion(decision);
 }
 
 /**
@@ -1377,6 +1383,7 @@ export class Store {
 			if (!work) return "owner_unknown";
 			if (terminalWork(work.status)) return `work_${work.status}`;
 			if (decision.sourceSessionPath !== work.sessionPath || decision.sourceCommandSeq === null) return "owner_unknown";
+			if (blockedQuestion(decision)) return null;
 			const newer = this.listWorkCommands(work.id).some((command) =>
 				command.kind === "instruct" && command.seq > decision.sourceCommandSeq! &&
 				(!object(command.payload) || !Object.hasOwn(command.payload, "decision_operation")));
@@ -1500,11 +1507,11 @@ export class Store {
 	}
 
 	/**
-	 * Recheck of a blocked main question whose native request is still pending (positive live binding, and no ended wait
+	 * Recheck of a blocked question (main's or a work's) whose native request is still pending (positive live binding, and no ended wait
 	 * recorded: binding live or unknown), settled here
 	 * instead of queuing a command behind the blocked turn. It rebinds the question so it is answerable again; an answer
 	 * already committed is routed to the pending request once more (the caller sends it). Both record the operation (no
-	 * command, no main input) so a replayed submission is deduplicated.
+	 * work command, no main input) so a replayed submission is deduplicated.
 	 */
 	recheckBlockedQuestion(id: string, request: DecisionAnswerRequest, liveBinding: NonNullable<DecisionSubmission["liveBinding"]>): DecisionClaim {
 		return this.db.transaction((): DecisionClaim => {
@@ -1521,7 +1528,7 @@ export class Store {
 				decision.status === "delivered" || decision.status === "submitted") throw new DecisionStoreError("decision_conflict", decision);
 			if (request.mode !== "recheck" || liveBinding.sourceSessionPath !== decision.sourceSessionPath ||
 				liveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== "live" && decision.bindingState !== "unknown") ||
-				!blockedMainQuestion({ ...decision, bindingState: "live" })) {
+				!blockedQuestion({ ...decision, bindingState: "live" })) {
 				throw new DecisionStoreError("invalid_decision_answer", decision);
 			}
 			const resend = decision.submissionId !== null;
@@ -1927,7 +1934,11 @@ export class Store {
 		}).immediate();
 	}
 
-	/** Expiry changes only the binding; it never disposes of pending intent or switches routes. */
+	/**
+	 * Expiry changes only the binding; it never disposes of pending intent or switches routes. A binding seen live again
+	 * returns a question held for review back to pending only when nothing else needs the review: no committed answer
+	 * and an unchanged context.
+	 */
 	setDecisionBinding(id: string, expectedRevision: number, binding: { readonly state: DecisionBinding; readonly reason: string; readonly deadlineAt?: number | null }): Decision {
 		if (!binding.reason) throw new DecisionStoreError("invalid_decision_transition");
 		return this.db.transaction(() => {
@@ -1935,9 +1946,12 @@ export class Store {
 			if (d.status === "delivered" || d.status === "closed") return d;
 			if (d.bindingState === binding.state && d.reason === binding.reason &&
 				(binding.deadlineAt === undefined || binding.deadlineAt === d.deadlineAt)) return d;
-			const next = { ...d, bindingState: binding.state, reason: binding.reason,
+			let next: Decision = { ...d, bindingState: binding.state, reason: binding.reason,
 				deadlineAt: binding.deadlineAt === undefined ? d.deadlineAt : binding.deadlineAt,
 				status: binding.state === "unknown" ? "needs_review" as const : d.status, revision: d.revision + 1, updatedAt: new Date().toISOString() };
+			if (binding.state === "live" && d.status === "needs_review" && d.submissionId === null && this.decisionContextReason(next) === null) {
+				next = { ...next, status: "pending", reason: null };
+			}
 			this.db.query("UPDATE decisions SET binding_state = ?, deadline_at = ?, status = ?, reason = ?, revision = ?, updated_at = ? WHERE id = ?")
 				.run(next.bindingState, next.deadlineAt, next.status, next.reason, next.revision, next.updatedAt, id);
 			return next;
