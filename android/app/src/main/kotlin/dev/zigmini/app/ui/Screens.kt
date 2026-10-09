@@ -850,15 +850,18 @@ private fun MessageList(
     val canUp by remember { derivedStateOf { list.canScrollBackward } }
     val canDown by remember { derivedStateOf { list.canScrollForward } }
     Box(Modifier.fillMaxSize()) {
+    val readKey = items.lastOrNull { it is ChatItem.User }?.key
     LazyColumn(Modifier.fillMaxSize().testTag("messages"), state = list, contentPadding = PaddingValues(vertical = 8.dp)) {
         items(items, key = { it.key }) { item ->
             when (item) {
-                is ChatItem.User -> MessageRow("자노", "자", Zig.ok, clock(item.ts), if (item.voice) "음성" else null, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key) {
+                is ChatItem.User -> MessageRow("자노", "자", Zig.ok, clock(item.ts), if (item.voice) "음성" else null, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key, read = item.key == readKey) {
                     item.references.forEach { ReferenceTag(it, Modifier.testTag("sent-reference-${it.seq}")) }
                     if (item.images.isNotEmpty()) UserImages(item.images, serverUrl)
                     if (item.images.isEmpty() || item.text.isNotBlank()) CopyOnSelect { Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
                 }
-                is ChatItem.Bot -> MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), null, nameColor = Zig.botName, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key) {
+                is ChatItem.Bot -> if (item.precomment) MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), "안내", nameColor = Zig.botName, messageKey = item.key) {
+                    Text(item.text, color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("precomment-${item.key}"))
+                } else MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), null, nameColor = Zig.botName, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key) {
                     CopyOnSelect {
                         AnswerText(item.text, serverUrl, item.streaming) { text, streaming -> AnswerMarkdown(text, streaming) }
                     }
@@ -915,7 +918,7 @@ private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () 
 private fun MessageRow(
     name: String, avatar: String, color: Color, time: String, tag: String?, nameColor: Color = Zig.text,
     reference: MessageReference? = null, referencesEnabled: Boolean = true, onReference: (Long) -> Unit = {},
-    messageKey: String = "", body: @Composable () -> Unit,
+    messageKey: String = "", read: Boolean = false, body: @Composable () -> Unit,
 ) {
     val swipe = if (reference == null) Modifier else Modifier.testTag("reference-message-$messageKey")
         .referenceSwipe(reference.seq, referencesEnabled, onReference)
@@ -927,6 +930,7 @@ private fun MessageRow(
                 Text(name, color = nameColor, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 Text(time, color = Zig.muted, fontSize = 12.sp)
                 tag?.let { OutlineTag(it) }
+                if (read) Text("읽음", color = Zig.muted, fontSize = 11.sp, modifier = Modifier.testTag("read-$messageKey"))
                 if (reference != null) {
                     Spacer(Modifier.weight(1f))
                     PillButton("참조", Zig.neutral, enabled = referencesEnabled,

@@ -82,6 +82,34 @@ function mainDecisionEntry(entries: Entry[], details: unknown): Params {
 	throw new Error("report_command_not_received");
 }
 
+export const PRECOMMENT_MAX = 200;
+const PRECOMMENT_DESCRIPTION = "Show the user one short line in the gateway chat before you start work you cannot answer immediately. " +
+	"Use it only when you cannot answer right away, at most once per turn, and never for routine work notifications or periodic progress (the work card shows progress). " +
+	"Write what you are doing now in one line, not an empty acknowledgement such as 'checking'. Add an expected return time only when you can reasonably estimate it; never guess. " +
+	"The line is shown immediately as its own message and cannot be edited later. Your final answer is still required. Returns the message id, or recorded:false with the error.";
+
+/** Boundary validation shared with the gateway: one non-empty line of at most PRECOMMENT_MAX characters. */
+export function precommentText(value: unknown): string {
+	if (typeof value !== "string") throw new Error("invalid_precomment");
+	const text = value.trim();
+	if (!text || text.length > PRECOMMENT_MAX || /[\r\n]/.test(text)) throw new Error("invalid_precomment");
+	return text;
+}
+
+async function postWork(operation: string, requestKey: string, sourceSessionPath: string, payload: Params, signal: AbortSignal | undefined): Promise<unknown> {
+	const home = process.env.ZGW_HOME ?? join(process.env.HOME ?? ".", ".zigmini-gateway");
+	const token = readFileSync(process.env.ZGW_OMO_TOKEN_FILE ?? join(home, "secrets", "omo-ws-token"), "utf8").trim();
+	const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+	const response = await fetch(new URL("/internal/work", base), {
+		method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+		body: JSON.stringify({ operation, requestKey, sourceSessionPath, payload }),
+		signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
+	});
+	const result: unknown = await response.json();
+	if (!response.ok) throw new Error(`work_http_${response.status}:${JSON.stringify(result)}`);
+	return result;
+}
+
 export default function taskControl(pi: ExtensionApi): void {
 	const role = pi.sessionContext.zgw_role;
 	const workId = pi.sessionContext.zgw_work;
@@ -104,8 +132,28 @@ export default function taskControl(pi: ExtensionApi): void {
 	}
 
 	pi.on("before_agent_start", (event) => ({ systemPrompt: `${event.systemPrompt}\n\n${isMain
-		? "You are the gateway main assistant. Route project implementation and independent long-running work through zgw_work_start with the intended absolute project cwd; do not implement project changes in the main conversation. Keep short answers and orchestration here. These tools acknowledge durable submission, not execution or completion. Use exact work IDs for follow-up. Never replay unknown delivery automatically. Read reports and publish their results with zgw_work_publish; do not repeat published text."
+		? "You are the gateway main assistant. Route project implementation and independent long-running work through zgw_work_start with the intended absolute project cwd; do not implement project changes in the main conversation. Keep short answers and orchestration here. These tools acknowledge durable submission, not execution or completion. Use exact work IDs for follow-up. Never replay unknown delivery automatically. Read reports and publish their results with zgw_work_publish; do not repeat published text. When you cannot answer the user immediately, first call zgw_precomment once with one line saying what you are doing now; skip it when you can answer right away, and never send periodic progress or routine work notices with it."
 		: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}` }), { previewSafe: true });
+
+	if (isMain) {
+		pi.registerTool({
+			name: "zgw_precomment", label: "Precomment", description: PRECOMMENT_DESCRIPTION,
+			parameters: { type: "object", properties: { text: { type: "string", minLength: 1, maxLength: PRECOMMENT_MAX } }, required: ["text"], additionalProperties: false },
+			async execute(toolCallId, params, signal, _update, ctx) {
+				// A precomment is advisory: a recording failure is reported to the model and never blocks the turn.
+				try {
+					const text = precommentText(params.text);
+					const sourceSessionPath = ctx.sessionManager.getSessionFile();
+					if (!sourceSessionPath) throw new Error("work_source_session_missing");
+					const result = await postWork("precomment", JSON.stringify([sourceSessionPath, toolCallId]), sourceSessionPath, { text }, signal);
+					return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
+				} catch (error) {
+					const result = { recorded: false, error: error instanceof Error ? error.message : String(error) };
+					return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
+				}
+			},
+		});
+	}
 
 	for (const operation of isMain ? ["start", "send", "list", "get", "cancel", "publish", "report"] : ["report"]) {
 		const spec = isMain && operation === "report" ? {
@@ -151,16 +199,7 @@ export default function taskControl(pi: ExtensionApi): void {
 						...(isMain ? { owner_conv: conv } : {}),
 					};
 				}
-				const home = process.env.ZGW_HOME ?? join(process.env.HOME ?? ".", ".zigmini-gateway");
-				const token = readFileSync(process.env.ZGW_OMO_TOKEN_FILE ?? join(home, "secrets", "omo-ws-token"), "utf8").trim();
-				const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
-				const response = await fetch(new URL("/internal/work", base), {
-					method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
-					body: JSON.stringify({ operation, requestKey, sourceSessionPath, payload }),
-					signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
-				});
-				const result: unknown = await response.json();
-				if (!response.ok) throw new Error(`work_http_${response.status}:${JSON.stringify(result)}`);
+				const result = await postWork(operation, requestKey, sourceSessionPath, payload, signal);
 				return {
 					content: [{ type: "text", text: JSON.stringify(result) }], details: result,
 					...(operation === "publish" && record(result) && result.terminate === true ? { terminate: true } : {}),

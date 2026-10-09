@@ -52,6 +52,22 @@ class ChatStateTest {
     }
 
     @Test
+    fun aPrecommentIsItsOwnLighterMessageAndNeverTheAnswer() {
+        val s = ChatState().withHistory(listOf(
+            stored(20, "message.user", """{"text":"로그 봐줘"}"""),
+            stored(21, "message.precomment", """{"text":"로그를 읽는 중입니다"}"""),
+            stored(22, "message.final", """{"itemId":"m1","text":"끝"}"""),
+        ))
+        assertEquals(listOf("u20", "p21", "m1"), s.items.map { it.key })
+        val notice = s.items[1] as ChatItem.Bot
+        assertTrue(notice.precomment)
+        assertEquals("로그를 읽는 중입니다", notice.text)
+        assertNull(notice.reference())
+        assertEquals(false, (s.items[2] as ChatItem.Bot).precomment)
+        assertEquals("끝", s.lastAnswer)
+    }
+
+    @Test
     fun streamingDeltasMergeIntoOneAnswerThatTheFinalReplaces() {
         var s = ChatState().apply(env("turn.started", "{}"))
         s = s.apply(env("message.delta", """{"itemId":"m9","delta":"반"}"""))
