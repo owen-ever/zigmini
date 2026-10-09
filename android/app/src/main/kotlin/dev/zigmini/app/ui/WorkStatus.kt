@@ -105,8 +105,9 @@ private val USER_HUE = Color(0xFFE3E8FF)
 private const val PUB_W = 164f
 private const val PUB_H = 52f
 private const val TOP = 84f
-private const val CHIP_W = 132f
-private const val CHIP_H = 96f
+// 116dp cards leave the links about 19dp of open run past the inner orbit ring on a 390dp phone (132dp left about 4dp).
+private const val CHIP_W = 116f
+internal const val CHIP_H = 96f
 private const val ROW_GAP = 116f
 private const val GAP_X = 14f
 internal const val HUB_R = 30f
@@ -160,8 +161,8 @@ internal class Geo(val width: Float, val chipW: Float, val cx: Float, val cy: Fl
     }, empty)
 }
 
-internal fun geometry(width: Float, slots: List<WorkStatusItem?>): Geo {
-    val chipW = min(CHIP_W, (width - 2 * GAP_X - 2 * (HUB_R + 8)) / 2)
+internal fun geometry(width: Float, slots: List<WorkStatusItem?>, maxChipW: Float = CHIP_W): Geo {
+    val chipW = min(maxChipW, (width - 2 * GAP_X - 2 * (HUB_R + 8)) / 2)
     val cx = width / 2
     val cy = TOP + (MAX_ROWS - 1) * ROW_GAP / 2 + CHIP_H / 2
     val empty = mutableListOf<Offset>()
