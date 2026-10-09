@@ -12,6 +12,7 @@ const CATEGORY = {
 	"message.user": "chat",
 	"message.delta": "chat",
 	"message.final": "chat",
+	"message.precomment": "chat",
 	"thinking.delta": "think",
 	"thinking.final": "think",
 	"progress.update": "tool",
@@ -42,6 +43,7 @@ function summary(type, d = {}) {
 	switch (type) {
 		case "message.user":
 		case "message.final":
+		case "message.precomment":
 		case "thinking.final":
 			return clip(d.text);
 		case "message.delta":

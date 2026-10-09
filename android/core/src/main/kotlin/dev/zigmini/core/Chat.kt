@@ -36,7 +36,8 @@ sealed interface ChatItem {
 
     /** [images] are uploaded file names, served at `<server>/api/media/<name>`. */
     data class User(override val key: String, val ts: String, val text: String, val voice: Boolean, val images: List<String> = emptyList(), val sourceSeq: Long? = null, val references: List<MessageReference> = emptyList()) : ChatItem
-    data class Bot(override val key: String, val ts: String, val text: String, val streaming: Boolean, val sourceSeq: Long? = null) : ChatItem
+    /** [precomment] marks main's one-line notice before longer work; it is shown lighter and is never the answer. */
+    data class Bot(override val key: String, val ts: String, val text: String, val streaming: Boolean, val sourceSeq: Long? = null, val precomment: Boolean = false) : ChatItem
     data class System(override val key: String, val text: String, val error: Boolean) : ChatItem
     data class Action(override val key: String, val ts: String, val request: ActionRequest, val resolved: String?) : ChatItem
 }
@@ -92,6 +93,7 @@ data class ChatState(
                 else replace(existing) { (it as ChatItem.Bot).copy(text = text, streaming = false, sourceSeq = e.seq) }
                 next.copy(lastAnswer = text)
             }
+            "message.precomment" -> add(ChatItem.Bot(key("p"), e.ts, d.str("text").orEmpty(), streaming = false, precomment = true))
             "action.request" -> {
                 val request = runCatching { GatewayJson.decodeFromJsonElement(ActionRequest.serializer(), d) }.getOrNull() ?: return this
                 if (items.any { it is ChatItem.Action && it.key == request.actionId }) this
