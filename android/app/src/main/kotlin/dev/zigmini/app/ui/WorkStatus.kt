@@ -415,7 +415,7 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
 
 @Composable
 private fun Links(geo: Geo, motion: HubMotion) {
-    // Drawn under the particle hub, so a link that passes the hub never covers Zig.
+    // Links and their satellite ends are drawn under the particle hub, so neither ever covers Zig.
     Canvas(Modifier.size(geo.width.dp, DRAWING_H.dp)) {
         fun p(x: Float, y: Float) = Offset(x.dp.toPx(), y.dp.toPx())
         val line = 1.dp.toPx()
@@ -434,6 +434,7 @@ private fun Links(geo: Geo, motion: HubMotion) {
             val alpha = if (state == WorkItemState.Running) 0.9f else if (finished(state)) 0.25f else 0.45f
             val dash = if (state == WorkItemState.Running) PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())) else null
             drawPath(path, node.hue.copy(alpha = alpha), style = Stroke(width = line, pathEffect = dash))
+            drawCircle(node.hue, 3.dp.toPx(), p(node.sx, node.sy))
         }
     }
 }
@@ -460,7 +461,6 @@ private fun Diagram(staticGeo: Geo, motion: HubMotion, mainRunning: Boolean, pac
         val shots = shotNodes(geo)
         val orbit = orbitRadius(HUB_R)
         val hub = p(geo.cx, geo.cy)
-        for (node in geo.nodes) drawCircle(node.hue, 3.dp.toPx(), p(node.sx, node.sy))
         for (shot in shots) {
             val phase = shot.phase((cycle * 5f) % 1f)
             val node = shot.node
