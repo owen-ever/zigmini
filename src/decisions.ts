@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import type { OmoEvent } from "./omo/client.ts";
 import type { ActionAnswerData, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
-import { DecisionStoreError, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
+import { blockedMainQuestion, DecisionStoreError, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
 
 export interface DecisionOwner {
 	readonly conv: string;
@@ -182,16 +182,21 @@ export class DecisionService {
 		const request = parseDecisionAnswer(input);
 		this.refresh();
 		const before = this.required(id);
+		const binding = this.ports.liveBinding(before);
+		// Main's turn is blocked on this pending request: a recheck queued to main would wait behind it forever.
+		const local = request.mode === "recheck" && binding !== undefined && (before.bindingState === "live" || before.bindingState === "unknown") &&
+			blockedMainQuestion({ ...before, bindingState: "live" });
 		let claim;
 		try {
-			claim = this.store.claimDecision(id, request, this.ports.liveBinding(before));
+			claim = local ? this.store.recheckBlockedQuestion(id, request, binding) : this.store.claimDecision(id, request, binding);
 		} finally {
 			this.refresh();
 		}
 		if (!claim.fresh) return this.info(this.required(id));
 		const decision = claim.decision;
 		const operation = claim.operation;
-		if ((request.mode === "answer" || request.mode === "resume") && decision.answerRoute === "live_response") {
+		if ((request.mode === "answer" || request.mode === "resume" || (local && decision.status === "submitted")) &&
+			decision.answerRoute === "live_response") {
 			try {
 				if (!this.ports.sendLive(decision)) this.review(id, "receipt_unknown");
 			} catch (error) {

@@ -326,6 +326,15 @@ export interface DecisionClaim {
 }
 
 /**
+ * Main's required question (no idle deadline) that main's turn is blocked on. Input queued behind that turn cannot reach
+ * main before the answer, so it does not change the question's context, and a recheck must not be queued there either.
+ */
+export function blockedMainQuestion(decision: Pick<Decision, "workId" | "method" | "permission" | "bindingState" | "deadlineAt">): boolean {
+	return decision.workId === null && decision.method === "question" && !decision.permission &&
+		decision.bindingState === "live" && decision.deadlineAt === null;
+}
+
+/**
  * The user deleted an item from the confirmation inbox. `hide`: it was already answered or its work has ended, so only
  * the inbox stops listing it. `cancel`: the asker still waits, so it is told the question was cancelled without an answer.
  */
@@ -1375,6 +1384,7 @@ export class Store {
 		}
 		const current = this.getConversation(decision.ownerConv)?.threadId;
 		if (!decision.sourceSessionPath || decision.sourceSessionPath !== current) return "owner_unknown";
+		if (blockedMainQuestion(decision)) return null;
 		const sourceEventSeq = object(decision.payload) ? decision.payload.sourceEventSeq : undefined;
 		if (typeof sourceEventSeq === "number" && this.eventsAfter(decision.ownerConv, sourceEventSeq).some((event) =>
 			event.type === "message.user" && (!object(event.data) || !Object.hasOwn(event.data, "decision_operation")))) {
@@ -1487,6 +1497,42 @@ export class Store {
 		}).immediate();
 		if (result instanceof DecisionStoreError) throw result;
 		return result;
+	}
+
+	/**
+	 * Recheck of a blocked main question whose native request is still pending (positive live binding, and no ended wait
+	 * recorded: binding live or unknown), settled here
+	 * instead of queuing a command behind the blocked turn. It rebinds the question so it is answerable again; an answer
+	 * already committed is routed to the pending request once more (the caller sends it). Both record the operation (no
+	 * command, no main input) so a replayed submission is deduplicated.
+	 */
+	recheckBlockedQuestion(id: string, request: DecisionAnswerRequest, liveBinding: NonNullable<DecisionSubmission["liveBinding"]>): DecisionClaim {
+		return this.db.transaction((): DecisionClaim => {
+			const decision = this.getDecision(id);
+			if (!decision) throw new DecisionStoreError("decision_not_found");
+			const previous = this.decisionOperation(request.submissionId);
+			if (previous) {
+				if (previous.data.decisionId !== id || !isDeepStrictEqual(previous.data.request, request)) {
+					throw new DecisionStoreError("submission_conflict", decision);
+				}
+				return { decision, operation: previous, fresh: false };
+			}
+			if (decision.revision !== request.expectedRevision || decision.status === "closed" ||
+				decision.status === "delivered" || decision.status === "submitted") throw new DecisionStoreError("decision_conflict", decision);
+			if (request.mode !== "recheck" || liveBinding.sourceSessionPath !== decision.sourceSessionPath ||
+				liveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== "live" && decision.bindingState !== "unknown") ||
+				!blockedMainQuestion({ ...decision, bindingState: "live" })) {
+				throw new DecisionStoreError("invalid_decision_answer", decision);
+			}
+			const resend = decision.submissionId !== null;
+			this.db.query(`UPDATE decisions SET binding_state = 'live', status = ?, reason = ?, answer_route = ?, revision = revision + 1,
+				updated_at = ? WHERE id = ?`).run(resend ? "submitted" : "pending", resend ? "recheck_resend" : null,
+				resend ? "live_response" : decision.answerRoute, new Date().toISOString(), id);
+			const operation = this.appendEvent(decision.ownerConv, "decision.operation", {
+				decisionId: id, request, targetScope: decision.scope, commandId: null, mainInputSeq: null,
+			} satisfies DecisionOperation) as DecisionOperationEvent;
+			return { decision: this.getDecision(id)!, operation, fresh: true };
+		}).immediate();
 	}
 
 	/**
