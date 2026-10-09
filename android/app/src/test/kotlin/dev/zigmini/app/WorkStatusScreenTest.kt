@@ -251,7 +251,7 @@ class WorkStatusScreenTest {
      * past the text's own width. [TextLayoutResult.didOverflowWidth] is not used: with phrase line breaking it reports true
      * for a one-line title that ends well inside its box.
      */
-    private fun overflows(title: String) = titleLayouts(title).any { layout ->
+    private fun overflows(title: String) = titleLayouts(title).also { assertTrue("the card title '$title' is shown", it.isNotEmpty()) }.any { layout ->
         layout.didOverflowHeight || (0 until layout.lineCount).any { line -> layout.isLineEllipsized(line) || layout.getLineRight(line) > layout.size.width + 1f }
     }
 
