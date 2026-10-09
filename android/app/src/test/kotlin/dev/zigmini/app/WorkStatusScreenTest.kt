@@ -251,7 +251,13 @@ class WorkStatusScreenTest {
      * past the text's own width. [TextLayoutResult.didOverflowWidth] is not used: with phrase line breaking it reports true
      * for a one-line title that ends well inside its box.
      */
-    private fun overflows(title: String) = titleLayouts(title).also { assertTrue("the card title '$title' is shown", it.isNotEmpty()) }.any { layout ->
+    private fun overflows(title: String) = titleLayouts(title).also { layouts ->
+        if (layouts.isEmpty()) {
+            val shown = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()
+                .map { node -> node.config[SemanticsProperties.Text].joinToString("") { it.text } }
+            throw AssertionError("the card title '$title' is shown; shown texts: $shown")
+        }
+    }.any { layout ->
         layout.didOverflowHeight || (0 until layout.lineCount).any { line -> layout.isLineEllipsized(line) || layout.getLineRight(line) > layout.size.width + 1f }
     }
 
@@ -272,15 +278,22 @@ class WorkStatusScreenTest {
             }
         }
         repeat(6) { k ->
-            if (k > 0) rule.runOnIdle { scene.value = assembleScene(random, k) }
+            if (k > 0) {
+                rule.runOnIdle { scene.value = assembleScene(random, k) }
+                rule.mainClock.advanceTimeByFrame()
+                rule.waitForIdle()
+            }
             rule.mainClock.advanceTimeBy(500)
             val s = scene.value
             val at = "seed=$seed #$k $s"
             val drawing = rule.onNodeWithTag("work-status-diagram").fetchSemanticsNode().boundsInRoot
             val geo = geometry(drawing.width / s.density, s.slots)
             val hub = Offset(drawing.left + geo.cx * s.density, drawing.top + geo.cy * s.density)
-            val cards = (rule.onAllNodesWithTag("work-status-item").fetchSemanticsNodes() + rule.onAllNodesWithTag("work-status-empty").fetchSemanticsNodes()).map { it.boundsInRoot }
-            assertEquals(at, 6, cards.size)
+            val works = rule.onAllNodesWithTag("work-status-item").fetchSemanticsNodes()
+            val empties = rule.onAllNodesWithTag("work-status-empty").fetchSemanticsNodes()
+            assertEquals("$at: this scene's works are drawn", s.slots.count { it != null }, works.size)
+            assertEquals("$at: this scene's free slots are drawn", s.slots.count { it == null }, empties.size)
+            val cards = (works + empties).map { it.boundsInRoot }
             for ((i, card) in cards.withIndex()) {
                 assertTrue("$at card $card inside drawing $drawing", card.left >= drawing.left - 1f && card.right <= drawing.right + 1f && card.top >= drawing.top - 1f && card.bottom <= drawing.bottom + 1f)
                 for (other in cards.drop(i + 1)) assertTrue("$at cards $card and $other do not overlap", !card.overlaps(other))
