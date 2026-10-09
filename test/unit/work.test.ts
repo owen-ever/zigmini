@@ -1491,6 +1491,64 @@ test("the host publish tool propagates the router's report-only termination deci
 	}
 });
 
+test("the main precomment tool records one immediate message per call and returns failures as results", async () => {
+	const h = setup(30_000, true);
+	await h.mainReady;
+	type Api = Parameters<typeof taskControl>[0];
+	type Tool = Parameters<Api["registerTool"]>[0];
+	const tools = new Map<string, Tool>();
+	taskControl({
+		sessionKind: "interactive", sessionContext: { zgw_role: "main", zgw_conv: "main" },
+		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		on() {}, registerTool(tool) { tools.set(tool.name, tool); },
+		appendEntry() { throw new Error("precomment_must_not_append_entries"); },
+	});
+	const tool = tools.get("zgw_precomment");
+	if (!tool) throw new Error("missing_precomment_tool");
+	const workerTools = new Map<string, Tool>();
+	taskControl({
+		sessionKind: "worker", sessionContext: { zgw_role: "work", zgw_work: "w" },
+		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		on() {}, registerTool(t) { workerTools.set(t.name, t); }, appendEntry() {},
+	});
+	expect(workerTools.has("zgw_precomment")).toBe(false);
+	let up = true;
+	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (req) => up ? h.router.handleHttp(req, true, token) : Response.json({ error: "down" }, { status: 503 }) });
+	const tokenPath = join(h.dir, "test-token");
+	writeFileSync(tokenPath, token);
+	const oldUrl = process.env.ZGW_WORK_URL;
+	const oldToken = process.env.ZGW_OMO_TOKEN_FILE;
+	process.env.ZGW_WORK_URL = `http://127.0.0.1:${server.port}`;
+	process.env.ZGW_OMO_TOKEN_FILE = tokenPath;
+	try {
+		const context = { sessionManager: { getSessionFile: () => main, getEntries: () => [] } };
+		const run = async (call: string, text: unknown) =>
+			(await tool.execute(call, { text }, undefined, undefined, context) as { details: Record<string, unknown> }).details;
+		const first = await run("pre-1", "  로그를 읽는 중입니다  ");
+		const second = await run("pre-2", "빌드 결과를 확인하는 중입니다");
+		const stored = h.store.recentEvents("main").filter((event) => event.type === "message.precomment");
+		expect(stored.map((event) => event.data)).toEqual([{ text: "로그를 읽는 중입니다" }, { text: "빌드 결과를 확인하는 중입니다" }]);
+		expect([first, second]).toEqual(stored.map((event) => ({ recorded: true, message_id: event.seq })));
+		for (const bad of ["", "   ", "두\n줄", "x".repeat(201), 7]) {
+			expect(await run("bad", bad)).toEqual({ recorded: false, error: "invalid_precomment" });
+		}
+		up = false;
+		expect(await run("down", "연결이 끊긴 상태")).toMatchObject({ recorded: false, error: expect.stringContaining("work_http_503") });
+		up = true;
+		// The gateway checks the same boundary when a caller skips the bridge.
+		const direct = await fetch(`http://127.0.0.1:${server.port}/internal/work`, {
+			method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+			body: JSON.stringify({ operation: "precomment", requestKey: JSON.stringify([main, "direct"]), sourceSessionPath: main, payload: { text: "a\nb" } }),
+		});
+		expect(direct.status).toBe(400);
+		expect(h.store.recentEvents("main").filter((event) => event.type === "message.precomment")).toHaveLength(2);
+	} finally {
+		server.stop(true);
+		if (oldUrl === undefined) delete process.env.ZGW_WORK_URL; else process.env.ZGW_WORK_URL = oldUrl;
+		if (oldToken === undefined) delete process.env.ZGW_OMO_TOKEN_FILE; else process.env.ZGW_OMO_TOKEN_FILE = oldToken;
+	}
+});
+
 test("the main report tool accepts JSON-string details for a received recheck and still requires that exact command", async () => {
 	type Api = Parameters<typeof taskControl>[0];
 	type Tool = Parameters<Api["registerTool"]>[0];

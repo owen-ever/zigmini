@@ -147,7 +147,7 @@ Bun.serve({
 		}
 		const prefixes = [
 			"ZGW_TEST_WORK_START ", "ZGW_WORK_COMMAND ", "ZGW_TEST_MAIN_PING ",
-			"ZGW_DECISION_COMMAND ", "ZGW_TEST_INBOX_QUESTION ", "ZGW_TEST_INBOX_WRITE_HOLD ",
+			"ZGW_DECISION_COMMAND ", "ZGW_TEST_INBOX_QUESTION ", "ZGW_TEST_INBOX_WRITE_HOLD ", "ZGW_TEST_PRECOMMENT ",
 		];
 		let markerIndex = -1;
 		let newestText = "";
@@ -238,6 +238,14 @@ Bun.serve({
 				id: `call_publish_${spec.notification_id}`, name: "zgw_work_publish",
 				args: { update_ids: spec.update_ids, text: `ZGW_PUBLISHED_${spec.notification_id}` },
 			}]);
+		} else if (newestText.startsWith("ZGW_TEST_PRECOMMENT ")) {
+			// The step that calls the tool carries no visible text: the line reaches the gateway only as the tool argument,
+			// as when a provider folds interim prose into summarized thinking.
+			const line = newestText.slice("ZGW_TEST_PRECOMMENT ".length);
+			const result = messages.slice(markerIndex + 1).find((message) => message.role === "tool");
+			routedStream = result
+				? chunk({ role: "assistant", content: `ZGW_PRECOMMENT_FINAL ${messageText(result)}` }, null) + chunk({}, "stop")
+				: toolStream([{ id: "call_precomment", name: "zgw_precomment", args: { text: line } }]);
 		} else if (newestText.startsWith("ZGW_TEST_MAIN_PING ")) {
 			routedStream = chunk({ role: "assistant", content: newestText.slice("ZGW_TEST_MAIN_PING ".length) }, null) + chunk({}, "stop");
 		} else if (newestText.startsWith("ZGW_TEST_WORK_START ") && !hasCurrentToolResult) {
