@@ -24,7 +24,7 @@ export interface WorkSessionOwner {
 }
 type Binding = { sessionId: string; generation: number; questions: Set<string>; owner: WorkSessionOwner };
 export interface WorkRequest {
-	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish";
+	operation: "start" | "send" | "list" | "get" | "cancel" | "report" | "publish" | "precomment";
 	requestKey: string;
 	sourceSessionPath: string;
 	payload: RecordValue;
@@ -132,7 +132,7 @@ export class WorkRouter {
 		try {
 			const body: unknown = await req.json().catch(() => null);
 			if (!record(body) || !record(body.payload) || !text(body.requestKey) || !text(body.sourceSessionPath) || !isAbsolute(body.sourceSessionPath) ||
-				!["start", "send", "list", "get", "cancel", "report", "publish"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
+				!["start", "send", "list", "get", "cancel", "report", "publish", "precomment"].includes(String(body.operation))) throw new RoutingError("invalid_work_request", 400);
 			// The extension, not the model, supplies this unambiguous session/tool-call key.
 			let key: unknown;
 			try { key = JSON.parse(body.requestKey); } catch { throw new RoutingError("invalid_request_key", 400); }
@@ -240,6 +240,14 @@ export class WorkRouter {
 				requestKey: request.requestKey, sourceSessionPath: request.sourceSessionPath, payload: { instructions: required(p.instructions) } });
 			if (result.command.delivery === "pending") this.schedule(result.work.id);
 			return result;
+		}
+		if (request.operation === "precomment") {
+			// Same boundary as the bridge tool: one non-empty line of at most 200 characters.
+			const body = typeof p.text === "string" ? p.text.trim() : "";
+			if (!body || body.length > 200 || /[\r\n]/.test(body)) throw new RoutingError("invalid_precomment", 400);
+			const event = this.store.appendEvent(owner.conv, "message.precomment", { text: body });
+			this.options.onPublished(event);
+			return { recorded: true, message_id: event.seq };
 		}
 		if (request.operation === "list") {
 			const works = this.store.listWorks(owner.conv);
