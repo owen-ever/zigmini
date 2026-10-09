@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -49,6 +50,15 @@ private const val RING_POINTS = 420
 private const val DUST_POINTS = 110
 private const val LUM_BUCKETS = 4
 private const val TWINKLE_GROUPS = 3
+/** The inner ring's radius as a share of the figure size; the work links' satellite ends ride this ring. */
+private const val INNER_ORBIT = 0.47f
+
+/** The inner ring's radius in dp for a hub of radius [hubR]: just outside the figure's body. */
+internal fun orbitRadius(hubR: Float) = hubR * FIGURE * INNER_ORBIT
+
+/** A satellite on the inner ring at [angle] (radians, the ring turns forward by [HubMotion.spin]) around [cx],[cy]. */
+internal fun orbitPoint(cx: Float, cy: Float, hubR: Float, angle: Float) =
+    Offset(cx + cos(angle) * orbitRadius(hubR), cy + sin(angle) * orbitRadius(hubR))
 
 /** What reached Zig: a work's report, the user's message or a change of main itself (web ws-receive / ws-hear / ws-pulse). */
 internal enum class HubBurst(val color: Color, val gain: Float) {
@@ -127,7 +137,7 @@ internal class HubMotion {
  * [working] is main's running state; every change of [burstKey] flares the formation in [burst]'s colour.
  */
 @Composable
-internal fun ParticleHub(widthDp: Float, heightDp: Float, cx: Float, cy: Float, hubR: Float, working: Boolean, burstKey: Int, burst: HubBurst, modifier: Modifier = Modifier) {
+internal fun ParticleHub(widthDp: Float, heightDp: Float, cx: Float, cy: Float, hubR: Float, working: Boolean, burstKey: Int, burst: HubBurst, motion: HubMotion, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val cloud = remember {
         val options = BitmapFactory.Options().apply { inScaled = false }
@@ -138,7 +148,6 @@ internal fun ParticleHub(widthDp: Float, heightDp: Float, cx: Float, cy: Float, 
     }
     val rings = remember { val r = Random(11); FloatArray(RING_POINTS * 4) { r.nextFloat() } }
     val dust = remember { val r = Random(13); FloatArray(DUST_POINTS * 4) { r.nextFloat() } }
-    val motion = remember { HubMotion() }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val lifeState by lifecycle.currentStateAsState()
     val shown = lifeState.isAtLeast(Lifecycle.State.STARTED)
@@ -237,8 +246,8 @@ private fun DrawScope.drawHub(m: HubMotion, cloud: IconCloud, rings: FloatArray,
             val outer = rings[s] >= 0.55f
             val a = rings[s + 1] * tau + m.spin * (if (outer) -0.62f else 1f)
             val grow = size * (1f + (rings[s + 2] - 0.5f) * 0.05f + m.burst * 0.06f)
-            var qx = cos(a) * (if (outer) 0.6f else 0.47f) * grow
-            var qy = sin(a) * (if (outer) 0.2f else 0.47f) * grow
+            var qx = cos(a) * (if (outer) 0.6f else INNER_ORBIT) * grow
+            var qy = sin(a) * (if (outer) 0.2f else INNER_ORBIT) * grow
             if (outer) {
                 val rx = cos(tilt) * qx - sin(tilt) * qy
                 qy = sin(tilt) * qx + cos(tilt) * qy
