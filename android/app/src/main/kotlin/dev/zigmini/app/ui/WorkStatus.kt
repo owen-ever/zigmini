@@ -109,7 +109,7 @@ private const val CHIP_W = 132f
 private const val CHIP_H = 96f
 private const val ROW_GAP = 116f
 private const val GAP_X = 14f
-private const val HUB_R = 30f
+internal const val HUB_R = 30f
 private const val MAX_DRAWING_W = 420f
 private val MAX_ROWS = (MAX_NODES + 1) / 2
 private val DRAWING_H = TOP + (MAX_ROWS - 1) * ROW_GAP + CHIP_H + 8f
@@ -138,7 +138,8 @@ private fun stateLabel(item: WorkStatusItem) =
 
 private fun keyOf(item: WorkStatusItem) = "${item.kind}:${item.id}"
 
-internal class NodeGeo(val item: WorkStatusItem, val x: Float, val y: Float, val sx: Float, val sy: Float, val ex: Float, val ey: Float, val hue: Color) {
+/** [angle] is the direction from the hub to the chip; the link starts at the inner-ring satellite at that angle. */
+internal class NodeGeo(val item: WorkStatusItem, val x: Float, val y: Float, val sx: Float, val sy: Float, val ex: Float, val ey: Float, val hue: Color, val angle: Float) {
     val key = keyOf(item)
 
     /** The point [t] of the way along this node's link (a cubic from the hub port to the chip's inner edge). */
@@ -151,7 +152,13 @@ internal class NodeGeo(val item: WorkStatusItem, val x: Float, val y: Float, val
     }
 }
 
-internal class Geo(val width: Float, val chipW: Float, val cx: Float, val cy: Float, val nodes: List<NodeGeo>, val empty: List<Offset>)
+internal class Geo(val width: Float, val chipW: Float, val cx: Float, val cy: Float, val nodes: List<NodeGeo>, val empty: List<Offset>) {
+    /** The links once the inner ring has turned by [spin]: a running work's satellite turns with it, the others stay facing their chip. */
+    fun orbiting(spin: Float): Geo = Geo(width, chipW, cx, cy, nodes.map { n ->
+        if (n.item.state != WorkItemState.Running) n
+        else orbitPoint(cx, cy, HUB_R, n.angle + spin).let { s -> NodeGeo(n.item, n.x, n.y, s.x, s.y, n.ex, n.ey, n.hue, n.angle) }
+    }, empty)
+}
 
 internal fun geometry(width: Float, slots: List<WorkStatusItem?>): Geo {
     val chipW = min(CHIP_W, (width - 2 * GAP_X - 2 * (HUB_R + 8)) / 2)
@@ -170,7 +177,8 @@ internal fun geometry(width: Float, slots: List<WorkStatusItem?>): Geo {
         val ex = if (left) x + chipW else x
         val ey = y + CHIP_H / 2
         val angle = atan2(ey - cy, ex - cx)
-        NodeGeo(item, x, y, cx + HUB_R * cos(angle), cy + HUB_R * sin(angle), ex, ey, hueOf(item.id))
+        val port = orbitPoint(cx, cy, HUB_R, angle)
+        NodeGeo(item, x, y, port.x, port.y, ex, ey, hueOf(item.id), angle)
     }
     return Geo(width, chipW, cx, cy, nodes, empty)
 }
@@ -275,6 +283,7 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
     var previousUserSignal by remember { mutableLongStateOf(userMessageSignal) }
     var burstKey by remember { mutableIntStateOf(0) }
     var burstKind by remember { mutableStateOf(HubBurst.Pulse) }
+    val motion = remember { HubMotion() }
     fun flare(kind: HubBurst) {
         burstKind = kind
         burstKey++
@@ -359,8 +368,9 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
                 Modifier.align(Alignment.TopCenter).size(width.dp, DRAWING_H.dp).clip(RoundedCornerShape(8.dp)).background(Zig.deep)
                     .alpha(if (status == null) 0.45f else 1f).testTag("work-status-diagram"),
             ) {
-                ParticleHub(width, DRAWING_H, geo.cx, geo.cy, HUB_R, main?.state == WorkItemState.Running, burstKey, burstKind, Modifier.size(width.dp, DRAWING_H.dp))
-                Diagram(geo, main?.state == WorkItemState.Running, packets, reports.values.toList(), userSignals.values.toList())
+                Links(geo, motion)
+                ParticleHub(width, DRAWING_H, geo.cx, geo.cy, HUB_R, main?.state == WorkItemState.Running, burstKey, burstKind, motion, Modifier.size(width.dp, DRAWING_H.dp))
+                Diagram(geo, motion, main?.state == WorkItemState.Running, packets, reports.values.toList(), userSignals.values.toList())
                 Publisher(Modifier.offset(((width - PUB_W) / 2).dp, 0.dp), userName)
                 for (point in geo.empty) {
                     Box(
@@ -404,26 +414,13 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
 }
 
 @Composable
-private fun Diagram(geo: Geo, mainRunning: Boolean, packets: Map<String, Float>, reports: List<ReportSignal>, userSignals: List<Float>) {
-    val shots = shotNodes(geo)
-    val cycle = if (mainRunning || shots.isNotEmpty()) {
-        val turn by rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(12_000, easing = LinearEasing)))
-        turn
-    } else {
-        0f
-    }
-    val reportTag = when {
-        reports.any { it.elapsed < 1000f } -> "work-status-incoming"
-        reports.any { it.elapsed < 1600f } -> "work-status-report-flash"
-        userSignals.any { it < 800f } -> "work-status-user-signal"
-        userSignals.isNotEmpty() -> "work-status-user-signal-flash"
-        else -> "work-status-links"
-    }
-    Canvas(Modifier.size(geo.width.dp, DRAWING_H.dp).testTag(reportTag)) {
+private fun Links(geo: Geo, motion: HubMotion) {
+    // Links and their satellite ends are drawn under the particle hub, so neither ever covers Zig.
+    Canvas(Modifier.size(geo.width.dp, DRAWING_H.dp)) {
         fun p(x: Float, y: Float) = Offset(x.dp.toPx(), y.dp.toPx())
         val line = 1.dp.toPx()
-        drawLine(Zig.text.copy(alpha = 0.35f), p(geo.cx, PUB_H), p(geo.cx, geo.cy - HUB_R - 6), line)
-        for (node in geo.nodes) {
+        drawLine(Zig.text.copy(alpha = 0.35f), p(geo.cx, PUB_H), p(geo.cx, geo.cy - orbitRadius(HUB_R)), line)
+        for (node in geo.orbiting(motion.spin).nodes) {
             val path = Path().apply {
                 val mx = (node.sx + node.ex) / 2
                 val s = p(node.sx, node.sy)
@@ -437,9 +434,33 @@ private fun Diagram(geo: Geo, mainRunning: Boolean, packets: Map<String, Float>,
             val alpha = if (state == WorkItemState.Running) 0.9f else if (finished(state)) 0.25f else 0.45f
             val dash = if (state == WorkItemState.Running) PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())) else null
             drawPath(path, node.hue.copy(alpha = alpha), style = Stroke(width = line, pathEffect = dash))
+            drawCircle(node.hue, 3.dp.toPx(), p(node.sx, node.sy))
         }
+    }
+}
+
+@Composable
+private fun Diagram(staticGeo: Geo, motion: HubMotion, mainRunning: Boolean, packets: Map<String, Float>, reports: List<ReportSignal>, userSignals: List<Float>) {
+    val cycle = if (mainRunning || shotNodes(staticGeo).isNotEmpty()) {
+        val turn by rememberInfiniteTransition().animateFloat(0f, 1f, infiniteRepeatable(tween(12_000, easing = LinearEasing)))
+        turn
+    } else {
+        0f
+    }
+    val reportTag = when {
+        reports.any { it.elapsed < 1000f } -> "work-status-incoming"
+        reports.any { it.elapsed < 1600f } -> "work-status-report-flash"
+        userSignals.any { it < 800f } -> "work-status-user-signal"
+        userSignals.isNotEmpty() -> "work-status-user-signal-flash"
+        else -> "work-status-links"
+    }
+    Canvas(Modifier.size(staticGeo.width.dp, DRAWING_H.dp).testTag(reportTag)) {
+        fun p(x: Float, y: Float) = Offset(x.dp.toPx(), y.dp.toPx())
+        val line = 1.dp.toPx()
+        val geo = staticGeo.orbiting(motion.spin)
+        val shots = shotNodes(geo)
+        val orbit = orbitRadius(HUB_R)
         val hub = p(geo.cx, geo.cy)
-        for (node in geo.nodes) drawCircle(node.hue, 3.dp.toPx(), p(node.sx, node.sy))
         for (shot in shots) {
             val phase = shot.phase((cycle * 5f) % 1f)
             val node = shot.node
@@ -469,8 +490,8 @@ private fun Diagram(geo: Geo, mainRunning: Boolean, packets: Map<String, Float>,
                 elapsed < 1000f -> {
                     val t = elapsed / 1000f
                     val along = { tk: Float ->
-                        signal.node?.at(1f - tk)?.let { p(it.x, it.y) }
-                            ?: p(geo.cx, DRAWING_H - 4f + tk * (geo.cy + HUB_R - DRAWING_H + 4f))
+                        signal.node?.let { n -> geo.nodes.firstOrNull { it.key == n.key } ?: n }?.at(1f - tk)?.let { p(it.x, it.y) }
+                            ?: p(geo.cx, DRAWING_H - 4f + tk * (geo.cy + orbit - DRAWING_H + 4f))
                     }
                     cometTail(t, 1000f, REPORT_HUE, 3.4f, along)
                     along(t)
@@ -492,8 +513,8 @@ private fun Diagram(geo: Geo, mainRunning: Boolean, packets: Map<String, Float>,
         for (elapsed in userSignals) {
             if (elapsed < 800f) {
                 val t = elapsed / 800f
-                cometTail(t, 800f, USER_HUE, 3f) { tk -> p(geo.cx, PUB_H + tk * (geo.cy - HUB_R - 6f - PUB_H)) }
-                val point = p(geo.cx, PUB_H + t * (geo.cy - HUB_R - 6f - PUB_H))
+                cometTail(t, 800f, USER_HUE, 3f) { tk -> p(geo.cx, PUB_H + tk * (geo.cy - orbit - PUB_H)) }
+                val point = p(geo.cx, PUB_H + t * (geo.cy - orbit - PUB_H))
                 val path = Path().apply {
                     moveTo(point.x - 4.dp.toPx(), point.y - 3.dp.toPx())
                     lineTo(point.x, point.y + 3.dp.toPx())
