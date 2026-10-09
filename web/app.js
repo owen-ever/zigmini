@@ -402,6 +402,18 @@ function messageRow({ who, bot, ts, tag }) {
 	return body;
 }
 
+// The gateway stored this user message (it echoes only accepted input), so the newest one shows "읽음" at once,
+// without waiting for the model. One marker moves forward; older history pages never take it back.
+const readReceipt = { el: null, seq: -1 };
+function markRead(body, seq) {
+	// A cleared transcript (conversation switch, reload) detaches the marker; start over for the new list.
+	if (readReceipt.el && !readReceipt.el.isConnected) readReceipt.seq = -1;
+	if (typeof seq !== "number" || seq <= readReceipt.seq) return;
+	readReceipt.el ??= Object.assign(document.createElement("span"), { className: "msg-read", textContent: "읽음" });
+	readReceipt.seq = seq;
+	body.querySelector(".msg-head")?.append(readReceipt.el);
+}
+
 function systemLine(text, error = false) {
 	const div = document.createElement("div");
 	div.className = `system${error ? " error" : ""}`;
@@ -813,6 +825,14 @@ function renderEvent(e, fromHistory = false) {
 			if (source) markReferenceable(body.parentElement, source);
 			setLastSent(nextLastSent(lastSent.rec, e));
 			rememberSent(e);
+			markRead(body, e.seq);
+			break;
+		}
+		case "message.precomment": {
+			// Main's one-line notice before longer work: its own lighter, smaller message, never merged into the answer.
+			const body = messageRow({ who: "zigmini", bot: true, ts: e.ts, tag: "안내" });
+			body.parentElement.classList.add("precomment");
+			textBlock(body, e.data.text ?? "");
 			break;
 		}
 		case "message.delta": {
