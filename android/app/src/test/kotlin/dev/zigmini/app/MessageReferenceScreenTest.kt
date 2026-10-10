@@ -178,6 +178,50 @@ class MessageReferenceScreenTest {
         rule.onNodeWithTag("input").assertTextContains("typed draft")
     }
 
+    /**
+     * Drags one finger left by [leftDp] and down by [downDp] plus [downSlops] touch slops over message [key] in 10 moves (160ms,
+     * inside the long-press time). The slop comes from the test device's view configuration.
+     */
+    private fun dragOverMessage(leftDp: Float, downDp: Float = 0f, downSlops: Float = 0f, key: String = "u1", items: List<ChatItem> = listOf(
+        ChatItem.User("u1", "", "source message", false, sourceSeq = 1))): AppModel {
+        val model = model(state(items = items))
+        showModel(model)
+        rule.onNodeWithTag("reference-message-$key").performTouchInput {
+            val start = Offset(width * 0.9f, height * 0.5f)
+            val end = start + Offset(-leftDp.dp.toPx(), downDp.dp.toPx() + downSlops * viewConfiguration.touchSlop)
+            down(start)
+            for (step in 1..10) moveTo(start + (end - start) * (step / 10f))
+            up()
+        }
+        rule.waitForIdle()
+        return model
+    }
+
+    @Test
+    fun leftSwipeJustShortOfTheNewThresholdDoesNotAdd() {
+        val model = dragOverMessage(leftDp = 39f)
+        rule.runOnIdle { assertTrue(model.ui.value.references.isEmpty()) }
+    }
+
+    @Test
+    fun leftSwipeJustPastTheNewThresholdAddsBelowThePrevious48Dp() {
+        val model = dragOverMessage(leftDp = 43f)
+        rule.runOnIdle { assertEquals(listOf(1L), model.ui.value.references.map { it.seq }) }
+    }
+
+    @Test
+    fun diagonalSwipePastTheTouchSlopDoesNotAdd() {
+        val model = dragOverMessage(leftDp = 80f, downSlops = 1.5f)
+        rule.runOnIdle { assertTrue(model.ui.value.references.isEmpty()) }
+    }
+
+    @Test
+    fun verticalListScrollDoesNotAdd() {
+        val items = List(12) { ChatItem.User("u${it + 1}", "", "scroll message $it $longText", false, sourceSeq = it + 1L) }
+        val model = dragOverMessage(leftDp = 50f, downDp = 200f, key = "u12", items = items)
+        rule.runOnIdle { assertTrue(model.ui.value.references.isEmpty()) }
+    }
+
     @Test
     fun referenceOnlyAndSlashTextEnqueueClearDraftWithoutLocalPicker() {
         val frames = mutableListOf<String>()
