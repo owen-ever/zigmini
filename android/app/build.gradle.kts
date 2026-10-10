@@ -14,8 +14,8 @@ android {
         applicationId = "dev.zigmini.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.7.0-beta.10"
+        versionCode = 13
+        versionName = "0.7.0-beta.11"
     }
 
     buildFeatures {
@@ -34,6 +34,8 @@ android {
             all {
                 it.maxHeapSize = "1g"
                 it.systemProperty("robolectric.graphicsMode", "NATIVE")
+                // Mutation runs are local only (./android/build.sh mutation), never part of the regular test run or CI.
+                if (project.hasProperty("zgwMutation")) it.filter.includeTestsMatching("*MutationTest") else it.exclude("**/*MutationTest*")
             }
         }
     }
@@ -65,6 +67,7 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1")
+    testImplementation("org.ow2.asm:asm-tree:9.8") // the in-house layout mutator (WorkStatusLayoutGuardTest); Robolectric already uses ASM 9.8
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }

@@ -56,6 +56,7 @@ const retirementAccountedTools = new Set([
 	"zgw_work_cancel",
 	"zgw_work_report",
 	"zgw_work_publish",
+	"zgw_precomment",
 ]);
 
 function durableReadiness(ctx: ContinuityContext): string | null {

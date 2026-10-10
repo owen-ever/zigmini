@@ -415,6 +415,76 @@ for (const mixed of [false, true]) {
 	}, 120_000);
 }
 
+test("a native main precomment reaches chat from the tool argument alone, before the unchanged final answer", async () => {
+	let runtime: Harness | undefined;
+	let hub: Hub | undefined;
+	let store: Store | undefined;
+	let router: WorkRouter | undefined;
+	const broadcast: { type: string; data: unknown; seq?: number }[] = [];
+	const completed = Promise.withResolvers<void>();
+	const local = Bun.serve({
+		hostname: "127.0.0.1", port: 0,
+		fetch: (req) => router && runtime ? router.handleHttp(req, true, runtime.token) : new Response("fixture starting", { status: 503 }),
+	});
+	try {
+		runtime = await startHarness({
+			workUrl: `http://127.0.0.1:${local.port}`,
+			onEvent(event) {
+				if (!router?.onEvent(event)) hub?.onEvent(event);
+				if (event.type === "extension_ui_request" && event.method === "select"
+					&& Array.isArray(event.options) && event.options.includes("Allow once")) {
+					runtime?.omo.send({ type: "extension_ui_response", sessionId: event.sessionId, id: event.id, value: "Allow once" });
+				}
+			},
+		});
+		const active = runtime;
+		const db = new Store(join(active.home, "precomment-db"));
+		store = db;
+		const mainHub = new Hub(db, new DialogGate(60_000), { name: "fake", transcribe: async () => "" }, {
+			cwd: active.workDir, sessionDir: active.sessionDir, permissionPreset: "read-only", sttLanguage: "ko",
+		}, (event) => {
+			broadcast.push({ type: event.type, data: event.data, seq: event.seq });
+			if (event.type === "turn.completed" && event.conv === "main") completed.resolve();
+		});
+		hub = mainHub;
+		mainHub.attachOmo(active.omo);
+		router = new WorkRouter(db, active.omo, {
+			sessionDir: active.sessionDir, permissionPreset: "read-only",
+			onPublished: (event) => mainHub.publishStored(event),
+		});
+		await mainHub.onOmoStatus("ready");
+		const line = "로그를 읽고 원인을 찾는 중입니다";
+		const toolEnded = active.waitForEvent("native precomment tool result", (event) =>
+			event.type === "tool_execution_end" && event.toolName === "zgw_precomment");
+		await mainHub.sendText("main", `ZGW_TEST_PRECOMMENT ${line}`, { channel: "web", adapter: "native-contract" }, "owner");
+		const tool = await toolEnded;
+		await completed.promise;
+		expect(tool.isError).not.toBe(true);
+		// The fixture model also answers its default greeting to auxiliary requests; that reply is not part of this turn's contract.
+		const chat = broadcast.filter((event) => event.type.startsWith("message.") && event.type !== "message.delta" &&
+			(event.data as { text?: unknown }).text !== "Hello from the fake model. Done.");
+		expect(chat.map((event) => event.type)).toEqual(["message.user", "message.precomment", "message.final"]);
+		const precomment = chat[1]!;
+		expect(precomment.data).toEqual({ text: line });
+		// No assistant text carried the line: it exists only as the tool argument the gateway recorded.
+		expect(broadcast.filter((event) => event.type === "message.delta").map((event) => (event.data as { delta: string }).delta).join("")).not.toContain(line);
+		expect((chat[2]!.data as { text: string }).text).toBe(`ZGW_PRECOMMENT_FINAL ${JSON.stringify({ recorded: true, message_id: precomment.seq })}`);
+		expect(db.recentEvents("main").filter((event) => event.type === "message.precomment").map((event) => event.seq)).toEqual([precomment.seq!]);
+	} finally {
+		const errors: unknown[] = [];
+		for (const close of [
+			() => router?.stop(),
+			() => hub?.onOmoStatus("disconnected"),
+			() => runtime?.stop(),
+			() => local.stop(true),
+			() => store?.close(),
+		]) {
+			try { await close(); } catch (error) { errors.push(error); }
+		}
+		if (errors.length) throw new AggregateError(errors, "precomment fixture cleanup failed");
+	}
+}, 120_000);
+
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null;
 }

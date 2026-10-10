@@ -181,6 +181,24 @@ class ScreensTest {
     }
 
     @Test
+    fun onlyTheNewestUserMessageShowsReadAndAPrecommentShowsAsANotice() {
+        fun stored(seq: Int, type: String, data: String) =
+            parseEnvelope("""{"v":1,"id":"s$seq","seq":$seq,"ts":"2026-09-26T06:10:00.000Z","conv":"main","type":"$type","data":$data}""")!!
+        val chat = ChatState(omo = "ready").withHistory(listOf(
+            stored(1, "message.user", """{"text":"첫 질문","trust":"owner"}"""),
+            stored(2, "message.user", """{"text":"두 번째","trust":"owner"}"""),
+            stored(3, "message.precomment", """{"text":"로그를 읽는 중입니다"}"""),
+        ))
+        val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat)
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.onNodeWithTag("read-u2").assertIsDisplayed()
+        rule.onNodeWithTag("read-u1").assertDoesNotExist()
+        rule.onNodeWithTag("precomment-p3").assertIsDisplayed()
+        rule.onNodeWithText("안내").assertIsDisplayed()
+        shoot("chat-precomment")
+    }
+
+    @Test
     fun answersRenderMarkdown() {
         val answer = ChatState(omo = "ready").withHistory(
             listOf(

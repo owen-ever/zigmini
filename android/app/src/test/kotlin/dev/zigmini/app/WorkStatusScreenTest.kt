@@ -30,7 +30,23 @@ import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.app.ui.geometry
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.text.TextLayoutResult
+import kotlin.random.Random
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import dev.zigmini.app.ui.WorkStatusPanel
 import dev.zigmini.app.ui.shotNodes
+import dev.zigmini.app.ui.HUB_R
+import dev.zigmini.app.ui.orbitPoint
+import dev.zigmini.app.ui.orbitRadius
+import kotlin.math.hypot
 import dev.zigmini.app.ui.sampleIcon
 import dev.zigmini.app.ui.HubMotion
 import dev.zigmini.app.ui.incomingReports
@@ -219,7 +235,76 @@ class WorkStatusScreenTest {
         assertTrue("chips are text labels: $chips", chips.isNotEmpty() && chips.all { it.isNotBlank() })
         assertEquals("진행 중", chips.first())
         rule.onNodeWithTag("work-status-caption").assertTextContains("로그인 화면 리팩터링 · 진행 중 · 3분 전")
+        for (title in listOf("로그인 화면 리팩터링", "STT 지연 조사", "백업 검증", "릴리스 빌드", "문서 번역")) {
+            assertTrue("the card title '$title' fits its two lines: ${describe(title)}", !overflows(title))
+        }
+        assertTrue("an over-long title is the one that ellipsizes", overflows("결제 웹훅 점검 — 실패한 재시도와 서명 검증 로그를 모아 원인 정리"))
         shoot(shot)
+    }
+
+    private fun titleLayouts(title: String) = rule.onAllNodesWithText(title, useUnmergedTree = true).fetchSemanticsNodes().map { node ->
+        mutableListOf<TextLayoutResult>().also { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(it) }.single()
+    }
+
+    /**
+     * Whether any card title node reading exactly [title] is cut short: more lines than allowed (ellipsized) or a line drawn
+     * past the text's own width. [TextLayoutResult.didOverflowWidth] is not used: with phrase line breaking it reports true
+     * for a one-line title that ends well inside its box.
+     */
+    private fun overflows(title: String) = titleLayouts(title).also { layouts ->
+        if (layouts.isEmpty()) {
+            val shown = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text), useUnmergedTree = true).fetchSemanticsNodes()
+                .map { node -> node.config[SemanticsProperties.Text].joinToString("") { it.text } }
+            throw AssertionError("the card title '$title' is shown; shown texts: $shown")
+        }
+    }.any { layout ->
+        layout.didOverflowHeight || (0 until layout.lineCount).any { line -> layout.isLineEllipsized(line) || layout.getLineRight(line) > layout.size.width + 1f }
+    }
+
+    private fun describe(title: String) = titleLayouts(title).joinToString { "lines=${it.lineCount} size=${it.size} max=${it.layoutInput.constraints.maxWidth} " +
+        "overflowW=${it.didOverflowWidth} overflowH=${it.didOverflowHeight} lineEnds=${(0 until it.lineCount).map { l -> it.getLineEnd(l) to it.getLineRight(l) }}" }
+
+    @Test
+    @Config(qualifiers = "w720dp-h900dp-xxhdpi")
+    fun assembledScenesRenderCardsAroundAClearHubWithReadableShortTitles() {
+        val seed = testSeed("assembledScenes")
+        val random = Random(seed)
+        val scene = mutableStateOf(assembleScene(random, 0))
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            val s = scene.value
+            CompositionLocalProvider(LocalDensity provides Density(s.density, 1f)) {
+                ZigTheme { Box(Modifier.width(s.screenDp.dp)) { WorkStatusPanel(WorkStatus(1, s.slots.filterNotNull(), s.slots)) } }
+            }
+        }
+        repeat(6) { k ->
+            if (k > 0) {
+                rule.runOnIdle { scene.value = assembleScene(random, k) }
+                rule.mainClock.advanceTimeByFrame()
+                rule.waitForIdle()
+            }
+            rule.mainClock.advanceTimeBy(500)
+            val s = scene.value
+            val at = "seed=$seed #$k $s"
+            val drawing = rule.onNodeWithTag("work-status-diagram").fetchSemanticsNode().boundsInRoot
+            val geo = geometry(drawing.width / s.density, s.slots)
+            val hub = Offset(drawing.left + geo.cx * s.density, drawing.top + geo.cy * s.density)
+            val works = rule.onAllNodesWithTag("work-status-item").fetchSemanticsNodes()
+            val empties = rule.onAllNodesWithTag("work-status-empty").fetchSemanticsNodes()
+            assertEquals("$at: this scene's works are drawn", s.slots.count { it != null }, works.size)
+            assertEquals("$at: this scene's free slots are drawn", s.slots.count { it == null }, empties.size)
+            val cards = (works + empties).map { it.boundsInRoot }
+            for ((i, card) in cards.withIndex()) {
+                assertTrue("$at card $card inside drawing $drawing", card.left >= drawing.left - 1f && card.right <= drawing.right + 1f && card.top >= drawing.top - 1f && card.bottom <= drawing.bottom + 1f)
+                for (other in cards.drop(i + 1)) assertTrue("$at cards $card and $other do not overlap", !card.overlaps(other))
+                val dx = maxOf(card.left - hub.x, 0f, hub.x - card.right) / s.density
+                val dy = maxOf(card.top - hub.y, 0f, hub.y - card.bottom) / s.density
+                assertTrue("$at card $card leaves ${hypot(dx, dy) - orbitRadius(HUB_R)}dp past the ring", hypot(dx, dy) - orbitRadius(HUB_R) >= MIN_CORRIDOR - 0.5f)
+            }
+            for (work in s.slots.filterNotNull().filter { it.title.split(' ').size <= 2 }) {
+                assertTrue("$at short title '${work.title}' fits its card", !overflows(work.title))
+            }
+        }
     }
 
     @Test
@@ -329,6 +414,28 @@ class WorkStatusScreenTest {
             assertEquals(shot.phaseOffset, shot.phase(0f))
         }
         assertTrue(shotNodes(geometry(366f, listOf(work.copy(state = WorkItemState.Failed)))).isEmpty())
+    }
+
+    @Test
+    fun linksStartOnTheInnerRingAndARunningWorksSatelliteTurnsWithIt() {
+        val work = WorkStatusItem(WorkItemKind.Work, "one", "main", "작업", WorkItemState.Running, ago(1))
+        val geo = geometry(366f, listOf(work, work.copy(id = "idle", state = WorkItemState.Waiting)))
+        val ring = orbitRadius(HUB_R)
+        assertTrue("the inner ring ($ring) lies outside the old hub-radius ends ($HUB_R)", ring > HUB_R * 1.5f)
+        for (node in geo.nodes) {
+            assertEquals(ring, hypot(node.sx - geo.cx, node.sy - geo.cy), 0.01f)
+            assertEquals(orbitPoint(geo.cx, geo.cy, HUB_R, node.angle), Offset(node.sx, node.sy))
+        }
+        val turned = geo.orbiting(1.2f)
+        val running = turned.nodes.single { it.item.id == "one" }
+        val start = orbitPoint(geo.cx, geo.cy, HUB_R, running.angle + 1.2f)
+        assertEquals(start, Offset(running.sx, running.sy))
+        assertEquals(start, running.at(0f))
+        assertTrue("the satellite moved", hypot(running.sx - geo.nodes[0].sx, running.sy - geo.nodes[0].sy) > 10f)
+        assertEquals(Offset(geo.nodes[0].ex, geo.nodes[0].ey), running.at(1f))
+        val idle = turned.nodes.single { it.item.id == "idle" }
+        assertEquals(Offset(geo.nodes[1].sx, geo.nodes[1].sy), Offset(idle.sx, idle.sy))
+        assertEquals(running.sx, shotNodes(turned).single().at(0f).x)
     }
 
     @Test
