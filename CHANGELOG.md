@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: record [bug 52](docs/patch-notes-next.md#52-deploysh가-의존성을-설치하지-않아-새-개발-의존성이-생긴-뒤-첫-배포가-검사-단계에서-멈춤): `./deploy.sh` does not install dependencies, so the first deploy after a new dev dependency (`fast-check`) stopped at the host typecheck; workaround `bun install --frozen-lockfile` before deploying. Docs only, unassigned, not started; no compatibility change (release work 142e3640).
+
 ## 0.7.0-beta.11 - 2026-10-10
 
 Release of the completed dev changes through `70ec632` (release work 142e3640). Version: `package.json` and Android `versionName` `0.7.0-beta.11`, Android `versionCode` 13. OMO stays `5.1.19-zgw` (no OMO change). The entries below keep each work unit's original text; this release supersedes their deployment-pending statements.
