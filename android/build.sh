@@ -6,7 +6,7 @@
 #   ./android/build.sh test-live   격리된 실제 OMO+게이트웨이를 띄워 Android HTTP/WS 연동 테스트
 #   ./android/build.sh screens     화면 렌더 테스트 → android/app/build/screenshots/*.png
 #   ./android/build.sh mutation [시드]
-#                                  작업 상태 배치 코드의 변이 테스트 (로컬 전용, dev 머지 직전). 기록 → .omo/evidence/mutation/
+#                                  작업 상태 배치·왼쪽 밀기 참조 규칙의 변이 테스트 (로컬 전용, dev 머지 직전). 기록 → .omo/evidence/mutation/
 #   ./android/build.sh scan        Gradle·Maven 캐시(내려받은 라이브러리)를 ClamAV로 검사
 #   ./android/build.sh install <연결IP:포트> [<페어링IP:포트> <코드>]
 #                                  무선 디버깅으로 dist APK를 업데이트 설치 (앱 데이터 유지, 제거하지 않음)
@@ -111,17 +111,18 @@ screens)
 mutation)
 	export ZGW_MUTATION_SEED="${2:-${ZGW_MUTATION_SEED:-}}"
 	evidence="${ZGW_MUTATION_EVIDENCE_DIR:-$ROOT/.omo/evidence/mutation}"
-	log="$HERE/app/build/mutation/work-status-layout.txt"
+	logs="$HERE/app/build/mutation"
 	mkdir -p "$evidence"
-	rm -f "$log"
+	rm -f "$logs"/*.txt
 	status=0
 	run gradle --console=plain :app:testDebugUnitTest -PzgwMutation --rerun || status=$?
-	if [ -f "$log" ]; then
+	for log in "$logs"/*.txt; do
+		[ -f "$log" ] || continue
 		seed="$(sed -n 's/^seed=\([0-9-]*\).*/\1/p' "$log")"
-		out="$evidence/android-work-status-layout-$(date +%Y%m%d-%H%M%S)-seed$seed.txt"
+		out="$evidence/android-$(basename "$log" .txt)-$(date +%Y%m%d-%H%M%S)-seed$seed.txt"
 		cp "$log" "$out"
 		echo "변이 테스트 기록: $out"
-	fi
+	done
 	exit "$status"
 	;;
 scan)
