@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Android: the left-swipe message reference now triggers at 40.8dp instead of 48dp (about 15% more sensitive, [improvement 48](docs/patch-notes-next.md#48-android-왼쪽-밀기-참조의-인식-민감도-약-15-상향)). Vertical-scroll, long-press and multi-finger cancellation are unchanged, so scrolling does not add references. `./android/build.sh mutation` now also mutates the swipe rules and records every mutation log. No compatibility change; the feel on a real phone is checked after APK install (work 7b6649bd).
+
 - Docs: set [bug 51](docs/patch-notes-next.md#51-android-앱-시작-때-등록-상태-조회가-프록시-5xx를-받으면-기기-등록을-지움)'s planned version to 0.7.0-beta.12 (user decision 2026-10-10). Docs only; still not started (release work 142e3640).
 
 - Docs: record [bug 52](docs/patch-notes-next.md#52-deploysh가-의존성을-설치하지-않아-새-개발-의존성이-생긴-뒤-첫-배포가-검사-단계에서-멈춤): `./deploy.sh` does not install dependencies, so the first deploy after a new dev dependency (`fast-check`) stopped at the host typecheck; workaround `bun install --frozen-lockfile` before deploying. Docs only, unassigned, not started; no compatibility change (release work 142e3640).

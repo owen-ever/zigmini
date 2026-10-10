@@ -948,7 +948,6 @@ private fun MessageRow(
 private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> Unit): Modifier =
     pointerInput(seq, enabled, add) {
         if (!enabled) return@pointerInput
-        val threshold = 48.dp.toPx()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
             // A photo's tap handler consumes down. Only later consumption (scroll/selection) owns the drag.
@@ -958,11 +957,10 @@ private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> 
                 val event = awaitPointerEvent(PointerEventPass.Final)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 val distance = change.position - down.position
-                if (change.isConsumed || event.changes.size != 1 ||
-                    change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis ||
-                    abs(distance.y) > viewConfiguration.touchSlop) cancelled = true
+                if (referenceSwipeCancels(change.isConsumed, event.changes.size, change.uptimeMillis - down.uptimeMillis,
+                        viewConfiguration.longPressTimeoutMillis, distance.y, viewConfiguration.touchSlop)) cancelled = true
                 released = !change.pressed
-                if (released && !cancelled && distance.x <= -threshold) add(seq)
+                if (released && !cancelled && referenceSwipeAdds(distance.x, density)) add(seq)
             }
         }
     }

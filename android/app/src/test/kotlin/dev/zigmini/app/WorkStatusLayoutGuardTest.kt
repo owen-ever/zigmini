@@ -136,18 +136,36 @@ internal fun guardScenes(random: Random, extra: Int): List<Pair<Float, List<Work
  * one instruction (a constant, an arithmetic or comparison operator, a condition, `min`/`max`, or the returned value) and is
  * loaded in its own class loader; every other class, including [Geo], comes from the test class path.
  */
-internal object LayoutMutator {
-    private const val TARGET = "dev.zigmini.app.ui.WorkStatusKt"
+internal object LayoutMutator : CodeMutator(
+    LAYOUT_TARGET, { it == "geometry" || it.startsWith("geometry$") },
+    mapOf(
+        Regex(".*@FCMP[LG]#.*") to "FCMPL and FCMPG differ only when an operand is NaN; layout sizes are finite",
+        Regex("geometry\\\$default@ICONST_4#0:4to5") to "the default-argument mask only ever carries bit 4 (maxChipW), so mask & 5 equals mask & 4",
+    ),
+) {
+    /** [bytes] as `WorkStatusKt` in a child-first loader for that one class; the layout is called through the default-argument bridge. */
+    fun layoutOf(bytes: ByteArray): Layout {
+        val bridge = load(bytes).declaredMethods.single { it.name.startsWith("geometry") && it.name.endsWith("\$default") }
+        bridge.isAccessible = true
+        return { width, slots ->
+            try {
+                bridge.invoke(null, width, slots, 0f, 4, null) as Geo
+            } catch (e: InvocationTargetException) {
+                throw e.targetException
+            }
+        }
+    }
+}
 
+private const val LAYOUT_TARGET = "dev.zigmini.app.ui.WorkStatusKt"
+
+/** The mutator behind [LayoutMutator], for the methods of one [target] class that [methods] selects by name. */
+internal open class CodeMutator(
+    private val target: String, private val methods: (String) -> Boolean, private val equivalent: Map<Regex, String>,
+) {
     class Mutant(val id: String, val method: String, val index: Int, val reason: String?, val replace: (InsnList, AbstractInsnNode) -> Unit) {
         override fun toString() = id
     }
-
-    /** Mutants with no behaviour change, never selected, with the reason (see also [equivalentStore]). */
-    val equivalent: Map<Regex, String> = mapOf(
-        Regex(".*@FCMP[LG]#.*") to "FCMPL and FCMPG differ only when an operand is NaN; layout sizes are finite",
-        Regex("geometry\\\$default@ICONST_4#0:4to5") to "the default-argument mask only ever carries bit 4 (maxChipW), so mask & 5 equals mask & 4",
-    )
 
     private fun next(insn: AbstractInsnNode): AbstractInsnNode? {
         var at = insn.next
@@ -172,11 +190,11 @@ internal object LayoutMutator {
         }
     }
 
-    val original: ByteArray by lazy { Geo::class.java.classLoader!!.getResourceAsStream(TARGET.replace('.', '/') + ".class")!!.readBytes() }
+    val original: ByteArray by lazy { CodeMutator::class.java.classLoader!!.getResourceAsStream(target.replace('.', '/') + ".class")!!.readBytes() }
 
     private fun read(bytes: ByteArray) = ClassNode().also { ClassReader(bytes).accept(it, 0) }
 
-    private fun targets(node: ClassNode) = node.methods.filter { it.name == "geometry" || it.name.startsWith("geometry$") }
+    private fun targets(node: ClassNode) = node.methods.filter { methods(it.name) }
 
     private val swaps = mapOf(
         Opcodes.FADD to Opcodes.FSUB, Opcodes.FSUB to Opcodes.FADD, Opcodes.FMUL to Opcodes.FDIV, Opcodes.FDIV to Opcodes.FMUL,
@@ -263,22 +281,14 @@ internal object LayoutMutator {
         return ClassWriter(ClassWriter.COMPUTE_MAXS).also { node.accept(it) }.toByteArray()
     }
 
-    /** [bytes] as `WorkStatusKt` in a child-first loader for that one class; the layout is called through the default-argument bridge. */
-    fun layoutOf(bytes: ByteArray): Layout {
-        val loader = object : ClassLoader(Geo::class.java.classLoader) {
+    /** [bytes] as the [target] class in a child-first loader for that one class; every other class comes from the test class path. */
+    fun load(bytes: ByteArray): Class<*> {
+        val loader = object : ClassLoader(CodeMutator::class.java.classLoader) {
             override fun loadClass(name: String, resolve: Boolean): Class<*> =
-                if (name != TARGET) super.loadClass(name, resolve)
+                if (name != target) super.loadClass(name, resolve)
                 else synchronized(this) { findLoadedClass(name) ?: defineClass(name, bytes, 0, bytes.size) }
         }
-        val bridge = loader.loadClass(TARGET).declaredMethods.single { it.name.startsWith("geometry") && it.name.endsWith("\$default") }
-        bridge.isAccessible = true
-        return { width, slots ->
-            try {
-                bridge.invoke(null, width, slots, 0f, 4, null) as Geo
-            } catch (e: InvocationTargetException) {
-                throw e.targetException
-            }
-        }
+        return loader.loadClass(target)
     }
 }
 
