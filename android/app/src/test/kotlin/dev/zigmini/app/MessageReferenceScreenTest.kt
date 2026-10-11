@@ -178,6 +178,59 @@ class MessageReferenceScreenTest {
         rule.onNodeWithTag("input").assertTextContains("typed draft")
     }
 
+    /** Patch 34: left of the message text in dp, measured in the root while a finger may still be down. */
+    private fun textLeftDp(): Float = rule.onNodeWithText("source message").getBoundsInRoot().left.value
+
+    /** Puts a finger down on message u1 and moves it left by [leftDp] and down by [downSlops] touch slops, without lifting. */
+    private fun holdDrag(leftDp: Float, downSlops: Float = 0f) {
+        rule.onNodeWithTag("reference-message-u1").performTouchInput {
+            val start = Offset(width * 0.9f, height * 0.5f)
+            val end = start + Offset(-leftDp.dp.toPx(), downSlops * viewConfiguration.touchSlop)
+            down(start)
+            for (step in 1..10) moveTo(start + (end - start) * (step / 10f))
+        }
+        rule.waitForIdle()
+    }
+
+    private fun showSource(): AppModel = model(state(items = listOf(ChatItem.User("u1", "", "source message", false, sourceSeq = 1))))
+        .also { showModel(it) }
+
+    @Test
+    fun messageFollowsLeftDragAndStopsAt64Dp() {
+        showSource()
+        val rest = textLeftDp()
+        holdDrag(20f)
+        assertEquals(rest - 20f, textLeftDp(), 1f)
+        rule.onNodeWithTag("reference-message-u1").performTouchInput { moveBy(Offset(-100.dp.toPx(), 0f)) }
+        rule.waitForIdle()
+        assertEquals(rest - 64f, textLeftDp(), 1f)
+        rule.onNodeWithTag("reference-message-u1").performTouchInput { up() }
+    }
+
+    @Test
+    fun messageReturnsToRestAfterReleaseAndStillAddsPast40Point8Dp() {
+        val model = showSource()
+        val rest = textLeftDp()
+        holdDrag(50f)
+        assertTrue(textLeftDp() < rest - 40f)
+        rule.onNodeWithTag("reference-message-u1").performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(rest, textLeftDp(), 0.5f)
+        rule.runOnIdle { assertEquals(1, model.ui.value.references.size) }
+    }
+
+    @Test
+    fun verticalMovementPastSlopReturnsMessageAndDoesNotAdd() {
+        val model = showSource()
+        val rest = textLeftDp()
+        holdDrag(50f, downSlops = 2f)
+        assertEquals(rest, textLeftDp(), 0.5f)
+        rule.onNodeWithTag("reference-message-u1").performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(rest, textLeftDp(), 0.5f)
+        rule.runOnIdle { assertTrue(model.ui.value.references.isEmpty()) }
+    }
+
     /**
      * Drags one finger left by [leftDp] and down by [downDp] plus [downSlops] touch slops over message [key] in 10 moves (160ms,
      * inside the long-press time). The slop comes from the test device's view configuration.
