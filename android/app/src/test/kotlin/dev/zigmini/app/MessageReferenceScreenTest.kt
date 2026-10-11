@@ -18,6 +18,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -178,8 +179,8 @@ class MessageReferenceScreenTest {
         rule.onNodeWithTag("input").assertTextContains("typed draft")
     }
 
-    /** Patch 34: left of the message text in dp, measured in the root while a finger may still be down. */
-    private fun textLeftDp(): Float = rule.onNodeWithText("source message").getBoundsInRoot().left.value
+    /** Patch 34: left of the message text in dp, unclipped so a row moved past the screen edge still measures its offset. */
+    private fun textLeftDp(): Float = rule.onNodeWithText("source message").getUnclippedBoundsInRoot().left.value
 
     /** Puts a finger down on message u1 and moves it left by [leftDp] and down by [downSlops] touch slops, without lifting. */
     private fun holdDrag(leftDp: Float, downSlops: Float = 0f) {
@@ -201,8 +202,10 @@ class MessageReferenceScreenTest {
         val rest = textLeftDp()
         holdDrag(20f)
         assertEquals(rest - 20f, textLeftDp(), 1f)
-        rule.onNodeWithTag("reference-message-u1").performTouchInput { moveBy(Offset(-100.dp.toPx(), 0f)) }
+        rule.onNodeWithTag("reference-message-u1").performTouchInput { up() }
         rule.waitForIdle()
+        // A second gesture: holding one finger past the long-press time cancels by design, so the clamp needs its own drag.
+        holdDrag(120f)
         assertEquals(rest - 64f, textLeftDp(), 1f)
         rule.onNodeWithTag("reference-message-u1").performTouchInput { up() }
     }
