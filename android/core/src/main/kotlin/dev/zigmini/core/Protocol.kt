@@ -168,6 +168,19 @@ data class PairingStatus(
     }
 }
 
+/**
+ * `GET /api/device/status` answer. Only a 2xx JSON object with a string `state` is the gateway's answer; an HTTP error
+ * (for example a proxy's HTML 502), a body that is not a JSON object, or a missing `state` throws [GatewayException], so a
+ * caller never mistakes it for `state: "none"` and never drops the device credential on it.
+ */
+fun pairingStatusOf(httpStatus: Int, body: String): PairingStatus {
+    val json = runCatching { GatewayJson.parseToJsonElement(body) }.getOrNull() as? JsonObject
+    if (httpStatus !in 200..299) throw GatewayException(httpStatus, json?.str("error") ?: "http_$httpStatus")
+    val state = json?.get("state") as? JsonPrimitive
+    if (state == null || !state.isString) throw GatewayException(httpStatus, "malformed_pairing_status")
+    return PairingStatus.from(json)
+}
+
 /** A pairing request's answer plus the `zgw_device` cookie value (`<id>.<secret>`) it set, if any. */
 data class PairingResult(val status: PairingStatus, val credential: String?, val httpStatus: Int)
 

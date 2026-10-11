@@ -41,7 +41,7 @@ class GatewayApi(
 ) {
     val base: HttpUrl = baseUrl.trim().trimEnd('/').toHttpUrl()
 
-    fun status(): PairingStatus = call(request("api/device/status").get()).use { PairingStatus.from(bodyJson(it)) }
+    fun status(): PairingStatus = call(request("api/device/status").get()).use { pairingStatusOf(it.code, it.body?.string().orEmpty()) }
 
     fun requestPairing(): PairingResult = call(request("api/device/request").post(ByteArray(0).toRequestBody())).use { res ->
         val credential = res.headers("Set-Cookie").firstNotNullOfOrNull(::parseDeviceCookie)
