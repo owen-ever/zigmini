@@ -11,3 +11,10 @@ internal fun referenceSwipeAdds(dx: Float, density: Float): Boolean = dx <= -40.
  */
 internal fun referenceSwipeCancels(consumed: Boolean, pointers: Int, elapsedMs: Long, longPressMs: Long, dy: Float, touchSlop: Float): Boolean =
     consumed || pointers != 1 || elapsedMs >= longPressMs || abs(dy) > touchSlop
+
+/** Patch 34: the row moves at most 64dp left, past the 40.8dp add distance, so the drag shows it reached the reference point. */
+internal const val REFERENCE_SWIPE_MAX_TRAVEL_DP = 64f
+
+/** Row offset in px for a drag [dx] px from the down position: follows a left drag up to the max travel; rest otherwise. */
+internal fun referenceSwipeOffset(dx: Float, cancelled: Boolean, density: Float): Float =
+    if (cancelled || dx >= 0f) 0f else maxOf(dx, -REFERENCE_SWIPE_MAX_TRAVEL_DP * density)

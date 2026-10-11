@@ -11,7 +11,7 @@ import kotlin.random.Random
 
 /**
  * Mutation run for the left-swipe reference rules, local only like [WorkStatusLayoutMutationTest]: each run picks [MUTANTS]
- * code mutants at random (ZGW_MUTATION_SEED replays a run; ZGW_MUTANTS=all runs every mutant) and runs the two guards of
+ * code mutants at random (ZGW_MUTATION_SEED replays a run; ZGW_MUTANTS=all runs every mutant) and runs the three guards of
  * [ReferenceSwipeGuardTest] against each one. A surviving mutant fails the run; the log goes to build/mutation/reference-swipe.txt.
  */
 class ReferenceSwipeMutationTest {
@@ -25,6 +25,7 @@ class ReferenceSwipeMutationTest {
         fun guards(rule: SwipeRule) {
             guardSwipeDistance(rule)
             guardSwipeCancel(rule)
+            guardSwipeOffset(rule)
         }
         guards(ReferenceSwipeMutator.ruleOf(ReferenceSwipeMutator.original))
         val log = StringBuilder("seed=$seed mutants=${all.size} excluded=${excluded.size} chosen=${chosen.size}\n")
