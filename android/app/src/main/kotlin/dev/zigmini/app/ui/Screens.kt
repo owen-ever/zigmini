@@ -365,7 +365,7 @@ fun PairingScreen(state: UiState, actions: AppActions) {
         }
         state.notice?.let {
             Spacer(Modifier.height(16.dp))
-            Text(it, color = Zig.errorText, fontSize = 14.sp, modifier = Modifier.clickable { actions.dismissNotice() })
+            NoticeBar(it, state, actions.dismissNotice)
         }
     }
 }
@@ -460,14 +460,7 @@ fun ChatScreen(
                 SlashMenu(state, commands, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier.align(Alignment.BottomCenter))
             }
         }
-        state.notice?.let {
-            Text(
-                it,
-                color = Zig.errorText,
-                fontSize = 13.sp,
-                modifier = Modifier.fillMaxWidth().clickable { actions.dismissNotice() }.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-        }
+        state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         Composer(state, actions, draft, setDraft, onKey)
     }
 }
@@ -1301,13 +1294,7 @@ private fun InboxPanel(state: UiState, actions: AppActions) {
             }
         }
         state.notice?.let {
-            Text(
-                it,
-                color = Zig.errorText,
-                fontSize = 13.sp,
-                modifier = Modifier.fillMaxWidth().clickable { actions.dismissNotice() }.padding(horizontal = 16.dp, vertical = 8.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-            )
+            NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
     LaunchedEffect(Unit) { back.requestFocus() }
@@ -1923,5 +1910,18 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
             if (state.recording) PillButton("취소", Zig.neutral, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
             if (state.chat.running) PillButton("중단", Zig.danger, modifier = Modifier.testTag("interrupt")) { actions.interrupt() }
         }
+    }
+}
+
+/** A notice row with a close button; a failed-request notice also shows its time and repeat count (patch 50). */
+@Composable
+internal fun NoticeBar(text: String, state: UiState, dismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val meta = if (state.errorNotice == text && state.errorNoticeAt > 0) {
+        val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.KOREA).format(java.util.Date(state.errorNoticeAt))
+        if (state.errorNoticeCount > 1) "$time · ${state.errorNoticeCount}회" else time
+    } else null
+    Row(modifier.fillMaxWidth().clickable { dismiss() }.testTag("notice"), verticalAlignment = Alignment.CenterVertically) {
+        Text(if (meta == null) text else "$text ($meta)", color = Zig.errorText, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text("✕", color = Zig.errorText, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = "안내 닫기" })
     }
 }
