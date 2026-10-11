@@ -18,6 +18,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -176,6 +177,61 @@ class MessageReferenceScreenTest {
         rule.onNodeWithTag("reference-remove-1").performClick()
         rule.onNodeWithTag("composer-reference-1").assertDoesNotExist()
         rule.onNodeWithTag("input").assertTextContains("typed draft")
+    }
+
+    /** Patch 34: left of the message text in dp, unclipped so a row moved past the screen edge still measures its offset. */
+    private fun textLeftDp(): Float = rule.onNodeWithText("source message").getUnclippedBoundsInRoot().left.value
+
+    /** Puts a finger down on message u1 and moves it left by [leftDp] and down by [downSlops] touch slops, without lifting. */
+    private fun holdDrag(leftDp: Float, downSlops: Float = 0f) {
+        rule.onNodeWithTag("reference-message-u1").performTouchInput {
+            val start = Offset(width * 0.9f, height * 0.5f)
+            val end = start + Offset(-leftDp.dp.toPx(), downSlops * viewConfiguration.touchSlop)
+            down(start)
+            for (step in 1..10) moveTo(start + (end - start) * (step / 10f))
+        }
+        rule.waitForIdle()
+    }
+
+    private fun showSource(): AppModel = model(state(items = listOf(ChatItem.User("u1", "", "source message", false, sourceSeq = 1))))
+        .also { showModel(it) }
+
+    @Test
+    fun messageFollowsLeftDragAndStopsAt64Dp() {
+        showSource()
+        val rest = textLeftDp()
+        holdDrag(20f)
+        assertEquals(rest - 20f, textLeftDp(), 1f)
+        rule.onNodeWithTag("reference-message-u1").performTouchInput { up() }
+        rule.waitForIdle()
+        // A second gesture: holding one finger past the long-press time cancels by design, so the clamp needs its own drag.
+        holdDrag(120f)
+        assertEquals(rest - 64f, textLeftDp(), 1f)
+        rule.onNodeWithTag("reference-message-u1").performTouchInput { up() }
+    }
+
+    @Test
+    fun messageReturnsToRestAfterReleaseAndStillAddsPast40Point8Dp() {
+        val model = showSource()
+        val rest = textLeftDp()
+        holdDrag(50f)
+        assertTrue(textLeftDp() < rest - 40f)
+        rule.onNodeWithTag("reference-message-u1").performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(rest, textLeftDp(), 0.5f)
+        rule.runOnIdle { assertEquals(1, model.ui.value.references.size) }
+    }
+
+    @Test
+    fun verticalMovementPastSlopReturnsMessageAndDoesNotAdd() {
+        val model = showSource()
+        val rest = textLeftDp()
+        holdDrag(50f, downSlops = 2f)
+        assertEquals(rest, textLeftDp(), 0.5f)
+        rule.onNodeWithTag("reference-message-u1").performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(rest, textLeftDp(), 0.5f)
+        rule.runOnIdle { assertTrue(model.ui.value.references.isEmpty()) }
     }
 
     /**
