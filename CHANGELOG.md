@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Android: REST 요청 실패 안내(패치 50)가 다음 요청 성공이나 소켓 재연결 때 지워지고, 시각·반복 횟수·닫기(✕)를 보여 줍니다. 중간 프록시 502와 음성 답변 요약·합성 실패를 게이트웨이 오류와 구분해 씁니다. 다른 안내는 그대로 남습니다. 호환성 변경 없음.
+
 - Android: the left-swipe message reference now triggers at 40.8dp instead of 48dp (about 15% more sensitive, [improvement 48](docs/patch-notes-next.md#48-android-왼쪽-밀기-참조의-인식-민감도-약-15-상향)). Vertical-scroll, long-press and multi-finger cancellation are unchanged, so scrolling does not add references. `./android/build.sh mutation` now also mutates the swipe rules and records every mutation log. No compatibility change; the feel on a real phone is checked after APK install (work 7b6649bd).
 
 - Docs: set [bug 51](docs/patch-notes-next.md#51-android-앱-시작-때-등록-상태-조회가-프록시-5xx를-받으면-기기-등록을-지움)'s planned version to 0.7.0-beta.12 (user decision 2026-10-10). Docs only; still not started (release work 142e3640).
