@@ -120,6 +120,17 @@
 - **근거:** 릴리스 작업 142e3640의 배포 로그(`zigmini-gateway-artifacts/beta11-142e3640/deploy.log`, `deploy-2.log`).
 - **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
 
+### 53. 병렬 Android 빌드가 같은 Gradle 볼륨(zigmini-android-gradle)을 동시에 쓰면 Gradle 시작 단계에서 실패함
+
+- **증상(확인됨, 2026-10-11 두 작업):** 다른 Android 빌드 컨테이너가 도는 동안 `./android/build.sh`나 같은 볼륨을 쓰는 Gradle 실행이 테스트를 시작하지 못하고 실패합니다. 다른 컨테이너가 끝난 뒤 같은 명령을 다시 실행하면 통과합니다.
+  - 작업 32603305(버그 50): 첫 변이 테스트와 첫 app 테스트가 `FileAccessTimeJournal` 생성 실패로 멈추었습니다.
+  - 작업 84caffc3(버그 51): 첫 app 테스트(`:app:testDebugUnitTest`)가 같은 단계에서 `Timeout waiting to lock journal cache (/gradle-home/caches/journal-1). It is currently in use by another Gradle instance.`로 멈추었습니다. 다른 빌드 컨테이너가 끝난 뒤 다시 실행하자 통과했습니다.
+- **원인(추정):** 여러 컨테이너가 공유 Gradle 볼륨 `zigmini-android-gradle`을 동시에 씁니다. 컨테이너마다 PID 공간이 달라 Gradle의 캐시 잠금을 제대로 나누지 못하는 것으로 봅니다. 확인하지 않았습니다.
+- **영향 범위:** 병렬로 도는 게이트웨이 Android 작업. 코드와 관계없는 거짓 테스트 실패가 생길 수 있습니다.
+- **우회:** 다른 `zigmini-android-toolchain` 컨테이너가 끝난 뒤 같은 명령을 다시 실행합니다.
+- **근거:** 작업 32603305의 실패·재실행 기록, 작업 84caffc3의 Gradle 로그(2026-10-11).
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.

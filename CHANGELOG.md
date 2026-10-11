@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: record [bug 53](docs/patch-notes-next.md#53-병렬-android-빌드가-같은-gradle-볼륨zigmini-android-gradle을-동시에-쓰면-gradle-시작-단계에서-실패함): parallel Android builds that share the `zigmini-android-gradle` volume can fail at Gradle startup (cache lock); rerunning after the other build container finishes passes. Cause inferred, not confirmed. Docs only, unassigned, not started; no compatibility change (works 32603305, 84caffc3).
+
 - Android: fix [bug 51](docs/patch-notes-next.md#51-android-앱-시작-때-등록-상태-조회가-프록시-5xx를-받으면-기기-등록을-지움). The app now drops the saved device credential only when the gateway answers `GET /api/device/status` with a 2xx JSON `state: "none"`. An HTTP error (for example a proxy's HTML 502), a non-JSON body, a missing `state` or a network failure keeps the credential, shows a notice and retries every 2 seconds; this covers app start, re-saving the same server URL and the pairing poll. `./android/build.sh mutation` also mutates these rules. No compatibility change (work 84caffc3).
 
 - Android: REST 요청 실패 안내(패치 50)가 다음 요청 성공이나 소켓 재연결 때 지워지고, 시각·반복 횟수·닫기(✕)를 보여 줍니다. 중간 프록시 502와 음성 답변 요약·합성 실패를 게이트웨이 오류와 구분해 씁니다. 다른 안내는 그대로 남습니다. 호환성 변경 없음.
