@@ -210,12 +210,13 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            val text = describe(e, action())
-            _ui.update {
-                it.copy(busy = false, notice = text, errorNotice = text, errorNoticeAt = System.currentTimeMillis(),
-                    errorNoticeCount = noticeRepeatCount(it.errorNotice.takeIf { _ -> it.notice == it.errorNotice }, it.errorNoticeCount, text))
-            }
+            showErrorNotice(describe(e, action()))
         }
+    }
+
+    private fun showErrorNotice(text: String) = _ui.update {
+        it.copy(busy = false, notice = text, errorNotice = text, errorNoticeAt = System.currentTimeMillis(),
+            errorNoticeCount = noticeRepeatCount(it.errorNotice.takeIf { _ -> it.notice == it.errorNotice }, it.errorNoticeCount, text))
     }
 
     private fun clearErrorNotice() = _ui.update {
@@ -252,9 +253,27 @@ class AppModel internal constructor(app: Application, private val testHooks: App
 
     fun refresh() = io {
         _ui.update { it.copy(busy = true) }
-        val status = withContext(Dispatchers.IO) { api.status() }
+        val status = statusRetrying(firstDelay = false)
         _ui.update { it.copy(busy = false) }
         onPairingStatus(status)
+    }
+
+    /**
+     * The gateway's pairing answer. A failed status call (network error, HTTP error, malformed body) shows a notice and is
+     * tried again after [POLL_MS]; it never reaches [onPairingStatus], so it cannot drop the device credential (bug 51).
+     */
+    private suspend fun statusRetrying(firstDelay: Boolean): PairingStatus {
+        if (firstDelay) delay(POLL_MS)
+        while (true) {
+            try {
+                return withContext(Dispatchers.IO) { api.status() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                showErrorNotice(describe(e, "등록 상태 확인"))
+            }
+            delay(POLL_MS)
+        }
     }
 
     fun requestPairing() = io {
@@ -281,13 +300,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             "approved" -> startChat()
             "pending" -> {
                 _ui.update { it.copy(screen = Screen.Pairing, pairing = status, pairingMessage = null) }
-                poll = io {
-                    delay(POLL_MS)
-                    onPairingStatus(withContext(Dispatchers.IO) { api.status() })
-                }
+                poll = io { onPairingStatus(statusRetrying(firstDelay = true)) }
             }
             else -> {
-                if (status.state == "none" && credential != null) {
+                if (clearsCredential(status.state, credential != null)) {
                     credential = null
                     secrets.clear()
                     ConnectionService.stop(getApplication())
