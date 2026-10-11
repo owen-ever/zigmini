@@ -19,7 +19,7 @@ import {
 	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
 } from "./workstatus.js";
 import { editNickname, nicknameInitial, readNickname, writeNickname } from "./profile.js";
-import { panelShortcut } from "./shortcuts.js";
+import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
 import {
@@ -3000,7 +3000,7 @@ inbox.el.addEventListener("keydown", (ev) => {
 inbox.toggle.onclick = () => (inbox.open ? closeInbox() : openInbox());
 // The shortcuts win over the text field's own Ctrl+E (macOS: move to line end); End or Cmd+Right still does that.
 document.addEventListener("keydown", (ev) => {
-	const panel = panelShortcut(ev);
+	const panel = panelShortcut(ev, hasTextSelection(window.getSelection(), document.activeElement));
 	if (!panel) return;
 	ev.preventDefault();
 	if (ev.repeat) return;
