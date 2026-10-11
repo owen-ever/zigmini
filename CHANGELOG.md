@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Android: REST 요청 실패 안내(패치 50)가 다음 요청 성공이나 소켓 재연결 때 지워지고, 시각·반복 횟수·닫기(✕)를 보여 줍니다. 중간 프록시 502와 음성 답변 요약·합성 실패를 게이트웨이 오류와 구분해 씁니다. 다른 안내는 그대로 남습니다. 호환성 변경 없음.
 - Web: the 확인함 shortcut is now Ctrl+C on every platform ([improvement 42](docs/patch-notes-next.md#42-웹-확인함이벤트-버튼의-단축키-툴팁과-확인함-단축키-ctrlc-변경)). When text is selected in the page or in an input field, Ctrl+C is not intercepted and copies as usual. Ctrl+I no longer does anything. 이벤트 stays Ctrl+E. The button tooltips show Ctrl+C and Ctrl+E. No compatibility steps.
 
 - Android: the left-swipe message reference now triggers at 40.8dp instead of 48dp (about 15% more sensitive, [improvement 48](docs/patch-notes-next.md#48-android-왼쪽-밀기-참조의-인식-민감도-약-15-상향)). Vertical-scroll, long-press and multi-finger cancellation are unchanged, so scrolling does not add references. `./android/build.sh mutation` now also mutates the swipe rules and records every mutation log. No compatibility change; the feel on a real phone is checked after APK install (work 7b6649bd).
