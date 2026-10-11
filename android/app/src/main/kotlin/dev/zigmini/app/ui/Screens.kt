@@ -34,6 +34,10 @@ import dev.zigmini.core.resolveImageUrl
 import dev.zigmini.core.slashQuery
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.roundToInt
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import kotlin.math.sin
 import dev.zigmini.app.R
 import dev.zigmini.app.BuildConfig
@@ -913,9 +917,14 @@ private fun MessageRow(
     reference: MessageReference? = null, referencesEnabled: Boolean = true, onReference: (Long) -> Unit = {},
     messageKey: String = "", read: Boolean = false, body: @Composable () -> Unit,
 ) {
+    // Patch 34: the row follows a left drag and springs back when the finger lifts or the gesture is cancelled.
+    var dragX by remember { mutableFloatStateOf(0f) }
+    var dragging by remember { mutableStateOf(false) }
+    val shownX by animateFloatAsState(dragX, if (dragging) snap() else tween(180), label = "reference-swipe")
     val swipe = if (reference == null) Modifier else Modifier.testTag("reference-message-$messageKey")
-        .referenceSwipe(reference.seq, referencesEnabled, onReference)
-    Row(swipe.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+        .referenceSwipe(reference.seq, referencesEnabled, onReference) { x, active -> dragX = x; dragging = active }
+    // The gesture reads positions before this offset, so moving the row does not change the measured drag.
+    Row(swipe.fillMaxWidth().offset { IntOffset(shownX.roundToInt(), 0) }.padding(horizontal = 12.dp, vertical = 6.dp)) {
         Avatar(avatar, color)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -938,7 +947,7 @@ private fun MessageRow(
 }
 
 /** Observe only after children: tables, selection and vertical scrolling own consumed gestures. */
-private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> Unit): Modifier =
+private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> Unit, move: (Float, Boolean) -> Unit): Modifier =
     pointerInput(seq, enabled, add) {
         if (!enabled) return@pointerInput
         awaitEachGesture {
@@ -946,15 +955,16 @@ private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> 
             // A photo's tap handler consumes down. Only later consumption (scroll/selection) owns the drag.
             var cancelled = false
             var released = false
-            while (!released) {
+            try { while (!released) {
                 val event = awaitPointerEvent(PointerEventPass.Final)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 val distance = change.position - down.position
                 if (referenceSwipeCancels(change.isConsumed, event.changes.size, change.uptimeMillis - down.uptimeMillis,
                         viewConfiguration.longPressTimeoutMillis, distance.y, viewConfiguration.touchSlop)) cancelled = true
                 released = !change.pressed
+                if (!released) move(referenceSwipeOffset(distance.x, cancelled, density), true)
                 if (released && !cancelled && referenceSwipeAdds(distance.x, density)) add(seq)
-            }
+            } } finally { move(0f, false) }
         }
     }
 
