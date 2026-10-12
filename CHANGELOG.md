@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: record [bug 63](docs/patch-notes-next.md#63-계약-테스트-자동-임계-압축이-같은-커밋에서-간헐적으로-compaction-did-not-complete로-실패함): on release commit `123fefa`, the PR CI `contract` job failed once in "automatic threshold compaction preserves native identity and user-entry ownership" (`prompt` refused with "compaction did not complete"); the push CI and the local run on the same commit passed. Cause inferred (timing). Docs only (work a23a41e3).
+
 ## 0.7.0-beta.12 - 2026-10-13
 
 Release of the completed dev changes through `35f29db` and OMO `5.1.30-zgw` (release work a23a41e3). Version: `package.json` and Android `versionName` `0.7.0-beta.12`, Android `versionCode` 14. `test/contract/compat.json` moves to OMO `5.1.30` / senpi `2026.10.11`. The entries below keep each work unit's original text; this release supersedes their deployment-pending statements.
