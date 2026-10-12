@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
 import { cleanupInbox, connectInboxSocket, type InboxSocket } from "../fixtures/inbox-server.ts";
 import { startMessageReferenceServer } from "../fixtures/message-reference-server.ts";
+import { hasStartupOnboardingBootstrap } from "../fixtures/onboarding.ts";
+import { installedVersions } from "./harness.ts";
 
 test("web and paired app references reach native input and survive history without accepting cross-conversation identities", async () => {
 	const { server, sources } = await startMessageReferenceServer();
@@ -11,14 +13,16 @@ test("web and paired app references reach native input and survive history witho
 		const device = await server.pair();
 		const app = await device.connect();
 		sockets.push(app);
-		const bootstrap = await server.waitRpc("reference fixture onboarding", (event) => {
-			const message = event.message;
-			return event.type === "message_end" && event.sessionId === server.mainSessionId &&
-				!!message && typeof message === "object" && "customType" in message && message.customType === "omo-onboarding:bootstrap";
-		}, 0);
-		await server.waitRpc("reference fixture onboarding settled", (event) =>
-			event.type === "agent_idle" && event.sessionId === server.mainSessionId,
-		server.rpcEvents.indexOf(bootstrap) + 1);
+		if (hasStartupOnboardingBootstrap(installedVersions().omo)) {
+			const bootstrap = await server.waitRpc("reference fixture onboarding", (event) => {
+				const message = event.message;
+				return event.type === "message_end" && event.sessionId === server.mainSessionId &&
+					!!message && typeof message === "object" && "customType" in message && message.customType === "omo-onboarding:bootstrap";
+			}, 0);
+			await server.waitRpc("reference fixture onboarding settled", (event) =>
+				event.type === "agent_idle" && event.sessionId === server.mainSessionId,
+			server.rpcEvents.indexOf(bootstrap) + 1);
+		}
 		for (const [index, socket] of [web, app].entries()) {
 			const text = `reference-wire-${index}`;
 			const after = socket.events.length;

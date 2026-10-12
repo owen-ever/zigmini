@@ -190,6 +190,7 @@
 | 44 | [새 테스트의 20% 이상을 뮤테이션 감시 테스트로 지정하고 실행마다 무작위 코드 변이로 검증](#44-새-테스트의-20-이상을-뮤테이션-감시-테스트로-지정하고-실행마다-무작위-코드-변이로-검증) | 일부 적용(43번 테스트) | 미정 | 미배정 |
 | 47 | [CI 뮤테이션 테스트 적용](#47-ci-뮤테이션-테스트-적용) | 미착수 | 미정 | 미배정 |
 | 48 | [Android 왼쪽 밀기 참조의 인식 민감도 약 15% 상향](#48-android-왼쪽-밀기-참조의-인식-민감도-약-15-상향) | 수정 완료·배포 대기(실기기 확인은 APK 설치 뒤) | 미정 | 작업 7b6649bd |
+| 57 | [OMO 5.1.30 업그레이드 준비 완료·배포 대기](#57-omo-5130-업그레이드-준비-완료배포-대기) | 준비 완료·배포 대기 | 0.7.0-beta.12 | 작업 db50d778 |
 
 ### 14. 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영)
 
@@ -512,6 +513,17 @@
 - **구현(작업 `7b6649bd`, 2026-10-10):** 위 표의 제안 값대로 거리 임계값만 48dp에서 40.8dp로 낮췄습니다. 인식 규칙은 `android/app/src/main/kotlin/dev/zigmini/app/ui/ReferenceSwipe.kt`의 `referenceSwipeAdds`·`referenceSwipeCancels`로 옮겨 `referenceSwipe`가 부릅니다. 세로 이동 취소, 소비 이벤트 취소, 시간 제한, 손가락 수, 방향·인식 시점은 바꾸지 않았습니다. 경계 테스트 (1)~(4)는 `MessageReferenceScreenTest`에, 뮤테이션 감시 테스트 2개는 `ReferenceSwipeGuardTest`에 있습니다. 변이 실행은 `./android/build.sh mutation`입니다.
 - **남은 일:** APK를 설치한 뒤 실기기에서 손 느낌을 확인합니다(별도 사용자 허가 필요).
 - **담당:** 작업 7b6649bd. **예정:** 미정. **상태:** 수정 완료·배포 대기.
+
+### 57. OMO 5.1.30 업그레이드 준비 완료·배포 대기
+
+- **요청:** 2026-10-12 사용자 결정. "게이트웨이 종속 omo 버전 업그레이드 테스트 결과 이상 없으면 다음 beta에 반영하자."
+- **내용:** `host/omo-check/patches`에 5.1.30 패치와 매니페스트(27개 파일)를 추가했습니다. 5.1.19 패치는 복구용으로 남깁니다. 필수 질문(`waitForAnswer: true`)은 계속 시간 제한이 없습니다.
+- **테스트 수정:** 5.1.30에는 시작 시 onboarding 턴이 없습니다. 계약 테스트 두 개(session-controls, message-references)는 버전에 따라 onboarding 대기 조건을 고릅니다. 두 버전에서 같은 검사를 통과합니다.
+- **운영 onboarding(확인됨, 읽기 전용):** `~/.omo/agent/omo-senpi/omo-native/onboarding-completed`가 있습니다. 따라서 5.1.30은 main과 작업 세션에 onboarding 문맥을 넣지 않습니다. 수정은 필요 없습니다.
+- **compat.json:** dev는 5.1.19를 유지합니다. 릴리스 PR에서 5.1.30으로 바꿉니다(beta.9와 같은 방식).
+- **릴리스 절차:** [5.1.30 beta.12 릴리스 절차](../host/omo-check/patches/README.md#beta12-release-steps-not-run-in-work-db50d778). 순서: compat 변경을 넣은 릴리스 PR → main에서 `./check-omo.sh 5.1.30 --accept` → onboarding 표식 확인 → `host/omo-bridge/restart.sh` → 버전과 `/api/health` `omo:ready` 확인.
+- **복구:** `ln -sfn 5.1.19-zgw ~/.zigmini-gateway/omo/current`를 실행하고 브리지를 재시작합니다.
+- **예정 버전:** 0.7.0-beta.12. **상태:** 준비 완료·배포 대기. **근거:** 작업 d9cb9f59 증거, 작업 db50d778 증거 `.omo/evidence/omo-5130-db50d778/`.
 
 ## 운영 메모 (제품 버그 아님)
 
