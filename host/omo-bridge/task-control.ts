@@ -96,11 +96,32 @@ export function precommentText(value: unknown): string {
 	return text;
 }
 
+function gatewayBase(): string {
+	return process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
+}
+
+export const DEFAULT_AGENT_NAME = "지그";
+export const AGENT_NAME_TIMEOUT_MS = 1_000;
+
+/** The agent name the gateway keeps (GET /api/profile, improvement 59); `fallback` when the gateway does not answer. */
+export async function readAgentName(fallback: string): Promise<string> {
+	try {
+		const response = await fetch(new URL("/api/profile", gatewayBase()), { signal: AbortSignal.timeout(AGENT_NAME_TIMEOUT_MS) });
+		if (!response.ok) throw new Error(`profile_http_${response.status}`);
+		const data: unknown = await response.json();
+		const name = record(data) && typeof data.agentName === "string" ? data.agentName.replace(/\s+/g, " ").trim() : "";
+		if (!name) throw new Error("profile_agent_name_missing");
+		return name;
+	} catch (error) {
+		console.warn(`agent name: keeping "${fallback}":`, error instanceof Error ? error.message : String(error));
+		return fallback;
+	}
+}
+
 async function postWork(operation: string, requestKey: string, sourceSessionPath: string, payload: Params, signal: AbortSignal | undefined): Promise<unknown> {
 	const home = process.env.ZGW_HOME ?? join(process.env.HOME ?? ".", ".zigmini-gateway");
 	const token = readFileSync(process.env.ZGW_OMO_TOKEN_FILE ?? join(home, "secrets", "omo-ws-token"), "utf8").trim();
-	const base = process.env.ZGW_WORK_URL ?? `http://127.0.0.1:${process.env.ZGW_PORT ?? "8700"}`;
-	const response = await fetch(new URL("/internal/work", base), {
+	const response = await fetch(new URL("/internal/work", gatewayBase()), {
 		method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
 		body: JSON.stringify({ operation, requestKey, sourceSessionPath, payload }),
 		signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
@@ -131,9 +152,14 @@ export default function taskControl(pi: ExtensionApi): void {
 		});
 	}
 
-	pi.on("before_agent_start", (event) => ({ systemPrompt: `${event.systemPrompt}\n\n${isMain
-		? "You are the gateway main assistant. Route project implementation and independent long-running work through zgw_work_start with the intended absolute project cwd; do not implement project changes in the main conversation. Keep short answers and orchestration here. These tools acknowledge durable submission, not execution or completion. Use exact work IDs for follow-up. Never replay unknown delivery automatically. Read reports and publish their results with zgw_work_publish; do not repeat published text. When you cannot answer the user immediately, first call zgw_precomment once with one line saying what you are doing now; skip it when you can answer right away, and never send periodic progress or routine work notices with it. When you need the user's answer or permission to run something, ask with ask_user_question instead of a plain chat question, so it stays open in the inbox until answered or cancelled; state the exact action and scope in the question, and cite the chat message it is about as [참조 #<message seq>] when you know its seq. Only that inbox answer covers the shown question and scope: a chat reply or an attached message reference is never permission by itself."
-		: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}` }), { previewSafe: true });
+	// The main reads its name at the start of every turn, so a renamed agent answers to the new name from its next turn.
+	let agentName = DEFAULT_AGENT_NAME;
+	pi.on("before_agent_start", async (event) => {
+		if (isMain) agentName = await readAgentName(agentName);
+		return { systemPrompt: `${event.systemPrompt}\n\n${isMain
+		? `You are the gateway main assistant. Your name is ${agentName}. The user calls you ${agentName}. ` + "Route project implementation and independent long-running work through zgw_work_start with the intended absolute project cwd; do not implement project changes in the main conversation. Keep short answers and orchestration here. These tools acknowledge durable submission, not execution or completion. Use exact work IDs for follow-up. Never replay unknown delivery automatically. Read reports and publish their results with zgw_work_publish; do not repeat published text. When you cannot answer the user immediately, first call zgw_precomment once with one line saying what you are doing now; skip it when you can answer right away, and never send periodic progress or routine work notices with it. When you need the user's answer or permission to run something, ask with ask_user_question instead of a plain chat question, so it stays open in the inbox until answered or cancelled; state the exact action and scope in the question, and cite the chat message it is about as [참조 #<message seq>] when you know its seq. Only that inbox answer covers the shown question and scope: a chat reply or an attached message reference is never permission by itself."
+		: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}` };
+	}, { previewSafe: true });
 
 	if (isMain) {
 		pi.registerTool({

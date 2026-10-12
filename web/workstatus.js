@@ -489,7 +489,7 @@ export function renderWorkStatus(parts, view, previous, motion) {
 	const hubG = svg("g", { class: `ws-hub${mainWorking ? " ws-live" : ""}`, "aria-hidden": "true" });
 	hubG.append(svg("circle", { cx: hub.x, cy: hub.y, r: hub.r + 5, class: "ws-hub-ring" }));
 	hubG.append(svg("circle", { cx: hub.x, cy: hub.y, r: hub.r, class: "ws-hub-core" }));
-	hubG.append(svg("text", { x: hub.x, y: hub.y + 1, class: "ws-hub-name" }, "ZIG"));
+	hubG.append(svg("text", { x: hub.x, y: hub.y + 1, class: "ws-hub-name" }, fitLabel(parts.agentName ?? "ZIG", 8)));
 	hubG.append(svg("text", { x: hub.x, y: hub.y + 10, class: "ws-hub-sub" }, "gateway"));
 	nodes.append(hubG);
 	hubEffects?.update({ width: layout.width, height: layout.height, hub, live: mainWorking });

@@ -7,6 +7,7 @@ import { DecisionService } from "../../src/decisions.ts";
 import type { SttProvider } from "../../src/adapters/voice/stt.ts";
 import { Hub, type HubOptions } from "../../src/hub.ts";
 import { OmoClient, OmoCommandError } from "../../src/omo/client.ts";
+import { saveProfile } from "../../src/profile.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { Store } from "../../src/store.ts";
 import { TranscriptLog } from "../../src/transcript.ts";
@@ -1301,6 +1302,18 @@ describe("Hub session rotation", () => {
 			["user", "또"],
 		]);
 		expect(lines.at(-1).session).toBe(after);
+	});
+
+	test("the hand-off names the agent's lines with the agent name the gateway keeps", async () => {
+		const { hub, omo, store, answer, prompts } = rotating();
+		saveProfile(store, { agentName: "자비스" });
+		await hub.sendText("main", "안녕", src, "owner");
+		consumePrompt(hub, omo);
+		answer("반가워요");
+		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		await hub.rotateSession("main", "manual");
+		await hub.sendText("main", "다음", src, "owner");
+		expect(prompts().at(-1)).toContain("자노: 안녕\n자비스: 반가워요");
 	});
 
 	test("missing or unknown readiness retains the exact source without closing it", async () => {
