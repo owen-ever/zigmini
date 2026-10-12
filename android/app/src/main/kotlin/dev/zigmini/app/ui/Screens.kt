@@ -34,6 +34,10 @@ import dev.zigmini.core.resolveImageUrl
 import dev.zigmini.core.slashQuery
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.roundToInt
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import kotlin.math.sin
 import dev.zigmini.app.R
 import dev.zigmini.app.BuildConfig
@@ -146,6 +150,8 @@ import dev.zigmini.core.DecisionAnswerRequest
 import dev.zigmini.core.DecisionDraft
 import dev.zigmini.core.DecisionFailure
 import dev.zigmini.core.DecisionInfo
+import dev.zigmini.core.ContextMessage
+import dev.zigmini.core.sourceContext
 import dev.zigmini.core.DecisionResponse
 import dev.zigmini.core.DecisionView
 import dev.zigmini.core.InboxState
@@ -361,7 +367,7 @@ fun PairingScreen(state: UiState, actions: AppActions) {
         }
         state.notice?.let {
             Spacer(Modifier.height(16.dp))
-            Text(it, color = Zig.errorText, fontSize = 14.sp, modifier = Modifier.clickable { actions.dismissNotice() })
+            NoticeBar(it, state, actions.dismissNotice)
         }
     }
 }
@@ -456,14 +462,7 @@ fun ChatScreen(
                 SlashMenu(state, commands, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier.align(Alignment.BottomCenter))
             }
         }
-        state.notice?.let {
-            Text(
-                it,
-                color = Zig.errorText,
-                fontSize = 13.sp,
-                modifier = Modifier.fillMaxWidth().clickable { actions.dismissNotice() }.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-        }
+        state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         Composer(state, actions, draft, setDraft, onKey)
     }
 }
@@ -920,9 +919,14 @@ private fun MessageRow(
     reference: MessageReference? = null, referencesEnabled: Boolean = true, onReference: (Long) -> Unit = {},
     messageKey: String = "", read: Boolean = false, body: @Composable () -> Unit,
 ) {
+    // Patch 34: the row follows a left drag and springs back when the finger lifts or the gesture is cancelled.
+    var dragX by remember { mutableFloatStateOf(0f) }
+    var dragging by remember { mutableStateOf(false) }
+    val shownX by animateFloatAsState(dragX, if (dragging) snap() else tween(180), label = "reference-swipe")
     val swipe = if (reference == null) Modifier else Modifier.testTag("reference-message-$messageKey")
-        .referenceSwipe(reference.seq, referencesEnabled, onReference)
-    Row(swipe.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+        .referenceSwipe(reference.seq, referencesEnabled, onReference) { x, active -> dragX = x; dragging = active }
+    // The gesture reads positions before this offset, so moving the row does not change the measured drag.
+    Row(swipe.fillMaxWidth().offset { IntOffset(shownX.roundToInt(), 0) }.padding(horizontal = 12.dp, vertical = 6.dp)) {
         Avatar(avatar, color)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -945,25 +949,24 @@ private fun MessageRow(
 }
 
 /** Observe only after children: tables, selection and vertical scrolling own consumed gestures. */
-private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> Unit): Modifier =
+private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> Unit, move: (Float, Boolean) -> Unit): Modifier =
     pointerInput(seq, enabled, add) {
         if (!enabled) return@pointerInput
-        val threshold = 48.dp.toPx()
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
             // A photo's tap handler consumes down. Only later consumption (scroll/selection) owns the drag.
             var cancelled = false
             var released = false
-            while (!released) {
+            try { while (!released) {
                 val event = awaitPointerEvent(PointerEventPass.Final)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
                 val distance = change.position - down.position
-                if (change.isConsumed || event.changes.size != 1 ||
-                    change.uptimeMillis - down.uptimeMillis >= viewConfiguration.longPressTimeoutMillis ||
-                    abs(distance.y) > viewConfiguration.touchSlop) cancelled = true
+                if (referenceSwipeCancels(change.isConsumed, event.changes.size, change.uptimeMillis - down.uptimeMillis,
+                        viewConfiguration.longPressTimeoutMillis, distance.y, viewConfiguration.touchSlop)) cancelled = true
                 released = !change.pressed
-                if (released && !cancelled && distance.x <= -threshold) add(seq)
-            }
+                if (!released) move(referenceSwipeOffset(distance.x, cancelled, density), true)
+                if (released && !cancelled && referenceSwipeAdds(distance.x, density)) add(seq)
+            } } finally { move(0f, false) }
         }
     }
 
@@ -1293,13 +1296,7 @@ private fun InboxPanel(state: UiState, actions: AppActions) {
             }
         }
         state.notice?.let {
-            Text(
-                it,
-                color = Zig.errorText,
-                fontSize = 13.sp,
-                modifier = Modifier.fillMaxWidth().clickable { actions.dismissNotice() }.padding(horizontal = 16.dp, vertical = 8.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite },
-            )
+            NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite })
         }
     }
     LaunchedEffect(Unit) { back.requestFocus() }
@@ -1355,6 +1352,7 @@ private fun DecisionItem(decision: DecisionInfo, inbox: InboxState, online: Bool
         Text(workLabel(decision), color = Zig.botName, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Text(req.title.ifBlank { if (decision.permission) "권한 요청" else "질문" }, color = Zig.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         if (req.detail.isNotBlank()) DetailText(req.detail)
+        SourceContext(decision.sourceContext())
         timesLabel(decision).takeIf { it.isNotEmpty() }?.let { Text(it, color = Zig.muted, fontSize = 12.sp) }
         Text(waitReason(decision), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp, style = DecisionParagraphStyle)
         DecisionBody(answering, actions, inChat = false)
@@ -1496,6 +1494,25 @@ private fun describe(response: DecisionResponse): String = when (response) {
 }
 
 /** Long details (a command, a diff) fold to a few lines; 전체 보기 unfolds them in place. */
+@Composable
+internal fun SourceContext(messages: List<ContextMessage>) {
+    if (messages.isEmpty()) return
+    var expanded by rememberSaveable(messages.map { it.seq }) { mutableStateOf(false) }
+    TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("decision-context-toggle")) {
+        Text("대화 맥락 (${messages.size}) " + if (expanded) "접기" else "보기", color = Zig.botName, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+    if (!expanded) return
+    for (m in messages) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Zig.deep).padding(8.dp).testTag("decision-context-${m.seq}"),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(if (m.fromUser) "나" else "main", color = Zig.muted, fontSize = 12.sp)
+            Text(m.text, color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp)
+        }
+    }
+}
+
 @Composable
 private fun DetailText(detail: String) {
     var expanded by rememberSaveable(detail) { mutableStateOf(false) }
@@ -1915,5 +1932,18 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
             if (state.recording) PillButton("취소", Zig.neutral, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
             if (state.chat.running) PillButton("중단", Zig.danger, modifier = Modifier.testTag("interrupt")) { actions.interrupt() }
         }
+    }
+}
+
+/** A notice row with a close button; a failed-request notice also shows its time and repeat count (patch 50). */
+@Composable
+internal fun NoticeBar(text: String, state: UiState, dismiss: () -> Unit, modifier: Modifier = Modifier) {
+    val meta = if (state.errorNotice == text && state.errorNoticeAt > 0) {
+        val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.KOREA).format(java.util.Date(state.errorNoticeAt))
+        if (state.errorNoticeCount > 1) "$time · ${state.errorNoticeCount}회" else time
+    } else null
+    Row(modifier.fillMaxWidth().clickable { dismiss() }.testTag("notice"), verticalAlignment = Alignment.CenterVertically) {
+        Text(if (meta == null) text else "$text ($meta)", color = Zig.errorText, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text("✕", color = Zig.errorText, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = "안내 닫기" })
     }
 }

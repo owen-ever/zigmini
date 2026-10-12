@@ -2,6 +2,8 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import { Store } from "../../src/store.ts";
 import { startInboxServer } from "../fixtures/inbox-server.ts";
+import { hasStartupOnboardingBootstrap } from "../fixtures/onboarding.ts";
+import { installedVersions } from "./harness.ts";
 
 type State = {
 	model: { provider: string; id: string };
@@ -43,12 +45,14 @@ test("ordinary gateway restart preserves retained work and conversation controls
 	try {
 		const mainSessionId = server.mainSessionId;
 		if (mainSessionId === null) throw new TypeError("main session missing");
-		const bootstrap = server.waitRpc("native onboarding bootstrap", (event) => {
+		const startupBootstrap = hasStartupOnboardingBootstrap(installedVersions().omo);
+		const bootstrap = !startupBootstrap ? Promise.resolve(null) : server.waitRpc("native onboarding bootstrap", (event) => {
 			if (event.type !== "message_end" || event.sessionId !== mainSessionId) return false;
 			const message = event.message as { role?: unknown; customType?: unknown } | undefined;
 			return message?.role === "custom" && message.customType === "omo-onboarding:bootstrap";
 		}, 0);
 		const drainedBootstrap = bootstrap.then(async (event) => {
+			if (event === null) return null;
 			await server.waitRpc("onboarding turn settles", (next) =>
 				next.type === "agent_idle" && next.sessionId === mainSessionId &&
 				server.rpcEvents.indexOf(next) > server.rpcEvents.indexOf(event),
@@ -100,20 +104,26 @@ test("ordinary gateway restart preserves retained work and conversation controls
 			(command.type === "set_auto_compaction" || (command.type === "extension_request" && command.name === "zgw.set_model")),
 		)).toEqual([]);
 
-		expect(onboarding).toMatchObject({
-			type: "message_end", sessionId: mainSessionId,
-			message: { role: "custom", customType: "omo-onboarding:bootstrap" },
-		});
-		const message = onboarding.message;
-		if (typeof message !== "object" || message === null || !("content" in message) || typeof message.content !== "string") {
-			throw new TypeError("onboarding content missing");
+		if (onboarding === null) {
+			expect(server.rpcEvents.some((event) => event.type === "message_end" &&
+				(event.message as { customType?: unknown } | undefined)?.customType === "omo-onboarding:bootstrap")).toBe(false);
+			expect(h.fakeModelRequests()).toHaveLength(0);
+		} else {
+			expect(onboarding).toMatchObject({
+				type: "message_end", sessionId: mainSessionId,
+				message: { role: "custom", customType: "omo-onboarding:bootstrap" },
+			});
+			const message = onboarding.message;
+			if (typeof message !== "object" || message === null || !("content" in message) || typeof message.content !== "string") {
+				throw new TypeError("onboarding content missing");
+			}
+			// Compare delivered content, not pinned prompt prose. before_agent_start
+			// may add usage hints, but only this known bootstrap turn is allowed.
+			expect(h.fakeModelRequests()).toHaveLength(1);
+			const bootstrapContent = message.content;
+			expect(h.fakeModelRequests()[0]?.userMessages.some((content) => content.includes(bootstrapContent))).toBe(true);
+			expect(h.fakeModelRequests()[0]?.workUpdateNotificationIds).toEqual([]);
 		}
-		// Compare delivered content, not pinned prompt prose. before_agent_start
-		// may add usage hints, but only this known bootstrap turn is allowed.
-		expect(h.fakeModelRequests()).toHaveLength(1);
-		const bootstrapContent = message.content;
-		expect(h.fakeModelRequests()[0]?.userMessages.some((content) => content.includes(bootstrapContent))).toBe(true);
-		expect(h.fakeModelRequests()[0]?.workUpdateNotificationIds).toEqual([]);
 		const inferenceMark = h.fakeModelRequests().length;
 
 		expect((await request("/api/commands?conv=fresh")).status).toBe(200);

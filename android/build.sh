@@ -6,7 +6,7 @@
 #   ./android/build.sh test-live   격리된 실제 OMO+게이트웨이를 띄워 Android HTTP/WS 연동 테스트
 #   ./android/build.sh screens     화면 렌더 테스트 → android/app/build/screenshots/*.png
 #   ./android/build.sh mutation [시드]
-#                                  작업 상태 배치 코드의 변이 테스트 (로컬 전용, dev 머지 직전). 기록 → .omo/evidence/mutation/
+#                                  작업 상태 배치·왼쪽 밀기 참조 규칙의 변이 테스트 (로컬 전용, dev 머지 직전). 기록 → .omo/evidence/mutation/
 #   ./android/build.sh scan        Gradle·Maven 캐시(내려받은 라이브러리)를 ClamAV로 검사
 #   ./android/build.sh install <연결IP:포트> [<페어링IP:포트> <코드>]
 #                                  무선 디버깅으로 dist APK를 업데이트 설치 (앱 데이터 유지, 제거하지 않음)
@@ -18,7 +18,48 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
 IMAGE=zigmini-android-toolchain
 
+# 공유 Gradle 볼륨(zigmini-android-gradle)은 한 번에 한 컨테이너만 씁니다(버그 53).
+# 컨테이너마다 PID·네트워크 공간이 달라 Gradle의 잠금 해제 요청(localhost UDP)이 다른 컨테이너에 닿지 않습니다.
+# 그래서 맥 쪽에서 mkdir 잠금으로 컨테이너 실행을 차례로 돌립니다. 잠금 주인 프로세스가 없으면 오래된 잠금으로 보고 지웁니다.
+LOCK="${ZGW_ANDROID_LOCK:-/tmp/zigmini-android-gradle.lock}"
+LOCK_TIMEOUT="${ZGW_ANDROID_LOCK_TIMEOUT:-1800}"
+
+acquire_lock() {
+	local deadline=$((SECONDS + LOCK_TIMEOUT)) told="" holder
+	while ! mkdir "$LOCK" 2>/dev/null; do
+		holder="$(cat "$LOCK/pid" 2>/dev/null || true)"
+		if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
+			if mkdir "$LOCK.reap" 2>/dev/null; then
+				if [ "$(cat "$LOCK/pid" 2>/dev/null || true)" = "$holder" ]; then
+					rm -rf "$LOCK"
+					echo "오래된 Android 빌드 잠금을 지웠습니다(주인 PID $holder 없음)." >&2
+				fi
+				rmdir "$LOCK.reap"
+			fi
+			continue
+		fi
+		if [ "$SECONDS" -ge "$deadline" ]; then
+			echo "다른 Android 빌드(PID ${holder:-알 수 없음})가 ${LOCK_TIMEOUT}초 넘게 Gradle 볼륨을 쓰고 있습니다. 잠금: $LOCK" >&2
+			exit 75
+		fi
+		if [ -z "$told" ]; then
+			echo "다른 Android 빌드(PID ${holder:-알 수 없음})가 끝나기를 기다립니다. 잠금: $LOCK" >&2
+			told=1
+		fi
+		sleep 1
+	done
+	echo $$ >"$LOCK/pid"
+}
+
 run() {
+	local status=0
+	acquire_lock
+	docker_run "$@" || status=$?
+	rm -rf "$LOCK"
+	return "$status"
+}
+
+docker_run() {
 	docker run --rm --platform linux/amd64 --memory 3584m \
 		-v "$HERE":/work \
 		-v zigmini-android-gradle:/gradle-home \
@@ -111,17 +152,18 @@ screens)
 mutation)
 	export ZGW_MUTATION_SEED="${2:-${ZGW_MUTATION_SEED:-}}"
 	evidence="${ZGW_MUTATION_EVIDENCE_DIR:-$ROOT/.omo/evidence/mutation}"
-	log="$HERE/app/build/mutation/work-status-layout.txt"
+	logs="$HERE/app/build/mutation"
 	mkdir -p "$evidence"
-	rm -f "$log"
+	rm -f "$logs"/*.txt
 	status=0
 	run gradle --console=plain :app:testDebugUnitTest -PzgwMutation --rerun || status=$?
-	if [ -f "$log" ]; then
+	for log in "$logs"/*.txt; do
+		[ -f "$log" ] || continue
 		seed="$(sed -n 's/^seed=\([0-9-]*\).*/\1/p' "$log")"
-		out="$evidence/android-work-status-layout-$(date +%Y%m%d-%H%M%S)-seed$seed.txt"
+		out="$evidence/android-$(basename "$log" .txt)-$(date +%Y%m%d-%H%M%S)-seed$seed.txt"
 		cp "$log" "$out"
 		echo "변이 테스트 기록: $out"
-	fi
+	done
 	exit "$status"
 	;;
 scan)

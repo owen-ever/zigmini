@@ -101,6 +101,10 @@ data class UiState(
     val recording: Boolean = false,
     val voiceBusy: Boolean = false,
     val notice: String? = null,
+    /** The text of the last failed-request notice, its time (epoch ms) and how often it repeated (patch 50). */
+    val errorNotice: String? = null,
+    val errorNoticeAt: Long = 0,
+    val errorNoticeCount: Int = 0,
     val hasOlder: Boolean = false,
     val loadingOlder: Boolean = false,
     val attachments: List<Attachment> = emptyList(),
@@ -199,23 +203,33 @@ class AppModel internal constructor(app: Application, private val testHooks: App
 
     private fun newApi(url: String) = GatewayApi(url, { credential }, userAgent)
 
-    private fun io(block: suspend () -> Unit) = viewModelScope.launch {
+    private fun io(action: () -> String? = { null }, block: suspend () -> Unit) = viewModelScope.launch {
         try {
             block()
+            clearErrorNotice()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            _ui.update { it.copy(busy = false, notice = describe(e)) }
+            showErrorNotice(describe(e, action()))
         }
     }
 
-    private fun describe(e: Exception): String = when (e) {
-        is GatewayException -> "게이트웨이 오류 ${e.status}: ${e.error}"
-        is IllegalArgumentException -> "서버 주소가 올바르지 않습니다."
-        else -> "게이트웨이에 연결할 수 없습니다 (${e.message ?: e::class.simpleName})"
+    private fun showErrorNotice(text: String) = _ui.update {
+        it.copy(busy = false, notice = text, errorNotice = text, errorNoticeAt = System.currentTimeMillis(),
+            errorNoticeCount = noticeRepeatCount(it.errorNotice.takeIf { _ -> it.notice == it.errorNotice }, it.errorNoticeCount, text))
     }
 
-    fun dismissNotice() = _ui.update { it.copy(notice = null) }
+    private fun clearErrorNotice() = _ui.update {
+        if (noticeClearsOnRecovery(it.notice, it.errorNotice)) it.copy(notice = null, errorNotice = null, errorNoticeCount = 0) else it
+    }
+
+    private fun describe(e: Exception, action: String? = null): String = when (e) {
+        is GatewayException -> noticeHttpText(action, e.status, e.error)
+        is IllegalArgumentException -> "서버 주소가 올바르지 않습니다."
+        else -> (action?.let { "$it 실패 · " } ?: "") + "게이트웨이에 연결할 수 없습니다 (${e.message ?: e::class.simpleName})"
+    }
+
+    fun dismissNotice() = _ui.update { it.copy(notice = null, errorNotice = null, errorNoticeCount = 0) }
 
     fun setServer(url: String) {
         val trimmed = url.trim().trimEnd('/')
@@ -239,9 +253,27 @@ class AppModel internal constructor(app: Application, private val testHooks: App
 
     fun refresh() = io {
         _ui.update { it.copy(busy = true) }
-        val status = withContext(Dispatchers.IO) { api.status() }
+        val status = statusRetrying(firstDelay = false)
         _ui.update { it.copy(busy = false) }
         onPairingStatus(status)
+    }
+
+    /**
+     * The gateway's pairing answer. A failed status call (network error, HTTP error, malformed body) shows a notice and is
+     * tried again after [POLL_MS]; it never reaches [onPairingStatus], so it cannot drop the device credential (bug 51).
+     */
+    private suspend fun statusRetrying(firstDelay: Boolean): PairingStatus {
+        if (firstDelay) delay(POLL_MS)
+        while (true) {
+            try {
+                return withContext(Dispatchers.IO) { api.status() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                showErrorNotice(describe(e, "등록 상태 확인"))
+            }
+            delay(POLL_MS)
+        }
     }
 
     fun requestPairing() = io {
@@ -268,13 +300,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             "approved" -> startChat()
             "pending" -> {
                 _ui.update { it.copy(screen = Screen.Pairing, pairing = status, pairingMessage = null) }
-                poll = io {
-                    delay(POLL_MS)
-                    onPairingStatus(withContext(Dispatchers.IO) { api.status() })
-                }
+                poll = io { onPairingStatus(statusRetrying(firstDelay = true)) }
             }
             else -> {
-                if (status.state == "none" && credential != null) {
+                if (clearsCredential(status.state, credential != null)) {
                     credential = null
                     secrets.clear()
                     ConnectionService.stop(getApplication())
@@ -347,6 +376,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         }
         when (state) {
             GatewaySocket.State.OPEN -> {
+                clearErrorNotice()
                 // A socket answer sent before the drop shows its outcome in the fresh inbox snapshot below.
                 _ui.update { it.copy(loadingOlder = false, inbox = it.inbox.dropSocketSubmissions()) }
                 val conv = _ui.value.chat.conv
@@ -1015,21 +1045,25 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         _ui.update { it.copy(ttsEnabled = enabled, speaking = false) }
     }
 
-    private fun speakSummary(answer: String) = io {
-        if (!_ui.value.ttsEnabled) return@io
-        testHooks?.let {
-            it.speak(answer)
-            return@io
-        }
-        _ui.update { it.copy(speaking = true) }
-        try {
-            val wav = withContext(Dispatchers.IO) {
-                val summary = api.ttsSummary(answer)
-                api.tts(summary.ifBlank { answer.take(200) })
+    private fun speakSummary(answer: String) {
+        var stage = "음성 답변 요약"
+        io({ stage }) {
+            if (!_ui.value.ttsEnabled) return@io
+            testHooks?.let {
+                it.speak(answer)
+                return@io
             }
-            if (_ui.value.ttsEnabled) player.play(wav)
-        } finally {
-            _ui.update { it.copy(speaking = false) }
+            _ui.update { it.copy(speaking = true) }
+            try {
+                val wav = withContext(Dispatchers.IO) {
+                    val summary = api.ttsSummary(answer)
+                    stage = "음성 답변 합성"
+                    api.tts(summary.ifBlank { answer.take(200) })
+                }
+                if (_ui.value.ttsEnabled) player.play(wav)
+            } finally {
+                _ui.update { it.copy(speaking = false) }
+            }
         }
     }
 
