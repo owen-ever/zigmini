@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Android build: fix [bug 53](docs/patch-notes-next.md#53-병렬-android-빌드가-같은-gradle-볼륨zigmini-android-gradle을-동시에-쓰면-gradle-시작-단계에서-실패함). `./android/build.sh` now takes a host lock (`/tmp/zigmini-android-gradle.lock`) around each toolchain container, so concurrent builds wait for each other instead of failing on the shared Gradle cache lock (Gradle cannot release locks across containers). A waiting build prints one notice; the wait is bounded (1800 s, `ZGW_ANDROID_LOCK_TIMEOUT`, exit 75); a lock whose owner process is gone is removed. Single builds are not slowed; the shared volume is unchanged. No compatibility change (work b5d806ee).
+
 - Docs: record [bug 53](docs/patch-notes-next.md#53-병렬-android-빌드가-같은-gradle-볼륨zigmini-android-gradle을-동시에-쓰면-gradle-시작-단계에서-실패함): parallel Android builds that share the `zigmini-android-gradle` volume can fail at Gradle startup (cache lock); rerunning after the other build container finishes passes. Cause inferred, not confirmed. Docs only, unassigned, not started; no compatibility change (works 32603305, 84caffc3).
 
 - Android: fix [bug 51](docs/patch-notes-next.md#51-android-앱-시작-때-등록-상태-조회가-프록시-5xx를-받으면-기기-등록을-지움). The app now drops the saved device credential only when the gateway answers `GET /api/device/status` with a 2xx JSON `state: "none"`. An HTTP error (for example a proxy's HTML 502), a non-JSON body, a missing `state` or a network failure keeps the credential, shows a notice and retries every 2 seconds; this covers app start, re-saving the same server URL and the pairing poll. `./android/build.sh mutation` also mutates these rules. No compatibility change (work 84caffc3).

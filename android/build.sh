@@ -18,7 +18,48 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
 IMAGE=zigmini-android-toolchain
 
+# 공유 Gradle 볼륨(zigmini-android-gradle)은 한 번에 한 컨테이너만 씁니다(버그 53).
+# 컨테이너마다 PID·네트워크 공간이 달라 Gradle의 잠금 해제 요청(localhost UDP)이 다른 컨테이너에 닿지 않습니다.
+# 그래서 맥 쪽에서 mkdir 잠금으로 컨테이너 실행을 차례로 돌립니다. 잠금 주인 프로세스가 없으면 오래된 잠금으로 보고 지웁니다.
+LOCK="${ZGW_ANDROID_LOCK:-/tmp/zigmini-android-gradle.lock}"
+LOCK_TIMEOUT="${ZGW_ANDROID_LOCK_TIMEOUT:-1800}"
+
+acquire_lock() {
+	local deadline=$((SECONDS + LOCK_TIMEOUT)) told="" holder
+	while ! mkdir "$LOCK" 2>/dev/null; do
+		holder="$(cat "$LOCK/pid" 2>/dev/null || true)"
+		if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
+			if mkdir "$LOCK.reap" 2>/dev/null; then
+				if [ "$(cat "$LOCK/pid" 2>/dev/null || true)" = "$holder" ]; then
+					rm -rf "$LOCK"
+					echo "오래된 Android 빌드 잠금을 지웠습니다(주인 PID $holder 없음)." >&2
+				fi
+				rmdir "$LOCK.reap"
+			fi
+			continue
+		fi
+		if [ "$SECONDS" -ge "$deadline" ]; then
+			echo "다른 Android 빌드(PID ${holder:-알 수 없음})가 ${LOCK_TIMEOUT}초 넘게 Gradle 볼륨을 쓰고 있습니다. 잠금: $LOCK" >&2
+			exit 75
+		fi
+		if [ -z "$told" ]; then
+			echo "다른 Android 빌드(PID ${holder:-알 수 없음})가 끝나기를 기다립니다. 잠금: $LOCK" >&2
+			told=1
+		fi
+		sleep 1
+	done
+	echo $$ >"$LOCK/pid"
+}
+
 run() {
+	local status=0
+	acquire_lock
+	docker_run "$@" || status=$?
+	rm -rf "$LOCK"
+	return "$status"
+}
+
+docker_run() {
 	docker run --rm --platform linux/amd64 --memory 3584m \
 		-v "$HERE":/work \
 		-v zigmini-android-gradle:/gradle-home \
