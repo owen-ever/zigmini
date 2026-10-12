@@ -116,6 +116,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .msg-text h2 { font-size: 18px; }
 .msg-text h3, .msg-text h4 { font-size: 16px; }
 .msg-text a { color: #00a8fc; }
+/* Bug 54: a markdown image (e.g. a 1170px screenshot) never widens the chat column; it shrinks to the bubble. */
+.msg-text img { max-width: 100%; height: auto; }
 .msg-text code { font-family: ui-monospace, monospace; font-size: 13px; color: var(--warn); background: #1e1f22; border-radius: 3px; padding: 1px 4px; }
 .msg-text pre { background: #1e1f22; border: 1px solid #1a1b1e; border-radius: 4px; padding: 8px 10px; overflow-x: auto; }
 .msg-text pre code { color: var(--text); background: none; padding: 0; white-space: pre; }
