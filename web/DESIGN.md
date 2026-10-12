@@ -42,9 +42,12 @@ without an answer or stop, with a danger 질문 취소하고 삭제.
 
 There is no left rail (removed 2026-10-04 at the user's request); the sidebar is 512px wide (240 + the
 former 72px rail, widened by 200px on 2026-10-04 for the 작업 상태 drawing; 312px while the 확인함 panel is open
-below 1280px, 200px at 900px and below). The profile block shows the owner's nickname (double-click edits it:
+below 1280px, 200px at 900px and below). The profile block is split in two halves. The left half shows the owner's nickname (double-click edits it:
 Enter or leaving saves, Esc cancels); the gateway keeps it (`GET/PUT /api/profile`, `profile.updated`) and the
-same name labels the user's chat messages, their avatar letter and the 작업 상태 user card. The conversation list keeps at least 140px; the 작업 상태 drawing shrinks before it does.
+same name labels the user's chat messages, their avatar letter and the 작업 상태 user card. The right half shows the
+agent's (gateway main) name with the Zig icon and the same editing (`agentName` in the same API; default "지그"; at most
+20 display-width units, Hangul/CJK 2 and ASCII 1; a name too wide stays red and is not saved). The main session reads
+the name at the start of each turn, and the 작업 상태 hub shows it when WebGL is unavailable. The conversation list keeps at least 140px; the 작업 상태 drawing shrinks before it does.
 
 The 작업 상태 region (`web/workstatus.js`, after the user's reference reel) is drawn ONLY inside the
 sidebar section between the conversation list and the profile block; nothing overlays or leaves it. A head

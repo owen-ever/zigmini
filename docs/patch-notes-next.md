@@ -22,7 +22,7 @@
 | 61 | [Android CI의 ChatCopyTest 길게 누르기 복사 테스트가 같은 코드에서 간헐적으로 실패함](#61-android-ci의-chatcopytest-길게-누르기-복사-테스트가-같은-코드에서-간헐적으로-실패함) | 수정 완료·배포 대기 | 다음 beta | 작업 12a76820 |
 | 62 | [고아가 된 이전 버전 OMO RPC 호스트 데몬이 브리지 재시작과 OMO 교체 뒤에도 남아 메모리를 차지함](#62-고아가-된-이전-버전-omo-rpc-호스트-데몬이-브리지-재시작과-omo-교체-뒤에도-남아-메모리를-차지함) | 미착수 | 미정 | 미배정 |
 | 63 | [계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함](#63-계약-테스트-자동-임계-압축이-같은-커밋에서-간헐적으로-compaction-did-not-complete로-실패함) | 미착수 | 미정 | 미배정 |
-| 65 | [Android 변이 테스트가 `referenceSwipeOffset`의 살아남는 변이체 2개 때문에 시드에 따라 실패함](#65-android-변이-테스트가-referenceswipeoffset의-살아남는-변이체-2개-때문에-시드에-따라-실패함) | 수정 중 | 미정 | 작업 1aaa2dd1 |
+| 64 | [Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함](#64-android-왼쪽-밀기-참조가-미는-도중에-풀려-자주-실패함) | 수정 완료·배포 대기 | 미정(다음 beta) | 작업 1aaa2dd1 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -135,13 +135,24 @@
   3. `host/omo-bridge/restart.sh:43-50`은 명령줄에 `omo-bridge/bridge.ts`가 있는 프로세스(브리지)에만 SIGTERM을 보냅니다. `stop.sh:19-35`도 같습니다. 브리지는 자기가 띄운 OMO 자식(`host/omo-bridge/bridge.ts:45-64` `spawnOmo`, `--mode rpc --listen`)만 끕니다(`bridge.ts:136`, 종료 처리 `:557-568`). 부모가 PID 1인 데몬은 이 경로에 없습니다.
   4. README의 OMO 버전 교체 절차는 `./check-omo.sh <버전> --accept` 뒤 `restart.sh`입니다(`README.md:110`, `:176`). 이전 버전이나 이전 shard의 데몬을 끄는 단계가 없습니다.
   5. OMO 자신의 데몬 정리 기록(`~/.omo/agent/rpc-host-daemon/gc-last-run.json`)은 이 네 폴더를 24시간 대기(`backoffMs` 86400000)로 건너뛰었고 지운 것이 0개입니다.
-- **원인(추정):** 작업 세션이 하위 작업(senpi-task)을 쓸 때 당시 브리지의 OMO 자식(생성 PID 88306은 10-04 04:42에 시작해 10-05 01:29에 멈춘 브리지 87809의 OMO 자식, 86880은 브리지 86876의 OMO 자식으로 추정)이 소유 작업 세션별 shard RPC 호스트를 분리 실행(부모 PID 1)으로 띄웁니다. 이 데몬은 multi-session으로 설계되어 있습니다. 소유 작업이 끝나거나 띄운 OMO 프로세스가 종료되어도 멈추지 않고, 유휴 종료 시간도 없습니다. 그래서 데몬은 재시작 횟수가 아니라 하위 작업을 쓴 작업 세션마다 하나씩 남을 수 있습니다. OMO의 데몬 정리가 살아 있는 프로세스는 지우지 않는 것으로 봅니다. OMO 코드는 확인하지 않았습니다.
+- **원인(확인됨, OMO 코드와 데몬 폴더를 읽기 전용으로 확인, 작업 bd6f61a5):**
+  1. 오래 남은 데몬도 유휴 종료가 켜져 있었습니다. 네 폴더(`6f2c2ca975a19ee6`, `6730dd8e0c240faf`, `b478a69091102181`, `f3acbd74a5c274ea`)의 `stderr.log` 첫 줄은 모두 `coldStart=transient, idleExitMs=900000`입니다. 07:19의 5.1.19 데몬도 같습니다. 따라서 원인은 비일시(persistent) 시작이나 `settings.json`이 아닙니다. 정책은 환경 변수 `SENPI_RPC_HOST_COLD_START`/`SENPI_RPC_HOST_IDLE_EXIT_MS`, 그다음 `settings.json`, 그다음 기본값 transient·15분 순서로 정해집니다(5.1.10 `senpi/dist/modes/rpc/host-lifecycle-policy.js:24-31`). persistent일 때만 유휴 종료가 꺼집니다(`host-lifecycle.js:447`).
+  2. 유휴 종료는 15분 동안 계속 세 값이 모두 0일 때만 일어납니다. 세 값은 연결된 공개 클라이언트 수, 바쁜 세션 수, 미분류 클라이언트 수입니다(5.1.10 `host-lifecycle.js:447-451`, `IdleExitDecider` `host-lifecycle-policy.js:37-57`). 바쁜 세션 수는 세션별 `agent_start` +1과 `agent_settled` -1로 셈니다(`host-lifecycle.js` `observeHostEvent`). 관찰 연결이 끊긴 시각이 기록되지 않으면 바쁜 세션 수는 계속 1입니다(`observer-link.js:7-13`). 따라서 6~8일 동안 세 값 중 하나가 0이 아니었습니다.
+  3. 5.1.10과 5.1.19에는 데몬을 띄운 OMO가 종료되면 데몬을 멈추는 소유자 종료 감지가 없습니다(두 버전의 `dist/modes/rpc`에 `OWNER_EXIT_GRACE_MS`·`hostOwnerGone`이 없음). 5.1.30에는 소유자 종료 감지가 있습니다(`host-lifecycle-activity.js` `SupervisorOwner`, `OWNER_EXIT_GRACE_MS`, senpi#3044). 2026-10-13 07:4x의 5.1.30 호스트는 `--owner-fd`를 받았고, 부모는 PID 1이 아니라 브리지의 OMO 자식(5859)이었습니다(`ps` 관찰). 5.1.30에서는 같은 누수가 줄 것으로 봅니다(추정, 운영에서 확인하지 않음).
+- **추가 관찰(확인됨, main 2026-10-13 07:19 KST):** 5.1.30 교체 직전에 5.1.19-zgw 데몬 쌍 하나가 새로 생겼습니다(shard `p-9d2506634b1c3f1e`, 데몬 폴더 `28b4c1a8ba4dbea4`). main은 그 클라이언트(이전 OMO 47922)가 없어진 것을 확인한 뒤 이 데몬을 종료했습니다.
+- **원인(추정):** 작업 세션이 하위 작업(senpi-task)을 쓸 때 당시 브리지의 OMO 자식(생성 PID 88306은 10-04 04:42에 시작해 10-05 01:29에 멈춘 브리지 87809의 OMO 자식, 86880은 브리지 86876의 OMO 자식으로 추정)이 소유 작업 세션별 shard RPC 호스트를 분리 실행(부모 PID 1)으로 띄웁니다. 이 데몬은 multi-session으로 설계되어 있습니다. 소유 작업이 끝나거나 띄운 OMO 프로세스가 종료되어도 멈추지 않습니다(5.1.10·5.1.19에는 소유자 종료 감지가 없음, 위 확인됨 항목). 그래서 데몬은 재시작 횟수가 아니라 하위 작업을 쓴 작업 세션마다 하나씩 남을 수 있습니다. OMO의 데몬 정리가 살아 있는 프로세스는 지우지 않는 것으로 봅니다.
+  유휴 종료(15분)가 6~8일 동안 일어나지 않은 이유는 확인하지 못했습니다. 프로세스가 이미 종료되어 당시 상태를 볼 수 없습니다. 후보는 두 가지입니다. (1) 바쁜 세션 수가 0으로 돌아오지 않았을 수 있습니다. 예를 들어 브리지 재시작으로 끊긴 턴이 `agent_start`만 남기고 `agent_settled`를 남기지 않았을 수 있습니다. `6730dd8e0c240faf/stderr.log`에는 `sessions=10`이 남아 있습니다. (2) 클라이언트 연결이나 미분류 연결이 남아 있었을 수 있습니다. main은 자식마다 확인되지 않은 상대 소켓 2개를 보았습니다.
 - **영향:** GB 단위의 메모리 낭비입니다. 프로세스를 점검할 때 운영 OMO와 이전 버전 데몬이 섞여 혼란을 줍니다. 기능 장애는 관찰되지 않았습니다.
-- **수정 방향(제안, 결정하지 않음):**
-  1. `restart.sh`와 OMO 교체 절차에서 운영 `omo/current`가 아닌 버전의 RPC 호스트 데몬이나 소유자 없는 데몬을 찾아 멈춥니다.
-  2. 또는 RPC 호스트 데몬에 유휴 종료 시간을 둡니다(OMO 쪽 변경).
-  3. `doctor.sh`가 고아 데몬(부모 PID 1, 운영 버전이 아닌 `host-lifecycle.js`/`cli-main.js --multi-session`)을 나열합니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **수정(작업 bd6f61a5, dev 머지):**
+  1. `host/omo-bridge/rpc-host-gc.ts`를 추가했습니다. 이 스크립트는 스크립트 경로가 `$ZGW_HOME/omo/<버전>/` 아래에 있는 `host-lifecycle.js`와 `cli-main.js --multi-session` 프로세스만 다룹니다. 호스트와 그 자식을 한 단위로 묶습니다.
+  2. 한 단위는 세 조건이 모두 맞을 때만 멈춥니다. 첫째, 버전이 `omo/current`의 대상이 아닙니다. 둘째, 부모가 PID 1입니다. 셋째, 유닉스 소켓 연결의 한쪽 끝만 단위 안에 있는 연결이 없습니다(`lsof -U`, 단위 밖 클라이언트 없음). 어느 프로세스도 잡고 있지 않은 상대 소켓은 클라이언트로 보지 않습니다. `omo/current`나 `lsof`를 읽지 못하면 아무것도 멈추지 않습니다.
+  3. 멈출 때는 신호 직전에 프로세스를 다시 확인합니다(PID 재사용 방지). 호스트에 SIGTERM을 보내고 최대 10초 기다립니다. 남은 자식에 SIGTERM을 보내고 다시 최대 10초 기다립니다. SIGKILL은 쓰지 않습니다. 멈춘 데몬과 남긴 데몬(이유 포함)을 출력합니다.
+  4. `host/omo-bridge/restart.sh`는 게이트웨이가 `"omo":"ready"`를 다시 보고한 뒤에만 `rpc-host-gc.ts stop`을 실행합니다. 결과는 `bridge-restart.log`에 남습니다. 정리가 실패해도 재시작은 성공으로 끝납니다. OMO 교체도 이 `restart.sh`를 쓰므로 같은 정리가 적용됩니다(`README.md` 업데이트 절차). 유지보수 잠금이나 새 절차는 없습니다.
+  5. `doctor.sh`는 `rpc-host-gc.ts list`로 이전 버전 데몬과 고아 데몬을 나열합니다(pid, 버전, 경과, RSS, 부모, 판정). 이 명령은 멈추지 않습니다.
+  6. 제외 범위: `stop.sh`는 바꾸지 않았습니다. 현재 버전 데몬, 부모가 살아 있는 데몬, `~/.omo` CLI 데몬은 대상이 아닙니다.
+- **검증:** `test/unit/rpc-host-gc.test.ts` 11건입니다. 그중 9건은 뮤테이션 감시 테스트입니다. 가짜 데몬 프로세스는 임시 폴더에서만 띄웁니다. 테스트는 유휴 구버전 쌍 중지, 호스트 없이 남은 자식 중지, 현재 버전 쌍 유지, 클라이언트가 연결된 쌍 유지, 비게이트웨이 OMO 유지, 재사용된 PID에 신호를 보내지 않음, `list`가 신호를 보내지 않음을 확인합니다. 프로세스 가드 3개는 macOS에서만 실행됩니다. CI(Linux)는 파싱·판정 가드 6개와 스크립트 검사 2개를 실행합니다. 뮤테이션 실행 결과는 `.omo/evidence/mutation/*-rpc-host-gc-seed*.json`에 있습니다.
+- **적용:** 운영에 적용하려면 이 변경이 main 체크아웃에 들어간 뒤 `host/omo-bridge/restart.sh`가 한 번 실행되어야 합니다(다음 브리지 재시작). 그 재시작이 정리도 합니다. `deploy.sh`만으로는 적용되지 않습니다(`host/omo-bridge/*.ts` 해시가 바뀌므로 `deploy.sh`가 재시작 필요를 알림).
+- **담당:** 작업 bd6f61a5. **예정 버전:** 다음 운영 배포(번호 미정). **상태:** 수정 완료·배포 대기.
 - **근거:** main의 프로세스 관찰과 종료 기록(2026-10-13 약 00:30 KST, 작업 ce329a65 지시). `~/.omo/agent/rpc/shards/p-04a2047f52579089.meta.json`, `p-db5c7c53d3ecf8f8.meta.json`, `p-022f1a31b7229c3e.meta.json`, `p-2e838aaeee1769b6.meta.json`. `~/.omo/agent/rpc-host-daemon/{6f2c2ca975a19ee6,6730dd8e0c240faf,b478a69091102181,f3acbd74a5c274ea}/endpoint.json`·`stderr.log`, `gc-last-run.json`. `~/.zigmini-gateway/logs/bridge-restart.log` 16-42행. `host/omo-bridge/restart.sh:43-50`, `stop.sh:19-35`, `host/omo-bridge/bridge.ts:45-64`, `:136`, `README.md:110`, `:176`(dev `9f57fae` 기준).
 
 ### 63. 계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함
@@ -158,13 +169,17 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** CI 실행 38271292467 job 114885905458(실패)과 38271271228(통과), `test/contract/session-continuity.contract.test.ts:5-105`, `src/omo/client.ts:208`의 `OmoCommandError`(작업 a23a41e3).
 
-### 65. Android 변이 테스트가 `referenceSwipeOffset`의 살아남는 변이체 2개 때문에 시드에 따라 실패함
+### 64. Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함
 
-- **증상(확인됨):** dev `da5ac69` 트리에서 `ZGW_MUTANTS=all ./android/build.sh mutation`을 돌리면 `ReferenceSwipeMutationTest`에서 변이체 2개가 살아남습니다. `referenceSwipeOffset@FCONST_0#0:0.0to1.0`과 `referenceSwipeOffset@IFLT#0:boundary`입니다(2026-10-13 KST, 작업 12a76820, 시드 1508787087392019). 보통 실행은 후보 34개 중 12개를 고르므로, 두 개 중 하나 이상을 고를 확률은 약 59%입니다(1 - (22·21)/(34·33)).
-- **원인(확인됨):** `ReferenceSwipe.kt:19-20`은 `dx >= 0f`이면 0을 돌려줍니다. `ReferenceSwipeGuardTest.guardSwipeOffset`(`:54-62`)에는 0과 1 사이의 오른쪽 이동 사례가 없습니다. 그래서 기준을 `dx >= 1f`로 바꾼 변이체를 잡지 못합니다(가드 빈틈). `IFLT` 경계 변이체(`dx > 0f`)는 `dx == 0`에서도 `maxOf(0, -64dp) = 0`을 돌려주므로 동등 변이체로 봅니다(음수 0만 다릅니다). 제외 목록에 없습니다.
-- **영향:** 제품 동작에는 영향이 없습니다. dev 머지 전 로컬 변이 실행이 시드에 따라 이 작업과 관계없이 실패합니다. [버그 55](#55-android-변이-테스트가-버그-51-pairingstatusof의-상수-변이-하나를-잡지-못해-시드에-따라-실패함)와 같은 종류입니다.
-- **담당:** 작업 1aaa2dd1(버그 64)의 브랜치 `fix/swipe-release-1aaa2dd1`에 두 변이체의 수정이 있습니다. 0.5px 오른쪽 이동 사례가 추가되고, `IFLT#0:boundary`는 동등 변이체로 제외됩니다. 2026-10-13 기준 dev에는 아직 없습니다. **예정 버전:** 미정. **상태:** 수정 중(작업 1aaa2dd1).
-- **근거:** `.omo/evidence/bug61-chatcopy-12a76820/mutation-all/android-reference-swipe-20261013-075148-seed1508787087392019.txt`, `android/app/src/main/kotlin/dev/zigmini/app/ui/ReferenceSwipe.kt:19-20`, `android/app/src/test/kotlin/dev/zigmini/app/ReferenceSwipeGuardTest.kt:54-62`.
+- **증상(사용자 보고, 2026-10-13 약 07:30 KST, beta.12 APK versionCode 14, SM-F971N):** "옆으로 밀어서 채팅 참조하는거 잘 안됨. 자꾸 미스나는데. 밀리긴 밀리는데 밀리는 중간에 자동으로 풀리는 느낌이야".
+- **원인 1(확인됨, 코드와 재현 테스트):** 밀기 제스처는 손가락을 댓 때부터 길게 누르기 시간(Android 기본 400ms)이 지나면 제스처 전체를 취소했습니다. 손가락이 이미 옆으로 움직이는 중이어도 취소했습니다(`ReferenceSwipe.kt:12-13`의 `elapsedMs >= longPressMs`, `Screens.kt:964-965`가 모든 포인터 이벤트에서 판정, dev `da5ac69` 기준). 취소되면 `referenceSwipeOffset`이 0을 돌려주고(`ReferenceSwipe.kt:19-20`) `Screens.kt:967`이 손가락이 눌린 채로 행을 제자리로 되돌립니다. 뗄 때도 참조를 넣지 않습니다. 그래서 40.8dp를 400ms보다 천천히 미는 동작은 중간에 풀립니다. 개선 34 전에는 행이 움직이지 않아 실패만 보였고, 개선 34 뒤에는 행이 돌아가는 모습이 보입니다. 재현 테스트 `slowLeftDragPastTheLongPressTimeKeepsFollowingAndAdds`가 수정 전 코드에서 실패했습니다(손가락이 50dp 왼쪽에 있는데 행은 제자리).
+- **원인 2(확인됨, 코드와 재현 테스트):** 이동 거리를 `change.position - down.position`으로 구했습니다(`Screens.kt:963`). 이 값은 행 기준 좌표입니다. 새 메시지나 답변이 오면 목록이 맨 아래로 자동 스크롤합니다(`Screens.kt:831-837`). 그러면 행이 손가락 아래에서 위로 옮겨지고, 손가락이 세로로 움직인 것처럼 보여 세로 기준(touch slop)을 넘어 취소됩니다. 재현 테스트 `aReplyThatScrollsTheListDuringTheDragStillAdds`가 수정 전 코드에서 실패했습니다.
+- **원인이 아닌 것(확인됨):** 재구성으로 제스처가 다시 시작되는 문제는 없습니다. `pointerInput` 키(`seq`, `enabled`, `add`)의 `add`는 `MainActivity.kt:57`에서 한 번 만드는 `AppActions`의 값입니다. 끌기 중 새 메시지가 와도 끌기가 유지되는 테스트가 수정 전 코드에서도 통과했습니다.
+- **남은 후보(추정, 고치지 않음):** 손가락이 실제로 세로로 touch slop(약 8dp)보다 많이 흔들리면 지금도 취소됩니다(기존 규칙, `diagonalSwipePastTheTouchSlopDoesNotAdd`). 폰에서 이 경우가 얼마나 자주 생기는지는 모릅니다.
+- **수정:** 손가락이 길게 누르기 시간 안에 옆으로 touch slop을 넘어 움직이면 밀기가 시작된 것으로 봅니다(`referenceSwipeStarted`). 시작된 밀기는 길게 누르기 시간으로 취소하지 않습니다. 손가락을 멈춘 채 길게 누르면 이전처럼 취소합니다. 이동 거리는 손가락 이동량(`positionChangeIgnoreConsumed`)의 합으로 구해 목록 스크롤에 영향을 받지 않습니다. 1:1 따라오기, 최대 64dp, 40.8dp 기준, 180ms 복귀는 바꾸지 않았습니다.
+- **영향 범위:** Android 앱 채팅의 왼쪽 밀기 참조(개선 34·48). 참조 버튼은 영향이 없습니다.
+- **근거:** 개선 34(작업 b314ac51, dev `d8326e3`), 개선 48(작업 7b6649bd, dev `9b031a8`), `android/app/src/test/kotlin/dev/zigmini/app/MessageReferenceScreenTest.kt`의 버그 64 테스트, `ReferenceSwipeGuardTest.kt`.
+- **담당:** 작업 1aaa2dd1. **예정:** 미정(다음 beta). **상태:** 수정 완료·배포 대기. 폰에서의 느낌은 APK 설치 뒤 확인합니다.
 
 ## 개선 예정
 
@@ -182,7 +197,7 @@
 | 41 | [웹·앱 채팅 안 지도 표시 (카카오맵·구글 지도, 1단계 마커)](#41-웹앱-채팅-안-지도-표시-카카오맵구글-지도-1단계-마커) | 미착수 | 미정 | 미배정 |
 | 44 | [새 테스트의 20% 이상을 뮤테이션 감시 테스트로 지정하고 실행마다 무작위 코드 변이로 검증](#44-새-테스트의-20-이상을-뮤테이션-감시-테스트로-지정하고-실행마다-무작위-코드-변이로-검증) | 일부 적용(43번 테스트) | 미정 | 미배정 |
 | 47 | [CI 뮤테이션 테스트 적용](#47-ci-뮤테이션-테스트-적용) | 미착수 | 미정 | 미배정 |
-| 59 | [웹 프로필 영역에 에이전트(main) 프로필 추가, 기본 이름 '지그'와 main 정체성 연결](#59-웹-프로필-영역에-에이전트main-프로필-추가-기본-이름-지그와-main-정체성-연결) | 미착수 | 미정 | 미배정 |
+| 59 | [웹 프로필 영역에 에이전트(main) 프로필 추가, 기본 이름 '지그'와 main 정체성 연결](#59-웹-프로필-영역에-에이전트main-프로필-추가-기본-이름-지그와-main-정체성-연결) | 구현 완료·배포 대기 | 미정 | 작업 ea210de4 |
 | 60 | [에이전트(지그) 프로필 아이콘 편집](#60-에이전트지그-프로필-아이콘-편집) | 미착수 | 미정 | 미배정 |
 
 ### 14. 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영)
@@ -388,8 +403,19 @@
 - **하드코딩 이름 교체(확인됨):** `src/hub.ts:1152`는 대화 인계 줄의 화자 이름을 "자노"/"지그"로 고정합니다. 이 "지그"를 설정값으로 바꿉니다. 웹·Android에서 에이전트 이름을 고정 표시하는 곳도 설정값으로 바꿉니다. 호출어("헤이 지그", `web/wake.js:1`)와 앱 이름 "지그미니"는 정체성 이름 표시가 아니므로 범위에서 뺄지 설계 때 정합니다.
 - **대안(채택 안 함):** OMO 메모리의 선택적 정체성 카드(에이전트 메모리 저장소의 `system/identity.md`)에 이름을 둘 수 있습니다. 현재 이 파일은 없습니다. 이 방식은 게이트웨이 설정과 따로 관리되므로 대안으로만 적습니다.
 - **범위 밖(2026-10-12 사용자 결정):** 에이전트 프로필은 이름만 둡니다. 아이콘 편집은 범위 밖, 별도 항목 [60번](#60-에이전트지그-프로필-아이콘-편집)입니다.
-- **열린 설계 질문:** 1) 이름 변경이 다음 main 턴부터 적용되는지, 즉시 적용되는지. 2) Android 표시 맞춤: 앱이 "지그"/Zig를 보여 주는 곳에 에이전트 이름을 표시할지. 3) 같은 폭 규칙을 사용자 닉네임에도 적용할지(사용자가 요청할 때만 적용).
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** `src/profile.ts:5`, `web/app.js:67-78`, `host/omo-bridge/task-control.ts:135`, `src/hub.ts:1152`, `AGENTS.md`(정체성 항목 없음).
+- **열린 설계 질문의 결정(main 결정, 사용자 변경 가능, 2026-10-13):**
+  1. 적용 시점: 다음 main 턴부터 적용합니다. 브리지는 main 턴을 시작할 때마다 게이트웨이 `GET /api/profile`에서 이름을 읽습니다. 세션 재시작은 필요 없습니다. 이미 진행 중인 턴은 이전 이름을 씁니다. 게이트웨이가 1초 안에 답하지 않거나 200이 아니면 마지막으로 읽은 이름(처음에는 "지그")을 씁니다.
+  2. Android: 표시만 맞춥니다. 확인 결과 앱에는 에이전트 이름을 글자로 보여 주는 곳이 없습니다. "지그미니"(앱 이름, 연결 유지 알림 제목)와 파티클 아이콘만 있습니다. 그래서 Android 코드는 바꾸지 않았고 APK도 필요 없습니다. 앱은 `profile.updated`의 `nickname`만 읽으므로 새 `agentName` 필드와 호환됩니다.
+  3. 사용자 닉네임: 기존 규칙(공백 정리, 최대 20자)을 그대로 둡니다.
+- **구현(작업 ea210de4, 2026-10-13):**
+  - 서버: 설정 키 `profile.agentName`, 기본값 "지그"(`src/profile.ts`). `GET /api/profile`은 `{ nickname, agentName }`을 돌려줍니다. `PUT /api/profile`은 `nickname`, `agentName` 중 하나 또는 둘을 받고, 모두 유효할 때만 저장하고, 전체 프로필을 돌려주고 `profile.updated`(전체 프로필)를 보냅니다. 오류: 문자열이 아닌 `agentName`은 400 `agent_name_required`, 폭 20 초과는 400 `agent_name_too_long`, 두 필드가 모두 없으면 기존과 같은 400 `nickname_required`입니다. 기존 `PUT { nickname }` 요청은 그대로 동작합니다.
+  - 폭 규칙: 한글·한글 자모·CJK·전각 문자와 넓은 이모지는 2, 그 밖은 1입니다. 공백 연속은 한 칸으로 줄이고 앞뒤 공백은 지운 뒤 폭을 셉니다(사용자 닉네임과 같은 공백 처리). 빈 값은 "지그"입니다. 저장된 값이 규칙에 맞지 않으면 읽을 때 "지그"를 씁니다.
+  - 브리지: `host/omo-bridge/task-control.ts`의 main 역할 문장 앞에 "Your name is <이름>. The user calls you <이름>."을 넣습니다. 작업(work) 세션의 역할 문장은 바뀌지 않습니다.
+  - 허브: 세션 교체 인계 줄의 에이전트 화자 이름을 설정값으로 씁니다(`src/hub.ts` `buildHandoff`).
+  - 웹: 왼쪽 하단 프로필 영역을 반으로 나눴습니다. 왼쪽은 사용자, 오른쪽은 에이전트(지그 아이콘, 이름, "에이전트")입니다. 사용자 프로필과 같이 더블클릭으로 고칩니다. Enter 또는 영역 이탈은 저장하고 Esc는 취소합니다. 폭 20을 넘는 이름은 입력칸이 빨간 테두리가 되고, Enter로 저장되지 않고, 영역을 벗어나면 이전 이름을 두고 안내 줄을 보입니다. WebGL이 없을 때 작업 상태 허브의 "ZIG" 글자 대신 에이전트 이름을 보입니다.
+  - 범위에서 뺀 것: 호출어("헤이 지그"), 앱 이름 "지그미니", 웹 채팅의 봇 메시지 이름 "zigmini"와 아바타 글자 "Z"는 바꾸지 않았습니다. 인계 줄의 사용자 화자 이름 "자노"도 닉네임 설정과 연결하지 않았습니다(이번 요청 범위 밖, 필요하면 후속 항목).
+- **배포:** 게이트웨이 컨테이너 `./deploy.sh`와 브리지 재시작(`host/omo-bridge/restart.sh`)이 필요합니다. 브리지를 재시작하기 전에는 main이 이름을 받지 못합니다(웹·허브 표시는 `./deploy.sh`만으로 적용). APK 설치는 필요 없습니다. DB 마이그레이션은 없습니다.
+- **담당:** 작업 ea210de4. **예정 버전:** 미정. **상태:** 구현 완료·배포 대기(dev 머지). **근거:** `src/profile.ts`, `src/main.ts` `/api/profile`, `host/omo-bridge/task-control.ts` `readAgentName`, `src/hub.ts` `buildHandoff`, `web/profile.js`, `web/app.js`, 테스트 `test/unit/agent-name.test.ts`, `test/mutation/agent-name.test.ts`.
 
 ### 60. 에이전트(지그) 프로필 아이콘 편집
 
