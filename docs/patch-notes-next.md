@@ -132,6 +132,14 @@
 - **근거:** 작업 32603305의 실패·재실행 기록, 작업 84caffc3의 Gradle 로그(2026-10-11).
 - **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
 
+### 54. Android 변이 테스트가 버그 51 `pairingStatusOf`의 상수 변이 하나를 잡지 못해 시드에 따라 실패함
+
+- **증상(확인됨, 2026-10-12 작업 d9acac0b):** `./android/build.sh mutation`이 `PairingStatusMutationTest`에서 실패했습니다. 살아남은 변이는 `pairingStatusOf@ICONST_1#0:1to2` 하나입니다(시드 1436235360201962, 기록 `.omo/evidence/mutation/android-pairing-status-20261012-114235-seed1436235360201962.txt`). 후보 변이 30개 중 12개를 무작위로 고르므로, 이 변이가 뽑힌 실행만 실패합니다. 같은 실행의 다른 대상(오류 안내, 왼쪽 밀기, 작업 상태, 37번 대화 맥락)은 모두 통과했습니다.
+- **원인(추정):** 같은 상수의 `1to0` 변이는 잡힙니다. 그래서 이 상수는 0과만 비교하는 불리언 값으로 보이며, 1을 2로 바꿔도 동작이 같은 동등 변이로 추정합니다. `CodeMutator`의 동등 판정은 이름 있는 불리언 지역 변수에 저장하는 경우만 다루므로 이 변이를 제외하지 못합니다. 바이트코드는 확인하지 않았습니다.
+- **영향 범위:** dev 머지 전 로컬 변이 검사. 제품 동작에는 영향이 없습니다. 다른 변경의 검사가 무관한 이유로 실패할 수 있습니다.
+- **근거:** 위 기록 파일, `android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt:176-182`, `android/app/src/test/kotlin/dev/zigmini/app/WorkStatusLayoutGuardTest.kt`의 `CodeMutator.equivalentStore`.
+- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
