@@ -3,7 +3,7 @@
 #
 #   ./deploy.sh
 #
-#   1. 검사      타입 검사 + 단위 테스트. 실패하면 멈추고, 떠 있는 컨테이너는 그대로 둡니다.
+#   1. 검사      의존성 설치(bun.lock 그대로) + 타입 검사 + 단위 테스트. 실패하면 멈추고, 떠 있는 컨테이너는 그대로 둡니다.
 #   2. 빌드      마지막 배포 뒤 코드가 바뀌었을 때만 새 이미지를 만듭니다. 이 동안 기존 컨테이너는 계속 동작합니다.
 #   3. 교체      새 이미지로 컨테이너를 다시 띄웁니다 (몇 초 끊김).
 #   4. 헬스체크  새 컨테이너가 응답하고 omo 까지 붙는지 확인하고, 실패하면 이전 이미지로 되돌립니다.
@@ -49,6 +49,12 @@ NOTION_TOKEN="${ZGW_HOME:-$HOME/.zigmini-gateway}/secrets/notion-token"
 [ -e "$NOTION_TOKEN" ] || (mkdir -p "$(dirname "$NOTION_TOKEN")" && umask 077 && : > "$NOTION_TOKEN")
 
 echo "[1/4] 검사"
+# 검사는 이 체크아웃의 node_modules 로 돌리므로 먼저 bun.lock 그대로 의존성을 맞춥니다(버그 52).
+# bun.lock 이 package.json 과 어긋나면 lock 을 고치지 않고 멈춥니다.
+if ! bun install --frozen-lockfile; then
+	echo "  의존성 설치(bun install --frozen-lockfile)에 실패해 배포를 멈춥니다. bun.lock 이 package.json 과 맞는지 확인하세요. 떠 있는 컨테이너는 그대로입니다." >&2
+	exit 1
+fi
 bun run typecheck
 bun test test/unit
 

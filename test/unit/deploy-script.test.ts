@@ -1,47 +1,10 @@
-import { afterEach, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { expect, test } from "bun:test";
 import { join } from "node:path";
+import { GUARDS, ROOT, runDeploy } from "./deploy-script.guards.ts";
 
-const ROOT = join(import.meta.dir, "..", "..");
-const dirs: string[] = [];
-afterEach(() => { for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true }); });
+const deploy = (env: Parameters<typeof runDeploy>[1] = {}) => runDeploy(join(ROOT, "deploy.sh"), env);
 
-/**
- * Runs the real deploy.sh with command doubles first on PATH: docker records every call and answers from env,
- * so the replacement order can be checked without touching a daemon, a container or the production database.
- */
-function deploy(env: { STOP_EXIT?: string; RUN_EXIT?: string } = {}) {
-	const dir = mkdtempSync(join(tmpdir(), "zgw-deploy-"));
-	dirs.push(dir);
-	const bin = join(dir, "bin");
-	const calls = join(dir, "docker.log");
-	const stub = (name: string, body: string) => {
-		writeFileSync(join(bin, name), `#!/usr/bin/env bash\n${body}\n`);
-		chmodSync(join(bin, name), 0o755);
-	};
-	Bun.spawnSync(["mkdir", "-p", bin]);
-	stub("docker", `echo "$*" >> "${calls}"
-case "$*" in
-	"compose ps -q gateway") echo running-container ;;
-	"image inspect"*) echo sha256:old ;;
-	"compose stop gateway") exit "\${STOP_EXIT:-0}" ;;
-	"compose run "*) exit "\${RUN_EXIT:-0}" ;;
-esac
-exit 0`);
-	stub("bun", "exit 0");
-	stub("curl", `echo '{"ok":true}'`);
-	stub("lsof", "exit 1");
-	stub("sleep", "exit 0");
-	const home = join(dir, "home");
-	const result = Bun.spawnSync(["bash", join(ROOT, "deploy.sh")], {
-		cwd: ROOT,
-		env: { ...process.env, ...env, PATH: `${bin}:${process.env.PATH}`, ZGW_HOME: home },
-	});
-	const lines = existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n") : [];
-	const step = (prefix: string) => lines.findIndex((line) => line.startsWith(prefix));
-	return { exit: result.exitCode, lines, step, deployed: existsSync(join(home, "run", "deployed-source.sha256")) };
-}
+for (const guard of GUARDS) test(`bug 52 guard: ${guard.name}`, () => guard.run(join(ROOT, "deploy.sh")));
 
 test("a successful backup runs between stopping the old gateway and starting the new one, in a removed one-off container", () => {
 	const run = deploy();
