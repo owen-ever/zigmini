@@ -1,0 +1,252 @@
+#!/usr/bin/env bun
+/**
+ * Bug 62: detached OMO RPC host daemons (`host-lifecycle.js` plus its `cli-main.js --mode rpc --multi-session` child)
+ * of an older gateway OMO version survive bridge restarts and OMO switches.
+ *
+ *   bun host/omo-bridge/rpc-host-gc.ts list               doctor.sh: lists old-version and orphaned daemons, signals nothing.
+ *   bun host/omo-bridge/rpc-host-gc.ts stop [--wait-ms N] restart.sh, after the new bridge is healthy: stops idle old-version daemons.
+ *
+ * Only processes whose script path is under $ZGW_HOME/omo/<version>/ count; ~/.omo CLI daemons and other installs never match.
+ * A unit (a host and its multi-session children, or a child whose host is gone) is stopped only when all of these hold:
+ *   - <version> is not the target of $ZGW_HOME/omo/current,
+ *   - the unit's lead process has parent PID 1 (detached; a live parent is an owner),
+ *   - no unix socket of the unit is connected to a socket that a process outside the unit holds (lsof).
+ * A peer socket that no process holds is not a client (main saw such unresolved peers on the 5.1.10 daemons). When lsof or omo/current cannot be read, nothing is stopped.
+ * Stopping is SIGTERM to the lead, a bounded wait, SIGTERM to children left behind, a second bounded wait; never SIGKILL.
+ */
+import { readlinkSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, relative, resolve, sep } from "node:path";
+
+export type Role = "host" | "child";
+export interface Proc { readonly pid: number; readonly ppid: number; readonly rssKb: number; readonly etime: string; readonly command: string }
+export interface Daemon extends Proc { readonly version: string; readonly role: Role }
+export interface Unit { readonly version: string; readonly lead: Daemon; readonly members: readonly Daemon[] }
+export interface UnixSocket { readonly pid: number; readonly addr: string; readonly peer: string | null }
+export type Verdict = "stop" | "current-version" | "current-unknown" | "parent-alive" | "live-client" | "client-unknown";
+export interface Decision { readonly unit: Unit; readonly verdict: Verdict; readonly clients: readonly number[] }
+
+const HOST_SCRIPTS = new Set(["modes/rpc/host-lifecycle.js", "bundle/chunks/host-lifecycle.js"]);
+const MULTI_SESSION = /\s--multi-session(?=\s|$)/;
+
+export function parsePs(text: string): Proc[] {
+	const procs: Proc[] = [];
+	for (const line of text.split("\n")) {
+		const match = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.+)$/.exec(line);
+		if (match === null) continue;
+		procs.push({ pid: Number(match[1]), ppid: Number(match[2]), rssKb: Number(match[3]), etime: match[4]!, command: match[5]! });
+	}
+	return procs;
+}
+
+function escapeRegExp(text: string): string {
+	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export function daemonOf(proc: Proc, omoRoot: string): Daemon | null {
+	const pattern = new RegExp(`(?:^|\\s)${escapeRegExp(omoRoot)}/([^/\\s]+)/node_modules/@code-yeongyu/senpi/dist/(\\S+)(?=\\s|$)`);
+	const match = pattern.exec(proc.command);
+	if (match === null) return null;
+	const version = match[1]!;
+	const script = match[2]!;
+	if (HOST_SCRIPTS.has(script)) return { ...proc, version, role: "host" };
+	if (script === "cli-main.js" && MULTI_SESSION.test(proc.command)) return { ...proc, version, role: "child" };
+	return null;
+}
+
+export function groupUnits(daemons: readonly Daemon[]): Unit[] {
+	const hosts = new Map(daemons.filter((daemon) => daemon.role === "host").map((host) => [host.pid, host]));
+	const units: Unit[] = [];
+	for (const host of hosts.values()) {
+		const children = daemons.filter((daemon) => daemon.role === "child" && daemon.ppid === host.pid);
+		units.push({ version: host.version, lead: host, members: [host, ...children] });
+	}
+	for (const daemon of daemons) {
+		if (daemon.role === "child" && !hosts.has(daemon.ppid)) units.push({ version: daemon.version, lead: daemon, members: [daemon] });
+	}
+	return units;
+}
+
+/** Parses `lsof -nP -U -F pfdn`: `d` is the socket address, `n` is `->peer` for a connected socket or a path. */
+export function parseLsofUnix(text: string): UnixSocket[] {
+	const sockets: UnixSocket[] = [];
+	let pid = 0;
+	let addr: string | null = null;
+	for (const line of text.split("\n")) {
+		const tag = line[0];
+		const value = line.slice(1);
+		if (tag === "p") pid = Number(value);
+		if (tag === "p" || tag === "f") addr = null;
+		if (tag === "d") addr = value;
+		if (tag === "n" && addr !== null) {
+			sockets.push({ pid, addr, peer: value.startsWith("->") ? value.slice(2) : null });
+			addr = null;
+		}
+	}
+	return sockets;
+}
+
+export function liveClients(unit: Unit, sockets: readonly UnixSocket[]): number[] {
+	const own = new Set(unit.members.map((member) => member.pid));
+	const holders = new Map<string, Set<number>>();
+	for (const socket of sockets) {
+		const set = holders.get(socket.addr) ?? new Set<number>();
+		set.add(socket.pid);
+		holders.set(socket.addr, set);
+	}
+	// macOS lsof names the peer only on the connecting side; an accepted socket shows the listening path. So a connection
+	// is seen from whichever end carries `->peer`, and it is a client when exactly one of its two ends is in the unit.
+	const clients = new Set<number>();
+	for (const socket of sockets) {
+		if (socket.peer === null) continue;
+		for (const pid of holders.get(socket.peer) ?? []) {
+			if (own.has(socket.pid) !== own.has(pid)) clients.add(own.has(pid) ? socket.pid : pid);
+		}
+	}
+	return [...clients].sort((a, b) => a - b);
+}
+
+export function decide(units: readonly Unit[], current: string | null, sockets: readonly UnixSocket[] | null): Decision[] {
+	return units.map((unit): Decision => {
+		if (current === null) return { unit, verdict: "current-unknown", clients: [] };
+		if (unit.version === current) return { unit, verdict: "current-version", clients: [] };
+		if (unit.lead.ppid !== 1) return { unit, verdict: "parent-alive", clients: [] };
+		if (sockets === null) return { unit, verdict: "client-unknown", clients: [] };
+		const clients = liveClients(unit, sockets);
+		if (clients.length > 0) return { unit, verdict: "live-client", clients };
+		return { unit, verdict: "stop", clients: [] };
+	});
+}
+
+export function currentVersion(omoRoot: string): string | null {
+	let target: string;
+	try {
+		target = readlinkSync(join(omoRoot, "current"));
+	} catch {
+		return null;
+	}
+	const version = relative(omoRoot, resolve(omoRoot, target));
+	if (version === "" || version.startsWith("..") || version.includes(sep)) return null;
+	return version;
+}
+
+function run(command: string[]): { readonly exitCode: number; readonly out: string } {
+	const result = Bun.spawnSync(command, { stdout: "pipe", stderr: "ignore" });
+	return { exitCode: result.exitCode, out: result.stdout.toString() };
+}
+
+function scan(omoRoot: string): Unit[] {
+	const ps = run(["ps", "-axww", "-o", "pid=,ppid=,rss=,etime=,command="]);
+	if (ps.exitCode !== 0) throw new Error(`ps failed with exit code ${ps.exitCode}`);
+	const daemons = parsePs(ps.out).map((proc) => daemonOf(proc, omoRoot)).filter((daemon) => daemon !== null);
+	return groupUnits(daemons);
+}
+
+function unixSockets(): UnixSocket[] | null {
+	// lsof exits 1 when it could not read some process; the sockets it printed are still valid.
+	const lsof = run(["lsof", "-nP", "-U", "-F", "pfdn"]);
+	return lsof.out.length > 0 ? parseLsofUnix(lsof.out) : null;
+}
+
+function alive(pid: number): boolean {
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code === "EPERM";
+	}
+}
+
+export function sameDaemon(before: Daemon, now: Proc | undefined, omoRoot: string): boolean {
+	if (now === undefined) return false;
+	const again = daemonOf(now, omoRoot);
+	return again !== null && again.version === before.version && again.role === before.role;
+}
+
+/** Re-reads the process right before a signal so a reused PID is never signaled. */
+function stillSame(daemon: Daemon, omoRoot: string): boolean {
+	return sameDaemon(daemon, parsePs(run(["ps", "-ww", "-o", "pid=,ppid=,rss=,etime=,command=", "-p", String(daemon.pid)]).out)[0], omoRoot);
+}
+
+function terminate(pid: number): void {
+	try {
+		process.kill(pid, "SIGTERM");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+	}
+}
+
+async function waitGone(pids: readonly number[], waitMs: number): Promise<void> {
+	const deadline = Date.now() + waitMs;
+	while (pids.some(alive) && Date.now() < deadline) await Bun.sleep(100);
+}
+
+export function describeUnit(unit: Unit): string {
+	const rssMb = Math.round(unit.members.reduce((sum, member) => sum + member.rssKb, 0) / 1024);
+	const pids = unit.members.map((member) => `${member.pid}(${member.role})`).join("/");
+	return `${unit.version} pid ${pids} 경과 ${unit.lead.etime} RSS ${rssMb}MB 부모 ${unit.lead.ppid}`;
+}
+
+const LABEL: Record<Verdict, (decision: Decision) => string> = {
+	"stop": () => "유휴 구버전, 다음 restart.sh 에서 정리 대상",
+	"current-version": () => "현재 버전, 정리 대상 아님",
+	"current-unknown": () => "omo/current 를 읽지 못해 정리 안 함",
+	"parent-alive": (decision) => `부모 pid ${decision.unit.lead.ppid} 실행 중, 정리 안 함`,
+	"live-client": (decision) => `연결된 클라이언트 pid ${decision.clients.join(",")}, 정리 안 함`,
+	"client-unknown": () => "lsof 로 클라이언트를 확인하지 못해 정리 안 함",
+};
+
+export async function stopUnits(decisions: readonly Decision[], omoRoot: string, waitMs: number, log: (line: string) => void): Promise<void> {
+	const signaled: Unit[] = [];
+	for (const { unit, verdict } of decisions) {
+		if (verdict !== "stop") continue;
+		if (!stillSame(unit.lead, omoRoot)) {
+			log(`  건너뜀 ${describeUnit(unit)}: 확인 뒤 프로세스가 바뀜`);
+			continue;
+		}
+		terminate(unit.lead.pid);
+		signaled.push(unit);
+	}
+	await waitGone(signaled.map((unit) => unit.lead.pid), waitMs);
+	const members = signaled.flatMap((unit) => unit.members);
+	const children = members.filter((member) => member.role === "child" && stillSame(member, omoRoot));
+	for (const child of children) terminate(child.pid);
+	if (children.length > 0) await waitGone(children.map((child) => child.pid), waitMs);
+	for (const unit of signaled) {
+		const left = unit.members.filter((member) => alive(member.pid)).map((member) => member.pid);
+		if (left.length === 0) log(`  중지함 ${describeUnit(unit)}`);
+		else log(`  아직 실행 중 ${describeUnit(unit)}: pid ${left.join(",")} (SIGTERM 뒤 ${waitMs}ms)`);
+	}
+}
+
+async function main(args: readonly string[]): Promise<number> {
+	const mode = args[0];
+	if (mode !== "list" && mode !== "stop") {
+		console.error("사용법: rpc-host-gc.ts list|stop [--wait-ms N]");
+		return 2;
+	}
+	const waitIndex = args.indexOf("--wait-ms");
+	const waitMs = waitIndex === -1 ? 10_000 : Number(args[waitIndex + 1]);
+	const omoRoot = join(process.env.ZGW_HOME ?? join(homedir(), ".zigmini-gateway"), "omo");
+	const current = currentVersion(omoRoot);
+	const units = scan(omoRoot);
+	const needsSockets = units.some((unit) => current !== null && unit.version !== current && unit.lead.ppid === 1);
+	const decisions = decide(units, current, needsSockets ? unixSockets() : null);
+	const log = (line: string) => console.log(line);
+	const old = decisions.filter((decision) => decision.verdict !== "current-version");
+	if (mode === "list") {
+		const shown = decisions.filter((decision) => decision.verdict !== "current-version" || decision.unit.lead.ppid === 1);
+		if (shown.length === 0) log("없음");
+		for (const decision of shown) log(`${describeUnit(decision.unit)}  → ${LABEL[decision.verdict](decision)}`);
+		return 0;
+	}
+	log(`이전 버전 RPC 호스트 데몬 정리 (현재 ${current ?? "알 수 없음"}, 현재 버전 데몬 ${decisions.length - old.length}개는 건드리지 않음)`);
+	if (old.length === 0) log("  정리할 데몬 없음");
+	for (const decision of old) {
+		if (decision.verdict !== "stop") log(`  유지 ${describeUnit(decision.unit)}: ${LABEL[decision.verdict](decision)}`);
+	}
+	await stopUnits(decisions, omoRoot, waitMs, log);
+	return 0;
+}
+
+if (import.meta.main) process.exit(await main(Bun.argv.slice(2)));
