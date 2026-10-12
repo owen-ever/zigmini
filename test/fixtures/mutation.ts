@@ -73,7 +73,23 @@ function region(lines: readonly string[], anchor: string, span?: number): [numbe
 }
 
 /** Every mutant of the regions, in a stable order. */
-export function enumerateMutants(regions: readonly MutationRegion[]): Mutant[] {
+export interface MutationOperator {
+	readonly name: string;
+	readonly pattern: RegExp;
+	readonly replace: (match: string) => string;
+}
+
+/** Opt-in operators for numeric code; suites that do not pass them keep their candidate sets. */
+export const RELATIONAL_FLIP: MutationOperator = {
+	name: "relational-flip", pattern: / (?:<=|>=|<|>) /g,
+	replace: (m) => ({ " <= ": " < ", " >= ": " > ", " < ": " <= ", " > ": " >= " })[m]!,
+};
+export const NUMBER_SHIFT: MutationOperator = {
+	name: "number-shift", pattern: /(?<![\w.])\d+(?![\w.])/g, replace: (m) => String(Number(m) + 1),
+};
+
+/** Every mutant of the regions, in a stable order. */
+export function enumerateMutants(regions: readonly MutationRegion[], extra: readonly MutationOperator[] = []): Mutant[] {
 	const mutants: Mutant[] = [];
 	const seen = new Set<string>();
 	for (const { file, anchor, lines: span } of regions) {
@@ -89,7 +105,7 @@ export function enumerateMutants(regions: readonly MutationRegion[]): Mutant[] {
 				seen.add(id);
 				mutants.push({ id, file, line: line + 1, operator, before, after });
 			};
-			for (const { name, pattern, replace } of OPERATORS) {
+			for (const { name, pattern, replace } of [...OPERATORS, ...extra]) {
 				let occurrence = 0;
 				for (const match of before.matchAll(pattern)) {
 					const at = match.index!;

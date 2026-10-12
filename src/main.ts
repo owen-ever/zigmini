@@ -567,10 +567,10 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 	}
 	if (url.pathname === "/api/profile" && req.method === "PUT") {
 		const saved = saveProfile(store, await req.json().catch(() => null));
-		if (!saved) return Response.json({ error: "nickname_required" }, { status: 400 });
+		if ("error" in saved) return Response.json({ error: saved.error }, { status: 400 });
 		const ts = new Date().toISOString();
-		publish({ v: PROTOCOL_VERSION, id: `s${Date.now().toString(36)}`, ts, conv: "*", type: "profile.updated", data: saved });
-		return Response.json(saved);
+		publish({ v: PROTOCOL_VERSION, id: `s${Date.now().toString(36)}`, ts, conv: "*", type: "profile.updated", data: saved.profile });
+		return Response.json(saved.profile);
 	}
 	if (url.pathname === "/api/tts/summary" && req.method === "POST") {
 		const body = (await req.json().catch(() => null)) as { text?: unknown } | null;

@@ -10,6 +10,7 @@ import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
 import { MessageReferenceError, referencedInput, resolveMessageReferences } from "./message-references.ts";
+import { readProfile } from "./profile.ts";
 
 export type Broadcast = (envelope: Envelope) => void;
 
@@ -1142,6 +1143,7 @@ export class Hub {
 	private buildHandoff(conv: string, reason: RotationReason, from: string | null, throughSeq = Number.POSITIVE_INFINITY): string {
 		const lines: string[] = [];
 		let budget = HANDOFF_MAX_CHARS;
+		const { agentName } = readProfile(this.store);
 		const said = this.store
 			.recentEvents(conv, 400)
 			.filter((event) => event.seq <= throughSeq && (event.type === "message.user" || event.type === "message.final"));
@@ -1149,7 +1151,7 @@ export class Hub {
 			const text = (e.data as { text?: string }).text?.trim();
 			if (!text) continue;
 			const clipped = text.length > HANDOFF_LINE_CHARS ? `${text.slice(0, HANDOFF_LINE_CHARS)}…` : text;
-			const line = `${e.type === "message.user" ? "redacted" : "지그"}: ${clipped}`;
+			const line = `${e.type === "message.user" ? "redacted" : agentName}: ${clipped}`;
 			if (line.length > budget) break;
 			budget -= line.length;
 			lines.unshift(line);

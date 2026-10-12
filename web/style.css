@@ -36,15 +36,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .conv-list li.active { background: #404249; color: #fff; }
 .conv-list li .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-left: auto; display: none; }
 .conv-list li.pending .dot { display: block; }
-.sidebar-foot { background: #232428; padding: 8px; }
-.me { display: flex; align-items: center; gap: 8px; }
+.sidebar-foot { background: #232428; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.me { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.me-text { min-width: 0; flex: 1; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; flex: none; }
 .me-avatar { background: #3ba55d; }
 .bot-avatar { background: var(--accent); }
-.me-name { font-weight: 600; font-size: 14px; }
+.me-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-avatar { background: var(--bg-input); overflow: hidden; }
+.agent-avatar img { width: 100%; height: 100%; display: block; }
 .me { user-select: none; }
-.me-name-input { width: 160px; font: inherit; color: var(--text); background: var(--bg-input); border: 1px solid var(--accent); border-radius: 4px; padding: 1px 6px; outline: none; }
-.me-sub { font-size: 12px; color: var(--muted); }
+.me-name-input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; color: var(--text); background: var(--bg-input); border: 1px solid var(--accent); border-radius: 4px; padding: 1px 6px; outline: none; }
+.me-name-input[aria-invalid="true"] { border-color: var(--danger); }
+.me-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .chat-head { min-height: 48px; flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
 .hash { color: var(--muted); font-size: 22px; font-weight: 400; }
@@ -222,6 +226,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	.app.inbox-open { --side-w: 312px; }
 }
 @media (max-width: 900px) {
+	.sidebar-foot .avatar { width: 28px; height: 28px; }
+	.sidebar-foot .me { gap: 6px; }
 	.thinking, .msg.thinking-only, .progress { display: none; }
 	.app, .app.dev-hidden { grid-template-columns: 200px minmax(0, 1fr); }
 	.dev { display: none; }
