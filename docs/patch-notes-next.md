@@ -21,6 +21,7 @@
 | 58 | [check-omo.sh의 연동 테스트가 같은 입력에서 간헐적으로 실패하고, 실패 출력을 남기지 않음](#58-check-omosh의-연동-테스트가-같은-입력에서-간헐적으로-실패하고-실패-출력을-남기지-않음) | 미착수 | 미정 | 미배정 |
 | 61 | [Android CI의 ChatCopyTest 길게 누르기 복사 테스트가 같은 코드에서 간헐적으로 실패함](#61-android-ci의-chatcopytest-길게-누르기-복사-테스트가-같은-코드에서-간헐적으로-실패함) | 미착수 | 미정 | 미배정 |
 | 62 | [고아가 된 이전 버전 OMO RPC 호스트 데몬이 브리지 재시작과 OMO 교체 뒤에도 남아 메모리를 차지함](#62-고아가-된-이전-버전-omo-rpc-호스트-데몬이-브리지-재시작과-omo-교체-뒤에도-남아-메모리를-차지함) | 미착수 | 미정 | 미배정 |
+| 63 | [계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함](#63-계약-테스트-자동-임계-압축이-같은-커밋에서-간헐적으로-compaction-did-not-complete로-실패함) | 미착수 | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -133,6 +134,20 @@
   3. `doctor.sh`가 고아 데몬(부모 PID 1, 운영 버전이 아닌 `host-lifecycle.js`/`cli-main.js --multi-session`)을 나열합니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** main의 프로세스 관찰과 종료 기록(2026-10-13 약 00:30 KST, 작업 ce329a65 지시). `~/.omo/agent/rpc/shards/p-04a2047f52579089.meta.json`, `p-db5c7c53d3ecf8f8.meta.json`, `p-022f1a31b7229c3e.meta.json`, `p-2e838aaeee1769b6.meta.json`. `~/.omo/agent/rpc-host-daemon/{6f2c2ca975a19ee6,6730dd8e0c240faf,b478a69091102181,f3acbd74a5c274ea}/endpoint.json`·`stderr.log`, `gc-last-run.json`. `~/.zigmini-gateway/logs/bridge-restart.log` 16-42행. `host/omo-bridge/restart.sh:43-50`, `stop.sh:19-35`, `host/omo-bridge/bridge.ts:45-64`, `:136`, `README.md:110`, `:176`(dev `9f57fae` 기준).
+
+### 63. 계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함
+
+- **증상(확인됨):** PR #9(0.7.0-beta.12 릴리스, 커밋 `123fefa`)의 `pull_request` CI 실행 38271292467에서 `contract` job이 1건 실패했습니다. 실패한 테스트는 `test/contract/session-continuity.contract.test.ts`의 "automatic threshold compaction preserves native identity and user-entry ownership"입니다. 78건 통과, 1건 실패입니다. 큰 사용자 메시지 20개를 넣은 뒤 보낸 `prompt` 명령이 약 4.8초 만에 `Context remains above the compaction threshold because compaction did not complete` 오류로 거부되었습니다(2026-10-12T15:38:09Z). 같은 커밋의 `push` CI 실행 38271271228의 `contract` job은 통과했습니다. 같은 트리의 로컬 `bun run test:all`(격리 `5.1.30-zgw` 후보)도 79건 모두 통과했습니다.
+- **원인(거부 경로는 확인됨, 압축이 끝나지 않은 이유는 미확인):**
+  1. 거부는 테스트의 고정 대기가 아닙니다. 테스트는 고정 sleep 없이 이벤트를 60초 한도로 기다립니다(`session-continuity.contract.test.ts:54-75`). 실패는 그 대기가 아니라 `prompt` 명령의 오류 응답입니다(`src/omo/client.ts:208`).
+  2. OMO는 프롬프트를 받기 전에 문맥이 임계를 넘으면 압축을 시도합니다. 압축이 성공하지 않고(`_checkCompaction`이 false) 대기(cooldown)·위임·다른 압축 점유도 없으면 `RequiredCompactionError`로 프롬프트를 거부합니다(fail-closed). OMO 5.1.30 `senpi/dist/core/agent-session.js:6387-6418`(`_enforceCompactionBeforeProvider`)과 5.1.19 `:6232-6264`의 이 부분은 같습니다.
+  3. 5.1.30의 차이는 두 곳입니다. 압축할 것이 너무 작아 건너뛴 경우 최근 창을 0으로 한 번 더 시도합니다(`_checkCompaction`, senpi#2925). 이전에 "unsafe-retained-content"로 거부된 같은 상태면 압축을 시작하지 않습니다(`_runPrePromptCompaction` 첫 부분, `compaction/rejected-recovery.js` `isAutomaticCompactionBlocked`). 이 테스트는 새 세션이므로 두 번째 차이는 해당하지 않는 것으로 봅니다.
+  4. CI 로그에는 압축 실패 이유(`compaction_end` 오류 문구, 가짜 모델 요청 기록)가 없고 CI 산출물도 없습니다. 따라서 압축이 왜 끝나지 않았는지는 확인하지 못했습니다. CI 러너의 느린 실행 시간과 관련된 것으로 추정합니다.
+- **측정(확인됨, 2026-10-13 KST, 로컬 맥):** 격리한 임시 환경에서 CI와 같은 방식으로 만든 `5.1.30-zgw`와 `5.1.19-zgw`로 이 테스트 하나만 번갈아 20번씩 실행했습니다. 5.1.30은 20번 모두 통과했습니다(중앙값 3.1초, 최대 4.5초). 5.1.19도 20번 모두 통과했습니다(중앙값 10.1초, 최대 13.1초). 가짜 모델 서버만 썼고 유료 모델 호출은 없었습니다. 로컬에서는 재현되지 않았으므로 CI 러너에서의 빈도는 여전히 모릅니다.
+- **결정(main, 2026-10-13):** 프롬프트를 거부하는 fail-closed 코드는 운영 5.1.19와 5.1.30이 같고(`agent-session.js` 6232-6264 / 6387-6418), 5.1.30은 완화(senpi#2925)와 이전 unsafe 거부에만 걸리는 좁은 차단만 더합니다. 격리 측정도 두 버전 모두 20/20 통과입니다. 따라서 5.1.30 전환은 이 위험을 늘리지 않는 것으로 보고, 기존 제품 동작으로 이 항목에서 추적합니다. 0.7.0-beta.12는 5.1.30으로 진행합니다. CI 실패 로그를 게이트웨이 CI에 남기는 진단은 사용자가 금지했습니다("게이트웨이에 ci 로그 남기는건 하지마").
+- **영향:** dev→main PR의 필수 `contract` job이 가짜 실패를 낼 수 있습니다. 운영 main 세션에서 같은 거부가 생기면 압축 임계를 넘은 대화의 다음 요청이 거부될 수 있습니다. 운영에서는 관찰되지 않았습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** CI 실행 38271292467 job 114885905458(실패)과 38271271228(통과), `test/contract/session-continuity.contract.test.ts:5-105`, `src/omo/client.ts:208`의 `OmoCommandError`(작업 a23a41e3).
 
 ## 개선 예정
 
