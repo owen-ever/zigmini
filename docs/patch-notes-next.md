@@ -126,13 +126,24 @@
   3. `host/omo-bridge/restart.sh:43-50`은 명령줄에 `omo-bridge/bridge.ts`가 있는 프로세스(브리지)에만 SIGTERM을 보냅니다. `stop.sh:19-35`도 같습니다. 브리지는 자기가 띄운 OMO 자식(`host/omo-bridge/bridge.ts:45-64` `spawnOmo`, `--mode rpc --listen`)만 끕니다(`bridge.ts:136`, 종료 처리 `:557-568`). 부모가 PID 1인 데몬은 이 경로에 없습니다.
   4. README의 OMO 버전 교체 절차는 `./check-omo.sh <버전> --accept` 뒤 `restart.sh`입니다(`README.md:110`, `:176`). 이전 버전이나 이전 shard의 데몬을 끄는 단계가 없습니다.
   5. OMO 자신의 데몬 정리 기록(`~/.omo/agent/rpc-host-daemon/gc-last-run.json`)은 이 네 폴더를 24시간 대기(`backoffMs` 86400000)로 건너뛰었고 지운 것이 0개입니다.
-- **원인(추정):** 작업 세션이 하위 작업(senpi-task)을 쓸 때 당시 브리지의 OMO 자식(생성 PID 88306은 10-04 04:42에 시작해 10-05 01:29에 멈춘 브리지 87809의 OMO 자식, 86880은 브리지 86876의 OMO 자식으로 추정)이 소유 작업 세션별 shard RPC 호스트를 분리 실행(부모 PID 1)으로 띄웁니다. 이 데몬은 multi-session으로 설계되어 있습니다. 소유 작업이 끝나거나 띄운 OMO 프로세스가 종료되어도 멈추지 않고, 유휴 종료 시간도 없습니다. 그래서 데몬은 재시작 횟수가 아니라 하위 작업을 쓴 작업 세션마다 하나씩 남을 수 있습니다. OMO의 데몬 정리가 살아 있는 프로세스는 지우지 않는 것으로 봅니다. OMO 코드는 확인하지 않았습니다.
+- **원인(확인됨, OMO 코드와 데몬 폴더를 읽기 전용으로 확인, 작업 bd6f61a5):**
+  1. 오래 남은 데몬도 유휴 종료가 켜져 있었습니다. 네 폴더(`6f2c2ca975a19ee6`, `6730dd8e0c240faf`, `b478a69091102181`, `f3acbd74a5c274ea`)의 `stderr.log` 첫 줄은 모두 `coldStart=transient, idleExitMs=900000`입니다. 07:19의 5.1.19 데몬도 같습니다. 따라서 원인은 비일시(persistent) 시작이나 `settings.json`이 아닙니다. 정책은 환경 변수 `SENPI_RPC_HOST_COLD_START`/`SENPI_RPC_HOST_IDLE_EXIT_MS`, 그다음 `settings.json`, 그다음 기본값 transient·15분 순서로 정해집니다(5.1.10 `senpi/dist/modes/rpc/host-lifecycle-policy.js:24-31`). persistent일 때만 유휴 종료가 꺼집니다(`host-lifecycle.js:447`).
+  2. 유휴 종료는 15분 동안 계속 세 값이 모두 0일 때만 일어납니다. 세 값은 연결된 공개 클라이언트 수, 바쁜 세션 수, 미분류 클라이언트 수입니다(5.1.10 `host-lifecycle.js:447-451`, `IdleExitDecider` `host-lifecycle-policy.js:37-57`). 바쁜 세션 수는 세션별 `agent_start` +1과 `agent_settled` -1로 셈니다(`host-lifecycle.js` `observeHostEvent`). 관찰 연결이 끊긴 시각이 기록되지 않으면 바쁜 세션 수는 계속 1입니다(`observer-link.js:7-13`). 따라서 6~8일 동안 세 값 중 하나가 0이 아니었습니다.
+  3. 5.1.10과 5.1.19에는 데몬을 띄운 OMO가 종료되면 데몬을 멈추는 소유자 종료 감지가 없습니다(두 버전의 `dist/modes/rpc`에 `OWNER_EXIT_GRACE_MS`·`hostOwnerGone`이 없음). 5.1.30에는 소유자 종료 감지가 있습니다(`host-lifecycle-activity.js` `SupervisorOwner`, `OWNER_EXIT_GRACE_MS`, senpi#3044). 2026-10-13 07:4x의 5.1.30 호스트는 `--owner-fd`를 받았고, 부모는 PID 1이 아니라 브리지의 OMO 자식(5859)이었습니다(`ps` 관찰). 5.1.30에서는 같은 누수가 줄 것으로 봅니다(추정, 운영에서 확인하지 않음).
+- **추가 관찰(확인됨, main 2026-10-13 07:19 KST):** 5.1.30 교체 직전에 5.1.19-zgw 데몬 쌍 하나가 새로 생겼습니다(shard `p-9d2506634b1c3f1e`, 데몬 폴더 `28b4c1a8ba4dbea4`). main은 그 클라이언트(이전 OMO 47922)가 없어진 것을 확인한 뒤 이 데몬을 종료했습니다.
+- **원인(추정):** 작업 세션이 하위 작업(senpi-task)을 쓸 때 당시 브리지의 OMO 자식(생성 PID 88306은 10-04 04:42에 시작해 10-05 01:29에 멈춘 브리지 87809의 OMO 자식, 86880은 브리지 86876의 OMO 자식으로 추정)이 소유 작업 세션별 shard RPC 호스트를 분리 실행(부모 PID 1)으로 띄웁니다. 이 데몬은 multi-session으로 설계되어 있습니다. 소유 작업이 끝나거나 띄운 OMO 프로세스가 종료되어도 멈추지 않습니다(5.1.10·5.1.19에는 소유자 종료 감지가 없음, 위 확인됨 항목). 그래서 데몬은 재시작 횟수가 아니라 하위 작업을 쓴 작업 세션마다 하나씩 남을 수 있습니다. OMO의 데몬 정리가 살아 있는 프로세스는 지우지 않는 것으로 봅니다.
+  유휴 종료(15분)가 6~8일 동안 일어나지 않은 이유는 확인하지 못했습니다. 프로세스가 이미 종료되어 당시 상태를 볼 수 없습니다. 후보는 두 가지입니다. (1) 바쁜 세션 수가 0으로 돌아오지 않았을 수 있습니다. 예를 들어 브리지 재시작으로 끊긴 턴이 `agent_start`만 남기고 `agent_settled`를 남기지 않았을 수 있습니다. `6730dd8e0c240faf/stderr.log`에는 `sessions=10`이 남아 있습니다. (2) 클라이언트 연결이나 미분류 연결이 남아 있었을 수 있습니다. main은 자식마다 확인되지 않은 상대 소켓 2개를 보았습니다.
 - **영향:** GB 단위의 메모리 낭비입니다. 프로세스를 점검할 때 운영 OMO와 이전 버전 데몬이 섞여 혼란을 줍니다. 기능 장애는 관찰되지 않았습니다.
-- **수정 방향(제안, 결정하지 않음):**
-  1. `restart.sh`와 OMO 교체 절차에서 운영 `omo/current`가 아닌 버전의 RPC 호스트 데몬이나 소유자 없는 데몬을 찾아 멈춥니다.
-  2. 또는 RPC 호스트 데몬에 유휴 종료 시간을 둡니다(OMO 쪽 변경).
-  3. `doctor.sh`가 고아 데몬(부모 PID 1, 운영 버전이 아닌 `host-lifecycle.js`/`cli-main.js --multi-session`)을 나열합니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **수정(작업 bd6f61a5, dev 머지):**
+  1. `host/omo-bridge/rpc-host-gc.ts`를 추가했습니다. 이 스크립트는 스크립트 경로가 `$ZGW_HOME/omo/<버전>/` 아래에 있는 `host-lifecycle.js`와 `cli-main.js --multi-session` 프로세스만 다룹니다. 호스트와 그 자식을 한 단위로 묶습니다.
+  2. 한 단위는 세 조건이 모두 맞을 때만 멈춥니다. 첫째, 버전이 `omo/current`의 대상이 아닙니다. 둘째, 부모가 PID 1입니다. 셋째, 유닉스 소켓 연결의 한쪽 끝만 단위 안에 있는 연결이 없습니다(`lsof -U`, 단위 밖 클라이언트 없음). 어느 프로세스도 잡고 있지 않은 상대 소켓은 클라이언트로 보지 않습니다. `omo/current`나 `lsof`를 읽지 못하면 아무것도 멈추지 않습니다.
+  3. 멈출 때는 신호 직전에 프로세스를 다시 확인합니다(PID 재사용 방지). 호스트에 SIGTERM을 보내고 최대 10초 기다립니다. 남은 자식에 SIGTERM을 보내고 다시 최대 10초 기다립니다. SIGKILL은 쓰지 않습니다. 멈춘 데몬과 남긴 데몬(이유 포함)을 출력합니다.
+  4. `host/omo-bridge/restart.sh`는 게이트웨이가 `"omo":"ready"`를 다시 보고한 뒤에만 `rpc-host-gc.ts stop`을 실행합니다. 결과는 `bridge-restart.log`에 남습니다. 정리가 실패해도 재시작은 성공으로 끝납니다. OMO 교체도 이 `restart.sh`를 쓰므로 같은 정리가 적용됩니다(`README.md` 업데이트 절차). 유지보수 잠금이나 새 절차는 없습니다.
+  5. `doctor.sh`는 `rpc-host-gc.ts list`로 이전 버전 데몬과 고아 데몬을 나열합니다(pid, 버전, 경과, RSS, 부모, 판정). 이 명령은 멈추지 않습니다.
+  6. 제외 범위: `stop.sh`는 바꾸지 않았습니다. 현재 버전 데몬, 부모가 살아 있는 데몬, `~/.omo` CLI 데몬은 대상이 아닙니다.
+- **검증:** `test/unit/rpc-host-gc.test.ts` 11건입니다. 그중 9건은 뮤테이션 감시 테스트입니다. 가짜 데몬 프로세스는 임시 폴더에서만 띄웁니다. 테스트는 유휴 구버전 쌍 중지, 호스트 없이 남은 자식 중지, 현재 버전 쌍 유지, 클라이언트가 연결된 쌍 유지, 비게이트웨이 OMO 유지, 재사용된 PID에 신호를 보내지 않음, `list`가 신호를 보내지 않음을 확인합니다. 프로세스 가드 3개는 macOS에서만 실행됩니다. CI(Linux)는 파싱·판정 가드 6개와 스크립트 검사 2개를 실행합니다. 뮤테이션 실행 결과는 `.omo/evidence/mutation/*-rpc-host-gc-seed*.json`에 있습니다.
+- **적용:** 운영에 적용하려면 이 변경이 main 체크아웃에 들어간 뒤 `host/omo-bridge/restart.sh`가 한 번 실행되어야 합니다(다음 브리지 재시작). 그 재시작이 정리도 합니다. `deploy.sh`만으로는 적용되지 않습니다(`host/omo-bridge/*.ts` 해시가 바뀌므로 `deploy.sh`가 재시작 필요를 알림).
+- **담당:** 작업 bd6f61a5. **예정 버전:** 다음 운영 배포(번호 미정). **상태:** 수정 완료·배포 대기.
 - **근거:** main의 프로세스 관찰과 종료 기록(2026-10-13 약 00:30 KST, 작업 ce329a65 지시). `~/.omo/agent/rpc/shards/p-04a2047f52579089.meta.json`, `p-db5c7c53d3ecf8f8.meta.json`, `p-022f1a31b7229c3e.meta.json`, `p-2e838aaeee1769b6.meta.json`. `~/.omo/agent/rpc-host-daemon/{6f2c2ca975a19ee6,6730dd8e0c240faf,b478a69091102181,f3acbd74a5c274ea}/endpoint.json`·`stderr.log`, `gc-last-run.json`. `~/.zigmini-gateway/logs/bridge-restart.log` 16-42행. `host/omo-bridge/restart.sh:43-50`, `stop.sh:19-35`, `host/omo-bridge/bridge.ts:45-64`, `:136`, `README.md:110`, `:176`(dev `9f57fae` 기준).
 
 ### 63. 계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함

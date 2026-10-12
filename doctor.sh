@@ -11,6 +11,7 @@
 #   omo 브리지       18990 포트가 열려 있는지 (omo 실행 코어로 가는 입구)
 #   게이트웨이       컨테이너가 떠 있고 /api/health 가 응답하는지 (웹 채팅 화면)
 #   omo 연결         게이트웨이가 브리지를 거쳐 omo 까지 붙었는지 (omo: ready)
+#   (정보) 이전 OMO 버전·고아 RPC 호스트 데몬 목록 (pid, 버전, 경과, RSS). 멈추지 않습니다.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -75,6 +76,11 @@ if [ -n "$latest" ] && [ -n "$pinned" ] && [ "$latest" != "$pinned" ]; then
 	echo "  → 새 버전 $latest 이 있습니다. 시험: ./check-omo.sh $latest   (통과 시 고정: --accept)"
 fi
 [ -z "$pinned" ] && echo "  → 게이트웨이 omo 가 고정돼 있지 않습니다: ./check-omo.sh ${global:-latest} --accept"
+
+# 정보만, 이상 판정에는 넣지 않고 멈추지도 않음. 정리 대상은 다음 host/omo-bridge/restart.sh 가 멈춥니다(버그 62).
+echo
+echo "omo RPC 호스트 데몬 (이전 버전·고아)"
+"${BUN:-$(command -v bun || echo /opt/homebrew/bin/bun)}" "$ROOT/host/omo-bridge/rpc-host-gc.ts" list 2>&1 | sed 's/^/  /' || echo "  확인 실패"
 
 echo
 if [ ${#bad[@]} -eq 0 ]; then echo "모두 정상입니다."; exit 0; fi
