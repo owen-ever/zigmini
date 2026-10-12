@@ -48,6 +48,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,6 +94,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -956,13 +958,19 @@ private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> 
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
             // A photo's tap handler consumes down. Only later consumption (scroll/selection) owns the drag.
             var cancelled = false
+            var started = false
             var released = false
+            // Bug 64: the sum of the finger's own moves. A list auto-scroll moves the row under the finger; that is not a drag.
+            var distance = Offset.Zero
             try { while (!released) {
                 val event = awaitPointerEvent(PointerEventPass.Final)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                val distance = change.position - down.position
-                if (referenceSwipeCancels(change.isConsumed, event.changes.size, change.uptimeMillis - down.uptimeMillis,
-                        viewConfiguration.longPressTimeoutMillis, distance.y, viewConfiguration.touchSlop)) cancelled = true
+                distance += change.positionChangeIgnoreConsumed()
+                val elapsed = change.uptimeMillis - down.uptimeMillis
+                val longPress = viewConfiguration.longPressTimeoutMillis
+                started = referenceSwipeStarted(started, elapsed, longPress, distance.x, viewConfiguration.touchSlop)
+                if (referenceSwipeCancels(change.isConsumed, event.changes.size, started, elapsed, longPress, distance.y,
+                        viewConfiguration.touchSlop)) cancelled = true
                 released = !change.pressed
                 if (!released) move(referenceSwipeOffset(distance.x, cancelled, density), true)
                 if (released && !cancelled && referenceSwipeAdds(distance.x, density)) add(seq)

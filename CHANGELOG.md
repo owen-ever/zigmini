@@ -4,7 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
-- Docs: record [bug 64](docs/patch-notes-next.md#64-android-왼쪽-밀기-참조가-미는-도중에-풀려-자주-실패함): on the beta.12 APK the Android reference swipe often releases in the middle of the drag and does not add the reference. Fix in progress (work 1aaa2dd1).
+- Android: fix [bug 64](docs/patch-notes-next.md#64-android-왼쪽-밀기-참조가-미는-도중에-풀려-자주-실패함): the reference swipe often released in the middle of the drag and did not add the reference. A swipe slower than the long-press time (400ms) was cancelled even while the finger was moving, and a list auto-scroll during the drag looked like vertical movement. A swipe that moved sideways past the touch slop before the long-press time now lasts until the finger lifts, and the drag is measured from the finger's own movement. Holding still is still a long press; the 1:1 follow, 64dp max, 40.8dp add distance and 180ms return are unchanged. No compatibility change; needs the next APK (work 1aaa2dd1).
 
 ## 0.7.0-beta.12 - 2026-10-13
 
