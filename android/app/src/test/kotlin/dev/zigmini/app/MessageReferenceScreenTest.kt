@@ -183,8 +183,8 @@ class MessageReferenceScreenTest {
     private fun textLeftDp(): Float = rule.onNodeWithText("source message").getUnclippedBoundsInRoot().left.value
 
     /** Puts a finger down on message u1 and moves it left by [leftDp] and down by [downSlops] touch slops, without lifting. */
-    private fun holdDrag(leftDp: Float, downSlops: Float = 0f) {
-        rule.onNodeWithTag("reference-message-u1").performTouchInput {
+    private fun holdDrag(leftDp: Float, downSlops: Float = 0f, key: String = "u1") {
+        rule.onNodeWithTag("reference-message-$key").performTouchInput {
             val start = Offset(width * 0.9f, height * 0.5f)
             val end = start + Offset(-leftDp.dp.toPx(), downSlops * viewConfiguration.touchSlop)
             down(start)
@@ -232,6 +232,88 @@ class MessageReferenceScreenTest {
         rule.waitForIdle()
         assertEquals(rest, textLeftDp(), 0.5f)
         rule.runOnIdle { assertTrue(model.ui.value.references.isEmpty()) }
+    }
+
+    /**
+     * Bug 64: moves a held finger on message u1 left by [leftDp] in 12 moves spread over 1.5 times the long-press time, wobbling
+     * up and down by [wobbleSlops] touch slops, without lifting. A deliberate swipe on a phone takes this long.
+     */
+    private fun slowDrag(leftDp: Float, wobbleSlops: Float = 0f) {
+        rule.onNodeWithTag("reference-message-u1").performTouchInput {
+            val start = Offset(width * 0.9f, height * 0.5f)
+            val stepMs = viewConfiguration.longPressTimeoutMillis * 3 / 2 / 12
+            down(start)
+            for (step in 1..12) {
+                val wobble = (if (step % 2 == 0) wobbleSlops else -wobbleSlops) * viewConfiguration.touchSlop
+                moveTo(start + Offset(-leftDp.dp.toPx() * step / 12, wobble), delayMillis = stepMs)
+            }
+        }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun slowLeftDragPastTheLongPressTimeKeepsFollowingAndAdds() {
+        val model = showSource()
+        val rest = textLeftDp()
+        slowDrag(50f, wobbleSlops = 0.4f)
+        assertEquals("the row still follows the finger after the long-press time", rest - 50f, textLeftDp(), 1f)
+        rule.onNodeWithTag("reference-message-u1").performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(rest, textLeftDp(), 0.5f)
+        rule.runOnIdle { assertEquals(listOf(1L), model.ui.value.references.map { it.seq }) }
+    }
+
+    @Test
+    fun fingerHeldStillPastTheLongPressTimeThenMovedLeftDoesNotAdd() {
+        val model = showSource()
+        val rest = textLeftDp()
+        rule.onNodeWithTag("reference-message-u1").performTouchInput {
+            val start = Offset(width * 0.9f, height * 0.5f)
+            down(start)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 50)
+            for (step in 1..10) moveTo(start + Offset(-50.dp.toPx() * step / 10, 0f))
+        }
+        rule.waitForIdle()
+        assertEquals("a long press is not a swipe", rest, textLeftDp(), 0.5f)
+        rule.onNodeWithTag("reference-message-u1").performTouchInput { up() }
+        rule.waitForIdle()
+        rule.runOnIdle { assertTrue(model.ui.value.references.isEmpty()) }
+    }
+
+    @Test
+    fun aMessageArrivingDuringTheDragKeepsTheDragAndStillAdds() {
+        val model = showSource()
+        val rest = textLeftDp()
+        holdDrag(30f)
+        rule.runOnIdle {
+            model.handleEnvelope(dev.zigmini.core.parseEnvelope("""{"seq":5,"type":"message.user","conv":"main","data":{"text":"new message"}}""")!!)
+        }
+        rule.onNodeWithText("new message").assertIsDisplayed()
+        assertEquals("recomposition keeps the drag", rest - 30f, textLeftDp(), 1f)
+        rule.onNodeWithTag("reference-message-u1").performTouchInput {
+            for (step in 1..5) moveBy(Offset(-4.dp.toPx(), 0f))
+            up()
+        }
+        rule.runOnIdle { assertEquals(listOf(1L), model.ui.value.references.map { it.seq }) }
+    }
+
+    @Test
+    fun aReplyThatScrollsTheListDuringTheDragStillAdds() {
+        val items = List(12) { ChatItem.User("u${it + 1}", "", "scroll message $it $longText", false, sourceSeq = it + 1L) }
+        val model = model(state(items = items))
+        showModel(model)
+        rule.waitForIdle()
+        holdDrag(30f, key = "u12")
+        rule.runOnIdle {
+            model.handleEnvelope(dev.zigmini.core.parseEnvelope(
+                """{"seq":20,"type":"message.final","conv":"main","data":{"itemId":"r20","text":"reply $longText"}}""")!!)
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("reference-message-u12").performTouchInput {
+            for (step in 1..5) moveBy(Offset(-4.dp.toPx(), 0f))
+            up()
+        }
+        rule.runOnIdle { assertEquals(listOf(12L), model.ui.value.references.map { it.seq }) }
     }
 
     /**
