@@ -330,6 +330,13 @@ export function failDetailLoad(inbox, id, generation) {
  * live: answer · resume: expired ordinary, answer and continue · permission: expired permission, fresh request only ·
  * recheck: stale/unknown, ask the current owner · submitted: in transit · terminal: work finished, original and history only.
  */
+/** The quoted chat messages a decision is about (gateway payload.sourceReferences); malformed entries are skipped. */
+export function sourceContext(payload) {
+	if (!payload || !Array.isArray(payload.sourceReferences)) return [];
+	return payload.sourceReferences.filter((ref) => ref && Number.isSafeInteger(ref.seq) && ref.seq > 0 &&
+		typeof ref.text === "string" && (ref.role === "user" || ref.role === "assistant"));
+}
+
 export function presentation(decision) {
 	const actions = decision.allowedActions ?? [];
 	const terminal = TERMINAL_WORK.has(decision.work?.status ?? "");
