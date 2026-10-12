@@ -300,6 +300,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .chip-submitted { background: rgba(88, 101, 242, 0.22); color: #a3acff; }
 .inbox-question { font-weight: 600; line-height: 1.4; white-space: pre-wrap; }
 .inbox-item .approval-detail { max-height: 220px; overflow: auto; }
+.inbox-context summary { cursor: pointer; font-size: 13px; color: #b5bac1; }
+.inbox-context blockquote { margin: 6px 0 0; padding: 6px 8px; border-left: 3px solid #4e5058; background: #1e1f22; border-radius: 4px; }
+.inbox-context-role { font-size: 12px; color: #949ba4; }
+.inbox-context-text { white-space: pre-wrap; font-size: 13px; max-height: 220px; overflow: auto; }
 .inbox-item .approval-question { margin-top: 0; }
 .inbox-item .approval-options .btn { max-width: 100%; white-space: normal; }
 .inbox-item .approval-options .btn.picked::before { content: "\2713 "; }
