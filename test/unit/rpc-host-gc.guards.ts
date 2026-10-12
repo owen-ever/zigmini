@@ -1,0 +1,192 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { alive, FakeRig, parentOf, psLine } from "../fixtures/rpc-host-gc-fakes.ts";
+import type { Daemon, Proc, UnixSocket } from "../../host/omo-bridge/rpc-host-gc.ts";
+
+// Mutation guard tests for bug 62 (host/omo-bridge/rpc-host-gc.ts). They take the module and the script path as parameters
+// so the mutation run can execute them against a mutated copy. The process guards start fake daemons in temp directories only.
+
+export const ROOT = join(import.meta.dir, "..", "..");
+export const SCRIPT_FILE = "host/omo-bridge/rpc-host-gc.ts";
+export interface Modules { readonly gc: typeof import("../../host/omo-bridge/rpc-host-gc.ts"); readonly script: string }
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	"export function parsePs", "export function daemonOf", "export function groupUnits", "export function parseLsofUnix",
+	"export function liveClients", "export function decide", "export function currentVersion", "export function sameDaemon",
+	"export async function stopUnits",
+].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
+
+const OMO = "/Users/x/.zigmini-gateway/omo";
+const BUN = "/opt/homebrew/bin/bun";
+const CURRENT = "5.1.30-zgw";
+
+function proc(pid: number, ppid: number, command: string): Proc {
+	return { pid, ppid, rssKb: 2048, etime: "6-01:02:03", command };
+}
+function hostCmd(version: string, root = OMO, script = "modes/rpc/host-lifecycle.js"): string {
+	return `${BUN} ${root}/${version}/node_modules/@code-yeongyu/senpi/dist/${script} --socket /Users/x/.omo/agent/rpc/shards/p-1.sock`;
+}
+function childCmd(version: string, flags = "--mode rpc --multi-session"): string {
+	return `${BUN} ${OMO}/${version}/node_modules/@code-yeongyu/senpi/dist/cli-main.js ${flags} --listen unix:///tmp/i.sock`;
+}
+
+function units(gc: Modules["gc"], procs: readonly Proc[]) {
+	return gc.groupUnits(procs.map((p) => gc.daemonOf(p, OMO)).filter((d): d is Daemon => d !== null));
+}
+
+const PURE: readonly Guard<Modules>[] = [
+	{ name: "matches-only-gateway-rpc-daemons", run: ({ gc }) => {
+		const host = gc.daemonOf(proc(10, 1, hostCmd("5.1.10-zgw")), OMO);
+		strictEqual(host?.role, "host");
+		strictEqual(host?.version, "5.1.10-zgw");
+		strictEqual(gc.daemonOf(proc(11, 1, hostCmd("5.1.10-zgw", OMO, "bundle/chunks/host-lifecycle.js")), OMO)?.role, "host");
+		const child = gc.daemonOf(proc(12, 10, childCmd("5.1.19-zgw")), OMO);
+		strictEqual(child?.role, "child");
+		strictEqual(child?.version, "5.1.19-zgw");
+		const ignored = [
+			childCmd("5.1.10-zgw", "--mode rpc"),
+			`${BUN} ${OMO}/5.1.10-zgw/node_modules/@code-yeongyu/senpi/dist/cli.js --extension x --mode rpc --listen ws://127.0.0.1:1`,
+			`${BUN} ${OMO}/5.1.10-zgw/node_modules/@code-yeongyu/senpi/dist/cli.js --mode rpc --multi-session`,
+			`${BUN} host/omo-bridge/bridge.ts`,
+			hostCmd("5.1.10-zgw", "/Users/x/.zigmini-gateway/omo-cli"),
+			hostCmd("5.1.10", "/Users/x/.omo/agent/bin"),
+		];
+		for (const command of ignored) strictEqual(gc.daemonOf(proc(13, 1, command), OMO), null, command);
+	} },
+	{ name: "groups-hosts-with-children-and-lone-children", run: ({ gc }) => {
+		const procs = gc.parsePs([
+			`  100     1  1024 8-12:00:00 ${hostCmd("5.1.10-zgw")}`,
+			`  101   100  2048 8-12:00:00 ${childCmd("5.1.10-zgw")}`,
+			`  201     1  4096    01:00 ${childCmd("5.1.10-zgw")}`,
+			`  300     1   512    01:00 /bin/zsh`,
+			`  301   300  4096    01:00 ${childCmd("5.1.19-zgw")}`,
+			"garbage line",
+		].join("\n"));
+		strictEqual(procs.length, 5);
+		deepStrictEqual(procs[1], { pid: 101, ppid: 100, rssKb: 2048, etime: "8-12:00:00", command: childCmd("5.1.10-zgw") });
+		deepStrictEqual(units(gc, procs).map((u) => [u.version, u.lead.pid, u.members.map((m) => m.pid)]),
+			[["5.1.10-zgw", 100, [100, 101]], ["5.1.10-zgw", 201, [201]], ["5.1.19-zgw", 301, [301]]]);
+	} },
+	{ name: "parses-lsof-unix-peers", run: ({ gc }) => {
+		const text = "p100\ncbun\nf3\nd0x1\nn->0x2\nf5\nd0x5\nf6\nn->0x7\nf7\nd0x9\nn/tmp/p.sock\np101\nf3\nd0x2\nn->0x1\n";
+		deepStrictEqual(gc.parseLsofUnix(text), [
+			{ pid: 100, addr: "0x1", peer: "0x2" }, { pid: 100, addr: "0x9", peer: null }, { pid: 101, addr: "0x2", peer: "0x1" },
+		]);
+	} },
+	{ name: "stops-only-detached-idle-old-versions", run: ({ gc }) => {
+		const all = units(gc, [
+			proc(100, 1, hostCmd("5.1.10-zgw")), proc(101, 100, childCmd("5.1.10-zgw")),
+			proc(200, 1, hostCmd(CURRENT)), proc(201, 200, childCmd(CURRENT)),
+			proc(300, 555, hostCmd("5.1.19-zgw")),
+			proc(400, 1, hostCmd("5.1.19-zgw")), proc(401, 400, childCmd("5.1.19-zgw")),
+			proc(500, 1, hostCmd("5.1.10-zgw")),
+			proc(600, 1, hostCmd("5.1.10-zgw")),
+		]);
+		const sockets: UnixSocket[] = [
+			{ pid: 100, addr: "0x1", peer: "0x2" }, { pid: 101, addr: "0x2", peer: "0x1" },
+			{ pid: 400, addr: "0xa", peer: "0xb" }, { pid: 900, addr: "0xb", peer: "0xa" }, { pid: 401, addr: "0xc", peer: null },
+			{ pid: 500, addr: "0x5", peer: "0xdead" },
+			{ pid: 600, addr: "0x60", peer: null }, { pid: 901, addr: "0x61", peer: "0x60" },
+			{ pid: 950, addr: "0xf1", peer: "0xf2" }, { pid: 951, addr: "0xf2", peer: "0xf1" },
+		];
+		deepStrictEqual(gc.decide(all, CURRENT, sockets).map((d) => [d.unit.lead.pid, d.verdict, d.clients]), [
+			[100, "stop", []], [200, "current-version", []], [300, "parent-alive", []], [400, "live-client", [900]], [500, "stop", []],
+			[600, "live-client", [901]],
+		]);
+		deepStrictEqual(gc.decide(all, CURRENT, null).map((d) => d.verdict),
+			["client-unknown", "current-version", "parent-alive", "client-unknown", "client-unknown", "client-unknown"]);
+		ok(gc.decide(all, null, sockets).every((d) => d.verdict === "current-unknown"));
+	} },
+	{ name: "reads-current-version-link", run: ({ gc }) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgwgc-link-"));
+		try {
+			const link = (name: string, target: string) => {
+				const root = join(dir, name);
+				mkdirSync(root);
+				symlinkSync(target, join(root, "current"));
+				return gc.currentVersion(root);
+			};
+			strictEqual(link("relative", CURRENT), CURRENT);
+			strictEqual(link("absolute", join(dir, "absolute", "5.1.19-zgw")), "5.1.19-zgw");
+			strictEqual(link("self", "."), null);
+			strictEqual(link("outside", "../elsewhere"), null);
+			strictEqual(link("nested", "a/b"), null);
+			strictEqual(gc.currentVersion(join(dir, "missing")), null);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
+	{ name: "re-checks-the-process-before-a-signal", run: ({ gc }) => {
+		const host = gc.daemonOf(proc(100, 1, hostCmd("5.1.10-zgw")), OMO)!;
+		strictEqual(gc.sameDaemon(host, proc(100, 1, hostCmd("5.1.10-zgw")), OMO), true);
+		strictEqual(gc.sameDaemon(host, undefined, OMO), false);
+		strictEqual(gc.sameDaemon(host, proc(100, 1, "/bin/zsh"), OMO), false);
+		strictEqual(gc.sameDaemon(host, proc(100, 1, hostCmd("5.1.19-zgw")), OMO), false);
+		strictEqual(gc.sameDaemon(host, proc(100, 1, childCmd("5.1.10-zgw")), OMO), false);
+	} },
+];
+
+const PROCESS: readonly Guard<Modules>[] = [
+	{ name: "stop-signals-only-idle-old-gateway-pairs", run: async ({ script }) => {
+		const rig = new FakeRig(CURRENT);
+		try {
+			const old = await rig.startPair(rig.omoRoot, "5.1.10-zgw");
+			const orphan = await rig.startPair(rig.omoRoot, "5.1.13", true);
+			const current = await rig.startPair(rig.omoRoot, CURRENT);
+			const busy = await rig.startPair(rig.omoRoot, "5.1.19-zgw");
+			const client = await rig.connectClient(busy.socket);
+			const foreign = await rig.startPair(join(rig.home, "omo-cli"), "5.1.10-zgw");
+			strictEqual(parentOf(old.host), 1, "fake host must be detached");
+			const run = rig.runGc(script, "stop");
+			strictEqual(run.exitCode, 0, run.out);
+			for (const pid of [old.host, old.child, orphan.host, orphan.child]) strictEqual(alive(pid), false, `${pid} still running\n${run.out}`);
+			for (const pid of [current.host, current.child, busy.host, busy.child, client, foreign.host, foreign.child]) strictEqual(alive(pid), true, `${pid} stopped\n${run.out}`);
+			ok(run.out.includes(`중지함 5.1.10-zgw pid ${old.host}(host)/${old.child}(child)`), run.out);
+			ok(run.out.includes(`중지함 5.1.13 pid ${orphan.host}(host)/${orphan.child}(child)`), run.out);
+			ok(run.out.includes(`연결된 클라이언트 pid ${client}`), run.out);
+			ok(!run.out.includes("아직 실행 중"), run.out);
+		} finally {
+			rig.cleanup();
+		}
+	} },
+	{ name: "never-signals-a-pid-that-is-no-longer-the-daemon", run: async ({ gc }) => {
+		const rig = new FakeRig(CURRENT);
+		try {
+			const pair = await rig.startPair(rig.omoRoot, "5.1.10-zgw");
+			const innocent = rig.startIdle();
+			const daemon = (pid: number) => gc.daemonOf(gc.parsePs(psLine(pid))[0]!, rig.omoRoot)!;
+			const host = daemon(pair.host);
+			const child = daemon(pair.child);
+			const reusedLead = { ...host, pid: innocent };
+			const lines: string[] = [];
+			await gc.stopUnits([
+				{ verdict: "stop", clients: [], unit: { version: host.version, lead: reusedLead, members: [reusedLead] } },
+				{ verdict: "stop", clients: [], unit: { version: host.version, lead: host, members: [host, { ...child, pid: innocent }] } },
+			], rig.omoRoot, 5000, (line) => lines.push(line));
+			strictEqual(alive(innocent), true, lines.join("\n"));
+			strictEqual(alive(pair.host), false, lines.join("\n"));
+			ok(lines.some((line) => line.startsWith(`  건너뜀 5.1.10-zgw pid ${innocent}(host)`)), lines.join("\n"));
+		} finally {
+			rig.cleanup();
+		}
+	} },
+	{ name: "list-reports-without-signals", run: async ({ script }) => {
+		const rig = new FakeRig(CURRENT);
+		try {
+			const old = await rig.startPair(rig.omoRoot, "5.1.10-zgw");
+			const run = rig.runGc(script, "list");
+			strictEqual(run.exitCode, 0, run.out);
+			ok(run.out.includes(`5.1.10-zgw pid ${old.host}(host)/${old.child}(child)`), run.out);
+			ok(run.out.includes("다음 restart.sh 에서 정리 대상"), run.out);
+			strictEqual(alive(old.host) && alive(old.child), true);
+		} finally {
+			rig.cleanup();
+		}
+	} },
+];
+
+export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS];
+export const PROCESS_GUARDS = new Set(PROCESS.map((guard) => guard.name));
