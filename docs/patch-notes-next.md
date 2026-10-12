@@ -21,6 +21,7 @@
 | 58 | [check-omo.sh의 연동 테스트가 같은 입력에서 간헐적으로 실패하고, 실패 출력을 남기지 않음](#58-check-omosh의-연동-테스트가-같은-입력에서-간헐적으로-실패하고-실패-출력을-남기지-않음) | 미착수 | 미정 | 미배정 |
 | 61 | [Android CI의 ChatCopyTest 길게 누르기 복사 테스트가 같은 코드에서 간헐적으로 실패함](#61-android-ci의-chatcopytest-길게-누르기-복사-테스트가-같은-코드에서-간헐적으로-실패함) | 미착수 | 미정 | 미배정 |
 | 62 | [고아가 된 이전 버전 OMO RPC 호스트 데몬이 브리지 재시작과 OMO 교체 뒤에도 남아 메모리를 차지함](#62-고아가-된-이전-버전-omo-rpc-호스트-데몬이-브리지-재시작과-omo-교체-뒤에도-남아-메모리를-차지함) | 미착수 | 미정 | 미배정 |
+| 63 | [계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함](#63-계약-테스트-자동-임계-압축이-같은-커밋에서-간헐적으로-compaction-did-not-complete로-실패함) | 미착수 | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -133,6 +134,14 @@
   3. `doctor.sh`가 고아 데몬(부모 PID 1, 운영 버전이 아닌 `host-lifecycle.js`/`cli-main.js --multi-session`)을 나열합니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** main의 프로세스 관찰과 종료 기록(2026-10-13 약 00:30 KST, 작업 ce329a65 지시). `~/.omo/agent/rpc/shards/p-04a2047f52579089.meta.json`, `p-db5c7c53d3ecf8f8.meta.json`, `p-022f1a31b7229c3e.meta.json`, `p-2e838aaeee1769b6.meta.json`. `~/.omo/agent/rpc-host-daemon/{6f2c2ca975a19ee6,6730dd8e0c240faf,b478a69091102181,f3acbd74a5c274ea}/endpoint.json`·`stderr.log`, `gc-last-run.json`. `~/.zigmini-gateway/logs/bridge-restart.log` 16-42행. `host/omo-bridge/restart.sh:43-50`, `stop.sh:19-35`, `host/omo-bridge/bridge.ts:45-64`, `:136`, `README.md:110`, `:176`(dev `9f57fae` 기준).
+
+### 63. 계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함
+
+- **증상(확인됨):** PR #9(0.7.0-beta.12 릴리스, 커밋 `123fefa`)의 `pull_request` CI 실행 38271292467에서 `contract` job이 1건 실패했습니다. 실패한 테스트는 `test/contract/session-continuity.contract.test.ts`의 "automatic threshold compaction preserves native identity and user-entry ownership"입니다. 78건 통과, 1건 실패입니다. 큰 사용자 메시지 20개를 넣은 뒤 보낸 `prompt` 명령이 약 4.8초 만에 `Context remains above the compaction threshold because compaction did not complete` 오류로 거부되었습니다(2026-10-12T15:38:09Z). 같은 커밋의 `push` CI 실행 38271271228의 `contract` job은 통과했습니다. 같은 트리의 로컬 `bun run test:all`(격리 `5.1.30-zgw` 후보)도 79건 모두 통과했습니다.
+- **원인(추정):** 같은 커밋, 같은 OMO 버전에서 통과와 실패가 섞이므로 시간 의존성으로 추정합니다. 이 실행은 `compat.json`을 OMO 5.1.30으로 올린 뒤 CI가 5.1.30-zgw로 돈 첫 실행입니다. 같은 거부 문구는 OMO 5.1.19의 `senpi/dist/core/agent-session.js`에도 있으므로 5.1.30에서 새로 생긴 코드 경로는 아닙니다. 5.1.30에서 이 실패가 더 자주 나는지는 확인하지 않았습니다.
+- **영향:** dev→main PR의 필수 `contract` job이 가짜 실패를 낼 수 있습니다. 운영 main 세션에서 같은 거부가 생기면 압축 임계를 넘은 대화의 다음 요청이 거부될 수 있습니다. 운영에서는 관찰되지 않았습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** CI 실행 38271292467 job 114885905458(실패)과 38271271228(통과), `test/contract/session-continuity.contract.test.ts:5-105`, `src/omo/client.ts:208`의 `OmoCommandError`(작업 a23a41e3).
 
 ## 개선 예정
 
