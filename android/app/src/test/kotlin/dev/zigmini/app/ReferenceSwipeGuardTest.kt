@@ -79,6 +79,7 @@ internal fun guardSwipeOffset(rule: SwipeRule) {
         assertEquals("density=$density: follows at exactly the max", -max, rule.offset(-max, false, density), 0f)
         assertEquals("density=$density: clamps past the max", -max, rule.offset(-max - 50f, false, density), 0f)
         assertEquals("density=$density: a right drag rests", 0f, rule.offset(20f * density, false, density), 0f)
+        assertEquals("density=$density: a sub-pixel right drag rests", 0f, rule.offset(0.5f, false, density), 0f)
         assertEquals("density=$density: a cancelled left drag rests", 0f, rule.offset(-10f * density, true, density), 0f)
     }
 }
@@ -86,7 +87,11 @@ internal fun guardSwipeOffset(rule: SwipeRule) {
 /** The in-house bytecode mutator ([CodeMutator]) on the swipe rules in `ReferenceSwipeKt`. */
 internal object ReferenceSwipeMutator : CodeMutator(
     "dev.zigmini.app.ui.ReferenceSwipeKt", { it.startsWith("referenceSwipe") },
-    mapOf(Regex(".*@FCMP[LG]#.*") to "FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite"),
+    mapOf(
+        Regex(".*@FCMP[LG]#.*") to "FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite",
+        Regex("referenceSwipeOffset@IFLT#0:boundary") to
+            "dx >= 0 and dx > 0 differ only at dx = 0, where the follow branch maxOf(0, -max) also gives 0 (bug 64 run, seed 2674525915231204)",
+    ),
 ) {
     fun ruleOf(bytes: ByteArray): SwipeRule {
         val methods = load(bytes).declaredMethods
