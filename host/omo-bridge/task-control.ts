@@ -101,11 +101,12 @@ function gatewayBase(): string {
 }
 
 export const DEFAULT_AGENT_NAME = "지그";
+export const AGENT_NAME_TIMEOUT_MS = 1_000;
 
 /** The agent name the gateway keeps (GET /api/profile, improvement 59); `fallback` when the gateway does not answer. */
 export async function readAgentName(fallback: string): Promise<string> {
 	try {
-		const response = await fetch(new URL("/api/profile", gatewayBase()), { signal: AbortSignal.timeout(2_000) });
+		const response = await fetch(new URL("/api/profile", gatewayBase()), { signal: AbortSignal.timeout(AGENT_NAME_TIMEOUT_MS) });
 		if (!response.ok) throw new Error(`profile_http_${response.status}`);
 		const data: unknown = await response.json();
 		const name = record(data) && typeof data.agentName === "string" ? data.agentName.replace(/\s+/g, " ").trim() : "";

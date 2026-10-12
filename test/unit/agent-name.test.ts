@@ -1,5 +1,5 @@
 import { afterAll, afterEach, expect, test } from "bun:test";
-import taskControl from "../../host/omo-bridge/task-control.ts";
+import taskControl, { AGENT_NAME_TIMEOUT_MS } from "../../host/omo-bridge/task-control.ts";
 import * as profile from "../../src/profile.ts";
 import * as web from "../../web/profile.js";
 import { GUARDS } from "./agent-name.guards.ts";
@@ -23,18 +23,19 @@ function bridge(sessionKind: string, sessionContext: Record<string, string>): Be
 	return handler;
 }
 
-const gateway = { status: 200, agentName: "자비스" as unknown, requests: 0 };
+const gateway = { status: 200, agentName: "자비스" as unknown, requests: 0, hold: null as Promise<void> | null };
 const server = Bun.serve({
 	hostname: "127.0.0.1", port: 0,
-	fetch(req) {
+	async fetch(req) {
 		gateway.requests++;
+		if (gateway.hold) await gateway.hold;
 		if (new URL(req.url).pathname !== "/api/profile") return new Response("not found", { status: 404 });
 		return Response.json({ nickname: "redacted", agentName: gateway.agentName }, { status: gateway.status });
 	},
 });
 const oldUrl = process.env.ZGW_WORK_URL;
 process.env.ZGW_WORK_URL = `http://127.0.0.1:${server.port}`;
-afterEach(() => { gateway.status = 200; gateway.agentName = "자비스"; gateway.requests = 0; });
+afterEach(() => { gateway.status = 200; gateway.agentName = "자비스"; gateway.requests = 0; gateway.hold = null; });
 afterAll(() => {
 	server.stop(true);
 	if (oldUrl === undefined) delete process.env.ZGW_WORK_URL; else process.env.ZGW_WORK_URL = oldUrl;
@@ -58,6 +59,23 @@ test("the main keeps its last name when the gateway does not answer, and starts 
 	expect((await start({ systemPrompt: "" })).systemPrompt).toContain(named("자비스"));
 	gateway.agentName = 7;
 	expect((await start({ systemPrompt: "" })).systemPrompt).toContain(named("자비스"));
+});
+
+test("a gateway that does not answer delays the main turn by at most the 1 s bound and keeps the last name", async () => {
+	const start = bridge("interactive", { zgw_role: "main", zgw_conv: "main" });
+	expect((await start({ systemPrompt: "" })).systemPrompt).toContain(named("자비스"));
+	let release = () => {};
+	gateway.hold = new Promise((resolve) => { release = resolve; });
+	gateway.agentName = "새이름";
+	try {
+		const started = performance.now();
+		const { systemPrompt } = await start({ systemPrompt: "" });
+		expect(systemPrompt).toContain(named("자비스"));
+		expect(AGENT_NAME_TIMEOUT_MS).toBeLessThanOrEqual(1_000);
+		expect(performance.now() - started).toBeLessThan(AGENT_NAME_TIMEOUT_MS + 2_000);
+	} finally {
+		release();
+	}
 });
 
 test("a work session's role text has no agent name and never asks the gateway", async () => {
