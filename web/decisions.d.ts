@@ -120,6 +120,7 @@ export function speechTextForTurn(
 	textAt: (seq: number) => string | null | undefined,
 ): string | null;
 export function waitReason(decision: DecisionInfo): string;
+export function sourceContext(payload: unknown): { seq: number; role: "user" | "assistant"; text: string }[];
 export const STATUS_LABELS: Readonly<Record<"pending" | "needs_review" | "submitted", string>>;
 export const BINDING_LABELS: Readonly<Record<DecisionInfo["bindingState"], string>>;
 export const WORK_STATUS_LABELS: Readonly<Record<

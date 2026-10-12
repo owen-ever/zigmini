@@ -9,7 +9,7 @@ import {
 	finishDetailLoad, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
 	isReviewRequired, isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionTitle, reference,
 	sortedDecisions, speechTextForTurn, dismissMode, DISMISS_TEXT,
-	STATUS_LABELS, submitKey, BINDING_LABELS, waitReason,
+	STATUS_LABELS, submitKey, BINDING_LABELS, waitReason, sourceContext,
 } from "./decisions.js";
 import { chatTurnEndLine, describeEvent } from "./devlog.js";
 import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
@@ -2651,6 +2651,20 @@ function syncDecisionSurfaces(decision, except = null) {
 	if (inbox.state.items.has(decision.id) && inbox.nodes.get(decision.id) !== except) renderInboxItem(decision);
 }
 
+/** The chat messages a question is about, quoted read-only so the inbox needs no jump to the chat. */
+function renderSourceContext(payload) {
+	const refs = sourceContext(payload);
+	if (!refs.length) return null;
+	const box = make("details", "inbox-context");
+	box.append(make("summary", null, `대화 맥락 (${refs.length})`));
+	for (const ref of refs) {
+		const quote = make("blockquote", `inbox-context-${ref.role}`);
+		quote.append(make("div", "inbox-context-role", ref.role === "user" ? "나" : "main"), make("div", "inbox-context-text", ref.text));
+		box.append(quote);
+	}
+	return box;
+}
+
 function renderInboxItem(decision) {
 	const p = presentation(decision);
 	const payload = decision.payload && typeof decision.payload === "object" ? decision.payload : {};
@@ -2672,6 +2686,8 @@ function renderInboxItem(decision) {
 	li.setAttribute("aria-labelledby", question.id);
 	li.append(head, question);
 	if (payload.detail) li.append(make("div", "approval-detail", payload.detail));
+	const context = renderSourceContext(payload);
+	if (context) li.append(context);
 	if (decision.answer) li.append(make("div", "inbox-note", `내 답변: ${describeAnswer(decision.answer)}`));
 	if (p.form) li.append(...renderAnswerFields(decision, form, locked, () => syncDecisionSurfaces(decisionById(inbox.state, decision.id) ?? decision, li)));
 	else {

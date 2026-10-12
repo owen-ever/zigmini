@@ -116,6 +116,21 @@ fun DecisionInfo.asActionRequest(): ActionRequest {
     )
 }
 
+/** One chat message a decision is about, quoted read-only in the inbox (gateway `payload.sourceReferences`). */
+data class ContextMessage(val seq: Long, val fromUser: Boolean, val text: String)
+
+/** The quoted chat context; an entry without a positive seq, a known role or text is skipped. Older payloads give none. */
+fun DecisionInfo.sourceContext(): List<ContextMessage> {
+    val refs = (payload as? JsonObject)?.get("sourceReferences") as? JsonArray ?: return emptyList()
+    return refs.mapNotNull { ref ->
+        val o = ref as? JsonObject ?: return@mapNotNull null
+        val seq = (o["seq"] as? JsonPrimitive)?.contentOrNull?.toLongOrNull() ?: return@mapNotNull null
+        val role = o.str("role")
+        val text = o.str("text") ?: return@mapNotNull null
+        if (seq <= 0 || (role != "user" && role != "assistant")) null else ContextMessage(seq, role == "user", text)
+    }
+}
+
 /** What the inbox offers for a decision now. */
 enum class DecisionKind { Live, Resume, Permission, Recheck, Submitted, Terminal }
 
