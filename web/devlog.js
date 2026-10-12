@@ -76,7 +76,7 @@ function summary(type, d = {}) {
 		case "conversation.thread":
 			return clip(d.threadId);
 		case "profile.updated":
-			return clip(`닉네임 ${d.nickname ?? ""}`);
+			return clip(`닉네임 ${d.nickname ?? ""}${d.agentName ? ` · 에이전트 ${d.agentName}` : ""}`);
 		case "memo.updated":
 			return `쪽지 ${d.text?.length ?? 0}자${d.width ? ` · ${d.width}×${d.height}` : ""}`;
 		case "wake.heard":
