@@ -6,6 +6,7 @@
 #   host/omo-bridge/restart.sh --delay 30  30초 뒤에 재시작합니다(웹 지그의 OMO가 직접 부를 때 자기 턴을 끝낼 시간).
 #
 # 브리지를 다시 띄우면 브리지가 띄운 OMO도 다시 뜹니다. OMO는 ~/.zigmini-gateway/omo/current 를 씁니다.
+# 새 브리지가 준비되면 이전 OMO 버전의 유휴 RPC 호스트 데몬을 멈춥니다(host/omo-bridge/rpc-host-gc.ts).
 # ZGW_OMO_BIN 은 넘기지 않습니다. 게이트웨이 컨테이너는 그대로 두고 새 브리지에 다시 붙습니다.
 set -euo pipefail
 
@@ -61,5 +62,8 @@ for _ in $(seq 1 60); do curl -sf -m 2 http://127.0.0.1:8700/api/health | grep -
 health="$(curl -s -m 2 http://127.0.0.1:8700/api/health || true)"
 echo "[$(stamp)] gateway health: $health"
 printf '%s' "$health" | grep -q '"omo":"ready"' || { echo "[$(stamp)] 게이트웨이가 OMO에 다시 붙지 못했습니다." >&2; exit 1; }
+# 버그 62: 운영 omo/current 가 아닌 버전의 분리된 RPC 호스트 데몬 중 연결된 클라이언트가 없는 것만 멈춥니다. 실패해도 재시작은 끝난 것입니다.
+echo "[$(stamp)] old OMO RPC host daemons"
+"$BUN" "$ROOT/host/omo-bridge/rpc-host-gc.ts" stop || echo "[$(stamp)] 이전 버전 RPC 호스트 데몬 정리가 실패했습니다(브리지 재시작은 완료)." >&2
 bridge_source_hash "$ROOT" >"$ZGW_HOME/run/bridge-source.sha256"
 echo "[$(stamp)] done"
