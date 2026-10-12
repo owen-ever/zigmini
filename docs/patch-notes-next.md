@@ -22,6 +22,7 @@
 | 61 | [Android CI의 ChatCopyTest 길게 누르기 복사 테스트가 같은 코드에서 간헐적으로 실패함](#61-android-ci의-chatcopytest-길게-누르기-복사-테스트가-같은-코드에서-간헐적으로-실패함) | 미착수 | 미정 | 미배정 |
 | 62 | [고아가 된 이전 버전 OMO RPC 호스트 데몬이 브리지 재시작과 OMO 교체 뒤에도 남아 메모리를 차지함](#62-고아가-된-이전-버전-omo-rpc-호스트-데몬이-브리지-재시작과-omo-교체-뒤에도-남아-메모리를-차지함) | 미착수 | 미정 | 미배정 |
 | 63 | [계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함](#63-계약-테스트-자동-임계-압축이-같은-커밋에서-간헐적으로-compaction-did-not-complete로-실패함) | 미착수 | 미정 | 미배정 |
+| 64 | [Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함](#64-android-왼쪽-밀기-참조가-미는-도중에-풀려-자주-실패함) | 수정 완료·배포 대기 | 미정(다음 beta) | 작업 1aaa2dd1 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -148,6 +149,18 @@
 - **영향:** dev→main PR의 필수 `contract` job이 가짜 실패를 낼 수 있습니다. 운영 main 세션에서 같은 거부가 생기면 압축 임계를 넘은 대화의 다음 요청이 거부될 수 있습니다. 운영에서는 관찰되지 않았습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** CI 실행 38271292467 job 114885905458(실패)과 38271271228(통과), `test/contract/session-continuity.contract.test.ts:5-105`, `src/omo/client.ts:208`의 `OmoCommandError`(작업 a23a41e3).
+
+### 64. Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함
+
+- **증상(사용자 보고, 2026-10-13 약 07:30 KST, beta.12 APK versionCode 14, redacted):** "옆으로 밀어서 채팅 참조하는거 잘 안됨. 자꾸 미스나는데. 밀리긴 밀리는데 밀리는 중간에 자동으로 풀리는 느낌이야".
+- **원인 1(확인됨, 코드와 재현 테스트):** 밀기 제스처는 손가락을 댓 때부터 길게 누르기 시간(Android 기본 400ms)이 지나면 제스처 전체를 취소했습니다. 손가락이 이미 옆으로 움직이는 중이어도 취소했습니다(`ReferenceSwipe.kt:12-13`의 `elapsedMs >= longPressMs`, `Screens.kt:964-965`가 모든 포인터 이벤트에서 판정, dev `da5ac69` 기준). 취소되면 `referenceSwipeOffset`이 0을 돌려주고(`ReferenceSwipe.kt:19-20`) `Screens.kt:967`이 손가락이 눌린 채로 행을 제자리로 되돌립니다. 뗄 때도 참조를 넣지 않습니다. 그래서 40.8dp를 400ms보다 천천히 미는 동작은 중간에 풀립니다. 개선 34 전에는 행이 움직이지 않아 실패만 보였고, 개선 34 뒤에는 행이 돌아가는 모습이 보입니다. 재현 테스트 `slowLeftDragPastTheLongPressTimeKeepsFollowingAndAdds`가 수정 전 코드에서 실패했습니다(손가락이 50dp 왼쪽에 있는데 행은 제자리).
+- **원인 2(확인됨, 코드와 재현 테스트):** 이동 거리를 `change.position - down.position`으로 구했습니다(`Screens.kt:963`). 이 값은 행 기준 좌표입니다. 새 메시지나 답변이 오면 목록이 맨 아래로 자동 스크롤합니다(`Screens.kt:831-837`). 그러면 행이 손가락 아래에서 위로 옮겨지고, 손가락이 세로로 움직인 것처럼 보여 세로 기준(touch slop)을 넘어 취소됩니다. 재현 테스트 `aReplyThatScrollsTheListDuringTheDragStillAdds`가 수정 전 코드에서 실패했습니다.
+- **원인이 아닌 것(확인됨):** 재구성으로 제스처가 다시 시작되는 문제는 없습니다. `pointerInput` 키(`seq`, `enabled`, `add`)의 `add`는 `MainActivity.kt:57`에서 한 번 만드는 `AppActions`의 값입니다. 끌기 중 새 메시지가 와도 끌기가 유지되는 테스트가 수정 전 코드에서도 통과했습니다.
+- **남은 후보(추정, 고치지 않음):** 손가락이 실제로 세로로 touch slop(약 8dp)보다 많이 흔들리면 지금도 취소됩니다(기존 규칙, `diagonalSwipePastTheTouchSlopDoesNotAdd`). 폰에서 이 경우가 얼마나 자주 생기는지는 모릅니다.
+- **수정:** 손가락이 길게 누르기 시간 안에 옆으로 touch slop을 넘어 움직이면 밀기가 시작된 것으로 봅니다(`referenceSwipeStarted`). 시작된 밀기는 길게 누르기 시간으로 취소하지 않습니다. 손가락을 멈춘 채 길게 누르면 이전처럼 취소합니다. 이동 거리는 손가락 이동량(`positionChangeIgnoreConsumed`)의 합으로 구해 목록 스크롤에 영향을 받지 않습니다. 1:1 따라오기, 최대 64dp, 40.8dp 기준, 180ms 복귀는 바꾸지 않았습니다.
+- **영향 범위:** Android 앱 채팅의 왼쪽 밀기 참조(개선 34·48). 참조 버튼은 영향이 없습니다.
+- **근거:** 개선 34(작업 b314ac51, dev `d8326e3`), 개선 48(작업 7b6649bd, dev `9b031a8`), `android/app/src/test/kotlin/dev/zigmini/app/MessageReferenceScreenTest.kt`의 버그 64 테스트, `ReferenceSwipeGuardTest.kt`.
+- **담당:** 작업 1aaa2dd1. **예정:** 미정(다음 beta). **상태:** 수정 완료·배포 대기. 폰에서의 느낌은 APK 설치 뒤 확인합니다.
 
 ## 개선 예정
 
