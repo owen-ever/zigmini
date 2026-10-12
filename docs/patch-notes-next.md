@@ -19,7 +19,7 @@
 | 49 | [Android 작업 상태: 공전하는 위성의 연결선이 지그 캐릭터를 가로지름](#49-android-작업-상태-공전하는-위성의-연결선이-지그-캐릭터를-가로지름) | 미착수 | 미정 | 미배정 |
 | 56 | [작업 세션 모델이 보안성 콘텐츠 거부를 받으면 작업이 멈추고, 모델을 바꿀 방법이 없음](#56-작업-세션-모델이-보안성-콘텐츠-거부를-받으면-작업이-멈추고-모델을-바꿀-방법이-없음) | 미착수 | 미정 | 미배정 |
 | 58 | [check-omo.sh의 연동 테스트가 같은 입력에서 간헐적으로 실패하고, 실패 출력을 남기지 않음](#58-check-omosh의-연동-테스트가-같은-입력에서-간헐적으로-실패하고-실패-출력을-남기지-않음) | 미착수 | 미정 | 미배정 |
-| 61 | [Android CI의 ChatCopyTest 길게 누르기 복사 테스트가 같은 코드에서 간헐적으로 실패함](#61-android-ci의-chatcopytest-길게-누르기-복사-테스트가-같은-코드에서-간헐적으로-실패함) | 미착수 | 미정 | 미배정 |
+| 61 | [Android CI의 ChatCopyTest 길게 누르기 복사 테스트가 같은 코드에서 간헐적으로 실패함](#61-android-ci의-chatcopytest-길게-누르기-복사-테스트가-같은-코드에서-간헐적으로-실패함) | 수정 완료·배포 대기 | 다음 beta | 작업 12a76820 |
 | 62 | [고아가 된 이전 버전 OMO RPC 호스트 데몬이 브리지 재시작과 OMO 교체 뒤에도 남아 메모리를 차지함](#62-고아가-된-이전-버전-omo-rpc-호스트-데몬이-브리지-재시작과-omo-교체-뒤에도-남아-메모리를-차지함) | 미착수 | 미정 | 미배정 |
 | 63 | [계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함](#63-계약-테스트-자동-임계-압축이-같은-커밋에서-간헐적으로-compaction-did-not-complete로-실패함) | 미착수 | 미정 | 미배정 |
 | 64 | [Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함](#64-android-왼쪽-밀기-참조가-미는-도중에-풀려-자주-실패함) | 수정 완료·배포 대기 | 미정(다음 beta) | 작업 1aaa2dd1 |
@@ -104,9 +104,17 @@
 ### 61. Android CI의 ChatCopyTest 길게 누르기 복사 테스트가 같은 코드에서 간헐적으로 실패함
 
 - **증상:** dev push CI 실행 38222762599(커밋 `4893487`, 문서만 변경)의 android job이 처음에 실패했습니다. 실패 테스트는 `ChatCopyTest > longPressOnAUserMessageCopiesTheWordAndSaysSo`이고 `ChatCopyTest.kt:69`의 `AssertionError`입니다. 같은 실행의 실패 job 재실행(attempt 2)은 통과했습니다.
-- **원인(추정):** Android 코드는 CI가 통과한 `395be08`과 같습니다. 따라서 코드 회귀가 아니라 테스트의 시간 의존성으로 추정합니다. 테스트는 길게 누른 뒤 `waitForIdle()` 한 번만 기다리고 클립보드를 읽습니다. 복사 처리가 그 뒤에 끝날 수 있습니다. 확인하지 않았습니다.
+- **증상 2:** beta.12 릴리스 중 dev push CI 실행 38273515382(커밋 `da5ac69`)에서도 같은 테스트가 `ChatCopyTest.kt:69`에서 실패했습니다.
+- **원인(확인됨):** 복사가 테스트가 기다리지 않는 스레드에서 실행됩니다.
+  1. Compose foundation 1.10.0(BOM 2025.12.01)은 스마트 선택을 기본으로 켭니다(`ComposeFoundationFlags.isSmartSelectionEnabled = true`). 선택 toolbar를 열기 전에 `onShow`가 선택한 글자를 TextClassifier로 분류합니다. 분류는 `LocalTextClassifierCoroutineContext`(기본값 `Dispatchers.IO`)에서 실행됩니다(foundation 1.10.0 `PlatformSelectionBehaviors.android.kt:64`, `TextContextMenuToolbarHandlerModifier.kt:203-206`).
+  2. 그 뒤 같은 코루틴이 IO 작업 스레드에서 `AutoCopyToolbar.showTextContextMenu`를 부르고, 이 함수가 클립보드에 복사합니다(`AutoCopy.kt:40-45`).
+  3. 테스트는 Robolectric 주 스레드에서 `waitForIdle()` 한 번 뒤 클립보드를 읽습니다(`ChatCopyTest.kt:65-69`). `waitForIdle()`은 IO 스레드 작업을 기다리지 않습니다. 분류가 느리면 복사보다 읽기가 먼저 실행되어 실패합니다.
+  4. 임시 스레드 기록으로 확인했습니다. 수정 전에는 복사가 `DefaultDispatcher-worker-1`에서, 클립보드 읽기는 `SDK 35 Main Thread`에서 실행되었습니다. CI에서 읽기가 복사보다 먼저 실행된 순서는 이 구조에서 추론한 것입니다(CI 로그에는 `AssertionError at ChatCopyTest.kt:69`만 있습니다).
+  5. 제품 코드의 경쟁 상태는 아닙니다. 폰에서는 분류가 끝난 뒤 코루틴이 주 스레드로 돌아와 복사합니다. 복사는 분류 시간(최대 약 0.5초 제한)만큼 늦어질 수 있습니다.
+- **수정:** `ChatCopyTest.show()`가 `LocalTextClassifierCoroutineContext`를 `Dispatchers.Unconfined`로 제공합니다. 분류와 복사가 테스트 스레드에서 `waitForIdle()`이 끝나기 전에 실행됩니다. 고정 대기나 반복 확인을 넣지 않았고, 제품 코드는 바꾸지 않았습니다. 복사 toolbar 규칙을 지키는 변이 가드 `AutoCopyGuardTest`(4개)와 로컬 전용 `AutoCopyMutationTest`를 추가했습니다. `./android/build.sh app-test [필터]`로 앱 테스트 하나를 다시 실행할 수 있습니다.
+- **반복 실행(로컬, 2026-10-13 KST):** 수정한 트리에서 `./android/build.sh app-test 'dev.zigmini.app.ChatCopyTest'`를 별도 JVM으로 30번 실행했습니다. 30번 모두 3개 테스트가 통과했습니다. 로컬에서는 수정 전에도 실패가 재현되지 않았으므로, 통과 횟수보다 스레드 기록이 수정의 근거입니다.
 - **영향:** 제품 동작에는 영향이 없습니다. dev push CI가 가짜 실패를 냅니다. dev→main PR의 필수 android job도 같은 이유로 실패할 수 있습니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** CI 실행 38222762599 attempt 1(실패)·attempt 2(통과), `android/app/src/test/kotlin/dev/zigmini/app/ChatCopyTest.kt:65-69`(작업 33e5e18e).
+- **담당:** 작업 12a76820. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기. **근거:** CI 실행 38222762599 attempt 1(실패)·attempt 2(통과), 38273515382(실패), `android/app/src/test/kotlin/dev/zigmini/app/ChatCopyTest.kt:65-69`, `android/app/src/main/kotlin/dev/zigmini/app/ui/AutoCopy.kt:40-45`, `.omo/evidence/bug61-chatcopy-12a76820/`(작업 33e5e18e·12a76820).
 
 ### 62. 고아가 된 이전 버전 OMO RPC 호스트 데몬이 브리지 재시작과 OMO 교체 뒤에도 남아 메모리를 차지함
 
