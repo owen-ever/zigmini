@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: record [bug 64](docs/patch-notes-next.md#64-android-왼쪽-밀기-참조가-미는-도중에-풀려-자주-실패함): on the beta.12 APK the Android reference swipe often releases in the middle of the drag and does not add the reference. Fix in progress (work 1aaa2dd1).
+
 ## 0.7.0-beta.12 - 2026-10-13
 
 Release of the completed dev changes through the bug 63 record and OMO `5.1.30-zgw` (release work a23a41e3). Version: `package.json` and Android `versionName` `0.7.0-beta.12`, Android `versionCode` 14. `test/contract/compat.json` moves to OMO `5.1.30` / senpi `2026.10.11`. The entries below keep each work unit's original text; this release supersedes their deployment-pending statements.
