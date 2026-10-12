@@ -18,7 +18,7 @@ import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration as beginStatusGeneration, createWorkStatus,
 	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
 } from "./workstatus.js";
-import { editNickname, nicknameInitial, readNickname, writeNickname } from "./profile.js";
+import { AGENT_NAME_WIDTH, agentNameFits, editNickname, nicknameInitial, readAgentName, readNickname, writeAgentName, writeNickname } from "./profile.js";
 import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
@@ -66,29 +66,35 @@ function renderActivity() {
 // The profile nickname names the user's messages, the profile and the 작업 상태 user card; double-click the profile to edit.
 // The gateway keeps it (/api/profile, `profile.updated`); localStorage is only this browser's cache for the first paint.
 let nickname = readNickname(localStorage);
+// The agent's (gateway main) name sits beside it with the same editing; the main session reads it from the gateway.
+let agentName = readAgentName(localStorage);
 
 function receiveProfile(data) {
+	if (typeof data?.agentName === "string") {
+		agentName = writeAgentName(localStorage, data.agentName);
+		applyAgentName();
+	}
 	if (typeof data?.nickname !== "string") return;
 	nickname = writeNickname(localStorage, data.nickname);
 	applyNickname();
 }
 
-async function saveNickname(name) {
+async function saveProfile(patch, failure) {
 	try {
-		const res = await fetch("/api/profile", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ nickname: name }) });
+		const res = await fetch("/api/profile", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(patch) });
 		if (!res.ok) throw new Error(`http_${res.status}`);
 		receiveProfile(await res.json());
 	} catch (error) {
 		console.warn("profile save:", error);
-		systemLine("닉네임을 게이트웨이에 저장하지 못했습니다. 이 브라우저에만 바뀐 이름이 보입니다.", true);
+		systemLine(failure, true);
 	}
 }
 
 function applyNickname() {
 	const initial = nicknameInitial(nickname);
-	const nameEl = document.querySelector(".me-name");
+	const nameEl = document.querySelector("#owner-profile .me-name");
 	if (!nameEl.querySelector("input")) nameEl.textContent = nickname;
-	document.querySelector(".me .me-avatar").textContent = initial;
+	document.querySelector("#owner-profile .me-avatar").textContent = initial;
 	for (const row of document.querySelectorAll(".msg.mine")) {
 		const name = row.querySelector(".msg-name");
 		if (name) name.textContent = nickname;
@@ -99,12 +105,33 @@ function applyNickname() {
 	renderWorkStatusAll();
 }
 
-document.querySelector(".me").addEventListener("dblclick", () => {
-	editNickname(document.querySelector(".me-name"), nickname, (value) => {
+function applyAgentName() {
+	const nameEl = document.querySelector("#agent-profile .agent-name");
+	if (!nameEl.querySelector("input")) nameEl.textContent = agentName;
+	nameEl.title = agentName;
+	statusParts.agentName = agentName;
+	renderWorkStatusAll();
+}
+
+document.querySelector("#owner-profile").addEventListener("dblclick", () => {
+	editNickname(document.querySelector("#owner-profile .me-name"), nickname, (value) => {
 		nickname = writeNickname(localStorage, value);
 		queueMicrotask(applyNickname);
-		void saveNickname(nickname);
+		void saveProfile({ nickname }, "닉네임을 게이트웨이에 저장하지 못했습니다. 이 브라우저에만 바뀐 이름이 보입니다.");
 		return nickname;
+	});
+});
+
+document.querySelector("#agent-profile").addEventListener("dblclick", () => {
+	editNickname(document.querySelector("#agent-profile .agent-name"), agentName, (value) => {
+		agentName = writeAgentName(localStorage, value);
+		queueMicrotask(applyAgentName);
+		void saveProfile({ agentName }, "에이전트 이름을 게이트웨이에 저장하지 못했습니다. 이 브라우저에만 바뀐 이름이 보입니다.");
+		return agentName;
+	}, {
+		label: "에이전트 이름",
+		fits: agentNameFits,
+		onReject: () => systemLine(`에이전트 이름이 너무 깁니다. 한글은 ${AGENT_NAME_WIDTH / 2}자, 영문은 ${AGENT_NAME_WIDTH}자까지 쓸 수 있습니다. 이름을 바꾸지 않았습니다.`, true),
 	});
 });
 
@@ -115,7 +142,7 @@ const dismissing = new Set();
 const statusParts = {
 	graph: $("work-status-graph"), caption: $("work-status-caption"),
 	more: $("work-status-more"), list: $("work-status-list"), tip: $("work-status-tip"), region: $("work-status"),
-	onDismiss: dismissWorkSlot, userName: nickname,
+	onDismiss: dismissWorkSlot, userName: nickname, agentName,
 };
 
 /** Clears a finished work's slot. The gateway keeps the slots, so the web and the app show the same board. */
@@ -228,6 +255,7 @@ import("./workstatus-gl.js")
 	})
 	.catch((error) => console.warn("work status particles:", error));
 applyNickname();
+applyAgentName();
 fetch("/api/profile")
 	.then((res) => (res.ok ? res.json() : null))
 	.then(receiveProfile)

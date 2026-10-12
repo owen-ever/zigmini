@@ -1,5 +1,6 @@
 // The user's profile nickname: shown in the sidebar profile, on the user's chat messages and on the 작업 상태 user card.
 // Double-clicking the profile edits it; the name is kept in this browser's localStorage.
+// The agent's (gateway main) name sits beside it with the same editing; the gateway applies the same rules (src/profile.ts).
 
 export const NICKNAME_KEY = "zgw.profile.nickname";
 export const DEFAULT_NICKNAME = "자노";
@@ -8,6 +9,44 @@ export const NICKNAME_MAX = 20;
 export function normalizeNickname(value) {
 	const name = typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "";
 	return name ? [...name].slice(0, NICKNAME_MAX).join("") : DEFAULT_NICKNAME;
+}
+
+export const AGENT_NAME_KEY = "zgw.profile.agentName";
+export const DEFAULT_AGENT_NAME = "지그";
+export const AGENT_NAME_WIDTH = 20;
+
+/** Same ranges as src/profile.ts: Hangul, CJK, full-width forms and wide emoji count 2. */
+function isWide(code) {
+	return (code >= 0x1100 && code <= 0x115f) || (code >= 0x2e80 && code <= 0xa4cf && code !== 0x303f) ||
+		(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||
+		(code >= 0xfe30 && code <= 0xfe4f) || (code >= 0xff00 && code <= 0xff60) || (code >= 0xffe0 && code <= 0xffe6) ||
+		(code >= 0x1f300 && code <= 0x1f64f) || (code >= 0x1f900 && code <= 0x1f9ff) || (code >= 0x20000 && code <= 0x3fffd);
+}
+
+export function displayWidth(text) {
+	let width = 0;
+	for (const ch of text) width += isWide(ch.codePointAt(0)) ? 2 : 1;
+	return width;
+}
+
+/** Whitespace collapsed and trimmed; blank becomes the default. A name wider than AGENT_NAME_WIDTH is not shortened. */
+export function normalizeAgentName(value) {
+	return (typeof value === "string" ? value.replace(/\s+/g, " ").trim() : "") || DEFAULT_AGENT_NAME;
+}
+
+export function agentNameFits(value) {
+	return displayWidth(normalizeAgentName(value)) <= AGENT_NAME_WIDTH;
+}
+
+export function readAgentName(storage) {
+	const name = normalizeAgentName(storage.getItem(AGENT_NAME_KEY));
+	return agentNameFits(name) ? name : DEFAULT_AGENT_NAME;
+}
+
+export function writeAgentName(storage, value) {
+	const name = normalizeAgentName(value);
+	storage.setItem(AGENT_NAME_KEY, name);
+	return name;
 }
 
 export function readNickname(storage) {
@@ -26,15 +65,20 @@ export function nicknameInitial(name) {
 
 /**
  * Turns [nameEl] into a text field holding [current]. Enter or leaving the field saves through [onSave]; Escape keeps the
- * old name. Returns false when an edit is already open.
+ * old name. Returns false when an edit is already open. With `options.fits`, a value that does not fit is marked invalid,
+ * Enter keeps the field open and leaving the field keeps the old name and calls `options.onReject`.
  */
-export function editNickname(nameEl, current, onSave) {
+export function editNickname(nameEl, current, onSave, options = {}) {
 	if (nameEl.querySelector("input")) return false;
+	const fits = options.fits ?? (() => true);
 	const input = document.createElement("input");
 	input.className = "me-name-input";
 	input.value = current;
 	input.maxLength = NICKNAME_MAX * 2;
-	input.setAttribute("aria-label", "프로필 닉네임");
+	input.setAttribute("aria-label", options.label ?? "프로필 닉네임");
+	const mark = () => input.setAttribute("aria-invalid", String(!fits(input.value)));
+	input.addEventListener("input", mark);
+	mark();
 	nameEl.replaceChildren(input);
 	input.focus();
 	input.select();
@@ -42,11 +86,13 @@ export function editNickname(nameEl, current, onSave) {
 	const finish = (save) => {
 		if (done) return;
 		done = true;
-		const name = save ? onSave(input.value) : current;
+		const rejected = save && !fits(input.value);
+		if (rejected) options.onReject?.(input.value);
+		const name = save && !rejected ? onSave(input.value) : current;
 		nameEl.replaceChildren(document.createTextNode(name));
 	};
 	input.addEventListener("keydown", (event) => {
-		if (event.key === "Enter") { event.preventDefault(); finish(true); }
+		if (event.key === "Enter") { event.preventDefault(); if (fits(input.value)) finish(true); }
 		else if (event.key === "Escape") { event.preventDefault(); finish(false); }
 	});
 	input.addEventListener("blur", () => finish(true));

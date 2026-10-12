@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Gateway, web, bridge: [improvement 59](docs/patch-notes-next.md#59-웹-프로필-영역에-에이전트main-프로필-추가-기본-이름-지그와-main-정체성-연결). The web profile area now has two halves: the owner on the left and the agent (gateway main) on the right, edited the same way (double-click; Enter or leaving saves, Esc cancels). The agent name defaults to "지그", is stored as the gateway setting `profile.agentName` and is at most 20 display-width units (Hangul/CJK/full-width 2, ASCII 1); a name that does not fit is rejected by the web field and by `PUT /api/profile` (400 `agent_name_too_long`). `GET/PUT /api/profile` and `profile.updated` now carry `{ nickname, agentName }`; `PUT { nickname }` works as before and older apps ignore the new field. The bridge reads the name at the start of every main turn and adds "Your name is <name>. The user calls you <name>." to the main role text; the session hand-off labels the agent's lines with it. Android shows no agent name in text, so the app is unchanged. Deploy: `./deploy.sh` and a bridge restart (`host/omo-bridge/restart.sh`); no APK, no database migration (work ea210de4).
+
 ## 0.7.0-beta.12 - 2026-10-13
 
 Release of the completed dev changes through the bug 63 record and OMO `5.1.30-zgw` (release work a23a41e3). Version: `package.json` and Android `versionName` `0.7.0-beta.12`, Android `versionCode` 14. `test/contract/compat.json` moves to OMO `5.1.30` / senpi `2026.10.11`. The entries below keep each work unit's original text; this release supersedes their deployment-pending statements.
