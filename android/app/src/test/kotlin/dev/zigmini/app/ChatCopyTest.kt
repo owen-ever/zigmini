@@ -3,6 +3,8 @@ package dev.zigmini.app
 import android.content.ClipboardManager
 import android.widget.Magnifier
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.text.selection.LocalTextClassifierCoroutineContext
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
@@ -21,6 +23,7 @@ import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.parseEnvelope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -54,7 +57,13 @@ class ChatCopyTest {
     private fun show(vararg events: String) {
         val history = events.mapIndexed { i, e -> (if (i % 2 == 0) env("message.user", """{"text":"$e","trust":"owner"}""") else env("message.final", """{"itemId":"m$i","text":"$e"}""")).copy(seq = i.toLong() + 1) }
         val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = ChatState(omo = "ready").withHistory(history))
-        rule.setContent { ZigTheme { ZigApp(state, AppActions(addReference = { references.add(it) })) } }
+        rule.setContent {
+            // Smart selection classifies the selection on Dispatchers.IO before the toolbar copies it, so the copy ran on a
+            // worker thread that waitForIdle does not wait for (bug 61). Unconfined keeps that work on the test's own thread.
+            CompositionLocalProvider(LocalTextClassifierCoroutineContext provides Dispatchers.Unconfined) {
+                ZigTheme { ZigApp(state, AppActions(addReference = { references.add(it) })) }
+            }
+        }
         rule.waitForIdle()
     }
 
