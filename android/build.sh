@@ -5,6 +5,8 @@
 #   ./android/build.sh test        core 단위 테스트 (프로토콜·채팅 상태)
 #   ./android/build.sh test-live   격리된 실제 OMO+게이트웨이를 띄워 Android HTTP/WS 연동 테스트
 #   ./android/build.sh screens     화면 렌더 테스트 → android/app/build/screenshots/*.png
+#   ./android/build.sh app-test [필터]
+#                                  앱 Robolectric 테스트를 다시 실행 (필터 예: 'dev.zigmini.app.ChatCopyTest', 반복 실행용)
 #   ./android/build.sh mutation [시드]
 #                                  작업 상태 배치·왼쪽 밀기 참조 규칙의 변이 테스트 (로컬 전용, dev 머지 직전). 기록 → .omo/evidence/mutation/
 #   ./android/build.sh scan        Gradle·Maven 캐시(내려받은 라이브러리)를 ClamAV로 검사
@@ -149,6 +151,9 @@ screens)
 	run gradle --console=plain :app:testDebugUnitTest
 	ls -1 "$HERE/app/build/screenshots"
 	;;
+app-test)
+	run gradle --console=plain :app:testDebugUnitTest --rerun ${2:+--tests "$2"}
+	;;
 mutation)
 	export ZGW_MUTATION_SEED="${2:-${ZGW_MUTATION_SEED:-}}"
 	evidence="${ZGW_MUTATION_EVIDENCE_DIR:-$ROOT/.omo/evidence/mutation}"
@@ -202,7 +207,7 @@ install)
 		'
 	;;
 *)
-	echo "사용법: $0 [apk|test|test-live|screens|scan|install]" >&2
+	echo "사용법: $0 [apk|test|test-live|screens|app-test|mutation|scan|install]" >&2
 	exit 2
 	;;
 esac

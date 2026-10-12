@@ -24,6 +24,7 @@
 ./android/build.sh test          # 프로토콜·채팅 상태 단위 테스트
 ./android/build.sh test-live     # 임시 게이트웨이를 띄워 등록·채팅·쪽지 실제 연동 테스트
 ./android/build.sh screens       # 화면 렌더 → android/app/build/screenshots/*.png
+./android/build.sh app-test [필터] # 앱 Robolectric 테스트 다시 실행 (예: 'dev.zigmini.app.ChatCopyTest', 반복 실행용)
 ./android/build.sh mutation [시드] # 변이 테스트(로컬 전용, dev 머지 직전) → .omo/evidence/mutation/
 ```
 
@@ -31,6 +32,7 @@
 
 - 대상: 작업 상태 배치 코드(`WorkStatus.kt`의 `geometry`와 기본값 브리지). 실행마다 새 시드가 변이체 20개를 골라, 가드 테스트(`WorkStatusLayoutGuardTest`의 두 테스트)를 각 변이체에 돌립니다. 살아남은 변이체가 있으면 실패합니다. 변이체당 제한 시간은 2초입니다.
 - 대상 2: 왼쪽 밀기 참조 규칙(`ReferenceSwipe.kt`의 `referenceSwipeAdds`·`referenceSwipeCancels`). 실행마다 같은 시드로 변이체 12개를 골라 `ReferenceSwipeGuardTest`의 두 가드를 돌립니다. 기록은 `android-reference-swipe-<시각>-seed<시드>.txt`입니다.
+- 대상 3: 선택 끝 자동 복사 toolbar(`AutoCopy.kt`의 `AutoCopyToolbar.showTextContextMenu`). 실행마다 같은 시드로 변이체 12개를 골라 `AutoCopyGuardTest`의 네 가드를 돌립니다. 기록은 `android-auto-copy-<시각>-seed<시드>.txt`입니다.
 - 재현: 출력의 `seed=`를 `./android/build.sh mutation <시드>`(또는 `ZGW_MUTATION_SEED`)로 넘기면 같은 변이체와 결과가 나옵니다. `ZGW_MUTANTS=all`은 모든 변이체를 돌립니다.
 - 기록: 시드, 변이체와 결과, 제외한 동등 변이체와 이유를 `.omo/evidence/mutation/android-work-status-layout-<시각>-seed<시드>.txt`에 남깁니다.
 - 도구: 작은 자체 바이트코드 변이기(ASM)입니다. PIT 1.19.5(`pl.droidsonroids.pitest` 0.2.27)도 이 도커 환경에서 같은 가드 테스트로 돌아갑니다(2026-10-09 확인, `geometry` 변이체 29개 모두 제거). 하지만 PIT에는 실행마다 시드로 일부 변이체를 무작위로 고르는 기능이 없습니다. 그래서 자체 변이기를 씁니다.

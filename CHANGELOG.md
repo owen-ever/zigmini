@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Android tests: fix [bug 61](docs/patch-notes-next.md#61-android-ci의-chatcopytest-길게-누르기-복사-테스트가-같은-코드에서-간헐적으로-실패함). `ChatCopyTest` could read the clipboard before the long-press copy: Compose foundation 1.10 smart selection classifies the selection on `Dispatchers.IO` before the selection toolbar copies, so the copy ran on a worker thread that `waitForIdle()` does not wait for (confirmed with a thread probe). The test now provides `LocalTextClassifierCoroutineContext` as `Dispatchers.Unconfined`, so the copy runs on the test thread; no sleeps or polling, no product change. Adds `AutoCopyGuardTest` (4 mutation guards on the copy toolbar), the local-only `AutoCopyMutationTest`, and `./android/build.sh app-test [filter]` to rerun app Robolectric tests. Verified: `ChatCopyTest` passed 30 of 30 separate runs (work 12a76820).
+- Docs: record [bug 65](docs/patch-notes-next.md#65-android-변이-테스트가-referenceswipeoffset의-살아남는-변이체-2개-때문에-시드에-따라-실패함): two `referenceSwipeOffset` mutants survive the Android mutation run on dev `da5ac69`, so about 59% of seeds fail; the fix is on the bug 64 branch of work 1aaa2dd1. Docs only (work 12a76820).
+
 ## 0.7.0-beta.12 - 2026-10-13
 
 Release of the completed dev changes through the bug 63 record and OMO `5.1.30-zgw` (release work a23a41e3). Version: `package.json` and Android `versionName` `0.7.0-beta.12`, Android `versionCode` 14. `test/contract/compat.json` moves to OMO `5.1.30` / senpi `2026.10.11`. The entries below keep each work unit's original text; this release supersedes their deployment-pending statements.
