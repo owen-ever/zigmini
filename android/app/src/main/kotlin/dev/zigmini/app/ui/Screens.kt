@@ -150,6 +150,8 @@ import dev.zigmini.core.DecisionAnswerRequest
 import dev.zigmini.core.DecisionDraft
 import dev.zigmini.core.DecisionFailure
 import dev.zigmini.core.DecisionInfo
+import dev.zigmini.core.ContextMessage
+import dev.zigmini.core.sourceContext
 import dev.zigmini.core.DecisionResponse
 import dev.zigmini.core.DecisionView
 import dev.zigmini.core.InboxState
@@ -1350,6 +1352,7 @@ private fun DecisionItem(decision: DecisionInfo, inbox: InboxState, online: Bool
         Text(workLabel(decision), color = Zig.botName, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         Text(req.title.ifBlank { if (decision.permission) "권한 요청" else "질문" }, color = Zig.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         if (req.detail.isNotBlank()) DetailText(req.detail)
+        SourceContext(decision.sourceContext())
         timesLabel(decision).takeIf { it.isNotEmpty() }?.let { Text(it, color = Zig.muted, fontSize = 12.sp) }
         Text(waitReason(decision), color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp, style = DecisionParagraphStyle)
         DecisionBody(answering, actions, inChat = false)
@@ -1491,6 +1494,25 @@ private fun describe(response: DecisionResponse): String = when (response) {
 }
 
 /** Long details (a command, a diff) fold to a few lines; 전체 보기 unfolds them in place. */
+@Composable
+internal fun SourceContext(messages: List<ContextMessage>) {
+    if (messages.isEmpty()) return
+    var expanded by rememberSaveable(messages.map { it.seq }) { mutableStateOf(false) }
+    TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("decision-context-toggle")) {
+        Text("대화 맥락 (${messages.size}) " + if (expanded) "접기" else "보기", color = Zig.botName, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+    if (!expanded) return
+    for (m in messages) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(Zig.deep).padding(8.dp).testTag("decision-context-${m.seq}"),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(if (m.fromUser) "나" else "main", color = Zig.muted, fontSize = 12.sp)
+            Text(m.text, color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp)
+        }
+    }
+}
+
 @Composable
 private fun DetailText(detail: String) {
     var expanded by rememberSaveable(detail) { mutableStateOf(false) }
