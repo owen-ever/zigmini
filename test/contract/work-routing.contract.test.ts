@@ -70,6 +70,8 @@ test("production task tools route ten durable starts through real authenticated 
 		hostname: "127.0.0.1", port: 0,
 		async fetch(req) {
 			if (!runtime || !router) return new Response("fixture starting", { status: 503 });
+			// The bridge reads the agent name from the gateway at each main turn (improvement 59).
+			if (new URL(req.url).pathname === "/api/profile") return Response.json({ nickname: "redacted", agentName: "지그" });
 			const request = await req.clone().json() as WorkRequest;
 			let response: Response;
 			if (request.operation === "report" && dropReport) {
@@ -302,6 +304,8 @@ for (const mixed of [false, true]) {
 			hostname: "127.0.0.1", port: 0,
 			async fetch(req) {
 				if (!runtime || !router) return new Response("fixture starting", { status: 503 });
+				// The bridge reads the agent name from the gateway at each main turn (improvement 59).
+				if (new URL(req.url).pathname === "/api/profile") return Response.json({ nickname: "redacted", agentName: "지그" });
 				const response = await router.handleHttp(req, true, runtime.token);
 				responses.push({ status: response.status, result: await response.clone().json() });
 				return response;
