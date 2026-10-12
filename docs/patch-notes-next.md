@@ -23,6 +23,7 @@
 | 62 | [고아가 된 이전 버전 OMO RPC 호스트 데몬이 브리지 재시작과 OMO 교체 뒤에도 남아 메모리를 차지함](#62-고아가-된-이전-버전-omo-rpc-호스트-데몬이-브리지-재시작과-omo-교체-뒤에도-남아-메모리를-차지함) | 미착수 | 미정 | 미배정 |
 | 63 | [계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함](#63-계약-테스트-자동-임계-압축이-같은-커밋에서-간헐적으로-compaction-did-not-complete로-실패함) | 미착수 | 미정 | 미배정 |
 | 64 | [Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함](#64-android-왼쪽-밀기-참조가-미는-도중에-풀려-자주-실패함) | 수정 완료·배포 대기 | 미정(다음 beta) | 작업 1aaa2dd1 |
+| 65 | [build.sh 잠금 감시 테스트가 실패하면 가짜 docker 프로세스가 테스트 뒤에도 남음](#65-buildsh-잠금-감시-테스트가-실패하면-가짜-docker-프로세스가-테스트-뒤에도-남음) | 미착수 | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -180,6 +181,29 @@
 - **영향 범위:** Android 앱 채팅의 왼쪽 밀기 참조(개선 34·48). 참조 버튼은 영향이 없습니다.
 - **근거:** 개선 34(작업 b314ac51, dev `d8326e3`), 개선 48(작업 7b6649bd, dev `9b031a8`), `android/app/src/test/kotlin/dev/zigmini/app/MessageReferenceScreenTest.kt`의 버그 64 테스트, `ReferenceSwipeGuardTest.kt`.
 - **담당:** 작업 1aaa2dd1. **예정:** 미정(다음 beta). **상태:** 수정 완료·배포 대기. 폰에서의 느낌은 APK 설치 뒤 확인합니다.
+
+### 65. build.sh 잠금 감시 테스트가 실패하면 가짜 docker 프로세스가 테스트 뒤에도 남음
+
+- **증상(확인됨, main 관찰 2026-10-13 08:4x KST):** 부모 PID가 1(launchd)이고 상태가 S인 프로세스 3개가 약 17시간 동안 남아 있었습니다. 시작 시각은 2026-10-12 15:20:55 KST(2개)와 15:21:55 KST(1개)입니다. 명령은 `/bin/sh $TMPDIR/zgw-build-lock-<임의>/bin/docker run --rm --platform linux/amd64 --memory 3584m -v $TMPDIR/zgw-build-lock-<임의>/android:/work -v zigmini-android-gradle:/gradle-home ... zigmini-android-toolchain gradle --console=plain :core:test`입니다. 임의 부분은 `fIsIK3`(2개)와 `Xzru3N`(1개)입니다. 두 임시 폴더는 이미 없었습니다. 이 프로세스에 해당하는 실제 docker 컨테이너도 없었습니다. 따라서 이 프로세스는 테스트의 가짜 `docker`입니다. main이 SIGTERM을 보냈고, 3개 모두 종료했습니다.
+- **남긴 실행(확인됨, 기록):** `test:all`이 아니라 `bun run test:mutation`입니다. 작업 db50d778의 `run-final.sh`가 15:20:47 KST에 `test:all` 두 번째 실행을 끝내고, 15:20:47~15:21:57 KST에 `bun run test:mutation`을 실행했습니다(`final-status.txt`). 그 안의 `test/mutation/android-build-lock.test.ts`(시드 174401708, 변이 10개)는 62385ms 동안 실행되어 06:21:56.300Z(15:21:56 KST)에 끝났습니다. 두 시작 시각은 이 구간에 있습니다.
+  - `Xzru3N`(확인됨): 변이 기록에서 `echo $$ >"$LOCK/pid"` 삭제 변이(dev `android/build.sh:53`)가 가드 1 "concurrent builds run their containers one after another"에서 `zgw-build-lock-Xzru3N/gradle.lock/pid`의 ENOENT로 잡혔습니다. 이때 빌드 A의 가짜 docker는 이미 시작해 FIFO를 기다리는 중이었습니다. 그래서 1개가 남았습니다.
+  - `fIsIK3`(추정): 기록에 폴더 이름이 없습니다. 첫 변이 `negation-removal`(dev `android/build.sh:33`, `! kill -0` → `kill -0`)가 가드 1에서 B의 stdout `STARTED B`로 잡혔습니다. B가 살아 있는 A의 잠금을 오래된 잠금으로 지우고 컨테이너를 시작했습니다. 그래서 A와 B의 가짜 docker 2개가 FIFO를 기다렸습니다. 첫 변이는 대조 실행 바로 뒤이므로 15:20:55와 맞습니다.
+  - 변이 기록의 행 번호(31, 51)는 db50d778 소스 `1f3dba4` 기준입니다. 위의 33, 53행은 dev `8d9be83` 기준입니다.
+- **원인(확인됨, 코드, dev `8d9be83` 기준):**
+  1. 가짜 docker(`test/unit/android-build-lock.guards.ts:17-24`)는 `FAKE_RELEASE`가 있으면 그 FIFO를 읽기로 엽니다(21행). 다른 프로세스가 FIFO를 쓰기로 열 때까지 이 열기가 막힙니다.
+  2. `android/build.sh`는 docker를 `exec` 없이 자식 프로세스로 실행합니다(`run` 59행 → `docker_run` 65행). 그래서 가짜 docker는 테스트가 띄운 `bash build.sh`(guards.ts:43)의 자식입니다. 테스트에서 보면 손자 프로세스입니다.
+  3. 가드 1(guards.ts:102-121)만 `FAKE_RELEASE`를 씁니다. 가드 1은 FIFO에 쓰기(113, 116행) 전에 검사가 실패하면 예외로 끝납니다(예: 109, 111, 112, 115행).
+  4. `cleanup`(guards.ts:84-88)은 `run.proc`(bash)에만 SIGKILL을 보냅니다(85행). 그 뒤 bash의 종료만 기다리고(86행) 임시 폴더를 지웁니다(87행). SIGKILL은 자식 프로세스에 전달되지 않습니다. 그래서 가짜 docker는 PID 1의 자식으로 남습니다. FIFO 경로가 지워졌으므로 어떤 프로세스도 그 FIFO를 쓰기로 열 수 없습니다. 가짜 docker는 S 상태로 계속 기다립니다. `finish`의 시간 초과(78행)도 bash에만 신호를 보냅니다.
+- **발생 조건(확인됨, 코드):** 가드 1이 FIFO를 풀기 전에 실패할 때만 남습니다. 가드 2~4는 `FAKE_RELEASE`를 쓰지 않으므로 가짜 docker가 바로 끝납니다. 통과하는 일반 실행(`bun run test:all`의 `test/unit/android-build-lock.test.ts`)은 FIFO를 모두 풀므로 남기지 않습니다. 변이 실행은 가드 1을 일부러 실패시키므로 실행할 때마다 남길 수 있습니다. `test:all`에서도 가드 1이 실제로 실패하면 남깁니다.
+- **미확인:** 2026-10-12 11:28~11:35 KST(버그 53 작업)의 변이 기록 7개(`.omo/evidence/mutation/2026-10-12T0228*`~`T0235*-android-build-lock-*.json`)에도 가드 1 실패가 있습니다. main의 관찰에는 그 시각의 프로세스가 없었습니다. 이유는 확인하지 않았습니다. 그 실행을 띄운 세션이 프로세스 트리를 정리했을 가능성이 있습니다(추정).
+- **영향:** 테스트가 끝난 뒤에도 테스트 프로세스가 남습니다. 이것은 테스트 프로세스와 임시 환경을 정리하는 작업 규칙(`~/.omo/agent/AGENTS.md` "작업 계획과 테스트 범위")을 어깁니다. 가짜 docker는 컨테이너나 Gradle을 띄우지 않고 CPU를 쓰지 않으므로 해는 없습니다. 하지만 변이 실행마다 쌓입니다. 프로세스를 점검할 때 실제 Android 빌드(`docker run ... zigmini-android-toolchain`)처럼 보여 혼란을 줍니다. 제품 동작에는 영향이 없습니다.
+- **수정 방향(제안, 결정하지 않음):**
+  1. `cleanup`이 bash를 죽이기 전에 각 FIFO를 논블로킹 쓰기로 열어 가짜 docker를 풉니다. 기다리는 프로세스가 없으면 열기가 실패하므로 무시합니다.
+  2. 또는 `bash build.sh`를 새 프로세스 그룹으로 띄우고(`Bun.spawn`의 `detached: true`), `cleanup`에서 그룹 전체에 신호를 보냅니다(`process.kill(-pid, "SIGKILL")`).
+  3. 또는 가짜 docker가 자기 PID를 `$FAKE_DIR`에 적고, `cleanup`이 폴더를 지우기 전에 그 PID에 신호를 보냅니다.
+  4. 어느 방법이든, 정리 뒤 임시 폴더 경로를 가진 프로세스가 없는지 확인하는 검사를 가드에 더하면 이 결함을 다시 잡을 수 있습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** main의 프로세스 관찰과 종료 기록(2026-10-13 08:4x KST, 작업 0076245f 지시). `.omo/evidence/omo-5130-db50d778/run-final.sh`, `final-status.txt`, `test-mutation.log`, `mutation/2026-10-12T062156.300Z-android-build-lock-seed174401708.json`(Xzru3N는 91행). `test/unit/android-build-lock.guards.ts:17-24`, `:43`, `:78`, `:84-88`, `:102-121`. `test/mutation/android-build-lock.test.ts:48-66`. `android/build.sh:33`, `:53`, `:59`, `:65`.
 
 ## 개선 예정
 
