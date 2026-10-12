@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from "node:util";
+import { decisionContext } from "./decision-context.ts";
 import type { OmoEvent } from "./omo/client.ts";
 import type { ActionAnswerData, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
 import { blockedQuestion, DecisionStoreError, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
@@ -295,7 +296,12 @@ export class DecisionService {
 		const workId = owner.scope.startsWith("work:") ? owner.scope.slice("work:".length) : null;
 		const sourceEventSeq = decision && record(decision.payload) && typeof decision.payload.sourceEventSeq === "number"
 			? decision.payload.sourceEventSeq : this.store.lastSeq(owner.conv, "message.user");
-		const payload: Record<string, unknown> = { ...observation.payload, ...(workId === null ? { sourceEventSeq } : {}) };
+		const sourceReferences = decision && record(decision.payload) ? decision.payload.sourceReferences
+			: decisionContext(this.store, owner.conv, observation.payload, workId === null ? sourceEventSeq : null);
+		const payload: Record<string, unknown> = {
+			...observation.payload, ...(workId === null ? { sourceEventSeq } : {}),
+			...(Array.isArray(sourceReferences) && sourceReferences.length ? { sourceReferences } : {}),
+		};
 		const bindingState = observation.permission && record(payload.nativePermission) &&
 			!this.store.hasNativePermissionAsked(owner.scope, owner.sessionPath, payload.nativePermission) ? "unknown" : "live";
 		if (!decision) {
