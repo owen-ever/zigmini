@@ -1,5 +1,61 @@
 # Gateway OMO patches
 
+## OMO 5.1.30 gateway port (prepared for 0.7.0-beta.12, 2026-10-12)
+
+Work `db50d778` prepares OMO 5.1.30 / senpi 2026.10.11 on `dev`. Production
+stays on `5.1.19-zgw` until the beta.12 release work has deploy permission.
+The check-only verdict and port come from work `d9cb9f59`
+(`.omo/evidence/omo-5130-d9cb9f59/`).
+
+- `omo-5.1.30-gateway-port.manifest.json` lists 27 files with original and
+  patched SHA-256. `buildPatched("5.1.30")` applies one combined patch,
+  `omo-5.1.30-gateway-port.patch`. It carries the same four concerns as the
+  5.1.19 set (task7, shared-auth, question-permission, required-question).
+  They were ported together, and several files carry more than one concern, so
+  the port is not split per concern. The 5.1.19 patches stay for rollback.
+- Required questions: `waitForAnswer: true` still never times out and has no
+  hard cap (`ask-user/pending.js`, `schema.js`, dialog timers). Upstream's new
+  `required` flag does not replace it. `required-question.contract.test.ts`
+  covers this behavior.
+- Onboarding: 5.1.30 has no startup `omo-onboarding:bootstrap` turn. When
+  onboarding is not complete, the first prompt of an interactive session with a
+  UI gets an `omo-onboarding:context` message. The plugin claims
+  `<agent dir>/omo-senpi/omo-native/onboarding-completed` with an exclusive
+  create (`wx`). When the file exists, the claim fails and nothing is injected.
+  Production `~/.omo/agent/omo-senpi/omo-native/onboarding-completed` exists
+  (read-only check, 2026-10-12), so main and work sessions get no onboarding
+  context. No fix is needed. The release step below only checks that the marker
+  exists. The contract fixtures select the onboarding wait by version
+  (`test/fixtures/onboarding.ts`).
+- `compat.json`: dev keeps OMO 5.1.19 / senpi 2026.10.10, as in beta.9. dev CI
+  installs the production version, so a dev bump would turn dev CI red until
+  the switch. The release PR bumps it to 5.1.30 / 2026.10.11 and runs the
+  candidate CI.
+
+### beta.12 release steps (not run in work db50d778)
+
+1. In the release commit on `dev`, set `test/contract/compat.json` to
+   `{"omo": "5.1.30", "senpi": "2026.10.11"}`. Open the release PR and require
+   CI `unit`, `contract` and `android` to pass on the 5.1.30 candidate.
+2. Merge the PR on GitHub with a merge commit. In the main checkout, run
+   `git pull --ff-only origin main` and deploy gateway changes with `./deploy.sh`.
+3. On `main`, run `./check-omo.sh 5.1.30 --accept`. It builds `5.1.30-zgw`,
+   tests it, points `omo/current` at it and rewrites `compat.json`. Check that
+   the resulting diff only touches what that command wrote.
+4. Onboarding check: confirm that
+   `~/.omo/agent/omo-senpi/omo-native/onboarding-completed` exists. If it is
+   missing, stop and ask the user before restarting. Do not create it without
+   permission.
+5. Run `host/omo-bridge/restart.sh`. Use `--force` only if the user permits
+   interrupting running turns.
+6. Check `~/.zigmini-gateway/omo/current/node_modules/.bin/omo --version`
+   (`omo 5.1.30`, senpi `2026.10.11`) and `/api/health` `"omo":"ready"`.
+
+Rollback: `ln -sfn 5.1.19-zgw ~/.zigmini-gateway/omo/current`, then
+`host/omo-bridge/restart.sh` and the same version and health checks. The
+fixture change passes on 5.1.19-zgw too. Revert `compat.json` to 5.1.19 in a
+follow-up PR only if 5.1.19 is kept.
+
 ## beta.10 release boundary (2026-10-08)
 
 Release work `f81f93f2` keeps OMO `5.1.19` / senpi `2026.10.10` and the
