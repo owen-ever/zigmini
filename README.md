@@ -60,7 +60,7 @@ bun host/omo-bridge/bridge.ts
 ./doctor.sh         # 상태 점검
 ./doctor.sh --fix   # 이상 있는 서버만 다시 띄움
 ./stop.sh           # 게이트웨이 컨테이너, omo 브리지, STT 종료 (Docker Desktop과 mlx-serve는 다른 프로그램도 써서 안 끔)
-./deploy.sh         # 코드 바꾼 뒤 게이트웨이 컨테이너만 다시 배포: 타입 검사+단위 테스트 → 새 이미지 빌드(기존 컨테이너는 계속 동작) → 교체 → 헬스체크, 실패하면 이전 이미지로 롤백
+./deploy.sh         # 코드 바꾼 뒤 게이트웨이 컨테이너만 다시 배포: 의존성 설치(--frozen-lockfile)+타입 검사+단위 테스트 → 새 이미지 빌드(기존 컨테이너는 계속 동작) → 교체 → 헬스체크, 실패하면 이전 이미지로 롤백
 host/omo-bridge/restart.sh  # 브리지와 OMO만 다시 띄움 (브리지 코드·OMO 버전 적용). 아래 "업데이트 절차" 참고
 ```
 
@@ -137,7 +137,7 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 #### 게이트웨이 컨테이너
 
 1. 위 "main 반영 규칙"으로 dev→main PR을 CI 통과 뒤 머지하고, main 체크아웃을 `git pull --ff-only origin main`으로 갱신합니다.
-2. main 체크아웃에서 `./deploy.sh`를 실행합니다.
+2. main 체크아웃에서 `./deploy.sh`를 실행합니다. `deploy.sh`는 검사 전에 `bun install --frozen-lockfile`로 의존성을 `bun.lock`에 맞춥니다. `bun.lock`이 `package.json`과 맞지 않으면 배포가 멈춥니다.
 3. `curl -s http://127.0.0.1:8700/api/health`에 `"omo":"ready"`가 있는지 확인합니다.
 
 세션이 작업 중이어도 기다리지 않습니다. 게이트웨이는 다시 뜨면서 같은 OMO 세션에 다시 붙습니다. 유지보수 잠금, 정지 구간 확인, 전후 대조는 필요하지 않습니다. `deploy.sh`는 브리지 코드가 실행 중인 브리지와 다르면 끝에 안내를 출력합니다.
