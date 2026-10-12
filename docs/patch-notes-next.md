@@ -125,11 +125,13 @@
 - **증상(확인됨, 2026-10-11 두 작업):** 다른 Android 빌드 컨테이너가 도는 동안 `./android/build.sh`나 같은 볼륨을 쓰는 Gradle 실행이 테스트를 시작하지 못하고 실패합니다. 다른 컨테이너가 끝난 뒤 같은 명령을 다시 실행하면 통과합니다.
   - 작업 32603305(버그 50): 첫 변이 테스트와 첫 app 테스트가 `FileAccessTimeJournal` 생성 실패로 멈추었습니다.
   - 작업 84caffc3(버그 51): 첫 app 테스트(`:app:testDebugUnitTest`)가 같은 단계에서 `Timeout waiting to lock journal cache (/gradle-home/caches/journal-1). It is currently in use by another Gradle instance.`로 멈추었습니다. 다른 빌드 컨테이너가 끝난 뒤 다시 실행하자 통과했습니다.
-- **원인(추정):** 여러 컨테이너가 공유 Gradle 볼륨 `zigmini-android-gradle`을 동시에 씁니다. 컨테이너마다 PID 공간이 달라 Gradle의 캐시 잠금을 제대로 나누지 못하는 것으로 봅니다. 확인하지 않았습니다.
+- **원인(확인됨, 2026-10-12 작업 b5d806ee):** `android/build.sh`의 `run()`은 매번 새 `docker run` 컨테이너를 띄우고 같은 이름 볼륨 `zigmini-android-gradle`을 `/gradle-home`(`GRADLE_USER_HOME`)에 붙입니다. 실행을 차례로 돌리는 장치가 없었습니다. 볼륨에는 공유 잠금 파일 `caches/journal-1/journal-1.lock`이 있습니다(읽기 전용 마운트로 확인).
+  - Gradle 잠금 처리(추정, Gradle 동작 설명 기준이며 이 작업에서 재현하지 않음): Gradle은 잠금 주인의 PID와 localhost UDP 포트를 잠금 정보에 적고, 기다리는 쪽이 그 포트로 해제를 요청합니다. 컨테이너마다 PID·네트워크 공간이 달라 요청이 주인에게 닿지 않습니다. 그래서 기다리는 쪽이 `Timeout waiting to lock journal cache`로 멈춥니다.
+- **수정:** `android/build.sh`가 컨테이너를 띄우기 전에 맥 쪽 `mkdir` 잠금(`/tmp/zigmini-android-gradle.lock`, 주인 PID 기록)을 잡고, 컨테이너가 끝나면 풉니다. 다른 빌드가 돌면 안내를 한 번 보이고 기다립니다(기본 1800초, `ZGW_ANDROID_LOCK_TIMEOUT`). 시간을 넘기면 종료 코드 75로 끝냅니다. 주인 프로세스가 없는 잠금은 지우고 이어갑니다. 경합이 없을 때 단일 빌드는 늦어지지 않습니다. 공유 볼륨은 지우거나 초기화하지 않았습니다.
 - **영향 범위:** 병렬로 도는 게이트웨이 Android 작업. 코드와 관계없는 거짓 테스트 실패가 생길 수 있습니다.
 - **우회:** 다른 `zigmini-android-toolchain` 컨테이너가 끝난 뒤 같은 명령을 다시 실행합니다.
-- **근거:** 작업 32603305의 실패·재실행 기록, 작업 84caffc3의 Gradle 로그(2026-10-11).
-- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+- **근거:** 작업 32603305의 실패·재실행 기록, 작업 84caffc3의 Gradle 로그(2026-10-11). 수정: `android/build.sh` `acquire_lock()`, 테스트 `test/unit/android-build-lock.test.ts`, 변이 `test/mutation/android-build-lock.test.ts`.
+- **담당:** 작업 b5d806ee. **예정:** 다음 beta. **상태:** 수정 완료·배포 대기.
 
 ## 개선 예정
 
