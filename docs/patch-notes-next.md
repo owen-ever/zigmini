@@ -24,7 +24,8 @@
 | 63 | [계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함](#63-계약-테스트-자동-임계-압축이-같은-커밋에서-간헐적으로-compaction-did-not-complete로-실패함) | 미착수 | 미정 | 미배정 |
 | 64 | [Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함](#64-android-왼쪽-밀기-참조가-미는-도중에-풀려-자주-실패함) | 수정 완료·배포 대기 | 미정(다음 beta) | 작업 1aaa2dd1 |
 | 65 | [build.sh 잠금 감시 테스트가 실패하면 가짜 docker 프로세스가 테스트 뒤에도 남음](#65-buildsh-잠금-감시-테스트가-실패하면-가짜-docker-프로세스가-테스트-뒤에도-남음) | 수정 완료·배포 대기 | 다음 beta(운영 배포 불필요) | 작업 4e5fad51 |
-| 67 | [build.sh가 강제 종료되면 Android 빌드 컨테이너가 호스트 잠금 밖에서 계속 돈다](#67-buildsh가-강제-종료되면-android-빌드-컨테이너가-호스트-잠금-밖에서-계속-돈다) | 미착수 | 미정 | 미배정 |
+| 67 | [build.sh가 강제 종료되면 Android 빌드 컨테이너가 호스트 잠금 밖에서 계속 돈다](#67-buildsh가-강제-종료되면-android-빌드-컨테이너가-호스트-잠금-밖에서-계속-돈다) | 수정 완료·배포 대기 | 다음 beta(개발 도구만, 운영 배포 불필요) | 작업 d3f5d165 |
+| 68 | [dev 머지 전 Android 검사 `./android/build.sh test`가 CI android job의 앱 테스트를 실행하지 않음](#68-dev-머지-전-android-검사-androidbuildsh-test가-ci-android-job의-앱-테스트를-실행하지-않음) | 수정 완료·배포 대기 | 다음 beta(개발 도구만, 운영 배포 불필요) | 작업 d3f5d165 |
 | 69 | [OMO가 정상 종료(SIGTERM)로 재시작되면 대기 중인 필수 질문이 첫 재시작에서 사라짐](#69-omo가-정상-종료sigterm로-재시작되면-대기-중인-필수-질문이-첫-재시작에서-사라짐) | 수정 완료·배포 대기 | 다음 운영 배포(번호 미정) | 작업 250f8b1a |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
@@ -237,9 +238,48 @@
 - **증상(확인됨, 작업 97fd18a5 관찰 2026-10-13 10시대 KST):** 에이전트 도구(`monitor`)의 감시 기본 제한 시간(300초)이 끝나 `./android/build.sh app-test ...` 프로세스(bash와 `docker run` 클라이언트)가 종료되었습니다. 그러나 두 번 모두 툴체인 컨테이너(`gifted_babbage`, `keen_meitner`)는 Gradle 실행을 계속했습니다. 두 번째에는 잠금 주인 PID가 없어졌으므로 다른 작업(7c82b02c)의 `build.sh`가 잠금을 오래된 것으로 보고 가졌고, 그 컨테이너(`agitated_bouman`)가 같은 `zigmini-android-gradle` 볼륨에서 동시에 돌았습니다. 버그 53의 잠금이 막으려는 상황입니다.
 - **원인:** 확인됨: `build.sh`의 잠금은 맥의 bash PID만 기록하고, `docker run --rm` 컨테이너의 생존은 보지 않습니다(`android/build.sh` `acquire_lock`의 `kill -0`). 추정: 감시 도구가 `docker` 클라이언트를 SIGKILL로 종료해 클라이언트가 신호를 컨테이너에 전달하지 못했습니다. 어떤 신호였는지는 확인하지 않았습니다.
 - **영향:** 긴 Android 빌드를 제한 시간이 있는 도구로 돌리면, 컨테이너가 잠금 없이 남고 다음 빌드와 겹칩니다. 버그 53의 Gradle 시작 실패가 다시 생길 수 있고, 남은 컨테이너는 메모리 3.5GB까지 씁니다. 이번 관찰에서는 두 컨테이너 모두 스스로 끝났습니다. 제품 동작에는 영향이 없습니다.
-- **수정 방향(제안, 결정하지 않음):** 1. 컨테이너에 `--name`을 주고 잠금에 기록합니다. 오래된 잠금을 지우기 전에 그 컨테이너가 끝났는지 확인합니다. 2. 또는 `build.sh`가 EXIT·INT·TERM에서 `docker stop`으로 자기 컨테이너를 멈춥니다(SIGKILL은 막지 못하므로 1과 함께 씁니다).
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **수정(작업 d3f5d165, `android/build.sh`):**
+  1. `build.sh`는 잠금을 얻은 뒤에도 `docker ps -q --filter volume=zigmini-android-gradle`이 빌 때까지 기다립니다. 그래서 강제 종료된 빌드가 남긴 컨테이너나 다른 방법으로 띄운 컨테이너가 볼륨을 쓰는 동안 새 컨테이너를 띄우지 않습니다. 대기를 시작하면 컨테이너 ID를 한 번 출력합니다.
+  2. 대기 시간은 잠금 대기와 같은 한도(`ZGW_ANDROID_LOCK_TIMEOUT`, 기본 1800초)를 씁니다. 한도를 넘기면 잠금을 풀고 exit 75로 끝납니다.
+  3. `docker ps`가 실패하면 볼륨이 비었다고 보지 않습니다. 한도까지 기다린 뒤 컨테이너를 띄우지 않고 exit 75로 끝납니다.
+  4. 컨테이너는 `--init`(PID 1이 `docker-init`, 신호 전달과 좌비 수거)과 `--label zigmini.android.build=<build.sh PID>`로 뜕니다. 라벨은 `docker ps`에서 어느 빌드의 컨테이너인지 보여 줍니다.
+  5. 주인 PID 검사(버그 53)는 그대로입니다. 주인 PID가 없는 잠금은 지금처럼 지우고, 그 뒤 1의 대기가 남은 컨테이너를 기다립니다. 한 번에 한 빌드만 잠금을 가집니다.
+  - 신호 trap은 넣지 않았습니다. 이번 사고의 종료(추정 SIGKILL)는 trap으로 잡을 수 없습니다. bash만 SIGTERM을 받으면 bash는 docker가 끝날 때까지 잠금을 들고 있습니다. 프로세스 그룹이 SIGINT·SIGTERM을 받으면 docker 클라이언트가 신호를 컨테이너에 전달합니다(`--init`).
+- **검증(작업 d3f5d165, 2026-10-13, 기준 dev `794113d`, 증거 main 체크아웃 `.omo/evidence/bug67-68-d3f5d165/`):**
+  1. 새 가드 두 개를 `test/unit/android-build-lock.guards.ts`에 더했습니다. 가짜 docker는 `docker ps --filter volume=zigmini-android-gradle`에 실행 중인 가짜 컨테이너를 돌려줍니다. 첫 가드는 빌드 A의 bash에만 SIGKILL을 보내고, 다음 빌드 B가 A의 컨테이너를 기다리는지 확인합니다. 둘째 가드는 `docker ps`가 실패할 때 컨테이너가 뜨지 않고 exit 75인지 확인합니다.
+  2. 수정 전 build.sh(red): 첫 가드에서 B가 `오래된 Android 빌드 잠금을 지웠습니다`를 출력하고, A의 컨테이너가 도는 동안 `STARTED B`로 시작했습니다. 둘째 가드는 exit 0(기대 75)이었습니다(`bug67-red-old-build-sh.log`). 수정 뒤(green): 잠금 가드 7개가 모두 통과했습니다(`bug67-green-new-build-sh.log`).
+  3. 실제 docker(`e2e-real-docker.sh`, `e2e-real-docker.out`): 빌드 X(`./android/build.sh test`)의 bash와 docker 클라이언트에 SIGKILL을 보냈습니다. X의 컨테이너 `d324be89e307`(라벨 `zigmini.android.build=54468`)은 계속 돌았습니다. 빌드 Y는 주인 PID 54468의 잠금을 지운 뒤 그 컨테이너를 기다렸습니다. 그 동안 볼륨을 쓴 컨테이너는 X의 것 하나뿐이었습니다. X의 컨테이너를 멈춘 뒤 Y가 시작해 통과했습니다(exit 0).
+  4. 로컬 변이 실행(`bun test test/mutation/android-build-lock.test.ts test/mutation/android-build-lock-cleanup.test.ts`, 새 무작위 시드): build.sh 잠금 변이는 시드 1855863240으로 10/10을 잡았습니다(후보 23개, 제외 2개). 이 중 3개(대기 한도 비교 반전, 한도 뒤 잠금 삭제 제거, `volume=` 필터 변경)는 버그 67 코드의 변이입니다. 하네스 정리 변이는 시드 700122280으로 7/7을 잡았습니다. 살아남은 변이는 없습니다(`.omo/evidence/mutation/2026-10-13T022545.202Z-android-build-lock-seed1855863240.json`, `2026-10-13T022458.927Z-android-build-lock-cleanup-seed700122280.json`).
+  5. 각 실행 뒤 `pgrep -fl 'zgw-build-lock-|zgw-bug65-|zgw-mutant-harness-|zgw-mutant-sh-'`는 아무것도 찾지 못했습니다(exit 1). 같은 이름의 임시 폴더도 0개였습니다. 실제 빌드 뒤 `docker ps --filter volume=zigmini-android-gradle`는 비었고 `/tmp/zigmini-android-gradle.lock`도 없었습니다.
+  6. `bun run test:all`: tsc 통과, 단위 786개, 계약 79개, 실패 0(`test-all.log`).
+  - 남은 한계(추정): bash만 SIGKILL로 끝나고 docker 클라이언트는 살아 있는 상태에서, 클라이언트가 컨테이너를 만들기 전 약 1초 안에 다음 빌드가 `docker ps`를 부르면 두 컨테이너가 겹칠 수 있습니다.
+- **담당:** 작업 d3f5d165. **예정 버전:** 다음 beta(개발 도구만 바뀜, 운영 배포 불필요). **상태:** 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/ref-swipe-only-97fd18a5/baseline-app-test.log`, `after-app-test.log`(끝에 결과 없이 멈춤), 같은 시각의 `docker ps`·`docker inspect` 마운트 경로, `/tmp/zigmini-android-gradle.lock/pid` 값. `android/build.sh:29-60`(`acquire_lock`, `run`). 작업 7c82b02c 관찰(2026-10-13 10:30 KST): 그 작업의 `./android/build.sh app-test`가 `오래된 Android 빌드 잠금을 지웠습니다(주인 PID 88433 없음)`를 출력했습니다. 그 뒤 Gradle 시작 단계에서 `Timeout waiting to lock journal cache (/gradle-home/caches/journal-1)`로 실패했습니다. 같은 시각 컨테이너 `53e23a509788`(작업 97fd18a5의 worktree `ref-swipe-only-97fd18a5`, `--tests dev.zigmini.app.*Reference*`, 시작 01:31:02Z)이 잠금 없이 실행 중이었습니다. 맥에는 그 `build.sh`와 `docker run` 클라이언트가 없었습니다. 그 컨테이너가 01:34:16Z에 끝난 뒤 다시 실행한 빌드는 통과했습니다.
+
+### 68. dev 머지 전 Android 검사 `./android/build.sh test`가 CI android job의 앱 테스트를 실행하지 않음
+
+- **증상(확인됨):** `AGENTS.md`와 `README.md`는 Android를 바꾼 단위 브랜치를 dev에 머지하기 전에 `./android/build.sh test`를 요구합니다. 작업 97fd18a5(개선 33)는 이 명령을 통과한 뒤 dev `9d9754b`를 머지했습니다. 그 SHA의 dev CI(실행 38333085890, 2026-10-13T01:38Z)에서 `android` job이 실패했습니다. 실패한 테스트는 `ScreensTest > onlyTheNewestUserMessageShowsReadAndAPrecommentShowsAsANotice`입니다(192건 중 1건 실패).
+- **원인(확인됨, 코드):** `./android/build.sh test`는 `gradle :core:test`만 실행했습니다. CI `android` job(`.github/workflows/ci.yml`)은 `gradle :core:test :app:testDebugUnitTest :app:assembleDebug`를 실행합니다. 그래서 앱 Robolectric 테스트(`ScreensTest` 등)와 디버그 APK 빌드는 로컬 필수 검사에 들어있지 않았습니다.
+- **영향:** Android 앱 코드를 바꾼 변경이 로컬 필수 검사를 통과하고도 dev CI의 `android` job에서 실패할 수 있습니다. 제품 동작에는 영향이 없습니다.
+- **수정(작업 d3f5d165):**
+  1. `./android/build.sh test`는 CI `android` job과 같은 Gradle 작업 `:core:test :app:testDebugUnitTest :app:assembleDebug`를 같은 순서로 실행합니다. APK는 `android/app/build/`에만 만들고 `android/dist/`에 복사하지 않습니다(복사는 `apk` 명령입니다).
+  2. 새 단위 테스트 `test/unit/android-ci-parity.test.ts`는 `ci.yml` android job의 `gradle` 작업 목록과 `build.sh test`의 작업 목록이 같은지 확인합니다. 한쪽만 바뀜면 `bun run test:all`과 CI `unit` job이 실패합니다.
+  3. `AGENTS.md`, `README.md`("main 반영 규칙", CI 표), `android/README.md`의 명령 설명을 고쳤습니다. 필수 명령 이름은 그대로 `./android/build.sh test`입니다.
+  4. 호환성: `test`가 느려집니다(앱 테스트와 APK 빌드를 더함). core 단위 테스트만 따로 돌리는 명령은 더는 없습니다.
+- **검증(작업 d3f5d165, 2026-10-13, 기준 dev `794113d`):**
+  1. CI와 로컬의 작업 목록:
+
+     | Gradle 작업 | CI `android` job | 수정 전 `build.sh test` | 수정 뒤 `build.sh test` |
+     | --- | --- | --- | --- |
+     | `:core:test` | 실행 | 실행 | 실행 |
+     | `:app:testDebugUnitTest` | 실행 | 안 함 | 실행 |
+     | `:app:assembleDebug` | 실행 | 안 함 | 실행 |
+
+  2. `test/unit/android-ci-parity.test.ts`는 수정 전 build.sh에서 실패하고(빠진 작업 2개, `bug68-parity-red-old-build-sh.log`), 수정 뒤에 통과했습니다.
+  3. 수정한 `./android/build.sh test`를 실제 툴체인 컨테이너로 실행했습니다(버그 67 검증 3의 빌드 Y, `e2e-Y.log`). 세 작업이 모두 실행되었고 `BUILD SUCCESSFUL in 4m 29s`입니다. core 테스트는 83개(건너뜀 1개), 앱 테스트는 194개이고 실패는 0입니다.
+  4. Android 코드와 Android 테스트 코드는 바꾸지 않았으므로 `./android/build.sh mutation`은 돌리지 않았습니다.
+- **담당:** 작업 d3f5d165. **예정 버전:** 다음 beta(개발 도구만 바뀜, 운영 배포 불필요). **상태:** 수정 완료·배포 대기.
+- **근거:** GitHub Actions 실행 38333085890(head `9d9754b`, `android` 실패 로그 "192 tests completed, 1 failed"), `.github/workflows/ci.yml`의 android job 마지막 단계, 수정 전 `android/build.sh`의 `test)` 경우(`run gradle --console=plain :core:test`).
 
 ### 69. OMO가 정상 종료(SIGTERM)로 재시작되면 대기 중인 필수 질문이 첫 재시작에서 사라짐
 
@@ -279,6 +319,7 @@
 | 59 | [웹 프로필 영역에 에이전트(main) 프로필 추가, 기본 이름 '지그'와 main 정체성 연결](#59-웹-프로필-영역에-에이전트main-프로필-추가-기본-이름-지그와-main-정체성-연결) | 구현 완료·배포 대기 | 미정 | 작업 ea210de4 |
 | 60 | [에이전트(지그) 프로필 아이콘 편집](#60-에이전트지그-프로필-아이콘-편집) | 미착수 | 미정 | 미배정 |
 | 66 | [게이트웨이 리소스 정리(GC)](#66-게이트웨이-리소스-정리gc) | 미착수 | 미정 | 미배정 |
+| 70 | [게이트웨이별 Android 앱 빌드와 QR 코드 내려받기 (한 폰에 앱 두 개)](#70-게이트웨이별-android-앱-빌드와-qr-코드-내려받기-한-폰에-앱-두-개) | 미착수 | 미정 | 미배정 |
 
 ### 14. 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영)
 
@@ -562,6 +603,38 @@
 - **관련 항목:** [버그 62](#62-고아가-된-이전-버전-omo-rpc-호스트-데몬이-브리지-재시작과-omo-교체-뒤에도-남아-메모리를-차지함)(이전 버전 OMO 데몬, 정리 규칙의 출처), [버그 65](#65-buildsh-잠금-감시-테스트가-실패하면-가짜-docker-프로세스가-테스트-뒤에도-남음)(테스트 잔여 프로세스), 버그 16(대기 중으로 남는 카드, `0.7.0-beta.8`에서 수정, [CHANGELOG](../CHANGELOG.md#070-beta8---2026-10-05)), [개선 14](#14-작업-감시자-개선-대기-원인하위-작업-수-복구상태-표시-보강-herdrdag-조사-반영)(작업 감시자 개선), [8번](#8-작업-감시자의-알려진-한계와-이전-앱-호환)(작업 감시자 한계).
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 2026-10-13 사용자 요청(작업 8cf2c0ef command 1). 2026-10-13 10:2x KST 읽기 전용 조회: `GET /api/work-status`, `ps -axo pid,ppid,etime,rss,command`, `git worktree list --porcelain`과 `git merge-base --is-ancestor`, `du -sh`, `docker system df -v`, `docker images`. `deploy.sh:80-90`. 작업 카드 6개와 a23a41e3의 경과 시간은 main 관찰입니다.
+
+### 70. 게이트웨이별 Android 앱 빌드와 QR 코드 내려받기 (한 폰에 앱 두 개)
+
+- **요청:** 2026-10-13 사용자 요청. "게이트웨이에서 지그 너 프로필로 이름 지정할 수 있게 할거잖아. 그럼 그 이름으로 앱 빌드해서 게이트웨이에서 qr코드 같은걸로 앱 다운받게 구성할 수 있냐? 내가 맥북 2개라서 다른 맥북에도 지금 게이트웨이 환경 세팅하고, 지그미니 테스트 환경으로 써먹으면서 게이트웨이 연결 앱을 폰에 설치하려고 하는데, 그럼 지그미니 앱이 2개가 되는거라서 물어보는거임"
+- **사용자 결정(2026-10-13):** main의 질문 "앱 2개 설치"에 사용자는 "게이트웨이별 앱 + QR로 기록 (Recommended)"을 골랐습니다. 이 항목은 기록이며, 아래 세부 설계는 결정하지 않았습니다.
+- **목표:** 폰 한 대에 게이트웨이 앱 두 개를 나란히 설치합니다. 한 앱은 이 맥의 운영 게이트웨이에 연결합니다. 다른 앱은 다른 맥북의 테스트 게이트웨이에 연결합니다.
+- **현재 상태(확인됨, `origin/dev` 794113d):**
+  1. 앱 ID가 고정입니다. `android/app/build.gradle.kts:14`는 `applicationId = "dev.zigmini.app"`입니다. 그래서 두 번째 빌드를 설치하면 첫 번째 앱을 덮어씁니다. 빌드별 ID 접미사(`applicationIdSuffix`)나 변형(flavor)은 없습니다.
+  2. 런처 이름이 고정입니다. `android/app/src/main/AndroidManifest.xml:15`는 `android:label="지그미니"`입니다.
+  3. 서버 주소는 앱 안 설정입니다. 기본값은 `DEFAULT_SERVER = "http://redacted75:8701"`입니다(`android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:64`). 앱은 저장된 주소 하나를 씁니다(`AppModel.kt:71-72` `serverUrl`, `:77` `UiState.serverUrl`). 앱 하나는 게이트웨이 하나에만 연결합니다.
+  4. 게이트웨이에는 APK 내려받기나 QR 코드 기능이 없습니다(`src`, `web`에서 해당 코드 없음). APK는 GitHub Pre-release에 첨부합니다(`README.md:156`). 폰 설치는 맥의 adb로 `adb install -r`만 씁니다(`android/README.md:72`).
+  5. 앱 빌드는 맥 호스트에서 `./android/build.sh`로 합니다. 이 스크립트는 툴체인 이미지 `zigmini-android-toolchain`으로 `docker run`을 실행합니다(`android/build.sh:21`, `:65`). 게이트웨이 컨테이너(`Dockerfile:1` `FROM oven/bun:1`)에는 Android 빌드 도구가 없습니다.
+  6. LAN 포트(`https://redacted`으로도 공개)는 Android 앱만 받습니다. `Origin` 헤더가 있거나 앱 User-Agent(`zigmini-android/`, `src/devices.ts:65`)가 아니면 403 `app_only`입니다(`src/main.ts:472-475`). 폰 브라우저는 이 포트에서 파일을 내려받을 수 없습니다. 웹 UI 포트는 맥의 `127.0.0.1:8700`에만 열려 있습니다(`compose.yaml:9-10`, `src/main.ts:666-668`). 그래서 폰은 웹 UI 포트에도 접속하지 못합니다.
+- **제안(세부 미결정):**
+  1. 빌드 매개변수를 게이트웨이마다 둡니다: 앱 ID 접미사, 런처 이름(그 게이트웨이의 에이전트 이름, [개선 59](#59-웹-프로필-영역에-에이전트main-프로필-추가-기본-이름-지그와-main-정체성-연결)), 기본 서버 주소, 선택적 아이콘 색.
+  2. 빌드는 그 게이트웨이의 맥 호스트에서 `./android/build.sh`로 합니다. 시점은 릴리스 때 또는 요청 때입니다.
+  3. 게이트웨이 웹이 QR 코드를 보입니다. QR 코드는 짧은 시간만 유효한 일회용 내려받기 링크입니다. 링크는 LAN에서만 씁니다.
+  4. 첫 설치에는 폰에서 "출처를 알 수 없는 앱 설치" 허가가 필요합니다.
+  5. 페어링은 지금처럼 앱마다 따로 합니다.
+- **제약:**
+  1. 런처 이름은 빌드 때 정해집니다. 에이전트 이름을 바꾸면 런처 이름을 맞추려고 다시 빌드하고 다시 설치해야 합니다. 앱 안의 표시는 `/api/profile`을 따르면 재설치 없이 바뀝니다.
+  2. 현재 규칙은 게이트웨이 경로에 대한 외부 브라우저 접근을 막습니다(앱 전용, `src/main.ts:472-475`). 내려받기 링크에는 LAN 전용 예외가 명시적으로 필요합니다. 이 예외는 사용자 결정입니다.
+  3. 두 앱의 앱 ID가 다르면 같은 서명 키를 다시 써도 됩니다.
+- **사용자 결정 필요(결정하지 않음):**
+  1. 앱 ID와 런처 이름의 명명 방식.
+  2. 내려받기를 LAN 전용으로 할지, 외부에서도 허용할지.
+  3. 빌드를 릴리스 때 할지, 요청 때 할지.
+  4. 다른 맥북의 테스트 게이트웨이가 자기 페어링과 폰 알림을 따로 가질지.
+  5. 두 앱 아이콘의 구별 방법.
+- **관련 항목:** [개선 59](#59-웹-프로필-영역에-에이전트main-프로필-추가-기본-이름-지그와-main-정체성-연결)(에이전트 이름), [개선 60](#60-에이전트지그-프로필-아이콘-편집)(에이전트 아이콘), 다른 맥북에 지그미니 테스트 환경을 두는 방향(2026-10-13 사용자 요청).
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 2026-10-13 사용자 요청과 결정(작업 1f9c8238 command 1). `origin/dev` 794113d의 `android/app/build.gradle.kts:14`, `android/app/src/main/AndroidManifest.xml:15`, `AppModel.kt:64`, `:71-72`, `:77`, `src/main.ts:472-475`, `:666-668`, `compose.yaml:9-10`, `src/devices.ts:65`, `README.md:156`, `android/README.md:72`, `android/build.sh:21`, `:65`, `Dockerfile:1`.
 
 ## 운영 메모 (제품 버그 아님)
 
