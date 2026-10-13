@@ -205,6 +205,17 @@ export const GUARDS: readonly Guard<string>[] = [
 		strictEqual(lib(box, libPath, "voice_write_marker on && voice_read_marker").out.trim(), "on");
 		writeFileSync(markerFile(box), "maybe\n");
 		strictEqual(lib(box, libPath, "voice_read_marker").out.trim(), "");
+		// Bug 78: the temp file is created but mv fails (the target is a read-only directory, so moving into it is
+		// refused). The write must report the failure and remove its temp file.
+		rmSync(settingFile(box));
+		mkdirSync(settingFile(box), 0o555);
+		try {
+			notStrictEqual(lib(box, libPath, "voice_write_setting on").exit, 0, "a failed mv is reported");
+			deepStrictEqual(readdirSync(join(box.home, "gateway-data")), ["voice-setting"], "a failed mv leaves no temp file");
+			deepStrictEqual(readdirSync(settingFile(box)), [], "nothing is moved into the target");
+		} finally {
+			chmodSync(settingFile(box), 0o755);
+		}
 	}) },
 	{ name: "boot-with-off-prints-off-rows-and-starts-nothing", run: (libPath) => withBox({}, (box) => {
 		writeSetting(box, "off\n");
