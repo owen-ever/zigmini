@@ -1,0 +1,2 @@
+./android/build.sh test on merged tree af645bb: exit 0, BUILD SUCCESSFUL (tasks UP-TO-DATE = identical inputs passed in the full run at 17:12 KST)
+core: 83 tests, 0 failures, 0 errors; app (testDebugUnitTest): 202 tests, 0 failures, 0 errors (incl. VoiceAvailabilityGuardTest, AppModelTest, ScreensTest)
