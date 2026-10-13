@@ -1,5 +1,63 @@
 # Gateway OMO patches
 
+## OMO 5.1.30 required-question resume patch (bugs 32 and 69, work 250f8b1a)
+
+`omo-5.1.30-gateway-port.manifest.json` now applies a second patch,
+`omo-5.1.30-required-question-resume.patch`, after the combined port. It
+changes four files (31 manifest entries in total):
+
+- `ask-user/resume.js`: a resume record now carries `settlesDurably: true`.
+  Such a record no longer ends the question, so an unanswered required
+  question is asked again after every restart, not only the first (bug 32).
+  A record without the flag (written before this patch) still ends the
+  question, because a cancellation of that question left no other record. A
+  call that has an `ask-user:interrupted` record is resumed even though its
+  abort result exists (bug 69).
+- `ask-user/tool.js`: a resumed question records every outcome, a silent
+  cancellation included, as `ask-user:settlement`. Answered, cancelled and
+  timed-out questions are therefore never asked again.
+- `modes/rpc/multi-session-host.js` and `modes/rpc/session-command-router.js`:
+  the host's SIGTERM/SIGHUP handler marks the host as stopping. A session
+  closed after that writes `ask-user:interrupted` for each live required
+  question and detaches it before its binding drops the UI request and the
+  session is aborted, so the shutdown neither settles nor hides it. A user or agent abort and an explicit `close_session` write no
+  such record and keep today's behavior (bug 69). Only the in-process session
+  registry, the default of the socket host the bridge starts, is patched.
+
+Tests: `test/contract/required-question-restart.contract.test.ts` (SIGKILL
+and SIGTERM restarts) and `test/contract/required-question-resume-guards.contract.test.ts`
+(mutation guards; `bun run test:mutation` runs
+`test/mutation/required-question-resume.test.ts` against `ZGW_OMO_BIN`).
+These tests fail on an OMO built from the previous manifest, including the
+production `5.1.30-zgw` until it is rebuilt. Until then run local
+`bun run test:all` with `ZGW_OMO_BIN` set to a candidate built from this
+manifest; CI builds that candidate itself.
+
+### Deploy steps (not run in work 250f8b1a)
+
+The production `~/.zigmini-gateway/omo/5.1.30-zgw` was built from the previous
+manifest; `buildPatched` refuses to reuse it. `omo/current` keeps pointing at
+`5.1.30-zgw`, so `compat.json` and the link do not change.
+
+1. Merge the change to `main` through the dev→main PR (CI `unit`,
+   `contract`, `android`). In the main checkout run `git pull --ff-only origin main`.
+2. Stage and test the new build in an isolated home:
+   `stage=$(mktemp -d); mkdir -p "$stage/omo"; cp -ac ~/.zigmini-gateway/omo/5.1.30 "$stage/omo/5.1.30"; ZGW_HOME="$stage" ./check-omo.sh 5.1.30`
+   (no `--accept`). It must end with `통과`.
+3. Swap the directories:
+   `mv ~/.zigmini-gateway/omo/5.1.30-zgw ~/.zigmini-gateway/omo/.prior-<release>-5.1.30-zgw && mv "$stage/omo/5.1.30-zgw" ~/.zigmini-gateway/omo/5.1.30-zgw`.
+4. Run `host/omo-bridge/restart.sh` (`--force` only with the user's permission).
+   This restart still runs the old OMO's shutdown, so a required question
+   that is live at that moment is lost once more; ask again after it.
+5. Check `bun -e "import { buildPatched } from './host/omo-check/check.ts'; console.log(buildPatched('5.1.30'))"`
+   prints `5.1.30-zgw` (it verifies every manifest hash of the installed
+   directory), `omo --version` (`omo 5.1.30`, senpi `2026.10.11`) and
+   `/api/health` `"omo":"ready"`. Remove `$stage`.
+
+Rollback: swap the directories back (`.prior-<release>-5.1.30-zgw` to
+`5.1.30-zgw`) and run `host/omo-bridge/restart.sh`. No gateway container
+change is needed for this item.
+
 ## OMO 5.1.30 gateway port (prepared for 0.7.0-beta.12, 2026-10-12)
 
 Work `db50d778` prepares OMO 5.1.30 / senpi 2026.10.11 on `dev`. Production

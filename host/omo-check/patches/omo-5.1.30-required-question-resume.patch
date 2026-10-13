@@ -1,0 +1,139 @@
+diff -ruN a/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/resume.js b/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/resume.js
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/resume.js	2026-10-13 11:22:34
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/resume.js	2026-10-13 11:32:12
+@@ -5,6 +5,8 @@
+ import { DEFAULT_ASK_USER_TIMEOUT_MS, toCanonical, } from "./schema.js";
+ import { deliverAnswer, startQuestion } from "./tool.js";
+ export const ASK_USER_RESUMED_ENTRY = "ask-user:resumed";
++/** zgw bug 69: a required question that was live when the host stopped; its abort result does not end it. */
++export const ASK_USER_INTERRUPTED_ENTRY = "ask-user:interrupted";
+ function isRecord(value) {
+     return typeof value === "object" && value !== null && !Array.isArray(value);
+ }
+@@ -19,6 +21,7 @@
+     const results = new Set();
+     const accepted = new Set();
+     const resumed = new Set();
++    const interrupted = new Set();
+     const settled = new Set();
+     for (const entry of entries) {
+         if (entry.type === "message" && entry.message.role === "user") {
+@@ -34,9 +37,14 @@
+         }
+         if (entry.type === "custom" && entry.customType === ASK_USER_RESUMED_ENTRY && isRecord(entry.data)) {
+             const toolCallId = entry.data.toolCallId;
+-            if (typeof toolCallId === "string")
++            // zgw bug 32: a resumed question now records its own settlement, so only a settlement or an answer
++            // frame ends it and it is resumed again after every restart. A marker without the flag predates that
++            // record (its cancellation left none), so it still ends the question.
++            if (typeof toolCallId === "string" && entry.data.settlesDurably !== true)
+                 resumed.add(toolCallId);
+         }
++        if (entry.type === "custom" && entry.customType === ASK_USER_INTERRUPTED_ENTRY && isRecord(entry.data) && typeof entry.data.toolCallId === "string")
++            interrupted.add(entry.data.toolCallId);
+         if (entry.type === "message" && entry.message.role === "toolResult") {
+             results.add(entry.message.toolCallId);
+             const details = entry.message.details;
+@@ -65,7 +73,7 @@
+                 continue;
+             const call = { toolCallId: block.id, variant, args: block.arguments };
+             const request = requestFromCall(call, DEFAULT_ASK_USER_TIMEOUT_MS);
+-            if (results.has(block.id) && (request?.waitForAnswer === true || !accepted.has(block.id)))
++            if (results.has(block.id) && !interrupted.has(block.id) && (request?.waitForAnswer === true || !accepted.has(block.id)))
+                 continue;
+             if (resumed.has(block.id))
+                 continue;
+@@ -105,6 +113,18 @@
+     emitAskUserClosed(pi, lost.requestId, response);
+     deliverAnswer(pi, ctx, lost, response, dangling.variant);
+ }
++/**
++ * zgw bug 69: called when the host stops (SIGTERM/SIGHUP) before the session is aborted. Each live required question
++ * is recorded as interrupted and detached, so the shutdown abort neither settles it nor hides it from the next start.
++ */
++export function interruptRequiredQuestionsForHostShutdown(sessionManager) {
++    for (const entry of getPendingQuestions(sessionManager.getSessionId())) {
++        if (!entry.request.waitForAnswer)
++            continue;
++        sessionManager.appendCustomEntry(ASK_USER_INTERRUPTED_ENTRY, { toolCallId: entry.request.requestId });
++        entry.detach();
++    }
++}
+ export async function resumeDanglingQuestion(pi, event, ctx) {
+     if (event.reason !== "resume" && event.reason !== "reload")
+         return;
+@@ -114,7 +134,7 @@
+         if (pending.has(dangling.toolCallId))
+             continue;
+         pending.add(dangling.toolCallId);
+-        pi.appendEntry(ASK_USER_RESUMED_ENTRY, { toolCallId: dangling.toolCallId });
++        pi.appendEntry(ASK_USER_RESUMED_ENTRY, { toolCallId: dangling.toolCallId, settlesDurably: true });
+         const request = requestFromCall(dangling, timeoutMs);
+         if (!request) {
+             settleUnrestorable(pi, ctx, dangling, timeoutMs);
+diff -ruN a/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js b/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js	2026-10-13 11:22:34
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/tool.js	2026-10-13 11:22:41
+@@ -75,7 +75,8 @@
+     let unregister = () => { };
+     const publish = (ownerPi, ownerCtx, response) => {
+         emitAskUserClosed(ownerPi, request.requestId, response);
+-        if (!request.waitForAnswer)
++        // zgw bug 32: a resumed question has no tool result, so record every outcome (a silent cancellation too).
++        if (!request.waitForAnswer || resuming)
+             ownerPi.appendEntry(ASK_USER_SETTLEMENT_ENTRY, {
+                 requestId: request.requestId,
+                 status: response.status,
+diff -ruN a/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js b/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js
+--- a/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js	2026-10-13 11:31:57
++++ b/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js	2026-10-13 11:39:38
+@@ -22,7 +22,7 @@
+ import { hostGeneration, hostInstanceId, protocolIdentity } from "./protocol-identity.js";
+ import { rpcCommandShapeError } from "./rpc-input-validation.js";
+ import { computeRuntimeBuildId, RUNTIME_IDENTITY_HANDOVER_CAPABILITY } from "./runtime-build-id.js";
+-import { SessionCommandRouter } from "./session-command-router.js";
++import { markHostStopping, SessionCommandRouter } from "./session-command-router.js";
+ import { SessionEventWriter } from "./session-event-writer.js";
+ import { canonicalSessionPath } from "./session-path-key.js";
+ import { RpcSessionRegistry } from "./session-registry.js";
+@@ -557,6 +557,7 @@
+ function registerShutdownSignals(shutdown) {
+     for (const signal of process.platform === "win32" ? ["SIGTERM"] : ["SIGTERM", "SIGHUP"]) {
+         process.on(signal, () => {
++            markHostStopping();
+             killTrackedDetachedChildren();
+             void shutdown(signal === "SIGHUP" ? 129 : 143);
+         });
+diff -ruN a/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js b/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js	2026-10-13 11:39:31
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js	2026-10-13 11:39:38
+@@ -1,4 +1,5 @@
+ import { VERSION } from "../../config.js";
++import { interruptRequiredQuestionsForHostShutdown } from "../../core/extensions/builtin/ask-user/resume.js";
+ import { buildRpcSessionState } from "./connection-handler.js";
+ import { multiSessionHostCapabilities } from "./host-capabilities.js";
+ import { answerWarm } from "./host-warm.js";
+@@ -13,6 +14,12 @@
+ import { releaseSession } from "./session-release.js";
+ import { selectSweepEvictions } from "./session-sweep.js";
+ import { liveToolMediaScope, toolMediaPersister } from "./tool-media-store.js";
++// zgw bug 69: set once the host received its stop signal (SIGTERM/SIGHUP); a close after that is the host stopping,
++// not the user or the agent.
++let hostStopping = false;
++export function markHostStopping() {
++    hostStopping = true;
++}
+ /** How often a draining host re-checks whether the work it is waiting for has settled. */
+ const DRAIN_SWEEP_MS = 50;
+ function error(id, command, code, data) {
+@@ -804,6 +811,10 @@
+      * second response or an escaped rejection.
+      */
+     async finalizeClose(sessionId, binding, terminal) {
++        // zgw bug 69: before the binding drops its UI requests, keep live required questions resumable.
++        const runtime = hostStopping ? this.registry.peek(sessionId)?.runtime : undefined;
++        if (runtime)
++            interruptRequiredQuestionsForHostShutdown(runtime.session.sessionManager);
+         const finalization = this.finalizations.get(sessionId) ?? this.createFinalization();
+         this.finalizations.set(sessionId, finalization);
+         try {
