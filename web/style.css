@@ -36,7 +36,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .conv-list li.active { background: #404249; color: #fff; }
 .conv-list li .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-left: auto; display: none; }
 .conv-list li.pending .dot { display: block; }
-.sidebar-foot { background: #232428; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sidebar-foot { background: #232428; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: relative; }
+.agent-avatar { cursor: pointer; }
+.custom-icon { border-radius: 50%; object-fit: cover; }
+.icon-editor { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 6px); z-index: 20; display: grid; justify-items: center; gap: 8px; padding: 12px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); }
+.icon-editor-preview { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: #232428; }
+.icon-editor-hint { font-size: 12px; color: var(--muted); text-align: center; }
+.icon-editor-error { font-size: 12px; color: var(--danger); text-align: center; }
+.icon-editor-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.icon-editor-actions button { font: inherit; font-size: 12px; color: var(--text); background: #2b2d31; border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+.icon-editor-actions button:hover:not(:disabled) { border-color: var(--accent); }
+.icon-editor-actions button:disabled { opacity: 0.5; cursor: default; }
+.icon-editor-actions [data-act="save"]:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
 .me { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .me-text { min-width: 0; flex: 1; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; flex: none; }
@@ -44,7 +55,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .bot-avatar { background: var(--accent); }
 .me-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agent-avatar { background: var(--bg-input); overflow: hidden; }
-.agent-avatar img { width: 100%; height: 100%; display: block; }
+.agent-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .me { user-select: none; }
 .me-name-input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; color: var(--text); background: var(--bg-input); border: 1px solid var(--accent); border-radius: 4px; padding: 1px 6px; outline: none; }
 .me-name-input[aria-invalid="true"] { border-color: var(--danger); }
