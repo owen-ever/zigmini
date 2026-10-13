@@ -73,10 +73,17 @@
 ### 55. Android 변이 테스트가 버그 51 `pairingStatusOf`의 상수 변이 하나를 잡지 못해 시드에 따라 실패함
 
 - **증상(확인됨, 2026-10-12 작업 d9acac0b):** `./android/build.sh mutation`이 `PairingStatusMutationTest`에서 실패했습니다. 살아남은 변이는 `pairingStatusOf@ICONST_1#0:1to2` 하나입니다(시드 1436235360201962, 기록 `.omo/evidence/mutation/android-pairing-status-20261012-114235-seed1436235360201962.txt`). 후보 변이 30개 중 12개를 무작위로 고르므로, 이 변이가 뽑힌 실행만 실패합니다. 같은 실행의 다른 대상(오류 안내, 왼쪽 밀기, 작업 상태, 37번 대화 맥락)은 모두 통과했습니다.
-- **원인(추정):** 같은 상수의 `1to0` 변이는 잡힙니다. 그래서 이 상수는 0과만 비교하는 불리언 값으로 보이며, 1을 2로 바꿔도 동작이 같은 동등 변이로 추정합니다. `CodeMutator`의 동등 판정은 이름 있는 불리언 지역 변수에 저장하는 경우만 다루므로 이 변이를 제외하지 못합니다. 바이트코드는 확인하지 않았습니다.
+- **원인(확인됨, 바이트코드, 작업 7c82b02c):** `javap -c`로 `ProtocolKt.pairingStatusOf`를 확인했습니다. `httpStatus !in 200..299`는 `81: sipush 200`, `85: if_icmpgt 103`, `89: sipush 300`, `92: if_icmpge 99`, `95: iconst_1`, `96: goto 104`, `99: iconst_0`, `103: iconst_0`, `104: ifne 138`로 컴파일됩니다. 95의 `iconst_1`을 읽는 명령은 104의 `ifne` 하나뿐입니다. `ifne`는 값이 0인지만 봅니다. 그래서 1을 2로 바꾸어도 같은 분기로 갑니다. 이 변이는 동등 변이입니다. `1to0`은 분기를 바꾸므로 동등 변이가 아니고, 가드 테스트가 잡습니다. `CodeMutator.equivalentStore`는 상수를 지역 변수에 저장하는 경우만 판정하므로 이 변이를 제외하지 못했습니다.
 - **영향 범위:** dev 머지 전 로컬 변이 검사. 제품 동작에는 영향이 없습니다. 다른 변경의 검사가 무관한 이유로 실패할 수 있습니다.
-- **근거:** 위 기록 파일, `android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt:176-182`, `android/app/src/test/kotlin/dev/zigmini/app/WorkStatusLayoutGuardTest.kt`의 `CodeMutator.equivalentStore`.
-- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+- **수정(작업 7c82b02c, 테스트 코드만):** `CodeMutator`에 `zeroTested` 규칙을 더했습니다. 상수 다음에 실행되는 첫 명령(`goto`는 따라감)이 `IFEQ` 또는 `IFNE`이고, 원래 값과 바꾼 값이 모두 0이 아니면, 그 변이를 동등 변이로 제외합니다. 기록에는 제외 사유 `non-zero 1 and 2 take the same IFNE branch`가 남습니다. 다른 명령이 읽는 상수는 제외하지 않습니다. 예를 들어 Boolean 메서드의 `ireturn`에서는 JVM이 비트 0만 남기므로 2가 false가 됩니다(같은 기록에서 `clearsCredential@ICONST_1#0:1to2`가 잡힘). 표본 수(12개)와 다른 변이는 바꾸지 않았습니다. 제품 코드와 APK는 바뀌지 않습니다.
+- **검증(작업 7c82b02c):**
+  1. 가드 테스트 `CodeMutatorTest` 2건을 추가했습니다. 2건 모두 뮤테이션 감시 테스트입니다. 첫째는 fixture 함수 3개(`!in` 범위, 숫자로 쓰는 상수, Boolean 반환)의 모든 변이를 실행합니다. 그리고 변이가 제외되는 경우와 답이 원본과 같은 경우가 정확히 일치하는지 확인합니다. 둘째는 `pairingStatusOf`에서 버그 55 변이만 새로 제외되는지 확인합니다. `1to0`, `ICONST_0#1:0to1`, `ICONST_0#2:0to-1`은 제외되면 안 됩니다.
+  2. 가드 민감도: 규칙을 `IRETURN`까지 넓힌 일회성 변이로 실행했습니다. 첫째 가드가 `mutatorFixtureFlag@ICONST_1#0:1to2`의 잘못된 제외를 잡아 실패했습니다. 그 뒤 원본으로 복구했습니다.
+  3. 실패 시드 1436235360201962: 수정 전에는 `pairingStatusOf@ICONST_1#0:1to2 SURVIVED`로 실패했고, 수정 후에는 통과했습니다. 여섯 대상의 제외 목록을 비교했습니다. 새로 제외된 변이는 이 변이 하나뿐입니다.
+  4. 새 무작위 시드 실행: 여섯 대상 모두 살아남은 변이가 0입니다(pairing-status 시드 1518779916711898).
+  5. 최신 dev(`9d9754b`)를 머지한 트리에서 `./android/build.sh test`와 `bun run test:all`이 통과했습니다.
+- **근거:** `.omo/evidence/mutation/android-pairing-status-20261013-102820-seed1436235360201962.txt`(수정 전), `android-pairing-status-20261013-103717-seed1436235360201962.txt`(수정 후), `android-pairing-status-20261013-103821-seed1518779916711898.txt`(새 시드), `.omo/evidence/bug55-7c82b02c/`(javap 출력, 실행 로그). `android/app/src/test/kotlin/dev/zigmini/app/WorkStatusLayoutGuardTest.kt`의 `CodeMutator.zeroTested`, `android/app/src/test/kotlin/dev/zigmini/app/CodeMutatorTest.kt`.
+- **담당:** 작업 7c82b02c. **예정:** 다음 릴리스(테스트 코드만, APK 설치 불필요). **상태:** 수정 완료·배포 대기.
 
 ### 56. 작업 세션 모델이 보안성 콘텐츠 거부를 받으면 작업이 멈추고, 모델을 바꿀 방법이 없음
 
