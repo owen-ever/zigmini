@@ -247,7 +247,7 @@ export interface WorkWatcherHooks {
 	changed(): void;
 }
 
-/** Keeps the live signals, re-judges on signals and deadlines, and performs the two durable actions. */
+/** Keeps the live signals, re-judges on signals and deadlines, and performs the durable actions (status request, broken alert, cancel close). */
 export class WorkWatcher {
 	private readonly lives = new Map<string, Live>();
 	private observing = false;
@@ -442,6 +442,13 @@ export class WorkWatcher {
 				}
 				seen.add(work.id);
 				let verdict = this.verdict(work, now);
+				// Bug 72: a cancel confirmed stopped is stored as cancelled, so it stops holding main session rotation.
+				if (verdict.reason === "cancel_stopped" && this.store.closeStoppedCancel(work.id, work.latestCommandSeq)) {
+					this.lastKeys.delete(work.id);
+					this.lives.delete(work.id);
+					changed = true;
+					continue;
+				}
 				if (verdict.action === "request_status") {
 					this.requestStatus(work);
 					verdict = this.verdict(this.store.getWork(work.id) ?? work, now);
