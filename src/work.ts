@@ -63,7 +63,21 @@ function errorText(error: unknown): string {
 	if (error instanceof OmoCommandError) return error.code;
 	return error instanceof Error ? error.message : String(error);
 }
-const REPORT_RULE = "Report completed or failed with the command_seq of the most recent ZGW_WORK_COMMAND you received. " +
+/**
+ * Bug 75: a terminal report on an older command_seq is stored but does not close the work (the store's `current`
+ * rule: a newer command that is not a watcher status request exists). The result tells the worker so it can re-report.
+ */
+export function staleTerminalReport(kind: WorkUpdateKind, commandSeq: number | null, commands: readonly WorkCommand[]) {
+	if (commandSeq === null || (kind !== "completed" && kind !== "failed" && kind !== "cancelled")) return null;
+	if (!commands.some((c) => c.seq > commandSeq && !(record(c.payload) && c.payload.watcher === "status_request"))) return null;
+	const latest = Math.max(...commands.map((c) => c.seq));
+	return {
+		work_not_closed: { reason: "stale_command_seq", report_command_seq: commandSeq, latest_command_seq: latest },
+		notice: `This ${kind} report used command_seq ${commandSeq}, but a newer command exists (latest command_seq ${latest}). ` +
+			`The report was stored and the work was NOT closed. Report again with command_seq ${latest} after you have received that command.`,
+	};
+}
+const REPORT_RULE = "Report completed or failed with the highest command_seq of the ZGW_WORK_COMMAND envelopes you received. " +
 	"After a newer main or user command, a report on an older command_seq does not close the work. " +
 	"Ask the user for a decision with ask_user_question; a kind=question report alone creates no inbox question and is refused unless this work has an open question. " +
 	"A required confirmation uses waitForAnswer true: the work stays paused until the user answers or cancels, and never proceeds on its own judgment. " +
@@ -228,7 +242,8 @@ export class WorkRouter {
 			const update = this.report(owner.work, entry);
 			// The owning worker needs exact durable IDs for an explicit replacement
 			// report. Return only its own decisions, without adding a tool or role.
-			return { update, decisions: this.store.allDecisions(`work:${owner.work.id}`) };
+			return { update, decisions: this.store.allDecisions(`work:${owner.work.id}`),
+				...staleTerminalReport(update.kind, update.commandSeq, this.store.listWorkCommands(owner.work.id)) };
 		}
 		if (owner.role !== "main") throw new RoutingError("role_forbidden", 403);
 		if (this.store.getConversation(owner.conv)?.threadId !== request.sourceSessionPath) throw new RoutingError("source_session_not_current", 403);
