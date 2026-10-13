@@ -115,7 +115,7 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 
 1. 단위 브랜치 → `dev`: CI를 기다리지 않습니다. 단위 브랜치의 PR은 만들지 않아도 됩니다.
    1. 단위 브랜치에 최신 `dev`를 머지합니다.
-   2. 그 결과 트리에서 `bun run test:all`을 실행합니다. Android를 바꾼 경우 `./android/build.sh test`도 실행합니다. 실패가 0건이어야 합니다.
+   2. 그 결과 트리에서 `bun run test:all`을 실행합니다. Android를 바꾼 경우 `./android/build.sh test`도 실행합니다. 이 명령은 CI `android` job과 같은 Gradle 작업(`:core:test :app:testDebugUnitTest :app:assembleDebug`)을 실행합니다. 실패가 0건이어야 합니다.
       뮤테이션 감시 테스트가 있는 변경이면 같은 트리에서 `bun run test:mutation`도 새 무작위 시드로 실행합니다. 살아남은 변이가 0건이어야 하고, 결과 파일은 `.omo/evidence/mutation/`에 남습니다(`ZGW_MUTATION_SEED`로 같은 실행을 재현).
    3. 단위 브랜치를 `dev`에 `--no-ff`로 머지합니다.
    4. `dev`를 origin에 push합니다.
@@ -271,7 +271,7 @@ CI(`.github/workflows/ci.yml`)는 dev→main PR, `main`·`dev` push, 수동 실�
 |---|---|
 | `unit` | `bun run typecheck`, `bun test test/unit` |
 | `contract` | `compat.json`의 omo를 설치하고, 패치 매니페스트가 있으면 `buildPatched`로 운영과 같은 `<버전>-zgw`를 만든 뒤 `ZGW_OMO_BIN`으로 `bun run test:contract`(가짜 모델) |
-| `android` | Android 빌드 도구 이미지와 같은 JDK 17·SDK 36·Gradle 8.14.5로 `:core:test`(build.sh test), `:app:testDebugUnitTest`(screens), `:app:assembleDebug`(apk) |
+| `android` | Android 빌드 도구 이미지와 같은 JDK 17·SDK 36·Gradle 8.14.5로 `:core:test :app:testDebugUnitTest :app:assembleDebug`. 로컬의 `./android/build.sh test`가 같은 작업을 실행합니다(`test/unit/android-ci-parity.test.ts`가 두 목록이 같은지 확인) |
 
 `android/build.sh test-live`(실제 OMO와 게이트웨이를 띄우는 연동 테스트)와 `test/runtime`, `test/e2e`는 CI에 넣지 않았습니다. 로컬에서 필요할 때 실행합니다. `test/mutation`(뮤테이션 테스트, `bun run test:mutation`)도 CI와 `test:all`에 넣지 않고 dev 머지 전에 로컬에서만 실행합니다([패치 예정 44·47](docs/patch-notes-next.md)).
 

@@ -21,7 +21,7 @@
 ./android/toolchain/setup.sh     # 한 번만: JDK·SDK·Gradle 이미지 (체크섬 고정 + ClamAV 검사)
 ./android/build.sh apk           # → android/dist/zigmini-debug.apk
 ./android/build.sh scan          # 내려받은 Gradle·Maven 라이브러리 ClamAV 검사
-./android/build.sh test          # 프로토콜·채팅 상태 단위 테스트
+./android/build.sh test          # dev 머지 전 검사: CI android job과 같은 core 단위 + 앱 Robolectric + 디버그 APK 빌드
 ./android/build.sh test-live     # 임시 게이트웨이를 띄워 등록·채팅·쪽지 실제 연동 테스트
 ./android/build.sh screens       # 화면 렌더 → android/app/build/screenshots/*.png
 ./android/build.sh app-test [필터] # 앱 Robolectric 테스트 다시 실행 (예: 'dev.zigmini.app.ChatCopyTest', 반복 실행용)
