@@ -2,7 +2,7 @@
 # 지그미니 안드로이드 앱 빌드·테스트 (모든 도구는 도커 컨테이너 안에서만 돕니다)
 #
 #   ./android/build.sh apk         디버그 APK 빌드 → android/dist/zigmini-debug.apk
-#   ./android/build.sh test        core 단위 테스트 (프로토콜·채팅 상태)
+#   ./android/build.sh test        dev 머지 전 Android 검사. CI android job과 같은 Gradle 작업(core 단위 + 앱 Robolectric + 디버그 APK 빌드)
 #   ./android/build.sh test-live   격리된 실제 OMO+게이트웨이를 띄워 Android HTTP/WS 연동 테스트
 #   ./android/build.sh screens     화면 렌더 테스트 → android/app/build/screenshots/*.png
 #   ./android/build.sh app-test [필터]
@@ -23,11 +23,14 @@ IMAGE=zigmini-android-toolchain
 # 공유 Gradle 볼륨(zigmini-android-gradle)은 한 번에 한 컨테이너만 씁니다(버그 53).
 # 컨테이너마다 PID·네트워크 공간이 달라 Gradle의 잠금 해제 요청(localhost UDP)이 다른 컨테이너에 닿지 않습니다.
 # 그래서 맥 쪽에서 mkdir 잠금으로 컨테이너 실행을 차례로 돌립니다. 잠금 주인 프로세스가 없으면 오래된 잠금으로 보고 지웁니다.
+# build.sh가 SIGKILL로 끝나면 컨테이너는 잠금 밖에서 계속 돕니다(버그 67). 그래서 잠금을 얻은 뒤에도
+# 이 볼륨을 쓰는 컨테이너가 하나도 없을 때까지 기다립니다. docker ps가 실패하면 컨테이너를 띄우지 않습니다.
+GRADLE_VOLUME=zigmini-android-gradle
 LOCK="${ZGW_ANDROID_LOCK:-/tmp/zigmini-android-gradle.lock}"
 LOCK_TIMEOUT="${ZGW_ANDROID_LOCK_TIMEOUT:-1800}"
 
 acquire_lock() {
-	local deadline=$((SECONDS + LOCK_TIMEOUT)) told="" holder
+	local deadline=$((SECONDS + LOCK_TIMEOUT)) told="" holder users
 	while ! mkdir "$LOCK" 2>/dev/null; do
 		holder="$(cat "$LOCK/pid" 2>/dev/null || true)"
 		if [ -n "$holder" ] && ! kill -0 "$holder" 2>/dev/null; then
@@ -51,6 +54,26 @@ acquire_lock() {
 		sleep 1
 	done
 	echo $$ >"$LOCK/pid"
+	told=""
+	while users="$(volume_users)"; [ -n "$users" ]; do
+		if [ "$SECONDS" -ge "$deadline" ]; then
+			rm -rf "$LOCK"
+			echo "Gradle 볼륨($GRADLE_VOLUME)을 쓰는 컨테이너($users)가 ${LOCK_TIMEOUT}초 안에 끝나지 않았습니다. 컨테이너를 띄우지 않습니다." >&2
+			exit 75
+		fi
+		if [ -z "$told" ]; then
+			echo "Gradle 볼륨($GRADLE_VOLUME)을 쓰는 컨테이너($users)가 끝나기를 기다립니다. 강제 종료된 빌드가 남긴 컨테이너일 수 있습니다." >&2
+			told=1
+		fi
+		sleep 1
+	done
+}
+
+# Gradle 볼륨을 쓰는 실행 중 컨테이너 ID들. docker ps가 실패하면 비어 있지 않은 표시를 돌려줘 기다리게 합니다.
+volume_users() {
+	local ids
+	ids="$(docker ps -q --filter "volume=$GRADLE_VOLUME")" || { echo "확인 실패: docker ps"; return; }
+	echo $ids
 }
 
 run() {
@@ -62,9 +85,9 @@ run() {
 }
 
 docker_run() {
-	docker run --rm --platform linux/amd64 --memory 3584m \
+	docker run --rm --init --label "zigmini.android.build=$$" --platform linux/amd64 --memory 3584m \
 		-v "$HERE":/work \
-		-v zigmini-android-gradle:/gradle-home \
+		-v "$GRADLE_VOLUME":/gradle-home \
 		-v zigmini-android-m2:/root/.m2 \
 		-v zigmini-android-home:/root/.android \
 		-e ZGW_TEST_LAN -e ZGW_TEST_TRUSTED -e ZGW_TEST_CONTROL \
@@ -82,7 +105,8 @@ apk)
 	shasum -a 256 "$HERE/dist/zigmini-debug.apk"
 	;;
 test)
-	run gradle --console=plain :core:test
+	# 작업 목록은 .github/workflows/ci.yml의 android job과 같아야 합니다(버그 68, test/unit/android-ci-parity.test.ts).
+	run gradle --console=plain :core:test :app:testDebugUnitTest :app:assembleDebug
 	;;
 test-live)
 	evidence="${ZGW_TEST_EVIDENCE_DIR:-$ROOT/.omo/evidence/work-routing-confirmation-inbox/task-10/android-live}"
