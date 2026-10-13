@@ -208,7 +208,7 @@
 
 ### 67. build.sh가 강제 종료되면 Android 빌드 컨테이너가 호스트 잠금 밖에서 계속 돈다
 
-- **증상(확인됨, 작업 97fd18a5 관찰 2026-10-13 10시대 KST):** 에이전트 도구의 감시 제한 시간이 끝나 `./android/build.sh app-test ...` 프로세스(bash와 `docker run` 클라이언트)가 종료되었습니다. 그러나 두 번 모두 툴체인 컨테이너(`gifted_babbage`, `keen_meitner`)는 Gradle 실행을 계속했습니다. 두 번째에는 잠금 주인 PID가 없어졌으므로 다른 작업(7c82b02c)의 `build.sh`가 잠금을 오래된 것으로 보고 가졌고, 그 컨테이너(`agitated_bouman`)가 같은 `zigmini-android-gradle` 볼륨에서 동시에 돌았습니다. 버그 53의 잠금이 막으려는 상황입니다.
+- **증상(확인됨, 작업 97fd18a5 관찰 2026-10-13 10시대 KST):** 에이전트 도구(`monitor`)의 감시 기본 제한 시간(300초)이 끝나 `./android/build.sh app-test ...` 프로세스(bash와 `docker run` 클라이언트)가 종료되었습니다. 그러나 두 번 모두 툴체인 컨테이너(`gifted_babbage`, `keen_meitner`)는 Gradle 실행을 계속했습니다. 두 번째에는 잠금 주인 PID가 없어졌으므로 다른 작업(7c82b02c)의 `build.sh`가 잠금을 오래된 것으로 보고 가졌고, 그 컨테이너(`agitated_bouman`)가 같은 `zigmini-android-gradle` 볼륨에서 동시에 돌았습니다. 버그 53의 잠금이 막으려는 상황입니다.
 - **원인:** 확인됨: `build.sh`의 잠금은 맥의 bash PID만 기록하고, `docker run --rm` 컨테이너의 생존은 보지 않습니다(`android/build.sh` `acquire_lock`의 `kill -0`). 추정: 감시 도구가 `docker` 클라이언트를 SIGKILL로 종료해 클라이언트가 신호를 컨테이너에 전달하지 못했습니다. 어떤 신호였는지는 확인하지 않았습니다.
 - **영향:** 긴 Android 빌드를 제한 시간이 있는 도구로 돌리면, 컨테이너가 잠금 없이 남고 다음 빌드와 겹칩니다. 버그 53의 Gradle 시작 실패가 다시 생길 수 있고, 남은 컨테이너는 메모리 3.5GB까지 씁니다. 이번 관찰에서는 두 컨테이너 모두 스스로 끝났습니다. 제품 동작에는 영향이 없습니다.
 - **수정 방향(제안, 결정하지 않음):** 1. 컨테이너에 `--name`을 주고 잠금에 기록합니다. 오래된 잠금을 지우기 전에 그 컨테이너가 끝났는지 확인합니다. 2. 또는 `build.sh`가 EXIT·INT·TERM에서 `docker stop`으로 자기 컨테이너를 멈춥니다(SIGKILL은 막지 못하므로 1과 함께 씁니다).
