@@ -24,6 +24,7 @@
 | 63 | [계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함](#63-계약-테스트-자동-임계-압축이-같은-커밋에서-간헐적으로-compaction-did-not-complete로-실패함) | 미착수 | 미정 | 미배정 |
 | 64 | [Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함](#64-android-왼쪽-밀기-참조가-미는-도중에-풀려-자주-실패함) | 수정 완료·배포 대기 | 미정(다음 beta) | 작업 1aaa2dd1 |
 | 65 | [build.sh 잠금 감시 테스트가 실패하면 가짜 docker 프로세스가 테스트 뒤에도 남음](#65-buildsh-잠금-감시-테스트가-실패하면-가짜-docker-프로세스가-테스트-뒤에도-남음) | 미착수 | 미정 | 미배정 |
+| 67 | [build.sh가 강제 종료되면 Android 빌드 컨테이너가 호스트 잠금 밖에서 계속 돈다](#67-buildsh가-강제-종료되면-android-빌드-컨테이너가-호스트-잠금-밖에서-계속-돈다) | 미착수 | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -204,6 +205,15 @@
   4. 어느 방법이든, 정리 뒤 임시 폴더 경로를 가진 프로세스가 없는지 확인하는 검사를 가드에 더하면 이 결함을 다시 잡을 수 있습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** main의 프로세스 관찰과 종료 기록(2026-10-13 08:4x KST, 작업 0076245f 지시). `.omo/evidence/omo-5130-db50d778/run-final.sh`, `final-status.txt`, `test-mutation.log`, `mutation/2026-10-12T062156.300Z-android-build-lock-seed174401708.json`(Xzru3N는 91행). `test/unit/android-build-lock.guards.ts:17-24`, `:43`, `:78`, `:84-88`, `:102-121`. `test/mutation/android-build-lock.test.ts:48-66`. `android/build.sh:33`, `:53`, `:59`, `:65`.
+
+### 67. build.sh가 강제 종료되면 Android 빌드 컨테이너가 호스트 잠금 밖에서 계속 돈다
+
+- **증상(확인됨, 작업 97fd18a5 관찰 2026-10-13 10시대 KST):** 에이전트 도구의 감시 제한 시간이 끝나 `./android/build.sh app-test ...` 프로세스(bash와 `docker run` 클라이언트)가 종료되었습니다. 그러나 두 번 모두 툴체인 컨테이너(`gifted_babbage`, `keen_meitner`)는 Gradle 실행을 계속했습니다. 두 번째에는 잠금 주인 PID가 없어졌으므로 다른 작업(7c82b02c)의 `build.sh`가 잠금을 오래된 것으로 보고 가졌고, 그 컨테이너(`agitated_bouman`)가 같은 `zigmini-android-gradle` 볼륨에서 동시에 돌았습니다. 버그 53의 잠금이 막으려는 상황입니다.
+- **원인:** 확인됨: `build.sh`의 잠금은 맥의 bash PID만 기록하고, `docker run --rm` 컨테이너의 생존은 보지 않습니다(`android/build.sh` `acquire_lock`의 `kill -0`). 추정: 감시 도구가 `docker` 클라이언트를 SIGKILL로 종료해 클라이언트가 신호를 컨테이너에 전달하지 못했습니다. 어떤 신호였는지는 확인하지 않았습니다.
+- **영향:** 긴 Android 빌드를 제한 시간이 있는 도구로 돌리면, 컨테이너가 잠금 없이 남고 다음 빌드와 겹칩니다. 버그 53의 Gradle 시작 실패가 다시 생길 수 있고, 남은 컨테이너는 메모리 3.5GB까지 씁니다. 이번 관찰에서는 두 컨테이너 모두 스스로 끝났습니다. 제품 동작에는 영향이 없습니다.
+- **수정 방향(제안, 결정하지 않음):** 1. 컨테이너에 `--name`을 주고 잠금에 기록합니다. 오래된 잠금을 지우기 전에 그 컨테이너가 끝났는지 확인합니다. 2. 또는 `build.sh`가 EXIT·INT·TERM에서 `docker stop`으로 자기 컨테이너를 멈춥니다(SIGKILL은 막지 못하므로 1과 함께 씁니다).
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `.omo/evidence/ref-swipe-only-97fd18a5/baseline-app-test.log`, `after-app-test.log`(끝에 결과 없이 멈춤), 같은 시각의 `docker ps`·`docker inspect` 마운트 경로, `/tmp/zigmini-android-gradle.lock/pid` 값. `android/build.sh:29-60`(`acquire_lock`, `run`).
 
 ## 개선 예정
 
