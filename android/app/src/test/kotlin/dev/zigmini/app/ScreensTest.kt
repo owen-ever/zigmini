@@ -191,8 +191,9 @@ class ScreensTest {
         ))
         val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat)
         rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
-        rule.onNodeWithTag("read-u2").assertIsDisplayed()
-        rule.onNodeWithTag("read-u1").assertDoesNotExist()
+        // Improvement 33: the header is one merged TalkBack item, so its '읽음' tag is only in the unmerged tree.
+        rule.onNodeWithTag("read-u2", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithTag("read-u1", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithTag("precomment-p3").assertIsDisplayed()
         rule.onNodeWithText("안내").assertIsDisplayed()
         shoot("chat-precomment")
