@@ -19,6 +19,7 @@ import {
 	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
 } from "./workstatus.js";
 import { AGENT_NAME_WIDTH, agentNameFits, editNickname, nicknameInitial, readAgentName, readNickname, writeAgentName, writeNickname } from "./profile.js";
+import { agentIconUrl, editAgentIcon, readAgentIcon, writeAgentIcon } from "./agent-icon.js";
 import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
@@ -72,8 +73,14 @@ function renderActivity() {
 let nickname = readNickname(localStorage);
 // The agent's (gateway main) name sits beside it with the same editing; the main session reads it from the gateway.
 let agentName = readAgentName(localStorage);
+// The agent's icon (improvement 60): the gateway's icon version, null for the default Zig icon.
+let agentIcon = readAgentIcon(localStorage);
 
 function receiveProfile(data) {
+	if (data && "agentIcon" in data && (data.agentIcon ?? null) !== agentIcon) {
+		agentIcon = writeAgentIcon(localStorage, data.agentIcon);
+		applyAgentIcon();
+	}
 	if (typeof data?.agentName === "string") {
 		agentName = writeAgentName(localStorage, data.agentName);
 		applyAgentName();
@@ -109,6 +116,26 @@ function applyNickname() {
 	renderWorkStatusAll();
 }
 
+function applyAgentIcon() {
+	const url = agentIconUrl(agentIcon);
+	for (const img of document.querySelectorAll("#agent-profile .agent-avatar img, #head-avatar, #status-back img")) {
+		img.src = url;
+		img.classList.toggle("custom-icon", Boolean(agentIcon));
+	}
+	hubEffects?.setIcon(url);
+}
+
+/** PUT or DELETE /api/profile/icon; a failure rejects with the message the icon editor shows. */
+async function changeAgentIcon(method, body) {
+	const res = await fetch("/api/profile/icon", { method, body, headers: body ? { "content-type": body.type } : {} }).catch(() => null);
+	const data = await res?.json().catch(() => null);
+	if (!res?.ok) {
+		const reason = { icon_too_large: "이미지가 1MB보다 큽니다.", icon_type: "PNG, JPEG, WebP 이미지만 쓸 수 있습니다.", icon_empty: "빈 파일입니다." }[data?.error];
+		throw new Error(reason ?? "아이콘을 게이트웨이에 저장하지 못했습니다. 잠시 후 다시 해 주세요.");
+	}
+	receiveProfile(data);
+}
+
 function applyAgentName() {
 	const nameEl = document.querySelector("#agent-profile .agent-name");
 	if (!nameEl.querySelector("input")) nameEl.textContent = agentName;
@@ -123,6 +150,14 @@ document.querySelector("#owner-profile").addEventListener("dblclick", () => {
 		queueMicrotask(applyNickname);
 		void saveProfile({ nickname }, "닉네임을 게이트웨이에 저장하지 못했습니다. 이 브라우저에만 바뀐 이름이 보입니다.");
 		return nickname;
+	});
+});
+
+document.querySelector("#agent-profile .agent-avatar").addEventListener("dblclick", (event) => {
+	event.stopPropagation();
+	editAgentIcon(document.querySelector(".sidebar-foot"), agentIconUrl(agentIcon), {
+		onSave: (png) => changeAgentIcon("PUT", png),
+		onReset: () => changeAgentIcon("DELETE"),
 	});
 });
 
@@ -249,10 +284,11 @@ setInterval(renderWorkStatusAll, 30_000);
 
 // The particle hub loads after the first drawing; without WebGL (or if its GPU context is lost) the SVG hub stays.
 import("./workstatus-gl.js")
-	.then(({ createHubEffects }) => createHubEffects(statusParts.graph, { reducedMotion, onLost: () => { hubEffects = null; setHubEffects(null); renderWorkStatusAll(); } }))
+	.then(({ createHubEffects }) => createHubEffects(statusParts.graph, { reducedMotion, iconUrl: agentIconUrl(agentIcon), onLost: () => { hubEffects = null; setHubEffects(null); renderWorkStatusAll(); } }))
 	.then((effects) => {
 		if (!effects) return;
 		hubEffects = effects;
+		effects.setIcon(agentIconUrl(agentIcon));
 		setHubEffects(effects);
 		syncStatusFold();
 		renderWorkStatusAll();
@@ -260,6 +296,7 @@ import("./workstatus-gl.js")
 	.catch((error) => console.warn("work status particles:", error));
 applyNickname();
 applyAgentName();
+applyAgentIcon();
 fetch("/api/profile")
 	.then((res) => (res.ok ? res.json() : null))
 	.then(receiveProfile)
