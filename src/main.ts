@@ -523,6 +523,8 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			tts: tts.name,
 			busy: hub.busy(),
 			maintenanceHeld: hub.maintenanceOwner() !== null,
+			// Bug 72: what holds each conversation's automatic session rotation now.
+			rotation: hub.rotationStatus(),
 			voice: voiceSetting.enabled() ? "on" : "off",
 		});
 	}
