@@ -27,6 +27,10 @@ import {
 	renderReferenceTray, rowSource, sentReferenceBlock, sentReferences,
 } from "./reference.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
+import {
+	CLAP_KEY, fetchVoiceEnabled, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_DISABLED_LINE, VOICE_OFF_CLASS,
+	VOICE_SETTING_PATH, voiceEnabledFrom, voiceSettingRequest, voiceToggleView,
+} from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -1208,6 +1212,10 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "profile.updated":
 			receiveProfile(e.data);
 			return;
+		case "voice.updated":
+			voice.reads += 1;
+			void applyVoiceSetting(voiceEnabledFrom(e.data));
+			return;
 		case "model.changed":
 			renderModels(e.data);
 			return;
@@ -1253,7 +1261,8 @@ function onServerEvent(e, generation, statusGeneration) {
 	}
 }
 
-const TTS_KEY = "zgw.tts.enabled";
+// Improvement 71: the gateway's voice setting. Off hides and stops the voice features; the block after clap applies it.
+const voice = { enabled: true, busy: false, reads: 0 };
 const tts = {
 	enabled: localStorage.getItem(TTS_KEY) === "1",
 	queue: Promise.resolve(),
@@ -1358,7 +1367,7 @@ function playSpeech(url) {
 // (합성이 재생보다 빨라서 조각 사이가 끊기지 않고, 첫 소리가 전체 합성을 기다리지 않습니다.)
 function speak(text, { force = false, maxChunks = Infinity } = {}) {
 	const gen = tts.gen;
-	const active = () => (force || tts.enabled) && tts.gen === gen;
+	const active = () => voice.enabled && (force || tts.enabled) && tts.gen === gen;
 	tts.queue = tts.queue.then(async () => {
 		if (!active()) return;
 		let next = null;
@@ -1381,6 +1390,7 @@ function speak(text, { force = false, maxChunks = Infinity } = {}) {
 }
 
 async function speakSummary(text) {
+	if (!voice.enabled) return;
 	try {
 		const { summary } = await (await postJson("/api/tts/summary", { text })).json();
 		devLog("in", { type: "tts.summary", data: { summary } });
@@ -1514,6 +1524,7 @@ function connect() {
 		send({ type: "hello", data: { client: "web-dev", version: "0.1.0" } });
 		sendWebPresence();
 		resendPendingReportSpeech();
+		void readVoiceSetting();
 	};
 	ws.onmessage = (m) => {
 		if (ws !== state.ws) return;
@@ -1816,6 +1827,11 @@ async function listDevicesCommand(deleteIndex) {
 }
 
 async function applyOptionCommand(command) {
+	if (needsVoice(command) && !voice.enabled) {
+		systemLine(VOICE_DISABLED_LINE);
+		scrollToBottom();
+		return;
+	}
 	if (command.kind === "readFull") {
 		readLastInFull();
 		return;
@@ -1825,10 +1841,11 @@ async function applyOptionCommand(command) {
 		scrollToBottom();
 		return;
 	}
+	if (command.kind === "voice") await setVoiceEnabled(command.value);
 	if (command.kind === "set" && command.option === "tts" && tts.enabled !== command.value) ttsButton.onclick();
 	if (command.kind === "set" && command.option === "wake" && Boolean(wake.vad) !== command.value) await wakeButton.onclick();
 	if (command.kind === "set" && command.option === "clap" && Boolean(clap.ctx) !== command.value) await clapButton.onclick();
-	systemLine(`옵션: 음성 답변 ${tts.enabled ? "켜짐" : "꺼짐"} · 호출어 ${wake.vad ? "켜짐" : "꺼짐"} · 박수 감지 ${clap.ctx ? "켜짐" : "꺼짐"}`);
+	systemLine(optionStatusLine(voice.enabled, { tts: tts.enabled, wake: Boolean(wake.vad), clap: Boolean(clap.ctx) }));
 	scrollToBottom();
 }
 
@@ -1863,7 +1880,7 @@ function renderSlashMenu() {
 	const query = slashQuery(els.input.value);
 	if (query === null) return closeSlashMenu();
 	if (!slash.omo && !slash.loading && !slash.failed) loadSlashCommands();
-	slash.items = filterCommands([...(slash.omo ?? []), ...WEB_COMMANDS], query);
+	slash.items = filterCommands([...(slash.omo ?? []), ...visibleCommands(WEB_COMMANDS, voice.enabled)], query);
 	slash.index = Math.min(slash.index, Math.max(0, slash.items.length - 1));
 	const rows = slash.items.map((c, i) => {
 		const row = document.createElement("div");
@@ -1989,14 +2006,23 @@ els.mic.onclick = async () => {
 		recorder.stop();
 		return;
 	}
+	if (!voice.enabled) return;
 	try {
 		const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+		if (!voice.enabled) {
+			for (const t of stream.getTracks()) t.stop();
+			return;
+		}
 		chunks = [];
 		recorder = new MediaRecorder(stream);
 		recorder.ondataavailable = (ev) => chunks.push(ev.data);
 		recorder.onstop = async () => {
 			for (const t of stream.getTracks()) t.stop();
 			els.mic.classList.remove("recording");
+			if (!voice.enabled) {
+				els.mic.textContent = "마이크";
+				return;
+			}
 			els.mic.classList.add("busy");
 			els.mic.textContent = "인식 중";
 			const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
@@ -2119,6 +2145,7 @@ function stopForTripleHey() {
 }
 
 async function onWakeSegment(samples, armed, duringSpeech) {
+	if (!voice.enabled) return;
 	let text;
 	try {
 		text = await transcribeSamples(samples, armed ? null : "헤이 지그. 헤이 헤이 헤이.");
@@ -2151,15 +2178,21 @@ async function onWakeSegment(samples, armed, duringSpeech) {
 	else arm();
 }
 
+async function stopWake() {
+	const current = wake.vad;
+	if (!current) return;
+	wake.vad = null;
+	wake.armedUntil = 0;
+	setWakeStatus("off");
+	await current.destroy();
+}
+
 wakeButton.onclick = async () => {
 	if (wake.vad) {
-		const current = wake.vad;
-		wake.vad = null;
-		wake.armedUntil = 0;
-		setWakeStatus("off");
-		await current.destroy();
+		await stopWake();
 		return;
 	}
+	if (!voice.enabled) return;
 	setWakeStatus("loading");
 	try {
 		wake.vad = await vad.MicVAD.new({
@@ -2175,6 +2208,11 @@ wakeButton.onclick = async () => {
 				wake.queue = wake.queue.then(() => onWakeSegment(samples, armed, duringSpeech));
 			},
 		});
+		// Voice went off while the model loaded: nothing may listen now.
+		if (!voice.enabled) {
+			await stopWake();
+			return;
+		}
 		setWakeStatus("listening");
 	} catch (err) {
 		wake.vad = null;
@@ -2218,6 +2256,8 @@ async function startClap() {
 	}
 	clap.ctx = ctx;
 	clap.stream = stream;
+	// Voice went off while the mic opened: nothing may listen now.
+	if (!voice.enabled) await stopClap();
 }
 
 async function stopClap() {
@@ -2228,21 +2268,25 @@ async function stopClap() {
 }
 
 clapButton.onclick = async () => {
+	if (!voice.enabled) return;
 	try {
 		if (clap.ctx) await stopClap();
 		else await startClap();
 	} catch (err) {
 		systemLine(`박수 감지를 시작하지 못했습니다: ${err instanceof Error ? err.message : err}`, true);
 	}
-	localStorage.setItem(CLAP_KEY, clap.ctx ? "1" : "0");
+	// The stored choice is the user's own; a stop forced by the voice setting is not written.
+	if (voice.enabled) localStorage.setItem(CLAP_KEY, clap.ctx ? "1" : "0");
 	renderClapToggle();
 };
 
-const CLAP_KEY = "zgw.clap.enabled";
 renderClapToggle();
 const micAvailable = Boolean(navigator.mediaDevices?.getUserMedia);
 if (!micAvailable) els.app.classList.add("no-mic");
-if (micAvailable && localStorage.getItem(CLAP_KEY) !== "0") {
+
+/** The boot auto-start, run again when voice turns on: the user's stored choice and a mic. */
+function autoStartClap() {
+	if (!restorePlan(localStorage, micAvailable).clap) return;
 	startClap()
 		.then(() => {
 			renderClapToggle();
@@ -2251,6 +2295,66 @@ if (micAvailable && localStorage.getItem(CLAP_KEY) !== "0") {
 		})
 		.catch((err) => systemLine(`박수 감지를 켜지 못했습니다: ${err instanceof Error ? err.message : err}`, true));
 }
+autoStartClap();
+
+// ---- Improvement 71: the gateway's voice setting (one on/off for the STT, TTS and mlx-serve servers) ----
+const voiceButton = $("toggle-voice");
+
+function renderVoiceToggle() {
+	const view = voiceToggleView(voice.enabled);
+	voiceButton.textContent = view.text;
+	voiceButton.setAttribute("aria-pressed", String(view.pressed));
+	voiceButton.classList.toggle("on", view.pressed);
+}
+
+/** Off: the four controls disappear, anything running stops, the stored choices stay. On: the boot logic restores them. */
+async function applyVoiceSetting(enabled) {
+	const changed = voice.enabled !== enabled;
+	voice.enabled = enabled;
+	els.app.classList.toggle(VOICE_OFF_CLASS, !enabled);
+	renderVoiceToggle();
+	if (!changed) return;
+	renderSlashMenu();
+	if (enabled) {
+		tts.enabled = restorePlan(localStorage, micAvailable).tts;
+		renderTtsToggle();
+		autoStartClap();
+		return;
+	}
+	stopSpeech();
+	clearPendingReportSpeech();
+	if (recorder && recorder.state === "recording") recorder.stop();
+	await stopWake();
+	await stopClap();
+	renderClapToggle();
+}
+
+/** GET on connect and on every reconnect; a result older than a later event, PUT or read is dropped. */
+async function readVoiceSetting() {
+	const read = ++voice.reads;
+	const enabled = await fetchVoiceEnabled(fetch);
+	if (read === voice.reads) await applyVoiceSetting(enabled);
+}
+
+/** PUT from the header toggle or /voice on|off; the response applies the value (the voice.updated event repeats it). */
+async function setVoiceEnabled(enabled) {
+	if (voice.busy) return;
+	voice.busy = true;
+	try {
+		const res = await fetch(VOICE_SETTING_PATH, voiceSettingRequest(enabled));
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(body.error ?? String(res.status));
+		voice.reads += 1;
+		await applyVoiceSetting(voiceEnabledFrom(body));
+	} catch (err) {
+		systemLine(`음성 설정을 바꾸지 못했습니다: ${err instanceof Error ? err.message : err}`, true);
+	} finally {
+		voice.busy = false;
+	}
+}
+
+voiceButton.onclick = () => setVoiceEnabled(!voice.enabled);
+renderVoiceToggle();
 
 const memoController = setupMemo({ uploadImage, reportError: (message) => systemLine(message, true) });
 

@@ -53,6 +53,11 @@ class GatewayApi(
     /** `GET /api/profile`: the user's nickname the gateway keeps, or null when none is set. */
     fun nickname(): String? = (ok(request("api/profile").get()) as? JsonObject)?.str("nickname")?.takeIf { it.isNotBlank() }
 
+    /** `GET /api/settings/voice`: the gateway's voice setting, or null when it is unknown (older gateway, failure). */
+    fun voiceEnabled(): Boolean? = runCatching {
+        call(request("api/settings/voice").get()).use { voiceEnabledOf(it.code, it.body?.string().orEmpty()) }
+    }.getOrNull()
+
     fun dismissWork(id: String): WorkStatus {
         val body = buildJsonObject { put("id", id) }
         return call(request("api/work-status/dismiss").post(body.toString().toRequestBody(JSON_TYPE))).use { res ->
