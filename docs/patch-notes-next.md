@@ -208,7 +208,7 @@
   1. 회귀 검사를 이전 정리 코드 사본에서 돌렸습니다. 이 사본은 프로세스 그룹, 그룹 신호, 파이프 EOF 대기를 되돌린 코드입니다. 검사는 실패했고 가짜 docker 1개(PID 94122)가 남았습니다(`regression-red-old-cleanup.log`). 수정한 코드에서는 통과했습니다.
   2. 로컬 변이 실행을 세 번 했습니다. 1차 실행에서 두 가지를 발견했습니다. 첫째, 그룹에 수거되지 않은 좀비만 남으면 macOS가 EPERM을 줍니다. 그러면 정리가 멈추고 임시 폴더가 남았습니다. 둘째, 변이 실행기가 변이 하네스가 남긴 임시 폴더를 지우지 않았습니다. 두 가지를 모두 고쳤습니다. 동등 변이(`rmSync`의 `force` 반전)는 근거와 함께 제외 목록에 적었습니다. 최종 코드의 3차 실행 결과는 다음과 같습니다. 하네스 변이는 시드 1134004481로 7/7을 잡았습니다(제외 4개). build.sh 변이는 시드 1455421731로 10/10을 잡았습니다. 살아남은 변이는 없습니다.
   3. 3차 실행 뒤 `pgrep -fl 'zgw-build-lock-|zgw-bug65-|zgw-mutant-harness-|zgw-mutant-sh-'`는 아무것도 찾지 못했습니다(exit 1). 같은 이름의 임시 폴더도 없었습니다(`pgrep-receipt-after-run-3.txt`).
-  4. 최신 dev(`7934464`)를 머지한 트리 `7e4b1c7`에서 `bun run test:all`이 통과했습니다. 결과는 tsc 통과, 단위 테스트 783개와 계약 테스트 79개, 실패 0입니다. Android 파일은 바꾸지 않았으므로 `./android/build.sh test`는 돌리지 않았습니다.
+  4. 최신 dev를 머지한 트리에서 `bun run test:all`이 두 번 통과했습니다. 두 트리는 `7e4b1c7`(dev `7934464`)과 `46c1990`(dev `9d9754b`)입니다. 결과는 tsc 통과, 단위 테스트 783개와 계약 테스트 79개, 실패 0입니다. Android 파일은 바꾸지 않았으므로 `./android/build.sh test`는 돌리지 않았습니다.
 - **담당:** 작업 4e5fad51. **예정 버전:** 다음 beta(테스트만 바뀌므로 운영 배포는 필요 없음). **상태:** 수정 완료·배포 대기.
 - **근거:** main의 프로세스 관찰과 종료 기록(2026-10-13 08:4x KST, 작업 0076245f 지시). `.omo/evidence/omo-5130-db50d778/run-final.sh`, `final-status.txt`, `test-mutation.log`, `mutation/2026-10-12T062156.300Z-android-build-lock-seed174401708.json`(Xzru3N는 91행). `test/unit/android-build-lock.guards.ts:17-24`, `:43`, `:78`, `:84-88`, `:102-121`. `test/mutation/android-build-lock.test.ts:48-66`. `android/build.sh:33`, `:53`, `:59`, `:65`.
 
