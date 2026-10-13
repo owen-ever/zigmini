@@ -120,7 +120,7 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
       뮤테이션 감시 테스트가 있는 변경이면 같은 트리에서 `bun run test:mutation`도 새 무작위 시드로 실행합니다. 살아남은 변이가 0건이어야 하고, 결과 파일은 `.omo/evidence/mutation/`에 남습니다(`ZGW_MUTATION_SEED`로 같은 실행을 재현).
    3. 단위 브랜치를 `dev`에 `--no-ff`로 머지합니다.
    4. `dev`를 origin에 push합니다.
-2. `dev` push의 CI: push하면 CI가 돕니다. 이 CI는 알림용이며 머지를 막지 않습니다. 실패하면 머지한 쪽(작업 또는 main)이 바로 원인을 확인합니다.
+2. `dev` push의 CI: `dev` push에서는 CI가 돌지 않습니다(2026-10-13 사용자 결정 "dev push CI 끄기": GitHub Actions 무료 시간 월 2,000분 초과로 과금되지 않게 함). 그래서 1의 로컬 검사가 `dev`의 유일한 확인입니다. CI는 3의 dev→main PR(필수)과 수동 실행(`workflow_dispatch`)에서만 돕니다. 수동 실행도 무료 시간을 쓰므로 꼭 필요할 때만 씁니다.
 3. `dev` → `main`: CI 통과가 필수입니다.
    1. `gh pr create --base main --head dev`로 PR을 만듭니다. PR에는 `dev`의 미배포 변경이 모두 들어갑니다. PR 설명에 그 목록을 씁니다. `dev`에 이번에 내보내지 않을 작업이 있을 때만 "운영 배포의 버전 번호" 3의 릴리스 브랜치 → `main` PR을 씁니다.
    2. PR의 CI job `unit`, `contract`, `android`가 모두 통과해야 합니다. 실패하면 `dev`에서 고치고 다시 push합니다.
@@ -272,7 +272,7 @@ bun run test:all           # 타입 검사 + 단위 + 계약
 
 omo나 senpi를 올린 뒤에는 `versions` 테스트가 먼저 실패합니다. `bun run test:contract`의 나머지가 모두 통과하면 `test/contract/compat.json`의 버전을 같은 커밋에서 갱신하세요.
 
-CI(`.github/workflows/ci.yml`)는 dev→main PR, `main`·`dev` push, 수동 실행에서 세 job을 동시에 돌립니다. 실제 모델 호출과 비밀 값은 쓰지 않습니다.
+CI(`.github/workflows/ci.yml`)는 dev→main PR, `main` push, 수동 실행에서 세 job을 동시에 돌립니다. `dev` push에서는 돌지 않습니다(2026-10-13, "main 반영 규칙" 2). 실제 모델 호출과 비밀 값은 쓰지 않습니다.
 
 | job | 하는 일 |
 |---|---|
