@@ -13,7 +13,11 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asImageBitmap
@@ -155,24 +159,31 @@ class MessageReferenceScreenTest {
         }
     }
 
+    /** Improvement 33: the "참조" TalkBack actions on the header of the message that has reference [seq]. */
+    private fun talkBackActions(seq: Long): List<String> =
+        rule.onNodeWithTag("reference-action-$seq").fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions)
+            .orEmpty().map { it.label }
+
     @Test
-    fun onlyRightToLeftAddsAndButtonDedupeRemovePreserveTypedDraft() {
+    fun onlyRightToLeftAddsAndSwipeDedupeRemovePreserveTypedDraft() {
         val item = ChatItem.User("u1", "", "source message", false, sourceSeq = 1)
         val model = model(state(items = listOf(item)))
         showModel(model)
         rule.onNodeWithTag("input").performTextReplacement("typed draft")
         rule.onNodeWithTag("reference-message-u1").performTouchInput { swipeRight() }
         rule.runOnIdle { assertTrue(model.ui.value.references.isEmpty()) }
-        rule.onNodeWithTag("reference-message-u1").performTouchInput {
-            val start = Offset(width * 0.9f, height * 0.85f)
-            val end = Offset(width * 0.1f, start.y)
-            down(start)
-            for (step in 1..10) moveTo(start + (end - start) * (step / 10f))
-            up()
+        repeat(2) {
+            rule.onNodeWithTag("reference-message-u1").performTouchInput {
+                val start = Offset(width * 0.9f, height * 0.85f)
+                val end = Offset(width * 0.1f, start.y)
+                down(start)
+                for (step in 1..10) moveTo(start + (end - start) * (step / 10f))
+                up()
+            }
+            rule.waitForIdle()
         }
         rule.onNodeWithTag("composer-reference-1").assertIsDisplayed()
-        rule.onNodeWithTag("reference-add-1").performClick()
-        rule.runOnIdle { assertEquals(1, model.ui.value.references.size) }
+        rule.runOnIdle { assertEquals("a second swipe on the same message adds nothing", 1, model.ui.value.references.size) }
         rule.onNodeWithTag("input").assertTextContains("typed draft")
         rule.onNodeWithTag("reference-remove-1").performClick()
         rule.onNodeWithTag("composer-reference-1").assertDoesNotExist()
@@ -388,7 +399,7 @@ class MessageReferenceScreenTest {
         var ui by mutableStateOf(state(refs.take(1), items = listOf(sources.first())).copy(sendingImages = true))
         var changed = false
         rule.setContent { ZigTheme { ZigApp(ui, AppActions(addReference = { changed = true }, removeReference = { changed = true })) } }
-        rule.onNodeWithTag("reference-add-1").assertIsNotEnabled()
+        assertEquals("no TalkBack reference action while sending", emptyList<String>(), talkBackActions(1))
         rule.onNodeWithTag("reference-remove-1").assertIsNotEnabled()
         rule.onNodeWithTag("reference-message-u1").performTouchInput { swipeLeft() }
         rule.onNodeWithTag("input").performTextReplacement("old draft")
@@ -398,16 +409,35 @@ class MessageReferenceScreenTest {
     }
 
     @Test
-    fun completedBotAndImageOnlyUserHaveControlsButEmptyAndDeltaBotsDoNot() {
+    fun completedBotAndImageOnlyUserHaveSwipeAndTalkBackActionButEmptyAndDeltaBotsDoNot() {
         val image = ChatItem.User("image", "", "", false, listOf("one.png"), sourceSeq = 3)
         val completed = ChatItem.Bot("final", "", "completed reply", false, sourceSeq = 4)
         val empty = ChatItem.Bot("empty", "", "", false, sourceSeq = 5)
         val delta = ChatItem.Bot("delta", "", "streaming reply", true)
         show(state(items = listOf(image, completed, empty, delta)))
-        rule.onNodeWithTag("reference-add-3").assertIsDisplayed()
-        rule.onNodeWithTag("reference-add-4").assertIsDisplayed()
-        rule.onNodeWithTag("reference-add-5").assertDoesNotExist()
+        rule.onNodeWithTag("reference-message-image").assertIsDisplayed()
+        rule.onNodeWithTag("reference-message-final").assertIsDisplayed()
+        assertEquals(listOf("참조"), talkBackActions(3))
+        assertEquals(listOf("참조"), talkBackActions(4))
+        rule.onNodeWithTag("reference-message-empty").assertDoesNotExist()
+        rule.onNodeWithTag("reference-action-5").assertDoesNotExist()
         rule.onNodeWithTag("reference-message-delta").assertDoesNotExist()
+    }
+
+    /** Improvement 33: no reference button on any message; TalkBack's "참조" action on the header adds the reference. */
+    @Test
+    fun messagesHaveNoReferenceButtonAndTalkBackActionAdds() {
+        val model = model(state())
+        showModel(model)
+        refs.forEach { rule.onNodeWithTag("reference-add-${it.seq}").assertDoesNotExist() }
+        rule.onAllNodesWithText("참조").assertCountEquals(0)
+        rule.onNodeWithTag("reference-action-2").assertTextContains("zigmini", substring = true)
+        val action = rule.onNodeWithTag("reference-action-2").fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
+        rule.runOnIdle { assertTrue(action.action()) }
+        rule.runOnIdle { assertEquals(listOf(2L), model.ui.value.references.map { it.seq }) }
+        rule.onNodeWithTag("composer-reference-2").assertIsDisplayed()
+        rule.onNodeWithTag("composer-reference-2").performScrollTo()
+        shoot("message-reference-rows-390")
     }
 
     @Test
