@@ -7,6 +7,8 @@
 // stops. prefers-reduced-motion draws still frames only. Without WebGL the caller keeps the SVG hub.
 
 const ICON_URL = "zigmini-profile.svg";
+/** A custom icon's points come from the opaque pixels inside this circle, as the round avatar shows it. */
+const CUSTOM_RADIUS = 0.48;
 const THREE_URL = "./vendor/three.points.min.js";
 const ICON_SAMPLE = 200;
 const MAX_POINTS = 3200;
@@ -102,14 +104,22 @@ function seeded(count) {
 	return seeds;
 }
 
-/** Points of the icon's opaque pixels, centred and scaled to a unit square, with each point's luminance. */
-async function sampleIcon() {
+/**
+ * Points of the icon's opaque pixels, centred and scaled to a unit square, with each point's luminance. A custom icon
+ * (any [url] but the default) is clipped to a circle first, so an opaque photo forms a round figure like its avatar.
+ */
+async function sampleIcon(url = ICON_URL) {
 	const img = new Image();
-	img.src = ICON_URL;
+	img.src = url;
 	await img.decode();
 	const canvas = document.createElement("canvas");
 	canvas.width = canvas.height = ICON_SAMPLE;
 	const ctx = canvas.getContext("2d", { willReadFrequently: true });
+	if (url !== ICON_URL) {
+		ctx.beginPath();
+		ctx.arc(ICON_SAMPLE / 2, ICON_SAMPLE / 2, ICON_SAMPLE * CUSTOM_RADIUS, 0, Math.PI * 2);
+		ctx.clip();
+	}
 	ctx.drawImage(img, 0, 0, ICON_SAMPLE, ICON_SAMPLE);
 	const { data } = ctx.getImageData(0, 0, ICON_SAMPLE, ICON_SAMPLE);
 	const points = [];
@@ -153,12 +163,18 @@ function webglAvailable() {
  * Starts the particle hub inside [graph] (the region's `.ws-graph`). Resolves to the effects handle, or null when WebGL,
  * the library or the icon is unavailable (the SVG hub then stays). [onLost] runs if the GPU context is lost later.
  */
-export async function createHubEffects(graph, { reducedMotion, onLost } = {}) {
+export async function createHubEffects(graph, { reducedMotion, onLost, iconUrl = ICON_URL } = {}) {
 	if (!webglAvailable()) return null;
 	let THREE;
 	let icon;
+	let shownUrl = iconUrl;
+	const custom = iconUrl === ICON_URL ? null : sampleIcon(iconUrl).catch((error) => {
+		console.warn("work status particles: custom icon unavailable, using the default:", error);
+		shownUrl = ICON_URL;
+		return sampleIcon();
+	});
 	try {
-		[THREE, icon] = await Promise.all([import(THREE_URL), sampleIcon()]);
+		[THREE, icon] = await Promise.all([import(THREE_URL), custom ?? sampleIcon()]);
 	} catch (error) {
 		console.warn("work status particles unavailable:", error);
 		return null;
@@ -194,7 +210,8 @@ export async function createHubEffects(graph, { reducedMotion, onLost } = {}) {
 	};
 	cloud(DUST_POINTS, [["aSeed", seeded(DUST_POINTS), 4]], DUST_VERTEX);
 	cloud(RING_POINTS, [["aSeed", seeded(RING_POINTS), 4]], RING_VERTEX);
-	cloud(icon.count, [["aHome", icon.home, 2], ["aLum", icon.lum, 1], ["aSeed", seeded(icon.count), 4]], HUB_VERTEX);
+	let figure = cloud(icon.count, [["aHome", icon.home, 2], ["aLum", icon.lum, 1], ["aSeed", seeded(icon.count), 4]], HUB_VERTEX);
+	let iconRequest = 0;
 
 	const reduced = () => Boolean(reducedMotion?.matches);
 	const state = { live: false, active: true, pageVisible: !document.hidden, inView: true, layout: null, frame: 0, last: 0, steadyAt: 0, destroyed: false };
@@ -334,6 +351,31 @@ export async function createHubEffects(graph, { reducedMotion, onLost } = {}) {
 			uniforms.uBurstColor.value.setRGB(color[0], color[1], color[2]);
 			uniforms.uBurst.value = Math.max(uniforms.uBurst.value, BURST_GAIN[kind] ?? 0.5);
 			wake();
+		},
+		/**
+		 * Re-forms the figure from the icon at [url] (improvement 60); the points gather again as on the first load. A url
+		 * that fails to load keeps the current figure. A newer call wins over a slower earlier one.
+		 */
+		async setIcon(url) {
+			if (state.destroyed || url === shownUrl) return;
+			const request = ++iconRequest;
+			let next;
+			try {
+				next = await sampleIcon(url);
+			} catch (error) {
+				console.warn("work status particles: icon unavailable, keeping the current one:", error);
+				return;
+			}
+			if (state.destroyed || request !== iconRequest) return;
+			shownUrl = url;
+			const material = figure.material;
+			scene.remove(figure);
+			figure.geometry.dispose();
+			material.dispose();
+			figure = cloud(next.count, [["aHome", next.home, 2], ["aLum", next.lum, 1], ["aSeed", seeded(next.count), 4]], HUB_VERTEX);
+			if (!reduced() && !document.hidden) uniforms.uForm.value = 0;
+			wake();
+			if (!state.frame) draw();
 		},
 		/** False while the region is folded to its head: the loop stops until it is shown again. */
 		setActive(active) {
