@@ -181,6 +181,17 @@ fun pairingStatusOf(httpStatus: Int, body: String): PairingStatus {
     return PairingStatus.from(json)
 }
 
+/**
+ * `GET /api/settings/voice`: the gateway's voice setting from a 2xx `{"enabled":boolean}`. Any other answer (an older
+ * gateway's 404, an error, a malformed body) is null: the setting is unknown and the app keeps voice on.
+ */
+fun voiceEnabledOf(httpStatus: Int, body: String): Boolean? {
+    if (httpStatus !in 200..299) return null
+    val json = runCatching { GatewayJson.parseToJsonElement(body) }.getOrNull() as? JsonObject ?: return null
+    val enabled = json["enabled"] as? JsonPrimitive ?: return null
+    return if (enabled.isString) null else enabled.booleanOrNull
+}
+
 /** A pairing request's answer plus the `zgw_device` cookie value (`<id>.<secret>`) it set, if any. */
 data class PairingResult(val status: PairingStatus, val credential: String?, val httpStatus: Int)
 

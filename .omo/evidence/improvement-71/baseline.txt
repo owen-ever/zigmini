@@ -1,0 +1,11 @@
+captured 2026-10-13T07:40:52.116Z
+port 8787: 76569 
+port 23244: 26012 
+port 23245: 65264 
+port 18990: 5855 
+port 8700: 82278 
+fseventsd pid=528 rssMB=3
+big pid=PID rssMB=0 COMM
+big pid=835 rssMB=5940 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/mds_stores
+com.zigmini.gateway.plist
+com.zigmini.omo-check.plist

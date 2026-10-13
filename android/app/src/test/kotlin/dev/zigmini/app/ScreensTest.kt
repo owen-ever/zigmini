@@ -332,6 +332,25 @@ class ScreensTest {
     }
 
     @Test
+    fun voiceControlsAreLeftOutWhileTheGatewaysVoiceSettingIsOff() {
+        val idle = chat.apply(env("turn.completed", """{"status":"completed"}"""))
+        var state by mutableStateOf(
+            UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = idle, ttsEnabled = true, recording = true, voiceAvailable = false),
+        )
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.onNodeWithTag("tts").assertDoesNotExist()
+        rule.onNodeWithTag("ptt").assertDoesNotExist()
+        rule.onNodeWithTag("ptt-cancel").assertDoesNotExist()
+        rule.onNodeWithTag("input").assertIsDisplayed()
+        rule.onNodeWithTag("attach").assertIsDisplayed()
+        shoot("voice-off")
+        state = state.copy(voiceAvailable = true)
+        rule.onNodeWithTag("tts").assertIsDisplayed()
+        rule.onNodeWithTag("ptt").assertIsDisplayed()
+        rule.onNodeWithTag("ptt-cancel").assertIsDisplayed()
+    }
+
+    @Test
     fun recordingTapSendsAndCancelDiscards() {
         val calls = mutableListOf<String>()
         val idle = chat.apply(env("turn.completed", """{"status":"completed"}"""))

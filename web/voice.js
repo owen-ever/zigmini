@@ -1,0 +1,64 @@
+// Improvement 71: the web client's side of the gateway voice setting (one on/off for the mlx-serve, STT and TTS
+// servers). Only decisions live here, with no DOM, so test/unit/voice-web.test.ts and the mutation run can exercise
+// them directly. Contract: .omo/evidence/improvement-71/design.md, "Clients".
+
+export const VOICE_SETTING_PATH = "/api/settings/voice";
+/** On the app root while voice is off; style.css hides the four voice controls by it. The #toggle-voice button stays. */
+export const VOICE_OFF_CLASS = "voice-off";
+export const VOICE_CONTROL_IDS = Object.freeze(["mic", "toggle-wake", "toggle-clap", "toggle-tts"]);
+/** The web slash commands that need the voice servers: out of the menu and refused while voice is off. */
+export const VOICE_COMMANDS = Object.freeze(["tts on", "tts off", "wake on", "wake off", "clap on", "clap off", "read"]);
+export const VOICE_DISABLED_LINE = "음성 기능이 꺼져 있습니다";
+export const VOICE_OFF_STATUS_LINE = "옵션: 음성 꺼짐 (음성 답변·호출어·박수 감지를 쓸 수 없습니다)";
+export const TTS_KEY = "zgw.tts.enabled";
+export const CLAP_KEY = "zgw.clap.enabled";
+
+/** The setting in a GET/PUT body or a voice.updated payload. Only `enabled: false` turns voice off; any other shape keeps it on. */
+export function voiceEnabledFrom(body) {
+	return !(body !== null && typeof body === "object" && body.enabled === false);
+}
+
+/** Reads the setting. A failed or missing read (an older gateway, a network error) keeps voice on. */
+export async function fetchVoiceEnabled(fetchFn) {
+	try {
+		const res = await fetchFn(VOICE_SETTING_PATH, { cache: "no-store" });
+		if (!res.ok) return true;
+		return voiceEnabledFrom(await res.json());
+	} catch {
+		return true;
+	}
+}
+
+/** The slash commands to offer: the voice ones only while voice is on. */
+export function visibleCommands(commands, enabled) {
+	if (enabled) return commands;
+	return commands.filter((c) => !VOICE_COMMANDS.includes(c.name));
+}
+
+/** A typed command that needs the voice servers (tts/wake/clap on|off and read); refused with VOICE_DISABLED_LINE while off. */
+export function needsVoice(command) {
+	if (!command) return false;
+	return command.kind === "readFull" || command.kind === "set";
+}
+
+/** What turning voice on brings back: the user's stored choices, read the same way as at boot. */
+export function restorePlan(storage, micAvailable) {
+	return { clap: micAvailable && storage.getItem(CLAP_KEY) !== "0", tts: storage.getItem(TTS_KEY) === "1" };
+}
+
+/** The header toggle's text and pressed state. */
+export function voiceToggleView(enabled) {
+	return { text: enabled ? "음성 켜짐" : "음성 꺼짐", pressed: enabled };
+}
+
+/** The PUT that changes the setting (web port only; the gateway answers {"enabled":...} and publishes voice.updated). */
+export function voiceSettingRequest(enabled) {
+	return { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled }) };
+}
+
+/** The /옵션 line. With voice off the three features are reported as unavailable instead of their stored states. */
+export function optionStatusLine(voiceEnabled, { tts, wake, clap }) {
+	if (!voiceEnabled) return VOICE_OFF_STATUS_LINE;
+	const onOff = (on) => (on ? "켜짐" : "꺼짐");
+	return `옵션: 음성 켜짐 · 음성 답변 ${onOff(tts)} · 호출어 ${onOff(wake)} · 박수 감지 ${onOff(clap)}`;
+}
