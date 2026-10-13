@@ -27,6 +27,7 @@ import type { DeviceRecord } from "./store.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { readProfile, saveProfile } from "./profile.ts";
+import { handleProfileIcon, PROFILE_ICON_PATH, ProfileIcon, profileUpdated } from "./profile-icon.ts";
 import { Hub, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
@@ -46,6 +47,8 @@ import { createVersionReport, LatestOmoLookup } from "./version.ts";
 
 const config = loadConfig();
 const store = new Store(config.dataDir);
+const profileIcon = new ProfileIcon(config.dataDir);
+const fullProfile = () => ({ ...readProfile(store), agentIcon: profileIcon.version() });
 const transcript = new TranscriptLog(config.transcriptDir, config.timeZone);
 const backfilled = transcript.backfill(store);
 if (backfilled > 0) console.log(`transcript: wrote ${backfilled} earlier lines to ${config.transcriptDir}`);
@@ -497,6 +500,10 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		const response = await handleVoiceSetting(req, trusted, voiceSetting, (e) => publish(e));
 		if (response) return response;
 	}
+	if (url.pathname === PROFILE_ICON_PATH) {
+		const response = await handleProfileIcon(req, url, trusted, { icon: profileIcon, profile: () => readProfile(store), publish: (e) => publish(e) });
+		if (response) return response;
+	}
 	// Reserve before parsing bodies: decisions, voice and auxiliary workers can
 	// otherwise cross native admission after a maintenance check.
 	const nativeRoute = url.pathname.startsWith("/api/decisions") || url.pathname === "/api/voice" ||
@@ -574,14 +581,14 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		return Response.json(saved);
 	}
 	if (url.pathname === "/api/profile" && req.method === "GET") {
-		return Response.json(readProfile(store));
+		return Response.json(fullProfile());
 	}
 	if (url.pathname === "/api/profile" && req.method === "PUT") {
 		const saved = saveProfile(store, await req.json().catch(() => null));
 		if ("error" in saved) return Response.json({ error: saved.error }, { status: 400 });
-		const ts = new Date().toISOString();
-		publish({ v: PROTOCOL_VERSION, id: `s${Date.now().toString(36)}`, ts, conv: "*", type: "profile.updated", data: saved.profile });
-		return Response.json(saved.profile);
+		const data = fullProfile();
+		publish(profileUpdated(data));
+		return Response.json(data);
 	}
 	const voiceResponse = await routeVoiceApi(req, url, {
 		stt, tts, summarizer, sttLanguage: config.sttLanguage, setting: voiceSetting,
