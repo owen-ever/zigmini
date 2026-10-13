@@ -22,6 +22,7 @@ import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlin
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { MaintenanceError, maintenanceRequest, type MaintenanceLease } from "../../src/maintenance.ts";
+import { resultLines, suiteResult, type SuiteResult } from "./suite-result.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 const HOME = process.env.HOME ?? "";
@@ -264,20 +265,9 @@ function install(version: string): { omo: string; senpi: string } {
 	return { omo: m[1] as string, senpi: m[2] as string };
 }
 
-interface SuiteResult {
-	name: string;
-	pass: number;
-	fail: number;
-	failures: string[];
-}
-
-function suite(name: string, files: string[], env: Record<string, string>): SuiteResult {
-	const r = run(["bun", "test", ...files], env);
-	const count = (label: string) => Number(new RegExp(`^\\s*(\\d+) ${label}$`, "m").exec(r.out)?.[1] ?? 0);
-	const failures = [...new Set(r.out.split("\n").filter((l) => l.startsWith("(fail)")).map((l) => l.replace(/\s*\[[\d.]+m?s\]$/, "")))];
-	const fail = count("fail") || (r.code !== 0 && failures.length === 0 ? 1 : failures.length);
-	if (r.code !== 0 && failures.length === 0) failures.push(r.out.trim().split("\n").slice(-5).join(" / "));
-	return { name, pass: count("pass"), fail, failures };
+export function suite(name: string, files: string[], env: Record<string, string>, cwd = ROOT): SuiteResult {
+	const r = run(["bun", "test", ...files], env, cwd);
+	return suiteResult(name, r.code, r.out);
 }
 
 async function notifyPhone(title: string, note: string): Promise<void> {
@@ -378,7 +368,7 @@ export async function main(): Promise<void> {
 	const passed = results.every((r) => r.fail === 0 && r.pass > 0);
 	const report = { checkedAt: new Date().toISOString(), version, target, versions, pinned, passed, results };
 	writeFileSync(join(CHECKS, `${report.checkedAt.replace(/[:.]/g, "-")}-${target}.json`), `${JSON.stringify(report, null, 2)}\n`);
-	for (const r of results) log(`  ${r.name}: 통과 ${r.pass}, 실패 ${r.fail}${r.failures.length ? ` — ${r.failures.join(" | ")}` : ""}`);
+	for (const line of resultLines(results)) log(line);
 	log(`omo ${target} (senpi ${versions.senpi}): ${passed ? "통과" : "실패"}`);
 	if ((values.accept || values.nightly) && passed) {
 		try {
