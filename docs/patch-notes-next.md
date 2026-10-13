@@ -81,7 +81,7 @@
   2. 가드 민감도: 규칙을 `IRETURN`까지 넓힌 일회성 변이로 실행했습니다. 첫째 가드가 `mutatorFixtureFlag@ICONST_1#0:1to2`의 잘못된 제외를 잡아 실패했습니다. 그 뒤 원본으로 복구했습니다.
   3. 실패 시드 1436235360201962: 수정 전에는 `pairingStatusOf@ICONST_1#0:1to2 SURVIVED`로 실패했고, 수정 후에는 통과했습니다. 여섯 대상의 제외 목록을 비교했습니다. 새로 제외된 변이는 이 변이 하나뿐입니다.
   4. 새 무작위 시드 실행: 여섯 대상 모두 살아남은 변이가 0입니다(pairing-status 시드 1518779916711898).
-  5. 최신 dev(`9d9754b`)를 머지한 트리에서 `./android/build.sh test`와 `bun run test:all`이 통과했습니다.
+  5. 최신 dev(`2adc893`)를 머지한 트리(`f907f60`)에서 `./android/build.sh app-test`(194건)와 `bun run test:all`(unit 783건, contract 79건)이 통과했습니다. `./android/build.sh test`(`:core:test` 83건)는 dev `9d9754b` 머지 트리에서 통과했습니다. 그 뒤 dev 변경은 core를 바꾸지 않았습니다.
 - **근거:** `.omo/evidence/mutation/android-pairing-status-20261013-102820-seed1436235360201962.txt`(수정 전), `android-pairing-status-20261013-103717-seed1436235360201962.txt`(수정 후), `android-pairing-status-20261013-103821-seed1518779916711898.txt`(새 시드), `.omo/evidence/bug55-7c82b02c/`(javap 출력, 실행 로그). `android/app/src/test/kotlin/dev/zigmini/app/WorkStatusLayoutGuardTest.kt`의 `CodeMutator.zeroTested`, `android/app/src/test/kotlin/dev/zigmini/app/CodeMutatorTest.kt`.
 - **담당:** 작업 7c82b02c. **예정:** 다음 릴리스(테스트 코드만, APK 설치 불필요). **상태:** 수정 완료·배포 대기.
 
@@ -226,7 +226,7 @@
 - **영향:** 긴 Android 빌드를 제한 시간이 있는 도구로 돌리면, 컨테이너가 잠금 없이 남고 다음 빌드와 겹칩니다. 버그 53의 Gradle 시작 실패가 다시 생길 수 있고, 남은 컨테이너는 메모리 3.5GB까지 씁니다. 이번 관찰에서는 두 컨테이너 모두 스스로 끝났습니다. 제품 동작에는 영향이 없습니다.
 - **수정 방향(제안, 결정하지 않음):** 1. 컨테이너에 `--name`을 주고 잠금에 기록합니다. 오래된 잠금을 지우기 전에 그 컨테이너가 끝났는지 확인합니다. 2. 또는 `build.sh`가 EXIT·INT·TERM에서 `docker stop`으로 자기 컨테이너를 멈춥니다(SIGKILL은 막지 못하므로 1과 함께 씁니다).
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** `.omo/evidence/ref-swipe-only-97fd18a5/baseline-app-test.log`, `after-app-test.log`(끝에 결과 없이 멈춤), 같은 시각의 `docker ps`·`docker inspect` 마운트 경로, `/tmp/zigmini-android-gradle.lock/pid` 값. `android/build.sh:29-60`(`acquire_lock`, `run`).
+- **근거:** `.omo/evidence/ref-swipe-only-97fd18a5/baseline-app-test.log`, `after-app-test.log`(끝에 결과 없이 멈춤), 같은 시각의 `docker ps`·`docker inspect` 마운트 경로, `/tmp/zigmini-android-gradle.lock/pid` 값. `android/build.sh:29-60`(`acquire_lock`, `run`). 작업 7c82b02c 관찰(2026-10-13 10:30 KST): 그 작업의 `./android/build.sh app-test`가 `오래된 Android 빌드 잠금을 지웠습니다(주인 PID 88433 없음)`를 출력했습니다. 그 뒤 Gradle 시작 단계에서 `Timeout waiting to lock journal cache (/gradle-home/caches/journal-1)`로 실패했습니다. 같은 시각 컨테이너 `53e23a509788`(작업 97fd18a5의 worktree `ref-swipe-only-97fd18a5`, `--tests dev.zigmini.app.*Reference*`, 시작 01:31:02Z)이 잠금 없이 실행 중이었습니다. 맥에는 그 `build.sh`와 `docker run` 클라이언트가 없었습니다. 그 컨테이너가 01:34:16Z에 끝난 뒤 다시 실행한 빌드는 통과했습니다.
 
 ## 개선 예정
 
