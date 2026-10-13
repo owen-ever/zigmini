@@ -284,7 +284,7 @@ test("an aborted reply is not a model error: a following run recovers with no al
 	expect(t.verdict(u)).toMatchObject({ state: "broken", reason: "status_request_unanswered" });
 });
 
-test("after a cancel the stopped runtime shows cancelled, never a status request", () => {
+test("after a cancel the stopped runtime is stored as cancelled (bug 72), never a status request", () => {
 	const t = setup();
 	const id = t.start();
 	t.report(id, "progress");
@@ -299,7 +299,7 @@ test("after a cancel the stopped runtime shows cancelled, never a status request
 	t.watcher.evaluate();
 	expect(t.calls.requests).toHaveLength(0);
 	expect(t.calls.alerts).toBe(0);
-	expect(t.store.getWork(id)?.status).not.toBe("cancelled");
+	expect(t.store.getWork(id)).toMatchObject({ status: "cancelled", statusReason: "cancel_stopped" });
 });
 
 test("questions, unconfirmed commands and a disconnected OMO suppress requests; an unconfirmed command ends broken", () => {

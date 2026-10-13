@@ -1065,6 +1065,31 @@ export class Store {
 		}).immediate();
 	}
 
+	/**
+	 * Bug 72: the work watcher judged that the work's latest accepted cancel stopped its run (`cancel_stopped`). Store that
+	 * judgment as `cancelled`, so workSummary, zgw_work_list, main session rotation and the status board agree. Nothing
+	 * changes unless that cancel is still the latest command and the work is unfinished. The change is an observation: it
+	 * does not wake main, and a later report on the cancel command can still set the final state.
+	 */
+	closeStoppedCancel(workId: string, commandSeq: number): WorkItem | null {
+		return this.db.transaction(() => {
+			const work = this.getWork(workId);
+			if (!work || terminalWork(work.status)) return null;
+			const command = this.listWorkCommands(workId).at(-1);
+			if (command?.seq !== commandSeq || command.kind !== "cancel" || command.delivery !== "accepted") return null;
+			const observation = this.recordWorkUpdate(workId, {
+				sourceKey: `cancel-stopped:${command.id}`,
+				kind: "observation",
+				commandSeq,
+				summary: "cancel_stopped",
+				details: { status: "cancelled", previousStatus: work.status, previousReason: work.statusReason },
+			});
+			this.db.query("UPDATE work_items SET status = 'cancelled', status_reason = 'cancel_stopped', updated_at = ? WHERE id = ?")
+				.run(observation.receivedAt, workId);
+			return this.getWork(workId);
+		}).immediate();
+	}
+
 	/** Unresolved decisions (questions, permissions) of one work. */
 	unresolvedWorkDecisions(workId: string): number {
 		return this.db.query<{ n: number }, [string]>(`SELECT COUNT(*) AS n FROM decisions WHERE work_id = ? AND ${unresolvedDecisions}`).get(workId)?.n ?? 0;
