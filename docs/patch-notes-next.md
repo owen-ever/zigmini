@@ -932,7 +932,16 @@
   4. 웹 클립보드 API(`navigator.clipboard`)는 보안 연결(HTTPS 또는 localhost)에서만 동작합니다. 일반 HTTP 주소로 열었을 때의 대체 방법(추정: 접속 경로에 따라 필요).
   5. 이름 풍선 안에 전체 ID 글자를 보일지, 버튼만 둘지.
 - **테스트 계획(나중 구현용 초안):** 웹 단위 테스트로 카드 우클릭 때 기본 메뉴를 막고 전체 ID를 복사하는지 확인합니다. Android Robolectric 테스트로 이름 풍선의 "ID 복사" 버튼, 클립보드 값, TalkBack 동작을 확인합니다. 새 테스트의 20% 이상을 뮤테이션 감시 테스트로 지정합니다([개선 44](#44-새-테스트의-20-이상을-뮤테이션-감시-테스트로-지정하고-실행마다-무작위-코드-변이로-검증)).
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **구현(작업 3737b255, 2026-10-13, 브랜치 `feat/work-id-copy-3737b255`):** 미정 항목은 main의 선택대로 정했습니다.
+  1. **웹 반응 범위.** 작업 카드(`g.ws-node`, `data-key`가 `work:<ID>`)만 우클릭에 반응합니다. 지그 허브, 사용자 카드, 빈 칸과 파티클 허브는 브라우저 기본 메뉴를 그대로 엽니다. 카드에서는 기본 메뉴를 막고 전체 ID를 복사합니다. 처리는 `web/workid.js`의 `setupWorkIdCopy`가 `#work-status-graph`에서 한 번 받습니다(`web/app.js`).
+  2. **키보드.** 포커스된 카드에서 ContextMenu 키나 Shift+F10이 만드는 `contextmenu` 이벤트도 같은 복사를 합니다.
+  3. **웹 안내.** 기존 복사 안내 자리(화면 아래 가운데, `.copy-toast`)에 "ID 복사함"을 1.5초 보입니다.
+  4. **클립보드.** `navigator.clipboard.writeText`를 먼저 씁니다. 없거나 실패하면(일반 HTTP 주소) 숨긴 textarea와 `document.execCommand("copy")`로 복사합니다. 둘 다 실패하면 "복사 실패: <ID>"를 8초 보입니다. 이 안내는 마우스로 ID를 선택할 수 있습니다.
+  5. **Android.** 누르기(칸 비우기)와 길게 누르기(이름 보기)는 그대로입니다. 이름 풍선의 이름 옆에 "ID 복사" 버튼을 더했습니다. 풍선에는 전체 ID 글자를 보이지 않습니다. 버튼은 `LocalClipboard`와 `ClipEntry`로 복사하고 Toast "ID 복사함"을 보입니다(채팅 자동 복사와 같은 Toast 방식). 풍선은 열린 채로 둡니다. TalkBack은 버튼(Role.Button)과 동작 이름 "작업 ID 복사"를 읽습니다(`ui/WorkStatus.kt` `CopyIdButton`). 버튼 높이는 제목 한 줄 높이(약 20dp)입니다. 48dp로 하면 좁은 화면(320x640)에서 풍선이 아래 카드를 덮어 그 카드의 길게 누르기를 막았습니다(기존 `WorkStatusScreenTest.watcherNotesStayInsideTheNarrowScreen` 실패로 확인).
+  6. **게이트웨이 API.** 바꾸지 않았습니다. 작업 상태 항목의 `id`(`src/work-status.ts:184`)를 그대로 씁니다. 이전 앱은 바뀌지 않습니다.
+  7. **한계.** 웹을 터치 폰 화면으로 열면 우클릭이 없어 복사 방법이 없습니다(이번 범위에서 새 제스처를 만들지 않음). 실제 키보드의 ContextMenu 키·Shift+F10 입력은 macOS headless Chrome에서 이벤트를 만들지 않아, 시각 QA에서는 포커스된 카드에 `contextmenu` 이벤트를 보내 확인했습니다.
+  8. **검증.** 웹 단위 테스트 `test/unit/work-id-copy-web.test.ts`(10개, 그중 감시 테스트 7개는 `work-id-copy-web.guards.ts`), 뮤테이션 `test/mutation/work-id-copy-web.test.ts`(`web/workid.js` 후보 23개). Android Robolectric `WorkStatusScreenTest`에 2개를 더했습니다. 시각 QA 스크린샷은 `.omo/evidence/improvement-76/`에 있습니다. dev 머지 전 결과(최신 `origin/dev` c10d405를 머지한 트리 2778253): `bun run test:all` 통과(단위 886, 연동 97, 타입 검사; `ZGW_OMO_BIN`은 `./check-omo.sh 5.1.30`으로 만든 격리 후보 5.1.30-zgw). `bun run test:mutation` 20개 파일 통과(개선 76 시드 621418996, 12/12). `./android/build.sh test` 통과(core 83, app 204, 건너뜀 1; 그 뒤 머지로 바뀐 Android 파일 없음). 기능 커밋 6170d18.
+- **담당:** 작업 3737b255. **예정 버전:** 다음 운영 배포(미배정). **상태:** 구현 완료·배포 대기(`./deploy.sh`와 APK 설치 필요).
 - **근거:** 2026-10-13 사용자 요청과 결정(작업 9cd1eab3 command 1). `origin/dev` a01b415의 `src/work-status.ts:184`, `web/index.html:30`, `:33`, `web/app.js:138-256`, `:1558-1563`, `web/workstatus.js:464-534`, `android/app/src/main/kotlin/dev/zigmini/app/ui/WorkStatus.kt:384-390`, `:558-565`, `:602-623`, `ui/Screens.kt:1781-1792`.
 
 ### 77. 게이트웨이 무중단 버전 업그레이드 (실행 세대 2개와 세션 이관)
