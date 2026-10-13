@@ -1,0 +1,2 @@
+ports gateway=43290 stt=36956 mlx=50939 tts=58777
+gateway listener pid 33000

@@ -581,14 +581,15 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
         },
         inbox = { InboxButton(state.inbox.badge, inboxButton) { actions.setInboxOpen(true) } },
         model = models?.let { info -> @Composable { ModelPicker(info, state.switchingModel, actions.setModel) } },
-        voice = { VoiceToggle(state.ttsEnabled) { actions.setTts(!state.ttsEnabled) } },
+        voice = if (state.voiceAvailable) { { VoiceToggle(state.ttsEnabled) { actions.setTts(!state.ttsEnabled) } } } else null,
     )
     Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
 }
 
 /**
  * Always one row: the status on the left, 확인함, the model and the voice toggle on the right. 확인함 and the voice toggle are
- * icons, and the model name takes the width that is left, shortened with an ellipsis on the narrowest phones.
+ * icons, and the model name takes the width that is left, shortened with an ellipsis on the narrowest phones. The voice
+ * toggle is left out (null) while the gateway's voice setting is off.
  */
 @Composable
 private fun HeaderLayout(
@@ -596,13 +597,13 @@ private fun HeaderLayout(
     lead: @Composable () -> Unit,
     inbox: @Composable () -> Unit,
     model: (@Composable () -> Unit)?,
-    voice: @Composable () -> Unit,
+    voice: (@Composable () -> Unit)?,
 ) {
     Layout(
         content = {
             Box { lead() }
             Box { inbox() }
-            Box { voice() }
+            Box { voice?.invoke() }
             if (model != null) Box { model() }
         },
         modifier = modifier,
@@ -611,9 +612,9 @@ private fun HeaderLayout(
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val leadP = measurables[0].measure(loose)
         val inboxP = measurables[1].measure(loose)
-        val voiceP = measurables[2].measure(loose)
+        val voiceP = measurables[2].measure(loose).takeIf { voice != null }
         val width = constraints.maxWidth
-        val left = width - leadP.width - inboxP.width - voiceP.width - 3 * gap
+        val left = width - leadP.width - inboxP.width - (voiceP?.let { it.width + gap } ?: 0) - 2 * gap
         val modelP = measurables.getOrNull(3)?.measure(loose.copy(maxWidth = left.coerceAtLeast(0)))
         val right = listOfNotNull(inboxP, modelP, voiceP)
         val height = maxOf(leadP.height, right.maxOf { it.height })
@@ -1928,13 +1929,15 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val canAttach = !state.sendingImages && !state.preparingImages && state.attachments.size < MAX_ATTACHMENTS
             PillButton(if (state.preparingImages) "…" else "📎", Zig.neutral, enabled = canAttach, modifier = Modifier.testTag("attach")) { actions.pickImages() }
-            Box(
+            // Push-to-talk is left out while the gateway's voice setting is off; the spacer keeps 중단 on the right.
+            if (state.voiceAvailable) Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(pttColor).clickable(enabled = !state.voiceBusy) {
                     if (state.recording) actions.pttStop() else actions.pttStart()
                 }.padding(vertical = 10.dp).testTag("ptt"),
                 contentAlignment = Alignment.Center,
             ) { Text(pttLabel, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
-            if (state.recording) PillButton("취소", Zig.neutral, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
+            else Spacer(Modifier.weight(1f))
+            if (state.recording && state.voiceAvailable) PillButton("취소", Zig.neutral, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
             if (state.chat.running) PillButton("중단", Zig.danger, modifier = Modifier.testTag("interrupt")) { actions.interrupt() }
         }
     }

@@ -82,6 +82,8 @@ data class UiState(
     val connection: GatewaySocket.State = GatewaySocket.State.CLOSED,
     val chat: ChatState = ChatState(),
     val ttsEnabled: Boolean = false,
+    /** The gateway's voice setting (`/api/settings/voice`, `voice.updated`); false hides the voice controls. Unknown is true. */
+    val voiceAvailable: Boolean = true,
     val speaking: Boolean = false,
     val memoOpen: Boolean = false,
     val memoText: String = "",
@@ -157,6 +159,13 @@ internal data class AppModelTestHooks(
     val upload: suspend (Attachment) -> String = { it.filename },
     /** Replaces the content-resolver decode of a picked memo photo (production reads it off the main thread). */
     val prepare: ((Uri) -> Attachment)? = null,
+    /** `GET /api/settings/voice` as [GatewayApi.voiceEnabled] answers it: null when unknown. */
+    val voiceSetting: suspend () -> Boolean? = { null },
+    /** Replace the push-to-talk recorder: [startRecorder] begins, [stopRecorder] returns the recording. */
+    val startRecorder: (() -> Unit)? = null,
+    val stopRecorder: (() -> ByteArray?)? = null,
+    /** `POST /api/voice` with a finished recording. */
+    val voice: suspend (ByteArray) -> Unit = { error("voice is not configured") },
 )
 
 class AppModel internal constructor(app: Application, private val testHooks: AppModelTestHooks?) : AndroidViewModel(app) {
@@ -387,6 +396,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                 // memo.updated frames missed while offline: the open panel shows the gateway's memo again.
                 if (_ui.value.memoOpen) loadMemo()
                 loadNickname()
+                loadVoiceSetting()
             }
             GatewaySocket.State.UNAUTHORIZED -> {
                 stopChat()
@@ -408,6 +418,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             "profile.updated" -> e.str("nickname")?.takeIf { it.isNotBlank() }?.let { name ->
                 profileEvents++
                 _ui.update { it.copy(nickname = name) }
+            }
+            "voice.updated" -> voiceUpdateOf(e.data)?.let { enabled ->
+                voiceEvents++
+                applyVoiceAvailable(voiceAvailableOf(enabled))
             }
             "model.changed" -> runCatching { GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), e.data) }
                 .onSuccess { info -> _ui.update { it.copy(models = info) } }
@@ -470,7 +484,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                     commandsLoad?.cancel()
                     _ui.update { it.copy(commands = null, commandsLoading = false, commandsError = null) }
                 }
-                if (e.type == "turn.completed" && e.conv == before.conv && _ui.value.ttsEnabled) {
+                if (e.type == "turn.completed" && e.conv == before.conv && speaksReplies(_ui.value.ttsEnabled, _ui.value.voiceAvailable)) {
                     speakTurn(e, after.lastAnswer)
                 }
             }
@@ -546,7 +560,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     /** Resolves report audio from the requested history page itself, even when its event is older than [newest]. */
     private fun resolveReportSpeech(events: List<Envelope>) {
         if (pendingReportSpeech.isEmpty()) return
-        if (!_ui.value.ttsEnabled) {
+        if (!speaksReplies(_ui.value.ttsEnabled, _ui.value.voiceAvailable)) {
             pendingReportSpeech.clear()
             return
         }
@@ -897,6 +911,38 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         }
     }
 
+    /** Counts `voice.updated` frames so a slower `GET /api/settings/voice` never overwrites a newer setting. */
+    private var voiceEvents = 0
+
+    private fun loadVoiceSetting() = viewModelScope.launch {
+        val before = voiceEvents
+        val enabled = try {
+            if (testHooks != null) testHooks.voiceSetting() else withContext(Dispatchers.IO) { api.voiceEnabled() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the voice setting", e)
+            null
+        }
+        if (appliesVoiceRead(before, voiceEvents)) applyVoiceAvailable(voiceAvailableOf(enabled))
+    }
+
+    /**
+     * Off stops a reply being played and discards a recording without sending it; the user's voice-reply choice
+     * ([UiState.ttsEnabled], [KEY_TTS]) is kept, so turning voice on again restores it.
+     */
+    private fun applyVoiceAvailable(available: Boolean) {
+        if (!available) {
+            player.stop()
+            pendingReportSpeech.clear()
+            if (_ui.value.recording) stopRecorder()
+        }
+        _ui.update {
+            if (available) it.copy(voiceAvailable = true)
+            else it.copy(voiceAvailable = false, speaking = false, recording = false)
+        }
+    }
+
     fun dismissWorkSlot(id: String) {
         val slot = _ui.value.workStatus?.slots?.filterNotNull()?.firstOrNull { it.id == id } ?: return
         if (slot.state !in setOf(dev.zigmini.core.WorkItemState.Completed, dev.zigmini.core.WorkItemState.Failed, dev.zigmini.core.WorkItemState.Cancelled, dev.zigmini.core.WorkItemState.Broken)) return
@@ -1048,7 +1094,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     private fun speakSummary(answer: String) {
         var stage = "음성 답변 요약"
         io({ stage }) {
-            if (!_ui.value.ttsEnabled) return@io
+            if (!speaksReplies(_ui.value.ttsEnabled, _ui.value.voiceAvailable)) return@io
             testHooks?.let {
                 it.speak(answer)
                 return@io
@@ -1060,7 +1106,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                     stage = "음성 답변 합성"
                     api.tts(summary.ifBlank { answer.take(200) })
                 }
-                if (_ui.value.ttsEnabled) player.play(wav)
+                if (speaksReplies(_ui.value.ttsEnabled, _ui.value.voiceAvailable)) player.play(wav)
             } finally {
                 _ui.update { it.copy(speaking = false) }
             }
@@ -1068,19 +1114,23 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     }
 
     fun startRecording() {
-        runCatching { recorder.start() }
+        if (!_ui.value.voiceAvailable) return
+        runCatching { testHooks?.startRecorder?.invoke() ?: recorder.start() }
             .onSuccess { _ui.update { it.copy(recording = true) } }
             .onFailure { e -> _ui.update { it.copy(notice = "녹음을 시작하지 못했습니다: ${e.message}") } }
     }
 
+    private fun stopRecorder(): ByteArray? = testHooks?.stopRecorder.let { if (it != null) it() else recorder.stop() }
+
     fun stopRecording() {
-        val audio = recorder.stop()
+        val audio = stopRecorder()
         _ui.update { it.copy(recording = false) }
-        if (audio == null) return
+        if (audio == null || !_ui.value.voiceAvailable) return
         io {
             _ui.update { it.copy(voiceBusy = true) }
             try {
-                withContext(Dispatchers.IO) { api.voice(_ui.value.chat.conv, audio, "voice.m4a", "audio/mp4") }
+                if (testHooks != null) testHooks.voice(audio)
+                else withContext(Dispatchers.IO) { api.voice(_ui.value.chat.conv, audio, "voice.m4a", "audio/mp4") }
             } finally {
                 _ui.update { it.copy(voiceBusy = false) }
             }
@@ -1088,7 +1138,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     }
 
     fun cancelRecording() {
-        recorder.stop()
+        stopRecorder()
         _ui.update { it.copy(recording = false) }
     }
 

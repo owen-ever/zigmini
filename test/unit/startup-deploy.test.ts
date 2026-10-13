@@ -16,6 +16,8 @@ function startup(deployExit: number) {
 		mkdirSync(join(root, "host", "omo-bridge"), { recursive: true });
 		writeFileSync(join(root, "host", "omo-bridge", "source-hash.sh"),
 			readFileSync(new URL("../../host/omo-bridge/source-hash.sh", import.meta.url)));
+		mkdirSync(join(root, "host", "voice"), { recursive: true });
+		writeFileSync(join(root, "host", "voice", "lib.sh"), readFileSync(new URL("../../host/voice/lib.sh", import.meta.url)));
 		const scripts = {
 			[ join(bin, "lsof") ]: "#!/bin/sh\nexit 0\n",
 			[ join(bin, "docker") ]: '#!/bin/sh\nprintf "docker:%s\\n" "$*" >> "$STARTUP_TRACE"\n[ "$1" = info ]\n',

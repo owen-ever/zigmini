@@ -8,6 +8,8 @@ const OFF = new Set(["off", "꺼", "꺼줘", "끄기", "꺼라", "꺼주세요",
 const STATUS = new Set(["/옵션", "/options", "옵션", "옵션상태"]);
 const READ_FULL = new Set(["/read", "전체읽어줘", "전체읽어", "전체다읽어줘", "전부읽어줘", "다읽어줘", "전체읽어주세요", "전체듣기"]);
 const CLOSE_EARS = new Set(["귀닫아", "귀닫아줘", "귀좀닫아", "귀좀닫아줘", "귀닫아라"]);
+// Improvement 71: the gateway voice setting (the slash menu offers /voice on and /voice off).
+const VOICE_NAMES = ["/voice", "voice"];
 
 export function parseOptionCommand(text) {
 	const s = text.toLowerCase().replace(/[\s.!?~,]/g, "");
@@ -23,6 +25,12 @@ export function parseOptionCommand(text) {
 		const rest = s.slice(name.length).replace(/^모드/, "").replace(/^[을를]/, "");
 		if (ON.has(rest)) return { kind: "set", option, value: true };
 		if (OFF.has(rest)) return { kind: "set", option, value: false };
+	}
+	const voiceName = VOICE_NAMES.find((n) => s.startsWith(n));
+	if (voiceName) {
+		const rest = s.slice(voiceName.length);
+		if (ON.has(rest)) return { kind: "voice", value: true };
+		if (OFF.has(rest)) return { kind: "voice", value: false };
 	}
 	return null;
 }

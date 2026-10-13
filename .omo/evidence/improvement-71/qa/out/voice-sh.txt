@@ -1,0 +1,36 @@
+== voice.sh on (start fakes)
+음성 설정: on
+STT 서버 (mlx-whisper, 포트 36956)
+  STT 서버 준비됨
+TTS 서버 (mlx-serve, 포트 50939)
+  TTS 서버 준비됨
+  지그 음성 서버 (mlx-audio CustomVoice, 목소리 sohee, 포트 58777)
+  지그 음성 서버 준비됨
+음성 설정      on (/tmp/zgw-qa71-MSdQ/zgw/gateway-data/voice-setting)
+STT 서버       실행 중 (포트 36956)
+TTS 서버       실행 중 (mlx-serve, 포트 50939)
+지그 음성 서버 실행 중 (포트 58777)
+감시           com.zigmini.voice-watch 설치 안 됨, 로드 확인 안 함
+== voice.sh off
+음성 설정: off
+음성 서버를 끕니다 (mlx-serve 는 Hermes 와 같이 쓰지만 함께 끕니다)
+  STT 서버: 꺼짐
+  TTS 서버(mlx-serve): 꺼짐
+  지그 음성 서버: 꺼짐
+음성 설정      off (/tmp/zgw-qa71-MSdQ/zgw/gateway-data/voice-setting)
+STT 서버       멈춤 (포트 36956)
+TTS 서버       멈춤 (mlx-serve, 포트 50939)
+지그 음성 서버 멈춤 (포트 58777)
+감시           com.zigmini.voice-watch 설치 안 됨, 로드 확인 안 함
+== web PUT on (watcher applies)
+음성 설정      on (/tmp/zgw-qa71-MSdQ/zgw/gateway-data/voice-setting)
+STT 서버       실행 중 (포트 36956)
+TTS 서버       실행 중 (mlx-serve, 포트 50939)
+지그 음성 서버 실행 중 (포트 58777)
+감시           com.zigmini.voice-watch 설치 안 됨, 로드 확인 안 함
+== web PUT off (watcher stops servers)
+음성 설정      off (/tmp/zgw-qa71-MSdQ/zgw/gateway-data/voice-setting)
+STT 서버       멈춤 (포트 36956)
+TTS 서버       멈춤 (mlx-serve, 포트 50939)
+지그 음성 서버 멈춤 (포트 58777)
+감시           com.zigmini.voice-watch 설치 안 됨, 로드 확인 안 함
