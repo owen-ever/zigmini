@@ -171,9 +171,9 @@ function log(line: string): void {
 	appendFileSync(LOG, `${stamped}\n`);
 }
 
-function run(cmd: string[], env: Record<string, string | undefined> = {}, cwd = ROOT): { code: number; out: string } {
+function run(cmd: string[], env: Record<string, string | undefined> = {}, cwd = ROOT): { code: number; out: string; signal: string | null } {
 	const p = Bun.spawnSync(cmd, { cwd, env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
-	return { code: p.exitCode ?? 1, out: p.stdout.toString() + p.stderr.toString() };
+	return { code: p.exitCode ?? 1, out: p.stdout.toString() + p.stderr.toString(), signal: p.signalCode ?? null };
 }
 
 function binOf(version: string): string {
@@ -267,7 +267,7 @@ function install(version: string): { omo: string; senpi: string } {
 
 export function suite(name: string, files: string[], env: Record<string, string>, cwd = ROOT): SuiteResult {
 	const r = run(["bun", "test", ...files], env, cwd);
-	return suiteResult(name, r.code, r.out);
+	return suiteResult(name, r.code, r.signal ? `${r.out}\n(bun test가 신호 ${r.signal}로 끝났습니다)\n` : r.out);
 }
 
 async function notifyPhone(title: string, note: string): Promise<void> {

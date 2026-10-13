@@ -34,6 +34,18 @@ test("a real failing bun test run keeps the failing test name and assertion mess
 	);
 }, 30_000);
 
+test("a bun test run killed by a signal keeps its output and names the signal", () => {
+	withTestFile(
+		`import { test } from "bun:test";\ntest("dies", () => { console.error("before the kill"); process.kill(process.pid, "SIGKILL"); });\n`,
+		(file) => {
+			const result = suite("연동 테스트", [file], {});
+			expect([result.pass, result.fail]).toEqual([0, 1]);
+			expect(result.output).toContain("before the kill");
+			expect(result.output).toContain("(bun test가 신호 SIGKILL로 끝났습니다)");
+		},
+	);
+}, 30_000);
+
 test("a real passing bun test run keeps no output", () => {
 	withTestFile(`import { expect, test } from "bun:test";\ntest("ok", () => expect(1).toBe(1));\n`, (file) => {
 		const result = suite("단위 테스트", [file], {});
