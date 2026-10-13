@@ -31,6 +31,7 @@
 | 73 | [운영 OMO보다 새 OMO가 공유 thread gateway 스키마를 올리면 운영 OMO가 세션을 등록하지 못함](#73-운영-omo보다-새-omo가-공유-thread-gateway-스키마를-올리면-운영-omo가-세션을-등록하지-못함) | 미착수 | 미정 | 미배정 |
 | 74 | [같은 압축 기록이 100ms 안에 세션 파일에 2~3번 쓰임](#74-같은-압축-기록이-100ms-안에-세션-파일에-23번-쓰임) | 미착수 | 미정 | 미배정 |
 | 75 | [작업이 이전 명령 번호로 보낸 취소·완료 보고는 작업을 끝내지 않는데, 게이트웨이는 이를 알리지 않음](#75-작업이-이전-명령-번호로-보낸-취소완료-보고는-작업을-끝내지-않는데-게이트웨이는-이를-알리지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 af418082 |
+| 78 | [음성 호스트 뮤테이션 감시 테스트가 임시 파일 정리 변이를 잡지 못함](#78-음성-호스트-뮤테이션-감시-테스트가-임시-파일-정리-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -463,7 +464,7 @@
   1. 이전 명령 번호의 종료 보고는 결과에 "작업을 끝내지 않음, 최신 명령은 N"을 돌려줍니다. 또는 오류로 거절해서 작업이 최신 번호로 다시 보고하게 합니다.
   2. 보고 규칙을 "받은 명령 중 번호가 가장 큰 것"으로 바꿉니다.
   3. 취소 명령에 대한 `cancelled` 보고는 그 뒤에 새 지시가 없으면 최신으로 봅니다(예: 더 새 명령도 취소일 때).
-- **수정(main 선택: 제안 1과 2, 작업 af418082, 커밋 `8923d97`):**
+- **수정(main 선택: 제안 1과 2, 작업 af418082, 커밋 `8923d97`, dev 머지 `c353989`):**
   1. 제안 1: 이전 명령 번호의 종료 보고(`completed`·`failed`·`cancelled`)는 지금처럼 저장만 되고 작업을 끝내지 않습니다. 이제 `zgw_work_report` 결과에 `work_not_closed: { reason: "stale_command_seq", report_command_seq, latest_command_seq }`와 짧은 영어 안내 `notice`("... the work was NOT closed. Report again with command_seq N ...")가 붙습니다. `latest_command_seq`는 그 작업 명령 중 가장 큰 번호입니다. 판정은 저장소의 `current` 규칙(`src/store.ts:1260`, dev 머지 트리 기준)과 같습니다. 더 새 명령이 감시자 상태 요청뿐이면 이전 번호도 최신으로 봅니다. 함수는 `src/work.ts:70-79` `staleTerminalReport`, 결과 연결은 `src/work.ts:245-246`입니다. 어떤 보고가 작업을 끝내는지는 바꾸지 않았습니다. 최신 번호 보고에는 두 필드가 없습니다.
   2. 제안 2: 명령 봉투의 보고 규칙을 "Report completed or failed with the highest command_seq of the ZGW_WORK_COMMAND envelopes you received."로 바꿨습니다(`src/work.ts:80`).
   3. 제안 3(취소 명령 뒤 `cancelled` 보고를 최신으로 보기)은 구현하지 않았습니다. 작업을 끝내는 규칙을 바꾸는 일이라 이번 범위(알림)에서 자연스럽게 나오지 않습니다.
@@ -471,6 +472,16 @@
   5. 테스트: `test/unit/stale-report.test.ts`(감시 테스트 5개, `test/unit/stale-report.guards.ts`), `test/unit/work.test.ts:717`(HTTP 보고: 이전 번호는 안내와 함께 열린 상태, 최신 번호는 안내 없이 닫힘), `:742`(봉투 규칙 문장). 뮤테이션: `test/mutation/stale-report.test.ts`.
 - **담당:** 작업 af418082. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** 작업 8caf68c4 세션 파일 `zgw-work-33aea238...jsonl`(2026-10-13T07:38:43~07:39:13Z 항목, 보고 호출 `toolu_01JVUCAPVzotM5arCBeu5o6K`), main의 07:39:28Z `zgw_work_list` 결과(main 전달), `src/store.ts:1054,1235,1258`, `src/work.ts:66,602,644`.
+
+### 78. 음성 호스트 뮤테이션 감시 테스트가 임시 파일 정리 변이를 잡지 못함
+
+- **발견:** 2026-10-13 작업 af418082(버그 75)의 dev 머지 전 `bun run test:mutation` 실행. 버그 75 변경과는 관계없습니다. 버그 75는 `host/voice/`를 바꾸지 않았습니다.
+- **증상(확인됨):** 시드 1234579131로 `test/mutation/voice-host.test.ts`(개선 71)를 돌리면 변이 12개 중 1개가 살아남고 테스트가 실패합니다. 같은 시드로 다시 돌려도 같은 결과(11/12)입니다. 살아남은 변이: `host/voice/lib.sh:47` `[ -n "$tmp" ] && rm -f "$tmp"` → `[ -z "$tmp" ] && rm -f "$tmp"`(`voice_atomic_write`의 실패 경로 정리). 다른 시드는 이 변이를 뽑지 않으면 통과합니다.
+- **원인(추정):** 감시 테스트(`test/unit/voice-host.guards.ts`)에 임시 파일을 만든 뒤 쓰기나 `mv`가 실패하는 경우가 없습니다. 그래서 실패 뒤 임시 파일을 지우지 않는 변이가 살아남습니다. 동등 변이가 아닙니다. 변이된 코드는 실패 때 `.voice-setting.XXXXXX` 임시 파일을 남깁니다.
+- **영향:** 운영 동작에는 영향이 없습니다(현재 코드는 올바름). 이 시드가 나오면 dev 머지 전 `bun run test:mutation`이 실패합니다. 후보 35개 중 12개를 뽑으므로 대략 3번 중 1번 정도입니다(추정).
+- **제안(결정하지 않음):** 감시 테스트에 쓰기 실패 경우를 더합니다(예: 대상 경로가 폴더라서 `mv`가 실패하면 함수가 1을 돌려주고 임시 파일이 남지 않음을 확인).
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `.omo/evidence/bug75-af418082/test-mutation.log`(첫 실행), `voice-host-replay-seed1234579131.log`(재현), `.omo/evidence/mutation/2026-10-13T132036.115Z-voice-host-seed1234579131.json`, `host/voice/lib.sh:43-49`.
 
 ## 개선 예정
 
