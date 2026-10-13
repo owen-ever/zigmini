@@ -10,6 +10,9 @@ import { join } from "node:path";
  * Bug 65: build.sh runs docker as a child, so a fake docker blocked on its FIFO outlived a SIGKILL sent to bash alone.
  * Each build.sh therefore runs in its own process group; cleanup signals the group and waits until no process holds the
  * run's output pipes. `onSandbox` receives the sandbox directory so a caller can look for leftover processes.
+ *
+ * Bug 67: a fake container counts as running from its "start" log line until its "end" line; the fake answers
+ * `docker ps --filter volume=zigmini-android-gradle` with those ids (FAKE_PS_FAIL makes `docker ps` fail).
  */
 export interface Guard {
 	readonly name: string;
@@ -20,6 +23,12 @@ export const REPO_SCRIPT = join(import.meta.dir, "../../android/build.sh");
 
 const FAKE_DOCKER = `#!/bin/sh
 [ "$1" = image ] && exit 0
+if [ "$1" = ps ]; then
+	[ -n "$FAKE_PS_FAIL" ] && exit 1
+	case "$*" in *"--filter volume=zigmini-android-gradle"*) ;; *) exit 0 ;; esac
+	[ -f "$FAKE_DIR/log" ] && awk '$1 == "start" { up[$2] = 1 } $1 == "end" { delete up[$2] } END { for (id in up) print id }' "$FAKE_DIR/log"
+	exit 0
+fi
 echo "STARTED $FAKE_ID"
 echo "start $FAKE_ID" >>"$FAKE_DIR/log"
 if [ -n "$FAKE_RELEASE" ]; then read _ <"$FAKE_RELEASE"; fi
@@ -180,6 +189,37 @@ export const GUARDS: readonly Guard[] = [
 			expectEqual(run.out.stderr.includes("Gradle 볼륨을 쓰고 있습니다"), true, "timeout message");
 			expectEqual(s.log(), [], "container must not run");
 			expectEqual(readFileSync(join(s.lock, "pid"), "utf8").trim(), String(process.pid), "live owner's lock");
+		}),
+	},
+	{
+		name: "a container left by a killed build keeps the volume; the next build waits for it (bug 67)",
+		run: (script, onSandbox) => guarded(script, onSandbox, async (s) => {
+			const releaseA = s.fifo("release-a");
+			const releaseB = s.fifo("release-b");
+			const a = s.start("A", { FAKE_RELEASE: releaseA });
+			await a.waitFor("stdout", "STARTED A");
+			// SIGKILL reaches build.sh only, as when a tool's time limit kills it; its container keeps running.
+			process.kill(a.proc.pid, "SIGKILL");
+			await a.proc.exited;
+			const b = s.start("B", { FAKE_RELEASE: releaseB });
+			await b.waitFor("stderr", "컨테이너(A)");
+			expectEqual(b.out.stdout.includes("STARTED"), false, "B started while A's container ran");
+			writeFileSync(releaseA, "go\n");
+			await b.waitFor("stdout", "STARTED B");
+			writeFileSync(releaseB, "go\n");
+			expectEqual(await s.finish(b), 0, "B exit code");
+			expectEqual(s.log(), ["start A", "end A", "start B", "end B"], "container order");
+			expectEqual(existsSync(s.lock), false, "lock left after B");
+		}),
+	},
+	{
+		name: "no container starts while docker cannot list the volume's containers (bug 67)",
+		run: (script, onSandbox) => guarded(script, onSandbox, async (s) => {
+			const run = s.start("P", { FAKE_PS_FAIL: "1", ZGW_ANDROID_LOCK_TIMEOUT: "0" });
+			expectEqual(await s.finish(run), 75, "exit code");
+			expectEqual(run.out.stderr.includes("확인 실패"), true, "docker ps failure message");
+			expectEqual(s.log(), [], "container must not run");
+			expectEqual(existsSync(s.lock), false, "lock left after the bounded wait");
 		}),
 	},
 ];

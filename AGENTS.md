@@ -5,7 +5,7 @@
   - `dev`(개발): 운영 전 개발의 최종 상태입니다. 단위 작업을 끝낸 브랜치를 `dev`에 머지하고, 검증(`bun run test:all` 등)은 `dev` 기준으로 합니다.
   - 그 밖의 브랜치(`feat/…`, `fix/…` 등, 개발-단위작업): 기능 추가·버그 수정 같은 특정 작업용입니다. `dev`에서 만들고 `dev`로 머지합니다. worktree에서 작업해도 되지만, 운영 프로세스(브리지·게이트웨이·STT·TTS)는 worktree 경로에서 띄우지 않습니다.
 - main 반영은 세 단계입니다. 자세한 절차는 `README.md`의 "main 반영 규칙 (PR과 CI)"입니다.
-  1. 단위 브랜치 → `dev`: CI를 기다리지 않습니다. 단위 브랜치에 최신 `dev`를 머지한 트리에서 `bun run test:all`(Android를 바꾼 경우 `./android/build.sh test`도)을 통과시킨 뒤 `dev`에 머지하고 `dev`를 push합니다. 단위 브랜치의 PR은 만들지 않아도 됩니다.
+  1. 단위 브랜치 → `dev`: CI를 기다리지 않습니다. 단위 브랜치에 최신 `dev`를 머지한 트리에서 `bun run test:all`(Android를 바꾼 경우 `./android/build.sh test`도. 이 명령은 CI `android` job과 같은 Gradle 작업 `:core:test :app:testDebugUnitTest :app:assembleDebug`를 실행합니다)을 통과시킨 뒤 `dev`에 머지하고 `dev`를 push합니다. 단위 브랜치의 PR은 만들지 않아도 됩니다.
   2. `dev` push의 CI는 알림용이며 머지를 막지 않습니다. 실패하면 머지한 쪽(작업 또는 main)이 바로 원인을 확인합니다.
   3. `dev` → `main`: `gh pr create --base main --head dev`로 PR을 만들고, CI job `unit`·`contract`·`android`가 모두 통과해야 머지합니다. 머지는 운영 배포 허가가 있을 때 GitHub에서 merge commit(`gh pr merge <번호> --merge`)으로 합니다. PR에는 `dev`의 미배포 변경이 모두 들어가므로 PR 설명에 그 목록을 씁니다. `dev`에 이번에 내보내지 않을 작업이 있을 때만 릴리스 브랜치 → `main` PR을 씁니다(`README.md` "운영 배포의 버전 번호").
   - 핫픽스 경로는 보류 중입니다(사용자가 방식을 검토 중). 정해질 때까지 `main`에 직접 push하지 않습니다.
