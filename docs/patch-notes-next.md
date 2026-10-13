@@ -15,7 +15,7 @@
 | 8 | 작업 감시자의 알려진 한계와 이전 앱 호환 | 앱 호환은 beta.9 폰 설치로 해소, 한계 2건 미착수 | 한계는 미정 | 한계는 미배정 |
 | 10 | OpenAI 원격 압축 뒤 Claude로 바꾸면 맥락을 잃음 | 미착수(우회 절차만 있음) | 미정 | 미배정 |
 | 11 | Opus main 압축 대책의 운영 검증 미완 | 일부 해결, 검증 대기 | 미정 | 미배정 |
-| 32 | 필수 질문 대기 중 OMO가 두 번 재시작되면 질문을 다시 만들지 않음 | 미착수(기존 OMO 동작) | 미정 | 미배정 |
+| 32 | [필수 질문 대기 중 OMO가 두 번 재시작되면 질문을 다시 만들지 않음](#32-필수-질문-대기-중-omo가-두-번-재시작되면-질문을-다시-만들지-않음) | 수정 완료·배포 대기 | 다음 운영 배포(번호 미정) | 작업 250f8b1a |
 | 49 | [Android 작업 상태: 공전하는 위성의 연결선이 지그 캐릭터를 가로지름](#49-android-작업-상태-공전하는-위성의-연결선이-지그-캐릭터를-가로지름) | 미착수 | 미정 | 미배정 |
 | 56 | [작업 세션 모델이 보안성 콘텐츠 거부를 받으면 작업이 멈추고, 모델을 바꿀 방법이 없음](#56-작업-세션-모델이-보안성-콘텐츠-거부를-받으면-작업이-멈추고-모델을-바꿀-방법이-없음) | 미착수 | 미정 | 미배정 |
 | 58 | [check-omo.sh의 연동 테스트가 같은 입력에서 간헐적으로 실패하고, 실패 출력을 남기지 않음](#58-check-omosh의-연동-테스트가-같은-입력에서-간헐적으로-실패하고-실패-출력을-남기지-않음) | 미착수 | 미정 | 미배정 |
@@ -25,6 +25,7 @@
 | 64 | [Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함](#64-android-왼쪽-밀기-참조가-미는-도중에-풀려-자주-실패함) | 수정 완료·배포 대기 | 미정(다음 beta) | 작업 1aaa2dd1 |
 | 65 | [build.sh 잠금 감시 테스트가 실패하면 가짜 docker 프로세스가 테스트 뒤에도 남음](#65-buildsh-잠금-감시-테스트가-실패하면-가짜-docker-프로세스가-테스트-뒤에도-남음) | 수정 완료·배포 대기 | 다음 beta(운영 배포 불필요) | 작업 4e5fad51 |
 | 67 | [build.sh가 강제 종료되면 Android 빌드 컨테이너가 호스트 잠금 밖에서 계속 돈다](#67-buildsh가-강제-종료되면-android-빌드-컨테이너가-호스트-잠금-밖에서-계속-돈다) | 미착수 | 미정 | 미배정 |
+| 69 | [OMO가 정상 종료(SIGTERM)로 재시작되면 대기 중인 필수 질문이 첫 재시작에서 사라짐](#69-omo가-정상-종료sigterm로-재시작되면-대기-중인-필수-질문이-첫-재시작에서-사라짐) | 수정 완료·배포 대기 | 다음 운영 배포(번호 미정) | 작업 250f8b1a |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -55,11 +56,23 @@
 
 ### 32. 필수 질문 대기 중 OMO가 두 번 재시작되면 질문을 다시 만들지 않음
 
-- **증상:** `waitForAnswer=true` 필수 질문은 beta.10부터 기한 없이 기다립니다. 대기 중 OMO 프로세스가 한 번 재시작되면 질문을 다시 만듭니다. 두 번째 재시작 뒤에는 질문을 다시 만들지 않습니다.
-- **원인:** 확인됨(독립 검토). OMO `resume.js:70`, `:110`이 `ask-user:resumed` 기록이 있는 호출을 제외합니다. beta.10 변경이 만든 문제가 아니라 기존 OMO 동작입니다.
-- **영향 범위:** 필수 질문 대기 중 OMO가 두 번 이상 재시작된 작업. 작업은 답을 받을 질문 없이 남을 수 있습니다.
-- **근거:** 개선 31 작업 e2e76554의 알려진 한계 5, CHANGELOG `0.7.0-beta.10` "Known limitations".
-- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+- **증상:** `waitForAnswer=true` 필수 질문은 beta.10부터 기한 없이 기다립니다. 대기 중 OMO 프로세스가 비정상 종료(crash)로 한 번 재시작되면 질문을 다시 만듭니다. 두 번째 재시작 뒤에는 질문을 다시 만들지 않습니다. 정상 종료(SIGTERM) 재시작은 [69번](#69-omo가-정상-종료sigterm로-재시작되면-대기-중인-필수-질문이-첫-재시작에서-사라짐)입니다.
+- **원인(확인됨, 독립 검토와 작업 250f8b1a 재현):** OMO `ask-user/resume.js`는 시작할 때 답이 없는 질문 호출을 다시 묻고 `ask-user:resumed` 기록을 남깁니다. 다음 시작 때 `resume.js:70`이 이 기록이 있는 호출을 건너뜁니다. 이 기록이 질문을 끝내는 이유는 `tool.js`의 `publish`가 `waitForAnswer: false` 질문의 결과만 `ask-user:settlement`로 남기기 때문입니다. 재개된 필수 질문이 취소되면 다른 기록이 남지 않습니다. beta.10 변경이 만든 문제가 아니라 기존 OMO 동작입니다.
+- **재현(red, 작업 250f8b1a):** `test/contract/required-question-restart.contract.test.ts` 첫 테스트. 운영 OMO `5.1.30-zgw`에서 OMO RPC 호스트를 SIGKILL로 재시작하면 1회차 `pendingQuestions=[call_q]`, 2회차 `[]`입니다.
+- **수정(선택지 a, OMO 패치 `omo-5.1.30-required-question-resume.patch`):**
+  1. `resume.js`는 재개 기록에 `settlesDurably: true`를 남깁니다. 이 표시가 있는 재개 기록은 질문을 끝내지 않습니다. 그래서 답이 없는 필수 질문은 재시작할 때마다 다시 나옵니다.
+  2. `tool.js`는 재개된 질문의 모든 결과(조용한 취소 포함)를 `ask-user:settlement`로 남깁니다. 답한 질문, 취소한 질문, 기한이 지난 선택 질문은 다시 묻지 않습니다.
+  3. 표시가 없는 재개 기록(패치 전 기록)은 지금처럼 질문을 끝냅니다. 배포 뒤 이미 취소된 질문이 되살아나지 않습니다.
+- **선택 이유:** 질문 상태의 출처를 OMO 세션 기록 하나로 둡니다. 선택지 b(게이트웨이·브리지가 질문을 다시 만듦)는 출처가 OMO 세션과 게이트웨이 결정 둘이 됩니다. OMO에는 끝난 도구 호출의 질문을 다시 여는 RPC도 없습니다. 다시 나온 질문은 같은 `toolCallId`를 씁니다. 게이트웨이는 기존 재발행 처리(`question-reissue.contract.test.ts`, 결정 교체)로 받는 사람에게 결정 하나만 보입니다. 받은함 UX 변경은 없습니다.
+- **검증(작업 250f8b1a, 후보는 격리 `ZGW_HOME`에서 `./check-omo.sh 5.1.30`으로 빌드, `--accept` 없음):**
+  1. `./check-omo.sh 5.1.30`: 연동 29건, 단위 783건 통과.
+  2. 계약 테스트(후보): SIGKILL 재시작 3회 모두 `[call_q]`, 재시작마다 질문 이벤트 1개. 답한 질문, 재개 뒤 취소한 질문, 재개 뒤 기한이 지난 선택 질문은 그 다음 재시작에서 다시 나오지 않습니다.
+  3. 뮤테이션 감시 테스트 `required-question-resume-guards.contract.test.ts` 16건: 후보 16건 통과, 운영 OMO 6건 실패(red). 새 테스트 18건 중 16건(89%)이 감시 테스트입니다.
+  4. 뮤테이션(`bun run test:mutation`, 대상 `resume.js`·`tool.js`의 수정 영역): dev 머지 전 새 무작위 시드 1694872314에서 15/15 제거. 후보 81개 전체 실행에서 79/79 제거, 동등 변이 2건(`resume.js` 재개 경로의 새 상태 객체 `timedOut`·`unavailable`, 읽는 코드 없음)은 사유와 함께 제외 목록에 있습니다.
+- **배포에 필요한 일:** `5.1.30-zgw` 재빌드와 교체, `host/omo-bridge/restart.sh`. 게이트웨이 컨테이너 변경은 없습니다. `omo/current`와 `compat.json`은 바뀌지 않습니다. 절차는 `host/omo-check/patches/README.md`의 "Deploy steps"입니다. 교체할 때의 재시작은 이전 OMO가 종료하므로, 그 순간 대기 중인 필수 질문은 한 번 더 사라집니다.
+- **알려진 영향:** 운영 `5.1.30-zgw`를 교체하기 전에는 새 계약 테스트 2개 파일이 운영 OMO에서 실패합니다. 로컬 `bun run test:all`은 `ZGW_OMO_BIN`을 새 매니페스트로 빌드한 후보로 지정해 돌립니다. CI는 매니페스트로 후보를 직접 빌드합니다.
+- **근거:** 개선 31 작업 e2e76554의 알려진 한계 5, CHANGELOG `0.7.0-beta.10` "Known limitations", `.omo/evidence/bug32-250f8b1a/`(red·green 로그, check-omo 로그), `.omo/evidence/mutation/*required-question-resume-seed1694872314.json`.
+- **담당:** 작업 250f8b1a. **예정:** 다음 운영 배포(번호 미정). **상태:** 수정 완료·배포 대기.
 
 ### 49. Android 작업 상태: 공전하는 위성의 연결선이 지그 캐릭터를 가로지름
 
@@ -227,6 +240,25 @@
 - **수정 방향(제안, 결정하지 않음):** 1. 컨테이너에 `--name`을 주고 잠금에 기록합니다. 오래된 잠금을 지우기 전에 그 컨테이너가 끝났는지 확인합니다. 2. 또는 `build.sh`가 EXIT·INT·TERM에서 `docker stop`으로 자기 컨테이너를 멈춥니다(SIGKILL은 막지 못하므로 1과 함께 씁니다).
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `.omo/evidence/ref-swipe-only-97fd18a5/baseline-app-test.log`, `after-app-test.log`(끝에 결과 없이 멈춤), 같은 시각의 `docker ps`·`docker inspect` 마운트 경로, `/tmp/zigmini-android-gradle.lock/pid` 값. `android/build.sh:29-60`(`acquire_lock`, `run`). 작업 7c82b02c 관찰(2026-10-13 10:30 KST): 그 작업의 `./android/build.sh app-test`가 `오래된 Android 빌드 잠금을 지웠습니다(주인 PID 88433 없음)`를 출력했습니다. 그 뒤 Gradle 시작 단계에서 `Timeout waiting to lock journal cache (/gradle-home/caches/journal-1)`로 실패했습니다. 같은 시각 컨테이너 `53e23a509788`(작업 97fd18a5의 worktree `ref-swipe-only-97fd18a5`, `--tests dev.zigmini.app.*Reference*`, 시작 01:31:02Z)이 잠금 없이 실행 중이었습니다. 맥에는 그 `build.sh`와 `docker run` 클라이언트가 없었습니다. 그 컨테이너가 01:34:16Z에 끝난 뒤 다시 실행한 빌드는 통과했습니다.
+
+### 69. OMO가 정상 종료(SIGTERM)로 재시작되면 대기 중인 필수 질문이 첫 재시작에서 사라짐
+
+- **증상(확인됨, 작업 250f8b1a 계약 테스트):** 브리지가 OMO를 멈추는 방식으로 재시작하면, 대기 중인 필수 질문(`waitForAnswer=true`)이 첫 재시작에서 바로 사라집니다. 이 방식은 SIGTERM입니다. `host/omo-bridge/restart.sh`의 브리지 종료(`omo.kill()`)와 브리지 maintenance 재시작이 이 방식입니다. 버그 32(비정상 종료)와 달리 한 번도 다시 만들지 않습니다.
+- **원인(확인됨, 세션 기록과 일회성 디버그 출력):** SIGTERM을 받은 RPC 호스트는 `router.dispose()`로 모든 세션을 닫습니다. `finalizeClose`가 먼저 세션 바인딩을 정리하면서 UI 질문 요청을 취소하고, 이어서 세션을 abort합니다. 도구 호출에는 `toolResult` "Tool execution aborted"(isError)가 남습니다. `resume.js:68`은 결과가 있는 필수 질문을 재개하지 않습니다. 사용자·에이전트의 `abort`와 명시적 `close_session`도 같은 결과를 남기므로, 기존 기록만으로는 구분할 수 없습니다.
+- **수정(OMO 패치, 버그 32와 같은 파일 `omo-5.1.30-required-question-resume.patch`):**
+  1. `multi-session-host.js`의 SIGTERM/SIGHUP 처리기가 호스트 종료 중 표시를 켭니다.
+  2. 그 뒤 `session-command-router.js`의 `finalizeClose`는 바인딩을 정리하기 전에, 살아 있는 필수 질문마다 `ask-user:interrupted` 기록을 남기고 질문을 분리(detach)합니다. 그래서 종료 abort가 질문을 정산하지 않습니다.
+  3. `resume.js`는 `ask-user:interrupted` 기록이 있는 호출을 결과가 있어도 다시 묻습니다. 답·취소·기한 만료 기록이 있으면 다시 묻지 않습니다.
+- **구분 근거:** `ask-user:interrupted`는 호스트가 종료 신호를 받은 뒤에만 남습니다. 사용자·에이전트 abort와 명시적 `close_session`은 이 기록을 남기지 않고 지금처럼 질문을 끝냅니다. 계약 테스트에서 사용자가 abort한 필수 질문은 재시작 뒤 다시 나오지 않습니다.
+- **영향 범위:** 필수 질문 대기 중 브리지 재시작·OMO 교체·maintenance 재시작을 거친 main과 작업. 선택 질문(`waitForAnswer=false`)은 바꾸지 않았습니다. 이 질문은 정상 종료 때 지금처럼 취소로 정산됩니다.
+- **검증(작업 250f8b1a, 후보는 버그 32와 같음):**
+  1. red: 버그 32 패치만 적용한 후보와 운영 OMO에서 SIGTERM 1회 뒤 `pendingQuestions=[]`.
+  2. green: `required-question-restart.contract.test.ts` 둘째 테스트. SIGTERM 재시작 1회·2회 모두 `[call_q]`, 재시작마다 질문 1개. 답한 질문과 사용자가 abort한 질문은 다음 SIGTERM 재시작 뒤 다시 나오지 않습니다.
+  3. 감시 테스트: 중단 기록이 결과를 이기는 경우, 종료 중단이 정산을 남기지 않는 경우, 재개 기록은 중단 기록으로 세지 않는 경우(뮤테이션 결과는 버그 32 항목).
+- **한계:** 세션 워커 실행(`--session-runtime worker`)의 종료 경로는 패치하지 않았습니다. 브리지가 띄우는 소켓 호스트는 기본값인 in-process 세션을 씁니다. 호스트·RPC 경로(`multi-session-host.js`, `session-command-router.js`)는 뮤테이션 대상이 아니고, SIGTERM 계약 테스트가 확인합니다.
+- **배포에 필요한 일:** 버그 32와 같습니다(`5.1.30-zgw` 재빌드·교체, `host/omo-bridge/restart.sh`).
+- **근거:** `.omo/evidence/bug32-250f8b1a/`(`red-bug69-candidate-bug32-only.log`, `green-candidate-5.1.30-zgw.log`), OMO `dist/modes/rpc/multi-session-host.js`(`registerShutdownSignals`), `session-command-router.js`(`dispose`, `finalizeClose`), `session-teardown.js`(abort 순서).
+- **담당:** 작업 250f8b1a. **예정:** 다음 운영 배포(번호 미정). **상태:** 수정 완료·배포 대기.
 
 ## 개선 예정
 
