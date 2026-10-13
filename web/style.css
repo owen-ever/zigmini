@@ -178,6 +178,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .send { background: var(--accent); }
 .send.counting { background: var(--warn); color: #111; }
 .no-mic #mic, .no-mic #toggle-wake, .no-mic #toggle-clap { display: none; }
+/* Improvement 71: with the gateway's voice setting off the four voice controls disappear; #toggle-voice stays to turn it back on. */
+.voice-off #mic, .voice-off #toggle-wake, .voice-off #toggle-clap, .voice-off #toggle-tts { display: none; }
 .device-requests:empty { display: none; }
 .last-sent { flex: none; padding: 4px 16px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
 .last-sent::before { content: "마지막 보냄 · "; }

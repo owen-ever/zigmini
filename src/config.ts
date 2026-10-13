@@ -35,6 +35,8 @@ export interface GatewayConfig {
 	remindDefaultMinutes: number;
 	remindAllDayHour: number;
 	reminderTickMs: number;
+	/** One-line on/off file for the voice servers (improvement 71); host scripts read the same file. */
+	voiceSettingFile: string;
 }
 
 function env(name: string, fallback: string): string {
@@ -79,5 +81,6 @@ export function loadConfig(): GatewayConfig {
 		remindDefaultMinutes: Number(env("ZGW_REMIND_DEFAULT_MIN", "10")),
 		remindAllDayHour: Number(env("ZGW_REMIND_ALLDAY_HOUR", "8")),
 		reminderTickMs: Number(env("ZGW_REMINDER_TICK_MS", String(60 * 1000))),
+		voiceSettingFile: env("ZGW_VOICE_SETTING_FILE", `${env("ZGW_DATA_DIR", "./data")}/voice-setting`),
 	};
 }

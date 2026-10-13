@@ -59,6 +59,7 @@ bun host/omo-bridge/bridge.ts
 ./start.sh          # Docker Desktop, STT, TTS(mlx-serve), omo 브리지, 게이트웨이 컨테이너를 차례로 띄움 (떠 있는 건 건너뜀)
 ./doctor.sh         # 상태 점검
 ./doctor.sh --fix   # 이상 있는 서버만 다시 띄움
+./voice.sh off      # 음성 서버 3개(STT, mlx-serve, 지그 음성)를 바로 끄고 웹·앱 음성 기능을 숨김 (on: 다시 켜기, status: 상태)
 ./stop.sh           # 게이트웨이 컨테이너, omo 브리지, STT 종료 (Docker Desktop과 mlx-serve는 다른 프로그램도 써서 안 끔)
 ./deploy.sh         # 코드 바꾼 뒤 게이트웨이 컨테이너만 다시 배포: 의존성 설치(--frozen-lockfile)+타입 검사+단위 테스트 → 새 이미지 빌드(기존 컨테이너는 계속 동작) → 교체 → 헬스체크, 실패하면 이전 이미지로 롤백
 host/omo-bridge/restart.sh  # 브리지와 OMO만 다시 띄움 (브리지 코드·OMO 버전 적용). 아래 "업데이트 절차" 참고
@@ -210,6 +211,12 @@ rm ~/Library/LaunchAgents/com.zigmini.gateway.plist
 launchctl print gui/$(id -u)/com.zigmini.gateway | grep -E 'state|last exit code'   # 등록 여부와 마지막 실행 결과 (0이면 정상)
 tail -f ~/.zigmini-gateway/logs/launchd.log                                           # 로그인 때 돈 start.sh 출력
 launchctl kickstart gui/$(id -u)/com.zigmini.gateway                                  # 로그아웃 없이 지금 한 번 다시 돌리기
+```
+
+**음성 설정 감시 (선택, 개선 71)**: 웹 화면의 "음성 켜짐/꺼짐"으로 호스트의 음성 서버 3개까지 바로 멈추고 띄우려면 감시 에이전트를 한 번 등록합니다. `host/voice/watch.sh`가 2초마다 `~/.zigmini-gateway/gateway-data/voice-setting`을 보고 바뀌면 `./voice.sh apply`를 돌립니다. 게이트웨이와 브리지는 다시 띄우지 않습니다. 등록하지 않으면 웹 토글은 게이트웨이·웹·앱에만 적용되고, 호스트 서버는 `./voice.sh on|off`로 바꿉니다.
+```sh
+host/launchd/install-voice-watch.sh              # com.zigmini.voice-watch 등록 (KeepAlive, 로그 ~/.zigmini-gateway/logs/voice-watch.log)
+host/launchd/install-voice-watch.sh --uninstall  # 해제
 ```
 
 ## 웹 클라이언트
