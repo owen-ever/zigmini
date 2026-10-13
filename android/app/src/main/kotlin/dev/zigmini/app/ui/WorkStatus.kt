@@ -1,5 +1,7 @@
 package dev.zigmini.app.ui
 
+import android.content.ClipData
+import android.widget.Toast
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloat
@@ -7,6 +9,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
@@ -51,7 +54,11 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -599,6 +606,32 @@ private fun Chip(node: NodeGeo, chipW: Float, packet: Float?, now: Long, onClick
     }
 }
 
+const val WORK_ID_COPIED = "ID 복사함"
+
+/** Improvement 76: copies the full gateway work id (the id main's work tools use); the bubble stays open. */
+@Composable
+private fun CopyIdButton(id: String) {
+    val clipboard = LocalClipboard.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    Text(
+        "ID 복사",
+        color = Zig.text,
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        lineHeight = 16.sp,
+        // Kept one title line high: a 48dp target made the bubble cover the card below it on narrow screens.
+        modifier = Modifier.clip(RoundedCornerShape(6.dp)).border(1.dp, Zig.neutral, RoundedCornerShape(6.dp))
+            .clickable(role = Role.Button, onClickLabel = "작업 ID 복사") {
+                scope.launch {
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("작업 ID", id)))
+                    Toast.makeText(context, WORK_ID_COPIED, Toast.LENGTH_SHORT).show()
+                }
+            }
+            .padding(horizontal = 10.dp, vertical = 2.dp).testTag("work-status-copy-id"),
+    )
+}
+
 @Composable
 private fun NameBubble(node: NodeGeo, width: Float, onHide: () -> Unit) {
     val bubbleW = min(300f, width - 8f)
@@ -615,7 +648,10 @@ private fun NameBubble(node: NodeGeo, width: Float, onHide: () -> Unit) {
             .semantics(mergeDescendants = true) {}.testTag("work-status-name"),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(node.item.title, color = Zig.text, fontSize = 14.sp, lineHeight = 20.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(node.item.title, color = Zig.text, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.weight(1f))
+            CopyIdButton(node.item.id)
+        }
         node.item.note?.let { note ->
             Text(note, color = Zig.muted, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.testTag("work-status-note"))
         }
