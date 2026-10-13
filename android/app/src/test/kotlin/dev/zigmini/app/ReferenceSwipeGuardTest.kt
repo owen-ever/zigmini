@@ -1,5 +1,7 @@
 package dev.zigmini.app
 
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import dev.zigmini.app.ui.referenceSwipeActions
 import dev.zigmini.app.ui.referenceSwipeAdds
 import dev.zigmini.app.ui.referenceSwipeCancels
 import dev.zigmini.app.ui.referenceSwipeOffset
@@ -17,9 +19,11 @@ internal class SwipeRule(
     val cancels: (consumed: Boolean, pointers: Int, started: Boolean, elapsedMs: Long, longPressMs: Long, dy: Float, touchSlop: Float) -> Boolean,
     val offset: (dx: Float, cancelled: Boolean, density: Float) -> Float,
     val starts: (started: Boolean, elapsedMs: Long, longPressMs: Long, dx: Float, touchSlop: Float) -> Boolean,
+    val actions: (seq: Long, enabled: Boolean, add: (Long) -> Unit) -> List<CustomAccessibilityAction>,
 )
 
-internal val shippedSwipe = SwipeRule(::referenceSwipeAdds, ::referenceSwipeCancels, ::referenceSwipeOffset, ::referenceSwipeStarted)
+internal val shippedSwipe =
+    SwipeRule(::referenceSwipeAdds, ::referenceSwipeCancels, ::referenceSwipeOffset, ::referenceSwipeStarted, ::referenceSwipeActions)
 
 /** Patch 48: the previous 48dp distance lowered by about 15% (48 x 0.85). */
 internal const val REFERENCE_SWIPE_DP = 40.8f
@@ -84,6 +88,20 @@ internal fun guardSwipeOffset(rule: SwipeRule) {
     }
 }
 
+/**
+ * Mutation guard 5 (improvement 33): with no reference button, TalkBack's single "참조" action adds exactly this message and
+ * reports it handled; while references are disabled there is no action.
+ */
+internal fun guardSwipeAction(rule: SwipeRule) {
+    val added = mutableListOf<Long>()
+    val action = rule.actions(7L, true) { added += it }.single()
+    assertEquals("the action is named 참조", "참조", action.label)
+    assertTrue("the action reports it handled the request", action.action())
+    assertEquals("the action adds this message once", listOf(7L), added)
+    assertTrue("no action while references are disabled", rule.actions(7L, false) { added += it }.isEmpty())
+    assertEquals("building the disabled list adds nothing", listOf(7L), added)
+}
+
 /** The in-house bytecode mutator ([CodeMutator]) on the swipe rules in `ReferenceSwipeKt`. */
 internal object ReferenceSwipeMutator : CodeMutator(
     "dev.zigmini.app.ui.ReferenceSwipeKt", { it.startsWith("referenceSwipe") },
@@ -99,18 +117,22 @@ internal object ReferenceSwipeMutator : CodeMutator(
         val cancels = methods.single { it.name == "referenceSwipeCancels" }
         val offset = methods.single { it.name == "referenceSwipeOffset" }
         val starts = methods.single { it.name == "referenceSwipeStarted" }
+        val actions = methods.single { it.name == "referenceSwipeActions" }
         return SwipeRule(
             { dx, density -> call(adds, dx, density) },
             { consumed, pointers, started, elapsed, longPress, dy, slop -> call(cancels, consumed, pointers, started, elapsed, longPress, dy, slop) },
             { dx, cancelled, density -> offset.invoke(null, dx, cancelled, density).unwrapFloat() },
             { started, elapsed, longPress, dx, slop -> call(starts, started, elapsed, longPress, dx, slop) },
+            { seq, enabled, add -> (invoke(actions, seq, enabled, add) as List<*>).map { it as CustomAccessibilityAction } },
         )
     }
 
     private fun Any?.unwrapFloat(): Float = this as Float
 
-    private fun call(method: Method, vararg args: Any): Boolean = try {
-        method.invoke(null, *args) as Boolean
+    private fun call(method: Method, vararg args: Any): Boolean = invoke(method, *args) as Boolean
+
+    private fun invoke(method: Method, vararg args: Any): Any? = try {
+        method.invoke(null, *args)
     } catch (e: InvocationTargetException) {
         throw e.targetException
     }
@@ -124,4 +146,6 @@ class ReferenceSwipeGuardTest {
     @Test fun swipeStartsOnASidewaysMovePastTheSlopBeforeTheLongPressTime() = guardSwipeStart(shippedSwipe)
 
     @Test fun rowOffsetFollowsLeftDragUpTo64Dp() = guardSwipeOffset(shippedSwipe)
+
+    @Test fun talkBackReferenceActionAddsOnlyWhileReferencesAreEnabled() = guardSwipeAction(shippedSwipe)
 }
