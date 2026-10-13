@@ -2,7 +2,7 @@
 # 지그미니 안드로이드 앱 빌드·테스트 (모든 도구는 도커 컨테이너 안에서만 돕니다)
 #
 #   ./android/build.sh apk         디버그 APK 빌드 → android/dist/zigmini-debug.apk
-#   ./android/build.sh test        core 단위 테스트 (프로토콜·채팅 상태)
+#   ./android/build.sh test        dev 머지 전 Android 검사. CI android job과 같은 Gradle 작업(core 단위 + 앱 Robolectric + 디버그 APK 빌드)
 #   ./android/build.sh test-live   격리된 실제 OMO+게이트웨이를 띄워 Android HTTP/WS 연동 테스트
 #   ./android/build.sh screens     화면 렌더 테스트 → android/app/build/screenshots/*.png
 #   ./android/build.sh app-test [필터]
@@ -105,7 +105,8 @@ apk)
 	shasum -a 256 "$HERE/dist/zigmini-debug.apk"
 	;;
 test)
-	run gradle --console=plain :core:test
+	# 작업 목록은 .github/workflows/ci.yml의 android job과 같아야 합니다(버그 68, test/unit/android-ci-parity.test.ts).
+	run gradle --console=plain :core:test :app:testDebugUnitTest :app:assembleDebug
 	;;
 test-live)
 	evidence="${ZGW_TEST_EVIDENCE_DIR:-$ROOT/.omo/evidence/work-routing-confirmation-inbox/task-10/android-live}"

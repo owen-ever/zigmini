@@ -25,6 +25,7 @@
 | 64 | [Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함](#64-android-왼쪽-밀기-참조가-미는-도중에-풀려-자주-실패함) | 수정 완료·배포 대기 | 미정(다음 beta) | 작업 1aaa2dd1 |
 | 65 | [build.sh 잠금 감시 테스트가 실패하면 가짜 docker 프로세스가 테스트 뒤에도 남음](#65-buildsh-잠금-감시-테스트가-실패하면-가짜-docker-프로세스가-테스트-뒤에도-남음) | 수정 완료·배포 대기 | 다음 beta(운영 배포 불필요) | 작업 4e5fad51 |
 | 67 | [build.sh가 강제 종료되면 Android 빌드 컨테이너가 호스트 잠금 밖에서 계속 돈다](#67-buildsh가-강제-종료되면-android-빌드-컨테이너가-호스트-잠금-밖에서-계속-돈다) | 수정 완료·배포 대기 | 다음 beta(개발 도구만, 운영 배포 불필요) | 작업 d3f5d165 |
+| 68 | [dev 머지 전 Android 검사 `./android/build.sh test`가 CI android job의 앱 테스트를 실행하지 않음](#68-dev-머지-전-android-검사-androidbuildsh-test가-ci-android-job의-앱-테스트를-실행하지-않음) | 수정 완료·배포 대기 | 다음 beta(개발 도구만, 운영 배포 불필요) | 작업 d3f5d165 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -241,6 +242,31 @@
   - 남은 한계(추정): bash만 SIGKILL로 끝나고 docker 클라이언트는 살아 있는 상태에서, 클라이언트가 컨테이너를 만들기 전 약 1초 안에 다음 빌드가 `docker ps`를 부르면 두 컨테이너가 겹칠 수 있습니다.
 - **담당:** 작업 d3f5d165. **예정 버전:** 다음 beta(개발 도구만 바뀜, 운영 배포 불필요). **상태:** 수정 완료·배포 대기.
 - **근거:** `.omo/evidence/ref-swipe-only-97fd18a5/baseline-app-test.log`, `after-app-test.log`(끝에 결과 없이 멈춤), 같은 시각의 `docker ps`·`docker inspect` 마운트 경로, `/tmp/zigmini-android-gradle.lock/pid` 값. `android/build.sh:29-60`(`acquire_lock`, `run`). 작업 7c82b02c 관찰(2026-10-13 10:30 KST): 그 작업의 `./android/build.sh app-test`가 `오래된 Android 빌드 잠금을 지웠습니다(주인 PID 88433 없음)`를 출력했습니다. 그 뒤 Gradle 시작 단계에서 `Timeout waiting to lock journal cache (/gradle-home/caches/journal-1)`로 실패했습니다. 같은 시각 컨테이너 `53e23a509788`(작업 97fd18a5의 worktree `ref-swipe-only-97fd18a5`, `--tests dev.zigmini.app.*Reference*`, 시작 01:31:02Z)이 잠금 없이 실행 중이었습니다. 맥에는 그 `build.sh`와 `docker run` 클라이언트가 없었습니다. 그 컨테이너가 01:34:16Z에 끝난 뒤 다시 실행한 빌드는 통과했습니다.
+
+### 68. dev 머지 전 Android 검사 `./android/build.sh test`가 CI android job의 앱 테스트를 실행하지 않음
+
+- **증상(확인됨):** `AGENTS.md`와 `README.md`는 Android를 바꾼 단위 브랜치를 dev에 머지하기 전에 `./android/build.sh test`를 요구합니다. 작업 97fd18a5(개선 33)는 이 명령을 통과한 뒤 dev `9d9754b`를 머지했습니다. 그 SHA의 dev CI(실행 38333085890, 2026-10-13T01:38Z)에서 `android` job이 실패했습니다. 실패한 테스트는 `ScreensTest > onlyTheNewestUserMessageShowsReadAndAPrecommentShowsAsANotice`입니다(192건 중 1건 실패).
+- **원인(확인됨, 코드):** `./android/build.sh test`는 `gradle :core:test`만 실행했습니다. CI `android` job(`.github/workflows/ci.yml`)은 `gradle :core:test :app:testDebugUnitTest :app:assembleDebug`를 실행합니다. 그래서 앱 Robolectric 테스트(`ScreensTest` 등)와 디버그 APK 빌드는 로컬 필수 검사에 들어있지 않았습니다.
+- **영향:** Android 앱 코드를 바꾼 변경이 로컬 필수 검사를 통과하고도 dev CI의 `android` job에서 실패할 수 있습니다. 제품 동작에는 영향이 없습니다.
+- **수정(작업 d3f5d165):**
+  1. `./android/build.sh test`는 CI `android` job과 같은 Gradle 작업 `:core:test :app:testDebugUnitTest :app:assembleDebug`를 같은 순서로 실행합니다. APK는 `android/app/build/`에만 만들고 `android/dist/`에 복사하지 않습니다(복사는 `apk` 명령입니다).
+  2. 새 단위 테스트 `test/unit/android-ci-parity.test.ts`는 `ci.yml` android job의 `gradle` 작업 목록과 `build.sh test`의 작업 목록이 같은지 확인합니다. 한쪽만 바뀜면 `bun run test:all`과 CI `unit` job이 실패합니다.
+  3. `AGENTS.md`, `README.md`("main 반영 규칙", CI 표), `android/README.md`의 명령 설명을 고쳤습니다. 필수 명령 이름은 그대로 `./android/build.sh test`입니다.
+  4. 호환성: `test`가 느려집니다(앱 테스트와 APK 빌드를 더함). core 단위 테스트만 따로 돌리는 명령은 더는 없습니다.
+- **검증(작업 d3f5d165, 2026-10-13, 기준 dev `794113d`):**
+  1. CI와 로컬의 작업 목록:
+
+     | Gradle 작업 | CI `android` job | 수정 전 `build.sh test` | 수정 뒤 `build.sh test` |
+     | --- | --- | --- | --- |
+     | `:core:test` | 실행 | 실행 | 실행 |
+     | `:app:testDebugUnitTest` | 실행 | 안 함 | 실행 |
+     | `:app:assembleDebug` | 실행 | 안 함 | 실행 |
+
+  2. `test/unit/android-ci-parity.test.ts`는 수정 전 build.sh에서 실패하고(빠진 작업 2개, `bug68-parity-red-old-build-sh.log`), 수정 뒤에 통과했습니다.
+  3. 수정한 `./android/build.sh test`를 실제 툴체인 컨테이너로 실행했습니다(버그 67 검증 3의 빌드 Y, `e2e-Y.log`). 세 작업이 모두 실행되었고 `BUILD SUCCESSFUL in 4m 29s`입니다. core 테스트는 83개(건너뜀 1개), 앱 테스트는 194개이고 실패는 0입니다.
+  4. Android 코드와 Android 테스트 코드는 바꾸지 않았으므로 `./android/build.sh mutation`은 돌리지 않았습니다.
+- **담당:** 작업 d3f5d165. **예정 버전:** 다음 beta(개발 도구만 바뀜, 운영 배포 불필요). **상태:** 수정 완료·배포 대기.
+- **근거:** GitHub Actions 실행 38333085890(head `9d9754b`, `android` 실패 로그 "192 tests completed, 1 failed"), `.github/workflows/ci.yml`의 android job 마지막 단계, 수정 전 `android/build.sh`의 `test)` 경우(`run gradle --console=plain :core:test`).
 
 ## 개선 예정
 
