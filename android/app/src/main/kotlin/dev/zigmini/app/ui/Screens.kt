@@ -141,6 +141,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onLongClick
@@ -932,18 +933,14 @@ private fun MessageRow(
         Avatar(avatar, color)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Improvement 33: no reference button; a left swipe adds the reference, and TalkBack reads the header with a "참조" action.
+            val header = if (reference == null) Modifier else Modifier.testTag("reference-action-${reference.seq}")
+                .semantics(mergeDescendants = true) { customActions = referenceSwipeActions(reference.seq, referencesEnabled, onReference) }
+            Row(header, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(name, color = nameColor, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 Text(time, color = Zig.muted, fontSize = 12.sp)
                 tag?.let { OutlineTag(it) }
                 if (read) Text("읽음", color = Zig.muted, fontSize = 11.sp, modifier = Modifier.testTag("read-$messageKey"))
-                if (reference != null) {
-                    Spacer(Modifier.weight(1f))
-                    PillButton("참조", Zig.neutral, enabled = referencesEnabled,
-                        modifier = Modifier.testTag("reference-add-${reference.seq}").semantics {
-                            contentDescription = "${reference.roleLabel()} 메시지 참조: ${reference.preview}"
-                        }) { onReference(reference.seq) }
-                }
             }
             body()
         }
