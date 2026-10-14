@@ -1,0 +1,403 @@
+{
+ "ms": 56,
+ "mark": 60,
+ "bootstrapMark": 25,
+ "events": [
+  {
+   "i": 0,
+   "d": "{\"type\":\"queued\",\"for_request\":\"gf5e2763f-2239-434d-9204-3f0e6f9e269c:3\",\"position\":1,\"in_flight\":0}"
+  },
+  {
+   "i": 1,
+   "d": "{\"type\":\"settings_source_selected\",\"path\":\"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/explicit-agent/settings.json\",\"format\":\"json\",\"reason\":\"json-only\",\"scope\":\"global\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 2,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"3d249cd0-f0af-49e1-8ea0-17cb463e4ef1\",\"method\":\"setWidget\",\"widgetKey\":\"todo-sidebar\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 3,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"0acc7122-67cf-409a-b9da-905a830fa31a\",\"method\":\"setStatus\",\"statusKey\":\"anthropic-web-search\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 4,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"16877ae9-c133-4141-91b1-626b43da6217\",\"method\":\"setWidget\",\"widgetKey\":\"anthropic-web-search\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 5,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"d80e0052-e3b1-465c-95f7-e73e303414fb\",\"method\":\"setStatus\",\"statusKey\":\"openai-web-search\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 6,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"cd0faf27-8596-422f-82a7-e47bd1c2d6ce\",\"method\":\"setWidget\",\"widgetKey\":\"openai-web-search\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 7,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"693876a3-4ab2-4425-85de-4d35afe3d74c\",\"method\":\"setStatus\",\"statusKey\":\"monitors\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 8,
+   "d": "{\"type\":\"extension_event\",\"name\":\"terminal_monitor_state\",\"data\":{\"activeCount\":0,\"monitors\":[]},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 9,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"c2e3ee82-757a-431f-83cc-7a478458a0d6\",\"method\":\"setStatus\",\"statusKey\":\"pi-websearch\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 10,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"7dd68047-e2b7-4bb9-8ddf-7089bff36232\",\"method\":\"setWidget\",\"widgetKey\":\"pi-websearch\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 11,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"0dc82508-aca2-4998-9336-ef44ba1685b8\",\"method\":\"setStatus\",\"statusKey\":\"pi-webfetch\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 12,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"64f571d9-d8ed-42a3-aceb-71fcfc192479\",\"method\":\"setWidget\",\"widgetKey\":\"pi-webfetch\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 13,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"pi-rules.scan\",\"data\":{\"cwd\":\"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/work\",\"reason\":\"startup\"},\"id\":\"d71a2f87\",\"parentId\":\"efe0014a\",\"timestamp\":\"2026-10-14T04:19:30.963Z\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 14,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"83d82129-78a6-4237-aae6-16f30c4c82b0\",\"method\":\"setStatus\",\"statusKey\":\"goal\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 15,
+   "d": "{\"type\":\"extension_event\",\"name\":\"wake_source_state\",\"data\":{\"source\":\"senpi-codemode\",\"activeCount\":0,\"items\":[]},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 16,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom_message\",\"customType\":\"omo-model-profile:unavailable\",\"content\":\"OmO Native: model profile \\\"recommended\\\" (Recommended) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-1, kimi-coding/kimi-k3, chatgpt-subscription/gpt-6-astra, chatgpt-subscription/gpt-6.1-sol, chatgpt-subscription/gpt-6-sol, zai/glm-5.3); keeping senpi's default model\",\"display\":true,\"id\":\"9abbc715\",\"parentId\":\"d71a2f87\",\"timestamp\":\"2026-10-14T04:19:31.017Z\"},\"sessionId\""
+  },
+  {
+   "i": 17,
+   "d": "{\"type\":\"message_start\",\"message\":{\"role\":\"custom\",\"customType\":\"omo-model-profile:unavailable\",\"content\":\"OmO Native: model profile \\\"recommended\\\" (Recommended) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-1, kimi-coding/kimi-k3, chatgpt-subscription/gpt-6-astra, chatgpt-subscription/gpt-6.1-sol, chatgpt-subscription/gpt-6-sol, zai/glm-5.3); keeping senpi's default model\",\"display\":true,\"timestamp\":1791951571017},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 18,
+   "d": "{\"type\":\"message_end\",\"message\":{\"role\":\"custom\",\"customType\":\"omo-model-profile:unavailable\",\"content\":\"OmO Native: model profile \\\"recommended\\\" (Recommended) has no available model; none of the chain is in this session's model registry (anthropic-subscription/claude-opus-5-5, anthropic-subscription/claude-fable-5-1, kimi-coding/kimi-k3, chatgpt-subscription/gpt-6-astra, chatgpt-subscription/gpt-6.1-sol, chatgpt-subscription/gpt-6-sol, zai/glm-5.3); keeping senpi's default model\",\"display\":true,\"timestamp\":1791951571017},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 19,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"7a77b4b7-1f9a-4021-a9a4-a67ed92fce93\",\"method\":\"setStatus\",\"statusKey\":\"  omo-native\",\"statusText\":\"(😺 OmO Native by Q Kim)\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 20,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"8cc42a25-bf8c-4e7c-bcc2-74008da4793c\",\"method\":\"notify\",\"message\":\"OmO Native sends anonymous usage telemetry (no prompts, no paths). Docs: https://github.com/code-yeongyu/oh-my-openagent/blob/dev/docs/reference/senpi-telemetry.md - opt out: DO_NOT_TRACK=1\",\"notifyType\":\"info\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 21,
+   "d": "{\"type\":\"extension_event\",\"name\":\"omo.task.updated\",\"data\":{\"parent_session_id\":\"01a138a3-069c-7a4a-9992-b38b304a5241\",\"tasks\":[]},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 22,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"1644014c-b170-42b1-b959-f3c29343c23a\",\"method\":\"setStatus\",\"statusKey\":\"memory\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 23,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"senpi-memory.session-binding\",\"data\":{\"identity\":\"work-bfe8b0cf\",\"repoPathHash\":\"3de9a0e7a41f8c3c2eb8238d023c2053122b1158070df5a18af9d335619f86b5\",\"boundAt\":1791951571036},\"id\":\"c0f9e330\",\"parentId\":\"9abbc715\",\"timestamp\":\"2026-10-14T04:19:31.036Z\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 24,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"9b6dc6af-6ba3-4bc4-90d0-8628eb59be1f\",\"method\":\"setWidget\",\"widgetKey\":\"prompt-url\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 25,
+   "d": "{\"type\":\"queued\",\"for_request\":\"gf5e2763f-2239-434d-9204-3f0e6f9e269c:4\",\"position\":1,\"in_flight\":0}"
+  },
+  {
+   "i": 26,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom_message\",\"customType\":\"senpi-task.usage\",\"content\":\"<omo-senpi-task>\\nBackground task results are automatically delivered: an idle session is always woken, and a running turn receives them at its next tool boundary.\\n- /tasks shows this session's children; task_output is for one midpoint status or transcript peek (mode:\\\"tail\\\" for recent output).\\n- task_send always steers a message into the addressed child, while task_cancel ends it.\\n- Team mail is steered into the recipient's running turn. Use task_send for updates; team mail never queues as"
+  },
+  {
+   "i": 27,
+   "d": "{\"type\":\"message_start\",\"message\":{\"role\":\"custom\",\"customType\":\"senpi-task.usage\",\"content\":\"<omo-senpi-task>\\nBackground task results are automatically delivered: an idle session is always woken, and a running turn receives them at its next tool boundary.\\n- /tasks shows this session's children; task_output is for one midpoint status or transcript peek (mode:\\\"tail\\\" for recent output).\\n- task_send always steers a message into the addressed child, while task_cancel ends it.\\n- Team mail is steered into the recipient's running turn. Use task_send for updates; team mail never queues as editab"
+  },
+  {
+   "i": 28,
+   "d": "{\"type\":\"message_end\",\"message\":{\"role\":\"custom\",\"customType\":\"senpi-task.usage\",\"content\":\"<omo-senpi-task>\\nBackground task results are automatically delivered: an idle session is always woken, and a running turn receives them at its next tool boundary.\\n- /tasks shows this session's children; task_output is for one midpoint status or transcript peek (mode:\\\"tail\\\" for recent output).\\n- task_send always steers a message into the addressed child, while task_cancel ends it.\\n- Team mail is steered into the recipient's running turn. Use task_send for updates; team mail never queues as editable"
+  },
+  {
+   "i": 29,
+   "d": "{\"type\":\"loaded_surfaces_changed\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 30,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"omo-memory:projection-pin\",\"data\":{\"version\":1,\"sessionId\":\"01a138a3-069c-7a4a-9992-b38b304a5241\",\"revision\":null,\"noticedThrough\":null,\"compactionId\":null,\"pinnedAtMs\":1791951571086},\"id\":\"08e850e5\",\"parentId\":\"67f3acf1\",\"timestamp\":\"2026-10-14T04:19:31.086Z\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 31,
+   "d": "{\"type\":\"extension_event\",\"name\":\"omo.dag.updated\",\"data\":{\"parent_session_id\":\"01a138a3-069c-7a4a-9992-b38b304a5241\",\"runs\":[]},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 32,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"omo-memory:accepted-turns\",\"data\":{\"version\":1,\"sessionId\":\"01a138a3-069c-7a4a-9992-b38b304a5241\",\"priorUserTurns\":1,\"sessionBaselineTurns\":0},\"id\":\"919878d8\",\"parentId\":\"08e850e5\",\"timestamp\":\"2026-10-14T04:19:31.094Z\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 33,
+   "d": "{\"type\":\"agent_start\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 34,
+   "d": "{\"type\":\"turn_start\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 35,
+   "d": "{\"type\":\"message_start\",\"message\":{\"role\":\"custom\",\"customType\":\"environment-context\",\"content\":\"<environment_context>\\n  <cwd>/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/work</cwd>\\n  <current_date>2026-10-14</current_date>\\n</environment_context>\",\"display\":false,\"details\":{\"cwd\":\"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/work\",\"currentDate\":\"2026-10-14\"},\"timestamp\":1791951571072},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 36,
+   "d": "{\"type\":\"message_end\",\"message\":{\"role\":\"custom\",\"customType\":\"environment-context\",\"content\":\"<environment_context>\\n  <cwd>/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/work</cwd>\\n  <current_date>2026-10-14</current_date>\\n</environment_context>\",\"display\":false,\"details\":{\"cwd\":\"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/work\",\"currentDate\":\"2026-10-14\"},\"timestamp\":1791951571072},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 37,
+   "d": "{\"type\":\"message_start\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"bootstrap\"}],\"timestamp\":1791951571072},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 38,
+   "d": "{\"type\":\"message_end\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"bootstrap\"}],\"timestamp\":1791951571072},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 39,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"message\",\"id\":\"b5073f30\",\"parentId\":\"094dc476\",\"timestamp\":\"2026-10-14T04:19:31.139Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"bootstrap\"}],\"timestamp\":1791951571072}},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 40,
+   "d": "{\"type\":\"message_start\",\"message\":{\"role\":\"custom\",\"customType\":\"senpi.todo-first-turn\",\"content\":\"<system-reminder>\\nThis is the first request of the session. Before continuing, call the todo tool with op \\\"init\\\" and a phased list covering the whole request end to end, with only the phases this request needs - a question needs none past answering it. Give every task a unique 5-10 word label; phase names are short noun phrases. Then continue the request in this same turn - the init is not a turn by itself.\\n</system-reminder>\",\"display\":false,\"timestamp\":1791951571093},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 41,
+   "d": "{\"type\":\"message_end\",\"message\":{\"role\":\"custom\",\"customType\":\"senpi.todo-first-turn\",\"content\":\"<system-reminder>\\nThis is the first request of the session. Before continuing, call the todo tool with op \\\"init\\\" and a phased list covering the whole request end to end, with only the phases this request needs - a question needs none past answering it. Give every task a unique 5-10 word label; phase names are short noun phrases. Then continue the request in this same turn - the init is not a turn by itself.\\n</system-reminder>\",\"display\":false,\"timestamp\":1791951571093},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 42,
+   "d": "{\"type\":\"message_start\",\"message\":{\"role\":\"custom\",\"customType\":\"omo-onboarding:context\",\"content\":\"Answer fully; greet in their language; offer a one-line tour. On request/acceptance: Follow /private/tmp/zgw-b2e2fd57-home/omo/diag-copy/node_modules/omo-ai/plugin/skills//onboarding/SKILL.md.\",\"display\":false,\"timestamp\":1791951571093},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 43,
+   "d": "{\"type\":\"message_end\",\"message\":{\"role\":\"custom\",\"customType\":\"omo-onboarding:context\",\"content\":\"Answer fully; greet in their language; offer a one-line tour. On request/acceptance: Follow /private/tmp/zgw-b2e2fd57-home/omo/diag-copy/node_modules/omo-ai/plugin/skills//onboarding/SKILL.md.\",\"display\":false,\"timestamp\":1791951571093},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 44,
+   "d": "{\"type\":\"message_start\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. \"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":0,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"pending\",\"timestamp\":1791951571136,\"responseId\":\"fake\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 45,
+   "d": "{\"type\":\"message_update\",\"assistantMessageEvent\":{\"type\":\"text_start\",\"contentIndex\":0,\"partial\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":0,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"pending\",\"timestamp\":1791951571136,\"responseId\":\"fake\"}},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provide"
+  },
+  {
+   "i": 46,
+   "d": "{\"type\":\"message_update\",\"assistantMessageEvent\":{\"type\":\"text_delta\",\"contentIndex\":0,\"delta\":\"Hello from the fake model. \",\"partial\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":0,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"stop\",\"timestamp\":1791951571136,\"responseId\":\"fake\",\"rawStopReason\":\"stop\"}},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from th"
+  },
+  {
+   "i": 47,
+   "d": "{\"type\":\"message_update\",\"assistantMessageEvent\":{\"type\":\"text_delta\",\"contentIndex\":0,\"delta\":\"Done.\",\"partial\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"reasoning\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"stop\",\"timestamp\":1791951571136,\"responseId\":\"fake\",\"rawStopReason\":\"stop\"}},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake"
+  },
+  {
+   "i": 48,
+   "d": "{\"type\":\"message_update\",\"assistantMessageEvent\":{\"type\":\"text_end\",\"contentIndex\":0,\"content\":\"Hello from the fake model. Done.\",\"partial\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"reasoning\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"stop\",\"timestamp\":1791951571136,\"responseId\":\"fake\",\"rawStopReason\":\"stop\"}},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\","
+  },
+  {
+   "i": 49,
+   "d": "{\"type\":\"message_end\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"reasoning\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"stop\",\"timestamp\":1791951571136,\"responseId\":\"fake\",\"rawStopReason\":\"stop\",\"thinkingLevel\":\"medium\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 50,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"message\",\"id\":\"4ac380fc\",\"parentId\":\"873cc0e7\",\"timestamp\":\"2026-10-14T04:19:31.145Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"reasoning\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"stop\",\"timestamp\":1791951571136,\"responseId\":\"fake\",\"rawStopReason\":\"stop\",\"thinkingLevel\":\"medium\"}},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 51,
+   "d": "{\"type\":\"turn_end\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"reasoning\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"stop\",\"timestamp\":1791951571136,\"responseId\":\"fake\",\"rawStopReason\":\"stop\",\"thinkingLevel\":\"medium\"},\"toolResults\":[],\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 52,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"senpi.hooks.stop-state\",\"data\":{\"count\":0,\"sessionId\":\"01a138a3-069c-7a4a-9992-b38b304a5241\",\"turnKey\":\"1:4ac380fc\"},\"id\":\"82ef399d\",\"parentId\":\"4ac380fc\",\"timestamp\":\"2026-10-14T04:19:31.146Z\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 53,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"2d9c7d77-a181-468e-a447-ee6ce17bb04c\",\"method\":\"setStatus\",\"statusKey\":\"goal\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 54,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"469bfc1c-4696-44bc-922d-0f39290564ac\",\"method\":\"notify\",\"message\":\"TPS 4096.0 tok/s. Cache hit 0.0%, 0.0s\",\"notifyType\":\"info\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 55,
+   "d": "{\"type\":\"agent_end\",\"messages\":[{\"role\":\"custom\",\"customType\":\"environment-context\",\"content\":\"<environment_context>\\n  <cwd>/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/work</cwd>\\n  <current_date>2026-10-14</current_date>\\n</environment_context>\",\"display\":false,\"details\":{\"cwd\":\"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/work\",\"currentDate\":\"2026-10-14\"},\"timestamp\":1791951571072},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"bootstrap\"}],\"timestamp\":1791951571072},{\"role\":\"custom\",\"customType\":\"senpi.todo-first-turn\",\"con"
+  },
+  {
+   "i": 56,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"ed0d0a0a-f5df-4882-9bc2-0c3fda3dbcac\",\"method\":\"setStatus\",\"statusKey\":\"  omo-native\",\"statusText\":\"(😺 OmO Native by Q Kim)\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 57,
+   "d": "{\"type\":\"extension_event\",\"name\":\"omo.memory.updated\",\"data\":{\"schemaVersion\":1,\"identity\":\"work-bfe8b0cf\",\"repo\":{\"dirty\":false,\"dirtyPaths\":0,\"systemTokensEstimate\":0},\"reflection\":{\"backlogSteps\":1,\"pendingCompaction\":false,\"consecutiveFailures\":0},\"journal\":{\"sessionId\":\"01a138a3-069c-7a4a-9992-b38b304a5241\",\"totalSteps\":1,\"reflectedSteps\":0}},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 58,
+   "d": "{\"type\":\"agent_settled\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 59,
+   "d": "{\"type\":\"agent_idle\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 60,
+   "d": "{\"type\":\"queued\",\"for_request\":\"gf5e2763f-2239-434d-9204-3f0e6f9e269c:25\",\"position\":1,\"in_flight\":0}"
+  },
+  {
+   "i": 61,
+   "d": "{\"type\":\"compaction_start\",\"reason\":\"pre_prompt\",\"requestId\":\"71162f30-da1e-47f6-94cb-08f4f85c7dbd\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 62,
+   "d": "{\"type\":\"compaction_progress\",\"reason\":\"pre_prompt\",\"delta\":\"Hello from the fake model. \",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 63,
+   "d": "{\"type\":\"compaction_progress\",\"reason\":\"pre_prompt\",\"delta\":\"Done.\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 64,
+   "d": "{\"type\":\"compaction_end\",\"reason\":\"pre_prompt\",\"result\":{\"summary\":\"Hello from the fake model. Done.\",\"firstKeptEntryId\":\"ebf8071f\",\"tokensBefore\":600115,\"details\":{\"schema\":\"senpi.compaction.summary.v1\",\"promptVariant\":\"default\",\"tokenEstimate\":60018,\"structuralYield\":{\"savedTokens\":570541,\"savingsRatio\":0.9507194454396241,\"tokensBefore\":600115},\"origin\":\"core-route\"},\"estimatedTokensAfter\":30013},\"aborted\":false,\"willRetry\":false,\"requestId\":\"71162f30-da1e-47f6-94cb-08f4f85c7dbd\",\"accepted\":true,\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 65,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"compaction.agent-checkpoint\",\"data\":{\"activeTools\":[\"read\",\"edit\",\"write\",\"todo\",\"bash_output\",\"bash_input\",\"bash_resize\",\"kill_bash\",\"web_search\",\"webfetch\",\"create_goal\",\"update_goal\",\"get_goal\",\"show_html_page\",\"eval\",\"lsp_diagnostics\",\"lsp_goto_definition\",\"lsp_find_references\",\"lsp_symbols\",\"lsp_prepare_rename\",\"lsp_rename\",\"task\",\"task_send\",\"task_cancel\",\"task_output\",\"workpool\",\"memory\",\"zgw_precomment\",\"zgw_work_start\",\"zgw_work_send\",\"zgw_work_list\",\"zgw_work_get\",\"zgw_work_cancel\",\"zgw_work_publish\",\"zgw_work_report\",\"a"
+  },
+  {
+   "i": 66,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"compaction.todo-snapshot\",\"data\":{\"schema\":\"senpi.compaction.todo-snapshot.v1\",\"todos\":[],\"capturedAt\":1791951571182},\"id\":\"7e24a07f\",\"parentId\":\"3cc0f4af\",\"timestamp\":\"2026-10-14T04:19:31.190Z\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 67,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"96acc3c1-40dc-489d-819f-617c6ccd940f\",\"method\":\"setStatus\",\"statusKey\":\"ext:nested-agents:status\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 68,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"pi-rules.scan\",\"data\":{\"cwd\":\"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/work\",\"reason\":\"compact\"},\"id\":\"b36f5971\",\"parentId\":\"7e24a07f\",\"timestamp\":\"2026-10-14T04:19:31.190Z\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 69,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"claude-sdk-oauth-binding\",\"data\":{\"schemaVersion\":1,\"invalidated\":true,\"reason\":\"compaction\"},\"id\":\"985721b6\",\"parentId\":\"b36f5971\",\"timestamp\":\"2026-10-14T04:19:31.190Z\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 70,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"omo-memory:projection-pin\",\"data\":{\"version\":1,\"sessionId\":\"01a138a3-069c-7a4a-9992-b38b304a5241\",\"revision\":null,\"noticedThrough\":null,\"compactionId\":\"534177a2\",\"pinnedAtMs\":1791951571195},\"id\":\"b11ccf2c\",\"parentId\":\"985721b6\",\"timestamp\":\"2026-10-14T04:19:31.195Z\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 71,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"omo-memory:accepted-turns\",\"data\":{\"version\":1,\"sessionId\":\"01a138a3-069c-7a4a-9992-b38b304a5241\",\"priorUserTurns\":2,\"sessionBaselineTurns\":0},\"id\":\"d92b293f\",\"parentId\":\"b11ccf2c\",\"timestamp\":\"2026-10-14T04:19:31.198Z\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 72,
+   "d": "{\"type\":\"agent_start\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 73,
+   "d": "{\"type\":\"turn_start\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 74,
+   "d": "{\"type\":\"message_start\",\"message\":{\"role\":\"custom\",\"customType\":\"environment-context\",\"content\":\"<environment_context>\\n  <cwd>/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/work</cwd>\\n  <current_date>2026-10-14</current_date>\\n</environment_context>\",\"display\":false,\"details\":{\"cwd\":\"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/work\",\"currentDate\":\"2026-10-14\"},\"timestamp\":1791951571191},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 75,
+   "d": "{\"type\":\"message_end\",\"message\":{\"role\":\"custom\",\"customType\":\"environment-context\",\"content\":\"<environment_context>\\n  <cwd>/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/work</cwd>\\n  <current_date>2026-10-14</current_date>\\n</environment_context>\",\"display\":false,\"details\":{\"cwd\":\"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/work\",\"currentDate\":\"2026-10-14\"},\"timestamp\":1791951571191},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 76,
+   "d": "{\"type\":\"message_start\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"continuity-after-auto\"}],\"timestamp\":1791951571191},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 77,
+   "d": "{\"type\":\"message_end\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"continuity-after-auto\"}],\"timestamp\":1791951571191},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 78,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"message\",\"id\":\"cae5705c\",\"parentId\":\"38291f32\",\"timestamp\":\"2026-10-14T04:19:31.202Z\",\"message\":{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"continuity-after-auto\"}],\"timestamp\":1791951571191}},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 79,
+   "d": "{\"type\":\"message_start\",\"message\":{\"role\":\"custom\",\"customType\":\"compaction.post-compact-restoration\",\"content\":\"[restore checkpointed session agent configuration after compaction]\\n\\nRestore checkpointed session configuration:\\n- Agent: unknown\\n- Tools: read, edit, write, todo, bash_output, bash_input, bash_resize, kill_bash, web_search, webfetch, create_goal, update_goal, get_goal, show_html_page, eval, lsp_diagnostics, lsp_goto_definition, lsp_find_references, lsp_symbols, lsp_prepare_rename, lsp_rename, task, task_send, task_cancel, task_output, workpool, memory, zgw_precomment, zgw_work_"
+  },
+  {
+   "i": 80,
+   "d": "{\"type\":\"message_end\",\"message\":{\"role\":\"custom\",\"customType\":\"compaction.post-compact-restoration\",\"content\":\"[restore checkpointed session agent configuration after compaction]\\n\\nRestore checkpointed session configuration:\\n- Agent: unknown\\n- Tools: read, edit, write, todo, bash_output, bash_input, bash_resize, kill_bash, web_search, webfetch, create_goal, update_goal, get_goal, show_html_page, eval, lsp_diagnostics, lsp_goto_definition, lsp_find_references, lsp_symbols, lsp_prepare_rename, lsp_rename, task, task_send, task_cancel, task_output, workpool, memory, zgw_precomment, zgw_work_st"
+  },
+  {
+   "i": 81,
+   "d": "{\"type\":\"message_start\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":0,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"pending\",\"timestamp\":1791951571201,\"responseId\":\"fake\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 82,
+   "d": "{\"type\":\"message_update\",\"assistantMessageEvent\":{\"type\":\"text_start\",\"contentIndex\":0,\"partial\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":0,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"stop\",\"timestamp\":1791951571201,\"responseId\":\"fake\",\"rawStopReason\":\"stop\"}},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-c"
+  },
+  {
+   "i": 83,
+   "d": "{\"type\":\"message_update\",\"assistantMessageEvent\":{\"type\":\"text_delta\",\"contentIndex\":0,\"delta\":\"Hello from the fake model. \",\"partial\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"reasoning\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"stop\",\"timestamp\":1791951571201,\"responseId\":\"fake\",\"rawStopReason\":\"stop\"}},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text"
+  },
+  {
+   "i": 84,
+   "d": "{\"type\":\"message_update\",\"assistantMessageEvent\":{\"type\":\"text_delta\",\"contentIndex\":0,\"delta\":\"Done.\",\"partial\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"reasoning\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"stop\",\"timestamp\":1791951571201,\"responseId\":\"fake\",\"rawStopReason\":\"stop\"}},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake"
+  },
+  {
+   "i": 85,
+   "d": "{\"type\":\"message_update\",\"assistantMessageEvent\":{\"type\":\"text_end\",\"contentIndex\":0,\"content\":\"Hello from the fake model. Done.\",\"partial\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"reasoning\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"stop\",\"timestamp\":1791951571201,\"responseId\":\"fake\",\"rawStopReason\":\"stop\"}},\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\","
+  },
+  {
+   "i": 86,
+   "d": "{\"type\":\"message_end\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"reasoning\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"stop\",\"timestamp\":1791951571201,\"responseId\":\"fake\",\"rawStopReason\":\"stop\",\"thinkingLevel\":\"medium\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 87,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"message\",\"id\":\"5ff08302\",\"parentId\":\"ed6bca54\",\"timestamp\":\"2026-10-14T04:19:31.204Z\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"reasoning\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"stop\",\"timestamp\":1791951571201,\"responseId\":\"fake\",\"rawStopReason\":\"stop\",\"thinkingLevel\":\"medium\"}},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 88,
+   "d": "{\"type\":\"turn_end\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"Hello from the fake model. Done.\"}],\"api\":\"openai-completions\",\"provider\":\"fake\",\"model\":\"fake-1\",\"usage\":{\"input\":10,\"output\":5,\"cacheRead\":0,\"cacheWrite\":0,\"reasoning\":0,\"totalTokens\":15,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}},\"stopReason\":\"stop\",\"timestamp\":1791951571201,\"responseId\":\"fake\",\"rawStopReason\":\"stop\",\"thinkingLevel\":\"medium\"},\"toolResults\":[],\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 89,
+   "d": "{\"type\":\"entry_appended\",\"entry\":{\"type\":\"custom\",\"customType\":\"senpi.hooks.stop-state\",\"data\":{\"count\":0,\"sessionId\":\"01a138a3-069c-7a4a-9992-b38b304a5241\",\"turnKey\":\"2:5ff08302\"},\"id\":\"fab49cd6\",\"parentId\":\"5ff08302\",\"timestamp\":\"2026-10-14T04:19:31.205Z\"},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 90,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"5db80b38-1fd3-4650-b4da-e1c923f62517\",\"method\":\"setStatus\",\"statusKey\":\"goal\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 91,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"dce0f940-6d53-4480-9150-d11ed17566e6\",\"method\":\"notify\",\"message\":\"TPS 8599.1 tok/s. Cache hit 0.0%, 0.0s\",\"notifyType\":\"info\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 92,
+   "d": "{\"type\":\"agent_end\",\"messages\":[{\"role\":\"custom\",\"customType\":\"environment-context\",\"content\":\"<environment_context>\\n  <cwd>/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/work</cwd>\\n  <current_date>2026-10-14</current_date>\\n</environment_context>\",\"display\":false,\"details\":{\"cwd\":\"/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-25rFQb/work\",\"currentDate\":\"2026-10-14\"},\"timestamp\":1791951571191},{\"role\":\"user\",\"content\":[{\"type\":\"text\",\"text\":\"continuity-after-auto\"}],\"timestamp\":1791951571191},{\"role\":\"custom\",\"customType\":\"compaction.post"
+  },
+  {
+   "i": 93,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"4f83381f-f443-4d2e-acd3-90ca9ad6cada\",\"method\":\"setStatus\",\"statusKey\":\"  omo-native\",\"statusText\":\"(😺 OmO Native by Q Kim)\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 94,
+   "d": "{\"type\":\"extension_event\",\"name\":\"omo.memory.updated\",\"data\":{\"schemaVersion\":1,\"identity\":\"work-bfe8b0cf\",\"repo\":{\"dirty\":false,\"dirtyPaths\":0,\"systemTokensEstimate\":0},\"reflection\":{\"backlogSteps\":2,\"pendingCompaction\":true,\"consecutiveFailures\":0},\"journal\":{\"sessionId\":\"01a138a3-069c-7a4a-9992-b38b304a5241\",\"totalSteps\":2,\"reflectedSteps\":0}},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 95,
+   "d": "{\"type\":\"extension_ui_request\",\"id\":\"1238daa8-b11b-4d70-a803-f8cf890721f7\",\"method\":\"setStatus\",\"statusKey\":\"memory\",\"statusText\":\"mem:work-bfe8b0cf ⠋ reflecting\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 96,
+   "d": "{\"type\":\"extension_event\",\"name\":\"omo.memory.updated\",\"data\":{\"schemaVersion\":1,\"identity\":\"work-bfe8b0cf\",\"repo\":{\"dirty\":false,\"dirtyPaths\":0,\"systemTokensEstimate\":0},\"reflection\":{\"backlogSteps\":2,\"pendingCompaction\":true,\"activeRun\":{\"runId\":\"reflection-run-1\",\"trigger\":\"compaction\",\"category\":\"quick\",\"startedAt\":\"2026-10-14T04:19:31.219Z\"},\"consecutiveFailures\":0},\"journal\":{\"sessionId\":\"01a138a3-069c-7a4a-9992-b38b304a5241\",\"totalSteps\":2,\"reflectedSteps\":0}},\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 97,
+   "d": "{\"type\":\"agent_settled\",\"sessionId\":\"rpc-1\"}"
+  },
+  {
+   "i": 98,
+   "d": "{\"type\":\"agent_idle\",\"sessionId\":\"rpc-1\"}"
+  }
+ ]
+}
