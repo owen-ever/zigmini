@@ -52,7 +52,8 @@ function fixture() {
 	});
 	const start = hooks.get("session_start");
 	const ready = rpc.get("zgw.continuity_readiness");
-	if (typeof start !== "function" || !ready) throw new TypeError("continuity handlers missing");
+	const forced = rpc.get("zgw.continuity_readiness_forced");
+	if (typeof start !== "function" || !ready || !forced) throw new TypeError("continuity handlers missing");
 	start(
 		{},
 		{
@@ -70,7 +71,7 @@ function fixture() {
 	);
 	const wake = (source: string, activeCount: number) =>
 		events.get("wake_source_state")?.({ source, activeCount });
-	return { ready, wake, branch, entries, goalStoreFile };
+	return { ready, forced, wake, branch, entries, goalStoreFile };
 }
 
 function registersReadiness(
@@ -200,6 +201,19 @@ test.each([{ status: ["completed"] }, { status: ["abandoned"] }])("noncanonical 
 	f.branch.push({ id: "malformed", type: "custom", customType: "senpi.todo-state",
 		data: { schema: "v2", phases: [{ name: "Fixture", tasks: [{ content: "Native work", status }] }] } });
 	expect(f.ready()).toMatchObject({ reason: "unfinished_todo" });
+});
+
+test("forced readiness skips the durable goal, todo and tool-history proofs but still holds native wake owners", () => {
+	const f = fixture();
+	expect(f.forced()).toMatchObject({ status: "unknown", reason: "task_registry_uninitialized" });
+	f.wake("senpi-task", 0);
+	f.branch.push({ id: "pending", type: "custom", customType: "senpi.todo-state",
+		data: { schema: "v2", phases: [{ name: "Fixture", tasks: [{ content: "Native work", status: "in_progress" }] }] } });
+	f.entries.push({ id: "eval-call", type: "message", message: { role: "assistant", content: [{ type: "toolCall", id: "eval-1", name: "eval" }] } });
+	expect(f.ready()).toMatchObject({ status: "unknown", reason: "unfinished_todo" });
+	expect(f.forced()).toMatchObject({ status: "ready", reason: null, sessionId: "native-id", sessionPath: "/sessions/main.jsonl" });
+	f.wake("senpi-task", 1);
+	expect(f.forced()).toMatchObject({ status: "unknown", reason: "native_wake_ownership" });
 });
 
 test("resolved synchronous tools permit idle while unresolved and unknown ownership defer", () => {

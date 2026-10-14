@@ -927,6 +927,21 @@ export class Store {
 		}).immediate();
 	}
 
+	/** Bug 72: compactions of this conversation that completed after `afterSeq`. */
+	completedCompactions(conv: string, afterSeq: number): number {
+		return this.db.query<{ n: number }, [string, number]>(
+			"SELECT COUNT(*) AS n FROM events WHERE conv = ? AND seq > ? AND type = 'session.compaction' AND json_extract(data, '$.status') = 'completed'",
+		).get(conv, afterSeq)?.n ?? 0;
+	}
+
+	/** Bug 72: completed turns that carried this unconsumed input forward (their `pending_input_seqs`). */
+	carriedTurns(conv: string, inputSeq: number): number {
+		return this.db.query<{ n: number }, [string, number, number]>(
+			`SELECT COUNT(*) AS n FROM events AS e, json_each(e.data, '$.pending_input_seqs') AS carried
+			WHERE e.conv = ? AND e.type = 'turn.completed' AND e.seq > ? AND carried.value = ?`,
+		).get(conv, inputSeq, inputSeq)?.n ?? 0;
+	}
+
 	mainUserDispatched(conv: string, messageSeq: number): boolean {
 		return this.db.query<{ seq: number }, [string, number]>(
 			"SELECT seq FROM events WHERE conv = ? AND type = 'main.user.dispatched' AND json_extract(data, '$.message_seq') = ? LIMIT 1",

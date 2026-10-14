@@ -164,7 +164,9 @@ export default function continuityControl<Context extends ContinuityContext>(
 		}
 		wakes.set(data.source, data.activeCount);
 	});
-	pi.rpc.handle("zgw.continuity_readiness", () => {
+	// Bug 72 proposal 4: a forced rotation (session file or compaction limit) still needs an idle native with no queued
+	// input, no compaction and no active wake owner, but not the durable goal, todo and tool-history proofs.
+	const readiness = (durable: boolean) => {
 		const sessionPath = runtime?.sessionManager.getSessionFile();
 		const result = (reason: string | null) => ({
 			version: 1,
@@ -179,6 +181,8 @@ export default function continuityControl<Context extends ContinuityContext>(
 		if (runtime.isCompacting?.() !== false) return result("native_compaction");
 		if (wakeEvidenceInvalid || !wakes.has("senpi-task")) return result("task_registry_uninitialized");
 		if ([...wakes.values()].some((count) => count > 0)) return result("native_wake_ownership");
-		return result(durableReadiness(runtime));
-	});
+		return result(durable ? durableReadiness(runtime) : null);
+	};
+	pi.rpc.handle("zgw.continuity_readiness", () => readiness(true));
+	pi.rpc.handle("zgw.continuity_readiness_forced", () => readiness(false));
 }
