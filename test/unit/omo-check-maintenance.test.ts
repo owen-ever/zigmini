@@ -62,6 +62,7 @@ async function runChecker(scenario: Scenario) {
 	}
 	copyFileSync(join(root, "host/omo-check/check.ts"), join(dir, "host/omo-check/check.ts"));
 	copyFileSync(join(root, "host/omo-check/suite-result.ts"), join(dir, "host/omo-check/suite-result.ts"));
+	copyFileSync(join(root, "host/omo-check/thread-gateway-schema.ts"), join(dir, "host/omo-check/thread-gateway-schema.ts"));
 	copyFileSync(join(root, "src/maintenance.ts"), join(dir, "src/maintenance.ts"));
 	writeFileSync(compat, '{"omo":"1.0.0","senpi":"1.0.0"}\n');
 	writeFileSync(join(home, "secrets/omo-ws-token"), "checker-fixture-token");

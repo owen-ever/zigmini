@@ -14,6 +14,8 @@
 #   게이트웨이       컨테이너가 떠 있고 /api/health 가 응답하는지 (웹 채팅 화면)
 #   omo 연결         게이트웨이가 브리지를 거쳐 omo 까지 붙었는지 (omo: ready)
 #   (정보) 이전 OMO 버전·고아 RPC 호스트 데몬 목록 (pid, 버전, 경과, RSS). 멈추지 않습니다.
+#   (경고) thread gateway 스키마: 에이전트 폴더 저장소가 운영 OMO보다 새 스키마이거나, 마지막 브리지 시작 뒤
+#                    브리지 로그에 스키마 경고가 있으면 경고합니다(버그 73). 이상 판정과 --fix 에는 넣지 않습니다.
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -90,10 +92,26 @@ fi
 # 정보만, 이상 판정에는 넣지 않고 멈추지도 않음. 정리 대상은 다음 host/omo-bridge/restart.sh 가 멈춥니다(버그 62).
 echo
 echo "omo RPC 호스트 데몬 (이전 버전·고아)"
-"${BUN:-$(command -v bun || echo /opt/homebrew/bin/bun)}" "$ROOT/host/omo-bridge/rpc-host-gc.ts" list 2>&1 | sed 's/^/  /' || echo "  확인 실패"
+bun_bin="${BUN:-$(command -v bun || echo /opt/homebrew/bin/bun)}"
+"$bun_bin" "$ROOT/host/omo-bridge/rpc-host-gc.ts" list 2>&1 | sed 's/^/  /' || echo "  확인 실패"
+
+# 버그 73: 더 새 OMO가 같은 에이전트 폴더의 스키마를 올리면 운영 OMO가 세션을 등록하지 못합니다. 저장소는 임시 복사본으로만 읽습니다.
+# 다시 띄워도 고쳐지지 않으므로 이상(bad)이 아니라 경고(warn)로 둡니다.
+warn=()
+echo
+echo "thread gateway 스키마 (버그 73)"
+schema_out="$("$bun_bin" "$ROOT/host/omo-check/thread-gateway-schema.ts" doctor 2>&1)"
+schema_rc=$?
+[ -n "$schema_out" ] && echo "$schema_out" | sed 's/^/  /'
+if [ $schema_rc -eq 3 ]; then warn+=("thread gateway 스키마")
+elif [ $schema_rc -ne 0 ]; then echo "  확인 실패 (종료 코드 $schema_rc)"; fi
 
 echo
-if [ ${#bad[@]} -eq 0 ]; then echo "모두 정상입니다."; exit 0; fi
+[ ${#warn[@]} -gt 0 ] && echo "경고: ${warn[*]} (위 내용 참고, --fix 로는 고쳐지지 않습니다)"
+if [ ${#bad[@]} -eq 0 ]; then
+	if [ ${#warn[@]} -eq 0 ]; then echo "모두 정상입니다."; else echo "서버는 모두 정상입니다. 위 경고를 확인하세요."; fi
+	exit 0
+fi
 if [ $FIX -eq 0 ]; then
 	echo "이상: ${bad[*]}"
 	echo "다시 띄우려면: ./doctor.sh --fix"
