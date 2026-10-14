@@ -1,0 +1,122 @@
+{
+  "target": "bug 73 host/omo-check/thread-gateway-schema.ts",
+  "seed": 732745169,
+  "count": 12,
+  "candidates": 103,
+  "excluded": {
+    "host/omo-check/thread-gateway-schema.ts#relational-flip#0#for (let i = start + 1; i < text.length; i++) {": "i === text.length reads undefined, which is neither a backslash nor the quote, so the loop ends and the same error is thrown",
+    "host/omo-check/thread-gateway-schema.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });": "dir was just created by mkdtempSync and nothing else removes it, so force never changes the result"
+  },
+  "ms": 400,
+  "results": [
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#return { state: \"unreadable\", reason: message(error) };",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 105,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { state: \"unreadable\", reason: message(error) };",
+      "after": "",
+      "killedBy": "an unreadable store is reported with its reason and leaves no temp copy: undefined is not an object (evaluating 'reading.state')"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#if (depth === 0) return content ? commas + 1 : 0;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 68,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (depth === 0) return content ? commas + 1 : 0;",
+      "after": "",
+      "killedBy": "supported schema counts migration list elements that contain commas, quotes and brackets: migration_list_unclosed:Q$e"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#number-shift#0#return { count: hits.length, last: hits.at(-1) ?? null };",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 124,
+      "operator": "number-shift",
+      "before": "\treturn { count: hits.length, last: hits.at(-1) ?? null };",
+      "after": "\treturn { count: hits.length, last: hits.at(-2) ?? null };",
+      "killedBy": "bridge log warnings count only after the last bridge start: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#} else if (ch === \",\" && depth === 1) commas++;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 69,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (ch === \",\" && depth === 1) commas++;",
+      "after": "\t\t} else if (ch !== \",\" && depth === 1) commas++;",
+      "killedBy": "supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#boolean-flip#0#content = true;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 62,
+      "operator": "boolean-flip",
+      "before": "\t\t\tcontent = true;",
+      "after": "\t\t\tcontent = false;",
+      "killedBy": "supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#if (store.state === \"ok\") return `스키마 ${store.version}`;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 137,
+      "operator": "equality-flip",
+      "before": "\tif (store.state === \"ok\") return `스키마 ${store.version}`;",
+      "after": "\tif (store.state !== \"ok\") return `스키마 ${store.version}`;",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#return { lines, warn };",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 163,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { lines, warn };",
+      "after": "",
+      "killedBy": "doctor does not warn for a missing store or an unknown production OMO, and warns on bridge log lines: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bug73-kNc0uw/u/no.log'"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#if (store.state === \"missing\") return \"missing\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 112,
+      "operator": "statement-deletion",
+      "before": "\tif (store.state === \"missing\") return \"missing\";",
+      "after": "",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#negation-removal#0#if (!check) throw new Error(`schema_check_not_found:${WORKER}`);",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 79,
+      "operator": "negation-removal",
+      "before": "\tif (!check) throw new Error(`schema_check_not_found:${WORKER}`);",
+      "after": "\tif (check) throw new Error(`schema_check_not_found:${WORKER}`);",
+      "killedBy": "supported schema counts migration list elements that contain commas, quotes and brackets: schema_check_not_found:node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#negation-removal#0#if (!existsSync(paths.bridgeLog)) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 161,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(paths.bridgeLog)) {",
+      "after": "\tif (existsSync(paths.bridgeLog)) {",
+      "killedBy": "doctor does not warn for a missing store or an unknown production OMO, and warns on bridge log lines: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bug73-qZ3L0s/u/no.log'"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#negation-removal#0#if (!declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 82,
+      "operator": "negation-removal",
+      "before": "\tif (!declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "after": "\tif (declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "killedBy": "supported schema counts migration list elements that contain commas, quotes and brackets: migration_list_not_found:Q$e"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#} else if (result === \"ok\") lines.push(`[정상] thread gateway 스키마  저장소 ${storeText(store)} <= 운영 OMO 지원 ${omo.supported}`);",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 158,
+      "operator": "equality-flip",
+      "before": "\t} else if (result === \"ok\") lines.push(`[정상] thread gateway 스키마  저장소 ${storeText(store)} <= 운영 OMO 지원 ${omo.supported}`);",
+      "after": "\t} else if (result !== \"ok\") lines.push(`[정상] thread gateway 스키마  저장소 ${storeText(store)} <= 운영 OMO 지원 ${omo.supported}`);",
+      "killedBy": "doctor warns when the store schema is newer than the production OMO, and not when older or equal: (정보) 저장소 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bug73-FePZU4/e/agent/gateway/gateway.sqlite: 스키마 7"
+    }
+  ],
+  "survivors": []
+}
