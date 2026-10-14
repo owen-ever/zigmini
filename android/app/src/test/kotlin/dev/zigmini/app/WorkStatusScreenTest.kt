@@ -60,6 +60,10 @@ import dev.zigmini.core.WorkStatus
 import dev.zigmini.core.WorkStatusItem
 import androidx.compose.ui.geometry.Offset
 import dev.zigmini.core.parseEnvelope
+import android.content.ClipboardManager
+import androidx.compose.ui.semantics.Role
+import dev.zigmini.app.ui.WORK_ID_COPIED
+import org.robolectric.shadows.ShadowToast
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -598,4 +602,56 @@ class WorkStatusScreenTest {
         rule.onNodeWithTag("work-status-caption").assertTextContains("통합 작업 · 하위 작업 대기", substring = true)
     }
 
+
+    private fun clipboardText(): String? =
+        rule.activity.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString()
+
+    private fun showSlots(vararg slots: WorkStatusItem?, dismissed: MutableList<String> = mutableListOf()) {
+        val board = List(6) { slots.getOrNull(it) }
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            ZigTheme {
+                ZigApp(UiState(screen = Screen.Chat, statusOpen = true, workStatus = WorkStatus(1, board.filterNotNull(), board)),
+                    AppActions(dismissWorkSlot = { dismissed.add(it) }))
+            }
+        }
+        rule.mainClock.advanceTimeBy(240)
+    }
+
+    @Test
+    fun theNameBubbleHasAnIdCopyButtonThatCopiesTheFullWorkId() {
+        val id = "3737b255-a03f-45da-89c0-2c289697377a"
+        val running = WorkStatusItem(WorkItemKind.Work, id, "main", "로그인 화면 리팩터링", WorkItemState.Running, ago(3))
+        showSlots(running)
+        rule.onNodeWithTag("work-status-copy-id").assertDoesNotExist()
+        rule.onAllNodesWithTag("work-status-item")[0].performTouchInput { longClick() }
+        rule.onNodeWithTag("work-status-name").assertTextEquals(running.title)
+        val button = rule.onNodeWithTag("work-status-copy-id")
+        button.assertTextEquals("ID 복사").assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button))
+        assertEquals("TalkBack reads the copy as an action", "작업 ID 복사", button.fetchSemanticsNode().config[SemanticsActions.OnClick].label)
+        assertNull(clipboardText())
+        button.performClick()
+        rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
+        assertEquals(id, clipboardText())
+        assertEquals(WORK_ID_COPIED, ShadowToast.getTextOfLatestToast())
+        rule.onNodeWithTag("work-status-name").assertExists()
+        shoot("work-status-copy-id-390x844")
+    }
+
+    @Test
+    fun copyingAFinishedWorksIdNeitherClearsItsSlotNorClosesTheBubble() {
+        val done = WorkStatusItem(WorkItemKind.Work, "done-id", "main", "문서 번역", WorkItemState.Completed, ago(9))
+        val dismissed = mutableListOf<String>()
+        showSlots(done, dismissed = dismissed)
+        rule.onAllNodesWithTag("work-status-item")[0].performTouchInput { longClick() }
+        rule.onNodeWithTag("work-status-copy-id").performClick()
+        rule.mainClock.advanceTimeByFrame()
+        rule.waitForIdle()
+        assertEquals("done-id", clipboardText())
+        assertTrue("copying never clears the slot", dismissed.isEmpty())
+        rule.onNodeWithTag("work-status-name").assertExists()
+        rule.onAllNodesWithTag("work-status-item")[0].performClick()
+        assertEquals("a tap still clears a finished slot", listOf("done-id"), dismissed)
+    }
 }

@@ -34,11 +34,18 @@
       <div class="ws-tip" id="work-status-tip" role="tooltip" hidden></div>
     </section>
     <footer class="sidebar-foot">
-      <div class="me" title="더블클릭해서 닉네임 바꾸기">
+      <div class="me" id="owner-profile" title="더블클릭해서 닉네임 바꾸기">
         <div class="avatar me-avatar">자</div>
-        <div>
+        <div class="me-text">
           <div class="me-name">redacted</div>
           <div class="me-sub" id="conn-status">연결 중</div>
+        </div>
+      </div>
+      <div class="me agent" id="agent-profile" title="더블클릭해서 에이전트 이름 바꾸기">
+        <div class="avatar agent-avatar" title="더블클릭해서 에이전트 아이콘 바꾸기"><img src="zigmini-profile.svg" alt="" width="36" height="36" /></div>
+        <div class="me-text">
+          <div class="me-name agent-name">지그</div>
+          <div class="me-sub">에이전트</div>
         </div>
       </div>
     </footer>
@@ -53,6 +60,7 @@
         <select class="model-select" id="model-select" title="omo가 쓸 모델" disabled><option>모델 불러오는 중</option></select>
         <span class="model-pending" id="model-pending" hidden></span>
         <button class="text-btn" id="rotate-session" title="이 대화의 omo 세션을 새로 시작합니다. 화면의 기록은 그대로 남습니다.">새 세션</button>
+        <button class="text-btn" id="toggle-voice" title="이 게이트웨이의 음성 서버(음성 인식·음성 합성)를 켜고 끄기. 끄면 마이크·호출어·박수 감지·음성 답변을 쓸 수 없습니다." aria-pressed="true">음성 켜짐</button>
         <button class="text-btn" id="toggle-clap" title="박수를 두 번 치면 호출어 대기를 켜고 끄기" aria-pressed="false">박수 감지 꺼짐</button>
         <button class="text-btn" id="toggle-wake" title="&quot;헤이 지그&quot;라고 부르면 받아 적어 입력창에 채우기" aria-pressed="false">호출어 꺼짐</button>
         <button class="text-btn" id="toggle-tts" title="답변을 음성으로 읽기" aria-pressed="false">음성 답변 꺼짐</button>

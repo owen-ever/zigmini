@@ -1,8 +1,10 @@
 name: ci
 
 on:
+  # dev push에서는 돌리지 않습니다(2026-10-13 사용자 결정: Actions 무료 시간 월 2,000분 초과 과금 방지).
+  # dev의 확인은 dev 머지 전 로컬 검사입니다. CI는 dev→main PR(필수)과 필요할 때의 수동 실행에서만 돕니다.
   push:
-    branches: [main, dev]
+    branches: [main]
   pull_request:
     branches: [main]
   workflow_dispatch:

@@ -3,6 +3,8 @@ import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
+import { handleVoiceSetting, routeVoiceApi, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
+import { VoiceSetting } from "./voice-setting.ts";
 import { DialogGate } from "./approvals.ts";
 import { DecisionService } from "./decisions.ts";
 import { OmoCheckScheduler } from "./omo-check.ts";
@@ -25,6 +27,7 @@ import type { DeviceRecord } from "./store.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { readProfile, saveProfile } from "./profile.ts";
+import { handleProfileIcon, PROFILE_ICON_PATH, ProfileIcon, profileUpdated } from "./profile-icon.ts";
 import { Hub, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
@@ -44,6 +47,8 @@ import { createVersionReport, LatestOmoLookup } from "./version.ts";
 
 const config = loadConfig();
 const store = new Store(config.dataDir);
+const profileIcon = new ProfileIcon(config.dataDir);
+const fullProfile = () => ({ ...readProfile(store), agentIcon: profileIcon.version() });
 const transcript = new TranscriptLog(config.transcriptDir, config.timeZone);
 const backfilled = transcript.backfill(store);
 if (backfilled > 0) console.log(`transcript: wrote ${backfilled} earlier lines to ${config.transcriptDir}`);
@@ -57,6 +62,7 @@ const tts = createTtsProvider(config.ttsProvider, {
 	language: config.ttsLanguage,
 	voice: config.ttsVoice,
 });
+const voiceSetting = new VoiceSetting(config.voiceSettingFile);
 
 const TOPIC = "clients";
 let publish: (envelope: Envelope) => void = () => {};
@@ -487,6 +493,17 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		const notifyOnly = url.searchParams.get("role") === "notify";
 		return srv.upgrade(req, { data: { trusted, deviceId, notifyOnly, webClient: false } }) ? undefined : new Response("upgrade failed", { status: 400 });
 	}
+	// Voice off answers 503 before native admission and before any body is read.
+	const voiceDisabled = voiceGate(req, url, voiceSetting);
+	if (voiceDisabled) return voiceDisabled;
+	if (url.pathname === VOICE_SETTING_PATH) {
+		const response = await handleVoiceSetting(req, trusted, voiceSetting, (e) => publish(e));
+		if (response) return response;
+	}
+	if (url.pathname === PROFILE_ICON_PATH) {
+		const response = await handleProfileIcon(req, url, trusted, { icon: profileIcon, profile: () => readProfile(store), publish: (e) => publish(e) });
+		if (response) return response;
+	}
 	// Reserve before parsing bodies: decisions, voice and auxiliary workers can
 	// otherwise cross native admission after a maintenance check.
 	const nativeRoute = url.pathname.startsWith("/api/decisions") || url.pathname === "/api/voice" ||
@@ -506,6 +523,9 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			tts: tts.name,
 			busy: hub.busy(),
 			maintenanceHeld: hub.maintenanceOwner() !== null,
+			// Bug 72: what holds each conversation's automatic session rotation now.
+			rotation: hub.rotationStatus(),
+			voice: voiceSetting.enabled() ? "on" : "off",
 		});
 	}
 	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
@@ -563,67 +583,24 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		return Response.json(saved);
 	}
 	if (url.pathname === "/api/profile" && req.method === "GET") {
-		return Response.json(readProfile(store));
+		return Response.json(fullProfile());
 	}
 	if (url.pathname === "/api/profile" && req.method === "PUT") {
 		const saved = saveProfile(store, await req.json().catch(() => null));
-		if (!saved) return Response.json({ error: "nickname_required" }, { status: 400 });
-		const ts = new Date().toISOString();
-		publish({ v: PROTOCOL_VERSION, id: `s${Date.now().toString(36)}`, ts, conv: "*", type: "profile.updated", data: saved });
-		return Response.json(saved);
+		if ("error" in saved) return Response.json({ error: saved.error }, { status: 400 });
+		const data = fullProfile();
+		publish(profileUpdated(data));
+		return Response.json(data);
 	}
-	if (url.pathname === "/api/tts/summary" && req.method === "POST") {
-		const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
-		const text = typeof body?.text === "string" ? body.text.trim() : "";
-		if (!text) return Response.json({ error: "text_missing" }, { status: 400 });
-		try {
-			return Response.json({ summary: await summarizer.summarize(text) });
-		} catch (error) {
-			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
-		}
-	}
+	const voiceResponse = await routeVoiceApi(req, url, {
+		stt, tts, summarizer, sttLanguage: config.sttLanguage, setting: voiceSetting,
+		sendVoice: (conv, audio, name) => hub.sendVoice(conv, audio, name, { ...WEB_SOURCE, device: "browser-mic" }),
+	});
+	if (voiceResponse) return voiceResponse;
 	if (url.pathname === "/api/tts/chunks" && req.method === "POST") {
 		const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
 		const text = typeof body?.text === "string" ? speakableText(body.text) : "";
 		return Response.json({ chunks: splitForTts(text, 200, 40) });
-	}
-	if (url.pathname === "/api/tts" && req.method === "POST") {
-		const body = (await req.json().catch(() => null)) as { text?: unknown } | null;
-		const text = typeof body?.text === "string" ? speakableText(body.text) : "";
-		if (!text) return Response.json({ error: "text_missing" }, { status: 400 });
-		try {
-			const audio = await tts.synthesize(text);
-			return new Response(audio.body, { headers: { "content-type": audio.contentType } });
-		} catch (error) {
-			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
-		}
-	}
-	if (url.pathname === "/api/transcribe" && req.method === "POST") {
-		const form = await req.formData();
-		const audio = form.get("audio");
-		if (!(audio instanceof Blob)) return Response.json({ error: "audio_missing" }, { status: 400 });
-		const prompt = form.get("prompt");
-		try {
-			const filename = audio instanceof File && audio.name ? audio.name : "voice.wav";
-			const text = await stt.transcribe(audio, { language: config.sttLanguage, filename, prompt: typeof prompt === "string" ? prompt : undefined });
-			console.log(`transcribe: ${JSON.stringify(text)}`);
-			return Response.json({ text });
-		} catch (error) {
-			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
-		}
-	}
-	if (url.pathname === "/api/voice" && req.method === "POST") {
-		const conv = url.searchParams.get("conv") ?? "main";
-		const form = await req.formData();
-		const audio = form.get("audio");
-		if (!(audio instanceof Blob)) return Response.json({ error: "audio_missing" }, { status: 400 });
-		try {
-			const name = audio instanceof File && audio.name ? audio.name : "voice.webm";
-			const text = await hub.sendVoice(conv, audio, name, { ...WEB_SOURCE, device: "browser-mic" });
-			return Response.json({ text });
-		} catch (error) {
-			return Response.json({ error: error instanceof Error ? error.message : String(error) }, { status: 502 });
-		}
 	}
 	if (url.pathname === "/api/upload" && req.method === "POST") {
 		if (Number(req.headers.get("content-length") ?? 0) > MEDIA_MAX_BYTES + 64 * 1024) return Response.json({ error: "too_large" }, { status: 413 });
@@ -679,6 +656,7 @@ publish = (e) => {
 };
 
 omo.start();
+voiceSetting.start((enabled) => publish(voiceUpdated(enabled)));
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
 function tickReminders(): void {
 	omoCheckNotifications.tick();
@@ -694,6 +672,7 @@ console.log(
 function shutdown(): void {
 	clearInterval(sessionSweep);
 	clearInterval(reminderTick);
+	voiceSetting.stop();
 	decisions.stop();
 	watcher.stop();
 	work.stop();

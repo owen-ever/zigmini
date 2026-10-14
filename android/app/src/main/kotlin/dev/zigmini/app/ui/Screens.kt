@@ -48,6 +48,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,6 +94,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChangeIgnoreConsumed
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -139,6 +141,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onLongClick
@@ -578,14 +581,15 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
         },
         inbox = { InboxButton(state.inbox.badge, inboxButton) { actions.setInboxOpen(true) } },
         model = models?.let { info -> @Composable { ModelPicker(info, state.switchingModel, actions.setModel) } },
-        voice = { VoiceToggle(state.ttsEnabled) { actions.setTts(!state.ttsEnabled) } },
+        voice = if (state.voiceAvailable) { { VoiceToggle(state.ttsEnabled) { actions.setTts(!state.ttsEnabled) } } } else null,
     )
     Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
 }
 
 /**
  * Always one row: the status on the left, 확인함, the model and the voice toggle on the right. 확인함 and the voice toggle are
- * icons, and the model name takes the width that is left, shortened with an ellipsis on the narrowest phones.
+ * icons, and the model name takes the width that is left, shortened with an ellipsis on the narrowest phones. The voice
+ * toggle is left out (null) while the gateway's voice setting is off.
  */
 @Composable
 private fun HeaderLayout(
@@ -593,13 +597,13 @@ private fun HeaderLayout(
     lead: @Composable () -> Unit,
     inbox: @Composable () -> Unit,
     model: (@Composable () -> Unit)?,
-    voice: @Composable () -> Unit,
+    voice: (@Composable () -> Unit)?,
 ) {
     Layout(
         content = {
             Box { lead() }
             Box { inbox() }
-            Box { voice() }
+            Box { voice?.invoke() }
             if (model != null) Box { model() }
         },
         modifier = modifier,
@@ -608,9 +612,9 @@ private fun HeaderLayout(
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val leadP = measurables[0].measure(loose)
         val inboxP = measurables[1].measure(loose)
-        val voiceP = measurables[2].measure(loose)
+        val voiceP = measurables[2].measure(loose).takeIf { voice != null }
         val width = constraints.maxWidth
-        val left = width - leadP.width - inboxP.width - voiceP.width - 3 * gap
+        val left = width - leadP.width - inboxP.width - (voiceP?.let { it.width + gap } ?: 0) - 2 * gap
         val modelP = measurables.getOrNull(3)?.measure(loose.copy(maxWidth = left.coerceAtLeast(0)))
         val right = listOfNotNull(inboxP, modelP, voiceP)
         val height = maxOf(leadP.height, right.maxOf { it.height })
@@ -930,18 +934,14 @@ private fun MessageRow(
         Avatar(avatar, color)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Improvement 33: no reference button; a left swipe adds the reference, and TalkBack reads the header with a "참조" action.
+            val header = if (reference == null) Modifier else Modifier.testTag("reference-action-${reference.seq}")
+                .semantics(mergeDescendants = true) { customActions = referenceSwipeActions(reference.seq, referencesEnabled, onReference) }
+            Row(header, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(name, color = nameColor, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                 Text(time, color = Zig.muted, fontSize = 12.sp)
                 tag?.let { OutlineTag(it) }
                 if (read) Text("읽음", color = Zig.muted, fontSize = 11.sp, modifier = Modifier.testTag("read-$messageKey"))
-                if (reference != null) {
-                    Spacer(Modifier.weight(1f))
-                    PillButton("참조", Zig.neutral, enabled = referencesEnabled,
-                        modifier = Modifier.testTag("reference-add-${reference.seq}").semantics {
-                            contentDescription = "${reference.roleLabel()} 메시지 참조: ${reference.preview}"
-                        }) { onReference(reference.seq) }
-                }
             }
             body()
         }
@@ -956,13 +956,19 @@ private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> 
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Final)
             // A photo's tap handler consumes down. Only later consumption (scroll/selection) owns the drag.
             var cancelled = false
+            var started = false
             var released = false
+            // Bug 64: the sum of the finger's own moves. A list auto-scroll moves the row under the finger; that is not a drag.
+            var distance = Offset.Zero
             try { while (!released) {
                 val event = awaitPointerEvent(PointerEventPass.Final)
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                val distance = change.position - down.position
-                if (referenceSwipeCancels(change.isConsumed, event.changes.size, change.uptimeMillis - down.uptimeMillis,
-                        viewConfiguration.longPressTimeoutMillis, distance.y, viewConfiguration.touchSlop)) cancelled = true
+                distance += change.positionChangeIgnoreConsumed()
+                val elapsed = change.uptimeMillis - down.uptimeMillis
+                val longPress = viewConfiguration.longPressTimeoutMillis
+                started = referenceSwipeStarted(started, elapsed, longPress, distance.x, viewConfiguration.touchSlop)
+                if (referenceSwipeCancels(change.isConsumed, event.changes.size, started, elapsed, longPress, distance.y,
+                        viewConfiguration.touchSlop)) cancelled = true
                 released = !change.pressed
                 if (!released) move(referenceSwipeOffset(distance.x, cancelled, density), true)
                 if (released && !cancelled && referenceSwipeAdds(distance.x, density)) add(seq)
@@ -1923,13 +1929,15 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val canAttach = !state.sendingImages && !state.preparingImages && state.attachments.size < MAX_ATTACHMENTS
             PillButton(if (state.preparingImages) "…" else "📎", Zig.neutral, enabled = canAttach, modifier = Modifier.testTag("attach")) { actions.pickImages() }
-            Box(
+            // Push-to-talk is left out while the gateway's voice setting is off; the spacer keeps 중단 on the right.
+            if (state.voiceAvailable) Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(6.dp)).background(pttColor).clickable(enabled = !state.voiceBusy) {
                     if (state.recording) actions.pttStop() else actions.pttStart()
                 }.padding(vertical = 10.dp).testTag("ptt"),
                 contentAlignment = Alignment.Center,
             ) { Text(pttLabel, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold) }
-            if (state.recording) PillButton("취소", Zig.neutral, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
+            else Spacer(Modifier.weight(1f))
+            if (state.recording && state.voiceAvailable) PillButton("취소", Zig.neutral, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
             if (state.chat.running) PillButton("중단", Zig.danger, modifier = Modifier.testTag("interrupt")) { actions.interrupt() }
         }
     }

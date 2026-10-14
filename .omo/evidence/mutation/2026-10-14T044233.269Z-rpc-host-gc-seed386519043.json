@@ -1,0 +1,119 @@
+{
+  "target": "bug 62 host/omo-bridge/rpc-host-gc.ts",
+  "seed": 386519043,
+  "count": 12,
+  "candidates": 61,
+  "excluded": {},
+  "ms": 1274,
+  "results": [
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#if (script === \"cli-main.js\" && MULTI_SESSION.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\tif (script === \"cli-main.js\" && MULTI_SESSION.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "after": "",
+      "killedBy": "matches-only-gateway-rpc-daemons: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#return units;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 67,
+      "operator": "statement-deletion",
+      "before": "\treturn units;",
+      "after": "",
+      "killedBy": "groups-hosts-with-children-and-lone-children: undefined is not an object (evaluating 'units(gc, procs).map')"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (version === \"\" || version.startsWith(\"..\") || version.includes(sep)) return null;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 129,
+      "operator": "equality-flip",
+      "before": "\tif (version === \"\" || version.startsWith(\"..\") || version.includes(sep)) return null;",
+      "after": "\tif (version !== \"\" || version.startsWith(\"..\") || version.includes(sep)) return null;",
+      "killedBy": "reads-current-version-link: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#1#const children = daemons.filter((daemon) => daemon.role === \"child\" && daemon.ppid === host.pid);",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 61,
+      "operator": "equality-flip",
+      "before": "\t\tconst children = daemons.filter((daemon) => daemon.role === \"child\" && daemon.ppid === host.pid);",
+      "after": "\t\tconst children = daemons.filter((daemon) => daemon.role === \"child\" && daemon.ppid !== host.pid);",
+      "killedBy": "groups-hosts-with-children-and-lone-children: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#const hosts = new Map(daemons.filter((daemon) => daemon.role === \"host\").map((host) => [host.pid, host]));",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\tconst hosts = new Map(daemons.filter((daemon) => daemon.role === \"host\").map((host) => [host.pid, host]));",
+      "after": "\tconst hosts = new Map(daemons.filter((daemon) => daemon.role !== \"host\").map((host) => [host.pid, host]));",
+      "killedBy": "groups-hosts-with-children-and-lone-children: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#if (unit.version === current) return { unit, verdict: \"current-version\", clients: [] };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 112,
+      "operator": "statement-deletion",
+      "before": "\t\tif (unit.version === current) return { unit, verdict: \"current-version\", clients: [] };",
+      "after": "",
+      "killedBy": "stops-only-detached-idle-old-versions: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (left.length === 0) log(`  중지함 ${describeUnit(unit)}`);",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 217,
+      "operator": "equality-flip",
+      "before": "\t\tif (left.length === 0) log(`  중지함 ${describeUnit(unit)}`);",
+      "after": "\t\tif (left.length !== 0) log(`  중지함 ${describeUnit(unit)}`);",
+      "killedBy": "stop-signals-only-idle-old-gateway-pairs: 이전 버전 RPC 호스트 데몬 정리 (현재 5.1.30-zgw, 현재 버전 데몬 1개는 건드리지 않음)"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (now === undefined) return false;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 161,
+      "operator": "equality-flip",
+      "before": "\tif (now === undefined) return false;",
+      "after": "\tif (now !== undefined) return false;",
+      "killedBy": "re-checks-the-process-before-a-signal: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#return version;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 130,
+      "operator": "statement-deletion",
+      "before": "\treturn version;",
+      "after": "",
+      "killedBy": "reads-current-version-link: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (daemon.role === \"child\" && !hosts.has(daemon.ppid)) units.push({ version: daemon.version, lead: daemon, members: [daemon] });",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 65,
+      "operator": "equality-flip",
+      "before": "\t\tif (daemon.role === \"child\" && !hosts.has(daemon.ppid)) units.push({ version: daemon.version, lead: daemon, members: [daemon] });",
+      "after": "\t\tif (daemon.role !== \"child\" && !hosts.has(daemon.ppid)) units.push({ version: daemon.version, lead: daemon, members: [daemon] });",
+      "killedBy": "groups-hosts-with-children-and-lone-children: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (tag === \"p\") pid = Number(value);",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\t\tif (tag === \"p\") pid = Number(value);",
+      "after": "\t\tif (tag !== \"p\") pid = Number(value);",
+      "killedBy": "parses-lsof-unix-peers: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#return-change#0#if (match === null) return null;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 49,
+      "operator": "return-change",
+      "before": "\tif (match === null) return null;",
+      "after": "\tif (match === null) return \"context_changed\";",
+      "killedBy": "matches-only-gateway-rpc-daemons: /opt/homebrew/bin/bun host/omo-bridge/bridge.ts"
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,150 @@
+{
+  "target": "bug 32/69 ask-user resume code (OMO patch)",
+  "omo": "/private/tmp/zgw-b2e2fd57-home/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user",
+  "seed": 1190385102,
+  "count": 15,
+  "candidates": 79,
+  "excluded": {
+    "resume.js#boolean-flip#0#void startQuestion(pi, ctx, request, ctx.signal, { timedOut: false, unavailable: false }, dangling.variant, {": "the resume path passes a new state object that startQuestion only writes (timedOut on a timeout) and never reads",
+    "resume.js#boolean-flip#1#void startQuestion(pi, ctx, request, ctx.signal, { timedOut: false, unavailable: false }, dangling.variant, {": "the resume path passes a new state object that startQuestion never reads; unavailable is read only by the tool's own state"
+  },
+  "ms": 182,
+  "results": [
+    {
+      "id": "resume.js#equality-flip#0#if (typeof toolCallId === \"string\" && entry.data.settlesDurably !== true)",
+      "file": "resume.js",
+      "line": 43,
+      "operator": "equality-flip",
+      "before": "            if (typeof toolCallId === \"string\" && entry.data.settlesDurably !== true)",
+      "after": "            if (typeof toolCallId !== \"string\" && entry.data.settlesDurably !== true)",
+      "killedBy": "a resume marker without the flag (written before the patch) still ends the question: legacy marker: asked [\"g2\"], expected []"
+    },
+    {
+      "id": "resume.js#negation-removal#1#if (results.has(block.id) && !interrupted.has(block.id) && (request?.waitForAnswer === true || !accepted.has(block.id)))",
+      "file": "resume.js",
+      "line": 76,
+      "operator": "negation-removal",
+      "before": "            if (results.has(block.id) && !interrupted.has(block.id) && (request?.waitForAnswer === true || !accepted.has(block.id)))",
+      "after": "            if (results.has(block.id) && !interrupted.has(block.id) && (request?.waitForAnswer === true || accepted.has(block.id)))",
+      "killedBy": "an incomplete tool call and an optional question whose result is not an acceptance are not resumed: unavailable: asked [\"g11u\"], expected []"
+    },
+    {
+      "id": "resume.js#logical-flip#1#if (results.has(block.id) && !interrupted.has(block.id) && (request?.waitForAnswer === true || !accepted.has(block.id)))",
+      "file": "resume.js",
+      "line": 76,
+      "operator": "logical-flip",
+      "before": "            if (results.has(block.id) && !interrupted.has(block.id) && (request?.waitForAnswer === true || !accepted.has(block.id)))",
+      "after": "            if (results.has(block.id) && !interrupted.has(block.id) || (request?.waitForAnswer === true || !accepted.has(block.id)))",
+      "killedBy": "a required question is asked again after each of three restarts and each resume is flagged: restart 1: asked [], expected [\"g1\"]"
+    },
+    {
+      "id": "resume.js#logical-flip#0#if (entry.type === \"message\" && entry.message.role === \"toolResult\") {",
+      "file": "resume.js",
+      "line": 48,
+      "operator": "logical-flip",
+      "before": "        if (entry.type === \"message\" && entry.message.role === \"toolResult\") {",
+      "after": "        if (entry.type === \"message\" || entry.message.role === \"toolResult\") {",
+      "killedBy": "a required question is asked again after each of three restarts and each resume is flagged: undefined is not an object (evaluating 'entry.message.role')"
+    },
+    {
+      "id": "resume.js#equality-flip#0#if (entry.type === \"custom\" && entry.customType === ASK_USER_RESUMED_ENTRY && isRecord(entry.data)) {",
+      "file": "resume.js",
+      "line": 38,
+      "operator": "equality-flip",
+      "before": "        if (entry.type === \"custom\" && entry.customType === ASK_USER_RESUMED_ENTRY && isRecord(entry.data)) {",
+      "after": "        if (entry.type !== \"custom\" && entry.customType === ASK_USER_RESUMED_ENTRY && isRecord(entry.data)) {",
+      "killedBy": "a resume marker without the flag (written before the patch) still ends the question: legacy marker: asked [\"g2\"], expected []"
+    },
+    {
+      "id": "resume.js#logical-flip#0#if (typeof toolCallId === \"string\" && entry.data.settlesDurably !== true)",
+      "file": "resume.js",
+      "line": 43,
+      "operator": "logical-flip",
+      "before": "            if (typeof toolCallId === \"string\" && entry.data.settlesDurably !== true)",
+      "after": "            if (typeof toolCallId === \"string\" || entry.data.settlesDurably !== true)",
+      "killedBy": "a required question is asked again after each of three restarts and each resume is flagged: restart 2: asked [], expected [\"g1\"]"
+    },
+    {
+      "id": "resume.js#statement-deletion#0#continue;",
+      "file": "resume.js",
+      "line": 141,
+      "operator": "statement-deletion",
+      "before": "            continue;",
+      "after": "            ",
+      "killedBy": "a call whose arguments no longer form a question is settled as lost and not shown: undefined is not an object (evaluating 'request.timeoutMs')"
+    },
+    {
+      "id": "resume.js#logical-flip#0#if (block?.type !== \"toolCall\" || block.incomplete === true)",
+      "file": "resume.js",
+      "line": 69,
+      "operator": "logical-flip",
+      "before": "            if (block?.type !== \"toolCall\" || block.incomplete === true)",
+      "after": "            if (block?.type !== \"toolCall\" && block.incomplete === true)",
+      "killedBy": "an incomplete tool call and an optional question whose result is not an acceptance are not resumed: incomplete: asked [\"g11i\"], expected []"
+    },
+    {
+      "id": "resume.js#equality-flip#0#const texts = typeof content === \"string\"",
+      "file": "resume.js",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "            const texts = typeof content === \"string\"",
+      "after": "            const texts = typeof content !== \"string\"",
+      "killedBy": "a resumed question that is answered is not asked after the next restart: content.flatMap is not a function. (In 'content.flatMap((part) => part.type === \"text\" ? [part.text] : [])', 'content.flatMap' is undefined)"
+    },
+    {
+      "id": "resume.js#equality-flip#0#if (results.has(block.id) && !interrupted.has(block.id) && (request?.waitForAnswer === true || !accepted.has(block.id)))",
+      "file": "resume.js",
+      "line": 76,
+      "operator": "equality-flip",
+      "before": "            if (results.has(block.id) && !interrupted.has(block.id) && (request?.waitForAnswer === true || !accepted.has(block.id)))",
+      "after": "            if (results.has(block.id) && !interrupted.has(block.id) && (request?.waitForAnswer !== true || !accepted.has(block.id)))",
+      "killedBy": "an incomplete tool call and an optional question whose result is not an acceptance are not resumed: accepted: asked [], expected [\"g11a\"]"
+    },
+    {
+      "id": "resume.js#equality-flip#0#if (entry.type === \"custom\" && entry.customType === ASK_USER_INTERRUPTED_ENTRY && isRecord(entry.data) && typeof entry.data.toolCallId === \"string\")",
+      "file": "resume.js",
+      "line": 46,
+      "operator": "equality-flip",
+      "before": "        if (entry.type === \"custom\" && entry.customType === ASK_USER_INTERRUPTED_ENTRY && isRecord(entry.data) && typeof entry.data.toolCallId === \"string\")",
+      "after": "        if (entry.type !== \"custom\" && entry.customType === ASK_USER_INTERRUPTED_ENTRY && isRecord(entry.data) && typeof entry.data.toolCallId === \"string\")",
+      "killedBy": "a required question recorded as interrupted by a host shutdown is resumed although its abort result exists: interrupted: asked [], expected [\"g8\"]"
+    },
+    {
+      "id": "resume.js#statement-deletion#0#interrupted.add(entry.data.toolCallId);",
+      "file": "resume.js",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "            interrupted.add(entry.data.toolCallId);",
+      "after": "            ",
+      "killedBy": "an incomplete tool call and an optional question whose result is not an acceptance are not resumed: unavailable: asked [\"g11u\"], expected []"
+    },
+    {
+      "id": "resume.js#equality-flip#0#if (entry.type === \"custom\" &&",
+      "file": "resume.js",
+      "line": 55,
+      "operator": "equality-flip",
+      "before": "        if (entry.type === \"custom\" &&",
+      "after": "        if (entry.type !== \"custom\" &&",
+      "killedBy": "a resumed question the user cancels is recorded and not asked after the next restart: restart after cancel: asked [\"g3\"], expected []"
+    },
+    {
+      "id": "resume.js#logical-flip#1#if (!entry.message.isError && isRecord(details) && details.accepted === true && details.status === \"pending\") {",
+      "file": "resume.js",
+      "line": 51,
+      "operator": "logical-flip",
+      "before": "            if (!entry.message.isError && isRecord(details) && details.accepted === true && details.status === \"pending\") {",
+      "after": "            if (!entry.message.isError && isRecord(details) || details.accepted === true && details.status === \"pending\") {",
+      "killedBy": "an incomplete tool call and an optional question whose result is not an acceptance are not resumed: unavailable: asked [\"g11u\"], expected []"
+    },
+    {
+      "id": "resume.js#statement-deletion#0#results.add(entry.message.toolCallId);",
+      "file": "resume.js",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "            results.add(entry.message.toolCallId);",
+      "after": "            ",
+      "killedBy": "an incomplete tool call and an optional question whose result is not an acceptance are not resumed: unavailable: asked [\"g11u\"], expected []"
+    }
+  ],
+  "survivors": []
+}

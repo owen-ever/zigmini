@@ -1,6 +1,7 @@
 import { ClapDetector } from "./clap.js";
 import { setupMemo } from "./memo.js";
 import { setupAutoCopy } from "./autocopy.js";
+import { setupWorkIdCopy } from "./workid.js";
 import { parseOptionCommand } from "./commands.js";
 import {
 	applyDecision, applyPage, applyUpdate, badgeCount, beginDetailGeneration, beginDetailLoad, beginPageReset, beginSubmit, buildRequest,
@@ -18,15 +19,21 @@ import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration as beginStatusGeneration, createWorkStatus,
 	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
 } from "./workstatus.js";
-import { editNickname, nicknameInitial, readNickname, writeNickname } from "./profile.js";
+import { AGENT_NAME_WIDTH, agentNameFits, editNickname, nicknameInitial, readAgentName, readNickname, writeAgentName, writeNickname } from "./profile.js";
+import { agentIconUrl, editAgentIcon, readAgentIcon, writeAgentIcon } from "./agent-icon.js";
 import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
+import { placeRow, unseenEvents } from "./chatorder.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
 import {
 	addReference, clearReferences, createReferences, inputData, markReferenceable, planSend, referenceSeqs, referenceSource, removeReference,
 	renderReferenceTray, rowSource, sentReferenceBlock, sentReferences,
 } from "./reference.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
+import {
+	CLAP_KEY, fetchVoiceEnabled, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_DISABLED_LINE, VOICE_OFF_CLASS,
+	VOICE_SETTING_PATH, voiceEnabledFrom, voiceSettingRequest, voiceToggleView,
+} from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -43,15 +50,18 @@ const state = {
 const activity = createActivity();
 const HISTORY_PAGE = 100;
 // Loaded window of the current conversation's stored events (by seq), for resuming after a reconnect and paging back.
-let hist = { conv: null, oldest: null, newest: 0, hasMore: false, loading: false };
+let hist = { conv: null, oldest: null, newest: 0, hasMore: false, loading: false, seen: new Set() };
 const historyRequests = [];
 const resolvedSeen = new Map();
 // While older history is rendered, output goes to this detached container instead of the message list.
 let sink = null;
 let sinkSkip = null;
+// Bug 82: the seq of the event renderEvent is drawing (null when it has none), and whether out() places a streaming row.
+let renderSeq = null;
+let liveOut = false;
 
 function out(node) {
-	(sink ?? els.messages).appendChild(node);
+	placeRow(sink ?? els.messages, node, renderSeq ?? (liveOut ? null : hist.newest));
 }
 
 function renderInterrupt() {
@@ -66,29 +76,41 @@ function renderActivity() {
 // The profile nickname names the user's messages, the profile and the 작업 상태 user card; double-click the profile to edit.
 // The gateway keeps it (/api/profile, `profile.updated`); localStorage is only this browser's cache for the first paint.
 let nickname = readNickname(localStorage);
+// The agent's (gateway main) name sits beside it with the same editing; the main session reads it from the gateway.
+let agentName = readAgentName(localStorage);
+// The agent's icon (improvement 60): the gateway's icon version, null for the default Zig icon.
+let agentIcon = readAgentIcon(localStorage);
 
 function receiveProfile(data) {
+	if (data && "agentIcon" in data && (data.agentIcon ?? null) !== agentIcon) {
+		agentIcon = writeAgentIcon(localStorage, data.agentIcon);
+		applyAgentIcon();
+	}
+	if (typeof data?.agentName === "string") {
+		agentName = writeAgentName(localStorage, data.agentName);
+		applyAgentName();
+	}
 	if (typeof data?.nickname !== "string") return;
 	nickname = writeNickname(localStorage, data.nickname);
 	applyNickname();
 }
 
-async function saveNickname(name) {
+async function saveProfile(patch, failure) {
 	try {
-		const res = await fetch("/api/profile", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ nickname: name }) });
+		const res = await fetch("/api/profile", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(patch) });
 		if (!res.ok) throw new Error(`http_${res.status}`);
 		receiveProfile(await res.json());
 	} catch (error) {
 		console.warn("profile save:", error);
-		systemLine("닉네임을 게이트웨이에 저장하지 못했습니다. 이 브라우저에만 바뀐 이름이 보입니다.", true);
+		systemLine(failure, true);
 	}
 }
 
 function applyNickname() {
 	const initial = nicknameInitial(nickname);
-	const nameEl = document.querySelector(".me-name");
+	const nameEl = document.querySelector("#owner-profile .me-name");
 	if (!nameEl.querySelector("input")) nameEl.textContent = nickname;
-	document.querySelector(".me .me-avatar").textContent = initial;
+	document.querySelector("#owner-profile .me-avatar").textContent = initial;
 	for (const row of document.querySelectorAll(".msg.mine")) {
 		const name = row.querySelector(".msg-name");
 		if (name) name.textContent = nickname;
@@ -99,12 +121,61 @@ function applyNickname() {
 	renderWorkStatusAll();
 }
 
-document.querySelector(".me").addEventListener("dblclick", () => {
-	editNickname(document.querySelector(".me-name"), nickname, (value) => {
+function applyAgentIcon() {
+	const url = agentIconUrl(agentIcon);
+	for (const img of document.querySelectorAll("#agent-profile .agent-avatar img, #head-avatar, #status-back img")) {
+		img.src = url;
+		img.classList.toggle("custom-icon", Boolean(agentIcon));
+	}
+	hubEffects?.setIcon(url);
+}
+
+/** PUT or DELETE /api/profile/icon; a failure rejects with the message the icon editor shows. */
+async function changeAgentIcon(method, body) {
+	const res = await fetch("/api/profile/icon", { method, body, headers: body ? { "content-type": body.type } : {} }).catch(() => null);
+	const data = await res?.json().catch(() => null);
+	if (!res?.ok) {
+		const reason = { icon_too_large: "이미지가 1MB보다 큽니다.", icon_type: "PNG, JPEG, WebP 이미지만 쓸 수 있습니다.", icon_empty: "빈 파일입니다." }[data?.error];
+		throw new Error(reason ?? "아이콘을 게이트웨이에 저장하지 못했습니다. 잠시 후 다시 해 주세요.");
+	}
+	receiveProfile(data);
+}
+
+function applyAgentName() {
+	const nameEl = document.querySelector("#agent-profile .agent-name");
+	if (!nameEl.querySelector("input")) nameEl.textContent = agentName;
+	nameEl.title = agentName;
+	statusParts.agentName = agentName;
+	renderWorkStatusAll();
+}
+
+document.querySelector("#owner-profile").addEventListener("dblclick", () => {
+	editNickname(document.querySelector("#owner-profile .me-name"), nickname, (value) => {
 		nickname = writeNickname(localStorage, value);
 		queueMicrotask(applyNickname);
-		void saveNickname(nickname);
+		void saveProfile({ nickname }, "닉네임을 게이트웨이에 저장하지 못했습니다. 이 브라우저에만 바뀐 이름이 보입니다.");
 		return nickname;
+	});
+});
+
+document.querySelector("#agent-profile .agent-avatar").addEventListener("dblclick", (event) => {
+	event.stopPropagation();
+	editAgentIcon(document.querySelector(".sidebar-foot"), agentIconUrl(agentIcon), {
+		onSave: (png) => changeAgentIcon("PUT", png),
+		onReset: () => changeAgentIcon("DELETE"),
+	});
+});
+
+document.querySelector("#agent-profile").addEventListener("dblclick", () => {
+	editNickname(document.querySelector("#agent-profile .agent-name"), agentName, (value) => {
+		agentName = writeAgentName(localStorage, value);
+		queueMicrotask(applyAgentName);
+		void saveProfile({ agentName }, "에이전트 이름을 게이트웨이에 저장하지 못했습니다. 이 브라우저에만 바뀐 이름이 보입니다.");
+		return agentName;
+	}, {
+		label: "에이전트 이름",
+		fits: agentNameFits,
+		onReject: () => systemLine(`에이전트 이름이 너무 깁니다. 한글은 ${AGENT_NAME_WIDTH / 2}자, 영문은 ${AGENT_NAME_WIDTH}자까지 쓸 수 있습니다. 이름을 바꾸지 않았습니다.`, true),
 	});
 });
 
@@ -115,7 +186,7 @@ const dismissing = new Set();
 const statusParts = {
 	graph: $("work-status-graph"), caption: $("work-status-caption"),
 	more: $("work-status-more"), list: $("work-status-list"), tip: $("work-status-tip"), region: $("work-status"),
-	onDismiss: dismissWorkSlot, userName: nickname,
+	onDismiss: dismissWorkSlot, userName: nickname, agentName,
 };
 
 /** Clears a finished work's slot. The gateway keeps the slots, so the web and the app show the same board. */
@@ -218,16 +289,19 @@ setInterval(renderWorkStatusAll, 30_000);
 
 // The particle hub loads after the first drawing; without WebGL (or if its GPU context is lost) the SVG hub stays.
 import("./workstatus-gl.js")
-	.then(({ createHubEffects }) => createHubEffects(statusParts.graph, { reducedMotion, onLost: () => { hubEffects = null; setHubEffects(null); renderWorkStatusAll(); } }))
+	.then(({ createHubEffects }) => createHubEffects(statusParts.graph, { reducedMotion, iconUrl: agentIconUrl(agentIcon), onLost: () => { hubEffects = null; setHubEffects(null); renderWorkStatusAll(); } }))
 	.then((effects) => {
 		if (!effects) return;
 		hubEffects = effects;
+		effects.setIcon(agentIconUrl(agentIcon));
 		setHubEffects(effects);
 		syncStatusFold();
 		renderWorkStatusAll();
 	})
 	.catch((error) => console.warn("work status particles:", error));
 applyNickname();
+applyAgentName();
+applyAgentIcon();
 fetch("/api/profile")
 	.then((res) => (res.ok ? res.json() : null))
 	.then(receiveProfile)
@@ -259,6 +333,7 @@ const els = {
 // Before the first snapshot draws the region, so a remembered fold applies without motion.
 syncStatusFold();
 setupAutoCopy(els.messages);
+setupWorkIdCopy(statusParts.graph);
 
 function timeLabel(ts) {
 	const d = ts ? new Date(ts) : new Date();
@@ -441,7 +516,13 @@ function textBlock(parent, text, streaming = false) {
 function ensureLiveItem(itemId, ts, fromThinking = false) {
 	let entry = state.liveItems.get(itemId);
 	if (!entry) {
-		const body = messageRow({ who: "zigmini", bot: true, ts });
+		liveOut = true;
+		let body;
+		try {
+			body = messageRow({ who: "zigmini", bot: true, ts });
+		} finally {
+			liveOut = false;
+		}
 		if (fromThinking) body.parentElement.classList.add("thinking-only");
 		entry = { body, text: textBlock(body, "", true), thinking: null, progress: new Map() };
 		state.liveItems.set(itemId, entry);
@@ -813,6 +894,7 @@ function markResolved(card, res) {
 }
 
 function renderEvent(e, fromHistory = false) {
+	renderSeq = typeof e.seq === "number" ? e.seq : null;
 	switch (e.type) {
 		case "message.user": {
 			const tag = e.data.trust === "owner-voice" ? "음성" : undefined;
@@ -860,6 +942,8 @@ function renderEvent(e, fromHistory = false) {
 				item.text.classList.remove("streaming");
 				state.liveItems.delete(e.data.itemId);
 				body = item.body;
+				const row = body.parentElement;
+				if (row.parentNode) placeRow(row.parentNode, row, renderSeq ?? hist.newest);
 			} else {
 				body = messageRow({ who: "zigmini", bot: true, ts: e.ts });
 				textBlock(body, e.data.text);
@@ -886,7 +970,12 @@ function renderEvent(e, fromHistory = false) {
 			break;
 		case "turn.completed": {
 			if (!sink) {
-				for (const item of state.liveItems.values()) item.text.classList.remove("streaming");
+				for (const item of state.liveItems.values()) {
+					item.text.classList.remove("streaming");
+					// An answer that never got its message.final stops floating last and keeps this place.
+					const row = item.body.parentElement;
+					if (row.dataset.live !== undefined && row.parentNode) placeRow(row.parentNode, row, renderSeq ?? hist.newest);
+				}
 				state.liveItems.clear();
 			}
 			// One main answer ended (turn.completed); a work finishing is reported separately. A normal end shows only in the
@@ -905,6 +994,7 @@ function renderEvent(e, fromHistory = false) {
 			systemLine(`알림: ${e.data.message}`, e.data.level === "error");
 			break;
 	}
+	renderSeq = null;
 	if (!sink) scrollToBottom();
 }
 
@@ -979,7 +1069,7 @@ function clearMessages(conv) {
 	state.liveItems.clear();
 	progressEls.clear();
 	resolvedSeen.clear();
-	hist = { conv, oldest: null, newest: 0, hasMore: false, loading: false };
+	hist = { conv, oldest: null, newest: 0, hasMore: false, loading: false, seen: new Set() };
 }
 
 /** `resume`: after a reconnect, keep what is on screen and fetch only the events missed meanwhile. */
@@ -1014,6 +1104,7 @@ function sendHistory(data) {
 
 function trackSeq(e) {
 	if (!e.seq) return;
+	hist.seen.add(e.seq);
 	hist.newest = Math.max(hist.newest, e.seq);
 	if (hist.oldest === null || e.seq < hist.oldest) hist.oldest = e.seq;
 }
@@ -1025,7 +1116,7 @@ function applyHistory(events) {
 		if (e.type === "turn.started") state.running.add(state.current);
 		if (e.type === "turn.completed") state.running.delete(state.current);
 		if (e.type === "message.final") {
-			tts.lastText.set(e.conv, e.data.text);
+			setLastText(e.conv, e.seq, e.data.text);
 			rememberFinal(e.conv, e.seq, e.data.text);
 		}
 		if (e.type !== "action.resolved") renderEvent(e, true);
@@ -1039,13 +1130,14 @@ function applyHistoryPage(page) {
 	if (page.mode === "before") {
 		prependOlder(page);
 	} else if (page.mode === "after") {
-		const missed = page.events.filter((e) => e.seq > hist.newest);
+		// Bug 82: a live frame may have raised hist.newest before this page came; keep every event not yet on screen.
+		const missed = unseenEvents(page.events, hist.seen);
 		for (const e of missed) {
 			trackSeq(e);
 			if (e.type === "turn.started") state.running.add(state.current);
 			if (e.type === "turn.completed") state.running.delete(state.current);
 			if (e.type === "message.final") {
-				tts.lastText.set(e.conv, e.data.text);
+				setLastText(e.conv, e.seq, e.data.text);
 				rememberFinal(e.conv, e.seq, e.data.text);
 			}
 			renderEvent(e, true);
@@ -1083,6 +1175,7 @@ function prependOlder(page) {
 	hist.hasMore = page.hasMore;
 	if (page.events.length === 0) return;
 	for (const e of page.events) if (e.type === "action.resolved") resolvedSeen.set(e.data.actionId, e.data);
+	for (const e of page.events) if (typeof e.seq === "number") hist.seen.add(e.seq);
 	const box = document.createElement("div");
 	const liveBefore = new Set(state.liveItems.keys());
 	sink = box;
@@ -1115,7 +1208,7 @@ function recountPending(approvals) {
 
 function onServerEvent(e, generation, statusGeneration) {
 	devLog("in", e);
-	if (e.seq && e.conv === state.current && hist.conv === e.conv && e.seq <= hist.newest) return;
+	if (e.seq && e.conv === state.current && hist.conv === e.conv && hist.seen.has(e.seq)) return;
 	switch (e.type) {
 		case "state.snapshot":
 			state.conversations = e.data.conversations;
@@ -1180,6 +1273,10 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "profile.updated":
 			receiveProfile(e.data);
 			return;
+		case "voice.updated":
+			voice.reads += 1;
+			void applyVoiceSetting(voiceEnabledFrom(e.data));
+			return;
 		case "model.changed":
 			renderModels(e.data);
 			return;
@@ -1200,7 +1297,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			if (e.conv === "main") signalUserMessage(statusParts, statusMotion());
 			break;
 		case "message.final":
-			tts.lastText.set(e.conv, e.data.text);
+			setLastText(e.conv, e.seq, e.data.text);
 			rememberFinal(e.conv, e.seq, e.data.text);
 			break;
 		case "turn.started":
@@ -1225,12 +1322,14 @@ function onServerEvent(e, generation, statusGeneration) {
 	}
 }
 
-const TTS_KEY = "zgw.tts.enabled";
+// Improvement 71: the gateway's voice setting. Off hides and stops the voice features; the block after clap applies it.
+const voice = { enabled: true, busy: false, reads: 0 };
 const tts = {
 	enabled: localStorage.getItem(TTS_KEY) === "1",
 	queue: Promise.resolve(),
 	audio: null,
 	lastText: new Map(),
+	lastTextSeq: new Map(),
 	finals: new Map(),
 	pendingReports: new Map(),
 	gen: 0,
@@ -1238,6 +1337,15 @@ const tts = {
 const FINALS_MAX = 400;
 
 /** Stored final messages by `conv/seq`, so a report-only turn can pick its published message for speech. */
+// Bug 82: a missed older final from a late history page is shown but does not replace the newest answer.
+function setLastText(conv, seq, text) {
+	if (typeof seq === "number") {
+		if (seq < (tts.lastTextSeq.get(conv) ?? 0)) return;
+		tts.lastTextSeq.set(conv, seq);
+	}
+	tts.lastText.set(conv, text);
+}
+
 function rememberFinal(conv, seq, text) {
 	if (!seq || typeof text !== "string") return;
 	tts.finals.set(`${conv}/${seq}`, text);
@@ -1330,7 +1438,7 @@ function playSpeech(url) {
 // (합성이 재생보다 빨라서 조각 사이가 끊기지 않고, 첫 소리가 전체 합성을 기다리지 않습니다.)
 function speak(text, { force = false, maxChunks = Infinity } = {}) {
 	const gen = tts.gen;
-	const active = () => (force || tts.enabled) && tts.gen === gen;
+	const active = () => voice.enabled && (force || tts.enabled) && tts.gen === gen;
 	tts.queue = tts.queue.then(async () => {
 		if (!active()) return;
 		let next = null;
@@ -1353,6 +1461,7 @@ function speak(text, { force = false, maxChunks = Infinity } = {}) {
 }
 
 async function speakSummary(text) {
+	if (!voice.enabled) return;
 	try {
 		const { summary } = await (await postJson("/api/tts/summary", { text })).json();
 		devLog("in", { type: "tts.summary", data: { summary } });
@@ -1486,6 +1595,7 @@ function connect() {
 		send({ type: "hello", data: { client: "web-dev", version: "0.1.0" } });
 		sendWebPresence();
 		resendPendingReportSpeech();
+		void readVoiceSetting();
 	};
 	ws.onmessage = (m) => {
 		if (ws !== state.ws) return;
@@ -1788,6 +1898,11 @@ async function listDevicesCommand(deleteIndex) {
 }
 
 async function applyOptionCommand(command) {
+	if (needsVoice(command) && !voice.enabled) {
+		systemLine(VOICE_DISABLED_LINE);
+		scrollToBottom();
+		return;
+	}
 	if (command.kind === "readFull") {
 		readLastInFull();
 		return;
@@ -1797,10 +1912,11 @@ async function applyOptionCommand(command) {
 		scrollToBottom();
 		return;
 	}
+	if (command.kind === "voice") await setVoiceEnabled(command.value);
 	if (command.kind === "set" && command.option === "tts" && tts.enabled !== command.value) ttsButton.onclick();
 	if (command.kind === "set" && command.option === "wake" && Boolean(wake.vad) !== command.value) await wakeButton.onclick();
 	if (command.kind === "set" && command.option === "clap" && Boolean(clap.ctx) !== command.value) await clapButton.onclick();
-	systemLine(`옵션: 음성 답변 ${tts.enabled ? "켜짐" : "꺼짐"} · 호출어 ${wake.vad ? "켜짐" : "꺼짐"} · 박수 감지 ${clap.ctx ? "켜짐" : "꺼짐"}`);
+	systemLine(optionStatusLine(voice.enabled, { tts: tts.enabled, wake: Boolean(wake.vad), clap: Boolean(clap.ctx) }));
 	scrollToBottom();
 }
 
@@ -1835,7 +1951,7 @@ function renderSlashMenu() {
 	const query = slashQuery(els.input.value);
 	if (query === null) return closeSlashMenu();
 	if (!slash.omo && !slash.loading && !slash.failed) loadSlashCommands();
-	slash.items = filterCommands([...(slash.omo ?? []), ...WEB_COMMANDS], query);
+	slash.items = filterCommands([...(slash.omo ?? []), ...visibleCommands(WEB_COMMANDS, voice.enabled)], query);
 	slash.index = Math.min(slash.index, Math.max(0, slash.items.length - 1));
 	const rows = slash.items.map((c, i) => {
 		const row = document.createElement("div");
@@ -1961,14 +2077,23 @@ els.mic.onclick = async () => {
 		recorder.stop();
 		return;
 	}
+	if (!voice.enabled) return;
 	try {
 		const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+		if (!voice.enabled) {
+			for (const t of stream.getTracks()) t.stop();
+			return;
+		}
 		chunks = [];
 		recorder = new MediaRecorder(stream);
 		recorder.ondataavailable = (ev) => chunks.push(ev.data);
 		recorder.onstop = async () => {
 			for (const t of stream.getTracks()) t.stop();
 			els.mic.classList.remove("recording");
+			if (!voice.enabled) {
+				els.mic.textContent = "마이크";
+				return;
+			}
 			els.mic.classList.add("busy");
 			els.mic.textContent = "인식 중";
 			const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
@@ -2091,6 +2216,7 @@ function stopForTripleHey() {
 }
 
 async function onWakeSegment(samples, armed, duringSpeech) {
+	if (!voice.enabled) return;
 	let text;
 	try {
 		text = await transcribeSamples(samples, armed ? null : "헤이 지그. 헤이 헤이 헤이.");
@@ -2123,15 +2249,21 @@ async function onWakeSegment(samples, armed, duringSpeech) {
 	else arm();
 }
 
+async function stopWake() {
+	const current = wake.vad;
+	if (!current) return;
+	wake.vad = null;
+	wake.armedUntil = 0;
+	setWakeStatus("off");
+	await current.destroy();
+}
+
 wakeButton.onclick = async () => {
 	if (wake.vad) {
-		const current = wake.vad;
-		wake.vad = null;
-		wake.armedUntil = 0;
-		setWakeStatus("off");
-		await current.destroy();
+		await stopWake();
 		return;
 	}
+	if (!voice.enabled) return;
 	setWakeStatus("loading");
 	try {
 		wake.vad = await vad.MicVAD.new({
@@ -2147,6 +2279,11 @@ wakeButton.onclick = async () => {
 				wake.queue = wake.queue.then(() => onWakeSegment(samples, armed, duringSpeech));
 			},
 		});
+		// Voice went off while the model loaded: nothing may listen now.
+		if (!voice.enabled) {
+			await stopWake();
+			return;
+		}
 		setWakeStatus("listening");
 	} catch (err) {
 		wake.vad = null;
@@ -2190,6 +2327,8 @@ async function startClap() {
 	}
 	clap.ctx = ctx;
 	clap.stream = stream;
+	// Voice went off while the mic opened: nothing may listen now.
+	if (!voice.enabled) await stopClap();
 }
 
 async function stopClap() {
@@ -2200,21 +2339,25 @@ async function stopClap() {
 }
 
 clapButton.onclick = async () => {
+	if (!voice.enabled) return;
 	try {
 		if (clap.ctx) await stopClap();
 		else await startClap();
 	} catch (err) {
 		systemLine(`박수 감지를 시작하지 못했습니다: ${err instanceof Error ? err.message : err}`, true);
 	}
-	localStorage.setItem(CLAP_KEY, clap.ctx ? "1" : "0");
+	// The stored choice is the user's own; a stop forced by the voice setting is not written.
+	if (voice.enabled) localStorage.setItem(CLAP_KEY, clap.ctx ? "1" : "0");
 	renderClapToggle();
 };
 
-const CLAP_KEY = "zgw.clap.enabled";
 renderClapToggle();
 const micAvailable = Boolean(navigator.mediaDevices?.getUserMedia);
 if (!micAvailable) els.app.classList.add("no-mic");
-if (micAvailable && localStorage.getItem(CLAP_KEY) !== "0") {
+
+/** The boot auto-start, run again when voice turns on: the user's stored choice and a mic. */
+function autoStartClap() {
+	if (!restorePlan(localStorage, micAvailable).clap) return;
 	startClap()
 		.then(() => {
 			renderClapToggle();
@@ -2223,6 +2366,66 @@ if (micAvailable && localStorage.getItem(CLAP_KEY) !== "0") {
 		})
 		.catch((err) => systemLine(`박수 감지를 켜지 못했습니다: ${err instanceof Error ? err.message : err}`, true));
 }
+autoStartClap();
+
+// ---- Improvement 71: the gateway's voice setting (one on/off for the STT, TTS and mlx-serve servers) ----
+const voiceButton = $("toggle-voice");
+
+function renderVoiceToggle() {
+	const view = voiceToggleView(voice.enabled);
+	voiceButton.textContent = view.text;
+	voiceButton.setAttribute("aria-pressed", String(view.pressed));
+	voiceButton.classList.toggle("on", view.pressed);
+}
+
+/** Off: the four controls disappear, anything running stops, the stored choices stay. On: the boot logic restores them. */
+async function applyVoiceSetting(enabled) {
+	const changed = voice.enabled !== enabled;
+	voice.enabled = enabled;
+	els.app.classList.toggle(VOICE_OFF_CLASS, !enabled);
+	renderVoiceToggle();
+	if (!changed) return;
+	renderSlashMenu();
+	if (enabled) {
+		tts.enabled = restorePlan(localStorage, micAvailable).tts;
+		renderTtsToggle();
+		autoStartClap();
+		return;
+	}
+	stopSpeech();
+	clearPendingReportSpeech();
+	if (recorder && recorder.state === "recording") recorder.stop();
+	await stopWake();
+	await stopClap();
+	renderClapToggle();
+}
+
+/** GET on connect and on every reconnect; a result older than a later event, PUT or read is dropped. */
+async function readVoiceSetting() {
+	const read = ++voice.reads;
+	const enabled = await fetchVoiceEnabled(fetch);
+	if (read === voice.reads) await applyVoiceSetting(enabled);
+}
+
+/** PUT from the header toggle or /voice on|off; the response applies the value (the voice.updated event repeats it). */
+async function setVoiceEnabled(enabled) {
+	if (voice.busy) return;
+	voice.busy = true;
+	try {
+		const res = await fetch(VOICE_SETTING_PATH, voiceSettingRequest(enabled));
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(body.error ?? String(res.status));
+		voice.reads += 1;
+		await applyVoiceSetting(voiceEnabledFrom(body));
+	} catch (err) {
+		systemLine(`음성 설정을 바꾸지 못했습니다: ${err instanceof Error ? err.message : err}`, true);
+	} finally {
+		voice.busy = false;
+	}
+}
+
+voiceButton.onclick = () => setVoiceEnabled(!voice.enabled);
+renderVoiceToggle();
 
 const memoController = setupMemo({ uploadImage, reportError: (message) => systemLine(message, true) });
 

@@ -59,6 +59,7 @@ bun host/omo-bridge/bridge.ts
 ./start.sh          # Docker Desktop, STT, TTS(mlx-serve), omo 브리지, 게이트웨이 컨테이너를 차례로 띄움 (떠 있는 건 건너뜀)
 ./doctor.sh         # 상태 점검
 ./doctor.sh --fix   # 이상 있는 서버만 다시 띄움
+./voice.sh off      # 음성 서버 3개(STT, mlx-serve, 지그 음성)를 바로 끄고 웹·앱 음성 기능을 숨김 (on: 다시 켜기, status: 상태)
 ./stop.sh           # 게이트웨이 컨테이너, omo 브리지, STT 종료 (Docker Desktop과 mlx-serve는 다른 프로그램도 써서 안 끔)
 ./deploy.sh         # 코드 바꾼 뒤 게이트웨이 컨테이너만 다시 배포: 의존성 설치(--frozen-lockfile)+타입 검사+단위 테스트 → 새 이미지 빌드(기존 컨테이너는 계속 동작) → 교체 → 헬스체크, 실패하면 이전 이미지로 롤백
 host/omo-bridge/restart.sh  # 브리지와 OMO만 다시 띄움 (브리지 코드·OMO 버전 적용). 아래 "업데이트 절차" 참고
@@ -115,11 +116,11 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 
 1. 단위 브랜치 → `dev`: CI를 기다리지 않습니다. 단위 브랜치의 PR은 만들지 않아도 됩니다.
    1. 단위 브랜치에 최신 `dev`를 머지합니다.
-   2. 그 결과 트리에서 `bun run test:all`을 실행합니다. Android를 바꾼 경우 `./android/build.sh test`도 실행합니다. 실패가 0건이어야 합니다.
+   2. 그 결과 트리에서 `bun run test:all`을 실행합니다. Android를 바꾼 경우 `./android/build.sh test`도 실행합니다. 이 명령은 CI `android` job과 같은 Gradle 작업(`:core:test :app:testDebugUnitTest :app:assembleDebug`)을 실행합니다. 실패가 0건이어야 합니다.
       뮤테이션 감시 테스트가 있는 변경이면 같은 트리에서 `bun run test:mutation`도 새 무작위 시드로 실행합니다. 살아남은 변이가 0건이어야 하고, 결과 파일은 `.omo/evidence/mutation/`에 남습니다(`ZGW_MUTATION_SEED`로 같은 실행을 재현).
    3. 단위 브랜치를 `dev`에 `--no-ff`로 머지합니다.
    4. `dev`를 origin에 push합니다.
-2. `dev` push의 CI: push하면 CI가 돕니다. 이 CI는 알림용이며 머지를 막지 않습니다. 실패하면 머지한 쪽(작업 또는 main)이 바로 원인을 확인합니다.
+2. `dev` push의 CI: `dev` push에서는 CI가 돌지 않습니다(2026-10-13 사용자 결정 "dev push CI 끄기": GitHub Actions 무료 시간 월 2,000분 초과로 과금되지 않게 함). 그래서 1의 로컬 검사가 `dev`의 유일한 확인입니다. CI는 3의 dev→main PR(필수)과 수동 실행(`workflow_dispatch`)에서만 돕니다. 수동 실행도 무료 시간을 쓰므로 꼭 필요할 때만 씁니다.
 3. `dev` → `main`: CI 통과가 필수입니다.
    1. `gh pr create --base main --head dev`로 PR을 만듭니다. PR에는 `dev`의 미배포 변경이 모두 들어갑니다. PR 설명에 그 목록을 씁니다. `dev`에 이번에 내보내지 않을 작업이 있을 때만 "운영 배포의 버전 번호" 3의 릴리스 브랜치 → `main` PR을 씁니다.
    2. PR의 CI job `unit`, `contract`, `android`가 모두 통과해야 합니다. 실패하면 `dev`에서 고치고 다시 push합니다.
@@ -164,6 +165,8 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 3. 진행 중인 턴을 끊어도 되면 `--force`를 붙입니다. 웹 지그의 OMO가 직접 부를 때는 `--delay 30`을 붙여 자기 턴을 끝낼 시간을 둡니다.
 4. 스크립트가 `gateway health`에 `"omo":"ready"`를 출력하는지 확인합니다.
 
+그 뒤 스크립트는 운영 `omo/current`가 아닌 OMO 버전의 분리된 RPC 호스트 데몬 중 연결된 클라이언트가 없는 것을 SIGTERM으로 멈추고 결과를 출력합니다(`host/omo-bridge/rpc-host-gc.ts`, 버그 62). 현재 버전 데몬, 브리지와 그 OMO, `~/.omo` CLI 데몬은 건드리지 않습니다. `./doctor.sh`는 같은 대상을 나열만 합니다.
+
 main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작 뒤 첫 요청이 한도를 넘을 수 있습니다. 재시작 전에 `docs/open-issues.md`를 확인합니다.
 
 #### OMO 버전
@@ -173,7 +176,7 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 - `com.zigmini.omo-check`의 버전 변경 조건, 예약 재개 허가와 실제 활성화 상태는 [기준 문서의 예약 절](host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이)을 확인합니다.
 - 게이트웨이가 쓰는 OMO는 `~/.zigmini-gateway/omo/current` 하나로만 정합니다. 운영 시작 설정에는 `ZGW_OMO_BIN`을 넣지 않습니다.
 - `check.ts`는 새 버전을 `omo/<버전>`에 설치합니다. 그 버전의 패치 매니페스트가 있으면 `omo/<버전>-zgw`를 빌드합니다(`host/omo-check/patches/README.md`). 그다음 계약 테스트와 단위 테스트를 실행합니다.
-- 일반 실행 `./check-omo.sh <고정 버전>`은 검증만 합니다. `--accept`는 유지보수 잠금을 얻어 테스트를 통과한 빌드로 `current`와 `test/contract/compat.json`을 바꿉니다. 실행 중인 OMO는 별도 `restart.sh`로 바꿉니다. `--accept`·배포·재시작·launchd 활성화는 사전 검증에서 제외합니다.
+- 일반 실행 `./check-omo.sh <고정 버전>`은 검증만 합니다. `--accept`는 유지보수 잠금을 얻어 테스트를 통과한 빌드로 `current`와 `test/contract/compat.json`을 바꿉니다. 실행 중인 OMO는 별도 `restart.sh`로 바꿉니다. 이 `restart.sh`가 이전 버전의 유휴 RPC 호스트 데몬도 멈춥니다(버그 62). `--accept`·배포·재시작·launchd 활성화는 사전 검증에서 제외합니다.
 - **아래는 기존 자동 교체 동작이며 검증 전용 예약에 쓰지 않습니다.** `--nightly`는 유지보수 잠금을 얻어 `current`와 `compat.json`을 바꾼 뒤 OMO를 재시작하고 검증합니다. 실패하면 이전 버전 복구를 시도합니다. 테스트에 실패한 버전은 `omo/blocked`에 적고 다음 야간 실행에서 건너뜁니다. 검증 전용 예약의 허가 경계는 위 기준 문서를 따릅니다.
 - 잠금을 막는 것: 진행 중인 턴, OMO 대기 메시지, 답을 기다리는 질문과 대화상자, 끝나지 않은 작업, 전달이 불확실한 작업 명령, main의 미완료 Goal·todo. 이 상태는 OMO 메모리에만 있어 재시작하면 사라집니다.
 - 잠금을 막지 않는 것: 쉬는 작업 세션(열려 있어도 됩니다), 확인함의 미해결 결정(SQLite에 남습니다).
@@ -208,6 +211,12 @@ rm ~/Library/LaunchAgents/com.zigmini.gateway.plist
 launchctl print gui/$(id -u)/com.zigmini.gateway | grep -E 'state|last exit code'   # 등록 여부와 마지막 실행 결과 (0이면 정상)
 tail -f ~/.zigmini-gateway/logs/launchd.log                                           # 로그인 때 돈 start.sh 출력
 launchctl kickstart gui/$(id -u)/com.zigmini.gateway                                  # 로그아웃 없이 지금 한 번 다시 돌리기
+```
+
+**음성 설정 감시 (선택, 개선 71)**: 웹 화면의 "음성 켜짐/꺼짐"으로 호스트의 음성 서버 3개까지 바로 멈추고 띄우려면 감시 에이전트를 한 번 등록합니다. `host/voice/watch.sh`가 2초마다 `~/.zigmini-gateway/gateway-data/voice-setting`을 보고 바뀌면 `./voice.sh apply`를 돌립니다. 게이트웨이와 브리지는 다시 띄우지 않습니다. 등록하지 않으면 웹 토글은 게이트웨이·웹·앱에만 적용되고, 호스트 서버는 `./voice.sh on|off`로 바꿉니다.
+```sh
+host/launchd/install-voice-watch.sh              # com.zigmini.voice-watch 등록 (KeepAlive, 로그 ~/.zigmini-gateway/logs/voice-watch.log)
+host/launchd/install-voice-watch.sh --uninstall  # 해제
 ```
 
 ## 웹 클라이언트
@@ -263,13 +272,13 @@ bun run test:all           # 타입 검사 + 단위 + 계약
 
 omo나 senpi를 올린 뒤에는 `versions` 테스트가 먼저 실패합니다. `bun run test:contract`의 나머지가 모두 통과하면 `test/contract/compat.json`의 버전을 같은 커밋에서 갱신하세요.
 
-CI(`.github/workflows/ci.yml`)는 dev→main PR, `main`·`dev` push, 수동 실행에서 세 job을 동시에 돌립니다. 실제 모델 호출과 비밀 값은 쓰지 않습니다.
+CI(`.github/workflows/ci.yml`)는 dev→main PR, `main` push, 수동 실행에서 세 job을 동시에 돌립니다. `dev` push에서는 돌지 않습니다(2026-10-13, "main 반영 규칙" 2). 실제 모델 호출과 비밀 값은 쓰지 않습니다.
 
 | job | 하는 일 |
 |---|---|
 | `unit` | `bun run typecheck`, `bun test test/unit` |
 | `contract` | `compat.json`의 omo를 설치하고, 패치 매니페스트가 있으면 `buildPatched`로 운영과 같은 `<버전>-zgw`를 만든 뒤 `ZGW_OMO_BIN`으로 `bun run test:contract`(가짜 모델) |
-| `android` | Android 빌드 도구 이미지와 같은 JDK 17·SDK 36·Gradle 8.14.5로 `:core:test`(build.sh test), `:app:testDebugUnitTest`(screens), `:app:assembleDebug`(apk) |
+| `android` | Android 빌드 도구 이미지와 같은 JDK 17·SDK 36·Gradle 8.14.5로 `:core:test :app:testDebugUnitTest :app:assembleDebug`. 로컬의 `./android/build.sh test`가 같은 작업을 실행합니다(`test/unit/android-ci-parity.test.ts`가 두 목록이 같은지 확인) |
 
 `android/build.sh test-live`(실제 OMO와 게이트웨이를 띄우는 연동 테스트)와 `test/runtime`, `test/e2e`는 CI에 넣지 않았습니다. 로컬에서 필요할 때 실행합니다. `test/mutation`(뮤테이션 테스트, `bun run test:mutation`)도 CI와 `test:all`에 넣지 않고 dev 머지 전에 로컬에서만 실행합니다([패치 예정 44·47](docs/patch-notes-next.md)).
 

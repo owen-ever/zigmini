@@ -36,15 +36,30 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .conv-list li.active { background: #404249; color: #fff; }
 .conv-list li .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-left: auto; display: none; }
 .conv-list li.pending .dot { display: block; }
-.sidebar-foot { background: #232428; padding: 8px; }
-.me { display: flex; align-items: center; gap: 8px; }
+.sidebar-foot { background: #232428; padding: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; position: relative; }
+.agent-avatar { cursor: pointer; }
+.custom-icon { border-radius: 50%; object-fit: cover; }
+.icon-editor { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 6px); z-index: 20; display: grid; justify-items: center; gap: 8px; padding: 12px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.45); }
+.icon-editor-preview { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: #232428; }
+.icon-editor-hint { font-size: 12px; color: var(--muted); text-align: center; }
+.icon-editor-error { font-size: 12px; color: var(--danger); text-align: center; }
+.icon-editor-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.icon-editor-actions button { font: inherit; font-size: 12px; color: var(--text); background: #2b2d31; border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; cursor: pointer; }
+.icon-editor-actions button:hover:not(:disabled) { border-color: var(--accent); }
+.icon-editor-actions button:disabled { opacity: 0.5; cursor: default; }
+.icon-editor-actions [data-act="save"]:not(:disabled) { background: var(--accent); border-color: var(--accent); color: #fff; }
+.me { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.me-text { min-width: 0; flex: 1; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; flex: none; }
 .me-avatar { background: #3ba55d; }
 .bot-avatar { background: var(--accent); }
-.me-name { font-weight: 600; font-size: 14px; }
+.me-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-avatar { background: var(--bg-input); overflow: hidden; }
+.agent-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .me { user-select: none; }
-.me-name-input { width: 160px; font: inherit; color: var(--text); background: var(--bg-input); border: 1px solid var(--accent); border-radius: 4px; padding: 1px 6px; outline: none; }
-.me-sub { font-size: 12px; color: var(--muted); }
+.me-name-input { width: 100%; min-width: 0; box-sizing: border-box; font: inherit; color: var(--text); background: var(--bg-input); border: 1px solid var(--accent); border-radius: 4px; padding: 1px 6px; outline: none; }
+.me-name-input[aria-invalid="true"] { border-color: var(--danger); }
+.me-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .chat-head { min-height: 48px; flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
 .hash { color: var(--muted); font-size: 22px; font-weight: 400; }
@@ -157,6 +172,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .copy-toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 40; padding: 6px 14px; border-radius: 6px; background: #111214; border: 1px solid var(--ok); color: var(--text); font-size: 13px; pointer-events: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4); }
 .copy-toast.error { border-color: var(--danger); color: #f38b8d; }
 .copy-toast[hidden] { display: none; }
+/* A failed work id copy shows the id: the toast takes input so the id can be selected by hand. */
+.ws-id-toast.error { pointer-events: auto; user-select: text; -webkit-user-select: text; max-width: calc(100vw - 24px); overflow-wrap: anywhere; }
 .composer { position: relative; display: flex; gap: 8px; margin: 0 16px 20px; background: var(--bg-input); border-radius: 8px; padding: 8px; align-items: flex-end; }
 .transition-status { flex: none; color: var(--warn); font-size: 13px; font-weight: 600; }
 .composer.transitioning { opacity: 0.72; }
@@ -174,6 +191,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .send { background: var(--accent); }
 .send.counting { background: var(--warn); color: #111; }
 .no-mic #mic, .no-mic #toggle-wake, .no-mic #toggle-clap { display: none; }
+/* Improvement 71: with the gateway's voice setting off the four voice controls disappear; #toggle-voice stays to turn it back on. */
+.voice-off #mic, .voice-off #toggle-wake, .voice-off #toggle-clap, .voice-off #toggle-tts { display: none; }
 .device-requests:empty { display: none; }
 .last-sent { flex: none; padding: 4px 16px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
 .last-sent::before { content: "마지막 보냄 · "; }
@@ -222,6 +241,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	.app.inbox-open { --side-w: 312px; }
 }
 @media (max-width: 900px) {
+	.sidebar-foot .avatar { width: 28px; height: 28px; }
+	.sidebar-foot .me { gap: 6px; }
 	.thinking, .msg.thinking-only, .progress { display: none; }
 	.app, .app.dev-hidden { grid-template-columns: 200px minmax(0, 1fr); }
 	.dev { display: none; }

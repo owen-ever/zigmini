@@ -1,6 +1,7 @@
 package dev.zigmini.app
 
 import android.app.Application
+import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Looper
@@ -1226,7 +1227,8 @@ class AppModelTest {
             ),
         )
         assertTrue(ordinarySpoken.await(5, TimeUnit.SECONDS))
-        assertEquals(listOf("지정된 작업 보고", "관련 없는 직전 답"), spoken)
+        // Bug 82: the missed report final (seq 41) is now applied to the chat, so it is the newest answer (as after a reload).
+        assertEquals(listOf("지정된 작업 보고", "지정된 작업 보고"), spoken)
         assertNull(model.ui.value.notice)
     }
 
@@ -1366,6 +1368,39 @@ class AppModelTest {
         """{"v":1,"id":"p","ts":"2026-10-02T06:00:00.000Z","conv":"main","type":"history","data":{"conv":"main","mode":"latest","hasMore":false,"events":[${events.joinToString(",")}]}}""",
     )
 
+    private fun storedEvent(seq: Long, type: String, data: String) =
+        """{"v":1,"id":"h$seq","ts":"2026-10-14T06:06:59.000Z","conv":"main","type":"$type","seq":$seq,"data":$data}"""
+
+    private fun afterPage(vararg events: String) = frame(
+        """{"v":1,"id":"p","ts":"2026-10-14T06:07:20.000Z","conv":"main","type":"history","data":{"conv":"main","mode":"after","hasMore":false,"events":[${events.joinToString(",")}]}}""",
+    )
+
+    @Test
+    fun bug82ReconnectRaceShowsTheMissedQuestionAboveTheAnswerOnceAndInSeqOrder() {
+        val model = activityModel()
+        model.handleEnvelope(latestPage(storedEvent(10, "message.user", """{"text":"앞 질문"}"""), storedEvent(12, "message.final", """{"itemId":"m1","text":"앞 답"}""")))
+        // Given: after a reconnect the answer streams and a stored live frame (seq 15) overtakes the history-after page.
+        model.handleEnvelope(frame("""{"v":1,"id":"d","ts":"2026-10-14T06:07:11.000Z","conv":"main","type":"message.delta","data":{"itemId":"m2","delta":"답의 앞"}}"""))
+        model.handleEnvelope(frame(storedEvent(15, "turn.started", "{}")))
+        // When: the page with the missed question arrives, then the final, then the same page again.
+        val missed = arrayOf(
+            storedEvent(13, "message.user", """{"text":"질문"}"""),
+            storedEvent(14, "message.precomment", """{"text":"안내"}"""),
+            storedEvent(15, "turn.started", "{}"),
+        )
+        model.handleEnvelope(afterPage(*missed))
+        assertEquals(listOf("u10", "m1", "u13", "p14", "m2"), model.ui.value.chat.items.map { it.key })
+        val final = storedEvent(16, "message.final", """{"itemId":"m2","text":"답"}""")
+        model.handleEnvelope(frame(final))
+        model.handleEnvelope(afterPage(*missed, final))
+        model.handleEnvelope(frame(missed[0]))
+        // Then: one row per event, in gateway seq order, and the answer is final.
+        val chat = model.ui.value.chat
+        assertEquals(listOf("u10", "m1", "u13", "p14", "m2"), chat.items.map { it.key })
+        assertEquals("답", (chat.items.last() as dev.zigmini.core.ChatItem.Bot).text)
+        assertEquals(false, (chat.items.last() as dev.zigmini.core.ChatItem.Bot).streaming)
+    }
+
     @Test
     fun onlyLiveMainUserMessagesIncrementTheSignalNotHistoryOrOtherConversations() {
         val model = activityModel()
@@ -1483,5 +1518,143 @@ class AppModelTest {
         assertEquals(busy1, feed("rev1-first-update-after-handshake", activityFrame("""{"main":true,"works":0,"state":"busy","rev":1}""")))
         File("build/qa").mkdirs()
         File("build/qa/reconnect.json").writeText(Json { prettyPrint = true }.encodeToString(JsonArray.serializer(), JsonArray(trace)))
+    }
+
+    private fun voiceUpdated(enabled: Boolean) = Envelope(
+        type = "voice.updated",
+        conv = "*",
+        ts = "2026-10-13T00:00:00.000Z",
+        data = buildJsonObject { put("enabled", enabled) },
+    )
+
+    private fun turnCompleted(seq: Long) = Envelope(
+        type = "turn.completed",
+        conv = "main",
+        ts = "2026-10-13T00:00:01.000Z",
+        data = buildJsonObject { put("status", "completed") },
+        seq = seq,
+    )
+
+    /** Voice tests point the model at a closed local port, so the reconnect's side calls never reach a real gateway. */
+    private fun voiceModel(
+        state: UiState = initialState(ChatState(omo = "ready"), InboxState()),
+        history: List<Envelope> = emptyList(),
+        spoken: MutableList<String> = mutableListOf(),
+        voiceSetting: suspend () -> Boolean? = { null },
+        startRecorder: () -> Unit = {},
+        stopRecorder: () -> ByteArray? = { null },
+        voice: suspend (ByteArray) -> Unit = { error("voice is not used") },
+    ) = AppModel(app, AppModelTestHooks(
+        initialState = state.copy(serverUrl = "http://127.0.0.1:9"),
+        initialHistory = history,
+        decisions = { _, _ -> DecisionsPage() },
+        answerDecision = { _, _ -> error("answer is not used") },
+        speak = { spoken += it },
+        voiceSetting = voiceSetting,
+        startRecorder = startRecorder,
+        stopRecorder = stopRecorder,
+        voice = voice,
+    ))
+
+    @Test
+    fun voiceOffSkipsReplySpeechAndKeepsTheUsersVoiceReplyChoice() {
+        val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putBoolean("tts", true).commit()
+        val answer = Envelope("message.final", "main", "2026-10-13T00:00:00.000Z", buildJsonObject { put("itemId", "a"); put("text", "답") }, seq = 1)
+        val spoken = mutableListOf<String>()
+        val model = voiceModel(
+            initialState(ChatState(omo = "ready").withHistory(listOf(answer)), InboxState(), tts = true),
+            history = listOf(answer),
+            spoken = spoken,
+        )
+        model.handleEnvelope(voiceUpdated(false))
+        model.handleEnvelope(turnCompleted(2))
+        drainMain()
+        assertTrue("voice off calls neither tts/summary nor tts", spoken.isEmpty())
+        assertFalse(model.ui.value.voiceAvailable)
+        assertTrue("the voice-reply choice stays on", model.ui.value.ttsEnabled)
+        assertTrue("KEY_TTS stays on", prefs.getBoolean("tts", false))
+
+        model.handleEnvelope(voiceUpdated(true))
+        model.handleEnvelope(turnCompleted(3))
+        drainMain()
+        assertEquals("voice on restores speech", listOf("답"), spoken)
+    }
+
+    @Test
+    fun voiceOffDiscardsARecordingAndBlocksPushToTalkUntilVoiceIsBack() {
+        var starts = 0
+        var stops = 0
+        val sent = mutableListOf<ByteArray>()
+        val model = voiceModel(
+            startRecorder = { starts++ },
+            stopRecorder = { stops++; byteArrayOf(1, 2) },
+            voice = { sent += it },
+        )
+        model.startRecording()
+        assertTrue(model.ui.value.recording)
+        model.handleEnvelope(voiceUpdated(false))
+        assertFalse("voice off ends the recording", model.ui.value.recording)
+        assertEquals("the recorder was stopped", 1, stops)
+        model.stopRecording()
+        model.startRecording()
+        drainMain()
+        assertEquals("no new recording while voice is off", 1, starts)
+        assertFalse(model.ui.value.recording)
+        assertTrue("nothing went to /api/voice", sent.isEmpty())
+
+        model.handleEnvelope(voiceUpdated(true))
+        model.startRecording()
+        model.stopRecording()
+        drainMain()
+        assertEquals(2, starts)
+        assertEquals("voice on sends the recording", 1, sent.size)
+    }
+
+    @Test
+    fun aSlowerVoiceSettingReadNeverOverwritesANewerVoiceUpdatedFrame() {
+        val reads = mutableListOf<CompletableDeferred<Boolean?>>()
+        val model = voiceModel(voiceSetting = { CompletableDeferred<Boolean?>().also { reads += it }.await() })
+        model.onSocketState(GatewaySocket.State.OPEN)
+        drainMain()
+        assertEquals("the connect reads the setting", 1, reads.size)
+        model.handleEnvelope(voiceUpdated(false))
+        reads[0].complete(true)
+        drainMain()
+        assertFalse("the newer frame wins over the slower read", model.ui.value.voiceAvailable)
+
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        model.onSocketState(GatewaySocket.State.OPEN)
+        drainMain()
+        reads[1].complete(true)
+        drainMain()
+        assertTrue("a read with no newer frame applies", model.ui.value.voiceAvailable)
+
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        model.onSocketState(GatewaySocket.State.OPEN)
+        drainMain()
+        reads[2].complete(false)
+        drainMain()
+        assertFalse("a read can turn voice off", model.ui.value.voiceAvailable)
+    }
+
+    @Test
+    fun anUnknownOrFailedVoiceSettingReadKeepsVoiceOn() {
+        val answers = ArrayDeque<() -> Boolean?>(listOf({ throw IOException("down") }, { null }))
+        val model = voiceModel(
+            state = initialState(ChatState(omo = "ready"), InboxState()).copy(voiceAvailable = false),
+            voiceSetting = { answers.removeFirst()() },
+        )
+        model.onSocketState(GatewaySocket.State.OPEN)
+        drainMain()
+        assertTrue("a failed read is on", model.ui.value.voiceAvailable)
+        model.handleEnvelope(Envelope("voice.updated", "*", "2026-10-13T00:00:00.000Z", buildJsonObject { put("enabled", "false") }))
+        assertTrue("a frame without a boolean is ignored", model.ui.value.voiceAvailable)
+        model.handleEnvelope(voiceUpdated(false))
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        model.onSocketState(GatewaySocket.State.OPEN)
+        drainMain()
+        assertTrue("an older gateway's unknown answer is on", model.ui.value.voiceAvailable)
+        assertTrue(answers.isEmpty())
     }
 }

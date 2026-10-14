@@ -20,8 +20,9 @@ const OPERATORS: readonly { name: string; pattern: RegExp; replace: (match: stri
 	{ name: "compare-flip", pattern: / -ge /g, replace: () => " -lt " },
 	{ name: "exit-change", pattern: /exit 75/g, replace: () => "exit 0" },
 	{ name: "status-change", pattern: /return "\$status"/g, replace: () => "return 0" },
+	{ name: "filter-change", pattern: /volume=/g, replace: () => "name=" },
 ];
-const DELETABLE = /^(?:rm -rf .*|rmdir .*|continue|told=1|acquire_lock|echo \$\$ .*|sleep 1|exit 75)$/;
+const DELETABLE = /^(?:rm -rf .*|rmdir .*|continue|told=1|acquire_lock|echo \$\$ .*|echo \$ids|sleep 1|exit 75)$/;
 
 function enumerate(): Mutant[] {
 	const lines = readFileSync(join(ROOT, MUTATION_REGION.file), "utf8").split("\n");
@@ -65,7 +66,7 @@ async function runShellMutant(mutant: Mutant): Promise<MutantResult> {
 	}
 }
 
-test("bug 53 guard tests kill a seeded sample of shell mutants of the build.sh lock", async () => {
+test("bug 53/67 guard tests kill a seeded sample of shell mutants of the build.sh lock", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 10);
 	const budgetMs = 240_000;
@@ -88,7 +89,7 @@ test("bug 53 guard tests kill a seeded sample of shell mutants of the build.sh l
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(ROOT, ".omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-android-build-lock-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "bug 53 android/build.sh lock", seed, count, candidates: candidates.length,
+	writeFileSync(file, `${JSON.stringify({ target: "bug 53/67 android/build.sh lock", seed, count, candidates: candidates.length,
 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

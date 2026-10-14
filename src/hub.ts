@@ -10,6 +10,7 @@ import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
 import { MessageReferenceError, referencedInput, resolveMessageReferences } from "./message-references.ts";
+import { readProfile } from "./profile.ts";
 
 export type Broadcast = (envelope: Envelope) => void;
 
@@ -56,6 +57,28 @@ export type RotationReason = "manual" | "age";
 
 const ROTATE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const ROTATE_IDLE_MS = 20 * 60 * 1000;
+/** Bug 72: one log line when a conversation's session rotation stays held this long. */
+export const ROTATION_HELD_LOG_MS = 6 * 60 * 60 * 1000;
+
+/** Bug 72: one condition that now holds a conversation's session rotation. */
+export interface RotationBlocker {
+	readonly kind: "session_close_unknown" | "main_turn" | "work" | "work_update" | "dialog" | "question" | "decision";
+	readonly id?: string;
+	readonly workId?: string;
+	readonly state?: string;
+	readonly reason?: string;
+}
+
+export interface RotationStatus {
+	readonly blocked: boolean;
+	/** First sweep that found it held in this gateway run; null when not held or not yet swept. */
+	readonly blockedSince: string | null;
+	readonly blockers: readonly RotationBlocker[];
+}
+
+function describeBlockers(blockers: readonly RotationBlocker[]): string {
+	return blockers.map((b) => [b.kind, b.id, b.workId, b.state, b.reason].filter(Boolean).join(":")).join(", ");
+}
 const HANDOFF_MAX_CHARS = 8000;
 const HANDOFF_LINE_CHARS = 600;
 const CONTEXT_OVERFLOW = /prompt is too long|context overflow/i;
@@ -210,6 +233,7 @@ export class Hub {
 	private readonly sessionToConv = new Map<string, string>();
 	/** Open ask_user_question cards by scope-qualified gateway action ID. omo owns their lifetime. */
 	private readonly questions = new Map<string, QuestionCard>();
+	private readonly rotationHeld = new Map<string, { since: number; logged: boolean }>();
 	private readonly legacyQuestionHistoryAliases = new Map<string, string>();
 	private readonly uiOwners = new Map<string, ScopedUiOwner>();
 	private readonly uiSessionScopes = new Map<string, string>();
@@ -1093,25 +1117,73 @@ export class Hub {
 	}
 
 	private rotationBlocked(conv: string, inboxDecisions = true): boolean {
+		return this.rotationBlockers(conv, inboxDecisions).length > 0;
+	}
+
+	/** Bug 72: every condition that now holds this conversation's session rotation, in check order. Empty: not held. */
+	private rotationBlockers(conv: string, inboxDecisions = true): RotationBlocker[] {
+		const blockers: RotationBlocker[] = [];
 		const rt = this.rt(conv);
-		if (rt.running || rt.opening || rt.admitting > 0 || this.admissions > 0 || rt.waking || rt.wake || this.hasUnfinishedTurn(conv)) return true;
-		if (this.workSummary(conv).length > 0 || this.store.unreportedWorkUpdates(conv).length > 0) return true;
+		if (rt.running) blockers.push({ kind: "main_turn", state: "running" });
+		if (rt.opening) blockers.push({ kind: "main_turn", state: "opening" });
+		if (rt.admitting > 0 || this.admissions > 0) blockers.push({ kind: "main_turn", state: "admitting" });
+		if (rt.waking || rt.wake) blockers.push({ kind: "main_turn", state: "waking" });
+		if (this.hasUnfinishedTurn(conv)) blockers.push({ kind: "main_turn", state: "unfinished_turn" });
+		for (const work of this.workSummary(conv)) {
+			blockers.push({ kind: "work", id: work.id, state: work.status, ...(work.status_reason ? { reason: work.status_reason } : {}) });
+		}
+		for (const update of this.store.unreportedWorkUpdates(conv)) blockers.push({ kind: "work_update", id: update.id, workId: update.workId, state: update.kind });
 		const scope = this.conversationScope(conv);
-		if (this.dialogs.listScope(scope).length > 0 || [...this.questions.values()].some((q) => q.scope === scope)) return true;
-		if (!inboxDecisions) return false;
+		for (const dialog of this.dialogs.listScope(scope)) blockers.push({ kind: "dialog", id: dialog.actionId });
+		for (const [id, question] of this.questions) if (question.scope === scope) blockers.push({ kind: "question", id });
+		if (!inboxDecisions) return blockers;
 		let cursor: string | undefined;
 		do {
 			const page = this.store.listDecisions({ limit: 200, cursor });
-			if (page.decisions.some((decision) => decision.ownerConv === conv)) return true;
+			for (const decision of page.decisions) {
+				if (decision.ownerConv === conv) blockers.push({ kind: "decision", id: decision.id, state: decision.status });
+			}
 			cursor = page.nextCursor ?? undefined;
 		} while (cursor);
-		return false;
+		return blockers;
+	}
+
+	/** What holds automatic rotation: the rotation blockers plus an unconfirmed session close. */
+	private rotationHolds(conv: string): RotationBlocker[] {
+		const holds = this.rotationBlockers(conv);
+		return this.closeUncertain(conv) ? [{ kind: "session_close_unknown" }, ...holds] : holds;
+	}
+
+	/** Bug 72: remembers since when rotation is held and logs one line once it has been held ROTATION_HELD_LOG_MS. */
+	private trackRotationHold(conv: string, holds: readonly RotationBlocker[], now: number): void {
+		if (holds.length === 0) {
+			this.rotationHeld.delete(conv);
+			return;
+		}
+		const held = this.rotationHeld.get(conv) ?? { since: now, logged: false };
+		this.rotationHeld.set(conv, held);
+		if (held.logged || now - held.since < ROTATION_HELD_LOG_MS) return;
+		held.logged = true;
+		console.error(`session rotation held ${Math.floor((now - held.since) / 3_600_000)}h (${conv}): ${describeBlockers(holds)}`);
+	}
+
+	/** Bug 72: what holds each rotatable conversation's session rotation now (shown in /api/health). */
+	rotationStatus(): Record<string, RotationStatus> {
+		const status: Record<string, RotationStatus> = {};
+		for (const conv of this.store.listConversations()) {
+			if (!conv.threadId?.startsWith("/")) continue;
+			const blockers = this.rotationHolds(conv.id);
+			const held = blockers.length > 0 ? this.rotationHeld.get(conv.id) : undefined;
+			status[conv.id] = { blocked: blockers.length > 0, blockedSince: held ? new Date(held.since).toISOString() : null, blockers };
+		}
+		return status;
 	}
 
 	async sweepSessions(): Promise<void> {
 		if (this.maintenanceId) return;
 		if (this.omoStatus !== "ready") return;
 		for (const conv of this.store.listConversations()) {
+			if (conv.threadId?.startsWith("/")) this.trackRotationHold(conv.id, this.rotationHolds(conv.id), this.now());
 			if (!this.rotationEligible(conv)) continue;
 			await this.rotateSession(conv.id, "age").catch((error) => {
 				console.error(`session rotation failed (${conv.id}): ${errorMessage(error)}`);
@@ -1142,6 +1214,7 @@ export class Hub {
 	private buildHandoff(conv: string, reason: RotationReason, from: string | null, throughSeq = Number.POSITIVE_INFINITY): string {
 		const lines: string[] = [];
 		let budget = HANDOFF_MAX_CHARS;
+		const { agentName } = readProfile(this.store);
 		const said = this.store
 			.recentEvents(conv, 400)
 			.filter((event) => event.seq <= throughSeq && (event.type === "message.user" || event.type === "message.final"));
@@ -1149,7 +1222,7 @@ export class Hub {
 			const text = (e.data as { text?: string }).text?.trim();
 			if (!text) continue;
 			const clipped = text.length > HANDOFF_LINE_CHARS ? `${text.slice(0, HANDOFF_LINE_CHARS)}…` : text;
-			const line = `${e.type === "message.user" ? "redacted" : "지그"}: ${clipped}`;
+			const line = `${e.type === "message.user" ? "redacted" : agentName}: ${clipped}`;
 			if (line.length > budget) break;
 			budget -= line.length;
 			lines.unshift(line);

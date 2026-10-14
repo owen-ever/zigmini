@@ -190,6 +190,18 @@ internal open class CodeMutator(
         }
     }
 
+    /**
+     * Why a constant mutant is equivalent, if it is: the first instruction run after the constant (following `goto`s) is
+     * IFEQ or IFNE, and both values are non-zero. That branch only asks whether the value is zero. Kotlin compiles
+     * `if (x !in a..b)` this way: `iconst_1`/`iconst_0`, `goto`, `ifne` (bug 55). Other readers are not covered, for
+     * example `ireturn` from a Boolean method, where the JVM keeps only bit 0 and 2 becomes false.
+     */
+    private fun zeroTested(insn: AbstractInsnNode, from: Int, to: Int): String? {
+        val branch = next(insn) ?: return null
+        if (from == 0 || to == 0 || (branch.opcode != Opcodes.IFEQ && branch.opcode != Opcodes.IFNE)) return null
+        return "non-zero $from and $to take the same ${names[branch.opcode]} branch"
+    }
+
     val original: ByteArray by lazy { CodeMutator::class.java.classLoader!!.getResourceAsStream(target.replace('.', '/') + ".class")!!.readBytes() }
 
     private fun read(bytes: ByteArray) = ClassNode().also { ClassReader(bytes).accept(it, 0) }
@@ -249,7 +261,7 @@ internal open class CodeMutator(
             buildList {
                 if (ints != null) {
                     for (to in listOf(ints + 1, ints - 1)) {
-                        add(mutant("${ints}to$to", equivalentStore(method, insn, ints, to)) { list, at -> list.set(at, pushInt(to)) })
+                        add(mutant("${ints}to$to", equivalentStore(method, insn, ints, to) ?: zeroTested(insn, ints, to)) { list, at -> list.set(at, pushInt(to)) })
                     }
                 }
                 if (floats != null) {

@@ -714,6 +714,39 @@ test("stale reports and stale runtime events do not complete a newer instruction
 	expect(h.omo.calls.filter((c) => c.type === "open_session").map((c) => c.params.sessionPath)).toEqual([work.sessionPath, work.sessionPath]);
 });
 
+test("a terminal report on an older command_seq says the work was not closed and names the latest seq; the current one closes (bug 75)", async () => {
+	const h = setup();
+	const { work, command } = await h.start(); await h.router.dispatch(work.id);
+	const sid = String(h.omo.calls.find((c) => c.type === "prompt")!.params.sessionId);
+	const newer = await h.router.request(h.request("send", { work_id: work.id, instructions: "cancel and clean up" })) as { command: WorkCommand };
+	await h.router.dispatch(work.id);
+	const stale = report(command, work.sessionPath, "cancelled", "stale");
+	h.omo.entries.set(sid, [stale.entry]);
+	const staleResponse = await h.http(h.request("report", { work_id: work.id, entry_id: stale.entry.id, report: stale.entry.data }, "stale", work.sessionPath));
+	expect(staleResponse.status).toBe(200);
+	expect(await staleResponse.json()).toMatchObject({
+		work_not_closed: { reason: "stale_command_seq", report_command_seq: command.seq, latest_command_seq: newer.command.seq },
+		notice: expect.stringContaining("NOT closed"),
+	});
+	expect(h.store.getWork(work.id)?.status).not.toBe("cancelled");
+	const current = report(newer.command, work.sessionPath, "cancelled", "current");
+	h.omo.entries.set(sid, [stale.entry, current.entry]);
+	const currentResponse = await h.http(h.request("report", { work_id: work.id, entry_id: current.entry.id, report: current.entry.data }, "current", work.sessionPath));
+	expect(currentResponse.status).toBe(200);
+	const closed = await currentResponse.json() as Record<string, unknown>;
+	expect(closed.work_not_closed).toBeUndefined();
+	expect(closed.notice).toBeUndefined();
+	expect(h.store.getWork(work.id)?.status).toBe("cancelled");
+});
+
+test("the command envelope tells the worker to report with the highest command_seq it received (bug 75)", async () => {
+	const h = setup();
+	const { work } = await h.start(); await h.router.dispatch(work.id);
+	const prompt = JSON.stringify(h.omo.calls.find((c) => c.type === "prompt")!.params);
+	expect(prompt).toContain("Report completed or failed with the highest command_seq of the ZGW_WORK_COMMAND envelopes you received.");
+	expect(prompt).not.toContain("most recent ZGW_WORK_COMMAND");
+});
+
 test("interrupt ACK and settled do not claim cancellation; only worker cleanup report does", async () => {
 	const h = setup();
 	const { work } = await h.start(); await h.router.dispatch(work.id);

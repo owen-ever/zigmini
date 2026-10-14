@@ -191,8 +191,9 @@ class ScreensTest {
         ))
         val state = UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = chat)
         rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
-        rule.onNodeWithTag("read-u2").assertIsDisplayed()
-        rule.onNodeWithTag("read-u1").assertDoesNotExist()
+        // Improvement 33: the header is one merged TalkBack item, so its '읽음' tag is only in the unmerged tree.
+        rule.onNodeWithTag("read-u2", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithTag("read-u1", useUnmergedTree = true).assertDoesNotExist()
         rule.onNodeWithTag("precomment-p3").assertIsDisplayed()
         rule.onNodeWithText("안내").assertIsDisplayed()
         shoot("chat-precomment")
@@ -328,6 +329,25 @@ class ScreensTest {
         rule.onNodeWithTag("send-images").performClick()
         assertEquals(listOf("p1"), removed)
         assertEquals(listOf(""), sentTexts)
+    }
+
+    @Test
+    fun voiceControlsAreLeftOutWhileTheGatewaysVoiceSettingIsOff() {
+        val idle = chat.apply(env("turn.completed", """{"status":"completed"}"""))
+        var state by mutableStateOf(
+            UiState(screen = Screen.Chat, connection = GatewaySocket.State.OPEN, chat = idle, ttsEnabled = true, recording = true, voiceAvailable = false),
+        )
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.onNodeWithTag("tts").assertDoesNotExist()
+        rule.onNodeWithTag("ptt").assertDoesNotExist()
+        rule.onNodeWithTag("ptt-cancel").assertDoesNotExist()
+        rule.onNodeWithTag("input").assertIsDisplayed()
+        rule.onNodeWithTag("attach").assertIsDisplayed()
+        shoot("voice-off")
+        state = state.copy(voiceAvailable = true)
+        rule.onNodeWithTag("tts").assertIsDisplayed()
+        rule.onNodeWithTag("ptt").assertIsDisplayed()
+        rule.onNodeWithTag("ptt-cancel").assertIsDisplayed()
     }
 
     @Test
