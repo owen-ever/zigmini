@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: record patch-plan bug 85. A replacement question that main reports with `zgw_work_report kind=question` and question entries without `id` cannot be answered: the web card's selections overwrite each other, and the gateway rejects every answer. No code change; workaround for main (ask again with `ask_user_question`) is in the note.
+
 ## 0.7.0-beta.13 - 2026-10-14
 
 Release of the completed dev changes through the bug 84 record (release work 63e833ca). Version: `package.json` and Android `versionName` `0.7.0-beta.13`, Android `versionCode` 15. `test/contract/compat.json` stays OMO `5.1.30` / senpi `2026.10.11`. The entries below keep each work unit's original text; this release supersedes their deployment-pending statements.
