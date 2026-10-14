@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 문서: 패치 예정 노트에 개선 88 "Android 앱 다중 게이트웨이 연결"을 추가했습니다(주소 추가·게이트웨이별 격리·모든 게이트웨이 알림 수신·프로필로 구분, 미착수). 개선 87 제안 2는 사용자 결정 (a)로 적었습니다: 런처 이름 "지그미니"와 지금 아이콘을 고정하고 프로필은 앱 안에서만 씁니다. 개선 70은 "대체 검토 (사용자 확인 전)"으로 표시했습니다. 코드와 동작 변경은 없습니다.
+
 ## 0.7.0-beta.14 - 2026-10-14
 
 Release of the completed dev changes through the improvement 87 record (release work b23018e7). Version: `package.json` and Android `versionName` `0.7.0-beta.14`, Android `versionCode` 16. `test/contract/compat.json` stays OMO `5.1.30` / senpi `2026.10.11`. The entries below keep each work unit's original text; this release supersedes their deployment-pending statements.
