@@ -23,6 +23,7 @@ import { AGENT_NAME_WIDTH, agentNameFits, editNickname, nicknameInitial, readAge
 import { agentIconUrl, editAgentIcon, readAgentIcon, writeAgentIcon } from "./agent-icon.js";
 import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
+import { placeRow, unseenEvents } from "./chatorder.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
 import {
 	addReference, clearReferences, createReferences, inputData, markReferenceable, planSend, referenceSeqs, referenceSource, removeReference,
@@ -49,15 +50,18 @@ const state = {
 const activity = createActivity();
 const HISTORY_PAGE = 100;
 // Loaded window of the current conversation's stored events (by seq), for resuming after a reconnect and paging back.
-let hist = { conv: null, oldest: null, newest: 0, hasMore: false, loading: false };
+let hist = { conv: null, oldest: null, newest: 0, hasMore: false, loading: false, seen: new Set() };
 const historyRequests = [];
 const resolvedSeen = new Map();
 // While older history is rendered, output goes to this detached container instead of the message list.
 let sink = null;
 let sinkSkip = null;
+// Bug 82: the seq of the event renderEvent is drawing (null when it has none), and whether out() places a streaming row.
+let renderSeq = null;
+let liveOut = false;
 
 function out(node) {
-	(sink ?? els.messages).appendChild(node);
+	placeRow(sink ?? els.messages, node, renderSeq ?? (liveOut ? null : hist.newest));
 }
 
 function renderInterrupt() {
@@ -512,7 +516,13 @@ function textBlock(parent, text, streaming = false) {
 function ensureLiveItem(itemId, ts, fromThinking = false) {
 	let entry = state.liveItems.get(itemId);
 	if (!entry) {
-		const body = messageRow({ who: "zigmini", bot: true, ts });
+		liveOut = true;
+		let body;
+		try {
+			body = messageRow({ who: "zigmini", bot: true, ts });
+		} finally {
+			liveOut = false;
+		}
 		if (fromThinking) body.parentElement.classList.add("thinking-only");
 		entry = { body, text: textBlock(body, "", true), thinking: null, progress: new Map() };
 		state.liveItems.set(itemId, entry);
@@ -884,6 +894,7 @@ function markResolved(card, res) {
 }
 
 function renderEvent(e, fromHistory = false) {
+	renderSeq = typeof e.seq === "number" ? e.seq : null;
 	switch (e.type) {
 		case "message.user": {
 			const tag = e.data.trust === "owner-voice" ? "음성" : undefined;
@@ -931,6 +942,8 @@ function renderEvent(e, fromHistory = false) {
 				item.text.classList.remove("streaming");
 				state.liveItems.delete(e.data.itemId);
 				body = item.body;
+				const row = body.parentElement;
+				if (row.parentNode) placeRow(row.parentNode, row, renderSeq ?? hist.newest);
 			} else {
 				body = messageRow({ who: "zigmini", bot: true, ts: e.ts });
 				textBlock(body, e.data.text);
@@ -957,7 +970,12 @@ function renderEvent(e, fromHistory = false) {
 			break;
 		case "turn.completed": {
 			if (!sink) {
-				for (const item of state.liveItems.values()) item.text.classList.remove("streaming");
+				for (const item of state.liveItems.values()) {
+					item.text.classList.remove("streaming");
+					// An answer that never got its message.final stops floating last and keeps this place.
+					const row = item.body.parentElement;
+					if (row.dataset.live !== undefined && row.parentNode) placeRow(row.parentNode, row, renderSeq ?? hist.newest);
+				}
 				state.liveItems.clear();
 			}
 			// One main answer ended (turn.completed); a work finishing is reported separately. A normal end shows only in the
@@ -976,6 +994,7 @@ function renderEvent(e, fromHistory = false) {
 			systemLine(`알림: ${e.data.message}`, e.data.level === "error");
 			break;
 	}
+	renderSeq = null;
 	if (!sink) scrollToBottom();
 }
 
@@ -1050,7 +1069,7 @@ function clearMessages(conv) {
 	state.liveItems.clear();
 	progressEls.clear();
 	resolvedSeen.clear();
-	hist = { conv, oldest: null, newest: 0, hasMore: false, loading: false };
+	hist = { conv, oldest: null, newest: 0, hasMore: false, loading: false, seen: new Set() };
 }
 
 /** `resume`: after a reconnect, keep what is on screen and fetch only the events missed meanwhile. */
@@ -1085,6 +1104,7 @@ function sendHistory(data) {
 
 function trackSeq(e) {
 	if (!e.seq) return;
+	hist.seen.add(e.seq);
 	hist.newest = Math.max(hist.newest, e.seq);
 	if (hist.oldest === null || e.seq < hist.oldest) hist.oldest = e.seq;
 }
@@ -1096,7 +1116,7 @@ function applyHistory(events) {
 		if (e.type === "turn.started") state.running.add(state.current);
 		if (e.type === "turn.completed") state.running.delete(state.current);
 		if (e.type === "message.final") {
-			tts.lastText.set(e.conv, e.data.text);
+			setLastText(e.conv, e.seq, e.data.text);
 			rememberFinal(e.conv, e.seq, e.data.text);
 		}
 		if (e.type !== "action.resolved") renderEvent(e, true);
@@ -1110,13 +1130,14 @@ function applyHistoryPage(page) {
 	if (page.mode === "before") {
 		prependOlder(page);
 	} else if (page.mode === "after") {
-		const missed = page.events.filter((e) => e.seq > hist.newest);
+		// Bug 82: a live frame may have raised hist.newest before this page came; keep every event not yet on screen.
+		const missed = unseenEvents(page.events, hist.seen);
 		for (const e of missed) {
 			trackSeq(e);
 			if (e.type === "turn.started") state.running.add(state.current);
 			if (e.type === "turn.completed") state.running.delete(state.current);
 			if (e.type === "message.final") {
-				tts.lastText.set(e.conv, e.data.text);
+				setLastText(e.conv, e.seq, e.data.text);
 				rememberFinal(e.conv, e.seq, e.data.text);
 			}
 			renderEvent(e, true);
@@ -1154,6 +1175,7 @@ function prependOlder(page) {
 	hist.hasMore = page.hasMore;
 	if (page.events.length === 0) return;
 	for (const e of page.events) if (e.type === "action.resolved") resolvedSeen.set(e.data.actionId, e.data);
+	for (const e of page.events) if (typeof e.seq === "number") hist.seen.add(e.seq);
 	const box = document.createElement("div");
 	const liveBefore = new Set(state.liveItems.keys());
 	sink = box;
@@ -1186,7 +1208,7 @@ function recountPending(approvals) {
 
 function onServerEvent(e, generation, statusGeneration) {
 	devLog("in", e);
-	if (e.seq && e.conv === state.current && hist.conv === e.conv && e.seq <= hist.newest) return;
+	if (e.seq && e.conv === state.current && hist.conv === e.conv && hist.seen.has(e.seq)) return;
 	switch (e.type) {
 		case "state.snapshot":
 			state.conversations = e.data.conversations;
@@ -1275,7 +1297,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			if (e.conv === "main") signalUserMessage(statusParts, statusMotion());
 			break;
 		case "message.final":
-			tts.lastText.set(e.conv, e.data.text);
+			setLastText(e.conv, e.seq, e.data.text);
 			rememberFinal(e.conv, e.seq, e.data.text);
 			break;
 		case "turn.started":
@@ -1307,6 +1329,7 @@ const tts = {
 	queue: Promise.resolve(),
 	audio: null,
 	lastText: new Map(),
+	lastTextSeq: new Map(),
 	finals: new Map(),
 	pendingReports: new Map(),
 	gen: 0,
@@ -1314,6 +1337,15 @@ const tts = {
 const FINALS_MAX = 400;
 
 /** Stored final messages by `conv/seq`, so a report-only turn can pick its published message for speech. */
+// Bug 82: a missed older final from a late history page is shown but does not replace the newest answer.
+function setLastText(conv, seq, text) {
+	if (typeof seq === "number") {
+		if (seq < (tts.lastTextSeq.get(conv) ?? 0)) return;
+		tts.lastTextSeq.set(conv, seq);
+	}
+	tts.lastText.set(conv, text);
+}
+
 function rememberFinal(conv, seq, text) {
 	if (!seq || typeof text !== "string") return;
 	tts.finals.set(`${conv}/${seq}`, text);

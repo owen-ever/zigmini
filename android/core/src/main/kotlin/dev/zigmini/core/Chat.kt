@@ -42,7 +42,25 @@ sealed interface ChatItem {
     data class Action(override val key: String, val ts: String, val request: ActionRequest, val resolved: String?) : ChatItem
 }
 
-/** What the chat screen shows for one conversation, rebuilt from `history` and updated by live frames. */
+/**
+ * Bug 82: where a row of place [order] goes in [orders] (each row's place, in list order; null is a streaming answer without
+ * a seq yet, which stays at the tail). Rows stay sorted, so the scan starts at the tail and a tie goes after the earlier row.
+ */
+fun chatOrderIndex(orders: List<Long?>, order: Long): Int {
+    var i = orders.size
+    while (i > 0) {
+        val placed = orders[i - 1]
+        if (placed != null && placed <= order) return i
+        i--
+    }
+    return 0
+}
+
+/**
+ * What the chat screen shows for one conversation, rebuilt from `history` and updated by live frames. Rows follow the
+ * gateway's seq order (bug 82): a stored event's row sits at its seq, a seq-less row after the newest seq applied so far,
+ * and a streaming answer stays last until its `message.final` gives it a seq. A seq applied once is never applied again.
+ */
 data class ChatState(
     val conv: String = MAIN_CONV,
     val items: List<ChatItem> = emptyList(),
@@ -50,6 +68,10 @@ data class ChatState(
     val omo: String = "disconnected",
     val lastAnswer: String? = null,
     private val seq: Int = 0,
+    private val orders: Map<String, Long> = emptyMap(),
+    private val applied: Set<Long> = emptySet(),
+    private val lastSeq: Long = 0,
+    private val lastAnswerSeq: Long = 0,
 ) {
     val pendingActions: List<ChatItem.Action> get() = items.filterIsInstance<ChatItem.Action>().filter { it.resolved == null }
 
@@ -64,40 +86,56 @@ data class ChatState(
         val fresh = withHistory(events)
         val keys = fresh.items.mapTo(HashSet()) { it.key }
         val streaming = items.filter { it is ChatItem.Bot && it.streaming && it.key !in keys }
-        return fresh.copy(items = fresh.items + streaming, running = running, lastAnswer = lastAnswer ?: fresh.lastAnswer)
+        return fresh.copy(
+            items = fresh.items + streaming, running = running,
+            lastAnswer = lastAnswer ?: fresh.lastAnswer, lastAnswerSeq = if (lastAnswer != null) lastAnswerSeq else fresh.lastAnswerSeq,
+        )
     }
 
     fun apply(e: Envelope, fromHistory: Boolean = false): ChatState {
-        val key = { prefix: String -> e.seq?.let { "$prefix$it" } ?: nextKey(prefix) }
         if (e.type == "omo.status") return copy(omo = e.str("status") ?: omo)
         if (e.type == "state.snapshot") return copy(omo = e.str("omo") ?: omo)
         if (e.conv != conv) return this
+        val stored = e.seq ?: return applyFrame(e)
+        if (stored in applied) return this
+        val next = applyFrame(e)
+        return next.copy(applied = next.applied + stored, lastSeq = maxOf(next.lastSeq, stored))
+    }
+
+    private fun applyFrame(e: Envelope): ChatState {
+        val key = { prefix: String -> e.seq?.let { "$prefix$it" } ?: nextKey(prefix) }
         val d = e.obj
         return when (e.type) {
             "message.user" -> {
                 val images = (d["images"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }.orEmpty()
-                add(ChatItem.User(key("u"), e.ts, d.str("text").orEmpty(), d.str("trust") == "owner-voice", images, e.seq, d.referenceSnapshots()))
+                add(ChatItem.User(key("u"), e.ts, d.str("text").orEmpty(), d.str("trust") == "owner-voice", images, e.seq, d.referenceSnapshots()), e.seq)
             }
             "message.delta" -> {
                 val id = d.str("itemId") ?: return this
                 val delta = d.str("delta").orEmpty()
                 val existing = items.indexOfFirst { it is ChatItem.Bot && it.key == id }
-                if (existing < 0) add(ChatItem.Bot(id, e.ts, delta, streaming = true))
+                if (existing < 0) copy(items = items + ChatItem.Bot(id, e.ts, delta, streaming = true), seq = seq + 1)
                 else replace(existing) { (it as ChatItem.Bot).copy(text = it.text + delta) }
             }
             "message.final" -> {
                 val id = d.str("itemId") ?: key("b")
                 val text = d.str("text").orEmpty()
                 val existing = items.indexOfFirst { it is ChatItem.Bot && it.key == id }
-                val next = if (existing < 0) add(ChatItem.Bot(id, e.ts, text, streaming = false, sourceSeq = e.seq))
-                else replace(existing) { (it as ChatItem.Bot).copy(text = text, streaming = false, sourceSeq = e.seq) }
-                next.copy(lastAnswer = text)
+                val next = if (existing < 0) add(ChatItem.Bot(id, e.ts, text, streaming = false, sourceSeq = e.seq), e.seq)
+                else {
+                    // The streaming row leaves the tail for its seq place, above anything stored after it.
+                    val row = (items[existing] as ChatItem.Bot).copy(text = text, streaming = false, sourceSeq = e.seq)
+                    copy(items = items.filterIndexed { i, _ -> i != existing }, orders = orders - id).add(row, e.seq)
+                }
+                // A missed older final that arrives late (bug 82) is shown but does not replace the newest answer.
+                val finalSeq = e.seq
+                if (finalSeq == null || finalSeq >= lastAnswerSeq) next.copy(lastAnswer = text, lastAnswerSeq = finalSeq ?: lastAnswerSeq) else next
             }
-            "message.precomment" -> add(ChatItem.Bot(key("p"), e.ts, d.str("text").orEmpty(), streaming = false, precomment = true))
+            "message.precomment" -> add(ChatItem.Bot(key("p"), e.ts, d.str("text").orEmpty(), streaming = false, precomment = true), e.seq)
             "action.request" -> {
                 val request = runCatching { GatewayJson.decodeFromJsonElement(ActionRequest.serializer(), d) }.getOrNull() ?: return this
                 if (items.any { it is ChatItem.Action && it.key == request.actionId }) this
-                else add(ChatItem.Action(request.actionId, e.ts, request, resolved = null))
+                else add(ChatItem.Action(request.actionId, e.ts, request, resolved = null), e.seq)
             }
             "action.resolved" -> {
                 val id = d.str("actionId") ?: return this
@@ -105,16 +143,27 @@ data class ChatState(
                 if (index < 0) this else replace(index) { (it as ChatItem.Action).copy(resolved = resolvedLabel(d)) }
             }
             "turn.started" -> copy(running = true)
-            "turn.completed" -> copy(running = false, items = items.map { if (it is ChatItem.Bot && it.streaming) it.copy(streaming = false) else it })
-            "notice" -> add(ChatItem.System(key("n"), "알림: ${d.str("message").orEmpty()}", error = d.str("level") == "error"))
-            "error" -> add(ChatItem.System(key("x"), "오류: ${d.str("message").orEmpty()}", error = true))
+            // An answer that never got its message.final stops floating last and keeps this place.
+            "turn.completed" -> copy(
+                running = false,
+                items = items.map { if (it is ChatItem.Bot && it.streaming) it.copy(streaming = false) else it },
+                orders = orders + items.filter { it.key !in orders }.associate { it.key to (e.seq ?: lastSeq) },
+            )
+            "notice" -> add(ChatItem.System(key("n"), "알림: ${d.str("message").orEmpty()}", error = d.str("level") == "error"), e.seq)
+            "error" -> add(ChatItem.System(key("x"), "오류: ${d.str("message").orEmpty()}", error = true), e.seq)
             else -> this
         }
     }
 
     private fun nextKey(prefix: String) = "$prefix-l$seq"
 
-    private fun add(item: ChatItem) = copy(items = items + item, seq = seq + 1)
+    /** Inserts [item] at [order] (a stored event's seq), or after the newest applied seq when the event has none. */
+    private fun add(item: ChatItem, order: Long?): ChatState {
+        val place = order ?: lastSeq
+        // Only a streaming answer floats at the tail; a row without a place otherwise counts as the oldest.
+        val index = chatOrderIndex(items.map { orders[it.key] ?: if (it is ChatItem.Bot && it.streaming) null else Long.MIN_VALUE }, place)
+        return copy(items = items.toMutableList().also { it.add(index, item) }, orders = orders + (item.key to place), seq = seq + 1)
+    }
 
     private fun replace(index: Int, f: (ChatItem) -> ChatItem) = copy(items = items.toMutableList().also { it[index] = f(it[index]) })
 }
