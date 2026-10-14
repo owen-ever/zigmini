@@ -1227,7 +1227,8 @@ class AppModelTest {
             ),
         )
         assertTrue(ordinarySpoken.await(5, TimeUnit.SECONDS))
-        assertEquals(listOf("지정된 작업 보고", "관련 없는 직전 답"), spoken)
+        // Bug 82: the missed report final (seq 41) is now applied to the chat, so it is the newest answer (as after a reload).
+        assertEquals(listOf("지정된 작업 보고", "지정된 작업 보고"), spoken)
         assertNull(model.ui.value.notice)
     }
 
@@ -1366,6 +1367,39 @@ class AppModelTest {
     private fun latestPage(vararg events: String) = frame(
         """{"v":1,"id":"p","ts":"2026-10-02T06:00:00.000Z","conv":"main","type":"history","data":{"conv":"main","mode":"latest","hasMore":false,"events":[${events.joinToString(",")}]}}""",
     )
+
+    private fun storedEvent(seq: Long, type: String, data: String) =
+        """{"v":1,"id":"h$seq","ts":"2026-10-14T06:06:59.000Z","conv":"main","type":"$type","seq":$seq,"data":$data}"""
+
+    private fun afterPage(vararg events: String) = frame(
+        """{"v":1,"id":"p","ts":"2026-10-14T06:07:20.000Z","conv":"main","type":"history","data":{"conv":"main","mode":"after","hasMore":false,"events":[${events.joinToString(",")}]}}""",
+    )
+
+    @Test
+    fun bug82ReconnectRaceShowsTheMissedQuestionAboveTheAnswerOnceAndInSeqOrder() {
+        val model = activityModel()
+        model.handleEnvelope(latestPage(storedEvent(10, "message.user", """{"text":"앞 질문"}"""), storedEvent(12, "message.final", """{"itemId":"m1","text":"앞 답"}""")))
+        // Given: after a reconnect the answer streams and a stored live frame (seq 15) overtakes the history-after page.
+        model.handleEnvelope(frame("""{"v":1,"id":"d","ts":"2026-10-14T06:07:11.000Z","conv":"main","type":"message.delta","data":{"itemId":"m2","delta":"답의 앞"}}"""))
+        model.handleEnvelope(frame(storedEvent(15, "turn.started", "{}")))
+        // When: the page with the missed question arrives, then the final, then the same page again.
+        val missed = arrayOf(
+            storedEvent(13, "message.user", """{"text":"질문"}"""),
+            storedEvent(14, "message.precomment", """{"text":"안내"}"""),
+            storedEvent(15, "turn.started", "{}"),
+        )
+        model.handleEnvelope(afterPage(*missed))
+        assertEquals(listOf("u10", "m1", "u13", "p14", "m2"), model.ui.value.chat.items.map { it.key })
+        val final = storedEvent(16, "message.final", """{"itemId":"m2","text":"답"}""")
+        model.handleEnvelope(frame(final))
+        model.handleEnvelope(afterPage(*missed, final))
+        model.handleEnvelope(frame(missed[0]))
+        // Then: one row per event, in gateway seq order, and the answer is final.
+        val chat = model.ui.value.chat
+        assertEquals(listOf("u10", "m1", "u13", "p14", "m2"), chat.items.map { it.key })
+        assertEquals("답", (chat.items.last() as dev.zigmini.core.ChatItem.Bot).text)
+        assertEquals(false, (chat.items.last() as dev.zigmini.core.ChatItem.Bot).streaming)
+    }
 
     @Test
     fun onlyLiveMainUserMessagesIncrementTheSignalNotHistoryOrOtherConversations() {

@@ -454,9 +454,12 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                 }
                 val seq = e.seq
                 if (seq != null && e.conv == _ui.value.chat.conv) {
-                    if (seq <= newest) return
-                    newest = seq
-                    loaded = loaded + e
+                    // Bug 82: a frame older than [newest] is a duplicate only when it is already loaded.
+                    if (seq > newest) {
+                        newest = seq
+                        loaded = loaded + e
+                    } else if (loaded.any { it.seq == seq }) return
+                    else loaded = (loaded + e).sortedBy { it.seq ?: 0 }
                 }
                 if (e.type == "message.user" && e.conv == "main") {
                     _ui.update { it.copy(userMessageSignal = it.userMessageSignal + 1) }
@@ -530,8 +533,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                 }
             }
             "after" -> {
-                val missed = page.events.filter { (it.seq ?: 0) > newest }
-                loaded = loaded + missed
+                // Bug 82: a live frame may have raised [newest] before this page came; keep every event not loaded yet.
+                val known = loaded.mapNotNullTo(HashSet()) { it.seq }
+                val missed = page.events.filter { ev -> ev.seq.let { it != null && it !in known } }
+                loaded = (loaded + missed).sortedBy { it.seq ?: 0 }
                 newest = maxOf(newest, missed.maxOfOrNull { it.seq ?: 0 } ?: 0)
                 _ui.update {
                     val chat = missed.fold(it.chat) { current, ev -> current.apply(ev, fromHistory = true) }
