@@ -44,7 +44,7 @@ export interface HubOptions {
 	/** Where attached images live (`dir`, as this process sees it) and the same folder's path on the Mac, for the agent. */
 	media?: { dir: string; hostDir?: string };
 	now?: () => number;
-	rotation?: { maxAgeMs?: number; idleMs?: number };
+	rotation?: { maxAgeMs?: number; idleMs?: number; forceMaxBytes?: number; forceUpdateCompactions?: number };
 	/** Answers `/version` as a notice; the command never reaches omo. */
 	versionReport?: () => Promise<string>;
 }
@@ -53,12 +53,21 @@ export interface HubOptions {
 const PROMPT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 const MAX_ATTACHMENTS = 4;
 
-export type RotationReason = "manual" | "age";
+export type RotationReason = "manual" | "age" | ForcedRotationReason;
+/** Bug 72 proposal 4: limits that rotate a session even with works, updates, decisions or questions open. */
+export type ForcedRotationReason = "size" | "compactions";
+
+/** Bug 72 proposal 4 (user-confirmed 2026-10-13): session file size that forces a rotation. */
+export const FORCE_ROTATE_MAX_BYTES = 50 * 1024 * 1024;
+/** Bug 72 proposal 4 (user-confirmed 2026-10-13): update compactions (each after a session's first) that force a rotation. */
+export const FORCE_ROTATE_UPDATE_COMPACTIONS = 10;
 
 const ROTATE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const ROTATE_IDLE_MS = 20 * 60 * 1000;
 /** Bug 72: one log line when a conversation's session rotation stays held this long. */
 export const ROTATION_HELD_LOG_MS = 6 * 60 * 60 * 1000;
+/** Bug 72: completed turns that must carry an unconsumed user input before an idle native releases it from the turn. */
+export const UNCONSUMED_INPUT_RELEASE_TURNS = 2;
 
 /** Bug 72: one condition that now holds a conversation's session rotation. */
 export interface RotationBlocker {
@@ -74,6 +83,23 @@ export interface RotationStatus {
 	/** First sweep that found it held in this gateway run; null when not held or not yet swept. */
 	readonly blockedSince: string | null;
 	readonly blockers: readonly RotationBlocker[];
+}
+
+/** omo writes a new session file with its first entry; until then the session has no size. */
+function sessionFileSize(path: string): number {
+	try {
+		return statSync(path).size;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return 0;
+		throw error;
+	}
+}
+
+function decisionTitle(payload: unknown): string {
+	const data = payload as { title?: unknown; questions?: { question?: unknown }[] } | null;
+	if (typeof data?.title === "string" && data.title) return data.title;
+	const question = Array.isArray(data?.questions) ? data.questions[0]?.question : undefined;
+	return typeof question === "string" ? question : "(제목 없음)";
 }
 
 function describeBlockers(blockers: readonly RotationBlocker[]): string {
@@ -907,7 +933,7 @@ export class Hub {
 				Promise.all([
 					this.currentLedger(conv, sessionId, generation),
 					this.requireOmo().command<{
-						isStreaming?: boolean; queueEpoch?: string;
+						isStreaming?: boolean; queueEpoch?: string; pendingMessageCount?: number;
 						ordered?: { text: string; mode: string; clientInputId?: string }[];
 					}>("get_state", { sessionId }),
 				]),
@@ -949,6 +975,13 @@ export class Hub {
 								this.emit(conv, "error", { message: `대기 입력 재개 확인 실패: ${errorMessage(error)}` });
 							}
 						});
+					}
+					// Bug 72: native settled at least two turns past this input without it and is idle with an empty queue, so it
+					// never runs. Release it from the turn (the input and its notice stay) instead of carrying it into every
+					// later turn, where it kept the conversation's turn unfinished and held session rotation for good.
+					if (!queued && state?.isStreaming === false && state.pendingMessageCount === 0 && !rt.running &&
+						this.store.carriedTurns(conv, input.seq) >= UNCONSUMED_INPUT_RELEASE_TURNS) {
+						this.emit(conv, "main.input.handled", { input_seq: input.seq, reason: "unconsumed_released" });
 					}
 				}
 			}
@@ -993,7 +1026,8 @@ export class Hub {
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
 		const rt = this.rt(convId);
-		if (rt.rotating || this.rotationBlocked(convId)) throw new Error("turn_running");
+		const forced = reason === "size" || reason === "compactions";
+		if (rt.rotating || this.rotationHeldFor(convId, forced)) throw new Error("turn_running");
 		if (this.omoStatus !== "ready" || this.closeUncertain(convId)) throw new Error("session_ownership_unknown");
 		const generation = this.generation;
 		const from = conv.threadId;
@@ -1012,7 +1046,7 @@ export class Hub {
 				reason?: string;
 				sessionId?: string;
 				sessionPath?: string;
-			}>("extension_request", { sessionId, name: "zgw.continuity_readiness" });
+			}>("extension_request", { sessionId, name: forced ? "zgw.continuity_readiness_forced" : "zgw.continuity_readiness" });
 			const state = await this.requireOmo().command<{
 				sessionId?: string;
 				sessionFile?: string;
@@ -1042,7 +1076,7 @@ export class Hub {
 				state.pendingMessageCount !== 0 ||
 				state.retryAttempt !== 0 ||
 				!Array.isArray(state.pendingQuestions) ||
-				state.pendingQuestions.length !== 0
+				(!forced && state.pendingQuestions.length !== 0)
 			) {
 				throw new Error("session_native_busy");
 			}
@@ -1051,10 +1085,11 @@ export class Hub {
 				rt.sessionId !== sessionId ||
 				from !== source ||
 				this.store.lastSeq(convId, "message.user") !== admittedUser ||
-				this.rotationBlocked(convId)
+				this.rotationHeldFor(convId, forced)
 			) {
 				throw new Error("turn_running");
 			}
+			if (forced) this.retireScopedQuestions(convId, sessionId);
 			try {
 				await this.requireOmo().command("close_session", { sessionId });
 				const listed = await this.requireOmo().command<{
@@ -1137,15 +1172,22 @@ export class Hub {
 		for (const dialog of this.dialogs.listScope(scope)) blockers.push({ kind: "dialog", id: dialog.actionId });
 		for (const [id, question] of this.questions) if (question.scope === scope) blockers.push({ kind: "question", id });
 		if (!inboxDecisions) return blockers;
+		for (const decision of this.ownedOpenDecisions(conv)) blockers.push({ kind: "decision", id: decision.id, state: decision.status });
+		return blockers;
+	}
+
+	/** The unresolved inbox decisions this conversation owns. */
+	private ownedOpenDecisions(conv: string): ReturnType<Store["listDecisions"]>["decisions"] {
+		const owned: ReturnType<Store["listDecisions"]>["decisions"][number][] = [];
 		let cursor: string | undefined;
 		do {
 			const page = this.store.listDecisions({ limit: 200, cursor });
 			for (const decision of page.decisions) {
-				if (decision.ownerConv === conv) blockers.push({ kind: "decision", id: decision.id, state: decision.status });
+				if (decision.ownerConv === conv) owned.push(decision);
 			}
 			cursor = page.nextCursor ?? undefined;
 		} while (cursor);
-		return blockers;
+		return owned;
 	}
 
 	/** What holds automatic rotation: the rotation blockers plus an unconfirmed session close. */
@@ -1184,11 +1226,77 @@ export class Hub {
 		if (this.omoStatus !== "ready") return;
 		for (const conv of this.store.listConversations()) {
 			if (conv.threadId?.startsWith("/")) this.trackRotationHold(conv.id, this.rotationHolds(conv.id), this.now());
+			let forced: ForcedRotationReason | null = null;
+			try {
+				forced = this.forcedRotationReason(conv);
+			} catch (error) {
+				console.error(`session size check failed (${conv.id}): ${errorMessage(error)}`);
+			}
+			if (forced) {
+				// The safe point: between main turns. Works, updates, decisions and questions do not wait.
+				if (this.closeUncertain(conv.id) || this.rt(conv.id).rotating || this.rotationHeldFor(conv.id, true)) continue;
+				await this.rotateSession(conv.id, forced).catch((error) => {
+					console.error(`session rotation failed (${conv.id}, ${forced}): ${errorMessage(error)}`);
+				});
+				continue;
+			}
 			if (!this.rotationEligible(conv)) continue;
 			await this.rotateSession(conv.id, "age").catch((error) => {
 				console.error(`session rotation failed (${conv.id}): ${errorMessage(error)}`);
 			});
 		}
+	}
+
+	/** What holds a rotation now: every rotation blocker, or for a forced rotation only an unfinished main turn. */
+	private rotationHeldFor(conv: string, forced: boolean): boolean {
+		return forced ? this.rotationBlockers(conv, false).some((blocker) => blocker.kind === "main_turn") : this.rotationBlocked(conv);
+	}
+
+	/** Bug 72 proposal 4: the user-confirmed limit this conversation's session reached, if any. */
+	private forcedRotationReason(conv: ConversationInfo): ForcedRotationReason | null {
+		const path = conv.threadId;
+		if (!path?.startsWith("/")) return null;
+		if (sessionFileSize(path) >= (this.options.rotation?.forceMaxBytes ?? FORCE_ROTATE_MAX_BYTES)) return "size";
+		// A session's first compaction summarizes from scratch; each later one updates the previous summary.
+		const updates = this.store.completedCompactions(conv.id, this.store.lastSeq(conv.id, "session.rotated")) - 1;
+		return updates >= (this.options.rotation?.forceUpdateCompactions ?? FORCE_ROTATE_UPDATE_COMPACTIONS) ? "compactions" : null;
+	}
+
+	/**
+	 * Bug 72 proposal 4: a forced rotation closes main's open question waits with the old session. Their decisions
+	 * become answerable by resume, which reaches the conversation's next session once; the cards close.
+	 */
+	private retireScopedQuestions(conv: string, sessionId: string): void {
+		const owner = this.ownerForConversation(conv, sessionId);
+		if (owner) {
+			this.decisions?.rotated(owner);
+			this.releaseScopedUiOwner(owner);
+		}
+		const scope = this.conversationScope(conv);
+		for (const [id, card] of [...this.questions]) {
+			if (card.scope !== scope) continue;
+			this.questions.delete(id);
+			const historyActionId = this.legacyQuestionHistoryAliases.get(id) ?? id;
+			this.legacyQuestionHistoryAliases.delete(id);
+			this.emit(conv, "action.resolved", {
+				actionId: historyActionId,
+				answer: { kind: "cancel", reason: "세션 교체로 닫힌 질문입니다. 받은편지함에서 답하면 새 세션으로 전달됩니다." },
+				by: "cancelled",
+			});
+		}
+	}
+
+	/** Bug 72 proposal 4: what stays open across the rotation, so the next session owns it. */
+	private handoffOpenItems(conv: string, reason: RotationReason): string[] {
+		const open = this.ownedOpenDecisions(conv);
+		return [
+			reason === "size" || reason === "compactions"
+				? "끝나지 않은 작업은 그대로 이어집니다. 목록은 ZGW_WORK_STATE와 zgw_work_list로 보고, 보고하지 않은 결과는 작업 알림으로 다시 받습니다."
+				: "",
+			...(open.length > 0
+				? ["열린 결정(받은편지함). 사용자의 답은 ZGW_DECISION_COMMAND로 옵니다:", ...open.map((decision) => `- ${decision.id}: ${decisionTitle(decision.payload)} (${decision.status})`)]
+				: []),
+		].filter(Boolean);
 	}
 
 	private rotationEligible(conv: ConversationInfo): boolean {
@@ -1207,6 +1315,8 @@ export class Hub {
 
 	private reasonLabel(reason: RotationReason): string {
 		const hours = Math.round((this.options.rotation?.maxAgeMs ?? ROTATE_MAX_AGE_MS) / 3_600_000);
+		if (reason === "size") return `세션 파일이 ${Math.round((this.options.rotation?.forceMaxBytes ?? FORCE_ROTATE_MAX_BYTES) / 1024 / 1024)}MB에 닿음`;
+		if (reason === "compactions") return `압축이 ${this.options.rotation?.forceUpdateCompactions ?? FORCE_ROTATE_UPDATE_COMPACTIONS}번 더 이어짐`;
 		return reason === "manual" ? "직접 요청" : `세션이 ${hours}시간을 넘겨 쉬는 중`;
 	}
 
@@ -1230,6 +1340,7 @@ export class Hub {
 		return [
 			`[게이트웨이 알림] 이 대화는 새 omo 세션으로 교체됐습니다 (${this.reasonLabel(reason)}).`,
 			from ? `이전 세션의 전체 기록은 ${from} 에 남아 있습니다. 파일이 크니 필요할 때 필요한 부분만 검색해서 보세요.` : "",
+			...this.handoffOpenItems(conv, reason),
 			"아래는 직전 대화의 최근 부분입니다. 맥락으로만 참고하세요.",
 			"---",
 			...lines,

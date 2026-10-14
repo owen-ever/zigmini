@@ -416,6 +416,19 @@ export class DecisionService {
 		this.refresh();
 	}
 
+	/**
+	 * Bug 72 proposal 4: a forced rotation closes the owner's session; its open non-permission waits are answered by resume.
+	 * The caller releases the owner next, and that refreshes.
+	 */
+	rotated(owner: DecisionOwner): void {
+		if (this.stopped) return;
+		for (const decision of this.store.allDecisions(owner.scope)) {
+			if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== "live" || decision.permission ||
+				!unresolved(decision)) continue;
+			this.store.setDecisionBinding(decision.id, decision.revision, { state: "expired", reason: "session_rotated" });
+		}
+	}
+
 	release(owner: DecisionOwner): void {
 		if (this.stopped) return;
 		for (const decision of this.store.allDecisions(owner.scope)) {
