@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Gateway and bridge: bug 72 follow-up (work 5bbac546). A user input whose consumption was never proven is no longer carried into every later main turn: once an idle native has settled two turns past it with an empty queue, the gateway releases it from the turn (`main.input.handled`, reason `unconsumed_released`; the input and its warning stay, nothing is resent). This ends the permanent `unfinished_turn` rotation blocker. New forced rotation (bug 72 proposal 4, user-confirmed limits): the main session rotates between main turns when its file reaches 50 MiB or after 10 update compactions, even with works, updates, decisions or questions open. The handoff names the reason, the open works and the open decisions; open native questions become inbox decisions answered by resume into the new session. The bridge adds the RPC `zgw.continuity_readiness_forced`. Deploy needs both `./deploy.sh` and `host/omo-bridge/restart.sh`. No database migration. Bug 85 (age rotation blocked by tool history) is recorded, not fixed.
+
 ## 0.7.0-beta.13 - 2026-10-14
 
 Release of the completed dev changes through the bug 84 record (release work 63e833ca). Version: `package.json` and Android `versionName` `0.7.0-beta.13`, Android `versionCode` 15. `test/contract/compat.json` stays OMO `5.1.30` / senpi `2026.10.11`. The entries below keep each work unit's original text; this release supersedes their deployment-pending statements.
