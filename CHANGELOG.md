@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 문서: 패치 예정 노트에 개선 89 "QR 기기 등록 토큰으로 앱 페어링, 앱은 기기 인증 값으로만 접속"을 추가했습니다(사용자 필수 요구, npm 배포 선행 조건, 미착수). 지금의 LAN 포트 앱 구분(`Origin`·User-Agent 검사, `src/main.ts:479-489`)과 4자리 코드 승인 흐름의 한계, 기기 목록·취소, 토큰 만료·일회용, 보안 메모, 미결정 사항(주인 브라우저 접근 정책, 기존 폰 앱 이전)을 적었습니다. 코드와 동작 변경은 없습니다.
 ## 0.7.0-beta.14 - 2026-10-14
 
 Release of the completed dev changes through the improvement 88 record (release work b23018e7). Version: `package.json` and Android `versionName` `0.7.0-beta.14`, Android `versionCode` 16. `test/contract/compat.json` stays OMO `5.1.30` / senpi `2026.10.11`. The entries below keep each work unit's original text; this release supersedes their deployment-pending statements.
