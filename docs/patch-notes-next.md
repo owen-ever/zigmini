@@ -220,7 +220,7 @@
 - **결정(main, 2026-10-13):** 프롬프트를 거부하는 fail-closed 코드는 운영 5.1.19와 5.1.30이 같고(`agent-session.js` 6232-6264 / 6387-6418), 5.1.30은 완화(senpi#2925)와 이전 unsafe 거부에만 걸리는 좁은 차단만 더합니다. 격리 측정도 두 버전 모두 20/20 통과입니다. 따라서 5.1.30 전환은 이 위험을 늘리지 않는 것으로 보고, 기존 제품 동작으로 이 항목에서 추적합니다. 0.7.0-beta.12는 5.1.30으로 진행합니다. CI 실패 로그를 게이트웨이 CI에 남기는 진단은 사용자가 금지했습니다("게이트웨이에 ci 로그 남기는건 하지마").
 - **영향:** dev→main PR의 필수 `contract` job과 dev 머지 전 `bun run test:all`이 가짜 실패를 낼 수 있었습니다. 수정 뒤에는 계약 실행에 MCP가 없으므로 이 경로가 없습니다. 운영 쪽 위험은 버그 81입니다.
 - **담당:** 작업 b2e2fd57. **예정 버전:** 다음 beta(테스트만 바뀜, 운영 배포 불필요). **상태:** 수정 완료·배포 대기.
-- **근거:** CI 실행 38271292467 job 114885905458(실패)과 38271271228(통과), `test/contract/session-continuity.contract.test.ts:5-105`, `src/omo/client.ts:208`의 `OmoCommandError`(작업 a23a41e3). 원인과 수정: 5.1.30 `agent-session.js:3155-3204`, `:6358-6418`, senpi `docs/rpc.md:1130`, `docs/mcp.md`("Disabling MCP entirely"), `.omo/evidence/bug63-b2e2fd57/summary.md`(작업 b2e2fd57).
+- **근거:** CI 실행 38271292467 job 114885905458(실패)과 38271271228(통과), `test/contract/session-continuity.contract.test.ts:5-105`, `src/omo/client.ts:208`의 `OmoCommandError`(작업 a23a41e3). 원인과 수정: 5.1.30 `agent-session.js:3155-3204`, `:6358-6418`, senpi `docs/rpc.md:1130`, `docs/mcp.md`("Disabling MCP entirely"), `.omo/evidence/bug63-b2e2fd57/summary.md`(작업 b2e2fd57). 수정 커밋 `767fe2e`, dev 머지 `dd582dd`.
 
 ### 64. Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함
 
