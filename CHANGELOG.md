@@ -4,7 +4,6 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
-- 문서: 패치 예정 노트의 개선 70(게이트웨이별 APK, 한 폰에 앱 두 개)을 "개선 88로 대체 (사용자 확정 2026-10-14)"로 바꿨습니다. 개선 70은 구현하지 않고 기록으로 남깁니다. 게이트웨이의 APK 내려받기와 QR 설치는 개선 88로 옮겼고, 개선 88의 대체 관계를 확정으로 적었습니다. 코드와 동작 변경은 없습니다.
 - 문서: 패치 예정 노트에 개선 89 "QR 기기 등록 토큰으로 앱 페어링, 앱은 기기 인증 값으로만 접속"을 추가했습니다(사용자 필수 요구, npm 배포 선행 조건, 미착수). 지금의 LAN 포트 앱 구분(`Origin`·User-Agent 검사, `src/main.ts:479-489`)과 4자리 코드 승인 흐름의 한계, 기기 목록·취소, 토큰 만료·일회용, 보안 메모, 미결정 사항(주인 브라우저 접근 정책, 기존 폰 앱 이전)을 적었습니다. 코드와 동작 변경은 없습니다.
 ## 0.7.0-beta.14 - 2026-10-14
 
@@ -18,6 +17,7 @@ Release of the completed dev changes through the improvement 88 record (release 
 - Known issues: bug 86 (the age and direct rotation readiness check reads the whole session tool history, so a main that used a tool such as `eval` cannot age-rotate; forced rotation uses its own check and is not affected). Bug 72 proposals 1 and 3 and the 400k compaction setting are not implemented. Bugs 49, 56, 58 (intermittent cause), 73 (prevention), 74, 79, 80, 81, 83, 84 and 85 stay open. Other open items are in `docs/patch-notes-next.md`.
 
 - 문서: 패치 예정 노트에 개선 88 "Android 앱 다중 게이트웨이 연결"을 추가했습니다(주소 추가·게이트웨이별 격리·모든 게이트웨이 알림 수신·프로필로 구분, 미착수). 개선 87 제안 2는 사용자 결정 (a)로 적었습니다: 런처 이름 "지그미니"와 지금 아이콘을 고정하고 프로필은 앱 안에서만 씁니다. 개선 70은 "대체 검토 (사용자 확인 전)"으로 표시했습니다. 코드와 동작 변경은 없습니다.
+- 문서: 패치 예정 노트의 개선 70(게이트웨이별 APK, 한 폰에 앱 두 개)을 "개선 88로 대체 (사용자 확정 2026-10-14)"로 바꿨습니다. 개선 70은 구현하지 않고 기록으로 남깁니다. 게이트웨이의 APK 내려받기와 QR 설치는 개선 88로 옮겼고, 개선 88의 대체 관계를 확정으로 적었습니다. 코드와 동작 변경은 없습니다.
 - Docs: renumber the agent-profile improvement from 86 to 87 (bug 86 was recorded at the same time) and add the required chat part: on web and Android, every Zig chat bubble shows the agent name and icon and changes live on `profile.updated`, like the user's nickname bubbles. No code change.
 - Docs: record patch-plan improvement 87 (first recorded as 86). The Android app should show the agent (Zig) name and icon from the gateway profile (`/api/profile`, `/api/profile/icon`, `profile.updated`) with the built-in picture and "지그" as fallback; home-screen icon options are recorded for a user decision. No code change.
 - Docs: record patch-plan bug 85. A replacement question that main reports with `zgw_work_report kind=question` and question entries without `id` cannot be answered: the web card's selections overwrite each other, and the gateway rejects every answer. No code change; workaround for main (ask again with `ask_user_question`) is in the note.
