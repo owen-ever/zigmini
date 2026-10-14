@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
@@ -16,7 +16,10 @@ const EQUIVALENT: Record<string, string> = {
 		"dir was just created by mkdtempSync and nothing else removes it, so force never changes the result",
 };
 
+const storeCopies = () => readdirSync(tmpdir()).filter((name) => name.startsWith("zgw-thread-gateway-"));
+
 async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
+	const before = new Set(storeCopies());
 	const dir = mkdtempSync(join(tmpdir(), "zgw-mutant-"));
 	try {
 		const lines = readFileSync(join(ROOT, SCRIPT_FILE), "utf8").split("\n");
@@ -40,6 +43,8 @@ async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 		return { ...mutant, killedBy: null };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
+		// A mutant of the cleanup line (e.g. recursive: false) leaves its store copy behind; remove only copies made by this run.
+		for (const name of storeCopies()) if (!before.has(name)) rmSync(join(tmpdir(), name), { recursive: true, force: true });
 	}
 }
 
