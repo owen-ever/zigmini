@@ -1,0 +1,27 @@
+zigmini 게이트웨이 상태
+  [정상] Docker
+  [정상] STT  http://127.0.0.1:8787
+  [정상] TTS  http://127.0.0.1:23244
+  [정상] 지그 음성  http://127.0.0.1:23245
+  (정보) 음성 설정 on, 감시 com.zigmini.voice-watch 설치 안 됨, 로드 안 됨
+  [정상] omo 브리지  ws://127.0.0.1:18990
+  [정상] 게이트웨이  http://127.0.0.1:8700
+  [정상] omo 연결
+
+omo 버전
+  게이트웨이(고정)  5.1.30-zgw
+  전역 omo          5.1.30
+  npm 최신          5.1.33
+  마지막 검증       5.1.30 (test/contract/compat.json)
+  → 새 버전 5.1.33 이 있습니다. 시험: ./check-omo.sh 5.1.33   (통과 시 고정: --accept)
+
+omo RPC 호스트 데몬 (이전 버전·고아)
+  없음
+
+thread gateway 스키마 (버그 73)
+  (정보) 저장소 redacted/.omo/agent/gateway/gateway.sqlite: 스키마 7
+  (정보) 운영 OMO 5.1.30-zgw 지원 최대: 7
+  [정상] thread gateway 스키마  저장소 스키마 7 <= 운영 OMO 지원 7
+  (정보) 브리지 로그: 마지막 브리지 시작 뒤 스키마 경고 없음
+
+모두 정상입니다.
