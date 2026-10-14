@@ -35,6 +35,7 @@
 | 79 | [main이 바로 답하지 못하는 턴에서 프리코멘트를 보내지 않음: 규칙이 모델 판단에만 맡겨져 있음](#79-main이-바로-답하지-못하는-턴에서-프리코멘트를-보내지-않음-규칙이-모델-판단에만-맡겨져-있음) | 미착수(구조 전환 재검토) | 미정 | 미배정 |
 | 80 | [Android 왼쪽 밀기 참조가 여전히 버벅임](#80-android-왼쪽-밀기-참조가-여전히-버벅임) | 미착수 | 미정 | 미배정 |
 | 81 | [세션 시작 직후 MCP 도구가 늦게 등록되면 OMO가 진행 중인 압축을 취소하고 다음 프롬프트를 거부할 수 있음](#81-세션-시작-직후-mcp-도구가-늦게-등록되면-omo가-진행-중인-압축을-취소하고-다음-프롬프트를-거부할-수-있음) | 미착수(운영 영향 추정, 관찰 없음) | 미정 | 미배정 |
+| 82 | [재연결 직후 채팅에서 답변이 사용자 질문보다 위에 보임](#82-재연결-직후-채팅에서-답변이-사용자-질문보다-위에-보임) | 수정 완료·배포 대기 | 다음 beta(`./deploy.sh` + APK 설치) | 작업 e05e9ba0 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -629,7 +630,16 @@
   3. 게이트웨이: delta 봉투에 그 시점의 마지막 저장 seq를 넣어 클라이언트가 위치를 정할 수 있게 합니다(1·2와 함께 씀).
   4. 회귀 테스트: Android `ChatState`·`AppModel`과 웹에 "재연결 → delta 먼저 → after 이력 응답" 순서의 테스트를 둡니다.
 - **관련:** [버그 79](#79-main이-바로-답하지-못하는-턴에서-프리코멘트를-보내지-않음-규칙이-모델-판단에만-맡겨져-있음)(프리코멘트 구조 재검토). 이 버그의 원인은 프리코멘트가 아닙니다. 다만 버그 79의 안 B(답 자리에 임시 main 메시지)를 만들 때 같은 행 위치 규칙을 써야 합니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **수정(작업 e05e9ba0, 제안 2 적용):** 웹과 Android가 채팅 행을 게이트웨이 seq 순서로 둡니다. 게이트웨이 API는 바꾸지 않았습니다. 제안 3(delta 봉투에 seq 추가)은 필요하지 않습니다. seq 없는 스트리밍 행은 항상 목록 끝에 두면 되기 때문입니다.
+  1. 저장된 이벤트의 행은 그 seq 위치에 들어갑니다. 놓친 이벤트 이력 응답이 늦게 와도 사용자 질문은 먼저 그려진 스트리밍 답 위에 들어갑니다.
+  2. seq 없는 스트리밍 답 행은 목록 끝에 있습니다. `message.final`이 오면 그 행이 final의 seq 위치로 옮겨집니다. 행은 하나만 남습니다.
+  3. seq 없는 다른 행(seq 없는 알림 등)은 그때까지 받은 가장 큰 seq 뒤에 놓입니다. final 없이 `turn.completed`가 온 스트리밍 행은 그 seq 위치에 고정됩니다.
+  4. 중복 판정은 "가장 큰 seq 이하"가 아니라 "이미 받은 seq"로 바꿨습니다. 그래서 실시간 이벤트가 먼저 와서 가장 큰 seq가 올라가도 이력 응답의 더 작은 seq 이벤트(원인 5)가 빠지지 않습니다. 같은 이력이 다시 와도 행이 늘지 않습니다.
+  5. 음성으로 읽는 마지막 답(웹 `tts.lastText`, Android `ChatState.lastAnswer`)은 seq가 더 큰 final로만 바뀝니다. 늦게 온 더 오래된 final은 화면에만 들어갑니다. 4에서 놓친 이벤트를 더는 버리지 않게 되었기 때문에 필요합니다. 기존 테스트 `AppModelTest.missingNamedReportLoadsHistoryBeforeVoiceAndNeverFallsBack`의 마지막 기대값을 바꿨습니다. 이전에는 놓친 보고 final(seq 41)이 버려져 다음 일반 턴이 그 전 답(seq 30)을 읽었습니다. 이제는 다시 불러온 화면과 같이 가장 최근 답(보고, seq 41)을 읽습니다.
+  - 웹: 새 모듈 `web/chatorder.js`(`placeRow`, `unseenEvents`), `web/app.js`의 `out`·`ensureLiveItem`·`renderEvent`(`message.final`, `turn.completed`)·`trackSeq`·`applyHistoryPage`·`prependOlder`·`onServerEvent`.
+  - Android: `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt`(`chatOrderIndex`, `ChatState.apply`·`add`), `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt`(실시간 이벤트 중복 판정과 `after` 이력 응답).
+  - 프리코멘트 처리(별도 행, 답이 아님)는 바꾸지 않았습니다(버그 79는 별도).
+- **담당:** 작업 e05e9ba0. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기. 반영에는 `./deploy.sh`(웹)와 APK 설치(Android)가 모두 필요합니다.
 - **근거:** 사용자 보고와 답(2026-10-14 17:14 KST 이후, 작업 ceeb2ac0), 게이트웨이 `history.get` 결과(위 seq·시각), Aside 탭 행 위치(위), `src/store.ts:915-927`, `src/hub.ts:694-698,1401,2152`, `src/work.ts:263`, `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:392,457-458,533-537`, `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:56-60,81-93,117`, `web/app.js:512,925-926,1073,1077,1113,1189`(모두 dev `1ec6b0e`).
 
 ## 개선 예정

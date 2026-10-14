@@ -149,4 +149,58 @@ class ChatStateTest {
         assertEquals(chat, chat.apply(env("activity.updated", """{"main":true,"works":1,"state":"busy","rev":1}""")))
         assertEquals(chat, chat.apply(snapshot))
     }
+
+    private fun ChatState.keys() = items.map { it.key }
+
+    @Test
+    fun bug82ReconnectRaceMissedUserMessageGoesAboveTheEarlyStreamingAnswer() {
+        val shown = ChatState().withHistory(listOf(stored(12, "message.user", """{"text":"앞 질문"}"""), stored(23, "message.final", """{"itemId":"m1","text":"앞 답"}""")))
+        val streaming = shown.apply(env("message.delta", """{"itemId":"m2","delta":"답의 앞"}"""))
+        val missed = listOf(
+            stored(29, "message.user", """{"text":"질문"}"""),
+            stored(35, "turn.started", "{}"),
+            stored(39, "message.precomment", """{"text":"안내"}"""),
+        ).fold(streaming) { s, e -> s.apply(e, fromHistory = true) }
+        assertEquals(listOf("u12", "m1", "u29", "p39", "m2"), missed.keys())
+        val done = missed.apply(stored(43, "message.final", """{"itemId":"m2","text":"답"}"""))
+        assertEquals(listOf("u12", "m1", "u29", "p39", "m2"), done.keys())
+        val answer = done.items.last() as ChatItem.Bot
+        assertEquals(ChatItem.Bot("m2", answer.ts, "답", streaming = false, sourceSeq = 43), answer)
+        assertTrue((done.items[3] as ChatItem.Bot).precomment)
+    }
+
+    @Test
+    fun bug82AStoredEventIsAppliedOnceSoReplayedHistoryAddsNoRow() {
+        val user = stored(29, "message.user", """{"text":"질문"}""")
+        val final = stored(43, "message.final", """{"itemId":"m2","text":"답"}""")
+        val once = ChatState().apply(user).apply(final)
+        val replayed = listOf(user, final, stored(39, "message.precomment", """{"text":"안내"}"""), user, final)
+            .fold(once) { s, e -> s.apply(e, fromHistory = true) }
+        assertEquals(listOf("u29", "p39", "m2"), replayed.keys())
+        assertEquals("답", replayed.lastAnswer)
+        val late = replayed.apply(stored(20, "message.final", """{"itemId":"m0","text":"예전 답"}"""), fromHistory = true)
+        assertEquals(listOf("m0", "u29", "p39", "m2"), late.keys())
+        assertEquals("답", late.lastAnswer, "a missed older final does not replace the newest answer")
+    }
+
+    @Test
+    fun bug82FinalMovesTheStreamingRowAboveRowsStoredAfterIt() {
+        val s = ChatState().withHistory(listOf(stored(10, "message.user", """{"text":"하나"}""")))
+            .apply(env("message.delta", """{"itemId":"m2","delta":"스트"}"""))
+            .apply(stored(20, "message.user", """{"text":"둘"}"""))
+        assertEquals(listOf("u10", "u20", "m2"), s.keys())
+        assertEquals(listOf("u10", "m2", "u20"), s.apply(stored(15, "message.final", """{"itemId":"m2","text":"답"}""")).keys())
+    }
+
+    @Test
+    fun bug82AnAnswerWithoutFinalKeepsItsPlaceAfterTurnCompleted() {
+        val s = ChatState()
+            .apply(env("message.delta", """{"itemId":"m2","delta":"끊긴 답"}"""))
+            .apply(stored(30, "turn.completed", """{"status":"interrupted"}"""))
+            .apply(stored(25, "message.user", """{"text":"놓친 질문"}"""), fromHistory = true)
+            .apply(stored(31, "message.user", """{"text":"다음 질문"}"""))
+            .apply(env("notice", """{"message":"알림"}"""))
+            .apply(stored(28, "message.user", """{"text":"더 놓친 질문"}"""), fromHistory = true)
+        assertEquals(listOf("u25", "u28", "m2", "u31", "n-l3"), s.keys())
+    }
 }
