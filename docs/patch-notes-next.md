@@ -28,6 +28,7 @@
 | 85 | [main이 다시 낸 대체 질문(report_only)에 질문 id가 없으면 선택이 서로 풀리고 답변을 보낼 수 없음](#85-main이-다시-낸-대체-질문report_only에-질문-id가-없으면-선택이-서로-풀리고-답변을-보낼-수-없음) | 미착수 | 미정 | 미배정 |
 | 86 | [main 세션 교체 준비 확인이 세션 전체 도구 기록을 봐서, eval 같은 도구를 한 번이라도 쓴 main은 나이 교체를 할 수 없음](#86-main-세션-교체-준비-확인이-세션-전체-도구-기록을-봐서-eval-같은-도구를-한-번이라도-쓴-main은-나이-교체를-할-수-없음) | 미착수(강제 교체는 영향 없음) | 미정 | 미배정 |
 | 90 | [웹 버튼 툴팁(단축키 안내 포함)이 사용자 브라우저에서 표시되지 않음](#90-웹-버튼-툴팁단축키-안내-포함이-사용자-브라우저에서-표시되지-않음) | 미착수(기록만, 사용자 결정) | 미정 | 미배정 |
+| 91 | [확인함의 '상태 확인'·답·삭제가 main에 보내는 내부 명령(`ZGW_DECISION_COMMAND`)이 채팅창에 사용자 메시지로 보임](#91-확인함의-상태-확인답삭제가-main에-보내는-내부-명령zgw_decision_command이-채팅창에-사용자-메시지로-보임) | 미착수 | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -458,6 +459,25 @@
 - **수정 방향(제안, 미결정):** 페이지가 직접 그리는 툴팁으로 바꿉니다. 툴팁은 hover와 focus 때 나타나고 `aria-describedby`로 버튼에 연결합니다. 이 방식을 `title` 기반 안내 전체에 적용합니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `web/index.html:62,67,68`(dev `2c1baf7`). 운영 `http://127.0.0.1:8700/` 응답에 `rotate-session`·`toggle-inbox`·`toggle-dev`의 `title`이 있음(2026-10-14, `curl` 읽기 전용). `web/*.js`에 세 버튼의 `title`을 바꾸거나 지우는 코드 없음(`grep`). 사용자 스크린샷(위 경로).
+
+### 91. 확인함의 '상태 확인'·답·삭제가 main에 보내는 내부 명령(`ZGW_DECISION_COMMAND`)이 채팅창에 사용자 메시지로 보임
+
+- **발견:** 2026-10-14 약 23:17 KST 사용자 확인(작업 141ebf57). 사용자 요구: "이런 명령어 같은 이런 문구 이거 이벤트 켰을 때만 보여야되는데 왜 그냥 채팅창에 보이냐? 이거 안보이게 해라. 질문에 상태 확인 누를 때마다 이거 보이는거 거슬림. 예정 작업에 추가해"
+- **증상(확인됨):** 사용자가 확인함 질문(decision `a170aaa3`, "이 맥 전환 · 저장소 공개")에서 '상태 확인'을 눌렀습니다. main 채팅에 사용자 메시지(seq 48688)로 `ZGW_DECISION_COMMAND {"decision_id":…,"decision_operation":"recheck",…,"instructions":"Recheck the current question …"}` 원문 JSON이 그대로 보였습니다. '상태 확인'을 누를 때마다 같은 메시지가 하나씩 늘어납니다.
+- **원인(확인됨, 코드):**
+  1. 게이트웨이는 main(작업이 아닌 대화)의 결정에 대한 명령을 일반 사용자 입력과 같은 경로로 저장합니다. `Store.claimDecision`(`src/store.ts:1447`, 명령 생성은 `1507-1532`)이 `acceptMainUser`로 `ZGW_DECISION_COMMAND <JSON>` 문자열을 `message.user` 이벤트로 기록합니다(`src/store.ts:922-927`). 이 이벤트에는 `src.adapter: "decision-inbox"`, `decision_id`, `decision_operation`이 붙어 있습니다.
+  2. `Hub.dispatchDecisionMain`(`src/hub.ts:334-338`)이 이 이벤트를 `publishStored`로 웹·앱에 방송한 뒤 main 세션에 `prompt`로 보냅니다.
+  3. 웹 `renderEvent`의 `message.user` 처리(`web/app.js:899-911`)는 출처(`src.adapter`)나 `decision_id`를 보지 않고 모든 사용자 메시지를 채팅에 그립니다. 기록을 다시 불러올 때도 같은 함수를 쓰므로 새로고침 뒤에도 남습니다. 같은 처리에서 `setLastSent`(`web/lastsent.js:4-10`)가 이 명령을 채팅 머리의 '마지막으로 보낸 메시지' 줄에도 넣습니다.
+  4. Android `ChatState.applyFrame`의 `message.user` 처리(`android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:109-112`)도 거르지 않고 채팅 항목으로 추가합니다. 또 `AppModel.handleEnvelope`(`android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:464-466`)가 `userMessageSignal`을 올려, 작업 상태창이 사용자가 말한 것처럼 반응(`WorkStatus.kt:299-307`, `HubBurst.Hear`)합니다.
+- **같은 경로를 쓰는 다른 명령(확인됨, 코드):** `recheck`만이 아닙니다. 대상이 작업이 아닌 main 결정일 때 다음 명령도 같은 `acceptMainUser` 경로를 지나 채팅에 보입니다.
+  - `answer`: 답이 살아 있는 질문으로 바로 가지 못하는 경우(`answerRoute` `follow_up_command`, 예: 세션 교체·만료로 닫힌 질문에 확인함에서 "이어서 답하기(resume)")입니다(`src/store.ts:1507-1532`, `resume`은 `decision_operation` `answer`로 보냄). 살아 있는 질문에 대한 보통의 답은 `live_response`로 가므로 채팅 메시지를 만들지 않습니다(`src/decisions.ts:200-207`).
+  - `cancel`: 답하지 않은 main 질문을 확인함에서 삭제할 때입니다(`Store.dismissDecision`, `src/store.ts:2098-2116`, 방송은 `src/decisions.ts:241-244`).
+  - 작업의 결정이면 명령은 작업 명령(`addWorkCommand`)으로 가고 main 채팅에 나타나지 않습니다(`src/store.ts:1520-1524`, `2104-2107`).
+- **이미 숨기는 다른 내부 입력과의 비교(확인됨, 코드):** 작업 알림은 `send_custom_message`에 `display: false`로 보내고, 기록은 `main.input` 이벤트로만 남깁니다(`src/hub.ts:805-818`). 재시작 뒤 이어 하기(`[게이트웨이 알림] …`, `CONTINUE_PROMPT`, `src/hub.ts:219-220,1975-1977`)와 세션 교체 인계문(`src/hub.ts:1341-1376`)도 `message.user`를 만들지 않고 `prompt`로만 보냅니다. 채팅에는 짧은 `notice` 줄만 보입니다. 웹 `renderEvent`는 `main.input`을 그리지 않고, 웹 이벤트 패널(`devLog`, `web/app.js:346`, `1210`)은 들어오는 모든 이벤트를 보입니다. 결정 명령만 `message.user`로 저장되어 이 구분에서 빠졌습니다.
+- **영향 범위:** 웹과 Android 앱의 main 채팅, 웹의 '마지막으로 보낸 메시지' 줄, Android 작업 상태창의 사용자 신호. 결정 명령의 기록과 main 세션 전달은 정상입니다. Android에는 이벤트 패널이 없습니다(`android/app/src/main/kotlin`에서 이벤트 패널 코드를 찾지 못함).
+- **수정 방향(사용자 요구):** 내부 명령 메시지는 채팅창(웹·앱)에 보이지 않고, 이벤트 패널에서만 보입니다. 기록과 main 세션 전달은 지금처럼 유지합니다. 구현 방식(예: 웹·앱이 `src.adapter` `decision-inbox` 또는 `decision_id`가 있는 `message.user`를 채팅·마지막 보낸 메시지·사용자 신호에서 거름, 또는 게이트웨이가 다른 이벤트 종류로 기록)은 담당 작업이 정합니다. 이전 앱 호환과 이미 저장된 기록(예: seq 48688)도 함께 숨겨지는지 확인합니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** dev `7d5e0f9`의 `src/store.ts:922-927,1507-1532,2098-2116`, `src/hub.ts:334-338,805-818,1975-1977`, `src/decisions.ts:200-214,241-244`, `web/app.js:899-911,1210`, `web/lastsent.js:4-10`, `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:109-112`, `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:464-466`. 사용자 관찰(main 채팅 seq 48688, decision `a170aaa3`).
 
 ## 개선 예정
 
