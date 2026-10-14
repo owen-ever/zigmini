@@ -16,3 +16,7 @@
   `required-question-resume` needs `ZGW_OMO_BIN` = patched candidate (without it: `mutation_region_missing`, the production
   OMO has no bug 32/69 patch); rerun with the candidate: seed 2044188715 killed 15/15 (`test-mutation-required-question-resume.log`).
 - Full-candidate run during development: seed 1, all 103 candidates killed (not kept).
+- Cleanup defect found after the first dev merge (`c1c12c8`): the `recursive: false` mutant of the store-copy cleanup made
+  `rmSync` throw, so two fixture copies (`$TMPDIR/zgw-thread-gateway-*`, 8 KB) were left; the real store probe leaves none.
+  The mutation runner now removes copies made during each mutant. After the fix: seed 1 all 103 killed, fresh seed
+  732745169 killed 12/12 (`test-mutation-thread-gateway-schema-after-cleanup-fix.log`), 0 leftover folders.
