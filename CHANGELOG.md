@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Docs: record patch-plan improvement 86. The Android app should show the agent (Zig) name and icon from the gateway profile (`/api/profile`, `/api/profile/icon`, `profile.updated`) with the built-in picture and "지그" as fallback; home-screen icon options are recorded for a user decision. No code change.
 - Docs: record patch-plan bug 85. A replacement question that main reports with `zgw_work_report kind=question` and question entries without `id` cannot be answered: the web card's selections overwrite each other, and the gateway rejects every answer. No code change; workaround for main (ask again with `ask_user_question`) is in the note.
 
 ## 0.7.0-beta.13 - 2026-10-14
