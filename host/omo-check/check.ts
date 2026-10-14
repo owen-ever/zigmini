@@ -23,6 +23,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { MaintenanceError, maintenanceRequest, type MaintenanceLease } from "../../src/maintenance.ts";
 import { resultLines, suiteResult, type SuiteResult } from "./suite-result.ts";
+import { candidateReport, defaultAgentDir } from "./thread-gateway-schema.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 const HOME = process.env.HOME ?? "";
@@ -360,13 +361,15 @@ export async function main(): Promise<void> {
 		process.exitCode = 1;
 		return;
 	}
+	const threadGatewaySchema = candidateReport(join(OMO_DIR, target), existsSync(CURRENT) ? CURRENT : null, defaultAgentDir());
+	for (const line of threadGatewaySchema.lines) log(line);
 	const env = { ZGW_OMO_BIN: binOf(target) };
 	const results = [
 		suite("연동 테스트", ["test/contract/senpi-rpc.contract.test.ts", "test/contract/omo-plugin.contract.test.ts", "test/contract/provider-accounts.contract.test.ts"], env),
 		suite("단위 테스트", ["test/unit"], env),
 	];
 	const passed = results.every((r) => r.fail === 0 && r.pass > 0);
-	const report = { checkedAt: new Date().toISOString(), version, target, versions, pinned, passed, results };
+	const report = { checkedAt: new Date().toISOString(), version, target, versions, pinned, passed, threadGatewaySchema: threadGatewaySchema.data, results };
 	writeFileSync(join(CHECKS, `${report.checkedAt.replace(/[:.]/g, "-")}-${target}.json`), `${JSON.stringify(report, null, 2)}\n`);
 	for (const line of resultLines(results)) log(line);
 	log(`omo ${target} (senpi ${versions.senpi}): ${passed ? "통과" : "실패"}`);
