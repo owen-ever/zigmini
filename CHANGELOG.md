@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 문서: 패치 예정 노트의 개선 70(게이트웨이별 APK, 한 폰에 앱 두 개)을 "개선 88로 대체 (사용자 확정 2026-10-14)"로 바꿨습니다. 개선 70은 구현하지 않고 기록으로 남깁니다. 게이트웨이의 APK 내려받기와 QR 설치는 개선 88로 옮겼고, 개선 88의 대체 관계를 확정으로 적었습니다. 코드와 동작 변경은 없습니다.
 ## 0.7.0-beta.14 - 2026-10-14
 
 Release of the completed dev changes through the improvement 88 record (release work b23018e7). Version: `package.json` and Android `versionName` `0.7.0-beta.14`, Android `versionCode` 16. `test/contract/compat.json` stays OMO `5.1.30` / senpi `2026.10.11`. The entries below keep each work unit's original text; this release supersedes their deployment-pending statements.
