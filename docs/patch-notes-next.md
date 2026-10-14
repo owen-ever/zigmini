@@ -650,7 +650,7 @@
   - 웹: 새 모듈 `web/chatorder.js`(`placeRow`, `unseenEvents`), `web/app.js`의 `out`·`ensureLiveItem`·`renderEvent`(`message.final`, `turn.completed`)·`trackSeq`·`applyHistoryPage`·`prependOlder`·`onServerEvent`.
   - Android: `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt`(`chatOrderIndex`, `ChatState.apply`·`add`), `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt`(실시간 이벤트 중복 판정과 `after` 이력 응답).
   - 프리코멘트 처리(별도 행, 답이 아님)는 바꾸지 않았습니다(버그 79는 별도).
-- **담당:** 작업 e05e9ba0. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기. 반영에는 `./deploy.sh`(웹)와 APK 설치(Android)가 모두 필요합니다.
+- **담당:** 작업 e05e9ba0. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기(수정 커밋 `0fe1470`, 브랜치 `fix/chat-order-e05e9ba0`). 대상 테스트 통과: 웹 단위 905건, 계약 98건(버그 32·69 수정 OMO 후보), Android core 87건(건너뜀 1)·app 208건. 변이 테스트: 웹 시드 480547336(12/12)·1485249456(15/15 전체), Android 시드 1077845566(`chatOrderIndex` 10/10 전체). 기록은 `.omo/evidence/bug82/`. 반영에는 `./deploy.sh`(웹)와 APK 설치(Android)가 모두 필요합니다.
 - **근거:** 사용자 보고와 답(2026-10-14 17:14 KST 이후, 작업 ceeb2ac0), 게이트웨이 `history.get` 결과(위 seq·시각), Aside 탭 행 위치(위), `src/store.ts:915-927`, `src/hub.ts:694-698,1401,2152`, `src/work.ts:263`, `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:392,457-458,533-537`, `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:56-60,81-93,117`, `web/app.js:512,925-926,1073,1077,1113,1189`(모두 dev `1ec6b0e`).
 
 ### 83. main 턴이 끝난 직후 main 세션이 주차되면 결정 정리(decision reconciliation)가 `unknown_session`으로 실패함
