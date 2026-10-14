@@ -2,40 +2,28 @@
 
 다음 패치에서 고칠 버그와 알려진 한계를 릴리스 노트 형식으로 적습니다.
 
-- 기준: `v0.7.0-beta.12`. 작성일 2026-10-04, 갱신일 2026-10-14. beta.12 출하 항목 50·51·52·53·54(버그)와 34·37·42·48·57(개선)은 CHANGELOG `0.7.0-beta.12` 절로 옮겼습니다. 이전 출하 항목은 CHANGELOG의 해당 버전 절에 있습니다. 26의 예약 활성화는 별도 허가 대기로 남깁니다.
+- 기준: `v0.7.0-beta.13`. 작성일 2026-10-04, 갱신일 2026-10-14. beta.13 출하 항목 32·55·61·62·63·64·65·67·68·69·75·78·82(버그)와 33·59·60·71·76(개선)은 CHANGELOG `0.7.0-beta.13` 절로 옮겼습니다. 58(실패 출력 보존), 72(제안 2·5), 73(감지)은 출하한 부분을 CHANGELOG에 적고 남은 부분 때문에 이 문서에 남깁니다. 이전 출하 항목은 CHANGELOG의 해당 버전 절에 있습니다. 26의 예약 활성화는 별도 허가 대기로 남깁니다.
 - 이 문서는 "무엇을 언제 고칠지"를 적습니다. 원인 조사의 긴 기록은 [`docs/open-issues.md`](open-issues.md)에 둡니다.
 - 출하된 변경은 [`CHANGELOG.md`](../CHANGELOG.md)에 적습니다. 항목을 고쳐 출하하면 이 문서에서 지우고 CHANGELOG의 해당 버전 절에 적습니다.
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 다음 패치 예정 (0.7.0-beta.12 이후)
+## 다음 패치 예정 (0.7.0-beta.13 이후)
 
 | 번호 | 제목 | 상태 | 예정 버전 | 담당 |
 | --- | --- | --- | --- | --- |
 | 8 | 작업 감시자의 알려진 한계와 이전 앱 호환 | 앱 호환은 beta.9 폰 설치로 해소, 한계 2건 미착수 | 한계는 미정 | 한계는 미배정 |
 | 10 | OpenAI 원격 압축 뒤 Claude로 바꾸면 맥락을 잃음 | 미착수(우회 절차만 있음) | 미정 | 미배정 |
 | 11 | Opus main 압축 대책의 운영 검증 미완 | 일부 해결, 검증 대기 | 미정 | 미배정 |
-| 32 | [필수 질문 대기 중 OMO가 두 번 재시작되면 질문을 다시 만들지 않음](#32-필수-질문-대기-중-omo가-두-번-재시작되면-질문을-다시-만들지-않음) | 수정 완료·배포 대기 | 다음 운영 배포(번호 미정) | 작업 250f8b1a |
 | 49 | [Android 작업 상태: 공전하는 위성의 연결선이 지그 캐릭터를 가로지름](#49-android-작업-상태-공전하는-위성의-연결선이-지그-캐릭터를-가로지름) | 미착수 | 미정 | 미배정 |
 | 56 | [작업 세션 모델이 보안성 콘텐츠 거부를 받으면 작업이 멈추고, 모델을 바꿀 방법이 없음](#56-작업-세션-모델이-보안성-콘텐츠-거부를-받으면-작업이-멈추고-모델을-바꿀-방법이-없음) | 미착수 | 미정 | 미배정 |
-| 58 | [check-omo.sh의 연동 테스트가 같은 입력에서 간헐적으로 실패하고, 실패 출력을 남기지 않음](#58-check-omosh의-연동-테스트가-같은-입력에서-간헐적으로-실패하고-실패-출력을-남기지-않음) | 실패 출력 보존 수정 완료·배포 대기, 간헐 실패 원인 미확인(재현 안 됨) | 다음 beta | 작업 ca864f45 |
-| 61 | [Android CI의 ChatCopyTest 길게 누르기 복사 테스트가 같은 코드에서 간헐적으로 실패함](#61-android-ci의-chatcopytest-길게-누르기-복사-테스트가-같은-코드에서-간헐적으로-실패함) | 수정 완료·배포 대기 | 다음 beta | 작업 12a76820 |
-| 62 | [고아가 된 이전 버전 OMO RPC 호스트 데몬이 브리지 재시작과 OMO 교체 뒤에도 남아 메모리를 차지함](#62-고아가-된-이전-버전-omo-rpc-호스트-데몬이-브리지-재시작과-omo-교체-뒤에도-남아-메모리를-차지함) | 수정 완료·배포 대기 | 다음 운영 배포(번호 미정) | 작업 bd6f61a5 |
-| 63 | [계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함](#63-계약-테스트-자동-임계-압축이-같은-커밋에서-간헐적으로-compaction-did-not-complete로-실패함) | 수정 완료·배포 대기 | 다음 beta(테스트만 바뀜, 운영 배포 불필요) | 작업 b2e2fd57 |
-| 64 | [Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함](#64-android-왼쪽-밀기-참조가-미는-도중에-풀려-자주-실패함) | 수정 완료·배포 대기 | 미정(다음 beta) | 작업 1aaa2dd1 |
-| 65 | [build.sh 잠금 감시 테스트가 실패하면 가짜 docker 프로세스가 테스트 뒤에도 남음](#65-buildsh-잠금-감시-테스트가-실패하면-가짜-docker-프로세스가-테스트-뒤에도-남음) | 수정 완료·배포 대기 | 다음 beta(운영 배포 불필요) | 작업 4e5fad51 |
-| 67 | [build.sh가 강제 종료되면 Android 빌드 컨테이너가 호스트 잠금 밖에서 계속 돈다](#67-buildsh가-강제-종료되면-android-빌드-컨테이너가-호스트-잠금-밖에서-계속-돈다) | 수정 완료·배포 대기 | 다음 beta(개발 도구만, 운영 배포 불필요) | 작업 d3f5d165 |
-| 68 | [dev 머지 전 Android 검사 `./android/build.sh test`가 CI android job의 앱 테스트를 실행하지 않음](#68-dev-머지-전-android-검사-androidbuildsh-test가-ci-android-job의-앱-테스트를-실행하지-않음) | 수정 완료·배포 대기 | 다음 beta(개발 도구만, 운영 배포 불필요) | 작업 d3f5d165 |
-| 69 | [OMO가 정상 종료(SIGTERM)로 재시작되면 대기 중인 필수 질문이 첫 재시작에서 사라짐](#69-omo가-정상-종료sigterm로-재시작되면-대기-중인-필수-질문이-첫-재시작에서-사라짐) | 수정 완료·배포 대기 | 다음 운영 배포(번호 미정) | 작업 250f8b1a |
-| 72 | [main 세션이 10-01 뒤로 교체되지 않음: 끝나지 않은 작업이 교체를 막고 상태 화면은 그 작업을 보이지 않음](#72-main-세션이-10-01-뒤로-교체되지-않음-끝나지-않은-작업이-교체를-막고-상태-화면은-그-작업을-보이지-않음) | 미착수(원인 조사 완료) | 미정 | 미배정 |
-| 73 | [운영 OMO보다 새 OMO가 공유 thread gateway 스키마를 올리면 운영 OMO가 세션을 등록하지 못함](#73-운영-omo보다-새-omo가-공유-thread-gateway-스키마를-올리면-운영-omo가-세션을-등록하지-못함) | 감지: 수정 완료·배포 대기 / 예방: 미착수 | 다음 운영 배포(미배정) | 작업 272e885b(감지) |
+| 58 | [check-omo.sh의 연동 테스트가 같은 입력에서 간헐적으로 실패하고, 실패 출력을 남기지 않음](#58-check-omosh의-연동-테스트가-같은-입력에서-간헐적으로-실패하고-실패-출력을-남기지-않음) | 실패 출력 보존은 0.7.0-beta.13 출하, 간헐 실패 원인 미확인(재현 안 됨) | 원인 미정 | 원인 미배정 |
+| 72 | [main 세션이 10-01 뒤로 교체되지 않음: 끝나지 않은 작업이 교체를 막고 상태 화면은 그 작업을 보이지 않음](#72-main-세션이-10-01-뒤로-교체되지-않음-끝나지-않은-작업이-교체를-막고-상태-화면은-그-작업을-보이지-않음) | 제안 2·5는 0.7.0-beta.13 출하, 제안 1·3·4 미착수(사용자 결정 대기) | 미정 | 나머지 미배정 |
+| 73 | [운영 OMO보다 새 OMO가 공유 thread gateway 스키마를 올리면 운영 OMO가 세션을 등록하지 못함](#73-운영-omo보다-새-omo가-공유-thread-gateway-스키마를-올리면-운영-omo가-세션을-등록하지-못함) | 감지: 0.7.0-beta.13 출하 / 예방: 미착수 | 예방 미정 | 예방 미배정 |
 | 74 | [같은 압축 기록이 100ms 안에 세션 파일에 2~3번 쓰임](#74-같은-압축-기록이-100ms-안에-세션-파일에-23번-쓰임) | 미착수 | 미정 | 미배정 |
-| 75 | [작업이 이전 명령 번호로 보낸 취소·완료 보고는 작업을 끝내지 않는데, 게이트웨이는 이를 알리지 않음](#75-작업이-이전-명령-번호로-보낸-취소완료-보고는-작업을-끝내지-않는데-게이트웨이는-이를-알리지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 af418082 |
-| 78 | [음성 호스트 뮤테이션 감시 테스트가 임시 파일 정리 변이를 잡지 못함](#78-음성-호스트-뮤테이션-감시-테스트가-임시-파일-정리-변이를-잡지-못함) | 수정 완료·배포 대기 | 다음 beta(테스트만 바뀜, 운영 배포 불필요) | 작업 2ad441d9 |
 | 79 | [main이 바로 답하지 못하는 턴에서 프리코멘트를 보내지 않음: 규칙이 모델 판단에만 맡겨져 있음](#79-main이-바로-답하지-못하는-턴에서-프리코멘트를-보내지-않음-규칙이-모델-판단에만-맡겨져-있음) | 미착수(구조 전환 재검토) | 미정 | 미배정 |
 | 80 | [Android 왼쪽 밀기 참조가 여전히 버벅임](#80-android-왼쪽-밀기-참조가-여전히-버벅임) | 미착수 | 미정 | 미배정 |
 | 81 | [세션 시작 직후 MCP 도구가 늦게 등록되면 OMO가 진행 중인 압축을 취소하고 다음 프롬프트를 거부할 수 있음](#81-세션-시작-직후-mcp-도구가-늦게-등록되면-omo가-진행-중인-압축을-취소하고-다음-프롬프트를-거부할-수-있음) | 미착수(운영 영향 추정, 관찰 없음) | 미정 | 미배정 |
-| 82 | [재연결 직후 채팅에서 답변이 사용자 질문보다 위에 보임](#82-재연결-직후-채팅에서-답변이-사용자-질문보다-위에-보임) | 수정 완료·배포 대기 | 다음 beta(`./deploy.sh` + APK 설치) | 작업 e05e9ba0 |
 | 84 | [Android 채팅 글을 드래그해 복사하면 "복사했어요"와 "복사했습니다" 알림이 두 번 나옴](#84-android-채팅-글을-드래그해-복사하면-복사했어요와-복사했습니다-알림이-두-번-나옴) | 미착수(방향 확정: Android 13 미만에서만 앱 복사 안내) | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
@@ -65,26 +53,6 @@
 - **현재:** OMO `5.1.10-zgw`와 `compaction.model = chatgpt-subscription/gpt-6-luna`를 2026-10-04에 적용했습니다. 같은 문서의 "검증 기준" 1~3을 운영 Claude 세션에서 아직 관찰하지 않았습니다.
 - **담당:** 미배정. **예정:** 미정. **상태:** 일부 해결, 검증 대기.
 
-### 32. 필수 질문 대기 중 OMO가 두 번 재시작되면 질문을 다시 만들지 않음
-
-- **증상:** `waitForAnswer=true` 필수 질문은 beta.10부터 기한 없이 기다립니다. 대기 중 OMO 프로세스가 비정상 종료(crash)로 한 번 재시작되면 질문을 다시 만듭니다. 두 번째 재시작 뒤에는 질문을 다시 만들지 않습니다. 정상 종료(SIGTERM) 재시작은 [69번](#69-omo가-정상-종료sigterm로-재시작되면-대기-중인-필수-질문이-첫-재시작에서-사라짐)입니다.
-- **원인(확인됨, 독립 검토와 작업 250f8b1a 재현):** OMO `ask-user/resume.js`는 시작할 때 답이 없는 질문 호출을 다시 묻고 `ask-user:resumed` 기록을 남깁니다. 다음 시작 때 `resume.js:70`이 이 기록이 있는 호출을 건너뜁니다. 이 기록이 질문을 끝내는 이유는 `tool.js`의 `publish`가 `waitForAnswer: false` 질문의 결과만 `ask-user:settlement`로 남기기 때문입니다. 재개된 필수 질문이 취소되면 다른 기록이 남지 않습니다. beta.10 변경이 만든 문제가 아니라 기존 OMO 동작입니다.
-- **재현(red, 작업 250f8b1a):** `test/contract/required-question-restart.contract.test.ts` 첫 테스트. 운영 OMO `5.1.30-zgw`에서 OMO RPC 호스트를 SIGKILL로 재시작하면 1회차 `pendingQuestions=[call_q]`, 2회차 `[]`입니다.
-- **수정(선택지 a, OMO 패치 `omo-5.1.30-required-question-resume.patch`):**
-  1. `resume.js`는 재개 기록에 `settlesDurably: true`를 남깁니다. 이 표시가 있는 재개 기록은 질문을 끝내지 않습니다. 그래서 답이 없는 필수 질문은 재시작할 때마다 다시 나옵니다.
-  2. `tool.js`는 재개된 질문의 모든 결과(조용한 취소 포함)를 `ask-user:settlement`로 남깁니다. 답한 질문, 취소한 질문, 기한이 지난 선택 질문은 다시 묻지 않습니다.
-  3. 표시가 없는 재개 기록(패치 전 기록)은 지금처럼 질문을 끝냅니다. 배포 뒤 이미 취소된 질문이 되살아나지 않습니다.
-- **선택 이유:** 질문 상태의 출처를 OMO 세션 기록 하나로 둡니다. 선택지 b(게이트웨이·브리지가 질문을 다시 만듦)는 출처가 OMO 세션과 게이트웨이 결정 둘이 됩니다. OMO에는 끝난 도구 호출의 질문을 다시 여는 RPC도 없습니다. 다시 나온 질문은 같은 `toolCallId`를 씁니다. 게이트웨이는 기존 재발행 처리(`question-reissue.contract.test.ts`, 결정 교체)로 받는 사람에게 결정 하나만 보입니다. 받은함 UX 변경은 없습니다.
-- **검증(작업 250f8b1a, 후보는 격리 `ZGW_HOME`에서 `./check-omo.sh 5.1.30`으로 빌드, `--accept` 없음):**
-  1. `./check-omo.sh 5.1.30`: 연동 29건, 단위 783건 통과.
-  2. 계약 테스트(후보): SIGKILL 재시작 3회 모두 `[call_q]`, 재시작마다 질문 이벤트 1개. 답한 질문, 재개 뒤 취소한 질문, 재개 뒤 기한이 지난 선택 질문은 그 다음 재시작에서 다시 나오지 않습니다.
-  3. 뮤테이션 감시 테스트 `required-question-resume-guards.contract.test.ts` 16건: 후보 16건 통과, 운영 OMO 6건 실패(red). 새 테스트 18건 중 16건(89%)이 감시 테스트입니다.
-  4. 뮤테이션(`bun run test:mutation`, 대상 `resume.js`·`tool.js`의 수정 영역): dev 머지 전 새 무작위 시드 1694872314에서 15/15 제거. 후보 81개 전체 실행에서 79/79 제거, 동등 변이 2건(`resume.js` 재개 경로의 새 상태 객체 `timedOut`·`unavailable`, 읽는 코드 없음)은 사유와 함께 제외 목록에 있습니다.
-- **배포에 필요한 일:** `5.1.30-zgw` 재빌드와 교체, `host/omo-bridge/restart.sh`. 게이트웨이 컨테이너 변경은 없습니다. `omo/current`와 `compat.json`은 바뀌지 않습니다. 절차는 `host/omo-check/patches/README.md`의 "Deploy steps"입니다. 교체할 때의 재시작은 이전 OMO가 종료하므로, 그 순간 대기 중인 필수 질문은 한 번 더 사라집니다.
-- **알려진 영향:** 운영 `5.1.30-zgw`를 교체하기 전에는 새 계약 테스트 2개 파일이 운영 OMO에서 실패합니다. 로컬 `bun run test:all`은 `ZGW_OMO_BIN`을 새 매니페스트로 빌드한 후보로 지정해 돌립니다. CI는 매니페스트로 후보를 직접 빌드합니다.
-- **근거:** 개선 31 작업 e2e76554의 알려진 한계 5, CHANGELOG `0.7.0-beta.10` "Known limitations", `.omo/evidence/bug32-250f8b1a/`(red·green 로그, check-omo 로그), `.omo/evidence/mutation/*required-question-resume-seed1694872314.json`.
-- **담당:** 작업 250f8b1a. **예정:** 다음 운영 배포(번호 미정). **상태:** 수정 완료·배포 대기.
-
 ### 49. Android 작업 상태: 공전하는 위성의 연결선이 지그 캐릭터를 가로지름
 
 - **증상(main 관찰, 작업 7402f479 캡처):** main이 작업 중이어서 안쪽 고리가 도는 동안, 진행 중 작업의 위성이 카드 반대쪽(지그 뒤편)으로 돌면 그 연결선이 지그 캐릭터를 대각선으로 가로질러 보입니다. 선은 파티클 허브 아래 층에 그려지지만 파티클 사이로 뚜렷이 보입니다(캡처 `after/spinning-hub-zoom.png`의 초록·흰 점선).
@@ -93,21 +61,6 @@
 - **카드 크기 변경(작업 96c08f55)과의 관계:** 카드 안쪽 모서리가 허브에서 15dp 멀어져 곡선의 중간점도 바깥으로 약 7dp 옮겨졌습니다. 교차 여부는 위성 각도로 정해지므로 교차는 그대로 남습니다(캡처 `before/spinning-hub-zoom-390x844.png`와 `after/spinning-hub-zoom-390x844.png` 비교).
 - **근거:** 작업 7402f479 캡처 `SynologyDrive/zigmini-resource/20261009/gateway-patch35/after/spinning-hub-zoom.png`, 작업 96c08f55 캡처 `SynologyDrive/zigmini-resource/20261009/gateway-patch35-cards/after/spinning-hub-zoom-390x844.png`, `android/app/src/main/kotlin/dev/zigmini/app/ui/WorkStatus.kt`의 `Geo.orbiting`(158행)과 `Links`(418-432행).
 - **담당:** 미배정. **예정:** 미정. **상태:** 미착수(고칠지 사용자가 아직 정하지 않음).
-
-### 55. Android 변이 테스트가 버그 51 `pairingStatusOf`의 상수 변이 하나를 잡지 못해 시드에 따라 실패함
-
-- **증상(확인됨, 2026-10-12 작업 d9acac0b):** `./android/build.sh mutation`이 `PairingStatusMutationTest`에서 실패했습니다. 살아남은 변이는 `pairingStatusOf@ICONST_1#0:1to2` 하나입니다(시드 1436235360201962, 기록 `.omo/evidence/mutation/android-pairing-status-20261012-114235-seed1436235360201962.txt`). 후보 변이 30개 중 12개를 무작위로 고르므로, 이 변이가 뽑힌 실행만 실패합니다. 같은 실행의 다른 대상(오류 안내, 왼쪽 밀기, 작업 상태, 37번 대화 맥락)은 모두 통과했습니다.
-- **원인(확인됨, 바이트코드, 작업 7c82b02c):** `javap -c`로 `ProtocolKt.pairingStatusOf`를 확인했습니다. `httpStatus !in 200..299`는 `81: sipush 200`, `85: if_icmpgt 103`, `89: sipush 300`, `92: if_icmpge 99`, `95: iconst_1`, `96: goto 104`, `99: iconst_0`, `103: iconst_0`, `104: ifne 138`로 컴파일됩니다. 95의 `iconst_1`을 읽는 명령은 104의 `ifne` 하나뿐입니다. `ifne`는 값이 0인지만 봅니다. 그래서 1을 2로 바꾸어도 같은 분기로 갑니다. 이 변이는 동등 변이입니다. `1to0`은 분기를 바꾸므로 동등 변이가 아니고, 가드 테스트가 잡습니다. `CodeMutator.equivalentStore`는 상수를 지역 변수에 저장하는 경우만 판정하므로 이 변이를 제외하지 못했습니다.
-- **영향 범위:** dev 머지 전 로컬 변이 검사. 제품 동작에는 영향이 없습니다. 다른 변경의 검사가 무관한 이유로 실패할 수 있습니다.
-- **수정(작업 7c82b02c, 테스트 코드만):** `CodeMutator`에 `zeroTested` 규칙을 더했습니다. 상수 다음에 실행되는 첫 명령(`goto`는 따라감)이 `IFEQ` 또는 `IFNE`이고, 원래 값과 바꾼 값이 모두 0이 아니면, 그 변이를 동등 변이로 제외합니다. 기록에는 제외 사유 `non-zero 1 and 2 take the same IFNE branch`가 남습니다. 다른 명령이 읽는 상수는 제외하지 않습니다. 예를 들어 Boolean 메서드의 `ireturn`에서는 JVM이 비트 0만 남기므로 2가 false가 됩니다(같은 기록에서 `clearsCredential@ICONST_1#0:1to2`가 잡힘). 표본 수(12개)와 다른 변이는 바꾸지 않았습니다. 제품 코드와 APK는 바뀌지 않습니다.
-- **검증(작업 7c82b02c):**
-  1. 가드 테스트 `CodeMutatorTest` 2건을 추가했습니다. 2건 모두 뮤테이션 감시 테스트입니다. 첫째는 fixture 함수 3개(`!in` 범위, 숫자로 쓰는 상수, Boolean 반환)의 모든 변이를 실행합니다. 그리고 변이가 제외되는 경우와 답이 원본과 같은 경우가 정확히 일치하는지 확인합니다. 둘째는 `pairingStatusOf`에서 버그 55 변이만 새로 제외되는지 확인합니다. `1to0`, `ICONST_0#1:0to1`, `ICONST_0#2:0to-1`은 제외되면 안 됩니다.
-  2. 가드 민감도: 규칙을 `IRETURN`까지 넓힌 일회성 변이로 실행했습니다. 첫째 가드가 `mutatorFixtureFlag@ICONST_1#0:1to2`의 잘못된 제외를 잡아 실패했습니다. 그 뒤 원본으로 복구했습니다.
-  3. 실패 시드 1436235360201962: 수정 전에는 `pairingStatusOf@ICONST_1#0:1to2 SURVIVED`로 실패했고, 수정 후에는 통과했습니다. 여섯 대상의 제외 목록을 비교했습니다. 새로 제외된 변이는 이 변이 하나뿐입니다.
-  4. 새 무작위 시드 실행: 여섯 대상 모두 살아남은 변이가 0입니다(pairing-status 시드 1518779916711898).
-  5. 최신 dev(`2adc893`)를 머지한 트리(`f907f60`)에서 `./android/build.sh app-test`(194건)와 `bun run test:all`(unit 783건, contract 79건)이 통과했습니다. `./android/build.sh test`(`:core:test` 83건)는 dev `9d9754b` 머지 트리에서 통과했습니다. 그 뒤 dev 변경은 core를 바꾸지 않았습니다.
-- **근거:** `.omo/evidence/mutation/android-pairing-status-20261013-102820-seed1436235360201962.txt`(수정 전), `android-pairing-status-20261013-103717-seed1436235360201962.txt`(수정 후), `android-pairing-status-20261013-103821-seed1518779916711898.txt`(새 시드), `.omo/evidence/bug55-7c82b02c/`(javap 출력, 실행 로그). `android/app/src/test/kotlin/dev/zigmini/app/WorkStatusLayoutGuardTest.kt`의 `CodeMutator.zeroTested`, `android/app/src/test/kotlin/dev/zigmini/app/CodeMutatorTest.kt`.
-- **담당:** 작업 7c82b02c. **예정:** 다음 릴리스(테스트 코드만, APK 설치 불필요). **상태:** 수정 완료·배포 대기.
 
 ### 56. 작업 세션 모델이 보안성 콘텐츠 거부를 받으면 작업이 멈추고, 모델을 바꿀 방법이 없음
 
@@ -142,195 +95,8 @@
   5. 한계: `bun test`는 실패 설명을 파일마다 바로 출력합니다. 단위 테스트처럼 출력이 64KB보다 크면 앞쪽 파일의 단언 문구가 잘릴 수 있습니다(1회차에서 확인됨). 실패 테스트 이름은 끝의 목록과 `failures`에 항상 남습니다. 연동 테스트 출력(약 30건)은 64KB 안에 들어갈 것으로 봅니다(추정).
 - **재현 시도(작업 ca864f45, 2026-10-13 23:15~23:30):** 격리 `ZGW_HOME`(`/tmp/zgw-bug58-*`)에 순정 5.1.30을 복사했습니다. dev `625908f` 매니페스트(버그 32·69 패치 포함)로 만든 후보 하나로 `./check-omo.sh 5.1.30`(`--accept` 없음)을 6회 실행했습니다. 연동 테스트는 6회 모두 29/0입니다. 5회차는 다른 작업의 `check-omo.sh`가 동시에 돌 때 실행되었습니다. 1회차의 단위 테스트 실패 10건은 이 수정의 첫 커밋이 원인이었습니다(`omo-check-maintenance.test.ts`의 픽스처가 새 모듈을 복사하지 않음, `997bea3`에서 수정). 2~6회차 단위 테스트는 875/0입니다. 의심 파일만 반복하는 실행은 하지 않았습니다.
 - **영향:** 릴리스의 `./check-omo.sh 5.1.30 --accept`가 간헐적으로 실패해 운영 교체가 멈출 수 있습니다. 제품 동작에는 영향이 확인되지 않았습니다. 다음에 실패하면 체크 JSON의 `output`으로 원인을 찾습니다.
-- **담당:** 작업 ca864f45. **예정 버전:** 다음 beta(호스트 스크립트만, 배포·브리지 재시작 불필요). **상태:** 실패 출력 보존 수정 완료·배포 대기(커밋 `87da365`, `997bea3`, `2d53537`, dev 머지 `71ee44f`). 간헐 실패 원인은 미확인으로 남깁니다.
+- **담당:** 작업 ca864f45. **예정 버전:** 다음 beta(호스트 스크립트만, 배포·브리지 재시작 불필요). **상태:** 실패 출력 보존은 0.7.0-beta.13에 출하했습니다(커밋 `87da365`, `997bea3`, `2d53537`, dev 머지 `71ee44f`). 간헐 실패 원인은 미확인으로 남깁니다.
 - **근거:** `.omo/evidence/omo-5130-db50d778/check-omo-5.1.30*.log`, 체크 JSON(`2026-10-12T06-07-44-585Z`, `06-12-16`), `resources.txt`, `integration-direct-5.1.30.log`. 작업 ca864f45: `.omo/evidence/bug58-ca864f45/`(`check-omo-run1.log`~`run6.log`, `resources.log`, 변이 실행 기록). 테스트 `test/unit/omo-check-output.test.ts`(8건, 그중 감시 테스트 5건은 `test/unit/omo-check-output.guards.ts`), 변이 `test/mutation/omo-check-output.test.ts`.
-
-### 61. Android CI의 ChatCopyTest 길게 누르기 복사 테스트가 같은 코드에서 간헐적으로 실패함
-
-- **증상:** dev push CI 실행 38222762599(커밋 `4893487`, 문서만 변경)의 android job이 처음에 실패했습니다. 실패 테스트는 `ChatCopyTest > longPressOnAUserMessageCopiesTheWordAndSaysSo`이고 `ChatCopyTest.kt:69`의 `AssertionError`입니다. 같은 실행의 실패 job 재실행(attempt 2)은 통과했습니다.
-- **증상 2:** beta.12 릴리스 중 dev push CI 실행 38273515382(커밋 `da5ac69`)에서도 같은 테스트가 `ChatCopyTest.kt:69`에서 실패했습니다.
-- **원인(확인됨):** 복사가 테스트가 기다리지 않는 스레드에서 실행됩니다.
-  1. Compose foundation 1.10.0(BOM 2025.12.01)은 스마트 선택을 기본으로 켭니다(`ComposeFoundationFlags.isSmartSelectionEnabled = true`). 선택 toolbar를 열기 전에 `onShow`가 선택한 글자를 TextClassifier로 분류합니다. 분류는 `LocalTextClassifierCoroutineContext`(기본값 `Dispatchers.IO`)에서 실행됩니다(foundation 1.10.0 `PlatformSelectionBehaviors.android.kt:64`, `TextContextMenuToolbarHandlerModifier.kt:203-206`).
-  2. 그 뒤 같은 코루틴이 IO 작업 스레드에서 `AutoCopyToolbar.showTextContextMenu`를 부르고, 이 함수가 클립보드에 복사합니다(`AutoCopy.kt:40-45`).
-  3. 테스트는 Robolectric 주 스레드에서 `waitForIdle()` 한 번 뒤 클립보드를 읽습니다(`ChatCopyTest.kt:65-69`). `waitForIdle()`은 IO 스레드 작업을 기다리지 않습니다. 분류가 느리면 복사보다 읽기가 먼저 실행되어 실패합니다.
-  4. 임시 스레드 기록으로 확인했습니다. 수정 전에는 복사가 `DefaultDispatcher-worker-1`에서, 클립보드 읽기는 `SDK 35 Main Thread`에서 실행되었습니다. CI에서 읽기가 복사보다 먼저 실행된 순서는 이 구조에서 추론한 것입니다(CI 로그에는 `AssertionError at ChatCopyTest.kt:69`만 있습니다).
-  5. 제품 코드의 경쟁 상태는 아닙니다. 폰에서는 분류가 끝난 뒤 코루틴이 주 스레드로 돌아와 복사합니다. 복사는 분류 시간(최대 약 0.5초 제한)만큼 늦어질 수 있습니다.
-- **수정:** `ChatCopyTest.show()`가 `LocalTextClassifierCoroutineContext`를 `Dispatchers.Unconfined`로 제공합니다. 분류와 복사가 테스트 스레드에서 `waitForIdle()`이 끝나기 전에 실행됩니다. 고정 대기나 반복 확인을 넣지 않았고, 제품 코드는 바꾸지 않았습니다. 복사 toolbar 규칙을 지키는 변이 가드 `AutoCopyGuardTest`(4개)와 로컬 전용 `AutoCopyMutationTest`를 추가했습니다. `./android/build.sh app-test [필터]`로 앱 테스트 하나를 다시 실행할 수 있습니다.
-- **반복 실행(로컬, 2026-10-13 KST):** 수정한 트리에서 `./android/build.sh app-test 'dev.zigmini.app.ChatCopyTest'`를 별도 JVM으로 30번 실행했습니다. 30번 모두 3개 테스트가 통과했습니다. 로컬에서는 수정 전에도 실패가 재현되지 않았으므로, 통과 횟수보다 스레드 기록이 수정의 근거입니다.
-- **영향:** 제품 동작에는 영향이 없습니다. dev push CI가 가짜 실패를 냅니다. dev→main PR의 필수 android job도 같은 이유로 실패할 수 있습니다.
-- **담당:** 작업 12a76820. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기. **근거:** CI 실행 38222762599 attempt 1(실패)·attempt 2(통과), 38273515382(실패), `android/app/src/test/kotlin/dev/zigmini/app/ChatCopyTest.kt:65-69`, `android/app/src/main/kotlin/dev/zigmini/app/ui/AutoCopy.kt:40-45`, `.omo/evidence/bug61-chatcopy-12a76820/`(작업 33e5e18e·12a76820).
-
-### 62. 고아가 된 이전 버전 OMO RPC 호스트 데몬이 브리지 재시작과 OMO 교체 뒤에도 남아 메모리를 차지함
-
-- **증상(확인됨, main 관찰 2026-10-13 약 00:30 KST):** 운영 OMO는 `5.1.19-zgw`(브리지 자식 PID 47922)입니다. 그런데 OMO `5.1.10-zgw`의 RPC 호스트 프로세스 쌍 4개가 계속 실행 중이었습니다. 각 쌍은 `host-lifecycle.js`(부모 PID 1, 분리 실행)와 `cli-main.js --mode rpc --multi-session`입니다. 합계 약 3.3GB입니다. 6일 넘게 활동이 없었습니다. 소켓에는 호스트와 자식 사이 연결과 자식마다 확인되지 않은 상대 2개만 있었고, 연결된 클라이언트 프로세스는 보이지 않았습니다.
-
-  | PID 쌍 | 경과 | 메모리(활동 모니터) | shard | 데몬 폴더(`~/.omo/agent/rpc-host-daemon/`) | 생성(KST) | stderr 마지막 기록(종료 전) |
-  | --- | --- | --- | --- | --- | --- | --- |
-  | 83808/83811 | 8일 12시간 | 약 1.65GB | `p-04a2047f52579089` | `6f2c2ca975a19ee6` | 10-04 11:59 | 10-06 23:58 |
-  | 50522/50525 | 6일 10시간 | 약 0.67GB | `p-db5c7c53d3ecf8f8` | `6730dd8e0c240faf` | 10-06 13:55 | 10-06 14:12 |
-  | 89756/89759 | 8일 16시간 | 약 0.62GB | `p-022f1a31b7229c3e` | `b478a69091102181` | 10-04 07:28 | 10-04 07:49 |
-  | 92769/92772 | 8일 19시간 | 미기록 | `p-2e838aaeee1769b6` | `f3acbd74a5c274ea` | 10-04 05:08 | 10-04 05:18 |
-
-  50522/50525는 삭제된 `.omo/senpi-task/logs/st_01a10f9*.jsonl` 파일을 열어 두고 있었습니다.
-- **조치(확인됨):** 사용자 허가를 받아 main이 SIGTERM을 보냈습니다. 8개 프로세스가 모두 종료했습니다. `/api/health`는 계속 정상이었습니다. 각 데몬의 `stderr.log` 마지막 줄은 `senpi rpc host supervisor: signal:SIGTERM shutdown`입니다(수정 시각 10-13 00:26). 네 shard의 `.sock` 파일은 없어졌고 `.meta.json`은 남아 있습니다.
-- **원인(확인됨, 파일):**
-  1. shard 메타(`~/.omo/agent/rpc/shards/<shard>.meta.json`)에 따르면 네 데몬은 모두 게이트웨이 작업 세션(`zgw-work-*.jsonl`)이 소유자이고, 저장소는 `senpi-task`입니다. 생성 PID는 세 개가 88306, 하나(`p-db5c7c53d3ecf8f8`)가 86880입니다. `p-db5c7c53d3ecf8f8`의 소유 세션 id는 `01a10f90-…`이고, 열려 있던 `st_01a10f9*` 로그와 앞자리가 같습니다.
-  2. 네 데몬은 모두 다음 브리지 재시작 전에 생겼고, 그 재시작들 뒤에도 남았습니다: 10-05 01:29, 10-06 23:35, 10-07 00:18(OMO `5.1.19-zgw` 교체, `omo/current` 링크 시각 10-07 00:17), 10-08 22:22(`~/.zigmini-gateway/logs/bridge-restart.log` 23-42행).
-  3. `host/omo-bridge/restart.sh:43-50`은 명령줄에 `omo-bridge/bridge.ts`가 있는 프로세스(브리지)에만 SIGTERM을 보냅니다. `stop.sh:19-35`도 같습니다. 브리지는 자기가 띄운 OMO 자식(`host/omo-bridge/bridge.ts:45-64` `spawnOmo`, `--mode rpc --listen`)만 끕니다(`bridge.ts:136`, 종료 처리 `:557-568`). 부모가 PID 1인 데몬은 이 경로에 없습니다.
-  4. README의 OMO 버전 교체 절차는 `./check-omo.sh <버전> --accept` 뒤 `restart.sh`입니다(`README.md:110`, `:176`). 이전 버전이나 이전 shard의 데몬을 끄는 단계가 없습니다.
-  5. OMO 자신의 데몬 정리 기록(`~/.omo/agent/rpc-host-daemon/gc-last-run.json`)은 이 네 폴더를 24시간 대기(`backoffMs` 86400000)로 건너뛰었고 지운 것이 0개입니다.
-- **원인(확인됨, OMO 코드와 데몬 폴더를 읽기 전용으로 확인, 작업 bd6f61a5):**
-  1. 오래 남은 데몬도 유휴 종료가 켜져 있었습니다. 네 폴더(`6f2c2ca975a19ee6`, `6730dd8e0c240faf`, `b478a69091102181`, `f3acbd74a5c274ea`)의 `stderr.log` 첫 줄은 모두 `coldStart=transient, idleExitMs=900000`입니다. 07:19의 5.1.19 데몬도 같습니다. 따라서 원인은 비일시(persistent) 시작이나 `settings.json`이 아닙니다. 정책은 환경 변수 `SENPI_RPC_HOST_COLD_START`/`SENPI_RPC_HOST_IDLE_EXIT_MS`, 그다음 `settings.json`, 그다음 기본값 transient·15분 순서로 정해집니다(5.1.10 `senpi/dist/modes/rpc/host-lifecycle-policy.js:24-31`). persistent일 때만 유휴 종료가 꺼집니다(`host-lifecycle.js:447`).
-  2. 유휴 종료는 15분 동안 계속 세 값이 모두 0일 때만 일어납니다. 세 값은 연결된 공개 클라이언트 수, 바쁜 세션 수, 미분류 클라이언트 수입니다(5.1.10 `host-lifecycle.js:447-451`, `IdleExitDecider` `host-lifecycle-policy.js:37-57`). 바쁜 세션 수는 세션별 `agent_start` +1과 `agent_settled` -1로 셈니다(`host-lifecycle.js` `observeHostEvent`). 관찰 연결이 끊긴 시각이 기록되지 않으면 바쁜 세션 수는 계속 1입니다(`observer-link.js:7-13`). 따라서 6~8일 동안 세 값 중 하나가 0이 아니었습니다.
-  3. 5.1.10과 5.1.19에는 데몬을 띄운 OMO가 종료되면 데몬을 멈추는 소유자 종료 감지가 없습니다(두 버전의 `dist/modes/rpc`에 `OWNER_EXIT_GRACE_MS`·`hostOwnerGone`이 없음). 5.1.30에는 소유자 종료 감지가 있습니다(`host-lifecycle-activity.js` `SupervisorOwner`, `OWNER_EXIT_GRACE_MS`, senpi#3044). 2026-10-13 07:4x의 5.1.30 호스트는 `--owner-fd`를 받았고, 부모는 PID 1이 아니라 브리지의 OMO 자식(5859)이었습니다(`ps` 관찰). 5.1.30에서는 같은 누수가 줄 것으로 봅니다(추정, 운영에서 확인하지 않음).
-- **추가 관찰(확인됨, main 2026-10-13 07:19 KST):** 5.1.30 교체 직전에 5.1.19-zgw 데몬 쌍 하나가 새로 생겼습니다(shard `p-9d2506634b1c3f1e`, 데몬 폴더 `28b4c1a8ba4dbea4`). main은 그 클라이언트(이전 OMO 47922)가 없어진 것을 확인한 뒤 이 데몬을 종료했습니다.
-- **원인(추정):** 작업 세션이 하위 작업(senpi-task)을 쓸 때 당시 브리지의 OMO 자식(생성 PID 88306은 10-04 04:42에 시작해 10-05 01:29에 멈춘 브리지 87809의 OMO 자식, 86880은 브리지 86876의 OMO 자식으로 추정)이 소유 작업 세션별 shard RPC 호스트를 분리 실행(부모 PID 1)으로 띄웁니다. 이 데몬은 multi-session으로 설계되어 있습니다. 소유 작업이 끝나거나 띄운 OMO 프로세스가 종료되어도 멈추지 않습니다(5.1.10·5.1.19에는 소유자 종료 감지가 없음, 위 확인됨 항목). 그래서 데몬은 재시작 횟수가 아니라 하위 작업을 쓴 작업 세션마다 하나씩 남을 수 있습니다. OMO의 데몬 정리가 살아 있는 프로세스는 지우지 않는 것으로 봅니다.
-  유휴 종료(15분)가 6~8일 동안 일어나지 않은 이유는 확인하지 못했습니다. 프로세스가 이미 종료되어 당시 상태를 볼 수 없습니다. 후보는 두 가지입니다. (1) 바쁜 세션 수가 0으로 돌아오지 않았을 수 있습니다. 예를 들어 브리지 재시작으로 끊긴 턴이 `agent_start`만 남기고 `agent_settled`를 남기지 않았을 수 있습니다. `6730dd8e0c240faf/stderr.log`에는 `sessions=10`이 남아 있습니다. (2) 클라이언트 연결이나 미분류 연결이 남아 있었을 수 있습니다. main은 자식마다 확인되지 않은 상대 소켓 2개를 보았습니다.
-- **영향:** GB 단위의 메모리 낭비입니다. 프로세스를 점검할 때 운영 OMO와 이전 버전 데몬이 섞여 혼란을 줍니다. 기능 장애는 관찰되지 않았습니다.
-- **수정(작업 bd6f61a5, dev 머지):**
-  1. `host/omo-bridge/rpc-host-gc.ts`를 추가했습니다. 이 스크립트는 스크립트 경로가 `$ZGW_HOME/omo/<버전>/` 아래에 있는 `host-lifecycle.js`와 `cli-main.js --multi-session` 프로세스만 다룹니다. 호스트와 그 자식을 한 단위로 묶습니다.
-  2. 한 단위는 세 조건이 모두 맞을 때만 멈춥니다. 첫째, 버전이 `omo/current`의 대상이 아닙니다. 둘째, 부모가 PID 1입니다. 셋째, 유닉스 소켓 연결의 한쪽 끝만 단위 안에 있는 연결이 없습니다(`lsof -U`, 단위 밖 클라이언트 없음). 어느 프로세스도 잡고 있지 않은 상대 소켓은 클라이언트로 보지 않습니다. `omo/current`나 `lsof`를 읽지 못하면 아무것도 멈추지 않습니다.
-  3. 멈출 때는 신호 직전에 프로세스를 다시 확인합니다(PID 재사용 방지). 호스트에 SIGTERM을 보내고 최대 10초 기다립니다. 남은 자식에 SIGTERM을 보내고 다시 최대 10초 기다립니다. SIGKILL은 쓰지 않습니다. 멈춘 데몬과 남긴 데몬(이유 포함)을 출력합니다.
-  4. `host/omo-bridge/restart.sh`는 게이트웨이가 `"omo":"ready"`를 다시 보고한 뒤에만 `rpc-host-gc.ts stop`을 실행합니다. 결과는 `bridge-restart.log`에 남습니다. 정리가 실패해도 재시작은 성공으로 끝납니다. OMO 교체도 이 `restart.sh`를 쓰므로 같은 정리가 적용됩니다(`README.md` 업데이트 절차). 유지보수 잠금이나 새 절차는 없습니다.
-  5. `doctor.sh`는 `rpc-host-gc.ts list`로 이전 버전 데몬과 고아 데몬을 나열합니다(pid, 버전, 경과, RSS, 부모, 판정). 이 명령은 멈추지 않습니다.
-  6. 제외 범위: `stop.sh`는 바꾸지 않았습니다. 현재 버전 데몬, 부모가 살아 있는 데몬, `~/.omo` CLI 데몬은 대상이 아닙니다.
-- **검증:** `test/unit/rpc-host-gc.test.ts` 11건입니다. 그중 9건은 뮤테이션 감시 테스트입니다. 가짜 데몬 프로세스는 임시 폴더에서만 띄웁니다. 테스트는 유휴 구버전 쌍 중지, 호스트 없이 남은 자식 중지, 현재 버전 쌍 유지, 클라이언트가 연결된 쌍 유지, 비게이트웨이 OMO 유지, 재사용된 PID에 신호를 보내지 않음, `list`가 신호를 보내지 않음을 확인합니다. 프로세스 가드 3개는 macOS에서만 실행됩니다. CI(Linux)는 파싱·판정 가드 6개와 스크립트 검사 2개를 실행합니다. 뮤테이션 실행 결과는 `.omo/evidence/mutation/*-rpc-host-gc-seed*.json`에 있습니다.
-- **적용:** 운영에 적용하려면 이 변경이 main 체크아웃에 들어간 뒤 `host/omo-bridge/restart.sh`가 한 번 실행되어야 합니다(다음 브리지 재시작). 그 재시작이 정리도 합니다. `deploy.sh`만으로는 적용되지 않습니다(`host/omo-bridge/*.ts` 해시가 바뀌므로 `deploy.sh`가 재시작 필요를 알림).
-- **담당:** 작업 bd6f61a5. **예정 버전:** 다음 운영 배포(번호 미정). **상태:** 수정 완료·배포 대기.
-- **근거:** main의 프로세스 관찰과 종료 기록(2026-10-13 약 00:30 KST, 작업 ce329a65 지시). `~/.omo/agent/rpc/shards/p-04a2047f52579089.meta.json`, `p-db5c7c53d3ecf8f8.meta.json`, `p-022f1a31b7229c3e.meta.json`, `p-2e838aaeee1769b6.meta.json`. `~/.omo/agent/rpc-host-daemon/{6f2c2ca975a19ee6,6730dd8e0c240faf,b478a69091102181,f3acbd74a5c274ea}/endpoint.json`·`stderr.log`, `gc-last-run.json`. `~/.zigmini-gateway/logs/bridge-restart.log` 16-42행. `host/omo-bridge/restart.sh:43-50`, `stop.sh:19-35`, `host/omo-bridge/bridge.ts:45-64`, `:136`, `README.md:110`, `:176`(dev `9f57fae` 기준).
-
-### 63. 계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함
-
-- **증상(확인됨):** PR #9(0.7.0-beta.12 릴리스, 커밋 `123fefa`)의 `pull_request` CI 실행 38271292467에서 `contract` job이 1건 실패했습니다. 실패한 테스트는 `test/contract/session-continuity.contract.test.ts`의 "automatic threshold compaction preserves native identity and user-entry ownership"입니다. 78건 통과, 1건 실패입니다. 큰 사용자 메시지 20개를 넣은 뒤 보낸 `prompt` 명령이 약 4.8초 만에 `Context remains above the compaction threshold because compaction did not complete` 오류로 거부되었습니다(2026-10-12T15:38:09Z). 같은 커밋의 `push` CI 실행 38271271228의 `contract` job은 통과했습니다. 같은 트리의 로컬 `bun run test:all`(격리 `5.1.30-zgw` 후보)도 79건 모두 통과했습니다.
-- **원인(거부 경로는 확인됨, 압축이 끝나지 않은 이유는 미확인):**
-  1. 거부는 테스트의 고정 대기가 아닙니다. 테스트는 고정 sleep 없이 이벤트를 60초 한도로 기다립니다(`session-continuity.contract.test.ts:54-75`). 실패는 그 대기가 아니라 `prompt` 명령의 오류 응답입니다(`src/omo/client.ts:208`).
-  2. OMO는 프롬프트를 받기 전에 문맥이 임계를 넘으면 압축을 시도합니다. 압축이 성공하지 않고(`_checkCompaction`이 false) 대기(cooldown)·위임·다른 압축 점유도 없으면 `RequiredCompactionError`로 프롬프트를 거부합니다(fail-closed). OMO 5.1.30 `senpi/dist/core/agent-session.js:6387-6418`(`_enforceCompactionBeforeProvider`)과 5.1.19 `:6232-6264`의 이 부분은 같습니다.
-  3. 5.1.30의 차이는 두 곳입니다. 압축할 것이 너무 작아 건너뛴 경우 최근 창을 0으로 한 번 더 시도합니다(`_checkCompaction`, senpi#2925). 이전에 "unsafe-retained-content"로 거부된 같은 상태면 압축을 시작하지 않습니다(`_runPrePromptCompaction` 첫 부분, `compaction/rejected-recovery.js` `isAutomaticCompactionBlocked`). 이 테스트는 새 세션이므로 두 번째 차이는 해당하지 않는 것으로 봅니다.
-  4. CI 로그에는 압축 실패 이유(`compaction_end` 오류 문구, 가짜 모델 요청 기록)가 없고 CI 산출물도 없습니다. 따라서 압축이 왜 끝나지 않았는지는 확인하지 못했습니다. CI 러너의 느린 실행 시간과 관련된 것으로 추정합니다. (2026-10-13 기록. 아래 5가 이 추정을 대신합니다.)
-- **원인(2026-10-14, 작업 b2e2fd57):** 압축이 끝나지 않은 이유는 **늦은 MCP 도구 등록이 압축을 취소한 것**입니다. 메커니즘은 확인됨, CI 실행에서 실제로 이 순서였는지는 추정입니다(CI에 남은 이벤트가 없음).
-  5. 계약 하네스의 OMO는 MCP 서버 세 개를 띄웠습니다. OMO 플러그인이 넣는 원격 HTTP 서버 `grep_app`(`https://mcp.grep.app`)·`context7`(`https://mcp.context7.com/mcp`)과 로컬 `ast_grep`입니다(`omo-ai/plugin/extensions/omo.js`의 `builtin-mcps`). 각 서버는 연결된 뒤 세션에 도구를 등록합니다. 이 등록은 확장 바인딩이 끝난 뒤 정해지지 않은 시각에 옵니다. 로컬 측정에서 `ast_grep`은 세션 생성 뒤 약 137ms, `grep_app`은 네트워크 지연에 따라 그 뒤(로컬 시험에서는 세션이 끝날 때까지 오지 않은 경우가 많음)였습니다.
-  6. 바인딩 뒤의 도구 변경은 진행 중인 압축을 취소합니다. `setActiveToolsByName`이 활성 도구가 바뀌면 `abortCompaction()`과 `_incrementMessageRevision()`을 부릅니다(5.1.30 `senpi/dist/core/agent-session.js:3155-3204`, 3196-3199행). 바인딩 중의 변경만 예외입니다(`_extensionBindingPromptReadiness`, `docs/rpc.md:1130`). 취소된 사전 압축은 `compaction_end`(`aborted: true`)로 끝나고, 대신 압축을 맡은 쪽이 없으므로(`_hasSupersedingCompactionClaim()`이 false) `_enforceCompactionBeforeProvider`가 `RequiredCompactionError`를 던집니다(`:6358-6418`).
-  7. 테스트는 부트스트랩 턴이 끝난 뒤(`agent_idle`) 바로 큰 메시지 20개를 넣고 프롬프트를 보냅니다. 로컬 실행에서 사전 압축은 세션 생성 뒤 약 232ms에 시작해 11ms 동안 돕니다. `ast_grep` 등록과의 간격은 약 95ms입니다. MCP 연결이 느리거나 압축이 길어지는 러너에서는 등록이 압축 중에 와서 압축을 취소합니다. CI 실패는 테스트 전체 4.8초로 빨리 끝났습니다. 이는 느린 압축이 아니라 짧은 취소와 맞습니다.
-- **재현(확인됨, 2026-10-14 KST, 로컬 맥, 5.1.30-zgw 후보):**
-  - 수정 전 그대로의 테스트는 23번 모두 통과했습니다. 단독 10번, 단독 1번, CPU 부하(`yes` 14개) 아래 동시 9번, 모델 응답을 모두 3초 늦춘 가짜 모델로 3번입니다. 추적용 OMO 복제본으로 3번 더 돌렸고 모두 통과했습니다. 즉 로컬 자연 실패율은 0/26입니다.
-  - 추적용 OMO 복제본(진단 전용, 배포하지 않음)에서 MCP 등록을 700ms 늦추고, 가짜 모델이 요약 요청만 1.5초 늦추게 했습니다. 이 조건에서 테스트는 CI와 같은 오류(`prompt: Context remains above the compaction threshold because compaction did not complete`, 4.5초)로 1/1 실패했습니다. 이벤트는 `compaction_start`(`pre_prompt`) 뒤 `compaction_end`(`aborted: true`)였고, 그 사이 `mcp_grep_app_searchGitHub` 등록이 `abortCompaction()`을 불렀습니다(스택 확인됨).
-- **수정(작업 b2e2fd57, 테스트만 바뀜):** 계약 하네스의 OMO 설정(`settings.json`)에 `disabledBuiltinExtensions: ["mcp"]`를 넣었습니다(`test/contract/harness.ts`). 이는 senpi `docs/mcp.md`의 "Disabling MCP entirely" 공식 설정입니다. 어떤 계약 테스트도 MCP를 쓰지 않습니다. 이제 계약 실행은 MCP 서버를 띄우지 않고, 인터넷에도 연결하지 않습니다. 고정 대기, 재시도, 단언 완화는 없습니다. OMO 코드는 바꾸지 않았습니다. OMO 쪽 운영 위험은 [버그 81](#81-세션-시작-직후-mcp-도구가-늦게-등록되면-omo가-진행-중인-압축을-취소하고-다음-프롬프트를-거부할-수-있음)로 따로 적었습니다.
-  - 감시 테스트(뮤테이션 감시) `test/contract/mcp-isolation.contract.test.ts`: 하네스 OMO의 `get_loaded_surfaces`가 MCP 서버를 하나도 보고하지 않아야 합니다. 수정 전 하네스에서는 실패하고, 수정 뒤에는 통과합니다.
-  - 뮤테이션 실행기 `test/mutation/harness-mcp-isolation.test.ts`(`bun run test:mutation`, 로컬 전용): 하네스의 MCP 설정 줄을 4가지로 바꿉니다(줄 삭제, 빈 배열, 이름 변경, 키 변경).
-- **수정 확인(확인됨, 2026-10-14 KST):** 수정 뒤 대상 파일 `session-continuity.contract.test.ts`가 30번 연속 통과했습니다(중앙값 2.6초, 최대 3.2초). 위 결정적 재현 조건(MCP 등록 지연 + 요약 지연)도 수정 뒤 1/1 통과했습니다. 바인딩 중 도구 변경 8건만 있었고, 사전 압축은 받아들여졌습니다. 뮤테이션 시드 106384318은 4/4 변이를 잡았습니다. 증거는 `.omo/evidence/bug63-b2e2fd57/`와 `.omo/evidence/mutation/`에 있습니다.
-- **측정(확인됨, 2026-10-13 KST, 로컬 맥):** 격리한 임시 환경에서 CI와 같은 방식으로 만든 `5.1.30-zgw`와 `5.1.19-zgw`로 이 테스트 하나만 번갈아 20번씩 실행했습니다. 5.1.30은 20번 모두 통과했습니다(중앙값 3.1초, 최대 4.5초). 5.1.19도 20번 모두 통과했습니다(중앙값 10.1초, 최대 13.1초). 가짜 모델 서버만 썼고 유료 모델 호출은 없었습니다. 로컬에서는 재현되지 않았으므로 CI 러너에서의 빈도는 여전히 모릅니다.
-- **결정(main, 2026-10-13):** 프롬프트를 거부하는 fail-closed 코드는 운영 5.1.19와 5.1.30이 같고(`agent-session.js` 6232-6264 / 6387-6418), 5.1.30은 완화(senpi#2925)와 이전 unsafe 거부에만 걸리는 좁은 차단만 더합니다. 격리 측정도 두 버전 모두 20/20 통과입니다. 따라서 5.1.30 전환은 이 위험을 늘리지 않는 것으로 보고, 기존 제품 동작으로 이 항목에서 추적합니다. 0.7.0-beta.12는 5.1.30으로 진행합니다. CI 실패 로그를 게이트웨이 CI에 남기는 진단은 사용자가 금지했습니다("게이트웨이에 ci 로그 남기는건 하지마").
-- **영향:** dev→main PR의 필수 `contract` job과 dev 머지 전 `bun run test:all`이 가짜 실패를 낼 수 있었습니다. 수정 뒤에는 계약 실행에 MCP가 없으므로 이 경로가 없습니다. 운영 쪽 위험은 버그 81입니다.
-- **담당:** 작업 b2e2fd57. **예정 버전:** 다음 beta(테스트만 바뀜, 운영 배포 불필요). **상태:** 수정 완료·배포 대기.
-- **근거:** CI 실행 38271292467 job 114885905458(실패)과 38271271228(통과), `test/contract/session-continuity.contract.test.ts:5-105`, `src/omo/client.ts:208`의 `OmoCommandError`(작업 a23a41e3). 원인과 수정: 5.1.30 `agent-session.js:3155-3204`, `:6358-6418`, senpi `docs/rpc.md:1130`, `docs/mcp.md`("Disabling MCP entirely"), `.omo/evidence/bug63-b2e2fd57/summary.md`(작업 b2e2fd57). 수정 커밋 `767fe2e`, dev 머지 `dd582dd`.
-
-### 64. Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함
-
-- **증상(사용자 보고, 2026-10-13 약 07:30 KST, beta.12 APK versionCode 14, SM-F971N):** "옆으로 밀어서 채팅 참조하는거 잘 안됨. 자꾸 미스나는데. 밀리긴 밀리는데 밀리는 중간에 자동으로 풀리는 느낌이야".
-- **원인 1(확인됨, 코드와 재현 테스트):** 밀기 제스처는 손가락을 댓 때부터 길게 누르기 시간(Android 기본 400ms)이 지나면 제스처 전체를 취소했습니다. 손가락이 이미 옆으로 움직이는 중이어도 취소했습니다(`ReferenceSwipe.kt:12-13`의 `elapsedMs >= longPressMs`, `Screens.kt:964-965`가 모든 포인터 이벤트에서 판정, dev `da5ac69` 기준). 취소되면 `referenceSwipeOffset`이 0을 돌려주고(`ReferenceSwipe.kt:19-20`) `Screens.kt:967`이 손가락이 눌린 채로 행을 제자리로 되돌립니다. 뗄 때도 참조를 넣지 않습니다. 그래서 40.8dp를 400ms보다 천천히 미는 동작은 중간에 풀립니다. 개선 34 전에는 행이 움직이지 않아 실패만 보였고, 개선 34 뒤에는 행이 돌아가는 모습이 보입니다. 재현 테스트 `slowLeftDragPastTheLongPressTimeKeepsFollowingAndAdds`가 수정 전 코드에서 실패했습니다(손가락이 50dp 왼쪽에 있는데 행은 제자리).
-- **원인 2(확인됨, 코드와 재현 테스트):** 이동 거리를 `change.position - down.position`으로 구했습니다(`Screens.kt:963`). 이 값은 행 기준 좌표입니다. 새 메시지나 답변이 오면 목록이 맨 아래로 자동 스크롤합니다(`Screens.kt:831-837`). 그러면 행이 손가락 아래에서 위로 옮겨지고, 손가락이 세로로 움직인 것처럼 보여 세로 기준(touch slop)을 넘어 취소됩니다. 재현 테스트 `aReplyThatScrollsTheListDuringTheDragStillAdds`가 수정 전 코드에서 실패했습니다.
-- **원인이 아닌 것(확인됨):** 재구성으로 제스처가 다시 시작되는 문제는 없습니다. `pointerInput` 키(`seq`, `enabled`, `add`)의 `add`는 `MainActivity.kt:57`에서 한 번 만드는 `AppActions`의 값입니다. 끌기 중 새 메시지가 와도 끌기가 유지되는 테스트가 수정 전 코드에서도 통과했습니다.
-- **남은 후보(추정, 고치지 않음):** 손가락이 실제로 세로로 touch slop(약 8dp)보다 많이 흔들리면 지금도 취소됩니다(기존 규칙, `diagonalSwipePastTheTouchSlopDoesNotAdd`). 폰에서 이 경우가 얼마나 자주 생기는지는 모릅니다.
-- **수정:** 손가락이 길게 누르기 시간 안에 옆으로 touch slop을 넘어 움직이면 밀기가 시작된 것으로 봅니다(`referenceSwipeStarted`). 시작된 밀기는 길게 누르기 시간으로 취소하지 않습니다. 손가락을 멈춘 채 길게 누르면 이전처럼 취소합니다. 이동 거리는 손가락 이동량(`positionChangeIgnoreConsumed`)의 합으로 구해 목록 스크롤에 영향을 받지 않습니다. 1:1 따라오기, 최대 64dp, 40.8dp 기준, 180ms 복귀는 바꾸지 않았습니다.
-- **영향 범위:** Android 앱 채팅의 왼쪽 밀기 참조(개선 34·48). 참조 버튼은 영향이 없습니다.
-- **근거:** 개선 34(작업 b314ac51, dev `d8326e3`), 개선 48(작업 7b6649bd, dev `9b031a8`), `android/app/src/test/kotlin/dev/zigmini/app/MessageReferenceScreenTest.kt`의 버그 64 테스트, `ReferenceSwipeGuardTest.kt`.
-- **담당:** 작업 1aaa2dd1. **예정:** 미정(다음 beta). **상태:** 수정 완료·배포 대기. 폰에서의 느낌은 APK 설치 뒤 확인합니다. 설치 뒤 남는 버벅임은 [버그 80](#80-android-왼쪽-밀기-참조가-여전히-버벅임)에서 확인합니다.
-
-### 65. build.sh 잠금 감시 테스트가 실패하면 가짜 docker 프로세스가 테스트 뒤에도 남음
-
-- **증상(확인됨, main 관찰 2026-10-13 08:4x KST):** 부모 PID가 1(launchd)이고 상태가 S인 프로세스 3개가 약 17시간 동안 남아 있었습니다. 시작 시각은 2026-10-12 15:20:55 KST(2개)와 15:21:55 KST(1개)입니다. 명령은 `/bin/sh $TMPDIR/zgw-build-lock-<임의>/bin/docker run --rm --platform linux/amd64 --memory 3584m -v $TMPDIR/zgw-build-lock-<임의>/android:/work -v zigmini-android-gradle:/gradle-home ... zigmini-android-toolchain gradle --console=plain :core:test`입니다. 임의 부분은 `fIsIK3`(2개)와 `Xzru3N`(1개)입니다. 두 임시 폴더는 이미 없었습니다. 이 프로세스에 해당하는 실제 docker 컨테이너도 없었습니다. 따라서 이 프로세스는 테스트의 가짜 `docker`입니다. main이 SIGTERM을 보냈고, 3개 모두 종료했습니다.
-- **남긴 실행(확인됨, 기록):** `test:all`이 아니라 `bun run test:mutation`입니다. 작업 db50d778의 `run-final.sh`가 15:20:47 KST에 `test:all` 두 번째 실행을 끝내고, 15:20:47~15:21:57 KST에 `bun run test:mutation`을 실행했습니다(`final-status.txt`). 그 안의 `test/mutation/android-build-lock.test.ts`(시드 174401708, 변이 10개)는 62385ms 동안 실행되어 06:21:56.300Z(15:21:56 KST)에 끝났습니다. 두 시작 시각은 이 구간에 있습니다.
-  - `Xzru3N`(확인됨): 변이 기록에서 `echo $$ >"$LOCK/pid"` 삭제 변이(dev `android/build.sh:53`)가 가드 1 "concurrent builds run their containers one after another"에서 `zgw-build-lock-Xzru3N/gradle.lock/pid`의 ENOENT로 잡혔습니다. 이때 빌드 A의 가짜 docker는 이미 시작해 FIFO를 기다리는 중이었습니다. 그래서 1개가 남았습니다.
-  - `fIsIK3`(추정): 기록에 폴더 이름이 없습니다. 첫 변이 `negation-removal`(dev `android/build.sh:33`, `! kill -0` → `kill -0`)가 가드 1에서 B의 stdout `STARTED B`로 잡혔습니다. B가 살아 있는 A의 잠금을 오래된 잠금으로 지우고 컨테이너를 시작했습니다. 그래서 A와 B의 가짜 docker 2개가 FIFO를 기다렸습니다. 첫 변이는 대조 실행 바로 뒤이므로 15:20:55와 맞습니다.
-  - 변이 기록의 행 번호(31, 51)는 db50d778 소스 `1f3dba4` 기준입니다. 위의 33, 53행은 dev `8d9be83` 기준입니다.
-- **원인(확인됨, 코드, dev `8d9be83` 기준):**
-  1. 가짜 docker(`test/unit/android-build-lock.guards.ts:17-24`)는 `FAKE_RELEASE`가 있으면 그 FIFO를 읽기로 엽니다(21행). 다른 프로세스가 FIFO를 쓰기로 열 때까지 이 열기가 막힙니다.
-  2. `android/build.sh`는 docker를 `exec` 없이 자식 프로세스로 실행합니다(`run` 59행 → `docker_run` 65행). 그래서 가짜 docker는 테스트가 띄운 `bash build.sh`(guards.ts:43)의 자식입니다. 테스트에서 보면 손자 프로세스입니다.
-  3. 가드 1(guards.ts:102-121)만 `FAKE_RELEASE`를 씁니다. 가드 1은 FIFO에 쓰기(113, 116행) 전에 검사가 실패하면 예외로 끝납니다(예: 109, 111, 112, 115행).
-  4. `cleanup`(guards.ts:84-88)은 `run.proc`(bash)에만 SIGKILL을 보냅니다(85행). 그 뒤 bash의 종료만 기다리고(86행) 임시 폴더를 지웁니다(87행). SIGKILL은 자식 프로세스에 전달되지 않습니다. 그래서 가짜 docker는 PID 1의 자식으로 남습니다. FIFO 경로가 지워졌으므로 어떤 프로세스도 그 FIFO를 쓰기로 열 수 없습니다. 가짜 docker는 S 상태로 계속 기다립니다. `finish`의 시간 초과(78행)도 bash에만 신호를 보냅니다.
-- **발생 조건(확인됨, 코드):** 가드 1이 FIFO를 풀기 전에 실패할 때만 남습니다. 가드 2~4는 `FAKE_RELEASE`를 쓰지 않으므로 가짜 docker가 바로 끝납니다. 통과하는 일반 실행(`bun run test:all`의 `test/unit/android-build-lock.test.ts`)은 FIFO를 모두 풀므로 남기지 않습니다. 변이 실행은 가드 1을 일부러 실패시키므로 실행할 때마다 남길 수 있습니다. `test:all`에서도 가드 1이 실제로 실패하면 남깁니다.
-- **미확인:** 2026-10-12 11:28~11:35 KST(버그 53 작업)의 변이 기록 7개(`.omo/evidence/mutation/2026-10-12T0228*`~`T0235*-android-build-lock-*.json`)에도 가드 1 실패가 있습니다. main의 관찰에는 그 시각의 프로세스가 없었습니다. 이유는 확인하지 않았습니다. 그 실행을 띄운 세션이 프로세스 트리를 정리했을 가능성이 있습니다(추정).
-- **영향:** 테스트가 끝난 뒤에도 테스트 프로세스가 남습니다. 이것은 테스트 프로세스와 임시 환경을 정리하는 작업 규칙(`~/.omo/agent/AGENTS.md` "작업 계획과 테스트 범위")을 어깁니다. 가짜 docker는 컨테이너나 Gradle을 띄우지 않고 CPU를 쓰지 않으므로 해는 없습니다. 하지만 변이 실행마다 쌓입니다. 프로세스를 점검할 때 실제 Android 빌드(`docker run ... zigmini-android-toolchain`)처럼 보여 혼란을 줍니다. 제품 동작에는 영향이 없습니다.
-- **수정(작업 4e5fad51, 테스트 하네스만 바꿈, `android/build.sh`는 바꾸지 않음):** 처음 제안한 수정 방향 중 프로세스 그룹 방식과 정리 뒤 검사를 적용했습니다.
-  1. `test/unit/android-build-lock.guards.ts`는 `bash build.sh`를 새 프로세스 그룹으로 띄웁니다(`detached: true`).
-  2. `cleanup`과 `finish`의 시간 초과는 그룹 전체에 신호를 보냅니다(`process.kill(-pid, …)`). 그룹이 이미 없을 때 나는 ESRCH를 무시합니다. 그룹에 수거되지 않은 좀비만 남았을 때 macOS가 주는 EPERM도 무시합니다.
-  3. `cleanup`은 bash의 종료를 기다린 뒤, 두 출력 파이프가 EOF가 될 때까지 최대 5초 기다립니다. EOF는 파이프를 물려받은 모든 프로세스(bash, 가짜 docker)가 끝났다는 뜻입니다. 5초 안에 EOF가 오지 않으면 가드가 실패합니다. 임시 폴더는 `finally`에서 지웁니다.
-  4. 새 회귀 검사 `leakCheck`와 단위 테스트 "bug 65: a guard that fails before releasing its FIFO leaves no process or sandbox behind"를 더했습니다. 이 검사는 잠금 PID 줄(`echo $$ >"$LOCK/pid"`)을 지운 build.sh로 가드 1을 실패시킵니다. 그 뒤 그 실행의 임시 폴더 경로를 가진 프로세스(`pgrep -f`)와 임시 폴더가 없는지 확인합니다.
-  5. 새 로컬 변이 묶음 `test/mutation/android-build-lock-cleanup.test.ts`(`bun run test:mutation`에 포함)는 하네스 정리 코드를 변이시키고 회귀 검사와 버그 53 가드 4개를 돌립니다.
-- **검증(작업 4e5fad51, 2026-10-13, 증거 main 체크아웃 `.omo/evidence/bug65-build-lock-4e5fad51/`):**
-  1. 회귀 검사를 이전 정리 코드 사본에서 돌렸습니다. 이 사본은 프로세스 그룹, 그룹 신호, 파이프 EOF 대기를 되돌린 코드입니다. 검사는 실패했고 가짜 docker 1개(PID 94122)가 남았습니다(`regression-red-old-cleanup.log`). 수정한 코드에서는 통과했습니다.
-  2. 로컬 변이 실행을 세 번 했습니다. 1차 실행에서 두 가지를 발견했습니다. 첫째, 그룹에 수거되지 않은 좀비만 남으면 macOS가 EPERM을 줍니다. 그러면 정리가 멈추고 임시 폴더가 남았습니다. 둘째, 변이 실행기가 변이 하네스가 남긴 임시 폴더를 지우지 않았습니다. 두 가지를 모두 고쳤습니다. 동등 변이(`rmSync`의 `force` 반전)는 근거와 함께 제외 목록에 적었습니다. 최종 코드의 3차 실행 결과는 다음과 같습니다. 하네스 변이는 시드 1134004481로 7/7을 잡았습니다(제외 4개). build.sh 변이는 시드 1455421731로 10/10을 잡았습니다. 살아남은 변이는 없습니다.
-  3. 3차 실행 뒤 `pgrep -fl 'zgw-build-lock-|zgw-bug65-|zgw-mutant-harness-|zgw-mutant-sh-'`는 아무것도 찾지 못했습니다(exit 1). 같은 이름의 임시 폴더도 없었습니다(`pgrep-receipt-after-run-3.txt`).
-  4. 최신 dev를 머지한 트리에서 `bun run test:all`이 두 번 통과했습니다. 두 트리는 `7e4b1c7`(dev `7934464`)과 `46c1990`(dev `9d9754b`)입니다. 결과는 tsc 통과, 단위 테스트 783개와 계약 테스트 79개, 실패 0입니다. Android 파일은 바꾸지 않았으므로 `./android/build.sh test`는 돌리지 않았습니다.
-- **담당:** 작업 4e5fad51. **예정 버전:** 다음 beta(테스트만 바뀌므로 운영 배포는 필요 없음). **상태:** 수정 완료·배포 대기.
-- **근거:** main의 프로세스 관찰과 종료 기록(2026-10-13 08:4x KST, 작업 0076245f 지시). `.omo/evidence/omo-5130-db50d778/run-final.sh`, `final-status.txt`, `test-mutation.log`, `mutation/2026-10-12T062156.300Z-android-build-lock-seed174401708.json`(Xzru3N는 91행). `test/unit/android-build-lock.guards.ts:17-24`, `:43`, `:78`, `:84-88`, `:102-121`. `test/mutation/android-build-lock.test.ts:48-66`. `android/build.sh:33`, `:53`, `:59`, `:65`.
-
-### 67. build.sh가 강제 종료되면 Android 빌드 컨테이너가 호스트 잠금 밖에서 계속 돈다
-
-- **증상(확인됨, 작업 97fd18a5 관찰 2026-10-13 10시대 KST):** 에이전트 도구(`monitor`)의 감시 기본 제한 시간(300초)이 끝나 `./android/build.sh app-test ...` 프로세스(bash와 `docker run` 클라이언트)가 종료되었습니다. 그러나 두 번 모두 툴체인 컨테이너(`gifted_babbage`, `keen_meitner`)는 Gradle 실행을 계속했습니다. 두 번째에는 잠금 주인 PID가 없어졌으므로 다른 작업(7c82b02c)의 `build.sh`가 잠금을 오래된 것으로 보고 가졌고, 그 컨테이너(`agitated_bouman`)가 같은 `zigmini-android-gradle` 볼륨에서 동시에 돌았습니다. 버그 53의 잠금이 막으려는 상황입니다.
-- **원인:** 확인됨: `build.sh`의 잠금은 맥의 bash PID만 기록하고, `docker run --rm` 컨테이너의 생존은 보지 않습니다(`android/build.sh` `acquire_lock`의 `kill -0`). 추정: 감시 도구가 `docker` 클라이언트를 SIGKILL로 종료해 클라이언트가 신호를 컨테이너에 전달하지 못했습니다. 어떤 신호였는지는 확인하지 않았습니다.
-- **영향:** 긴 Android 빌드를 제한 시간이 있는 도구로 돌리면, 컨테이너가 잠금 없이 남고 다음 빌드와 겹칩니다. 버그 53의 Gradle 시작 실패가 다시 생길 수 있고, 남은 컨테이너는 메모리 3.5GB까지 씁니다. 이번 관찰에서는 두 컨테이너 모두 스스로 끝났습니다. 제품 동작에는 영향이 없습니다.
-- **수정(작업 d3f5d165, `android/build.sh`):**
-  1. `build.sh`는 잠금을 얻은 뒤에도 `docker ps -q --filter volume=zigmini-android-gradle`이 빌 때까지 기다립니다. 그래서 강제 종료된 빌드가 남긴 컨테이너나 다른 방법으로 띄운 컨테이너가 볼륨을 쓰는 동안 새 컨테이너를 띄우지 않습니다. 대기를 시작하면 컨테이너 ID를 한 번 출력합니다.
-  2. 대기 시간은 잠금 대기와 같은 한도(`ZGW_ANDROID_LOCK_TIMEOUT`, 기본 1800초)를 씁니다. 한도를 넘기면 잠금을 풀고 exit 75로 끝납니다.
-  3. `docker ps`가 실패하면 볼륨이 비었다고 보지 않습니다. 한도까지 기다린 뒤 컨테이너를 띄우지 않고 exit 75로 끝납니다.
-  4. 컨테이너는 `--init`(PID 1이 `docker-init`, 신호 전달과 좌비 수거)과 `--label zigmini.android.build=<build.sh PID>`로 뜕니다. 라벨은 `docker ps`에서 어느 빌드의 컨테이너인지 보여 줍니다.
-  5. 주인 PID 검사(버그 53)는 그대로입니다. 주인 PID가 없는 잠금은 지금처럼 지우고, 그 뒤 1의 대기가 남은 컨테이너를 기다립니다. 한 번에 한 빌드만 잠금을 가집니다.
-  - 신호 trap은 넣지 않았습니다. 이번 사고의 종료(추정 SIGKILL)는 trap으로 잡을 수 없습니다. bash만 SIGTERM을 받으면 bash는 docker가 끝날 때까지 잠금을 들고 있습니다. 프로세스 그룹이 SIGINT·SIGTERM을 받으면 docker 클라이언트가 신호를 컨테이너에 전달합니다(`--init`).
-- **검증(작업 d3f5d165, 2026-10-13, 기준 dev `794113d`, 증거 main 체크아웃 `.omo/evidence/bug67-68-d3f5d165/`):**
-  1. 새 가드 두 개를 `test/unit/android-build-lock.guards.ts`에 더했습니다. 가짜 docker는 `docker ps --filter volume=zigmini-android-gradle`에 실행 중인 가짜 컨테이너를 돌려줍니다. 첫 가드는 빌드 A의 bash에만 SIGKILL을 보내고, 다음 빌드 B가 A의 컨테이너를 기다리는지 확인합니다. 둘째 가드는 `docker ps`가 실패할 때 컨테이너가 뜨지 않고 exit 75인지 확인합니다.
-  2. 수정 전 build.sh(red): 첫 가드에서 B가 `오래된 Android 빌드 잠금을 지웠습니다`를 출력하고, A의 컨테이너가 도는 동안 `STARTED B`로 시작했습니다. 둘째 가드는 exit 0(기대 75)이었습니다(`bug67-red-old-build-sh.log`). 수정 뒤(green): 잠금 가드 7개가 모두 통과했습니다(`bug67-green-new-build-sh.log`).
-  3. 실제 docker(`e2e-real-docker.sh`, `e2e-real-docker.out`): 빌드 X(`./android/build.sh test`)의 bash와 docker 클라이언트에 SIGKILL을 보냈습니다. X의 컨테이너 `d324be89e307`(라벨 `zigmini.android.build=54468`)은 계속 돌았습니다. 빌드 Y는 주인 PID 54468의 잠금을 지운 뒤 그 컨테이너를 기다렸습니다. 그 동안 볼륨을 쓴 컨테이너는 X의 것 하나뿐이었습니다. X의 컨테이너를 멈춘 뒤 Y가 시작해 통과했습니다(exit 0).
-  4. 로컬 변이 실행(`bun test test/mutation/android-build-lock.test.ts test/mutation/android-build-lock-cleanup.test.ts`, 새 무작위 시드): build.sh 잠금 변이는 시드 1855863240으로 10/10을 잡았습니다(후보 23개, 제외 2개). 이 중 3개(대기 한도 비교 반전, 한도 뒤 잠금 삭제 제거, `volume=` 필터 변경)는 버그 67 코드의 변이입니다. 하네스 정리 변이는 시드 700122280으로 7/7을 잡았습니다. 살아남은 변이는 없습니다(`.omo/evidence/mutation/2026-10-13T022545.202Z-android-build-lock-seed1855863240.json`, `2026-10-13T022458.927Z-android-build-lock-cleanup-seed700122280.json`).
-  5. 각 실행 뒤 `pgrep -fl 'zgw-build-lock-|zgw-bug65-|zgw-mutant-harness-|zgw-mutant-sh-'`는 아무것도 찾지 못했습니다(exit 1). 같은 이름의 임시 폴더도 0개였습니다. 실제 빌드 뒤 `docker ps --filter volume=zigmini-android-gradle`는 비었고 `/tmp/zigmini-android-gradle.lock`도 없었습니다.
-  6. `bun run test:all`: tsc 통과, 단위 786개, 계약 79개, 실패 0(`test-all.log`).
-  - 남은 한계(추정): bash만 SIGKILL로 끝나고 docker 클라이언트는 살아 있는 상태에서, 클라이언트가 컨테이너를 만들기 전 약 1초 안에 다음 빌드가 `docker ps`를 부르면 두 컨테이너가 겹칠 수 있습니다.
-- **담당:** 작업 d3f5d165. **예정 버전:** 다음 beta(개발 도구만 바뀜, 운영 배포 불필요). **상태:** 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/ref-swipe-only-97fd18a5/baseline-app-test.log`, `after-app-test.log`(끝에 결과 없이 멈춤), 같은 시각의 `docker ps`·`docker inspect` 마운트 경로, `/tmp/zigmini-android-gradle.lock/pid` 값. `android/build.sh:29-60`(`acquire_lock`, `run`). 작업 7c82b02c 관찰(2026-10-13 10:30 KST): 그 작업의 `./android/build.sh app-test`가 `오래된 Android 빌드 잠금을 지웠습니다(주인 PID 88433 없음)`를 출력했습니다. 그 뒤 Gradle 시작 단계에서 `Timeout waiting to lock journal cache (/gradle-home/caches/journal-1)`로 실패했습니다. 같은 시각 컨테이너 `53e23a509788`(작업 97fd18a5의 worktree `ref-swipe-only-97fd18a5`, `--tests dev.zigmini.app.*Reference*`, 시작 01:31:02Z)이 잠금 없이 실행 중이었습니다. 맥에는 그 `build.sh`와 `docker run` 클라이언트가 없었습니다. 그 컨테이너가 01:34:16Z에 끝난 뒤 다시 실행한 빌드는 통과했습니다.
-
-### 68. dev 머지 전 Android 검사 `./android/build.sh test`가 CI android job의 앱 테스트를 실행하지 않음
-
-- **증상(확인됨):** `AGENTS.md`와 `README.md`는 Android를 바꾼 단위 브랜치를 dev에 머지하기 전에 `./android/build.sh test`를 요구합니다. 작업 97fd18a5(개선 33)는 이 명령을 통과한 뒤 dev `9d9754b`를 머지했습니다. 그 SHA의 dev CI(실행 38333085890, 2026-10-13T01:38Z)에서 `android` job이 실패했습니다. 실패한 테스트는 `ScreensTest > onlyTheNewestUserMessageShowsReadAndAPrecommentShowsAsANotice`입니다(192건 중 1건 실패).
-- **원인(확인됨, 코드):** `./android/build.sh test`는 `gradle :core:test`만 실행했습니다. CI `android` job(`.github/workflows/ci.yml`)은 `gradle :core:test :app:testDebugUnitTest :app:assembleDebug`를 실행합니다. 그래서 앱 Robolectric 테스트(`ScreensTest` 등)와 디버그 APK 빌드는 로컬 필수 검사에 들어있지 않았습니다.
-- **영향:** Android 앱 코드를 바꾼 변경이 로컬 필수 검사를 통과하고도 dev CI의 `android` job에서 실패할 수 있습니다. 제품 동작에는 영향이 없습니다.
-- **수정(작업 d3f5d165):**
-  1. `./android/build.sh test`는 CI `android` job과 같은 Gradle 작업 `:core:test :app:testDebugUnitTest :app:assembleDebug`를 같은 순서로 실행합니다. APK는 `android/app/build/`에만 만들고 `android/dist/`에 복사하지 않습니다(복사는 `apk` 명령입니다).
-  2. 새 단위 테스트 `test/unit/android-ci-parity.test.ts`는 `ci.yml` android job의 `gradle` 작업 목록과 `build.sh test`의 작업 목록이 같은지 확인합니다. 한쪽만 바뀜면 `bun run test:all`과 CI `unit` job이 실패합니다.
-  3. `AGENTS.md`, `README.md`("main 반영 규칙", CI 표), `android/README.md`의 명령 설명을 고쳤습니다. 필수 명령 이름은 그대로 `./android/build.sh test`입니다.
-  4. 호환성: `test`가 느려집니다(앱 테스트와 APK 빌드를 더함). core 단위 테스트만 따로 돌리는 명령은 더는 없습니다.
-- **검증(작업 d3f5d165, 2026-10-13, 기준 dev `794113d`):**
-  1. CI와 로컬의 작업 목록:
-
-     | Gradle 작업 | CI `android` job | 수정 전 `build.sh test` | 수정 뒤 `build.sh test` |
-     | --- | --- | --- | --- |
-     | `:core:test` | 실행 | 실행 | 실행 |
-     | `:app:testDebugUnitTest` | 실행 | 안 함 | 실행 |
-     | `:app:assembleDebug` | 실행 | 안 함 | 실행 |
-
-  2. `test/unit/android-ci-parity.test.ts`는 수정 전 build.sh에서 실패하고(빠진 작업 2개, `bug68-parity-red-old-build-sh.log`), 수정 뒤에 통과했습니다.
-  3. 수정한 `./android/build.sh test`를 실제 툴체인 컨테이너로 실행했습니다(버그 67 검증 3의 빌드 Y, `e2e-Y.log`). 세 작업이 모두 실행되었고 `BUILD SUCCESSFUL in 4m 29s`입니다. core 테스트는 83개(건너뜀 1개), 앱 테스트는 194개이고 실패는 0입니다.
-  4. Android 코드와 Android 테스트 코드는 바꾸지 않았으므로 `./android/build.sh mutation`은 돌리지 않았습니다.
-- **담당:** 작업 d3f5d165. **예정 버전:** 다음 beta(개발 도구만 바뀜, 운영 배포 불필요). **상태:** 수정 완료·배포 대기.
-- **근거:** GitHub Actions 실행 38333085890(head `9d9754b`, `android` 실패 로그 "192 tests completed, 1 failed"), `.github/workflows/ci.yml`의 android job 마지막 단계, 수정 전 `android/build.sh`의 `test)` 경우(`run gradle --console=plain :core:test`).
-
-### 69. OMO가 정상 종료(SIGTERM)로 재시작되면 대기 중인 필수 질문이 첫 재시작에서 사라짐
-
-- **증상(확인됨, 작업 250f8b1a 계약 테스트):** 브리지가 OMO를 멈추는 방식으로 재시작하면, 대기 중인 필수 질문(`waitForAnswer=true`)이 첫 재시작에서 바로 사라집니다. 이 방식은 SIGTERM입니다. `host/omo-bridge/restart.sh`의 브리지 종료(`omo.kill()`)와 브리지 maintenance 재시작이 이 방식입니다. 버그 32(비정상 종료)와 달리 한 번도 다시 만들지 않습니다.
-- **원인(확인됨, 세션 기록과 일회성 디버그 출력):** SIGTERM을 받은 RPC 호스트는 `router.dispose()`로 모든 세션을 닫습니다. `finalizeClose`가 먼저 세션 바인딩을 정리하면서 UI 질문 요청을 취소하고, 이어서 세션을 abort합니다. 도구 호출에는 `toolResult` "Tool execution aborted"(isError)가 남습니다. `resume.js:68`은 결과가 있는 필수 질문을 재개하지 않습니다. 사용자·에이전트의 `abort`와 명시적 `close_session`도 같은 결과를 남기므로, 기존 기록만으로는 구분할 수 없습니다.
-- **수정(OMO 패치, 버그 32와 같은 파일 `omo-5.1.30-required-question-resume.patch`):**
-  1. `multi-session-host.js`의 SIGTERM/SIGHUP 처리기가 호스트 종료 중 표시를 켭니다.
-  2. 그 뒤 `session-command-router.js`의 `finalizeClose`는 바인딩을 정리하기 전에, 살아 있는 필수 질문마다 `ask-user:interrupted` 기록을 남기고 질문을 분리(detach)합니다. 그래서 종료 abort가 질문을 정산하지 않습니다.
-  3. `resume.js`는 `ask-user:interrupted` 기록이 있는 호출을 결과가 있어도 다시 묻습니다. 답·취소·기한 만료 기록이 있으면 다시 묻지 않습니다.
-- **구분 근거:** `ask-user:interrupted`는 호스트가 종료 신호를 받은 뒤에만 남습니다. 사용자·에이전트 abort와 명시적 `close_session`은 이 기록을 남기지 않고 지금처럼 질문을 끝냅니다. 계약 테스트에서 사용자가 abort한 필수 질문은 재시작 뒤 다시 나오지 않습니다.
-- **영향 범위:** 필수 질문 대기 중 브리지 재시작·OMO 교체·maintenance 재시작을 거친 main과 작업. 선택 질문(`waitForAnswer=false`)은 바꾸지 않았습니다. 이 질문은 정상 종료 때 지금처럼 취소로 정산됩니다.
-- **검증(작업 250f8b1a, 후보는 버그 32와 같음):**
-  1. red: 버그 32 패치만 적용한 후보와 운영 OMO에서 SIGTERM 1회 뒤 `pendingQuestions=[]`.
-  2. green: `required-question-restart.contract.test.ts` 둘째 테스트. SIGTERM 재시작 1회·2회 모두 `[call_q]`, 재시작마다 질문 1개. 답한 질문과 사용자가 abort한 질문은 다음 SIGTERM 재시작 뒤 다시 나오지 않습니다.
-  3. 감시 테스트: 중단 기록이 결과를 이기는 경우, 종료 중단이 정산을 남기지 않는 경우, 재개 기록은 중단 기록으로 세지 않는 경우(뮤테이션 결과는 버그 32 항목).
-- **한계:** 세션 워커 실행(`--session-runtime worker`)의 종료 경로는 패치하지 않았습니다. 브리지가 띄우는 소켓 호스트는 기본값인 in-process 세션을 씁니다. 호스트·RPC 경로(`multi-session-host.js`, `session-command-router.js`)는 뮤테이션 대상이 아니고, SIGTERM 계약 테스트가 확인합니다.
-- **배포에 필요한 일:** 버그 32와 같습니다(`5.1.30-zgw` 재빌드·교체, `host/omo-bridge/restart.sh`).
-- **근거:** `.omo/evidence/bug32-250f8b1a/`(`red-bug69-candidate-bug32-only.log`, `green-candidate-5.1.30-zgw.log`), OMO `dist/modes/rpc/multi-session-host.js`(`registerShutdownSignals`), `session-command-router.js`(`dispose`, `finalizeClose`), `session-teardown.js`(abort 순서).
-- **담당:** 작업 250f8b1a. **예정:** 다음 운영 배포(번호 미정). **상태:** 수정 완료·배포 대기.
 
 ### 72. main 세션이 10-01 뒤로 교체되지 않음: 끝나지 않은 작업이 교체를 막고 상태 화면은 그 작업을 보이지 않음
 
@@ -424,15 +190,15 @@
 
   6. 현재 파일의 날짜별 증가량(확인됨, 항목 시각 기준 바이트 합). 단위는 MB이고 괄호는 누적입니다. 10-01 22.6(22.6), 10-02 7.1(29.6), 10-03 23.6(53.2), 10-04 10.6(63.8), 10-05 4.6(68.5), 10-06 4.1(72.6), 10-07 2.9(75.5), 10-08 4.4(79.9), 10-09 3.9(83.8), 10-10 2.2(86.0), 10-11 0.8(86.7), 10-12 2.5(89.2), 10-13 4.6(93.8). 하루 평균은 약 7.2MB이고, 10-05 뒤로는 약 3MB입니다.
   7. 재시작 때 다시 열기(확인됨, 10-13 07:20 브리지 재시작, 약 89MB 파일): 브리지 종료 07:20:45.25 → OMO `ready` 07:20:51.40 → 첫 `open_session` 요청 07:20:54.36, 응답 07:20:55.52(1.16초) → main 기록 읽기. 첫 `open_session`이 main 세션인지는 경로가 해시라 확인하지 못했습니다(추정). 같은 시작에서 RPC 호스트가 "event loop blocked 591ms (heap=+219MB)"를 남겼습니다(`logs/bridge.log`). 이 멈춤과 파일 크기의 관계는 미확인입니다.
-- **수정 제안(2와 5는 수정 완료·배포 대기, 나머지는 결정하지 않음):**
+- **수정 제안(2와 5는 0.7.0-beta.13 출하, 나머지는 결정하지 않음):**
   1. 끝나지 않은 작업의 차단 범위: 살아 있는 작업 세션 없이 N시간 넘게 `unknown`인 작업은 교체 판단에서 빼거나, [개선 66](#66-게이트웨이-리소스-정리gc) GC가 닫거나 표시합니다.
   2. 판정 하나로 통일: 감시자가 `cancel_stopped`로 판정한 작업은 저장 상태도 `cancelled`로 바꾸거나, 교체 판단이 감시자 판정을 씁니다. 그러면 상태 화면의 유휴와 교체 판단이 같아집니다. `broken` 카드 지우기도 같은 규칙을 따릅니다.
-     - **수정 완료(커밋 `28dfe37`, 작업 b7aaf91d, 배포 대기):** 감시자가 `cancel_stopped`로 판정하면 게이트웨이가 저장 상태를 `cancelled`(`status_reason` `cancel_stopped`)로 바꿉니다(`src/work-watch.ts` `evaluate`, `src/store.ts` `closeStoppedCancel`). 조건은 세 가지입니다. 작업이 끝나지 않았습니다. 최신 명령이 받아들여진 취소입니다. 감시자가 실행 멈춤을 직접 봤습니다. 바꿀 때 관찰 기록 하나를 남깁니다. 이 기록은 main을 깨우지 않습니다. 작업이 뒤에 취소 명령 번호로 보고하면 그 보고가 최종 상태를 정합니다. 그래서 `workSummary`, `zgw_work_list`, 교체 판단, 상태 화면이 같은 상태를 봅니다. 이미 `unknown`으로 남은 예전 작업은 감시자가 다음 판정에서 `cancel_stopped`에 닿을 때만 바뀝니다. 운영 DB의 작업 기록은 이 수정이 직접 고치거나 지우지 않습니다.
+     - **수정 완료(커밋 `28dfe37`, 작업 b7aaf91d, 0.7.0-beta.13 출하):** 감시자가 `cancel_stopped`로 판정하면 게이트웨이가 저장 상태를 `cancelled`(`status_reason` `cancel_stopped`)로 바꿉니다(`src/work-watch.ts` `evaluate`, `src/store.ts` `closeStoppedCancel`). 조건은 세 가지입니다. 작업이 끝나지 않았습니다. 최신 명령이 받아들여진 취소입니다. 감시자가 실행 멈춤을 직접 봤습니다. 바꿀 때 관찰 기록 하나를 남깁니다. 이 기록은 main을 깨우지 않습니다. 작업이 뒤에 취소 명령 번호로 보고하면 그 보고가 최종 상태를 정합니다. 그래서 `workSummary`, `zgw_work_list`, 교체 판단, 상태 화면이 같은 상태를 봅니다. 이미 `unknown`으로 남은 예전 작업은 감시자가 다음 판정에서 `cancel_stopped`에 닿을 때만 바뀝니다. 운영 DB의 작업 기록은 이 수정이 직접 고치거나 지우지 않습니다.
      - **`broken` 카드 지우기는 바꾸지 않음:** `broken`은 실행이 아직 살아 있을 수 있는 판정입니다(예: `isStreaming=true`인 채 활동 없음, 모델 오류 뒤 세션 유지). 그래서 지우기로 작업을 끝내면 살아 있는 작업을 닫을 수 있습니다. 지우기는 지금처럼 슬롯만 비웁니다. 이 작업은 제안 1([개선 66](#66-게이트웨이-리소스-정리gc) GC 정책)과 함께 정합니다.
   3. 결정: 결정의 주인은 세션이 아니라 conv `main`입니다. 인계가 열린 결정을 넘기면 결정이 교체를 막을 필요가 없을 수 있습니다. 최소한 바인딩이 `expired`인 `pending` 결정은 오래 막지 않게 합니다.
   4. 크기 기준 강제 교체(위 요구 사항). 기준값은 사용자가 확정했습니다(위 "요구 사항" 4번). 압축 시작 400k 설정도 같이 바꿉니다.
   5. 차단 이유 표시: 교체를 막는 조건(끝나지 않은 작업, 미보고 업데이트, 열린 결정, 끝나지 않은 턴)을 `./doctor.sh`·`/api/health`·상태 화면 중 한 곳에 보입니다. 차단이 N시간 이어지면 로그를 한 줄 남깁니다. [개선 66](#66-게이트웨이-리소스-정리gc) 2번, [개선 14](#14-작업-감시자-개선-대기-원인하위-작업-수-복구상태-표시-보강-herdrdag-조사-반영)(작업 감시자)과 이어집니다.
-     - **수정 완료(커밋 `28dfe37`, 작업 b7aaf91d, 배포 대기):** `/api/health`에 `rotation` 필드를 더했습니다(`src/main.ts`, `src/hub.ts` `rotationStatus`). 교체할 수 있는 대화(세션 파일 경로가 있는 대화)마다 `blocked`, `blockedSince`, `blockers`를 보입니다. `blockers` 항목의 `kind`는 `session_close_unknown`, `main_turn`(`running`·`opening`·`admitting`·`waking`·`unfinished_turn`), `work`(작업 ID·상태·이유), `work_update`(업데이트 ID·작업 ID·종류), `dialog`, `question`, `decision`(결정 ID·상태)입니다. 교체 판단(`rotationBlocked`)도 같은 목록을 씁니다. 예: `"rotation":{"main":{"blocked":true,"blockedSince":"2026-10-13T05:08:00.000Z","blockers":[{"kind":"work","id":"8caf68c4-…","state":"unknown","reason":"interrupt_unconfirmed"}]}}`. 5분 교체 검사가 같은 대화의 차단을 6시간(`ROTATION_HELD_LOG_MS`) 동안 계속 보면, 게이트웨이 로그에 한 줄을 남깁니다. 예: `session rotation held 6h (main): work:8caf68c4-…:unknown:interrupt_unconfirmed`. 차단이 풀리면 기록을 지웁니다. 다음 차단은 다시 6시간을 셉니다. `blockedSince`는 이 게이트웨이 실행에서 처음 본 시각입니다. 게이트웨이를 다시 시작하면 다시 셉니다. `./doctor.sh`는 바꾸지 않았습니다.
+     - **수정 완료(커밋 `28dfe37`, 작업 b7aaf91d, 0.7.0-beta.13 출하):** `/api/health`에 `rotation` 필드를 더했습니다(`src/main.ts`, `src/hub.ts` `rotationStatus`). 교체할 수 있는 대화(세션 파일 경로가 있는 대화)마다 `blocked`, `blockedSince`, `blockers`를 보입니다. `blockers` 항목의 `kind`는 `session_close_unknown`, `main_turn`(`running`·`opening`·`admitting`·`waking`·`unfinished_turn`), `work`(작업 ID·상태·이유), `work_update`(업데이트 ID·작업 ID·종류), `dialog`, `question`, `decision`(결정 ID·상태)입니다. 교체 판단(`rotationBlocked`)도 같은 목록을 씁니다. 예: `"rotation":{"main":{"blocked":true,"blockedSince":"2026-10-13T05:08:00.000Z","blockers":[{"kind":"work","id":"8caf68c4-…","state":"unknown","reason":"interrupt_unconfirmed"}]}}`. 5분 교체 검사가 같은 대화의 차단을 6시간(`ROTATION_HELD_LOG_MS`) 동안 계속 보면, 게이트웨이 로그에 한 줄을 남깁니다. 예: `session rotation held 6h (main): work:8caf68c4-…:unknown:interrupt_unconfirmed`. 차단이 풀리면 기록을 지웁니다. 다음 차단은 다시 6시간을 셉니다. `blockedSince`는 이 게이트웨이 실행에서 처음 본 시각입니다. 게이트웨이를 다시 시작하면 다시 셉니다. `./doctor.sh`는 바꾸지 않았습니다.
 - **설계 메모(제안):** 강제 교체도 작업 자체를 멈출 필요는 없습니다.
   1. 작업은 자기 세션에서 돕니다. 작업·결정·업데이트의 주인은 conv `main`이고, 교체는 conv가 아니라 세션 파일만 바꿉니다. 그래서 답과 보고는 교체 뒤에도 conv `main`으로 갑니다.
   2. 새 main 세션은 인계로 살아 있는 작업 목록, 열린 결정, 미보고 업데이트를 받습니다. 작업 목록은 이미 인계에 들어갑니다(`src/hub.ts` `ZGW_WORK_STATE`). 열린 결정과 미보고 업데이트는 더해야 합니다.
@@ -441,7 +207,7 @@
      - 열린 승인·질문이 세션을 닫을 때 취소됩니다. 인계는 열린 결정을 SQLite 결정으로 남기고, 새 세션에서 다시 묻거나 답을 후속 명령(`follow_up_command`)으로 전달해야 합니다. 네이티브 필수 질문은 버그 32·69의 재개 방식과 같이 중단 기록을 남겨야 합니다.
      - 닫는 중에 들어온 입력이 엇갈립니다. 교체 중에는 입력을 받지 않고(지금도 `rt.rotating`이면 입력 수신은 `session_rotating`으로 거절됨), 대기한 사용자 입력은 새 세션에 한 번만 전달해야 합니다. 닫기 결과가 불확실하면 지금처럼 `session.close.unknown`으로 멈춥니다.
 - **관련 항목:** [개선 66](#66-게이트웨이-리소스-정리gc)(GC, 끝나지 않은 작업 정리와 바쁨 판정 표시), [개선 14](#14-작업-감시자-개선-대기-원인하위-작업-수-복구상태-표시-보강-herdrdag-조사-반영)(작업 감시자), [10번](#10-openai-원격-압축-뒤-claude로-바꾸면-맥락을-잃음)·[11번](#11-opus-main-압축-대책의-운영-검증-미완)(압축), [버그 32](#32-필수-질문-대기-중-omo가-두-번-재시작되면-질문을-다시-만들지-않음)·[69](#69-omo가-정상-종료sigterm로-재시작되면-대기-중인-필수-질문이-첫-재시작에서-사라짐)(질문 재개).
-- **담당:** 제안 2·5는 작업 b7aaf91d, 나머지는 미배정. **예정 버전:** 미정. **상태:** 제안 2·5 수정 완료·배포 대기(커밋 `28dfe37`). 제안 1·3·4는 미착수(사용자 결정 대기). 원인 조사는 작업 6931d082가 완료했습니다.
+- **담당:** 제안 2·5는 작업 b7aaf91d, 나머지는 미배정. **예정 버전:** 미정. **상태:** 제안 2·5는 0.7.0-beta.13에 출하했습니다(커밋 `28dfe37`). 제안 1·3·4는 미착수(사용자 결정 대기). 원인 조사는 작업 6931d082가 완료했습니다.
 - **근거:** `src/hub.ts:55,702-709,1096-1135`, `src/store.ts:367`, `src/work.ts:404`, `src/work-watch.ts:191-193`, `src/work-status.ts:66,68,238`(모두 `origin/main` 214e50c). 커밋 `54214ac`, `33b5da8`. main 세션 파일의 `zgw.work_update` 1,451건(읽기 전용). 백업 사본 `predeploy-20261013-010105.sqlite`를 임시 폴더에 복사해 조회(`conversations`, `events`, `work_items`, `decisions`, `work_updates`). 컨테이너 로그(10-13 01:01 이후), `logs/bridge.log`, `logs/bridge-restart.log`. 16:18 `GET /api/work-status`·`GET /api/decisions`.
 
 ### 73. 운영 OMO보다 새 OMO가 공유 thread gateway 스키마를 올리면 운영 OMO가 세션을 등록하지 못함
@@ -468,7 +234,7 @@
   4. 재현: 10-13 07:20 재시작 전의 `bridge.log` 사본(1~3593행)에서 경고 404줄을 셉니다. 운영을 `5.1.19-zgw`로 두면 `[경고] ... 저장소 스키마 7 > 운영 OMO 5.1.19-zgw 지원 6`입니다.
   5. 배포: 호스트 스크립트만 바뀝니다. dev→main 머지 뒤 main 체크아웃 `git pull --ff-only`로 적용됩니다. `./deploy.sh`와 브리지 재시작은 필요하지 않습니다.
 - **남은 제안(미착수, 결정하지 않음):** (1) 운영 OMO 전용 에이전트 폴더(브리지 `ZGW_OMO_AGENT_DIR`; 인증·세션·메모리 이전 방법이 필요). (2) 스키마 내리기(다운그레이드) 도구. (3) 전역 OMO를 운영과 같은 버전으로 맞추기. 감지는 재발을 막지 못하고 알리기만 합니다.
-- **담당:** 작업 272e885b(감지). 남은 제안은 미배정. **예정 버전:** 다음 운영 배포(미배정). **상태:** 감지 수정 완료·배포 대기, 남은 제안 미착수.
+- **담당:** 작업 272e885b(감지). 남은 제안은 미배정. **예정 버전:** 다음 운영 배포(미배정). **상태:** 감지는 0.7.0-beta.13에 출하했습니다. 남은 제안은 미착수입니다.
 - **근거:** `~/.zigmini-gateway/omo/5.1.30-zgw/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs:2`(`je`, `Ne`, 마이그레이션 배열 `Le`), 같은 파일 5.1.19-zgw판(`ke`), `host/omo-bridge/bridge.ts:9,51`, `.omo/evidence/bug73-272e885b/`(doctor 출력, 격리 check-omo 5.1.30, 후보 OMO `test:all` unit 898·contract 97 통과, `test:mutation` 버그 73 시드 1739212156 12/12). `~/.zigmini-gateway/logs/bridge.log` 3170~3600행(경고 404줄), `logs/bridge-restart.log`(10-13 07:20 재시작), `~/.zigmini-gateway/omo/current -> 5.1.30-zgw`(10-13 07:20), `logs/omo-check.log`(10-13 01:03 이전 운영 `5.1.19-zgw`), `~/.bun/install/global/node_modules/omo-ai/package.json` `5.1.32`.
 
 ### 74. 같은 압축 기록이 100ms 안에 세션 파일에 2~3번 쓰임
@@ -482,46 +248,6 @@
 - **영향:** 중복 한 건마다 파일이 약 3만 자 늘어납니다(확인됨). 압축 횟수 집계와 세션 트리 읽기가 틀릴 수 있습니다(추정). 버그 72의 압축 항목 23개에도 중복이 들어 있습니다. 모델 비용 영향은 보이지 않았습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 위 두 세션 파일의 해당 시각 항목, `.omo/evidence/session-token-efficiency-20261013/compactions_dedup.csv`.
-
-### 75. 작업이 이전 명령 번호로 보낸 취소·완료 보고는 작업을 끝내지 않는데, 게이트웨이는 이를 알리지 않음
-
-- **발견:** 2026-10-13 main 관찰(명령 48 뒤 8caf68c4가 계속 `unknown`). 원인 확인과 기록은 작업 6931d082.
-- **버그 72와의 관계:** 다른 결함입니다. 버그 72는 끝나지 않은 작업이 교체를 막는 것이고, 이 버그는 작업을 끝내려는 보고가 조용히 무시되는 것입니다. 이 버그 때문에 버그 72의 차단이 더 오래 남습니다.
-- **증상(확인됨, 작업 8caf68c4 세션 파일과 main 관찰):**
-  1. 16:38:43 main이 협조 취소(명령 48)를 보냈습니다. 작업 세션은 16:38:44에 한 사용자 입력에서 명령 봉투 4개를 차례로 받았습니다. 순서는 48, 44, 45, 46입니다. 44·45·46은 이전에 보냈던 명령입니다(46은 12:02의 중단 취소).
-  2. 작업은 16:38:57에 `zgw_work_report`를 `command_seq: 46`, `kind: "cancelled"`로 보냈습니다. 정리 증거(프로세스 0개, 임시 root 0개)도 넣었습니다.
-  3. 게이트웨이는 오류 없이 보고를 저장하고 `{update, decisions}`를 돌려줬습니다. 결과에는 "이 보고는 작업을 끝내지 않음"이라는 표시가 없습니다.
-  4. 16:39:13.515에 작업은 `unknown`/`runtime_not_running`이 됐습니다. 16:39:28 main의 `zgw_work_list`에도 그렇게 보입니다. 그래서 main 세션 교체는 계속 막힙니다.
-- **원인(확인됨, 코드 `origin/main` 214e50c):**
-  1. `recordWorkUpdate`는 보고의 명령이 최신일 때만(`current`) 상태를 바꿉니다(`src/store.ts:1235`, `:1258`). 최신 명령은 48이고 보고는 46이라서 `current`가 거짓입니다. 보고는 저장되지만 상태는 그대로입니다. 이 경우 오류나 표시를 돌려주지 않습니다.
-  2. 보고 전 16:38:44의 `agent_start`가 상태를 `running`으로 바꿨습니다(`src/work.ts:644`). 턴이 끝난 뒤 점검(`reconcile`)이 실행이 멈춘 것을 보고 `unknown`/`runtime_not_running`으로 기록했습니다(`src/work.ts:602`). 관찰은 끝난 작업만 바꾸지 않습니다(`src/store.ts:1054`). 상태가 끝나지 않았으므로 이 관찰이 적용됐습니다.
-  3. 명령 봉투의 보고 규칙은 "the command_seq of the most recent ZGW_WORK_COMMAND you received"입니다(`src/work.ts:66`). 봉투가 번호 순서와 다르게 도착하면 "가장 최근에 받은 것"(46)과 "번호가 가장 큰 것"(48)이 다릅니다. 작업은 46을 골랐습니다.
-- **원인(추정):** 44·45·46은 이전 턴에 steer로 보낸 봉투입니다. 세션을 다시 열 때(`pi-rules.scan reason: resume`, 16:38:43) 새 명령 뒤에 다시 들어왔을 것으로 봅니다. 재전달 경로는 확인하지 않았습니다.
-- **영향:** 작업은 취소·완료를 보고했다고 믿고 멈춥니다. 게이트웨이에서는 작업이 끝나지 않은 채 남고, main 세션 교체를 막습니다(버그 72). main은 다시 닫기를 시도해야 합니다. 같은 일은 완료 보고에도 생길 수 있습니다(추정, 같은 `current` 조건).
-- **제안(결정하지 않음):**
-  1. 이전 명령 번호의 종료 보고는 결과에 "작업을 끝내지 않음, 최신 명령은 N"을 돌려줍니다. 또는 오류로 거절해서 작업이 최신 번호로 다시 보고하게 합니다.
-  2. 보고 규칙을 "받은 명령 중 번호가 가장 큰 것"으로 바꿉니다.
-  3. 취소 명령에 대한 `cancelled` 보고는 그 뒤에 새 지시가 없으면 최신으로 봅니다(예: 더 새 명령도 취소일 때).
-- **수정(main 선택: 제안 1과 2, 작업 af418082, 커밋 `8923d97`, dev 머지 `c353989`):**
-  1. 제안 1: 이전 명령 번호의 종료 보고(`completed`·`failed`·`cancelled`)는 지금처럼 저장만 되고 작업을 끝내지 않습니다. 이제 `zgw_work_report` 결과에 `work_not_closed: { reason: "stale_command_seq", report_command_seq, latest_command_seq }`와 짧은 영어 안내 `notice`("... the work was NOT closed. Report again with command_seq N ...")가 붙습니다. `latest_command_seq`는 그 작업 명령 중 가장 큰 번호입니다. 판정은 저장소의 `current` 규칙(`src/store.ts:1260`, dev 머지 트리 기준)과 같습니다. 더 새 명령이 감시자 상태 요청뿐이면 이전 번호도 최신으로 봅니다. 함수는 `src/work.ts:70-79` `staleTerminalReport`, 결과 연결은 `src/work.ts:245-246`입니다. 어떤 보고가 작업을 끝내는지는 바꾸지 않았습니다. 최신 번호 보고에는 두 필드가 없습니다.
-  2. 제안 2: 명령 봉투의 보고 규칙을 "Report completed or failed with the highest command_seq of the ZGW_WORK_COMMAND envelopes you received."로 바꿨습니다(`src/work.ts:80`).
-  3. 제안 3(취소 명령 뒤 `cancelled` 보고를 최신으로 보기)은 구현하지 않았습니다. 작업을 끝내는 규칙을 바꾸는 일이라 이번 범위(알림)에서 자연스럽게 나오지 않습니다.
-  4. 브리지는 게이트웨이 응답을 그대로 도구 결과로 돌려줍니다(`host/omo-bridge/task-control.ts:230`). 그래서 배포는 `./deploy.sh`만 필요하고 브리지 재시작은 필요 없습니다. 이미 실행 중인 작업 세션은 다음 명령 봉투부터 새 규칙 문장을 받습니다.
-  5. 테스트: `test/unit/stale-report.test.ts`(감시 테스트 5개, `test/unit/stale-report.guards.ts`), `test/unit/work.test.ts:717`(HTTP 보고: 이전 번호는 안내와 함께 열린 상태, 최신 번호는 안내 없이 닫힘), `:742`(봉투 규칙 문장). 뮤테이션: `test/mutation/stale-report.test.ts`.
-- **담당:** 작업 af418082. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
-- **근거:** 작업 8caf68c4 세션 파일 `zgw-work-33aea238...jsonl`(2026-10-13T07:38:43~07:39:13Z 항목, 보고 호출 `toolu_01JVUCAPVzotM5arCBeu5o6K`), main의 07:39:28Z `zgw_work_list` 결과(main 전달), `src/store.ts:1054,1235,1258`, `src/work.ts:66,602,644`.
-
-### 78. 음성 호스트 뮤테이션 감시 테스트가 임시 파일 정리 변이를 잡지 못함
-
-- **발견:** 2026-10-13 작업 af418082(버그 75)의 dev 머지 전 `bun run test:mutation` 실행. 버그 75 변경과는 관계없습니다. 버그 75는 `host/voice/`를 바꾸지 않았습니다.
-- **증상(확인됨):** 시드 1234579131로 `test/mutation/voice-host.test.ts`(개선 71)를 돌리면 변이 12개 중 1개가 살아남고 테스트가 실패합니다. 같은 시드로 다시 돌려도 같은 결과(11/12)입니다. 살아남은 변이: `host/voice/lib.sh:47` `[ -n "$tmp" ] && rm -f "$tmp"` → `[ -z "$tmp" ] && rm -f "$tmp"`(`voice_atomic_write`의 실패 경로 정리). 다른 시드는 이 변이를 뽑지 않으면 통과합니다.
-- **원인(추정):** 감시 테스트(`test/unit/voice-host.guards.ts`)에 임시 파일을 만든 뒤 쓰기나 `mv`가 실패하는 경우가 없습니다. 그래서 실패 뒤 임시 파일을 지우지 않는 변이가 살아남습니다. 동등 변이가 아닙니다. 변이된 코드는 실패 때 `.voice-setting.XXXXXX` 임시 파일을 남깁니다.
-- **영향:** 운영 동작에는 영향이 없습니다(현재 코드는 올바름). 이 시드가 나오면 dev 머지 전 `bun run test:mutation`이 실패합니다. 후보 35개 중 12개를 뽑으므로 대략 3번 중 1번 정도입니다(추정).
-- **제안(결정하지 않음):** 감시 테스트에 쓰기 실패 경우를 더합니다(예: 대상 경로가 폴더라서 `mv`가 실패하면 함수가 1을 돌려주고 임시 파일이 남지 않음을 확인).
-- **수정(작업 2ad441d9):** 감시 테스트 `only-off-reads-as-off-and-writes-are-atomic`에 경우를 더했습니다(`test/unit/voice-host.guards.ts:208-219`). 대상 경로를 쓰기 금지(555) 폴더로 만들면 `mktemp`는 성공하고 `mv`는 실패합니다. 이때 `voice_write_setting`이 0이 아닌 값을 돌려주고 `.voice-setting.XXXXXX` 임시 파일이 남지 않는지 확인합니다. 테스트만 바뀌었습니다. `host/voice/lib.sh`는 바꾸지 않았고 운영 배포가 필요하지 않습니다. 커밋 `9a50e4b`.
-- **확인:** 시드 1234579131 변이 12/12 잡힘(47행 변이는 새 검사가 잡음). 후보 35개 전체(시드 78035) 35/35 잡힘, 동등 변이 5개는 기존 제외 목록 그대로. 버그 32/69 수정 OMO 후보로 `bun run test:all` 통과(unit 868, contract 97).
-- **담당:** 작업 2ad441d9. **예정 버전:** 다음 beta(운영 배포 불필요). **상태:** 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/bug78-2ad441d9/`(시드별 로그와 JSON, `test-all.log`), `.omo/evidence/bug75-af418082/test-mutation.log`(첫 실행), `voice-host-replay-seed1234579131.log`(재현), `.omo/evidence/mutation/2026-10-13T132036.115Z-voice-host-seed1234579131.json`, `host/voice/lib.sh:43-49`.
 
 ### 79. main이 바로 답하지 못하는 턴에서 프리코멘트를 보내지 않음: 규칙이 모델 판단에만 맡겨져 있음
 
@@ -618,42 +344,6 @@
 - **담당:** 작업 b400e657(조사). **예정 버전:** 없음(코드 변경 없음). **상태:** 운영 0건 확인·관찰 유지. 배포·브리지 재시작·OMO 교체 불필요.
 - **근거:** 5.1.30 `agent-session.js:3155-3204`, `:6290-6310`, `:6358-6418`, senpi `docs/rpc.md:1130`(바인딩 중 도구 변경만 예외), `omo-ai/plugin/extensions/omo.js`(`builtin-mcps`), `.omo/evidence/bug63-b2e2fd57/summary.md`(작업 b2e2fd57), `.omo/evidence/bug81-b400e657/summary.md`(작업 b400e657, 로컬 증거).
 
-### 82. 재연결 직후 채팅에서 답변이 사용자 질문보다 위에 보임
-
-- **증상(사용자 보고):** 2026-10-14 17:14 KST. 원문: "메시지 답변 순서가 왜 이러냐? 내 질문 보다 위에 어떻게 답변이 있음?" 사용자 답(작업 ceeb2ac0의 질문): 화면은 **Android 앱**, 대화는 **15:06 메모리 질문**(1만 4,808자 붙여넣기 질문)입니다. 사용자는 밖에 있어 웹은 확인하지 못했습니다.
-- **게이트웨이 기록 순서(확인됨):** 운영 DB를 열지 않고 게이트웨이 WebSocket `history.get`(127.0.0.1:8700)으로 읽었습니다. 순서 번호(seq)와 저장 시각이 모두 맞는 순서입니다.
-  - 15:06 턴: `message.user` 47629(06:06:59.483Z) → `turn.started` 47635(06:07:00.164Z) → `message.precomment` 47639(06:07:11.289Z) → `message.final` 47643(06:07:37.075Z, itemId `mmv7pjprw10a1`) → `turn.completed` 47645.
-  - 14:51 턴: `message.user` 47612(05:51:01.596Z) → `action.request` 47621 → `message.final` 47623(05:51:11.412Z).
-  - 14:35 턴: `turn.started` 47601 → `message.precomment` 47605 → `message.final` 47609.
-  - main OMO 세션 파일의 순서도 맞습니다(main 전달). 그러므로 게이트웨이의 seq 할당과 저장은 원인이 아닙니다. seq는 `events` 테이블의 자동 증가 값이고(`src/store.ts:915-918`), 사용자 메시지는 OMO에 보내기 전에 저장됩니다(`src/store.ts:922-927`, `src/hub.ts:694-698`). 프리코멘트(`src/work.ts:263`)와 답(`src/store.ts:915-918` 경유)도 같은 자동 증가 값을 받습니다.
-- **웹을 새로 연 화면(확인됨):** Aside 백그라운드 탭에서 `http://127.0.0.1:8700/`을 새로 열어 행 위치를 읽었습니다. 15:06 사용자 행(top 144556px, 높이 3600px) → 15:07 안내 행(148180px) → 15:07 답 행(148228px) 순서입니다. 처음부터 이력을 그리면 순서가 맞습니다.
-- **원인(코드상 확인됨, 이번 사례에 맞는지는 추정):** 재연결할 때 클라이언트가 "놓친 이벤트" 이력 응답보다 먼저 도착한 실시간 이벤트를 먼저 그립니다. 그 뒤에 온 이력 응답의 이벤트를 목록 끝에 붙입니다. 실시간 이벤트와 이력 응답의 순서를 seq로 다시 맞추는 단계가 없습니다. 코드 위치는 dev `1ec6b0e` 기준입니다.
-  1. 게이트웨이는 스트리밍 글(`message.delta`, `thinking.delta`)을 저장하지 않고 seq 없이 보냅니다(`src/hub.ts:1401`, `:2152`). 소켓이 열리면 바로 받습니다.
-  2. Android 앱은 소켓이 다시 열리면 `history.get after=<마지막 seq>`를 보냅니다(`android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:392`). 응답이 오기 전에 seq 없는 `message.delta`가 오면 스트리밍 답 행을 목록 **끝**에 만듭니다(`android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:81-85`, `:117`).
-  3. 이력 응답이 오면 놓친 이벤트(사용자 메시지 47629, 프리코멘트 47639 등)를 그 스트리밍 행 **뒤**에 붙입니다(`AppModel.kt:533-534`, 접기 적용 `:536-537`).
-  4. `message.final`은 같은 itemId의 기존 행을 제자리에서 바꿉니다(`Chat.kt:88-93`). 그래서 답 행이 사용자 질문 위에 남습니다. 결과 순서: 답(15:07) → 사용자 질문(15:06) → 안내(15:07). 사용자가 본 증상과 같습니다.
-  5. 같은 경쟁에서 seq가 있는 실시간 이벤트(예: `progress.update`, `thinking.final`)가 먼저 오면 `newest`가 올라갑니다(`AppModel.kt:457-458`). 그러면 이력 응답에서 그보다 작은 seq의 이벤트가 걸러져 사용자 메시지가 **빠질** 수 있습니다(`AppModel.kt:533`). 같은 원인의 다른 증상입니다(관찰되지 않음).
-  6. 웹도 구조가 같습니다(추정, 관찰되지 않음). 재연결 때 `after`로 이력을 요청하고(`web/app.js:1073`), 실시간 이벤트는 받는 즉시 그리고 `hist.newest`를 올립니다(`web/app.js:1189`, `trackSeq`). seq 없는 delta가 행을 끝에 만들고(`web/app.js:512`), 이력 응답의 놓친 이벤트는 그 뒤에 붙습니다(`web/app.js:1113`). `message.final`은 기존 행을 채웁니다(`web/app.js:925-926`). 처음 열 때(`resume` 아님, `web/app.js:1077`)도 이력 응답 전에 delta가 오면 답 행이 이력 전체보다 위에 생길 수 있습니다.
-- **이번 사례가 이 경로인지(추정):** 사용자는 밖에서 폰 앱(공개 주소 경유)으로 15:06에 긴 글을 보냈습니다. 보낸 뒤 앱이 백그라운드로 가거나 네트워크가 끊겨 사용자 메시지의 echo를 받지 못했고, 답 스트리밍 중(06:07:11~06:07:37Z 무렵) 다시 연결되었다면 위 순서가 그대로 나옵니다. 게이트웨이 로그에는 WebSocket 연결·끊김 기록이 없어 재연결 시각은 확인하지 못했습니다. 격리 게이트웨이 재현은 하지 않았습니다.
-- **영향 범위:** Android 앱(확인된 사용자 화면)과 웹(같은 구조, 추정). 화면 표시만 틀립니다. 게이트웨이 기록, OMO 세션, 참조 대상 seq는 바뀌지 않습니다. 앱을 다시 시작하거나 대화를 다시 불러오면 이력 전체를 seq 순서로 다시 그리므로(`Chat.kt:56-60`) 순서가 맞게 보일 것입니다(추정, 확인 방법: 앱을 완전히 닫았다 열고 15:06 대화를 봅니다).
-- **수정 제안(결정하지 않음):**
-  1. 클라이언트: 재연결 뒤 이력 응답이 올 때까지 실시간 이벤트를 모아 두고, 이력을 먼저 적용한 다음 모아 둔 이벤트를 적용합니다(seq 중복은 버림). 웹과 Android 모두 바꿉니다.
-  2. 클라이언트: 목록을 seq 기준으로 정렬합니다. seq 없는 스트리밍 행은 마지막 seq 행 뒤에 두고, `message.final`이 seq를 주면 그 위치로 옮깁니다.
-  3. 게이트웨이: delta 봉투에 그 시점의 마지막 저장 seq를 넣어 클라이언트가 위치를 정할 수 있게 합니다(1·2와 함께 씀).
-  4. 회귀 테스트: Android `ChatState`·`AppModel`과 웹에 "재연결 → delta 먼저 → after 이력 응답" 순서의 테스트를 둡니다.
-- **관련:** [버그 79](#79-main이-바로-답하지-못하는-턴에서-프리코멘트를-보내지-않음-규칙이-모델-판단에만-맡겨져-있음)(프리코멘트 구조 재검토). 이 버그의 원인은 프리코멘트가 아닙니다. 다만 버그 79의 안 B(답 자리에 임시 main 메시지)를 만들 때 같은 행 위치 규칙을 써야 합니다.
-- **수정(작업 e05e9ba0, 제안 2 적용):** 웹과 Android가 채팅 행을 게이트웨이 seq 순서로 둡니다. 게이트웨이 API는 바꾸지 않았습니다. 제안 3(delta 봉투에 seq 추가)은 필요하지 않습니다. seq 없는 스트리밍 행은 항상 목록 끝에 두면 되기 때문입니다.
-  1. 저장된 이벤트의 행은 그 seq 위치에 들어갑니다. 놓친 이벤트 이력 응답이 늦게 와도 사용자 질문은 먼저 그려진 스트리밍 답 위에 들어갑니다.
-  2. seq 없는 스트리밍 답 행은 목록 끝에 있습니다. `message.final`이 오면 그 행이 final의 seq 위치로 옮겨집니다. 행은 하나만 남습니다.
-  3. seq 없는 다른 행(seq 없는 알림 등)은 그때까지 받은 가장 큰 seq 뒤에 놓입니다. final 없이 `turn.completed`가 온 스트리밍 행은 그 seq 위치에 고정됩니다.
-  4. 중복 판정은 "가장 큰 seq 이하"가 아니라 "이미 받은 seq"로 바꿨습니다. 그래서 실시간 이벤트가 먼저 와서 가장 큰 seq가 올라가도 이력 응답의 더 작은 seq 이벤트(원인 5)가 빠지지 않습니다. 같은 이력이 다시 와도 행이 늘지 않습니다.
-  5. 음성으로 읽는 마지막 답(웹 `tts.lastText`, Android `ChatState.lastAnswer`)은 seq가 더 큰 final로만 바뀝니다. 늦게 온 더 오래된 final은 화면에만 들어갑니다. 4에서 놓친 이벤트를 더는 버리지 않게 되었기 때문에 필요합니다. 기존 테스트 `AppModelTest.missingNamedReportLoadsHistoryBeforeVoiceAndNeverFallsBack`의 마지막 기대값을 바꿨습니다. 이전에는 놓친 보고 final(seq 41)이 버려져 다음 일반 턴이 그 전 답(seq 30)을 읽었습니다. 이제는 다시 불러온 화면과 같이 가장 최근 답(보고, seq 41)을 읽습니다.
-  - 웹: 새 모듈 `web/chatorder.js`(`placeRow`, `unseenEvents`), `web/app.js`의 `out`·`ensureLiveItem`·`renderEvent`(`message.final`, `turn.completed`)·`trackSeq`·`applyHistoryPage`·`prependOlder`·`onServerEvent`.
-  - Android: `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt`(`chatOrderIndex`, `ChatState.apply`·`add`), `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt`(실시간 이벤트 중복 판정과 `after` 이력 응답).
-  - 프리코멘트 처리(별도 행, 답이 아님)는 바꾸지 않았습니다(버그 79는 별도).
-- **담당:** 작업 e05e9ba0. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기(수정 커밋 `0fe1470`, 브랜치 `fix/chat-order-e05e9ba0`). 대상 테스트 통과: 웹 단위 905건, 계약 98건(버그 32·69 수정 OMO 후보), Android core 87건(건너뜀 1)·app 208건. 변이 테스트: 웹 시드 480547336(12/12)·1485249456(15/15 전체), Android 시드 1077845566(`chatOrderIndex` 10/10 전체). 기록은 `.omo/evidence/bug82/`. 반영에는 `./deploy.sh`(웹)와 APK 설치(Android)가 모두 필요합니다.
-- **근거:** 사용자 보고와 답(2026-10-14 17:14 KST 이후, 작업 ceeb2ac0), 게이트웨이 `history.get` 결과(위 seq·시각), Aside 탭 행 위치(위), `src/store.ts:915-927`, `src/hub.ts:694-698,1401,2152`, `src/work.ts:263`, `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:392,457-458,533-537`, `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:56-60,81-93,117`, `web/app.js:512,925-926,1073,1077,1113,1189`(모두 dev `1ec6b0e`).
-
 ### 83. main 턴이 끝난 직후 main 세션이 주차되면 결정 정리(decision reconciliation)가 `unknown_session`으로 실패함
 
 - **발견:** 2026-10-14 KST, 작업 b400e657이 버그 81을 조사하다 게이트웨이 컨테이너 로그에서 찾았습니다. 사용자에게 알리지 않은 새 항목입니다.
@@ -707,19 +397,14 @@
 | 14 | 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영) | 미착수(사용자가 구현 보류) | 미정 | 미배정 |
 | 26 | OMO 검증 전용 예약 활성화 | 코드 beta.9 출하·예약 disabled/미등록 유지 | 활성화 미정(별도 허가) | 활성화 미배정 |
 | 30 | [웹·앱 채팅의 '/' 명령으로 OMO 로그인 계정 사용량 표시 (게이트웨이 컨테이너 안에서 omo-usage 방식 차용)](#30-웹앱-채팅의--명령으로-omo-로그인-계정-사용량-표시-게이트웨이-컨테이너-안에서-omo-usage-방식-차용) | 미착수 | 미정 | 미배정 |
-| 33 | [Android 참조 버튼 제거와 왼쪽 밀기 전용 참조](#33-android-참조-버튼-제거와-왼쪽-밀기-전용-참조) | 구현 완료·배포 대기(APK 설치 필요) | 다음 beta | 작업 97fd18a5 |
 | 36 | [Android 지그 파티클의 흰 점 소폭 축소와 선명도 개선](#36-android-지그-파티클의-흰-점-소폭-축소와-선명도-개선) | 미착수 | 미정 | 미배정 |
 | 39 | [작업 완료 보고의 기계 확인 신호와 게이트웨이 재확인](#39-작업-완료-보고의-기계-확인-신호와-게이트웨이-재확인) | 미착수 | 미정 | 미배정 |
 | 40 | [무거운 명령의 호스트 실행 슬롯](#40-무거운-명령의-호스트-실행-슬롯) | 미착수 | 미정 | 미배정 |
 | 41 | [웹·앱 채팅 안 지도 표시 (카카오맵·구글 지도, 1단계 마커)](#41-웹앱-채팅-안-지도-표시-카카오맵구글-지도-1단계-마커) | 미착수 | 미정 | 미배정 |
 | 44 | [새 테스트의 20% 이상을 뮤테이션 감시 테스트로 지정하고 실행마다 무작위 코드 변이로 검증](#44-새-테스트의-20-이상을-뮤테이션-감시-테스트로-지정하고-실행마다-무작위-코드-변이로-검증) | 일부 적용(43번 테스트) | 미정 | 미배정 |
 | 47 | [CI 뮤테이션 테스트 적용](#47-ci-뮤테이션-테스트-적용) | 미착수 | 미정 | 미배정 |
-| 59 | [웹 프로필 영역에 에이전트(main) 프로필 추가, 기본 이름 '지그'와 main 정체성 연결](#59-웹-프로필-영역에-에이전트main-프로필-추가-기본-이름-지그와-main-정체성-연결) | 구현 완료·배포 대기 | 미정 | 작업 ea210de4 |
-| 60 | [에이전트(지그) 프로필 아이콘 편집](#60-에이전트지그-프로필-아이콘-편집) | 구현 완료·배포 대기 | 다음 beta | 작업 764f6d24 |
 | 66 | [게이트웨이 리소스 정리(GC)](#66-게이트웨이-리소스-정리gc) | 미착수 | 미정 | 미배정 |
 | 70 | [게이트웨이별 Android 앱 빌드와 QR 코드 내려받기 (한 폰에 앱 두 개)](#70-게이트웨이별-android-앱-빌드와-qr-코드-내려받기-한-폰에-앱-두-개) | 미착수 | 미정 | 미배정 |
-| 71 | [음성 서버(MLX·STT·TTS) 없이 게이트웨이 실행 옵션과 웹·앱 음성 기능 끄기](#71-음성-서버mlxstttts-없이-게이트웨이-실행-옵션과-웹앱-음성-기능-끄기) | 구현 완료·배포 대기 | 다음 beta | 작업 bbbd1dbb |
-| 76 | [웹·앱 작업 상태창의 작업 카드에서 작업 ID 복사](#76-웹앱-작업-상태창의-작업-카드에서-작업-id-복사) | 미착수 | 미정 | 미배정 |
 | 77 | [게이트웨이 무중단 버전 업그레이드 (실행 세대 2개와 세션 이관)](#77-게이트웨이-무중단-버전-업그레이드-실행-세대-2개와-세션-이관) | 미착수(계획 작성) | 0.8.0 (첫 릴리스 0.8.0-beta.1) | 미배정 |
 
 ### 14. 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영)
@@ -805,19 +490,6 @@
 - **기록 범위:** 패치 예정 문서에 요청만 추가합니다. 구현 지시나 특정 버전 포함 확정이 아닙니다.
 - **근거:** 2026-10-07 사용자 요청(작업 9e32417e, 명령 1). `compose.yaml` `volumes`, `src/version.ts:3-7`, omo-usage 0.1.0 `src/credentials.ts:4`·`src/pool.ts:5-6`·`src/collect.ts:7-13`.
 - **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
-
-### 33. Android 참조 버튼 제거와 왼쪽 밀기 전용 참조
-
-- **증상·현재 불편:** Android 메시지에 명시적인 '참조' 버튼이 있습니다. 사용자는 Discord처럼 메시지를 오른쪽에서 왼쪽으로 미는 방식만으로 참조를 추가하고 싶다고 요청했습니다.
-- **원인:** 확인됨(현재 구현). `MessageRow`는 왼쪽 밀기 처리와 별도로 '참조' 버튼을 표시합니다. 충돌·크래시 보고가 아니라 참조 조작 방식을 바꾸는 개선 요청입니다. 별도 결함 원인은 추정하지 않습니다.
-- **개선 내용:** Android의 명시적인 메시지 참조 버튼을 없애고, 참조 추가는 오른쪽에서 왼쪽으로 미는 방식만 사용하게 합니다. 참조 태그 표시와 태그 제거 기능은 유지합니다. 웹의 오른쪽 클릭·참조 버튼은 바꾸지 않습니다.
-- **관련 항목:** 34번(같은 제스처의 시각 효과)은 0.7.0-beta.12에 출하했습니다(CHANGELOG `0.7.0-beta.12` 절).
-- **영향 범위:** Android 채팅의 메시지 참조 추가 조작. 웹과 참조 태그 표시·제거는 변경 대상이 아닙니다.
-- **근거:** 2026-10-08 사용자 요청(작업 `549a776e`, 명령 1) "앱에서 참조 버튼 없애 앱에서는 참조 방식이 디스코드처럼 왼쪽으로 밀기 하는 기능으로만 참조되게 할래." dev `36d41a4`의 `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:910-940`(`MessageRow`의 제스처·참조 버튼), `:969-980`(`ReferenceTag` 표시·제거).
-- **구현(작업 97fd18a5):** `MessageRow`의 '참조' 버튼(`reference-add-<seq>`)을 지웠습니다. 참조 추가는 왼쪽 밀기만 씁니다. 밀기 규칙(1:1 따라오기, 최대 64dp, 40.8dp 추가 거리, 180ms 복귀, 버그 64의 시작·취소 규칙)은 바꾸지 않았습니다. 참조 태그 표시와 '제거' 버튼은 그대로입니다. 웹은 바꾸지 않았습니다.
-- **접근성:** TalkBack은 밀기 제스처를 앱에 넘기지 않으므로, 버튼을 지우면 화면 낭독기로 참조를 추가할 방법이 없어집니다. 그래서 메시지 머리줄(이름·시각·표시)을 한 낭독 항목으로 묶고, 보이지 않는 사용자 지정 접근성 동작 '참조'를 붙였습니다(`referenceSwipeActions`, `ReferenceSwipe.kt`). 이미지 업로드 중처럼 참조를 추가할 수 없을 때는 이 동작이 없습니다.
-- **담당:** 작업 97fd18a5. **예정:** 다음 beta. **상태:** 구현 완료·배포 대기(폰에 APK 설치 필요).
-- **검증:** `MessageReferenceScreenTest`(버튼 없음, 왼쪽 밀기 추가·중복 무시, TalkBack 동작 추가, 업로드 중 동작 없음), `ReferenceSwipeGuardTest`의 감시 테스트 5(`guardSwipeAction`), `./android/build.sh mutation`의 `ReferenceSwipeMutationTest`. 기록: `.omo/evidence/ref-swipe-only-97fd18a5/`.
 
 ### 36. Android 지그 파티클의 흰 점 소폭 축소와 선명도 개선
 
@@ -916,46 +588,6 @@
 - **근거:** 작업 `30e48d36` 명령 7·8, 전역 규칙 `~/.omo/agent/AGENTS.md` "작업 계획과 테스트 범위"의 실행 장소 문구.
 - **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
 
-### 59. 웹 프로필 영역에 에이전트(main) 프로필 추가, 기본 이름 '지그'와 main 정체성 연결
-
-- **요청:** 2026-10-12 사용자 요청. "지금 웹에서 왼쪽 하단에 프로필 클릭해서 사용자 이름을 변경할 수 있잖아, 이것처럼 너의 프로필도 사용자 프로필 영역을 왼쪽 반으로 축소하고 오른쪽에 너의 프로필을 동일한 ui로 추가해서 너의 정체성이 되는 지금 설정 할 수 있게 기능 추가하고 싶음. 너는 지금 내가 지그라고 부르니까 기본 프로필값을 지그로 만들도록 항목 추가해둬."
-- **웹 UI:** 웹 왼쪽 하단 프로필 영역을 둘로 나눕니다. 왼쪽 반은 사용자 프로필입니다. 오른쪽 반은 에이전트(게이트웨이 main) 프로필입니다. 에이전트 프로필은 사용자 프로필과 같은 UI를 씁니다. 클릭하면 이름을 고칩니다. Enter 또는 영역 이탈은 저장하고 Esc는 취소합니다. 에이전트 이름의 기본값은 "지그"입니다.
-- **이름 길이(2026-10-12 사용자 결정):** 한글은 최대 10자, 영문은 최대 20자입니다. 바이트 수가 아니라 표시 폭으로 제한합니다. 한글·CJK·전각 문자는 2, ASCII·반각 문자는 1로 셈니다. 최대값은 20입니다. UTF-8 바이트는 쓰지 않습니다. 한글 한 글자가 3바이트여서 한글 10자가 30바이트가 되기 때문입니다. 예: "지그" = 4, "Zig" = 3, "지그Zig" = 7. 서버 API와 웹 입력 둘 다 검사합니다. 앞뒤 공백은 지웁니다. 빈 값은 기본값 "지그"입니다.
-- **배경(확인됨):** 사용자 닉네임은 게이트웨이 설정 키 `profile.nickname`에 저장합니다(`src/profile.ts:5`). API는 `GET/PUT /api/profile`이고 이벤트는 `profile.updated`입니다(`web/app.js:67-78`, `web/app.js:231`, `web/DESIGN.md:46`). Android도 이 값을 받아 표시합니다(`android/.../AppModel.kt:131-132`, `:408`).
-- **저장:** 사용자 닉네임과 나란히 새 게이트웨이 설정 키(예: `profile.agentName`)와 API를 둡니다. `/api/profile`에 필드를 더할지, 별도 엔드포인트를 둘지는 설계 결정입니다. 변경 때 `profile.updated`와 같은 갱신 이벤트를 보냅니다.
-- **정체성 연결(확인됨):** 저장소 `AGENTS.md`에는 에이전트 정체성이나 "지그"라는 이름이 없습니다. 개발·릴리스 규칙만 있습니다. main의 역할 문장은 브리지에 하드코딩되어 있고 이름이 없습니다(`host/omo-bridge/task-control.ts:135`, "You are the gateway main assistant. ..."). 연결 방식은 2026-10-12 사용자가 결정했습니다. 브리지가 게이트웨이 설정에서 에이전트 이름을 읽습니다. 브리지는 이 역할 문장에 "Your name is <이름>. The user calls you <이름>."을 넣습니다. 브리지 코드 변경은 배포 때 `host/omo-bridge/restart.sh`로 브리지 재시작이 필요합니다.
-- **하드코딩 이름 교체(확인됨):** `src/hub.ts:1152`는 대화 인계 줄의 화자 이름을 "자노"/"지그"로 고정합니다. 이 "지그"를 설정값으로 바꿉니다. 웹·Android에서 에이전트 이름을 고정 표시하는 곳도 설정값으로 바꿉니다. 호출어("헤이 지그", `web/wake.js:1`)와 앱 이름 "지그미니"는 정체성 이름 표시가 아니므로 범위에서 뺄지 설계 때 정합니다.
-- **대안(채택 안 함):** OMO 메모리의 선택적 정체성 카드(에이전트 메모리 저장소의 `system/identity.md`)에 이름을 둘 수 있습니다. 현재 이 파일은 없습니다. 이 방식은 게이트웨이 설정과 따로 관리되므로 대안으로만 적습니다.
-- **범위 밖(2026-10-12 사용자 결정):** 에이전트 프로필은 이름만 둡니다. 아이콘 편집은 범위 밖, 별도 항목 [60번](#60-에이전트지그-프로필-아이콘-편집)입니다.
-- **열린 설계 질문의 결정(main 결정, 사용자 변경 가능, 2026-10-13):**
-  1. 적용 시점: 다음 main 턴부터 적용합니다. 브리지는 main 턴을 시작할 때마다 게이트웨이 `GET /api/profile`에서 이름을 읽습니다. 세션 재시작은 필요 없습니다. 이미 진행 중인 턴은 이전 이름을 씁니다. 게이트웨이가 1초 안에 답하지 않거나 200이 아니면 마지막으로 읽은 이름(처음에는 "지그")을 씁니다.
-  2. Android: 표시만 맞춥니다. 확인 결과 앱에는 에이전트 이름을 글자로 보여 주는 곳이 없습니다. "지그미니"(앱 이름, 연결 유지 알림 제목)와 파티클 아이콘만 있습니다. 그래서 Android 코드는 바꾸지 않았고 APK도 필요 없습니다. 앱은 `profile.updated`의 `nickname`만 읽으므로 새 `agentName` 필드와 호환됩니다.
-  3. 사용자 닉네임: 기존 규칙(공백 정리, 최대 20자)을 그대로 둡니다.
-- **구현(작업 ea210de4, 2026-10-13):**
-  - 서버: 설정 키 `profile.agentName`, 기본값 "지그"(`src/profile.ts`). `GET /api/profile`은 `{ nickname, agentName }`을 돌려줍니다. `PUT /api/profile`은 `nickname`, `agentName` 중 하나 또는 둘을 받고, 모두 유효할 때만 저장하고, 전체 프로필을 돌려주고 `profile.updated`(전체 프로필)를 보냅니다. 오류: 문자열이 아닌 `agentName`은 400 `agent_name_required`, 폭 20 초과는 400 `agent_name_too_long`, 두 필드가 모두 없으면 기존과 같은 400 `nickname_required`입니다. 기존 `PUT { nickname }` 요청은 그대로 동작합니다.
-  - 폭 규칙: 한글·한글 자모·CJK·전각 문자와 넓은 이모지는 2, 그 밖은 1입니다. 공백 연속은 한 칸으로 줄이고 앞뒤 공백은 지운 뒤 폭을 셉니다(사용자 닉네임과 같은 공백 처리). 빈 값은 "지그"입니다. 저장된 값이 규칙에 맞지 않으면 읽을 때 "지그"를 씁니다.
-  - 브리지: `host/omo-bridge/task-control.ts`의 main 역할 문장 앞에 "Your name is <이름>. The user calls you <이름>."을 넣습니다. 작업(work) 세션의 역할 문장은 바뀌지 않습니다.
-  - 허브: 세션 교체 인계 줄의 에이전트 화자 이름을 설정값으로 씁니다(`src/hub.ts` `buildHandoff`).
-  - 웹: 왼쪽 하단 프로필 영역을 반으로 나눴습니다. 왼쪽은 사용자, 오른쪽은 에이전트(지그 아이콘, 이름, "에이전트")입니다. 사용자 프로필과 같이 더블클릭으로 고칩니다. Enter 또는 영역 이탈은 저장하고 Esc는 취소합니다. 폭 20을 넘는 이름은 입력칸이 빨간 테두리가 되고, Enter로 저장되지 않고, 영역을 벗어나면 이전 이름을 두고 안내 줄을 보입니다. WebGL이 없을 때 작업 상태 허브의 "ZIG" 글자 대신 에이전트 이름을 보입니다.
-  - 범위에서 뺀 것: 호출어("헤이 지그"), 앱 이름 "지그미니", 웹 채팅의 봇 메시지 이름 "zigmini"와 아바타 글자 "Z"는 바꾸지 않았습니다. 인계 줄의 사용자 화자 이름 "자노"도 닉네임 설정과 연결하지 않았습니다(이번 요청 범위 밖, 필요하면 후속 항목).
-- **배포:** 게이트웨이 컨테이너 `./deploy.sh`와 브리지 재시작(`host/omo-bridge/restart.sh`)이 필요합니다. 브리지를 재시작하기 전에는 main이 이름을 받지 못합니다(웹·허브 표시는 `./deploy.sh`만으로 적용). APK 설치는 필요 없습니다. DB 마이그레이션은 없습니다.
-- **담당:** 작업 ea210de4. **예정 버전:** 미정. **상태:** 구현 완료·배포 대기(dev 머지). **근거:** `src/profile.ts`, `src/main.ts` `/api/profile`, `host/omo-bridge/task-control.ts` `readAgentName`, `src/hub.ts` `buildHandoff`, `web/profile.js`, `web/app.js`, 테스트 `test/unit/agent-name.test.ts`, `test/mutation/agent-name.test.ts`.
-
-### 60. 에이전트(지그) 프로필 아이콘 편집
-
-- **요청:** 2026-10-12 사용자 결정. "아이콘은 추가 예정에 따로 추가해두고 지금은 추가하지마". 사용자가 같은 프로필 영역에서 에이전트의 프로필 아이콘을 바꿉니다.
-- **선행 항목:** [59번](#59-웹-프로필-영역에-에이전트main-프로필-추가-기본-이름-지그와-main-정체성-연결)의 에이전트 프로필 영역이 먼저 있어야 합니다.
-- **제약(추정, main 전달):** 웹 허브는 지그 아이콘을 파티클 대형으로 그립니다. 새 아이콘 원본은 이 파티클 표시에서도 동작해야 합니다.
-- **설계(작업 764f6d24에서 정함, main 지시 기준):**
-  1. 웹만 바꿉니다. Android는 바꾸지 않습니다. 이전 앱은 영향이 없습니다(`/api/profile`과 `profile.updated`에 `agentIcon` 필드만 늘어남).
-  2. 웹: 사이드바 프로필의 에이전트 아바타를 더블클릭하면 아이콘 편집 창이 열립니다. "이미지 선택"으로 PNG/JPEG/WebP(1MB 이하)를 고르면 가운데 정사각형을 256px PNG로 잘라 미리 보입니다. "저장"은 게이트웨이에 저장하고, "기본 아이콘"은 기본 지그 아이콘으로 되돌립니다. Esc와 "취소"는 바꾸지 않고 닫습니다. 다른 형식이나 1MB 초과 파일은 편집 창에 오류 문구를 보입니다.
-  3. 게이트웨이: 이미지를 데이터 폴더(`gateway-data/profile-icon`, 저장소 밖)에 파일 하나로 둡니다. API는 `GET /api/profile/icon`(두 포트, 없으면 404), `PUT /api/profile/icon`(본문은 이미지 바이트, 웹 포트만), `DELETE /api/profile/icon`(웹 포트만)입니다. 형식은 content-type이 아니라 파일 앞 바이트로 판정합니다. 1MB 초과는 413 `icon_too_large`, 빈 파일과 다른 형식은 415 `icon_empty`/`icon_type`입니다. `GET/PUT /api/profile`과 이벤트 `profile.updated`에 `agentIcon`(내용 해시 버전, 없으면 null)이 붙습니다. 저장과 초기화는 `profile.updated`를 보내 열린 웹 화면이 새로고침 없이 바뀝니다.
-  4. 표시 위치: 사이드바 에이전트 아바타, 채팅 머리의 지그, 작업 상태 화면의 뒤로 가기 버튼, 작업 상태 허브의 파티클 대형.
-  5. 파티클: 사용자 아이콘도 기본 아이콘과 같은 방법(불투명 픽셀 위치와 밝기)으로 파티클 대형을 만듭니다. 사용자 아이콘은 먼저 원으로 잘라 둥근 대형이 됩니다. 아이콘이 바뀌면 파티클이 다시 모입니다.
-- **한계:** (확인됨) 휴대폰 폭(640px 이하)에서는 사이드바 프로필이 숨겨져 편집 창을 열 수 없습니다(59번 이름 편집과 같음). 휴대폰 폭에서는 머리 아이콘과 허브에만 보입니다. 파티클은 허브의 청백색을 유지하고, 이미지의 색은 쓰지 않습니다(모양과 밝기만 씀).
-- **검증:** 단위 테스트 14개(이 중 뮤테이션 감시 9개), `bun run test:mutation` 새 시드 1184684274에서 16/16 제거(동등 변이 1개 제외 목록에 기록), 전체 후보 59개 일괄 실행 59/59 제거, 격리 게이트웨이 실제 화면 QA(`.omo/evidence/improvement-60/qa-summary.md`, 데스크톱과 모바일 스크린샷).
-- **담당:** 작업 764f6d24. **예정 버전:** 다음 beta. **상태:** 구현 완료·배포 대기. **근거:** 2026-10-12 사용자 결정(작업 33e5e18e command 3), 커밋 8dbc96e.
-
 ### 66. 게이트웨이 리소스 정리(GC)
 
 - **요청:** 2026-10-13 사용자 요청. "게이트웨이에 gc같은 개념을 도입해야할 것 같은데, 방금 처럼 실행 중이 아닌 카드, 게이트웨이 업데이트 되면서 남은 불필요 프로세스 같은 리소스 정리가 되야할 듯함. 예정 작업에 추가해"
@@ -1049,102 +681,6 @@
 - **관련 항목:** [개선 59](#59-웹-프로필-영역에-에이전트main-프로필-추가-기본-이름-지그와-main-정체성-연결)(에이전트 이름), [개선 60](#60-에이전트지그-프로필-아이콘-편집)(에이전트 아이콘), 다른 맥북에 지그미니 테스트 환경을 두는 방향(2026-10-13 사용자 요청).
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 2026-10-13 사용자 요청과 결정(작업 1f9c8238 command 1). `origin/dev` 794113d의 `android/app/build.gradle.kts:14`, `android/app/src/main/AndroidManifest.xml:15`, `AppModel.kt:64`, `:71-72`, `:77`, `src/main.ts:472-475`, `:666-668`, `compose.yaml:9-10`, `src/devices.ts:65`, `README.md:156`, `android/README.md:72`, `android/build.sh:21`, `:65`, `Dockerfile:1`.
-
-### 71. 음성 서버(MLX·STT·TTS) 없이 게이트웨이 실행 옵션과 웹·앱 음성 기능 끄기
-
-- **요청:** 2026-10-13 사용자 요청. "게이트웨이 작업 예정에 추가할거 또 있다. 다른 환경에서 mlx나 stt, tts 서버 활성화 안하는 옵션 추가해야됨. 비활성 시에는 호출어, 박수 감지, 음성 답변 다 비활성 시키게 해야됨, 앱도."
-- **배경:** 사용자는 다른 맥북에 두 번째 게이트웨이 환경(테스트 환경)을 둡니다([개선 70](#70-게이트웨이별-android-앱-빌드와-qr-코드-내려받기-한-폰에-앱-두-개)). 그 환경은 로컬 MLX 모델 서버, STT 서버, TTS 서버 없이 실행해야 합니다.
-- **현재 상태(확인됨, `origin/dev` ea1132d, 코드 읽기만 함):**
-  1. **서버 시작.** launchd `com.zigmini.gateway`는 로그인할 때 `start.sh`를 실행합니다(`~/Library/LaunchAgents/com.zigmini.gateway.plist`, `RunAtLoad`). `start.sh`는 세 음성 서버를 항상 띄웁니다. 끄는 옵션은 없습니다.
-     - STT 서버(mlx-whisper, `host/stt-server/server.py`, 포트 8787): `start.sh:50-57`. 최대 300초 기다리고, 준비되지 않으면 `wait_for`가 1을 돌려줍니다. `set -euo pipefail`(`start.sh:19`) 때문에 그때 `start.sh`는 멈추고 브리지와 게이트웨이를 띄우지 않습니다(추정: 코드 읽기로 판단, 실행하지 않음).
-     - mlx-serve(MLX Core 앱 번들, 포트 23244): `start.sh:59-73`. 바이너리가 없으면 건너뜁니다(`start.sh:62-63`). 운영 게이트웨이는 이 서버를 부르지 않습니다. `compose.yaml:24`이 TTS 주소를 23245로 정하기 때문입니다. `src/config.ts:63`의 기본값 23244는 compose 밖 실행에만 씁니다. `stop.sh:10`은 Hermes도 이 서버를 쓴다고 적습니다.
-     - 지그 음성 서버(TTS, mlx-audio, `host/tts-server/server.py`, 포트 23245): `start.sh:74-81`. STT와 같이 300초를 기다리고, 실패하면 `start.sh`가 멈춥니다(추정, 위와 같은 근거).
-     - `./doctor.sh:42-52`는 세 포트가 모두 응답해야 한다고 봅니다. 서버가 없으면 "실행 중 아님"을 문제로 보고합니다.
-  2. **게이트웨이 설정.** `compose.yaml:20-27`이 `ZGW_STT_*`, `ZGW_TTS_*`를 정합니다. `src/config.ts:58-68`이 이 값을 읽습니다. 제공자는 `openai-compatible` 하나뿐입니다(`src/adapters/voice/stt.ts:36-43`, `tts.ts:50-57`). "사용 안 함" 값은 없습니다. `src/main.ts:51-59`는 시작할 때 서버 상태를 확인하지 않고 어댑터만 만듭니다.
-  3. **음성 API.** `src/main.ts`의 `POST /api/tts`(:590-600), `/api/transcribe`(:601-614), `/api/voice`(:615-627)는 서버가 없으면 502와 오류 문자열(예: fetch 실패, `stt_failed:<상태>`)을 돌려줍니다. 어댑터는 다시 시도하지 않습니다(`stt.ts:28-29`, `tts.ts:44-45`). `/api/voice`는 `hub.sendVoice`(`src/hub.ts:1237-1248`)로 STT를 부른 뒤 글을 main에 보냅니다. `/api/tts/summary`(:575-584)는 음성 서버가 아니라 OMO 모델로 요약합니다(`src/config.ts:68`, `src/speech-summary.ts`). `/api/tts/chunks`(:585-589)는 문장만 나눕니다.
-  4. **능력 알림.** `/api/health`(`src/main.ts:501-509`)는 `stt`, `tts`에 제공자 이름만 담습니다. 서버가 살아 있는지는 담지 않습니다. `/api/version`이나 능력(capability) 엔드포인트는 없습니다. 웹과 Android는 음성 기능을 보일지 정하려고 게이트웨이에 묻지 않습니다(`web/*.js`, Android 코드에 `/api/health` 호출 없음).
-  5. **웹.** 상단에 버튼 세 개가 있습니다: 박수 감지, 호출어, 음성 답변(`web/index.html:63-65`). `/tts`, `/wake`, `/clap` 슬래시 명령도 있습니다(`web/slash.js:2-8`). 각 상태는 브라우저 `localStorage`에만 저장합니다.
-     - 음성 답변: 기본 꺼짐(`web/app.js:1256-1258`). 켜면 `/api/tts/summary`와 `/api/tts`를 부릅니다. 합성이 실패하면 답변마다 채팅에 오류 줄을 보입니다(`web/app.js:1329-1336` `postJson`, `:1383-1391`).
-     - 호출어("헤이 지그"): 브라우저 안 VAD(음성 구간 감지, `web/vendor/`)가 말 구간을 잡고, 매 구간을 `/api/transcribe`로 보내 받아 적은 글에서 호출어를 찾습니다(`web/app.js:2050-2057`, `:2121-2150`, `web/wake.js:1`). 그래서 호출어는 STT 서버가 꼭 필요합니다. 실패하면 구간마다 "호출어 인식 실패" 오류 줄을 보입니다(`web/app.js:2125-2126`).
-     - 박수 감지: 브라우저 안에서만 동작합니다(`web/clap.js`, `web/clap-worklet.js`). 서버가 필요 없습니다. 하지만 박수 두 번의 동작은 호출어 대기를 켜고 끄는 것뿐입니다(`web/app.js:2196-2200`). 마이크가 있으면 기본 켜짐입니다(`web/app.js:2241-2253`, `localStorage`가 "0"이 아니면 시작).
-     - 마이크 버튼(누르고 말하기): `/api/voice`를 부릅니다. 실패하면 "음성 인식 실패" 오류 줄을 보입니다(`web/app.js:2004-2010`).
-     - 숨김 방식의 선례: 브라우저에 마이크가 없으면 `no-mic` 클래스로 마이크·호출어·박수 버튼을 숨깁니다(`web/app.js:2243-2244`, `web/style.css:180`). 음성 답변 버튼에는 이런 숨김이 없습니다.
-  6. **Android.** 앱에는 호출어와 박수 감지가 없습니다(`android/app/src/main`에서 `wake`, `clap`, `호출어`, `박수` 검색 결과 없음). 음성 기능은 두 가지입니다.
-     - 음성 답변: 스피커 토글(`ui/Screens.kt:584`, `:653-660`), 기본 꺼짐(`AppModel.kt:177`, `KEY_TTS`). 켜면 답변마다 `ttsSummary`와 `tts`를 부릅니다(`AppModel.kt:1048-1068`). 실패하면 `io()`가 오류 안내를 보입니다(`AppModel.kt:206-220`).
-     - 누르고 말하기: 녹음 뒤 `/api/voice`를 부릅니다(`AppModel.kt:1070-1088`, `ui/Screens.kt:1933`). 실패하면 같은 오류 안내를 보입니다.
-  7. **서버가 없을 때의 결과(요약).** 게이트웨이 컨테이너 자체는 음성 서버 없이 뜩니다(추정: 시작 코드에 연결 확인이 없음, 실행하지 않음). 하지만 `start.sh`는 STT·지그 음성 서버를 띄우려고 기다리며, `doctor.sh`는 문제로 보고합니다. 웹과 앱은 기능 버튼을 그대로 보이고, 쓸 때마다 502 오류 안내를 냅니다. 자동 재시도는 없습니다.
-- **사용자 결정(2026-10-13):**
-  1. 설정 하나로 세 서버(mlx-serve, STT 서버, 지그 음성 서버)를 함께 끕니다. 서버별 설정은 두지 않습니다(작업 3f1a8371 command 3, main의 질문 "설정 개수"에 대한 답 "설정 1개로 세 서버를 같이 끔").
-  2. 설정이 꺼지면 웹과 앱은 호출어, 박수 감지, 음성 답변(TTS), 마이크 입력(STT)을 모두 끕니다. 사용자 원문: "stt도 비활성이면 마이크 입력도 당연히 비활성이지"(command 2).
-  3. 웹과 앱은 꺼진 기능의 버튼과 조작을 숨깁니다. 흐리게 표시하지 않습니다. 사용자 원문: "앱에서는 버튼 숨겨."(command 2).
-  4. 기술적으로 가능하면 게이트웨이 재시작 없이 설정을 적용합니다. 사용자 원문: "게이트웨이 재시작 안하고 적용할 수 있으면 그렇게 적용해."(command 2). 가능한 범위는 아래 "재시작 없는 적용"에 적습니다.
-- **제안(구현 설계, 세부 미결정):**
-  1. 게이트웨이 설정 하나를 둡니다(예: 음성 `on`/`off`, 기본값 `on`). 기본값 때문에 이 맥의 운영 게이트웨이 동작은 바뀌지 않습니다.
-  2. 설정 값은 호스트 스크립트와 게이트웨이 컨테이너가 모두 읽을 수 있는 곳에 둡니다. 예: `~/.zigmini-gateway/gateway-data/`의 작은 파일. 이 폴더는 컨테이너의 `/data`입니다(`compose.yaml:29`). 게이트웨이 DB 설정(`src/store.ts:961-965` `getSetting`/`setSetting`)에만 두면 `start.sh`가 읽을 수 없습니다. AGENTS.md 규칙에 따라 다른 프로세스는 운영 DB를 열 수 없습니다. 또 `start.sh`는 게이트웨이보다 먼저 음성 서버를 띄우므로(`start.sh:50-94`) 게이트웨이 API로도 물을 수 없습니다.
-  3. 값이 `off`이면 `start.sh`는 세 서버를 띄우지 않고 기다리지도 않습니다. `doctor.sh`는 세 서버를 "꺼짐(설정)"으로 표시하고 문제로 세지 않습니다.
-  4. 값이 `off`이면 게이트웨이는 STT·TTS 서버를 부르지 않습니다. 음성 API(`/api/tts`, `/api/tts/summary`, `/api/transcribe`, `/api/voice`)는 고정된 "꺼짐" 응답(예: 503 `voice_disabled`)을 줍니다. 서버 호출, 재시도, 오류 로그는 없습니다.
-  5. 게이트웨이는 음성 사용 여부를 알립니다. 웹과 앱은 연결할 때 값을 읽습니다(예: `/api/health`의 `voice` 필드, 또는 `/api/profile`과 같은 방식의 새 GET). 값이 바뀌면 게이트웨이는 모든 클라이언트에 이벤트를 보냅니다. 기존 선례는 `profile.updated`입니다(`web/app.js:1208`, `AppModel.kt:408`).
-  6. 값이 `off`이면 웹은 마이크, 호출어, 박수 감지, 음성 답변 버튼(`web/index.html:63-65`)을 숨깁니다. 관련 슬래시 명령(`web/slash.js:2-8`)도 목록에서 뺍니다. 마이크를 열지 않고, 실행 중인 호출어 대기와 박수 감지는 멈춥니다. 기존 `no-mic` 숨김 방식(`web/style.css:180`)을 넓혀 쓸 수 있습니다. Android는 음성 답변 토글과 누르고 말하기 버튼을 숨깁니다. 저장된 켜짐 상태(웹 `localStorage`, 앱 `KEY_TTS`)가 있어도 서버를 부르지 않습니다. 저장된 값은 지우지 않으므로, 다시 켜면 사용자의 이전 선택이 돌아옵니다.
-  7. 음성 사용 여부를 모르는 이전 앱은 지금처럼 버튼을 보입니다. 이전 앱으로 꺼진 게이트웨이에서 음성 기능을 쓰면 오류 안내를 받습니다.
-- **재시작 없는 적용(가능 범위):**
-  1. 게이트웨이, 웹, 앱 부분은 재시작 없이 적용할 수 있습니다(추정: 설계 판단). 게이트웨이가 요청마다 설정 값을 읽고, 바뀌면 이벤트를 보내면 됩니다. 지금 게이트웨이는 STT·TTS 어댑터를 시작할 때 한 번 만듭니다(`src/main.ts:51-59`). 그래서 이 부분은 코드 변경이 필요합니다(확인됨).
-  2. 호스트의 음성 서버를 켜고 끄는 일은 게이트웨이 컨테이너가 할 수 없습니다(확인됨: 세 서버는 `start.sh`가 호스트에서 띄운 프로세스입니다(`start.sh:54`, `:67-70`, `:78`). 컨테이너는 `host.docker.internal`로 HTTP만 부릅니다(`compose.yaml:21`, `:24`)). 그래서 서버 프로세스의 시작과 정지는 호스트 쪽 동작이 필요합니다. 예: `start.sh`의 다음 실행, 또는 새 호스트 명령. `stop.sh`는 omo 브리지도 끄므로(`AGENTS.md`) 이 용도로 쓸 수 없습니다.
-  3. 실행 중에 `off`로 바꾸면 게이트웨이는 바로 서버 호출을 멈춥니다. 이미 떠 있는 서버 프로세스는 호스트 동작 전까지 남습니다. 실행 중에 `on`으로 바꾸면 서버가 뜨기 전까지 음성 호출은 지금처럼 실패합니다(추정).
-- **사용자 결정(2026-10-13, 2차):** 위 두 질문에 대한 답입니다(main의 필수 질문, 작업 bbbd1dbb에 전달).
-  1. 설정을 바꾸는 곳: "웹 화면에서도". 호스트 명령과 웹 설정 둘 다 둡니다.
-  2. 실행 중에 끌 때: "바로 정지". 떠 있는 세 서버를 바로 멈추고, 켜면 다시 띄웁니다. 게이트웨이와 브리지는 다시 띄우지 않습니다.
-- **구현(작업 bbbd1dbb, 설계 메모 `.omo/evidence/improvement-71/design.md`):**
-  1. **설정 파일.** `~/.zigmini-gateway/gateway-data/voice-setting` 한 줄(`on`/`off`). 컨테이너에서는 `/data/voice-setting`입니다. 파일이 없거나 다른 값이면 `on`입니다. 그래서 이 맥의 운영 동작은 바뀌지 않습니다. 쓰는 쪽은 임시 파일을 쓰고 이름을 바꿉니다.
-  2. **게이트웨이.** 요청마다 파일을 읽습니다(재시작 없음, `src/voice-setting.ts`). `off`이면 `POST /api/tts`, `/api/tts/summary`, `/api/transcribe`, `/api/voice`가 STT·TTS를 부르지 않고 503 `{"error":"voice_disabled"}`를 줍니다(`src/voice-api.ts`). `GET /api/settings/voice`는 `{"enabled":...}`를 줍니다. `PUT /api/settings/voice`는 웹 포트에서만 됩니다(LAN 포트는 403). 값이 바뀌면 모든 클라이언트에 `voice.updated`를 보냅니다. 호스트에서 바뀐 값은 2초마다 확인해 같은 이벤트를 보냅니다. `/api/health`에 `voice: "on"|"off"`가 생겼습니다.
-  3. **호스트.** `host/voice/lib.sh`가 세 서버의 시작·정지를 맡습니다. `start.sh`는 `off`이면 세 서버를 띄우지 않고 기다리지 않습니다("꺼짐(설정)"). `doctor.sh`는 `off`이면 세 서버를 "[꺼짐(설정)]"으로 보이고 이상으로 세지 않습니다. `--fix`도 건드리지 않습니다. `./voice.sh on|off|status`는 설정을 쓰고 세 서버를 바로 띄우거나 멈춥니다. mlx-serve는 Hermes도 쓰지만 `off`이면 함께 멈춥니다(설정 1개 결정).
-  4. **웹 토글을 호스트에 적용하는 주체.** `host/voice/watch.sh`(2초 폴링 bash 루프)를 launchd 에이전트 `com.zigmini.voice-watch`(KeepAlive)가 띄웁니다. 설치 스크립트는 `host/launchd/install-voice-watch.sh`입니다. 브리지 방식은 쓰지 않았습니다. 브리지 재시작·OMO 교체에 음성 서버 수명이 묶이기 때문입니다. 파일 이벤트 감시(WatchPaths)도 쓰지 않았습니다. 도커 공유 폴더와 이름 바꾸기에서 검증되지 않았고, fseventsd 부하 이력이 있기 때문입니다. 감시자가 없으면 웹 토글은 게이트웨이·웹·앱에 바로 적용되지만, 호스트 서버는 `./voice.sh`나 다음 `start.sh`까지 그대로입니다.
-  5. **웹.** `off`이면 마이크, 호출어, 박수 감지, 음성 답변 버튼을 숨기고 `/tts`, `/wake`, `/clap`, `/read`를 목록에서 뺍니다. 실행 중인 호출어·박수 감지·녹음·음성 재생을 멈춥니다. `localStorage` 값은 지우지 않으므로 다시 켜면 이전 선택이 돌아옵니다. 상단에 늘 보이는 "음성 켜짐/꺼짐" 토글과 `/voice on|off` 명령이 생겼습니다(`web/voice.js`).
-  6. **Android.** 연결할 때 `GET /api/settings/voice`를 읽고 `voice.updated`를 바로 반영합니다. `off`이면 음성 답변 토글과 누르고 말하기 버튼을 숨기고, `KEY_TTS`가 켜져 있어도 음성 API를 부르지 않습니다. 읽기에 실패하거나 이전 게이트웨이이면 지금처럼 켜짐으로 봅니다. 이전 앱은 지금처럼 버튼을 보이고, 꺼진 게이트웨이에서 쓰면 오류 안내를 받습니다.
-- **다음 배포에 필요한 일(이번 작업에서 하지 않음):**
-  1. dev→main PR을 CI 통과 뒤 머지하고, main 체크아웃에서 `git pull --ff-only`를 합니다.
-  2. `./deploy.sh`를 실행합니다. 게이트웨이 API와 웹 화면이 바뀝니다. DB 이전은 없습니다.
-  3. 브리지 재시작(`host/omo-bridge/restart.sh`)은 필요 없습니다. 브리지 코드는 바뀌지 않았습니다.
-  4. `start.sh`, `doctor.sh`, `voice.sh`는 main 체크아웃의 파일로 다음 실행부터 적용됩니다. 별도 조치는 없습니다.
-  5. 웹 토글로 호스트 서버까지 멈추고 띄우려면 그 맥에서 `host/launchd/install-voice-watch.sh`를 한 번 실행합니다(launchd 에이전트 설치, 사용자 허가 필요). 이 맥은 설정이 기본값 `on`이라 설치하지 않아도 동작이 같습니다.
-  6. Android 변경은 다음 APK 설치부터 적용됩니다(릴리스 때 `versionCode` +1).
-- **관련 항목:** [개선 70](#70-게이트웨이별-android-앱-빌드와-qr-코드-내려받기-한-폰에-앱-두-개)(게이트웨이별 앱), 다른 맥북에 지그미니 테스트 환경을 두는 방향(2026-10-13 사용자 요청), 사용자의 기존 박수 감지·호출어·음성 답변 설정(웹 `localStorage`, 앱 `KEY_TTS`).
-- **담당:** 작업 bbbd1dbb. **예정 버전:** 다음 beta. **상태:** 구현 완료·배포 대기.
-- **근거:** 2026-10-13 사용자 요청(작업 3f1a8371 command 1)과 사용자 결정(command 2, 3, 작업 bbbd1dbb command 1). 구현 검증 증거: `.omo/evidence/improvement-71/`(test-all.log, android-test-summary.txt, qa-summary.md), `.omo/evidence/mutation/*voice*`. `origin/dev` ea1132d의 `start.sh:19`, `:50-94`, `compose.yaml:29`, `src/store.ts:961-965`, `web/app.js:1208`, `AppModel.kt:408`, `stop.sh:10`, `doctor.sh:42-52`, `compose.yaml:20-27`, `src/config.ts:58-68`, `src/main.ts:51-59`, `:501-509`, `:575-627`, `src/hub.ts:1237-1248`, `src/adapters/voice/stt.ts:28-43`, `src/adapters/voice/tts.ts:44-57`, `web/index.html:63-65`, `web/slash.js:2-8`, `web/app.js:1256-1258`, `:1329-1336`, `:1383-1391`, `:2004-2010`, `:2050-2057`, `:2121-2150`, `:2196-2200`, `:2241-2253`, `web/style.css:180`, `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:177`, `:206-220`, `:1048-1088`, `ui/Screens.kt:584`, `:653-660`, `:1933`. 이 맥의 리슨 포트(2026-10-13 `lsof`): 23244 `mlx-serve`, 23245·8787 python.
-
-### 76. 웹·앱 작업 상태창의 작업 카드에서 작업 ID 복사
-
-- **요청:** 2026-10-13 사용자 요청. "게이트웨이 기능 추가하자. 웹이랑 앱에서 작성 상태창에 있는 작업 카드들 id값을 얻는 기능을 추가하고 싶은데, 지금 웹에서는 우클릭 시키면 되고, 앱은 어떻게 추가하면 좋을지 고민해봐". "작성 상태창"은 작업 상태창을 뜻합니다.
-- **사용자 결정(2026-10-13, main의 질문에 대한 답):**
-  1. 앱 방식: "이름 표시에 ID 복사 버튼 (Recommended)".
-  2. 시점: "패치 예정에 기록만". 구현은 나중에 별도 지시로 합니다.
-- **복사할 ID:** 게이트웨이 작업 ID(UUID 전체)입니다. main이 작업 도구에서 쓰는 ID와 같습니다. 작업 상태의 작업 항목은 이 값을 `id`로 보냅니다(`src/work-status.ts:184`, `id: work.id`). 화면에 줄인 ID가 아니라 전체 값을 복사합니다.
-- **현재 상태(확인됨, `origin/dev` a01b415, 코드 읽기만 함):**
-  1. **웹 작업 카드.** 작업 상태 영역은 `web/app.js:138-256`이 관리합니다. 카드는 `#work-status-graph` 안의 SVG `g.ws-node`입니다(`web/index.html:30`, `web/workstatus.js:512-534`). `#work-status-list`는 화면 낭독기 전용 목록입니다(`web/index.html:33`, `class="sr-only"`). 카드에는 마우스 올림·포커스 때 이름 풍선(`:522-525`)이 있습니다. 끝난 작업 카드는 클릭과 Enter·Space로 칸을 비웁니다(`:526-533`, `web/app.js:149-163`). 카드에 `contextmenu` 처리는 없습니다. 그래서 지금 우클릭하면 브라우저 기본 메뉴가 열립니다. 카드 요소에는 작업 ID 속성이 없고, `data-key`(`work:<ID>`)만 있습니다(`web/workstatus.js:513`).
-  2. **웹 선례.** 채팅 메시지는 `contextmenu`에서 기본 메뉴를 막고 참조를 추가합니다(`web/app.js:1558-1563`).
-  3. **Android 작업 칩.** `ui/WorkStatus.kt`의 칩은 `combinedClickable`을 씁니다(`:558-565`). 누르기는 끝난 작업의 칸을 비웁니다("칸 비우기", `:385`, `:564`). 길게 누르기는 이름 풍선을 켜고 끕니다("이름 보기", `:386`, `:564`). 이름 풍선(`NameBubble`, `:602-623`)은 제목과 메모만 보입니다. 풍선을 누르면 풍선이 닫힙니다(`:614`). 풍선에 작업 ID와 버튼은 없습니다.
-  4. **Android 복사 선례.** 채팅 복사는 `LocalClipboard`와 `ClipEntry`를 씁니다(`ui/Screens.kt:1781-1792`).
-- **제안(사용자 결정 범위):**
-  1. **웹.** 작업 상태 화면에서 작업 카드를 우클릭하면 전체 작업 ID를 클립보드에 복사합니다. 복사 뒤 짧은 "복사함" 안내를 보입니다. 카드 위에서는 브라우저 기본 메뉴를 열지 않습니다.
-  2. **Android.** 지금의 누르기(칸 비우기)와 길게 누르기(이름 보기)는 그대로 둡니다. 이름 풍선의 이름 옆에 "ID 복사" 버튼을 더합니다. 버튼을 누르면 전체 작업 ID를 복사하고 안내를 보입니다. TalkBack은 이 버튼을 동작으로 알립니다.
-  3. **이전 앱.** 이전 앱은 바뀌지 않습니다. 게이트웨이 API 변경은 필요 없습니다(추정: 작업 ID가 이미 작업 상태 항목에 있음).
-- **미정(사용자 결정 없음, 구현 지시 때 정함):**
-  1. 웹 파티클 허브(`web/workstatus-gl.js`)나 다른 그래프 요소도 우클릭에 반응할지, 작업 카드만 반응할지.
-  2. 웹에서 우클릭이 없는 경우(키보드, 터치 폰 화면)의 복사 방법.
-  3. 웹 안내의 위치와 표시 시간, Android 안내의 형태(스낵바 등).
-  4. 웹 클립보드 API(`navigator.clipboard`)는 보안 연결(HTTPS 또는 localhost)에서만 동작합니다. 일반 HTTP 주소로 열었을 때의 대체 방법(추정: 접속 경로에 따라 필요).
-  5. 이름 풍선 안에 전체 ID 글자를 보일지, 버튼만 둘지.
-- **테스트 계획(나중 구현용 초안):** 웹 단위 테스트로 카드 우클릭 때 기본 메뉴를 막고 전체 ID를 복사하는지 확인합니다. Android Robolectric 테스트로 이름 풍선의 "ID 복사" 버튼, 클립보드 값, TalkBack 동작을 확인합니다. 새 테스트의 20% 이상을 뮤테이션 감시 테스트로 지정합니다([개선 44](#44-새-테스트의-20-이상을-뮤테이션-감시-테스트로-지정하고-실행마다-무작위-코드-변이로-검증)).
-- **구현(작업 3737b255, 2026-10-13, 브랜치 `feat/work-id-copy-3737b255`):** 미정 항목은 main의 선택대로 정했습니다.
-  1. **웹 반응 범위.** 작업 카드(`g.ws-node`, `data-key`가 `work:<ID>`)만 우클릭에 반응합니다. 지그 허브, 사용자 카드, 빈 칸과 파티클 허브는 브라우저 기본 메뉴를 그대로 엽니다. 카드에서는 기본 메뉴를 막고 전체 ID를 복사합니다. 처리는 `web/workid.js`의 `setupWorkIdCopy`가 `#work-status-graph`에서 한 번 받습니다(`web/app.js`).
-  2. **키보드.** 포커스된 카드에서 ContextMenu 키나 Shift+F10이 만드는 `contextmenu` 이벤트도 같은 복사를 합니다.
-  3. **웹 안내.** 기존 복사 안내 자리(화면 아래 가운데, `.copy-toast`)에 "ID 복사함"을 1.5초 보입니다.
-  4. **클립보드.** `navigator.clipboard.writeText`를 먼저 씁니다. 없거나 실패하면(일반 HTTP 주소) 숨긴 textarea와 `document.execCommand("copy")`로 복사합니다. 둘 다 실패하면 "복사 실패: <ID>"를 8초 보입니다. 이 안내는 마우스로 ID를 선택할 수 있습니다.
-  5. **Android.** 누르기(칸 비우기)와 길게 누르기(이름 보기)는 그대로입니다. 이름 풍선의 이름 옆에 "ID 복사" 버튼을 더했습니다. 풍선에는 전체 ID 글자를 보이지 않습니다. 버튼은 `LocalClipboard`와 `ClipEntry`로 복사하고 Toast "ID 복사함"을 보입니다(채팅 자동 복사와 같은 Toast 방식). 풍선은 열린 채로 둡니다. TalkBack은 버튼(Role.Button)과 동작 이름 "작업 ID 복사"를 읽습니다(`ui/WorkStatus.kt` `CopyIdButton`). 버튼 높이는 제목 한 줄 높이(약 20dp)입니다. 48dp로 하면 좁은 화면(320x640)에서 풍선이 아래 카드를 덮어 그 카드의 길게 누르기를 막았습니다(기존 `WorkStatusScreenTest.watcherNotesStayInsideTheNarrowScreen` 실패로 확인).
-  6. **게이트웨이 API.** 바꾸지 않았습니다. 작업 상태 항목의 `id`(`src/work-status.ts:184`)를 그대로 씁니다. 이전 앱은 바뀌지 않습니다.
-  7. **한계.** 웹을 터치 폰 화면으로 열면 우클릭이 없어 복사 방법이 없습니다(이번 범위에서 새 제스처를 만들지 않음). 실제 키보드의 ContextMenu 키·Shift+F10 입력은 macOS headless Chrome에서 이벤트를 만들지 않아, 시각 QA에서는 포커스된 카드에 `contextmenu` 이벤트를 보내 확인했습니다.
-  8. **검증.** 웹 단위 테스트 `test/unit/work-id-copy-web.test.ts`(10개, 그중 감시 테스트 7개는 `work-id-copy-web.guards.ts`), 뮤테이션 `test/mutation/work-id-copy-web.test.ts`(`web/workid.js` 후보 23개). Android Robolectric `WorkStatusScreenTest`에 2개를 더했습니다. 시각 QA 스크린샷은 `.omo/evidence/improvement-76/`에 있습니다. dev 머지 전 결과(최신 `origin/dev` c10d405를 머지한 트리 2778253): `bun run test:all` 통과(단위 886, 연동 97, 타입 검사; `ZGW_OMO_BIN`은 `./check-omo.sh 5.1.30`으로 만든 격리 후보 5.1.30-zgw). `bun run test:mutation` 20개 파일 통과(개선 76 시드 621418996, 12/12). `./android/build.sh test` 통과(core 83, app 204, 건너뜀 1; 그 뒤 머지로 바뀐 Android 파일 없음). 기능 커밋 6170d18.
-- **담당:** 작업 3737b255. **예정 버전:** 다음 운영 배포(미배정). **상태:** 구현 완료·배포 대기(`./deploy.sh`와 APK 설치 필요).
-- **근거:** 2026-10-13 사용자 요청과 결정(작업 9cd1eab3 command 1). `origin/dev` a01b415의 `src/work-status.ts:184`, `web/index.html:30`, `:33`, `web/app.js:138-256`, `:1558-1563`, `web/workstatus.js:464-534`, `android/app/src/main/kotlin/dev/zigmini/app/ui/WorkStatus.kt:384-390`, `:558-565`, `:602-623`, `ui/Screens.kt:1781-1792`.
 
 ### 77. 게이트웨이 무중단 버전 업그레이드 (실행 세대 2개와 세션 이관)
 
