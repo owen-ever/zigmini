@@ -600,10 +600,21 @@
 - **발견:** 2026-10-14 KST, 작업 b2e2fd57이 [버그 63](#63-계약-테스트-자동-임계-압축이-같은-커밋에서-간헐적으로-compaction-did-not-complete로-실패함)을 조사하다 찾았습니다. 사용자에게 알리지 않은 새 항목입니다.
 - **증상(운영에서는 관찰되지 않음):** 문맥이 압축 임계를 넘은 세션에 프롬프트를 보낼 때, OMO가 프롬프트 전 압축을 시작합니다. 그 압축 중에 MCP 서버가 도구를 등록하면 압축이 취소되고 프롬프트가 `Context remains above the compaction threshold because compaction did not complete` 오류로 거부됩니다.
 - **원인(메커니즘은 확인됨):** OMO 5.1.30 `senpi/dist/core/agent-session.js`의 `setActiveToolsByName`(3155-3204행)은 확장 바인딩이 끝난 뒤 활성 도구가 바뀌면 `abortCompaction()`을 부릅니다(3196-3199행). MCP 서버는 연결된 뒤 도구를 등록하므로 이 경로를 탑니다(`mcp/expose/tier-b.js`, `mcp/active-set.js`). 취소된 프롬프트 전 압축에는 대신 맡은 쪽이 없으므로 `_enforceCompactionBeforeProvider`가 프롬프트를 거부합니다(6358-6418행). 운영 OMO도 OMO 플러그인의 원격 MCP `grep_app`·`context7`과 로컬 `ast_grep`을 띄웁니다. 버그 63의 결정적 재현(MCP 등록 700ms 지연 + 요약 1.5초 지연)에서 이 순서로 프롬프트가 거부되었습니다.
-- **영향 범위(추정):** 브리지·OMO 재시작 뒤 다시 연 큰 세션(main 세션 등)의 첫 프롬프트처럼, 세션이 열리고 몇 초 안에 프롬프트 전 압축이 도는 경우입니다. MCP 서버가 실행 중에 도구 목록을 바꾸는 경우에도 같은 취소가 생길 수 있습니다(확인하지 않음). 거부된 프롬프트를 게이트웨이가 다시 보내는지는 확인하지 않았습니다.
-- **할 수 있는 일(하지 않음, 결정 필요):** OMO 업스트림에 보고(바인딩 뒤 MCP 도구 등록이 압축을 취소하지 않게), 게이트웨이 운영 OMO에서 쓰지 않는 원격 MCP(`grep_app`·`context7`)를 `mcp.json`의 `enabled: false`로 끄기, 또는 게이트웨이가 이 오류를 받으면 한 번 다시 보내기. OMO 패치는 하지 않았습니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** 5.1.30 `agent-session.js:3155-3204`, `:6358-6418`, senpi `docs/rpc.md:1130`(바인딩 중 도구 변경만 예외), `omo-ai/plugin/extensions/omo.js`(`builtin-mcps`), `.omo/evidence/bug63-b2e2fd57/summary.md`(작업 b2e2fd57).
+- **영향 범위(추정):** 브리지·OMO 재시작 뒤 다시 연 큰 세션(main 세션 등)의 첫 프롬프트처럼, 세션이 열리고 몇 초 안에 프롬프트 전 압축이 도는 경우입니다. MCP 서버가 실행 중에 도구 목록을 바꾸는 경우에도 같은 취소가 생길 수 있습니다(확인하지 않음). 거부되면 게이트웨이는 main 채팅에 오류 줄을 보이고 입력을 다시 보내지 않습니다(`src/hub.ts:1292`, `continuityError`). 작업(work) 명령은 `rejected`로 기록됩니다(`src/work.ts:418`).
+- **운영 발생 여부(2026-10-14 KST, 작업 b400e657, 확인됨): 0건.** 파일만 읽었고 운영 DB는 열지 않았습니다.
+  1. 운영 OMO 로그 `~/.omo/agent/logs/session.log`·`session.log.1`(2026-09-25T14:00Z~2026-10-14, 운영 세션 파일과 sessionId가 맞음)의 `compaction_decision` 120건 중 `reason: pre_prompt`는 17건입니다. 9건은 `committed`, 8건은 `rejected`(`external-owner`, "the Claude Agent SDK owns compaction", 2026-09-25~10-03, 다른 원인)입니다. `aborted`(취소)된 프롬프트 전 압축은 0건입니다.
+  2. 전체 기간의 `disposition: aborted`는 1건뿐입니다. 2026-10-04 04:42:21~22 KST의 `reason: extension` 압축입니다. 브리지 재시작(04:42:18 이전 브리지 종료, 04:42:22 새 브리지 시작, `logs/bridge-restart.log`)과 같은 순간이고, 새 브리지의 세션 재개(04:42:30~)보다 앞섭니다. 그러므로 종료로 끊긴 압축이며 도구 변경 취소가 아닙니다(추정, 근거는 시각).
+  3. 브리지 재시작 8번(2026-09-28~2026-10-13 07:20) 뒤 10분 안의 압축 결정은 위 1건 외에 2건이고 모두 `committed`입니다(10-06 23:35 +501초, 10-10 10:51 +85초 main 세션 `threshold`). 2026-10-13 07:20 재시작 뒤에는 압축 결정이 없습니다.
+  4. 문구 "compaction did not complete"·"above the compaction threshold"는 `logs/bridge.log`·`bridge-restart*.log`에 0건입니다. 운영 세션 파일(`omo-agent/sessions/`)의 일치 줄은 모두 도구 결과·대화·작업 보고 안의 인용입니다(버그 63 조사 등). 게이트웨이 컨테이너 로그(2026-10-13 01:01 KST 시작 뒤)에도 0건입니다.
+  5. 한계: 게이트웨이 DB의 main `error` 이벤트와 작업 명령 `rejected` 기록은 직접 세지 않았습니다(운영 DB 접근 금지). OMO 로그에 프롬프트 전 압축 취소가 0건이므로 이 원인의 거부도 없었던 것으로 봅니다.
+- **완화 결정(작업 b400e657):** 발생 0건이므로 코드와 운영 설정을 바꾸지 않고 기록만 합니다. 후보와 판단은 다음과 같습니다.
+  - (a) 브리지·게이트웨이가 OMO 시작 뒤 MCP 등록이 끝날 때까지 첫 프롬프트를 늦추기: 원격 `grep_app`은 등록이 오지 않는 경우도 있어(버그 63 측정) 끝난 시점을 정할 수 없고, 고정 대기는 규칙 위반입니다. 하지 않음.
+  - (b) 이 오류로 거부된 프롬프트를 한 번 다시 보내기: 거부가 사용자 메시지 저장 전인지(멱등인지) 확인되지 않았고, 게이트웨이는 중복 실행을 피하려고 자동 재전송을 하지 않는 정책입니다. 하지 않음.
+  - (c) zgw OMO 패치(바인딩 뒤 MCP 등록이 압축을 취소하지 않게): OMO 교체가 필요하고 0건에 비해 비용이 큽니다. 업스트림 보고가 더 맞습니다.
+  - (d) 운영 OMO의 원격 MCP(`grep_app`·`context7`) 끄기: 가장 싸지만 main·작업이 쓰는 문서 조회(`context7`) 기능이 없어지고 운영 설정을 바꿉니다. 0건이므로 권하지 않습니다.
+  - 다시 볼 조건: OMO 로그에 `"reason":"pre_prompt"`와 `"disposition":"aborted"`가 함께 있는 `compaction_decision`이 생기거나, 채팅에 "compaction did not complete" 오류가 보이면 (d) 또는 (c)를 사용자에게 묻습니다.
+- **담당:** 작업 b400e657(조사). **예정 버전:** 없음(코드 변경 없음). **상태:** 운영 0건 확인·관찰 유지. 배포·브리지 재시작·OMO 교체 불필요.
+- **근거:** 5.1.30 `agent-session.js:3155-3204`, `:6290-6310`, `:6358-6418`, senpi `docs/rpc.md:1130`(바인딩 중 도구 변경만 예외), `omo-ai/plugin/extensions/omo.js`(`builtin-mcps`), `.omo/evidence/bug63-b2e2fd57/summary.md`(작업 b2e2fd57), `.omo/evidence/bug81-b400e657/summary.md`(작업 b400e657, 로컬 증거).
 
 ### 82. 재연결 직후 채팅에서 답변이 사용자 질문보다 위에 보임
 
@@ -631,6 +642,16 @@
 - **관련:** [버그 79](#79-main이-바로-답하지-못하는-턴에서-프리코멘트를-보내지-않음-규칙이-모델-판단에만-맡겨져-있음)(프리코멘트 구조 재검토). 이 버그의 원인은 프리코멘트가 아닙니다. 다만 버그 79의 안 B(답 자리에 임시 main 메시지)를 만들 때 같은 행 위치 규칙을 써야 합니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 사용자 보고와 답(2026-10-14 17:14 KST 이후, 작업 ceeb2ac0), 게이트웨이 `history.get` 결과(위 seq·시각), Aside 탭 행 위치(위), `src/store.ts:915-927`, `src/hub.ts:694-698,1401,2152`, `src/work.ts:263`, `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:392,457-458,533-537`, `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:56-60,81-93,117`, `web/app.js:512,925-926,1073,1077,1113,1189`(모두 dev `1ec6b0e`).
+
+### 83. main 턴이 끝난 직후 main 세션이 주차되면 결정 정리(decision reconciliation)가 `unknown_session`으로 실패함
+
+- **발견:** 2026-10-14 KST, 작업 b400e657이 버그 81을 조사하다 게이트웨이 컨테이너 로그에서 찾았습니다. 사용자에게 알리지 않은 새 항목입니다.
+- **증상(확인됨):** 게이트웨이 로그에 `main decision reconciliation: ... error: get_entries: unknown_session`과 바로 뒤 `error: session_history_unavailable`이 2번 있습니다(2026-10-13 13:15:38 KST, 19:25:51 KST). 두 번 모두 몇십 ms 전에 `zgw.native_lifecycle` `session_parked`(main 세션 `rpc-1`, `rpc-165`)가 있습니다.
+- **원인(추정):** `agent_settled`에서 게이트웨이가 `reconcileDecisionMain(conv)`을 비동기로 부릅니다(`src/hub.ts:1502-1504`). 그 사이 OMO가 main 세션을 주차하면 `get_entries`가 `unknown_session`을 돌려주고 이력 읽기가 실패합니다(`reconcileDecisionMain` `src/hub.ts:318`, `session_history_unavailable` `src/hub.ts:1919`; 컨테이너 스택의 행 번호는 운영 main 기준이라 다릅니다). 실패하면 `.then(() => this.decisions?.settled(owner.scope))`도 건너뜁니다.
+- **영향(추정):** 그 턴의 결정(decision) 정리와 `settled` 알림이 한 번 빠질 수 있습니다. 사용자에게 보인 증상은 보고되지 않았습니다. 다음 턴에서 다시 정리되는지는 확인하지 않았습니다.
+- **할 수 있는 일(결정하지 않음):** 주차된 세션이면 정리를 건너뛰고 다시 열린 뒤 정리하거나, `unknown_session`일 때 세션을 다시 열어 읽기.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `docker compose logs gateway`(2026-10-13T04:15:38.877Z, 10:25:51.891Z), `src/hub.ts:318`, `:1502-1504`, `:1919`(dev `d3cd252`).
 
 ## 개선 예정
 
