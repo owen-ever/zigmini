@@ -2,7 +2,7 @@
 
 다음 패치에서 고칠 버그와 알려진 한계를 릴리스 노트 형식으로 적습니다.
 
-- 기준: `v0.7.0-beta.13`. 작성일 2026-10-04, 갱신일 2026-10-14. beta.13 출하 항목 32·55·61·62·63·64·65·67·68·69·75·78·82(버그)와 33·59·60·71·76(개선)은 CHANGELOG `0.7.0-beta.13` 절로 옮겼습니다. 58(실패 출력 보존), 72(제안 2·5), 73(감지)은 출하한 부분을 CHANGELOG에 적고 남은 부분 때문에 이 문서에 남깁니다. 이전 출하 항목은 CHANGELOG의 해당 버전 절에 있습니다. 26의 예약 활성화는 별도 허가 대기로 남깁니다.
+- 기준: `v0.7.0-beta.13`. 작성일 2026-10-04, 갱신일 2026-10-14(버그 85 추가). beta.13 출하 항목 32·55·61·62·63·64·65·67·68·69·75·78·82(버그)와 33·59·60·71·76(개선)은 CHANGELOG `0.7.0-beta.13` 절로 옮겼습니다. 58(실패 출력 보존), 72(제안 2·5), 73(감지)은 출하한 부분을 CHANGELOG에 적고 남은 부분 때문에 이 문서에 남깁니다. 이전 출하 항목은 CHANGELOG의 해당 버전 절에 있습니다. 26의 예약 활성화는 별도 허가 대기로 남깁니다.
 - 이 문서는 "무엇을 언제 고칠지"를 적습니다. 원인 조사의 긴 기록은 [`docs/open-issues.md`](open-issues.md)에 둡니다.
 - 출하된 변경은 [`CHANGELOG.md`](../CHANGELOG.md)에 적습니다. 항목을 고쳐 출하하면 이 문서에서 지우고 CHANGELOG의 해당 버전 절에 적습니다.
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
@@ -25,6 +25,7 @@
 | 80 | [Android 왼쪽 밀기 참조가 여전히 버벅임](#80-android-왼쪽-밀기-참조가-여전히-버벅임) | 미착수 | 미정 | 미배정 |
 | 81 | [세션 시작 직후 MCP 도구가 늦게 등록되면 OMO가 진행 중인 압축을 취소하고 다음 프롬프트를 거부할 수 있음](#81-세션-시작-직후-mcp-도구가-늦게-등록되면-omo가-진행-중인-압축을-취소하고-다음-프롬프트를-거부할-수-있음) | 미착수(운영 영향 추정, 관찰 없음) | 미정 | 미배정 |
 | 84 | [Android 채팅 글을 드래그해 복사하면 "복사했어요"와 "복사했습니다" 알림이 두 번 나옴](#84-android-채팅-글을-드래그해-복사하면-복사했어요와-복사했습니다-알림이-두-번-나옴) | 미착수(방향 확정: Android 13 미만에서만 앱 복사 안내) | 미정 | 미배정 |
+| 85 | [main이 다시 낸 대체 질문(report_only)에 질문 id가 없으면 선택이 서로 풀리고 답변을 보낼 수 없음](#85-main이-다시-낸-대체-질문report_only에-질문-id가-없으면-선택이-서로-풀리고-답변을-보낼-수-없음) | 미착수 | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -387,6 +388,40 @@
 - **관련:** 개선 13(채팅 자동 복사, CHANGELOG `0.7.0-beta.9` 출하), [버그 61](#61-android-ci의-chatcopytest-길게-누르기-복사-테스트가-같은-코드에서-간헐적으로-실패함)(같은 `AutoCopy.kt` 경로의 테스트), [개선 76](#76-웹앱-작업-상태창의-작업-카드에서-작업-id-복사)(ID 복사 Toast).
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수(방향 확정).
 - **근거:** 사용자 보고(2026-10-14 KST, 작업 a130d0e7), 사용자 기기 확인과 결정(2026-10-14 KST, 작업 efada833), `android/app/src/main/kotlin/dev/zigmini/app/ui/AutoCopy.kt:19,32,43-45`, `ui/Screens.kt:863,868,1785-1793`, `ui/WorkStatus.kt:609,627-628`(모두 dev `3924bce`).
+
+### 85. main이 다시 낸 대체 질문(report_only)에 질문 id가 없으면 선택이 서로 풀리고 답변을 보낼 수 없음
+
+- **발견:** 2026-10-14 약 22:10 KST, 운영 `0.7.0-beta.13`(main `3f89118`). 사용자에게 보고된 증상입니다. 조사는 작업 acc50906입니다.
+- **증상(사용자 보고):** 확인함의 질문 카드 "[상업 사용]"과 "[OMO 폴더]"에서 두 질문 모두 답을 골라도 "답변하고 이어가기"가 동작하지 않습니다. 한 질문에서 항목을 고르면 다른 질문에서 골라 둔 항목의 선택이 풀립니다. 원문: "야 지금 질문지 답변 버그난다 병신아 뭔 상황이야, [상업 사용], [omo 폴더] 두 개 다 답변 골라도 답변하고 이어가기 안돼고, 선택해놨던 항목의 선택이 1개가 풀린다". 사용자는 화면(웹 또는 앱)을 말하지 않았습니다.
+- **경과(확인됨, `/api/decisions/<id>` 조회):**
+  1. 21:54:21 KST main이 `ask_user_question`으로 질문 2개를 냈습니다(`toolCallId` `toolu_01DJW8XH6oJQCSUVr2na1y1g`, `waitForAnswer:false`). 게이트웨이는 decision `103e9d2c-a256-4513-bd07-031d4e4124b9`를 만들었습니다. 질문에는 `id` `q1`, `q2`가 있습니다. `required`는 `true`입니다.
+  2. 그 뒤 게이트웨이가 main에 `ZGW_DECISION_COMMAND`(`decision_operation` `recheck`, `submission_id` `90d1c299-2ac8-49a2-86cb-ce859ae9f868`)를 보냈습니다.
+  3. 22:03:06 KST main이 `zgw_work_report kind=question`으로 대체 질문을 보고했습니다(`details.replacement.payload.questions`). 이 질문 2개에는 `id`가 없습니다. 게이트웨이는 대체 decision `491ef521-ca3f-4420-ab31-b999d9370eef`를 만들었습니다(`bindingState` `closed`, `reason` `report_only`, `required` `true`, `sourceEventSeq` 48055). 옛 decision `103e9d2c`는 `closed`, `reason` `replaced`, `supersededBy` `491ef521`가 되었습니다(`allowedActions` 없음).
+  4. 22:06:37 KST `491ef521`이 `needs_review`, `reason` `context_changed`가 되었습니다. 지금 `allowedActions`는 `["recheck"]`뿐입니다. 이 시점부터 "답변하고 이어가기"(`resume`)는 서버가 허용하지 않습니다.
+- **원인 1, 대체 질문에 질문 id가 없음(확인됨):** 대체 질문을 만드는 코드는 `replacement.payload`를 그대로 저장합니다. 질문마다 문자열 `id`가 있는지 검사하지 않고, 없으면 붙이지도 않습니다(`src/store.ts:1687-1705`, 검사는 `method`·`required`·`permission`만 봅니다: `:1688-1691`). 브리지 도구 설명도 `replacement:{method,payload,required}`만 말하고 질문 `id`를 요구하지 않습니다(`host/omo-bridge/task-control.ts:188`). main은 이 형식대로 `id` 없는 질문을 보냈습니다. 반면 OMO의 `ask_user_question`으로 생긴 질문에는 `q1`, `q2`가 있습니다.
+- **원인 2, 한 질문의 선택이 다른 질문의 선택을 지움(웹: 확인됨, 코드 기준):** 웹 확인함 카드는 질문별 선택을 `form.answers[q.id]`에 둡니다(`web/app.js:2724`). `q.id`가 없으면 두 질문 모두 같은 키 `"undefined"`의 같은 객체를 씁니다. 단일 선택 질문에서 항목을 누르면 그 객체의 `selected`를 새 항목 하나로 바꿉니다(`web/app.js:2729-2737`). 그래서 다른 질문의 선택이 사라집니다. 화면을 다시 그리면 다른 질문의 버튼은 자기 항목이 `selected`에 없으므로 선택이 풀린 상태로 보입니다(`web/app.js:2727,2740`).
+- **원인 2, Android(추정):** 앱의 `Question.id`는 기본값이 없는 필수 문자열입니다(`android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt:271-272`). `id`가 없는 질문은 역직렬화(JSON을 객체로 바꾸는 일)에 실패할 수 있습니다. 앱의 선택 상태도 `q.id` 키를 씁니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1139-1141,1175-1188`). 앱에서 카드가 어떻게 보였는지는 확인하지 않았습니다.
+- **원인 3, "답변하고 이어가기"가 안 됨(확인됨, 코드 기준):** 세 단계가 모두 막습니다.
+  1. 웹은 보내기 전에 답을 만듭니다. 두 질문이 같은 `"undefined"` 칸을 읽으므로, 한 질문에는 자기 항목이 아닌 선택만 남습니다. 그 질문은 "미완성"이 되어 요청을 보내지 않습니다(`web/decisions.js:426-436`). 앱의 같은 사전 검사도 `q.id`로 답을 찾습니다(`android/core/src/main/kotlin/dev/zigmini/core/Decisions.kt:231-242`).
+  2. 답이 서버에 가도 서버의 완결성 검사는 질문마다 문자열 `id`를 요구합니다. `id`가 없으면 어떤 답도 `invalid_decision_answer`로 거부합니다(`src/store.ts:395-397`, 호출 `:2004-2006`). 이 decision은 처음부터 답할 수 없는 상태였습니다.
+  3. 22:06:37 KST 뒤로는 상태가 `needs_review`(`context_changed`)라서 서버가 `resume`을 허용하지 않습니다(`src/decisions.ts:150-152`). `context_changed`는 대체 질문의 `sourceEventSeq`(48055) 뒤에 새 사용자 메시지가 있을 때 붙습니다(`src/store.ts:1420-1423`).
+  - 게이트웨이 로그(`docker compose logs gateway`, 12:50Z 이후)에는 decision 답변 요청이나 거부 기록이 없습니다. 게이트웨이는 답변 API의 4xx 응답을 로그에 남기지 않습니다. 따라서 사용자의 실제 요청이 서버까지 갔는지는 확인하지 못했습니다(미확인).
+- **`required`가 false에서 true로 바뀐 이유(확인됨):** 대체 질문의 `required`는 `old.required || next.required !== false`입니다(`src/store.ts:1699`). 옛 decision `103e9d2c`가 이미 `required: true`였습니다. 그래서 main이 `required:false`를 보내도 `true`가 됩니다. 이것은 설계대로입니다(필수 질문을 대체로 약하게 만들지 못하게 함). 옛 decision이 `true`가 된 이유는 main이 `ask_user_question`에 `required:false`를 넣지 않았기 때문으로 보입니다. 게이트웨이는 명시한 `false`만 선택 질문으로 봅니다(`src/hub.ts:1584`, 추정: main의 원래 호출 인자는 확인하지 않음). 이 항목은 이번 증상의 원인이 아닙니다.
+- **버그 79 등과의 관계(추정):** 재확인(`recheck`)은 옛 질문 뒤에 새 사용자 메시지가 와서 `context_changed`가 된 질문에 대해 생긴 것으로 보입니다(`src/store.ts:1420-1423`). 버그 79(프리코멘트)와 82(채팅 순서)와는 직접 관계가 없습니다. 버그 3과의 관계는 확인하지 않았습니다.
+- **영향 범위:** main 또는 작업이 `replacement.payload.questions`를 `id` 없이 보고하는 모든 대체 질문(`method:"question"`)입니다. 질문이 2개 이상이면 웹에서 선택이 서로 지워집니다. 질문 수와 관계없이 서버가 답을 거부하므로 사용자는 그 질문에 답할 수 없습니다. 이번 건에서는 main의 질문 2개(상업 사용, OMO 폴더)의 답을 받지 못했습니다.
+- **고칠 방법(제안, 결정하지 않음):**
+  1. 대체 질문을 만들 때 질문 `id`를 검사합니다. 비었거나 겹치면 `q1`, `q2`처럼 순서대로 붙이거나, `invalid_decision`과 설명을 돌려 다시 보고하게 합니다(`src/store.ts:1688-1705`).
+  2. 브리지 도구 설명(`host/omo-bridge/task-control.ts:188`)과 재확인 지시문(`src/store.ts:1497`)에 질문마다 고유 `id`가 필요하다고 적습니다.
+  3. 웹·앱이 `id` 없는 질문을 만나도 서로 다른 키(예: 질문 순서)를 쓰게 할지 정합니다. 서버에서 1을 고치면 필요 없을 수도 있습니다.
+  4. 테스트: `id` 없는 대체 질문 보고 → 저장된 질문에 고유 `id`가 있거나 보고가 거부됨, 그리고 그 질문에 `resume` 답이 받아들여짐. 새 테스트의 20% 이상은 뮤테이션 감시 테스트로 지정합니다.
+- **main이 지금 답을 받는 안전한 방법(제안, 이 작업은 실행하지 않음):**
+  1. main이 같은 두 질문을 새 `ask_user_question`으로 다시 냅니다. 이 도구는 질문 `id`를 붙이고 실제 대기(live binding)를 만듭니다. 답이 없어도 이어 가도 되면 `waitForAnswer:false`, 선택 질문이면 `required:false`를 넣습니다. `zgw_work_report kind=question`의 `replacement.payload`로 다시 내지 않습니다. 같은 결함이 다시 생깁니다.
+  2. 사용자에게 "이전 카드는 답할 수 없으니 새 카드에 답해 달라"고 알립니다.
+  3. 막힌 `491ef521`은 사용자가 확인함에서 삭제합니다(`dismiss`, `src/decisions.ts:223-240`, `src/store.ts:2062-2066`: `submitted`·`closed`·`delivered`가 아니면 삭제 가능). 사용자가 "현재 상황 확인"(`recheck`)을 누르면 main이 다시 대체 질문을 내야 합니다. 그때 main은 새 질문 대신 1에서 만든 decision을 `replacement_decision_id`로 지정할 수 있습니다(`src/store.ts:1670-1685`).
+  4. 옛 decision `103e9d2c`는 `closed`이므로 답할 수 없습니다.
+- **관련:** [버그 79](#79-main이-바로-답하지-못하는-턴에서-프리코멘트를-보내지-않음-규칙이-모델-판단에만-맡겨져-있음)(직접 관계 없음, 추정). 버그 24(질문 보고 거부, CHANGELOG), 버그 45·46(재확인 전용 상태, CHANGELOG).
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `/api/decisions/491ef521-ca3f-4420-ab31-b999d9370eef`(revision 2, 질문에 `id` 없음), `/api/decisions/103e9d2c-a256-4513-bd07-031d4e4124b9`(revision 4, `q1`·`q2`), 2026-10-14 KST 조회. 코드: `src/store.ts:395-397,1420-1423,1687-1705,1699,2004-2006`, `src/decisions.ts:150-159`, `web/app.js:2724-2740`, `web/decisions.js:426-436`, `android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt:271-272`, `Decisions.kt:231-242`(모두 main `3f89118`).
 
 ## 개선 예정
 
