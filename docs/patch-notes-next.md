@@ -21,7 +21,7 @@
 | 58 | [check-omo.sh의 연동 테스트가 같은 입력에서 간헐적으로 실패하고, 실패 출력을 남기지 않음](#58-check-omosh의-연동-테스트가-같은-입력에서-간헐적으로-실패하고-실패-출력을-남기지-않음) | 실패 출력 보존 수정 완료·배포 대기, 간헐 실패 원인 미확인(재현 안 됨) | 다음 beta | 작업 ca864f45 |
 | 61 | [Android CI의 ChatCopyTest 길게 누르기 복사 테스트가 같은 코드에서 간헐적으로 실패함](#61-android-ci의-chatcopytest-길게-누르기-복사-테스트가-같은-코드에서-간헐적으로-실패함) | 수정 완료·배포 대기 | 다음 beta | 작업 12a76820 |
 | 62 | [고아가 된 이전 버전 OMO RPC 호스트 데몬이 브리지 재시작과 OMO 교체 뒤에도 남아 메모리를 차지함](#62-고아가-된-이전-버전-omo-rpc-호스트-데몬이-브리지-재시작과-omo-교체-뒤에도-남아-메모리를-차지함) | 수정 완료·배포 대기 | 다음 운영 배포(번호 미정) | 작업 bd6f61a5 |
-| 63 | [계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함](#63-계약-테스트-자동-임계-압축이-같은-커밋에서-간헐적으로-compaction-did-not-complete로-실패함) | 미착수 | 미정 | 미배정 |
+| 63 | [계약 테스트 자동 임계 압축이 같은 커밋에서 간헐적으로 "compaction did not complete"로 실패함](#63-계약-테스트-자동-임계-압축이-같은-커밋에서-간헐적으로-compaction-did-not-complete로-실패함) | 수정 완료·배포 대기 | 다음 beta(테스트만 바뀜, 운영 배포 불필요) | 작업 b2e2fd57 |
 | 64 | [Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함](#64-android-왼쪽-밀기-참조가-미는-도중에-풀려-자주-실패함) | 수정 완료·배포 대기 | 미정(다음 beta) | 작업 1aaa2dd1 |
 | 65 | [build.sh 잠금 감시 테스트가 실패하면 가짜 docker 프로세스가 테스트 뒤에도 남음](#65-buildsh-잠금-감시-테스트가-실패하면-가짜-docker-프로세스가-테스트-뒤에도-남음) | 수정 완료·배포 대기 | 다음 beta(운영 배포 불필요) | 작업 4e5fad51 |
 | 67 | [build.sh가 강제 종료되면 Android 빌드 컨테이너가 호스트 잠금 밖에서 계속 돈다](#67-buildsh가-강제-종료되면-android-빌드-컨테이너가-호스트-잠금-밖에서-계속-돈다) | 수정 완료·배포 대기 | 다음 beta(개발 도구만, 운영 배포 불필요) | 작업 d3f5d165 |
@@ -34,6 +34,7 @@
 | 78 | [음성 호스트 뮤테이션 감시 테스트가 임시 파일 정리 변이를 잡지 못함](#78-음성-호스트-뮤테이션-감시-테스트가-임시-파일-정리-변이를-잡지-못함) | 수정 완료·배포 대기 | 다음 beta(테스트만 바뀜, 운영 배포 불필요) | 작업 2ad441d9 |
 | 79 | [main이 바로 답하지 못하는 턴에서 프리코멘트를 보내지 않음: 규칙이 모델 판단에만 맡겨져 있음](#79-main이-바로-답하지-못하는-턴에서-프리코멘트를-보내지-않음-규칙이-모델-판단에만-맡겨져-있음) | 미착수(구조 전환 재검토) | 미정 | 미배정 |
 | 80 | [Android 왼쪽 밀기 참조가 여전히 버벅임](#80-android-왼쪽-밀기-참조가-여전히-버벅임) | 미착수 | 미정 | 미배정 |
+| 81 | [세션 시작 직후 MCP 도구가 늦게 등록되면 OMO가 진행 중인 압축을 취소하고 다음 프롬프트를 거부할 수 있음](#81-세션-시작-직후-mcp-도구가-늦게-등록되면-omo가-진행-중인-압축을-취소하고-다음-프롬프트를-거부할-수-있음) | 미착수(운영 영향 추정, 관찰 없음) | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -203,12 +204,23 @@
   1. 거부는 테스트의 고정 대기가 아닙니다. 테스트는 고정 sleep 없이 이벤트를 60초 한도로 기다립니다(`session-continuity.contract.test.ts:54-75`). 실패는 그 대기가 아니라 `prompt` 명령의 오류 응답입니다(`src/omo/client.ts:208`).
   2. OMO는 프롬프트를 받기 전에 문맥이 임계를 넘으면 압축을 시도합니다. 압축이 성공하지 않고(`_checkCompaction`이 false) 대기(cooldown)·위임·다른 압축 점유도 없으면 `RequiredCompactionError`로 프롬프트를 거부합니다(fail-closed). OMO 5.1.30 `senpi/dist/core/agent-session.js:6387-6418`(`_enforceCompactionBeforeProvider`)과 5.1.19 `:6232-6264`의 이 부분은 같습니다.
   3. 5.1.30의 차이는 두 곳입니다. 압축할 것이 너무 작아 건너뛴 경우 최근 창을 0으로 한 번 더 시도합니다(`_checkCompaction`, senpi#2925). 이전에 "unsafe-retained-content"로 거부된 같은 상태면 압축을 시작하지 않습니다(`_runPrePromptCompaction` 첫 부분, `compaction/rejected-recovery.js` `isAutomaticCompactionBlocked`). 이 테스트는 새 세션이므로 두 번째 차이는 해당하지 않는 것으로 봅니다.
-  4. CI 로그에는 압축 실패 이유(`compaction_end` 오류 문구, 가짜 모델 요청 기록)가 없고 CI 산출물도 없습니다. 따라서 압축이 왜 끝나지 않았는지는 확인하지 못했습니다. CI 러너의 느린 실행 시간과 관련된 것으로 추정합니다.
+  4. CI 로그에는 압축 실패 이유(`compaction_end` 오류 문구, 가짜 모델 요청 기록)가 없고 CI 산출물도 없습니다. 따라서 압축이 왜 끝나지 않았는지는 확인하지 못했습니다. CI 러너의 느린 실행 시간과 관련된 것으로 추정합니다. (2026-10-13 기록. 아래 5가 이 추정을 대신합니다.)
+- **원인(2026-10-14, 작업 b2e2fd57):** 압축이 끝나지 않은 이유는 **늦은 MCP 도구 등록이 압축을 취소한 것**입니다. 메커니즘은 확인됨, CI 실행에서 실제로 이 순서였는지는 추정입니다(CI에 남은 이벤트가 없음).
+  5. 계약 하네스의 OMO는 MCP 서버 세 개를 띄웠습니다. OMO 플러그인이 넣는 원격 HTTP 서버 `grep_app`(`https://mcp.grep.app`)·`context7`(`https://mcp.context7.com/mcp`)과 로컬 `ast_grep`입니다(`omo-ai/plugin/extensions/omo.js`의 `builtin-mcps`). 각 서버는 연결된 뒤 세션에 도구를 등록합니다. 이 등록은 확장 바인딩이 끝난 뒤 정해지지 않은 시각에 옵니다. 로컬 측정에서 `ast_grep`은 세션 생성 뒤 약 137ms, `grep_app`은 네트워크 지연에 따라 그 뒤(로컬 시험에서는 세션이 끝날 때까지 오지 않은 경우가 많음)였습니다.
+  6. 바인딩 뒤의 도구 변경은 진행 중인 압축을 취소합니다. `setActiveToolsByName`이 활성 도구가 바뀌면 `abortCompaction()`과 `_incrementMessageRevision()`을 부릅니다(5.1.30 `senpi/dist/core/agent-session.js:3155-3204`, 3196-3199행). 바인딩 중의 변경만 예외입니다(`_extensionBindingPromptReadiness`, `docs/rpc.md:1130`). 취소된 사전 압축은 `compaction_end`(`aborted: true`)로 끝나고, 대신 압축을 맡은 쪽이 없으므로(`_hasSupersedingCompactionClaim()`이 false) `_enforceCompactionBeforeProvider`가 `RequiredCompactionError`를 던집니다(`:6358-6418`).
+  7. 테스트는 부트스트랩 턴이 끝난 뒤(`agent_idle`) 바로 큰 메시지 20개를 넣고 프롬프트를 보냅니다. 로컬 실행에서 사전 압축은 세션 생성 뒤 약 232ms에 시작해 11ms 동안 돕니다. `ast_grep` 등록과의 간격은 약 95ms입니다. MCP 연결이 느리거나 압축이 길어지는 러너에서는 등록이 압축 중에 와서 압축을 취소합니다. CI 실패는 테스트 전체 4.8초로 빨리 끝났습니다. 이는 느린 압축이 아니라 짧은 취소와 맞습니다.
+- **재현(확인됨, 2026-10-14 KST, 로컬 맥, 5.1.30-zgw 후보):**
+  - 수정 전 그대로의 테스트는 23번 모두 통과했습니다. 단독 10번, 단독 1번, CPU 부하(`yes` 14개) 아래 동시 9번, 모델 응답을 모두 3초 늦춘 가짜 모델로 3번입니다. 추적용 OMO 복제본으로 3번 더 돌렸고 모두 통과했습니다. 즉 로컬 자연 실패율은 0/26입니다.
+  - 추적용 OMO 복제본(진단 전용, 배포하지 않음)에서 MCP 등록을 700ms 늦추고, 가짜 모델이 요약 요청만 1.5초 늦추게 했습니다. 이 조건에서 테스트는 CI와 같은 오류(`prompt: Context remains above the compaction threshold because compaction did not complete`, 4.5초)로 1/1 실패했습니다. 이벤트는 `compaction_start`(`pre_prompt`) 뒤 `compaction_end`(`aborted: true`)였고, 그 사이 `mcp_grep_app_searchGitHub` 등록이 `abortCompaction()`을 불렀습니다(스택 확인됨).
+- **수정(작업 b2e2fd57, 테스트만 바뀜):** 계약 하네스의 OMO 설정(`settings.json`)에 `disabledBuiltinExtensions: ["mcp"]`를 넣었습니다(`test/contract/harness.ts`). 이는 senpi `docs/mcp.md`의 "Disabling MCP entirely" 공식 설정입니다. 어떤 계약 테스트도 MCP를 쓰지 않습니다. 이제 계약 실행은 MCP 서버를 띄우지 않고, 인터넷에도 연결하지 않습니다. 고정 대기, 재시도, 단언 완화는 없습니다. OMO 코드는 바꾸지 않았습니다. OMO 쪽 운영 위험은 [버그 81](#81-세션-시작-직후-mcp-도구가-늦게-등록되면-omo가-진행-중인-압축을-취소하고-다음-프롬프트를-거부할-수-있음)로 따로 적었습니다.
+  - 감시 테스트(뮤테이션 감시) `test/contract/mcp-isolation.contract.test.ts`: 하네스 OMO의 `get_loaded_surfaces`가 MCP 서버를 하나도 보고하지 않아야 합니다. 수정 전 하네스에서는 실패하고, 수정 뒤에는 통과합니다.
+  - 뮤테이션 실행기 `test/mutation/harness-mcp-isolation.test.ts`(`bun run test:mutation`, 로컬 전용): 하네스의 MCP 설정 줄을 4가지로 바꿉니다(줄 삭제, 빈 배열, 이름 변경, 키 변경).
+- **수정 확인(확인됨, 2026-10-14 KST):** 수정 뒤 대상 파일 `session-continuity.contract.test.ts`가 30번 연속 통과했습니다(중앙값 2.6초, 최대 3.2초). 위 결정적 재현 조건(MCP 등록 지연 + 요약 지연)도 수정 뒤 1/1 통과했습니다. 바인딩 중 도구 변경 8건만 있었고, 사전 압축은 받아들여졌습니다. 뮤테이션 시드 106384318은 4/4 변이를 잡았습니다. 증거는 `.omo/evidence/bug63-b2e2fd57/`와 `.omo/evidence/mutation/`에 있습니다.
 - **측정(확인됨, 2026-10-13 KST, 로컬 맥):** 격리한 임시 환경에서 CI와 같은 방식으로 만든 `5.1.30-zgw`와 `5.1.19-zgw`로 이 테스트 하나만 번갈아 20번씩 실행했습니다. 5.1.30은 20번 모두 통과했습니다(중앙값 3.1초, 최대 4.5초). 5.1.19도 20번 모두 통과했습니다(중앙값 10.1초, 최대 13.1초). 가짜 모델 서버만 썼고 유료 모델 호출은 없었습니다. 로컬에서는 재현되지 않았으므로 CI 러너에서의 빈도는 여전히 모릅니다.
 - **결정(main, 2026-10-13):** 프롬프트를 거부하는 fail-closed 코드는 운영 5.1.19와 5.1.30이 같고(`agent-session.js` 6232-6264 / 6387-6418), 5.1.30은 완화(senpi#2925)와 이전 unsafe 거부에만 걸리는 좁은 차단만 더합니다. 격리 측정도 두 버전 모두 20/20 통과입니다. 따라서 5.1.30 전환은 이 위험을 늘리지 않는 것으로 보고, 기존 제품 동작으로 이 항목에서 추적합니다. 0.7.0-beta.12는 5.1.30으로 진행합니다. CI 실패 로그를 게이트웨이 CI에 남기는 진단은 사용자가 금지했습니다("게이트웨이에 ci 로그 남기는건 하지마").
-- **영향:** dev→main PR의 필수 `contract` job이 가짜 실패를 낼 수 있습니다. 운영 main 세션에서 같은 거부가 생기면 압축 임계를 넘은 대화의 다음 요청이 거부될 수 있습니다. 운영에서는 관찰되지 않았습니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** CI 실행 38271292467 job 114885905458(실패)과 38271271228(통과), `test/contract/session-continuity.contract.test.ts:5-105`, `src/omo/client.ts:208`의 `OmoCommandError`(작업 a23a41e3).
+- **영향:** dev→main PR의 필수 `contract` job과 dev 머지 전 `bun run test:all`이 가짜 실패를 낼 수 있었습니다. 수정 뒤에는 계약 실행에 MCP가 없으므로 이 경로가 없습니다. 운영 쪽 위험은 버그 81입니다.
+- **담당:** 작업 b2e2fd57. **예정 버전:** 다음 beta(테스트만 바뀜, 운영 배포 불필요). **상태:** 수정 완료·배포 대기.
+- **근거:** CI 실행 38271292467 job 114885905458(실패)과 38271271228(통과), `test/contract/session-continuity.contract.test.ts:5-105`, `src/omo/client.ts:208`의 `OmoCommandError`(작업 a23a41e3). 원인과 수정: 5.1.30 `agent-session.js:3155-3204`, `:6358-6418`, senpi `docs/rpc.md:1130`, `docs/mcp.md`("Disabling MCP entirely"), `.omo/evidence/bug63-b2e2fd57/summary.md`(작업 b2e2fd57).
 
 ### 64. Android 왼쪽 밀기 참조가 미는 도중에 풀려 자주 실패함
 
@@ -571,6 +583,16 @@
 - **관련:** 개선 34·48(출하, `CHANGELOG.md`의 `0.7.0-beta.12` 절), [버그 64](#64-android-왼쪽-밀기-참조가-미는-도중에-풀려-자주-실패함), [개선 33](#33-android-참조-버튼-제거와-왼쪽-밀기-전용-참조).
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 사용자 보고(2026-10-14 KST, 작업 58b06227), `git merge-base --is-ancestor` 결과(위), `Screens.kt:830,835-841,857,927-933,952-976`, `ReferenceSwipe.kt:20-22`, `AutoCopy.kt:28-37`(모두 dev `3616589`).
+
+### 81. 세션 시작 직후 MCP 도구가 늦게 등록되면 OMO가 진행 중인 압축을 취소하고 다음 프롬프트를 거부할 수 있음
+
+- **발견:** 2026-10-14 KST, 작업 b2e2fd57이 [버그 63](#63-계약-테스트-자동-임계-압축이-같은-커밋에서-간헐적으로-compaction-did-not-complete로-실패함)을 조사하다 찾았습니다. 사용자에게 알리지 않은 새 항목입니다.
+- **증상(운영에서는 관찰되지 않음):** 문맥이 압축 임계를 넘은 세션에 프롬프트를 보낼 때, OMO가 프롬프트 전 압축을 시작합니다. 그 압축 중에 MCP 서버가 도구를 등록하면 압축이 취소되고 프롬프트가 `Context remains above the compaction threshold because compaction did not complete` 오류로 거부됩니다.
+- **원인(메커니즘은 확인됨):** OMO 5.1.30 `senpi/dist/core/agent-session.js`의 `setActiveToolsByName`(3155-3204행)은 확장 바인딩이 끝난 뒤 활성 도구가 바뀌면 `abortCompaction()`을 부릅니다(3196-3199행). MCP 서버는 연결된 뒤 도구를 등록하므로 이 경로를 탑니다(`mcp/expose/tier-b.js`, `mcp/active-set.js`). 취소된 프롬프트 전 압축에는 대신 맡은 쪽이 없으므로 `_enforceCompactionBeforeProvider`가 프롬프트를 거부합니다(6358-6418행). 운영 OMO도 OMO 플러그인의 원격 MCP `grep_app`·`context7`과 로컬 `ast_grep`을 띄웁니다. 버그 63의 결정적 재현(MCP 등록 700ms 지연 + 요약 1.5초 지연)에서 이 순서로 프롬프트가 거부되었습니다.
+- **영향 범위(추정):** 브리지·OMO 재시작 뒤 다시 연 큰 세션(main 세션 등)의 첫 프롬프트처럼, 세션이 열리고 몇 초 안에 프롬프트 전 압축이 도는 경우입니다. MCP 서버가 실행 중에 도구 목록을 바꾸는 경우에도 같은 취소가 생길 수 있습니다(확인하지 않음). 거부된 프롬프트를 게이트웨이가 다시 보내는지는 확인하지 않았습니다.
+- **할 수 있는 일(하지 않음, 결정 필요):** OMO 업스트림에 보고(바인딩 뒤 MCP 도구 등록이 압축을 취소하지 않게), 게이트웨이 운영 OMO에서 쓰지 않는 원격 MCP(`grep_app`·`context7`)를 `mcp.json`의 `enabled: false`로 끄기, 또는 게이트웨이가 이 오류를 받으면 한 번 다시 보내기. OMO 패치는 하지 않았습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 5.1.30 `agent-session.js:3155-3204`, `:6358-6418`, senpi `docs/rpc.md:1130`(바인딩 중 도구 변경만 예외), `omo-ai/plugin/extensions/omo.js`(`builtin-mcps`), `.omo/evidence/bug63-b2e2fd57/summary.md`(작업 b2e2fd57).
 
 ## 개선 예정
 

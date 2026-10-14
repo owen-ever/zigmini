@@ -157,6 +157,10 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 		defaultProvider: FAKE_PROVIDER,
 		defaultModel: FAKE_MODEL,
 		permissionPreset: "read-only",
+		// Bug 63: MCP servers (bundled grep_app/context7 over the network, local ast_grep) register their tools at an
+		// uncontrolled time after the session binds, and OMO aborts any in-flight compaction on that tool change
+		// (agent-session.js setActiveToolsByName). No contract test uses MCP; senpi docs/mcp.md "Disabling MCP entirely".
+		disabledBuiltinExtensions: ["mcp"],
 		...(options.extensions === undefined ? {} : { extensions: options.extensions }),
 		...(options.askUserTimeoutMinutes === undefined ? {} : { askUser: { timeoutMinutes: options.askUserTimeoutMinutes } }),
 	});
