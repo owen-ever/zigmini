@@ -28,7 +28,7 @@
 | 68 | [dev 머지 전 Android 검사 `./android/build.sh test`가 CI android job의 앱 테스트를 실행하지 않음](#68-dev-머지-전-android-검사-androidbuildsh-test가-ci-android-job의-앱-테스트를-실행하지-않음) | 수정 완료·배포 대기 | 다음 beta(개발 도구만, 운영 배포 불필요) | 작업 d3f5d165 |
 | 69 | [OMO가 정상 종료(SIGTERM)로 재시작되면 대기 중인 필수 질문이 첫 재시작에서 사라짐](#69-omo가-정상-종료sigterm로-재시작되면-대기-중인-필수-질문이-첫-재시작에서-사라짐) | 수정 완료·배포 대기 | 다음 운영 배포(번호 미정) | 작업 250f8b1a |
 | 72 | [main 세션이 10-01 뒤로 교체되지 않음: 끝나지 않은 작업이 교체를 막고 상태 화면은 그 작업을 보이지 않음](#72-main-세션이-10-01-뒤로-교체되지-않음-끝나지-않은-작업이-교체를-막고-상태-화면은-그-작업을-보이지-않음) | 미착수(원인 조사 완료) | 미정 | 미배정 |
-| 73 | [운영 OMO보다 새 OMO가 공유 thread gateway 스키마를 올리면 운영 OMO가 세션을 등록하지 못함](#73-운영-omo보다-새-omo가-공유-thread-gateway-스키마를-올리면-운영-omo가-세션을-등록하지-못함) | 미착수 | 미정 | 미배정 |
+| 73 | [운영 OMO보다 새 OMO가 공유 thread gateway 스키마를 올리면 운영 OMO가 세션을 등록하지 못함](#73-운영-omo보다-새-omo가-공유-thread-gateway-스키마를-올리면-운영-omo가-세션을-등록하지-못함) | 감지: 수정 완료·배포 대기 / 예방: 미착수 | 다음 운영 배포(미배정) | 작업 272e885b(감지) |
 | 74 | [같은 압축 기록이 100ms 안에 세션 파일에 2~3번 쓰임](#74-같은-압축-기록이-100ms-안에-세션-파일에-23번-쓰임) | 미착수 | 미정 | 미배정 |
 | 75 | [작업이 이전 명령 번호로 보낸 취소·완료 보고는 작업을 끝내지 않는데, 게이트웨이는 이를 알리지 않음](#75-작업이-이전-명령-번호로-보낸-취소완료-보고는-작업을-끝내지-않는데-게이트웨이는-이를-알리지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 af418082 |
 | 78 | [음성 호스트 뮤테이션 감시 테스트가 임시 파일 정리 변이를 잡지 못함](#78-음성-호스트-뮤테이션-감시-테스트가-임시-파일-정리-변이를-잡지-못함) | 수정 완료·배포 대기 | 다음 beta(테스트만 바뀜, 운영 배포 불필요) | 작업 2ad441d9 |
@@ -455,8 +455,19 @@
   2. (추정) 운영보다 새 OMO가 같은 폴더의 thread gateway 스키마를 7로 올렸고, 스키마 6까지만 아는 `5.1.19-zgw`가 세션을 등록하지 못했습니다. 10-12 09:49에 어느 프로세스가 올렸는지는 미확인입니다.
 - **영향(추정):** 그 기간 운영 OMO 세션은 thread gateway에 등록되지 않았습니다. thread gateway 기능(메일함, 완료 알림)이 운영 세션에서 동작하지 않았을 수 있습니다. 사용자에게 보인 증상은 미확인입니다. 전역 OMO가 운영보다 새 버전이므로, 새 버전이 스키마를 다시 올리면 재발할 수 있습니다.
 - **제안(결정하지 않음):** `./doctor.sh`나 OMO 검증(`check-omo.sh`)에서 thread gateway 스키마와 운영 OMO의 지원 버전을 비교합니다. 또는 운영 OMO 전용 에이전트 폴더를 씁니다. 브리지 로그의 이 경고를 doctor 경고로 올리는 것도 선택지입니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** `~/.zigmini-gateway/logs/bridge.log` 3170~3600행(경고 404줄), `logs/bridge-restart.log`(10-13 07:20 재시작), `~/.zigmini-gateway/omo/current -> 5.1.30-zgw`(10-13 07:20), `logs/omo-check.log`(10-13 01:03 이전 운영 `5.1.19-zgw`), `~/.bun/install/global/node_modules/omo-ai/package.json` `5.1.32`.
+- **스키마 버전의 위치(확인됨, OMO 설치본을 읽어 확인):**
+  1. 저장소는 `<에이전트 폴더>/gateway/gateway.sqlite`(WAL)입니다. 스키마 버전은 이 파일의 SQLite `PRAGMA user_version`입니다. OMO는 마이그레이션을 하나 적용할 때마다 `PRAGMA user_version = n+1`을 씁니다.
+  2. OMO가 아는 최대 버전은 `omo-ai/plugin/extensions/gateway-store-worker.mjs`의 마이그레이션 배열 길이입니다. 파일은 한 줄로 묶여 있습니다(2행). 5.1.30에서는 `function je(e){let t=Number(..."SELECT user_version FROM pragma_user_version()"...);if(t>Le.length)throw new Ne(t,Le.length);return t}`이고, 오류 문구는 `class Ne ... super(\`${i} schema ${e} is newer than this binary's supported version ${t}.\`)`(`code="gateway_schema_too_new"`)입니다. 5.1.19에서는 배열 이름이 `ke`입니다.
+  3. 설치본에서 읽은 값: `5.1.19-zgw` 6, `5.1.30-zgw` 7, 전역 `~/.bun/install/global`(5.1.32) 7, `5.1.10-zgw`는 파일 없음(thread gateway 없음). 2026-10-14 `~/.omo/agent` 저장소는 7입니다. 따라서 지금은 운영과 저장소가 같습니다.
+- **감지 구현(작업 272e885b, 2026-10-14, 브랜치 `fix/bug73-schema-detect-272e885b`, 커밋 `e267841`, `27b487e`):** main이 제안 중 감지·경고만 골랐습니다.
+  1. `host/omo-check/thread-gateway-schema.ts`가 두 값을 읽습니다. 저장소는 운영 OMO가 쓰는 중이므로 원본을 SQLite로 열지 않습니다. `gateway.sqlite`와 `-wal`을 임시 폴더에 바이트로 복사하고 복사본만 엽니다. 원본에는 잠금·체크포인트·`-shm` 쓰기가 생기지 않습니다. 임시 폴더는 항상 지웁니다. 지원 버전은 위 2의 비교문에서 배열 이름을 찾고 그 배열의 요소 수를 셉니다. 모양이 다르면 `읽지 못함(이유)`로 보입니다.
+  2. `./doctor.sh`에 "thread gateway 스키마 (버그 73)" 절이 생겼습니다. 저장소 스키마, 운영 OMO(`omo/current`) 지원 최대, 비교 결과를 보여 줍니다. 저장소가 더 새면 `[경고]`입니다. 마지막 브리지 시작(`omo bridge: using ` 줄) 뒤 `logs/bridge.log`에 "is newer than this binary's supported version" 줄이 있어도 `[경고]`입니다. 경고는 이상 판정과 `--fix`에 넣지 않습니다(다시 띄워도 고쳐지지 않음). 종료 코드는 그대로입니다. 에이전트 폴더는 브리지와 같은 규칙(`ZGW_OMO_AGENT_DIR`, 없으면 `~/.omo/agent`)으로 정합니다.
+  3. `./check-omo.sh`는 후보를 설치·패치한 뒤 한 줄로 저장소·후보·운영 지원 버전을 남기고, 저장소가 후보나 운영보다 새면 `경고:`, 후보가 운영보다 높은 스키마를 알면 `주의:` 줄을 남깁니다. check JSON에 `threadGatewaySchema`가 들어갑니다. 통과·실패 판정은 바꾸지 않습니다.
+  4. 재현: 10-13 07:20 재시작 전의 `bridge.log` 사본(1~3593행)에서 경고 404줄을 셉니다. 운영을 `5.1.19-zgw`로 두면 `[경고] ... 저장소 스키마 7 > 운영 OMO 5.1.19-zgw 지원 6`입니다.
+  5. 배포: 호스트 스크립트만 바뀝니다. dev→main 머지 뒤 main 체크아웃 `git pull --ff-only`로 적용됩니다. `./deploy.sh`와 브리지 재시작은 필요하지 않습니다.
+- **남은 제안(미착수, 결정하지 않음):** (1) 운영 OMO 전용 에이전트 폴더(브리지 `ZGW_OMO_AGENT_DIR`; 인증·세션·메모리 이전 방법이 필요). (2) 스키마 내리기(다운그레이드) 도구. (3) 전역 OMO를 운영과 같은 버전으로 맞추기. 감지는 재발을 막지 못하고 알리기만 합니다.
+- **담당:** 작업 272e885b(감지). 남은 제안은 미배정. **예정 버전:** 다음 운영 배포(미배정). **상태:** 감지 수정 완료·배포 대기, 남은 제안 미착수.
+- **근거:** `~/.zigmini-gateway/omo/5.1.30-zgw/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs:2`(`je`, `Ne`, 마이그레이션 배열 `Le`), 같은 파일 5.1.19-zgw판(`ke`), `host/omo-bridge/bridge.ts:9,51`, `.omo/evidence/bug73-272e885b/`(doctor 출력, 격리 check-omo 5.1.30, 후보 OMO `test:all` unit 898·contract 97 통과, `test:mutation` 버그 73 시드 1739212156 12/12). `~/.zigmini-gateway/logs/bridge.log` 3170~3600행(경고 404줄), `logs/bridge-restart.log`(10-13 07:20 재시작), `~/.zigmini-gateway/omo/current -> 5.1.30-zgw`(10-13 07:20), `logs/omo-check.log`(10-13 01:03 이전 운영 `5.1.19-zgw`), `~/.bun/install/global/node_modules/omo-ai/package.json` `5.1.32`.
 
 ### 74. 같은 압축 기록이 100ms 안에 세션 파일에 2~3번 쓰임
 
