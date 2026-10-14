@@ -1,0 +1,119 @@
+{
+  "target": "bug 45/46 decision code",
+  "seed": 342544546,
+  "count": 12,
+  "candidates": 50,
+  "excluded": {},
+  "ms": 404,
+  "results": [
+    {
+      "id": "src/decisions.ts#literal-swap#2#const local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "file": "src/decisions.ts",
+      "line": 189,
+      "operator": "literal-swap",
+      "before": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "after": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"live\") &&",
+      "killedBy": "a recheck of a blocked work question rebinds it in the gateway with no work command: status"
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#1#const local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "file": "src/decisions.ts",
+      "line": 189,
+      "operator": "literal-swap",
+      "before": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "after": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"unknown\" || before.bindingState === \"unknown\") &&",
+      "killedBy": "a recheck of a blocked work question rebinds it in the gateway with no work command: status"
+    },
+    {
+      "id": "src/store.ts#literal-swap#1#if (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "file": "src/store.ts",
+      "line": 1977,
+      "operator": "literal-swap",
+      "before": "\t\t\tif (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "after": "\t\t\tif (binding.state === \"live\" && d.status === \"pending\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "killedBy": "a question seen live again after an unknown binding is pending again, main or work: status"
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#return decision.method === \"question\" && !decision.permission &&",
+      "file": "src/store.ts",
+      "line": 334,
+      "operator": "logical-flip",
+      "before": "\treturn decision.method === \"question\" && !decision.permission &&",
+      "after": "\treturn decision.method === \"question\" || !decision.permission &&",
+      "killedBy": "a live required question without an idle deadline blocks its owner, main or work: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#3#const local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "file": "src/decisions.ts",
+      "line": 189,
+      "operator": "equality-flip",
+      "before": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "after": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState !== \"unknown\") &&",
+      "killedBy": "a recheck of a blocked work question rebinds it in the gateway with no work command: status"
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#1#const local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "file": "src/decisions.ts",
+      "line": 189,
+      "operator": "equality-flip",
+      "before": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "after": "\t\tconst local = request.mode === \"recheck\" && binding === undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "killedBy": "a recheck of a blocked work question rebinds it in the gateway with no work command: status"
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (blockedQuestion(decision)) return null;",
+      "file": "src/store.ts",
+      "line": 1411,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (blockedQuestion(decision)) return null;",
+      "after": "",
+      "killedBy": "a blocked work question stays answerable after a newer instruction and its answer goes to the pending request: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/decisions.ts#negation-removal#0#blockedQuestion({ ...before, bindingState: \"live\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "file": "src/decisions.ts",
+      "line": 190,
+      "operator": "negation-removal",
+      "before": "\t\t\tblockedQuestion({ ...before, bindingState: \"live\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "after": "\t\t\tblockedQuestion({ ...before, bindingState: \"live\" }) && this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "killedBy": "a recheck of a blocked work question rebinds it in the gateway with no work command: status"
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#status: binding.state === \"unknown\" ? \"needs_review\" as const : d.status, revision: d.revision + 1, updatedAt: new Date().toISOString() };",
+      "file": "src/store.ts",
+      "line": 1976,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tstatus: binding.state === \"unknown\" ? \"needs_review\" as const : d.status, revision: d.revision + 1, updatedAt: new Date().toISOString() };",
+      "after": "\t\t\t\tstatus: binding.state !== \"unknown\" ? \"needs_review\" as const : d.status, revision: d.revision + 1, updatedAt: new Date().toISOString() };",
+      "killedBy": "a question seen live again after an unknown binding is pending again, main or work: status"
+    },
+    {
+      "id": "src/store.ts#logical-flip#2#if (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "file": "src/store.ts",
+      "line": 1977,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "after": "\t\t\tif (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null || this.decisionContextReason(next) === null) {",
+      "killedBy": "a question seen live again after an unknown binding is pending again, main or work: status"
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#if (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "file": "src/store.ts",
+      "line": 1977,
+      "operator": "literal-swap",
+      "before": "\t\t\tif (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "after": "\t\t\tif (binding.state === \"unknown\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "killedBy": "a question seen live again after an unknown binding is pending again, main or work: status"
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#next = { ...next, status: \"pending\", reason: null };",
+      "file": "src/store.ts",
+      "line": 1978,
+      "operator": "literal-swap",
+      "before": "\t\t\t\tnext = { ...next, status: \"pending\", reason: null };",
+      "after": "\t\t\t\tnext = { ...next, status: \"needs_review\", reason: null };",
+      "killedBy": "a question seen live again after an unknown binding is pending again, main or work: status"
+    }
+  ],
+  "survivors": []
+}
