@@ -23,5 +23,21 @@ internal fun versionNoticeOf(data: JsonElement?): VersionNotice? {
 
 internal fun versionNoticeText(notice: VersionNotice): String = "새 버전 ${notice.latest}이 나왔습니다 (지금 ${notice.current})."
 
+/** Plan Todo 23: the line for an `update.progress` or `update.result` payload; null for anything else. */
+internal fun updateLineOf(type: String, data: JsonElement?): String? {
+    val body = data as? JsonObject ?: return null
+    val from = body.text("from") ?: return null
+    val to = body.text("to") ?: return null
+    return when (type) {
+        "update.progress" -> body.text("label")?.let { "업데이트 중 ($from → $to): $it" }
+        "update.result" -> when ((body["ok"] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull) {
+            true -> "업데이트를 마쳤습니다: $from → $to"
+            false -> body.text("message") ?: "업데이트에 실패했습니다: $from → $to"
+            null -> null
+        }
+        else -> null
+    }
+}
+
 /** A `GET /api/update/status` started when [eventsAtStart] `version.available` frames had arrived applies only if none came since. */
 internal fun appliesUpdateRead(eventsAtStart: Int, eventsNow: Int): Boolean = eventsAtStart == eventsNow

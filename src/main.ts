@@ -50,8 +50,13 @@ import { createUsageReport } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { runtimeHome, runtimePaths } from "./runtime/paths.ts";
-import { healthOmo, pendingNotice, readGuardState, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
-import { loadNotice, startRefusal } from "./consent/consent.ts";
+import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
+import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
+import { engine } from "./engine/index.ts";
+import { launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
+import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
+import { PHASE_LABELS, readState, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
+import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { clean as gcClean, GC_CLEAN_PATH, GC_PATH, type GcRoots, parseSelection as parseGcSelection, report as gcReport, systemGcDeps } from "./gc.ts";
 
@@ -63,6 +68,7 @@ if (consentRefusal !== null) {
 }
 
 const config = loadConfig();
+const runtime = runtimePaths();
 const schemaRun = runtimePaths().run;
 const gcHome = runtimePaths();
 const gcRoots: GcRoots = { kind: installKind(), home: gcHome.home, backups: join(config.dataDir, "backups"), omo: gcHome.omo,
@@ -93,6 +99,21 @@ const voiceSetting = new VoiceSetting(config.voiceSettingFile);
 const updateChecker = new UpdateChecker({
 	current: GATEWAY_VERSION, kind: installKind(), url: registryUrl(), publish: (data) => publish(versionAvailableEnvelope(data)),
 });
+const updateApi: UpdateApiDeps = {
+	kind: installKind(),
+	home: runtime.home,
+	backups: runtime.backups,
+	current: { version: GATEWAY_VERSION, engineOmo: engine.pinnedVersion() },
+	resolve: (version) => resolveTarget(version, { env: process.env, fetch, readEntry: tarEntry, dir: updateDir(runtime.home) }),
+	busy: () => hub.busy(),
+	consent: () => readConsent(runtime.home),
+	pending: () => readPending(runtime.home),
+	store: () => readStoreSchema(agentDir()),
+	globalEngine: () => globalEngineVersion(bunInstallDir(process.env)),
+	snapshot: (path) => store.snapshotTo(path),
+	launch: () => launchUpdater(systemDeps(), systemContext()),
+	now: () => new Date(),
+};
 
 const TOPIC = "clients";
 let publish: (envelope: Envelope) => void = () => {};
@@ -532,6 +553,21 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		const response = await handleProfileIcon(req, url, trusted, { icon: profileIcon, profile: () => readProfile(store), publish: (e) => publish(e) });
 		if (response) return response;
 	}
+	// Plan Todo 23: the update button. The app port may ask too, but never for an update that needs a new consent.
+	if (url.pathname === UPDATE_PATH && req.method === "POST") {
+		const body = await req.json().catch(() => null) as { origin?: unknown } | null;
+		const answer = await requestUpdate(body, trusted ? (body?.origin === "cli" ? "cli" : "web") : "app", updateApi);
+		return Response.json(answer.body, { status: answer.status });
+	}
+	if (url.pathname === UPDATE_CONSENT_PATH && req.method === "POST") {
+		if (!trusted) return Response.json({ ok: false, code: "forbidden", message: "권한 동의는 맥에서만 받습니다" }, { status: 403 });
+		const answer = await acceptUpdateConsent(await req.json().catch(() => null), updateApi);
+		return Response.json(answer.body, { status: answer.status });
+	}
+	if (url.pathname === UPDATE_STATE_PATH && req.method === "GET") {
+		const state = readState(runtime.home);
+		return Response.json(state === null ? null : { ...state, label: PHASE_LABELS[state.phase] });
+	}
 	// Reserve before parsing bodies: decisions, voice and auxiliary workers can
 	// otherwise cross native admission after a maintenance check.
 	const nativeRoute = url.pathname.startsWith("/api/decisions") || url.pathname === "/api/voice" ||
@@ -696,6 +732,8 @@ publish = (e) => {
 omo.start();
 voiceSetting.start((enabled) => publish(voiceUpdated(enabled)));
 updateChecker.start();
+const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), publish: (e) => publish(e), now: Date.now, startedAt: Date.now() });
+const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
 let schemaNoticeAt: string | null = null;
@@ -723,6 +761,7 @@ function shutdown(): void {
 	clearInterval(reminderTick);
 	voiceSetting.stop();
 	updateChecker.stop();
+	clearInterval(updateTick);
 	decisions.stop();
 	watcher.stop();
 	work.stop();

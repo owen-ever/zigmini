@@ -522,6 +522,7 @@ fun ChatScreen(
             }
         }
         state.versionNotice?.let { VersionNoticeBar(it, actions.dismissVersionNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+        state.updateLine?.let { Text(it, color = Zig.text, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().testTag("update-line")) }
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         state.appUpdate?.let { AppUpdateBar(it.versionName, state.appDownloadBusy, actions.downloadApp, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         Composer(state, actions, draft, setDraft, onKey)
