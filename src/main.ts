@@ -52,6 +52,7 @@ import { installKind } from "./runtime/install-kind.ts";
 import { runtimeHome, runtimePaths } from "./runtime/paths.ts";
 import { healthOmo, pendingNotice, readGuardState, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
 import { loadNotice, startRefusal } from "./consent/consent.ts";
+import { registryUrl, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { clean as gcClean, GC_CLEAN_PATH, GC_PATH, type GcRoots, parseSelection as parseGcSelection, report as gcReport, systemGcDeps } from "./gc.ts";
 
 // Exit 0 so launchd (KeepAlive SuccessfulExit=false) does not restart a gateway that has no consent.
@@ -89,6 +90,9 @@ const tts = createTtsProvider(config.ttsProvider, {
 	voice: config.ttsVoice,
 });
 const voiceSetting = new VoiceSetting(config.voiceSettingFile);
+const updateChecker = new UpdateChecker({
+	current: GATEWAY_VERSION, kind: installKind(), url: registryUrl(), publish: (data) => publish(versionAvailableEnvelope(data)),
+});
 
 const TOPIC = "clients";
 let publish: (envelope: Envelope) => void = () => {};
@@ -556,6 +560,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			...healthProviders(installKind(), agentDir()),
 		});
 	}
+	if (url.pathname === UPDATE_STATUS_PATH && req.method === "GET") return Response.json(updateChecker.status());
 	if (url.pathname === APP_VERSION_PATH) return appVersion(req, apkSource);
 	if (url.pathname === "/api/doctor" && req.method === "GET") {
 		const { approved, turns } = store.doctorCounts();
@@ -690,6 +695,7 @@ publish = (e) => {
 
 omo.start();
 voiceSetting.start((enabled) => publish(voiceUpdated(enabled)));
+updateChecker.start();
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
 // Bug 73: one web/app notice per bridge refusal the schema guard recorded.
 let schemaNoticeAt: string | null = null;
@@ -716,6 +722,7 @@ function shutdown(): void {
 	clearInterval(sessionSweep);
 	clearInterval(reminderTick);
 	voiceSetting.stop();
+	updateChecker.stop();
 	decisions.stop();
 	watcher.stop();
 	work.stop();
