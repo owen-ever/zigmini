@@ -52,6 +52,13 @@ class GatewayApi(
             ?.takeIf { isGatewayId(it.gatewayId) } ?: throw GatewayException(res.code, "malformed_gateway")
     }
 
+    /** `GET /api/profile/icon`: the agent's icon image bytes, or null when the gateway has no icon (404). */
+    fun profileIcon(): ByteArray? = call(request("api/profile/icon").get()).use { res ->
+        if (res.code == 404) return null
+        if (!res.isSuccessful) throw GatewayException(res.code, "http_${res.code}")
+        res.body?.bytes()
+    }
+
     /** `POST /api/enroll/exchange`: trades a one-time enrollment [token] for this device's credential. Sends no credential. */
     fun exchange(token: String, deviceName: String, model: String): EnrollResult {
         val body = buildJsonObject { put("token", token); put("deviceName", deviceName); put("model", model) }

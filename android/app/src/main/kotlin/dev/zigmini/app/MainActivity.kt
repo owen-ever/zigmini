@@ -110,6 +110,17 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalImageLoader provides model.images) { ZigApp(state, actions) }
             }
         }
+        if (savedInstanceState == null) openTapped(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openTapped(intent)
+    }
+
+    private fun openTapped(intent: Intent?) {
+        intent?.let(ReminderNotifier::notifyTargetOf)?.let(model::openNotification)
     }
 
     private companion object {

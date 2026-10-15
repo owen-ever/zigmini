@@ -2,7 +2,6 @@ package dev.zigmini.app
 
 import android.content.Context
 import android.content.SharedPreferences
-import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewayList
 import dev.zigmini.core.legacyGatewayEntry
 import javax.crypto.SecretKey
@@ -74,8 +73,6 @@ class GatewayStore(
     }
 }
 
-/** The active gateway with its credential, or null when there is none or it has no credential. */
-internal fun GatewayStore.activeWithCredential(): Pair<GatewayEntry, String>? {
-    val entry = list().activeEntry ?: return null
-    return secrets(entry.gatewayId).load()?.let { entry to it }
-}
+/** Every gateway with a saved credential, in list order: the gateways the connection service keeps a notify socket to. */
+internal fun GatewayStore.notifyTargets(): List<GatewayTarget> =
+    list().entries.mapNotNull { entry -> secrets(entry.gatewayId).load()?.let { GatewayTarget(entry, it) } }

@@ -38,6 +38,8 @@ import dev.zigmini.core.ConversationActivity
 import dev.zigmini.core.DEVICE_COOKIE
 import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewayList
+import dev.zigmini.core.ITEM_QUESTION
+import dev.zigmini.core.NotifyTarget
 import dev.zigmini.core.isAllowedGatewayUrl
 import dev.zigmini.core.isEnrollToken
 import dev.zigmini.core.isServerUrl
@@ -360,17 +362,31 @@ class AppModel internal constructor(
         if (list.active == id) activate(next) else {
             gateways.save(next)
             _ui.update { it.copy(gateways = next.entries) }
+            ConnectionService.start(getApplication())
         }
     }
 
     fun setGatewaysOpen(open: Boolean) = _ui.update { it.copy(gatewaysOpen = open && it.activeGateway != null) }
+
+    /**
+     * A tapped notification (improvement 88): switches to the gateway it came from and opens its item, the inbox for a
+     * work question and the chat otherwise. A notification of a gateway since removed from this phone only opens the app.
+     */
+    fun openNotification(target: NotifyTarget) {
+        val list = gateways.list()
+        if (list.entries.none { it.gatewayId == target.gatewayId }) return
+        if (list.active != target.gatewayId) activate(list.select(target.gatewayId))
+        _ui.update { it.copy(gatewaysOpen = false, statusOpen = false) }
+        setInboxOpen(target.itemType == ITEM_QUESTION)
+    }
 
     /** Saves [list] and switches to its active gateway with a fresh session and a fresh screen state. */
     private fun activate(list: GatewayList) {
         gateways.save(list)
         stopChat()
         poll?.cancel()
-        ConnectionService.stop(getApplication())
+        // The service serves every gateway: it only picks up the changed list, the other gateways' sockets stay open.
+        ConnectionService.start(getApplication())
         sessionJob.cancel()
         sessionJob = SupervisorJob(viewModelScope.coroutineContext[Job])
         val entry = list.activeEntry
@@ -384,7 +400,7 @@ class AppModel internal constructor(
     private fun dropCredential() {
         session.credential = null
         session.entry?.let { gateways.secrets(it.gatewayId).clear() }
-        ConnectionService.stop(getApplication())
+        ConnectionService.start(getApplication())
     }
 
     fun refresh() = io {
