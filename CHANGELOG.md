@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 테스트(Todo 51): doctor 감시 테스트에 가드를 더했습니다. 음성 설정이 켜짐이고 음성이 설치되지 않았으면 doctor가 `voice.install` 경고를 보이고, 설치되었거나 음성이 꺼짐이면 경고가 없습니다. Wave 3~5 관문에서 `!voiceInstall.installed` 변이가 살아남았던 빈틈을 닫습니다. 코드 변경은 없습니다.
 - 테스트(Todo 50): launchd 소유 판정 감시 테스트에 가드를 더했습니다. 음성 에이전트(stt·tts)는 음성 폴더 안 인자를 가지면 이 패키지 소유로, 음성 에이전트가 아닌 에이전트는 같은 인자여도 남의 것으로, 어느 폴더에도 없는 인자는 남의 것으로 판정합니다. Wave 3~5 관문에서 `voice !== null` 변이가 살아남았던 빈틈을 닫습니다. 코드 변경은 없습니다.
 - 테스트(Todo 49): 음성 설정 감시 테스트에 가드를 더했습니다. 음성 서버가 설치되지 않은 npm 설치에서 음성을 켜는 PUT은 409 `voice_not_installed`로 거절되고, 설정 파일과 알림이 바뀌지 않으며, 끄기와 설치된 상태의 켜기는 통과합니다. Wave 3~5 관문에서 이 거절 줄의 변이가 살아남았던 빈틈을 닫습니다. 코드 변경은 없습니다.
 - 릴리스 노트: Todo 32 줄에 적었던 가상 IP 주소를 지웠습니다. CHANGELOG는 npm 패키지에 들어가므로 패키지 비밀 값 검사가 이 줄을 개인 값으로 잡았습니다(Wave 3~5 관문 지적).
