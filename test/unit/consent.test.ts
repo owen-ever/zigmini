@@ -1,12 +1,13 @@
 import { afterAll, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as consent from "../../src/consent/consent.ts";
 import * as setup from "../../src/cli/setup.ts";
+import * as kind from "../../src/runtime/install-kind.ts";
 import { GUARDS } from "./consent.guards.ts";
 
-const modules = { consent, setup };
+const modules = { consent, setup, kind };
 const ROOT = join(import.meta.dir, "../..");
 // Every notice version pins the sha256 of its text. Changing the text needs a new version and a new line here.
 const NOTICE_HISTORY: Readonly<Record<number, string>> = {
@@ -86,11 +87,12 @@ test("an npm bridge without consent exits 0 before creating its folders, pid fil
 	expect(existsSync(box.home)).toBe(false);
 });
 
-test("zigmini start and restart refuse without consent with exit 3 and write no plist", () => {
+test("zigmini start and restart refuse without consent with the gate message and exit 0, writing no plist", () => {
 	const box = npmEnv();
 	for (const command of ["start", "restart"]) {
 		const out = run([join(ROOT, "src/cli/main.ts"), command], box.env);
-		expect(out.code).toBe(3);
+		expect(out.code).toBe(0);
+		expect(out.stdout).not.toContain("준비됨");
 		expect(out.stderr).toContain(gate());
 		expect(existsSync(join(box.user, "Library", "LaunchAgents"))).toBe(false);
 	}
@@ -121,6 +123,16 @@ test("zigmini consent through the real CLI records 동의 with 0600, status show
 	expect(no.code).toBe(3);
 	expect(existsSync(join(box.home, "consent.json"))).toBe(false);
 	expect(run([join(ROOT, "src/cli/main.ts"), "consent", "--yes"], box.env).code).toBe(2);
+});
+
+test("setup through a symlinked Bun global folder is still an npm install and asks for consent", () => {
+	const box = npmEnv();
+	const link = join(box.root, "bun-link");
+	symlinkSync(ROOT, link);
+	const out = run([join(ROOT, "src/cli/main.ts"), "setup", "--non-interactive", "--accept-license"], { ...box.env, BUN_INSTALL_GLOBAL_DIR: link }, "\n");
+	expect(out.code).toBe(3);
+	expect(out.stdout).toContain(consent.CONSENT_QUESTION);
+	expect(existsSync(box.home)).toBe(false);
 });
 
 test("a checkout is not gated: zigmini consent refuses with exit 2 and writes nothing", () => {
