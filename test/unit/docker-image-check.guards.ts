@@ -23,7 +23,7 @@ case "$1" in
 	info) exit "\${FAKE_INFO_EXIT:-0}" ;;
 	build) exit "\${FAKE_BUILD_EXIT:-0}" ;;
 	run) touch "$FAKE_DIR/container"; exit "\${FAKE_RUN_EXIT:-0}" ;;
-	exec) printf '%s\\n' "$FAKE_REPORT"; exit "\${FAKE_EXEC_EXIT:-0}" ;;
+	exec) for a; do last=$a; done; printf '%s' "$last" >"$FAKE_DIR/exec-code"; printf '%s\\n' "$FAKE_REPORT"; exit "\${FAKE_EXEC_EXIT:-0}" ;;
 	rm) [ -n "$FAKE_RM_FAIL" ] || rm -f "$FAKE_DIR/container"; exit 0 ;;
 	rmi) exit 0 ;;
 	ps) [ -f "$FAKE_DIR/container" ] && echo abc123; exit 0 ;;
@@ -55,6 +55,7 @@ export interface Result {
 	readonly calls: string[];
 	readonly leftover: boolean;
 	readonly curls: number;
+	readonly execCode: string;
 	readonly dataLeft: boolean;
 }
 
@@ -94,6 +95,7 @@ function run(script: string, options: Options = {}): Result {
 		const dataLeft = dataDir !== undefined && existsSync(dataDir);
 		if (dataDir !== undefined) rmSync(dataDir, { recursive: true, force: true });
 		return {
+			execCode: existsSync(join(fake, "exec-code")) ? readFileSync(join(fake, "exec-code"), "utf8") : "",
 			curls: existsSync(curlFile) ? readFileSync(curlFile, "utf8").split("\n").filter(Boolean).length : 0,
 			dataLeft,
 			exit: proc.exitCode ?? -1,
@@ -204,6 +206,15 @@ export const GUARDS: readonly Guard[] = [
 		name: "a version answer without the pinned OMO version exits 1",
 		run(script) {
 			expectCleanFailure(run(script, { env: { FAKE_REPORT: GOOD_REPORT("9.9.9-test", "0.0.1") } }), /OMO 고정 버전 7\.7\.7/);
+		},
+	},
+	{
+		name: "the bun -e code passed to docker exec parses and calls createVersionReport",
+		run(script) {
+			const result = run(script);
+			strictEqual(result.exit, 0, result.stderr);
+			ok(result.execCode.includes("createVersionReport"), result.execCode);
+			new Bun.Transpiler({ loader: "ts" }).transformSync(result.execCode);
 		},
 	},
 	{

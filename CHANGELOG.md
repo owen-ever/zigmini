@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 테스트: 이미지 검사 가드가 컨테이너 안에서 실행하는 `bun -e` 코드를 받아 구문 검사를 하도록 보강했습니다(뮤테이션 재검증 수정). 스크립트 동작과 호환성 변화는 없습니다.
 - 테스트: 이미지 검사 스크립트의 건강 확인 재시도(40회) 가드, 가드 실행 뒤 임시 폴더 제거, compose와 같은 `ZGW_TTS_MODEL` 환경 변수를 보강했습니다(Todo 39 검증 수정). 동작·호환성 변화는 없습니다.
 - 운영/테스트: `scripts/docker-image-check.sh`를 추가했습니다(npm 배포 전환 Todo 39). 운영 태그 `dev`·`previous`와 `docker compose`를 쓰지 않고 `zigmini-gateway:qa-<시각>` 이미지와 `zigmini-qa-<시각>` 컨테이너(시험 포트 18780·18781, 임시 데이터 폴더)를 만들어 `/api/health` 200과 `ok` 필드, `/version` 답의 패키지 버전과 OMO 고정 버전을 확인한 뒤 모두 지웁니다. 실패하면 종료 코드 1이고 정리는 끝까지 합니다. 운영 코드·동작 변경과 호환성 문제는 없고, 감시 테스트(`test/mutation/docker-image-check.test.ts`)를 함께 추가했습니다.
 - 문서: npm 배포 전환 계획 `.omo/plans/npm-distribution.md`를 추가했습니다(작업 b378c7c3). 패치 예정 작업 A(89·88·87·73·77·66)와 B(30·40·26·58·47), 노트에 없는 필요 작업 7개, 풀 액세스 권한 필수 동의를 할 일 40개와 단계 8개로 정리했습니다. 사용자 결정과 기본값은 계획 맨 앞 표에 있습니다. plan-reviewer 고정밀 검토 11회 끝에 OKAY를 받았습니다. 코드와 동작 변경은 없습니다.

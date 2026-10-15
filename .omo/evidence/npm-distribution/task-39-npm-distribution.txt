@@ -57,3 +57,9 @@ Real script run after the fix (docker ps -a --filter name=zigmini-qa- was empty 
 [4/4] 정리
 통과: 패키지 버전 0.7.0-beta.14, OMO 고정 버전 5.1.30
 after: containers 0, qa images 0
+
+== FIX ROUND 2 (re-verify seed 223686412 survivor) ==
+Fake docker 'exec' now records the code it received; new guard asserts that code contains createVersionReport and parses (Bun.Transpiler). 
+bun test test/unit/docker-image-check.test.ts: 18 pass 0 fail
+mutation seed=223686412: killed=15/15; seed=762018701: killed=15/15; all candidates (seed=1194763164): killed=41/41; survivors 0 in all three
+evidence=.omo/evidence/mutation/2026-10-15T011237.165Z-...seed223686412.json, 2026-10-15T011254.149Z-...seed762018701.json, 2026-10-15T011342.968Z-...seed1194763164.json
