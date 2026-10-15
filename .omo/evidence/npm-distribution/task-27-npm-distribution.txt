@@ -1,0 +1,231 @@
+Plan Todo 27 (setup의 외부 접속 선택) - QA evidence
+Branch feat/npm-27-setup-external-access, worktree redacted/Developer/zigmini-gateway-wt/npm-27 (checkout install kind: the consent gate is not applied; the piped '동의' line is unread).
+Isolation: ZIGMINI_HOME=ZGW_HOME=/tmp/zigmini-qa-27-20261015085328, BUN_INSTALL=/tmp/zigmini-qa-27-20261015085328-bun, ZIGMINI_LAUNCHD_PREFIX=com.zigmini.qa-27, ports web 18540 / app 18541 / bridge 18542 / STT 18543 / TTS 18544 / fake model 18545 / TLS proxy 18546 (plan: Todo 27 B+6 = 18546).
+Agent folder: /tmp/zigmini-qa-27-20261015085328-agent (fake provider at 127.0.0.1:18545); ~/.omo/agent, ~/.zigmini-gateway and production labels were not touched. No real model call.
+Network: nothing was changed. Tailscale was only read through `tailscale status --json` (exit 1 on this Mac). The LAN address is this Mac's private DHCP address (172.x, 11 chars), written as <lan-ip> here. The TLS test CA and leaf were made with openssl for this run only and deleted with the QA folders.
+Secrets: enrollment tokens shown as first 4 chars + length; the terminal QR blocks are removed. The screenshots contain a QR of a one-time token of this QA gateway, which was deleted after the run (same as Todo 15).
+
+Scenario map (plan QA scenarios):
+  happy 1  - setup --access lan: access.json url == QR payload u  -> "SAME=true" below
+  happy 2  - TLS proxy on 18546 + NODE_EXTRA_CA_CERTS: setup --access domain --domain https://localhost:18546 -> ping 200 line, access.json saved, exit 0
+  failure 1 - --access domain --domain http://example.com -> exit 2 with the https message, nothing changed
+  failure 2 - proxy not running, same domain setup -> exit 0 with warning + proxy guide; zigmini doctor --json access item status "bad", doctor exit 1
+  extra    - tailscale probe, web re-choice (/api/access and the 설정 panel), adversarial probes, idempotency
+Screenshots (Aside official CLI `aside repl`, background tab opened and closed by the run; kept in the worktree only, not committed: .gitignore `.omo/**/*.png`, and they show the real LAN address):
+  task-27-npm-distribution-settings.png         desktop 1440x900@2: 설정 > 외부 접속 (지금: 집 Wi-Fi만 · http://<lan-ip>:18541), select + 바꾸기
+  task-27-npm-distribution-settings-error.png   desktop: 자기 도메인 + http://gw.example.com -> 바꾸기 -> red message "자기 도메인은 https:// 주소만 받습니다..."
+  task-27-npm-distribution-settings-mobile.png  mobile: the page inside a 390x844 iframe (the REPL page has no viewport API), same section below 등록된 기기
+Unit/mutation: bun test test/unit/cli-access.test.ts (guards + CLI entry + doctor + web wiring); .omo/evidence/mutation/*cli-access* (fresh seed 20/20, all 117 candidates in 2 slices), *cli-setup*, *cli-doctor*.
+
+---- run log ----
+[2026-10-15T08:53:28.700Z] QA home /tmp/zigmini-qa-27-20261015085328, BUN_INSTALL /tmp/zigmini-qa-27-20261015085328-bun, agent /tmp/zigmini-qa-27-20261015085328-agent (fake provider 127.0.0.1:18545, pid 86641), prefix com.zigmini.qa-27, ports web 18540 app 18541 bridge 18542 stt 18543 tts 18544 model 18545 tls-proxy 18546
+[2026-10-15T08:53:28.713Z] production labels before: com.zigmini.gateway com.zigmini.voice-watch 
+[2026-10-15T08:55:41.605Z] $ printf '동의\n' | zigmini setup --non-interactive --accept-license --access lan --agent-dir <agent>   (133 s)
+--- stdout
+홈 폴더: /tmp/zigmini-qa-27-20261015085328
+엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다.
+에이전트 폴더: /tmp/zigmini-qa-27-20261015085328-agent (전용)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+외부 접속: lan http://<lan-ip>:18541 (앱 포트 18541, 폰 등록 QR이 이 주소를 씁니다)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+등록됨: com.zigmini.qa-27.bridge (redacted/Library/LaunchAgents/com.zigmini.qa-27.bridge.plist)
+등록됨: com.zigmini.qa-27.gateway (redacted/Library/LaunchAgents/com.zigmini.qa-27.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18540/api/health
+--- stderr
+게이트웨이가 120초 안에 준비되지 않았습니다. 로그: /tmp/zigmini-qa-27-20261015085328/logs
+서비스 시작에 실패했습니다. `zigmini status`와 로그 폴더 /tmp/zigmini-qa-27-20261015085328/logs를 확인하세요.
+(exit 1)
+[2026-10-15T08:55:41.605Z] access.json: {"choice":"lan","url":"http://<lan-ip>:18541"}
+[2026-10-15T08:55:41.605Z] config.env:
+ZGW_OMO_PERMISSION_PRESET=full-access
+ZGW_OMO_AGENT_DIR=/tmp/zigmini-qa-27-20261015085328-agent
+PATH=/opt/homebrew/Cellar/bun/1.4.2/bin:/usr/bin:/bin:/usr/sbin:/sbin
+ZGW_LAN_PORT=18541
+ZGW_LAN_HOST=0.0.0.0
+
+[2026-10-15T08:55:41.618Z] plist env (gateway) LAN keys: 18541 0.0.0.0 full-access 
+[2026-10-15T08:55:41.621Z] POST 127.0.0.1:18540/api/enroll/tokens -> payload u=http://<lan-ip>:18541 t=WM6F…(len 43); access.json url=http://<lan-ip>:18541; SAME=true
+[2026-10-15T08:55:41.622Z] GET http://<lan-ip>:18541/api/enroll/ping -> 200 {"ok":true}
+[2026-10-15T08:55:41.759Z] zigmini doctor --json -> exit 1, access item {"id":"access","label":"외부 접속","status":"ok","detail":"lan http://<lan-ip>:18541"}
+[2026-10-15T08:55:41.760Z] GET 127.0.0.1:18540/api/access -> {"access":{"choice":"lan","url":"http://<lan-ip>:18541"},"invalid":false,"appPort":18541}
+[2026-10-15T08:55:41.767Z] tailscale CLI on this Mac: /opt/homebrew/bin/tailscale
+[2026-10-15T08:55:44.598Z] $ printf '동의\n' | zigmini setup ... --access tailscale (read-only probe of the local tailscale CLI)
+--- stdout
+홈 폴더: /tmp/zigmini-qa-27-20261015085328
+엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다.
+에이전트 폴더: /tmp/zigmini-qa-27-20261015085328-agent (전용)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+--- stderr
+외부 접속을 정하지 못했습니다.
+Tailscale이 이 맥에 없습니다. 아래 순서로 설치한 뒤 같은 명령을 다시 실행하세요.
+  1. 맥: https://tailscale.com/download/mac 에서 Tailscale을 설치하고 로그인합니다.
+  2. 폰: Play 스토어에서 Tailscale을 설치하고 맥과 같은 계정으로 로그인합니다.
+  3. Tailscale 관리 화면에서 MagicDNS를 켭니다(주소가 기기 이름으로 나옵니다).
+(exit 1)
+[2026-10-15T08:55:44.598Z] access.json after tailscale attempt: {"choice":"lan","url":"http://<lan-ip>:18541"}
+[2026-10-15T08:56:17.904Z] harness attempt 1 (PATH without node): setup exit 1 because the bridge's omo launcher exited 127 (node not on the env -i PATH /<bun>:/usr/bin:/bin:/usr/sbin:/sbin); product output above is kept. Cleanup: zigmini stop --uninstall exit 0; home deleted; rerun with the shell-like PATH below.
+[2026-10-15T08:56:22.497Z] attempt 2 PATH=/opt/homebrew/bin:/opt/homebrew/Cellar/bun/1.4.2/bin:/usr/bin:/bin:/usr/sbin:/sbin
+[2026-10-15T08:56:38.694Z] $ printf '동의\n' | zigmini setup --non-interactive --accept-license --access lan --agent-dir <agent>   (16 s)
+--- stdout
+홈 폴더: /tmp/zigmini-qa-27-20261015085328
+엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다.
+에이전트 폴더: /tmp/zigmini-qa-27-20261015085328-agent (전용)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+외부 접속: lan http://<lan-ip>:18541 (앱 포트 18541, 폰 등록 QR이 이 주소를 씁니다)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+등록됨: com.zigmini.qa-27.bridge (redacted/Library/LaunchAgents/com.zigmini.qa-27.bridge.plist)
+등록됨: com.zigmini.qa-27.gateway (redacted/Library/LaunchAgents/com.zigmini.qa-27.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18540/api/health
+준비됨: http://127.0.0.1:18540
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18540
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+
+폰 등록 QR (10분 안에 한 번만 쓸 수 있음)
+<QR block removed from evidence: it encodes a one-time enrollment token>
+접속 주소: http://<lan-ip>:18541
+폰의 지그미니 앱에서 QR을 찍으세요. 만료되면 `zigmini pair`로 새 QR을 만듭니다.
+--- stderr
+(exit 0)
+[2026-10-15T08:56:38.694Z] access.json: {"choice":"lan","url":"http://<lan-ip>:18541"}
+[2026-10-15T08:56:38.694Z] config.env:
+ZGW_OMO_PERMISSION_PRESET=full-access
+ZGW_OMO_AGENT_DIR=/tmp/zigmini-qa-27-20261015085328-agent
+PATH=/opt/homebrew/Cellar/bun/1.4.2/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin
+ZGW_LAN_PORT=18541
+ZGW_LAN_HOST=0.0.0.0
+
+[2026-10-15T08:56:38.705Z] gateway plist EnvironmentVariables ZGW_LAN_PORT / ZGW_LAN_HOST / ZGW_OMO_PERMISSION_PRESET: 18541 0.0.0.0 full-access 
+[2026-10-15T08:56:38.706Z] GET 127.0.0.1:18540/api/health -> {"ok":true,"omo":"ready","stt":"openai-compatible","tts":"openai-compatible","busy":false,"maintenanceHeld":false,"rotation":{},"voice":"off"}
+[2026-10-15T08:56:38.707Z] POST 127.0.0.1:18540/api/enroll/tokens -> QR payload u=http://<lan-ip>:18541 t=87yp…(len 43); access.json url=http://<lan-ip>:18541; SAME=true
+[2026-10-15T08:56:38.707Z] GET http://<lan-ip>:18541/api/enroll/ping -> 200 {"ok":true}
+[2026-10-15T08:56:38.732Z] zigmini pair -> exit 0; non-QR lines: ["폰 등록 QR (10분 안에 한 번만 쓸 수 있음)","접속 주소: http://<lan-ip>:18541","폰의 지그미니 앱에서 QR을 찍으세요. 만료되면 `zigmini pair`로 새 QR을 만듭니다."]
+[2026-10-15T08:56:38.858Z] zigmini doctor --json -> exit 0, ok=true, access item {"id":"access","label":"외부 접속","status":"ok","detail":"lan http://<lan-ip>:18541"}
+[2026-10-15T08:56:38.859Z] GET 127.0.0.1:18540/api/access -> {"access":{"choice":"lan","url":"http://<lan-ip>:18541"},"invalid":false,"appPort":18541}
+[2026-10-15T08:56:42.758Z] $ printf '동의\n' | zigmini setup ... --access tailscale  (reads the local `tailscale status --json` only; host name redacted to first 4 chars + length)
+--- stdout
+홈 폴더: /tmp/zigmini-qa-27-20261015085328
+엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다.
+에이전트 폴더: /tmp/zigmini-qa-27-20261015085328-agent (전용)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+--- stderr
+외부 접속을 정하지 못했습니다.
+tailscale status 가 종료 코드 1로 실패했습니다. Tailscale 앱이 실행 중인지 확인하세요.
+(exit 1)
+[2026-10-15T08:56:42.758Z] access.json after tailscale: {"choice":"lan","url":"http://<172.…len 11>:18541"}
+[2026-10-15T08:57:06.067Z] test CA + localhost leaf (openssl, 1 day, in /tmp/zigmini-qa-27-20261015085328-certs): exit 0 files: ----- ----- Getting CA Private Key ca.key ca.pem ca.srl ext.cnf leaf.csr leaf.key leaf.pem 
+[2026-10-15T08:57:06.903Z] TLS proxy pid 95047 https://localhost:18546 -> http://127.0.0.1:18541; curl --cacert <test CA> https://localhost:18546/api/enroll/ping -> {"ok":true} HTTP 200
+[2026-10-15T08:57:08.713Z] $ happy 2: NODE_EXTRA_CA_CERTS=<test CA> printf '동의\n' | zigmini setup --non-interactive --accept-license --access domain --domain https://localhost:18546 --agent-dir <agent>
+--- stdout
+홈 폴더: /tmp/zigmini-qa-27-20261015085328
+엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다.
+에이전트 폴더: /tmp/zigmini-qa-27-20261015085328-agent (전용)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+외부 접속: domain https://localhost:18546 (앱 포트 18541, 폰 등록 QR이 이 주소를 씁니다)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+실행 중: com.zigmini.qa-27.bridge
+실행 중: com.zigmini.qa-27.gateway
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18540/api/health
+준비됨: http://127.0.0.1:18540
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18540
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+외부 접속 확인: https://localhost:18546/api/enroll/ping 응답 정상
+
+폰 등록 QR (10분 안에 한 번만 쓸 수 있음)
+<QR block removed from evidence: it encodes a one-time enrollment token>
+접속 주소: https://localhost:18546
+폰의 지그미니 앱에서 QR을 찍으세요. 만료되면 `zigmini pair`로 새 QR을 만듭니다.
+--- stderr
+(exit 0)
+[2026-10-15T08:57:08.713Z] access.json: {"choice":"domain","url":"https://localhost:18546"}
+[2026-10-15T08:57:08.714Z] QR payload u after domain choice: https://localhost:18546
+[2026-10-15T08:57:08.839Z] zigmini doctor --json (proxy up) -> exit 0, access item {"id":"access","label":"외부 접속","status":"ok","detail":"domain https://localhost:18546"}
+[2026-10-15T08:57:08.961Z] zigmini doctor --json without the test CA (certificate check) -> exit 1, access item {"id":"access","label":"외부 접속","status":"bad","detail":"domain https://localhost:18546 확인 실패: unable to verify the first certificate"}
+[2026-10-15T08:57:08.977Z] $ failure 1: zigmini setup --non-interactive --accept-license --access domain --domain http://example.com
+--- stdout
+--- stderr
+자기 도메인은 https:// 주소만 받습니다. 앱의 인증 값이 평문으로 지나가지 않도록 TLS가 필요합니다.
+
+zigmini - 개인 AI 에이전트 게이트웨이
+
+사용법: zigmini <명령> [옵션]
+
+명령:
+  setup                       설치합니다: 홈 폴더, 엔진(OMO), 설정, launchd 등록과 시작
+  start                       게이트웨이와 브리지를 launchd에 등록하고 시작합니다
+  stop                        게이트웨이와 브리지를 멈춥니다
+  stop --uninstall            멈추고 이 패키지의 launchd plist를 모두 지웁니다
+  restart [gateway|bridge]    다시 시작합니다
+  status                      launchd 상태, health, 권한 동의 상태를 보여 줍니다
+  doctor [--json] [--fix]     전체 상태를 점검합니다(--fix: 이상 있는 launchd 에이전트만 다시 띄움)
+  pair                        폰 등록 QR(유효 10분, 한 번 사용)을 터미널에 그립니다. 게이트웨이가 실행 중이어야 합니다
+  consent                     풀 액세스 권한 안내를 보이고 동의를 기록합니다(거부하면 멈춤)
+
+setup 옵션:
+  --non-interactive           묻지 않습니다
+  --accept-license            엔진 라이선스에 동의합니다
+  --agent-dir <경로>          공유 ~/.omo/agent 대신 쓸 전용 에이전트 폴더
+  --notion-token-file <경로>  Notion 토큰 파일(없으면 일정 기능 꺼짐)
+  --access <tailscale|lan|domain>, --domain <https://주소>
+                              외부 접속 선택
+  --engine-only               엔진 설치 단계만 실행합니다
+
+옵션:
+  --version, -v   설치된 zigmini 버전을 출력합니다
+  --help, -h      이 도움말을 출력합니다
+(exit 2)
+[2026-10-15T08:57:08.977Z] access.json unchanged after failure 1: {"choice":"domain","url":"https://localhost:18546"}
+[2026-10-15T08:57:09.030Z] TLS proxy stopped (exit null); port 18546 listeners: 0
+[2026-10-15T08:57:10.904Z] $ failure 2: proxy not running, same domain setup
+--- stdout
+홈 폴더: /tmp/zigmini-qa-27-20261015085328
+엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다.
+에이전트 폴더: /tmp/zigmini-qa-27-20261015085328-agent (전용)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+외부 접속: domain https://localhost:18546 (앱 포트 18541, 폰 등록 QR이 이 주소를 씁니다)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+실행 중: com.zigmini.qa-27.bridge
+실행 중: com.zigmini.qa-27.gateway
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18540/api/health
+준비됨: http://127.0.0.1:18540
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18540
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+
+폰 등록 QR (10분 안에 한 번만 쓸 수 있음)
+<QR block removed from evidence: it encodes a one-time enrollment token>
+접속 주소: https://localhost:18546
+폰의 지그미니 앱에서 QR을 찍으세요. 만료되면 `zigmini pair`로 새 QR을 만듭니다.
+--- stderr
+경고: https://localhost:18546 에서 게이트웨이에 닿지 못했습니다(Unable to connect. Is the computer able to access the url?). 설치는 그대로 두었습니다.
+리버스 프록시가 아래 주소를 이 맥의 앱 포트로 넘기는지 확인하세요. Caddy 예시(Caddyfile 한 블록, 인증서는 Caddy가 받습니다):
+  localhost:18546 {
+  	reverse_proxy 127.0.0.1:18541
+  }
+공유기에서 443 포트를 프록시가 있는 기기로 넘겨야 합니다. 설정을 바꾼 뒤 `zigmini doctor`로 다시 확인합니다.
+(exit 0)
+[2026-10-15T08:57:11.025Z] zigmini doctor --json (proxy down) -> exit 1, ok=false, access item {"id":"access","label":"외부 접속","status":"bad","detail":"domain https://localhost:18546 확인 실패: Unable to connect. Is the computer able to access the url?"}
+[2026-10-15T08:57:11.158Z] zigmini doctor (text) -> exit 1, lines: ["  [이상] 외부 접속  domain https://localhost:18546 확인 실패: Unable to connect. Is the computer able to access the url?","이상: 외부 접속"]
+[2026-10-15T08:57:42.432Z] adversarial hung command: TCP listener on 18546 that accepts and never answers -> setup exit 0 after 8 s; stderr first line: 경고: https://localhost:18546 에서 게이트웨이에 닿지 못했습니다(The operation timed out.). 설치는 그대로 두었습니다.
+[2026-10-15T08:57:42.560Z] adversarial stale/broken state: access.json = "{" -> doctor exit 1, access item {"id":"access","label":"외부 접속","status":"bad","detail":"access.json를 읽지 못했습니다. `zigmini setup --access ...`로 다시 고르세요"}
+[2026-10-15T08:57:42.561Z]   POST /api/enroll/tokens with broken access.json -> 503 {"error":"access_url_unknown"} (no QR with a wrong address)
+[2026-10-15T08:57:42.561Z]   GET /api/access -> {"access":null,"invalid":true,"appPort":18541}
+[2026-10-15T08:57:44.360Z]   rerun without --access keeps the broken file (no silent overwrite): exit 0, access line printed=false, file={
+[2026-10-15T08:57:44.364Z]   web re-choice POST /api/access {choice:lan} -> {"access":{"choice":"lan","url":"http://<lan-ip>:18541"}}; tokens QR u -> http://<lan-ip>:18541
+[2026-10-15T08:57:44.364Z]   adversarial injection POST /api/access domain="https://a.example/\nZGW_OMO_PERMISSION_PRESET=read-only" -> 422 자기 도메인은 https://<도메인>[:포트] 형식만 받습니다(경로, ?, #, 사용자 정보 없이).
+[2026-10-15T08:57:44.364Z]   adversarial injection POST /api/access domain="https://a.example/<script>" -> 422 자기 도메인은 https://<도메인>[:포트] 형식만 받습니다(경로, ?, #, 사용자 정보 없이).
+[2026-10-15T08:57:44.364Z]   adversarial injection POST /api/access domain="javascript:alert(1)" -> 422 자기 도메인은 https:// 주소만 받습니다. 앱의 인증 값이 평문으로 지나가지 않도록 TLS가 필요합니다.
+[2026-10-15T08:57:44.364Z]   adversarial injection POST /api/access domain="https://a.example/#x" -> 422 자기 도메인은 https://<도메인>[:포트] 형식만 받습니다(경로, ?, #, 사용자 정보 없이).
+[2026-10-15T08:57:44.380Z]   CLI --domain with a newline -> exit 2: --domain 값에 줄바꿈이나 NUL 문자를 쓸 수 없습니다; config.env still free of injected keys: true
+[2026-10-15T08:57:46.934Z] adversarial cancel/resume: setup --access lan interrupted with SIGINT after 0.7 s (exit 130); rerun exit 0; access.json {"choice":"lan","url":"http://<lan-ip>:18541"}
+[2026-10-15T08:57:59.056Z] idempotency: two more setup --access lan runs -> tree hash (excluding logs, run, sqlite) 7c0645a818bf vs 7c0645a818bf SAME=true
