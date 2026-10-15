@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 비밀 값 검사: Android 시험 `EnrollmentGuardTest.kt`의 가짜 등록 토큰(알파벳 순서 문자열)을 허용 목록(`scripts/secret-scan.allow.json`)에 이유와 함께 넣었습니다. 실제 비밀 값이 아니며 검사 규칙은 바뀌지 않습니다.
 - 수정: Todo 15 검증 지적을 반영했습니다. 통합 브랜치 머지 때 손상된 CHANGELOG의 Todo 21 줄을 원본대로 복구하고, `zigmini pair`·setup의 터미널 QR 여백을 QR 규격의 4모듈로 넓혔으며(블록 문자를 비트맵으로 그려 jsqr로 디코드해 확인, `test/fixtures/qr-decode.ts --ansi`), 앞 항목의 오타(끊습니다)를 고쳤습니다. 동작 변화는 터미널 QR 여백뿐입니다.
 - 증거: Todo 15의 뮤테이션 증거(`.omo/evidence/mutation/*enroll-web*`, `*cli-pair*`)를 통합 브랜치 머지 뒤 트리에서 새 시드로 다시 만들고, QA 증거 텍스트에 머지 뒤 재확인 결과를 덧붙였습니다. 코드와 동작 변화는 없습니다.
 - 기기 등록 화면과 터미널 QR: 웹 상단의 새 `설정` 버튼이 모달 패널을 열고 "기기 등록" 영역에 등록 QR(`zigmini://enroll` payload, 유효 10분·한 번 사용)과 남은 시간을 보입니다(Todo 15, 개선 89). 만료되면 QR을 지우고 "새로 만들기" 버튼만 남기며, 등록된 기기 목록(이름·모델·마지막 접속)에서 "등록 취소"를 5초 안에 두 번 누르면 그 기기를 지우고 연결을 끊습니다. `zigmini setup`의 마지막 단계와 새 명령 `zigmini pair`가 같은 라이브러리(`web/vendor/qrcode.js`, qrcode-generator 1.4.4, MIT)로 터미널에 QR을 그리고, 화면과 터미널 어디에도 토큰 문자열을 따로 출력하지 않습니다. 웹 UI는 여전히 127.0.0.1에서만 열리고 앱 포트 동작과 버전 번호는 바뀌지 않습니다. 개발 의존성 `jsqr`(Apache-2.0)은 QA 캐처 디코드(`test/fixtures/qr-decode.ts`)에만 씁니다.
