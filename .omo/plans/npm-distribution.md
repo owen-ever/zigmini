@@ -256,7 +256,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
 
 ### Wave 0 - 기반
 
-- [ ] 1. 무거운 명령의 호스트 실행 슬롯 (개선 40)
+- [x] 1. 무거운 명령의 호스트 실행 슬롯 (개선 40)
   What to do: `host/heavy-slot.ts`를 만듭니다. `mkdir` 원자 잠금으로 슬롯을 얻고, 소유 PID가 죽은 슬롯은 회수합니다. 슬롯 폴더는 `$ZGW_HOME/heavy-slots`(경로 모듈이 생기면 그 값)입니다. 종류별 상한은 위 표와 같습니다(`android` 1, `test` 2, `mutation` 1, `omo-check` 1, 합계 2). CLI `bun host/heavy-slot.ts run <종류> -- <명령...>`이 슬롯을 얻은 뒤 명령을 실행하고, 끝나면 풉니다. 기다리는 동안 "슬롯 대기: <종류> (사용 중: <PID 목록>)"을 10초마다 한 줄 출력합니다. `android/build.sh`(apk, test, release, mutation, app-test, test-live)와 `host/omo-check/check.ts`의 테스트 실행 부분이 슬롯을 얻게 합니다. `package.json`에 `"heavy": "bun host/heavy-slot.ts run"`을 넣고, `test:all`은 바꾸지 않습니다(CI가 같은 명령을 씀). `ZGW_HEAVY_SLOTS=off` 또는 `CI=true`이면 슬롯 없이 바로 실행합니다. 작업자 지침(README "테스트" 절)에 `bun run heavy test -- bun run test:all` 사용을 씁니다.
   Must NOT do: 프로세스에 신호를 보내지 않습니다(회수는 죽은 PID의 잠금만 지움). CI 동작을 바꾸지 않습니다.
   Closes: GAP-15(40)
@@ -267,7 +267,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(host): add heavy command slots (improvement 40)
   Recommended task executor category: unspecified-high - 잠금·회수·여러 호출 지점을 함께 바꿉니다.
 
-- [ ] 2. 실행 경로 모듈 `src/runtime/paths.ts`
+- [x] 2. 실행 경로 모듈 `src/runtime/paths.ts`
   What to do: 홈·데이터·로그·비밀 값·OMO·세션·음성·백업·launchd 라벨 접두사·포트를 정하는 순수 함수 모듈을 만듭니다. 우선순위: 명시 환경 변수(기존 이름 `ZGW_DATA_DIR`, `ZGW_PORT`, `ZGW_LAN_PORT`, `ZGW_OMO_URL`, `ZGW_OMO_TOKEN_FILE`, `ZGW_OMO_SESSION_DIR`, `ZGW_NOTION_TOKEN_FILE` 등 `src/config.ts:47-84`의 이름 전부) → `ZIGMINI_HOME` → `ZGW_HOME` → 기본 `~/.zigmini`. 기본 포트: 웹 8700, 앱 8701, 브리지 18990, STT 8787, TTS 23245(지금 `src/config.ts:65`의 23244에서 바뀜; 이 맥은 `compose.yaml`이 23245를 지정하므로 영향 없음). 권한 기본값 `read-only`(`src/config.ts:59`)는 코드에서 바꾸지 않습니다. npm 설치의 `full-access`는 setup이 launchd 환경에 넣습니다(Todo 10). `src/config.ts`의 기본값(`:53` `./data`, `:56`, `:58`, `:78` `/run/secrets/notion-token`)과 호스트 TS 파일의 `~/.zigmini-gateway` 기본값(`host/omo-bridge/bridge.ts:8-13`, `host/omo-bridge/task-control.ts:122-123`, `host/omo-bridge/rpc-host-gc.ts:230`, `host/omo-check/check.ts:5-41`, `host/omo-check/scheduler.ts:25,60-67`, `host/omo-check/thread-gateway-schema.ts:41,198`, `host/schedule/cli.ts:40-43`)을 이 모듈 호출로 바꿉니다. 하위 폴더 배치는 두 가지입니다: 홈에 `gateway-data/`가 있으면 옛 배치(`gateway-data/`, `omo-agent/sessions`, `logs/`, `secrets/`, `gateway-data/schedule.json` 등 지금 이름 그대로; `host/schedule/cli.ts:41`, `bridge.ts:10`), 없으면 새 배치(`data/`, `sessions/`, `logs/`, `secrets/`). 테스트 `runtime-paths.test.ts`에 `ZGW_HOME=~/.zigmini-gateway`(옛 배치 픽스처)일 때 하위 경로가 지금 값과 모두 같은 경우를 넣습니다. 운영 셸 스크립트(`start.sh`, `stop.sh`, `doctor.sh`, `deploy.sh`, `voice.sh`, `host/voice/lib.sh`, `host/omo-bridge/restart.sh`, `host/launchd/*.sh`)는 맨 앞에 `export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"`를 두어 이 맥 운영이 옛 홈을 계속 쓰게 합니다. `src/runtime/install-kind.ts`의 `installKind()`도 이 todo가 만듭니다(`import.meta.dir`이 Bun 전역 설치 폴더 아래면 `npm`, 아니면 `checkout`; Todo 7·22·38이 씀). `compose.yaml`의 환경 변수는 그대로 둡니다. `compose.yaml`은 Notion 토큰 경로를 지정하지 않고 `/run/secrets/notion-token` 기본값에 기대므로, `Dockerfile`에 `ENV ZGW_NOTION_TOKEN_FILE=/run/secrets/notion-token`을 넣어 Docker의 값을 유지합니다.
   Must NOT do: 이 맥의 실제 경로를 바꾸지 않습니다. Docker 기본값(컨테이너 `/data`)을 깨지 않습니다.
   Closes: GAP-3, GAP-16, GAP-17
@@ -278,7 +278,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | refactor(runtime): resolve all paths in one module
   Recommended task executor category: unspecified-high - 여러 파일의 기본값을 같은 규칙으로 바꿉니다.
 
-- [ ] 3. 엔진 고정 버전 파일을 `test/` 밖으로 옮기기
+- [x] 3. 엔진 고정 버전 파일을 `test/` 밖으로 옮기기
   What to do: `test/contract/compat.json`을 `src/engine/compat.json`으로 옮깁니다. `src/version.ts:126-156`, `host/omo-check/check.ts`의 `--accept`/`--nightly` 쓰기, `.github/workflows/ci.yml:39-49`, `test/contract/versions.contract.test.ts`, README "테스트" 절, 그리고 Docker 배포 경로의 `Dockerfile:8`(`COPY`), `.dockerignore:65`(예외 줄), `deploy.sh:33,72`(해시 입력), `doctor.sh:80`의 경로를 바꿉니다. `src/version.ts`는 `package.json`을 모듈 기준 경로로 읽습니다(이미 그러면 그대로).
   Must NOT do: 고정 버전 값을 바꾸지 않습니다.
   Closes: GAP-3
@@ -289,7 +289,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | refactor(engine): move engine pin out of test/
   Recommended task executor category: quick - 경로 이동과 참조 갱신입니다.
 
-- [ ] 4. 공개 패키지 형태와 라이선스 파일
+- [x] 4. 공개 패키지 형태와 라이선스 파일
   What to do: `package.json`: `name` `zigmini`, `private` 삭제, `bin` `{ "zigmini": "bin/zigmini" }`(`bin/zigmini`는 POSIX `sh` 스크립트: `command -v bun`, `uname -s` = Darwin, `uname -m` = arm64를 확인하고, 아니면 Bun 설치 안내(종료 코드 127)나 지원 플랫폼 안내(종료 코드 2)를 출력하고 끝남. 맞으면 `exec bun <패키지>/src/cli/main.ts "$@"`. Bun은 `os`·`cpu`·`engines`를 강제하지 않기 때문), `files` 허용 목록(`bin/`, `src/`, `web/`, `host/`(테스트 제외), `assets/`, `LICENSE.md`, `THIRD_PARTY_NOTICES.md`, `README.md`, `CHANGELOG.md`), `license` `"SEE LICENSE IN LICENSE.md"`, `engines` `{ "bun": ">=1.4.0" }`, `os` `["darwin"]`, `cpu` `["arm64"]`, `scripts`에 `preinstall`/`postinstall`/`prepare` 없음. `src/cli/main.ts`는 이 todo에서 `--version`과 `--help`만 처리합니다(나머지 명령은 Todo 9~11). `LICENSE.md`: Sustainable Use License 1.0 원문(upstream `https://github.com/code-yeongyu/oh-my-openagent` dev `LICENSE.md`와 같은 본문), licensor "zigmini authors". `THIRD_PARTY_NOTICES.md`: omo-ai(Sustainable Use License 1.0, 설치 때 받음, 게이트웨이가 패치함), `@code-yeongyu/senpi`·`senpi-agent-core`·`senpi-ai`(MIT), `web/vendor`의 각 라이브러리(`web/vendor/VERSIONS.txt`와 각 파일 머리의 라이선스로 확인: marked, DOMPurify, onnxruntime-web, Silero VAD, three, vad-web). `test/unit/package-shape.test.ts`가 `bun pm pack --dry-run`(또는 `npm pack --dry-run --json`) 결과의 파일 목록을 검사합니다: 반드시 포함(`bin/zigmini`, `src/main.ts`, `web/index.html`, `host/omo-bridge/bridge.ts`, `LICENSE.md`), 반드시 제외(`android/`, `.omo/`, `test/`, `docs/`, `.github/`, `.githooks/`, `*.sqlite`, `secrets`, `Dockerfile`, `compose.yaml`), 압축 크기 상한 60MB(APK 포함 기준).
   Must NOT do: 발행하지 않습니다. 설치 스크립트를 넣지 않습니다.
   Closes: GAP-1, GAP-13
@@ -300,7 +300,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(package): publishable zigmini package shape and licenses
   Recommended task executor category: unspecified-low - 설정과 문서 파일, 검사 테스트 하나입니다.
 
-- [ ] 5. 비밀 값·개인 값 검사기와 이력 전체 검사
+- [x] 5. 비밀 값·개인 값 검사기와 이력 전체 검사
   What to do: `scripts/secret-scan.ts`(Bun)를 만듭니다. 검사 대상 입력 세 가지: (1) `--history`: 커밋마다 변경 내용(`git log -p --all --no-color --format=%H`)에는 모든 규칙을, 커밋 메시지와 작성자 정보에는 자격 증명 규칙만 적용(작성자 이메일은 비공개 저장소에만 있고 패키지에 들어가지 않음), (2) `--pack <tarball 또는 dry-run 목록>`: 패키지에 들어가는 파일, (3) `--apk-sources`: `android/app/src/main`, `android/core/src/main`. 규칙 파일 `scripts/secret-scan.rules.json`: 개인 키 머리(`-----BEGIN .* PRIVATE KEY-----`), GitHub(`gh[pousr]_`), npm(`npm_`), OpenAI(`sk-`), Anthropic(`sk-ant-`), Notion(`secret_`, `ntn_`), Slack, AWS(`AKIA`), JWT, 32자 이상 고엔트로피 대입문, 이메일, IPv4(사설·공인), `/Users/<이름>/`, 개인 도메인 목록(`dm.zigmini.com`), adb 키 이름(`janos@`). 허용 목록 `scripts/secret-scan.allow.json`(테스트 고정값 등, 항목마다 이유; 기본 허용 127.0.0.0/8, 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 10.0.2.0/24, `example.com`). 심각도 두 가지: `secret`(자격 증명, 모든 입력에서 실패)과 `personal`(이메일, IP, 개인 경로·도메인; `--pack`과 `--apk-sources`에서만 실패, `--history`에서는 보고만). 결과는 JSON(규칙, 파일, 행 또는 커밋, 가린 값 = 앞 4글자 + 길이). 종료 코드: 발견 있으면 1. 이력 검사를 한 번 실행해 `.omo/evidence/npm-distribution/secret-scan-history.json`에 남깁니다. 실제 자격 증명으로 보이는 발견이 있으면 실행 조정자가 ask_user_question(required)으로 교체 여부를 묻습니다. `gitleaks`가 설치되어 있으면 `gitleaks detect --redact`를 두 번째 의견으로 함께 돌립니다(없으면 건너뜀).
   Must NOT do: 비밀 값 원문을 출력·저장하지 않습니다. 이력을 다시 쓰지 않습니다.
   Closes: GAP-13
@@ -311,7 +311,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(scripts): secret and personal value scanner
   Recommended task executor category: unspecified-high - 규칙 설계와 이력 전체 처리가 필요합니다.
 
-- [ ] 6. 공개 파일에서 개인 값 없애기
+- [x] 6. 공개 파일에서 개인 값 없애기
   What to do: Todo 5 규칙으로 `--pack`(dry-run 목록)과 `--apk-sources`를 돌려 나온 값을 고칩니다. 이미 확인된 것: `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:64` `DEFAULT_SERVER = "http://172.30.1.75:8701"` → 빈 문자열(첫 화면에서 QR 등록 또는 주소 입력), `android/app/src/main/res/xml/network_security_config.xml:2` 주석의 IP, `src/main.ts:478` 주석의 `dm.zigmini.com`, 패치 매니페스트의 `candidate`/`pristine` 값(`host/omo-check/patches/*.manifest.json:7-8`, 5.1.10판의 `/Users/janos/...`) → 설치기가 쓰지 않는 필드이므로 `~/` 상대 표기로 바꾸거나 지움(`check.ts`가 쓰는지 먼저 확인하고 맞춤), `host/omo-check/patches/README.md:330,352`의 개인 경로. 이 맥의 운영 앱 주소는 앱 저장 값이라 영향이 없습니다(확인: `AppModel.kt:71-72` 저장 값 우선).
   Must NOT do: 동작을 바꾸지 않습니다(빈 기본 주소 처리 제외).
   Closes: GAP-13
@@ -321,6 +321,14 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   QA scenarios: happy - 검사 결과 0건 JSON. failure - 기본 주소가 빈 값일 때 Robolectric 테스트로 연결 화면이 열리고 연결을 시도하지 않는지 확인. Evidence `.omo/evidence/npm-distribution/task-6-npm-distribution.json`.
   Commit: Y | chore: remove personal values from shipped files
   Recommended task executor category: quick - 검사 결과에 따른 작은 수정입니다.
+
+- [x] 41. 테스트 샌드박스가 `ZIGMINI_HOME`을 격리하도록 고치기 (Todo 2 후속, 실행 중 발견)
+  What to do: Todo 2 뒤 `ZIGMINI_HOME`이 `ZGW_HOME`보다 우선합니다. `...process.env`를 펼친 뒤 `HOME`/`ZGW_HOME`만 바꾸는 테스트 샌드박스(`test/unit/omo-check-maintenance.test.ts`, `bridge-omo-pin.test.ts`, `thread-gateway-schema.test.ts`, 버그 62 `rpc-host-gc` guard 등)가 호출자의 `ZIGMINI_HOME`을 물려받아 실패합니다(호출자가 설정하면 16개 실패, 검증 st_01a13d2a). 모든 샌드박스가 `ZIGMINI_HOME`을 샌드박스 홈으로 정하거나 지웁니다.
+  Must NOT do: 출하 코드의 우선순위를 바꾸지 않습니다.
+  Acceptance criteria: `ZIGMINI_HOME=<tmp> bun run test:all`과 `ZIGMINI_HOME` 없는 `bun run test:all`이 모두 실패 0.
+  Parallelization: Wave 0 후속 | Blocked by: 2 | Blocks: Wave 0 통합 관문
+  Commit: Y | test: isolate ZIGMINI_HOME in test sandboxes
+  Recommended task executor category: quick - 테스트 환경 값 수정입니다.
 
 ### Wave 1 - 호스트 실행과 엔진
 
@@ -687,7 +695,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(consent): mandatory full-access notice and consent gate
   Recommended task executor category: unspecified-high - 설치·시작·업데이트 세 경로와 안내문 근거 확인을 함께 다룹니다.
 
-- [ ] 39. Docker 이미지 회귀 검사 (IS-17)
+- [x] 39. Docker 이미지 회귀 검사 (IS-17)
   What to do: `scripts/docker-image-check.sh`를 만듭니다. (1) `docker build -t zigmini-gateway:qa-<시각> .`(운영 태그 `dev`·`previous`를 쓰지 않음). (2) `compose.yaml`과 같은 환경 변수로 `docker run -d --name zigmini-qa-<시각>`을 시험 포트(N=39: 웹 18780, 앱 18781)와 임시 데이터 폴더 볼륨으로 띄웁니다(운영 compose 프로젝트·컨테이너·볼륨을 쓰지 않음; OMO 주소는 쓰지 않는 시험 포트). (3) `/api/health`가 200이고 `ok` 필드가 있는지 확인합니다. 그리고 QA 컨테이너 안에서 `docker exec zigmini-qa-<시각> bun -e` 로 `/version` 채팅 답과 같은 함수(`src/version.ts:139`의 `createVersionReport`, `:104`의 `formatVersionReport`)를 불러, 결과에 `/app/package.json`의 버전과 OMO 고정 버전(지금 트리에서는 `test/contract/compat.json`, Todo 3 뒤에는 `src/engine/compat.json`; `src/version.ts`가 읽는 경로를 그대로 따름)이 들어 있는지 확인합니다. 새 API를 만들지 않습니다. (4) 컨테이너·이미지·임시 폴더를 지웁니다. 실행 시점: 통합 브랜치를 dev에 머지하기 전(Commit strategy), F3, 그리고 `Dockerfile`·`.dockerignore`·`src/runtime`·`src/engine`을 바꾼 todo의 통합 머지 전. 무거운 명령 슬롯 `test`를 씁니다.
   Must NOT do: 운영 컨테이너·이미지 태그·볼륨을 건드리지 않습니다. `docker compose`를 운영 프로젝트 이름으로 실행하지 않습니다.
   Closes: GAP-17
