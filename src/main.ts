@@ -44,7 +44,7 @@ import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { MaintenanceController } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
-import { agentDir, healthProviders } from "./model-accounts.ts";
+import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { runtimeHome, runtimePaths } from "./runtime/paths.ts";
 import { healthOmo, pendingNotice, readGuardState, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
@@ -529,6 +529,10 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			voice: voiceSetting.enabled() ? "on" : "off",
 			...healthProviders(installKind(), agentDir()),
 		});
+	}
+	if (url.pathname === "/api/doctor" && req.method === "GET") {
+		const { approved, turns } = store.doctorCounts();
+		return Response.json({ devices: { approved }, conversations: { turns }, providers: providerCount(agentDir()) });
 	}
 	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
 	if (url.pathname === "/api/work-status/dismiss" && req.method === "POST") {
