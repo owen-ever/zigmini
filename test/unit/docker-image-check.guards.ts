@@ -47,6 +47,7 @@ printf '%s' "\${FAKE_HEALTH_CODE:-200}"
 
 const GOOD_REPORT = (version: string, omo: string) =>
 	`버전 정보\n· 게이트웨이: ${version} (빌드 커밋 qa-1)\n· 게이트웨이 OMO: 확인 실패 (OMO 연결 상태 disconnected) · 저장소 고정 omo ${omo} / senpi 1\n· 최신 OMO: 확인 실패 (offline)`;
+let runSequence = 0;
 
 export interface Result {
 	readonly exit: number;
@@ -61,32 +62,35 @@ export interface Result {
 
 interface Options {
 	readonly env?: Record<string, string>;
-	readonly engineCompat?: boolean;
+	readonly pinnedOmo?: string;
 	readonly packageJson?: string;
 }
 
 function run(script: string, options: Options = {}): Result {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-docker-check-"));
 	try {
+		const stamp = `${String(process.pid).padStart(6, "0")}${String(++runSequence).padStart(8, "0")}`;
 		const repo = join(dir, "repo");
 		const bin = join(dir, "bin");
 		const fake = join(dir, "fake");
-		for (const path of [join(repo, "scripts"), join(repo, "test/contract"), bin, fake]) mkdirSync(path, { recursive: true });
+		for (const path of [join(repo, "scripts"), join(repo, "src/engine"), bin, fake]) mkdirSync(path, { recursive: true });
 		copyFileSync(script, join(repo, "scripts/docker-image-check.sh"));
 		writeFileSync(join(repo, "Dockerfile"), "FROM scratch\n");
 		writeFileSync(join(repo, "package.json"), options.packageJson ?? `${JSON.stringify({ name: "x", version: "9.9.9-test" }, null, 2)}\n`);
-		writeFileSync(join(repo, "test/contract/compat.json"), `${JSON.stringify({ omo: "7.7.7", senpi: "1" }, null, 2)}\n`);
-		if (options.engineCompat) {
-			mkdirSync(join(repo, "src/engine"), { recursive: true });
-			writeFileSync(join(repo, "src/engine/compat.json"), `${JSON.stringify({ omo: "8.8.8", senpi: "1" }, null, 2)}\n`);
-		}
-		for (const [name, body] of [["docker", FAKE_DOCKER], ["curl", FAKE_CURL], ["sleep", "#!/bin/sh\nexit 0\n"]] as const) {
+		const pinnedOmo = options.pinnedOmo ?? "7.7.7";
+		writeFileSync(join(repo, "src/engine/compat.json"), `${JSON.stringify({ omo: pinnedOmo, senpi: "1" }, null, 2)}\n`);
+		for (const [name, body] of [
+			["date", `#!/bin/sh\nprintf '%s\\n' '${stamp}'\n`],
+			["docker", FAKE_DOCKER],
+			["curl", FAKE_CURL],
+			["sleep", "#!/bin/sh\nexit 0\n"],
+		] as const) {
 			writeFileSync(join(bin, name), body);
 			chmodSync(join(bin, name), 0o755);
 		}
 		const proc = Bun.spawnSync(["bash", join(repo, "scripts/docker-image-check.sh")], {
 			cwd: dir,
-			env: { PATH: `${bin}:/usr/bin:/bin`, FAKE_DIR: fake, FAKE_REPORT: GOOD_REPORT("9.9.9-test", options.engineCompat ? "8.8.8" : "7.7.7"), ...options.env },
+			env: { PATH: `${bin}:/usr/bin:/bin`, FAKE_DIR: fake, FAKE_REPORT: GOOD_REPORT("9.9.9-test", pinnedOmo), ...options.env },
 			timeout: 30_000,
 		});
 		const callsFile = join(fake, "calls");
@@ -226,10 +230,10 @@ export const GUARDS: readonly Guard[] = [
 	{
 		name: "the pin is read from src/engine/compat.json once that file exists",
 		run(script) {
-			const moved = run(script, { engineCompat: true });
+			const moved = run(script, { pinnedOmo: "8.8.8" });
 			strictEqual(moved.exit, 0, moved.stderr);
 			match(moved.stdout, /OMO 고정 버전 8\.8\.8/);
-			const stale = run(script, { engineCompat: true, env: { FAKE_REPORT: GOOD_REPORT("9.9.9-test", "7.7.7") } });
+			const stale = run(script, { pinnedOmo: "8.8.8", env: { FAKE_REPORT: GOOD_REPORT("9.9.9-test", "7.7.7") } });
 			expectCleanFailure(stale, /OMO 고정 버전 8\.8\.8/);
 		},
 	},

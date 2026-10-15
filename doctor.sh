@@ -77,13 +77,13 @@ else report "omo 연결" bad "$(echo "$health" | grep -o '"omo":"[a-z]*"' || ech
 pinned="$(readlink "$ZGW_HOME/omo/current" 2>/dev/null || true)"
 global="$(omo --version 2>/dev/null | grep -o 'omo [^ ]*' | cut -d' ' -f2 || true)"
 latest="$(npm view omo-ai version 2>/dev/null || true)"
-verified="$(grep -o '"omo": *"[^"]*"' "$ROOT/test/contract/compat.json" 2>/dev/null | grep -o '"[^"]*"$' | tr -d '"')"
+verified="$(grep -o '"omo": *"[^"]*"' "$ROOT/src/engine/compat.json" 2>/dev/null | grep -o '"[^"]*"$' | tr -d '"')"
 echo
 echo "omo 버전"
 echo "  게이트웨이(고정)  ${pinned:-없음 — 브리지가 OMO 를 띄우지 못함}"
 echo "  전역 omo          ${global:-?}"
 echo "  npm 최신          ${latest:-확인 실패}"
-echo "  마지막 검증       ${verified:-?} (test/contract/compat.json)"
+echo "  마지막 검증       ${verified:-?} (src/engine/compat.json)"
 if [ -n "$latest" ] && [ -n "$pinned" ] && [ "$latest" != "$pinned" ]; then
 	echo "  → 새 버전 $latest 이 있습니다. 시험: ./check-omo.sh $latest   (통과 시 고정: --accept)"
 fi
