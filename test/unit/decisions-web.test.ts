@@ -82,6 +82,7 @@ async function renderApprovalHarness({ resolved = null as unknown } = {}) {
 	};
 	const loaded: string[] = [];
 	const context = {
+		agentName: "지그",
 		cardRequests: new Map(),
 		decisionForCard: () => null,
 		document: { createElement: () => card },

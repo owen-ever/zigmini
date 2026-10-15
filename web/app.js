@@ -19,7 +19,10 @@ import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration as beginStatusGeneration, createWorkStatus,
 	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
 } from "./workstatus.js";
-import { AGENT_NAME_WIDTH, agentNameFits, editNickname, nicknameInitial, readAgentName, readNickname, writeAgentName, writeNickname } from "./profile.js";
+import {
+	AGENT_NAME_WIDTH, agentNameFits, editNickname, iconAgentRows, nameAgentRows, nicknameInitial, readAgentName, readNickname, renderAgentAvatar,
+	writeAgentName, writeNickname,
+} from "./profile.js";
 import { agentIconUrl, editAgentIcon, readAgentIcon, writeAgentIcon } from "./agent-icon.js";
 import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
@@ -27,7 +30,7 @@ import { placeRow, unseenEvents } from "./chatorder.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
 import {
 	addReference, clearReferences, createReferences, inputData, markReferenceable, planSend, referenceSeqs, referenceSource, removeReference,
-	renderReferenceTray, rowSource, sentReferenceBlock, sentReferences,
+	renderReferenceTray, ROLE_LABELS, rowSource, sentReferenceBlock, sentReferences,
 } from "./reference.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 import {
@@ -81,6 +84,16 @@ let agentName = readAgentName(localStorage);
 // The agent's icon (improvement 60): the gateway's icon version, null for the default Zig icon.
 let agentIcon = readAgentIcon(localStorage);
 
+/** The agent's chat bubble avatar image (improvement 87): the gateway icon, or null for the bubble's default letter. */
+function bubbleIconUrl() {
+	return agentIcon ? agentIconUrl(agentIcon) : null;
+}
+
+/** The reference labels: the agent's references carry the agent's current name. */
+function roleLabels() {
+	return { ...ROLE_LABELS, assistant: agentName };
+}
+
 function receiveProfile(data) {
 	if (data && "agentIcon" in data && (data.agentIcon ?? null) !== agentIcon) {
 		agentIcon = writeAgentIcon(localStorage, data.agentIcon);
@@ -127,6 +140,7 @@ function applyAgentIcon() {
 		img.src = url;
 		img.classList.toggle("custom-icon", Boolean(agentIcon));
 	}
+	iconAgentRows(document.querySelectorAll(".msg:not(.mine)"), bubbleIconUrl());
 	hubEffects?.setIcon(url);
 }
 
@@ -145,6 +159,9 @@ function applyAgentName() {
 	const nameEl = document.querySelector("#agent-profile .agent-name");
 	if (!nameEl.querySelector("input")) nameEl.textContent = agentName;
 	nameEl.title = agentName;
+	// The agent's bubbles and reference labels already drawn follow the name, like the user's rows in applyNickname.
+	nameAgentRows(document.querySelectorAll(".msg:not(.mine)"), agentName);
+	for (const label of document.querySelectorAll('[data-role="assistant"]')) label.textContent = agentName;
 	statusParts.agentName = agentName;
 	renderWorkStatusAll();
 }
@@ -461,7 +478,8 @@ function messageRow({ who, bot, ts, tag }) {
 	row.className = bot ? "msg" : "msg mine";
 	const avatar = document.createElement("div");
 	avatar.className = `avatar ${bot ? "bot-avatar" : "me-avatar"}`;
-	avatar.textContent = bot ? "Z" : nicknameInitial(nickname);
+	if (bot) renderAgentAvatar(avatar, bubbleIconUrl());
+	else avatar.textContent = nicknameInitial(nickname);
 	const body = document.createElement("div");
 	body.className = "msg-body";
 	const head = document.createElement("div");
@@ -527,7 +545,7 @@ function ensureLiveItem(itemId, ts, fromThinking = false) {
 		liveOut = true;
 		let body;
 		try {
-			body = messageRow({ who: "zigmini", bot: true, ts });
+			body = messageRow({ who: agentName, bot: true, ts });
 		} finally {
 			liveOut = false;
 		}
@@ -770,7 +788,7 @@ function renderApproval(req, resolved, ts) {
 	const explicitId = typeof req.decisionId === "string" ? req.decisionId : null;
 	if (explicitId) card.dataset.decisionId = explicitId;
 	cardRequests.set(card, req);
-	const body = messageRow({ who: "zigmini", bot: true, ts: req.createdAt ? new Date(req.createdAt).toISOString() : ts, tag: req.permission ? "권한 요청" : "질문" });
+	const body = messageRow({ who: agentName, bot: true, ts: req.createdAt ? new Date(req.createdAt).toISOString() : ts, tag: req.permission ? "권한 요청" : "질문" });
 	body.appendChild(card);
 	const decision = decisionForCard(inbox.state, req);
 	if (decision) {
@@ -908,7 +926,7 @@ function renderEvent(e, fromHistory = false) {
 			const tag = e.data.trust === "owner-voice" ? "음성" : undefined;
 			const body = messageRow({ who: nickname, bot: false, ts: e.ts, tag });
 			const quoted = sentReferences(e.data);
-			if (quoted.length) body.appendChild(sentReferenceBlock(quoted));
+			if (quoted.length) body.appendChild(sentReferenceBlock(quoted, roleLabels()));
 			if (Array.isArray(e.data.images) && e.data.images.length) body.appendChild(imageStrip(e.data.images));
 			textBlock(body, e.data.text ?? "");
 			const source = referenceSource(e);
@@ -920,7 +938,7 @@ function renderEvent(e, fromHistory = false) {
 		}
 		case "message.precomment": {
 			// Main's one-line notice before longer work: its own lighter, smaller message, never merged into the answer.
-			const body = messageRow({ who: "zigmini", bot: true, ts: e.ts, tag: "안내" });
+			const body = messageRow({ who: agentName, bot: true, ts: e.ts, tag: "안내" });
 			body.parentElement.classList.add("precomment");
 			textBlock(body, e.data.text ?? "");
 			break;
@@ -953,7 +971,7 @@ function renderEvent(e, fromHistory = false) {
 				const row = body.parentElement;
 				if (row.parentNode) placeRow(row.parentNode, row, renderSeq ?? hist.newest);
 			} else {
-				body = messageRow({ who: "zigmini", bot: true, ts: e.ts });
+				body = messageRow({ who: agentName, bot: true, ts: e.ts });
 				textBlock(body, e.data.text);
 			}
 			const source = referenceSource(e);
@@ -1635,7 +1653,7 @@ function renderReferences() {
 		if (!removeReference(refs.state, seq)) return;
 		renderReferences();
 		if (hadFocus) (refs.list.children[Math.min(at, refs.list.children.length - 1)] ?? els.input).focus();
-	});
+	}, roleLabels());
 }
 
 function addReferenceFromRow(row) {
