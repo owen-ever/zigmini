@@ -60,13 +60,13 @@ private const val MAX_BYTES = 8 * 1024 * 1024
 private const val MAX_SIDE = 1600
 
 /**
- * [cookieFor] returns the Cookie header for a URL, or null; only the gateway server should get one.
+ * [headersFor] returns the credential headers for a URL, or none; only the gateway server should get them.
  * [userAgent] identifies the app: the gateway's LAN port and public domain refuse any other client.
  */
 class HttpImageLoader(
     private val userAgent: String? = null,
     private val saver: ((bytes: ByteArray, mime: String, name: String) -> Unit)? = null,
-    private val cookieFor: (String) -> String? = { null },
+    private val headersFor: (String) -> Map<String, String> = { emptyMap() },
 ) : ImageLoader {
     private val cache = LruCache<String, ImageBitmap>(24)
 
@@ -106,7 +106,7 @@ class HttpImageLoader(
         conn.readTimeout = 10_000
         conn.instanceFollowRedirects = false
         userAgent?.let { conn.setRequestProperty("User-Agent", it) }
-        cookieFor(url)?.let { conn.setRequestProperty("Cookie", it) }
+        headersFor(url).forEach { (name, value) -> conn.setRequestProperty(name, value) }
         try {
             if (conn.responseCode !in 200..299) return null
             val mime = conn.contentType?.substringBefore(';')?.trim()?.lowercase()?.takeIf { it.startsWith("image/") } ?: mimeOf(url) ?: return null

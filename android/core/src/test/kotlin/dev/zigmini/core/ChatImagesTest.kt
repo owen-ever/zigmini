@@ -9,7 +9,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class ChatImagesTest {
-    private class Seen(val method: String, val path: String, val cookie: String?, val agent: String?, val contentType: String?, val body: String)
+    private class Seen(val method: String, val path: String, val auth: String?, val agent: String?, val contentType: String?, val body: String)
 
     private val seen = mutableListOf<Seen>()
     private var reply: Pair<Int, String> = 200 to """{"name":"up-20260928T101500-1a2b3c4d.jpg"}"""
@@ -18,7 +18,7 @@ class ChatImagesTest {
         createContext("/") { ex ->
             val body = ex.requestBody.readBytes().toString(Charsets.ISO_8859_1)
             synchronized(seen) {
-                seen += Seen(ex.requestMethod, ex.requestURI.path, ex.requestHeaders.getFirst("Cookie"), ex.requestHeaders.getFirst("User-Agent"), ex.requestHeaders.getFirst("Content-Type"), body)
+                seen += Seen(ex.requestMethod, ex.requestURI.path, ex.requestHeaders.getFirst("Authorization"), ex.requestHeaders.getFirst("User-Agent"), ex.requestHeaders.getFirst("Content-Type"), body)
             }
             val (code, json) = reply
             val bytes = json.toByteArray()
@@ -64,7 +64,7 @@ class ChatImagesTest {
         val req = seen.single()
         assertEquals("POST", req.method)
         assertEquals("/api/upload", req.path)
-        assertEquals("zgw_device=dev.secret", req.cookie)
+        assertEquals("Bearer dev.secret", req.auth)
         assertEquals("zigmini-android/test", req.agent)
         assertTrue(req.contentType.orEmpty().startsWith("multipart/form-data; boundary="), req.contentType)
         assertTrue(req.body.contains("""Content-Disposition: form-data; name="image"; filename="photo-1.jpg""""), req.body)
