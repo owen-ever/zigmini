@@ -11,14 +11,19 @@ import type { Env, RuntimePaths } from "../runtime/paths.ts";
 import { writeVoiceSetting } from "../voice-setting.ts";
 import { parseConfigEnv, startCommand, systemContext, systemDeps } from "./launchd.ts";
 import { enrollmentQr, pairFailureLine } from "./pair.ts";
+import { SYSTEM_NETWORK, type Network } from "../enroll.ts";
+import {
+	ACCESS_CHOICES, type AccessChoice, type AccessRecord, appPortEnv, isAccessChoice, parseDomain, pingAccess, type PingResult, proxyGuide, readAccess,
+	resolveAccess, systemTailscale, type TailscaleRun, writeAccess,
+} from "./access.ts";
+
+export { ACCESS_CHOICES, type AccessChoice };
 
 /**
  * `zigmini setup` (plan Todo 10): one idempotent pass over the install steps. The platform, Bun, the engine
  * installer, launchd start and the terminal come in through `SetupDeps`, so tests drive the same code.
  */
 
-export const ACCESS_CHOICES = ["tailscale", "lan", "domain"] as const;
-export type AccessChoice = (typeof ACCESS_CHOICES)[number];
 export const MIN_BUN = [1, 4] as const;
 export const PERMISSION_PRESET = "full-access";
 export const EXIT_FAILED = 1;
@@ -46,6 +51,9 @@ export interface SetupDeps {
 	/** The phone enrollment QR text after the services are up (plan Todo 15); rejects when the gateway gives no token. */
 	readonly enrollQr: () => Promise<string>;
 	readonly prompt: (question: string) => Promise<string | null>;
+	readonly network: Network;
+	readonly tailscale: () => TailscaleRun;
+	readonly ping: (url: string) => Promise<PingResult>;
 	readonly isDir: (path: string) => boolean;
 	readonly randomToken: () => string;
 	readonly installKind: InstallKind;
@@ -77,6 +85,10 @@ export function parseSetupArgs(argv: readonly string[]): SetupOptions | string {
 	if (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(", ")} 중 하나입니다`;
 	if (options.domain !== undefined && options.access !== "domain") return "--domain 은 --access domain 과 함께 씁니다";
 	if (options.access === "domain" && options.domain === undefined) return "--access domain 에는 --domain <https://주소> 가 필요합니다";
+	if (typeof options.domain === "string") {
+		const domain = parseDomain(options.domain);
+		if ("error" in domain) return domain.error;
+	}
 	return options as unknown as SetupOptions;
 }
 
@@ -183,6 +195,50 @@ async function notionStep(options: SetupOptions, deps: SetupDeps): Promise<numbe
 	return 0;
 }
 
+/** The "외부 접속" step: a new choice is resolved and saved; without one, the saved choice is kept (or asked for interactively). */
+async function accessStep(options: SetupOptions, deps: SetupDeps): Promise<AccessRecord | null | number> {
+	let choice = options.access;
+	let domain = options.domain;
+	if (choice === undefined) {
+		const saved = readAccess(deps.paths.home);
+		if (saved !== null && saved !== "invalid") {
+			deps.out(`외부 접속: ${saved.choice} ${saved.url} (바꾸려면 --access)\n`);
+			return saved;
+		}
+		if (options.nonInteractive) return null;
+		const answer = (await deps.prompt(`외부 접속을 고르세요 [${ACCESS_CHOICES.join("/")}, 비우면 맥 안에서만]: `))?.trim() ?? "";
+		if (answer === "") {
+			deps.out("외부 접속: 고르지 않음(웹은 맥 안에서만 엽니다. 폰은 나중에 `zigmini setup --access`로 엽니다)\n");
+			return null;
+		}
+		if (!isAccessChoice(answer)) {
+			deps.err(`외부 접속은 ${ACCESS_CHOICES.join(", ")} 중 하나입니다: ${answer}\n`);
+			return EXIT_USAGE;
+		}
+		choice = answer;
+		if (choice === "domain") domain = (await deps.prompt("자기 도메인 주소(https://...): "))?.trim() ?? "";
+	}
+	const resolved = resolveAccess(choice, domain, deps.paths.ports.app, deps);
+	if (!resolved.ok) {
+		deps.err(`외부 접속을 정하지 못했습니다.\n${resolved.message}\n`);
+		return EXIT_FAILED;
+	}
+	writeAccess(deps.paths.home, resolved.record);
+	deps.out(`외부 접속: ${resolved.record.choice} ${resolved.record.url} (앱 포트 ${deps.paths.ports.app}, 폰 등록 QR이 이 주소를 씁니다)\n`);
+	return resolved.record;
+}
+
+/** A domain is checked only once the services are up; a failure keeps the install and points at the proxy and doctor. */
+async function domainCheckStep(access: AccessRecord | null, deps: SetupDeps): Promise<void> {
+	if (access?.choice !== "domain") return;
+	const result = await deps.ping(access.url);
+	if (result.ok) {
+		deps.out(`외부 접속 확인: ${access.url}/api/enroll/ping 응답 정상\n`);
+		return;
+	}
+	deps.err(`경고: ${access.url} 에서 게이트웨이에 닿지 못했습니다(${result.detail}). 설치는 그대로 두었습니다.\n${proxyGuide(access.url, deps.paths.ports.app)}\n`);
+}
+
 export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<number> {
 	const problem = platformProblem(deps.platform);
 	if (problem !== null) {
@@ -230,9 +286,13 @@ export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<
 	const notionCode = await notionStep(options, deps);
 	if (notionCode !== 0) return notionCode;
 
+	const access = await accessStep(options, deps);
+	if (typeof access === "number") return access;
+
 	const updates: Record<string, string> = { ZGW_OMO_PERMISSION_PRESET: PERMISSION_PRESET };
 	if (options.agentDir !== undefined) updates.ZGW_OMO_AGENT_DIR = agent;
 	if (config.PATH === undefined) updates.PATH = servicePath(dirname(deps.bunPath), deps.env.PATH ?? "", deps.env.HOME || homedir(), deps.isDir);
+	if (access !== null) Object.assign(updates, appPortEnv(paths.ports.app));
 	const merged = mergeConfigEnv(text, updates);
 	if (merged !== text) writeFileSync(configFile, merged, { mode: 0o600 });
 	chmodSync(configFile, 0o600);
@@ -240,14 +300,13 @@ export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<
 	if (!existsSync(paths.voiceSettingFile)) writeVoiceSetting(paths.voiceSettingFile, false);
 	deps.out(`음성: ${readFileSync(paths.voiceSettingFile, "utf8").trim() === "off" ? "꺼짐" : "켜짐"} (웹·앱 설정에서 바꿉니다)\n`);
 
-	if (options.access !== undefined) deps.out(`외부 접속(--access ${options.access}): 이 버전의 setup은 아직 접속 주소를 설정하지 않습니다. 웹은 맥 안에서만 엽니다.\n`);
-
 	const started = await deps.start();
 	if (started !== 0) {
 		deps.err(`서비스 시작에 실패했습니다. \`zigmini status\`와 로그 폴더 ${paths.logs}를 확인하세요.\n`);
 		return started;
 	}
 	deps.out(`설치를 마쳤습니다.\n  웹: http://127.0.0.1:${paths.ports.web}\n  상태 확인: zigmini status\n  멈추기: zigmini stop\n`);
+	await domainCheckStep(access, deps);
 	await enrollStep(deps);
 	return 0;
 }
@@ -294,6 +353,9 @@ export function systemSetupDeps(zigminiVersion: string, env: Env = process.env):
 		start: () => startCommand(systemDeps(), ctx),
 		enrollQr: () => enrollmentQr((url, init) => fetch(url, init), ctx.paths.ports.web, Date.now),
 		prompt: stdinPrompt(),
+		network: SYSTEM_NETWORK,
+		tailscale: systemTailscale,
+		ping: (url) => pingAccess((target, init) => fetch(target, init), url),
 		isDir: (path) => {
 			try {
 				return statSync(path).isDirectory();

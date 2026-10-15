@@ -23,7 +23,9 @@ import {
 	GATEWAY_INFO_PATH,
 	gatewayId,
 	RateLimiter,
+	SYSTEM_NETWORK,
 } from "./enroll.ts";
+import { ACCESS_PATH, handleAccessApi, pingAccess, systemTailscale } from "./cli/access.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { readProfile, saveProfile } from "./profile.ts";
@@ -459,6 +461,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 			});
 		}
 		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
+		if (url.pathname === ACCESS_PATH) {
+			return handleAccessApi(req, {
+				home: runtimeHome(), appPort: config.lanPort, network: SYSTEM_NETWORK, tailscale: systemTailscale,
+				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
+			});
+		}
 		if (url.pathname === "/api/notify" && req.method === "POST") {
 			const body = (await req.json().catch(() => null)) as { title?: unknown; note?: unknown } | null;
 			if (typeof body?.title !== "string" || !body.title.trim()) return Response.json({ error: "title_required" }, { status: 400 });

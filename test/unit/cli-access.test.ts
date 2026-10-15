@@ -1,0 +1,51 @@
+import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import * as access from "../../src/cli/access.ts";
+import * as doctor from "../../src/cli/doctor.ts";
+import * as launchd from "../../src/cli/launchd.ts";
+import * as setup from "../../src/cli/setup.ts";
+import { GUARDS } from "./cli-access.guards.ts";
+import { doctorSystem } from "./cli-doctor.guards.ts";
+import { context } from "./cli-launchd.guards.ts";
+
+const ROOT = join(import.meta.dir, "../..");
+const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
+
+for (const guard of GUARDS) test(`guard (unmutated): ${guard.name}`, () => guard.run({ access, setup }));
+
+test("zigmini setup with an http domain exits 2 through the real CLI entry and names https", () => {
+	const out = Bun.spawnSync([process.execPath, join(ROOT, "src/cli/main.ts"), "setup", "--access", "domain", "--domain", "http://example.com"], { stdout: "pipe", stderr: "pipe" });
+	expect(out.exitCode).toBe(2);
+	expect(out.stderr.toString()).toContain("https:// 주소만");
+});
+
+test("zigmini doctor lists the 외부 접속 item, a failed check makes the report not ok, and --fix has nothing to restart for it", async () => {
+	const failed = doctorSystem(launchd, { deps: { access: () => access.accessItem({ choice: "domain", url: "https://gw.example.com" }, async () => ({ ok: false, detail: "HTTP 502" })) } });
+	const report = await doctor.collect(failed.deps, context());
+	expect(report.items.find((item) => item.id === "access")).toEqual({ id: "access", label: "외부 접속", status: "bad", detail: "domain https://gw.example.com 확인 실패: HTTP 502" });
+	expect(report.ok).toBe(false);
+	expect(doctor.fixTargets(report)).toEqual([]);
+	const off = doctorSystem(launchd, { deps: { access: () => access.accessItem(null, async () => ({ ok: true })) } });
+	const offReport = await doctor.collect(off.deps, context());
+	expect(offReport.items.find((item) => item.id === "access")?.status).toBe("off");
+	expect(offReport.ok).toBe(true);
+});
+
+test("the 설정 panel has the 외부 접속 form and app.js loads it on open and posts the choice to /api/access", () => {
+	const html = read("web/index.html");
+	for (const id of ["access-title", "access-current", "access-form", "access-choice", "access-domain", "access-save", "access-message"]) expect(html).toContain(`id="${id}"`);
+	for (const choice of access.ACCESS_CHOICES) expect(html).toContain(`<option value="${choice}">`);
+	const app = read("web/app.js");
+	const open = app.slice(app.indexOf("function openSettings()"), app.indexOf("function closeSettings()"));
+	expect(open).toContain("void loadAccess();");
+	expect(app).toContain('fetch("/api/access", { method: "POST"');
+	expect(app).toContain("void enrollment.renew();");
+});
+
+test("the gateway serves /api/access only on the trusted web port", () => {
+	const main = read("src/main.ts");
+	const trusted = main.slice(main.indexOf("\tif (trusted) {"), main.indexOf("\t} else {\n\t\t// The app port serves only the Android app"));
+	expect(trusted).toContain("if (url.pathname === ACCESS_PATH) {");
+	expect(main.split("ACCESS_PATH").length).toBe(3);
+});
