@@ -2,7 +2,7 @@
 
 상태: 초안 (2026-09-25). 선행 검증 결과는 `docs/spikes/`에 있습니다.
 
-이 문서는 작성 당시의 설계 기록입니다. 현재 권한 프리셋(운영 `full-access`), OMO 버전(`omo/current`)과 업데이트 절차는 `README.md`와 `AGENTS.md`를 따릅니다.
+이 문서는 작성 당시의 설계 기록입니다. 현재 권한 프리셋(운영 `full-access`), OMO 버전(`omo/current`)과 업데이트 절차는 `docs/operator.md`와 `AGENTS.md`를 따릅니다.
 
 ## 1. 목적과 범위
 
