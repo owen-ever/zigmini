@@ -27,6 +27,7 @@ import { acquire as acquireHeavySlot, needsSlot, slotDir, type Env, type Slot } 
 import { resultLines, suiteResult, type SuiteResult } from "./suite-result.ts";
 import { candidateReport, defaultAgentDir } from "./thread-gateway-schema.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
+import { buildPatched as buildEnginePatched, installStock, manifestOf } from "../../src/engine/install.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 const HOME = process.env.HOME ?? "";
@@ -185,60 +186,9 @@ function binOf(version: string): string {
 	return join(OMO_DIR, version, "node_modules", ".bin", "omo");
 }
 
-interface PatchManifest {
-	patchRoot: string;
-	patches: string[];
-	files: { path: string; originalSha256: string; patchedSha256: string }[];
-}
-
-function manifestOf(version: string, patchDir = PATCHES): PatchManifest | null {
-	const file = join(patchDir, `omo-${version}-gateway-port.manifest.json`);
-	return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as PatchManifest) : null;
-}
-
-function mismatched(prefix: string, manifest: PatchManifest, side: "originalSha256" | "patchedSha256"): string[] {
-	return manifest.files
-		.filter((f) => {
-			const file = join(prefix, f.path);
-			return !existsSync(file) || new Bun.CryptoHasher("sha256").update(readFileSync(file)).digest("hex") !== f[side];
-		})
-		.map((f) => f.path);
-}
-
-/**
- * Builds <version>-zgw: a copy of the stock install with the gateway patches applied.
- * The stock install stays untouched; original and patched hashes must both match the manifest.
- */
+/** Keep the checker API while setup and check-only use the same Bun installer. */
 export function buildPatched(version: string, omoDir = OMO_DIR, patchDir = PATCHES): string {
-	const manifest = manifestOf(version, patchDir);
-	if (!manifest) throw new Error(`omo ${version} 패치 매니페스트가 없습니다`);
-	const target = `${version}${PATCHED_SUFFIX}`;
-	const dest = join(omoDir, target);
-	if (existsSync(dest)) {
-		const bad = mismatched(dest, manifest, "patchedSha256");
-		if (bad.length) throw new Error(`${dest} 가 매니페스트와 다릅니다: ${bad.join(", ")}`);
-		return target;
-	}
-	const stock = join(omoDir, version);
-	const changed = mismatched(stock, manifest, "originalSha256");
-	if (changed.length) throw new Error(`순정 omo ${version} 가 매니페스트와 다릅니다: ${changed.join(", ")}`);
-	const partial = `${dest}.partial`;
-	rmSync(partial, { recursive: true, force: true });
-	try {
-		const copy = run(["cp", "-a", stock, partial]);
-		if (copy.code !== 0) throw new Error(`복사 실패: ${copy.out.trim().slice(-300)}`);
-		const patches = manifest.patches.map((p) => join(patchDir, p));
-		for (const check of [["--check"], []]) {
-			const r = run(["git", "apply", ...check, ...patches], {}, join(partial, manifest.patchRoot));
-			if (r.code !== 0) throw new Error(`패치 적용 실패: ${r.out.trim().slice(-600)}`);
-		}
-		const bad = mismatched(partial, manifest, "patchedSha256");
-		if (bad.length) throw new Error(`패치 결과가 매니페스트와 다릅니다: ${bad.join(", ")}`);
-		renameSync(partial, dest);
-	} finally {
-		rmSync(partial, { recursive: true, force: true });
-	}
-	return target;
+	return buildEnginePatched(version, omoDir, patchDir);
 }
 
 export function pinnedVersion(): string | null {
@@ -256,18 +206,9 @@ function resolveVersion(spec: string): string {
 	return version;
 }
 
-function install(version: string): { omo: string; senpi: string } {
-	const dir = join(OMO_DIR, version);
-	if (!existsSync(binOf(version))) {
-		log(`omo ${version} 을 ${dir} 에 설치합니다`);
-		mkdirSync(dir, { recursive: true });
-		const r = run(["npm", "install", "--prefix", dir, "--no-audit", "--no-fund", "--loglevel=error", `omo-ai@${version}`]);
-		if (r.code !== 0 || !existsSync(binOf(version))) throw new Error(`설치 실패: ${r.out.trim().slice(-600)}`);
-	}
-	const out = run([binOf(version), "--version"]).out;
-	const m = /omo\s+(\S+)\s+\(engine:\s*senpi\s+([^)\s]+)\)/.exec(out);
-	if (!m) throw new Error(`omo --version 결과를 읽지 못했습니다: ${out.trim().slice(-300)}`);
-	return { omo: m[1] as string, senpi: m[2] as string };
+async function install(version: string): Promise<{ omo: string; senpi: string }> {
+	log(`omo ${version} 설치를 확인합니다`);
+	return installStock(version, OMO_DIR);
 }
 
 export function suite(name: string, files: string[], env: Record<string, string>, cwd = ROOT): SuiteResult {
@@ -357,7 +298,7 @@ export async function main(): Promise<void> {
 	let versions: { omo: string; senpi: string };
 	let target = version;
 	try {
-		versions = install(version);
+		versions = await install(version);
 		if (manifestOf(version)) {
 			target = buildPatched(version);
 			log(`omo ${version} 에 게이트웨이 패치를 적용한 ${join(OMO_DIR, target)} 를 시험합니다`);

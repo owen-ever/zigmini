@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
 	chmodSync,
 	copyFileSync,
+	cpSync,
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
@@ -68,6 +69,7 @@ async function runChecker(scenario: Scenario) {
 	mkdirSync(join(dir, "src/runtime"), { recursive: true });
 	copyFileSync(join(root, "src/runtime/paths.ts"), join(dir, "src/runtime/paths.ts"));
 	copyFileSync(join(root, "src/engine/thread-schema.ts"), join(dir, "src/engine/thread-schema.ts"));
+	cpSync(join(root, "src"), join(dir, "src"), { recursive: true });
 	writeFileSync(compat, '{"omo":"1.0.0","senpi":"1.0.0"}\n');
 	writeFileSync(join(home, "secrets/omo-ws-token"), "checker-fixture-token");
 	const executable = (path: string, body: string) => {
@@ -79,6 +81,8 @@ async function runChecker(scenario: Scenario) {
 	for (const version of ["1.0.0", "2.0.0"]) {
 		mkdirSync(join(home, "omo", version, "node_modules/.bin"), { recursive: true });
 		executable(bin(version), `printf "omo ${version} (engine: senpi 1.0.0)\\n"`);
+		mkdirSync(join(home, "omo", version, "node_modules/omo-ai/bin"), { recursive: true });
+		writeFileSync(join(home, "omo", version, "node_modules/omo-ai/bin/omo.js"), `console.log("omo ${version} (engine: senpi 1.0.0)");\n`);
 	}
 	symlinkSync("1.0.0", current);
 	const runtime = { generation: "before", binary: realpathSync(bin("1.0.0")) };
