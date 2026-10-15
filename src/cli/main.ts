@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { type LaunchdContext, type LaunchdDeps, restartCommand, startCommand, statusCommand, stopCommand, systemContext, systemDeps } from "./launchd.ts";
 import { cliGate, consentCommand, consentSummary, EXIT_DECLINED, loadNotice } from "../consent/consent.ts";
 import { installKind } from "../runtime/install-kind.ts";
+import { doctorCommand, systemDoctorDeps } from "./doctor.ts";
 import { setupCommand, stdinPrompt, systemSetupDeps } from "./setup.ts";
 
 export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
@@ -16,6 +17,7 @@ export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
   stop --uninstall            멈추고 이 패키지의 launchd plist를 모두 지웁니다
   restart [gateway|bridge]    다시 시작합니다
   status                      launchd 상태, health, 권한 동의 상태를 보여 줍니다
+  doctor [--json] [--fix]     전체 상태를 점검합니다(--fix: 이상 있는 launchd 에이전트만 다시 띄움)
   consent                     풀 액세스 권한 안내를 보이고 동의를 기록합니다(거부하면 멈춤)
 
 setup 옵션:
@@ -81,6 +83,14 @@ if (import.meta.main) {
 		}
 		const consent = { home: ctx.paths.home, kind, notice, zigminiVersion: packageVersion(), now: () => new Date() };
 		process.exit(await consentCommand(consent, { prompt: stdinPrompt(), out: deps.out, err: deps.err }, () => stopCommand(deps, ctx, false)));
+	}
+	if (argv[0] === "doctor") {
+		const refusal = argv.includes("--fix") ? cliGate("restart", ctx.paths.home, kind, notice) : null;
+		if (refusal !== null) {
+			deps.err(`${refusal}\n`);
+			process.exit(EXIT_DECLINED);
+		}
+		process.exit(await doctorCommand(argv.slice(1), systemDoctorDeps(deps, ctx, kind), ctx));
 	}
 	const refusal = cliGate(argv[0], ctx.paths.home, kind, notice);
 	if (refusal !== null) {
