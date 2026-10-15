@@ -198,6 +198,8 @@ class AppActions(
     val pttStop: () -> Unit = {},
     val pttCancel: () -> Unit = {},
     val dismissNotice: () -> Unit = {},
+    /** The "새 앱 버전" notice's button: a download link opened in the browser (plan Todo 20). */
+    val downloadApp: () -> Unit = {},
     val loadOlder: () -> Unit = {},
     val setInboxOpen: (Boolean) -> Unit = {},
     /** Shows the work status screen in place of the chat, or the chat again (the header's Zig toggles it). */
@@ -520,6 +522,7 @@ fun ChatScreen(
             }
         }
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+        state.appUpdate?.let { AppUpdateBar(it.versionName, state.appDownloadBusy, actions.downloadApp, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         Composer(state, actions, draft, setDraft, onKey)
     }
 }
@@ -1997,6 +2000,18 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
             if (state.recording && state.voiceAvailable) PillButton("취소", Zig.neutral, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
             if (state.chat.running) PillButton("중단", Zig.danger, modifier = Modifier.testTag("interrupt")) { actions.interrupt() }
         }
+    }
+}
+
+/** The "새 앱 버전" row: the served version, the unknown-sources hint and the download button. */
+@Composable
+internal fun AppUpdateBar(versionName: String, busy: Boolean, download: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().testTag("app-update"), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("새 앱 버전 $versionName", color = Zig.text, fontSize = 13.sp, modifier = Modifier.testTag("app-update-version"))
+            Text("출처를 알 수 없는 앱 설치 허가가 필요합니다", color = Zig.muted, fontSize = 12.sp)
+        }
+        TextButton(onClick = download, enabled = !busy, modifier = Modifier.testTag("app-update-download")) { Text("내려받기") }
     }
 }
 
