@@ -63,6 +63,10 @@ import dev.zigmini.core.SlashCommand
 import dev.zigmini.core.historyPage
 import dev.zigmini.core.offersAppUpdate
 import dev.zigmini.core.ServedApp
+import dev.zigmini.core.VoiceInstallProgress
+import dev.zigmini.core.VoiceInstallStatus
+import dev.zigmini.core.voiceInstallProgressOf
+import dev.zigmini.core.withVoiceProgress
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonElement
 import kotlinx.coroutines.CoroutineDispatcher
@@ -184,6 +188,8 @@ data class UiState(
     /** The active gateway's app when its version code is higher than this app's (plan Todo 20); null hides the notice. */
     val appUpdate: ServedApp? = null,
     val appDownloadBusy: Boolean = false,
+    /** The active gateway's voice install status (plan Todo 45), shown read only on the connection screen; null hides it. */
+    val voiceInstall: VoiceInstallStatus? = null,
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
 }
@@ -224,6 +230,8 @@ internal data class AppModelTestHooks(
     val profileIcon: suspend (String) -> ByteArray = { error("profile icon is not configured") },
     /** `GET /api/app/version` as [GatewayApi.appVersion] answers it, `POST /api/app/download-link`, and the browser intent. */
     val appVersion: suspend () -> ServedApp? = { null },
+    /** `GET /api/settings/voice/install` as [GatewayApi.voiceInstall] answers it. */
+    val voiceInstall: suspend () -> VoiceInstallStatus? = { null },
     val appDownloadLink: suspend () -> String = { error("appDownloadLink is not configured") },
     val openUrl: (String) -> Unit = {},
 )
@@ -549,7 +557,7 @@ class AppModel internal constructor(
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, statusOpen = false, referenceConv = null, draftReferences = emptyList(),
-                appUpdate = null, appDownloadBusy = false,
+                appUpdate = null, appDownloadBusy = false, voiceInstall = null,
             )
         }
     }
@@ -586,6 +594,7 @@ class AppModel internal constructor(
                 if (_ui.value.memoOpen) loadMemo()
                 loadProfile()
                 loadVoiceSetting()
+                loadVoiceInstall()
                 loadUpdateStatus()
                 loadAppVersion()
             }
@@ -611,6 +620,13 @@ class AppModel internal constructor(
             "voice.updated" -> voiceUpdateOf(e.data)?.let { enabled ->
                 voiceEvents++
                 applyVoiceAvailable(voiceAvailableOf(enabled))
+            }
+            "voice.install.progress" -> voiceInstallProgressOf(e.data)?.let { progress ->
+                installEvents++
+                lastInstallProgress = progress
+                _ui.update { s -> s.copy(voiceInstall = s.voiceInstall?.let { withVoiceProgress(it, progress) }) }
+                // A finished install can turn voice on without a voice.updated frame (setting on AND installed.json).
+                if (progress.state == "done") loadVoiceSetting()
             }
             "update.progress", "update.result" -> updateLineOf(e.type, e.data)?.let { line -> _ui.update { it.copy(updateLine = line) } }
             "version.available" -> versionNoticeOf(e.data)?.let { notice ->
@@ -1234,6 +1250,24 @@ class AppModel internal constructor(
             if (available) it.copy(voiceAvailable = true)
             else it.copy(voiceAvailable = false, speaking = false, recording = false)
         }
+    }
+
+    /** Counts `voice.install.progress` frames; a frame that arrives during the read below is applied on top of it. */
+    private var installEvents = 0
+    private var lastInstallProgress: VoiceInstallProgress? = null
+
+    private fun loadVoiceInstall() = scope.launch {
+        val before = installEvents
+        val status = try {
+            if (testHooks != null) testHooks.voiceInstall() else remote { voiceInstall() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the voice install status", e)
+            null
+        }
+        val newer = lastInstallProgress.takeIf { !appliesVoiceRead(before, installEvents) }
+        _ui.update { it.copy(voiceInstall = status?.let { s -> if (newer != null) withVoiceProgress(s, newer) else s }) }
     }
 
     private fun loadAppVersion() = scope.launch {
