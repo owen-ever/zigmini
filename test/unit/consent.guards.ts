@@ -1,16 +1,17 @@
 import { deepStrictEqual, ok, rejects, strictEqual, throws } from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as ConsentModule from "../../src/consent/consent.ts";
 import type * as SetupModule from "../../src/cli/setup.ts";
+import type * as InstallKindModule from "../../src/runtime/install-kind.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { sandbox } from "./cli-setup.guards.ts";
 
 // Mutation guard tests for plan Todo 38 (src/consent/consent.ts and the consent step of src/cli/setup.ts). They take
 // the modules as parameters so the mutation run can execute them against a mutated copy of src/.
 
-export interface Modules { readonly consent: typeof ConsentModule; readonly setup: typeof SetupModule }
+export interface Modules { readonly consent: typeof ConsentModule; readonly setup: typeof SetupModule; readonly kind: typeof InstallKindModule }
 type Record_ = ConsentModule.ConsentRecord;
 
 export const NOTICE = { version: 2, text: "notice text v2" } as const;
@@ -253,6 +254,24 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(consent.restorePrev(fresh), true);
 		deepStrictEqual(readdirSync(fresh), []);
 	}) },
+	{ name: "an npm install is detected through a symlinked Bun folder on either side, so the consent gate cannot be bypassed", run: ({ kind }) => withRoot((root) => {
+		const real = join(root, "real");
+		const moduleDir = join(real, "install", "global", "node_modules", "zigmini", "src", "runtime");
+		mkdirSync(moduleDir, { recursive: true });
+		mkdirSync(join(real, "install", "global2", "node_modules"), { recursive: true });
+		const link = join(root, "link");
+		symlinkSync(real, link);
+		const linkedModule = join(link, "install", "global", "node_modules", "zigmini", "src", "runtime");
+		strictEqual(kind.installKind(moduleDir, { BUN_INSTALL: link }), "npm");
+		strictEqual(kind.installKind(moduleDir, { BUN_INSTALL_GLOBAL_DIR: join(link, "install", "global") }), "npm");
+		strictEqual(kind.installKind(moduleDir, { BUN_INSTALL_GLOBAL_DIR: `${join(link, "install", "global")}/` }), "npm");
+		strictEqual(kind.installKind(linkedModule, { BUN_INSTALL: real }), "npm");
+		strictEqual(kind.installKind(join(link, "install", "global"), { BUN_INSTALL: real }), "npm");
+		strictEqual(kind.installKind(join(real, "install", "global2", "node_modules"), { BUN_INSTALL: link }), "checkout");
+		strictEqual(kind.installKind(moduleDir, { BUN_INSTALL: join(root, "elsewhere") }), "checkout");
+		strictEqual(kind.installKind("/nonexistent-zgw/g/node_modules/zigmini/src/runtime", { BUN_INSTALL_GLOBAL_DIR: "/nonexistent-zgw/g" }), "npm");
+		strictEqual(kind.installKind("/nonexistent-zgw/g2/node_modules/zigmini/src/runtime", { BUN_INSTALL_GLOBAL_DIR: "/nonexistent-zgw/g" }), "checkout");
+	}) },
 	{ name: "a consent accept that cannot be written fails loudly instead of reporting success", run: async ({ consent }) => withRoot(async (root) => {
 		const blocker = join(root, "file");
 		writeFileSync(blocker, "");
@@ -279,4 +298,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/consent/consent.ts", anchor: "export async function ensureConsent(" },
 	{ file: "src/consent/consent.ts", anchor: "export async function consentCommand(" },
 	{ file: "src/cli/setup.ts", anchor: "const consent = { home: paths.home", lines: 5 },
+	{ file: "src/runtime/install-kind.ts", anchor: "function realPath(" },
+	{ file: "src/runtime/install-kind.ts", anchor: "export function installKind(" },
 ];

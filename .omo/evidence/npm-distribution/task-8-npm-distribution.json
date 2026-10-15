@@ -1,5 +1,7 @@
 {
   "task": "Todo 8: omo-installer",
+  "status": "Superseded: independent verification found stock-target .bin symlinks and a bundled MIT license incorrectly labelled SUL.",
+  "supersededBy": ".omo/evidence/npm-distribution/task-8-npm-distribution-verifier-fixes.json",
   "runtime": "macOS arm64, Bun 1.4.2",
   "upstream": {
     "engineAdapter": "91e684bba3caa27143dd4c1e99971a28290dd48e",
