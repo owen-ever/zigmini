@@ -24,3 +24,6 @@ Versions are listed in `web/vendor/VERSIONS.txt`.
 - **Silero VAD** v5 (`silero_vad_v5.onnx`) - MIT License, Copyright (c) Silero Team.
 - **@ricky0123/vad-web** 0.0.31 - ISC License (`vad.bundle.min.js`, `vad.worklet.bundle.min.js`).
 - **three** 0.186.1 - MIT License, Copyright (c) 2010-2026 three.js authors (`three.points.min.js`; license text in `three.LICENSE.txt`).
+- **qrcode-generator** 1.4.4 - MIT License, Copyright (c) 2009 Kazuhiko Arase (`qrcode.js`, unmodified; `qrcode.d.ts` is its
+  declaration file adapted to a module). The word "QR Code" is a registered trademark of DENSO WAVE INCORPORATED. The web
+  settings and `zigmini setup`/`zigmini pair` draw the device enrollment QR with it.
