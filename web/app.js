@@ -34,8 +34,8 @@ import {
 } from "./reference.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 import {
-	CLAP_KEY, fetchVoiceEnabled, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_DISABLED_LINE, VOICE_OFF_CLASS,
-	VOICE_SETTING_PATH, voiceEnabledFrom, voiceSettingRequest, voiceToggleView,
+	CLAP_KEY, fetchVoiceEnabled, installStatusWith, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_DISABLED_LINE,
+	VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 
@@ -1304,6 +1304,12 @@ function onServerEvent(e, generation, statusGeneration) {
 			voice.reads += 1;
 			void applyVoiceSetting(voiceEnabledFrom(e.data));
 			return;
+		case "voice.install.progress":
+			voice.install = installStatusWith(voice.install, e.data);
+			renderVoiceInstall();
+			if (e.data?.state === "failed") systemLine(`음성 설치 실패: ${e.data.message}`, true);
+			else if (e.data?.state === "done") systemLine("음성 설치를 끝냈습니다. '음성 꺼짐'을 눌러 켜세요.");
+			return;
 		case "model.changed":
 			renderModels(e.data);
 			return;
@@ -1351,7 +1357,7 @@ function onServerEvent(e, generation, statusGeneration) {
 }
 
 // Improvement 71: the gateway's voice setting. Off hides and stops the voice features; the block after clap applies it.
-const voice = { enabled: true, busy: false, reads: 0 };
+const voice = { enabled: true, busy: false, reads: 0, install: null };
 const tts = {
 	enabled: localStorage.getItem(TTS_KEY) === "1",
 	queue: Promise.resolve(),
@@ -1624,6 +1630,7 @@ function connect() {
 		sendWebPresence();
 		resendPendingReportSpeech();
 		void readVoiceSetting();
+		void readVoiceInstall();
 	};
 	ws.onmessage = (m) => {
 		if (ws !== state.ws) return;
@@ -2454,6 +2461,41 @@ async function setVoiceEnabled(enabled) {
 
 voiceButton.onclick = () => setVoiceEnabled(!voice.enabled);
 renderVoiceToggle();
+
+// ---- Todo 26: an npm install installs the voice servers on demand; the button is hidden everywhere else ----
+const voiceInstallButton = $("voice-install");
+
+function renderVoiceInstall() {
+	const view = voiceInstallView(voice.install);
+	voiceInstallButton.hidden = view.hidden;
+	voiceInstallButton.textContent = view.text;
+	voiceInstallButton.disabled = view.disabled;
+}
+
+async function readVoiceInstall() {
+	try {
+		const res = await fetch(VOICE_INSTALL_PATH, { cache: "no-store" });
+		voice.install = res.ok ? await res.json() : null;
+	} catch {
+		voice.install = null;
+	}
+	renderVoiceInstall();
+}
+
+async function startVoiceInstall() {
+	voiceInstallButton.disabled = true;
+	try {
+		const res = await fetch(VOICE_INSTALL_PATH, { method: "POST" });
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(body.error ?? String(res.status));
+		voice.install = body;
+	} catch (err) {
+		systemLine(`음성 설치를 시작하지 못했습니다: ${err instanceof Error ? err.message : err}`, true);
+	}
+	renderVoiceInstall();
+}
+
+voiceInstallButton.onclick = () => void startVoiceInstall();
 
 const memoController = setupMemo({ uploadImage, reportError: (message) => systemLine(message, true) });
 
