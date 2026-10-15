@@ -7,7 +7,7 @@ import type { QRCodeFactory } from "../../web/vendor/qrcode.js";
  */
 
 export const PAIR_CREATED_BY = "cli";
-export const QR_MARGIN = 2;
+export const QR_MARGIN = 4;
 export const PAIR_ERRORS = {
 	gateway_down: "게이트웨이에 연결하지 못했습니다. `zigmini start`로 시작한 뒤 다시 하세요.",
 	access_url_unknown: "접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인하세요.",
