@@ -1,0 +1,3 @@
+Todo 42: GatewayLiveTest QR enrollment
+- ZGW_HEAVY_SLOTS=off /tmp/zgw-3c7e2118/heavy.sh android -- ./android/build.sh test -> BUILD SUCCESSFUL (52 tasks), exit 0 (GatewayLiveTest compiled; it skips without test-live env)
+- test-live NOT run: build.sh test-live starts its own fixture and requires the OMO binary under ~/.zigmini-gateway/omo/current (protected path); it cannot target an arbitrary gateway URL on ports 18840-18845.
