@@ -1,7 +1,7 @@
 import { strictEqual, rejects } from "node:assert/strict";
 import { cpSync, existsSync, mkdirSync, readFileSync, readlinkSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { acceptEngineLicense, buildPatched, installEngine, manifestOf, verifyHashes } from "../../src/engine/install.ts";
+import { acceptEngineLicense, buildPatched, candidateExecutable, installEngine, manifestOf, OMO_LICENSE_SHA256, readEngineLicense, verifyHashes } from "../../src/engine/install.ts";
 
 const home = process.argv[2]!;
 const version = "5.1.30";
@@ -12,11 +12,13 @@ const target = await installEngine({ home: fresh, acceptLicense: true, smoke: { 
 verifyHashes(join(fresh, "omo", version), manifest, "originalSha256");
 verifyHashes(candidate, manifest, "patchedSha256");
 const notice = readFileSync(join(candidate, "ZIGMINI-MODIFIED.md"), "utf8");
-strictEqual(notice.split("\n").filter((line) => line.startsWith("- ")).length, 30);
+strictEqual(notice.split("\n").filter((line) => line.startsWith("- node_modules/")).length, 30);
 const license = readFileSync(join(candidate, "node_modules/omo-ai/plugin/LICENSE"), "utf8");
 strictEqual(notice.endsWith(license), true);
+strictEqual(notice.split("## Sustainable Use License 1.0\n\n")[1]?.split("\n## MIT License, bundled Senpi components\n\n")[0], readEngineLicense());
+const executable = candidateExecutable(candidate);
 strictEqual(readlinkSync(join(fresh, "omo/current")), target);
-console.log(JSON.stringify({ scenario: "happy", registry: "https://registry.npmjs.org", target, originalHashes: 30, patchedHashes: 30, licenseCopiedExactly: true, modifiedFiles: 30, smoke: ["OmoClient handshake", "open_session", "extension tool registration", "close_session"], current: target }));
+console.log(JSON.stringify({ scenario: "happy", registry: "https://registry.npmjs.org", target, originalHashes: 30, patchedHashes: 30, licenseCopiedExactly: true, licenseSha256: OMO_LICENSE_SHA256, executable, modifiedFiles: 30, smoke: ["OmoClient handshake", "open_session", "extension tool registration", "close_session"], current: target }));
 
 const failure = join(home, "failure/omo");
 mkdirSync(failure, { recursive: true });
