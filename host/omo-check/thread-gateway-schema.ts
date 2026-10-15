@@ -17,6 +17,7 @@ import { Database } from "bun:sqlite";
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import { runtimePaths } from "../../src/runtime/paths.ts";
 
 export const WORKER = join("node_modules", "omo-ai", "plugin", "extensions", "gateway-store-worker.mjs");
 export const STORE = join("gateway", "gateway.sqlite");
@@ -195,8 +196,8 @@ if (import.meta.main) {
 		console.error("usage: bun host/omo-check/thread-gateway-schema.ts doctor");
 		process.exit(2);
 	}
-	const zgwHome = process.env.ZGW_HOME ?? join(process.env.HOME ?? ".", ".zigmini-gateway");
-	const report = doctorReport({ agentDir: defaultAgentDir(), omoDir: join(zgwHome, "omo", "current"), bridgeLog: join(zgwHome, "logs", "bridge.log") });
+	const paths = runtimePaths();
+	const report = doctorReport({ agentDir: defaultAgentDir(), omoDir: paths.omoCurrent, bridgeLog: join(paths.logs, "bridge.log") });
 	for (const line of report.lines) console.log(line);
 	process.exitCode = report.warn ? 3 : 0;
 }

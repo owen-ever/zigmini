@@ -1,8 +1,33 @@
 {
-  "name": "zigmini-gateway",
+  "name": "zigmini",
   "version": "0.7.0-beta.14",
-  "private": true,
   "type": "module",
+  "bin": {
+    "zigmini": "bin/zigmini"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "web/",
+    "host/",
+    "!host/**/*.test.*",
+    "!host/**/__pycache__",
+    "assets/",
+    "LICENSE.md",
+    "THIRD_PARTY_NOTICES.md",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "license": "SEE LICENSE IN LICENSE.md",
+  "engines": {
+    "bun": ">=1.4.0"
+  },
+  "os": [
+    "darwin"
+  ],
+  "cpu": [
+    "arm64"
+  ],
   "scripts": {
     "start": "bun src/main.ts",
     "dev": "bun --watch src/main.ts",
