@@ -431,7 +431,7 @@ class MessageReferenceScreenTest {
         showModel(model)
         refs.forEach { rule.onNodeWithTag("reference-add-${it.seq}").assertDoesNotExist() }
         rule.onAllNodesWithText("참조").assertCountEquals(0)
-        rule.onNodeWithTag("reference-action-2").assertTextContains("zigmini", substring = true)
+        rule.onNodeWithTag("reference-action-2").assertTextContains("지그", substring = true)
         val action = rule.onNodeWithTag("reference-action-2").fetchSemanticsNode().config[SemanticsActions.CustomActions].single()
         rule.runOnIdle { assertTrue(action.action()) }
         rule.runOnIdle { assertEquals(listOf(2L), model.ui.value.references.map { it.seq }) }

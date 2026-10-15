@@ -1,5 +1,6 @@
 package dev.zigmini.app.ui
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
@@ -15,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -46,6 +49,7 @@ private const val FIGURE = 3.4f
 private const val FORM_S = 1.8f
 private const val STEADY_FRAME_NS = 1_000_000_000L / 30
 private const val MAX_POINTS = 1800
+private const val ICON_SAMPLE_PX = 96
 private const val RING_POINTS = 420
 private const val DUST_POINTS = 110
 private const val LUM_BUCKETS = 4
@@ -137,11 +141,13 @@ internal class HubMotion {
  * [working] is main's running state; every change of [burstKey] flares the formation in [burst]'s colour.
  */
 @Composable
-internal fun ParticleHub(widthDp: Float, heightDp: Float, cx: Float, cy: Float, hubR: Float, working: Boolean, burstKey: Int, burst: HubBurst, motion: HubMotion, modifier: Modifier = Modifier) {
+internal fun ParticleHub(widthDp: Float, heightDp: Float, cx: Float, cy: Float, hubR: Float, working: Boolean, burstKey: Int, burst: HubBurst, motion: HubMotion, modifier: Modifier = Modifier, icon: ImageBitmap? = null) {
     val context = LocalContext.current
-    val cloud = remember {
+    // The agent's custom icon (improvement 87) is sampled at a fixed size, so a large upload costs no more than the built-in picture.
+    val cloud = remember(icon) {
         val options = BitmapFactory.Options().apply { inScaled = false }
-        val bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.zigmini_profile, options)
+        val bitmap = icon?.asAndroidBitmap()?.let { Bitmap.createScaledBitmap(it, ICON_SAMPLE_PX, ICON_SAMPLE_PX, true) }
+            ?: BitmapFactory.decodeResource(context.resources, R.drawable.zigmini_profile, options)
         val pixels = IntArray(bitmap.width * bitmap.height)
         bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
         sampleIcon(pixels, bitmap.width, bitmap.height)
