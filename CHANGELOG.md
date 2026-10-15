@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Android: 앱 안 화면이 활성 게이트웨이의 에이전트 프로필을 따릅니다(개선 87, npm 배포 계획 Todo 19). 앱이 `/api/profile`에서 agentName·agentIcon을 읽고 `profile.updated`로 바로 다시 적용하며(느린 GET이 새 값을 덮지 않음), 아이콘은 `/api/profile/icon?v=<버전>`에서 받아 게이트웨이별·버전별로 캐시합니다. 채팅 지그 말풍선의 이름·아바타, 참조 표시, 머리 얼굴, 작업 상태 허브(파티클 샘플과 접근성 이름), 게이트웨이 목록, 연결 유지 알림 제목("<이름> 연결 유지 중")에 적용하고, 사용자 말풍선은 고정 "자노" 대신 nickname(없으면 "나")을 씁니다. 값이 없거나 아이콘을 받지 못하면 내장 그림 `zigmini_profile`과 "지그"를 보입니다. 런처 이름·아이콘은 그대로 "지그미니"입니다. 서버·저장 형식 호환: 게이트웨이 목록 항목에 선택 필드 `icon`이 생기며 이전 저장값은 그대로 읽힙니다.
 - 비밀 값 검사: Android 시험 `EnrollmentGuardTest.kt`의 가짜 등록 토큰(알파벳 순서 문자열)을 허용 목록(`scripts/secret-scan.allow.json`)에 이유와 함께 넣었습니다. 실제 비밀 값이 아니며 검사 규칙은 바뀌지 않습니다.
 - 수정: Todo 15 검증 지적을 반영했습니다. 통합 브랜치 머지 때 손상된 CHANGELOG의 Todo 21 줄을 원본대로 복구하고, `zigmini pair`·setup의 터미널 QR 여백을 QR 규격의 4모듈로 넓혔으며(블록 문자를 비트맵으로 그려 jsqr로 디코드해 확인, `test/fixtures/qr-decode.ts --ansi`), 앞 항목의 오타(끊습니다)를 고쳤습니다. 동작 변화는 터미널 QR 여백뿐입니다.
 - 증거: Todo 15의 뮤테이션 증거(`.omo/evidence/mutation/*enroll-web*`, `*cli-pair*`)를 통합 브랜치 머지 뒤 트리에서 새 시드로 다시 만들고, QA 증거 텍스트에 머지 뒤 재확인 결과를 덧붙였습니다. 코드와 동작 변화는 없습니다.
