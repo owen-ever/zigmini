@@ -30,20 +30,41 @@ export function deviceCookie(id: string, secret: string): string {
 	return `${DEVICE_COOKIE}=${id}.${secret}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${COOKIE_MAX_AGE_S}`;
 }
 
-export function readDeviceCookie(header: string | null): { id: string; secret: string } | null {
+type Credential = { id: string; secret: string };
+
+/** `<id>.<secret>`: the cookie value, and the credential a QR-enrolled app sends as a Bearer token. */
+function parseCredential(value: string): Credential | null {
+	const m = /^([0-9a-f]{16})\.([0-9a-f]{64})$/.exec(value);
+	return m ? { id: m[1] as string, secret: m[2] as string } : null;
+}
+
+export function readDeviceCookie(header: string | null): Credential | null {
 	if (!header) return null;
 	for (const part of header.split(";")) {
 		const [name, value] = part.trim().split("=", 2);
 		if (name !== DEVICE_COOKIE || !value) continue;
-		const m = /^([0-9a-f]{16})\.([0-9a-f]{64})$/.exec(value);
-		if (m) return { id: m[1] as string, secret: m[2] as string };
+		const cred = parseCredential(value);
+		if (cred) return cred;
 	}
 	return null;
 }
 
+export function readBearer(header: string | null): Credential | null {
+	const m = /^Bearer (\S+)$/i.exec(header ?? "");
+	return m ? parseCredential(m[1] as string) : null;
+}
+
 /** The device named by the cookie, if its secret matches (any status). */
 export function identifyDevice(store: Store, cookieHeader: string | null): DeviceRecord | null {
-	const cred = readDeviceCookie(cookieHeader);
+	return verifiedDevice(store, readDeviceCookie(cookieHeader));
+}
+
+/** A request's device: the Bearer credential of a QR-enrolled app, else the `zgw_device` cookie of an app paired earlier. */
+export function identifyRequestDevice(store: Store, headers: Headers): DeviceRecord | null {
+	return verifiedDevice(store, readBearer(headers.get("authorization")) ?? readDeviceCookie(headers.get("cookie")));
+}
+
+function verifiedDevice(store: Store, cred: Credential | null): DeviceRecord | null {
 	if (!cred) return null;
 	const device = store.getDevice(cred.id);
 	if (!device) return null;

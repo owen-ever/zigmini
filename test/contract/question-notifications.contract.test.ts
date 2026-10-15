@@ -8,6 +8,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { scopedActionId } from "../../src/approvals.ts";
+import { enrollDevice } from "../fixtures/enroll-device.ts";
 import {
 	connectSocket,
 	freePort,
@@ -21,23 +22,9 @@ import {
 
 const APP_USER_AGENT = "zigmini-android/test (Android 16; Contract)";
 
-async function pairDevice(trustedBase: string, lanBase: string): Promise<string> {
-	const requested = await fetch(`${lanBase}/api/device/request`, {
-		method: "POST",
-		headers: { "user-agent": APP_USER_AGENT },
-		signal: AbortSignal.timeout(10_000),
-	});
-	expect(requested.status).toBe(200);
-	const cookie = requested.headers.get("set-cookie")?.split(";")[0];
-	if (!cookie) throw new Error("pairing cookie missing");
-	const deviceId = /^zgw_device=([0-9a-f]{16})\./.exec(cookie)?.[1];
-	if (!deviceId) throw new Error("paired device id missing");
-	const approved = await fetch(`${trustedBase}/api/devices/${deviceId}/approve`, {
-		method: "POST",
-		signal: AbortSignal.timeout(10_000),
-	});
-	expect(approved.status).toBe(200);
-	return cookie;
+async function pairDevice(trustedBase: string, lanBase: string, home: string): Promise<string> {
+	const { credential } = await enrollDevice(trustedBase, lanBase, home, APP_USER_AGENT);
+	return `zgw_device=${credential}`;
 }
 
 async function marker(base: string, title: string): Promise<string> {
@@ -64,7 +51,7 @@ test("real gateway routes pending questions only to absent-web paired notify soc
 	const clients: SocketClient[] = [];
 	try {
 		gateway = await startQuestionGateway(root, port, lanPort, rpc.url);
-		const cookie = await pairDevice(trustedBase, lanBase);
+		const cookie = await pairDevice(trustedBase, lanBase, root);
 		const web = await connectSocket(`ws://127.0.0.1:${port}/ws`);
 		clients.push(web);
 		web.socket.send(JSON.stringify({ type: "hello", data: { client: "web-dev", version: "0.1.0" } }));
