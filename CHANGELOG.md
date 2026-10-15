@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 기록(Todo 47): Wave 2 게이트 실패 세 건의 원인, 변경, 검증 결과(부하 30/30, 음성 호스트 변이 3회 35/35, cli-launchd 변이 3회 60/60와 전체 187/187, `test:all` 두 환경 통과)를 `.omo/evidence/npm-distribution/task-47-npm-distribution.txt`와 변이 증거 JSON에 남겼습니다.
 - 테스트(Todo 47): `zigmini pair --apk` 인자 처리 감시 테스트를 더했습니다. `pair --apk`는 APK 내려받기 QR 경로로 가고(게이트웨이가 없으면 종료 코드 1과 앱 QR 실패 문구), `pair --apk x`·`pair x --apk`는 사용법 오류(2)입니다. `src/cli/main.ts`의 `const apk = ...` 줄 변이 3개가 살아남던 cli-launchd 변이 실행이 이제 후보 187개를 모두 잡습니다.
 - 테스트(Todo 47): 음성 호스트 변이 테스트의 시간 예산을 표본 크기에 맞췄습니다. 후보 35개 전체를 고르는 실행(`ZGW_MUTATION_COUNT=60`)이 고정 330초 예산을 넘어 `mutation_budget_exceeded`로 끝났습니다(변이당 평균 약 15초, 시간 초과로 죽은 변이는 없음). 이제 예산 기본값은 (표본+1)×25초이고(`ZGW_MUTATION_BUDGET_MS`로 지정 가능), 변이 하나가 90초(`ZGW_MUTATION_MUTANT_MS`)를 넘으면 실패하며, 변이마다 걸린 시간을 기록합니다. 탐지 범위는 그대로입니다.
 - 테스트(Todo 47): 음성 호스트 테스트 정리 함수(`cleanup`)가 자기 포트에서 듣는 프로세스를 출처와 관계없이 SIGKILL 하던 문제를 고쳤습니다. 두 `test:all`이 동시에 돌면 한쪽이 중간에 비운 포트를 다른 쪽이 집을 수 있어, `off-stops-only-matching-listeners`의 가짜 mlx-serve가 정지 전에 죽고 SIGTERM 기록이 빠졌습니다(Wave 2 게이트 실패). 이제 정리는 자신이 띄운 프로세스(샌드박스 폴더를 명령줄에 담은 것과 직접 띄운 자식)만 죽이고, 테스트는 정지 직전 두 가짜 서버의 /health 를 확인합니다. 회귀 테스트를 더했습니다. 운영 코드 변경 없음.
