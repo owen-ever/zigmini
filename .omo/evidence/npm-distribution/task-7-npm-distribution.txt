@@ -1,0 +1,158 @@
+Todo 7: engine adapter
+Date: 2026-10-15
+Branch: feat/npm-7-engine-adapter
+Baseline: 9efd34bae28981c572a7781f9c523e6527c12001
+Runtime: Bun 1.4.2, Darwin arm64.
+Isolation: /tmp/zigmini-qa-7-1792033314065
+BUN_INSTALL: /tmp/zigmini-qa-7-1792033314065-bun
+Bridge TCP: 18142. Launchd prefix: com.zigmini.qa-7 (no jobs installed).
+Every command exported ZGW_HEAVY_SLOTS=off. Heavy commands used
+/tmp/zgw-3c7e2118/heavy.sh. No Docker image/container or Android build was needed.
+
+BEFORE CHANGES
+Command: bun test test/unit/bridge-omo-pin.test.ts test/unit/thread-gateway-schema.test.ts test/unit/rpc-host-gc.test.ts test/unit/version.test.ts
+Result: exit 0; 37 pass, 0 fail, 57 expect() calls.
+
+HAPPY QA: CHECKOUT PROCESS PARITY
+Harness: test/fixtures/engine-adapter-qa.ts and engine-adapter-host.ts.
+The first comparison launched the real worktree bridge before and after the edit.
+Result: JSON.stringify(before) === JSON.stringify(after), true.
+An additional fresh-process comparison copied the baseline bridge from
+git show 9efd34bae28981c572a7781f9c523e6527c12001:host/omo-bridge/bridge.ts
+and the modified bridge into the SAME isolated source path, in sequence.
+The engine stand-in owns a Unix listener and emits its complete isolated environment.
+Both bridge processes reached their WebSocket-ready event and were stopped.
+No model request, real account, production engine or shared agent folder was used.
+
+ps -ww -p <owned engine pid> -o command= (before):
+bun /tmp/zigmini-qa-7-1792033314065/engine --mode rpc --listen unix:///tmp/zigmini-qa-7-1792033314065/run/omo-rpc.sock --session-dir /tmp/zigmini-qa-7-1792033314065/sessions -e /private/tmp/zigmini-qa-7-1792033314065/checkout-parity/host/omo-bridge/model-control.ts -e /private/tmp/zigmini-qa-7-1792033314065/checkout-parity/host/omo-bridge/task-control.ts
+ps -ww -p <owned engine pid> -o command= (after):
+bun /tmp/zigmini-qa-7-1792033314065/engine --mode rpc --listen unix:///tmp/zigmini-qa-7-1792033314065/run/omo-rpc.sock --session-dir /tmp/zigmini-qa-7-1792033314065/sessions -e /private/tmp/zigmini-qa-7-1792033314065/checkout-parity/host/omo-bridge/model-control.ts -e /private/tmp/zigmini-qa-7-1792033314065/checkout-parity/host/omo-bridge/task-control.ts
+SHA256 of each ps output, including its trailing newline:
+1f0921ce67838750810febd92df6480e0a9e95766e816ed2ca17be8e90c6858f
+
+Complete environment observed in each engine process (sorted):
+{"BUN_INSTALL":"/tmp/zigmini-qa-7-1792033314065-bun","HOME":"/tmp/zigmini-qa-7-1792033314065","OMO_CODING_AGENT_DIR":"/tmp/zigmini-qa-7-1792033314065/agent","PATH":"/tmp/zigmini-qa-7-1792033314065:/tmp/omo-ai/node_modules/.bin:/opt/homebrew/Cellar/bun/1.4.2/bin:/usr/bin:/bin","SENPI_CODING_AGENT_DIR":"/tmp/zigmini-qa-7-1792033314065/agent","ZGW_HEAVY_SLOTS":"off","ZGW_HOME":"/tmp/zigmini-qa-7-1792033314065","ZGW_OMO_AGENT_DIR":"/tmp/zigmini-qa-7-1792033314065/agent","ZGW_OMO_BIN":"/tmp/zigmini-qa-7-1792033314065/engine","ZGW_OMO_PORT":"18142","ZIGMINI_HOME":"/tmp/zigmini-qa-7-1792033314065","ZIGMINI_LAUNCHD_PREFIX":"com.zigmini.qa-7"}
+SHA256 of each environment JSON:
+859ffbbbb5578c4903518af1b9a5ae79f69297d148405fd2c8590d7f9e713cef
+Result: complete environment and argv byte-identical; fresh comparison exit 0.
+For replay, call checkoutParityQa(isolatedHome, baselineSha) in a fresh Bun process.
+
+FAILURE QA: ENGINE DEPENDENCY OUTSIDE THE BOUNDARY
+Harness: test/fixtures/engine-adapter-scenarios.ts, failureAndDockerQa().
+Only an isolated source copy was modified:
+src/hub.ts received import "omo-ai"; before its original contents.
+Command: bun test /tmp/zigmini-qa-7-1792033314065/boundary-failure/test/unit/engine-boundary.test.ts
+Observed output:
+error: expect(received).toEqual(expected)
+- []
++ [
++   "src/hub.ts",
++ ]
+(fail) runtime engine dependencies stay behind the Docker-shipped src engine boundary
+0 pass
+1 fail
+1 expect() calls
+Result: exit 1, as required. The worktree src/hub.ts was never changed.
+Boundary inspection transpiles TypeScript before scanning, so explanatory comments
+are not executable dependencies. Imports, runtime strings and property names are checked.
+
+DOCKER FILE-BOUNDARY QA
+Copied only src/ and package.json to docker-surface/; host/ and test/ were absent.
+Called createVersionReport() with an injected offline latest-version lookup.
+Observed output:
+버전 정보
+· 게이트웨이: 0.7.0-beta.14 (빌드 커밋 알 수 없음)
+· 게이트웨이 OMO: 확인 실패 (OMO 연결 상태 disconnected) · 저장소 고정 omo 5.1.30 / senpi 2026.10.11
+· 최신 OMO: 5.1.30 (npm omo-ai)
+Result: exit 0. Gateway engine imports resolve without host/ or test/.
+This is a file-boundary execution check, not a Docker build or production deployment.
+
+NPM INTERPRETER QA
+Unit test launches the adapter-produced command with PATH=/usr/bin:/bin.
+The candidate .bin/omo has a Node shebang and deliberately fails if executed.
+The JavaScript entrypoint runs under absolute Bun and returns the exact RPC argv.
+The npm default, checkout default, explicit candidate and environment candidate
+are distinct fixtures; overrides retain their own executable/interpreter.
+
+HUNG ENGINE QA
+An isolated executable used exec /bin/sleep 30.
+Adapter smoke() aborted its process at the 10-second bound.
+Observed: {"rejected":true,"elapsedMs":10002,"result":"engine_smoke_failed:143"}
+The process was awaited; no child sleep remained.
+Smoke in this todo checks executable/version health. Todo 8 owns the installer
+and its full RPC/session/extension smoke scenario.
+
+MUTATION RESULTS
+Fresh-seed sample after strengthening malformed-pin guards:
+seed=214604691 killed=16/16 candidates=80 excluded=0.
+Initial full-candidate probe found two missing named-error assertions.
+Those guards were fixed, with no equivalent-mutant exclusions.
+An 80/80 pass completed before the orchestrator changed the resource rule.
+The replacement rule was then applied: three separate fresh-seed processes,
+ZGW_MUTATION_COUNT=60, RSS checked with ps -o rss= after each mutant:
+seed=337699407 killed=60/60 candidates=80 excluded=0 peakRssKb=46416
+seed=1100238355 killed=60/60 candidates=80 excluded=0 peakRssKb=45984
+seed=517925493 killed=60/60 candidates=80 excluded=0 peakRssKb=45456
+All three replacement runs exited 0 with zero survivors.
+The runner now rejects counts above 60 and fails at RSS above 3 GB.
+Detailed successful and diagnostic runs are committed under .omo/evidence/mutation/.
+Moved parser guards continue to run as normal tests; their mutation regions
+now belong to engine-adapter instead of the old host-only mutation runner.
+Existing version, thread-gateway-schema and rpc-host-gc mutation suites: 3 pass, 0 fail.
+
+INTEGRATED TEST DIAGNOSTIC
+First test:all attempt: typecheck passed; 1020 unit tests passed, 10 failed.
+Cause: the checker sandbox copied the host schema reader but not its newly moved
+src/engine/thread-schema.ts dependency. The fixture now copies that dependency.
+Its targeted rerun: 10 pass, 0 fail, 54 expect() calls.
+No assertion was removed, skipped or weakened.
+LSP diagnostics were unavailable because the installed TypeScript 7.0.2 has no
+tsserver.js; the repository's tsc --noEmit command is the type-check evidence.
+
+ADVERSARIAL CLASSES
+malformed input: malformed pins and malformed/missing migration bundles reject.
+prompt injection: shell metacharacters and instruction text remain single argv values.
+cancel/resume: existing bridge maintenance/cancel/fence tests preserve their checks.
+stale state: missing pin never falls back to PATH; a fresh QA process avoids stale module caches.
+dirty worktree: mutations change isolated src copies and preserve the working diff.
+hung commands: smoke timeout terminates and awaits the owned executable.
+flaky tests: process QA subscribes to ready/output events before awaiting; no fixed sleeps added.
+misleading success output: exit 0 with "success" and exit 9 with valid version text both reject.
+repeated interruptions: baseline/modified bridge starts stop and drain their owned children.
+
+FINAL VERIFICATION
+git fetch origin integrate/npm-distribution:
+local and origin refs both 9efd34bae28981c572a7781f9c523e6527c12001.
+git merge --no-edit integrate/npm-distribution: Already up to date.
+Command, with isolated ZGW_HOME/BUN_INSTALL and ZGW_OMO_BIN pointing to the
+manifest-verified 5.1.30-zgw installed in the QA home:
+/tmp/zgw-3c7e2118/heavy.sh test -- bun run test:all
+Result: exit 0.
+tsc --noEmit: exit 0.
+Unit suite: 1030 pass, 0 fail, 85 files, 89.03 seconds.
+Contract suite: 98 pass, 0 fail, 748 expect() calls, 28 files, 275.89 seconds.
+The contract engine was installed with npm in the QA home, and buildPatched()
+verified original and patched manifest hashes. No production engine was read.
+
+Final test-only boundary hardening made individual file exemptions exact
+(directory exemptions retain their prefixes). It adds a regression for the
+unapproved filename model-control.ts-extra.ts. Runtime implementation is unchanged.
+The affected acceptance command was rerun after that test-only edit:
+bun run typecheck && bun test test/unit/engine-boundary.test.ts
+Result: exit 0; 2 pass, 0 fail, 2 expect() calls.
+New registered tests: 17; 11 run mutation guards (more than 20%).
+Existing unrelated test/contract evidence is reused; no unrelated gates were added.
+git diff --cached --check: exit 0.
+Credential rules from scripts/secret-scan.rules.json, applied to added diff lines
+and every new evidence/source file: zero secret findings.
+New source/test modules contain no TODO, test.skip, .only or stub markers.
+
+CLEANUP RECEIPTS
+Every owned bridge/engine process was stopped and its output drains awaited.
+rm -rf of the exact owned QA home, its Bun home and the setup Bun folder: exit 0.
+pgrep -fl zigmini-qa-7: exit 1, empty output.
+/tmp glob zigmini-qa-7-* including directories: [].
+launchctl list filtered to com.zigmini.qa-7: empty.
+No launchd jobs or plists were installed, so no bootout/plist deletion was needed.
+The worktree remains in place. No integration/dev/main merge or push was done.
