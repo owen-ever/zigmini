@@ -1,0 +1,88 @@
+{
+  "tool": "scripts/secret-scan.ts",
+  "qa": {
+    "happy": {
+      "scenario": "fresh installation with no saved gateway address",
+      "tests": [
+        "AppModelTest.freshInstallOpensPairingWithoutTryingAnUnconfiguredGateway",
+        "ScreensTest.emptyServerShowsAddressEntryAndDisablesPairingRequest"
+      ],
+      "result": "PASS: Pairing screen and address field are shown; the registration button is disabled."
+    },
+    "failure": {
+      "scenario": "registration requested while the gateway address is empty",
+      "test": "AppModelTest.freshInstallOpensPairingWithoutTryingAnUnconfiguredGateway",
+      "result": "PASS: requestPairing leaves the screen in Pairing, busy=false, and errorNotice=null; no gateway call is started."
+    },
+    "savedAddress": {
+      "test": "PersonalValuesGuardTest.freshInstallUsesNoPersonalGatewayAddress",
+      "result": "PASS: the empty default is used for a new install, and an existing saved address remains the resolver result."
+    }
+  },
+  "mutation": {
+    "seed": 1690446115746216,
+    "killed": 2,
+    "total": 2,
+    "evidence": ".omo/evidence/mutation/android-personal-values-20261015-101927-seed1690446115746216.txt"
+  },
+  "tests": [
+    {
+      "command": "/tmp/zgw-3c7e2118/heavy.sh test -- bun run test:all",
+      "result": "PASS on retry after one concurrent resource-guard interruption"
+    },
+    {
+      "command": "/tmp/zgw-3c7e2118/heavy.sh mutation -- bun run test:mutation",
+      "result": "PASS: fresh mutation seed 1958491204"
+    },
+    {
+      "command": "/tmp/zgw-3c7e2118/heavy.sh android -- ./android/build.sh test",
+      "result": "PASS: BUILD SUCCESSFUL; Android inputs unchanged by integration merge"
+    },
+    {
+      "command": "/tmp/zgw-3c7e2118/heavy.sh android -- ./android/build.sh mutation",
+      "result": "PASS: BUILD SUCCESSFUL; personal-values mutants 2/2 killed"
+    }
+  ],
+  "inputs": {
+    "pack": {
+      "files": 130
+    },
+    "apkSources": {
+      "files": 41
+    }
+  },
+  "rules": 16,
+  "allowEntries": 8,
+  "counts": {
+    "total": 0,
+    "failing": 0,
+    "secret": 0,
+    "personal": 0,
+    "byRule": {}
+  },
+  "findings": [],
+  "skipped": [
+    "pack:web/vendor/ort-wasm-simd-threaded.wasm",
+    "pack:web/vendor/silero_vad_v5.onnx",
+    "apk-sources:android/app/src/main/res/drawable-hdpi/zigmini_profile.png",
+    "apk-sources:android/app/src/main/res/drawable-mdpi/zigmini_profile.png",
+    "apk-sources:android/app/src/main/res/drawable-xhdpi/zigmini_profile.png",
+    "apk-sources:android/app/src/main/res/drawable-xxhdpi/zigmini_profile.png",
+    "apk-sources:android/app/src/main/res/drawable-xxxhdpi/zigmini_profile.png",
+    "apk-sources:android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png",
+    "apk-sources:android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png",
+    "apk-sources:android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png",
+    "apk-sources:android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png",
+    "apk-sources:android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png"
+  ],
+  "gitleaks": [
+    {
+      "target": "apk-sources:android/app/src/main",
+      "status": "not_installed"
+    },
+    {
+      "target": "apk-sources:android/core/src/main",
+      "status": "not_installed"
+    }
+  ]
+}
