@@ -628,6 +628,25 @@ describe("Hub (native omo RPC)", () => {
 		]);
 	});
 
+	test("/usage is answered by the gateway as a notice, never reaches omo, and is listed once in the slash menu", async () => {
+		const { hub, omo, events, store } = setup(undefined, { versionReport: async () => "v", usageReport: async () => "계정 사용량\n· work (xai): 7d 남음 50%" });
+		await hub.sendText("main", " /usage ", src, "owner");
+		const notice = events.find((event) => event.type === "notice");
+		expect(notice?.data).toEqual({ kind: "usage", level: "info", message: "계정 사용량\n· work (xai): 7d 남음 50%" });
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(0);
+		expect(events.filter((event) => event.type === "message.user")).toHaveLength(0);
+		expect(store.pendingMainUsers("main")).toHaveLength(0);
+		const names = (await hub.commands("main")).map((command) => command.name);
+		expect(names.filter((name) => name === "usage" || name === "version")).toEqual(["version", "usage"]);
+	});
+
+	test("without a usage reporter /usage stays ordinary input", async () => {
+		const { hub, omo } = setup();
+		await hub.sendText("main", "/usage", src, "owner");
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(1);
+		expect((await hub.commands("main")).some((command) => command.name === "usage")).toBe(false);
+	});
+
 	test("without a version reporter /version stays ordinary input", async () => {
 		const { hub, omo } = setup();
 		await hub.sendText("main", "/version", src, "owner");

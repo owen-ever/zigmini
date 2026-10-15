@@ -2,6 +2,7 @@ package dev.zigmini.app
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -41,6 +42,8 @@ import dev.zigmini.core.ConversationActivity
 import dev.zigmini.core.DEVICE_COOKIE
 import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewayList
+import dev.zigmini.core.ITEM_QUESTION
+import dev.zigmini.core.NotifyTarget
 import dev.zigmini.core.isAllowedGatewayUrl
 import dev.zigmini.core.isEnrollToken
 import dev.zigmini.core.isServerUrl
@@ -58,6 +61,8 @@ import dev.zigmini.core.ModelChoice
 import dev.zigmini.core.ModelInfo
 import dev.zigmini.core.SlashCommand
 import dev.zigmini.core.historyPage
+import dev.zigmini.core.offersAppUpdate
+import dev.zigmini.core.ServedApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -141,6 +146,8 @@ data class UiState(
     val inboxError: String? = null,
     /** The chat card to bring into view after the inbox's 원문 보기. */
     val focusAction: String? = null,
+    /** The action id of the question a tapped notification asked for: the inbox scrolls it into view (improvement 88). */
+    val inboxFocus: String? = null,
     /**
      * The gateway's activity projection for this conversation on the current socket connection, kept apart from
      * [chat]: null until the connection's `state.snapshot` arrives, and on an older gateway that sends none.
@@ -169,6 +176,9 @@ data class UiState(
     val activeGateway: String? = null,
     /** The connection screen (gateway list, add, remove, switch) is shown over the chat. */
     val gatewaysOpen: Boolean = false,
+    /** The active gateway's app when its version code is higher than this app's (plan Todo 20); null hides the notice. */
+    val appUpdate: ServedApp? = null,
+    val appDownloadBusy: Boolean = false,
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
 }
@@ -205,6 +215,10 @@ internal data class AppModelTestHooks(
     val profile: suspend () -> AgentProfile? = { null },
     /** `GET /api/profile/icon?v=` with the version asked for. */
     val profileIcon: suspend (String) -> ByteArray = { error("profile icon is not configured") },
+    /** `GET /api/app/version` as [GatewayApi.appVersion] answers it, `POST /api/app/download-link`, and the browser intent. */
+    val appVersion: suspend () -> ServedApp? = { null },
+    val appDownloadLink: suspend () -> String = { error("appDownloadLink is not configured") },
+    val openUrl: (String) -> Unit = {},
 )
 
 class AppModel internal constructor(
@@ -374,20 +388,38 @@ class AppModel internal constructor(
         val list = gateways.list()
         val next = list.without(id)
         gateways.forget(id)
+        ReminderNotifier(getApplication()).forgetGateway(id)
         if (list.active == id) activate(next) else {
             gateways.save(next)
             _ui.update { it.copy(gateways = next.entries, gatewayAvatars = it.gatewayAvatars - id) }
+            ConnectionService.start(getApplication())
         }
     }
 
     fun setGatewaysOpen(open: Boolean) = _ui.update { it.copy(gatewaysOpen = open && it.activeGateway != null) }
+
+    /**
+     * A tapped notification (improvement 88): switches to the gateway it came from and opens its item, the inbox for a
+     * work question and the chat otherwise. A notification of a gateway since removed from this phone only opens the app.
+     */
+    fun openNotification(target: NotifyTarget) {
+        val list = gateways.list()
+        if (list.entries.none { it.gatewayId == target.gatewayId }) return
+        if (list.active != target.gatewayId) activate(list.select(target.gatewayId))
+        val question = target.itemType == ITEM_QUESTION
+        _ui.update { it.copy(gatewaysOpen = false, statusOpen = false, inboxFocus = if (question) target.itemId else null) }
+        setInboxOpen(question)
+    }
+
+    fun inboxFocusHandled() = _ui.update { it.copy(inboxFocus = null) }
 
     /** Saves [list] and switches to its active gateway with a fresh session and a fresh screen state. */
     private fun activate(list: GatewayList) {
         gateways.save(list)
         stopChat()
         poll?.cancel()
-        ConnectionService.stop(getApplication())
+        // The service serves every gateway: it only picks up the changed list, the other gateways' sockets stay open.
+        ConnectionService.start(getApplication())
         sessionJob.cancel()
         sessionJob = SupervisorJob(viewModelScope.coroutineContext[Job])
         val entry = list.activeEntry
@@ -403,7 +435,7 @@ class AppModel internal constructor(
     private fun dropCredential() {
         session.credential = null
         session.entry?.let { gateways.secrets(it.gatewayId).clear() }
-        ConnectionService.stop(getApplication())
+        ConnectionService.start(getApplication())
     }
 
     fun refresh() = io {
@@ -510,6 +542,7 @@ class AppModel internal constructor(
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, statusOpen = false, referenceConv = null, draftReferences = emptyList(),
+                appUpdate = null, appDownloadBusy = false,
             )
         }
     }
@@ -546,6 +579,7 @@ class AppModel internal constructor(
                 if (_ui.value.memoOpen) loadMemo()
                 loadProfile()
                 loadVoiceSetting()
+                loadAppVersion()
             }
             GatewaySocket.State.UNAUTHORIZED -> {
                 stopChat()
@@ -1169,6 +1203,36 @@ class AppModel internal constructor(
             if (available) it.copy(voiceAvailable = true)
             else it.copy(voiceAvailable = false, speaking = false, recording = false)
         }
+    }
+
+    private fun loadAppVersion() = scope.launch {
+        val served = try {
+            if (testHooks != null) testHooks.appVersion() else remote { appVersion() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the served app version", e)
+            null
+        }
+        _ui.update { it.copy(appUpdate = served.takeIf { offersAppUpdate(BuildConfig.VERSION_CODE, it) }) }
+    }
+
+    /** The "내려받기" button: a fresh link token, opened in the browser, which hands the APK to the system installer. */
+    fun downloadApp() {
+        if (_ui.value.appDownloadBusy || _ui.value.appUpdate == null) return
+        _ui.update { it.copy(appDownloadBusy = true) }
+        io({ "앱 내려받기" }) {
+            try {
+                val url = if (testHooks != null) testHooks.appDownloadLink() else remote { appDownloadLink() }
+                if (testHooks != null) testHooks.openUrl(url) else openInBrowser(url)
+            } finally {
+                _ui.update { it.copy(appDownloadBusy = false) }
+            }
+        }
+    }
+
+    private fun openInBrowser(url: String) {
+        getApplication<Application>().startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     fun dismissWorkSlot(id: String) {

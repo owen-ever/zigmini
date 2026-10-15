@@ -10,7 +10,7 @@ import { agentDir as defaultAgentDir, providerCount } from "../model-accounts.ts
 import type { Env, RuntimePaths } from "../runtime/paths.ts";
 import { writeVoiceSetting } from "../voice-setting.ts";
 import { parseConfigEnv, startCommand, systemContext, systemDeps } from "./launchd.ts";
-import { enrollmentQr, pairFailureLine } from "./pair.ts";
+import { apkFailureLine, apkQr, enrollmentQr, pairFailureLine } from "./pair.ts";
 import { SYSTEM_NETWORK, type Network } from "../enroll.ts";
 import {
 	ACCESS_CHOICES, type AccessChoice, type AccessRecord, appPortEnv, isAccessChoice, parseDomain, pingAccess, type PingResult, proxyGuide, readAccess,
@@ -50,6 +50,8 @@ export interface SetupDeps {
 	readonly start: () => Promise<number>;
 	/** The phone enrollment QR text after the services are up (plan Todo 15); rejects when the gateway gives no token. */
 	readonly enrollQr: () => Promise<string>;
+	/** The app download QR shown before the enrollment QR (plan Todo 20); rejects when the gateway serves no APK. */
+	readonly apkQr: () => Promise<string>;
 	readonly prompt: (question: string) => Promise<string | null>;
 	readonly network: Network;
 	readonly tailscale: () => TailscaleRun;
@@ -311,8 +313,16 @@ export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<
 	return 0;
 }
 
-/** The last step: the phone enrollment QR. The services are already up, so a failure here is a hint, not a failed setup. */
+/**
+ * The last step: the app download QR, then the phone enrollment QR. The services are already up, so a failure here is a
+ * hint, not a failed setup.
+ */
 async function enrollStep(deps: SetupDeps): Promise<void> {
+	try {
+		deps.out(`\n${await deps.apkQr()}`);
+	} catch (error) {
+		deps.out(`${apkFailureLine(error)} 게이트웨이가 준비되면 \`zigmini pair --apk\`로 다시 만듭니다.\n`);
+	}
 	try {
 		deps.out(`\n${await deps.enrollQr()}`);
 	} catch (error) {
@@ -352,6 +362,7 @@ export function systemSetupDeps(zigminiVersion: string, env: Env = process.env):
 		installEngine: (options) => installEngine(options),
 		start: () => startCommand(systemDeps(), ctx),
 		enrollQr: () => enrollmentQr((url, init) => fetch(url, init), ctx.paths.ports.web, Date.now),
+		apkQr: () => apkQr((url, init) => fetch(url, init), ctx.paths.ports.web, Date.now),
 		prompt: stdinPrompt(),
 		network: SYSTEM_NETWORK,
 		tailscale: systemTailscale,

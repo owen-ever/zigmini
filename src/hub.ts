@@ -9,6 +9,7 @@ import type { Decision, DecisionSubmission, LedgerEntry, LedgerEntryInput, Ledge
 import { type TranscriptLog, toRecord } from "./transcript.ts";
 import { MaintenanceError, nativeMaintenanceBlocker } from "./maintenance.ts";
 import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
+import { isUsageCommand, USAGE_COMMAND } from "./usage.ts";
 import { MessageReferenceError, referencedInput, resolveMessageReferences } from "./message-references.ts";
 import { readProfile } from "./profile.ts";
 
@@ -47,6 +48,8 @@ export interface HubOptions {
 	rotation?: { maxAgeMs?: number; idleMs?: number; forceMaxBytes?: number; forceUpdateCompactions?: number };
 	/** Answers `/version` as a notice; the command never reaches omo. */
 	versionReport?: () => Promise<string>;
+	/** Answers `/usage` (model account usage) as a notice; the command never reaches omo. */
+	usageReport?: () => Promise<string>;
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -707,6 +710,10 @@ export class Hub {
 		const references = resolveMessageReferences(this.store, convId, referenceIds);
 		if (this.options.versionReport && images.length === 0 && references.length === 0 && isVersionCommand(body)) {
 			this.emit(convId, "notice", { kind: "version", level: "info", message: await this.options.versionReport() });
+			return;
+		}
+		if (this.options.usageReport && images.length === 0 && references.length === 0 && isUsageCommand(body)) {
+			this.emit(convId, "notice", { kind: "usage", level: "info", message: await this.options.usageReport() });
 			return;
 		}
 		const dir = this.options.media?.dir;
@@ -1444,7 +1451,8 @@ export class Hub {
 		const { sessionId } = await this.ensureSession(conv);
 		const { commands } = await this.requireOmo().command<{ commands: { name: string; description?: string; source: string }[] }>("get_commands", { sessionId });
 		const listed = commands.map((c) => ({ name: c.name, description: c.description ?? "", source: c.source }));
-		return this.options.versionReport ? [...listed.filter((c) => c.name !== VERSION_COMMAND.name), VERSION_COMMAND] : listed;
+		const own = [...(this.options.versionReport ? [VERSION_COMMAND] : []), ...(this.options.usageReport ? [USAGE_COMMAND] : [])];
+		return [...listed.filter((c) => !own.some((command) => command.name === c.name)), ...own];
 	}
 
 	answerAction(data: ActionAnswerData, conv?: string): boolean {

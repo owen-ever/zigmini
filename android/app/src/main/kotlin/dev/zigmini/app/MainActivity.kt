@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
             pttStop = model::stopRecording,
             pttCancel = model::cancelRecording,
             dismissNotice = model::dismissNotice,
+            downloadApp = model::downloadApp,
             loadOlder = model::loadOlder,
             setInboxOpen = model::setInboxOpen,
             setStatusOpen = model::setStatusOpen,
@@ -103,6 +104,7 @@ class MainActivity : ComponentActivity() {
             reloadDecisions = model::reloadDecisions,
             openOriginal = model::openOriginal,
             focusHandled = model::focusHandled,
+            inboxFocusHandled = model::inboxFocusHandled,
         )
         setContent {
             ZigTheme {
@@ -110,6 +112,17 @@ class MainActivity : ComponentActivity() {
                 CompositionLocalProvider(LocalImageLoader provides model.images) { ZigApp(state, actions) }
             }
         }
+        if (savedInstanceState == null) openTapped(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        openTapped(intent)
+    }
+
+    private fun openTapped(intent: Intent?) {
+        intent?.let(ReminderNotifier::notifyTargetOf)?.let(model::openNotification)
     }
 
     private companion object {

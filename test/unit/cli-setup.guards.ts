@@ -26,7 +26,7 @@ export interface Sandbox {
 	readonly user: string;
 	readonly agent: string;
 	readonly deps: Deps;
-	readonly calls: { engine: { acceptLicense: boolean; engineOnly: boolean; asked: boolean }[]; start: number; enrollQr: number; prompts: string[]; pings: string[] };
+	readonly calls: { engine: { acceptLicense: boolean; engineOnly: boolean; asked: boolean }[]; start: number; enrollQr: number; apkQr: number; prompts: string[]; pings: string[] };
 	readonly out: string[];
 	readonly err: string[];
 	cleanup(): void;
@@ -40,6 +40,8 @@ export interface SandboxOptions {
 	readonly auth?: string;
 	/** What the enrollment QR step gives setup: its text, or the error it rejects with. */
 	readonly enrollQr?: string | Error;
+	/** What the app download QR step gives setup (plan Todo 20): its text, or the error it rejects with. */
+	readonly apkQr?: string | Error;
 	/** Private IPv4 of the fake default-route interface; null means no default route. */
 	readonly lanIp?: string | null;
 	readonly tailscale?: TailscaleRun;
@@ -47,6 +49,7 @@ export interface SandboxOptions {
 }
 
 export const QR_TEXT = "폰 등록 QR (10분 안에 한 번만 쓸 수 있음)\n\x1b[30;107m██ ▀▀ ██\x1b[0m\n접속 주소: http://192.0.2.10:8701\n";
+export const APK_TEXT = "앱 내려받기 QR (지그미니 0.7.0, 10분 동안 쓸 수 있음)\n\x1b[30;107m██ ▄▄ ██\x1b[0m\n접속 주소: http://192.0.2.10:8701\n";
 
 export function sandbox(options: SandboxOptions = {}): Sandbox {
 	const root = mkdtempSync(join(tmpdir(), "zgw-cli-setup-"));
@@ -56,7 +59,7 @@ export function sandbox(options: SandboxOptions = {}): Sandbox {
 	for (const dir of [user, agent, join(root, "bin1"), join(root, "bin2"), join(user, ".omo/bin")]) mkdirSync(dir, { recursive: true });
 	if (options.auth !== undefined) writeFileSync(join(agent, "auth.json"), options.auth);
 	const answers = [...(options.answers ?? [])];
-	const calls: Sandbox["calls"] = { engine: [], start: 0, enrollQr: 0, prompts: [], pings: [] };
+	const calls: Sandbox["calls"] = { engine: [], start: 0, enrollQr: 0, apkQr: 0, prompts: [], pings: [] };
 	const lanIp = options.lanIp === undefined ? "192.168.1.20" : options.lanIp;
 	const out: string[] = [];
 	const err: string[] = [];
@@ -90,6 +93,11 @@ export function sandbox(options: SandboxOptions = {}): Sandbox {
 			calls.enrollQr++;
 			if (options.enrollQr instanceof Error) throw options.enrollQr;
 			return options.enrollQr ?? QR_TEXT;
+		},
+		apkQr: async () => {
+			calls.apkQr++;
+			if (options.apkQr instanceof Error) throw options.apkQr;
+			return options.apkQr ?? APK_TEXT;
 		},
 		prompt: async (question) => {
 			calls.prompts.push(question);
@@ -289,13 +297,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await withSandbox({}, async (box) => {
 			strictEqual(await setup.runSetup(BASE, box.deps), 0);
 			strictEqual(box.calls.enrollQr, 1);
+			strictEqual(box.calls.apkQr, 1);
 			const text = box.out.join("");
-			ok(text.endsWith(`설치를 마쳤습니다.\n  웹: http://127.0.0.1:18200\n  상태 확인: zigmini status\n  멈추기: zigmini stop\n\n${QR_TEXT}`), text);
+			ok(text.endsWith(`설치를 마쳤습니다.\n  웹: http://127.0.0.1:18200\n  상태 확인: zigmini status\n  멈추기: zigmini stop\n\n${APK_TEXT}\n${QR_TEXT}`), text);
 			ok(!text.includes("zigmini pair"));
 		});
 		await withSandbox({ startCode: 1 }, async (box) => {
 			strictEqual(await setup.runSetup(BASE, box.deps), 1);
 			strictEqual(box.calls.enrollQr, 0);
+			strictEqual(box.calls.apkQr, 0);
 		});
 		await withSandbox({ enrollQr: new Error("boom") }, async (box) => {
 			strictEqual(await setup.runSetup({ ...BASE, engineOnly: true }, box.deps), 0);
@@ -308,6 +318,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(text.includes("설치를 마쳤습니다"));
 			ok(text.endsWith("폰 등록 QR을 만들지 못했습니다: 게이트웨이 응답 boom 게이트웨이가 준비되면 `zigmini pair`로 다시 만듭니다.\n"), text);
 			ok(!text.includes(QR_TEXT));
+			strictEqual(box.err.length, 0);
+		});
+		await withSandbox({ apkQr: new Error("apk_unavailable") }, async (box) => {
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			deepStrictEqual([box.calls.apkQr, box.calls.enrollQr], [1, 1]);
+			const text = box.out.join("");
+			ok(text.endsWith("앱 내려받기 QR을 만들지 못했습니다: 이 설치에는 내려받을 앱(APK)이 없습니다. 게이트웨이가 준비되면 `zigmini pair --apk`로 다시 만듭니다.\n\n" + QR_TEXT), text);
+			ok(!text.includes(APK_TEXT));
 			strictEqual(box.err.length, 0);
 		});
 	} },
