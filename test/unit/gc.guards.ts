@@ -1,0 +1,241 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import type * as GcModule from "../../src/gc.ts";
+import type { GcDeps, GcEntry, GcRoots, RpcUnit } from "../../src/gc.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+// Mutation guard tests for improvement 66 (src/gc.ts). They take the module as a parameter so the mutation run can execute
+// them against a mutated copy of src/. Ages are literal milliseconds so a mutated constant in the module shows.
+
+export type Modules = typeof GcModule;
+
+const FILE = "src/gc.ts";
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: FILE, anchor: "export const DAY_MS", lines: 5 },
+	...["export function inside", "function guarded", "export function linkTarget", "export function backupCandidates",
+		"export async function omoCandidates", "export function updateCandidates", "export async function tempCandidates",
+		"export async function daemonCandidates", "export async function findCandidates", "export async function report",
+		"export function parseSelection", "export async function clean", "export function parseRpcUnits",
+	].map((anchor) => ({ file: FILE, anchor })),
+];
+
+const DAY = 86_400_000;
+const NOW = 1_800_000_000_000;
+const HOME = "/qa/home";
+export const ROOTS: GcRoots = { kind: "npm", home: HOME, backups: `${HOME}/data/backups`, omo: `${HOME}/omo`, update: `${HOME}/update`, tmp: `${HOME}/tmp` };
+
+export interface Fake extends GcDeps { readonly removed: string[]; readonly terminated: number[]; readonly sized: string[]; readonly calls: { commands: number } }
+
+export function fakeDeps(world: {
+	dirs?: Record<string, GcEntry[]>; links?: Record<string, string>; texts?: Record<string, string>; commands?: readonly string[] | null;
+	open?: Record<string, boolean | null>; units?: readonly RpcUnit[] | null; failRemove?: string;
+}): Fake {
+	const removed: string[] = [];
+	const terminated: number[] = [];
+	const sized: string[] = [];
+	const calls = { commands: 0 };
+	return {
+		removed, terminated, sized, calls,
+		now: () => NOW,
+		list: (dir) => world.dirs?.[dir] ?? null,
+		size: (path) => { sized.push(path); return 4096; },
+		readlink: (path) => world.links?.[path] ?? null,
+		readText: (path) => world.texts?.[path] ?? null,
+		commands: () => { calls.commands++; return world.commands === undefined ? [] : world.commands; },
+		openBy: (path) => world.open?.[path] === undefined ? false : world.open[path]!,
+		rpcUnits: () => world.units === undefined ? [] : world.units,
+		remove: (path) => { if (path === world.failRemove) throw new Error("busy"); removed.push(path); },
+		terminate: (pid) => { terminated.push(pid); },
+	};
+}
+
+const file = (name: string, ageMs: number): GcEntry => ({ name, type: "file", mtimeMs: NOW - ageMs });
+const dir = (name: string, ageMs: number): GcEntry => ({ name, type: "dir", mtimeMs: NOW - ageMs });
+const targets = (list: readonly { target: string }[]) => list.map((c) => c.target).sort();
+
+function backups(count: number, ageMs: (index: number) => number): GcEntry[] {
+	return Array.from({ length: count }, (_, i) => file(`predeploy-${String(i).padStart(2, "0")}.sqlite`, ageMs(i)));
+}
+
+async function omoWorld(m: Modules, extra: Parameters<typeof fakeDeps>[0] = {}) {
+	const deps = fakeDeps({
+		dirs: { [ROOTS.omo]: [{ name: "current", type: "link", mtimeMs: NOW }, dir("5.1.30-zgw", 1 * DAY), dir("5.1.19-zgw", 3 * DAY),
+			dir("5.1.10-zgw", 9 * DAY), dir("5.1.10", 20 * DAY), dir("5.0.1", 30 * DAY), dir(".prior-beta10", 40 * DAY), file("notes.txt", 40 * DAY)] },
+		links: { [`${ROOTS.omo}/current`]: "5.1.30-zgw" },
+		...extra,
+	});
+	return { deps, found: await m.omoCandidates(ROOTS, deps) };
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "backups-keep-the-newest-ten-and-thirty-days", run: (m) => {
+		const old = fakeDeps({ dirs: { [ROOTS.backups]: [...backups(15, (i) => (40 + i) * DAY), file("notes.txt", 90 * DAY), dir("old.sqlite", 90 * DAY)] } });
+		deepStrictEqual(targets(m.backupCandidates(ROOTS, old)), [10, 11, 12, 13, 14].map((i) => `${ROOTS.backups}/predeploy-${i}.sqlite`));
+		const eleven = fakeDeps({ dirs: { [ROOTS.backups]: backups(11, (i) => (40 + i) * DAY) } });
+		deepStrictEqual(targets(m.backupCandidates(ROOTS, eleven)), [`${ROOTS.backups}/predeploy-10.sqlite`]);
+		const recent = fakeDeps({ dirs: { [ROOTS.backups]: backups(15, (i) => i * DAY) } });
+		deepStrictEqual(m.backupCandidates(ROOTS, recent), []);
+		const edge = fakeDeps({ dirs: { [ROOTS.backups]: [...backups(10, () => DAY), file("edge.sqlite", 30 * DAY), file("past.sqlite", 30 * DAY + 1)] } });
+		const found = m.backupCandidates(ROOTS, edge);
+		deepStrictEqual(targets(found), [`${ROOTS.backups}/past.sqlite`]);
+		strictEqual(found[0]!.ageMs, 30 * DAY + 1);
+		strictEqual(found[0]!.id, `db-backup:${ROOTS.backups}/past.sqlite`);
+		deepStrictEqual(m.backupCandidates(ROOTS, fakeDeps({})), []);
+	} },
+	{ name: "omo-folders-spare-current-previous-and-running", run: async (m) => {
+		const recorded = await omoWorld(m, { texts: { [`${ROOTS.update}/prev-engine`]: "5.1.10-zgw\n" }, commands: [`bun ${ROOTS.omo}/5.0.1/node_modules/x/cli.js`] });
+		deepStrictEqual(targets(recorded.found), [`${ROOTS.omo}/5.1.10`, `${ROOTS.omo}/5.1.19-zgw`]);
+		strictEqual(recorded.found.find((c) => c.target.endsWith("5.1.10"))!.ageMs, 20 * DAY);
+		const newestOther = await omoWorld(m);
+		deepStrictEqual(targets(newestOther.found), [`${ROOTS.omo}/5.0.1`, `${ROOTS.omo}/5.1.10`, `${ROOTS.omo}/5.1.10-zgw`]);
+		const prefix = await omoWorld(m, { commands: [`bun ${ROOTS.omo}/5.1.10-zgwx/cli.js`] });
+		strictEqual(prefix.found.length, 3);
+		deepStrictEqual((await omoWorld(m, { commands: null })).found, []);
+		deepStrictEqual((await omoWorld(m, { links: {} })).found, []);
+	} },
+	{ name: "current-link-must-name-a-direct-child", run: (m) => {
+		const link = `${ROOTS.omo}/current`;
+		const read = (target: string) => m.linkTarget(ROOTS.omo, link, { readlink: () => target });
+		strictEqual(read("5.1.30-zgw"), "5.1.30-zgw");
+		strictEqual(read(`${ROOTS.omo}/5.1.30-zgw`), "5.1.30-zgw");
+		strictEqual(read("../elsewhere"), null);
+		strictEqual(read("a/b"), null);
+		strictEqual(read("."), null);
+		strictEqual(read("/other/omo/5.1.30-zgw"), null);
+		strictEqual(m.linkTarget(ROOTS.omo, link, { readlink: () => null }), null);
+	} },
+	{ name: "update-files-only-old-logs-and-requests", run: (m) => {
+		const deps = fakeDeps({ dirs: { [ROOTS.update]: [file("update-1.log", 8 * DAY), file("request.json", 8 * DAY), file("request-2.json", 8 * DAY),
+			file("edge.log", 7 * DAY), file("past.log", 7 * DAY + 1), file("prev-0.7.0.tgz", 90 * DAY), file("prev-engine", 90 * DAY), dir("old.log", 90 * DAY)] } });
+		const found = m.updateCandidates(ROOTS, deps);
+		deepStrictEqual(targets(found), ["past.log", "request-2.json", "request.json", "update-1.log"].map((n) => `${ROOTS.update}/${n}`));
+		strictEqual(found.find((c) => c.target.endsWith("past.log"))!.ageMs, 7 * DAY + 1);
+		deepStrictEqual(m.updateCandidates(ROOTS, fakeDeps({})), []);
+	} },
+	{ name: "temp-dirs-old-unused-and-named-by-no-process", run: async (m) => {
+		const t = (name: string) => `${ROOTS.tmp}/${name}`;
+		const deps = fakeDeps({
+			dirs: { [ROOTS.tmp]: [dir("zgw-a", 8 * DAY), dir("zigmini-b", 8 * DAY), dir("zgw-open", 8 * DAY), dir("zgw-unknown", 8 * DAY),
+				dir("zgw-named", 8 * DAY), dir("zgw-edge", 7 * DAY), dir("zgw-past", 7 * DAY + 1), dir("other-c", 90 * DAY), file("zgw-file", 90 * DAY)] },
+			open: { [t("zgw-open")]: true, [t("zgw-unknown")]: null },
+			commands: [`bun ${t("zgw-named")}/server.ts`],
+		});
+		const found = await m.tempCandidates(ROOTS, deps);
+		deepStrictEqual(targets(found), [t("zgw-a"), t("zgw-past"), t("zigmini-b")]);
+		strictEqual(found.find((c) => c.target === t("zgw-a"))!.ageMs, 8 * DAY);
+		deepStrictEqual(await m.tempCandidates(ROOTS, fakeDeps({ dirs: { [ROOTS.tmp]: [dir("zgw-a", 8 * DAY)] }, commands: null })), []);
+		const fresh = fakeDeps({ dirs: { [ROOTS.tmp]: [dir("zgw-new", DAY)] } });
+		deepStrictEqual(await m.tempCandidates(ROOTS, fresh), []);
+		strictEqual(fresh.calls.commands, 0, "no ps when no folder is old enough");
+	} },
+	{ name: "daemons-only-stop-verdicts-with-pids", run: async (m) => {
+		const deps = fakeDeps({ units: [
+			{ version: "5.1.10-zgw", verdict: "stop", pids: [700, 701], ageMs: 6 * DAY, rssKb: 3000 },
+			{ version: "5.1.19-zgw", verdict: "live-client", pids: [800], ageMs: DAY, rssKb: 10 },
+			{ version: "5.1.30-zgw", verdict: "current-version", pids: [900], ageMs: DAY, rssKb: 10 },
+			{ version: "5.0.1", verdict: "stop", pids: [], ageMs: DAY, rssKb: 10 },
+		] });
+		const found = await m.daemonCandidates(deps);
+		strictEqual(found.length, 1);
+		const { reason, ...rest } = found[0]!;
+		ok(reason.length > 0);
+		deepStrictEqual(rest, { id: "rpc-daemon:5.1.10-zgw:700", kind: "rpc-daemon", target: "5.1.10-zgw pid 700,701", ageMs: 6 * DAY, bytes: 3000 * 1024, pids: [700, 701] });
+		deepStrictEqual(await m.daemonCandidates(fakeDeps({ units: null })), []);
+	} },
+	{ name: "checkout-lists-backups-only-and-report-adds-up", run: async (m) => {
+		const world = { dirs: { [ROOTS.backups]: backups(12, () => 40 * DAY), [ROOTS.tmp]: [dir("zgw-a", 9 * DAY)], [ROOTS.update]: [file("a.log", 9 * DAY)] },
+			units: [{ version: "5.1.10-zgw", verdict: "stop", pids: [700], ageMs: DAY, rssKb: 1 }] };
+		const checkout = fakeDeps(world);
+		const listed = await m.report({ ...ROOTS, kind: "checkout" }, checkout);
+		deepStrictEqual(listed.counts, { "db-backup": 2, "omo-version": 0, "update-file": 0, "temp-dir": 0, "rpc-daemon": 0 });
+		strictEqual(checkout.calls.commands, 0);
+		const npm = fakeDeps(world);
+		const all = await m.report(ROOTS, npm);
+		deepStrictEqual(all.counts, { "db-backup": 2, "omo-version": 0, "update-file": 1, "temp-dir": 1, "rpc-daemon": 1 });
+		strictEqual(all.total, 5);
+		strictEqual(all.kind, "npm");
+		strictEqual(all.bytes, 4 * 4096 + 1024);
+		deepStrictEqual(npm.sized.sort(), [`${ROOTS.backups}/predeploy-10.sqlite`, `${ROOTS.backups}/predeploy-11.sqlite`, `${ROOTS.tmp}/zgw-a`, `${ROOTS.update}/a.log`]);
+		deepStrictEqual([npm.removed, npm.terminated], [[], []], "listing never cleans");
+		const unsized = await m.report({ ...ROOTS, kind: "checkout" }, { ...fakeDeps(world), size: () => null });
+		deepStrictEqual([unsized.total, unsized.bytes], [2, 0], "an unreadable size counts as nothing");
+	} },
+	{ name: "paths-stay-inside-their-root-and-off-protected-folders", run: async (m) => {
+		strictEqual(m.inside("/a/b", "/a/b/c"), true);
+		strictEqual(m.inside("/a/b", "/a/b"), false);
+		strictEqual(m.inside("/a/b", "/a/bc"), false);
+		strictEqual(m.inside("/a/b", "/a/b/../c"), false);
+		const escape = fakeDeps({ dirs: { [ROOTS.backups]: [...backups(10, () => DAY), file("../../../outside.sqlite", 90 * DAY), file("in.sqlite", 90 * DAY)] } });
+		deepStrictEqual(targets(await m.findCandidates(ROOTS, escape)), [`${ROOTS.backups}/in.sqlite`]);
+		for (const backupsDir of [`${HOME}/.omo/evidence/backups`, `${HOME}/secrets/backups`]) {
+			const roots = { ...ROOTS, backups: backupsDir };
+			const deps = fakeDeps({ dirs: { [backupsDir]: [...backups(10, () => DAY), file("x.sqlite", 90 * DAY)] } });
+			deepStrictEqual(await m.findCandidates(roots, deps), [], backupsDir);
+		}
+	} },
+	{ name: "clean-acts-only-on-picked-current-candidates", run: async (m) => {
+		const world = { dirs: { [ROOTS.backups]: backups(12, () => 40 * DAY), [ROOTS.update]: [file("a.log", 9 * DAY), file("b.log", 9 * DAY)] },
+			units: [{ version: "5.1.10-zgw", verdict: "stop", pids: [700, 701], ageMs: DAY, rssKb: 1 }], failRemove: `${ROOTS.update}/b.log` };
+		const one = fakeDeps(world);
+		const byId = await m.clean(ROOTS, one, { ids: [`db-backup:${ROOTS.backups}/predeploy-11.sqlite`, "db-backup:/etc/passwd"], kinds: [] });
+		deepStrictEqual(one.removed, [`${ROOTS.backups}/predeploy-11.sqlite`]);
+		deepStrictEqual(byId.missing, ["db-backup:/etc/passwd"]);
+		deepStrictEqual([byId.cleaned.length, byId.failed, one.terminated], [1, [], []]);
+		const kinds = fakeDeps(world);
+		const byKind = await m.clean(ROOTS, kinds, { ids: [], kinds: ["update-file", "rpc-daemon"] });
+		deepStrictEqual(kinds.removed, [`${ROOTS.update}/a.log`]);
+		deepStrictEqual(kinds.terminated, [700, 701]);
+		deepStrictEqual(byKind.failed, [{ id: `update-file:${ROOTS.update}/b.log`, error: "busy" }]);
+		deepStrictEqual(byKind.cleaned.map((c) => c.kind).sort(), ["rpc-daemon", "update-file"]);
+		deepStrictEqual(byKind.missing, []);
+	} },
+	{ name: "selection-needs-known-kinds-or-string-ids", run: (m) => {
+		for (const body of [null, "db-backup", 3, {}, { ids: [] }, { ids: [], kinds: [] }, { ids: "x" }, { kinds: "db-backup" }, { ids: [1] }, { kinds: ["bogus"] }, { ids: ["a"], kinds: ["bogus"] }]) {
+			strictEqual(m.parseSelection(body), null, JSON.stringify(body));
+		}
+		deepStrictEqual(m.parseSelection({ ids: ["a"] }), { ids: ["a"], kinds: [] });
+		deepStrictEqual(m.parseSelection({ kinds: ["temp-dir", "rpc-daemon"] }), { ids: [], kinds: ["temp-dir", "rpc-daemon"] });
+	} },
+	{ name: "rpc-listing-is-all-or-nothing", run: (m) => {
+		const unit = { version: "5.1.10-zgw", verdict: "stop", pids: [2, 701], ageMs: 5, rssKb: 7, clients: [] };
+		deepStrictEqual(m.parseRpcUnits(JSON.stringify([unit])), [{ version: "5.1.10-zgw", verdict: "stop", pids: [2, 701], ageMs: 5, rssKb: 7 }]);
+		deepStrictEqual(m.parseRpcUnits("[]"), []);
+		for (const text of ["not json", "{}", "[null]", JSON.stringify([{ ...unit, pids: [1] }]), JSON.stringify([{ ...unit, pids: [1.5] }]),
+			JSON.stringify([{ ...unit, pids: "700" }]), JSON.stringify([{ ...unit, version: 5 }]), JSON.stringify([{ ...unit, verdict: null }]),
+			JSON.stringify([{ ...unit, ageMs: "5" }]), JSON.stringify([{ ...unit, rssKb: null }]), JSON.stringify([unit, { ...unit, pids: [0] }])]) {
+			strictEqual(m.parseRpcUnits(text), null, text);
+		}
+	} },
+	{ name: "real-files-outside-the-home-are-never-listed-or-removed", run: async (m) => {
+		const parent = mkdtempSync(join(tmpdir(), "zgw-gc-guard-"));
+		try {
+			const home = join(parent, "home");
+			const roots: GcRoots = { kind: "npm", home, backups: join(home, "data/backups"), omo: join(home, "omo"), update: join(home, "update"), tmp: join(home, "tmp") };
+			const old = (path: string, days: number) => utimesSync(path, (Date.now() - days * DAY) / 1000, (Date.now() - days * DAY) / 1000);
+			for (const folder of [roots.backups, roots.omo, roots.update, roots.tmp, join(roots.omo, "5.1.30-zgw"), join(roots.omo, "5.1.19-zgw"), join(roots.omo, "5.0.1"),
+				join(roots.tmp, "zgw-old"), join(parent, "zgw-outside")]) mkdirSync(folder, { recursive: true });
+			for (let i = 0; i < 12; i++) { writeFileSync(join(roots.backups, `b${i}.sqlite`), "x"); old(join(roots.backups, `b${i}.sqlite`), 40 + i); }
+			writeFileSync(join(parent, "outside.sqlite"), "x");
+			old(join(parent, "outside.sqlite"), 90);
+			symlinkSync("5.1.30-zgw", join(roots.omo, "current"));
+			symlinkSync(parent, join(roots.tmp, "zgw-link"));
+			writeFileSync(join(roots.update, "prev-engine"), "5.1.19-zgw\n");
+			for (const path of [join(roots.omo, "5.0.1"), join(roots.omo, "5.1.19-zgw"), join(roots.tmp, "zgw-old"), join(parent, "zgw-outside")]) old(path, 30);
+			const real = m.systemGcDeps(join(import.meta.dir, "../.."), {});
+			const touched: string[] = [];
+			const watch = <A extends unknown[], R>(fn: (path: string, ...rest: A) => R) => (path: string, ...rest: A): R => { touched.push(path); return fn(path, ...rest); };
+			const deps: GcDeps = { ...real, list: watch(real.list), size: watch(real.size), readlink: watch(real.readlink), readText: watch(real.readText),
+				remove: watch(real.remove), commands: () => [], openBy: watch(() => false), rpcUnits: () => [], terminate: () => { throw new Error("no daemon here"); } };
+			const result = await m.clean(roots, deps, { ids: [], kinds: ["db-backup", "omo-version", "temp-dir", "update-file"] });
+			deepStrictEqual(result.cleaned.map((c) => relative(home, c.target)).sort(), ["data/backups/b10.sqlite", "data/backups/b11.sqlite", "omo/5.0.1", "tmp/zgw-old"]);
+			const outside = touched.filter((path) => !m.inside(home, path));
+			deepStrictEqual(outside, [], "every listed, sized, read or removed path is inside the home");
+			ok(existsSync(join(parent, "zgw-outside")) && existsSync(join(parent, "outside.sqlite")) && existsSync(join(roots.omo, "5.1.30-zgw")) && existsSync(join(roots.omo, "5.1.19-zgw")));
+			strictEqual(readdirSync(roots.backups).length, 10);
+		} finally {
+			rmSync(parent, { recursive: true, force: true });
+		}
+	} },
+];
