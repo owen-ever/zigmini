@@ -1,0 +1,56 @@
+{
+  "target": "Todo 3 engine compatibility (src/version.ts)",
+  "seed": 2053972669,
+  "count": 16,
+  "candidates": 5,
+  "excluded": {},
+  "ms": 31,
+  "results": [
+    {
+      "id": "src/version.ts#negation-removal#0#if (!facts.omo) lines.push(`· 게이트웨이 OMO: 확인 실패 (OMO 연결 상태 ${facts.omoStatus})${pin}`);",
+      "file": "src/version.ts",
+      "line": 112,
+      "operator": "negation-removal",
+      "before": "\tif (!facts.omo) lines.push(`· 게이트웨이 OMO: 확인 실패 (OMO 연결 상태 ${facts.omoStatus})${pin}`);",
+      "after": "\tif (facts.omo) lines.push(`· 게이트웨이 OMO: 확인 실패 (OMO 연결 상태 ${facts.omoStatus})${pin}`);",
+      "killedBy": "default-compat-pin-is-reported: null is not an object (evaluating 'facts.omo.install')"
+    },
+    {
+      "id": "src/version.ts#equality-flip#0#const info = status === \"ready\" ? deps.protocolInfo() : null;",
+      "file": "src/version.ts",
+      "line": 153,
+      "operator": "equality-flip",
+      "before": "\t\tconst info = status === \"ready\" ? deps.protocolInfo() : null;",
+      "after": "\t\tconst info = status !== \"ready\" ? deps.protocolInfo() : null;",
+      "killedBy": "only-ready-omo-uses-protocol-info: a disconnected OMO must not query protocol info"
+    },
+    {
+      "id": "src/version.ts#logical-flip#0#if (current && isNewer(facts.latest.version, current)) {",
+      "file": "src/version.ts",
+      "line": 121,
+      "operator": "logical-flip",
+      "before": "\t\tif (current && isNewer(facts.latest.version, current)) {",
+      "after": "\t\tif (current || isNewer(facts.latest.version, current)) {",
+      "killedBy": "equal-latest-version-does-not-report-an-update: 버전 정보"
+    },
+    {
+      "id": "src/version.ts#logical-flip#0#gateway: { version: str(pkg?.version) ?? null, build: deps.build || null },",
+      "file": "src/version.ts",
+      "line": 155,
+      "operator": "logical-flip",
+      "before": "\t\t\tgateway: { version: str(pkg?.version) ?? null, build: deps.build || null },",
+      "after": "\t\t\tgateway: { version: str(pkg?.version) ?? null, build: deps.build && null },",
+      "killedBy": "generated-report-keeps-build-and-update-details: 버전 정보"
+    },
+    {
+      "id": "src/version.ts#statement-deletion#0#return lines.join(\"\\n\");",
+      "file": "src/version.ts",
+      "line": 125,
+      "operator": "statement-deletion",
+      "before": "\treturn lines.join(\"\\n\");",
+      "after": "",
+      "killedBy": "default-compat-pin-is-reported: undefined is not an object (evaluating 'text.includes')"
+    }
+  ],
+  "survivors": []
+}

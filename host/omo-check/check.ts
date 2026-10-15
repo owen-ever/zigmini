@@ -5,7 +5,7 @@
  *   ./check-omo.sh [버전|latest]            그 omo 를 ~/.zigmini-gateway/omo/<버전> 에 따로 설치하고(쓰던 omo 는 그대로)
  *                                          게이트웨이 연동 테스트와 단위 테스트를 돌려 결과를 보여 줍니다.
  *   ./check-omo.sh <버전> --accept          통과하면 그 버전을 게이트웨이가 쓰는 omo 로 고정하고(omo/current),
- *                                          test/contract/compat.json 을 갱신합니다. 브리지를 다시 띄워야 적용됩니다.
+ *                                          src/engine/compat.json 을 갱신합니다. 브리지를 다시 띄워야 적용됩니다.
  *   ./check-omo.sh latest --nightly        매일 밤 자동 점검용. 새 버전이 없거나, 시험을 통과해 게이트웨이를 무사히
  *                                          올렸으면 조용히 끝납니다. 게이트웨이가 쉬고 있을 때만 올리고(06:30 까지 대기),
  *                                          올린 뒤 브리지가 살아 있는지 다시 확인합니다. 안 되면 이전 버전으로 되돌리고,
@@ -32,7 +32,7 @@ const OMO_DIR = join(ZGW_HOME, "omo");
 const CURRENT = join(OMO_DIR, "current");
 const CHECKS = join(OMO_DIR, "checks");
 const LOG = join(ZGW_HOME, "logs", "omo-check.log");
-const COMPAT = join(ROOT, "test", "contract", "compat.json");
+const COMPAT = join(ROOT, "src", "engine", "compat.json");
 const GATEWAY = process.env.ZGW_TRUSTED_URL ?? "http://127.0.0.1:8700";
 const PLIST_LABEL = "com.zigmini.omo-check";
 const BLOCKED = join(OMO_DIR, "blocked");
