@@ -485,6 +485,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/voice/install.ts", anchor: "export const ESTIMATED_GB", lines: 1 },
 	{ file: "src/voice/install.ts", anchor: "export function voiceLayout" },
 	{ file: "src/voice/install.ts", anchor: "export function parseUvLock" },
+	{ file: "src/voice/install.ts", anchor: "export const VOICE_PYTHON", lines: 1 },
 	{ file: "src/voice/install.ts", anchor: "export function uvEnvironment" },
 	{ file: "src/voice/install.ts", anchor: "export function readDoneSteps" },
 	{ file: "src/voice/install.ts", anchor: "async function installUv" },
