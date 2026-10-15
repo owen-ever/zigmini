@@ -203,5 +203,17 @@
       "[2026-10-15 13:17:59] omo 5.1.29 (senpi 1.0.0): 실패",
       ""
     ]
+  },
+  "check_wiring_mutants": {
+    "test": "test/unit/omo-check-maintenance.test.ts > a failing suite writes processes, slots and the capture time into the check JSON",
+    "M1": {
+      "change": "host/omo-check/check.ts: `...failureFields(failureContext)` removed from the report",
+      "result": "test fails (11 pass, 1 fail)"
+    },
+    "M2": {
+      "change": "host/omo-check/check.ts: capture callback changed to `() => null`",
+      "result": "test fails (11 pass, 1 fail)"
+    },
+    "restored": "check.ts restored, git diff empty"
   }
 }
