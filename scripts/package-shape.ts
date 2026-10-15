@@ -6,7 +6,7 @@ export const MAX_PACKED_BYTES = 60 * 1024 * 1024;
 export const REQUIRED_FILES: readonly string[] = [
 	"bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md",
 ];
-export const FORBIDDEN_PREFIXES: readonly string[] = ["android/", ".omo/", "test/", "docs/", ".github/", ".githooks/", "secrets/"];
+export const FORBIDDEN_PREFIXES: readonly string[] = ["android/", ".omo/", "test/", "docs/", ".github/", ".githooks/"];
 export const FORBIDDEN_BASENAMES: readonly string[] = ["Dockerfile", "compose.yaml", ".dockerignore"];
 export const FORBIDDEN_SCRIPTS: readonly string[] = ["preinstall", "install", "postinstall", "prepare", "prepublish", "prepublishOnly"];
 
@@ -32,6 +32,7 @@ export function packDryRun(cwd: string): PackInfo {
 
 function forbidden(path: string): boolean {
 	if (FORBIDDEN_PREFIXES.some((prefix) => path.startsWith(prefix))) return true;
+	if (path.split("/").includes("secrets")) return true;
 	if (path.endsWith(".sqlite") || /\.test\.[cm]?[jt]sx?$/.test(path)) return true;
 	const base = path.slice(path.lastIndexOf("/") + 1);
 	return FORBIDDEN_BASENAMES.includes(base);

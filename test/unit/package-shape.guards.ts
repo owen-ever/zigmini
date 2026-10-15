@@ -47,9 +47,9 @@ export const SHAPE_GUARDS: readonly Guard<Shape>[] = [
 		name: "forbidden paths are reported and near-miss names are not",
 		run: (shape) => {
 			const bad = ["android/app/x.kt", ".omo/plans/p.md", "test/unit/a.test.ts", "docs/a.md", ".github/workflows/ci.yml", ".githooks/pre-push",
-				"secrets/token", "data/gateway.sqlite", "Dockerfile", "compose.yaml", ".dockerignore", "host/omo-bridge/bridge.test.ts", "src/a.test.mts", "sub/Dockerfile"];
+				"secrets/token", "host/secrets/x", "a/secrets", "a/b/secrets/c/d.txt", "data/gateway.sqlite", "deep/dir/gateway.sqlite", "Dockerfile", "compose.yaml", ".dockerignore", "host/omo-bridge/bridge.test.ts", "src/a.test.mts", "sub/Dockerfile"];
 			for (const path of bad) deepStrictEqual(shape.findPackViolations({ files: [...REQUIRED, path], size: 1 }), [`forbidden: ${path}`]);
-			const fine = ["tests-helper.md", "src/contest.ts", "src/Dockerfile.md", "web/docs.html", "src/sqlite.ts", "src/atest.ts"];
+			const fine = ["tests-helper.md", "src/contest.ts", "src/Dockerfile.md", "web/docs.html", "src/sqlite.ts", "src/atest.ts", "src/secretsmanager.ts", "my-secrets.md"];
 			deepStrictEqual(shape.findPackViolations({ files: [...REQUIRED, ...fine], size: 1 }), []);
 		},
 	},

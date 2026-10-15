@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 패키지: 패키지 파일 목록 검사(`scripts/package-shape.ts`)가 `secrets` 폴더를 최상위뿐 아니라 어느 깊이에 있어도(`host/secrets/x`, `a/secrets`) 금지 경로로 보고 실패합니다. `*.sqlite`도 어느 깊이에서나 금지합니다. 검사를 더 엄격하게 할 뿐 운영 동작이나 호환성에는 영향이 없습니다.
 - 패키지: 공개 npm 패키지 `zigmini`의 형태를 만들었습니다(npm 배포 계획 Todo 4, 발행 없음). `package.json`에서 `private`를 없애고 `bin`(`bin/zigmini`), `files` 허용 목록, `license`, `engines`(Bun 1.4 이상), `os`/`cpu`(darwin/arm64)를 정했으며 설치 때 실행되는 스크립트는 없습니다. `bin/zigmini`는 Apple Silicon 맥(종료 코드 2)과 Bun 설치(종료 코드 127)를 확인한 뒤 `src/cli/main.ts`(지금은 `--version`·`--help`만)를 실행합니다. `LICENSE.md`(Sustainable Use License 1.0)와 `THIRD_PARTY_NOTICES.md`를 추가했고, `scripts/package-shape.ts`와 단위·뮤테이션 테스트가 패키지 파일 목록(금지 경로, 필수 파일, 압축 60MB 상한)을 검사합니다. 운영 Docker 배포와 게이트웨이 동작은 바뀌지 않으며 호환성 문제는 없습니다.
 - 문서: npm 배포 전환 계획 `.omo/plans/npm-distribution.md`를 추가했습니다(작업 b378c7c3). 패치 예정 작업 A(89·88·87·73·77·66)와 B(30·40·26·58·47), 노트에 없는 필요 작업 7개, 풀 액세스 권한 필수 동의를 할 일 40개와 단계 8개로 정리했습니다. 사용자 결정과 기본값은 계획 맨 앞 표에 있습니다. plan-reviewer 고정밀 검토 11회 끝에 OKAY를 받았습니다. 코드와 동작 변경은 없습니다.
 - 문서: 패치 예정 노트에 개선 89 "QR 기기 등록 토큰으로 앱 페어링, 앱은 기기 인증 값으로만 접속"을 추가했습니다(사용자 필수 요구, npm 배포 선행 조건, 미착수). 지금의 LAN 포트 앱 구분(`Origin`·User-Agent 검사, `src/main.ts:479-489`)과 4자리 코드 승인 흐름의 한계, 기기 목록·취소, 토큰 만료·일회용, 보안 메모, 미결정 사항(주인 브라우저 접근 정책, 기존 폰 앱 이전)을 적었습니다. 코드와 동작 변경은 없습니다.
