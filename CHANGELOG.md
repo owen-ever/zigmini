@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 호스트: 무거운 명령의 실행 슬롯 `host/heavy-slot.ts`를 추가했습니다(개선 40, npm 배포 계획 Todo 1). `bun run heavy <android|test|mutation|omo-check> -- <명령>`은 종류별 상한(android 1, test 2, mutation 1, omo-check 1)과 전체 상한 2 안에서만 명령을 시작하고, 기다리는 동안 10초마다 "슬롯 대기"를 출력하며, 죽은 PID의 슬롯은 신호 없이 회수합니다. `./android/build.sh`(apk, test, release, mutation, app-test, test-live)와 `./check-omo.sh`의 테스트 실행이 스스로 슬롯을 얻습니다(슬롯 폴더 `$ZGW_HOME/heavy-slots`). `ZGW_HEAVY_SLOTS=off` 또는 `CI=true`이면 슬롯 없이 실행하므로 CI 동작과 `test:all`은 그대로입니다. 게이트웨이 컨테이너와 브리지 동작은 바뀌지 않습니다.
 - 문서: npm 배포 전환 계획 `.omo/plans/npm-distribution.md`를 추가했습니다(작업 b378c7c3). 패치 예정 작업 A(89·88·87·73·77·66)와 B(30·40·26·58·47), 노트에 없는 필요 작업 7개, 풀 액세스 권한 필수 동의를 할 일 40개와 단계 8개로 정리했습니다. 사용자 결정과 기본값은 계획 맨 앞 표에 있습니다. plan-reviewer 고정밀 검토 11회 끝에 OKAY를 받았습니다. 코드와 동작 변경은 없습니다.
 - 문서: 패치 예정 노트에 개선 89 "QR 기기 등록 토큰으로 앱 페어링, 앱은 기기 인증 값으로만 접속"을 추가했습니다(사용자 필수 요구, npm 배포 선행 조건, 미착수). 지금의 LAN 포트 앱 구분(`Origin`·User-Agent 검사, `src/main.ts:479-489`)과 4자리 코드 승인 흐름의 한계, 기기 목록·취소, 토큰 만료·일회용, 보안 메모, 미결정 사항(주인 브라우저 접근 정책, 기존 폰 앱 이전)을 적었습니다. 코드와 동작 변경은 없습니다.
 - 문서: 패치 예정 노트에 버그 90 "웹 버튼 툴팁(단축키 안내 포함)이 사용자 브라우저에서 표시되지 않음"을 기록했습니다(사용자 결정: 기록만, 미착수). 코드와 동작 변경은 없습니다.
