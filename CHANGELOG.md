@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 권한 동의: npm 설치(`bun add -g zigmini`)는 풀 액세스 권한 안내문(`assets/permission-notice.json`, 버전 1)에 정확히 `동의`를 입력해야 설치·시작합니다(Todo 38). 거부·Enter·EOF면 `zigmini setup`이 아무것도 만들지 않고 종료 코드 3으로 끝나고, 동의 기록(`<home>/consent.json`, 0600)이 없거나 안내문 버전이 바뀌면 `zigmini start`(종료 코드 3), 게이트웨이와 브리지(로그 문구, 종료 코드 0, 포트 미개방)가 시작하지 않습니다. `zigmini consent`로 다시 동의하고 `zigmini status`가 동의 상태를 보입니다. 동의를 건너뛰는 옵션·환경 변수는 없습니다. 이 맥의 checkout·Docker 실행은 검사하지 않으므로 운영 동작은 바뀌지 않습니다.
 - CLI: `zigmini setup` 검증 수정입니다(Todo 10). `--agent-dir` 없이 다시 돌려도 `config.env`의 `ZGW_OMO_AGENT_DIR`를 전용 폴더로 보고 그 폴더에서 모델 계정을 세며, 잘못된 `config.env`는 에이전트 단계 전에 멈춥니다. 로그인 안내는 엔진이 아직 없어도 실패하지 않고 setup의 환경 값(`ZGW_OMO_BIN`)을 씁니다. 운영 동작은 바뀌지 않습니다.
 - CLI: `zigmini setup`을 추가했습니다(npm 배포 계획 Todo 10). 플랫폼(Apple Silicon 맥, Bun 1.4 이상, 아니면 종료 코드 2) 확인 → 홈 폴더와 권한(secrets·run 0700, 토큰 0600) → 브리지 토큰 → 엔진 설치·라이선스 동의 → 에이전트 폴더(기본 공유 `~/.omo/agent`, `--agent-dir`로 전용) → 모델 계정 확인(제공자가 없으면 `/login` 안내, npm 설치의 `/api/health`에 `providers`, 0이면 웹 상단 안내) → Notion 토큰(선택) → `config.env`에 `ZGW_OMO_PERMISSION_PRESET=full-access`와 셸 PATH(없을 때만) → 음성 설정 파일이 없을 때만 `off` → launchd 등록과 시작을 차례로 하며, 다시 돌려도 결과가 같습니다. `config.env`의 다른 키와 기존 음성 설정·토큰은 바꾸지 않고, 옵션 값의 줄바꿈은 거부합니다. `--access`는 받기만 하고 접속 주소 설정은 Todo 27이 추가합니다. checkout·Docker 실행과 이 맥의 운영 동작은 바뀌지 않습니다.
 - 엔진 설치: Bun만으로 고정 OMO를 받고 git·npm 없이 30개 파일의 패치 전후 해시를 확인합니다(Todo 8). 수정·라이선스 고지와 동의 기록을 남기고 RPC 세션·확장 도구 확인 뒤에만 current 링크를 바꾸므로 실패 시 기존 엔진을 유지합니다. 운영 설치와 버전 번호는 바꾸지 않습니다.
