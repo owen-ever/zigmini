@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 테스트(Todo 47): 음성 호스트 변이 테스트의 시간 예산을 표본 크기에 맞췄습니다. 후보 35개 전체를 고르는 실행(`ZGW_MUTATION_COUNT=60`)이 고정 330초 예산을 넘어 `mutation_budget_exceeded`로 끝났습니다(변이당 평균 약 15초, 시간 초과로 죽은 변이는 없음). 이제 예산 기본값은 (표본+1)×25초이고(`ZGW_MUTATION_BUDGET_MS`로 지정 가능), 변이 하나가 90초(`ZGW_MUTATION_MUTANT_MS`)를 넘으면 실패하며, 변이마다 걸린 시간을 기록합니다. 탐지 범위는 그대로입니다.
 - 테스트(Todo 47): 음성 호스트 테스트 정리 함수(`cleanup`)가 자기 포트에서 듣는 프로세스를 출처와 관계없이 SIGKILL 하던 문제를 고쳤습니다. 두 `test:all`이 동시에 돌면 한쪽이 중간에 비운 포트를 다른 쪽이 집을 수 있어, `off-stops-only-matching-listeners`의 가짜 mlx-serve가 정지 전에 죽고 SIGTERM 기록이 빠졌습니다(Wave 2 게이트 실패). 이제 정리는 자신이 띄운 프로세스(샌드박스 폴더를 명령줄에 담은 것과 직접 띄운 자식)만 죽이고, 테스트는 정지 직전 두 가짜 서버의 /health 를 확인합니다. 회귀 테스트를 더했습니다. 운영 코드 변경 없음.
 - 테스트: 음성 호스트 부팅 테스트(`boot-stops-at-the-first-server-that-never-becomes-ready`)가 부하에서 가끔 실패하던 문제를 고쳤습니다. 뒤 단계에 필요한 STT·TTS 가짜 서버를 테스트가 먼저 띄우고 /health 를 기다린 뒤(상한 30초) 라이브러리가 "이미 실행 중"으로 건너뛰게 해, 결과가 파이썬 기동 속도에 의존하지 않습니다. 운영 코드 변경 없음.
 
