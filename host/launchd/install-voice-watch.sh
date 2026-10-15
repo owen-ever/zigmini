@@ -12,7 +12,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
 LABEL="com.zigmini.voice-watch"
 PLIST="${ZGW_LAUNCHD_DIR:-$HOME/Library/LaunchAgents}/$LABEL.plist"
-ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
+export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
 LOG="$ZGW_HOME/logs/voice-watch.log"
 DOMAIN="gui/$(id -u)"
 NO_LOAD="${ZGW_LAUNCHD_NO_LOAD:-0}"

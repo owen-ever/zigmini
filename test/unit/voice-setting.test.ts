@@ -7,9 +7,9 @@ import { GUARDS } from "./voice-setting.guards.ts";
 // The mutation guards also run here against the real code as regression tests; the mutant run is test/mutation only.
 for (const guard of GUARDS) test(`improvement 71 guard: ${guard.name}`, () => guard.run({ setting, api }));
 
-const saved = { file: process.env.ZGW_VOICE_SETTING_FILE, data: process.env.ZGW_DATA_DIR };
+const saved = { file: process.env.ZGW_VOICE_SETTING_FILE, data: process.env.ZGW_DATA_DIR, home: process.env.ZIGMINI_HOME };
 afterEach(() => {
-	for (const [name, value] of [["ZGW_VOICE_SETTING_FILE", saved.file], ["ZGW_DATA_DIR", saved.data]] as const) {
+	for (const [name, value] of [["ZGW_VOICE_SETTING_FILE", saved.file], ["ZGW_DATA_DIR", saved.data], ["ZIGMINI_HOME", saved.home]] as const) {
 		if (value === undefined) delete process.env[name]; else process.env[name] = value;
 	}
 });
@@ -17,7 +17,8 @@ afterEach(() => {
 test("the voice setting file defaults to <data dir>/voice-setting", () => {
 	delete process.env.ZGW_VOICE_SETTING_FILE;
 	delete process.env.ZGW_DATA_DIR;
-	expect(loadConfig().voiceSettingFile).toBe("./data/voice-setting");
+	process.env.ZIGMINI_HOME = "/nonexistent-zigmini-home";
+	expect(loadConfig().voiceSettingFile).toBe("/nonexistent-zigmini-home/data/voice-setting");
 	process.env.ZGW_DATA_DIR = "/data";
 	expect(loadConfig().voiceSettingFile).toBe("/data/voice-setting");
 });
