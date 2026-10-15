@@ -1,0 +1,284 @@
+import { readlinkSync, statfsSync } from "node:fs";
+import { createConnection } from "node:net";
+import { relative, resolve, sep } from "node:path";
+import { consentState, loadNotice, readConsent } from "../consent/consent.ts";
+import { OMO_REGISTRY_URL, engine } from "../engine/index.ts";
+import { bunInstallDir, checkSchema, globalEngineVersion, globalEngineWarning, readStoreSchema, SCHEMA_TOO_NEW, type SchemaCheck } from "../engine/schema-guard.ts";
+import { agentDir } from "../model-accounts.ts";
+import { type InstallKind } from "../runtime/install-kind.ts";
+import { agentLabel, agentState, bootstrap, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, waitReady } from "./launchd.ts";
+
+/**
+ * `zigmini doctor` (plan Todo 11): the checks of doctor.sh on a host install. Every system access comes in through
+ * `DoctorDeps`, so tests and a future macOS app drive the same functions. `--fix` restarts only the broken launchd
+ * agents; it never sends a signal to a process (the RPC host daemons are listed, not stopped).
+ */
+
+export type Status = "ok" | "bad" | "warn" | "off" | "info";
+export const MIN_FREE_BYTES = 5 * 1024 ** 3;
+export const SERVICES = ["gateway", "bridge"] as const;
+export type Service = (typeof SERVICES)[number];
+const MARK: Readonly<Record<Status, string>> = { ok: "정상", bad: "이상", warn: "경고", off: "꺼짐(설정)", info: "정보" };
+
+export interface DoctorItem { readonly id: string; readonly label: string; readonly status: Status; readonly detail: string }
+export interface DoctorCounts { readonly devices: { readonly approved: number }; readonly conversations: { readonly turns: number }; readonly providers: number }
+export interface ConsentView { readonly state: "valid" | "stale" | "missing" | "skipped"; readonly version: number | null; readonly noticeVersion: number | null }
+
+export interface DoctorDeps extends LaunchdDeps {
+	readonly portOpen: (port: number) => Promise<boolean>;
+	readonly probe: (url: string) => Promise<boolean>;
+	readonly doctorApi: (url: string) => Promise<DoctorCounts | null>;
+	/** Version folder name `omo/current` points at, or null. */
+	readonly pinnedEngine: () => string | null;
+	readonly globalEngine: () => string | null;
+	readonly latestEngine: () => Promise<string | null>;
+	/** One line per RPC host daemon (listing only); null when the listing failed. */
+	readonly rpcDaemons: () => readonly string[] | null;
+	readonly schema: () => SchemaCheck;
+	readonly diskFree: (path: string) => number | null;
+	readonly consent: () => ConsentView;
+	readonly gcCandidates?: () => number | null;
+}
+
+export interface DoctorReport {
+	readonly ok: boolean;
+	readonly items: readonly DoctorItem[];
+	readonly consent: ConsentView;
+	readonly omo: { readonly status: string | null; readonly pinned: string | null; readonly global: string | null; readonly latest: string | null };
+	readonly counts: DoctorCounts | null;
+	readonly rpcDaemons: readonly string[];
+	readonly gcCandidates: number | null;
+	readonly fix?: { readonly targets: readonly Service[]; readonly failed: readonly Service[] };
+}
+
+function launchdItem(deps: DoctorDeps, ctx: LaunchdContext, name: Service): DoctorItem {
+	const label = agentLabel(ctx.paths.launchdPrefix, name);
+	const id = `launchd.${name}`;
+	const owner = ownership(deps.readAgent(plistPath(ctx.userHome, label)), ctx, name);
+	if (owner === "foreign") return { id, label, status: "bad", detail: "이 패키지의 에이전트가 아님" };
+	const state = agentState(deps, ctx, label);
+	if (state.pid !== null) return { id, label, status: "ok", detail: `pid ${state.pid}` };
+	if (!state.loaded) return { id, label, status: "bad", detail: owner === "missing" ? "등록 안 됨" : "plist는 있으나 launchd에 올라 있지 않음" };
+	return { id, label, status: "bad", detail: `멈춤${state.lastExit === null ? "" : ` (마지막 종료 코드 ${state.lastExit})`}` };
+}
+
+async function voiceItems(deps: DoctorDeps, ctx: LaunchdContext, voice: string | null): Promise<DoctorItem[]> {
+	if (voice === "off") return ["stt", "tts"].map((id) => ({ id: `voice.${id}`, label: id.toUpperCase(), status: "off" as const, detail: "" }));
+	if (voice !== "on") return [];
+	const items: DoctorItem[] = [];
+	for (const [id, port] of [["stt", ctx.paths.ports.stt], ["tts", ctx.paths.ports.tts]] as const) {
+		const url = `http://127.0.0.1:${port}/health`;
+		const up = await deps.probe(url);
+		items.push({ id: `voice.${id}`, label: id.toUpperCase(), status: up ? "ok" : "bad", detail: up ? url : `${url} 응답 없음` });
+	}
+	return items;
+}
+
+export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<DoctorReport> {
+	const items: DoctorItem[] = [];
+	for (const name of SERVICES) items.push(launchdItem(deps, ctx, name));
+	const bridgePort = ctx.paths.ports.bridge;
+	const bridgeOpen = await deps.portOpen(bridgePort);
+	items.push({ id: "bridge.port", label: "브리지 포트", status: bridgeOpen ? "ok" : "bad", detail: bridgeOpen ? `127.0.0.1:${bridgePort}` : `127.0.0.1:${bridgePort} 닫힘` });
+
+	const health = await deps.health(healthUrl(ctx));
+	if (health === null) {
+		items.push({ id: "gateway.health", label: "게이트웨이", status: "bad", detail: `응답 없음 (${healthUrl(ctx)})` });
+		items.push({ id: "gateway.omo", label: "omo 연결", status: "bad", detail: "게이트웨이 응답 없음" });
+	} else {
+		items.push({ id: "gateway.health", label: "게이트웨이", status: health.status === 200 ? "ok" : "bad", detail: `HTTP ${health.status}` });
+		items.push({ id: "gateway.omo", label: "omo 연결", status: health.omo === "ready" ? "ok" : "bad", detail: health.omo === "ready" ? "" : `omo=${health.omo ?? "?"}` });
+		items.push(...await voiceItems(deps, ctx, health.voice));
+	}
+	const counts = health === null ? null : await deps.doctorApi(`http://127.0.0.1:${ctx.paths.ports.web}/api/doctor`);
+	if (health !== null) {
+		items.push(counts === null
+			? { id: "gateway.counts", label: "게이트웨이 통계", status: "warn", detail: "/api/doctor 응답 없음" }
+			: { id: "gateway.counts", label: "게이트웨이 통계", status: "info", detail: `승인된 기기 ${counts.devices.approved}, 대화 턴 ${counts.conversations.turns}, 제공자 ${counts.providers}` });
+	}
+
+	const pinned = deps.pinnedEngine();
+	const global = deps.globalEngine();
+	const latest = await deps.latestEngine();
+	items.push({ id: "omo.version", label: "omo 버전", status: pinned === null ? "warn" : "info",
+		detail: `고정 ${pinned ?? "없음"}, 전역 ${global ?? "?"}, npm 최신 ${latest ?? "확인 실패"}` });
+	const globalWarning = pinned === null ? null : globalEngineWarning(global, pinned);
+	if (globalWarning !== null) items.push({ id: "omo.global", label: "전역 omo", status: "warn", detail: globalWarning });
+
+	const rpc = deps.rpcDaemons();
+	items.push({ id: "omo.rpc", label: "omo RPC 호스트 데몬", status: rpc === null ? "warn" : "info", detail: rpc === null ? "확인 실패" : rpc.length === 0 ? "없음" : `${rpc.length}개 (나열만)` });
+
+	const schema = deps.schema();
+	items.push({ id: "schema", label: "thread gateway 스키마", status: schema.state === "too_new" ? "warn" : schema.state === "ok" ? "ok" : "info",
+		detail: schema.state === "too_new" ? schema.message ?? "" : `저장소 ${schema.store ?? "?"}, 엔진 지원 ${schema.supported ?? "?"}` });
+
+	const free = deps.diskFree(ctx.paths.home);
+	items.push({ id: "disk", label: "디스크 여유", status: free === null ? "warn" : free < MIN_FREE_BYTES ? "warn" : "ok",
+		detail: free === null ? "확인 실패" : `${(free / 1024 ** 3).toFixed(1)}GB` });
+
+	const gc = deps.gcCandidates === undefined ? null : deps.gcCandidates();
+	if (gc !== null) items.push({ id: "gc", label: "정리 후보", status: "info", detail: `${gc}개` });
+
+	const consent = deps.consent();
+	items.push({ id: "consent", label: "권한 동의", status: consent.state === "valid" ? "ok" : consent.state === "skipped" ? "off" : "bad",
+		detail: consent.state === "valid" ? `안내문 버전 ${consent.version}` : consent.state === "skipped" ? "checkout 실행" : consent.state === "stale"
+			? `만료(동의한 버전 ${consent.version}, 지금 ${consent.noticeVersion}). \`zigmini consent\`를 실행하세요` : "없음. `zigmini consent`를 실행하세요" });
+
+	return { ok: !items.some((item) => item.status === "bad"), items, consent, omo: { status: health?.omo ?? null, pinned, global, latest },
+		counts, rpcDaemons: rpc ?? [], gcCandidates: gc };
+}
+
+/** Only the broken launchd agents; consent and a too-new schema are not fixed by a restart. */
+export function fixTargets(report: DoctorReport): Service[] {
+	const bad = new Set(report.items.filter((item) => item.status === "bad").map((item) => item.id));
+	const gateway = bad.has("launchd.gateway") || bad.has("gateway.health");
+	const bridge = bad.has("launchd.bridge") || bad.has("bridge.port") || (bad.has("gateway.omo") && !bad.has("gateway.health") && report.omo.status !== SCHEMA_TOO_NEW);
+	return [...gateway ? ["gateway" as const] : [], ...bridge ? ["bridge" as const] : []];
+}
+
+export function render(report: DoctorReport): string {
+	const lines = ["zigmini 상태"];
+	for (const item of report.items) lines.push(`  [${MARK[item.status]}] ${item.label}${item.detail === "" ? "" : `  ${item.detail}`}`);
+	for (const line of report.rpcDaemons) lines.push(`      RPC 데몬: ${line}`);
+	lines.push("", report.ok ? "모두 정상입니다." : `이상: ${report.items.filter((item) => item.status === "bad").map((item) => item.label).join(", ")}`);
+	return `${lines.join("\n")}\n`;
+}
+
+async function fixOne(deps: DoctorDeps, ctx: LaunchdContext, name: Service, note: (text: string) => void): Promise<boolean> {
+	const label = agentLabel(ctx.paths.launchdPrefix, name);
+	const path = plistPath(ctx.userHome, label);
+	const existing = deps.readAgent(path);
+	if (ownership(existing, ctx, name) === "foreign") {
+		deps.err(`${label}: 이 패키지의 plist가 아니라 고치지 않습니다: ${path}\n`);
+		return false;
+	}
+	let result;
+	if (agentState(deps, ctx, label).loaded) result = deps.launchctl(["kickstart", "-k", `gui/${ctx.uid}/${label}`]);
+	else if (existing.kind === "missing") {
+		deps.err(`${label}: plist가 없습니다. \`zigmini start\`로 등록하세요\n`);
+		return false;
+	} else result = await bootstrap(deps, ctx, path);
+	if (result.code !== 0) {
+		deps.err(`${label} 복구 실패: ${result.stderr.trim()}\n`);
+		return false;
+	}
+	note(`다시 띄움: ${label}\n`);
+	return true;
+}
+
+export async function doctorCommand(argv: readonly string[], deps: DoctorDeps, ctx: LaunchdContext): Promise<number> {
+	const json = argv.includes("--json");
+	const fix = argv.includes("--fix");
+	if (argv.some((arg) => arg !== "--json" && arg !== "--fix")) {
+		deps.err(`잘못된 인자: ${argv.join(" ")}\n사용법: zigmini doctor [--json] [--fix]\n`);
+		return 2;
+	}
+	let report = await collect(deps, ctx);
+	let fixed: DoctorReport["fix"];
+	if (fix && !report.ok) {
+		const targets = fixTargets(report);
+		const note = json ? deps.err : deps.out;
+		const failed: Service[] = [];
+		for (const name of targets) if (!await fixOne(deps, ctx, name, note)) failed.push(name);
+		if (targets.length === 0) deps.err("--fix로 고칠 수 있는 이상 구성요소가 없습니다.\n");
+		else if (failed.length < targets.length) await waitReady(deps, ctx);
+		fixed = { targets, failed };
+		report = { ...await collect(deps, ctx), fix: fixed };
+	}
+	deps.out(json ? `${JSON.stringify(report, null, 2)}\n` : render(report));
+	return report.ok ? 0 : 1;
+}
+
+function canConnect(port: number): Promise<boolean> {
+	return new Promise((done) => {
+		const socket = createConnection({ host: "127.0.0.1", port });
+		const finish = (up: boolean) => { socket.destroy(); done(up); };
+		socket.setTimeout(2000, () => finish(false));
+		socket.once("connect", () => finish(true));
+		socket.once("error", () => finish(false));
+	});
+}
+
+function count(value: unknown): number | null {
+	return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
+}
+
+export function parseCounts(body: unknown): DoctorCounts | null {
+	if (typeof body !== "object" || body === null) return null;
+	const { devices, conversations, providers } = body as { devices?: { approved?: unknown }; conversations?: { turns?: unknown }; providers?: unknown };
+	const approved = count(devices?.approved);
+	const turns = count(conversations?.turns);
+	const providerCount = count(providers);
+	return approved === null || turns === null || providerCount === null ? null : { devices: { approved }, conversations: { turns }, providers: providerCount };
+}
+
+export function engineFolder(omoRoot: string, target: string): string | null {
+	const version = relative(omoRoot, resolve(omoRoot, target));
+	return version === "" || version.startsWith("..") || version.includes(sep) ? null : version;
+}
+
+export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: InstallKind): DoctorDeps {
+	return {
+		...base,
+		portOpen: canConnect,
+		probe: async (url) => {
+			try {
+				return (await fetch(url, { signal: AbortSignal.timeout(3000) })).ok;
+			} catch {
+				return false;
+			}
+		},
+		doctorApi: async (url) => {
+			try {
+				return parseCounts(await (await fetch(url, { signal: AbortSignal.timeout(3000) })).json());
+			} catch {
+				return null;
+			}
+		},
+		pinnedEngine: () => {
+			try {
+				return engineFolder(ctx.paths.omo, readlinkSync(ctx.paths.omoCurrent));
+			} catch {
+				return null;
+			}
+		},
+		globalEngine: () => globalEngineVersion(bunInstallDir(ctx.env)),
+		latestEngine: async () => {
+			try {
+				const body = await (await fetch(OMO_REGISTRY_URL, { signal: AbortSignal.timeout(3000) })).json() as { version?: unknown };
+				return typeof body.version === "string" ? body.version : null;
+			} catch {
+				return null;
+			}
+		},
+		rpcDaemons: () => {
+			const run = Bun.spawnSync([ctx.bunPath, `${ctx.packageRoot}/host/omo-bridge/rpc-host-gc.ts`, "list"], { stdout: "pipe", stderr: "ignore", env: { ...ctx.env } as Record<string, string> });
+			if (run.exitCode !== 0) return null;
+			const lines = run.stdout.toString().split("\n").map((line) => line.trim()).filter((line) => line !== "");
+			return lines.length === 1 && lines[0] === "없음" ? [] : lines;
+		},
+		schema: () => {
+			let supported: number | null = null;
+			try {
+				supported = engine.supportedThreadSchema(ctx.paths.home);
+			} catch {
+				supported = null;
+			}
+			return checkSchema(readStoreSchema(agentDir(ctx.env)), supported, globalEngineVersion(bunInstallDir(ctx.env)));
+		},
+		diskFree: (path) => {
+			try {
+				const stat = statfsSync(path);
+				return stat.bavail * stat.bsize;
+			} catch {
+				return null;
+			}
+		},
+		consent: () => {
+			if (kind === "checkout") return { state: "skipped", version: null, noticeVersion: null };
+			const notice = loadNotice();
+			const state = consentState(readConsent(ctx.paths.home), notice);
+			return { state: state.kind, version: state.kind === "missing" ? null : state.record.noticeVersion, noticeVersion: notice.version };
+		},
+	};
+}

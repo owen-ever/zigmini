@@ -236,7 +236,7 @@ function prepare(deps: LaunchdDeps, ctx: LaunchdContext): Record<string, string>
 	}
 }
 
-async function bootstrap(deps: LaunchdDeps, ctx: LaunchdContext, plist: string): Promise<CommandOutput> {
+export async function bootstrap(deps: LaunchdDeps, ctx: LaunchdContext, plist: string): Promise<CommandOutput> {
 	// Right after a bootout launchd can still be tearing the old job down and answers 5 (I/O error); retry briefly.
 	let result = deps.launchctl(["bootstrap", `gui/${ctx.uid}`, plist]);
 	for (let attempt = 1; result.code !== 0 && attempt < 10; attempt++) {
