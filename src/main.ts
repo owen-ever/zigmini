@@ -474,7 +474,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
 		if (url.pathname === ACCESS_PATH) {
 			return handleAccessApi(req, {
-				home: runtimeHome(), appPort: config.lanPort, network: SYSTEM_NETWORK, tailscale: systemTailscale,
+				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, network: SYSTEM_NETWORK, tailscale: systemTailscale,
 				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
 			});
 		}

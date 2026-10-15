@@ -156,8 +156,20 @@ export async function accessItem(record: AccessRecord | null | "invalid", ping: 
 		: { id: "access", label, status: "bad", detail: `${record.choice} ${record.url} 확인 실패: ${result.detail}` };
 }
 
+/**
+ * A page from another site open in the owner's browser could otherwise move the address the QR codes carry. Browsers
+ * send Origin (or Referer) on these requests; the CLI and curl send neither and stay allowed.
+ */
+export function foreignOrigin(headers: Headers, webPort: number): boolean {
+	const source = headers.get("origin") ?? headers.get("referer");
+	if (source === null) return false;
+	const origin = URL.canParse(source) ? new URL(source).origin : null;
+	return origin !== `http://127.0.0.1:${webPort}` && origin !== `http://localhost:${webPort}`;
+}
+
 export interface AccessApiDeps extends ResolveDeps {
 	readonly home: string;
+	readonly webPort: number;
 	readonly appPort: number;
 	readonly ping: (url: string) => Promise<PingResult>;
 }
@@ -173,6 +185,7 @@ export async function handleAccessApi(req: Request, deps: AccessApiDeps): Promis
 		return Response.json({ access: saved === "invalid" ? null : saved, invalid: saved === "invalid", appPort: deps.appPort });
 	}
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+	if (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: "forbidden_origin" }, { status: 403 });
 	if (deps.appPort <= 0) {
 		return Response.json({ error: "app_port_off", message: "앱 포트가 꺼져 있습니다. 맥 터미널에서 `zigmini setup --access <선택>`을 먼저 실행하세요." }, { status: 409 });
 	}

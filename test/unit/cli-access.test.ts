@@ -43,9 +43,24 @@ test("the 설정 panel has the 외부 접속 form and app.js loads it on open an
 	expect(app).toContain("void enrollment.renew();");
 });
 
+test("a cross-site form post to /api/access is refused before the body is read", async () => {
+	const home = (await import("node:fs")).mkdtempSync(join((await import("node:os")).tmpdir(), "zgw-cli-access-origin-"));
+	try {
+		let resolved = 0;
+		const req = new Request("http://127.0.0.1:18540/api/access", { method: "POST", headers: { origin: "https://evil.example", "content-type": "text/plain" }, body: '{"choice":"lan"}' });
+		const res = await access.handleAccessApi(req, { home, webPort: 18540, appPort: 18541, network: { defaultInterface: () => { resolved++; return null; }, interfaces: () => ({}) }, tailscale: () => null, ping: async () => ({ ok: true }) });
+		expect(res.status).toBe(403);
+		expect(req.bodyUsed).toBe(false);
+		expect(resolved).toBe(0);
+	} finally {
+		(await import("node:fs")).rmSync(home, { recursive: true, force: true });
+	}
+});
+
 test("the gateway serves /api/access only on the trusted web port", () => {
 	const main = read("src/main.ts");
 	const trusted = main.slice(main.indexOf("\tif (trusted) {"), main.indexOf("\t} else {\n\t\t// The app port serves only the Android app"));
 	expect(trusted).toContain("if (url.pathname === ACCESS_PATH) {");
+	expect(trusted).toContain("webPort: config.port,");
 	expect(main.split("ACCESS_PATH").length).toBe(3);
 });
