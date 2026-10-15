@@ -1,0 +1,562 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type * as ConsentModule from "../../src/consent/consent.ts";
+import type * as HelperModule from "../../src/update/helper.ts";
+import type * as RequestModule from "../../src/update/request.ts";
+import type * as StateModule from "../../src/update/state.ts";
+import type * as StrategyModule from "../../src/update/strategy.ts";
+import type * as TargetModule from "../../src/update/target.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+// Mutation guard tests for plan Todo 23 (update pre-check, helper, rollback, state events, target reading). They take
+// the modules as parameters so the mutation run can execute them against a mutated copy of src/. node:assert keeps a
+// killed mutant from failing the test. Every system effect (bun, launchctl, health) is a fake; files live in temp dirs.
+
+export interface Modules {
+	readonly request: typeof RequestModule;
+	readonly helper: typeof HelperModule;
+	readonly state: typeof StateModule;
+	readonly strategy: typeof StrategyModule;
+	readonly target: typeof TargetModule;
+	readonly consent: typeof ConsentModule;
+}
+
+type TargetInfo = TargetModule.TargetInfo;
+type Probe = HelperModule.Probe;
+
+const NOTICE_1 = { version: 1, text: "안내문 1" };
+const NOTICE_2 = { version: 2, text: "안내문 2" };
+const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+const record = (notice: { version: number; text: string }) => ({ noticeVersion: notice.version, noticeSha256: sha(notice.text), acceptedAt: "2026-10-15T00:00:00.000Z", zigminiVersion: "1.0.0" });
+/** Bounds every fake wait: a mutant that removes a loop's deadline fails by this throw instead of hanging the run. */
+const SLEEP_BUDGET = 200;
+const TARGET: TargetInfo = { version: "1.0.1", notice: NOTICE_1, engine: { omo: "5.1.30", threadSchema: 7 }, source: "zigmini@1.0.1" };
+
+function input(over: Partial<RequestModule.PrecheckInput> = {}): RequestModule.PrecheckInput {
+	return { kind: "npm", origin: "web", current: { version: "1.0.0", engineOmo: "5.1.30" }, target: TARGET, consent: record(NOTICE_1), pending: null,
+		busy: false, force: false, confirmSchema: false, running: false, store: { state: "ok", version: 7 }, globalEngine: null, ...over };
+}
+
+function temp(): string {
+	return mkdtempSync(join(tmpdir(), "zgw-update-guard-"));
+}
+
+interface Box {
+	readonly home: string;
+	readonly root: string;
+	readonly calls: string[];
+	readonly bunInstalls: string[];
+	installed: string;
+	running: boolean;
+	now: number;
+	readonly deps: HelperModule.HelperDeps;
+}
+
+interface BoxOptions {
+	readonly sources?: Readonly<Record<string, string>>;
+	readonly broken?: readonly string[];
+	readonly packFails?: boolean;
+	readonly engineFails?: boolean;
+	readonly restartFails?: boolean;
+	readonly rollbackOmo?: string;
+	readonly newEngine?: string;
+	readonly disconnectedProbes?: number;
+	readonly packNoFile?: boolean;
+	readonly startFails?: boolean;
+	readonly noEngineLink?: boolean;
+}
+
+/**
+ * A fake install: `bun add -g <source>` writes package.json with the source's version, the prev tarball holds the
+ * packed version, a version listed in `broken` never answers health, and each sleep moves the clock.
+ */
+function box(m: Modules, options: BoxOptions = {}): Box {
+	const home = temp();
+	const root = join(home, "pkg");
+	mkdirSync(root, { recursive: true });
+	mkdirSync(join(home, "data"), { recursive: true });
+	mkdirSync(join(home, "omo"), { recursive: true });
+	if (!options.noEngineLink) symlinkSync("5.1.19-zgw", join(home, "omo", "current"));
+	writeFileSync(join(root, "package.json"), JSON.stringify({ version: "1.0.0" }));
+	writeFileSync(join(home, "data", "gateway.sqlite"), "after-update");
+	writeFileSync(join(home, "data", "gateway.sqlite-wal"), "wal");
+	writeFileSync(join(home, "backup.sqlite"), "before-update");
+	let disconnected = options.disconnectedProbes ?? 0;
+	let sleeps = 0;
+	const b: Box = {
+		home, root, calls: [], bunInstalls: [], installed: "1.0.0", running: true, now: 0,
+		deps: {
+			home, packageRoot: root, bunPath: "/bin/bun", bunInstall: join(home, "bun"), registry: null, dataDir: join(home, "data"), omoCurrent: join(home, "omo", "current"),
+			run: async (args, _cwd, env) => {
+				b.bunInstalls.push(env.BUN_INSTALL!);
+				b.calls.push(args.slice(1).join(" "));
+				if (args[1] === "pm") {
+					if (options.packFails) return { code: 1, stdout: "", stderr: "pack broke" };
+					if (options.packNoFile) return { code: 0, stdout: "", stderr: "" };
+					writeFileSync(args[args.indexOf("--filename") + 1]!, b.installed);
+					return { code: 0, stdout: "", stderr: "" };
+				}
+				if (args[1] === "add") {
+					const source = args[3]!;
+					const version = source.endsWith(".tgz") ? readFileSync(source, "utf8") : options.sources?.[source];
+					if (version === undefined) return { code: 1, stdout: "", stderr: `no ${source}` };
+					b.installed = version;
+					writeFileSync(join(root, "package.json"), JSON.stringify({ version }));
+					return { code: 0, stdout: "", stderr: "" };
+				}
+				if (options.engineFails) return { code: 1, stdout: "", stderr: "engine broke" };
+				rmSync(join(home, "omo", "current"), { force: true });
+				symlinkSync(options.newEngine ?? "5.1.30-zgw", join(home, "omo", "current"));
+				return { code: 0, stdout: "", stderr: "" };
+			},
+			restart: async (target) => {
+				b.calls.push(`restart ${target}`);
+				b.running = true;
+				return options.restartFails ? "kickstart broke" : null;
+			},
+			stop: async (target) => {
+				b.calls.push(`stop ${target}`);
+				b.running = false;
+			},
+			start: async (target) => {
+				b.calls.push(`start ${target}`);
+				b.running = true;
+				return options.startFails ? "bootstrap broke" : null;
+			},
+			probe: async (): Promise<Probe | null> => {
+				if (!b.running || options.broken?.includes(b.installed)) return null;
+				const rolledBack = b.installed === "1.0.0" && options.rollbackOmo !== undefined;
+				if (b.installed === "1.0.0" && b.calls.includes("start gateway") && disconnected > 0) {
+					disconnected--;
+					return { status: 200, omo: "disconnected", version: "1.0.0" };
+				}
+				return { status: 200, omo: rolledBack ? options.rollbackOmo! : "ready", version: b.installed };
+			},
+			strategy: m.strategy.restartAll,
+			sleep: async (ms) => {
+				if (++sleeps > SLEEP_BUDGET) throw new Error("sleep budget exceeded: a wait loop did not end");
+				b.now += ms;
+			},
+			now: () => b.now,
+			readyWaitMs: 5_000,
+		},
+	};
+	return b;
+}
+
+function request(over: Partial<StateModule.UpdateRequest> = {}, home = ""): StateModule.UpdateRequest {
+	return { id: "u1", from: "1.0.0", to: "1.0.1", source: "zigmini@1.0.1", noticeChanged: false, engineChanged: false,
+		backup: join(home, "backup.sqlite"), origin: "web", requestedAt: "2026-10-15T00:00:00.000Z", ...over };
+}
+
+async function withBox(m: Modules, options: BoxOptions, fn: (b: Box) => Promise<void>): Promise<void> {
+	const b = box(m, options);
+	try {
+		await fn(b);
+	} finally {
+		rmSync(b.home, { recursive: true, force: true });
+	}
+}
+
+function apiDeps(m: Modules, home: string, over: Partial<RequestModule.UpdateApiDeps> = {}) {
+	const snapshots: string[] = [];
+	const launched: number[] = [];
+	const deps: RequestModule.UpdateApiDeps = {
+		kind: "npm", home, backups: join(home, "data", "backups"), current: { version: "1.0.0", engineOmo: "5.1.30" },
+		resolve: async () => TARGET, busy: () => false, consent: () => m.consent.readConsent(home), pending: () => m.consent.readPending(home),
+		store: () => ({ state: "ok", version: 7 }), globalEngine: () => null,
+		snapshot: (path) => { snapshots.push(path); writeFileSync(path, "copy"); },
+		launch: async () => { launched.push(1); return null; },
+		now: () => new Date("2026-10-15T12:00:00.000Z"), ...over,
+	};
+	return { deps, snapshots, launched };
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "precheck-passes-a-plain-update-and-reports-what-changed", run: (m) => {
+		deepStrictEqual(m.request.precheck(input()), { ok: true, noticeChanged: false, engineChanged: false });
+		deepStrictEqual(m.request.precheck(input({ current: { version: "1.0.0", engineOmo: "5.1.19" }, store: { state: "ok", version: 7 } })), { ok: true, noticeChanged: false, engineChanged: true });
+		deepStrictEqual(m.request.precheck(input({ target: { ...TARGET, engine: null } })), { ok: true, noticeChanged: false, engineChanged: false });
+	} },
+	{ name: "precheck-refuses-checkout-running-and-same-version-in-that-order", run: (m) => {
+		const code = (over: Partial<RequestModule.PrecheckInput>) => { const r = m.request.precheck(input(over)); return r.ok ? "ok" : r.code; };
+		strictEqual(code({ kind: "checkout", running: true }), "not_updatable");
+		strictEqual(code({ running: true, current: { version: "1.0.1", engineOmo: "5.1.30" } }), "in_progress");
+		strictEqual(code({ current: { version: "1.0.1", engineOmo: "5.1.30" }, busy: true }), "same_version");
+	} },
+	{ name: "a-busy-gateway-answers-409-unless-forced", run: (m) => {
+		const busy = m.request.precheck(input({ busy: true }));
+		ok(!busy.ok);
+		strictEqual(busy.code, "busy");
+		strictEqual(busy.message, "진행 중인 턴이 끊깁니다");
+		deepStrictEqual(m.request.precheck(input({ busy: true, force: true })), { ok: true, noticeChanged: false, engineChanged: false });
+	} },
+	{ name: "a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac", run: (m) => {
+		const target = { ...TARGET, notice: NOTICE_2 };
+		const web = m.request.precheck(input({ target }));
+		ok(!web.ok);
+		strictEqual(web.code, "consent_required");
+		deepStrictEqual(web.notice, NOTICE_2);
+		const app = m.request.precheck(input({ target, origin: "app", pending: record(NOTICE_2) }));
+		ok(!app.ok);
+		strictEqual(app.code, "consent_on_mac");
+		strictEqual(app.message, "맥에서 새 권한 안내에 동의해야 합니다");
+		deepStrictEqual(m.request.precheck(input({ target, pending: record(NOTICE_2) })), { ok: true, noticeChanged: true, engineChanged: false });
+		deepStrictEqual(m.request.precheck(input({ target, origin: "cli", consent: null, pending: record(NOTICE_2) })), { ok: true, noticeChanged: true, engineChanged: false });
+		const stalePending = m.request.precheck(input({ target, pending: { ...record(NOTICE_2), noticeSha256: sha("다른 글") } }));
+		strictEqual(stalePending.ok ? "ok" : stalePending.code, "consent_required");
+		const oldPending = m.request.precheck(input({ target, pending: record(NOTICE_1) }));
+		strictEqual(oldPending.ok ? "ok" : oldPending.code, "consent_required");
+		deepStrictEqual(m.request.precheck(input({ origin: "app" })), { ok: true, noticeChanged: false, engineChanged: false });
+	} },
+	{ name: "an-engine-change-that-raises-the-shared-schema-needs-confirmation", run: (m) => {
+		const engine = { current: { version: "1.0.0", engineOmo: "5.1.19" }, store: { state: "ok", version: 6 } as const };
+		const ask = m.request.precheck(input(engine));
+		ok(!ask.ok);
+		strictEqual(ask.code, "schema_confirm");
+		deepStrictEqual(ask.lines, ["이 업데이트는 공유 스키마를 6→7로 올립니다.", "되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다"]);
+		deepStrictEqual(m.request.precheck(input({ ...engine, confirmSchema: true })), { ok: true, noticeChanged: false, engineChanged: true });
+		deepStrictEqual(m.request.precheck(input({ ...engine, store: { state: "missing" } })), { ok: true, noticeChanged: false, engineChanged: true });
+		deepStrictEqual(m.request.schemaLines({ ...TARGET, engine: { omo: "9", threadSchema: null } }, { state: "ok", version: 6 }, null),
+			["새 엔진이 공유 스키마를 몇으로 올리는지 알 수 없습니다.", "되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다"]);
+		deepStrictEqual(m.request.schemaLines(TARGET, { state: "ok", version: 6 }, "5.2.0"),
+			["이 업데이트는 공유 스키마를 6→7로 올립니다.", "같은 폴더를 쓰는 다른 OMO 5.2.0은 7를 지원 여부를 알 수 없습니다.", "되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다"]);
+		strictEqual(m.request.schemaLines(TARGET, { state: "ok", version: 7 }, null), null);
+	} },
+	{ name: "the-update-body-defaults-to-latest-and-rejects-wrong-types", run: (m) => {
+		deepStrictEqual(m.request.parseUpdateBody({}), { version: "latest", force: false, confirmSchema: false });
+		deepStrictEqual(m.request.parseUpdateBody({ version: "", force: true, confirmSchema: true }), { version: "latest", force: true, confirmSchema: true });
+		deepStrictEqual(m.request.parseUpdateBody({ version: "1.0.1" }), { version: "1.0.1", force: false, confirmSchema: false });
+		for (const bad of [null, "x", { version: 1 }, { force: "yes" }, { confirmSchema: 1 }]) strictEqual(m.request.parseUpdateBody(bad), null, JSON.stringify(bad));
+	} },
+	{ name: "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper", run: async (m) => {
+		const home = temp();
+		try {
+			m.consent.writeConsent(home, record(NOTICE_1));
+			const { deps, snapshots, launched } = apiDeps(m, home);
+			const answer = await m.request.requestUpdate({ version: "1.0.1" }, "web", deps);
+			strictEqual(answer.status, 202);
+			strictEqual((answer.body as { ok: boolean }).ok, true);
+			deepStrictEqual(snapshots, [join(home, "data", "backups", "preupdate-2026-10-15T120000-000Z.sqlite")]);
+			strictEqual(launched.length, 1);
+			const saved = m.state.parseRequest(JSON.parse(readFileSync(join(home, "update", "request.json"), "utf8")));
+			deepStrictEqual(saved, { id: (answer.body as { id: string }).id, from: "1.0.0", to: "1.0.1", source: "zigmini@1.0.1", noticeChanged: false, engineChanged: false,
+				backup: snapshots[0], origin: "web", requestedAt: "2026-10-15T12:00:00.000Z" });
+			strictEqual(m.state.readState(home)?.phase, "queued");
+			const again = await m.request.requestUpdate({ version: "1.0.1" }, "web", deps);
+			strictEqual(again.status, 409);
+			strictEqual((again.body as { code: string }).code, "in_progress");
+			strictEqual(launched.length, 1);
+		} finally {
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
+	{ name: "a-refused-request-changes-nothing-and-a-failed-launch-is-recorded", run: async (m) => {
+		const home = temp();
+		try {
+			m.consent.writeConsent(home, record(NOTICE_1));
+			const busy = apiDeps(m, home, { busy: () => true });
+			const refused = await m.request.requestUpdate({}, "web", busy.deps);
+			strictEqual(refused.status, 409);
+			strictEqual((refused.body as { code: string }).code, "busy");
+			deepStrictEqual(busy.snapshots, []);
+			strictEqual(existsSync(join(home, "update", "request.json")), false);
+			strictEqual((await m.request.requestUpdate({}, "web", apiDeps(m, home, { kind: "checkout" }).deps)).status, 409);
+			deepStrictEqual((await m.request.requestUpdate({ force: 1 }, "web", busy.deps)).body, { ok: false, code: "bad_request", message: "본문은 { version?, force?, confirmSchema? } 입니다" });
+			const checkout = await m.request.requestUpdate({}, "web", apiDeps(m, home, { kind: "checkout", resolve: async () => { throw new Error("no lookup for a checkout"); } }).deps);
+			deepStrictEqual([checkout.status, (checkout.body as { code: string }).code], [409, "not_updatable"]);
+			const noBackup = apiDeps(m, home, { snapshot: () => { throw new Error("disk full"); } });
+			const failedBackup = await m.request.requestUpdate({}, "web", noBackup.deps);
+			deepStrictEqual(failedBackup, { status: 500, body: { ok: false, code: "backup_failed", message: "DB 백업 실패: disk full" } });
+			deepStrictEqual(noBackup.launched, []);
+			strictEqual(existsSync(join(home, "update", "request.json")), false);
+			const gone = await m.request.requestUpdate({}, "web", apiDeps(m, home, { resolve: async () => { throw new m.target.TargetError("레지스트리 HTTP 500"); } }).deps);
+			deepStrictEqual(gone, { status: 502, body: { ok: false, code: "target_unavailable", message: "레지스트리 HTTP 500" } });
+			const broken = await m.request.requestUpdate({}, "web", apiDeps(m, home, { launch: async () => "launchctl 5" }).deps);
+			deepStrictEqual(broken, { status: 500, body: { ok: false, code: "helper_failed", message: "launchctl 5" } });
+			const state = m.state.readState(home);
+			deepStrictEqual([state?.result?.ok, state?.result?.rolledBack], [false, false]);
+			strictEqual(m.state.updateRunning(state, Date.parse("2026-10-15T12:00:00.000Z")), false);
+		} finally {
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
+	{ name: "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version", run: async (m) => {
+		const home = temp();
+		try {
+			const deps = apiDeps(m, home, { resolve: async () => ({ ...TARGET, notice: NOTICE_2 }) }).deps;
+			deepStrictEqual(await m.request.acceptUpdateConsent({ version: "1.0.1", noticeVersion: 2, answer: "네" }, deps), { status: 400, body: { ok: false, code: "declined", message: "동의하지 않아 업데이트하지 않습니다" } });
+			deepStrictEqual(await m.request.acceptUpdateConsent({ version: "1.0.1", noticeVersion: 1, answer: "동의" }, deps), { status: 409, body: { ok: false, code: "notice_changed", message: "권한 안내문이 그사이 바뀌었습니다. 다시 확인하세요" } });
+			deepStrictEqual(await m.request.acceptUpdateConsent({ version: "1.0.1", answer: "동의" }, deps), { status: 400, body: { ok: false, code: "bad_request", message: "본문은 { version, noticeVersion, answer } 입니다" } });
+			deepStrictEqual(await m.request.acceptUpdateConsent({ version: "1.0.1", noticeVersion: 2, answer: "동의" }, { ...deps, resolve: async () => { throw new Error("레지스트리 HTTP 503"); } }),
+				{ status: 502, body: { ok: false, code: "target_unavailable", message: "레지스트리 HTTP 503" } });
+			strictEqual(m.consent.readPending(home), null);
+			deepStrictEqual(await m.request.acceptUpdateConsent({ version: "1.0.1", noticeVersion: 2, answer: "동의" }, deps), { status: 200, body: { ok: true } });
+			deepStrictEqual(m.consent.readPending(home), { ...record(NOTICE_2), acceptedAt: "2026-10-15T12:00:00.000Z", zigminiVersion: "1.0.1" });
+			strictEqual((await m.request.acceptUpdateConsent({ version: "1.0.1", noticeVersion: 2, answer: "동의" }, { ...deps, kind: "checkout" })).status, 409);
+		} finally {
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
+	{ name: "a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+			mkdirSync(join(b.home, "update"));
+			const result = await m.helper.runHelper(request({}, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack, result.omo, result.from, result.to], [true, false, "ready", "1.0.0", "1.0.1"]);
+			strictEqual(b.now, 0, "a ready new version is not waited for");
+			deepStrictEqual(b.calls, [`pm pack --filename ${join(b.home, "update", "prev-1.0.0.tgz")} --ignore-scripts --quiet`, "add -g zigmini@1.0.1", "restart bridge", "restart gateway"]);
+			ok(b.bunInstalls.every((dir) => dir === join(b.home, "bun")));
+			strictEqual(readFileSync(join(b.home, "update", "prev-engine"), "utf8"), "5.1.19-zgw\n");
+			strictEqual(readFileSync(join(b.home, "data", "gateway.sqlite"), "utf8"), "after-update");
+			const state = m.state.readState(b.home);
+			deepStrictEqual([state?.phase, state?.result?.ok], ["done", true]);
+			ok(readFileSync(result.logPath, "utf8").includes("단계: health"));
+		});
+	} },
+	{ name: "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, broken: ["1.0.1"] }, async (b) => {
+			const result = await m.helper.runHelper(request({ engineChanged: true }, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack, result.omo], [false, true, "ready"]);
+			strictEqual(b.now, 5000, "only the new version's ready wait (5 s) takes time: the stop and the old version answer at once");
+			strictEqual(b.installed, "1.0.0");
+			strictEqual(readFileSync(join(b.home, "data", "gateway.sqlite"), "utf8"), "before-update");
+			strictEqual(existsSync(join(b.home, "data", "gateway.sqlite-wal")), false);
+			strictEqual(readlinkSync(join(b.home, "omo", "current")), "5.1.19-zgw");
+			deepStrictEqual(b.calls.slice(-5), ["stop gateway", "stop bridge", `add -g ${join(b.home, "update", "prev-1.0.0.tgz")}`, "start bridge", "start gateway"]);
+			ok(result.message.includes("1.0.0으로 되돌렸습니다"));
+			ok(result.message.includes("업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다."));
+			ok(result.message.includes("5초 안에 준비되지 않았습니다"));
+			strictEqual(m.state.readState(b.home)?.result?.rolledBack, true);
+		});
+	} },
+	{ name: "consent-is-promoted-before-the-engine-and-restored-on-rollback", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, broken: ["1.0.1"] }, async (b) => {
+			m.consent.writeConsent(b.home, record(NOTICE_1));
+			m.consent.writePending(b.home, record(NOTICE_2));
+			const before = readFileSync(join(b.home, "consent.json"), "utf8");
+			const result = await m.helper.runHelper(request({ noticeChanged: true, engineChanged: true }, b.home), b.deps);
+			strictEqual(result.rolledBack, true);
+			strictEqual(readFileSync(join(b.home, "consent.json"), "utf8"), before);
+			strictEqual(existsSync(join(b.home, "consent.pending.json")), false);
+			strictEqual(existsSync(join(b.home, "consent.prev.json")), false);
+		});
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+			m.consent.writeConsent(b.home, record(NOTICE_1));
+			m.consent.writePending(b.home, record(NOTICE_2));
+			const result = await m.helper.runHelper(request({ noticeChanged: true }, b.home), b.deps);
+			strictEqual(result.ok, true);
+			strictEqual(m.consent.readConsent(b.home)?.noticeVersion, 2);
+			strictEqual(existsSync(join(b.home, "consent.prev.json")), false);
+		});
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+			m.consent.writeConsent(b.home, record(NOTICE_1));
+			const result = await m.helper.runHelper(request({ noticeChanged: true }, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack], [false, true]);
+			ok(result.message.includes("새 권한 안내에 대한 동의 기록이 없습니다"));
+			strictEqual(m.consent.readConsent(b.home)?.noticeVersion, 1);
+		});
+	} },
+	{ name: "the-engine-step-runs-only-for-an-engine-change-and-its-failure-rolls-back", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+			strictEqual((await m.helper.runHelper(request({ engineChanged: true }, b.home), b.deps)).ok, true);
+			ok(b.calls.includes(`${join(b.root, "src/cli/main.ts")} setup --non-interactive --engine-only`));
+			strictEqual(readlinkSync(join(b.home, "omo", "current")), "5.1.30-zgw");
+		});
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, engineFails: true }, async (b) => {
+			const result = await m.helper.runHelper(request({ engineChanged: true }, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack], [false, true]);
+			ok(result.message.includes("새 엔진 설치 실패: engine broke"));
+			strictEqual(b.installed, "1.0.0");
+		});
+	} },
+	{ name: "install-version-mismatch-and-restart-failure-roll-back", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.2" } }, async (b) => {
+			const result = await m.helper.runHelper(request({}, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack], [false, true]);
+			ok(result.message.includes("설치된 버전이 1.0.2입니다(기대 1.0.1)"));
+		});
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, restartFails: true }, async (b) => {
+			const result = await m.helper.runHelper(request({}, b.home), b.deps);
+			strictEqual(result.rolledBack, true);
+			ok(result.message.includes("bridge 재시작 실패: kickstart broke"));
+		});
+		await withBox(m, {}, async (b) => {
+			const result = await m.helper.runHelper(request({}, b.home), b.deps);
+			strictEqual(result.rolledBack, true);
+			ok(result.message.includes("새 버전 설치 실패: no zigmini@1.0.1"));
+		});
+	} },
+	{ name: "a-failed-pack-stops-before-any-change", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, packFails: true }, async (b) => {
+			const result = await m.helper.runHelper(request({}, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack], [false, false]);
+			ok(result.message.startsWith("업데이트를 시작하지 못했습니다(바뀐 것 없음): 지금 버전 저장 실패: pack broke"));
+			deepStrictEqual(b.calls, [`pm pack --filename ${join(b.home, "update", "prev-1.0.0.tgz")} --ignore-scripts --quiet`]);
+			strictEqual(readFileSync(join(b.home, "data", "gateway.sqlite"), "utf8"), "after-update");
+		});
+	} },
+	{ name: "a-pack-that-writes-no-tarball-stops-and-a-failed-restart-of-the-old-version-is-not-a-rollback", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, packNoFile: true }, async (b) => {
+			const result = await m.helper.runHelper(request({}, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack], [false, false]);
+			strictEqual(b.installed, "1.0.0");
+		});
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, broken: ["1.0.1"], startFails: true }, async (b) => {
+			const result = await m.helper.runHelper(request({}, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack], [false, false]);
+			ok(result.message.includes("시작: bridge: bootstrap broke"));
+		});
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, broken: ["1.0.1"], noEngineLink: true }, async (b) => {
+			const result = await m.helper.runHelper(request({}, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack], [false, true]);
+			strictEqual(readFileSync(join(b.home, "update", "prev-engine"), "utf8"), "\n");
+			strictEqual(existsSync(join(b.home, "omo", "current")) || readdirSync(join(b.home, "omo")).includes("current"), false, "no engine link is invented");
+		});
+	} },
+	{ name: "a-rollback-onto-an-old-engine-says-to-update-again-when-the-schema-is-too-new", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, broken: ["1.0.1"], rollbackOmo: "schema_too_new" }, async (b) => {
+			const result = await m.helper.runHelper(request({ engineChanged: true }, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack, result.omo], [false, true, "schema_too_new"]);
+			ok(result.message.endsWith("옛 엔진이 공유 폴더 스키마를 읽지 못해 브리지가 멈췄습니다. 다시 업데이트하세요(새 엔진 필요)."));
+		});
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, broken: ["1.0.1", "1.0.0"] }, async (b) => {
+			const result = await m.helper.runHelper(request({}, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack, result.omo], [false, false, null]);
+			ok(result.message.includes("이전 버전 1.0.0의 웹이 응답하지 않습니다"));
+		});
+	} },
+	{ name: "the-rollback-waits-until-the-old-bridge-is-ready-again", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, broken: ["1.0.1"], disconnectedProbes: 3 }, async (b) => {
+			const result = await m.helper.runHelper(request({}, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack, result.omo], [false, true, "ready"]);
+		});
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, broken: ["1.0.1"], disconnectedProbes: 100 }, async (b) => {
+			const result = await m.helper.runHelper(request({}, b.home), b.deps);
+			deepStrictEqual([result.ok, result.rolledBack, result.omo], [false, true, "disconnected"]);
+		});
+	} },
+	{ name: "state-runs-until-a-result-or-staleness-and-parses-strictly", run: (m) => {
+		const at = "2026-10-15T12:00:00.000Z";
+		const state = { id: "u1", from: "1.0.0", to: "1.0.1", phase: "install" as const, at, result: null };
+		strictEqual(m.state.updateRunning(state, Date.parse(at) + 60_000), true);
+		strictEqual(m.state.updateRunning(state, Date.parse(at) + 20 * 60_000), false);
+		strictEqual(m.state.updateRunning(null, 0), false);
+		strictEqual(m.state.updateRunning({ ...state, result: { ok: true } as never }, Date.parse(at)), false);
+		deepStrictEqual(m.state.parseState(state), state);
+		strictEqual(m.state.parseState({ ...state, result: { ok: "yes", rolledBack: false } })?.result, null);
+		strictEqual(m.state.parseState({ ...state, result: { ok: true, rolledBack: "no" } })?.result, null);
+		for (const bad of [null, 5, { ...state, phase: "x" }, { ...state, id: 1 }, { ...state, from: 1 }, { ...state, to: 1 }, { ...state, at: null }]) strictEqual(m.state.parseState(bad), null, JSON.stringify(bad));
+		strictEqual(m.state.parseRequest({ ...request(), noticeChanged: "no" }), null);
+		strictEqual(m.state.parseRequest({ ...request(), backup: 1 }), null);
+		deepStrictEqual(m.state.parseRequest(request()), request());
+	} },
+	{ name: "the-watcher-publishes-each-phase-once-and-a-recent-result-once", run: (m) => {
+		let current: StateModule.UpdateState | null = null;
+		const published: { type: string; data: unknown }[] = [];
+		const startedAt = Date.parse("2026-10-15T12:10:00.000Z");
+		const watcher = new m.state.UpdateWatcher({ read: () => current, publish: (e) => published.push({ type: e.type, data: e.data }), now: () => startedAt, startedAt });
+		watcher.tick();
+		current = { id: "u1", from: "1.0.0", to: "1.0.1", phase: "install", at: "2026-10-15T12:00:00.000Z", result: null };
+		watcher.tick();
+		watcher.tick();
+		current = { ...current, phase: "restart" };
+		watcher.tick();
+		const result = { ok: true, from: "1.0.0", to: "1.0.1", rolledBack: false, logPath: "/l", message: "m", omo: "ready", finishedAt: "2026-10-15T12:01:00.000Z" };
+		current = { ...current, phase: "done", result };
+		watcher.tick();
+		watcher.tick();
+		deepStrictEqual(published as unknown[], [
+			{ type: "update.progress", data: { id: "u1", from: "1.0.0", to: "1.0.1", phase: "install", label: "새 버전을 설치하는 중" } },
+			{ type: "update.progress", data: { id: "u1", from: "1.0.0", to: "1.0.1", phase: "restart", label: "게이트웨이와 브리지를 다시 시작하는 중" } },
+			{ type: "update.result", data: { id: "u1", ...result } },
+		]);
+		const late = new m.state.UpdateWatcher({ read: () => current, publish: (e) => published.push({ type: e.type, data: e.data }), now: () => 0, startedAt: Date.parse("2026-10-15T12:11:00.001Z") });
+		late.tick();
+		strictEqual(published.length, 3);
+		const edge = new m.state.UpdateWatcher({ read: () => current, publish: (e) => published.push({ type: e.type, data: e.data }), now: () => 0, startedAt: Date.parse("2026-10-15T12:11:00.000Z") });
+		edge.tick();
+		strictEqual(published.length, 4, "a result exactly 10 minutes old is still announced");
+	} },
+	{ name: "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin", run: (m) => {
+		const pkg = (over: Record<string, unknown> = {}) => JSON.stringify({ name: "zigmini", version: "1.0.1", zigmini: { permissionNotice: { version: 2, sha256: "x", text: "t" } }, ...over });
+		deepStrictEqual(m.target.parseTarget(pkg(), '{"omo":"5.1.30","threadSchema":7}', "s"), { version: "1.0.1", notice: { version: 2, text: "t" }, engine: { omo: "5.1.30", threadSchema: 7 }, source: "s" });
+		deepStrictEqual(m.target.parseEnginePin('{"omo":"5.1.30"}'), { omo: "5.1.30", threadSchema: null });
+		deepStrictEqual(m.target.parseEnginePin('{"omo":"5.1.30","threadSchema":7.5}'), { omo: "5.1.30", threadSchema: null });
+		for (const bad of [null, "{", '{"omo":5}']) strictEqual(m.target.parseEnginePin(bad), null, String(bad));
+		const message = (text: string | null) => { try { m.target.parseTarget(text, null, "s"); return "parsed"; } catch (error) { return (error as Error).message; } };
+		strictEqual(message(null), "대상 패키지에 package.json이 없습니다");
+		strictEqual(message("{"), "대상 패키지의 package.json을 읽지 못했습니다");
+		strictEqual(message(pkg({ name: "other" })), "대상 패키지가 zigmini가 아닙니다");
+		strictEqual(message(pkg({ version: "../x" })), "대상 패키지의 버전이 올바르지 않습니다");
+		strictEqual(message(pkg({ zigmini: {} })), "대상 패키지에 권한 안내문이 없습니다");
+		const bytes = new TextEncoder().encode("tarball");
+		const integrity = `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
+		strictEqual(m.target.integrityMatches(bytes, integrity), true);
+		strictEqual(m.target.integrityMatches(new TextEncoder().encode("other"), integrity), false);
+		strictEqual(m.target.integrityMatches(bytes, integrity.replace("sha512-", "sha1-")), false);
+		strictEqual(m.target.integrityMatches(bytes, integrity.replace("sha512-", "sha1-xx")), false, "only a sha512 value is accepted");
+	} },
+	{ name: "resolveTarget-uses-the-local-source-or-a-verified-registry-download", run: async (m) => {
+		const dir = temp();
+		try {
+			const entries: Record<string, string> = { "package/package.json": JSON.stringify({ name: "zigmini", version: "1.0.1", zigmini: { permissionNotice: NOTICE_2 } }), "package/src/engine/compat.json": '{"omo":"5.1.30","threadSchema":7}' };
+			const readEntry = (_tgz: string, entry: string) => entries[entry] ?? null;
+			const local = await m.target.resolveTarget("latest", { env: { ZIGMINI_UPDATE_SOURCE: "/q/n1.tgz" }, fetch: (() => { throw new Error("no fetch"); }) as never, readEntry, dir });
+			deepStrictEqual([local.version, local.source, local.notice.version], ["1.0.1", "/q/n1.tgz", 2]);
+			const mismatch = await m.target.resolveTarget("1.0.2", { env: { ZIGMINI_UPDATE_SOURCE: "/q/n1.tgz" }, fetch: (() => null) as never, readEntry, dir }).then(() => "ok", (e: Error) => e.message);
+			strictEqual(mismatch, "ZIGMINI_UPDATE_SOURCE의 버전 1.0.1이 요청 1.0.2와 다릅니다");
+			const bytes = new TextEncoder().encode("tgz-bytes");
+			const integrity = `sha512-${createHash("sha512").update(bytes).digest("base64")}`;
+			const doc = { "dist-tags": { latest: "1.0.1" }, versions: { "1.0.1": { dist: { tarball: "http://r/zigmini-1.0.1.tgz", integrity } } } };
+			const urls: string[] = [];
+			const fetcher = (async (url: string) => { urls.push(String(url)); return String(url).endsWith(".tgz") ? new Response(bytes) : Response.json(doc); }) as unknown as typeof fetch;
+			const remote = await m.target.resolveTarget("latest", { env: { ZIGMINI_REGISTRY_URL: "http://r" }, fetch: fetcher, readEntry, dir });
+			deepStrictEqual([remote.version, remote.source], ["1.0.1", "zigmini@1.0.1"]);
+			deepStrictEqual(urls, ["http://r/zigmini", "http://r/zigmini-1.0.1.tgz"]);
+			strictEqual(readFileSync(join(dir, "target-1.0.1.tgz"), "utf8"), "tgz-bytes");
+			const tampered = { ...doc, versions: { "1.0.1": { dist: { tarball: "http://r/zigmini-1.0.1.tgz", integrity: `sha512-${createHash("sha512").update("x").digest("base64")}` } } } };
+			const bad = await m.target.resolveTarget("1.0.1", { env: { ZIGMINI_REGISTRY_URL: "http://r" }, fetch: (async (url: string) => String(url).endsWith(".tgz") ? new Response(bytes) : Response.json(tampered)) as never, readEntry, dir }).then(() => "ok", (e: Error) => e.message);
+			strictEqual(bad, "1.0.1 패키지의 무결성 값이 맞지 않습니다");
+			const missing = await m.target.resolveTarget("2.0.0", { env: { ZIGMINI_REGISTRY_URL: "http://r" }, fetch: fetcher, readEntry, dir }).then(() => "ok", (e: Error) => e.message);
+			strictEqual(missing, "레지스트리에 2.0.0이 없습니다");
+			const notVersion = await m.target.resolveTarget("../../x", { env: {}, fetch: fetcher, readEntry, dir }).then(() => "ok", (e: Error) => e.message);
+			strictEqual(notVersion, "버전 형식이 아닙니다: ../../x");
+			const down = await m.target.resolveTarget("latest", { env: { ZIGMINI_REGISTRY_URL: "http://r" }, fetch: (async () => new Response("x", { status: 500 })) as never, readEntry, dir }).then(() => "ok", (e: Error) => e.message);
+			strictEqual(down, "레지스트리 HTTP 500");
+			const reg = (body: unknown, tgz: Response = new Response(bytes)) => (async (url: string) => String(url).endsWith(".tgz") ? tgz : Response.json(body)) as unknown as typeof fetch;
+			const fail = (requested: string, fetcher: typeof fetch, entry = readEntry) => m.target.resolveTarget(requested, { env: { ZIGMINI_REGISTRY_URL: "http://r" }, fetch: fetcher, readEntry: entry, dir }).then(() => "ok", (e: Error) => e.message);
+			strictEqual(await fail("latest", reg({ versions: doc.versions })), "레지스트리에 latest 버전이 없습니다");
+			strictEqual(await fail("latest", reg({ ...doc, "dist-tags": { latest: "../x" } })), "레지스트리에 latest 버전이 없습니다");
+			strictEqual(await fail("1.0.1", reg(doc, new Response("gone", { status: 404 }))), "1.0.1 패키지를 받지 못했습니다");
+			const other = (_tgz: string, entry: string) => entry === "package/package.json" ? JSON.stringify({ name: "zigmini", version: "1.0.2", zigmini: { permissionNotice: NOTICE_2 } }) : null;
+			strictEqual(await fail("1.0.1", reg(doc), other), "받은 패키지의 버전 1.0.2이 1.0.1과 다릅니다");
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
+];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/update/request.ts", anchor: "export function pendingMatches(" },
+	{ file: "src/update/request.ts", anchor: "export function schemaLines(" },
+	{ file: "src/update/request.ts", anchor: "export function precheck(" },
+	{ file: "src/update/request.ts", anchor: "export function parseUpdateBody(" },
+	{ file: "src/update/request.ts", anchor: "export async function requestUpdate(" },
+	{ file: "src/update/request.ts", anchor: "export async function acceptUpdateConsent(" },
+	{ file: "src/update/helper.ts", anchor: "export async function runHelper(" },
+	{ file: "src/update/helper.ts", anchor: "async function rollback(" },
+	{ file: "src/update/helper.ts", anchor: "export function restoreDatabase(" },
+	{ file: "src/update/helper.ts", anchor: "export async function waitFor(" },
+	{ file: "src/update/strategy.ts", anchor: "export const restartAll" },
+	{ file: "src/update/state.ts", anchor: "export function updateRunning(" },
+	{ file: "src/update/state.ts", anchor: "export function parseState(" },
+	{ file: "src/update/state.ts", anchor: "export function parseRequest(" },
+	{ file: "src/update/state.ts", anchor: "export class UpdateWatcher" },
+	{ file: "src/update/target.ts", anchor: "export function parseTarget(" },
+	{ file: "src/update/target.ts", anchor: "export function parseEnginePin(" },
+	{ file: "src/update/target.ts", anchor: "export function integrityMatches(" },
+	{ file: "src/update/target.ts", anchor: "export async function resolveTarget(" },
+];

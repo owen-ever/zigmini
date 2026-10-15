@@ -379,6 +379,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .update-note { color: var(--muted); }
 .update-note[hidden], .update-link[hidden] { display: none; }
 .update-link { font-size: 13px; color: var(--accent); }
+.update-run { align-self: flex-start; margin-top: 4px; border: 1px solid var(--accent); border-radius: 6px; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; padding: 4px 12px; cursor: pointer; }
+.update-run[hidden], .update-ask[hidden], .update-ask-text[hidden], .update-ask-input[hidden], .update-line[hidden] { display: none; }
+.update-ask { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.update-ask-text { margin: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; font: inherit; font-size: 12px; line-height: 1.5; border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+.update-ask-input { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: none; color: inherit; max-width: 160px; }
 .enroll-left { text-transform: none; font-variant-numeric: tabular-nums; color: var(--text); }
 .enroll-qr { flex: none; width: min(100%, 256px); margin: 4px auto; border-radius: 8px; overflow: hidden; background: #fff; }
 .enroll-qr[hidden] { display: none; }
