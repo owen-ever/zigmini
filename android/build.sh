@@ -2,6 +2,7 @@
 # 지그미니 안드로이드 앱 빌드·테스트 (모든 도구는 도커 컨테이너 안에서만 돕니다)
 #
 #   ./android/build.sh apk         디버그 APK 빌드 → android/dist/zigmini-debug.apk
+#   ./android/build.sh release     릴리스 서명 APK 빌드 → android/dist/zigmini.apk + sha256 + 서명 인증서(apksigner). 키 설정: ZIGMINI_ANDROID_* 변수 4개(하나라도 없으면 종료 코드 1)
 #   ./android/build.sh test        dev 머지 전 Android 검사. CI android job과 같은 Gradle 작업(core 단위 + 앱 Robolectric + 디버그 APK 빌드)
 #   ./android/build.sh test-live   격리된 실제 OMO+게이트웨이를 띄워 Android HTTP/WS 연동 테스트
 #   ./android/build.sh screens     화면 렌더 테스트 → android/app/build/screenshots/*.png
@@ -84,8 +85,11 @@ run() {
 	return "$status"
 }
 
+DOCKER_EXTRA=() # release 서명 마운트 등 추가 docker 인자
+
 docker_run() {
 	docker run --rm --init --label "zigmini.android.build=$$" --platform linux/amd64 --memory 3584m \
+		${DOCKER_EXTRA[@]+"${DOCKER_EXTRA[@]}"} \
 		-v "$HERE":/work \
 		-v "$GRADLE_VOLUME":/gradle-home \
 		-v zigmini-android-m2:/root/.m2 \
@@ -113,6 +117,38 @@ apk)
 	mkdir -p "$HERE/dist"
 	cp "$HERE/app/build/outputs/apk/debug/app-debug.apk" "$HERE/dist/zigmini-debug.apk"
 	shasum -a 256 "$HERE/dist/zigmini-debug.apk"
+	;;
+release)
+	# 릴리스 서명(Todo 21): 키·비밀번호 파일은 컨테이너에 읽기 전용으로만 마운트하고 저장소·로그에 남기지 않습니다.
+	# ZIGMINI_ANDROID_KEYSTORE: 맥의 키 파일 경로 또는 volume:<볼륨>/<파일>(예: volume:zigmini-android-home/debug.keystore)
+	for name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do
+		[ -n "${!name:-}" ] || { echo "릴리스 서명 설정이 없습니다: $name (debug 키로 대신 서명하지 않습니다)" >&2; exit 1; }
+	done
+	for name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do
+		[ -f "${!name}" ] || { echo "비밀번호 파일이 없습니다: $name" >&2; exit 1; }
+	done
+	keystore="$ZIGMINI_ANDROID_KEYSTORE"
+	case "$keystore" in
+	volume:*/*)
+		volume="${keystore#volume:}"
+		DOCKER_EXTRA=(-v "${volume%%/*}":/signing/keystore-volume:ro)
+		container_keystore="/signing/keystore-volume/${volume#*/}"
+		;;
+	*)
+		[ -f "$keystore" ] || { echo "키 파일이 없습니다: ZIGMINI_ANDROID_KEYSTORE" >&2; exit 1; }
+		DOCKER_EXTRA=(-v "$keystore":/signing/release.keystore:ro)
+		container_keystore=/signing/release.keystore
+		;;
+	esac
+	DOCKER_EXTRA+=(-v "$ZIGMINI_ANDROID_STORE_PASSWORD_FILE":/signing/store.pass:ro -v "$ZIGMINI_ANDROID_KEY_PASSWORD_FILE":/signing/key.pass:ro
+		-e ZIGMINI_ANDROID_KEYSTORE="$container_keystore" -e ZIGMINI_ANDROID_KEY_ALIAS="$ZIGMINI_ANDROID_KEY_ALIAS"
+		-e ZIGMINI_ANDROID_STORE_PASSWORD_FILE=/signing/store.pass -e ZIGMINI_ANDROID_KEY_PASSWORD_FILE=/signing/key.pass)
+	run gradle --console=plain :app:assembleRelease
+	DOCKER_EXTRA=()
+	mkdir -p "$HERE/dist"
+	cp "$HERE/app/build/outputs/apk/release/app-release.apk" "$HERE/dist/zigmini.apk"
+	shasum -a 256 "$HERE/dist/zigmini.apk"
+	run /opt/android-sdk/build-tools/35.0.0/apksigner verify --print-certs /work/dist/zigmini.apk
 	;;
 test)
 	# 작업 목록은 .github/workflows/ci.yml의 android job과 같아야 합니다(버그 68, test/unit/android-ci-parity.test.ts).
@@ -241,7 +277,7 @@ install)
 		'
 	;;
 *)
-	echo "사용법: $0 [apk|test|test-live|screens|app-test|mutation|scan|install]" >&2
+	echo "사용법: $0 [apk|test|release|test-live|screens|app-test|mutation|scan|install]" >&2
 	exit 2
 	;;
 esac
