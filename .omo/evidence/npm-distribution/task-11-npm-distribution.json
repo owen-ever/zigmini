@@ -1,0 +1,340 @@
+{
+  "task": "plan Todo 11: zigmini doctor",
+  "isolation": {
+    "home": "/tmp/zigmini-qa-11-20261015052907 (real path /private/tmp/...; macOS resolves the /tmp symlink, so BUN_INSTALL must use the real path for the npm install-kind check)",
+    "bunInstall": "<home>-bun",
+    "launchdPrefix": "com.zigmini.qa-11",
+    "ports": "18220-18224",
+    "install": "bun pm pack + bun add -g <tarball> into the isolated BUN_INSTALL, then zigmini setup --non-interactive --accept-license --access lan --agent-dir <temp> with the consent word piped",
+    "note": "No secret values were printed; production labels, ports, home and Docker were not touched."
+  },
+  "scenarios": [
+    "[2026-10-15T05:31:49.605Z] SETUP (npm install kind, real /private/tmp path: macOS resolves /tmp symlink)\n$ printf '동의\\n' | zigmini setup --non-interactive --accept-license --access lan --agent-dir <home>-agent 2>&1 | tail -20; zigmini status\n8. 게이트웨이와 브리지는 이 macOS 사용자의 LaunchAgent로 실행되고, 오류로 끝나면 launchd가 다시 시작합니다.\n9. 등록한 폰 앱이 보낸 요청도 같은 full-access 권한으로 실행됩니다.\n10. 동의하지 않으면 zigmini는 아무것도 설치하지 않고, 게이트웨이와 브리지는 시작하지 않습니다.\n\n동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다: 권한 동의를 기록했습니다: <home>/consent.json\n홈 폴더: <home>\n엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다.\n에이전트 폴더: <home>-agent (전용)\n모델 계정에 로그인하세요: 터미널에서 `env OMO_CODING_AGENT_DIR=<home>-agent SENPI_CODING_AGENT_DIR=<home>-agent /opt/homebrew/Cellar/bun/1.4.2/bin/bun <home>/omo/current/node_modules/.bin/omo`를 실행한 뒤 `/login`을 입력합니다.\nNotion 일정: 꺼짐(토큰 없음)\n음성: 꺼짐 (웹·앱 설정에서 바꿉니다)\n외부 접속(--access lan): 이 버전의 setup은 아직 접속 주소를 설정하지 않습니다. 웹은 맥 안에서만 엽니다.\n등록됨: com.zigmini.qa-11.bridge (redacted/Library/LaunchAgents/com.zigmini.qa-11.bridge.plist)\n등록됨: com.zigmini.qa-11.gateway (redacted/Library/LaunchAgents/com.zigmini.qa-11.gateway.plist)\n게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18220/api/health\n준비됨: http://127.0.0.1:18220\n설치를 마쳤습니다.\n  웹: http://127.0.0.1:18220\n  상태 확인: zigmini status\n  멈추기: zigmini stop\n권한 동의: 동의함(안내문 버전 1, 2026-10-15T05:31:46.037Z)\ncom.zigmini.qa-11.gateway: 실행 중 (pid 42412)\ncom.zigmini.qa-11.bridge: 실행 중 (pid 42409)\nhealth: HTTP 200, omo=ready, voice=off\n(exit 0)\n",
+    "[2026-10-15T05:31:57.683Z] HAPPY: zigmini doctor --json on the isolated install\n$ zigmini doctor --json > <home>-happy.json; echo \"exit=$?\"; jq -c '{ok, statuses:(.items|map({(.id):.status})|add), consent, counts, omo}' <home>-happy.json; curl -s http://127.0.0.1:18220/api/doctor\nexit=0\n{\"ok\":true,\"statuses\":{\"launchd.gateway\":\"ok\",\"launchd.bridge\":\"ok\",\"bridge.port\":\"ok\",\"gateway.health\":\"ok\",\"gateway.omo\":\"ok\",\"voice.stt\":\"off\",\"voice.tts\":\"off\",\"gateway.counts\":\"info\",\"omo.version\":\"info\",\"omo.rpc\":\"info\",\"schema\":\"info\",\"disk\":\"ok\",\"consent\":\"ok\"},\"consent\":{\"state\":\"valid\",\"version\":1,\"noticeVersion\":1},\"counts\":{\"devices\":{\"approved\":0},\"conversations\":{\"turns\":0},\"providers\":0},\"omo\":{\"status\":\"ready\",\"pinned\":\"5.1.30-zgw\",\"global\":null,\"latest\":\"5.1.33\"}}\n{\"devices\":{\"approved\":0},\"conversations\":{\"turns\":0},\"providers\":0}\n(exit 0)\n",
+    "[2026-10-15T05:31:57.803Z] HAPPY text output\n$ zigmini doctor; echo \"exit=$?\"\nzigmini 상태\n  [정상] com.zigmini.qa-11.gateway  pid 42412\n  [정상] com.zigmini.qa-11.bridge  pid 42409\n  [정상] 브리지 포트  127.0.0.1:18222\n  [정상] 게이트웨이  HTTP 200\n  [정상] omo 연결\n  [꺼짐(설정)] STT\n  [꺼짐(설정)] TTS\n  [정보] 게이트웨이 통계  승인된 기기 0, 대화 턴 0, 제공자 0\n  [정보] omo 버전  고정 5.1.30-zgw, 전역 ?, npm 최신 5.1.33\n  [정보] omo RPC 호스트 데몬  없음\n  [정보] thread gateway 스키마  저장소 ?, 엔진 지원 7\n  [정상] 디스크 여유  81.2GB\n  [정상] 권한 동의  안내문 버전 1\n\n모두 정상입니다.\nexit=0\n(exit 0)\n",
+    "[2026-10-15T05:31:58.993Z] FAILURE: bridge booted out with launchctl bootout\n$ launchctl bootout gui/$(id -u)/com.zigmini.qa-11.bridge; sleep 1; zigmini doctor --json > <home>-fail.json; echo \"exit=$?\"; jq -c '{ok, bad:(.items|map(select(.status==\"bad\")|{id,detail}))}' <home>-fail.json\nexit=1\n{\"ok\":false,\"bad\":[{\"id\":\"launchd.bridge\",\"detail\":\"plist는 있으나 launchd에 올라 있지 않음\"},{\"id\":\"bridge.port\",\"detail\":\"127.0.0.1:18222 닫힘\"},{\"id\":\"gateway.omo\",\"detail\":\"omo=disconnected\"}]}\n(exit 0)\n",
+    "[2026-10-15T05:32:00.241Z] FIX: restore the bridge\n$ zigmini doctor --fix; echo \"exit=$?\"\n다시 띄움: com.zigmini.qa-11.bridge\nzigmini 상태\n  [정상] com.zigmini.qa-11.gateway  pid 42412\n  [정상] com.zigmini.qa-11.bridge  pid 42566\n  [정상] 브리지 포트  127.0.0.1:18222\n  [정상] 게이트웨이  HTTP 200\n  [정상] omo 연결\n  [꺼짐(설정)] STT\n  [꺼짐(설정)] TTS\n  [정보] 게이트웨이 통계  승인된 기기 0, 대화 턴 0, 제공자 0\n  [정보] omo 버전  고정 5.1.30-zgw, 전역 ?, npm 최신 5.1.33\n  [정보] omo RPC 호스트 데몬  없음\n  [정보] thread gateway 스키마  저장소 ?, 엔진 지원 7\n  [정상] 디스크 여유  81.2GB\n  [정상] 권한 동의  안내문 버전 1\n\n모두 정상입니다.\nexit=0\n(exit 0)\n",
+    "[2026-10-15T05:32:00.375Z] AFTER FIX\n$ zigmini doctor --json > <home>-fixed.json; echo \"exit=$?\"; jq -c '{ok, bad:(.items|map(select(.status==\"bad\")|.id))}' <home>-fixed.json; pgrep -fl 'omo-rpc|host-lifecycle' | head -3\nexit=0\n{\"ok\":true,\"bad\":[]}\n42567 /opt/homebrew/Cellar/bun/1.4.2/bin/bun <home>/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/cli.js --extension <home>/omo/5.1.30-zgw/node_modules/omo-ai/plugin --mode rpc --listen unix://<home>/run/omo-rpc.sock --session-dir <home>/sessions -e <home>-bun/install/global/node_modules/zigmini/host/omo-bridge/model-control.ts -e <home>-bun/install/global/node_modules/zigmini/host/omo-bridge/task-control.ts\n(exit 0)\n",
+    "[2026-10-15T05:32:09.726Z] ADVERSARIAL malformed input\n$ zigmini doctor --bogus; echo \"exit=$?\"\nexit=2\n잘못된 인자: --bogus\n사용법: zigmini doctor [--json] [--fix]\n(exit 0)\n",
+    "[2026-10-15T05:32:10.009Z] ADVERSARIAL stale state: consent for an older notice version\n$ cp <home>/consent.json <home>/consent.json.bak; jq '.noticeVersion=0' <home>/consent.json.bak > <home>/consent.json; zigmini doctor --json | jq -c '{ok, consent, bad:(.items|map(select(.status==\"bad\")|{id,detail}))}'; echo \"exit=${PIPESTATUS[0]}\"; zigmini doctor --fix; echo \"fix-exit=$?\"; mv <home>/consent.json.bak <home>/consent.json; zigmini doctor >/dev/null; echo \"restored-exit=$?\"\n{\"ok\":false,\"consent\":{\"state\":\"stale\",\"version\":0,\"noticeVersion\":1},\"bad\":[{\"id\":\"consent\",\"detail\":\"만료(동의한 버전 0, 지금 1). `zigmini consent`를 실행하세요\"}]}\nexit=1\nfix-exit=3\nrestored-exit=0\n권한 동의가 없습니다(안내문 버전 1). 맥 터미널에서 `zigmini consent`를 실행하세요\n(exit 0)\n",
+    "[2026-10-15T05:32:10.390Z] AFTER ADVERSARIAL\n$ zigmini doctor --json | jq -c '{ok}'\n{\"ok\":true}\n(exit 0)\n",
+    "[2026-10-15T05:32:28.382Z] ADVERSARIAL hung command: gateway process stopped with SIGSTOP (doctor must not hang, --fix kickstart -k replaces it)\n$ pidof() { launchctl print gui/$(id -u)/$1 | grep -E '^[[:space:]]+pid = ' | sed 's/.*= //'; }; GW=$(pidof com.zigmini.qa-11.gateway); echo \"gateway pid $GW\"; kill -STOP $GW; start=$(date +%s); zigmini doctor --json | jq -c '{ok, bad:(.items|map(select(.status==\"bad\")|.id))}'; echo \"doctor seconds=$(( $(date +%s)-start )) exit=${PIPESTATUS[0]}\"; zigmini doctor --fix | tail -3; echo \"fix-exit=${PIPESTATUS[0]}\"; NEW=$(pidof com.zigmini.qa-11.gateway); echo \"new gateway pid $NEW (changed: $([ \"$NEW\" != \"$GW\" ] && echo yes || echo no))\"; kill -0 $GW 2>&1 | head -1\ngateway pid 42412\n{\"ok\":false,\"bad\":[\"gateway.health\",\"gateway.omo\"]}\ndoctor seconds=4 exit=1\n  [정상] 권한 동의  안내문 버전 1\n\n모두 정상입니다.\nfix-exit=0\nnew gateway pid 42935 (changed: yes)\nbash: line 0: kill: (42412) - No such process\n(exit 0)\n"
+  ],
+  "reports": {
+    "happy": {
+      "ok": true,
+      "items": [
+        {
+          "id": "launchd.gateway",
+          "label": "com.zigmini.qa-11.gateway",
+          "status": "ok",
+          "detail": "pid 42412"
+        },
+        {
+          "id": "launchd.bridge",
+          "label": "com.zigmini.qa-11.bridge",
+          "status": "ok",
+          "detail": "pid 42409"
+        },
+        {
+          "id": "bridge.port",
+          "label": "브리지 포트",
+          "status": "ok",
+          "detail": "127.0.0.1:18222"
+        },
+        {
+          "id": "gateway.health",
+          "label": "게이트웨이",
+          "status": "ok",
+          "detail": "HTTP 200"
+        },
+        {
+          "id": "gateway.omo",
+          "label": "omo 연결",
+          "status": "ok",
+          "detail": ""
+        },
+        {
+          "id": "voice.stt",
+          "label": "STT",
+          "status": "off",
+          "detail": ""
+        },
+        {
+          "id": "voice.tts",
+          "label": "TTS",
+          "status": "off",
+          "detail": ""
+        },
+        {
+          "id": "gateway.counts",
+          "label": "게이트웨이 통계",
+          "status": "info",
+          "detail": "승인된 기기 0, 대화 턴 0, 제공자 0"
+        },
+        {
+          "id": "omo.version",
+          "label": "omo 버전",
+          "status": "info",
+          "detail": "고정 5.1.30-zgw, 전역 ?, npm 최신 5.1.33"
+        },
+        {
+          "id": "omo.rpc",
+          "label": "omo RPC 호스트 데몬",
+          "status": "info",
+          "detail": "없음"
+        },
+        {
+          "id": "schema",
+          "label": "thread gateway 스키마",
+          "status": "info",
+          "detail": "저장소 ?, 엔진 지원 7"
+        },
+        {
+          "id": "disk",
+          "label": "디스크 여유",
+          "status": "ok",
+          "detail": "81.2GB"
+        },
+        {
+          "id": "consent",
+          "label": "권한 동의",
+          "status": "ok",
+          "detail": "안내문 버전 1"
+        }
+      ],
+      "consent": {
+        "state": "valid",
+        "version": 1,
+        "noticeVersion": 1
+      },
+      "omo": {
+        "status": "ready",
+        "pinned": "5.1.30-zgw",
+        "global": null,
+        "latest": "5.1.33"
+      },
+      "counts": {
+        "devices": {
+          "approved": 0
+        },
+        "conversations": {
+          "turns": 0
+        },
+        "providers": 0
+      },
+      "rpcDaemons": [],
+      "gcCandidates": null
+    },
+    "failureBridgeBootedOut": {
+      "ok": false,
+      "items": [
+        {
+          "id": "launchd.gateway",
+          "label": "com.zigmini.qa-11.gateway",
+          "status": "ok",
+          "detail": "pid 42412"
+        },
+        {
+          "id": "launchd.bridge",
+          "label": "com.zigmini.qa-11.bridge",
+          "status": "bad",
+          "detail": "plist는 있으나 launchd에 올라 있지 않음"
+        },
+        {
+          "id": "bridge.port",
+          "label": "브리지 포트",
+          "status": "bad",
+          "detail": "127.0.0.1:18222 닫힘"
+        },
+        {
+          "id": "gateway.health",
+          "label": "게이트웨이",
+          "status": "ok",
+          "detail": "HTTP 200"
+        },
+        {
+          "id": "gateway.omo",
+          "label": "omo 연결",
+          "status": "bad",
+          "detail": "omo=disconnected"
+        },
+        {
+          "id": "voice.stt",
+          "label": "STT",
+          "status": "off",
+          "detail": ""
+        },
+        {
+          "id": "voice.tts",
+          "label": "TTS",
+          "status": "off",
+          "detail": ""
+        },
+        {
+          "id": "gateway.counts",
+          "label": "게이트웨이 통계",
+          "status": "info",
+          "detail": "승인된 기기 0, 대화 턴 0, 제공자 0"
+        },
+        {
+          "id": "omo.version",
+          "label": "omo 버전",
+          "status": "info",
+          "detail": "고정 5.1.30-zgw, 전역 ?, npm 최신 5.1.33"
+        },
+        {
+          "id": "omo.rpc",
+          "label": "omo RPC 호스트 데몬",
+          "status": "info",
+          "detail": "없음"
+        },
+        {
+          "id": "schema",
+          "label": "thread gateway 스키마",
+          "status": "info",
+          "detail": "저장소 ?, 엔진 지원 7"
+        },
+        {
+          "id": "disk",
+          "label": "디스크 여유",
+          "status": "ok",
+          "detail": "81.2GB"
+        },
+        {
+          "id": "consent",
+          "label": "권한 동의",
+          "status": "ok",
+          "detail": "안내문 버전 1"
+        }
+      ],
+      "consent": {
+        "state": "valid",
+        "version": 1,
+        "noticeVersion": 1
+      },
+      "omo": {
+        "status": "disconnected",
+        "pinned": "5.1.30-zgw",
+        "global": null,
+        "latest": "5.1.33"
+      },
+      "counts": {
+        "devices": {
+          "approved": 0
+        },
+        "conversations": {
+          "turns": 0
+        },
+        "providers": 0
+      },
+      "rpcDaemons": [],
+      "gcCandidates": null
+    },
+    "afterFix": {
+      "ok": true,
+      "items": [
+        {
+          "id": "launchd.gateway",
+          "label": "com.zigmini.qa-11.gateway",
+          "status": "ok",
+          "detail": "pid 42412"
+        },
+        {
+          "id": "launchd.bridge",
+          "label": "com.zigmini.qa-11.bridge",
+          "status": "ok",
+          "detail": "pid 42566"
+        },
+        {
+          "id": "bridge.port",
+          "label": "브리지 포트",
+          "status": "ok",
+          "detail": "127.0.0.1:18222"
+        },
+        {
+          "id": "gateway.health",
+          "label": "게이트웨이",
+          "status": "ok",
+          "detail": "HTTP 200"
+        },
+        {
+          "id": "gateway.omo",
+          "label": "omo 연결",
+          "status": "ok",
+          "detail": ""
+        },
+        {
+          "id": "voice.stt",
+          "label": "STT",
+          "status": "off",
+          "detail": ""
+        },
+        {
+          "id": "voice.tts",
+          "label": "TTS",
+          "status": "off",
+          "detail": ""
+        },
+        {
+          "id": "gateway.counts",
+          "label": "게이트웨이 통계",
+          "status": "info",
+          "detail": "승인된 기기 0, 대화 턴 0, 제공자 0"
+        },
+        {
+          "id": "omo.version",
+          "label": "omo 버전",
+          "status": "info",
+          "detail": "고정 5.1.30-zgw, 전역 ?, npm 최신 5.1.33"
+        },
+        {
+          "id": "omo.rpc",
+          "label": "omo RPC 호스트 데몬",
+          "status": "info",
+          "detail": "없음"
+        },
+        {
+          "id": "schema",
+          "label": "thread gateway 스키마",
+          "status": "info",
+          "detail": "저장소 ?, 엔진 지원 7"
+        },
+        {
+          "id": "disk",
+          "label": "디스크 여유",
+          "status": "ok",
+          "detail": "81.2GB"
+        },
+        {
+          "id": "consent",
+          "label": "권한 동의",
+          "status": "ok",
+          "detail": "안내문 버전 1"
+        }
+      ],
+      "consent": {
+        "state": "valid",
+        "version": 1,
+        "noticeVersion": 1
+      },
+      "omo": {
+        "status": "ready",
+        "pinned": "5.1.30-zgw",
+        "global": null,
+        "latest": "5.1.33"
+      },
+      "counts": {
+        "devices": {
+          "approved": 0
+        },
+        "conversations": {
+          "turns": 0
+        },
+        "providers": 0
+      },
+      "rpcDaemons": [],
+      "gcCandidates": null
+    }
+  }
+}
