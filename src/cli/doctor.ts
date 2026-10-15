@@ -4,6 +4,7 @@ import { relative, resolve, sep } from "node:path";
 import { consentState, loadNotice, readConsent } from "../consent/consent.ts";
 import { OMO_REGISTRY_URL, engine } from "../engine/index.ts";
 import { bunInstallDir, checkSchema, globalEngineVersion, globalEngineWarning, readStoreSchema, SCHEMA_TOO_NEW, type SchemaCheck } from "../engine/schema-guard.ts";
+import { GC_PATH } from "../gc.ts";
 import { agentDir } from "../model-accounts.ts";
 import { type InstallKind } from "../runtime/install-kind.ts";
 import { agentLabel, agentState, bootstrap, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, waitReady } from "./launchd.ts";
@@ -37,7 +38,7 @@ export interface DoctorDeps extends LaunchdDeps {
 	readonly schema: () => SchemaCheck;
 	readonly diskFree: (path: string) => number | null;
 	readonly consent: () => ConsentView;
-	readonly gcCandidates?: () => number | null;
+	readonly gcCandidates?: () => number | null | Promise<number | null>;
 }
 
 export interface DoctorReport {
@@ -116,7 +117,7 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 	items.push({ id: "disk", label: "디스크 여유", status: free === null ? "warn" : free < MIN_FREE_BYTES ? "warn" : "ok",
 		detail: free === null ? "확인 실패" : `${(free / 1024 ** 3).toFixed(1)}GB` });
 
-	const gc = deps.gcCandidates === undefined ? null : deps.gcCandidates();
+	const gc = deps.gcCandidates === undefined ? null : await deps.gcCandidates();
 	if (gc !== null) items.push({ id: "gc", label: "정리 후보", status: "info", detail: `${gc}개` });
 
 	const consent = deps.consent();
@@ -212,6 +213,10 @@ export function parseCounts(body: unknown): DoctorCounts | null {
 	return approved === null || turns === null || providerCount === null ? null : { devices: { approved }, conversations: { turns }, providers: providerCount };
 }
 
+export function gcTotal(body: unknown): number | null {
+	return typeof body === "object" && body !== null ? count((body as { total?: unknown }).total) : null;
+}
+
 export function engineFolder(omoRoot: string, target: string): string | null {
 	const version = relative(omoRoot, resolve(omoRoot, target));
 	return version === "" || version.startsWith("..") || version.includes(sep) ? null : version;
@@ -231,6 +236,13 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 		doctorApi: async (url) => {
 			try {
 				return parseCounts(await (await fetch(url, { signal: AbortSignal.timeout(3000) })).json());
+			} catch {
+				return null;
+			}
+		},
+		gcCandidates: async () => {
+			try {
+				return gcTotal(await (await fetch(`http://127.0.0.1:${ctx.paths.ports.web}${GC_PATH}`, { signal: AbortSignal.timeout(30_000) })).json());
 			} catch {
 				return null;
 			}
