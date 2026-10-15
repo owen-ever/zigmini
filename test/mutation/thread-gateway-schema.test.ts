@@ -11,8 +11,6 @@ import { GUARDS, MUTATION_REGIONS, ROOT, SCRIPT_FILE, type Schema } from "../uni
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
-	[`${SCRIPT_FILE}#relational-flip#0#for (let i = start + 1; i < text.length; i++) {`]:
-		"i === text.length reads undefined, which is neither a backslash nor the quote, so the loop ends and the same error is thrown",
 	[`${SCRIPT_FILE}#boolean-flip#1#rmSync(dir, { recursive: true, force: true });`]:
 		"dir was just created by mkdtempSync and nothing else removes it, so force never changes the result",
 };

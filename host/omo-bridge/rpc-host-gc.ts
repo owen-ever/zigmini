@@ -17,6 +17,7 @@
 import { readlinkSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { runtimePaths } from "../../src/runtime/paths.ts";
+import { daemonPattern } from "../../src/engine/index.ts";
 
 export type Role = "host" | "child";
 export interface Proc { readonly pid: number; readonly ppid: number; readonly rssKb: number; readonly etime: string; readonly command: string }
@@ -39,12 +40,8 @@ export function parsePs(text: string): Proc[] {
 	return procs;
 }
 
-function escapeRegExp(text: string): string {
-	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 export function daemonOf(proc: Proc, omoRoot: string): Daemon | null {
-	const pattern = new RegExp(`(?:^|\\s)${escapeRegExp(omoRoot)}/([^/\\s]+)/node_modules/@code-yeongyu/senpi/dist/(\\S+)(?=\\s|$)`);
+	const pattern = daemonPattern(omoRoot);
 	const match = pattern.exec(proc.command);
 	if (match === null) return null;
 	const version = match[1]!;

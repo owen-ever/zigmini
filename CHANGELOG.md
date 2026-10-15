@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 내부 구조: OMO 실행·환경·지원 스키마·버전 정보를 Docker에 포함되는 `src/engine/` 어댑터로 모았습니다(Todo 7). checkout 실행 인자와 환경 및 `ZGW_OMO_BIN` 우선순위는 유지하며, npm 설치는 Node 대신 Bun으로 엔진을 실행합니다.
 - 호스트: 무거운 명령 슬롯의 검증 수정입니다(Todo 1). 슬롯 폴더를 `src/runtime/paths.ts`의 실행 홈 아래 `heavy-slots`로 정해 `check-omo`와 `android/build.sh`가 같은 환경에서 같은 폴더를 씁니다(환경 변수가 없으면 `~/.zigmini/heavy-slots`, 이 맥 운영 스크립트처럼 `ZGW_HOME`을 주면 그 아래). `check-omo`도 `ZGW_HEAVY_SLOT` 표시를 따라 `bun run heavy omo-check -- ./check-omo.sh`가 더 이상 자기 슬롯을 기다리며 멈추지 않습니다. 등동 변이로 잘못 제외한 변이 2개를 감시 테스트로 잡습니다. 운영 게이트웨이와 CI 동작은 바뀌지 않습니다.
 - 호스트: 무거운 명령의 실행 슬롯 `host/heavy-slot.ts`를 추가했습니다(개선 40, npm 배포 계획 Todo 1). `bun run heavy <android|test|mutation|omo-check> -- <명령>`은 종류별 상한(android 1, test 2, mutation 1, omo-check 1)과 전체 상한 2 안에서만 명령을 시작하고, 기다리는 동안 10초마다 "슬롯 대기"를 출력하며, 죽은 PID의 슬롯은 신호 없이 회수합니다. `./android/build.sh`(apk, test, release, mutation, app-test, test-live)와 `./check-omo.sh`의 테스트 실행이 스스로 슬롯을 얻습니다(슬롯 폴더 `$ZGW_HOME/heavy-slots`). `ZGW_HEAVY_SLOTS=off` 또는 `CI=true`이면 슬롯 없이 실행하므로 CI 동작과 `test:all`은 그대로입니다. 게이트웨이 컨테이너와 브리지 동작은 바뀌지 않습니다.
 - 패키지: 패키지 파일 목록 검사(`scripts/package-shape.ts`)가 `secrets` 폴더를 최상위뿐 아니라 어느 깊이에 있어도(`host/secrets/x`, `a/secrets`) 금지 경로로 보고 실패합니다. `*.sqlite`도 어느 깊이에서나 금지합니다. 검사를 더 엄격하게 할 뿐 운영 동작이나 호환성에는 영향이 없습니다.
