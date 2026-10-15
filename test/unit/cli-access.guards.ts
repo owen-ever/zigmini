@@ -15,6 +15,7 @@ import { BASE, QR_TEXT, treeHashes, withSandbox } from "./cli-setup.guards.ts";
 
 export interface Modules { readonly access: typeof AccessModule; readonly setup: typeof SetupModule }
 
+export const WEB_PORT = 18540;
 export const APP_PORT = 18541;
 export const TS_RUNNING = JSON.stringify({ BackendState: "Running", Self: { DNSName: "mac.tail1234.ts.net.", TailscaleIPs: ["100.101.102.103", "fd7a:115c::1"] } });
 
@@ -53,7 +54,7 @@ type ApiDeps = AccessModule.AccessApiDeps;
 function apiDeps(home: string, over: Partial<ApiDeps> = {}): ApiDeps & { pings: string[] } {
 	const pings: string[] = [];
 	return {
-		home, appPort: APP_PORT, network: HOME_LAN, tailscale: () => ({ code: 0, stdout: TS_RUNNING }),
+		home, webPort: WEB_PORT, appPort: APP_PORT, network: HOME_LAN, tailscale: () => ({ code: 0, stdout: TS_RUNNING }),
 		ping: async (url) => {
 			pings.push(url);
 			return { ok: true };
@@ -63,8 +64,8 @@ function apiDeps(home: string, over: Partial<ApiDeps> = {}): ApiDeps & { pings: 
 	};
 }
 
-async function call(access: Modules["access"], deps: ApiDeps, method: string, body?: unknown): Promise<{ status: number; json: Record<string, unknown> }> {
-	const init: RequestInit = { method };
+async function call(access: Modules["access"], deps: ApiDeps, method: string, body?: unknown, headers: Record<string, string> = {}): Promise<{ status: number; json: Record<string, unknown> }> {
+	const init: RequestInit = { method, headers };
 	if (body !== undefined) init.body = typeof body === "string" ? body : JSON.stringify(body);
 	const response = await access.handleAccessApi(new Request("http://127.0.0.1:18540/api/access", init), deps);
 	return { status: response.status, json: await response.json() as Record<string, unknown> };
@@ -208,6 +209,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		writeFileSync(file, "{");
 		deepStrictEqual((await call(access, apiDeps(home), "GET")).json, { access: null, invalid: true, appPort: APP_PORT });
 	}) },
+	{ name: "a change request from another origin is refused with 403 and writes nothing; own origin and no origin pass", run: async ({ access }) => withHome(async (home) => {
+		const file = join(home, "access.json");
+		const own = [`http://127.0.0.1:${WEB_PORT}`, `http://localhost:${WEB_PORT}`];
+		const foreign: Record<string, string>[] = [{ origin: "https://evil.example" }, { origin: "null" }, { origin: `http://127.0.0.1:${APP_PORT}` }, { origin: `https://127.0.0.1:${WEB_PORT}` },
+			{ origin: "http://192.168.0.5:18540" }, { referer: "https://evil.example/page" }, { origin: "https://evil.example", referer: `${own[0]}/` }];
+		for (const headers of foreign) {
+			const refused = await call(access, apiDeps(home), "POST", { choice: "lan" }, headers);
+			deepStrictEqual([refused.status, refused.json.error], [403, "forbidden_origin"], JSON.stringify(headers));
+			strictEqual(existsSync(file), false, JSON.stringify(headers));
+		}
+		const allowed: Record<string, string>[] = [{ origin: own[0]! }, { origin: own[1]! }, { referer: `${own[0]}/settings` }, {}];
+		for (const headers of allowed) {
+			const passed = await call(access, apiDeps(home), "POST", { choice: "lan" }, headers);
+			strictEqual(passed.status, 200, JSON.stringify(headers));
+			rmSync(file);
+		}
+		strictEqual((await call(access, apiDeps(home), "GET", undefined, { origin: "https://evil.example" })).status, 200);
+		strictEqual(access.foreignOrigin(new Headers(), WEB_PORT), false);
+		strictEqual(access.foreignOrigin(new Headers({ origin: "not a url" }), WEB_PORT), true);
+		strictEqual(access.foreignOrigin(new Headers({ origin: "http://localhost:8700" }), 8700), false);
+		strictEqual(access.foreignOrigin(new Headers({ origin: "http://localhost:8700" }), 8701), true);
+	}) },
 	{ name: "setup --access writes access.json and the app port environment; an unresolved choice stops before config.env and start", run: async ({ setup }) => {
 		await withSandbox({ tailscale: { code: 0, stdout: TS_RUNNING } }, async (box) => {
 			strictEqual(await setup.runSetup({ ...BASE, access: "tailscale" }, box.deps), 0);
@@ -331,6 +354,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/access.ts", anchor: "export async function pingAccess(" },
 	{ file: "src/cli/access.ts", anchor: "export async function accessItem(" },
 	{ file: "src/cli/access.ts", anchor: "export async function handleAccessApi(" },
+	{ file: "src/cli/access.ts", anchor: "export function foreignOrigin(" },
 	{ file: "src/cli/setup.ts", anchor: "async function accessStep(" },
 	{ file: "src/cli/setup.ts", anchor: "async function domainCheckStep(" },
 	{ file: "src/cli/setup.ts", anchor: "if (typeof options.domain === \"string\") {", lines: 4 },
