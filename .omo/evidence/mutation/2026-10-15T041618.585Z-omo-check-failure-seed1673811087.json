@@ -1,0 +1,20 @@
+{
+  "target": "bug 58 check failure context (host/omo-check/failure-context.ts)",
+  "seed": 1673811087,
+  "count": 1,
+  "candidates": 15,
+  "excluded": {},
+  "ms": 12,
+  "results": [
+    {
+      "id": "host/omo-check/failure-context.ts#number-shift#1#command: redact(m[5] as string).slice(0, COMMAND_MAX_CHARS),",
+      "file": "host/omo-check/failure-context.ts",
+      "line": 54,
+      "operator": "number-shift",
+      "before": "\t\t\tcommand: redact(m[5] as string).slice(0, COMMAND_MAX_CHARS),",
+      "after": "\t\t\tcommand: redact(m[5] as string).slice(1, COMMAND_MAX_CHARS),",
+      "killedBy": "keeps-only-bun-and-omo-processes-largest-memory-first: Expected values to be strictly deep-equal:"
+    }
+  ],
+  "survivors": []
+}
