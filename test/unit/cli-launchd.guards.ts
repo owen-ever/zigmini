@@ -1,0 +1,496 @@
+import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
+import type * as LaunchdModule from "../../src/cli/launchd.ts";
+import type * as MainModule from "../../src/cli/main.ts";
+import { type Env, runtimePaths } from "../../src/runtime/paths.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+// Mutation guard tests for plan Todo 9 (src/cli/launchd.ts, the command dispatch in src/cli/main.ts). They take the
+// modules as parameters so the mutation run can execute them against a mutated copy of src/. node:assert keeps a killed
+// mutant from failing the test. launchctl, the plist files, the health URL and the clock are an in-memory fake.
+
+export interface Modules { readonly launchd: typeof LaunchdModule; readonly main: typeof MainModule }
+type Ctx = LaunchdModule.LaunchdContext;
+type Health = LaunchdModule.HealthSummary;
+
+export const PKG = "/b/install/global/node_modules/zigmini";
+export const QA_ENV: Env = {
+	HOME: "/u", ZIGMINI_HOME: "/z", ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-9",
+	ZGW_PORT: "18180", ZGW_OMO_PORT: "18182", ZGW_STT_PORT: "18183", ZGW_TTS_PORT: "18184",
+};
+export const LAUNCH_AGENTS = "/u/Library/LaunchAgents";
+export const GATEWAY_PLIST = `${LAUNCH_AGENTS}/com.zigmini.qa-9.gateway.plist`;
+export const BRIDGE_PLIST = `${LAUNCH_AGENTS}/com.zigmini.qa-9.bridge.plist`;
+export const READY: Health = { status: 200, omo: "ready", voice: "off" };
+
+export function context(env: Env = QA_ENV, packageRoot = PKG): Ctx {
+	return { packageRoot, bunPath: "/b/bin/bun", paths: runtimePaths(env, () => false), env, userHome: "/u", uid: 501 };
+}
+
+/** The plist install.sh writes today (the old launch method): bash running the checkout's start.sh. */
+export function legacyPlist(root: string, label = "com.zigmini.qa-9.gateway"): string {
+	return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>${label}</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/bash</string>
+		<string>${root}/start.sh</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+</dict>
+</plist>
+`;
+}
+
+function unescape(text: string): string {
+	return text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&apos;", "'").replaceAll("&amp;", "&");
+}
+
+export interface FakeOptions {
+	readonly files?: Record<string, string>;
+	readonly loaded?: Record<string, number | null>;
+	readonly health?: (call: number, now: number) => Health | null;
+	readonly bootstrapFailures?: number;
+	readonly stubbornPids?: boolean;
+}
+
+export function fakeSystem(options: FakeOptions = {}) {
+	const files = new Map(Object.entries(options.files ?? {}));
+	const loaded = new Map(Object.entries(options.loaded ?? {}));
+	const alive = new Set<number>([...loaded.values()].filter((pid): pid is number => pid !== null));
+	const calls: string[] = [];
+	const writes: string[] = [];
+	const removed: string[] = [];
+	const sleeps: number[] = [];
+	let healthCalls = 0;
+	let nextPid = 1000;
+	let failures = options.bootstrapFailures ?? 0;
+	let now = 0;
+	let stdout = "";
+	let stderr = "";
+	const labelOf = (target: string) => target.split("/").pop()!;
+	const spawn = (label: string) => {
+		const pid = nextPid++;
+		loaded.set(label, pid);
+		alive.add(pid);
+	};
+	const deps: LaunchdModule.LaunchdDeps = {
+		launchctl: (args) => {
+			calls.push(args.join(" "));
+			const label = labelOf(args[args.length - 1]!);
+			if (args[0] === "print") {
+				if (!loaded.has(label)) return { code: 113, stdout: "", stderr: "Could not find service" };
+				const pid = loaded.get(label);
+				return { code: 0, stdout: pid === null
+					? `gui/501/${label} = {\n\tstate = not running\n\tlast exit code = 78: EX_CONFIG\n}\n`
+					: `gui/501/${label} = {\n\tstate = running\n\tpid = ${pid}\n\tlast exit code = 0\n}\n`, stderr: "" };
+			}
+			if (args[0] === "bootstrap") {
+				if (failures > 0) {
+					failures--;
+					return { code: 5, stdout: "", stderr: "Bootstrap failed: 5: Input/output error" };
+				}
+				if (!files.has(args[2]!)) return { code: 5, stdout: "", stderr: "no plist" };
+				spawn(label.replace(/\.plist$/, ""));
+				return { code: 0, stdout: "", stderr: "" };
+			}
+			if (args[0] === "bootout") {
+				if (!loaded.has(label)) return { code: 3, stdout: "", stderr: "No such process" };
+				const pid = loaded.get(label);
+				loaded.delete(label);
+				if (pid != null && !options.stubbornPids) alive.delete(pid);
+				return { code: 0, stdout: "", stderr: "" };
+			}
+			if (args[0] === "kickstart") {
+				if (!loaded.has(label)) return { code: 113, stdout: "", stderr: "Could not find service" };
+				const pid = loaded.get(label);
+				if (args.includes("-k") || pid === null) {
+					if (pid != null) alive.delete(pid);
+					spawn(label);
+				}
+				return { code: 0, stdout: "", stderr: "" };
+			}
+			return { code: 64, stdout: "", stderr: "unknown subcommand" };
+		},
+		readAgent: (path) => {
+			const text = files.get(path);
+			if (text === undefined) return { kind: "missing" };
+			const array = /<key>ProgramArguments<\/key>\s*<array>([\s\S]*?)<\/array>/.exec(text);
+			if (!array) return { kind: "present", args: null };
+			return { kind: "present", args: [...array[1]!.matchAll(/<string>(.*?)<\/string>/g)].map((match) => unescape(match[1]!)) };
+		},
+		readText: (path) => files.get(path) ?? null,
+		writeText: (path, text) => { writes.push(path); files.set(path, text); },
+		remove: (path) => { removed.push(path); files.delete(path); },
+		mkdir: () => {},
+		health: async () => (options.health ?? (() => READY))(healthCalls++, now),
+		alive: (pid) => alive.has(pid),
+		children: () => [],
+		sleep: async (ms) => {
+			if (sleeps.length >= 10_000) throw new Error("fake_clock_runaway: a wait loop never ended");
+			sleeps.push(ms);
+			now += ms;
+		},
+		now: () => now,
+		out: (text) => { stdout += text; },
+		err: (text) => { stderr += text; },
+	};
+	return {
+		deps, files, loaded, alive, calls, writes, removed, sleeps,
+		get healthCalls() { return healthCalls; },
+		get now() { return now; },
+		get stdout() { return stdout; },
+		get stderr() { return stderr; },
+	};
+}
+
+export const EXPECTED_GATEWAY_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.zigmini.qa-9.gateway</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/b/bin/bun</string>
+		<string>${PKG}/src/main.ts</string>
+	</array>
+	<key>WorkingDirectory</key>
+	<string>/z</string>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>BUN_INSTALL</key>
+		<string>/b</string>
+		<key>PATH</key>
+		<string>/b/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+		<key>ZGW_OMO_PORT</key>
+		<string>18182</string>
+		<key>ZGW_PORT</key>
+		<string>18180</string>
+		<key>ZGW_STT_PORT</key>
+		<string>18183</string>
+		<key>ZGW_TTS_PORT</key>
+		<string>18184</string>
+		<key>ZIGMINI_HOME</key>
+		<string>/z</string>
+		<key>ZIGMINI_LAUNCHD_PREFIX</key>
+		<string>com.zigmini.qa-9</string>
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>StandardOutPath</key>
+	<string>/z/logs/gateway.log</string>
+	<key>StandardErrorPath</key>
+	<string>/z/logs/gateway.log</string>
+</dict>
+</plist>
+`;
+
+const UNINSTALL_PATHS = ["gateway", "bridge", "updater", "stt", "tts"].map((name) => `${LAUNCH_AGENTS}/com.zigmini.qa-9.${name}.plist`);
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "the-gateway-plist-is-exactly-the-keepalive-agent-of-this-package", run: ({ launchd }) => {
+		strictEqual(launchd.plistXml(launchd.agentSpec(context(), "gateway", {})), EXPECTED_GATEWAY_PLIST);
+		const bridge = launchd.agentSpec(context(), "bridge", {});
+		deepStrictEqual([bridge.label, bridge.args, bridge.log], ["com.zigmini.qa-9.bridge", ["/b/bin/bun", `${PKG}/host/omo-bridge/bridge.ts`], "/z/logs/bridge.log"]);
+		strictEqual(launchd.agentSpec(context({ HOME: "/u", ZIGMINI_HOME: "/z" }), "gateway", {}).label, "com.zigmini.gateway");
+	} },
+	{ name: "config-env-merges-over-the-defaults-and-its-path-replaces-the-default-path", run: ({ launchd }) => {
+		const config = launchd.parseConfigEnv("# comment\n\nZGW_OMO_PERMISSION_PRESET=full-access\n  PATH=/opt/bin:/usr/bin  \nA=x=y\nB=\n");
+		deepStrictEqual(config, { ZGW_OMO_PERMISSION_PRESET: "full-access", PATH: "/opt/bin:/usr/bin", A: "x=y", B: "" });
+		const env = launchd.serviceEnvironment(context(), config);
+		deepStrictEqual([env.PATH, env.ZGW_OMO_PERMISSION_PRESET, env.ZIGMINI_HOME, env.ZGW_LAN_PORT], ["/opt/bin:/usr/bin", "full-access", "/z", undefined]);
+		strictEqual(launchd.serviceEnvironment(context({ ...QA_ENV, ZGW_LAN_PORT: "18181" }), {}).ZGW_LAN_PORT, "18181");
+		const xml = launchd.plistXml({ label: "l", args: ["a&b<c>\"d'"], workingDirectory: "/w", env: {}, log: "/l" });
+		ok(xml.includes("<string>a&amp;b&lt;c&gt;&quot;d&apos;</string>"), "values are XML-escaped");
+	} },
+	{ name: "a-malformed-config-env-line-is-reported-by-number-without-its-value", run: ({ launchd }) => {
+		throws(() => launchd.parseConfigEnv("OK=1\nsecret-value-without-key\n"), (error: Error) => error instanceof launchd.ConfigEnvError && error.message.includes("2번째 줄") && !error.message.includes("secret"));
+		throws(() => launchd.parseConfigEnv("=value"), launchd.ConfigEnvError);
+		throws(() => launchd.parseConfigEnv("1A=value"), launchd.ConfigEnvError);
+		deepStrictEqual(launchd.parseConfigEnv("A=1"), { A: "1" });
+	} },
+	{ name: "bun-install-root-comes-from-the-global-package-path-then-bun-install-then-the-binary", run: ({ launchd }) => {
+		strictEqual(launchd.bunInstallRoot("/b/install/global/node_modules/zigmini", "/x/bin/bun", { BUN_INSTALL: "/other" }), "/b");
+		strictEqual(launchd.bunInstallRoot("/repo", "/x/bin/bun", { BUN_INSTALL: "/other" }), "/other");
+		strictEqual(launchd.bunInstallRoot("/repo", "/x/bin/bun", {}), "/x");
+	} },
+	{ name: "ports-must-be-whole-numbers-from-1-to-65535", run: ({ launchd }) => {
+		const bad = (env: Env) => launchd.badPort(runtimePaths({ HOME: "/u", ...env }, () => false));
+		strictEqual(bad({}), null);
+		strictEqual(bad({ ZGW_PORT: "1", ZGW_TTS_PORT: "65535" }), null);
+		strictEqual(bad({ ZGW_PORT: "0" }), "ZGW_PORT");
+		strictEqual(bad({ ZGW_TTS_PORT: "65536" }), "ZGW_TTS_PORT");
+		strictEqual(bad({ ZGW_OMO_PORT: "abc" }), "ZGW_OMO_PORT");
+		strictEqual(bad({ ZGW_STT_PORT: "1.5" }), "ZGW_STT_PORT");
+		strictEqual(bad({ ZGW_LAN_PORT: "-1" }), "ZGW_LAN_PORT");
+	} },
+	{ name: "protected-folders-and-only-they-are-refused", run: async ({ launchd }) => {
+		strictEqual(launchd.protectedFolder("/u/Documents", "/u"), "/u/Documents");
+		strictEqual(launchd.protectedFolder("/u/Desktop/zigmini", "/u"), "/u/Desktop");
+		strictEqual(launchd.protectedFolder("/u/Downloads/a/b", "/u"), "/u/Downloads");
+		strictEqual(launchd.protectedFolder("/u/Documents2/zigmini", "/u"), null);
+		strictEqual(launchd.protectedFolder("/u/Developer/zigmini", "/u"), null);
+		const fake = fakeSystem();
+		strictEqual(await launchd.startCommand(fake.deps, context(QA_ENV, "/u/Downloads/zigmini")), 1);
+		deepStrictEqual([fake.calls, fake.writes], [[], []]);
+		ok(fake.stderr.includes("/u/Downloads"));
+	} },
+	{ name: "an-old-format-or-unreadable-plist-is-refused-and-left-untouched", run: async ({ launchd }) => {
+		const ctx = context(QA_ENV, "/repo");
+		for (const text of [legacyPlist("/repo"), "not a plist"]) {
+			const fake = fakeSystem({ files: { [GATEWAY_PLIST]: text } });
+			strictEqual(await launchd.startCommand(fake.deps, ctx), 1);
+			strictEqual(await launchd.stopCommand(fake.deps, ctx, true), 1);
+			strictEqual(await launchd.restartCommand(fake.deps, ctx, undefined), 1);
+			deepStrictEqual([fake.calls, fake.writes, fake.removed, fake.files.get(GATEWAY_PLIST)], [[], [], [], text]);
+			ok(fake.stderr.includes(launchd.LEGACY_REFUSAL) && fake.stderr.includes(GATEWAY_PLIST));
+		}
+		strictEqual(launchd.ownership({ kind: "present", args: ["/bin/bash", "/repo/start.sh"] }, ctx, "gateway"), "foreign");
+		strictEqual(launchd.ownership({ kind: "present", args: ["/b/bin/bun", "/repo/src/main.ts"] }, ctx, "gateway"), "ours");
+		strictEqual(launchd.ownership({ kind: "present", args: ["/b/bin/bun", "/repo/src/main.ts"] }, ctx, "bridge"), "foreign");
+		strictEqual(launchd.ownership({ kind: "present", args: ["/b/bin/bun", "/repo/host/updater.ts"] }, ctx, "updater"), "ours");
+		strictEqual(launchd.ownership({ kind: "present", args: ["/b/bin/bun", "/repo2/host/updater.ts"] }, ctx, "tts"), "foreign");
+		strictEqual(launchd.ownership({ kind: "missing" }, ctx, "stt"), "missing");
+	} },
+	{ name: "start-registers-the-bridge-then-the-gateway-and-waits-for-omo-ready", run: async ({ launchd }) => {
+		const fake = fakeSystem({ health: (call) => call < 3 ? null : call < 5 ? { status: 200, omo: "connecting", voice: "off" } : READY });
+		strictEqual(await launchd.startCommand(fake.deps, context()), 0);
+		deepStrictEqual(fake.calls, [
+			"print gui/501/com.zigmini.qa-9.bridge", `bootstrap gui/501 ${BRIDGE_PLIST}`,
+			"print gui/501/com.zigmini.qa-9.gateway", `bootstrap gui/501 ${GATEWAY_PLIST}`,
+		]);
+		deepStrictEqual(fake.writes, [BRIDGE_PLIST, GATEWAY_PLIST]);
+		strictEqual(fake.files.get(GATEWAY_PLIST), EXPECTED_GATEWAY_PLIST);
+		deepStrictEqual([fake.healthCalls, fake.sleeps], [6, [1000, 1000, 1000, 1000, 1000]]);
+		ok(fake.stdout.endsWith("게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18180/api/health\n준비됨: http://127.0.0.1:18180\n"), fake.stdout);
+		strictEqual(fake.stderr, "");
+	} },
+	{ name: "a-second-start-kickstarts-an-unchanged-agent-and-reloads-a-changed-one", run: async ({ launchd }) => {
+		const ctx = context();
+		const fake = fakeSystem();
+		strictEqual(await launchd.startCommand(fake.deps, ctx), 0);
+		fake.calls.length = 0;
+		fake.writes.length = 0;
+		fake.files.set(BRIDGE_PLIST, "<plist><key>ProgramArguments</key><array><string>/b/bin/bun</string>" +
+			`<string>${PKG}/host/omo-bridge/bridge.ts</string></array></plist>`);
+		strictEqual(await launchd.startCommand(fake.deps, ctx), 0);
+		deepStrictEqual(fake.calls, [
+			"print gui/501/com.zigmini.qa-9.bridge", "bootout gui/501/com.zigmini.qa-9.bridge", `bootstrap gui/501 ${BRIDGE_PLIST}`,
+			"print gui/501/com.zigmini.qa-9.gateway", "kickstart gui/501/com.zigmini.qa-9.gateway",
+		]);
+		deepStrictEqual(fake.writes, [BRIDGE_PLIST]);
+		ok(fake.stdout.includes("실행 중: com.zigmini.qa-9.gateway\n"));
+	} },
+	{ name: "bootstrap-is-retried-up-to-ten-times", run: async ({ launchd }) => {
+		const flaky = fakeSystem({ bootstrapFailures: 9 });
+		strictEqual(await launchd.startCommand(flaky.deps, context()), 0);
+		strictEqual(flaky.calls.filter((call) => call.startsWith("bootstrap")).length, 11);
+		deepStrictEqual(flaky.sleeps, Array(9).fill(500));
+		const broken = fakeSystem({ bootstrapFailures: 10 });
+		strictEqual(await launchd.startCommand(broken.deps, context()), 1);
+		strictEqual(broken.calls.filter((call) => call.startsWith("bootstrap")).length, 10);
+		ok(broken.stderr.includes("com.zigmini.qa-9.bridge 등록 실패: Bootstrap failed: 5"), broken.stderr);
+		strictEqual(broken.healthCalls, 0);
+	} },
+	{ name: "start-gives-up-after-exactly-120-seconds-without-omo-ready", run: async ({ launchd }) => {
+		const fake = fakeSystem({ health: () => ({ status: 200, omo: "connecting", voice: "off" }) });
+		strictEqual(await launchd.startCommand(fake.deps, context()), 1);
+		deepStrictEqual([fake.healthCalls, fake.now], [121, 120_000]);
+		ok(fake.stderr.includes("120초 안에 준비되지 않았습니다. 로그: /z/logs"), fake.stderr);
+	} },
+	{ name: "bad-ports-and-a-bad-config-env-stop-start-and-restart-before-launchctl", run: async ({ launchd }) => {
+		const portFake = fakeSystem();
+		strictEqual(await launchd.startCommand(portFake.deps, context({ ...QA_ENV, ZGW_PORT: "70000" })), 2);
+		strictEqual(await launchd.restartCommand(portFake.deps, context({ ...QA_ENV, ZGW_PORT: "70000" }), "bridge"), 2);
+		deepStrictEqual(portFake.calls, []);
+		strictEqual(portFake.stderr, "ZGW_PORT 값이 1~65535 사이의 정수가 아닙니다.\n".repeat(2));
+		const configFake = fakeSystem({ files: { "/z/config.env": "TOKEN=abcd\nnot-a-line-ghp_secret\n" } });
+		strictEqual(await launchd.startCommand(configFake.deps, context()), 1);
+		strictEqual(await launchd.restartCommand(configFake.deps, context(), undefined), 1);
+		deepStrictEqual([configFake.calls, configFake.writes], [[], []]);
+		ok(configFake.stderr.includes("2번째 줄") && !configFake.stderr.includes("ghp_") && !configFake.stderr.includes("abcd"), configFake.stderr);
+		const merged = fakeSystem({ files: { "/z/config.env": "ZGW_OMO_PERMISSION_PRESET=full-access\n" } });
+		strictEqual(await launchd.startCommand(merged.deps, context()), 0);
+		ok(merged.files.get(GATEWAY_PLIST)!.includes("<key>ZGW_OMO_PERMISSION_PRESET</key>\n\t\t<string>full-access</string>"));
+	} },
+	{ name: "stop-boots-out-both-agents-and-waits-for-their-processes", run: async ({ launchd }) => {
+		const ctx = context();
+		const fake = fakeSystem();
+		await launchd.startCommand(fake.deps, ctx);
+		const pids = [...fake.loaded.values()];
+		const startOutput = fake.stdout.length;
+		fake.calls.length = 0;
+		strictEqual(await launchd.stopCommand(fake.deps, ctx, false), 0);
+		deepStrictEqual(fake.calls, [
+			"print gui/501/com.zigmini.qa-9.gateway", "bootout gui/501/com.zigmini.qa-9.gateway",
+			"print gui/501/com.zigmini.qa-9.bridge", "bootout gui/501/com.zigmini.qa-9.bridge",
+		]);
+		deepStrictEqual([fake.removed, pids.filter((pid) => pid !== null && fake.alive.has(pid))], [[], []]);
+		strictEqual(fake.stdout.slice(startOutput), "중지됨: com.zigmini.qa-9.gateway\n중지됨: com.zigmini.qa-9.bridge\n");
+		ok(fake.files.has(GATEWAY_PLIST) && fake.files.has(BRIDGE_PLIST), "plain stop keeps the plists");
+		const again = fakeSystem({ files: Object.fromEntries(fake.files) });
+		strictEqual(await launchd.stopCommand(again.deps, ctx, false), 0);
+		strictEqual(again.stdout, "실행 중인 에이전트가 없습니다.\n");
+		deepStrictEqual(again.calls.filter((call) => call.startsWith("bootout")), []);
+		const none = fakeSystem();
+		strictEqual(await launchd.stopCommand(none.deps, ctx, false), 0);
+		deepStrictEqual(none.calls, []);
+	} },
+	{ name: "stop-reports-a-process-still-alive-after-exactly-15-seconds", run: async ({ launchd }) => {
+		const fake = fakeSystem({ stubbornPids: true });
+		await launchd.startCommand(fake.deps, context());
+		const before = fake.now;
+		strictEqual(await launchd.stopCommand(fake.deps, context(), false), 1);
+		strictEqual(fake.now - before, 15_000);
+		const slow = fakeSystem({ files: { [GATEWAY_PLIST]: EXPECTED_GATEWAY_PLIST }, loaded: { "com.zigmini.qa-9.gateway": 7 }, stubbornPids: true });
+		const exitsAfterTwoSeconds = { ...slow.deps, alive: (pid: number) => slow.now < 2000 && slow.alive.has(pid) };
+		strictEqual(await launchd.stopCommand(exitsAfterTwoSeconds, context(), false), 0);
+		deepStrictEqual([slow.now, slow.stderr], [2000, ""]);
+		const stuck = fakeSystem({ files: { [GATEWAY_PLIST]: EXPECTED_GATEWAY_PLIST }, loaded: { "com.zigmini.qa-9.gateway": 7 }, stubbornPids: true });
+		strictEqual(await launchd.stopCommand(stuck.deps, context(), false), 1);
+		strictEqual(stuck.stderr, "15초가 지나도 남은 프로세스: com.zigmini.qa-9.gateway pid 7\n");
+		ok(/남은 프로세스: com\.zigmini\.qa-9\.gateway pid \d+, com\.zigmini\.qa-9\.bridge pid \d+/.test(fake.stderr), fake.stderr);
+	} },
+	{ name: "stop-also-waits-for-the-descendants-found-before-bootout", run: async ({ launchd }) => {
+		const asked: unknown[] = [];
+		const tree = (fake: ReturnType<typeof fakeSystem>, exitAt: number) => ({
+			...fake.deps,
+			children: (pid: number) => {
+				asked.push(pid);
+				return fake.loaded.has("com.zigmini.qa-9.bridge") ? ({ 7: [8, 10], 8: [9] } as Record<number, number[]>)[pid] ?? [] : [];
+			},
+			alive: (pid: number) => pid === 7 ? fake.alive.has(7) : [8, 9, 10].includes(pid) && fake.now < exitAt,
+		});
+		const files = { [BRIDGE_PLIST]: "<key>ProgramArguments</key><array><string>" + `${PKG}/host/omo-bridge/bridge.ts</string></array>` };
+		const slow = fakeSystem({ files, loaded: { "com.zigmini.qa-9.bridge": 7 } });
+		strictEqual(await launchd.stopCommand(tree(slow, 3000), context(), false), 0);
+		deepStrictEqual([slow.now, slow.stderr, asked], [3000, "", [7, 8, 10, 9]]);
+		const stuck = fakeSystem({ files, loaded: { "com.zigmini.qa-9.bridge": 7 } });
+		strictEqual(await launchd.stopCommand(tree(stuck, Infinity), context(), false), 1);
+		strictEqual(stuck.stderr, "15초가 지나도 남은 프로세스: com.zigmini.qa-9.bridge pid 8, com.zigmini.qa-9.bridge pid 10, com.zigmini.qa-9.bridge pid 9\n");
+	} },
+	{ name: "uninstall-removes-all-five-own-plists-and-nothing-else", run: async ({ launchd }) => {
+		const ctx = context();
+		const fake = fakeSystem({ files: { "/u/Library/LaunchAgents/com.zigmini.gateway.plist": legacyPlist("/repo", "com.zigmini.gateway") } });
+		await launchd.startCommand(fake.deps, ctx);
+		for (const name of ["updater", "stt", "tts"]) {
+			fake.files.set(`${LAUNCH_AGENTS}/com.zigmini.qa-9.${name}.plist`, `<key>ProgramArguments</key><array><string>${PKG}/host/${name}.ts</string></array>`);
+		}
+		fake.loaded.set("com.zigmini.qa-9.tts", null);
+		strictEqual(await launchd.stopCommand(fake.deps, ctx, true), 0);
+		deepStrictEqual(fake.removed, UNINSTALL_PATHS);
+		ok(fake.calls.includes("bootout gui/501/com.zigmini.qa-9.tts"));
+		deepStrictEqual([...fake.files.keys()], ["/u/Library/LaunchAgents/com.zigmini.gateway.plist"]);
+		ok(!fake.stdout.includes("실행 중인 에이전트가 없습니다"));
+		const failing = fakeSystem({ files: { [GATEWAY_PLIST]: EXPECTED_GATEWAY_PLIST }, loaded: { "com.zigmini.qa-9.gateway": 7 } });
+		const refusingBootout = { ...failing.deps, launchctl: (args: readonly string[]) => args[0] === "bootout"
+			? { code: 1, stdout: "", stderr: "Boot-out failed: 1" } : failing.deps.launchctl(args) };
+		strictEqual(await launchd.stopCommand(refusingBootout, ctx, true), 1);
+		deepStrictEqual(failing.removed, []);
+		ok(failing.stderr.includes("com.zigmini.qa-9.gateway 중지 실패: Boot-out failed: 1"));
+	} },
+	{ name: "restart-kickstarts-with-kill-only-the-named-agent", run: async ({ launchd }) => {
+		const ctx = context();
+		const fake = fakeSystem();
+		await launchd.startCommand(fake.deps, ctx);
+		fake.calls.length = 0;
+		strictEqual(await launchd.restartCommand(fake.deps, ctx, "bridge"), 0);
+		deepStrictEqual(fake.calls, ["print gui/501/com.zigmini.qa-9.bridge", "kickstart -k gui/501/com.zigmini.qa-9.bridge"]);
+		fake.calls.length = 0;
+		strictEqual(await launchd.restartCommand(fake.deps, ctx, undefined), 0);
+		deepStrictEqual(fake.calls.filter((call) => call.startsWith("kickstart")), ["kickstart -k gui/501/com.zigmini.qa-9.bridge", "kickstart -k gui/501/com.zigmini.qa-9.gateway"]);
+		fake.loaded.delete("com.zigmini.qa-9.gateway");
+		fake.calls.length = 0;
+		strictEqual(await launchd.restartCommand(fake.deps, ctx, "gateway"), 0);
+		deepStrictEqual(fake.calls, ["print gui/501/com.zigmini.qa-9.gateway", `bootstrap gui/501 ${GATEWAY_PLIST}`]);
+		strictEqual(await launchd.restartCommand(fake.deps, ctx, "bogus"), 2);
+		const empty = fakeSystem();
+		strictEqual(await launchd.restartCommand(empty.deps, ctx, "gateway"), 1);
+		ok(empty.stderr.includes("zigmini start"));
+		const failing = fakeSystem({ files: { [BRIDGE_PLIST]: launchd.plistXml(launchd.agentSpec(ctx, "bridge", {})) }, bootstrapFailures: 10 });
+		strictEqual(await launchd.restartCommand(failing.deps, ctx, "bridge"), 1);
+		strictEqual(failing.healthCalls, 0);
+	} },
+	{ name: "status-shows-each-agent-and-health-and-is-0-only-when-all-are-up", run: async ({ launchd }) => {
+		const ctx = context();
+		const up = fakeSystem();
+		await launchd.startCommand(up.deps, ctx);
+		const [bridgePid, gatewayPid] = [up.loaded.get("com.zigmini.qa-9.bridge"), up.loaded.get("com.zigmini.qa-9.gateway")];
+		const status = async (fake: ReturnType<typeof fakeSystem>) => {
+			const before = fake.stdout.length;
+			const code = await launchd.statusCommand(fake.deps, ctx);
+			return [code, fake.stdout.slice(before)] as const;
+		};
+		deepStrictEqual(await status(up), [0, `com.zigmini.qa-9.gateway: 실행 중 (pid ${gatewayPid})\ncom.zigmini.qa-9.bridge: 실행 중 (pid ${bridgePid})\nhealth: HTTP 200, omo=ready, voice=off\n`]);
+		const files = Object.fromEntries(up.files);
+		const loaded = Object.fromEntries(up.loaded);
+		deepStrictEqual((await status(fakeSystem({ files, loaded, health: () => ({ status: 503, omo: "ready", voice: null }) })))[0], 1);
+		deepStrictEqual(await status(fakeSystem({ files, loaded, health: () => ({ status: 200, omo: "connecting", voice: "on" }) })),
+			[1, `com.zigmini.qa-9.gateway: 실행 중 (pid ${gatewayPid})\ncom.zigmini.qa-9.bridge: 실행 중 (pid ${bridgePid})\nhealth: HTTP 200, omo=connecting, voice=on\n`]);
+		deepStrictEqual(await status(fakeSystem({ files, loaded: { ...loaded, "com.zigmini.qa-9.bridge": null } })),
+			[1, `com.zigmini.qa-9.gateway: 실행 중 (pid ${gatewayPid})\ncom.zigmini.qa-9.bridge: 멈춤 (마지막 종료 코드 78: EX_CONFIG)\nhealth: HTTP 200, omo=ready, voice=off\n`]);
+		deepStrictEqual(await status(fakeSystem({ files: { [BRIDGE_PLIST]: files[BRIDGE_PLIST]! }, loaded: { "com.zigmini.qa-9.gateway": 5 }, health: () => null })),
+			[1, "com.zigmini.qa-9.gateway: 실행 중 (pid 5)\ncom.zigmini.qa-9.bridge: 멈춤\nhealth: 응답 없음 (http://127.0.0.1:18180/api/health)\n"]);
+		deepStrictEqual((await status(fakeSystem({ files: { ...files, [GATEWAY_PLIST]: legacyPlist("/repo") }, loaded })))[0], 1);
+		deepStrictEqual(await status(fakeSystem({ files: { [GATEWAY_PLIST]: legacyPlist("/repo") }, health: () => ({ status: 200, omo: null, voice: null }) })),
+			[1, `com.zigmini.qa-9.gateway: 이 패키지의 에이전트가 아님 (${launchd.LEGACY_REFUSAL})\ncom.zigmini.qa-9.bridge: 등록 안 됨\nhealth: HTTP 200, omo=?, voice=?\n`]);
+	} },
+	{ name: "the-cli-dispatches-only-the-service-commands-and-rejects-extra-arguments", run: async ({ main }) => {
+		const ctx = context();
+		const fake = fakeSystem();
+		strictEqual(await main.runCommand(["start"], fake.deps, ctx), 0);
+		strictEqual(await main.runCommand(["status"], fake.deps, ctx), 0);
+		const kicks = fake.calls.length;
+		strictEqual(await main.runCommand(["restart", "gateway"], fake.deps, ctx), 0);
+		deepStrictEqual(fake.calls.slice(kicks).filter((call) => call.startsWith("kickstart")), ["kickstart -k gui/501/com.zigmini.qa-9.gateway"]);
+		strictEqual(await main.runCommand(["restart"], fake.deps, ctx), 0);
+		strictEqual(await main.runCommand(["stop"], fake.deps, ctx), 0);
+		deepStrictEqual(fake.removed, []);
+		strictEqual(await main.runCommand(["stop", "--uninstall"], fake.deps, ctx), 0);
+		deepStrictEqual(fake.removed, [GATEWAY_PLIST, BRIDGE_PLIST]);
+		for (const argv of [["start", "x"], ["status", "-v"], ["stop", "--force"], ["stop", "--uninstall", "x"], ["restart", "gateway", "bridge"]]) {
+			const bad = fakeSystem();
+			strictEqual(await main.runCommand(argv, bad.deps, ctx), 2, argv.join(" "));
+			deepStrictEqual(bad.calls, [], argv.join(" "));
+			ok(bad.stderr.startsWith(`잘못된 인자: ${argv.join(" ")}`));
+		}
+		for (const argv of [[], ["--version"], ["--help"], ["setup"], ["bogus"]]) strictEqual(await main.runCommand(argv, fakeSystem().deps, ctx), null);
+	} },
+];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/cli/launchd.ts", anchor: "export const THROTTLE_SECONDS", lines: 3 },
+	{ file: "src/cli/launchd.ts", anchor: "export function agentLabel(" },
+	{ file: "src/cli/launchd.ts", anchor: "export function bunInstallRoot(" },
+	{ file: "src/cli/launchd.ts", anchor: "export function parseConfigEnv(" },
+	{ file: "src/cli/launchd.ts", anchor: "export function badPort(" },
+	{ file: "src/cli/launchd.ts", anchor: "export function serviceEnvironment(" },
+	{ file: "src/cli/launchd.ts", anchor: "export function agentSpec(" },
+	{ file: "src/cli/launchd.ts", anchor: "export function plistXml(" },
+	{ file: "src/cli/launchd.ts", anchor: "export function protectedFolder(" },
+	{ file: "src/cli/launchd.ts", anchor: "export function ownership(" },
+	{ file: "src/cli/launchd.ts", anchor: "export function agentState(" },
+	{ file: "src/cli/launchd.ts", anchor: "function foreignAgents(" },
+	{ file: "src/cli/launchd.ts", anchor: "function prepare(" },
+	{ file: "src/cli/launchd.ts", anchor: "async function bootstrap(" },
+	{ file: "src/cli/launchd.ts", anchor: "export async function waitReady(" },
+	{ file: "src/cli/launchd.ts", anchor: "async function finishReady(" },
+	{ file: "src/cli/launchd.ts", anchor: "export async function startCommand(" },
+	{ file: "src/cli/launchd.ts", anchor: "function withDescendants(" },
+	{ file: "src/cli/launchd.ts", anchor: "export async function stopCommand(" },
+	{ file: "src/cli/launchd.ts", anchor: "export async function restartCommand(" },
+	{ file: "src/cli/launchd.ts", anchor: "export async function statusCommand(" },
+	{ file: "src/cli/main.ts", anchor: "export async function runCommand(" },
+];

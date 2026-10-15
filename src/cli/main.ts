@@ -1,9 +1,17 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { type LaunchdContext, type LaunchdDeps, restartCommand, startCommand, statusCommand, stopCommand, systemContext, systemDeps } from "./launchd.ts";
 
 export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
 
-사용법: zigmini [옵션]
+사용법: zigmini <명령> [옵션]
+
+명령:
+  start                       게이트웨이와 브리지를 launchd에 등록하고 시작합니다
+  stop                        게이트웨이와 브리지를 멈춥니다
+  stop --uninstall            멈추고 이 패키지의 launchd plist를 모두 지웁니다
+  restart [gateway|bridge]    다시 시작합니다
+  status                      launchd 상태와 health를 보여 줍니다
 
 옵션:
   --version, -v   설치된 zigmini 버전을 출력합니다
@@ -29,8 +37,27 @@ export function runCli(argv: readonly string[], version: string): CliResult {
 	return { code: 2, out: "", err: `알 수 없는 명령: ${first}\n\n${HELP}` };
 }
 
+export async function runCommand(argv: readonly string[], deps: LaunchdDeps, ctx: LaunchdContext): Promise<number | null> {
+	const [command, ...rest] = argv;
+	const usage = (): number => {
+		deps.err(`잘못된 인자: ${argv.join(" ")}\n\n${HELP}`);
+		return 2;
+	};
+	if (command === "start") return rest.length === 0 ? await startCommand(deps, ctx) : usage();
+	if (command === "status") return rest.length === 0 ? await statusCommand(deps, ctx) : usage();
+	if (command === "stop") {
+		if (rest.length === 0) return await stopCommand(deps, ctx, false);
+		return rest.length === 1 && rest[0] === "--uninstall" ? await stopCommand(deps, ctx, true) : usage();
+	}
+	if (command === "restart") return rest.length <= 1 ? await restartCommand(deps, ctx, rest[0]) : usage();
+	return null;
+}
+
 if (import.meta.main) {
-	const result = runCli(process.argv.slice(2), packageVersion());
+	const argv = process.argv.slice(2);
+	const code = await runCommand(argv, systemDeps(), systemContext());
+	if (code !== null) process.exit(code);
+	const result = runCli(argv, packageVersion());
 	process.stdout.write(result.out);
 	process.stderr.write(result.err);
 	process.exit(result.code);
