@@ -1,0 +1,54 @@
+Todo 26 - 음성을 원할 때 설치하고 켜기: QA 증거 (2026-10-15, 브랜치 feat/npm-26-voice-on-demand)
+격리: 홈 /tmp/zigmini-qa-26-20261015085333/home, launchd 접두사 com.zigmini.qa-26, 포트 18520~18525 (STT 18523, TTS 18524). 운영 STT/TTS(8787/23244/23245)와 ~/.zigmini-gateway는 쓰지 않음.
+오케스트레이터 지시에 따라 정상 설치 시나리오는 가짜 uv(받기·의존성·모델 받기·서버 실행을 흉내 냄)로 돌렸고, 실제 음성 모델은 받지 않았음.
+비밀 값: 이 시험에는 토큰·키가 없음.
+
+== 1. ffmpeg 없음: STT 서버가 PyAV로 직접 디코딩 ==
+PATH=/usr/bin:/bin:/usr/sbin:/sbin, ffmpeg check: [exit 0] exit=1 (command -v ffmpeg 실패)
+서버: /opt/homebrew/bin/uv run --script <복사한 host/stt-server/server.py>, STT_PORT=18523, HF_HUB_OFFLINE=1 (이미 있던 whisper 캐시만 씀, 새로 받지 않음)
+health: 200 {"status":"ok","model":"mlx-community/whisper-large-v3-turbo","language":"ko"}
+health wait 22.358s healthy=true aborted=null peakProcMB=224
+webm (test/fixtures/voice/ko-hello.webm, opus, 4491 bytes): HTTP 200 {"text":"안녕하세요.","language":"ko","model":"mlx-community/whisper-large-v3-turbo"} -> "안녕" 포함=true
+wav (say -v Yuna "안녕하세요" -> afconvert -f WAVE -d LEI16): HTTP 200 {"text":"안녕하세요.","language":"ko","model":"mlx-community/whisper-large-v3-turbo"} -> "안녕" 포함=true
+m4a (afconvert -f m4af -d aac): HTTP 200 {"text":"안녕하세요.","language":"ko","model":"mlx-community/whisper-large-v3-turbo"} -> "안녕" 포함=true
+최대 프로세스 RSS 약 491MB (상한 3GB 이하). 서버 정지 뒤 18523 LISTEN 수: 0, pgrep zigmini-qa-26: none
+
+== 2. happy: 격리 홈 설치 -> STT health 200 -> 끄기 -> 프로세스 0 ==
+== happy: isolated home /tmp/zigmini-qa-26-20261015085333/home, prefix com.zigmini.qa-26, STT 18523, TTS 18524 (fake uv, no real model download)
+before install: setting file=on, installed=false, gateway voice enabled=false
+progress {"state":"running","step":"uv","index":1,"total":5,"message":"uv 내려받기와 무결성 확인"}
+progress {"state":"running","step":"servers","index":2,"total":5,"message":"음성 서버 파일 복사"}
+progress {"state":"running","step":"deps","index":3,"total":5,"message":"Python 의존성 설치"}
+progress {"state":"running","step":"models","index":4,"total":5,"message":"음성 모델 내려받기"}
+progress {"state":"running","step":"models","index":4,"total":5,"message":"모델 받는 중: mlx-community/whisper-large-v3-turbo"}
+progress {"state":"running","step":"models","index":4,"total":5,"message":"모델 받음: mlx-community/whisper-large-v3-turbo"}
+progress {"state":"running","step":"models","index":4,"total":5,"message":"모델 받는 중: mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"}
+progress {"state":"running","step":"models","index":4,"total":5,"message":"모델 받음: mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"}
+progress {"state":"running","step":"launchd","index":5,"total":5,"message":"음성 서버 등록"}
+progress {"state":"done","step":null,"index":5,"total":5,"message":"음성 설치 완료"}
+status {"installable":true,"installed":true,"estimateBytes":8589934592,"progress":{"state":"done","step":null,"index":5,"total":5,"message":"음성 설치 완료"}}
+after install: installed.json=true, gateway voice enabled=true
+STT health 18523: 200 {"ok":true,"fake":true,"model":"/tmp/zigmini-qa-26-20261015085333/home/voice/models/mlx-community/whisper-large-v3-turbo"}
+TTS health 18524: 200 {"ok":true,"fake":true,"model":"/tmp/zigmini-qa-26-20261015085333/home/voice/models"}
+launchd pids {"com.zigmini.qa-26.stt":"92869","com.zigmini.qa-26.tts":"92872"}
+plist STT ProgramArguments: {"kind":"present","args":["/tmp/zigmini-qa-26-20261015085333/home/voice/bin/uv","run","--script","/tmp/zigmini-qa-26-20261015085333/home/voice/stt/server.py"]}
+== turning voice off (setting off -> applyVoiceAgents(false))
+off errors []
+after off: launchd ["not loaded","not loaded"], live voice processes=0, STT health=no answer, TTS health=no answer
+after off: plists present=[false,false]
+
+== 3. failure: 잘못된 uv sha256 ==
+== failure: wrong uv sha256 (pinned host/voice/uv.lock.json, download returns a different archive)
+progress {"state":"running","step":"uv","index":1,"total":5,"message":"uv 내려받기와 무결성 확인"}
+progress {"state":"failed","step":"uv","index":1,"total":5,"message":"uv 0.13.1 내려받기의 sha256이 고정 값과 다릅니다. 설치를 중단했습니다","error":"uv_sha256_mismatch"}
+failed status {"state":"failed","step":"uv","index":1,"total":5,"message":"uv 0.13.1 내려받기의 sha256이 고정 값과 다릅니다. 설치를 중단했습니다","error":"uv_sha256_mismatch"}
+voice folder created=false, home created=false
+
+== 4. 고정 값 확인: 실제 uv 릴리스 ==
+== pinned value check: real https://github.com/astral-sh/uv/releases/download/0.13.1/uv-aarch64-apple-darwin.tar.gz
+downloaded 14280170 bytes, sha256 matches uv.lock.json=true
+archive entries: uv-aarch64-apple-darwin/, uv-aarch64-apple-darwin/uvx, uv-aarch64-apple-darwin/uv
+uv 0.13.1 (62faed335 2026-10-13 aarch64-apple-darwin)
+      --script <SCRIPT>
+55:  -s, --script
+(uv sync --script, uv run -s/--script 옵션이 0.13.1에 있음)

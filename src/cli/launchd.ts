@@ -183,13 +183,15 @@ export function protectedFolder(packageRoot: string, userHome: string): string |
 
 /**
  * Whether the plist at a label belongs to this package. A gateway or bridge plist is ours only when its
- * ProgramArguments run this package's script; any other agent is ours when an argument lies inside the package.
+ * ProgramArguments run this package's script; any other agent is ours when an argument lies inside the package, or for
+ * the voice agents (Todo 26) inside the voice folder of this home.
  */
 export function ownership(existing: ExistingAgent, ctx: LaunchdContext, name: ServiceName): "missing" | "ours" | "foreign" {
 	if (existing.kind === "missing") return "missing";
 	if (existing.args === null) return "foreign";
 	if (name === "gateway" || name === "bridge") return existing.args.includes(join(ctx.packageRoot, SCRIPTS[name])) ? "ours" : "foreign";
-	return existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`)) ? "ours" : "foreign";
+	const voice = name === "stt" || name === "tts" ? `${ctx.paths.voice}/` : null;
+	return existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice !== null && arg.startsWith(voice))) ? "ours" : "foreign";
 }
 
 interface AgentState { readonly loaded: boolean; readonly pid: number | null; readonly lastExit: string | null }

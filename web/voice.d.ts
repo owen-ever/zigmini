@@ -1,6 +1,11 @@
 import type { OptionCommand } from "./commands.js";
 
 export const VOICE_SETTING_PATH: string;
+export const VOICE_INSTALL_PATH: string;
+export interface VoiceInstallProgress { state: "idle" | "running" | "done" | "failed"; step: string | null; index: number; total: number; message: string; error?: string }
+export interface VoiceInstallStatus { installable: boolean; installed?: boolean; estimateBytes?: number; progress?: VoiceInstallProgress }
+export function voiceInstallView(status: unknown): { hidden: boolean; text: string; disabled: boolean };
+export function installStatusWith(status: VoiceInstallStatus | null, progress: VoiceInstallProgress): VoiceInstallStatus;
 export const VOICE_OFF_CLASS: string;
 export const VOICE_CONTROL_IDS: readonly string[];
 export const VOICE_COMMANDS: readonly string[];
