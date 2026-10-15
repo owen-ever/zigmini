@@ -2,7 +2,7 @@ Todo 3 isolated QA
 
 Command (run from the repository root):
 ```sh
-cd /Users/janos/Developer/zigmini-gateway-wt/npm-3 && bun -e 'import { cpSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path"; import { pathToFileURL } from "node:url"; const root = mkdtempSync(join(tmpdir(), "zigmini-qa-3-")); try { cpSync("src", join(root, "src"), { recursive: true }); cpSync("package.json", join(root, "package.json")); const { createVersionReport } = await import(pathToFileURL(join(root, "src/version.ts")).href); const run = () => createVersionReport({ omoStatus: () => "disconnected", protocolInfo: () => null, latest: { get: async () => ({ error: "offline" }) } })(); console.log("HAPPY no-test-tree\n" + await run()); unlinkSync(join(root, "src/engine/compat.json")); console.log("FAILURE missing-pin\n" + await run()); writeFileSync(join(root, "src/engine/compat.json"), "{bad json\n"); console.log("MALFORMED invalid-json\n" + await run()); } finally { rmSync(root, { recursive: true, force: true }); }'
+cd ~/Developer/zigmini-gateway-wt/npm-3 && bun -e 'import { cpSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path"; import { pathToFileURL } from "node:url"; const root = mkdtempSync(join(tmpdir(), "zigmini-qa-3-")); try { cpSync("src", join(root, "src"), { recursive: true }); cpSync("package.json", join(root, "package.json")); const { createVersionReport } = await import(pathToFileURL(join(root, "src/version.ts")).href); const run = () => createVersionReport({ omoStatus: () => "disconnected", protocolInfo: () => null, latest: { get: async () => ({ error: "offline" }) } })(); console.log("HAPPY no-test-tree\n" + await run()); unlinkSync(join(root, "src/engine/compat.json")); console.log("FAILURE missing-pin\n" + await run()); writeFileSync(join(root, "src/engine/compat.json"), "{bad json\n"); console.log("MALFORMED invalid-json\n" + await run()); } finally { rmSync(root, { recursive: true, force: true }); }'
 ```
 
 Happy scenario: the temporary copy contains `src/` and `package.json`, but no `test/`.
@@ -40,7 +40,7 @@ Result: PASS. Invalid JSON does not throw.
 
 Final suite verification command:
 ```sh
-cd /Users/janos/Developer/zigmini-gateway-wt/npm-3 && env HOME=/tmp/zigmini-qa-3-20261015 ZIGMINI_HOME=/tmp/zigmini-qa-3-20261015 ZGW_HOME=/tmp/zigmini-qa-3-20261015 BUN_INSTALL=/tmp/zigmini-qa-3-20261015-bun ZGW_OMO_AGENT_DIR=/tmp/zigmini-qa-3-20261015/agent ZGW_OMO_BIN=/tmp/zigmini-qa-3-20261015/omo/5.1.30-zgw/node_modules/.bin/omo /tmp/zgw-3c7e2118/heavy.sh test -- bun run test:all
+cd ~/Developer/zigmini-gateway-wt/npm-3 && env HOME=/tmp/zigmini-qa-3-20261015 ZIGMINI_HOME=/tmp/zigmini-qa-3-20261015 ZGW_HOME=/tmp/zigmini-qa-3-20261015 BUN_INSTALL=/tmp/zigmini-qa-3-20261015-bun ZGW_OMO_AGENT_DIR=/tmp/zigmini-qa-3-20261015/agent ZGW_OMO_BIN=/tmp/zigmini-qa-3-20261015/omo/5.1.30-zgw/node_modules/.bin/omo /tmp/zgw-3c7e2118/heavy.sh test -- bun run test:all
 ```
 Summary:
 ```text
@@ -49,3 +49,21 @@ Ran 98 tests across 28 files. [277.36s]
 TEST_ALL_EXIT=0
 ```
 Result: PASS. Typecheck, unit tests, and contract tests passed with the isolated pinned OMO.
+
+Merged integration verification:
+```sh
+cd ~/Developer/zigmini-gateway-wt/npm-3 && env -u ZIGMINI_HOME HOME=/tmp/zigmini-qa-3-20261015-merge5e87d14 ZGW_HOME=/tmp/zigmini-qa-3-20261015-merge5e87d14 BUN_INSTALL=/tmp/zigmini-qa-3-20261015-merge5e87d14-bun ZGW_OMO_AGENT_DIR=/tmp/zigmini-qa-3-20261015-merge5e87d14/agent ZGW_OMO_BIN=/tmp/zigmini-qa-3-20261015-merge5e87d14/omo/5.1.30-zgw/node_modules/.bin/omo /tmp/zgw-3c7e2118/heavy.sh test -- bun run test:all
+```
+Summary: typecheck passed; 990 unit tests across 82 files passed; 98 contract tests across 28 files passed; `MERGED_TEST_ALL_EXIT=0`.
+
+Merged Docker image verification:
+```sh
+cd ~/Developer/zigmini-gateway-wt/npm-3 && /tmp/zgw-3c7e2118/heavy.sh test -- bash -c 'while [ -n "$(docker ps -a --filter name=zigmini-qa- -q)" ] || lsof -nP -iTCP:18780 -sTCP:LISTEN >/dev/null 2>&1 || lsof -nP -iTCP:18781 -sTCP:LISTEN >/dev/null 2>&1; do sleep 2; done; exec bash scripts/docker-image-check.sh'
+```
+Output:
+```text
+/api/health: 200 {"ok":true,"omo":"disconnected","stt":"openai-compatible","tts":"openai-compatible","busy":false,"maintenanceHeld":false,"rotation":{},"voice":"on"}
+통과: 패키지 버전 0.7.0-beta.14, OMO 고정 버전 5.1.30
+MERGED_DOCKER_CHECK_EXIT=0
+```
+Result: PASS. The script removed its QA container, image, and temporary data; ports 18780 and 18781 were free afterward.

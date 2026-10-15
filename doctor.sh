@@ -19,7 +19,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
+export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
 source "$ROOT/host/voice/lib.sh"
 
 # 브리지 PID: 브리지가 남긴 PID 파일 + 18990 포트 주인 중, 실제로 bridge.ts 를 돌리는 bun 만.

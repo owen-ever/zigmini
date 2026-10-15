@@ -1,0 +1,148 @@
+{
+  "task": 5,
+  "generatedAt": "2026-10-15T00:19:02.084Z",
+  "history": {
+    "command": "bun scripts/secret-scan.ts --history --out .omo/evidence/npm-distribution/secret-scan-history.json",
+    "output": "secret-scan: total=3219 failing=9 secret=9 personal=3210 out=.omo/evidence/npm-distribution/secret-scan-history.json\nEXIT=1",
+    "inputs": {
+      "history": {
+        "commits": 714
+      }
+    },
+    "counts": {
+      "total": 3219,
+      "failing": 9,
+      "secret": 9,
+      "personal": 3210,
+      "byRule": {
+        "personal-domain": 33,
+        "adb-key-name": 7,
+        "ipv4": 22,
+        "user-home-path": 3143,
+        "email": 5,
+        "high-entropy-assignment": 9
+      }
+    },
+    "gitleaks": [
+      {
+        "target": "history",
+        "status": "not_installed"
+      }
+    ],
+    "secretReview": [
+      {
+        "rule": "high-entropy-assignment",
+        "commit": "32004ea2a0d420686a5a9a3b8c2a2b7f83a750ae",
+        "file": ".omo/evidence/omo-5112-rollout-09740f57/gateway-dev20-parking.log",
+        "line": 6,
+        "redacted": "befo...(51)"
+      },
+      {
+        "rule": "high-entropy-assignment",
+        "commit": "b6882bad03b89debe01a04dce116f21a6479ddd0",
+        "file": ".omo/evidence/omo-5112-rollout-09740f57/runs/compaction-real1/result.json",
+        "line": 7,
+        "redacted": "d60c...(64)"
+      },
+      {
+        "rule": "high-entropy-assignment",
+        "commit": "b6882bad03b89debe01a04dce116f21a6479ddd0",
+        "file": ".omo/evidence/omo-5112-rollout-09740f57/runs/compaction-real2/result.json",
+        "line": 7,
+        "redacted": "d60c...(64)"
+      },
+      {
+        "rule": "high-entropy-assignment",
+        "commit": "b6882bad03b89debe01a04dce116f21a6479ddd0",
+        "file": ".omo/evidence/omo-5112-rollout-09740f57/runs/compaction-real3/result.json",
+        "line": 7,
+        "redacted": "d60c...(64)"
+      },
+      {
+        "rule": "high-entropy-assignment",
+        "commit": "b6882bad03b89debe01a04dce116f21a6479ddd0",
+        "file": ".omo/evidence/omo-5112-rollout-09740f57/runs/compaction-real4/result.json",
+        "line": 15,
+        "redacted": "d60c...(64)"
+      },
+      {
+        "rule": "high-entropy-assignment",
+        "commit": "3db0256e28216a32466428a8cd399f87c489b85e",
+        "file": ".omo/evidence/parking-packaging-09740f57/local-runtime.log",
+        "line": 6,
+        "redacted": "befo...(51)"
+      },
+      {
+        "rule": "high-entropy-assignment",
+        "commit": "3db0256e28216a32466428a8cd399f87c489b85e",
+        "file": ".omo/evidence/parking-packaging-09740f57/local-runtime/preservation.json",
+        "line": 698,
+        "redacted": "befo...(51)"
+      },
+      {
+        "rule": "high-entropy-assignment",
+        "commit": "5950679af04a1b9bb3ac94ff1d074e766a31d5ef",
+        "file": ".omo/evidence/parking-log-e0a3011b/real-run1.log",
+        "line": 30,
+        "redacted": "befo...(51)"
+      },
+      {
+        "rule": "high-entropy-assignment",
+        "commit": "afd602268839d6ecc724a4dc4df15d138d802e42",
+        "file": ".omo/evidence/native-5110-combined-09740f57/idle-parking/run3.log",
+        "line": 7,
+        "redacted": "befo...(51)"
+      }
+    ],
+    "secretVerdict": "not a real credential (reviewed with values masked): 5 hits are inputToken test markers of the form 'before_parking_<uuid>'; 4 hits are authBefore, a sha256 digest of auth.json computed by compaction-real.mjs:22 (createHash sha256). Other: 0. Two path values (authPath, tokenFile) were removed by the rule fix (?![/~])."
+  },
+  "qa": {
+    "happy": {
+      "scenario": "temp file with ghp_ + 36 chars is detected and the raw value is not printed",
+      "command": "bun scripts/secret-scan.ts --pack list.txt (QA dir /tmp/zigmini-qa-5-<ts>/happy)",
+      "output": "EXIT=1\nraw_value_occurrences=0",
+      "findings": [
+        {
+          "rule": "github-token",
+          "severity": "secret",
+          "source": "pack",
+          "field": "file",
+          "file": "leak.txt",
+          "line": 1,
+          "redacted": "ghp_...(40)"
+        }
+      ],
+      "counts": {
+        "total": 1,
+        "failing": 1,
+        "secret": 1,
+        "personal": 0,
+        "byRule": {
+          "github-token": 1
+        }
+      }
+    },
+    "failure": {
+      "scenario": "allow-listed test fixture, loopback/documentation IPs and example.com mail are not detected",
+      "command": "bun scripts/secret-scan.ts --pack list.txt (QA dir /tmp/zigmini-qa-5-<ts>/allow)",
+      "output": "EXIT=0",
+      "findings": [],
+      "counts": {
+        "total": 0,
+        "failing": 0,
+        "secret": 0,
+        "personal": 0,
+        "byRule": {}
+      }
+    }
+  },
+  "adversarial": {
+    "output": "## malformed pack list\nsecret_scan_pack_list_invalid\nEXIT=2\n## invalid rule regex\nsecret_scan_rule_invalid:x\nEXIT=2\n## rules file not JSON\nJSON Parse error: Expected '}'\nEXIT=2\n## prompt-injection text with a token\nEXIT=1\nraw_value_occurrences=0\n## missing traversal path\nsecret_scan_pack_missing:../../../etc/hosts-does-not-exist\nEXIT=2\n## corrupt tarball\nsecret_scan_pack_extract_failed\nEXIT=2\n## history outside a git repo\nsecret_scan_git_failed:fatal: not a git repository (or any of the parent directo\nEXIT=2\n## dirty worktree: uncommitted secret is not in --history, is in --pack\nHIST_EXIT=0\nPACK_EXIT=1",
+    "promptInjection": {
+      "findings": [
+        "github-token"
+      ],
+      "rawInReport": false
+    }
+  }
+}

@@ -11,7 +11,7 @@
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
+export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
 
 # 브리지 PID: 브리지가 남긴 PID 파일 + 18990 포트 주인 중, 실제로 bridge.ts 를 돌리는 bun 만.
 # (pkill -f 이름 매칭은 bridge.ts 를 열어 둔 편집기/뷰어까지 죽이므로 쓰지 않음)

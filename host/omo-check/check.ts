@@ -2,7 +2,7 @@
 /**
  * omo 버전 시험 (./check-omo.sh 가 부릅니다).
  *
- *   ./check-omo.sh [버전|latest]            그 omo 를 ~/.zigmini-gateway/omo/<버전> 에 따로 설치하고(쓰던 omo 는 그대로)
+ *   ./check-omo.sh [버전|latest]            그 omo 를 $ZGW_HOME/omo/<버전> 에 따로 설치하고(쓰던 omo 는 그대로)
  *                                          게이트웨이 연동 테스트와 단위 테스트를 돌려 결과를 보여 줍니다.
  *   ./check-omo.sh <버전> --accept          통과하면 그 버전을 게이트웨이가 쓰는 omo 로 고정하고(omo/current),
  *                                          src/engine/compat.json 을 갱신합니다. 브리지를 다시 띄워야 적용됩니다.
@@ -14,9 +14,10 @@
  *   ./check-omo.sh --install-nightly       위 점검을 매일 04:00 에 돌리는 launchd 작업을 설치합니다.
  *
  * patches/omo-<버전>-gateway-port.manifest.json 이 있는 버전은 순정 설치를 그대로 두고, 그 복사본에 게이트웨이 패치를
- * 적용한 ~/.zigmini-gateway/omo/<버전>-zgw 를 만들어 그것을 시험·고정합니다. 게이트웨이가 쓰는 omo 는 omo/current 하나로만 정합니다.
+ * 적용한 $ZGW_HOME/omo/<버전>-zgw 를 만들어 그것을 시험·고정합니다. 게이트웨이가 쓰는 omo 는 omo/current 하나로만 정합니다.
  *
- * 결과는 ~/.zigmini-gateway/omo/checks/*.json 과 ~/.zigmini-gateway/logs/omo-check.log 에 남습니다.
+ * 결과는 $ZGW_HOME/omo/checks/*.json 과 $ZGW_HOME/logs/omo-check.log 에 남습니다(홈은 src/runtime/paths.ts 가 정함).
+ * ./check-omo.sh 는 ZGW_HOME 이 없으면 이 맥의 운영 홈을 넣어 실행합니다.
  */
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,21 +25,23 @@ import { parseArgs } from "node:util";
 import { MaintenanceError, maintenanceRequest, type MaintenanceLease } from "../../src/maintenance.ts";
 import { resultLines, suiteResult, type SuiteResult } from "./suite-result.ts";
 import { candidateReport, defaultAgentDir } from "./thread-gateway-schema.ts";
+import { runtimePaths } from "../../src/runtime/paths.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 const HOME = process.env.HOME ?? "";
-const ZGW_HOME = process.env.ZGW_HOME ?? join(HOME, ".zigmini-gateway");
-const OMO_DIR = join(ZGW_HOME, "omo");
+const PATHS = runtimePaths();
+const ZGW_HOME = PATHS.home;
+const OMO_DIR = PATHS.omo;
 const CURRENT = join(OMO_DIR, "current");
 const CHECKS = join(OMO_DIR, "checks");
-const LOG = join(ZGW_HOME, "logs", "omo-check.log");
+const LOG = join(PATHS.logs, "omo-check.log");
 const COMPAT = join(ROOT, "src", "engine", "compat.json");
 const GATEWAY = process.env.ZGW_TRUSTED_URL ?? "http://127.0.0.1:8700";
 const PLIST_LABEL = "com.zigmini.omo-check";
 const BLOCKED = join(OMO_DIR, "blocked");
 const PATCHES = join(ROOT, "host", "omo-check", "patches");
 const PATCHED_SUFFIX = "-zgw";
-const TOKEN = process.env.ZGW_OMO_TOKEN_FILE ?? join(ZGW_HOME, "secrets", "omo-ws-token");
+const TOKEN = PATHS.omoTokenFile;
 
 function guard(body: Record<string, unknown>): Promise<MaintenanceLease> {
 	return maintenanceRequest(
