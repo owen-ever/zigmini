@@ -120,6 +120,21 @@ export interface AgentSpec {
 	readonly workingDirectory: string;
 	readonly env: Readonly<Record<string, string>>;
 	readonly log: string;
+	/** Runs once: no KeepAlive, so a failed run is not restarted (the update helper). */
+	readonly oneShot?: boolean;
+}
+
+export const UPDATER_COMMAND = "_update-helper";
+
+export function updaterSpec(ctx: LaunchdContext, config: Readonly<Record<string, string>>): AgentSpec {
+	return {
+		label: agentLabel(ctx.paths.launchdPrefix, "updater"),
+		args: [ctx.bunPath, join(ctx.packageRoot, "src/cli/main.ts"), UPDATER_COMMAND],
+		workingDirectory: ctx.paths.home,
+		env: serviceEnvironment(ctx, config),
+		log: join(ctx.paths.logs, "updater.log"),
+		oneShot: true,
+	};
 }
 
 export function agentSpec(ctx: LaunchdContext, name: (typeof RUN_SERVICES)[number], config: Readonly<Record<string, string>>): AgentSpec {
@@ -157,14 +172,14 @@ ${env}
 	</dict>
 	<key>RunAtLoad</key>
 	<true/>
-	<key>KeepAlive</key>
+${spec.oneShot ? "" : `	<key>KeepAlive</key>
 	<dict>
 		<key>SuccessfulExit</key>
 		<false/>
 	</dict>
 	<key>ThrottleInterval</key>
 	<integer>${THROTTLE_SECONDS}</integer>
-	<key>StandardOutPath</key>
+`}	<key>StandardOutPath</key>
 	${string(spec.log)}
 	<key>StandardErrorPath</key>
 	${string(spec.log)}
@@ -392,6 +407,29 @@ export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, tar
 		deps.out(`재시작함: ${label}\n`);
 	}
 	return await finishReady(deps, ctx);
+}
+
+/**
+ * Starts the one-shot update helper job (plan Todo 23): a previous run's job is booted out first, because a loaded
+ * one-shot job does not run again. Resolves to an error text, or null.
+ */
+export async function launchUpdater(deps: LaunchdDeps, ctx: LaunchdContext): Promise<string | null> {
+	const text = deps.readText(join(ctx.paths.home, "config.env"));
+	let config: Record<string, string>;
+	try {
+		config = text === null ? {} : parseConfigEnv(text);
+	} catch (error) {
+		return (error as ConfigEnvError).message;
+	}
+	const spec = updaterSpec(ctx, config);
+	const path = plistPath(ctx.userHome, spec.label);
+	if (ownership(deps.readAgent(path), ctx, "updater") === "foreign") return `${LEGACY_REFUSAL} (${path})`;
+	deps.mkdir(ctx.paths.logs);
+	deps.mkdir(join(ctx.userHome, "Library", "LaunchAgents"));
+	if (agentState(deps, ctx, spec.label).loaded) deps.launchctl(["bootout", `gui/${ctx.uid}/${spec.label}`]);
+	deps.writeText(path, plistXml(spec));
+	const booted = await bootstrap(deps, ctx, path);
+	return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;
 }
 
 export async function statusCommand(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
