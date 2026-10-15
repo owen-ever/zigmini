@@ -24,7 +24,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 source "$ROOT/host/omo-bridge/source-hash.sh"
 source "$ROOT/host/voice/lib.sh"
-ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
+export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
 LOG_DIR="$ZGW_HOME/logs"
 mkdir -p "$LOG_DIR" "$ZGW_HOME/gateway-data"
 # compose 가 이 파일을 마운트합니다. 없으면 도커가 폴더로 만들어 버리니 빈 파일이라도 둡니다(비어 있으면 일정 알림 꺼짐).

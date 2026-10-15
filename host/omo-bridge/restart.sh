@@ -11,7 +11,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
-ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
+export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
 BUN="${BUN:-$(command -v bun || echo /opt/homebrew/bin/bun)}"
 LOG="$ZGW_HOME/logs/bridge-restart.log"
 source "$ROOT/host/omo-bridge/source-hash.sh"

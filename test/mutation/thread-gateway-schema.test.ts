@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
 import { GUARDS, MUTATION_REGIONS, ROOT, SCRIPT_FILE, type Schema } from "../unit/thread-gateway-schema.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
-// The script imports only builtins, so each mutant is one changed line in a temp copy that the guards import.
+// Each mutant is one changed line in a temp copy that the guards import. The copy keeps its repo-relative place next to
+// a link to src/, so its import of src/runtime/paths.ts resolves.
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
@@ -25,7 +26,9 @@ async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 		const lines = readFileSync(join(ROOT, SCRIPT_FILE), "utf8").split("\n");
 		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
 		lines[mutant.line - 1] = mutant.after;
-		const script = join(dir, "thread-gateway-schema.ts");
+		const script = join(dir, SCRIPT_FILE);
+		mkdirSync(join(script, ".."), { recursive: true });
+		symlinkSync(join(ROOT, "src"), join(dir, "src"));
 		writeFileSync(script, lines.join("\n"));
 		let module: Schema;
 		try {

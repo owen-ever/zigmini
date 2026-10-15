@@ -20,7 +20,7 @@
  * --remind 는 시작 몇 분 전에 폰으로 알릴지(비우면 게이트웨이 기본값 10분, 음수면 알림 없음). 결과는 JSON 으로 출력합니다.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import {
 	createRoutinesDatabase,
@@ -35,10 +35,11 @@ import {
 } from "../../src/schedule/notion.ts";
 import type { ScheduleConfig } from "../../src/schedule/reminders.ts";
 import { utcOffset } from "../../src/schedule/reminders.ts";
+import { runtimePaths } from "../../src/runtime/paths.ts";
 
-const HOME = process.env.HOME ?? "";
-const TOKEN_FILE = process.env.ZGW_NOTION_TOKEN_FILE ?? join(HOME, ".zigmini-gateway/secrets/notion-token");
-const CONFIG_FILE = process.env.ZGW_SCHEDULE_FILE ?? join(HOME, ".zigmini-gateway/gateway-data/schedule.json");
+const PATHS = runtimePaths();
+const TOKEN_FILE = PATHS.notionTokenFile;
+const CONFIG_FILE = PATHS.scheduleFile;
 const TIME_ZONE = process.env.ZGW_TIMEZONE ?? "Asia/Seoul";
 const GATEWAY = process.env.ZGW_TRUSTED_URL ?? "http://127.0.0.1:8700";
 
