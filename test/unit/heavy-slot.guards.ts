@@ -1,0 +1,270 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+// Mutation guard tests for improvement 40 (host/heavy-slot.ts). They take the module and the script path as parameters
+// so the mutation run can execute them against a mutated copy. Every slot directory is a fresh temp directory.
+
+export const ROOT = join(import.meta.dir, "..", "..");
+export const SCRIPT_FILE = "host/heavy-slot.ts";
+export interface Modules { readonly hs: typeof import("../../host/heavy-slot.ts"); readonly script: string }
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	...["export const KIND_CAPS", "export const TOTAL_CAP", "export const NOTICE_MS"].map((anchor) => ({ file: SCRIPT_FILE, anchor, lines: 1 })),
+	...[
+		"export function isKind", "export function isBypassed", "export function needsSlot", "export function slotDir", "export function isAlive", "function ownerOf",
+		"function slotNames", "function totalNames", "export function claim", "export function reap", "export function holders",
+		"export function tryAcquire", "export function waitLine", "export async function acquire", "export function parseArgs",
+		"export function exitStatus", "export async function runHeavy",
+	].map((anchor) => ({ file: SCRIPT_FILE, anchor })),
+];
+
+const ALIVE = () => true;
+
+function withDir(body: (dir: string) => void | Promise<void>): Promise<void> {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-heavy-slot-"));
+	return Promise.resolve().then(() => body(dir)).finally(() => rmSync(dir, { recursive: true, force: true }));
+}
+
+function held(dir: string, name: string, pid: number): void {
+	mkdirSync(join(dir, name), { recursive: true });
+	writeFileSync(join(dir, name, "pid"), `${pid}\n`);
+}
+
+function deadPid(): number {
+	return Bun.spawnSync(["true"]).pid;
+}
+
+async function within<T>(promise: Promise<T>, ms: number, what: string): Promise<T> {
+	let timer: Timer | undefined;
+	try {
+		return await Promise.race([promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(what)), ms); })]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+const PURE: readonly Guard<Modules>[] = [
+	{ name: "liveness-check-sends-no-signal", run: ({ hs }) => withDir(async (dir) => {
+		const fifo = join(dir, "release");
+		Bun.spawnSync(["mkfifo", fifo]);
+		const child = Bun.spawn(["bash", "-c", 'for s in HUP INT QUIT USR1 USR2 TERM ALRM; do trap "echo got-$s" $s; done; exec 3<>"$1"; echo ready; read -r x <&3; echo done', "_", fifo],
+			{ stdin: "ignore", stdout: "pipe", stderr: "inherit" });
+		try {
+			const reader = child.stdout.getReader();
+			const ready = await within(reader.read(), 10_000, "signal probe did not start");
+			strictEqual(new TextDecoder().decode(ready.value).trim(), "ready");
+			strictEqual(hs.isAlive(child.pid), true);
+			writeFileSync(fifo, "go\n");
+			let rest = "";
+			for (;;) {
+				const chunk = await within(reader.read(), 10_000, "signal probe did not finish");
+				if (chunk.done) break;
+				rest += new TextDecoder().decode(chunk.value);
+			}
+			strictEqual(rest.trim(), "done", "the liveness check sent a signal");
+		} finally {
+			child.kill("SIGKILL");
+		}
+	}) },
+	{ name: "total-cap-makes-the-third-request-wait", run: ({ hs }) => withDir((dir) => {
+		const a = hs.tryAcquire(dir, "test", 101, ALIVE);
+		const b = hs.tryAcquire(dir, "test", 102, ALIVE);
+		deepStrictEqual([a?.names, b?.names], [["total-1", "test-1"], ["total-2", "test-2"]]);
+		strictEqual(hs.tryAcquire(dir, "mutation", 103, ALIVE), null);
+		strictEqual(hs.tryAcquire(dir, "test", 104, ALIVE), null);
+		deepStrictEqual(hs.holders(dir), [101, 102]);
+		a!.release();
+		deepStrictEqual(hs.tryAcquire(dir, "mutation", 103, ALIVE)?.names, ["total-1", "mutation-1"]);
+		deepStrictEqual(hs.holders(dir), [102, 103]);
+	}) },
+	{ name: "each-kind-keeps-its-own-cap", run: ({ hs }) => withDir((dir) => {
+		deepStrictEqual({ ...hs.KIND_CAPS }, { android: 1, test: 2, mutation: 1, "omo-check": 1 });
+		strictEqual(hs.TOTAL_CAP, 2);
+		for (const kind of ["android", "mutation", "omo-check"] as const) {
+			const first = hs.tryAcquire(dir, kind, 201, ALIVE);
+			deepStrictEqual(first?.names, ["total-1", `${kind}-1`], kind);
+			strictEqual(hs.tryAcquire(dir, kind, 202, ALIVE), null, `second ${kind}`);
+			deepStrictEqual(readdirSync(dir).sort(), ["total-1", `${kind}-1`].sort(), `${kind} left a total slot`);
+			first!.release();
+			deepStrictEqual(readdirSync(dir), [], `${kind} release`);
+		}
+	}) },
+	{ name: "reclaims-only-slots-whose-owner-is-gone", run: ({ hs }) => withDir((dir) => {
+		strictEqual(hs.isAlive(deadPid()), false);
+		strictEqual(hs.isAlive(process.pid), true);
+		strictEqual(hs.isAlive(1), true, "pid 1 answers EPERM and is alive");
+		const alive = (pid: number) => pid === 302 || pid === 303;
+		held(dir, "total-1", 301);
+		held(dir, "test-1", 301);
+		held(dir, "total-2", 302);
+		mkdirSync(join(dir, ".claim-test-2-301"));
+		mkdirSync(join(dir, ".claim-test-2-302"));
+		deepStrictEqual(hs.reap(dir, alive), [301, 301]);
+		deepStrictEqual(readdirSync(dir).sort(), [".claim-test-2-302", "total-2"]);
+		deepStrictEqual(hs.tryAcquire(dir, "test", 303, alive)?.names, ["total-1", "test-1"]);
+		deepStrictEqual(hs.holders(dir), [302, 303]);
+		deepStrictEqual(hs.reap(join(dir, "missing"), alive), []);
+	}) },
+	{ name: "a-live-reap-guard-blocks-reclaim-and-a-dead-one-does-not", run: ({ hs }) => withDir((dir) => {
+		const alive = (pid: number) => pid === 402;
+		held(dir, "total-1", 401);
+		held(dir, ".reap-total-1", 402);
+		deepStrictEqual(hs.reap(dir, alive), []);
+		ok(existsSync(join(dir, "total-1")), "slot reclaimed under a live guard");
+		held(dir, ".reap-total-1", 403);
+		deepStrictEqual(hs.reap(dir, alive), [401]);
+		deepStrictEqual(readdirSync(dir), []);
+	}) },
+	{ name: "bypass-only-for-slots-off-or-ci-true", run: ({ hs }) => {
+		strictEqual(hs.isBypassed({ ZGW_HEAVY_SLOTS: "off" }), true);
+		strictEqual(hs.isBypassed({ CI: "true" }), true);
+		strictEqual(hs.isBypassed({}), false);
+		strictEqual(hs.isBypassed({ CI: "false", ZGW_HEAVY_SLOTS: "on" }), false);
+	} },
+	{ name: "parses-run-kind-and-command", run: ({ hs }) => {
+		deepStrictEqual(hs.parseArgs(["run", "test", "--", "bun", "--", "x"]), { kind: "test", command: ["bun", "--", "x"] });
+		deepStrictEqual(hs.parseArgs(["run", "omo-check", "bun", "test"]), { kind: "omo-check", command: ["bun", "test"] });
+		for (const args of [["run", "total", "--", "x"], ["run", "test", "--"], ["run", "test"], ["go", "test", "--", "x"], []]) {
+			ok("error" in hs.parseArgs(args), JSON.stringify(args));
+		}
+		const unknown = hs.parseArgs(["run", "gpu", "--", "x"]);
+		ok("error" in unknown && unknown.error.includes("gpu"), "the error names the unknown kind");
+		strictEqual(hs.isKind("toString"), false);
+		strictEqual(hs.isKind("android"), true);
+	} },
+	{ name: "waits-with-a-notice-every-10-seconds", run: ({ hs }) => withDir(async (dir) => {
+		const first = hs.tryAcquire(dir, "test", 501, ALIVE)!;
+		hs.tryAcquire(dir, "android", 502, ALIVE);
+		let t = 0;
+		const notices: [number, string][] = [];
+		const slot = await hs.acquire(dir, "test", {
+			pid: 503, alive: ALIVE, pollMs: 1000, now: () => t,
+			sleep: async (ms) => {
+				t += ms;
+				if (t === 25_000) first.release();
+				if (t > 100_000) throw new Error("acquire did not return after the slot was released");
+			},
+			notice: (line) => notices.push([t, line]),
+		});
+		strictEqual(hs.NOTICE_MS, 10_000);
+		const line = "슬롯 대기: test (사용 중: 501, 502)";
+		deepStrictEqual(notices, [[0, line], [10_000, line], [20_000, line]]);
+		deepStrictEqual(slot.names, ["total-1", "test-1"]);
+		strictEqual(t, 25_000);
+	}) },
+	{ name: "release-removes-only-its-own-slots-once", run: ({ hs }) => withDir((dir) => {
+		const a = hs.tryAcquire(dir, "test", 601, ALIVE)!;
+		a.release();
+		const b = hs.tryAcquire(dir, "test", 601, ALIVE)!;
+		a.release();
+		deepStrictEqual(readdirSync(dir).sort(), ["test-1", "total-1"], "a second release removed a newer slot");
+		writeFileSync(join(dir, "total-1", "pid"), "602\n");
+		b.release();
+		deepStrictEqual(readdirSync(dir), ["total-1"]);
+		deepStrictEqual(hs.holders(dir), [602]);
+	}) },
+	{ name: "claim-is-exclusive-and-leaves-no-temp", run: ({ hs }) => withDir((dir) => {
+		held(dir, ".claim-x-701", 701);
+		strictEqual(hs.claim(dir, "x", 701), true, "a leftover claim directory of the same pid blocked the claim");
+		strictEqual(hs.claim(dir, "x", 702), false);
+		strictEqual(readFileSync(join(dir, "x", "pid"), "utf8"), "701\n");
+		deepStrictEqual(readdirSync(dir), ["x"]);
+	}) },
+	{ name: "holders-ignore-temp-and-bad-pid-files", run: ({ hs }) => withDir((dir) => {
+		held(dir, "total-2", 802);
+		held(dir, "test-1", 801);
+		held(dir, "total-1", 801);
+		held(dir, ".claim-test-2-803", 803);
+		held(dir, "android-1", 0);
+		writeFileSync(join(dir, "android-1", "pid"), "0\n");
+		held(dir, "mutation-1", 1);
+		writeFileSync(join(dir, "mutation-1", "pid"), "abc\n");
+		mkdirSync(join(dir, "omo-check-1"));
+		held(dir, "test-2", 1);
+		deepStrictEqual(hs.holders(dir), [1, 801, 802]);
+		deepStrictEqual(hs.holders(join(dir, "missing")), []);
+	}) },
+	{ name: "slot-dir-follows-the-runtime-home", run: ({ hs }) => {
+		strictEqual(hs.slotDir({ ZIGMINI_HOME: "/z", ZGW_HOME: "/x/home", HOME: "/h" }), "/z/heavy-slots");
+		strictEqual(hs.slotDir({ ZGW_HOME: "/x/home", HOME: "/h" }), "/x/home/heavy-slots");
+		strictEqual(hs.slotDir({ ZIGMINI_HOME: "", ZGW_HOME: "", HOME: "/h" }), "/h/.zigmini/heavy-slots");
+	} },
+	{ name: "needs-a-slot-unless-bypassed-or-already-inside-one-of-the-kind", run: ({ hs }) => {
+		strictEqual(hs.needsSlot({}, "omo-check"), true);
+		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "omo-check" }, "omo-check"), false);
+		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "test" }, "omo-check"), true);
+		strictEqual(hs.needsSlot({ CI: "true" }, "android"), false);
+		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOTS: "off" }, "test"), false);
+	} },
+	{ name: "reap-tolerates-paths-removed-while-it-checks-owners", run: ({ hs }) => withDir((dir) => {
+		held(dir, ".claim-test-1-901", 901);
+		held(dir, "total-1", 903);
+		held(dir, ".reap-total-1", 902);
+		const gone = (pid: number) => {
+			if (pid === 901) rmSync(join(dir, ".claim-test-1-901"), { recursive: true, force: true });
+			if (pid === 902) rmSync(join(dir, ".reap-total-1"), { recursive: true, force: true });
+			return false;
+		};
+		deepStrictEqual(hs.reap(dir, gone), [903]);
+		deepStrictEqual(readdirSync(dir), []);
+	}) },
+	{ name: "exit-status-keeps-codes-and-signals", run: ({ hs }) => {
+		strictEqual(hs.exitStatus(0, null), 0);
+		strictEqual(hs.exitStatus(3, null), 3);
+		strictEqual(hs.exitStatus(null, "SIGKILL"), 137);
+		strictEqual(hs.exitStatus(null, "SIGTERM"), 143);
+		strictEqual(hs.exitStatus(null, null), 128);
+		strictEqual(hs.exitStatus(null, "NOPE"), 128);
+	} },
+];
+
+const PROCESS: readonly Guard<Modules>[] = [
+	{ name: "runs-the-command-inside-a-slot-and-keeps-its-exit-code", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		const out = join(dir, "out");
+		const code = await within(hs.runHeavy("test", ["sh", "-c", 'ls "$D" > "$OUT"; echo "slot=$ZGW_HEAVY_SLOT" >> "$OUT"; exit 7'], {
+			env: { PATH: process.env.PATH, D: slots, OUT: out }, dir: slots,
+		}), 10_000, "runHeavy did not finish");
+		strictEqual(code, 7);
+		deepStrictEqual(readFileSync(out, "utf8").trim().split("\n"), ["test-1", "total-1", "slot=test"]);
+		deepStrictEqual(readdirSync(slots), []);
+	}) },
+	{ name: "bypass-runs-without-touching-the-slot-dir", run: ({ hs }) => withDir(async (dir) => {
+		const slots = join(dir, "slots");
+		const bypasses: Record<string, string>[] = [{ CI: "true" }, { ZGW_HEAVY_SLOTS: "off" }, { ZGW_HEAVY_SLOT: "android" }];
+		for (const env of bypasses) {
+			held(slots, "total-1", process.pid);
+			held(slots, "total-2", process.pid);
+			const code = await within(hs.runHeavy("android", ["sh", "-c", "exit 4"], { env: { PATH: process.env.PATH, ...env }, dir: join(dir, "other") }),
+				10_000, `bypass ${JSON.stringify(env)} waited`);
+			strictEqual(code, 4);
+			strictEqual(existsSync(join(dir, "other")), false);
+		}
+	}) },
+	{ name: "sigterm-and-sigint-release-the-slot", run: ({ script }) => withDir(async (dir) => {
+		for (const [signal, expected] of [["SIGTERM", 143], ["SIGINT", 130]] as const) {
+			const fifo = join(dir, `release-${signal}`);
+			Bun.spawnSync(["mkfifo", fifo]);
+			const runner = Bun.spawn(["bun", script, "run", "test", "--", "sh", "-c", 'echo started; read x < "$FIFO"'], {
+				env: { PATH: process.env.PATH, HOME: dir, ZGW_HOME: dir, FIFO: fifo }, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+			});
+			try {
+				const reader = runner.stdout.getReader();
+				const first = await within(reader.read(), 10_000, `${signal}: child did not start`);
+				ok(new TextDecoder().decode(first.value).includes("started"), signal);
+				deepStrictEqual(readdirSync(join(dir, "heavy-slots")).sort(), ["test-1", "total-1"]);
+				runner.kill(signal);
+				strictEqual(await within(runner.exited, 10_000, `${signal}: runner did not exit`), expected, signal);
+				deepStrictEqual(readdirSync(join(dir, "heavy-slots")), [], `${signal} left a slot`);
+			} finally {
+				runner.kill("SIGKILL");
+				writeFileSync(fifo, "go\n");
+			}
+		}
+	}) },
+];
+
+export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS];
