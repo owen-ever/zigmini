@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 시험 증거 정리: 새 설치 검사(Todo 32)의 감시 시험과 증거에 들어간 이 맥의 실제 LAN 주소를 가상 주소(192.168.0.5)와 `<lan>`으로 바꿨습니다(Todo 32 검증 지적). 검사 동작은 바뀌지 않습니다.
 - 테스트(npm 배포 계획 Todo 32): `scripts/fresh-install-check.ts`를 더했습니다. 커밋된 트리(HEAD)로 시험 버전 tarball 세 개(N, N+1, 실패하는 N+2, debug 키 APK 포함)를 만들고, 임시 홈·임시 `BUN_INSTALL`·시험 포트 18640~18645·launchd 라벨 `com.zigmini.qa-32.<id>.*`·가짜 모델로 공개 README 설치 순서(`touch ~/.zshrc` → Bun 설치 스크립트 → 새 터미널 `bun --version`(node·npm 없음) → `bun add -g` → `zigmini setup`)를 그대로 실행한 뒤 동의 거부, health, doctor, QR 등록(Bearer 200·인증 없음 401·토큰 재사용 410), APK 내려받기 sha256, `/usage`, 업데이트 N→N+1, 실패 업데이트의 자동 되돌리기, GC 보고, `zigmini stop --uninstall`과 정리를 확인하고 단계별 통과·시간을 결과 JSON에 남깁니다. `--from-registry <버전>`은 레지스트리 패키지를 받아 업데이트 단계를 건너뛰고(Todo 35), `--with-voice`는 실제 음성 설치를 더하며, 중단된 실행은 `--cleanup <id>`가 라벨·프로세스·폴더를 지웁니다. 실행 기록은 `.omo/evidence/npm-distribution/task-32-npm-distribution.json`입니다. 운영 코드·운영 맥 변경 없음.
 - 계획 기록: npm 배포 계획의 Wave 0~2 진행 표시와 Wave 1·2 통합 관문 결과(.omo/evidence/npm-distribution/wave1-gate.json, wave2-gate.json)를 기록했습니다. 실행 중 추가한 Todo 41~48을 계획에 적었습니다. 코드 변경은 없습니다.
 - 문서: 공개 README의 Bun 설치 단계에 `touch ~/.zshrc`를 더했습니다. 새 맥 계정에는 이 파일이 없어 Bun 설치 스크립트가 PATH를 설정하지 않고, 다음 단계의 `bun --version`이 실패했습니다(Todo 31 검증 지적).

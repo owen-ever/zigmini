@@ -131,9 +131,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "enroll-url-reads-only-an-app-address", run: ({ check }) => {
 		const payload = (u: string) => `zigmini://enroll?v=1&u=${encodeURIComponent(u)}&t=tok&g=gid&n=zig`;
-		strictEqual(check.enrollUrl(payload("http://172.30.1.51:18641")), "http://172.30.1.51:18641");
+		strictEqual(check.enrollUrl(payload("http://192.168.0.5:18641")), "http://192.168.0.5:18641");
 		strictEqual(check.enrollUrl(payload("https://zig.example.com")), "https://zig.example.com");
-		for (const bad of [payload("http://172.30.1.51:18641/x"), payload("ftp://h"), payload(""), "https://h?u=http%3A%2F%2Fh", "zigmini://enroll?v=1", "not a url", 42, null, new URL(payload("http://172.30.1.51:18641"))]) {
+		for (const bad of [payload("http://192.168.0.5:18641/x"), payload("ftp://h"), payload(""), "https://h?u=http%3A%2F%2Fh", "zigmini://enroll?v=1", "not a url", 42, null, new URL(payload("http://192.168.0.5:18641"))]) {
 			strictEqual(check.enrollUrl(bad), null, String(bad));
 		}
 	} },

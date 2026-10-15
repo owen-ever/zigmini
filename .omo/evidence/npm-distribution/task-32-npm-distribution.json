@@ -132,7 +132,7 @@
           "name": "enroll",
           "status": "pass",
           "ms": 3,
-          "detail": "앱 주소 http://172.30.1.51:18641, 토큰 ad1I…(43), 인증 값 c43e…(81), 재사용 410, Bearer 200, 인증 없음 401"
+          "detail": "앱 주소 http://<lan>:18641, 토큰 ad1I…(43), 인증 값 c43e…(81), 재사용 410, Bearer 200, 인증 없음 401"
         },
         {
           "name": "apk-download",
@@ -218,7 +218,7 @@
       "STEP doctor start",
       "STEP doctor pass 1940ms ok=true, 항목 16개",
       "STEP enroll start",
-      "STEP enroll pass 3ms 앱 주소 http://172.30.1.51:18641, 토큰 ad1I…(43), 인증 값 c43e…(81), 재사용 410, Bearer 200, 인증 없음 401",
+      "STEP enroll pass 3ms 앱 주소 http://<lan>:18641, 토큰 ad1I…(43), 인증 값 c43e…(81), 재사용 410, Bearer 200, 인증 없음 401",
       "STEP apk-download start",
       "STEP apk-download pass 79ms APK 9348105B sha256 05da2cd8fe65 일치, 토큰 없음 403",
       "STEP usage start",
