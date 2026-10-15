@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import { join } from "node:path";
 import * as pair from "../../src/cli/pair.ts";
 import { HELP } from "../../src/cli/main.ts";
-import { GUARDS } from "./cli-pair.guards.ts";
+import qrcode from "../../web/vendor/qrcode.js";
+import { ansiQrToRgba, decodeAnsiQr } from "../fixtures/qr-decode.ts";
+import { GUARDS, PAYLOAD } from "./cli-pair.guards.ts";
 
 // Plan Todo 15: `zigmini pair` and the setup QR step. The decisions run through the guards; the CLI entry runs for real
 // against a port nothing listens on.
@@ -10,6 +12,18 @@ import { GUARDS } from "./cli-pair.guards.ts";
 const ROOT = join(import.meta.dir, "../..");
 
 for (const guard of GUARDS) test(`cli-pair guard: ${guard.name}`, () => guard.run(pair));
+
+test("the terminal QR scans: its block characters rasterized with a 4-module quiet zone decode with jsqr back to the payload", () => {
+	const drawing = pair.qrAnsi(qrcode, PAYLOAD);
+	expect(decodeAnsiQr(drawing)).toBe(PAYLOAD);
+	const qr = qrcode(0, "M");
+	qr.addData(PAYLOAD);
+	qr.make();
+	const modules = qr.getModuleCount() + 2 * pair.QR_MARGIN;
+	const bitmap = ansiQrToRgba(drawing, 1);
+	expect([bitmap.width, bitmap.height]).toEqual([modules, Math.ceil(modules / 2) * 2]);
+	expect(decodeAnsiQr(pair.enrollmentText(qrcode, { payload: PAYLOAD, expiresAt: Date.now() + 600_000, url: "http://192.0.2.10:18301" }, Date.now()))).toBe(PAYLOAD);
+});
 
 test("zigmini pair is in the help and, with no gateway on the web port, exits 1 with the connection hint through the real CLI entry", () => {
 	expect(HELP).toContain("\n  pair ");
