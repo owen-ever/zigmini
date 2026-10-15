@@ -1,7 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type LaunchdContext, type LaunchdDeps, restartCommand, startCommand, statusCommand, stopCommand, systemContext, systemDeps } from "./launchd.ts";
-import { setupCommand, systemSetupDeps } from "./setup.ts";
+import { cliGate, consentCommand, consentSummary, loadNotice } from "../consent/consent.ts";
+import { installKind } from "../runtime/install-kind.ts";
+import { setupCommand, stdinPrompt, systemSetupDeps } from "./setup.ts";
 
 export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
 
@@ -13,7 +15,8 @@ export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
   stop                        게이트웨이와 브리지를 멈춥니다
   stop --uninstall            멈추고 이 패키지의 launchd plist를 모두 지웁니다
   restart [gateway|bridge]    다시 시작합니다
-  status                      launchd 상태와 health를 보여 줍니다
+  status                      launchd 상태, health, 권한 동의 상태를 보여 줍니다
+  consent                     풀 액세스 권한 안내를 보이고 동의를 기록합니다(거부하면 멈춤)
 
 setup 옵션:
   --non-interactive           묻지 않습니다
@@ -66,8 +69,26 @@ export async function runCommand(argv: readonly string[], deps: LaunchdDeps, ctx
 
 if (import.meta.main) {
 	const argv = process.argv.slice(2);
-	if (argv[0] === "setup") process.exit(await setupCommand(argv.slice(1), () => systemSetupDeps(), HELP));
-	const code = await runCommand(argv, systemDeps(), systemContext());
+	if (argv[0] === "setup") process.exit(await setupCommand(argv.slice(1), () => systemSetupDeps(packageVersion()), HELP));
+	const deps = systemDeps();
+	const ctx = systemContext();
+	const kind = installKind();
+	const notice = () => loadNotice();
+	if (argv[0] === "consent") {
+		if (argv.length !== 1) {
+			deps.err(`잘못된 인자: ${argv.join(" ")}\n\n${HELP}`);
+			process.exit(2);
+		}
+		const consent = { home: ctx.paths.home, kind, notice, zigminiVersion: packageVersion(), now: () => new Date() };
+		process.exit(await consentCommand(consent, { prompt: stdinPrompt(), out: deps.out, err: deps.err }, () => stopCommand(deps, ctx, false)));
+	}
+	const refusal = cliGate(argv[0], ctx.paths.home, kind, notice);
+	if (refusal !== null) {
+		deps.err(`${refusal}\n`);
+		process.exit(0);
+	}
+	if (argv.length === 1 && argv[0] === "status") deps.out(`${consentSummary(ctx.paths.home, kind, notice)}\n`);
+	const code = await runCommand(argv, deps, ctx);
 	if (code !== null) process.exit(code);
 	const result = runCli(argv, packageVersion());
 	process.stdout.write(result.out);
