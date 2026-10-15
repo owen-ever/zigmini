@@ -354,7 +354,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | test(android): pin the legacy gateway id in the enrollment guards
   Recommended task executor category: unspecified-low - 감시 테스트 추가입니다.
 
-- [ ] 45. 앱 설정에 음성 설치 상태 읽기 전용 표시 (Todo 26 후속, 사용자 결정 2026-10-15 "앱은 상태만 표시")
+- [x] 45. 앱 설정에 음성 설치 상태 읽기 전용 표시 (Todo 26 후속, 사용자 결정 2026-10-15 "앱은 상태만 표시")
   What to do: Todo 26은 음성 설치·진행률·켜기/끄기를 웹에만 두었습니다(음성 설정 변경은 웹 포트 전용). Android 앱 설정의 음성 영역에 설치 여부, 설치 중이면 진행률(`voice.install.progress`), 켜짐/꺼짐을 읽기 전용으로 보이고 "설치·켜기는 맥의 웹 설정에서" 안내를 둡니다. 상태는 앱 포트의 인증된 읽기 요청으로만 받습니다.
   Must NOT do: 앱 포트에 음성 설치·켜기·끄기 같은 변경 요청을 열지 않습니다. 폰에 설치하지 않습니다.
   Acceptance criteria: `./android/build.sh test` 통과(설치 안 됨·진행 중·설치됨 켜짐/꺼짐 표시 시험), 앱 포트 변경 요청은 여전히 403/401, 뮤테이션 생존 0, `bun run test:all` 통과.
@@ -670,7 +670,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
 
 ### Wave 5 - 새 설치 검증
 
-- [ ] 32. 격리 새 설치 검사 스크립트와 실행
+- [x] 32. 격리 새 설치 검사 스크립트와 실행
   What to do: `scripts/fresh-install-check.ts`: (1) 통합 브랜치에서 시험 버전(`0.0.0-qa.<시각>`)으로 tarball 두 개(N, N+1)를 만듭니다(APK는 debug 키 release 빌드). (2) node·npm이 없는 PATH를 만듭니다: `<tmp>/bin`에 bun 실행 파일 하나만 링크하고 `PATH=<tmp>/bin:/usr/bin:/bin:/usr/sbin:/sbin`(`command -v node npm`이 실패하는지 먼저 확인). 이 PATH와 격리 홈·`BUN_INSTALL`·시험 포트·라벨 접두사로 `bun add -g <N tarball>`. setup과 업데이트·되돌리기 단계도 이 PATH에서 돌립니다. (3) `printf '동의\n' | zigmini setup --non-interactive --accept-license --access lan`(가짜 모델 에이전트 폴더, 실제 npm에서 OMO 받기; 거부 입력으로 미설치도 한 번 확인). (4) 확인: health ready, `zigmini doctor --json` 정상, 등록 토큰 → 교환 → Bearer `/api/gateway` 200, 인증 없는 요청 401, APK 내려받기 sha256, `/usage` 응답 형식, 음성 설치(`--with-voice` 선택 시), 업데이트 N → N+1(`ZIGMINI_UPDATE_SOURCE`), 실패하는 N+1로 자동 되돌리기, GC 보고. (5) `zigmini stop --uninstall` → 라벨·plist·프로세스·포트 0 → 폴더 삭제. `--from-registry <버전>` 방식: (1)~(2) 대신 격리 `BUN_INSTALL`로 `bun add -g zigmini@<버전>`(레지스트리)을 받고, 업데이트·되돌리기 단계는 건너뜁니다(Todo 35가 씀). 설치 명령 순서는 공개 README(Todo 31)의 순서를 그대로 따릅니다. 결과 JSON에 단계별 통과·시간. 슬롯 `fresh-install`(omo-check와 같은 상한 1).
   Must NOT do: 운영 포트·라벨·홈을 쓰지 않습니다. 사용자의 전역 Bun을 쓰지 않습니다.
   Closes: GAP-1, GAP-2, GAP-4, GAP-6, GAP-10
