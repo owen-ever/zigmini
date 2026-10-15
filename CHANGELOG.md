@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Android 앱 새 버전 규칙(`servedAppOf`)이 검증을 통과한 앱을 별도의 return으로 돌려주게 나눴습니다(Todo 20 후속). 뮤테이션 실행의 "이미 null을 돌려주는 return" 제외 규칙이 성공 경로를 숨기지 않고, 새 감시 테스트가 이를 확인합니다. 앱 동작과 호환성은 바뀌지 않습니다.
 - 앱 내려받기: 게이트웨이가 패키지의 `assets/android/zigmini.apk`와 `zigmini.apk.json`(versionCode·versionName·sha256)을 앱 포트 `GET /app/zigmini.apk?t=<토큰>`으로 제공합니다(npm 배포 계획 Todo 20, 개선 88). 링크는 웹 포트 `POST /api/app/download-link`가 만들고 10분 동안 여러 번 쓸 수 있으며, 토큰이 없거나 틀리면 403, 만료되면 410입니다. 이 경로만 앱 포트의 브라우저 차단에서 빠지고, 다른 앱 포트 경로와 웹 UI 차단은 그대로입니다. 웹 `설정`에 "앱 내려받기" QR·버전·"출처를 알 수 없는 앱 설치 허가가 필요합니다" 안내가 생기고(기기 등록과 한 스크롤 영역으로 묶어 QR이 잘리지 않음), `zigmini pair --apk`와 `zigmini setup` 마지막 단계가 같은 QR을 터미널에 그립니다. Android 앱은 활성 게이트웨이의 `GET /api/app/version` versionCode가 설치된 값보다 크면 "새 앱 버전" 줄과 내려받기 버튼(브라우저로 새 링크 열기)을 보입니다. 호환성: APK 파일이 없는 설치(이 맥의 checkout 포함)는 기능 꺼짐(`available:false`)으로 보이고, 이 기능이 없는 옛 게이트웨이(404)에서는 앱이 안내를 보이지 않습니다. 버전 번호는 바꾸지 않습니다.
 - 비밀 값 검사: Android 시험 `EnrollmentGuardTest.kt`의 가짜 등록 토큰(알파벳 순서 문자열)을 허용 목록(`scripts/secret-scan.allow.json`)에 이유와 함께 넣었습니다. 실제 비밀 값이 아니며 검사 규칙은 바뀌지 않습니다.
 - 수정: Todo 15 검증 지적을 반영했습니다. 통합 브랜치 머지 때 손상된 CHANGELOG의 Todo 21 줄을 원본대로 복구하고, `zigmini pair`·setup의 터미널 QR 여백을 QR 규격의 4모듈로 넓혔으며(블록 문자를 비트맵으로 그려 jsqr로 디코드해 확인, `test/fixtures/qr-decode.ts --ansi`), 앞 항목의 오타(끊습니다)를 고쳤습니다. 동작 변화는 터미널 QR 여백뿐입니다.

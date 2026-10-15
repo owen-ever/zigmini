@@ -20,7 +20,8 @@ fun servedAppOf(body: JsonObject): ServedApp? {
     val code = (body["versionCode"] as? JsonPrimitive)?.takeIf { !it.isString }?.intOrNull ?: return null
     val name = (body["versionName"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
     val sha = (body["sha256"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
-    return if (isServedApp(code, name, sha)) ServedApp(code, name, sha) else null
+    if (!isServedApp(code, name, sha)) return null
+    return ServedApp(code, name, sha)
 }
 
 /** The "새 앱 버전" notice shows only when the gateway serves a higher version code than the one installed. */

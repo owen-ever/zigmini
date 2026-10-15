@@ -1,4 +1,4 @@
-seed=1714766361383208 mutants=50 excluded=12 candidates=38 skip=0 chosen=38
+seed=1716585637286826 mutants=51 excluded=12 candidates=39 skip=0 chosen=39
 excluded servedAppOf@ARETURN#0:returnNull: this return already returns null
 excluded servedAppOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-AppUpdateKt$servedAppOf$code$1, never read
 excluded servedAppOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-AppUpdateKt$servedAppOf$code$1, never read
@@ -41,7 +41,8 @@ servedAppOf@IFNULL#6:negate killed: AssertionError: expected:<ServedApp(versionC
 servedAppOf@IFEQ#6:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
 servedAppOf@IFNULL#7:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
 servedAppOf@IFNONNULL#1:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
-servedAppOf@IFEQ#7:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+servedAppOf@IFNE#2:negate killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
+servedAppOf@ARETURN#5:returnNull killed: AssertionError: expected:<ServedApp(versionCode=7, versionName=0.7.0-beta.15, sha256=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef)> but was:<null>
 offersAppUpdate@IFNULL#0:negate killed: AssertionError: null
 offersAppUpdate@IF_ICMPLE#0:negate killed: AssertionError: null
 offersAppUpdate@IF_ICMPLE#0:boundary killed: AssertionError: null
