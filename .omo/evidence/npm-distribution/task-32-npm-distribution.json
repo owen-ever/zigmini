@@ -1,0 +1,479 @@
+{
+  "task": 32,
+  "title": "isolated fresh install check",
+  "createdAt": "2026-10-15T14:41:57.690Z",
+  "command": "/tmp/zgw-3c7e2118/heavy.sh fresh-install -- bun scripts/fresh-install-check.ts --apk android/dist/zigmini.apk",
+  "apkBuild": "/tmp/zgw-3c7e2118/heavy.sh android -- ./android/build.sh release (ZIGMINI_ANDROID_KEYSTORE=volume:zigmini-android-home/debug.keystore, alias androiddebugkey; signer CN=Android Debug), sha256 05da2cd8fe65e56555d5f2d9e5d91d35d27e23337e5bd4288768a1e58192f140",
+  "happy": {
+    "exitCode": 0,
+    "seconds": 180.597,
+    "resultFile": ".omo/evidence/npm-distribution/fresh-install/20261015142746.json",
+    "result": {
+      "task": 32,
+      "id": "20261015142746",
+      "mode": "tarball",
+      "startedAt": "2026-10-15T14:27:46.991Z",
+      "finishedAt": "2026-10-15T14:30:47.540Z",
+      "ok": true,
+      "summary": {
+        "ok": true,
+        "passed": 18,
+        "failed": 0,
+        "skipped": 1
+      },
+      "versions": {
+        "base": "0.0.0-qa.20261015142746.1",
+        "next": "0.0.0-qa.20261015142746.2",
+        "broken": "0.0.0-qa.20261015142746.3"
+      },
+      "isolation": {
+        "root": "/tmp/zigmini-qa-32-20261015142746",
+        "home": "/tmp/zigmini-qa-32-20261015142746/home",
+        "zigminiHome": "/tmp/zigmini-qa-32-20261015142746/home/.zigmini",
+        "bunInstall": "/tmp/zigmini-qa-32-20261015142746-bun",
+        "agentDir": "/tmp/zigmini-qa-32-20261015142746/home/.omo/agent",
+        "launchdPrefix": "com.zigmini.qa-32.20261015142746",
+        "ports": {
+          "web": 18640,
+          "app": 18641,
+          "bridge": 18642,
+          "stt": 18643,
+          "tts": 18644,
+          "model": 18645
+        },
+        "note": "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다"
+      },
+      "apk": {
+        "versionCode": 16,
+        "versionName": "0.7.0-beta.14",
+        "sha256": "05da2cd8fe65e56555d5f2d9e5d91d35d27e23337e5bd4288768a1e58192f140",
+        "source": "android/dist/zigmini.apk",
+        "size": 9348105
+      },
+      "tarballs": [
+        {
+          "version": "0.0.0-qa.20261015142746.1",
+          "sha256": "b2840c45961339c2b72efe3567402279572eb479070dc0818fba6423c4c24cd9",
+          "size": 15195395
+        },
+        {
+          "version": "0.0.0-qa.20261015142746.2",
+          "sha256": "c37c2707eb9e0b645598cc3a77405ab52041719962ec0e3c2cd7081c979012df",
+          "size": 15195395
+        },
+        {
+          "version": "0.0.0-qa.20261015142746.3",
+          "sha256": "2543768c75556cbd7fd1fbd39a7a0a5c7da03220df54563eb814188a0699f0b9",
+          "size": 15184556
+        }
+      ],
+      "steps": [
+        {
+          "name": "preflight",
+          "status": "pass",
+          "ms": 319,
+          "detail": "홈 /tmp/zigmini-qa-32-20261015142746/home, BUN_INSTALL /tmp/zigmini-qa-32-20261015142746-bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261015142746.*"
+        },
+        {
+          "name": "pack",
+          "status": "pass",
+          "ms": 2510,
+          "detail": "HEAD be2379863540, APK sha256 05da2cd8fe65 (0.7.0-beta.14), 0.0.0-qa.20261015142746.1 15195395B, 0.0.0-qa.20261015142746.2 15195395B, 0.0.0-qa.20261015142746.3 15184556B"
+        },
+        {
+          "name": "fake-model",
+          "status": "pass",
+          "ms": 52,
+          "detail": "가짜 모델 127.0.0.1:18645 (pid 1998), 에이전트 폴더 /tmp/zigmini-qa-32-20261015142746/home/.omo/agent"
+        },
+        {
+          "name": "readme-1-bun-install",
+          "status": "pass",
+          "ms": 3384,
+          "detail": "Bun을 /tmp/zigmini-qa-32-20261015142746-bun/bin/bun에 설치, ~/.zshrc에 PATH 설정"
+        },
+        {
+          "name": "readme-2-new-terminal",
+          "status": "pass",
+          "ms": 189,
+          "detail": "bun 1.4.3 (/tmp/zigmini-qa-32-20261015142746-bun/bin/bun), node·npm 없음"
+        },
+        {
+          "name": "readme-3-bun-add",
+          "status": "pass",
+          "ms": 436,
+          "detail": "zigmini 0.0.0-qa.20261015142746.1 설치(/tmp/zigmini-qa-32-20261015142746-bun/bin/zigmini)"
+        },
+        {
+          "name": "consent-decline",
+          "status": "pass",
+          "ms": 70,
+          "detail": "종료 코드 3, 동의 기록·엔진·데이터·launchd 없음"
+        },
+        {
+          "name": "readme-4-setup",
+          "status": "pass",
+          "ms": 17243,
+          "detail": "setup 종료 코드 0, 엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다., 라벨 com.zigmini.qa-32.20261015142746.gateway, com.zigmini.qa-32.20261015142746.bridge (plist HOME=임시 홈)"
+        },
+        {
+          "name": "health",
+          "status": "pass",
+          "ms": 1,
+          "detail": "omo=ready voice=off providers=1"
+        },
+        {
+          "name": "doctor",
+          "status": "pass",
+          "ms": 1940,
+          "detail": "ok=true, 항목 16개"
+        },
+        {
+          "name": "enroll",
+          "status": "pass",
+          "ms": 3,
+          "detail": "앱 주소 http://redacted51:18641, 토큰 ad1I…(43), 인증 값 c43e…(81), 재사용 410, Bearer 200, 인증 없음 401"
+        },
+        {
+          "name": "apk-download",
+          "status": "pass",
+          "ms": 79,
+          "detail": "APK 9348105B sha256 05da2cd8fe65 일치, 토큰 없음 403"
+        },
+        {
+          "name": "usage",
+          "status": "pass",
+          "ms": 3,
+          "detail": "/usage 응답 35자: 계정 사용량"
+        },
+        {
+          "name": "voice",
+          "status": "skip",
+          "ms": 0,
+          "detail": "skipped"
+        },
+        {
+          "name": "update",
+          "status": "pass",
+          "ms": 13066,
+          "detail": "0.0.0-qa.20261015142746.1 → 0.0.0-qa.20261015142746.2, omo=ready"
+        },
+        {
+          "name": "update-rollback",
+          "status": "pass",
+          "ms": 134074,
+          "detail": "0.0.0-qa.20261015142746.2 → 0.0.0-qa.20261015142746.3 실패, 자동 되돌리기(rolledBack=true), 0.0.0-qa.20261015142746.2 omo=ready"
+        },
+        {
+          "name": "gc",
+          "status": "pass",
+          "ms": 1472,
+          "detail": "kind=npm, 후보 9개 535293952B, {\"db-backup\":0,\"omo-version\":1,\"update-file\":0,\"temp-dir\":8,\"rpc-daemon\":0}"
+        },
+        {
+          "name": "uninstall",
+          "status": "pass",
+          "ms": 4074,
+          "detail": "라벨·plist·프로세스·포트 0, 패키지와 ~/.zigmini 삭제"
+        },
+        {
+          "name": "cleanup",
+          "status": "pass",
+          "ms": 1628,
+          "detail": "정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 2개)"
+        }
+      ],
+      "cleanup": {
+        "ok": true,
+        "actions": [
+          "rm -rf /tmp/zigmini-qa-32-20261015142746",
+          "rm -rf /tmp/zigmini-qa-32-20261015142746-bun"
+        ],
+        "problems": []
+      }
+    },
+    "stdout": [
+      "RUN_ID 20261015142746",
+      "PID 1913",
+      "RESULT redacted/Developer/zigmini-gateway-wt/npm-32/.omo/evidence/npm-distribution/fresh-install/20261015142746.json",
+      "정리 명령(중단되었을 때): bun scripts/fresh-install-check.ts --cleanup 20261015142746",
+      "STEP preflight start",
+      "STEP preflight pass 319ms 홈 /tmp/zigmini-qa-32-20261015142746/home, BUN_INSTALL /tmp/zigmini-qa-32-20261015142746-bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261015142746.*",
+      "STEP pack start",
+      "STEP pack pass 2510ms HEAD be2379863540, APK sha256 05da2cd8fe65 (0.7.0-beta.14), 0.0.0-qa.20261015142746.1 15195395B, 0.0.0-qa.20261015142746.2 15195395B, 0.0.0-qa.20261015142746.3 15184556B",
+      "STEP fake-model start",
+      "STEP fake-model pass 52ms 가짜 모델 127.0.0.1:18645 (pid 1998), 에이전트 폴더 /tmp/zigmini-qa-32-20261015142746/home/.omo/agent",
+      "STEP readme-1-bun-install start",
+      "STEP readme-1-bun-install pass 3384ms Bun을 /tmp/zigmini-qa-32-20261015142746-bun/bin/bun에 설치, ~/.zshrc에 PATH 설정",
+      "STEP readme-2-new-terminal start",
+      "STEP readme-2-new-terminal pass 189ms bun 1.4.3 (/tmp/zigmini-qa-32-20261015142746-bun/bin/bun), node·npm 없음",
+      "STEP readme-3-bun-add start",
+      "STEP readme-3-bun-add pass 436ms zigmini 0.0.0-qa.20261015142746.1 설치(/tmp/zigmini-qa-32-20261015142746-bun/bin/zigmini)",
+      "STEP consent-decline start",
+      "STEP consent-decline pass 70ms 종료 코드 3, 동의 기록·엔진·데이터·launchd 없음",
+      "STEP readme-4-setup start",
+      "STEP readme-4-setup pass 17243ms setup 종료 코드 0, 엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다., 라벨 com.zigmini.qa-32.20261015142746.gateway, com.zigmini.qa-32.20261015142746.bridge (plist HOME=임시 홈)",
+      "STEP health start",
+      "STEP health pass 1ms omo=ready voice=off providers=1",
+      "STEP doctor start",
+      "STEP doctor pass 1940ms ok=true, 항목 16개",
+      "STEP enroll start",
+      "STEP enroll pass 3ms 앱 주소 http://redacted51:18641, 토큰 ad1I…(43), 인증 값 c43e…(81), 재사용 410, Bearer 200, 인증 없음 401",
+      "STEP apk-download start",
+      "STEP apk-download pass 79ms APK 9348105B sha256 05da2cd8fe65 일치, 토큰 없음 403",
+      "STEP usage start",
+      "STEP usage pass 3ms /usage 응답 35자: 계정 사용량",
+      "STEP voice start",
+      "STEP voice skip 0ms skipped",
+      "STEP update start",
+      "STEP update pass 13066ms 0.0.0-qa.20261015142746.1 → 0.0.0-qa.20261015142746.2, omo=ready",
+      "STEP update-rollback start",
+      "STEP update-rollback pass 134074ms 0.0.0-qa.20261015142746.2 → 0.0.0-qa.20261015142746.3 실패, 자동 되돌리기(rolledBack=true), 0.0.0-qa.20261015142746.2 omo=ready",
+      "STEP gc start",
+      "STEP gc pass 1472ms kind=npm, 후보 9개 535293952B, {\"db-backup\":0,\"omo-version\":1,\"update-file\":0,\"temp-dir\":8,\"rpc-daemon\":0}",
+      "STEP uninstall start",
+      "STEP uninstall pass 4074ms 라벨·plist·프로세스·포트 0, 패키지와 ~/.zigmini 삭제",
+      "STEP cleanup start",
+      "  cleanup: rm -rf /tmp/zigmini-qa-32-20261015142746",
+      "  cleanup: rm -rf /tmp/zigmini-qa-32-20261015142746-bun",
+      "STEP cleanup pass 1628ms 정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 2개)",
+      "RESULT_OK true passed=18 failed=0 skipped=1 redacted/Developer/zigmini-gateway-wt/npm-32/.omo/evidence/npm-distribution/fresh-install/20261015142746.json",
+      ""
+    ]
+  },
+  "failure": {
+    "scenario": "kill -9 of the check process after readme-4-setup passed (services running), then bun scripts/fresh-install-check.ts --cleanup <id>, then a second --cleanup",
+    "driver": "/tmp/zgw-3c7e2118/heavy.sh fresh-install -- kill-driver.sh (scratch, not committed)",
+    "exitCode": 0,
+    "partialResultAtKill": {
+      "task": 32,
+      "id": "20261015143438",
+      "mode": "tarball",
+      "startedAt": "2026-10-15T14:34:38.972Z",
+      "finishedAt": null,
+      "ok": false,
+      "summary": {
+        "ok": true,
+        "passed": 9,
+        "failed": 0,
+        "skipped": 0
+      },
+      "versions": {
+        "base": "0.0.0-qa.20261015143438.1",
+        "next": "0.0.0-qa.20261015143438.2",
+        "broken": "0.0.0-qa.20261015143438.3"
+      },
+      "isolation": {
+        "root": "/tmp/zigmini-qa-32-20261015143438",
+        "home": "/tmp/zigmini-qa-32-20261015143438/home",
+        "zigminiHome": "/tmp/zigmini-qa-32-20261015143438/home/.zigmini",
+        "bunInstall": "/tmp/zigmini-qa-32-20261015143438-bun",
+        "agentDir": "/tmp/zigmini-qa-32-20261015143438/home/.omo/agent",
+        "launchdPrefix": "com.zigmini.qa-32.20261015143438",
+        "ports": {
+          "web": 18640,
+          "app": 18641,
+          "bridge": 18642,
+          "stt": 18643,
+          "tts": 18644,
+          "model": 18645
+        },
+        "note": "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다"
+      },
+      "apk": {
+        "versionCode": 16,
+        "versionName": "0.7.0-beta.14",
+        "sha256": "05da2cd8fe65e56555d5f2d9e5d91d35d27e23337e5bd4288768a1e58192f140",
+        "source": "android/dist/zigmini.apk",
+        "size": 9348105
+      },
+      "tarballs": [
+        {
+          "version": "0.0.0-qa.20261015143438.1",
+          "sha256": "3758bd38e16a93ba52a5fc1a38a732062c1bb80f58e75305d66c263364ff9bec",
+          "size": 15195394
+        },
+        {
+          "version": "0.0.0-qa.20261015143438.2",
+          "sha256": "0d8d87ca2df8db5c73bed32100b64b11caf72bf35c600b0879915057f2754267",
+          "size": 15195394
+        },
+        {
+          "version": "0.0.0-qa.20261015143438.3",
+          "sha256": "b5d66ad8243305996836b390a862a3080c39e09b761317c501da5a852e3aa8d1",
+          "size": 15184561
+        }
+      ],
+      "steps": [
+        {
+          "name": "preflight",
+          "status": "pass",
+          "ms": 278,
+          "detail": "홈 /tmp/zigmini-qa-32-20261015143438/home, BUN_INSTALL /tmp/zigmini-qa-32-20261015143438-bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261015143438.*"
+        },
+        {
+          "name": "pack",
+          "status": "pass",
+          "ms": 2393,
+          "detail": "HEAD be2379863540, APK sha256 05da2cd8fe65 (0.7.0-beta.14), 0.0.0-qa.20261015143438.1 15195394B, 0.0.0-qa.20261015143438.2 15195394B, 0.0.0-qa.20261015143438.3 15184561B"
+        },
+        {
+          "name": "fake-model",
+          "status": "pass",
+          "ms": 50,
+          "detail": "가짜 모델 127.0.0.1:18645 (pid 14334), 에이전트 폴더 /tmp/zigmini-qa-32-20261015143438/home/.omo/agent"
+        },
+        {
+          "name": "readme-1-bun-install",
+          "status": "pass",
+          "ms": 3379,
+          "detail": "Bun을 /tmp/zigmini-qa-32-20261015143438-bun/bin/bun에 설치, ~/.zshrc에 PATH 설정"
+        },
+        {
+          "name": "readme-2-new-terminal",
+          "status": "pass",
+          "ms": 210,
+          "detail": "bun 1.4.3 (/tmp/zigmini-qa-32-20261015143438-bun/bin/bun), node·npm 없음"
+        },
+        {
+          "name": "readme-3-bun-add",
+          "status": "pass",
+          "ms": 396,
+          "detail": "zigmini 0.0.0-qa.20261015143438.1 설치(/tmp/zigmini-qa-32-20261015143438-bun/bin/zigmini)"
+        },
+        {
+          "name": "consent-decline",
+          "status": "pass",
+          "ms": 66,
+          "detail": "종료 코드 3, 동의 기록·엔진·데이터·launchd 없음"
+        },
+        {
+          "name": "readme-4-setup",
+          "status": "pass",
+          "ms": 16366,
+          "detail": "setup 종료 코드 0, 엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다., 라벨 com.zigmini.qa-32.20261015143438.bridge, com.zigmini.qa-32.20261015143438.gateway (plist HOME=임시 홈)"
+        },
+        {
+          "name": "health",
+          "status": "pass",
+          "ms": 1,
+          "detail": "omo=ready voice=off providers=1"
+        }
+      ],
+      "cleanup": null
+    },
+    "log": [
+      "== run log before kill",
+      "RUN_ID 20261015143438",
+      "PID 14273",
+      "RESULT /tmp/zgw-qa32-scratch/kill-run.json",
+      "정리 명령(중단되었을 때): bun scripts/fresh-install-check.ts --cleanup 20261015143438",
+      "STEP preflight start",
+      "STEP preflight pass 278ms 홈 /tmp/zigmini-qa-32-20261015143438/home, BUN_INSTALL /tmp/zigmini-qa-32-20261015143438-bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261015143438.*",
+      "STEP pack start",
+      "STEP pack pass 2393ms HEAD be2379863540, APK sha256 05da2cd8fe65 (0.7.0-beta.14), 0.0.0-qa.20261015143438.1 15195394B, 0.0.0-qa.20261015143438.2 15195394B, 0.0.0-qa.20261015143438.3 15184561B",
+      "STEP fake-model start",
+      "STEP fake-model pass 50ms 가짜 모델 127.0.0.1:18645 (pid 14334), 에이전트 폴더 /tmp/zigmini-qa-32-20261015143438/home/.omo/agent",
+      "STEP readme-1-bun-install start",
+      "STEP readme-1-bun-install pass 3379ms Bun을 /tmp/zigmini-qa-32-20261015143438-bun/bin/bun에 설치, ~/.zshrc에 PATH 설정",
+      "STEP readme-2-new-terminal start",
+      "STEP readme-2-new-terminal pass 210ms bun 1.4.3 (/tmp/zigmini-qa-32-20261015143438-bun/bin/bun), node·npm 없음",
+      "STEP readme-3-bun-add start",
+      "STEP readme-3-bun-add pass 396ms zigmini 0.0.0-qa.20261015143438.1 설치(/tmp/zigmini-qa-32-20261015143438-bun/bin/zigmini)",
+      "STEP consent-decline start",
+      "STEP consent-decline pass 66ms 종료 코드 3, 동의 기록·엔진·데이터·launchd 없음",
+      "STEP readme-4-setup start",
+      "STEP readme-4-setup pass 16366ms setup 종료 코드 0, 엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다., 라벨 com.zigmini.qa-32.20261015143438.bridge, com.zigmini.qa-32.20261015143438.gateway (plist HOME=임시 홈)",
+      "STEP health start",
+      "STEP health pass 1ms omo=ready voice=off providers=1",
+      "STEP doctor start",
+      "== kill -9 14273 (run 20261015143438)",
+      "== leftovers after kill -9",
+      "launchd labels:",
+      "14714\t0\tcom.zigmini.qa-32.20261015143438.bridge",
+      "14717\t0\tcom.zigmini.qa-32.20261015143438.gateway",
+      "processes:",
+      "14334 /opt/homebrew/Cellar/bun/1.4.2/bin/bun /tmp/zigmini-qa-32-20261015143438/work/fake-model.ts",
+      "14714 /private/tmp/zigmini-qa-32-20261015143438-bun/bin/bun /private/tmp/zigmini-qa-32-20261015143438-bun/install/global/node_modules/zigmini/host/omo-bridge/bridge.ts",
+      "14717 /private/tmp/zigmini-qa-32-20261015143438-bun/bin/bun /private/tmp/zigmini-qa-32-20261015143438-bun/install/global/node_modules/zigmini/src/main.ts",
+      "14718 /private/tmp/zigmini-qa-32-20261015143438-bun/bin/bun /private/tmp/zigmini-qa-32-20261015143438/home/.zigmini/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/cli.js --extension /private/tmp/zigmini-qa-32-20261015143438/home/.zigmini/omo/5.1.30-zgw/node_modules/omo-ai/plugin --mode rpc --listen unix:///tmp/zigmini-qa-32-20261015143438/home/.zigmini/run/omo-rpc.sock --session-dir /tmp/zigmini-qa-32-20261015143438/home/.zigmini/sessions -e /private/tmp/zigmini-qa-32-20261015143438-bun/install/global/node_modules/zigmini/host/omo-bridge/model-control.ts -e /private/tmp/zigmini-qa-32-20261015143438-bun/install/global/node_modules/zigmini/host/omo-bridge/task-control.ts",
+      "14778 bun /tmp/zigmini-qa-32-20261015143438-bun/install/global/node_modules/zigmini/src/cli/main.ts doctor --json",
+      "listening ports:",
+      "port 18640 in use",
+      "port 18641 in use",
+      "port 18642 in use",
+      "port 18645 in use",
+      "dirs:",
+      "/tmp/zigmini-qa-32-20261015143438",
+      "/tmp/zigmini-qa-32-20261015143438-bun",
+      "== bun scripts/fresh-install-check.ts --cleanup 20261015143438",
+      "bootout com.zigmini.qa-32.20261015143438.bridge -> 0",
+      "bootout com.zigmini.qa-32.20261015143438.gateway -> 0",
+      "kill -TERM 14334",
+      "kill -TERM 14717 (already gone)",
+      "kill -TERM 14778 (already gone)",
+      "kill -TERM 14885 (already gone)",
+      "rm /tmp/zigmini-qa-32-20261015143438/home/Library/LaunchAgents/com.zigmini.qa-32.20261015143438.gateway.plist",
+      "rm /tmp/zigmini-qa-32-20261015143438/home/Library/LaunchAgents/com.zigmini.qa-32.20261015143438.bridge.plist",
+      "rm -rf /tmp/zigmini-qa-32-20261015143438",
+      "rm -rf /tmp/zigmini-qa-32-20261015143438-bun",
+      "{",
+      "  \"id\": \"20261015143438\",",
+      "  \"ok\": true,",
+      "  \"actions\": [",
+      "    \"bootout com.zigmini.qa-32.20261015143438.bridge -> 0\",",
+      "    \"bootout com.zigmini.qa-32.20261015143438.gateway -> 0\",",
+      "    \"kill -TERM 14334\",",
+      "    \"kill -TERM 14717 (already gone)\",",
+      "    \"kill -TERM 14778 (already gone)\",",
+      "    \"kill -TERM 14885 (already gone)\",",
+      "    \"rm /tmp/zigmini-qa-32-20261015143438/home/Library/LaunchAgents/com.zigmini.qa-32.20261015143438.gateway.plist\",",
+      "    \"rm /tmp/zigmini-qa-32-20261015143438/home/Library/LaunchAgents/com.zigmini.qa-32.20261015143438.bridge.plist\",",
+      "    \"rm -rf /tmp/zigmini-qa-32-20261015143438\",",
+      "    \"rm -rf /tmp/zigmini-qa-32-20261015143438-bun\"",
+      "  ],",
+      "  \"problems\": []",
+      "}",
+      "cleanup exit code: 0",
+      "== after cleanup",
+      "launchd labels:",
+      "(none)",
+      "processes (pgrep -fl zigmini-qa-32):",
+      "(none)",
+      "listening ports:",
+      "(none)",
+      "dirs:",
+      "(none)",
+      "== second --cleanup (idempotent)",
+      "{",
+      "  \"id\": \"20261015143438\",",
+      "  \"ok\": true,",
+      "  \"actions\": [],",
+      "  \"problems\": []",
+      "}",
+      "second cleanup exit code: 0",
+      ""
+    ]
+  },
+  "mutation": {
+    "candidates": 116,
+    "runs": [
+      [
+        "MUTATION_SEED seed=1898290298 sample=60 candidates=116 excluded=0",
+        "MUTATION_RESULT seed=1898290298 killed=60/60 ms=162",
+        "MUTATION_EVIDENCE redacted/Developer/zigmini-gateway-wt/npm-32/.omo/evidence/mutation/2026-10-15T143517.919Z-fresh-install-check-seed1898290298.json"
+      ],
+      [
+        "MUTATION_SEED seed=914755812 sample=60 candidates=116 excluded=0",
+        "MUTATION_RESULT seed=914755812 killed=60/60 ms=169",
+        "MUTATION_EVIDENCE redacted/Developer/zigmini-gateway-wt/npm-32/.omo/evidence/mutation/2026-10-15T143518.375Z-fresh-install-check-seed914755812.json"
+      ],
+      [
+        "MUTATION_SEED seed=815251816 sample=60 candidates=116 excluded=0",
+        "MUTATION_RESULT seed=815251816 killed=60/60 ms=149",
+        "MUTATION_EVIDENCE redacted/Developer/zigmini-gateway-wt/npm-32/.omo/evidence/mutation/2026-10-15T143518.720Z-fresh-install-check-seed815251816.json"
+      ]
+    ],
+    "allCandidates": ".omo/evidence/mutation/2026-10-15T1432Z-fresh-install-check-all-candidates.txt"
+  }
+}
