@@ -1,0 +1,454 @@
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { type Env, type RuntimePaths, runtimePaths } from "../runtime/paths.ts";
+
+/**
+ * launchd agents for a host install (plan Todo 9): the plist generator and `zigmini start/stop/restart/status`.
+ * Everything that touches the system (launchctl, plist files, the health URL, the clock) comes in through
+ * `LaunchdDeps`, so tests and a future macOS app can drive the same functions.
+ */
+
+export type ServiceName = "gateway" | "bridge" | "updater" | "stt" | "tts";
+export const RUN_SERVICES = ["bridge", "gateway"] as const satisfies readonly ServiceName[];
+export const OWNED_SERVICES = ["gateway", "bridge", "updater", "stt", "tts"] as const satisfies readonly ServiceName[];
+export const SCRIPTS: Readonly<Record<(typeof RUN_SERVICES)[number], string>> = { gateway: "src/main.ts", bridge: "host/omo-bridge/bridge.ts" };
+export const PROTECTED_FOLDERS = ["Documents", "Desktop", "Downloads"] as const;
+export const SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
+export const THROTTLE_SECONDS = 10;
+export const HEALTH_WAIT_MS = 120_000;
+export const STOP_WAIT_MS = 15_000;
+export const LEGACY_REFUSAL = "이 맥은 옛 실행 방식입니다. `zigmini migrate`를 쓰세요";
+
+export interface LaunchdContext {
+	readonly packageRoot: string;
+	readonly bunPath: string;
+	readonly paths: RuntimePaths;
+	readonly env: Env;
+	readonly userHome: string;
+	readonly uid: number;
+}
+
+export type ExistingAgent = { readonly kind: "missing" } | { readonly kind: "present"; readonly args: readonly string[] | null };
+
+export interface CommandOutput { readonly code: number; readonly stdout: string; readonly stderr: string }
+
+export interface HealthSummary { readonly status: number; readonly omo: string | null; readonly voice: string | null }
+
+export interface LaunchdDeps {
+	readonly launchctl: (args: readonly string[]) => CommandOutput;
+	readonly readAgent: (plist: string) => ExistingAgent;
+	readonly readText: (path: string) => string | null;
+	readonly writeText: (path: string, text: string) => void;
+	readonly remove: (path: string) => void;
+	readonly mkdir: (path: string) => void;
+	readonly health: (url: string) => Promise<HealthSummary | null>;
+	readonly alive: (pid: number) => boolean;
+	readonly children: (pid: number) => readonly number[];
+	readonly sleep: (ms: number) => Promise<void>;
+	readonly now: () => number;
+	readonly out: (text: string) => void;
+	readonly err: (text: string) => void;
+}
+
+export class ConfigEnvError extends Error {}
+
+export function agentLabel(prefix: string, name: ServiceName): string {
+	return `${prefix}.${name}`;
+}
+
+export function plistPath(userHome: string, label: string): string {
+	return join(userHome, "Library", "LaunchAgents", `${label}.plist`);
+}
+
+/** Bun's install root: the folder above install/global when this package is a global install, else BUN_INSTALL, else the bun binary's grandparent. */
+export function bunInstallRoot(packageRoot: string, bunPath: string, env: Env): string {
+	const global = /^(.+)\/install\/global\/node_modules\/zigmini$/.exec(packageRoot);
+	if (global) return global[1]!;
+	return env.BUN_INSTALL || dirname(dirname(bunPath));
+}
+
+/** `KEY=VALUE` lines; blank lines and `#` comments are skipped. A bad line throws with its number only (values may be secrets). */
+export function parseConfigEnv(text: string): Record<string, string> {
+	const result: Record<string, string> = {};
+	const lines = text.split("\n");
+	for (let i = 0; i < lines.length; i++) {
+		const line = lines[i]!.trim();
+		if (line === "" || line.startsWith("#")) continue;
+		const at = line.indexOf("=");
+		const key = line.slice(0, at);
+		if (at < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) throw new ConfigEnvError(`config.env ${i + 1}번째 줄이 KEY=VALUE 형식이 아닙니다`);
+		result[key] = line.slice(at + 1);
+	}
+	return result;
+}
+
+export function badPort(paths: RuntimePaths): string | null {
+	const names = { web: "ZGW_PORT", app: "ZGW_LAN_PORT", bridge: "ZGW_OMO_PORT", stt: "ZGW_STT_PORT", tts: "ZGW_TTS_PORT" } as const;
+	for (const [key, name] of Object.entries(names) as [keyof typeof names, string][]) {
+		const port = paths.ports[key];
+		if (!Number.isInteger(port) || port < 1 || port > 65535) return name;
+	}
+	return null;
+}
+
+export function serviceEnvironment(ctx: LaunchdContext, config: Readonly<Record<string, string>>): Record<string, string> {
+	const { paths } = ctx;
+	const env: Record<string, string> = {
+		ZIGMINI_HOME: paths.home,
+		ZIGMINI_LAUNCHD_PREFIX: paths.launchdPrefix,
+		ZGW_PORT: String(paths.ports.web),
+		ZGW_OMO_PORT: String(paths.ports.bridge),
+		ZGW_STT_PORT: String(paths.ports.stt),
+		ZGW_TTS_PORT: String(paths.ports.tts),
+		PATH: `${dirname(ctx.bunPath)}:${SYSTEM_PATH}`,
+		BUN_INSTALL: bunInstallRoot(ctx.packageRoot, ctx.bunPath, ctx.env),
+	};
+	// The app (LAN) port stays off unless it was asked for; setup (Todo 10/27) writes it to config.env.
+	if (ctx.env.ZGW_LAN_PORT) env.ZGW_LAN_PORT = String(paths.ports.app);
+	return { ...env, ...config };
+}
+
+export interface AgentSpec {
+	readonly label: string;
+	readonly args: readonly string[];
+	readonly workingDirectory: string;
+	readonly env: Readonly<Record<string, string>>;
+	readonly log: string;
+}
+
+export function agentSpec(ctx: LaunchdContext, name: (typeof RUN_SERVICES)[number], config: Readonly<Record<string, string>>): AgentSpec {
+	return {
+		label: agentLabel(ctx.paths.launchdPrefix, name),
+		args: [ctx.bunPath, join(ctx.packageRoot, SCRIPTS[name])],
+		workingDirectory: ctx.paths.home,
+		env: serviceEnvironment(ctx, config),
+		log: join(ctx.paths.logs, `${name}.log`),
+	};
+}
+
+function xml(text: string): string {
+	return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");
+}
+
+export function plistXml(spec: AgentSpec): string {
+	const string = (value: string) => `<string>${xml(value)}</string>`;
+	const env = Object.keys(spec.env).sort().map((key) => `\t\t<key>${xml(key)}</key>\n\t\t${string(spec.env[key]!)}`).join("\n");
+	return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	${string(spec.label)}
+	<key>ProgramArguments</key>
+	<array>
+${spec.args.map((arg) => `\t\t${string(arg)}`).join("\n")}
+	</array>
+	<key>WorkingDirectory</key>
+	${string(spec.workingDirectory)}
+	<key>EnvironmentVariables</key>
+	<dict>
+${env}
+	</dict>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ThrottleInterval</key>
+	<integer>${THROTTLE_SECONDS}</integer>
+	<key>StandardOutPath</key>
+	${string(spec.log)}
+	<key>StandardErrorPath</key>
+	${string(spec.log)}
+</dict>
+</plist>
+`;
+}
+
+export function protectedFolder(packageRoot: string, userHome: string): string | null {
+	for (const name of PROTECTED_FOLDERS) {
+		const folder = join(userHome, name);
+		if (packageRoot === folder || packageRoot.startsWith(`${folder}/`)) return folder;
+	}
+	return null;
+}
+
+/**
+ * Whether the plist at a label belongs to this package. A gateway or bridge plist is ours only when its
+ * ProgramArguments run this package's script; any other agent is ours when an argument lies inside the package.
+ */
+export function ownership(existing: ExistingAgent, ctx: LaunchdContext, name: ServiceName): "missing" | "ours" | "foreign" {
+	if (existing.kind === "missing") return "missing";
+	if (existing.args === null) return "foreign";
+	if (name === "gateway" || name === "bridge") return existing.args.includes(join(ctx.packageRoot, SCRIPTS[name])) ? "ours" : "foreign";
+	return existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`)) ? "ours" : "foreign";
+}
+
+interface AgentState { readonly loaded: boolean; readonly pid: number | null; readonly lastExit: string | null }
+
+export function agentState(deps: LaunchdDeps, ctx: LaunchdContext, label: string): AgentState {
+	const printed = deps.launchctl(["print", `gui/${ctx.uid}/${label}`]);
+	if (printed.code !== 0) return { loaded: false, pid: null, lastExit: null };
+	const pid = /^\s*pid = (\d+)$/m.exec(printed.stdout);
+	const lastExit = /^\s*last exit code = (.+)$/m.exec(printed.stdout);
+	return { loaded: true, pid: pid ? Number(pid[1]) : null, lastExit: lastExit ? lastExit[1]!.trim() : null };
+}
+
+function foreignAgents(deps: LaunchdDeps, ctx: LaunchdContext, names: readonly ServiceName[]): string[] {
+	const refused: string[] = [];
+	for (const name of names) {
+		const path = plistPath(ctx.userHome, agentLabel(ctx.paths.launchdPrefix, name));
+		if (ownership(deps.readAgent(path), ctx, name) === "foreign") refused.push(path);
+	}
+	return refused;
+}
+
+function refuse(deps: LaunchdDeps, refused: readonly string[]): number {
+	deps.err(`${LEGACY_REFUSAL}\n${refused.map((path) => `  이 패키지가 만든 plist가 아닙니다: ${path}\n`).join("")}`);
+	return 1;
+}
+
+function prepare(deps: LaunchdDeps, ctx: LaunchdContext): Record<string, string> | number {
+	const folder = protectedFolder(ctx.packageRoot, ctx.userHome);
+	if (folder !== null) {
+		deps.err(`${ctx.packageRoot} 는 macOS 보호 폴더(${folder}) 안이라 launchd가 실행하지 못합니다. 패키지를 다른 곳에 설치하세요.\n`);
+		return 1;
+	}
+	const port = badPort(ctx.paths);
+	if (port !== null) {
+		deps.err(`${port} 값이 1~65535 사이의 정수가 아닙니다.\n`);
+		return 2;
+	}
+	const text = deps.readText(join(ctx.paths.home, "config.env"));
+	try {
+		return text === null ? {} : parseConfigEnv(text);
+	} catch (error) {
+		deps.err(`${(error as ConfigEnvError).message}\n`);
+		return 1;
+	}
+}
+
+async function bootstrap(deps: LaunchdDeps, ctx: LaunchdContext, plist: string): Promise<CommandOutput> {
+	// Right after a bootout launchd can still be tearing the old job down and answers 5 (I/O error); retry briefly.
+	let result = deps.launchctl(["bootstrap", `gui/${ctx.uid}`, plist]);
+	for (let attempt = 1; result.code !== 0 && attempt < 10; attempt++) {
+		await deps.sleep(500);
+		result = deps.launchctl(["bootstrap", `gui/${ctx.uid}`, plist]);
+	}
+	return result;
+}
+
+export function healthUrl(ctx: LaunchdContext): string {
+	return `http://127.0.0.1:${ctx.paths.ports.web}/api/health`;
+}
+
+export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext): Promise<boolean> {
+	const deadline = deps.now() + HEALTH_WAIT_MS;
+	for (;;) {
+		const health = await deps.health(healthUrl(ctx));
+		if (health?.omo === "ready") return true;
+		if (deps.now() >= deadline) return false;
+		await deps.sleep(1000);
+	}
+}
+
+async function finishReady(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
+	deps.out(`게이트웨이 준비를 기다리는 중 (최대 ${HEALTH_WAIT_MS / 1000}초): ${healthUrl(ctx)}\n`);
+	if (await waitReady(deps, ctx)) {
+		deps.out(`준비됨: http://127.0.0.1:${ctx.paths.ports.web}\n`);
+		return 0;
+	}
+	deps.err(`게이트웨이가 ${HEALTH_WAIT_MS / 1000}초 안에 준비되지 않았습니다. 로그: ${ctx.paths.logs}\n`);
+	return 1;
+}
+
+export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
+	const config = prepare(deps, ctx);
+	if (typeof config === "number") return config;
+	const refused = foreignAgents(deps, ctx, RUN_SERVICES);
+	if (refused.length > 0) return refuse(deps, refused);
+	deps.mkdir(ctx.paths.logs);
+	deps.mkdir(join(ctx.userHome, "Library", "LaunchAgents"));
+	for (const name of RUN_SERVICES) {
+		const spec = agentSpec(ctx, name, config);
+		const path = plistPath(ctx.userHome, spec.label);
+		const text = plistXml(spec);
+		const changed = deps.readText(path) !== text;
+		const state = agentState(deps, ctx, spec.label);
+		if (state.loaded && !changed) {
+			const kicked = deps.launchctl(["kickstart", `gui/${ctx.uid}/${spec.label}`]);
+			if (kicked.code !== 0) {
+				deps.err(`${spec.label} 시작 실패: ${kicked.stderr.trim()}\n`);
+				return 1;
+			}
+			deps.out(`실행 중: ${spec.label}\n`);
+			continue;
+		}
+		if (state.loaded) deps.launchctl(["bootout", `gui/${ctx.uid}/${spec.label}`]);
+		if (changed) deps.writeText(path, text);
+		const booted = await bootstrap(deps, ctx, path);
+		if (booted.code !== 0) {
+			deps.err(`${spec.label} 등록 실패: ${booted.stderr.trim()}\n`);
+			return 1;
+		}
+		deps.out(`등록됨: ${spec.label} (${path})\n`);
+	}
+	return await finishReady(deps, ctx);
+}
+
+// Collected before bootout: once the agent is gone its children are reparented and no longer found under its pid.
+function withDescendants(deps: LaunchdDeps, pid: number): number[] {
+	const found = [pid];
+	for (let i = 0; i < found.length; i++) found.push(...deps.children(found[i]!));
+	return found;
+}
+
+export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninstall: boolean): Promise<number> {
+	const names: readonly ServiceName[] = uninstall ? OWNED_SERVICES : ["gateway", "bridge"];
+	const refused = foreignAgents(deps, ctx, names);
+	if (refused.length > 0) return refuse(deps, refused);
+	const pids: { label: string; pid: number }[] = [];
+	for (const name of names) {
+		const label = agentLabel(ctx.paths.launchdPrefix, name);
+		const path = plistPath(ctx.userHome, label);
+		if (deps.readAgent(path).kind === "missing") continue;
+		const state = agentState(deps, ctx, label);
+		if (state.loaded) {
+			if (state.pid !== null) for (const pid of withDescendants(deps, state.pid)) pids.push({ label, pid });
+			const out = deps.launchctl(["bootout", `gui/${ctx.uid}/${label}`]);
+			if (out.code !== 0) {
+				deps.err(`${label} 중지 실패: ${out.stderr.trim()}\n`);
+				return 1;
+			}
+			deps.out(`중지됨: ${label}\n`);
+		}
+		if (uninstall) {
+			deps.remove(path);
+			deps.out(`삭제됨: ${path}\n`);
+		}
+	}
+	const deadline = deps.now() + STOP_WAIT_MS;
+	let left = pids.filter(({ pid }) => deps.alive(pid));
+	while (left.length > 0 && deps.now() < deadline) {
+		await deps.sleep(500);
+		left = left.filter(({ pid }) => deps.alive(pid));
+	}
+	if (left.length > 0) {
+		deps.err(`${STOP_WAIT_MS / 1000}초가 지나도 남은 프로세스: ${left.map(({ label, pid }) => `${label} pid ${pid}`).join(", ")}\n`);
+		return 1;
+	}
+	if (pids.length === 0 && !uninstall) deps.out("실행 중인 에이전트가 없습니다.\n");
+	return 0;
+}
+
+export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, target: string | undefined): Promise<number> {
+	if (target !== undefined && target !== "gateway" && target !== "bridge") {
+		deps.err(`알 수 없는 대상: ${target} (gateway 또는 bridge)\n`);
+		return 2;
+	}
+	const config = prepare(deps, ctx);
+	if (typeof config === "number") return config;
+	const names: readonly ServiceName[] = target === "gateway" || target === "bridge" ? [target] : RUN_SERVICES;
+	const refused = foreignAgents(deps, ctx, names);
+	if (refused.length > 0) return refuse(deps, refused);
+	for (const name of names) {
+		const label = agentLabel(ctx.paths.launchdPrefix, name);
+		const path = plistPath(ctx.userHome, label);
+		if (deps.readAgent(path).kind === "missing") {
+			deps.err(`${label} 가 등록되어 있지 않습니다. 먼저 \`zigmini start\`를 하세요.\n`);
+			return 1;
+		}
+		const result = agentState(deps, ctx, label).loaded
+			? deps.launchctl(["kickstart", "-k", `gui/${ctx.uid}/${label}`])
+			: await bootstrap(deps, ctx, path);
+		if (result.code !== 0) {
+			deps.err(`${label} 재시작 실패: ${result.stderr.trim()}\n`);
+			return 1;
+		}
+		deps.out(`재시작함: ${label}\n`);
+	}
+	return await finishReady(deps, ctx);
+}
+
+export async function statusCommand(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
+	let healthy = true;
+	for (const name of ["gateway", "bridge"] as const) {
+		const label = agentLabel(ctx.paths.launchdPrefix, name);
+		const owner = ownership(deps.readAgent(plistPath(ctx.userHome, label)), ctx, name);
+		if (owner === "foreign") {
+			deps.out(`${label}: 이 패키지의 에이전트가 아님 (${LEGACY_REFUSAL})\n`);
+			healthy = false;
+			continue;
+		}
+		const state = agentState(deps, ctx, label);
+		if (owner === "missing" && !state.loaded) deps.out(`${label}: 등록 안 됨\n`);
+		else if (state.pid !== null) deps.out(`${label}: 실행 중 (pid ${state.pid})\n`);
+		else deps.out(`${label}: 멈춤${state.lastExit === null ? "" : ` (마지막 종료 코드 ${state.lastExit})`}\n`);
+		if (state.pid === null) healthy = false;
+	}
+	const health = await deps.health(healthUrl(ctx));
+	if (health === null) {
+		deps.out(`health: 응답 없음 (${healthUrl(ctx)})\n`);
+		return 1;
+	}
+	deps.out(`health: HTTP ${health.status}, omo=${health.omo ?? "?"}, voice=${health.voice ?? "?"}\n`);
+	return healthy && health.status === 200 && health.omo === "ready" ? 0 : 1;
+}
+
+function run(command: readonly string[]): CommandOutput {
+	const result = Bun.spawnSync([...command], { stdout: "pipe", stderr: "pipe" });
+	return { code: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
+}
+
+export function systemDeps(): LaunchdDeps {
+	return {
+		launchctl: (args) => run(["launchctl", ...args]),
+		readAgent: (plist) => {
+			if (!existsSync(plist)) return { kind: "missing" };
+			const out = run(["plutil", "-extract", "ProgramArguments", "json", "-o", "-", plist]);
+			if (out.code !== 0) return { kind: "present", args: null };
+			const args: unknown = JSON.parse(out.stdout);
+			return { kind: "present", args: Array.isArray(args) && args.every((arg) => typeof arg === "string") ? args : null };
+		},
+		readText: (path) => existsSync(path) ? readFileSync(path, "utf8") : null,
+		writeText: (path, text) => writeFileSync(path, text),
+		remove: (path) => rmSync(path, { force: true }),
+		mkdir: (path) => mkdirSync(path, { recursive: true }),
+		health: async (url) => {
+			try {
+				const response = await fetch(url, { signal: AbortSignal.timeout(3000) });
+				const body = await response.json().catch(() => ({})) as { omo?: unknown; voice?: unknown };
+				return { status: response.status, omo: typeof body.omo === "string" ? body.omo : null, voice: typeof body.voice === "string" ? body.voice : null };
+			} catch {
+				return null;
+			}
+		},
+		children: (pid) => run(["pgrep", "-P", String(pid)]).stdout.split("\n").filter((line) => /^\d+$/.test(line)).map(Number),
+		alive: (pid) => {
+			try {
+				process.kill(pid, 0);
+				return true;
+			} catch {
+				return false;
+			}
+		},
+		sleep: (ms) => Bun.sleep(ms),
+		now: () => Date.now(),
+		out: (text) => { process.stdout.write(text); },
+		err: (text) => { process.stderr.write(text); },
+	};
+}
+
+export function systemContext(env: Env = process.env): LaunchdContext {
+	return {
+		packageRoot: join(import.meta.dir, "../.."),
+		bunPath: process.execPath,
+		paths: runtimePaths(env),
+		env,
+		userHome: env.HOME || homedir(),
+		uid: process.getuid?.() ?? 501,
+	};
+}
