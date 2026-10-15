@@ -80,6 +80,14 @@ class GatewayApi(
         servedAppOf(json as? JsonObject ?: throw GatewayException(res.code, "malformed_app_version"))
     }
 
+    /** `GET /api/settings/voice/install` (plan Todo 45, read only): the voice install status, or null from a gateway older than Todo 26. */
+    fun voiceInstall(): VoiceInstallStatus? = call(request("api/settings/voice/install").get()).use { res ->
+        if (res.code == 404) return null
+        val json = body(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+        (json as? JsonObject)?.let(::voiceInstallStatusOf) ?: throw GatewayException(res.code, "malformed_voice_install")
+    }
+
     /** `POST /api/app/download-link`: a 10-minute APK link on this gateway's own address, for the system browser. */
     fun appDownloadLink(): String = call(request("api/app/download-link").post(ByteArray(0).toRequestBody())).use { res ->
         val json = bodyJson(res)
