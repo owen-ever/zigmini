@@ -1,0 +1,155 @@
+{
+  "target": "Todo 7 engine adapter",
+  "seed": 342111690,
+  "count": 16,
+  "candidates": 58,
+  "excluded": {},
+  "ms": 128,
+  "results": [
+    {
+      "id": "src/engine/omo-ai.ts#equality-flip#0#if (typeof pin !== \"object\" || pin === null || !(\"omo\" in pin) || typeof pin.omo !== \"string\") {",
+      "file": "src/engine/omo-ai.ts",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\t\tif (typeof pin !== \"object\" || pin === null || !(\"omo\" in pin) || typeof pin.omo !== \"string\") {",
+      "after": "\t\tif (typeof pin === \"object\" || pin === null || !(\"omo\" in pin) || typeof pin.omo !== \"string\") {",
+      "killedBy": "version-metadata-keeps-wire-fields-and-plugin-location: engine_pin_invalid"
+    },
+    {
+      "id": "src/engine/thread-schema.ts#logical-flip#0#} else if (ch === \"[\" || ch === \"{\" || ch === \"(\") {",
+      "file": "src/engine/thread-schema.ts",
+      "line": 25,
+      "operator": "logical-flip",
+      "before": "\t\t} else if (ch === \"[\" || ch === \"{\" || ch === \"(\") {",
+      "after": "\t\t} else if (ch === \"[\" && ch === \"{\" || ch === \"(\") {",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/thread-schema.ts#statement-deletion#0#if (!declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "file": "src/engine/thread-schema.ts",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "\tif (!declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "after": "",
+      "killedBy": "adapter-supported schema fails with a named reason when the bundle has another shape: The input did not match the regular expression /^Error: migration_list_not_found:Le$/. Input:"
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#0#} else if (ch === \"]\" || ch === \"}\" || ch === \")\") {",
+      "file": "src/engine/thread-schema.ts",
+      "line": 28,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (ch === \"]\" || ch === \"}\" || ch === \")\") {",
+      "after": "\t\t} else if (ch !== \"]\" || ch === \"}\" || ch === \")\") {",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#0#else if (text[i] === quote) return i;",
+      "file": "src/engine/thread-schema.ts",
+      "line": 10,
+      "operator": "equality-flip",
+      "before": "\t\telse if (text[i] === quote) return i;",
+      "after": "\t\telse if (text[i] !== quote) return i;",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: migration_list_unclosed:Q$e"
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#0#if (depth === 0) return content ? commas + 1 : 0;",
+      "file": "src/engine/thread-schema.ts",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (depth === 0) return content ? commas + 1 : 0;",
+      "after": "\t\t\tif (depth !== 0) return content ? commas + 1 : 0;",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/thread-schema.ts#logical-flip#0#if (ch === '\"' || ch === \"'\" || ch === \"`\") {",
+      "file": "src/engine/thread-schema.ts",
+      "line": 22,
+      "operator": "logical-flip",
+      "before": "\t\tif (ch === '\"' || ch === \"'\" || ch === \"`\") {",
+      "after": "\t\tif (ch === '\"' && ch === \"'\" || ch === \"`\") {",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/thread-schema.ts#statement-deletion#0#return null;",
+      "file": "src/engine/thread-schema.ts",
+      "line": 34,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "adapter-supported schema fails with a named reason when the bundle has another shape: Missing expected exception."
+    },
+    {
+      "id": "src/engine/omo-ai.ts#negation-removal#0#if (typeof pin !== \"object\" || pin === null || !(\"omo\" in pin) || typeof pin.omo !== \"string\") {",
+      "file": "src/engine/omo-ai.ts",
+      "line": 58,
+      "operator": "negation-removal",
+      "before": "\t\tif (typeof pin !== \"object\" || pin === null || !(\"omo\" in pin) || typeof pin.omo !== \"string\") {",
+      "after": "\t\tif (typeof pin !== \"object\" || pin === null || (\"omo\" in pin) || typeof pin.omo !== \"string\") {",
+      "killedBy": "version-metadata-keeps-wire-fields-and-plugin-location: engine_pin_invalid"
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#1#} else if (ch === \",\" && depth === 1) commas++;",
+      "file": "src/engine/thread-schema.ts",
+      "line": 31,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (ch === \",\" && depth === 1) commas++;",
+      "after": "\t\t} else if (ch === \",\" && depth !== 1) commas++;",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/thread-schema.ts#boolean-flip#0#else if (ch.trim() !== \"\") content = true;",
+      "file": "src/engine/thread-schema.ts",
+      "line": 32,
+      "operator": "boolean-flip",
+      "before": "\t\telse if (ch.trim() !== \"\") content = true;",
+      "after": "\t\telse if (ch.trim() !== \"\") content = false;",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#0#else if (ch.trim() !== \"\") content = true;",
+      "file": "src/engine/thread-schema.ts",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\t\telse if (ch.trim() !== \"\") content = true;",
+      "after": "\t\telse if (ch.trim() === \"\") content = true;",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#1#} else if (ch === \"[\" || ch === \"{\" || ch === \"(\") {",
+      "file": "src/engine/thread-schema.ts",
+      "line": 25,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (ch === \"[\" || ch === \"{\" || ch === \"(\") {",
+      "after": "\t\t} else if (ch === \"[\" || ch !== \"{\" || ch === \"(\") {",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: migration_list_unclosed:Q$e"
+    },
+    {
+      "id": "src/engine/omo-ai.ts#logical-flip#1#if ((options.kind ?? installKind()) === \"npm\" && !options.bin && !process.env.ZGW_OMO_BIN) {",
+      "file": "src/engine/omo-ai.ts",
+      "line": 48,
+      "operator": "logical-flip",
+      "before": "\tif ((options.kind ?? installKind()) === \"npm\" && !options.bin && !process.env.ZGW_OMO_BIN) {",
+      "after": "\tif ((options.kind ?? installKind()) === \"npm\" && !options.bin || !process.env.ZGW_OMO_BIN) {",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/omo-ai.ts#statement-deletion#0#if (override) return override;",
+      "file": "src/engine/omo-ai.ts",
+      "line": 38,
+      "operator": "statement-deletion",
+      "before": "\tif (override) return override;",
+      "after": "",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#0#if (ch === '\"' || ch === \"'\" || ch === \"`\") {",
+      "file": "src/engine/thread-schema.ts",
+      "line": 22,
+      "operator": "equality-flip",
+      "before": "\t\tif (ch === '\"' || ch === \"'\" || ch === \"`\") {",
+      "after": "\t\tif (ch !== '\"' || ch === \"'\" || ch === \"`\") {",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: migration_list_unclosed_string"
+    }
+  ],
+  "survivors": []
+}

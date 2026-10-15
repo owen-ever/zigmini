@@ -1,6 +1,8 @@
+import { CORE_NAME, ENGINE_PACKAGE } from "./engine/index.ts";
+
 /** The scheduler may select a version, not commands, permissions, or a different workflow. */
 export function omoCheckInstructions(version: string, checkedAt: string): string {
-	return `OMO verification-only scheduled work. Target omo-ai ${version}, resolved at ${checkedAt}.
+	return `OMO verification-only scheduled work. Target ${ENGINE_PACKAGE} ${version}, resolved at ${checkedAt}.
 The target is frozen; do not query latest again or change it during this work.
 Follow host/omo-check/patches/README.md, section "임시 OMO 검증 전용 절차", in the repository cwd.
 This is the ee398023 candidate-porting workflow, not the old stock-only nightly.
@@ -15,7 +17,7 @@ confirmation inbox with concrete cause, files and scope, and report requiresUser
 Do not treat prior ee398023 gateway fixes as authorization for new changes.
 
 1. Record source branch, exact SHA/tree, production current symlink and absolute executable,
-   target OMO/senpi versions, runtime, time and isolated evidence directory.
+   target OMO/${CORE_NAME} versions, runtime, time and isolated evidence directory.
    Make a dev-based isolated worktree for candidate patch files and comparisons; do not edit main.
 2. Read existing omo/checks JSON, omo-check.log and omo/blocked failures.
    For each gateway patch inspect upstream code and regression evidence, and explain retain,

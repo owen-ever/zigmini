@@ -67,6 +67,7 @@ async function runChecker(scenario: Scenario) {
 	copyFileSync(join(root, "src/maintenance.ts"), join(dir, "src/maintenance.ts"));
 	mkdirSync(join(dir, "src/runtime"), { recursive: true });
 	copyFileSync(join(root, "src/runtime/paths.ts"), join(dir, "src/runtime/paths.ts"));
+	copyFileSync(join(root, "src/engine/thread-schema.ts"), join(dir, "src/engine/thread-schema.ts"));
 	writeFileSync(compat, '{"omo":"1.0.0","senpi":"1.0.0"}\n');
 	writeFileSync(join(home, "secrets/omo-ws-token"), "checker-fixture-token");
 	const executable = (path: string, body: string) => {
