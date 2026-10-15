@@ -116,6 +116,10 @@ class GatewayApi(
         call(request("api/update/status").get()).use { res -> if (res.isSuccessful) body(res) else null }
     }.getOrNull()
 
+    /** `POST /api/update` (plan Todo 48): asks the gateway to update itself to [version]; a refusal is an answer, not a throw. */
+    fun requestUpdate(version: String): UpdateAnswer =
+        call(request("api/update").post(updateRequestBody(version).toRequestBody(JSON_TYPE))).use { updateAnswerOf(it.code, it.body?.string().orEmpty()) }
+
     fun dismissWork(id: String): WorkStatus {
         val body = buildJsonObject { put("id", id) }
         return call(request("api/work-status/dismiss").post(body.toString().toRequestBody(JSON_TYPE))).use { res ->

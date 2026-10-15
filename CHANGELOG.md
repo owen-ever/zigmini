@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 앱 업데이트 버튼(npm 배포 계획 Todo 48): Android 새 버전 알림에 npm 설치 게이트웨이일 때만 "업데이트" 버튼이 보입니다(checkout·Docker 게이트웨이는 버튼 없음). 누르면 지금 버전 → 새 버전과 게이트웨이가 잠시 다시 시작된다는 확인을 묻고, 확인하면 기기 자격 증명으로 `POST /api/update { version }`을 보냅니다. 업데이트가 시작되면 `update.result`까지 버튼이 "업데이트 중"으로 잠기고 기존 진행 줄이 단계를 보입니다. 409 `consent_on_mac`이면 "맥의 웹 설정에서 새 안내문에 동의한 뒤 업데이트하세요."를, 다른 거절이면 서버 문구를 보이고 다시 시도하지 않습니다. 서버와 앱 포트 인증 규칙은 바뀌지 않습니다.
 - 기록(Todo 47): Wave 2 게이트 실패 세 건의 원인, 변경, 검증 결과(부하 30/30, 음성 호스트 변이 3회 35/35, cli-launchd 변이 3회 60/60와 전체 187/187, `test:all` 두 환경 통과)를 `.omo/evidence/npm-distribution/task-47-npm-distribution.txt`와 변이 증거 JSON에 남겼습니다.
 - 테스트(Todo 47): `zigmini pair --apk` 인자 처리 감시 테스트를 더했습니다. `pair --apk`는 APK 내려받기 QR 경로로 가고(게이트웨이가 없으면 종료 코드 1과 앱 QR 실패 문구), `pair --apk x`·`pair x --apk`는 사용법 오류(2)입니다. `src/cli/main.ts`의 `const apk = ...` 줄 변이 3개가 살아남던 cli-launchd 변이 실행이 이제 후보 187개를 모두 잡습니다.
 - 테스트(Todo 47): 음성 호스트 변이 테스트의 시간 예산을 표본 크기에 맞췄습니다. 후보 35개 전체를 고르는 실행(`ZGW_MUTATION_COUNT=60`)이 고정 330초 예산을 넘어 `mutation_budget_exceeded`로 끝났습니다(변이당 평균 약 15초, 시간 초과로 죽은 변이는 없음). 이제 예산 기본값은 (표본+1)×25초이고(`ZGW_MUTATION_BUDGET_MS`로 지정 가능), 변이 하나가 90초(`ZGW_MUTATION_MUTANT_MS`)를 넘으면 실패하며, 변이마다 걸린 시간을 기록합니다. 탐지 범위는 그대로입니다.

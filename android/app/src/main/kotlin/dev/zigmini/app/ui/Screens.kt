@@ -69,6 +69,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -198,6 +199,8 @@ class AppActions(
     val pttCancel: () -> Unit = {},
     val dismissNotice: () -> Unit = {},
     val dismissVersionNotice: () -> Unit = {},
+    /** The version notice's "업데이트" button after its confirmation: `POST /api/update` (plan Todo 48). */
+    val updateGateway: () -> Unit = {},
     /** The "새 앱 버전" notice's button: a download link opened in the browser (plan Todo 20). */
     val downloadApp: () -> Unit = {},
     val loadOlder: () -> Unit = {},
@@ -521,7 +524,7 @@ fun ChatScreen(
                 SlashMenu(state, commands, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier.align(Alignment.BottomCenter))
             }
         }
-        state.versionNotice?.let { VersionNoticeBar(it, actions.dismissVersionNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+        state.versionNotice?.let { VersionNoticeBar(it, actions.dismissVersionNotice, state.updateBusy, actions.updateGateway, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         state.updateLine?.let { Text(it, color = Zig.text, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().testTag("update-line")) }
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         state.appUpdate?.let { AppUpdateBar(it.versionName, state.appDownloadBusy, actions.downloadApp, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
@@ -2015,11 +2018,39 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
     }
 }
 
-/** Plan Todo 22: the active gateway's new version line; the close button hides it until the next connection. */
+/**
+ * Plan Todo 22: the active gateway's new version line; the close button hides it until the next connection. An npm
+ * install ([VersionNotice.updatable]) also gets the "업데이트" button, which asks for a confirmation first (plan Todo 48).
+ */
 @Composable
-internal fun VersionNoticeBar(notice: dev.zigmini.app.VersionNotice, dismiss: () -> Unit, modifier: Modifier = Modifier) {
+internal fun VersionNoticeBar(
+    notice: dev.zigmini.app.VersionNotice,
+    dismiss: () -> Unit,
+    busy: Boolean = false,
+    update: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    var confirming by remember { mutableStateOf(false) }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text("게이트웨이 업데이트") },
+            text = { Text(dev.zigmini.core.updateConfirmText(notice.current, notice.latest), modifier = Modifier.testTag("version-update-confirm-text")) },
+            confirmButton = {
+                TextButton(onClick = { confirming = false; update() }, modifier = Modifier.testTag("version-update-confirm")) { Text("업데이트") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }, modifier = Modifier.testTag("version-update-cancel")) { Text("취소") }
+            },
+        )
+    }
     Row(modifier.fillMaxWidth().testTag("version-notice"), verticalAlignment = Alignment.CenterVertically) {
         Text(dev.zigmini.app.versionNoticeText(notice), color = Zig.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        if (notice.updatable) {
+            TextButton(onClick = { confirming = true }, enabled = !busy, modifier = Modifier.testTag("version-update")) {
+                Text(if (busy) "업데이트 중" else "업데이트")
+            }
+        }
         Text("✕", color = Zig.text, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp).clickable { dismiss() }.semantics { contentDescription = "새 버전 알림 닫기" })
     }
 }

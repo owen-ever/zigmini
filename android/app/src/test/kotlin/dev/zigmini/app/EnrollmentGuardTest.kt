@@ -150,7 +150,10 @@ private val ENROLL_EQUIVALENT = mapOf(
  * defaulted parameters are the bits the synthetic constructor tests (`iload; const; iand`), so a new defaulted field
  * moves the mask without a new entry here, and a flip of any defaulted parameter's bit stays a candidate.
  */
-private fun defaultMasks(): Map<Regex, String> {
+private fun defaultMasks(): Map<Regex, String> = defaultMaskSites(ENROLL_TARGET, ::isEnrollTarget)
+
+/** [defaultMasks] for the methods of any [target] class that [isTarget] selects (the update rules use it too). */
+internal fun defaultMaskSites(target: String, isTarget: (String) -> Boolean): Map<Regex, String> {
     fun classOf(name: String) = org.objectweb.asm.tree.ClassNode().also {
         org.objectweb.asm.ClassReader(CodeMutator::class.java.classLoader!!.getResourceAsStream("$name.class")!!.readBytes()).accept(it, 0)
     }
@@ -166,7 +169,7 @@ private fun defaultMasks(): Map<Regex, String> {
         else -> "SIPUSH"
     }
     val found = mutableMapOf<Regex, String>()
-    for (method in classOf(ENROLL_TARGET.replace('.', '/')).methods.filter { isEnrollTarget(it.name) }) {
+    for (method in classOf(target.replace('.', '/')).methods.filter { isTarget(it.name) }) {
         val real = method.instructions.toArray().filter { it.opcode >= 0 }
         for ((i, call) in real.withIndex()) {
             if (call !is org.objectweb.asm.tree.MethodInsnNode || call.opcode != org.objectweb.asm.Opcodes.INVOKESPECIAL || call.name != "<init>") continue
@@ -196,10 +199,13 @@ private fun defaultMasks(): Map<Regex, String> {
  * straight into it counts: when a jump lands between them (a shared `if (..) value else null` return), other paths return
  * a real value there, so the site stays a candidate.
  */
-private fun nullReturns(): Map<Regex, String> {
-    val bytes = CodeMutator::class.java.classLoader!!.getResourceAsStream(ENROLL_TARGET.replace('.', '/') + ".class")!!.readBytes()
+private fun nullReturns(): Map<Regex, String> = nullReturnSites(ENROLL_TARGET, ::isEnrollTarget)
+
+/** [nullReturns] for the methods of any [target] class that [isTarget] selects (the update rules use it too). */
+internal fun nullReturnSites(target: String, isTarget: (String) -> Boolean): Map<Regex, String> {
+    val bytes = CodeMutator::class.java.classLoader!!.getResourceAsStream(target.replace('.', '/') + ".class")!!.readBytes()
     val node = org.objectweb.asm.tree.ClassNode().also { org.objectweb.asm.ClassReader(bytes).accept(it, 0) }
-    return node.methods.filter { isEnrollTarget(it.name) }.flatMap { method ->
+    return node.methods.filter { isTarget(it.name) }.flatMap { method ->
         val all = method.instructions.toArray()
         val targets = all.flatMap {
             when (it) {

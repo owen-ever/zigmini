@@ -1,0 +1,17 @@
+Todo 48 - Android in-app update button (feat/npm-48-app-update-button)
+
+Change
+- core GatewayUpdate.kt: updateRequestBody, updateAnswerOf, updateRefusalText, updateConfirmText, UpdateAnswer; GatewayApi.requestUpdate (POST /api/update with the device credential).
+- app: VersionNoticeBar shows "업데이트" only when VersionNotice.updatable (npm install); AlertDialog confirmation (current -> latest, brief restart); AppModel.updateGateway (busy until update.result; consent_on_mac -> "맥의 웹 설정에서 새 안내문에 동의한 뒤 업데이트하세요."; other refusal -> server message; no retry). No server change.
+
+Tests (Robolectric/JVM, no device)
+- GatewayUpdateTest 9/9: button only when updatable, confirmation/cancel, busy disables button, request carries notice version and stays busy until update.result, 409 consent_on_mac text without retry, other refusal + network error, checkout/no notice sends nothing, GatewayApi POST /api/update with Authorization: Bearer and body {"version":...}.
+- GatewayUpdateGuardTest 7/7 (6 mutation guards). New tests 16, guards 6 = 37%.
+
+Mutation (./android/build.sh mutation, ZGW_HEAVY_SLOTS=off via heavy.sh android)
+- seed=-2747922895158356987 first run 60@0: 3 survivors (updateAnswerOf ICONST_1#0..#2 1to2) = equivalent (Boolean.valueOf(Z) and iconst_1;goto;nop;ifeq). Added derived rule zeroTestedSites (bytecode-derived, no literal ids) alongside the shared nullReturnSites/defaultMaskSites from EnrollmentGuardTest.
+- rerun same seed: mutants=86 excluded=22 candidates=64; slice 60@0 killed 60, slice 60@60 killed 4; survivors 0. Other *MutationTest in the same runs: exit 0.
+
+Full runs
+- rm android/{app,core}/build/test-results; heavy.sh android -- ./android/build.sh test: BUILD SUCCESSFUL; JUnit XML core 99 tests 0 failures 1 skipped, app 291 tests 0 failures.
+- heavy.sh test -- bun run test:all (temp ZIGMINI_HOME/ZGW_HOME): unit 1393 pass 0 fail, contract 98 pass 0 fail, exit 0.
