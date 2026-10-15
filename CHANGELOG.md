@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 기기 등록 화면과 터미널 QR: 웹 상단의 새 `설정` 버튼이 모달 패널을 열고 "기기 등록" 영역에 등록 QR(`zigmini://enroll` payload, 유효 10분·한 번 사용)과 남은 시간을 보입니다(Todo 15, 개선 89). 만료되면 QR을 지우고 "새로 만들기" 버튼만 남기며, 등록된 기기 목록(이름·모델·마지막 접속)에서 "등록 취소"를 5초 안에 두 번 누르면 그 기기를 지우고 연결을 끔습니다. `zigmini setup`의 마지막 단계와 새 명령 `zigmini pair`가 같은 라이브러리(`web/vendor/qrcode.js`, qrcode-generator 1.4.4, MIT)로 터미널에 QR을 그리고, 화면과 터미널 어디에도 토큰 문자열을 따로 출력하지 않습니다. 웹 UI는 여전히 127.0.0.1에서만 열리고 앱 포트 동작과 버전 번호는 바뀌지 않습니다. 개발 의존성 `jsqr`(Apache-2.0)은 QA 캐처 디코드(`test/fixtures/qr-decode.ts`)에만 씁니다.
 - 증거: Todo 14 QA 증거 파일(`.omo/evidence/npm-distribution/task-14-npm-distribution.txt`)에 남은 이 맥의 LAN IP를 `<lan-ip>`로 가렸습니다. 코드와 동작 변화는 없습니다.
 - 기기 등록: QR 등록 토큰(유효 10분, 한 번만 사용, 해시만 저장)을 추가했습니다(개선 89, Todo 14). 웹 포트 `POST /api/enroll/tokens`가 토큰과 `zigmini://enroll` payload를 만들고, 앱 포트 `POST /api/enroll/exchange`(IP당 분당 10회, 넘으면 429)가 토큰을 승인된 기기 인증 값으로 바꿉니다. 앱 포트는 이제 `Authorization: Bearer` 또는 기존 `zgw_device` 쿠키가 없으면 401이고, 4자리 코드 요청(`/api/device/request`)은 없어졌습니다. 기존 페어링 기기와 `GET /api/device/status`는 그대로 동작하고 새 `GET /api/gateway`·`/api/enroll/ping`이 생겼습니다. 웹 포트 동작과 버전 번호는 바꾸지 않습니다. 4자리 코드로 새 기기를 등록하던 옛 앱은 QR 등록 앱(Todo 16)이 필요합니다.
 - 계획: npm 배포 계획의 Wave 1 체크박스(Todo 7·8·9·10·11·12·13·38)를 완료로 표시하고 Wave 0 통합 관문 결과(`.omo/evidence/npm-distribution/wave0-gate.json`)를 기록했습니다. 코드와 운영 동작 변화는 없습니다.
