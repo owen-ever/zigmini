@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildPatched, servicePath } from "../../host/omo-check/check.ts";
@@ -12,6 +12,12 @@ function fixture(stockText: string) {
 	const patches = join(dir, "patches");
 	mkdirSync(join(omo, "1.0.0", "node_modules", "pkg"), { recursive: true });
 	mkdirSync(patches);
+	mkdirSync(join(omo, "1.0.0", "node_modules/omo-ai/plugin"), { recursive: true });
+	writeFileSync(join(omo, "1.0.0", "node_modules/omo-ai/plugin/LICENSE"), "fixture-license\n");
+	mkdirSync(join(omo, "1.0.0/node_modules/.bin"), { recursive: true });
+	mkdirSync(join(omo, "1.0.0/node_modules/omo-ai/bin"), { recursive: true });
+	writeFileSync(join(omo, "1.0.0/node_modules/omo-ai/bin/omo.js"), "");
+	symlinkSync("../omo-ai/bin/omo.js", join(omo, "1.0.0/node_modules/.bin/omo"));
 	writeFileSync(join(omo, "1.0.0", "node_modules", "pkg", "a.js"), stockText);
 	writeFileSync(join(patches, "omo-1.0.0-fix.patch"), "--- a/pkg/a.js\n+++ b/pkg/a.js\n@@ -1 +1 @@\n-old\n+new\n");
 	writeFileSync(

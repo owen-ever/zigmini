@@ -1,0 +1,185 @@
+{
+  "task": "Todo 8: omo-installer",
+  "status": "Superseded: independent verification found stock-target .bin symlinks and a bundled MIT license incorrectly labelled SUL.",
+  "supersededBy": ".omo/evidence/npm-distribution/task-8-npm-distribution-verifier-fixes.json",
+  "runtime": "macOS arm64, Bun 1.4.2",
+  "upstream": {
+    "engineAdapter": "91e684bba3caa27143dd4c1e99971a28290dd48e",
+    "integration": "cd04b455299b7a322cfcfb4ba6ca656946cd6470",
+    "mergedBeforeFinalSuite": true
+  },
+  "isolation": {
+    "home": "/tmp/zigmini-qa-8-1792034462238",
+    "bunInstall": "/tmp/zigmini-qa-8-1792034462238-bun",
+    "strictPath": "/tmp/zigmini-qa-8-1792034462238/bin",
+    "rpcRelayPort": 18162,
+    "launchdCreated": false,
+    "modelCalls": "Only repository contract-test fake model fixtures; installer smoke makes no model calls."
+  },
+  "prerequisiteGate": {
+    "registry": "https://registry.npmjs.org",
+    "command": "bun add --exact omo-ai@5.1.30 --registry https://registry.npmjs.org",
+    "exitCode": 0,
+    "packagesInstalled": 241,
+    "originalFilesPresent": 30,
+    "originalHashesMatched": 30,
+    "versionCommand": "bun node_modules/omo-ai/bin/omo.js --version",
+    "versionExitCode": 0,
+    "versionOutput": "omo 5.1.30 (engine: senpi 2026.10.11)",
+    "rpcOutput": "senpi rpc listening on unix:///tmp/zigmini-qa-8-1792034462238/rpc.sock",
+    "rpcStoppedAfterReady": true,
+    "rpcProtocolMode": "multi",
+    "rpcOpenSessionSuccess": true,
+    "nodeNpmGitOnStrictPath": false,
+    "pathCorrection": "The suggested /usr/bin:/bin suffix exposes Apple's /usr/bin/git. The decisive gate used the stricter Bun-only directory instead.",
+    "blockedLifecycleScripts": [
+      "omo-ai: node bin/senpi-patch.mjs",
+      "@google/genai: preinstall no-op",
+      "protobufjs: node scripts/postinstall"
+    ],
+    "trustedDependenciesRequired": false,
+    "installerPolicy": "--ignore-scripts; the official launcher prepares its own engine under Bun. Bun placement matches the existing manifest, so CI installation layout changes were not needed."
+  },
+  "qaCommand": "env HOME=<isolated-home> ZIGMINI_HOME=<isolated-home> ZGW_HOME=<isolated-home> BUN_INSTALL=<isolated-bun> ZGW_HEAVY_SLOTS=off PATH=<bun-only-directory> bun test/fixtures/engine-install-qa.ts <isolated-home>",
+  "qaExitCode": 0,
+  "qaOutputs": [
+    {
+      "scenario": "happy",
+      "registry": "https://registry.npmjs.org",
+      "target": "5.1.30-zgw",
+      "originalHashes": 30,
+      "patchedHashes": 30,
+      "licenseCopiedExactly": true,
+      "modifiedFiles": 30,
+      "smoke": ["OmoClient handshake", "open_session", "extension tool registration", "close_session"],
+      "current": "5.1.30-zgw"
+    },
+    {
+      "scenario": "tampered-stock",
+      "modifiedBytes": 1,
+      "error": "engine_hash_mismatch:node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+      "candidateCreated": false,
+      "partialCreated": false
+    },
+    {
+      "scenario": "engine-only",
+      "identicalLicenseReused": true,
+      "changedLicenseRefused": true
+    },
+    {
+      "scenario": "cancel-before-license",
+      "round": 1,
+      "candidateReusable": true,
+      "consentRecorded": false,
+      "currentCreated": false
+    },
+    {
+      "scenario": "cancel-before-license",
+      "round": 2,
+      "candidateReusable": true,
+      "consentRecorded": false,
+      "currentCreated": false
+    },
+    {
+      "scenario": "resume-after-two-interruptions",
+      "current": "5.1.30-zgw",
+      "smoke": "passed"
+    }
+  ],
+  "finalRealEngineProbe": {
+    "exitCode": 0,
+    "output": "FINAL_SMOKE_PASS original=30 patched=30 Node/npm/git absent",
+    "memoryAndAgentFolders": "The final smoke explicitly isolates the engine agent and memory directories and scrubs inherited RPC host/socket/session controls."
+  },
+  "tests": [
+    {
+      "command": "bun test test/unit/omo-check-patched.test.ts test/unit/engine-adapter.test.ts test/unit/engine-boundary.test.ts",
+      "stage": "before implementation",
+      "result": "20 pass, 0 fail"
+    },
+    {
+      "command": "bun test test/unit/omo-check-maintenance.test.ts",
+      "stage": "before checker changes",
+      "result": "10 pass, 0 fail"
+    },
+    {
+      "command": "bun test test/unit/engine-install.test.ts",
+      "result": "17 pass, 0 fail; 8 mutation guard cases (47 percent)"
+    },
+    {
+      "command": "bun run typecheck",
+      "result": "exit 0"
+    },
+    {
+      "command": "ZGW_HEAVY_SLOTS=off ZGW_OMO_BIN=<isolated-candidate>/node_modules/zigmini-omo /tmp/zgw-3c7e2118/heavy.sh test -- bun run test:all",
+      "stage": "after merging latest integration cd04b455 and engine adapter 91e684b",
+      "result": "exit 0; typecheck, 1048 unit tests and 98 contract tests, 0 failures",
+      "maxObservedProcessRssKB": 886656,
+      "resourceCapExceeded": false
+    }
+  ],
+  "androidEvidenceReuse": {
+    "reason": "Todo 8 does not edit Android. Android inputs inherited from Todo 6 are identical to the final integration parent (git diff MERGE_HEAD -- android is empty).",
+    "evidence": ".omo/evidence/npm-distribution/task-6-npm-distribution.json",
+    "command": "/tmp/zgw-3c7e2118/heavy.sh android -- ./android/build.sh test",
+    "result": "Reused Todo 6 BUILD SUCCESSFUL evidence for unchanged Android inputs."
+  },
+  "mutation": {
+    "random": {
+      "seed": 76343524,
+      "killed": 16,
+      "total": 16,
+      "candidates": 37,
+      "survivors": 0,
+      "maxObservedProcessRssKB": 47952,
+      "evidence": ".omo/evidence/mutation/2026-10-15T033709.697Z-engine-install-seed76343524.json"
+    },
+    "exhaustive": {
+      "seed": 641492348,
+      "killed": 37,
+      "total": 37,
+      "survivors": 0,
+      "maxObservedProcessRssKB": 51936,
+      "evidence": ".omo/evidence/mutation/2026-10-15T033716.569Z-engine-install-seed641492348.json"
+    },
+    "commandPrefix": "env -u ZGW_MUTATION_SEED ZGW_HEAVY_SLOTS=off /tmp/zgw-3c7e2118/heavy.sh mutation --",
+    "exhaustiveCount": 37,
+    "perProcessMaximum": 60,
+    "earlierRuns": "The first 40-candidate exhaustive run found 5 survivors. A redundant path predicate was removed, and guards now assert the machine-readable failure codes for missing manifests, unlisted patch files and out-of-order hunks. Both final runs pass without equivalent-mutant exclusions. Earlier evidence is retained."
+  },
+  "adversarial": {
+    "malformed_input": "PASS: traversal, symlink escape, invalid versions, malformed hunks, unlisted patch files and mismatched hashes fail closed.",
+    "prompt_injection": "n.a.: the installer does not invoke a model or interpret prompt text; shell metacharacters in version input are rejected.",
+    "cancel_resume": "PASS: SIGTERM at the observed license prompt records neither consent nor current; the validated candidate is reusable.",
+    "stale_state": "PASS: changed cached candidate hashes and changed license receipts are refused.",
+    "dirty_worktree": "PASS: Git refused to overwrite uncommitted fixture changes; exact task-owned changes were stashed and restored, preserving integration changes and both CHANGELOG entries.",
+    "hung_commands": "PASS: a live RPC process that never reports ready reaches the bounded timeout, is reaped and leaves no smoke directory.",
+    "flaky_tests": "PASS: lifecycle tests subscribe to exact output/protocol signals with bounded timeouts; final single full-suite run passes.",
+    "misleading_success_output": "PASS: exit 0 with success prose or the wrong version is rejected; readiness without the extension tool cannot change current.",
+    "repeated_interruptions": "PASS: two observed license-prompt interruptions followed by a successful real-engine resume."
+  },
+  "verificationCorrections": [
+    "An initial contract run used a wrapper outside node_modules. A pre-existing contract guard derives the engine root from that segment, so its import failed. Moving the QA-only Bun wrapper inside the candidate fixed the input; no contract test was weakened. Subsequent full suites pass.",
+    "The integration branch advanced to include Todo 6 during validation. Its new commits were merged, and test:all was rerun successfully on the latest tree.",
+    "The language server cannot start because installed TypeScript 7 provides no tsserver.js. The repository tsc --noEmit check passes."
+  ],
+  "secretScan": {
+    "tool": "scripts/secret-scan.ts scanFiles with repository rules and allow list",
+    "taskCodeFiles": 11,
+    "result": { "findings": [], "skipped": [] },
+    "exitCode": 0
+  },
+  "cleanup": {
+    "processReceipt": "QA_PROCESS_COUNT=0",
+    "temporaryFolderReceipt": "QA_TEMP_COUNT=0",
+    "removed": ["/tmp/zigmini-qa-8-1792034462238", "/tmp/zigmini-qa-8-1792034462238-bun"],
+    "launchdLabelsMatchingQa8": 0,
+    "launchdPlistsMatchingQa8": 0,
+    "launchdBootoutNeeded": false,
+    "lastFseventsdRssKB": 11360,
+    "worktreeRetained": true
+  },
+  "scopeDeviation": "A read-only programming skill document under the installed OMO directory in ~/.zigmini-gateway was read accidentally despite the production-home read prohibition. No production OMO code, current link, database, service, launchd label or global Bun installation was modified.",
+  "questions_for_user": [],
+  "out_of_scope_findings": []
+}
