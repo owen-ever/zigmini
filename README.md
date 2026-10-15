@@ -176,7 +176,7 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 - `com.zigmini.omo-check`의 버전 변경 조건, 예약 재개 허가와 실제 활성화 상태는 [기준 문서의 예약 절](host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이)을 확인합니다.
 - 게이트웨이가 쓰는 OMO는 `~/.zigmini-gateway/omo/current` 하나로만 정합니다. 운영 시작 설정에는 `ZGW_OMO_BIN`을 넣지 않습니다.
 - `check.ts`는 새 버전을 `omo/<버전>`에 설치합니다. 그 버전의 패치 매니페스트가 있으면 `omo/<버전>-zgw`를 빌드합니다(`host/omo-check/patches/README.md`). 그다음 계약 테스트와 단위 테스트를 실행합니다.
-- 일반 실행 `./check-omo.sh <고정 버전>`은 검증만 합니다. `--accept`는 유지보수 잠금을 얻어 테스트를 통과한 빌드로 `current`와 `test/contract/compat.json`을 바꿉니다. 실행 중인 OMO는 별도 `restart.sh`로 바꿉니다. 이 `restart.sh`가 이전 버전의 유휴 RPC 호스트 데몬도 멈춥니다(버그 62). `--accept`·배포·재시작·launchd 활성화는 사전 검증에서 제외합니다.
+- 일반 실행 `./check-omo.sh <고정 버전>`은 검증만 합니다. `--accept`는 유지보수 잠금을 얻어 테스트를 통과한 빌드로 `current`와 `src/engine/compat.json`을 바꿉니다. 실행 중인 OMO는 별도 `restart.sh`로 바꿉니다. 이 `restart.sh`가 이전 버전의 유휴 RPC 호스트 데몬도 멈춥니다(버그 62). `--accept`·배포·재시작·launchd 활성화는 사전 검증에서 제외합니다.
 - **아래는 기존 자동 교체 동작이며 검증 전용 예약에 쓰지 않습니다.** `--nightly`는 유지보수 잠금을 얻어 `current`와 `compat.json`을 바꾼 뒤 OMO를 재시작하고 검증합니다. 실패하면 이전 버전 복구를 시도합니다. 테스트에 실패한 버전은 `omo/blocked`에 적고 다음 야간 실행에서 건너뜁니다. 검증 전용 예약의 허가 경계는 위 기준 문서를 따릅니다.
 - 잠금을 막는 것: 진행 중인 턴, OMO 대기 메시지, 답을 기다리는 질문과 대화상자, 끝나지 않은 작업, 전달이 불확실한 작업 명령, main의 미완료 Goal·todo. 이 상태는 OMO 메모리에만 있어 재시작하면 사라집니다.
 - 잠금을 막지 않는 것: 쉬는 작업 세션(열려 있어도 됩니다), 확인함의 미해결 결정(SQLite에 남습니다).
@@ -264,13 +264,20 @@ bun run test:contract      # test/contract/*.contract.test.ts
 bun run test:all           # 타입 검사 + 단위 + 계약
 ```
 
+여러 작업자가 같은 맥에서 돌 때는 무거운 명령을 호스트 슬롯(개선 40, `host/heavy-slot.ts`)으로 실행합니다. 슬롯은 종류별 상한(`android` 1, `test` 2, `mutation` 1, `omo-check` 1)과 전체 상한 2를 지킵니다. 슬롯이 차 있으면 "슬롯 대기: <종류> (사용 중: <PID 목록>)"을 10초마다 출력하며 기다립니다.
+```sh
+bun run heavy test -- bun run test:all
+bun run heavy mutation -- bun run test:mutation
+```
+`./android/build.sh`(apk, test, release, mutation, app-test, test-live)와 `./check-omo.sh`의 테스트 실행은 스스로 슬롯을 얻습니다. 슬롯 폴더는 실행 홈(`src/runtime/paths.ts`: `ZIGMINI_HOME` → `ZGW_HOME` → `~/.zigmini`) 아래 `heavy-slots`입니다. 슬롯 안에서 실행된 명령은 `ZGW_HEAVY_SLOT=<종류>`를 받고, 같은 종류를 다시 요청하면 슬롯을 더 얻지 않습니다(예: `bun run heavy omo-check -- ./check-omo.sh`). `ZGW_HEAVY_SLOTS=off` 또는 `CI=true`이면 슬롯 없이 바로 실행합니다. 죽은 프로세스가 쥐던 슬롯은 다음 요청이 회수합니다. 슬롯은 프로세스에 신호를 보내지 않습니다.
+
 | 파일 | 확인하는 것 |
 |---|---|
 | `versions.contract.test.ts` | 설치된 omo/senpi가 마지막으로 계약 테스트를 통과한 버전(`compat.json`)과 같은지 |
 | `senpi-rpc.contract.test.ts` | 게이트웨이가 쓰는 RPC: 프로토콜/기능, `open_session`(재접속 attach, worker 세션), 턴 이벤트 모양, `get_entries`, 권한 요청 카드, steer, abort |
 | `omo-plugin.contract.test.ts` | `omo --version` 형식, `--mode rpc --listen`, 전역 설정 공유와 게이트웨이 세션 분리, RPC 모드의 omo 플러그인과 도구 로드, 알림 이벤트 |
 
-omo나 senpi를 올린 뒤에는 `versions` 테스트가 먼저 실패합니다. `bun run test:contract`의 나머지가 모두 통과하면 `test/contract/compat.json`의 버전을 같은 커밋에서 갱신하세요.
+omo나 senpi를 올린 뒤에는 `versions` 테스트가 먼저 실패합니다. `bun run test:contract`의 나머지가 모두 통과하면 `src/engine/compat.json`의 버전을 같은 커밋에서 갱신하세요.
 
 CI(`.github/workflows/ci.yml`)는 dev→main PR, `main` push, 수동 실행에서 세 job을 동시에 돌립니다. `dev` push에서는 돌지 않습니다(2026-10-13, "main 반영 규칙" 2). 실제 모델 호출과 비밀 값은 쓰지 않습니다.
 

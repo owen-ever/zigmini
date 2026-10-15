@@ -48,7 +48,7 @@ json_field() {
 
 # region checks
 PKG_VERSION="$(json_field package.json version)"
-if [ -f src/engine/compat.json ]; then COMPAT=src/engine/compat.json; else COMPAT=test/contract/compat.json; fi
+COMPAT=src/engine/compat.json
 OMO_PIN="$(json_field "$COMPAT" omo)"
 [ -n "$PKG_VERSION" ] || fail "package.json 에서 버전을 읽지 못했습니다."
 [ -n "$OMO_PIN" ] || fail "$COMPAT 에서 OMO 고정 버전을 읽지 못했습니다."

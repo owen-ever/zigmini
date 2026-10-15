@@ -97,6 +97,16 @@ docker_run() {
 
 docker image inspect "$IMAGE" >/dev/null 2>&1 || { echo "빌드 도구 이미지가 없습니다. ./android/toolchain/setup.sh 를 먼저 실행하세요." >&2; exit 1; }
 
+# 무거운 명령 슬롯(개선 40): Gradle을 돌리는 명령은 호스트 슬롯(android 1, 전체 2)을 얻은 뒤 다시 실행됩니다.
+# 슬롯 실행기가 자식에 ZGW_HEAVY_SLOT=android를 넘기므로 두 번 얻지 않습니다. ZGW_HEAVY_SLOTS=off 또는 CI=true이면 슬롯 없이 돕니다.
+case "${1:-apk}" in
+apk | test | release | mutation | app-test | test-live)
+	if [ "${ZGW_HEAVY_SLOT:-}" != android ] && [ "${ZGW_HEAVY_SLOTS:-}" != off ] && [ "${CI:-}" != true ]; then
+		exec bun "$ROOT/host/heavy-slot.ts" run android -- "$HERE/build.sh" "$@"
+	fi
+	;;
+esac
+
 case "${1:-apk}" in
 apk)
 	run gradle --console=plain :app:assembleDebug

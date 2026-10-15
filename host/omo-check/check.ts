@@ -5,7 +5,7 @@
  *   ./check-omo.sh [버전|latest]            그 omo 를 $ZGW_HOME/omo/<버전> 에 따로 설치하고(쓰던 omo 는 그대로)
  *                                          게이트웨이 연동 테스트와 단위 테스트를 돌려 결과를 보여 줍니다.
  *   ./check-omo.sh <버전> --accept          통과하면 그 버전을 게이트웨이가 쓰는 omo 로 고정하고(omo/current),
- *                                          test/contract/compat.json 을 갱신합니다. 브리지를 다시 띄워야 적용됩니다.
+ *                                          src/engine/compat.json 을 갱신합니다. 브리지를 다시 띄워야 적용됩니다.
  *   ./check-omo.sh latest --nightly        매일 밤 자동 점검용. 새 버전이 없거나, 시험을 통과해 게이트웨이를 무사히
  *                                          올렸으면 조용히 끝납니다. 게이트웨이가 쉬고 있을 때만 올리고(06:30 까지 대기),
  *                                          올린 뒤 브리지가 살아 있는지 다시 확인합니다. 안 되면 이전 버전으로 되돌리고,
@@ -23,6 +23,7 @@ import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlin
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { MaintenanceError, maintenanceRequest, type MaintenanceLease } from "../../src/maintenance.ts";
+import { acquire as acquireHeavySlot, needsSlot, slotDir, type Env, type Slot } from "../heavy-slot.ts";
 import { resultLines, suiteResult, type SuiteResult } from "./suite-result.ts";
 import { candidateReport, defaultAgentDir } from "./thread-gateway-schema.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
@@ -35,7 +36,7 @@ const OMO_DIR = PATHS.omo;
 const CURRENT = join(OMO_DIR, "current");
 const CHECKS = join(OMO_DIR, "checks");
 const LOG = join(PATHS.logs, "omo-check.log");
-const COMPAT = join(ROOT, "test", "contract", "compat.json");
+const COMPAT = join(ROOT, "src", "engine", "compat.json");
 const GATEWAY = process.env.ZGW_TRUSTED_URL ?? "http://127.0.0.1:8700";
 const PLIST_LABEL = "com.zigmini.omo-check";
 const BLOCKED = join(OMO_DIR, "blocked");
@@ -330,6 +331,10 @@ function installNightly(): void {
 	log(`매일 04:00 omo 점검을 launchd 에 등록했습니다 (${plist})`);
 }
 
+export function checkSlot(env: Env = process.env): Promise<Slot> | null {
+	return needsSlot(env, "omo-check") ? acquireHeavySlot(slotDir(env), "omo-check") : null;
+}
+
 export async function main(): Promise<void> {
 	const { values, positionals } = parseArgs({
 		args: Bun.argv.slice(2),
@@ -367,10 +372,16 @@ export async function main(): Promise<void> {
 	const threadGatewaySchema = candidateReport(join(OMO_DIR, target), existsSync(CURRENT) ? CURRENT : null, defaultAgentDir());
 	for (const line of threadGatewaySchema.lines) log(line);
 	const env = { ZGW_OMO_BIN: binOf(target) };
-	const results = [
-		suite("연동 테스트", ["test/contract/senpi-rpc.contract.test.ts", "test/contract/omo-plugin.contract.test.ts", "test/contract/provider-accounts.contract.test.ts"], env),
-		suite("단위 테스트", ["test/unit"], env),
-	];
+	const slot = await checkSlot();
+	let results: SuiteResult[];
+	try {
+		results = [
+			suite("연동 테스트", ["test/contract/senpi-rpc.contract.test.ts", "test/contract/omo-plugin.contract.test.ts", "test/contract/provider-accounts.contract.test.ts"], env),
+			suite("단위 테스트", ["test/unit"], env),
+		];
+	} finally {
+		slot?.release();
+	}
 	const passed = results.every((r) => r.fail === 0 && r.pass > 0);
 	const report = { checkedAt: new Date().toISOString(), version, target, versions, pinned, passed, threadGatewaySchema: threadGatewaySchema.data, results };
 	writeFileSync(join(CHECKS, `${report.checkedAt.replace(/[:.]/g, "-")}-${target}.json`), `${JSON.stringify(report, null, 2)}\n`);
