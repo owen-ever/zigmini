@@ -211,7 +211,7 @@ class ReminderNotifierTest {
         fun targetOf(notification: Notification) = ReminderNotifier.notifyTargetOf(shadowOf(notification.contentIntent).savedIntent)
         val question = shadow.getNotification("question:1", gatewayNotificationId(gw.id, ReminderNotifier.QUESTION_ID))
         val reminder = shadow.getNotification("rem-1", gatewayNotificationId(other.id, ReminderNotifier.REMINDER_ID))
-        assertEquals(NotifyTarget(gw.id, "question", "question:1"), targetOf(question))
+        assertEquals("a question tap names its action id", NotifyTarget(gw.id, "question", "action-question:1"), targetOf(question))
         assertEquals(NotifyTarget(other.id, "reminder", "rem-1"), targetOf(reminder))
         assertTrue("two items never share one pending intent", question.contentIntent != reminder.contentIntent)
         assertNull("the connection notification only opens the app", targetOf(notifier.connectionNotification()))

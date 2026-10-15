@@ -136,13 +136,16 @@ class NotifyConnectionsTest {
         assertFalse("A's socket never sees B's ack", sockets(a).single().sent.contains(questionNotificationAck("question:b1")))
 
         val target = ReminderNotifier.notifyTargetOf(shadowOf(posted.contentIntent).savedIntent)
-        assertEquals(NotifyTarget(idB, "question", "question:b1"), target)
+        assertEquals("the tap names the question by its action id", NotifyTarget(idB, "question", "action-question:b1"), target)
         val model = enrolledModel(active = idA)
         assertEquals(idA, model.ui.value.activeGateway)
         model.openNotification(target!!)
         drainMain()
         assertEquals("the tap made B the active gateway", idB, model.ui.value.activeGateway)
         assertTrue("the tap opened the inbox with B's question", model.ui.value.inboxOpen)
+        assertEquals("the inbox brings B's question into view", "action-question:b1", model.ui.value.inboxFocus)
+        model.inboxFocusHandled()
+        assertEquals(null, model.ui.value.inboxFocus)
         assertEquals(idB, store.list().active)
     }
 
@@ -233,5 +236,24 @@ class NotifyConnectionsTest {
         drainMain()
         assertEquals(idA, model.ui.value.activeGateway)
         assertFalse("a reminder tap shows the chat", model.ui.value.inboxOpen)
+        assertEquals("a reminder tap focuses no question", null, model.ui.value.inboxFocus)
+    }
+
+    @Test
+    fun removingAGatewayDeletesItsChannelsGroupAndNotifications() {
+        val manager = app.getSystemService(NotificationManager::class.java)
+        val model = enrolledModel(active = idA)
+        assertTrue(notifier.handle(NotifyGateway(idA, "지그", null), dev.zigmini.core.parseEnvelope(question("question:a1"))!!) { true })
+        assertTrue(notifier.handle(NotifyGateway(idB, "바리", null), dev.zigmini.core.parseEnvelope(question("question:b1"))!!) { true })
+
+        model.removeGateway(idB)
+        drainMain()
+
+        assertEquals(null, manager.getNotificationChannelGroup(idB))
+        assertEquals(null, manager.getNotificationChannel(gatewayChannelId(ReminderNotifier.CHANNEL_QUESTIONS, idB)))
+        assertEquals(null, manager.getNotificationChannel(gatewayChannelId(ReminderNotifier.CHANNEL_REMINDERS, idB)))
+        assertEquals("A's group and channel stay", "지그", manager.getNotificationChannelGroup(idA).name.toString())
+        assertNotNull(manager.getNotificationChannel(gatewayChannelId(ReminderNotifier.CHANNEL_QUESTIONS, idA)))
+        assertEquals(listOf(idA), store.list().entries.map { it.gatewayId })
     }
 }

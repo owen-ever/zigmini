@@ -52,6 +52,13 @@ class ReminderNotifier(private val context: Context) {
         )
     }
 
+    /** Removes gateway [gatewayId]'s channels and channel group (it was removed from this phone); its notifications go with them. */
+    fun forgetGateway(gatewayId: String) {
+        manager.deleteNotificationChannel(gatewayChannelId(CHANNEL_REMINDERS, gatewayId))
+        manager.deleteNotificationChannel(gatewayChannelId(CHANNEL_QUESTIONS, gatewayId))
+        manager.deleteNotificationChannelGroup(gatewayId)
+    }
+
     private fun ensureGatewayChannels(gateway: NotifyGateway) {
         manager.createNotificationChannelGroup(NotificationChannelGroup(gateway.id, gateway.label))
         // Only missing channels are created: an existing channel keeps what the user set for it.
@@ -127,7 +134,7 @@ class ReminderNotifier(private val context: Context) {
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
-            .setContentIntent(openItem(NotifyTarget(gateway.id, ITEM_QUESTION, question.id)))
+            .setContentIntent(openItem(NotifyTarget(gateway.id, ITEM_QUESTION, question.actionId)))
             .build()
         return notify(question.id, gatewayNotificationId(gateway.id, QUESTION_ID), notification)
     }

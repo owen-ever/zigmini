@@ -11,8 +11,8 @@ HAPPY - A active, B question -> B channel notification -> tap intent -> active B
   - after sync([A,B]) and both sockets open, lines = ["지그 · 연결됨", "바리 · 연결됨"]
   - B's socket receives question.notification id=question:b1 -> one notification with tag question:b1 and id gatewayNotificationId(B, 3),
     channel "questions_v2.<B>", title "바리"; the ack goes out on B's socket only (A's socket never sees it)
-  - the notification's PendingIntent intent -> NotifyTarget(B, "question", "question:b1")
-  - AppModel with A active: openNotification(target) -> activeGateway = B, inboxOpen = true, stored active = B
+  - the notification's PendingIntent intent -> NotifyTarget(B, "question", "action-question:b1") (the question's action id)
+  - AppModel with A active: openNotification(target) -> activeGateway = B, inboxOpen = true, inboxFocus = "action-question:b1", stored active = B
   Also: everyGatewayGetsItsOwnNotifySocketWithItsOwnCredential (role=notify, Bearer of that gateway, right host per socket),
   ReminderNotifierTest.everyGatewayHasItsOwnChannelsIdsTitleAndIcon (same item id from 2 gateways + 2 kinds = 3 notifications, 4 distinct ids incl. connection id 1),
   ReminderNotifierTest.aTapCarriesTheGatewayAndTheItem, theConnectionNotificationListsEveryGateway.
@@ -51,8 +51,21 @@ Test case results (JUnit XML of the final run):
   PASS ReminderNotifierTest.persistentConnectionNotificationRequestsVibrationOnlyOnce (0.02s)
   PASS ReminderNotifierTest.aTapCarriesTheGatewayAndTheItem (0.037s)
 
-Mutation (./android/build.sh mutation, NotifyRoutingMutationTest, target dev.zigmini.core.NotifyRoutingKt):
-  random seed 1715081583757310: candidates 92, chosen 20, killed 20, survivors 0
-  full coverage, seed 3166990235359819012, ZGW_MUTANTS=60@0 and 60@60: chosen 60 + 32 = 92 of 92, killed 92, survivors 0
-  excluded 41 equivalent mutants with reasons (inline markers, zero-tested booleans, return-null sites, count overflow check)
-  logs: .omo/evidence/mutation/android-notify-routing-20261015-171014-seed1715081583757310.txt, -171205-seed3166990235359819012.txt, -171343-seed3166990235359819012.txt
+Mutation (./android/build.sh mutation, NotifyRoutingMutationTest, target dev.zigmini.core.NotifyRoutingKt), after the verifier fix:
+  The null-return exclusion now counts an areturn only when nothing jumps between its aconst_null and the areturn.
+  notifyTarget@ARETURN#1:returnNull (the shared exit of the when) is now a candidate and is killed by guardTargets.
+  random seed 1720560183988721: candidates 93, chosen 20, killed 20, survivors 0
+  full coverage, seed 1278451386478315850, ZGW_MUTANTS=60@0 and 60@60: chosen 60 + 33 = 93 of 93, killed 93, survivors 0
+  excluded 40 equivalent mutants with reasons (inline markers, zero-tested booleans, real return-null sites, count overflow check)
+  logs: .omo/evidence/mutation/android-notify-routing-20261015-184126-seed1720560183988721.txt, -184805-seed1278451386478315850.txt, -184840-seed1278451386478315850.txt
+  agent-profile suite (Todo 19, merged here): seed 1720552701635467 20/20; seed 1278451386478315850 60@0 38 of 38 killed; survivors 0
+
+Verifier fixes (second commit):
+  - A question tap now names the question by its action id and opens the inbox with that question in view (UiState.inboxFocus;
+    the inbox list scrolls to the decision whose originalActionId matches). Asserted in
+    aQuestionOfTheInactiveGatewayBPostsOnBsChannelAndItsTapSwitchesToB (inboxFocus = "action-question:b1").
+  - Removing a gateway deletes its two channels and its channel group (removingAGatewayDeletesItsChannelsGroupAndNotifications).
+  - Merged origin/integrate/npm-distribution with Todo 19: the connection notification title follows the active agent name
+    and keeps the per-gateway summary and lines.
+  Android after deleting old test results: ./android/build.sh test -> BUILD SUCCESSFUL, app 255 tests 0 failures 0 skipped,
+  core 96 tests 0 failures 1 skipped (GatewayLiveTest runs only with a live fixture).
