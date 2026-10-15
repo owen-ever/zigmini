@@ -238,6 +238,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			mkdirSync(box.home, { recursive: true });
 			writeFileSync(join(box.home, "config.env"), "not a line\n");
 			strictEqual(await setup.runSetup(BASE, box.deps), 1);
+			ok(!box.out.join("").includes("에이전트 폴더"));
 			strictEqual(readFileSync(join(box.home, "config.env"), "utf8"), "not a line\n");
 			strictEqual(box.calls.start, 0);
 		});
@@ -305,6 +306,33 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(existsSync(join(box.user, ".omo", "agent")), false);
 		});
 	} },
+	{ name: "a rerun without --agent-dir keeps the dedicated folder from config.env for the label, the provider count and the hint", run: async ({ setup }) => {
+		await withSandbox({ auth: JSON.stringify({ fake: { type: "api_key", key: "k" } }) }, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, agentDir: box.agent }, box.deps), 0);
+			box.out.length = 0;
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			const text = box.out.join("");
+			ok(text.includes(`에이전트 폴더: ${box.agent} (전용)`), text);
+			ok(text.includes("로그인됨(제공자 1개)"));
+			ok(!text.includes("/login"));
+			ok(readFileSync(join(box.home, "config.env"), "utf8").includes(`ZGW_OMO_AGENT_DIR=${box.agent}\n`));
+		});
+		await withSandbox({}, async (box) => {
+			mkdirSync(box.home, { recursive: true });
+			writeFileSync(join(box.home, "config.env"), `ZGW_OMO_AGENT_DIR=${join(box.root, "absent")}\n`);
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			ok(box.out.join("").includes(`에이전트 폴더: ${join(box.root, "absent")} (전용)`));
+			ok(box.out.join("").includes("/login"));
+			strictEqual(existsSync(join(box.root, "absent")), false);
+		});
+	} },
+	{ name: "the login hint never throws and uses the pinned launcher path or the ZGW_OMO_BIN of the given environment", run: ({ setup }) => {
+		const hint = setup.loginHint("/a", "/missing-home", "/b/bun", {});
+		ok(hint.includes("OMO_CODING_AGENT_DIR=/a"));
+		ok(hint.includes("/b/bun /missing-home/omo/current/node_modules/.bin/omo"));
+		ok(setup.loginHint("/a", "/missing-home", "/b/bun", { ZGW_OMO_BIN: "/cand/omo" }).includes("/b/bun /cand/omo"));
+		ok(setup.loginHint("/a b", "/h", "/b/bun", {}).includes("'/a b'"));
+	} },
 	{ name: "provider counting reads only object entries of auth.json and health reports it for npm installs only", run: async ({ accounts }) => {
 		await withSandbox({}, (box) => {
 			strictEqual(accounts.providerCount(box.agent), 0);
@@ -328,6 +356,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/setup.ts", anchor: "export function platformProblem(" },
 	{ file: "src/cli/setup.ts", anchor: "export function servicePath(" },
 	{ file: "src/cli/setup.ts", anchor: "export function mergeConfigEnv(" },
+	{ file: "src/cli/setup.ts", anchor: "export function loginHint(" },
 	{ file: "src/cli/setup.ts", anchor: "function ensureDir(" },
 	{ file: "src/cli/setup.ts", anchor: "function writeSecret(" },
 	{ file: "src/cli/setup.ts", anchor: "async function engineStep(" },
