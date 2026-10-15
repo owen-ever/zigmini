@@ -1,0 +1,8 @@
+Todo 49 - voice-setting mutation gap (npm distribution plan)
+Guard added: test/unit/voice-setting.guards.ts "turning-voice-on-without-installed-voice-is-refused-with-409"
+  PUT enabled=true with installed()=false -> 409 {error:"voice_not_installed"}, setting file unchanged, nothing announced;
+  PUT enabled=false -> 200; installed()=true -> 200 and file "on".
+Mutation replay seed 1026900787: killed 16/16 (candidates 69)
+Mutation random seed 1266424470 (count 60): killed 60/60
+Mutation random seed 869428086 (count 60): killed 60/60
+test:all (tsc + unit + contract, temp ZIGMINI_HOME/ZGW_HOME, ZGW_HEAVY_SLOTS=off via heavy.sh): exit 0, contract 99 pass 0 fail
