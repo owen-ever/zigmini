@@ -52,6 +52,13 @@ class GatewayApi(
             ?.takeIf { isGatewayId(it.gatewayId) } ?: throw GatewayException(res.code, "malformed_gateway")
     }
 
+    /** `GET /api/profile/icon`: the agent's icon image bytes, or null when the gateway has no icon (404). */
+    fun profileIcon(): ByteArray? = call(request("api/profile/icon").get()).use { res ->
+        if (res.code == 404) return null
+        if (!res.isSuccessful) throw GatewayException(res.code, "http_${res.code}")
+        res.body?.bytes()
+    }
+
     /** `POST /api/enroll/exchange`: trades a one-time enrollment [token] for this device's credential. Sends no credential. */
     fun exchange(token: String, deviceName: String, model: String): EnrollResult {
         val body = buildJsonObject { put("token", token); put("deviceName", deviceName); put("model", model) }
@@ -102,6 +109,11 @@ class GatewayApi(
     /** `GET /api/settings/voice`: the gateway's voice setting, or null when it is unknown (older gateway, failure). */
     fun voiceEnabled(): Boolean? = runCatching {
         call(request("api/settings/voice").get()).use { voiceEnabledOf(it.code, it.body?.string().orEmpty()) }
+    }.getOrNull()
+
+    /** `GET /api/update/status` (plan Todo 22): the gateway's new version check, or null when it did not answer. */
+    fun updateStatus(): JsonElement? = runCatching {
+        call(request("api/update/status").get()).use { res -> if (res.isSuccessful) body(res) else null }
     }.getOrNull()
 
     fun dismissWork(id: String): WorkStatus {

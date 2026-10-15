@@ -197,6 +197,7 @@ class AppActions(
     val pttStop: () -> Unit = {},
     val pttCancel: () -> Unit = {},
     val dismissNotice: () -> Unit = {},
+    val dismissVersionNotice: () -> Unit = {},
     /** The "새 앱 버전" notice's button: a download link opened in the browser (plan Todo 20). */
     val downloadApp: () -> Unit = {},
     val loadOlder: () -> Unit = {},
@@ -215,6 +216,7 @@ class AppActions(
     val reloadDecisions: () -> Unit = {},
     val openOriginal: (DecisionInfo) -> Unit = {},
     val focusHandled: () -> Unit = {},
+    val inboxFocusHandled: () -> Unit = {},
     val addReference: (Long) -> Unit = {},
     val removeReference: (Long) -> Unit = {},
 )
@@ -519,6 +521,8 @@ fun ChatScreen(
                 SlashMenu(state, commands, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier.align(Alignment.BottomCenter))
             }
         }
+        state.versionNotice?.let { VersionNoticeBar(it, actions.dismissVersionNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+        state.updateLine?.let { Text(it, color = Zig.text, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().testTag("update-line")) }
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         state.appUpdate?.let { AppUpdateBar(it.versionName, state.appDownloadBusy, actions.downloadApp, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         Composer(state, actions, draft, setDraft, onKey)
@@ -1340,8 +1344,18 @@ private fun InboxPanel(state: UiState, actions: AppActions) {
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
         InboxStatus(state, online, actions)
+        val list = rememberLazyListState()
+        val focus = state.inboxFocus
+        LaunchedEffect(focus, inbox.sorted, inbox.loaded) {
+            if (focus == null) return@LaunchedEffect
+            val index = inbox.sorted.indexOfFirst { it.originalActionId == focus || it.id == focus }
+            if (index >= 0) list.scrollToItem(index)
+            // A question already answered elsewhere is no longer listed: the inbox just stays at its top.
+            if (index >= 0 || inbox.loaded) actions.inboxFocusHandled()
+        }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().testTag("inbox-list"),
+            state = list,
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -1998,6 +2012,15 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
             if (state.recording && state.voiceAvailable) PillButton("취소", Zig.neutral, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
             if (state.chat.running) PillButton("중단", Zig.danger, modifier = Modifier.testTag("interrupt")) { actions.interrupt() }
         }
+    }
+}
+
+/** Plan Todo 22: the active gateway's new version line; the close button hides it until the next connection. */
+@Composable
+internal fun VersionNoticeBar(notice: dev.zigmini.app.VersionNotice, dismiss: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().testTag("version-notice"), verticalAlignment = Alignment.CenterVertically) {
+        Text(dev.zigmini.app.versionNoticeText(notice), color = Zig.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text("✕", color = Zig.text, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp).clickable { dismiss() }.semantics { contentDescription = "새 버전 알림 닫기" })
     }
 }
 

@@ -1,0 +1,553 @@
+{
+  "target": "plan Todo 23 update pre-check, helper, rollback, state events and target (src/update/*.ts)",
+  "seed": 1163521202,
+  "count": 60,
+  "candidates": 264,
+  "excluded": {
+    "src/update/target.ts#statement-deletion#0#if (text === null) return null;": "without the line JSON.parse(null) parses the string \"null\" to null, reading .omo of null throws inside the try, and the catch returns null: the same result"
+  },
+  "ms": 1494,
+  "results": [
+    {
+      "id": "src/update/target.ts#equality-flip#1#if (typeof dist?.tarball !== \"string\" || typeof dist.integrity !== \"string\") throw new TargetError(`레지스트리에 ${version}이 없습니다`);",
+      "file": "src/update/target.ts",
+      "line": 93,
+      "operator": "equality-flip",
+      "before": "\tif (typeof dist?.tarball !== \"string\" || typeof dist.integrity !== \"string\") throw new TargetError(`레지스트리에 ${version}이 없습니다`);",
+      "after": "\tif (typeof dist?.tarball !== \"string\" || typeof dist.integrity === \"string\") throw new TargetError(`레지스트리에 ${version}이 없습니다`);",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: 레지스트리에 1.0.1이 없습니다"
+    },
+    {
+      "id": "src/update/target.ts#equality-flip#0#if (typeof version !== \"string\" || parseVersion(version) === null) throw new TargetError(\"레지스트리에 latest 버전이 없습니다\");",
+      "file": "src/update/target.ts",
+      "line": 91,
+      "operator": "equality-flip",
+      "before": "\tif (typeof version !== \"string\" || parseVersion(version) === null) throw new TargetError(\"레지스트리에 latest 버전이 없습니다\");",
+      "after": "\tif (typeof version === \"string\" || parseVersion(version) === null) throw new TargetError(\"레지스트리에 latest 버전이 없습니다\");",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: 레지스트리에 latest 버전이 없습니다"
+    },
+    {
+      "id": "src/update/request.ts#boolean-flip#0#writeState(deps.home, { id, from: request.from, to: request.to, phase: \"done\", at: now.toISOString(), result: { ok: false, from: request.from, to: request.to,",
+      "file": "src/update/request.ts",
+      "line": 146,
+      "operator": "boolean-flip",
+      "before": "\t\twriteState(deps.home, { id, from: request.from, to: request.to, phase: \"done\", at: now.toISOString(), result: { ok: false, from: request.from, to: request.to,",
+      "after": "\t\twriteState(deps.home, { id, from: request.from, to: request.to, phase: \"done\", at: now.toISOString(), result: { ok: true, from: request.from, to: request.to,",
+      "killedBy": "a-refused-request-changes-nothing-and-a-failed-launch-is-recorded: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/target.ts#return-change#0#if (text === null) return null;",
+      "file": "src/update/target.ts",
+      "line": 56,
+      "operator": "return-change",
+      "before": "\tif (text === null) return null;",
+      "after": "\tif (text === null) return \"context_changed\";",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: null"
+    },
+    {
+      "id": "src/update/state.ts#statement-deletion#0#this.deps.publish(resultEnvelope(state.id, state.result, new Date(this.deps.now())));",
+      "file": "src/update/state.ts",
+      "line": 156,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.deps.publish(resultEnvelope(state.id, state.result, new Date(this.deps.now())));",
+      "after": "",
+      "killedBy": "the-watcher-publishes-each-phase-once-and-a-recent-result-once: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/helper.ts#logical-flip#0#const back = probe?.status === 200 && probe.version === request.from;",
+      "file": "src/update/helper.ts",
+      "line": 202,
+      "operator": "logical-flip",
+      "before": "\tconst back = probe?.status === 200 && probe.version === request.from;",
+      "after": "\tconst back = probe?.status === 200 || probe.version === request.from;",
+      "killedBy": "a-rollback-onto-an-old-engine-says-to-update-again-when-the-schema-is-too-new: null is not an object (evaluating 'probe.version')"
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#2#return { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "file": "src/update/request.ts",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\treturn { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "after": "\treturn { version: version === undefined || version === \"\" ? \"latest\" : version, force: force !== true, confirmSchema: confirmSchema === true };",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/request.ts#logical-flip#0#return pending !== null && pending.noticeVersion === notice.version && pending.noticeSha256 === noticeSha256(notice.text);",
+      "file": "src/update/request.ts",
+      "line": 53,
+      "operator": "logical-flip",
+      "before": "\treturn pending !== null && pending.noticeVersion === notice.version && pending.noticeSha256 === noticeSha256(notice.text);",
+      "after": "\treturn pending !== null || pending.noticeVersion === notice.version && pending.noticeSha256 === noticeSha256(notice.text);",
+      "killedBy": "a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac: null is not an object (evaluating 'pending.noticeVersion')"
+    },
+    {
+      "id": "src/update/helper.ts#statement-deletion#0#if (deps.now() >= deadline) return probe;",
+      "file": "src/update/helper.ts",
+      "line": 91,
+      "operator": "statement-deletion",
+      "before": "\t\tif (deps.now() >= deadline) return probe;",
+      "after": "",
+      "killedBy": "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine: only the new version's ready wait (5 s) takes time: the stop and the old version answer at once"
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#if (installed !== request.to) throw new StepError(`설치된 버전이 ${installed ?? \"알 수 없음\"}입니다(기대 ${request.to})`);",
+      "file": "src/update/helper.ts",
+      "line": 138,
+      "operator": "equality-flip",
+      "before": "\t\tif (installed !== request.to) throw new StepError(`설치된 버전이 ${installed ?? \"알 수 없음\"}입니다(기대 ${request.to})`);",
+      "after": "\t\tif (installed === request.to) throw new StepError(`설치된 버전이 ${installed ?? \"알 수 없음\"}입니다(기대 ${request.to})`);",
+      "killedBy": "a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (deps.kind !== \"npm\") return { status: 409, body: refuse(\"not_updatable\", CHECKOUT_MESSAGE) };",
+      "file": "src/update/request.ts",
+      "line": 119,
+      "operator": "equality-flip",
+      "before": "\tif (deps.kind !== \"npm\") return { status: 409, body: refuse(\"not_updatable\", CHECKOUT_MESSAGE) };",
+      "after": "\tif (deps.kind === \"npm\") return { status: 409, body: refuse(\"not_updatable\", CHECKOUT_MESSAGE) };",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/target.ts#logical-flip#0#if (typeof pkg.version !== \"string\" || parseVersion(pkg.version) === null) throw new TargetError(\"대상 패키지의 버전이 올바르지 않습니다\");",
+      "file": "src/update/target.ts",
+      "line": 45,
+      "operator": "logical-flip",
+      "before": "\tif (typeof pkg.version !== \"string\" || parseVersion(pkg.version) === null) throw new TargetError(\"대상 패키지의 버전이 올바르지 않습니다\");",
+      "after": "\tif (typeof pkg.version !== \"string\" && parseVersion(pkg.version) === null) throw new TargetError(\"대상 패키지의 버전이 올바르지 않습니다\");",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/target.ts#negation-removal#0#if (!integrity.startsWith(\"sha512-\")) return false;",
+      "file": "src/update/target.ts",
+      "line": 72,
+      "operator": "negation-removal",
+      "before": "\tif (!integrity.startsWith(\"sha512-\")) return false;",
+      "after": "\tif (integrity.startsWith(\"sha512-\")) return false;",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/target.ts#equality-flip#1#if (requested !== \"latest\" && parseVersion(requested) === null) throw new TargetError(`버전 형식이 아닙니다: ${requested}`);",
+      "file": "src/update/target.ts",
+      "line": 77,
+      "operator": "equality-flip",
+      "before": "\tif (requested !== \"latest\" && parseVersion(requested) === null) throw new TargetError(`버전 형식이 아닙니다: ${requested}`);",
+      "after": "\tif (requested !== \"latest\" && parseVersion(requested) !== null) throw new TargetError(`버전 형식이 아닙니다: ${requested}`);",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#const settled = (p: Probe | null) => p?.status === 200 && p.version === request.from && (p.omo === \"ready\" || p.omo === \"schema_too_new\");",
+      "file": "src/update/helper.ts",
+      "line": 200,
+      "operator": "equality-flip",
+      "before": "\tconst settled = (p: Probe | null) => p?.status === 200 && p.version === request.from && (p.omo === \"ready\" || p.omo === \"schema_too_new\");",
+      "after": "\tconst settled = (p: Probe | null) => p?.status !== 200 && p.version === request.from && (p.omo === \"ready\" || p.omo === \"schema_too_new\");",
+      "killedBy": "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine: only the new version's ready wait (5 s) takes time: the stop and the old version answer at once"
+    },
+    {
+      "id": "src/update/request.ts#negation-removal#0#if (noticeChanged && !pendingMatches(input.pending, notice)) {",
+      "file": "src/update/request.ts",
+      "line": 72,
+      "operator": "negation-removal",
+      "before": "\tif (noticeChanged && !pendingMatches(input.pending, notice)) {",
+      "after": "\tif (noticeChanged && pendingMatches(input.pending, notice)) {",
+      "killedBy": "a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac: false == true"
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#if (input.kind !== \"npm\") return refuse(\"not_updatable\", CHECKOUT_MESSAGE);",
+      "file": "src/update/request.ts",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\tif (input.kind !== \"npm\") return refuse(\"not_updatable\", CHECKOUT_MESSAGE);",
+      "after": "",
+      "killedBy": "precheck-refuses-checkout-running-and-same-version-in-that-order: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/request.ts#boolean-flip#0#return { status: 500, body: { ok: false, code: \"backup_failed\", message: `DB 백업 실패: ${error instanceof Error ? error.message : String(error)}` } };",
+      "file": "src/update/request.ts",
+      "line": 138,
+      "operator": "boolean-flip",
+      "before": "\t\treturn { status: 500, body: { ok: false, code: \"backup_failed\", message: `DB 백업 실패: ${error instanceof Error ? error.message : String(error)}` } };",
+      "after": "\t\treturn { status: 500, body: { ok: true, code: \"backup_failed\", message: `DB 백업 실패: ${error instanceof Error ? error.message : String(error)}` } };",
+      "killedBy": "a-refused-request-changes-nothing-and-a-failed-launch-is-recorded: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/request.ts#return-change#0#if (body === null || typeof body !== \"object\") return null;",
+      "file": "src/update/request.ts",
+      "line": 84,
+      "operator": "return-change",
+      "before": "\tif (body === null || typeof body !== \"object\") return null;",
+      "after": "\tif (body === null || typeof body !== \"object\") return \"context_changed\";",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: null"
+    },
+    {
+      "id": "src/update/helper.ts#statement-deletion#0#return done;",
+      "file": "src/update/helper.ts",
+      "line": 116,
+      "operator": "statement-deletion",
+      "before": "\t\treturn done;",
+      "after": "",
+      "killedBy": "a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball: undefined is not an object (evaluating 'result.ok')"
+    },
+    {
+      "id": "src/update/helper.ts#logical-flip#0#if (out.code !== 0) throw new StepError(`${what} 실패: ${tail(out.stderr || out.stdout)}`);",
+      "file": "src/update/helper.ts",
+      "line": 109,
+      "operator": "logical-flip",
+      "before": "\t\tif (out.code !== 0) throw new StepError(`${what} 실패: ${tail(out.stderr || out.stdout)}`);",
+      "after": "\t\tif (out.code !== 0) throw new StepError(`${what} 실패: ${tail(out.stderr && out.stdout)}`);",
+      "killedBy": "the-engine-step-runs-only-for-an-engine-change-and-its-failure-rolls-back: false == true"
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#if (target.version !== version) throw new TargetError(`받은 패키지의 버전 ${target.version}이 ${version}과 다릅니다`);",
+      "file": "src/update/target.ts",
+      "line": 102,
+      "operator": "statement-deletion",
+      "before": "\tif (target.version !== version) throw new TargetError(`받은 패키지의 버전 ${target.version}이 ${version}과 다릅니다`);",
+      "after": "",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#1#if (body === null || typeof body !== \"object\") return null;",
+      "file": "src/update/request.ts",
+      "line": 84,
+      "operator": "equality-flip",
+      "before": "\tif (body === null || typeof body !== \"object\") return null;",
+      "after": "\tif (body === null || typeof body === \"object\") return null;",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/helper.ts#logical-flip#0#const probe = await waitFor(deps, (p) => p?.omo === \"ready\" && p.version === request.to, deps.readyWaitMs ?? READY_WAIT_MS);",
+      "file": "src/update/helper.ts",
+      "line": 151,
+      "operator": "logical-flip",
+      "before": "\t\tconst probe = await waitFor(deps, (p) => p?.omo === \"ready\" && p.version === request.to, deps.readyWaitMs ?? READY_WAIT_MS);",
+      "after": "\t\tconst probe = await waitFor(deps, (p) => p?.omo === \"ready\" || p.version === request.to, deps.readyWaitMs ?? READY_WAIT_MS);",
+      "killedBy": "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine: only the new version's ready wait (5 s) takes time: the stop and the old version answer at once"
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#const notice = updateSchemaNotice({ store, next, other: globalEngine === null ? null : { version: globalEngine, supported: null } });",
+      "file": "src/update/request.ts",
+      "line": 60,
+      "operator": "equality-flip",
+      "before": "\tconst notice = updateSchemaNotice({ store, next, other: globalEngine === null ? null : { version: globalEngine, supported: null } });",
+      "after": "\tconst notice = updateSchemaNotice({ store, next, other: globalEngine !== null ? null : { version: globalEngine, supported: null } });",
+      "killedBy": "an-engine-change-that-raises-the-shared-schema-needs-confirmation: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/state.ts#equality-flip#1#if (typeof r.noticeChanged !== \"boolean\" || typeof r.engineChanged !== \"boolean\") return null;",
+      "file": "src/update/state.ts",
+      "line": 119,
+      "operator": "equality-flip",
+      "before": "\tif (typeof r.noticeChanged !== \"boolean\" || typeof r.engineChanged !== \"boolean\") return null;",
+      "after": "\tif (typeof r.noticeChanged !== \"boolean\" || typeof r.engineChanged === \"boolean\") return null;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/request.ts#logical-flip#0#if (noticeChanged && input.origin === \"app\") return refuse(\"consent_on_mac\", CONSENT_ON_MAC_MESSAGE);",
+      "file": "src/update/request.ts",
+      "line": 71,
+      "operator": "logical-flip",
+      "before": "\tif (noticeChanged && input.origin === \"app\") return refuse(\"consent_on_mac\", CONSENT_ON_MAC_MESSAGE);",
+      "after": "\tif (noticeChanged || input.origin === \"app\") return refuse(\"consent_on_mac\", CONSENT_ON_MAC_MESSAGE);",
+      "killedBy": "a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/state.ts#logical-flip#0#if (typeof value !== \"object\" || value === null) return null;",
+      "file": "src/update/state.ts",
+      "line": 98,
+      "operator": "logical-flip",
+      "before": "\tif (typeof value !== \"object\" || value === null) return null;",
+      "after": "\tif (typeof value !== \"object\" && value === null) return null;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: null is not an object (evaluating 's.id')"
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#return target;",
+      "file": "src/update/target.ts",
+      "line": 82,
+      "operator": "statement-deletion",
+      "before": "\t\treturn target;",
+      "after": "",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: no fetch"
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#if (out.code !== 0 || !existsSync(prevTgz)) throw new StepError(`지금 버전 저장 실패: ${tail(out.stderr || out.stdout)}`);",
+      "file": "src/update/helper.ts",
+      "line": 126,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (out.code !== 0 || !existsSync(prevTgz)) throw new StepError(`지금 버전 저장 실패: ${tail(out.stderr || out.stdout)}`);",
+      "after": "\t\t\t\tif (out.code === 0 || !existsSync(prevTgz)) throw new StepError(`지금 버전 저장 실패: ${tail(out.stderr || out.stdout)}`);",
+      "killedBy": "a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#const back = probe?.status === 200 && probe.version === request.from;",
+      "file": "src/update/helper.ts",
+      "line": 202,
+      "operator": "equality-flip",
+      "before": "\tconst back = probe?.status === 200 && probe.version === request.from;",
+      "after": "\tconst back = probe?.status !== 200 && probe.version === request.from;",
+      "killedBy": "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/request.ts#logical-flip#0#if (input.busy && !input.force) return refuse(\"busy\", BUSY_MESSAGE);",
+      "file": "src/update/request.ts",
+      "line": 68,
+      "operator": "logical-flip",
+      "before": "\tif (input.busy && !input.force) return refuse(\"busy\", BUSY_MESSAGE);",
+      "after": "\tif (input.busy || !input.force) return refuse(\"busy\", BUSY_MESSAGE);",
+      "killedBy": "precheck-passes-a-plain-update-and-reports-what-changed: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/state.ts#equality-flip#0#const result = typeof r === \"object\" && r !== null && typeof r.ok === \"boolean\" && typeof r.rolledBack === \"boolean\" ? r as unknown as UpdateResult : null;",
+      "file": "src/update/state.ts",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\tconst result = typeof r === \"object\" && r !== null && typeof r.ok === \"boolean\" && typeof r.rolledBack === \"boolean\" ? r as unknown as UpdateResult : null;",
+      "after": "\tconst result = typeof r !== \"object\" && r !== null && typeof r.ok === \"boolean\" && typeof r.rolledBack === \"boolean\" ? r as unknown as UpdateResult : null;",
+      "killedBy": "a-refused-request-changes-nothing-and-a-failed-launch-is-recorded: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/target.ts#negation-removal#0#if (download === null || !download.ok) throw new TargetError(`${version} 패키지를 받지 못했습니다`);",
+      "file": "src/update/target.ts",
+      "line": 95,
+      "operator": "negation-removal",
+      "before": "\tif (download === null || !download.ok) throw new TargetError(`${version} 패키지를 받지 못했습니다`);",
+      "after": "\tif (download === null || download.ok) throw new TargetError(`${version} 패키지를 받지 못했습니다`);",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: 1.0.1 패키지를 받지 못했습니다"
+    },
+    {
+      "id": "src/update/target.ts#logical-flip#0#if (requested !== \"latest\" && requested !== target.version) throw new TargetError(`ZIGMINI_UPDATE_SOURCE의 버전 ${target.version}이 요청 ${requested}와 다릅니다`);",
+      "file": "src/update/target.ts",
+      "line": 81,
+      "operator": "logical-flip",
+      "before": "\t\tif (requested !== \"latest\" && requested !== target.version) throw new TargetError(`ZIGMINI_UPDATE_SOURCE의 버전 ${target.version}이 요청 ${requested}와 다릅니다`);",
+      "after": "\t\tif (requested !== \"latest\" || requested !== target.version) throw new TargetError(`ZIGMINI_UPDATE_SOURCE의 버전 ${target.version}이 요청 ${requested}와 다릅니다`);",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: ZIGMINI_UPDATE_SOURCE의 버전 1.0.1이 요청 latest와 다릅니다"
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#return { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "file": "src/update/request.ts",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\treturn { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "after": "\treturn { version: version !== undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/state.ts#equality-flip#1#return state !== null && state.result === null && now - Date.parse(state.at) < STALE_MS;",
+      "file": "src/update/state.ts",
+      "line": 125,
+      "operator": "equality-flip",
+      "before": "\treturn state !== null && state.result === null && now - Date.parse(state.at) < STALE_MS;",
+      "after": "\treturn state !== null && state.result !== null && now - Date.parse(state.at) < STALE_MS;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/helper.ts#boolean-flip#1#return finish({ ok: false, rolledBack: false, omo: null, message: `업데이트를 시작하지 못했습니다(바뀐 것 없음): ${(error as Error).message}` });",
+      "file": "src/update/helper.ts",
+      "line": 130,
+      "operator": "boolean-flip",
+      "before": "\t\treturn finish({ ok: false, rolledBack: false, omo: null, message: `업데이트를 시작하지 못했습니다(바뀐 것 없음): ${(error as Error).message}` });",
+      "after": "\t\treturn finish({ ok: false, rolledBack: true, omo: null, message: `업데이트를 시작하지 못했습니다(바뀐 것 없음): ${(error as Error).message}` });",
+      "killedBy": "a-failed-pack-stops-before-any-change: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/state.ts#equality-flip#0#if (typeof s.phase !== \"string\" || !PHASES.includes(s.phase)) return null;",
+      "file": "src/update/state.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\tif (typeof s.phase !== \"string\" || !PHASES.includes(s.phase)) return null;",
+      "after": "\tif (typeof s.phase === \"string\" || !PHASES.includes(s.phase)) return null;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/request.ts#return-change#0#if (confirmSchema !== undefined && typeof confirmSchema !== \"boolean\") return null;",
+      "file": "src/update/request.ts",
+      "line": 88,
+      "operator": "return-change",
+      "before": "\tif (confirmSchema !== undefined && typeof confirmSchema !== \"boolean\") return null;",
+      "after": "\tif (confirmSchema !== undefined && typeof confirmSchema !== \"boolean\") return \"context_changed\";",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: {\"confirmSchema\":1}"
+    },
+    {
+      "id": "src/update/state.ts#return-change#0#if (typeof s.phase !== \"string\" || !PHASES.includes(s.phase)) return null;",
+      "file": "src/update/state.ts",
+      "line": 101,
+      "operator": "return-change",
+      "before": "\tif (typeof s.phase !== \"string\" || !PHASES.includes(s.phase)) return null;",
+      "after": "\tif (typeof s.phase !== \"string\" || !PHASES.includes(s.phase)) return \"context_changed\";",
+      "killedBy": "state-runs-until-a-result-or-staleness-and-parses-strictly: {\"id\":\"u1\",\"from\":\"1.0.0\",\"to\":\"1.0.1\",\"phase\":\"x\",\"at\":\"2026-10-15T12:00:00.000Z\",\"result\":null}"
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (confirmSchema !== undefined && typeof confirmSchema !== \"boolean\") return null;",
+      "file": "src/update/request.ts",
+      "line": 88,
+      "operator": "equality-flip",
+      "before": "\tif (confirmSchema !== undefined && typeof confirmSchema !== \"boolean\") return null;",
+      "after": "\tif (confirmSchema === undefined && typeof confirmSchema !== \"boolean\") return null;",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/state.ts#equality-flip#2#if (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "file": "src/update/state.ts",
+      "line": 100,
+      "operator": "equality-flip",
+      "before": "\tif (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "after": "\tif (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to === \"string\" || typeof s.at !== \"string\") return null;",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/helper.ts#boolean-flip#0#return finish({ ok: true, rolledBack: false, omo: probe.omo, message: `${request.to}으로 업데이트했습니다` });",
+      "file": "src/update/helper.ts",
+      "line": 156,
+      "operator": "boolean-flip",
+      "before": "\t\treturn finish({ ok: true, rolledBack: false, omo: probe.omo, message: `${request.to}으로 업데이트했습니다` });",
+      "after": "\t\treturn finish({ ok: false, rolledBack: false, omo: probe.omo, message: `${request.to}으로 업데이트했습니다` });",
+      "killedBy": "a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#return pending !== null && pending.noticeVersion === notice.version && pending.noticeSha256 === noticeSha256(notice.text);",
+      "file": "src/update/request.ts",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\treturn pending !== null && pending.noticeVersion === notice.version && pending.noticeSha256 === noticeSha256(notice.text);",
+      "after": "",
+      "killedBy": "a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/request.ts#boolean-flip#1#return { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "file": "src/update/request.ts",
+      "line": 89,
+      "operator": "boolean-flip",
+      "before": "\treturn { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "after": "\treturn { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === false };",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/request.ts#logical-flip#0#const lines = engineChanged && !input.confirmSchema ? schemaLines(input.target, input.store, input.globalEngine) : null;",
+      "file": "src/update/request.ts",
+      "line": 76,
+      "operator": "logical-flip",
+      "before": "\tconst lines = engineChanged && !input.confirmSchema ? schemaLines(input.target, input.store, input.globalEngine) : null;",
+      "after": "\tconst lines = engineChanged || !input.confirmSchema ? schemaLines(input.target, input.store, input.globalEngine) : null;",
+      "killedBy": "precheck-passes-a-plain-update-and-reports-what-changed: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/helper.ts#equality-flip#0#problems.length === 0 ? `${request.from}으로 되돌렸습니다. ${LOST_RECORDS}` : `되돌리기도 일부 실패했습니다: ${problems.join(\"; \")}. 로그를 확인하고 \\`zigmini doctor\\`를 실행하세요.`,",
+      "file": "src/update/helper.ts",
+      "line": 206,
+      "operator": "equality-flip",
+      "before": "\t\tproblems.length === 0 ? `${request.from}으로 되돌렸습니다. ${LOST_RECORDS}` : `되돌리기도 일부 실패했습니다: ${problems.join(\"; \")}. 로그를 확인하고 \\`zigmini doctor\\`를 실행하세요.`,",
+      "after": "\t\tproblems.length !== 0 ? `${request.from}으로 되돌렸습니다. ${LOST_RECORDS}` : `되돌리기도 일부 실패했습니다: ${problems.join(\"; \")}. 로그를 확인하고 \\`zigmini doctor\\`를 실행하세요.`,",
+      "killedBy": "a-new-version-that-never-gets-ready-is-rolled-back-with-db-package-and-engine: false == true"
+    },
+    {
+      "id": "src/update/helper.ts#boolean-flip#0#rmSync(join(deps.home, PREV_FILE), { force: true });",
+      "file": "src/update/helper.ts",
+      "line": 155,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(join(deps.home, PREV_FILE), { force: true });",
+      "after": "\t\trmSync(join(deps.home, PREV_FILE), { force: false });",
+      "killedBy": "a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/target.ts#equality-flip#0#if (download === null || !download.ok) throw new TargetError(`${version} 패키지를 받지 못했습니다`);",
+      "file": "src/update/target.ts",
+      "line": 95,
+      "operator": "equality-flip",
+      "before": "\tif (download === null || !download.ok) throw new TargetError(`${version} 패키지를 받지 못했습니다`);",
+      "after": "\tif (download !== null || !download.ok) throw new TargetError(`${version} 패키지를 받지 못했습니다`);",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: 1.0.1 패키지를 받지 못했습니다"
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#if (typeof pkg.version !== \"string\" || parseVersion(pkg.version) === null) throw new TargetError(\"대상 패키지의 버전이 올바르지 않습니다\");",
+      "file": "src/update/target.ts",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof pkg.version !== \"string\" || parseVersion(pkg.version) === null) throw new TargetError(\"대상 패키지의 버전이 올바르지 않습니다\");",
+      "after": "",
+      "killedBy": "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#return refuse(\"consent_required\", `새 권한 안내(안내문 버전 ${notice.version})에 동의해야 업데이트합니다`, { notice });",
+      "file": "src/update/request.ts",
+      "line": 73,
+      "operator": "statement-deletion",
+      "before": "\t\treturn refuse(\"consent_required\", `새 권한 안내(안내문 버전 ${notice.version})에 동의해야 업데이트합니다`, { notice });",
+      "after": "",
+      "killedBy": "a-new-notice-needs-a-matching-pending-consent-and-the-app-is-sent-to-the-mac: false == true"
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#return { status: 202, body: { ok: true, id, from: request.from, to: request.to } };",
+      "file": "src/update/request.ts",
+      "line": 150,
+      "operator": "statement-deletion",
+      "before": "\treturn { status: 202, body: { ok: true, id, from: request.from, to: request.to } };",
+      "after": "",
+      "killedBy": "an-accepted-request-backs-up-writes-the-request-and-starts-the-helper: undefined is not an object (evaluating 'answer.status')"
+    },
+    {
+      "id": "src/update/helper.ts#negation-removal#0#if (out.code !== 0 || !existsSync(prevTgz)) throw new StepError(`지금 버전 저장 실패: ${tail(out.stderr || out.stdout)}`);",
+      "file": "src/update/helper.ts",
+      "line": 126,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (out.code !== 0 || !existsSync(prevTgz)) throw new StepError(`지금 버전 저장 실패: ${tail(out.stderr || out.stdout)}`);",
+      "after": "\t\t\t\tif (out.code !== 0 || existsSync(prevTgz)) throw new StepError(`지금 버전 저장 실패: ${tail(out.stderr || out.stdout)}`);",
+      "killedBy": "a-successful-update-installs-restarts-waits-ready-and-keeps-the-prev-tarball: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/request.ts#statement-deletion#0#return { status: 200, body: { ok: true } };",
+      "file": "src/update/request.ts",
+      "line": 169,
+      "operator": "statement-deletion",
+      "before": "\treturn { status: 200, body: { ok: true } };",
+      "after": "",
+      "killedBy": "consent-for-an-update-is-written-pending-only-for-the-exact-word-and-version: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/helper.ts#statement-deletion#0#if (restarted !== null) throw new StepError(restarted);",
+      "file": "src/update/helper.ts",
+      "line": 149,
+      "operator": "statement-deletion",
+      "before": "\t\tif (restarted !== null) throw new StepError(restarted);",
+      "after": "",
+      "killedBy": "install-version-mismatch-and-restart-failure-roll-back: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#3#return { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "file": "src/update/request.ts",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\treturn { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema === true };",
+      "after": "\treturn { version: version === undefined || version === \"\" ? \"latest\" : version, force: force === true, confirmSchema: confirmSchema !== true };",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/state.ts#logical-flip#1#if (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "file": "src/update/state.ts",
+      "line": 100,
+      "operator": "logical-flip",
+      "before": "\tif (typeof s.id !== \"string\" || typeof s.from !== \"string\" || typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "after": "\tif (typeof s.id !== \"string\" || typeof s.from !== \"string\" && typeof s.to !== \"string\" || typeof s.at !== \"string\") return null;",
+      "killedBy": "state-runs-until-a-result-or-staleness-and-parses-strictly: {\"id\":\"u1\",\"from\":1,\"to\":\"1.0.1\",\"phase\":\"install\",\"at\":\"2026-10-15T12:00:00.000Z\",\"result\":null}"
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#if (force !== undefined && typeof force !== \"boolean\") return null;",
+      "file": "src/update/request.ts",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "\tif (force !== undefined && typeof force !== \"boolean\") return null;",
+      "after": "\tif (force === undefined && typeof force !== \"boolean\") return null;",
+      "killedBy": "the-update-body-defaults-to-latest-and-rejects-wrong-types: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/target.ts#statement-deletion#0#if (requested !== \"latest\" && requested !== target.version) throw new TargetError(`ZIGMINI_UPDATE_SOURCE의 버전 ${target.version}이 요청 ${requested}와 다릅니다`);",
+      "file": "src/update/target.ts",
+      "line": 81,
+      "operator": "statement-deletion",
+      "before": "\t\tif (requested !== \"latest\" && requested !== target.version) throw new TargetError(`ZIGMINI_UPDATE_SOURCE의 버전 ${target.version}이 요청 ${requested}와 다릅니다`);",
+      "after": "",
+      "killedBy": "resolveTarget-uses-the-local-source-or-a-verified-registry-download: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}

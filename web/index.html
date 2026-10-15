@@ -58,6 +58,7 @@
       <span class="transition-status" id="session-transition" role="status" aria-live="polite" hidden>세션 교체 중</span>
       <span class="login-notice" id="login-notice" role="status" hidden>모델 계정에 로그인하세요</span>
       <span class="login-notice" id="schema-notice" role="alert" hidden></span>
+      <button type="button" class="update-notice" id="update-notice" title="설정의 업데이트 열기" hidden></button>
       <div class="chat-actions">
         <select class="model-select" id="model-select" title="omo가 쓸 모델" disabled><option>모델 불러오는 중</option></select>
         <span class="model-pending" id="model-pending" hidden></span>
@@ -124,6 +125,21 @@
         <button type="button" class="icon-btn settings-close" id="settings-close" aria-label="설정 닫기" title="닫기 (Esc)">×</button>
       </header>
       <div class="settings-body">
+      <section class="settings-section update" id="update" aria-labelledby="update-title">
+        <div class="section-label"><span id="update-title">업데이트</span></div>
+        <p class="update-line" id="update-current"></p>
+        <p class="update-line" id="update-latest" role="status" aria-live="polite"></p>
+        <p class="update-note" id="update-note" hidden></p>
+        <a class="update-link" id="update-changelog" target="_blank" rel="noopener noreferrer" hidden>변경 내용 보기</a>
+        <button type="button" class="update-run" id="update-run" hidden>업데이트</button>
+        <div class="update-ask" id="update-ask" hidden>
+          <p class="update-line" id="update-ask-message"></p>
+          <pre class="update-ask-text" id="update-ask-text" hidden></pre>
+          <input class="update-ask-input" id="update-ask-input" type="text" autocomplete="off" aria-label="동의하려면 동의를 입력하세요" hidden>
+          <button type="button" class="update-run" id="update-ask-go"></button>
+        </div>
+        <p class="update-line" id="update-progress" role="status" aria-live="polite" hidden></p>
+      </section>
       <section class="settings-section enroll" id="enroll" aria-labelledby="enroll-title">
         <div class="section-label"><span id="enroll-title">기기 등록</span><span class="enroll-left" id="enroll-left" role="timer" aria-live="off"></span></div>
         <div class="enroll-qr" id="enroll-qr" role="img" aria-label="폰 등록 QR" hidden></div>
