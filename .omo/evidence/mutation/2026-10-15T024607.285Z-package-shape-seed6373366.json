@@ -1,0 +1,191 @@
+{
+  "target": "npm-distribution Todo 4 scripts/package-shape.ts and bin/zigmini",
+  "seed": 6373366,
+  "count": 20,
+  "candidates": 44,
+  "excluded": {},
+  "ms": 11873,
+  "results": [
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return { files: entry.files.map((file) => file.path), size: entry.size };",
+      "file": "scripts/package-shape.ts",
+      "line": 24,
+      "operator": "statement-deletion",
+      "before": "\treturn { files: entry.files.map((file) => file.path), size: entry.size };",
+      "after": "",
+      "killedBy": "npm pack output is parsed and anything else is refused: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "bin/zigmini#equality-flip#0#if [ \"$(uname -s)\" != \"Darwin\" ] || [ \"$(uname -m)\" != \"arm64\" ]; then",
+      "file": "bin/zigmini",
+      "line": 3,
+      "operator": "equality-flip",
+      "before": "if [ \"$(uname -s)\" != \"Darwin\" ] || [ \"$(uname -m)\" != \"arm64\" ]; then",
+      "after": "if [ \"$(uname -s)\" = \"Darwin\" ] || [ \"$(uname -m)\" != \"arm64\" ]; then",
+      "killedBy": "a missing Bun stops with 127 and the install hint: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (pkg.name !== \"zigmini\") problems.push(\"name must be zigmini\");",
+      "file": "scripts/package-shape.ts",
+      "line": 53,
+      "operator": "equality-flip",
+      "before": "\tif (pkg.name !== \"zigmini\") problems.push(\"name must be zigmini\");",
+      "after": "\tif (pkg.name === \"zigmini\") problems.push(\"name must be zigmini\");",
+      "killedBy": "manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/package-shape.ts#negation-removal#1#if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+      "file": "scripts/package-shape.ts",
+      "line": 23,
+      "operator": "negation-removal",
+      "before": "\tif (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+      "after": "\tif (!entry || Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+      "killedBy": "npm pack output is parsed and anything else is refused: pack_output_unrecognized"
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if ((pkg.engines as Record<string, string> | undefined)?.bun !== \">=1.4.0\") problems.push(\"engines.bun must be >=1.4.0\");",
+      "file": "scripts/package-shape.ts",
+      "line": 60,
+      "operator": "equality-flip",
+      "before": "\tif ((pkg.engines as Record<string, string> | undefined)?.bun !== \">=1.4.0\") problems.push(\"engines.bun must be >=1.4.0\");",
+      "after": "\tif ((pkg.engines as Record<string, string> | undefined)?.bun === \">=1.4.0\") problems.push(\"engines.bun must be >=1.4.0\");",
+      "killedBy": "manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/package-shape.ts#negation-removal#0#if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+      "file": "scripts/package-shape.ts",
+      "line": 23,
+      "operator": "negation-removal",
+      "before": "\tif (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+      "after": "\tif (entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+      "killedBy": "npm pack output is parsed and anything else is refused: pack_output_unrecognized"
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (JSON.stringify(pkg.cpu) !== '[\"arm64\"]') problems.push(\"cpu must be [arm64]\");",
+      "file": "scripts/package-shape.ts",
+      "line": 59,
+      "operator": "equality-flip",
+      "before": "\tif (JSON.stringify(pkg.cpu) !== '[\"arm64\"]') problems.push(\"cpu must be [arm64]\");",
+      "after": "\tif (JSON.stringify(pkg.cpu) === '[\"arm64\"]') problems.push(\"cpu must be [arm64]\");",
+      "killedBy": "manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/package-shape.ts#boolean-flip#0#if (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;",
+      "file": "scripts/package-shape.ts",
+      "line": 36,
+      "operator": "boolean-flip",
+      "before": "\tif (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;",
+      "after": "\tif (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return false;",
+      "killedBy": "forbidden paths are reported and near-miss names are not: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "bin/zigmini#negation-removal#0#if ! command -v bun >/dev/null 2>&1; then",
+      "file": "bin/zigmini",
+      "line": 7,
+      "operator": "negation-removal",
+      "before": "if ! command -v bun >/dev/null 2>&1; then",
+      "after": "if command -v bun >/dev/null 2>&1; then",
+      "killedBy": "a missing Bun stops with 127 and the install hint: /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bin-7wdDgR/pkg/bin/zigmini: line 21: exec: bun: not found"
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (pkg.license !== \"SEE LICENSE IN LICENSE.md\") problems.push(\"license must point to LICENSE.md\");",
+      "file": "scripts/package-shape.ts",
+      "line": 57,
+      "operator": "equality-flip",
+      "before": "\tif (pkg.license !== \"SEE LICENSE IN LICENSE.md\") problems.push(\"license must point to LICENSE.md\");",
+      "after": "\tif (pkg.license === \"SEE LICENSE IN LICENSE.md\") problems.push(\"license must point to LICENSE.md\");",
+      "killedBy": "manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "bin/zigmini#link-test-flip#0#while [ -L \"$self\" ]; do",
+      "file": "bin/zigmini",
+      "line": 12,
+      "operator": "link-test-flip",
+      "before": "while [ -L \"$self\" ]; do",
+      "after": "while [ ! -L \"$self\" ]; do",
+      "killedBy": "the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks: Expected values to be strictly equal:"
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#if (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;",
+      "file": "scripts/package-shape.ts",
+      "line": 36,
+      "operator": "statement-deletion",
+      "before": "\tif (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;",
+      "after": "",
+      "killedBy": "forbidden paths are reported and near-miss names are not: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/package-shape.ts#statement-deletion#0#return problems;",
+      "file": "scripts/package-shape.ts",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\treturn problems;",
+      "after": "",
+      "killedBy": "a complete small package has no violations and the limits are the plan's: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (pkg.private === true) problems.push(\"private must not be true\");",
+      "file": "scripts/package-shape.ts",
+      "line": 54,
+      "operator": "equality-flip",
+      "before": "\tif (pkg.private === true) problems.push(\"private must not be true\");",
+      "after": "\tif (pkg.private !== true) problems.push(\"private must not be true\");",
+      "killedBy": "manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/package-shape.ts#boolean-flip#0#if (path.split(\"/\").includes(\"secrets\")) return true;",
+      "file": "scripts/package-shape.ts",
+      "line": 35,
+      "operator": "boolean-flip",
+      "before": "\tif (path.split(\"/\").includes(\"secrets\")) return true;",
+      "after": "\tif (path.split(\"/\").includes(\"secrets\")) return false;",
+      "killedBy": "forbidden paths are reported and near-miss names are not: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "bin/zigmini#statement-deletion#0#exec bun \"$root/src/cli/main.ts\" \"$@\"",
+      "file": "bin/zigmini",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "exec bun \"$root/src/cli/main.ts\" \"$@\"",
+      "after": ":",
+      "killedBy": "the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks: Expected values to be strictly equal:"
+    },
+    {
+      "id": "bin/zigmini#or-flip#0#if [ \"$(uname -s)\" != \"Darwin\" ] || [ \"$(uname -m)\" != \"arm64\" ]; then",
+      "file": "bin/zigmini",
+      "line": 3,
+      "operator": "or-flip",
+      "before": "if [ \"$(uname -s)\" != \"Darwin\" ] || [ \"$(uname -m)\" != \"arm64\" ]; then",
+      "after": "if [ \"$(uname -s)\" != \"Darwin\" ] && [ \"$(uname -m)\" != \"arm64\" ]; then",
+      "killedBy": "an unsupported platform stops with 2 before Bun is looked for: Linux arm64 bun=true"
+    },
+    {
+      "id": "scripts/package-shape.ts#logical-flip#0#if (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;",
+      "file": "scripts/package-shape.ts",
+      "line": 36,
+      "operator": "logical-flip",
+      "before": "\tif (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;",
+      "after": "\tif (path.endsWith(\".sqlite\") && /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;",
+      "killedBy": "forbidden paths are reported and near-miss names are not: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/package-shape.ts#equality-flip#0#if (JSON.stringify(pkg.os) !== '[\"darwin\"]') problems.push(\"os must be [darwin]\");",
+      "file": "scripts/package-shape.ts",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "\tif (JSON.stringify(pkg.os) !== '[\"darwin\"]') problems.push(\"os must be [darwin]\");",
+      "after": "\tif (JSON.stringify(pkg.os) === '[\"darwin\"]') problems.push(\"os must be [darwin]\");",
+      "killedBy": "manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "scripts/package-shape.ts#logical-flip#0#if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+      "file": "scripts/package-shape.ts",
+      "line": 23,
+      "operator": "logical-flip",
+      "before": "\tif (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+      "after": "\tif (!entry && !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");",
+      "killedBy": "npm pack output is parsed and anything else is refused: The input did not match the regular expression /pack_output_unrecognized/. Input:"
+    }
+  ],
+  "survivors": []
+}
