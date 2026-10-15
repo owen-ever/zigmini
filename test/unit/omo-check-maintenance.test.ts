@@ -48,12 +48,12 @@ async function runChecker(scenario: Scenario) {
 	const dir = realpathSync(mkdtempSync(join(tmpdir(), "zgw-maintenance-checker-")));
 	const home = join(dir, "home");
 	const current = join(home, "omo/current");
-	const compat = join(dir, "test/contract/compat.json");
+	const compat = join(dir, "src/engine/compat.json");
 	const bin = (version: string) => join(home, "omo", version, "node_modules/.bin/omo");
 	for (const path of [
 		"host/omo-check",
 		"src",
-		"test/contract",
+		"src/engine",
 		"fake-bin",
 		"home/secrets",
 		"home/omo/0.0.1",
