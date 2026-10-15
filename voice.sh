@@ -9,6 +9,7 @@
 # mlx-serve 는 Hermes 도 같이 씁니다. 하나의 설정으로 세 서버를 다루므로 off 는 mlx-serve 도 내립니다(사용자 결정).
 # 게이트웨이와 omo 브리지는 다시 띄우지 않습니다. 웹 설정 화면에서 바꾼 값은 watch.sh 가 2초 안에 적용합니다.
 set -uo pipefail
+export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 source "$ROOT/host/voice/lib.sh"

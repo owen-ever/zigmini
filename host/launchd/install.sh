@@ -13,7 +13,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)"
 LABEL="com.zigmini.gateway"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
+export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
 LOG="$ZGW_HOME/logs/launchd.log"
 DOMAIN="gui/$(id -u)"
 
