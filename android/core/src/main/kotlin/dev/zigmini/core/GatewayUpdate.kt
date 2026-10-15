@@ -1,5 +1,6 @@
 package dev.zigmini.core
 
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -21,7 +22,7 @@ fun updateRequestBody(version: String): String = buildJsonObject { put("version"
 /** [status] and the body [text] of a `POST /api/update` answer; a body that is not a JSON object carries no code or message. */
 fun updateAnswerOf(status: Int, text: String): UpdateAnswer {
     val body = runCatching { GatewayJson.parseToJsonElement(text) }.getOrNull() as? JsonObject
-    val ok = (body?.get("ok") as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull == true
+    val ok = (body?.get("ok") as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull ?: false
     val message = (body?.get("message") as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
         ?: (body?.get("error") as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
     val code = (body?.get("code") as? JsonPrimitive)?.takeIf { it.isString }?.content
@@ -33,6 +34,26 @@ fun updateRefusalText(answer: UpdateAnswer): String? = when {
     answer.started -> null
     answer.code == "consent_on_mac" -> CONSENT_ON_MAC_TEXT
     else -> answer.message ?: "업데이트를 시작하지 못했습니다 (HTTP ${answer.status})"
+}
+
+/** An update that ended, or never ran: [result] is the helper's `update.result` payload when it recorded one. */
+data class UpdateSettled(val result: JsonObject?)
+
+/** The gateway's `STALE_MS` (src/update/state.ts): a state without a result older than this is no running update. */
+const val UPDATE_STALE_MS = 20 * 60_000L
+
+/**
+ * A `GET /api/update/state` body read after a reconnect while the button waits (the `update.result` frame is sent once):
+ * null while an update still runs (no result, started less than [UPDATE_STALE_MS] before [nowMs]), otherwise how it settled.
+ */
+fun updateSettledOf(state: JsonElement, nowMs: Long): UpdateSettled? {
+    val body = state as? JsonObject ?: return UpdateSettled(null)
+    val result = body["result"] as? JsonObject
+    if (result != null) return UpdateSettled(result)
+    val at = (body["at"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return UpdateSettled(null)
+    val started = runCatching { java.time.Instant.parse(at).toEpochMilli() }.getOrNull() ?: return UpdateSettled(null)
+    if (nowMs - started < UPDATE_STALE_MS) return null
+    return UpdateSettled(null)
 }
 
 fun updateConfirmText(current: String, latest: String): String =

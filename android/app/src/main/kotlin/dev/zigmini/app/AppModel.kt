@@ -53,6 +53,7 @@ import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewayException
 import dev.zigmini.core.UpdateAnswer
 import dev.zigmini.core.updateRefusalText
+import dev.zigmini.core.updateSettledOf
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.PairingStatus
 import dev.zigmini.core.HistoryPage
@@ -225,6 +226,8 @@ internal data class AppModelTestHooks(
     val updateStatus: suspend () -> JsonElement? = { null },
     /** `POST /api/update` with the version asked for, as [GatewayApi.requestUpdate] answers it. */
     val requestUpdate: suspend (String) -> UpdateAnswer = { error("requestUpdate is not configured") },
+    /** `GET /api/update/state` as [GatewayApi.updateState] answers it (JSON null when no update ran). */
+    val updateState: suspend () -> JsonElement = { error("updateState is not configured") },
     /** Replace the push-to-talk recorder: [startRecorder] begins, [stopRecorder] returns the recording. */
     val startRecorder: (() -> Unit)? = null,
     val stopRecorder: (() -> ByteArray?)? = null,
@@ -602,6 +605,7 @@ class AppModel internal constructor(
                 loadVoiceSetting()
                 loadVoiceInstall()
                 loadUpdateStatus()
+                if (_ui.value.updateBusy) loadUpdateState()
                 loadAppVersion()
             }
             GatewaySocket.State.UNAUTHORIZED -> {
@@ -1243,6 +1247,25 @@ class AppModel internal constructor(
     }
 
     fun dismissVersionNotice() = _ui.update { it.copy(versionNotice = null) }
+
+    /**
+     * Plan Todo 48: the gateway sends `update.result` once and the update restarts it, so a reconnect while the button waits
+     * reads `GET /api/update/state`: a recorded result or no running update ends the wait and shows the result line.
+     */
+    private fun loadUpdateState() = scope.launch {
+        val gateway = _ui.value.activeGateway
+        val state = try {
+            if (testHooks != null) testHooks.updateState() else remote { updateState() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the update state", e)
+            return@launch
+        }
+        val settled = updateSettledOf(state, System.currentTimeMillis()) ?: return@launch
+        val line = settled.result?.let { updateLineOf("update.result", it) }
+        _ui.update { if (it.activeGateway != gateway || !it.updateBusy) it else it.copy(updateBusy = false, updateLine = line ?: it.updateLine) }
+    }
 
     /**
      * The notice's "업데이트" button after its confirmation (plan Todo 48): asks the active gateway to update itself to the

@@ -51,12 +51,23 @@ class GatewayUpdateTest {
 
     private fun drainMain() = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
 
-    private fun model(notice: VersionNotice?, request: suspend (String) -> UpdateAnswer) = AppModel(app, AppModelTestHooks(
+    private fun model(
+        notice: VersionNotice?,
+        state: suspend () -> kotlinx.serialization.json.JsonElement = { error("updateState is not configured") },
+        request: suspend (String) -> UpdateAnswer,
+    ) = AppModel(app, AppModelTestHooks(
         initialState = UiState(screen = Screen.Chat, chat = ChatState(omo = "ready"), versionNotice = notice),
         decisions = { _, _ -> DecisionsPage() },
         answerDecision = { _, _ -> null },
         requestUpdate = request,
+        updateState = state,
     ))
+
+    private fun reconnect(model: AppModel) {
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        model.onSocketState(GatewaySocket.State.OPEN)
+        drainMain()
+    }
 
     private fun screen(state: UiState, actions: AppActions = AppActions()) =
         rule.setContent { ZigTheme { ZigApp(state, actions) } }
@@ -154,6 +165,47 @@ class GatewayUpdateTest {
         drainMain()
         assertFalse(down.ui.value.updateBusy)
         assertTrue(down.ui.value.updateLine.orEmpty(), down.ui.value.updateLine.orEmpty().startsWith("업데이트 요청 실패"))
+    }
+
+    @Test
+    fun aReconnectWhileBusyReadsTheUpdateStateAndARecordedResultEndsTheWait() {
+        var reads = 0
+        var state = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"id":"u1","from":"0.7.0-beta.14","to":"0.7.0-beta.15","phase":"restart","at":"${java.time.Instant.now()}","result":null}""",
+        )
+        val model = model(NPM, { reads++; state }) { UpdateAnswer(202, true, null, null) }
+        model.updateGateway()
+        drainMain()
+        assertTrue(model.ui.value.updateBusy)
+        reconnect(model)
+        assertEquals(1, reads)
+        assertTrue("a running update keeps the wait", model.ui.value.updateBusy)
+
+        state = kotlinx.serialization.json.Json.parseToJsonElement(
+            """{"id":"u1","from":"0.7.0-beta.14","to":"0.7.0-beta.15","phase":"done","at":"${java.time.Instant.now()}",
+               "result":{"ok":true,"from":"0.7.0-beta.14","to":"0.7.0-beta.15","rolledBack":false}}""",
+        )
+        reconnect(model)
+        assertEquals(2, reads)
+        assertFalse(model.ui.value.updateBusy)
+        assertEquals("업데이트를 마쳤습니다: 0.7.0-beta.14 → 0.7.0-beta.15", model.ui.value.updateLine)
+
+        reconnect(model)
+        assertEquals("no wait, no read", 2, reads)
+    }
+
+    @Test
+    fun aReconnectWhileBusyWithNoRecordedUpdateEndsTheWaitAndAFailedReadKeepsIt() {
+        var answer: suspend () -> kotlinx.serialization.json.JsonElement = { throw java.io.IOException("connection refused") }
+        val model = model(NPM, { answer() }) { UpdateAnswer(202, true, null, null) }
+        model.updateGateway()
+        drainMain()
+        reconnect(model)
+        assertTrue("an unanswered read keeps the wait", model.ui.value.updateBusy)
+        answer = { kotlinx.serialization.json.JsonNull }
+        reconnect(model)
+        assertFalse(model.ui.value.updateBusy)
+        assertEquals("업데이트를 요청하는 중 (0.7.0-beta.14 → 0.7.0-beta.15)", model.ui.value.updateLine)
     }
 
     @Test
