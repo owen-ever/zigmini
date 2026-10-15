@@ -65,6 +65,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .login-notice { color: var(--danger); font-size: 13px; font-weight: 600; }
 .login-notice[hidden] { display: none; }
+.update-notice { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.update-notice[hidden] { display: none; }
 .chat-head { min-height: 48px; flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
 .hash { color: var(--muted); font-size: 22px; font-weight: 400; }
 /* RunCat-style liveness: the face stays inside the 36px message-avatar column below it (same 16px left padding),
@@ -369,6 +371,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .settings-close { font-size: 22px; padding: 4px 8px; border-radius: 4px; }
 .settings-section { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
 .settings-section .section-label { padding: 0 0 2px; }
+.settings-section.update { flex: none; overflow: visible; gap: 4px; border-bottom: 1px solid var(--border); }
+.update-line, .update-note { margin: 0; font-size: 13px; line-height: 1.5; }
+.update-note { color: var(--muted); }
+.update-note[hidden], .update-link[hidden] { display: none; }
+.update-link { font-size: 13px; color: var(--accent); }
 .enroll-left { text-transform: none; font-variant-numeric: tabular-nums; color: var(--text); }
 .enroll-qr { width: min(100%, 256px); margin: 4px auto; border-radius: 8px; overflow: hidden; background: #fff; }
 .enroll-qr[hidden] { display: none; }

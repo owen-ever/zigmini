@@ -30,6 +30,7 @@ const CATEGORY = {
 	"memo.updated": "memo",
 	"profile.updated": "system",
 	"voice.updated": "system",
+	"version.available": "system",
 	"wake.heard": "voice",
 	"clap.double": "voice",
 	"tts.summary": "voice",
@@ -80,6 +81,8 @@ function summary(type, d = {}) {
 			return clip(`닉네임 ${d.nickname ?? ""}${d.agentName ? ` · 에이전트 ${d.agentName}` : ""}`);
 		case "voice.updated":
 			return d.enabled === false ? "음성 꺼짐" : "음성 켜짐";
+		case "version.available":
+			return clip(`새 버전 ${d.latest ?? "?"} (지금 ${d.current ?? "?"})`);
 		case "memo.updated":
 			return `쪽지 ${d.text?.length ?? 0}자${d.width ? ` · ${d.width}×${d.height}` : ""}`;
 		case "wake.heard":
