@@ -12,6 +12,8 @@ function fixture(stockText: string) {
 	const patches = join(dir, "patches");
 	mkdirSync(join(omo, "1.0.0", "node_modules", "pkg"), { recursive: true });
 	mkdirSync(patches);
+	mkdirSync(join(omo, "1.0.0", "node_modules/omo-ai/plugin"), { recursive: true });
+	writeFileSync(join(omo, "1.0.0", "node_modules/omo-ai/plugin/LICENSE"), "fixture-license\n");
 	writeFileSync(join(omo, "1.0.0", "node_modules", "pkg", "a.js"), stockText);
 	writeFileSync(join(patches, "omo-1.0.0-fix.patch"), "--- a/pkg/a.js\n+++ b/pkg/a.js\n@@ -1 +1 @@\n-old\n+new\n");
 	writeFileSync(
