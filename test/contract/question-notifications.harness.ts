@@ -152,6 +152,7 @@ export async function startQuestionGateway(root: string, port: number, lanPort: 
 		env: {
 			...process.env,
 			HOME: root,
+			ZIGMINI_HOME: root,
 			ZGW_HOST: "127.0.0.1",
 			ZGW_PORT: String(port),
 			ZGW_LAN_HOST: "127.0.0.1",
