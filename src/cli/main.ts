@@ -5,6 +5,7 @@ import { cliGate, consentCommand, consentSummary, EXIT_DECLINED, loadNotice } fr
 import { installKind } from "../runtime/install-kind.ts";
 import { doctorCommand, systemDoctorDeps } from "./doctor.ts";
 import { setupCommand, stdinPrompt, systemSetupDeps } from "./setup.ts";
+import { pairCommand } from "./pair.ts";
 
 export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
 
@@ -18,6 +19,7 @@ export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
   restart [gateway|bridge]    다시 시작합니다
   status                      launchd 상태, health, 권한 동의 상태를 보여 줍니다
   doctor [--json] [--fix]     전체 상태를 점검합니다(--fix: 이상 있는 launchd 에이전트만 다시 띄움)
+  pair                        폰 등록 QR(유효 10분, 한 번 사용)을 터미널에 그립니다. 게이트웨이가 실행 중이어야 합니다
   consent                     풀 액세스 권한 안내를 보이고 동의를 기록합니다(거부하면 멈춤)
 
 setup 옵션:
@@ -66,6 +68,10 @@ export async function runCommand(argv: readonly string[], deps: LaunchdDeps, ctx
 		return rest.length === 1 && rest[0] === "--uninstall" ? await stopCommand(deps, ctx, true) : usage();
 	}
 	if (command === "restart") return rest.length <= 1 ? await restartCommand(deps, ctx, rest[0]) : usage();
+	if (command === "pair") {
+		if (rest.length !== 0) return usage();
+		return await pairCommand({ fetch: (url, init) => fetch(url, init), webPort: ctx.paths.ports.web, now: Date.now, out: deps.out, err: deps.err });
+	}
 	return null;
 }
 
