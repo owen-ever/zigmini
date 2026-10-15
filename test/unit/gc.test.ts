@@ -1,0 +1,108 @@
+import { afterEach, expect, test } from "bun:test";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import * as gc from "../../src/gc.ts";
+import * as doctor from "../../src/cli/doctor.ts";
+import * as launchd from "../../src/cli/launchd.ts";
+import { decisionsJson, etimeMs, type Decision } from "../../host/omo-bridge/rpc-host-gc.ts";
+import { doctorSystem } from "./cli-doctor.guards.ts";
+import { context } from "./cli-launchd.guards.ts";
+import { GUARDS } from "./gc.guards.ts";
+
+const DAY = 86_400_000;
+const ROOT = join(import.meta.dir, "../..");
+const dirs: string[] = [];
+const children: { kill(signal?: number | NodeJS.Signals): void }[] = [];
+afterEach(() => {
+	for (const child of children.splice(0)) child.kill("SIGTERM");
+	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+for (const guard of GUARDS) test(`guard (unmutated): ${guard.name}`, () => guard.run(gc));
+
+function age(path: string, days: number): void {
+	const at = (Date.now() - days * DAY) / 1000;
+	utimesSync(path, at, at);
+}
+
+function home(): { home: string; roots: gc.GcRoots } {
+	const parent = mkdtempSync(join(tmpdir(), "zgw-gc-test-"));
+	dirs.push(parent);
+	const homeDir = join(parent, "home");
+	const roots: gc.GcRoots = { kind: "npm", home: homeDir, backups: join(homeDir, "data/backups"), omo: join(homeDir, "omo"), update: join(homeDir, "update"), tmp: join(homeDir, "tmp") };
+	for (const dir of [roots.backups, roots.omo, roots.update, roots.tmp]) mkdirSync(dir, { recursive: true });
+	return { home: homeDir, roots };
+}
+
+test("on real files, processes and the rpc-host-gc child: 15 old backups give 5 candidates and 10 stay after cleaning; open and current folders stay", async () => {
+	const { home: homeDir, roots } = home();
+	for (let i = 0; i < 15; i++) {
+		writeFileSync(join(roots.backups, `predeploy-${i}.sqlite`), "x".repeat(2048));
+		age(join(roots.backups, `predeploy-${i}.sqlite`), 40 + i);
+	}
+	for (const version of ["5.1.30-zgw", "5.1.19-zgw", "5.0.1"]) mkdirSync(join(roots.omo, version));
+	symlinkSync("5.1.30-zgw", join(roots.omo, "current"));
+	writeFileSync(join(roots.omo, "5.0.1", "package.json"), "{}");
+	age(join(roots.omo, "5.0.1"), 20);
+	const busy = join(roots.tmp, "zgw-busy");
+	const idle = join(roots.tmp, "zgw-idle");
+	mkdirSync(busy);
+	mkdirSync(idle);
+	writeFileSync(join(busy, "held"), "x");
+	writeFileSync(join(idle, "left"), "x");
+	const holder = Bun.spawn(["bash", "-c", `exec 3<"${join(busy, "held")}"; echo ready; sleep 60`], { stdout: "pipe" });
+	children.push(holder);
+	await holder.stdout.getReader().read();
+	for (const path of [busy, idle]) age(path, 8);
+
+	const deps = gc.systemGcDeps(ROOT, { ...process.env, ZIGMINI_HOME: homeDir, ZGW_HEAVY_SLOTS: "off" });
+	const listed = await gc.report(roots, deps);
+	expect(listed.counts).toEqual({ "db-backup": 5, "omo-version": 1, "update-file": 0, "temp-dir": 1, "rpc-daemon": 0 });
+	expect(listed.candidates.filter((c) => c.kind !== "db-backup").map((c) => c.target).sort()).toEqual([join(roots.omo, "5.0.1"), idle]);
+	expect(listed.candidates.every((c) => typeof c.bytes === "number" && c.bytes > 0)).toBe(true);
+	expect(readdirSync(roots.backups)).toHaveLength(15);
+
+	const result = await gc.clean(roots, deps, { ids: [], kinds: ["db-backup"] });
+	expect(result.cleaned).toHaveLength(5);
+	expect(readdirSync(roots.backups).sort()).toEqual(Array.from({ length: 10 }, (_, i) => `predeploy-${i}.sqlite`).sort());
+	expect([existsSync(join(roots.omo, "5.0.1")), existsSync(idle), existsSync(busy)]).toEqual([true, true, true]);
+});
+
+test("rpc-host-gc list --json prints every unit as JSON and reads only the given home", async () => {
+	const { home: homeDir } = home();
+	mkdirSync(join(homeDir, "omo/5.1.30-zgw"), { recursive: true });
+	symlinkSync("5.1.30-zgw", join(homeDir, "omo/current"));
+	const run = Bun.spawnSync([process.execPath, join(ROOT, "host/omo-bridge/rpc-host-gc.ts"), "list", "--json"],
+		{ env: { ...process.env, ZIGMINI_HOME: homeDir }, stdout: "pipe", stderr: "pipe" });
+	expect(run.exitCode).toBe(0);
+	expect(gc.parseRpcUnits(run.stdout.toString())).toEqual([]);
+});
+
+test("ps etime turns into milliseconds and a decision into the JSON src/gc.ts reads", () => {
+	expect(etimeMs("05")).toBeNull();
+	expect(etimeMs("01:05")).toBe(65_000);
+	expect(etimeMs("02:01:05")).toBe((2 * 3600 + 65) * 1000);
+	expect(etimeMs("3-02:01:05")).toBe(3 * DAY + (2 * 3600 + 65) * 1000);
+	expect(etimeMs("bad")).toBeNull();
+	const lead = { pid: 700, ppid: 1, rssKb: 1000, etime: "1-00:00:00", command: "x", version: "5.1.10-zgw", role: "host" as const };
+	const child = { ...lead, pid: 701, ppid: 700, rssKb: 24, role: "child" as const };
+	const decision: Decision = { unit: { version: "5.1.10-zgw", lead, members: [lead, child] }, verdict: "stop", clients: [] };
+	expect(gc.parseRpcUnits(decisionsJson([decision]))).toEqual([{ version: "5.1.10-zgw", verdict: "stop", pids: [700, 701], ageMs: DAY, rssKb: 1024 }]);
+});
+
+test("zigmini doctor shows the gateway's candidate count, also from an async source", async () => {
+	const report = await doctor.collect(doctorSystem(launchd, { deps: { gcCandidates: async () => 7 } }).deps, context());
+	expect(report.gcCandidates).toBe(7);
+	expect(report.items.find((item) => item.id === "gc")?.detail).toBe("7개");
+	expect(doctor.gcTotal({ total: 4, candidates: [] })).toBe(4);
+	for (const body of [null, {}, { total: -1 }, { total: "4" }, { total: 1.5 }]) expect(doctor.gcTotal(body)).toBeNull();
+});
+
+test("the gateway serves GET /api/gc and POST /api/gc/clean on the web port only", async () => {
+	const main = await Bun.file(join(ROOT, "src/main.ts")).text();
+	const trusted = main.slice(main.indexOf("\tif (trusted) {"), main.indexOf("\t} else {", main.indexOf("\tif (trusted) {")));
+	expect(trusted).toContain("url.pathname === GC_PATH && req.method === \"GET\"");
+	expect(trusted).toContain("url.pathname === GC_CLEAN_PATH && req.method === \"POST\"");
+	expect(main.split("GC_CLEAN_PATH").length - 1).toBe(2);
+});

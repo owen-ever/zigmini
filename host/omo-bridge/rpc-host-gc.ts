@@ -4,6 +4,7 @@
  * of an older gateway OMO version survive bridge restarts and OMO switches.
  *
  *   bun host/omo-bridge/rpc-host-gc.ts list               doctor.sh: lists old-version and orphaned daemons, signals nothing.
+ *   bun host/omo-bridge/rpc-host-gc.ts list --json        src/gc.ts: every unit with its verdict as a JSON array, signals nothing.
  *   bun host/omo-bridge/rpc-host-gc.ts stop [--wait-ms N] restart.sh, after the new bridge is healthy: stops idle old-version daemons.
  *
  * Only processes whose script path is under $ZGW_HOME/omo/<version>/ count; ~/.omo CLI daemons and other installs never match.
@@ -184,6 +185,21 @@ export function describeUnit(unit: Unit): string {
 	return `${unit.version} pid ${pids} 경과 ${unit.lead.etime} RSS ${rssMb}MB 부모 ${unit.lead.ppid}`;
 }
 
+/** ps etime `[[dd-]hh:]mm:ss` in milliseconds; null when it is not that shape. */
+export function etimeMs(etime: string): number | null {
+	const match = /^(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)$/.exec(etime);
+	if (match === null) return null;
+	const [days, hours, minutes, seconds] = [match[1], match[2], match[3], match[4]].map((part) => Number(part ?? 0)) as [number, number, number, number];
+	return (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000;
+}
+
+export function decisionsJson(decisions: readonly Decision[]): string {
+	return JSON.stringify(decisions.map(({ unit, verdict, clients }) => ({
+		version: unit.version, verdict, clients, pids: unit.members.map((member) => member.pid), ppid: unit.lead.ppid,
+		ageMs: etimeMs(unit.lead.etime) ?? 0, rssKb: unit.members.reduce((sum, member) => sum + member.rssKb, 0),
+	})));
+}
+
 const LABEL: Record<Verdict, (decision: Decision) => string> = {
 	"stop": () => "유휴 구버전, 다음 restart.sh 에서 정리 대상",
 	"current-version": () => "현재 버전, 정리 대상 아님",
@@ -219,7 +235,7 @@ export async function stopUnits(decisions: readonly Decision[], omoRoot: string,
 async function main(args: readonly string[]): Promise<number> {
 	const mode = args[0];
 	if (mode !== "list" && mode !== "stop") {
-		console.error("사용법: rpc-host-gc.ts list|stop [--wait-ms N]");
+		console.error("사용법: rpc-host-gc.ts list [--json] | stop [--wait-ms N]");
 		return 2;
 	}
 	const waitIndex = args.indexOf("--wait-ms");
@@ -231,6 +247,10 @@ async function main(args: readonly string[]): Promise<number> {
 	const decisions = decide(units, current, needsSockets ? unixSockets() : null);
 	const log = (line: string) => console.log(line);
 	const old = decisions.filter((decision) => decision.verdict !== "current-version");
+	if (mode === "list" && args.includes("--json")) {
+		log(decisionsJson(decisions));
+		return 0;
+	}
 	if (mode === "list") {
 		const shown = decisions.filter((decision) => decision.verdict !== "current-version" || decision.unit.lead.ppid === 1);
 		if (shown.length === 0) log("없음");

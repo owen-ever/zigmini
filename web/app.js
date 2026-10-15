@@ -39,6 +39,7 @@ import {
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { createAppDownload } from "./app-download.js";
+import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView } from "./gc.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -3340,6 +3341,66 @@ const appDownload = createAppDownload({
 });
 apkEls.renew.onclick = () => void appDownload.renew();
 
+// 정리 (improvement 66): nothing is cleaned until the user ticks rows and presses the button.
+const gcEls = { summary: $("gc-summary"), list: $("gc-list"), message: $("gc-message"), clean: $("gc-clean") };
+
+function gcTicked() {
+	return [...gcEls.list.querySelectorAll("input[type=checkbox]:checked")].map((box) => box.value);
+}
+
+function gcRow(row) {
+	const li = document.createElement("li");
+	const label = document.createElement("label");
+	label.className = "gc-row";
+	const main = document.createElement("span");
+	main.className = "gc-main";
+	const box = document.createElement("input");
+	box.type = "checkbox";
+	box.value = row.id;
+	box.onchange = () => { gcEls.clean.disabled = gcTicked().length === 0; };
+	const name = document.createElement("span");
+	name.className = "gc-name";
+	name.textContent = row.label;
+	name.title = row.title;
+	const sub = document.createElement("span");
+	sub.className = "gc-sub";
+	sub.textContent = row.sub;
+	main.append(name, sub);
+	label.append(box, main);
+	li.append(label);
+	return li;
+}
+
+async function loadGc() {
+	gcEls.clean.disabled = true;
+	let body = null;
+	try {
+		const res = await fetch(GC_PATH, { cache: "no-store" });
+		if (res.ok) body = await res.json();
+	} catch {
+		body = null;
+	}
+	const view = gcView(body);
+	gcEls.summary.textContent = view.summary;
+	gcEls.summary.classList.toggle("error", view.error);
+	gcEls.list.replaceChildren(...view.rows.map(gcRow));
+}
+
+gcEls.clean.onclick = async () => {
+	const ids = gcTicked();
+	if (ids.length === 0) return;
+	gcEls.clean.disabled = true;
+	try {
+		const res = await fetch(GC_CLEAN_PATH, cleanRequest(ids));
+		gcEls.message.textContent = res.ok ? cleanResultLine(await res.json()) : `정리 실패: HTTP ${res.status}`;
+		gcEls.message.classList.toggle("error", !res.ok);
+	} catch (err) {
+		gcEls.message.textContent = `정리 실패: ${err.message}`;
+		gcEls.message.classList.add("error");
+	}
+	await loadGc();
+};
+
 function openSettings() {
 	if (settings.open) return;
 	settings.open = true;
@@ -3348,6 +3409,8 @@ function openSettings() {
 	settings.toggle.setAttribute("aria-expanded", "true");
 	void enrollment.start();
 	void appDownload.start();
+	gcEls.message.textContent = "";
+	void loadGc();
 	settings.title.focus();
 }
 
