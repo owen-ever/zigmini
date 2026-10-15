@@ -6,6 +6,7 @@ import { OMO_REGISTRY_URL, engine } from "../engine/index.ts";
 import { bunInstallDir, checkSchema, globalEngineVersion, globalEngineWarning, readStoreSchema, SCHEMA_TOO_NEW, type SchemaCheck } from "../engine/schema-guard.ts";
 import { agentDir } from "../model-accounts.ts";
 import { type InstallKind } from "../runtime/install-kind.ts";
+import { accessItem, pingAccess, readAccess } from "./access.ts";
 import { agentLabel, agentState, bootstrap, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, waitReady } from "./launchd.ts";
 
 /**
@@ -38,6 +39,7 @@ export interface DoctorDeps extends LaunchdDeps {
 	readonly diskFree: (path: string) => number | null;
 	readonly consent: () => ConsentView;
 	readonly gcCandidates?: () => number | null;
+	readonly access?: () => Promise<DoctorItem>;
 }
 
 export interface DoctorReport {
@@ -118,6 +120,8 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 
 	const gc = deps.gcCandidates === undefined ? null : deps.gcCandidates();
 	if (gc !== null) items.push({ id: "gc", label: "정리 후보", status: "info", detail: `${gc}개` });
+
+	if (deps.access !== undefined) items.push(await deps.access());
 
 	const consent = deps.consent();
 	items.push({ id: "consent", label: "권한 동의", status: consent.state === "valid" ? "ok" : consent.state === "skipped" ? "off" : "bad",
@@ -274,6 +278,7 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 				return null;
 			}
 		},
+		access: () => accessItem(readAccess(ctx.paths.home), (url) => pingAccess((target, init) => fetch(target, init), url)),
 		consent: () => {
 			if (kind === "checkout") return { state: "skipped", version: null, noticeVersion: null };
 			const notice = loadNotice();

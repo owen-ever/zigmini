@@ -1,0 +1,337 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import type { NetworkInterfaceInfo } from "node:os";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type * as AccessModule from "../../src/cli/access.ts";
+import type * as SetupModule from "../../src/cli/setup.ts";
+import type { Network } from "../../src/enroll.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { BASE, QR_TEXT, treeHashes, withSandbox } from "./cli-setup.guards.ts";
+
+// Mutation guard tests for plan Todo 27 (src/cli/access.ts and the 외부 접속 steps of src/cli/setup.ts). They take the
+// modules as parameters so the mutation run can execute them against a mutated copy of src/. Tailscale, the network
+// interfaces and the ping are fakes; homes are temp folders. Nothing here touches real network settings.
+
+export interface Modules { readonly access: typeof AccessModule; readonly setup: typeof SetupModule }
+
+export const APP_PORT = 18541;
+export const TS_RUNNING = JSON.stringify({ BackendState: "Running", Self: { DNSName: "mac.tail1234.ts.net.", TailscaleIPs: ["100.101.102.103", "fd7a:115c::1"] } });
+
+function iface(address: string, family: "IPv4" | "IPv6" = "IPv4", internal = false): NetworkInterfaceInfo {
+	return family === "IPv4"
+		? { address, family, internal, netmask: "255.255.255.0", mac: "xx:xx:xx:xx:xx:xx", cidr: null }
+		: { address, family, internal, netmask: "ffff::", mac: "xx:xx:xx:xx:xx:xx", cidr: null, scopeid: 0 };
+}
+
+export function network(name: string | null, list: NetworkInterfaceInfo[] = []): Network {
+	return { defaultInterface: () => name, interfaces: () => (name === null ? {} : { [name]: list }) };
+}
+
+const HOME_LAN = network("en0", [iface("fe80::1", "IPv6"), iface("192.168.0.9", "IPv4", true), iface("8.8.8.8"), iface("192.168.0.5"), iface("10.0.0.7")]);
+
+function tempHome(): string {
+	return mkdtempSync(join(tmpdir(), "zgw-cli-access-"));
+}
+
+async function withHome(body: (home: string) => Promise<void> | void): Promise<void> {
+	const home = tempHome();
+	try {
+		await body(home);
+	} finally {
+		chmodSync(home, 0o700);
+		rmSync(home, { recursive: true, force: true });
+	}
+}
+
+function errorOf(result: { url: string } | { error: string }): string {
+	return "error" in result ? result.error : "";
+}
+
+type ApiDeps = AccessModule.AccessApiDeps;
+
+function apiDeps(home: string, over: Partial<ApiDeps> = {}): ApiDeps & { pings: string[] } {
+	const pings: string[] = [];
+	return {
+		home, appPort: APP_PORT, network: HOME_LAN, tailscale: () => ({ code: 0, stdout: TS_RUNNING }),
+		ping: async (url) => {
+			pings.push(url);
+			return { ok: true };
+		},
+		pings,
+		...over,
+	};
+}
+
+async function call(access: Modules["access"], deps: ApiDeps, method: string, body?: unknown): Promise<{ status: number; json: Record<string, unknown> }> {
+	const init: RequestInit = { method };
+	if (body !== undefined) init.body = typeof body === "string" ? body : JSON.stringify(body);
+	const response = await access.handleAccessApi(new Request("http://127.0.0.1:18540/api/access", init), deps);
+	return { status: response.status, json: await response.json() as Record<string, unknown> };
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "a domain must be https://host[:port] with no path, query, fragment or user info", run: ({ access }) => {
+		for (const choice of ["tailscale", "lan", "domain"]) strictEqual(access.isAccessChoice(choice), true, choice);
+		for (const value of ["wifi", "", undefined, null, 1]) strictEqual(access.isAccessChoice(value), false, String(value));
+		deepStrictEqual(access.parseDomain("https://gw.example.com"), { url: "https://gw.example.com" });
+		deepStrictEqual(access.parseDomain(" https://gw.example.com/ "), { url: "https://gw.example.com" });
+		deepStrictEqual(access.parseDomain("HTTPS://GW.Example.com:8443"), { url: "https://gw.example.com:8443" });
+		for (const text of ["http://example.com", "ftp://example.com", "http://localhost:18546"]) ok(errorOf(access.parseDomain(text)).includes("https:// 주소만"), text);
+		ok(errorOf(access.parseDomain("gw.example.com")).includes("URL이 아닙니다"));
+		ok(errorOf(access.parseDomain("")).includes("URL이 아닙니다"));
+		for (const text of ["https://u:p@gw.example.com", "https://u@gw.example.com", "https://:p@gw.example.com", "https://gw.example.com/zig", "https://gw.example.com/?a=1", "https://gw.example.com/#f"]) {
+			ok(errorOf(access.parseDomain(text)).includes("형식만"), text);
+		}
+	} },
+	{ name: "tailscale status gives the MagicDNS name, else the 100.x address, and refuses a stopped or unreadable status", run: ({ access }) => {
+		deepStrictEqual(access.parseTailscale(TS_RUNNING, APP_PORT), { url: `http://mac.tail1234.ts.net:${APP_PORT}` });
+		const self = (Self: unknown) => JSON.stringify({ BackendState: "Running", Self });
+		deepStrictEqual(access.parseTailscale(self({ TailscaleIPs: ["fd7a::1", "100.64.0.2"] }), 8701), { url: "http://100.64.0.2:8701" });
+		deepStrictEqual(access.parseTailscale(self({ DNSName: "", TailscaleIPs: ["100.64.0.2"] }), 8701), { url: "http://100.64.0.2:8701" });
+		deepStrictEqual(access.parseTailscale(self({ DNSName: 7, TailscaleIPs: [5, "100.64.0.3"] }), 8701), { url: "http://100.64.0.3:8701" });
+		deepStrictEqual(access.parseTailscale(self({ DNSName: "a.ts.net" }), 8701), { url: "http://a.ts.net:8701" });
+		for (const missing of [self({ TailscaleIPs: ["10.0.0.1", "101.64.0.2"] }), self({ TailscaleIPs: "100.64.0.2" }), self(null)]) {
+			ok(errorOf(access.parseTailscale(missing, 8701)).includes("찾지 못했습니다"), missing);
+		}
+		ok(errorOf(access.parseTailscale(JSON.stringify({ BackendState: "NeedsLogin", Self: { DNSName: "a.ts.net" } }), 8701)).includes("상태: NeedsLogin"));
+		ok(errorOf(access.parseTailscale("{}", 8701)).includes("상태: ?"));
+		ok(errorOf(access.parseTailscale("null", 8701)).includes("상태: ?"));
+		ok(errorOf(access.parseTailscale("not json", 8701)).includes("읽지 못했습니다"));
+	} },
+	{ name: "home Wi-Fi uses the first external private IPv4 of the default-route interface", run: ({ access }) => {
+		strictEqual(access.lanUrl(HOME_LAN, APP_PORT), `http://192.168.0.5:${APP_PORT}`);
+		strictEqual(access.lanUrl(network(null), APP_PORT), null);
+		strictEqual(access.lanUrl({ defaultInterface: () => "en7", interfaces: () => ({ en0: [iface("192.168.0.5")] }) }, APP_PORT), null);
+		strictEqual(access.lanUrl(network("en0", [iface("8.8.8.8"), iface("fe80::1", "IPv6")]), APP_PORT), null);
+		deepStrictEqual(access.appPortEnv(APP_PORT), { ZGW_LAN_PORT: String(APP_PORT), ZGW_LAN_HOST: "0.0.0.0" });
+	} },
+	{ name: "resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI", run: ({ access }) => {
+		let runs = 0;
+		const deps = (net: Network, run: AccessModule.TailscaleRun) => ({ network: net, tailscale: () => { runs++; return run; } });
+		const ts = { code: 0, stdout: TS_RUNNING };
+		deepStrictEqual(access.resolveAccess("lan", undefined, APP_PORT, deps(HOME_LAN, ts)), { ok: true, record: { choice: "lan", url: `http://192.168.0.5:${APP_PORT}` } });
+		deepStrictEqual(access.resolveAccess("domain", "https://gw.example.com/", APP_PORT, deps(HOME_LAN, ts)), { ok: true, record: { choice: "domain", url: "https://gw.example.com" } });
+		strictEqual(runs, 0);
+		const lanless = access.resolveAccess("lan", undefined, APP_PORT, deps(network(null), ts));
+		ok(!lanless.ok && lanless.message.includes("사설 IP"));
+		const http = access.resolveAccess("domain", "http://gw.example.com", APP_PORT, deps(HOME_LAN, ts));
+		ok(!http.ok && http.message.includes("https:// 주소만"));
+		const none = access.resolveAccess("domain", undefined, APP_PORT, deps(HOME_LAN, ts));
+		ok(!none.ok && none.message.includes("URL이 아닙니다"));
+		strictEqual(runs, 0);
+		deepStrictEqual(access.resolveAccess("tailscale", undefined, APP_PORT, deps(network(null), ts)), { ok: true, record: { choice: "tailscale", url: `http://mac.tail1234.ts.net:${APP_PORT}` } });
+		deepStrictEqual(access.resolveAccess("tailscale", undefined, APP_PORT, deps(HOME_LAN, null)), { ok: false, message: access.TAILSCALE_GUIDE });
+		ok(access.TAILSCALE_GUIDE.includes("맥:") && access.TAILSCALE_GUIDE.includes("폰:"));
+		const failed = access.resolveAccess("tailscale", undefined, APP_PORT, deps(HOME_LAN, { code: 1, stdout: TS_RUNNING }));
+		ok(!failed.ok && failed.message.includes("종료 코드 1"));
+		const stopped = access.resolveAccess("tailscale", undefined, APP_PORT, deps(HOME_LAN, { code: 0, stdout: '{"BackendState":"Stopped"}' }));
+		ok(!stopped.ok && stopped.message.includes("Stopped"));
+		strictEqual(runs, 4);
+	} },
+	{ name: "access.json is written only when it changes and a broken file reads as invalid", run: ({ access }) => withHome((home) => {
+		strictEqual(access.readAccess(home), null);
+		access.writeAccess(home, { choice: "lan", url: "http://192.168.0.5:8701" });
+		const file = join(home, "access.json");
+		strictEqual(readFileSync(file, "utf8"), '{"choice":"lan","url":"http://192.168.0.5:8701"}\n');
+		deepStrictEqual(access.readAccess(home), { choice: "lan", url: "http://192.168.0.5:8701" });
+		chmodSync(file, 0o444);
+		access.writeAccess(home, { choice: "lan", url: "http://192.168.0.5:8701" });
+		chmodSync(file, 0o644);
+		access.writeAccess(home, { choice: "domain", url: "https://gw.example.com" });
+		deepStrictEqual(access.readAccess(home), { choice: "domain", url: "https://gw.example.com" });
+		for (const text of ["not json", "null", '{"choice":"wifi","url":"http://x"}', '{"choice":"lan","url":"ftp://x"}', '{"choice":"lan"}', '{"choice":"lan","url":"http://a b"}']) {
+			writeFileSync(file, text);
+			strictEqual(access.readAccess(home), "invalid", text);
+		}
+	}) },
+	{ name: "the ping passes only for 200 with ok:true from <url>/api/enroll/ping and reports why otherwise", run: async ({ access }) => {
+		const seen: string[] = [];
+		const fetcher = (status: number, body: string) => async (url: string, init?: RequestInit) => {
+			seen.push(url);
+			ok(init?.signal instanceof AbortSignal);
+			return new Response(body, { status });
+		};
+		deepStrictEqual(await access.pingAccess(fetcher(200, '{"ok":true}'), "https://gw.example.com"), { ok: true });
+		deepStrictEqual(seen, ["https://gw.example.com/api/enroll/ping"]);
+		deepStrictEqual(await access.pingAccess(fetcher(503, '{"ok":true}'), "https://gw.example.com"), { ok: false, detail: "HTTP 503" });
+		deepStrictEqual(await access.pingAccess(fetcher(201, '{"ok":true}'), "https://gw.example.com"), { ok: false, detail: "HTTP 201" });
+		for (const body of ['{"ok":false}', '{"ok":"true"}', "<html>", "null"]) {
+			deepStrictEqual(await access.pingAccess(fetcher(200, body), "https://gw.example.com"), { ok: false, detail: "응답이 zigmini 게이트웨이의 것이 아님" }, body);
+		}
+		deepStrictEqual(await access.pingAccess(async () => { throw new Error("self signed certificate"); }, "https://gw.example.com"), { ok: false, detail: "self signed certificate" });
+		deepStrictEqual(await access.pingAccess(async () => { throw "refused"; }, "https://gw.example.com"), { ok: false, detail: "refused" });
+		const guide = access.proxyGuide("https://gw.example.com:8443", APP_PORT);
+		ok(guide.includes("gw.example.com:8443 {"));
+		ok(guide.includes(`reverse_proxy 127.0.0.1:${APP_PORT}`));
+		ok(guide.includes("443 포트"));
+		ok(guide.includes("zigmini doctor"));
+	} },
+	{ name: "the doctor item is off without a choice, bad for a broken file or a failed ping, ok otherwise", run: async ({ access }) => {
+		const pinged: string[] = [];
+		const ping = (result: AccessModule.PingResult) => async (url: string) => { pinged.push(url); return result; };
+		deepStrictEqual(await access.accessItem(null, ping({ ok: true })), { id: "access", label: "외부 접속", status: "off", detail: "고르지 않음(앱 포트 꺼짐)" });
+		const broken = await access.accessItem("invalid", ping({ ok: true }));
+		strictEqual(broken.status, "bad");
+		ok(broken.detail.includes("access.json"));
+		deepStrictEqual(pinged, []);
+		deepStrictEqual(await access.accessItem({ choice: "lan", url: "http://192.168.0.5:8701" }, ping({ ok: true })),
+			{ id: "access", label: "외부 접속", status: "ok", detail: "lan http://192.168.0.5:8701" });
+		deepStrictEqual(await access.accessItem({ choice: "domain", url: "https://gw.example.com" }, ping({ ok: false, detail: "HTTP 502" })),
+			{ id: "access", label: "외부 접속", status: "bad", detail: "domain https://gw.example.com 확인 실패: HTTP 502" });
+		deepStrictEqual(pinged, ["http://192.168.0.5:8701", "https://gw.example.com"]);
+	} },
+	{ name: "the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes", run: async ({ access }) => withHome(async (home) => {
+		const file = join(home, "access.json");
+		deepStrictEqual(await call(access, apiDeps(home), "GET"), { status: 200, json: { access: null, invalid: false, appPort: APP_PORT } });
+		strictEqual((await call(access, apiDeps(home), "PUT", {})).status, 405);
+		const off = await call(access, apiDeps(home, { appPort: 0 }), "POST", { choice: "lan" });
+		deepStrictEqual([off.status, off.json.error], [409, "app_port_off"]);
+		strictEqual(existsSync(file), false);
+		for (const body of [{ choice: "wifi" }, {}, "not json"]) deepStrictEqual((await call(access, apiDeps(home), "POST", body)).status, 400);
+		strictEqual((await call(access, apiDeps(home, { network: network(null) }), "POST", { choice: "lan" })).status, 422);
+		strictEqual((await call(access, apiDeps(home), "POST", { choice: "domain", domain: "http://gw.example.com" })).status, 422);
+		strictEqual((await call(access, apiDeps(home), "POST", { choice: "domain", domain: 5 })).status, 422);
+		const failing = apiDeps(home, { ping: async () => ({ ok: false, detail: "HTTP 502" }) });
+		const refused = await call(access, failing, "POST", { choice: "domain", domain: "https://gw.example.com" });
+		strictEqual(refused.status, 502);
+		ok(String(refused.json.message).includes("HTTP 502") && String(refused.json.message).includes(`reverse_proxy 127.0.0.1:${APP_PORT}`));
+		strictEqual(existsSync(file), false);
+		const lanDeps = apiDeps(home, { appPort: 1, ping: async () => ({ ok: false, detail: "no" }) });
+		deepStrictEqual(await call(access, lanDeps, "POST", { choice: "lan" }), { status: 200, json: { access: { choice: "lan", url: "http://192.168.0.5:1" } } });
+		const domainDeps = apiDeps(home);
+		deepStrictEqual(await call(access, domainDeps, "POST", { choice: "domain", domain: "https://gw.example.com" }), { status: 200, json: { access: { choice: "domain", url: "https://gw.example.com" } } });
+		deepStrictEqual(domainDeps.pings, ["https://gw.example.com"]);
+		deepStrictEqual(await call(access, apiDeps(home), "GET"), { status: 200, json: { access: { choice: "domain", url: "https://gw.example.com" }, invalid: false, appPort: APP_PORT } });
+		strictEqual((await call(access, apiDeps(home), "POST", { choice: "tailscale" })).json.access !== undefined, true);
+		strictEqual(JSON.parse(readFileSync(file, "utf8")).url, `http://mac.tail1234.ts.net:${APP_PORT}`);
+		writeFileSync(file, "{");
+		deepStrictEqual((await call(access, apiDeps(home), "GET")).json, { access: null, invalid: true, appPort: APP_PORT });
+	}) },
+	{ name: "setup --access writes access.json and the app port environment; an unresolved choice stops before config.env and start", run: async ({ setup }) => {
+		await withSandbox({ tailscale: { code: 0, stdout: TS_RUNNING } }, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, access: "tailscale" }, box.deps), 0);
+			strictEqual(readFileSync(join(box.home, "access.json"), "utf8"), '{"choice":"tailscale","url":"http://mac.tail1234.ts.net:8701"}\n');
+			ok(readFileSync(join(box.home, "config.env"), "utf8").endsWith("ZGW_LAN_PORT=8701\nZGW_LAN_HOST=0.0.0.0\n"));
+			ok(box.out.join("").includes("외부 접속: tailscale http://mac.tail1234.ts.net:8701 (앱 포트 8701"));
+			deepStrictEqual(box.calls.pings, []);
+		});
+		for (const [options, access, text] of [[{}, "tailscale", "tailscale.com/download/mac"], [{ lanIp: null }, "lan", "사설 IP"], [{ lanIp: "8.8.8.8" }, "lan", "사설 IP"]] as const) {
+			await withSandbox(options, async (box) => {
+				strictEqual(await setup.runSetup({ ...BASE, access }, box.deps), 1);
+				ok(box.err.join("").includes("외부 접속을 정하지 못했습니다") && box.err.join("").includes(text), text);
+				deepStrictEqual([existsSync(join(box.home, "access.json")), existsSync(join(box.home, "config.env")), box.calls.start], [false, false, 0]);
+			});
+		}
+	} },
+	{ name: "a domain is pinged after start: success is reported, failure warns with the proxy guide and still finishes with the QR", run: async ({ setup }) => {
+		const domain = { ...BASE, access: "domain" as const, domain: "https://gw.example.com" };
+		await withSandbox({}, async (box) => {
+			strictEqual(await setup.runSetup(domain, box.deps), 0);
+			deepStrictEqual(box.calls.pings, ["https://gw.example.com"]);
+			ok(box.out.join("").includes("외부 접속 확인: https://gw.example.com/api/enroll/ping 응답 정상"));
+			strictEqual(box.err.length, 0);
+			strictEqual(readFileSync(join(box.home, "access.json"), "utf8"), '{"choice":"domain","url":"https://gw.example.com"}\n');
+		});
+		await withSandbox({ ping: { ok: false, detail: "ECONNREFUSED" } }, async (box) => {
+			strictEqual(await setup.runSetup(domain, box.deps), 0);
+			const err = box.err.join("");
+			ok(err.includes("경고: https://gw.example.com 에서 게이트웨이에 닿지 못했습니다(ECONNREFUSED)"), err);
+			ok(err.includes("reverse_proxy 127.0.0.1:8701"));
+			ok(!box.out.join("").includes("외부 접속 확인"));
+			ok(box.out.join("").endsWith(QR_TEXT));
+			strictEqual(existsSync(join(box.home, "access.json")), true);
+		});
+		await withSandbox({ startCode: 1 }, async (box) => {
+			strictEqual(await setup.runSetup(domain, box.deps), 1);
+			deepStrictEqual(box.calls.pings, []);
+		});
+		await withSandbox({}, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, access: "lan" }, box.deps), 0);
+			deepStrictEqual(box.calls.pings, []);
+		});
+	} },
+	{ name: "a rerun without --access keeps the saved choice, rechecks a domain and changes no file", run: async ({ setup }) => {
+		await withSandbox({}, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, access: "domain", domain: "https://gw.example.com" }, box.deps), 0);
+			const first = treeHashes(box.home);
+			box.out.length = 0;
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			deepStrictEqual(treeHashes(box.home), first);
+			ok(box.out.join("").includes("외부 접속: domain https://gw.example.com (바꾸려면 --access)"));
+			deepStrictEqual(box.calls.pings, ["https://gw.example.com", "https://gw.example.com"]);
+		});
+		await withSandbox({}, async (box) => {
+			mkdirSync(box.home, { recursive: true });
+			writeFileSync(join(box.home, "access.json"), "{");
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			ok(!box.out.join("").includes("외부 접속"));
+			ok(!readFileSync(join(box.home, "config.env"), "utf8").includes("ZGW_LAN_PORT"));
+			deepStrictEqual([box.calls.prompts, box.calls.pings], [[], []]);
+		});
+	} },
+	{ name: "interactive setup asks for the access choice (and a domain) only when none is saved; a wrong answer exits 2", run: async ({ setup }) => {
+		const interactive = { nonInteractive: false, acceptLicense: false, engineOnly: false };
+		await withSandbox({ answers: ["y", "", "lan"] }, async (box) => {
+			strictEqual(await setup.runSetup(interactive, box.deps), 0);
+			strictEqual(box.calls.prompts.length, 3);
+			ok(box.calls.prompts[2]!.includes("tailscale/lan/domain"));
+			strictEqual(JSON.parse(readFileSync(join(box.home, "access.json"), "utf8")).url, "http://192.168.1.20:8701");
+			box.calls.prompts.length = 0;
+			strictEqual(await setup.runSetup(interactive, { ...box.deps, prompt: async (question) => { box.calls.prompts.push(question); return "y"; } }), 0);
+			strictEqual(box.calls.prompts.length, 2);
+			ok(!box.calls.prompts.some((question) => question.includes("외부 접속")));
+		});
+		await withSandbox({ answers: ["y", "", " domain ", "https://gw.example.com"] }, async (box) => {
+			strictEqual(await setup.runSetup(interactive, box.deps), 0);
+			strictEqual(box.calls.prompts.length, 4);
+			strictEqual(JSON.parse(readFileSync(join(box.home, "access.json"), "utf8")).url, "https://gw.example.com");
+		});
+		await withSandbox({ answers: ["y", "", "domain", null] }, async (box) => {
+			strictEqual(await setup.runSetup(interactive, box.deps), 1);
+			ok(box.err.join("").includes("URL이 아닙니다"));
+		});
+		await withSandbox({ answers: ["y", "", "wifi"] }, async (box) => {
+			strictEqual(await setup.runSetup(interactive, box.deps), 2);
+			ok(box.err.join("").includes("tailscale, lan, domain 중 하나입니다: wifi"));
+			strictEqual(box.calls.start, 0);
+		});
+		await withSandbox({ answers: ["y", "", " "] }, async (box) => {
+			strictEqual(await setup.runSetup(interactive, box.deps), 0);
+			ok(box.out.join("").includes("외부 접속: 고르지 않음"));
+			strictEqual(existsSync(join(box.home, "access.json")), false);
+			ok(!readFileSync(join(box.home, "config.env"), "utf8").includes("ZGW_LAN"));
+		});
+		await withSandbox({}, async (box) => {
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			deepStrictEqual(box.calls.prompts, []);
+			ok(!box.out.join("").includes("외부 접속"));
+		});
+	} },
+	{ name: "setup arguments reject a non-https domain before anything runs", run: ({ setup }) => {
+		for (const domain of ["http://example.com", "https://example.com/zig", "example.com"]) {
+			strictEqual(typeof setup.parseSetupArgs(["--access", "domain", "--domain", domain]), "string", domain);
+		}
+		ok(String(setup.parseSetupArgs(["--access", "domain", "--domain", "http://example.com"])).includes("https://"));
+		deepStrictEqual(setup.parseSetupArgs(["--access", "domain", "--domain", "https://localhost:18546"]),
+			{ nonInteractive: false, acceptLicense: false, engineOnly: false, access: "domain", domain: "https://localhost:18546" });
+	} },
+];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/cli/access.ts", anchor: "export function isAccessChoice(" },
+	{ file: "src/cli/access.ts", anchor: "export function parseDomain(" },
+	{ file: "src/cli/access.ts", anchor: "export function parseTailscale(" },
+	{ file: "src/cli/access.ts", anchor: "export function lanUrl(" },
+	{ file: "src/cli/access.ts", anchor: "export function resolveAccess(" },
+	{ file: "src/cli/access.ts", anchor: "export function readAccess(" },
+	{ file: "src/cli/access.ts", anchor: "export function writeAccess(" },
+	{ file: "src/cli/access.ts", anchor: "export function appPortEnv(" },
+	{ file: "src/cli/access.ts", anchor: "export function proxyGuide(" },
+	{ file: "src/cli/access.ts", anchor: "export async function pingAccess(" },
+	{ file: "src/cli/access.ts", anchor: "export async function accessItem(" },
+	{ file: "src/cli/access.ts", anchor: "export async function handleAccessApi(" },
+	{ file: "src/cli/setup.ts", anchor: "async function accessStep(" },
+	{ file: "src/cli/setup.ts", anchor: "async function domainCheckStep(" },
+	{ file: "src/cli/setup.ts", anchor: "if (typeof options.domain === \"string\") {", lines: 4 },
+];
