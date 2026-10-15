@@ -22,7 +22,10 @@ class ConnectionService : Service() {
     private lateinit var notifier: ReminderNotifier
     private lateinit var connectivity: ConnectivityManager
     private var socket: GatewaySocket? = null
-    private var config: Pair<String, String>? = null
+    private var config: Config? = null
+
+    /** The active gateway's address and credential, and whether it still needs the cookie as well. */
+    private data class Config(val url: String, val credential: String, val legacyCookie: Boolean)
     @Volatile private var state = GatewaySocket.State.CLOSED
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
@@ -47,21 +50,20 @@ class ConnectionService : Service() {
         } else {
             startForeground(ReminderNotifier.CONNECTION_ID, notification)
         }
-        val credential = SecretStore(this).load()
-        if (credential == null) {
+        val (entry, credential) = GatewayStore(this).activeWithCredential() ?: run {
             stopSelf()
             return START_NOT_STICKY
         }
-        val next = serverUrl(this) to credential
+        val next = Config(entry.baseUrl, credential, entry.legacyCookie)
         if (socket == null || next != config) connect(next)
         return START_STICKY
     }
 
-    private fun connect(next: Pair<String, String>) {
+    private fun connect(next: Config) {
         socket?.stop()
         socket = null
-        val api = runCatching { GatewayApi(next.first, { next.second }, userAgent()) }.getOrElse {
-            Log.w(TAG, "invalid server url ${next.first}", it)
+        val api = runCatching { GatewayApi(next.url, { next.credential }, userAgent(), legacyCookie = { next.legacyCookie }) }.getOrElse {
+            Log.w(TAG, "invalid server url ${next.url}", it)
             stopSelf()
             return
         }
