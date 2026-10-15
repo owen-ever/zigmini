@@ -38,6 +38,9 @@ while [ $# -gt 0 ]; do
 	if [ "$1" = "-o" ]; then out="$2"; shift; fi
 	shift
 done
+echo x >>"$FAKE_DIR/curl-calls"
+n=$(wc -l <"$FAKE_DIR/curl-calls")
+[ "$n" -le "\${FAKE_HEALTH_FAIL_FIRST:-0}" ] && { printf 000; exit 7; }
 [ -n "$out" ] && printf '%s' "\${FAKE_HEALTH_BODY:-{\\"ok\\":true}}" >"$out"
 printf '%s' "\${FAKE_HEALTH_CODE:-200}"
 `;
@@ -51,6 +54,8 @@ export interface Result {
 	readonly stderr: string;
 	readonly calls: string[];
 	readonly leftover: boolean;
+	readonly curls: number;
+	readonly dataLeft: boolean;
 }
 
 interface Options {
@@ -84,7 +89,13 @@ function run(script: string, options: Options = {}): Result {
 			timeout: 30_000,
 		});
 		const callsFile = join(fake, "calls");
+		const curlFile = join(fake, "curl-calls");
+		const dataDir = /\/tmp\/zigmini-qa-39-\d{14}/.exec(existsSync(callsFile) ? readFileSync(callsFile, "utf8") : "")?.[0];
+		const dataLeft = dataDir !== undefined && existsSync(dataDir);
+		if (dataDir !== undefined) rmSync(dataDir, { recursive: true, force: true });
 		return {
+			curls: existsSync(curlFile) ? readFileSync(curlFile, "utf8").split("\n").filter(Boolean).length : 0,
+			dataLeft,
 			exit: proc.exitCode ?? -1,
 			stdout: proc.stdout.toString(),
 			stderr: proc.stderr.toString(),
@@ -134,7 +145,9 @@ export const GUARDS: readonly Guard[] = [
 			}
 			deepStrictEqual(verbs(result, "rm"), [`rm -f zigmini-qa-${stamp}`]);
 			deepStrictEqual(verbs(result, "rmi"), [`rmi -f zigmini-gateway:qa-${stamp}`]);
-			ok(!existsSync(`/tmp/zigmini-qa-39-${stamp}`), "temporary data folder left behind");
+			strictEqual(result.dataLeft, false, "temporary data folder left behind");
+			strictEqual(result.curls, 1);
+			ok(runCall.includes("-e ZGW_TTS_MODEL=Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"), runCall);
 			match(result.stdout, /통과: 패키지 버전 9\.9\.9-test, OMO 고정 버전 7\.7\.7/);
 			strictEqual(result.leftover, false);
 		},
@@ -156,6 +169,23 @@ export const GUARDS: readonly Guard[] = [
 			expectCleanFailure(result, /\/api\/health.*503/);
 			strictEqual(verbs(result, "rm").length, 1);
 			strictEqual(verbs(result, "rmi").length, 1);
+		},
+	},
+	{
+		name: "health is retried until it answers: three failed probes then 200 passes after exactly four probes",
+		run(script) {
+			const result = run(script, { env: { FAKE_HEALTH_FAIL_FIRST: "3" } });
+			strictEqual(result.exit, 0, result.stderr);
+			strictEqual(result.curls, 4);
+		},
+	},
+	{
+		name: "a health endpoint that never answers is probed exactly 40 times, then exit 1 with cleanup",
+		run(script) {
+			const result = run(script, { env: { FAKE_HEALTH_FAIL_FIRST: "999" } });
+			expectCleanFailure(result, /\/api\/health.*000/);
+			strictEqual(result.curls, 40);
+			strictEqual(verbs(result, "rm").length, 1);
 		},
 	},
 	{

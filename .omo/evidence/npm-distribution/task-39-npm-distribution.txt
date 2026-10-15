@@ -38,3 +38,22 @@ previous 1cddca5c10e5
 bun test test/unit/docker-image-check.test.ts: 15 pass 0 fail (4 plain + 11 guard tests)
 bun run test:all (merged integrate/npm-distribution, already up to date): EXIT=0, contract 98 pass 0 fail
 bun test test/mutation/docker-image-check.test.ts (fresh seed): seed=79503069 killed=15/15 survivors=0 candidates=41 excluded=0 evidence=.omo/evidence/mutation/2026-10-15T001844.386Z-docker-image-check-seed79503069.json
+
+== FIX ROUND (verifier needs-fix) ==
+Added guards: 3 failed health probes then 200 passes after exactly 4 probes; endpoint that never answers is probed exactly 40 times then exit 1. Guard runner now removes /tmp/zigmini-qa-39-<stamp> after each run. Added -e ZGW_TTS_MODEL and a comment for the omitted host-path variables.
+bun test test/unit/docker-image-check.test.ts: 17 pass 0 fail
+mutation seed=762018701 (the verifier's seed, retry-change survivor before): killed=15/15 survivors=0 evidence=.omo/evidence/mutation/2026-10-15T004859.383Z-docker-image-check-seed762018701.json
+mutation seed=1492211214 (new random seed): killed=15/15 survivors=0 evidence=.omo/evidence/mutation/2026-10-15T005015.049Z-docker-image-check-seed1492211214.json
+bun run test:all: EXIT=0 (unit 932 pass 0 fail, contract 98 pass 0 fail)
+Real script run after the fix (docker ps -a --filter name=zigmini-qa- was empty before the run):
+[1/4] 이미지 빌드 zigmini-gateway:qa-20261015095651
+[2/4] 컨테이너 실행 zigmini-qa-20261015095651 (웹 18780, 앱 18781)
+[3/4] 확인
+  /api/health: 200 {"ok":true,"omo":"disconnected","stt":"openai-compatible","tts":"openai-compatible","busy":false,"maintenanceHeld":false,"rotation":{},"voice":"on"}
+  버전 정보
+  · 게이트웨이: 0.7.0-beta.14 (빌드 커밋 qa-20261015095651)
+  · 게이트웨이 OMO: 확인 실패 (OMO 연결 상태 disconnected) · 저장소 고정 omo 5.1.30 / senpi 2026.10.11
+  · 최신 OMO: 확인 실패 (offline)
+[4/4] 정리
+통과: 패키지 버전 0.7.0-beta.14, OMO 고정 버전 5.1.30
+after: containers 0, qa images 0
