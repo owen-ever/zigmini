@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 계획 기록: npm 배포 계획의 Wave 0~2 진행 표시와 Wave 1·2 통합 관문 결과(.omo/evidence/npm-distribution/wave1-gate.json, wave2-gate.json)를 기록했습니다. 실행 중 추가한 Todo 41~48을 계획에 적었습니다. 코드 변경은 없습니다.
 - 문서: 공개 README의 Bun 설치 단계에 `touch ~/.zshrc`를 더했습니다. 새 맥 계정에는 이 파일이 없어 Bun 설치 스크립트가 PATH를 설정하지 않고, 다음 단계의 `bun --version`이 실패했습니다(Todo 31 검증 지적).
 - 문서(npm 배포 계획 Todo 31): `README.md`를 npm 설치 사용자 안내로 다시 썼습니다(요구 사항, 권한 안내, Bun만 쓰는 설치 순서 `curl -fsSL https://bun.sh/install | bash` → `bun add -g zigmini` → `zigmini setup`, 외부 접속 세 가지, 폰 등록, 음성 설치, 업데이트, 명령, 문제 해결, 제거, 라이선스). 옛 README의 운영·개발 내용(이 맥의 Docker 운영, 배포, 브리지, 브랜치·릴리스 규칙, 테스트, launchd, 보안 메모)은 내용을 바꾸지 않고 `docs/operator.md`로 옮겼습니다(패키지에 들어가지 않음). `AGENTS.md`, `host/omo-check/patches/README.md`, `docs/design-v0.md`, `docs/diagrams/README.md`의 참조를 새 위치로 고쳤습니다. `test/unit/doc-links.test.ts`가 README·AGENTS.md·docs·host·android 문서의 상대 링크와 다른 문서 절 링크, 공개 README의 `zigmini <명령>`이 `zigmini --help`에 있는지 확인합니다. 운영 규칙과 동작 변경 없음.
 - 테스트(Todo 26): 음성 설치 변이 테스트가 음성용 Python 고정(`src/voice/install.ts`의 `VOICE_PYTHON = "3.12"`, 설치기와 음성 에이전트의 `UV_PYTHON`)도 바꿔 봅니다. 따옴표 안 `주.부` 버전의 부 번호를 올리는 연산자(`version-shift`)와 그 줄 영역을 더했고, 전체 설치 감시 테스트가 이 변이를 잡습니다. `ZGW_MUTATION_SLICE=k/n`(시드로 섞은 전체 후보의 k번째 조각)과 변이당 시간 상한 `ZGW_MUTATION_MUTANT_MS`(기본 30초)를 더해 후보 122개를 60개 이하 조각으로 모두 돌릴 수 있습니다. 운영 코드 변경 없음.
