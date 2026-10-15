@@ -273,6 +273,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			...isolatedBridgeEnvironment(options.inheritedEnv ?? process.env),
 			HOME: userHome,
 			ZGW_HOME: home,
+			ZIGMINI_HOME: home,
 			ZGW_OMO_PORT: String(bridgePort),
 			OMO_MEMORY_HOME: join(root, "omo-memory"),
 			ZGW_OMO_BIN: options.omoBin ?? omoUnderTest(),

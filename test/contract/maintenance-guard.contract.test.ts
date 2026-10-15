@@ -84,6 +84,7 @@ async function fixture() {
 		...inherited,
 		HOME: home,
 		ZGW_HOME: home,
+		ZIGMINI_HOME: home,
 		ZGW_OMO_BIN: native,
 		ZGW_OMO_SOCKET: join(home, "rpc.sock"),
 		ZGW_OMO_PORT: String(bridgePort),

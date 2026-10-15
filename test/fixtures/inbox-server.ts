@@ -301,7 +301,7 @@ export async function startInboxServer(options: {
 				cwd: ROOT, stdin: "ignore", stdout: "pipe", stderr: "pipe",
 				env: {
 					...isolatedBridgeEnvironment(process.env),
-					HOME: root, ZGW_HOME: active.home,
+					HOME: root, ZGW_HOME: active.home, ZIGMINI_HOME: active.home,
 					ZGW_PORT: String(webPort), ZGW_HOST: "127.0.0.1",
 					ZGW_LAN_PORT: String(appPort), ZGW_LAN_HOST: "127.0.0.1",
 					ZGW_DATA_DIR: dataDir, ZGW_WEB_DIR: join(ROOT, "web"),
