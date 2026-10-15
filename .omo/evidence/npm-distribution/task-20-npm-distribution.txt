@@ -1,0 +1,115 @@
+Plan Todo 20 (APK serving) QA evidence. Secret values are never written here: link tokens and the device credential show their first 4 characters and length only.
+Browser: Aside official CLI (`aside repl`, priority 1) worked for every browser step; BrowserSkill and an owned Chrome were not needed. Tabs were opened by these runs only and closed in a finally block.
+Screenshots (task-20-npm-distribution-{desktop,desktop-top,mobile,mobile-top}.png) show QR codes whose link/enrollment tokens belonged to this throwaway gateway, which was stopped and deleted; the tokens are dead.
+Note: in the first pass the evidence redactor also shortened the expiresAt value after 'expiresAt=' (shown as '2026…(len 13)'); that value is the 10-minute expiry time, not a secret. The second pass uses the fixed redactor.
+
+# Todo 20 QA - 2026-10-15T08:10:35.948Z - isolated gateway pid 63036: web 127.0.0.1:18400, app 127.0.0.1:18401, ZIGMINI_HOME=/tmp/zigmini-qa-20-20261015T080623/home; test APK = Android debug build (not a signed release), sha256 7f97… (len 64), 12733478 bytes; manifest versionCode 999, versionName 0.0.0-qa20
+
+## happy 1: web port mints a link; curl -o from the app port with a phone browser User-Agent; sha256 compare
+POST /api/app/download-link -> url=http://127.0.0.1:18401/app/zigmini.apk?t=E-hX…(len 43) expiresAt=2026…(len 13):20:35.970Z versionCode=999 versionName=0.0.0-qa20 sha256=7f97…
+$ curl -s -A 'Mozilla/5.0 (Linux; Android 16) Chrome/141 Mobile' -D - -o /tmp/zigmini-qa-20-20261015T080623/dl.apk 'http://127.0.0.1:18401/app/zigmini.apk?t=E-hX…(len 43)' | tr -d '\r'; [ "$(shasum -a 256 /tmp/zigmini-qa-20-20261015T080623/dl.apk | cut -d' ' -f1)" = "7f97aaa5fe9a6a0d8e5918f45229341fa0333f9e417640bbe00aedc1e59e4070" ] && echo SHA256_MATCH || echo SHA256_DIFF; cmp -s /tmp/zigmini-qa-20-20261015T080623/dl.apk /tmp/zigmini-qa-20-20261015T080623/pkg/assets/android/zigmini.apk && echo BYTES_IDENTICAL
+exit=0
+HTTP/1.1 200 OK
+Content-Type: application/vnd.android.package-archive
+Content-Disposition: attachment; filename="zigmini-0.0.0-qa20.apk"
+Cache-Control: no-store
+content-length: 12733478
+Date: Thu, 15 Oct 2026 08:10:35 GMT
+
+SHA256_MATCH
+BYTES_IDENTICAL
+
+$ curl -s -o /dev/null -w 'second download of the same link: status=%{http_code}\n' 'http://127.0.0.1:18401/app/zigmini.apk?t=E-hX…(len 43)'
+exit=0
+second download of the same link: status=200
+
+
+## failure 1: no token / forged token -> 403 (app port)
+$ curl -s -w ' status=%{http_code}\n' http://127.0.0.1:18401/app/zigmini.apk; curl -s -w ' status=%{http_code}\n' 'http://127.0.0.1:18401/app/zigmini.apk?t=forg…(len 18)'
+exit=0
+{"error":"token_required"} status=403
+{"error":"invalid_token"} status=403
+
+
+## failure 2: browser Origin on /api/gateway is still refused; no web UI on the app port; no APK path on the web port
+$ curl -s -w ' status=%{http_code}\n' -H 'Origin: http://evil.example' -A 'zigmini-android/0.9.0 (Android 16; QA)' http://127.0.0.1:18401/api/gateway; curl -s -w ' status=%{http_code}\n' -A 'Mozilla/5.0' http://127.0.0.1:18401/; curl -s -o /dev/null -w 'web port /app/zigmini.apk status=%{http_code}\n' http://127.0.0.1:18400/app/zigmini.apk
+exit=0
+{"error":"device_not_approved"} status=401
+{"error":"device_not_approved"} status=401
+web port /app/zigmini.apk status=404
+
+
+## version: app port without a credential 401; web port answers
+$ curl -s -w ' status=%{http_code}\n' -A 'zigmini-android/0.9.0 (Android 16; QA)' http://127.0.0.1:18401/api/app/version; curl -s -w ' status=%{http_code}\n' http://127.0.0.1:18400/api/app/version
+exit=0
+{"error":"device_not_approved"} status=401
+{"available":true,"versionCode":999,"versionName":"0.0.0-qa20","sha256":"7f97aaa5fe9a6a0d8e5918f45229341fa0333f9e417640bbe00aedc1e59e4070","size":12733478} status=200
+
+
+## CLI: zigmini pair --apk against this gateway (QR art omitted from evidence: it encodes the link token)
+exit=0 lines=25 first="앱 내려받기 QR (지그미니 0.0.0-qa20, 10분 동안 쓸 수 있음)" last-lines=["접속 주소: http://127.0.0.1:18401","폰 카메라로 QR을 찍어 APK를 받으세요. 출처를 알 수 없는 앱 설치 허가가 필요합니다. 만료되면 `zigmini pair --apk`로 새 QR을 만듭니다.",""] containsToken=false stderr=""
+
+## web 설정 panel through Aside REPL (priority 1, official CLI; own background tab, closed at the end)
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:18400/)
+{"viewport":{"width":1440,"height":900},"version":"지그미니 0.0.0-qa20","left":"남은 시간 10:00","message":"출처를 알 수 없는 앱 설치 허가가 필요합니다. 폰 카메라로 QR을 찍어 APK를 받은 뒤 설치하세요.","renewHidden":true,"enrollQr":1}
+PWD=/Users/janos/.aside/u/0/sessions/2026-10-15_JeNlhtS9AkPfv04N
+[ok | 1045ms]
+
+✔︎ Opened a new tab and set it active: tabs[0], page → qa mobile 390 (http://127.0.0.1:18400/qa-mobile.html)
+{"version":"지그미니 0.0.0-qa20","message":"출처를 알 수 없는 앱 설치 허가가 필요합니다. 폰 카메라로 QR을 찍어 APK를 받은 뒤 설치하세요."}
+PWD=/Users/janos/.aside/u/0/sessions/2026-10-15_iGhaG6x1q9azKA0I
+[ok | 5560ms]
+
+
+## the QR drawn in the web panel decodes to a working link (jsqr via test/fixtures/qr-decode.ts)
+decoded: no QR code decoded
+
+## failure 3: the first link after its 10 minutes -> 410 (waited until 2026-10-15T08:20:36.970Z)
+$ curl -s -o /dev/null -w 'before expiry: status=%{http_code}\n' 'http://127.0.0.1:18401/app/zigmini.apk?t=E-hX…(len 43)'
+exit=0
+before expiry: status=200
+
+$ curl -s -w ' status=%{http_code}\n' 'http://127.0.0.1:18401/app/zigmini.apk?t=E-hX…(len 43)'
+exit=0
+{"error":"token_expired"} status=410
+
+
+## cleanup: gateway pid 63036 exited 0
+
+# second QA pass 2026-10-15T08:21:51.318Z (same isolated home, gateway pid 85376) after the 설정 layout fix
+
+## failure 2b: with an enrolled app credential, a browser Origin on /api/gateway is 403 while the app itself gets 200
+enrolled QA device 830801773b137b55; credential 8308… (len 81)
+$ curl (Authorization: Bearer <credential>) /api/gateway with Origin, without Origin, /api/app/version
+exit=0
+{"error":"app_only"} status=403
+same request without Origin: status=200
+{"available":true,"versionCode":999,"versionName":"0.0.0-qa20","sha256":"7f97aaa5fe9a6a0d8e5918f45229341fa0333f9e417640bbe00aedc1e59e4070","size":12733478} status=200
+
+app-port POST /api/app/download-link -> path=/app/zigmini.apk?t=mbN3…(len 43) url=http://127.0.0.1:18401/app/zigmini.apk?t=mbN3…(len 43)
+exit=0
+app-made link download: status=200
+
+
+## web 설정 panel through Aside REPL, desktop 1440x900 and mobile 390x844 (iframe wrapper), own tabs closed at the end
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:18400/)
+{"apkBox":[256,256],"enrollBox":[256,256],"version":"지그미니 0.0.0-qa20","message":"출처를 알 수 없는 앱 설치 허가가 필요합니다. 폰 카메라로 QR을 찍어 APK를 받은 뒤 설치하세요."}
+PWD=/Users/janos/.aside/u/0/sessions/2026-10-15_NvPAIunnqzsdqHB0
+[ok | 1107ms]
+
+✔︎ Opened a new tab and set it active: tabs[0], page → qa mobile 390 (http://127.0.0.1:18400/qa-mobile.html)
+{"apkBox":[256,256],"version":"지그미니 0.0.0-qa20"}
+PWD=/Users/janos/.aside/u/0/sessions/2026-10-15_umjSEG0hDZEDCoMG
+[ok | 5653ms]
+
+
+## the QR drawn in the web panel decodes to a working link (jsqr, test/fixtures/qr-decode.ts)
+decoded: no QR code decoded
+
+## cleanup: gateway pid 85376 exited 0
+
+## QR decode of the full-page desktop capture (second pass; the element capture alone did not decode with jsqr)
+decoded: http://127.0.0.1:18401/app/zigmini.apk?t=9CUS…(len 43)  -> an APK link on the app port, as the web panel promises (the gateway was already stopped, so this link was not fetched; pass 1 and pass 2 fetched links from the same endpoint with SHA256_MATCH / status 200)
+
+## layout defect found and fixed during this QA
+Pass 1 desktop capture: with a second settings-section, each section was its own flex:1 scroller and the overflow:hidden QR boxes shrank to 544x492 device px (QR bottom cut, jsqr could not decode). Fix: one .settings-body scroller around both sections, sections flex:none, .enroll-qr flex:none. Pass 2: both QR boxes 256x256 CSS px at 1440x900 and at 390x844.
