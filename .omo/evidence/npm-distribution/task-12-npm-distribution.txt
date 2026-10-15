@@ -1,0 +1,86 @@
+[2026-10-15T05:13:55.537Z] Plan Todo 12 (shared agent folder schema guard, bug 73 prevention) - QA evidence
+Isolation: ZIGMINI_HOME=ZGW_HOME=/tmp/zigmini-qa-12-20261015051355, BUN_INSTALL=/tmp/zigmini-qa-12-20261015051355-bun, ZIGMINI_LAUNCHD_PREFIX=com.zigmini.qa-12, ports 18240-18245 (18245 = engine smoke).
+Agent folder: /tmp/zigmini-qa-12-20261015051355/agent (fixture SQLite stores only; the user's ~/.omo/agent and any production DB are never opened).
+Production labels com.zigmini.gateway / voice-watch / omo-check are not touched. No secret values below.
+[2026-10-15T05:14:05.032Z] engine installed: /tmp/zigmini-qa-12-20261015051355/omo/current; engine supports thread gateway schema 7
+[2026-10-15T05:14:05.032Z] === HAPPY: agent folder schema = engine support -> zigmini start starts both and health is ready ===
+[2026-10-15T05:14:05.057Z] fixture store /tmp/zigmini-qa-12-20261015051355/agent/gateway/gateway.sqlite: user_version 7
+[2026-10-15T05:14:09.112Z] $ zigmini start
+등록됨: com.zigmini.qa-12.bridge (redacted/Library/LaunchAgents/com.zigmini.qa-12.bridge.plist)
+등록됨: com.zigmini.qa-12.gateway (redacted/Library/LaunchAgents/com.zigmini.qa-12.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18240/api/health
+준비됨: http://127.0.0.1:18240
+(exit 0)
+[2026-10-15T05:14:09.115Z] health: {"ok":true,"omo":"ready","stt":"openai-compatible","tts":"openai-compatible","busy":false,"maintenanceHeld":false,"rotation":{},"voice":"on"}
+[2026-10-15T05:14:09.115Z] CHECK PASS happy start exits 0
+[2026-10-15T05:14:09.116Z] CHECK PASS happy health omo=ready
+[2026-10-15T05:14:09.125Z] CHECK PASS happy bridge registered
+[2026-10-15T05:14:09.125Z] CHECK PASS happy no schema-guard.json
+[2026-10-15T05:14:09.721Z] $ zigmini stop
+중지됨: com.zigmini.qa-12.gateway
+중지됨: com.zigmini.qa-12.bridge
+(exit 0)
+[2026-10-15T05:14:09.721Z] === FAILURE: agent folder schema = engine support + 1 -> zigmini start does not start the bridge, health schema_too_new ===
+[2026-10-15T05:14:09.739Z] fixture store: user_version 8, sha256 c6fb458f93710b43
+[2026-10-15T05:14:09.787Z] $ zigmini start
+등록됨: com.zigmini.qa-12.gateway (redacted/Library/LaunchAgents/com.zigmini.qa-12.gateway.plist)
+schema guard: 저장소 스키마 8 > 엔진 지원 7, 브리지를 띄우지 않습니다. 다른 OMO(전역 버전 알 수 없음)가 공유 폴더 스키마를 8으로 올렸습니다. `zigmini update`로 맞는 버전을 받거나, 이 게이트웨이 전용 에이전트 폴더를 쓰세요(`zigmini setup --agent-dir`)
+브리지를 시작하지 않았습니다. 게이트웨이 health(http://127.0.0.1:18240/api/health)가 omo=schema_too_new를 보입니다.
+(exit 1)
+[2026-10-15T05:14:10.293Z] health: {"ok":true,"omo":"schema_too_new","schemaGuard":"다른 OMO(전역 버전 알 수 없음)가 공유 폴더 스키마를 8으로 올렸습니다. `zigmini update`로 맞는 버전을 받거나, 이 게이트웨이 전용 에이전트 폴더를 쓰세요(`zigmini setup --agent-dir`)","stt":"openai-compatible","tts":"openai-compatible","busy":false,"maintenanceHeld":false,"rotation":{},"voice":"on"}
+[2026-10-15T05:14:10.298Z] $ cat run/schema-guard.json
+{"state":"too_new","store":8,"supported":7,"globalVersion":null,"message":"다른 OMO(전역 버전 알 수 없음)가 공유 폴더 스키마를 8으로 올렸습니다. `zigmini update`로 맞는 버전을 받거나, 이 게이트웨이 전용 에이전트 폴더를 쓰세요(`zigmini setup --agent-dir`)","mode":"enforce","at":"2026-10-15T05:14:09.777Z"}
+(exit 0)
+[2026-10-15T05:14:10.298Z] CHECK PASS failure start exits 1
+[2026-10-15T05:14:10.298Z] CHECK PASS failure output names schema and both remedies
+[2026-10-15T05:14:10.307Z] CHECK PASS failure bridge not registered
+[2026-10-15T05:14:10.307Z] CHECK PASS failure health omo=schema_too_new
+[2026-10-15T05:14:10.307Z] CHECK PASS failure health carries the guidance
+[2026-10-15T05:14:11.809Z] gateway.log schema lines:
+schema guard: 다른 OMO(전역 버전 알 수 없음)가 공유 폴더 스키마를 8으로 올렸습니다. `zigmini update`로 맞는 버전을 받거나, 이 게이트웨이 전용 에이전트 폴더를 쓰세요(`zigmini setup --agent-dir`)
+[2026-10-15T05:14:11.809Z] CHECK PASS failure gateway sent one web/app notice
+[2026-10-15T05:14:11.811Z] CHECK PASS failure original store unchanged
+[2026-10-15T05:14:11.811Z] === ADVERSARIAL: repeated start while refused (no second bridge, notice once per refusal) ===
+[2026-10-15T05:14:11.850Z] $ zigmini start (again)
+실행 중: com.zigmini.qa-12.gateway
+schema guard: 저장소 스키마 8 > 엔진 지원 7, 브리지를 띄우지 않습니다. 다른 OMO(전역 버전 알 수 없음)가 공유 폴더 스키마를 8으로 올렸습니다. `zigmini update`로 맞는 버전을 받거나, 이 게이트웨이 전용 에이전트 폴더를 쓰세요(`zigmini setup --agent-dir`)
+브리지를 시작하지 않았습니다. 게이트웨이 health(http://127.0.0.1:18240/api/health)가 omo=schema_too_new를 보입니다.
+(exit 1)
+[2026-10-15T05:14:11.853Z] CHECK PASS repeat start exits 1 and bridge still not registered
+[2026-10-15T05:14:11.853Z] CHECK PASS repeat original store unchanged
+[2026-10-15T05:14:11.853Z] === ADVERSARIAL: stale state (store fixed, schema-guard.json left from the refusal) -> start clears it, health ready ===
+[2026-10-15T05:14:11.857Z] CHECK PASS stale record present before start
+[2026-10-15T05:14:12.904Z] $ zigmini start (after fixing the store)
+등록됨: com.zigmini.qa-12.bridge (redacted/Library/LaunchAgents/com.zigmini.qa-12.bridge.plist)
+실행 중: com.zigmini.qa-12.gateway
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18240/api/health
+준비됨: http://127.0.0.1:18240
+(exit 0)
+[2026-10-15T05:14:12.905Z] health: {"ok":true,"omo":"ready","stt":"openai-compatible","tts":"openai-compatible","busy":false,"maintenanceHeld":false,"rotation":{},"voice":"on"}
+[2026-10-15T05:14:12.906Z] CHECK PASS stale start exits 0 and health ready
+[2026-10-15T05:14:12.906Z] CHECK PASS stale record removed
+[2026-10-15T05:14:13.511Z] $ zigmini stop
+중지됨: com.zigmini.qa-12.gateway
+중지됨: com.zigmini.qa-12.bridge
+(exit 0)
+[2026-10-15T05:14:13.511Z] === ADVERSARIAL: malformed store (not SQLite) -> check cannot read it, start continues and says why ===
+[2026-10-15T05:14:15.584Z] $ zigmini start (malformed store)
+등록됨: com.zigmini.qa-12.bridge (redacted/Library/LaunchAgents/com.zigmini.qa-12.bridge.plist)
+등록됨: com.zigmini.qa-12.gateway (redacted/Library/LaunchAgents/com.zigmini.qa-12.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18240/api/health
+준비됨: http://127.0.0.1:18240
+schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(file is not a database)
+(exit 0)
+[2026-10-15T05:14:15.584Z] CHECK PASS malformed start reports unreadable schema
+[2026-10-15T05:14:15.585Z] CHECK PASS malformed store bytes untouched by the guard
+[2026-10-15T05:14:16.172Z] $ zigmini stop
+중지됨: com.zigmini.qa-12.gateway
+중지됨: com.zigmini.qa-12.bridge
+(exit 0)
+[2026-10-15T05:14:16.237Z] $ zigmini stop --uninstall (cleanup)
+삭제됨: redacted/Library/LaunchAgents/com.zigmini.qa-12.gateway.plist
+삭제됨: redacted/Library/LaunchAgents/com.zigmini.qa-12.bridge.plist
+(exit 0)
+[2026-10-15T05:14:19.134Z] CLEANUP receipts (empty = clean):
+
+[2026-10-15T05:14:19.134Z] RESULT PASS

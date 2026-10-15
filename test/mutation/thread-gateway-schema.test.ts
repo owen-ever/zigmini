@@ -10,10 +10,7 @@ import { GUARDS, MUTATION_REGIONS, ROOT, SCRIPT_FILE, type Schema } from "../uni
 // a link to src/, so its import of src/runtime/paths.ts resolves.
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {
-	[`${SCRIPT_FILE}#boolean-flip#1#rmSync(dir, { recursive: true, force: true });`]:
-		"dir was just created by mkdtempSync and nothing else removes it, so force never changes the result",
-};
+const EQUIVALENT: Record<string, string> = {};
 
 const storeCopies = () => readdirSync(tmpdir()).filter((name) => name.startsWith("zgw-thread-gateway-"));
 
