@@ -1,0 +1,374 @@
+# Todo 18 QA 증거 - 웹 채팅이 에이전트 프로필을 따름 (개선 87)
+작성: 2026-10-15T06:22:26.771Z / 브랜치 feat/npm-18-web-agent-profile / 작업자 st_01a13e1b
+
+## 격리 게이트웨이
+- 홈 /tmp/zigmini-qa-18-20261015T060538 (ZIGMINI_HOME=ZGW_HOME), BUN_INSTALL=/tmp/zigmini-qa-18-20261015T060538-bun, launchd 접두사 com.zigmini.qa-18 (launchd 등록 없음)
+- 포트: 웹 18360, 앱 18361, 브리지 18362(브리지 없음, omo=disconnected), STT 18363, TTS 18364
+- 시작: cd /Users/janos/Developer/zigmini-gateway-wt/npm-18; env ZGW_HEAVY_SLOTS=off ... ZGW_WEB_DIR=/tmp/zigmini-qa-18-20261015T060538/web bun src/main.ts (ZGW_WEB_DIR는 이 브랜치 web/ 사본 + 모바일 폭 iframe 래퍼 mobile.html + 증거 조립 evidence.html만 추가)
+- 시험 DB: /tmp/zigmini-qa-18-20261015T060538/data (Store.appendEvent로 main 대화에 message.user 2건, message.final 3건, message.precomment 1건, 참조 1건 seed). 운영 홈·DB·OMO는 읽거나 쓰지 않음.
+- 비밀 값: secrets/omo-ws-token = QA 전용 무작위 값 (앞 4글자 "qa18", 길이 41). 운영 토큰 아님.
+
+## 브라우저 (사용자 규칙 1순위: Aside 공식 CLI)
+- 실행 파일: ~/.aside/cli/Aside CLI.app/Contents/MacOS/aside (PATH에 없음). `aside guide repl` 읽은 뒤 `aside repl "<코드>"`만 사용. `aside help` 실행 안 함.
+- 탭: 작업이 연 백그라운드 탭만 사용, 각 스크립트 끝에 closeTab; 끝난 뒤 127.0.0.1:18360 탭 0개 확인(TABS_LEFT 0).
+- 마이크: 거부됨 (화면에 "박수 감지를 켜지 못했습니다: Permission denied" 시스템 줄로 확인, 프롬프트 없음).
+- 데스크톱 폭: Aside 창 뷰포트 1440x900. 모바일 폭: Aside Page에 setViewportSize/CDP가 없어 같은 출처의 mobile.html이 '/'를 390x844 iframe으로 열고 그 iframe을 캡처(최대 640px 미디어 쿼리 적용, 프레임 innerWidth 390 확인).
+- 아이콘 업로드: Aside locator.setInputFiles가 숨은 input에 파일을 넣지 못함(파일 0개). 페이지 main world에 주입한 script가 DataTransfer로 같은 input에 PNG를 넣고 change 이벤트를 보냄 → 실제 편집기 코드(검사·정사각형 자르기·미리보기·저장 버튼)가 그대로 실행됨.
+
+## happy - agentName을 "바리"로 바꾸면 기존 지그 말풍선 이름이 바뀜 (프로필 더블클릭 → 입력 → Enter)
+{
+ "before": {
+  "names": [
+   "지그",
+   "지그",
+   "지그",
+   "지그"
+  ],
+  "avatars": [
+   "Z",
+   "Z",
+   "Z",
+   "Z"
+  ],
+  "refs": [
+   "msg-ref-role=지그"
+  ],
+  "users": [
+   "자노",
+   "자노"
+  ],
+  "userAvatars": [
+   "자",
+   "자",
+   "자"
+  ],
+  "sidebar": "지그"
+ },
+ "beforeMobile": {
+  "w": 390,
+  "names": [
+   "지그",
+   "지그",
+   "지그",
+   "지그"
+  ],
+  "avatars": [
+   "Z",
+   "Z",
+   "Z",
+   "Z"
+  ],
+  "refs": [
+   "지그"
+  ]
+ },
+ "after": {
+  "names": [
+   "바리",
+   "바리",
+   "바리",
+   "바리"
+  ],
+  "avatars": [
+   "Z",
+   "Z",
+   "Z",
+   "Z"
+  ],
+  "refs": [
+   "msg-ref-role=바리",
+   "ref-tag-role=바리"
+  ],
+  "users": [
+   "자노",
+   "자노"
+  ],
+  "userAvatars": [
+   "자",
+   "자",
+   "자"
+  ],
+  "sidebar": "바리"
+ },
+ "afterMobile": {
+  "w": 390,
+  "names": [
+   "바리",
+   "바리",
+   "바리",
+   "바리"
+  ],
+  "avatars": [
+   "Z",
+   "Z",
+   "Z",
+   "Z"
+  ],
+  "refs": [
+   "바리"
+  ]
+ },
+ "chip": [
+  "assistant=바리"
+ ],
+ "profile": {
+  "nickname": "자노",
+  "agentName": "바리",
+  "agentIcon": null
+ },
+ "reloaded": {
+  "names": [
+   "바리",
+   "바리",
+   "바리",
+   "바리"
+  ],
+  "avatars": [
+   "Z",
+   "Z",
+   "Z",
+   "Z"
+  ],
+  "refs": [
+   "msg-ref-role=바리"
+  ],
+  "users": [
+   "자노",
+   "자노"
+  ],
+  "userAvatars": [
+   "자",
+   "자",
+   "자"
+  ],
+  "sidebar": "바리"
+ }
+}
+
+## happy - 아이콘 저장 → 말풍선 아바타가 아이콘 이미지 / failure - 아이콘 삭제 뒤 기본 아바타(Z)로 복귀
+{
+ "start": {
+  "names": [
+   "바리",
+   "바리",
+   "바리",
+   "바리"
+  ],
+  "avatars": [
+   "text:Z",
+   "text:Z",
+   "text:Z",
+   "text:Z"
+  ],
+  "imgCount": 0,
+  "userAvatars": [
+   "자",
+   "자",
+   "자"
+  ],
+  "sidebarIcon": "zigmini-profile.svg"
+ },
+ "fed": "0",
+ "editorError": "",
+ "icon": {
+  "names": [
+   "바리",
+   "바리",
+   "바리",
+   "바리"
+  ],
+  "avatars": [
+   "img:/api/profile/icon?v=26hnswniafdiw:alt=\"\":256x256",
+   "img:/api/profile/icon?v=26hnswniafdiw:alt=\"\":256x256",
+   "img:/api/profile/icon?v=26hnswniafdiw:alt=\"\":256x256",
+   "img:/api/profile/icon?v=26hnswniafdiw:alt=\"\":256x256"
+  ],
+  "imgCount": 4,
+  "userAvatars": [
+   "자",
+   "자",
+   "자"
+  ],
+  "sidebarIcon": "/api/profile/icon?v=26hnswniafdiw"
+ },
+ "iconMobile": {
+  "names": [
+   "바리",
+   "바리",
+   "바리",
+   "바리"
+  ],
+  "avatars": [
+   "img",
+   "img",
+   "img",
+   "img"
+  ]
+ },
+ "profileIcon": {
+  "nickname": "자노",
+  "agentName": "바리",
+  "agentIcon": "26hnswniafdiw"
+ },
+ "reset": {
+  "names": [
+   "바리",
+   "바리",
+   "바리",
+   "바리"
+  ],
+  "avatars": [
+   "text:Z",
+   "text:Z",
+   "text:Z",
+   "text:Z"
+  ],
+  "imgCount": 0,
+  "userAvatars": [
+   "자",
+   "자",
+   "자"
+  ],
+  "sidebarIcon": "zigmini-profile.svg"
+ },
+ "resetMobile": {
+  "names": [
+   "바리",
+   "바리",
+   "바리",
+   "바리"
+  ],
+  "avatars": [
+   "Z",
+   "Z",
+   "Z",
+   "Z"
+  ]
+ },
+ "profileReset": {
+  "nickname": "자노",
+  "agentName": "바리",
+  "agentIcon": null
+ }
+}
+
+## 적대 시나리오
+{
+ "malformed": {
+  "notString": "400 {\"error\":\"agent_name_required\"}",
+  "tooWide": "400 {\"error\":\"agent_name_too_long\"}",
+  "badJson": "400 {\"error\":\"nickname_required\"}",
+  "blankName": "200 {\"nickname\":\"자노\",\"agentName\":\"지그\",\"agentIcon\":null}",
+  "iconNotString": "400 {\"error\":\"nickname_required\"}",
+  "after": "{\"nickname\":\"자노\",\"agentName\":\"지그\",\"agentIcon\":null}",
+  "iconBadBytes": "415 {\"error\":\"icon_type\"}"
+ },
+ "browser": {
+  "injection": {
+   "names": [
+    "<b>바리</b>",
+    "<b>바리</b>",
+    "<b>바리</b>",
+    "<b>바리</b>"
+   ],
+   "html": [
+    "&lt;b&gt;바리&lt;/b&gt;",
+    "&lt;b&gt;바리&lt;/b&gt;",
+    "&lt;b&gt;바리&lt;/b&gt;",
+    "&lt;b&gt;바리&lt;/b&gt;"
+   ],
+   "avatars": [
+    "Z",
+    "Z",
+    "Z",
+    "Z"
+   ],
+   "sidebar": "<b>바리</b>",
+   "editor": false,
+   "input": false
+  },
+  "nameEscape": {
+   "names": [
+    "<b>바리</b>",
+    "<b>바리</b>",
+    "<b>바리</b>",
+    "<b>바리</b>"
+   ],
+   "html": [
+    "&lt;b&gt;바리&lt;/b&gt;",
+    "&lt;b&gt;바리&lt;/b&gt;",
+    "&lt;b&gt;바리&lt;/b&gt;",
+    "&lt;b&gt;바리&lt;/b&gt;"
+   ],
+   "avatars": [
+    "Z",
+    "Z",
+    "Z",
+    "Z"
+   ],
+   "sidebar": "<b>바리</b>",
+   "editor": false,
+   "input": false
+  },
+  "iconEscape": {
+   "names": [
+    "<b>바리</b>",
+    "<b>바리</b>",
+    "<b>바리</b>",
+    "<b>바리</b>"
+   ],
+   "html": [
+    "&lt;b&gt;바리&lt;/b&gt;",
+    "&lt;b&gt;바리&lt;/b&gt;",
+    "&lt;b&gt;바리&lt;/b&gt;",
+    "&lt;b&gt;바리&lt;/b&gt;"
+   ],
+   "avatars": [
+    "Z",
+    "Z",
+    "Z",
+    "Z"
+   ],
+   "sidebar": "<b>바리</b>",
+   "editor": false,
+   "input": false
+  },
+  "restored": {
+   "names": [
+    "바리",
+    "바리",
+    "바리",
+    "바리"
+   ],
+   "html": [
+    "바리",
+    "바리",
+    "바리",
+    "바리"
+   ],
+   "avatars": [
+    "Z",
+    "Z",
+    "Z",
+    "Z"
+   ],
+   "sidebar": "바리",
+   "editor": false,
+   "input": false
+  }
+ },
+ "restart": {
+  "oldPid": "71624",
+  "newPid": "95942",
+  "health": 200,
+  "profile": "{\"nickname\":\"자노\",\"agentName\":\"바리\",\"agentIcon\":null}"
+ }
+}
+- malformed: 비문자열·너무 긴 이름·깨진 JSON·아이콘 비문자열은 400, GIF 바이트 아이콘은 415. 프로필 값은 그대로. 빈 이름("   ")은 서버 규칙(기존 src/profile.ts)대로 기본 "지그"로 정규화되어 200.
+- prompt injection: 이름 "<b>바리</b>"는 모든 말풍선·사이드바에 글자 그대로(innerHTML &lt;b&gt;)로 보임. 마크다운 본문은 기존 DOMPurify 경로.
+- cancel/resume: 이름 편집 Escape → 옛 이름 유지, 아이콘 편집기 Escape → 아바타 그대로.
+- stale state: 새로고침 뒤에도 게이트웨이 값(바리)으로 첫 그림; 게이트웨이 재시작(pid 71624 → 95942) 뒤 /api/profile 유지.
+
+## 캡처 파일 (.omo/evidence/npm-distribution/)
+- task-18-npm-distribution.png: 8장 조립(데스크톱·모바일 x 변경 전 / 이름 변경 / 아이콘 저장 / 아이콘 삭제)
+- task-18-npm-distribution-1..8-*.png: 원본 캡처
