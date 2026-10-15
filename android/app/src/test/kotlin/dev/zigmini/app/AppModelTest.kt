@@ -74,12 +74,12 @@ class AppModelTest {
     fun freshInstallOpensPairingWithoutTryingAnUnconfiguredGateway() {
         app.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().clear().commit()
 
-        assertEquals("", serverUrl(app))
+        assertNull(GatewayStore(app).list().activeEntry)
         val model = AppModel(app)
         assertEquals(Screen.Pairing, model.ui.value.screen)
         assertFalse(model.ui.value.busy)
 
-        model.requestPairing()
+        model.refresh()
         drainMain()
         assertEquals(Screen.Pairing, model.ui.value.screen)
         assertFalse(model.ui.value.busy)

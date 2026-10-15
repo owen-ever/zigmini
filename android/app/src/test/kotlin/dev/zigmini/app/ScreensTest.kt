@@ -162,11 +162,12 @@ class ScreensTest {
     }
 
     @Test
-    fun emptyServerShowsAddressEntryAndDisablesPairingRequest() {
+    fun emptyServerShowsAddressEntryAndDisablesEnrollmentUntilATokenIsPasted() {
         val state = UiState(screen = Screen.Pairing, serverUrl = "")
         rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
         rule.onNodeWithTag("server").assertIsDisplayed()
-        rule.onNodeWithTag("request").assertIsNotEnabled()
+        rule.onNodeWithTag("scan").assertIsEnabled()
+        rule.onNodeWithTag("enroll").assertIsNotEnabled()
         rule.onNodeWithText("이 기기를 등록해야 합니다").assertIsDisplayed()
     }
 
