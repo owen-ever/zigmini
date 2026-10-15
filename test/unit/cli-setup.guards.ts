@@ -82,6 +82,11 @@ export function sandbox(options: SandboxOptions = {}): Sandbox {
 		},
 		isDir: (path) => existsSync(path) && statSync(path).isDirectory(),
 		randomToken: () => `${"ab".repeat(31)}${String(++token).padStart(2, "0")}`,
+		// The consent gate (Todo 38) has its own guards in consent.guards.ts; these setup guards run as a checkout.
+		installKind: "checkout",
+		notice: () => ({ version: 1, text: "notice" }),
+		zigminiVersion: "0.0.0-test",
+		now: () => new Date(0),
 		out: (text) => { out.push(text); },
 		err: (text) => { err.push(text); },
 	};

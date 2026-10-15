@@ -4,6 +4,8 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { engine } from "../engine/index.ts";
 import { installEngine } from "../engine/install.ts";
+import { DECLINED_MESSAGE, ensureConsent, EXIT_DECLINED, loadNotice, type PermissionNotice } from "../consent/consent.ts";
+import { type InstallKind, installKind } from "../runtime/install-kind.ts";
 import { agentDir as defaultAgentDir, providerCount } from "../model-accounts.ts";
 import type { Env, RuntimePaths } from "../runtime/paths.ts";
 import { writeVoiceSetting } from "../voice-setting.ts";
@@ -43,6 +45,10 @@ export interface SetupDeps {
 	readonly prompt: (question: string) => Promise<string | null>;
 	readonly isDir: (path: string) => boolean;
 	readonly randomToken: () => string;
+	readonly installKind: InstallKind;
+	readonly notice: () => PermissionNotice;
+	readonly zigminiVersion: string;
+	readonly now: () => Date;
 	readonly out: (text: string) => void;
 	readonly err: (text: string) => void;
 }
@@ -181,6 +187,11 @@ export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<
 		return EXIT_USAGE;
 	}
 	const { paths } = deps;
+	const consent = { home: paths.home, kind: deps.installKind, notice: deps.notice, zigminiVersion: deps.zigminiVersion, now: deps.now };
+	if (!await ensureConsent(consent, deps)) {
+		deps.err(`${DECLINED_MESSAGE}\n`);
+		return EXIT_DECLINED;
+	}
 	if (options.engineOnly) {
 		ensureDir(paths.omo);
 		return await engineStep(options, deps);
@@ -250,9 +261,17 @@ async function* stdinLines(): AsyncGenerator<string> {
 	if (buffered !== "") yield buffered;
 }
 
-export function systemSetupDeps(env: Env = process.env): SetupDeps {
-	const ctx = systemContext(env);
+export function stdinPrompt(): (question: string) => Promise<string | null> {
 	const lines = stdinLines();
+	return async (question) => {
+		process.stdout.write(question);
+		const next = await lines.next();
+		return next.done ? null : next.value;
+	};
+}
+
+export function systemSetupDeps(zigminiVersion: string, env: Env = process.env): SetupDeps {
+	const ctx = systemContext(env);
 	return {
 		platform: { platform: process.platform, arch: process.arch, bunVersion: Bun.version },
 		env,
@@ -260,11 +279,7 @@ export function systemSetupDeps(env: Env = process.env): SetupDeps {
 		bunPath: ctx.bunPath,
 		installEngine: (options) => installEngine(options),
 		start: () => startCommand(systemDeps(), ctx),
-		prompt: async (question) => {
-			process.stdout.write(question);
-			const next = await lines.next();
-			return next.done ? null : next.value;
-		},
+		prompt: stdinPrompt(),
 		isDir: (path) => {
 			try {
 				return statSync(path).isDirectory();
@@ -273,6 +288,10 @@ export function systemSetupDeps(env: Env = process.env): SetupDeps {
 			}
 		},
 		randomToken: () => randomBytes(32).toString("hex"),
+		installKind: installKind(),
+		notice: () => loadNotice(),
+		zigminiVersion,
+		now: () => new Date(),
 		out: (text) => { process.stdout.write(text); },
 		err: (text) => { process.stderr.write(text); },
 	};

@@ -4,11 +4,19 @@ import { dirname, join } from "node:path";
 import type { ServerWebSocket, Socket, Subprocess } from "bun";
 import { bounded, maintenanceAuth, MaintenanceError } from "../../src/maintenance.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
+import { installKind } from "../../src/runtime/install-kind.ts";
+import { loadNotice, startRefusal } from "../../src/consent/consent.ts";
 import { engine, engineSearchPath } from "../../src/engine/index.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
 
 const paths = runtimePaths();
 const home = paths.home;
+// Before any folder, pid file or socket: exit 0 so launchd (KeepAlive SuccessfulExit=false) does not restart it.
+const consentRefusal = startRefusal(home, installKind(), () => loadNotice());
+if (consentRefusal !== null) {
+	console.error(`${new Date().toISOString()} ${consentRefusal}`);
+	process.exit(0);
+}
 const agentDir = process.env.ZGW_OMO_AGENT_DIR ?? join(process.env.HOME ?? ".", ".omo", "agent");
 const sessionDir = paths.sessions;
 const socketPath = paths.bridgeSocket;
