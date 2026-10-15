@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
             pttStop = model::stopRecording,
             pttCancel = model::cancelRecording,
             dismissNotice = model::dismissNotice,
+            dismissVersionNotice = model::dismissVersionNotice,
             loadOlder = model::loadOlder,
             setInboxOpen = model::setInboxOpen,
             setStatusOpen = model::setStatusOpen,
