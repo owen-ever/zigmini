@@ -95,6 +95,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .model-select:disabled { opacity: 0.6; }
 .model-pending { color: var(--muted, #b8860b); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
 .text-btn.on { background: #248046; color: #fff; }
+.text-btn[hidden] { display: none; }
 .text-btn[aria-expanded="true"] { background: var(--accent); color: #fff; }
 .messages-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 0; }
