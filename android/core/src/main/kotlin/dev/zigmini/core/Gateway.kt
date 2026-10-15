@@ -74,8 +74,14 @@ class GatewayApi(
 
     fun memo(): Memo = GatewayJson.decodeFromJsonElement(Memo.serializer(), ok(request("api/memo").get()))
 
-    /** `GET /api/profile`: the user's nickname the gateway keeps, or null when none is set. */
-    fun nickname(): String? = (ok(request("api/profile").get()) as? JsonObject)?.str("nickname")?.takeIf { it.isNotBlank() }
+    /** `GET /api/profile`: the user's nickname and the agent's name and icon version the gateway keeps (improvement 87). */
+    fun profile(): AgentProfile = mergeProfile(AgentProfile(), ok(request("api/profile").get()))
+
+    /** `GET /api/profile/icon?v=<version>`: the agent icon's image bytes; a refusal (404 when none is set) throws. */
+    fun profileIcon(version: String): ByteArray = call(request("api/profile/icon", "v" to version).get()).use { res ->
+        if (!res.isSuccessful) throw GatewayException(res.code, bodyJson(res).str("error") ?: "http_${res.code}")
+        res.body?.bytes()?.takeIf { it.isNotEmpty() } ?: throw GatewayException(res.code, "empty_icon")
+    }
 
     /** `GET /api/settings/voice`: the gateway's voice setting, or null when it is unknown (older gateway, failure). */
     fun voiceEnabled(): Boolean? = runCatching {
