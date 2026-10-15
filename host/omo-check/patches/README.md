@@ -336,7 +336,7 @@ are part of this release.
 
 2026-10-05의 후보는 `5.1.19-zgw`(senpi `2026.10.10`),
 운영 기준은 `5.1.10-zgw`(senpi `2026.10.1-3`)입니다.
-후보 경로는 `redacted/.zigmini-gateway/omo/5.1.19-zgw`입니다.
+후보 경로는 `~/.zigmini-gateway/omo/5.1.19-zgw`입니다.
 기능 커밋 `ccdd08d`, 비교 검사 커밋 `efef70a`, dev 머지
 `763fcd5229e3097796f9d1c3b768640bd632b74b`를 구분합니다.
 `efef70a`와 dev 머지는 같은 Git 트리
@@ -358,7 +358,7 @@ OMO `5.1.10` / senpi `2026.10.1-3`인데 후보는 `5.1.19` /
 근거 파일(호스트 로컬, 재실행하지 않고 보존):
 
 - `~/.zigmini-gateway/omo/checks/2026-10-05T14-06-25-055Z-5.1.19-zgw.json`.
-- `redacted/Developer/zigmini-gateway-wt/omo-5119-ee398023/.omo/evidence/omo-5119-ee398023/`의
+- `~/Developer/zigmini-gateway-wt/omo-5119-ee398023/.omo/evidence/omo-5119-ee398023/`의
   `run-final.sh`, `final-status.txt`, `final-test-all-default.log`,
   `final-test-all-5.1.19-zgw.log`.
 - 패치별 근거는 아래 "OMO 5.1.19 gateway port" 절과

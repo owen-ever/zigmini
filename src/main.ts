@@ -475,7 +475,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 			return sent ? Response.json({ sent, backgroundConnections: phones }) : Response.json({ error: "unknown_routine" }, { status: 404 });
 		}
 	} else {
-		// The LAN port, also published as https://redacted, serves only the Android app: no web UI and no browsers.
+		// The LAN port serves only the Android app: no web UI and no browsers.
 		// Browsers send Origin on every POST and websocket upgrade and cannot set User-Agent from a page; the app never sends Origin.
 		const appOnly = Response.json({ error: "app_only" }, { status: 403 });
 		if (req.headers.has("origin") || !isAppUserAgent(req.headers.get("user-agent"))) return appOnly;

@@ -366,7 +366,7 @@ fun PairingScreen(state: UiState, actions: AppActions) {
                 fontSize = 15.sp,
             )
             Spacer(Modifier.height(16.dp))
-            PillButton("등록 요청", Zig.accent, enabled = !state.busy && pairing?.locked != true, modifier = Modifier.fillMaxWidth().testTag("request")) { actions.requestPairing() }
+            PillButton("등록 요청", Zig.accent, enabled = !state.busy && state.serverUrl.isNotBlank() && pairing?.locked != true, modifier = Modifier.fillMaxWidth().testTag("request")) { actions.requestPairing() }
         }
         state.notice?.let {
             Spacer(Modifier.height(16.dp))
