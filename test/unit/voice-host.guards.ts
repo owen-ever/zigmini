@@ -137,7 +137,7 @@ export async function healthy(port: number): Promise<boolean> {
 	}
 }
 
-export async function waitUntil(label: string, check: () => boolean | Promise<boolean>, ms = 10_000): Promise<void> {
+export async function waitUntil(label: string, check: () => boolean | Promise<boolean>, ms = 30_000): Promise<void> {
 	const deadline = Date.now() + ms;
 	while (!(await check())) {
 		if (Date.now() > deadline) throw new Error(`timeout waiting for ${label}`);
@@ -230,7 +230,7 @@ export const GUARDS: readonly Guard<string>[] = [
 		strictEqual(readFile(markerFile(box)), "off\n");
 		strictEqual(existsSync(join(box.home, "run", "voice.lock")), false, "lock released");
 	}) },
-	{ name: "boot-stops-at-the-first-server-that-never-becomes-ready", run: (libPath) => withBox({ ZGW_STT_CMD: "true", ZGW_STT_WAIT: "1" }, (box) => {
+	{ name: "boot-stops-at-the-first-server-that-never-becomes-ready", run: (libPath) => withBox({ ZGW_STT_CMD: "true", ZGW_STT_WAIT: "1" }, async (box) => {
 		const run = lib(box, libPath, "voice_apply boot");
 		strictEqual(run.exit, 1);
 		ok(run.err.includes("STT 서버 가 1초 안에 준비되지 않았습니다"), run.err);
@@ -238,12 +238,17 @@ export const GUARDS: readonly Guard<string>[] = [
 		deepStrictEqual(listeners(box.ports.mlx), []);
 		deepStrictEqual(listeners(box.ports.tts), []);
 		strictEqual(existsSync(join(box.home, "run", "voice.lock")), false, "lock released after a failure");
-		const stt = { ZGW_STT_CMD: `python3 ${join(box.fakes, "server.py")}`, ZGW_STT_WAIT: "15" };
+		// The later stages need a ready STT server before they reach the failing one. Start it here and wait for its
+		// /health (event-based, bounded) so the library skips it as already running: the stage result no longer depends on
+		// how fast python starts inside the library's own 15 s polling budget under load.
+		await startFake(box, "stt");
+		const stt = { ZGW_STT_WAIT: "15" };
 		const mlx = lib(box, libPath, "voice_apply boot", { ...stt, MLX_SERVE_BIN: "/usr/bin/true", ZGW_MLX_WAIT: "1" });
 		strictEqual(mlx.exit, 1);
 		ok(mlx.err.includes("TTS 서버 가 1초 안에 준비되지 않았습니다"), mlx.err);
 		ok(!mlx.out.includes("지그 음성 서버 ("), "the TTS server is not attempted after a mlx-serve failure");
 		deepStrictEqual(listeners(box.ports.tts), []);
+		await startFake(box, "mlx");
 		const tts = lib(box, libPath, "voice_apply boot", { ...stt, ZGW_TTS_CMD: "true", ZGW_TTS_WAIT: "1" });
 		strictEqual(tts.exit, 1);
 		ok(tts.err.includes("지그 음성 서버 가 1초 안에 준비되지 않았습니다"), tts.err);

@@ -1,0 +1,6 @@
+Todo 46 evidence
+cause: stages 2/3 of the test relied on the library starting a python fake and polling it inside a 15-iteration budget; under load startup time varied.
+change: test starts the stt/mlx fakes itself (startFake, event-based /health wait, bounded 30s) so the library skips them.
+runs_under_load: 30/30 pass with 10 'yes' load processes
+test:all (heavy.sh, temp ZIGMINI_HOME/ZGW_HOME): 98 contract pass 0 fail, exit 0
+mutation voice-host: seed=1323927780 killed=12/12
