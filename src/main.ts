@@ -8,7 +8,6 @@ import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PA
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
 import { applyVoiceAgents } from "./voice/agents.ts";
 import { readUvLock, systemInstallDeps, VoiceInstaller, voiceInstallProgress, voiceLayout } from "./voice/install.ts";
-import { systemContext, systemDeps } from "./cli/launchd.ts";
 import { DialogGate } from "./approvals.ts";
 import { DecisionService } from "./decisions.ts";
 import { OmoCheckScheduler } from "./omo-check.ts";

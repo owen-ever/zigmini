@@ -145,26 +145,22 @@ private val VOICE_INSTALL_TARGETS = setOf(
 
 private fun isVoiceInstallTarget(name: String) = VOICE_INSTALL_TARGETS.any { name == it || name.startsWith("$it$") }
 
-/** Equivalent mutants: the `return null` sites, where the mutant returns null as the code already does. */
+/** Equivalent mutants, derived with the enrollment rules (Todo 44): literal `return null` sites and mask flips outside every default. */
 private val VOICE_INSTALL_EQUIVALENT: Map<Regex, String> by lazy {
-    val bytes = CodeMutator::class.java.classLoader!!.getResourceAsStream(VOICE_INSTALL_TARGET.replace('.', '/') + ".class")!!.readBytes()
-    val node = org.objectweb.asm.tree.ClassNode().also { org.objectweb.asm.ClassReader(bytes).accept(it, 0) }
-    node.methods.filter { isVoiceInstallTarget(it.name) }.flatMap { method ->
-        val real = method.instructions.toArray().filter { it.opcode >= 0 }
-        real.filter { it.opcode == org.objectweb.asm.Opcodes.ARETURN }.withIndex()
-            .filter { (_, insn) -> real[real.indexOf(insn) - 1].opcode == org.objectweb.asm.Opcodes.ACONST_NULL }
-            .map { (n, _) -> Regex(Regex.escape("${method.name}@ARETURN#$n:returnNull")) to "this return already returns null" }
-    }.toMap()
+    nullReturns(VOICE_INSTALL_TARGET, ::isVoiceInstallTarget) + defaultMasks(VOICE_INSTALL_TARGET, ::isVoiceInstallTarget)
 }
 
 internal object VoiceInstallMutator : CodeMutator(VOICE_INSTALL_TARGET, ::isVoiceInstallTarget, VOICE_INSTALL_EQUIVALENT)
 
 class VoiceInstallEquivalenceTest {
-    /** Mutation guard: only null-returning sites are excluded, and every non-null return stays a candidate. */
+    /** Mutation guard: only literal null returns are excluded; a return that other paths reach with a value stays a candidate. */
     @Test fun onlyReturnsOfNullAreExcluded() {
         val returns = VoiceInstallMutator.all().filter { it.id.contains("@ARETURN#") }
         val excluded = returns.filter { VoiceInstallMutator.excludedReason(it) != null }
         assertTrue(excluded.toString(), excluded.isNotEmpty())
+        for (shared in listOf("number@ARETURN#0:returnNull", "text@ARETURN#0:returnNull")) {
+            assertTrue("$shared is a candidate", returns.any { it.id == shared && VoiceInstallMutator.excludedReason(it) == null })
+        }
         for (method in listOf("voiceInstallProgressOf(", "voiceInstallStatusOf(", "voiceStatusViewOf(")) {
             assertTrue("$method keeps a non-null return", returns.any { VoiceInstallMutator.excludedReason(it) == null && it.method.startsWith(method) })
         }
