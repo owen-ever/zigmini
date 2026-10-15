@@ -129,7 +129,11 @@ function mulberry32(seed: number): () => number {
 	};
 }
 
-/** A seeded, bounded sample; the order of `candidates` and the seed fully determine it. */
+/**
+ * A seeded, bounded sample; the order of `candidates` and the seed fully determine it. ZGW_MUTATION_SLICE=k/n instead
+ * returns the k-th of n slices of the whole seeded shuffle and ignores `count`: with one seed, slices 1..n of a suite
+ * cover every candidate exactly once, each in its own process (each mutant's module copy stays in memory).
+ */
 export function sampleMutants(candidates: readonly Mutant[], seed: number, count: number): Mutant[] {
 	const random = mulberry32(seed);
 	const pool = [...candidates];
@@ -137,6 +141,8 @@ export function sampleMutants(candidates: readonly Mutant[], seed: number, count
 		const j = Math.floor(random() * (i + 1));
 		[pool[i], pool[j]] = [pool[j]!, pool[i]!];
 	}
+	const slice = /^(\d+)\/(\d+)$/.exec(process.env.ZGW_MUTATION_SLICE ?? "");
+	if (slice) return pool.filter((_, index) => index % Number(slice[2]) === Number(slice[1]) - 1);
 	return pool.slice(0, count);
 }
 
