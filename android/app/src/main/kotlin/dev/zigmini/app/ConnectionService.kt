@@ -30,7 +30,7 @@ class ConnectionService : Service() {
     private lateinit var connectivity: ConnectivityManager
     private lateinit var links: NotifyConnections
     private val background = Executors.newSingleThreadExecutor { r -> Thread(r, "zgw-notify-profile").apply { isDaemon = true } }
-    private var shown: Pair<String, List<String>>? = null
+    private var shown: Triple<String?, String, List<String>>? = null
 
     private val networkCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) = links.reconnect()
@@ -53,13 +53,14 @@ class ConnectionService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val notification = notifier.connectionNotification(links.summary(), links.lines())
+        val store = GatewayStore(this)
+        val notification = notifier.connectionNotification(store.list().activeEntry?.name, links.summary(), links.lines())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(ReminderNotifier.CONNECTION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING)
         } else {
             startForeground(ReminderNotifier.CONNECTION_ID, notification)
         }
-        val targets = GatewayStore(this).notifyTargets()
+        val targets = store.notifyTargets()
         links.sync(targets)
         if (targets.isEmpty() || !links.keepsRunning()) {
             stopSelf()
@@ -87,14 +88,14 @@ class ConnectionService : Service() {
             stopSelf()
             return
         }
-        val next = links.summary() to links.lines()
+        val next = Triple(GatewayStore(this).list().activeEntry?.name, links.summary(), links.lines())
         synchronized(this) {
             if (next == shown) return
             shown = next
         }
         runCatching {
             getSystemService(NotificationManager::class.java)
-                .notify(ReminderNotifier.CONNECTION_ID, notifier.connectionNotification(next.first, next.second))
+                .notify(ReminderNotifier.CONNECTION_ID, notifier.connectionNotification(next.first, next.second, next.third))
         }.onFailure { Log.w(TAG, "could not update the connection notification", it) }
     }
 

@@ -219,7 +219,7 @@ class ReminderNotifierTest {
 
     @Test
     fun theConnectionNotificationListsEveryGateway() {
-        val notification = notifier.connectionNotification("게이트웨이 2곳 중 1곳 연결됨", listOf("지그 · 연결됨", "바리 · 인증 거부, 다시 등록하세요"))
+        val notification = notifier.connectionNotification(summary = "게이트웨이 2곳 중 1곳 연결됨", lines = listOf("지그 · 연결됨", "바리 · 인증 거부, 다시 등록하세요"))
 
         assertEquals("게이트웨이 2곳 중 1곳 연결됨", notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
         assertEquals(

@@ -14,7 +14,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import android.content.ClipData
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.mutableFloatStateOf
@@ -39,7 +38,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import kotlin.math.sin
-import dev.zigmini.app.R
 import dev.zigmini.app.BuildConfig
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -107,6 +105,7 @@ import dev.zigmini.app.MAX_ATTACHMENTS
 import dev.zigmini.app.Screen
 import dev.zigmini.app.UiState
 import dev.zigmini.core.ActionAnswer
+import dev.zigmini.core.agentDisplayName
 import dev.zigmini.core.ActionRequest
 import dev.zigmini.core.ActivityState
 import dev.zigmini.core.ChatItem
@@ -220,11 +219,13 @@ class AppActions(
 
 @Composable
 fun ZigApp(state: UiState, actions: AppActions) {
-    Box(Modifier.fillMaxSize().background(Zig.bg).safeDrawingPadding()) {
-        when (state.screen) {
-            Screen.Loading -> Text("게이트웨이 확인 중…", color = Zig.muted, modifier = Modifier.align(Alignment.Center))
-            Screen.Pairing -> PairingScreen(state, actions)
-            Screen.Chat -> ChatSurface(state, actions)
+    androidx.compose.runtime.CompositionLocalProvider(LocalProfile provides profileLook(state)) {
+        Box(Modifier.fillMaxSize().background(Zig.bg).safeDrawingPadding()) {
+            when (state.screen) {
+                Screen.Loading -> Text("게이트웨이 확인 중…", color = Zig.muted, modifier = Modifier.align(Alignment.Center))
+                Screen.Pairing -> PairingScreen(state, actions)
+                Screen.Chat -> ChatSurface(state, actions)
+            }
         }
     }
 }
@@ -320,13 +321,6 @@ private fun ChoiceTag(label: String, description: String? = null, modifier: Modi
 }
 
 @Composable
-private fun Avatar(label: String, color: Color, size: Int = 36) {
-    Box(Modifier.size(size.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
-        Text(label, color = Color.White, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Zig.text,
     unfocusedTextColor = Zig.text,
@@ -366,6 +360,10 @@ fun PairingScreen(state: UiState, actions: AppActions) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                AgentAvatar(
+                    (if (active) state.agentAvatar else null) ?: state.gatewayAvatars[entry.gatewayId],
+                    agentDisplayName(entry.name), Modifier.testTag("gateway-avatar-${entry.gatewayId}"), size = 32,
+                )
                 Column(Modifier.weight(1f)) {
                     Text(entry.name ?: entry.baseUrl, color = Zig.text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(if (active) "사용 중 · ${entry.baseUrl}" else entry.baseUrl, color = Zig.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -838,20 +836,17 @@ private fun BouncingAvatar(live: Boolean, busy: Boolean, statusOpen: Boolean = f
             }
         }
     }
+    val profile = LocalProfile.current
     Box(Modifier.width(AVATAR_COLUMN_DP.dp)) {
-        Image(
-            painterResource(R.drawable.zigmini_profile),
-            contentDescription = "zigmini",
-            modifier = Modifier
+        val face = Modifier
                 .offset {
                     IntOffset(
                         (SWAY_DP + SWAY_DP * sin(2 * PI * phase).toFloat()).dp.roundToPx(),
                         (-HOP_DP * abs(sin(4 * PI * phase)).toFloat()).dp.roundToPx(),
                     )
                 }
-                .size(FACE_DP.dp)
-                .testTag("head-avatar"),
-        )
+                .testTag("head-avatar")
+        AgentAvatar(profile.agentAvatar, profile.agentName, face, size = FACE_DP.toInt())
         // A tap switches between the chat and the work status screen like a tab. A sibling over the column, so the moving
         // face keeps its own semantics and the motion is unchanged.
         Box(
@@ -911,17 +906,20 @@ private fun MessageList(
     val canDown by remember { derivedStateOf { list.canScrollForward } }
     Box(Modifier.fillMaxSize()) {
     val readKey = items.lastOrNull { it is ChatItem.User }?.key
+    val profile = LocalProfile.current
+    val agent: @Composable () -> Unit = { AgentAvatar(profile.agentAvatar, profile.agentName, Modifier.testTag("bot-avatar")) }
+    val user: @Composable () -> Unit = { LetterAvatar(profile.userName, Zig.ok) }
     LazyColumn(Modifier.fillMaxSize().testTag("messages"), state = list, contentPadding = PaddingValues(vertical = 8.dp)) {
         items(items, key = { it.key }) { item ->
             when (item) {
-                is ChatItem.User -> MessageRow("자노", "자", Zig.ok, clock(item.ts), if (item.voice) "음성" else null, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key, read = item.key == readKey) {
+                is ChatItem.User -> MessageRow(profile.userName, user, clock(item.ts), if (item.voice) "음성" else null, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key, read = item.key == readKey) {
                     item.references.forEach { ReferenceTag(it, Modifier.testTag("sent-reference-${it.seq}")) }
                     if (item.images.isNotEmpty()) UserImages(item.images, serverUrl)
                     if (item.images.isEmpty() || item.text.isNotBlank()) CopyOnSelect { Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
                 }
-                is ChatItem.Bot -> if (item.precomment) MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), "안내", nameColor = Zig.botName, messageKey = item.key) {
+                is ChatItem.Bot -> if (item.precomment) MessageRow(profile.agentName, agent, clock(item.ts), "안내", nameColor = Zig.botName, messageKey = item.key) {
                     Text(item.text, color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("precomment-${item.key}"))
-                } else MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), null, nameColor = Zig.botName, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key) {
+                } else MessageRow(profile.agentName, agent, clock(item.ts), null, nameColor = Zig.botName, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key) {
                     CopyOnSelect {
                         AnswerText(item.text, serverUrl, item.streaming) { text, streaming -> AnswerMarkdown(text, streaming) }
                     }
@@ -932,7 +930,7 @@ private fun MessageList(
                     fontSize = 13.sp,
                     modifier = Modifier.padding(start = 64.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
                 )
-                is ChatItem.Action -> MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), if (item.request.permission) "권한 요청" else "질문", nameColor = Zig.botName) {
+                is ChatItem.Action -> MessageRow(profile.agentName, agent, clock(item.ts), if (item.request.permission) "권한 요청" else "질문", nameColor = Zig.botName) {
                     ActionCard(item, inbox, online, actions)
                 }
             }
@@ -976,7 +974,7 @@ private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () 
 
 @Composable
 private fun MessageRow(
-    name: String, avatar: String, color: Color, time: String, tag: String?, nameColor: Color = Zig.text,
+    name: String, avatar: @Composable () -> Unit, time: String, tag: String?, nameColor: Color = Zig.text,
     reference: MessageReference? = null, referencesEnabled: Boolean = true, onReference: (Long) -> Unit = {},
     messageKey: String = "", read: Boolean = false, body: @Composable () -> Unit,
 ) {
@@ -988,7 +986,7 @@ private fun MessageRow(
         .referenceSwipe(reference.seq, referencesEnabled, onReference) { x, active -> dragX = x; dragging = active }
     // The gesture reads positions before this offset, so moving the row does not change the measured drag.
     Row(swipe.fillMaxWidth().offset { IntOffset(shownX.roundToInt(), 0) }.padding(horizontal = 12.dp, vertical = 6.dp)) {
-        Avatar(avatar, color)
+        avatar()
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             // Improvement 33: no reference button; a left swipe adds the reference, and TalkBack reads the header with a "참조" action.
@@ -1033,14 +1031,14 @@ private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> 
         }
     }
 
-private fun MessageReference.roleLabel() = if (role == "user") "나" else "zigmini"
+private fun MessageReference.roleLabel(agentName: String) = if (role == "user") "나" else agentName
 
 @Composable
 private fun ReferenceTag(reference: MessageReference, modifier: Modifier = Modifier, enabled: Boolean = true, remove: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(vertical = 2.dp).border(1.dp, Zig.neutral, RoundedCornerShape(4.dp))
         .background(Zig.card, RoundedCornerShape(4.dp)).padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("${reference.roleLabel()}: ${reference.preview}", color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
+        Text("${reference.roleLabel(LocalProfile.current.agentName)}: ${reference.preview}", color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
             modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (remove != null) PillButton("제거", Zig.neutral, enabled = enabled,
             modifier = Modifier.testTag("reference-remove-${reference.seq}").semantics {
