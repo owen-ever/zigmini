@@ -10,7 +10,10 @@ test("engine installer guards kill a fresh seeded sample of code mutants", async
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 16);
 	if (!Number.isInteger(count) || count < 1 || count > 60) throw new Error("mutation_count_must_be_1_to_60");
-	const candidates = enumerateMutants(MUTATION_REGIONS, [RELATIONAL_FLIP]).filter((mutant) => !(mutant.id in EQUIVALENT));
+	const candidates = enumerateMutants(MUTATION_REGIONS, [
+		RELATIONAL_FLIP,
+		{ name: "final-executable-check-deletion", pattern: /candidateExecutable\(candidate\);/g, replace: () => "void 0;" },
+	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length}`);
 	const load = async (src: string): Promise<Modules> => ({

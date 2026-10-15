@@ -16,6 +16,7 @@ test("consent guards kill a fresh seeded sample of code mutants", async () => {
 	const load = async (src: string): Promise<Modules> => ({
 		consent: await import(join(src, "consent/consent.ts")),
 		setup: await import(join(src, "cli/setup.ts")),
+		kind: await import(join(src, "runtime/install-kind.ts")),
 	});
 	const started = performance.now();
 	const control = await runMutant({ ...sample[0]!, id: "control", after: sample[0]!.before }, load, GUARDS);

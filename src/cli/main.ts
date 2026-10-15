@@ -95,7 +95,7 @@ if (import.meta.main) {
 	const refusal = cliGate(argv[0], ctx.paths.home, kind, notice);
 	if (refusal !== null) {
 		deps.err(`${refusal}\n`);
-		process.exit(EXIT_DECLINED);
+		process.exit(0);
 	}
 	if (argv.length === 1 && argv[0] === "status") deps.out(`${consentSummary(ctx.paths.home, kind, notice)}\n`);
 	const code = await runCommand(argv, deps, ctx);

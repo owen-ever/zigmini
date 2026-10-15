@@ -1,5 +1,5 @@
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { createConnection } from "node:net";
 import type { ServerWebSocket } from "bun";
 import { OmoClient } from "../omo/client.ts";
@@ -7,7 +7,47 @@ import { applyPatch, patchPath } from "./apply-patch.ts";
 
 const PATCHES = new URL("../../host/omo-check/patches/", import.meta.url).pathname;
 const LICENSE = "Sustainable Use License 1.0";
+// https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/dev/LICENSE.md
+export const OMO_LICENSE_SHA256 = "b61ac928f152d13517328263e6bee9175b928f9ab696a2d2ca2b6cfd961ddc32";
 const sha = (data: string | Uint8Array) => new Bun.CryptoHasher("sha256").update(data).digest("hex");
+
+export function readEngineLicense(file = new URL("./omo-ai-LICENSE.md", import.meta.url)): string {
+	const text = readFileSync(file, "utf8");
+	if (sha(text) !== OMO_LICENSE_SHA256) throw new Error("engine_license_integrity_mismatch:omo-ai-LICENSE.md");
+	return text;
+}
+
+function inside(root: string, target: string): boolean {
+	const path = relative(root, target);
+	return path !== ".." && !path.startsWith("../") && !isAbsolute(path);
+}
+
+/** Absolute package-manager links must not retain the stock or temporary install directory. */
+export function relocateSymlinks(candidate: string, stock: string): void {
+	const source = realpathSync(stock);
+	const destination = realpathSync(candidate);
+	const visit = (dir: string): void => {
+		for (const entry of readdirSync(dir, { withFileTypes: true })) {
+			const file = join(dir, entry.name);
+			if (entry.isSymbolicLink()) {
+				const target = realpathSync(file);
+				if (inside(source, target)) {
+					const replacement = relative(dirname(file), join(destination, relative(source, target)));
+					rmSync(file);
+					symlinkSync(replacement, file);
+				}
+			} else if (entry.isDirectory()) visit(file);
+		}
+	};
+	visit(destination);
+}
+
+export function candidateExecutable(candidate: string): string {
+	const root = realpathSync(candidate);
+	const executable = realpathSync(join(root, "node_modules/.bin/omo"));
+	if (!inside(root, executable)) throw new Error("engine_candidate_executable_escape");
+	return executable;
+}
 
 export interface PatchManifest {
 	readonly patchRoot: string;
@@ -57,15 +97,19 @@ export function buildPatched(version: string, omoDir: string, patchDir = PATCHES
 	if (!manifest) throw new Error(`engine_manifest_missing:${version}`);
 	const target = `${version}-zgw`;
 	const dest = join(omoDir, target);
+	const stock = join(omoDir, version);
 	if (existsSync(dest)) {
 		verifyHashes(dest, manifest, "patchedSha256");
+		relocateSymlinks(dest, stock);
+		candidateExecutable(dest);
+		writeModifiedNotice(dest, manifest);
 		return target;
 	}
-	const stock = join(omoDir, version);
 	verifyHashes(stock, manifest, "originalSha256");
 	const partial = mkdtempSync(join(omoDir, `.${target}-`));
 	try {
-		cpSync(stock, partial, { recursive: true, dereference: false });
+		cpSync(stock, partial, { recursive: true, dereference: false, verbatimSymlinks: true });
+		relocateSymlinks(partial, stock);
 		for (const patch of manifest.patches) {
 			const root = contained(partial, manifest.patchRoot);
 			const changes = applyPatch(readFileSync(contained(patchDir, patch), "utf8"), (path) => readFileSync(contained(root, path), "utf8"));
@@ -75,13 +119,19 @@ export function buildPatched(version: string, omoDir: string, patchDir = PATCHES
 			}
 		}
 		verifyHashes(partial, manifest, "patchedSha256");
-		const license = readFileSync(join(stock, "node_modules/omo-ai/plugin/LICENSE"), "utf8");
-		writeFileSync(join(partial, "ZIGMINI-MODIFIED.md"), `# 이 사본은 zigmini가 수정함\n\n${manifest.files.map((file) => `- ${file.path}`).join("\n")}\n\n${license}`);
+		candidateExecutable(partial);
+		writeModifiedNotice(partial, manifest);
 		renameSync(partial, dest);
 	} finally {
 		rmSync(partial, { recursive: true, force: true });
 	}
 	return target;
+}
+
+function writeModifiedNotice(candidate: string, manifest: PatchManifest): void {
+	const license = readEngineLicense();
+	const bundled = readFileSync(join(candidate, "node_modules/omo-ai/plugin/LICENSE"), "utf8");
+	writeFileSync(join(candidate, "ZIGMINI-MODIFIED.md"), `# this copy is modified by zigmini\n\n${manifest.files.map((file) => `- ${file.path}`).join("\n")}\n\n## ${LICENSE}\n\n${license}\n## MIT License, bundled Senpi components\n\n${bundled}`);
 }
 
 async function command(args: string[], cwd: string, signal = AbortSignal.timeout(120_000)): Promise<string> {
@@ -103,6 +153,7 @@ export async function installStock(version: string, omoDir: string, registry = p
 			writeFileSync(join(partial, "package.json"), '{"private":true}\n');
 			await command([process.execPath, "add", "--cwd", partial, "--exact", "--ignore-scripts", "--registry", registry, `omo-ai@${version}`], partial);
 			if (!existsSync(join(partial, entry))) throw new Error("engine_entry_missing");
+			relocateSymlinks(partial, partial);
 			renameSync(partial, stock);
 		} finally {
 			rmSync(partial, { recursive: true, force: true });
@@ -114,13 +165,13 @@ export async function installStock(version: string, omoDir: string, registry = p
 	return { omo: version, senpi: match[2]! };
 }
 
-export async function acceptEngineLicense(home: string, candidate: string, options: {
+export async function acceptEngineLicense(home: string, _candidate: string, options: {
 	readonly acceptLicense?: boolean;
 	readonly engineOnly?: boolean;
 	readonly confirmLicense?: (summary: string, path: string) => Promise<boolean>;
 }): Promise<void> {
-	const licensePath = join(candidate, "node_modules/omo-ai/plugin/LICENSE");
-	const hash = sha(readFileSync(licensePath));
+	const licensePath = new URL("./omo-ai-LICENSE.md", import.meta.url).pathname;
+	const hash = sha(readEngineLicense());
 	const receipt = join(home, "omo/LICENSE-ACCEPTED.json");
 	if (existsSync(receipt)) {
 		const accepted = JSON.parse(readFileSync(receipt, "utf8"));
@@ -234,6 +285,7 @@ export async function installEngine(options: {
 	const candidate = join(omoDir, target);
 	await acceptEngineLicense(options.home, candidate, options);
 	await smokeEngine(options.home, candidate, options.smoke);
+	candidateExecutable(candidate);
 	const current = join(omoDir, "current");
 	if (existsSync(current) && !lstatSync(current).isSymbolicLink()) throw new Error("engine_current_not_symlink");
 	const link = join(omoDir, `.current-${crypto.randomUUID()}`);
