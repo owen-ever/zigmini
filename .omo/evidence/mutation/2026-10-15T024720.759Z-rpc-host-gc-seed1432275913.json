@@ -1,0 +1,119 @@
+{
+  "target": "bug 62 host/omo-bridge/rpc-host-gc.ts",
+  "seed": 1432275913,
+  "count": 12,
+  "candidates": 61,
+  "excluded": {},
+  "ms": 1107,
+  "results": [
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#return again !== null && again.version === before.version && again.role === before.role;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 163,
+      "operator": "equality-flip",
+      "before": "\treturn again !== null && again.version === before.version && again.role === before.role;",
+      "after": "\treturn again === null && again.version === before.version && again.role === before.role;",
+      "killedBy": "re-checks-the-process-before-a-signal: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#return { unit, verdict: \"stop\", clients: [] };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 117,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { unit, verdict: \"stop\", clients: [] };",
+      "after": "",
+      "killedBy": "stops-only-detached-idle-old-versions: undefined is not an object (evaluating 'd.unit')"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#2#return again !== null && again.version === before.version && again.role === before.role;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 163,
+      "operator": "equality-flip",
+      "before": "\treturn again !== null && again.version === before.version && again.role === before.role;",
+      "after": "\treturn again !== null && again.version === before.version && again.role !== before.role;",
+      "killedBy": "re-checks-the-process-before-a-signal: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (socket.peer === null) continue;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 101,
+      "operator": "equality-flip",
+      "before": "\t\tif (socket.peer === null) continue;",
+      "after": "\t\tif (socket.peer !== null) continue;",
+      "killedBy": "stops-only-detached-idle-old-versions: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (tag === \"p\" || tag === \"f\") addr = null;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\t\tif (tag === \"p\" || tag === \"f\") addr = null;",
+      "after": "\t\tif (tag !== \"p\" || tag === \"f\") addr = null;",
+      "killedBy": "parses-lsof-unix-peers: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (unit.version === current) return { unit, verdict: \"current-version\", clients: [] };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 112,
+      "operator": "equality-flip",
+      "before": "\t\tif (unit.version === current) return { unit, verdict: \"current-version\", clients: [] };",
+      "after": "\t\tif (unit.version !== current) return { unit, verdict: \"current-version\", clients: [] };",
+      "killedBy": "stops-only-detached-idle-old-versions: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#if (version === \"\" || version.startsWith(\"..\") || version.includes(sep)) return null;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 129,
+      "operator": "statement-deletion",
+      "before": "\tif (version === \"\" || version.startsWith(\"..\") || version.includes(sep)) return null;",
+      "after": "",
+      "killedBy": "reads-current-version-link: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#logical-flip#0#if (script === \"cli-main.js\" && MULTI_SESSION.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 53,
+      "operator": "logical-flip",
+      "before": "\tif (script === \"cli-main.js\" && MULTI_SESSION.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "after": "\tif (script === \"cli-main.js\" || MULTI_SESSION.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "killedBy": "matches-only-gateway-rpc-daemons: /opt/homebrew/bin/bun /Users/x/.zigmini-gateway/omo/5.1.10-zgw/node_modules/@code-yeongyu/senpi/dist/cli-main.js --mode rpc --listen unix:///tmp/i.sock"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (now === undefined) return false;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 161,
+      "operator": "equality-flip",
+      "before": "\tif (now === undefined) return false;",
+      "after": "\tif (now !== undefined) return false;",
+      "killedBy": "re-checks-the-process-before-a-signal: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#boolean-flip#0#if (now === undefined) return false;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 161,
+      "operator": "boolean-flip",
+      "before": "\tif (now === undefined) return false;",
+      "after": "\tif (now === undefined) return true;",
+      "killedBy": "re-checks-the-process-before-a-signal: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#if (sockets === null) return { unit, verdict: \"client-unknown\", clients: [] };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 114,
+      "operator": "statement-deletion",
+      "before": "\t\tif (sockets === null) return { unit, verdict: \"client-unknown\", clients: [] };",
+      "after": "",
+      "killedBy": "stops-only-detached-idle-old-versions: null is not an object (evaluating 'socket of sockets')"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#negation-removal#0#if (!stillSame(unit.lead, omoRoot)) {",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 203,
+      "operator": "negation-removal",
+      "before": "\t\tif (!stillSame(unit.lead, omoRoot)) {",
+      "after": "\t\tif (stillSame(unit.lead, omoRoot)) {",
+      "killedBy": "stop-signals-only-idle-old-gateway-pairs: 18375 still running"
+    }
+  ],
+  "survivors": []
+}
