@@ -122,7 +122,7 @@
       "name": "enroll",
       "status": "pass",
       "ms": 3,
-      "detail": "앱 주소 http://redacted51:18641, 토큰 ad1I…(43), 인증 값 c43e…(81), 재사용 410, Bearer 200, 인증 없음 401"
+      "detail": "앱 주소 http://<lan>:18641, 토큰 ad1I…(43), 인증 값 c43e…(81), 재사용 410, Bearer 200, 인증 없음 401"
     },
     {
       "name": "apk-download",

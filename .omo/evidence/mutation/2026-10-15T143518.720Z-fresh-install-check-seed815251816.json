@@ -364,7 +364,7 @@
       "operator": "statement-deletion",
       "before": "\tif (typeof payload !== \"string\") return null;",
       "after": "",
-      "killedBy": "enroll-url-reads-only-an-app-address: zigmini://enroll?v=1&u=http%3A%2F%2Fredacted51%3A18641&t=tok&g=gid&n=zig"
+      "killedBy": "enroll-url-reads-only-an-app-address: zigmini://enroll?v=1&u=http%3A%2F%2F<lan>%3A18641&t=tok&g=gid&n=zig"
     },
     {
       "id": "scripts/fresh-install-check.ts#equality-flip#0#return typeof message === \"string\" && message.trim() !== \"\" ? message : null;",
@@ -454,7 +454,7 @@
       "operator": "logical-flip",
       "before": "\treturn url !== null && /^https?:\\/\\/[^/]+$/.test(url) ? url : null;",
       "after": "\treturn url !== null || /^https?:\\/\\/[^/]+$/.test(url) ? url : null;",
-      "killedBy": "enroll-url-reads-only-an-app-address: zigmini://enroll?v=1&u=http%3A%2F%2Fredacted51%3A18641%2Fx&t=tok&g=gid&n=zig"
+      "killedBy": "enroll-url-reads-only-an-app-address: zigmini://enroll?v=1&u=http%3A%2F%2F<lan>%3A18641%2Fx&t=tok&g=gid&n=zig"
     },
     {
       "id": "scripts/fresh-install-check.ts#number-shift#3#return text.replace(/[A-Za-z0-9_-]{32,}/g, (match) => /^zigmini-qa-32-\\d{14}(?:-bun)?$/.test(match) ? match : `<redacted ${match.slice(0, 4)} len=${match.length}>`);",

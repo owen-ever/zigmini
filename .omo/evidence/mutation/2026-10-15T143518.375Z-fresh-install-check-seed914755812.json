@@ -22,7 +22,7 @@
       "operator": "logical-flip",
       "before": "\treturn url !== null && /^https?:\\/\\/[^/]+$/.test(url) ? url : null;",
       "after": "\treturn url !== null || /^https?:\\/\\/[^/]+$/.test(url) ? url : null;",
-      "killedBy": "enroll-url-reads-only-an-app-address: zigmini://enroll?v=1&u=http%3A%2F%2Fredacted51%3A18641%2Fx&t=tok&g=gid&n=zig"
+      "killedBy": "enroll-url-reads-only-an-app-address: zigmini://enroll?v=1&u=http%3A%2F%2F<lan>%3A18641%2Fx&t=tok&g=gid&n=zig"
     },
     {
       "id": "scripts/fresh-install-check.ts#boolean-flip#0#let withVoice = false;",
@@ -94,7 +94,7 @@
       "operator": "statement-deletion",
       "before": "\tif (typeof payload !== \"string\") return null;",
       "after": "",
-      "killedBy": "enroll-url-reads-only-an-app-address: zigmini://enroll?v=1&u=http%3A%2F%2Fredacted51%3A18641&t=tok&g=gid&n=zig"
+      "killedBy": "enroll-url-reads-only-an-app-address: zigmini://enroll?v=1&u=http%3A%2F%2F<lan>%3A18641&t=tok&g=gid&n=zig"
     },
     {
       "id": "scripts/fresh-install-check.ts#negation-removal#0#if (!inside(env.HOME)) problems.push(\"home_not_isolated\");",
