@@ -108,3 +108,8 @@ fresh random seed: seed=1715158691215637 mutants=45 excluded=7 candidates=38 cho
 all candidates: seed=2028220911914948 ZGW_MUTANTS=38 -> chosen=38 killed 38, survived 0
   evidence: .omo/evidence/mutation/android-agent-profile-20261015-171310-seed2028220911914948.txt
 excluded (equivalent, reasons in the logs): 4 dead stores to inline markers, 2 "return null" already returning null (cleanName, profileIconPath; derived from the bytecode like EnrollmentGuardTest), 1 non-zero 1->2 before IFEQ (avatarLetter)
+
+== Re-run after merging origin/integrate/npm-distribution dc7d45f (merge 5a161da; adds Todo 16/42 merge, GatewayLiveTest and secret-scan allowlist only) ==
+bun run test:all: unit 1266 pass 0 fail; contract 98 pass 0 fail
+./android/build.sh test: BUILD SUCCESSFUL in 41s; app tests=238 failures=0 errors=0 skipped=0 (app test task inputs unchanged, Gradle reused the result above); core tests=96 failures=0 errors=0
+QA lines of this run: identical to the happy, failure and per-gateway lines above.
