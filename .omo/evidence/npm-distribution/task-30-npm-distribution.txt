@@ -1,0 +1,169 @@
+Plan Todo 30 - zigmini migrate / migrate-run QA evidence (2026-10-15T12:41:00.904Z)
+Branch feat/npm-30-migrate-tool. Isolation: home /tmp/zigmini-qa-30-20261015123953 (fixture old homes, fake checkouts, fresh test sqlite),
+BUN_INSTALL /tmp/zigmini-qa-30-20261015123953-bun, ports 18600-18605, launchd prefix com.zigmini.qa-30 (no launchd job was registered: launchctl, Docker,
+scripts and the zigmini CLI were fakes or fake scripts in the fixture checkout). The production home, DB, Docker gateway and
+launchd labels were not read or touched. Secret values appear only as first 4 chars + length (fixture values).
+
+Unit: bun test test/unit/cli-migrate.test.ts -> 24 pass, 0 fail (21 of 24 are mutation guards).
+
+Mutation (src/cli/migrate.ts, 199 candidates, 0 equivalent exclusions, 30 s per-mutant timeout, via /tmp/zgw-3c7e2118/heavy.sh mutation):
+MUTATION_SEED seed=643031891 slice=1/4 sample=50 candidates=199 excluded=0
+MUTATION_RESULT seed=643031891 killed=50/50 ms=6416
+MUTATION_EVIDENCE /Users/janos/Developer/zigmini-gateway-wt/npm-30/.omo/evidence/mutation/2026-10-15T123803.908Z-cli-migrate-slice1of4.json
+(max RSS 123 MB)
+MUTATION_SEED seed=363622166 slice=2/4 sample=50 candidates=199 excluded=0
+MUTATION_RESULT seed=363622166 killed=50/50 ms=7651
+MUTATION_EVIDENCE /Users/janos/Developer/zigmini-gateway-wt/npm-30/.omo/evidence/mutation/2026-10-15T123812.057Z-cli-migrate-slice2of4.json
+(max RSS 128 MB)
+MUTATION_SEED seed=1325531476 slice=3/4 sample=50 candidates=199 excluded=0
+MUTATION_RESULT seed=1325531476 killed=50/50 ms=7492
+MUTATION_EVIDENCE /Users/janos/Developer/zigmini-gateway-wt/npm-30/.omo/evidence/mutation/2026-10-15T123820.107Z-cli-migrate-slice3of4.json
+(max RSS 89 MB)
+MUTATION_SEED seed=2105470736 slice=4/4 sample=49 candidates=199 excluded=0
+MUTATION_RESULT seed=2105470736 killed=49/49 ms=6501
+MUTATION_EVIDENCE /Users/janos/Developer/zigmini-gateway-wt/npm-30/.omo/evidence/mutation/2026-10-15T123827.141Z-cli-migrate-slice4of4.json
+(max RSS 91 MB)
+MUTATION_SEED seed=119487915 slice=none sample=60 candidates=199 excluded=0
+MUTATION_RESULT seed=119487915 killed=60/60 ms=7502
+MUTATION_EVIDENCE /Users/janos/Developer/zigmini-gateway-wt/npm-30/.omo/evidence/mutation/2026-10-15T123835.163Z-cli-migrate-seed119487915.json
+(max RSS 142 MB)
+MUTATION_SEED seed=967471162 slice=none sample=60 candidates=199 excluded=0
+MUTATION_RESULT seed=967471162 killed=60/60 ms=8493
+MUTATION_EVIDENCE /Users/janos/Developer/zigmini-gateway-wt/npm-30/.omo/evidence/mutation/2026-10-15T123844.271Z-cli-migrate-seed967471162.json
+(max RSS 108 MB)
+MUTATION_SEED seed=1771161482 slice=none sample=60 candidates=199 excluded=0
+MUTATION_RESULT seed=1771161482 killed=60/60 ms=8490
+MUTATION_EVIDENCE /Users/janos/Developer/zigmini-gateway-wt/npm-30/.omo/evidence/mutation/2026-10-15T123853.353Z-cli-migrate-seed1771161482.json
+(max RSS 104 MB)
+
+=== QA-1 migrate-run: health busy:true twice, then busy:false -> runs every step ===
+    | 통과: consent
+    | 통과: idle
+    | 통과: stop_old
+    | 통과: backup
+    | 1. 데이터 복사와 integrity_check: ok (/tmp/zigmini-qa-30-20261015123953/run-success/new-home/data)
+    | 2. secrets 복사(권한 유지): /tmp/zigmini-qa-30-20261015123953/run-success/new-home/secrets
+    | 3. 설정: /tmp/zigmini-qa-30-20261015123953/run-success/new-home/config.env (23개 값)
+    | 4. 엔진: 5.1.30-zgw 복사
+    | 5. 음성 넘겨받기 계획: /tmp/zigmini-qa-30-20261015123953/run-success/new-home/voice/installed.json (음성 켜짐 유지)
+    | 6. 이전을 마쳤습니다. 옛 폴더 /tmp/zigmini-qa-30-20261015123953/run-success/user/.zigmini-gateway 는 그대로입니다.
+    |    되돌리기: zigmini stop --uninstall → /tmp/zigmini-qa-30-20261015123953/run-success/checkout/host/launchd/install.sh → /tmp/zigmini-qa-30-20261015123953/run-success/checkout/host/launchd/install-voice-watch.sh → /tmp/zigmini-qa-30-20261015123953/run-success/checkout/start.sh
+    |    (이전 뒤 생긴 기록은 옛 DB에 없습니다)
+    | 통과: migrate
+    | 통과: uninstall_old_launchd
+    | 통과: setup
+    | 통과: start
+    | 통과: doctor
+    | 통과: voice
+    | 통과: enroll_ping
+    | migrate-run 결과: migrated (/tmp/zigmini-qa-30-20261015123953/run-success/new-home/migrate-result.json)
+exit=0
+script calls: ["stop.sh","host/launchd/install.sh --uninstall","host/launchd/install-voice-watch.sh --uninstall"]
+zigmini calls: ["setup --non-interactive --accept-license --access domain --domain https://qa30.example.test","start","doctor --json","(selfCleanup)"]
+result.outcome=migrated rolledBack=false steps=consent:ok,idle:ok,stop_old:ok,backup:ok,migrate:ok,uninstall_old_launchd:ok,setup:ok,start:ok,doctor:ok,voice:ok,enroll_ping:ok
+old gateway-data/secrets hashes unchanged: true
+PASS=true
+
+=== QA-2 migrate-run: health stays busy:true past the (shortened) wait limit -> not_idle, nothing touched ===
+    | 통과: consent
+    | 실패: idle - not_idle
+    | migrate-run 결과: not_idle (/tmp/zigmini-qa-30-20261015123953/run-not-idle/new-home/migrate-result.json)
+exit=1 outcome=not_idle script calls=[] zigmini/launchd calls=[] new data folder exists=false
+old home tree hash unchanged: true
+PASS=true
+
+=== QA-3 migrate-run: (e) setup fails -> (g) rollback runs zigmini stop --uninstall, install.sh, install-voice-watch.sh, ./start.sh ===
+    | 통과: consent
+    | 통과: idle
+    | 통과: stop_old
+    | 통과: backup
+    | 1. 데이터 복사와 integrity_check: ok (/tmp/zigmini-qa-30-20261015123953/run-rollback/new-home/data)
+    | 2. secrets 복사(권한 유지): /tmp/zigmini-qa-30-20261015123953/run-rollback/new-home/secrets
+    | 3. 설정: /tmp/zigmini-qa-30-20261015123953/run-rollback/new-home/config.env (23개 값)
+    | 4. 엔진: 5.1.30-zgw 복사
+    | 5. 음성 넘겨받기 계획: /tmp/zigmini-qa-30-20261015123953/run-rollback/new-home/voice/installed.json (음성 켜짐 유지)
+    | 6. 이전을 마쳤습니다. 옛 폴더 /tmp/zigmini-qa-30-20261015123953/run-rollback/user/.zigmini-gateway 는 그대로입니다.
+    |    되돌리기: zigmini stop --uninstall → /tmp/zigmini-qa-30-20261015123953/run-rollback/checkout/host/launchd/install.sh → /tmp/zigmini-qa-30-20261015123953/run-rollback/checkout/host/launchd/install-voice-watch.sh → /tmp/zigmini-qa-30-20261015123953/run-rollback/checkout/start.sh
+    |    (이전 뒤 생긴 기록은 옛 DB에 없습니다)
+    | 통과: migrate
+    | 통과: uninstall_old_launchd
+    | 실패: setup - zigmini setup 종료 코드 1
+    | 통과: rollback
+    | migrate-run 결과: rolled_back (/tmp/zigmini-qa-30-20261015123953/run-rollback/new-home/migrate-result.json)
+exit=1 outcome=rolled_back
+script calls: ["stop.sh","host/launchd/install.sh --uninstall","host/launchd/install-voice-watch.sh --uninstall","host/launchd/install.sh","host/launchd/install-voice-watch.sh","start.sh"]
+zigmini calls: ["setup --non-interactive --accept-license","stop --uninstall","(selfCleanup)"]
+failed step: {"name":"setup","ok":false,"ms":0,"detail":"zigmini setup 종료 코드 1"}
+old gateway-data/secrets hashes unchanged: true
+second migrate-run on the same home (state done) is allowed past the re-entry check: unfinishedRun=false
+PASS=true
+
+=== QA-4 happy: isolated migrate of an old-home fixture, then an isolated gateway on 18600 reads the same session path ===
+-- dry-run --
+    | 이전 계획 (/tmp/zigmini-qa-30-20261015123953/happy/user/.zigmini-gateway → /tmp/zigmini-qa-30-20261015123953/happy/new-home, 옛 폴더는 바꾸지 않음)
+    |   1. 복사: /tmp/zigmini-qa-30-20261015123953/happy/user/.zigmini-gateway/gateway-data → /tmp/zigmini-qa-30-20261015123953/happy/new-home/data, 복사본 PRAGMA integrity_check
+    |   2. 복사(권한 유지): /tmp/zigmini-qa-30-20261015123953/happy/user/.zigmini-gateway/secrets → /tmp/zigmini-qa-30-20261015123953/happy/new-home/secrets
+    |   3. 설정: /tmp/zigmini-qa-30-20261015123953/happy/new-home/config.env
+    |      ZGW_LAN_PORT=18601
+    |      ZGW_OMO_URL=ws://127.0.0.1:18602
+    |      ZGW_OMO_TOKEN_FILE=/tmp/zigmini-qa-30-20261015123953/happy/new-home/secrets/omo-ws-token
+    |      ZGW_OMO_CWD=/tmp/zigmini-qa-30-20261015123953/happy/user
+    |      ZGW_OMO_CHECK_CWD=/tmp/zigmini-qa-30-20261015123953/happy/user/Developer/zigmini-gateway
+    |      ZGW_OMO_SESSION_DIR=/tmp/zigmini-qa-30-20261015123953/happy/user/.zigmini-gateway/omo-agent/sessions
+    |      ZGW_OMO_PERMISSION_PRESET=full-access
+    |      ZGW_MEDIA_HOST_DIR=/tmp/zigmini-qa-30-20261015123953/happy/new-home/data/media
+    |      ZGW_STT_PROVIDER=openai-compatible
+    |      ZGW_STT_BASE_URL=http://127.0.0.1:18603/v1
+    |      ZGW_STT_LANGUAGE=ko
+    |      ZGW_TTS_PROVIDER=openai-compatible
+    |      ZGW_TTS_BASE_URL=http://127.0.0.1:18604/v1
+    |      ZGW_TTS_MODEL=Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit
+    |      ZGW_TTS_LANGUAGE=korean
+    |      ZGW_TTS_VOICE=sohee
+    |      ZGW_PORT=18600
+    |      ZGW_LAN_HOST=127.0.0.1
+    |      ZGW_OMO_PORT=18602
+    |      ZGW_STT_PORT=18603
+    |      ZGW_TTS_PORT=18604
+    |      ZGW_NOTION_TOKEN_FILE=/tmp/zigmini-qa-30-20261015123953/happy/new-home/secrets/notion-token
+    |      PATH=/opt/qa-30/bin:/usr/bin:/bin:/usr/sbin:/sbin
+    |   4. 엔진: /tmp/zigmini-qa-30-20261015123953/happy/user/.zigmini-gateway/omo/5.1.30-zgw 복사, current → 5.1.30-zgw
+    |   5. 음성 넘겨받기: voice-setting 유지, com.zigmini.qa-30.stt(18603)·com.zigmini.qa-30.tts(18604) 계획 → /tmp/zigmini-qa-30-20261015123953/happy/new-home/voice/installed.json (mlx-serve 23244는 넘겨받지 않음)
+    |   6. 되돌리기: zigmini stop --uninstall → /tmp/zigmini-qa-30-20261015123953/happy/checkout/host/launchd/install.sh → /tmp/zigmini-qa-30-20261015123953/happy/checkout/host/launchd/install-voice-watch.sh → /tmp/zigmini-qa-30-20261015123953/happy/checkout/start.sh
+    | 사전 조건: 통과
+-- run --
+    | 1. 데이터 복사와 integrity_check: ok (/tmp/zigmini-qa-30-20261015123953/happy/new-home/data)
+    | 2. secrets 복사(권한 유지): /tmp/zigmini-qa-30-20261015123953/happy/new-home/secrets
+    | 3. 설정: /tmp/zigmini-qa-30-20261015123953/happy/new-home/config.env (23개 값)
+    | 4. 엔진: 5.1.30-zgw 복사
+    | 5. 음성 넘겨받기 계획: /tmp/zigmini-qa-30-20261015123953/happy/new-home/voice/installed.json (음성 켜짐 유지)
+    | 6. 이전을 마쳤습니다. 옛 폴더 /tmp/zigmini-qa-30-20261015123953/happy/user/.zigmini-gateway 는 그대로입니다.
+    |    되돌리기: zigmini stop --uninstall → /tmp/zigmini-qa-30-20261015123953/happy/checkout/host/launchd/install.sh → /tmp/zigmini-qa-30-20261015123953/happy/checkout/host/launchd/install-voice-watch.sh → /tmp/zigmini-qa-30-20261015123953/happy/checkout/start.sh
+    |    (이전 뒤 생긴 기록은 옛 DB에 없습니다)
+exit=0
+config.env PATH (from fixture plist via plutil)=/opt/qa-30/bin:/usr/bin:/bin:/usr/sbin:/sbin ZGW_TTS_MODEL=Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit ZGW_TTS_VOICE=sohee ZGW_OMO_URL=ws://127.0.0.1:18602 ZGW_OMO_SESSION_DIR=/tmp/zigmini-qa-30-20261015123953/happy/user/.zigmini-gateway/omo-agent/sessions
+copied omo-ws-token: first4=qa-t length=19 mode=600
+old gateway-data/secrets hashes unchanged: true (b1c415715dab, ed7bf76129fd)
+PASS(migrate)=true
+
+=== QA-5 failure: a fake server listens on the old web port (18600 stands in for 8700) -> refused, nothing written ===
+    !! 이전하지 않았습니다.
+    !!   - 옛 게이트웨이가 실행 중입니다. 먼저 사용자 허가를 받고 ./stop.sh 로 멈추세요 (사용 중인 포트: 18600)
+exit=1 new home unchanged=true old home unchanged=true
+PASS=true
+
+
+=== QA-4b isolated gateway from the migrated home (web 18600, LAN 18601 on 127.0.0.1) ===
+health HTTP 200 body={"ok":true,"omo":"disconnected","stt":"openai-compatible","tts":"openai-compatible","busy":false,"maintenanceHeld":false,"rotation":{},"voice":"on"}
+listening: bun 75508 127.0.0.1:18600 | bun 75508 127.0.0.1:18601 |  | 
+gateway config as loaded with config.env: {"omoSessionDir":"/tmp/zigmini-qa-30-20261015123953/happy/user/.zigmini-gateway/omo-agent/sessions","dataDir":"/tmp/zigmini-qa-30-20261015123953/happy/new-home/data","port":18600,"lanPort":18601,"lanHost":"127.0.0.1","voiceSettingFile":"/tmp/zigmini-qa-30-20261015123953/happy/new-home/data/voice-setting","omoUrl":"ws://127.0.0.1:18602"}
+migrated DB session_path=/tmp/zigmini-qa-30-20261015123953/happy/user/.zigmini-gateway/omo-agent/sessions/s1.jsonl exists=true inside config session dir=true
+gateway exit after SIGTERM: 0
+gateway log tail: zgw.native_lifecycle {"v":1,"gatewayId":"e0c36316-e800-40e8-864d-4491f1c554f1","pid":75508,"connectionGeneration":1,"seq":1,"at":1792068034682,"event":"connecting","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null} / zigmini-gateway listening on http://127.0.0.1:18600 and device-login LAN http://127.0.0.1:18601 (omo ws://127.0.0.1:18602) / zgw.native_lifecycle {"v":1,"gatewayId":"e0c36316-e800-40e8-864d-4491f1c554f1","pid":75508,"connectionGeneration":1,"seq":2,"at":1792068034688,"event":"disconnected","bridgeEpoch":null,"nativeInstanceId":null,"nativeGeneration":null}
+PASS=true
+
+=== QA-6 adversarial: stale/broken migrate-state.json blocks a second migrate-run through the real CLI ===
+unfinished: exit=1 / 이전 시도가 끝나지 않았습니다. 결과를 확인하세요: /tmp/zigmini-qa-30-20261015123953/reentry/home/migrate-state.json, /tmp/zigmini-qa-30-20261015123953/reentry/home/migrate-result.json | home files unchanged=true
+PASS=true
+broken: exit=1 / 이전 시도가 끝나지 않았습니다. 결과를 확인하세요: /tmp/zigmini-qa-30-20261015123953/reentry/home/migrate-state.json, /tmp/zigmini-qa-30-20261015123953/reentry/home/migrate-result.json | home files unchanged=true
+PASS=true
