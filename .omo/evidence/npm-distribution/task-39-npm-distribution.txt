@@ -1,0 +1,40 @@
+== Todo 39 evidence (branch feat/npm-39-docker-image-check) ==
+== HAPPY: bash scripts/docker-image-check.sh on current tree (Todo 3 not applied), pin file test/contract/compat.json ==
+[1/4] 이미지 빌드 zigmini-gateway:qa-20261015091508
+[2/4] 컨테이너 실행 zigmini-qa-20261015091508 (웹 18780, 앱 18781)
+[3/4] 확인
+  /api/health: 200 {"ok":true,"omo":"disconnected","stt":"openai-compatible","tts":"openai-compatible","busy":false,"maintenanceHeld":false,"rotation":{},"voice":"on"}
+  버전 정보
+  · 게이트웨이: 0.7.0-beta.14 (빌드 커밋 qa-20261015091508)
+  · 게이트웨이 OMO: 확인 실패 (OMO 연결 상태 disconnected) · 저장소 고정 omo 5.1.30 / senpi 2026.10.11
+  · 최신 OMO: 확인 실패 (offline)
+[4/4] 정리
+통과: 패키지 버전 0.7.0-beta.14, OMO 고정 버전 5.1.30
+EXIT=0
+
+== FAILURE: temporary copy whose Dockerfile lost the 'COPY src' line (diff above shows only that line) ==
+heavy-slot wait: test (held: 20433 20557 )
+heavy-slot wait: test (held: 20433 58862 )
+heavy-slot wait: test (held: 20433 58862 )
+[1/4] 이미지 빌드 zigmini-gateway:qa-20261015091915
+[2/4] 컨테이너 실행 zigmini-qa-20261015091915 (웹 18780, 앱 18781)
+[3/4] 확인
+error: Module not found "src/main.ts"
+실패: /api/health 가 40초 안에 200 과 ok 필드를 주지 않았습니다. (마지막 응답 코드 000)
+exit code of the failing run: 1
+
+== AFTER BOTH RUNS ==
+docker ps -a --filter name=zigmini-qa- :
+       0
+docker images --filter reference=zigmini-gateway:qa-* :
+       0
+ls /tmp/zigmini-qa-39-* (excluding evidence logs and this copy):
+       0
+production tags untouched:
+dev 0bd95524028e
+previous 1cddca5c10e5
+
+== TESTS ==
+bun test test/unit/docker-image-check.test.ts: 15 pass 0 fail (4 plain + 11 guard tests)
+bun run test:all (merged integrate/npm-distribution, already up to date): EXIT=0, contract 98 pass 0 fail
+bun test test/mutation/docker-image-check.test.ts (fresh seed): seed=79503069 killed=15/15 survivors=0 candidates=41 excluded=0 evidence=.omo/evidence/mutation/2026-10-15T001844.386Z-docker-image-check-seed79503069.json
