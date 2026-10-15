@@ -51,6 +51,8 @@ import dev.zigmini.core.parseEnrollPayload
 import dev.zigmini.core.Envelope
 import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewayException
+import dev.zigmini.core.UpdateAnswer
+import dev.zigmini.core.updateRefusalText
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.PairingStatus
 import dev.zigmini.core.HistoryPage
@@ -116,6 +118,8 @@ data class UiState(
     val versionNotice: VersionNotice? = null,
     /** The active gateway's update progress or result (`update.progress`, `update.result`); null shows nothing. */
     val updateLine: String? = null,
+    /** The notice's update button sent `POST /api/update` and waits for its answer or the `update.result` (plan Todo 48). */
+    val updateBusy: Boolean = false,
     val speaking: Boolean = false,
     val memoOpen: Boolean = false,
     val memoText: String = "",
@@ -213,6 +217,8 @@ internal data class AppModelTestHooks(
     val voiceSetting: suspend () -> Boolean? = { null },
     /** `GET /api/update/status` as [GatewayApi.updateStatus] answers it: null when unknown. */
     val updateStatus: suspend () -> JsonElement? = { null },
+    /** `POST /api/update` with the version asked for, as [GatewayApi.requestUpdate] answers it. */
+    val requestUpdate: suspend (String) -> UpdateAnswer = { error("requestUpdate is not configured") },
     /** Replace the push-to-talk recorder: [startRecorder] begins, [stopRecorder] returns the recording. */
     val startRecorder: (() -> Unit)? = null,
     val stopRecorder: (() -> ByteArray?)? = null,
@@ -549,7 +555,7 @@ class AppModel internal constructor(
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, statusOpen = false, referenceConv = null, draftReferences = emptyList(),
-                appUpdate = null, appDownloadBusy = false,
+                appUpdate = null, appDownloadBusy = false, updateBusy = false,
             )
         }
     }
@@ -612,7 +618,9 @@ class AppModel internal constructor(
                 voiceEvents++
                 applyVoiceAvailable(voiceAvailableOf(enabled))
             }
-            "update.progress", "update.result" -> updateLineOf(e.type, e.data)?.let { line -> _ui.update { it.copy(updateLine = line) } }
+            "update.progress", "update.result" -> updateLineOf(e.type, e.data)?.let { line ->
+                _ui.update { it.copy(updateLine = line, updateBusy = it.updateBusy && e.type != "update.result") }
+            }
             "version.available" -> versionNoticeOf(e.data)?.let { notice ->
                 versionEvents++
                 _ui.update { it.copy(versionNotice = notice) }
@@ -1219,6 +1227,28 @@ class AppModel internal constructor(
     }
 
     fun dismissVersionNotice() = _ui.update { it.copy(versionNotice = null) }
+
+    /**
+     * The notice's "업데이트" button after its confirmation (plan Todo 48): asks the active gateway to update itself to the
+     * notice's version. A started update keeps the button busy until `update.result`; a refusal shows why and is not retried.
+     */
+    fun updateGateway() {
+        val state = _ui.value
+        val notice = state.versionNotice ?: return
+        if (!notice.updatable || state.updateBusy) return
+        val gateway = state.activeGateway
+        _ui.update { it.copy(updateBusy = true, updateLine = "업데이트를 요청하는 중 (${notice.current} → ${notice.latest})") }
+        scope.launch {
+            val refusal = try {
+                updateRefusalText(if (testHooks != null) testHooks.requestUpdate(notice.latest) else remote { requestUpdate(notice.latest) })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                describe(e, "업데이트 요청")
+            }
+            if (refusal != null) _ui.update { if (it.activeGateway == gateway) it.copy(updateBusy = false, updateLine = refusal) else it }
+        }
+    }
 
     /**
      * Off stops a reply being played and discards a recording without sending it; the user's voice-reply choice
