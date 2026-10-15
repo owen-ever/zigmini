@@ -35,7 +35,7 @@ function runDoctor(dir: string, store: number, production: number) {
 	const result = Bun.spawnSync(["bash", join(ROOT, "doctor.sh")], {
 		cwd: ROOT,
 		env: {
-			...process.env, PATH: `${bin}:${process.env.PATH}`, ZGW_HOME: home, ZGW_OMO_AGENT_DIR: agentDir, BUN: process.execPath,
+			...process.env, PATH: `${bin}:${process.env.PATH}`, ZGW_HOME: home, ZIGMINI_HOME: home, ZGW_OMO_AGENT_DIR: agentDir, BUN: process.execPath,
 			ZGW_LAUNCHD_NO_LOAD: "1", ZGW_LAUNCHD_DIR: join(dir, "launchd"),
 		},
 	});
@@ -63,7 +63,7 @@ test("the doctor command exits 3 on a warning and 0 otherwise", () => withTemp((
 	for (const [store, code] of [[8, 3], [7, 0]] as const) {
 		const { home, agentDir } = doctorHome(join(dir, String(store)), store, 7);
 		const result = Bun.spawnSync([process.execPath, join(ROOT, "host/omo-check/thread-gateway-schema.ts"), "doctor"], {
-			env: { ...process.env, ZGW_HOME: home, ZGW_OMO_AGENT_DIR: agentDir },
+			env: { ...process.env, ZGW_HOME: home, ZIGMINI_HOME: home, ZGW_OMO_AGENT_DIR: agentDir },
 		});
 		expect(result.exitCode).toBe(code);
 		expect(result.stdout.toString()).toContain(`(정보) 저장소 ${join(agentDir, "gateway", "gateway.sqlite")}: 스키마 ${store}`);

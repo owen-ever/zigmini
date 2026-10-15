@@ -171,6 +171,7 @@ await (await import("./host/omo-check/check.ts")).main();
 			...process.env,
 			HOME: home,
 			ZGW_HOME: home,
+			ZIGMINI_HOME: home,
 			ZGW_OMO_TOKEN_FILE: join(home, "secrets/omo-ws-token"),
 			ZGW_TRUSTED_URL: server.url.toString(),
 			PATH: `${join(dir, "fake-bin")}:/usr/bin:/bin`,
