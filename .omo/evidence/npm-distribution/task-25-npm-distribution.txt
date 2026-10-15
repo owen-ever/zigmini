@@ -1,0 +1,42 @@
+# Todo 25 QA 증거 - '/' 사용량 명령 /usage (개선 30)
+작성: 2026-10-15T08:39:09.413Z / 브랜치 feat/npm-25-usage-command
+
+## 격리 환경
+- 홈 /tmp/zigmini-qa-25-20261015T083815, BUN_INSTALL /tmp/zigmini-qa-25-20261015T083815-bun, 포트 웹 18500 / 앱 18501(꺼짐) / 브리지 18502(없음) / STT 18503 / TTS 18504 / 가짜 제공자 18505
+- 비밀 값(QA 전용 무작위): omo-ws-token 앞4 "qa25" 길이 36; claude 토큰 앞4 "sk-a" 길이 54; codex 토큰 앞4 "qa25" 길이 47
+- 에이전트 폴더: ZGW_OMO_AGENT_DIR=/tmp/zigmini-qa-25-20261015T083815/agent (가짜 auth.json, credential-pool-state.json). 사용자 ~/.omo/agent, 운영 홈, 운영 DB는 읽거나 쓰지 않음. launchd 등록 없음.
+- 실제 제공자 API는 부르지 않음: 게이트웨이 시나리오의 토큰은 만료 상태로 두어 네트워크 요청이 없고, 제공자 시나리오는 가짜 제공자 서버 127.0.0.1:18505를 createUsageReport의 endpoints 인자로 씀(출하 코드에 시험 환경 변수 스위치 없음).
+
+## happy 1 - 격리 게이트웨이(bun src/main.ts, 웹 18500)에서 /usage 응답에 슬롯 두 개
+명령: 웹소켓 ws://127.0.0.1:18500/ws 에 {"type":"input.text","conv":"main","data":{"text":"/usage"}}
+- /api/health: {"ok":true,"omo":"disconnected","stt":"openai-compatible","tts":"openai-compatible","busy":false,"maintenanceHeld":false,"rotation":{},"voice":"on"}
+- notice: {"kind":"usage","level":"info","message":"계정 사용량\n· work (anthropic-subscription) [고정]: 토큰 만료 (OMO가 다음 사용 때 갱신) · 최근 사용 10/15 17:36\n· default (chatgpt-subscription): 토큰 만료 (OMO가 다음 사용 때 갱신)"}
+- OMO로 간 사용자 메시지(message.user): 0 건 (게이트웨이가 직접 답함)
+- /api/commands (OMO 연결 없음): 503 {"error":"omo_not_ready"} - 슬래시 목록은 OMO 명령 목록에 붙으므로 OMO가 없을 때는 /version과 같이 목록이 503. 목록 포함은 test/unit/hub.test.ts에서 확인.
+- 게이트웨이 로그(4줄)와 응답의 토큰 노출: 0 건, auth.json 변경 없음: true
+- 종료: SIGTERM, 종료 코드 0
+- 첫 실행(pid 38856)도 같은 notice를 받음: {"kind":"usage","level":"info","message":"계정 사용량\n· work (anthropic-subscription) [고정]: 토큰 만료 (OMO가 다음 사용 때 갱신) · 최근 사용 10/15 17:36\n· default (chatgpt-subscription): 토큰 만료 (OMO가 다음 사용 때 갱신)"}. 그 실행은 stderr를 읽지 않는 파이프로 띄워 셀이 끝난 뒤 스스로 끝났고(로그에 오류 없음), 위 두 번째 실행에서 종료까지 확인함.
+
+## happy 2 - 가짜 제공자(18505)에서 슬롯 세 개의 남은 비율·초기화 시각·고정 표시 (이메일 이름 슬롯은 "계정 2"로 표시)
+```
+계정 사용량
+· work (anthropic-subscription) [고정]: 5h 남음 65% (초기화 10/15 19:38) · 7d 남음 30% (초기화 10/18 17:38)
+· 계정 2 (anthropic-subscription): 5h 남음 65% (초기화 10/15 19:38) · 7d 남음 30% (초기화 10/18 17:38)
+· default (chatgpt-subscription): 5h 남음 88% (초기화 10/15 19:08)
+```
+
+## failure - 제공자 하나(owner 슬롯의 claude 요청)가 500일 때 그 슬롯만 "조회 실패"
+```
+계정 사용량
+· work (anthropic-subscription) [고정]: 5h 남음 65% (초기화 10/15 19:38) · 7d 남음 30% (초기화 10/18 17:38)
+· 계정 2 (anthropic-subscription): 조회 실패 (HTTP 500)
+· default (chatgpt-subscription): 5h 남음 88% (초기화 10/15 19:08)
+```
+- 가짜 제공자 요청: ["claude","claude","codex","claude","claude","codex"]
+- 응답에 비밀 값·식별자·서버 본문 노출: 0 건
+
+## 적대 시나리오
+- 잘못된 입력: auth.json 형식 오류·빈 객체·배열·null 항목 → 행 없음 또는 "JSON 형식 오류" (usage-command.test.ts)
+- 멈춘 제공자: 시간 초과 → 그 슬롯만 "조회 실패 (시간 초과)" (usage-command.test.ts, 20ms)
+- 거짓 성공: HTML 200, 빈 JSON → "응답에 사용량 없음"으로 실패 표시
+- 서버 본문과 오류 문자열(토큰 포함 가능)은 응답에 넣지 않음: HTTP 상태 또는 고정 문구만
