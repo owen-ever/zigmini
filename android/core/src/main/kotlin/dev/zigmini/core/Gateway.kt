@@ -65,6 +65,22 @@ class GatewayApi(
         }
     }
 
+    /** `GET /api/app/version`: the app this gateway serves, or null when it serves none (or is older than APK serving). */
+    fun appVersion(): ServedApp? = call(request("api/app/version").get()).use { res ->
+        if (res.code == 404) return null
+        val json = body(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+        servedAppOf(json as? JsonObject ?: throw GatewayException(res.code, "malformed_app_version"))
+    }
+
+    /** `POST /api/app/download-link`: a 10-minute APK link on this gateway's own address, for the system browser. */
+    fun appDownloadLink(): String = call(request("api/app/download-link").post(ByteArray(0).toRequestBody())).use { res ->
+        val json = bodyJson(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, json.str("error") ?: "http_${res.code}")
+        val path = json.str("path")?.takeIf(::isApkLinkPath) ?: throw GatewayException(res.code, "malformed_download_link")
+        base.toString().trimEnd('/') + path
+    }
+
     fun status(): PairingStatus = call(request("api/device/status").get()).use { pairingStatusOf(it.code, it.body?.string().orEmpty()) }
 
     fun requestPairing(): PairingResult = call(request("api/device/request").post(ByteArray(0).toRequestBody())).use { res ->

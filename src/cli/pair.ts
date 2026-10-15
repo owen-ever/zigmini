@@ -12,7 +12,9 @@ export const PAIR_ERRORS = {
 	gateway_down: "게이트웨이에 연결하지 못했습니다. `zigmini start`로 시작한 뒤 다시 하세요.",
 	access_url_unknown: "접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인하세요.",
 	bad_response: "게이트웨이가 알 수 없는 응답을 보냈습니다.",
+	apk_unavailable: "이 설치에는 내려받을 앱(APK)이 없습니다.",
 } as const;
+export const APK_INSTALL_HINT = "출처를 알 수 없는 앱 설치 허가가 필요합니다";
 export type PairErrorReason = keyof typeof PAIR_ERRORS | `http_${number}`;
 
 export class PairError extends Error {
@@ -81,10 +83,53 @@ export function enrollmentText(qrcode: QRCodeFactory, enrollment: Enrollment, no
 		+ `접속 주소: ${enrollment.url}\n폰의 지그미니 앱에서 QR을 찍으세요. 만료되면 \`zigmini pair\`로 새 QR을 만듭니다.\n`;
 }
 
-export function pairFailureLine(error: unknown): string {
+function failureReason(error: unknown): string {
 	const reason = error instanceof PairError ? error.reason : error instanceof Error ? error.message : String(error);
-	const known = (PAIR_ERRORS as Record<string, string>)[reason];
-	return `폰 등록 QR을 만들지 못했습니다: ${known ?? `게이트웨이 응답 ${reason}`}`;
+	return (PAIR_ERRORS as Record<string, string>)[reason] ?? `게이트웨이 응답 ${reason}`;
+}
+
+export function pairFailureLine(error: unknown): string {
+	return `폰 등록 QR을 만들지 못했습니다: ${failureReason(error)}`;
+}
+
+export function apkFailureLine(error: unknown): string {
+	return `앱 내려받기 QR을 만들지 못했습니다: ${failureReason(error)}`;
+}
+
+export interface ApkLink {
+	readonly url: string;
+	readonly expiresAt: number;
+	readonly versionName: string;
+}
+
+/** One APK download link (plan Todo 20) from the web port; it carries the address the phone uses. */
+export async function mintApkLink(fetchFn: FetchLike, webPort: number): Promise<ApkLink> {
+	let res: Awaited<ReturnType<FetchLike>>;
+	try {
+		res = await fetchFn(`http://127.0.0.1:${webPort}/api/app/download-link`, { method: "POST" });
+	} catch {
+		throw new PairError("gateway_down");
+	}
+	const body = (await res.json().catch(() => null)) as { url?: unknown; expiresAt?: unknown; versionName?: unknown; error?: unknown } | null;
+	if (res.status === 503 && body?.error === "access_url_unknown") throw new PairError("access_url_unknown");
+	if (res.status === 404 && body?.error === "apk_unavailable") throw new PairError("apk_unavailable");
+	if (res.status !== 200) throw new PairError(`http_${res.status}`);
+	if (typeof body?.url !== "string" || !/^https?:\/\/[^\s/]+\/app\/zigmini\.apk\?t=\S+$/.test(body.url)) throw new PairError("bad_response");
+	if (typeof body.expiresAt !== "string" || typeof body.versionName !== "string") throw new PairError("bad_response");
+	const expiresAt = Date.parse(body.expiresAt);
+	if (!Number.isFinite(expiresAt)) throw new PairError("bad_response");
+	return { url: body.url, expiresAt, versionName: body.versionName };
+}
+
+/** The terminal text for the APK QR: caption, QR, the address without the link token, and the install permission hint. */
+export function apkLinkText(qrcode: QRCodeFactory, link: ApkLink, now: number): string {
+	return `앱 내려받기 QR (지그미니 ${link.versionName}, ${minutesLeft(link.expiresAt, now)}분 동안 쓸 수 있음)\n${qrAnsi(qrcode, link.url)}`
+		+ `접속 주소: ${new URL(link.url).origin}\n폰 카메라로 QR을 찍어 APK를 받으세요. ${APK_INSTALL_HINT}. 만료되면 \`zigmini pair --apk\`로 새 QR을 만듭니다.\n`;
+}
+
+export async function apkQr(fetchFn: FetchLike, webPort: number, now: () => number): Promise<string> {
+	const link = await mintApkLink(fetchFn, webPort);
+	return apkLinkText(await loadQrcode(), link, now());
 }
 
 async function loadQrcode(): Promise<QRCodeFactory> {
@@ -97,12 +142,13 @@ export async function enrollmentQr(fetchFn: FetchLike, webPort: number, now: () 
 	return enrollmentText(await loadQrcode(), enrollment, now());
 }
 
-export async function pairCommand(deps: PairDeps): Promise<number> {
+/** `zigmini pair` draws the enrollment QR; `zigmini pair --apk` draws the APK download QR instead. */
+export async function pairCommand(deps: PairDeps, apk = false): Promise<number> {
 	try {
-		deps.out(await enrollmentQr(deps.fetch, deps.webPort, deps.now));
+		deps.out(apk ? await apkQr(deps.fetch, deps.webPort, deps.now) : await enrollmentQr(deps.fetch, deps.webPort, deps.now));
 		return 0;
 	} catch (error) {
-		deps.err(`${pairFailureLine(error)}\n`);
+		deps.err(`${apk ? apkFailureLine(error) : pairFailureLine(error)}\n`);
 		return 1;
 	}
 }
