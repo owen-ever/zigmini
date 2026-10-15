@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
+import { runtimePaths } from "../../src/runtime/paths.ts";
 
 // The pinned runtime supplies this SDK surface, just as it does for model-control.ts.
 type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown; toolName?: string; details?: unknown; toolCallId?: string } };
@@ -119,8 +119,7 @@ export async function readAgentName(fallback: string): Promise<string> {
 }
 
 async function postWork(operation: string, requestKey: string, sourceSessionPath: string, payload: Params, signal: AbortSignal | undefined): Promise<unknown> {
-	const home = process.env.ZGW_HOME ?? join(process.env.HOME ?? ".", ".zigmini-gateway");
-	const token = readFileSync(process.env.ZGW_OMO_TOKEN_FILE ?? join(home, "secrets", "omo-ws-token"), "utf8").trim();
+	const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
 	const response = await fetch(new URL("/internal/work", gatewayBase()), {
 		method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
 		body: JSON.stringify({ operation, requestKey, sourceSessionPath, payload }),
