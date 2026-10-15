@@ -5,7 +5,7 @@ COPY package.json bun.lock ./
 RUN bun install --frozen-lockfile --production
 COPY src ./src
 COPY web ./web
-COPY test/contract/compat.json ./test/contract/compat.json
+COPY src/engine/compat.json ./src/engine/compat.json
 
 # /version 이 보여 주는 빌드 커밋. deploy.sh 가 넘깁니다.
 ARG ZGW_BUILD_SHA=
