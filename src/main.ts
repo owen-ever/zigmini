@@ -46,6 +46,15 @@ import { MaintenanceController } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
 import { agentDir, healthProviders } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
+import { runtimeHome } from "./runtime/paths.ts";
+import { loadNotice, startRefusal } from "./consent/consent.ts";
+
+// Exit 0 so launchd (KeepAlive SuccessfulExit=false) does not restart a gateway that has no consent.
+const consentRefusal = startRefusal(runtimeHome(), installKind(), () => loadNotice());
+if (consentRefusal !== null) {
+	console.error(`${new Date().toISOString()} ${consentRefusal}`);
+	process.exit(0);
+}
 
 const config = loadConfig();
 const store = new Store(config.dataDir);

@@ -1,0 +1,202 @@
+Plan Todo 38 (full-access permission notice and mandatory consent) - QA evidence
+Branch feat/npm-38-consent. No secret values below (sha256 shown as first 4 chars + length where it identifies a record).
+Isolation: ZIGMINI_HOME=ZGW_HOME=/tmp/zigmini-qa-38-<ts>, BUN_INSTALL=/private/tmp/zigmini-qa-38-<ts>-bun, agent /tmp/zigmini-qa-38-<ts>-agent (fake provider 127.0.0.1:18765), prefix com.zigmini.qa-38, ports 18760 web / 18762 bridge / 18763 stt / 18764 tts / 18765 fake model. env -i style: only the listed variables reached zigmini.
+
+NOTICE SENTENCE SOURCES (assets/permission-notice.json version 1, sha256 8150f4d9f79e4c51e3fd0ee2dbf9e4d8c22c99e78b899bee3b65aba6e9872503)
+Senpi paths below are relative to senpi 2026.10.11 (bun cache ~/.bun/install/cache/@code-yeongyu/senpi@2026.10.11@@@1/dist, = src/engine/compat.json senpi pin). Repo paths are this branch.
+ 1. "게이트웨이는 OMO 에이전트를 권한 프리셋 full-access로 실행합니다."
+    src/cli/setup.ts:22 PERMISSION_PRESET = "full-access"; src/cli/setup.ts:230 writes ZGW_OMO_PERMISSION_PRESET into config.env (launchd env); src/config.ts:62 reads it;
+    src/main.ts:87,153 pass it to Hub and WorkRouter; src/hub.ts:2153 (interactive sessions) and src/work.ts:462 (worker sessions) send it as permissionPreset on open_session.
+ 2. "full-access 프리셋은 모든 권한, 모든 대상에 '허용' 규칙 하나만 둡니다. 그래서 ... 사용자 승인을 받지 않습니다."
+    core/extensions/builtin/permission-system/config.js:8  "full-access": [{ permission: "*", pattern: "*", action: "allow" }]  (other presets use "ask", config.js:9-38).
+ 3. "파일 읽기(read), 쓰기(write), 고치기(edit) 도구와 셸 명령(bash) 도구가 있습니다."
+    core/tools/read.js:41 name "read"; core/tools/write.js:27 name "write"; core/tools/edit.js:85 name "edit"; core/tools/bash.js:431 name "bash".
+ 4. "셸 명령은 샌드박스 없이 이 macOS 사용자 계정의 권한으로 실행됩니다. 격리는 없습니다."
+    core/tools/bash.js:67 const child = spawn(shellConfig.shell, ...) (plain child_process spawn of the user's shell);
+    grep -rl -i 'sandbox-exec|seatbelt|bwrap' dist/core --include=*.js -> 0 files; the bridge runs the engine as the launchd user (host/omo-bridge/bridge.ts:61 Bun.spawn with the bridge's env).
+ 5. "네트워크를 씁니다: 모델 API 호출, 웹 검색(web_search), 웹 가져오기(webfetch)."
+    core/extensions/builtin/index.js:97-98 builtin extensions "websearch" and "webfetch"; websearch/websearch/tool.js:37 name "web_search"; webfetch/webfetch/tool.js:16 name "webfetch";
+    model API: models.json provider baseUrl (QA agent folder used http://127.0.0.1:18765/v1, fake-model log recorded the calls).
+ 6. "에이전트 폴더의 auth.json에 로그인한 모델 계정을 쓰고, 그 계정의 사용량을 소비합니다."
+    core/agent-session-services.js:62 AuthStorage.create(join(agentDir, "auth.json")); src/engine/omo-ai.ts:67 env OMO_CODING_AGENT_DIR/SENPI_CODING_AGENT_DIR = agent folder; host/omo-bridge/bridge.ts:61 passes engine.env(agentDir).
+ 7. "기본 에이전트 폴더는 ~/.omo/agent입니다. ... 로그인 정보(auth.json)와 설정(settings.json)을 같이 씁니다."
+    host/omo-bridge/bridge.ts:20 agentDir = ZGW_OMO_AGENT_DIR ?? ~/.omo/agent; src/model-accounts.ts:8-9 same default; config.js:530 settings.json = join(getAgentDir(), "settings.json"); auth.json per sentence 6.
+    (Sessions are NOT claimed shared: the gateway uses its own session folder, src/runtime/paths.ts sessions.)
+ 8. "게이트웨이와 브리지는 이 macOS 사용자의 LaunchAgent로 실행되고, 오류로 끝나면 launchd가 다시 시작합니다."
+    src/cli/launchd.ts:61 plist in ~/Library/LaunchAgents; :236 launchctl bootstrap gui/<uid>; :153 RunAtLoad; :155-158 KeepAlive SuccessfulExit=false (restart only after a non-zero exit). QA failure 2 shows exit 0 is not restarted.
+ 9. "등록한 폰 앱이 보낸 요청도 같은 full-access 권한으로 실행됩니다."
+    src/main.ts:655-657 the app (LAN) server uses the same handle()/websocket as the web server; src/main.ts:87 one Hub with one permissionPreset; src/hub.ts:2153 uses it for every session.
+10. "동의하지 않으면 zigmini는 아무것도 설치하지 않고, 게이트웨이와 브리지는 시작하지 않습니다."
+    src/cli/setup.ts:191-193 consent step returns 3 before any folder/engine/launchd step; src/main.ts:53-57 and host/omo-bridge/bridge.ts:15-19 start gates; src/cli/main.ts:85 CLI gate for start/restart.
+Dropped (could not verify): "이 설정은 바꿀 수 없습니다" (config.env is user-editable); "세션·메모리를 같이 씀" (gateway sessions are separate; memory home is OMO_MEMORY_HOME, not the agent folder).
+
+ATTEMPT 1 (kept as a finding; superseded by attempt 2)
+BUN_INSTALL=/tmp/zigmini-qa-38-20261015043944-bun. On macOS /tmp is a symlink to /private/tmp. Bun resolves import.meta.dir to /private/tmp/..., so installKind() (src/runtime/install-kind.ts:14, Todo 2) did not see the prefix /tmp/.../install/global and answered "checkout".
+Result: the CLI did not ask for consent and ran a full setup (exit 1 after 120 s, not ready). The launchd services got BUN_INSTALL=/private/tmp/... from bunInstallRoot() (src/cli/launchd.ts), detected "npm", found no consent and exited 0 without restart:
+2026-10-15T04:46:04.576Z 권한 동의가 없습니다(안내문 버전 1). 맥 터미널에서 `zigmini consent`를 실행하세요
+2026-10-15T04:48:06.394Z 권한 동의가 없습니다(안내문 버전 1). 맥 터미널에서 `zigmini consent`를 실행하세요
+That run was stopped and uninstalled (zigmini stop --uninstall) and its folders deleted before attempt 2. Attempt 2 uses the real path /private/tmp/zigmini-qa-38-<ts>-bun for BUN_INSTALL (same folder family /tmp/zigmini-qa-38-*).
+
+ATTEMPT 2 (happy, failure 1, failure 2, cleanup)
+[2026-10-15T04:53:03.088Z] QA home /tmp/zigmini-qa-38-20261015045303, BUN_INSTALL /private/tmp/zigmini-qa-38-20261015045303-bun (real path of /tmp/zigmini-qa-38-20261015045303-bun; see note on installKind), agent /tmp/zigmini-qa-38-20261015045303-agent, prefix com.zigmini.qa-38, ports web 18760 / bridge 18762 / stt 18763 / tts 18764 / fake model 18765; production labels before: com.zigmini.gateway com.zigmini.voice-watch 
+[2026-10-15T04:53:03.731Z] $ bun pm pack (this branch) + bun add -g <tarball> with BUN_INSTALL temp
+Unpacked size: 18.80MB
+Packed size: 6.25MB
+1 package installed [121.00ms]
+../install/global/node_modules/zigmini/bin/zigmini
+(exit 0)
+[2026-10-15T04:53:04.053Z] $ FAILURE 1: printf '\n' | zigmini setup --non-interactive --accept-license --access lan --agent-dir <agent>
+
+zigmini 권한 안내 (안내문 버전 1)
+
+1. zigmini 게이트웨이는 OMO 에이전트를 권한 프리셋 full-access로 실행합니다.
+2. full-access 프리셋은 모든 권한, 모든 대상에 '허용' 규칙 하나만 둡니다. 그래서 에이전트는 도구를 쓸 때마다 사용자 승인을 받지 않습니다.
+3. 에이전트에는 파일 읽기(read), 쓰기(write), 고치기(edit) 도구와 셸 명령(bash) 도구가 있습니다.
+4. 셸 명령은 샌드박스 없이 이 macOS 사용자 계정의 권한으로 실행됩니다. 격리는 없습니다.
+5. 에이전트는 네트워크를 씁니다: 모델 API 호출, 웹 검색(web_search), 웹 가져오기(webfetch).
+6. 에이전트는 에이전트 폴더의 auth.json에 로그인한 모델 계정을 쓰고, 그 계정의 사용량을 소비합니다.
+7. 기본 에이전트 폴더는 ~/.omo/agent입니다. 같은 폴더를 쓰는 다른 OMO와 로그인 정보(auth.json)와 설정(settings.json)을 같이 씁니다.
+8. 게이트웨이와 브리지는 이 macOS 사용자의 LaunchAgent로 실행되고, 오류로 끝나면 launchd가 다시 시작합니다.
+9. 등록한 폰 앱이 보낸 요청도 같은 full-access 권한으로 실행됩니다.
+10. 동의하지 않으면 zigmini는 아무것도 설치하지 않고, 게이트웨이와 브리지는 시작하지 않습니다.
+
+동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다: exit=3
+동의하지 않아 아무것도 설치하지 않았습니다. 게이트웨이를 쓸 수 없습니다.
+(exit 0)
+[2026-10-15T04:53:04.066Z] $ FAILURE 1 checks
+test ! -e <home>: OK (home absent)
+launchctl list | grep com.zigmini.qa-38 lines: 0
+plists: 0
+(exit 0)
+[2026-10-15T04:53:04.318Z] $ FAILURE 1b: other declines, EOF, extra-line injection
+answer [네] -> exit 3
+answer [] -> exit 3
+answer [ 동의] -> exit 3
+answer [동의 ] -> exit 3
+answer [y] -> exit 3
+EOF -> exit 3
+first line 'yes', second line '동의' -> exit 3
+home still absent
+(exit 0)
+[2026-10-15T04:53:06.327Z] CANCEL probe: setup got SIGINT while waiting at the consent prompt -> exit 130; prompt shown: true; home exists afterwards: no
+[2026-10-15T04:53:07.845Z] (QA prep: wrote <home>/config.env with OMO_MEMORY_HOME=<home>/omo-memory so OMO memory stays in the temp home; no consent.json exists)
+[2026-10-15T04:53:25.406Z] $ HAPPY: printf '동의\n' | zigmini setup --non-interactive --accept-license --access lan --agent-dir <agent>   (numbered notice lines omitted here; full text is in assets/permission-notice.json)
+
+zigmini 권한 안내 (안내문 버전 1)
+
+
+동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다: 권한 동의를 기록했습니다: /tmp/zigmini-qa-38-20261015045303/consent.json
+홈 폴더: /tmp/zigmini-qa-38-20261015045303
+엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다.
+에이전트 폴더: /tmp/zigmini-qa-38-20261015045303-agent (전용)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+외부 접속(--access lan): 이 버전의 setup은 아직 접속 주소를 설정하지 않습니다. 웹은 맥 안에서만 엽니다.
+등록됨: com.zigmini.qa-38.bridge (/Users/janos/Library/LaunchAgents/com.zigmini.qa-38.bridge.plist)
+등록됨: com.zigmini.qa-38.gateway (/Users/janos/Library/LaunchAgents/com.zigmini.qa-38.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18760/api/health
+준비됨: http://127.0.0.1:18760
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18760
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+exit=0
+(exit 0)
+[2026-10-15T04:53:25.500Z] $ HAPPY checks: consent.json mode and fields, /api/health, zigmini status
+-rw-------@
+jq .noticeVersion = 1 | noticeSha256 8150... len 64 | acceptedAt 2026-10-15T04:53:07.883Z | zigminiVersion 0.7.0-beta.14
+{"ok":true,"omo":"ready","stt":"openai-compatible","tts":"openai-compatible","busy":false,"maintenanceHeld":false,"rotation":{},"voice":"off","providers":1}
+권한 동의: 동의함(안내문 버전 1, 2026-10-15T04:53:07.883Z)
+com.zigmini.qa-38.gateway: 실행 중 (pid 66846)
+com.zigmini.qa-38.bridge: 실행 중 (pid 66843)
+health: HTTP 200, omo=ready, voice=off
+status exit=0
+(exit 0)
+[2026-10-15T04:53:43.927Z] $ FAILURE 2 prep: zigmini stop (update helper stops services before replacing files)
+중지됨: com.zigmini.qa-38.gateway
+중지됨: com.zigmini.qa-38.bridge
+exit=0
+(exit 0)
+[2026-10-15T04:53:44.527Z] $ FAILURE 2: build test tarball with notice version 2 and bun add -g it over the consented install
+1 package installed [42.00ms]
+{
+  "version": 2,
+  "text": "zigmini 권한 안내 (안내문 버전 2)\n\n1. zigmini 게이트웨이는 OMO 에이전트를 권한 프리셋 full-access로 실행합니다.\n2. full-access 프리셋은 모든 권한, 모든 대상에 '허용' 규칙 하나만 둡니다. 그래서 에이전트는 도구를 쓸 때마다 사용자 승인을 받지 않습니다.\n3. 에이전트에는 파일 읽기(read), 쓰기(write), 고치기(edit) 도구와 셸 명령(bash) 도구가 있습니다.\n4. 셸 명령은 샌드박스 없이 이 macOS 사용자 계정의 권한으로 실행됩니다. 격리는 없습니다.\n5. 에이전트는 네트워크를 씁니다: 모델 API 호출, 웹 검색(web_search), 웹 가져오기(webfetch).\n6. 에이전트는 에이전트 폴더의 auth.json에 로그인한 모델 계정을 쓰고, 그 계정의 사용량을 소비합니다.\n7. 기본 에이전트 폴더는 ~/.omo/agent입니다. 같은 폴더를 쓰는 다른 OMO와 로그인 정보(auth.json)와 설정(settings.json)을 같이 씁니다.\n8. 게이트웨이와 브리지는 이 macOS 사용자의 LaunchAgent로 실행되고, 오류로 끝나면 launchd가 다시 시작합니다.\n9. 등록한 폰 앱이 보낸 요청도 같은 full-access 권한으로 실행됩니다.\n10. 동의하지 않으면 zigmini는 아무것도 설치하지 않고, 게이트웨이와 브리지는 시작하지 않습니다."
+(exit 0)
+[2026-10-15T04:53:44.612Z] $ FAILURE 2: zigmini start
+exit=3
+권한 동의가 없습니다(안내문 버전 2). 맥 터미널에서 `zigmini consent`를 실행하세요
+(exit 0)
+[2026-10-15T04:53:48.708Z] $ FAILURE 2: launchd loads the agents directly (as at login, RunAtLoad) -> services refuse, exit 0, no restart, test ports closed
+ state = not running
+ last exit code = 0
+ state = active
+ state = active
+ state = not running
+ last exit code = 0
+ state = active
+ state = active
+2026-10-15T04:53:44.659Z 권한 동의가 없습니다(안내문 버전 2). 맥 터미널에서 `zigmini consent`를 실행하세요
+2026-10-15T04:53:44.652Z 권한 동의가 없습니다(안내문 버전 2). 맥 터미널에서 `zigmini consent`를 실행하세요
+port 18760 closed
+port 18762 closed
+권한 동의: 만료(동의한 안내문 버전 1, 지금 안내문 버전 2). `zigmini consent`를 실행하세요
+com.zigmini.qa-38.gateway: 멈춤 (마지막 종료 코드 0)
+com.zigmini.qa-38.bridge: 멈춤 (마지막 종료 코드 0)
+health: 응답 없음 (http://127.0.0.1:18760/api/health)
+status exit=1
+(exit 0)
+[2026-10-15T04:53:48.743Z] $ FAILURE 2: printf '동의\n' | zigmini consent (last line)
+동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다: 권한 동의를 기록했습니다(안내문 버전 2). `zigmini start`로 시작하세요.
+exit=0
+(exit 0)
+[2026-10-15T04:53:58.866Z] $ FAILURE 2: zigmini start after consent -> ready
+준비됨: http://127.0.0.1:18760
+exit=0
+noticeVersion = 2
+{"ok":true,"omo":"ready","stt":"openai-compatible","tts":"openai-compatible","busy":false,"maintenanceHeld":false,"rotation":{},"voice":"off","providers":1}
+(exit 0)
+[2026-10-15T04:53:59.538Z] $ DECLINE via zigmini consent (Enter): record removed, services stopped, start refused
+exit=3
+consent.json removed
+port 18760 closed
+port 18762 closed
+start exit=3
+동의하지 않아 동의 기록을 지웠습니다. 게이트웨이와 브리지를 멈춥니다. 게이트웨이를 쓸 수 없습니다.
+권한 동의가 없습니다(안내문 버전 2). 맥 터미널에서 `zigmini consent`를 실행하세요
+(exit 0)
+[2026-10-15T04:53:59.605Z] $ CLEANUP: zigmini stop --uninstall
+삭제됨: /Users/janos/Library/LaunchAgents/com.zigmini.qa-38.gateway.plist
+삭제됨: /Users/janos/Library/LaunchAgents/com.zigmini.qa-38.bridge.plist
+exit=0
+(exit 0)
+[2026-10-15T04:54:08.940Z] CLEANUP receipts
+[0] launchctl list | grep com.zigmini.qa-: 0
+plists: 0
+pgrep -fl zigmini-qa-38: []
+dirs:        0
+production labels after: com.zigmini.gateway com.zigmini.voice-watch 
+
+
+MUTATION (test/mutation/consent.test.ts, guards test/unit/consent.guards.ts: 12 guards of 22 new unit tests)
+candidates=83 (RELATIONAL_FLIP + default operators over 18 regions); evidence .omo/evidence/mutation/*-consent-seed*.json
+- seed 735628467: all 83 candidates, killed 83/83 (before the orchestrator's 60-per-process cap)
+- seed 1298341871: default sample 16, killed 16/16
+- after merging origin/feat/npm-10-setup 66469ac (three processes, ZGW_MUTATION_COUNT=60 each, max RSS ~100 MB):
+  MUTATION_RESULT seed=197007588 killed=60/60
+  MUTATION_RESULT seed=2132760803 killed=60/60
+  MUTATION_RESULT seed=158317642 killed=60/60
+- One earlier survivor (seed 61748823, "return null" in the JSON catch was equivalent because undefined fell through) was removed by restructuring parseRecord/recordFrom; its evidence file was deleted because it described code that no longer exists.
+EQUIVALENT list: empty.
+
+ADVERSARIAL PROBES
+- malformed input: answers 네, Enter, ' 동의', '동의 ', y, EOF -> exit 3 (QA 1b); malformed consent.json (empty, '{', null, 5, [], wrong types) reads as none (guard 2).
+- prompt injection: a first line 'yes' followed by '동의' declines (only the first line is the answer); an NFD-encoded 동의 is accepted as the same word (guard 6).
+- cancel/resume: SIGINT at the consent prompt -> exit 130, no home created; a rerun asks again.
+- stale state: a record for notice version 1 after installing notice version 2 -> CLI start exit 3, services exit 0, ports closed; status shows 만료; consent then start -> ready.
+- dirty worktree: not applicable to the gate (it reads only <home>/consent.json and the packaged notice); the branch was merged with a stash round trip, no conflicts.
+- hung commands: every QA command ran with a 600 s kill timer; none hung.
+- flaky tests: unit tests use temp folders and spawnSync with 30 s timeouts, no sleeps; 3 runs green.
+- misleading success output: a decline prints the decline text on stderr and exits 3; consent write failure throws (guard 12) instead of printing success.
+- repeated interruptions: two SIGINT/decline cycles in a row left no home and no launchd label.
