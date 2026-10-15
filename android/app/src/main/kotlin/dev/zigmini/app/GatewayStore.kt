@@ -33,6 +33,8 @@ class GatewayStore(
 
     fun secrets(gatewayId: String) = SecretStore(context, gatewayId, key)
 
+    val icons = ProfileIconCache(java.io.File(context.cacheDir, "profile-icons"))
+
     fun settings(gatewayId: String): SharedPreferences = context.getSharedPreferences("$PREFS.gw.$gatewayId", Context.MODE_PRIVATE)
 
     /** Gateway [from] got its real id [to]: its credential and settings follow it, then the old copies are dropped. */
@@ -41,6 +43,7 @@ class GatewayStore(
         if (from == to) return
         secrets(from).load()?.let { secrets(to).save(it) }
         secrets(from).clear()
+        icons.forget(from)
         val old = settings(from)
         val moved = settings(to).edit()
         if (old.contains(KEY_TTS)) moved.putBoolean(KEY_TTS, old.getBoolean(KEY_TTS, false))
@@ -51,6 +54,7 @@ class GatewayStore(
     /** Forgets gateway [id]'s credential and settings (the user removed it from the list). */
     fun forget(id: String) {
         secrets(id).clear()
+        icons.forget(id)
         settings(id).edit().clear().commit()
     }
 

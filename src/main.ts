@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
@@ -24,6 +24,7 @@ import {
 	gatewayId,
 	RateLimiter,
 } from "./enroll.ts";
+import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, serveApk } from "./app-download.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { readProfile, saveProfile } from "./profile.ts";
@@ -44,6 +45,7 @@ import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { MaintenanceController } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
+import { createUsageReport } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
 import { runtimeHome, runtimePaths } from "./runtime/paths.ts";
@@ -64,6 +66,8 @@ const store = new Store(config.dataDir);
 const GATEWAY_ID = gatewayId(store);
 const GATEWAY_VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
 const exchangeLimiter = new RateLimiter(EXCHANGE_LIMIT, EXCHANGE_WINDOW_MS);
+const apkSource = new ApkSource(APK_DIR);
+const downloadLinks = new DownloadLinks(Date.now);
 const profileIcon = new ProfileIcon(config.dataDir);
 const fullProfile = () => ({ ...readProfile(store), agentIcon: profileIcon.version() });
 const transcript = new TranscriptLog(config.transcriptDir, config.timeZone);
@@ -104,6 +108,7 @@ const hub = new Hub(
 			latest: new LatestOmoLookup(),
 			build: process.env.ZGW_BUILD_SHA,
 		}),
+		usageReport: createUsageReport({ dir: agentDir(), inContainer: existsSync("/.dockerenv") }),
 	},
 	(e) => publish(e),
 );
@@ -463,6 +468,9 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 			});
 		}
 		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
+		if (url.pathname === APP_DOWNLOAD_LINK_PATH) {
+			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: true });
+		}
 		if (url.pathname === "/api/notify" && req.method === "POST") {
 			const body = (await req.json().catch(() => null)) as { title?: unknown; note?: unknown } | null;
 			if (typeof body?.title !== "string" || !body.title.trim()) return Response.json({ error: "title_required" }, { status: 400 });
@@ -475,7 +483,9 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 			return sent ? Response.json({ sent, backgroundConnections: phones }) : Response.json({ error: "unknown_routine" }, { status: 404 });
 		}
 	} else {
-		// The app port serves only the Android app: no web UI and no browsers. Only these two paths need no device credential.
+		// The app port serves only the Android app: no web UI and no browsers. Only these three paths need no device credential;
+		// the APK download (a link token instead) is the one a browser may fetch.
+		if (url.pathname === APK_PATH) return serveApk(req, url, { source: apkSource, links: downloadLinks });
 		if (url.pathname === ENROLL_PING_PATH && req.method === "GET") return Response.json({ ok: true });
 		if (url.pathname === ENROLL_EXCHANGE_PATH) {
 			return exchangeEnrollToken(req, srv.requestIP(req)?.address ?? "unknown", { store, limiter: exchangeLimiter, now: Date.now, gatewayId: GATEWAY_ID });
@@ -487,6 +497,9 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		if (url.pathname === "/api/device/status") return Response.json({ state: "approved" });
 		if (url.pathname === GATEWAY_INFO_PATH && req.method === "GET") {
 			return Response.json({ gatewayId: GATEWAY_ID, agentName: readProfile(store).agentName, agentIcon: profileIcon.version(), version: GATEWAY_VERSION });
+		}
+		if (url.pathname === APP_DOWNLOAD_LINK_PATH) {
+			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: false });
 		}
 		if (url.pathname !== "/ws" && !url.pathname.startsWith("/api/")) return new Response("not found", { status: 404 });
 		deviceId = gate.device.id;
@@ -535,6 +548,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		});
 	}
 	if (url.pathname === UPDATE_STATUS_PATH && req.method === "GET") return Response.json(updateChecker.status());
+	if (url.pathname === APP_VERSION_PATH) return appVersion(req, apkSource);
 	if (url.pathname === "/api/doctor" && req.method === "GET") {
 		const { approved, turns } = store.doctorCounts();
 		return Response.json({ devices: { approved }, conversations: { turns }, providers: providerCount(agentDir()) });
