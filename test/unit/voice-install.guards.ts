@@ -110,7 +110,7 @@ export function harness(m: Modules, options: HarnessOptions = {}) {
 }
 
 function expectedEnv(layout: InstallModule.VoiceLayout): Record<string, string> {
-	return { PATH: `${layout.bin}:${SYSTEM_PATH}`, UV_CACHE_DIR: layout.uvCache, UV_PYTHON_INSTALL_DIR: layout.python, UV_PYTHON_PREFERENCE: "only-managed", HF_HOME: layout.hf };
+	return { PATH: `${layout.bin}:${SYSTEM_PATH}`, UV_CACHE_DIR: layout.uvCache, UV_PYTHON_INSTALL_DIR: layout.python, UV_PYTHON_PREFERENCE: "only-managed", UV_PYTHON: "3.12", HF_HOME: layout.hf };
 }
 
 function running(step: string, index: number, message: string): Progress {
@@ -366,7 +366,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the-voice-agents-run-the-installed-uv-with-the-voice-folder-paths-and-ports", run: (m) => {
 		const ctx = context();
 		const layout = m.install.voiceLayout(ctx.paths.voice);
-		const env = { PATH: `/z/voice/bin:${SYSTEM_PATH}`, UV_CACHE_DIR: "/z/voice/uv-cache", UV_PYTHON_INSTALL_DIR: "/z/voice/python", UV_PYTHON_PREFERENCE: "only-managed", HF_HOME: "/z/voice/hf" };
+		const env = { PATH: `/z/voice/bin:${SYSTEM_PATH}`, UV_CACHE_DIR: "/z/voice/uv-cache", UV_PYTHON_INSTALL_DIR: "/z/voice/python", UV_PYTHON_PREFERENCE: "only-managed", UV_PYTHON: "3.12", HF_HOME: "/z/voice/hf" };
 		deepStrictEqual(m.agents.voiceAgentSpec(ctx, layout, "stt"), {
 			label: "com.zigmini.qa-9.stt", args: ["/z/voice/bin/uv", "run", "--script", "/z/voice/stt/server.py"], workingDirectory: "/z/voice/stt",
 			env: { ...env, STT_PORT: "18183", STT_MODEL: `/z/voice/models/${STT}` }, log: "/z/logs/stt.log",

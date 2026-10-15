@@ -121,6 +121,9 @@ export function sha256Hex(bytes: Uint8Array): string {
 	return new Bun.CryptoHasher("sha256").update(bytes).digest("hex");
 }
 
+/** CPython for the voice environments: the newest managed Python can be ahead of the torch wheels mlx-whisper needs. */
+export const VOICE_PYTHON = "3.12";
+
 /** The uv variables every uv call and both voice agents use, so nothing lands outside <home>/voice. */
 export function uvEnvironment(layout: VoiceLayout): Record<string, string> {
 	return {
@@ -128,6 +131,7 @@ export function uvEnvironment(layout: VoiceLayout): Record<string, string> {
 		UV_CACHE_DIR: layout.uvCache,
 		UV_PYTHON_INSTALL_DIR: layout.python,
 		UV_PYTHON_PREFERENCE: "only-managed",
+		UV_PYTHON: VOICE_PYTHON,
 		HF_HOME: layout.hf,
 	};
 }
