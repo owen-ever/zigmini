@@ -15,8 +15,8 @@
  * Stopping is SIGTERM to the lead, a bounded wait, SIGTERM to children left behind, a second bounded wait; never SIGKILL.
  */
 import { readlinkSync } from "node:fs";
-import { homedir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
+import { runtimePaths } from "../../src/runtime/paths.ts";
 
 export type Role = "host" | "child";
 export interface Proc { readonly pid: number; readonly ppid: number; readonly rssKb: number; readonly etime: string; readonly command: string }
@@ -227,7 +227,7 @@ async function main(args: readonly string[]): Promise<number> {
 	}
 	const waitIndex = args.indexOf("--wait-ms");
 	const waitMs = waitIndex === -1 ? 10_000 : Number(args[waitIndex + 1]);
-	const omoRoot = join(process.env.ZGW_HOME ?? join(homedir(), ".zigmini-gateway"), "omo");
+	const omoRoot = runtimePaths().omo;
 	const current = currentVersion(omoRoot);
 	const units = scan(omoRoot);
 	const needsSockets = units.some((unit) => current !== null && unit.version !== current && unit.lead.ppid === 1);

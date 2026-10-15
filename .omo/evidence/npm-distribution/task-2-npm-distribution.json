@@ -1,0 +1,188 @@
+{
+  "task": "plan Todo 2 runtime-paths",
+  "branch": "feat/npm-2-runtime-paths",
+  "recordedAt": "2026-10-15T00:20:06.905Z",
+  "isolation": {
+    "home": "/tmp/zigmini-qa-2-1792023560319",
+    "ports": "18040-18044",
+    "productionTouched": false
+  },
+  "happy": {
+    "scenario": "happy: compose+Dockerfile env, old src/config.ts (integrate/npm-distribution) vs new",
+    "equal": true,
+    "differingKeys": [],
+    "keys": 36,
+    "old": {
+      "port": 8700,
+      "host": "0.0.0.0",
+      "lanPort": 8701,
+      "lanHost": "0.0.0.0",
+      "dataDir": "/data",
+      "webDir": "/app/web",
+      "omoUrl": "ws://host.docker.internal:18990",
+      "omoTokenFile": "/run/secrets/omo-ws-token",
+      "omoCwd": "/Users/qa",
+      "omoSessionDir": "/Users/qa/.zigmini-gateway/omo-agent/sessions",
+      "omoPermissionPreset": "full-access",
+      "sttProvider": "openai-compatible",
+      "sttBaseUrl": "http://host.docker.internal:8787/v1",
+      "sttTokenFile": null,
+      "sttLanguage": "ko",
+      "ttsProvider": "openai-compatible",
+      "ttsBaseUrl": "http://host.docker.internal:23245/v1",
+      "ttsTokenFile": null,
+      "ttsModel": "Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit",
+      "ttsLanguage": "korean",
+      "ttsVoice": "sohee",
+      "ttsSummaryModels": "anthropic-subscription=claude-sonnet-5,chatgpt-subscription=gpt-6-luna-fast",
+      "approvalTimeoutMs": 600000,
+      "sessionMaxAgeMs": 21600000,
+      "sessionIdleMs": 1200000,
+      "sessionSweepMs": 300000,
+      "transcriptDir": "/data/transcripts",
+      "mediaDir": "/data/media",
+      "mediaHostDir": "/Users/qa/.zigmini-gateway/gateway-data/media",
+      "timeZone": "Asia/Seoul",
+      "notionTokenFile": "/run/secrets/notion-token",
+      "scheduleFile": "/data/schedule.json",
+      "remindDefaultMinutes": 10,
+      "remindAllDayHour": 8,
+      "reminderTickMs": 60000,
+      "voiceSettingFile": "/data/voice-setting"
+    },
+    "new": {
+      "port": 8700,
+      "host": "0.0.0.0",
+      "lanPort": 8701,
+      "lanHost": "0.0.0.0",
+      "dataDir": "/data",
+      "webDir": "/app/web",
+      "omoUrl": "ws://host.docker.internal:18990",
+      "omoTokenFile": "/run/secrets/omo-ws-token",
+      "omoCwd": "/Users/qa",
+      "omoSessionDir": "/Users/qa/.zigmini-gateway/omo-agent/sessions",
+      "omoPermissionPreset": "full-access",
+      "sttProvider": "openai-compatible",
+      "sttBaseUrl": "http://host.docker.internal:8787/v1",
+      "sttTokenFile": null,
+      "sttLanguage": "ko",
+      "ttsProvider": "openai-compatible",
+      "ttsBaseUrl": "http://host.docker.internal:23245/v1",
+      "ttsTokenFile": null,
+      "ttsModel": "Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit",
+      "ttsLanguage": "korean",
+      "ttsVoice": "sohee",
+      "ttsSummaryModels": "anthropic-subscription=claude-sonnet-5,chatgpt-subscription=gpt-6-luna-fast",
+      "approvalTimeoutMs": 600000,
+      "sessionMaxAgeMs": 21600000,
+      "sessionIdleMs": 1200000,
+      "sessionSweepMs": 300000,
+      "transcriptDir": "/data/transcripts",
+      "mediaDir": "/data/media",
+      "mediaHostDir": "/Users/qa/.zigmini-gateway/gateway-data/media",
+      "timeZone": "Asia/Seoul",
+      "notionTokenFile": "/run/secrets/notion-token",
+      "scheduleFile": "/data/schedule.json",
+      "remindDefaultMinutes": 10,
+      "remindAllDayHour": 8,
+      "reminderTickMs": 60000,
+      "voiceSettingFile": "/data/voice-setting"
+    }
+  },
+  "failure": {
+    "scenario": "failure: ZIGMINI_HOME and ZGW_HOME both set",
+    "both": {
+      "dataDir": "/tmp/zigmini-qa-2-1792023560319/zhome/data",
+      "omoTokenFile": "/tmp/zigmini-qa-2-1792023560319/zhome/secrets/omo-ws-token",
+      "omoSessionDir": "/tmp/zigmini-qa-2-1792023560319/zhome/sessions",
+      "notionTokenFile": "/tmp/zigmini-qa-2-1792023560319/zhome/secrets/notion-token"
+    },
+    "zigminiWins": true,
+    "onlyZgwHome": {
+      "dataDir": "/tmp/zigmini-qa-2-1792023560319/ghome/data",
+      "omoTokenFile": "/tmp/zigmini-qa-2-1792023560319/ghome/secrets/omo-ws-token",
+      "omoSessionDir": "/tmp/zigmini-qa-2-1792023560319/ghome/sessions",
+      "notionTokenFile": "/tmp/zigmini-qa-2-1792023560319/ghome/secrets/notion-token"
+    },
+    "emptyZigminiHomeFallsBackToZgwHome": true
+  },
+  "malformed": {
+    "scenario": "malformed ZGW_PORT=abc",
+    "old": null,
+    "new": null,
+    "same": true
+  },
+  "live": {
+    "gateway": {
+      "env": {
+        "ZIGMINI_HOME": "/tmp/zigmini-qa-2-1792023560319/home",
+        "ZGW_PORT": 18040
+      },
+      "health": null,
+      "listenLine": null,
+      "stderrTail": "irectory, open '/tmp/zigmini-qa-2-1792023560319/home/secrets/omo-ws-token'\n    path: \"/tmp/zigmini-qa-2-1792023560319/home/secrets/omo-ws-token\",\n syscall: \"open\",\n   errno: -2,\n    code: \"ENOENT\"\n\n      at redacted/Developer/zigmini-gateway-wt/npm-2/src/main.ts:105:18\n\nBun v1.4.2 (macOS arm64)\n",
+      "homeTree": [
+        ".",
+        "./data",
+        "./data/gateway.sqlite",
+        "./data/gateway.sqlite-shm",
+        "./data/gateway.sqlite-wal",
+        "./data/transcripts",
+        "./data/transcripts/.backfilled-v1"
+      ]
+    },
+    "bridge": {
+      "env": {
+        "ZIGMINI_HOME": "/tmp/zigmini-qa-2-1792023560319/home",
+        "ZGW_OMO_PORT": 18042
+      },
+      "exit": 1,
+      "stderrTail": "/zigmini-qa-2-1792023560319/home/omo/current/node_modules/.bin/omo does not exist. Pin one with ./check-omo.sh <version> --accept; the bridge does not fall back to an omo on PATH.\n      at gatewayOmoBin (redacted/Developer/zigmini-gateway-wt/npm-2/host/omo-bridge/bridge.ts:44:12)\n      at spawnOmo (redacted/Developer/zigmini-gateway-wt/npm-2/host/omo-bridge/bridge.ts:48:17)\n      at redacted/Developer/zigmini-gateway-wt/npm-2/host/omo-bridge/bridge.ts:94:11\n\nBun v1.4.2 (macOS arm64)\n"
+    },
+    "gatewayRetry": {
+      "health": {
+        "status": 200,
+        "body": "{\"ok\":true,\"omo\":\"disconnected\",\"stt\":\"openai-compatible\",\"tts\":\"openai-compatible\",\"busy\":false,\"maintenanceHeld\":false,\"rotation\":{},\"voice\":\"on\"}"
+      },
+      "listenLine": "zigmini-gateway listening on http://127.0.0.1:18040 (omo ws://127.0.0.1:18042)",
+      "homeTree": [
+        ".",
+        "./data",
+        "./data/gateway.sqlite",
+        "./data/gateway.sqlite-shm",
+        "./data/gateway.sqlite-wal",
+        "./data/transcripts",
+        "./data/transcripts/.backfilled-v1",
+        "./run",
+        "./run/omo-bridge.pid",
+        "./secrets",
+        "./secrets/omo-ws-token",
+        "./sessions",
+        "-rw-------",
+        "      64"
+      ]
+    }
+  },
+  "shell": {
+    "scenario": "production shell scripts keep the legacy home (fake HOME with .zigmini-gateway/gateway-data fixture)",
+    "viaLibSh": {
+      "home": "/tmp/zigmini-qa-2-1792023560319/fakeuser/.zigmini-gateway",
+      "layout": "legacy",
+      "data": "/tmp/zigmini-qa-2-1792023560319/fakeuser/.zigmini-gateway/gateway-data",
+      "sessions": "/tmp/zigmini-qa-2-1792023560319/fakeuser/.zigmini-gateway/omo-agent/sessions",
+      "schedule": "/tmp/zigmini-qa-2-1792023560319/fakeuser/.zigmini-gateway/gateway-data/schedule.json",
+      "notion": "/tmp/zigmini-qa-2-1792023560319/fakeuser/.zigmini-gateway/secrets/notion-token"
+    },
+    "withoutScriptExport": {
+      "home": "/tmp/zigmini-qa-2-1792023560319/fakeuser/.zigmini",
+      "layout": "current",
+      "data": "/tmp/zigmini-qa-2-1792023560319/fakeuser/.zigmini/data",
+      "sessions": "/tmp/zigmini-qa-2-1792023560319/fakeuser/.zigmini/sessions",
+      "schedule": "/tmp/zigmini-qa-2-1792023560319/fakeuser/.zigmini/data/schedule.json",
+      "notion": "/tmp/zigmini-qa-2-1792023560319/fakeuser/.zigmini/secrets/notion-token"
+    }
+  },
+  "notes": [
+    "secret values are not recorded; the QA token file is reported by mode and byte length only"
+  ]
+}
