@@ -1016,6 +1016,12 @@ export class Store {
 		return row ? toDevice(row) : null;
 	}
 
+	/** Numbers only, for `GET /api/doctor`: approved devices and stored user turns. */
+	doctorCounts(): { approved: number; turns: number } {
+		const count = (sql: string) => this.db.query<{ n: number }, []>(sql).get()?.n ?? 0;
+		return { approved: count("SELECT COUNT(*) AS n FROM devices WHERE status = 'approved'"), turns: count("SELECT COUNT(*) AS n FROM events WHERE type = 'message.user'") };
+	}
+
 	listDevices(): DeviceRecord[] {
 		return this.db.query<DeviceRow, []>("SELECT * FROM devices ORDER BY created_at").all().map(toDevice);
 	}
