@@ -18,7 +18,7 @@ val signingEnv = signingEnvNames.associateWith { System.getenv(it).orEmpty() }
 val signingMissing = signingEnv.filterValues { it.isEmpty() }.keys
 
 gradle.taskGraph.whenReady {
-    val releaseTask = allTasks.any { it.project == project && Regex("^(assemble|bundle|package|sign)Release").containsMatchIn(it.name) }
+    val releaseTask = allTasks.any { it.project == project && Regex("^(assemble|bundle|package|sign)Release$").containsMatchIn(it.name) }
     if (releaseTask && signingMissing.isNotEmpty()) {
         throw GradleException("Release signing is not configured; set ${signingMissing.joinToString(", ")}")
     }

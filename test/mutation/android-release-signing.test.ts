@@ -9,9 +9,7 @@ import { GUARDS, MUTATION_REGIONS, REPO_FILES, type Files } from "../unit/androi
 // test/fixtures/mutation.ts mutates TypeScript under src/, so this run carries shell and Kotlin operators for
 // android/build.sh and android/app/build.gradle.kts.
 
-const EQUIVALENT: Record<string, string> = {
-	"statement-deletion#0#android/build.sh:DOCKER_EXTRA=() # release 서명 마운트 등 추가 docker 인자": "the initial empty array is redundant: docker_run expands it with the unset-safe ${DOCKER_EXTRA[@]+...} form and the release case assigns it before use, so an unset array behaves the same",
-};
+const EQUIVALENT: Record<string, string> = {};
 const ROOT = join(import.meta.dir, "../..");
 const FILE_PATHS = { script: "android/build.sh", gradle: "android/app/build.gradle.kts" } as const;
 
@@ -36,7 +34,8 @@ const GRADLE_OPERATORS: readonly Operator[] = [
 	{ name: "release-to-debug", pattern: /getByName\("release"\)/g, replace: () => 'getByName("debug")' },
 	{ name: "name-change", pattern: /"ZIGMINI_ANDROID_[A-Z_]+"/g, replace: (m) => `${m.slice(0, -1)}_X"` },
 	{ name: "getenv-change", pattern: /\.orEmpty\(\)/g, replace: () => '.ifEmpty { "x" }' },
-	{ name: "pattern-change", pattern: /\(assemble\|bundle\|package\|sign\)Release/g, replace: () => "(bundle|package|sign)Release" },
+	{ name: "anchor-removal", pattern: /Release\$"/g, replace: () => 'Release"' },
+	{ name: "pattern-change", pattern: /\(assemble\|bundle\|package\|sign\)Release\$/g, replace: () => "(bundle|package|sign)Release" },
 	{ name: "throw-removal", pattern: /throw GradleException\(/g, replace: () => "println(" },
 	{ name: "project-filter", pattern: /it\.project == project && /g, replace: () => "" },
 ];

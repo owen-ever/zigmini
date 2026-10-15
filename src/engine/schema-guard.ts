@@ -1,0 +1,206 @@
+import { Database } from "bun:sqlite";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join } from "node:path";
+
+/**
+ * Bug 73 prevention (plan Todo 12). The gateway's OMO shares the user's agent folder, whose thread gateway store
+ * (`<agent dir>/gateway/gateway.sqlite`, schema = SQLite `PRAGMA user_version`) another, newer OMO can migrate past
+ * what the gateway's pinned engine supports. Before the bridge starts (bridge.ts, `zigmini start`) this guard compares
+ * the two and, when the store is newer, keeps the bridge down and says why. The store is only ever read from a temp
+ * copy: the live file is never opened with SQLite, changed or migrated down.
+ *
+ * `ZGW_SCHEMA_GUARD=warn` (set by this Mac's old shell scripts) only logs the warning and still starts the bridge.
+ */
+
+export const STORE = join("gateway", "gateway.sqlite");
+export const GUARD_FILE = "schema-guard.json";
+export const GLOBAL_ENGINE_PACKAGE = join("install", "global", "node_modules", "omo-ai", "package.json");
+export const SCHEMA_TOO_NEW = "schema_too_new";
+export const NOTICE_TITLE = "OMO 스키마 충돌: 브리지를 멈췄습니다";
+
+export type StoreReading =
+	| { readonly state: "ok"; readonly version: number }
+	| { readonly state: "missing" }
+	| { readonly state: "unreadable"; readonly reason: string };
+export type GuardMode = "enforce" | "warn";
+export type GuardState = "too_new" | "ok" | "missing" | "unknown";
+export type Env = Readonly<Record<string, string | undefined>>;
+
+export interface SchemaCheck {
+	readonly state: GuardState;
+	readonly store: number | null;
+	readonly supported: number | null;
+	readonly globalVersion: string | null;
+	readonly message: string | null;
+}
+
+export interface SavedGuard extends SchemaCheck {
+	readonly mode: GuardMode;
+	readonly at: string;
+}
+
+export interface GuardInput {
+	readonly agentDir: string;
+	readonly run: string;
+	readonly mode: GuardMode;
+	/** The pinned engine's highest supported store schema; throws when the engine is missing or unreadable. */
+	readonly supported: () => number;
+	readonly bunInstall: string;
+	readonly now: () => Date;
+}
+
+export interface GuardResult {
+	readonly check: SchemaCheck;
+	readonly refuse: boolean;
+	readonly log: string | null;
+}
+
+function message(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
+}
+
+/** Reads `PRAGMA user_version` from a temp copy of the store (and its WAL); the live file is only read as bytes. */
+export function readStoreSchema(agentDir: string): StoreReading {
+	const store = join(agentDir, STORE);
+	if (!existsSync(store)) return { state: "missing" };
+	const dir = mkdtempSync(join(tmpdir(), "zgw-thread-gateway-"));
+	try {
+		const copy = join(dir, "gateway.sqlite");
+		copyFileSync(store, copy);
+		if (existsSync(`${store}-wal`)) copyFileSync(`${store}-wal`, `${copy}-wal`);
+		const db = new Database(copy);
+		try {
+			const row = db.query("PRAGMA user_version").get() as { user_version: number } | null;
+			return { state: "ok", version: Number(row?.user_version) };
+		} finally {
+			db.close();
+		}
+	} catch (error) {
+		return { state: "unreadable", reason: message(error) };
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+export function guardMode(env: Env): GuardMode {
+	return env.ZGW_SCHEMA_GUARD === "warn" ? "warn" : "enforce";
+}
+
+export function bunInstallDir(env: Env): string {
+	return env.BUN_INSTALL || join(env.HOME || homedir(), ".bun");
+}
+
+export function globalEngineVersion(bunInstall: string): string | null {
+	try {
+		const pkg = JSON.parse(readFileSync(join(bunInstall, GLOBAL_ENGINE_PACKAGE), "utf8")) as { version?: unknown } | null;
+		return typeof pkg?.version === "string" ? pkg.version : null;
+	} catch {
+		return null;
+	}
+}
+
+/** Compares `major.minor.patch[-pre]`; a release is newer than its own prerelease. Unparsable parts count as 0. */
+export function compareVersions(a: string, b: string): number {
+	const [coreA = "", preA] = a.split("-", 2);
+	const [coreB = "", preB] = b.split("-", 2);
+	const partsA = coreA.split(".").map((part) => Number(part) || 0);
+	const partsB = coreB.split(".").map((part) => Number(part) || 0);
+	for (let i = 0; i < 3; i++) {
+		const diff = (partsA[i] ?? 0) - (partsB[i] ?? 0);
+		if (diff !== 0) return Math.sign(diff);
+	}
+	if (preA === preB) return 0;
+	if (preA === undefined) return 1;
+	if (preB === undefined) return -1;
+	return preA < preB ? -1 : 1;
+}
+
+export function tooNewMessage(schema: number, globalVersion: string | null): string {
+	return `다른 OMO(전역 ${globalVersion ?? "버전 알 수 없음"})가 공유 폴더 스키마를 ${schema}으로 올렸습니다. ` +
+		"`zigmini update`로 맞는 버전을 받거나, 이 게이트웨이 전용 에이전트 폴더를 쓰세요(`zigmini setup --agent-dir`)";
+}
+
+export function checkSchema(store: StoreReading, supported: number | null, globalVersion: string | null): SchemaCheck {
+	const version = store.state === "ok" ? store.version : null;
+	if (store.state === "missing") return { state: "missing", store: null, supported, globalVersion, message: null };
+	if (version === null || supported === null) return { state: "unknown", store: version, supported, globalVersion, message: null };
+	if (version > supported) return { state: "too_new", store: version, supported, globalVersion, message: tooNewMessage(version, globalVersion) };
+	return { state: "ok", store: version, supported, globalVersion, message: null };
+}
+
+/**
+ * Runs the guard before a bridge start. Refusing writes `<run>/schema-guard.json` (the gateway's health and notice
+ * read it); any other outcome removes a stale one. Warn mode never refuses and never writes the file.
+ */
+export function guardStart(input: GuardInput): GuardResult {
+	let supported: number | null = null;
+	let supportError: string | null = null;
+	try {
+		supported = input.supported();
+	} catch (error) {
+		supportError = message(error);
+	}
+	const store = readStoreSchema(input.agentDir);
+	const check = checkSchema(store, supported, globalEngineVersion(input.bunInstall));
+	const refuse = check.state === "too_new" && input.mode === "enforce";
+	const file = join(input.run, GUARD_FILE);
+	if (refuse) {
+		mkdirSync(input.run, { recursive: true, mode: 0o700 });
+		const saved: SavedGuard = { ...check, mode: input.mode, at: input.now().toISOString() };
+		writeFileSync(file, `${JSON.stringify(saved)}\n`, { mode: 0o600 });
+	} else rmSync(file, { force: true });
+	if (check.state === "too_new") {
+		const action = refuse ? "브리지를 띄우지 않습니다" : "경고만 합니다(ZGW_SCHEMA_GUARD=warn)";
+		return { check, refuse, log: `schema guard: 저장소 스키마 ${check.store} > 엔진 지원 ${check.supported}, ${action}. ${check.message}` };
+	}
+	if (check.state === "unknown") {
+		const reason = supportError ?? (store.state === "unreadable" ? store.reason : store.state);
+		return { check, refuse, log: `schema guard: 스키마를 확인하지 못해 검사 없이 시작합니다(${reason})` };
+	}
+	return { check, refuse, log: null };
+}
+
+export function readGuardState(run: string): SavedGuard | null {
+	try {
+		const value = JSON.parse(readFileSync(join(run, GUARD_FILE), "utf8")) as Partial<SavedGuard> | null;
+		return value?.state === "too_new" && typeof value.message === "string" && typeof value.at === "string" ? value as SavedGuard : null;
+	} catch {
+		return null;
+	}
+}
+
+/** `/api/health` `omo`: a connected bridge wins over a stale file; otherwise an enforced refusal shows as schema_too_new. */
+export function healthOmo(status: string, saved: SavedGuard | null): string {
+	return status !== "ready" && saved?.mode === "enforce" ? SCHEMA_TOO_NEW : status;
+}
+
+/** The one notice per refusal (keyed by its time) the gateway sends to the web and app; null when already sent. */
+export function pendingNotice(saved: SavedGuard | null, status: string, sentAt: string | null): { readonly key: string; readonly title: string; readonly note: string } | null {
+	if (saved === null || healthOmo(status, saved) !== SCHEMA_TOO_NEW || saved.at === sentAt) return null;
+	return { key: saved.at, title: NOTICE_TITLE, note: saved.message ?? "" };
+}
+
+/** Doctor: a global OMO newer than the gateway's pinned engine can migrate the shared store past it. */
+export function globalEngineWarning(globalVersion: string | null, pinned: string): string | null {
+	if (globalVersion === null || compareVersions(globalVersion, pinned) <= 0) return null;
+	return `[경고] 전역 OMO ${globalVersion}가 게이트웨이 엔진 고정 버전 ${pinned}보다 새 버전입니다. ` +
+		"같은 에이전트 폴더를 쓰면 공유 스키마를 올려 게이트웨이 브리지가 멈출 수 있습니다";
+}
+
+export interface UpdateSchemaInput {
+	readonly store: StoreReading;
+	readonly next: number;
+	readonly other: { readonly version: string; readonly supported: number | null } | null;
+}
+
+/** Update pre-check (Todo 23): a new engine that raises the shared schema needs the user's confirmation first. */
+export function updateSchemaNotice(input: UpdateSchemaInput): { readonly confirm: boolean; readonly lines: readonly string[] } {
+	if (input.store.state !== "ok" || input.next <= input.store.version) return { confirm: false, lines: [] };
+	const lines = [`이 업데이트는 공유 스키마를 ${input.store.version}→${input.next}로 올립니다.`];
+	if (input.other !== null) {
+		const verdict = input.other.supported === null ? "지원 여부를 알 수 없습니다" : input.other.supported >= input.next ? "지원합니다" : "지원하지 않습니다";
+		lines.push(`같은 폴더를 쓰는 다른 OMO ${input.other.version}은 ${input.next}를 ${verdict}.`);
+	}
+	return { confirm: true, lines };
+}

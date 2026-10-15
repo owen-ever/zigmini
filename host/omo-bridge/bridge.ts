@@ -7,6 +7,7 @@ import { runtimePaths } from "../../src/runtime/paths.ts";
 import { installKind } from "../../src/runtime/install-kind.ts";
 import { loadNotice, startRefusal } from "../../src/consent/consent.ts";
 import { engine, engineSearchPath } from "../../src/engine/index.ts";
+import { bunInstallDir, guardMode, guardStart } from "../../src/engine/schema-guard.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
 
 const paths = runtimePaths();
@@ -18,6 +19,11 @@ if (consentRefusal !== null) {
 	process.exit(0);
 }
 const agentDir = process.env.ZGW_OMO_AGENT_DIR ?? join(process.env.HOME ?? ".", ".omo", "agent");
+// Bug 73: a shared store newer than the pinned engine keeps the bridge down (exit 0: launchd does not restart it).
+const schemaGuard = guardStart({ agentDir, run: paths.run, mode: guardMode(process.env),
+	supported: () => engine.supportedThreadSchema(home), bunInstall: bunInstallDir(process.env), now: () => new Date() });
+if (schemaGuard.log !== null) console.error(`${new Date().toISOString()} ${schemaGuard.log}`);
+if (schemaGuard.refuse) process.exit(0);
 const sessionDir = paths.sessions;
 const socketPath = paths.bridgeSocket;
 const tokenFile = paths.omoTokenFile;

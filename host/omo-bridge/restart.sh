@@ -52,7 +52,7 @@ fi
 for _ in $(seq 1 15); do lsof -nP -iTCP:18990 -sTCP:LISTEN >/dev/null 2>&1 || break; sleep 1; done
 
 cd "$ROOT"
-env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" SHELL=/bin/zsh LANG=en_US.UTF-8 TMPDIR="${TMPDIR:-/tmp}" PATH="$PATH" ZGW_HOME="$ZGW_HOME" \
+env -i HOME="$HOME" USER="$USER" LOGNAME="$USER" SHELL=/bin/zsh LANG=en_US.UTF-8 TMPDIR="${TMPDIR:-/tmp}" PATH="$PATH" ZGW_HOME="$ZGW_HOME" ZGW_SCHEMA_GUARD=warn \
 	nohup "$BUN" host/omo-bridge/bridge.ts </dev/null >>"$ZGW_HOME/logs/bridge.log" 2>&1 &
 disown
 
