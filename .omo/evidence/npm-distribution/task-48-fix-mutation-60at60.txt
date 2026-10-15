@@ -1,0 +1,49 @@
+seed=3245096565848319635 mutants=108 excluded=28 candidates=80 skip=60 chosen=20
+excluded updateRequestBody@ICONST_0#0:0to1: dead store to the inline marker $i$f$buildJsonObject, never read
+excluded updateRequestBody@ICONST_0#0:0to-1: dead store to the inline marker $i$f$buildJsonObject, never read
+excluded updateRequestBody@ICONST_0#1:0to1: dead store to the inline marker $i$a$-buildJsonObject-GatewayUpdateKt$updateRequestBody$1, never read
+excluded updateRequestBody@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-buildJsonObject-GatewayUpdateKt$updateRequestBody$1, never read
+excluded updateAnswerOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-runCatching-GatewayUpdateKt$updateAnswerOf$body$1, never read
+excluded updateAnswerOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-runCatching-GatewayUpdateKt$updateAnswerOf$body$1, never read
+excluded updateAnswerOf@ICONST_0#1:0to1: dead store to the inline marker $i$a$-takeUnless-GatewayUpdateKt$updateAnswerOf$ok$1, never read
+excluded updateAnswerOf@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-takeUnless-GatewayUpdateKt$updateAnswerOf$ok$1, never read
+excluded updateAnswerOf@ICONST_0#3:0to1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$1, never read
+excluded updateAnswerOf@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$1, never read
+excluded updateAnswerOf@ICONST_0#4:0to1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$2, never read
+excluded updateAnswerOf@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$2, never read
+excluded updateAnswerOf@ICONST_1#0:1to2: non-zero 1 and 2: the only reader tests against zero
+excluded updateAnswerOf@ICONST_0#6:0to1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$3, never read
+excluded updateAnswerOf@ICONST_0#6:0to-1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$3, never read
+excluded updateAnswerOf@ICONST_0#7:0to1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$4, never read
+excluded updateAnswerOf@ICONST_0#7:0to-1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$4, never read
+excluded updateAnswerOf@ICONST_1#1:1to2: non-zero 1 and 2: the only reader tests against zero
+excluded updateAnswerOf@ICONST_0#9:0to1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$code$1, never read
+excluded updateAnswerOf@ICONST_0#9:0to-1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$code$1, never read
+excluded updateAnswerOf@ICONST_1#2:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded updateAnswerOf@ICONST_1#3:1to2: ill-typed (mutator rule): a boolean argument of UpdateAnswer.<init> cannot be 2
+excluded updateAnswerOf@ICONST_0#12:0to-1: ill-typed (mutator rule): a boolean argument of UpdateAnswer.<init> cannot be -1
+excluded updateSettledOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateSettledOf$at$1, never read
+excluded updateSettledOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateSettledOf$at$1, never read
+excluded updateSettledOf@ICONST_0#1:0to1: dead store to the inline marker $i$a$-runCatching-GatewayUpdateKt$updateSettledOf$started$1, never read
+excluded updateSettledOf@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-runCatching-GatewayUpdateKt$updateSettledOf$started$1, never read
+excluded updateSettledOf@ARETURN#4:returnNull: this return already returns null
+updateAnswerOf@IFEQ#11:negate killed: AssertionError: expected:<UpdateAnswer(status=202, started=true, code=null, message=null)> but was:<UpdateAnswer(status=202, started=false, code=null, message=null)>
+updateAnswerOf@IFEQ#5:negate killed: AssertionError: expected:<UpdateAnswer(status=409, started=false, code=consent_on_mac, message=맥에서 새 권한 안내에 동의해야 합니다)> but was:<UpdateAnswer(status=409, started=false, code=consent_on_mac, message=null)>
+updateAnswerOf@IFNULL#9:negate killed: NullPointerException: Cannot invoke "kotlinx.serialization.json.JsonPrimitive.isString()" because "it" is null
+updateAnswerOf@IFEQ#3:negate killed: AssertionError: expected:<UpdateAnswer(status=409, started=false, code=consent_on_mac, message=맥에서 새 권한 안내에 동의해야 합니다)> but was:<UpdateAnswer(status=409, started=false, code=consent_on_mac, message=null)>
+updateSettledOf@IFEQ#0:negate killed: AssertionError: expected:<UpdateSettled(result={"ok":false,"from":"1","to":"2","rolledBack":true,"message":"되돌렸습니다"})> but was:<UpdateSettled(result=null)>
+updateAnswerOf@ICONST_0#12:0to1 killed: AssertionError: 199 expected:<UpdateAnswer(status=199, started=false, code=null, message=null)> but was:<UpdateAnswer(status=199, started=true, code=null, message=null)>
+updateAnswerOf@ICONST_1#0:1to0 killed: AssertionError: expected:<UpdateAnswer(status=409, started=false, code=consent_on_mac, message=맥에서 새 권한 안내에 동의해야 합니다)> but was:<UpdateAnswer(status=409, started=false, code=consent_on_mac, message=null)>
+updateAnswerOf@IFEQ#10:negate killed: AssertionError: expected:<UpdateAnswer(status=409, started=false, code=consent_on_mac, message=맥에서 새 권한 안내에 동의해야 합니다)> but was:<UpdateAnswer(status=409, started=false, code=null, message=맥에서 새 권한 안내에 동의해야 합니다)>
+updateSettledOf@IFEQ#1:negate killed: AssertionError: expected:<UpdateSettled(result={"ok":false,"from":"1","to":"2","rolledBack":true,"message":"되돌렸습니다"})> but was:<null>
+updateSettledOf@IFEQ#3:negate killed: AssertionError: a fresh state without a result still runs expected null, but was:<UpdateSettled(result=null)>
+updateAnswerOf@ICONST_0#5:0to1 killed: ComparisonFailure: {"message":"  ","error":"e"} expected:<[e]> but was:<[  ]>
+updateAnswerOf@IFNONNULL#0:negate killed: AssertionError: expected:<UpdateAnswer(status=409, started=false, code=consent_on_mac, message=맥에서 새 권한 안내에 동의해야 합니다)> but was:<UpdateAnswer(status=409, started=false, code=consent_on_mac, message=null)>
+updateSettledOf@IFEQ#2:negate killed: AssertionError: a fresh state without a result still runs expected null, but was:<UpdateSettled(result=null)>
+updateAnswerOf@IFNULL#5:negate killed: NullPointerException: Cannot invoke "kotlinx.serialization.json.JsonPrimitive.isString()" because "it" is null
+updateAnswerOf@ICONST_0#8:0to-1 killed: AssertionError: {"error":" "} expected null, but was:< >
+updateSettledOf@IFNONNULL#1:negate killed: AssertionError: a fresh state without a result still runs expected null, but was:<UpdateSettled(result=null)>
+updateAnswerOf@IF_ICMPGT#0:negate killed: AssertionError: expected:<UpdateAnswer(status=202, started=true, code=null, message=null)> but was:<UpdateAnswer(status=202, started=false, code=null, message=null)>
+updateAnswerOf@ICONST_0#2:0to-1 killed: AssertionError: {"ok":"true"} expected:<UpdateAnswer(status=202, started=false, code=null, message=null)> but was:<UpdateAnswer(status=202, started=true, code=null, message=null)>
+updateSettledOf@ARETURN#2:returnNull killed: AssertionError: expected:<UpdateSettled(result=null)> but was:<null>
+updateAnswerOf@IFNULL#10:negate killed: AssertionError: {"message":"  ","error":"e"} expected:<e> but was:<null>

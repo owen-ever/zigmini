@@ -2,10 +2,16 @@ package dev.zigmini.app
 
 import dev.zigmini.core.CONSENT_ON_MAC_TEXT
 import dev.zigmini.core.UpdateAnswer
+import dev.zigmini.core.UpdateSettled
 import dev.zigmini.core.updateAnswerOf
 import dev.zigmini.core.updateConfirmText
 import dev.zigmini.core.updateRefusalText
 import dev.zigmini.core.updateRequestBody
+import dev.zigmini.core.updateSettledOf
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -17,9 +23,10 @@ internal class GatewayUpdateRule(
     val answer: (Int, String) -> UpdateAnswer,
     val refusal: (UpdateAnswer) -> String?,
     val confirm: (String, String) -> String,
+    val settled: (JsonElement, Long) -> UpdateSettled?,
 )
 
-internal val shippedGatewayUpdate = GatewayUpdateRule(::updateRequestBody, ::updateAnswerOf, ::updateRefusalText, ::updateConfirmText)
+internal val shippedGatewayUpdate = GatewayUpdateRule(::updateRequestBody, ::updateAnswerOf, ::updateRefusalText, ::updateConfirmText, ::updateSettledOf)
 
 /** Mutation guard 1: the request names only the offered version, JSON-escaped. */
 internal fun guardUpdateBody(rule: GatewayUpdateRule) {
@@ -66,28 +73,94 @@ internal fun guardUpdateConfirm(rule: GatewayUpdateRule) {
     )
 }
 
+private val NOW = java.time.Instant.parse("2026-10-16T00:00:00Z").toEpochMilli()
+private const val STALE = 20 * 60_000L
+
+private fun stateAt(atMs: Long?, result: String = "null") = Json.parseToJsonElement(
+    """{"id":"u1","from":"1","to":"2","phase":"install",${atMs?.let { "\"at\":\"${java.time.Instant.ofEpochMilli(it)}\"," } ?: ""}"result":$result}""",
+)
+
+/** Mutation guard 5: after a reconnect the wait ends on a recorded result or when no update runs (none, unreadable, or stale). */
+internal fun guardUpdateSettled(rule: GatewayUpdateRule) {
+    val result = """{"ok":false,"from":"1","to":"2","rolledBack":true,"message":"되돌렸습니다"}"""
+    assertEquals(UpdateSettled(Json.parseToJsonElement(result).jsonObject), rule.settled(stateAt(NOW - 1000, result), NOW))
+    assertNull("a fresh state without a result still runs", rule.settled(stateAt(NOW - 60_000), NOW))
+    assertNull("one millisecond before stale it still runs", rule.settled(stateAt(NOW - STALE + 1), NOW))
+    assertNull("a result that is not an object is no result", rule.settled(stateAt(NOW - 1000, "\"x\""), NOW))
+    assertEquals("stale at exactly the gateway's limit", UpdateSettled(null), rule.settled(stateAt(NOW - STALE), NOW))
+    assertEquals(UpdateSettled(null), rule.settled(stateAt(null), NOW))
+    for (state in listOf<JsonElement>(JsonNull, Json.parseToJsonElement("[1]"), Json.parseToJsonElement("""{"at":1,"result":null}"""),
+        Json.parseToJsonElement("""{"at":"yesterday","result":null}"""))) {
+        assertEquals("$state", UpdateSettled(null), rule.settled(state, NOW))
+    }
+}
+
 internal fun gatewayUpdateGuards(rule: GatewayUpdateRule) {
     guardUpdateBody(rule)
     guardUpdateAnswer(rule)
     guardUpdateRefusal(rule)
     guardUpdateConfirm(rule)
+    guardUpdateSettled(rule)
 }
 
 private const val GATEWAY_UPDATE_TARGET = "dev.zigmini.core.GatewayUpdateKt"
-private val GATEWAY_UPDATE_TARGETS = setOf("updateRequestBody", "updateAnswerOf", "updateRefusalText", "updateConfirmText")
+private val GATEWAY_UPDATE_TARGETS = setOf("updateRequestBody", "updateAnswerOf", "updateRefusalText", "updateConfirmText", "updateSettledOf")
 
 private fun isGatewayUpdateTarget(name: String) = GATEWAY_UPDATE_TARGETS.any { name == it || name.startsWith("$it$") }
 
-/** Equivalent mutants, derived from the compiled class the same way as the enrollment rules: literal `return null` sites and dead default masks. */
+/**
+ * Mutants left out of the run, derived from the compiled class: equivalent ones the same way as the enrollment rules
+ * (literal `return null` sites, dead default masks) plus zero-tested constants, and the ill-typed boolean arguments.
+ */
 private val GATEWAY_UPDATE_EQUIVALENT: Map<Regex, String> by lazy {
     nullReturns(GATEWAY_UPDATE_TARGET, ::isGatewayUpdateTarget) + defaultMasks(GATEWAY_UPDATE_TARGET, ::isGatewayUpdateTarget) +
-        zeroTestedSites(GATEWAY_UPDATE_TARGET, ::isGatewayUpdateTarget)
+        zeroTestedSites(GATEWAY_UPDATE_TARGET, ::isGatewayUpdateTarget) + illTypedBooleanArguments(GATEWAY_UPDATE_TARGET, ::isGatewayUpdateTarget)
+}
+
+/**
+ * Mutator rule, not an equivalence: an int constant passed straight to a `boolean` (Z) parameter may only be 0 or 1. A
+ * mutant that hands it 2 or -1 is ill-typed bytecode whose outcome depends on where the JVM narrows it (interpreter vs
+ * JIT), so the run skips those flips; the flip between 0 and 1 stays a candidate. The constant counts as passed straight
+ * when, after it (following `goto`s, skipping `nop`s), only pushes of other arguments come before the call.
+ */
+internal fun illTypedBooleanArguments(target: String, isTarget: (String) -> Boolean): Map<Regex, String> {
+    val bytes = CodeMutator::class.java.classLoader!!.getResourceAsStream(target.replace('.', '/') + ".class")!!.readBytes()
+    val node = org.objectweb.asm.tree.ClassNode().also { org.objectweb.asm.ClassReader(bytes).accept(it, 0) }
+    val pushes = setOf(
+        org.objectweb.asm.Opcodes.ILOAD, org.objectweb.asm.Opcodes.LLOAD, org.objectweb.asm.Opcodes.FLOAD, org.objectweb.asm.Opcodes.DLOAD,
+        org.objectweb.asm.Opcodes.ALOAD, org.objectweb.asm.Opcodes.ACONST_NULL, org.objectweb.asm.Opcodes.LDC, org.objectweb.asm.Opcodes.BIPUSH,
+        org.objectweb.asm.Opcodes.SIPUSH,
+    ) + (org.objectweb.asm.Opcodes.ICONST_M1..org.objectweb.asm.Opcodes.ICONST_5)
+    fun next(insn: org.objectweb.asm.tree.AbstractInsnNode): org.objectweb.asm.tree.AbstractInsnNode? {
+        var at = insn.next
+        while (at != null && (at.opcode < 0 || at.opcode == org.objectweb.asm.Opcodes.NOP)) at = at.next
+        return if (at is org.objectweb.asm.tree.JumpInsnNode && at.opcode == org.objectweb.asm.Opcodes.GOTO) next(at.label) else at
+    }
+    val found = mutableMapOf<Regex, String>()
+    for (method in node.methods.filter { isTarget(it.name) }) {
+        val seen = mutableMapOf<Int, Int>()
+        for (insn in method.instructions.toArray().filter { it.opcode >= 0 }) {
+            val n = seen.merge(insn.opcode, 1, Int::plus)!! - 1
+            if (insn.opcode != org.objectweb.asm.Opcodes.ICONST_0 && insn.opcode != org.objectweb.asm.Opcodes.ICONST_1) continue
+            var above = 0
+            var at = next(insn)
+            while (at != null && at.opcode in pushes) { above++; at = next(at) }
+            val call = at as? org.objectweb.asm.tree.MethodInsnNode ?: continue
+            val args = org.objectweb.asm.Type.getArgumentTypes(call.desc)
+            if (above >= args.size || args[args.size - 1 - above] != org.objectweb.asm.Type.BOOLEAN_TYPE) continue
+            val value = insn.opcode - org.objectweb.asm.Opcodes.ICONST_0
+            val to = if (value == 1) 2 else -1
+            found[Regex(Regex.escape("${method.name}@ICONST_$value#$n:${value}to$to"))] =
+                "ill-typed (mutator rule): a boolean argument of ${call.owner.substringAfterLast('/')}.${call.name} cannot be $to"
+        }
+    }
+    return found
 }
 
 /**
  * Int constants whose only reader asks "zero or not", where a mutant that keeps them non-zero changes nothing: the first
  * real instruction after the constant (following `goto`s, skipping `nop`s, which [CodeMutator]'s own check does not) is
- * IFEQ/IFNE, or `Boolean.valueOf(Z)` (`== true` on a `Boolean?`), which also only tests against zero.
+ * IFEQ or IFNE. A call is never such a reader: a JIT may keep only bit 0 of a boolean argument.
  */
 internal fun zeroTestedSites(target: String, isTarget: (String) -> Boolean): Map<Regex, String> {
     val bytes = CodeMutator::class.java.classLoader!!.getResourceAsStream(target.replace('.', '/') + ".class")!!.readBytes()
@@ -98,12 +171,8 @@ internal fun zeroTestedSites(target: String, isTarget: (String) -> Boolean): Map
         while (at != null && (at.opcode < 0 || at.opcode == org.objectweb.asm.Opcodes.NOP)) at = at.next
         return if (at is org.objectweb.asm.tree.JumpInsnNode && at.opcode == org.objectweb.asm.Opcodes.GOTO) reader(at.label) else at
     }
-    fun zeroOnly(insn: org.objectweb.asm.tree.AbstractInsnNode?): Boolean = when {
-        insn == null -> false
-        insn.opcode == org.objectweb.asm.Opcodes.IFEQ || insn.opcode == org.objectweb.asm.Opcodes.IFNE -> true
-        insn is org.objectweb.asm.tree.MethodInsnNode -> insn.owner == "java/lang/Boolean" && insn.name == "valueOf" && insn.desc == "(Z)Ljava/lang/Boolean;"
-        else -> false
-    }
+    fun zeroOnly(insn: org.objectweb.asm.tree.AbstractInsnNode?): Boolean =
+        insn != null && (insn.opcode == org.objectweb.asm.Opcodes.IFEQ || insn.opcode == org.objectweb.asm.Opcodes.IFNE)
     val found = mutableMapOf<Regex, String>()
     for (method in node.methods.filter { isTarget(it.name) }) {
         val seen = mutableMapOf<Int, Int>()
@@ -138,6 +207,7 @@ internal fun gatewayUpdateRuleOf(bytes: ByteArray): GatewayUpdateRule {
         { status, text -> callStatic(m("updateAnswerOf"), status, text) as UpdateAnswer },
         { callStatic(m("updateRefusalText"), it) as String? },
         { current, latest -> callStatic(m("updateConfirmText"), current, latest) as String },
+        { state, now -> callStatic(m("updateSettledOf"), state, now) as UpdateSettled? },
     )
 }
 
@@ -150,6 +220,8 @@ class GatewayUpdateGuardTest {
 
     @Test fun theConfirmationNamesBothVersionsAndTheRestart() = guardUpdateConfirm(shippedGatewayUpdate)
 
+    @Test fun aReconnectEndsTheWaitOnAResultOrWhenNoUpdateRuns() = guardUpdateSettled(shippedGatewayUpdate)
+
     /** Mutation guard: a return of a real value is never excluded as equivalent. */
     @Test fun noValueReturnIsExcludedAsEquivalent() {
         val returns = GatewayUpdateMutator.all().filter { it.id.contains("@ARETURN#") }
@@ -158,15 +230,27 @@ class GatewayUpdateGuardTest {
         assertTrue("the refusal line return is still mutated", returns.any { GatewayUpdateMutator.excludedReason(it) == null && it.method.startsWith("updateRefusalText(") })
     }
 
-    /** Mutation guard: only non-zero flips of zero-tested constants are excluded; a flip to zero and the started flag stay candidates. */
+    /** Mutation guard: only IFEQ/IFNE-read constants are zero-tested, only their non-zero flips are excluded, and flips to zero stay. */
     @Test fun onlyNonZeroFlipsOfZeroTestedConstantsAreExcluded() {
         val byId = GatewayUpdateMutator.all().associateBy { it.id }
         val patterns = zeroTestedSites(GATEWAY_UPDATE_TARGET, ::isGatewayUpdateTarget).keys
         val sites = byId.keys.filter { id -> patterns.any { it.matches(id) } }
-        assertTrue(sites.toString(), sites.size == patterns.size && sites.all { it.endsWith(":1to2") })
+        assertTrue(sites.toString(), sites.isNotEmpty() && sites.size == patterns.size && sites.all { it.endsWith(":1to2") })
         assertTrue("a flip to zero stays a candidate", byId.filterKeys { it.endsWith(":1to0") }.values.all { GatewayUpdateMutator.excludedReason(it) == null })
-        val constructorFlag = byId.keys.filter { it.startsWith("updateAnswerOf@ICONST_1#") && it.endsWith(":1to2") }.maxBy { it.substringAfter('#').substringBefore(':').toInt() }
-        assertNull("the started flag handed to UpdateAnswer is stored, not zero-tested", GatewayUpdateMutator.excludedReason(byId.getValue(constructorFlag)))
+        val calls = org.objectweb.asm.tree.ClassNode().also { org.objectweb.asm.ClassReader(GatewayUpdateMutator.original).accept(it, 0) }
+            .methods.single { it.name == "updateAnswerOf" }.instructions.toArray().filterIsInstance<org.objectweb.asm.tree.MethodInsnNode>()
+        assertTrue("no constant reaches Boolean.valueOf(Z) (a JIT keeps only bit 0)", calls.none { it.owner == "java/lang/Boolean" && it.name == "valueOf" })
+    }
+
+    /** Mutation guard: only the out-of-range flip of a constant passed as a boolean argument is skipped, with the mutator-rule reason. */
+    @Test fun onlyOutOfRangeFlipsOfBooleanArgumentsAreSkipped() {
+        val byId = GatewayUpdateMutator.all().associateBy { it.id }
+        val patterns = illTypedBooleanArguments(GATEWAY_UPDATE_TARGET, ::isGatewayUpdateTarget).keys
+        val skipped = byId.keys.filter { id -> patterns.any { it.matches(id) } }
+        assertTrue(skipped.toString(), skipped.size == patterns.size && skipped.all { it.endsWith(":1to2") || it.endsWith(":0to-1") })
+        val flag = skipped.single { it.startsWith("updateAnswerOf@ICONST_1#") }
+        assertTrue(GatewayUpdateMutator.excludedReason(byId.getValue(flag))!!.startsWith("ill-typed (mutator rule): a boolean argument of UpdateAnswer.<init>"))
+        assertNull("the started flag can still become false", GatewayUpdateMutator.excludedReason(byId.getValue(flag.replace(":1to2", ":1to0"))))
     }
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = gatewayUpdateGuards(gatewayUpdateRuleOf(GatewayUpdateMutator.original))
