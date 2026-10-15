@@ -16,6 +16,7 @@ import dev.zigmini.core.Reminder
 import dev.zigmini.core.questionNotification
 import dev.zigmini.core.questionNotificationAck
 import dev.zigmini.core.reminder
+import dev.zigmini.core.connectionTitle
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -107,10 +108,11 @@ class ReminderNotifier(private val context: Context) {
             false
         }
 
-    fun connectionNotification(): Notification =
+    /** [agentName]: the active gateway's agent name (improvement 87); unknown keeps the app name in the title. */
+    fun connectionNotification(agentName: String? = null): Notification =
         NotificationCompat.Builder(context, CHANNEL_CONNECTION)
             .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
-            .setContentTitle("지그미니 연결 유지 중")
+            .setContentTitle(connectionTitle(agentName))
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setOnlyAlertOnce(true)

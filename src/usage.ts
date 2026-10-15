@@ -1,0 +1,329 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+/**
+ * `/usage` (improvement 30): the gateway answers it with a notice and never forwards it to omo. It reads the agent
+ * folder's `auth.json` and `credential-pool-state.json` read-only, the way omo-usage 0.1.0 (MIT, orientpine) does,
+ * and asks each account's provider usage API in parallel. Tokens, emails and account ids never leave this module:
+ * the report names an account by its slot name only.
+ */
+export const USAGE_COMMAND = { name: "usage", description: "로그인한 모델 계정 사용량 보기 (게이트웨이가 바로 답함)", source: "extension" };
+
+export const USAGE_UNAVAILABLE = "이 실행 방식에서는 쓸 수 없습니다(이전 뒤 사용)";
+
+export function isUsageCommand(text: string): boolean {
+	return /^\/usage$/i.test(text.trim());
+}
+
+export type UsageKind = "claude" | "codex" | "xai" | "kimi";
+
+/** Providers with a usage API. senpi 2026.9.22 renamed the first two ids; the old ids stay for older installs. */
+export const USAGE_PROVIDERS: Readonly<Record<string, UsageKind>> = {
+	"anthropic-subscription": "claude",
+	"claude-sdk-oauth": "claude",
+	"chatgpt-subscription": "codex",
+	"openai-codex": "codex",
+	xai: "xai",
+	"kimi-coding": "kimi",
+};
+
+export const USAGE_ENDPOINTS: Readonly<Record<UsageKind, string>> = {
+	claude: "https://api.anthropic.com/api/oauth/usage",
+	codex: "https://chatgpt.com/backend-api/wham/usage",
+	xai: "https://cli-chat-proxy.grok.com/v1/billing?format=credits",
+	kimi: "https://api.kimi.com/coding/v1/usages",
+};
+
+export interface UsageWindow {
+	readonly label: string;
+	readonly remaining: number;
+	readonly resetsAt: number | null;
+}
+
+export interface UsageRow {
+	readonly provider: string;
+	readonly slot: string;
+	readonly pinned: boolean;
+	readonly status: "ok" | "failed" | "expired" | "unsupported";
+	/** Why a lookup failed: an HTTP status or a fixed phrase, never a server message. */
+	readonly detail?: string;
+	readonly windows: readonly UsageWindow[];
+	readonly lastUsedAt?: number;
+}
+
+interface Account {
+	readonly provider: string;
+	/** The slot name in auth.json; used for the pool and pin lookups only, never shown when it looks like an email. */
+	readonly name: string;
+	readonly slot: string;
+	readonly pinned: boolean;
+	readonly kind: UsageKind | null;
+	readonly access: string | null;
+	readonly accountId: string | null;
+	readonly expires: number | null;
+}
+
+type Json = Record<string, unknown>;
+
+function record(value: unknown): Json | null {
+	return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Json) : null;
+}
+
+function finite(value: unknown): number | null {
+	return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function text(value: unknown): string | null {
+	return typeof value === "string" && value.length > 0 ? value : null;
+}
+
+function epoch(value: unknown): number | null {
+	const parsed = typeof value === "string" ? Date.parse(value) : NaN;
+	return Number.isFinite(parsed) ? parsed : null;
+}
+
+/** ChatGPT wants the account id that sits inside its access token (a JWT). */
+function jwtAccountId(token: string): string | null {
+	try {
+		const claims = record(JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8")));
+		return text(record(claims?.["https://api.openai.com/auth"])?.chatgpt_account_id) ?? text(claims?.chatgpt_account_id);
+	} catch {
+		return null;
+	}
+}
+
+/** One account per slot: a provider entry with `accounts[]` is a pool, any other entry is the single slot `default`. */
+function readAccounts(auth: unknown): Account[] {
+	const accounts: Account[] = [];
+	for (const [provider, value] of Object.entries(record(auth) ?? {})) {
+		const entry = record(value);
+		if (!entry) continue;
+		const pool = Array.isArray(entry.accounts) && entry.accounts.length > 0 ? entry.accounts : [{ ...entry, name: "default" }];
+		pool.forEach((raw, index) => {
+			const account = record(raw);
+			if (!account) return;
+			const name = text(account.name) ?? "default";
+			const access = text(account.access);
+			accounts.push({
+				provider,
+				name,
+				slot: name.includes("@") ? `계정 ${index + 1}` : name,
+				pinned: text(entry.pinned) === name,
+				kind: Object.hasOwn(USAGE_PROVIDERS, provider) ? USAGE_PROVIDERS[provider]! : null,
+				access,
+				accountId: access ? jwtAccountId(access) ?? text(entry.accountId) : null,
+				expires: finite(account.expires),
+			});
+		});
+	}
+	return accounts;
+}
+
+/** `providers.<p>.lanes.<lane>.slots.<slot>.lastSuccessAt`, newest per provider/slot. */
+function lastUsed(poolState: unknown): Map<string, number> {
+	const used = new Map<string, number>();
+	for (const [provider, value] of Object.entries(record(record(poolState)?.providers) ?? {})) {
+		for (const lane of Object.values(record(record(value)?.lanes) ?? {})) {
+			for (const [slot, state] of Object.entries(record(record(lane)?.slots) ?? {})) {
+				const at = finite(record(state)?.lastSuccessAt);
+				const key = `${provider}/${slot}`;
+				if (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);
+			}
+		}
+	}
+	return used;
+}
+
+function left(usedPercent: unknown): number | null {
+	const used = finite(usedPercent);
+	return used === null ? null : Math.round(100 - Math.min(100, Math.max(0, used)));
+}
+
+function windowOf(label: string, usedPercent: unknown, resetsAt: number | null): UsageWindow[] {
+	const remaining = left(usedPercent);
+	return remaining === null ? [] : [{ label, remaining, resetsAt }];
+}
+
+function spanLabel(seconds: number): string {
+	if (seconds === 18_000) return "5h";
+	if (seconds === 604_800) return "7d";
+	return seconds >= 86_400 ? `${Math.round(seconds / 86_400)}d` : `${Math.round(seconds / 3_600)}h`;
+}
+
+function claudeWindows(payload: unknown): UsageWindow[] {
+	const root = record(payload);
+	const five = record(root?.five_hour);
+	const week = record(root?.seven_day);
+	const windows = [...windowOf("5h", five?.utilization, epoch(five?.resets_at)), ...windowOf("7d", week?.utilization, epoch(week?.resets_at))];
+	for (const raw of Array.isArray(root?.limits) ? root.limits : []) {
+		const limit = record(raw);
+		const model = text(record(record(limit?.scope)?.model)?.display_name);
+		if (limit?.kind === "weekly_scoped" && model) windows.push(...windowOf(model, limit.percent, epoch(limit.resets_at)));
+	}
+	return windows;
+}
+
+/** primary/secondary mean different spans per plan, so the window length names each one. */
+function codexWindows(payload: unknown, now: number): UsageWindow[] {
+	const limits = record(record(payload)?.rate_limit);
+	const windows: { seconds: number; window: UsageWindow }[] = [];
+	for (const key of ["primary_window", "secondary_window"]) {
+		const win = record(limits?.[key]);
+		const seconds = finite(win?.limit_window_seconds);
+		if (!win || seconds === null) continue;
+		const at = finite(win.reset_at);
+		const after = finite(win.reset_after_seconds);
+		const resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;
+		for (const window of windowOf(spanLabel(seconds), win.used_percent, resetsAt)) windows.push({ seconds, window });
+	}
+	return windows.sort((a, b) => a.seconds - b.seconds).map((entry) => entry.window);
+}
+
+/** proto3 JSON drops a zero field, so a credits period without `creditUsagePercent` has used nothing. */
+function xaiWindows(payload: unknown): UsageWindow[] {
+	const config = record(record(payload)?.config);
+	const period = record(config?.currentPeriod);
+	if (!config || !period) return [];
+	const label = period.type === "USAGE_PERIOD_TYPE_WEEKLY" ? "7d" : "기간";
+	return windowOf(label, "creditUsagePercent" in config ? config.creditUsagePercent : 0, epoch(period.end) ?? epoch(config.billingPeriodEnd));
+}
+
+function count(value: unknown): number | null {
+	const parsed = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+	return finite(parsed);
+}
+
+function kimiRemaining(detail: Json): number | null {
+	const limit = count(detail.limit);
+	const remaining = count(detail.remaining);
+	const used = count(detail.used);
+	const rest = remaining ?? (used === null ? null : (limit ?? 0) - used);
+	if (limit === null || limit <= 0 || rest === null) return null;
+	return Math.round((Math.min(limit, Math.max(0, rest)) / limit) * 100);
+}
+
+const UNIT_SECONDS: Readonly<Record<string, number>> = { TIME_UNIT_SECOND: 1, TIME_UNIT_MINUTE: 60, TIME_UNIT_HOUR: 3_600, TIME_UNIT_DAY: 86_400 };
+
+/** Kimi sends counts (limit, remaining or used); its rounded ratios are wrong, so only the counts are read. */
+function kimiWindows(payload: unknown): UsageWindow[] {
+	const root = record(payload);
+	const windows: UsageWindow[] = [];
+	for (const raw of Array.isArray(root?.limits) ? root.limits : []) {
+		const detail = record(record(raw)?.detail);
+		const win = record(record(raw)?.window);
+		const unit = typeof win?.timeUnit === "string" && Object.hasOwn(UNIT_SECONDS, win.timeUnit) ? UNIT_SECONDS[win.timeUnit]! : null;
+		const duration = count(win?.duration);
+		const remaining = detail ? kimiRemaining(detail) : null;
+		if (unit === null || duration === null || duration <= 0 || remaining === null) continue;
+		const label = spanLabel(duration * unit);
+		if (!windows.some((window) => window.label === label)) windows.push({ label, remaining, resetsAt: epoch(detail?.resetTime) });
+	}
+	const usage = record(root?.usage);
+	const weekly = usage ? kimiRemaining(usage) : null;
+	if (weekly !== null && !windows.some((window) => window.label === "7d")) windows.push({ label: "7d", remaining: weekly, resetsAt: epoch(usage?.resetTime) });
+	return windows;
+}
+
+function windowsOf(kind: UsageKind, payload: unknown, now: number): UsageWindow[] {
+	if (kind === "claude") return claudeWindows(payload);
+	if (kind === "codex") return codexWindows(payload, now);
+	if (kind === "xai") return xaiWindows(payload);
+	return kimiWindows(payload);
+}
+
+function headersFor(account: Account): Record<string, string> {
+	const headers: Record<string, string> = { Authorization: `Bearer ${account.access}`, "User-Agent": "zigmini-gateway" };
+	if (account.kind === "claude") headers["anthropic-beta"] = "oauth-2025-04-20";
+	if (account.kind === "codex" && account.accountId) headers["ChatGPT-Account-Id"] = account.accountId;
+	return headers;
+}
+
+export interface UsageDeps {
+	readonly fetch?: typeof fetch;
+	readonly endpoints?: Readonly<Record<UsageKind, string>>;
+	readonly timeoutMs?: number;
+}
+
+async function lookup(account: Account, now: number, deps: UsageDeps): Promise<UsageRow> {
+	const base = { provider: account.provider, slot: account.slot, pinned: account.pinned, windows: [] };
+	if (account.kind === null) return { ...base, status: "unsupported" };
+	if (account.expires !== null && account.expires <= now) return { ...base, status: "expired" };
+	if (account.access === null) return { ...base, status: "failed", detail: "토큰 없음" };
+	try {
+		const response = await (deps.fetch ?? fetch)((deps.endpoints ?? USAGE_ENDPOINTS)[account.kind], {
+			headers: headersFor(account),
+			redirect: "error",
+			signal: AbortSignal.timeout(deps.timeoutMs ?? 10_000),
+		});
+		if (!response.ok) return { ...base, status: "failed", detail: `HTTP ${response.status}` };
+		const windows = windowsOf(account.kind, await response.json().catch(() => undefined), now);
+		return windows.length > 0 ? { ...base, status: "ok", windows } : { ...base, status: "failed", detail: "응답에 사용량 없음" };
+	} catch (error) {
+		const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+		return { ...base, status: "failed", detail: timedOut ? "시간 초과" : "연결 실패" };
+	}
+}
+
+export async function collectUsage(auth: unknown, poolState: unknown, now: number, deps: UsageDeps = {}): Promise<UsageRow[]> {
+	const used = lastUsed(poolState);
+	return Promise.all(readAccounts(auth).map(async (account) => {
+		const row = await lookup(account, now, deps);
+		const at = used.get(`${account.provider}/${account.name}`);
+		return at === undefined ? row : { ...row, lastUsedAt: at };
+	}));
+}
+
+function stamp(ms: number, timeZone: string | undefined): string {
+	const parts = new Intl.DateTimeFormat("en-US", { timeZone, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(ms);
+	const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
+	return `${part("month")}/${part("day")} ${part("hour")}:${part("minute")}`;
+}
+
+const STATUS_TEXT = { expired: "토큰 만료 (OMO가 다음 사용 때 갱신)", unsupported: "사용량 API 없음" } as const;
+
+export function formatUsageReport(rows: readonly UsageRow[], timeZone?: string): string {
+	if (rows.length === 0) return "계정 사용량\n로그인한 모델 계정이 없습니다.";
+	const lines = ["계정 사용량"];
+	for (const row of rows) {
+		const name = `· ${row.slot} (${row.provider})${row.pinned ? " [고정]" : ""}`;
+		let body: string;
+		if (row.status === "ok") {
+			body = row.windows.map((window) => `${window.label} 남음 ${window.remaining}%${window.resetsAt === null ? "" : ` (초기화 ${stamp(window.resetsAt, timeZone)})`}`).join(" · ");
+		} else if (row.status === "failed") body = `조회 실패 (${row.detail ?? "알 수 없음"})`;
+		else body = STATUS_TEXT[row.status];
+		const recent = row.lastUsedAt === undefined ? "" : ` · 최근 사용 ${stamp(row.lastUsedAt, timeZone)}`;
+		lines.push(`${name}: ${body}${recent}`);
+	}
+	return lines.join("\n");
+}
+
+function readJson(path: string): { value: unknown } | { missing: true } | { broken: true } {
+	let raw: string;
+	try {
+		raw = readFileSync(path, "utf8");
+	} catch {
+		return { missing: true };
+	}
+	try {
+		return { value: JSON.parse(raw) };
+	} catch {
+		return { broken: true };
+	}
+}
+
+export function createUsageReport(deps: UsageDeps & {
+	dir: string;
+	inContainer: boolean;
+	now?: () => number;
+	timeZone?: string;
+}): () => Promise<string> {
+	return async () => {
+		if (deps.inContainer) return `계정 사용량\n${USAGE_UNAVAILABLE}`;
+		const auth = readJson(join(deps.dir, "auth.json"));
+		if ("missing" in auth) return "계정 사용량\n로그인한 모델 계정이 없습니다 (에이전트 폴더에 auth.json 없음).";
+		if ("broken" in auth) return "계정 사용량\nauth.json을 읽지 못했습니다 (JSON 형식 오류).";
+		const pool = readJson(join(deps.dir, "credential-pool-state.json"));
+		const rows = await collectUsage(auth.value, "value" in pool ? pool.value : null, (deps.now ?? Date.now)(), deps);
+		return formatUsageReport(rows, deps.timeZone);
+	};
+}
