@@ -2,6 +2,7 @@ package dev.zigmini.app
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.util.Log
@@ -60,6 +61,8 @@ import dev.zigmini.core.ModelChoice
 import dev.zigmini.core.ModelInfo
 import dev.zigmini.core.SlashCommand
 import dev.zigmini.core.historyPage
+import dev.zigmini.core.offersAppUpdate
+import dev.zigmini.core.ServedApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -173,6 +176,9 @@ data class UiState(
     val activeGateway: String? = null,
     /** The connection screen (gateway list, add, remove, switch) is shown over the chat. */
     val gatewaysOpen: Boolean = false,
+    /** The active gateway's app when its version code is higher than this app's (plan Todo 20); null hides the notice. */
+    val appUpdate: ServedApp? = null,
+    val appDownloadBusy: Boolean = false,
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
 }
@@ -209,6 +215,10 @@ internal data class AppModelTestHooks(
     val profile: suspend () -> AgentProfile? = { null },
     /** `GET /api/profile/icon?v=` with the version asked for. */
     val profileIcon: suspend (String) -> ByteArray = { error("profile icon is not configured") },
+    /** `GET /api/app/version` as [GatewayApi.appVersion] answers it, `POST /api/app/download-link`, and the browser intent. */
+    val appVersion: suspend () -> ServedApp? = { null },
+    val appDownloadLink: suspend () -> String = { error("appDownloadLink is not configured") },
+    val openUrl: (String) -> Unit = {},
 )
 
 class AppModel internal constructor(
@@ -532,6 +542,7 @@ class AppModel internal constructor(
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, statusOpen = false, referenceConv = null, draftReferences = emptyList(),
+                appUpdate = null, appDownloadBusy = false,
             )
         }
     }
@@ -568,6 +579,7 @@ class AppModel internal constructor(
                 if (_ui.value.memoOpen) loadMemo()
                 loadProfile()
                 loadVoiceSetting()
+                loadAppVersion()
             }
             GatewaySocket.State.UNAUTHORIZED -> {
                 stopChat()
@@ -1191,6 +1203,36 @@ class AppModel internal constructor(
             if (available) it.copy(voiceAvailable = true)
             else it.copy(voiceAvailable = false, speaking = false, recording = false)
         }
+    }
+
+    private fun loadAppVersion() = scope.launch {
+        val served = try {
+            if (testHooks != null) testHooks.appVersion() else remote { appVersion() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the served app version", e)
+            null
+        }
+        _ui.update { it.copy(appUpdate = served.takeIf { offersAppUpdate(BuildConfig.VERSION_CODE, it) }) }
+    }
+
+    /** The "내려받기" button: a fresh link token, opened in the browser, which hands the APK to the system installer. */
+    fun downloadApp() {
+        if (_ui.value.appDownloadBusy || _ui.value.appUpdate == null) return
+        _ui.update { it.copy(appDownloadBusy = true) }
+        io({ "앱 내려받기" }) {
+            try {
+                val url = if (testHooks != null) testHooks.appDownloadLink() else remote { appDownloadLink() }
+                if (testHooks != null) testHooks.openUrl(url) else openInBrowser(url)
+            } finally {
+                _ui.update { it.copy(appDownloadBusy = false) }
+            }
+        }
+    }
+
+    private fun openInBrowser(url: String) {
+        getApplication<Application>().startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     fun dismissWorkSlot(id: String) {

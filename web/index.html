@@ -122,6 +122,7 @@
         <h2 class="settings-title" id="settings-title" tabindex="-1">설정</h2>
         <button type="button" class="icon-btn settings-close" id="settings-close" aria-label="설정 닫기" title="닫기 (Esc)">×</button>
       </header>
+      <div class="settings-body">
       <section class="settings-section enroll" id="enroll" aria-labelledby="enroll-title">
         <div class="section-label"><span id="enroll-title">기기 등록</span><span class="enroll-left" id="enroll-left" role="timer" aria-live="off"></span></div>
         <div class="enroll-qr" id="enroll-qr" role="img" aria-label="폰 등록 QR" hidden></div>
@@ -130,6 +131,14 @@
         <div class="section-label"><span>등록된 기기</span></div>
         <ul class="device-list" id="device-list" aria-label="등록된 기기"></ul>
       </section>
+      <section class="settings-section enroll app-download" id="app-download" aria-labelledby="apk-title">
+        <div class="section-label"><span id="apk-title">앱 내려받기</span><span class="enroll-left" id="apk-left" role="timer" aria-live="off"></span></div>
+        <div class="enroll-qr" id="apk-qr" role="img" aria-label="앱 내려받기 QR" hidden></div>
+        <p class="apk-version" id="apk-version" hidden></p>
+        <p class="enroll-message" id="apk-message" role="status" aria-live="polite"></p>
+        <div class="enroll-actions"><button type="button" class="text-btn" id="apk-renew" hidden>새로 만들기</button></div>
+      </section>
+      </div>
     </div>
   </aside>
   <aside class="dev" id="dev">
