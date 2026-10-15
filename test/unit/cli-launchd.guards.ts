@@ -475,13 +475,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(fake.removed, []);
 		strictEqual(await main.runCommand(["stop", "--uninstall"], fake.deps, ctx), 0);
 		deepStrictEqual(fake.removed, [GATEWAY_PLIST, BRIDGE_PLIST]);
-		for (const argv of [["start", "x"], ["status", "-v"], ["stop", "--force"], ["stop", "--uninstall", "x"], ["restart", "gateway", "bridge"]]) {
+		for (const argv of [["start", "x"], ["status", "-v"], ["stop", "--force"], ["stop", "--uninstall", "x"], ["restart", "gateway", "bridge"], ["pair", "x"]]) {
 			const bad = fakeSystem();
 			strictEqual(await main.runCommand(argv, bad.deps, ctx), 2, argv.join(" "));
 			deepStrictEqual(bad.calls, [], argv.join(" "));
 			ok(bad.stderr.startsWith(`잘못된 인자: ${argv.join(" ")}`));
 		}
 		for (const argv of [[], ["--version"], ["--help"], ["setup"], ["bogus"]]) strictEqual(await main.runCommand(argv, fakeSystem().deps, ctx), null);
+	} },
+	{ name: "pair-asks-the-web-port-for-a-token-and-fails-with-the-connection-hint-when-no-gateway-listens", run: async ({ main }) => {
+		const probe = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response() });
+		const closedPort = probe.port!;
+		probe.stop(true);
+		const fake = fakeSystem();
+		strictEqual(await main.runCommand(["pair"], fake.deps, context({ ...QA_ENV, ZGW_PORT: String(closedPort) })), 1);
+		deepStrictEqual(fake.calls, []);
+		strictEqual(fake.stderr, "폰 등록 QR을 만들지 못했습니다: 게이트웨이에 연결하지 못했습니다. `zigmini start`로 시작한 뒤 다시 하세요.\n");
 	} },
 ];
 
