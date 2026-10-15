@@ -3,10 +3,12 @@ import { join } from "node:path";
 import { type LaunchdContext, type LaunchdDeps, restartCommand, startCommand, statusCommand, stopCommand, systemContext, systemDeps, UPDATER_COMMAND } from "./launchd.ts";
 import { cliGate, consentCommand, consentSummary, EXIT_DECLINED, loadNotice } from "../consent/consent.ts";
 import { installKind } from "../runtime/install-kind.ts";
+import { LEGACY_HOME } from "../runtime/paths.ts";
 import { doctorCommand, systemDoctorDeps } from "./doctor.ts";
 import { setupCommand, stdinPrompt, systemSetupDeps } from "./setup.ts";
 import { pairCommand } from "./pair.ts";
 import { helperCommand, updateCommand } from "../update/cli.ts";
+import { EXIT_USAGE, parseMigrateArgs, parseMigrateRunArgs, runMigrate, runMigrateRun, systemMigrateDeps, systemMigrateRunDeps } from "./migrate.ts";
 
 export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
 
@@ -25,6 +27,10 @@ export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
   consent                     풀 액세스 권한 안내를 보이고 동의를 기록합니다(거부하면 멈춤)
   update [버전] [--force]      새 버전으로 업데이트합니다(비우면 latest). DB 백업 뒤 설치·재시작하고, 실패하면 자동으로 되돌립니다
                               (--force: 진행 중인 턴이 있어도 합니다. 게이트웨이가 실행 중이어야 합니다)
+  migrate [--from <옛 홈>] [--checkout <저장소>] [--accept-license] [--dry-run]
+                              Docker 설치(~/${LEGACY_HOME})를 복사해 옮깁니다. 옛 폴더는 바꾸지 않습니다
+  migrate-run [--from <옛 홈>] [--checkout <저장소>] [--access ... --domain ...] [--dry-run]
+                              유휴 대기 → 옛 실행 정지 → 백업 → migrate → setup → 확인, 실패하면 옛 실행으로 되돌립니다
 
 setup 옵션:
   --non-interactive           묻지 않습니다
@@ -83,6 +89,15 @@ export async function runCommand(argv: readonly string[], deps: LaunchdDeps, ctx
 if (import.meta.main) {
 	const argv = process.argv.slice(2);
 	if (argv[0] === "setup") process.exit(await setupCommand(argv.slice(1), () => systemSetupDeps(packageVersion()), HELP));
+	if (argv[0] === "migrate" || argv[0] === "migrate-run") {
+		const home = process.env.HOME || "";
+		const options = argv[0] === "migrate" ? parseMigrateArgs(argv.slice(1), home) : parseMigrateRunArgs(argv.slice(1), home);
+		if (typeof options === "string") {
+			process.stderr.write(`${options}\n\n${HELP}`);
+			process.exit(EXIT_USAGE);
+		}
+		process.exit(argv[0] === "migrate" ? await runMigrate(options, systemMigrateDeps()) : await runMigrateRun(options, systemMigrateRunDeps()));
+	}
 	const deps = systemDeps();
 	const ctx = systemContext();
 	const kind = installKind();

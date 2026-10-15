@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 
 // Improvement 71: one on/off setting for the three voice servers, kept in a one-line file that the host scripts
@@ -36,13 +36,21 @@ export class VoiceSetting {
 	private published: boolean;
 	private timer: ReturnType<typeof setInterval> | null = null;
 
-	constructor(readonly file: string) {
-		this.published = readVoiceSetting(file);
+	/**
+	 * `installedFile` is set on an npm install (Todo 26): voice counts as on only while the setting is on and that file
+	 * (<home>/voice/installed.json) exists. A checkout or Docker run passes null and keeps the setting-only rule.
+	 */
+	constructor(readonly file: string, readonly installedFile: string | null = null) {
+		this.published = this.enabled();
 	}
 
-	/** Reads the file on every call: no cache, so a change applies without a gateway restart. */
+	installed(): boolean {
+		return this.installedFile === null || existsSync(this.installedFile);
+	}
+
+	/** Reads the files on every call: no cache, so a change applies without a gateway restart. */
 	enabled(): boolean {
-		return readVoiceSetting(this.file);
+		return readVoiceSetting(this.file) && this.installed();
 	}
 
 	/** Writes the setting; the written value counts as published, so the poller does not announce it a second time. */

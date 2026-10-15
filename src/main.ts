@@ -4,8 +4,10 @@ import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
-import { handleVoiceSetting, routeVoiceApi, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
-import { VoiceSetting } from "./voice-setting.ts";
+import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
+import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
+import { applyVoiceAgents } from "./voice/agents.ts";
+import { readUvLock, systemInstallDeps, VoiceInstaller, voiceInstallProgress, voiceLayout } from "./voice/install.ts";
 import { DialogGate } from "./approvals.ts";
 import { DecisionService } from "./decisions.ts";
 import { OmoCheckScheduler } from "./omo-check.ts";
@@ -24,7 +26,9 @@ import {
 	GATEWAY_INFO_PATH,
 	gatewayId,
 	RateLimiter,
+	SYSTEM_NETWORK,
 } from "./enroll.ts";
+import { ACCESS_PATH, handleAccessApi, pingAccess, systemTailscale } from "./cli/access.ts";
 import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, serveApk } from "./app-download.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
@@ -95,7 +99,25 @@ const tts = createTtsProvider(config.ttsProvider, {
 	language: config.ttsLanguage,
 	voice: config.ttsVoice,
 });
-const voiceSetting = new VoiceSetting(config.voiceSettingFile);
+// Todo 26: an npm install installs voice on demand into <home>/voice and runs it as two launchd agents; a checkout or
+// Docker run keeps the host voice scripts and the setting-only rule.
+const npmInstall = installKind() === "npm";
+const voiceFiles = voiceLayout(runtimePaths().voice);
+const voiceSetting = new VoiceSetting(config.voiceSettingFile, npmInstall ? voiceFiles.installed : null);
+async function syncVoiceAgents(enabled: boolean): Promise<readonly string[]> {
+	if (!npmInstall) return [];
+	const errors = await applyVoiceAgents(systemDeps(), systemContext(), voiceFiles, enabled);
+	for (const line of errors) console.error(`voice agents: ${line}`);
+	return errors;
+}
+const packageRoot = join(import.meta.dir, "..");
+const voiceInstaller = npmInstall
+	? new VoiceInstaller({ packageRoot, layout: voiceFiles, lock: readUvLock(packageRoot) }, systemInstallDeps(join(runtimePaths().logs, "voice-install.log"), {
+		progress: (progress) => publish(voiceInstallProgress(progress)),
+		voiceOn: () => readVoiceSetting(config.voiceSettingFile),
+		applyAgents: syncVoiceAgents,
+	}))
+	: null;
 const updateChecker = new UpdateChecker({
 	current: GATEWAY_VERSION, kind: installKind(), url: registryUrl(), publish: (data) => publish(versionAvailableEnvelope(data)),
 });
@@ -495,6 +517,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 			});
 		}
 		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
+		if (url.pathname === ACCESS_PATH) {
+			return handleAccessApi(req, {
+				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, network: SYSTEM_NETWORK, tailscale: systemTailscale,
+				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
+			});
+		}
 		// Improvement 66: listing and cleaning are web-port only; cleaning acts only on what the user picked.
 		if (url.pathname === GC_PATH && req.method === "GET") return Response.json(await gcReport(gcRoots, gcDeps));
 		if (url.pathname === GC_CLEAN_PATH && req.method === "POST") {
@@ -545,8 +573,15 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	// Voice off answers 503 before native admission and before any body is read.
 	const voiceDisabled = voiceGate(req, url, voiceSetting);
 	if (voiceDisabled) return voiceDisabled;
+	if (url.pathname === VOICE_INSTALL_PATH) {
+		const response = handleVoiceInstall(req, trusted, voiceInstaller);
+		if (response) return response;
+	}
 	if (url.pathname === VOICE_SETTING_PATH) {
-		const response = await handleVoiceSetting(req, trusted, voiceSetting, (e) => publish(e));
+		const response = await handleVoiceSetting(req, trusted, voiceSetting, (e) => {
+			publish(e);
+			void syncVoiceAgents(e.data.enabled);
+		});
 		if (response) return response;
 	}
 	if (url.pathname === PROFILE_ICON_PATH) {
@@ -730,7 +765,11 @@ publish = (e) => {
 };
 
 omo.start();
-voiceSetting.start((enabled) => publish(voiceUpdated(enabled)));
+voiceSetting.start((enabled) => {
+	publish(voiceUpdated(enabled));
+	void syncVoiceAgents(enabled);
+});
+void syncVoiceAgents(voiceSetting.enabled());
 updateChecker.start();
 const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), publish: (e) => publish(e), now: Date.now, startedAt: Date.now() });
 const updateTick = setInterval(() => updateWatcher.tick(), 1000);

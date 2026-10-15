@@ -34,8 +34,8 @@ import {
 } from "./reference.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 import {
-	CLAP_KEY, fetchVoiceEnabled, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_DISABLED_LINE, VOICE_OFF_CLASS,
-	VOICE_SETTING_PATH, voiceEnabledFrom, voiceSettingRequest, voiceToggleView,
+	CLAP_KEY, fetchVoiceEnabled, installStatusWith, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_DISABLED_LINE,
+	VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { canUpdate, noticeLine, parseNotice, progressLine, resultLine, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
@@ -1319,6 +1319,12 @@ function onServerEvent(e, generation, statusGeneration) {
 			voice.reads += 1;
 			void applyVoiceSetting(voiceEnabledFrom(e.data));
 			return;
+		case "voice.install.progress":
+			voice.install = installStatusWith(voice.install, e.data);
+			renderVoiceInstall();
+			if (e.data?.state === "failed") systemLine(`음성 설치 실패: ${e.data.message}`, true);
+			else if (e.data?.state === "done") systemLine("음성 설치를 끝냈습니다. '음성 꺼짐'을 눌러 켜세요.");
+			return;
 		case "model.changed":
 			renderModels(e.data);
 			return;
@@ -1366,7 +1372,7 @@ function onServerEvent(e, generation, statusGeneration) {
 }
 
 // Improvement 71: the gateway's voice setting. Off hides and stops the voice features; the block after clap applies it.
-const voice = { enabled: true, busy: false, reads: 0 };
+const voice = { enabled: true, busy: false, reads: 0, install: null };
 const tts = {
 	enabled: localStorage.getItem(TTS_KEY) === "1",
 	queue: Promise.resolve(),
@@ -1639,6 +1645,7 @@ function connect() {
 		sendWebPresence();
 		resendPendingReportSpeech();
 		void readVoiceSetting();
+		void readVoiceInstall();
 	};
 	ws.onmessage = (m) => {
 		if (ws !== state.ws) return;
@@ -2469,6 +2476,41 @@ async function setVoiceEnabled(enabled) {
 
 voiceButton.onclick = () => setVoiceEnabled(!voice.enabled);
 renderVoiceToggle();
+
+// ---- Todo 26: an npm install installs the voice servers on demand; the button is hidden everywhere else ----
+const voiceInstallButton = $("voice-install");
+
+function renderVoiceInstall() {
+	const view = voiceInstallView(voice.install);
+	voiceInstallButton.hidden = view.hidden;
+	voiceInstallButton.textContent = view.text;
+	voiceInstallButton.disabled = view.disabled;
+}
+
+async function readVoiceInstall() {
+	try {
+		const res = await fetch(VOICE_INSTALL_PATH, { cache: "no-store" });
+		voice.install = res.ok ? await res.json() : null;
+	} catch {
+		voice.install = null;
+	}
+	renderVoiceInstall();
+}
+
+async function startVoiceInstall() {
+	voiceInstallButton.disabled = true;
+	try {
+		const res = await fetch(VOICE_INSTALL_PATH, { method: "POST" });
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(body.error ?? String(res.status));
+		voice.install = body;
+	} catch (err) {
+		systemLine(`음성 설치를 시작하지 못했습니다: ${err instanceof Error ? err.message : err}`, true);
+	}
+	renderVoiceInstall();
+}
+
+voiceInstallButton.onclick = () => void startVoiceInstall();
 
 const memoController = setupMemo({ uploadImage, reportError: (message) => systemLine(message, true) });
 
@@ -3417,6 +3459,56 @@ const enrollment = createEnrollment({
 	render: renderEnrollment,
 });
 
+// 외부 접속 (plan Todo 27): pick again while the gateway runs. The server resolves and checks the address; turning the
+// app port on stays with `zigmini setup --access`, so the form is disabled while the port is off.
+const accessEls = { current: $("access-current"), form: $("access-form"), choice: $("access-choice"), domain: $("access-domain"), save: $("access-save"), message: $("access-message") };
+const ACCESS_LABELS = { lan: "집 Wi-Fi만", tailscale: "Tailscale", domain: "자기 도메인" };
+
+function showAccessMessage(text, error) {
+	accessEls.message.textContent = text;
+	accessEls.message.classList.toggle("error", error);
+}
+
+async function loadAccess() {
+	let body;
+	try {
+		body = await (await fetch("/api/access")).json();
+	} catch (err) {
+		accessEls.current.textContent = `외부 접속 상태를 읽지 못했습니다: ${err.message}`;
+		return;
+	}
+	const off = !(body.appPort > 0);
+	accessEls.current.textContent = off
+		? "앱 포트가 꺼져 있습니다. 맥 터미널에서 `zigmini setup --access <선택>`을 먼저 실행하세요."
+		: body.access ? `지금: ${ACCESS_LABELS[body.access.choice]} · ${body.access.url}` : body.invalid ? "access.json을 읽지 못했습니다. 다시 고르세요." : "지금: 고르지 않음";
+	for (const el of [accessEls.choice, accessEls.domain, accessEls.save]) el.disabled = off;
+	if (body.access) accessEls.choice.value = body.access.choice;
+	accessEls.domain.hidden = accessEls.choice.value !== "domain";
+}
+
+accessEls.choice.onchange = () => { accessEls.domain.hidden = accessEls.choice.value !== "domain"; };
+accessEls.form.onsubmit = async (ev) => {
+	ev.preventDefault();
+	const payload = { choice: accessEls.choice.value, ...(accessEls.choice.value === "domain" ? { domain: accessEls.domain.value.trim() } : {}) };
+	accessEls.save.disabled = true;
+	showAccessMessage("확인하는 중…", false);
+	try {
+		const res = await fetch("/api/access", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+		const body = await res.json();
+		if (!res.ok) {
+			showAccessMessage(body.message ?? `실패 (HTTP ${res.status})`, true);
+			return;
+		}
+		showAccessMessage("바꿨습니다. 새 주소로 등록 QR을 다시 만듭니다.", false);
+		await loadAccess();
+		void enrollment.renew();
+	} catch (err) {
+		showAccessMessage(`실패: ${err.message}`, true);
+	} finally {
+		accessEls.save.disabled = false;
+	}
+};
+
 // 앱 내려받기 (plan Todo 20): the APK download QR. Like the enrollment QR, the link token lives only inside the drawing.
 const apkEls = { qr: $("apk-qr"), left: $("apk-left"), version: $("apk-version"), message: $("apk-message"), renew: $("apk-renew") };
 
@@ -3509,6 +3601,8 @@ function openSettings() {
 	settings.el.hidden = false;
 	settings.toggle.setAttribute("aria-expanded", "true");
 	void enrollment.start();
+	showAccessMessage("", false);
+	void loadAccess();
 	void appDownload.start();
 	gcEls.message.textContent = "";
 	void loadGc();

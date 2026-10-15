@@ -95,6 +95,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .model-select:disabled { opacity: 0.6; }
 .model-pending { color: var(--muted, #b8860b); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
 .text-btn.on { background: #248046; color: #fff; }
+.text-btn[hidden] { display: none; }
 .text-btn[aria-expanded="true"] { background: var(--accent); color: #fff; }
 .messages-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 0; }
@@ -392,6 +393,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .enroll-message.error { color: #f38b8d; }
 .enroll-actions { display: flex; justify-content: center; min-height: 0; }
 .enroll-actions:empty { display: none; }
+.access-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.access-input { flex: 1 1 140px; min-width: 0; padding: 6px 8px; font: inherit; font-size: 13px; color: var(--text); background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; }
+.access-input[hidden] { display: none; }
 .apk-version { margin: 0; text-align: center; font-size: 13px; color: var(--text); }
 .apk-version[hidden] { display: none; }
 .device-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
