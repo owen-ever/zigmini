@@ -1,0 +1,81 @@
+package dev.zigmini.app
+
+import android.content.Context
+import android.content.SharedPreferences
+import dev.zigmini.core.GatewayEntry
+import dev.zigmini.core.GatewayList
+import dev.zigmini.core.legacyGatewayEntry
+import javax.crypto.SecretKey
+
+/**
+ * The gateways this app is enrolled with (improvement 88): the list and the active id as JSON in the app preferences,
+ * each gateway's credential in its own [SecretStore] and its own settings in `zigmini.gw.<gatewayId>`. On first use it
+ * moves the single-gateway setup of earlier versions (`server` and `zigmini.secret`) into the first entry, keeping the
+ * credential as it is; the old store is left in place.
+ */
+class GatewayStore(
+    private val context: Context,
+    private val key: (String) -> SecretKey = ::keystoreKey,
+    private val now: () -> Long = System::currentTimeMillis,
+) {
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    @Synchronized
+    fun list(): GatewayList {
+        if (!prefs.getBoolean(KEY_MIGRATED, false)) migrate()
+        return GatewayList.decode(prefs.getString(KEY_GATEWAYS, null))
+    }
+
+    @Synchronized
+    fun save(list: GatewayList) {
+        prefs.edit().putString(KEY_GATEWAYS, list.encode()).commit()
+    }
+
+    fun secrets(gatewayId: String) = SecretStore(context, gatewayId, key)
+
+    fun settings(gatewayId: String): SharedPreferences = context.getSharedPreferences("$PREFS.gw.$gatewayId", Context.MODE_PRIVATE)
+
+    /** Gateway [from] got its real id [to]: its credential and settings follow it, then the old copies are dropped. */
+    @Synchronized
+    fun rename(from: String, to: String) {
+        if (from == to) return
+        secrets(from).load()?.let { secrets(to).save(it) }
+        secrets(from).clear()
+        val old = settings(from)
+        val moved = settings(to).edit()
+        if (old.contains(KEY_TTS)) moved.putBoolean(KEY_TTS, old.getBoolean(KEY_TTS, false))
+        moved.commit()
+        old.edit().clear().commit()
+    }
+
+    /** Forgets gateway [id]'s credential and settings (the user removed it from the list). */
+    fun forget(id: String) {
+        secrets(id).clear()
+        settings(id).edit().clear().commit()
+    }
+
+    private fun migrate() {
+        val legacy = SecretStore(context, null, key)
+        val credential = legacy.load()
+        val entry = legacyGatewayEntry(prefs.getString(KEY_SERVER, null), credential != null, now())
+        if (entry != null && credential != null) {
+            secrets(entry.gatewayId).save(credential)
+            if (prefs.contains(KEY_TTS)) settings(entry.gatewayId).edit().putBoolean(KEY_TTS, prefs.getBoolean(KEY_TTS, false)).commit()
+            prefs.edit().putString(KEY_GATEWAYS, GatewayList().with(entry).encode()).commit()
+        }
+        prefs.edit().putBoolean(KEY_MIGRATED, true).commit()
+    }
+
+    companion object {
+        internal const val KEY_GATEWAYS = "gateways"
+        internal const val KEY_MIGRATED = "gateways_migrated"
+        internal const val KEY_SERVER = "server"
+        internal const val KEY_TTS = "tts"
+    }
+}
+
+/** The active gateway with its credential, or null when there is none or it has no credential. */
+internal fun GatewayStore.activeWithCredential(): Pair<GatewayEntry, String>? {
+    val entry = list().activeEntry ?: return null
+    return secrets(entry.gatewayId).load()?.let { entry to it }
+}
