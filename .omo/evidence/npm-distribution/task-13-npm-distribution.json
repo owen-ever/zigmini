@@ -1,0 +1,219 @@
+{
+  "todo": 13,
+  "happy": {
+    "command": "ZGW_HEAVY_SLOTS=off ZGW_HOME=ZIGMINI_HOME=<tmp> heavy.sh omo-check -- ./check-omo.sh 5.1.30",
+    "exit": "0",
+    "checkJson": {
+      "version": "5.1.30",
+      "target": "5.1.30-zgw",
+      "passed": true,
+      "results": [
+        {
+          "name": "연동 테스트",
+          "pass": 29,
+          "fail": 0,
+          "failures": []
+        },
+        {
+          "name": "단위 테스트",
+          "pass": 1041,
+          "fail": 0,
+          "failures": []
+        }
+      ],
+      "keys": [
+        "checkedAt",
+        "version",
+        "target",
+        "versions",
+        "pinned",
+        "passed",
+        "threadGatewaySchema",
+        "results"
+      ]
+    },
+    "hasProcessesOrSlots": false,
+    "logTail": [
+      "[2026-10-15 12:26:25] omo 5.1.30 에 게이트웨이 패치를 적용한 /tmp/zigmini-qa-13-20261015032243/omo/5.1.30-zgw 를 시험합니다",
+      "[2026-10-15 12:26:25] thread gateway 스키마: 저장소 없음 (/tmp/zigmini-qa-13-20261015032243/agent/gateway/gateway.sqlite), 후보 5.1.30-zgw 지원 7, 운영 고정 없음",
+      "[2026-10-15 12:28:20]   연동 테스트: 통과 29, 실패 0",
+      "[2026-10-15 12:28:20]   단위 테스트: 통과 1041, 실패 0",
+      "[2026-10-15 12:28:20] omo 5.1.30-zgw (senpi 2026.10.11): 통과",
+      ""
+    ]
+  },
+  "failure": {
+    "command": "heavy.sh omo-check -- ./check-omo.sh 5.1.29 (fake candidate bin: exit 1 except --version; slots enabled in temp home)",
+    "exit": "1",
+    "checkJson": {
+      "version": "5.1.29",
+      "target": "5.1.29",
+      "passed": false,
+      "results": [
+        {
+          "name": "연동 테스트",
+          "pass": 0,
+          "fail": 7,
+          "failures": [
+            "(fail) (unnamed)",
+            "(fail) native RPC and slash listing see shared accounts on a cache hit",
+            "(fail) slash pin updates shared selection without changing credentials or session configuration"
+          ],
+          "outputBytes": 9250
+        },
+        {
+          "name": "단위 테스트",
+          "pass": 1041,
+          "fail": 0,
+          "failures": []
+        }
+      ],
+      "keys": [
+        "checkedAt",
+        "version",
+        "target",
+        "versions",
+        "pinned",
+        "passed",
+        "threadGatewaySchema",
+        "results",
+        "processes",
+        "slots",
+        "failureCapturedAt"
+      ]
+    },
+    "processes": [
+      {
+        "pid": 10358,
+        "ppid": 10354,
+        "rssKb": 1219200,
+        "etime": "13:38:49",
+        "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun redacted/.zigmini-gateway/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/cli.js --extension redacted/.zigmini-gateway/omo/5.1.30-zgw/node_modules/o"
+      },
+      {
+        "pid": 73045,
+        "ppid": 73040,
+        "rssKb": 1146864,
+        "etime": "03:22:27",
+        "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun redacted/.zigmini-gateway/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/cli-main.js --mode rpc --multi-session --listen unix:///var/folders/h5/r1rlnqt"
+      },
+      {
+        "pid": 33589,
+        "ppid": 33588,
+        "rssKb": 285440,
+        "etime": "00:08",
+        "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/tmp/zgw-3c7e2118/verify-7/home/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/cli.js --extension /private/tmp/zgw-3c7e2118/verify-7/home/omo/5.1.3"
+      },
+      {
+        "pid": 18241,
+        "ppid": 9155,
+        "rssKb": 104656,
+        "etime": "03:48",
+        "command": "bun test test/contract"
+      },
+      {
+        "pid": 73040,
+        "ppid": 10358,
+        "rssKb": 40288,
+        "etime": "03:22:27",
+        "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun redacted/.zigmini-gateway/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-lifecycle.js --socket redacted/.omo/agent/rpc/shards/p-9147"
+      },
+      {
+        "pid": 64873,
+        "ppid": 10358,
+        "rssKb": 34304,
+        "etime": "03:54:06",
+        "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun redacted/.zigmini-gateway/omo/5.1.30-zgw/node_modules/omo-ai/plugin/runtime/lsp-daemon/dist/cli.js daemon"
+      },
+      {
+        "pid": 55202,
+        "ppid": 54853,
+        "rssKb": 28448,
+        "etime": "15-03:02:10",
+        "command": "bun redacted/.bun/bin/omo-usage"
+      },
+      {
+        "pid": 10354,
+        "ppid": 1,
+        "rssKb": 25728,
+        "etime": "13:38:50",
+        "command": "/opt/homebrew/bin/bun host/omo-bridge/bridge.ts"
+      }
+    ],
+    "processCount": 18,
+    "slots": {
+      "dir": "/tmp/zigmini-qa-13-20261015032243-fail/heavy-slots",
+      "bypassed": false,
+      "held": [
+        {
+          "name": "omo-check-1",
+          "pid": 26512
+        },
+        {
+          "name": "total-1",
+          "pid": 26512
+        }
+      ]
+    },
+    "failureCapturedAt": "2026-10-15T03:29:51.656Z",
+    "logTail": [
+      "  연동 테스트 실패 출력 끝",
+      "[2026-10-15 12:29:51]   단위 테스트: 통과 1041, 실패 0",
+      "[2026-10-15 12:29:51] omo 5.1.29 (senpi 1.0.0): 실패",
+      ""
+    ]
+  },
+  "failure_after_verifier_fix": {
+    "command": "heavy.sh omo-check -- ./check-omo.sh 5.1.29 (fake candidate bin; ZGW_HOME=ZIGMINI_HOME=<tmp>; slots enabled)",
+    "exit": "1",
+    "passed": false,
+    "results": [
+      {
+        "name": "연동 테스트",
+        "pass": 0,
+        "fail": 7
+      },
+      {
+        "name": "단위 테스트",
+        "pass": 1072,
+        "fail": 0
+      }
+    ],
+    "checkedAt": "2026-10-15T04:17:59.931Z",
+    "failureCapturedAt": "2026-10-15T04:16:32.422Z",
+    "captureSecondsBeforeReport": 87.509,
+    "processCount": 15,
+    "slots": {
+      "dir": "/tmp/zigmini-qa-13-20261015041629-fix/heavy-slots",
+      "bypassed": false,
+      "held": [
+        {
+          "name": "omo-check-1",
+          "pid": 55538
+        },
+        {
+          "name": "total-1",
+          "pid": 55538
+        }
+      ]
+    },
+    "logTail": [
+      "  연동 테스트 실패 출력 끝",
+      "[2026-10-15 13:17:59]   단위 테스트: 통과 1072, 실패 0",
+      "[2026-10-15 13:17:59] omo 5.1.29 (senpi 1.0.0): 실패",
+      ""
+    ]
+  },
+  "check_wiring_mutants": {
+    "test": "test/unit/omo-check-maintenance.test.ts > a failing suite writes processes, slots and the capture time into the check JSON",
+    "M1": {
+      "change": "host/omo-check/check.ts: `...failureFields(failureContext)` removed from the report",
+      "result": "test fails (11 pass, 1 fail)"
+    },
+    "M2": {
+      "change": "host/omo-check/check.ts: capture callback changed to `() => null`",
+      "result": "test fails (11 pass, 1 fail)"
+    },
+    "restored": "check.ts restored, git diff empty"
+  }
+}
