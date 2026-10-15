@@ -18,8 +18,9 @@ import { copyFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSy
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { runtimePaths } from "../../src/runtime/paths.ts";
+import { supportedSchema } from "../../src/engine/thread-schema.ts";
+export { WORKER, countElements, supportedSchema } from "../../src/engine/thread-schema.ts";
 
-export const WORKER = join("node_modules", "omo-ai", "plugin", "extensions", "gateway-store-worker.mjs");
 export const STORE = join("gateway", "gateway.sqlite");
 export const LOG_WARNING = "is newer than this binary's supported version";
 /** host/omo-bridge/bridge.ts prints this line first on every bridge start. */
@@ -40,50 +41,6 @@ function message(error: unknown): string {
 /** Same rule as host/omo-bridge/bridge.ts: the production OMO runs with this agent dir. */
 export function defaultAgentDir(): string {
 	return process.env.ZGW_OMO_AGENT_DIR ?? join(process.env.HOME ?? ".", ".omo", "agent");
-}
-
-function stringEnd(text: string, start: number): number {
-	const quote = text[start];
-	for (let i = start + 1; i < text.length; i++) {
-		if (text[i] === "\\") i++;
-		else if (text[i] === quote) return i;
-	}
-	throw new Error("migration_list_unclosed_string");
-}
-
-/** Counts the top-level elements of the array literal whose `[` is at `open`. Returns null when the list never closes. */
-export function countElements(text: string, open: number): number | null {
-	let depth = 1;
-	let commas = 0;
-	let content = false;
-	for (let i = open + 1; i < text.length; i++) {
-		const ch = text[i]!;
-		if (ch === '"' || ch === "'" || ch === "`") {
-			i = stringEnd(text, i);
-			content = true;
-		} else if (ch === "[" || ch === "{" || ch === "(") {
-			depth++;
-			content = true;
-		} else if (ch === "]" || ch === "}" || ch === ")") {
-			depth--;
-			if (depth === 0) return content ? commas + 1 : 0;
-		} else if (ch === "," && depth === 1) commas++;
-		else if (ch.trim() !== "") content = true;
-	}
-	return null;
-}
-
-/** The highest thread gateway schema the OMO installed in `omoDir` can open. Throws when the bundle has another shape. */
-export function supportedSchema(omoDir: string): number {
-	const text = readFileSync(join(omoDir, WORKER), "utf8");
-	const check = /if\(([\w$]+)>([\w$]+)\.length\)throw new [\w$]+\(\1,\2\.length\)/.exec(text);
-	if (!check) throw new Error(`schema_check_not_found:${WORKER}`);
-	const list = check[2]!.replaceAll("$", "\\$");
-	const declaration = new RegExp(`(?:var|let|const|,)\\s*${list}=\\[`).exec(text);
-	if (!declaration) throw new Error(`migration_list_not_found:${check[2]}`);
-	const count = countElements(text, declaration.index + declaration[0].length - 1);
-	if (count === null) throw new Error(`migration_list_unclosed:${check[2]}`);
-	return count;
 }
 
 /** Reads `PRAGMA user_version` from a temp copy of the store (and its WAL); the live file is only read as bytes. */

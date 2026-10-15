@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import type { ServerWebSocket, Socket, Subprocess } from "bun";
 import { bounded, maintenanceAuth, MaintenanceError } from "../../src/maintenance.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
+import { engine, engineSearchPath } from "../../src/engine/index.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
 
 const paths = runtimePaths();
@@ -27,7 +28,6 @@ const token = readFileSync(tokenFile, "utf8").trim();
 // <home>/omo/current pointing at the verified one), so a global `omo update` cannot change it underneath.
 // ZGW_OMO_BIN overrides (contract tests point it at a candidate). With no pin the bridge stops instead of running
 // an omo from PATH, so a personal omo install never becomes the gateway's OMO.
-const pinnedBin = join(paths.omoCurrent, "node_modules", ".bin", "omo");
 let shuttingDown = false;
 let restartDelayMs = 1000;
 let nativeGeneration = randomUUID();
@@ -38,35 +38,19 @@ function logBridgeError(message: string): void {
 	console.error(`${new Date().toISOString()} ${message}`);
 }
 
-function gatewayOmoBin(): string {
-	if (process.env.ZGW_OMO_BIN) return process.env.ZGW_OMO_BIN;
-	if (existsSync(pinnedBin)) return pinnedBin;
-	throw new Error(`gateway OMO is not pinned: ${pinnedBin} does not exist. Pin one with ./check-omo.sh <version> --accept; the bridge does not fall back to an omo on PATH.`);
-}
-
 function spawnOmo(): Subprocess {
-	const omoBin = gatewayOmoBin();
-	const omoPath = omoBin === "omo" ? process.env.PATH
-		: [dirname(omoBin), join(dirname(omoBin), "..", "omo-ai", "node_modules", ".bin"), process.env.PATH].join(":");
+	const omoBin = engine.binPath(home);
+	const omoPath = engineSearchPath(omoBin, process.env.PATH);
 	nativeGeneration = randomUUID();
 	nativeBinary = omoBin === "omo" ? omoBin : realpathSync(omoBin);
 	console.log(`omo bridge: using ${omoBin}`);
 	if (existsSync(socketPath)) rmSync(socketPath);
-	const child = Bun.spawn([
-		omoBin,
-		"--mode",
-		"rpc",
-		"--listen",
-		`unix://${socketPath}`,
-		"--session-dir",
-		sessionDir,
-		"-e",
-		join(import.meta.dir, "model-control.ts"),
-		"-e",
-		join(import.meta.dir, "task-control.ts"),
-	], {
+	const child = Bun.spawn(engine.launchCommand({
+		home, socket: socketPath, sessionDir,
+		extensions: [join(import.meta.dir, "model-control.ts"), join(import.meta.dir, "task-control.ts")],
+	}), {
 		cwd: process.env.HOME ?? home,
-		env: { ...process.env, PATH: omoPath, OMO_CODING_AGENT_DIR: agentDir, SENPI_CODING_AGENT_DIR: agentDir },
+		env: { ...process.env, PATH: omoPath, ...engine.env(agentDir) },
 		stdout: "inherit",
 		stderr: "inherit",
 	});
