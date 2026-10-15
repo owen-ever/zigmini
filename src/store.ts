@@ -129,7 +129,11 @@ export interface DeviceRecord {
 	status: DeviceStatus;
 	createdAt: string;
 	lastSeen: string | null;
+	/** Set only for devices enrolled with a QR token (plan Todo 14); devices paired with a 4-digit code have null. */
+	model: string | null;
 }
+
+export type EnrollResult = "enrolled" | "unknown" | "used" | "expired";
 
 interface DeviceRow {
 	id: string;
@@ -139,10 +143,11 @@ interface DeviceRow {
 	status: DeviceStatus;
 	created_at: string;
 	last_seen: string | null;
+	model: string | null;
 }
 
 function toDevice(r: DeviceRow): DeviceRecord {
-	return { id: r.id, name: r.name, secretHash: r.secret_hash, code: r.code, status: r.status, createdAt: r.created_at, lastSeen: r.last_seen };
+	return { id: r.id, name: r.name, secretHash: r.secret_hash, code: r.code, status: r.status, createdAt: r.created_at, lastSeen: r.last_seen, model: r.model };
 }
 
 export type WorkStatus = "submitted" | "running" | "waiting" | "waiting_input" | "completed" | "failed" | "cancelled" | "unknown";
@@ -504,6 +509,18 @@ export class Store {
 		if (!columns.some((c) => c.name === "handoff")) this.db.exec("ALTER TABLE conversations ADD COLUMN handoff TEXT");
 		const memoColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(memo)").all();
 		if (!memoColumns.some((c) => c.name === "images")) this.db.exec("ALTER TABLE memo ADD COLUMN images TEXT NOT NULL DEFAULT '[]'");
+		const deviceColumns = this.db.query<{ name: string }, []>("PRAGMA table_info(devices)").all();
+		if (!deviceColumns.some((c) => c.name === "model")) this.db.exec("ALTER TABLE devices ADD COLUMN model TEXT");
+		this.db.exec(`
+			CREATE TABLE IF NOT EXISTS enroll_tokens (
+				id TEXT PRIMARY KEY,
+				token_hash TEXT NOT NULL UNIQUE,
+				created_at TEXT NOT NULL,
+				expires_at TEXT NOT NULL,
+				used_at TEXT,
+				created_by TEXT NOT NULL
+			);
+		`);
 		// Keep the work schema upgrade all-or-nothing on existing databases.
 		try {
 			this.db.transaction(() => {
@@ -1038,6 +1055,36 @@ export class Store {
 
 	deleteDevice(id: string): boolean {
 		return this.db.query("DELETE FROM devices WHERE id = ?").run(id).changes > 0;
+	}
+
+	/** Stores only the token's hash. Tokens that ended a day ago are dropped here; nothing else reads them. */
+	createEnrollToken(token: { id: string; tokenHash: string; createdBy: string; now: number; ttlMs: number }): string {
+		const expiresAt = new Date(token.now + token.ttlMs).toISOString();
+		this.db.transaction(() => {
+			this.db.query("DELETE FROM enroll_tokens WHERE expires_at < ?").run(new Date(token.now - 24 * 60 * 60 * 1000).toISOString());
+			this.db
+				.query("INSERT INTO enroll_tokens (id, token_hash, created_at, expires_at, used_at, created_by) VALUES (?, ?, ?, ?, NULL, ?)")
+				.run(token.id, token.tokenHash, new Date(token.now).toISOString(), expiresAt, token.createdBy);
+		})();
+		return expiresAt;
+	}
+
+	/** Consumes the token and creates the approved device in one transaction, so a token enrolls at most one device. */
+	enrollDevice(tokenHash: string, now: number, device: { id: string; name: string; model: string; secretHash: string; code: string }): EnrollResult {
+		return this.db.transaction((): EnrollResult => {
+			const row = this.db
+				.query<{ id: string; expires_at: string; used_at: string | null }, [string]>("SELECT id, expires_at, used_at FROM enroll_tokens WHERE token_hash = ?")
+				.get(tokenHash);
+			if (!row) return "unknown";
+			if (row.used_at !== null) return "used";
+			if (Date.parse(row.expires_at) <= now) return "expired";
+			const at = new Date(now).toISOString();
+			if (this.db.query("UPDATE enroll_tokens SET used_at = ? WHERE id = ? AND used_at IS NULL").run(at, row.id).changes !== 1) return "used";
+			this.db
+				.query("INSERT INTO devices (id, name, secret_hash, code, status, created_at, model) VALUES (?, ?, ?, ?, 'approved', ?, ?)")
+				.run(device.id, device.name, device.secretHash, device.code, at, device.model);
+			return "enrolled";
+		})();
 	}
 
 	touchDevice(id: string): void {
