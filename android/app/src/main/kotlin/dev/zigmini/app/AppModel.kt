@@ -51,6 +51,9 @@ import dev.zigmini.core.parseEnrollPayload
 import dev.zigmini.core.Envelope
 import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewayException
+import dev.zigmini.core.UpdateAnswer
+import dev.zigmini.core.updateRefusalText
+import dev.zigmini.core.updateSettledOf
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.PairingStatus
 import dev.zigmini.core.HistoryPage
@@ -120,6 +123,8 @@ data class UiState(
     val versionNotice: VersionNotice? = null,
     /** The active gateway's update progress or result (`update.progress`, `update.result`); null shows nothing. */
     val updateLine: String? = null,
+    /** The notice's update button sent `POST /api/update` and waits for its answer or the `update.result` (plan Todo 48). */
+    val updateBusy: Boolean = false,
     val speaking: Boolean = false,
     val memoOpen: Boolean = false,
     val memoText: String = "",
@@ -219,6 +224,10 @@ internal data class AppModelTestHooks(
     val voiceSetting: suspend () -> Boolean? = { null },
     /** `GET /api/update/status` as [GatewayApi.updateStatus] answers it: null when unknown. */
     val updateStatus: suspend () -> JsonElement? = { null },
+    /** `POST /api/update` with the version asked for, as [GatewayApi.requestUpdate] answers it. */
+    val requestUpdate: suspend (String) -> UpdateAnswer = { error("requestUpdate is not configured") },
+    /** `GET /api/update/state` as [GatewayApi.updateState] answers it (JSON null when no update ran). */
+    val updateState: suspend () -> JsonElement = { error("updateState is not configured") },
     /** Replace the push-to-talk recorder: [startRecorder] begins, [stopRecorder] returns the recording. */
     val startRecorder: (() -> Unit)? = null,
     val stopRecorder: (() -> ByteArray?)? = null,
@@ -557,7 +566,7 @@ class AppModel internal constructor(
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, statusOpen = false, referenceConv = null, draftReferences = emptyList(),
-                appUpdate = null, appDownloadBusy = false, voiceInstall = null,
+                appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false,
             )
         }
     }
@@ -596,6 +605,7 @@ class AppModel internal constructor(
                 loadVoiceSetting()
                 loadVoiceInstall()
                 loadUpdateStatus()
+                if (_ui.value.updateBusy) loadUpdateState()
                 loadAppVersion()
             }
             GatewaySocket.State.UNAUTHORIZED -> {
@@ -628,7 +638,9 @@ class AppModel internal constructor(
                 // A finished install can turn voice on without a voice.updated frame (setting on AND installed.json).
                 if (progress.state == "done") loadVoiceSetting()
             }
-            "update.progress", "update.result" -> updateLineOf(e.type, e.data)?.let { line -> _ui.update { it.copy(updateLine = line) } }
+            "update.progress", "update.result" -> updateLineOf(e.type, e.data)?.let { line ->
+                _ui.update { it.copy(updateLine = line, updateBusy = it.updateBusy && e.type != "update.result") }
+            }
             "version.available" -> versionNoticeOf(e.data)?.let { notice ->
                 versionEvents++
                 _ui.update { it.copy(versionNotice = notice) }
@@ -1235,6 +1247,47 @@ class AppModel internal constructor(
     }
 
     fun dismissVersionNotice() = _ui.update { it.copy(versionNotice = null) }
+
+    /**
+     * Plan Todo 48: the gateway sends `update.result` once and the update restarts it, so a reconnect while the button waits
+     * reads `GET /api/update/state`: a recorded result or no running update ends the wait and shows the result line.
+     */
+    private fun loadUpdateState() = scope.launch {
+        val gateway = _ui.value.activeGateway
+        val state = try {
+            if (testHooks != null) testHooks.updateState() else remote { updateState() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the update state", e)
+            return@launch
+        }
+        val settled = updateSettledOf(state, System.currentTimeMillis()) ?: return@launch
+        val line = settled.result?.let { updateLineOf("update.result", it) }
+        _ui.update { if (it.activeGateway != gateway || !it.updateBusy) it else it.copy(updateBusy = false, updateLine = line ?: it.updateLine) }
+    }
+
+    /**
+     * The notice's "업데이트" button after its confirmation (plan Todo 48): asks the active gateway to update itself to the
+     * notice's version. A started update keeps the button busy until `update.result`; a refusal shows why and is not retried.
+     */
+    fun updateGateway() {
+        val state = _ui.value
+        val notice = state.versionNotice ?: return
+        if (!notice.updatable || state.updateBusy) return
+        val gateway = state.activeGateway
+        _ui.update { it.copy(updateBusy = true, updateLine = "업데이트를 요청하는 중 (${notice.current} → ${notice.latest})") }
+        scope.launch {
+            val refusal = try {
+                updateRefusalText(if (testHooks != null) testHooks.requestUpdate(notice.latest) else remote { requestUpdate(notice.latest) })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                describe(e, "업데이트 요청")
+            }
+            if (refusal != null) _ui.update { if (it.activeGateway == gateway) it.copy(updateBusy = false, updateLine = refusal) else it }
+        }
+    }
 
     /**
      * Off stops a reply being played and discards a recording without sending it; the user's voice-reply choice
