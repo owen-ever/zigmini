@@ -8,7 +8,7 @@ Harness note: the first attempt piped stdin into a 'cd' only and failed with 'Mo
 
 [2026-10-15T04:19:32.981Z] QA home /tmp/zigmini-qa-10-20261015041256, BUN_INSTALL /tmp/zigmini-qa-10-20261015041256-bun, agent folder /tmp/zigmini-qa-10-20261015041256-agent (fake provider at 127.0.0.1:18205), prefix com.zigmini.qa-10, ports 18200-18205; fake model pid 18111
 [2026-10-15T04:19:32.994Z] production labels before: com.zigmini.gateway com.zigmini.voice-watch
-[2026-10-15T04:20:01.574Z] $ setup (interrupted with SIGINT after 4 s, cancel/resume probe)
+[2026-10-15T04:20:01.574Z] $ setup (normal complete run: the SIGINT sent at 4 s arrived after setup had already exited 0, so nothing was interrupted)
 홈 폴더: /tmp/zigmini-qa-10-20261015041256
 엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다.
 에이전트 폴더: /tmp/zigmini-qa-10-20261015041256-agent (전용)
@@ -25,8 +25,8 @@ Notion 일정: 꺼짐(토큰 없음)
   상태 확인: zigmini status
   멈추기: zigmini stop
 (exit 0)
-[2026-10-15T04:20:03.102Z] omo folder after interrupt: 5.1.30 5.1.30-zgw current LICENSE-ACCEPTED.json
-[2026-10-15T04:20:04.812Z] $ printf '동의\n' | zigmini setup --non-interactive --accept-license --access lan --agent-dir <agent>   (resume after interrupt, 2 s)
+[2026-10-15T04:20:03.102Z] omo folder after the first run: 5.1.30 5.1.30-zgw current LICENSE-ACCEPTED.json
+[2026-10-15T04:20:04.812Z] $ printf '동의\n' | zigmini setup --non-interactive --accept-license --access lan --agent-dir <agent>   (second run, 2 s)
 홈 폴더: /tmp/zigmini-qa-10-20261015041256
 엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다.
 에이전트 폴더: /tmp/zigmini-qa-10-20261015041256-agent (전용)
@@ -127,13 +127,13 @@ config.env kept as written (last line): this is not KEY=VALUE
 plist sha256 before: 9692c1aa05404c5044ad083b2373c0f16e1a8dade29da5b6fe6fae07191aaacb c746237dcb125e005c4c1d9155ad1b61ed3bf52c1506dc77f7591fba2aaec019
 plist sha256 after:  9692c1aa05404c5044ad083b2373c0f16e1a8dade29da5b6fe6fae07191aaacb c746237dcb125e005c4c1d9155ad1b61ed3bf52c1506dc77f7591fba2aaec019
 [2026-10-15T04:21:29.610Z] === ADVERSARIAL: cancel/resume and license decline in a second home /tmp/zigmini-qa-10-20261015041256-int (never reaches launchd) ===
-$ setup without --accept-license, SIGINT after 0.7 s
+$ setup without --accept-license (the SIGINT sent at 0.7 s arrived after setup had already exited 1 at the license step, so nothing was interrupted)
 홈 폴더: /tmp/zigmini-qa-10-20261015041256-int
 엔진 라이선스에 동의하지 않아 설치를 멈췄습니다. 비대화 설치는 --accept-license 가 필요합니다.
 (exit 1)
 left behind: /tmp/zigmini-qa-10-20261015041256-int: data logs omo run secrets sessions  /tmp/zigmini-qa-10-20261015041256-int/omo: 5.1.30 5.1.30-zgw 
 no process of this home
-[2026-10-15T04:21:29.661Z] $ setup --non-interactive (no --accept-license) after the interrupt
+[2026-10-15T04:21:29.661Z] $ setup --non-interactive (no --accept-license) again
 홈 폴더: /tmp/zigmini-qa-10-20261015041256-int
 엔진 라이선스에 동의하지 않아 설치를 멈췄습니다. 비대화 설치는 --accept-license 가 필요합니다.
 (exit 1)

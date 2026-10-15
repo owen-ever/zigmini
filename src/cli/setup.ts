@@ -117,9 +117,11 @@ function quote(text: string): string {
 	return /^[\w./=:-]+$/.test(text) ? text : `'${text.replaceAll("'", `'\\''`)}'`;
 }
 
-export function loginHint(agent: string, home: string, bunPath: string): string {
-	const env = Object.entries(engine.env(agent)).map(([key, value]) => `${key}=${quote(value)}`).join(" ");
-	return `모델 계정에 로그인하세요: 터미널에서 \`env ${env} ${quote(bunPath)} ${quote(engine.binPath(home, ""))}\`를 실행한 뒤 \`/login\`을 입력합니다.`;
+/** Never throws: the engine's pinned launcher path (or the ZGW_OMO_BIN test candidate), whether or not it exists yet. */
+export function loginHint(agent: string, home: string, bunPath: string, env: Env): string {
+	const assignments = Object.entries(engine.env(agent)).map(([key, value]) => `${key}=${quote(value)}`).join(" ");
+	const bin = env.ZGW_OMO_BIN || join(home, "omo", "current", "node_modules", ".bin", "omo");
+	return `모델 계정에 로그인하세요: 터미널에서 \`env ${assignments} ${quote(bunPath)} ${quote(bin)}\`를 실행한 뒤 \`/login\`을 입력합니다.`;
 }
 
 function ensureDir(path: string, mode?: number): void {
@@ -194,15 +196,6 @@ export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<
 	const engineCode = await engineStep(options, deps);
 	if (engineCode !== 0) return engineCode;
 
-	const agent = options.agentDir === undefined ? defaultAgentDir(deps.env) : resolve(options.agentDir);
-	if (options.agentDir !== undefined) ensureDir(agent, 0o700);
-	deps.out(`에이전트 폴더: ${agent}${options.agentDir === undefined ? " (공유)" : " (전용)"}\n`);
-	const providers = providerCount(agent);
-	deps.out(providers > 0 ? `모델 계정: 로그인됨(제공자 ${providers}개)\n` : `${loginHint(agent, paths.home, deps.bunPath)}\n`);
-
-	const notionCode = await notionStep(options, deps);
-	if (notionCode !== 0) return notionCode;
-
 	const configFile = join(paths.home, "config.env");
 	const text = existsSync(configFile) ? readFileSync(configFile, "utf8") : "";
 	let config: Record<string, string>;
@@ -212,6 +205,17 @@ export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<
 		deps.err(`${(error as Error).message}\n`);
 		return EXIT_FAILED;
 	}
+
+	const dedicated = options.agentDir ?? config.ZGW_OMO_AGENT_DIR;
+	const agent = dedicated ? resolve(dedicated) : defaultAgentDir(deps.env);
+	if (options.agentDir !== undefined) ensureDir(agent, 0o700);
+	deps.out(`에이전트 폴더: ${agent}${dedicated ? " (전용)" : " (공유)"}\n`);
+	const providers = providerCount(agent);
+	deps.out(providers > 0 ? `모델 계정: 로그인됨(제공자 ${providers}개)\n` : `${loginHint(agent, paths.home, deps.bunPath, deps.env)}\n`);
+
+	const notionCode = await notionStep(options, deps);
+	if (notionCode !== 0) return notionCode;
+
 	const updates: Record<string, string> = { ZGW_OMO_PERMISSION_PRESET: PERMISSION_PRESET };
 	if (options.agentDir !== undefined) updates.ZGW_OMO_AGENT_DIR = agent;
 	if (config.PATH === undefined) updates.PATH = servicePath(dirname(deps.bunPath), deps.env.PATH ?? "", deps.env.HOME || homedir(), deps.isDir);
