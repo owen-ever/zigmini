@@ -23,7 +23,7 @@ Signer #1 certificate MD5 digest: 5baec4c0ec7cfd14f3cd590dd257c818
 --- expected certificate SHA-256 of the volume key (keytool in the build container, password from mounted file)
 Alias name: androiddebugkey
 	 SHA256: 44:A8:EF:AB:58:B5:88:00:55:A9:2D:0F:55:57:C1:BD:71:A9:D4:71:6E:35:01:E0:AC:50:8B:F9:1B:8B:36:E3
--rw-r--r--@ 1 janos  staff  9026753 Oct 15 15:00 android/dist/zigmini.apk
+android/dist/zigmini.apk size=9026753 bytes sha256=a6630961f1d1487f7802d5f1b3e94164b97a6cc8867f4f6fce9f40cf873b11cd (owner and group omitted)
 === QA scenario 2 (failure): wrong password file
 exit=1
 > Task :app:validateSigningRelease UP-TO-DATE

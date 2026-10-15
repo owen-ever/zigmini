@@ -60,7 +60,7 @@ interface Sandbox {
 	readonly storePass: string;
 	readonly keyPass: string;
 	readonly env: Record<string, string>;
-	run(extra?: Record<string, string | undefined>): Promise<{ code: number; stdout: string; stderr: string }>;
+	run(extra?: Record<string, string | undefined>, command?: string): Promise<{ code: number; stdout: string; stderr: string }>;
 	dockerLog(): string[];
 	cleanup(): void;
 }
@@ -88,10 +88,10 @@ function sandbox(script: string): Sandbox {
 	};
 	return {
 		dir, secret, keystore, storePass, keyPass, env,
-		async run(extra = {}) {
+		async run(extra = {}, command = "release") {
 			const base: Record<string, string | undefined> = { ...process.env };
 			for (const name of NAMES) delete base[name];
-			const proc = Bun.spawn(["bash", join(dir, "android/build.sh"), "release"], {
+			const proc = Bun.spawn(["bash", join(dir, "android/build.sh"), command], {
 				env: { ...base, PATH: `${join(dir, "bin")}:${process.env.PATH}`, FAKE_DIR: dir, ZGW_ANDROID_LOCK: join(dir, "gradle.lock"),
 					ZGW_ANDROID_LOCK_TIMEOUT: "20", ZGW_HEAVY_SLOTS: "off", ...extra } as Record<string, string>,
 				stdin: "ignore", stdout: "pipe", stderr: "pipe",
@@ -190,6 +190,19 @@ export const GUARDS: readonly Guard[] = [
 		}),
 	},
 	{
+		name: "an exported DOCKER_EXTRA never reaches a docker call of the release build",
+		run: (files) => withSandbox(files, async (box) => {
+			const result = await box.run({ ...box.env, DOCKER_EXTRA: "-v /:/inherited-host" });
+			check(result.code === 0, `exit ${result.code}: ${result.stderr}`);
+			const tested = await box.run({ DOCKER_EXTRA: "-v /:/inherited-host" }, "test");
+			check(tested.code === 0, `test exit ${tested.code}: ${tested.stderr}`);
+			const log = box.dockerLog();
+			check(log.some((line) => line.includes("assembleRelease")), "no assembleRelease call");
+			check(log.some((line) => line.includes(":app:testDebugUnitTest")), "no test call");
+			check(!log.some((line) => line.includes("inherited-host")), "inherited DOCKER_EXTRA reached a docker call");
+		}),
+	},
+	{
 		name: "release never writes a password into docker arguments, output or the dist folder",
 		run: (files) => withSandbox(files, async (box) => {
 			const result = await box.run(box.env);
@@ -236,8 +249,8 @@ export const GUARDS: readonly Guard[] = [
 		run: async (files) => {
 			const text = gradleText(files);
 			check(text.includes("gradle.taskGraph.whenReady"), "no task graph check");
-			check(text.includes("(assemble|bundle|package|sign)Release"), "release task pattern missing");
-			check(text.includes('allTasks.any { it.project == project && Regex("^(assemble|bundle|package|sign)Release").containsMatchIn(it.name) }'), "release task detection wrong");
+			check(text.includes('"^(assemble|bundle|package|sign)Release$"'), "release task pattern missing or not anchored");
+			check(text.includes('allTasks.any { it.project == project && Regex("^(assemble|bundle|package|sign)Release$").containsMatchIn(it.name) }'), "release task detection wrong");
 			check(text.includes("releaseTask && signingMissing.isNotEmpty()"), "check is not conditional on a release task and a missing variable");
 			check(/throw GradleException\("[^"]*\$\{signingMissing\.joinToString\(", "\)\}"\)/.test(text), "exception does not name the missing variables");
 		},

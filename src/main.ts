@@ -44,9 +44,10 @@ import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { MaintenanceController } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
-import { agentDir, healthProviders } from "./model-accounts.ts";
+import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
-import { runtimeHome } from "./runtime/paths.ts";
+import { runtimeHome, runtimePaths } from "./runtime/paths.ts";
+import { healthOmo, pendingNotice, readGuardState, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
 import { loadNotice, startRefusal } from "./consent/consent.ts";
 
 // Exit 0 so launchd (KeepAlive SuccessfulExit=false) does not restart a gateway that has no consent.
@@ -57,6 +58,7 @@ if (consentRefusal !== null) {
 }
 
 const config = loadConfig();
+const schemaRun = runtimePaths().run;
 const store = new Store(config.dataDir);
 const profileIcon = new ProfileIcon(config.dataDir);
 const fullProfile = () => ({ ...readProfile(store), agentIcon: profileIcon.version() });
@@ -527,9 +529,12 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		return decisions.handleHttp(req);
 	}
 	if (url.pathname === "/api/health") {
+		const schema = readGuardState(schemaRun);
+		const omoHealth = healthOmo(omo.currentStatus, schema);
 		return Response.json({
 			ok: true,
-			omo: omo.currentStatus,
+			omo: omoHealth,
+			...(omoHealth === SCHEMA_TOO_NEW ? { schemaGuard: schema?.message } : {}),
 			stt: stt.name,
 			tts: tts.name,
 			busy: hub.busy(),
@@ -539,6 +544,10 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			voice: voiceSetting.enabled() ? "on" : "off",
 			...healthProviders(installKind(), agentDir()),
 		});
+	}
+	if (url.pathname === "/api/doctor" && req.method === "GET") {
+		const { approved, turns } = store.doctorCounts();
+		return Response.json({ devices: { approved }, conversations: { turns }, providers: providerCount(agentDir()) });
 	}
 	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
 	if (url.pathname === "/api/work-status/dismiss" && req.method === "POST") {
@@ -670,7 +679,17 @@ publish = (e) => {
 omo.start();
 voiceSetting.start((enabled) => publish(voiceUpdated(enabled)));
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
+// Bug 73: one web/app notice per bridge refusal the schema guard recorded.
+let schemaNoticeAt: string | null = null;
+function tickSchemaNotice(): void {
+	const notice = pendingNotice(readGuardState(schemaRun), omo.currentStatus, schemaNoticeAt);
+	if (notice === null) return;
+	schemaNoticeAt = notice.key;
+	console.error(`schema guard: ${notice.note}`);
+	reminders.notify(notice.title, notice.note, Date.now());
+}
 function tickReminders(): void {
+	tickSchemaNotice();
 	omoCheckNotifications.tick();
 	for (const conv of omoCheckNotifications.dueReportOwners()) void hub.notifyWorkUpdates(conv);
 	void reminders.tick(Date.now());
