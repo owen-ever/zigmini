@@ -84,24 +84,37 @@ async function runShellMutant(mutant: Mutant): Promise<MutantResult> {
 	}
 }
 
+// Each mutant runs the guards in order until one fails, so one mutant costs at most one full guard pass (about 15 s on
+// average under load in the Wave 2 gate, 30-40 s for the full pass). The run budget scales with the sample: a full run
+// (ZGW_MUTATION_COUNT at or above the candidate count) samples every candidate, which a fixed 330 s budget never fit.
+const MUTANT_LIMIT_MS = Number(process.env.ZGW_MUTATION_MUTANT_MS ?? 90_000);
+const MUTANT_AVERAGE_MS = 25_000;
+const COUNT = Number(process.env.ZGW_MUTATION_COUNT ?? 12);
+const SAMPLE_SIZE = Math.min(COUNT, enumerateShellMutants().length - Object.keys(EQUIVALENT).length);
+const BUDGET_MS = Number(process.env.ZGW_MUTATION_BUDGET_MS ?? (SAMPLE_SIZE + 1) * MUTANT_AVERAGE_MS);
+
 test("improvement 71 guard tests kill a seeded sample of shell mutants of host/voice/lib.sh", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
-	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 12);
-	const budgetMs = Number(process.env.ZGW_MUTATION_BUDGET_MS ?? 330_000);
+	const count = COUNT;
+	const budgetMs = BUDGET_MS;
 	const all = enumerateShellMutants();
 	for (const id of Object.keys(EQUIVALENT)) expect(all.some((mutant) => mutant.id === id)).toBe(true);
 	const candidates = all.filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
-	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
+	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length} budgetMs=${budgetMs} mutantLimitMs=${MUTANT_LIMIT_MS}`);
 	const started = performance.now();
 	const control = await runShellMutant({ ...sample[0]!, id: "control", after: sample[0]!.before });
 	expect(control.killedBy).toBeNull();
+	console.log(`MUTATION_CONTROL ms=${Math.round(performance.now() - started)}`);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
+		const mutantStarted = performance.now();
 		const result = await runShellMutant(mutant);
+		const mutantMs = Math.round(performance.now() - mutantStarted);
 		results.push(result);
-		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);
+		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy, ms: mutantMs })}`);
+		if (mutantMs > MUTANT_LIMIT_MS) throw new Error(`mutation_mutant_timeout ${mutantMs} ms > ${MUTANT_LIMIT_MS} ms: ${mutant.id} (seed ${seed})`);
 	}
 	const survivors = results.filter((result) => result.killedBy === null);
 	const ms = Math.round(performance.now() - started);
@@ -113,4 +126,4 @@ test("improvement 71 guard tests kill a seeded sample of shell mutants of host/v
 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
-}, Number(process.env.ZGW_MUTATION_BUDGET_MS ?? 330_000) + 60_000);
+}, BUDGET_MS + MUTANT_LIMIT_MS + 60_000);
