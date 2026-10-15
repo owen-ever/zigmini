@@ -3,6 +3,7 @@ import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as hs from "../../host/heavy-slot.ts";
+import * as check from "../../host/omo-check/check.ts";
 import { GUARDS, ROOT, SCRIPT_FILE } from "./heavy-slot.guards.ts";
 
 const SCRIPT = join(ROOT, SCRIPT_FILE);
@@ -75,9 +76,10 @@ test("CLI: an unknown kind or a missing command exits 2 without running anything
 
 function buildSandbox() {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-heavy-build-"));
-	for (const sub of ["android", "host", "bin", "home"]) mkdirSync(join(dir, sub));
+	for (const sub of ["android", "host", "src/runtime", "bin", "home"]) mkdirSync(join(dir, sub), { recursive: true });
 	copyFileSync(join(ROOT, "android/build.sh"), join(dir, "android/build.sh"));
 	copyFileSync(SCRIPT, join(dir, "host/heavy-slot.ts"));
+	copyFileSync(join(ROOT, "src/runtime/paths.ts"), join(dir, "src/runtime/paths.ts"));
 	writeFileSync(join(dir, "bin/docker"), `#!/bin/sh
 [ "$1" = image ] && exit 0
 [ "$1" = ps ] && exit 0
@@ -85,10 +87,11 @@ function buildSandbox() {
 exit 0
 `);
 	chmodSync(join(dir, "bin/docker"), 0o755);
-	const run = (extra: Record<string, string>) => Bun.spawnSync(["bash", join(dir, "android/build.sh"), "test"], {
-		env: { PATH: `${join(dir, "bin")}:${process.env.PATH}`, HOME: join(dir, "home"), ZGW_HOME: join(dir, "home"),
-			ZGW_ANDROID_LOCK: join(dir, "gradle.lock"), FAKE_SLOTS: join(dir, "home/heavy-slots"), FAKE_OUT: join(dir, "out"), ...extra },
-	});
+	const run = (extra: Record<string, string>, homes: Record<string, string> = { HOME: join(dir, "home"), ZGW_HOME: join(dir, "home") }) =>
+		Bun.spawnSync(["bash", join(dir, "android/build.sh"), "test"], {
+			env: { PATH: `${join(dir, "bin")}:${process.env.PATH}`, ...homes, ZGW_ANDROID_LOCK: join(dir, "gradle.lock"),
+				FAKE_SLOTS: hs.slotDir(homes), FAKE_OUT: join(dir, "out"), ...extra },
+		});
 	return { dir, run, seen: () => readFileSync(join(dir, "out"), "utf8").trim().split("\n") };
 }
 
@@ -101,6 +104,48 @@ test("android/build.sh test runs Gradle inside the android slot and releases it"
 		expect(hs.holders(join(s.dir, "home/heavy-slots"))).toEqual([]);
 	} finally {
 		rmSync(s.dir, { recursive: true, force: true });
+	}
+}, 30_000);
+
+test("check.ts and android/build.sh take their slots in the same folder for the same environment", async () => {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-heavy-same-"));
+	const s = buildSandbox();
+	try {
+		const cases: Record<string, string>[] = [
+			{ ZIGMINI_HOME: join(dir, "zigmini"), ZGW_HOME: join(dir, "zgw"), HOME: join(dir, "user") },
+			{ ZGW_HOME: join(dir, "zgw"), HOME: join(dir, "user") },
+			{ HOME: join(dir, "user") },
+		];
+		const expected = [join(dir, "zigmini/heavy-slots"), join(dir, "zgw/heavy-slots"), join(dir, "user/.zigmini/heavy-slots")];
+		for (const [i, env] of cases.entries()) {
+			expect(hs.slotDir(env)).toBe(expected[i]!);
+			const slot = await check.checkSlot(env);
+			expect(slot?.names).toEqual(["total-1", "omo-check-1"]);
+			expect(hs.holders(expected[i]!)).toEqual([process.pid]);
+			slot!.release();
+			expect(s.run({}, env).exitCode).toBe(0);
+			expect(s.seen()).toEqual(["slot=android", "android-1", "total-1"]);
+			expect(hs.holders(expected[i]!)).toEqual([]);
+		}
+	} finally {
+		rmSync(s.dir, { recursive: true, force: true });
+		rmSync(dir, { recursive: true, force: true });
+	}
+}, 30_000);
+
+test("check.ts takes no omo-check slot inside one (bun run heavy omo-check -- ./check-omo.sh does not deadlock)", async () => {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-heavy-nested-"));
+	try {
+		expect(check.checkSlot({ ZGW_HOME: dir, ZGW_HEAVY_SLOT: "omo-check" })).toBeNull();
+		expect(check.checkSlot({ ZGW_HOME: dir, CI: "true" })).toBeNull();
+		const probe = `const m = await import(${JSON.stringify(join(ROOT, "host/omo-check/check.ts"))}); const s = await m.checkSlot(); console.log(s === null ? "no-second-slot" : s.names.join(","));`;
+		const r = Bun.spawnSync(["bun", SCRIPT, "run", "omo-check", "--", "bun", "-e", probe], {
+			env: { PATH: process.env.PATH, HOME: dir, ZGW_HOME: dir }, timeout: 20_000,
+		});
+		expect({ code: r.exitCode, out: r.stdout.toString().trim() }).toEqual({ code: 0, out: "no-second-slot" });
+		expect(hs.holders(join(dir, "heavy-slots"))).toEqual([]);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
 	}
 }, 30_000);
 

@@ -23,7 +23,7 @@ import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlin
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { MaintenanceError, maintenanceRequest, type MaintenanceLease } from "../../src/maintenance.ts";
-import { acquire as acquireHeavySlot, isBypassed, slotDir } from "../heavy-slot.ts";
+import { acquire as acquireHeavySlot, needsSlot, slotDir, type Env, type Slot } from "../heavy-slot.ts";
 import { resultLines, suiteResult, type SuiteResult } from "./suite-result.ts";
 import { candidateReport, defaultAgentDir } from "./thread-gateway-schema.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
@@ -331,6 +331,10 @@ function installNightly(): void {
 	log(`매일 04:00 omo 점검을 launchd 에 등록했습니다 (${plist})`);
 }
 
+export function checkSlot(env: Env = process.env): Promise<Slot> | null {
+	return needsSlot(env, "omo-check") ? acquireHeavySlot(slotDir(env), "omo-check") : null;
+}
+
 export async function main(): Promise<void> {
 	const { values, positionals } = parseArgs({
 		args: Bun.argv.slice(2),
@@ -368,7 +372,7 @@ export async function main(): Promise<void> {
 	const threadGatewaySchema = candidateReport(join(OMO_DIR, target), existsSync(CURRENT) ? CURRENT : null, defaultAgentDir());
 	for (const line of threadGatewaySchema.lines) log(line);
 	const env = { ZGW_OMO_BIN: binOf(target) };
-	const slot = isBypassed(process.env) ? null : await acquireHeavySlot(slotDir({ ...process.env, ZGW_HOME }), "omo-check");
+	const slot = await checkSlot();
 	let results: SuiteResult[];
 	try {
 		results = [
