@@ -1,0 +1,18 @@
+Todo 44 - legacyGatewayEntry mutation gap (branch feat/npm-44-enroll-legacy-guard, base integrate/npm-distribution da0015e)
+
+Root cause (confirmed by orchestrator, reproduced here): Todo 19 added the defaulted field GatewayEntry.icon, so the $default mask of
+the GatewayEntry constructor call in legacyGatewayEntry became 48 (bits of legacyCookie 8, name 16, icon 32 ... call omits name+icon).
+The exclusion named only the old site 16to17; 48to49 flips bit 0 = gatewayId, which has no default, so it is EQUIVALENT.
+The earlier inference ('0' character constant) was wrong: exact ids are already pinned by guardLegacyEntry (b3f2446dd7295c3c, 406dfe452494e1a8).
+
+Fix (test-only, EnrollmentGuardTest.kt): defaultMasks() derives equivalent mask flips from the constructor bytecode (bits tested by iload/const/iand
+in the synthetic <init>), replacing the literal 16to17 entry. nullReturns() now excludes only an ARETURN reached straight from its own ACONST_NULL
+(no jump target between them). Two guard tests pin both rules.
+
+Runs (ZGW_MUTANTS slices of at most 60, all through heavy.sh android):
+- seed -19387963147275541 60@60: killed 60, survived 0 (orchestrator replay)
+- seed 2449376876323326 60@0: killed 60, survived 0 (original survivor replay; legacyGatewayEntry@BIPUSH#1:48to49 listed under excluded)
+- new random seed 4225175690556023489: 60@0, 60@60, 60@120 killed 60 each, survived 0; 60@180 and 60@240 chosen=0 (180 candidates covered)
+- ./android/build.sh test (ZGW_HEAVY_SLOTS=off): BUILD SUCCESSFUL, TESTRC=0
+- Before the merge of da0015e (mask 16): seed 2449376876323326 60@0 and new seed 3758615880102154404 60@0/60/120 also 0 survivors, excluded=71 unchanged by the nullReturns narrowing.
+Logs: .omo/evidence/mutation/android-enrollment-20261015-*.txt

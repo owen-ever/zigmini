@@ -123,6 +123,7 @@
         <h2 class="settings-title" id="settings-title" tabindex="-1">설정</h2>
         <button type="button" class="icon-btn settings-close" id="settings-close" aria-label="설정 닫기" title="닫기 (Esc)">×</button>
       </header>
+      <div class="settings-body">
       <section class="settings-section update" id="update" aria-labelledby="update-title">
         <div class="section-label"><span id="update-title">업데이트</span></div>
         <p class="update-line" id="update-current"></p>
@@ -138,6 +139,20 @@
         <div class="section-label"><span>등록된 기기</span></div>
         <ul class="device-list" id="device-list" aria-label="등록된 기기"></ul>
       </section>
+      <section class="settings-section enroll app-download" id="app-download" aria-labelledby="apk-title">
+        <div class="section-label"><span id="apk-title">앱 내려받기</span><span class="enroll-left" id="apk-left" role="timer" aria-live="off"></span></div>
+        <div class="enroll-qr" id="apk-qr" role="img" aria-label="앱 내려받기 QR" hidden></div>
+        <p class="apk-version" id="apk-version" hidden></p>
+        <p class="enroll-message" id="apk-message" role="status" aria-live="polite"></p>
+        <div class="enroll-actions"><button type="button" class="text-btn" id="apk-renew" hidden>새로 만들기</button></div>
+      </section>
+      <section class="settings-section gc" id="gc" aria-labelledby="gc-title">
+        <div class="section-label"><span id="gc-title">정리</span><span class="gc-summary" id="gc-summary" role="status" aria-live="polite"></span></div>
+        <ul class="gc-list" id="gc-list" aria-label="정리 후보"></ul>
+        <p class="gc-message" id="gc-message" role="status" aria-live="polite"></p>
+        <div class="gc-actions"><button type="button" class="text-btn" id="gc-clean" disabled>선택한 항목 정리</button></div>
+      </section>
+      </div>
     </div>
   </aside>
   <aside class="dev" id="dev">
