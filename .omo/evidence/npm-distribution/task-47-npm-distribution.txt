@@ -1,0 +1,38 @@
+Todo 47 evidence (fix the three Wave 2 integration-gate failures; base integrate/npm-distribution b4278e9)
+
+1. timing: improvement 71 guard off-stops-only-matching-listeners
+cause (mechanism confirmed, gate occurrence inferred): cleanup() in test/unit/voice-host.guards.ts SIGKILLed every listener on its
+sandbox ports, whoever started it. Demo: a python http.server started outside the sandbox on box.ports.mlx was SIGKILLed by
+cleanup(box) (exitCode null, signal SIGKILL). In the gate the two test:all runs (with and without ZIGMINI_HOME) ran
+voice-host.test.ts at the same time; a port freed mid-test by one run can be picked by the other, and the first run's cleanup
+then kills the other run's fake. The failing run took 1880 ms (passing 3537 ms): only one 1 s graceful stop happened, so the mlx
+fake was gone before the stop. Isolated, the test passed 25/25 under load with ZIGMINI_HOME, so ZIGMINI_HOME itself is not the cause.
+waitUntil 30 s from Todo 46 is not involved.
+change: cleanup kills only its children and processes whose command line names the sandbox dir; the guard checks both graceful
+fakes answer /health right before the stop; failure message carries the library output; regression test
+"cleanup leaves a listener it did not start on one of its ports alone (Todo 47)".
+verify (a): loop of bun test test/unit/voice-host.test.ts -t off-stops-only-matching-listeners, temp ZIGMINI_HOME, 6 'yes' load: 30/30 pass; load killed (pgrep -x yes = 0).
+
+2. budget: voice-host mutation mutation_budget_exceeded
+cause: not the 30 s waitUntil (no voice-host mutant was killed by "timeout waiting"; the 5 such lines in the gate logs are android-build-lock).
+ZGW_MUTATION_COUNT=60 samples all 35 candidates; each mutant runs guards until one fails (avg ~15 s, control full pass ~27 s),
+so a full run needs ~340 s against the fixed 330 s default sized for 12 mutants (earlier 12-mutant runs: 100-246 s).
+change: budget default (sample+1) x 25 s (900 s for 35; ZGW_MUTATION_BUDGET_MS overrides), per-mutant hard limit 90 s
+(ZGW_MUTATION_MUTANT_MS) checked after each mutant, per-mutant ms in each MUTANT line, MUTATION_CONTROL line. Operators and
+equivalence list unchanged (no detection change).
+verify (b): ZGW_MUTATION_COUNT=60, three processes, new random seeds:
+  seed=1203116783 killed=35/35 ms=339591 wall=344s control=26446ms max_mutant=74744ms
+  seed=1756908511 killed=35/35 ms=340936 wall=344s control=27410ms max_mutant=74728ms
+  seed=1078202989 killed=35/35 ms=339989 wall=345s control=26715ms max_mutant=74794ms
+
+3. apk: two surviving cli-launchd mutants on src/cli/main.ts:73 (const apk = rest.length === 1 && rest[0] === "--apk")
+cause: no guard ran pair --apk; three mutants (length !== 1, length === 2, rest[1]) all turn pair --apk into a usage error. None is equivalent.
+change: guard pair-asks-the-web-port... also runs pair --apk against a closed port (exit 1, APK QR failure line, no launchctl calls);
+dispatch guard rejects pair --apk x and pair x --apk with exit 2. No production change.
+verify: full candidate slice 1/1 killed=187/187 (all 5 line-73 mutants killed).
+verify (c): ZGW_MUTATION_COUNT=60, three processes: seed=1620331841 60/60 (5s), seed=545264343 60/60 (5s), seed=1910411611 60/60 (5s).
+
+(d) test:all via heavy.sh test, ZGW_HEAVY_SLOTS=off:
+  temp ZIGMINI_HOME + ZGW_HOME: unit 1353 pass 0 fail, contract 98 pass 0 fail, exit 0
+  ZGW_HOME only (no ZIGMINI_HOME): unit 1353 pass 0 fail, contract 98 pass 0 fail, exit 0
+tsc --noEmit: clean. No process over 3 GB RSS (watchdog in the mutation chain recorded no RSS_KILL).

@@ -136,23 +136,89 @@ private val ENROLL_EQUIVALENT = mapOf(
     Regex("isPrivateIPv6@ICONST_2#0:2to3") to MASK,
     Regex("(parseEnrollPayload|isAllowedGatewayUrl)@BIPUSH#[24]:6to.*") to MASK,
     Regex("isAllowedGatewayUrl@BIPUSH#2:6to.*") to MASK,
-    Regex("legacyGatewayEntry@BIPUSH#1:16to17") to MASK,
     Regex("provisionalGatewayId@ICONST_0#1:.*") to "the joinToString limit placeholder, never read (its mask bit selects the default)",
     Regex(Regex.escape("provisionalGatewayId\$lambda\$0@ICONST_1#0:1to2")) to "String.format ignores the extra (null) argument",
     Regex("(parseEnrollPayload@ICONST_1#3|legacyGatewayEntry@ICONST_1#1):1to2") to "a boolean that stays non-zero; it is only tested against zero (the IFEQ after a NOP)",
     Regex("isAllowedGatewayUrl@ICONST_1#2:1to2") to "the host split also splits at U+0000, which an OkHttp host never contains",
     Regex("isAllowedGatewayUrl@BIPUSH#3:.*") to "the initial capacity hint of the octet list",
     Regex("isPrivateIPv6@ICONST_0#1:.*") to "unreachable: OkHttp writes IPv6 groups in hex, so a 4-character group always parses",
-) + nullReturns()
+) + nullReturns() + defaultMasks()
 
-/** `return null` sites: replacing the returned value with null changes nothing. */
+/**
+ * Default-argument masks of constructor `$default` calls (`mask; aconst_null; invokespecial <init>(.., I, DefaultConstructorMarker)`).
+ * A mask bit of a parameter without a default is never read, so a mutant that flips only such bits changes nothing. The
+ * defaulted parameters are the bits the synthetic constructor tests (`iload; const; iand`), so a new defaulted field
+ * moves the mask without a new entry here, and a flip of any defaulted parameter's bit stays a candidate.
+ */
+private fun defaultMasks(): Map<Regex, String> {
+    fun classOf(name: String) = org.objectweb.asm.tree.ClassNode().also {
+        org.objectweb.asm.ClassReader(CodeMutator::class.java.classLoader!!.getResourceAsStream("$name.class")!!.readBytes()).accept(it, 0)
+    }
+    fun intOf(insn: org.objectweb.asm.tree.AbstractInsnNode): Int? = when {
+        insn.opcode in org.objectweb.asm.Opcodes.ICONST_M1..org.objectweb.asm.Opcodes.ICONST_5 -> insn.opcode - org.objectweb.asm.Opcodes.ICONST_0
+        insn is org.objectweb.asm.tree.IntInsnNode && insn.opcode != org.objectweb.asm.Opcodes.NEWARRAY -> insn.operand
+        else -> null
+    }
+    fun opName(insn: org.objectweb.asm.tree.AbstractInsnNode) = when (insn.opcode) {
+        org.objectweb.asm.Opcodes.ICONST_M1 -> "ICONST_M1"
+        in org.objectweb.asm.Opcodes.ICONST_0..org.objectweb.asm.Opcodes.ICONST_5 -> "ICONST_${insn.opcode - org.objectweb.asm.Opcodes.ICONST_0}"
+        org.objectweb.asm.Opcodes.BIPUSH -> "BIPUSH"
+        else -> "SIPUSH"
+    }
+    val found = mutableMapOf<Regex, String>()
+    for (method in classOf(ENROLL_TARGET.replace('.', '/')).methods.filter { isEnrollTarget(it.name) }) {
+        val real = method.instructions.toArray().filter { it.opcode >= 0 }
+        for ((i, call) in real.withIndex()) {
+            if (call !is org.objectweb.asm.tree.MethodInsnNode || call.opcode != org.objectweb.asm.Opcodes.INVOKESPECIAL || call.name != "<init>") continue
+            if (!call.desc.endsWith("ILkotlin/jvm/internal/DefaultConstructorMarker;)V")) continue
+            val push = real[i - 2]
+            val mask = intOf(push) ?: continue
+            var defaulted = 0
+            for (ctor in classOf(call.owner).methods.filter { it.name == "<init>" && it.desc == call.desc }) {
+                val code = ctor.instructions.toArray().filter { it.opcode >= 0 }
+                for (k in 2 until code.size) {
+                    if (code[k].opcode == org.objectweb.asm.Opcodes.IAND && code[k - 2].opcode == org.objectweb.asm.Opcodes.ILOAD) defaulted = defaulted or (intOf(code[k - 1]) ?: 0)
+                }
+            }
+            val n = real.take(i - 2).count { it.opcode == push.opcode }
+            for (to in listOf(mask + 1, mask - 1)) {
+                if (((mask xor to) and defaulted) == 0) {
+                    found[Regex(Regex.escape("${method.name}@${opName(push)}#$n:${mask}to$to"))] = MASK
+                }
+            }
+        }
+    }
+    return found
+}
+
+/**
+ * `return null` sites: replacing the returned value with null changes nothing. Only an ARETURN whose own ACONST_NULL falls
+ * straight into it counts: when a jump lands between them (a shared `if (..) value else null` return), other paths return
+ * a real value there, so the site stays a candidate.
+ */
 private fun nullReturns(): Map<Regex, String> {
     val bytes = CodeMutator::class.java.classLoader!!.getResourceAsStream(ENROLL_TARGET.replace('.', '/') + ".class")!!.readBytes()
     val node = org.objectweb.asm.tree.ClassNode().also { org.objectweb.asm.ClassReader(bytes).accept(it, 0) }
     return node.methods.filter { isEnrollTarget(it.name) }.flatMap { method ->
-        val real = method.instructions.toArray().filter { it.opcode >= 0 }
-        real.filter { it.opcode == org.objectweb.asm.Opcodes.ARETURN }.withIndex()
-            .filter { (_, insn) -> real[real.indexOf(insn) - 1].opcode == org.objectweb.asm.Opcodes.ACONST_NULL }
+        val all = method.instructions.toArray()
+        val targets = all.flatMap {
+            when (it) {
+                is org.objectweb.asm.tree.JumpInsnNode -> listOf(it.label)
+                is org.objectweb.asm.tree.TableSwitchInsnNode -> it.labels + it.dflt
+                is org.objectweb.asm.tree.LookupSwitchInsnNode -> it.labels + it.dflt
+                else -> emptyList()
+            }
+        }.toSet()
+        fun fallsFromNull(insn: org.objectweb.asm.tree.AbstractInsnNode): Boolean {
+            var prev = insn.previous
+            while (prev != null && prev.opcode < 0) {
+                if (prev in targets) return false
+                prev = prev.previous
+            }
+            return prev?.opcode == org.objectweb.asm.Opcodes.ACONST_NULL
+        }
+        all.filter { it.opcode == org.objectweb.asm.Opcodes.ARETURN }.withIndex()
+            .filter { (_, insn) -> fallsFromNull(insn) }
             .map { (n, _) -> Regex(Regex.escape("${method.name}@ARETURN#$n:returnNull")) to "this return already returns null" }
     }.toMap()
 }
@@ -189,6 +255,18 @@ class EnrollmentGuardTest {
     @Test fun onlyAnAddressWithACredentialMovesIntoTheList() = guardLegacyEntry(shippedEnrollment)
 
     @Test fun gatewayIdsAndTokensKeepTheirCharacterSets() = guardIdsAndTokens(shippedEnrollment)
+
+    @Test fun onlyLiteralNullReturnsAreExcludedAsEquivalent() {
+        val sites = nullReturns().keys.map { it.pattern }
+        assertTrue(sites.any { it.contains("legacyGatewayEntry@ARETURN#0") })
+        assertTrue(sites.any { it.contains("legacyGatewayEntry@ARETURN#1") })
+        assertFalse("the entry return carries a real value", sites.any { it.contains("legacyGatewayEntry@ARETURN#2") })
+    }
+
+    @Test fun onlyMaskFlipsOutsideEveryDefaultedParameterAreExcluded() {
+        val masks = defaultMasks().keys.map { it.pattern }.filter { it.contains("legacyGatewayEntry@") }
+        assertEquals("one flip (bit 0, the parameter without a default) of the one constructor call", 1, masks.size)
+    }
 
     @Test fun theUnmutatedClassLoadedApartPassesEveryGuard() = enrollmentGuards(enrollRuleOf(EnrollmentMutator.original))
 }

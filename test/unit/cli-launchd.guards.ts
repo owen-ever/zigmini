@@ -475,7 +475,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(fake.removed, []);
 		strictEqual(await main.runCommand(["stop", "--uninstall"], fake.deps, ctx), 0);
 		deepStrictEqual(fake.removed, [GATEWAY_PLIST, BRIDGE_PLIST]);
-		for (const argv of [["start", "x"], ["status", "-v"], ["stop", "--force"], ["stop", "--uninstall", "x"], ["restart", "gateway", "bridge"], ["pair", "x"]]) {
+		for (const argv of [["start", "x"], ["status", "-v"], ["stop", "--force"], ["stop", "--uninstall", "x"], ["restart", "gateway", "bridge"], ["pair", "x"], ["pair", "--apk", "x"], ["pair", "x", "--apk"]]) {
 			const bad = fakeSystem();
 			strictEqual(await main.runCommand(argv, bad.deps, ctx), 2, argv.join(" "));
 			deepStrictEqual(bad.calls, [], argv.join(" "));
@@ -491,6 +491,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await main.runCommand(["pair"], fake.deps, context({ ...QA_ENV, ZGW_PORT: String(closedPort) })), 1);
 		deepStrictEqual(fake.calls, []);
 		strictEqual(fake.stderr, "폰 등록 QR을 만들지 못했습니다: 게이트웨이에 연결하지 못했습니다. `zigmini start`로 시작한 뒤 다시 하세요.\n");
+		// `pair --apk` (Todo 20) is accepted and asks for the APK link, not the enrollment token.
+		const apk = fakeSystem();
+		strictEqual(await main.runCommand(["pair", "--apk"], apk.deps, context({ ...QA_ENV, ZGW_PORT: String(closedPort) })), 1, apk.stderr);
+		deepStrictEqual(apk.calls, []);
+		strictEqual(apk.stderr, "앱 내려받기 QR을 만들지 못했습니다: 게이트웨이에 연결하지 못했습니다. `zigmini start`로 시작한 뒤 다시 하세요.\n");
 	} },
 ];
 

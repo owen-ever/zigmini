@@ -38,6 +38,7 @@ import {
 	VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
+import { canUpdate, noticeLine, parseNotice, progressLine, resultLine, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { createAppDownload } from "./app-download.js";
 import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView } from "./gc.js";
 
@@ -334,6 +335,7 @@ fetch("/api/profile")
 	.then((res) => (res.ok ? res.json() : null))
 	.then(receiveProfile)
 	.catch((error) => console.warn("profile load:", error));
+loadUpdateStatus();
 
 function renderSessionTransition() {
 	const active = state.sessionTransitions.has(state.current);
@@ -1301,6 +1303,17 @@ function onServerEvent(e, generation, statusGeneration) {
 			return;
 		case "profile.updated":
 			receiveProfile(e.data);
+			return;
+		case "version.available":
+			renderVersionNotice(parseNotice(e.data));
+			loadUpdateStatus();
+			return;
+		case "update.progress":
+			showUpdateProgress(progressLine(e.data));
+			return;
+		case "update.result":
+			showUpdateProgress(resultLine(e.data));
+			loadUpdateStatus();
 			return;
 		case "voice.updated":
 			voice.reads += 1;
@@ -3348,6 +3361,94 @@ function renderEnrollment(view, svg, rows, armedId) {
 	}
 	enrollEls.devices.replaceChildren(...rows.map((row) => deviceRow(row, armedId)));
 }
+
+// Plan Todo 22: the header's new version line and the 설정 "업데이트" area (texts from web/update.js).
+function renderVersionNotice(notice) {
+	const line = noticeLine(notice);
+	$("update-notice").textContent = line ?? "";
+	$("update-notice").hidden = line === null;
+}
+
+function renderUpdate(status) {
+	const view = updateView(status);
+	$("update-current").textContent = view.current;
+	$("update-latest").textContent = view.latest;
+	$("update-note").textContent = view.note ?? "";
+	$("update-note").hidden = view.note === null;
+	$("update-changelog").hidden = view.changelogUrl === null;
+	if (view.changelogUrl !== null) $("update-changelog").href = view.changelogUrl;
+	renderVersionNotice(parseNotice(status));
+	updateFlow.latest = parseNotice(status)?.latest ?? null;
+	$("update-run").hidden = !canUpdate(status);
+}
+
+function loadUpdateStatus() {
+	fetch(UPDATE_STATUS_PATH)
+		.then((res) => (res.ok ? res.json() : null))
+		.then(renderUpdate)
+		.catch((error) => console.warn("update status load:", error));
+	fetch(UPDATE_STATE_PATH)
+		.then((res) => (res.ok ? res.json() : null))
+		.then((state) => showUpdateProgress(progressLine(state)))
+		.catch((error) => console.warn("update state load:", error));
+}
+
+// Plan Todo 23: the update button. Each 409 answer becomes one question in the 설정 area; its button asks again.
+const updateFlow = { latest: null, force: false, confirmSchema: false, onGo: null };
+
+function showUpdateProgress(line) {
+	$("update-progress").textContent = line ?? "";
+	$("update-progress").hidden = line === null;
+}
+
+function askUpdate(message, { text = null, input = false, go, onGo }) {
+	$("update-ask").hidden = false;
+	$("update-ask-message").textContent = message;
+	$("update-ask-text").textContent = text ?? "";
+	$("update-ask-text").hidden = text === null;
+	$("update-ask-input").value = "";
+	$("update-ask-input").hidden = !input;
+	$("update-ask-go").textContent = go;
+	updateFlow.onGo = onGo;
+}
+
+async function requestUpdate() {
+	$("update-ask").hidden = true;
+	if (updateFlow.latest === null) return;
+	const version = updateFlow.latest;
+	const res = await fetch(UPDATE_PATH, { method: "POST", headers: { "content-type": "application/json" },
+		body: JSON.stringify({ version, force: updateFlow.force, confirmSchema: updateFlow.confirmSchema }) }).catch(() => null);
+	const step = updateStep(res?.status ?? 0, res === null ? null : await res.json().catch(() => null));
+	if (step.kind === "started") {
+		updateFlow.force = false;
+		updateFlow.confirmSchema = false;
+		showUpdateProgress(step.line);
+	} else if (step.kind === "consent") {
+		askUpdate(step.message, { text: step.notice.text, input: true, go: "동의하고 업데이트", onGo: async () => {
+			const answer = $("update-ask-input").value;
+			const sent = await fetch(UPDATE_CONSENT_PATH, { method: "POST", headers: { "content-type": "application/json" },
+				body: JSON.stringify({ version, noticeVersion: step.notice.version, answer }) }).catch(() => null);
+			const body = sent === null ? null : await sent.json().catch(() => null);
+			if (sent?.status === 200) return requestUpdate();
+			$("update-ask-message").textContent = body?.message ?? "동의를 기록하지 못했습니다.";
+		} });
+	} else if (step.kind === "schema") {
+		askUpdate(step.message, { text: step.lines.join("\n"), go: "계속", onGo: () => {
+			updateFlow.confirmSchema = true;
+			return requestUpdate();
+		} });
+	} else if (step.kind === "busy") {
+		askUpdate(step.message, { go: "그래도 업데이트", onGo: () => {
+			updateFlow.force = true;
+			return requestUpdate();
+		} });
+	} else showUpdateProgress(step.message);
+}
+
+$("update-run").onclick = () => void requestUpdate();
+$("update-ask-go").onclick = () => void updateFlow.onGo?.();
+
+$("update-notice").onclick = () => openSettings();
 
 const enrollment = createEnrollment({
 	fetch: (path, init) => fetch(path, init),

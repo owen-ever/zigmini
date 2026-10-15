@@ -1,0 +1,90 @@
+{
+  "task": "npm-distribution Todo 28 scripts/release-pack.ts",
+  "date": "2026-10-15",
+  "isolation": {
+    "home": "/tmp/zigmini-qa-28-20261015123244",
+    "bunInstall": "/tmp/zigmini-qa-28-20261015123244-bun",
+    "registry": "fake registry bun process on 127.0.0.1:18560 (whoami 401, every package 404); NPM_CONFIG_USERCONFIG empty temp file; npm_config_cache temp",
+    "repo": "/tmp/zigmini-qa-28-20261015123244/clone (git clone of the unit branch worktree with uncommitted Todo 28 files copied in, origin removed, test versions 0.7.0-qa28.1 / 0.7.0-qa28.2 tagged only in the clone)",
+    "signing": "ZIGMINI_ANDROID_KEYSTORE=volume:zigmini-android-home/debug.keystore (existing debug key, alias androiddebugkey; password files in the temp home, value not recorded)",
+    "heavyLock": "/tmp/zgw-3c7e2118/heavy.sh android",
+    "npmPublish": "never run; no npm login"
+  },
+  "happy": {
+    "command": "heavy.sh android -- bun scripts/release-pack.ts (clone HEAD tagged v0.7.0-qa28.1)",
+    "exit": 0,
+    "outputTail": [
+      "BUILD SUCCESSFUL in 2m 50s",
+      "54 actionable tasks: 54 executed",
+      "3270c7cc763756e46024f1f6373374c2d0666caf41555ee689d7115b5a229108  /private/tmp/zigmini-qa-28-20261015123244/clone/android/dist/zigmini.apk",
+      "Signer #1 certificate DN: C=US, O=Android, CN=Android Debug",
+      "Signer #1 certificate SHA-256 digest: 44a8efab58b5880055a92d0f5557c1bd71a9d4716e3501e0ac508bf91b8b36e3",
+      "Signer #1 certificate SHA-1 digest: 67997a11b98b34669ecce286b63b4d6829b3afa9",
+      "Signer #1 certificate MD5 digest: 5baec4c0ec7cfd14f3cd590dd257c818",
+      "release-pack: dist/release/zigmini-0.7.0-qa28.1.tgz 15150811 bytes sha256 c311219f2c9098406e7925f666cd155feea2397c57350a3f5f91afa3e9e8d361",
+      "release-pack: 기록 .omo/evidence/release/0.7.0-qa28.1/pack.json",
+      "발행(사용자가 npm login과 2FA 코드로 직접 실행): npm publish dist/release/zigmini-0.7.0-qa28.1.tgz --access public --tag latest --otp <코드>",
+      "발행 뒤 확인: npm view zigmini@0.7.0-qa28.1 version, GitHub Pre-release v0.7.0-qa28.1에 assets/android/zigmini.apk 첨부",
+      "REGLOG",
+      "REGISTRY_READY",
+      "GET /zigmini"
+    ],
+    "verify": [
+      "tarball_apk_sha256=3270c7cc763756e46024f1f6373374c2d0666caf41555ee689d7115b5a229108",
+      "tarball_json={\"versionCode\":16,\"versionName\":\"0.7.0-qa28.1\",\"sha256\":\"3270c7cc763756e46024f1f6373374c2d0666caf41555ee689d7115b5a229108\"}",
+      "tarball_sha256=c311219f2c9098406e7925f666cd155feea2397c57350a3f5f91afa3e9e8d361",
+      "     167",
+      "0",
+      "secret-scan: total=0 failing=0 secret=0 personal=0 out=../../../../tmp/zigmini-qa-28-20261015123244/scan-tarball.json",
+      "SCAN_EXIT=0",
+      "{\"ok\":true,\"problems\":[],\"npm\":{\"loggedIn\":false,\"name\":\"free\"},\"tarball\":{\"file\":\"dist/release/zigmini-0.7.0-qa28.1.tgz\",\"size\":15150811,\"maxBytes\":62914560,\"sha256\":\"c311219f2c9098406e7925f666cd155feea2397c57350a3f5f91afa3e9e8d361\"},\"apk\":{\"versionCode\":16,\"versionName\":\"0.7.0-qa28.1\",\"sha256\":\"3270c7cc763756e46024f1f6373374c2d0666caf41555ee689d7115b5a229108\",\"size\":9348105},\"secretScan\":{\"packAndApkSources\":{\"total\":0,\"failing\":0},\"tarball\":{\"total\":0,\"failing\":0}},\"files\":167}",
+      "?? .omo/evidence/release/"
+    ],
+    "result": "tarball_apk_sha256 == zigmini.apk.json sha256 == android/dist sha256 (3270c7cc...); tarball 15150811 bytes <= 62914560; 0 test/android/.omo/docs entries; secret-scan --pack <tarball> exit 0 with 0 findings; signer is the existing Android Debug certificate"
+  },
+  "failure": {
+    "scenario": "src/qa-leak.ts with a ghp_ test value (redacted ghp_...(40)) committed in the clone, version 0.7.0-qa28.2 tagged",
+    "command": "heavy.sh android -- bun scripts/release-pack.ts",
+    "output": [
+      "       0",
+      "EXIT=1",
+      "발행 전에 `npm login`이 필요합니다",
+      "release-pack: secret_scan_failed: 패키지 파일과 APK 소스에서 1건이 나왔습니다(bun scripts/secret-scan.ts --pack <목록> --apk-sources로 위치 확인)",
+      "leak_printed=0",
+      "ls: android/dist: No such file or directory",
+      "ls: assets/android: No such file or directory",
+      "ls: dist: No such file or directory",
+      "       0"
+    ],
+    "result": "exit 1 with secret_scan_failed before the APK build: no android/dist, no assets/android, no dist/ tarball, no Android build container; the value is not printed (leak_printed=0)"
+  },
+  "adversarial": {
+    "dirtyTree": {
+      "output": [
+        "발행 전에 `npm login`이 필요합니다",
+        "EXIT=1",
+        "ls: assets/android: No such file or directory",
+        "ls: dist: No such file or directory",
+        "release-pack: dirty_tree: 커밋하지 않은 변경이나 추적하지 않는 파일이 있습니다"
+      ],
+      "result": "exit 1 dirty_tree, nothing built or packed"
+    },
+    "tagMismatch": {
+      "output": [
+        "발행 전에 `npm login`이 필요합니다",
+        "EXIT=1",
+        "v0.7.0-qa28.1",
+        "release-pack: tag_mismatch: HEAD에 v0.7.0-qa28.1 태그가 없습니다"
+      ],
+      "result": "exit 1 tag_mismatch (HEAD tagged v0.7.0-qa28.0 for package 0.7.0-qa28.1)"
+    },
+    "registryUnreachable": {
+      "output": [
+        "EXIT=1",
+        "발행 전에 `npm login`이 필요합니다",
+        "release-pack: npm_view_failed: npm error code ECONNREFUSED"
+      ],
+      "result": "exit 1 npm_view_failed ECONNREFUSED before the tree check and the build (registry process had stopped; real unplanned run kept as evidence)"
+    }
+  }
+}

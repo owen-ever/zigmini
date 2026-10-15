@@ -200,6 +200,7 @@ class AppActions(
     val pttStop: () -> Unit = {},
     val pttCancel: () -> Unit = {},
     val dismissNotice: () -> Unit = {},
+    val dismissVersionNotice: () -> Unit = {},
     /** The "새 앱 버전" notice's button: a download link opened in the browser (plan Todo 20). */
     val downloadApp: () -> Unit = {},
     val loadOlder: () -> Unit = {},
@@ -527,6 +528,8 @@ fun ChatScreen(
                 SlashMenu(state, commands, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier.align(Alignment.BottomCenter))
             }
         }
+        state.versionNotice?.let { VersionNoticeBar(it, actions.dismissVersionNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+        state.updateLine?.let { Text(it, color = Zig.text, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().testTag("update-line")) }
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         state.appUpdate?.let { AppUpdateBar(it.versionName, state.appDownloadBusy, actions.downloadApp, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         Composer(state, actions, draft, setDraft, onKey)
@@ -2053,6 +2056,15 @@ internal fun VoiceStatusCard(view: VoiceStatusView, modifier: Modifier = Modifie
             else -> Unit
         }
         Text(VOICE_STATUS_HINT, color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("voice-status-hint"))
+    }
+}
+
+/** Plan Todo 22: the active gateway's new version line; the close button hides it until the next connection. */
+@Composable
+internal fun VersionNoticeBar(notice: dev.zigmini.app.VersionNotice, dismiss: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().testTag("version-notice"), verticalAlignment = Alignment.CenterVertically) {
+        Text(dev.zigmini.app.versionNoticeText(notice), color = Zig.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text("✕", color = Zig.text, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp).clickable { dismiss() }.semantics { contentDescription = "새 버전 알림 닫기" })
     }
 }
 

@@ -9,6 +9,7 @@ import { agentDir } from "../model-accounts.ts";
 import { type InstallKind } from "../runtime/install-kind.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
 import { voiceLayout } from "../voice/install.ts";
+import { parseUpdateStatus, UPDATE_STATUS_PATH, type UpdateStatus } from "../update/check.ts";
 import { agentLabel, agentState, bootstrap, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, waitReady } from "./launchd.ts";
 
 /**
@@ -43,6 +44,8 @@ export interface DoctorDeps extends LaunchdDeps {
 	readonly gcCandidates?: () => number | null | Promise<number | null>;
 	/** npm install only (Todo 26): the raw voice setting and whether <home>/voice/installed.json exists; null elsewhere. */
 	readonly voiceInstall?: () => { readonly on: boolean; readonly installed: boolean } | null;
+	/** GET /api/update/status of the running gateway; null when it did not answer. */
+	readonly updateStatus?: (url: string) => Promise<UpdateStatus | null>;
 }
 
 export const VOICE_NOT_INSTALLED = "음성 설정은 켜짐인데 음성이 설치되어 있지 않습니다. 웹 설정에서 '음성 설치'를 누르세요";
@@ -67,6 +70,18 @@ function launchdItem(deps: DoctorDeps, ctx: LaunchdContext, name: Service): Doct
 	if (state.pid !== null) return { id, label, status: "ok", detail: `pid ${state.pid}` };
 	if (!state.loaded) return { id, label, status: "bad", detail: owner === "missing" ? "등록 안 됨" : "plist는 있으나 launchd에 올라 있지 않음" };
 	return { id, label, status: "bad", detail: `멈춤${state.lastExit === null ? "" : ` (마지막 종료 코드 ${state.lastExit})`}` };
+}
+
+/** The new version check (Todo 22): its lookup failure shows here and nowhere else. */
+export function updateItem(status: UpdateStatus | null): DoctorItem {
+	const id = "update";
+	const label = "새 버전 확인";
+	if (status === null) return { id, label, status: "warn", detail: `${UPDATE_STATUS_PATH} 응답 없음` };
+	const last = status.latest === null ? "" : `, 마지막으로 확인한 최신 ${status.latest}`;
+	if (status.error !== null) return { id, label, status: "warn", detail: `레지스트리 조회 실패 (${status.error})${last}. 다음 주기에 다시 확인합니다` };
+	if (status.checkedAt === null) return { id, label, status: "info", detail: `지금 ${status.current}, 아직 확인하지 않음` };
+	if (status.available) return { id, label, status: "info", detail: `새 버전 ${status.latest} (지금 ${status.current})` };
+	return { id, label, status: "ok", detail: `최신 버전 사용 중 (${status.current})` };
 }
 
 async function voiceItems(deps: DoctorDeps, ctx: LaunchdContext, voice: string | null): Promise<DoctorItem[]> {
@@ -96,6 +111,7 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 		items.push({ id: "gateway.health", label: "게이트웨이", status: health.status === 200 ? "ok" : "bad", detail: `HTTP ${health.status}` });
 		items.push({ id: "gateway.omo", label: "omo 연결", status: health.omo === "ready" ? "ok" : "bad", detail: health.omo === "ready" ? "" : `omo=${health.omo ?? "?"}` });
 		items.push(...await voiceItems(deps, ctx, health.voice));
+		if (deps.updateStatus !== undefined) items.push(updateItem(await deps.updateStatus(`http://127.0.0.1:${ctx.paths.ports.web}${UPDATE_STATUS_PATH}`)));
 	}
 	const voiceInstall = deps.voiceInstall?.() ?? null;
 	if (voiceInstall !== null && voiceInstall.on && !voiceInstall.installed) {
@@ -246,6 +262,13 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 		doctorApi: async (url) => {
 			try {
 				return parseCounts(await (await fetch(url, { signal: AbortSignal.timeout(3000) })).json());
+			} catch {
+				return null;
+			}
+		},
+		updateStatus: async (url) => {
+			try {
+				return parseUpdateStatus(await (await fetch(url, { signal: AbortSignal.timeout(3000) })).json());
 			} catch {
 				return null;
 			}

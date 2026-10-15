@@ -119,6 +119,11 @@ class GatewayApi(
         call(request("api/settings/voice").get()).use { voiceEnabledOf(it.code, it.body?.string().orEmpty()) }
     }.getOrNull()
 
+    /** `GET /api/update/status` (plan Todo 22): the gateway's new version check, or null when it did not answer. */
+    fun updateStatus(): JsonElement? = runCatching {
+        call(request("api/update/status").get()).use { res -> if (res.isSuccessful) body(res) else null }
+    }.getOrNull()
+
     fun dismissWork(id: String): WorkStatus {
         val body = buildJsonObject { put("id", id) }
         return call(request("api/work-status/dismiss").post(body.toString().toRequestBody(JSON_TYPE))).use { res ->

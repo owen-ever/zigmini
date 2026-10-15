@@ -65,6 +65,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .login-notice { color: var(--danger); font-size: 13px; font-weight: 600; }
 .login-notice[hidden] { display: none; }
+.update-notice { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.update-notice[hidden] { display: none; }
 .chat-head { min-height: 48px; flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
 .hash { color: var(--muted); font-size: 22px; font-weight: 400; }
 /* RunCat-style liveness: the face stays inside the 36px message-avatar column below it (same 16px left padding),
@@ -373,6 +375,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .settings-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .settings-body > .settings-section { flex: none; overflow: visible; }
 .settings-body > .settings-section + .settings-section { border-top: 1px solid var(--border); }
+.settings-section.update { gap: 4px; }
+.update-line, .update-note { margin: 0; font-size: 13px; line-height: 1.5; }
+.update-note { color: var(--muted); }
+.update-note[hidden], .update-link[hidden] { display: none; }
+.update-link { font-size: 13px; color: var(--accent); }
+.update-run { align-self: flex-start; margin-top: 4px; border: 1px solid var(--accent); border-radius: 6px; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; padding: 4px 12px; cursor: pointer; }
+.update-run[hidden], .update-ask[hidden], .update-ask-text[hidden], .update-ask-input[hidden], .update-line[hidden] { display: none; }
+.update-ask { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.update-ask-text { margin: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; font: inherit; font-size: 12px; line-height: 1.5; border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+.update-ask-input { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: none; color: inherit; max-width: 160px; }
 .enroll-left { text-transform: none; font-variant-numeric: tabular-nums; color: var(--text); }
 .enroll-qr { flex: none; width: min(100%, 256px); margin: 4px auto; border-radius: 8px; overflow: hidden; background: #fff; }
 .enroll-qr[hidden] { display: none; }
