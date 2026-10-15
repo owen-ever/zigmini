@@ -18,8 +18,9 @@ zigmini는 에이전트를 권한 프리셋 `full-access`로 실행합니다. �
 
 ## 설치
 
-1. Bun을 설치합니다.
+1. Bun을 설치합니다. 새 맥 계정에는 `~/.zshrc`가 없고, 그러면 Bun 설치 스크립트가 PATH를 설정하지 않습니다. 그래서 먼저 이 파일을 만듭니다(이미 있으면 바뀌지 않습니다).
    ```sh
+   touch ~/.zshrc
    curl -fsSL https://bun.sh/install | bash
    ```
 2. 새 터미널을 열고 Bun 버전을 확인합니다. `1.4.0` 이상이어야 합니다.
