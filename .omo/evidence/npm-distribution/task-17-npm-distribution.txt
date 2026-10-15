@@ -1,0 +1,71 @@
+Todo 17 - Android: notifications from every gateway and tap-to-switch (improvement 88)
+Branch feat/npm-17-android-multi-notify, worktree npm-17, tree = Todo 17 changes merged with origin/integrate/npm-distribution (e3719f6) and origin/feat/npm-16-android-gateway-stores (60db504).
+Runtime: Robolectric (sdk 35) through ./android/build.sh test (docker toolchain, shared lock /tmp/zgw-3c7e2118/heavy.sh android, ZGW_HEAVY_SLOTS=off).
+No phone, no adb, no QA process, no port, no launchd label: the QA scenarios are JVM tests. Two fake gateways A ("지그", gw-a.local) and B ("바리", gw-b.local),
+each with one fake websocket behind the real GatewaySocket (its transport seam), the real NotifyConnections, ReminderNotifier and AppModel. Credentials are fake test values (not written here).
+
+Run: ./android/build.sh test -> BUILD SUCCESSFUL (app test results 2026-10-15, totals over all app test classes: errors=0 tests=241 failures=0 )
+
+HAPPY - A active, B question -> B channel notification -> tap intent -> active B
+  NotifyConnectionsTest.aQuestionOfTheInactiveGatewayBPostsOnBsChannelAndItsTapSwitchesToB asserts:
+  - after sync([A,B]) and both sockets open, lines = ["지그 · 연결됨", "바리 · 연결됨"]
+  - B's socket receives question.notification id=question:b1 -> one notification with tag question:b1 and id gatewayNotificationId(B, 3),
+    channel "questions_v2.<B>", title "바리"; the ack goes out on B's socket only (A's socket never sees it)
+  - the notification's PendingIntent intent -> NotifyTarget(B, "question", "action-question:b1") (the question's action id)
+  - AppModel with A active: openNotification(target) -> activeGateway = B, inboxOpen = true, inboxFocus = "action-question:b1", stored active = B
+  Also: everyGatewayGetsItsOwnNotifySocketWithItsOwnCredential (role=notify, Bearer of that gateway, right host per socket),
+  ReminderNotifierTest.everyGatewayHasItsOwnChannelsIdsTitleAndIcon (same item id from 2 gateways + 2 kinds = 3 notifications, 4 distinct ids incl. connection id 1),
+  ReminderNotifierTest.aTapCarriesTheGatewayAndTheItem, theConnectionNotificationListsEveryGateway.
+
+FAILURE - B 401 leaves A open
+  NotifyConnectionsTest.aRefusalOfBStopsOnlyBAndAKeepsDelivering asserts:
+  - B's socket fails with HTTP 401 -> states = {A: OPEN, B: UNAUTHORIZED}; A's socket is not closed; B is not retried on its own
+  - keepsRunning() = true (service stays up for A); lines = ["지그 · 연결됨", "바리 · 인증 거부, 다시 등록하세요"]
+  - A's reminder rem-a1 is still posted (id gatewayNotificationId(A, 2))
+  - A 401 too -> keepsRunning() = false (service stops); a new sync tries both refused gateways once more
+  Also: syncStopsRemovedGatewaysAndRestartsChangedOnes, aTapOfARemovedGatewayOnlyOpensTheAppAndAReminderTapOpensTheChat.
+
+Test case results (JUnit XML of the final run):
+  PASS NotifyConnectionsTest.aQuestionOfTheInactiveGatewayBPostsOnBsChannelAndItsTapSwitchesToB (0.128s)
+  PASS NotifyConnectionsTest.syncStopsRemovedGatewaysAndRestartsChangedOnes (0.034s)
+  PASS NotifyConnectionsTest.aTapOfARemovedGatewayOnlyOpensTheAppAndAReminderTapOpensTheChat (0.038s)
+  PASS NotifyConnectionsTest.aRefusalOfBStopsOnlyBAndAKeepsDelivering (0.032s)
+  PASS NotifyConnectionsTest.everyGatewayGetsItsOwnNotifySocketWithItsOwnCredential (0.026s)
+  PASS NotifyRoutingGuardTest.thePlanStopsAndStartsOnlyWhatChanged (0.012s)
+  PASS NotifyRoutingGuardTest.labelsPreferTheAgentNameThenTheEnrollmentNameThenTheHost (0.0s)
+  PASS NotifyRoutingGuardTest.channelIdsNameTheKindAndTheGateway (0.0s)
+  PASS NotifyRoutingGuardTest.theServiceRunsWhileAnyGatewayIsNotRefused (0.0s)
+  PASS NotifyRoutingGuardTest.tapTargetsNeedAValidGatewayAndAKnownItem (0.001s)
+  PASS NotifyRoutingGuardTest.theUnmutatedClassLoadedApartPassesEveryGuard (0.012s)
+  PASS NotifyRoutingGuardTest.connectionLinesAndSummaryNameEveryState (0.002s)
+  PASS NotifyRoutingGuardTest.notificationIdsSeparateKindsAndGatewaysAndNeverHitTheConnectionId (0.001s)
+  PASS ReminderNotifierTest.everyNotificationIsVibrationOnlyInSoundAndVibrateModes (0.142s)
+  PASS ReminderNotifierTest.aResentReminderReplacesItsNotification (0.121s)
+  PASS ReminderNotifierTest.otherEnvelopesAreIgnored (0.129s)
+  PASS ReminderNotifierTest.aReminderPostsOneNotificationAndIsAcked (0.045s)
+  PASS ReminderNotifierTest.aBlockedQuestionChannelDoesNotPostOrAck (0.019s)
+  PASS ReminderNotifierTest.versionedChannelsMigrateLegacyChannelsAndRequestVibration (0.039s)
+  PASS ReminderNotifierTest.theConnectionNotificationListsEveryGateway (0.017s)
+  PASS ReminderNotifierTest.aResentQuestionReplacesItsNotificationAndRetriesAck (0.057s)
+  PASS ReminderNotifierTest.everyGatewayHasItsOwnChannelsIdsTitleAndIcon (0.04s)
+  PASS ReminderNotifierTest.persistentConnectionNotificationRequestsVibrationOnlyOnce (0.02s)
+  PASS ReminderNotifierTest.aTapCarriesTheGatewayAndTheItem (0.037s)
+
+Mutation (./android/build.sh mutation, NotifyRoutingMutationTest, target dev.zigmini.core.NotifyRoutingKt), after the verifier fix:
+  The null-return exclusion now counts an areturn only when nothing jumps between its aconst_null and the areturn.
+  notifyTarget@ARETURN#1:returnNull (the shared exit of the when) is now a candidate and is killed by guardTargets.
+  random seed 1720560183988721: candidates 93, chosen 20, killed 20, survivors 0
+  full coverage, seed 1278451386478315850, ZGW_MUTANTS=60@0 and 60@60: chosen 60 + 33 = 93 of 93, killed 93, survivors 0
+  excluded 40 equivalent mutants with reasons (inline markers, zero-tested booleans, real return-null sites, count overflow check)
+  logs: .omo/evidence/mutation/android-notify-routing-20261015-184126-seed1720560183988721.txt, -184805-seed1278451386478315850.txt, -184840-seed1278451386478315850.txt
+  agent-profile suite (Todo 19, merged here): seed 1720552701635467 20/20; seed 1278451386478315850 60@0 38 of 38 killed; survivors 0
+
+Verifier fixes (second commit):
+  - A question tap now names the question by its action id and opens the inbox with that question in view (UiState.inboxFocus;
+    the inbox list scrolls to the decision whose originalActionId matches). Asserted in
+    aQuestionOfTheInactiveGatewayBPostsOnBsChannelAndItsTapSwitchesToB (inboxFocus = "action-question:b1").
+  - Removing a gateway deletes its two channels and its channel group (removingAGatewayDeletesItsChannelsGroupAndNotifications).
+  - Merged origin/integrate/npm-distribution with Todo 19: the connection notification title follows the active agent name
+    and keeps the per-gateway summary and lines.
+  Android after deleting old test results: ./android/build.sh test -> BUILD SUCCESSFUL, app 255 tests 0 failures 0 skipped,
+  core 96 tests 0 failures 1 skipped (GatewayLiveTest runs only with a live fixture).

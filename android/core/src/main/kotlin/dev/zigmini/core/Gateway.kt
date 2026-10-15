@@ -52,6 +52,13 @@ class GatewayApi(
             ?.takeIf { isGatewayId(it.gatewayId) } ?: throw GatewayException(res.code, "malformed_gateway")
     }
 
+    /** `GET /api/profile/icon`: the agent's icon image bytes, or null when the gateway has no icon (404). */
+    fun profileIcon(): ByteArray? = call(request("api/profile/icon").get()).use { res ->
+        if (res.code == 404) return null
+        if (!res.isSuccessful) throw GatewayException(res.code, "http_${res.code}")
+        res.body?.bytes()
+    }
+
     /** `POST /api/enroll/exchange`: trades a one-time enrollment [token] for this device's credential. Sends no credential. */
     fun exchange(token: String, deviceName: String, model: String): EnrollResult {
         val body = buildJsonObject { put("token", token); put("deviceName", deviceName); put("model", model) }
@@ -63,6 +70,22 @@ class GatewayApi(
             runCatching { GatewayJson.decodeFromJsonElement(EnrollResult.serializer(), json) }.getOrNull()
                 ?.takeIf { isGatewayId(it.gatewayId) && it.credential.isNotBlank() } ?: throw GatewayException(res.code, "malformed_enrollment")
         }
+    }
+
+    /** `GET /api/app/version`: the app this gateway serves, or null when it serves none (or is older than APK serving). */
+    fun appVersion(): ServedApp? = call(request("api/app/version").get()).use { res ->
+        if (res.code == 404) return null
+        val json = body(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+        servedAppOf(json as? JsonObject ?: throw GatewayException(res.code, "malformed_app_version"))
+    }
+
+    /** `POST /api/app/download-link`: a 10-minute APK link on this gateway's own address, for the system browser. */
+    fun appDownloadLink(): String = call(request("api/app/download-link").post(ByteArray(0).toRequestBody())).use { res ->
+        val json = bodyJson(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, json.str("error") ?: "http_${res.code}")
+        val path = json.str("path")?.takeIf(::isApkLinkPath) ?: throw GatewayException(res.code, "malformed_download_link")
+        base.toString().trimEnd('/') + path
     }
 
     fun status(): PairingStatus = call(request("api/device/status").get()).use { pairingStatusOf(it.code, it.body?.string().orEmpty()) }
