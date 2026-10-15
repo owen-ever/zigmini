@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 기기 등록: QR 등록 토큰(유효 10분, 한 번만 사용, 해시만 저장)을 추가했습니다(개선 89, Todo 14). 웹 포트 `POST /api/enroll/tokens`가 토큰과 `zigmini://enroll` payload를 만들고, 앱 포트 `POST /api/enroll/exchange`(IP당 분당 10회, 넘으면 429)가 토큰을 승인된 기기 인증 값으로 바꿉니다. 앱 포트는 이제 `Authorization: Bearer` 또는 기존 `zgw_device` 쿠키가 없으면 401이고, 4자리 코드 요청(`/api/device/request`)은 없어졌습니다. 기존 페어링 기기와 `GET /api/device/status`는 그대로 동작하고 새 `GET /api/gateway`·`/api/enroll/ping`이 생겼습니다. 웹 포트 동작과 버전 번호는 바꾸지 않습니다. 4자리 코드로 새 기기를 등록하던 옛 앱은 QR 등록 앱(Todo 16)이 필요합니다.
 - 엔진: 공유 에이전트 폴더 스키마 충돌 예방을 추가했습니다(버그 73, Todo 12). 브리지 시작 전과 `zigmini start`가 `<에이전트 폴더>/gateway/gateway.sqlite`의 스키마(복사본으로만 읽음)를 엔진 지원 최대와 비교하고, 더 새면 브리지를 띄우지 않고 로그·`/api/health`(`omo: "schema_too_new"`, `schemaGuard` 안내)·웹 상단·앱 알림으로 `zigmini update` 또는 전용 폴더(`zigmini setup --agent-dir`)를 안내합니다(`zigmini start` 종료 코드 1). 도크터는 전역 OMO가 엔진 고정 버전보다 새면 경고하고, 업데이트 사전 검사용 스키마 상승 안내 함수를 두었습니다. 이 맥의 운영 브리지는 `start.sh`·`host/omo-bridge/restart.sh`가 `ZGW_SCHEMA_GUARD=warn`을 정해 경고만 하고 멈추지 않습니다. 저장소를 고치거나 스키마를 내리지 않으며 호환성 변경은 없습니다.
 - 엔진 설치 수정: 후보의 실행 링크가 순정 폴더를 가리키지 않게 재배치하고 current 전환 전에 확인합니다. upstream SUL 전문을 해시로 고정해 MIT 고지와 구분하고 기존 후보의 수정 고지도 복구하므로 실제 패치 엔진과 올바른 동의 기록을 사용합니다. 운영 설치·버전은 바꾸지 않습니다.
 - 엔진 설치: Bun만으로 고정 OMO를 받고 git·npm 없이 30개 파일의 패치 전후 해시를 확인합니다(Todo 8). 수정·라이선스 고지와 동의 기록을 남기고 RPC 세션·확장 도구 확인 뒤에만 current 링크를 바꾸므로 실패 시 기존 엔진을 유지합니다. 운영 설치와 버전 번호는 바꾸지 않습니다.

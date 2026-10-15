@@ -1,0 +1,70 @@
+# Todo 14 QA (isolated gateway) 2026-10-15T06:03:52.876Z
+home=/tmp/zigmini-qa-14-20261015T060352 web=127.0.0.1:18280 app=127.0.0.1:18281 (bridge 18282 not running on purpose)
+gateway start: zigmini-gateway listening on http://127.0.0.1:18280 and device-login LAN http://127.0.0.1:18281 (omo ws://127.0.0.1:18282)
+
+## happy
+
+$ curl -s -X POST 127.0.0.1:18280/api/enroll/tokens   (no access.json: address from the default-route interface)
+[exit 0]
+{"token":"htcj…(len 43)","expiresAt":"2026-10-15T06:13:52.893Z","payload":"zigmini://enroll?v=1&u=http%3A%2F%2Fredacted51%3A18281&t=htcj…(len 43)&g=65d38bc783412b6eb303599bf7e8f8fb&n=%EC%A7%80%EA%B7%B8"}
+
+$ curl -X POST 127.0.0.1:18281/api/enroll/exchange (app UA, token)
+[exit 0]
+{"deviceId":"5a45f64c493ea432","credential":"5a45…(len 81)","gatewayId":"65d38bc783412b6eb303599bf7e8f8fb"} HTTP200
+
+$ curl 127.0.0.1:18281/api/gateway with Bearer credential
+[exit 0]
+{"gatewayId":"65d38bc783412b6eb303599bf7e8f8fb","agentName":"지그","agentIcon":null,"version":"0.7.0-beta.14"} HTTP200
+
+$ curl 127.0.0.1:18281/api/device/status with cookie zgw_device=<credential> (old-app path)
+[exit 0]
+{"state":"approved"} HTTP200
+
+$ curl 127.0.0.1:18281/api/enroll/ping (no credential, curl UA)
+[exit 0]
+{"ok":true} HTTP200
+
+$ curl 127.0.0.1:18280/api/device/status (web port unchanged)
+[exit 0]
+{"state":"trusted"} HTTP200
+
+## failure
+
+$ same token exchanged a second time
+[exit 0]
+{"error":"token_used"} HTTP410
+
+$ curl 127.0.0.1:18281/api/gateway without credential
+[exit 0]
+{"error":"device_not_approved"} HTTP401
+
+$ curl 127.0.0.1:18281/api/gateway with spoofed app User-Agent, no credential
+[exit 0]
+{"error":"device_not_approved"} HTTP401
+
+$ removed 4-digit request on the app port
+[exit 0]
+{"error":"device_not_approved"} HTTP401
+
+$ /ws upgrade without credential
+[exit 0]
+{"error":"device_not_approved"} HTTP401
+
+$ malformed exchange body
+[exit 0]
+{"error":"invalid_body"} HTTP400
+
+$ prompt-injection style device name with an unknown token
+[exit 0]
+{"error":"invalid_token"} HTTP401
+
+$ POST /api/enroll/tokens on the app port with a valid credential (web-only route)
+[exit 0]
+not found HTTP404
+
+$ 10 more exchanges from 127.0.0.1 in the same minute (rate limit 10/min; 4 already used above: first exchange, reuse, malformed body, unknown token)
+statuses: 401 401 401 401 401 401 429 429 429 429
+
+## gateway log check
+log bytes=589; contains token or credential: false
+gateway stopped: exit 0

@@ -9,21 +9,21 @@ import { DialogGate } from "./approvals.ts";
 import { DecisionService } from "./decisions.ts";
 import { OmoCheckScheduler } from "./omo-check.ts";
 import { OmoCheckNotifications } from "./omo-check-notifications.ts";
+import { MAX_PAIRING_ATTEMPTS, pairingMsLeft, publicDevice } from "./devices.ts";
 import {
-	APP_DEVICE_NAME,
-	deviceCookie,
-	deviceName,
-	hashSecret,
-	identifyDevice,
-	isAppUserAgent,
-	MAX_PAIRING_ATTEMPTS,
-	newDeviceCredentials,
-	PAIRING_TIMEOUT_MS,
-	pairingGate,
-	pairingMsLeft,
-	publicDevice,
-} from "./devices.ts";
-import type { DeviceRecord } from "./store.ts";
+	accessUrl,
+	appPortGate,
+	createEnrollToken,
+	ENROLL_EXCHANGE_PATH,
+	ENROLL_PING_PATH,
+	ENROLL_TOKENS_PATH,
+	exchangeEnrollToken,
+	EXCHANGE_LIMIT,
+	EXCHANGE_WINDOW_MS,
+	GATEWAY_INFO_PATH,
+	gatewayId,
+	RateLimiter,
+} from "./enroll.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { readProfile, saveProfile } from "./profile.ts";
@@ -60,6 +60,9 @@ if (consentRefusal !== null) {
 const config = loadConfig();
 const schemaRun = runtimePaths().run;
 const store = new Store(config.dataDir);
+const GATEWAY_ID = gatewayId(store);
+const GATEWAY_VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+const exchangeLimiter = new RateLimiter(EXCHANGE_LIMIT, EXCHANGE_WINDOW_MS);
 const profileIcon = new ProfileIcon(config.dataDir);
 const fullProfile = () => ({ ...readProfile(store), agentIcon: profileIcon.version() });
 const transcript = new TranscriptLog(config.transcriptDir, config.timeZone);
@@ -412,32 +415,6 @@ function expirePairing(): void {
 	if (expired.length > 0) publishDevices();
 }
 
-function devicePayload(d: DeviceRecord | null): Record<string, unknown> {
-	if (d?.status === "pending") return { state: "pending", code: d.code, name: d.name, msLeft: pairingMsLeft(d, Date.now()) };
-	const { failures, max, locked } = pairingInfo();
-	return { state: d?.status ?? "none", attemptsLeft: Math.max(0, max - failures), locked };
-}
-
-function deviceStatus(req: Request, trusted: boolean): Response {
-	if (trusted) return Response.json({ state: "trusted" });
-	expirePairing();
-	return Response.json(devicePayload(identifyDevice(store, req.headers.get("cookie"))));
-}
-
-function deviceRequest(req: Request): Response {
-	expirePairing();
-	const existing = identifyDevice(store, req.headers.get("cookie"));
-	if (existing && existing.status !== "denied") return Response.json(devicePayload(existing));
-	const gate = pairingGate(store.getPairingFailures(), store.listDevices().filter((d) => d.status === "pending").length);
-	if (gate === "locked") return Response.json({ error: "pairing_locked", ...devicePayload(existing) }, { status: 423 });
-	if (gate === "busy") return Response.json({ error: "pairing_busy" }, { status: 429 });
-	if (existing) store.deleteDevice(existing.id);
-	const cred = newDeviceCredentials();
-	const device = store.createDevice({ id: cred.id, name: deviceName(req.headers.get("user-agent")), secretHash: hashSecret(cred.secret), code: cred.code });
-	setTimeout(expirePairing, PAIRING_TIMEOUT_MS + 100);
-	publishDevices();
-	return Response.json(devicePayload(device), { headers: { "set-cookie": deviceCookie(cred.id, cred.secret) } });
-}
 
 function deviceAdmin(req: Request, url: URL): Response {
 	if (url.pathname === "/api/devices" && req.method === "GET") return Response.json(store.listDevices().map(publicDevice));
@@ -474,7 +451,13 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (url.pathname === "/internal/omo-check") return hub.admitWorkRequest(() => omoCheck.handle(req, trusted));
 	let deviceId: string | null = null;
 	if (trusted) {
-		if (url.pathname === "/api/device/status") return deviceStatus(req, true);
+		if (url.pathname === "/api/device/status") return Response.json({ state: "trusted" });
+		if (url.pathname === ENROLL_TOKENS_PATH) {
+			return createEnrollToken(req, {
+				store, now: Date.now, gatewayId: GATEWAY_ID, agentName: () => readProfile(store).agentName,
+				accessUrl: () => accessUrl(runtimeHome(), config.lanPort),
+			});
+		}
 		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
 		if (url.pathname === "/api/notify" && req.method === "POST") {
 			const body = (await req.json().catch(() => null)) as { title?: unknown; note?: unknown } | null;
@@ -488,19 +471,21 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 			return sent ? Response.json({ sent, backgroundConnections: phones }) : Response.json({ error: "unknown_routine" }, { status: 404 });
 		}
 	} else {
-		// The LAN port serves only the Android app: no web UI and no browsers.
-		// Browsers send Origin on every POST and websocket upgrade and cannot set User-Agent from a page; the app never sends Origin.
-		const appOnly = Response.json({ error: "app_only" }, { status: 403 });
-		if (req.headers.has("origin") || !isAppUserAgent(req.headers.get("user-agent"))) return appOnly;
-		if (url.pathname === "/api/device/status") return deviceStatus(req, false);
-		if (url.pathname === "/api/device/request" && req.method === "POST") return deviceRequest(req);
+		// The app port serves only the Android app: no web UI and no browsers. Only these two paths need no device credential.
+		if (url.pathname === ENROLL_PING_PATH && req.method === "GET") return Response.json({ ok: true });
+		if (url.pathname === ENROLL_EXCHANGE_PATH) {
+			return exchangeEnrollToken(req, srv.requestIP(req)?.address ?? "unknown", { store, limiter: exchangeLimiter, now: Date.now, gatewayId: GATEWAY_ID });
+		}
+		const gate = appPortGate(store, req.headers);
+		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
 		if (url.pathname.startsWith("/api/devices")) return Response.json({ error: "forbidden" }, { status: 403 });
+		// Apps from before QR enrollment poll this until they see `approved`.
+		if (url.pathname === "/api/device/status") return Response.json({ state: "approved" });
+		if (url.pathname === GATEWAY_INFO_PATH && req.method === "GET") {
+			return Response.json({ gatewayId: GATEWAY_ID, agentName: readProfile(store).agentName, agentIcon: profileIcon.version(), version: GATEWAY_VERSION });
+		}
 		if (url.pathname !== "/ws" && !url.pathname.startsWith("/api/")) return new Response("not found", { status: 404 });
-		const device = identifyDevice(store, req.headers.get("cookie"));
-		if (device?.status !== "approved") return Response.json({ error: "device_not_approved" }, { status: 401 });
-		// Devices paired from a browser before the app-only rule keep a valid cookie; refuse them.
-		if (device.name !== APP_DEVICE_NAME) return appOnly;
-		deviceId = device.id;
+		deviceId = gate.device.id;
 	}
 	if (url.pathname === "/ws") {
 		const notifyOnly = url.searchParams.get("role") === "notify";
