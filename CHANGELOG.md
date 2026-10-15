@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 테스트(Todo 47): 음성 호스트 테스트 정리 함수(`cleanup`)가 자기 포트에서 듣는 프로세스를 출처와 관계없이 SIGKILL 하던 문제를 고쳤습니다. 두 `test:all`이 동시에 돌면 한쪽이 중간에 비운 포트를 다른 쪽이 집을 수 있어, `off-stops-only-matching-listeners`의 가짜 mlx-serve가 정지 전에 죽고 SIGTERM 기록이 빠졌습니다(Wave 2 게이트 실패). 이제 정리는 자신이 띄운 프로세스(샌드박스 폴더를 명령줄에 담은 것과 직접 띄운 자식)만 죽이고, 테스트는 정지 직전 두 가짜 서버의 /health 를 확인합니다. 회귀 테스트를 더했습니다. 운영 코드 변경 없음.
 - 테스트: 음성 호스트 부팅 테스트(`boot-stops-at-the-first-server-that-never-becomes-ready`)가 부하에서 가끔 실패하던 문제를 고쳤습니다. 뒤 단계에 필요한 STT·TTS 가짜 서버를 테스트가 먼저 띄우고 /health 를 기다린 뒤(상한 30초) 라이브러리가 "이미 실행 중"으로 건너뛰게 해, 결과가 파이썬 기동 속도에 의존하지 않습니다. 운영 코드 변경 없음.
 
 - 새 버전 알림: 게이트웨이가 시작할 때와 6시간마다 npm 레지스트리에서 `zigmini`의 `dist-tags.latest`를 읽고(`ZIGMINI_REGISTRY_URL`로 시험 레지스트리 지정), 지금 버전보다 새 버전이면(prerelease 비교, 예: `0.7.0-beta.15` > `0.7.0-beta.14`) 이벤트 `version.available`을 버전마다 한 번 보냅니다(npm 배포 계획 Todo 22). 웹은 상단 알림 줄과 설정의 "업데이트" 영역, Android 앱은 활성 게이트웨이의 알림 줄에 보이고, 새 `GET /api/update/status`가 상태를 줍니다. checkout 설치(이 맥의 Docker 운영)는 알림만 받고 업데이트 버튼 대상이 아닙니다(`updatable: false`). 조회 실패(404 포함, 아직 npm에 발행 전)는 화면에 보이지 않고 다음 주기로 넘어가며 `zigmini doctor`의 "새 버전 확인" 경고에만 나옵니다. 업데이트 실행은 하지 않으며 버전 번호와 기존 API는 바뀌지 않습니다.
