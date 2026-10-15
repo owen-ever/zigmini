@@ -4,11 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
-- Android: release 서명 후속 수정입니다(Todo 21 검증 지적). `android/build.sh`가 환경에서 상속된 `DOCKER_EXTRA` 값을 쓰지 않고 항상 비운 뒤 시작하는 것을 감시 테스트로 확인하고, Gradle의 release 작업 감지를 `^(assemble|bundle|package|sign)Release# Changelog
-
-Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch-notes-next.md).
-
-로 고정해 `packageReleaseResources` 같은 작업이 서명 변수를 요구하지 않게 했습니다. 서명 변수가 없으면 release 빌드는 그대로 실패합니다. 호환성에는 영향이 없습니다.
+- Android: release 서명 후속 수정입니다(Todo 21 검증 지적). `android/build.sh`가 환경에서 상속된 `DOCKER_EXTRA` 값을 쓰지 않고 항상 비운 뒤 시작하는 것을 감시 테스트로 확인하고, Gradle의 release 작업 감지를 `^(assemble|bundle|package|sign)Release$` 로 고정해 `packageReleaseResources` 같은 작업이 서명 변수를 요구하지 않게 했습니다. 서명 변수가 없으면 release 빌드는 그대로 실패합니다. 호환성에는 영향이 없습니다.
 - Android: `./android/build.sh release`와 `android/app/build.gradle.kts`의 release 서명 설정을 추가했습니다(npm 배포 계획 Todo 21). 키·별칭·비밀번호 파일을 `ZIGMINI_ANDROID_KEYSTORE`·`ZIGMINI_ANDROID_KEY_ALIAS`·`ZIGMINI_ANDROID_STORE_PASSWORD_FILE`·`ZIGMINI_ANDROID_KEY_PASSWORD_FILE`로 받고(키는 `volume:<볼륨>/<파일>` 형식으로 Docker 볼륨 안 파일도 지정), 하나라도 없으면 debug 키로 대신 서명하지 않고 종료 코드 1로 실패합니다. 키와 비밀번호 파일은 빌드 컨테이너에 읽기 전용으로만 마운트하며, 결과는 `android/dist/zigmini.apk`와 sha256, `apksigner verify --print-certs` 인증서 출력입니다. `apk`·`test` 명령, CI `android` job(debug 빌드)과 `versionCode`·`versionName` 규칙은 바뀌지 않습니다. 이 맥의 기존 debug 키로 서명한 release APK는 지금 폰 앱과 같은 인증서라 호환 문제가 없습니다.
 - 계획: npm 배포 계획의 Wave 1 체크박스(Todo 7·8·9·10·11·12·13·38)를 완료로 표시하고 Wave 0 통합 관문 결과(`.omo/evidence/npm-distribution/wave0-gate.json`)를 기록했습니다. 코드와 운영 동작 변화는 없습니다.
 - CLI: `zigmini doctor [--json] [--fix]`를 추가했습니다(Todo 11). `doctor.sh`의 검사를 옮겨 launchd 라벨(게이트웨이·브리지), 브리지 포트, `/api/health`와 omo 연결, 음성(켜짐일 때만), OMO 고정·전역·npm 최신 버전, RPC 호스트 데몬 목록(나열만), thread gateway 스키마, 디스크 여유, 권한 동의 상태를 점검하고, 게이트웨이에 숫자만 돌려주는 `GET /api/doctor`(승인된 기기 수, 저장된 대화 턴 수, 모델 제공자 수)를 더했습니다. 이상이 하나라도 있으면 종료 코드 1이며, `--fix`는 이상 있는 launchd 에이전트만 다시 띄우고(등록되어 있으면 `kickstart -k`, 아니면 plist로 `bootstrap`) 프로세스에 신호를 보내지 않습니다. 이 맥의 운영 `doctor.sh`는 그대로이며 호환성 변경은 없습니다.
