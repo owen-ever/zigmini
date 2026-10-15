@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 증거: Todo 15의 뮤테이션 증거(`.omo/evidence/mutation/*enroll-web*`, `*cli-pair*`)를 통합 브랜치 머지 뒤 트리에서 새 시드로 다시 만들고, QA 증거 텍스트에 머지 뒤 재확인 결과를 덧붙였습니다. 코드와 동작 변화는 없습니다.
 - 기기 등록 화면과 터미널 QR: 웹 상단의 새 `설정` 버튼이 모달 패널을 열고 "기기 등록" 영역에 등록 QR(`zigmini://enroll` payload, 유효 10분·한 번 사용)과 남은 시간을 보입니다(Todo 15, 개선 89). 만료되면 QR을 지우고 "새로 만들기" 버튼만 남기며, 등록된 기기 목록(이름·모델·마지막 접속)에서 "등록 취소"를 5초 안에 두 번 누르면 그 기기를 지우고 연결을 끔습니다. `zigmini setup`의 마지막 단계와 새 명령 `zigmini pair`가 같은 라이브러리(`web/vendor/qrcode.js`, qrcode-generator 1.4.4, MIT)로 터미널에 QR을 그리고, 화면과 터미널 어디에도 토큰 문자열을 따로 출력하지 않습니다. 웹 UI는 여전히 127.0.0.1에서만 열리고 앱 포트 동작과 버전 번호는 바뀌지 않습니다. 개발 의존성 `jsqr`(Apache-2.0)은 QA 캐처 디코드(`test/fixtures/qr-decode.ts`)에만 씁니다.
 - Android: release 서명 후속 수정입니다(Todo 21 검증 지적). `android/build.sh`가 환경에서 상속된 `DOCKER_EXTRA` 값을 쓰지 않고 항상 비운 뒤 시작하는 것을 감시 테스트로 확인하고, Gradle의 release 작업 감지를 `^(assemble|bundle|package|sign)Release# Changelog
 

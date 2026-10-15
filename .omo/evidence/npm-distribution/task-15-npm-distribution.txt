@@ -387,3 +387,36 @@ TABS_LEFT:0
     "downExit": 1
   }
 }
+# ---- post-merge smoke (after merging origin/integrate/npm-distribution 23dd076; same isolation, home deleted after the run) ----
+[post-merge smoke 20261015T073845] HEAD c800541; gateway pid 89826 listening
+[repl] exit 0
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:18300/)
+TREE_START
+- title: "zigmini gateway" [url=http://127.0.0.1:18300/]
+- dialog "설정":
+  - banner:
+    - heading "설정" [level=2] [focused]
+    - button "설정 닫기" [ref=e1]: "×"
+  - region "기기 등록" [ref=e2]:
+    - text: "기기 등록"
+    - timer: "남은 시간 10:00"
+    - img "폰 등록 QR"
+    - status: "폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수 있습니다."
+    - text: "등록된 기기"
+    - list "등록된 기기":
+      - listitem "등록된 기기가 없습니다." [ref=e3]
+TREE_END
+LEFT:남은 시간 10:00
+RENEW_HIDDEN:true
+<png>
+DIALOG_HIDDEN_AFTER_ESC:true
+TOGGLE_EXPANDED:false
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:18305/?src=http%3A%2F%2F127.0.0.1%3A18300%2F)
+<png>
+TABS_LEFT:0
+[2m[ok | 8295ms][0m
+
+
+[decode merged desktop capture] exit 0 format OK
+[gateway log] token-like strings: false
+[stop] gateway exit 0/null
