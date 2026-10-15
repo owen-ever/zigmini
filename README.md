@@ -279,15 +279,16 @@ bun run heavy mutation -- bun run test:mutation
 
 omo나 senpi를 올린 뒤에는 `versions` 테스트가 먼저 실패합니다. `bun run test:contract`의 나머지가 모두 통과하면 `src/engine/compat.json`의 버전을 같은 커밋에서 갱신하세요.
 
-CI(`.github/workflows/ci.yml`)는 dev→main PR, `main` push, 수동 실행에서 세 job을 동시에 돌립니다. `dev` push에서는 돌지 않습니다(2026-10-13, "main 반영 규칙" 2). 실제 모델 호출과 비밀 값은 쓰지 않습니다.
+CI(`.github/workflows/ci.yml`)는 dev→main PR, `main` push, 수동 실행에서 세 job(`unit`·`contract`·`android`)을 동시에 돌립니다. 네 번째 job `mutation`은 수동 실행에서만 돕니다. `dev` push에서는 돌지 않습니다(2026-10-13, "main 반영 규칙" 2). 실제 모델 호출과 비밀 값은 쓰지 않습니다.
 
 | job | 하는 일 |
 |---|---|
-| `unit` | `bun run typecheck`, `bun test test/unit` |
+| `unit` | `bun run typecheck`, `npm pack --dry-run` 파일 목록 검사(`bun test test/unit/package-shape.test.ts`), `bun test test/unit` |
 | `contract` | `compat.json`의 omo를 설치하고, 패치 매니페스트가 있으면 `buildPatched`로 운영과 같은 `<버전>-zgw`를 만든 뒤 `ZGW_OMO_BIN`으로 `bun run test:contract`(가짜 모델) |
 | `android` | Android 빌드 도구 이미지와 같은 JDK 17·SDK 36·Gradle 8.14.5로 `:core:test :app:testDebugUnitTest :app:assembleDebug`. 로컬의 `./android/build.sh test`가 같은 작업을 실행합니다(`test/unit/android-ci-parity.test.ts`가 두 목록이 같은지 확인) |
+| `mutation` | 수동 실행(`workflow_dispatch`)에서 입력 `mutation`을 켰을 때만 `bun run test:mutation`. 시드 `ZGW_MUTATION_SEED`는 커밋 SHA 앞 8자리(16진수)를 10진수로 바꾼 값이라 같은 커밋은 같은 변이를 고릅니다. 상한 15분. dev→main PR의 필수 job이 아닙니다 |
 
-`android/build.sh test-live`(실제 OMO와 게이트웨이를 띄우는 연동 테스트)와 `test/runtime`, `test/e2e`는 CI에 넣지 않았습니다. 로컬에서 필요할 때 실행합니다. `test/mutation`(뮤테이션 테스트, `bun run test:mutation`)도 CI와 `test:all`에 넣지 않고 dev 머지 전에 로컬에서만 실행합니다([패치 예정 44·47](docs/patch-notes-next.md)).
+`android/build.sh test-live`(실제 OMO와 게이트웨이를 띄우는 연동 테스트)와 `test/runtime`, `test/e2e`는 CI에 넣지 않았습니다. 로컬에서 필요할 때 실행합니다. `test/mutation`(뮤테이션 테스트, `bun run test:mutation`)은 `test:all`과 자동 CI에 넣지 않습니다. CI 뮤테이션은 수동 실행 전용입니다(무료 시간 보호). dev 머지 전 로컬 실행 규칙(새 무작위 시드)은 그대로입니다([패치 예정 44·47](docs/patch-notes-next.md)). `test/unit/ci-workflow.test.ts`가 트리거·조건·시간 상한을 확인합니다.
 
 작업·확인함의 native 수신 계약은 `test/runtime`의 런타임 테스트가 운영 OMO 빌드
 (`omo/current`)로 확인합니다. 실행 명령과 2026-10-04 결과는 `test/runtime/README.md`에 있습니다.

@@ -1,0 +1,164 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { PROTOCOL_VERSION, type Envelope } from "../protocol.ts";
+
+/**
+ * The files the update request (gateway) and the update helper (one-shot launchd job) share under `<home>/update/`
+ * (plan Todo 23). The gateway writes request.json and starts the helper; the helper writes state.json at every step,
+ * and the gateway (the old one while it runs, then the new or restored one) turns state.json into `update.progress`
+ * and `update.result` events.
+ */
+
+export const UPDATE_DIR = "update";
+export const REQUEST_FILE = "request.json";
+export const STATE_FILE = "state.json";
+export const PREV_ENGINE_FILE = "prev-engine";
+export const UPDATE_PATH = "/api/update";
+export const UPDATE_CONSENT_PATH = "/api/update/consent";
+export const UPDATE_STATE_PATH = "/api/update/state";
+export const UPDATE_PROGRESS = "update.progress";
+export const UPDATE_RESULT = "update.result";
+/** A helper whose state has not moved for this long is treated as gone, so a new update may start. */
+export const STALE_MS = 20 * 60_000;
+
+export type Phase = "queued" | "pack" | "install" | "consent" | "engine" | "restart" | "health" | "rollback" | "done";
+
+export const PHASE_LABELS: Readonly<Record<Phase, string>> = {
+	queued: "업데이트 도우미를 시작하는 중",
+	pack: "지금 버전을 되돌리기용으로 저장하는 중",
+	install: "새 버전을 설치하는 중",
+	consent: "권한 동의 기록을 바꾸는 중",
+	engine: "새 엔진을 설치하는 중",
+	restart: "게이트웨이와 브리지를 다시 시작하는 중",
+	health: "새 버전의 상태를 확인하는 중",
+	rollback: "실패해 이전 버전으로 되돌리는 중",
+	done: "끝남",
+};
+
+export type Origin = "web" | "app" | "cli";
+
+export interface UpdateRequest {
+	readonly id: string;
+	readonly from: string;
+	readonly to: string;
+	/** What `bun add -g` installs: `zigmini@<to>`, or the ZIGMINI_UPDATE_SOURCE tarball in tests. */
+	readonly source: string;
+	readonly noticeChanged: boolean;
+	readonly engineChanged: boolean;
+	/** The VACUUM INTO copy the gateway made before the request (restored on rollback). */
+	readonly backup: string;
+	readonly origin: Origin;
+	readonly requestedAt: string;
+}
+
+export interface UpdateResult {
+	readonly ok: boolean;
+	readonly from: string;
+	readonly to: string;
+	readonly rolledBack: boolean;
+	readonly logPath: string;
+	readonly message: string;
+	/** `/api/health` omo after the last restart; null when the gateway did not answer. */
+	readonly omo: string | null;
+	readonly finishedAt: string;
+}
+
+export interface UpdateState {
+	readonly id: string;
+	readonly from: string;
+	readonly to: string;
+	readonly phase: Phase;
+	readonly at: string;
+	readonly result: UpdateResult | null;
+}
+
+export function updateDir(home: string): string {
+	return join(home, UPDATE_DIR);
+}
+
+export function readJson(path: string): unknown {
+	try {
+		return JSON.parse(readFileSync(path, "utf8"));
+	} catch {
+		return null;
+	}
+}
+
+/** Temp file + rename, so a reader never sees half a file. */
+export function writeJson(path: string, value: unknown): void {
+	mkdirSync(join(path, ".."), { recursive: true });
+	const tmp = `${path}.tmp`;
+	writeFileSync(tmp, `${JSON.stringify(value, null, 2)}\n`, { mode: 0o600 });
+	renameSync(tmp, path);
+}
+
+const PHASES = Object.keys(PHASE_LABELS);
+
+export function parseState(value: unknown): UpdateState | null {
+	if (typeof value !== "object" || value === null) return null;
+	const s = value as Record<string, unknown>;
+	if (typeof s.id !== "string" || typeof s.from !== "string" || typeof s.to !== "string" || typeof s.at !== "string") return null;
+	if (typeof s.phase !== "string" || !PHASES.includes(s.phase)) return null;
+	const r = s.result as Record<string, unknown> | null | undefined;
+	const result = typeof r === "object" && r !== null && typeof r.ok === "boolean" && typeof r.rolledBack === "boolean" ? r as unknown as UpdateResult : null;
+	return { id: s.id, from: s.from, to: s.to, phase: s.phase as Phase, at: s.at, result };
+}
+
+export function readState(home: string): UpdateState | null {
+	return parseState(readJson(join(updateDir(home), STATE_FILE)));
+}
+
+export function writeState(home: string, state: UpdateState): void {
+	writeJson(join(updateDir(home), STATE_FILE), state);
+}
+
+export function parseRequest(value: unknown): UpdateRequest | null {
+	if (typeof value !== "object" || value === null) return null;
+	const r = value as Record<string, unknown>;
+	for (const key of ["id", "from", "to", "source", "backup", "origin", "requestedAt"]) if (typeof r[key] !== "string") return null;
+	if (typeof r.noticeChanged !== "boolean" || typeof r.engineChanged !== "boolean") return null;
+	return r as unknown as UpdateRequest;
+}
+
+/** True while a helper is working on an update (no result yet and its state moved recently). */
+export function updateRunning(state: UpdateState | null, now: number): boolean {
+	return state !== null && state.result === null && now - Date.parse(state.at) < STALE_MS;
+}
+
+export function progressEnvelope(state: UpdateState, now = new Date()): Envelope<typeof UPDATE_PROGRESS, { id: string; from: string; to: string; phase: Phase; label: string }> {
+	return { v: PROTOCOL_VERSION, id: `up${now.getTime().toString(36)}`, ts: now.toISOString(), conv: "*", type: UPDATE_PROGRESS,
+		data: { id: state.id, from: state.from, to: state.to, phase: state.phase, label: PHASE_LABELS[state.phase] } };
+}
+
+export function resultEnvelope(id: string, result: UpdateResult, now = new Date()): Envelope<typeof UPDATE_RESULT, UpdateResult & { id: string }> {
+	return { v: PROTOCOL_VERSION, id: `ur${now.getTime().toString(36)}`, ts: now.toISOString(), conv: "*", type: UPDATE_RESULT, data: { id, ...result } };
+}
+
+/**
+ * Turns state.json into events in the gateway: one `update.progress` per new phase, one `update.result` per finished
+ * update. A gateway started after the update finished (the new or restored one) still announces a result younger than
+ * `recentMs`, because the web and app were disconnected while the helper restarted it.
+ */
+export class UpdateWatcher {
+	private phaseKey: string | null = null;
+	private announced: string | null = null;
+
+	constructor(private readonly deps: { readonly read: () => UpdateState | null; readonly publish: (envelope: Envelope) => void; readonly now: () => number; readonly startedAt: number; readonly recentMs?: number }) {}
+
+	tick(): void {
+		const state = this.deps.read();
+		if (state === null) return;
+		if (state.result !== null) {
+			if (this.announced === state.id) return;
+			this.announced = state.id;
+			const age = this.deps.startedAt - Date.parse(state.result.finishedAt);
+			if (age > (this.deps.recentMs ?? 10 * 60_000)) return;
+			this.deps.publish(resultEnvelope(state.id, state.result, new Date(this.deps.now())));
+			return;
+		}
+		const key = `${state.id}:${state.phase}`;
+		if (this.phaseKey === key) return;
+		this.phaseKey = key;
+		this.deps.publish(progressEnvelope(state, new Date(this.deps.now())));
+	}
+}

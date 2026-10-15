@@ -42,6 +42,8 @@ import dev.zigmini.core.ConversationActivity
 import dev.zigmini.core.DEVICE_COOKIE
 import dev.zigmini.core.GatewayEntry
 import dev.zigmini.core.GatewayList
+import dev.zigmini.core.ITEM_QUESTION
+import dev.zigmini.core.NotifyTarget
 import dev.zigmini.core.isAllowedGatewayUrl
 import dev.zigmini.core.isEnrollToken
 import dev.zigmini.core.isServerUrl
@@ -62,6 +64,7 @@ import dev.zigmini.core.historyPage
 import dev.zigmini.core.offersAppUpdate
 import dev.zigmini.core.ServedApp
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonElement
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -109,6 +112,10 @@ data class UiState(
     val ttsEnabled: Boolean = false,
     /** The gateway's voice setting (`/api/settings/voice`, `voice.updated`); false hides the voice controls. Unknown is true. */
     val voiceAvailable: Boolean = true,
+    /** The active gateway's new version notice (`version.available`, `/api/update/status`); null hides the notice bar. */
+    val versionNotice: VersionNotice? = null,
+    /** The active gateway's update progress or result (`update.progress`, `update.result`); null shows nothing. */
+    val updateLine: String? = null,
     val speaking: Boolean = false,
     val memoOpen: Boolean = false,
     val memoText: String = "",
@@ -144,6 +151,8 @@ data class UiState(
     val inboxError: String? = null,
     /** The chat card to bring into view after the inbox's 원문 보기. */
     val focusAction: String? = null,
+    /** The action id of the question a tapped notification asked for: the inbox scrolls it into view (improvement 88). */
+    val inboxFocus: String? = null,
     /**
      * The gateway's activity projection for this conversation on the current socket connection, kept apart from
      * [chat]: null until the connection's `state.snapshot` arrives, and on an older gateway that sends none.
@@ -202,6 +211,8 @@ internal data class AppModelTestHooks(
     val prepare: ((Uri) -> Attachment)? = null,
     /** `GET /api/settings/voice` as [GatewayApi.voiceEnabled] answers it: null when unknown. */
     val voiceSetting: suspend () -> Boolean? = { null },
+    /** `GET /api/update/status` as [GatewayApi.updateStatus] answers it: null when unknown. */
+    val updateStatus: suspend () -> JsonElement? = { null },
     /** Replace the push-to-talk recorder: [startRecorder] begins, [stopRecorder] returns the recording. */
     val startRecorder: (() -> Unit)? = null,
     val stopRecorder: (() -> ByteArray?)? = null,
@@ -384,20 +395,38 @@ class AppModel internal constructor(
         val list = gateways.list()
         val next = list.without(id)
         gateways.forget(id)
+        ReminderNotifier(getApplication()).forgetGateway(id)
         if (list.active == id) activate(next) else {
             gateways.save(next)
             _ui.update { it.copy(gateways = next.entries, gatewayAvatars = it.gatewayAvatars - id) }
+            ConnectionService.start(getApplication())
         }
     }
 
     fun setGatewaysOpen(open: Boolean) = _ui.update { it.copy(gatewaysOpen = open && it.activeGateway != null) }
+
+    /**
+     * A tapped notification (improvement 88): switches to the gateway it came from and opens its item, the inbox for a
+     * work question and the chat otherwise. A notification of a gateway since removed from this phone only opens the app.
+     */
+    fun openNotification(target: NotifyTarget) {
+        val list = gateways.list()
+        if (list.entries.none { it.gatewayId == target.gatewayId }) return
+        if (list.active != target.gatewayId) activate(list.select(target.gatewayId))
+        val question = target.itemType == ITEM_QUESTION
+        _ui.update { it.copy(gatewaysOpen = false, statusOpen = false, inboxFocus = if (question) target.itemId else null) }
+        setInboxOpen(question)
+    }
+
+    fun inboxFocusHandled() = _ui.update { it.copy(inboxFocus = null) }
 
     /** Saves [list] and switches to its active gateway with a fresh session and a fresh screen state. */
     private fun activate(list: GatewayList) {
         gateways.save(list)
         stopChat()
         poll?.cancel()
-        ConnectionService.stop(getApplication())
+        // The service serves every gateway: it only picks up the changed list, the other gateways' sockets stay open.
+        ConnectionService.start(getApplication())
         sessionJob.cancel()
         sessionJob = SupervisorJob(viewModelScope.coroutineContext[Job])
         val entry = list.activeEntry
@@ -413,7 +442,7 @@ class AppModel internal constructor(
     private fun dropCredential() {
         session.credential = null
         session.entry?.let { gateways.secrets(it.gatewayId).clear() }
-        ConnectionService.stop(getApplication())
+        ConnectionService.start(getApplication())
     }
 
     fun refresh() = io {
@@ -557,6 +586,7 @@ class AppModel internal constructor(
                 if (_ui.value.memoOpen) loadMemo()
                 loadProfile()
                 loadVoiceSetting()
+                loadUpdateStatus()
                 loadAppVersion()
             }
             GatewaySocket.State.UNAUTHORIZED -> {
@@ -581,6 +611,11 @@ class AppModel internal constructor(
             "voice.updated" -> voiceUpdateOf(e.data)?.let { enabled ->
                 voiceEvents++
                 applyVoiceAvailable(voiceAvailableOf(enabled))
+            }
+            "update.progress", "update.result" -> updateLineOf(e.type, e.data)?.let { line -> _ui.update { it.copy(updateLine = line) } }
+            "version.available" -> versionNoticeOf(e.data)?.let { notice ->
+                versionEvents++
+                _ui.update { it.copy(versionNotice = notice) }
             }
             "model.changed" -> runCatching { GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), e.data) }
                 .onSuccess { info -> _ui.update { it.copy(models = info) } }
@@ -1166,6 +1201,24 @@ class AppModel internal constructor(
         }
         if (appliesVoiceRead(before, voiceEvents)) applyVoiceAvailable(voiceAvailableOf(enabled))
     }
+
+    /** Counts `version.available` frames so a slower `GET /api/update/status` never overwrites a newer notice. */
+    private var versionEvents = 0
+
+    private fun loadUpdateStatus() = scope.launch {
+        val before = versionEvents
+        val status = try {
+            if (testHooks != null) testHooks.updateStatus() else remote { updateStatus() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the update status", e)
+            return@launch
+        }
+        if (status != null && appliesUpdateRead(before, versionEvents)) _ui.update { it.copy(versionNotice = versionNoticeOf(status)) }
+    }
+
+    fun dismissVersionNotice() = _ui.update { it.copy(versionNotice = null) }
 
     /**
      * Off stops a reply being played and discards a recording without sending it; the user's voice-reply choice
