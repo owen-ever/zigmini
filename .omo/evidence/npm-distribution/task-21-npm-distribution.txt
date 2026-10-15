@@ -1,0 +1,39 @@
+Todo 21 QA evidence (android release signing). Commands: ZIGMINI_ANDROID_KEYSTORE=volume:zigmini-android-home/debug.keystore, ZIGMINI_ANDROID_KEY_ALIAS=androiddebugkey, password files in /tmp/zigmini-qa-21-<ts>/ (removed afterwards); built through /tmp/zgw-3c7e2118/heavy.sh android. No key or password value is stored here; the wrong password is shown as first 4 chars + length only.
+The last line below is the stderr of scenario 0 (the shell prints it earlier in time).
+
+=== QA scenario 0: no variables (exit code)
+exit=1
+=== QA scenario 1 (happy): release build with the debug key from volume zigmini-android-home
+exit=0
+> Task :app:mergeReleaseJavaResource
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+
+BUILD SUCCESSFUL in 4m
+54 actionable tasks: 54 executed
+a6630961f1d1487f7802d5f1b3e94164b97a6cc8867f4f6fce9f40cf873b11cd  ~/Developer/zigmini-gateway-wt/npm-21/android/dist/zigmini.apk
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: 44a8efab58b5880055a92d0f5557c1bd71a9d4716e3501e0ac508bf91b8b36e3
+Signer #1 certificate SHA-1 digest: 67997a11b98b34669ecce286b63b4d6829b3afa9
+Signer #1 certificate MD5 digest: 5baec4c0ec7cfd14f3cd590dd257c818
+--- expected certificate SHA-256 of the volume key (keytool in the build container, password from mounted file)
+Alias name: androiddebugkey
+	 SHA256: 44:A8:EF:AB:58:B5:88:00:55:A9:2D:0F:55:57:C1:BD:71:A9:D4:71:6E:35:01:E0:AC:50:8B:F9:1B:8B:36:E3
+-rw-r--r--@ 1 redacted  staff  9026753 Oct 15 15:00 android/dist/zigmini.apk
+=== QA scenario 2 (failure): wrong password file
+exit=1
+> Task :app:validateSigningRelease UP-TO-DATE
+> Task :app:writeReleaseSigningConfigVersions UP-TO-DATE
+> Task :app:packageRelease FAILED
+FAILURE: Build failed with an exception.
+Execution failed for task ':app:packageRelease'.
+> A failure occurred while executing com.android.build.gradle.tasks.PackageAndroidArtifact$IncrementalSplitterRunnable
+   > com.android.ide.common.signing.KeytoolException: Failed to read key androiddebugkey from store "/signing/keystore-volume/debug.keystore": keystore password was incorrect
+BUILD FAILED in 21s
+password text not in output (wrong-pw first4=wron len=42)
+ls: android/dist/zigmini.apk: No such file or directory
+릴리스 서명 설정이 없습니다: ZIGMINI_ANDROID_KEYSTORE (debug 키로 대신 서명하지 않습니다)

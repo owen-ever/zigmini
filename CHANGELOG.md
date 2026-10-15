@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Android: `./android/build.sh release`와 `android/app/build.gradle.kts`의 release 서명 설정을 추가했습니다(npm 배포 계획 Todo 21). 키·별칭·비밀번호 파일을 `ZIGMINI_ANDROID_KEYSTORE`·`ZIGMINI_ANDROID_KEY_ALIAS`·`ZIGMINI_ANDROID_STORE_PASSWORD_FILE`·`ZIGMINI_ANDROID_KEY_PASSWORD_FILE`로 받고(키는 `volume:<볼륨>/<파일>` 형식으로 Docker 볼륨 안 파일도 지정), 하나라도 없으면 debug 키로 대신 서명하지 않고 종료 코드 1로 실패합니다. 키와 비밀번호 파일은 빌드 컨테이너에 읽기 전용으로만 마운트하며, 결과는 `android/dist/zigmini.apk`와 sha256, `apksigner verify --print-certs` 인증서 출력입니다. `apk`·`test` 명령, CI `android` job(debug 빌드)과 `versionCode`·`versionName` 규칙은 바뀌지 않습니다. 이 맥의 기존 debug 키로 서명한 release APK는 지금 폰 앱과 같은 인증서라 호환 문제가 없습니다.
 - 엔진 설치 수정: 후보의 실행 링크가 순정 폴더를 가리키지 않게 재배치하고 current 전환 전에 확인합니다. upstream SUL 전문을 해시로 고정해 MIT 고지와 구분하고 기존 후보의 수정 고지도 복구하므로 실제 패치 엔진과 올바른 동의 기록을 사용합니다. 운영 설치·버전은 바꾸지 않습니다.
 - 엔진 설치: Bun만으로 고정 OMO를 받고 git·npm 없이 30개 파일의 패치 전후 해시를 확인합니다(Todo 8). 수정·라이선스 고지와 동의 기록을 남기고 RPC 세션·확장 도구 확인 뒤에만 current 링크를 바꾸므로 실패 시 기존 엔진을 유지합니다. 운영 설치와 버전 번호는 바꾸지 않습니다.
 - 테스트: OMO 검증(`check-omo.sh`)이 실패한 묶음의 `processes`·`slots`·`failureCapturedAt`을 체크 JSON에 쓰는 연결을 `check.ts`를 실제로 실행하는 테스트로 확인합니다(Todo 13 재검증 지적). 통과한 실행에는 이 값이 없음도 확인합니다. 제품 동작과 호환성은 바뀌지 않습니다.
