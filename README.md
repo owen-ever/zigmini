@@ -152,9 +152,15 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 3. 릴리스 단위 브랜치를 "main 반영 규칙"의 1단계로 `dev`에 머지하고 push한 뒤 `dev` → `main` PR을 엽니다. `dev`에 이번에 내보내지 않을 작업이 있으면 배포할 커밋에서 만든 릴리스 브랜치 → `main` PR을 열고, 그 이유를 PR 설명에 씁니다. 릴리스 커밋은 `dev`에도 머지하고, `dev`의 미배포 항목은 `## Unreleased`에 남깁니다.
 4. PR의 GitHub Actions CI가 통과하면 GitHub에서 merge commit으로 PR을 머지합니다. CI가 실패하면 머지·배포하지 않고 원인을 기록합니다. `main`에 로컬 머지하거나 직접 push하지 않습니다.
 5. `main`의 머지 커밋에 `v<버전>` 태그를 붙여 push합니다(`git push origin v<버전>`, 강제 push 금지).
-6. main 체크아웃을 `git pull --ff-only origin main`으로 갱신하고 `./deploy.sh`를 실행합니다. `/api/health`와 채팅 `/version`의 버전·빌드 커밋을 확인합니다. APK는 같은 커밋에서 `./android/build.sh apk`로 빌드해 설치합니다.
-7. 머지 커밋의 `main` push CI 결과를 확인합니다. 실패하면 우회하지 않고 원인을 기록합니다.
-8. GitHub Pre-release `v<버전>`을 만들고 `zigmini-debug.apk`를 첨부합니다.
+6. npm 패키지를 만들고 발행합니다. 이 단계는 릴리스 맥에서 사용자가 합니다.
+   1. 태그 커밋의 깨끗한 체크아웃에서 릴리스 서명 변수(`ZIGMINI_ANDROID_*` 4개)를 정하고 `bun scripts/release-pack.ts`를 실행합니다. 이 스크립트는 작업 트리와 `v<버전>` 태그, 권한 안내문, Android `versionName`을 확인하고, 비밀 값을 검사하고, `./android/build.sh release`로 `assets/android/zigmini.apk`와 `zigmini.apk.json`을 만들고, `npm pack`으로 `dist/release/zigmini-<버전>.tgz`를 만듭니다. tarball을 다시 검사하고(비밀 값 0건, 파일 목록, 60MB 이하, APK sha256) 결과를 `.omo/evidence/release/<버전>/pack.json`에 씁니다. 검사가 하나라도 실패하면 tarball을 지우고 종료 코드 1로 끝납니다. 발행은 하지 않습니다.
+   2. `npm whoami`로 npm 로그인을 확인합니다. 로그인하지 않았으면 `npm login`을 합니다.
+   3. 스크립트가 출력한 명령 `npm publish dist/release/zigmini-<버전>.tgz --access public --tag latest --otp <코드>`를 실행합니다.
+   4. `npm view zigmini@<버전> version`이 새 버전을 출력하는지 확인합니다.
+   5. GitHub Pre-release `v<버전>`에 같은 APK(`assets/android/zigmini.apk`)를 첨부합니다.
+7. main 체크아웃을 `git pull --ff-only origin main`으로 갱신하고 `./deploy.sh`를 실행합니다. `/api/health`와 채팅 `/version`의 버전·빌드 커밋을 확인합니다. APK는 같은 커밋에서 `./android/build.sh apk`로 빌드해 설치합니다.
+8. 머지 커밋의 `main` push CI 결과를 확인합니다. 실패하면 우회하지 않고 원인을 기록합니다.
+9. GitHub Pre-release `v<버전>`을 만들고 APK를 첨부합니다. npm에 발행한 릴리스는 6의 `assets/android/zigmini.apk`를, npm 발행 전 릴리스는 `zigmini-debug.apk`를 첨부합니다.
 
 기능 묶음이 끝났을 때 정식 버전(MINOR/PATCH)을 고르는 일은 사용자가 결정합니다. 이미 배정한 번호, 태그, 릴리스는 다시 쓰거나 고치지 않습니다.
 
@@ -279,15 +285,16 @@ bun run heavy mutation -- bun run test:mutation
 
 omo나 senpi를 올린 뒤에는 `versions` 테스트가 먼저 실패합니다. `bun run test:contract`의 나머지가 모두 통과하면 `src/engine/compat.json`의 버전을 같은 커밋에서 갱신하세요.
 
-CI(`.github/workflows/ci.yml`)는 dev→main PR, `main` push, 수동 실행에서 세 job을 동시에 돌립니다. `dev` push에서는 돌지 않습니다(2026-10-13, "main 반영 규칙" 2). 실제 모델 호출과 비밀 값은 쓰지 않습니다.
+CI(`.github/workflows/ci.yml`)는 dev→main PR, `main` push, 수동 실행에서 세 job(`unit`·`contract`·`android`)을 동시에 돌립니다. 네 번째 job `mutation`은 수동 실행에서만 돕니다. `dev` push에서는 돌지 않습니다(2026-10-13, "main 반영 규칙" 2). 실제 모델 호출과 비밀 값은 쓰지 않습니다.
 
 | job | 하는 일 |
 |---|---|
-| `unit` | `bun run typecheck`, `bun test test/unit` |
+| `unit` | `bun run typecheck`, `npm pack --dry-run` 파일 목록 검사(`bun test test/unit/package-shape.test.ts`), `bun test test/unit` |
 | `contract` | `compat.json`의 omo를 설치하고, 패치 매니페스트가 있으면 `buildPatched`로 운영과 같은 `<버전>-zgw`를 만든 뒤 `ZGW_OMO_BIN`으로 `bun run test:contract`(가짜 모델) |
 | `android` | Android 빌드 도구 이미지와 같은 JDK 17·SDK 36·Gradle 8.14.5로 `:core:test :app:testDebugUnitTest :app:assembleDebug`. 로컬의 `./android/build.sh test`가 같은 작업을 실행합니다(`test/unit/android-ci-parity.test.ts`가 두 목록이 같은지 확인) |
+| `mutation` | 수동 실행(`workflow_dispatch`)에서 입력 `mutation`을 켰을 때만 `bun run test:mutation`. 시드 `ZGW_MUTATION_SEED`는 커밋 SHA 앞 8자리(16진수)를 10진수로 바꾼 값이라 같은 커밋은 같은 변이를 고릅니다. 상한 15분. dev→main PR의 필수 job이 아닙니다 |
 
-`android/build.sh test-live`(실제 OMO와 게이트웨이를 띄우는 연동 테스트)와 `test/runtime`, `test/e2e`는 CI에 넣지 않았습니다. 로컬에서 필요할 때 실행합니다. `test/mutation`(뮤테이션 테스트, `bun run test:mutation`)도 CI와 `test:all`에 넣지 않고 dev 머지 전에 로컬에서만 실행합니다([패치 예정 44·47](docs/patch-notes-next.md)).
+`android/build.sh test-live`(실제 OMO와 게이트웨이를 띄우는 연동 테스트)와 `test/runtime`, `test/e2e`는 CI에 넣지 않았습니다. 로컬에서 필요할 때 실행합니다. `test/mutation`(뮤테이션 테스트, `bun run test:mutation`)은 `test:all`과 자동 CI에 넣지 않습니다. CI 뮤테이션은 수동 실행 전용입니다(무료 시간 보호). dev 머지 전 로컬 실행 규칙(새 무작위 시드)은 그대로입니다([패치 예정 44·47](docs/patch-notes-next.md)). `test/unit/ci-workflow.test.ts`가 트리거·조건·시간 상한을 확인합니다.
 
 작업·확인함의 native 수신 계약은 `test/runtime`의 런타임 테스트가 운영 OMO 빌드
 (`omo/current`)로 확인합니다. 실행 명령과 2026-10-04 결과는 `test/runtime/README.md`에 있습니다.
