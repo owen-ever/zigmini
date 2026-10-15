@@ -6,7 +6,7 @@ gateway start: zigmini-gateway listening on http://127.0.0.1:18280 and device-lo
 
 $ curl -s -X POST 127.0.0.1:18280/api/enroll/tokens   (no access.json: address from the default-route interface)
 [exit 0]
-{"token":"htcj…(len 43)","expiresAt":"2026-10-15T06:13:52.893Z","payload":"zigmini://enroll?v=1&u=http%3A%2F%2F172.30.1.51%3A18281&t=htcj…(len 43)&g=65d38bc783412b6eb303599bf7e8f8fb&n=%EC%A7%80%EA%B7%B8"}
+{"token":"htcj…(len 43)","expiresAt":"2026-10-15T06:13:52.893Z","payload":"zigmini://enroll?v=1&u=http%3A%2F%2F%3Clan-ip%3E%3A18281&t=htcj…(len 43)&g=65d38bc783412b6eb303599bf7e8f8fb&n=%EC%A7%80%EA%B7%B8"}
 
 $ curl -X POST 127.0.0.1:18281/api/enroll/exchange (app UA, token)
 [exit 0]

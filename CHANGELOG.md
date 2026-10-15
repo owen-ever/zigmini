@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 증거: Todo 14 QA 증거 파일(`.omo/evidence/npm-distribution/task-14-npm-distribution.txt`)에 남은 이 맥의 LAN IP를 `<lan-ip>`로 가렸습니다. 코드와 동작 변화는 없습니다.
 - 기기 등록: QR 등록 토큰(유효 10분, 한 번만 사용, 해시만 저장)을 추가했습니다(개선 89, Todo 14). 웹 포트 `POST /api/enroll/tokens`가 토큰과 `zigmini://enroll` payload를 만들고, 앱 포트 `POST /api/enroll/exchange`(IP당 분당 10회, 넘으면 429)가 토큰을 승인된 기기 인증 값으로 바꿉니다. 앱 포트는 이제 `Authorization: Bearer` 또는 기존 `zgw_device` 쿠키가 없으면 401이고, 4자리 코드 요청(`/api/device/request`)은 없어졌습니다. 기존 페어링 기기와 `GET /api/device/status`는 그대로 동작하고 새 `GET /api/gateway`·`/api/enroll/ping`이 생겼습니다. 웹 포트 동작과 버전 번호는 바꾸지 않습니다. 4자리 코드로 새 기기를 등록하던 옛 앱은 QR 등록 앱(Todo 16)이 필요합니다.
 - 계획: npm 배포 계획의 Wave 1 체크박스(Todo 7·8·9·10·11·12·13·38)를 완료로 표시하고 Wave 0 통합 관문 결과(`.omo/evidence/npm-distribution/wave0-gate.json`)를 기록했습니다. 코드와 운영 동작 변화는 없습니다.
 - CLI: `zigmini doctor [--json] [--fix]`를 추가했습니다(Todo 11). `doctor.sh`의 검사를 옮겨 launchd 라벨(게이트웨이·브리지), 브리지 포트, `/api/health`와 omo 연결, 음성(켜짐일 때만), OMO 고정·전역·npm 최신 버전, RPC 호스트 데몬 목록(나열만), thread gateway 스키마, 디스크 여유, 권한 동의 상태를 점검하고, 게이트웨이에 숫자만 돌려주는 `GET /api/doctor`(승인된 기기 수, 저장된 대화 턴 수, 모델 제공자 수)를 더했습니다. 이상이 하나라도 있으면 종료 코드 1이며, `--fix`는 이상 있는 launchd 에이전트만 다시 띄우고(등록되어 있으면 `kickstart -k`, 아니면 plist로 `bootstrap`) 프로세스에 신호를 보내지 않습니다. 이 맥의 운영 `doctor.sh`는 그대로이며 호환성 변경은 없습니다.
