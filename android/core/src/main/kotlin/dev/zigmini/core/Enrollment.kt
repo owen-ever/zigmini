@@ -18,6 +18,8 @@ data class GatewayEntry(
     val addedAt: Long,
     val legacyCookie: Boolean = false,
     val name: String? = null,
+    /** The agent icon version last read from this gateway's profile (improvement 87); the icon cache keeps that version. */
+    val icon: String? = null,
 )
 
 /** The saved gateways and the active one's id (null when there is none). */
@@ -37,6 +39,10 @@ data class GatewayList(val entries: List<GatewayEntry> = emptyList(), val active
         val next = entries.filter { it.gatewayId != id }
         return GatewayList(next, if (active == id) next.firstOrNull()?.gatewayId else active)
     }
+
+    /** Gateway [id]'s agent [name] and [icon] version from its profile (improvement 87); the list shows them. */
+    fun withProfile(id: String, name: String?, icon: String?): GatewayList =
+        copy(entries = entries.map { if (it.gatewayId == id) it.copy(name = name, icon = icon) else it })
 
     fun select(id: String): GatewayList = if (entries.any { it.gatewayId == id }) copy(active = id) else this
 

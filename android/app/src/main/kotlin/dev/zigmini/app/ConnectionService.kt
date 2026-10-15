@@ -44,13 +44,14 @@ class ConnectionService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val notification = notifier.connectionNotification()
+        val store = GatewayStore(this)
+        val notification = notifier.connectionNotification(store.list().activeEntry?.name)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(ReminderNotifier.CONNECTION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING)
         } else {
             startForeground(ReminderNotifier.CONNECTION_ID, notification)
         }
-        val (entry, credential) = GatewayStore(this).activeWithCredential() ?: run {
+        val (entry, credential) = store.activeWithCredential() ?: run {
             stopSelf()
             return START_NOT_STICKY
         }
