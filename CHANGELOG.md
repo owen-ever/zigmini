@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 스크립트: 비밀 값·개인 값 검사기 `scripts/secret-scan.ts`를 추가했습니다(npm 배포 계획 Todo 5). `--history`(모든 ref의 커밋 변경 내용·메시지·작성자), `--pack`(npm·bun dry-run 목록 또는 tarball), `--apk-sources`(Android main 소스)를 검사하고, 규칙은 `scripts/secret-scan.rules.json`, 허용 목록은 `scripts/secret-scan.allow.json`(항목마다 이유)에 있습니다. 결과 JSON에는 값의 앞 4글자와 길이만 남고, 자격 증명은 모든 입력에서, 개인 값(이메일·IP·개인 경로·도메인)은 패키지·APK 소스에서만 실패(종료 코드 1)합니다. 이력 검사 결과는 `.omo/evidence/npm-distribution/secret-scan-history.json`입니다. 게이트웨이·앱 동작과 운영 변경은 없고, 호환성 영향도 없습니다.
 - 문서: npm 배포 전환 계획 `.omo/plans/npm-distribution.md`를 추가했습니다(작업 b378c7c3). 패치 예정 작업 A(89·88·87·73·77·66)와 B(30·40·26·58·47), 노트에 없는 필요 작업 7개, 풀 액세스 권한 필수 동의를 할 일 40개와 단계 8개로 정리했습니다. 사용자 결정과 기본값은 계획 맨 앞 표에 있습니다. plan-reviewer 고정밀 검토 11회 끝에 OKAY를 받았습니다. 코드와 동작 변경은 없습니다.
 - 문서: 패치 예정 노트에 개선 89 "QR 기기 등록 토큰으로 앱 페어링, 앱은 기기 인증 값으로만 접속"을 추가했습니다(사용자 필수 요구, npm 배포 선행 조건, 미착수). 지금의 LAN 포트 앱 구분(`Origin`·User-Agent 검사, `src/main.ts:479-489`)과 4자리 코드 승인 흐름의 한계, 기기 목록·취소, 토큰 만료·일회용, 보안 메모, 미결정 사항(주인 브라우저 접근 정책, 기존 폰 앱 이전)을 적었습니다. 코드와 동작 변경은 없습니다.
 - 문서: 패치 예정 노트에 버그 90 "웹 버튼 툴팁(단축키 안내 포함)이 사용자 브라우저에서 표시되지 않음"을 기록했습니다(사용자 결정: 기록만, 미착수). 코드와 동작 변경은 없습니다.
