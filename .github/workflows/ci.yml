@@ -39,7 +39,7 @@ jobs:
       - name: Build the gateway OMO the contract suite was verified on
         run: |
           export ZGW_HOME="$RUNNER_TEMP/zgw"
-          version="$(node -p "require('./test/contract/compat.json').omo")"
+          version="$(node -p "require('./src/engine/compat.json').omo")"
           npm install --prefix "$ZGW_HOME/omo/$version" --no-audit --no-fund --loglevel=error "omo-ai@$version"
           if [ -f "host/omo-check/patches/omo-$version-gateway-port.manifest.json" ]; then
             version="$(bun -e "import { buildPatched } from './host/omo-check/check.ts'; console.log(buildPatched('$version'))")"

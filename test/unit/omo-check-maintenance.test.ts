@@ -48,12 +48,12 @@ async function runChecker(scenario: Scenario) {
 	const dir = realpathSync(mkdtempSync(join(tmpdir(), "zgw-maintenance-checker-")));
 	const home = join(dir, "home");
 	const current = join(home, "omo/current");
-	const compat = join(dir, "test/contract/compat.json");
+	const compat = join(dir, "src/engine/compat.json");
 	const bin = (version: string) => join(home, "omo", version, "node_modules/.bin/omo");
 	for (const path of [
 		"host/omo-check",
 		"src",
-		"test/contract",
+		"src/engine",
 		"fake-bin",
 		"home/secrets",
 		"home/omo/0.0.1",
@@ -61,6 +61,7 @@ async function runChecker(scenario: Scenario) {
 		mkdirSync(join(dir, path), { recursive: true });
 	}
 	copyFileSync(join(root, "host/omo-check/check.ts"), join(dir, "host/omo-check/check.ts"));
+	copyFileSync(join(root, "host/heavy-slot.ts"), join(dir, "host/heavy-slot.ts"));
 	copyFileSync(join(root, "host/omo-check/suite-result.ts"), join(dir, "host/omo-check/suite-result.ts"));
 	copyFileSync(join(root, "host/omo-check/thread-gateway-schema.ts"), join(dir, "host/omo-check/thread-gateway-schema.ts"));
 	copyFileSync(join(root, "src/maintenance.ts"), join(dir, "src/maintenance.ts"));

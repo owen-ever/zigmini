@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createVersionReport, formatVersionReport, isNewer, isVersionCommand, LatestOmoLookup, omoRuntime, type VersionFacts } from "../../src/version.ts";
+import compat from "../../src/engine/compat.json";
 
 const PROTOCOL = {
 	mode: "multi",
@@ -110,6 +111,25 @@ describe("version report", () => {
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
+	});
+
+	test("loads the repository pin from src/engine/compat.json by default", async () => {
+		const report = createVersionReport({
+			omoStatus: () => "disconnected",
+			protocolInfo: () => null,
+			latest: { get: async () => ({ version: compat.omo }) } as LatestOmoLookup,
+		});
+		expect(await report()).toContain(`저장소 고정 omo ${compat.omo} / senpi ${compat.senpi}`);
+	});
+
+	test("reports an unavailable pin without throwing", async () => {
+		const report = createVersionReport({
+			omoStatus: () => "disconnected",
+			protocolInfo: () => null,
+			latest: { get: async () => ({ error: "offline" }) } as LatestOmoLookup,
+			compatUrl: new URL("file:///missing-engine-compat.json"),
+		});
+		expect(await report()).toContain("저장소 고정 버전 읽기 실패");
 	});
 });
 

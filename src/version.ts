@@ -96,7 +96,7 @@ export interface VersionFacts {
 	/** null while omo is not connected. */
 	omo: OmoRuntime | null;
 	omoStatus: string;
-	/** The repository's verified omo/senpi pair (test/contract/compat.json). */
+	/** The repository's verified omo/senpi pair (src/engine/compat.json). */
 	pin: { omo?: string; senpi?: string } | null;
 	latest: LatestResult;
 }
@@ -105,7 +105,9 @@ export function formatVersionReport(facts: VersionFacts): string {
 	const lines = ["버전 정보"];
 	const build = facts.gateway.build ? `빌드 커밋 ${facts.gateway.build}` : "빌드 커밋 알 수 없음";
 	lines.push(`· 게이트웨이: ${facts.gateway.version ?? "알 수 없음"} (${build})`);
-	const pin = facts.pin?.omo ? ` · 저장소 고정 omo ${facts.pin.omo}${facts.pin.senpi ? ` / senpi ${facts.pin.senpi}` : ""}` : "";
+	const pin = facts.pin?.omo
+		? ` · 저장소 고정 omo ${facts.pin.omo}${facts.pin.senpi ? ` / senpi ${facts.pin.senpi}` : ""}`
+		: " · 저장소 고정 버전 읽기 실패";
 	let running: string | null = null;
 	if (!facts.omo) lines.push(`· 게이트웨이 OMO: 확인 실패 (OMO 연결 상태 ${facts.omoStatus})${pin}`);
 	else {
@@ -145,7 +147,7 @@ export function createVersionReport(deps: {
 	compatUrl?: URL;
 }): () => Promise<string> {
 	const pkg = readJson(deps.packageUrl ?? new URL("../package.json", import.meta.url));
-	const compat = readJson(deps.compatUrl ?? new URL("../test/contract/compat.json", import.meta.url));
+	const compat = readJson(deps.compatUrl ?? new URL("./engine/compat.json", import.meta.url));
 	return async () => {
 		const status = deps.omoStatus();
 		const info = status === "ready" ? deps.protocolInfo() : null;
