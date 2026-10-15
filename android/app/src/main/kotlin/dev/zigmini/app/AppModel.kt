@@ -61,7 +61,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-const val DEFAULT_SERVER = "http://redacted75:8701"
+const val DEFAULT_SERVER = ""
 internal const val PREFS = "zigmini"
 private const val KEY_SERVER = "server"
 
@@ -69,7 +69,9 @@ private const val KEY_SERVER = "server"
 internal fun userAgent() = "zigmini-android/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE}; ${Build.MODEL})"
 
 internal fun serverUrl(context: Context): String =
-    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_SERVER, null) ?: DEFAULT_SERVER
+    defaultServer(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_SERVER, null))
+
+internal fun defaultServer(stored: String?): String = stored ?: DEFAULT_SERVER
 
 enum class Screen { Loading, Pairing, Chat }
 
@@ -188,7 +190,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     val ui: StateFlow<UiState> = _ui
 
     @Volatile private var credential: String? = secrets.load()
-    private var api = newApi(_ui.value.serverUrl)
+    private var api = newApi(_ui.value.serverUrl.ifBlank { "http://127.0.0.1" })
     private var socket: GatewaySocket? = null
     /**
      * Whether the current socket connection has delivered its `state.snapshot`, the only activity baseline it gets: before
@@ -207,7 +209,9 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     private var connectionGeneration = 0L
 
     init {
-        if (testHooks == null) refresh() else syncDecisionDetails()
+        if (testHooks == null) {
+            if (_ui.value.serverUrl.isBlank()) _ui.update { it.copy(screen = Screen.Pairing) } else refresh()
+        } else syncDecisionDetails()
     }
 
     private fun newApi(url: String) = GatewayApi(url, { credential }, userAgent)
@@ -261,6 +265,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     }
 
     fun refresh() = io {
+        if (_ui.value.serverUrl.isBlank()) {
+            _ui.update { it.copy(screen = Screen.Pairing, busy = false) }
+            return@io
+        }
         _ui.update { it.copy(busy = true) }
         val status = statusRetrying(firstDelay = false)
         _ui.update { it.copy(busy = false) }
@@ -286,6 +294,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     }
 
     fun requestPairing() = io {
+        if (_ui.value.serverUrl.isBlank()) {
+            _ui.update { it.copy(screen = Screen.Pairing, busy = false) }
+            return@io
+        }
         _ui.update { it.copy(busy = true, pairingMessage = null) }
         val result = withContext(Dispatchers.IO) { api.requestPairing() }
         result.credential?.let {
