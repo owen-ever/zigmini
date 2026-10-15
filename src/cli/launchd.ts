@@ -314,7 +314,7 @@ export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninst
 	for (const name of names) {
 		const label = agentLabel(ctx.paths.launchdPrefix, name);
 		const path = plistPath(ctx.userHome, label);
-		if (deps.readAgent(path).kind === "missing") continue;
+		const present = deps.readAgent(path).kind !== "missing";
 		const state = agentState(deps, ctx, label);
 		if (state.loaded) {
 			if (state.pid !== null) for (const pid of withDescendants(deps, state.pid)) pids.push({ label, pid });
@@ -325,7 +325,7 @@ export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninst
 			}
 			deps.out(`중지됨: ${label}\n`);
 		}
-		if (uninstall) {
+		if (uninstall && present) {
 			deps.remove(path);
 			deps.out(`삭제됨: ${path}\n`);
 		}
