@@ -263,6 +263,13 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(launchd.ownership({ kind: "present", args: ["/b/bin/bun", "/repo/host/updater.ts"] }, ctx, "updater"), "ours");
 		strictEqual(launchd.ownership({ kind: "present", args: ["/b/bin/bun", "/repo2/host/updater.ts"] }, ctx, "tts"), "foreign");
 		strictEqual(launchd.ownership({ kind: "missing" }, ctx, "stt"), "missing");
+		// Voice agents run from the voice folder, not the package root; other agents do not get that allowance.
+		const voiceArg = `${ctx.paths.voice}/venv/bin/python`;
+		for (const name of ["stt", "tts"] as const) {
+			strictEqual(launchd.ownership({ kind: "present", args: [voiceArg, "-m", "server"] }, ctx, name), "ours");
+			strictEqual(launchd.ownership({ kind: "present", args: ["/elsewhere/python", "/elsewhere/server.py"] }, ctx, name), "foreign");
+		}
+		for (const name of ["updater"] as const) strictEqual(launchd.ownership({ kind: "present", args: [voiceArg] }, ctx, name), "foreign");
 	} },
 	{ name: "start-registers-the-bridge-then-the-gateway-and-waits-for-omo-ready", run: async ({ launchd }) => {
 		const fake = fakeSystem({ health: (call) => call < 3 ? null : call < 5 ? { status: 200, omo: "connecting", voice: "off" } : READY });
