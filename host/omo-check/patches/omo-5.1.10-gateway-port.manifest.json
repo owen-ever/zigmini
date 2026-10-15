@@ -4,8 +4,6 @@
     "omo": "5.1.10",
     "senpi": "2026.10.1-3"
   },
-  "candidate": "/Users/janos/Developer/zigmini-gateway-artifacts/omo-5.1.10-gateway-port",
-  "pristine": "/Users/janos/Developer/zigmini-gateway-artifacts/omo-5.1.10-stock-pristine",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
   "patches": [

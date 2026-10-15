@@ -70,6 +70,22 @@ import java.util.concurrent.TimeUnit
 class AppModelTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
 
+    @Test
+    fun freshInstallOpensPairingWithoutTryingAnUnconfiguredGateway() {
+        app.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().clear().commit()
+
+        assertEquals("", serverUrl(app))
+        val model = AppModel(app)
+        assertEquals(Screen.Pairing, model.ui.value.screen)
+        assertFalse(model.ui.value.busy)
+
+        model.requestPairing()
+        drainMain()
+        assertEquals(Screen.Pairing, model.ui.value.screen)
+        assertFalse(model.ui.value.busy)
+        assertNull(model.ui.value.errorNotice)
+    }
+
     private fun referenceChat(): ChatState = ChatState(items = (1L..5L).map {
         dev.zigmini.core.ChatItem.User("u$it", "", "source $it", false, sourceSeq = it)
     } + listOf(
