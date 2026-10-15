@@ -114,6 +114,8 @@ data class UiState(
     val voiceAvailable: Boolean = true,
     /** The active gateway's new version notice (`version.available`, `/api/update/status`); null hides the notice bar. */
     val versionNotice: VersionNotice? = null,
+    /** The active gateway's update progress or result (`update.progress`, `update.result`); null shows nothing. */
+    val updateLine: String? = null,
     val speaking: Boolean = false,
     val memoOpen: Boolean = false,
     val memoText: String = "",
@@ -610,6 +612,7 @@ class AppModel internal constructor(
                 voiceEvents++
                 applyVoiceAvailable(voiceAvailableOf(enabled))
             }
+            "update.progress", "update.result" -> updateLineOf(e.type, e.data)?.let { line -> _ui.update { it.copy(updateLine = line) } }
             "version.available" -> versionNoticeOf(e.data)?.let { notice ->
                 versionEvents++
                 _ui.update { it.copy(versionNotice = notice) }

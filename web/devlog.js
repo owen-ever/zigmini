@@ -31,6 +31,8 @@ const CATEGORY = {
 	"profile.updated": "system",
 	"voice.updated": "system",
 	"version.available": "system",
+	"update.progress": "system",
+	"update.result": "system",
 	"wake.heard": "voice",
 	"clap.double": "voice",
 	"tts.summary": "voice",
@@ -83,6 +85,10 @@ function summary(type, d = {}) {
 			return d.enabled === false ? "음성 꺼짐" : "음성 켜짐";
 		case "version.available":
 			return clip(`새 버전 ${d.latest ?? "?"} (지금 ${d.current ?? "?"})`);
+		case "update.progress":
+			return clip(`업데이트 ${d.from ?? "?"} → ${d.to ?? "?"}: ${d.label ?? d.phase ?? ""}`);
+		case "update.result":
+			return clip(`업데이트 ${d.ok ? "성공" : d.rolledBack ? "실패, 되돌림" : "실패"} ${d.from ?? "?"} → ${d.to ?? "?"}`);
 		case "memo.updated":
 			return `쪽지 ${d.text?.length ?? 0}자${d.width ? ` · ${d.width}×${d.height}` : ""}`;
 		case "wake.heard":

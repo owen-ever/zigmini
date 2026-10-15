@@ -1,4 +1,7 @@
 export const UPDATE_STATUS_PATH: string;
+export const UPDATE_PATH: string;
+export const UPDATE_CONSENT_PATH: string;
+export const UPDATE_STATE_PATH: string;
 export const NOT_CHECKED_LINE: string;
 export const UP_TO_DATE_LINE: string;
 export const CHECKOUT_LINE: string;
@@ -19,3 +22,15 @@ export interface UpdateView {
 export function parseNotice(data: unknown): VersionNotice | null;
 export function noticeLine(notice: VersionNotice | null): string | null;
 export function updateView(status: unknown): UpdateView;
+
+export type UpdateStep =
+	| { readonly kind: "started"; readonly id: string; readonly line: string }
+	| { readonly kind: "consent"; readonly message: string; readonly notice: { readonly version: number; readonly text: string } }
+	| { readonly kind: "schema"; readonly message: string; readonly lines: readonly string[] }
+	| { readonly kind: "busy"; readonly message: string }
+	| { readonly kind: "error"; readonly message: string };
+
+export function canUpdate(status: unknown): boolean;
+export function updateStep(status: number, body: unknown): UpdateStep;
+export function resultLine(result: unknown): string | null;
+export function progressLine(data: unknown): string | null;

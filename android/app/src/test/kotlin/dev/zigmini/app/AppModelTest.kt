@@ -1570,6 +1570,16 @@ class AppModelTest {
     }
 
     @Test
+    fun updateProgressAndResultFramesShowTheUpdateLine() {
+        val model = updateModel { null }
+        assertNull(model.ui.value.updateLine)
+        model.handleEnvelope(Envelope("update.progress", "*", "2026-10-15T00:00:00.000Z", buildJsonObject { put("from", "0.7.0-beta.14"); put("to", "0.7.0-beta.15"); put("label", "새 버전을 설치하는 중") }))
+        assertEquals("업데이트 중 (0.7.0-beta.14 → 0.7.0-beta.15): 새 버전을 설치하는 중", model.ui.value.updateLine)
+        model.handleEnvelope(Envelope("update.result", "*", "2026-10-15T00:00:00.000Z", buildJsonObject { put("from", "0.7.0-beta.14"); put("to", "0.7.0-beta.15"); put("ok", true) }))
+        assertEquals("업데이트를 마쳤습니다: 0.7.0-beta.14 → 0.7.0-beta.15", model.ui.value.updateLine)
+    }
+
+    @Test
     fun theConnectReadsTheUpdateStatusAndASlowerReadNeverOverwritesANewerFrame() {
         val reads = mutableListOf<CompletableDeferred<kotlinx.serialization.json.JsonElement?>>()
         val model = updateModel { CompletableDeferred<kotlinx.serialization.json.JsonElement?>().also { reads += it }.await() }

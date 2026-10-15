@@ -108,6 +108,10 @@ export function removeConsent(home: string): void {
 	rmSync(join(home, CONSENT_FILE), { force: true });
 }
 
+export function readPending(home: string): ConsentRecord | null {
+	return readRecord(join(home, PENDING_FILE));
+}
+
 export function writePending(home: string, record: ConsentRecord): void {
 	mkdirSync(home, { recursive: true });
 	writeRecord(join(home, PENDING_FILE), recordText(record));

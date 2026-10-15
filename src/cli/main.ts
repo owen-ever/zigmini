@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { type LaunchdContext, type LaunchdDeps, restartCommand, startCommand, statusCommand, stopCommand, systemContext, systemDeps } from "./launchd.ts";
+import { type LaunchdContext, type LaunchdDeps, restartCommand, startCommand, statusCommand, stopCommand, systemContext, systemDeps, UPDATER_COMMAND } from "./launchd.ts";
 import { cliGate, consentCommand, consentSummary, EXIT_DECLINED, loadNotice } from "../consent/consent.ts";
 import { installKind } from "../runtime/install-kind.ts";
 import { doctorCommand, systemDoctorDeps } from "./doctor.ts";
 import { setupCommand, stdinPrompt, systemSetupDeps } from "./setup.ts";
 import { pairCommand } from "./pair.ts";
+import { helperCommand, updateCommand } from "../update/cli.ts";
 
 export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
 
@@ -22,6 +23,8 @@ export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
   pair                        폰 등록 QR(유효 10분, 한 번 사용)을 터미널에 그립니다. 게이트웨이가 실행 중이어야 합니다
   pair --apk                  앱(APK) 내려받기 QR(유효 10분)을 터미널에 그립니다
   consent                     풀 액세스 권한 안내를 보이고 동의를 기록합니다(거부하면 멈춤)
+  update [버전] [--force]      새 버전으로 업데이트합니다(비우면 latest). DB 백업 뒤 설치·재시작하고, 실패하면 자동으로 되돌립니다
+                              (--force: 진행 중인 턴이 있어도 합니다. 게이트웨이가 실행 중이어야 합니다)
 
 setup 옵션:
   --non-interactive           묻지 않습니다
@@ -99,6 +102,11 @@ if (import.meta.main) {
 			process.exit(EXIT_DECLINED);
 		}
 		process.exit(await doctorCommand(argv.slice(1), systemDoctorDeps(deps, ctx, kind), ctx));
+	}
+	if (argv[0] === UPDATER_COMMAND) process.exit(await helperCommand(deps, ctx));
+	if (argv[0] === "update") {
+		process.exit(await updateCommand(argv.slice(1), { webPort: ctx.paths.ports.web, fetch: (url, init) => fetch(url, init), prompt: stdinPrompt(),
+			out: deps.out, err: deps.err, sleep: (ms) => Bun.sleep(ms), now: Date.now }));
 	}
 	const refusal = cliGate(argv[0], ctx.paths.home, kind, notice);
 	if (refusal !== null) {
