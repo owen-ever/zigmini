@@ -65,6 +65,22 @@ class GatewayApi(
         }
     }
 
+    /** `GET /api/app/version`: the app this gateway serves, or null when it serves none (or is older than APK serving). */
+    fun appVersion(): ServedApp? = call(request("api/app/version").get()).use { res ->
+        if (res.code == 404) return null
+        val json = body(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+        servedAppOf(json as? JsonObject ?: throw GatewayException(res.code, "malformed_app_version"))
+    }
+
+    /** `POST /api/app/download-link`: a 10-minute APK link on this gateway's own address, for the system browser. */
+    fun appDownloadLink(): String = call(request("api/app/download-link").post(ByteArray(0).toRequestBody())).use { res ->
+        val json = bodyJson(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, json.str("error") ?: "http_${res.code}")
+        val path = json.str("path")?.takeIf(::isApkLinkPath) ?: throw GatewayException(res.code, "malformed_download_link")
+        base.toString().trimEnd('/') + path
+    }
+
     fun status(): PairingStatus = call(request("api/device/status").get()).use { pairingStatusOf(it.code, it.body?.string().orEmpty()) }
 
     fun requestPairing(): PairingResult = call(request("api/device/request").post(ByteArray(0).toRequestBody())).use { res ->
@@ -74,8 +90,14 @@ class GatewayApi(
 
     fun memo(): Memo = GatewayJson.decodeFromJsonElement(Memo.serializer(), ok(request("api/memo").get()))
 
-    /** `GET /api/profile`: the user's nickname the gateway keeps, or null when none is set. */
-    fun nickname(): String? = (ok(request("api/profile").get()) as? JsonObject)?.str("nickname")?.takeIf { it.isNotBlank() }
+    /** `GET /api/profile`: the user's nickname and the agent's name and icon version the gateway keeps (improvement 87). */
+    fun profile(): AgentProfile = mergeProfile(AgentProfile(), ok(request("api/profile").get()))
+
+    /** `GET /api/profile/icon?v=<version>`: the agent icon's image bytes; a refusal (404 when none is set) throws. */
+    fun profileIcon(version: String): ByteArray = call(request("api/profile/icon", "v" to version).get()).use { res ->
+        if (!res.isSuccessful) throw GatewayException(res.code, bodyJson(res).str("error") ?: "http_${res.code}")
+        res.body?.bytes()?.takeIf { it.isNotEmpty() } ?: throw GatewayException(res.code, "empty_icon")
+    }
 
     /** `GET /api/settings/voice`: the gateway's voice setting, or null when it is unknown (older gateway, failure). */
     fun voiceEnabled(): Boolean? = runCatching {

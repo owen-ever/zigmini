@@ -39,6 +39,7 @@ import {
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { noticeLine, parseNotice, UPDATE_STATUS_PATH, updateView } from "./update.js";
+import { createAppDownload } from "./app-download.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -3347,6 +3348,31 @@ const enrollment = createEnrollment({
 	render: renderEnrollment,
 });
 
+// 앱 내려받기 (plan Todo 20): the APK download QR. Like the enrollment QR, the link token lives only inside the drawing.
+const apkEls = { qr: $("apk-qr"), left: $("apk-left"), version: $("apk-version"), message: $("apk-message"), renew: $("apk-renew") };
+
+function renderAppDownload(view, svg) {
+	apkEls.qr.replaceChildren();
+	if (view.qr && svg) apkEls.qr.append(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement);
+	apkEls.qr.hidden = !view.qr;
+	apkEls.left.textContent = view.countdown ?? "";
+	apkEls.version.textContent = view.version ?? "";
+	apkEls.version.hidden = view.version === null;
+	apkEls.message.textContent = view.message;
+	apkEls.message.classList.toggle("error", view.error);
+	apkEls.renew.hidden = !view.renew;
+}
+
+const appDownload = createAppDownload({
+	fetch: (path, init) => fetch(path, init),
+	now: Date.now,
+	qrcode: globalThis.qrcode,
+	setInterval: (fn, ms) => setInterval(fn, ms),
+	clearInterval: (timer) => clearInterval(timer),
+	render: renderAppDownload,
+});
+apkEls.renew.onclick = () => void appDownload.renew();
+
 function openSettings() {
 	if (settings.open) return;
 	settings.open = true;
@@ -3354,6 +3380,7 @@ function openSettings() {
 	settings.el.hidden = false;
 	settings.toggle.setAttribute("aria-expanded", "true");
 	void enrollment.start();
+	void appDownload.start();
 	settings.title.focus();
 }
 
@@ -3363,6 +3390,7 @@ function closeSettings() {
 	settings.el.hidden = true;
 	settings.toggle.setAttribute("aria-expanded", "false");
 	enrollment.stop();
+	appDownload.stop();
 	const back = settings.returnFocus;
 	settings.returnFocus = null;
 	(back instanceof HTMLElement && back !== document.body && document.contains(back) ? back : settings.toggle).focus();

@@ -2,12 +2,16 @@ package dev.zigmini.app
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.ui.graphics.ImageBitmap
 import dev.zigmini.core.ActionAnswer
+import dev.zigmini.core.AgentProfile
+import dev.zigmini.core.mergeProfile
 import dev.zigmini.core.CardGate
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.ChatState
@@ -55,6 +59,8 @@ import dev.zigmini.core.ModelChoice
 import dev.zigmini.core.ModelInfo
 import dev.zigmini.core.SlashCommand
 import dev.zigmini.core.historyPage
+import dev.zigmini.core.offersAppUpdate
+import dev.zigmini.core.ServedApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonElement
 import kotlinx.coroutines.CoroutineDispatcher
@@ -68,6 +74,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import java.util.UUID
@@ -153,6 +160,14 @@ data class UiState(
     val userMessageSignal: Long = 0,
     /** The profile nickname the gateway keeps (`/api/profile`, `profile.updated`); null shows "나". */
     val nickname: String? = null,
+    /** The active gateway's agent name (improvement 87); null shows "지그". */
+    val agentName: String? = null,
+    /** The active gateway's agent icon version; null means no custom icon. */
+    val agentIcon: String? = null,
+    /** The agent icon of [agentIcon] once loaded; null shows the built-in `zigmini_profile` picture. */
+    val agentAvatar: ImageBitmap? = null,
+    /** The cached agent icons of the enrolled gateways by gateway id, for the gateway list. */
+    val gatewayAvatars: Map<String, ImageBitmap> = emptyMap(),
     val referenceConv: String? = null,
     val draftReferences: List<MessageReference> = emptyList(),
     /** The enrolled gateways and the active one's id (improvement 88). */
@@ -160,6 +175,9 @@ data class UiState(
     val activeGateway: String? = null,
     /** The connection screen (gateway list, add, remove, switch) is shown over the chat. */
     val gatewaysOpen: Boolean = false,
+    /** The active gateway's app when its version code is higher than this app's (plan Todo 20); null hides the notice. */
+    val appUpdate: ServedApp? = null,
+    val appDownloadBusy: Boolean = false,
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
 }
@@ -194,6 +212,14 @@ internal data class AppModelTestHooks(
     val stopRecorder: (() -> ByteArray?)? = null,
     /** `POST /api/voice` with a finished recording. */
     val voice: suspend (ByteArray) -> Unit = { error("voice is not configured") },
+    /** `GET /api/profile`; null leaves the profile as it is. */
+    val profile: suspend () -> AgentProfile? = { null },
+    /** `GET /api/profile/icon?v=` with the version asked for. */
+    val profileIcon: suspend (String) -> ByteArray = { error("profile icon is not configured") },
+    /** `GET /api/app/version` as [GatewayApi.appVersion] answers it, `POST /api/app/download-link`, and the browser intent. */
+    val appVersion: suspend () -> ServedApp? = { null },
+    val appDownloadLink: suspend () -> String = { error("appDownloadLink is not configured") },
+    val openUrl: (String) -> Unit = {},
 )
 
 class AppModel internal constructor(
@@ -251,6 +277,7 @@ class AppModel internal constructor(
     init {
         if (testHooks == null) {
             if (_ui.value.serverUrl.isBlank()) _ui.update { it.copy(screen = Screen.Pairing) } else refresh()
+            loadGatewayAvatars()
         } else syncDecisionDetails()
     }
 
@@ -364,7 +391,7 @@ class AppModel internal constructor(
         gateways.forget(id)
         if (list.active == id) activate(next) else {
             gateways.save(next)
-            _ui.update { it.copy(gateways = next.entries) }
+            _ui.update { it.copy(gateways = next.entries, gatewayAvatars = it.gatewayAvatars - id) }
         }
     }
 
@@ -381,8 +408,10 @@ class AppModel internal constructor(
         val entry = list.activeEntry
         session = Session(entry, entry?.let { gateways.secrets(it.gatewayId).load() })
         api = newApi(entry?.baseUrl.orEmpty(), session)
+        shownIcon = null
         _ui.value = gatewayState(list).copy(screen = if (entry == null) Screen.Pairing else Screen.Loading)
         refresh()
+        loadGatewayAvatars()
     }
 
     /** Drops the active gateway's credential (the gateway no longer knows this device); the entry stays for a new enrollment. */
@@ -496,6 +525,7 @@ class AppModel internal constructor(
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, statusOpen = false, referenceConv = null, draftReferences = emptyList(),
+                appUpdate = null, appDownloadBusy = false,
             )
         }
     }
@@ -530,9 +560,10 @@ class AppModel internal constructor(
                 syncDecisionDetails()
                 // memo.updated frames missed while offline: the open panel shows the gateway's memo again.
                 if (_ui.value.memoOpen) loadMemo()
-                loadNickname()
+                loadProfile()
                 loadVoiceSetting()
                 loadUpdateStatus()
+                loadAppVersion()
             }
             GatewaySocket.State.UNAUTHORIZED -> {
                 stopChat()
@@ -549,9 +580,9 @@ class AppModel internal constructor(
             "memo.updated" -> if (e.str("clientId") != memoClientId) {
                 runCatching { GatewayJson.decodeFromJsonElement(Memo.serializer(), e.data) }.onSuccess(::applyMemo)
             }
-            "profile.updated" -> e.str("nickname")?.takeIf { it.isNotBlank() }?.let { name ->
+            "profile.updated" -> (e.data as? JsonObject)?.let { data ->
                 profileEvents++
-                _ui.update { it.copy(nickname = name) }
+                applyProfile(mergeProfile(currentProfile(), data))
             }
             "voice.updated" -> voiceUpdateOf(e.data)?.let { enabled ->
                 voiceEvents++
@@ -1044,14 +1075,90 @@ class AppModel internal constructor(
     private suspend fun saveMemo(text: String?, images: List<String>?): Memo =
         if (testHooks != null) testHooks.saveMemo(text, images) else remote { saveMemo(text, memoClientId, images) }
 
-    /** Counts `profile.updated` frames so a slower `GET /api/profile` never overwrites a newer nickname. */
+    /** Counts `profile.updated` frames so a slower `GET /api/profile` never overwrites a newer profile. */
     private var profileEvents = 0
+    /** The icon version [UiState.agentAvatar] shows or is loading; null when the built-in picture is shown. */
+    private var shownIcon: String? = null
+    private var iconLoad: Job? = null
 
-    private fun loadNickname() = io {
+    private fun currentProfile() = _ui.value.let { AgentProfile(it.nickname, it.agentName, it.agentIcon) }
+
+    private fun loadProfile() = scope.launch {
         val before = profileEvents
-        runCatching { remote { nickname() } }.onSuccess { name ->
-            if (profileEvents == before) _ui.update { it.copy(nickname = name) }
+        val read = try {
+            if (testHooks != null) testHooks.profile() else remote { profile() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the profile", e)
+            null
         }
+        if (read != null && profileEvents == before) applyProfile(read)
+    }
+
+    /** Shows [profile] everywhere the app names Zig or the user, loads its icon and keeps name and icon in the gateway list. */
+    private fun applyProfile(profile: AgentProfile) {
+        _ui.update { it.copy(nickname = profile.nickname, agentName = profile.agentName, agentIcon = profile.agentIcon) }
+        loadAgentIcon(profile.agentIcon)
+        val entry = session.entry ?: return
+        val name = profile.agentName ?: entry.name
+        if (entry.name == name && entry.icon == profile.agentIcon) return
+        val list = gateways.list().withProfile(entry.gatewayId, name, profile.agentIcon)
+        gateways.save(list)
+        session.entry = list.entries.firstOrNull { it.gatewayId == entry.gatewayId } ?: entry
+        _ui.update { it.copy(gateways = list.entries) }
+        if (socket != null) ConnectionService.start(getApplication())
+    }
+
+    /**
+     * Loads icon [version] of the active gateway from its cache or the gateway. Until it arrives the previous picture stays;
+     * a failure (or no icon) shows the built-in one. Only the version still current when the load ends is shown.
+     */
+    private fun loadAgentIcon(version: String?) {
+        if (version == shownIcon) return
+        iconLoad?.cancel()
+        shownIcon = version
+        val gatewayId = session.entry?.gatewayId
+        if (version == null) {
+            _ui.update { state -> state.copy(agentAvatar = null, gatewayAvatars = gatewayId?.let { state.gatewayAvatars - it } ?: state.gatewayAvatars) }
+            return
+        }
+        iconLoad = scope.launch {
+            val bitmap = try {
+                agentIcon(gatewayId, version)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AppModel", "could not load the agent icon", e)
+                null
+            }
+            if (shownIcon != version) return@launch
+            if (bitmap == null) shownIcon = null
+            _ui.update { state ->
+                state.copy(
+                    agentAvatar = bitmap,
+                    gatewayAvatars = gatewayId?.let { id -> if (bitmap == null) state.gatewayAvatars - id else state.gatewayAvatars + (id to bitmap) }
+                        ?: state.gatewayAvatars,
+                )
+            }
+        }
+    }
+
+    private suspend fun agentIcon(gatewayId: String?, version: String): ImageBitmap? {
+        gatewayId?.let { id -> withContext(ioDispatcher) { gateways.icons.read(id, version) } }?.let(::decodeIcon)?.let { return it }
+        val bytes = if (testHooks != null) testHooks.profileIcon(version) else remote { profileIcon(version) }
+        val bitmap = decodeIcon(bytes) ?: return null
+        if (gatewayId != null) withContext(ioDispatcher) { gateways.icons.write(gatewayId, version, bytes) }
+        return bitmap
+    }
+
+    /** The gateway list's icons: each enrolled gateway's cached agent icon of the version its entry names. */
+    private fun loadGatewayAvatars() = scope.launch {
+        val entries = _ui.value.gateways
+        val avatars = withContext(ioDispatcher) {
+            entries.mapNotNull { entry -> entry.icon?.let { gateways.icons.read(entry.gatewayId, it) }?.let(::decodeIcon)?.let { entry.gatewayId to it } }.toMap()
+        }
+        _ui.update { it.copy(gatewayAvatars = avatars + it.gatewayAvatars) }
     }
 
     /** Counts `voice.updated` frames so a slower `GET /api/settings/voice` never overwrites a newer setting. */
@@ -1102,6 +1209,36 @@ class AppModel internal constructor(
             if (available) it.copy(voiceAvailable = true)
             else it.copy(voiceAvailable = false, speaking = false, recording = false)
         }
+    }
+
+    private fun loadAppVersion() = scope.launch {
+        val served = try {
+            if (testHooks != null) testHooks.appVersion() else remote { appVersion() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the served app version", e)
+            null
+        }
+        _ui.update { it.copy(appUpdate = served.takeIf { offersAppUpdate(BuildConfig.VERSION_CODE, it) }) }
+    }
+
+    /** The "내려받기" button: a fresh link token, opened in the browser, which hands the APK to the system installer. */
+    fun downloadApp() {
+        if (_ui.value.appDownloadBusy || _ui.value.appUpdate == null) return
+        _ui.update { it.copy(appDownloadBusy = true) }
+        io({ "앱 내려받기" }) {
+            try {
+                val url = if (testHooks != null) testHooks.appDownloadLink() else remote { appDownloadLink() }
+                if (testHooks != null) testHooks.openUrl(url) else openInBrowser(url)
+            } finally {
+                _ui.update { it.copy(appDownloadBusy = false) }
+            }
+        }
+    }
+
+    private fun openInBrowser(url: String) {
+        getApplication<Application>().startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     fun dismissWorkSlot(id: String) {

@@ -1,0 +1,13 @@
+seed=2028220911914948 mutants=19 excluded=0 chosen=12
+noticeRepeatCount@IFEQ#0:negate killed: AssertionError: expected:<2> but was:<1>
+noticeHttpText@IF_ICMPLT#0:boundary killed: ComparisonFailure: expected:<[중간 프록시 오류 500 (게이트웨이 응답 아님)]> but was:<[게이트웨이 오류 500: http_500]>
+noticeHttpText@IF_ICMPLT#0:negate killed: ComparisonFailure: expected:<[중간 프록시 오류 502 (게이트웨이 응답 아님)]> but was:<[게이트웨이 오류 502: http_502]>
+noticeClearsOnRecovery@IFEQ#0:negate killed: AssertionError: null
+noticeRepeatCount@IADD#0:toISUB killed: AssertionError: expected:<2> but was:<0>
+noticeClearsOnRecovery@ICONST_0#0:0to-1 killed: AssertionError: another path's notice stays
+noticeRepeatCount@ICONST_1#1:1to2 killed: AssertionError: expected:<1> but was:<2>
+noticeRepeatCount@ICONST_1#0:1to2 killed: AssertionError: expected:<2> but was:<3>
+noticeHttpText@SIPUSH#0:500to501 killed: ComparisonFailure: expected:<[중간 프록시 오류 500 (게이트웨이 응답 아님)]> but was:<[게이트웨이 오류 500: http_500]>
+noticeClearsOnRecovery@IFNULL#0:negate killed: AssertionError: null
+noticeRepeatCount@ICONST_1#1:1to0 killed: AssertionError: expected:<1> but was:<0>
+noticeHttpText@IFEQ#0:negate killed: ComparisonFailure: expected:<[중간 프록시 오류 502 (게이트웨이 응답 아님)]> but was:<[게이트웨이 오류 502: http_502]>
