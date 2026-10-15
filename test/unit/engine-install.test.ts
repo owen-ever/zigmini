@@ -83,3 +83,26 @@ test("a hung smoke process reaches its bound and is reaped", async () => {
 		expect(readdirSync(f.omo).filter((name) => name.startsWith(".smoke-"))).toEqual([]);
 	} finally { f.clean(); }
 });
+
+test("Bun-only env -i builds patches and reads a cached stock version without git node or npm", async () => {
+	const f = installFixture();
+	const bin = join(f.home, "bun-only");
+	try {
+		mkdirSync(bin);
+		symlinkSync(process.execPath, join(bin, "bun"));
+		const source = `import {buildPatched,installStock,candidateExecutable} from ${JSON.stringify(new URL("../../src/engine/install.ts", import.meta.url).pathname)};
+const versions=await installStock("1.0.0",${JSON.stringify(f.omo)});
+const target=buildPatched("1.0.0",${JSON.stringify(f.omo)},${JSON.stringify(f.patches)});
+console.log(JSON.stringify({versions,target,executable:candidateExecutable(${JSON.stringify(f.candidate)})}));`;
+		const proc = Bun.spawn([
+			"/usr/bin/env", "-i", `HOME=${f.home}`, `ZIGMINI_HOME=${f.home}`, `ZGW_HOME=${f.home}`,
+			`BUN_INSTALL=${f.home}-bun`, "ZGW_HEAVY_SLOTS=off", `PATH=${bin}`, "/bin/sh", "-c",
+			'for tool in git node npm; do if command -v "$tool"; then exit 90; fi; done; exec bun -e "$1"',
+			"isolated-installer", source,
+		], { cwd: f.home, stdout: "pipe", stderr: "pipe", signal: AbortSignal.timeout(10_000) });
+		const [out, err, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+		expect(code).toBe(0);
+		expect(err).toBe("");
+		expect(JSON.parse(out)).toMatchObject({ versions: { omo: "1.0.0", senpi: "1.0.0" }, target: "1.0.0-zgw" });
+	} finally { f.clean(); }
+});
