@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 새 버전 알림: 게이트웨이가 시작할 때와 6시간마다 npm 레지스트리에서 `zigmini`의 `dist-tags.latest`를 읽고(`ZIGMINI_REGISTRY_URL`로 시험 레지스트리 지정), 지금 버전보다 새 버전이면(prerelease 비교, 예: `0.7.0-beta.15` > `0.7.0-beta.14`) 이벤트 `version.available`을 버전마다 한 번 보냅니다(npm 배포 계획 Todo 22). 웹은 상단 알림 줄과 설정의 "업데이트" 영역, Android 앱은 활성 게이트웨이의 알림 줄에 보이고, 새 `GET /api/update/status`가 상태를 줍니다. checkout 설치(이 맥의 Docker 운영)는 알림만 받고 업데이트 버튼 대상이 아닙니다(`updatable: false`). 조회 실패(404 포함, 아직 npm에 발행 전)는 화면에 보이지 않고 다음 주기로 넘어가며 `zigmini doctor`의 "새 버전 확인" 경고에만 나옵니다. 업데이트 실행은 하지 않으며 버전 번호와 기존 API는 바뀌지 않습니다.
 - 비밀 값 검사: Android 시험 `EnrollmentGuardTest.kt`의 가짜 등록 토큰(알파벳 순서 문자열)을 허용 목록(`scripts/secret-scan.allow.json`)에 이유와 함께 넣었습니다. 실제 비밀 값이 아니며 검사 규칙은 바뀌지 않습니다.
 - 수정: Todo 15 검증 지적을 반영했습니다. 통합 브랜치 머지 때 손상된 CHANGELOG의 Todo 21 줄을 원본대로 복구하고, `zigmini pair`·setup의 터미널 QR 여백을 QR 규격의 4모듈로 넓혔으며(블록 문자를 비트맵으로 그려 jsqr로 디코드해 확인, `test/fixtures/qr-decode.ts --ansi`), 앞 항목의 오타(끊습니다)를 고쳤습니다. 동작 변화는 터미널 QR 여백뿐입니다.
 - 증거: Todo 15의 뮤테이션 증거(`.omo/evidence/mutation/*enroll-web*`, `*cli-pair*`)를 통합 브랜치 머지 뒤 트리에서 새 시드로 다시 만들고, QA 증거 텍스트에 머지 뒤 재확인 결과를 덧붙였습니다. 코드와 동작 변화는 없습니다.
