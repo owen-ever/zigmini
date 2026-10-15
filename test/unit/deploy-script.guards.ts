@@ -48,7 +48,7 @@ exit 0`);
 		const home = join(dir, "home");
 		const result = Bun.spawnSync(["bash", script], {
 			cwd: ROOT,
-			env: { ...process.env, ...env, PATH: `${bin}:${process.env.PATH}`, ZGW_HOME: home },
+			env: { ...process.env, ...env, PATH: `${bin}:${process.env.PATH}`, ZGW_HOME: home, ZIGMINI_HOME: home },
 		});
 		const lines = existsSync(calls) ? readFileSync(calls, "utf8").trim().split("\n") : [];
 		const step = (prefix: string) => lines.findIndex((line) => line.startsWith(prefix));
