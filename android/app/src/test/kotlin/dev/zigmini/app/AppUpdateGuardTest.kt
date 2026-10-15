@@ -112,7 +112,7 @@ class AppUpdateEquivalenceTest {
         val returns = AppUpdateMutator.all().filter { it.id.contains("@ARETURN#") }
         val excluded = returns.filter { AppUpdateMutator.excludedReason(it) != null }.map { it.id }
         assertTrue(excluded.toString(), excluded.isNotEmpty() && excluded.all { it.startsWith("servedAppOf@ARETURN#") })
-        assertTrue("a ServedApp return is still mutated", returns.any { AppUpdateMutator.excludedReason(it) == null && it.method == "servedAppOf" })
+        assertTrue("a ServedApp return is still mutated", returns.any { AppUpdateMutator.excludedReason(it) == null && it.method.startsWith("servedAppOf(") })
     }
 }
 
