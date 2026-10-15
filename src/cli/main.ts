@@ -1,17 +1,28 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type LaunchdContext, type LaunchdDeps, restartCommand, startCommand, statusCommand, stopCommand, systemContext, systemDeps } from "./launchd.ts";
+import { setupCommand, systemSetupDeps } from "./setup.ts";
 
 export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
 
 사용법: zigmini <명령> [옵션]
 
 명령:
+  setup                       설치합니다: 홈 폴더, 엔진(OMO), 설정, launchd 등록과 시작
   start                       게이트웨이와 브리지를 launchd에 등록하고 시작합니다
   stop                        게이트웨이와 브리지를 멈춥니다
   stop --uninstall            멈추고 이 패키지의 launchd plist를 모두 지웁니다
   restart [gateway|bridge]    다시 시작합니다
   status                      launchd 상태와 health를 보여 줍니다
+
+setup 옵션:
+  --non-interactive           묻지 않습니다
+  --accept-license            엔진 라이선스에 동의합니다
+  --agent-dir <경로>          공유 ~/.omo/agent 대신 쓸 전용 에이전트 폴더
+  --notion-token-file <경로>  Notion 토큰 파일(없으면 일정 기능 꺼짐)
+  --access <tailscale|lan|domain>, --domain <https://주소>
+                              외부 접속 선택
+  --engine-only               엔진 설치 단계만 실행합니다
 
 옵션:
   --version, -v   설치된 zigmini 버전을 출력합니다
@@ -55,6 +66,7 @@ export async function runCommand(argv: readonly string[], deps: LaunchdDeps, ctx
 
 if (import.meta.main) {
 	const argv = process.argv.slice(2);
+	if (argv[0] === "setup") process.exit(await setupCommand(argv.slice(1), () => systemSetupDeps(), HELP));
 	const code = await runCommand(argv, systemDeps(), systemContext());
 	if (code !== null) process.exit(code);
 	const result = runCli(argv, packageVersion());

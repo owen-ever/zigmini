@@ -44,6 +44,8 @@ import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { MaintenanceController } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
+import { agentDir, healthProviders } from "./model-accounts.ts";
+import { installKind } from "./runtime/install-kind.ts";
 
 const config = loadConfig();
 const store = new Store(config.dataDir);
@@ -526,6 +528,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			// Bug 72: what holds each conversation's automatic session rotation now.
 			rotation: hub.rotationStatus(),
 			voice: voiceSetting.enabled() ? "on" : "off",
+			...healthProviders(installKind(), agentDir()),
 		});
 	}
 	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
