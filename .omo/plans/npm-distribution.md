@@ -332,7 +332,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
 
 ### Wave 1 - 호스트 실행과 엔진
 
-- [ ] 7. 엔진 경계 `src/engine/`와 경계 검사
+- [x] 7. 엔진 경계 `src/engine/`와 경계 검사
   What to do: `src/engine/adapter.ts`에 인터페이스 `EngineAdapter { id; pinnedVersion(); installDir(home, version); binPath(home); launchArgs({ socket, sessionDir, extensions }); env(agentDir); supportedThreadSchema(home); smoke(home) }`를 둡니다. `src/engine/omo-ai.ts`가 지금 동작을 구현합니다: 실행 파일 `omo/current/node_modules/.bin/omo`(`bridge.ts:24-42`), 인자 `--mode rpc --listen unix://… --session-dir … -e model-control.ts -e task-control.ts`(`bridge.ts:44-67`), 환경 `OMO_CODING_AGENT_DIR`·`SENPI_CODING_AGENT_DIR`(`bridge.ts:67`), 지원 스키마 읽기(`thread-gateway-schema.ts:75-85`). `host/omo-bridge/bridge.ts`, `host/omo-check/thread-gateway-schema.ts`, `host/omo-bridge/rpc-host-gc.ts:46-48`이 어댑터를 씁니다. `test/unit/engine-boundary.test.ts`: `omo-ai`, `@code-yeongyu/`, `@earendil-works/`, `senpi` 문자열은 `src/engine/`, `host/omo-check/`, `host/omo-bridge/model-control.ts`, `task-control.ts`, `continuity-control.ts`, `test/`, 문서에만 있어야 합니다(`src/`에서는 `src/engine/`만; 지금 `src/version.ts:16,51`과 `src/omo-check-instructions.ts:3`의 문자열은 `src/engine/`의 상수로 옮김). 엔진 경계를 `src/engine/`에 두는 이유: Docker 이미지는 `src/`·`web/`만 복사하고(`Dockerfile:6-8`) `.dockerignore:64-67`이 `host/`를 빼므로, 게이트웨이가 쓰는 엔진 코드는 `src/` 안에 있어야 이 맥의 `./deploy.sh`가 계속 동작합니다(IS-17). 브리지(`host/`)는 이미 `src/`를 가져옵니다(`bridge.ts:5`).
   실행 해석기: `omo-ai/bin/omo.js:1`은 `#!/usr/bin/env node`이고 지금 브리지는 이 파일을 직접 실행합니다(`bridge.ts:53-54`). Node가 없는 새 맥에서는 이 방식이 실패합니다. 그래서 어댑터의 `launchCommand()`는 npm 설치 방식(Todo 2의 `installKind()`)에서 `[<bun 절대 경로>, <installDir>/node_modules/omo-ai/bin/omo.js, ...args]`를 돌려줍니다. checkout 방식(이 맥 이전 전)은 지금처럼 실행 파일을 직접 부릅니다.
   Must NOT do: checkout 방식의 실행 인자와 환경을 바꾸지 않습니다(같은 값). `ZGW_OMO_BIN` 테스트 우선 규칙(`bridge.ts:24-42`)을 유지합니다.
@@ -344,7 +344,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | refactor(engine): isolate omo-ai behind an engine adapter
   Recommended task executor category: deep-low - 여러 모듈의 엔진 의존을 한 인터페이스로 모읍니다.
 
-- [ ] 8. OMO 설치기: 받기·패치·라이선스 표시·기본 동작 확인
+- [x] 8. OMO 설치기: 받기·패치·라이선스 표시·기본 동작 확인
   What to do: (0) 먼저 확인(코드를 쓰기 전): 임시 폴더에 `package.json` `{"private":true}`를 두고 `bun add --exact omo-ai@5.1.30`을 실행한 뒤, 매니페스트 30개 파일의 경로(`patchRoot: node_modules`)가 있고 `originalSha256`이 모두 같은지, `node`·`npm`·`git`이 없는 PATH(`env PATH=<bun 폴더>:/usr/bin:/bin`)에서 `bun node_modules/omo-ai/bin/omo.js --version`과 RPC 모드 시작이 도는지 확인합니다. Bun으로 OMO가 돌지 않으면 구현을 멈추고 ask_user_question(required)으로 "Node도 필수 조건으로 할지"를 묻습니다(결정 표의 "Bun 필수"가 바뀌는 일이므로). Bun이 의존 패키지의 설치 스크립트를 건너뛰는 점도 같이 확인합니다(필요하면 `trustedDependencies`). 배치가 다르면 매니페스트를 Bun 배치 기준으로 다시 만들고, CI `contract` job(`ci.yml:41`)과 `check.ts`도 같은 설치기를 쓰게 합니다. 결과를 증거에 남깁니다. 그다음 `src/engine/install.ts`를 만듭니다(설치기는 호스트에서만 돕니다; 컨테이너는 OMO를 설치하지 않음. 패치 파일은 `host/omo-check/patches/`에서 읽음). (1) 받기: Bun만으로 `omo-ai@<src/engine/compat.json의 버전>`을 `<home>/omo/<버전>`에 설치합니다(`bun add --cwd <dir> --exact omo-ai@<ver>`; npm 없이 동작해야 함). (2) 패치: `src/engine/apply-patch.ts`가 unified diff를 TS로 적용합니다(git 없이). 매니페스트(`host/omo-check/patches/omo-<ver>-gateway-port.manifest.json`)의 `originalSha256`을 적용 전, `patchedSha256`을 적용 후 확인합니다. 하나라도 다르면 중단하고 `<ver>-zgw`를 만들지 않습니다. 순정 폴더는 복사해서 쓰고 그대로 둡니다(`check.ts:190-232`와 같은 순서). (3) 라이선스: `<home>/omo/<ver>-zgw/ZIGMINI-MODIFIED.md`에 "이 사본은 zigmini가 수정함", 수정 파일 30개 목록, Sustainable Use License 1.0 전문을 씁니다. setup은 라이선스 요약과 전문 경로를 보이고 동의를 받습니다(`--accept-license` 비대화). 동의하면 `<home>/omo/LICENSE-ACCEPTED.json`(`{ license: "Sustainable Use License 1.0", sha256, acceptedAt }`)을 씁니다. `--engine-only`는 이 기록의 sha256이 같으면 다시 묻지 않고, 다르면 "엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요"로 멈춥니다. (4) 기본 동작 확인 `smoke`: 시험 소켓으로 엔진을 RPC 모드로 띄우고 `OmoClient` 핸드셰이크, 세션 열기·닫기, 확장 도구 등록을 확인한 뒤 끕니다. (5) `current` 링크를 바꿉니다. `host/omo-check/check.ts`의 `install`/`buildPatched`가 이 모듈을 씁니다(같은 결과).
   Must NOT do: 사용자의 `~/.omo`를 바꾸지 않습니다. 이 맥의 `~/.zigmini-gateway/omo`를 시험에 쓰지 않습니다.
   Closes: GAP-4
@@ -355,7 +355,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(engine): install and patch OMO without git or npm
   Recommended task executor category: deep-low - 패치 적용기와 무결성 검사, 설치 흐름을 함께 다룹니다.
 
-- [ ] 9. launchd 생성기와 `zigmini start/stop/status`
+- [x] 9. launchd 생성기와 `zigmini start/stop/status`
   What to do: `src/cli/launchd.ts`가 plist 두 개를 만듭니다: `<prefix>.gateway`(`<bun 절대 경로> <패키지>/src/main.ts`), `<prefix>.bridge`(`<bun> <패키지>/host/omo-bridge/bridge.ts`). 기본 접두사 `com.zigmini`, `ZIGMINI_LAUNCHD_PREFIX`로 바꿈. `KeepAlive` `{ SuccessfulExit: false }`(비정상 종료만 다시 띄움; 동의 없음 같은 정상 거부 종료는 다시 띄우지 않음, Todo 38), `RunAtLoad` true, `ThrottleInterval` 10, 로그 `<home>/logs/<이름>.log`, `EnvironmentVariables`에 경로 모듈 값(`ZIGMINI_HOME`, 포트)과 `PATH`(bun 폴더, `/usr/bin:/bin:/usr/sbin:/sbin`), `BUN_INSTALL`(실행 중인 패키지 경로에서 구한 Bun 전역 설치 루트), 그리고 `<home>/config.env`가 있으면 그 `KEY=VALUE` 줄(`PATH`가 있으면 기본 PATH 대신 그 값을 씀)(Todo 10의 권한·접속 값, Todo 30이 쓰는 이 맥 값)을 합칩니다. `config.env`를 읽는 곳은 이 plist 생성기 하나입니다. 패키지 위치는 `import.meta.dir` 기준입니다. `src/cli/main.ts`에 `start`(bootstrap 또는 kickstart, `/api/health`의 `omo:"ready"`를 120초까지 기다림), `stop`(bootout, 남은 프로세스 확인), `stop --uninstall`(bootout과 함께 자기 plist 전부 삭제: gateway, bridge, updater, stt, tts; `bun remove -g zigmini` 전에 씀), `restart [gateway|bridge]`(`launchctl kickstart -k`), `status`(라벨 상태와 health 요약)를 넣습니다. 라벨 충돌 규칙: 같은 라벨의 plist(`~/Library/LaunchAgents/<라벨>.plist`)가 이미 있고 그 `ProgramArguments`가 이 패키지의 `src/main.ts`를 가리키지 않으면(예: 이 맥의 옛 `com.zigmini.gateway`는 `start.sh`를 도는 형태, `host/launchd/install.sh:55-80`), `setup`·`start`는 그 plist를 덮어쓰지 않고 거부하며 "이 맥은 옛 실행 방식입니다. `zigmini migrate`를 쓰세요"를 출력합니다. `--force`는 없습니다(옛 에이전트 해제는 Todo 36의 `host/launchd/install.sh --uninstall`만 함). plist 읽기는 함수 인자로 주입합니다. `~/Documents`·`~/Desktop`·`~/Downloads` 아래 패키지 경로는 거부합니다(`host/launchd/install.sh:27-32`).
   Must NOT do: 옛 라벨을 지우거나 바꾸지 않습니다.
   Closes: GAP-2, GAP-16
@@ -366,7 +366,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(cli): launchd agents and start/stop/status
   Recommended task executor category: unspecified-high - launchd 동작과 CLI를 함께 만듭니다.
 
-- [ ] 10. `zigmini setup` 명령
+- [x] 10. `zigmini setup` 명령
   What to do: `src/cli/setup.ts`가 단계 목록을 차례로 돌립니다. 각 단계는 다시 돌려도 결과가 같습니다(멱등). (1) 플랫폼: `process.platform === "darwin"`, `process.arch === "arm64"`, Bun 1.4 이상이 아니면 중단. (2) 홈 폴더 트리와 권한(비밀 값 폴더 0700). (3) 비밀 값: `secrets/omo-ws-token` 생성(브리지와 같은 형식, `bridge.ts:20`). (4) 엔진 설치(Todo 8)와 라이선스 동의. (5) 에이전트 폴더: 기본 `~/.omo/agent` 공유(결정 8), `--agent-dir <path>`로 전용 폴더 지정(브리지 `ZGW_OMO_AGENT_DIR`), 스키마 검사(Todo 12). OMO 권한은 launchd 환경 `ZGW_OMO_PERMISSION_PRESET=full-access`로 고정합니다(선택 없음). 권한 안내와 동의는 (1) 플랫폼 검사 바로 뒤, 다른 모든 단계 전에 Todo 38의 단계가 합니다. (6) 모델 계정: 에이전트 폴더 `auth.json`에 제공자가 하나도 없으면 고정 엔진의 로그인 방법을 안내합니다(실행자가 `omo --help`로 정확한 명령을 확인해 문구에 씀). 이미 있으면 "로그인됨(제공자 N개)"만 보입니다. 계정 식별자는 출력하지 않습니다. 제공자가 0개이면 `/api/health`에 `providers: 0`을 넣고, 웹 상단과 `zigmini doctor`가 "모델 계정에 로그인하세요"를 보입니다. (7) Notion 토큰(선택, 비우면 일정 기능 꺼짐). (7-1) `config.env`에 `PATH`가 없으면 setup을 실행한 셸의 `PATH`(bun 폴더를 맨 앞에)를 씁니다(`host/launchd/install.sh:35-50`과 같은 이유: launchd는 셸 PATH를 모름). (8) 음성: `voice-setting` 파일이 없을 때만 `off`를 씁니다(이전한 이 맥의 켜짐 값을 덮지 않음). (9) 외부 접속(Todo 27이 단계를 추가). (10) launchd 등록과 start(Todo 9). (10-1) 외부 접속 확인(도메인이면 HTTPS ping, Todo 27). (11) 결과 요약과 다음 할 일(폰 등록 QR은 Todo 15가 추가). 비대화 옵션: `--non-interactive --accept-license --access <tailscale|lan|domain> --domain <url> --notion-token-file <path> --agent-dir <path>`. 권한 동의는 비대화 옵션으로 건너뛸 수 없습니다(Todo 38). `--engine-only`는 엔진 설치 단계만 돌립니다(업데이트 도우미가 씀, Todo 23). setup은 `<home>/config.env`의 기존 키를 지우거나 바꾸지 않고, 이번 실행의 옵션으로 준 키만 씁니다.
   Must NOT do: postinstall에서 돌지 않습니다. 사용자의 `auth.json`에 쓰지 않습니다.
   Closes: GAP-1, GAP-2
@@ -377,7 +377,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(cli): zigmini setup
   Recommended task executor category: unspecified-high - 여러 단계를 하나의 멱등 흐름으로 묶습니다.
 
-- [ ] 11. `zigmini doctor`
+- [x] 11. `zigmini doctor`
   What to do: `src/cli/doctor.ts`로 `doctor.sh:38-213`의 검사를 TS로 옮깁니다: launchd 라벨 상태, 브리지 포트, 게이트웨이 health와 `omo` 상태, 음성(켜짐일 때만) health, OMO 버전(`current`, 고정 버전, npm 최신), RPC 호스트 데몬 목록(`rpc-host-gc.ts` 규칙, 나열만), thread gateway 스키마(Todo 12), 디스크 여유, GC 후보 수(Todo 24가 추가), 동의 상태(Todo 38), 그리고 게이트웨이의 웹 포트 `GET /api/doctor`(이 todo가 추가; 승인된 기기 수 `devices.approved`, 저장된 대화 턴 수 `conversations.turns`, 제공자 수 `providers`, 숫자만이고 식별자 없음). `--json` 출력, `--fix`(이상 구성요소만: 라벨이 등록되어 있으면 `launchctl kickstart -k`, 등록되어 있지 않으면 plist로 `launchctl bootstrap`). 종료 코드: 이상 있으면 1. `doctor.sh`는 이 맥 운영용으로 그대로 둡니다.
   Must NOT do: `--fix`에서 데몬에 신호를 보내지 않습니다(나열만).
   Closes: GAP-16
@@ -388,7 +388,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(cli): zigmini doctor
   Recommended task executor category: unspecified-low - 기존 셸 검사를 옮깁니다.
 
-- [ ] 12. 공유 에이전트 폴더 스키마 충돌 예방 (버그 73)
+- [x] 12. 공유 에이전트 폴더 스키마 충돌 예방 (버그 73)
   What to do: `src/engine/schema-guard.ts`: 저장소 스키마(`<agentDir>/gateway/gateway.sqlite`의 `user_version`, 복사본으로 읽음 - `thread-gateway-schema.ts:93-109`)와 엔진 지원 최대를 비교합니다. 브리지 시작 전(`bridge.ts` 시작 부분)과 `zigmini start`, 업데이트 사전 검사(Todo 23)에서 부릅니다. 저장소 > 지원이면: 브리지를 띄우지 않고 이유를 로그·health(`omo: "schema_too_new"`)·웹/앱 알림으로 보입니다. 안내 문구: "다른 OMO(전역 <버전>)가 공유 폴더 스키마를 <n>으로 올렸습니다. `zigmini update`로 맞는 버전을 받거나, 이 게이트웨이 전용 에이전트 폴더를 쓰세요(`zigmini setup --agent-dir`)". 전역 OMO(`~/.bun/install/global/node_modules/omo-ai/package.json`)가 엔진 고정 버전보다 새면 doctor 경고. 업데이트(새 엔진 버전)가 스키마를 올리는 경우 사전 검사가 "이 업데이트는 공유 스키마를 <a>→<b>로 올립니다. 같은 폴더를 쓰는 다른 OMO <버전>은 <b>를 지원/미지원" 경고를 보이고 사용자 확인을 받습니다. 이 맥의 운영 Docker 경로(브리지)도 같은 검사를 받습니다(경고만, 운영 정지 금지: `ZGW_SCHEMA_GUARD=warn`을 옛 셸 스크립트가 설정).
   Must NOT do: 사용자의 저장소를 열거나 고치지 않습니다(복사본만). 스키마를 내리지 않습니다.
   Closes: GAP-5
@@ -399,7 +399,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(engine): guard shared agent schema (bug 73 prevention)
   Recommended task executor category: unspecified-high - 시작 경로 세 곳과 안내를 함께 바꿉니다.
 
-- [ ] 13. OMO 검증 절차 이전 (개선 26, 버그 58)
+- [x] 13. OMO 검증 절차 이전 (개선 26, 버그 58)
   What to do: `host/omo-check/check.ts`가 경로 모듈과 엔진 어댑터를 씁니다. 테스트 실행은 무거운 명령 슬롯(`omo-check`)을 얻습니다. suite가 실패하면 체크 JSON에 실패 시각의 `ps -axo pid,ppid,rss,etime,command` 요약(bun·omo 프로세스만)과 슬롯 상태를 남깁니다(58의 동시 부하 추정을 확인할 근거). `--accept`는 `src/engine/compat.json`을 씁니다. `host/omo-check/patches/README.md`의 "임시 OMO 검증 전용 절차"를 npm 구조(엔진 고정 버전 = zigmini 릴리스, 설치기 `src/engine/install.ts`)에 맞게 고칩니다. 예약 `com.zigmini.omo-check`는 disabled·미등록을 유지합니다(26의 허가 경계 그대로). `check-omo.sh`와 `check.ts`는 개발자 명령입니다(checkout 전용, `bin`에 없음; 패키지에서 `test/`가 빠지므로). 설치자 쪽 확인은 Todo 8의 smoke입니다. README에 이 구분을 씁니다.
   Must NOT do: 예약을 활성화하지 않습니다. 이 맥의 `omo/current`를 바꾸지 않습니다.
   Closes: GAP-15(26, 58)
@@ -684,7 +684,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | chore: remove Docker runtime after migration
   Recommended task executor category: unspecified-low - 파일 삭제와 규칙 문서 갱신입니다.
 
-- [ ] 38. 풀 액세스 권한 안내와 필수 동의 (명령 3)
+- [x] 38. 풀 액세스 권한 안내와 필수 동의 (명령 3)
   What to do: 안내문의 기준 파일 `assets/permission-notice.json`(`{ version: 1, text }`)을 둡니다. 안내문에는 코드로 확인한 사실만 씁니다. 각 문장의 근거(file:line)를 증거 파일에 남기고, 확인하지 못한 문장은 쓰지 않습니다. 이미 확인한 사실: (1) 게이트웨이 OMO의 권한 프리셋은 `full-access`이고, 이 프리셋은 모든 권한·모든 대상에 `allow` 규칙 하나입니다(senpi 2026.10.11 `dist/core/extensions/builtin/permission-system/config.js:8` `{ permission: "*", pattern: "*", action: "allow" }`). 그래서 도구 호출마다 사용자 승인을 받지 않습니다. (2) 게이트웨이와 브리지는 로그인한 macOS 사용자의 LaunchAgent로 돕니다(Todo 9). 실행자가 확인해 쓸 것: 사용자 계정 권한 안의 파일 읽기·쓰기·삭제(엔진의 read/edit/write 도구), 셸 명령 실행(bash 도구), 네트워크 접근(웹 가져오기·검색 도구, 모델 API), 로그인한 모델 계정 사용과 사용량 소비(`<agentDir>/auth.json`), 공유 `~/.omo/agent`(세션, 메모리, 설정)를 같이 씀, 등록한 폰 앱의 요청도 같은 권한으로 실행됨, 샌드박스 유무(senpi 설정에서 확인; 없으면 "격리 없음"). `src/consent/consent.ts`: 동의 기록 `<home>/consent.json`(`{ noticeVersion, noticeSha256, acceptedAt, zigminiVersion }`, 권한 0600)을 읽고 씁니다. setup 단계(Todo 10의 (1) 플랫폼 검사 바로 뒤, 폴더 생성·OMO 설치·launchd 등록 전): 안내문 전체를 보이고 "동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다"를 묻습니다. 터미널이 아니면 표준 입력 한 줄을 읽습니다. 정확히 `동의`가 아니면 "동의하지 않아 아무것도 설치하지 않았습니다. 게이트웨이를 쓸 수 없습니다"를 출력하고 종료 코드 3으로 끝납니다(홈 폴더도 만들지 않음). 동의하면 기록을 쓰고 다음 단계로 갑니다. 시작 게이트(npm 설치에만, Todo 2의 `installKind()`로 판별): `zigmini start`, 게이트웨이 서버 시작(`src/main.ts` 서버 생성 전), 브리지 시작(`host/omo-bridge/bridge.ts` 시작 부분)이 기록을 확인합니다. 기록이 없거나 `noticeVersion`이 패키지 안내문과 다르면 포트를 열지 않고, 로그에 "권한 동의가 없습니다(안내문 버전 N). 맥 터미널에서 `zigmini consent`를 실행하세요"를 쓰고 종료 코드 0으로 끝납니다(KeepAlive `SuccessfulExit:false`라 다시 뜨지 않음). `zigmini consent`: 안내문을 보이고 동의를 기록합니다(홈 폴더가 없으면 `consent.json`만 담은 홈 폴더를 만듦; 거부하면 기록을 지우고 `zigmini stop`). setup은 지금 안내문 버전의 유효한 기록이 이미 있으면 다시 묻지 않습니다. `zigmini doctor`·`status`: 동의 상태(버전, 시각, 없음/만료)를 보입니다. 업데이트 때의 재동의와 동의 기록 전환은 Todo 23이 이 todo의 `src/consent/consent.ts` 함수(`readConsent`, `writePending`, `promotePending`, `restorePrev`)로 구현합니다. `package.json`에 `"zigmini": { "permissionNotice": { "version", "sha256", "text" } }`를 두고(레지스트리 문서에 package.json 필드가 그대로 실리므로, 업데이트 창이 새 안내문 본문을 tarball을 받지 않고 읽음) 단위 테스트가 기준 파일과 같은지 확인합니다. 안내문 내용을 바꾸는 변경은 `version`을 1 올려야 합니다(테스트: 본문 sha256이 바뀌었는데 version이 같으면 실패).
   Must NOT do: 동의를 건너뛰는 플래그·환경 변수를 만들지 않습니다. 이 맥의 checkout·Docker 실행에 게이트를 적용하지 않습니다(Todo 36 전). 안내문에 확인하지 않은 권한을 쓰지 않습니다.
   Closes: GAP-18
