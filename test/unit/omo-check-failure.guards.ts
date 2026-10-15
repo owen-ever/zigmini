@@ -12,6 +12,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "host/omo-check/failure-context.ts", anchor: "export function redact(" },
 	{ file: "host/omo-check/failure-context.ts", anchor: "export function parseProcesses(" },
 	{ file: "host/omo-check/failure-context.ts", anchor: "export function buildFailureContext(" },
+	{ file: "host/omo-check/failure-context.ts", anchor: "export function runSuites<" },
+	{ file: "host/omo-check/failure-context.ts", anchor: "export function failureFields(" },
 ];
 
 const PS = [
@@ -62,5 +64,33 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "ps-arguments-ask-for-pid-ppid-rss-etime-command", run: (m) => {
 		deepStrictEqual([...m.PS_ARGS], ["ps", "-axo", "pid,ppid,rss,etime,command"]);
+	} },
+	{ name: "failure-context-is-taken-right-after-the-first-failing-suite", run: (m) => {
+		const log: string[] = [];
+		const specs = [{ name: "a", files: [] }, { name: "b", files: [] }, { name: "c", files: [] }];
+		const outcome: Record<string, { pass: number; fail: number }> = { a: { pass: 3, fail: 0 }, b: { pass: 0, fail: 2 }, c: { pass: 0, fail: 0 } };
+		const context = { capturedAt: "t", processes: [], slots: { dir: "d", bypassed: false, held: [] } };
+		const r = m.runSuites(specs, (s) => { log.push(`run:${s.name}`); return outcome[s.name] as { pass: number; fail: number }; }, () => { log.push("capture"); return context; });
+		deepStrictEqual(log, ["run:a", "run:b", "capture", "run:c"]);
+		strictEqual(r.results.length, 3);
+		strictEqual(r.failureContext, context);
+	} },
+	{ name: "no-capture-when-every-suite-passes-and-an-empty-suite-counts-as-failure", run: (m) => {
+		let captures = 0;
+		const context = { capturedAt: "t", processes: [], slots: { dir: "d", bypassed: false, held: [] } };
+		const capture = () => { captures += 1; return context; };
+		const ok = m.runSuites([{ name: "a", files: [] }], () => ({ pass: 1, fail: 0 }), capture);
+		strictEqual(ok.failureContext, null);
+		strictEqual(captures, 0);
+		const empty = m.runSuites([{ name: "a", files: [] }], () => ({ pass: 0, fail: 0 }), capture);
+		strictEqual(empty.failureContext, context);
+		const twice = m.runSuites([{ name: "a", files: [] }, { name: "b", files: [] }], () => ({ pass: 0, fail: 1 }), capture);
+		strictEqual(captures, 2);
+		strictEqual(twice.failureContext, context);
+	} },
+	{ name: "failure-fields-are-added-only-for-a-failure", run: (m) => {
+		deepStrictEqual(m.failureFields(null), {});
+		const context = { capturedAt: "t", processes: [{ pid: 1, ppid: 0, rssKb: 2, etime: "00:01", command: "bun" }], slots: { dir: "d", bypassed: true, held: [] } };
+		deepStrictEqual(m.failureFields(context), { processes: context.processes, slots: context.slots, failureCapturedAt: "t" });
 	} },
 ];

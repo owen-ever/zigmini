@@ -64,3 +64,28 @@ export function buildFailureContext(input: { psOutput: string; slotDir: string; 
 		slots: { dir: input.slotDir, bypassed: input.bypassed, held: [...input.held].sort((a, b) => a.name.localeCompare(b.name)) },
 	};
 }
+
+export interface SuiteSpec {
+	name: string;
+	files: string[];
+}
+
+/** Runs the suites in order and takes the failure context right after the first failing one, before later suites change the load. */
+export function runSuites<R extends { pass: number; fail: number }>(
+	specs: readonly SuiteSpec[],
+	run: (spec: SuiteSpec) => R,
+	capture: () => FailureContext,
+): { results: R[]; failureContext: FailureContext | null } {
+	const results: R[] = [];
+	let failureContext: FailureContext | null = null;
+	for (const spec of specs) {
+		const result = run(spec);
+		results.push(result);
+		if (failureContext === null && (result.fail > 0 || result.pass === 0)) failureContext = capture();
+	}
+	return { results, failureContext };
+}
+
+export function failureFields(context: FailureContext | null): { processes?: ProcessRow[]; slots?: SlotState; failureCapturedAt?: string } {
+	return context ? { processes: context.processes, slots: context.slots, failureCapturedAt: context.capturedAt } : {};
+}

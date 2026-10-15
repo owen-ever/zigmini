@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 호스트: OMO 검증(`check-omo.sh`) 보완입니다(Todo 13 검증 지적). 실패 시각의 `processes`·`slots`를 모든 묶음이 끝난 뒤가 아니라 처음 실패한 묶음 직후에 남기고, 시험 묶음은 이 검증이 정한 실행 홈을 `ZGW_HOME`으로 받습니다(`ZIGMINI_HOME`만 준 경우에도 운영 홈에서 돌지 않음). 운영 동작과 호환성에는 영향이 없습니다.
 - 호스트: OMO 검증 도구(`check-omo.sh`, `host/omo-check/check.ts`)가 엔진 어댑터(`src/engine/omo-ai.ts`)의 설치 폴더·패키지 이름을 쓰고, 테스트 묶음이 실패하면 체크 JSON에 실패 시각의 `processes`(bun·omo 프로세스 요약, 비밀 값 인자는 가림)와 `slots`(슬롯 상태)를 남깁니다(개선 26, 버그 58, npm 배포 계획 Todo 13). 시험용 테스트 묶음은 상속된 `ZIGMINI_HOME` 없이 실행해 `ZGW_HOME`만 준 격리 홈에서도 통과합니다. 두 도구는 checkout 전용 개발자 명령이며 예약 `com.zigmini.omo-check`는 disabled·미등록 그대로입니다. 운영 동작과 호환성에는 영향이 없습니다.
 - 내부 구조: OMO 실행·환경·지원 스키마·버전 정보를 Docker에 포함되는 `src/engine/` 어댑터로 모았습니다(Todo 7). checkout 실행 인자와 환경 및 `ZGW_OMO_BIN` 우선순위는 유지하며, npm 설치는 Node 대신 Bun으로 엔진을 실행합니다.
 - 테스트: 상속된 `ZIGMINI_HOME`이 샌드박스의 `HOME`·`ZGW_HOME`을 덮지 않도록 격리했습니다. 테스트 환경 변수만 변경하며 게이트웨이 우선순위와 운영 동작은 그대로입니다.

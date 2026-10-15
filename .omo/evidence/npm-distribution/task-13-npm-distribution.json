@@ -162,5 +162,46 @@
       "[2026-10-15 12:29:51] omo 5.1.29 (senpi 1.0.0): 실패",
       ""
     ]
+  },
+  "failure_after_verifier_fix": {
+    "command": "heavy.sh omo-check -- ./check-omo.sh 5.1.29 (fake candidate bin; ZGW_HOME=ZIGMINI_HOME=<tmp>; slots enabled)",
+    "exit": "1",
+    "passed": false,
+    "results": [
+      {
+        "name": "연동 테스트",
+        "pass": 0,
+        "fail": 7
+      },
+      {
+        "name": "단위 테스트",
+        "pass": 1072,
+        "fail": 0
+      }
+    ],
+    "checkedAt": "2026-10-15T04:17:59.931Z",
+    "failureCapturedAt": "2026-10-15T04:16:32.422Z",
+    "captureSecondsBeforeReport": 87.509,
+    "processCount": 15,
+    "slots": {
+      "dir": "/tmp/zigmini-qa-13-20261015041629-fix/heavy-slots",
+      "bypassed": false,
+      "held": [
+        {
+          "name": "omo-check-1",
+          "pid": 55538
+        },
+        {
+          "name": "total-1",
+          "pid": 55538
+        }
+      ]
+    },
+    "logTail": [
+      "  연동 테스트 실패 출력 끝",
+      "[2026-10-15 13:17:59]   단위 테스트: 통과 1072, 실패 0",
+      "[2026-10-15 13:17:59] omo 5.1.29 (senpi 1.0.0): 실패",
+      ""
+    ]
   }
 }

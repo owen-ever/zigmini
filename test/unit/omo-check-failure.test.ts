@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { captureFailureContext, suite } from "../../host/omo-check/check.ts";
+import { captureFailureContext, SUITES, suite, suiteEnv } from "../../host/omo-check/check.ts";
 import * as failureContextModule from "../../host/omo-check/failure-context.ts";
 import { omoAi } from "../../src/engine/omo-ai.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
@@ -64,6 +64,29 @@ test("suites run without the inherited ZIGMINI_HOME and keep the other variables
 		process.env.ZIGMINI_HOME = dir;
 		try {
 			const result = suite("env", [file], { ZGW_QA_KEEP: "kept" });
+			expect([result.pass, result.fail]).toEqual([1, 0]);
+		} finally {
+			if (before === undefined) delete process.env.ZIGMINI_HOME;
+			else process.env.ZIGMINI_HOME = before;
+		}
+	});
+});
+
+test("check.ts runs the contract and unit suites against the resolved home", () => {
+	expect(SUITES.map((s) => s.name)).toEqual(["연동 테스트", "단위 테스트"]);
+	expect(SUITES[1]?.files).toEqual(["test/unit"]);
+	expect(suiteEnv("/x/omo", "/h")).toEqual({ ZGW_OMO_BIN: "/x/omo", ZGW_HOME: "/h" });
+	expect(suiteEnv("/x/omo").ZGW_HOME).toBe(runtimePaths().home);
+});
+
+test("with only ZIGMINI_HOME set in the parent, the suites see the resolved ZGW_HOME and no ZIGMINI_HOME", () => {
+	withHome((dir) => {
+		const file = join(dir, "home.test.ts");
+		writeFileSync(file, `import { expect, test } from "bun:test";\ntest("home", () => { expect(process.env.ZGW_HOME).toBe(process.env.ZGW_QA_EXPECT); expect(process.env.ZIGMINI_HOME).toBeUndefined(); });\n`);
+		const before = process.env.ZIGMINI_HOME;
+		process.env.ZIGMINI_HOME = "/tmp/zgw-other-home";
+		try {
+			const result = suite("home", [file], { ...suiteEnv("/x/omo", dir), ZGW_QA_EXPECT: dir });
 			expect([result.pass, result.fail]).toEqual([1, 0]);
 		} finally {
 			if (before === undefined) delete process.env.ZIGMINI_HOME;

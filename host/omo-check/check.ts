@@ -25,7 +25,7 @@ import { parseArgs } from "node:util";
 import { MaintenanceError, maintenanceRequest, type MaintenanceLease } from "../../src/maintenance.ts";
 import { ENGINE_PACKAGE, omoAi } from "../../src/engine/omo-ai.ts";
 import { acquire as acquireHeavySlot, isBypassed, needsSlot, slotDir, type Env, type Slot } from "../heavy-slot.ts";
-import { buildFailureContext, PS_ARGS, type FailureContext, type HeldSlot } from "./failure-context.ts";
+import { buildFailureContext, failureFields, PS_ARGS, runSuites, type FailureContext, type HeldSlot, type SuiteSpec } from "./failure-context.ts";
 import { resultLines, suiteResult, type SuiteResult } from "./suite-result.ts";
 import { candidateReport, defaultAgentDir } from "./thread-gateway-schema.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
@@ -274,7 +274,7 @@ function install(version: string): { omo: string; senpi: string } {
 }
 
 export function suite(name: string, files: string[], env: Record<string, string | undefined>, cwd = ROOT): SuiteResult {
-	// The tests pick their own home through ZGW_HOME; an inherited ZIGMINI_HOME would win over it (src/runtime/paths.ts order).
+	// ZIGMINI_HOME would win over the ZGW_HOME in env (src/runtime/paths.ts order), so it is dropped; callers pass the resolved home as ZGW_HOME (suiteEnv).
 	const r = run(["bun", "test", ...files], { ...env, ZIGMINI_HOME: undefined }, cwd);
 	return suiteResult(name, r.code, r.signal ? `${r.out}\n(bun test가 신호 ${r.signal}로 끝났습니다)\n` : r.out);
 }
@@ -333,6 +333,16 @@ function installNightly(): void {
 	const r = run(["launchctl", "bootstrap", `gui/${uid}`, plist]);
 	if (r.code !== 0) throw new Error(`launchd 등록 실패: ${r.out}`);
 	log(`매일 04:00 omo 점검을 launchd 에 등록했습니다 (${plist})`);
+}
+
+export const SUITES: readonly SuiteSpec[] = [
+	{ name: "연동 테스트", files: ["test/contract/senpi-rpc.contract.test.ts", "test/contract/omo-plugin.contract.test.ts", "test/contract/provider-accounts.contract.test.ts"] },
+	{ name: "단위 테스트", files: ["test/unit"] },
+];
+
+/** The suites always run against the home this check resolved, never against a default home of the tests. */
+export function suiteEnv(bin: string, home = ZGW_HOME): Record<string, string> {
+	return { ZGW_OMO_BIN: bin, ZGW_HOME: home };
 }
 
 export function checkSlot(env: Env = process.env): Promise<Slot> | null {
@@ -395,21 +405,17 @@ export async function main(): Promise<void> {
 	}
 	const threadGatewaySchema = candidateReport(join(OMO_DIR, target), existsSync(CURRENT) ? CURRENT : null, defaultAgentDir());
 	for (const line of threadGatewaySchema.lines) log(line);
-	const env = { ZGW_OMO_BIN: binOf(target) };
+	const env = suiteEnv(binOf(target));
 	const slot = await checkSlot();
 	let results: SuiteResult[];
-	let failureContext: FailureContext | null = null;
+	let failureContext: FailureContext | null;
 	try {
-		results = [
-			suite("연동 테스트", ["test/contract/senpi-rpc.contract.test.ts", "test/contract/omo-plugin.contract.test.ts", "test/contract/provider-accounts.contract.test.ts"], env),
-			suite("단위 테스트", ["test/unit"], env),
-		];
-		if (results.some((r) => r.fail > 0 || r.pass === 0)) failureContext = captureFailureContext();
+		({ results, failureContext } = runSuites(SUITES, (spec) => suite(spec.name, spec.files, env), () => captureFailureContext()));
 	} finally {
 		slot?.release();
 	}
 	const passed = results.every((r) => r.fail === 0 && r.pass > 0);
-	const report = { checkedAt: new Date().toISOString(), version, target, versions, pinned, passed, threadGatewaySchema: threadGatewaySchema.data, results, ...(failureContext ? { processes: failureContext.processes, slots: failureContext.slots, failureCapturedAt: failureContext.capturedAt } : {}) };
+	const report = { checkedAt: new Date().toISOString(), version, target, versions, pinned, passed, threadGatewaySchema: threadGatewaySchema.data, results, ...failureFields(failureContext) };
 	writeFileSync(join(CHECKS, `${report.checkedAt.replace(/[:.]/g, "-")}-${target}.json`), `${JSON.stringify(report, null, 2)}\n`);
 	for (const line of resultLines(results)) log(line);
 	log(`omo ${target} (senpi ${versions.senpi}): ${passed ? "통과" : "실패"}`);
