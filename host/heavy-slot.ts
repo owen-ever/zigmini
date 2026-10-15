@@ -1,0 +1,260 @@
+#!/usr/bin/env bun
+/**
+ * Host slots for heavy commands (improvement 40). Several agents share one Mac, so Android builds, full test runs,
+ * mutation runs and OMO checks take a slot before they start:
+ *
+ *   bun host/heavy-slot.ts run <android|test|mutation|omo-check> -- <command...>
+ *   bun run heavy test -- bun run test:all
+ *
+ * A slot is a directory under <runtime home>/heavy-slots (home from src/runtime/paths.ts) that holds the owner's PID. A command needs one slot of its kind
+ * (android 1, test 2, mutation 1, omo-check 1) and one of the shared total (2). A claim is atomic: the PID file is
+ * written into a private directory made with mkdir, which is then renamed onto the slot name (the rename fails while
+ * the slot exists). A slot whose owner PID is gone is reclaimed; reclaiming only removes the directory and never
+ * signals a process. ZGW_HEAVY_SLOTS=off or CI=true runs the command at once without a slot. A command started inside a
+ * slot sees ZGW_HEAVY_SLOT=<kind>; a nested caller of the same kind (android/build.sh, check-omo) does not take it again.
+ *
+ * The approach (mkdir lock, dead-PID reclaim) follows Dori heavy-slot.ts (MIT License); this file is a new implementation.
+ */
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { constants } from "node:os";
+import { join } from "node:path";
+import { runtimeHome } from "../src/runtime/paths.ts";
+
+export const KIND_CAPS = { android: 1, test: 2, mutation: 1, "omo-check": 1 } as const;
+export type Kind = keyof typeof KIND_CAPS;
+export const TOTAL_CAP = 2;
+export const NOTICE_MS = 10_000;
+const POLL_MS = 500;
+const USAGE = "사용법: bun host/heavy-slot.ts run <android|test|mutation|omo-check> -- <명령...>";
+
+export type Env = Record<string, string | undefined>;
+
+export function isKind(value: string): value is Kind {
+	return Object.hasOwn(KIND_CAPS, value);
+}
+
+export function isBypassed(env: Env): boolean {
+	return env.ZGW_HEAVY_SLOTS === "off" || env.CI === "true";
+}
+
+export function needsSlot(env: Env, kind: Kind): boolean {
+	return !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind;
+}
+
+export function slotDir(env: Env): string {
+	return join(runtimeHome(env), "heavy-slots");
+}
+
+export function isAlive(pid: number): boolean {
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code === "EPERM";
+	}
+}
+
+function ownerOf(path: string): number | null {
+	try {
+		const pid = Number(readFileSync(join(path, "pid"), "utf8").trim());
+		return Number.isInteger(pid) && pid > 0 ? pid : null;
+	} catch {
+		return null;
+	}
+}
+
+function slotNames(kind: Kind): string[] {
+	return Array.from({ length: KIND_CAPS[kind] }, (_, i) => `${kind}-${i + 1}`);
+}
+
+function totalNames(): string[] {
+	return Array.from({ length: TOTAL_CAP }, (_, i) => `total-${i + 1}`);
+}
+
+export function claim(dir: string, name: string, pid: number): boolean {
+	const temp = join(dir, `.claim-${name}-${pid}`);
+	rmSync(temp, { recursive: true, force: true });
+	mkdirSync(temp);
+	writeFileSync(join(temp, "pid"), `${pid}\n`);
+	try {
+		renameSync(temp, join(dir, name));
+		return true;
+	} catch {
+		rmSync(temp, { recursive: true, force: true });
+		return false;
+	}
+}
+
+/**
+ * Removes slots whose owner is gone and returns those owners. A per-slot reap guard (itself a claimed directory)
+ * makes the owner check and the removal one step, so a slot claimed again in between is never removed.
+ */
+export function reap(dir: string, alive: (pid: number) => boolean = isAlive): number[] {
+	const reaped: number[] = [];
+	let names: string[];
+	try {
+		names = readdirSync(dir);
+	} catch {
+		return reaped;
+	}
+	for (const name of names) {
+		const temp = /^\.claim-.+-(\d+)$/.exec(name);
+		if (temp) {
+			if (!alive(Number(temp[1]))) rmSync(join(dir, name), { recursive: true, force: true });
+			continue;
+		}
+		if (name.startsWith(".")) continue;
+		const path = join(dir, name);
+		const owner = ownerOf(path);
+		if (owner === null || alive(owner)) continue;
+		const guard = `.reap-${name}`;
+		const guardOwner = ownerOf(join(dir, guard));
+		if (guardOwner !== null && !alive(guardOwner)) rmSync(join(dir, guard), { recursive: true, force: true });
+		if (!claim(dir, guard, process.pid)) continue;
+		try {
+			if (ownerOf(path) === owner) {
+				rmSync(path, { recursive: true, force: true });
+				reaped.push(owner);
+			}
+		} finally {
+			rmSync(join(dir, guard), { recursive: true, force: true });
+		}
+	}
+	return reaped;
+}
+
+export function holders(dir: string): number[] {
+	let names: string[];
+	try {
+		names = readdirSync(dir);
+	} catch {
+		return [];
+	}
+	const pids = names.filter((name) => !name.startsWith(".")).map((name) => ownerOf(join(dir, name))).filter((pid): pid is number => pid !== null);
+	return [...new Set(pids)].sort((a, b) => a - b);
+}
+
+export interface Slot {
+	readonly names: readonly string[];
+	release(): void;
+}
+
+export function tryAcquire(dir: string, kind: Kind, pid: number = process.pid, alive: (pid: number) => boolean = isAlive): Slot | null {
+	mkdirSync(dir, { recursive: true });
+	reap(dir, alive);
+	for (const total of totalNames()) {
+		if (!claim(dir, total, pid)) continue;
+		for (const name of slotNames(kind)) {
+			if (!claim(dir, name, pid)) continue;
+			const names = [total, name];
+			let held = true;
+			return {
+				names,
+				release() {
+					if (!held) return;
+					held = false;
+					for (const slot of names) if (ownerOf(join(dir, slot)) === pid) rmSync(join(dir, slot), { recursive: true, force: true });
+				},
+			};
+		}
+		rmSync(join(dir, total), { recursive: true, force: true });
+		return null;
+	}
+	return null;
+}
+
+export interface WaitOptions {
+	readonly pid?: number;
+	readonly alive?: (pid: number) => boolean;
+	readonly pollMs?: number;
+	readonly now?: () => number;
+	readonly sleep?: (ms: number) => Promise<void>;
+	readonly notice?: (line: string) => void;
+}
+
+export function waitLine(kind: Kind, pids: readonly number[]): string {
+	return `슬롯 대기: ${kind} (사용 중: ${pids.join(", ")})`;
+}
+
+export async function acquire(dir: string, kind: Kind, options: WaitOptions = {}): Promise<Slot> {
+	const pid = options.pid ?? process.pid;
+	const alive = options.alive ?? isAlive;
+	const now = options.now ?? Date.now;
+	const sleep = options.sleep ?? ((ms: number) => Bun.sleep(ms));
+	const notice = options.notice ?? ((line: string) => console.error(line));
+	let told: number | null = null;
+	for (;;) {
+		const slot = tryAcquire(dir, kind, pid, alive);
+		if (slot) return slot;
+		const at = now();
+		if (told === null || at - told >= NOTICE_MS) {
+			notice(waitLine(kind, holders(dir)));
+			told = at;
+		}
+		await sleep(options.pollMs ?? POLL_MS);
+	}
+}
+
+export type Parsed = { readonly kind: Kind; readonly command: readonly string[] } | { readonly error: string };
+
+/** `run <kind> [--] <command...>`; `bun run heavy` may drop the `--`. */
+export function parseArgs(args: readonly string[]): Parsed {
+	if (args[0] !== "run") return { error: USAGE };
+	const kind = args[1] ?? "";
+	if (!isKind(kind)) return { error: `알 수 없는 종류: ${kind || "(없음)"}\n${USAGE}` };
+	const command = args[2] === "--" ? args.slice(3) : args.slice(2);
+	if (command.length === 0) return { error: `실행할 명령이 없습니다\n${USAGE}` };
+	return { kind, command };
+}
+
+export function exitStatus(code: number | null, signal: string | null): number {
+	if (code !== null) return code;
+	const number = signal ? (constants.signals as Record<string, number>)[signal] : undefined;
+	return 128 + (number ?? 0);
+}
+
+export interface RunOptions extends WaitOptions {
+	readonly env?: Env;
+	readonly dir?: string;
+}
+
+/** Runs `command` inside a slot of `kind` and returns its exit status. The child sees ZGW_HEAVY_SLOT=<kind>. */
+export async function runHeavy(kind: Kind, command: readonly string[], options: RunOptions = {}): Promise<number> {
+	const env = options.env ?? process.env;
+	const childEnv = { ...env, ZGW_HEAVY_SLOT: kind };
+	if (!needsSlot(env, kind)) return spawnAndWait(command, childEnv);
+	const slot = await acquire(options.dir ?? slotDir(env), kind, options);
+	const release = () => slot.release();
+	const onSignal = (code: number) => () => {
+		release();
+		process.exit(code);
+	};
+	const onInt = onSignal(130);
+	const onTerm = onSignal(143);
+	process.on("SIGINT", onInt);
+	process.on("SIGTERM", onTerm);
+	try {
+		return await spawnAndWait(command, childEnv);
+	} finally {
+		process.off("SIGINT", onInt);
+		process.off("SIGTERM", onTerm);
+		release();
+	}
+}
+
+async function spawnAndWait(command: readonly string[], env: Env): Promise<number> {
+	const child = Bun.spawn([...command], { env, stdin: "inherit", stdout: "inherit", stderr: "inherit" });
+	await child.exited;
+	return exitStatus(child.exitCode, child.signalCode);
+}
+
+export async function main(args: readonly string[]): Promise<number> {
+	const parsed = parseArgs(args);
+	if ("error" in parsed) {
+		console.error(parsed.error);
+		return 2;
+	}
+	return runHeavy(parsed.kind, parsed.command);
+}
+
+if (import.meta.main) process.exit(await main(Bun.argv.slice(2)));

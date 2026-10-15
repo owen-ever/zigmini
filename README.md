@@ -264,6 +264,13 @@ bun run test:contract      # test/contract/*.contract.test.ts
 bun run test:all           # 타입 검사 + 단위 + 계약
 ```
 
+여러 작업자가 같은 맥에서 돌 때는 무거운 명령을 호스트 슬롯(개선 40, `host/heavy-slot.ts`)으로 실행합니다. 슬롯은 종류별 상한(`android` 1, `test` 2, `mutation` 1, `omo-check` 1)과 전체 상한 2를 지킵니다. 슬롯이 차 있으면 "슬롯 대기: <종류> (사용 중: <PID 목록>)"을 10초마다 출력하며 기다립니다.
+```sh
+bun run heavy test -- bun run test:all
+bun run heavy mutation -- bun run test:mutation
+```
+`./android/build.sh`(apk, test, release, mutation, app-test, test-live)와 `./check-omo.sh`의 테스트 실행은 스스로 슬롯을 얻습니다. 슬롯 폴더는 실행 홈(`src/runtime/paths.ts`: `ZIGMINI_HOME` → `ZGW_HOME` → `~/.zigmini`) 아래 `heavy-slots`입니다. 슬롯 안에서 실행된 명령은 `ZGW_HEAVY_SLOT=<종류>`를 받고, 같은 종류를 다시 요청하면 슬롯을 더 얻지 않습니다(예: `bun run heavy omo-check -- ./check-omo.sh`). `ZGW_HEAVY_SLOTS=off` 또는 `CI=true`이면 슬롯 없이 바로 실행합니다. 죽은 프로세스가 쥐던 슬롯은 다음 요청이 회수합니다. 슬롯은 프로세스에 신호를 보내지 않습니다.
+
 | 파일 | 확인하는 것 |
 |---|---|
 | `versions.contract.test.ts` | 설치된 omo/senpi가 마지막으로 계약 테스트를 통과한 버전(`compat.json`)과 같은지 |
