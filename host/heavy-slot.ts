@@ -6,17 +6,19 @@
  *   bun host/heavy-slot.ts run <android|test|mutation|omo-check> -- <command...>
  *   bun run heavy test -- bun run test:all
  *
- * A slot is a directory under $ZGW_HOME/heavy-slots that holds the owner's PID. A command needs one slot of its kind
+ * A slot is a directory under <runtime home>/heavy-slots (home from src/runtime/paths.ts) that holds the owner's PID. A command needs one slot of its kind
  * (android 1, test 2, mutation 1, omo-check 1) and one of the shared total (2). A claim is atomic: the PID file is
  * written into a private directory made with mkdir, which is then renamed onto the slot name (the rename fails while
  * the slot exists). A slot whose owner PID is gone is reclaimed; reclaiming only removes the directory and never
- * signals a process. ZGW_HEAVY_SLOTS=off or CI=true runs the command at once without a slot.
+ * signals a process. ZGW_HEAVY_SLOTS=off or CI=true runs the command at once without a slot. A command started inside a
+ * slot sees ZGW_HEAVY_SLOT=<kind>; a nested caller of the same kind (android/build.sh, check-omo) does not take it again.
  *
  * The approach (mkdir lock, dead-PID reclaim) follows Dori heavy-slot.ts (MIT License); this file is a new implementation.
  */
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { constants } from "node:os";
 import { join } from "node:path";
+import { runtimeHome } from "../src/runtime/paths.ts";
 
 export const KIND_CAPS = { android: 1, test: 2, mutation: 1, "omo-check": 1 } as const;
 export type Kind = keyof typeof KIND_CAPS;
@@ -35,8 +37,12 @@ export function isBypassed(env: Env): boolean {
 	return env.ZGW_HEAVY_SLOTS === "off" || env.CI === "true";
 }
 
+export function needsSlot(env: Env, kind: Kind): boolean {
+	return !isBypassed(env) && env.ZGW_HEAVY_SLOT !== kind;
+}
+
 export function slotDir(env: Env): string {
-	return join(env.ZGW_HOME ?? join(env.HOME ?? "", ".zigmini-gateway"), "heavy-slots");
+	return join(runtimeHome(env), "heavy-slots");
 }
 
 export function isAlive(pid: number): boolean {
@@ -216,7 +222,7 @@ export interface RunOptions extends WaitOptions {
 export async function runHeavy(kind: Kind, command: readonly string[], options: RunOptions = {}): Promise<number> {
 	const env = options.env ?? process.env;
 	const childEnv = { ...env, ZGW_HEAVY_SLOT: kind };
-	if (isBypassed(env)) return spawnAndWait(command, childEnv);
+	if (!needsSlot(env, kind)) return spawnAndWait(command, childEnv);
 	const slot = await acquire(options.dir ?? slotDir(env), kind, options);
 	const release = () => slot.release();
 	const onSignal = (code: number) => () => {

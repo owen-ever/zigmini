@@ -14,7 +14,7 @@ export interface Modules { readonly hs: typeof import("../../host/heavy-slot.ts"
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	...["export const KIND_CAPS", "export const TOTAL_CAP", "export const NOTICE_MS"].map((anchor) => ({ file: SCRIPT_FILE, anchor, lines: 1 })),
 	...[
-		"export function isKind", "export function isBypassed", "export function slotDir", "export function isAlive", "function ownerOf",
+		"export function isKind", "export function isBypassed", "export function needsSlot", "export function slotDir", "export function isAlive", "function ownerOf",
 		"function slotNames", "function totalNames", "export function claim", "export function reap", "export function holders",
 		"export function tryAcquire", "export function waitLine", "export async function acquire", "export function parseArgs",
 		"export function exitStatus", "export async function runHeavy",
@@ -187,10 +187,30 @@ const PURE: readonly Guard<Modules>[] = [
 		deepStrictEqual(hs.holders(dir), [1, 801, 802]);
 		deepStrictEqual(hs.holders(join(dir, "missing")), []);
 	}) },
-	{ name: "slot-dir-follows-zgw-home", run: ({ hs }) => {
+	{ name: "slot-dir-follows-the-runtime-home", run: ({ hs }) => {
+		strictEqual(hs.slotDir({ ZIGMINI_HOME: "/z", ZGW_HOME: "/x/home", HOME: "/h" }), "/z/heavy-slots");
 		strictEqual(hs.slotDir({ ZGW_HOME: "/x/home", HOME: "/h" }), "/x/home/heavy-slots");
-		strictEqual(hs.slotDir({ HOME: "/h" }), "/h/.zigmini-gateway/heavy-slots");
+		strictEqual(hs.slotDir({ ZIGMINI_HOME: "", ZGW_HOME: "", HOME: "/h" }), "/h/.zigmini/heavy-slots");
 	} },
+	{ name: "needs-a-slot-unless-bypassed-or-already-inside-one-of-the-kind", run: ({ hs }) => {
+		strictEqual(hs.needsSlot({}, "omo-check"), true);
+		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "omo-check" }, "omo-check"), false);
+		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOT: "test" }, "omo-check"), true);
+		strictEqual(hs.needsSlot({ CI: "true" }, "android"), false);
+		strictEqual(hs.needsSlot({ ZGW_HEAVY_SLOTS: "off" }, "test"), false);
+	} },
+	{ name: "reap-tolerates-paths-removed-while-it-checks-owners", run: ({ hs }) => withDir((dir) => {
+		held(dir, ".claim-test-1-901", 901);
+		held(dir, "total-1", 903);
+		held(dir, ".reap-total-1", 902);
+		const gone = (pid: number) => {
+			if (pid === 901) rmSync(join(dir, ".claim-test-1-901"), { recursive: true, force: true });
+			if (pid === 902) rmSync(join(dir, ".reap-total-1"), { recursive: true, force: true });
+			return false;
+		};
+		deepStrictEqual(hs.reap(dir, gone), [903]);
+		deepStrictEqual(readdirSync(dir), []);
+	}) },
 	{ name: "exit-status-keeps-codes-and-signals", run: ({ hs }) => {
 		strictEqual(hs.exitStatus(0, null), 0);
 		strictEqual(hs.exitStatus(3, null), 3);
@@ -214,7 +234,8 @@ const PROCESS: readonly Guard<Modules>[] = [
 	}) },
 	{ name: "bypass-runs-without-touching-the-slot-dir", run: ({ hs }) => withDir(async (dir) => {
 		const slots = join(dir, "slots");
-		for (const env of [{ CI: "true" }, { ZGW_HEAVY_SLOTS: "off" }]) {
+		const bypasses: Record<string, string>[] = [{ CI: "true" }, { ZGW_HEAVY_SLOTS: "off" }, { ZGW_HEAVY_SLOT: "android" }];
+		for (const env of bypasses) {
 			held(slots, "total-1", process.pid);
 			held(slots, "total-2", process.pid);
 			const code = await within(hs.runHeavy("android", ["sh", "-c", "exit 4"], { env: { PATH: process.env.PATH, ...env }, dir: join(dir, "other") }),
