@@ -1,0 +1,60 @@
+# Todo 29 (ci-mutation, improvement 47) QA evidence - 2026-10-15T11:31:18.129Z
+# worktree /Users/janos/Developer/zigmini-gateway-wt/npm-29, branch feat/npm-29-ci-mutation, base c782b6a
+
+## QA happy: parsed ci.yml (Bun.YAML) - triggers and the mutation job condition
+on: {"push":{"branches":["main"]},"pull_request":{"branches":["main"]},"workflow_dispatch":{"inputs":{"mutation":{"description":"Run bun run test:mutation with a seed taken from the commit SHA","type":"boolean","default":false}}}}
+job unit if= null timeout-minutes= 15
+job contract if= null timeout-minutes= 30
+job android if= null timeout-minutes= 30
+job mutation if= "github.event_name == 'workflow_dispatch' && inputs.mutation == true" timeout-minutes= 15
+unit steps: ["actions/checkout@v4","oven-sh/setup-bun@v2","bun install --frozen-lockfile","bun run typecheck","Check the npm package file list","bun test test/unit"]
+## QA happy: seed step run locally with GITHUB_SHA=HEAD
+sha8=c782b6ae -> ZGW_MUTATION_SEED=3347232430 (expected 3347232430)
+## QA happy: bun test test/unit/ci-workflow.test.ts test/unit/android-ci-parity.test.ts
+(pass) ci.yml: triggers are main push, main PR and manual run only (no dev push, no schedule) [0.19ms]
+(pass) ci.yml: the manual run has one boolean input mutation that is off by default [0.08ms]
+(pass) ci.yml: jobs are unit, contract, android (automatic, unchanged limits) and mutation [0.06ms]
+(pass) ci.yml: the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count [0.13ms]
+(pass) ci.yml: the seed is the first 8 hex digits of the commit SHA as a decimal number [10.27ms]
+(pass) ci.yml: the unit job checks the npm pack file list before the unit tests [0.10ms]
+(pass) a copy that adds a dev push trigger fails the trigger guard [5.45ms]
+(pass) a copy that lets the mutation job run on pull requests fails the mutation job guard [0.43ms]
+(pass) the contract job reads the engine pin from src/engine/compat.json [0.08ms]
+(pass) test:mutation stays a separate command outside test:all [0.06ms]
+(pass) bug 68: ./android/build.sh test runs exactly the Gradle tasks of the CI android job [0.36ms]
+ 11 pass
+ 0 fail
+## QA happy: unit pack-check step command run locally: bun test test/unit/package-shape.test.ts
+ 20 pass
+ 0 fail
+exit=0
+## actionlint: not installed; validated by YAML parse + guards + local step runs
+## QA failure: temp copy /tmp/zigmini-qa-29-1792063867735/repo with push: branches: [dev] -> the test must fail
+7c7
+<     branches: [main]
+---
+>     branches: [dev]
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
++     'dev'
+-     'main'
+(fail) ci.yml: triggers are main push, main PR and manual run only (no dev push, no schedule) [5.40ms]
+Expected: not <the unmodified copy text> (the copy's own failure-test replacement no longer matches the changed copy, so it fails too)
+(fail) a copy that adds a dev push trigger fails the trigger guard [0.14ms]
+ 8 pass
+ 2 fail
+exit=1
+## note: the real GitHub CI run (unit, contract, android and a dispatch with mutation=true) happens on the later dev->main PR / orchestrator-approved dispatch; this task did not run gh workflow run (minutes used here: 0)
+
+## mutation runs (fresh random seeds, no ZGW_MUTATION_SEED)
+MUTATION_SEED seed=2046991571 sample=20 candidates=46 excluded=0
+MUTANT {"line":93,"operator":"sha-slice","before":"run: echo \"ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:8}))\" >> \"$GITHUB_ENV\"","after":"run: echo \"ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:7}))\" >> \"$GITHUB_ENV\"","killedBy":"the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=2046991571 killed=20/20 ms=65
+MUTATION_EVIDENCE /Users/janos/Developer/zigmini-gateway-wt/npm-29/.omo/evidence/mutation/2026-10-15T113043.859Z-ci-workflow-seed2046991571.json
+MUTATION_SEED seed=2003447276 sample=46 candidates=46 excluded=0
+MUTANT {"line":93,"operator":"statement-deletion","before":"run: echo \"ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:8}))\" >> \"$GITHUB_ENV\"","after":"","killedBy":"the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly deep-equal:"}
+MUTANT {"line":93,"operator":"sha-slice","before":"run: echo \"ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:8}))\" >> \"$GITHUB_ENV\"","after":"run: echo \"ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:7}))\" >> \"$GITHUB_ENV\"","killedBy":"the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly deep-equal:"}
+MUTANT {"line":93,"operator":"radix-change","before":"run: echo \"ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:8}))\" >> \"$GITHUB_ENV\"","after":"run: echo \"ZGW_MUTATION_SEED=$((10#${GITHUB_SHA:0:8}))\" >> \"$GITHUB_ENV\"","killedBy":"the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=2003447276 killed=46/46 ms=158
+MUTATION_EVIDENCE /Users/janos/Developer/zigmini-gateway-wt/npm-29/.omo/evidence/mutation/2026-10-15T113048.614Z-ci-workflow-seed2003447276.json
+## earlier run before the operator fix: seed=1582779693 killed=19/20; survivor = command-change on the input description prose (no behavior). Operator now only mutates the command at line end; that evidence file was removed.
