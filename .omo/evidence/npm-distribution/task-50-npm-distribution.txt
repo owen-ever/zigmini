@@ -1,0 +1,7 @@
+Todo 50: cli-launchd ownership() voice agent guard
+Change: test/unit/cli-launchd.guards.ts only (guard "an-old-format-or-unreadable-plist-is-refused-and-left-untouched" gains voice-folder cases).
+Survivor closed: src/cli/launchd.ts equality-flip#0 on `voice !== null && arg.startsWith(voice)`.
+Replay: ZGW_MUTATION_SEED=1257454095 ZGW_MUTATION_COUNT=20 -> killed 20/20 (was 19/20).
+Full candidate coverage (193 candidates, ZGW_MUTATION_SLICE=k/4): 1/4 49/49, 2/4 48/48, 3/4 48/48, 4/4 48/48 -> 193/193, 0 survivors.
+New random seed 280137158 count 60 -> 60/60.
+Unit: bun test test/unit/cli-launchd*.test.ts -> 28 pass, 0 fail.
