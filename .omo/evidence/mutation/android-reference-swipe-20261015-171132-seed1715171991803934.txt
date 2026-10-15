@@ -1,0 +1,18 @@
+seed=1715171991803934 mutants=52 excluded=5 chosen=12
+excluded referenceSwipeAdds@FCMPG#0:toFCMPL: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeStarted@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeCancels@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@IFLT#0:boundary: dx >= 0 and dx > 0 differ only at dx = 0, where the follow branch maxOf(0, -max) also gives 0 (bug 64 run, seed 2674525915231204)
+referenceSwipeAdds@ICONST_1#0:1to0 killed: AssertionError: density=1.0: exactly 40.8dp adds
+referenceSwipeOffset@INVOKESTATIC#0:tomin killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<-64.0>
+referenceSwipeStarted@IFLE#0:negate killed: AssertionError: left past the slop just before the long-press time starts
+referenceSwipeStarted@IFNE#0:negate killed: AssertionError: exactly the slop does not start
+referenceSwipeActions@IFNE#0:negate killed: NoSuchElementException: List is empty.
+referenceSwipeStarted@ICONST_0#0:0to-1 killed: AssertionError: exactly the slop does not start
+referenceSwipeStarted@IFGE#0:negate killed: AssertionError: left past the slop just before the long-press time starts
+referenceSwipeAdds@IFGT#0:boundary killed: AssertionError: density=1.0: exactly 40.8dp adds
+referenceSwipeAdds@ICONST_0#0:0to1 killed: AssertionError: density=1.0: 40dp does not add
+referenceSwipeAdds@FMUL#0:toFDIV killed: AssertionError: density=2.0: 40dp does not add
+referenceSwipeCancels@IFLE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@IF_ICMPNE#0:negate killed: AssertionError: a clean horizontal move continues

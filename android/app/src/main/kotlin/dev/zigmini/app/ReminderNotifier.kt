@@ -25,6 +25,7 @@ import dev.zigmini.core.notifyTarget
 import dev.zigmini.core.questionNotification
 import dev.zigmini.core.questionNotificationAck
 import dev.zigmini.core.reminder
+import dev.zigmini.core.connectionTitle
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
@@ -140,11 +141,14 @@ class ReminderNotifier(private val context: Context) {
             false
         }
 
-    /** The one foreground notification: a [summary] and one line per gateway with its connection state. */
-    fun connectionNotification(summary: String? = null, lines: List<String> = emptyList()): Notification =
+    /**
+     * The one foreground notification. [agentName]: the active gateway's agent name (improvement 87); unknown keeps the
+     * app name in the title. [summary] and [lines]: how many gateways are connected and one line per gateway (improvement 88).
+     */
+    fun connectionNotification(agentName: String? = null, summary: String? = null, lines: List<String> = emptyList()): Notification =
         NotificationCompat.Builder(context, CHANNEL_CONNECTION)
             .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
-            .setContentTitle("지그미니 연결 유지 중")
+            .setContentTitle(connectionTitle(agentName))
             .setContentText(summary)
             .setStyle(if (lines.isEmpty()) null else NotificationCompat.InboxStyle().also { style -> lines.forEach(style::addLine) })
             .setOngoing(true)
