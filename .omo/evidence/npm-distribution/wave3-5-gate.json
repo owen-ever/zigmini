@@ -1,0 +1,121 @@
+{
+  "waves": [
+    3,
+    4,
+    5
+  ],
+  "todos": [
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    45,
+    46,
+    48,
+    49,
+    50,
+    51,
+    28,
+    29,
+    30,
+    31,
+    32
+  ],
+  "final_commit": "133641e",
+  "verdict": "pass",
+  "history": [
+    {
+      "commit": "d28b048",
+      "result": "fail",
+      "failures": [
+        "mutation voice-setting survivor -> Todo 49",
+        "pack scan ipv4 in CHANGELOG -> 263a427"
+      ]
+    },
+    {
+      "commit": "5cc11dd",
+      "result": "fail",
+      "failures": [
+        "mutation cli-launchd survivor -> Todo 50"
+      ],
+      "passed_reused": [
+        "android 412 tests 0 fail 1 skip",
+        "docker-image-check pass (0.7.0-beta.14, OMO 5.1.30)",
+        "fresh-install RESULT_OK 18/0/1, cleanup 0 leftovers"
+      ]
+    },
+    {
+      "commit": "c47e867",
+      "result": "fail",
+      "failures": [
+        "mutation cli-doctor survivor -> Todo 51 (exhaustive sweep 3835/3835, 0 survivors)"
+      ],
+      "note": "gate worker lost to host_shard_crash; results read from logs"
+    },
+    {
+      "commit": "133641e",
+      "result": "pass"
+    }
+  ],
+  "checks_on_133641e": {
+    "test_all_without_zigmini_home": {
+      "exit": 0,
+      "unit": "1502/0",
+      "contract": "99/0"
+    },
+    "test_all_with_temp_zigmini_home": {
+      "exit": 0,
+      "unit": "1502/0",
+      "contract": "99/0"
+    },
+    "mutation": {
+      "runs": 3,
+      "suites_per_run": 56,
+      "survivors": 0,
+      "seeds_first_two_per_run": [
+        [
+          821934536,
+          2094771339
+        ],
+        [
+          811652282,
+          2001133332
+        ],
+        [
+          1104585417,
+          1255054339
+        ]
+      ],
+      "lines": "wave3-5-mutation.txt"
+    },
+    "pack_secret_scan": {
+      "pack_exit": 0,
+      "files": 177,
+      "total": 0,
+      "failing": 0,
+      "gitleaks": "not installed"
+    },
+    "changelog": {
+      "unreleased_headings": 1,
+      "duplicate_lines": 0
+    }
+  },
+  "reused_from_5cc11dd": {
+    "reason": "after 5cc11dd only test files, test/fixtures/mutation.ts (opt-in slicing) and CHANGELOG changed",
+    "android": "412 tests, 0 failures, 1 skipped",
+    "docker_image_check": "pass",
+    "fresh_install": "RESULT_OK true, 18 passed, 0 failed, 1 skipped (voice), cleanup 0 leftovers"
+  },
+  "exhaustive_sweep": {
+    "todo": 51,
+    "suites": 56,
+    "candidates": 3835,
+    "killed": 3835,
+    "survivors": 0,
+    "seed": 51051,
+    "evidence": "task-51-npm-distribution.txt"
+  },
+  "logs": "/tmp/zgw-3c7e2118/gate-w3, gate-w3b, gate-w3c (not committed)"
+}

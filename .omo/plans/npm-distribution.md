@@ -378,13 +378,37 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | fix(test): Wave 2 gate failures
   Recommended task executor category: unspecified-high - 시험·뮤테이션 문제 세 가지입니다.
 
-- [ ] 48. 앱 안 업데이트 버튼 (Todo 23 후속, 실행 중 발견)
+- [x] 48. 앱 안 업데이트 버튼 (Todo 23 후속, 실행 중 발견)
   What to do: Todo 23 문구는 앱 포트의 인증된 기기가 `POST /api/update`를 보내고 안내문 버전이 바뀌면 409를 받는다고 가정하지만, 앱에는 버튼이 없습니다. 새 버전 알림에 npm 설치일 때만 '업데이트' 버튼(확인, 진행 표시, 409 consent_on_mac 안내, 오류 안내)을 넣습니다.
   Must NOT do: checkout·Docker 게이트웨이에는 버튼을 보이지 않습니다. 앱 포트 인증 규칙을 바꾸지 않습니다. 폰에 설치하지 않습니다.
   Acceptance criteria: `./android/build.sh test` 통과(버튼 표시 조건, 확인, 요청, 409, 오류 시험), 뮤테이션 생존 0, `bun run test:all` 통과.
   Parallelization: Wave 3 후속 | Blocked by: 22, 23 | Blocks: 32
   Commit: Y | feat(android): update button in the version notice
   Recommended task executor category: unspecified-high - Android 화면과 요청 흐름입니다.
+
+- [x] 49. 음성 설정 뮤테이션 빈틈 막기 (Todo 26 후속, Wave 3~5 관문에서 발견)
+  What to do: `src/voice-api.ts:50`의 `voice_not_installed` 409 막기를 지우는 변이가 살아남습니다(시드 1026900787). npm 설치에서 installed.json 없이 음성을 켜면 409와 설정 불변을 확인하는 감시 테스트를 더합니다.
+  Must NOT do: 출하 코드를 바꾸지 않습니다. CHANGELOG 줄에 IP·경로 같은 개인 값을 쓰지 않습니다.
+  Acceptance criteria: 같은 시드와 새 시드 2회에서 살아남은 변이 0, `bun run test:all` 통과.
+  Parallelization: Wave 3 후속 | Blocked by: 26 | Blocks: Wave 3~5 통합 관문 재실행
+  Commit: Y | test(voice): guard the voice_not_installed refusal
+  Recommended task executor category: unspecified-low - 감시 테스트 추가입니다.
+
+- [x] 50. launchd 소유 판별의 음성 분기 뮤테이션 빈틈 막기 (Todo 26 후속, Wave 3~5 관문 재실행에서 발견)
+  What to do: `src/cli/launchd.ts` ownership()의 `voice !== null` 등호 반전 변이가 살아남습니다(시드 1257454095). 음성 폴더로 시작하는 에이전트 인자를 판별하는 감시 테스트를 더합니다.
+  Must NOT do: 출하 코드를 바꾸지 않습니다. CHANGELOG 줄에 개인 값을 쓰지 않습니다.
+  Acceptance criteria: 같은 시드 20/20, 모든 후보 생존 0, `bun run test:all` 통과.
+  Parallelization: Wave 3 후속 | Blocked by: 26 | Blocks: Wave 3~5 관문
+  Commit: Y | test(launchd): guard voice agent ownership
+  Recommended task executor category: unspecified-low - 감시 테스트 추가입니다.
+
+- [x] 51. doctor 음성 분기 뮤테이션 빈틈과 전체 후보 일괄 점검 (Wave 3~5 좁힌 관문에서 발견)
+  What to do: `src/cli/doctor.ts`의 `!voiceInstall.installed` 부정 제거 변이가 살아남습니다(시드 2045827631). 감시 테스트를 더하고, 표본 관문이 빈틈을 하나씩만 찾으므로 모든 뮤테이션 묶음의 모든 후보를 한 번씩 돌려 남은 빈틈을 테스트로 막습니다.
+  Must NOT do: 출하 코드를 바꾸지 않습니다. 단언을 약하게 하거나 후보를 줄이지 않습니다. 동등 변이만 근거와 함께 제외합니다. CHANGELOG 줄에 개인 값을 쓰지 않습니다.
+  Acceptance criteria: 모든 묶음의 전체 후보에서 살아남은 변이 0, `bun run test:all` 종료 코드 0.
+  Parallelization: Wave 3 후속 | Blocked by: 50 | Blocks: Wave 3~5 관문
+  Commit: Y | test(mutation): close gaps found by a full candidate sweep
+  Recommended task executor category: unspecified-high - 전체 후보 점검과 감시 테스트 추가입니다.
 
 ### Wave 1 - 호스트 실행과 엔진
 
