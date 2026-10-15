@@ -420,3 +420,13 @@ TABS_LEFT:0
 [decode merged desktop capture] exit 0 format OK
 [gateway log] token-like strings: false
 [stop] gateway exit 0/null
+
+
+# ---- terminal QR re-made with a 4-module quiet zone (verifier fix) and decoded with jsqr ----
+[terminal QR evidence 20261015T075308] tree: b3405dd + the verifier fixes (QR_MARGIN 4); isolated gateway pid 24292 listening on 18300/18301; home /tmp/zigmini-qa-15-20261015T075308 (deleted after the run)
+[zigmini pair] exit 0; 35 lines; QR block 31 lines x 61 chars = 61 modules wide (53 + 4 + 4 quiet zone), 2 blank half-block lines above and below; containsToken=false containsPayload=false
+[decode with jsqr: bun test/fixtures/qr-decode.ts --ansi .omo/evidence/npm-distribution/task-15-npm-distribution-terminal.txt] exit 0 payload=zigmini://enroll?v=1&u=http%3A%2F%2F127.0.0.1%3A18301&t=gHV1…(43)&g=f0cdaef8e2a264425e385de286b92767&n=%EC%A7%80%EA%B7%B8 format OK 
+[exchange of the decoded terminal token on the app port] 200 {"deviceId":"0b70b55904aff5f2","credential":"0b70…(81)","gatewayId":"f0cdaef8e2a264425e385de286b92767"}
+[same token again] 410 {"error":"token_used"}
+[gateway log] token-like strings: false
+[stop] gateway exit 0/null; home removed

@@ -405,6 +405,18 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(accounts.agentDir({ HOME: "/u", ZGW_OMO_AGENT_DIR: "" }), "/u/.omo/agent");
 		strictEqual(accounts.agentDir({ HOME: "/u", ZGW_OMO_AGENT_DIR: "/a" }), "/a");
 	} },
+	{ name: "an npm install that declines the full-access consent exits 3, creates no home and starts no service", run: async ({ setup }) => {
+		for (const answer of ["", "no", null]) {
+			await withSandbox({ answers: [answer] }, async (box) => {
+				const deps = { ...box.deps, installKind: "npm" as const };
+				strictEqual(await setup.runSetup(BASE, deps), 3, String(answer));
+				strictEqual(existsSync(box.home), false);
+				deepStrictEqual([box.calls.engine.length, box.calls.start], [0, 0]);
+				strictEqual(box.calls.prompts.length, 1);
+				ok(box.err.join("").length > 0);
+			});
+		}
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [

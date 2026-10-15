@@ -33,7 +33,7 @@ function asciiLines(): string[] {
 	const qr = qrcode(0, "M");
 	qr.addData(PAYLOAD);
 	qr.make();
-	return qr.createASCII(1, 2).split("\n");
+	return qr.createASCII(1, 4).split("\n");
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -44,7 +44,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.payloadUrl(bad), null, bad);
 		}
 	} },
-	{ name: "the terminal QR is the library's half-block art, each line black on bright white, with a 2-module margin and no token", run: (m) => {
+	{ name: "the terminal QR is the library's half-block art, each line black on bright white, with a 4-module quiet zone and no token", run: (m) => {
 		const text = m.qrAnsi(qrcode, PAYLOAD);
 		const expected = asciiLines();
 		ok(text.endsWith("\n"));
@@ -52,7 +52,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(lines.length, expected.length);
 		for (const [i, line] of lines.entries()) strictEqual(line, `\x1b[30;107m${expected[i]}\x1b[0m`, `line ${i}`);
 		ok(!text.includes(TOKEN) && !text.includes("zigmini://"));
-		strictEqual(m.QR_MARGIN, 2);
+		strictEqual(m.QR_MARGIN, 4);
 	} },
 	{ name: "the caption rounds the remaining time up to whole minutes and never below zero", run: (m) => {
 		deepStrictEqual([600_000, 599_999, 60_001, 60_000, 1, 0, -1, -60_000].map((ms) => m.minutesLeft(T0 + ms, T0)), [10, 10, 2, 1, 1, 0, 0, 0]);

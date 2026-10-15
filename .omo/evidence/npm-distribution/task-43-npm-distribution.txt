@@ -1,0 +1,8 @@
+Todo 43: guard for the consent-declined exit of runSetup (npm install kind)
+Guard: test/unit/cli-setup.guards.ts "an npm install that declines the full-access consent exits 3, creates no home and starts no service"
+Mutation (ZGW_MUTATION_COUNT=60, ZGW_HEAVY_SLOTS=off, temp ZIGMINI_HOME/ZGW_HOME):
+  seed 1548786753 (replay of the survivor): killed=60/60
+  seed 1704517412 (random): killed=60/60
+  seed 489782888 (random): killed=60/60
+bun test test/unit/cli-setup*.test.ts: 22 pass, 0 fail
+heavy.sh test -- bun run test:all: exit 0
