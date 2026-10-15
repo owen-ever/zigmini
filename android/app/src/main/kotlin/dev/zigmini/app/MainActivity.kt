@@ -103,6 +103,7 @@ class MainActivity : ComponentActivity() {
             reloadDecisions = model::reloadDecisions,
             openOriginal = model::openOriginal,
             focusHandled = model::focusHandled,
+            inboxFocusHandled = model::inboxFocusHandled,
         )
         setContent {
             ZigTheme {

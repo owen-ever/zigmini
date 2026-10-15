@@ -143,6 +143,8 @@ data class UiState(
     val inboxError: String? = null,
     /** The chat card to bring into view after the inbox's 원문 보기. */
     val focusAction: String? = null,
+    /** The action id of the question a tapped notification asked for: the inbox scrolls it into view (improvement 88). */
+    val inboxFocus: String? = null,
     /**
      * The gateway's activity projection for this conversation on the current socket connection, kept apart from
      * [chat]: null until the connection's `state.snapshot` arrives, and on an older gateway that sends none.
@@ -376,6 +378,7 @@ class AppModel internal constructor(
         val list = gateways.list()
         val next = list.without(id)
         gateways.forget(id)
+        ReminderNotifier(getApplication()).forgetGateway(id)
         if (list.active == id) activate(next) else {
             gateways.save(next)
             _ui.update { it.copy(gateways = next.entries, gatewayAvatars = it.gatewayAvatars - id) }
@@ -393,9 +396,12 @@ class AppModel internal constructor(
         val list = gateways.list()
         if (list.entries.none { it.gatewayId == target.gatewayId }) return
         if (list.active != target.gatewayId) activate(list.select(target.gatewayId))
-        _ui.update { it.copy(gatewaysOpen = false, statusOpen = false) }
-        setInboxOpen(target.itemType == ITEM_QUESTION)
+        val question = target.itemType == ITEM_QUESTION
+        _ui.update { it.copy(gatewaysOpen = false, statusOpen = false, inboxFocus = if (question) target.itemId else null) }
+        setInboxOpen(question)
     }
+
+    fun inboxFocusHandled() = _ui.update { it.copy(inboxFocus = null) }
 
     /** Saves [list] and switches to its active gateway with a fresh session and a fresh screen state. */
     private fun activate(list: GatewayList) {

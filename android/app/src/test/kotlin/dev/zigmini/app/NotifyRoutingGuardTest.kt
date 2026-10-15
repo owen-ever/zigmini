@@ -141,14 +141,30 @@ private val NOTIFY_EQUIVALENT = mapOf(
         "the inlined isNotEmpty/isNotBlank result stays non-zero; takeIf only tests it against zero (1to0 of the same site is killed)",
 ) + notifyNullReturns()
 
-/** `return null` sites: replacing the returned value with null changes nothing. */
+/**
+ * `return null` sites: replacing the returned value with null changes nothing. A return counts only when nothing jumps
+ * between its `aconst_null` and the `areturn`: a shared exit that other paths jump to returns their values too.
+ */
 private fun notifyNullReturns(): Map<Regex, String> {
     val bytes = CodeMutator::class.java.classLoader!!.getResourceAsStream(NOTIFY_TARGET.replace('.', '/') + ".class")!!.readBytes()
     val node = org.objectweb.asm.tree.ClassNode().also { org.objectweb.asm.ClassReader(bytes).accept(it, 0) }
     return node.methods.filter { isNotifyTarget(it.name) }.flatMap { method ->
-        val real = method.instructions.toArray().filter { it.opcode >= 0 }
+        val all = method.instructions.toArray()
+        val targets = all.flatMap { insn ->
+            when (insn) {
+                is org.objectweb.asm.tree.JumpInsnNode -> listOf(insn.label)
+                is org.objectweb.asm.tree.TableSwitchInsnNode -> insn.labels + insn.dflt
+                is org.objectweb.asm.tree.LookupSwitchInsnNode -> insn.labels + insn.dflt
+                else -> emptyList()
+            }
+        }.toSet()
+        val real = all.filter { it.opcode >= 0 }
         real.filter { it.opcode == org.objectweb.asm.Opcodes.ARETURN }.withIndex()
-            .filter { (_, insn) -> real[real.indexOf(insn) - 1].opcode == org.objectweb.asm.Opcodes.ACONST_NULL }
+            .filter { (_, insn) ->
+                val previous = real[real.indexOf(insn) - 1]
+                previous.opcode == org.objectweb.asm.Opcodes.ACONST_NULL &&
+                    generateSequence(previous.next) { it.next }.takeWhile { it !== insn }.none { it in targets }
+            }
             .map { (n, _) -> Regex(Regex.escape("${method.name}@ARETURN#$n:returnNull")) to "this return already returns null" }
     }.toMap()
 }
