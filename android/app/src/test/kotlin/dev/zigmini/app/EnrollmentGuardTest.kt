@@ -142,7 +142,7 @@ private val ENROLL_EQUIVALENT = mapOf(
     Regex("isAllowedGatewayUrl@ICONST_1#2:1to2") to "the host split also splits at U+0000, which an OkHttp host never contains",
     Regex("isAllowedGatewayUrl@BIPUSH#3:.*") to "the initial capacity hint of the octet list",
     Regex("isPrivateIPv6@ICONST_0#1:.*") to "unreachable: OkHttp writes IPv6 groups in hex, so a 4-character group always parses",
-) + nullReturns() + defaultMasks()
+) + nullReturns(ENROLL_TARGET, ::isEnrollTarget) + defaultMasks(ENROLL_TARGET, ::isEnrollTarget)
 
 /**
  * Default-argument masks of constructor `$default` calls (`mask; aconst_null; invokespecial <init>(.., I, DefaultConstructorMarker)`).
@@ -150,10 +150,7 @@ private val ENROLL_EQUIVALENT = mapOf(
  * defaulted parameters are the bits the synthetic constructor tests (`iload; const; iand`), so a new defaulted field
  * moves the mask without a new entry here, and a flip of any defaulted parameter's bit stays a candidate.
  */
-private fun defaultMasks(): Map<Regex, String> = defaultMaskSites(ENROLL_TARGET, ::isEnrollTarget)
-
-/** [defaultMasks] for the methods of any [target] class that [isTarget] selects (the update rules use it too). */
-internal fun defaultMaskSites(target: String, isTarget: (String) -> Boolean): Map<Regex, String> {
+internal fun defaultMasks(target: String, methods: (String) -> Boolean): Map<Regex, String> {
     fun classOf(name: String) = org.objectweb.asm.tree.ClassNode().also {
         org.objectweb.asm.ClassReader(CodeMutator::class.java.classLoader!!.getResourceAsStream("$name.class")!!.readBytes()).accept(it, 0)
     }
@@ -169,7 +166,7 @@ internal fun defaultMaskSites(target: String, isTarget: (String) -> Boolean): Ma
         else -> "SIPUSH"
     }
     val found = mutableMapOf<Regex, String>()
-    for (method in classOf(target.replace('.', '/')).methods.filter { isTarget(it.name) }) {
+    for (method in classOf(target.replace('.', '/')).methods.filter { methods(it.name) }) {
         val real = method.instructions.toArray().filter { it.opcode >= 0 }
         for ((i, call) in real.withIndex()) {
             if (call !is org.objectweb.asm.tree.MethodInsnNode || call.opcode != org.objectweb.asm.Opcodes.INVOKESPECIAL || call.name != "<init>") continue
@@ -199,13 +196,10 @@ internal fun defaultMaskSites(target: String, isTarget: (String) -> Boolean): Ma
  * straight into it counts: when a jump lands between them (a shared `if (..) value else null` return), other paths return
  * a real value there, so the site stays a candidate.
  */
-private fun nullReturns(): Map<Regex, String> = nullReturnSites(ENROLL_TARGET, ::isEnrollTarget)
-
-/** [nullReturns] for the methods of any [target] class that [isTarget] selects (the update rules use it too). */
-internal fun nullReturnSites(target: String, isTarget: (String) -> Boolean): Map<Regex, String> {
+internal fun nullReturns(target: String, methods: (String) -> Boolean): Map<Regex, String> {
     val bytes = CodeMutator::class.java.classLoader!!.getResourceAsStream(target.replace('.', '/') + ".class")!!.readBytes()
     val node = org.objectweb.asm.tree.ClassNode().also { org.objectweb.asm.ClassReader(bytes).accept(it, 0) }
-    return node.methods.filter { isTarget(it.name) }.flatMap { method ->
+    return node.methods.filter { methods(it.name) }.flatMap { method ->
         val all = method.instructions.toArray()
         val targets = all.flatMap {
             when (it) {
@@ -263,14 +257,14 @@ class EnrollmentGuardTest {
     @Test fun gatewayIdsAndTokensKeepTheirCharacterSets() = guardIdsAndTokens(shippedEnrollment)
 
     @Test fun onlyLiteralNullReturnsAreExcludedAsEquivalent() {
-        val sites = nullReturns().keys.map { it.pattern }
+        val sites = nullReturns(ENROLL_TARGET, ::isEnrollTarget).keys.map { it.pattern }
         assertTrue(sites.any { it.contains("legacyGatewayEntry@ARETURN#0") })
         assertTrue(sites.any { it.contains("legacyGatewayEntry@ARETURN#1") })
         assertFalse("the entry return carries a real value", sites.any { it.contains("legacyGatewayEntry@ARETURN#2") })
     }
 
     @Test fun onlyMaskFlipsOutsideEveryDefaultedParameterAreExcluded() {
-        val masks = defaultMasks().keys.map { it.pattern }.filter { it.contains("legacyGatewayEntry@") }
+        val masks = defaultMasks(ENROLL_TARGET, ::isEnrollTarget).keys.map { it.pattern }.filter { it.contains("legacyGatewayEntry@") }
         assertEquals("one flip (bit 0, the parameter without a default) of the one constructor call", 1, masks.size)
     }
 

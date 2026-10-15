@@ -80,7 +80,7 @@ private fun isGatewayUpdateTarget(name: String) = GATEWAY_UPDATE_TARGETS.any { n
 
 /** Equivalent mutants, derived from the compiled class the same way as the enrollment rules: literal `return null` sites and dead default masks. */
 private val GATEWAY_UPDATE_EQUIVALENT: Map<Regex, String> by lazy {
-    nullReturnSites(GATEWAY_UPDATE_TARGET, ::isGatewayUpdateTarget) + defaultMaskSites(GATEWAY_UPDATE_TARGET, ::isGatewayUpdateTarget) +
+    nullReturns(GATEWAY_UPDATE_TARGET, ::isGatewayUpdateTarget) + defaultMasks(GATEWAY_UPDATE_TARGET, ::isGatewayUpdateTarget) +
         zeroTestedSites(GATEWAY_UPDATE_TARGET, ::isGatewayUpdateTarget)
 }
 

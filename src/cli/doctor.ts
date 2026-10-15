@@ -1,4 +1,4 @@
-import { readlinkSync, statfsSync } from "node:fs";
+import { existsSync, readlinkSync, statfsSync } from "node:fs";
 import { createConnection } from "node:net";
 import { relative, resolve, sep } from "node:path";
 import { consentState, loadNotice, readConsent } from "../consent/consent.ts";
@@ -7,7 +7,10 @@ import { bunInstallDir, checkSchema, globalEngineVersion, globalEngineWarning, r
 import { GC_PATH } from "../gc.ts";
 import { agentDir } from "../model-accounts.ts";
 import { type InstallKind } from "../runtime/install-kind.ts";
+import { readVoiceSetting } from "../voice-setting.ts";
+import { voiceLayout } from "../voice/install.ts";
 import { parseUpdateStatus, UPDATE_STATUS_PATH, type UpdateStatus } from "../update/check.ts";
+import { accessItem, pingAccess, readAccess } from "./access.ts";
 import { agentLabel, agentState, bootstrap, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, waitReady } from "./launchd.ts";
 
 /**
@@ -40,9 +43,14 @@ export interface DoctorDeps extends LaunchdDeps {
 	readonly diskFree: (path: string) => number | null;
 	readonly consent: () => ConsentView;
 	readonly gcCandidates?: () => number | null | Promise<number | null>;
+	/** npm install only (Todo 26): the raw voice setting and whether <home>/voice/installed.json exists; null elsewhere. */
+	readonly voiceInstall?: () => { readonly on: boolean; readonly installed: boolean } | null;
 	/** GET /api/update/status of the running gateway; null when it did not answer. */
 	readonly updateStatus?: (url: string) => Promise<UpdateStatus | null>;
+	readonly access?: () => Promise<DoctorItem>;
 }
+
+export const VOICE_NOT_INSTALLED = "음성 설정은 켜짐인데 음성이 설치되어 있지 않습니다. 웹 설정에서 '음성 설치'를 누르세요";
 
 export interface DoctorReport {
 	readonly ok: boolean;
@@ -107,6 +115,10 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 		items.push(...await voiceItems(deps, ctx, health.voice));
 		if (deps.updateStatus !== undefined) items.push(updateItem(await deps.updateStatus(`http://127.0.0.1:${ctx.paths.ports.web}${UPDATE_STATUS_PATH}`)));
 	}
+	const voiceInstall = deps.voiceInstall?.() ?? null;
+	if (voiceInstall !== null && voiceInstall.on && !voiceInstall.installed) {
+		items.push({ id: "voice.install", label: "음성 설치", status: "warn", detail: VOICE_NOT_INSTALLED });
+	}
 	const counts = health === null ? null : await deps.doctorApi(`http://127.0.0.1:${ctx.paths.ports.web}/api/doctor`);
 	if (health !== null) {
 		items.push(counts === null
@@ -135,6 +147,8 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 
 	const gc = deps.gcCandidates === undefined ? null : await deps.gcCandidates();
 	if (gc !== null) items.push({ id: "gc", label: "정리 후보", status: "info", detail: `${gc}개` });
+
+	if (deps.access !== undefined) items.push(await deps.access());
 
 	const consent = deps.consent();
 	items.push({ id: "consent", label: "권한 동의", status: consent.state === "valid" ? "ok" : consent.state === "skipped" ? "off" : "bad",
@@ -309,6 +323,9 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 				return null;
 			}
 		},
+		access: () => accessItem(readAccess(ctx.paths.home), (url) => pingAccess((target, init) => fetch(target, init), url)),
+		voiceInstall: () => kind === "checkout" ? null
+			: { on: readVoiceSetting(ctx.paths.voiceSettingFile), installed: existsSync(voiceLayout(ctx.paths.voice).installed) },
 		consent: () => {
 			if (kind === "checkout") return { state: "skipped", version: null, noticeVersion: null };
 			const notice = loadNotice();
