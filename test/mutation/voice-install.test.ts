@@ -24,7 +24,7 @@ test("Todo 26 guard tests kill a seeded sample of code mutants of the voice inst
 	// (each mutant's module copy stays in memory) cover every candidate.
 	const slice = /^(\d+)\/(\d+)$/.exec(process.env.ZGW_MUTATION_SLICE ?? "");
 	const sample = slice
-		? sampleMutants(candidates, seed, candidates.length).filter((_, index) => index % Number(slice[2]) === Number(slice[1]) - 1)
+		? sampleMutants(candidates, seed, candidates.length)
 		: sampleMutants(candidates, seed, count);
 	const mutantMs = Number(process.env.ZGW_MUTATION_MUTANT_MS ?? 30_000);
 	const timed = (mutant: (typeof sample)[number]): Promise<MutantResult> => {
