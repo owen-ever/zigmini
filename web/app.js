@@ -302,6 +302,10 @@ import("./workstatus-gl.js")
 applyNickname();
 applyAgentName();
 applyAgentIcon();
+fetch("/api/health")
+	.then((res) => (res.ok ? res.json() : null))
+	.then((health) => { $("login-notice").hidden = health?.providers !== 0; })
+	.catch((error) => console.warn("health load:", error));
 fetch("/api/profile")
 	.then((res) => (res.ok ? res.json() : null))
 	.then(receiveProfile)
