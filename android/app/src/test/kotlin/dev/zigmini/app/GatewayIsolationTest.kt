@@ -1,0 +1,206 @@
+package dev.zigmini.app
+
+import android.app.Application
+import android.content.Context
+import android.os.Looper
+import dev.zigmini.core.provisionalGatewayId
+import kotlinx.coroutines.Dispatchers
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.net.URLEncoder
+import java.util.concurrent.ConcurrentLinkedQueue
+
+/**
+ * Plan Todo 16 QA through the real [AppModel]: two fake gateways, `gw-a.local` and `gw-b.local`, answered inside the
+ * shared OkHttp client (no sockets), each issuing its own credential. Gateway calls run in place (Dispatchers.Unconfined) so the main looper
+ * alone orders the work.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class GatewayIsolationTest {
+    private val app: Application get() = RuntimeEnvironment.getApplication()
+
+    private class Seen(val path: String, val auth: String?, val cookie: String?)
+
+    private class FakeGateway(val host: String, val id: String, val credential: String, val token: String) {
+        val seen = ConcurrentLinkedQueue<Seen>()
+        @Volatile var knowsGatewayInfo = true
+        val url = "http://$host:8701"
+
+        fun answer(request: Request): Response {
+            val auth = request.header("Authorization")
+            val body = request.body?.let { Buffer().also(it::writeTo).readUtf8() }.orEmpty()
+            val path = request.url.encodedPath
+            seen += Seen(path, auth, request.header("Cookie"))
+            val authorized = auth == "Bearer $credential"
+            val (code, json) = when (path) {
+                "/api/enroll/exchange" ->
+                    if (body.contains("\"token\":\"$token\"")) 200 to """{"deviceId":"d","credential":"$credential","gatewayId":"$id"}"""
+                    else 410 to """{"error":"token_used"}"""
+                "/api/gateway" -> when {
+                    !knowsGatewayInfo -> 404 to ""
+                    authorized -> 200 to """{"gatewayId":"$id","agentName":"$host"}"""
+                    else -> 401 to """{"error":"device_not_approved"}"""
+                }
+                "/ws" -> 500 to ""
+                else -> if (authorized) 200 to (if (path == "/api/device/status") """{"state":"approved"}""" else "{}")
+                else 401 to """{"error":"device_not_approved"}"""
+            }
+            return Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(code).message("fake")
+                .body(json.toResponseBody("application/json".toMediaType())).build()
+        }
+
+        fun statusAuths() = seen.filter { it.path == "/api/device/status" }.map { it.auth }
+    }
+
+    private val a = FakeGateway("gw-a.local", "a".repeat(32), "a1.secretA", "A".repeat(43))
+    private val b = FakeGateway("gw-b.local", "b".repeat(32), "b1.secretB", "B".repeat(43))
+    private val sentTo = ConcurrentLinkedQueue<String>()
+    private val http = OkHttpClient.Builder()
+        .addInterceptor { chain ->
+            val request = chain.request()
+            sentTo += request.url.host
+            when (request.url.host) {
+                a.host -> a.answer(request)
+                b.host -> b.answer(request)
+                else -> error("no request may leave for ${request.url.host}")
+            }
+        }
+        .build()
+    private val store = GatewayStore(app, testKey)
+
+    private fun drainMain() = shadowOf(Looper.getMainLooper()).idle()
+
+    private fun model() = AppModel(app, null, store, http, Dispatchers.Unconfined)
+
+    private fun payload(gateway: FakeGateway, url: String = gateway.url) =
+        "zigmini://enroll?v=1&u=${URLEncoder.encode(url, Charsets.UTF_8)}&t=${gateway.token}&g=${gateway.id}&n=${gateway.host}"
+
+    /** The QA record: each request a gateway saw, its credential shown as the first 4 characters and the length only. */
+    private fun report(scenario: String, gateways: List<FakeGateway>) {
+        println("QA $scenario")
+        for (g in gateways) for (req in g.seen) {
+            val auth = req.auth?.removePrefix("Bearer ")?.let { "Bearer ${it.take(4)}…(${it.length})" } ?: "none"
+            println("QA   ${g.host} ${req.path} authorization=$auth cookie=${if (req.cookie == null) "none" else "zgw_device=${req.cookie.removePrefix("zgw_device=").take(4)}…"}")
+        }
+    }
+
+    /** Every request a gateway saw carried its own credential; only the exchange carried none. */
+    private fun assertOnlyOwnCredential(gateway: FakeGateway) {
+        for (req in gateway.seen) {
+            val expected = if (req.path == "/api/enroll/exchange") null else "Bearer ${gateway.credential}"
+            assertEquals("${gateway.host} ${req.path}", expected, req.auth)
+        }
+    }
+
+    @Test
+    fun twoEnrolledGatewaysEachGetOnlyTheirOwnCredential() {
+        val model = model()
+        model.enrollScanned(payload(a))
+        drainMain()
+        assertEquals(a.id, model.ui.value.activeGateway)
+        assertEquals(Screen.Chat, model.ui.value.screen)
+        model.enrollScanned(payload(b))
+        drainMain()
+        assertEquals(b.id, model.ui.value.activeGateway)
+        assertEquals(listOf(a.id, b.id), model.ui.value.gateways.map { it.gatewayId })
+        model.selectGateway(a.id)
+        drainMain()
+        assertEquals(a.id, model.ui.value.activeGateway)
+        assertEquals(b.url, store.list().entries.last().baseUrl)
+
+        assertEquals(listOf("Bearer a1.secretA", "Bearer a1.secretA"), a.statusAuths())
+        assertEquals(listOf("Bearer b1.secretB"), b.statusAuths())
+        report("happy: enroll A, enroll B, switch back to A", listOf(a, b))
+        assertOnlyOwnCredential(a)
+        assertOnlyOwnCredential(b)
+        assertTrue("no cookie once enrolled by QR", (a.seen + b.seen).all { it.cookie == null })
+        assertEquals("a1.secretA", store.secrets(a.id).load())
+        assertEquals("b1.secretB", store.secrets(b.id).load())
+
+        model.removeGateway(a.id)
+        drainMain()
+        assertEquals(b.id, model.ui.value.activeGateway)
+        assertNull(store.secrets(a.id).load())
+        model.removeGateway(b.id)
+        drainMain()
+        assertEquals(Screen.Pairing, model.ui.value.screen)
+        assertTrue(store.list().entries.isEmpty())
+    }
+
+    @Test
+    fun anExternalPlainHttpGatewayIsRefusedBeforeAnyRequest() {
+        val model = model()
+        model.addGateway("http://203.0.113.5:8701", a.token)
+        drainMain()
+        assertTrue(model.ui.value.notice.orEmpty(), model.ui.value.notice.orEmpty().startsWith("집 밖의 주소는 https만"))
+        model.dismissNotice()
+        model.enrollScanned(payload(a, url = "http://203.0.113.5:8701"))
+        drainMain()
+        assertTrue(model.ui.value.notice.orEmpty(), model.ui.value.notice.orEmpty().startsWith("집 밖의 주소는 https만"))
+        model.dismissNotice()
+        model.enrollScanned("zigmini://enroll?v=2&u=https%3A%2F%2Fa.example&t=${a.token}&g=${a.id}")
+        drainMain()
+        assertEquals("지그미니 기기 등록 QR이 아닙니다.", model.ui.value.notice)
+        println("QA failure: http://203.0.113.5:8701 refused before any request; notices shown; requests sent=${sentTo.size}; saved gateways=${store.list().entries.size}")
+        assertTrue(sentTo.toList().toString(), sentTo.isEmpty())
+        assertTrue(store.list().entries.isEmpty())
+        assertEquals(Screen.Pairing, model.ui.value.screen)
+    }
+
+    @Test
+    fun aQrForOneGatewayAnsweredByAnotherIsNotSaved() {
+        val model = model()
+        model.enrollScanned(payload(a).replace("&g=${a.id}", "&g=${b.id}"))
+        drainMain()
+        assertEquals("QR의 게이트웨이와 응답한 게이트웨이가 다릅니다. 등록하지 않았습니다.", model.ui.value.notice)
+        assertTrue(store.list().entries.isEmpty())
+        assertNull(store.secrets(a.id).load())
+        assertNull(store.secrets(b.id).load())
+    }
+
+    @Test
+    fun theMovedGatewaySendsTheCookieUntilItTellsItsId() {
+        app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("server", a.url).commit()
+        SecretStore(app, null, testKey).save(a.credential)
+        a.knowsGatewayInfo = false
+        val model = model()
+        drainMain()
+        val provisional = provisionalGatewayId(a.url)
+        assertEquals(provisional, model.ui.value.activeGateway)
+        assertEquals(Screen.Chat, model.ui.value.screen)
+        val before = a.seen.first { it.path == "/api/device/status" }
+        assertEquals("Bearer a1.secretA" to "zgw_device=a1.secretA", before.auth to before.cookie)
+
+        a.knowsGatewayInfo = true
+        a.seen.clear()
+        model.refresh()
+        drainMain()
+        assertEquals(a.id, model.ui.value.activeGateway)
+        assertFalse(store.list().activeEntry!!.legacyCookie)
+        assertEquals("a1.secretA", store.secrets(a.id).load())
+        assertNull(store.secrets(provisional).load())
+        assertEquals("the old store keeps the credential", "a1.secretA", SecretStore(app, null, testKey).load())
+        val gatewayCall = a.seen.first { it.path == "/api/gateway" }
+        assertEquals("zgw_device=a1.secretA", gatewayCall.cookie)
+        val after = a.seen.first { it.path == "/api/device/status" }
+        assertEquals("Bearer a1.secretA" to null, after.auth to after.cookie)
+        model.removeGateway(a.id)
+        drainMain()
+    }
+}

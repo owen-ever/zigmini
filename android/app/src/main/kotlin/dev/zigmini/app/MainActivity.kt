@@ -17,6 +17,8 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.journeyapps.barcodescanner.ScanContract
+import com.journeyapps.barcodescanner.ScanOptions
 import dev.zigmini.app.ui.AppActions
 import dev.zigmini.app.ui.LocalImageLoader
 import dev.zigmini.app.ui.ZigApp
@@ -30,6 +32,7 @@ class MainActivity : ComponentActivity() {
     private val pickImages = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MAX_ATTACHMENTS)) { model.addImages(it) }
     private val pickMemoImages = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(MEMO_MAX_IMAGES)) { model.addMemoImages(it) }
     private val prefs by lazy { getSharedPreferences(PREFS, MODE_PRIVATE) }
+    private val scanQr = registerForActivityResult(ScanContract()) { result -> result.contents?.let(model::enrollScanned) }
 
     private fun askNotificationsOnce() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -55,8 +58,16 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) askNotificationsOnce()
         val actions = AppActions(
-            setServer = model::setServer,
-            requestPairing = { model.requestPairing() },
+            addGateway = model::addGateway,
+            scanQr = {
+                scanQr.launch(
+                    ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE).setPrompt("맥의 기기 등록 QR을 비추세요")
+                        .setBeepEnabled(false).setOrientationLocked(false),
+                )
+            },
+            selectGateway = model::selectGateway,
+            removeGateway = model::removeGateway,
+            setGatewaysOpen = model::setGatewaysOpen,
             refresh = { model.refresh() },
             send = model::sendText,
             sendWithImages = model::sendWithImages,

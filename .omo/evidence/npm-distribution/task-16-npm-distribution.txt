@@ -1,0 +1,72 @@
+Todo 16 - Android per-gateway stores and QR enrollment (improvements 88, 89)
+Branch: feat/npm-16-android-gateway-stores (base: integrate/npm-distribution merged at 23dd076)
+Date: 2026-10-15
+Credentials below are fake test values, shown as the first 4 characters and the length only.
+
+QA isolation: the scenarios run in Robolectric (JVM) only. No gateway process, launchd label, port,
+ZIGMINI_HOME or BUN_INSTALL folder was created, so the per-todo ports (18320-18325) and the
+com.zigmini.qa-16 prefix were not needed. No phone, no adb, nothing installed or uninstalled.
+The two fake gateways (gw-a.local, gw-b.local) answer inside the app's OkHttp client (an interceptor);
+the real AppModel enrolls, switches and removes them.
+
+Command: /tmp/zgw-3c7e2118/heavy.sh android -- ./android/build.sh test   (ZGW_HEAVY_SLOTS=off)
+Result: BUILD SUCCESSFUL; 39 suites, 321 tests, 0 failures, 0 errors, 1 skipped (GatewayLiveTest, test-live only)
+Suite: name="dev.zigmini.app.GatewayIsolationTest" tests="4" skipped="0" failures="0" errors="0"
+  twoEnrolledGatewaysEachGetOnlyTheirOwnCredential (0.179s)
+  theMovedGatewaySendsTheCookieUntilItTellsItsId (0.045s)
+  aQrForOneGatewayAnsweredByAnotherIsNotSaved (0.03s)
+  anExternalPlainHttpGatewayIsRefusedBeforeAnyRequest (0.026s)
+
+== happy: two gateways, each request carries only its own gateway's credential
+(twoEnrolledGatewaysEachGetOnlyTheirOwnCredential: enroll A by QR, enroll B by QR, switch back to A)
+QA happy: enroll A, enroll B, switch back to A
+QA   gw-a.local /api/enroll/exchange authorization=none cookie=none
+QA   gw-a.local /api/device/status authorization=Bearer a1.s…(10) cookie=none
+QA   gw-a.local /ws authorization=Bearer a1.s…(10) cookie=none
+QA   gw-a.local /api/memo authorization=Bearer a1.s…(10) cookie=none
+QA   gw-a.local /api/device/status authorization=Bearer a1.s…(10) cookie=none
+QA   gw-a.local /api/memo authorization=Bearer a1.s…(10) cookie=none
+QA   gw-a.local /ws authorization=Bearer a1.s…(10) cookie=none
+QA   gw-b.local /api/enroll/exchange authorization=none cookie=none
+QA   gw-b.local /api/device/status authorization=Bearer b1.s…(10) cookie=none
+QA   gw-b.local /api/memo authorization=Bearer b1.s…(10) cookie=none
+QA   gw-b.local /ws authorization=Bearer b1.s…(10) cookie=none
+Asserted: A saw status twice with A's credential, B once with B's; every non-exchange request to A carried
+A's credential and to B B's; the exchange carried none; no cookie after QR enrollment; both credentials
+stored per gateway; removing A drops its credential and activates B; removing B returns to the enrollment screen.
+
+== failure: an external plain-http gateway is refused
+(anExternalPlainHttpGatewayIsRefusedBeforeAnyRequest)
+QA failure: http://203.0.113.5:8701 refused before any request; notices shown; requests sent=0; saved gateways=0
+Asserted: addGateway("http://203.0.113.5:8701", token) and a QR with u=http://203.0.113.5:8701 both show
+"집 밖의 주소는 https만 쓸 수 있습니다..." and send no request; a v=2 QR shows "지그미니 기기 등록 QR이 아닙니다.";
+no gateway is saved; the screen stays on enrollment.
+
+== failure: a QR naming one gateway but answered by another is not saved
+(aQrForOneGatewayAnsweredByAnotherIsNotSaved) notice "QR의 게이트웨이와 응답한 게이트웨이가 다릅니다. 등록하지 않았습니다.",
+no entry, no stored credential.
+
+== migration: the single-gateway setup moves into the first entry
+(theMovedGatewaySendsTheCookieUntilItTellsItsId, GatewayStoreTest)
+Old server + zigmini.secret -> entry with the provisional id (SHA-256 prefix of the address), credential kept;
+while /api/gateway answers 404 requests carry Bearer and the zgw_device cookie; once it answers 200 the entry
+takes the real id, the credential moves to zigmini.secret.<id>, the cookie stops; the old store is not deleted;
+a removed gateway is not migrated again.
+
+== core rules (EnrollmentTest, 9 tests): payload parsing and every refusal (version, scheme, duplicate field,
+empty key, bad token, unsafe id, external http), address rule edges (10/8, 172.16/12, 192.168/16, 100.64/10,
+*.ts.net, .local, fc00::/7; refused 127/8, fe80::, public IPv4), list operations, provisional id,
+Bearer-only vs Bearer+cookie headers, /api/gateway 404 -> null, exchange without credential.
+
+== mutation (./android/build.sh mutation; guards: EnrollmentGuardTest, 6 tests of 24 new = 25%)
+Target: dev.zigmini.core.EnrollmentKt (parseEnrollPayload, isAllowedGatewayUrl, isPrivateIPv6, provisionalGatewayId,
+legacyGatewayEntry, isGatewayId, isEnrollToken); 251 mutants, 71 equivalent (each with its reason in the log), 180 candidates.
+Fresh random seed 1712140533613388: 20/20 killed (.omo/evidence/mutation/android-enrollment-20261015-162106-seed1712140533613388.txt);
+all other Android mutation suites in the same run passed (their -162106- logs).
+Full coverage, seed 3596737959615600124, three processes of 60 (ZGW_MUTANTS=60@0, 60@60, 60@120): 180/180 killed
+(android-enrollment-20261015-161921/161953/162025-seed3596737959615600124.txt).
+
+== other checks on the merged tree
+/tmp/zgw-3c7e2118/heavy.sh test -- bun run test:all : unit 1236 pass 0 fail, contract 98 pass 0 fail
+bun scripts/secret-scan.ts --apk-sources : 0 findings (after writing the Tailscale range as 100.64/10)
+bun scripts/secret-scan.ts --pack <bun pm pack --dry-run list, 151 files> : 0 findings
