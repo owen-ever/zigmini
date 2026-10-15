@@ -1,0 +1,39 @@
+# Todo 22 QA - happy (2026-10-15T08:39:10.548Z)
+isolation: HOME=ZIGMINI_HOME=ZGW_HOME=/tmp/zigmini-qa-22-1792053505930, BUN_INSTALL=/tmp/zigmini-qa-22-1792053505930-bun, gateway web port 18440, bridge port 18442 (no bridge running), stt 18443, tts 18444, fake registry 127.0.0.1:18445 (ZIGMINI_REGISTRY_URL), launchd prefix com.zigmini.qa-22 (nothing registered), install kind checkout (worktree)
+command: env -i ... bun redacted/Developer/zigmini-gateway-wt/npm-22/src/main.ts ; ws client ws://127.0.0.1:18440/ws ; GET /api/update/status ; bin/zigmini doctor --json
+current package version: 0.7.0-beta.14; fake registry dist-tags.latest: 99.0.0-beta.1
+fake registry requests: ["GET /zigmini"]
+version.available frames received: 1 [{"conv":"*","type":"version.available","data":{"current":"0.7.0-beta.14","latest":"99.0.0-beta.1","updatable":false}}]
+GET /api/update/status: {"current":"0.7.0-beta.14","kind":"checkout","updatable":false,"latest":"99.0.0-beta.1","available":true,"changelogUrl":null,"checkedAt":"2026-10-15T08:39:10.121Z","error":null}
+zigmini doctor --json exit=1 (exit 1 because the qa launchd agents are not registered) update item: {"id":"update","label":"새 버전 확인","status":"info","detail":"새 버전 99.0.0-beta.1 (지금 0.7.0-beta.14)"}
+
+# Todo 22 QA - failure: registry HTTP 500 (2026-10-15T08:39:26.152Z)
+fake registry answer: HTTP 500 {"error":"internal"}; requests: ["GET /zigmini"]
+ws barrier (history reply received after the check): true
+version.available frames received: 0
+frame types received: ["history"]
+GET /api/update/status: {"current":"0.7.0-beta.14","kind":"checkout","updatable":false,"latest":null,"available":false,"changelogUrl":null,"checkedAt":"2026-10-15T08:39:25.818Z","error":"레지스트리 HTTP 500"}
+zigmini doctor --json exit=1 update item: {"id":"update","label":"새 버전 확인","status":"warn","detail":"레지스트리 조회 실패 (레지스트리 HTTP 500). 다음 주기에 다시 확인합니다"}
+
+# Todo 22 QA - failure: malformed / injection-shaped dist-tags.latest (2026-10-15T08:39:26.586Z)
+fake registry answer: HTTP 200 {"dist-tags":{"latest":"9.9.9<img src=x onerror=alert(1)>"}}; requests: ["GET /zigmini"]
+ws barrier (history reply received after the check): true
+version.available frames received: 0
+frame types received: ["history"]
+GET /api/update/status: {"current":"0.7.0-beta.14","kind":"checkout","updatable":false,"latest":null,"available":false,"changelogUrl":null,"checkedAt":"2026-10-15T08:39:26.258Z","error":"레지스트리 응답에 dist-tags.latest 버전이 없음"}
+zigmini doctor --json exit=1 update item: {"id":"update","label":"새 버전 확인","status":"warn","detail":"레지스트리 조회 실패 (레지스트리 응답에 dist-tags.latest 버전이 없음). 다음 주기에 다시 확인합니다"}
+
+# Todo 22 QA - failure: package not published yet (404, the real npm state today) (2026-10-15T08:39:27.024Z)
+fake registry answer: HTTP 404 {"error":"Not found"}; requests: ["GET /zigmini"]
+ws barrier (history reply received after the check): true
+version.available frames received: 0
+frame types received: ["history"]
+GET /api/update/status: {"current":"0.7.0-beta.14","kind":"checkout","updatable":false,"latest":null,"available":false,"changelogUrl":null,"checkedAt":"2026-10-15T08:39:26.691Z","error":"레지스트리 HTTP 404"}
+zigmini doctor --json exit=1 update item: {"id":"update","label":"새 버전 확인","status":"warn","detail":"레지스트리 조회 실패 (레지스트리 HTTP 404). 다음 주기에 다시 확인합니다"}
+
+# Todo 22 QA - adversarial: registry hangs (never answers) (2026-10-15T08:39:42.990Z)
+/api/health while the lookup hangs: HTTP 200; status while hanging: checkedAt=null error=null
+status after ~5s: {"current":"0.7.0-beta.14","kind":"checkout","updatable":false,"latest":null,"available":false,"changelogUrl":null,"checkedAt":"2026-10-15T08:39:42.763Z","error":"시간 초과 (5초)"}
+zigmini doctor --json exit=1 update item: {"id":"update","label":"새 버전 확인","status":"warn","detail":"레지스트리 조회 실패 (시간 초과 (5초)). 다음 주기에 다시 확인합니다"}
+
+note: the omo token file of the isolated home held a fixed non-secret QA string; no secret value is written here.

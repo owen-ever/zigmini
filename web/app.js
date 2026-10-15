@@ -38,6 +38,7 @@ import {
 	VOICE_SETTING_PATH, voiceEnabledFrom, voiceSettingRequest, voiceToggleView,
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
+import { noticeLine, parseNotice, UPDATE_STATUS_PATH, updateView } from "./update.js";
 import { createAppDownload } from "./app-download.js";
 import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView } from "./gc.js";
 
@@ -334,6 +335,7 @@ fetch("/api/profile")
 	.then((res) => (res.ok ? res.json() : null))
 	.then(receiveProfile)
 	.catch((error) => console.warn("profile load:", error));
+loadUpdateStatus();
 
 function renderSessionTransition() {
 	const active = state.sessionTransitions.has(state.current);
@@ -1301,6 +1303,10 @@ function onServerEvent(e, generation, statusGeneration) {
 			return;
 		case "profile.updated":
 			receiveProfile(e.data);
+			return;
+		case "version.available":
+			renderVersionNotice(parseNotice(e.data));
+			loadUpdateStatus();
 			return;
 		case "voice.updated":
 			voice.reads += 1;
@@ -3306,6 +3312,33 @@ function renderEnrollment(view, svg, rows, armedId) {
 	}
 	enrollEls.devices.replaceChildren(...rows.map((row) => deviceRow(row, armedId)));
 }
+
+// Plan Todo 22: the header's new version line and the 설정 "업데이트" area (texts from web/update.js).
+function renderVersionNotice(notice) {
+	const line = noticeLine(notice);
+	$("update-notice").textContent = line ?? "";
+	$("update-notice").hidden = line === null;
+}
+
+function renderUpdate(status) {
+	const view = updateView(status);
+	$("update-current").textContent = view.current;
+	$("update-latest").textContent = view.latest;
+	$("update-note").textContent = view.note ?? "";
+	$("update-note").hidden = view.note === null;
+	$("update-changelog").hidden = view.changelogUrl === null;
+	if (view.changelogUrl !== null) $("update-changelog").href = view.changelogUrl;
+	renderVersionNotice(parseNotice(status));
+}
+
+function loadUpdateStatus() {
+	fetch(UPDATE_STATUS_PATH)
+		.then((res) => (res.ok ? res.json() : null))
+		.then(renderUpdate)
+		.catch((error) => console.warn("update status load:", error));
+}
+
+$("update-notice").onclick = () => openSettings();
 
 const enrollment = createEnrollment({
 	fetch: (path, init) => fetch(path, init),
