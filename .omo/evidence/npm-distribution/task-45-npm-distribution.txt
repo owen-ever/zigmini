@@ -1,0 +1,16 @@
+Todo 45 - Android: voice install status, read only (feat/npm-45-app-voice-status)
+
+Fix round (verifier needs-fix, 2026-10-15)
+- Exclusion fix: VoiceInstallGuardTest uses the Todo 44 rules from EnrollmentGuardTest.kt, now parameterized by target class and
+  method filter: nullReturns(target, methods) (an ARETURN only when its previous real instruction is ACONST_NULL and no
+  jump/switch targets a label between them) + defaultMasks(target, methods) (mask flips outside every defaulted parameter).
+  EnrollmentGuardTest calls the same functions with ENROLL_TARGET (its own exclusion tests pass: EnrollmentGuardTest 8/0).
+- number@ARETURN#0:returnNull and text@ARETURN#0:returnNull are candidates now (asserted in VoiceInstallEquivalenceTest) and killed.
+- Mutation, seed 1792070893259397: mutants=100 excluded=19 (was 21) candidates=81 (was 79)
+  slice 60@0: 60/60 killed; slice 60@60: 21/21 killed; survivors 0.
+  Logs: .omo/evidence/mutation/android-voice-install-2026-10-15T134349-seed1792070893259397-skip0.txt, -skip60.txt
+- Merges: origin/feat/npm-26-voice-on-demand 93c247b (CHANGELOG only), then origin/integrate/npm-distribution 9623dd9.
+  Todo 26 did not contain integrate within 90 minutes, so the Todo 26 files (src/main.ts, src/cli/doctor.ts, web/devlog.js,
+  CHANGELOG.md) were resolved here keeping both sides; src/main.ts lost a duplicate launchd import in a follow-up commit.
+- Final tree: android ./android/build.sh test app 291/0, core 101/0 (1 skipped); bun run test:all unit 1433 pass, contract 99 pass;
+  docker-image-check EXIT=0, /api/health 200, package 0.7.0-beta.14, OMO pin 5.1.30, no zigmini-qa-* container or image left.
