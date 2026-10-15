@@ -3,6 +3,8 @@
 // them directly. Contract: .omo/evidence/improvement-71/design.md, "Clients".
 
 export const VOICE_SETTING_PATH = "/api/settings/voice";
+/** Todo 26: an npm install's voice install (GET status, POST start; the POST works on the web port only). */
+export const VOICE_INSTALL_PATH = "/api/settings/voice/install";
 /** On the app root while voice is off; style.css hides the four voice controls by it. The #toggle-voice button stays. */
 export const VOICE_OFF_CLASS = "voice-off";
 export const VOICE_CONTROL_IDS = Object.freeze(["mic", "toggle-wake", "toggle-clap", "toggle-tts"]);
@@ -54,6 +56,23 @@ export function voiceToggleView(enabled) {
 /** The PUT that changes the setting (web port only; the gateway answers {"enabled":...} and publishes voice.updated). */
 export function voiceSettingRequest(enabled) {
 	return { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ enabled }) };
+}
+
+/** The install button: hidden outside an npm install and once installed; disabled while an install runs. */
+export function voiceInstallView(status) {
+	if (status === null || typeof status !== "object" || status.installable !== true || status.installed === true) {
+		return { hidden: true, text: "", disabled: true };
+	}
+	const progress = status.progress ?? {};
+	if (progress.state === "running") return { hidden: false, text: `음성 설치 중 ${progress.index}/${progress.total}: ${progress.message}`, disabled: true };
+	const size = `약 ${Math.round(status.estimateBytes / 1024 ** 3)}GB`;
+	return { hidden: false, text: progress.state === "failed" ? `음성 설치 다시 시도 (${size})` : `음성 설치 (${size})`, disabled: false };
+}
+
+/** A voice.install.progress payload applied to the last known status; "done" marks voice as installed. */
+export function installStatusWith(status, progress) {
+	const base = status !== null && typeof status === "object" ? status : { installable: true, installed: false, estimateBytes: 0 };
+	return { ...base, progress, installed: base.installed === true || progress?.state === "done" };
 }
 
 /** The /옵션 line. With voice off the three features are reported as unavailable instead of their stored states. */

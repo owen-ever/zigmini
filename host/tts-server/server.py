@@ -28,8 +28,10 @@ from mlx_audio.tts.utils import load_model
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
+MODEL_NAME = "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"
+# An npm install keeps its models in <home>/voice/models (ZGW_TTS_MODEL_DIR); this Mac keeps using ~/.mlx-serve/models.
 MODEL = os.environ.get(
-    "TTS_MODEL", str(Path.home() / ".mlx-serve/models/mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit")
+    "TTS_MODEL", str(Path(os.environ.get("ZGW_TTS_MODEL_DIR") or Path.home() / ".mlx-serve/models") / MODEL_NAME)
 )
 DEFAULT_SPEAKER = os.environ.get("TTS_SPEAKER", "sohee")
 DEFAULT_LANGUAGE = os.environ.get("TTS_LANGUAGE", "korean")

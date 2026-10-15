@@ -30,6 +30,7 @@ const CATEGORY = {
 	"memo.updated": "memo",
 	"profile.updated": "system",
 	"voice.updated": "system",
+	"voice.install.progress": "system",
 	"version.available": "system",
 	"update.progress": "system",
 	"update.result": "system",
@@ -83,6 +84,8 @@ function summary(type, d = {}) {
 			return clip(`닉네임 ${d.nickname ?? ""}${d.agentName ? ` · 에이전트 ${d.agentName}` : ""}`);
 		case "voice.updated":
 			return d.enabled === false ? "음성 꺼짐" : "음성 켜짐";
+		case "voice.install.progress":
+			return clip(`음성 설치 ${d.state} ${d.index}/${d.total} ${d.message ?? ""}`);
 		case "version.available":
 			return clip(`새 버전 ${d.latest ?? "?"} (지금 ${d.current ?? "?"})`);
 		case "update.progress":
