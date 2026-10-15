@@ -25,7 +25,7 @@ export interface Sandbox {
 	readonly user: string;
 	readonly agent: string;
 	readonly deps: Deps;
-	readonly calls: { engine: { acceptLicense: boolean; engineOnly: boolean; asked: boolean }[]; start: number; prompts: string[] };
+	readonly calls: { engine: { acceptLicense: boolean; engineOnly: boolean; asked: boolean }[]; start: number; enrollQr: number; prompts: string[] };
 	readonly out: string[];
 	readonly err: string[];
 	cleanup(): void;
@@ -37,7 +37,11 @@ export interface SandboxOptions {
 	readonly engineError?: string;
 	readonly platform?: Deps["platform"];
 	readonly auth?: string;
+	/** What the enrollment QR step gives setup: its text, or the error it rejects with. */
+	readonly enrollQr?: string | Error;
 }
+
+export const QR_TEXT = "폰 등록 QR (10분 안에 한 번만 쓸 수 있음)\n\x1b[30;107m██ ▀▀ ██\x1b[0m\n접속 주소: http://192.0.2.10:8701\n";
 
 export function sandbox(options: SandboxOptions = {}): Sandbox {
 	const root = mkdtempSync(join(tmpdir(), "zgw-cli-setup-"));
@@ -47,7 +51,7 @@ export function sandbox(options: SandboxOptions = {}): Sandbox {
 	for (const dir of [user, agent, join(root, "bin1"), join(root, "bin2"), join(user, ".omo/bin")]) mkdirSync(dir, { recursive: true });
 	if (options.auth !== undefined) writeFileSync(join(agent, "auth.json"), options.auth);
 	const answers = [...(options.answers ?? [])];
-	const calls: Sandbox["calls"] = { engine: [], start: 0, prompts: [] };
+	const calls: Sandbox["calls"] = { engine: [], start: 0, enrollQr: 0, prompts: [] };
 	const out: string[] = [];
 	const err: string[] = [];
 	let token = 0;
@@ -75,6 +79,11 @@ export function sandbox(options: SandboxOptions = {}): Sandbox {
 		start: async () => {
 			calls.start++;
 			return options.startCode ?? 0;
+		},
+		enrollQr: async () => {
+			calls.enrollQr++;
+			if (options.enrollQr instanceof Error) throw options.enrollQr;
+			return options.enrollQr ?? QR_TEXT;
 		},
 		prompt: async (question) => {
 			calls.prompts.push(question);
@@ -253,6 +262,32 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(!box.out.join("").includes("설치를 마쳤습니다"));
 		});
 	} },
+	{ name: "the enrollment QR is the last line of a finished setup, is skipped when start fails, and a failed mint becomes a pair hint", run: async ({ setup }) => {
+		await withSandbox({}, async (box) => {
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			strictEqual(box.calls.enrollQr, 1);
+			const text = box.out.join("");
+			ok(text.endsWith(`설치를 마쳤습니다.\n  웹: http://127.0.0.1:18200\n  상태 확인: zigmini status\n  멈추기: zigmini stop\n\n${QR_TEXT}`), text);
+			ok(!text.includes("zigmini pair"));
+		});
+		await withSandbox({ startCode: 1 }, async (box) => {
+			strictEqual(await setup.runSetup(BASE, box.deps), 1);
+			strictEqual(box.calls.enrollQr, 0);
+		});
+		await withSandbox({ enrollQr: new Error("boom") }, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, engineOnly: true }, box.deps), 0);
+			strictEqual(box.calls.enrollQr, 0);
+		});
+		await withSandbox({ enrollQr: new Error("boom") }, async (box) => {
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			strictEqual(box.calls.enrollQr, 1);
+			const text = box.out.join("");
+			ok(text.includes("설치를 마쳤습니다"));
+			ok(text.endsWith("폰 등록 QR을 만들지 못했습니다: 게이트웨이 응답 boom 게이트웨이가 준비되면 `zigmini pair`로 다시 만듭니다.\n"), text);
+			ok(!text.includes(QR_TEXT));
+			strictEqual(box.err.length, 0);
+		});
+	} },
 	{ name: "--engine-only runs only the engine step and does not write the home or start services", run: async ({ setup }) => {
 		await withSandbox({}, async (box) => {
 			strictEqual(await setup.runSetup({ ...BASE, engineOnly: true }, box.deps), 0);
@@ -379,6 +414,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/setup.ts", anchor: "async function engineStep(" },
 	{ file: "src/cli/setup.ts", anchor: "async function notionStep(" },
 	{ file: "src/cli/setup.ts", anchor: "export async function runSetup(" },
+	{ file: "src/cli/setup.ts", anchor: "async function enrollStep(" },
 	{ file: "src/model-accounts.ts", anchor: "export function agentDir(" },
 	{ file: "src/model-accounts.ts", anchor: "export function providerCount(" },
 	{ file: "src/model-accounts.ts", anchor: "export function healthProviders(" },

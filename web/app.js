@@ -37,6 +37,7 @@ import {
 	CLAP_KEY, fetchVoiceEnabled, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_DISABLED_LINE, VOICE_OFF_CLASS,
 	VOICE_SETTING_PATH, voiceEnabledFrom, voiceSettingRequest, voiceToggleView,
 } from "./voice.js";
+import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -1308,6 +1309,7 @@ function onServerEvent(e, generation, statusGeneration) {
 			return;
 		case "device.list":
 			renderDeviceRequests(e.data);
+			enrollment.setDevices(e.data);
 			return;
 		case "device.pairing":
 			deviceBannerState.pairing = e.data;
@@ -3256,5 +3258,108 @@ inbox.close.onclick = closeInbox;
 inbox.more.onclick = () => void syncInbox({ cursor: inbox.state.nextCursor });
 renderInboxBadge();
 renderInboxStatus();
+
+// 설정 (plan Todo 15): a modal card with 기기 등록. The QR is the only carrier of the enrollment token; the view model
+// (web/enroll.js) never contains it, and this renderer writes only the view's texts and the SVG into the DOM.
+const settings = { el: $("settings"), toggle: $("toggle-settings"), close: $("settings-close"), title: $("settings-title"), open: false, returnFocus: null };
+const enrollEls = { qr: $("enroll-qr"), left: $("enroll-left"), message: $("enroll-message"), renew: $("enroll-renew"), devices: $("device-list") };
+
+function deviceRow(row, armedId) {
+	const li = document.createElement("li");
+	li.className = "device-row";
+	const main = document.createElement("div");
+	main.className = "device-main";
+	const name = document.createElement("span");
+	name.className = "device-name";
+	name.textContent = row.name;
+	name.title = row.name;
+	const sub = document.createElement("span");
+	sub.className = "device-sub";
+	sub.textContent = `${row.model} · ${row.lastSeen}${row.approved ? "" : ` · ${row.status}`}`;
+	main.append(name, sub);
+	const revoke = document.createElement("button");
+	revoke.type = "button";
+	revoke.className = `text-btn device-revoke${armedId === row.id ? " armed" : ""}`;
+	revoke.textContent = armedId === row.id ? REVOKE_ARMED_LABEL : REVOKE_LABEL;
+	revoke.setAttribute("aria-label", `${row.name} ${REVOKE_LABEL}`);
+	revoke.onclick = () => enrollment.revoke(row.id).catch((err) => systemLine(`기기 등록 취소 실패: ${err.message}`, true));
+	li.append(main, revoke);
+	return li;
+}
+
+function renderEnrollment(view, svg, rows, armedId) {
+	enrollEls.qr.replaceChildren();
+	if (view.qr && svg) enrollEls.qr.append(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement);
+	enrollEls.qr.hidden = !view.qr;
+	enrollEls.left.textContent = view.countdown ?? "";
+	enrollEls.message.textContent = view.message;
+	enrollEls.message.classList.toggle("error", view.error);
+	enrollEls.renew.hidden = !view.renew;
+	if (rows.length === 0) {
+		const empty = document.createElement("li");
+		empty.className = "device-empty";
+		empty.textContent = NO_DEVICES_LINE;
+		enrollEls.devices.replaceChildren(empty);
+		return;
+	}
+	enrollEls.devices.replaceChildren(...rows.map((row) => deviceRow(row, armedId)));
+}
+
+const enrollment = createEnrollment({
+	fetch: (path, init) => fetch(path, init),
+	now: Date.now,
+	qrcode: globalThis.qrcode,
+	setInterval: (fn, ms) => setInterval(fn, ms),
+	clearInterval: (timer) => clearInterval(timer),
+	render: renderEnrollment,
+});
+
+function openSettings() {
+	if (settings.open) return;
+	settings.open = true;
+	settings.returnFocus = document.activeElement;
+	settings.el.hidden = false;
+	settings.toggle.setAttribute("aria-expanded", "true");
+	void enrollment.start();
+	settings.title.focus();
+}
+
+function closeSettings() {
+	if (!settings.open) return;
+	settings.open = false;
+	settings.el.hidden = true;
+	settings.toggle.setAttribute("aria-expanded", "false");
+	enrollment.stop();
+	const back = settings.returnFocus;
+	settings.returnFocus = null;
+	(back instanceof HTMLElement && back !== document.body && document.contains(back) ? back : settings.toggle).focus();
+}
+
+settings.el.addEventListener("keydown", (ev) => {
+	if (ev.isComposing) return;
+	if (ev.key === "Escape") {
+		ev.preventDefault();
+		closeSettings();
+		return;
+	}
+	if (ev.key !== "Tab") return;
+	const focusable = [...settings.el.querySelectorAll(FOCUSABLE)].filter((node) => node.offsetParent !== null);
+	if (focusable.length === 0) return;
+	const first = focusable[0];
+	const last = focusable.at(-1);
+	if (ev.shiftKey && (document.activeElement === first || document.activeElement === settings.title)) {
+		ev.preventDefault();
+		last.focus();
+	} else if (!ev.shiftKey && document.activeElement === last) {
+		ev.preventDefault();
+		first.focus();
+	}
+});
+settings.el.addEventListener("click", (ev) => {
+	if (ev.target === settings.el) closeSettings();
+});
+settings.toggle.onclick = () => (settings.open ? closeSettings() : openSettings());
+settings.close.onclick = closeSettings;
+enrollEls.renew.onclick = () => void enrollment.renew();
 
 connect();
