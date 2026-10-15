@@ -332,6 +332,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual([system.fake.calls, system.fake.stdout, system.ports], [[], "", []]);
 		}
 	} },
+	{ name: "voice-on-but-not-installed-warns-and-installed-or-off-voice-does-not", run: async (modules) => {
+		const install = async (on: boolean, installed: boolean) => (await collectWith(modules, { deps: { voiceInstall: () => ({ on, installed }) } })).report;
+		const missing = await install(true, false);
+		deepStrictEqual(missing.items.find((item) => item.id === "voice.install"), { id: "voice.install", label: "음성 설치", status: "warn", detail: modules.doctor.VOICE_NOT_INSTALLED });
+		for (const [on, installed] of [[true, true], [false, false], [false, true]] as const) {
+			strictEqual(status(await install(on, installed), "voice.install"), undefined, `on=${on} installed=${installed}`);
+		}
+		strictEqual(status((await collectWith(modules, { deps: { voiceInstall: () => null } })).report, "voice.install"), undefined);
+	} },
 	{ name: "doctor-counts-must-be-whole-non-negative-numbers", run: ({ doctor }) => {
 		const body = { devices: { approved: 2 }, conversations: { turns: 0 }, providers: 3 };
 		deepStrictEqual(doctor.parseCounts(body), body);
