@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- CLI: `zigmini stop`(과 `stop --uninstall`)이 plist 파일이 지워졌지만 launchd에 아직 등록된 에이전트를 건너뛰고 "실행 중인 에이전트가 없습니다"로 끝나던 문제를 고쳤습니다(npm 배포 계획 Todo 9 후속). 이제 plist가 없어도 라벨 상태를 확인해 등록되어 있으면 bootout하고 프로세스가 끝날 때까지 기다립니다. 없는 plist는 지우지 않습니다. 이 맥의 운영 라벨과 Docker 운영에는 영향이 없습니다.
 - CLI: launchd 에이전트 생성기 `src/cli/launchd.ts`와 `zigmini start`·`stop`·`stop --uninstall`·`restart [gateway|bridge]`·`status`를 추가했습니다(npm 배포 계획 Todo 9). `<접두사>.gateway`·`<접두사>.bridge` plist(기본 `com.zigmini`, `ZIGMINI_LAUNCHD_PREFIX`로 바꿈)는 비정상 종료만 다시 띄우고(`KeepAlive` `SuccessfulExit:false`, `ThrottleInterval` 10), 로그는 `<홈>/logs/<이름>.log`, 환경은 실행 홈·포트·`PATH`·`BUN_INSTALL`에 `<홈>/config.env`를 합칩니다. `start`는 `/api/health`의 `omo:"ready"`를 120초까지 기다리고, `stop`은 에이전트와 그 하위 프로세스가 끝날 때까지 15초 기다립니다(신호는 보내지 않음). 같은 라벨에 이 패키지의 스크립트를 돌리지 않는 plist(이 맥의 옛 `com.zigmini.gateway`처럼 `start.sh`를 도는 형태)가 있으면 start·stop·restart가 그 plist를 건드리지 않고 "`zigmini migrate`를 쓰세요"로 거부합니다(종료 코드 1). `~/Documents`·`~/Desktop`·`~/Downloads` 안의 패키지도 거부합니다. 이 맥의 Docker 운영과 기존 라벨은 바뀌지 않습니다. npm 설치의 브리지가 OMO를 띄우려면 Todo 7(Bun으로 실행) 전까지 `config.env`의 `PATH`에 node가 있어야 합니다(setup, Todo 10이 씁).
 - 계획: npm 배포 계획의 Wave 0 체크박스(Todo 1·2·3·4·5·6·39)를 완료로 표시하고, 실행 중 발견한 Todo 41(테스트 샌드박스의 `ZIGMINI_HOME` 격리)을 추가·완료로 기록했습니다. 코드와 운영 동작 변화는 없습니다.
 - 테스트: 상속된 `ZIGMINI_HOME`이 샌드박스의 `HOME`·`ZGW_HOME`을 덮지 않도록 격리했습니다. 테스트 환경 변수만 변경하며 게이트웨이 우선순위와 운영 동작은 그대로입니다.

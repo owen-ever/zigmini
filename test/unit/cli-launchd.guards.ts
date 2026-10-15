@@ -346,7 +346,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(again.calls.filter((call) => call.startsWith("bootout")), []);
 		const none = fakeSystem();
 		strictEqual(await launchd.stopCommand(none.deps, ctx, false), 0);
-		deepStrictEqual(none.calls, []);
+		deepStrictEqual(none.calls, ["print gui/501/com.zigmini.qa-9.gateway", "print gui/501/com.zigmini.qa-9.bridge"]);
 	} },
 	{ name: "stop-reports-a-process-still-alive-after-exactly-15-seconds", run: async ({ launchd }) => {
 		const fake = fakeSystem({ stubbornPids: true });
@@ -362,6 +362,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await launchd.stopCommand(stuck.deps, context(), false), 1);
 		strictEqual(stuck.stderr, "15초가 지나도 남은 프로세스: com.zigmini.qa-9.gateway pid 7\n");
 		ok(/남은 프로세스: com\.zigmini\.qa-9\.gateway pid \d+, com\.zigmini\.qa-9\.bridge pid \d+/.test(fake.stderr), fake.stderr);
+	} },
+	{ name: "stop-boots-out-a-loaded-agent-whose-plist-was-deleted", run: async ({ launchd }) => {
+		const ctx = context();
+		const orphan = fakeSystem({ loaded: { "com.zigmini.qa-9.gateway": 7 } });
+		strictEqual(await launchd.stopCommand(orphan.deps, ctx, false), 0);
+		deepStrictEqual(orphan.calls, ["print gui/501/com.zigmini.qa-9.gateway", "bootout gui/501/com.zigmini.qa-9.gateway", "print gui/501/com.zigmini.qa-9.bridge"]);
+		deepStrictEqual([orphan.stdout, orphan.alive.has(7), orphan.removed], ["중지됨: com.zigmini.qa-9.gateway\n", false, []]);
+		const slow = fakeSystem({ loaded: { "com.zigmini.qa-9.tts": 9 }, stubbornPids: true });
+		const exits = { ...slow.deps, alive: (pid: number) => slow.now < 1500 && slow.alive.has(pid) };
+		strictEqual(await launchd.stopCommand(exits, ctx, true), 0);
+		deepStrictEqual([slow.now, slow.removed, slow.calls.filter((call) => call.startsWith("bootout"))], [1500, [], ["bootout gui/501/com.zigmini.qa-9.tts"]]);
+		strictEqual(slow.stdout, "중지됨: com.zigmini.qa-9.tts\n");
+		const stuck = fakeSystem({ loaded: { "com.zigmini.qa-9.bridge": 11 }, stubbornPids: true });
+		strictEqual(await launchd.stopCommand(stuck.deps, ctx, false), 1);
+		strictEqual(stuck.stderr, "15초가 지나도 남은 프로세스: com.zigmini.qa-9.bridge pid 11\n");
 	} },
 	{ name: "stop-also-waits-for-the-descendants-found-before-bootout", run: async ({ launchd }) => {
 		const asked: unknown[] = [];
