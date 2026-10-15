@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
 	chmodSync,
 	copyFileSync,
+	cpSync,
 	existsSync,
 	readdirSync,
 	mkdirSync,
@@ -76,8 +77,7 @@ async function runChecker(scenario: Scenario) {
 	copyFileSync(join(root, "src/maintenance.ts"), join(dir, "src/maintenance.ts"));
 	mkdirSync(join(dir, "src/runtime"), { recursive: true });
 	copyFileSync(join(root, "src/runtime/paths.ts"), join(dir, "src/runtime/paths.ts"));
-	for (const file of ["thread-schema.ts", "adapter.ts", "omo-ai.ts"]) copyFileSync(join(root, "src/engine", file), join(dir, "src/engine", file));
-	copyFileSync(join(root, "src/runtime/install-kind.ts"), join(dir, "src/runtime/install-kind.ts"));
+	cpSync(join(root, "src"), join(dir, "src"), { recursive: true });
 	writeFileSync(compat, '{"omo":"1.0.0","senpi":"1.0.0"}\n');
 	writeFileSync(join(home, "secrets/omo-ws-token"), "checker-fixture-token");
 	const executable = (path: string, body: string) => {
@@ -94,6 +94,8 @@ async function runChecker(scenario: Scenario) {
 	for (const version of ["1.0.0", "2.0.0"]) {
 		mkdirSync(join(home, "omo", version, "node_modules/.bin"), { recursive: true });
 		executable(bin(version), `printf "omo ${version} (engine: senpi 1.0.0)\\n"`);
+		mkdirSync(join(home, "omo", version, "node_modules/omo-ai/bin"), { recursive: true });
+		writeFileSync(join(home, "omo", version, "node_modules/omo-ai/bin/omo.js"), `console.log("omo ${version} (engine: senpi 1.0.0)");\n`);
 	}
 	symlinkSync("1.0.0", current);
 	const runtime = { generation: "before", binary: realpathSync(bin("1.0.0")) };

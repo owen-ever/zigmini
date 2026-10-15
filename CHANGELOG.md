@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 엔진 설치 수정: 후보의 실행 링크가 순정 폴더를 가리키지 않게 재배치하고 current 전환 전에 확인합니다. upstream SUL 전문을 해시로 고정해 MIT 고지와 구분하고 기존 후보의 수정 고지도 복구하므로 실제 패치 엔진과 올바른 동의 기록을 사용합니다. 운영 설치·버전은 바꾸지 않습니다.
+- 엔진 설치: Bun만으로 고정 OMO를 받고 git·npm 없이 30개 파일의 패치 전후 해시를 확인합니다(Todo 8). 수정·라이선스 고지와 동의 기록을 남기고 RPC 세션·확장 도구 확인 뒤에만 current 링크를 바꾸므로 실패 시 기존 엔진을 유지합니다. 운영 설치와 버전 번호는 바꾸지 않습니다.
 - 테스트: OMO 검증(`check-omo.sh`)이 실패한 묶음의 `processes`·`slots`·`failureCapturedAt`을 체크 JSON에 쓰는 연결을 `check.ts`를 실제로 실행하는 테스트로 확인합니다(Todo 13 재검증 지적). 통과한 실행에는 이 값이 없음도 확인합니다. 제품 동작과 호환성은 바뀌지 않습니다.
 - 호스트: OMO 검증(`check-omo.sh`) 보완입니다(Todo 13 검증 지적). 실패 시각의 `processes`·`slots`를 모든 묶음이 끝난 뒤가 아니라 처음 실패한 묶음 직후에 남기고, 시험 묶음은 이 검증이 정한 실행 홈을 `ZGW_HOME`으로 받습니다(`ZIGMINI_HOME`만 준 경우에도 운영 홈에서 돌지 않음). 운영 동작과 호환성에는 영향이 없습니다.
 - 호스트: OMO 검증 도구(`check-omo.sh`, `host/omo-check/check.ts`)가 엔진 어댑터(`src/engine/omo-ai.ts`)의 설치 폴더·패키지 이름을 쓰고, 테스트 묶음이 실패하면 체크 JSON에 실패 시각의 `processes`(bun·omo 프로세스 요약, 비밀 값 인자는 가림)와 `slots`(슬롯 상태)를 남깁니다(개선 26, 버그 58, npm 배포 계획 Todo 13). 시험용 테스트 묶음은 상속된 `ZIGMINI_HOME` 없이 실행해 `ZGW_HOME`만 준 격리 홈에서도 통과합니다. 두 도구는 checkout 전용 개발자 명령이며 예약 `com.zigmini.omo-check`는 disabled·미등록 그대로입니다. 운영 동작과 호환성에는 영향이 없습니다.
