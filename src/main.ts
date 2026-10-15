@@ -24,7 +24,9 @@ import {
 	GATEWAY_INFO_PATH,
 	gatewayId,
 	RateLimiter,
+	SYSTEM_NETWORK,
 } from "./enroll.ts";
+import { ACCESS_PATH, handleAccessApi, pingAccess, systemTailscale } from "./cli/access.ts";
 import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, serveApk } from "./app-download.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
@@ -495,6 +497,12 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 			});
 		}
 		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
+		if (url.pathname === ACCESS_PATH) {
+			return handleAccessApi(req, {
+				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, network: SYSTEM_NETWORK, tailscale: systemTailscale,
+				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
+			});
+		}
 		// Improvement 66: listing and cleaning are web-port only; cleaning acts only on what the user picked.
 		if (url.pathname === GC_PATH && req.method === "GET") return Response.json(await gcReport(gcRoots, gcDeps));
 		if (url.pathname === GC_CLEAN_PATH && req.method === "POST") {

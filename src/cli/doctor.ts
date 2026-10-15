@@ -8,6 +8,7 @@ import { GC_PATH } from "../gc.ts";
 import { agentDir } from "../model-accounts.ts";
 import { type InstallKind } from "../runtime/install-kind.ts";
 import { parseUpdateStatus, UPDATE_STATUS_PATH, type UpdateStatus } from "../update/check.ts";
+import { accessItem, pingAccess, readAccess } from "./access.ts";
 import { agentLabel, agentState, bootstrap, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, waitReady } from "./launchd.ts";
 
 /**
@@ -42,6 +43,7 @@ export interface DoctorDeps extends LaunchdDeps {
 	readonly gcCandidates?: () => number | null | Promise<number | null>;
 	/** GET /api/update/status of the running gateway; null when it did not answer. */
 	readonly updateStatus?: (url: string) => Promise<UpdateStatus | null>;
+	readonly access?: () => Promise<DoctorItem>;
 }
 
 export interface DoctorReport {
@@ -135,6 +137,8 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 
 	const gc = deps.gcCandidates === undefined ? null : await deps.gcCandidates();
 	if (gc !== null) items.push({ id: "gc", label: "정리 후보", status: "info", detail: `${gc}개` });
+
+	if (deps.access !== undefined) items.push(await deps.access());
 
 	const consent = deps.consent();
 	items.push({ id: "consent", label: "권한 동의", status: consent.state === "valid" ? "ok" : consent.state === "skipped" ? "off" : "bad",
@@ -309,6 +313,7 @@ export function systemDoctorDeps(base: LaunchdDeps, ctx: LaunchdContext, kind: I
 				return null;
 			}
 		},
+		access: () => accessItem(readAccess(ctx.paths.home), (url) => pingAccess((target, init) => fetch(target, init), url)),
 		consent: () => {
 			if (kind === "checkout") return { state: "skipped", version: null, noticeVersion: null };
 			const notice = loadNotice();

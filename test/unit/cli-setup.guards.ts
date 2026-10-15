@@ -7,6 +7,7 @@ import type * as AccountsModule from "../../src/model-accounts.ts";
 import type * as SetupModule from "../../src/cli/setup.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import type { PingResult, TailscaleRun } from "../../src/cli/access.ts";
 
 // Mutation guard tests for plan Todo 10 (src/cli/setup.ts, src/model-accounts.ts). They take the modules as parameters
 // so the mutation run can execute them against a mutated copy of src/. The engine installer, launchd start and the
@@ -25,7 +26,7 @@ export interface Sandbox {
 	readonly user: string;
 	readonly agent: string;
 	readonly deps: Deps;
-	readonly calls: { engine: { acceptLicense: boolean; engineOnly: boolean; asked: boolean }[]; start: number; enrollQr: number; apkQr: number; prompts: string[] };
+	readonly calls: { engine: { acceptLicense: boolean; engineOnly: boolean; asked: boolean }[]; start: number; enrollQr: number; apkQr: number; prompts: string[]; pings: string[] };
 	readonly out: string[];
 	readonly err: string[];
 	cleanup(): void;
@@ -41,6 +42,10 @@ export interface SandboxOptions {
 	readonly enrollQr?: string | Error;
 	/** What the app download QR step gives setup (plan Todo 20): its text, or the error it rejects with. */
 	readonly apkQr?: string | Error;
+	/** Private IPv4 of the fake default-route interface; null means no default route. */
+	readonly lanIp?: string | null;
+	readonly tailscale?: TailscaleRun;
+	readonly ping?: PingResult;
 }
 
 export const QR_TEXT = "폰 등록 QR (10분 안에 한 번만 쓸 수 있음)\n\x1b[30;107m██ ▀▀ ██\x1b[0m\n접속 주소: http://192.0.2.10:8701\n";
@@ -54,7 +59,8 @@ export function sandbox(options: SandboxOptions = {}): Sandbox {
 	for (const dir of [user, agent, join(root, "bin1"), join(root, "bin2"), join(user, ".omo/bin")]) mkdirSync(dir, { recursive: true });
 	if (options.auth !== undefined) writeFileSync(join(agent, "auth.json"), options.auth);
 	const answers = [...(options.answers ?? [])];
-	const calls: Sandbox["calls"] = { engine: [], start: 0, enrollQr: 0, apkQr: 0, prompts: [] };
+	const calls: Sandbox["calls"] = { engine: [], start: 0, enrollQr: 0, apkQr: 0, prompts: [], pings: [] };
+	const lanIp = options.lanIp === undefined ? "192.168.1.20" : options.lanIp;
 	const out: string[] = [];
 	const err: string[] = [];
 	let token = 0;
@@ -96,6 +102,15 @@ export function sandbox(options: SandboxOptions = {}): Sandbox {
 		prompt: async (question) => {
 			calls.prompts.push(question);
 			return answers.length > 0 ? answers.shift()! : null;
+		},
+		network: {
+			defaultInterface: () => lanIp === null ? null : "en0",
+			interfaces: () => ({ en0: lanIp === null ? [] : [{ address: lanIp, family: "IPv4", internal: false, netmask: "255.255.255.0", mac: "00:00:00:00:00:00", cidr: null }] }),
+		},
+		tailscale: () => options.tailscale ?? null,
+		ping: async (url) => {
+			calls.pings.push(url);
+			return options.ping ?? { ok: true };
 		},
 		isDir: (path) => existsSync(path) && statSync(path).isDirectory(),
 		randomToken: () => `${"ab".repeat(31)}${String(++token).padStart(2, "0")}`,
@@ -163,7 +178,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(String(setup.parseSetupArgs(["--bogus", "x"])).includes("--bogus"));
 		for (const argv of [["--bogus"], ["--bogus", "x"], ["--access"], ["--access", "wifi"], ["--agent-dir", "--accept-license"], ["--agent-dir", ""],
 			["--agent-dir", "/a\nZGW_OMO_PERMISSION_PRESET=read-only"], ["--notion-token-file", "/n\r"], ["--agent-dir", "/a\0b"],
-			["--domain", "https://x.example"], ["--access", "lan", "--domain", "https://x"], ["--access", "domain"], ["setup"]]) {
+			["--domain", "https://x.example"], ["--access", "lan", "--domain", "https://x"], ["--access", "domain"], ["setup"],
+			["--access", "domain", "--domain", "http://x.example"]]) {
 			strictEqual(typeof setup.parseSetupArgs(argv), "string", argv.join(" "));
 		}
 		for (const access of setup.ACCESS_CHOICES) strictEqual(typeof setup.parseSetupArgs(["--access", access, ...(access === "domain" ? ["--domain", "https://d"] : [])]), "object", access);
@@ -193,14 +209,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(readFileSync(paths.omoTokenFile, "utf8"), `${"ab".repeat(31)}01`);
 			strictEqual(mode(join(paths.home, "config.env")), 0o600);
 			strictEqual(readFileSync(join(paths.home, "config.env"), "utf8"),
-				`ZGW_OMO_PERMISSION_PRESET=full-access\nZGW_OMO_AGENT_DIR=${box.agent}\nPATH=${join(box.root, "bun/bin")}:${join(box.root, "bin1")}:${join(box.root, "bin2")}\n`);
+				`ZGW_OMO_PERMISSION_PRESET=full-access\nZGW_OMO_AGENT_DIR=${box.agent}\nPATH=${join(box.root, "bun/bin")}:${join(box.root, "bin1")}:${join(box.root, "bin2")}\nZGW_LAN_PORT=8701\nZGW_LAN_HOST=0.0.0.0\n`);
+			strictEqual(readFileSync(join(paths.home, "access.json"), "utf8"), '{"choice":"lan","url":"http://192.168.1.20:8701"}\n');
 			strictEqual(readFileSync(paths.voiceSettingFile, "utf8"), "off\n");
 			deepStrictEqual(box.calls.engine, [{ acceptLicense: true, engineOnly: false, asked: false }]);
 			strictEqual(box.calls.start, 1);
 			ok(box.out.join("").includes("제공자 1개"));
 			ok(box.out.join("").includes(`에이전트 폴더: ${box.agent} (전용)`));
-			ok(box.out.join("").includes("외부 접속(--access lan)"));
+			ok(box.out.join("").includes("외부 접속: lan http://192.168.1.20:8701"));
 			deepStrictEqual(box.calls.prompts, []);
+		});
+	} },
+	{ name: "an access choice that cannot be resolved stops before config.env and the services", run: async ({ setup }) => {
+		await withSandbox({ lanIp: null }, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, access: "lan" }, box.deps), 1);
+			deepStrictEqual([existsSync(join(box.home, "config.env")), existsSync(join(box.home, "access.json")), box.calls.start], [false, false, 0]);
 		});
 	} },
 	{ name: "a second setup leaves every file as it was and keeps operator keys and an existing PATH", run: async ({ setup }) => {
@@ -321,7 +344,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await withSandbox({ answers: ["Y", "secret-token \n"] }, async (box) => {
 			strictEqual(await setup.runSetup({ nonInteractive: false, acceptLicense: false, engineOnly: false }, box.deps), 0);
 			strictEqual(box.calls.engine[0]!.asked, true);
-			strictEqual(box.calls.prompts.length, 2);
+			strictEqual(box.calls.prompts.length, 3);
+			strictEqual(existsSync(join(box.home, "access.json")), false);
 			strictEqual(readFileSync(box.deps.paths.notionTokenFile, "utf8"), "secret-token");
 			strictEqual(mode(box.deps.paths.notionTokenFile), 0o600);
 			ok(!box.out.join("").includes("secret-token"));

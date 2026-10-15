@@ -146,6 +146,18 @@
         <div class="enroll-actions"><button type="button" class="text-btn" id="enroll-renew" hidden>새로 만들기</button></div>
         <div class="section-label"><span>등록된 기기</span></div>
         <ul class="device-list" id="device-list" aria-label="등록된 기기"></ul>
+        <div class="section-label"><span id="access-title">외부 접속</span></div>
+        <p class="enroll-message" id="access-current"></p>
+        <form class="access-form" id="access-form" aria-labelledby="access-title">
+          <select class="access-input" id="access-choice" aria-label="외부 접속 방식">
+            <option value="lan">집 Wi-Fi만</option>
+            <option value="tailscale">Tailscale</option>
+            <option value="domain">자기 도메인(https)</option>
+          </select>
+          <input class="access-input" id="access-domain" type="url" placeholder="https://도메인" aria-label="자기 도메인 주소" hidden>
+          <button type="submit" class="text-btn" id="access-save">바꾸기</button>
+        </form>
+        <p class="enroll-message" id="access-message" role="status" aria-live="polite"></p>
       </section>
       <section class="settings-section enroll app-download" id="app-download" aria-labelledby="apk-title">
         <div class="section-label"><span id="apk-title">앱 내려받기</span><span class="enroll-left" id="apk-left" role="timer" aria-live="off"></span></div>
