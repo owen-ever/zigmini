@@ -19,11 +19,13 @@
  * 결과는 $ZGW_HOME/omo/checks/*.json 과 $ZGW_HOME/logs/omo-check.log 에 남습니다(홈은 src/runtime/paths.ts 가 정함).
  * ./check-omo.sh 는 ZGW_HOME 이 없으면 이 맥의 운영 홈을 넣어 실행합니다.
  */
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { MaintenanceError, maintenanceRequest, type MaintenanceLease } from "../../src/maintenance.ts";
-import { acquire as acquireHeavySlot, needsSlot, slotDir, type Env, type Slot } from "../heavy-slot.ts";
+import { ENGINE_PACKAGE, omoAi } from "../../src/engine/omo-ai.ts";
+import { acquire as acquireHeavySlot, isBypassed, needsSlot, slotDir, type Env, type Slot } from "../heavy-slot.ts";
+import { buildFailureContext, PS_ARGS, type FailureContext, type HeldSlot } from "./failure-context.ts";
 import { resultLines, suiteResult, type SuiteResult } from "./suite-result.ts";
 import { candidateReport, defaultAgentDir } from "./thread-gateway-schema.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
@@ -177,12 +179,13 @@ function log(line: string): void {
 }
 
 function run(cmd: string[], env: Record<string, string | undefined> = {}, cwd = ROOT): { code: number; out: string; signal: string | null } {
-	const p = Bun.spawnSync(cmd, { cwd, env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
+	const merged = Object.entries({ ...process.env, ...env }).filter((entry): entry is [string, string] => entry[1] !== undefined);
+	const p = Bun.spawnSync(cmd, { cwd, env: Object.fromEntries(merged), stdout: "pipe", stderr: "pipe" });
 	return { code: p.exitCode ?? 1, out: p.stdout.toString() + p.stderr.toString(), signal: p.signalCode ?? null };
 }
 
 function binOf(version: string): string {
-	return join(OMO_DIR, version, "node_modules", ".bin", "omo");
+	return join(omoAi.installDir(ZGW_HOME, version), "node_modules", ".bin", "omo");
 }
 
 interface PatchManifest {
@@ -250,18 +253,18 @@ export function pinnedVersion(): string | null {
 }
 
 function resolveVersion(spec: string): string {
-	const r = run(["npm", "view", `omo-ai@${spec}`, "version"]);
+	const r = run(["npm", "view", `${ENGINE_PACKAGE}@${spec}`, "version"]);
 	const version = r.out.trim().split("\n").pop()?.replace(/'/g, "").trim();
 	if (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);
 	return version;
 }
 
 function install(version: string): { omo: string; senpi: string } {
-	const dir = join(OMO_DIR, version);
+	const dir = omoAi.installDir(ZGW_HOME, version);
 	if (!existsSync(binOf(version))) {
 		log(`omo ${version} 을 ${dir} 에 설치합니다`);
 		mkdirSync(dir, { recursive: true });
-		const r = run(["npm", "install", "--prefix", dir, "--no-audit", "--no-fund", "--loglevel=error", `omo-ai@${version}`]);
+		const r = run(["npm", "install", "--prefix", dir, "--no-audit", "--no-fund", "--loglevel=error", `${ENGINE_PACKAGE}@${version}`]);
 		if (r.code !== 0 || !existsSync(binOf(version))) throw new Error(`설치 실패: ${r.out.trim().slice(-600)}`);
 	}
 	const out = run([binOf(version), "--version"]).out;
@@ -270,8 +273,9 @@ function install(version: string): { omo: string; senpi: string } {
 	return { omo: m[1] as string, senpi: m[2] as string };
 }
 
-export function suite(name: string, files: string[], env: Record<string, string>, cwd = ROOT): SuiteResult {
-	const r = run(["bun", "test", ...files], env, cwd);
+export function suite(name: string, files: string[], env: Record<string, string | undefined>, cwd = ROOT): SuiteResult {
+	// The tests pick their own home through ZGW_HOME; an inherited ZIGMINI_HOME would win over it (src/runtime/paths.ts order).
+	const r = run(["bun", "test", ...files], { ...env, ZIGMINI_HOME: undefined }, cwd);
 	return suiteResult(name, r.code, r.signal ? `${r.out}\n(bun test가 신호 ${r.signal}로 끝났습니다)\n` : r.out);
 }
 
@@ -335,6 +339,26 @@ export function checkSlot(env: Env = process.env): Promise<Slot> | null {
 	return needsSlot(env, "omo-check") ? acquireHeavySlot(slotDir(env), "omo-check") : null;
 }
 
+function heldSlots(dir: string): HeldSlot[] {
+	try {
+		return readdirSync(dir).filter((name) => !name.startsWith(".")).flatMap((name) => {
+			try {
+				const pid = Number(readFileSync(join(dir, name, "pid"), "utf8").trim());
+				return Number.isInteger(pid) && pid > 0 ? [{ name, pid }] : [];
+			} catch {
+				return [];
+			}
+		});
+	} catch {
+		return [];
+	}
+}
+
+export function captureFailureContext(env: Env = process.env, ps: () => string = () => run([...PS_ARGS]).out): FailureContext {
+	const dir = slotDir(env);
+	return buildFailureContext({ psOutput: ps(), slotDir: dir, bypassed: isBypassed(env), held: heldSlots(dir), capturedAt: new Date().toISOString() });
+}
+
 export async function main(): Promise<void> {
 	const { values, positionals } = parseArgs({
 		args: Bun.argv.slice(2),
@@ -374,16 +398,18 @@ export async function main(): Promise<void> {
 	const env = { ZGW_OMO_BIN: binOf(target) };
 	const slot = await checkSlot();
 	let results: SuiteResult[];
+	let failureContext: FailureContext | null = null;
 	try {
 		results = [
 			suite("연동 테스트", ["test/contract/senpi-rpc.contract.test.ts", "test/contract/omo-plugin.contract.test.ts", "test/contract/provider-accounts.contract.test.ts"], env),
 			suite("단위 테스트", ["test/unit"], env),
 		];
+		if (results.some((r) => r.fail > 0 || r.pass === 0)) failureContext = captureFailureContext();
 	} finally {
 		slot?.release();
 	}
 	const passed = results.every((r) => r.fail === 0 && r.pass > 0);
-	const report = { checkedAt: new Date().toISOString(), version, target, versions, pinned, passed, threadGatewaySchema: threadGatewaySchema.data, results };
+	const report = { checkedAt: new Date().toISOString(), version, target, versions, pinned, passed, threadGatewaySchema: threadGatewaySchema.data, results, ...(failureContext ? { processes: failureContext.processes, slots: failureContext.slots, failureCapturedAt: failureContext.capturedAt } : {}) };
 	writeFileSync(join(CHECKS, `${report.checkedAt.replace(/[:.]/g, "-")}-${target}.json`), `${JSON.stringify(report, null, 2)}\n`);
 	for (const line of resultLines(results)) log(line);
 	log(`omo ${target} (senpi ${versions.senpi}): ${passed ? "통과" : "실패"}`);

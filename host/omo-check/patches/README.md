@@ -195,7 +195,7 @@ are part of this release.
   예약은 disabled·미등록 상태로 유지하며, 코드는 운영 배포 대기입니다.
 - 기존 [check.ts](../check.ts)의 `--nightly`는 검증 전용이 아닙니다.
   테스트를 통과하면 `applyVersion`이 유지보수 잠금을 얻고 `pin`으로
-  `omo/current`와 `test/contract/compat.json`을 바꿉니다. 이어서
+  `omo/current`와 `src/engine/compat.json`을 바꿉니다. 이어서
   `restartAndVerify`가 운영 native OMO를 재시작하고 확인합니다.
   실패 시 이전 버전 복구를 시도하며, 확인되지 않은 상태는 보류로 남깁니다.
 - `--accept`도 같은 유지보수 경로에서 `current`와 `compat.json`을
@@ -242,6 +242,15 @@ are part of this release.
 - 예약 worker의 native `notify`도 main 채팅으로 직접 전달하지 않습니다.
   일반 상태 알림은 작업 기록에만 남깁니다. native error는 명령 수신이나 작업
   완료 상태를 바꾸지 않는 runtime alert로 기록해 같은 07시 보고 경로로 보냅니다.
+
+#### npm 구조에서의 역할 (npm 배포 계획 Todo 13)
+
+- `check-omo.sh`와 `host/omo-check/check.ts`는 **개발자 명령**입니다. checkout에서만 쓰며 `bin`에 없고, 패키지에서 `test/`가 빠지므로 설치자는 실행할 수 없습니다. 설치자 쪽 확인은 `src/engine/`의 어댑터 `smoke`(Todo 8)입니다.
+- 엔진 고정 버전은 zigmini 릴리스가 정합니다. `--accept`는 통과한 후보로 `src/engine/compat.json`을 씁니다. 그 값이 다음 릴리스에 담기고, 설치기 `src/engine/install.ts`가 설치 때 그 버전을 설치합니다. 이 맥의 `omo/current` 교체는 지금처럼 별도 승인 절차입니다.
+- 후보 설치 폴더와 패키지 이름은 `src/engine/omo-ai.ts`(`omoAi.installDir`, `ENGINE_PACKAGE`)가, 홈과 로그 경로는 `src/runtime/paths.ts`가 정합니다. 시험은 `ZIGMINI_HOME`(또는 `ZGW_HOME`)을 임시 폴더로 바꿔 운영 홈과 분리합니다.
+- 테스트 실행은 무거운 명령 슬롯 `omo-check`를 얻습니다(Todo 1, `host/heavy-slot.ts`).
+- 테스트 묶음이 실패하면 체크 JSON(`omo/checks/*.json`)에 실패 시각의 `processes`(`ps -axo pid,ppid,rss,etime,command` 중 bun·omo 프로세스, 메모리 큰 순서 최대 50개, 비밀 값 인자는 가림)와 `slots`(슬롯 폴더, 우회 여부, 쥔 슬롯과 PID)를 남깁니다. 버그 58의 동시 부하 추정은 이 두 값으로 확인합니다.
+- 예약 `com.zigmini.omo-check`는 disabled·미등록을 유지합니다.
 
 구현 전 검사 계획과 조사 근거는
 [`docs/omo-check-scheduler-plan.md`](../../../docs/omo-check-scheduler-plan.md)에 있습니다.

@@ -176,7 +176,7 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 - `com.zigmini.omo-check`의 버전 변경 조건, 예약 재개 허가와 실제 활성화 상태는 [기준 문서의 예약 절](host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이)을 확인합니다.
 - 게이트웨이가 쓰는 OMO는 `~/.zigmini-gateway/omo/current` 하나로만 정합니다. 운영 시작 설정에는 `ZGW_OMO_BIN`을 넣지 않습니다.
 - `check.ts`는 새 버전을 `omo/<버전>`에 설치합니다. 그 버전의 패치 매니페스트가 있으면 `omo/<버전>-zgw`를 빌드합니다(`host/omo-check/patches/README.md`). 그다음 계약 테스트와 단위 테스트를 실행합니다.
-- 일반 실행 `./check-omo.sh <고정 버전>`은 검증만 합니다. `--accept`는 유지보수 잠금을 얻어 테스트를 통과한 빌드로 `current`와 `src/engine/compat.json`을 바꿉니다. 실행 중인 OMO는 별도 `restart.sh`로 바꿉니다. 이 `restart.sh`가 이전 버전의 유휴 RPC 호스트 데몬도 멈춥니다(버그 62). `--accept`·배포·재시작·launchd 활성화는 사전 검증에서 제외합니다.
+- 일반 실행 `./check-omo.sh <고정 버전>`은 검증만 합니다. `--accept`는 유지보수 잠금을 얻어 테스트를 통과한 빌드로 `current`와 `src/engine/compat.json`을 바꿉니다. 실행 중인 OMO는 별도 `restart.sh`로 바꿉니다. 이 `restart.sh`가 이전 버전의 유휴 RPC 호스트 데몬도 멈춥니다(버그 62). `--accept`·배포·재시작·launchd 활성화는 사전 검증에서 제외합니다. `check-omo.sh`와 `host/omo-check/check.ts`는 checkout 전용 개발자 명령입니다(`bin`에 없고 패키지에 `test/`가 없음). 테스트 묶음이 실패하면 체크 JSON에 `processes`(bun·omo 프로세스 요약)와 `slots`(슬롯 상태)가 남습니다.
 - **아래는 기존 자동 교체 동작이며 검증 전용 예약에 쓰지 않습니다.** `--nightly`는 유지보수 잠금을 얻어 `current`와 `compat.json`을 바꾼 뒤 OMO를 재시작하고 검증합니다. 실패하면 이전 버전 복구를 시도합니다. 테스트에 실패한 버전은 `omo/blocked`에 적고 다음 야간 실행에서 건너뜁니다. 검증 전용 예약의 허가 경계는 위 기준 문서를 따릅니다.
 - 잠금을 막는 것: 진행 중인 턴, OMO 대기 메시지, 답을 기다리는 질문과 대화상자, 끝나지 않은 작업, 전달이 불확실한 작업 명령, main의 미완료 Goal·todo. 이 상태는 OMO 메모리에만 있어 재시작하면 사라집니다.
 - 잠금을 막지 않는 것: 쉬는 작업 세션(열려 있어도 됩니다), 확인함의 미해결 결정(SQLite에 남습니다).
