@@ -1,6 +1,7 @@
 package dev.zigmini.core
 
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -55,11 +56,15 @@ class GatewayLiveTest {
         fun discardStates() { while (states.poll() != null) Unit }
     }
 
-    private fun trustedPost(path: String) {
-        http.newCall(Request.Builder().url("${trusted!!}$path").post(ByteArray(0).toRequestBody()).build()).execute().use {
-            assertTrue(it.isSuccessful, "trusted $path -> ${it.code}")
+    /** `POST /api/enroll/tokens` on the trusted web port: the one-time token an enrollment QR would carry. */
+    private fun mintEnrollToken(): String =
+        http.newCall(Request.Builder().url("${trusted!!}/api/enroll/tokens").post(ByteArray(0).toRequestBody()).build()).execute().use {
+            val text = it.body?.string().orEmpty()
+            assertTrue(it.isSuccessful, "enroll token -> ${it.code}: $text")
+            val token = (GatewayJson.parseToJsonElement(text) as JsonObject).str("token")
+            assertTrue(token != null && isEnrollToken(token), "enroll token shape")
+            token!!
         }
-    }
 
     private fun controlPost(path: String) {
         http.newCall(Request.Builder().url("${control!!}$path").post(ByteArray(0).toRequestBody()).build()).execute().use {
@@ -70,20 +75,17 @@ class GatewayLiveTest {
     @Test
     fun realGatewayAuthInboxCasNativePermissionRestartAndRegressions() {
         assumeTrue(listOf(lan, trusted, control, pendingId, expiredId, permissionId).all { !it.isNullOrBlank() }, "run ./android/build.sh test-live")
-        println("SCENARIO auth: pairing through LAN and trusted approval")
+        println("SCENARIO auth: QR enrollment token from the web port, exchanged on the app port")
         var credential: String? = null
         val api = GatewayApi(lan!!, { credential }, userAgent = "zigmini-android/test-live (Android)")
         val webApi = GatewayApi(trusted!!, { null }, userAgent = "zigmini-web/test-live")
 
         assertEquals("none", api.status().state)
         assertEquals(401, runCatching { api.memo() }.exceptionOrNull().let { (it as GatewayException).status })
-        val pairing = api.requestPairing()
-        assertEquals(200, pairing.httpStatus)
-        assertEquals("pending", pairing.status.state)
-        assertEquals("Android · 지그미니 앱", pairing.status.name)
-        assertTrue(pairing.status.code!!.matches(Regex("\\d{4}")))
-        credential = assertNotNull(pairing.credential)
-        trustedPost("/api/devices/${deviceIdOf(credential!!)}/approve")
+        val enrolled = api.exchange(mintEnrollToken(), "Android · 지그미니 앱", "test-live")
+        assertTrue(isGatewayId(enrolled.gatewayId))
+        credential = enrolled.credential
+        assertEquals(enrolled.deviceId, deviceIdOf(credential!!))
         assertEquals("approved", api.status().state)
 
         val frames = Frames()
