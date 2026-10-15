@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type LaunchdContext, type LaunchdDeps, restartCommand, startCommand, statusCommand, stopCommand, systemContext, systemDeps } from "./launchd.ts";
-import { cliGate, consentCommand, consentSummary, EXIT_DECLINED, loadNotice } from "../consent/consent.ts";
+import { cliGate, consentCommand, consentSummary, loadNotice } from "../consent/consent.ts";
 import { installKind } from "../runtime/install-kind.ts";
 import { setupCommand, stdinPrompt, systemSetupDeps } from "./setup.ts";
 
@@ -85,7 +85,7 @@ if (import.meta.main) {
 	const refusal = cliGate(argv[0], ctx.paths.home, kind, notice);
 	if (refusal !== null) {
 		deps.err(`${refusal}\n`);
-		process.exit(EXIT_DECLINED);
+		process.exit(0);
 	}
 	if (argv.length === 1 && argv[0] === "status") deps.out(`${consentSummary(ctx.paths.home, kind, notice)}\n`);
 	const code = await runCommand(argv, deps, ctx);

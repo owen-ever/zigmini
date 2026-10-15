@@ -200,3 +200,60 @@ ADVERSARIAL PROBES
 - flaky tests: unit tests use temp folders and spawnSync with 30 s timeouts, no sleeps; 3 runs green.
 - misleading success output: a decline prints the decline text on stderr and exits 3; consent write failure throws (guard 12) instead of printing success.
 - repeated interruptions: two SIGINT/decline cycles in a row left no home and no launchd label.
+
+
+RE-VERIFY AFTER VERIFIER FINDINGS (commit after 3f041c4)
+Fix 1: src/runtime/install-kind.ts resolves both bunGlobalDir(env) and the module folder with realpathSync (raw value when the path does not exist).
+Guard "an npm install is detected through a symlinked Bun folder on either side" (test/unit/consent.guards.ts) + regions realPath/installKind in MUTATION_REGIONS.
+All 5 install-kind candidates run once against the guards (scratch check): 5/5 killed.
+Fix 2 (orchestrator decision): zigmini start/restart without a valid consent print the gate message, open no port and exit 0.
+[2026-10-15T05:15:29.334Z] RE-VERIFY after the installKind fix: BUN_INSTALL=/tmp/zigmini-qa-38-20261015051529-bun (the symlinked /tmp path; /tmp -> $(readlink /tmp)), home /tmp/zigmini-qa-38-20261015051529, agent /tmp/zigmini-qa-38-20261015051529-agent; production labels before: com.zigmini.gateway com.zigmini.voice-watch 
+[2026-10-15T05:15:29.768Z] $ pack + bun add -g with BUN_INSTALL under the symlinked /tmp
+readlink /tmp: private/tmp
+Packed size: 6.25MB
+1 package installed [32.00ms]
+(exit 0)
+[2026-10-15T05:15:30.021Z] $ FAILURE 1 (symlinked BUN_INSTALL): Enter -> setup now asks for consent and declines
+동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다: exit=3
+home absent
+qa-38 labels: 0
+동의하지 않아 아무것도 설치하지 않았습니다. 게이트웨이를 쓸 수 없습니다.
+(exit 0)
+[2026-10-15T05:15:45.633Z] $ HAPPY (symlinked BUN_INSTALL): printf '동의\n' | zigmini setup ...
+동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다: 권한 동의를 기록했습니다: /tmp/zigmini-qa-38-20261015051529/consent.json
+준비됨: http://127.0.0.1:18760
+설치를 마쳤습니다.
+exit=0
+noticeVersion = 1
+권한 동의: 동의함(안내문 버전 1, 2026-10-15T05:15:31.592Z)
+EPIPE: broken pipe, write
+ syscall: "write",
+   errno: -32,
+    code: "EPIPE"
+
+      at write (unknown:1:1)
+      at writeFast (internal:fs/streams:359:38)
+      at out (/private/tmp/zigmini-qa-38-20261015051529-bun/install/global/node_modules/zigmini/src/cli/launchd.ts:440:35)
+      at statusCommand (/private/tmp/zigmini-qa-38-20261015051529-bun/install/global/node_modules/zigmini/src/cli/launchd.ts:388:37)
+      at runCommand (/private/tmp/zigmini-qa-38-20261015051529-bun/install/global/node_modules/zigmini/src/cli/main.ts:61:61)
+(exit 0)
+[2026-10-15T05:15:47.340Z] $ START/RESTART without consent: refusal message, exit 0, no port
+consent decline exit=3
+start exit=0
+restart exit=0
+port 18760 closed
+port 18762 closed
+동의하지 않아 동의 기록을 지웠습니다. 게이트웨이와 브리지를 멈춥니다. 게이트웨이를 쓸 수 없습니다.
+권한 동의가 없습니다(안내문 버전 1). 맥 터미널에서 `zigmini consent`를 실행하세요
+권한 동의가 없습니다(안내문 버전 1). 맥 터미널에서 `zigmini consent`를 실행하세요
+(exit 0)
+[2026-10-15T05:15:47.393Z] $ CLEANUP
+uninstall exit=0
+(exit 0)
+[2026-10-15T05:15:51.471Z] CLEANUP receipts: [0] labels: 0 plists: 0 pgrep: [] dirs: 0 production after: com.zigmini.gateway com.zigmini.voice-watch 
+
+(The EPIPE above is the QA harness piping `zigmini status` into `head -1`; the first line was printed.)
+MUTATION after the fix (candidates 88, ZGW_MUTATION_COUNT=60 per process):
+  MUTATION_RESULT seed=1651300488 killed=60/60 (max RSS 86 MB)
+  MUTATION_RESULT seed=1244586590 killed=60/60 (max RSS 81 MB)
+  MUTATION_RESULT seed=400616160 killed=60/60 (max RSS 101 MB)
