@@ -215,6 +215,7 @@ class AppActions(
     val reloadDecisions: () -> Unit = {},
     val openOriginal: (DecisionInfo) -> Unit = {},
     val focusHandled: () -> Unit = {},
+    val inboxFocusHandled: () -> Unit = {},
     val addReference: (Long) -> Unit = {},
     val removeReference: (Long) -> Unit = {},
 )
@@ -1340,8 +1341,18 @@ private fun InboxPanel(state: UiState, actions: AppActions) {
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
         InboxStatus(state, online, actions)
+        val list = rememberLazyListState()
+        val focus = state.inboxFocus
+        LaunchedEffect(focus, inbox.sorted, inbox.loaded) {
+            if (focus == null) return@LaunchedEffect
+            val index = inbox.sorted.indexOfFirst { it.originalActionId == focus || it.id == focus }
+            if (index >= 0) list.scrollToItem(index)
+            // A question already answered elsewhere is no longer listed: the inbox just stays at its top.
+            if (index >= 0 || inbox.loaded) actions.inboxFocusHandled()
+        }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().testTag("inbox-list"),
+            state = list,
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {

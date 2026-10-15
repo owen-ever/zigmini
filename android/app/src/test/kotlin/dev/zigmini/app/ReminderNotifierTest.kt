@@ -4,7 +4,11 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.media.AudioManager
+import android.graphics.Bitmap
 import dev.zigmini.core.ClientMessages
+import dev.zigmini.core.NotifyTarget
+import dev.zigmini.core.gatewayChannelId
+import dev.zigmini.core.gatewayNotificationId
 import dev.zigmini.core.parseEnvelope
 import dev.zigmini.core.questionNotificationAck
 import org.junit.Assert.assertEquals
@@ -26,6 +30,9 @@ class ReminderNotifierTest {
     private val notifier = ReminderNotifier(app).also { it.ensureChannels() }
     private val shadow = shadowOf(app.getSystemService(NotificationManager::class.java))
     private val sent = mutableListOf<String>()
+    private val gw = NotifyGateway("a".repeat(32), "지그", null)
+    private val reminders = gatewayChannelId(ReminderNotifier.CHANNEL_REMINDERS, gw.id)
+    private val questions = gatewayChannelId(ReminderNotifier.CHANNEL_QUESTIONS, gw.id)
 
     private fun reminder(id: String, title: String) = parseEnvelope(
         """{"v":1,"id":"e-$id","ts":"2026-09-28T05:50:00.000Z","conv":"*","type":"reminder","data":{"id":"$id","title":"$title","start":"2026-09-28T15:00:00.000+09:00","end":null,"allDay":false,"minutesBefore":10,"note":"보험증 챙기기"}}""",
@@ -35,7 +42,8 @@ class ReminderNotifierTest {
         """{"v":1,"id":"e-$id","ts":"2026-10-01T01:00:00.000Z","conv":"main","type":"question.notification","data":{"id":"$id","conv":"main","actionId":"action-$id","title":"$title","text":"$text"}}""",
     )!!
 
-    private fun titles() = shadow.allNotifications.map { it.extras.getCharSequence(Notification.EXTRA_TITLE).toString() }
+    /** Each notification's item title: the start of its text (the notification title is the gateway's name). */
+    private fun titles() = shadow.allNotifications.map { it.extras.getCharSequence(Notification.EXTRA_TEXT).toString().substringBefore(" · ") }
 
     private fun assertVibratingChannel(notification: Notification, expectedChannel: String) {
         assertEquals(expectedChannel, notification.channelId)
@@ -53,8 +61,8 @@ class ReminderNotifierTest {
         for (mode in listOf(AudioManager.RINGER_MODE_NORMAL, AudioManager.RINGER_MODE_VIBRATE)) {
             audio.ringerMode = mode
             assertEquals(mode, audio.ringerMode)
-            assertTrue(notifier.handle(reminder("mode-reminder-$mode", "reminder-$mode")) { true })
-            assertTrue(notifier.handle(question("mode-question-$mode", "question-$mode")) { true })
+            assertTrue(notifier.handle(gw, reminder("mode-reminder-$mode", "reminder-$mode")) { true })
+            assertTrue(notifier.handle(gw, question("mode-question-$mode", "question-$mode")) { true })
             (shadow.allNotifications + notifier.connectionNotification()).forEach { notification ->
                 val channel = manager.getNotificationChannel(notification.channelId)
                 assertNull("No notification sound in ringer mode $mode", channel.sound)
@@ -74,18 +82,20 @@ class ReminderNotifierTest {
             NotificationChannel("connection_v2", "beta.3 connection", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 setSound(null, null)
             },
+            NotificationChannel(ReminderNotifier.CHANNEL_REMINDERS, "single-gateway reminders", NotificationManager.IMPORTANCE_HIGH),
+            NotificationChannel(ReminderNotifier.CHANNEL_QUESTIONS, "single-gateway questions", NotificationManager.IMPORTANCE_HIGH),
         ).forEach { channel ->
             channel.vibrationPattern = longArrayOf(0, 250)
             manager.createNotificationChannel(channel)
         }
 
         notifier.ensureChannels()
+        assertTrue(notifier.handle(gw, reminder("rem-1", "치과 예약")) { true })
+        assertTrue(notifier.handle(gw, question("q-1", "확인")) { true })
 
-        listOf(
-            ReminderNotifier.CHANNEL_REMINDERS,
-            ReminderNotifier.CHANNEL_QUESTIONS,
-            ReminderNotifier.CHANNEL_CONNECTION,
-        ).forEach { id ->
+        assertNull("the shared single-gateway reminder channel is gone", manager.getNotificationChannel(ReminderNotifier.CHANNEL_REMINDERS))
+        assertNull("the shared single-gateway question channel is gone", manager.getNotificationChannel(ReminderNotifier.CHANNEL_QUESTIONS))
+        listOf(reminders, questions, ReminderNotifier.CHANNEL_CONNECTION).forEach { id ->
             val channel = manager.getNotificationChannel(id)
             assertNotNull(channel)
             assertNull("$id must never play sound", channel.sound)
@@ -100,28 +110,29 @@ class ReminderNotifierTest {
 
     @Test
     fun aReminderPostsOneNotificationAndIsAcked() {
-        assertTrue(notifier.handle(reminder("rem-1", "치과 예약")) { sent += it; true })
+        assertTrue(notifier.handle(gw, reminder("rem-1", "치과 예약")) { sent += it; true })
         assertEquals(listOf("치과 예약"), titles())
         assertEquals(listOf(ClientMessages.reminderAck("rem-1")), sent)
         val posted = shadow.allNotifications.single()
-        assertVibratingChannel(posted, ReminderNotifier.CHANNEL_REMINDERS)
+        assertVibratingChannel(posted, reminders)
+        assertEquals("지그", posted.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         assertTrue(posted.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
     }
 
     @Test
     fun aResentReminderReplacesItsNotification() {
-        notifier.handle(reminder("rem-1", "치과 예약")) { sent += it; true }
-        notifier.handle(reminder("rem-1", "치과 예약 (변경)")) { sent += it; true }
+        notifier.handle(gw, reminder("rem-1", "치과 예약")) { sent += it; true }
+        notifier.handle(gw, reminder("rem-1", "치과 예약 (변경)")) { sent += it; true }
         assertEquals(listOf("치과 예약 (변경)"), titles())
-        notifier.handle(reminder("rem-2", "회의")) { sent += it; true }
+        notifier.handle(gw, reminder("rem-2", "회의")) { sent += it; true }
         assertEquals(setOf("치과 예약 (변경)", "회의"), titles().toSet())
         assertEquals(3, sent.size)
     }
 
     @Test
     fun aResentQuestionReplacesItsNotificationAndRetriesAck() {
-        assertTrue(notifier.handle(question("question-1", "확인이 필요합니다")) { sent += it; false })
-        assertTrue(notifier.handle(question("question-1", "확인이 필요합니다 (변경)")) { sent += it; true })
+        assertTrue(notifier.handle(gw, question("question-1", "확인이 필요합니다")) { sent += it; false })
+        assertTrue(notifier.handle(gw, question("question-1", "확인이 필요합니다 (변경)")) { sent += it; true })
 
         assertEquals(listOf("확인이 필요합니다 (변경)"), titles())
         assertEquals(
@@ -129,8 +140,8 @@ class ReminderNotifierTest {
             sent,
         )
         val posted = shadow.allNotifications.single()
-        assertEquals("계속할까요?", posted.extras.getCharSequence(Notification.EXTRA_TEXT))
-        assertVibratingChannel(posted, ReminderNotifier.CHANNEL_QUESTIONS)
+        assertEquals("확인이 필요합니다 (변경)\n계속할까요?", posted.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
+        assertVibratingChannel(posted, questions)
         assertTrue(posted.flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
         assertNotNull(posted.contentIntent)
     }
@@ -138,12 +149,9 @@ class ReminderNotifierTest {
     @Test
     fun aBlockedQuestionChannelDoesNotPostOrAck() {
         val manager = app.getSystemService(NotificationManager::class.java)
-        manager.deleteNotificationChannel(ReminderNotifier.CHANNEL_QUESTIONS)
-        manager.createNotificationChannel(
-            NotificationChannel(ReminderNotifier.CHANNEL_QUESTIONS, "blocked", NotificationManager.IMPORTANCE_NONE),
-        )
+        manager.createNotificationChannel(NotificationChannel(questions, "blocked", NotificationManager.IMPORTANCE_NONE))
 
-        assertFalse(notifier.handle(question("question-1", "확인")) { sent += it; true })
+        assertFalse(notifier.handle(gw, question("question-1", "확인")) { sent += it; true })
         assertEquals(emptyList<Notification>(), shadow.allNotifications)
         assertEquals(emptyList<String>(), sent)
     }
@@ -160,8 +168,64 @@ class ReminderNotifierTest {
     @Test
     fun otherEnvelopesAreIgnored() {
         val notice = parseEnvelope("""{"type":"notice","conv":"main","data":{"message":"hi"}}""")!!
-        assertFalse(notifier.handle(notice) { sent += it; true })
+        assertFalse(notifier.handle(gw, notice) { sent += it; true })
         assertEquals(0, shadow.allNotifications.size)
         assertEquals(emptyList<String>(), sent)
+    }
+
+    @Test
+    fun everyGatewayHasItsOwnChannelsIdsTitleAndIcon() {
+        val other = NotifyGateway("b".repeat(32), "바리", Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888))
+        assertTrue(notifier.handle(gw, question("question:same", "확인")) { true })
+        assertTrue(notifier.handle(other, question("question:same", "확인")) { true })
+        assertTrue(notifier.handle(other, reminder("question:same", "회의")) { true })
+
+        val posted = shadow.allNotifications
+        assertEquals("the same item id of two gateways and two kinds stays three notifications", 3, posted.size)
+        assertEquals(
+            setOf(questions, gatewayChannelId(ReminderNotifier.CHANNEL_QUESTIONS, other.id), gatewayChannelId(ReminderNotifier.CHANNEL_REMINDERS, other.id)),
+            posted.map { it.channelId }.toSet(),
+        )
+        val ids = listOf(
+            gatewayNotificationId(gw.id, ReminderNotifier.QUESTION_ID),
+            gatewayNotificationId(other.id, ReminderNotifier.QUESTION_ID),
+            gatewayNotificationId(other.id, ReminderNotifier.REMINDER_ID),
+        )
+        assertEquals("no id is shared, and none is the connection id", 4, (ids + ReminderNotifier.CONNECTION_ID).toSet().size)
+        ids.forEach { id -> assertNotNull("notification $id", shadow.getNotification("question:same", id)) }
+        val fromOther = shadow.getNotification("question:same", ids[1])
+        assertEquals("바리", fromOther.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertNotNull("the gateway's agent icon is the large icon", fromOther.getLargeIcon())
+        assertNull("no icon, no large icon", shadow.getNotification("question:same", ids[0]).getLargeIcon())
+        val manager = app.getSystemService(NotificationManager::class.java)
+        assertEquals("바리", manager.getNotificationChannelGroup(other.id).name.toString())
+        assertEquals(other.id, manager.getNotificationChannel(gatewayChannelId(ReminderNotifier.CHANNEL_QUESTIONS, other.id)).group)
+    }
+
+    @Test
+    fun aTapCarriesTheGatewayAndTheItem() {
+        val other = NotifyGateway("b".repeat(32), "바리", null)
+        notifier.handle(gw, question("question:1", "확인")) { true }
+        notifier.handle(other, reminder("rem-1", "회의")) { true }
+
+        fun targetOf(notification: Notification) = ReminderNotifier.notifyTargetOf(shadowOf(notification.contentIntent).savedIntent)
+        val question = shadow.getNotification("question:1", gatewayNotificationId(gw.id, ReminderNotifier.QUESTION_ID))
+        val reminder = shadow.getNotification("rem-1", gatewayNotificationId(other.id, ReminderNotifier.REMINDER_ID))
+        assertEquals("a question tap names its action id", NotifyTarget(gw.id, "question", "action-question:1"), targetOf(question))
+        assertEquals(NotifyTarget(other.id, "reminder", "rem-1"), targetOf(reminder))
+        assertTrue("two items never share one pending intent", question.contentIntent != reminder.contentIntent)
+        assertNull("the connection notification only opens the app", targetOf(notifier.connectionNotification()))
+    }
+
+    @Test
+    fun theConnectionNotificationListsEveryGateway() {
+        val notification = notifier.connectionNotification(summary = "게이트웨이 2곳 중 1곳 연결됨", lines = listOf("지그 · 연결됨", "바리 · 인증 거부, 다시 등록하세요"))
+
+        assertEquals("게이트웨이 2곳 중 1곳 연결됨", notification.extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals(
+            listOf("지그 · 연결됨", "바리 · 인증 거부, 다시 등록하세요"),
+            notification.extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)!!.map { it.toString() },
+        )
+        assertTrue(notification.flags and Notification.FLAG_ONGOING_EVENT != 0)
     }
 }
