@@ -70,6 +70,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import dev.zigmini.core.VoiceStatusView
+import dev.zigmini.core.voiceStatusViewOf
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import dev.zigmini.core.ModelChoice
@@ -420,6 +423,10 @@ fun PairingScreen(state: UiState, actions: AppActions) {
             Text(it, color = Zig.muted, fontSize = 15.sp)
         }
         if (state.gatewaysOpen) {
+            voiceStatusViewOf(state.voiceInstall, state.voiceAvailable)?.let {
+                Spacer(Modifier.height(16.dp))
+                VoiceStatusCard(it)
+            }
             Spacer(Modifier.height(16.dp))
             PillButton("닫기", Zig.neutral, modifier = Modifier.fillMaxWidth().testTag("close-gateways")) { actions.setGatewaysOpen(false) }
         }
@@ -2009,6 +2016,43 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
             if (state.recording && state.voiceAvailable) PillButton("취소", Zig.neutral, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
             if (state.chat.running) PillButton("중단", Zig.danger, modifier = Modifier.testTag("interrupt")) { actions.interrupt() }
         }
+    }
+}
+
+internal const val VOICE_STATUS_HINT = "음성 설치와 켜기·끄기는 맥의 웹 설정에서 합니다."
+
+internal fun voiceStatusText(view: VoiceStatusView): String = when (view) {
+    is VoiceStatusView.NotInstalled -> "설치 안 됨 · 약 ${view.sizeGb}GB"
+    is VoiceStatusView.Installing -> "설치 중 ${view.percent}%"
+    is VoiceStatusView.Installed -> if (view.on) "설치됨 · 켜짐" else "설치됨 · 꺼짐"
+    is VoiceStatusView.HostManaged -> if (view.on) "켜짐 · 맥의 음성 구성" else "꺼짐 · 맥의 음성 구성"
+}
+
+/** The active gateway's voice status, read only (plan Todo 45): no control here changes the gateway's voice. */
+@Composable
+internal fun VoiceStatusCard(view: VoiceStatusView, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).padding(10.dp).testTag("voice-status"),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("음성", color = Zig.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        Text(voiceStatusText(view), color = Zig.text, fontSize = 13.sp, modifier = Modifier.testTag("voice-status-state"))
+        when (view) {
+            is VoiceStatusView.Installing -> {
+                LinearProgressIndicator(
+                    progress = { view.percent / 100f },
+                    modifier = Modifier.fillMaxWidth().testTag("voice-install-progress"),
+                    color = Zig.accent,
+                    trackColor = Zig.neutral,
+                )
+                Text(view.stage, color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("voice-status-stage"))
+            }
+            is VoiceStatusView.NotInstalled -> view.failure?.let {
+                Text("지난 설치 실패: $it", color = Zig.warn, fontSize = 12.sp, modifier = Modifier.testTag("voice-status-failure"))
+            }
+            else -> Unit
+        }
+        Text(VOICE_STATUS_HINT, color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("voice-status-hint"))
     }
 }
 
