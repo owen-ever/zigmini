@@ -25,7 +25,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 class ProtocolTest {
-    private class Seen(val method: String, val uri: String, val cookie: String?, val agent: String?, val contentType: String?, val body: String)
+    private class Seen(val method: String, val uri: String, val auth: String?, val agent: String?, val contentType: String?, val body: String)
 
     private val seen = ConcurrentLinkedQueue<Seen>()
     private val replies = ConcurrentLinkedQueue<Pair<Int, String>>()
@@ -35,7 +35,7 @@ class ProtocolTest {
             seen += Seen(
                 ex.requestMethod,
                 ex.requestURI.toString(),
-                headers.getFirst("Cookie"),
+                headers.getFirst("Authorization"),
                 headers.getFirst("User-Agent"),
                 headers.getFirst("Content-Type"),
                 ex.requestBody.readBytes().toString(Charsets.UTF_8),
@@ -136,7 +136,7 @@ class ProtocolTest {
             requests.map { "${it.method} ${it.uri}" },
         )
         for (r in requests) {
-            assertEquals("zgw_device=dev.secret", r.cookie)
+            assertEquals("Bearer dev.secret", r.auth)
             assertEquals("zigmini-android/test", r.agent)
         }
         assertTrue(requests[2].contentType.orEmpty().startsWith("application/json"), requests[2].contentType)
@@ -162,7 +162,7 @@ class ProtocolTest {
 
         val requests = seen.toList()
         assertEquals(List(3) { "GET /api/commands?conv=main" }, requests.map { "${it.method} ${it.uri}" })
-        assertEquals("zgw_device=dev.secret", requests[0].cookie)
+        assertEquals("Bearer dev.secret", requests[0].auth)
         assertEquals("zigmini-android/test", requests[0].agent)
     }
 
@@ -214,7 +214,7 @@ class ProtocolTest {
         val requests = seen.toList()
         assertEquals(List(7) { "POST /api/work-status/dismiss" }, requests.map { "${it.method} ${it.uri}" })
         assertEquals(List(7) { """{"id":"finished"}""" }, requests.map { it.body })
-        assertEquals("zgw_device=dev.secret", requests.first().cookie)
+        assertEquals("Bearer dev.secret", requests.first().auth)
     }
 
     /** Stands in for OkHttp's websocket: each attempt keeps its listener so the test can replay callbacks from a connection the socket already replaced. */

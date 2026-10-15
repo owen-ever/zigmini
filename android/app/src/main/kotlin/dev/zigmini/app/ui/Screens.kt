@@ -144,6 +144,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -169,8 +170,14 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 class AppActions(
-    val setServer: (String) -> Unit = {},
-    val requestPairing: () -> Unit = {},
+    /** Enrolls by hand: the gateway address and the pasted enrollment token (or the whole `zigmini://enroll` text). */
+    val addGateway: (String, String) -> Unit = { _, _ -> },
+    /** Opens the camera QR scanner; the scanned enrollment text goes to the model. */
+    val scanQr: () -> Unit = {},
+    val selectGateway: (String) -> Unit = {},
+    val removeGateway: (String) -> Unit = {},
+    /** Shows the connection screen (gateway list) over the chat, or the chat again. */
+    val setGatewaysOpen: (Boolean) -> Unit = {},
     val refresh: () -> Unit = {},
     val send: (String) -> Boolean = { true },
     val sendWithImages: (String, () -> Unit) -> Unit = { _, onSent -> onSent() },
@@ -255,6 +262,9 @@ private fun ChatSurface(state: UiState, actions: AppActions) {
                 Text(BuildConfig.VERSION_CODE.toString(), color = Zig.text, fontSize = 15.sp, modifier = Modifier.testTag("app-version-code"))
             }
         }
+    } else if (state.gatewaysOpen) {
+        BackHandler { actions.setGatewaysOpen(false) }
+        PairingScreen(state, actions)
     } else if (state.inboxOpen) InboxPanel(state, actions)
     else chat.SaveableStateProvider("chat") { ChatScreen(state, actions, inboxButton, onVersion = openVersion) }
     LaunchedEffect(state.inboxOpen) {
@@ -327,12 +337,18 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     cursorColor = Zig.text,
 )
 
+/**
+ * The connection screen: the enrolled gateways (switch, remove), QR enrollment and enrollment by hand (address and a pasted
+ * token). It is the whole screen while no gateway is usable, and opens over the chat from the connection status.
+ */
 @Composable
 fun PairingScreen(state: UiState, actions: AppActions) {
     var server by rememberSaveable(state.serverUrl) { mutableStateOf(state.serverUrl) }
+    var token by rememberSaveable { mutableStateOf("") }
+    var removing by rememberSaveable { mutableStateOf<String?>(null) }
     val pairing = state.pairing
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -340,8 +356,34 @@ fun PairingScreen(state: UiState, actions: AppActions) {
             Text("Z", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
         }
         Spacer(Modifier.height(16.dp))
-        Text("이 기기를 등록해야 합니다", color = Zig.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(20.dp))
+        Text(if (state.gateways.isEmpty()) "이 기기를 등록해야 합니다" else "게이트웨이", color = Zig.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(16.dp))
+        for (entry in state.gateways) {
+            val active = entry.gatewayId == state.activeGateway
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(6.dp)).background(Zig.card).padding(10.dp)
+                    .testTag("gateway-${entry.gatewayId}"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(entry.name ?: entry.baseUrl, color = Zig.text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (active) "사용 중 · ${entry.baseUrl}" else entry.baseUrl, color = Zig.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (!active) PillButton("선택", Zig.accent, enabled = !state.busy, modifier = Modifier.testTag("select-${entry.gatewayId}")) { actions.selectGateway(entry.gatewayId) }
+                if (removing == entry.gatewayId) {
+                    PillButton("삭제 확인", Zig.danger, modifier = Modifier.testTag("confirm-remove-${entry.gatewayId}")) {
+                        removing = null
+                        actions.removeGateway(entry.gatewayId)
+                    }
+                } else PillButton("삭제", Zig.neutral, modifier = Modifier.testTag("remove-${entry.gatewayId}")) { removing = entry.gatewayId }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        PillButton("QR로 등록", Zig.accent, enabled = !state.busy, modifier = Modifier.fillMaxWidth().testTag("scan")) { actions.scanQr() }
+        Spacer(Modifier.height(16.dp))
+        Text("또는 맥의 기기 등록 화면에 보이는 주소와 등록 토큰을 넣으세요.", color = Zig.muted, fontSize = 13.sp)
+        Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = server,
             onValueChange = { server = it },
@@ -351,22 +393,34 @@ fun PairingScreen(state: UiState, actions: AppActions) {
             modifier = Modifier.fillMaxWidth().testTag("server"),
         )
         Spacer(Modifier.height(8.dp))
-        PillButton("주소 저장 후 다시 확인", Zig.neutral, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { actions.setServer(server) }
-        Spacer(Modifier.height(24.dp))
+        OutlinedTextField(
+            value = token,
+            onValueChange = { token = it },
+            label = { Text("등록 토큰 붙여 넣기") },
+            singleLine = true,
+            colors = fieldColors(),
+            modifier = Modifier.fillMaxWidth().testTag("token"),
+        )
+        Spacer(Modifier.height(8.dp))
+        PillButton(
+            "등록",
+            Zig.neutral,
+            enabled = !state.busy && token.isNotBlank() && (server.isNotBlank() || token.trim().startsWith("zigmini://")),
+            modifier = Modifier.fillMaxWidth().testTag("enroll"),
+        ) { actions.addGateway(server, token) }
         if (pairing?.state == "pending") {
+            Spacer(Modifier.height(16.dp))
             Text("맥의 웹 지그미니 화면에 뜬 요청을 30초 안에 승인해 주세요. 같은 번호인지 확인하세요.", color = Zig.muted, fontSize = 15.sp)
             Spacer(Modifier.height(16.dp))
             Text(pairing.code.orEmpty(), color = Zig.warn, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 8.sp, modifier = Modifier.testTag("code"))
             pairing.msLeft?.let { Text("남은 시간 약 ${(it + 999) / 1000}초 · ${pairing.name.orEmpty()}", color = Zig.muted, fontSize = 13.sp) }
-        } else {
-            val left = pairing?.attemptsLeft
-            Text(
-                state.pairingMessage ?: "등록을 요청하면 맥에서 30초 안에 승인해야 합니다.${left?.let { " (남은 요청 ${it}번)" }.orEmpty()}",
-                color = Zig.muted,
-                fontSize = 15.sp,
-            )
+        } else state.pairingMessage?.let {
             Spacer(Modifier.height(16.dp))
-            PillButton("등록 요청", Zig.accent, enabled = !state.busy && state.serverUrl.isNotBlank() && pairing?.locked != true, modifier = Modifier.fillMaxWidth().testTag("request")) { actions.requestPairing() }
+            Text(it, color = Zig.muted, fontSize = 15.sp)
+        }
+        if (state.gatewaysOpen) {
+            Spacer(Modifier.height(16.dp))
+            PillButton("닫기", Zig.neutral, modifier = Modifier.fillMaxWidth().testTag("close-gateways")) { actions.setGatewaysOpen(false) }
         }
         state.notice?.let {
             Spacer(Modifier.height(16.dp))
@@ -573,8 +627,11 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (connected) Zig.ok else Zig.danger)
-                        .pointerInput(onVersion) { detectTapGestures(onLongPress = { onVersion() }) }
-                        .semantics { onLongClick(label = "앱 버전 보기") { onVersion(); true } }
+                        .pointerInput(onVersion) { detectTapGestures(onTap = { actions.setGatewaysOpen(true) }, onLongPress = { onVersion() }) }
+                        .semantics {
+                            onClick(label = "게이트웨이 연결 관리") { actions.setGatewaysOpen(true); true }
+                            onLongClick(label = "앱 버전 보기") { onVersion(); true }
+                        }
                         .testTag("connection-status").padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }

@@ -29,8 +29,9 @@ class GatewayException(val status: Int, val error: String) : IOException("gatewa
 private val JSON_TYPE = "application/json".toMediaType()
 
 /**
- * HTTP side of the gateway's LAN port. Calls block; run them off the main thread.
- * Every request carries the device credential as the `zgw_device` cookie the gateway's pairing issued.
+ * HTTP side of the gateway's app port. Calls block; run them off the main thread.
+ * Every request carries the device credential as `Authorization: Bearer`; while [legacyCookie] is true it also carries
+ * the `zgw_device` cookie, the only credential a gateway from before QR enrollment knows.
  */
 class GatewayApi(
     baseUrl: String,
@@ -38,8 +39,31 @@ class GatewayApi(
     val userAgent: String,
     val http: OkHttpClient = defaultHttpClient(),
     private val imageUploadMaxBytes: Int = 10 * 1024 * 1024,
+    private val legacyCookie: () -> Boolean = { false },
 ) {
     val base: HttpUrl = baseUrl.trim().trimEnd('/').toHttpUrl()
+
+    /** `GET /api/gateway`: the gateway's id and name, or null when the gateway is older than QR enrollment (404). */
+    fun gateway(): GatewayInfo? = call(request("api/gateway").get()).use { res ->
+        if (res.code == 404) return null
+        val json = body(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+        runCatching { GatewayJson.decodeFromJsonElement(GatewayInfo.serializer(), json) }.getOrNull()
+            ?.takeIf { isGatewayId(it.gatewayId) } ?: throw GatewayException(res.code, "malformed_gateway")
+    }
+
+    /** `POST /api/enroll/exchange`: trades a one-time enrollment [token] for this device's credential. Sends no credential. */
+    fun exchange(token: String, deviceName: String, model: String): EnrollResult {
+        val body = buildJsonObject { put("token", token); put("deviceName", deviceName); put("model", model) }
+        val req = Request.Builder().url(base.newBuilder().addPathSegments("api/enroll/exchange").build())
+            .header("User-Agent", userAgent).post(body.toString().toRequestBody(JSON_TYPE))
+        return call(req).use { res ->
+            val json = body(res)
+            if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+            runCatching { GatewayJson.decodeFromJsonElement(EnrollResult.serializer(), json) }.getOrNull()
+                ?.takeIf { isGatewayId(it.gatewayId) && it.credential.isNotBlank() } ?: throw GatewayException(res.code, "malformed_enrollment")
+        }
+    }
 
     fun status(): PairingStatus = call(request("api/device/status").get()).use { pairingStatusOf(it.code, it.body?.string().orEmpty()) }
 
@@ -164,7 +188,10 @@ class GatewayApi(
 
     private fun withAuth(b: Request.Builder): Request.Builder {
         b.header("User-Agent", userAgent)
-        credential()?.let { b.header("Cookie", "$DEVICE_COOKIE=$it") }
+        credential()?.let {
+            b.header("Authorization", "Bearer $it")
+            if (legacyCookie()) b.header("Cookie", "$DEVICE_COOKIE=$it")
+        }
         return b
     }
 
