@@ -2,6 +2,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { type Env, type RuntimePaths, runtimePaths } from "../runtime/paths.ts";
+import { engine } from "../engine/index.ts";
+import { bunInstallDir, type GuardResult, guardMode, guardStart } from "../engine/schema-guard.ts";
+import { agentDir } from "../model-accounts.ts";
 
 /**
  * launchd agents for a host install (plan Todo 9): the plist generator and `zigmini start/stop/restart/status`.
@@ -49,6 +52,8 @@ export interface LaunchdDeps {
 	readonly now: () => number;
 	readonly out: (text: string) => void;
 	readonly err: (text: string) => void;
+	/** Bug 73 guard before the bridge starts; `env` is the process environment overlaid with config.env. */
+	readonly schemaGuard?: (env: Env, paths: RuntimePaths) => GuardResult;
 }
 
 export class ConfigEnvError extends Error {}
@@ -265,14 +270,30 @@ async function finishReady(deps: LaunchdDeps, ctx: LaunchdContext): Promise<numb
 	return 1;
 }
 
+/** A refused schema guard starts the gateway alone, so its health can report schema_too_new. */
+export function servicesToStart(guard: GuardResult | undefined): readonly (typeof RUN_SERVICES)[number][] {
+	return guard?.refuse === true ? ["gateway"] : RUN_SERVICES;
+}
+
+export function reportSchema(deps: LaunchdDeps, guard: GuardResult | undefined): void {
+	if (guard?.log != null) deps.err(`${guard.log}\n`);
+}
+
+export function schemaRefused(deps: LaunchdDeps, ctx: LaunchdContext): number {
+	deps.err(`브리지를 시작하지 않았습니다. 게이트웨이 health(${healthUrl(ctx)})가 omo=schema_too_new를 보입니다.\n`);
+	return 1;
+}
+
 export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
 	const config = prepare(deps, ctx);
 	if (typeof config === "number") return config;
 	const refused = foreignAgents(deps, ctx, RUN_SERVICES);
 	if (refused.length > 0) return refuse(deps, refused);
+	const guard = deps.schemaGuard?.({ ...ctx.env, ...config }, ctx.paths);
+	reportSchema(deps, guard);
 	deps.mkdir(ctx.paths.logs);
 	deps.mkdir(join(ctx.userHome, "Library", "LaunchAgents"));
-	for (const name of RUN_SERVICES) {
+	for (const name of servicesToStart(guard)) {
 		const spec = agentSpec(ctx, name, config);
 		const path = plistPath(ctx.userHome, spec.label);
 		const text = plistXml(spec);
@@ -296,7 +317,7 @@ export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext): Prom
 		}
 		deps.out(`등록됨: ${spec.label} (${path})\n`);
 	}
-	return await finishReady(deps, ctx);
+	return guard?.refuse ? schemaRefused(deps, ctx) : await finishReady(deps, ctx);
 }
 
 // Collected before bootout: once the agent is gone its children are reparented and no longer found under its pid.
@@ -439,6 +460,8 @@ export function systemDeps(): LaunchdDeps {
 		now: () => Date.now(),
 		out: (text) => { process.stdout.write(text); },
 		err: (text) => { process.stderr.write(text); },
+		schemaGuard: (env, paths) => guardStart({ agentDir: agentDir(env), run: paths.run, mode: guardMode(env),
+			supported: () => engine.supportedThreadSchema(paths.home), bunInstall: bunInstallDir(env), now: () => new Date() }),
 	};
 }
 

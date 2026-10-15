@@ -304,7 +304,11 @@ applyAgentName();
 applyAgentIcon();
 fetch("/api/health")
 	.then((res) => (res.ok ? res.json() : null))
-	.then((health) => { $("login-notice").hidden = health?.providers !== 0; })
+	.then((health) => {
+		$("login-notice").hidden = health?.providers !== 0;
+		$("schema-notice").hidden = health?.omo !== "schema_too_new";
+		$("schema-notice").textContent = health?.schemaGuard ?? "";
+	})
 	.catch((error) => console.warn("health load:", error));
 fetch("/api/profile")
 	.then((res) => (res.ok ? res.json() : null))
