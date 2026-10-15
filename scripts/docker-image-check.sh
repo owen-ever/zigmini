@@ -48,7 +48,7 @@ json_field() {
 
 # region checks
 PKG_VERSION="$(json_field package.json version)"
-if [ -f src/engine/compat.json ]; then COMPAT=src/engine/compat.json; else COMPAT=test/contract/compat.json; fi
+COMPAT=src/engine/compat.json
 OMO_PIN="$(json_field "$COMPAT" omo)"
 [ -n "$PKG_VERSION" ] || fail "package.json 에서 버전을 읽지 못했습니다."
 [ -n "$OMO_PIN" ] || fail "$COMPAT 에서 OMO 고정 버전을 읽지 못했습니다."
@@ -61,6 +61,7 @@ docker build -t "$IMAGE" --build-arg "ZGW_BUILD_SHA=qa-$STAMP" . || fail "docker
 echo "[2/4] 컨테이너 실행 $NAME (웹 $WEB_PORT, 앱 $APP_PORT)"
 mkdir -p "$DATA/secrets" && chmod 777 "$DATA" || fail "임시 데이터 폴더를 만들지 못했습니다."
 echo qa-not-a-secret >"$DATA/secrets/omo-ws-token" && : >"$DATA/secrets/notion-token" || fail "시험용 토큰 파일을 만들지 못했습니다."
+# compose.yaml 의 호스트 경로 변수(ZGW_OMO_CWD, ZGW_OMO_CHECK_CWD, ZGW_OMO_SESSION_DIR, ZGW_MEDIA_HOST_DIR)는 일부러 빼는데, 운영 홈 폴더를 읽지 않기 위해서입니다.
 docker run -d --name "$NAME" \
 	-p "127.0.0.1:$WEB_PORT:8700" -p "127.0.0.1:$APP_PORT:8701" \
 	-e ZGW_LAN_PORT=8701 -e ZGW_OMO_TOKEN_FILE=/run/secrets/omo-ws-token \
@@ -68,7 +69,7 @@ docker run -d --name "$NAME" \
 	-e ZGW_OMO_PERMISSION_PRESET=full-access \
 	-e ZGW_STT_PROVIDER=openai-compatible -e "ZGW_STT_BASE_URL=http://host.docker.internal:$UNUSED_PORT/v1" -e ZGW_STT_LANGUAGE=ko \
 	-e ZGW_TTS_PROVIDER=openai-compatible -e "ZGW_TTS_BASE_URL=http://host.docker.internal:$UNUSED_PORT/v1" \
-	-e ZGW_TTS_LANGUAGE=korean -e ZGW_TTS_VOICE=sohee \
+	-e ZGW_TTS_MODEL=Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit -e ZGW_TTS_LANGUAGE=korean -e ZGW_TTS_VOICE=sohee \
 	-v "$DATA:/data" \
 	-v "$DATA/secrets/omo-ws-token:/run/secrets/omo-ws-token:ro" -v "$DATA/secrets/notion-token:/run/secrets/notion-token:ro" \
 	"$IMAGE" >/dev/null || fail "docker run 이 실패했습니다."

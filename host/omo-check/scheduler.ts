@@ -6,6 +6,7 @@ import { isAbsolute, join } from "node:path";
 import { promisify } from "node:util";
 import { servicePath } from "./check.ts";
 import { OMO_CHECK_VERSION } from "../../src/omo-check-policy.ts";
+import { runtimeHome, runtimePaths } from "../../src/runtime/paths.ts";
 
 const execute = promisify(execFile);
 
@@ -22,7 +23,7 @@ export function renderSchedulerPlist(options: {
 		throw new Error("Scheduler bun and root paths must be absolute");
 	}
 	const home = options.home ?? homedir();
-	const zgwHome = options.zgwHome ?? join(home, ".zigmini-gateway");
+	const zgwHome = options.zgwHome ?? runtimeHome({ HOME: home });
 	const xml = (value: string): string => value.replace(/[&<>"']/g, (character) => {
 		switch (character) {
 			case "&": return "&amp;";
@@ -57,11 +58,7 @@ export function renderSchedulerPlist(options: {
 /** Query once, then admit the pinned candidate to the gateway's durable workflow. */
 export async function main(args: readonly string[] = Bun.argv.slice(2)): Promise<void> {
 	if (args.length !== 0) throw new Error("OMO scheduler accepts no arguments");
-	const home = process.env.ZGW_HOME ?? join(homedir(), ".zigmini-gateway");
-	const token = readFileSync(
-		process.env.ZGW_OMO_TOKEN_FILE ?? join(home, "secrets", "omo-ws-token"),
-		"utf8",
-	).trim();
+	const token = readFileSync(runtimePaths().omoTokenFile, "utf8").trim();
 	if (!token) throw new Error("OMO scheduler token is empty");
 	const url = new URL("/internal/omo-check", process.env.ZGW_TRUSTED_URL ?? "http://127.0.0.1:8700");
 	const headers = { authorization: `Bearer ${token}` };

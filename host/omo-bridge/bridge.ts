@@ -3,16 +3,18 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { dirname, join } from "node:path";
 import type { ServerWebSocket, Socket, Subprocess } from "bun";
 import { bounded, maintenanceAuth, MaintenanceError } from "../../src/maintenance.ts";
+import { runtimePaths } from "../../src/runtime/paths.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
 
-const home = process.env.ZGW_HOME ?? join(process.env.HOME ?? ".", ".zigmini-gateway");
+const paths = runtimePaths();
+const home = paths.home;
 const agentDir = process.env.ZGW_OMO_AGENT_DIR ?? join(process.env.HOME ?? ".", ".omo", "agent");
-const sessionDir = process.env.ZGW_OMO_SESSION_DIR ?? join(home, "omo-agent", "sessions");
-const socketPath = process.env.ZGW_OMO_SOCKET ?? join(home, "run", "omo-rpc.sock");
-const tokenFile = process.env.ZGW_OMO_TOKEN_FILE ?? join(home, "secrets", "omo-ws-token");
-const port = Number(process.env.ZGW_OMO_PORT ?? 18990);
+const sessionDir = paths.sessions;
+const socketPath = paths.bridgeSocket;
+const tokenFile = paths.omoTokenFile;
+const port = paths.ports.bridge;
 // stop.sh / doctor.sh 가 이 파일의 PID만 골라 끕니다 (이름 매칭 pkill 은 bridge.ts 를 연 편집기까지 죽임).
-const pidFile = join(home, "run", "omo-bridge.pid");
+const pidFile = paths.bridgePidFile;
 
 for (const dir of [sessionDir, dirname(socketPath), dirname(tokenFile), dirname(pidFile)]) {
 	mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -25,7 +27,7 @@ const token = readFileSync(tokenFile, "utf8").trim();
 // <home>/omo/current pointing at the verified one), so a global `omo update` cannot change it underneath.
 // ZGW_OMO_BIN overrides (contract tests point it at a candidate). With no pin the bridge stops instead of running
 // an omo from PATH, so a personal omo install never becomes the gateway's OMO.
-const pinnedBin = join(home, "omo", "current", "node_modules", ".bin", "omo");
+const pinnedBin = join(paths.omoCurrent, "node_modules", ".bin", "omo");
 let shuttingDown = false;
 let restartDelayMs = 1000;
 let nativeGeneration = randomUUID();

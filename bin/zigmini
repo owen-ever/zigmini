@@ -1,0 +1,21 @@
+#!/bin/sh
+# zigmini launcher. Bun does not enforce os/cpu/engines, so this script checks the platform and Bun itself.
+if [ "$(uname -s)" != "Darwin" ] || [ "$(uname -m)" != "arm64" ]; then
+	echo "zigmini는 Apple Silicon(arm64) 맥에서만 동작합니다. (이 기기: $(uname -s) $(uname -m))" >&2
+	exit 2
+fi
+if ! command -v bun >/dev/null 2>&1; then
+	echo "zigmini에는 Bun이 필요합니다. 먼저 Bun을 설치하세요: curl -fsSL https://bun.sh/install | bash" >&2
+	exit 127
+fi
+self=$0
+while [ -L "$self" ]; do
+	dir=$(cd "$(dirname "$self")" && pwd)
+	target=$(readlink "$self")
+	case "$target" in
+		/*) self=$target ;;
+		*) self=$dir/$target ;;
+	esac
+done
+root=$(cd "$(dirname "$self")/.." && pwd)
+exec bun "$root/src/cli/main.ts" "$@"

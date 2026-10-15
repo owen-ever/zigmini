@@ -11,6 +11,7 @@
 # 웹 게이트웨이로 일하던 omo 가 이 스크립트를 돌려도 됩니다. 게이트웨이는 다시 뜨면서
 # 진행 중이던 작업에 다시 붙어 이어서 받습니다.
 set -euo pipefail
+export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"

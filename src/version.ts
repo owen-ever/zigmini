@@ -8,7 +8,7 @@ export function isVersionCommand(text: string): boolean {
 }
 
 export interface OmoRuntime {
-	/** The omo install the bridge launched, e.g. `5.1.10-zgw` for `~/.zigmini-gateway/omo/5.1.10-zgw`. */
+	/** The omo install the bridge launched, e.g. `5.1.10-zgw` for `<home>/omo/5.1.10-zgw` (home from src/runtime/paths.ts). */
 	install: string | null;
 	engine: string | null;
 }

@@ -13,6 +13,7 @@
 #   ZGW_VOICE_STOP_WAIT(10) 정지 뒤 포트가 비기를 기다리는 초, ZGW_VOICE_LOCK_WAIT(900) 잠금을 기다리는 초
 #   ZGW_LAUNCHD_DIR(~/Library/LaunchAgents), ZGW_LAUNCHD_NO_LOAD=1 이면 launchctl 을 부르지 않음
 
+export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
 VOICE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 VOICE_WATCH_LABEL="com.zigmini.voice-watch"
 ZGW_STT_PORT="${ZGW_STT_PORT:-8787}"
