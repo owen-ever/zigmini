@@ -1,0 +1,110 @@
+Todo 19 - Android 화면이 에이전트 프로필을 따름 (개선 87, 앱)
+branch: feat/npm-19-android-agent-profile (tree = merge 0fbd7f5 + uncommitted Todo 19 change, integrate/npm-distribution e3719f6 and origin/feat/npm-16-android-gateway-stores 60db504 merged)
+date: 2026-10-15
+runner: ./android/build.sh test (Docker toolchain, Robolectric NATIVE graphics), through /tmp/zgw-3c7e2118/heavy.sh android, ZGW_HEAVY_SLOTS=off
+isolation: Robolectric only. No phone, no adb, no gateway process, no port bound, no ~/.zigmini-gateway access. Fake gateways answer inside the OkHttp client (hosts gw-a.local, gw-b.local).
+secrets: test credentials are fixtures; shown as the first 4 characters and the length only.
+
+== QA happy (plan): Robolectric, profile.updated renames the chat bubbles ==
+test: dev.zigmini.app.AgentProfileScreenTest.profileUpdatedRenamesTheBubblesAlreadyShown
+result: PASS
+  QA happy: profile.updated agentName 지그 -> 바리; bot bubble names now 2x 바리, 0x 지그
+
+== QA failure (plan): the icon request fails, the built-in picture is used ==
+test: dev.zigmini.app.AgentProfileScreenTest.aFailedIconRequestShowsTheBuiltInPicture
+result: PASS
+  QA failure: GET /api/profile/icon?v=v1 -> 404 no_custom_icon; custom avatars=0, built-in avatars=3, name=바리
+also: anIconThatIsNotAnImageAlsoShowsTheBuiltInPicture PASS (undecodable bytes -> built-in picture)
+
+== Per-gateway cache isolation (acceptance: 게이트웨이별 캐시 분리) ==
+test: dev.zigmini.app.AgentProfileGatewayTest.eachGatewaysProfileAndIconStayWithThatGateway
+result: PASS (A profile 바리/va1, B profile 도리/vb1; icon of A cached only under A, B only under B; switching back to A loads A's icon from the cache, 1 network icon call to A in total)
+  QA   icon v=va1 authorization=Bearer a1.s…(10)
+  QA   icon v=vb1 authorization=Bearer b1.s…(10)
+test: theCacheKeepsOneVersionPerGatewayAndRefusesUnsafeNames PASS
+
+== Test results of the final run (merged tree) ==
+name="dev.zigmini.app.AgentProfileGatewayTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-10-15T08:14:47.246Z" 
+  case "eachGatewaysProfileAndIconStayWithThatGateway"
+  case "theCacheKeepsOneVersionPerGatewayAndRefusesUnsafeNames"
+  QA   icon v=va1 authorization=Bearer a1.s…(10)
+  QA   icon v=vb1 authorization=Bearer b1.s…(10)
+name="dev.zigmini.app.AgentProfileGuardTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-10-15T08:14:53.857Z" 
+  case "aProfileSetsWhatItCarriesAndKeepsTheRest"
+  case "iconVersionsAndCachePathsAreSafeAndPerGateway"
+  case "theUnmutatedClassLoadedApartPassesEveryGuard"
+  case "namesLetterAndTitleFallBackToTheDefaults"
+name="dev.zigmini.app.AgentProfileScreenTest" tests="7" skipped="0" failures="0" errors="0" timestamp="2026-10-15T08:14:53.967Z" 
+  case "theProfileReadNamesEveryBubbleAndShowsTheIcon"
+  case "withoutAProfileZigAndTheBuiltInPictureAreShown"
+  case "anIconThatIsNotAnImageAlsoShowsTheBuiltInPicture"
+  case "removingTheIconReturnsToTheBuiltInPictureAndANewVersionIsLoaded"
+  case "profileUpdatedRenamesTheBubblesAlreadyShown"
+  case "aSlowProfileReadNeverOverwritesANewerUpdate"
+  case "aFailedIconRequestShowsTheBuiltInPicture"
+  QA happy: profile.updated agentName 지그 -> 바리; bot bubble names now 2x 바리, 0x 지그
+  QA failure: GET /api/profile/icon?v=v1 -> 404 no_custom_icon; custom avatars=0, built-in avatars=3, name=바리
+name="dev.zigmini.app.MessageReferenceScreenTest" tests="25" skipped="0" failures="0" errors="0" timestamp="2026-10-15T08:15:11.253Z" 
+  case "tags320"
+  case "tags390"
+  case "aReplyThatScrollsTheListDuringTheDragStillAdds"
+  case "messageFollowsLeftDragAndStopsAt64Dp"
+  case "referenceOnlyAndSlashTextEnqueueClearDraftWithoutLocalPicker"
+  case "verticalMovementPastSlopReturnsMessageAndDoesNotAdd"
+  case "upload413RetainsNativeComposerAndShowsSizeGuidance"
+  case "completedBotAndImageOnlyUserHaveSwipeAndTalkBackActionButEmptyAndDeltaBotsDoNot"
+  case "diagonalSwipePastTheTouchSlopDoesNotAdd"
+  case "slowLeftDragPastTheLongPressTimeKeepsFollowingAndAdds"
+  case "sendingLocksReferenceControlsAndConversationChangeHidesOldTagsAndDraft"
+  case "leftSwipeJustShortOfTheNewThresholdDoesNotAdd"
+  case "tagsWithKeyboard"
+  case "messagesHaveNoReferenceButtonAndTalkBackActionAdds"
+  case "verticalListScrollDoesNotAdd"
+  case "onlyRightToLeftAddsAndSwipeDedupeRemovePreserveTypedDraft"
+  case "messageReturnsToRestAfterReleaseAndStillAddsPast40Point8Dp"
+  case "aMessageArrivingDuringTheDragKeepsTheDragAndStillAdds"
+  case "leftSwipeJustPastTheNewThresholdAddsBelowThePrevious48Dp"
+  case "fingerHeldStillPastTheLongPressTimeThenMovedLeftDoesNotAdd"
+  case "asyncImageEnqueueDoesNotClearTextTypedAfterUploadStarted"
+  case "offline320"
+  case "offline390"
+  case "sent320"
+  case "sent390"
+name="dev.zigmini.app.ReminderNotifierTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-10-15T08:15:16.685Z" 
+  case "everyNotificationIsVibrationOnlyInSoundAndVibrateModes"
+  case "aResentReminderReplacesItsNotification"
+  case "otherEnvelopesAreIgnored"
+  case "aReminderPostsOneNotificationAndIsAcked"
+  case "aBlockedQuestionChannelDoesNotPostOrAck"
+  case "versionedChannelsMigrateLegacyChannelsAndRequestVibration"
+  case "aResentQuestionReplacesItsNotificationAndRetriesAck"
+  case "persistentConnectionNotificationRequestsVibrationOnlyOnce"
+name="dev.zigmini.app.GatewayIsolationTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-10-15T08:15:09.599Z" 
+  case "twoEnrolledGatewaysEachGetOnlyTheirOwnCredential"
+  case "theMovedGatewaySendsTheCookieUntilItTellsItsId"
+  case "aQrForOneGatewayAnsweredByAnotherIsNotSaved"
+  case "anExternalPlainHttpGatewayIsRefusedBeforeAnyRequest"
+  QA happy: enroll A, enroll B, switch back to A
+  QA   gw-a.local /api/enroll/exchange authorization=none cookie=none
+  QA   gw-a.local /api/device/status authorization=Bearer a1.s…(10) cookie=none
+  QA   gw-a.local /ws authorization=Bearer a1.s…(10) cookie=none
+  QA   gw-a.local /api/memo authorization=Bearer a1.s…(10) cookie=none
+  QA   gw-a.local /api/device/status authorization=Bearer a1.s…(10) cookie=none
+  QA   gw-a.local /ws authorization=Bearer a1.s…(10) cookie=none
+  QA   gw-a.local /api/memo authorization=Bearer a1.s…(10) cookie=none
+  QA   gw-b.local /api/enroll/exchange authorization=none cookie=none
+  QA   gw-b.local /api/device/status authorization=Bearer b1.s…(10) cookie=none
+  QA   gw-b.local /ws authorization=Bearer b1.s…(10) cookie=none
+  QA   gw-b.local /api/memo authorization=Bearer b1.s…(10) cookie=none
+  QA failure: http://203.0.113.5:8701 refused before any request; notices shown; requests sent=0; saved gateways=0
+
+
+totals: app tests=238 failures=0 errors=0 skipped=0; core tests=96 failures=0 errors=0; BUILD SUCCESSFUL in 1m 47s
+bun run test:all (merged tree, after bun install): unit 1266 pass 0 fail; contract 98 pass 0 fail
+
+== Mutation (./android/build.sh mutation) ==
+fresh random seed: seed=1715158691215637 mutants=45 excluded=7 candidates=38 chosen=20 -> killed 20, survived 0
+  evidence: .omo/evidence/mutation/android-agent-profile-20261015-171132-seed1715158691215637.txt
+all candidates: seed=2028220911914948 ZGW_MUTANTS=38 -> chosen=38 killed 38, survived 0
+  evidence: .omo/evidence/mutation/android-agent-profile-20261015-171310-seed2028220911914948.txt
+excluded (equivalent, reasons in the logs): 4 dead stores to inline markers, 2 "return null" already returning null (cleanName, profileIconPath; derived from the bytecode like EnrollmentGuardTest), 1 non-zero 1->2 before IFEQ (avatarLetter)
