@@ -10,6 +10,7 @@ import { agentDir as defaultAgentDir, providerCount } from "../model-accounts.ts
 import type { Env, RuntimePaths } from "../runtime/paths.ts";
 import { writeVoiceSetting } from "../voice-setting.ts";
 import { parseConfigEnv, startCommand, systemContext, systemDeps } from "./launchd.ts";
+import { enrollmentQr, pairFailureLine } from "./pair.ts";
 
 /**
  * `zigmini setup` (plan Todo 10): one idempotent pass over the install steps. The platform, Bun, the engine
@@ -42,6 +43,8 @@ export interface SetupDeps {
 	readonly bunPath: string;
 	readonly installEngine: (options: { home: string; acceptLicense: boolean; engineOnly: boolean; confirmLicense?: (summary: string, path: string) => Promise<boolean> }) => Promise<string>;
 	readonly start: () => Promise<number>;
+	/** The phone enrollment QR text after the services are up (plan Todo 15); rejects when the gateway gives no token. */
+	readonly enrollQr: () => Promise<string>;
 	readonly prompt: (question: string) => Promise<string | null>;
 	readonly isDir: (path: string) => boolean;
 	readonly randomToken: () => string;
@@ -245,7 +248,17 @@ export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<
 		return started;
 	}
 	deps.out(`설치를 마쳤습니다.\n  웹: http://127.0.0.1:${paths.ports.web}\n  상태 확인: zigmini status\n  멈추기: zigmini stop\n`);
+	await enrollStep(deps);
 	return 0;
+}
+
+/** The last step: the phone enrollment QR. The services are already up, so a failure here is a hint, not a failed setup. */
+async function enrollStep(deps: SetupDeps): Promise<void> {
+	try {
+		deps.out(`\n${await deps.enrollQr()}`);
+	} catch (error) {
+		deps.out(`${pairFailureLine(error)} 게이트웨이가 준비되면 \`zigmini pair\`로 다시 만듭니다.\n`);
+	}
 }
 
 async function* stdinLines(): AsyncGenerator<string> {
@@ -279,6 +292,7 @@ export function systemSetupDeps(zigminiVersion: string, env: Env = process.env):
 		bunPath: ctx.bunPath,
 		installEngine: (options) => installEngine(options),
 		start: () => startCommand(systemDeps(), ctx),
+		enrollQr: () => enrollmentQr((url, init) => fetch(url, init), ctx.paths.ports.web, Date.now),
 		prompt: stdinPrompt(),
 		isDir: (path) => {
 			try {
