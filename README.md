@@ -62,7 +62,36 @@ zigmini는 에이전트를 권한 프리셋 `full-access`로 실행합니다. �
    ```sh
    bun add -g zigmini
    ```
-9. 설치를 마칩니다.
+9. `zigmini` 명령을 찾는지 확인합니다.
+   ```sh
+   zigmini --version
+   ```
+   - 결과가 `0.7.0-beta.14`처럼 숫자로 시작하는 버전 한 줄이면 15번으로 갑니다.
+   - 결과가 `zsh: command not found: zigmini`이면 Bun 전역 명령 폴더가 PATH에 없습니다. 10번으로 갑니다.
+10. 지금 터미널 창에서 Bun 전역 명령 폴더를 PATH에 넣습니다. 이 명령은 지금 터미널 창에만 적용되고 파일을 바꾸지 않습니다.
+    ```sh
+    export PATH="$(bun pm bin -g):$PATH"
+    ```
+11. `~/.zshrc` 파일이 있는지 확인합니다.
+    ```sh
+    ls ~/.zshrc
+    ```
+    - 결과가 `/.zshrc`로 끝나는 경로 한 줄이면 12번으로 갑니다.
+    - 결과가 `No such file or directory`로 끝나면 13번으로 갑니다.
+12. `~/.zshrc`에 Bun 전역 명령 폴더가 이미 있는지 확인합니다.
+    ```sh
+    grep -cF "$(bun pm bin -g)" ~/.zshrc
+    ```
+    - 결과가 `0`이면 13번으로 갑니다.
+    - 결과가 `1` 이상이면 이 폴더는 이미 `~/.zshrc`에 있습니다. 새로 여는 터미널 창은 이 폴더를 찾습니다. 14번으로 갑니다.
+13. `~/.zshrc` 끝에 Bun 전역 명령 폴더를 PATH에 넣는 줄을 씁니다. 파일이 없으면 이 명령이 파일을 만듭니다. 줄에는 `bun pm bin -g`가 출력한 폴더 경로가 들어갑니다. 이후 새로 여는 터미널 창은 이 폴더를 찾습니다.
+    ```sh
+    printf '\nexport PATH="%s:$PATH"\n' "$(bun pm bin -g)" >> ~/.zshrc
+    ```
+14. 9번 명령을 다시 실행합니다.
+    - 결과가 숫자로 시작하는 버전 한 줄이면 15번으로 갑니다.
+    - 결과가 여전히 `zsh: command not found: zigmini`이면 설치를 멈춥니다. `ls "$(bun pm bin -g)"`를 실행합니다. 결과에 `zigmini`가 없으면 8번의 `bun add -g zigmini` 출력에서 `error:`로 시작하는 줄을 확인합니다.
+15. 설치를 마칩니다.
    ```sh
    zigmini setup
    ```
