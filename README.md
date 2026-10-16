@@ -18,20 +18,80 @@ zigmini는 에이전트를 권한 프리셋 `full-access`로 실행합니다. �
 
 ## 설치
 
-1. Bun을 설치합니다. 새 맥 계정에는 `~/.zshrc`가 없고, 그러면 Bun 설치 스크립트가 PATH를 설정하지 않습니다. 그래서 먼저 이 파일을 만듭니다(이미 있으면 바뀌지 않습니다).
-   ```sh
-   touch ~/.zshrc
-   curl -fsSL https://bun.sh/install | bash
-   ```
-2. 새 터미널을 열고 Bun 버전을 확인합니다. `1.4.0` 이상이어야 합니다.
+1. Bun 버전을 확인합니다. zigmini에는 Bun `1.4.0` 이상이 필요합니다.
    ```sh
    bun --version
    ```
-3. zigmini를 설치합니다. 설치 스크립트(postinstall)는 없습니다. 이 단계는 파일만 받습니다.
+   - 결과가 `1.4.0` 이상(예: `1.4.2`)이면 8번으로 갑니다.
+   - 결과가 `1.4.0`보다 낮으면(예: `1.3.5`) 2번으로 갑니다.
+   - 결과가 `zsh: command not found: bun`이면 4번으로 갑니다.
+2. Bun의 설치 위치를 확인합니다.
+   ```sh
+   which bun
+   ```
+   - 결과가 `/opt/homebrew/bin/bun`이면 Homebrew로 설치한 Bun입니다. `brew upgrade bun`을 실행합니다. 그다음 3번으로 갑니다.
+   - 결과가 `/.bun/bin/bun`으로 끝나면 공식 설치 스크립트로 설치한 Bun입니다. `bun upgrade`를 실행합니다. 그다음 3번으로 갑니다.
+   - 결과가 위 두 경로가 아니면 4번으로 갑니다. 4번은 공식 스크립트로 `~/.bun/bin`에 새 Bun을 설치하고, 6번은 그 폴더를 PATH의 앞에 둡니다.
+3. 1번 명령을 다시 실행합니다.
+   - 결과가 `1.4.0` 이상이면 8번으로 갑니다.
+   - 결과가 여전히 `1.4.0`보다 낮으면 4번으로 갑니다.
+4. (1번 결과가 `zsh: command not found: bun`이거나 2번·3번에서 이리로 왔을 때만) Bun을 공식 설치 스크립트로 설치합니다.
+   ```sh
+   curl -fsSL https://bun.sh/install | bash
+   ```
+   - 이 스크립트는 Bun을 `~/.bun/bin/bun`에 설치합니다.
+   - `~/.zshrc` 파일이 있으면 스크립트는 그 파일 끝에 PATH 설정 줄을 추가하고 `Added "~/.bun/bin" to $PATH in "~/.zshrc"`를 출력합니다.
+   - `~/.zshrc` 파일이 없으면 스크립트는 아무 파일도 바꾸지 않고 `Manually add the directory to ~/.zshrc (or similar):`를 출력합니다. 이때는 새 터미널 창에서도 `bun`을 찾지 못합니다.
+5. `~/.zshrc` 파일이 있는지 확인합니다.
+   ```sh
+   ls ~/.zshrc
+   ```
+   - 결과가 `/.zshrc`로 끝나는 경로 한 줄이면 4번의 스크립트가 PATH 설정 줄을 추가했습니다. 6번으로 갑니다.
+   - 결과가 `No such file or directory`로 끝나면 이 명령으로 PATH 설정 줄을 씁니다. 이 명령은 `~/.zshrc`를 만들고, 스크립트가 쓰는 것과 같은 줄을 씁니다. 이후 새로 여는 터미널 창은 `bun`을 찾습니다. 그다음 6번으로 갑니다.
+     ```sh
+     printf '\n# bun\nexport BUN_INSTALL="$HOME/.bun"\nexport PATH="$BUN_INSTALL/bin:$PATH"\n' >> ~/.zshrc
+     ```
+6. 지금 터미널 창에서 Bun 폴더를 PATH에 넣습니다. 이 명령은 지금 터미널 창에만 적용되고 파일을 바꾸지 않습니다.
+   ```sh
+   export PATH="$HOME/.bun/bin:$PATH"
+   ```
+7. 1번 명령을 다시 실행합니다.
+   - 결과가 `1.4.0` 이상이면 8번으로 갑니다.
+   - 결과가 오류이면 설치를 멈춥니다. 4번 스크립트의 출력에서 `error:`로 시작하는 줄을 확인합니다.
+8. zigmini를 설치합니다. 설치 스크립트(postinstall)는 없습니다. 이 단계는 파일만 받습니다.
    ```sh
    bun add -g zigmini
    ```
-4. 설치를 마칩니다.
+9. `zigmini` 명령을 찾는지 확인합니다.
+   ```sh
+   zigmini --version
+   ```
+   - 결과가 `0.7.0-beta.14`처럼 숫자로 시작하는 버전 한 줄이면 15번으로 갑니다.
+   - 결과가 `zsh: command not found: zigmini`이면 Bun 전역 명령 폴더가 PATH에 없습니다. 10번으로 갑니다.
+10. 지금 터미널 창에서 Bun 전역 명령 폴더를 PATH에 넣습니다. 이 명령은 지금 터미널 창에만 적용되고 파일을 바꾸지 않습니다.
+    ```sh
+    export PATH="$(bun pm bin -g):$PATH"
+    ```
+11. `~/.zshrc` 파일이 있는지 확인합니다.
+    ```sh
+    ls ~/.zshrc
+    ```
+    - 결과가 `/.zshrc`로 끝나는 경로 한 줄이면 12번으로 갑니다.
+    - 결과가 `No such file or directory`로 끝나면 13번으로 갑니다.
+12. `~/.zshrc`에 Bun 전역 명령 폴더가 이미 있는지 확인합니다.
+    ```sh
+    grep -cF "$(bun pm bin -g)" ~/.zshrc
+    ```
+    - 결과가 `0`이면 13번으로 갑니다.
+    - 결과가 `1` 이상이면 이 폴더는 이미 `~/.zshrc`에 있습니다. 새로 여는 터미널 창은 이 폴더를 찾습니다. 14번으로 갑니다.
+13. `~/.zshrc` 끝에 Bun 전역 명령 폴더를 PATH에 넣는 줄을 씁니다. 파일이 없으면 이 명령이 파일을 만듭니다. 줄에는 `bun pm bin -g`가 출력한 폴더 경로가 들어갑니다. 이후 새로 여는 터미널 창은 이 폴더를 찾습니다.
+    ```sh
+    printf '\nexport PATH="%s:$PATH"\n' "$(bun pm bin -g)" >> ~/.zshrc
+    ```
+14. 9번 명령을 다시 실행합니다.
+    - 결과가 숫자로 시작하는 버전 한 줄이면 15번으로 갑니다.
+    - 결과가 여전히 `zsh: command not found: zigmini`이면 설치를 멈춥니다. `ls "$(bun pm bin -g)"`를 실행합니다. 결과에 `zigmini`가 없으면 8번의 `bun add -g zigmini` 출력에서 `error:`로 시작하는 줄을 확인합니다.
+15. 설치를 마칩니다.
    ```sh
    zigmini setup
    ```
