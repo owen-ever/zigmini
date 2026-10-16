@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 테스트(npm 배포 계획 Todo 32): `scripts/fresh-install-check.ts`의 Bun 설치 단계가 새 공개 README 순서를 그대로 따릅니다. `touch ~/.zshrc` 없이 격리 홈에서 공식 설치 스크립트를 BUN_INSTALL 없이 실행해 `~/.bun`에 설치하고, `ls ~/.zshrc`가 없다고 하면 README 설치 5번의 `printf` 줄을 그대로 실행합니다. 격리 Bun 폴더는 시험 홈 안의 `.bun`으로 옮겼고, 가드 테스트가 README의 `printf` 줄과 스크립트 상수가 같은지 확인합니다. 운영 코드 변경 없음.
 - 문서(npm 배포 계획 Todo 33): 다른 맥 설치 시험 안내 `docs/second-mac-check.md`를 더했습니다(다운로드, Bun 확인, 설치, 로그인과 채팅 한 번, `zigmini doctor --json` 결과 파일, 결과 보내기, 정리; 질문·출력 문구는 코드와 같음). 공개 README의 Bun 단계를 `bun --version` 결과별 분기, 설치 방식별 업그레이드 명령, `~/.zshrc` 유무에 따른 PATH 설정과 지금 터미널용 `export PATH`로 다시 썼고 `touch ~/.zshrc` 안내를 뺐습니다. 동작 변경 없음.
 - 계획 기록: npm 배포 계획의 Wave 3~5 통합 관문 통과 증거(test:all 두 번, 뮤테이션 3회 생존 0, 패키지 비밀 값 검사 0)와 계획 진행 표시를 남겼습니다. 사용자 동작은 바뀌지 않습니다.
 - 계획 기록(Todo 51): 전체 변이 후보 실행 결과(스위트별 시드·조각·후보·실행·kill 수)와 test:all 결과를 `.omo/evidence/npm-distribution/task-51-npm-distribution.txt`에 남겼습니다. 코드 변경은 없습니다.
