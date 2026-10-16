@@ -56,6 +56,8 @@ export interface FakeOptions {
 	readonly health?: (call: number, now: number) => Health | null;
 	readonly bootstrapFailures?: number;
 	readonly stubbornPids?: boolean;
+	/** Processes that survive SIGKILL too (Todo 52). */
+	readonly unkillable?: boolean;
 }
 
 export function fakeSystem(options: FakeOptions = {}) {
@@ -66,6 +68,7 @@ export function fakeSystem(options: FakeOptions = {}) {
 	const writes: string[] = [];
 	const removed: string[] = [];
 	const sleeps: number[] = [];
+	const signals: string[] = [];
 	let healthCalls = 0;
 	let nextPid = 1000;
 	let failures = options.bootstrapFailures ?? 0;
@@ -130,6 +133,11 @@ export function fakeSystem(options: FakeOptions = {}) {
 		health: async () => (options.health ?? (() => READY))(healthCalls++, now),
 		alive: (pid) => alive.has(pid),
 		children: () => [],
+		command: () => `/b/bin/bun ${PKG}/host/omo-bridge/bridge.ts`,
+		signal: (pid, signal) => {
+			signals.push(`${signal} ${pid}`);
+			if (signal === "SIGKILL" ? !options.unkillable : !options.stubbornPids) alive.delete(pid);
+		},
 		sleep: async (ms) => {
 			if (sleeps.length >= 10_000) throw new Error("fake_clock_runaway: a wait loop never ended");
 			sleeps.push(ms);
@@ -140,7 +148,7 @@ export function fakeSystem(options: FakeOptions = {}) {
 		err: (text) => { stderr += text; },
 	};
 	return {
-		deps, files, loaded, alive, calls, writes, removed, sleeps,
+		deps, files, loaded, alive, calls, writes, removed, sleeps, signals,
 		get healthCalls() { return healthCalls; },
 		get now() { return now; },
 		get stdout() { return stdout; },
@@ -198,6 +206,71 @@ export const EXPECTED_GATEWAY_PLIST = `<?xml version="1.0" encoding="UTF-8"?>
 `;
 
 const UNINSTALL_PATHS = ["gateway", "bridge", "updater", "stt", "tts"].map((name) => `${LAUNCH_AGENTS}/com.zigmini.qa-9.${name}.plist`);
+
+const RPC_HOST = "/b/bin/bun /z/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-lifecycle.js --socket /z/run/omo.sock";
+const RPC_CHILD = "/b/bin/bun /z/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/cli-main.js --mode rpc --multi-session";
+
+/**
+ * Todo 52: the bridge (pid 7) exits on bootout, but the OMO RPC host (8) and its child (9) run detached in their own
+ * session, so bootout does not reach them. `commands` gives each pid's command line per call; `ignore` the signals a pid survives.
+ */
+function detachedTree(commands: Record<number, (call: number) => string | null>, ignore: Record<number, readonly string[]> = {}) {
+	const files = { [BRIDGE_PLIST]: "<key>ProgramArguments</key><array><string>" + `${PKG}/host/omo-bridge/bridge.ts</string></array>` };
+	const fake = fakeSystem({ files, loaded: { "com.zigmini.qa-9.bridge": 7 } });
+	fake.alive.add(8);
+	fake.alive.add(9);
+	const calls: Record<number, number> = {};
+	const deps: LaunchdModule.LaunchdDeps = {
+		...fake.deps,
+		children: (pid) => fake.loaded.has("com.zigmini.qa-9.bridge") && pid === 7 ? [8, 9] : [],
+		command: (pid) => {
+			calls[pid] = (calls[pid] ?? 0) + 1;
+			return fake.alive.has(pid) ? (commands[pid] ?? (() => `/b/bin/bun ${PKG}/host/omo-bridge/bridge.ts`))(calls[pid]!) : null;
+		},
+		signal: (pid, signal) => {
+			fake.signals.push(`${signal} ${pid}`);
+			if (!(ignore[pid] ?? []).includes(signal)) fake.alive.delete(pid);
+		},
+	};
+	return { fake, deps };
+}
+
+const TREE_KILL_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "stop-and-uninstall-sigterm-the-detached-rpc-host-tree-that-bootout-leaves-behind", run: async ({ launchd }) => {
+		for (const uninstall of [false, true]) {
+			const { fake, deps } = detachedTree({ 8: () => RPC_HOST, 9: () => RPC_CHILD });
+			strictEqual(await launchd.stopCommand(deps, context(), uninstall), 0, fake.stderr);
+			deepStrictEqual([fake.signals, fake.now, fake.stderr, [...fake.alive]], [["SIGTERM 8", "SIGTERM 9"], 0, "", []]);
+			deepStrictEqual(fake.removed, uninstall ? [BRIDGE_PLIST] : []);
+		}
+	} },
+	{ name: "stop-sigkills-a-tree-process-that-ignores-sigterm-after-exactly-15-seconds", run: async ({ launchd }) => {
+		const { fake, deps } = detachedTree({ 8: () => RPC_HOST, 9: () => RPC_CHILD }, { 9: ["SIGTERM"] });
+		strictEqual(await launchd.stopCommand(deps, context(), true), 0, fake.stderr);
+		deepStrictEqual([fake.signals, fake.now, fake.stderr], [["SIGTERM 8", "SIGTERM 9", "SIGKILL 9"], 15_000, ""]);
+		const stuck = detachedTree({ 8: () => RPC_HOST, 9: () => RPC_CHILD }, { 9: ["SIGTERM", "SIGKILL"] });
+		strictEqual(await launchd.stopCommand(stuck.deps, context(), true), 1);
+		deepStrictEqual([stuck.fake.signals, stuck.fake.now], [["SIGTERM 8", "SIGTERM 9", "SIGKILL 9"], 17_000]);
+		strictEqual(stuck.fake.stderr, "SIGTERM 뒤 15초, SIGKILL 뒤 2초가 지나도 남은 프로세스: com.zigmini.qa-9.bridge pid 9\n");
+	} },
+	{ name: "stop-never-signals-a-foreign-process-or-a-reused-pid-and-reports-both", run: async ({ launchd }) => {
+		// 8 is not this installation's process; 9 was the RPC child before bootout but its PID now runs something else.
+		const { fake, deps } = detachedTree({ 8: () => "/usr/bin/caffeinate -i", 9: (call) => call === 1 ? RPC_CHILD : "/usr/bin/vim notes.txt" });
+		strictEqual(await launchd.stopCommand(deps, context(), true), 1);
+		deepStrictEqual([fake.signals, fake.now, [...fake.alive].sort()], [[], 17_000, [8, 9]]);
+		strictEqual(fake.stderr, "SIGTERM 뒤 15초, SIGKILL 뒤 2초가 지나도 남은 프로세스: " +
+			"com.zigmini.qa-9.bridge pid 8 (이 설치의 프로세스가 아니라 신호를 보내지 않음), com.zigmini.qa-9.bridge pid 9\n");
+	} },
+	{ name: "own-process-means-a-command-inside-the-package-or-zigmini-home", run: ({ launchd }) => {
+		const ctx = context();
+		strictEqual(launchd.ownProcess(RPC_HOST, ctx), true);
+		strictEqual(launchd.ownProcess(`/b/bin/bun ${PKG}/host/omo-bridge/bridge.ts`, ctx), true);
+		for (const foreign of [null, "", "/usr/bin/caffeinate -i", "/b/bin/bun /z2/omo/x.js", `/b/bin/bun ${PKG}2/src/main.ts`, "/b/bin/bun /z"]) {
+			strictEqual(launchd.ownProcess(foreign, ctx), false, String(foreign));
+		}
+		strictEqual(launchd.KILL_WAIT_MS, 2_000);
+	} },
+];
 
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "the-gateway-plist-is-exactly-the-keepalive-agent-of-this-package", run: ({ launchd }) => {
@@ -355,19 +428,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await launchd.stopCommand(none.deps, ctx, false), 0);
 		deepStrictEqual(none.calls, ["print gui/501/com.zigmini.qa-9.gateway", "print gui/501/com.zigmini.qa-9.bridge"]);
 	} },
-	{ name: "stop-reports-a-process-still-alive-after-exactly-15-seconds", run: async ({ launchd }) => {
-		const fake = fakeSystem({ stubbornPids: true });
+	{ name: "stop-kills-after-exactly-15-seconds-and-reports-a-process-alive-2-seconds-after-sigkill", run: async ({ launchd }) => {
+		const ignoresTerm = fakeSystem({ stubbornPids: true });
+		await launchd.startCommand(ignoresTerm.deps, context());
+		const agents = [ignoresTerm.loaded.get("com.zigmini.qa-9.gateway"), ignoresTerm.loaded.get("com.zigmini.qa-9.bridge")];
+		const started = ignoresTerm.now;
+		strictEqual(await launchd.stopCommand(ignoresTerm.deps, context(), false), 0);
+		strictEqual(ignoresTerm.now - started, 15_000);
+		deepStrictEqual(ignoresTerm.signals, [...agents.map((pid) => `SIGTERM ${pid}`), ...agents.map((pid) => `SIGKILL ${pid}`)]);
+		strictEqual(ignoresTerm.stderr, "");
+		const fake = fakeSystem({ stubbornPids: true, unkillable: true });
 		await launchd.startCommand(fake.deps, context());
 		const before = fake.now;
 		strictEqual(await launchd.stopCommand(fake.deps, context(), false), 1);
-		strictEqual(fake.now - before, 15_000);
+		strictEqual(fake.now - before, 17_000);
 		const slow = fakeSystem({ files: { [GATEWAY_PLIST]: EXPECTED_GATEWAY_PLIST }, loaded: { "com.zigmini.qa-9.gateway": 7 }, stubbornPids: true });
 		const exitsAfterTwoSeconds = { ...slow.deps, alive: (pid: number) => slow.now < 2000 && slow.alive.has(pid) };
 		strictEqual(await launchd.stopCommand(exitsAfterTwoSeconds, context(), false), 0);
 		deepStrictEqual([slow.now, slow.stderr], [2000, ""]);
-		const stuck = fakeSystem({ files: { [GATEWAY_PLIST]: EXPECTED_GATEWAY_PLIST }, loaded: { "com.zigmini.qa-9.gateway": 7 }, stubbornPids: true });
+		const stuck = fakeSystem({ files: { [GATEWAY_PLIST]: EXPECTED_GATEWAY_PLIST }, loaded: { "com.zigmini.qa-9.gateway": 7 }, stubbornPids: true, unkillable: true });
 		strictEqual(await launchd.stopCommand(stuck.deps, context(), false), 1);
-		strictEqual(stuck.stderr, "15초가 지나도 남은 프로세스: com.zigmini.qa-9.gateway pid 7\n");
+		strictEqual(stuck.stderr, "SIGTERM 뒤 15초, SIGKILL 뒤 2초가 지나도 남은 프로세스: com.zigmini.qa-9.gateway pid 7\n");
 		ok(/남은 프로세스: com\.zigmini\.qa-9\.gateway pid \d+, com\.zigmini\.qa-9\.bridge pid \d+/.test(fake.stderr), fake.stderr);
 	} },
 	{ name: "stop-boots-out-a-loaded-agent-whose-plist-was-deleted", run: async ({ launchd }) => {
@@ -381,9 +462,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await launchd.stopCommand(exits, ctx, true), 0);
 		deepStrictEqual([slow.now, slow.removed, slow.calls.filter((call) => call.startsWith("bootout"))], [1500, [], ["bootout gui/501/com.zigmini.qa-9.tts"]]);
 		strictEqual(slow.stdout, "중지됨: com.zigmini.qa-9.tts\n");
-		const stuck = fakeSystem({ loaded: { "com.zigmini.qa-9.bridge": 11 }, stubbornPids: true });
+		const stuck = fakeSystem({ loaded: { "com.zigmini.qa-9.bridge": 11 }, stubbornPids: true, unkillable: true });
 		strictEqual(await launchd.stopCommand(stuck.deps, ctx, false), 1);
-		strictEqual(stuck.stderr, "15초가 지나도 남은 프로세스: com.zigmini.qa-9.bridge pid 11\n");
+		strictEqual(stuck.stderr, "SIGTERM 뒤 15초, SIGKILL 뒤 2초가 지나도 남은 프로세스: com.zigmini.qa-9.bridge pid 11\n");
 	} },
 	{ name: "stop-also-waits-for-the-descendants-found-before-bootout", run: async ({ launchd }) => {
 		const asked: unknown[] = [];
@@ -401,8 +482,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([slow.now, slow.stderr, asked], [3000, "", [7, 8, 10, 9]]);
 		const stuck = fakeSystem({ files, loaded: { "com.zigmini.qa-9.bridge": 7 } });
 		strictEqual(await launchd.stopCommand(tree(stuck, Infinity), context(), false), 1);
-		strictEqual(stuck.stderr, "15초가 지나도 남은 프로세스: com.zigmini.qa-9.bridge pid 8, com.zigmini.qa-9.bridge pid 10, com.zigmini.qa-9.bridge pid 9\n");
+		strictEqual(stuck.stderr, "SIGTERM 뒤 15초, SIGKILL 뒤 2초가 지나도 남은 프로세스: com.zigmini.qa-9.bridge pid 8, com.zigmini.qa-9.bridge pid 10, com.zigmini.qa-9.bridge pid 9\n");
+		deepStrictEqual(stuck.signals, ["SIGTERM 8", "SIGTERM 10", "SIGTERM 9", "SIGKILL 8", "SIGKILL 10", "SIGKILL 9"]);
 	} },
+	...TREE_KILL_GUARDS,
 	{ name: "uninstall-removes-all-five-own-plists-and-nothing-else", run: async ({ launchd }) => {
 		const ctx = context();
 		const fake = fakeSystem({ files: { "/u/Library/LaunchAgents/com.zigmini.gateway.plist": legacyPlist("/repo", "com.zigmini.gateway") } });
@@ -507,7 +590,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/cli/launchd.ts", anchor: "export const THROTTLE_SECONDS", lines: 3 },
+	{ file: "src/cli/launchd.ts", anchor: "export const THROTTLE_SECONDS", lines: 4 },
 	{ file: "src/cli/launchd.ts", anchor: "export function agentLabel(" },
 	{ file: "src/cli/launchd.ts", anchor: "export function bunInstallRoot(" },
 	{ file: "src/cli/launchd.ts", anchor: "export function parseConfigEnv(" },
@@ -525,6 +608,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/launchd.ts", anchor: "async function finishReady(" },
 	{ file: "src/cli/launchd.ts", anchor: "export async function startCommand(" },
 	{ file: "src/cli/launchd.ts", anchor: "function withDescendants(" },
+	{ file: "src/cli/launchd.ts", anchor: "export function ownProcess(" },
+	{ file: "src/cli/launchd.ts", anchor: "function signalOwn(" },
+	{ file: "src/cli/launchd.ts", anchor: "async function waitGone(" },
 	{ file: "src/cli/launchd.ts", anchor: "export async function stopCommand(" },
 	{ file: "src/cli/launchd.ts", anchor: "export async function restartCommand(" },
 	{ file: "src/cli/launchd.ts", anchor: "export async function statusCommand(" },
