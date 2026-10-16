@@ -21,6 +21,7 @@ export const SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
 export const THROTTLE_SECONDS = 10;
 export const HEALTH_WAIT_MS = 120_000;
 export const STOP_WAIT_MS = 15_000;
+export const KILL_WAIT_MS = 2_000;
 export const LEGACY_REFUSAL = "이 맥은 옛 실행 방식입니다. `zigmini migrate`를 쓰세요";
 
 export interface LaunchdContext {
@@ -48,6 +49,10 @@ export interface LaunchdDeps {
 	readonly health: (url: string) => Promise<HealthSummary | null>;
 	readonly alive: (pid: number) => boolean;
 	readonly children: (pid: number) => readonly number[];
+	/** The command line of a running process, or null when it is gone. */
+	readonly command: (pid: number) => string | null;
+	/** Sends a signal; a process that is already gone is not an error. */
+	readonly signal: (pid: number, signal: "SIGTERM" | "SIGKILL") => void;
 	readonly sleep: (ms: number) => Promise<void>;
 	readonly now: () => number;
 	readonly out: (text: string) => void;
@@ -344,18 +349,46 @@ function withDescendants(deps: LaunchdDeps, pid: number): number[] {
 	return found;
 }
 
+interface StopTarget { readonly label: string; readonly pid: number; readonly command: string | null }
+
+/** A process of this installation: its command line runs a file inside the package or inside ZIGMINI_HOME. */
+export function ownProcess(command: string | null, ctx: LaunchdContext): boolean {
+	return command !== null && (command.includes(`${ctx.packageRoot}/`) || command.includes(`${ctx.paths.home}/`));
+}
+
+/**
+ * Bug 52 (Todo 52): bootout signals only the agent and its process group, but the OMO RPC host is spawned detached (its
+ * own session), so it and its child outlive the bridge. Each own process still alive gets SIGTERM, then SIGKILL after
+ * STOP_WAIT_MS. A process is signaled only while its command line is the one seen before bootout (no reused PID).
+ */
+function signalOwn(deps: LaunchdDeps, ctx: LaunchdContext, targets: readonly StopTarget[], signal: "SIGTERM" | "SIGKILL"): void {
+	for (const target of targets) {
+		if (ownProcess(target.command, ctx) && deps.command(target.pid) === target.command) deps.signal(target.pid, signal);
+	}
+}
+
+async function waitGone(deps: LaunchdDeps, targets: readonly StopTarget[], ms: number): Promise<StopTarget[]> {
+	const deadline = deps.now() + ms;
+	let left = targets.filter(({ pid }) => deps.alive(pid));
+	while (left.length > 0 && deps.now() < deadline) {
+		await deps.sleep(500);
+		left = left.filter(({ pid }) => deps.alive(pid));
+	}
+	return left;
+}
+
 export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninstall: boolean): Promise<number> {
 	const names: readonly ServiceName[] = uninstall ? OWNED_SERVICES : ["gateway", "bridge"];
 	const refused = foreignAgents(deps, ctx, names);
 	if (refused.length > 0) return refuse(deps, refused);
-	const pids: { label: string; pid: number }[] = [];
+	const pids: StopTarget[] = [];
 	for (const name of names) {
 		const label = agentLabel(ctx.paths.launchdPrefix, name);
 		const path = plistPath(ctx.userHome, label);
 		const present = deps.readAgent(path).kind !== "missing";
 		const state = agentState(deps, ctx, label);
 		if (state.loaded) {
-			if (state.pid !== null) for (const pid of withDescendants(deps, state.pid)) pids.push({ label, pid });
+			if (state.pid !== null) for (const pid of withDescendants(deps, state.pid)) pids.push({ label, pid, command: deps.command(pid) });
 			const out = deps.launchctl(["bootout", `gui/${ctx.uid}/${label}`]);
 			if (out.code !== 0) {
 				deps.err(`${label} 중지 실패: ${out.stderr.trim()}\n`);
@@ -368,14 +401,13 @@ export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninst
 			deps.out(`삭제됨: ${path}\n`);
 		}
 	}
-	const deadline = deps.now() + STOP_WAIT_MS;
-	let left = pids.filter(({ pid }) => deps.alive(pid));
-	while (left.length > 0 && deps.now() < deadline) {
-		await deps.sleep(500);
-		left = left.filter(({ pid }) => deps.alive(pid));
-	}
+	signalOwn(deps, ctx, pids.filter(({ pid }) => deps.alive(pid)), "SIGTERM");
+	const survivors = await waitGone(deps, pids, STOP_WAIT_MS);
+	signalOwn(deps, ctx, survivors, "SIGKILL");
+	const left = await waitGone(deps, survivors, KILL_WAIT_MS);
 	if (left.length > 0) {
-		deps.err(`${STOP_WAIT_MS / 1000}초가 지나도 남은 프로세스: ${left.map(({ label, pid }) => `${label} pid ${pid}`).join(", ")}\n`);
+		const names = left.map(({ label, pid, command }) => `${label} pid ${pid}${ownProcess(command, ctx) ? "" : " (이 설치의 프로세스가 아니라 신호를 보내지 않음)"}`);
+		deps.err(`SIGTERM 뒤 ${STOP_WAIT_MS / 1000}초, SIGKILL 뒤 ${KILL_WAIT_MS / 1000}초가 지나도 남은 프로세스: ${names.join(", ")}\n`);
 		return 1;
 	}
 	if (pids.length === 0 && !uninstall) deps.out("실행 중인 에이전트가 없습니다.\n");
@@ -488,6 +520,17 @@ export function systemDeps(): LaunchdDeps {
 			}
 		},
 		children: (pid) => run(["pgrep", "-P", String(pid)]).stdout.split("\n").filter((line) => /^\d+$/.test(line)).map(Number),
+		command: (pid) => {
+			const out = run(["ps", "-ww", "-o", "command=", "-p", String(pid)]);
+			return out.code === 0 && out.stdout.trim() !== "" ? out.stdout.trim() : null;
+		},
+		signal: (pid, signal) => {
+			try {
+				process.kill(pid, signal);
+			} catch (error) {
+				if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+			}
+		},
 		alive: (pid) => {
 			try {
 				process.kill(pid, 0);
