@@ -1,4 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import type { CleanupState, Layout, StepResult } from "../../scripts/fresh-install-check.ts";
@@ -52,7 +53,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			home: `/tmp/zigmini-qa-32-${ID}/home`,
 			zigminiHome: `/tmp/zigmini-qa-32-${ID}/home/.zigmini`,
 			agentDir: `/tmp/zigmini-qa-32-${ID}/home/.omo/agent`,
-			bunInstall: `/tmp/zigmini-qa-32-${ID}-bun`,
+			bunInstall: `/tmp/zigmini-qa-32-${ID}/home/.bun`,
 			work: `/tmp/zigmini-qa-32-${ID}/work`,
 			launchAgents: `/tmp/zigmini-qa-32-${ID}/home/Library/LaunchAgents`,
 			labelPrefix: `com.zigmini.qa-32.${ID}`,
@@ -162,6 +163,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(check.cleanupProblems(none), []);
 		deepStrictEqual(check.cleanupProblems({ labels: ["l"], plists: ["p"], processes: ["1 bun x"], ports: [18640], dirs: ["/tmp/d"] }),
 			["launchd_label_left: l", "plist_left: p", "process_left: 1 bun x", "port_in_use: 18640", "dir_left: /tmp/d"]);
+	} },
+	{ name: "zshrc-bun-lines-are-the-readme-command", run: ({ check }) => {
+		ok(readFileSync(join(ROOT, "README.md"), "utf8").includes(`\n     ${check.ZSHRC_BUN_APPEND}\n`), "README install step 5 printf");
 	} },
 	{ name: "fake-agent-folder-points-at-the-fake-model", run: ({ check }) => {
 		const files = check.fakeAgentFiles(18645);
