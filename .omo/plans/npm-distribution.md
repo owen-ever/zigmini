@@ -409,7 +409,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Parallelization: Wave 3 후속 | Blocked by: 50 | Blocks: Wave 3~5 관문
   Commit: Y | test(mutation): close gaps found by a full candidate sweep
 
-- [ ] 52. `zigmini stop --uninstall`이 브리지 자식 프로세스를 남기는 문제 (Todo 33 다른 맥 시험에서 발견)
+- [x] 52. `zigmini stop --uninstall`이 브리지 자식 프로세스를 남기는 문제 (Todo 33 다른 맥 시험에서 발견)
   What to do: 다른 맥 정리 단계에서 `zigmini stop --uninstall`이 브리지 자식 프로세스 2개를 남기고 종료 코드 1로 끝났습니다(사용자 보고). 브리지 프로세스 트리 전체를 멈추고, 남은 것이 없으면 0으로 끝내게 고칩니다.
   Must NOT do: 이 설치의 것이 아닌 프로세스를 죽이지 않습니다. 운영 라벨·프로세스로 시험하지 않습니다.
   Acceptance criteria: 격리 재현 또는 가짜 프로세스 테스트에서 자식까지 종료, 종료 코드 0, 해당 뮤테이션 묶음 전체 후보 생존 0, `bun run test:all` 통과.
@@ -808,16 +808,16 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
 > 실행 시점: F1~F4는 Wave 5 뒤, dev 머지 전에 도는 발행 전 관문입니다(Wave 6~7은 그 뒤). 발행 전 관문은 발행 전에 만들 수 있는 증거로 판정합니다: IS-9는 Todo 20·21(현재 debug 키 release 빌드의 서명 확인과 내려받기 sha256), IS-11은 Todo 26(새 설치 음성)과 Todo 30(넘겨받기 계획 픽스처), IS-13은 Todo 28(시험 태그 release-pack, 비밀 값 0), IS-14는 Todo 30(옛 홈 픽스처 이전), IS-17은 Todo 39와 Todo 2. 최종 확인(F4-final)은 Todo 37 뒤에 돌고 IS-9(Todo 34 새 지문 하나), IS-11(Todo 36 음성 에이전트 health 200), IS-13(Todo 35 발행과 레지스트리 설치), IS-14(Todo 36 이전과 옛 폴더 불변), IS-17(Todo 35 `./deploy.sh` 뒤 health)을 확인합니다. 최종 확인이 통과해야 이 계획이 끝납니다.
-- [ ] F1. Plan compliance audit
+- [x] F1. Plan compliance audit
   계획의 Must have·Must NOT have와 결정 표를 통합 브랜치 변경과 1:1로 대조합니다. C 목록 항목 구현 0, 패치 예정 노트 새 항목 0, 운영 변경 0을 확인합니다.
   Recommended task executor category: unspecified-high
-- [ ] F2. Code quality review
+- [x] F2. Code quality review
   변경 파일 전체의 타입 검사, 빈 함수·TODO·skip 0, 비밀 값 검사 0, 경계 테스트 통과를 확인합니다.
   Recommended task executor category: unspecified-high
-- [ ] F3. Real manual QA
+- [x] F3. Real manual QA
   Todo 32 스크립트와 Todo 39 이미지 검사를 새로 한 번씩 실행하고, Aside 브라우저로 웹 설정(등록, 업데이트, 음성, 정리) 화면을 데스크톱·모바일 폭으로 확인합니다. Android는 `./android/build.sh test`와 Todo 33 결과를 확인합니다.
   Recommended task executor category: unspecified-high
-- [ ] F4. Ideal-state fidelity
+- [x] F4. Ideal-state fidelity
   IS-1~IS-18을 아래 Success criteria 표의 증거와 1:1로 대조합니다(발행 전 관문과 최종 확인의 증거 구분은 위 실행 시점 절). 모자란 행은 새 `- [ ] N.` todo로 만듭니다.
   Recommended task executor category: unspecified-high
 
