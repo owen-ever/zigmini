@@ -408,6 +408,14 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Acceptance criteria: 모든 묶음의 전체 후보에서 살아남은 변이 0, `bun run test:all` 종료 코드 0.
   Parallelization: Wave 3 후속 | Blocked by: 50 | Blocks: Wave 3~5 관문
   Commit: Y | test(mutation): close gaps found by a full candidate sweep
+
+- [ ] 52. `zigmini stop --uninstall`이 브리지 자식 프로세스를 남기는 문제 (Todo 33 다른 맥 시험에서 발견)
+  What to do: 다른 맥 정리 단계에서 `zigmini stop --uninstall`이 브리지 자식 프로세스 2개를 남기고 종료 코드 1로 끝났습니다(사용자 보고). 브리지 프로세스 트리 전체를 멈추고, 남은 것이 없으면 0으로 끝내게 고칩니다.
+  Must NOT do: 이 설치의 것이 아닌 프로세스를 죽이지 않습니다. 운영 라벨·프로세스로 시험하지 않습니다.
+  Acceptance criteria: 격리 재현 또는 가짜 프로세스 테스트에서 자식까지 종료, 종료 코드 0, 해당 뮤테이션 묶음 전체 후보 생존 0, `bun run test:all` 통과.
+  Parallelization: Wave 5 후속 | Blocked by: 33 | Blocks: F1-F4
+  Commit: Y | fix(cli): stop the whole bridge process tree on stop --uninstall
+  Recommended task executor category: unspecified-high - 프로세스 트리 종료와 시험입니다.
   Recommended task executor category: unspecified-high - 전체 후보 점검과 감시 테스트 추가입니다.
 
 ### Wave 1 - 호스트 실행과 엔진
@@ -705,7 +713,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | test: isolated fresh install check
   Recommended task executor category: deep-low - 전체 흐름을 하나의 재현 가능한 검사로 묶습니다.
 
-- [ ] 33. 다른 맥에서 새 설치 시험 (사용자 결정: 발행 전)
+- [x] 33. 다른 맥에서 새 설치 시험 (사용자 결정: 발행 전)
   What to do: Todo 32의 N tarball과 `docs/second-mac-check.md`(명령 순서: Bun 확인 → `bun add -g ./zigmini-<버전>.tgz` → `zigmini setup` → 폰 QR 등록 → 채팅 한 번 → `zigmini doctor --json > report.json`)를 준비합니다. 다른 맥에 SSH가 설정되어 있으면(실행 조정자가 ask_user_question으로 호스트 이름을 물음, 필수 아님) 에이전트가 직접 실행합니다. SSH가 없으면 ask_user_question(required, waitForAnswer true)으로 사용자에게 실행을 부탁하고 `report.json`의 위치를 받습니다. 폰 QR 등록과 채팅 한 번은 사용자가 합니다(실제 폰과 실제 모델 계정이 필요함). 결과의 이상은 새 todo로 고칩니다.
   Must NOT do: 다른 맥의 사용자 데이터를 지우지 않습니다.
   Closes: GAP-1, GAP-6, GAP-9
