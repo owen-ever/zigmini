@@ -1,0 +1,51 @@
+seed=1712146621929474 mutants=123 excluded=30 chosen=20
+excluded geometry@ICONST_0#1:0to1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded geometry@ICONST_0#1:0to-1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded geometry@ICONST_0#2:0to1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded geometry@ICONST_0#2:0to-1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded geometry@ICONST_0#3:0to1: dead store to the inline marker $i$f$forEach, never read
+excluded geometry@ICONST_0#3:0to-1: dead store to the inline marker $i$f$forEach, never read
+excluded geometry@ICONST_0#4:0to1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1, never read
+excluded geometry@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1, never read
+excluded geometry@ICONST_0#5:0to1: dead store to the inline marker $i$a$-mapNotNull-WorkStatusKt$geometry$nodes$1, never read
+excluded geometry@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-mapNotNull-WorkStatusKt$geometry$nodes$1, never read
+excluded geometry@ICONST_1#1:1to2: boolean left stays true (only tested against zero)
+excluded geometry@ICONST_0#7:0to1: dead store to the inline marker $i$f$Offset, never read
+excluded geometry@ICONST_0#7:0to-1: dead store to the inline marker $i$f$Offset, never read
+excluded geometry@ICONST_0#8:0to1: dead store to the inline marker $i$f$packFloats, never read
+excluded geometry@ICONST_0#8:0to-1: dead store to the inline marker $i$f$packFloats, never read
+excluded geometry@ICONST_0#9:0to1: dead store to the inline marker $i$f$getX-impl, never read
+excluded geometry@ICONST_0#9:0to-1: dead store to the inline marker $i$f$getX-impl, never read
+excluded geometry@ICONST_0#10:0to1: dead store to the inline marker $i$f$unpackFloat1, never read
+excluded geometry@ICONST_0#10:0to-1: dead store to the inline marker $i$f$unpackFloat1, never read
+excluded geometry@ICONST_0#11:0to1: dead store to the inline marker $i$f$floatFromBits, never read
+excluded geometry@ICONST_0#11:0to-1: dead store to the inline marker $i$f$floatFromBits, never read
+excluded geometry@ICONST_0#12:0to1: dead store to the inline marker $i$f$getY-impl, never read
+excluded geometry@ICONST_0#12:0to-1: dead store to the inline marker $i$f$getY-impl, never read
+excluded geometry@ICONST_0#13:0to1: dead store to the inline marker $i$f$unpackFloat2, never read
+excluded geometry@ICONST_0#13:0to-1: dead store to the inline marker $i$f$unpackFloat2, never read
+excluded geometry@ICONST_0#14:0to1: dead store to the inline marker $i$f$floatFromBits, never read
+excluded geometry@ICONST_0#14:0to-1: dead store to the inline marker $i$f$floatFromBits, never read
+excluded geometry@ICONST_0#15:0to1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1, never read
+excluded geometry@ICONST_0#15:0to-1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1, never read
+excluded geometry$default@ICONST_4#0:4to5: the default-argument mask only ever carries bit 4 (maxChipW), so mask & 5 equals mask & 4
+geometry@IREM#0:toIDIV killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: slot 1 column expected:<200.0> but was:<0.0>
+geometry@FADD#0:toFSUB killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: the hub is centred between the rows expected:<248.0> but was:<16.0>
+geometry$default@IFEQ#0:negate killed: AssertionError: 390dp cards (0.0dp) stay at least 112.0 dp
+geometry@LDC#3:84.0to0.0 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: the hub is centred between the rows expected:<248.0> but was:<164.0>
+geometry@ICONST_1#1:1to0 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: slot 0 column expected:<0.0> but was:<200.0>
+geometry@BIPUSH#0:6to5 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: works keep their slot order expected:<[f0, f1, f2, f3, f4, f5]> but was:<[f0, f1, f2, f3, f4]>
+geometry@IFEQ#1:negate killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: slot 0 column expected:<0.0> but was:<200.0>
+geometry@ICONST_2#3:2to1 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: slot 1 column expected:<200.0> but was:<0.0>
+geometry@FADD#1:toFSUB killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: the hub is centred between the rows expected:<248.0> but was:<152.0>
+geometry@INVOKESTATIC#1:tomax killed: AssertionError: 390dp: links keep only 4.0600014dp past the ring
+geometry@LDC#7:116.0to232.0 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: the hub is centred between the rows expected:<364.0> but was:<248.0>
+geometry@LDC#5:48.0to24.0 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: the hub is centred between the rows expected:<248.0> but was:<224.0>
+geometry@ICONST_0#0:0to-1 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: free slots are drawn empty expected:<0> but was:<1>
+geometry@ICONST_0#6:0to-1 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: slot 1 column expected:<200.0> but was:<0.0>
+geometry@LDC#6:84.0to-84.0 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: the first row -84.0 sits below the user card (52dp)
+geometry$default@LDC#0:116.0to58.0 killed: AssertionError: 390dp cards (58.0dp) stay at least 112.0 dp
+geometry@LDC#1:28.0to-28.0 killed: AssertionError: 320dp keeps its unchanged 96dp cards expected:<96.0> but was:<116.0>
+geometry@FSUB#3:toFADD killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: Work:f0 satellite faces its card expected:<-1.9922155> but was:<1.7067938>
+geometry@ICONST_2#4:2to3 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: slot 2 shares its row expected:<200.0> but was:<84.0>
+geometry@LDC#2:76.0to-76.0 killed: AssertionError: 320dp keeps its unchanged 96dp cards expected:<96.0> but was:<116.0>

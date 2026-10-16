@@ -49,6 +49,46 @@ export function writeAgentName(storage, value) {
 	return name;
 }
 
+/** The agent's chat avatar without a gateway icon: the letter the bubble always showed (improvement 87). */
+export const DEFAULT_AGENT_INITIAL = "Z";
+
+/**
+ * Draws the agent's chat avatar into [avatar]: the gateway icon image at [iconUrl] when there is one, else the default
+ * letter. An image already showing [iconUrl] is kept as it is (no reload); a different icon replaces its source.
+ */
+export function renderAgentAvatar(avatar, iconUrl) {
+	if (!iconUrl) {
+		avatar.textContent = DEFAULT_AGENT_INITIAL;
+		return;
+	}
+	let img = avatar.querySelector("img");
+	if (!img) {
+		img = avatar.ownerDocument.createElement("img");
+		img.alt = "";
+		avatar.replaceChildren(img);
+	}
+	if (img.getAttribute("src") !== iconUrl) img.setAttribute("src", iconUrl);
+}
+
+/**
+ * Puts [agentName] on the agent's rows already drawn ([rows]: the `.msg` rows that are not the user's `.msg.mine`), the
+ * way applyNickname does for the user's rows. A row without an agent name (a system line) is left alone.
+ */
+export function nameAgentRows(rows, agentName) {
+	for (const row of rows) {
+		const name = row.querySelector(".msg-name.bot");
+		if (name) name.textContent = agentName;
+	}
+}
+
+/** Redraws the avatar of the agent's rows already drawn ([rows]) for the icon at [iconUrl] (null: the default letter). */
+export function iconAgentRows(rows, iconUrl) {
+	for (const row of rows) {
+		const avatar = row.querySelector(".bot-avatar");
+		if (avatar) renderAgentAvatar(avatar, iconUrl);
+	}
+}
+
 export function readNickname(storage) {
 	return normalizeNickname(storage.getItem(NICKNAME_KEY));
 }

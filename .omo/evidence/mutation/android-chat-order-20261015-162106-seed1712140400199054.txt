@@ -1,0 +1,11 @@
+seed=1712140400199054 mutants=10 excluded=0 chosen=10
+chatOrderIndex@ISUB#0:toIADD killed: ArrayIndexOutOfBoundsException: Index 4 out of bounds for length 3
+chatOrderIndex@IFGT#0:boundary killed: AssertionError: expected:<3> but was:<1>
+chatOrderIndex@IFNULL#0:negate killed: NullPointerException: Cannot invoke "java.lang.Long.longValue()" because "placed" is null
+chatOrderIndex@IFGT#0:negate killed: AssertionError: expected:<2> but was:<0>
+chatOrderIndex@IFLE#0:negate killed: AssertionError: expected:<2> but was:<0>
+chatOrderIndex@ICONST_1#0:1to0 killed: ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+chatOrderIndex@ICONST_0#0:0to-1 killed: AssertionError: expected:<0> but was:<-1>
+chatOrderIndex@ICONST_0#0:0to1 killed: AssertionError: expected:<0> but was:<1>
+chatOrderIndex@IFLE#0:boundary killed: ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 2
+chatOrderIndex@ICONST_1#0:1to2 killed: AssertionError: expected:<2> but was:<3>

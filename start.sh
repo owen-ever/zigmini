@@ -24,7 +24,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 source "$ROOT/host/omo-bridge/source-hash.sh"
 source "$ROOT/host/voice/lib.sh"
-ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
+export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
+# 버그 73 스키마 검사는 이 맥의 운영 브리지에서 경고만 합니다(브리지를 멈추지 않음).
+export ZGW_SCHEMA_GUARD=warn
 LOG_DIR="$ZGW_HOME/logs"
 mkdir -p "$LOG_DIR" "$ZGW_HOME/gateway-data"
 # compose 가 이 파일을 마운트합니다. 없으면 도커가 폴더로 만들어 버리니 빈 파일이라도 둡니다(비어 있으면 일정 알림 꺼짐).

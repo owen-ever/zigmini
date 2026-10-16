@@ -1,0 +1,19 @@
+Todo 41: test sandboxes isolate ZIGMINI_HOME
+
+Failure scenario, before the fix:
+Command: ZGW_HEAVY_SLOTS=off ZIGMINI_HOME=/tmp/zigmini-qa-41-baseline bun test test/unit/omo-check-maintenance.test.ts test/unit/bridge-omo-pin.test.ts test/unit/rpc-host-gc.test.ts test/unit/thread-gateway-schema.test.ts
+Result: exit 1. The 16 reported failures were 10 OMO maintenance cases, 1 bridge OMO pin assertion, 2 bug 62 RPC host GC guards, and 3 bug 73 doctor cases. The child processes selected the injected /tmp/zigmini-qa-41-baseline home instead of each fixture's sandbox home.
+
+Focused verification, after the fix:
+Command: ZGW_HEAVY_SLOTS=off ZIGMINI_HOME=/tmp/zigmini-qa-41-focused bun test test/unit/omo-check-maintenance.test.ts test/unit/bridge-omo-pin.test.ts test/unit/rpc-host-gc.test.ts test/unit/thread-gateway-schema.test.ts
+Result: exit 0; 34 tests passed across 4 files, 0 failed.
+
+Happy scenario, acceptance run with caller ZIGMINI_HOME:
+Command: ZIGMINI_HOME=/tmp/zgw-3c7e2118/t41-zh ZGW_HEAVY_SLOTS=off /tmp/zgw-3c7e2118/heavy.sh test -- bun run test:all
+Result: exit 0; typecheck passed; 1014 unit tests passed across 83 files, 0 failed; 98 contract tests passed across 28 files, 0 failed.
+
+Happy scenario, acceptance run without caller ZIGMINI_HOME:
+Command: env -u ZIGMINI_HOME ZGW_HEAVY_SLOTS=off /tmp/zgw-3c7e2118/heavy.sh test -- bun run test:all
+Result: exit 0; typecheck passed; 1014 unit tests passed across 83 files, 0 failed; 98 contract tests passed across 28 files, 0 failed.
+
+Mutation guards were not added: this change only adjusts test environment fixtures and does not change shipped behavior.

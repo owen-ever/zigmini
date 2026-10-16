@@ -1,6 +1,7 @@
 import type { SttProvider } from "./adapters/voice/stt.ts";
 import { speakableText, type TtsProvider } from "./adapters/voice/tts.ts";
 import { type Envelope, PROTOCOL_VERSION } from "./protocol.ts";
+import type { VoiceInstaller } from "./voice/install.ts";
 import type { VoiceSetting } from "./voice-setting.ts";
 
 // Improvement 71: the voice API gate, the voice setting endpoint and the four voice routes, with their dependencies
@@ -9,6 +10,7 @@ import type { VoiceSetting } from "./voice-setting.ts";
 /** POST paths that need the voice servers; /api/tts/chunks only splits text and is not gated. */
 export const GATED_VOICE_PATHS: ReadonlySet<string> = new Set(["/api/tts/summary", "/api/tts", "/api/transcribe", "/api/voice"]);
 export const VOICE_SETTING_PATH = "/api/settings/voice";
+export const VOICE_INSTALL_PATH = "/api/settings/voice/install";
 
 export type VoiceUpdated = Envelope<"voice.updated", { enabled: boolean }>;
 
@@ -36,7 +38,7 @@ export function voiceUpdated(enabled: boolean, now = new Date()): VoiceUpdated {
 export async function handleVoiceSetting(
 	req: Request,
 	trusted: boolean,
-	setting: Pick<VoiceSetting, "enabled" | "set">,
+	setting: Pick<VoiceSetting, "enabled" | "set"> & Partial<Pick<VoiceSetting, "installed">>,
 	publish: (envelope: VoiceUpdated) => void,
 ): Promise<Response | null> {
 	if (req.method === "GET") return Response.json({ enabled: setting.enabled() });
@@ -44,9 +46,25 @@ export async function handleVoiceSetting(
 	if (!trusted) return Response.json({ error: "forbidden" }, { status: 403 });
 	const body = (await req.json().catch(() => null)) as { enabled?: unknown } | null;
 	if (typeof body?.enabled !== "boolean") return Response.json({ error: "enabled_required" }, { status: 400 });
+	// Todo 26: an npm install turns voice on only after the voice servers are installed.
+	if (body.enabled && setting.installed?.() === false) return Response.json({ error: "voice_not_installed" }, { status: 409 });
 	const enabled = setting.set(body.enabled);
 	publish(voiceUpdated(enabled));
 	return Response.json({ enabled });
+}
+
+/**
+ * GET (both ports) and POST (trusted web port only) /api/settings/voice/install (Todo 26). `installer` is null outside an
+ * npm install, where voice is set up by the host scripts; GET then answers installable false and POST 409.
+ */
+export function handleVoiceInstall(req: Request, trusted: boolean, installer: Pick<VoiceInstaller, "status" | "start"> | null): Response | null {
+	if (req.method === "GET") return Response.json(installer === null ? { installable: false } : installer.status());
+	if (req.method !== "POST") return null;
+	if (!trusted) return Response.json({ error: "forbidden" }, { status: 403 });
+	if (installer === null) return Response.json({ error: "not_installable" }, { status: 409 });
+	if (installer.status().installed) return Response.json({ error: "already_installed" }, { status: 409 });
+	if (installer.start() === null) return Response.json({ error: "install_running" }, { status: 409 });
+	return Response.json(installer.status(), { status: 202 });
 }
 
 /** The four voice routes; null when the request is not one of them. Gated again here so the routes never run while off. */

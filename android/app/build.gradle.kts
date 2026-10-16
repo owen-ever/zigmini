@@ -6,6 +6,25 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// release-signing begin
+// Release signing comes only from these variables (passwords are read from files). Without all four, a release task fails; it never falls back to the debug key.
+val signingEnvNames = listOf(
+    "ZIGMINI_ANDROID_KEYSTORE",
+    "ZIGMINI_ANDROID_KEY_ALIAS",
+    "ZIGMINI_ANDROID_STORE_PASSWORD_FILE",
+    "ZIGMINI_ANDROID_KEY_PASSWORD_FILE",
+)
+val signingEnv = signingEnvNames.associateWith { System.getenv(it).orEmpty() }
+val signingMissing = signingEnv.filterValues { it.isEmpty() }.keys
+
+gradle.taskGraph.whenReady {
+    val releaseTask = allTasks.any { it.project == project && Regex("^(assemble|bundle|package|sign)Release$").containsMatchIn(it.name) }
+    if (releaseTask && signingMissing.isNotEmpty()) {
+        throw GradleException("Release signing is not configured; set ${signingMissing.joinToString(", ")}")
+    }
+}
+// release-signing end
+
 android {
     namespace = "dev.zigmini.app"
     compileSdk = 36
@@ -16,6 +35,23 @@ android {
         targetSdk = 36
         versionCode = 16
         versionName = "0.7.0-beta.14"
+    }
+
+    signingConfigs {
+        create("release") {
+            if (signingMissing.isEmpty()) {
+                storeFile = file(signingEnv.getValue("ZIGMINI_ANDROID_KEYSTORE"))
+                keyAlias = signingEnv.getValue("ZIGMINI_ANDROID_KEY_ALIAS")
+                storePassword = File(signingEnv.getValue("ZIGMINI_ANDROID_STORE_PASSWORD_FILE")).readText().trim()
+                keyPassword = File(signingEnv.getValue("ZIGMINI_ANDROID_KEY_PASSWORD_FILE")).readText().trim()
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
 
     buildFeatures {
@@ -64,6 +100,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
+    // QR enrollment (improvement 89): Apache-2.0, needs no Google Play services.
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.16.1")

@@ -1,0 +1,25 @@
+Todo 48 - Android in-app update button (feat/npm-48-app-update-button)
+
+Change
+- core GatewayUpdate.kt: updateRequestBody, updateAnswerOf, updateRefusalText, updateConfirmText, UpdateAnswer; GatewayApi.requestUpdate (POST /api/update with the device credential).
+- app: VersionNoticeBar shows "업데이트" only when VersionNotice.updatable (npm install); AlertDialog confirmation (current -> latest, brief restart); AppModel.updateGateway (busy until update.result; consent_on_mac -> "맥의 웹 설정에서 새 안내문에 동의한 뒤 업데이트하세요."; other refusal -> server message; no retry). No server change.
+
+Tests (Robolectric/JVM, no device)
+- GatewayUpdateTest 9/9: button only when updatable, confirmation/cancel, busy disables button, request carries notice version and stays busy until update.result, 409 consent_on_mac text without retry, other refusal + network error, checkout/no notice sends nothing, GatewayApi POST /api/update with Authorization: Bearer and body {"version":...}.
+- GatewayUpdateGuardTest 7/7 (6 mutation guards). New tests 16, guards 6 = 37%.
+
+Mutation (./android/build.sh mutation, ZGW_HEAVY_SLOTS=off via heavy.sh android)
+- seed=-2747922895158356987 first run 60@0: 3 survivors (updateAnswerOf ICONST_1#0..#2 1to2) = equivalent (Boolean.valueOf(Z) and iconst_1;goto;nop;ifeq). Added derived rule zeroTestedSites (bytecode-derived, no literal ids) alongside the shared nullReturnSites/defaultMaskSites from EnrollmentGuardTest.
+- rerun same seed: mutants=86 excluded=22 candidates=64; slice 60@0 killed 60, slice 60@60 killed 4; survivors 0. Other *MutationTest in the same runs: exit 0.
+
+Full runs
+- rm android/{app,core}/build/test-results; heavy.sh android -- ./android/build.sh test: BUILD SUCCESSFUL; JUnit XML core 99 tests 0 failures 1 skipped, app 291 tests 0 failures.
+- heavy.sh test -- bun run test:all (temp ZIGMINI_HOME/ZGW_HOME): unit 1393 pass 0 fail, contract 98 pass 0 fail, exit 0.
+
+Verifier fix round (2026-10-16)
+- Merge origin/integrate/npm-distribution d28b048 (merge 199a8f8): conflicts CHANGELOG, AppModel, Screens, EnrollmentGuardTest (took integrate's nullReturns/defaultMasks(target, methods)); 4 pre-existing duplicate Unreleased lines from integrate kept once.
+- HIGH: removed the Boolean.valueOf(Z) zero-reader; updateAnswerOf now reads ok with "?: false" (no Boolean.valueOf in updateAnswerOf); new mutator rule illTypedBooleanArguments skips only 1to2/0to-1 of constants passed straight to a boolean parameter (reason "ill-typed (mutator rule)"); flips 1to0 stay candidates.
+- MEDIUM: on socket OPEN while updateBusy, the app reads GET /api/update/state (GatewayApi.updateState); updateSettledOf: result -> end wait + result line; null/no at/unparsable/stale (>= 20 min, server STALE_MS) -> end wait; fresh without result -> keep; failed read -> keep.
+- Mutation seed=3245096565848319635: mutants=108 excluded=28 candidates=80; 60@0 killed 60/60, 60@60 killed 20/20; survivors 0.
+- ./android/build.sh test (results deleted first): core 101 tests 0 failures 1 skipped; app 311 tests 0 failures; exit 0.
+- bun run test:all (temp homes): unit 1500 pass 0 fail, contract 99 pass 0 fail, exit 0.

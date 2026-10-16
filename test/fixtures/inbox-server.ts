@@ -5,6 +5,7 @@ import type { Server, Subprocess } from "bun";
 import type { OmoEvent } from "../../src/omo/client.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { freePort, isolatedBridgeEnvironment, startHarness, waitForLine, within, type Harness } from "../contract/harness.ts";
+import { enrollDevice } from "./enroll-device.ts";
 import { seedInbox } from "./seed-inbox.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname;
@@ -301,7 +302,7 @@ export async function startInboxServer(options: {
 				cwd: ROOT, stdin: "ignore", stdout: "pipe", stderr: "pipe",
 				env: {
 					...isolatedBridgeEnvironment(process.env),
-					HOME: root, ZGW_HOME: active.home,
+					HOME: root, ZGW_HOME: active.home, ZIGMINI_HOME: active.home,
 					ZGW_PORT: String(webPort), ZGW_HOST: "127.0.0.1",
 					ZGW_LAN_PORT: String(appPort), ZGW_LAN_HOST: "127.0.0.1",
 					ZGW_DATA_DIR: dataDir, ZGW_WEB_DIR: join(ROOT, "web"),
@@ -346,18 +347,8 @@ export async function startInboxServer(options: {
 			get mainSessionId() { return mainSessionId; },
 			async pair() {
 				const headers = { "user-agent": "zigmini-android/task7-contract" };
-				const response = await fetch(`${appUrl}/api/device/request`, {
-					method: "POST", headers, signal: AbortSignal.timeout(10_000),
-				});
-				if (!response.ok) throw new Error(`inbox_pair_request:${response.status}`);
-				const cookie = response.headers.get("set-cookie")?.split(";")[0];
-				const id = cookie && /^zgw_device=([0-9a-f]{16})\./.exec(cookie)?.[1];
-				if (!cookie || !id) throw new Error("inbox_pair_cookie_missing");
-				const approved = await fetch(`${webUrl}/api/devices/${id}/approve`, {
-					method: "POST", signal: AbortSignal.timeout(10_000),
-				});
-				if (!approved.ok) throw new Error(`inbox_pair_approve:${approved.status}`);
-				const auth = { ...headers, cookie };
+				const { id, credential } = await enrollDevice(webUrl, appUrl, active.home, headers["user-agent"]);
+				const auth = { ...headers, authorization: `Bearer ${credential}` };
 				return {
 					id,
 					request: (path, init = {}) => fetch(`${appUrl}${path}`, {

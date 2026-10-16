@@ -3,6 +3,7 @@ import { chmodSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as schema from "../../host/omo-check/thread-gateway-schema.ts";
 import { GUARDS, ROOT, makeOmo, makeStore, withTemp, workerText } from "./thread-gateway-schema.guards.ts";
+import { globalOmo } from "./schema-guard.guards.ts";
 
 for (const guard of GUARDS) test(`bug 73 guard: ${guard.name}`, () => guard.run(schema));
 
@@ -35,7 +36,8 @@ function runDoctor(dir: string, store: number, production: number) {
 	const result = Bun.spawnSync(["bash", join(ROOT, "doctor.sh")], {
 		cwd: ROOT,
 		env: {
-			...process.env, PATH: `${bin}:${process.env.PATH}`, ZGW_HOME: home, ZGW_OMO_AGENT_DIR: agentDir, BUN: process.execPath,
+			...process.env, PATH: `${bin}:${process.env.PATH}`, ZGW_HOME: home, ZIGMINI_HOME: home, ZGW_OMO_AGENT_DIR: agentDir, BUN: process.execPath,
+			BUN_INSTALL: join(dir, "bun"),
 			ZGW_LAUNCHD_NO_LOAD: "1", ZGW_LAUNCHD_DIR: join(dir, "launchd"),
 		},
 	});
@@ -63,10 +65,19 @@ test("the doctor command exits 3 on a warning and 0 otherwise", () => withTemp((
 	for (const [store, code] of [[8, 3], [7, 0]] as const) {
 		const { home, agentDir } = doctorHome(join(dir, String(store)), store, 7);
 		const result = Bun.spawnSync([process.execPath, join(ROOT, "host/omo-check/thread-gateway-schema.ts"), "doctor"], {
-			env: { ...process.env, ZGW_HOME: home, ZGW_OMO_AGENT_DIR: agentDir },
+			env: { ...process.env, ZGW_HOME: home, ZIGMINI_HOME: home, ZGW_OMO_AGENT_DIR: agentDir, BUN_INSTALL: join(dir, "no-bun") },
 		});
 		expect(result.exitCode).toBe(code);
 		expect(result.stdout.toString()).toContain(`(정보) 저장소 ${join(agentDir, "gateway", "gateway.sqlite")}: 스키마 ${store}`);
 	}
 	expect(Bun.spawnSync([process.execPath, join(ROOT, "host/omo-check/thread-gateway-schema.ts")]).exitCode).toBe(2);
+}), 30_000);
+
+test("the doctor command warns when the user's global OMO is newer than the pinned engine", () => withTemp((dir) => {
+	const { home, agentDir } = doctorHome(dir, 7, 7);
+	const result = Bun.spawnSync([process.execPath, join(ROOT, "host/omo-check/thread-gateway-schema.ts"), "doctor"], {
+		env: { ...process.env, ZGW_HOME: home, ZIGMINI_HOME: home, ZGW_OMO_AGENT_DIR: agentDir, BUN_INSTALL: globalOmo(dir, "99.0.0") },
+	});
+	expect(result.exitCode).toBe(3);
+	expect(result.stdout.toString()).toContain("[경고] 전역 OMO 99.0.0가 게이트웨이 엔진 고정 버전 ");
 }), 30_000);

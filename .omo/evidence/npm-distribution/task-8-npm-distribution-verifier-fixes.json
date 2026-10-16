@@ -1,0 +1,138 @@
+{
+  "task": "Todo 8 verifier corrections",
+  "base": "c9e7f3fd2c9dec50c099abd2a6c8b9bdb3ee668b",
+  "integrationParent": "d711bb621c6ac3af5e9f974064843919add10eef",
+  "runtime": "macOS arm64, Bun 1.4.2",
+  "fixes": {
+    "symlinks": {
+      "copy": "Preserve link text during copying, then relocate every link resolving inside stock to a relative target inside the candidate. Normalize staging links before publishing stock as well.",
+      "beforeCurrent": "candidateExecutable checks the real .bin/omo target immediately before current is replaced.",
+      "realCandidate": {
+        "symlinks": 13,
+        "absolute": 0,
+        "outside": [],
+        "executable": "/private/tmp/zigmini-qa-8-fix-1792040953186/fresh/omo/5.1.30-zgw/node_modules/omo-ai/bin/omo.js"
+      },
+      "guards": [
+        "An absolute stock .bin/omo and a second executable resolve inside the candidate and still work after the stock tree is removed.",
+        "Stock, sibling and parent targets fail the executable boundary check.",
+        "Replacing the link during smoke cannot bypass the final check or change current."
+      ]
+    },
+    "license": {
+      "source": "https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/dev/LICENSE.md",
+      "vendored": "src/engine/omo-ai-LICENSE.md",
+      "bytes": 3973,
+      "sha256": "b61ac928f152d13517328263e6bee9175b928f9ab696a2d2ca2b6cfd961ddc32",
+      "verbatim": true,
+      "pinLocation": "src/engine/install.ts OMO_LICENSE_SHA256",
+      "integrityFailure": "engine_license_integrity_mismatch:omo-ai-LICENSE.md",
+      "notice": "Contains this copy is modified by zigmini, the 30 modified paths, the entire pinned upstream SUL document and the complete bundled license under MIT License, bundled Senpi components.",
+      "receipt": "Sustainable Use License 1.0 with the SHA-256 of the vendored SUL, never the bundled MIT file.",
+      "fixture": "plugin/LICENSE contains MIT text; guards verify that it is not accepted or labelled as the SUL."
+    },
+    "bunOnly": {
+      "test": "Bun-only env -i builds patches and reads a cached stock version without git node or npm",
+      "command": "/usr/bin/env -i HOME=<fixture> ZIGMINI_HOME=<fixture> ZGW_HOME=<fixture> BUN_INSTALL=<fixture>-bun ZGW_HEAVY_SLOTS=off PATH=<bun-symlink-only> /bin/sh -c <probe-and-exec>",
+      "assertion": "command -v must fail for each of git, node and npm before Bun runs installStock(cached fixture) and buildPatched.",
+      "result": "PASS"
+    },
+    "existingCandidate": {
+      "behavior": "Revalidate hashes, repair stock links, require an in-candidate executable, and idempotently rewrite the complete notice before returning.",
+      "guards": "Missing and stale notices are repaired; a cached absolute stock link is also repaired."
+    }
+  },
+  "realRegistryQa": {
+    "home": "/tmp/zigmini-qa-8-fix-1792040953186",
+    "bunInstall": "/tmp/zigmini-qa-8-fix-1792040953186-bun",
+    "registry": "https://registry.npmjs.org",
+    "command": "Bun-only isolated environment: bun test/fixtures/engine-install-qa.ts <home>",
+    "exitCode": 0,
+    "originalHashesMatched": 30,
+    "patchedHashesMatched": 30,
+    "licenseCopiedExactly": true,
+    "happy": "OmoClient handshake, open_session, registered extension tool and close_session passed; current is 5.1.30-zgw.",
+    "failure": "One pristine byte changed: engine_hash_mismatch:node_modules/@code-yeongyu/senpi/dist/core/agent-session.d.ts; candidateCreated=false, partialCreated=false.",
+    "engineOnly": "An identical SUL receipt is reused; a changed receipt is refused.",
+    "interruptions": "Two observed license-prompt SIGTERM interruptions create neither consent nor current; the subsequent real-engine resume succeeds."
+  },
+  "tests": [
+    {
+      "command": "bun test test/unit/engine-install.test.ts",
+      "stage": "before corrections",
+      "result": "17 pass, 0 fail"
+    },
+    {
+      "command": "bun test test/unit/engine-install.test.ts test/unit/omo-check-patched.test.ts test/unit/omo-check-maintenance.test.ts",
+      "result": "39 pass, 0 fail, including 24 installer cases and 14 mutation guards"
+    },
+    {
+      "command": "bun run typecheck",
+      "result": "exit 0"
+    },
+    {
+      "command": "ZGW_HEAVY_SLOTS=off ZIGMINI_HOME=<temp> ZGW_HOME=<temp> BUN_INSTALL=<temp-bun> ZGW_OMO_BIN=<real-candidate>/node_modules/.bin/omo /tmp/zgw-3c7e2118/heavy.sh test -- bun run test:contract",
+      "result": "exit 0; 98 pass, 0 fail",
+      "maxObservedProcessRssKB": 902768
+    },
+    {
+      "command": "ZGW_HEAVY_SLOTS=off ZIGMINI_HOME=<temp> ZGW_HOME=<temp> BUN_INSTALL=<temp-bun> ZGW_OMO_BIN=<real-candidate>/node_modules/.bin/omo /tmp/zgw-3c7e2118/heavy.sh test -- bun run test:all",
+      "result": "exit 0; typecheck, 1099 unit tests and 98 contract tests passed",
+      "maxObservedProcessRssKB": 1004640
+    }
+  ],
+  "mutation": [
+    {
+      "seed": 669433111,
+      "killed": 16,
+      "total": 16,
+      "candidates": 54,
+      "survivors": 0,
+      "maxObservedProcessRssKB": 49200,
+      "evidence": ".omo/evidence/mutation/2026-10-15T052155.377Z-engine-install-seed669433111.json"
+    },
+    {
+      "seed": 473590922,
+      "killed": 54,
+      "total": 54,
+      "candidates": 54,
+      "survivors": 0,
+      "maxObservedProcessRssKB": 65168,
+      "evidence": ".omo/evidence/mutation/2026-10-15T052212.749Z-engine-install-seed473590922.json"
+    }
+  ],
+  "mutationScope": "Includes installStock version matching, candidate containment, authoritative license integrity, and deletion of the final pre-current executable check. Both runs use new random seeds and the shared mutation lock. Maximum requested count is 54, below the 60-per-process cap. No equivalent mutants are excluded.",
+  "dockerImageCheck": {
+    "precondition": "docker ps -a --filter name=zigmini-qa- -q was empty before the command.",
+    "command": "ZGW_HEAVY_SLOTS=off ZIGMINI_HOME=<temp> ZGW_HOME=<temp> BUN_INSTALL=<temp-bun> /tmp/zgw-3c7e2118/heavy.sh test -- bash scripts/docker-image-check.sh",
+    "result": "exit 0",
+    "image": "zigmini-gateway:qa-20261015142856",
+    "container": "zigmini-qa-20261015142856",
+    "ports": [18780, 18781],
+    "health": "HTTP 200, ok=true",
+    "version": "0.7.0-beta.14; repository OMO 5.1.30",
+    "maxObservedProcessRssKB": 63072,
+    "cleanup": "The script removed its container and image; subsequent filtered docker lists were empty.",
+    "preExistingWarning": "Docker reports SecretsUsedInArgOrEnv for the ZGW_NOTION_TOKEN_FILE path variable at Dockerfile:19. Dockerfile is unchanged from the integration parent."
+  },
+  "secretScan": {
+    "command": "scripts/secret-scan.ts scanFiles with repository rules and allow list",
+    "files": 8,
+    "result": { "findings": [], "skipped": [] },
+    "exitCode": 0
+  },
+  "cleanup": {
+    "processReceipt": "QA_PROCESS_COUNT=0",
+    "homeReceipt": "QA_HOMES_REMOVED=2",
+    "qaContainers": 0,
+    "qaImageRemaining": false,
+    "launchdCreated": false,
+    "worktreeRetained": true,
+    "fseventsdRssKB": 11216
+  },
+  "diagnostics": "The language server cannot start because TypeScript 7 has no tsserver.js. Repository tsc --noEmit passes.",
+  "preExistingFindings": [
+    "The integration parent brings trailing whitespace at .omo/evidence/npm-distribution/task-9-npm-distribution.txt:210-211. git diff --cached --check reports those two upstream evidence lines. Todo 8 does not alter that file; the scoped difference against the integration parent has no whitespace errors."
+  ],
+  "questions_for_user": []
+}

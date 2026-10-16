@@ -80,7 +80,7 @@ class ErrorNoticeTest {
     @Test
     fun noticesFromOtherPathsSurviveSuccessAndReconnect() {
         val model = model { Memo() }
-        model.setServer("not a url")
+        model.addGateway("not a url", "")
         val shown = model.ui.value.notice
         assertEquals("서버 주소가 올바르지 않습니다.", shown)
         model.setMemoOpen(true)
@@ -99,7 +99,7 @@ class ErrorNoticeTest {
         val model = model { if (fail) throw GatewayException(502, "http_502") else Memo() }
         model.setMemoOpen(true)
         drainMain()
-        model.setServer("not a url")
+        model.addGateway("not a url", "")
         fail = false
         model.setMemoOpen(true)
         drainMain()

@@ -4,6 +4,7 @@
  * of an older gateway OMO version survive bridge restarts and OMO switches.
  *
  *   bun host/omo-bridge/rpc-host-gc.ts list               doctor.sh: lists old-version and orphaned daemons, signals nothing.
+ *   bun host/omo-bridge/rpc-host-gc.ts list --json        src/gc.ts: every unit with its verdict as a JSON array, signals nothing.
  *   bun host/omo-bridge/rpc-host-gc.ts stop [--wait-ms N] restart.sh, after the new bridge is healthy: stops idle old-version daemons.
  *
  * Only processes whose script path is under $ZGW_HOME/omo/<version>/ count; ~/.omo CLI daemons and other installs never match.
@@ -15,8 +16,9 @@
  * Stopping is SIGTERM to the lead, a bounded wait, SIGTERM to children left behind, a second bounded wait; never SIGKILL.
  */
 import { readlinkSync } from "node:fs";
-import { homedir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
+import { runtimePaths } from "../../src/runtime/paths.ts";
+import { daemonPattern } from "../../src/engine/index.ts";
 
 export type Role = "host" | "child";
 export interface Proc { readonly pid: number; readonly ppid: number; readonly rssKb: number; readonly etime: string; readonly command: string }
@@ -39,12 +41,8 @@ export function parsePs(text: string): Proc[] {
 	return procs;
 }
 
-function escapeRegExp(text: string): string {
-	return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
 export function daemonOf(proc: Proc, omoRoot: string): Daemon | null {
-	const pattern = new RegExp(`(?:^|\\s)${escapeRegExp(omoRoot)}/([^/\\s]+)/node_modules/@code-yeongyu/senpi/dist/(\\S+)(?=\\s|$)`);
+	const pattern = daemonPattern(omoRoot);
 	const match = pattern.exec(proc.command);
 	if (match === null) return null;
 	const version = match[1]!;
@@ -187,6 +185,21 @@ export function describeUnit(unit: Unit): string {
 	return `${unit.version} pid ${pids} 경과 ${unit.lead.etime} RSS ${rssMb}MB 부모 ${unit.lead.ppid}`;
 }
 
+/** ps etime `[[dd-]hh:]mm:ss` in milliseconds; null when it is not that shape. */
+export function etimeMs(etime: string): number | null {
+	const match = /^(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)$/.exec(etime);
+	if (match === null) return null;
+	const [days, hours, minutes, seconds] = [match[1], match[2], match[3], match[4]].map((part) => Number(part ?? 0)) as [number, number, number, number];
+	return (((days * 24 + hours) * 60 + minutes) * 60 + seconds) * 1000;
+}
+
+export function decisionsJson(decisions: readonly Decision[]): string {
+	return JSON.stringify(decisions.map(({ unit, verdict, clients }) => ({
+		version: unit.version, verdict, clients, pids: unit.members.map((member) => member.pid), ppid: unit.lead.ppid,
+		ageMs: etimeMs(unit.lead.etime) ?? 0, rssKb: unit.members.reduce((sum, member) => sum + member.rssKb, 0),
+	})));
+}
+
 const LABEL: Record<Verdict, (decision: Decision) => string> = {
 	"stop": () => "유휴 구버전, 다음 restart.sh 에서 정리 대상",
 	"current-version": () => "현재 버전, 정리 대상 아님",
@@ -222,18 +235,22 @@ export async function stopUnits(decisions: readonly Decision[], omoRoot: string,
 async function main(args: readonly string[]): Promise<number> {
 	const mode = args[0];
 	if (mode !== "list" && mode !== "stop") {
-		console.error("사용법: rpc-host-gc.ts list|stop [--wait-ms N]");
+		console.error("사용법: rpc-host-gc.ts list [--json] | stop [--wait-ms N]");
 		return 2;
 	}
 	const waitIndex = args.indexOf("--wait-ms");
 	const waitMs = waitIndex === -1 ? 10_000 : Number(args[waitIndex + 1]);
-	const omoRoot = join(process.env.ZGW_HOME ?? join(homedir(), ".zigmini-gateway"), "omo");
+	const omoRoot = runtimePaths().omo;
 	const current = currentVersion(omoRoot);
 	const units = scan(omoRoot);
 	const needsSockets = units.some((unit) => current !== null && unit.version !== current && unit.lead.ppid === 1);
 	const decisions = decide(units, current, needsSockets ? unixSockets() : null);
 	const log = (line: string) => console.log(line);
 	const old = decisions.filter((decision) => decision.verdict !== "current-version");
+	if (mode === "list" && args.includes("--json")) {
+		log(decisionsJson(decisions));
+		return 0;
+	}
 	if (mode === "list") {
 		const shown = decisions.filter((decision) => decision.verdict !== "current-version" || decision.unit.lead.ppid === 1);
 		if (shown.length === 0) log("없음");

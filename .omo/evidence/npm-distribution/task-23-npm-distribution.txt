@@ -1,0 +1,304 @@
+Plan Todo 23 (update button, helper, automatic rollback) - QA evidence
+Branch feat/npm-23-update-rollback. Every scenario: isolated npm-style install (bun pm pack of this branch -> bun add -g into a temp BUN_INSTALL), temp ZIGMINI_HOME/ZGW_HOME, temp agent folder with a fake provider (no real model call), launchd prefix com.zigmini.qa-23, ports 18460-18465, PATH without node or npm for the CLI and the launchd services. The update source is ZIGMINI_UPDATE_SOURCE=<N+1 tarball> in config.env (the plan's test-only switch). Scenarios with via=api send the same requests as the web update window (POST /api/update, POST /api/update/consent with the typed word); the happy scenario uses the CLI `zigmini update`. No secret values below (the QA auth.json key is a fake literal and is not printed).
+Note on failures 4 and 5: `zigmini setup` cannot install omo-ai 5.1.19 today ("엔진 설치 실패: patch_context_mismatch:@code-yeongyu/senpi/dist/core/credential-accounts.js", first run 10:10 UTC, reported as an out-of-scope finding). The old engine is therefore simulated: a copy of the installed 5.1.30-zgw folder named 5.1.19-zgw, omo/current pointed at it, and the installed package's pin set to 5.1.19 / schema 6. The update still runs the real `setup --engine-only` of N+1 (pin 5.1.30) and the real link switch and restore.
+Earlier run (10:04-10:10 UTC) found that the rollback reported omo=disconnected for the old version: the helper stopped waiting at HTTP 200. Fixed (rollback now waits for omo ready or schema_too_new) and covered by guard the-rollback-waits-until-the-old-bridge-is-ready-again; this file is the run after the fix.
+[2026-10-15T10:12:28.803Z] QA base /tmp/zigmini-qa-23-20261015101228-<scenario>(-bun|-agent), prefix com.zigmini.qa-23, ports web 18460 / bridge 18462 / stt 18463 / tts 18464 / fake model 18465; PATH for zigmini and launchd = /opt/homebrew/Cellar/bun/1.4.2/bin:/usr/bin:/bin:/usr/sbin:/sbin (no node, no npm: none)
+[2026-10-15T10:12:28.814Z] production launchd labels before: com.zigmini.gateway com.zigmini.voice-watch
+[2026-10-15T10:12:28.814Z] 
+===== HAPPY: N(beta.14) → N+1(beta.15) with `zigmini update` (CLI)
+expected: ok:true, new version ready
+[2026-10-15T10:12:29.716Z] tarball happy-n: version 0.7.0-beta.14 (sha256 4cb71cd8dcb5)
+[2026-10-15T10:12:30.208Z] tarball happy-n1: version 0.7.0-beta.15 (sha256 71e845e00d39)
+[2026-10-15T10:12:30.252Z] $ BUN_INSTALL=<qa> bun add -g happy-n.tgz -> exit 0
+[2026-10-15T10:12:46.781Z] $ printf '동의\n' | zigmini setup --non-interactive --accept-license --agent-dir <agent> -> exit 0 (17 s)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+등록됨: com.zigmini.qa-23.bridge (redacted/Library/LaunchAgents/com.zigmini.qa-23.bridge.plist)
+등록됨: com.zigmini.qa-23.gateway (redacted/Library/LaunchAgents/com.zigmini.qa-23.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18460/api/health
+준비됨: http://127.0.0.1:18460
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18460
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+폰 등록 QR을 만들지 못했습니다: 접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인하세요. 게이트웨이가 준비되면 `zigmini pair`로 다시 만듭니다.
+[2026-10-15T10:12:46.783Z] before update: HTTP 200 omo=ready version=0.7.0-beta.14; omo/current -> 5.1.30-zgw; consent.json sha256 6c25584f37b1; agent store 없음
+[2026-10-15T10:12:55.974Z] $ zigmini update -> exit 0 (9 s)
+업데이트 시작: 0.7.0-beta.14 → 0.7.0-beta.15
+- 업데이트 도우미를 시작하는 중
+- 게이트웨이와 브리지를 다시 시작하는 중
+- 새 버전의 상태를 확인하는 중
+0.7.0-beta.15으로 업데이트했습니다
+결과: ok=true rolledBack=false 0.7.0-beta.14 → 0.7.0-beta.15
+로그: /tmp/zigmini-qa-23-20261015101228-happy/update/update-umv9drauo.log
+[2026-10-15T10:12:55.976Z] update.result: {"ok":true,"rolledBack":false,"omo":"ready","message":"0.7.0-beta.15으로 업데이트했습니다","from":"0.7.0-beta.14","to":"0.7.0-beta.15","logPath":"/tmp/zigmini-qa-23-20261015101228-happy/update/update-umv9drauo.log","finishedAt":"2026-10-15T10:12:55.498Z"}
+[2026-10-15T10:12:55.977Z] after update: HTTP 200 omo=ready version=0.7.0-beta.15
+[2026-10-15T10:12:55.978Z] after update: omo/current -> 5.1.30-zgw; consent.json sha256 6c25584f37b1 noticeVersion 1; consent.prev.json 없음; consent.pending.json 없음; installed package.json version 0.7.0-beta.15; agent store 없음
+[2026-10-15T10:12:55.978Z] consent.json sha256 unchanged: true
+[2026-10-15T10:12:56.189Z] $ zigmini stop --uninstall -> exit 0
+[2026-10-15T10:12:56.192Z] DB backup  (preupdate-2026-10-15T101246-896Z.sqlite): integrity=ok conversations=1 decisions=0 devices=0 enroll_tokens=0 events=0 memo=0 omo_entries=0 omo_ledger=0 pairing_guard=0 reminders=0 settings=4 sqlite_sequence=0 work_commands=0 work_items=0 work_updates=0
+[2026-10-15T10:12:56.194Z] DB current (data/gateway.sqlite, services stopped): integrity=ok conversations=1 decisions=0 devices=0 enroll_tokens=0 events=0 memo=0 omo_entries=0 omo_ledger=0 pairing_guard=0 reminders=0 settings=4 sqlite_sequence=0 work_commands=0 work_items=0 work_updates=0
+[2026-10-15T10:12:56.194Z] update log tail:
+2026-10-15T10:12:46.943Z 업데이트 0.7.0-beta.14 → 0.7.0-beta.15 (출처 /tmp/zigmini-qa-23-20261015101228-work/happy-n1.tgz, 요청 cli, 전략 restartAll)
+2026-10-15T10:12:46.943Z 단계: pack
+2026-10-15T10:12:47.384Z $ bun pm pack -> 0
+2026-10-15T10:12:47.384Z 단계: install
+2026-10-15T10:12:47.440Z $ bun add -g /tmp/zigmini-qa-23-20261015101228-work/happy-n1.tgz -> 0
+2026-10-15T10:12:47.441Z 단계: restart
+2026-10-15T10:12:53.463Z 재시작함: bridge
+2026-10-15T10:12:53.486Z 재시작함: gateway
+2026-10-15T10:12:53.486Z 단계: health
+2026-10-15T10:12:55.498Z 결과: {"ok":true,"rolledBack":false,"omo":"ready","message":"0.7.0-beta.15으로 업데이트했습니다","from":"0.7.0-beta.14","to":"0.7.0-beta.15","logPath":"/tmp/zigmini-qa-23-20261015101228-happy/update/update-umv9drauo.log","finishedAt":"2026-10-15T10:12:55.498Z"}
+
+[2026-10-15T10:12:56.194Z] 
+===== FAILURE 1: N+1 whose src/main.ts throws → automatic rollback to N, DB = backup
+expected: rolledBack:true, old version ready, DB rows = backup
+[2026-10-15T10:12:56.658Z] tarball f1-n: version 0.7.0-beta.14 (sha256 4cb71cd8dcb5)
+[2026-10-15T10:12:57.123Z] tarball f1-n1: version 0.7.0-beta.15, src/main.ts = throw new Error("qa") (sha256 d1dc63c5031f)
+[2026-10-15T10:12:57.166Z] $ BUN_INSTALL=<qa> bun add -g f1-n.tgz -> exit 0
+[2026-10-15T10:13:08.352Z] $ printf '동의\n' | zigmini setup --non-interactive --accept-license --agent-dir <agent> -> exit 0 (11 s)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+등록됨: com.zigmini.qa-23.bridge (redacted/Library/LaunchAgents/com.zigmini.qa-23.bridge.plist)
+등록됨: com.zigmini.qa-23.gateway (redacted/Library/LaunchAgents/com.zigmini.qa-23.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18460/api/health
+준비됨: http://127.0.0.1:18460
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18460
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+폰 등록 QR을 만들지 못했습니다: 접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인하세요. 게이트웨이가 준비되면 `zigmini pair`로 다시 만듭니다.
+[2026-10-15T10:13:08.356Z] before update: HTTP 200 omo=ready version=0.7.0-beta.14; omo/current -> 5.1.30-zgw; consent.json sha256 e05ccdaa670b; agent store 없음
+[2026-10-15T10:13:08.446Z] $ POST /api/update {version:"latest", confirmSchema:false} -> 202 {"ok":true,"id":"umv9drrgx","from":"0.7.0-beta.14","to":"0.7.0-beta.15"}
+[2026-10-15T10:13:08.447Z]   update.state phase=queued (업데이트 도우미를 시작하는 중)
+[2026-10-15T10:13:09.450Z]   update.state phase=restart (게이트웨이와 브리지를 다시 시작하는 중)
+[2026-10-15T10:15:17.796Z]   update.state phase=rollback (실패해 이전 버전으로 되돌리는 중)
+[2026-10-15T10:15:21.809Z]   update.state phase=done (끝남)
+[2026-10-15T10:15:21.809Z] update.result: {"ok":false,"rolledBack":true,"omo":"ready","message":"업데이트에 실패했습니다: 새 버전이 120초 안에 준비되지 않았습니다(health 응답 없음). 0.7.0-beta.14으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다.","from":"0.7.0-beta.14","to":"0.7.0-beta.15","logPath":"/tmp/zigmini-qa-23-20261015101228-f1/update/update-umv9drrgx.log","finishedAt":"2026-10-15T10:15:21.513Z"}
+[2026-10-15T10:15:21.810Z] after update: HTTP 200 omo=ready version=0.7.0-beta.14
+[2026-10-15T10:15:21.810Z] after update: omo/current -> 5.1.30-zgw; consent.json sha256 e05ccdaa670b noticeVersion 1; consent.prev.json 없음; consent.pending.json 없음; installed package.json version 0.7.0-beta.14; agent store 없음
+[2026-10-15T10:15:21.811Z] consent.json sha256 unchanged: true
+[2026-10-15T10:15:22.656Z] $ zigmini stop --uninstall -> exit 0
+[2026-10-15T10:15:22.658Z] DB backup  (preupdate-2026-10-15T101308-433Z.sqlite): integrity=ok conversations=1 decisions=0 devices=0 enroll_tokens=0 events=0 memo=0 omo_entries=0 omo_ledger=0 pairing_guard=0 reminders=0 settings=4 sqlite_sequence=0 work_commands=0 work_items=0 work_updates=0
+[2026-10-15T10:15:22.660Z] DB current (data/gateway.sqlite, services stopped): integrity=ok conversations=1 decisions=0 devices=0 enroll_tokens=0 events=0 memo=0 omo_entries=0 omo_ledger=0 pairing_guard=0 reminders=0 settings=4 sqlite_sequence=0 work_commands=0 work_items=0 work_updates=0
+[2026-10-15T10:15:22.660Z] update log tail:
+2026-10-15T10:13:08.485Z 업데이트 0.7.0-beta.14 → 0.7.0-beta.15 (출처 /tmp/zigmini-qa-23-20261015101228-work/f1-n1.tgz, 요청 web, 전략 restartAll)
+2026-10-15T10:13:08.485Z 단계: pack
+2026-10-15T10:13:08.913Z $ bun pm pack -> 0
+2026-10-15T10:13:08.913Z 단계: install
+2026-10-15T10:13:08.962Z $ bun add -g /tmp/zigmini-qa-23-20261015101228-work/f1-n1.tgz -> 0
+2026-10-15T10:13:08.962Z 단계: restart
+2026-10-15T10:13:16.980Z 재시작함: bridge
+2026-10-15T10:13:17.003Z 재시작함: gateway
+2026-10-15T10:13:17.003Z 단계: health
+2026-10-15T10:15:17.401Z 실패: 새 버전이 120초 안에 준비되지 않았습니다(health 응답 없음)
+2026-10-15T10:15:17.403Z 단계: rollback
+2026-10-15T10:15:17.487Z $ bun add -g /tmp/zigmini-qa-23-20261015101228-f1/update/prev-0.7.0-beta.14.tgz -> 0
+2026-10-15T10:15:21.513Z 결과: {"ok":false,"rolledBack":true,"omo":"ready","message":"업데이트에 실패했습니다: 새 버전이 120초 안에 준비되지 않았습니다(health 응답 없음). 0.7.0-beta.14으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다.","from":"0.7.0-beta.14","to":"0.7.0-beta.15","logPath":"/tmp/zigmini-qa-23-20261015101228-f1/update/update-umv9drrgx.log","finishedAt":"2026-10-15T10:15:21.513Z"}
+
+[2026-10-15T10:15:22.660Z] 
+===== FAILURE 2: N+1 with permission notice v2, consent typed in the web update window
+expected: ok:true rolledBack:false, consent noticeVersion 2
+[2026-10-15T10:15:23.126Z] tarball f2-n: version 0.7.0-beta.14 (sha256 4cb71cd8dcb5)
+[2026-10-15T10:15:23.593Z] tarball f2-n1: version 0.7.0-beta.15, notice v2 (sha256 ce34f833a033)
+[2026-10-15T10:15:23.635Z] $ BUN_INSTALL=<qa> bun add -g f2-n.tgz -> exit 0
+[2026-10-15T10:15:34.736Z] $ printf '동의\n' | zigmini setup --non-interactive --accept-license --agent-dir <agent> -> exit 0 (11 s)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+등록됨: com.zigmini.qa-23.bridge (redacted/Library/LaunchAgents/com.zigmini.qa-23.bridge.plist)
+등록됨: com.zigmini.qa-23.gateway (redacted/Library/LaunchAgents/com.zigmini.qa-23.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18460/api/health
+준비됨: http://127.0.0.1:18460
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18460
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+폰 등록 QR을 만들지 못했습니다: 접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인하세요. 게이트웨이가 준비되면 `zigmini pair`로 다시 만듭니다.
+[2026-10-15T10:15:34.738Z] before update: HTTP 200 omo=ready version=0.7.0-beta.14; omo/current -> 5.1.30-zgw; consent.json sha256 5b049bdcea98; agent store 없음
+[2026-10-15T10:15:34.809Z] $ POST /api/update {version:"latest", confirmSchema:false} -> 409 {"ok":false,"code":"consent_required","message":"새 권한 안내(안내문 버전 2)에 동의해야 업데이트합니다","notice":{"version":2,"text":"<716자>"}}
+[2026-10-15T10:15:34.860Z] $ POST /api/update/consent {answer:"동의", noticeVersion:2} (웹 창의 동의 입력과 같은 요청) -> 200 {"ok":true}
+[2026-10-15T10:15:34.919Z] $ POST /api/update {version:"latest", confirmSchema:false} -> 202 {"ok":true,"id":"umv9duwhp","from":"0.7.0-beta.14","to":"0.7.0-beta.15"}
+[2026-10-15T10:15:34.920Z]   update.state phase=queued (업데이트 도우미를 시작하는 중)
+[2026-10-15T10:15:35.924Z]   update.state phase=restart (게이트웨이와 브리지를 다시 시작하는 중)
+[2026-10-15T10:15:43.946Z]   update.state phase=health (새 버전의 상태를 확인하는 중)
+[2026-10-15T10:15:45.953Z]   update.state phase=done (끝남)
+[2026-10-15T10:15:45.953Z] update.result: {"ok":true,"rolledBack":false,"omo":"ready","message":"0.7.0-beta.15으로 업데이트했습니다","from":"0.7.0-beta.14","to":"0.7.0-beta.15","logPath":"/tmp/zigmini-qa-23-20261015101228-f2/update/update-umv9duwhp.log","finishedAt":"2026-10-15T10:15:45.503Z"}
+[2026-10-15T10:15:45.954Z] after update: HTTP 200 omo=ready version=0.7.0-beta.15
+[2026-10-15T10:15:45.954Z] after update: omo/current -> 5.1.30-zgw; consent.json sha256 89bce77a8767 noticeVersion 2; consent.prev.json 없음; consent.pending.json 없음; installed package.json version 0.7.0-beta.15; agent store 없음
+[2026-10-15T10:15:45.954Z] consent.json sha256 unchanged: false
+[2026-10-15T10:15:46.650Z] $ zigmini stop --uninstall -> exit 0
+[2026-10-15T10:15:46.652Z] DB backup  (preupdate-2026-10-15T101534-909Z.sqlite): integrity=ok conversations=1 decisions=0 devices=0 enroll_tokens=0 events=0 memo=0 omo_entries=0 omo_ledger=0 pairing_guard=0 reminders=0 settings=4 sqlite_sequence=0 work_commands=0 work_items=0 work_updates=0
+[2026-10-15T10:15:46.654Z] DB current (data/gateway.sqlite, services stopped): integrity=ok conversations=1 decisions=0 devices=0 enroll_tokens=0 events=0 memo=0 omo_entries=0 omo_ledger=0 pairing_guard=0 reminders=0 settings=4 sqlite_sequence=0 work_commands=0 work_items=0 work_updates=0
+[2026-10-15T10:15:46.654Z] update log tail:
+2026-10-15T10:15:34.956Z 업데이트 0.7.0-beta.14 → 0.7.0-beta.15 (출처 /tmp/zigmini-qa-23-20261015101228-work/f2-n1.tgz, 요청 web, 전략 restartAll)
+2026-10-15T10:15:34.956Z 단계: pack
+2026-10-15T10:15:35.398Z $ bun pm pack -> 0
+2026-10-15T10:15:35.398Z 단계: install
+2026-10-15T10:15:35.449Z $ bun add -g /tmp/zigmini-qa-23-20261015101228-work/f2-n1.tgz -> 0
+2026-10-15T10:15:35.450Z 단계: consent
+2026-10-15T10:15:35.450Z 단계: restart
+2026-10-15T10:15:43.469Z 재시작함: bridge
+2026-10-15T10:15:43.490Z 재시작함: gateway
+2026-10-15T10:15:43.490Z 단계: health
+2026-10-15T10:15:45.503Z 결과: {"ok":true,"rolledBack":false,"omo":"ready","message":"0.7.0-beta.15으로 업데이트했습니다","from":"0.7.0-beta.14","to":"0.7.0-beta.15","logPath":"/tmp/zigmini-qa-23-20261015101228-f2/update/update-umv9duwhp.log","finishedAt":"2026-10-15T10:15:45.503Z"}
+
+[2026-10-15T10:15:46.654Z] 
+===== FAILURE 3: N+1 with notice v2 and a throwing src/main.ts
+expected: rolledBack:true, consent.json sha256 unchanged, old version ready
+[2026-10-15T10:15:47.110Z] tarball f3-n: version 0.7.0-beta.14 (sha256 4cb71cd8dcb5)
+[2026-10-15T10:15:47.565Z] tarball f3-n1: version 0.7.0-beta.15, notice v2, src/main.ts = throw new Error("qa") (sha256 2ec236ec9ced)
+[2026-10-15T10:15:47.609Z] $ BUN_INSTALL=<qa> bun add -g f3-n.tgz -> exit 0
+[2026-10-15T10:15:58.732Z] $ printf '동의\n' | zigmini setup --non-interactive --accept-license --agent-dir <agent> -> exit 0 (11 s)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+등록됨: com.zigmini.qa-23.bridge (redacted/Library/LaunchAgents/com.zigmini.qa-23.bridge.plist)
+등록됨: com.zigmini.qa-23.gateway (redacted/Library/LaunchAgents/com.zigmini.qa-23.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18460/api/health
+준비됨: http://127.0.0.1:18460
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18460
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+폰 등록 QR을 만들지 못했습니다: 접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인하세요. 게이트웨이가 준비되면 `zigmini pair`로 다시 만듭니다.
+[2026-10-15T10:15:58.734Z] before update: HTTP 200 omo=ready version=0.7.0-beta.14; omo/current -> 5.1.30-zgw; consent.json sha256 fb372ec4b624; agent store 없음
+[2026-10-15T10:15:58.809Z] $ POST /api/update {version:"latest", confirmSchema:false} -> 409 {"ok":false,"code":"consent_required","message":"새 권한 안내(안내문 버전 2)에 동의해야 업데이트합니다","notice":{"version":2,"text":"<716자>"}}
+[2026-10-15T10:15:58.858Z] $ POST /api/update/consent {answer:"동의", noticeVersion:2} (웹 창의 동의 입력과 같은 요청) -> 200 {"ok":true}
+[2026-10-15T10:15:58.918Z] $ POST /api/update {version:"latest", confirmSchema:false} -> 202 {"ok":true,"id":"umv9dvf0b","from":"0.7.0-beta.14","to":"0.7.0-beta.15"}
+[2026-10-15T10:15:58.918Z]   update.state phase=queued (업데이트 도우미를 시작하는 중)
+[2026-10-15T10:15:59.921Z]   update.state phase=restart (게이트웨이와 브리지를 다시 시작하는 중)
+[2026-10-15T10:18:08.230Z]   update.state phase=rollback (실패해 이전 버전으로 되돌리는 중)
+[2026-10-15T10:18:12.253Z]   update.state phase=done (끝남)
+[2026-10-15T10:18:12.253Z] update.result: {"ok":false,"rolledBack":true,"omo":"ready","message":"업데이트에 실패했습니다: 새 버전이 120초 안에 준비되지 않았습니다(health 응답 없음). 0.7.0-beta.14으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다.","from":"0.7.0-beta.14","to":"0.7.0-beta.15","logPath":"/tmp/zigmini-qa-23-20261015101228-f3/update/update-umv9dvf0b.log","finishedAt":"2026-10-15T10:18:11.850Z"}
+[2026-10-15T10:18:12.254Z] after update: HTTP 200 omo=ready version=0.7.0-beta.14
+[2026-10-15T10:18:12.254Z] after update: omo/current -> 5.1.30-zgw; consent.json sha256 fb372ec4b624 noticeVersion 1; consent.prev.json 없음; consent.pending.json 없음; installed package.json version 0.7.0-beta.14; agent store 없음
+[2026-10-15T10:18:12.255Z] consent.json sha256 unchanged: true
+[2026-10-15T10:18:13.016Z] $ zigmini stop --uninstall -> exit 0
+[2026-10-15T10:18:13.019Z] DB backup  (preupdate-2026-10-15T101558-907Z.sqlite): integrity=ok conversations=1 decisions=0 devices=0 enroll_tokens=0 events=0 memo=0 omo_entries=0 omo_ledger=0 pairing_guard=0 reminders=0 settings=4 sqlite_sequence=0 work_commands=0 work_items=0 work_updates=0
+[2026-10-15T10:18:13.021Z] DB current (data/gateway.sqlite, services stopped): integrity=ok conversations=1 decisions=0 devices=0 enroll_tokens=0 events=0 memo=0 omo_entries=0 omo_ledger=0 pairing_guard=0 reminders=0 settings=4 sqlite_sequence=0 work_commands=0 work_items=0 work_updates=0
+[2026-10-15T10:18:13.021Z] update log tail:
+2026-10-15T10:15:58.954Z 단계: pack
+2026-10-15T10:15:59.373Z $ bun pm pack -> 0
+2026-10-15T10:15:59.374Z 단계: install
+2026-10-15T10:15:59.421Z $ bun add -g /tmp/zigmini-qa-23-20261015101228-work/f3-n1.tgz -> 0
+2026-10-15T10:15:59.422Z 단계: consent
+2026-10-15T10:15:59.422Z 단계: restart
+2026-10-15T10:16:07.435Z 재시작함: bridge
+2026-10-15T10:16:07.478Z 재시작함: gateway
+2026-10-15T10:16:07.479Z 단계: health
+2026-10-15T10:18:07.738Z 실패: 새 버전이 120초 안에 준비되지 않았습니다(health 응답 없음)
+2026-10-15T10:18:07.740Z 단계: rollback
+2026-10-15T10:18:07.826Z $ bun add -g /tmp/zigmini-qa-23-20261015101228-f3/update/prev-0.7.0-beta.14.tgz -> 0
+2026-10-15T10:18:11.850Z 결과: {"ok":false,"rolledBack":true,"omo":"ready","message":"업데이트에 실패했습니다: 새 버전이 120초 안에 준비되지 않았습니다(health 응답 없음). 0.7.0-beta.14으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다.","from":"0.7.0-beta.14","to":"0.7.0-beta.15","logPath":"/tmp/zigmini-qa-23-20261015101228-f3/update/update-umv9dvf0b.log","finishedAt":"2026-10-15T10:18:11.850Z"}
+
+[2026-10-15T10:18:13.021Z] 
+===== FAILURE 4: N on engine "5.1.19-zgw" (pin 5.1.19, schema 6; simulated, see note) → N+1 with notice v2 and engine 5.1.30-zgw (schema 7)
+expected: ok:true, consent v2, omo/current -> 5.1.30-zgw
+[2026-10-15T10:18:13.483Z] tarball f4-n: version 0.7.0-beta.14 (sha256 4cb71cd8dcb5)
+[2026-10-15T10:18:13.945Z] tarball f4-n1: version 0.7.0-beta.15, notice v2, engine 5.1.30 schema 7 (sha256 ce34f833a033)
+[2026-10-15T10:18:13.989Z] $ BUN_INSTALL=<qa> bun add -g f4-n.tgz -> exit 0
+[2026-10-15T10:18:28.820Z] $ printf '동의\n' | zigmini setup --non-interactive --accept-license --agent-dir <agent> -> exit 0 (15 s)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+등록됨: com.zigmini.qa-23.bridge (redacted/Library/LaunchAgents/com.zigmini.qa-23.bridge.plist)
+등록됨: com.zigmini.qa-23.gateway (redacted/Library/LaunchAgents/com.zigmini.qa-23.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18460/api/health
+준비됨: http://127.0.0.1:18460
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18460
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+폰 등록 QR을 만들지 못했습니다: 접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인하세요. 게이트웨이가 준비되면 `zigmini pair`로 다시 만듭니다.
+[2026-10-15T10:18:28.822Z] before update: HTTP 200 omo=ready version=0.7.0-beta.14; omo/current -> 5.1.30-zgw; consent.json sha256 a6a042db2e72; agent store 없음
+[2026-10-15T10:18:40.593Z] simulated old engine: omo/5.1.19-zgw = copy of 5.1.30-zgw, omo/current -> 5.1.19-zgw, installed pin { "omo": "5.1.19", "senpi": "2026.10.11", "threadSchema": 6, "verifiedAt": "2026-10-13" } , agent store seeded user_version 6; $ zigmini restart -> exit 0; HTTP 200 omo=ready version=0.7.0-beta.14; agent store now user_version 6
+[2026-10-15T10:18:40.664Z] $ POST /api/update {version:"latest", confirmSchema:false} -> 409 {"ok":false,"code":"consent_required","message":"새 권한 안내(안내문 버전 2)에 동의해야 업데이트합니다","notice":{"version":2,"text":"<716자>"}}
+[2026-10-15T10:18:40.713Z] $ POST /api/update/consent {answer:"동의", noticeVersion:2} (웹 창의 동의 입력과 같은 요청) -> 200 {"ok":true}
+[2026-10-15T10:18:40.763Z] $ POST /api/update {version:"latest", confirmSchema:false} -> 409 {"ok":false,"code":"schema_confirm","message":"되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다","lines":["이 업데이트는 공유 스키마를 6→7로 올립니다.","되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다"]}
+[2026-10-15T10:18:40.826Z] $ POST /api/update {version:"latest", confirmSchema:true} -> 202 {"ok":true,"id":"umv9dyvxq","from":"0.7.0-beta.14","to":"0.7.0-beta.15"}
+[2026-10-15T10:18:40.827Z]   update.state phase=queued (업데이트 도우미를 시작하는 중)
+[2026-10-15T10:18:41.830Z]   update.state phase=engine (새 엔진을 설치하는 중)
+[2026-10-15T10:18:43.837Z]   update.state phase=restart (게이트웨이와 브리지를 다시 시작하는 중)
+[2026-10-15T10:18:47.848Z]   update.state phase=health (새 버전의 상태를 확인하는 중)
+[2026-10-15T10:18:49.852Z]   update.state phase=done (끝남)
+[2026-10-15T10:18:49.852Z] update.result: {"ok":true,"rolledBack":false,"omo":"ready","message":"0.7.0-beta.15으로 업데이트했습니다","from":"0.7.0-beta.14","to":"0.7.0-beta.15","logPath":"/tmp/zigmini-qa-23-20261015101228-f4/update/update-umv9dyvxq.log","finishedAt":"2026-10-15T10:18:49.576Z"}
+[2026-10-15T10:18:49.853Z] after update: HTTP 200 omo=ready version=0.7.0-beta.15
+[2026-10-15T10:18:49.856Z] after update: omo/current -> 5.1.30-zgw; consent.json sha256 e680bdbaa73f noticeVersion 2; consent.prev.json 없음; consent.pending.json 없음; installed package.json version 0.7.0-beta.15; agent store user_version 6
+[2026-10-15T10:18:49.857Z] consent.json sha256 unchanged: false
+[2026-10-15T10:18:50.632Z] $ zigmini stop --uninstall -> exit 0
+[2026-10-15T10:18:50.638Z] DB backup  (preupdate-2026-10-15T101840-814Z.sqlite): integrity=ok conversations=1 decisions=0 devices=0 enroll_tokens=0 events=0 memo=0 omo_entries=0 omo_ledger=0 pairing_guard=0 reminders=0 settings=4 sqlite_sequence=0 work_commands=0 work_items=0 work_updates=0
+[2026-10-15T10:18:50.644Z] DB current (data/gateway.sqlite, services stopped): integrity=ok conversations=1 decisions=0 devices=0 enroll_tokens=0 events=0 memo=0 omo_entries=0 omo_ledger=0 pairing_guard=0 reminders=0 settings=4 sqlite_sequence=0 work_commands=0 work_items=0 work_updates=0
+[2026-10-15T10:18:50.644Z] update log tail:
+2026-10-15T10:18:40.866Z 업데이트 0.7.0-beta.14 → 0.7.0-beta.15 (출처 /tmp/zigmini-qa-23-20261015101228-work/f4-n1.tgz, 요청 web, 전략 restartAll)
+2026-10-15T10:18:40.866Z 단계: pack
+2026-10-15T10:18:41.294Z $ bun pm pack -> 0
+2026-10-15T10:18:41.294Z 단계: install
+2026-10-15T10:18:41.347Z $ bun add -g /tmp/zigmini-qa-23-20261015101228-work/f4-n1.tgz -> 0
+2026-10-15T10:18:41.347Z 단계: consent
+2026-10-15T10:18:41.348Z 단계: engine
+2026-10-15T10:18:43.529Z $ bun /private/tmp/zigmini-qa-23-20261015101228-f4-bun/install/global/node_modules/zigmini/src/cli/main.ts setup --non-interactive --engine-only -> 0
+2026-10-15T10:18:43.529Z 단계: restart
+2026-10-15T10:18:47.546Z 재시작함: bridge
+2026-10-15T10:18:47.564Z 재시작함: gateway
+2026-10-15T10:18:47.564Z 단계: health
+2026-10-15T10:18:49.576Z 결과: {"ok":true,"rolledBack":false,"omo":"ready","message":"0.7.0-beta.15으로 업데이트했습니다","from":"0.7.0-beta.14","to":"0.7.0-beta.15","logPath":"/tmp/zigmini-qa-23-20261015101228-f4/update/update-umv9dyvxq.log","finishedAt":"2026-10-15T10:18:49.576Z"}
+
+[2026-10-15T10:18:50.644Z] 
+===== FAILURE 5: N on engine "5.1.19-zgw" (simulated) → N+1 with engine 5.1.30-zgw, a throwing src/main.ts and a bridge that raises the shared store schema to 8
+expected: rolledBack:true, omo/current -> 5.1.19-zgw, consent sha256 unchanged, web 200, health schema_too_new + update-again text
+[2026-10-15T10:18:51.119Z] tarball f5-n: version 0.7.0-beta.14 (sha256 4cb71cd8dcb5)
+[2026-10-15T10:18:51.579Z] tarball f5-n1: version 0.7.0-beta.15, engine 5.1.30 schema 7, src/main.ts = throw new Error("qa"), bridge.ts first sets the agent store user_version to 8 (stands in for a newer engine migrating the shared store) (sha256 9bfaa2e0e3a6)
+[2026-10-15T10:18:51.623Z] $ BUN_INSTALL=<qa> bun add -g f5-n.tgz -> exit 0
+[2026-10-15T10:19:05.159Z] $ printf '동의\n' | zigmini setup --non-interactive --accept-license --agent-dir <agent> -> exit 0 (14 s)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+등록됨: com.zigmini.qa-23.bridge (redacted/Library/LaunchAgents/com.zigmini.qa-23.bridge.plist)
+등록됨: com.zigmini.qa-23.gateway (redacted/Library/LaunchAgents/com.zigmini.qa-23.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18460/api/health
+준비됨: http://127.0.0.1:18460
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18460
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+폰 등록 QR을 만들지 못했습니다: 접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인하세요. 게이트웨이가 준비되면 `zigmini pair`로 다시 만듭니다.
+[2026-10-15T10:19:05.162Z] before update: HTTP 200 omo=ready version=0.7.0-beta.14; omo/current -> 5.1.30-zgw; consent.json sha256 ddf74e607019; agent store 없음
+[2026-10-15T10:19:16.731Z] simulated old engine: omo/5.1.19-zgw = copy of 5.1.30-zgw, omo/current -> 5.1.19-zgw, installed pin { "omo": "5.1.19", "senpi": "2026.10.11", "threadSchema": 6, "verifiedAt": "2026-10-13" } , agent store seeded user_version 6; $ zigmini restart -> exit 0; HTTP 200 omo=ready version=0.7.0-beta.14; agent store now user_version 6
+[2026-10-15T10:19:16.813Z] $ POST /api/update {version:"latest", confirmSchema:false} -> 409 {"ok":false,"code":"schema_confirm","message":"되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다","lines":["이 업데이트는 공유 스키마를 6→7로 올립니다.","되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다"]}
+[2026-10-15T10:19:16.875Z] $ POST /api/update {version:"latest", confirmSchema:true} -> 202 {"ok":true,"id":"umv9dznr3","from":"0.7.0-beta.14","to":"0.7.0-beta.15"}
+[2026-10-15T10:19:16.876Z]   update.state phase=queued (업데이트 도우미를 시작하는 중)
+[2026-10-15T10:19:17.878Z]   update.state phase=engine (새 엔진을 설치하는 중)
+[2026-10-15T10:19:19.883Z]   update.state phase=restart (게이트웨이와 브리지를 다시 시작하는 중)
+[2026-10-15T10:21:24.184Z]   update.state phase=rollback (실패해 이전 버전으로 되돌리는 중)
+[2026-10-15T10:21:25.187Z]   update.state phase=done (끝남)
+[2026-10-15T10:21:25.187Z] update.result: {"ok":false,"rolledBack":true,"omo":"schema_too_new","message":"업데이트에 실패했습니다: 새 버전이 120초 안에 준비되지 않았습니다(health 응답 없음). 0.7.0-beta.14으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다. 옛 엔진이 공유 폴더 스키마를 읽지 못해 브리지가 멈췄습니다. 다시 업데이트하세요(새 엔진 필요).","from":"0.7.0-beta.14","to":"0.7.0-beta.15","logPath":"/tmp/zigmini-qa-23-20261015101228-f5/update/update-umv9dznr3.log","finishedAt":"2026-10-15T10:21:24.832Z"}
+[2026-10-15T10:21:25.189Z] after update: HTTP 200 omo=schema_too_new version=0.7.0-beta.14 schemaGuard="다른 OMO(전역 버전 알 수 없음)가 공유 폴더 스키마를 8으로 올렸습니다. `zigmini update`로 맞는 버전을 받거나, 이 게이트웨이 전용 에이전트 폴더를 쓰세요(`zigmini setup --agent-dir`)"
+[2026-10-15T10:21:25.190Z] after update: omo/current -> 5.1.19-zgw; consent.json sha256 ddf74e607019 noticeVersion 1; consent.prev.json 없음; consent.pending.json 없음; installed package.json version 0.7.0-beta.14; agent store user_version 8
+[2026-10-15T10:21:25.190Z] consent.json sha256 unchanged: true
+[2026-10-15T10:21:25.512Z] $ zigmini stop --uninstall -> exit 0
+[2026-10-15T10:21:25.514Z] DB backup  (preupdate-2026-10-15T101916-863Z.sqlite): integrity=ok conversations=1 decisions=0 devices=0 enroll_tokens=0 events=0 memo=0 omo_entries=0 omo_ledger=0 pairing_guard=0 reminders=0 settings=4 sqlite_sequence=0 work_commands=0 work_items=0 work_updates=0
+[2026-10-15T10:21:25.516Z] DB current (data/gateway.sqlite, services stopped): integrity=ok conversations=1 decisions=0 devices=0 enroll_tokens=0 events=0 memo=0 omo_entries=0 omo_ledger=0 pairing_guard=0 reminders=1 settings=4 sqlite_sequence=0 work_commands=0 work_items=0 work_updates=0
+[2026-10-15T10:21:25.517Z] update log tail:
+2026-10-15T10:19:17.351Z $ bun pm pack -> 0
+2026-10-15T10:19:17.351Z 단계: install
+2026-10-15T10:19:17.410Z $ bun add -g /tmp/zigmini-qa-23-20261015101228-work/f5-n1.tgz -> 0
+2026-10-15T10:19:17.411Z 단계: engine
+2026-10-15T10:19:19.259Z $ bun /private/tmp/zigmini-qa-23-20261015101228-f5-bun/install/global/node_modules/zigmini/src/cli/main.ts setup --non-interactive --engine-only -> 0
+2026-10-15T10:19:19.259Z 단계: restart
+2026-10-15T10:19:23.279Z 재시작함: bridge
+2026-10-15T10:19:23.298Z 재시작함: gateway
+2026-10-15T10:19:23.298Z 단계: health
+2026-10-15T10:21:23.717Z 실패: 새 버전이 120초 안에 준비되지 않았습니다(health 응답 없음)
+2026-10-15T10:21:23.718Z 단계: rollback
+2026-10-15T10:21:23.804Z $ bun add -g /tmp/zigmini-qa-23-20261015101228-f5/update/prev-0.7.0-beta.14.tgz -> 0
+2026-10-15T10:21:24.832Z 결과: {"ok":false,"rolledBack":true,"omo":"schema_too_new","message":"업데이트에 실패했습니다: 새 버전이 120초 안에 준비되지 않았습니다(health 응답 없음). 0.7.0-beta.14으로 되돌렸습니다. 업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다. 옛 엔진이 공유 폴더 스키마를 읽지 못해 브리지가 멈췄습니다. 다시 업데이트하세요(새 엔진 필요).","from":"0.7.0-beta.14","to":"0.7.0-beta.15","logPath":"/tmp/zigmini-qa-23-20261015101228-f5/update/update-umv9dznr3.log","finishedAt":"2026-10-15T10:21:24.832Z"}
+
+[2026-10-15T10:21:25.517Z] user global zigmini present (stat only, ~/.bun/install/global/node_modules/zigmini): false
+[2026-10-15T10:21:25.526Z] launchctl list | grep com.zigmini.qa-23: ""
+[2026-10-15T10:21:25.535Z] production launchd labels after: com.zigmini.gateway com.zigmini.voice-watch
+[2026-10-15T10:21:25.535Z] QA folders: /tmp/zigmini-qa-23-20261015101228-*
+
+CLEANUP (2026-10-15T11:46:03.567419Z): every scenario ended with `zigmini stop --uninstall` (exit 0 each, above); launchctl list has no com.zigmini.qa-23 label; ~/Library/LaunchAgents has no com.zigmini.qa-23* plist; /tmp/zigmini-qa-23-* removed; `pgrep -fl zigmini-qa-23` empty; no listener on 18460-18465. Production labels before and after: com.zigmini.gateway com.zigmini.voice-watch (unchanged).

@@ -269,6 +269,7 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
     val now = rememberNow()
     val items = status?.items.orEmpty()
     val main = items.firstOrNull { it.kind == WorkItemKind.Session && it.id == "main" }
+    val profile = LocalProfile.current
     val nodes = items.filter { it.kind == WorkItemKind.Work }
     val slots = status?.slots ?: List(WORK_SLOTS) { null }
     val shown = slots.filterNotNull()
@@ -377,7 +378,11 @@ internal fun WorkStatusPanel(status: WorkStatus?, modifier: Modifier = Modifier,
                     .alpha(if (status == null) 0.45f else 1f).testTag("work-status-diagram"),
             ) {
                 Links(geo, motion)
-                ParticleHub(width, DRAWING_H, geo.cx, geo.cy, HUB_R, main?.state == WorkItemState.Running, burstKey, burstKind, motion, Modifier.size(width.dp, DRAWING_H.dp))
+                ParticleHub(
+                    width, DRAWING_H, geo.cx, geo.cy, HUB_R, main?.state == WorkItemState.Running, burstKey, burstKind, motion,
+                    Modifier.size(width.dp, DRAWING_H.dp).semantics { contentDescription = profile.agentName },
+                    icon = profile.agentAvatar,
+                )
                 Diagram(geo, motion, main?.state == WorkItemState.Running, packets, reports.values.toList(), userSignals.values.toList())
                 Publisher(Modifier.offset(((width - PUB_W) / 2).dp, 0.dp), userName)
                 for (point in geo.empty) {

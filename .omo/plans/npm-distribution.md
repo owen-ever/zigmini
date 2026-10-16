@@ -256,7 +256,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
 
 ### Wave 0 - 기반
 
-- [ ] 1. 무거운 명령의 호스트 실행 슬롯 (개선 40)
+- [x] 1. 무거운 명령의 호스트 실행 슬롯 (개선 40)
   What to do: `host/heavy-slot.ts`를 만듭니다. `mkdir` 원자 잠금으로 슬롯을 얻고, 소유 PID가 죽은 슬롯은 회수합니다. 슬롯 폴더는 `$ZGW_HOME/heavy-slots`(경로 모듈이 생기면 그 값)입니다. 종류별 상한은 위 표와 같습니다(`android` 1, `test` 2, `mutation` 1, `omo-check` 1, 합계 2). CLI `bun host/heavy-slot.ts run <종류> -- <명령...>`이 슬롯을 얻은 뒤 명령을 실행하고, 끝나면 풉니다. 기다리는 동안 "슬롯 대기: <종류> (사용 중: <PID 목록>)"을 10초마다 한 줄 출력합니다. `android/build.sh`(apk, test, release, mutation, app-test, test-live)와 `host/omo-check/check.ts`의 테스트 실행 부분이 슬롯을 얻게 합니다. `package.json`에 `"heavy": "bun host/heavy-slot.ts run"`을 넣고, `test:all`은 바꾸지 않습니다(CI가 같은 명령을 씀). `ZGW_HEAVY_SLOTS=off` 또는 `CI=true`이면 슬롯 없이 바로 실행합니다. 작업자 지침(README "테스트" 절)에 `bun run heavy test -- bun run test:all` 사용을 씁니다.
   Must NOT do: 프로세스에 신호를 보내지 않습니다(회수는 죽은 PID의 잠금만 지움). CI 동작을 바꾸지 않습니다.
   Closes: GAP-15(40)
@@ -267,7 +267,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(host): add heavy command slots (improvement 40)
   Recommended task executor category: unspecified-high - 잠금·회수·여러 호출 지점을 함께 바꿉니다.
 
-- [ ] 2. 실행 경로 모듈 `src/runtime/paths.ts`
+- [x] 2. 실행 경로 모듈 `src/runtime/paths.ts`
   What to do: 홈·데이터·로그·비밀 값·OMO·세션·음성·백업·launchd 라벨 접두사·포트를 정하는 순수 함수 모듈을 만듭니다. 우선순위: 명시 환경 변수(기존 이름 `ZGW_DATA_DIR`, `ZGW_PORT`, `ZGW_LAN_PORT`, `ZGW_OMO_URL`, `ZGW_OMO_TOKEN_FILE`, `ZGW_OMO_SESSION_DIR`, `ZGW_NOTION_TOKEN_FILE` 등 `src/config.ts:47-84`의 이름 전부) → `ZIGMINI_HOME` → `ZGW_HOME` → 기본 `~/.zigmini`. 기본 포트: 웹 8700, 앱 8701, 브리지 18990, STT 8787, TTS 23245(지금 `src/config.ts:65`의 23244에서 바뀜; 이 맥은 `compose.yaml`이 23245를 지정하므로 영향 없음). 권한 기본값 `read-only`(`src/config.ts:59`)는 코드에서 바꾸지 않습니다. npm 설치의 `full-access`는 setup이 launchd 환경에 넣습니다(Todo 10). `src/config.ts`의 기본값(`:53` `./data`, `:56`, `:58`, `:78` `/run/secrets/notion-token`)과 호스트 TS 파일의 `~/.zigmini-gateway` 기본값(`host/omo-bridge/bridge.ts:8-13`, `host/omo-bridge/task-control.ts:122-123`, `host/omo-bridge/rpc-host-gc.ts:230`, `host/omo-check/check.ts:5-41`, `host/omo-check/scheduler.ts:25,60-67`, `host/omo-check/thread-gateway-schema.ts:41,198`, `host/schedule/cli.ts:40-43`)을 이 모듈 호출로 바꿉니다. 하위 폴더 배치는 두 가지입니다: 홈에 `gateway-data/`가 있으면 옛 배치(`gateway-data/`, `omo-agent/sessions`, `logs/`, `secrets/`, `gateway-data/schedule.json` 등 지금 이름 그대로; `host/schedule/cli.ts:41`, `bridge.ts:10`), 없으면 새 배치(`data/`, `sessions/`, `logs/`, `secrets/`). 테스트 `runtime-paths.test.ts`에 `ZGW_HOME=~/.zigmini-gateway`(옛 배치 픽스처)일 때 하위 경로가 지금 값과 모두 같은 경우를 넣습니다. 운영 셸 스크립트(`start.sh`, `stop.sh`, `doctor.sh`, `deploy.sh`, `voice.sh`, `host/voice/lib.sh`, `host/omo-bridge/restart.sh`, `host/launchd/*.sh`)는 맨 앞에 `export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"`를 두어 이 맥 운영이 옛 홈을 계속 쓰게 합니다. `src/runtime/install-kind.ts`의 `installKind()`도 이 todo가 만듭니다(`import.meta.dir`이 Bun 전역 설치 폴더 아래면 `npm`, 아니면 `checkout`; Todo 7·22·38이 씀). `compose.yaml`의 환경 변수는 그대로 둡니다. `compose.yaml`은 Notion 토큰 경로를 지정하지 않고 `/run/secrets/notion-token` 기본값에 기대므로, `Dockerfile`에 `ENV ZGW_NOTION_TOKEN_FILE=/run/secrets/notion-token`을 넣어 Docker의 값을 유지합니다.
   Must NOT do: 이 맥의 실제 경로를 바꾸지 않습니다. Docker 기본값(컨테이너 `/data`)을 깨지 않습니다.
   Closes: GAP-3, GAP-16, GAP-17
@@ -278,7 +278,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | refactor(runtime): resolve all paths in one module
   Recommended task executor category: unspecified-high - 여러 파일의 기본값을 같은 규칙으로 바꿉니다.
 
-- [ ] 3. 엔진 고정 버전 파일을 `test/` 밖으로 옮기기
+- [x] 3. 엔진 고정 버전 파일을 `test/` 밖으로 옮기기
   What to do: `test/contract/compat.json`을 `src/engine/compat.json`으로 옮깁니다. `src/version.ts:126-156`, `host/omo-check/check.ts`의 `--accept`/`--nightly` 쓰기, `.github/workflows/ci.yml:39-49`, `test/contract/versions.contract.test.ts`, README "테스트" 절, 그리고 Docker 배포 경로의 `Dockerfile:8`(`COPY`), `.dockerignore:65`(예외 줄), `deploy.sh:33,72`(해시 입력), `doctor.sh:80`의 경로를 바꿉니다. `src/version.ts`는 `package.json`을 모듈 기준 경로로 읽습니다(이미 그러면 그대로).
   Must NOT do: 고정 버전 값을 바꾸지 않습니다.
   Closes: GAP-3
@@ -289,7 +289,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | refactor(engine): move engine pin out of test/
   Recommended task executor category: quick - 경로 이동과 참조 갱신입니다.
 
-- [ ] 4. 공개 패키지 형태와 라이선스 파일
+- [x] 4. 공개 패키지 형태와 라이선스 파일
   What to do: `package.json`: `name` `zigmini`, `private` 삭제, `bin` `{ "zigmini": "bin/zigmini" }`(`bin/zigmini`는 POSIX `sh` 스크립트: `command -v bun`, `uname -s` = Darwin, `uname -m` = arm64를 확인하고, 아니면 Bun 설치 안내(종료 코드 127)나 지원 플랫폼 안내(종료 코드 2)를 출력하고 끝남. 맞으면 `exec bun <패키지>/src/cli/main.ts "$@"`. Bun은 `os`·`cpu`·`engines`를 강제하지 않기 때문), `files` 허용 목록(`bin/`, `src/`, `web/`, `host/`(테스트 제외), `assets/`, `LICENSE.md`, `THIRD_PARTY_NOTICES.md`, `README.md`, `CHANGELOG.md`), `license` `"SEE LICENSE IN LICENSE.md"`, `engines` `{ "bun": ">=1.4.0" }`, `os` `["darwin"]`, `cpu` `["arm64"]`, `scripts`에 `preinstall`/`postinstall`/`prepare` 없음. `src/cli/main.ts`는 이 todo에서 `--version`과 `--help`만 처리합니다(나머지 명령은 Todo 9~11). `LICENSE.md`: Sustainable Use License 1.0 원문(upstream `https://github.com/code-yeongyu/oh-my-openagent` dev `LICENSE.md`와 같은 본문), licensor "zigmini authors". `THIRD_PARTY_NOTICES.md`: omo-ai(Sustainable Use License 1.0, 설치 때 받음, 게이트웨이가 패치함), `@code-yeongyu/senpi`·`senpi-agent-core`·`senpi-ai`(MIT), `web/vendor`의 각 라이브러리(`web/vendor/VERSIONS.txt`와 각 파일 머리의 라이선스로 확인: marked, DOMPurify, onnxruntime-web, Silero VAD, three, vad-web). `test/unit/package-shape.test.ts`가 `bun pm pack --dry-run`(또는 `npm pack --dry-run --json`) 결과의 파일 목록을 검사합니다: 반드시 포함(`bin/zigmini`, `src/main.ts`, `web/index.html`, `host/omo-bridge/bridge.ts`, `LICENSE.md`), 반드시 제외(`android/`, `.omo/`, `test/`, `docs/`, `.github/`, `.githooks/`, `*.sqlite`, `secrets`, `Dockerfile`, `compose.yaml`), 압축 크기 상한 60MB(APK 포함 기준).
   Must NOT do: 발행하지 않습니다. 설치 스크립트를 넣지 않습니다.
   Closes: GAP-1, GAP-13
@@ -300,7 +300,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(package): publishable zigmini package shape and licenses
   Recommended task executor category: unspecified-low - 설정과 문서 파일, 검사 테스트 하나입니다.
 
-- [ ] 5. 비밀 값·개인 값 검사기와 이력 전체 검사
+- [x] 5. 비밀 값·개인 값 검사기와 이력 전체 검사
   What to do: `scripts/secret-scan.ts`(Bun)를 만듭니다. 검사 대상 입력 세 가지: (1) `--history`: 커밋마다 변경 내용(`git log -p --all --no-color --format=%H`)에는 모든 규칙을, 커밋 메시지와 작성자 정보에는 자격 증명 규칙만 적용(작성자 이메일은 비공개 저장소에만 있고 패키지에 들어가지 않음), (2) `--pack <tarball 또는 dry-run 목록>`: 패키지에 들어가는 파일, (3) `--apk-sources`: `android/app/src/main`, `android/core/src/main`. 규칙 파일 `scripts/secret-scan.rules.json`: 개인 키 머리(`-----BEGIN .* PRIVATE KEY-----`), GitHub(`gh[pousr]_`), npm(`npm_`), OpenAI(`sk-`), Anthropic(`sk-ant-`), Notion(`secret_`, `ntn_`), Slack, AWS(`AKIA`), JWT, 32자 이상 고엔트로피 대입문, 이메일, IPv4(사설·공인), `/Users/<이름>/`, 개인 도메인 목록(`redacted`), adb 키 이름(`redacted@`). 허용 목록 `scripts/secret-scan.allow.json`(테스트 고정값 등, 항목마다 이유; 기본 허용 127.0.0.0/8, 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24, 10.0.2.0/24, `example.com`). 심각도 두 가지: `secret`(자격 증명, 모든 입력에서 실패)과 `personal`(이메일, IP, 개인 경로·도메인; `--pack`과 `--apk-sources`에서만 실패, `--history`에서는 보고만). 결과는 JSON(규칙, 파일, 행 또는 커밋, 가린 값 = 앞 4글자 + 길이). 종료 코드: 발견 있으면 1. 이력 검사를 한 번 실행해 `.omo/evidence/npm-distribution/secret-scan-history.json`에 남깁니다. 실제 자격 증명으로 보이는 발견이 있으면 실행 조정자가 ask_user_question(required)으로 교체 여부를 묻습니다. `gitleaks`가 설치되어 있으면 `gitleaks detect --redact`를 두 번째 의견으로 함께 돌립니다(없으면 건너뜀).
   Must NOT do: 비밀 값 원문을 출력·저장하지 않습니다. 이력을 다시 쓰지 않습니다.
   Closes: GAP-13
@@ -311,7 +311,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(scripts): secret and personal value scanner
   Recommended task executor category: unspecified-high - 규칙 설계와 이력 전체 처리가 필요합니다.
 
-- [ ] 6. 공개 파일에서 개인 값 없애기
+- [x] 6. 공개 파일에서 개인 값 없애기
   What to do: Todo 5 규칙으로 `--pack`(dry-run 목록)과 `--apk-sources`를 돌려 나온 값을 고칩니다. 이미 확인된 것: `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:64` `DEFAULT_SERVER = "http://redacted75:8701"` → 빈 문자열(첫 화면에서 QR 등록 또는 주소 입력), `android/app/src/main/res/xml/network_security_config.xml:2` 주석의 IP, `src/main.ts:478` 주석의 `redacted`, 패치 매니페스트의 `candidate`/`pristine` 값(`host/omo-check/patches/*.manifest.json:7-8`, 5.1.10판의 `redacted/...`) → 설치기가 쓰지 않는 필드이므로 `~/` 상대 표기로 바꾸거나 지움(`check.ts`가 쓰는지 먼저 확인하고 맞춤), `host/omo-check/patches/README.md:330,352`의 개인 경로. 이 맥의 운영 앱 주소는 앱 저장 값이라 영향이 없습니다(확인: `AppModel.kt:71-72` 저장 값 우선).
   Must NOT do: 동작을 바꾸지 않습니다(빈 기본 주소 처리 제외).
   Closes: GAP-13
@@ -322,9 +322,105 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | chore: remove personal values from shipped files
   Recommended task executor category: quick - 검사 결과에 따른 작은 수정입니다.
 
+- [x] 41. 테스트 샌드박스가 `ZIGMINI_HOME`을 격리하도록 고치기 (Todo 2 후속, 실행 중 발견)
+  What to do: Todo 2 뒤 `ZIGMINI_HOME`이 `ZGW_HOME`보다 우선합니다. `...process.env`를 펼친 뒤 `HOME`/`ZGW_HOME`만 바꾸는 테스트 샌드박스(`test/unit/omo-check-maintenance.test.ts`, `bridge-omo-pin.test.ts`, `thread-gateway-schema.test.ts`, 버그 62 `rpc-host-gc` guard 등)가 호출자의 `ZIGMINI_HOME`을 물려받아 실패합니다(호출자가 설정하면 16개 실패, 검증 st_01a13d2a). 모든 샌드박스가 `ZIGMINI_HOME`을 샌드박스 홈으로 정하거나 지웁니다.
+  Must NOT do: 출하 코드의 우선순위를 바꾸지 않습니다.
+  Acceptance criteria: `ZIGMINI_HOME=<tmp> bun run test:all`과 `ZIGMINI_HOME` 없는 `bun run test:all`이 모두 실패 0.
+  Parallelization: Wave 0 후속 | Blocked by: 2 | Blocks: Wave 0 통합 관문
+  Commit: Y | test: isolate ZIGMINI_HOME in test sandboxes
+  Recommended task executor category: quick - 테스트 환경 값 수정입니다.
+
+- [x] 42. Android 라이브 시험 `GatewayLiveTest`를 QR 등록 방식으로 바꾸기 (Todo 14 후속, 실행 중 발견)
+  What to do: Todo 14가 앱 포트의 4자리 페어링 요청(`/api/device/request`)을 없앤습니다. `./android/build.sh test-live`만 돌리는 `GatewayLiveTest`는 아직 이 요청을 써서 새 게이트웨이에서 실패합니다(Todo 16 작업자 발견). 등록 토큰 발급 → 교환 → Bearer 인증으로 바꿉니다.
+  Must NOT do: 운영 게이트웨이나 폰을 대상으로 실행하지 않습니다.
+  Acceptance criteria: `./android/build.sh test` 통과(라이브 시험 컴파일 포함). 격리 게이트웨이를 대상으로 할 수 있으면 그 실행 결과.
+  Parallelization: Wave 2 후속 | Blocked by: 14, 16 | Blocks: Wave 2 통합 관문
+  Commit: Y | test(android): enroll GatewayLiveTest via QR token
+  Recommended task executor category: unspecified-low - 시험 코드 수정입니다.
+
+- [x] 43. `zigmini setup` 동의 거부 분기의 뮤테이션 빈틈 막기 (Todo 10·38 후속, 실행 중 발견)
+  What to do: `test/mutation/cli-setup.test.ts`에서 `return EXIT_DECLINED;` 삭제 변이가 살아남습니다(시드 1548786753). cli-setup 감시 테스트가 setup을 checkout 방식으로만 돌려 동의 단계를 건너뛰기 때문입니다(Todo 15 작업자 발견). npm 설치 방식으로 동의를 거부하는 감시 테스트를 더합니다.
+  Must NOT do: 출하 코드를 바꾸지 않습니다.
+  Acceptance criteria: 시드 1548786753과 새 시드 2개에서 살아남은 변이 0, `bun run test:all` 통과.
+  Parallelization: Wave 2 후속 | Blocked by: 10, 38 | Blocks: Wave 2 통합 관문
+  Commit: Y | test(setup): guard the consent-declined exit for npm installs
+  Recommended task executor category: unspecified-low - 감시 테스트 추가입니다.
+
+- [x] 44. Android 등록 감시 테스트의 뮤테이션 빈틈 막기 (Todo 16 후속, 실행 중 발견)
+  What to do: `EnrollmentMutationTest`에서 `legacyGatewayEntry@BIPUSH#1:48to49` 변이가 살아남습니다(시드 2449376876323326). 감시 테스트가 임시·기존 게이트웨이 id의 문자 상수를 고정하지 않기 때문으로 추정합니다(Todo 19 작업자 발견). 정확한 id를 확인하는 감시 테스트를 더합니다.
+  Must NOT do: 출하 코드를 바꾸지 않습니다. 폰에 설치하지 않습니다.
+  Acceptance criteria: 같은 시드·구간 재실행과 새 시드 실행에서 살아남은 변이 0, `./android/build.sh test` 통과.
+  Parallelization: Wave 2 후속 | Blocked by: 16 | Blocks: Wave 2 통합 관문
+  Commit: Y | test(android): pin the legacy gateway id in the enrollment guards
+  Recommended task executor category: unspecified-low - 감시 테스트 추가입니다.
+
+- [x] 45. 앱 설정에 음성 설치 상태 읽기 전용 표시 (Todo 26 후속, 사용자 결정 2026-10-15 "앱은 상태만 표시")
+  What to do: Todo 26은 음성 설치·진행률·켜기/끄기를 웹에만 두었습니다(음성 설정 변경은 웹 포트 전용). Android 앱 설정의 음성 영역에 설치 여부, 설치 중이면 진행률(`voice.install.progress`), 켜짐/꺼짐을 읽기 전용으로 보이고 "설치·켜기는 맥의 웹 설정에서" 안내를 둡니다. 상태는 앱 포트의 인증된 읽기 요청으로만 받습니다.
+  Must NOT do: 앱 포트에 음성 설치·켜기·끄기 같은 변경 요청을 열지 않습니다. 폰에 설치하지 않습니다.
+  Acceptance criteria: `./android/build.sh test` 통과(설치 안 됨·진행 중·설치됨 켜짐/꺼짐 표시 시험), 앱 포트 변경 요청은 여전히 403/401, 뮤테이션 생존 0, `bun run test:all` 통과.
+  Parallelization: Wave 3 후속 | Blocked by: 26 | Blocks: 32
+  Commit: Y | feat(android): show voice install status read-only
+  Recommended task executor category: unspecified-high - 서버 읽기 경로 확인과 Android 화면입니다.
+
+- [x] 46. 음성 호스트 부팅 시험을 시간에 의존하지 않게 바꾸기 (Todo 26 후속, 실행 중 발견)
+  What to do: 기존 시험 'boot-stops-at-the-first-server-that-never-becomes-ready'가 다른 무거운 작업이 도는 동안 한 번 실패했고 단독으로는 20/20 통과했습니다(Todo 26 작업자 발견). 시간 가정을 결정적 신호나 주입한 시계로 바꿉니다.
+  Must NOT do: 고정 sleep을 늘려 가리지 않습니다. 운영 음성 프로세스를 건드리지 않습니다.
+  Acceptance criteria: 부하를 건 상태에서 30회 연속 통과, `bun run test:all` 통과.
+  Parallelization: Wave 3 후속 | Blocked by: - | Blocks: Wave 3 통합 관문
+  Commit: Y | test(voice): make the host boot test deterministic
+  Recommended task executor category: unspecified-low - 시험 수정입니다.
+
+- [x] 47. Wave 2 통합 관문 실패 3건 고치기 (실행 중 발견)
+  What to do: (1) `voice-host.guards.ts`의 'off-stops-only-matching-listeners'가 시간에 의존해 한 번 실패. (2) voice-host 뮤테이션 시험이 세 번 모두 시간 예산 초과(Todo 46의 대기 기본값 10→30초 변경이 원인으로 추정). (3) cli-launchd 뮤테이션에서 `src/cli/main.ts`의 `const apk = ...` 줄 변이 2개 생존(Todo 20 코드).
+  Must NOT do: 시간 예산이나 대기를 늘려 감추지 않습니다. 감지 능력을 줄이지 않습니다.
+  Acceptance criteria: 부하 중 30회 연속 통과, voice-host·cli-launchd 뮤테이션 각 3회 생존 0과 결과 줄 출력, `ZIGMINI_HOME` 있음·없음 두 번의 `bun run test:all` 통과.
+  Parallelization: Wave 2 후속 | Blocked by: 20, 46 | Blocks: Wave 2 통합 관문 재실행
+  Commit: Y | fix(test): Wave 2 gate failures
+  Recommended task executor category: unspecified-high - 시험·뮤테이션 문제 세 가지입니다.
+
+- [x] 48. 앱 안 업데이트 버튼 (Todo 23 후속, 실행 중 발견)
+  What to do: Todo 23 문구는 앱 포트의 인증된 기기가 `POST /api/update`를 보내고 안내문 버전이 바뀌면 409를 받는다고 가정하지만, 앱에는 버튼이 없습니다. 새 버전 알림에 npm 설치일 때만 '업데이트' 버튼(확인, 진행 표시, 409 consent_on_mac 안내, 오류 안내)을 넣습니다.
+  Must NOT do: checkout·Docker 게이트웨이에는 버튼을 보이지 않습니다. 앱 포트 인증 규칙을 바꾸지 않습니다. 폰에 설치하지 않습니다.
+  Acceptance criteria: `./android/build.sh test` 통과(버튼 표시 조건, 확인, 요청, 409, 오류 시험), 뮤테이션 생존 0, `bun run test:all` 통과.
+  Parallelization: Wave 3 후속 | Blocked by: 22, 23 | Blocks: 32
+  Commit: Y | feat(android): update button in the version notice
+  Recommended task executor category: unspecified-high - Android 화면과 요청 흐름입니다.
+
+- [x] 49. 음성 설정 뮤테이션 빈틈 막기 (Todo 26 후속, Wave 3~5 관문에서 발견)
+  What to do: `src/voice-api.ts:50`의 `voice_not_installed` 409 막기를 지우는 변이가 살아남습니다(시드 1026900787). npm 설치에서 installed.json 없이 음성을 켜면 409와 설정 불변을 확인하는 감시 테스트를 더합니다.
+  Must NOT do: 출하 코드를 바꾸지 않습니다. CHANGELOG 줄에 IP·경로 같은 개인 값을 쓰지 않습니다.
+  Acceptance criteria: 같은 시드와 새 시드 2회에서 살아남은 변이 0, `bun run test:all` 통과.
+  Parallelization: Wave 3 후속 | Blocked by: 26 | Blocks: Wave 3~5 통합 관문 재실행
+  Commit: Y | test(voice): guard the voice_not_installed refusal
+  Recommended task executor category: unspecified-low - 감시 테스트 추가입니다.
+
+- [x] 50. launchd 소유 판별의 음성 분기 뮤테이션 빈틈 막기 (Todo 26 후속, Wave 3~5 관문 재실행에서 발견)
+  What to do: `src/cli/launchd.ts` ownership()의 `voice !== null` 등호 반전 변이가 살아남습니다(시드 1257454095). 음성 폴더로 시작하는 에이전트 인자를 판별하는 감시 테스트를 더합니다.
+  Must NOT do: 출하 코드를 바꾸지 않습니다. CHANGELOG 줄에 개인 값을 쓰지 않습니다.
+  Acceptance criteria: 같은 시드 20/20, 모든 후보 생존 0, `bun run test:all` 통과.
+  Parallelization: Wave 3 후속 | Blocked by: 26 | Blocks: Wave 3~5 관문
+  Commit: Y | test(launchd): guard voice agent ownership
+  Recommended task executor category: unspecified-low - 감시 테스트 추가입니다.
+
+- [x] 51. doctor 음성 분기 뮤테이션 빈틈과 전체 후보 일괄 점검 (Wave 3~5 좁힌 관문에서 발견)
+  What to do: `src/cli/doctor.ts`의 `!voiceInstall.installed` 부정 제거 변이가 살아남습니다(시드 2045827631). 감시 테스트를 더하고, 표본 관문이 빈틈을 하나씩만 찾으므로 모든 뮤테이션 묶음의 모든 후보를 한 번씩 돌려 남은 빈틈을 테스트로 막습니다.
+  Must NOT do: 출하 코드를 바꾸지 않습니다. 단언을 약하게 하거나 후보를 줄이지 않습니다. 동등 변이만 근거와 함께 제외합니다. CHANGELOG 줄에 개인 값을 쓰지 않습니다.
+  Acceptance criteria: 모든 묶음의 전체 후보에서 살아남은 변이 0, `bun run test:all` 종료 코드 0.
+  Parallelization: Wave 3 후속 | Blocked by: 50 | Blocks: Wave 3~5 관문
+  Commit: Y | test(mutation): close gaps found by a full candidate sweep
+
+- [x] 52. `zigmini stop --uninstall`이 브리지 자식 프로세스를 남기는 문제 (Todo 33 다른 맥 시험에서 발견)
+  What to do: 다른 맥 정리 단계에서 `zigmini stop --uninstall`이 브리지 자식 프로세스 2개를 남기고 종료 코드 1로 끝났습니다(사용자 보고). 브리지 프로세스 트리 전체를 멈추고, 남은 것이 없으면 0으로 끝내게 고칩니다.
+  Must NOT do: 이 설치의 것이 아닌 프로세스를 죽이지 않습니다. 운영 라벨·프로세스로 시험하지 않습니다.
+  Acceptance criteria: 격리 재현 또는 가짜 프로세스 테스트에서 자식까지 종료, 종료 코드 0, 해당 뮤테이션 묶음 전체 후보 생존 0, `bun run test:all` 통과.
+  Parallelization: Wave 5 후속 | Blocked by: 33 | Blocks: F1-F4
+  Commit: Y | fix(cli): stop the whole bridge process tree on stop --uninstall
+  Recommended task executor category: unspecified-high - 프로세스 트리 종료와 시험입니다.
+  Recommended task executor category: unspecified-high - 전체 후보 점검과 감시 테스트 추가입니다.
+
 ### Wave 1 - 호스트 실행과 엔진
 
-- [ ] 7. 엔진 경계 `src/engine/`와 경계 검사
+- [x] 7. 엔진 경계 `src/engine/`와 경계 검사
   What to do: `src/engine/adapter.ts`에 인터페이스 `EngineAdapter { id; pinnedVersion(); installDir(home, version); binPath(home); launchArgs({ socket, sessionDir, extensions }); env(agentDir); supportedThreadSchema(home); smoke(home) }`를 둡니다. `src/engine/omo-ai.ts`가 지금 동작을 구현합니다: 실행 파일 `omo/current/node_modules/.bin/omo`(`bridge.ts:24-42`), 인자 `--mode rpc --listen unix://… --session-dir … -e model-control.ts -e task-control.ts`(`bridge.ts:44-67`), 환경 `OMO_CODING_AGENT_DIR`·`SENPI_CODING_AGENT_DIR`(`bridge.ts:67`), 지원 스키마 읽기(`thread-gateway-schema.ts:75-85`). `host/omo-bridge/bridge.ts`, `host/omo-check/thread-gateway-schema.ts`, `host/omo-bridge/rpc-host-gc.ts:46-48`이 어댑터를 씁니다. `test/unit/engine-boundary.test.ts`: `omo-ai`, `@code-yeongyu/`, `@earendil-works/`, `senpi` 문자열은 `src/engine/`, `host/omo-check/`, `host/omo-bridge/model-control.ts`, `task-control.ts`, `continuity-control.ts`, `test/`, 문서에만 있어야 합니다(`src/`에서는 `src/engine/`만; 지금 `src/version.ts:16,51`과 `src/omo-check-instructions.ts:3`의 문자열은 `src/engine/`의 상수로 옮김). 엔진 경계를 `src/engine/`에 두는 이유: Docker 이미지는 `src/`·`web/`만 복사하고(`Dockerfile:6-8`) `.dockerignore:64-67`이 `host/`를 빼므로, 게이트웨이가 쓰는 엔진 코드는 `src/` 안에 있어야 이 맥의 `./deploy.sh`가 계속 동작합니다(IS-17). 브리지(`host/`)는 이미 `src/`를 가져옵니다(`bridge.ts:5`).
   실행 해석기: `omo-ai/bin/omo.js:1`은 `#!/usr/bin/env node`이고 지금 브리지는 이 파일을 직접 실행합니다(`bridge.ts:53-54`). Node가 없는 새 맥에서는 이 방식이 실패합니다. 그래서 어댑터의 `launchCommand()`는 npm 설치 방식(Todo 2의 `installKind()`)에서 `[<bun 절대 경로>, <installDir>/node_modules/omo-ai/bin/omo.js, ...args]`를 돌려줍니다. checkout 방식(이 맥 이전 전)은 지금처럼 실행 파일을 직접 부릅니다.
   Must NOT do: checkout 방식의 실행 인자와 환경을 바꾸지 않습니다(같은 값). `ZGW_OMO_BIN` 테스트 우선 규칙(`bridge.ts:24-42`)을 유지합니다.
@@ -336,7 +432,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | refactor(engine): isolate omo-ai behind an engine adapter
   Recommended task executor category: deep-low - 여러 모듈의 엔진 의존을 한 인터페이스로 모읍니다.
 
-- [ ] 8. OMO 설치기: 받기·패치·라이선스 표시·기본 동작 확인
+- [x] 8. OMO 설치기: 받기·패치·라이선스 표시·기본 동작 확인
   What to do: (0) 먼저 확인(코드를 쓰기 전): 임시 폴더에 `package.json` `{"private":true}`를 두고 `bun add --exact omo-ai@5.1.30`을 실행한 뒤, 매니페스트 30개 파일의 경로(`patchRoot: node_modules`)가 있고 `originalSha256`이 모두 같은지, `node`·`npm`·`git`이 없는 PATH(`env PATH=<bun 폴더>:/usr/bin:/bin`)에서 `bun node_modules/omo-ai/bin/omo.js --version`과 RPC 모드 시작이 도는지 확인합니다. Bun으로 OMO가 돌지 않으면 구현을 멈추고 ask_user_question(required)으로 "Node도 필수 조건으로 할지"를 묻습니다(결정 표의 "Bun 필수"가 바뀌는 일이므로). Bun이 의존 패키지의 설치 스크립트를 건너뛰는 점도 같이 확인합니다(필요하면 `trustedDependencies`). 배치가 다르면 매니페스트를 Bun 배치 기준으로 다시 만들고, CI `contract` job(`ci.yml:41`)과 `check.ts`도 같은 설치기를 쓰게 합니다. 결과를 증거에 남깁니다. 그다음 `src/engine/install.ts`를 만듭니다(설치기는 호스트에서만 돕니다; 컨테이너는 OMO를 설치하지 않음. 패치 파일은 `host/omo-check/patches/`에서 읽음). (1) 받기: Bun만으로 `omo-ai@<src/engine/compat.json의 버전>`을 `<home>/omo/<버전>`에 설치합니다(`bun add --cwd <dir> --exact omo-ai@<ver>`; npm 없이 동작해야 함). (2) 패치: `src/engine/apply-patch.ts`가 unified diff를 TS로 적용합니다(git 없이). 매니페스트(`host/omo-check/patches/omo-<ver>-gateway-port.manifest.json`)의 `originalSha256`을 적용 전, `patchedSha256`을 적용 후 확인합니다. 하나라도 다르면 중단하고 `<ver>-zgw`를 만들지 않습니다. 순정 폴더는 복사해서 쓰고 그대로 둡니다(`check.ts:190-232`와 같은 순서). (3) 라이선스: `<home>/omo/<ver>-zgw/ZIGMINI-MODIFIED.md`에 "이 사본은 zigmini가 수정함", 수정 파일 30개 목록, Sustainable Use License 1.0 전문을 씁니다. setup은 라이선스 요약과 전문 경로를 보이고 동의를 받습니다(`--accept-license` 비대화). 동의하면 `<home>/omo/LICENSE-ACCEPTED.json`(`{ license: "Sustainable Use License 1.0", sha256, acceptedAt }`)을 씁니다. `--engine-only`는 이 기록의 sha256이 같으면 다시 묻지 않고, 다르면 "엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요"로 멈춥니다. (4) 기본 동작 확인 `smoke`: 시험 소켓으로 엔진을 RPC 모드로 띄우고 `OmoClient` 핸드셰이크, 세션 열기·닫기, 확장 도구 등록을 확인한 뒤 끕니다. (5) `current` 링크를 바꿉니다. `host/omo-check/check.ts`의 `install`/`buildPatched`가 이 모듈을 씁니다(같은 결과).
   Must NOT do: 사용자의 `~/.omo`를 바꾸지 않습니다. 이 맥의 `~/.zigmini-gateway/omo`를 시험에 쓰지 않습니다.
   Closes: GAP-4
@@ -347,7 +443,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(engine): install and patch OMO without git or npm
   Recommended task executor category: deep-low - 패치 적용기와 무결성 검사, 설치 흐름을 함께 다룹니다.
 
-- [ ] 9. launchd 생성기와 `zigmini start/stop/status`
+- [x] 9. launchd 생성기와 `zigmini start/stop/status`
   What to do: `src/cli/launchd.ts`가 plist 두 개를 만듭니다: `<prefix>.gateway`(`<bun 절대 경로> <패키지>/src/main.ts`), `<prefix>.bridge`(`<bun> <패키지>/host/omo-bridge/bridge.ts`). 기본 접두사 `com.zigmini`, `ZIGMINI_LAUNCHD_PREFIX`로 바꿈. `KeepAlive` `{ SuccessfulExit: false }`(비정상 종료만 다시 띄움; 동의 없음 같은 정상 거부 종료는 다시 띄우지 않음, Todo 38), `RunAtLoad` true, `ThrottleInterval` 10, 로그 `<home>/logs/<이름>.log`, `EnvironmentVariables`에 경로 모듈 값(`ZIGMINI_HOME`, 포트)과 `PATH`(bun 폴더, `/usr/bin:/bin:/usr/sbin:/sbin`), `BUN_INSTALL`(실행 중인 패키지 경로에서 구한 Bun 전역 설치 루트), 그리고 `<home>/config.env`가 있으면 그 `KEY=VALUE` 줄(`PATH`가 있으면 기본 PATH 대신 그 값을 씀)(Todo 10의 권한·접속 값, Todo 30이 쓰는 이 맥 값)을 합칩니다. `config.env`를 읽는 곳은 이 plist 생성기 하나입니다. 패키지 위치는 `import.meta.dir` 기준입니다. `src/cli/main.ts`에 `start`(bootstrap 또는 kickstart, `/api/health`의 `omo:"ready"`를 120초까지 기다림), `stop`(bootout, 남은 프로세스 확인), `stop --uninstall`(bootout과 함께 자기 plist 전부 삭제: gateway, bridge, updater, stt, tts; `bun remove -g zigmini` 전에 씀), `restart [gateway|bridge]`(`launchctl kickstart -k`), `status`(라벨 상태와 health 요약)를 넣습니다. 라벨 충돌 규칙: 같은 라벨의 plist(`~/Library/LaunchAgents/<라벨>.plist`)가 이미 있고 그 `ProgramArguments`가 이 패키지의 `src/main.ts`를 가리키지 않으면(예: 이 맥의 옛 `com.zigmini.gateway`는 `start.sh`를 도는 형태, `host/launchd/install.sh:55-80`), `setup`·`start`는 그 plist를 덮어쓰지 않고 거부하며 "이 맥은 옛 실행 방식입니다. `zigmini migrate`를 쓰세요"를 출력합니다. `--force`는 없습니다(옛 에이전트 해제는 Todo 36의 `host/launchd/install.sh --uninstall`만 함). plist 읽기는 함수 인자로 주입합니다. `~/Documents`·`~/Desktop`·`~/Downloads` 아래 패키지 경로는 거부합니다(`host/launchd/install.sh:27-32`).
   Must NOT do: 옛 라벨을 지우거나 바꾸지 않습니다.
   Closes: GAP-2, GAP-16
@@ -358,7 +454,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(cli): launchd agents and start/stop/status
   Recommended task executor category: unspecified-high - launchd 동작과 CLI를 함께 만듭니다.
 
-- [ ] 10. `zigmini setup` 명령
+- [x] 10. `zigmini setup` 명령
   What to do: `src/cli/setup.ts`가 단계 목록을 차례로 돌립니다. 각 단계는 다시 돌려도 결과가 같습니다(멱등). (1) 플랫폼: `process.platform === "darwin"`, `process.arch === "arm64"`, Bun 1.4 이상이 아니면 중단. (2) 홈 폴더 트리와 권한(비밀 값 폴더 0700). (3) 비밀 값: `secrets/omo-ws-token` 생성(브리지와 같은 형식, `bridge.ts:20`). (4) 엔진 설치(Todo 8)와 라이선스 동의. (5) 에이전트 폴더: 기본 `~/.omo/agent` 공유(결정 8), `--agent-dir <path>`로 전용 폴더 지정(브리지 `ZGW_OMO_AGENT_DIR`), 스키마 검사(Todo 12). OMO 권한은 launchd 환경 `ZGW_OMO_PERMISSION_PRESET=full-access`로 고정합니다(선택 없음). 권한 안내와 동의는 (1) 플랫폼 검사 바로 뒤, 다른 모든 단계 전에 Todo 38의 단계가 합니다. (6) 모델 계정: 에이전트 폴더 `auth.json`에 제공자가 하나도 없으면 고정 엔진의 로그인 방법을 안내합니다(실행자가 `omo --help`로 정확한 명령을 확인해 문구에 씀). 이미 있으면 "로그인됨(제공자 N개)"만 보입니다. 계정 식별자는 출력하지 않습니다. 제공자가 0개이면 `/api/health`에 `providers: 0`을 넣고, 웹 상단과 `zigmini doctor`가 "모델 계정에 로그인하세요"를 보입니다. (7) Notion 토큰(선택, 비우면 일정 기능 꺼짐). (7-1) `config.env`에 `PATH`가 없으면 setup을 실행한 셸의 `PATH`(bun 폴더를 맨 앞에)를 씁니다(`host/launchd/install.sh:35-50`과 같은 이유: launchd는 셸 PATH를 모름). (8) 음성: `voice-setting` 파일이 없을 때만 `off`를 씁니다(이전한 이 맥의 켜짐 값을 덮지 않음). (9) 외부 접속(Todo 27이 단계를 추가). (10) launchd 등록과 start(Todo 9). (10-1) 외부 접속 확인(도메인이면 HTTPS ping, Todo 27). (11) 결과 요약과 다음 할 일(폰 등록 QR은 Todo 15가 추가). 비대화 옵션: `--non-interactive --accept-license --access <tailscale|lan|domain> --domain <url> --notion-token-file <path> --agent-dir <path>`. 권한 동의는 비대화 옵션으로 건너뛸 수 없습니다(Todo 38). `--engine-only`는 엔진 설치 단계만 돌립니다(업데이트 도우미가 씀, Todo 23). setup은 `<home>/config.env`의 기존 키를 지우거나 바꾸지 않고, 이번 실행의 옵션으로 준 키만 씁니다.
   Must NOT do: postinstall에서 돌지 않습니다. 사용자의 `auth.json`에 쓰지 않습니다.
   Closes: GAP-1, GAP-2
@@ -369,7 +465,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(cli): zigmini setup
   Recommended task executor category: unspecified-high - 여러 단계를 하나의 멱등 흐름으로 묶습니다.
 
-- [ ] 11. `zigmini doctor`
+- [x] 11. `zigmini doctor`
   What to do: `src/cli/doctor.ts`로 `doctor.sh:38-213`의 검사를 TS로 옮깁니다: launchd 라벨 상태, 브리지 포트, 게이트웨이 health와 `omo` 상태, 음성(켜짐일 때만) health, OMO 버전(`current`, 고정 버전, npm 최신), RPC 호스트 데몬 목록(`rpc-host-gc.ts` 규칙, 나열만), thread gateway 스키마(Todo 12), 디스크 여유, GC 후보 수(Todo 24가 추가), 동의 상태(Todo 38), 그리고 게이트웨이의 웹 포트 `GET /api/doctor`(이 todo가 추가; 승인된 기기 수 `devices.approved`, 저장된 대화 턴 수 `conversations.turns`, 제공자 수 `providers`, 숫자만이고 식별자 없음). `--json` 출력, `--fix`(이상 구성요소만: 라벨이 등록되어 있으면 `launchctl kickstart -k`, 등록되어 있지 않으면 plist로 `launchctl bootstrap`). 종료 코드: 이상 있으면 1. `doctor.sh`는 이 맥 운영용으로 그대로 둡니다.
   Must NOT do: `--fix`에서 데몬에 신호를 보내지 않습니다(나열만).
   Closes: GAP-16
@@ -380,7 +476,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(cli): zigmini doctor
   Recommended task executor category: unspecified-low - 기존 셸 검사를 옮깁니다.
 
-- [ ] 12. 공유 에이전트 폴더 스키마 충돌 예방 (버그 73)
+- [x] 12. 공유 에이전트 폴더 스키마 충돌 예방 (버그 73)
   What to do: `src/engine/schema-guard.ts`: 저장소 스키마(`<agentDir>/gateway/gateway.sqlite`의 `user_version`, 복사본으로 읽음 - `thread-gateway-schema.ts:93-109`)와 엔진 지원 최대를 비교합니다. 브리지 시작 전(`bridge.ts` 시작 부분)과 `zigmini start`, 업데이트 사전 검사(Todo 23)에서 부릅니다. 저장소 > 지원이면: 브리지를 띄우지 않고 이유를 로그·health(`omo: "schema_too_new"`)·웹/앱 알림으로 보입니다. 안내 문구: "다른 OMO(전역 <버전>)가 공유 폴더 스키마를 <n>으로 올렸습니다. `zigmini update`로 맞는 버전을 받거나, 이 게이트웨이 전용 에이전트 폴더를 쓰세요(`zigmini setup --agent-dir`)". 전역 OMO(`~/.bun/install/global/node_modules/omo-ai/package.json`)가 엔진 고정 버전보다 새면 doctor 경고. 업데이트(새 엔진 버전)가 스키마를 올리는 경우 사전 검사가 "이 업데이트는 공유 스키마를 <a>→<b>로 올립니다. 같은 폴더를 쓰는 다른 OMO <버전>은 <b>를 지원/미지원" 경고를 보이고 사용자 확인을 받습니다. 이 맥의 운영 Docker 경로(브리지)도 같은 검사를 받습니다(경고만, 운영 정지 금지: `ZGW_SCHEMA_GUARD=warn`을 옛 셸 스크립트가 설정).
   Must NOT do: 사용자의 저장소를 열거나 고치지 않습니다(복사본만). 스키마를 내리지 않습니다.
   Closes: GAP-5
@@ -391,7 +487,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(engine): guard shared agent schema (bug 73 prevention)
   Recommended task executor category: unspecified-high - 시작 경로 세 곳과 안내를 함께 바꿉니다.
 
-- [ ] 13. OMO 검증 절차 이전 (개선 26, 버그 58)
+- [x] 13. OMO 검증 절차 이전 (개선 26, 버그 58)
   What to do: `host/omo-check/check.ts`가 경로 모듈과 엔진 어댑터를 씁니다. 테스트 실행은 무거운 명령 슬롯(`omo-check`)을 얻습니다. suite가 실패하면 체크 JSON에 실패 시각의 `ps -axo pid,ppid,rss,etime,command` 요약(bun·omo 프로세스만)과 슬롯 상태를 남깁니다(58의 동시 부하 추정을 확인할 근거). `--accept`는 `src/engine/compat.json`을 씁니다. `host/omo-check/patches/README.md`의 "임시 OMO 검증 전용 절차"를 npm 구조(엔진 고정 버전 = zigmini 릴리스, 설치기 `src/engine/install.ts`)에 맞게 고칩니다. 예약 `com.zigmini.omo-check`는 disabled·미등록을 유지합니다(26의 허가 경계 그대로). `check-omo.sh`와 `check.ts`는 개발자 명령입니다(checkout 전용, `bin`에 없음; 패키지에서 `test/`가 빠지므로). 설치자 쪽 확인은 Todo 8의 smoke입니다. README에 이 구분을 씁니다.
   Must NOT do: 예약을 활성화하지 않습니다. 이 맥의 `omo/current`를 바꾸지 않습니다.
   Closes: GAP-15(26, 58)
@@ -404,7 +500,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
 
 ### Wave 2 - 기기 등록, Android, 프로필, APK
 
-- [ ] 14. QR 기기 등록 서버 (개선 89)
+- [x] 14. QR 기기 등록 서버 (개선 89)
   What to do: `src/store.ts`에 `enroll_tokens`(id, token_hash, created_at, expires_at, used_at, created_by) 마이그레이션과 설정 `gateway.id`(처음 한 번 무작위 생성)를 넣습니다. 경로: `POST /api/enroll/tokens`(웹 포트만; 응답 `{ token, expiresAt, payload }`, payload = `zigmini://enroll?v=1&u=<접속 주소>&t=<토큰>&g=<gateway.id>&n=<agentName>`), `POST /api/enroll/exchange`(앱 포트; 본문 `{ token, deviceName, model }`; SQLite 트랜잭션으로 한 번만 소비; 성공 시 기존 `newDeviceCredentials`(`src/devices.ts:25-31`)로 승인된 기기 생성, 응답 `{ deviceId, credential, gatewayId }`), `GET /api/gateway`(앱 포트, 인증 필요; `{ gatewayId, agentName, agentIcon, version }`), `GET /api/enroll/ping`(앱 포트, 인증 없음, 본문 `{ ok: true }`만; 외부 접속 확인용, Todo 27). 앱 포트 인증: `Authorization: Bearer <id>.<secret>` 또는 기존 쿠키 `zgw_device`; 둘 다 없으면 401(`exchange`, APK 내려받기(Todo 20) 제외). 앱 포트에서 `/api/device/request`와 4자리 코드 흐름을 없앱니다(웹 포트의 기존 기기 목록·승인 API는 유지). 단 `GET /api/device/status`는 남깁니다: 쿠키 또는 Bearer로 인증된 기기에는 지금처럼 2xx `{state:"approved"}`를 돌려줍니다(지금 앱의 `refresh()`가 이 응답을 받을 때까지 재시도함, `AppModel.kt:263-286`, `Protocol.kt:176`; 옛 앱이 Todo 35 배포 뒤에도 멈추지 않게). 요청 수 제한: `exchange`는 IP당 분당 10회, 넘으면 429; 잠금은 없습니다. 토큰 유효 10분. 토큰·인증 값은 해시만 저장하고 로그에 남기지 않습니다. 기존 승인 기기는 그대로 유효합니다. 인증 예외 경로는 `exchange`, `ping`, APK 내려받기(Todo 20) 세 개뿐입니다. `ping`과 APK 내려받기는 `app_only` User-Agent·Origin 검사(`src/main.ts:479-481`)에서도 뺍니다(setup의 Bun fetch와 폰 브라우저가 부르기 때문). 접속 주소는 이 todo가 만드는 `accessUrl()`이 정합니다: `<home>/access.json`의 `url`, 없으면 기본 경로 인터페이스의 사설 IP와 앱 포트. Todo 27은 이 파일을 씁니다.
   Must NOT do: 웹 포트(127.0.0.1)의 동작을 바꾸지 않습니다. 기존 기기 해시를 다시 만들지 않습니다.
   Closes: GAP-6
@@ -415,7 +511,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(devices): QR enrollment tokens and credential-only app port (89)
   Recommended task executor category: deep-low - 인증 경로 전체와 경쟁 조건을 다룹니다.
 
-- [ ] 15. 기기 등록 화면(웹 설정)과 터미널 QR
+- [x] 15. 기기 등록 화면(웹 설정)과 터미널 QR
   What to do: QR 생성 라이브러리 하나를 `web/vendor/`에 넣습니다(MIT, 예: `qrcode-generator` 1.4.x, `VERSIONS.txt`와 `THIRD_PARTY_NOTICES.md` 갱신). 웹 설정에 "기기 등록" 영역을 만듭니다: QR(등록 payload), 남은 시간 표시, 만료되면 QR을 지우고 "새로 만들기" 버튼, 기기 목록(이름, 모델, 마지막 접속, 취소 버튼). `zigmini setup` 마지막 단계와 `zigmini pair` 명령이 같은 라이브러리로 터미널에 QR을 그립니다(ANSI 블록 문자). QR 화면과 터미널에 토큰 문자열을 따로 출력하지 않습니다.
   Must NOT do: 웹 UI를 외부 포트에 열지 않습니다.
   Closes: GAP-6
@@ -426,7 +522,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(web): device enrollment screen and terminal QR
   Recommended task executor category: visual-engineering - 웹 화면과 QR 표시입니다.
 
-- [ ] 16. Android 게이트웨이별 저장과 QR 등록 (개선 88·89)
+- [x] 16. Android 게이트웨이별 저장과 QR 등록 (개선 88·89)
   What to do: `android/core`에 `GatewayEntry(gatewayId, baseUrl, addedAt)` 목록 저장(SharedPreferences JSON)과 게이트웨이별 `SecretStore`(파일 `zigmini.secret.<gatewayId>`, Keystore 별칭 `zigmini-device-<gatewayId>`)를 만듭니다. 게이트웨이별로 따로 두는 것: 주소, 인증 값, 채팅 캐시, 기록 커서·seq, 받은함·결정, 게이트웨이별 설정(음성, 자동 복사), 알림 상태. 첫 실행 이전: 기존 `server` 값과 `zigmini.secret`이 있으면 `/api/gateway`로 `gatewayId`를 받아 첫 항목으로 옮깁니다(인증 값 그대로). QR 읽기: `com.journeyapps:zxing-android-embedded`(Apache-2.0, Google Play 서비스 불필요)로 `zigmini://enroll` payload를 읽고 `/api/enroll/exchange`를 부릅니다. 주소 직접 입력은 "등록 토큰 붙여 넣기"와 함께 남깁니다. 모든 요청은 `Authorization: Bearer`를 씁니다(`Gateway.kt`의 쿠키 헤더 대체). 단 기존 단일 설정에서 옮긴 첫 항목은 `/api/gateway`가 200을 줄 때까지 기존 `Cookie: zgw_device`와 Bearer를 함께 보냅니다(이 맥의 운영 게이트웨이는 Todo 35 배포 전까지 쿠키만 알고 `/api/gateway`가 없음). `/api/gateway`가 404이면 임시 gatewayId(주소의 SHA-256 앞 16자)로 두고, 200이 오면 진짜 id로 바꿉니다. 연결 화면: 게이트웨이 목록, 추가, 삭제, 활성 선택. 외부 주소 검사: `http://`는 사설 IP, `100.64.0.0/10`, `*.ts.net`, `.local`만 허용하고 그 밖은 거부합니다(HTTPS 필수).
   Must NOT do: 다른 게이트웨이로 요청·답을 보내지 않습니다. 기존 인증 값을 지우지 않습니다.
   Closes: GAP-7, GAP-6
@@ -437,7 +533,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(android): per-gateway stores and QR enrollment (88, 89)
   Recommended task executor category: deep-low - 저장 구조 전환과 이전, 인증 교체를 함께 합니다.
 
-- [ ] 17. Android 다중 연결 알림과 알림에서 전환 (개선 88)
+- [x] 17. Android 다중 연결 알림과 알림에서 전환 (개선 88)
   What to do: `ConnectionService`가 게이트웨이마다 알림 전용 소켓(`role=notify`)을 하나씩 둡니다. 활성 게이트웨이는 채팅 소켓도 둡니다. 포그라운드 알림은 하나이고 게이트웨이별 연결 상태를 줄로 보입니다. 알림 채널과 알림 id를 게이트웨이별로 나눕니다(채널 id `<종류>.<gatewayId>`, 알림 id = gatewayId 해시 + 종류). 알림 제목·아이콘은 그 게이트웨이의 agentName·agentIcon입니다. 알림을 누르면 PendingIntent extras(`gatewayId`, `itemType`, `itemId`)로 앱이 그 게이트웨이로 전환하고 해당 받은함 질문이나 채팅을 엽니다. 한 게이트웨이의 인증 거부(401)는 그 게이트웨이만 멈추고 다른 게이트웨이 연결은 유지합니다(지금은 서비스 전체가 멈춤, `ConnectionService.kt:72`).
   Must NOT do: 진동 전용 알림 규칙을 바꾸지 않습니다.
   Closes: GAP-7
@@ -448,7 +544,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(android): notifications from every gateway and tap-to-switch (88)
   Recommended task executor category: unspecified-high - 서비스와 알림 구조를 함께 바꿉니다.
 
-- [ ] 18. 웹 채팅이 에이전트 프로필을 따름 (개선 87, 웹)
+- [x] 18. 웹 채팅이 에이전트 프로필을 따름 (개선 87, 웹)
   What to do: 지그 말풍선의 이름을 `agentName`, 아바타를 `agentIcon`(없으면 지금 기본)으로 그립니다(`web/app.js:456,522,765,915,948`). `profile.updated`가 오면 이미 그린 지그 말풍선도 `applyNickname()`(`web/app.js:109-121`)과 같은 방식으로 바꿉니다. 웹 참조 표시도 agentName을 씁니다.
   Must NOT do: 사용자 말풍선 동작을 바꾸지 않습니다.
   Closes: GAP-8
@@ -459,7 +555,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(web): agent bubbles follow agent profile (87)
   Recommended task executor category: visual-engineering - 웹 채팅 표시입니다.
 
-- [ ] 19. Android 화면이 에이전트 프로필을 따름 (개선 87, 앱)
+- [x] 19. Android 화면이 에이전트 프로필을 따름 (개선 87, 앱)
   What to do: 앱이 활성 게이트웨이의 `/api/profile`에서 agentName·agentIcon을 읽고, 아이콘을 `/api/profile/icon?v=<버전>`에서 받아 게이트웨이별·버전별로 캐시합니다. `profile.updated`로 다시 적용하고, 느린 GET이 새 값을 덮지 않게 합니다(`AppModel.kt:909-915` 방식). 적용 위치: 채팅 지그 말풍선 이름·아바타(`ui/Screens.kt:865-878`), 참조 표시(`:979`), 사용자 말풍선은 `nickname`(값이 없으면 "나", `:860`), 파티클 허브 아이콘 샘플(`ui/ParticleHub.kt:144`), 작업 상태 화면, 게이트웨이 전환 목록, 알림 제목. 값이 없거나 오프라인이면 내장 `zigmini_profile`과 "지그". 런처 이름·아이콘(`AndroidManifest.xml:15-17`)은 바꾸지 않습니다.
   Closes: GAP-8, GAP-7
   Parallelization: Wave 2 | Blocked by: 16 | Blocks: -
@@ -469,7 +565,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(android): in-app agent profile (87)
   Recommended task executor category: unspecified-high - 여러 화면에 같은 값을 연결합니다.
 
-- [ ] 20. 게이트웨이가 APK를 제공하고 내려받기 QR을 보임
+- [x] 20. 게이트웨이가 APK를 제공하고 내려받기 QR을 보임
   What to do: 게이트웨이는 패키지의 `assets/android/zigmini.apk`와 `zigmini.apk.json`(`versionCode`, `versionName`, `sha256`)을 읽습니다(파일이 없으면 기능 꺼짐 표시). `POST /api/app/download-link`(웹 포트): 유효 10분 토큰 링크 `<접속 주소>/app/zigmini.apk?t=<토큰>` 생성. `GET /app/zigmini.apk?t=`(앱 포트, 인증 예외, 토큰 필수, 유효 시간 안에서 여러 번 받기 허용, `Content-Type: application/vnd.android.package-archive`, `Content-Disposition` 파일 이름 `zigmini-<versionName>.apk`). 이 경로만 `app_only` 브라우저 차단(`src/main.ts:479-481`)에서 뺍니다. `GET /api/app/version`(인증 필요): 제공 APK 버전. 웹 설정과 `zigmini setup`/`zigmini pair --apk`가 내려받기 QR을 보이고 "출처를 알 수 없는 앱 설치 허가가 필요합니다" 안내를 씁니다. Android: 활성 게이트웨이의 `versionCode`가 설치된 값보다 크면 "새 앱 버전" 안내와 내려받기 버튼(시스템 설치 화면 열기)을 보입니다.
   Must NOT do: 토큰 없는 내려받기를 열지 않습니다. 웹 UI를 앱 포트에 열지 않습니다.
   Closes: GAP-9
@@ -480,7 +576,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(gateway): serve APK with one-time download QR
   Recommended task executor category: unspecified-high - 서버 경로, 웹, 앱을 함께 바꿉니다.
 
-- [ ] 21. Android 릴리스 빌드와 서명 설정
+- [x] 21. Android 릴리스 빌드와 서명 설정
   What to do: `android/app/build.gradle.kts`에 `release` 서명 설정을 넣습니다. 키 경로와 비밀번호는 환경 변수 `ZIGMINI_ANDROID_KEYSTORE`, `ZIGMINI_ANDROID_KEY_ALIAS`, `ZIGMINI_ANDROID_STORE_PASSWORD_FILE`, `ZIGMINI_ANDROID_KEY_PASSWORD_FILE`(비밀번호는 파일에서 읽음)로 받습니다. 값이 없으면 release 빌드는 실패합니다(debug 서명으로 몰래 떨어지지 않음). `android/build.sh release`: 슬롯을 얻고 컨테이너에 키 파일을 읽기 전용으로 마운트해 `:app:assembleRelease`, 결과 `android/dist/zigmini.apk`와 sha256, `apksigner verify --print-certs`의 인증서 SHA-256 출력. 6단계까지는 지금 debug 키(볼륨 `zigmini-android-home`의 `debug.keystore`, 별칭 `androiddebugkey`)를 이 변수로 지정해 씁니다(결정: APK 서명 키). `versionCode`·`versionName` 규칙은 그대로입니다. CI `android` job은 debug 빌드를 그대로 씁니다(`test/unit/android-ci-parity.test.ts` 유지).
   Must NOT do: 키 파일을 저장소나 증거에 복사하지 않습니다. 키를 새로 만들지 않습니다(Todo 34).
   Closes: GAP-9
@@ -493,7 +589,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
 
 ### Wave 3 - 업데이트, 정리, 사용량, 음성, 외부 접속
 
-- [ ] 22. 새 버전 알림
+- [x] 22. 새 버전 알림
   What to do: `src/update/check.ts`: 설치 방식은 Todo 2의 `installKind()`로 판별합니다. `npm`이면 6시간마다 `https://registry.npmjs.org/zigmini`의 `dist-tags.latest`를 읽고(`LatestOmoLookup` 방식, `src/version.ts:51-82`), 지금 버전보다 새면 이벤트 `version.available { current, latest, changelogUrl? }`를 보냅니다. `checkout`(이 맥 Docker)이면 알림만 하고 버튼은 보이지 않습니다. 웹: 상단 알림 줄과 설정의 "업데이트" 영역. Android: 활성 게이트웨이의 알림 줄. 조회 실패는 조용히 다음 주기로 넘기고 doctor에만 보입니다.
   Closes: GAP-10
   Parallelization: Wave 3 | Blocked by: 2 | Blocks: 23
@@ -503,7 +599,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(update): new version notice
   Recommended task executor category: unspecified-low - 조회와 이벤트 하나입니다.
 
-- [ ] 23. 업데이트 버튼, 도우미, 자동 되돌리기 (77 연결 지점 포함)
+- [x] 23. 업데이트 버튼, 도우미, 자동 되돌리기 (77 연결 지점 포함)
   What to do: `POST /api/update`(웹 포트, 또는 앱 포트의 인증된 기기; 본문 `{ version, force? }`). 사전 검사: 권한 안내문 버전(Todo 38; 바뀌면 맥에서 동의 필요, 앱 요청은 409). health `busy`가 true이면 `force` 없이는 409 "진행 중인 턴이 끊깁니다". 엔진 고정 버전이 바뀌는 업데이트면 Todo 12의 스키마 경고를 보이고 확인을 받습니다. 순서: (1) 게이트웨이 자신의 연결로 `VACUUM INTO <home>/data/backups/preupdate-<시각>.sqlite`(`src/store.ts:2223`의 기존 함수). (2) 요청 파일 `<home>/update/request.json`을 쓰고 일회 launchd 작업 `<prefix>.updater`(`zigmini _update-helper`)를 띄웁니다. (2-1) 재동의: 사전 검사가 대상 버전의 레지스트리 문서 `versions[<v>].zigmini.permissionNotice.version`을 읽어 지금 `consent.json`과 다르면, 웹 업데이트 창(맥의 127.0.0.1 화면)에 새 안내문을 보이고 `동의` 입력을 받은 뒤에만 진행합니다. CLI `zigmini update`도 같은 확인을 합니다. 앱에서 누른 업데이트가 안내문 버전을 바꾸면 409 "맥에서 새 권한 안내에 동의해야 합니다". 새 동의는 `writePending`으로 `consent.pending.json`에 씁니다. (2-2) 공유 스키마: 새 엔진이 공유 저장소 스키마를 올리는 업데이트(Todo 12의 사전 경고)는 "되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다"를 보이고 사용자 확인을 받습니다. 그 업데이트가 실패해 되돌리면 게이트웨이 패키지·DB·동의·엔진 링크는 옛 것으로 돌아가고, 옛 브리지는 Todo 12의 검사로 시작하지 않습니다. 이때 웹은 떠 있고 health는 `omo:"schema_too_new"`, 안내는 "다시 업데이트하세요(새 엔진 필요)"입니다. 이것이 정해진 복구 경로입니다(다음 업데이트로 복구). (3) 도우미: 실행 중인 패키지 경로(`import.meta.dir`)에서 Bun 전역 설치 루트를 구해 `BUN_INSTALL`로 정합니다(격리 시험 설치가 사용자의 `~/.bun/install/global`에 쓰지 않게). 이전 버전 기록과 되돌리기 출처 만들기(npm 없이 `bun pm pack --destination <home>/update/`로 지금 패키지 폴더를 `prev-<버전>.tgz`로 저장) → 지금 `omo/current`가 가리키는 폴더 이름을 `<home>/update/prev-engine`에 기록 → `bun add -g zigmini@<version>` → 동의 기록 전환(`promotePending`: 지금 `consent.json`을 `consent.prev.json`으로, pending을 `consent.json`으로; 안내문 버전이 같으면 건너뜀; 엔진 설치기의 동의 검사가 새 동의를 보도록 엔진 설치보다 먼저 함) → 새 패키지의 `zigmini setup --non-interactive --engine-only`(엔진 고정 버전이 바뀐 경우만; 동의 검사를 건너뛰지 않음) → `launchctl kickstart -k` 게이트웨이·브리지 → `/api/health` `omo:"ready"`를 120초까지 기다림 → 실패하면 되돌리기: 게이트웨이 정지, 백업 DB 복원, `bun add -g <home>/update/prev-<버전>.tgz`, 엔진 링크 복원(`omo/current`를 `prev-engine`의 폴더로; 그 폴더는 GC의 "직전 버전"으로 보호됨, Todo 24), 동의 복원(`restorePrev`), 재시작, 결과 기록. 성공하면 `consent.prev.json`을 지웁니다. (4) 결과 이벤트 `update.result { ok, from, to, rolledBack, logPath }`. CLI `zigmini update [version]`은 같은 흐름을 터미널에서 돌립니다(버전을 비우면 `latest`). 진행 단계는 `update.progress`로 웹·앱에 보입니다. `src/update/strategy.ts`에 `UpdateStrategy { name; run(ctx) }` 경계를 두고 이번에는 `restartAll` 하나만 구현합니다. 개선 77(무중단)은 나중에 `generationHandoff` 전략으로 이 경계에 붙습니다(`.omo/plans/gateway-zero-downtime-upgrade.md` 6.6절). 되돌리기 뒤에는 백업 이후 생긴 기록이 없어질 수 있다고 결과 문구에 씁니다.
   Must NOT do: 77의 세대 이관을 구현하지 않습니다. 이 맥(checkout 방식)에서는 버튼을 보이지 않습니다.
   Closes: GAP-10, GAP-15(77)
@@ -514,7 +610,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(update): update button with backup and automatic rollback
   Recommended task executor category: deep-high - 자기 자신을 바꾸는 프로세스, 되돌리기, 77과의 경계를 불변식으로 설계해야 합니다.
 
-- [ ] 24. 리소스 정리 보고와 확인 뒤 정리 (개선 66)
+- [x] 24. 리소스 정리 보고와 확인 뒤 정리 (개선 66)
   What to do: `src/gc.ts`(게이트웨이 안에서 실행)가 후보를 찾습니다. checkout·Docker 방식(이 맥 이전 전)에서는 컨테이너가 호스트 프로세스와 폴더를 볼 수 없으므로 DB 백업 후보만 계산합니다. 프로세스 후보는 npm 방식에서 `bun host/omo-bridge/rpc-host-gc.ts list --json`을 하위 프로세스로 불러 얻습니다(게이트웨이가 `host/` 코드를 import하지 않음; 지금 CLI는 위치 인자 `list|stop`이고 JSON 출력이 없으므로 이 todo가 `--json`을 더함, `rpc-host-gc.ts:224-237`). 종류: OMO 버전 폴더(`current`가 아니고 직전 버전이 아니고 그 버전 프로세스가 없음), DB 백업(최근 10개와 30일 안 유지, 나머지 후보), 업데이트 남은 파일(`<home>/update/`의 오래된 로그·요청), 임시 폴더(`$TMPDIR/zgw-*`·`zigmini-*`, 여는 프로세스 없음, 7일 지남), 이전 버전 RPC 호스트 데몬(`rpc-host-gc.ts` 규칙, 부모 PID 1). 후보마다 종류, 대상, 이유, 경과 시간, 크기. 표시: `zigmini doctor`, 웹 설정의 "정리" 영역(후보 수와 목록), `GET /api/gc`. 정리는 사용자가 항목 또는 종류를 골라 누를 때만 합니다(`POST /api/gc/clean`, 웹 포트). 데몬은 SIGTERM만 씁니다. 작업 카드 자동 닫기, worktree 정리, Docker 정리는 하지 않습니다(66의 사용자 결정 미정 항목).
   Must NOT do: 운영 데이터, 현재·직전 OMO, `.omo/evidence`, 비밀 값을 후보로 넣지 않습니다. SIGKILL을 쓰지 않습니다.
   Closes: GAP-15(66)
@@ -525,7 +621,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(gc): report and user-confirmed cleanup (66)
   Recommended task executor category: unspecified-high - 종류별 안전 규칙이 여럿입니다.
 
-- [ ] 25. '/' 사용량 명령 (개선 30)
+- [x] 25. '/' 사용량 명령 (개선 30)
   What to do: 채팅 명령 `/usage`를 게이트웨이가 처리합니다(`/version`과 같은 방식, OMO로 보내지 않음). 엔진 어댑터의 에이전트 폴더에서 `auth.json`과 `credential-pool-state.json`을 읽기 전용으로 읽고(omo-usage 0.1.0 `src/auth.ts`, `src/pool.ts` 방식), 계정 슬롯마다 제공자 사용량 API를 병렬로 부릅니다(Claude `api.anthropic.com/api/oauth/usage`, ChatGPT `chatgpt.com/backend-api/wham/usage`, Grok, Kimi). 출력: 슬롯 이름, 제공자, 남은 비율, 초기화 시각, 고정 슬롯 표시. 한 계정이 실패해도 나머지를 보입니다. 이메일·계정 id·토큰을 응답·로그·알림에 넣지 않습니다. 이 맥의 Docker 실행에서는 `auth.json`이 마운트되지 않으므로 "이 실행 방식에서는 쓸 수 없습니다(이전 뒤 사용)"를 답합니다. 슬래시 메뉴에 `/usage`를 넣습니다(웹 `web/slash.js`, 앱 명령 목록).
   Must NOT do: `auth.json`과 풀 파일에 쓰지 않습니다. `compose.yaml` 마운트를 바꾸지 않습니다.
   Closes: GAP-15(30)
@@ -536,7 +632,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(chat): /usage account usage command (30)
   Recommended task executor category: unspecified-high - 비밀 값 취급과 외부 API 여러 개입니다.
 
-- [ ] 26. 음성을 원할 때 설치하고 켜기
+- [x] 26. 음성을 원할 때 설치하고 켜기
   What to do: 패키지에 `host/stt-server/server.py`, `host/tts-server/server.py`를 넣습니다(Todo 4의 `files`). `src/voice/install.ts`: (1) `uv`: `<home>/voice/bin/uv`가 없으면 astral-sh/uv GitHub 릴리스의 `uv-aarch64-apple-darwin.tar.gz`를 받아 고정 sha256으로 확인하고 풉니다(버전과 sha256은 `host/voice/uv.lock.json`에 고정). (2) 서버 파일을 `<home>/voice/{stt,tts}`로 복사. (3) `uv run --script`로 의존성 미리 설치. ffmpeg: `host/stt-server/server.py:36`이 파일 경로를 넘기는 `mlx_whisper`는 `load_audio()`에서 외부 `ffmpeg` 명령을 부릅니다. Bun만 있는 맥에는 ffmpeg가 없으므로, 이 todo에서 `server.py`의 인라인 의존성에 `av`(PyAV; macOS arm64 휠에 디코딩 라이브러리가 들어 있음)를 넣고, 받은 파일을 PyAV로 16kHz 모노 float32 배열로 디코딩해 `mlx_whisper.transcribe`에 배열로 넘깁니다(외부 ffmpeg 불필요). 이 맥의 STT도 같은 서버 파일을 쓰므로 동작이 같아야 합니다(webm/opus, wav, m4a). (4) 모델 받기: STT `mlx-community/whisper-large-v3-turbo`, TTS Qwen3-TTS(지금 `host/tts-server/server.py:1-29`의 모델 이름, 경로는 `<home>/voice/models`로 바꿈, `ZGW_TTS_MODEL_DIR`). 진행률 이벤트 `voice.install.progress`. (5) launchd `<prefix>.stt`, `<prefix>.tts`(KeepAlive, 음성 켜짐일 때만 등록). 설치가 끝나면 `<home>/voice/installed.json`을 씁니다. npm 설치의 게이트웨이는 음성 켜짐 판정을 `voice-setting`이 켜짐이고 `installed.json`이 있을 때만 참으로 봅니다(checkout·Docker 방식은 지금 규칙 그대로). 켜짐인데 설치가 없으면 doctor가 경고합니다. 웹·앱 설정의 음성 영역: "음성 설치"(예상 크기 표시), 진행률, 켜기·끄기(개선 71 토글과 연결: 끄면 두 에이전트 bootout, 켜면 bootstrap). 새 설치는 `mlx-serve`(23244)를 쓰지 않고 TTS 주소를 23245로 둡니다. 이 맥은 지금 음성 구성(`host/voice/*`, `voice-watch`, `mlx-serve`)을 그대로 씁니다.
   Must NOT do: npm 설치 때 음성을 받지 않습니다. 이 맥의 `~/.mlx-serve`와 음성 프로세스를 건드리지 않습니다.
   Closes: GAP-11
@@ -547,7 +643,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(voice): install voice on demand outside the package
   Recommended task executor category: unspecified-high - 내려받기, 무결성, launchd, 설정 화면을 함께 다룹니다.
 
-- [ ] 27. setup의 외부 접속 선택
+- [x] 27. setup의 외부 접속 선택
   What to do: `src/cli/access.ts`와 setup 단계 "외부 접속": (a) Tailscale - `tailscale` CLI가 있으면 `tailscale status --json`으로 MagicDNS 이름과 100.x 주소를 읽고, 없으면 설치 안내(맥과 폰 모두). 접속 주소 `http://<magicdns>:<앱 포트>`. (c1) 집 Wi-Fi만 - 기본 경로 인터페이스의 사설 IP로 `http://<ip>:<앱 포트>`. (c2) 자기 도메인 - `https://` 주소만 받고, setup은 이 단계에서 주소만 검사(`https://` 형식)하고 저장합니다. 연결과 인증서 확인(`https://<도메인>/api/enroll/ping`, 인증 없는 200 경로, Todo 14)은 서비스가 시작된 뒤 setup의 마지막 확인 단계에서 합니다. 실패하면 설치는 그대로 두고 경고와 프록시 설정 안내, `zigmini doctor`의 접속 항목 이상을 보입니다. 웹 설정에서 다시 고를 때는 서버가 이미 떠 있으므로 바로 확인합니다. 리버스 프록시 예시(Caddy 한 블록)를 안내합니다. 결과를 `<home>/access.json`에 쓰고, 앱 포트(경로 모듈의 값: 기본 8701, 시험에서는 B+1)를 `ZGW_LAN_PORT`, `ZGW_LAN_HOST=0.0.0.0`과 함께 launchd 환경에 넣습니다. 등록 QR과 내려받기 QR은 이 주소를 씁니다. 웹 설정에서 다시 고를 수 있습니다. (c2)는 Todo 14(인증 강제) 뒤에 만듭니다(의존 관계로 보장). 접속 주소 계산 `accessUrl()`은 Todo 14 것이고, 이 todo는 `access.json`을 씁니다.
   Must NOT do: 사용자의 Tailscale·라우터·프록시 설정을 바꾸지 않습니다(안내만).
   Closes: GAP-12
@@ -560,7 +656,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
 
 ### Wave 4 - 릴리스 흐름, 이전 도구, 문서
 
-- [ ] 28. 릴리스 패키지 만들기와 npm 발행 절차
+- [x] 28. 릴리스 패키지 만들기와 npm 발행 절차
   What to do: `scripts/release-pack.ts`: (1) git 작업 트리가 깨끗하고 HEAD가 `v<package.json 버전>` 태그인지 확인(아니면 중단). (2) `./android/build.sh release`(슬롯 사용)로 APK를 만들고 `assets/android/zigmini.apk`와 `zigmini.apk.json`을 씁니다(`versionName`이 패키지 버전과 같은지 확인). (3) `bun scripts/secret-scan.ts --pack --apk-sources`가 0건이어야 함. (4) `npm pack`으로 tarball, 파일 목록·크기·sha256을 `.omo/evidence/release/<버전>/pack.json`에 씀. (0) 사전 확인: `npm whoami`(로그인 상태; 로그인 전이면 멈추지 않고 "발행 전에 `npm login`이 필요합니다"만 출력), `npm view zigmini`(404이면 이름이 비어 있음; 다른 사람이 가졌으면 중단하고 `@<npm 사용자>/zigmini`로 바꿀지 ask_user_question). (4-1) tarball이 60MB를 넘으면 중단하고 크기를 기록합니다. `package.json`의 `zigmini.permissionNotice`가 기준 파일과 같은지 확인합니다(Todo 38). (5) 발행 명령 안내: `npm publish <tarball> --access public --tag latest --otp <코드>`(사용자 `npm login`과 2FA 코드 필요). README "운영 배포의 버전 번호"(`README.md:146-159`)에 태그 push 뒤 단계로 "release-pack → 사용자 npm 로그인 확인 → publish → `npm view zigmini@<버전> version` 확인 → GitHub Pre-release에 같은 APK 첨부"를 넣습니다. `assets/android/`는 `.gitignore`에 넣습니다(산출물을 커밋하지 않음).
   Must NOT do: 이 todo에서 발행하지 않습니다. npm 토큰을 파일에 저장하지 않습니다.
   Closes: GAP-13
@@ -571,7 +667,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(release): release-pack and npm publish procedure
   Recommended task executor category: unspecified-high - 빌드, 검사, 절차 문서를 함께 묶습니다.
 
-- [ ] 29. CI 갱신과 CI 뮤테이션 (개선 47)
+- [x] 29. CI 갱신과 CI 뮤테이션 (개선 47)
   What to do: `.github/workflows/ci.yml`: 엔진 고정 버전 경로(Todo 3)를 따릅니다. `unit` job에 `npm pack --dry-run --json` 파일 목록 검사 단계(Todo 4 테스트 재사용, 몇 초)를 넣습니다. 새 job `mutation`: `if: github.event_name == 'workflow_dispatch' && inputs.mutation == true`, 시드 `ZGW_MUTATION_SEED`는 커밋 SHA 앞 8자리를 10진수로 바꾼 값, `ZGW_MUTATION_COUNT` 기본값, `timeout-minutes: 15`. dev→main PR의 필수 job은 `unit`·`contract`·`android` 그대로입니다. Wave 4가 끝나면 통합 브랜치에서 `workflow_dispatch`를 한 번 돌려 Linux CI(unit·contract·android)가 통과하는지 확인하고, 쓴 시간(분)을 증거에 기록합니다(PR에서 처음 실패해 시간을 낭비하지 않게). README "테스트"와 AGENTS.md의 뮤테이션 실행 장소 문구에 "CI 뮤테이션은 수동 실행 전용(무료 시간 보호), dev 머지 전 로컬 실행 규칙은 그대로"를 씁니다.
   Must NOT do: dev push 트리거를 켜지 않습니다. 자동 실행 job을 늘리지 않습니다.
   Closes: GAP-15(47)
@@ -582,7 +678,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | ci: pack check and dispatch-only mutation job (47)
   Recommended task executor category: quick - 워크플로 파일과 검사 하나입니다.
 
-- [ ] 30. `zigmini migrate` 이전 도구
+- [x] 30. `zigmini migrate` 이전 도구
   What to do: `src/cli/migrate.ts`: `zigmini migrate --from ~/.zigmini-gateway [--dry-run]`와 분리 실행용 `zigmini migrate-run`(Todo 36의 유휴 대기와 (a)~(h)를 순서대로 돌리고 실패하면 (g)로 되돌림; 유휴 대기는 health 조회 함수를 인자로 주입; 시작할 때 `~/.zigmini/migrate-state.json`이 있고 완료 표시가 없으면 다시 돌지 않고 "이전 시도가 끝나지 않았습니다. 결과를 확인하세요"로 멈춤(재진입 금지), 단계마다 이 파일에 진행 상태를 씀; 정지·시작 스크립트 경로와 launchctl 호출은 함수 인자로 주입; `--dry-run`은 계획만 출력). 사전 조건: 옛 게이트웨이가 멈춰 있음(`docker compose ps`에 게이트웨이 없음, 8700·8701·18990 포트 비어 있음; 아니면 "먼저 사용자 허가를 받고 ./stop.sh" 안내 후 중단). migrate는 `/api/health`를 부르지 않습니다. 유휴 확인(`busy:false`)은 정지 전에 Todo 36 (1)이 합니다. 순서: (1) `<from>/gateway-data`를 `<home>/data`로 복사(이동 아님), 복사본에 `PRAGMA integrity_check`. (2) `secrets/` 복사(권한 유지). (3) 설정 파일 `<home>/config.env`에 이 맥 값 유지(`PATH`는 옛 `~/Library/LaunchAgents/com.zigmini.gateway.plist`의 `EnvironmentVariables.PATH` 값을 그대로 옮김; 그래야 OMO의 bash 도구가 `gh`, `docker`, `uv`를 찾음, `host/launchd/install.sh:35-50`): `ZGW_OMO_SESSION_DIR=<from>/omo-agent/sessions`(DB의 세션 절대 경로 보존), 포트 8700/8701/18990, `ZGW_LAN_HOST`, Notion 토큰 경로, 음성 구성(TTS 23245, 모델 경로 `~/.mlx-serve/...` 유지, `voice-setting` 복사), 그리고 `compose.yaml`의 `environment`에 있는 값 중 컨테이너 경로·컨테이너 주소가 아닌 것 전부(예: `ZGW_TTS_MODEL`, `ZGW_TTS_VOICE`, `compose.yaml:25,27`; `ZGW_OMO_PERMISSION_PRESET`). 컨테이너 경로(`/data` 등)와 `host.docker.internal` 주소는 호스트 값으로 바꿉니다. (4) OMO: `<from>/omo/current`가 가리키는 버전이 엔진 고정 버전과 같으면 그 폴더를 복사, 다르면 설치기로 설치. (4-0) 사전 조건에 하나를 더합니다: 유효한 동의 기록(`<home>/consent.json`, Todo 38)이 있어야 합니다. 없으면 "먼저 `zigmini consent`" 안내 후 중단합니다. (5) 음성 넘겨받기: 옛 `voice-setting`을 복사해 유지하고, 지금 `host/voice/lib.sh`의 `voice_apply`가 띄우는 프로세스 전부(STT 8787, TTS 23245)를 같은 명령(단 `uv`는 migrate 때 `command -v uv`로 찾은 절대 경로)·포트·모델 경로(`~/.mlx-serve/models/...`, Hugging Face 캐시)로 launchd 에이전트 `<prefix>.stt`, `<prefix>.tts`로 등록하는 계획을 만들고(`mlx-serve` 23244는 넘겨받지 않음: `stop.sh`가 끄지 않고 다른 프로그램과 함께 쓰며, 게이트웨이 TTS는 23245, `compose.yaml:24`), `<home>/voice/installed.json`에 `{ "adopted": true, "servers": [...], "models": [...] }`를 씁니다. 서버 소스는 패키지의 `host/stt-server`, `host/tts-server`를 씁니다. 등록 자체는 `zigmini setup`의 launchd 단계(Todo 9·26의 음성 에이전트)가 합니다. (6) 결과 요약과 되돌리기 명령. migrate는 동의를 묻지 않습니다(동의는 Todo 36에서 migrate 전에 한 번). `--dry-run`은 계획만 출력합니다. 되돌리기 문서: 새 에이전트 bootout → `host/launchd/install.sh` → `./start.sh`(옛 폴더 그대로이므로 Docker 운영 복귀, 이전 뒤 생긴 기록은 옛 DB에 없음).
   Must NOT do: 옛 폴더의 `gateway-data/`와 `secrets/`를 지우거나 바꾸지 않습니다(OMO 세션 폴더는 같은 경로를 계속 쓰므로 새 실행이 그 안에 세션 파일을 씀; 되돌리면 옛 실행이 같은 엔진 버전으로 이어 받음). 실행 중인 옛 게이트웨이의 DB를 열지 않습니다.
   Closes: GAP-14
@@ -593,7 +689,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(cli): zigmini migrate from the Docker install
   Recommended task executor category: deep-low - 데이터 보존 규칙을 정확히 지켜야 합니다.
 
-- [ ] 31. 공개 README와 운영 문서 나누기
+- [x] 31. 공개 README와 운영 문서 나누기
   What to do: `README.md`를 공개 사용자 안내로 다시 씁니다(패키지에 들어감): 요구 사항(M칩 맥, Bun), 설치, setup, 외부 접속 세 가지, 폰 등록, 음성 설치, 업데이트, 문제 해결(`zigmini doctor`), 제거(`zigmini stop`, launchd 해제, 폴더 삭제), 라이선스(비상업). 지금 README의 운영·개발 내용(브랜치 규칙, 배포, 버전 번호, 테스트, launchd, 보안 메모)은 `docs/operator.md`로 옮깁니다(패키지에 안 들어감). AGENTS.md와 다른 문서의 README 절 링크를 새 위치로 고칩니다. 공개 README는 Todo 5 검사 0건이어야 합니다.
   Must NOT do: 운영 규칙의 내용을 바꾸지 않습니다(위치만 옮김, Todo 40 전까지).
   Closes: GAP-1, GAP-13
@@ -606,7 +702,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
 
 ### Wave 5 - 새 설치 검증
 
-- [ ] 32. 격리 새 설치 검사 스크립트와 실행
+- [x] 32. 격리 새 설치 검사 스크립트와 실행
   What to do: `scripts/fresh-install-check.ts`: (1) 통합 브랜치에서 시험 버전(`0.0.0-qa.<시각>`)으로 tarball 두 개(N, N+1)를 만듭니다(APK는 debug 키 release 빌드). (2) node·npm이 없는 PATH를 만듭니다: `<tmp>/bin`에 bun 실행 파일 하나만 링크하고 `PATH=<tmp>/bin:/usr/bin:/bin:/usr/sbin:/sbin`(`command -v node npm`이 실패하는지 먼저 확인). 이 PATH와 격리 홈·`BUN_INSTALL`·시험 포트·라벨 접두사로 `bun add -g <N tarball>`. setup과 업데이트·되돌리기 단계도 이 PATH에서 돌립니다. (3) `printf '동의\n' | zigmini setup --non-interactive --accept-license --access lan`(가짜 모델 에이전트 폴더, 실제 npm에서 OMO 받기; 거부 입력으로 미설치도 한 번 확인). (4) 확인: health ready, `zigmini doctor --json` 정상, 등록 토큰 → 교환 → Bearer `/api/gateway` 200, 인증 없는 요청 401, APK 내려받기 sha256, `/usage` 응답 형식, 음성 설치(`--with-voice` 선택 시), 업데이트 N → N+1(`ZIGMINI_UPDATE_SOURCE`), 실패하는 N+1로 자동 되돌리기, GC 보고. (5) `zigmini stop --uninstall` → 라벨·plist·프로세스·포트 0 → 폴더 삭제. `--from-registry <버전>` 방식: (1)~(2) 대신 격리 `BUN_INSTALL`로 `bun add -g zigmini@<버전>`(레지스트리)을 받고, 업데이트·되돌리기 단계는 건너뜁니다(Todo 35가 씀). 설치 명령 순서는 공개 README(Todo 31)의 순서를 그대로 따릅니다. 결과 JSON에 단계별 통과·시간. 슬롯 `fresh-install`(omo-check와 같은 상한 1).
   Must NOT do: 운영 포트·라벨·홈을 쓰지 않습니다. 사용자의 전역 Bun을 쓰지 않습니다.
   Closes: GAP-1, GAP-2, GAP-4, GAP-6, GAP-10
@@ -617,7 +713,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | test: isolated fresh install check
   Recommended task executor category: deep-low - 전체 흐름을 하나의 재현 가능한 검사로 묶습니다.
 
-- [ ] 33. 다른 맥에서 새 설치 시험 (사용자 결정: 발행 전)
+- [x] 33. 다른 맥에서 새 설치 시험 (사용자 결정: 발행 전)
   What to do: Todo 32의 N tarball과 `docs/second-mac-check.md`(명령 순서: Bun 확인 → `bun add -g ./zigmini-<버전>.tgz` → `zigmini setup` → 폰 QR 등록 → 채팅 한 번 → `zigmini doctor --json > report.json`)를 준비합니다. 다른 맥에 SSH가 설정되어 있으면(실행 조정자가 ask_user_question으로 호스트 이름을 물음, 필수 아님) 에이전트가 직접 실행합니다. SSH가 없으면 ask_user_question(required, waitForAnswer true)으로 사용자에게 실행을 부탁하고 `report.json`의 위치를 받습니다. 폰 QR 등록과 채팅 한 번은 사용자가 합니다(실제 폰과 실제 모델 계정이 필요함). 결과의 이상은 새 todo로 고칩니다.
   Must NOT do: 다른 맥의 사용자 데이터를 지우지 않습니다.
   Closes: GAP-1, GAP-6, GAP-9
@@ -676,7 +772,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | chore: remove Docker runtime after migration
   Recommended task executor category: unspecified-low - 파일 삭제와 규칙 문서 갱신입니다.
 
-- [ ] 38. 풀 액세스 권한 안내와 필수 동의 (명령 3)
+- [x] 38. 풀 액세스 권한 안내와 필수 동의 (명령 3)
   What to do: 안내문의 기준 파일 `assets/permission-notice.json`(`{ version: 1, text }`)을 둡니다. 안내문에는 코드로 확인한 사실만 씁니다. 각 문장의 근거(file:line)를 증거 파일에 남기고, 확인하지 못한 문장은 쓰지 않습니다. 이미 확인한 사실: (1) 게이트웨이 OMO의 권한 프리셋은 `full-access`이고, 이 프리셋은 모든 권한·모든 대상에 `allow` 규칙 하나입니다(senpi 2026.10.11 `dist/core/extensions/builtin/permission-system/config.js:8` `{ permission: "*", pattern: "*", action: "allow" }`). 그래서 도구 호출마다 사용자 승인을 받지 않습니다. (2) 게이트웨이와 브리지는 로그인한 macOS 사용자의 LaunchAgent로 돕니다(Todo 9). 실행자가 확인해 쓸 것: 사용자 계정 권한 안의 파일 읽기·쓰기·삭제(엔진의 read/edit/write 도구), 셸 명령 실행(bash 도구), 네트워크 접근(웹 가져오기·검색 도구, 모델 API), 로그인한 모델 계정 사용과 사용량 소비(`<agentDir>/auth.json`), 공유 `~/.omo/agent`(세션, 메모리, 설정)를 같이 씀, 등록한 폰 앱의 요청도 같은 권한으로 실행됨, 샌드박스 유무(senpi 설정에서 확인; 없으면 "격리 없음"). `src/consent/consent.ts`: 동의 기록 `<home>/consent.json`(`{ noticeVersion, noticeSha256, acceptedAt, zigminiVersion }`, 권한 0600)을 읽고 씁니다. setup 단계(Todo 10의 (1) 플랫폼 검사 바로 뒤, 폴더 생성·OMO 설치·launchd 등록 전): 안내문 전체를 보이고 "동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다"를 묻습니다. 터미널이 아니면 표준 입력 한 줄을 읽습니다. 정확히 `동의`가 아니면 "동의하지 않아 아무것도 설치하지 않았습니다. 게이트웨이를 쓸 수 없습니다"를 출력하고 종료 코드 3으로 끝납니다(홈 폴더도 만들지 않음). 동의하면 기록을 쓰고 다음 단계로 갑니다. 시작 게이트(npm 설치에만, Todo 2의 `installKind()`로 판별): `zigmini start`, 게이트웨이 서버 시작(`src/main.ts` 서버 생성 전), 브리지 시작(`host/omo-bridge/bridge.ts` 시작 부분)이 기록을 확인합니다. 기록이 없거나 `noticeVersion`이 패키지 안내문과 다르면 포트를 열지 않고, 로그에 "권한 동의가 없습니다(안내문 버전 N). 맥 터미널에서 `zigmini consent`를 실행하세요"를 쓰고 종료 코드 0으로 끝납니다(KeepAlive `SuccessfulExit:false`라 다시 뜨지 않음). `zigmini consent`: 안내문을 보이고 동의를 기록합니다(홈 폴더가 없으면 `consent.json`만 담은 홈 폴더를 만듦; 거부하면 기록을 지우고 `zigmini stop`). setup은 지금 안내문 버전의 유효한 기록이 이미 있으면 다시 묻지 않습니다. `zigmini doctor`·`status`: 동의 상태(버전, 시각, 없음/만료)를 보입니다. 업데이트 때의 재동의와 동의 기록 전환은 Todo 23이 이 todo의 `src/consent/consent.ts` 함수(`readConsent`, `writePending`, `promotePending`, `restorePrev`)로 구현합니다. `package.json`에 `"zigmini": { "permissionNotice": { "version", "sha256", "text" } }`를 두고(레지스트리 문서에 package.json 필드가 그대로 실리므로, 업데이트 창이 새 안내문 본문을 tarball을 받지 않고 읽음) 단위 테스트가 기준 파일과 같은지 확인합니다. 안내문 내용을 바꾸는 변경은 `version`을 1 올려야 합니다(테스트: 본문 sha256이 바뀌었는데 version이 같으면 실패).
   Must NOT do: 동의를 건너뛰는 플래그·환경 변수를 만들지 않습니다. 이 맥의 checkout·Docker 실행에 게이트를 적용하지 않습니다(Todo 36 전). 안내문에 확인하지 않은 권한을 쓰지 않습니다.
   Closes: GAP-18
@@ -687,7 +783,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | feat(consent): mandatory full-access notice and consent gate
   Recommended task executor category: unspecified-high - 설치·시작·업데이트 세 경로와 안내문 근거 확인을 함께 다룹니다.
 
-- [ ] 39. Docker 이미지 회귀 검사 (IS-17)
+- [x] 39. Docker 이미지 회귀 검사 (IS-17)
   What to do: `scripts/docker-image-check.sh`를 만듭니다. (1) `docker build -t zigmini-gateway:qa-<시각> .`(운영 태그 `dev`·`previous`를 쓰지 않음). (2) `compose.yaml`과 같은 환경 변수로 `docker run -d --name zigmini-qa-<시각>`을 시험 포트(N=39: 웹 18780, 앱 18781)와 임시 데이터 폴더 볼륨으로 띄웁니다(운영 compose 프로젝트·컨테이너·볼륨을 쓰지 않음; OMO 주소는 쓰지 않는 시험 포트). (3) `/api/health`가 200이고 `ok` 필드가 있는지 확인합니다. 그리고 QA 컨테이너 안에서 `docker exec zigmini-qa-<시각> bun -e` 로 `/version` 채팅 답과 같은 함수(`src/version.ts:139`의 `createVersionReport`, `:104`의 `formatVersionReport`)를 불러, 결과에 `/app/package.json`의 버전과 OMO 고정 버전(지금 트리에서는 `test/contract/compat.json`, Todo 3 뒤에는 `src/engine/compat.json`; `src/version.ts`가 읽는 경로를 그대로 따름)이 들어 있는지 확인합니다. 새 API를 만들지 않습니다. (4) 컨테이너·이미지·임시 폴더를 지웁니다. 실행 시점: 통합 브랜치를 dev에 머지하기 전(Commit strategy), F3, 그리고 `Dockerfile`·`.dockerignore`·`src/runtime`·`src/engine`을 바꾼 todo의 통합 머지 전. 무거운 명령 슬롯 `test`를 씁니다.
   Must NOT do: 운영 컨테이너·이미지 태그·볼륨을 건드리지 않습니다. `docker compose`를 운영 프로젝트 이름으로 실행하지 않습니다.
   Closes: GAP-17
@@ -712,16 +808,16 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
 ## Final verification wave
 > Runs in parallel after ALL todos. ALL must APPROVE. Surface results and wait for the user's explicit okay before declaring complete.
 > 실행 시점: F1~F4는 Wave 5 뒤, dev 머지 전에 도는 발행 전 관문입니다(Wave 6~7은 그 뒤). 발행 전 관문은 발행 전에 만들 수 있는 증거로 판정합니다: IS-9는 Todo 20·21(현재 debug 키 release 빌드의 서명 확인과 내려받기 sha256), IS-11은 Todo 26(새 설치 음성)과 Todo 30(넘겨받기 계획 픽스처), IS-13은 Todo 28(시험 태그 release-pack, 비밀 값 0), IS-14는 Todo 30(옛 홈 픽스처 이전), IS-17은 Todo 39와 Todo 2. 최종 확인(F4-final)은 Todo 37 뒤에 돌고 IS-9(Todo 34 새 지문 하나), IS-11(Todo 36 음성 에이전트 health 200), IS-13(Todo 35 발행과 레지스트리 설치), IS-14(Todo 36 이전과 옛 폴더 불변), IS-17(Todo 35 `./deploy.sh` 뒤 health)을 확인합니다. 최종 확인이 통과해야 이 계획이 끝납니다.
-- [ ] F1. Plan compliance audit
+- [x] F1. Plan compliance audit
   계획의 Must have·Must NOT have와 결정 표를 통합 브랜치 변경과 1:1로 대조합니다. C 목록 항목 구현 0, 패치 예정 노트 새 항목 0, 운영 변경 0을 확인합니다.
   Recommended task executor category: unspecified-high
-- [ ] F2. Code quality review
+- [x] F2. Code quality review
   변경 파일 전체의 타입 검사, 빈 함수·TODO·skip 0, 비밀 값 검사 0, 경계 테스트 통과를 확인합니다.
   Recommended task executor category: unspecified-high
-- [ ] F3. Real manual QA
+- [x] F3. Real manual QA
   Todo 32 스크립트와 Todo 39 이미지 검사를 새로 한 번씩 실행하고, Aside 브라우저로 웹 설정(등록, 업데이트, 음성, 정리) 화면을 데스크톱·모바일 폭으로 확인합니다. Android는 `./android/build.sh test`와 Todo 33 결과를 확인합니다.
   Recommended task executor category: unspecified-high
-- [ ] F4. Ideal-state fidelity
+- [x] F4. Ideal-state fidelity
   IS-1~IS-18을 아래 Success criteria 표의 증거와 1:1로 대조합니다(발행 전 관문과 최종 확인의 증거 구분은 위 실행 시점 절). 모자란 행은 새 `- [ ] N.` todo로 만듭니다.
   Recommended task executor category: unspecified-high
 

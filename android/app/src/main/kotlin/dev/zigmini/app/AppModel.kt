@@ -2,12 +2,16 @@ package dev.zigmini.app
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.compose.ui.graphics.ImageBitmap
 import dev.zigmini.core.ActionAnswer
+import dev.zigmini.core.AgentProfile
+import dev.zigmini.core.mergeProfile
 import dev.zigmini.core.CardGate
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.ChatState
@@ -36,10 +40,20 @@ import dev.zigmini.app.ui.ImageLoader
 import dev.zigmini.core.ClientMessages
 import dev.zigmini.core.ConversationActivity
 import dev.zigmini.core.DEVICE_COOKIE
+import dev.zigmini.core.GatewayEntry
+import dev.zigmini.core.GatewayList
+import dev.zigmini.core.ITEM_QUESTION
+import dev.zigmini.core.NotifyTarget
+import dev.zigmini.core.isAllowedGatewayUrl
+import dev.zigmini.core.isEnrollToken
 import dev.zigmini.core.isServerUrl
+import dev.zigmini.core.parseEnrollPayload
 import dev.zigmini.core.Envelope
 import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewayException
+import dev.zigmini.core.UpdateAnswer
+import dev.zigmini.core.updateRefusalText
+import dev.zigmini.core.updateSettledOf
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.PairingStatus
 import dev.zigmini.core.HistoryPage
@@ -50,26 +64,47 @@ import dev.zigmini.core.ModelChoice
 import dev.zigmini.core.ModelInfo
 import dev.zigmini.core.SlashCommand
 import dev.zigmini.core.historyPage
+import dev.zigmini.core.offersAppUpdate
+import dev.zigmini.core.ServedApp
+import dev.zigmini.core.VoiceInstallProgress
+import dev.zigmini.core.VoiceInstallStatus
+import dev.zigmini.core.voiceInstallProgressOf
+import dev.zigmini.core.withVoiceProgress
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonElement
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
 import java.util.UUID
 
-const val DEFAULT_SERVER = "http://redacted75:8701"
+const val DEFAULT_SERVER = ""
 internal const val PREFS = "zigmini"
-private const val KEY_SERVER = "server"
 
 /** The gateway only accepts app devices that send this User-Agent. */
 internal fun userAgent() = "zigmini-android/${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE}; ${Build.MODEL})"
 
-internal fun serverUrl(context: Context): String =
-    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_SERVER, null) ?: DEFAULT_SERVER
+/** The address the app starts with: the active gateway's saved address, or none on a fresh install. */
+internal fun defaultServer(stored: String?): String = stored ?: DEFAULT_SERVER
+
+/** The name this phone enrolls under; the gateway keeps at most 64 characters. */
+internal fun enrollDeviceName() = "지그미니 앱 · ${Build.MODEL}".take(64)
+
+/**
+ * One gateway's connection: requests made through a session's [GatewayApi] carry only that gateway's credential, and a
+ * switch to another gateway starts a new session, so nothing of one gateway reaches another.
+ */
+private class Session(@Volatile var entry: GatewayEntry?, @Volatile var credential: String?)
 
 enum class Screen { Loading, Pairing, Chat }
 
@@ -84,6 +119,12 @@ data class UiState(
     val ttsEnabled: Boolean = false,
     /** The gateway's voice setting (`/api/settings/voice`, `voice.updated`); false hides the voice controls. Unknown is true. */
     val voiceAvailable: Boolean = true,
+    /** The active gateway's new version notice (`version.available`, `/api/update/status`); null hides the notice bar. */
+    val versionNotice: VersionNotice? = null,
+    /** The active gateway's update progress or result (`update.progress`, `update.result`); null shows nothing. */
+    val updateLine: String? = null,
+    /** The notice's update button sent `POST /api/update` and waits for its answer or the `update.result` (plan Todo 48). */
+    val updateBusy: Boolean = false,
     val speaking: Boolean = false,
     val memoOpen: Boolean = false,
     val memoText: String = "",
@@ -119,6 +160,8 @@ data class UiState(
     val inboxError: String? = null,
     /** The chat card to bring into view after the inbox's 원문 보기. */
     val focusAction: String? = null,
+    /** The action id of the question a tapped notification asked for: the inbox scrolls it into view (improvement 88). */
+    val inboxFocus: String? = null,
     /**
      * The gateway's activity projection for this conversation on the current socket connection, kept apart from
      * [chat]: null until the connection's `state.snapshot` arrives, and on an older gateway that sends none.
@@ -132,8 +175,26 @@ data class UiState(
     val userMessageSignal: Long = 0,
     /** The profile nickname the gateway keeps (`/api/profile`, `profile.updated`); null shows "나". */
     val nickname: String? = null,
+    /** The active gateway's agent name (improvement 87); null shows "지그". */
+    val agentName: String? = null,
+    /** The active gateway's agent icon version; null means no custom icon. */
+    val agentIcon: String? = null,
+    /** The agent icon of [agentIcon] once loaded; null shows the built-in `zigmini_profile` picture. */
+    val agentAvatar: ImageBitmap? = null,
+    /** The cached agent icons of the enrolled gateways by gateway id, for the gateway list. */
+    val gatewayAvatars: Map<String, ImageBitmap> = emptyMap(),
     val referenceConv: String? = null,
     val draftReferences: List<MessageReference> = emptyList(),
+    /** The enrolled gateways and the active one's id (improvement 88). */
+    val gateways: List<GatewayEntry> = emptyList(),
+    val activeGateway: String? = null,
+    /** The connection screen (gateway list, add, remove, switch) is shown over the chat. */
+    val gatewaysOpen: Boolean = false,
+    /** The active gateway's app when its version code is higher than this app's (plan Todo 20); null hides the notice. */
+    val appUpdate: ServedApp? = null,
+    val appDownloadBusy: Boolean = false,
+    /** The active gateway's voice install status (plan Todo 45), shown read only on the connection screen; null hides it. */
+    val voiceInstall: VoiceInstallStatus? = null,
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
 }
@@ -161,18 +222,40 @@ internal data class AppModelTestHooks(
     val prepare: ((Uri) -> Attachment)? = null,
     /** `GET /api/settings/voice` as [GatewayApi.voiceEnabled] answers it: null when unknown. */
     val voiceSetting: suspend () -> Boolean? = { null },
+    /** `GET /api/update/status` as [GatewayApi.updateStatus] answers it: null when unknown. */
+    val updateStatus: suspend () -> JsonElement? = { null },
+    /** `POST /api/update` with the version asked for, as [GatewayApi.requestUpdate] answers it. */
+    val requestUpdate: suspend (String) -> UpdateAnswer = { error("requestUpdate is not configured") },
+    /** `GET /api/update/state` as [GatewayApi.updateState] answers it (JSON null when no update ran). */
+    val updateState: suspend () -> JsonElement = { error("updateState is not configured") },
     /** Replace the push-to-talk recorder: [startRecorder] begins, [stopRecorder] returns the recording. */
     val startRecorder: (() -> Unit)? = null,
     val stopRecorder: (() -> ByteArray?)? = null,
     /** `POST /api/voice` with a finished recording. */
     val voice: suspend (ByteArray) -> Unit = { error("voice is not configured") },
+    /** `GET /api/profile`; null leaves the profile as it is. */
+    val profile: suspend () -> AgentProfile? = { null },
+    /** `GET /api/profile/icon?v=` with the version asked for. */
+    val profileIcon: suspend (String) -> ByteArray = { error("profile icon is not configured") },
+    /** `GET /api/app/version` as [GatewayApi.appVersion] answers it, `POST /api/app/download-link`, and the browser intent. */
+    val appVersion: suspend () -> ServedApp? = { null },
+    /** `GET /api/settings/voice/install` as [GatewayApi.voiceInstall] answers it. */
+    val voiceInstall: suspend () -> VoiceInstallStatus? = { null },
+    val appDownloadLink: suspend () -> String = { error("appDownloadLink is not configured") },
+    val openUrl: (String) -> Unit = {},
 )
 
-class AppModel internal constructor(app: Application, private val testHooks: AppModelTestHooks?) : AndroidViewModel(app) {
+class AppModel internal constructor(
+    app: Application,
+    private val testHooks: AppModelTestHooks?,
+    private val gateways: GatewayStore = GatewayStore(app),
+    private val http: OkHttpClient = GatewayApi.defaultHttpClient(),
+    /** Where gateway calls run; tests run them in place so the main looper alone orders the work. */
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+) : AndroidViewModel(app) {
     constructor(app: Application) : this(app, null)
 
     private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-    private val secrets = SecretStore(app)
     private val recorder = PushToTalk(app)
     private val player = ReplyPlayer(app)
     private var loaded: List<Envelope> = testHooks?.initialHistory.orEmpty()
@@ -182,13 +265,16 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     private val memoClientId = "android-${UUID.randomUUID()}"
     private val userAgent = userAgent()
 
-    private val _ui = MutableStateFlow(
-        testHooks?.initialState ?: UiState(serverUrl = serverUrl(app), ttsEnabled = prefs.getBoolean(KEY_TTS, false)),
-    )
+    private val _ui = MutableStateFlow(testHooks?.initialState ?: gatewayState(gateways.list()))
     val ui: StateFlow<UiState> = _ui
 
-    @Volatile private var credential: String? = secrets.load()
-    private var api = newApi(_ui.value.serverUrl)
+    private var session = if (testHooks != null) Session(null, null) else gateways.list().activeEntry.let { entry ->
+        Session(entry, entry?.let { gateways.secrets(it.gatewayId).load() })
+    }
+    private var api = newApi(_ui.value.serverUrl, session)
+    /** Every job of the current session; a gateway switch cancels it so a late answer of the old gateway lands nowhere. */
+    private var sessionJob = SupervisorJob(viewModelScope.coroutineContext[Job])
+    private val scope: CoroutineScope get() = CoroutineScope(viewModelScope.coroutineContext + sessionJob)
     private var socket: GatewaySocket? = null
     /**
      * Whether the current socket connection has delivered its `state.snapshot`, the only activity baseline it gets: before
@@ -199,7 +285,12 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     private var workStatusSnapshotSeen = false
     private val dismissingWork = mutableSetOf<String>()
     val images: ImageLoader = HttpImageLoader(userAgent, saver = { bytes, mime, name -> saveToGallery(app.contentResolver, bytes, mime, name) }) { url ->
-        credential?.takeIf { isServerUrl(url, _ui.value.serverUrl) }?.let { "$DEVICE_COOKIE=$it" }
+        val s = session
+        val credential = s.credential?.takeIf { isServerUrl(url, _ui.value.serverUrl) } ?: return@HttpImageLoader emptyMap()
+        buildMap {
+            put("Authorization", "Bearer $credential")
+            if (s.entry?.legacyCookie == true) put("Cookie", "$DEVICE_COOKIE=$credential")
+        }
     }
     private var poll: Job? = null
     private var memoSave: Job? = null
@@ -207,12 +298,32 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     private var connectionGeneration = 0L
 
     init {
-        if (testHooks == null) refresh() else syncDecisionDetails()
+        if (testHooks == null) {
+            if (_ui.value.serverUrl.isBlank()) _ui.update { it.copy(screen = Screen.Pairing) } else refresh()
+            loadGatewayAvatars()
+        } else syncDecisionDetails()
     }
 
-    private fun newApi(url: String) = GatewayApi(url, { credential }, userAgent)
+    private fun newApi(url: String, s: Session) =
+        GatewayApi(url.ifBlank { "http://127.0.0.1" }, { s.credential }, userAgent, http, legacyCookie = { s.entry?.legacyCookie == true })
 
-    private fun io(action: () -> String? = { null }, block: suspend () -> Unit) = viewModelScope.launch {
+    /** Runs [call] off the main thread on the API of the session current now, so a gateway switch cannot redirect it. */
+    private suspend fun <T> remote(call: GatewayApi.() -> T): T {
+        val a = api
+        return withContext(ioDispatcher) { a.call() }
+    }
+
+    private fun gatewayState(list: GatewayList): UiState {
+        val entry = list.activeEntry
+        return UiState(
+            serverUrl = defaultServer(entry?.baseUrl),
+            ttsEnabled = entry?.let { gateways.settings(it.gatewayId).getBoolean(KEY_TTS, false) } ?: false,
+            gateways = list.entries,
+            activeGateway = list.active,
+        )
+    }
+
+    private fun io(action: () -> String? = { null }, block: suspend () -> Unit) = scope.launch {
         try {
             block()
             clearErrorNotice()
@@ -240,31 +351,146 @@ class AppModel internal constructor(app: Application, private val testHooks: App
 
     fun dismissNotice() = _ui.update { it.copy(notice = null, errorNotice = null, errorNoticeCount = 0) }
 
-    fun setServer(url: String) {
+    /**
+     * Enrolls with a gateway typed in by hand: its [url] and the enrollment [code] the gateway's device screen shows (the
+     * token, or the whole `zigmini://enroll` text, whose own address then wins).
+     */
+    fun addGateway(url: String, code: String) {
+        val text = code.trim()
+        if (text.startsWith("zigmini://")) return enrollScanned(text)
         val trimmed = url.trim().trimEnd('/')
-        if (trimmed == _ui.value.serverUrl) {
-            refresh()
+        val notice = when {
+            trimmed.toHttpUrlOrNull() == null -> "서버 주소가 올바르지 않습니다."
+            !isAllowedGatewayUrl(trimmed) -> EXTERNAL_HTTP
+            !isEnrollToken(text) -> "등록 토큰이 올바르지 않습니다. 맥의 기기 등록 화면에서 새로 만드세요."
+            else -> {
+                enroll(trimmed, text, null, null)
+                return
+            }
+        }
+        _ui.update { it.copy(notice = notice) }
+    }
+
+    /** A scanned (or pasted) `zigmini://enroll` text: enrolls with the gateway it names. */
+    fun enrollScanned(text: String) {
+        val payload = parseEnrollPayload(text)
+        if (payload == null) {
+            val address = Regex("[?&]u=([^&]*)").find(text)?.groupValues?.get(1)
+                ?.let { runCatching { java.net.URLDecoder.decode(it, Charsets.UTF_8) }.getOrNull() }
+            val external = address?.toHttpUrlOrNull() != null && !isAllowedGatewayUrl(address)
+            _ui.update { it.copy(notice = if (external) EXTERNAL_HTTP else "지그미니 기기 등록 QR이 아닙니다.") }
             return
         }
-        val next = runCatching { newApi(trimmed) }.getOrElse {
-            _ui.update { it.copy(notice = "서버 주소가 올바르지 않습니다.") }
-            return
+        enroll(payload.baseUrl, payload.token, payload.gatewayId, payload.agentName)
+    }
+
+    private fun enroll(url: String, token: String, expectedId: String?, name: String?) = io({ "기기 등록" }) {
+        _ui.update { it.copy(busy = true, pairingMessage = null) }
+        val result = try {
+            withContext(ioDispatcher) { GatewayApi(url, { null }, userAgent, http).exchange(token, enrollDeviceName(), Build.MODEL ?: "Android") }
+        } finally {
+            _ui.update { it.copy(busy = false) }
         }
+        if (expectedId != null && result.gatewayId != expectedId) {
+            _ui.update { it.copy(notice = "QR의 게이트웨이와 응답한 게이트웨이가 다릅니다. 등록하지 않았습니다.") }
+            return@io
+        }
+        gateways.secrets(result.gatewayId).save(result.credential)
+        val known = gateways.list()
+        val entry = GatewayEntry(result.gatewayId, url, System.currentTimeMillis(), name = name ?: known.entries.firstOrNull { it.gatewayId == result.gatewayId }?.name)
+        activate(known.with(entry))
+    }
+
+    fun selectGateway(id: String) {
+        val list = gateways.list()
+        if (list.active == id || list.entries.none { it.gatewayId == id }) return setGatewaysOpen(false)
+        activate(list.select(id))
+    }
+
+    /** Removes gateway [id] and its credential and settings from this phone; the gateway still lists the device until revoked there. */
+    fun removeGateway(id: String) {
+        val list = gateways.list()
+        val next = list.without(id)
+        gateways.forget(id)
+        ReminderNotifier(getApplication()).forgetGateway(id)
+        if (list.active == id) activate(next) else {
+            gateways.save(next)
+            _ui.update { it.copy(gateways = next.entries, gatewayAvatars = it.gatewayAvatars - id) }
+            ConnectionService.start(getApplication())
+        }
+    }
+
+    fun setGatewaysOpen(open: Boolean) = _ui.update { it.copy(gatewaysOpen = open && it.activeGateway != null) }
+
+    /**
+     * A tapped notification (improvement 88): switches to the gateway it came from and opens its item, the inbox for a
+     * work question and the chat otherwise. A notification of a gateway since removed from this phone only opens the app.
+     */
+    fun openNotification(target: NotifyTarget) {
+        val list = gateways.list()
+        if (list.entries.none { it.gatewayId == target.gatewayId }) return
+        if (list.active != target.gatewayId) activate(list.select(target.gatewayId))
+        val question = target.itemType == ITEM_QUESTION
+        _ui.update { it.copy(gatewaysOpen = false, statusOpen = false, inboxFocus = if (question) target.itemId else null) }
+        setInboxOpen(question)
+    }
+
+    fun inboxFocusHandled() = _ui.update { it.copy(inboxFocus = null) }
+
+    /** Saves [list] and switches to its active gateway with a fresh session and a fresh screen state. */
+    private fun activate(list: GatewayList) {
+        gateways.save(list)
         stopChat()
-        ConnectionService.stop(getApplication())
-        prefs.edit().putString(KEY_SERVER, trimmed).apply()
-        credential = null
-        secrets.clear()
-        api = next
-        _ui.update { it.copy(serverUrl = trimmed) }
+        poll?.cancel()
+        // The service serves every gateway: it only picks up the changed list, the other gateways' sockets stay open.
+        ConnectionService.start(getApplication())
+        sessionJob.cancel()
+        sessionJob = SupervisorJob(viewModelScope.coroutineContext[Job])
+        val entry = list.activeEntry
+        session = Session(entry, entry?.let { gateways.secrets(it.gatewayId).load() })
+        api = newApi(entry?.baseUrl.orEmpty(), session)
+        shownIcon = null
+        _ui.value = gatewayState(list).copy(screen = if (entry == null) Screen.Pairing else Screen.Loading)
         refresh()
+        loadGatewayAvatars()
+    }
+
+    /** Drops the active gateway's credential (the gateway no longer knows this device); the entry stays for a new enrollment. */
+    private fun dropCredential() {
+        session.credential = null
+        session.entry?.let { gateways.secrets(it.gatewayId).clear() }
+        ConnectionService.start(getApplication())
     }
 
     fun refresh() = io {
+        if (_ui.value.serverUrl.isBlank() || (testHooks == null && session.credential == null)) {
+            _ui.update { it.copy(screen = Screen.Pairing, busy = false) }
+            return@io
+        }
         _ui.update { it.copy(busy = true) }
+        confirmGatewayId()
         val status = statusRetrying(firstDelay = false)
         _ui.update { it.copy(busy = false) }
         onPairingStatus(status)
+    }
+
+    /**
+     * An entry moved from the single-gateway setup has a provisional id and also sends the cookie. Once its gateway answers
+     * `GET /api/gateway`, the entry takes the real id and stops sending the cookie; a 404 (an older gateway) or a failure
+     * leaves it as it is until the next check.
+     */
+    private suspend fun confirmGatewayId() {
+        val s = session
+        val entry = s.entry?.takeIf { it.legacyCookie } ?: return
+        val a = api
+        val info = runCatching { withContext(ioDispatcher) { a.gateway() } }.getOrNull() ?: return
+        if (s !== session) return
+        val list = gateways.list().confirm(entry.gatewayId, info.gatewayId)
+        val confirmed = list.entries.first { it.baseUrl == entry.baseUrl && !it.legacyCookie && (it.gatewayId == info.gatewayId || it.gatewayId == entry.gatewayId) }
+        gateways.rename(entry.gatewayId, confirmed.gatewayId)
+        gateways.save(list)
+        s.entry = confirmed
+        _ui.update { it.copy(gateways = list.entries, activeGateway = list.active) }
     }
 
     /**
@@ -275,7 +501,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         if (firstDelay) delay(POLL_MS)
         while (true) {
             try {
-                return withContext(Dispatchers.IO) { api.status() }
+                return remote { status() }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -283,24 +509,6 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             }
             delay(POLL_MS)
         }
-    }
-
-    fun requestPairing() = io {
-        _ui.update { it.copy(busy = true, pairingMessage = null) }
-        val result = withContext(Dispatchers.IO) { api.requestPairing() }
-        result.credential?.let {
-            credential = it
-            secrets.save(it)
-        }
-        _ui.update { it.copy(busy = false) }
-        val message = when (result.status.error) {
-            "pairing_locked" -> "등록 요청이 3번 실패해 잠겼습니다. 맥에서 잠금을 풀어야 다시 요청할 수 있습니다."
-            "pairing_busy" -> "다른 기기의 등록 요청이 처리 중입니다. 잠시 뒤 다시 시도하세요."
-            null -> null
-            else -> "등록 요청 실패: ${result.status.error}"
-        }
-        if (message != null) _ui.update { it.copy(pairingMessage = message, pairing = result.status) }
-        else onPairingStatus(result.status)
     }
 
     private fun onPairingStatus(status: PairingStatus) {
@@ -312,11 +520,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                 poll = io { onPairingStatus(statusRetrying(firstDelay = true)) }
             }
             else -> {
-                if (clearsCredential(status.state, credential != null)) {
-                    credential = null
-                    secrets.clear()
-                    ConnectionService.stop(getApplication())
-                }
+                if (clearsCredential(status.state, session.credential != null)) dropCredential()
                 val message = when {
                     status.locked -> "등록 요청이 3번 실패해 잠겼습니다. 맥에서 잠금을 풀어야 다시 요청할 수 있습니다."
                     status.state == "denied" -> "등록이 거절됐거나 30초 안에 승인되지 않았습니다."
@@ -331,13 +535,14 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         if (socket != null) return
         ConnectionService.start(getApplication())
         _ui.update { it.copy(screen = Screen.Chat, pairing = null, pairingMessage = null) }
+        val socketScope = scope
         socket = GatewaySocket(api, BuildConfig.VERSION_NAME, object : GatewaySocket.Listener {
             override fun onState(state: GatewaySocket.State) {
-                viewModelScope.launch { onSocketState(state) }
+                socketScope.launch { onSocketState(state) }
             }
 
             override fun onEnvelope(envelope: Envelope) {
-                viewModelScope.launch { handleEnvelope(envelope) }
+                socketScope.launch { handleEnvelope(envelope) }
             }
         }).also { it.start() }
         loadMemo()
@@ -361,6 +566,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
                 workStatus = null, statusOpen = false, referenceConv = null, draftReferences = emptyList(),
+                appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false,
             )
         }
     }
@@ -395,15 +601,17 @@ class AppModel internal constructor(app: Application, private val testHooks: App
                 syncDecisionDetails()
                 // memo.updated frames missed while offline: the open panel shows the gateway's memo again.
                 if (_ui.value.memoOpen) loadMemo()
-                loadNickname()
+                loadProfile()
                 loadVoiceSetting()
+                loadVoiceInstall()
+                loadUpdateStatus()
+                if (_ui.value.updateBusy) loadUpdateState()
+                loadAppVersion()
             }
             GatewaySocket.State.UNAUTHORIZED -> {
                 stopChat()
-                credential = null
-                secrets.clear()
-                ConnectionService.stop(getApplication())
-                _ui.update { it.copy(screen = Screen.Pairing, pairing = null, pairingMessage = "이 기기의 등록이 해제됐습니다. 다시 등록을 요청하세요.") }
+                dropCredential()
+                _ui.update { it.copy(screen = Screen.Pairing, pairing = null, pairingMessage = "이 기기의 등록이 해제됐습니다. 맥에서 새 등록 QR을 만들어 다시 등록하세요.") }
             }
             else -> Unit
         }
@@ -415,13 +623,27 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             "memo.updated" -> if (e.str("clientId") != memoClientId) {
                 runCatching { GatewayJson.decodeFromJsonElement(Memo.serializer(), e.data) }.onSuccess(::applyMemo)
             }
-            "profile.updated" -> e.str("nickname")?.takeIf { it.isNotBlank() }?.let { name ->
+            "profile.updated" -> (e.data as? JsonObject)?.let { data ->
                 profileEvents++
-                _ui.update { it.copy(nickname = name) }
+                applyProfile(mergeProfile(currentProfile(), data))
             }
             "voice.updated" -> voiceUpdateOf(e.data)?.let { enabled ->
                 voiceEvents++
                 applyVoiceAvailable(voiceAvailableOf(enabled))
+            }
+            "voice.install.progress" -> voiceInstallProgressOf(e.data)?.let { progress ->
+                installEvents++
+                lastInstallProgress = progress
+                _ui.update { s -> s.copy(voiceInstall = s.voiceInstall?.let { withVoiceProgress(it, progress) }) }
+                // A finished install can turn voice on without a voice.updated frame (setting on AND installed.json).
+                if (progress.state == "done") loadVoiceSetting()
+            }
+            "update.progress", "update.result" -> updateLineOf(e.type, e.data)?.let { line ->
+                _ui.update { it.copy(updateLine = line, updateBusy = it.updateBusy && e.type != "update.result") }
+            }
+            "version.available" -> versionNoticeOf(e.data)?.let { notice ->
+                versionEvents++
+                _ui.update { it.copy(versionNotice = notice) }
             }
             "model.changed" -> runCatching { GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), e.data) }
                 .onSuccess { info -> _ui.update { it.copy(models = info) } }
@@ -613,12 +835,12 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         if (!reset && (cursor == null || inboxLoad?.isActive == true)) return
         inboxLoad?.cancel()
         _ui.update { it.copy(inboxLoading = true, inboxError = null, inbox = if (reset) it.inbox.snapshotRequested() else it.inbox) }
-        inboxLoad = viewModelScope.launch {
+        inboxLoad = scope.launch {
             try {
                 val page = if (testHooks != null) {
                     testHooks.decisions(INBOX_PAGE, if (reset) null else cursor)
                 } else {
-                    withContext(Dispatchers.IO) { api.decisions(INBOX_PAGE, if (reset) null else cursor) }
+                    remote { decisions(INBOX_PAGE, if (reset) null else cursor) }
                 }
                 _ui.update {
                     val inbox = it.inbox.withPage(page, reset).bindDisplayedCards(it.chat.actionRequests())
@@ -648,10 +870,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         if (eligible != request) return
         val started = state.inbox.begin(decision, decision.originalActionId, SubmitVia.Http) ?: return
         _ui.update { it.copy(inbox = started.remember(id, request)) }
-        viewModelScope.launch {
+        scope.launch {
             val result = try {
                 if (testHooks != null) testHooks.answerDecision(id, request)
-                else withContext(Dispatchers.IO) { api.answerDecision(id, request) }
+                else remote { answerDecision(id, request) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -673,10 +895,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         }
         val started = state.inbox.begin(decision, decision.originalActionId, SubmitVia.Http) ?: return
         _ui.update { it.copy(inbox = started) }
-        viewModelScope.launch {
+        scope.launch {
             val result = try {
                 if (testHooks != null) testHooks.dismissDecision(id, decision.revision)
-                else withContext(Dispatchers.IO) { api.dismissDecision(id, decision.revision) }
+                else remote { dismissDecision(id, decision.revision) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -707,10 +929,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         val generation = connectionGeneration
         val server = _ui.value.serverUrl
         _ui.update { it.copy(inbox = started) }
-        viewModelScope.launch {
+        scope.launch {
             val detail = try {
                 if (testHooks != null) testHooks.decision(id)
-                else withContext(Dispatchers.IO) { api.decision(id) }
+                else remote { decision(id) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -892,7 +1114,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     }
 
     private fun loadMemo() = io {
-        applyMemo(if (testHooks != null) testHooks.memo() else withContext(Dispatchers.IO) { api.memo() })
+        applyMemo(if (testHooks != null) testHooks.memo() else remote { memo() })
     }
 
     /** The gateway's memo, except a field this device is still saving (its own value wins until the save lands). */
@@ -904,25 +1126,101 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     }
 
     private suspend fun saveMemo(text: String?, images: List<String>?): Memo =
-        if (testHooks != null) testHooks.saveMemo(text, images) else withContext(Dispatchers.IO) { api.saveMemo(text, memoClientId, images) }
+        if (testHooks != null) testHooks.saveMemo(text, images) else remote { saveMemo(text, memoClientId, images) }
 
-    /** Counts `profile.updated` frames so a slower `GET /api/profile` never overwrites a newer nickname. */
+    /** Counts `profile.updated` frames so a slower `GET /api/profile` never overwrites a newer profile. */
     private var profileEvents = 0
+    /** The icon version [UiState.agentAvatar] shows or is loading; null when the built-in picture is shown. */
+    private var shownIcon: String? = null
+    private var iconLoad: Job? = null
 
-    private fun loadNickname() = io {
+    private fun currentProfile() = _ui.value.let { AgentProfile(it.nickname, it.agentName, it.agentIcon) }
+
+    private fun loadProfile() = scope.launch {
         val before = profileEvents
-        runCatching { withContext(Dispatchers.IO) { api.nickname() } }.onSuccess { name ->
-            if (profileEvents == before) _ui.update { it.copy(nickname = name) }
+        val read = try {
+            if (testHooks != null) testHooks.profile() else remote { profile() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the profile", e)
+            null
         }
+        if (read != null && profileEvents == before) applyProfile(read)
+    }
+
+    /** Shows [profile] everywhere the app names Zig or the user, loads its icon and keeps name and icon in the gateway list. */
+    private fun applyProfile(profile: AgentProfile) {
+        _ui.update { it.copy(nickname = profile.nickname, agentName = profile.agentName, agentIcon = profile.agentIcon) }
+        loadAgentIcon(profile.agentIcon)
+        val entry = session.entry ?: return
+        val name = profile.agentName ?: entry.name
+        if (entry.name == name && entry.icon == profile.agentIcon) return
+        val list = gateways.list().withProfile(entry.gatewayId, name, profile.agentIcon)
+        gateways.save(list)
+        session.entry = list.entries.firstOrNull { it.gatewayId == entry.gatewayId } ?: entry
+        _ui.update { it.copy(gateways = list.entries) }
+        if (socket != null) ConnectionService.start(getApplication())
+    }
+
+    /**
+     * Loads icon [version] of the active gateway from its cache or the gateway. Until it arrives the previous picture stays;
+     * a failure (or no icon) shows the built-in one. Only the version still current when the load ends is shown.
+     */
+    private fun loadAgentIcon(version: String?) {
+        if (version == shownIcon) return
+        iconLoad?.cancel()
+        shownIcon = version
+        val gatewayId = session.entry?.gatewayId
+        if (version == null) {
+            _ui.update { state -> state.copy(agentAvatar = null, gatewayAvatars = gatewayId?.let { state.gatewayAvatars - it } ?: state.gatewayAvatars) }
+            return
+        }
+        iconLoad = scope.launch {
+            val bitmap = try {
+                agentIcon(gatewayId, version)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("AppModel", "could not load the agent icon", e)
+                null
+            }
+            if (shownIcon != version) return@launch
+            if (bitmap == null) shownIcon = null
+            _ui.update { state ->
+                state.copy(
+                    agentAvatar = bitmap,
+                    gatewayAvatars = gatewayId?.let { id -> if (bitmap == null) state.gatewayAvatars - id else state.gatewayAvatars + (id to bitmap) }
+                        ?: state.gatewayAvatars,
+                )
+            }
+        }
+    }
+
+    private suspend fun agentIcon(gatewayId: String?, version: String): ImageBitmap? {
+        gatewayId?.let { id -> withContext(ioDispatcher) { gateways.icons.read(id, version) } }?.let(::decodeIcon)?.let { return it }
+        val bytes = if (testHooks != null) testHooks.profileIcon(version) else remote { profileIcon(version) }
+        val bitmap = decodeIcon(bytes) ?: return null
+        if (gatewayId != null) withContext(ioDispatcher) { gateways.icons.write(gatewayId, version, bytes) }
+        return bitmap
+    }
+
+    /** The gateway list's icons: each enrolled gateway's cached agent icon of the version its entry names. */
+    private fun loadGatewayAvatars() = scope.launch {
+        val entries = _ui.value.gateways
+        val avatars = withContext(ioDispatcher) {
+            entries.mapNotNull { entry -> entry.icon?.let { gateways.icons.read(entry.gatewayId, it) }?.let(::decodeIcon)?.let { entry.gatewayId to it } }.toMap()
+        }
+        _ui.update { it.copy(gatewayAvatars = avatars + it.gatewayAvatars) }
     }
 
     /** Counts `voice.updated` frames so a slower `GET /api/settings/voice` never overwrites a newer setting. */
     private var voiceEvents = 0
 
-    private fun loadVoiceSetting() = viewModelScope.launch {
+    private fun loadVoiceSetting() = scope.launch {
         val before = voiceEvents
         val enabled = try {
-            if (testHooks != null) testHooks.voiceSetting() else withContext(Dispatchers.IO) { api.voiceEnabled() }
+            if (testHooks != null) testHooks.voiceSetting() else remote { voiceEnabled() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -930,6 +1228,65 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             null
         }
         if (appliesVoiceRead(before, voiceEvents)) applyVoiceAvailable(voiceAvailableOf(enabled))
+    }
+
+    /** Counts `version.available` frames so a slower `GET /api/update/status` never overwrites a newer notice. */
+    private var versionEvents = 0
+
+    private fun loadUpdateStatus() = scope.launch {
+        val before = versionEvents
+        val status = try {
+            if (testHooks != null) testHooks.updateStatus() else remote { updateStatus() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the update status", e)
+            return@launch
+        }
+        if (status != null && appliesUpdateRead(before, versionEvents)) _ui.update { it.copy(versionNotice = versionNoticeOf(status)) }
+    }
+
+    fun dismissVersionNotice() = _ui.update { it.copy(versionNotice = null) }
+
+    /**
+     * Plan Todo 48: the gateway sends `update.result` once and the update restarts it, so a reconnect while the button waits
+     * reads `GET /api/update/state`: a recorded result or no running update ends the wait and shows the result line.
+     */
+    private fun loadUpdateState() = scope.launch {
+        val gateway = _ui.value.activeGateway
+        val state = try {
+            if (testHooks != null) testHooks.updateState() else remote { updateState() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the update state", e)
+            return@launch
+        }
+        val settled = updateSettledOf(state, System.currentTimeMillis()) ?: return@launch
+        val line = settled.result?.let { updateLineOf("update.result", it) }
+        _ui.update { if (it.activeGateway != gateway || !it.updateBusy) it else it.copy(updateBusy = false, updateLine = line ?: it.updateLine) }
+    }
+
+    /**
+     * The notice's "업데이트" button after its confirmation (plan Todo 48): asks the active gateway to update itself to the
+     * notice's version. A started update keeps the button busy until `update.result`; a refusal shows why and is not retried.
+     */
+    fun updateGateway() {
+        val state = _ui.value
+        val notice = state.versionNotice ?: return
+        if (!notice.updatable || state.updateBusy) return
+        val gateway = state.activeGateway
+        _ui.update { it.copy(updateBusy = true, updateLine = "업데이트를 요청하는 중 (${notice.current} → ${notice.latest})") }
+        scope.launch {
+            val refusal = try {
+                updateRefusalText(if (testHooks != null) testHooks.requestUpdate(notice.latest) else remote { requestUpdate(notice.latest) })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                describe(e, "업데이트 요청")
+            }
+            if (refusal != null) _ui.update { if (it.activeGateway == gateway) it.copy(updateBusy = false, updateLine = refusal) else it }
+        }
     }
 
     /**
@@ -948,13 +1305,61 @@ class AppModel internal constructor(app: Application, private val testHooks: App
         }
     }
 
+    /** Counts `voice.install.progress` frames; a frame that arrives during the read below is applied on top of it. */
+    private var installEvents = 0
+    private var lastInstallProgress: VoiceInstallProgress? = null
+
+    private fun loadVoiceInstall() = scope.launch {
+        val before = installEvents
+        val status = try {
+            if (testHooks != null) testHooks.voiceInstall() else remote { voiceInstall() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the voice install status", e)
+            null
+        }
+        val newer = lastInstallProgress.takeIf { !appliesVoiceRead(before, installEvents) }
+        _ui.update { it.copy(voiceInstall = status?.let { s -> if (newer != null) withVoiceProgress(s, newer) else s }) }
+    }
+
+    private fun loadAppVersion() = scope.launch {
+        val served = try {
+            if (testHooks != null) testHooks.appVersion() else remote { appVersion() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AppModel", "could not read the served app version", e)
+            null
+        }
+        _ui.update { it.copy(appUpdate = served.takeIf { offersAppUpdate(BuildConfig.VERSION_CODE, it) }) }
+    }
+
+    /** The "내려받기" button: a fresh link token, opened in the browser, which hands the APK to the system installer. */
+    fun downloadApp() {
+        if (_ui.value.appDownloadBusy || _ui.value.appUpdate == null) return
+        _ui.update { it.copy(appDownloadBusy = true) }
+        io({ "앱 내려받기" }) {
+            try {
+                val url = if (testHooks != null) testHooks.appDownloadLink() else remote { appDownloadLink() }
+                if (testHooks != null) testHooks.openUrl(url) else openInBrowser(url)
+            } finally {
+                _ui.update { it.copy(appDownloadBusy = false) }
+            }
+        }
+    }
+
+    private fun openInBrowser(url: String) {
+        getApplication<Application>().startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     fun dismissWorkSlot(id: String) {
         val slot = _ui.value.workStatus?.slots?.filterNotNull()?.firstOrNull { it.id == id } ?: return
         if (slot.state !in setOf(dev.zigmini.core.WorkItemState.Completed, dev.zigmini.core.WorkItemState.Failed, dev.zigmini.core.WorkItemState.Cancelled, dev.zigmini.core.WorkItemState.Broken)) return
         if (!dismissingWork.add(id)) return
-        viewModelScope.launch {
+        scope.launch {
             try {
-                val reply = if (testHooks != null) testHooks.dismissWork(id) else withContext(Dispatchers.IO) { api.dismissWork(id) }
+                val reply = if (testHooks != null) testHooks.dismissWork(id) else remote { dismissWork(id) }
                 _ui.update { current ->
                     if (current.workStatus != null && reply.rev > current.workStatus.rev) current.copy(workStatus = reply) else current
                 }
@@ -1027,7 +1432,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     }
 
     private suspend fun upload(photo: Attachment): String =
-        if (testHooks != null) testHooks.upload(photo) else withContext(Dispatchers.IO) { api.uploadImage(photo.bytes, photo.mime, photo.filename) }
+        if (testHooks != null) testHooks.upload(photo) else remote { uploadImage(photo.bytes, photo.mime, photo.filename) }
 
     /** Drops one photo from the memo; the gateway's answer is the list shown, and a failure keeps the photo. */
     fun removeMemoImage(name: String) {
@@ -1054,10 +1459,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     fun loadCommands() {
         if (_ui.value.commands != null || commandsLoad?.isActive == true) return
         val conv = _ui.value.chat.conv
-        commandsLoad = viewModelScope.launch {
+        commandsLoad = scope.launch {
             _ui.update { it.copy(commandsLoading = true, commandsError = null) }
             try {
-                val list = if (testHooks != null) testHooks.commands(conv) else withContext(Dispatchers.IO) { api.commands(conv) }
+                val list = if (testHooks != null) testHooks.commands(conv) else remote { commands(conv) }
                 _ui.update { it.copy(commands = list, commandsLoading = false) }
             } catch (e: CancellationException) {
                 throw e
@@ -1071,8 +1476,8 @@ class AppModel internal constructor(app: Application, private val testHooks: App
 
     private fun loadModels() {
         if (modelLoad?.isActive == true) return
-        modelLoad = viewModelScope.launch {
-            runCatching { withContext(Dispatchers.IO) { api.models() } }
+        modelLoad = scope.launch {
+            runCatching { remote { models() } }
                 .onSuccess { info -> _ui.update { it.copy(models = info) } }
         }
     }
@@ -1080,7 +1485,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     fun setModel(choice: ModelChoice) = io {
         _ui.update { it.copy(switchingModel = true) }
         try {
-            val info = withContext(Dispatchers.IO) { api.setModel(choice.provider, choice.id) }
+            val info = remote { setModel(choice.provider, choice.id) }
             _ui.update { it.copy(models = info) }
         } finally {
             _ui.update { it.copy(switchingModel = false) }
@@ -1088,7 +1493,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     }
 
     fun setTts(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_TTS, enabled).apply()
+        (session.entry?.let { gateways.settings(it.gatewayId) } ?: prefs).edit().putBoolean(KEY_TTS, enabled).apply()
         if (!enabled) {
             player.stop()
             pendingReportSpeech.clear()
@@ -1106,10 +1511,10 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             }
             _ui.update { it.copy(speaking = true) }
             try {
-                val wav = withContext(Dispatchers.IO) {
-                    val summary = api.ttsSummary(answer)
+                val wav = remote {
+                    val summary = ttsSummary(answer)
                     stage = "음성 답변 합성"
-                    api.tts(summary.ifBlank { answer.take(200) })
+                    tts(summary.ifBlank { answer.take(200) })
                 }
                 if (speaksReplies(_ui.value.ttsEnabled, _ui.value.voiceAvailable)) player.play(wav)
             } finally {
@@ -1135,7 +1540,7 @@ class AppModel internal constructor(app: Application, private val testHooks: App
             _ui.update { it.copy(voiceBusy = true) }
             try {
                 if (testHooks != null) testHooks.voice(audio)
-                else withContext(Dispatchers.IO) { api.voice(_ui.value.chat.conv, audio, "voice.m4a", "audio/mp4") }
+                else remote { voice(_ui.value.chat.conv, audio, "voice.m4a", "audio/mp4") }
             } finally {
                 _ui.update { it.copy(voiceBusy = false) }
             }
@@ -1153,7 +1558,8 @@ class AppModel internal constructor(app: Application, private val testHooks: App
     }
 
     private companion object {
-        const val KEY_TTS = "tts"
+        const val KEY_TTS = GatewayStore.KEY_TTS
+        const val EXTERNAL_HTTP = "집 밖의 주소는 https만 쓸 수 있습니다. 사설 IP, Tailscale(100.64/10, *.ts.net), .local 주소만 http를 씁니다."
         const val POLL_MS = 2_000L
         const val HISTORY_PAGE = 100
         const val MEMO_DEBOUNCE_MS = 600L

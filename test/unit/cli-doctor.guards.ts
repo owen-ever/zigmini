@@ -1,0 +1,374 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import type * as DoctorModule from "../../src/cli/doctor.ts";
+import type * as LaunchdModule from "../../src/cli/launchd.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { BRIDGE_PLIST, context, fakeSystem, GATEWAY_PLIST, legacyPlist, READY } from "./cli-launchd.guards.ts";
+
+// Mutation guard tests for plan Todo 11 (src/cli/doctor.ts). They take the modules as parameters so the mutation run can
+// execute them against a mutated copy of src/. node:assert keeps a killed mutant from failing the test. launchctl, the
+// plist files, the health URL, the probes and the clock are an in-memory fake.
+
+export interface Modules { readonly doctor: typeof DoctorModule; readonly launchd: typeof LaunchdModule }
+type Report = DoctorModule.DoctorReport;
+type System = ReturnType<typeof fakeSystem>;
+
+const GATEWAY = "com.zigmini.qa-9.gateway";
+const BRIDGE = "com.zigmini.qa-9.bridge";
+const GIB = 1024 ** 3;
+export const SCHEMA_OK = { state: "ok", store: 7, supported: 7, globalVersion: null, message: null } as const;
+
+export function installedFiles(launchd: Modules["launchd"]): Record<string, string> {
+	return { [GATEWAY_PLIST]: launchd.plistXml(launchd.agentSpec(context(), "gateway", {})), [BRIDGE_PLIST]: launchd.plistXml(launchd.agentSpec(context(), "bridge", {})) };
+}
+
+export interface DoctorOptions {
+	readonly files?: Record<string, string>;
+	readonly loaded?: Record<string, number | null>;
+	readonly health?: () => LaunchdModule.HealthSummary | null;
+	readonly deps?: Partial<DoctorModule.DoctorDeps>;
+}
+
+export function doctorSystem(launchd: Modules["launchd"], options: DoctorOptions = {}) {
+	const fake = fakeSystem({ files: options.files ?? installedFiles(launchd), loaded: options.loaded ?? { [GATEWAY]: 1001, [BRIDGE]: 1002 }, health: options.health });
+	const probes: string[] = [];
+	const ports: number[] = [];
+	const deps: DoctorModule.DoctorDeps = {
+		...fake.deps,
+		portOpen: async (port) => { ports.push(port); return (fake.loaded.get(BRIDGE) ?? null) !== null; },
+		probe: async (url) => { probes.push(url); return true; },
+		doctorApi: async () => ({ devices: { approved: 2 }, conversations: { turns: 7 }, providers: 1 }),
+		pinnedEngine: () => "5.1.30",
+		globalEngine: () => "5.1.30",
+		latestEngine: async () => "5.1.30",
+		rpcDaemons: () => [],
+		schema: () => SCHEMA_OK,
+		diskFree: () => 50 * GIB,
+		consent: () => ({ state: "valid", version: 1, noticeVersion: 1 }),
+		...options.deps,
+	};
+	return { fake, deps, probes, ports };
+}
+
+function status(report: Report, id: string): string | undefined {
+	return report.items.find((item) => item.id === id)?.status;
+}
+
+function detail(report: Report, id: string): string {
+	return report.items.find((item) => item.id === id)?.detail ?? "";
+}
+
+function statuses(report: Report): Record<string, string> {
+	return Object.fromEntries(report.items.map((item) => [item.id, item.status]));
+}
+
+async function collectWith(modules: Modules, options?: DoctorOptions): Promise<{ report: Report; system: ReturnType<typeof doctorSystem> }> {
+	const system = doctorSystem(modules.launchd, options);
+	return { report: await modules.doctor.collect(system.deps, context()), system };
+}
+
+function mutating(system: System): string[] {
+	return system.calls.filter((call) => !call.startsWith("print "));
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "a-healthy-install-reports-every-item-ok-or-info-with-consent-version-1", run: async (modules) => {
+		const { report, system } = await collectWith(modules);
+		strictEqual(report.ok, true);
+		deepStrictEqual(statuses(report), {
+			"launchd.gateway": "ok", "launchd.bridge": "ok", "bridge.port": "ok", "gateway.health": "ok", "gateway.omo": "ok", "voice.stt": "off", "voice.tts": "off",
+			"gateway.counts": "info", "omo.version": "info", "omo.rpc": "info", "schema": "ok", "disk": "ok", "consent": "ok",
+		});
+		deepStrictEqual(report.consent, { state: "valid", version: 1, noticeVersion: 1 });
+		deepStrictEqual(report.counts, { devices: { approved: 2 }, conversations: { turns: 7 }, providers: 1 });
+		deepStrictEqual(report.omo, { status: "ready", pinned: "5.1.30", global: "5.1.30", latest: "5.1.30" });
+		strictEqual(detail(report, "launchd.gateway"), "pid 1001");
+		strictEqual(detail(report, "gateway.counts"), "승인된 기기 2, 대화 턴 7, 제공자 1");
+		deepStrictEqual(system.ports, [18182]);
+		deepStrictEqual(mutating(system.fake), []);
+		strictEqual(report.gcCandidates, null);
+	} },
+	{ name: "a-bridge-that-launchd-no-longer-runs-is-bad-in-the-label-and-the-port", run: async (modules) => {
+		const { report } = await collectWith(modules, { loaded: { [GATEWAY]: 1001 } });
+		strictEqual(report.ok, false);
+		strictEqual(status(report, "launchd.bridge"), "bad");
+		strictEqual(detail(report, "launchd.bridge"), "plist는 있으나 launchd에 올라 있지 않음");
+		strictEqual(status(report, "bridge.port"), "bad");
+		strictEqual(detail(report, "bridge.port"), "127.0.0.1:18182 닫힘");
+		strictEqual(status(report, "launchd.gateway"), "ok");
+		strictEqual(status(report, "gateway.health"), "ok");
+	} },
+	{ name: "a-missing-a-stopped-and-a-foreign-agent-each-get-their-own-bad-detail", run: async (modules) => {
+		const missing = await collectWith(modules, { files: {}, loaded: {} });
+		strictEqual(detail(missing.report, "launchd.gateway"), "등록 안 됨");
+		strictEqual(detail(missing.report, "launchd.bridge"), "등록 안 됨");
+		const stopped = await collectWith(modules, { loaded: { [GATEWAY]: 1001, [BRIDGE]: null } });
+		strictEqual(status(stopped.report, "launchd.bridge"), "bad");
+		strictEqual(detail(stopped.report, "launchd.bridge"), "멈춤 (마지막 종료 코드 78: EX_CONFIG)");
+		const foreign = await collectWith(modules, { files: { ...installedFiles(modules.launchd), [GATEWAY_PLIST]: legacyPlist("/old/checkout", GATEWAY) } });
+		strictEqual(status(foreign.report, "launchd.gateway"), "bad");
+		strictEqual(detail(foreign.report, "launchd.gateway"), "이 패키지의 에이전트가 아님");
+		strictEqual(status(foreign.report, "launchd.bridge"), "ok");
+	} },
+	{ name: "no-health-answer-makes-the-gateway-and-omo-bad-and-skips-the-statistics", run: async (modules) => {
+		const { report, system } = await collectWith(modules, { health: () => null });
+		strictEqual(status(report, "gateway.health"), "bad");
+		strictEqual(detail(report, "gateway.health"), "응답 없음 (http://127.0.0.1:18180/api/health)");
+		strictEqual(status(report, "gateway.omo"), "bad");
+		strictEqual(detail(report, "gateway.omo"), "게이트웨이 응답 없음");
+		strictEqual(status(report, "gateway.counts"), undefined);
+		strictEqual(report.counts, null);
+		strictEqual(report.omo.status, null);
+		deepStrictEqual(system.probes, []);
+	} },
+	{ name: "an-omo-state-other-than-ready-or-a-non-200-health-is-bad", run: async (modules) => {
+		const starting = await collectWith(modules, { health: () => ({ status: 200, omo: "starting", voice: "off" }) });
+		strictEqual(status(starting.report, "gateway.omo"), "bad");
+		strictEqual(detail(starting.report, "gateway.omo"), "omo=starting");
+		strictEqual(status(starting.report, "gateway.health"), "ok");
+		const unknown = await collectWith(modules, { health: () => ({ status: 200, omo: null, voice: null }) });
+		strictEqual(detail(unknown.report, "gateway.omo"), "omo=?");
+		strictEqual(status(unknown.report, "voice.stt"), undefined);
+		const broken = await collectWith(modules, { health: () => ({ status: 503, omo: "ready", voice: "off" }) });
+		strictEqual(status(broken.report, "gateway.health"), "bad");
+		strictEqual(detail(broken.report, "gateway.health"), "HTTP 503");
+		strictEqual(status(broken.report, "gateway.omo"), "ok");
+	} },
+	{ name: "voice-checks-run-only-when-voice-is-on-and-use-the-stt-and-tts-ports", run: async (modules) => {
+		const off = await collectWith(modules);
+		deepStrictEqual(off.system.probes, []);
+		const on = await collectWith(modules, { health: () => ({ ...READY, voice: "on" }) });
+		deepStrictEqual(on.system.probes, ["http://127.0.0.1:18183/health", "http://127.0.0.1:18184/health"]);
+		strictEqual(status(on.report, "voice.stt"), "ok");
+		strictEqual(detail(on.report, "voice.tts"), "http://127.0.0.1:18184/health");
+		const down = await collectWith(modules, { health: () => ({ ...READY, voice: "on" }), deps: { probe: async (url) => url.includes("18183") } });
+		strictEqual(status(down.report, "voice.stt"), "ok");
+		strictEqual(status(down.report, "voice.tts"), "bad");
+		strictEqual(detail(down.report, "voice.tts"), "http://127.0.0.1:18184/health 응답 없음");
+		strictEqual(down.report.ok, false);
+		strictEqual(off.report.items.find((item) => item.id === "voice.stt")?.label, "STT");
+	} },
+	{ name: "the-statistics-item-warns-when-the-doctor-endpoint-gives-no-numbers", run: async (modules) => {
+		const { report } = await collectWith(modules, { deps: { doctorApi: async () => null } });
+		strictEqual(status(report, "gateway.counts"), "warn");
+		strictEqual(detail(report, "gateway.counts"), "/api/doctor 응답 없음");
+		strictEqual(report.counts, null);
+		strictEqual(report.ok, true);
+	} },
+	{ name: "omo-versions-warn-when-nothing-is-pinned-or-the-global-omo-is-newer", run: async (modules) => {
+		const unpinned = await collectWith(modules, { deps: { pinnedEngine: () => null, latestEngine: async () => null } });
+		strictEqual(status(unpinned.report, "omo.version"), "warn");
+		strictEqual(detail(unpinned.report, "omo.version"), "고정 없음, 전역 5.1.30, npm 최신 확인 실패");
+		strictEqual(status(unpinned.report, "omo.global"), undefined);
+		const newer = await collectWith(modules, { deps: { globalEngine: () => "5.1.31" } });
+		strictEqual(status(newer.report, "omo.version"), "info");
+		strictEqual(detail(newer.report, "omo.version"), "고정 5.1.30, 전역 5.1.31, npm 최신 5.1.30");
+		strictEqual(status(newer.report, "omo.global"), "warn");
+		ok(detail(newer.report, "omo.global").includes("5.1.31"));
+		strictEqual(newer.report.ok, true);
+		const unknownGlobal = await collectWith(modules, { deps: { globalEngine: () => null } });
+		strictEqual(detail(unknownGlobal.report, "omo.version"), "고정 5.1.30, 전역 ?, npm 최신 5.1.30");
+	} },
+	{ name: "the-schema-item-warns-only-for-a-too-new-store-and-never-makes-the-report-bad", run: async (modules) => {
+		const tooNew = await collectWith(modules, { deps: { schema: () => ({ state: "too_new", store: 8, supported: 7, globalVersion: "5.2.0", message: "스키마가 새롭습니다" }) } });
+		strictEqual(status(tooNew.report, "schema"), "warn");
+		strictEqual(detail(tooNew.report, "schema"), "스키마가 새롭습니다");
+		strictEqual(tooNew.report.ok, true);
+		const unknown = await collectWith(modules, { deps: { schema: () => ({ state: "unknown", store: null, supported: 7, globalVersion: null, message: null }) } });
+		strictEqual(status(unknown.report, "schema"), "info");
+		strictEqual(detail(unknown.report, "schema"), "저장소 ?, 엔진 지원 7");
+		const missing = await collectWith(modules, { deps: { schema: () => ({ state: "missing", store: null, supported: 7, globalVersion: null, message: null }) } });
+		strictEqual(status(missing.report, "schema"), "info");
+		strictEqual(detail((await collectWith(modules)).report, "schema"), "저장소 7, 엔진 지원 7");
+	} },
+	{ name: "free-disk-below-5-gib-or-unreadable-warns-and-the-home-is-the-measured-path", run: async (modules) => {
+		const measured: string[] = [];
+		const at = async (free: number | null) => (await collectWith(modules, { deps: { diskFree: (path) => { measured.push(path); return free; } } })).report;
+		strictEqual(status(await at(5 * GIB), "disk"), "ok");
+		strictEqual(status(await at(5 * GIB - 1), "disk"), "warn");
+		const low = await at(1.5 * GIB);
+		strictEqual(detail(low, "disk"), "1.5GB");
+		strictEqual(detail(await at(100 * GIB), "disk"), "100.0GB");
+		strictEqual(low.ok, true);
+		const unreadable = await at(null);
+		strictEqual(status(unreadable, "disk"), "warn");
+		strictEqual(detail(unreadable, "disk"), "확인 실패");
+		deepStrictEqual([...new Set(measured)], ["/z"]);
+		strictEqual(modules.doctor.MIN_FREE_BYTES, 5 * GIB);
+	} },
+	{ name: "rpc-daemons-are-listed-only-and-a-failed-listing-warns", run: async (modules) => {
+		const some = await collectWith(modules, { deps: { rpcDaemons: () => ["5.1.19 pid 1(host)", "5.1.10 pid 2(host)"] } });
+		strictEqual(status(some.report, "omo.rpc"), "info");
+		strictEqual(detail(some.report, "omo.rpc"), "2개 (나열만)");
+		deepStrictEqual(some.report.rpcDaemons, ["5.1.19 pid 1(host)", "5.1.10 pid 2(host)"]);
+		ok(modules.doctor.render(some.report).includes("      RPC 데몬: 5.1.10 pid 2(host)\n"));
+		const none = await collectWith(modules);
+		strictEqual(detail(none.report, "omo.rpc"), "없음");
+		const failed = await collectWith(modules, { deps: { rpcDaemons: () => null } });
+		strictEqual(status(failed.report, "omo.rpc"), "warn");
+		strictEqual(detail(failed.report, "omo.rpc"), "확인 실패");
+		deepStrictEqual(failed.report.rpcDaemons, []);
+	} },
+	{ name: "consent-is-bad-when-missing-or-stale-and-off-for-a-checkout", run: async (modules) => {
+		const missing = await collectWith(modules, { deps: { consent: () => ({ state: "missing", version: null, noticeVersion: 1 }) } });
+		strictEqual(status(missing.report, "consent"), "bad");
+		strictEqual(detail(missing.report, "consent"), "없음. `zigmini consent`를 실행하세요");
+		strictEqual(missing.report.ok, false);
+		const stale = await collectWith(modules, { deps: { consent: () => ({ state: "stale", version: 1, noticeVersion: 2 }) } });
+		strictEqual(status(stale.report, "consent"), "bad");
+		strictEqual(detail(stale.report, "consent"), "만료(동의한 버전 1, 지금 2). `zigmini consent`를 실행하세요");
+		const skipped = await collectWith(modules, { deps: { consent: () => ({ state: "skipped", version: null, noticeVersion: null }) } });
+		strictEqual(status(skipped.report, "consent"), "off");
+		strictEqual(detail(skipped.report, "consent"), "checkout 실행");
+		strictEqual(skipped.report.ok, true);
+		strictEqual(detail((await collectWith(modules)).report, "consent"), "안내문 버전 1");
+	} },
+	{ name: "the-cleanup-candidate-count-appears-only-when-the-cleanup-hook-exists", run: async (modules) => {
+		const withGc = await collectWith(modules, { deps: { gcCandidates: () => 3 } });
+		strictEqual(status(withGc.report, "gc"), "info");
+		strictEqual(detail(withGc.report, "gc"), "3개");
+		strictEqual(withGc.report.gcCandidates, 3);
+		const unreadable = await collectWith(modules, { deps: { gcCandidates: () => null } });
+		strictEqual(status(unreadable.report, "gc"), undefined);
+		strictEqual(unreadable.report.gcCandidates, null);
+	} },
+	{ name: "fix-targets-are-only-the-broken-agents-and-never-a-schema-or-consent-problem", run: async (modules) => {
+		const targets = async (options?: DoctorOptions) => modules.doctor.fixTargets((await collectWith(modules, options)).report);
+		deepStrictEqual(await targets(), []);
+		deepStrictEqual(await targets({ loaded: { [GATEWAY]: 1001 } }), ["bridge"]);
+		deepStrictEqual(await targets({ loaded: { [BRIDGE]: 1002 } }), ["gateway"]);
+		deepStrictEqual(await targets({ health: () => ({ status: 503, omo: "ready", voice: "off" }) }), ["gateway"]);
+		deepStrictEqual(await targets({ health: () => ({ status: 200, omo: "starting", voice: "off" }) }), ["bridge"]);
+		deepStrictEqual(await targets({ health: () => ({ status: 200, omo: "schema_too_new", voice: "off" }) }), []);
+		deepStrictEqual(await targets({ health: () => null }), ["gateway"]);
+		deepStrictEqual(await targets({ deps: { consent: () => ({ state: "missing", version: null, noticeVersion: 1 }) } }), []);
+		deepStrictEqual(await targets({ health: () => ({ ...READY, voice: "on" }), deps: { probe: async () => false } }), []);
+		deepStrictEqual(await targets({ loaded: {}, files: {} }), ["gateway", "bridge"]);
+		deepStrictEqual(await targets({ deps: { portOpen: async () => false } }), ["bridge"]);
+		deepStrictEqual(await targets({ loaded: { [GATEWAY]: 1001 }, deps: { portOpen: async () => true } }), ["bridge"]);
+	} },
+	{ name: "fix-boots-an-unregistered-bridge-from-its-plist-and-never-touches-the-gateway", run: async (modules) => {
+		const system = doctorSystem(modules.launchd, { loaded: { [GATEWAY]: 1001 } });
+		const code = await modules.doctor.doctorCommand(["--fix"], system.deps, context());
+		strictEqual(code, 0);
+		deepStrictEqual(mutating(system.fake), [`bootstrap gui/501 ${BRIDGE_PLIST}`]);
+		ok(system.fake.stdout.includes("다시 띄움: com.zigmini.qa-9.bridge\n"));
+		ok(system.fake.stdout.endsWith("모두 정상입니다.\n"));
+		strictEqual(system.fake.stderr, "");
+		strictEqual(system.fake.alive.has(1001), true);
+	} },
+	{ name: "fix-kickstarts-a-registered-but-stopped-agent-with-k", run: async (modules) => {
+		const system = doctorSystem(modules.launchd, { loaded: { [GATEWAY]: 1001, [BRIDGE]: null } });
+		const code = await modules.doctor.doctorCommand(["--fix"], system.deps, context());
+		strictEqual(code, 0);
+		deepStrictEqual(mutating(system.fake), [`kickstart -k gui/501/${BRIDGE}`]);
+		strictEqual(system.fake.alive.has(1001), true);
+	} },
+	{ name: "fix-leaves-a-foreign-plist-and-a-missing-plist-alone-and-still-exits-1", run: async (modules) => {
+		const foreign = doctorSystem(modules.launchd, { files: { ...installedFiles(modules.launchd), [GATEWAY_PLIST]: legacyPlist("/old/checkout", GATEWAY) }, loaded: { [BRIDGE]: 1002 } });
+		strictEqual(await modules.doctor.doctorCommand(["--fix", "--json"], foreign.deps, context()), 1);
+		deepStrictEqual(mutating(foreign.fake), []);
+		deepStrictEqual((JSON.parse(foreign.fake.stdout) as Report).fix, { targets: ["gateway"], failed: ["gateway"] });
+		ok(foreign.fake.stderr.includes(`${GATEWAY}: 이 패키지의 plist가 아니라 고치지 않습니다: ${GATEWAY_PLIST}`));
+		const missing = doctorSystem(modules.launchd, { files: { [GATEWAY_PLIST]: installedFiles(modules.launchd)[GATEWAY_PLIST]! }, loaded: { [GATEWAY]: 1001 } });
+		strictEqual(await modules.doctor.doctorCommand(["--fix", "--json"], missing.deps, context()), 1);
+		deepStrictEqual(mutating(missing.fake), []);
+		deepStrictEqual((JSON.parse(missing.fake.stdout) as Report).fix, { targets: ["bridge"], failed: ["bridge"] });
+		ok(missing.fake.stderr.includes(`${BRIDGE}: plist가 없습니다. \`zigmini start\`로 등록하세요`));
+	} },
+	{ name: "fix-reports-a-failed-launchctl-call-and-skips-the-ready-wait", run: async (modules) => {
+		const system = doctorSystem(modules.launchd, { loaded: { [GATEWAY]: 1001 } });
+		const launchctl = system.deps.launchctl;
+		const failing: DoctorModule.DoctorDeps = { ...system.deps, launchctl: (args) => args[0] === "bootstrap" ? { code: 5, stdout: "", stderr: "Bootstrap failed\n" } : launchctl(args) };
+		strictEqual(await modules.doctor.doctorCommand(["--fix", "--json"], failing, context()), 1);
+		ok(system.fake.stderr.includes(`${BRIDGE} 복구 실패: Bootstrap failed`));
+		strictEqual(system.fake.healthCalls, 2);
+		const report = JSON.parse(system.fake.stdout) as Report;
+		deepStrictEqual(report.fix, { targets: ["bridge"], failed: ["bridge"] });
+	} },
+	{ name: "fix-with-nothing-fixable-says-so-and-changes-nothing", run: async (modules) => {
+		const system = doctorSystem(modules.launchd, { deps: { consent: () => ({ state: "missing", version: null, noticeVersion: 1 }) } });
+		strictEqual(await modules.doctor.doctorCommand(["--fix"], system.deps, context()), 1);
+		deepStrictEqual(mutating(system.fake), []);
+		ok(system.fake.stderr.includes("--fix로 고칠 수 있는 이상 구성요소가 없습니다.\n"));
+		const healthy = doctorSystem(modules.launchd);
+		strictEqual(await modules.doctor.doctorCommand(["--fix"], healthy.deps, context()), 0);
+		strictEqual(healthy.fake.stderr, "");
+		strictEqual(healthy.fake.healthCalls, 1);
+	} },
+	{ name: "json-output-is-parseable-exits-by-the-report-and-keeps-fix-notes-on-stderr", run: async (modules) => {
+		const good = doctorSystem(modules.launchd);
+		strictEqual(await modules.doctor.doctorCommand(["--json"], good.deps, context()), 0);
+		const parsed = JSON.parse(good.fake.stdout) as Report;
+		strictEqual(parsed.ok, true);
+		strictEqual(parsed.consent.version, 1);
+		strictEqual(parsed.fix, undefined);
+		strictEqual(good.fake.stdout, `${JSON.stringify(parsed, null, 2)}\n`);
+		const bad = doctorSystem(modules.launchd, { loaded: { [GATEWAY]: 1001 } });
+		strictEqual(await modules.doctor.doctorCommand(["--json"], bad.deps, context()), 1);
+		strictEqual((JSON.parse(bad.fake.stdout) as Report).ok, false);
+		deepStrictEqual(mutating(bad.fake), []);
+		const fixing = doctorSystem(modules.launchd, { loaded: { [GATEWAY]: 1001 } });
+		strictEqual(await modules.doctor.doctorCommand(["--fix", "--json"], fixing.deps, context()), 0);
+		ok(fixing.fake.stderr.includes("다시 띄움: com.zigmini.qa-9.bridge\n"));
+		deepStrictEqual((JSON.parse(fixing.fake.stdout) as Report).fix, { targets: ["bridge"], failed: [] });
+	} },
+	{ name: "text-output-marks-each-status-and-lists-the-bad-components", run: async (modules) => {
+		const system = doctorSystem(modules.launchd, { loaded: { [GATEWAY]: 1001 }, deps: { diskFree: () => 1 * GIB } });
+		strictEqual(await modules.doctor.doctorCommand([], system.deps, context()), 1);
+		const text = system.fake.stdout;
+		ok(text.startsWith("zigmini 상태\n"));
+		ok(text.includes("  [이상] com.zigmini.qa-9.bridge  plist는 있으나 launchd에 올라 있지 않음\n"));
+		ok(text.includes("  [정상] com.zigmini.qa-9.gateway  pid 1001\n"));
+		ok(text.includes("  [경고] 디스크 여유  1.0GB\n"));
+		ok(text.includes("  [꺼짐(설정)] STT\n"));
+		ok(text.includes("  [정보] 게이트웨이 통계  승인된 기기 2, 대화 턴 7, 제공자 1\n"));
+		ok(text.endsWith("\n이상: com.zigmini.qa-9.bridge, 브리지 포트\n"));
+	} },
+	{ name: "an-unknown-argument-exits-2-with-the-usage-and-checks-nothing", run: async (modules) => {
+		for (const argv of [["--force"], ["--json", "extra"], ["fix"]]) {
+			const system = doctorSystem(modules.launchd);
+			strictEqual(await modules.doctor.doctorCommand(argv, system.deps, context()), 2);
+			ok(system.fake.stderr.includes(`잘못된 인자: ${argv.join(" ")}\n사용법: zigmini doctor [--json] [--fix]\n`));
+			deepStrictEqual([system.fake.calls, system.fake.stdout, system.ports], [[], "", []]);
+		}
+	} },
+	{ name: "voice-on-but-not-installed-warns-and-installed-or-off-voice-does-not", run: async (modules) => {
+		const install = async (on: boolean, installed: boolean) => (await collectWith(modules, { deps: { voiceInstall: () => ({ on, installed }) } })).report;
+		const missing = await install(true, false);
+		deepStrictEqual(missing.items.find((item) => item.id === "voice.install"), { id: "voice.install", label: "음성 설치", status: "warn", detail: modules.doctor.VOICE_NOT_INSTALLED });
+		for (const [on, installed] of [[true, true], [false, false], [false, true]] as const) {
+			strictEqual(status(await install(on, installed), "voice.install"), undefined, `on=${on} installed=${installed}`);
+		}
+		strictEqual(status((await collectWith(modules, { deps: { voiceInstall: () => null } })).report, "voice.install"), undefined);
+	} },
+	{ name: "doctor-counts-must-be-whole-non-negative-numbers", run: ({ doctor }) => {
+		const body = { devices: { approved: 2 }, conversations: { turns: 0 }, providers: 3 };
+		deepStrictEqual(doctor.parseCounts(body), body);
+		for (const broken of [null, "x", 5, {}, { ...body, providers: -1 }, { ...body, providers: 1.5 }, { ...body, providers: "3" }, { ...body, devices: {} },
+			{ ...body, devices: null }, { ...body, conversations: { turns: -1 } }, { ...body, conversations: undefined }]) strictEqual(doctor.parseCounts(broken), null);
+		deepStrictEqual(doctor.parseCounts({ ...body, extra: "id-123" }), body);
+	} },
+	{ name: "the-engine-folder-is-a-single-name-directly-below-the-omo-folder", run: ({ doctor }) => {
+		strictEqual(doctor.engineFolder("/h/omo", "5.1.30-zgw"), "5.1.30-zgw");
+		strictEqual(doctor.engineFolder("/h/omo", "/h/omo/5.1.30"), "5.1.30");
+		strictEqual(doctor.engineFolder("/h/omo", "../elsewhere"), null);
+		strictEqual(doctor.engineFolder("/h/omo", "/h/other/5.1.30"), null);
+		strictEqual(doctor.engineFolder("/h/omo", "5.1.30/nested"), null);
+		strictEqual(doctor.engineFolder("/h/omo", "."), null);
+		strictEqual(doctor.engineFolder("/h/omo", "/h/omo"), null);
+	} },
+];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/cli/doctor.ts", anchor: "export const MIN_FREE_BYTES", lines: 1 },
+	{ file: "src/cli/doctor.ts", anchor: "function launchdItem(" },
+	{ file: "src/cli/doctor.ts", anchor: "async function voiceItems(" },
+	{ file: "src/cli/doctor.ts", anchor: "export async function collect(" },
+	{ file: "src/cli/doctor.ts", anchor: "export function fixTargets(" },
+	{ file: "src/cli/doctor.ts", anchor: "export function render(" },
+	{ file: "src/cli/doctor.ts", anchor: "async function fixOne(" },
+	{ file: "src/cli/doctor.ts", anchor: "export async function doctorCommand(" },
+	{ file: "src/cli/doctor.ts", anchor: "function count(" },
+	{ file: "src/cli/doctor.ts", anchor: "export function parseCounts(" },
+	{ file: "src/cli/doctor.ts", anchor: "export function engineFolder(" },
+];

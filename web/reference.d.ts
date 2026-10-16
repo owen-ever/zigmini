@@ -34,5 +34,6 @@ export function renderReferenceTray(
 	parts: { tray: HTMLElement; list: HTMLElement; note: HTMLElement },
 	refs: References,
 	onRemove: (seq: number, chip: HTMLElement) => void,
+	labels?: Record<ReferenceRole, string>,
 ): void;
-export function sentReferenceBlock(list: readonly ReferenceSource[]): HTMLElement;
+export function sentReferenceBlock(list: readonly ReferenceSource[], labels?: Record<ReferenceRole, string>): HTMLElement;

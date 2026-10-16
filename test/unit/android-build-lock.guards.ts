@@ -66,7 +66,7 @@ function sandbox(script: string) {
 	const start = (id: string, env: Record<string, string> = {}): Run => {
 		const proc = Bun.spawn(["bash", join(dir, "android/build.sh"), "test"], {
 			env: { ...process.env, PATH: `${join(dir, "bin")}:${process.env.PATH}`, FAKE_ID: id, FAKE_DIR: dir,
-				ZGW_ANDROID_LOCK: lock, ZGW_ANDROID_LOCK_TIMEOUT: "20", ...env },
+				ZGW_ANDROID_LOCK: lock, ZGW_ANDROID_LOCK_TIMEOUT: "20", ZGW_HEAVY_SLOTS: "off", ...env },
 			stdin: "ignore", stdout: "pipe", stderr: "pipe", detached: true,
 		});
 		const out = { stdout: "", stderr: "" };

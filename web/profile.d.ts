@@ -13,6 +13,24 @@ export function normalizeAgentName(value: unknown): string;
 export function agentNameFits(value: unknown): boolean;
 export function readAgentName(storage: Pick<Storage, "getItem">): string;
 export function writeAgentName(storage: Pick<Storage, "setItem">, value: unknown): string;
+export const DEFAULT_AGENT_INITIAL: string;
+/** The DOM surface renderAgentAvatar draws on; an HTMLElement fits. */
+export type AvatarElement = {
+	textContent: string | null;
+	querySelector(selectors: "img"): IconImage | null;
+	replaceChildren(...nodes: IconImage[]): void;
+	ownerDocument: { createElement(tagName: "img"): IconImage };
+};
+export type IconImage = { alt: string; getAttribute(name: "src"): string | null; setAttribute(name: "src", value: string): void };
+/** A chat row as the agent functions read it; an HTMLElement fits. */
+export type AgentRow = {
+	querySelector(selectors: ".msg-name.bot"): { textContent: string | null } | null;
+	querySelector(selectors: ".bot-avatar"): AvatarElement | null;
+	querySelector(selectors: string): unknown;
+};
+export function renderAgentAvatar(avatar: AvatarElement, iconUrl: string | null | undefined): void;
+export function nameAgentRows(rows: Iterable<AgentRow>, agentName: string): void;
+export function iconAgentRows(rows: Iterable<AgentRow>, iconUrl: string | null | undefined): void;
 export function editNickname(
 	nameEl: HTMLElement,
 	current: string,
