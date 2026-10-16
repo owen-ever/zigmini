@@ -72,7 +72,7 @@ test("launchUpdater boots out a previous run, writes the plist and bootstraps it
 	const written: Record<string, string> = {};
 	const deps = { launchctl: (args: readonly string[]) => { calls.push(args.join(" ")); return { code: 0, stdout: args[0] === "print" ? "state = not running" : "", stderr: "" }; },
 		readAgent: () => ({ kind: "missing" as const }), readText: () => null, writeText: (path: string, text: string) => { written[path] = text; }, remove: () => {}, mkdir: () => {},
-		health: async () => null, alive: () => false, children: () => [], sleep: async () => {}, now: () => 0, out: () => {}, err: () => {} };
+		health: async () => null, alive: () => false, children: () => [], command: () => null, signal: () => {}, sleep: async () => {}, now: () => 0, out: () => {}, err: () => {} };
 	const ctx: launchd.LaunchdContext = { packageRoot: "/pkg", bunPath: "/bin/bun", paths: runtimePaths({ ZIGMINI_HOME: "/h", ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-23" }, () => false),
 		env: {}, userHome: "/u", uid: 501 };
 	expect(await launchd.launchUpdater(deps, ctx)).toBeNull();
