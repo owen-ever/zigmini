@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 계획 기록: npm 배포 계획 Todo 33(다른 맥 새 설치 시험) 결과 판정 증거를 남겼습니다. 사용자 동작은 바뀌지 않습니다.
 - 계획 기록: npm 배포 계획의 Wave 3~5 통합 관문 통과 증거(test:all 두 번, 뮤테이션 3회 생존 0, 패키지 비밀 값 검사 0)와 계획 진행 표시를 남겼습니다. 사용자 동작은 바뀌지 않습니다.
 - 계획 기록(Todo 51): 전체 변이 후보 실행 결과(스위트별 시드·조각·후보·실행·kill 수)와 test:all 결과를 `.omo/evidence/npm-distribution/task-51-npm-distribution.txt`에 남겼습니다. 코드 변경은 없습니다.
 - 테스트(Todo 51): 공용 변이 도구의 `sampleMutants`가 `ZGW_MUTATION_SLICE=k/n`을 받습니다. 같은 시드로 1..n 조각을 따로 실행하면 어느 감시 스위트든 모든 후보를 정확히 한 번씩 돌립니다(음성 설치 스위트의 자체 조각 필터는 이 기능으로 바꿨습니다). 이 기능으로 56개 스위트의 후보 3835개를 모두 돌렸고 살아남은 변이는 없었습니다. 환경 변수가 없으면 표본 동작은 같습니다. 코드 변경은 없습니다.

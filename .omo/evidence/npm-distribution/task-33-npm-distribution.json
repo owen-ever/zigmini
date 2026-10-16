@@ -1,0 +1,175 @@
+{
+  "task": 33,
+  "verdict": "pass",
+  "source": {
+    "drive_path": "Team Folder/zigmini-resource/20261016/zigmini-second-mac-kit/report.json",
+    "server_size_bytes": 2875,
+    "local_size_bytes": 2875,
+    "sha256": "c6f293815d0ebb4e608e8ec509dfe38cf728928f09f13b2a7bed89be2d3ec12b",
+    "server_modified": "2026-10-17 01:01:52",
+    "downloaded_with": "aside exec (official CLI), read-only, account zigmini"
+  },
+  "kit": {
+    "tarball": "zigmini-0.0.0-qa.second-mac.1.tgz",
+    "sha256": "878a82ff6431dc947014355fe4b87a3508a764fa2c2407922601864a816be062",
+    "built_from": "5cc11dd"
+  },
+  "criteria": {
+    "ok": true,
+    "consent.version": 1,
+    "counts.devices.approved": 1,
+    "counts.conversations.turns": 1,
+    "phone_step": "done (counts.devices.approved = 1)"
+  },
+  "warnings": [
+    {
+      "id": "update",
+      "detail": "레지스트리 조회 실패 (레지스트리 HTTP 404). 다음 주기에 다시 확인합니다",
+      "judgement": "expected before publish: zigmini is not on the npm registry yet (HTTP 404)"
+    },
+    {
+      "id": "omo.global",
+      "detail": "[경고] 전역 OMO 5.1.34가 게이트웨이 엔진 고정 버전 5.1.30-zgw보다 새 버전입니다. 같은 에이전트 폴더를 쓰면 공유 스키마를 올려 게이트웨이 브리지가 멈출 수 있습니다",
+      "judgement": "environment observation on the second Mac: global OMO 5.1.34 newer than pinned 5.1.30-zgw; doctor warns as designed; not a defect of this plan"
+    }
+  ],
+  "found_defect": {
+    "todo": 52,
+    "text": "zigmini stop --uninstall left 2 bridge child processes and exited 1 (user report from the cleanup step)"
+  },
+  "masked": [
+    {
+      "path": "items[15].detail",
+      "kind": "LAN IP address"
+    }
+  ],
+  "report_masked": {
+    "ok": true,
+    "items": [
+      {
+        "id": "launchd.gateway",
+        "label": "com.zigmini.gateway",
+        "status": "ok",
+        "detail": "pid 81836"
+      },
+      {
+        "id": "launchd.bridge",
+        "label": "com.zigmini.bridge",
+        "status": "ok",
+        "detail": "pid 81833"
+      },
+      {
+        "id": "bridge.port",
+        "label": "브리지 포트",
+        "status": "ok",
+        "detail": "127.0.0.1:18990"
+      },
+      {
+        "id": "gateway.health",
+        "label": "게이트웨이",
+        "status": "ok",
+        "detail": "HTTP 200"
+      },
+      {
+        "id": "gateway.omo",
+        "label": "omo 연결",
+        "status": "ok",
+        "detail": ""
+      },
+      {
+        "id": "voice.stt",
+        "label": "STT",
+        "status": "off",
+        "detail": ""
+      },
+      {
+        "id": "voice.tts",
+        "label": "TTS",
+        "status": "off",
+        "detail": ""
+      },
+      {
+        "id": "update",
+        "label": "새 버전 확인",
+        "status": "warn",
+        "detail": "레지스트리 조회 실패 (레지스트리 HTTP 404). 다음 주기에 다시 확인합니다"
+      },
+      {
+        "id": "gateway.counts",
+        "label": "게이트웨이 통계",
+        "status": "info",
+        "detail": "승인된 기기 1, 대화 턴 1, 제공자 2"
+      },
+      {
+        "id": "omo.version",
+        "label": "omo 버전",
+        "status": "info",
+        "detail": "고정 5.1.30-zgw, 전역 5.1.34, npm 최신 5.1.34"
+      },
+      {
+        "id": "omo.global",
+        "label": "전역 omo",
+        "status": "warn",
+        "detail": "[경고] 전역 OMO 5.1.34가 게이트웨이 엔진 고정 버전 5.1.30-zgw보다 새 버전입니다. 같은 에이전트 폴더를 쓰면 공유 스키마를 올려 게이트웨이 브리지가 멈출 수 있습니다"
+      },
+      {
+        "id": "omo.rpc",
+        "label": "omo RPC 호스트 데몬",
+        "status": "info",
+        "detail": "없음"
+      },
+      {
+        "id": "schema",
+        "label": "thread gateway 스키마",
+        "status": "ok",
+        "detail": "저장소 7, 엔진 지원 7"
+      },
+      {
+        "id": "disk",
+        "label": "디스크 여유",
+        "status": "ok",
+        "detail": "59.0GB"
+      },
+      {
+        "id": "gc",
+        "label": "정리 후보",
+        "status": "info",
+        "detail": "0개"
+      },
+      {
+        "id": "access",
+        "label": "외부 접속",
+        "status": "ok",
+        "detail": "lan http://<lan-ip>:8701"
+      },
+      {
+        "id": "consent",
+        "label": "권한 동의",
+        "status": "ok",
+        "detail": "안내문 버전 1"
+      }
+    ],
+    "consent": {
+      "state": "valid",
+      "version": 1,
+      "noticeVersion": 1
+    },
+    "omo": {
+      "status": "ready",
+      "pinned": "5.1.30-zgw",
+      "global": "5.1.34",
+      "latest": "5.1.34"
+    },
+    "counts": {
+      "devices": {
+        "approved": 1
+      },
+      "conversations": {
+        "turns": 1
+      },
+      "providers": 2
+    },
+    "rpcDaemons": [],
+    "gcCandidates": 0
+  }
+}
