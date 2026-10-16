@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 계획 기록: npm 배포 계획의 마지막 관문과 최종 검증 F1~F4 통과 증거를 남겼습니다. 사용자 동작은 바뀌지 않습니다.
 - 계획 기록: npm 배포 계획 Todo 33(다른 맥 새 설치 시험) 결과 판정 증거를 남겼습니다. 사용자 동작은 바뀌지 않습니다.
 - 문서: 공개 README와 `docs/second-mac-check.md`의 설치 단계에 `zigmini --version` 확인을 더했습니다. `zsh: command not found: zigmini`이면 지금 터미널용 `export PATH="$(bun pm bin -g):$PATH"`, `ls ~/.zshrc`와 `grep -cF` 결과에 따른 `~/.zshrc` 추가 줄, 다시 확인 순서로 안내합니다. 동작 변경 없음.
 - 테스트(npm 배포 계획 Todo 32): `scripts/fresh-install-check.ts`의 Bun 설치 단계가 새 공개 README 순서를 그대로 따릅니다. `touch ~/.zshrc` 없이 격리 홈에서 공식 설치 스크립트를 BUN_INSTALL 없이 실행해 `~/.bun`에 설치하고, `ls ~/.zshrc`가 없다고 하면 README 설치 5번의 `printf` 줄을 그대로 실행합니다. 격리 Bun 폴더는 시험 홈 안의 `.bun`으로 옮겼고, 가드 테스트가 README의 `printf` 줄과 스크립트 상수가 같은지 확인합니다. 운영 코드 변경 없음.
