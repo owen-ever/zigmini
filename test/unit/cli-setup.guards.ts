@@ -1,0 +1,463 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type * as AccountsModule from "../../src/model-accounts.ts";
+import type * as SetupModule from "../../src/cli/setup.ts";
+import { runtimePaths } from "../../src/runtime/paths.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import type { PingResult, TailscaleRun } from "../../src/cli/access.ts";
+
+// Mutation guard tests for plan Todo 10 (src/cli/setup.ts, src/model-accounts.ts). They take the modules as parameters
+// so the mutation run can execute them against a mutated copy of src/. The engine installer, launchd start and the
+// terminal are fakes; the home folder is a real temp folder.
+
+export interface Modules { readonly setup: typeof SetupModule; readonly accounts: typeof AccountsModule }
+type Deps = SetupModule.SetupDeps;
+type Options = SetupModule.SetupOptions;
+
+export const MAC = { platform: "darwin", arch: "arm64", bunVersion: "1.4.2" } as const;
+export const BASE: Options = { nonInteractive: true, acceptLicense: true, engineOnly: false };
+
+export interface Sandbox {
+	readonly root: string;
+	readonly home: string;
+	readonly user: string;
+	readonly agent: string;
+	readonly deps: Deps;
+	readonly calls: { engine: { acceptLicense: boolean; engineOnly: boolean; asked: boolean }[]; start: number; enrollQr: number; apkQr: number; prompts: string[]; pings: string[] };
+	readonly out: string[];
+	readonly err: string[];
+	cleanup(): void;
+}
+
+export interface SandboxOptions {
+	readonly answers?: readonly (string | null)[];
+	readonly startCode?: number;
+	readonly engineError?: string;
+	readonly platform?: Deps["platform"];
+	readonly auth?: string;
+	/** What the enrollment QR step gives setup: its text, or the error it rejects with. */
+	readonly enrollQr?: string | Error;
+	/** What the app download QR step gives setup (plan Todo 20): its text, or the error it rejects with. */
+	readonly apkQr?: string | Error;
+	/** Private IPv4 of the fake default-route interface; null means no default route. */
+	readonly lanIp?: string | null;
+	readonly tailscale?: TailscaleRun;
+	readonly ping?: PingResult;
+}
+
+export const QR_TEXT = "폰 등록 QR (10분 안에 한 번만 쓸 수 있음)\n\x1b[30;107m██ ▀▀ ██\x1b[0m\n접속 주소: http://192.0.2.10:8701\n";
+export const APK_TEXT = "앱 내려받기 QR (지그미니 0.7.0, 10분 동안 쓸 수 있음)\n\x1b[30;107m██ ▄▄ ██\x1b[0m\n접속 주소: http://192.0.2.10:8701\n";
+
+export function sandbox(options: SandboxOptions = {}): Sandbox {
+	const root = mkdtempSync(join(tmpdir(), "zgw-cli-setup-"));
+	const home = join(root, "home");
+	const user = join(root, "user");
+	const agent = join(root, "agent");
+	for (const dir of [user, agent, join(root, "bin1"), join(root, "bin2"), join(user, ".omo/bin")]) mkdirSync(dir, { recursive: true });
+	if (options.auth !== undefined) writeFileSync(join(agent, "auth.json"), options.auth);
+	const answers = [...(options.answers ?? [])];
+	const calls: Sandbox["calls"] = { engine: [], start: 0, enrollQr: 0, apkQr: 0, prompts: [], pings: [] };
+	const lanIp = options.lanIp === undefined ? "192.168.1.20" : options.lanIp;
+	const out: string[] = [];
+	const err: string[] = [];
+	let token = 0;
+	const deps: Deps = {
+		platform: options.platform ?? MAC,
+		env: { HOME: user, PATH: `${join(root, "bin1")}::${join(root, "nm/node_modules/x/.bin")}:${join(user, ".omo/bin")}:${join(root, "bin1")}:${join(root, "missing")}:${join(root, "bin2")}` },
+		paths: runtimePaths({ ZIGMINI_HOME: home, HOME: user, ZGW_PORT: "18200" }, () => false),
+		bunPath: join(root, "bun/bin/bun"),
+		installEngine: async (request) => {
+			let asked = false;
+			if (!request.acceptLicense) {
+				asked = request.confirmLicense !== undefined;
+				if (!asked || !await request.confirmLicense!("summary", "license")) {
+					calls.engine.push({ acceptLicense: request.acceptLicense, engineOnly: request.engineOnly, asked });
+					throw new Error("engine_license_declined");
+				}
+			}
+			calls.engine.push({ acceptLicense: request.acceptLicense, engineOnly: request.engineOnly, asked });
+			if (options.engineError) throw new Error(options.engineError);
+			const bin = join(request.home, "omo", "current", "node_modules", ".bin");
+			mkdirSync(bin, { recursive: true });
+			writeFileSync(join(bin, "omo"), "");
+			return "9.9.9-zgw";
+		},
+		start: async () => {
+			calls.start++;
+			return options.startCode ?? 0;
+		},
+		enrollQr: async () => {
+			calls.enrollQr++;
+			if (options.enrollQr instanceof Error) throw options.enrollQr;
+			return options.enrollQr ?? QR_TEXT;
+		},
+		apkQr: async () => {
+			calls.apkQr++;
+			if (options.apkQr instanceof Error) throw options.apkQr;
+			return options.apkQr ?? APK_TEXT;
+		},
+		prompt: async (question) => {
+			calls.prompts.push(question);
+			return answers.length > 0 ? answers.shift()! : null;
+		},
+		network: {
+			defaultInterface: () => lanIp === null ? null : "en0",
+			interfaces: () => ({ en0: lanIp === null ? [] : [{ address: lanIp, family: "IPv4", internal: false, netmask: "255.255.255.0", mac: "00:00:00:00:00:00", cidr: null }] }),
+		},
+		tailscale: () => options.tailscale ?? null,
+		ping: async (url) => {
+			calls.pings.push(url);
+			return options.ping ?? { ok: true };
+		},
+		isDir: (path) => existsSync(path) && statSync(path).isDirectory(),
+		randomToken: () => `${"ab".repeat(31)}${String(++token).padStart(2, "0")}`,
+		// The consent gate (Todo 38) has its own guards in consent.guards.ts; these setup guards run as a checkout.
+		installKind: "checkout",
+		notice: () => ({ version: 1, text: "notice" }),
+		zigminiVersion: "0.0.0-test",
+		now: () => new Date(0),
+		out: (text) => { out.push(text); },
+		err: (text) => { err.push(text); },
+	};
+	return { root, home, user, agent, deps, calls, out, err, cleanup: () => rmSync(root, { recursive: true, force: true }) };
+}
+
+export async function withSandbox(options: SandboxOptions, body: (box: Sandbox) => Promise<void> | void): Promise<void> {
+	const box = sandbox(options);
+	try {
+		await body(box);
+	} finally {
+		box.cleanup();
+	}
+}
+
+const mode = (path: string) => statSync(path).mode & 0o777;
+
+export function treeHashes(dir: string, prefix = ""): Record<string, string> {
+	const result: Record<string, string> = {};
+	for (const name of readdirSync(dir).sort()) {
+		const path = join(dir, name);
+		const stat = statSync(path);
+		if (stat.isDirectory()) Object.assign(result, treeHashes(path, `${prefix}${name}/`));
+		else result[`${prefix}${name}`] = `${createHash("sha256").update(readFileSync(path)).digest("hex")} ${(stat.mode & 0o777).toString(8)}`;
+	}
+	return result;
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "the platform check accepts only arm64 macOS with Bun 1.4 or newer", run: ({ setup }) => {
+		strictEqual(setup.platformProblem(MAC), null);
+		for (const bunVersion of ["1.4.0", "1.5.0", "1.10.1", "2.0.0"]) strictEqual(setup.platformProblem({ ...MAC, bunVersion }), null, bunVersion);
+		for (const bunVersion of ["1.3.9", "0.9.0", "1.", "x"]) ok(setup.platformProblem({ ...MAC, bunVersion })?.includes(`Bun 1.4`), bunVersion);
+		ok(setup.platformProblem({ ...MAC, arch: "x64" })?.includes("darwin x64"));
+		ok(setup.platformProblem({ ...MAC, platform: "linux" })?.includes("linux arm64"));
+		strictEqual(setup.bunAtLeast("1.4.0", [1, 4]), true);
+		strictEqual(setup.bunAtLeast("1.3.99", [1, 4]), false);
+		strictEqual(setup.bunAtLeast("2.0.0", [2, 1]), false);
+		strictEqual(setup.bunAtLeast("3.0.0", [2, 1]), true);
+	} },
+	{ name: "Intel and Linux stop with exit code 2 before anything is written", run: async ({ setup }) => {
+		for (const platform of [{ ...MAC, arch: "x64" }, { ...MAC, platform: "linux" }, { ...MAC, bunVersion: "1.3.0" }]) {
+			await withSandbox({ platform }, async (box) => {
+				strictEqual(await setup.runSetup(BASE, box.deps), 2);
+				strictEqual(existsSync(box.home), false);
+				deepStrictEqual([box.calls.engine.length, box.calls.start], [0, 0]);
+				ok(box.err.join("").length > 0);
+			});
+		}
+	} },
+	{ name: "setup arguments parse the documented options and reject the rest with a reason", run: ({ setup }) => {
+		deepStrictEqual(setup.parseSetupArgs([]), { nonInteractive: false, acceptLicense: false, engineOnly: false });
+		deepStrictEqual(setup.parseSetupArgs(["--non-interactive", "--accept-license", "--access", "lan", "--agent-dir", "/a", "--notion-token-file", "/n"]),
+			{ nonInteractive: true, acceptLicense: true, engineOnly: false, access: "lan", agentDir: "/a", notionTokenFile: "/n" });
+		deepStrictEqual(setup.parseSetupArgs(["--access", "domain", "--domain", "https://x.example", "--engine-only"]),
+			{ nonInteractive: false, acceptLicense: false, engineOnly: true, access: "domain", domain: "https://x.example" });
+		ok(String(setup.parseSetupArgs(["--bogus", "x"])).includes("--bogus"));
+		for (const argv of [["--bogus"], ["--bogus", "x"], ["--access"], ["--access", "wifi"], ["--agent-dir", "--accept-license"], ["--agent-dir", ""],
+			["--agent-dir", "/a\nZGW_OMO_PERMISSION_PRESET=read-only"], ["--notion-token-file", "/n\r"], ["--agent-dir", "/a\0b"],
+			["--domain", "https://x.example"], ["--access", "lan", "--domain", "https://x"], ["--access", "domain"], ["setup"],
+			["--access", "domain", "--domain", "http://x.example"]]) {
+			strictEqual(typeof setup.parseSetupArgs(argv), "string", argv.join(" "));
+		}
+		for (const access of setup.ACCESS_CHOICES) strictEqual(typeof setup.parseSetupArgs(["--access", access, ...(access === "domain" ? ["--domain", "https://d"] : [])]), "object", access);
+	} },
+	{ name: "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders", run: ({ setup }) => {
+		const dirs = new Set(["/b", "/opt/homebrew/bin", "/usr/bin", "/u/.omox", "/u/.omo", "/u/.omo/bin", "/p/node_modules/q/.bin"]);
+		const isDir = (path: string) => dirs.has(path);
+		strictEqual(setup.servicePath("/b", "/usr/bin::/u/.omo/bin:/opt/homebrew/bin:/p/node_modules/q/.bin:/u/.omo:/missing:/usr/bin:/b:/u/.omox", "/u", isDir),
+			"/b:/usr/bin:/opt/homebrew/bin:/u/.omox");
+		strictEqual(setup.servicePath("/b", "", "/u", isDir), "/b");
+	} },
+	{ name: "config.env merging sets only the given keys and keeps every other line", run: ({ setup }) => {
+		strictEqual(setup.mergeConfigEnv("", {}), "");
+		strictEqual(setup.mergeConfigEnv("", { A: "1" }), "A=1\n");
+		strictEqual(setup.mergeConfigEnv("# note\nB=2\nA=0\n\nC=x=y", { A: "1", D: "4" }), "# note\nB=2\nA=1\n\nC=x=y\nD=4\n");
+		strictEqual(setup.mergeConfigEnv("A=1\n", { A: "1" }), "A=1\n");
+		strictEqual(setup.mergeConfigEnv("# A=old\n", { A: "1" }), "# A=old\nA=1\n");
+	} },
+	{ name: "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services", run: async ({ setup }) => {
+		await withSandbox({ auth: JSON.stringify({ fake: { type: "api_key", key: "k" } }) }, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, agentDir: box.agent, access: "lan" }, box.deps), 0);
+			const paths = box.deps.paths;
+			for (const dir of [paths.home, paths.data, paths.logs, paths.omo, paths.sessions]) ok(statSync(dir).isDirectory(), dir);
+			strictEqual(mode(paths.secrets), 0o700);
+			strictEqual(mode(paths.run), 0o700);
+			strictEqual(mode(paths.omoTokenFile), 0o600);
+			strictEqual(readFileSync(paths.omoTokenFile, "utf8"), `${"ab".repeat(31)}01`);
+			strictEqual(mode(join(paths.home, "config.env")), 0o600);
+			strictEqual(readFileSync(join(paths.home, "config.env"), "utf8"),
+				`ZGW_OMO_PERMISSION_PRESET=full-access\nZGW_OMO_AGENT_DIR=${box.agent}\nPATH=${join(box.root, "bun/bin")}:${join(box.root, "bin1")}:${join(box.root, "bin2")}\nZGW_LAN_PORT=8701\nZGW_LAN_HOST=0.0.0.0\n`);
+			strictEqual(readFileSync(join(paths.home, "access.json"), "utf8"), '{"choice":"lan","url":"http://192.168.1.20:8701"}\n');
+			strictEqual(readFileSync(paths.voiceSettingFile, "utf8"), "off\n");
+			deepStrictEqual(box.calls.engine, [{ acceptLicense: true, engineOnly: false, asked: false }]);
+			strictEqual(box.calls.start, 1);
+			ok(box.out.join("").includes("제공자 1개"));
+			ok(box.out.join("").includes(`에이전트 폴더: ${box.agent} (전용)`));
+			ok(box.out.join("").includes("외부 접속: lan http://192.168.1.20:8701"));
+			deepStrictEqual(box.calls.prompts, []);
+		});
+	} },
+	{ name: "an access choice that cannot be resolved stops before config.env and the services", run: async ({ setup }) => {
+		await withSandbox({ lanIp: null }, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, access: "lan" }, box.deps), 1);
+			deepStrictEqual([existsSync(join(box.home, "config.env")), existsSync(join(box.home, "access.json")), box.calls.start], [false, false, 0]);
+		});
+	} },
+	{ name: "a second setup leaves every file as it was and keeps operator keys and an existing PATH", run: async ({ setup }) => {
+		await withSandbox({}, async (box) => {
+			const config = join(box.home, "config.env");
+			mkdirSync(box.home, { recursive: true });
+			writeFileSync(config, "# operator\nOMO_MEMORY_HOME=/m\nPATH=/custom\n");
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			const first = treeHashes(box.home);
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			deepStrictEqual(treeHashes(box.home), first);
+			ok(!box.out.join("").includes("외부 접속"));
+			strictEqual(readFileSync(config, "utf8"), "# operator\nOMO_MEMORY_HOME=/m\nPATH=/custom\nZGW_OMO_PERMISSION_PRESET=full-access\n");
+			strictEqual(box.calls.start, 2);
+		});
+	} },
+	{ name: "setup forces the fixed full-access preset and replaces another value", run: async ({ setup }) => {
+		await withSandbox({}, async (box) => {
+			mkdirSync(box.home, { recursive: true });
+			writeFileSync(join(box.home, "config.env"), "ZGW_OMO_PERMISSION_PRESET=read-only\nPATH=/p\n");
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			strictEqual(readFileSync(join(box.home, "config.env"), "utf8"), "ZGW_OMO_PERMISSION_PRESET=full-access\nPATH=/p\n");
+		});
+	} },
+	{ name: "an existing voice setting and token are kept; group-readable secrets are tightened", run: async ({ setup }) => {
+		await withSandbox({}, async (box) => {
+			const paths = box.deps.paths;
+			mkdirSync(paths.secrets, { recursive: true, mode: 0o755 });
+			writeFileSync(paths.omoTokenFile, "existing", { mode: 0o644 });
+			mkdirSync(paths.data, { recursive: true });
+			writeFileSync(paths.voiceSettingFile, "on\n");
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			strictEqual(readFileSync(paths.voiceSettingFile, "utf8"), "on\n");
+			strictEqual(readFileSync(paths.omoTokenFile, "utf8"), "existing");
+			strictEqual(mode(paths.omoTokenFile), 0o600);
+			strictEqual(mode(paths.secrets), 0o700);
+			ok(box.out.join("").includes("음성: 켜짐"));
+		});
+	} },
+	{ name: "a declined or failed engine install, a bad notion file, a bad config.env and a failed start all stop with a non-zero code", run: async ({ setup }) => {
+		await withSandbox({}, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, acceptLicense: false }, box.deps), 1);
+			strictEqual(box.calls.start, 0);
+			ok(box.err.join("").includes("--accept-license"));
+			strictEqual(existsSync(join(box.home, "config.env")), false);
+		});
+		await withSandbox({ engineError: "engine_hash_mismatch:x" }, async (box) => {
+			strictEqual(await setup.runSetup(BASE, box.deps), 1);
+			ok(box.err.join("").includes("engine_hash_mismatch:x"));
+			strictEqual(box.calls.start, 0);
+		});
+		await withSandbox({}, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, notionTokenFile: join(box.root, "absent") }, box.deps), 1);
+			strictEqual(box.calls.start, 0);
+		});
+		await withSandbox({}, async (box) => {
+			mkdirSync(box.home, { recursive: true });
+			writeFileSync(join(box.home, "config.env"), "not a line\n");
+			strictEqual(await setup.runSetup(BASE, box.deps), 1);
+			ok(!box.out.join("").includes("에이전트 폴더"));
+			strictEqual(readFileSync(join(box.home, "config.env"), "utf8"), "not a line\n");
+			strictEqual(box.calls.start, 0);
+		});
+		await withSandbox({ startCode: 1 }, async (box) => {
+			strictEqual(await setup.runSetup(BASE, box.deps), 1);
+			strictEqual(box.calls.start, 1);
+			ok(!box.out.join("").includes("설치를 마쳤습니다"));
+		});
+	} },
+	{ name: "the enrollment QR is the last line of a finished setup, is skipped when start fails, and a failed mint becomes a pair hint", run: async ({ setup }) => {
+		await withSandbox({}, async (box) => {
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			strictEqual(box.calls.enrollQr, 1);
+			strictEqual(box.calls.apkQr, 1);
+			const text = box.out.join("");
+			ok(text.endsWith(`설치를 마쳤습니다.\n  웹: http://127.0.0.1:18200\n  상태 확인: zigmini status\n  멈추기: zigmini stop\n\n${APK_TEXT}\n${QR_TEXT}`), text);
+			ok(!text.includes("zigmini pair"));
+		});
+		await withSandbox({ startCode: 1 }, async (box) => {
+			strictEqual(await setup.runSetup(BASE, box.deps), 1);
+			strictEqual(box.calls.enrollQr, 0);
+			strictEqual(box.calls.apkQr, 0);
+		});
+		await withSandbox({ enrollQr: new Error("boom") }, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, engineOnly: true }, box.deps), 0);
+			strictEqual(box.calls.enrollQr, 0);
+		});
+		await withSandbox({ enrollQr: new Error("boom") }, async (box) => {
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			strictEqual(box.calls.enrollQr, 1);
+			const text = box.out.join("");
+			ok(text.includes("설치를 마쳤습니다"));
+			ok(text.endsWith("폰 등록 QR을 만들지 못했습니다: 게이트웨이 응답 boom 게이트웨이가 준비되면 `zigmini pair`로 다시 만듭니다.\n"), text);
+			ok(!text.includes(QR_TEXT));
+			strictEqual(box.err.length, 0);
+		});
+		await withSandbox({ apkQr: new Error("apk_unavailable") }, async (box) => {
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			deepStrictEqual([box.calls.apkQr, box.calls.enrollQr], [1, 1]);
+			const text = box.out.join("");
+			ok(text.endsWith("앱 내려받기 QR을 만들지 못했습니다: 이 설치에는 내려받을 앱(APK)이 없습니다. 게이트웨이가 준비되면 `zigmini pair --apk`로 다시 만듭니다.\n\n" + QR_TEXT), text);
+			ok(!text.includes(APK_TEXT));
+			strictEqual(box.err.length, 0);
+		});
+	} },
+	{ name: "--engine-only runs only the engine step and does not write the home or start services", run: async ({ setup }) => {
+		await withSandbox({}, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, engineOnly: true }, box.deps), 0);
+			deepStrictEqual(box.calls.engine, [{ acceptLicense: true, engineOnly: true, asked: false }]);
+			strictEqual(box.calls.start, 0);
+			deepStrictEqual([existsSync(box.deps.paths.secrets), existsSync(join(box.home, "config.env")), existsSync(box.deps.paths.voiceSettingFile)], [false, false, false]);
+		});
+		await withSandbox({ engineError: "boom" }, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, engineOnly: true }, box.deps), 1);
+		});
+	} },
+	{ name: "interactive setup asks for the engine license and the notion token; y accepts, anything else declines", run: async ({ setup }) => {
+		await withSandbox({ answers: ["Y", "secret-token \n"] }, async (box) => {
+			strictEqual(await setup.runSetup({ nonInteractive: false, acceptLicense: false, engineOnly: false }, box.deps), 0);
+			strictEqual(box.calls.engine[0]!.asked, true);
+			strictEqual(box.calls.prompts.length, 3);
+			strictEqual(existsSync(join(box.home, "access.json")), false);
+			strictEqual(readFileSync(box.deps.paths.notionTokenFile, "utf8"), "secret-token");
+			strictEqual(mode(box.deps.paths.notionTokenFile), 0o600);
+			ok(!box.out.join("").includes("secret-token"));
+		});
+		for (const answer of ["n", "", null]) {
+			await withSandbox({ answers: [answer] }, async (box) => {
+				strictEqual(await setup.runSetup({ nonInteractive: false, acceptLicense: false, engineOnly: false }, box.deps), 1);
+				strictEqual(box.calls.start, 0);
+			});
+		}
+		await withSandbox({ answers: ["y", ""] }, async (box) => {
+			strictEqual(await setup.runSetup({ nonInteractive: false, acceptLicense: false, engineOnly: false }, box.deps), 0);
+			strictEqual(existsSync(box.deps.paths.notionTokenFile), false);
+			ok(box.out.join("").includes("꺼짐(토큰 없음)"));
+		});
+	} },
+	{ name: "a notion token file is trimmed into secrets with 0600 and non-interactive setup never prompts", run: async ({ setup }) => {
+		await withSandbox({}, async (box) => {
+			const file = join(box.root, "notion");
+			writeFileSync(file, "  ntn_value\n");
+			strictEqual(await setup.runSetup({ ...BASE, notionTokenFile: file }, box.deps), 0);
+			strictEqual(readFileSync(box.deps.paths.notionTokenFile, "utf8"), "ntn_value");
+			strictEqual(mode(box.deps.paths.notionTokenFile), 0o600);
+			ok(box.out.join("").includes("켜짐(토큰 있음)"));
+			deepStrictEqual(box.calls.prompts, []);
+		});
+	} },
+	{ name: "with no provider setup prints the engine login command for the agent folder and no account count", run: async ({ setup }) => {
+		await withSandbox({ auth: "{}" }, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, agentDir: box.agent }, box.deps), 0);
+			const text = box.out.join("");
+			ok(text.includes("/login"));
+			ok(text.includes(`=${box.agent}`));
+			ok(text.includes(join(box.home, "omo", "current", "node_modules", ".bin", "omo")));
+			ok(!text.includes("로그인됨"));
+		});
+		await withSandbox({}, async (box) => {
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			ok(box.out.join("").includes(`에이전트 폴더: ${join(box.user, ".omo", "agent")} (공유)`));
+			strictEqual(existsSync(join(box.user, ".omo", "agent")), false);
+		});
+	} },
+	{ name: "a rerun without --agent-dir keeps the dedicated folder from config.env for the label, the provider count and the hint", run: async ({ setup }) => {
+		await withSandbox({ auth: JSON.stringify({ fake: { type: "api_key", key: "k" } }) }, async (box) => {
+			strictEqual(await setup.runSetup({ ...BASE, agentDir: box.agent }, box.deps), 0);
+			box.out.length = 0;
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			const text = box.out.join("");
+			ok(text.includes(`에이전트 폴더: ${box.agent} (전용)`), text);
+			ok(text.includes("로그인됨(제공자 1개)"));
+			ok(!text.includes("/login"));
+			ok(readFileSync(join(box.home, "config.env"), "utf8").includes(`ZGW_OMO_AGENT_DIR=${box.agent}\n`));
+		});
+		await withSandbox({}, async (box) => {
+			mkdirSync(box.home, { recursive: true });
+			writeFileSync(join(box.home, "config.env"), `ZGW_OMO_AGENT_DIR=${join(box.root, "absent")}\n`);
+			strictEqual(await setup.runSetup(BASE, box.deps), 0);
+			ok(box.out.join("").includes(`에이전트 폴더: ${join(box.root, "absent")} (전용)`));
+			ok(box.out.join("").includes("/login"));
+			strictEqual(existsSync(join(box.root, "absent")), false);
+		});
+	} },
+	{ name: "the login hint never throws and uses the pinned launcher path or the ZGW_OMO_BIN of the given environment", run: ({ setup }) => {
+		const hint = setup.loginHint("/a", "/missing-home", "/b/bun", {});
+		ok(hint.includes("OMO_CODING_AGENT_DIR=/a"));
+		ok(hint.includes("/b/bun /missing-home/omo/current/node_modules/.bin/omo"));
+		ok(setup.loginHint("/a", "/missing-home", "/b/bun", { ZGW_OMO_BIN: "/cand/omo" }).includes("/b/bun /cand/omo"));
+		ok(setup.loginHint("/a b", "/h", "/b/bun", {}).includes("'/a b'"));
+	} },
+	{ name: "provider counting reads only object entries of auth.json and health reports it for npm installs only", run: async ({ accounts }) => {
+		await withSandbox({}, (box) => {
+			strictEqual(accounts.providerCount(box.agent), 0);
+			for (const [text, count] of [["{}", 0], ["[1,2]", 0], ["null", 0], ["not json", 0], ['{"a":{"k":1},"b":{},"c":"x","d":null}', 2]] as const) {
+				writeFileSync(join(box.agent, "auth.json"), text);
+				strictEqual(accounts.providerCount(box.agent), count, text);
+			}
+			deepStrictEqual(accounts.healthProviders("npm", box.agent), { providers: 2 });
+			deepStrictEqual(accounts.healthProviders("checkout", box.agent), {});
+		});
+		strictEqual(accounts.agentDir({ HOME: "/u" }), "/u/.omo/agent");
+		strictEqual(accounts.agentDir({ HOME: "/u", ZGW_OMO_AGENT_DIR: "" }), "/u/.omo/agent");
+		strictEqual(accounts.agentDir({ HOME: "/u", ZGW_OMO_AGENT_DIR: "/a" }), "/a");
+	} },
+	{ name: "an npm install that declines the full-access consent exits 3, creates no home and starts no service", run: async ({ setup }) => {
+		for (const answer of ["", "no", null]) {
+			await withSandbox({ answers: [answer] }, async (box) => {
+				const deps = { ...box.deps, installKind: "npm" as const };
+				strictEqual(await setup.runSetup(BASE, deps), 3, String(answer));
+				strictEqual(existsSync(box.home), false);
+				deepStrictEqual([box.calls.engine.length, box.calls.start], [0, 0]);
+				strictEqual(box.calls.prompts.length, 1);
+				ok(box.err.join("").length > 0);
+			});
+		}
+	} },
+];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/cli/setup.ts", anchor: "export const MIN_BUN", lines: 4 },
+	{ file: "src/cli/setup.ts", anchor: "export function parseSetupArgs(" },
+	{ file: "src/cli/setup.ts", anchor: "export function bunAtLeast(" },
+	{ file: "src/cli/setup.ts", anchor: "export function platformProblem(" },
+	{ file: "src/cli/setup.ts", anchor: "export function servicePath(" },
+	{ file: "src/cli/setup.ts", anchor: "export function mergeConfigEnv(" },
+	{ file: "src/cli/setup.ts", anchor: "export function loginHint(" },
+	{ file: "src/cli/setup.ts", anchor: "function ensureDir(" },
+	{ file: "src/cli/setup.ts", anchor: "function writeSecret(" },
+	{ file: "src/cli/setup.ts", anchor: "async function engineStep(" },
+	{ file: "src/cli/setup.ts", anchor: "async function notionStep(" },
+	{ file: "src/cli/setup.ts", anchor: "export async function runSetup(" },
+	{ file: "src/cli/setup.ts", anchor: "async function enrollStep(" },
+	{ file: "src/model-accounts.ts", anchor: "export function agentDir(" },
+	{ file: "src/model-accounts.ts", anchor: "export function providerCount(" },
+	{ file: "src/model-accounts.ts", anchor: "export function healthProviders(" },
+];

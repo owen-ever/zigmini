@@ -11,6 +11,7 @@
 # 웹 게이트웨이로 일하던 omo 가 이 스크립트를 돌려도 됩니다. 게이트웨이는 다시 뜨면서
 # 진행 중이던 작업에 다시 붙어 이어서 받습니다.
 set -euo pipefail
+export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 cd "$ROOT"
@@ -30,7 +31,7 @@ DEPLOYED="${ZGW_HOME:-$HOME/.zigmini-gateway}/run/deployed-source.sha256"
 
 # 빌드는 매번 생성 시각이 달라 이미지 ID 가 바뀌므로, 변경 여부는 빌드 입력 파일의 해시로 판단합니다.
 source_hash() {
-	find Dockerfile compose.yaml package.json bun.lock src web test/contract/compat.json -type f -print0 | sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1
+	find Dockerfile compose.yaml package.json bun.lock src web -type f -print0 | sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1
 }
 
 # omo 브리지가 떠 있으면 omo 연결(ready)까지, 없으면 게이트웨이 응답만 봅니다.
@@ -69,7 +70,7 @@ old_id="$(docker image inspect -f '{{.Id}}' "$IMAGE" 2>/dev/null || true)"
 if [ -n "$old_id" ]; then docker tag "$old_id" "$PREVIOUS"; fi
 # /version 이 보여 주는 빌드 커밋입니다. 빌드 입력에 커밋되지 않은 변경이 있으면 -dirty 를 붙입니다.
 ZGW_BUILD_SHA="$(git rev-parse --short=12 HEAD 2>/dev/null || true)"
-if [ -n "$ZGW_BUILD_SHA" ] && [ -n "$(git status --porcelain -- Dockerfile compose.yaml package.json bun.lock src web test/contract/compat.json 2>/dev/null)" ]; then ZGW_BUILD_SHA="$ZGW_BUILD_SHA-dirty"; fi
+if [ -n "$ZGW_BUILD_SHA" ] && [ -n "$(git status --porcelain -- Dockerfile compose.yaml package.json bun.lock src web 2>/dev/null)" ]; then ZGW_BUILD_SHA="$ZGW_BUILD_SHA-dirty"; fi
 export ZGW_BUILD_SHA
 docker compose build
 

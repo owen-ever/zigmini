@@ -1,0 +1,27 @@
+seed=-2747922895158356987 mutants=86 excluded=22 candidates=64 skip=60 chosen=4
+excluded updateRequestBody@ICONST_0#0:0to1: dead store to the inline marker $i$f$buildJsonObject, never read
+excluded updateRequestBody@ICONST_0#0:0to-1: dead store to the inline marker $i$f$buildJsonObject, never read
+excluded updateRequestBody@ICONST_0#1:0to1: dead store to the inline marker $i$a$-buildJsonObject-GatewayUpdateKt$updateRequestBody$1, never read
+excluded updateRequestBody@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-buildJsonObject-GatewayUpdateKt$updateRequestBody$1, never read
+excluded updateAnswerOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-runCatching-GatewayUpdateKt$updateAnswerOf$body$1, never read
+excluded updateAnswerOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-runCatching-GatewayUpdateKt$updateAnswerOf$body$1, never read
+excluded updateAnswerOf@ICONST_0#1:0to1: dead store to the inline marker $i$a$-takeUnless-GatewayUpdateKt$updateAnswerOf$ok$1, never read
+excluded updateAnswerOf@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-takeUnless-GatewayUpdateKt$updateAnswerOf$ok$1, never read
+excluded updateAnswerOf@ICONST_1#0:1to2: non-zero 1 and 2: the only reader tests against zero
+excluded updateAnswerOf@ICONST_0#3:0to1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$1, never read
+excluded updateAnswerOf@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$1, never read
+excluded updateAnswerOf@ICONST_0#4:0to1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$2, never read
+excluded updateAnswerOf@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$2, never read
+excluded updateAnswerOf@ICONST_1#1:1to2: non-zero 1 and 2: the only reader tests against zero
+excluded updateAnswerOf@ICONST_0#6:0to1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$3, never read
+excluded updateAnswerOf@ICONST_0#6:0to-1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$3, never read
+excluded updateAnswerOf@ICONST_0#7:0to1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$4, never read
+excluded updateAnswerOf@ICONST_0#7:0to-1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$message$4, never read
+excluded updateAnswerOf@ICONST_1#2:1to2: non-zero 1 and 2: the only reader tests against zero
+excluded updateAnswerOf@ICONST_0#9:0to1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$code$1, never read
+excluded updateAnswerOf@ICONST_0#9:0to-1: dead store to the inline marker $i$a$-takeIf-GatewayUpdateKt$updateAnswerOf$code$1, never read
+excluded updateAnswerOf@ICONST_1#3:1to2: non-zero 1 and 2 take the same IFEQ branch
+updateAnswerOf@IFNULL#2:negate killed: AssertionError: expected:<UpdateAnswer(status=202, started=true, code=null, message=null)> but was:<UpdateAnswer(status=202, started=false, code=null, message=null)>
+updateAnswerOf@ICONST_0#10:0to-1 killed: AssertionError: 300 expected:<UpdateAnswer(status=300, started=false, code=null, message=null)> but was:<UpdateAnswer(status=300, started=true, code=null, message=null)>
+updateAnswerOf@IFEQ#7:negate killed: AssertionError: {"message":"  ","error":"e"} expected:<e> but was:<null>
+updateAnswerOf@IFNULL#1:negate killed: AssertionError: expected:<UpdateAnswer(status=202, started=true, code=null, message=null)> but was:<UpdateAnswer(status=202, started=false, code=null, message=null)>

@@ -1,0 +1,61 @@
+{
+  "commit": "b6a7a35",
+  "base_dev": "f2e209e",
+  "final_gate": {
+    "task": "st_01a14598",
+    "test_all": [
+      {
+        "zigmini_home": "unset",
+        "exit": 0,
+        "unit": "1508/0",
+        "contract": "99/0"
+      },
+      {
+        "zigmini_home": "temp",
+        "exit": 0,
+        "unit": "1508/0",
+        "contract": "99/0"
+      }
+    ],
+    "mutation": {
+      "runs": 3,
+      "suites_per_run": 56,
+      "survivors": 0
+    },
+    "docker_image_check": "pass (0.7.0-beta.14, OMO pin 5.1.30)",
+    "pack_secret_scan": {
+      "exit": 0,
+      "total": 0
+    },
+    "fresh_install": "RESULT_OK true, 18 passed, 0 failed, 1 skipped (voice); cleanup: labels/plists/processes/ports/folders 0",
+    "changelog": {
+      "unreleased_headings": 1,
+      "duplicate_lines": 0
+    },
+    "android": "reused from 5cc11dd: 412 tests, 0 failures, 1 skipped; git diff 5cc11dd b6a7a35 -- android/ = 0 files",
+    "logs": "/tmp/zgw-3c7e2118/gate-final (not committed)"
+  },
+  "final_checks": {
+    "F1": {
+      "task": "st_01a14599",
+      "verdict": "APPROVE",
+      "summary": "Must have, Must NOT have and decision table 1:1 ok; C-list implemented 0; patch-notes diff empty; version/tag/main unchanged; no install hooks; 0 ticked todos without evidence; 9 user-approved deviations recorded"
+    },
+    "F2": {
+      "task": "st_01a1459a",
+      "verdict": "APPROVE",
+      "summary": "tsc 0 errors; no skip/only/TODO/FIXME; package secret scan 0; boundary tests 13 files pass; low: src/update/check.ts:178 possible unhandled rejection, host/heavy-slot.ts:186 unbounded wait by design"
+    },
+    "F3": {
+      "task": "st_01a1459b",
+      "verdict": "APPROVE",
+      "summary": "fresh-install, docker, android, Todo 33 reused and ok; web settings (enrollment, update, voice, cleanup) match server state at 1440 and 390 via Aside repl; minor: cleanup reason ellipsis at 390, update notice breaks version at hyphen; screenshots /tmp/zgw-3c7e2118/f3/shots (not committed)"
+    },
+    "F4": {
+      "task": "st_01a1459c",
+      "verdict": "APPROVE",
+      "summary": "IS-1..IS-18 pre-publish criteria met; post-publish parts of IS-9/11/13/14/17 left to F4-final; 0 proposed todos"
+    }
+  },
+  "dev_merge_reuse": "origin/dev is still f2e209e (ancestor of integrate), so the --no-ff merge tree equals the integrate tree; test:all, test:mutation and docker-image-check ran on this code (b6a7a35) and Android on unchanged android/ (5cc11dd): same-input evidence reused per the global rule"
+}

@@ -1,0 +1,183 @@
+{
+  "target": "plan todo 9 launchd agents and service commands (src/cli/launchd.ts, src/cli/main.ts)",
+  "seed": 1300924685,
+  "slice": "6/9",
+  "count": 20,
+  "candidates": 173,
+  "excluded": {},
+  "ms": 115,
+  "results": [
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return env.BUN_INSTALL || dirname(dirname(bunPath));",
+      "file": "src/cli/launchd.ts",
+      "line": 68,
+      "operator": "statement-deletion",
+      "before": "\treturn env.BUN_INSTALL || dirname(dirname(bunPath));",
+      "after": "",
+      "killedBy": "bun-install-root-comes-from-the-global-package-path-then-bun-install-then-the-binary: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#1#if (at < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) throw new ConfigEnvError(`config.env ${i + 1}번째 줄이 KEY=VALUE 형식이 아닙니다`);",
+      "file": "src/cli/launchd.ts",
+      "line": 80,
+      "operator": "number-shift",
+      "before": "\t\tif (at < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) throw new ConfigEnvError(`config.env ${i + 1}번째 줄이 KEY=VALUE 형식이 아닙니다`);",
+      "after": "\t\tif (at < 1 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) throw new ConfigEnvError(`config.env ${i + 2}번째 줄이 KEY=VALUE 형식이 아닙니다`);",
+      "killedBy": "a-malformed-config-env-line-is-reported-by-number-without-its-value: The validation function is expected to return \"true\". Received false"
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#if (!Number.isInteger(port) || port < 1 || port > 65535) return name;",
+      "file": "src/cli/launchd.ts",
+      "line": 90,
+      "operator": "number-shift",
+      "before": "\t\tif (!Number.isInteger(port) || port < 1 || port > 65535) return name;",
+      "after": "\t\tif (!Number.isInteger(port) || port < 2 || port > 65535) return name;",
+      "killedBy": "ports-must-be-whole-numbers-from-1-to-65535: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#boolean-flip#0#<false/>",
+      "file": "src/cli/launchd.ts",
+      "line": 158,
+      "operator": "boolean-flip",
+      "before": "\t\t<false/>",
+      "after": "\t\t<true/>",
+      "killedBy": "the-gateway-plist-is-exactly-the-keepalive-agent-of-this-package: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#1#if (name === \"gateway\" || name === \"bridge\") return existing.args.includes(join(ctx.packageRoot, SCRIPTS[name])) ? \"ours\" : \"foreign\";",
+      "file": "src/cli/launchd.ts",
+      "line": 186,
+      "operator": "equality-flip",
+      "before": "\tif (name === \"gateway\" || name === \"bridge\") return existing.args.includes(join(ctx.packageRoot, SCRIPTS[name])) ? \"ours\" : \"foreign\";",
+      "after": "\tif (name === \"gateway\" || name !== \"bridge\") return existing.args.includes(join(ctx.packageRoot, SCRIPTS[name])) ? \"ours\" : \"foreign\";",
+      "killedBy": "an-old-format-or-unreadable-plist-is-refused-and-left-untouched: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#return { loaded: true, pid: pid ? Number(pid[1]) : null, lastExit: lastExit ? lastExit[1]!.trim() : null };",
+      "file": "src/cli/launchd.ts",
+      "line": 197,
+      "operator": "number-shift",
+      "before": "\treturn { loaded: true, pid: pid ? Number(pid[1]) : null, lastExit: lastExit ? lastExit[1]!.trim() : null };",
+      "after": "\treturn { loaded: true, pid: pid ? Number(pid[2]) : null, lastExit: lastExit ? lastExit[1]!.trim() : null };",
+      "killedBy": "stop-reports-a-process-still-alive-after-exactly-15-seconds: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#deps.err(`${port} 값이 1~65535 사이의 정수가 아닙니다.\\n`);",
+      "file": "src/cli/launchd.ts",
+      "line": 222,
+      "operator": "number-shift",
+      "before": "\t\tdeps.err(`${port} 값이 1~65535 사이의 정수가 아닙니다.\\n`);",
+      "after": "\t\tdeps.err(`${port} 값이 2~65535 사이의 정수가 아닙니다.\\n`);",
+      "killedBy": "bad-ports-and-a-bad-config-env-stop-start-and-restart-before-launchctl: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#for (let attempt = 1; result.code !== 0 && attempt < 10; attempt++) {",
+      "file": "src/cli/launchd.ts",
+      "line": 237,
+      "operator": "number-shift",
+      "before": "\tfor (let attempt = 1; result.code !== 0 && attempt < 10; attempt++) {",
+      "after": "\tfor (let attempt = 2; result.code !== 0 && attempt < 10; attempt++) {",
+      "killedBy": "bootstrap-is-retried-up-to-ten-times: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#if (deps.now() >= deadline) return false;",
+      "file": "src/cli/launchd.ts",
+      "line": 253,
+      "operator": "statement-deletion",
+      "before": "\t\tif (deps.now() >= deadline) return false;",
+      "after": "",
+      "killedBy": "start-gives-up-after-exactly-120-seconds-without-omo-ready: fake_clock_runaway: a wait loop never ended"
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#if (refused.length > 0) return refuse(deps, refused);",
+      "file": "src/cli/launchd.ts",
+      "line": 272,
+      "operator": "number-shift",
+      "before": "\tif (refused.length > 0) return refuse(deps, refused);",
+      "after": "\tif (refused.length > 1) return refuse(deps, refused);",
+      "killedBy": "an-old-format-or-unreadable-plist-is-refused-and-left-untouched: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return await finishReady(deps, ctx);",
+      "file": "src/cli/launchd.ts",
+      "line": 299,
+      "operator": "statement-deletion",
+      "before": "\treturn await finishReady(deps, ctx);",
+      "after": "",
+      "killedBy": "start-registers-the-bridge-then-the-gateway-and-waits-for-omo-ready: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#relational-flip#0#while (left.length > 0 && deps.now() < deadline) {",
+      "file": "src/cli/launchd.ts",
+      "line": 335,
+      "operator": "relational-flip",
+      "before": "\twhile (left.length > 0 && deps.now() < deadline) {",
+      "after": "\twhile (left.length >= 0 && deps.now() < deadline) {",
+      "killedBy": "stop-reports-a-process-still-alive-after-exactly-15-seconds: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#if (pids.length === 0 && !uninstall) deps.out(\"실행 중인 에이전트가 없습니다.\\n\");",
+      "file": "src/cli/launchd.ts",
+      "line": 343,
+      "operator": "number-shift",
+      "before": "\tif (pids.length === 0 && !uninstall) deps.out(\"실행 중인 에이전트가 없습니다.\\n\");",
+      "after": "\tif (pids.length === 1 && !uninstall) deps.out(\"실행 중인 에이전트가 없습니다.\\n\");",
+      "killedBy": "stop-boots-out-both-agents-and-waits-for-their-processes: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#if (deps.readAgent(path).kind === \"missing\") {",
+      "file": "src/cli/launchd.ts",
+      "line": 360,
+      "operator": "equality-flip",
+      "before": "\t\tif (deps.readAgent(path).kind === \"missing\") {",
+      "after": "\t\tif (deps.readAgent(path).kind !== \"missing\") {",
+      "killedBy": "restart-kickstarts-with-kill-only-the-named-agent: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#else if (state.pid !== null) deps.out(`${label}: 실행 중 (pid ${state.pid})\\n`);",
+      "file": "src/cli/launchd.ts",
+      "line": 388,
+      "operator": "equality-flip",
+      "before": "\t\telse if (state.pid !== null) deps.out(`${label}: 실행 중 (pid ${state.pid})\\n`);",
+      "after": "\t\telse if (state.pid === null) deps.out(`${label}: 실행 중 (pid ${state.pid})\\n`);",
+      "killedBy": "status-shows-each-agent-and-health-and-is-0-only-when-all-are-up: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#return healthy && health.status === 200 && health.omo === \"ready\" ? 0 : 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 398,
+      "operator": "number-shift",
+      "before": "\treturn healthy && health.status === 200 && health.omo === \"ready\" ? 0 : 1;",
+      "after": "\treturn healthy && health.status === 201 && health.omo === \"ready\" ? 0 : 1;",
+      "killedBy": "status-shows-each-agent-and-health-and-is-0-only-when-all-are-up: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/main.ts#statement-deletion#0#if (command === \"start\") return rest.length === 0 ? await startCommand(deps, ctx) : usage();",
+      "file": "src/cli/main.ts",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\tif (command === \"start\") return rest.length === 0 ? await startCommand(deps, ctx) : usage();",
+      "after": "",
+      "killedBy": "the-cli-dispatches-only-the-service-commands-and-rejects-extra-arguments: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/main.ts#statement-deletion#0#if (rest.length === 0) return await stopCommand(deps, ctx, false);",
+      "file": "src/cli/main.ts",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\t\tif (rest.length === 0) return await stopCommand(deps, ctx, false);",
+      "after": "",
+      "killedBy": "the-cli-dispatches-only-the-service-commands-and-rejects-extra-arguments: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/main.ts#relational-flip#0#if (command === \"restart\") return rest.length <= 1 ? await restartCommand(deps, ctx, rest[0]) : usage();",
+      "file": "src/cli/main.ts",
+      "line": 52,
+      "operator": "relational-flip",
+      "before": "\tif (command === \"restart\") return rest.length <= 1 ? await restartCommand(deps, ctx, rest[0]) : usage();",
+      "after": "\tif (command === \"restart\") return rest.length < 1 ? await restartCommand(deps, ctx, rest[0]) : usage();",
+      "killedBy": "the-cli-dispatches-only-the-service-commands-and-rejects-extra-arguments: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}

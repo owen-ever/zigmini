@@ -1,0 +1,51 @@
+Todo 52 npm distribution - `zigmini stop --uninstall` stops the whole bridge process tree
+base: integrate/npm-distribution 63277f3; branch fix/npm-52-stop-uninstall-tree
+
+1. Root cause (confirmed: isolated reproduction + source)
+- Second-Mac test (Todo 33): after setup, a chat and doctor, `zigmini stop --uninstall` left 2 bridge child processes and exited 1.
+- The bridge (host/omo-bridge/bridge.ts spawnOmo) runs the OMO launcher in its own process group. OMO starts the RPC host
+  supervisor `host-lifecycle.js` with `detached: true` (omo-ai 5.1.30, @code-yeongyu/senpi dist/modes/rpc/host-ensure-start.js:67),
+  so it gets its own session/process group, and the supervisor runs a `cli-main.js --mode rpc --multi-session` child in that group.
+- `launchctl bootout` signals only the job and its process group; the bridge's SIGTERM handler kills only its direct child.
+- src/cli/launchd.ts stopCommand (base) collected the descendants before bootout but never signaled them: it waited 15 s and
+  exited 1 naming the two detached processes. That is the reported "2 children left, exit 1".
+
+2. Fix (src/cli/launchd.ts)
+- After bootout every collected process still alive gets SIGTERM, a 15 s wait (STOP_WAIT_MS), then SIGKILL and a 2 s wait (KILL_WAIT_MS).
+- Exit 0 when all are gone; exit 1 only for a process alive after SIGKILL + 2 s, with its label and PID printed.
+- Only processes of this installation are signaled: the command line seen before bootout runs a file inside the package root or
+  ZIGMINI_HOME (ownProcess), and the PID still has that same command line right before each signal (no reused PID).
+  A foreign leftover is reported with "(이 설치의 프로세스가 아니라 신호를 보내지 않음)" and never signaled.
+- LaunchdDeps gains command(pid) (ps -ww -o command=) and signal(pid, sig) (ESRCH ignored).
+
+3. Isolated reproduction (scratch script, not committed; temp HOME/ZIGMINI_HOME/package root under /tmp, temp label
+   com.zigmini.qa52.<rand>.bridge, no ports; fake bridge -> launcher (same group) -> detached host -> host child, as OMO does)
+- base 63277f3 launchd.ts:
+  tree_before=4: bridge pgid=A, launcher pgid=A, host-lifecycle.js pgid=B, cli-main.js --multi-session pgid=B
+  15초가 지나도 남은 프로세스: com.zigmini.qa52.sd55m3.bridge pid 3967, com.zigmini.qa52.sd55m3.bridge pid 3968
+  QA52 stop_exit=1 seconds=15.2 left_after=2 plist_removed=true
+- fixed launchd.ts (final code):
+  QA52 stop_exit=0 seconds=0.6 left_after=0 plist_removed=true
+- cleanup after every run: label_loaded=false procs_left=0; temp folders removed. Production labels/ports not used.
+- Not added to scripts/fresh-install-check.ts (the fake process tree is not a small change there);
+  the unit guards cover the tree-kill path and this record is the evidence.
+
+4. Tests
+- test/unit/cli-launchd.guards.ts (GUARDS run unmutated by test/unit/cli-launchd.test.ts and against mutants by test/mutation/cli-launchd.test.ts):
+  new: stop-and-uninstall-sigterm-the-detached-rpc-host-tree-that-bootout-leaves-behind
+       stop-sigkills-a-tree-process-that-ignores-sigterm-after-exactly-15-seconds
+       stop-never-signals-a-foreign-process-or-a-reused-pid-and-reports-both
+       own-process-means-a-command-inside-the-package-or-zigmini-home
+  changed: stop-kills-after-exactly-15-seconds-and-reports-a-process-alive-2-seconds-after-sigkill (was ...-15-seconds),
+           stop-boots-out-a-loaded-agent-whose-plist-was-deleted, stop-also-waits-for-the-descendants-found-before-bootout
+  mutation regions added: ownProcess, signalOwn, waitGone, KILL_WAIT_MS.
+- test/unit/cli-launchd.test.ts new: the real command probe reads a live command line and the real signal ignores a process that is gone.
+- test/unit/update-helper.test.ts: its LaunchdDeps stub gains command/signal.
+- New tests 5, of which 4 are mutation-guard tests (80% >= 20%).
+
+5. Mutation (test/mutation/cli-launchd.test.ts, full candidate set, ZGW_MUTATION_SLICE=k/4, <= 51 per slice)
+- first run seed 52052: 200/201 killed; survivor `if (left.length > 0)` -> `>= 0` before the SIGKILL step was equivalent
+  (SIGKILL pass and wait on an empty list do nothing). The redundant `if` was removed instead of listing an exclusion.
+- final run seed 52053: slice 1/4 51/51, 2/4 50/50, 3/4 50/50, 4/4 50/50 -> 201/201 killed, 0 survivors, excluded 0.
+  replay: ZGW_MUTATION_SEED=52053 ZGW_MUTATION_SLICE=k/4 bun test test/mutation/cli-launchd.test.ts (k=1..4)
+  evidence: .omo/evidence/mutation/2026-10-16T1618*-cli-launchd-slice{1..4}of4.json

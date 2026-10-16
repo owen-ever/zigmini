@@ -32,7 +32,7 @@ export async function maintenanceServer() {
 		chmodSync(join(bin, "omo"), 0o700);
 	}
 	symlinkSync("1.0.0", join(home, "omo/current"));
-	const env = { ...isolatedBridgeEnvironment(process.env), HOME: home, ZGW_HOME: home,
+	const env = { ...isolatedBridgeEnvironment(process.env), HOME: home, ZGW_HOME: home, ZIGMINI_HOME: home,
 		ZGW_OMO_BIN: "", ZGW_OMO_AGENT_DIR: join(home, "agent"), ZGW_OMO_SOCKET: join(home, "rpc.sock"),
 		ZGW_OMO_PORT: String(bridgePort), ZGW_TEST_CONTROL_PORT: String(controlPort),
 		ZGW_PORT: String(webPort), ZGW_HOST: "127.0.0.1", ZGW_LAN_HOST: "127.0.0.1", ZGW_LAN_PORT: String(lanPort),

@@ -1,0 +1,13 @@
+seed=1712140877246471 mutants=19 excluded=0 chosen=12
+noticeHttpText@SIPUSH#0:500to499 killed: ComparisonFailure: expected:<[게이트웨이 오류 499: http_499]> but was:<[중간 프록시 오류 499 (게이트웨이 응답 아님)]>
+noticeClearsOnRecovery@IFNULL#0:negate killed: AssertionError: null
+noticeRepeatCount@ICONST_1#0:1to0 killed: AssertionError: expected:<2> but was:<1>
+noticeRepeatCount@ICONST_1#1:1to0 killed: AssertionError: expected:<1> but was:<0>
+noticeRepeatCount@ICONST_1#0:1to2 killed: AssertionError: expected:<2> but was:<3>
+noticeClearsOnRecovery@ICONST_1#0:1to2 killed: AssertionError: null
+noticeRepeatCount@IFEQ#0:negate killed: AssertionError: expected:<2> but was:<1>
+noticeClearsOnRecovery@ICONST_0#0:0to-1 killed: AssertionError: another path's notice stays
+noticeRepeatCount@ICONST_1#1:1to2 killed: AssertionError: expected:<1> but was:<2>
+noticeClearsOnRecovery@ICONST_1#0:1to0 killed: AssertionError: null
+noticeHttpText@IFNONNULL#0:negate killed: ComparisonFailure: expected:<[]중간 프록시 오류 502 (게이트웨이...> but was:<[null 실패 · ]중간 프록시 오류 502 (게이트웨이...>
+noticeClearsOnRecovery@IFEQ#0:negate killed: AssertionError: null

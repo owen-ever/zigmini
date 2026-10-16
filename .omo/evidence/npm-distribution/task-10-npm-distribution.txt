@@ -1,0 +1,175 @@
+Plan Todo 10 (zigmini setup) - QA evidence
+Isolation: ZIGMINI_HOME=ZGW_HOME=/tmp/zigmini-qa-10-<ts>, BUN_INSTALL=/tmp/zigmini-qa-10-<ts>-bun, ZIGMINI_LAUNCHD_PREFIX=com.zigmini.qa-10, ports 18200 web / 18202 bridge / 18203 STT / 18204 TTS / 18205 fake model (18201 app port unused: the access step is Todo 27). Every setup run passed --agent-dir <temp agent folder with the fake model> (models.json/settings.json/auth.json for provider "fake" at 127.0.0.1:18205), so ~/.omo/agent was never read or written. The shell env was cleared (env -i) so no production ZGW_* value reached setup. OMO memory home was set by an operator line in config.env before the first run (also shows setup keeps operator keys).
+Package kind: checkout (this worktree), so the bridge runs omo/current/node_modules/.bin/omo with node from the config.env PATH that setup wrote; /api/health has no providers field (npm installs only, unit-tested).
+Login guidance: omo 5.1.30 `--help` lists no login subcommand (only install/remove/update/list/config/models/app-server/host/schedule/auth print/check). Login is the interactive slash command /login (senpi dist/core/slash-commands.js:32, auth-guidance.js:6 "Use /login to log into a provider"). Setup prints: env OMO_CODING_AGENT_DIR=<dir> SENPI_CODING_AGENT_DIR=<dir> <bun> <home>/omo/current/node_modules/.bin/omo, then /login.
+Consent (Todo 38) is not part of this todo; the piped '동의' line is unread by this version.
+No secret values below (token: first 4 chars + length only).
+Harness note: the first attempt piped stdin into a 'cd' only and failed with 'Module not found' before setup ran (harness bug, no product output); the log below is the corrected run.
+
+[2026-10-15T04:19:32.981Z] QA home /tmp/zigmini-qa-10-20261015041256, BUN_INSTALL /tmp/zigmini-qa-10-20261015041256-bun, agent folder /tmp/zigmini-qa-10-20261015041256-agent (fake provider at 127.0.0.1:18205), prefix com.zigmini.qa-10, ports 18200-18205; fake model pid 18111
+[2026-10-15T04:19:32.994Z] production labels before: com.zigmini.gateway com.zigmini.voice-watch
+[2026-10-15T04:20:01.574Z] $ setup (normal complete run: the SIGINT sent at 4 s arrived after setup had already exited 0, so nothing was interrupted)
+홈 폴더: /tmp/zigmini-qa-10-20261015041256
+엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다.
+에이전트 폴더: /tmp/zigmini-qa-10-20261015041256-agent (전용)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+외부 접속(--access lan): 이 버전의 setup은 아직 접속 주소를 설정하지 않습니다. 웹은 맥 안에서만 엽니다.
+등록됨: com.zigmini.qa-10.bridge (~/Library/LaunchAgents/com.zigmini.qa-10.bridge.plist)
+등록됨: com.zigmini.qa-10.gateway (~/Library/LaunchAgents/com.zigmini.qa-10.gateway.plist)
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18200/api/health
+준비됨: http://127.0.0.1:18200
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18200
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+(exit 0)
+[2026-10-15T04:20:03.102Z] omo folder after the first run: 5.1.30 5.1.30-zgw current LICENSE-ACCEPTED.json
+[2026-10-15T04:20:04.812Z] $ printf '동의\n' | zigmini setup --non-interactive --accept-license --access lan --agent-dir <agent>   (second run, 2 s)
+홈 폴더: /tmp/zigmini-qa-10-20261015041256
+엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다.
+에이전트 폴더: /tmp/zigmini-qa-10-20261015041256-agent (전용)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+외부 접속(--access lan): 이 버전의 setup은 아직 접속 주소를 설정하지 않습니다. 웹은 맥 안에서만 엽니다.
+실행 중: com.zigmini.qa-10.bridge
+실행 중: com.zigmini.qa-10.gateway
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18200/api/health
+준비됨: http://127.0.0.1:18200
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18200
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+(exit 0)
+
+
+[2026-10-15T04:20:25.539Z] $ curl /api/health
+{"ok":true,"omo":"ready","stt":"openai-compatible","tts":"openai-compatible","busy":false,"maintenanceHeld":false,"rotation":{},"voice":"off"}
+[2026-10-15T04:20:25.577Z] $ plutil EnvironmentVariables (gateway plist) — ZGW_OMO_PERMISSION_PRESET, ZGW_OMO_AGENT_DIR, OMO_MEMORY_HOME, PATH
+ZGW_OMO_PERMISSION_PRESET=full-access
+ZGW_OMO_AGENT_DIR=/tmp/zigmini-qa-10-20261015041256-agent
+OMO_MEMORY_HOME=/tmp/zigmini-qa-10-20261015041256/omo-memory
+ZIGMINI_HOME=/tmp/zigmini-qa-10-20261015041256
+ZGW_PORT=18200
+PATH=/opt/homebrew/Cellar/bun/1.4.2/bin:~/.cargo/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:~/.lmstudio/bin
+full-access
+[2026-10-15T04:20:25.587Z] $ launchctl print (running bridge process env) ZGW_OMO_PERMISSION_PRESET
+	state = running
+		ZGW_OMO_PERMISSION_PRESET => full-access
+	pid = 46374
+		state = active
+[2026-10-15T04:20:25.593Z] $ cat config.env (no secret values in it)
+# QA operator line
+OMO_MEMORY_HOME=/tmp/zigmini-qa-10-20261015041256/omo-memory
+ZGW_OMO_PERMISSION_PRESET=full-access
+ZGW_OMO_AGENT_DIR=/tmp/zigmini-qa-10-20261015041256-agent
+PATH=/opt/homebrew/Cellar/bun/1.4.2/bin:~/.cargo/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/opt/homebrew/bin:~/.lmstudio/bin
+[2026-10-15T04:20:25.607Z] $ modes and secret shape (first 4 chars + length only)
+drwx------ /tmp/zigmini-qa-10-20261015041256/secrets
+drwx------ /tmp/zigmini-qa-10-20261015041256/run
+-rw------- /tmp/zigmini-qa-10-20261015041256/secrets/omo-ws-token
+-rw------- /tmp/zigmini-qa-10-20261015041256/config.env
+omo-ws-token: 76ee… length 64
+voice-setting: off
+5.1.30-zgw
+[2026-10-15T04:20:43.550Z] $ idempotency: find <home> -type f -not -path '*/logs/*' -not -name '*.sqlite*' -exec shasum {} + (sorted, digested)
+before: 57787 files, digest f126dc45d5158548a367e1abee04f8345864ce46  -
+$ setup again
+홈 폴더: /tmp/zigmini-qa-10-20261015041256
+엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다.
+에이전트 폴더: /tmp/zigmini-qa-10-20261015041256-agent (전용)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+외부 접속(--access lan): 이 버전의 setup은 아직 접속 주소를 설정하지 않습니다. 웹은 맥 안에서만 엽니다.
+실행 중: com.zigmini.qa-10.bridge
+실행 중: com.zigmini.qa-10.gateway
+게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18200/api/health
+준비됨: http://127.0.0.1:18200
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:18200
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+(exit 0)
+after:  57787 files, digest f126dc45d5158548a367e1abee04f8345864ce46  -
+result: IDENTICAL (PASS)
+
+[2026-10-15T04:21:01.404Z] adversarial (malformed input / config injection) before fix: parseSetupArgs(["--agent-dir", "/tmp/x\nZGW_OMO_PERMISSION_PRESET=read-only"]) -> {"nonInteractive":false,"acceptLicense":false,"engineOnly":false,"agentDir":"/tmp/x\nZGW_OMO_PERMISSION_PRESET=read-only"}  (accepted: the newline would add a second config.env line)
+[2026-10-15T04:21:19.195Z] === FAILURE 1: injected platform { platform: "darwin", arch: "x64" } (unit test) ===
+(pass) guard (unmutated): Intel and Linux stop with exit code 2 before anything is written [2.76ms]
+(pass) the injected x64 platform prints the refusal and exit code 2 [0.85ms]
+ 2 pass
+ 0 fail
+Ran 2 tests across 1 file. [15.00ms]
+stderr: zigmini는 Apple Silicon(arm64) 맥에서만 동작합니다. (이 기기: darwin x64)
+exit code: 2, home created: false, engine calls: 0, start calls: 0
+[2026-10-15T04:21:19.287Z] === FAILURE 2: real CLI argument errors (malformed input) ===
+--access 는 tailscale, lan, domain 중 하나입니다
+  (exit 2) for: setup --access wifi
+--access domain 에는 --domain <https://주소> 가 필요합니다
+  (exit 2) for: setup --access domain
+알 수 없는 옵션: --bogus
+  (exit 2) for: setup --bogus x
+--agent-dir 값에 줄바꿈이나 NUL 문자를 쓸 수 없습니다
+  (exit 2) for: setup --agent-dir <path with newline>
+[2026-10-15T04:21:21.646Z] === FAILURE 3: malformed config.env (stale/dirty state) ===
+$ setup with a broken config.env line
+홈 폴더: /tmp/zigmini-qa-10-20261015041256
+엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다.
+에이전트 폴더: /tmp/zigmini-qa-10-20261015041256-agent (전용)
+모델 계정: 로그인됨(제공자 1개)
+Notion 일정: 꺼짐(토큰 없음)
+config.env 6번째 줄이 KEY=VALUE 형식이 아닙니다
+(exit 1)
+config.env kept as written (last line): this is not KEY=VALUE
+plist sha256 before: 9692c1aa05404c5044ad083b2373c0f16e1a8dade29da5b6fe6fae07191aaacb c746237dcb125e005c4c1d9155ad1b61ed3bf52c1506dc77f7591fba2aaec019
+plist sha256 after:  9692c1aa05404c5044ad083b2373c0f16e1a8dade29da5b6fe6fae07191aaacb c746237dcb125e005c4c1d9155ad1b61ed3bf52c1506dc77f7591fba2aaec019
+[2026-10-15T04:21:29.610Z] === ADVERSARIAL: cancel/resume and license decline in a second home /tmp/zigmini-qa-10-20261015041256-int (never reaches launchd) ===
+$ setup without --accept-license (the SIGINT sent at 0.7 s arrived after setup had already exited 1 at the license step, so nothing was interrupted)
+홈 폴더: /tmp/zigmini-qa-10-20261015041256-int
+엔진 라이선스에 동의하지 않아 설치를 멈췄습니다. 비대화 설치는 --accept-license 가 필요합니다.
+(exit 1)
+left behind: /tmp/zigmini-qa-10-20261015041256-int: data logs omo run secrets sessions  /tmp/zigmini-qa-10-20261015041256-int/omo: 5.1.30 5.1.30-zgw 
+no process of this home
+[2026-10-15T04:21:29.661Z] $ setup --non-interactive (no --accept-license) again
+홈 폴더: /tmp/zigmini-qa-10-20261015041256-int
+엔진 라이선스에 동의하지 않아 설치를 멈췄습니다. 비대화 설치는 --accept-license 가 필요합니다.
+(exit 1)
+5.1.30 5.1.30-zgw 
+config.env not written
+com.zigmini.qa-10.bridge.plist
+com.zigmini.qa-10.gateway.plist
+[2026-10-15T04:21:29.711Z] $ setup --engine-only --accept-license --non-interactive (resume of the engine step only)
+엔진 설치 실패: 엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요
+(exit 1)
+data logs omo run secrets sessions
+[2026-10-15T04:21:54.317Z] === ADVERSARIAL: flaky tests - cli-setup.test.ts three times ===
+ 19 pass  0 fail 
+ 19 pass  0 fail 
+ 19 pass  0 fail
+[2026-10-15T04:21:54.913Z] === CLEANUP ===
+$ zigmini stop --uninstall
+중지됨: com.zigmini.qa-10.gateway
+삭제됨: ~/Library/LaunchAgents/com.zigmini.qa-10.gateway.plist
+중지됨: com.zigmini.qa-10.bridge
+삭제됨: ~/Library/LaunchAgents/com.zigmini.qa-10.bridge.plist
+(exit 0)
+[2026-10-15T04:22:04.373Z] $ receipts
+launchctl qa-10: none
+plists qa-10: none
+pgrep -fl zigmini-qa-10: none
+listeners 18200-18205: none
+/tmp/zigmini-qa-10-*: none
+production labels after (listed only, never changed): com.zigmini.gateway com.zigmini.voice-watch
+
+=== MUTATION (final code, test/mutation/cli-setup.test.ts, regions src/cli/setup.ts + src/model-accounts.ts) ===
+fresh random seed 840169614: killed 20/20
+all candidates in three slices (<=60 per process): 43/43 + 43/43 + 42/42 = 128/128 killed
+three random 60-mutant runs: seed 27841343 60/60, seed 110522957 60/60, seed 311114303 60/60
+excluded as equivalent (1): src/model-accounts.ts statement-deletion of providerCount's catch 'return 0;' (auth stays undefined and the next line returns the same 0)
+peak RSS of a mutation process: < 90 MB
+evidence: .omo/evidence/mutation/2026-10-15T0422*-cli-setup-*.json
+=== TESTS ===
+/tmp/zgw-3c7e2118/heavy.sh test -- bun run test:all (after merging origin/feat/npm-8-omo-installer, origin/feat/npm-9-launchd-cli and integrate/npm-distribution): exit 0, unit 1094 pass 0 fail, contract 98 pass 0 fail

@@ -13,21 +13,19 @@
  * 저장소는 운영 OMO가 쓰는 중입니다. 원본을 SQLite로 열지 않습니다(잠금·WAL 체크포인트를 만들지 않음).
  * gateway.sqlite 와 -wal 파일을 임시 폴더에 복사하고 그 복사본만 엽니다. 임시 폴더는 항상 지웁니다.
  */
-import { Database } from "bun:sqlite";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, join } from "node:path";
+import { runtimePaths } from "../../src/runtime/paths.ts";
+import { supportedSchema } from "../../src/engine/thread-schema.ts";
+import { bunInstallDir, globalEngineVersion, globalEngineWarning, readStoreSchema, STORE, type StoreReading } from "../../src/engine/schema-guard.ts";
+import { engine } from "../../src/engine/index.ts";
+export { WORKER, countElements, supportedSchema } from "../../src/engine/thread-schema.ts";
+export { readStoreSchema, STORE, type StoreReading } from "../../src/engine/schema-guard.ts";
 
-export const WORKER = join("node_modules", "omo-ai", "plugin", "extensions", "gateway-store-worker.mjs");
-export const STORE = join("gateway", "gateway.sqlite");
 export const LOG_WARNING = "is newer than this binary's supported version";
 /** host/omo-bridge/bridge.ts prints this line first on every bridge start. */
 export const BRIDGE_START = "omo bridge: using ";
 
-export type StoreReading =
-	| { readonly state: "ok"; readonly version: number }
-	| { readonly state: "missing" }
-	| { readonly state: "unreadable"; readonly reason: string };
 export type Verdict = "newer" | "ok" | "missing" | "unknown";
 export interface Support { readonly label: string; readonly supported: number | null; readonly error: string | null }
 export interface Report { readonly lines: string[]; readonly warn: boolean }
@@ -39,73 +37,6 @@ function message(error: unknown): string {
 /** Same rule as host/omo-bridge/bridge.ts: the production OMO runs with this agent dir. */
 export function defaultAgentDir(): string {
 	return process.env.ZGW_OMO_AGENT_DIR ?? join(process.env.HOME ?? ".", ".omo", "agent");
-}
-
-function stringEnd(text: string, start: number): number {
-	const quote = text[start];
-	for (let i = start + 1; i < text.length; i++) {
-		if (text[i] === "\\") i++;
-		else if (text[i] === quote) return i;
-	}
-	throw new Error("migration_list_unclosed_string");
-}
-
-/** Counts the top-level elements of the array literal whose `[` is at `open`. Returns null when the list never closes. */
-export function countElements(text: string, open: number): number | null {
-	let depth = 1;
-	let commas = 0;
-	let content = false;
-	for (let i = open + 1; i < text.length; i++) {
-		const ch = text[i]!;
-		if (ch === '"' || ch === "'" || ch === "`") {
-			i = stringEnd(text, i);
-			content = true;
-		} else if (ch === "[" || ch === "{" || ch === "(") {
-			depth++;
-			content = true;
-		} else if (ch === "]" || ch === "}" || ch === ")") {
-			depth--;
-			if (depth === 0) return content ? commas + 1 : 0;
-		} else if (ch === "," && depth === 1) commas++;
-		else if (ch.trim() !== "") content = true;
-	}
-	return null;
-}
-
-/** The highest thread gateway schema the OMO installed in `omoDir` can open. Throws when the bundle has another shape. */
-export function supportedSchema(omoDir: string): number {
-	const text = readFileSync(join(omoDir, WORKER), "utf8");
-	const check = /if\(([\w$]+)>([\w$]+)\.length\)throw new [\w$]+\(\1,\2\.length\)/.exec(text);
-	if (!check) throw new Error(`schema_check_not_found:${WORKER}`);
-	const list = check[2]!.replaceAll("$", "\\$");
-	const declaration = new RegExp(`(?:var|let|const|,)\\s*${list}=\\[`).exec(text);
-	if (!declaration) throw new Error(`migration_list_not_found:${check[2]}`);
-	const count = countElements(text, declaration.index + declaration[0].length - 1);
-	if (count === null) throw new Error(`migration_list_unclosed:${check[2]}`);
-	return count;
-}
-
-/** Reads `PRAGMA user_version` from a temp copy of the store (and its WAL); the live file is only read as bytes. */
-export function readStoreSchema(agentDir: string): StoreReading {
-	const store = join(agentDir, STORE);
-	if (!existsSync(store)) return { state: "missing" };
-	const dir = mkdtempSync(join(tmpdir(), "zgw-thread-gateway-"));
-	try {
-		const copy = join(dir, "gateway.sqlite");
-		copyFileSync(store, copy);
-		if (existsSync(`${store}-wal`)) copyFileSync(`${store}-wal`, `${copy}-wal`);
-		const db = new Database(copy);
-		try {
-			const row = db.query("PRAGMA user_version").get() as { user_version: number } | null;
-			return { state: "ok", version: Number(row?.user_version) };
-		} finally {
-			db.close();
-		}
-	} catch (error) {
-		return { state: "unreadable", reason: message(error) };
-	} finally {
-		rmSync(dir, { recursive: true, force: true });
-	}
 }
 
 export function verdict(store: StoreReading, supported: number | null): Verdict {
@@ -195,8 +126,9 @@ if (import.meta.main) {
 		console.error("usage: bun host/omo-check/thread-gateway-schema.ts doctor");
 		process.exit(2);
 	}
-	const zgwHome = process.env.ZGW_HOME ?? join(process.env.HOME ?? ".", ".zigmini-gateway");
-	const report = doctorReport({ agentDir: defaultAgentDir(), omoDir: join(zgwHome, "omo", "current"), bridgeLog: join(zgwHome, "logs", "bridge.log") });
-	for (const line of report.lines) console.log(line);
-	process.exitCode = report.warn ? 3 : 0;
+	const paths = runtimePaths();
+	const report = doctorReport({ agentDir: defaultAgentDir(), omoDir: paths.omoCurrent, bridgeLog: join(paths.logs, "bridge.log") });
+	const global = globalEngineWarning(globalEngineVersion(bunInstallDir(process.env)), engine.pinnedVersion());
+	for (const line of global === null ? report.lines : [...report.lines, global]) console.log(line);
+	process.exitCode = report.warn || global !== null ? 3 : 0;
 }

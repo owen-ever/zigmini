@@ -36,7 +36,7 @@ async function runScheduler(options: {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-omo-scheduler-"));
 	try {
 		const home = join(dir, "home");
-		const zgwHome = options.customHome ? join(dir, "custom-gateway") : join(home, ".zigmini-gateway");
+		const zgwHome = options.customHome ? join(dir, "custom-gateway") : join(home, ".zigmini");
 		const bin = join(dir, "bin");
 		const current = join(zgwHome, "omo", "current");
 		const plist = join(home, "Library", "LaunchAgents", "com.zigmini.omo-check.plist");
@@ -222,7 +222,7 @@ test("renders only the scheduler entry and 04:00 calendar without immediate star
 	expect(plist).toContain("<key>Label</key><string>com.zigmini.omo-check</string>");
 	expect(plist).toContain("<key>WorkingDirectory</key><string>/project</string>");
 	expect(plist).toContain("<key>PATH</key><string>/usr/bin:/bin</string>");
-	expect(plist).toContain("<key>ZGW_HOME</key><string>/fixture/.zigmini-gateway</string>");
+	expect(plist).toContain("<key>ZGW_HOME</key><string>/fixture/.zigmini</string>");
 	expect(plist).toContain("<key>ZGW_TRUSTED_URL</key><string>http://127.0.0.1:8700</string>");
 	expect(plist).toContain("<key>StartCalendarInterval</key><dict><key>Hour</key><integer>4</integer><key>Minute</key><integer>0</integer></dict>");
 	expect(plist).not.toMatch(/RunAtLoad|KeepAlive|--accept|--nightly|check\.ts/);
@@ -236,7 +236,7 @@ test("escapes XML paths and refuses relative scheduler installation paths", () =
 	});
 	expect(plist).toContain("<string>/bin/bun&amp;</string>");
 	expect(plist).toContain("/root/&lt;&quot;&apos;&gt;&amp;/host/omo-check/scheduler.ts");
-	expect(plist).toContain("<string>/home/&amp;/.zigmini-gateway</string>");
+	expect(plist).toContain("<string>/home/&amp;/.zigmini</string>");
 	expect(plist).toContain("http://127.0.0.1:8700/?a=1&amp;b=2");
 	expect(() => renderSchedulerPlist({ bun: "bun", root: "/project" })).toThrow();
 	expect(() => renderSchedulerPlist({ bun: "/bin/bun", root: "project" })).toThrow();

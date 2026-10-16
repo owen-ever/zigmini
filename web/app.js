@@ -19,7 +19,10 @@ import {
 	applyWorkStatusEvent, applyWorkStatusSnapshot, beginGeneration as beginStatusGeneration, createWorkStatus,
 	endGeneration as endStatusGeneration, foldLabel, readFolded, renderWorkStatus, setHubEffects, signalUserMessage, workStatusView, writeFolded,
 } from "./workstatus.js";
-import { AGENT_NAME_WIDTH, agentNameFits, editNickname, nicknameInitial, readAgentName, readNickname, writeAgentName, writeNickname } from "./profile.js";
+import {
+	AGENT_NAME_WIDTH, agentNameFits, editNickname, iconAgentRows, nameAgentRows, nicknameInitial, readAgentName, readNickname, renderAgentAvatar,
+	writeAgentName, writeNickname,
+} from "./profile.js";
 import { agentIconUrl, editAgentIcon, readAgentIcon, writeAgentIcon } from "./agent-icon.js";
 import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
@@ -27,13 +30,17 @@ import { placeRow, unseenEvents } from "./chatorder.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
 import {
 	addReference, clearReferences, createReferences, inputData, markReferenceable, planSend, referenceSeqs, referenceSource, removeReference,
-	renderReferenceTray, rowSource, sentReferenceBlock, sentReferences,
+	renderReferenceTray, ROLE_LABELS, rowSource, sentReferenceBlock, sentReferences,
 } from "./reference.js";
 import { encodeWav, isCancelWord, isTripleHey, matchWake } from "./wake.js";
 import {
-	CLAP_KEY, fetchVoiceEnabled, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_DISABLED_LINE, VOICE_OFF_CLASS,
-	VOICE_SETTING_PATH, voiceEnabledFrom, voiceSettingRequest, voiceToggleView,
+	CLAP_KEY, fetchVoiceEnabled, installStatusWith, needsVoice, optionStatusLine, restorePlan, TTS_KEY, visibleCommands, VOICE_DISABLED_LINE,
+	VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
 } from "./voice.js";
+import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
+import { canUpdate, noticeLine, parseNotice, progressLine, resultLine, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
+import { createAppDownload } from "./app-download.js";
+import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView } from "./gc.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -81,6 +88,16 @@ let agentName = readAgentName(localStorage);
 // The agent's icon (improvement 60): the gateway's icon version, null for the default Zig icon.
 let agentIcon = readAgentIcon(localStorage);
 
+/** The agent's chat bubble avatar image (improvement 87): the gateway icon, or null for the bubble's default letter. */
+function bubbleIconUrl() {
+	return agentIcon ? agentIconUrl(agentIcon) : null;
+}
+
+/** The reference labels: the agent's references carry the agent's current name. */
+function roleLabels() {
+	return { ...ROLE_LABELS, assistant: agentName };
+}
+
 function receiveProfile(data) {
 	if (data && "agentIcon" in data && (data.agentIcon ?? null) !== agentIcon) {
 		agentIcon = writeAgentIcon(localStorage, data.agentIcon);
@@ -127,6 +144,7 @@ function applyAgentIcon() {
 		img.src = url;
 		img.classList.toggle("custom-icon", Boolean(agentIcon));
 	}
+	iconAgentRows(document.querySelectorAll(".msg:not(.mine)"), bubbleIconUrl());
 	hubEffects?.setIcon(url);
 }
 
@@ -145,6 +163,9 @@ function applyAgentName() {
 	const nameEl = document.querySelector("#agent-profile .agent-name");
 	if (!nameEl.querySelector("input")) nameEl.textContent = agentName;
 	nameEl.title = agentName;
+	// The agent's bubbles and reference labels already drawn follow the name, like the user's rows in applyNickname.
+	nameAgentRows(document.querySelectorAll(".msg:not(.mine)"), agentName);
+	for (const label of document.querySelectorAll('[data-role="assistant"]')) label.textContent = agentName;
 	statusParts.agentName = agentName;
 	renderWorkStatusAll();
 }
@@ -302,10 +323,19 @@ import("./workstatus-gl.js")
 applyNickname();
 applyAgentName();
 applyAgentIcon();
+fetch("/api/health")
+	.then((res) => (res.ok ? res.json() : null))
+	.then((health) => {
+		$("login-notice").hidden = health?.providers !== 0;
+		$("schema-notice").hidden = health?.omo !== "schema_too_new";
+		$("schema-notice").textContent = health?.schemaGuard ?? "";
+	})
+	.catch((error) => console.warn("health load:", error));
 fetch("/api/profile")
 	.then((res) => (res.ok ? res.json() : null))
 	.then(receiveProfile)
 	.catch((error) => console.warn("profile load:", error));
+loadUpdateStatus();
 
 function renderSessionTransition() {
 	const active = state.sessionTransitions.has(state.current);
@@ -453,7 +483,8 @@ function messageRow({ who, bot, ts, tag }) {
 	row.className = bot ? "msg" : "msg mine";
 	const avatar = document.createElement("div");
 	avatar.className = `avatar ${bot ? "bot-avatar" : "me-avatar"}`;
-	avatar.textContent = bot ? "Z" : nicknameInitial(nickname);
+	if (bot) renderAgentAvatar(avatar, bubbleIconUrl());
+	else avatar.textContent = nicknameInitial(nickname);
 	const body = document.createElement("div");
 	body.className = "msg-body";
 	const head = document.createElement("div");
@@ -519,7 +550,7 @@ function ensureLiveItem(itemId, ts, fromThinking = false) {
 		liveOut = true;
 		let body;
 		try {
-			body = messageRow({ who: "zigmini", bot: true, ts });
+			body = messageRow({ who: agentName, bot: true, ts });
 		} finally {
 			liveOut = false;
 		}
@@ -762,7 +793,7 @@ function renderApproval(req, resolved, ts) {
 	const explicitId = typeof req.decisionId === "string" ? req.decisionId : null;
 	if (explicitId) card.dataset.decisionId = explicitId;
 	cardRequests.set(card, req);
-	const body = messageRow({ who: "zigmini", bot: true, ts: req.createdAt ? new Date(req.createdAt).toISOString() : ts, tag: req.permission ? "권한 요청" : "질문" });
+	const body = messageRow({ who: agentName, bot: true, ts: req.createdAt ? new Date(req.createdAt).toISOString() : ts, tag: req.permission ? "권한 요청" : "질문" });
 	body.appendChild(card);
 	const decision = decisionForCard(inbox.state, req);
 	if (decision) {
@@ -900,7 +931,7 @@ function renderEvent(e, fromHistory = false) {
 			const tag = e.data.trust === "owner-voice" ? "음성" : undefined;
 			const body = messageRow({ who: nickname, bot: false, ts: e.ts, tag });
 			const quoted = sentReferences(e.data);
-			if (quoted.length) body.appendChild(sentReferenceBlock(quoted));
+			if (quoted.length) body.appendChild(sentReferenceBlock(quoted, roleLabels()));
 			if (Array.isArray(e.data.images) && e.data.images.length) body.appendChild(imageStrip(e.data.images));
 			textBlock(body, e.data.text ?? "");
 			const source = referenceSource(e);
@@ -912,7 +943,7 @@ function renderEvent(e, fromHistory = false) {
 		}
 		case "message.precomment": {
 			// Main's one-line notice before longer work: its own lighter, smaller message, never merged into the answer.
-			const body = messageRow({ who: "zigmini", bot: true, ts: e.ts, tag: "안내" });
+			const body = messageRow({ who: agentName, bot: true, ts: e.ts, tag: "안내" });
 			body.parentElement.classList.add("precomment");
 			textBlock(body, e.data.text ?? "");
 			break;
@@ -945,7 +976,7 @@ function renderEvent(e, fromHistory = false) {
 				const row = body.parentElement;
 				if (row.parentNode) placeRow(row.parentNode, row, renderSeq ?? hist.newest);
 			} else {
-				body = messageRow({ who: "zigmini", bot: true, ts: e.ts });
+				body = messageRow({ who: agentName, bot: true, ts: e.ts });
 				textBlock(body, e.data.text);
 			}
 			const source = referenceSource(e);
@@ -1273,15 +1304,33 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "profile.updated":
 			receiveProfile(e.data);
 			return;
+		case "version.available":
+			renderVersionNotice(parseNotice(e.data));
+			loadUpdateStatus();
+			return;
+		case "update.progress":
+			showUpdateProgress(progressLine(e.data));
+			return;
+		case "update.result":
+			showUpdateProgress(resultLine(e.data));
+			loadUpdateStatus();
+			return;
 		case "voice.updated":
 			voice.reads += 1;
 			void applyVoiceSetting(voiceEnabledFrom(e.data));
+			return;
+		case "voice.install.progress":
+			voice.install = installStatusWith(voice.install, e.data);
+			renderVoiceInstall();
+			if (e.data?.state === "failed") systemLine(`음성 설치 실패: ${e.data.message}`, true);
+			else if (e.data?.state === "done") systemLine("음성 설치를 끝냈습니다. '음성 꺼짐'을 눌러 켜세요.");
 			return;
 		case "model.changed":
 			renderModels(e.data);
 			return;
 		case "device.list":
 			renderDeviceRequests(e.data);
+			enrollment.setDevices(e.data);
 			return;
 		case "device.pairing":
 			deviceBannerState.pairing = e.data;
@@ -1323,7 +1372,7 @@ function onServerEvent(e, generation, statusGeneration) {
 }
 
 // Improvement 71: the gateway's voice setting. Off hides and stops the voice features; the block after clap applies it.
-const voice = { enabled: true, busy: false, reads: 0 };
+const voice = { enabled: true, busy: false, reads: 0, install: null };
 const tts = {
 	enabled: localStorage.getItem(TTS_KEY) === "1",
 	queue: Promise.resolve(),
@@ -1596,6 +1645,7 @@ function connect() {
 		sendWebPresence();
 		resendPendingReportSpeech();
 		void readVoiceSetting();
+		void readVoiceInstall();
 	};
 	ws.onmessage = (m) => {
 		if (ws !== state.ws) return;
@@ -1627,7 +1677,7 @@ function renderReferences() {
 		if (!removeReference(refs.state, seq)) return;
 		renderReferences();
 		if (hadFocus) (refs.list.children[Math.min(at, refs.list.children.length - 1)] ?? els.input).focus();
-	});
+	}, roleLabels());
 }
 
 function addReferenceFromRow(row) {
@@ -2426,6 +2476,41 @@ async function setVoiceEnabled(enabled) {
 
 voiceButton.onclick = () => setVoiceEnabled(!voice.enabled);
 renderVoiceToggle();
+
+// ---- Todo 26: an npm install installs the voice servers on demand; the button is hidden everywhere else ----
+const voiceInstallButton = $("voice-install");
+
+function renderVoiceInstall() {
+	const view = voiceInstallView(voice.install);
+	voiceInstallButton.hidden = view.hidden;
+	voiceInstallButton.textContent = view.text;
+	voiceInstallButton.disabled = view.disabled;
+}
+
+async function readVoiceInstall() {
+	try {
+		const res = await fetch(VOICE_INSTALL_PATH, { cache: "no-store" });
+		voice.install = res.ok ? await res.json() : null;
+	} catch {
+		voice.install = null;
+	}
+	renderVoiceInstall();
+}
+
+async function startVoiceInstall() {
+	voiceInstallButton.disabled = true;
+	try {
+		const res = await fetch(VOICE_INSTALL_PATH, { method: "POST" });
+		const body = await res.json().catch(() => ({}));
+		if (!res.ok) throw new Error(body.error ?? String(res.status));
+		voice.install = body;
+	} catch (err) {
+		systemLine(`음성 설치를 시작하지 못했습니다: ${err instanceof Error ? err.message : err}`, true);
+	}
+	renderVoiceInstall();
+}
+
+voiceInstallButton.onclick = () => void startVoiceInstall();
 
 const memoController = setupMemo({ uploadImage, reportError: (message) => systemLine(message, true) });
 
@@ -3230,5 +3315,337 @@ inbox.close.onclick = closeInbox;
 inbox.more.onclick = () => void syncInbox({ cursor: inbox.state.nextCursor });
 renderInboxBadge();
 renderInboxStatus();
+
+// 설정 (plan Todo 15): a modal card with 기기 등록. The QR is the only carrier of the enrollment token; the view model
+// (web/enroll.js) never contains it, and this renderer writes only the view's texts and the SVG into the DOM.
+const settings = { el: $("settings"), toggle: $("toggle-settings"), close: $("settings-close"), title: $("settings-title"), open: false, returnFocus: null };
+const enrollEls = { qr: $("enroll-qr"), left: $("enroll-left"), message: $("enroll-message"), renew: $("enroll-renew"), devices: $("device-list") };
+
+function deviceRow(row, armedId) {
+	const li = document.createElement("li");
+	li.className = "device-row";
+	const main = document.createElement("div");
+	main.className = "device-main";
+	const name = document.createElement("span");
+	name.className = "device-name";
+	name.textContent = row.name;
+	name.title = row.name;
+	const sub = document.createElement("span");
+	sub.className = "device-sub";
+	sub.textContent = `${row.model} · ${row.lastSeen}${row.approved ? "" : ` · ${row.status}`}`;
+	main.append(name, sub);
+	const revoke = document.createElement("button");
+	revoke.type = "button";
+	revoke.className = `text-btn device-revoke${armedId === row.id ? " armed" : ""}`;
+	revoke.textContent = armedId === row.id ? REVOKE_ARMED_LABEL : REVOKE_LABEL;
+	revoke.setAttribute("aria-label", `${row.name} ${REVOKE_LABEL}`);
+	revoke.onclick = () => enrollment.revoke(row.id).catch((err) => systemLine(`기기 등록 취소 실패: ${err.message}`, true));
+	li.append(main, revoke);
+	return li;
+}
+
+function renderEnrollment(view, svg, rows, armedId) {
+	enrollEls.qr.replaceChildren();
+	if (view.qr && svg) enrollEls.qr.append(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement);
+	enrollEls.qr.hidden = !view.qr;
+	enrollEls.left.textContent = view.countdown ?? "";
+	enrollEls.message.textContent = view.message;
+	enrollEls.message.classList.toggle("error", view.error);
+	enrollEls.renew.hidden = !view.renew;
+	if (rows.length === 0) {
+		const empty = document.createElement("li");
+		empty.className = "device-empty";
+		empty.textContent = NO_DEVICES_LINE;
+		enrollEls.devices.replaceChildren(empty);
+		return;
+	}
+	enrollEls.devices.replaceChildren(...rows.map((row) => deviceRow(row, armedId)));
+}
+
+// Plan Todo 22: the header's new version line and the 설정 "업데이트" area (texts from web/update.js).
+function renderVersionNotice(notice) {
+	const line = noticeLine(notice);
+	$("update-notice").textContent = line ?? "";
+	$("update-notice").hidden = line === null;
+}
+
+function renderUpdate(status) {
+	const view = updateView(status);
+	$("update-current").textContent = view.current;
+	$("update-latest").textContent = view.latest;
+	$("update-note").textContent = view.note ?? "";
+	$("update-note").hidden = view.note === null;
+	$("update-changelog").hidden = view.changelogUrl === null;
+	if (view.changelogUrl !== null) $("update-changelog").href = view.changelogUrl;
+	renderVersionNotice(parseNotice(status));
+	updateFlow.latest = parseNotice(status)?.latest ?? null;
+	$("update-run").hidden = !canUpdate(status);
+}
+
+function loadUpdateStatus() {
+	fetch(UPDATE_STATUS_PATH)
+		.then((res) => (res.ok ? res.json() : null))
+		.then(renderUpdate)
+		.catch((error) => console.warn("update status load:", error));
+	fetch(UPDATE_STATE_PATH)
+		.then((res) => (res.ok ? res.json() : null))
+		.then((state) => showUpdateProgress(progressLine(state)))
+		.catch((error) => console.warn("update state load:", error));
+}
+
+// Plan Todo 23: the update button. Each 409 answer becomes one question in the 설정 area; its button asks again.
+const updateFlow = { latest: null, force: false, confirmSchema: false, onGo: null };
+
+function showUpdateProgress(line) {
+	$("update-progress").textContent = line ?? "";
+	$("update-progress").hidden = line === null;
+}
+
+function askUpdate(message, { text = null, input = false, go, onGo }) {
+	$("update-ask").hidden = false;
+	$("update-ask-message").textContent = message;
+	$("update-ask-text").textContent = text ?? "";
+	$("update-ask-text").hidden = text === null;
+	$("update-ask-input").value = "";
+	$("update-ask-input").hidden = !input;
+	$("update-ask-go").textContent = go;
+	updateFlow.onGo = onGo;
+}
+
+async function requestUpdate() {
+	$("update-ask").hidden = true;
+	if (updateFlow.latest === null) return;
+	const version = updateFlow.latest;
+	const res = await fetch(UPDATE_PATH, { method: "POST", headers: { "content-type": "application/json" },
+		body: JSON.stringify({ version, force: updateFlow.force, confirmSchema: updateFlow.confirmSchema }) }).catch(() => null);
+	const step = updateStep(res?.status ?? 0, res === null ? null : await res.json().catch(() => null));
+	if (step.kind === "started") {
+		updateFlow.force = false;
+		updateFlow.confirmSchema = false;
+		showUpdateProgress(step.line);
+	} else if (step.kind === "consent") {
+		askUpdate(step.message, { text: step.notice.text, input: true, go: "동의하고 업데이트", onGo: async () => {
+			const answer = $("update-ask-input").value;
+			const sent = await fetch(UPDATE_CONSENT_PATH, { method: "POST", headers: { "content-type": "application/json" },
+				body: JSON.stringify({ version, noticeVersion: step.notice.version, answer }) }).catch(() => null);
+			const body = sent === null ? null : await sent.json().catch(() => null);
+			if (sent?.status === 200) return requestUpdate();
+			$("update-ask-message").textContent = body?.message ?? "동의를 기록하지 못했습니다.";
+		} });
+	} else if (step.kind === "schema") {
+		askUpdate(step.message, { text: step.lines.join("\n"), go: "계속", onGo: () => {
+			updateFlow.confirmSchema = true;
+			return requestUpdate();
+		} });
+	} else if (step.kind === "busy") {
+		askUpdate(step.message, { go: "그래도 업데이트", onGo: () => {
+			updateFlow.force = true;
+			return requestUpdate();
+		} });
+	} else showUpdateProgress(step.message);
+}
+
+$("update-run").onclick = () => void requestUpdate();
+$("update-ask-go").onclick = () => void updateFlow.onGo?.();
+
+$("update-notice").onclick = () => openSettings();
+
+const enrollment = createEnrollment({
+	fetch: (path, init) => fetch(path, init),
+	now: Date.now,
+	qrcode: globalThis.qrcode,
+	setInterval: (fn, ms) => setInterval(fn, ms),
+	clearInterval: (timer) => clearInterval(timer),
+	render: renderEnrollment,
+});
+
+// 외부 접속 (plan Todo 27): pick again while the gateway runs. The server resolves and checks the address; turning the
+// app port on stays with `zigmini setup --access`, so the form is disabled while the port is off.
+const accessEls = { current: $("access-current"), form: $("access-form"), choice: $("access-choice"), domain: $("access-domain"), save: $("access-save"), message: $("access-message") };
+const ACCESS_LABELS = { lan: "집 Wi-Fi만", tailscale: "Tailscale", domain: "자기 도메인" };
+
+function showAccessMessage(text, error) {
+	accessEls.message.textContent = text;
+	accessEls.message.classList.toggle("error", error);
+}
+
+async function loadAccess() {
+	let body;
+	try {
+		body = await (await fetch("/api/access")).json();
+	} catch (err) {
+		accessEls.current.textContent = `외부 접속 상태를 읽지 못했습니다: ${err.message}`;
+		return;
+	}
+	const off = !(body.appPort > 0);
+	accessEls.current.textContent = off
+		? "앱 포트가 꺼져 있습니다. 맥 터미널에서 `zigmini setup --access <선택>`을 먼저 실행하세요."
+		: body.access ? `지금: ${ACCESS_LABELS[body.access.choice]} · ${body.access.url}` : body.invalid ? "access.json을 읽지 못했습니다. 다시 고르세요." : "지금: 고르지 않음";
+	for (const el of [accessEls.choice, accessEls.domain, accessEls.save]) el.disabled = off;
+	if (body.access) accessEls.choice.value = body.access.choice;
+	accessEls.domain.hidden = accessEls.choice.value !== "domain";
+}
+
+accessEls.choice.onchange = () => { accessEls.domain.hidden = accessEls.choice.value !== "domain"; };
+accessEls.form.onsubmit = async (ev) => {
+	ev.preventDefault();
+	const payload = { choice: accessEls.choice.value, ...(accessEls.choice.value === "domain" ? { domain: accessEls.domain.value.trim() } : {}) };
+	accessEls.save.disabled = true;
+	showAccessMessage("확인하는 중…", false);
+	try {
+		const res = await fetch("/api/access", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+		const body = await res.json();
+		if (!res.ok) {
+			showAccessMessage(body.message ?? `실패 (HTTP ${res.status})`, true);
+			return;
+		}
+		showAccessMessage("바꿨습니다. 새 주소로 등록 QR을 다시 만듭니다.", false);
+		await loadAccess();
+		void enrollment.renew();
+	} catch (err) {
+		showAccessMessage(`실패: ${err.message}`, true);
+	} finally {
+		accessEls.save.disabled = false;
+	}
+};
+
+// 앱 내려받기 (plan Todo 20): the APK download QR. Like the enrollment QR, the link token lives only inside the drawing.
+const apkEls = { qr: $("apk-qr"), left: $("apk-left"), version: $("apk-version"), message: $("apk-message"), renew: $("apk-renew") };
+
+function renderAppDownload(view, svg) {
+	apkEls.qr.replaceChildren();
+	if (view.qr && svg) apkEls.qr.append(new DOMParser().parseFromString(svg, "image/svg+xml").documentElement);
+	apkEls.qr.hidden = !view.qr;
+	apkEls.left.textContent = view.countdown ?? "";
+	apkEls.version.textContent = view.version ?? "";
+	apkEls.version.hidden = view.version === null;
+	apkEls.message.textContent = view.message;
+	apkEls.message.classList.toggle("error", view.error);
+	apkEls.renew.hidden = !view.renew;
+}
+
+const appDownload = createAppDownload({
+	fetch: (path, init) => fetch(path, init),
+	now: Date.now,
+	qrcode: globalThis.qrcode,
+	setInterval: (fn, ms) => setInterval(fn, ms),
+	clearInterval: (timer) => clearInterval(timer),
+	render: renderAppDownload,
+});
+apkEls.renew.onclick = () => void appDownload.renew();
+
+// 정리 (improvement 66): nothing is cleaned until the user ticks rows and presses the button.
+const gcEls = { summary: $("gc-summary"), list: $("gc-list"), message: $("gc-message"), clean: $("gc-clean") };
+
+function gcTicked() {
+	return [...gcEls.list.querySelectorAll("input[type=checkbox]:checked")].map((box) => box.value);
+}
+
+function gcRow(row) {
+	const li = document.createElement("li");
+	const label = document.createElement("label");
+	label.className = "gc-row";
+	const main = document.createElement("span");
+	main.className = "gc-main";
+	const box = document.createElement("input");
+	box.type = "checkbox";
+	box.value = row.id;
+	box.onchange = () => { gcEls.clean.disabled = gcTicked().length === 0; };
+	const name = document.createElement("span");
+	name.className = "gc-name";
+	name.textContent = row.label;
+	name.title = row.title;
+	const sub = document.createElement("span");
+	sub.className = "gc-sub";
+	sub.textContent = row.sub;
+	main.append(name, sub);
+	label.append(box, main);
+	li.append(label);
+	return li;
+}
+
+async function loadGc() {
+	gcEls.clean.disabled = true;
+	let body = null;
+	try {
+		const res = await fetch(GC_PATH, { cache: "no-store" });
+		if (res.ok) body = await res.json();
+	} catch {
+		body = null;
+	}
+	const view = gcView(body);
+	gcEls.summary.textContent = view.summary;
+	gcEls.summary.classList.toggle("error", view.error);
+	gcEls.list.replaceChildren(...view.rows.map(gcRow));
+}
+
+gcEls.clean.onclick = async () => {
+	const ids = gcTicked();
+	if (ids.length === 0) return;
+	gcEls.clean.disabled = true;
+	try {
+		const res = await fetch(GC_CLEAN_PATH, cleanRequest(ids));
+		gcEls.message.textContent = res.ok ? cleanResultLine(await res.json()) : `정리 실패: HTTP ${res.status}`;
+		gcEls.message.classList.toggle("error", !res.ok);
+	} catch (err) {
+		gcEls.message.textContent = `정리 실패: ${err.message}`;
+		gcEls.message.classList.add("error");
+	}
+	await loadGc();
+};
+
+function openSettings() {
+	if (settings.open) return;
+	settings.open = true;
+	settings.returnFocus = document.activeElement;
+	settings.el.hidden = false;
+	settings.toggle.setAttribute("aria-expanded", "true");
+	void enrollment.start();
+	showAccessMessage("", false);
+	void loadAccess();
+	void appDownload.start();
+	gcEls.message.textContent = "";
+	void loadGc();
+	settings.title.focus();
+}
+
+function closeSettings() {
+	if (!settings.open) return;
+	settings.open = false;
+	settings.el.hidden = true;
+	settings.toggle.setAttribute("aria-expanded", "false");
+	enrollment.stop();
+	appDownload.stop();
+	const back = settings.returnFocus;
+	settings.returnFocus = null;
+	(back instanceof HTMLElement && back !== document.body && document.contains(back) ? back : settings.toggle).focus();
+}
+
+settings.el.addEventListener("keydown", (ev) => {
+	if (ev.isComposing) return;
+	if (ev.key === "Escape") {
+		ev.preventDefault();
+		closeSettings();
+		return;
+	}
+	if (ev.key !== "Tab") return;
+	const focusable = [...settings.el.querySelectorAll(FOCUSABLE)].filter((node) => node.offsetParent !== null);
+	if (focusable.length === 0) return;
+	const first = focusable[0];
+	const last = focusable.at(-1);
+	if (ev.shiftKey && (document.activeElement === first || document.activeElement === settings.title)) {
+		ev.preventDefault();
+		last.focus();
+	} else if (!ev.shiftKey && document.activeElement === last) {
+		ev.preventDefault();
+		first.focus();
+	}
+});
+settings.el.addEventListener("click", (ev) => {
+	if (ev.target === settings.el) closeSettings();
+});
+settings.toggle.onclick = () => (settings.open ? closeSettings() : openSettings());
+settings.close.onclick = closeSettings;
+enrollEls.renew.onclick = () => void enrollment.renew();
 
 connect();

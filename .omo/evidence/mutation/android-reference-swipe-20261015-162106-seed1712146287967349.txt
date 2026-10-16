@@ -1,0 +1,18 @@
+seed=1712146287967349 mutants=52 excluded=5 chosen=12
+excluded referenceSwipeAdds@FCMPG#0:toFCMPL: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeStarted@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeCancels@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@IFLT#0:boundary: dx >= 0 and dx > 0 differ only at dx = 0, where the follow branch maxOf(0, -max) also gives 0 (bug 64 run, seed 2674525915231204)
+referenceSwipeCancels@ICONST_1#1:1to0 killed: AssertionError: an event a child consumed cancels
+referenceSwipeStarted@ICONST_0#0:0to-1 killed: AssertionError: exactly the slop does not start
+referenceSwipeStarted@IFLE#0:boundary killed: AssertionError: exactly the slop does not start
+referenceSwipeCancels@ICONST_1#0:1to0 killed: AssertionError: a clean horizontal move continues
+referenceSwipeOffset@IFNE#0:negate killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<0.0>
+referenceSwipeCancels@IF_ICMPNE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@IFLE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@IFLE#0:boundary killed: AssertionError: vertical movement up to the slop continues
+referenceSwipeAdds@IFGT#0:boundary killed: AssertionError: density=1.0: exactly 40.8dp adds
+referenceSwipeActions$lambda$0@ICONST_1#0:1to2 killed: AssertionError: the action reports it handled the request
+referenceSwipeCancels@IFGE#0:boundary killed: AssertionError: reaching the long-press time before the swipe started cancels
+referenceSwipeOffset@IFLT#0:negate killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<0.0>

@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs";
+import { CORE_NAME, ENGINE_PACKAGE, PLUGIN, OMO_REGISTRY_URL, readEnginePin, formatEnginePin, type EnginePin } from "./engine/index.ts";
+export { OMO_REGISTRY_URL } from "./engine/index.ts";
 
 /** `/version`: the gateway answers it with a notice and never forwards it to omo. */
 export const VERSION_COMMAND = { name: "version", description: "게이트웨이·OMO 버전 보기 (게이트웨이가 바로 답함)", source: "extension" };
@@ -8,12 +10,10 @@ export function isVersionCommand(text: string): boolean {
 }
 
 export interface OmoRuntime {
-	/** The omo install the bridge launched, e.g. `5.1.10-zgw` for `~/.zigmini-gateway/omo/5.1.10-zgw`. */
+	/** The omo install the bridge launched, e.g. `5.1.10-zgw` for `<home>/omo/5.1.10-zgw` (home from src/runtime/paths.ts). */
 	install: string | null;
 	engine: string | null;
 }
-
-const PLUGIN = /^(.*)\/node_modules\/omo-ai\/plugin\/?$/;
 
 /** Reads the running omo from get_protocol_info: launch_profile lists the real path of the omo-ai plugin it loaded. */
 export function omoRuntime(info: unknown): OmoRuntime {
@@ -47,8 +47,6 @@ export function isNewer(latest: string, current: string): boolean {
 }
 
 export type LatestResult = { version: string } | { error: string };
-
-export const OMO_REGISTRY_URL = "https://registry.npmjs.org/omo-ai/latest";
 
 /** npm `omo-ai` latest, fetched on request with a short timeout; a success is cached, a failure is not. */
 export class LatestOmoLookup {
@@ -96,8 +94,8 @@ export interface VersionFacts {
 	/** null while omo is not connected. */
 	omo: OmoRuntime | null;
 	omoStatus: string;
-	/** The repository's verified omo/senpi pair (test/contract/compat.json). */
-	pin: { omo?: string; senpi?: string } | null;
+	/** The repository's verified omo/senpi pair (src/engine/compat.json). */
+	pin: EnginePin | null;
 	latest: LatestResult;
 }
 
@@ -105,16 +103,18 @@ export function formatVersionReport(facts: VersionFacts): string {
 	const lines = ["버전 정보"];
 	const build = facts.gateway.build ? `빌드 커밋 ${facts.gateway.build}` : "빌드 커밋 알 수 없음";
 	lines.push(`· 게이트웨이: ${facts.gateway.version ?? "알 수 없음"} (${build})`);
-	const pin = facts.pin?.omo ? ` · 저장소 고정 omo ${facts.pin.omo}${facts.pin.senpi ? ` / senpi ${facts.pin.senpi}` : ""}` : "";
+	const pin = facts.pin?.omo
+		? ` · 저장소 고정 omo ${formatEnginePin(facts.pin)}`
+		: " · 저장소 고정 버전 읽기 실패";
 	let running: string | null = null;
 	if (!facts.omo) lines.push(`· 게이트웨이 OMO: 확인 실패 (OMO 연결 상태 ${facts.omoStatus})${pin}`);
 	else {
 		running = facts.omo.install;
-		const engine = facts.omo.engine ? ` (senpi ${facts.omo.engine})` : "";
+		const engine = facts.omo.engine ? ` (${CORE_NAME} ${facts.omo.engine})` : "";
 		lines.push(`· 게이트웨이 OMO: ${facts.omo.install ?? "설치 경로 확인 실패"}${engine}${pin}`);
 	}
 	if ("version" in facts.latest) {
-		lines.push(`· 최신 OMO: ${facts.latest.version} (npm omo-ai)`);
+		lines.push(`· 최신 OMO: ${facts.latest.version} (npm ${ENGINE_PACKAGE})`);
 		const current = running ?? facts.pin?.omo ?? null;
 		if (current && isNewer(facts.latest.version, current)) {
 			lines.push(`업데이트 가능: ${current} → ${facts.latest.version} (자동으로 업데이트하지 않습니다)`);
@@ -145,7 +145,7 @@ export function createVersionReport(deps: {
 	compatUrl?: URL;
 }): () => Promise<string> {
 	const pkg = readJson(deps.packageUrl ?? new URL("../package.json", import.meta.url));
-	const compat = readJson(deps.compatUrl ?? new URL("../test/contract/compat.json", import.meta.url));
+	const compat = readJson(deps.compatUrl ?? new URL("./engine/compat.json", import.meta.url));
 	return async () => {
 		const status = deps.omoStatus();
 		const info = status === "ready" ? deps.protocolInfo() : null;
@@ -153,7 +153,7 @@ export function createVersionReport(deps: {
 			gateway: { version: str(pkg?.version) ?? null, build: deps.build || null },
 			omo: info ? omoRuntime(info) : null,
 			omoStatus: status,
-			pin: compat ? { omo: str(compat.omo), senpi: str(compat.senpi) } : null,
+			pin: compat ? readEnginePin(compat) : null,
 			latest: await deps.latest.get(),
 		});
 	};

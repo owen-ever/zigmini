@@ -16,7 +16,7 @@
 | --- | --- |
 | 포트 8700(127.0.0.1)·8701(LAN), 볼륨, STT·TTS 주소, 브리지 주소 | `compose.yaml` |
 | LAN 포트와 `dm.zigmini.com`은 앱 전용, 브라우저 요청 403, `/internal/work`, `/api/*` | `src/main.ts` |
-| 브리지 WebSocket :18990, 토큰, `omo-rpc.sock`, `omo/current`, 브리지 확장 로드 | `host/omo-bridge/bridge.ts`, `README.md` "구성"·"보안 메모" |
+| 브리지 WebSocket :18990, 토큰, `omo-rpc.sock`, `omo/current`, 브리지 확장 로드 | `host/omo-bridge/bridge.ts`, `docs/operator.md` "구성"·"보안 메모" |
 | 작업 도구가 `POST /internal/work`로 게이트웨이에 보고 | `host/omo-bridge/task-control.ts`, `src/work.ts` |
 | 작업 위임 도구와 전달 상태(pending·accepted·rejected·unknown) | `docs/task-routing-design.md` §6–7 |
 | main에 미보고 업데이트 알림, `zgw_work_publish` 지시 | `src/hub.ts` (`unreportedWorkUpdates`) |

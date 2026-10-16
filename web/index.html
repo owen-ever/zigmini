@@ -56,16 +56,21 @@
       <span id="conv-title" hidden>main</span>
       <span class="chat-sub" id="conv-thread"></span>
       <span class="transition-status" id="session-transition" role="status" aria-live="polite" hidden>세션 교체 중</span>
+      <span class="login-notice" id="login-notice" role="status" hidden>모델 계정에 로그인하세요</span>
+      <span class="login-notice" id="schema-notice" role="alert" hidden></span>
+      <button type="button" class="update-notice" id="update-notice" title="설정의 업데이트 열기" hidden></button>
       <div class="chat-actions">
         <select class="model-select" id="model-select" title="omo가 쓸 모델" disabled><option>모델 불러오는 중</option></select>
         <span class="model-pending" id="model-pending" hidden></span>
         <button class="text-btn" id="rotate-session" title="이 대화의 omo 세션을 새로 시작합니다. 화면의 기록은 그대로 남습니다.">새 세션</button>
         <button class="text-btn" id="toggle-voice" title="이 게이트웨이의 음성 서버(음성 인식·음성 합성)를 켜고 끄기. 끄면 마이크·호출어·박수 감지·음성 답변을 쓸 수 없습니다." aria-pressed="true">음성 켜짐</button>
+        <button class="text-btn" id="voice-install" title="음성 서버(uv, Python 환경, 음성 모델)를 이 맥의 zigmini 폴더에 내려받아 설치합니다" hidden>음성 설치</button>
         <button class="text-btn" id="toggle-clap" title="박수를 두 번 치면 호출어 대기를 켜고 끄기" aria-pressed="false">박수 감지 꺼짐</button>
         <button class="text-btn" id="toggle-wake" title="&quot;헤이 지그&quot;라고 부르면 받아 적어 입력창에 채우기" aria-pressed="false">호출어 꺼짐</button>
         <button class="text-btn" id="toggle-tts" title="답변을 음성으로 읽기" aria-pressed="false">음성 답변 꺼짐</button>
         <button type="button" class="text-btn inbox-toggle" id="toggle-inbox" title="답을 기다리는 질문과 승인 요청 (Ctrl+C)" aria-haspopup="dialog" aria-expanded="false" aria-controls="inbox" aria-keyshortcuts="Control+C">확인함<span class="inbox-badge" id="inbox-badge" hidden>0</span></button>
         <button type="button" class="text-btn" id="toggle-dev" title="이벤트 패널 (Ctrl+E)" aria-expanded="false" aria-controls="dev" aria-keyshortcuts="Control+E">이벤트</button>
+        <button type="button" class="text-btn" id="toggle-settings" title="설정: 폰 기기 등록 QR과 등록된 기기" aria-haspopup="dialog" aria-expanded="false" aria-controls="settings">설정</button>
       </div>
     </header>
     <div class="last-sent" id="last-sent" role="button" tabindex="0" aria-expanded="false" aria-label="마지막으로 보낸 메시지" hidden></div>
@@ -113,6 +118,64 @@
       <button type="button" class="text-btn" id="inbox-more">더 보기</button>
     </footer>
   </aside>
+  <aside class="settings" id="settings" role="dialog" aria-labelledby="settings-title" hidden>
+    <div class="settings-card">
+      <header class="settings-head">
+        <h2 class="settings-title" id="settings-title" tabindex="-1">설정</h2>
+        <button type="button" class="icon-btn settings-close" id="settings-close" aria-label="설정 닫기" title="닫기 (Esc)">×</button>
+      </header>
+      <div class="settings-body">
+      <section class="settings-section update" id="update" aria-labelledby="update-title">
+        <div class="section-label"><span id="update-title">업데이트</span></div>
+        <p class="update-line" id="update-current"></p>
+        <p class="update-line" id="update-latest" role="status" aria-live="polite"></p>
+        <p class="update-note" id="update-note" hidden></p>
+        <a class="update-link" id="update-changelog" target="_blank" rel="noopener noreferrer" hidden>변경 내용 보기</a>
+        <button type="button" class="update-run" id="update-run" hidden>업데이트</button>
+        <div class="update-ask" id="update-ask" hidden>
+          <p class="update-line" id="update-ask-message"></p>
+          <pre class="update-ask-text" id="update-ask-text" hidden></pre>
+          <input class="update-ask-input" id="update-ask-input" type="text" autocomplete="off" aria-label="동의하려면 동의를 입력하세요" hidden>
+          <button type="button" class="update-run" id="update-ask-go"></button>
+        </div>
+        <p class="update-line" id="update-progress" role="status" aria-live="polite" hidden></p>
+      </section>
+      <section class="settings-section enroll" id="enroll" aria-labelledby="enroll-title">
+        <div class="section-label"><span id="enroll-title">기기 등록</span><span class="enroll-left" id="enroll-left" role="timer" aria-live="off"></span></div>
+        <div class="enroll-qr" id="enroll-qr" role="img" aria-label="폰 등록 QR" hidden></div>
+        <p class="enroll-message" id="enroll-message" role="status" aria-live="polite"></p>
+        <div class="enroll-actions"><button type="button" class="text-btn" id="enroll-renew" hidden>새로 만들기</button></div>
+        <div class="section-label"><span>등록된 기기</span></div>
+        <ul class="device-list" id="device-list" aria-label="등록된 기기"></ul>
+        <div class="section-label"><span id="access-title">외부 접속</span></div>
+        <p class="enroll-message" id="access-current"></p>
+        <form class="access-form" id="access-form" aria-labelledby="access-title">
+          <select class="access-input" id="access-choice" aria-label="외부 접속 방식">
+            <option value="lan">집 Wi-Fi만</option>
+            <option value="tailscale">Tailscale</option>
+            <option value="domain">자기 도메인(https)</option>
+          </select>
+          <input class="access-input" id="access-domain" type="url" placeholder="https://도메인" aria-label="자기 도메인 주소" hidden>
+          <button type="submit" class="text-btn" id="access-save">바꾸기</button>
+        </form>
+        <p class="enroll-message" id="access-message" role="status" aria-live="polite"></p>
+      </section>
+      <section class="settings-section enroll app-download" id="app-download" aria-labelledby="apk-title">
+        <div class="section-label"><span id="apk-title">앱 내려받기</span><span class="enroll-left" id="apk-left" role="timer" aria-live="off"></span></div>
+        <div class="enroll-qr" id="apk-qr" role="img" aria-label="앱 내려받기 QR" hidden></div>
+        <p class="apk-version" id="apk-version" hidden></p>
+        <p class="enroll-message" id="apk-message" role="status" aria-live="polite"></p>
+        <div class="enroll-actions"><button type="button" class="text-btn" id="apk-renew" hidden>새로 만들기</button></div>
+      </section>
+      <section class="settings-section gc" id="gc" aria-labelledby="gc-title">
+        <div class="section-label"><span id="gc-title">정리</span><span class="gc-summary" id="gc-summary" role="status" aria-live="polite"></span></div>
+        <ul class="gc-list" id="gc-list" aria-label="정리 후보"></ul>
+        <p class="gc-message" id="gc-message" role="status" aria-live="polite"></p>
+        <div class="gc-actions"><button type="button" class="text-btn" id="gc-clean" disabled>선택한 항목 정리</button></div>
+      </section>
+      </div>
+    </div>
+  </aside>
   <aside class="dev" id="dev">
     <header class="dev-head">
       <span>이벤트</span>
@@ -123,6 +186,7 @@
 </div>
 <script src="/vendor/marked.umd.js"></script>
 <script src="/vendor/purify.min.js"></script>
+<script src="/vendor/qrcode.js"></script>
 <script src="/vendor/ort.wasm.min.js"></script>
 <script src="/vendor/vad.bundle.min.js"></script>
 <script src="/boot.js" type="module"></script>

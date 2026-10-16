@@ -137,7 +137,8 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	const workDir = join(root, "work");
 	const sessionDir = join(legacyAgentDir, "sessions");
 	const fakeModelLog = join(root, "fake-model.jsonl");
-	for (const dir of [agentDir, legacyAgentDir, workDir, sessionDir, userHome]) mkdirSync(dir, { recursive: true });
+	// gateway-data/ marks ZGW_HOME as a legacy-layout home (src/runtime/paths.ts), so the bridge keeps omo-agent/sessions.
+	for (const dir of [agentDir, legacyAgentDir, workDir, sessionDir, userHome, join(home, "gateway-data")]) mkdirSync(dir, { recursive: true });
 
 	const modelPort = freePort();
 	const canonicalModels = JSON.stringify({
@@ -272,6 +273,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			...isolatedBridgeEnvironment(options.inheritedEnv ?? process.env),
 			HOME: userHome,
 			ZGW_HOME: home,
+			ZIGMINI_HOME: home,
 			ZGW_OMO_PORT: String(bridgePort),
 			OMO_MEMORY_HOME: join(root, "omo-memory"),
 			ZGW_OMO_BIN: options.omoBin ?? omoUnderTest(),

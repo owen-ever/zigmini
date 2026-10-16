@@ -53,6 +53,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; flex: none; }
 .me-avatar { background: #3ba55d; }
 .bot-avatar { background: var(--accent); }
+/* The agent's bubble avatar with a gateway icon (improvement 87): the image fills the circle like the sidebar icon. */
+.bot-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 50%; }
 .me-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agent-avatar { background: var(--bg-input); overflow: hidden; }
 .agent-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; }
@@ -61,6 +63,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .me-name-input[aria-invalid="true"] { border-color: var(--danger); }
 .me-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.login-notice { color: var(--danger); font-size: 13px; font-weight: 600; }
+.login-notice[hidden] { display: none; }
+.update-notice { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.update-notice[hidden] { display: none; }
 .chat-head { min-height: 48px; flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-bottom: 1px solid var(--border); font-weight: 700; }
 .hash { color: var(--muted); font-size: 22px; font-weight: 400; }
 /* RunCat-style liveness: the face stays inside the 36px message-avatar column below it (same 16px left padding),
@@ -89,6 +95,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .model-select:disabled { opacity: 0.6; }
 .model-pending { color: var(--muted, #b8860b); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
 .text-btn.on { background: #248046; color: #fff; }
+.text-btn[hidden] { display: none; }
 .text-btn[aria-expanded="true"] { background: var(--accent); color: #fff; }
 .messages-wrap { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .messages { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 0; }
@@ -354,7 +361,69 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .inbox-dismiss.mode-cancel { border-color: var(--danger); }
 .inbox-dismiss-text { margin: 0; font-size: 13px; line-height: 1.4; }
 .approval.located { outline: 2px solid var(--accent); outline-offset: 2px; }
-.btn:focus-visible, .text-btn:focus-visible, .icon-btn:focus-visible, .link-btn:focus-visible, .inbox-title:focus-visible, .approval-input:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+.btn:focus-visible, .text-btn:focus-visible, .icon-btn:focus-visible, .link-btn:focus-visible, .inbox-title:focus-visible, .settings-title:focus-visible, .approval-input:focus-visible { outline: 2px solid #a3acff; outline-offset: 2px; }
+
+/* 설정 (plan Todo 15): a modal card over the chat; full screen at 640px and below. 기기 등록 shows the QR or 새로 만들기, never both. */
+.settings { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.55); }
+.settings[hidden] { display: none; }
+.settings-card { width: min(100%, 440px); max-height: 100%; display: flex; flex-direction: column; min-height: 0; background: var(--bg-side); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
+.settings-head { height: 48px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 16px; border-bottom: 1px solid var(--border); }
+.settings-title { margin: 0; flex: 1; font-size: 15px; font-weight: 700; outline: none; }
+.settings-close { font-size: 22px; padding: 4px 8px; border-radius: 4px; }
+.settings-section { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.settings-section .section-label { padding: 0 0 2px; }
+.settings-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.settings-body > .settings-section { flex: none; overflow: visible; }
+.settings-body > .settings-section + .settings-section { border-top: 1px solid var(--border); }
+.settings-section.update { gap: 4px; }
+.update-line, .update-note { margin: 0; font-size: 13px; line-height: 1.5; }
+.update-note { color: var(--muted); }
+.update-note[hidden], .update-link[hidden] { display: none; }
+.update-link { font-size: 13px; color: var(--accent); }
+.update-run { align-self: flex-start; margin-top: 4px; border: 1px solid var(--accent); border-radius: 6px; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; padding: 4px 12px; cursor: pointer; }
+.update-run[hidden], .update-ask[hidden], .update-ask-text[hidden], .update-ask-input[hidden], .update-line[hidden] { display: none; }
+.update-ask { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.update-ask-text { margin: 0; max-height: 220px; overflow: auto; white-space: pre-wrap; font: inherit; font-size: 12px; line-height: 1.5; border: 1px solid var(--border); border-radius: 6px; padding: 8px; }
+.update-ask-input { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: none; color: inherit; max-width: 160px; }
+.enroll-left { text-transform: none; font-variant-numeric: tabular-nums; color: var(--text); }
+.enroll-qr { flex: none; width: min(100%, 256px); margin: 4px auto; border-radius: 8px; overflow: hidden; background: #fff; }
+.enroll-qr[hidden] { display: none; }
+.enroll-qr svg { display: block; width: 100%; height: auto; }
+.enroll-message { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.enroll-message.error { color: #f38b8d; }
+.enroll-actions { display: flex; justify-content: center; min-height: 0; }
+.enroll-actions:empty { display: none; }
+.access-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.access-input { flex: 1 1 140px; min-width: 0; padding: 6px 8px; font: inherit; font-size: 13px; color: var(--text); background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; }
+.access-input[hidden] { display: none; }
+.apk-version { margin: 0; text-align: center; font-size: 13px; color: var(--text); }
+.apk-version[hidden] { display: none; }
+.device-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.device-row { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--bg-card); border: 1px solid #4e5058; border-radius: 6px; }
+.device-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.device-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.device-sub { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.device-revoke { flex: none; }
+.device-empty { font-size: 13px; color: var(--muted); text-align: center; padding: 16px 8px; }
+/* 정리 (improvement 66): inside .settings-body after 앱 내려받기; contain keeps its nowrap rows from widening the card on phones. */
+.settings-section.gc { contain: inline-size; }
+.gc-summary { text-transform: none; color: var(--text); }
+.gc-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.gc-list:empty { display: none; }
+.gc-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bg-card); border: 1px solid #4e5058; border-radius: 6px; font-size: 13px; }
+.gc-row input { flex: none; width: 18px; height: 18px; margin: 0; }
+.gc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gc-name, .gc-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gc-sub { font-size: 12px; color: var(--muted); }
+.gc-message { margin: 0; font-size: 13px; color: var(--muted); }
+.gc-message:empty { display: none; }
+.gc-message.error { color: #f38b8d; }
+.gc-actions { display: flex; justify-content: flex-end; }
+@media (max-width: 640px) {
+	.settings { padding: 0; }
+	.settings-card { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; }
+	.device-revoke { min-height: 44px; }
+}
 @media (max-width: 900px) {
 	.app.inbox-open, .app.inbox-open.dev-hidden { grid-template-columns: minmax(0, 1fr) minmax(280px, 42%); }
 	.app.inbox-open .sidebar { display: none; }

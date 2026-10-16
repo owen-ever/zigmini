@@ -2,41 +2,73 @@ package dev.zigmini.app
 
 import android.app.Notification
 import android.app.NotificationChannel
+import android.app.NotificationChannelGroup
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import dev.zigmini.core.ClientMessages
 import dev.zigmini.core.Envelope
+import dev.zigmini.core.ITEM_QUESTION
+import dev.zigmini.core.ITEM_REMINDER
+import dev.zigmini.core.NotifyTarget
 import dev.zigmini.core.QuestionNotification
 import dev.zigmini.core.Reminder
+import dev.zigmini.core.gatewayChannelId
+import dev.zigmini.core.gatewayNotificationId
+import dev.zigmini.core.notifyTarget
 import dev.zigmini.core.questionNotification
 import dev.zigmini.core.questionNotificationAck
 import dev.zigmini.core.reminder
+import dev.zigmini.core.connectionTitle
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
+/** The gateway a notification comes from: its id, the title its notifications show and its agent icon. */
+internal class NotifyGateway(val id: String, val label: String, val icon: Bitmap?)
+
 /**
  * Turns gateway reminder and work-question envelopes into notifications and acks them. Each item is posted under its
  * stable id as the notification tag, so a re-send replaces the earlier notification instead of adding or buzzing again.
+ * Every gateway has its own channels (`<kind>.<gatewayId>`, grouped under the gateway's name) and notification ids
+ * (improvement 88); a tap opens the app on that gateway.
  */
 class ReminderNotifier(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     fun ensureChannels() {
+        // The shared reminder and question channels of the single-gateway app; every gateway now has its own.
+        manager.deleteNotificationChannel(CHANNEL_REMINDERS)
+        manager.deleteNotificationChannel(CHANNEL_QUESTIONS)
+        manager.createNotificationChannel(
+            vibratingChannel(CHANNEL_CONNECTION, "연결 유지", NotificationManager.IMPORTANCE_DEFAULT).apply { setShowBadge(false) },
+        )
+    }
+
+    /** Removes gateway [gatewayId]'s channels and channel group (it was removed from this phone); its notifications go with them. */
+    fun forgetGateway(gatewayId: String) {
+        manager.deleteNotificationChannel(gatewayChannelId(CHANNEL_REMINDERS, gatewayId))
+        manager.deleteNotificationChannel(gatewayChannelId(CHANNEL_QUESTIONS, gatewayId))
+        manager.deleteNotificationChannelGroup(gatewayId)
+    }
+
+    private fun ensureGatewayChannels(gateway: NotifyGateway) {
+        manager.createNotificationChannelGroup(NotificationChannelGroup(gateway.id, gateway.label))
+        // Only missing channels are created: an existing channel keeps what the user set for it.
+        val missing = listOf(
+            gatewayChannelId(CHANNEL_REMINDERS, gateway.id) to "일정 알림",
+            gatewayChannelId(CHANNEL_QUESTIONS, gateway.id) to "확인 요청",
+        ).filter { (id, _) -> manager.getNotificationChannel(id) == null }
+        if (missing.isEmpty()) return
         manager.createNotificationChannels(
-            listOf(
-                vibratingChannel(CHANNEL_REMINDERS, "일정 알림", NotificationManager.IMPORTANCE_HIGH),
-                vibratingChannel(CHANNEL_QUESTIONS, "확인 요청", NotificationManager.IMPORTANCE_HIGH),
-                vibratingChannel(CHANNEL_CONNECTION, "연결 유지", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    setShowBadge(false)
-                },
-            ),
+            missing.map { (id, name) -> vibratingChannel(id, name, NotificationManager.IMPORTANCE_HIGH).apply { group = gateway.id } },
         )
     }
 
@@ -46,15 +78,21 @@ class ReminderNotifier(private val context: Context) {
             enableVibration(true)
         }
 
-    /** Posts a supported envelope and acks only after NotificationManager accepts it. */
-    fun handle(envelope: Envelope, send: (String) -> Boolean): Boolean {
-        envelope.reminder()?.let { reminder ->
-            if (!canPost(CHANNEL_REMINDERS) || !postReminder(reminder)) return false
+    /** Posts a supported envelope of [gateway] and acks only after NotificationManager accepts it. */
+    internal fun handle(gateway: NotifyGateway, envelope: Envelope, send: (String) -> Boolean): Boolean {
+        val reminder = envelope.reminder()
+        val question = envelope.questionNotification()
+        if (reminder == null && question == null) return false
+        ensureGatewayChannels(gateway)
+        if (reminder != null) {
+            val channel = gatewayChannelId(CHANNEL_REMINDERS, gateway.id)
+            if (!canPost(channel) || !postReminder(gateway, channel, reminder)) return false
             send(ClientMessages.reminderAck(reminder.id))
             return true
         }
-        envelope.questionNotification()?.let { question ->
-            if (!canPost(CHANNEL_QUESTIONS) || !postQuestion(question)) return false
+        if (question != null) {
+            val channel = gatewayChannelId(CHANNEL_QUESTIONS, gateway.id)
+            if (!canPost(channel) || !postQuestion(gateway, channel, question)) return false
             send(questionNotificationAck(question.id))
             return true
         }
@@ -65,37 +103,40 @@ class ReminderNotifier(private val context: Context) {
         NotificationManagerCompat.from(context).areNotificationsEnabled() &&
             manager.getNotificationChannel(channelId)?.importance != NotificationManager.IMPORTANCE_NONE
 
-    private fun postReminder(reminder: Reminder): Boolean {
+    private fun postReminder(gateway: NotifyGateway, channel: String, reminder: Reminder): Boolean {
         val whenText = describeTime(reminder)
         val body = if (reminder.note.isBlank()) whenText else "$whenText\n${reminder.note}"
-        val notification = NotificationCompat.Builder(context, CHANNEL_REMINDERS)
+        // An on-time nudge (a routine) says what to do; an event reminder says when it starts.
+        val detail = if (reminder.minutesBefore == 0 && !reminder.allDay && reminder.note.isNotBlank()) reminder.note else whenText
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle(reminder.title)
-            // An on-time nudge (a routine) says what to do; an event reminder says when it starts.
-            .setContentText(if (reminder.minutesBefore == 0 && !reminder.allDay && reminder.note.isNotBlank()) reminder.note else whenText)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setLargeIcon(gateway.icon)
+            .setContentTitle(gateway.label)
+            .setContentText("${reminder.title} · $detail")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("${reminder.title}\n$body"))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
-            .setContentIntent(openApp(reminder.id.hashCode()))
+            .setContentIntent(openItem(NotifyTarget(gateway.id, ITEM_REMINDER, reminder.id)))
             .build()
-        return notify(reminder.id, REMINDER_ID, notification)
+        return notify(reminder.id, gatewayNotificationId(gateway.id, REMINDER_ID), notification)
     }
 
-    private fun postQuestion(question: QuestionNotification): Boolean {
-        val notification = NotificationCompat.Builder(context, CHANNEL_QUESTIONS)
+    private fun postQuestion(gateway: NotifyGateway, channel: String, question: QuestionNotification): Boolean {
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(question.title)
-            .setContentText(question.text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(question.text))
+            .setLargeIcon(gateway.icon)
+            .setContentTitle(gateway.label)
+            .setContentText(question.title)
+            .setStyle(NotificationCompat.BigTextStyle().bigText("${question.title}\n${question.text}"))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setOnlyAlertOnce(true)
             .setAutoCancel(true)
-            .setContentIntent(openApp(question.id.hashCode()))
+            .setContentIntent(openItem(NotifyTarget(gateway.id, ITEM_QUESTION, question.actionId)))
             .build()
-        return notify(question.id, QUESTION_ID, notification)
+        return notify(question.id, gatewayNotificationId(gateway.id, QUESTION_ID), notification)
     }
 
     private fun notify(tag: String, id: Int, notification: Notification): Boolean =
@@ -107,23 +148,41 @@ class ReminderNotifier(private val context: Context) {
             false
         }
 
-    fun connectionNotification(): Notification =
+    /**
+     * The one foreground notification. [agentName]: the active gateway's agent name (improvement 87); unknown keeps the
+     * app name in the title. [summary] and [lines]: how many gateways are connected and one line per gateway (improvement 88).
+     */
+    fun connectionNotification(agentName: String? = null, summary: String? = null, lines: List<String> = emptyList()): Notification =
         NotificationCompat.Builder(context, CHANNEL_CONNECTION)
             .setSmallIcon(android.R.drawable.stat_notify_sync_noanim)
-            .setContentTitle("지그미니 연결 유지 중")
+            .setContentTitle(connectionTitle(agentName))
+            .setContentText(summary)
+            .setStyle(if (lines.isEmpty()) null else NotificationCompat.InboxStyle().also { style -> lines.forEach(style::addLine) })
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setOnlyAlertOnce(true)
-            .setContentIntent(openApp(0))
+            .setContentIntent(openApp())
             .build()
 
-    private fun openApp(requestCode: Int): PendingIntent =
-        PendingIntent.getActivity(
-            context,
-            requestCode,
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
+    private fun openApp(): PendingIntent =
+        PendingIntent.getActivity(context, 0, appIntent(), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    private fun appIntent() = Intent(context, MainActivity::class.java)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+
+    /**
+     * The tap of one item's notification. The data URI names the gateway and the item, so the pending intents of two
+     * items never count as the same one and never overwrite each other's extras.
+     */
+    private fun openItem(target: NotifyTarget): PendingIntent {
+        val data = Uri.Builder().scheme("zigmini-notify").authority(target.gatewayId).appendPath(target.itemType)
+            .appendPath(target.itemId.orEmpty()).build()
+        val intent = appIntent().setData(data)
+            .putExtra(EXTRA_GATEWAY, target.gatewayId)
+            .putExtra(EXTRA_ITEM_TYPE, target.itemType)
+            .putExtra(EXTRA_ITEM_ID, target.itemId)
+        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+    }
 
     private fun describeTime(r: Reminder, zone: ZoneId = ZoneId.systemDefault()): String {
         val today = LocalDate.now(zone)
@@ -146,8 +205,16 @@ class ReminderNotifier(private val context: Context) {
         const val CHANNEL_QUESTIONS = "questions_v2"
         const val CHANNEL_CONNECTION = "connection_v3"
         const val CONNECTION_ID = 1
+        /** Notification kinds; each gateway's ids are [gatewayNotificationId] of its id and the kind. */
         const val REMINDER_ID = 2
         const val QUESTION_ID = 3
+        const val EXTRA_GATEWAY = "gatewayId"
+        const val EXTRA_ITEM_TYPE = "itemType"
+        const val EXTRA_ITEM_ID = "itemId"
+
+        /** What a tapped notification asks the app to open, or null for an intent that is no notification tap. */
+        fun notifyTargetOf(intent: Intent): NotifyTarget? =
+            notifyTarget(intent.getStringExtra(EXTRA_GATEWAY), intent.getStringExtra(EXTRA_ITEM_TYPE), intent.getStringExtra(EXTRA_ITEM_ID))
         private const val TAG = "ReminderNotifier"
         private const val DATE_ONLY_LENGTH = 10
         private val HOUR_MINUTE = DateTimeFormatter.ofPattern("HH:mm")

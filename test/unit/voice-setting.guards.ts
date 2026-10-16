@@ -263,6 +263,28 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.api.voiceUpdated(false, new Date(1_000_000)),
 			{ v: 1, id: "slfls", ts: "1970-01-01T00:16:40.000Z", conv: "*", type: "voice.updated", data: { enabled: false } });
 	}) },
+	{ name: "turning-voice-on-without-installed-voice-is-refused-with-409", run: (m) => inTempDir(async (dir) => {
+		const file = join(dir, "voice-setting");
+		writeFileSync(file, "off\n");
+		const setting = Object.assign(new m.setting.VoiceSetting(file), { installed: () => false });
+		const events: unknown[] = [];
+		const publish = (e: unknown) => void events.push(e);
+		const put = (enabled: boolean) =>
+			m.api.handleVoiceSetting(new Request(`${BASE}/api/settings/voice`, { method: "PUT", body: JSON.stringify({ enabled }) }), true, setting, publish);
+		const refused = (await put(true))!;
+		strictEqual(refused.status, 409);
+		deepStrictEqual(await refused.json(), { error: "voice_not_installed" });
+		strictEqual(readFileSync(file, "utf8"), "off\n", "the refused PUT leaves the setting unchanged");
+		strictEqual(setting.enabled(), false);
+		deepStrictEqual(events, [], "the refused PUT announces nothing");
+		const off = (await put(false))!;
+		strictEqual(off.status, 200, "turning voice off is never refused");
+		deepStrictEqual(await off.json(), { enabled: false });
+		const installed = Object.assign(new m.setting.VoiceSetting(file), { installed: () => true });
+		const on = (await m.api.handleVoiceSetting(new Request(`${BASE}/api/settings/voice`, { method: "PUT", body: JSON.stringify({ enabled: true }) }), true, installed, publish))!;
+		strictEqual(on.status, 200, "installed voice can be turned on");
+		strictEqual(readFileSync(file, "utf8"), "on\n");
+	}) },
 	{ name: "poller-announces-external-changes-once", run: (m) => inTempDir((dir) => {
 		const file = join(dir, "voice-setting");
 		writeFileSync(file, "off\n");

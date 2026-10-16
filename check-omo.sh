@@ -6,5 +6,6 @@
 #   ./check-omo.sh latest --nightly       새 버전이 있을 때만 시험하고 결과를 폰 알림으로
 #   ./check-omo.sh --install-nightly      매일 04:00 자동 점검 등록
 set -euo pipefail
+export ZGW_HOME="${ZGW_HOME:-$HOME/.zigmini-gateway}"
 cd "$(dirname "$0")"
 exec bun host/omo-check/check.ts "$@"

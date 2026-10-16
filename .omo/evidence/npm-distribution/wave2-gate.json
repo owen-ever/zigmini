@@ -1,0 +1,32 @@
+{
+  "wave": 2,
+  "commit": "c62ea09",
+  "gate_task": "st_01a13fa8",
+  "first_run": {
+    "commit": "c782b6a",
+    "gate_task": "st_01a13f4c",
+    "result": "failed: voice-host timing test, voice-host mutation budget, cli-launchd apk survivors -> fixed by Todo 47"
+  },
+  "at": "2026-10-15T14:08:49.403Z",
+  "checks": {
+    "test_all_without_ZIGMINI_HOME": "unit 1393/0, contract 98/0",
+    "test_all_with_ZIGMINI_HOME": "unit 1393/0, contract 98/0",
+    "android_test": "374 tests, 0 failures, 1 skipped",
+    "mutation": [
+      "run1 lines=      51",
+      "run2 lines=      51",
+      "run3 lines=      51",
+      "not_fully_killed=0",
+      "    \"total\": 0,",
+      "    \"failing\": 0,",
+      "BUILD SUCCESSFUL in 4m 2s"
+    ],
+    "docker_image_check": "pass (0.7.0-beta.14, OMO 5.1.30)",
+    "pack_secret_scan": "exit 0; gitleaks not_installed for apk-sources"
+  },
+  "tree_also_contains": [
+    "Wave 3 Todos 22, 23, 24, 25, 46",
+    "Wave 4 Todo 29"
+  ],
+  "logs": "/tmp/zgw-3c7e2118/gate-w2"
+}

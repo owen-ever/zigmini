@@ -155,6 +155,7 @@ async function fixture() {
 			...env,
 			HOME: home,
 			ZGW_HOME: home,
+			ZIGMINI_HOME: home,
 			ZGW_OMO_SOCKET: join(home, "rpc.sock"),
 			ZGW_OMO_PORT: String(port),
 			ZGW_TEST_CONTROL_PORT: String(controlPort),
