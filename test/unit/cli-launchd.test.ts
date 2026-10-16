@@ -86,6 +86,19 @@ test("the health probe reads omo and voice and treats a closed port as no answer
 	expect(await launchd.systemDeps().health(`http://127.0.0.1:${port}/api/health`)).toBeNull();
 });
 
+test("the real command probe reads a live command line and the real signal ignores a process that is gone", async () => {
+	const sleeper = Bun.spawn(["sleep", "31"]);
+	try {
+		expect(launchd.systemDeps().command(sleeper.pid)).toBe("sleep 31");
+		launchd.systemDeps().signal(sleeper.pid, "SIGKILL");
+		expect(await sleeper.exited).not.toBe(0);
+		expect(launchd.systemDeps().command(sleeper.pid)).toBeNull();
+		expect(() => launchd.systemDeps().signal(sleeper.pid, "SIGTERM")).not.toThrow();
+	} finally {
+		sleeper.kill();
+	}
+});
+
 test("the real children probe lists the direct children of a process", async () => {
 	const parent = Bun.spawn(["sh", "-c", "sleep 30 & echo $!; wait"], { stdout: "pipe" });
 	try {
