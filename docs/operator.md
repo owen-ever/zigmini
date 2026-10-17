@@ -167,6 +167,30 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 
 기능 묶음이 끝났을 때 정식 버전(MINOR/PATCH)을 고르는 일은 사용자가 결정합니다. 이미 배정한 번호, 태그, 릴리스는 다시 쓰거나 고치지 않습니다.
 
+#### 릴리스 서명 키
+
+npm 패키지에 넣는 APK(`./android/build.sh release`)는 릴리스 키 하나로만 서명합니다. 키 회전(lineage)은 쓰지 않습니다. 인증서 SHA-256 지문은 다음과 같습니다. 공개 README의 "앱 서명 지문" 절과 같은 값입니다.
+
+```text
+F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53:B2:5C:94:77:8C
+```
+
+- 키 파일: 릴리스 맥의 `~/.zigmini-release/android-release.jks`(PKCS12, 별칭 `zigmini-release`, RSA 4096, 유효 기간 30년). 폴더 권한은 700, 파일 권한은 600입니다. 저장소, 증거 폴더, 로그에 복사하지 않습니다.
+- 비밀번호: 무작위 32자이고 로그인 키체인의 일반 암호 항목 `zigmini-android-release`(계정 `zigmini`)에만 있습니다. 키 저장소 비밀번호와 키 비밀번호는 같습니다.
+- 백업: 키 파일과 비밀번호를 맥 밖의 오프라인 저장소(예: 암호화한 USB 저장 장치)에 따로 보관합니다. 키를 잃으면 새 키로 서명한 APK는 기존 앱 위에 설치되지 않습니다. 모든 설치자가 앱을 지우고 다시 설치해야 합니다.
+- 빌드할 때 비밀번호 파일은 실행하는 동안만 권한 700 임시 폴더에 만들고 끝나면 지웁니다. 비밀번호는 명령 인자나 화면에 내보내지 않습니다.
+
+```sh
+tmp=$(mktemp -d); chmod 700 "$tmp"; trap 'rm -rf "$tmp"' EXIT
+(umask 077; security find-generic-password -s zigmini-android-release -w >"$tmp/store.pass")
+cp "$tmp/store.pass" "$tmp/key.pass"
+export ZIGMINI_ANDROID_KEYSTORE="$HOME/.zigmini-release/android-release.jks" ZIGMINI_ANDROID_KEY_ALIAS=zigmini-release
+export ZIGMINI_ANDROID_STORE_PASSWORD_FILE="$tmp/store.pass" ZIGMINI_ANDROID_KEY_PASSWORD_FILE="$tmp/key.pass"
+bun scripts/release-pack.ts   # 또는 ./android/build.sh release
+```
+
+키체인 항목이 없으면 `security`가 종료 코드 44로 끝나고 비밀번호 파일은 비어 있습니다. 이때는 빌드하지 않습니다. 빌드가 끝나면 `./android/build.sh release`가 출력한 `apksigner verify --print-certs`의 인증서가 하나이고 SHA-256이 위 지문과 같은지 확인합니다.
+
 #### 브리지 코드
 
 1. 위 "게이트웨이 컨테이너"의 1~2를 마칩니다.
