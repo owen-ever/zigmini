@@ -1,0 +1,158 @@
+{
+  "target": "todo 14 QR enrollment (src/enroll.ts, src/devices.ts, src/store.ts)",
+  "seed": 284947932,
+  "count": 16,
+  "candidates": 152,
+  "excluded": {
+    "src/enroll.ts#number-shift#0#export function appPortGate(store: Store, headers: Headers): { readonly device: DeviceRecord } | { readonly status: 401 | 403; readonly error: string } {": "type annotation only (401 -> 402 in the return type); Bun strips types, so runtime behavior is identical",
+    "src/enroll.ts#number-shift#1#export function appPortGate(store: Store, headers: Headers): { readonly device: DeviceRecord } | { readonly status: 401 | 403; readonly error: string } {": "type annotation only (403 -> 404 in the return type); Bun strips types, so runtime behavior is identical"
+  },
+  "ms": 420,
+  "results": [
+    {
+      "id": "src/enroll.ts#number-shift#0#case \"unknown\": return Response.json({ error: \"invalid_token\" }, { status: 401 });",
+      "file": "src/enroll.ts",
+      "line": 155,
+      "operator": "number-shift",
+      "before": "\t\tcase \"unknown\": return Response.json({ error: \"invalid_token\" }, { status: 401 });",
+      "after": "\t\tcase \"unknown\": return Response.json({ error: \"invalid_token\" }, { status: 402 });",
+      "killedBy": "unknown-malformed-browser-and-wrong-method-exchanges-create-nothing: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/store.ts#number-shift#3#this.db.query(\"DELETE FROM enroll_tokens WHERE expires_at < ?\").run(new Date(token.now - 24 * 60 * 60 * 1000).toISOString());",
+      "file": "src/store.ts",
+      "line": 1070,
+      "operator": "number-shift",
+      "before": "\t\t\tthis.db.query(\"DELETE FROM enroll_tokens WHERE expires_at < ?\").run(new Date(token.now - 24 * 60 * 60 * 1000).toISOString());",
+      "after": "\t\t\tthis.db.query(\"DELETE FROM enroll_tokens WHERE expires_at < ?\").run(new Date(token.now - 24 * 60 * 60 * 1001).toISOString());",
+      "killedBy": "tokens-that-ended-a-day-ago-are-dropped-when-a-new-one-is-made: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/enroll.ts#logical-flip#0#if (device.model === null && device.name !== APP_DEVICE_NAME) return { status: 403, error: \"app_only\" };",
+      "file": "src/enroll.ts",
+      "line": 169,
+      "operator": "logical-flip",
+      "before": "\tif (device.model === null && device.name !== APP_DEVICE_NAME) return { status: 403, error: \"app_only\" };",
+      "after": "\tif (device.model === null || device.name !== APP_DEVICE_NAME) return { status: 403, error: \"app_only\" };",
+      "killedBy": "a-token-enrolls-exactly-one-approved-device-whose-bearer-credential-works: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/enroll.ts#logical-flip#0#const createdBy = typeof body?.createdBy === \"string\" && /^[a-z-]{1,16}$/.test(body.createdBy) ? body.createdBy : \"web\";",
+      "file": "src/enroll.ts",
+      "line": 111,
+      "operator": "logical-flip",
+      "before": "\tconst createdBy = typeof body?.createdBy === \"string\" && /^[a-z-]{1,16}$/.test(body.createdBy) ? body.createdBy : \"web\";",
+      "after": "\tconst createdBy = typeof body?.createdBy === \"string\" || /^[a-z-]{1,16}$/.test(body.createdBy) ? body.createdBy : \"web\";",
+      "killedBy": "a-minted-token-is-43-chars-valid-ten-minutes-stored-only-as-its-hash-and-put-in-the-payload: null is not an object (evaluating 'body.createdBy')"
+    },
+    {
+      "id": "src/enroll.ts#equality-flip#1#if (device.model === null && device.name !== APP_DEVICE_NAME) return { status: 403, error: \"app_only\" };",
+      "file": "src/enroll.ts",
+      "line": 169,
+      "operator": "equality-flip",
+      "before": "\tif (device.model === null && device.name !== APP_DEVICE_NAME) return { status: 403, error: \"app_only\" };",
+      "after": "\tif (device.model === null && device.name === APP_DEVICE_NAME) return { status: 403, error: \"app_only\" };",
+      "killedBy": "code-paired-app-cookies-stay-valid-and-browser-paired-ones-stay-refused: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/devices.ts#number-shift#3#const m = /^([0-9a-f]{16})\\.([0-9a-f]{64})$/.exec(value);",
+      "file": "src/devices.ts",
+      "line": 37,
+      "operator": "number-shift",
+      "before": "\tconst m = /^([0-9a-f]{16})\\.([0-9a-f]{64})$/.exec(value);",
+      "after": "\tconst m = /^([0-9a-f]{16})\\.([0-9a-f]{65})$/.exec(value);",
+      "killedBy": "a-token-enrolls-exactly-one-approved-device-whose-bearer-credential-works: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/devices.ts#number-shift#0#const m = /^([0-9a-f]{16})\\.([0-9a-f]{64})$/.exec(value);",
+      "file": "src/devices.ts",
+      "line": 37,
+      "operator": "number-shift",
+      "before": "\tconst m = /^([0-9a-f]{16})\\.([0-9a-f]{64})$/.exec(value);",
+      "after": "\tconst m = /^([1-9a-f]{16})\\.([0-9a-f]{64})$/.exec(value);",
+      "killedBy": "a-token-enrolls-exactly-one-approved-device-whose-bearer-credential-works: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.db.query(\"DELETE FROM enroll_tokens WHERE expires_at < ?\").run(new Date(token.now - 24 * 60 * 60 * 1000).toISOString());",
+      "file": "src/store.ts",
+      "line": 1070,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.db.query(\"DELETE FROM enroll_tokens WHERE expires_at < ?\").run(new Date(token.now - 24 * 60 * 60 * 1000).toISOString());",
+      "after": "",
+      "killedBy": "tokens-that-ended-a-day-ago-are-dropped-when-a-new-one-is-made: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/devices.ts#number-shift#1#return m ? { id: m[1] as string, secret: m[2] as string } : null;",
+      "file": "src/devices.ts",
+      "line": 38,
+      "operator": "number-shift",
+      "before": "\treturn m ? { id: m[1] as string, secret: m[2] as string } : null;",
+      "after": "\treturn m ? { id: m[1] as string, secret: m[3] as string } : null;",
+      "killedBy": "a-token-enrolls-exactly-one-approved-device-whose-bearer-credential-works: The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received undefined"
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#const token = randomBytes(32).toString(\"base64url\");",
+      "file": "src/enroll.ts",
+      "line": 112,
+      "operator": "number-shift",
+      "before": "\tconst token = randomBytes(32).toString(\"base64url\");",
+      "after": "\tconst token = randomBytes(33).toString(\"base64url\");",
+      "killedBy": "a-minted-token-is-43-chars-valid-ten-minutes-stored-only-as-its-hash-and-put-in-the-payload: pHUX"
+    },
+    {
+      "id": "src/enroll.ts#return-change#0#if (typeof deviceName !== \"string\" || typeof model !== \"string\") return null;",
+      "file": "src/enroll.ts",
+      "line": 123,
+      "operator": "return-change",
+      "before": "\tif (typeof deviceName !== \"string\" || typeof model !== \"string\") return null;",
+      "after": "\tif (typeof deviceName !== \"string\" || typeof model !== \"string\") return \"context_changed\";",
+      "killedBy": "unknown-malformed-browser-and-wrong-method-exchanges-create-nothing: The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received undefined"
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#id: randomBytes(8).toString(\"hex\"), tokenHash: hashSecret(token), createdBy, now: deps.now(), ttlMs: ENROLL_TOKEN_TTL_MS,",
+      "file": "src/enroll.ts",
+      "line": 114,
+      "operator": "number-shift",
+      "before": "\t\tid: randomBytes(8).toString(\"hex\"), tokenHash: hashSecret(token), createdBy, now: deps.now(), ttlMs: ENROLL_TOKEN_TTL_MS,",
+      "after": "\t\tid: randomBytes(9).toString(\"hex\"), tokenHash: hashSecret(token), createdBy, now: deps.now(), ttlMs: ENROLL_TOKEN_TTL_MS,",
+      "killedBy": "a-minted-token-is-43-chars-valid-ten-minutes-stored-only-as-its-hash-and-put-in-the-payload: bb4cf71f29ae2b1d8b"
+    },
+    {
+      "id": "src/enroll.ts#negation-removal#0#return headers.has(\"origin\") || !isAppUserAgent(headers.get(\"user-agent\"));",
+      "file": "src/enroll.ts",
+      "line": 132,
+      "operator": "negation-removal",
+      "before": "\treturn headers.has(\"origin\") || !isAppUserAgent(headers.get(\"user-agent\"));",
+      "after": "\treturn headers.has(\"origin\") || isAppUserAgent(headers.get(\"user-agent\"));",
+      "killedBy": "a-token-enrolls-exactly-one-approved-device-whose-bearer-credential-works: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!row) return \"unknown\";",
+      "file": "src/store.ts",
+      "line": 1084,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!row) return \"unknown\";",
+      "after": "\t\t\tif (row) return \"unknown\";",
+      "killedBy": "a-token-enrolls-exactly-one-approved-device-whose-bearer-credential-works: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/store.ts#number-shift#2#this.db.query(\"DELETE FROM enroll_tokens WHERE expires_at < ?\").run(new Date(token.now - 24 * 60 * 60 * 1000).toISOString());",
+      "file": "src/store.ts",
+      "line": 1070,
+      "operator": "number-shift",
+      "before": "\t\t\tthis.db.query(\"DELETE FROM enroll_tokens WHERE expires_at < ?\").run(new Date(token.now - 24 * 60 * 60 * 1000).toISOString());",
+      "after": "\t\t\tthis.db.query(\"DELETE FROM enroll_tokens WHERE expires_at < ?\").run(new Date(token.now - 24 * 60 * 61 * 1000).toISOString());",
+      "killedBy": "tokens-that-ended-a-day-ago-are-dropped-when-a-new-one-is-made: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#return headers.has(\"origin\") || !isAppUserAgent(headers.get(\"user-agent\"));",
+      "file": "src/enroll.ts",
+      "line": 132,
+      "operator": "statement-deletion",
+      "before": "\treturn headers.has(\"origin\") || !isAppUserAgent(headers.get(\"user-agent\"));",
+      "after": "",
+      "killedBy": "unknown-malformed-browser-and-wrong-method-exchanges-create-nothing: Expected values to be strictly deep-equal:"
+    }
+  ],
+  "survivors": []
+}

@@ -726,7 +726,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
 
 ### Wave 6 - 발행 (F1~F4 통과와 dev 머지 1회 뒤)
 
-- [ ] 34. 새 릴리스 서명 키로 깨끗하게 교체 (결정: APK 서명 키)
+- [x] 34. 새 릴리스 서명 키로 깨끗하게 교체 (결정: APK 서명 키)
   What to do: 릴리스 맥에서 `keytool -genkeypair -alias zigmini-release -keyalg RSA -keysize 4096 -validity 10950 -keystore ~/.zigmini-release/android-release.jks`로 새 키를 만듭니다. 비밀번호는 무작위 32자이고 macOS 키체인에 저장합니다(`security add-generic-password -s zigmini-android-release`). 빌드용 비밀번호 파일은 실행 때만 임시로 만들고 지웁니다. 인증서 SHA-256 지문을 `docs/operator.md`와 공개 README의 "앱 서명 지문" 절에 씁니다. 사용자에게 키 파일의 오프라인 백업을 부탁합니다(ask_user_question, required: 키를 잃으면 모든 설치자가 앱을 다시 설치해야 함). 이 키로 release APK를 만들어 `apksigner verify --print-certs`로 새 지문만 있는지 확인합니다.
   Must NOT do: 키 파일과 비밀번호를 저장소·증거·로그에 넣지 않습니다. 키 회전(lineage)을 쓰지 않습니다.
   Closes: GAP-9

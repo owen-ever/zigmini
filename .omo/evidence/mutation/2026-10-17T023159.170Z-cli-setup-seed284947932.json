@@ -1,0 +1,194 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 284947932,
+  "slice": null,
+  "count": 20,
+  "candidates": 134,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 407,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#return answer?.trim().toLowerCase() === \"y\";",
+      "file": "src/cli/setup.ts",
+      "line": 164,
+      "operator": "equality-flip",
+      "before": "\t\treturn answer?.trim().toLowerCase() === \"y\";",
+      "after": "\t\treturn answer?.trim().toLowerCase() !== \"y\";",
+      "killedBy": "interactive setup asks for the engine license and the notion token; y accepts, anything else declines: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (options.domain !== undefined && options.access !== \"domain\") return \"--domain 은 --access domain 과 함께 씁니다\";",
+      "file": "src/cli/setup.ts",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "\tif (options.domain !== undefined && options.access !== \"domain\") return \"--domain 은 --access domain 과 함께 씁니다\";",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --domain https://x.example"
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 117,
+      "operator": "logical-flip",
+      "before": "\t\tif (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "after": "\t\tif (dir === \"\" && dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (options.access === \"domain\" && options.domain === undefined) return \"--access domain 에는 --domain <https://주소> 가 필요합니다\";",
+      "file": "src/cli/setup.ts",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "\tif (options.access === \"domain\" && options.domain === undefined) return \"--access domain 에는 --domain <https://주소> 가 필요합니다\";",
+      "after": "\tif (options.access !== \"domain\" && options.domain === undefined) return \"--access domain 에는 --domain <https://주소> 가 필요합니다\";",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#relational-flip#1#return major > min[0] || (major === min[0] && minor >= min[1]);",
+      "file": "src/cli/setup.ts",
+      "line": 102,
+      "operator": "relational-flip",
+      "before": "\treturn major > min[0] || (major === min[0] && minor >= min[1]);",
+      "after": "\treturn major > min[0] || (major === min[0] && minor > min[1]);",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (config.PATH === undefined) updates.PATH = servicePath(dirname(deps.bunPath), deps.env.PATH ?? \"\", deps.env.HOME || homedir(), deps.isDir);",
+      "file": "src/cli/setup.ts",
+      "line": 296,
+      "operator": "equality-flip",
+      "before": "\tif (config.PATH === undefined) updates.PATH = servicePath(dirname(deps.bunPath), deps.env.PATH ?? \"\", deps.env.HOME || homedir(), deps.isDir);",
+      "after": "\tif (config.PATH !== undefined) updates.PATH = servicePath(dirname(deps.bunPath), deps.env.PATH ?? \"\", deps.env.HOME || homedir(), deps.isDir);",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#1#} else if (!options.nonInteractive && !existsSync(file)) {",
+      "file": "src/cli/setup.ts",
+      "line": 189,
+      "operator": "negation-removal",
+      "before": "\t} else if (!options.nonInteractive && !existsSync(file)) {",
+      "after": "\t} else if (!options.nonInteractive && existsSync(file)) {",
+      "killedBy": "interactive setup asks for the engine license and the notion token; y accepts, anything else declines: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#2#if (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 117,
+      "operator": "logical-flip",
+      "before": "\t\tif (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "after": "\t\tif (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") && dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#if (engineCode !== 0) return engineCode;",
+      "file": "src/cli/setup.ts",
+      "line": 269,
+      "operator": "number-shift",
+      "before": "\tif (engineCode !== 0) return engineCode;",
+      "after": "\tif (engineCode !== 1) return engineCode;",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: ENOENT: no such file or directory, stat '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-cli-setup-QJjAWr/home/config.env'"
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!bunAtLeast(platform.bunVersion)) return `zigmini에는 Bun ${MIN_BUN.join(\".\")} 이상이 필요합니다. (지금: ${platform.bunVersion}) \\`bun upgrade\\`로 올리세요.`;",
+      "file": "src/cli/setup.ts",
+      "line": 109,
+      "operator": "negation-removal",
+      "before": "\tif (!bunAtLeast(platform.bunVersion)) return `zigmini에는 Bun ${MIN_BUN.join(\".\")} 이상이 필요합니다. (지금: ${platform.bunVersion}) \\`bun upgrade\\`로 올리세요.`;",
+      "after": "\tif (bunAtLeast(platform.bunVersion)) return `zigmini에는 Bun ${MIN_BUN.join(\".\")} 이상이 필요합니다. (지금: ${platform.bunVersion}) \\`bun upgrade\\`로 올리세요.`;",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "file": "src/cli/setup.ts",
+      "line": 106,
+      "operator": "equality-flip",
+      "before": "\tif (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "after": "\tif (platform.platform !== \"darwin\" || platform.arch === \"arm64\") {",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (notionCode !== 0) return notionCode;",
+      "file": "src/cli/setup.ts",
+      "line": 289,
+      "operator": "equality-flip",
+      "before": "\tif (notionCode !== 0) return notionCode;",
+      "after": "\tif (notionCode === 0) return notionCode;",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: ENOENT: no such file or directory, stat '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-cli-setup-fZbn0r/home/config.env'"
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "file": "src/cli/setup.ts",
+      "line": 82,
+      "operator": "statement-deletion",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --access"
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (options.domain !== undefined && options.access !== \"domain\") return \"--domain 은 --access domain 과 함께 씁니다\";",
+      "file": "src/cli/setup.ts",
+      "line": 88,
+      "operator": "logical-flip",
+      "before": "\tif (options.domain !== undefined && options.access !== \"domain\") return \"--domain 은 --access domain 과 함께 씁니다\";",
+      "after": "\tif (options.domain !== undefined || options.access !== \"domain\") return \"--domain 은 --access domain 과 함께 씁니다\";",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/model-accounts.ts#statement-deletion#0#return kind === \"npm\" ? { providers: providerCount(dir) } : {};",
+      "file": "src/model-accounts.ts",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\treturn kind === \"npm\" ? { providers: providerCount(dir) } : {};",
+      "after": "",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/model-accounts.ts#equality-flip#1#return Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "file": "src/model-accounts.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "after": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" && entry === null).length;",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: false == true"
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "file": "src/cli/setup.ts",
+      "line": 87,
+      "operator": "equality-flip",
+      "before": "\tif (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "after": "\tif (options.access === undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/model-accounts.ts#equality-flip#0#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth === \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: false == true"
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return folders.join(\":\");",
+      "file": "src/cli/setup.ts",
+      "line": 121,
+      "operator": "statement-deletion",
+      "before": "\treturn folders.join(\":\");",
+      "after": "",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (!match) return false;",
+      "file": "src/cli/setup.ts",
+      "line": 99,
+      "operator": "statement-deletion",
+      "before": "\tif (!match) return false;",
+      "after": "",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: null is not an object (evaluating 'match[1]')"
+    }
+  ],
+  "survivors": []
+}
