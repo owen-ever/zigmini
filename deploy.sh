@@ -34,15 +34,29 @@ source_hash() {
 	find Dockerfile compose.yaml package.json bun.lock src web -type f -print0 | sort -z | xargs -0 shasum -a 256 | shasum -a 256 | cut -d' ' -f1
 }
 
+# 재시작 직후 게이트웨이는 복구와 밀린 이벤트 처리로 몇 분 동안 늦게 응답할 수 있습니다
+# (0.7.0-beta.15 배포에서 약 6분). 그래서 새 컨테이너와 롤백한 컨테이너를 이만큼 기다립니다. 테스트는 env 로 줄입니다.
+HEALTH_WAIT_SECONDS="${HEALTH_WAIT_SECONDS:-600}"
+
 # omo 브리지가 떠 있으면 omo 연결(ready)까지, 없으면 게이트웨이 응답만 봅니다.
+# $1 초가 지날 때까지 1초 간격으로 묻고, 30초마다 기다린 시간과 최근 응답을 출력합니다.
 healthy() {
-	local want='"ok":true'
+	local want='"ok":true' start waited reply last shown=0
 	lsof -nP -iTCP:18990 -sTCP:LISTEN >/dev/null 2>&1 && want='"omo":"ready"'
-	for _ in $(seq 1 "$1"); do
-		curl -sf -m 2 http://127.0.0.1:8700/api/health | grep -q "$want" && return 0
+	start="$(date +%s)"
+	while :; do
+		reply="$(curl -sf -m 10 http://127.0.0.1:8700/api/health 2>/dev/null || true)"
+		grep -q "$want" <<<"$reply" && return 0
+		last="$(sed -n 's/.*"omo":"\([^"]*\)".*/omo=\1/p' <<<"$reply")"
+		[ -n "$last" ] || { [ -n "$reply" ] && last="응답 받음" || last="응답 없음"; }
+		waited=$(($(date +%s) - start))
+		if [ "$waited" -ge "$1" ]; then return 1; fi
+		if [ $((waited / 30)) -gt "$shown" ]; then
+			shown=$((waited / 30))
+			echo "  헬스체크 대기 중: ${waited}초 / ${1}초 (최근 응답: $last)"
+		fi
 		sleep 1
 	done
-	return 1
 }
 
 NOTION_TOKEN="${ZGW_HOME:-$HOME/.zigmini-gateway}/secrets/notion-token"
@@ -100,19 +114,19 @@ echo "[3/4] 컨테이너 교체"
 docker compose up -d --no-build
 
 echo "[4/4] 헬스체크"
-if healthy 60; then
+if healthy "$HEALTH_WAIT_SECONDS"; then
 	mkdir -p "$(dirname "$DEPLOYED")"
 	echo "$hash" >"$DEPLOYED"
 	echo "  배포 완료: http://127.0.0.1:8700"
 	bridge_notice
 	exit 0
 fi
-echo "  새 컨테이너가 60초 안에 준비되지 않았습니다. 최근 로그:" >&2
+echo "  새 컨테이너가 ${HEALTH_WAIT_SECONDS}초 안에 준비되지 않았습니다. 최근 로그:" >&2
 docker compose logs --tail 30 gateway >&2 || true
 if [ -n "$old_id" ]; then
 	echo "  이전 이미지로 되돌립니다." >&2
 	docker tag "$PREVIOUS" "$IMAGE"
 	docker compose up -d --no-build --force-recreate
-	if healthy 60; then echo "  롤백 완료" >&2; else echo "  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요." >&2; fi
+	if healthy "$HEALTH_WAIT_SECONDS"; then echo "  롤백 완료" >&2; else echo "  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요." >&2; fi
 fi
 exit 1
