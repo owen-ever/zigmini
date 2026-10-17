@@ -1,0 +1,209 @@
+{
+  "task": "plan Todo 24 resource cleanup report and user-confirmed cleanup (improvement 66)",
+  "branch": "feat/npm-24-resource-cleanup",
+  "date": "2026-10-15T08:40:38.887Z",
+  "isolation": {
+    "home": "/tmp/zigmini-qa-24-20261015084023",
+    "bunInstall": "/tmp/zigmini-qa-24-20261015084023-bun",
+    "ports": "18480 web, 18481 app, 18482 bridge (not started), 18483/18484 voice (not started)",
+    "launchdPrefix": "com.zigmini.qa-24 (nothing registered)",
+    "installKind": "npm via BUN_INSTALL_GLOBAL_DIR=<worktree parent>",
+    "tmpdir": "<home>/tmp",
+    "secrets": "a random bridge token was written to <home>/secrets and never printed"
+  },
+  "qa": {
+    "home": "/tmp/zigmini-qa-24-20261015084023",
+    "ports": {
+      "web": 18480,
+      "app": 18481
+    },
+    "steps": [
+      {
+        "name": "gateway-up",
+        "up": true,
+        "pid": 42866
+      },
+      {
+        "name": "happy-1 GET /api/gc lists candidates",
+        "status": 200,
+        "kind": "npm",
+        "total": 9,
+        "counts": {
+          "db-backup": 5,
+          "omo-version": 1,
+          "update-file": 1,
+          "temp-dir": 2,
+          "rpc-daemon": 0
+        },
+        "targets": [
+          "<home>/data/backups/predeploy-10.sqlite",
+          "<home>/data/backups/predeploy-11.sqlite",
+          "<home>/data/backups/predeploy-12.sqlite",
+          "<home>/data/backups/predeploy-13.sqlite",
+          "<home>/data/backups/predeploy-14.sqlite",
+          "<home>/omo/5.0.1",
+          "<home>/update/update-1.log",
+          "<home>/tmp/zgw-old",
+          "<home>/tmp/zgw-$(touch PWNED);x"
+        ]
+      },
+      {
+        "name": "failure-1 current link target and previous engine are not candidates",
+        "currentListed": false,
+        "prevListed": false,
+        "pass": true
+      },
+      {
+        "name": "failure-2 listing removed nothing",
+        "backups": 15,
+        "omo": [
+          "5.0.1",
+          "5.1.19-zgw",
+          "5.1.30-zgw",
+          "current"
+        ]
+      },
+      {
+        "name": "failure-3 POST without a selection",
+        "status": 400,
+        "body": {
+          "error": "selection_required"
+        }
+      },
+      {
+        "name": "failure-4 POST malformed body",
+        "status": 400,
+        "body": {
+          "error": "selection_required"
+        }
+      },
+      {
+        "name": "failure-5 POST unknown kind",
+        "status": 400,
+        "body": {
+          "error": "selection_required"
+        }
+      },
+      {
+        "name": "failure-6 ids outside the candidate list are only reported missing",
+        "status": 200,
+        "cleaned": 0,
+        "missing": [
+          "db-backup:/etc/hosts",
+          "omo-version:<home>/omo/5.1.30-zgw"
+        ],
+        "etcHostsExists": true,
+        "currentExists": true
+      },
+      {
+        "name": "failure-7 app port without a device credential",
+        "get": 401,
+        "post": 401,
+        "backups": 15
+      },
+      {
+        "name": "happy-2 POST kinds db-backup",
+        "status": 200,
+        "cleaned": 5,
+        "failed": [],
+        "backupsLeft": [
+          "predeploy-00.sqlite",
+          "predeploy-01.sqlite",
+          "predeploy-02.sqlite",
+          "predeploy-03.sqlite",
+          "predeploy-04.sqlite",
+          "predeploy-05.sqlite",
+          "predeploy-06.sqlite",
+          "predeploy-07.sqlite",
+          "predeploy-08.sqlite",
+          "predeploy-09.sqlite"
+        ]
+      },
+      {
+        "name": "adversarial shell-looking folder name is removed as a path, never run",
+        "listed": true,
+        "cleaned": 1,
+        "pwnedFiles": [],
+        "stillThere": false
+      },
+      {
+        "name": "stale id cleaned twice is reported missing",
+        "cleaned": 0,
+        "missing": 1
+      },
+      {
+        "name": "happy-3 GET after cleaning",
+        "status": 200,
+        "kind": "npm",
+        "total": 3,
+        "counts": {
+          "db-backup": 0,
+          "omo-version": 1,
+          "update-file": 1,
+          "temp-dir": 1,
+          "rpc-daemon": 0
+        },
+        "targets": [
+          "<home>/omo/5.0.1",
+          "<home>/update/update-1.log",
+          "<home>/tmp/zgw-old"
+        ]
+      },
+      {
+        "name": "happy-4 zigmini doctor --json shows the candidate count",
+        "exitCode": 1,
+        "gcCandidates": 3,
+        "item": {
+          "id": "gc",
+          "label": "정리 후보",
+          "status": "info",
+          "detail": "3개"
+        }
+      },
+      {
+        "name": "gateway-stopped",
+        "exitCode": 0,
+        "logTail": [
+          "zgw.native_lifecycle {\"v\":1,\"gatewayId\":\"a59b204b-0f82-4cf0-9835-1dc920c4c3e8\",\"pid\":42866,\"connectionGeneration\":1,\"seq\":2,\"at\":1792053623958,\"event\":\"disconnected\",\"bridgeEpoch\":null,\"nativeInstanceId\":null,\"nativeGeneration\":null}",
+          "zgw.native_lifecycle {\"v\":1,\"gatewayId\":\"a59b204b-0f82-4cf0-9835-1dc920c4c3e8\",\"pid\":42866,\"connectionGeneration\":2,\"seq\":3,\"at\":1792053624959,\"event\":\"connecting\",\"bridgeEpoch\":null,\"nativeInstanceId\":null,\"nativeGeneration\":null}",
+          "zgw.native_lifecycle {\"v\":1,\"gatewayId\":\"a59b204b-0f82-4cf0-9835-1dc920c4c3e8\",\"pid\":42866,\"connectionGeneration\":2,\"seq\":4,\"at\":1792053624959,\"event\":\"disconnected\",\"bridgeEpoch\":null,\"nativeInstanceId\":null,\"nativeGeneration\":null}"
+        ]
+      }
+    ]
+  },
+  "notes": [
+    "happy: 15 backups older than 30 days -> 5 candidates -> 10 left after POST kinds db-backup",
+    "failure: the folder omo/current points at (5.1.30-zgw) and the previous engine (newest other, 5.1.19-zgw) are never candidates; ids outside the candidate list are reported missing and untouched",
+    "doctor exit 1 comes from the unregistered com.zigmini.qa-24 launchd agents in the isolated home; the gc item shows the gateway count"
+  ],
+  "ui": {
+    "aside": {
+      "tool": "Aside CLI repl (priority 1), own background tab, closed in finally",
+      "result": "settings 정리 region: status '후보 7개 · 248KB', 7 rows (5 DB 백업, OMO 버전 폴더 5.0.1, 업데이트 남은 파일), button '선택한 항목 정리' disabled before a tick and enabled after",
+      "limits": "Aside has no setViewportSize and keeps page.screenshot files in its own sandbox, so pixel captures used priority 3"
+    },
+    "headless": {
+      "tool": "owned Bun.WebView headless (priority 3; BrowserSkill bsk is not installed)",
+      "defectFound": "at 390px the card was 464px wide: nowrap row text raised the grid item's minimum width; fixed with contain: inline-size on .settings-section.gc",
+      "after": {
+        "gc-desktop": {
+          "inner": 1280,
+          "card": 440,
+          "gc": 438,
+          "gcScrollW": 438,
+          "cleanRight": 843,
+          "disabled": false
+        },
+        "gc-mobile": {
+          "inner": 390,
+          "card": 390,
+          "gc": 390,
+          "gcScrollW": 390,
+          "cleanRight": 374,
+          "disabled": false
+        }
+      },
+      "captures": "desktop 1280x900 and mobile 390x844 PNGs were inspected; not committed because .gitignore excludes .omo/**/*.png"
+    }
+  }
+}

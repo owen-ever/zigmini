@@ -1,0 +1,122 @@
+{
+  "target": "bug 73 host/omo-check/thread-gateway-schema.ts",
+  "seed": 2124316445,
+  "count": 12,
+  "candidates": 103,
+  "excluded": {
+    "host/omo-check/thread-gateway-schema.ts#relational-flip#0#for (let i = start + 1; i < text.length; i++) {": "i === text.length reads undefined, which is neither a backslash nor the quote, so the loop ends and the same error is thrown",
+    "host/omo-check/thread-gateway-schema.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });": "dir was just created by mkdtempSync and nothing else removes it, so force never changes the result"
+  },
+  "ms": 300,
+  "results": [
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#if (!declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 83,
+      "operator": "statement-deletion",
+      "before": "\tif (!declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "after": "",
+      "killedBy": "supported schema fails with a named reason when the bundle has another shape: The input did not match the regular expression /^Error: migration_list_not_found:Le$/. Input:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#if (store.state === \"missing\") return \"missing\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 113,
+      "operator": "equality-flip",
+      "before": "\tif (store.state === \"missing\") return \"missing\";",
+      "after": "\tif (store.state !== \"missing\") return \"missing\";",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#if (depth === 0) return content ? commas + 1 : 0;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 69,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (depth === 0) return content ? commas + 1 : 0;",
+      "after": "\t\t\tif (depth !== 0) return content ? commas + 1 : 0;",
+      "killedBy": "supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#2#} else if (ch === \"]\" || ch === \"}\" || ch === \")\") {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 67,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (ch === \"]\" || ch === \"}\" || ch === \")\") {",
+      "after": "\t\t} else if (ch === \"]\" || ch === \"}\" || ch !== \")\") {",
+      "killedBy": "supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#logical-flip#0#if (store.state !== \"ok\" || supported === null) return \"unknown\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 114,
+      "operator": "logical-flip",
+      "before": "\tif (store.state !== \"ok\" || supported === null) return \"unknown\";",
+      "after": "\tif (store.state !== \"ok\" && supported === null) return \"unknown\";",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#} else if (ch === \",\" && depth === 1) commas++;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (ch === \",\" && depth === 1) commas++;",
+      "after": "\t\t} else if (ch !== \",\" && depth === 1) commas++;",
+      "killedBy": "supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#relational-flip#0#return store.version > supported ? \"newer\" : \"ok\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 115,
+      "operator": "relational-flip",
+      "before": "\treturn store.version > supported ? \"newer\" : \"ok\";",
+      "after": "\treturn store.version >= supported ? \"newer\" : \"ok\";",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#number-shift#0#return { count: hits.length, last: hits.at(-1) ?? null };",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 125,
+      "operator": "number-shift",
+      "before": "\treturn { count: hits.length, last: hits.at(-1) ?? null };",
+      "after": "\treturn { count: hits.length, last: hits.at(-2) ?? null };",
+      "killedBy": "bridge log warnings count only after the last bridge start: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#boolean-flip#0#else if (ch.trim() !== \"\") content = true;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 71,
+      "operator": "boolean-flip",
+      "before": "\t\telse if (ch.trim() !== \"\") content = true;",
+      "after": "\t\telse if (ch.trim() !== \"\") content = false;",
+      "killedBy": "supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#logical-flip#0#} else if (ch === \",\" && depth === 1) commas++;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 70,
+      "operator": "logical-flip",
+      "before": "\t\t} else if (ch === \",\" && depth === 1) commas++;",
+      "after": "\t\t} else if (ch === \",\" || depth === 1) commas++;",
+      "killedBy": "supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#relational-flip#0#} else if (result === \"ok\") lines.push(`[정상] thread gateway 스키마  저장소 ${storeText(store)} <= 운영 OMO 지원 ${omo.supported}`);",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 159,
+      "operator": "relational-flip",
+      "before": "\t} else if (result === \"ok\") lines.push(`[정상] thread gateway 스키마  저장소 ${storeText(store)} <= 운영 OMO 지원 ${omo.supported}`);",
+      "after": "\t} else if (result === \"ok\") lines.push(`[정상] thread gateway 스키마  저장소 ${storeText(store)} < 운영 OMO 지원 ${omo.supported}`);",
+      "killedBy": "doctor warns when the store schema is newer than the production OMO, and not when older or equal: (정보) 저장소 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bug73-42F3KX/e/agent/gateway/gateway.sqlite: 스키마 7"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#else if (result === \"missing\") lines.push(\"[정상] thread gateway 스키마  저장소 없음 (OMO가 처음 쓸 때 만듭니다)\");",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 160,
+      "operator": "equality-flip",
+      "before": "\telse if (result === \"missing\") lines.push(\"[정상] thread gateway 스키마  저장소 없음 (OMO가 처음 쓸 때 만듭니다)\");",
+      "after": "\telse if (result !== \"missing\") lines.push(\"[정상] thread gateway 스키마  저장소 없음 (OMO가 처음 쓸 때 만듭니다)\");",
+      "killedBy": "doctor does not warn for a missing store or an unknown production OMO, and warns on bridge log lines: (정보) 저장소 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bug73-udnbx8/m/agent/gateway/gateway.sqlite: 없음"
+    }
+  ],
+  "survivors": []
+}

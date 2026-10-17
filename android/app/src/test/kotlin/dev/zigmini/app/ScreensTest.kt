@@ -162,6 +162,16 @@ class ScreensTest {
     }
 
     @Test
+    fun emptyServerShowsAddressEntryAndDisablesEnrollmentUntilATokenIsPasted() {
+        val state = UiState(screen = Screen.Pairing, serverUrl = "")
+        rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }
+        rule.onNodeWithTag("server").assertIsDisplayed()
+        rule.onNodeWithTag("scan").assertIsEnabled()
+        rule.onNodeWithTag("enroll").assertIsNotEnabled()
+        rule.onNodeWithText("이 기기를 등록해야 합니다").assertIsDisplayed()
+    }
+
+    @Test
     fun pairingLockedDisablesTheRequest() {
         val state = UiState(screen = Screen.Pairing, pairing = PairingStatus(state = "denied", attemptsLeft = 0, locked = true), pairingMessage = "등록 요청이 3번 실패해 잠겼습니다. 맥에서 잠금을 풀어야 다시 요청할 수 있습니다.")
         rule.setContent { ZigTheme { ZigApp(state, AppActions()) } }

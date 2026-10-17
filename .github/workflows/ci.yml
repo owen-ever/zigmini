@@ -8,6 +8,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      # 뮤테이션 job은 수동 실행에서 이 값을 켰을 때만 돕니다(무료 시간 보호). dev 머지 전 로컬 실행 규칙은 그대로입니다.
+      mutation:
+        description: Run bun run test:mutation with a seed taken from the commit SHA
+        type: boolean
+        default: false
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -22,6 +28,9 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
+      # npm pack --dry-run 파일 목록 검사(Todo 4 테스트): 필수 파일, 금지 경로, 크기 상한
+      - name: Check the npm package file list
+        run: bun test test/unit/package-shape.test.ts
       - run: bun test test/unit
 
   contract:
@@ -39,7 +48,7 @@ jobs:
       - name: Build the gateway OMO the contract suite was verified on
         run: |
           export ZGW_HOME="$RUNNER_TEMP/zgw"
-          version="$(node -p "require('./test/contract/compat.json').omo")"
+          version="$(node -p "require('./src/engine/compat.json').omo")"
           npm install --prefix "$ZGW_HOME/omo/$version" --no-audit --no-fund --loglevel=error "omo-ai@$version"
           if [ -f "host/omo-check/patches/omo-$version-gateway-port.manifest.json" ]; then
             version="$(bun -e "import { buildPatched } from './host/omo-check/check.ts'; console.log(buildPatched('$version'))")"
@@ -69,3 +78,17 @@ jobs:
         with:
           gradle-version: 8.14.5
       - run: gradle --console=plain :core:test :app:testDebugUnitTest :app:assembleDebug
+
+  # 수동 실행 전용(PR·push에서는 돌지 않음, dev→main PR의 필수 job이 아님). 시드는 커밋 SHA 앞 8자리(16진수)를
+  # 10진수로 바꾼 값이라 같은 커밋은 같은 변이를 고릅니다. ZGW_MUTATION_COUNT는 각 테스트의 기본값을 씁니다.
+  mutation:
+    if: github.event_name == 'workflow_dispatch' && inputs.mutation == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Derive the mutation seed from the commit SHA
+        run: echo "ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:8}))" >> "$GITHUB_ENV"
+      - run: bun run test:mutation

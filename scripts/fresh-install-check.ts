@@ -1,0 +1,897 @@
+#!/usr/bin/env bun
+// Isolated fresh-install check (npm distribution plan, Todo 32). It builds QA tarballs of the committed tree (HEAD),
+// follows the public README install order in a throwaway account-like home, and checks the installed gateway end to end:
+// Bun install and PATH, `bun add -g`, consent decline and accept, setup, health, doctor, QR enrollment, APK download,
+// `/usage`, an update N -> N+1, a failing update that rolls back, the GC report, and `zigmini stop --uninstall`.
+// Isolation: temp HOME, ZIGMINI_HOME and BUN_INSTALL under /tmp/zigmini-qa-32-<id>, ports 18640-18645, launchd labels
+// com.zigmini.qa-32.<id>.*, a fake model and a fake agent folder. It never touches the user's home, Bun or launchd jobs.
+// Every step prints one line and lands in the result JSON. `--cleanup <id>` removes what a killed run left behind.
+// Exit codes: 0 every step passed (and the cleanup is clean), 1 a step failed, 2 usage error.
+import { createHash } from "node:crypto";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
+import { bunAtLeast, mergeConfigEnv } from "../src/cli/setup.ts";
+import { CONSENT_WORD, EXIT_DECLINED } from "../src/consent/consent.ts";
+import { parseVersion } from "../src/update/check.ts";
+import { findPackViolations } from "./package-shape.ts";
+import { gradleVersion } from "./release-pack.ts";
+
+export const TODO = 32;
+export const DIR_PREFIX = "zigmini-qa-32-";
+export const LABEL_ROOT = "com.zigmini.qa-32";
+export const TMP_ROOT = "/tmp";
+export const PORT_BASE = 18640;
+export const PORT_LIMIT = 18660;
+export const PRODUCTION_PORTS: readonly number[] = [8700, 8701, 18990, 8787, 23244, 23245];
+export const SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
+export const ALLOWED_ZGW = ["ZGW_PORT", "ZGW_LAN_PORT", "ZGW_OMO_PORT", "ZGW_STT_PORT", "ZGW_TTS_PORT"] as const;
+/** README install step 5: appends the lines the Bun installer writes; when ~/.zshrc is missing, it creates the file. */
+export const ZSHRC_BUN_APPEND = `printf '\\n# bun\\nexport BUN_INSTALL="$HOME/.bun"\\nexport PATH="$BUN_INSTALL/bin:$PATH"\\n' >> ~/.zshrc`;
+export const APP_USER_AGENT = "zigmini-android/qa-32";
+export const BROKEN_MAIN = "throw new Error(\"zigmini qa-32: broken build for the rollback check\");\n";
+export const EXIT_OK = 0;
+export const EXIT_FAILED = 1;
+export const EXIT_USAGE = 2;
+export const USAGE = `사용법:
+  bun scripts/fresh-install-check.ts [--apk <파일>] [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --from-registry <버전> [--with-voice] [--out <결과 JSON>]
+  bun scripts/fresh-install-check.ts --cleanup <id>`;
+
+const MINUTE = 60_000;
+
+export type Options =
+	| { readonly mode: "run"; readonly withVoice: boolean; readonly apk: string | null; readonly fromRegistry: string | null; readonly out: string | null }
+	| { readonly mode: "cleanup"; readonly id: string };
+
+export interface Ports { readonly web: number; readonly app: number; readonly bridge: number; readonly stt: number; readonly tts: number; readonly model: number }
+
+export interface Layout {
+	readonly id: string;
+	readonly root: string;
+	readonly home: string;
+	readonly zigminiHome: string;
+	readonly agentDir: string;
+	readonly bunInstall: string;
+	readonly work: string;
+	readonly launchAgents: string;
+	readonly labelPrefix: string;
+	readonly ports: Ports;
+}
+
+export type StepStatus = "pass" | "fail" | "skip";
+
+export interface StepResult {
+	readonly name: string;
+	readonly status: StepStatus;
+	readonly ms: number;
+	readonly detail: string;
+}
+
+export interface CleanupState {
+	readonly labels: readonly string[];
+	readonly plists: readonly string[];
+	readonly processes: readonly string[];
+	readonly ports: readonly number[];
+	readonly dirs: readonly string[];
+}
+
+export function isRunId(id: string): boolean {
+	return /^\d{14}$/.test(id);
+}
+
+/** UTC yyyymmddhhmmss: digits only, so it is safe in paths, labels and versions. */
+export function makeRunId(now: Date): string {
+	return now.toISOString().replace(/\D/g, "").slice(0, 14);
+}
+
+export function parseArgs(argv: readonly string[]): Options | string {
+	if (argv[0] === "--cleanup") {
+		if (argv.length !== 2) return "--cleanup 에는 실행 id 하나만 줍니다";
+		const id = argv[1]!;
+		return isRunId(id) ? { mode: "cleanup", id } : `실행 id 형식(RUN_ID 줄의 숫자)이 아닙니다: ${id}`;
+	}
+	let withVoice = false;
+	let apk: string | null = null;
+	let fromRegistry: string | null = null;
+	let out: string | null = null;
+	for (let i = 0; i < argv.length; i++) {
+		const arg = argv[i]!;
+		if (arg === "--with-voice") {
+			withVoice = true;
+			continue;
+		}
+		if (arg !== "--apk" && arg !== "--from-registry" && arg !== "--out") return `알 수 없는 옵션: ${arg}`;
+		const value = argv[i + 1];
+		if (value === undefined || value === "" || value.startsWith("--")) return `${arg} 에 값이 필요합니다`;
+		if (arg === "--apk") apk = value;
+		else if (arg === "--from-registry") fromRegistry = value;
+		else out = value;
+		i++;
+	}
+	if (fromRegistry !== null && parseVersion(fromRegistry) === null) return `--from-registry 에는 버전이 필요합니다: ${fromRegistry}`;
+	if (fromRegistry !== null && apk !== null) return "--apk 는 --from-registry 와 함께 쓰지 않습니다(레지스트리 패키지의 APK를 씁니다)";
+	return { mode: "run", withVoice, apk, fromRegistry, out };
+}
+
+export function layout(id: string, tmp: string = TMP_ROOT): Layout {
+	const root = join(tmp, `${DIR_PREFIX}${id}`);
+	const home = join(root, "home");
+	return {
+		id,
+		root,
+		home,
+		zigminiHome: join(home, ".zigmini"),
+		agentDir: join(home, ".omo", "agent"),
+		bunInstall: join(home, ".bun"),
+		work: join(root, "work"),
+		launchAgents: join(home, "Library", "LaunchAgents"),
+		labelPrefix: `${LABEL_ROOT}.${id}`,
+		ports: { web: PORT_BASE, app: PORT_BASE + 1, bridge: PORT_BASE + 2, stt: PORT_BASE + 3, tts: PORT_BASE + 4, model: PORT_BASE + 5 },
+	};
+}
+
+/** N, N+1 and a failing N+2: prerelease identifiers compare numerically, so they sort in this order. */
+export function qaVersions(id: string): { readonly base: string; readonly next: string; readonly broken: string } {
+	return { base: `0.0.0-qa.${id}.1`, next: `0.0.0-qa.${id}.2`, broken: `0.0.0-qa.${id}.3` };
+}
+
+/**
+ * The environment of a "new terminal" in the isolated account: built from nothing, so no ZGW_HOME (which points at the
+ * production home on this Mac), no Homebrew node/npm and no user Bun leak in. BUN_INSTALL and the Bun PATH come from the
+ * ~/.zshrc lines that README install step 5 writes (ZSHRC_BUN_APPEND).
+ */
+export function shellEnv(l: Layout, base: Readonly<Record<string, string | undefined>>): Record<string, string> {
+	return {
+		HOME: l.home,
+		USER: base.USER ?? "",
+		LOGNAME: base.LOGNAME ?? base.USER ?? "",
+		SHELL: "/bin/zsh",
+		PATH: SYSTEM_PATH,
+		TMPDIR: base.TMPDIR ?? `${TMP_ROOT}/`,
+		LANG: "en_US.UTF-8",
+		TERM: "dumb",
+		ZIGMINI_HOME: l.zigminiHome,
+		ZIGMINI_LAUNCHD_PREFIX: l.labelPrefix,
+		ZGW_PORT: String(l.ports.web),
+		ZGW_LAN_PORT: String(l.ports.app),
+		ZGW_OMO_PORT: String(l.ports.bridge),
+		ZGW_STT_PORT: String(l.ports.stt),
+		ZGW_TTS_PORT: String(l.ports.tts),
+	};
+}
+
+/** Why an environment is not isolated; empty when every path, port and label is a QA one. Checked before each command. */
+export function isolationProblems(env: Readonly<Record<string, string>>, l: Layout): string[] {
+	const problems: string[] = [];
+	const inside = (path: string | undefined) => path !== undefined && path.startsWith(`${l.root}/`);
+	for (const key of Object.keys(env)) {
+		if (key.startsWith("ZGW_") && !(ALLOWED_ZGW as readonly string[]).includes(key)) problems.push(`leaked_variable: ${key}`);
+	}
+	if (!inside(env.HOME)) problems.push("home_not_isolated");
+	if (!inside(env.ZIGMINI_HOME)) problems.push("zigmini_home_not_isolated");
+	if (env.BUN_INSTALL !== undefined && env.BUN_INSTALL !== l.bunInstall) problems.push("bun_install_not_isolated");
+	if (!(env.ZIGMINI_LAUNCHD_PREFIX ?? "").startsWith(`${LABEL_ROOT}.`)) problems.push("launchd_prefix_not_isolated");
+	for (const key of ALLOWED_ZGW) {
+		const port = Number(env[key]);
+		if (!Number.isInteger(port) || port < PORT_BASE || port > PORT_LIMIT || PRODUCTION_PORTS.includes(port)) problems.push(`port_not_isolated: ${key}`);
+	}
+	if ((env.PATH ?? "").split(":").some((dir) => !SYSTEM_PATH.split(":").includes(dir))) problems.push("path_not_system_only");
+	return problems;
+}
+
+export function labelsWithPrefix(listText: string, prefix: string): string[] {
+	const labels: string[] = [];
+	for (const line of listText.split("\n")) {
+		const label = line.split("\t").at(-1)?.trim() ?? "";
+		if (label === prefix || label.startsWith(`${prefix}.`)) labels.push(label);
+	}
+	return labels;
+}
+
+/** Long token-like runs (tokens, credentials, link secrets) become their first 4 characters and length; run folder names stay. */
+export function redact(text: string): string {
+	return text.replace(/[A-Za-z0-9_-]{32,}/g, (match) => /^zigmini-qa-32-\d{14}(?:-bun)?$/.test(match) ? match : `<redacted ${match.slice(0, 4)} len=${match.length}>`);
+}
+
+export function outputTail(text: string, count: number): string {
+	const lines = text.split("\n").filter((line) => line.trim() !== "" && !/^[\s█▀▄]+$/.test(line));
+	return redact(lines.slice(-count).join("\n"));
+}
+
+export function enrollUrl(payload: unknown): string | null {
+	if (typeof payload !== "string") return null;
+	let parsed: URL;
+	try {
+		parsed = new URL(payload);
+	} catch {
+		return null;
+	}
+	if (parsed.protocol !== "zigmini:") return null;
+	const url = parsed.searchParams.get("u");
+	return url !== null && /^https?:\/\/[^/]+$/.test(url) ? url : null;
+}
+
+export function usageMessage(frame: string): string | null {
+	let msg: { type?: unknown; data?: { kind?: unknown; message?: unknown } };
+	try {
+		msg = JSON.parse(frame);
+	} catch {
+		return null;
+	}
+	if (msg.type !== "notice" || msg.data?.kind !== "usage") return null;
+	const message = msg.data.message;
+	return typeof message === "string" && message.trim() !== "" ? message : null;
+}
+
+/** Required steps that did not pass or skip. A step that has not run counts as not passed. */
+export function blockedBy(steps: readonly StepResult[], requires: readonly string[]): string[] {
+	return requires.filter((name) => {
+		const status = steps.find((step) => step.name === name)?.status;
+		return status !== "pass" && status !== "skip";
+	});
+}
+
+export function summarize(steps: readonly StepResult[]): { readonly ok: boolean; readonly passed: number; readonly failed: number; readonly skipped: number } {
+	const count = (status: StepStatus) => steps.filter((step) => step.status === status).length;
+	const failed = count("fail");
+	const passed = count("pass");
+	return { ok: failed === 0 && passed > 0, passed, failed, skipped: count("skip") };
+}
+
+export function cleanupProblems(state: CleanupState): string[] {
+	return [
+		...state.labels.map((label) => `launchd_label_left: ${label}`),
+		...state.plists.map((plist) => `plist_left: ${plist}`),
+		...state.processes.map((process) => `process_left: ${process}`),
+		...state.ports.map((port) => `port_in_use: ${port}`),
+		...state.dirs.map((dir) => `dir_left: ${dir}`),
+	];
+}
+
+/** The fake model agent folder (docs/operator.md, contract harness): one OpenAI-compatible provider on 127.0.0.1. */
+export function fakeAgentFiles(modelPort: number): Record<string, string> {
+	return {
+		"models.json": `${JSON.stringify({ providers: { fake: { baseUrl: `http://127.0.0.1:${modelPort}/v1`, api: "openai-completions", apiKey: "fake", models: [{ id: "fake-1", reasoning: true }] } } }, null, 2)}\n`,
+		"settings.json": `${JSON.stringify({ defaultProvider: "fake", defaultModel: "fake-1", disabledBuiltinExtensions: ["mcp"] }, null, 2)}\n`,
+		"auth.json": `${JSON.stringify({ fake: { type: "api_key", key: "fake" } }, null, 2)}\n`,
+	};
+}
+
+const REPO = join(import.meta.dir, "..");
+
+interface Output { readonly code: number; readonly stdout: string; readonly stderr: string; readonly timedOut: boolean }
+
+class StepFailure extends Error {}
+
+function fail(message: string): never {
+	throw new StepFailure(message);
+}
+
+async function exec(cmd: readonly string[], options: { cwd?: string; env?: Record<string, string>; stdin?: string; timeoutMs: number }): Promise<Output> {
+	const proc = Bun.spawn([...cmd], {
+		cwd: options.cwd, env: options.env ?? (process.env as Record<string, string>),
+		stdin: options.stdin === undefined ? "ignore" : new TextEncoder().encode(options.stdin), stdout: "pipe", stderr: "pipe",
+	});
+	let timedOut = false;
+	const timer = setTimeout(() => {
+		timedOut = true;
+		proc.kill("SIGKILL");
+	}, options.timeoutMs);
+	const [stdout, stderr, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+	clearTimeout(timer);
+	return { code, stdout, stderr, timedOut };
+}
+
+function execSync(cmd: readonly string[]): Output {
+	const out = Bun.spawnSync([...cmd], { stdout: "pipe", stderr: "pipe" });
+	return { code: out.exitCode ?? -1, stdout: out.stdout.toString(), stderr: out.stderr.toString(), timedOut: false };
+}
+
+function sha256(bytes: Uint8Array): string {
+	return createHash("sha256").update(bytes).digest("hex");
+}
+
+function uid(): number {
+	return process.getuid?.() ?? 501;
+}
+
+function launchdLabels(prefix: string): string[] {
+	return labelsWithPrefix(execSync(["launchctl", "list"]).stdout, prefix);
+}
+
+function processesOf(l: Layout, skip: readonly number[]): string[] {
+	const out = execSync(["pgrep", "-fl", `${DIR_PREFIX}${l.id}`]).stdout;
+	return out.split("\n").filter((line) => line.trim() !== "" && !skip.includes(Number(line.split(" ")[0])));
+}
+
+function busyPorts(ports: readonly number[]): number[] {
+	return ports.filter((port) => execSync(["lsof", "-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"]).stdout.trim() !== "");
+}
+
+function plistsOf(l: Layout): string[] {
+	if (!existsSync(l.launchAgents)) return [];
+	return readdirSync(l.launchAgents).filter((name) => name.startsWith(`${l.labelPrefix}.`)).map((name) => join(l.launchAgents, name));
+}
+
+function allPorts(l: Layout): number[] {
+	return Object.values(l.ports);
+}
+
+function cleanupState(l: Layout, skip: readonly number[]): CleanupState {
+	return {
+		labels: launchdLabels(l.labelPrefix),
+		plists: plistsOf(l),
+		processes: processesOf(l, skip),
+		ports: busyPorts(allPorts(l)),
+		dirs: [l.root, l.bunInstall].filter((dir) => existsSync(dir)),
+	};
+}
+
+/**
+ * Removes everything a run with this id may have left: launchd jobs first (so KeepAlive cannot restart what is killed),
+ * then processes whose command line has the run folder, then the run folders. Ports are only reported: a listener that
+ * is not this run's process is not touched.
+ */
+export async function cleanupRun(l: Layout, log: (line: string) => void): Promise<{ readonly ok: boolean; readonly actions: string[]; readonly problems: string[] }> {
+	const actions: string[] = [];
+	const note = (line: string) => {
+		actions.push(line);
+		log(line);
+	};
+	for (const label of launchdLabels(l.labelPrefix)) {
+		const out = execSync(["launchctl", "bootout", `gui/${uid()}/${label}`]);
+		note(`bootout ${label} -> ${out.code}`);
+	}
+	for (const signal of ["TERM", "KILL"] as const) {
+		const pids = processesOf(l, [process.pid]).map((line) => Number(line.split(" ")[0]));
+		if (pids.length === 0) break;
+		for (const pid of pids) {
+			try {
+				process.kill(pid, `SIG${signal}`);
+				note(`kill -${signal} ${pid}`);
+			} catch {
+				note(`kill -${signal} ${pid} (already gone)`);
+			}
+		}
+		const deadline = Date.now() + 10_000;
+		while (Date.now() < deadline && processesOf(l, [process.pid]).length > 0) await Bun.sleep(250);
+	}
+	for (const plist of plistsOf(l)) {
+		rmSync(plist, { force: true });
+		note(`rm ${plist}`);
+	}
+	for (const dir of [l.root, l.bunInstall]) {
+		if (!existsSync(dir)) continue;
+		rmSync(dir, { recursive: true, force: true });
+		note(`rm -rf ${dir}`);
+	}
+	const problems = cleanupProblems(cleanupState(l, [process.pid]));
+	return { ok: problems.length === 0, actions, problems };
+}
+
+interface Tarball { readonly version: string; readonly file: string; readonly sha256: string; readonly size: number }
+
+interface RunState {
+	readonly options: Extract<Options, { mode: "run" }>;
+	readonly l: Layout;
+	readonly versions: ReturnType<typeof qaVersions>;
+	readonly startedAt: string;
+	readonly outFile: string;
+	readonly steps: StepResult[];
+	apk: (ApkManifest & { readonly source: string; readonly size: number }) | null;
+	tarballs: Tarball[];
+	fakeModel: ReturnType<typeof Bun.spawn> | null;
+	cleanup: { ok: boolean; actions: string[]; problems: string[] } | null;
+}
+
+function writeResult(state: RunState, finished: boolean): void {
+	const summary = summarize(state.steps);
+	const result = {
+		task: TODO,
+		id: state.l.id,
+		mode: state.options.fromRegistry === null ? "tarball" : "registry",
+		startedAt: state.startedAt,
+		finishedAt: finished ? new Date().toISOString() : null,
+		ok: finished && summary.ok && state.cleanup?.ok === true,
+		summary,
+		versions: state.options.fromRegistry === null ? state.versions : { base: state.options.fromRegistry },
+		isolation: {
+			root: state.l.root, home: state.l.home, zigminiHome: state.l.zigminiHome, bunInstall: state.l.bunInstall,
+			agentDir: state.l.agentDir, launchdPrefix: state.l.labelPrefix, ports: state.l.ports,
+			note: "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다",
+		},
+		apk: state.apk,
+		tarballs: state.tarballs.map(({ version, sha256: hash, size }) => ({ version, sha256: hash, size })),
+		steps: state.steps,
+		cleanup: state.cleanup,
+	};
+	mkdirSync(dirname(state.outFile), { recursive: true });
+	writeFileSync(state.outFile, `${JSON.stringify(result, null, 2)}\n`);
+}
+
+async function step(state: RunState, name: string, requires: readonly string[], body: () => Promise<string | null>): Promise<void> {
+	const started = performance.now();
+	console.log(`STEP ${name} start`);
+	let status: StepStatus = "pass";
+	let detail: string;
+	const blocked = blockedBy(state.steps, requires);
+	if (blocked.length > 0) {
+		status = "fail";
+		detail = `blocked: ${blocked.join(", ")}`;
+	} else {
+		try {
+			const result = await body();
+			if (result === null) {
+				status = "skip";
+				detail = "skipped";
+			} else detail = result;
+		} catch (error) {
+			status = "fail";
+			detail = error instanceof Error ? error.message : String(error);
+		}
+	}
+	const ms = Math.round(performance.now() - started);
+	state.steps.push({ name, status, ms, detail: redact(detail) });
+	console.log(`STEP ${name} ${status} ${ms}ms ${redact(detail).split("\n")[0]}`);
+	writeResult(state, false);
+}
+
+async function zsh(state: RunState, command: string, options: { stdin?: string; timeoutMs: number; extra?: Record<string, string>; interactive?: boolean }): Promise<Output> {
+	const env = { ...shellEnv(state.l, process.env), ...options.extra };
+	const problems = isolationProblems(env, state.l);
+	if (problems.length > 0) fail(`격리 환경이 아닙니다: ${problems.join(", ")}`);
+	return await exec(["/bin/zsh", options.interactive === false ? "-c" : "-ic", command], { cwd: state.l.home, env, stdin: options.stdin, timeoutMs: options.timeoutMs });
+}
+
+function expectCode(out: Output, code: number, what: string): void {
+	if (out.timedOut) fail(`${what}: 시간 초과\n${outputTail(out.stdout + out.stderr, 15)}`);
+	if (out.code !== code) fail(`${what}: 종료 코드 ${out.code} (기대 ${code})\n${outputTail(out.stdout + out.stderr, 15)}`);
+}
+
+function quote(text: string): string {
+	return `'${text.replaceAll("'", `'\\''`)}'`;
+}
+
+async function http(url: string, init: RequestInit = {}): Promise<{ status: number; body: unknown; bytes: Uint8Array }> {
+	const res = await fetch(url, { ...init, signal: AbortSignal.timeout(30_000) });
+	const bytes = new Uint8Array(await res.arrayBuffer());
+	let body: unknown = null;
+	try {
+		body = JSON.parse(new TextDecoder().decode(bytes));
+	} catch {
+		body = null;
+	}
+	return { status: res.status, body, bytes };
+}
+
+function web(state: RunState, path: string): string {
+	return `http://127.0.0.1:${state.l.ports.web}${path}`;
+}
+
+async function waitHealth(state: RunState, ok: (body: Record<string, unknown>) => boolean, ms: number): Promise<Record<string, unknown> | null> {
+	const deadline = Date.now() + ms;
+	let last: Record<string, unknown> | null = null;
+	while (Date.now() < deadline) {
+		try {
+			const res = await http(web(state, "/api/health"));
+			last = res.body as Record<string, unknown>;
+			if (res.status === 200 && ok(last)) return last;
+		} catch {
+			last = null;
+		}
+		await Bun.sleep(1000);
+	}
+	return last;
+}
+
+async function installedVersion(state: RunState): Promise<string> {
+	const out = await zsh(state, "zigmini --version", { timeoutMs: MINUTE });
+	expectCode(out, 0, "zigmini --version");
+	return out.stdout.trim();
+}
+
+async function updateStatusVersion(state: RunState): Promise<unknown> {
+	return ((await http(web(state, "/api/update/status"))).body as { current?: unknown } | null)?.current;
+}
+
+async function buildApk(state: RunState): Promise<string> {
+	if (state.options.apk !== null) return state.options.apk;
+	// The debug key of the Android build volume (plan decision: debug key until the release key swap before publishing).
+	const sign = join(REPO, "android", "dist", `.qa-sign-${state.l.id}`);
+	mkdirSync(sign, { recursive: true });
+	chmodSync(sign, 0o700);
+	writeFileSync(join(sign, "store.pass"), "android", { mode: 0o600 });
+	writeFileSync(join(sign, "key.pass"), "android", { mode: 0o600 });
+	try {
+		const out = await exec(["bash", join(REPO, "android/build.sh"), "release"], {
+			cwd: REPO, timeoutMs: 40 * MINUTE,
+			env: { ...process.env as Record<string, string>, ZIGMINI_ANDROID_KEYSTORE: "volume:zigmini-android-home/debug.keystore",
+				ZIGMINI_ANDROID_KEY_ALIAS: "androiddebugkey", ZIGMINI_ANDROID_STORE_PASSWORD_FILE: join(sign, "store.pass"),
+				ZIGMINI_ANDROID_KEY_PASSWORD_FILE: join(sign, "key.pass") },
+		});
+		expectCode(out, 0, "./android/build.sh release");
+	} finally {
+		rmSync(sign, { recursive: true, force: true });
+	}
+	return join(REPO, "android/dist/zigmini.apk");
+}
+
+async function packOne(state: RunState, stage: string, version: string): Promise<Tarball> {
+	const pkgFile = join(stage, "package.json");
+	const pkg = JSON.parse(readFileSync(pkgFile, "utf8")) as Record<string, unknown>;
+	pkg.version = version;
+	writeFileSync(pkgFile, `${JSON.stringify(pkg, null, 2)}\n`);
+	const file = join(state.l.work, "pkgs", `zigmini-${version}.tgz`);
+	mkdirSync(dirname(file), { recursive: true });
+	const out = await exec([process.execPath, "pm", "pack", "--filename", file, "--ignore-scripts", "--quiet"], { cwd: stage, timeoutMs: 5 * MINUTE });
+	expectCode(out, 0, `bun pm pack ${version}`);
+	const list = execSync(["/usr/bin/tar", "-tzf", file]);
+	expectCode(list, 0, "tar -tzf");
+	const files = list.stdout.split("\n").filter((line) => line.startsWith("package/") && !line.endsWith("/")).map((line) => line.slice("package/".length));
+	const bytes = readFileSync(file);
+	const violations = findPackViolations({ files, size: bytes.length });
+	if (violations.length > 0) fail(`패키지 모양 검사 실패(${version}): ${violations.join("; ")}`);
+	const apk = execSync(["/usr/bin/tar", "-xzOf", file, "package/assets/android/zigmini.apk"]);
+	if (apk.code !== 0 || sha256(Bun.spawnSync(["/usr/bin/tar", "-xzOf", file, "package/assets/android/zigmini.apk"]).stdout) !== state.apk?.sha256) {
+		fail(`tarball(${version})의 APK가 매니페스트 sha256과 다릅니다`);
+	}
+	return { version, file, sha256: sha256(bytes), size: bytes.length };
+}
+
+async function packStep(state: RunState): Promise<string | null> {
+	if (state.options.fromRegistry !== null) return null;
+	const apkFile = await buildApk(state);
+	if (!existsSync(apkFile)) fail(`APK가 없습니다: ${apkFile}`);
+	const stage = join(state.l.work, "stage");
+	mkdirSync(stage, { recursive: true });
+	const archive = await exec(["bash", "-c", `set -o pipefail; git -C ${quote(REPO)} archive --format=tar HEAD | tar -x -C ${quote(stage)}`], { timeoutMs: 5 * MINUTE });
+	expectCode(archive, 0, "git archive HEAD");
+	const head = execSync(["git", "-C", REPO, "rev-parse", "HEAD"]).stdout.trim();
+	const android = gradleVersion(readFileSync(join(stage, "android/app/build.gradle.kts"), "utf8"));
+	if (android === null) fail("android/app/build.gradle.kts의 versionCode·versionName을 읽지 못했습니다");
+	const apkBytes = readFileSync(apkFile);
+	const manifest = parseApkManifest({ versionCode: android.versionCode, versionName: android.versionName, sha256: sha256(apkBytes) });
+	if (manifest === null) fail("APK 매니페스트가 올바르지 않습니다");
+	state.apk = { ...manifest, source: apkFile, size: apkBytes.length };
+	mkdirSync(join(stage, "assets/android"), { recursive: true });
+	copyFileSync(apkFile, join(stage, "assets/android/zigmini.apk"));
+	writeFileSync(join(stage, "assets/android/zigmini.apk.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+	state.tarballs.push(await packOne(state, stage, state.versions.base));
+	state.tarballs.push(await packOne(state, stage, state.versions.next));
+	writeFileSync(join(stage, "src/main.ts"), BROKEN_MAIN);
+	state.tarballs.push(await packOne(state, stage, state.versions.broken));
+	rmSync(stage, { recursive: true, force: true });
+	return `HEAD ${head.slice(0, 12)}, APK sha256 ${manifest.sha256.slice(0, 12)} (${manifest.versionName}), ${state.tarballs.map((t) => `${t.version} ${t.size}B`).join(", ")}`;
+}
+
+function tarball(state: RunState, version: string): string {
+	const found = state.tarballs.find((t) => t.version === version);
+	if (found === undefined) fail(`tarball ${version}이 없습니다`);
+	return found.file;
+}
+
+async function fakeModelStep(state: RunState): Promise<string> {
+	const { l } = state;
+	for (const dir of [l.home, l.agentDir, l.zigminiHome, l.work]) mkdirSync(dir, { recursive: true });
+	chmodSync(l.agentDir, 0o700);
+	for (const [name, text] of Object.entries(fakeAgentFiles(l.ports.model))) writeFileSync(join(l.agentDir, name), text, { mode: 0o600 });
+	// launchd gives its jobs the real HOME; this line in config.env (merged into the plists) keeps the services in the temp home.
+	writeFileSync(join(l.zigminiHome, "config.env"), `HOME=${l.home}\n`, { mode: 0o600 });
+	// A copy inside the run folder, so `--cleanup <id>` finds the fake model by its command line.
+	const script = join(l.work, "fake-model.ts");
+	copyFileSync(join(REPO, "test/fixtures/fake-model.ts"), script);
+	state.fakeModel = Bun.spawn([process.execPath, script], {
+		cwd: l.work, env: { PATH: SYSTEM_PATH, HOME: l.home, FAKE_MODEL_PORT: String(l.ports.model), FAKE_MODEL_LOG: join(l.work, "fake-model.jsonl") },
+		stdin: "ignore", stdout: "ignore", stderr: "ignore",
+	});
+	const deadline = Date.now() + 15_000;
+	while (Date.now() < deadline) {
+		if (busyPorts([l.ports.model]).length === 1) return `가짜 모델 127.0.0.1:${l.ports.model} (pid ${state.fakeModel.pid}), 에이전트 폴더 ${l.agentDir}`;
+		await Bun.sleep(250);
+	}
+	fail(`가짜 모델이 ${l.ports.model} 포트에서 응답하지 않습니다`);
+}
+
+async function bunInstallStep(state: RunState): Promise<string> {
+	// README 설치 4: the official installer without BUN_INSTALL, so Bun goes to ~/.bun as on a user's Mac. The isolated home
+	// starts without ~/.zshrc, so the installer changes no file. Not interactive: nothing reads ~/.zshrc here.
+	const out = await zsh(state, "curl -fsSL https://bun.sh/install | bash", { timeoutMs: 10 * MINUTE, interactive: false });
+	expectCode(out, 0, "curl -fsSL https://bun.sh/install | bash");
+	const bun = join(state.l.bunInstall, "bin", "bun");
+	if (!existsSync(bun)) fail(`Bun 실행 파일이 없습니다: ${bun}`);
+	// README 설치 5: `ls ~/.zshrc`; when the file is missing, the README's printf command writes the Bun lines.
+	const listed = await zsh(state, "ls ~/.zshrc", { timeoutMs: MINUTE, interactive: false });
+	let how = "설치 스크립트가 ~/.zshrc에 PATH 설정";
+	if (listed.code !== 0) {
+		if (!listed.stderr.includes("No such file or directory")) fail(`ls ~/.zshrc: ${outputTail(listed.stdout + listed.stderr, 5)}`);
+		expectCode(await zsh(state, ZSHRC_BUN_APPEND, { timeoutMs: MINUTE, interactive: false }), 0, "README 설치 5 printf");
+		how = "~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정";
+	}
+	const zshrc = readFileSync(join(state.l.home, ".zshrc"), "utf8");
+	if (!zshrc.includes("export BUN_INSTALL=\"$HOME/.bun\"")) fail("~/.zshrc에 BUN_INSTALL·PATH 설정 줄이 없습니다");
+	return `Bun을 ${bun}에 설치, ${how}`;
+}
+
+async function bunVersionStep(state: RunState): Promise<string> {
+	// README 설치 7, in a new terminal that reads ~/.zshrc (설치 6 only covers the current one). node and npm must not be reachable (Bun only).
+	const out = await zsh(state, "bun --version; command -v bun; command -v node || echo NO_NODE; command -v npm || echo NO_NPM", { timeoutMs: MINUTE });
+	expectCode(out, 0, "bun --version");
+	const [version, path, node, npm] = out.stdout.trim().split("\n").slice(-4);
+	if (!bunAtLeast(version ?? "")) fail(`Bun ${version}은 1.4.0보다 낮습니다`);
+	if (path !== join(state.l.bunInstall, "bin", "bun")) fail(`새 터미널의 bun이 격리 설치가 아닙니다: ${path}`);
+	if (node !== "NO_NODE" || npm !== "NO_NPM") fail(`새 터미널에서 node 또는 npm이 보입니다: ${node} ${npm}`);
+	return `bun ${version} (${path}), node·npm 없음`;
+}
+
+async function addStep(state: RunState): Promise<string> {
+	// README 설치 8·9: `bun add -g zigmini`, then `zigmini --version` (the QA tarball, or the registry version with --from-registry).
+	const spec = state.options.fromRegistry === null ? tarball(state, state.versions.base) : `zigmini@${state.options.fromRegistry}`;
+	const out = await zsh(state, `bun add -g ${quote(spec)}`, { timeoutMs: 10 * MINUTE });
+	expectCode(out, 0, "bun add -g");
+	const where = await zsh(state, "command -v zigmini", { timeoutMs: MINUTE });
+	expectCode(where, 0, "command -v zigmini");
+	if (where.stdout.trim() !== join(state.l.bunInstall, "bin", "zigmini")) fail(`zigmini가 격리 Bun 폴더에 없습니다: ${where.stdout.trim()}`);
+	const version = await installedVersion(state);
+	const expected = state.options.fromRegistry ?? state.versions.base;
+	if (version !== expected) fail(`zigmini --version ${version} (기대 ${expected})`);
+	return `zigmini ${version} 설치(${where.stdout.trim()})`;
+}
+
+const SETUP = "zigmini setup --non-interactive --accept-license --access lan";
+
+async function declineStep(state: RunState): Promise<string> {
+	const out = await zsh(state, SETUP, { stdin: "아니요\n", timeoutMs: 2 * MINUTE });
+	expectCode(out, EXIT_DECLINED, "동의 거부 setup");
+	const installed = [join(state.l.zigminiHome, "consent.json"), join(state.l.zigminiHome, "omo"), join(state.l.zigminiHome, "data")].filter((path) => existsSync(path));
+	if (installed.length > 0) fail(`동의하지 않았는데 만들어졌습니다: ${installed.join(", ")}`);
+	if (plistsOf(state.l).length > 0 || launchdLabels(state.l.labelPrefix).length > 0) fail("동의하지 않았는데 launchd 에이전트가 생겼습니다");
+	return `종료 코드 ${EXIT_DECLINED}, 동의 기록·엔진·데이터·launchd 없음`;
+}
+
+async function setupStep(state: RunState): Promise<string> {
+	// README 설치 15 (묻지 않는 설치): the consent word on standard input.
+	const out = await zsh(state, SETUP, { stdin: `${CONSENT_WORD}\n`, timeoutMs: 25 * MINUTE });
+	expectCode(out, 0, "zigmini setup");
+	const labels = launchdLabels(state.l.labelPrefix);
+	for (const name of ["gateway", "bridge"]) {
+		if (!labels.includes(`${state.l.labelPrefix}.${name}`)) fail(`launchd 라벨이 없습니다: ${state.l.labelPrefix}.${name}`);
+		const home = execSync(["plutil", "-extract", "EnvironmentVariables.HOME", "raw", "-o", "-", join(state.l.launchAgents, `${state.l.labelPrefix}.${name}.plist`)]);
+		if (home.stdout.trim() !== state.l.home) fail(`${name} plist의 HOME이 임시 홈이 아닙니다: ${home.stdout.trim()}`);
+	}
+	const engine = out.stdout.split("\n").find((line) => line.startsWith("엔진:"));
+	if (engine === undefined) fail("setup 출력에 엔진 설치 줄이 없습니다");
+	return `setup 종료 코드 0, ${engine.trim()}, 라벨 ${labels.join(", ")} (plist HOME=임시 홈)`;
+}
+
+async function healthStep(state: RunState): Promise<string> {
+	const body = await waitHealth(state, (b) => b.omo === "ready", 2 * MINUTE);
+	if (body?.omo !== "ready") fail(`health가 준비되지 않았습니다: ${JSON.stringify(body)}`);
+	return `omo=${String(body.omo)} voice=${String(body.voice)} providers=${String(body.providers)}`;
+}
+
+async function doctorStep(state: RunState): Promise<string> {
+	const out = await zsh(state, "zigmini doctor --json", { timeoutMs: 3 * MINUTE });
+	let report: { ok?: unknown; items?: { status?: unknown; name?: unknown; id?: unknown; detail?: unknown }[] };
+	try {
+		report = JSON.parse(out.stdout);
+	} catch {
+		fail(`doctor --json 출력이 JSON이 아닙니다 (종료 코드 ${out.code})\n${outputTail(out.stdout + out.stderr, 10)}`);
+	}
+	const bad = (report.items ?? []).filter((item) => item.status === "bad").map((item) => JSON.stringify(item));
+	if (out.code !== 0 || report.ok !== true) fail(`doctor 이상 (종료 코드 ${out.code}): ${bad.join("; ")}`);
+	return `ok=true, 항목 ${report.items?.length ?? 0}개`;
+}
+
+async function enrollStep(state: RunState): Promise<string> {
+	const minted = await http(web(state, "/api/enroll/tokens"), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ createdBy: "qa-32" }) });
+	const token = (minted.body as { token?: unknown } | null)?.token;
+	const url = enrollUrl((minted.body as { payload?: unknown } | null)?.payload);
+	if (minted.status !== 200 || typeof token !== "string" || url === null) fail(`등록 토큰 발급 실패: HTTP ${minted.status}`);
+	const app = { "user-agent": APP_USER_AGENT, "content-type": "application/json" };
+	const exchange = () => http(`${url}/api/enroll/exchange`, { method: "POST", headers: app, body: JSON.stringify({ token, deviceName: "qa-32", model: "qa" }) });
+	const traded = await exchange();
+	const credential = (traded.body as { credential?: unknown } | null)?.credential;
+	if (traded.status !== 200 || typeof credential !== "string") fail(`토큰 교환 실패: HTTP ${traded.status}`);
+	const replay = await exchange();
+	if (replay.status !== 410) fail(`같은 토큰 두 번째 교환이 410이 아닙니다: HTTP ${replay.status}`);
+	const authorized = await http(`${url}/api/gateway`, { headers: { "user-agent": APP_USER_AGENT, authorization: `Bearer ${credential}` } });
+	if (authorized.status !== 200 || typeof (authorized.body as { gatewayId?: unknown } | null)?.gatewayId !== "string") fail(`Bearer /api/gateway HTTP ${authorized.status}`);
+	const anonymous = await http(`${url}/api/gateway`, { headers: { "user-agent": APP_USER_AGENT } });
+	if (anonymous.status !== 401) fail(`인증 없는 /api/gateway가 401이 아닙니다: HTTP ${anonymous.status}`);
+	return `앱 주소 ${url}, 토큰 ${token.slice(0, 4)}…(${token.length}), 인증 값 ${credential.slice(0, 4)}…(${credential.length}), 재사용 410, Bearer 200, 인증 없음 401`;
+}
+
+async function apkStep(state: RunState): Promise<string> {
+	const link = await http(web(state, "/api/app/download-link"), { method: "POST" });
+	const url = (link.body as { url?: unknown } | null)?.url;
+	if (link.status !== 200 || typeof url !== "string") fail(`내려받기 링크 발급 실패: HTTP ${link.status}`);
+	const download = await http(url);
+	const hash = sha256(download.bytes);
+	const expected = state.apk?.sha256 ?? (link.body as { sha256?: unknown }).sha256;
+	if (download.status !== 200 || hash !== expected) fail(`APK 내려받기 HTTP ${download.status}, sha256 ${hash.slice(0, 12)} (기대 ${String(expected).slice(0, 12)})`);
+	const noToken = await http(url.replace(/\?t=.*$/, ""));
+	if (noToken.status !== 403) fail(`토큰 없는 APK 요청이 403이 아닙니다: HTTP ${noToken.status}`);
+	return `APK ${download.bytes.length}B sha256 ${hash.slice(0, 12)} 일치, 토큰 없음 403`;
+}
+
+async function usageStep(state: RunState): Promise<string> {
+	const ws = new WebSocket(`ws://127.0.0.1:${state.l.ports.web}/ws`);
+	try {
+		const answer = await new Promise<string>((resolve, reject) => {
+			const timer = setTimeout(() => reject(new StepFailure("30초 안에 /usage 응답이 없습니다")), 30_000);
+			ws.onerror = () => reject(new StepFailure("웹소켓 연결 실패"));
+			ws.onopen = () => ws.send(JSON.stringify({ type: "hello", data: { client: "qa-32", version: "0" } }));
+			ws.onmessage = (event) => {
+				const frame = String(event.data);
+				const parsed = JSON.parse(frame) as { type?: string; data?: { conversations?: { id?: unknown }[] } };
+				if (parsed.type === "state.snapshot") {
+					const conv = parsed.data?.conversations?.[0]?.id;
+					ws.send(JSON.stringify({ type: "input.text", conv: typeof conv === "string" ? conv : "main", data: { text: "/usage" } }));
+					return;
+				}
+				const message = usageMessage(frame);
+				if (message !== null) {
+					clearTimeout(timer);
+					resolve(message);
+				}
+			};
+		});
+		return `/usage 응답 ${answer.length}자: ${answer.split("\n")[0]}`;
+	} finally {
+		ws.close();
+	}
+}
+
+async function voiceStep(state: RunState): Promise<string | null> {
+	if (!state.options.withVoice) return null;
+	const started = await http(web(state, "/api/settings/voice/install"), { method: "POST" });
+	if (started.status !== 202) fail(`음성 설치 시작 HTTP ${started.status}: ${JSON.stringify(started.body)}`);
+	const deadline = Date.now() + 90 * MINUTE;
+	let last = "";
+	while (Date.now() < deadline) {
+		const status = (await http(web(state, "/api/settings/voice/install"))).body as { installed?: unknown; progress?: { state?: unknown; step?: unknown; message?: unknown; error?: unknown } } | null;
+		const line = `${String(status?.progress?.state)} ${String(status?.progress?.step)}`;
+		if (line !== last) console.log(`STEP voice-install progress ${line}`);
+		last = line;
+		if (status?.installed === true) return `음성 설치 완료(${line})`;
+		if (status?.progress?.state === "failed") fail(`음성 설치 실패: ${String(status.progress.error ?? status.progress.message)}`);
+		await Bun.sleep(5000);
+	}
+	fail("음성 설치가 90분 안에 끝나지 않았습니다");
+}
+
+async function useUpdateSource(state: RunState, file: string): Promise<void> {
+	const configFile = join(state.l.zigminiHome, "config.env");
+	writeFileSync(configFile, mergeConfigEnv(readFileSync(configFile, "utf8"), { ZIGMINI_UPDATE_SOURCE: file }), { mode: 0o600 });
+	const out = await zsh(state, "zigmini start", { timeoutMs: 5 * MINUTE });
+	expectCode(out, 0, "zigmini start (ZIGMINI_UPDATE_SOURCE 반영)");
+}
+
+async function updateStep(state: RunState): Promise<string | null> {
+	if (state.options.fromRegistry !== null) return null;
+	const { next } = state.versions;
+	await useUpdateSource(state, tarball(state, next));
+	const out = await zsh(state, `zigmini update ${next}`, { timeoutMs: 20 * MINUTE });
+	expectCode(out, 0, `zigmini update ${next}`);
+	const version = await installedVersion(state);
+	const current = await updateStatusVersion(state);
+	const health = await waitHealth(state, (b) => b.omo === "ready", 2 * MINUTE);
+	if (version !== next || current !== next || health?.omo !== "ready") fail(`업데이트 뒤 버전 ${version}, 게이트웨이 ${String(current)}, omo=${String(health?.omo)} (기대 ${next}, ready)`);
+	return `${state.versions.base} → ${next}, omo=ready`;
+}
+
+async function rollbackStep(state: RunState): Promise<string | null> {
+	if (state.options.fromRegistry !== null) return null;
+	const { next, broken } = state.versions;
+	await useUpdateSource(state, tarball(state, broken));
+	const out = await zsh(state, `zigmini update ${broken}`, { timeoutMs: 20 * MINUTE });
+	expectCode(out, EXIT_FAILED, `실패하는 zigmini update ${broken}`);
+	const result = ((await http(web(state, "/api/update/state"))).body as { result?: { ok?: unknown; rolledBack?: unknown; from?: unknown; to?: unknown } | null } | null)?.result;
+	if (result?.ok !== false || result.rolledBack !== true) fail(`되돌리기 결과가 아닙니다: ${JSON.stringify(result)}`);
+	const version = await installedVersion(state);
+	const health = await waitHealth(state, (b) => b.omo === "ready", 2 * MINUTE);
+	const current = await updateStatusVersion(state);
+	if (version !== next || current !== next || health?.omo !== "ready") fail(`되돌린 뒤 버전 ${version}, 게이트웨이 ${String(current)}, omo=${String(health?.omo)} (기대 ${next}, ready)`);
+	return `${next} → ${broken} 실패, 자동 되돌리기(rolledBack=true), ${next} omo=ready`;
+}
+
+async function gcStep(state: RunState): Promise<string> {
+	const report = await http(web(state, "/api/gc"));
+	const body = report.body as { kind?: unknown; total?: unknown; bytes?: unknown; counts?: unknown; candidates?: unknown } | null;
+	if (report.status !== 200 || body?.kind !== "npm" || typeof body.total !== "number" || typeof body.bytes !== "number" || !Array.isArray(body.candidates) || typeof body.counts !== "object") {
+		fail(`GC 보고 형식이 아닙니다: HTTP ${report.status} ${JSON.stringify(body)?.slice(0, 200)}`);
+	}
+	return `kind=npm, 후보 ${body.total}개 ${body.bytes}B, ${JSON.stringify(body.counts)}`;
+}
+
+async function uninstallStep(state: RunState): Promise<string> {
+	const stop = await zsh(state, "zigmini stop --uninstall", { timeoutMs: 3 * MINUTE });
+	expectCode(stop, 0, "zigmini stop --uninstall");
+	const skip = [process.pid, ...(state.fakeModel === null ? [] : [state.fakeModel.pid])];
+	const left = cleanupProblems({ ...cleanupState(state.l, skip), ports: busyPorts([state.l.ports.web, state.l.ports.app, state.l.ports.bridge]), dirs: [] });
+	if (left.length > 0) fail(`stop --uninstall 뒤에 남은 것: ${left.join("; ")}`);
+	// README 제거 2·3.
+	const remove = await zsh(state, "bun remove -g zigmini && rm -rf ~/.zigmini && ! command -v zigmini", { timeoutMs: 3 * MINUTE });
+	expectCode(remove, 0, "bun remove -g zigmini, rm -rf ~/.zigmini");
+	if (existsSync(state.l.zigminiHome)) fail("~/.zigmini가 남았습니다");
+	return "라벨·plist·프로세스·포트 0, 패키지와 ~/.zigmini 삭제";
+}
+
+async function finalCleanup(state: RunState): Promise<void> {
+	const started = performance.now();
+	console.log("STEP cleanup start");
+	if (state.fakeModel !== null) {
+		state.fakeModel.kill("SIGTERM");
+		await state.fakeModel.exited;
+	}
+	state.cleanup = await cleanupRun(state.l, (line) => console.log(`  cleanup: ${line}`));
+	const ms = Math.round(performance.now() - started);
+	const status: StepStatus = state.cleanup.ok ? "pass" : "fail";
+	const detail = state.cleanup.ok ? `정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 ${state.cleanup.actions.length}개)` : state.cleanup.problems.join("; ");
+	state.steps.push({ name: "cleanup", status, ms, detail });
+	console.log(`STEP cleanup ${status} ${ms}ms ${detail}`);
+}
+
+export async function runCheck(options: Extract<Options, { mode: "run" }>, now: Date = new Date()): Promise<number> {
+	const id = makeRunId(now);
+	const l = layout(id);
+	const outFile = options.out ?? join(REPO, ".omo/evidence/npm-distribution/fresh-install", `${id}.json`);
+	const state: RunState = { options, l, versions: qaVersions(id), startedAt: now.toISOString(), outFile, steps: [], apk: null, tarballs: [], fakeModel: null, cleanup: null };
+	console.log(`RUN_ID ${id}`);
+	console.log(`PID ${process.pid}`);
+	console.log(`RESULT ${outFile}`);
+	console.log(`정리 명령(중단되었을 때): bun scripts/fresh-install-check.ts --cleanup ${id}`);
+	try {
+		await step(state, "preflight", [], async () => {
+			const env = shellEnv(l, process.env);
+			const problems = isolationProblems(env, l);
+			const busy = busyPorts(allPorts(l));
+			const labels = launchdLabels(LABEL_ROOT);
+			if (problems.length > 0 || busy.length > 0 || labels.length > 0 || existsSync(l.root) || existsSync(l.bunInstall)) {
+				fail(`격리 조건 실패: ${[...problems, ...busy.map((p) => `port_in_use: ${p}`), ...labels.map((x) => `label_exists: ${x}`)].join(", ") || "run folder exists"}`);
+			}
+			mkdirSync(l.work, { recursive: true });
+			return `홈 ${l.home}, BUN_INSTALL ${l.bunInstall}, 포트 ${PORT_BASE}-${PORT_BASE + 5}, 라벨 ${l.labelPrefix}.*`;
+		});
+		await step(state, "pack", ["preflight"], () => packStep(state));
+		await step(state, "fake-model", ["preflight"], () => fakeModelStep(state));
+		await step(state, "readme-1-bun-install", ["preflight"], () => bunInstallStep(state));
+		await step(state, "readme-2-new-terminal", ["readme-1-bun-install"], () => bunVersionStep(state));
+		await step(state, "readme-3-bun-add", ["pack", "readme-2-new-terminal"], () => addStep(state));
+		await step(state, "consent-decline", ["readme-3-bun-add", "fake-model"], () => declineStep(state));
+		await step(state, "readme-4-setup", ["consent-decline"], () => setupStep(state));
+		await step(state, "health", ["readme-4-setup"], () => healthStep(state));
+		await step(state, "doctor", ["readme-4-setup"], () => doctorStep(state));
+		await step(state, "enroll", ["readme-4-setup"], () => enrollStep(state));
+		await step(state, "apk-download", ["readme-4-setup"], () => apkStep(state));
+		await step(state, "usage", ["readme-4-setup"], () => usageStep(state));
+		await step(state, "voice", ["readme-4-setup"], () => voiceStep(state));
+		await step(state, "update", ["readme-4-setup"], () => updateStep(state));
+		await step(state, "update-rollback", ["update"], () => rollbackStep(state));
+		await step(state, "gc", ["readme-4-setup"], () => gcStep(state));
+		await step(state, "uninstall", ["readme-3-bun-add"], () => uninstallStep(state));
+	} finally {
+		await finalCleanup(state);
+		writeResult(state, true);
+	}
+	const summary = summarize(state.steps);
+	console.log(`RESULT_OK ${summary.ok} passed=${summary.passed} failed=${summary.failed} skipped=${summary.skipped} ${outFile}`);
+	return summary.ok ? EXIT_OK : EXIT_FAILED;
+}
+
+export async function main(argv: readonly string[]): Promise<number> {
+	const options = parseArgs(argv);
+	if (typeof options === "string") {
+		console.error(`${options}\n\n${USAGE}`);
+		return EXIT_USAGE;
+	}
+	if (options.mode === "cleanup") {
+		const result = await cleanupRun(layout(options.id), (line) => console.log(line));
+		console.log(JSON.stringify({ id: options.id, ...result }, null, 2));
+		return result.ok ? EXIT_OK : EXIT_FAILED;
+	}
+	return await runCheck(options);
+}
+
+if (import.meta.main) process.exit(await main(process.argv.slice(2)));

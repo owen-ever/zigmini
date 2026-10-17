@@ -2,10 +2,10 @@
 /**
  * omo 버전 시험 (./check-omo.sh 가 부릅니다).
  *
- *   ./check-omo.sh [버전|latest]            그 omo 를 ~/.zigmini-gateway/omo/<버전> 에 따로 설치하고(쓰던 omo 는 그대로)
+ *   ./check-omo.sh [버전|latest]            그 omo 를 $ZGW_HOME/omo/<버전> 에 따로 설치하고(쓰던 omo 는 그대로)
  *                                          게이트웨이 연동 테스트와 단위 테스트를 돌려 결과를 보여 줍니다.
  *   ./check-omo.sh <버전> --accept          통과하면 그 버전을 게이트웨이가 쓰는 omo 로 고정하고(omo/current),
- *                                          test/contract/compat.json 을 갱신합니다. 브리지를 다시 띄워야 적용됩니다.
+ *                                          src/engine/compat.json 을 갱신합니다. 브리지를 다시 띄워야 적용됩니다.
  *   ./check-omo.sh latest --nightly        매일 밤 자동 점검용. 새 버전이 없거나, 시험을 통과해 게이트웨이를 무사히
  *                                          올렸으면 조용히 끝납니다. 게이트웨이가 쉬고 있을 때만 올리고(06:30 까지 대기),
  *                                          올린 뒤 브리지가 살아 있는지 다시 확인합니다. 안 되면 이전 버전으로 되돌리고,
@@ -14,31 +14,38 @@
  *   ./check-omo.sh --install-nightly       위 점검을 매일 04:00 에 돌리는 launchd 작업을 설치합니다.
  *
  * patches/omo-<버전>-gateway-port.manifest.json 이 있는 버전은 순정 설치를 그대로 두고, 그 복사본에 게이트웨이 패치를
- * 적용한 ~/.zigmini-gateway/omo/<버전>-zgw 를 만들어 그것을 시험·고정합니다. 게이트웨이가 쓰는 omo 는 omo/current 하나로만 정합니다.
+ * 적용한 $ZGW_HOME/omo/<버전>-zgw 를 만들어 그것을 시험·고정합니다. 게이트웨이가 쓰는 omo 는 omo/current 하나로만 정합니다.
  *
- * 결과는 ~/.zigmini-gateway/omo/checks/*.json 과 ~/.zigmini-gateway/logs/omo-check.log 에 남습니다.
+ * 결과는 $ZGW_HOME/omo/checks/*.json 과 $ZGW_HOME/logs/omo-check.log 에 남습니다(홈은 src/runtime/paths.ts 가 정함).
+ * ./check-omo.sh 는 ZGW_HOME 이 없으면 이 맥의 운영 홈을 넣어 실행합니다.
  */
-import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { MaintenanceError, maintenanceRequest, type MaintenanceLease } from "../../src/maintenance.ts";
+import { ENGINE_PACKAGE, omoAi } from "../../src/engine/omo-ai.ts";
+import { acquire as acquireHeavySlot, isBypassed, needsSlot, slotDir, type Env, type Slot } from "../heavy-slot.ts";
+import { buildFailureContext, failureFields, PS_ARGS, runSuites, type FailureContext, type HeldSlot, type SuiteSpec } from "./failure-context.ts";
 import { resultLines, suiteResult, type SuiteResult } from "./suite-result.ts";
 import { candidateReport, defaultAgentDir } from "./thread-gateway-schema.ts";
+import { runtimePaths } from "../../src/runtime/paths.ts";
+import { buildPatched as buildEnginePatched, installStock, manifestOf } from "../../src/engine/install.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 const HOME = process.env.HOME ?? "";
-const ZGW_HOME = process.env.ZGW_HOME ?? join(HOME, ".zigmini-gateway");
-const OMO_DIR = join(ZGW_HOME, "omo");
+const PATHS = runtimePaths();
+const ZGW_HOME = PATHS.home;
+const OMO_DIR = PATHS.omo;
 const CURRENT = join(OMO_DIR, "current");
 const CHECKS = join(OMO_DIR, "checks");
-const LOG = join(ZGW_HOME, "logs", "omo-check.log");
-const COMPAT = join(ROOT, "test", "contract", "compat.json");
+const LOG = join(PATHS.logs, "omo-check.log");
+const COMPAT = join(ROOT, "src", "engine", "compat.json");
 const GATEWAY = process.env.ZGW_TRUSTED_URL ?? "http://127.0.0.1:8700";
 const PLIST_LABEL = "com.zigmini.omo-check";
 const BLOCKED = join(OMO_DIR, "blocked");
 const PATCHES = join(ROOT, "host", "omo-check", "patches");
 const PATCHED_SUFFIX = "-zgw";
-const TOKEN = process.env.ZGW_OMO_TOKEN_FILE ?? join(ZGW_HOME, "secrets", "omo-ws-token");
+const TOKEN = PATHS.omoTokenFile;
 
 function guard(body: Record<string, unknown>): Promise<MaintenanceLease> {
 	return maintenanceRequest(
@@ -173,68 +180,18 @@ function log(line: string): void {
 }
 
 function run(cmd: string[], env: Record<string, string | undefined> = {}, cwd = ROOT): { code: number; out: string; signal: string | null } {
-	const p = Bun.spawnSync(cmd, { cwd, env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
+	const merged = Object.entries({ ...process.env, ...env }).filter((entry): entry is [string, string] => entry[1] !== undefined);
+	const p = Bun.spawnSync(cmd, { cwd, env: Object.fromEntries(merged), stdout: "pipe", stderr: "pipe" });
 	return { code: p.exitCode ?? 1, out: p.stdout.toString() + p.stderr.toString(), signal: p.signalCode ?? null };
 }
 
 function binOf(version: string): string {
-	return join(OMO_DIR, version, "node_modules", ".bin", "omo");
+	return join(omoAi.installDir(ZGW_HOME, version), "node_modules", ".bin", "omo");
 }
 
-interface PatchManifest {
-	patchRoot: string;
-	patches: string[];
-	files: { path: string; originalSha256: string; patchedSha256: string }[];
-}
-
-function manifestOf(version: string, patchDir = PATCHES): PatchManifest | null {
-	const file = join(patchDir, `omo-${version}-gateway-port.manifest.json`);
-	return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as PatchManifest) : null;
-}
-
-function mismatched(prefix: string, manifest: PatchManifest, side: "originalSha256" | "patchedSha256"): string[] {
-	return manifest.files
-		.filter((f) => {
-			const file = join(prefix, f.path);
-			return !existsSync(file) || new Bun.CryptoHasher("sha256").update(readFileSync(file)).digest("hex") !== f[side];
-		})
-		.map((f) => f.path);
-}
-
-/**
- * Builds <version>-zgw: a copy of the stock install with the gateway patches applied.
- * The stock install stays untouched; original and patched hashes must both match the manifest.
- */
+/** Keep the checker API while setup and check-only use the same Bun installer. */
 export function buildPatched(version: string, omoDir = OMO_DIR, patchDir = PATCHES): string {
-	const manifest = manifestOf(version, patchDir);
-	if (!manifest) throw new Error(`omo ${version} 패치 매니페스트가 없습니다`);
-	const target = `${version}${PATCHED_SUFFIX}`;
-	const dest = join(omoDir, target);
-	if (existsSync(dest)) {
-		const bad = mismatched(dest, manifest, "patchedSha256");
-		if (bad.length) throw new Error(`${dest} 가 매니페스트와 다릅니다: ${bad.join(", ")}`);
-		return target;
-	}
-	const stock = join(omoDir, version);
-	const changed = mismatched(stock, manifest, "originalSha256");
-	if (changed.length) throw new Error(`순정 omo ${version} 가 매니페스트와 다릅니다: ${changed.join(", ")}`);
-	const partial = `${dest}.partial`;
-	rmSync(partial, { recursive: true, force: true });
-	try {
-		const copy = run(["cp", "-a", stock, partial]);
-		if (copy.code !== 0) throw new Error(`복사 실패: ${copy.out.trim().slice(-300)}`);
-		const patches = manifest.patches.map((p) => join(patchDir, p));
-		for (const check of [["--check"], []]) {
-			const r = run(["git", "apply", ...check, ...patches], {}, join(partial, manifest.patchRoot));
-			if (r.code !== 0) throw new Error(`패치 적용 실패: ${r.out.trim().slice(-600)}`);
-		}
-		const bad = mismatched(partial, manifest, "patchedSha256");
-		if (bad.length) throw new Error(`패치 결과가 매니페스트와 다릅니다: ${bad.join(", ")}`);
-		renameSync(partial, dest);
-	} finally {
-		rmSync(partial, { recursive: true, force: true });
-	}
-	return target;
+	return buildEnginePatched(version, omoDir, patchDir);
 }
 
 export function pinnedVersion(): string | null {
@@ -246,28 +203,20 @@ export function pinnedVersion(): string | null {
 }
 
 function resolveVersion(spec: string): string {
-	const r = run(["npm", "view", `omo-ai@${spec}`, "version"]);
+	const r = run(["npm", "view", `${ENGINE_PACKAGE}@${spec}`, "version"]);
 	const version = r.out.trim().split("\n").pop()?.replace(/'/g, "").trim();
 	if (r.code !== 0 || !version) throw new Error(`npm 에서 omo-ai@${spec} 을 찾지 못했습니다: ${r.out.trim().slice(-300)}`);
 	return version;
 }
 
-function install(version: string): { omo: string; senpi: string } {
-	const dir = join(OMO_DIR, version);
-	if (!existsSync(binOf(version))) {
-		log(`omo ${version} 을 ${dir} 에 설치합니다`);
-		mkdirSync(dir, { recursive: true });
-		const r = run(["npm", "install", "--prefix", dir, "--no-audit", "--no-fund", "--loglevel=error", `omo-ai@${version}`]);
-		if (r.code !== 0 || !existsSync(binOf(version))) throw new Error(`설치 실패: ${r.out.trim().slice(-600)}`);
-	}
-	const out = run([binOf(version), "--version"]).out;
-	const m = /omo\s+(\S+)\s+\(engine:\s*senpi\s+([^)\s]+)\)/.exec(out);
-	if (!m) throw new Error(`omo --version 결과를 읽지 못했습니다: ${out.trim().slice(-300)}`);
-	return { omo: m[1] as string, senpi: m[2] as string };
+async function install(version: string): Promise<{ omo: string; senpi: string }> {
+	log(`omo ${version} 설치를 확인합니다`);
+	return installStock(version, OMO_DIR);
 }
 
-export function suite(name: string, files: string[], env: Record<string, string>, cwd = ROOT): SuiteResult {
-	const r = run(["bun", "test", ...files], env, cwd);
+export function suite(name: string, files: string[], env: Record<string, string | undefined>, cwd = ROOT): SuiteResult {
+	// ZIGMINI_HOME would win over the ZGW_HOME in env (src/runtime/paths.ts order), so it is dropped; callers pass the resolved home as ZGW_HOME (suiteEnv).
+	const r = run(["bun", "test", ...files], { ...env, ZIGMINI_HOME: undefined }, cwd);
 	return suiteResult(name, r.code, r.signal ? `${r.out}\n(bun test가 신호 ${r.signal}로 끝났습니다)\n` : r.out);
 }
 
@@ -327,6 +276,40 @@ function installNightly(): void {
 	log(`매일 04:00 omo 점검을 launchd 에 등록했습니다 (${plist})`);
 }
 
+export const SUITES: readonly SuiteSpec[] = [
+	{ name: "연동 테스트", files: ["test/contract/senpi-rpc.contract.test.ts", "test/contract/omo-plugin.contract.test.ts", "test/contract/provider-accounts.contract.test.ts"] },
+	{ name: "단위 테스트", files: ["test/unit"] },
+];
+
+/** The suites always run against the home this check resolved, never against a default home of the tests. */
+export function suiteEnv(bin: string, home = ZGW_HOME): Record<string, string> {
+	return { ZGW_OMO_BIN: bin, ZGW_HOME: home };
+}
+
+export function checkSlot(env: Env = process.env): Promise<Slot> | null {
+	return needsSlot(env, "omo-check") ? acquireHeavySlot(slotDir(env), "omo-check") : null;
+}
+
+function heldSlots(dir: string): HeldSlot[] {
+	try {
+		return readdirSync(dir).filter((name) => !name.startsWith(".")).flatMap((name) => {
+			try {
+				const pid = Number(readFileSync(join(dir, name, "pid"), "utf8").trim());
+				return Number.isInteger(pid) && pid > 0 ? [{ name, pid }] : [];
+			} catch {
+				return [];
+			}
+		});
+	} catch {
+		return [];
+	}
+}
+
+export function captureFailureContext(env: Env = process.env, ps: () => string = () => run([...PS_ARGS]).out): FailureContext {
+	const dir = slotDir(env);
+	return buildFailureContext({ psOutput: ps(), slotDir: dir, bypassed: isBypassed(env), held: heldSlots(dir), capturedAt: new Date().toISOString() });
+}
+
 export async function main(): Promise<void> {
 	const { values, positionals } = parseArgs({
 		args: Bun.argv.slice(2),
@@ -349,7 +332,7 @@ export async function main(): Promise<void> {
 	let versions: { omo: string; senpi: string };
 	let target = version;
 	try {
-		versions = install(version);
+		versions = await install(version);
 		if (manifestOf(version)) {
 			target = buildPatched(version);
 			log(`omo ${version} 에 게이트웨이 패치를 적용한 ${join(OMO_DIR, target)} 를 시험합니다`);
@@ -363,13 +346,17 @@ export async function main(): Promise<void> {
 	}
 	const threadGatewaySchema = candidateReport(join(OMO_DIR, target), existsSync(CURRENT) ? CURRENT : null, defaultAgentDir());
 	for (const line of threadGatewaySchema.lines) log(line);
-	const env = { ZGW_OMO_BIN: binOf(target) };
-	const results = [
-		suite("연동 테스트", ["test/contract/senpi-rpc.contract.test.ts", "test/contract/omo-plugin.contract.test.ts", "test/contract/provider-accounts.contract.test.ts"], env),
-		suite("단위 테스트", ["test/unit"], env),
-	];
+	const env = suiteEnv(binOf(target));
+	const slot = await checkSlot();
+	let results: SuiteResult[];
+	let failureContext: FailureContext | null;
+	try {
+		({ results, failureContext } = runSuites(SUITES, (spec) => suite(spec.name, spec.files, env), () => captureFailureContext()));
+	} finally {
+		slot?.release();
+	}
 	const passed = results.every((r) => r.fail === 0 && r.pass > 0);
-	const report = { checkedAt: new Date().toISOString(), version, target, versions, pinned, passed, threadGatewaySchema: threadGatewaySchema.data, results };
+	const report = { checkedAt: new Date().toISOString(), version, target, versions, pinned, passed, threadGatewaySchema: threadGatewaySchema.data, results, ...failureFields(failureContext) };
 	writeFileSync(join(CHECKS, `${report.checkedAt.replace(/[:.]/g, "-")}-${target}.json`), `${JSON.stringify(report, null, 2)}\n`);
 	for (const line of resultLines(results)) log(line);
 	log(`omo ${target} (senpi ${versions.senpi}): ${passed ? "통과" : "실패"}`);

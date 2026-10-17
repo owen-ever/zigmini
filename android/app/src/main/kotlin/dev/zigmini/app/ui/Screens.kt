@@ -14,7 +14,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import android.content.ClipData
-import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.mutableFloatStateOf
@@ -39,7 +38,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import kotlin.math.sin
-import dev.zigmini.app.R
 import dev.zigmini.app.BuildConfig
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
@@ -71,7 +69,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.LinearProgressIndicator
+import dev.zigmini.core.VoiceStatusView
+import dev.zigmini.core.voiceStatusViewOf
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import dev.zigmini.core.ModelChoice
@@ -107,6 +109,7 @@ import dev.zigmini.app.MAX_ATTACHMENTS
 import dev.zigmini.app.Screen
 import dev.zigmini.app.UiState
 import dev.zigmini.core.ActionAnswer
+import dev.zigmini.core.agentDisplayName
 import dev.zigmini.core.ActionRequest
 import dev.zigmini.core.ActivityState
 import dev.zigmini.core.ChatItem
@@ -144,6 +147,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -169,8 +173,14 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 class AppActions(
-    val setServer: (String) -> Unit = {},
-    val requestPairing: () -> Unit = {},
+    /** Enrolls by hand: the gateway address and the pasted enrollment token (or the whole `zigmini://enroll` text). */
+    val addGateway: (String, String) -> Unit = { _, _ -> },
+    /** Opens the camera QR scanner; the scanned enrollment text goes to the model. */
+    val scanQr: () -> Unit = {},
+    val selectGateway: (String) -> Unit = {},
+    val removeGateway: (String) -> Unit = {},
+    /** Shows the connection screen (gateway list) over the chat, or the chat again. */
+    val setGatewaysOpen: (Boolean) -> Unit = {},
     val refresh: () -> Unit = {},
     val send: (String) -> Boolean = { true },
     val sendWithImages: (String, () -> Unit) -> Unit = { _, onSent -> onSent() },
@@ -191,6 +201,11 @@ class AppActions(
     val pttStop: () -> Unit = {},
     val pttCancel: () -> Unit = {},
     val dismissNotice: () -> Unit = {},
+    val dismissVersionNotice: () -> Unit = {},
+    /** The version notice's "업데이트" button after its confirmation: `POST /api/update` (plan Todo 48). */
+    val updateGateway: () -> Unit = {},
+    /** The "새 앱 버전" notice's button: a download link opened in the browser (plan Todo 20). */
+    val downloadApp: () -> Unit = {},
     val loadOlder: () -> Unit = {},
     val setInboxOpen: (Boolean) -> Unit = {},
     /** Shows the work status screen in place of the chat, or the chat again (the header's Zig toggles it). */
@@ -207,17 +222,20 @@ class AppActions(
     val reloadDecisions: () -> Unit = {},
     val openOriginal: (DecisionInfo) -> Unit = {},
     val focusHandled: () -> Unit = {},
+    val inboxFocusHandled: () -> Unit = {},
     val addReference: (Long) -> Unit = {},
     val removeReference: (Long) -> Unit = {},
 )
 
 @Composable
 fun ZigApp(state: UiState, actions: AppActions) {
-    Box(Modifier.fillMaxSize().background(Zig.bg).safeDrawingPadding()) {
-        when (state.screen) {
-            Screen.Loading -> Text("게이트웨이 확인 중…", color = Zig.muted, modifier = Modifier.align(Alignment.Center))
-            Screen.Pairing -> PairingScreen(state, actions)
-            Screen.Chat -> ChatSurface(state, actions)
+    androidx.compose.runtime.CompositionLocalProvider(LocalProfile provides profileLook(state)) {
+        Box(Modifier.fillMaxSize().background(Zig.bg).safeDrawingPadding()) {
+            when (state.screen) {
+                Screen.Loading -> Text("게이트웨이 확인 중…", color = Zig.muted, modifier = Modifier.align(Alignment.Center))
+                Screen.Pairing -> PairingScreen(state, actions)
+                Screen.Chat -> ChatSurface(state, actions)
+            }
         }
     }
 }
@@ -255,6 +273,9 @@ private fun ChatSurface(state: UiState, actions: AppActions) {
                 Text(BuildConfig.VERSION_CODE.toString(), color = Zig.text, fontSize = 15.sp, modifier = Modifier.testTag("app-version-code"))
             }
         }
+    } else if (state.gatewaysOpen) {
+        BackHandler { actions.setGatewaysOpen(false) }
+        PairingScreen(state, actions)
     } else if (state.inboxOpen) InboxPanel(state, actions)
     else chat.SaveableStateProvider("chat") { ChatScreen(state, actions, inboxButton, onVersion = openVersion) }
     LaunchedEffect(state.inboxOpen) {
@@ -310,13 +331,6 @@ private fun ChoiceTag(label: String, description: String? = null, modifier: Modi
 }
 
 @Composable
-private fun Avatar(label: String, color: Color, size: Int = 36) {
-    Box(Modifier.size(size.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
-        Text(label, color = Color.White, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Zig.text,
     unfocusedTextColor = Zig.text,
@@ -327,12 +341,18 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
     cursorColor = Zig.text,
 )
 
+/**
+ * The connection screen: the enrolled gateways (switch, remove), QR enrollment and enrollment by hand (address and a pasted
+ * token). It is the whole screen while no gateway is usable, and opens over the chat from the connection status.
+ */
 @Composable
 fun PairingScreen(state: UiState, actions: AppActions) {
     var server by rememberSaveable(state.serverUrl) { mutableStateOf(state.serverUrl) }
+    var token by rememberSaveable { mutableStateOf("") }
+    var removing by rememberSaveable { mutableStateOf<String?>(null) }
     val pairing = state.pairing
     Column(
-        Modifier.fillMaxSize().padding(24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -340,8 +360,38 @@ fun PairingScreen(state: UiState, actions: AppActions) {
             Text("Z", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
         }
         Spacer(Modifier.height(16.dp))
-        Text("이 기기를 등록해야 합니다", color = Zig.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(20.dp))
+        Text(if (state.gateways.isEmpty()) "이 기기를 등록해야 합니다" else "게이트웨이", color = Zig.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(16.dp))
+        for (entry in state.gateways) {
+            val active = entry.gatewayId == state.activeGateway
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(6.dp)).background(Zig.card).padding(10.dp)
+                    .testTag("gateway-${entry.gatewayId}"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                AgentAvatar(
+                    (if (active) state.agentAvatar else null) ?: state.gatewayAvatars[entry.gatewayId],
+                    agentDisplayName(entry.name), Modifier.testTag("gateway-avatar-${entry.gatewayId}"), size = 32,
+                )
+                Column(Modifier.weight(1f)) {
+                    Text(entry.name ?: entry.baseUrl, color = Zig.text, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (active) "사용 중 · ${entry.baseUrl}" else entry.baseUrl, color = Zig.muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                if (!active) PillButton("선택", Zig.accent, enabled = !state.busy, modifier = Modifier.testTag("select-${entry.gatewayId}")) { actions.selectGateway(entry.gatewayId) }
+                if (removing == entry.gatewayId) {
+                    PillButton("삭제 확인", Zig.danger, modifier = Modifier.testTag("confirm-remove-${entry.gatewayId}")) {
+                        removing = null
+                        actions.removeGateway(entry.gatewayId)
+                    }
+                } else PillButton("삭제", Zig.neutral, modifier = Modifier.testTag("remove-${entry.gatewayId}")) { removing = entry.gatewayId }
+            }
+        }
+        Spacer(Modifier.height(16.dp))
+        PillButton("QR로 등록", Zig.accent, enabled = !state.busy, modifier = Modifier.fillMaxWidth().testTag("scan")) { actions.scanQr() }
+        Spacer(Modifier.height(16.dp))
+        Text("또는 맥의 기기 등록 화면에 보이는 주소와 등록 토큰을 넣으세요.", color = Zig.muted, fontSize = 13.sp)
+        Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = server,
             onValueChange = { server = it },
@@ -351,22 +401,38 @@ fun PairingScreen(state: UiState, actions: AppActions) {
             modifier = Modifier.fillMaxWidth().testTag("server"),
         )
         Spacer(Modifier.height(8.dp))
-        PillButton("주소 저장 후 다시 확인", Zig.neutral, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) { actions.setServer(server) }
-        Spacer(Modifier.height(24.dp))
+        OutlinedTextField(
+            value = token,
+            onValueChange = { token = it },
+            label = { Text("등록 토큰 붙여 넣기") },
+            singleLine = true,
+            colors = fieldColors(),
+            modifier = Modifier.fillMaxWidth().testTag("token"),
+        )
+        Spacer(Modifier.height(8.dp))
+        PillButton(
+            "등록",
+            Zig.neutral,
+            enabled = !state.busy && token.isNotBlank() && (server.isNotBlank() || token.trim().startsWith("zigmini://")),
+            modifier = Modifier.fillMaxWidth().testTag("enroll"),
+        ) { actions.addGateway(server, token) }
         if (pairing?.state == "pending") {
+            Spacer(Modifier.height(16.dp))
             Text("맥의 웹 지그미니 화면에 뜬 요청을 30초 안에 승인해 주세요. 같은 번호인지 확인하세요.", color = Zig.muted, fontSize = 15.sp)
             Spacer(Modifier.height(16.dp))
             Text(pairing.code.orEmpty(), color = Zig.warn, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 8.sp, modifier = Modifier.testTag("code"))
             pairing.msLeft?.let { Text("남은 시간 약 ${(it + 999) / 1000}초 · ${pairing.name.orEmpty()}", color = Zig.muted, fontSize = 13.sp) }
-        } else {
-            val left = pairing?.attemptsLeft
-            Text(
-                state.pairingMessage ?: "등록을 요청하면 맥에서 30초 안에 승인해야 합니다.${left?.let { " (남은 요청 ${it}번)" }.orEmpty()}",
-                color = Zig.muted,
-                fontSize = 15.sp,
-            )
+        } else state.pairingMessage?.let {
             Spacer(Modifier.height(16.dp))
-            PillButton("등록 요청", Zig.accent, enabled = !state.busy && pairing?.locked != true, modifier = Modifier.fillMaxWidth().testTag("request")) { actions.requestPairing() }
+            Text(it, color = Zig.muted, fontSize = 15.sp)
+        }
+        if (state.gatewaysOpen) {
+            voiceStatusViewOf(state.voiceInstall, state.voiceAvailable)?.let {
+                Spacer(Modifier.height(16.dp))
+                VoiceStatusCard(it)
+            }
+            Spacer(Modifier.height(16.dp))
+            PillButton("닫기", Zig.neutral, modifier = Modifier.fillMaxWidth().testTag("close-gateways")) { actions.setGatewaysOpen(false) }
         }
         state.notice?.let {
             Spacer(Modifier.height(16.dp))
@@ -465,7 +531,10 @@ fun ChatScreen(
                 SlashMenu(state, commands, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier.align(Alignment.BottomCenter))
             }
         }
+        state.versionNotice?.let { VersionNoticeBar(it, actions.dismissVersionNotice, state.updateBusy, actions.updateGateway, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+        state.updateLine?.let { Text(it, color = Zig.text, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().testTag("update-line")) }
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+        state.appUpdate?.let { AppUpdateBar(it.versionName, state.appDownloadBusy, actions.downloadApp, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         Composer(state, actions, draft, setDraft, onKey)
     }
 }
@@ -573,8 +642,11 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(if (connected) Zig.ok else Zig.danger)
-                        .pointerInput(onVersion) { detectTapGestures(onLongPress = { onVersion() }) }
-                        .semantics { onLongClick(label = "앱 버전 보기") { onVersion(); true } }
+                        .pointerInput(onVersion) { detectTapGestures(onTap = { actions.setGatewaysOpen(true) }, onLongPress = { onVersion() }) }
+                        .semantics {
+                            onClick(label = "게이트웨이 연결 관리") { actions.setGatewaysOpen(true); true }
+                            onLongClick(label = "앱 버전 보기") { onVersion(); true }
+                        }
                         .testTag("connection-status").padding(horizontal = 8.dp, vertical = 2.dp),
                 )
             }
@@ -781,20 +853,17 @@ private fun BouncingAvatar(live: Boolean, busy: Boolean, statusOpen: Boolean = f
             }
         }
     }
+    val profile = LocalProfile.current
     Box(Modifier.width(AVATAR_COLUMN_DP.dp)) {
-        Image(
-            painterResource(R.drawable.zigmini_profile),
-            contentDescription = "zigmini",
-            modifier = Modifier
+        val face = Modifier
                 .offset {
                     IntOffset(
                         (SWAY_DP + SWAY_DP * sin(2 * PI * phase).toFloat()).dp.roundToPx(),
                         (-HOP_DP * abs(sin(4 * PI * phase)).toFloat()).dp.roundToPx(),
                     )
                 }
-                .size(FACE_DP.dp)
-                .testTag("head-avatar"),
-        )
+                .testTag("head-avatar")
+        AgentAvatar(profile.agentAvatar, profile.agentName, face, size = FACE_DP.toInt())
         // A tap switches between the chat and the work status screen like a tab. A sibling over the column, so the moving
         // face keeps its own semantics and the motion is unchanged.
         Box(
@@ -854,17 +923,20 @@ private fun MessageList(
     val canDown by remember { derivedStateOf { list.canScrollForward } }
     Box(Modifier.fillMaxSize()) {
     val readKey = items.lastOrNull { it is ChatItem.User }?.key
+    val profile = LocalProfile.current
+    val agent: @Composable () -> Unit = { AgentAvatar(profile.agentAvatar, profile.agentName, Modifier.testTag("bot-avatar")) }
+    val user: @Composable () -> Unit = { LetterAvatar(profile.userName, Zig.ok) }
     LazyColumn(Modifier.fillMaxSize().testTag("messages"), state = list, contentPadding = PaddingValues(vertical = 8.dp)) {
         items(items, key = { it.key }) { item ->
             when (item) {
-                is ChatItem.User -> MessageRow("redacted", "자", Zig.ok, clock(item.ts), if (item.voice) "음성" else null, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key, read = item.key == readKey) {
+                is ChatItem.User -> MessageRow(profile.userName, user, clock(item.ts), if (item.voice) "음성" else null, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key, read = item.key == readKey) {
                     item.references.forEach { ReferenceTag(it, Modifier.testTag("sent-reference-${it.seq}")) }
                     if (item.images.isNotEmpty()) UserImages(item.images, serverUrl)
                     if (item.images.isEmpty() || item.text.isNotBlank()) CopyOnSelect { Text(item.text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp) }
                 }
-                is ChatItem.Bot -> if (item.precomment) MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), "안내", nameColor = Zig.botName, messageKey = item.key) {
+                is ChatItem.Bot -> if (item.precomment) MessageRow(profile.agentName, agent, clock(item.ts), "안내", nameColor = Zig.botName, messageKey = item.key) {
                     Text(item.text, color = Zig.muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.testTag("precomment-${item.key}"))
-                } else MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), null, nameColor = Zig.botName, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key) {
+                } else MessageRow(profile.agentName, agent, clock(item.ts), null, nameColor = Zig.botName, reference = item.reference(), referencesEnabled = referencesEnabled, onReference = actions.addReference, messageKey = item.key) {
                     CopyOnSelect {
                         AnswerText(item.text, serverUrl, item.streaming) { text, streaming -> AnswerMarkdown(text, streaming) }
                     }
@@ -875,7 +947,7 @@ private fun MessageList(
                     fontSize = 13.sp,
                     modifier = Modifier.padding(start = 64.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
                 )
-                is ChatItem.Action -> MessageRow("zigmini", "Z", Zig.accent, clock(item.ts), if (item.request.permission) "권한 요청" else "질문", nameColor = Zig.botName) {
+                is ChatItem.Action -> MessageRow(profile.agentName, agent, clock(item.ts), if (item.request.permission) "권한 요청" else "질문", nameColor = Zig.botName) {
                     ActionCard(item, inbox, online, actions)
                 }
             }
@@ -919,7 +991,7 @@ private fun NavButton(label: String, tag: String, enabled: Boolean, onClick: () 
 
 @Composable
 private fun MessageRow(
-    name: String, avatar: String, color: Color, time: String, tag: String?, nameColor: Color = Zig.text,
+    name: String, avatar: @Composable () -> Unit, time: String, tag: String?, nameColor: Color = Zig.text,
     reference: MessageReference? = null, referencesEnabled: Boolean = true, onReference: (Long) -> Unit = {},
     messageKey: String = "", read: Boolean = false, body: @Composable () -> Unit,
 ) {
@@ -931,7 +1003,7 @@ private fun MessageRow(
         .referenceSwipe(reference.seq, referencesEnabled, onReference) { x, active -> dragX = x; dragging = active }
     // The gesture reads positions before this offset, so moving the row does not change the measured drag.
     Row(swipe.fillMaxWidth().offset { IntOffset(shownX.roundToInt(), 0) }.padding(horizontal = 12.dp, vertical = 6.dp)) {
-        Avatar(avatar, color)
+        avatar()
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             // Improvement 33: no reference button; a left swipe adds the reference, and TalkBack reads the header with a "참조" action.
@@ -976,14 +1048,14 @@ private fun Modifier.referenceSwipe(seq: Long, enabled: Boolean, add: (Long) -> 
         }
     }
 
-private fun MessageReference.roleLabel() = if (role == "user") "나" else "zigmini"
+private fun MessageReference.roleLabel(agentName: String) = if (role == "user") "나" else agentName
 
 @Composable
 private fun ReferenceTag(reference: MessageReference, modifier: Modifier = Modifier, enabled: Boolean = true, remove: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(vertical = 2.dp).border(1.dp, Zig.neutral, RoundedCornerShape(4.dp))
         .background(Zig.card, RoundedCornerShape(4.dp)).padding(8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("${reference.roleLabel()}: ${reference.preview}", color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
+        Text("${reference.roleLabel(LocalProfile.current.agentName)}: ${reference.preview}", color = Zig.text, fontSize = 13.sp, lineHeight = 19.sp,
             modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (remove != null) PillButton("제거", Zig.neutral, enabled = enabled,
             modifier = Modifier.testTag("reference-remove-${reference.seq}").semantics {
@@ -1282,8 +1354,18 @@ private fun InboxPanel(state: UiState, actions: AppActions) {
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Zig.deep))
         InboxStatus(state, online, actions)
+        val list = rememberLazyListState()
+        val focus = state.inboxFocus
+        LaunchedEffect(focus, inbox.sorted, inbox.loaded) {
+            if (focus == null) return@LaunchedEffect
+            val index = inbox.sorted.indexOfFirst { it.originalActionId == focus || it.id == focus }
+            if (index >= 0) list.scrollToItem(index)
+            // A question already answered elsewhere is no longer listed: the inbox just stays at its top.
+            if (index >= 0 || inbox.loaded) actions.inboxFocusHandled()
+        }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().testTag("inbox-list"),
+            state = list,
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -1940,6 +2022,92 @@ private fun Composer(state: UiState, actions: AppActions, draft: TextFieldValue,
             if (state.recording && state.voiceAvailable) PillButton("취소", Zig.neutral, modifier = Modifier.testTag("ptt-cancel")) { actions.pttCancel() }
             if (state.chat.running) PillButton("중단", Zig.danger, modifier = Modifier.testTag("interrupt")) { actions.interrupt() }
         }
+    }
+}
+
+internal const val VOICE_STATUS_HINT = "음성 설치와 켜기·끄기는 맥의 웹 설정에서 합니다."
+
+internal fun voiceStatusText(view: VoiceStatusView): String = when (view) {
+    is VoiceStatusView.NotInstalled -> "설치 안 됨 · 약 ${view.sizeGb}GB"
+    is VoiceStatusView.Installing -> "설치 중 ${view.percent}%"
+    is VoiceStatusView.Installed -> if (view.on) "설치됨 · 켜짐" else "설치됨 · 꺼짐"
+    is VoiceStatusView.HostManaged -> if (view.on) "켜짐 · 맥의 음성 구성" else "꺼짐 · 맥의 음성 구성"
+}
+
+/** The active gateway's voice status, read only (plan Todo 45): no control here changes the gateway's voice. */
+@Composable
+internal fun VoiceStatusCard(view: VoiceStatusView, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).padding(10.dp).testTag("voice-status"),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text("음성", color = Zig.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+        Text(voiceStatusText(view), color = Zig.text, fontSize = 13.sp, modifier = Modifier.testTag("voice-status-state"))
+        when (view) {
+            is VoiceStatusView.Installing -> {
+                LinearProgressIndicator(
+                    progress = { view.percent / 100f },
+                    modifier = Modifier.fillMaxWidth().testTag("voice-install-progress"),
+                    color = Zig.accent,
+                    trackColor = Zig.neutral,
+                )
+                Text(view.stage, color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("voice-status-stage"))
+            }
+            is VoiceStatusView.NotInstalled -> view.failure?.let {
+                Text("지난 설치 실패: $it", color = Zig.warn, fontSize = 12.sp, modifier = Modifier.testTag("voice-status-failure"))
+            }
+            else -> Unit
+        }
+        Text(VOICE_STATUS_HINT, color = Zig.muted, fontSize = 12.sp, modifier = Modifier.testTag("voice-status-hint"))
+    }
+}
+
+/**
+ * Plan Todo 22: the active gateway's new version line; the close button hides it until the next connection. An npm
+ * install ([VersionNotice.updatable]) also gets the "업데이트" button, which asks for a confirmation first (plan Todo 48).
+ */
+@Composable
+internal fun VersionNoticeBar(
+    notice: dev.zigmini.app.VersionNotice,
+    dismiss: () -> Unit,
+    busy: Boolean = false,
+    update: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
+    var confirming by remember { mutableStateOf(false) }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text("게이트웨이 업데이트") },
+            text = { Text(dev.zigmini.core.updateConfirmText(notice.current, notice.latest), modifier = Modifier.testTag("version-update-confirm-text")) },
+            confirmButton = {
+                TextButton(onClick = { confirming = false; update() }, modifier = Modifier.testTag("version-update-confirm")) { Text("업데이트") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirming = false }, modifier = Modifier.testTag("version-update-cancel")) { Text("취소") }
+            },
+        )
+    }
+    Row(modifier.fillMaxWidth().testTag("version-notice"), verticalAlignment = Alignment.CenterVertically) {
+        Text(dev.zigmini.app.versionNoticeText(notice), color = Zig.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        if (notice.updatable) {
+            TextButton(onClick = { confirming = true }, enabled = !busy, modifier = Modifier.testTag("version-update")) {
+                Text(if (busy) "업데이트 중" else "업데이트")
+            }
+        }
+        Text("✕", color = Zig.text, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp).clickable { dismiss() }.semantics { contentDescription = "새 버전 알림 닫기" })
+    }
+}
+
+/** The "새 앱 버전" row: the served version, the unknown-sources hint and the download button. */
+@Composable
+internal fun AppUpdateBar(versionName: String, busy: Boolean, download: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().testTag("app-update"), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("새 앱 버전 $versionName", color = Zig.text, fontSize = 13.sp, modifier = Modifier.testTag("app-update-version"))
+            Text("출처를 알 수 없는 앱 설치 허가가 필요합니다", color = Zig.muted, fontSize = 12.sp)
+        }
+        TextButton(onClick = download, enabled = !busy, modifier = Modifier.testTag("app-update-download")) { Text("내려받기") }
     }
 }
 

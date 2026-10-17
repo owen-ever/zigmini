@@ -1,0 +1,81 @@
+Todo 26 - 음성을 원할 때 설치하고 켜기: QA 증거 (2026-10-15, 브랜치 feat/npm-26-voice-on-demand)
+격리: 홈 <home> (/tmp/zigmini-qa-26-<시각>/home), launchd 접두사 com.zigmini.qa-26, 포트 18520~18525 (STT 18523, TTS 18524). 운영 STT/TTS(8787/23244/23245)와 ~/.zigmini-gateway는 쓰지 않음.
+정상 설치 시나리오(2)는 실제 설치입니다: GitHub의 uv 0.13.1(고정 sha256 확인), 실제 uv sync, 실제 모델 받기(whisper-large-v3-turbo, Qwen3-TTS CustomVoice 8bit), 실제 launchd 시험 라벨. 끝난 뒤 격리 홈(모델 포함)을 지웠습니다.
+비밀 값: 이 시험에는 토큰·키가 없음.
+
+== 1. ffmpeg 없음: STT 서버가 PyAV로 직접 디코딩 ==
+PATH=/usr/bin:/bin:/usr/sbin:/sbin, ffmpeg check: [exit 0] exit=1 (command -v ffmpeg 실패)
+서버: /opt/homebrew/bin/uv run --script <복사한 host/stt-server/server.py>, STT_PORT=18523, HF_HUB_OFFLINE=1 (이미 있던 whisper 캐시만 씀, 새로 받지 않음)
+health: 200 {"status":"ok","model":"mlx-community/whisper-large-v3-turbo","language":"ko"}
+health wait 22.358s healthy=true aborted=null peakProcMB=224
+webm (test/fixtures/voice/ko-hello.webm, opus, 4491 bytes): HTTP 200 {"text":"안녕하세요.","language":"ko","model":"mlx-community/whisper-large-v3-turbo"} -> "안녕" 포함=true
+wav (say -v Yuna "안녕하세요" -> afconvert -f WAVE -d LEI16): HTTP 200 {"text":"안녕하세요.","language":"ko","model":"mlx-community/whisper-large-v3-turbo"} -> "안녕" 포함=true
+m4a (afconvert -f m4af -d aac): HTTP 200 {"text":"안녕하세요.","language":"ko","model":"mlx-community/whisper-large-v3-turbo"} -> "안녕" 포함=true
+최대 프로세스 RSS 약 491MB (상한 3GB 이하). 서버 정지 뒤 18523 LISTEN 수: 0, pgrep zigmini-qa-26: none
+
+== 2. happy: 격리 홈 실제 설치 -> 음성 켜기 -> STT/TTS health 200 -> 전사·합성 -> 끄기 -> 프로세스 0 -> 정리 ==
+첫 시도에서 실제 결함을 찾았습니다: UV_PYTHON_PREFERENCE=only-managed와 requires-python ">=3.11"로 uv가 CPython 3.15를 골랐고, mlx-whisper가 쓰는 torch에 cp315 휠이 없어 deps 단계가 실패했습니다(종료 코드 1, "No solution found ... cp315"). 설치기의 uv 환경에 UV_PYTHON=3.12를 넣어 고쳤고(src/voice/install.ts VOICE_PYTHON), 같은 홈에서 다시 실행하니 실패한 deps 단계부터 이어졌습니다(uv·servers는 건너뜀).
+-- 실행 기록 (시각, 단계 경과 시간, voice.install.progress) --
+install 2026-10-15T10:21:52.051Z [+0.0s] lock 0.13.1 sha256 cfe454573412... done steps so far []
+install 2026-10-15T10:21:52.051Z [+0.0s] voice.install.progress {"state":"running","step":"uv","index":1,"total":5,"message":"uv 내려받기와 무결성 확인"}
+install 2026-10-15T10:21:52.648Z [+0.6s] voice.install.progress {"state":"running","step":"servers","index":2,"total":5,"message":"음성 서버 파일 복사"}
+install 2026-10-15T10:21:52.649Z [+0.6s] voice.install.progress {"state":"running","step":"deps","index":3,"total":5,"message":"Python 의존성 설치"}
+install 2026-10-15T10:21:57.151Z [+5.1s] voice.install.progress {"state":"failed","step":"deps","index":3,"total":5,"message":"STT 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 1)","error":"deps_failed"}
+install 2026-10-15T10:21:57.151Z [+5.1s] status {"installable":true,"installed":false,"estimateBytes":8589934592,"progress":{"state":"failed","step":"deps","index":3,"total":5,"message":"STT 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 1)","error":"deps_failed"}}
+install 2026-10-15T10:21:57.168Z [+5.1s] disk(kB) 5412	<qa>~/uv-cache | 74192	<qa>~/python | 106820	<qa>~
+install 2026-10-15T10:22:14.588Z [+0.0s] lock 0.13.1 sha256 cfe454573412... done steps so far ["uv","servers"]
+install 2026-10-15T10:22:14.588Z [+0.0s] voice.install.progress {"state":"running","step":"deps","index":3,"total":5,"message":"Python 의존성 설치"}
+install 2026-10-15T10:22:25.473Z [+10.9s] voice.install.progress {"state":"running","step":"models","index":4,"total":5,"message":"음성 모델 내려받기"}
+install 2026-10-15T10:22:26.197Z [+11.6s] voice.install.progress {"state":"running","step":"models","index":4,"total":5,"message":"모델 받는 중: mlx-community/whisper-large-v3-turbo"}
+install 2026-10-15T10:22:52.413Z [+37.8s] voice.install.progress {"state":"running","step":"models","index":4,"total":5,"message":"모델 받음: mlx-community/whisper-large-v3-turbo"}
+install 2026-10-15T10:22:52.414Z [+37.8s] voice.install.progress {"state":"running","step":"models","index":4,"total":5,"message":"모델 받는 중: mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"}
+install 2026-10-15T10:23:32.469Z [+77.9s] voice.install.progress {"state":"running","step":"models","index":4,"total":5,"message":"모델 받음: mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"}
+install 2026-10-15T10:23:32.511Z [+77.9s] voice.install.progress {"state":"running","step":"launchd","index":5,"total":5,"message":"음성 서버 등록"}
+install 2026-10-15T10:23:32.520Z [+77.9s] voice.install.progress {"state":"done","step":null,"index":5,"total":5,"message":"음성 설치 완료"}
+install 2026-10-15T10:23:32.520Z [+77.9s] status {"installable":true,"installed":true,"estimateBytes":8589934592,"progress":{"state":"done","step":null,"index":5,"total":5,"message":"음성 설치 완료"}}
+install 2026-10-15T10:23:33.457Z [+78.9s] disk(kB) 4591892	<qa>~/models | 3065060	<qa>~/uv-cache | 145708	<qa>~/python | 7831948	<qa>~
+on 2026-10-15T10:23:37.406Z [+0.0s] voice on: setting=on installed=true enabled=true
+on 2026-10-15T10:23:37.421Z [+0.0s] applyVoiceAgents(true) errors []
+on 2026-10-15T10:23:49.682Z [+12.3s] tts health 200 {"ok":true,"model":"Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit","speaker":"sohee"} after 12s, rss 856MB
+on 2026-10-15T10:23:55.771Z [+18.4s] stt health 200 {"status":"ok","model":"<qa>~/models/mlx-community/whisper-large-v3-turbo","language":"ko"} after 18s, rss 211MB
+on 2026-10-15T10:23:55.777Z [+18.4s] agent PATH <qa>~/bin:/usr/bin:/bin:/usr/sbin:/sbin: command -v ffmpeg exit 1
+on 2026-10-15T10:23:58.383Z [+21.0s] transcribe ko-hello.webm: HTTP 200 {"text":"안녕하세요.","language":"ko","model":"<home>/voice/models/mlx-community/whisper-large-v3-turbo"} in 2.6s, contains 안녕=true
+on 2026-10-15T10:23:58.782Z [+21.4s] transcribe hello.wav: HTTP 200 {"text":"안녕하세요.","language":"ko","model":"<home>/voice/models/mlx-community/whisper-large-v3-turbo"} in 0.4s, contains 안녕=true
+on 2026-10-15T10:24:03.414Z [+26.0s] tts speech: HTTP 200 audio/wav 192044 bytes, RIFF=true in 4.6s
+on 2026-10-15T10:24:03.435Z [+26.0s] peak rss MB {"stt":435,"tts":856} stopped {}
+off 2026-10-15T10:24:10.577Z [+0.0s] applyVoiceAgents(false) errors []
+off 2026-10-15T10:24:13.610Z [+3.1s] after off: launchd [null,null] live agent pids 0 plists [false,false] stt health null tts health null
+-- voice.install.progress 이벤트 (progress.jsonl) --
+{"at":"2026-10-15T10:21:52.051Z","state":"running","step":"uv","index":1,"total":5,"message":"uv 내려받기와 무결성 확인"}
+{"at":"2026-10-15T10:21:52.648Z","state":"running","step":"servers","index":2,"total":5,"message":"음성 서버 파일 복사"}
+{"at":"2026-10-15T10:21:52.649Z","state":"running","step":"deps","index":3,"total":5,"message":"Python 의존성 설치"}
+{"at":"2026-10-15T10:21:57.151Z","state":"failed","step":"deps","index":3,"total":5,"message":"STT 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 1)","error":"deps_failed"}
+{"at":"2026-10-15T10:22:14.588Z","state":"running","step":"deps","index":3,"total":5,"message":"Python 의존성 설치"}
+{"at":"2026-10-15T10:22:25.473Z","state":"running","step":"models","index":4,"total":5,"message":"음성 모델 내려받기"}
+{"at":"2026-10-15T10:22:26.197Z","state":"running","step":"models","index":4,"total":5,"message":"모델 받는 중: mlx-community/whisper-large-v3-turbo"}
+{"at":"2026-10-15T10:22:52.413Z","state":"running","step":"models","index":4,"total":5,"message":"모델 받음: mlx-community/whisper-large-v3-turbo"}
+{"at":"2026-10-15T10:22:52.414Z","state":"running","step":"models","index":4,"total":5,"message":"모델 받는 중: mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"}
+{"at":"2026-10-15T10:23:32.470Z","state":"running","step":"models","index":4,"total":5,"message":"모델 받음: mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"}
+{"at":"2026-10-15T10:23:32.511Z","state":"running","step":"launchd","index":5,"total":5,"message":"음성 서버 등록"}
+{"at":"2026-10-15T10:23:32.520Z","state":"done","step":null,"index":5,"total":5,"message":"음성 설치 완료"}
+-- 요약 --
+설치 시간: uv 0.6초, deps 10.9초(재시도), 모델 받기 67초(whisper 26초, Qwen3-TTS 40초), 합계 약 1.5분(실패한 첫 시도 5초 제외).
+설치 크기: models 4.4GB, uv-cache 2.9GB, python 0.14GB, voice 폴더 합계 7.5GB (화면 예상값 8GB).
+음성 켜기 뒤 TTS health 200까지 12초, STT health 200까지 18초. 최대 RSS: STT 435MB, TTS 856MB (상한 3GB 이하, 멈춘 서버 없음).
+끄기 뒤 정리: launchctl list | grep com.zigmini.qa-26 -> 0, plist 0, pgrep -fl zigmini-qa-26 -> 비어 있음, 18523/18524 LISTEN 0, /tmp/zigmini-qa-26-* 없음(모델 포함 삭제).
+
+== 3. failure: 잘못된 uv sha256 ==
+== failure: wrong uv sha256 (pinned host/voice/uv.lock.json, download returns a different archive)
+progress {"state":"running","step":"uv","index":1,"total":5,"message":"uv 내려받기와 무결성 확인"}
+progress {"state":"failed","step":"uv","index":1,"total":5,"message":"uv 0.13.1 내려받기의 sha256이 고정 값과 다릅니다. 설치를 중단했습니다","error":"uv_sha256_mismatch"}
+failed status {"state":"failed","step":"uv","index":1,"total":5,"message":"uv 0.13.1 내려받기의 sha256이 고정 값과 다릅니다. 설치를 중단했습니다","error":"uv_sha256_mismatch"}
+voice folder created=false, home created=false
+
+== 4. 고정 값 확인: 실제 uv 릴리스 ==
+== pinned value check: real https://github.com/astral-sh/uv/releases/download/0.13.1/uv-aarch64-apple-darwin.tar.gz
+downloaded 14280170 bytes, sha256 matches uv.lock.json=true
+archive entries: uv-aarch64-apple-darwin/, uv-aarch64-apple-darwin/uvx, uv-aarch64-apple-darwin/uv
+uv 0.13.1 (62faed335 2026-10-13 aarch64-apple-darwin)
+      --script <SCRIPT>
+55:  -s, --script
+(uv sync --script, uv run -s/--script 옵션이 0.13.1에 있음)

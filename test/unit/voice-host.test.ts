@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
 	bash, cleanup, GUARDS, healthy, LIB, listeners, markerFile, PRODUCTION_PORTS, readFile, ROOT, sandbox, settingFile,
@@ -27,6 +28,25 @@ const allHealthy = async (b: Sandbox) => (await Promise.all(Object.values(b.port
 const allFree = (b: Sandbox) => Object.values(b.ports).every((port) => listeners(port).length === 0);
 
 for (const guard of GUARDS) test(`improvement 71 guard: ${guard.name}`, () => guard.run(LIB), 60_000);
+
+test("cleanup leaves a listener it did not start on one of its ports alone (Todo 47)", async () => {
+	const created = sandbox();
+	const elsewhere = mkdtempSync(join(tmpdir(), "zgw-voice-other-"));
+	const other = Bun.spawn(["python3", "-m", "http.server", String(created.ports.mlx), "--bind", "127.0.0.1", "--directory", elsewhere],
+		{ stdout: "ignore", stderr: "ignore" });
+	try {
+		await waitUntil("the other listener", () => listeners(created.ports.mlx).length > 0);
+		const before = listeners(created.ports.mlx);
+		await cleanup(created);
+		expect(other.exitCode).toBeNull();
+		expect(other.signalCode).toBeNull();
+		expect(listeners(created.ports.mlx)).toEqual(before);
+	} finally {
+		other.kill(9);
+		await other.exited;
+		rmSync(elsewhere, { recursive: true, force: true });
+	}
+}, 60_000);
 
 test("voice.sh off stops the three servers, then on starts them again, and status names each state", async () => {
 	const b = box();

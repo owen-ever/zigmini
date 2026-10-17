@@ -1,0 +1,119 @@
+{
+  "target": "bug 58 check suite output capture (host/omo-check/suite-result.ts)",
+  "seed": 284947932,
+  "count": 12,
+  "candidates": 28,
+  "excluded": {},
+  "ms": 7,
+  "results": [
+    {
+      "id": "host/omo-check/suite-result.ts#relational-flip#0#const size = kept < (r.outputBytes ?? kept) ? `마지막 ${kept}바이트 / 전체 ${r.outputBytes}바이트` : `전체 ${kept}바이트`;",
+      "file": "host/omo-check/suite-result.ts",
+      "line": 45,
+      "operator": "relational-flip",
+      "before": "\t\tconst size = kept < (r.outputBytes ?? kept) ? `마지막 ${kept}바이트 / 전체 ${r.outputBytes}바이트` : `전체 ${kept}바이트`;",
+      "after": "\t\tconst size = kept <= (r.outputBytes ?? kept) ? `마지막 ${kept}바이트 / 전체 ${r.outputBytes}바이트` : `전체 ${kept}바이트`;",
+      "killedBy": "log-lines-add-one-output-block-per-failing-suite: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/suite-result.ts#equality-flip#0#if (code !== 0 && failures.length === 0) failures.push(out.trim().split(\"\\n\").slice(-5).join(\" / \"));",
+      "file": "host/omo-check/suite-result.ts",
+      "line": 31,
+      "operator": "equality-flip",
+      "before": "\tif (code !== 0 && failures.length === 0) failures.push(out.trim().split(\"\\n\").slice(-5).join(\" / \"));",
+      "after": "\tif (code === 0 && failures.length === 0) failures.push(out.trim().split(\"\\n\").slice(-5).join(\" / \"));",
+      "killedBy": "passing-suite-stays-one-summary-line: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-check/suite-result.ts#number-shift#0#if (code !== 0 && failures.length === 0) failures.push(out.trim().split(\"\\n\").slice(-5).join(\" / \"));",
+      "file": "host/omo-check/suite-result.ts",
+      "line": 31,
+      "operator": "number-shift",
+      "before": "\tif (code !== 0 && failures.length === 0) failures.push(out.trim().split(\"\\n\").slice(-5).join(\" / \"));",
+      "after": "\tif (code !== 1 && failures.length === 0) failures.push(out.trim().split(\"\\n\").slice(-5).join(\" / \"));",
+      "killedBy": "passing-suite-stays-one-summary-line: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-check/suite-result.ts#equality-flip#0#if (r.output === undefined) return [summary];",
+      "file": "host/omo-check/suite-result.ts",
+      "line": 43,
+      "operator": "equality-flip",
+      "before": "\t\tif (r.output === undefined) return [summary];",
+      "after": "\t\tif (r.output !== undefined) return [summary];",
+      "killedBy": "passing-suite-stays-one-summary-line: The \"string\" argument must be of type string or an instance of Buffer or ArrayBuffer. Received undefined"
+    },
+    {
+      "id": "host/omo-check/suite-result.ts#statement-deletion#0#if (r.output === undefined) return [summary];",
+      "file": "host/omo-check/suite-result.ts",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "\t\tif (r.output === undefined) return [summary];",
+      "after": "",
+      "killedBy": "passing-suite-stays-one-summary-line: The \"string\" argument must be of type string or an instance of Buffer or ArrayBuffer. Received undefined"
+    },
+    {
+      "id": "host/omo-check/suite-result.ts#equality-flip#1#const fail = count(\"fail\") || (code !== 0 && failures.length === 0 ? 1 : failures.length);",
+      "file": "host/omo-check/suite-result.ts",
+      "line": 30,
+      "operator": "equality-flip",
+      "before": "\tconst fail = count(\"fail\") || (code !== 0 && failures.length === 0 ? 1 : failures.length);",
+      "after": "\tconst fail = count(\"fail\") || (code !== 0 && failures.length !== 0 ? 1 : failures.length);",
+      "killedBy": "nonzero-exit-without-fail-lines-is-a-failure-with-output: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-check/suite-result.ts#statement-deletion#0#return bytes.subarray(bytes.length - max).toString(\"utf8\").replace(/^\\uFFFD+/, \"\");",
+      "file": "host/omo-check/suite-result.ts",
+      "line": 24,
+      "operator": "statement-deletion",
+      "before": "\treturn bytes.subarray(bytes.length - max).toString(\"utf8\").replace(/^\\uFFFD+/, \"\");",
+      "after": "",
+      "killedBy": "cap-keeps-the-last-bytes-without-a-split-character: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/suite-result.ts#logical-flip#0#const fail = count(\"fail\") || (code !== 0 && failures.length === 0 ? 1 : failures.length);",
+      "file": "host/omo-check/suite-result.ts",
+      "line": 30,
+      "operator": "logical-flip",
+      "before": "\tconst fail = count(\"fail\") || (code !== 0 && failures.length === 0 ? 1 : failures.length);",
+      "after": "\tconst fail = count(\"fail\") && (code !== 0 && failures.length === 0 ? 1 : failures.length);",
+      "killedBy": "nonzero-exit-without-fail-lines-is-a-failure-with-output: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-check/suite-result.ts#number-shift#0#const count = (label: string) => Number(new RegExp(`^\\\\s*(\\\\d+) ${label}$`, \"m\").exec(out)?.[1] ?? 0);",
+      "file": "host/omo-check/suite-result.ts",
+      "line": 28,
+      "operator": "number-shift",
+      "before": "\tconst count = (label: string) => Number(new RegExp(`^\\\\s*(\\\\d+) ${label}$`, \"m\").exec(out)?.[1] ?? 0);",
+      "after": "\tconst count = (label: string) => Number(new RegExp(`^\\\\s*(\\\\d+) ${label}$`, \"m\").exec(out)?.[2] ?? 0);",
+      "killedBy": "failing-suite-keeps-full-output-with-names-and-assertions: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-check/suite-result.ts#equality-flip#0#if (code !== 0 || fail > 0) {",
+      "file": "host/omo-check/suite-result.ts",
+      "line": 33,
+      "operator": "equality-flip",
+      "before": "\tif (code !== 0 || fail > 0) {",
+      "after": "\tif (code === 0 || fail > 0) {",
+      "killedBy": "passing-suite-stays-one-summary-line: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-check/suite-result.ts#logical-flip#1#const fail = count(\"fail\") || (code !== 0 && failures.length === 0 ? 1 : failures.length);",
+      "file": "host/omo-check/suite-result.ts",
+      "line": 30,
+      "operator": "logical-flip",
+      "before": "\tconst fail = count(\"fail\") || (code !== 0 && failures.length === 0 ? 1 : failures.length);",
+      "after": "\tconst fail = count(\"fail\") || (code !== 0 || failures.length === 0 ? 1 : failures.length);",
+      "killedBy": "passing-suite-stays-one-summary-line: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-check/suite-result.ts#number-shift#2#const fail = count(\"fail\") || (code !== 0 && failures.length === 0 ? 1 : failures.length);",
+      "file": "host/omo-check/suite-result.ts",
+      "line": 30,
+      "operator": "number-shift",
+      "before": "\tconst fail = count(\"fail\") || (code !== 0 && failures.length === 0 ? 1 : failures.length);",
+      "after": "\tconst fail = count(\"fail\") || (code !== 0 && failures.length === 0 ? 2 : failures.length);",
+      "killedBy": "nonzero-exit-without-fail-lines-is-a-failure-with-output: Expected values to be strictly deep-equal:"
+    }
+  ],
+  "survivors": []
+}

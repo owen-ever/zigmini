@@ -70,6 +70,22 @@ import java.util.concurrent.TimeUnit
 class AppModelTest {
     private val app: Application get() = RuntimeEnvironment.getApplication()
 
+    @Test
+    fun freshInstallOpensPairingWithoutTryingAnUnconfiguredGateway() {
+        app.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().clear().commit()
+
+        assertNull(GatewayStore(app).list().activeEntry)
+        val model = AppModel(app)
+        assertEquals(Screen.Pairing, model.ui.value.screen)
+        assertFalse(model.ui.value.busy)
+
+        model.refresh()
+        drainMain()
+        assertEquals(Screen.Pairing, model.ui.value.screen)
+        assertFalse(model.ui.value.busy)
+        assertNull(model.ui.value.errorNotice)
+    }
+
     private fun referenceChat(): ChatState = ChatState(items = (1L..5L).map {
         dev.zigmini.core.ChatItem.User("u$it", "", "source $it", false, sourceSeq = it)
     } + listOf(
@@ -1526,6 +1542,76 @@ class AppModelTest {
         ts = "2026-10-13T00:00:00.000Z",
         data = buildJsonObject { put("enabled", enabled) },
     )
+
+    private fun versionAvailable(latest: String) = Envelope(
+        type = "version.available",
+        conv = "*",
+        ts = "2026-10-15T00:00:00.000Z",
+        data = buildJsonObject { put("current", "0.7.0-beta.14"); put("latest", latest); put("updatable", true) },
+    )
+
+    private fun updateModel(updateStatus: suspend () -> kotlinx.serialization.json.JsonElement?) = AppModel(app, AppModelTestHooks(
+        initialState = initialState(ChatState(omo = "ready"), InboxState()).copy(serverUrl = "http://127.0.0.1:9"),
+        decisions = { _, _ -> DecisionsPage() },
+        answerDecision = { _, _ -> error("answer is not used") },
+        updateStatus = updateStatus,
+    ))
+
+    @Test
+    fun aVersionAvailableFrameShowsTheNoticeAndTheCloseButtonHidesIt() {
+        val model = updateModel { null }
+        assertNull(model.ui.value.versionNotice)
+        model.handleEnvelope(Envelope("version.available", "*", "2026-10-15T00:00:00.000Z", buildJsonObject { put("latest", "0.7.0-beta.15") }))
+        assertNull("a frame without both versions is ignored", model.ui.value.versionNotice)
+        model.handleEnvelope(versionAvailable("0.7.0-beta.15"))
+        assertEquals(VersionNotice("0.7.0-beta.14", "0.7.0-beta.15", true), model.ui.value.versionNotice)
+        model.dismissVersionNotice()
+        assertNull(model.ui.value.versionNotice)
+    }
+
+    @Test
+    fun updateProgressAndResultFramesShowTheUpdateLine() {
+        val model = updateModel { null }
+        assertNull(model.ui.value.updateLine)
+        model.handleEnvelope(Envelope("update.progress", "*", "2026-10-15T00:00:00.000Z", buildJsonObject { put("from", "0.7.0-beta.14"); put("to", "0.7.0-beta.15"); put("label", "새 버전을 설치하는 중") }))
+        assertEquals("업데이트 중 (0.7.0-beta.14 → 0.7.0-beta.15): 새 버전을 설치하는 중", model.ui.value.updateLine)
+        model.handleEnvelope(Envelope("update.result", "*", "2026-10-15T00:00:00.000Z", buildJsonObject { put("from", "0.7.0-beta.14"); put("to", "0.7.0-beta.15"); put("ok", true) }))
+        assertEquals("업데이트를 마쳤습니다: 0.7.0-beta.14 → 0.7.0-beta.15", model.ui.value.updateLine)
+    }
+
+    @Test
+    fun theConnectReadsTheUpdateStatusAndASlowerReadNeverOverwritesANewerFrame() {
+        val reads = mutableListOf<CompletableDeferred<kotlinx.serialization.json.JsonElement?>>()
+        val model = updateModel { CompletableDeferred<kotlinx.serialization.json.JsonElement?>().also { reads += it }.await() }
+        model.onSocketState(GatewaySocket.State.OPEN)
+        drainMain()
+        assertEquals("the connect reads the status", 1, reads.size)
+        model.handleEnvelope(versionAvailable("0.7.0-beta.16"))
+        reads[0].complete(buildJsonObject { put("current", "0.7.0-beta.14"); put("latest", "0.7.0-beta.15"); put("available", true); put("updatable", true) })
+        drainMain()
+        assertEquals("the newer frame wins", "0.7.0-beta.16", model.ui.value.versionNotice?.latest)
+
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        model.onSocketState(GatewaySocket.State.OPEN)
+        drainMain()
+        reads[1].complete(buildJsonObject { put("current", "0.7.0-beta.16"); put("latest", "0.7.0-beta.16"); put("available", false); put("updatable", true) })
+        drainMain()
+        assertNull("an up-to-date status clears the notice", model.ui.value.versionNotice)
+
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        model.onSocketState(GatewaySocket.State.OPEN)
+        drainMain()
+        reads[2].complete(buildJsonObject { put("current", "0.7.0-beta.16"); put("latest", "0.7.1"); put("available", true); put("updatable", false) })
+        drainMain()
+        assertEquals(VersionNotice("0.7.0-beta.16", "0.7.1", false), model.ui.value.versionNotice)
+
+        model.onSocketState(GatewaySocket.State.CLOSED)
+        model.onSocketState(GatewaySocket.State.OPEN)
+        drainMain()
+        reads[3].complete(null)
+        drainMain()
+        assertEquals("an unanswered read keeps the notice", "0.7.1", model.ui.value.versionNotice?.latest)
+    }
 
     private fun turnCompleted(seq: Long) = Envelope(
         type = "turn.completed",

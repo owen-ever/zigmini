@@ -12,8 +12,8 @@ export const ROOT = join(import.meta.dir, "..", "..");
 export const SCRIPT_FILE = "host/omo-check/thread-gateway-schema.ts";
 export type Schema = typeof import("../../host/omo-check/thread-gateway-schema.ts");
 
+// readStoreSchema moved to src/engine/schema-guard.ts; test/mutation/schema-guard.test.ts mutates it there.
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	"function stringEnd(", "export function countElements(", "export function supportedSchema(", "export function readStoreSchema(",
 	"export function verdict(", "export function warningsSinceStart(", "export function support(", "export function storeText(",
 	"function supportText(", "export function doctorReport(", "export function candidateReport(",
 ].map((anchor) => ({ file: SCRIPT_FILE, anchor }));

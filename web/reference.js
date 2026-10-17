@@ -6,6 +6,7 @@
 export const MAX_REFERENCES = 4;
 // The gateway forwards the tagged sources' images with the new attachments and admits at most this many in one message.
 export const MAX_IMAGES = 4;
+// The assistant label is the agent's profile name (improvement 87): app.js passes `{ ...ROLE_LABELS, assistant: agentName }`.
 export const ROLE_LABELS = { user: "나", assistant: "zigmini" };
 export const NOTICES = {
 	duplicate: "이미 참조한 메시지입니다.",
@@ -164,7 +165,7 @@ export function rowSource(row) {
 	return (row && rowSources.get(row)) ?? null;
 }
 
-function referenceChip(ref, locked, onRemove) {
+function referenceChip(ref, locked, onRemove, labels) {
 	const chip = document.createElement("li");
 	chip.className = "ref-tag";
 	chip.tabIndex = 0;
@@ -174,7 +175,8 @@ function referenceChip(ref, locked, onRemove) {
 	const label = referenceLabel(ref);
 	const role = document.createElement("span");
 	role.className = "ref-tag-role";
-	role.textContent = ROLE_LABELS[ref.role];
+	role.dataset.role = ref.role;
+	role.textContent = labels[ref.role];
 	const text = document.createElement("span");
 	text.className = "ref-tag-text";
 	text.textContent = label;
@@ -197,16 +199,17 @@ function referenceChip(ref, locked, onRemove) {
 
 /**
  * Draws the tray: one focusable chip per tag (Delete/Backspace or its button removes it, both idle while locked), then
- * the notice in the live status region. The tray hides when there is neither.
+ * the notice in the live status region. The tray hides when there is neither. [labels] names each role (ROLE_LABELS with
+ * the agent's current name as `assistant`).
  */
-export function renderReferenceTray({ tray, list, note }, refs, onRemove) {
-	list.replaceChildren(...refs.items.map((ref) => referenceChip(ref, refs.locked, onRemove)));
+export function renderReferenceTray({ tray, list, note }, refs, onRemove, labels = ROLE_LABELS) {
+	list.replaceChildren(...refs.items.map((ref) => referenceChip(ref, refs.locked, onRemove, labels)));
 	note.textContent = refs.notice;
 	tray.hidden = refs.items.length === 0 && !refs.notice;
 }
 
 /** The quotes a stored user message shows for the references it carried; text goes in as DOM text only. */
-export function sentReferenceBlock(list) {
+export function sentReferenceBlock(list, labels = ROLE_LABELS) {
 	const block = document.createElement("div");
 	block.className = "msg-refs";
 	for (const ref of list) {
@@ -216,7 +219,8 @@ export function sentReferenceBlock(list) {
 		quote.dataset.seq = String(ref.seq);
 		const role = document.createElement("span");
 		role.className = "msg-ref-role";
-		role.textContent = ROLE_LABELS[ref.role];
+		role.dataset.role = ref.role;
+		role.textContent = labels[ref.role];
 		const text = document.createElement("span");
 		text.className = "msg-ref-text";
 		text.textContent = referenceLabel(ref);

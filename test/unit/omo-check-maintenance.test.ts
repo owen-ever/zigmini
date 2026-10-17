@@ -2,7 +2,9 @@ import { expect, test } from "bun:test";
 import {
 	chmodSync,
 	copyFileSync,
+	cpSync,
 	existsSync,
+	readdirSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -27,7 +29,9 @@ type Scenario =
 	| "active"
 	| "begin_failure"
 	| "rollback"
-	| "release_lost";
+	| "release_lost"
+	| "suite_fail"
+	| "suite_pass";
 
 async function within<T>(promise: Promise<T>, label: string, timeoutMs: number): Promise<T> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -43,17 +47,22 @@ async function within<T>(promise: Promise<T>, label: string, timeoutMs: number):
 	}
 }
 
+function checkReports(dir: string): Record<string, unknown>[] {
+	if (!existsSync(dir)) return [];
+	return readdirSync(dir).filter((name) => name.endsWith(".json")).map((name) => JSON.parse(readFileSync(join(dir, name), "utf8")) as Record<string, unknown>);
+}
+
 async function runChecker(scenario: Scenario) {
 	const root = new URL("../..", import.meta.url).pathname;
 	const dir = realpathSync(mkdtempSync(join(tmpdir(), "zgw-maintenance-checker-")));
 	const home = join(dir, "home");
 	const current = join(home, "omo/current");
-	const compat = join(dir, "test/contract/compat.json");
+	const compat = join(dir, "src/engine/compat.json");
 	const bin = (version: string) => join(home, "omo", version, "node_modules/.bin/omo");
 	for (const path of [
 		"host/omo-check",
 		"src",
-		"test/contract",
+		"src/engine",
 		"fake-bin",
 		"home/secrets",
 		"home/omo/0.0.1",
@@ -61,9 +70,14 @@ async function runChecker(scenario: Scenario) {
 		mkdirSync(join(dir, path), { recursive: true });
 	}
 	copyFileSync(join(root, "host/omo-check/check.ts"), join(dir, "host/omo-check/check.ts"));
+	copyFileSync(join(root, "host/heavy-slot.ts"), join(dir, "host/heavy-slot.ts"));
 	copyFileSync(join(root, "host/omo-check/suite-result.ts"), join(dir, "host/omo-check/suite-result.ts"));
+	copyFileSync(join(root, "host/omo-check/failure-context.ts"), join(dir, "host/omo-check/failure-context.ts"));
 	copyFileSync(join(root, "host/omo-check/thread-gateway-schema.ts"), join(dir, "host/omo-check/thread-gateway-schema.ts"));
 	copyFileSync(join(root, "src/maintenance.ts"), join(dir, "src/maintenance.ts"));
+	mkdirSync(join(dir, "src/runtime"), { recursive: true });
+	copyFileSync(join(root, "src/runtime/paths.ts"), join(dir, "src/runtime/paths.ts"));
+	cpSync(join(root, "src"), join(dir, "src"), { recursive: true });
 	writeFileSync(compat, '{"omo":"1.0.0","senpi":"1.0.0"}\n');
 	writeFileSync(join(home, "secrets/omo-ws-token"), "checker-fixture-token");
 	const executable = (path: string, body: string) => {
@@ -71,10 +85,17 @@ async function runChecker(scenario: Scenario) {
 		chmodSync(path, 0o700);
 	};
 	executable(join(dir, "fake-bin/npm"), 'test "$1" = view || exit 89; printf "2.0.0\\n"');
-	executable(join(dir, "fake-bin/bun"), 'test "$1" = test || exit 90; printf "1 pass\\n0 fail\\n"');
+	executable(
+		join(dir, "fake-bin/bun"),
+		scenario === "suite_fail"
+			? 'test "$1" = test || exit 90; printf "(fail) fake suite\\n 0 pass\\n 1 fail\\n"; exit 1'
+			: 'test "$1" = test || exit 90; printf "1 pass\\n0 fail\\n"',
+	);
 	for (const version of ["1.0.0", "2.0.0"]) {
 		mkdirSync(join(home, "omo", version, "node_modules/.bin"), { recursive: true });
 		executable(bin(version), `printf "omo ${version} (engine: senpi 1.0.0)\\n"`);
+		mkdirSync(join(home, "omo", version, "node_modules/omo-ai/bin"), { recursive: true });
+		writeFileSync(join(home, "omo", version, "node_modules/omo-ai/bin/omo.js"), `console.log("omo ${version} (engine: senpi 1.0.0)");\n`);
 	}
 	symlinkSync("1.0.0", current);
 	const runtime = { generation: "before", binary: realpathSync(bin("1.0.0")) };
@@ -153,11 +174,12 @@ await (await import("./host/omo-check/check.ts")).main();
 `,
 	);
 	const nightly = scenario === "nightly" || scenario === "rollback";
+	const mode = scenario === "suite_fail" || scenario === "suite_pass" ? [] : [nightly ? "--nightly" : "--accept"];
 	const proc = Bun.spawn([
 		process.execPath,
 		join(dir, "cli.ts"),
 		"2.0.0",
-		nightly ? "--nightly" : "--accept",
+		...mode,
 	], {
 		cwd: dir,
 		stdin: "ignore",
@@ -167,6 +189,7 @@ await (await import("./host/omo-check/check.ts")).main();
 			...process.env,
 			HOME: home,
 			ZGW_HOME: home,
+			ZIGMINI_HOME: home,
 			ZGW_OMO_TOKEN_FILE: join(home, "secrets/omo-ws-token"),
 			ZGW_TRUSTED_URL: server.url.toString(),
 			PATH: `${join(dir, "fake-bin")}:/usr/bin:/bin`,
@@ -187,6 +210,7 @@ await (await import("./host/omo-check/check.ts")).main();
 			pin: readlinkSync(current),
 			compat: JSON.parse(readFileSync(compat, "utf8")) as { omo: string },
 			oldPreserved: existsSync(join(home, "omo/0.0.1")),
+			checks: checkReports(join(home, "omo/checks")),
 		};
 	} finally {
 		if (proc.exitCode === null) {
@@ -263,3 +287,29 @@ test("lost release reply never rolls back after admission may reopen", async () 
 	expect(result.operations).toEqual(["acquire", "begin", "release"]);
 	expect(result.held).toBe(false);
 });
+
+test("a failing suite writes processes, slots and the capture time into the check JSON", async () => {
+	const result = await runChecker("suite_fail");
+	expect(result.exit).toBe(1);
+	expect(result.checks).toHaveLength(1);
+	const report = result.checks[0] as Record<string, unknown>;
+	expect(report.passed).toBe(false);
+	expect(Array.isArray(report.processes)).toBe(true);
+	const slots = report.slots as Record<string, unknown>;
+	expect(Object.keys(slots).sort()).toEqual(["bypassed", "dir", "held"]);
+	expect(typeof slots.bypassed).toBe("boolean");
+	expect(Array.isArray(slots.held)).toBe(true);
+	const captured = Date.parse(String(report.failureCapturedAt));
+	expect(Number.isNaN(captured)).toBe(false);
+	expect(captured).toBeLessThanOrEqual(Date.parse(String(report.checkedAt)));
+	expect((report.processes as { pid: number }[]).every((p) => Number.isInteger(p.pid))).toBe(true);
+}, 30_000);
+
+test("a passing check writes no processes, slots or capture time", async () => {
+	const result = await runChecker("suite_pass");
+	expect(result.exit).toBe(0);
+	expect(result.checks).toHaveLength(1);
+	const report = result.checks[0] as Record<string, unknown>;
+	expect(report.passed).toBe(true);
+	for (const key of ["processes", "slots", "failureCapturedAt"]) expect(key in report).toBe(false);
+}, 30_000);

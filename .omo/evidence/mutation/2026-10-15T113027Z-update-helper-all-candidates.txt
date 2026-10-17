@@ -1,0 +1,14 @@
+Plan Todo 23 mutation coverage over ALL candidates (src/update/request.ts, helper.ts, strategy.ts, state.ts, target.ts regions of test/unit/update-helper.guards.ts)
+Operators: shared default set + RELATIONAL_FLIP. Candidates: 264 (265 enumerated, 1 equivalent excluded with its reason in test/mutation/update-helper.test.ts).
+Run: 6 processes of at most 50 mutants each (memory cap), each mutant bounded by 30 s, under /tmp/zgw-3c7e2118/heavy.sh mutation.
+Survivors: 0. Timeouts: 0.
+SWEEP_START 2026-10-15T11:30:19Z
+CHUNK_DONE 0 50 50
+CHUNK_DONE 50 100 50
+CHUNK_DONE 100 150 50
+CHUNK_DONE 150 200 50
+CHUNK_DONE 200 250 50
+CHUNK_DONE 250 300 14
+SWEEP_END 2026-10-15T11:30:27Z
+History: the first sweep (10:26-11:20 UTC) found 34 survivors and one hanging mutant (deleting the deadline exit of waitFor made the fake-clock loop endless). The guards now bound every fake wait (sleep budget), check exact clock time, answer bodies, early-return order, and the cases listed in the guard names; the second sweep (11:25) left 3, fixed by three more checks; this third sweep leaves none.
+Seeded official runs after this sweep (fresh random seeds, ZGW_MUTATION_COUNT=60 each, separate processes): 1915188044 60/60, 1163521202 60/60, 585721984 60/60.

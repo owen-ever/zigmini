@@ -135,7 +135,7 @@ export class FakeRig {
 	}
 
 	runGc(script: string, mode: "list" | "stop"): { readonly exitCode: number; readonly out: string } {
-		const result = Bun.spawnSync([process.execPath, script, mode, "--wait-ms", "5000"], { env: { ...process.env, ZGW_HOME: this.home }, stdout: "pipe", stderr: "pipe" });
+		const result = Bun.spawnSync([process.execPath, script, mode, "--wait-ms", "5000"], { env: { ...process.env, ZGW_HOME: this.home, ZIGMINI_HOME: this.home }, stdout: "pipe", stderr: "pipe" });
 		return { exitCode: result.exitCode, out: result.stdout.toString() + result.stderr.toString() };
 	}
 

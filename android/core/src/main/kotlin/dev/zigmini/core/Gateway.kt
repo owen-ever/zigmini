@@ -29,8 +29,9 @@ class GatewayException(val status: Int, val error: String) : IOException("gatewa
 private val JSON_TYPE = "application/json".toMediaType()
 
 /**
- * HTTP side of the gateway's LAN port. Calls block; run them off the main thread.
- * Every request carries the device credential as the `zgw_device` cookie the gateway's pairing issued.
+ * HTTP side of the gateway's app port. Calls block; run them off the main thread.
+ * Every request carries the device credential as `Authorization: Bearer`; while [legacyCookie] is true it also carries
+ * the `zgw_device` cookie, the only credential a gateway from before QR enrollment knows.
  */
 class GatewayApi(
     baseUrl: String,
@@ -38,8 +39,62 @@ class GatewayApi(
     val userAgent: String,
     val http: OkHttpClient = defaultHttpClient(),
     private val imageUploadMaxBytes: Int = 10 * 1024 * 1024,
+    private val legacyCookie: () -> Boolean = { false },
 ) {
     val base: HttpUrl = baseUrl.trim().trimEnd('/').toHttpUrl()
+
+    /** `GET /api/gateway`: the gateway's id and name, or null when the gateway is older than QR enrollment (404). */
+    fun gateway(): GatewayInfo? = call(request("api/gateway").get()).use { res ->
+        if (res.code == 404) return null
+        val json = body(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+        runCatching { GatewayJson.decodeFromJsonElement(GatewayInfo.serializer(), json) }.getOrNull()
+            ?.takeIf { isGatewayId(it.gatewayId) } ?: throw GatewayException(res.code, "malformed_gateway")
+    }
+
+    /** `GET /api/profile/icon`: the agent's icon image bytes, or null when the gateway has no icon (404). */
+    fun profileIcon(): ByteArray? = call(request("api/profile/icon").get()).use { res ->
+        if (res.code == 404) return null
+        if (!res.isSuccessful) throw GatewayException(res.code, "http_${res.code}")
+        res.body?.bytes()
+    }
+
+    /** `POST /api/enroll/exchange`: trades a one-time enrollment [token] for this device's credential. Sends no credential. */
+    fun exchange(token: String, deviceName: String, model: String): EnrollResult {
+        val body = buildJsonObject { put("token", token); put("deviceName", deviceName); put("model", model) }
+        val req = Request.Builder().url(base.newBuilder().addPathSegments("api/enroll/exchange").build())
+            .header("User-Agent", userAgent).post(body.toString().toRequestBody(JSON_TYPE))
+        return call(req).use { res ->
+            val json = body(res)
+            if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+            runCatching { GatewayJson.decodeFromJsonElement(EnrollResult.serializer(), json) }.getOrNull()
+                ?.takeIf { isGatewayId(it.gatewayId) && it.credential.isNotBlank() } ?: throw GatewayException(res.code, "malformed_enrollment")
+        }
+    }
+
+    /** `GET /api/app/version`: the app this gateway serves, or null when it serves none (or is older than APK serving). */
+    fun appVersion(): ServedApp? = call(request("api/app/version").get()).use { res ->
+        if (res.code == 404) return null
+        val json = body(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+        servedAppOf(json as? JsonObject ?: throw GatewayException(res.code, "malformed_app_version"))
+    }
+
+    /** `GET /api/settings/voice/install` (plan Todo 45, read only): the voice install status, or null from a gateway older than Todo 26. */
+    fun voiceInstall(): VoiceInstallStatus? = call(request("api/settings/voice/install").get()).use { res ->
+        if (res.code == 404) return null
+        val json = body(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, (json as? JsonObject)?.str("error") ?: "http_${res.code}")
+        (json as? JsonObject)?.let(::voiceInstallStatusOf) ?: throw GatewayException(res.code, "malformed_voice_install")
+    }
+
+    /** `POST /api/app/download-link`: a 10-minute APK link on this gateway's own address, for the system browser. */
+    fun appDownloadLink(): String = call(request("api/app/download-link").post(ByteArray(0).toRequestBody())).use { res ->
+        val json = bodyJson(res)
+        if (!res.isSuccessful) throw GatewayException(res.code, json.str("error") ?: "http_${res.code}")
+        val path = json.str("path")?.takeIf(::isApkLinkPath) ?: throw GatewayException(res.code, "malformed_download_link")
+        base.toString().trimEnd('/') + path
+    }
 
     fun status(): PairingStatus = call(request("api/device/status").get()).use { pairingStatusOf(it.code, it.body?.string().orEmpty()) }
 
@@ -50,13 +105,34 @@ class GatewayApi(
 
     fun memo(): Memo = GatewayJson.decodeFromJsonElement(Memo.serializer(), ok(request("api/memo").get()))
 
-    /** `GET /api/profile`: the user's nickname the gateway keeps, or null when none is set. */
-    fun nickname(): String? = (ok(request("api/profile").get()) as? JsonObject)?.str("nickname")?.takeIf { it.isNotBlank() }
+    /** `GET /api/profile`: the user's nickname and the agent's name and icon version the gateway keeps (improvement 87). */
+    fun profile(): AgentProfile = mergeProfile(AgentProfile(), ok(request("api/profile").get()))
+
+    /** `GET /api/profile/icon?v=<version>`: the agent icon's image bytes; a refusal (404 when none is set) throws. */
+    fun profileIcon(version: String): ByteArray = call(request("api/profile/icon", "v" to version).get()).use { res ->
+        if (!res.isSuccessful) throw GatewayException(res.code, bodyJson(res).str("error") ?: "http_${res.code}")
+        res.body?.bytes()?.takeIf { it.isNotEmpty() } ?: throw GatewayException(res.code, "empty_icon")
+    }
 
     /** `GET /api/settings/voice`: the gateway's voice setting, or null when it is unknown (older gateway, failure). */
     fun voiceEnabled(): Boolean? = runCatching {
         call(request("api/settings/voice").get()).use { voiceEnabledOf(it.code, it.body?.string().orEmpty()) }
     }.getOrNull()
+
+    /** `GET /api/update/status` (plan Todo 22): the gateway's new version check, or null when it did not answer. */
+    fun updateStatus(): JsonElement? = runCatching {
+        call(request("api/update/status").get()).use { res -> if (res.isSuccessful) body(res) else null }
+    }.getOrNull()
+
+    /** `POST /api/update` (plan Todo 48): asks the gateway to update itself to [version]; a refusal is an answer, not a throw. */
+    fun requestUpdate(version: String): UpdateAnswer =
+        call(request("api/update").post(updateRequestBody(version).toRequestBody(JSON_TYPE))).use { updateAnswerOf(it.code, it.body?.string().orEmpty()) }
+
+    /** `GET /api/update/state` (plan Todo 48): the update helper's last state, JSON null when none ran; a refusal throws. */
+    fun updateState(): JsonElement = call(request("api/update/state").get()).use { res ->
+        if (!res.isSuccessful) throw GatewayException(res.code, "http_${res.code}")
+        body(res)
+    }
 
     fun dismissWork(id: String): WorkStatus {
         val body = buildJsonObject { put("id", id) }
@@ -164,7 +240,10 @@ class GatewayApi(
 
     private fun withAuth(b: Request.Builder): Request.Builder {
         b.header("User-Agent", userAgent)
-        credential()?.let { b.header("Cookie", "$DEVICE_COOKIE=$it") }
+        credential()?.let {
+            b.header("Authorization", "Bearer $it")
+            if (legacyCookie()) b.header("Cookie", "$DEVICE_COOKIE=$it")
+        }
         return b
     }
 

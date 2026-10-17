@@ -1,0 +1,154 @@
+{
+  "target": "engine installer",
+  "seed": 284947932,
+  "count": 16,
+  "candidates": 54,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/engine/install.ts#equality-flip#0#if (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "file": "src/engine/install.ts",
+      "line": 88,
+      "operator": "equality-flip",
+      "before": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "after": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) === file[side]) {",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_hash_mismatch:node_modules/pkg/a.js"
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);",
+      "file": "src/engine/install.ts",
+      "line": 117,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);",
+      "after": "",
+      "killedBy": "wrong-post-hash-and-context-and-unlisted-patch-leave-no-candidate: The input did not match the regular expression /engine_patch_unlisted/. Input:"
+    },
+    {
+      "id": "src/engine/apply-patch.ts#statement-deletion#0#if (oldAt < cursor || oldAt > source.length) throw new Error(`patch_hunk_position:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 32,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (oldAt < cursor || oldAt > source.length) throw new Error(`patch_hunk_position:${path}`);",
+      "after": "",
+      "killedBy": "hunks-check-position-offset-context-and-count: The input did not match the regular expression /patch_hunk_position/. Input:"
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return version;",
+      "file": "src/engine/install.ts",
+      "line": 60,
+      "operator": "statement-deletion",
+      "before": "\treturn version;",
+      "after": "",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_manifest_missing:1.0.0"
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) throw new Error(\"engine_version_invalid\");",
+      "file": "src/engine/install.ts",
+      "line": 59,
+      "operator": "statement-deletion",
+      "before": "\tif (!/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) throw new Error(\"engine_version_invalid\");",
+      "after": "",
+      "killedBy": "license-callback-and-version-input-contract: Missing expected exception."
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!match || match[1] !== version) throw new Error(\"engine_version_mismatch\");",
+      "file": "src/engine/install.ts",
+      "line": 164,
+      "operator": "negation-removal",
+      "before": "\tif (!match || match[1] !== version) throw new Error(\"engine_version_mismatch\");",
+      "after": "\tif (match || match[1] !== version) throw new Error(\"engine_version_mismatch\");",
+      "killedBy": "cached-version-output-must-match-the-requested-version: engine_version_mismatch"
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!manifest) throw new Error(`engine_manifest_missing:${version}`);",
+      "file": "src/engine/install.ts",
+      "line": 97,
+      "operator": "statement-deletion",
+      "before": "\tif (!manifest) throw new Error(`engine_manifest_missing:${version}`);",
+      "after": "",
+      "killedBy": "wrong-post-hash-and-context-and-unlisted-patch-leave-no-candidate: The input did not match the regular expression /engine_manifest_missing/. Input:"
+    },
+    {
+      "id": "src/engine/apply-patch.ts#logical-flip#2#if (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "file": "src/engine/apply-patch.ts",
+      "line": 3,
+      "operator": "logical-flip",
+      "before": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "after": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" && part === \"..\")) {",
+      "killedBy": "paths-reject-traversal-and-symlink-escape: Missing expected exception."
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "file": "src/engine/install.ts",
+      "line": 88,
+      "operator": "negation-removal",
+      "before": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "after": "\t\tif (existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_hash_mismatch:node_modules/pkg/a.js"
+    },
+    {
+      "id": "src/engine/apply-patch.ts#logical-flip#0#if (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 56,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "after": "\t\t\tif (removed !== oldCount && added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "killedBy": "hunks-check-position-offset-context-and-count: Missing expected exception."
+    },
+    {
+      "id": "src/engine/apply-patch.ts#equality-flip#0#if (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 56,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "after": "\t\t\tif (removed === oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: patch_hunk_count:pkg/a.js"
+    },
+    {
+      "id": "src/engine/install.ts#final-executable-check-deletion#0#candidateExecutable(candidate);",
+      "file": "src/engine/install.ts",
+      "line": 288,
+      "operator": "final-executable-check-deletion",
+      "before": "\tcandidateExecutable(candidate);",
+      "after": "\tvoid 0;",
+      "killedBy": "final-link-check-refuses-a-link-replaced-during-smoke: Missing expected rejection."
+    },
+    {
+      "id": "src/engine/apply-patch.ts#equality-flip#0#if (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "file": "src/engine/apply-patch.ts",
+      "line": 3,
+      "operator": "equality-flip",
+      "before": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "after": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part !== \".\" || part === \"..\")) {",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: patch_path_invalid:node_modules"
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#if (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "file": "src/engine/install.ts",
+      "line": 88,
+      "operator": "logical-flip",
+      "before": "\t\tif (!existsSync(join(root, file.path)) || sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "after": "\t\tif (!existsSync(join(root, file.path)) && sha(readFileSync(contained(root, file.path))) !== file[side]) {",
+      "killedBy": "missing-or-tampered-hashes-never-publish: The input did not match the regular expression /node_modules\\/pkg\\/a\\.js/. Input:"
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#return path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "file": "src/engine/install.ts",
+      "line": 22,
+      "operator": "logical-flip",
+      "before": "\treturn path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "after": "\treturn path !== \"..\" || !path.startsWith(\"../\") && !isAbsolute(path);",
+      "killedBy": "candidate-executable-rejects-stock-sibling-and-parent-targets: Missing expected exception."
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#return path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "file": "src/engine/install.ts",
+      "line": 22,
+      "operator": "negation-removal",
+      "before": "\treturn path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "after": "\treturn path !== \"..\" && path.startsWith(\"../\") && !isAbsolute(path);",
+      "killedBy": "absolute-stock-links-become-self-contained-relative-candidate-links: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}

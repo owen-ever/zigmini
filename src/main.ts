@@ -1,29 +1,35 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
-import { handleVoiceSetting, routeVoiceApi, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
-import { VoiceSetting } from "./voice-setting.ts";
+import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
+import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
+import { applyVoiceAgents } from "./voice/agents.ts";
+import { readUvLock, systemInstallDeps, VoiceInstaller, voiceInstallProgress, voiceLayout } from "./voice/install.ts";
 import { DialogGate } from "./approvals.ts";
 import { DecisionService } from "./decisions.ts";
 import { OmoCheckScheduler } from "./omo-check.ts";
 import { OmoCheckNotifications } from "./omo-check-notifications.ts";
+import { MAX_PAIRING_ATTEMPTS, pairingMsLeft, publicDevice } from "./devices.ts";
 import {
-	APP_DEVICE_NAME,
-	deviceCookie,
-	deviceName,
-	hashSecret,
-	identifyDevice,
-	isAppUserAgent,
-	MAX_PAIRING_ATTEMPTS,
-	newDeviceCredentials,
-	PAIRING_TIMEOUT_MS,
-	pairingGate,
-	pairingMsLeft,
-	publicDevice,
-} from "./devices.ts";
-import type { DeviceRecord } from "./store.ts";
+	accessUrl,
+	appPortGate,
+	createEnrollToken,
+	ENROLL_EXCHANGE_PATH,
+	ENROLL_PING_PATH,
+	ENROLL_TOKENS_PATH,
+	exchangeEnrollToken,
+	EXCHANGE_LIMIT,
+	EXCHANGE_WINDOW_MS,
+	GATEWAY_INFO_PATH,
+	gatewayId,
+	RateLimiter,
+	SYSTEM_NETWORK,
+} from "./enroll.ts";
+import { ACCESS_PATH, handleAccessApi, pingAccess, systemTailscale } from "./cli/access.ts";
+import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, serveApk } from "./app-download.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
 import { readProfile, saveProfile } from "./profile.ts";
@@ -44,9 +50,40 @@ import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
 import { MaintenanceController } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
+import { createUsageReport } from "./usage.ts";
+import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
+import { installKind } from "./runtime/install-kind.ts";
+import { runtimeHome, runtimePaths } from "./runtime/paths.ts";
+import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
+import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
+import { engine } from "./engine/index.ts";
+import { launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
+import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
+import { PHASE_LABELS, readState, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
+import { resolveTarget, tarEntry } from "./update/target.ts";
+import { registryUrl, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
+import { clean as gcClean, GC_CLEAN_PATH, GC_PATH, type GcRoots, parseSelection as parseGcSelection, report as gcReport, systemGcDeps } from "./gc.ts";
+
+// Exit 0 so launchd (KeepAlive SuccessfulExit=false) does not restart a gateway that has no consent.
+const consentRefusal = startRefusal(runtimeHome(), installKind(), () => loadNotice());
+if (consentRefusal !== null) {
+	console.error(`${new Date().toISOString()} ${consentRefusal}`);
+	process.exit(0);
+}
 
 const config = loadConfig();
+const runtime = runtimePaths();
+const schemaRun = runtimePaths().run;
+const gcHome = runtimePaths();
+const gcRoots: GcRoots = { kind: installKind(), home: gcHome.home, backups: join(config.dataDir, "backups"), omo: gcHome.omo,
+	update: join(gcHome.home, "update"), tmp: process.env.TMPDIR || tmpdir() };
+const gcDeps = systemGcDeps(join(import.meta.dir, ".."), { ...process.env, ZIGMINI_HOME: gcHome.home });
 const store = new Store(config.dataDir);
+const GATEWAY_ID = gatewayId(store);
+const GATEWAY_VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+const exchangeLimiter = new RateLimiter(EXCHANGE_LIMIT, EXCHANGE_WINDOW_MS);
+const apkSource = new ApkSource(APK_DIR);
+const downloadLinks = new DownloadLinks(Date.now);
 const profileIcon = new ProfileIcon(config.dataDir);
 const fullProfile = () => ({ ...readProfile(store), agentIcon: profileIcon.version() });
 const transcript = new TranscriptLog(config.transcriptDir, config.timeZone);
@@ -62,7 +99,43 @@ const tts = createTtsProvider(config.ttsProvider, {
 	language: config.ttsLanguage,
 	voice: config.ttsVoice,
 });
-const voiceSetting = new VoiceSetting(config.voiceSettingFile);
+// Todo 26: an npm install installs voice on demand into <home>/voice and runs it as two launchd agents; a checkout or
+// Docker run keeps the host voice scripts and the setting-only rule.
+const npmInstall = installKind() === "npm";
+const voiceFiles = voiceLayout(runtimePaths().voice);
+const voiceSetting = new VoiceSetting(config.voiceSettingFile, npmInstall ? voiceFiles.installed : null);
+async function syncVoiceAgents(enabled: boolean): Promise<readonly string[]> {
+	if (!npmInstall) return [];
+	const errors = await applyVoiceAgents(systemDeps(), systemContext(), voiceFiles, enabled);
+	for (const line of errors) console.error(`voice agents: ${line}`);
+	return errors;
+}
+const packageRoot = join(import.meta.dir, "..");
+const voiceInstaller = npmInstall
+	? new VoiceInstaller({ packageRoot, layout: voiceFiles, lock: readUvLock(packageRoot) }, systemInstallDeps(join(runtimePaths().logs, "voice-install.log"), {
+		progress: (progress) => publish(voiceInstallProgress(progress)),
+		voiceOn: () => readVoiceSetting(config.voiceSettingFile),
+		applyAgents: syncVoiceAgents,
+	}))
+	: null;
+const updateChecker = new UpdateChecker({
+	current: GATEWAY_VERSION, kind: installKind(), url: registryUrl(), publish: (data) => publish(versionAvailableEnvelope(data)),
+});
+const updateApi: UpdateApiDeps = {
+	kind: installKind(),
+	home: runtime.home,
+	backups: runtime.backups,
+	current: { version: GATEWAY_VERSION, engineOmo: engine.pinnedVersion() },
+	resolve: (version) => resolveTarget(version, { env: process.env, fetch, readEntry: tarEntry, dir: updateDir(runtime.home) }),
+	busy: () => hub.busy(),
+	consent: () => readConsent(runtime.home),
+	pending: () => readPending(runtime.home),
+	store: () => readStoreSchema(agentDir()),
+	globalEngine: () => globalEngineVersion(bunInstallDir(process.env)),
+	snapshot: (path) => store.snapshotTo(path),
+	launch: () => launchUpdater(systemDeps(), systemContext()),
+	now: () => new Date(),
+};
 
 const TOPIC = "clients";
 let publish: (envelope: Envelope) => void = () => {};
@@ -84,6 +157,7 @@ const hub = new Hub(
 			latest: new LatestOmoLookup(),
 			build: process.env.ZGW_BUILD_SHA,
 		}),
+		usageReport: createUsageReport({ dir: agentDir(), inContainer: existsSync("/.dockerenv") }),
 	},
 	(e) => publish(e),
 );
@@ -399,32 +473,6 @@ function expirePairing(): void {
 	if (expired.length > 0) publishDevices();
 }
 
-function devicePayload(d: DeviceRecord | null): Record<string, unknown> {
-	if (d?.status === "pending") return { state: "pending", code: d.code, name: d.name, msLeft: pairingMsLeft(d, Date.now()) };
-	const { failures, max, locked } = pairingInfo();
-	return { state: d?.status ?? "none", attemptsLeft: Math.max(0, max - failures), locked };
-}
-
-function deviceStatus(req: Request, trusted: boolean): Response {
-	if (trusted) return Response.json({ state: "trusted" });
-	expirePairing();
-	return Response.json(devicePayload(identifyDevice(store, req.headers.get("cookie"))));
-}
-
-function deviceRequest(req: Request): Response {
-	expirePairing();
-	const existing = identifyDevice(store, req.headers.get("cookie"));
-	if (existing && existing.status !== "denied") return Response.json(devicePayload(existing));
-	const gate = pairingGate(store.getPairingFailures(), store.listDevices().filter((d) => d.status === "pending").length);
-	if (gate === "locked") return Response.json({ error: "pairing_locked", ...devicePayload(existing) }, { status: 423 });
-	if (gate === "busy") return Response.json({ error: "pairing_busy" }, { status: 429 });
-	if (existing) store.deleteDevice(existing.id);
-	const cred = newDeviceCredentials();
-	const device = store.createDevice({ id: cred.id, name: deviceName(req.headers.get("user-agent")), secretHash: hashSecret(cred.secret), code: cred.code });
-	setTimeout(expirePairing, PAIRING_TIMEOUT_MS + 100);
-	publishDevices();
-	return Response.json(devicePayload(device), { headers: { "set-cookie": deviceCookie(cred.id, cred.secret) } });
-}
 
 function deviceAdmin(req: Request, url: URL): Response {
 	if (url.pathname === "/api/devices" && req.method === "GET") return Response.json(store.listDevices().map(publicDevice));
@@ -461,8 +509,30 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	if (url.pathname === "/internal/omo-check") return hub.admitWorkRequest(() => omoCheck.handle(req, trusted));
 	let deviceId: string | null = null;
 	if (trusted) {
-		if (url.pathname === "/api/device/status") return deviceStatus(req, true);
+		if (url.pathname === "/api/device/status") return Response.json({ state: "trusted" });
+		if (url.pathname === ENROLL_TOKENS_PATH) {
+			return createEnrollToken(req, {
+				store, now: Date.now, gatewayId: GATEWAY_ID, agentName: () => readProfile(store).agentName,
+				accessUrl: () => accessUrl(runtimeHome(), config.lanPort),
+			});
+		}
 		if (url.pathname.startsWith("/api/devices")) return deviceAdmin(req, url);
+		if (url.pathname === ACCESS_PATH) {
+			return handleAccessApi(req, {
+				home: runtimeHome(), webPort: config.port, appPort: config.lanPort, network: SYSTEM_NETWORK, tailscale: systemTailscale,
+				ping: (target) => pingAccess((u, init) => fetch(u, init), target),
+			});
+		}
+		// Improvement 66: listing and cleaning are web-port only; cleaning acts only on what the user picked.
+		if (url.pathname === GC_PATH && req.method === "GET") return Response.json(await gcReport(gcRoots, gcDeps));
+		if (url.pathname === GC_CLEAN_PATH && req.method === "POST") {
+			const selection = parseGcSelection(await req.json().catch(() => null));
+			if (selection === null) return Response.json({ error: "selection_required" }, { status: 400 });
+			return Response.json(await gcClean(gcRoots, gcDeps, selection));
+		}
+		if (url.pathname === APP_DOWNLOAD_LINK_PATH) {
+			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: true });
+		}
 		if (url.pathname === "/api/notify" && req.method === "POST") {
 			const body = (await req.json().catch(() => null)) as { title?: unknown; note?: unknown } | null;
 			if (typeof body?.title !== "string" || !body.title.trim()) return Response.json({ error: "title_required" }, { status: 400 });
@@ -475,19 +545,26 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 			return sent ? Response.json({ sent, backgroundConnections: phones }) : Response.json({ error: "unknown_routine" }, { status: 404 });
 		}
 	} else {
-		// The LAN port, also published as https://redacted, serves only the Android app: no web UI and no browsers.
-		// Browsers send Origin on every POST and websocket upgrade and cannot set User-Agent from a page; the app never sends Origin.
-		const appOnly = Response.json({ error: "app_only" }, { status: 403 });
-		if (req.headers.has("origin") || !isAppUserAgent(req.headers.get("user-agent"))) return appOnly;
-		if (url.pathname === "/api/device/status") return deviceStatus(req, false);
-		if (url.pathname === "/api/device/request" && req.method === "POST") return deviceRequest(req);
+		// The app port serves only the Android app: no web UI and no browsers. Only these three paths need no device credential;
+		// the APK download (a link token instead) is the one a browser may fetch.
+		if (url.pathname === APK_PATH) return serveApk(req, url, { source: apkSource, links: downloadLinks });
+		if (url.pathname === ENROLL_PING_PATH && req.method === "GET") return Response.json({ ok: true });
+		if (url.pathname === ENROLL_EXCHANGE_PATH) {
+			return exchangeEnrollToken(req, srv.requestIP(req)?.address ?? "unknown", { store, limiter: exchangeLimiter, now: Date.now, gatewayId: GATEWAY_ID });
+		}
+		const gate = appPortGate(store, req.headers);
+		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
 		if (url.pathname.startsWith("/api/devices")) return Response.json({ error: "forbidden" }, { status: 403 });
+		// Apps from before QR enrollment poll this until they see `approved`.
+		if (url.pathname === "/api/device/status") return Response.json({ state: "approved" });
+		if (url.pathname === GATEWAY_INFO_PATH && req.method === "GET") {
+			return Response.json({ gatewayId: GATEWAY_ID, agentName: readProfile(store).agentName, agentIcon: profileIcon.version(), version: GATEWAY_VERSION });
+		}
+		if (url.pathname === APP_DOWNLOAD_LINK_PATH) {
+			return createDownloadLink(req, { source: apkSource, links: downloadLinks, baseUrl: () => accessUrl(runtimeHome(), config.lanPort), requireUrl: false });
+		}
 		if (url.pathname !== "/ws" && !url.pathname.startsWith("/api/")) return new Response("not found", { status: 404 });
-		const device = identifyDevice(store, req.headers.get("cookie"));
-		if (device?.status !== "approved") return Response.json({ error: "device_not_approved" }, { status: 401 });
-		// Devices paired from a browser before the app-only rule keep a valid cookie; refuse them.
-		if (device.name !== APP_DEVICE_NAME) return appOnly;
-		deviceId = device.id;
+		deviceId = gate.device.id;
 	}
 	if (url.pathname === "/ws") {
 		const notifyOnly = url.searchParams.get("role") === "notify";
@@ -496,13 +573,35 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	// Voice off answers 503 before native admission and before any body is read.
 	const voiceDisabled = voiceGate(req, url, voiceSetting);
 	if (voiceDisabled) return voiceDisabled;
+	if (url.pathname === VOICE_INSTALL_PATH) {
+		const response = handleVoiceInstall(req, trusted, voiceInstaller);
+		if (response) return response;
+	}
 	if (url.pathname === VOICE_SETTING_PATH) {
-		const response = await handleVoiceSetting(req, trusted, voiceSetting, (e) => publish(e));
+		const response = await handleVoiceSetting(req, trusted, voiceSetting, (e) => {
+			publish(e);
+			void syncVoiceAgents(e.data.enabled);
+		});
 		if (response) return response;
 	}
 	if (url.pathname === PROFILE_ICON_PATH) {
 		const response = await handleProfileIcon(req, url, trusted, { icon: profileIcon, profile: () => readProfile(store), publish: (e) => publish(e) });
 		if (response) return response;
+	}
+	// Plan Todo 23: the update button. The app port may ask too, but never for an update that needs a new consent.
+	if (url.pathname === UPDATE_PATH && req.method === "POST") {
+		const body = await req.json().catch(() => null) as { origin?: unknown } | null;
+		const answer = await requestUpdate(body, trusted ? (body?.origin === "cli" ? "cli" : "web") : "app", updateApi);
+		return Response.json(answer.body, { status: answer.status });
+	}
+	if (url.pathname === UPDATE_CONSENT_PATH && req.method === "POST") {
+		if (!trusted) return Response.json({ ok: false, code: "forbidden", message: "권한 동의는 맥에서만 받습니다" }, { status: 403 });
+		const answer = await acceptUpdateConsent(await req.json().catch(() => null), updateApi);
+		return Response.json(answer.body, { status: answer.status });
+	}
+	if (url.pathname === UPDATE_STATE_PATH && req.method === "GET") {
+		const state = readState(runtime.home);
+		return Response.json(state === null ? null : { ...state, label: PHASE_LABELS[state.phase] });
 	}
 	// Reserve before parsing bodies: decisions, voice and auxiliary workers can
 	// otherwise cross native admission after a maintenance check.
@@ -516,9 +615,12 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		return decisions.handleHttp(req);
 	}
 	if (url.pathname === "/api/health") {
+		const schema = readGuardState(schemaRun);
+		const omoHealth = healthOmo(omo.currentStatus, schema);
 		return Response.json({
 			ok: true,
-			omo: omo.currentStatus,
+			omo: omoHealth,
+			...(omoHealth === SCHEMA_TOO_NEW ? { schemaGuard: schema?.message } : {}),
 			stt: stt.name,
 			tts: tts.name,
 			busy: hub.busy(),
@@ -526,7 +628,14 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			// Bug 72: what holds each conversation's automatic session rotation now.
 			rotation: hub.rotationStatus(),
 			voice: voiceSetting.enabled() ? "on" : "off",
+			...healthProviders(installKind(), agentDir()),
 		});
+	}
+	if (url.pathname === UPDATE_STATUS_PATH && req.method === "GET") return Response.json(updateChecker.status());
+	if (url.pathname === APP_VERSION_PATH) return appVersion(req, apkSource);
+	if (url.pathname === "/api/doctor" && req.method === "GET") {
+		const { approved, turns } = store.doctorCounts();
+		return Response.json({ devices: { approved }, conversations: { turns }, providers: providerCount(agentDir()) });
 	}
 	if (url.pathname === "/api/work-status" && req.method === "GET") return Response.json(workStatus.refresh());
 	if (url.pathname === "/api/work-status/dismiss" && req.method === "POST") {
@@ -656,9 +765,26 @@ publish = (e) => {
 };
 
 omo.start();
-voiceSetting.start((enabled) => publish(voiceUpdated(enabled)));
+voiceSetting.start((enabled) => {
+	publish(voiceUpdated(enabled));
+	void syncVoiceAgents(enabled);
+});
+void syncVoiceAgents(voiceSetting.enabled());
+updateChecker.start();
+const updateWatcher = new UpdateWatcher({ read: () => readState(runtime.home), publish: (e) => publish(e), now: Date.now, startedAt: Date.now() });
+const updateTick = setInterval(() => updateWatcher.tick(), 1000);
 const sessionSweep = setInterval(() => void hub.sweepSessions(), config.sessionSweepMs);
+// Bug 73: one web/app notice per bridge refusal the schema guard recorded.
+let schemaNoticeAt: string | null = null;
+function tickSchemaNotice(): void {
+	const notice = pendingNotice(readGuardState(schemaRun), omo.currentStatus, schemaNoticeAt);
+	if (notice === null) return;
+	schemaNoticeAt = notice.key;
+	console.error(`schema guard: ${notice.note}`);
+	reminders.notify(notice.title, notice.note, Date.now());
+}
 function tickReminders(): void {
+	tickSchemaNotice();
 	omoCheckNotifications.tick();
 	for (const conv of omoCheckNotifications.dueReportOwners()) void hub.notifyWorkUpdates(conv);
 	void reminders.tick(Date.now());
@@ -673,6 +799,8 @@ function shutdown(): void {
 	clearInterval(sessionSweep);
 	clearInterval(reminderTick);
 	voiceSetting.stop();
+	updateChecker.stop();
+	clearInterval(updateTick);
 	decisions.stop();
 	watcher.stop();
 	work.stop();

@@ -1,0 +1,432 @@
+# Todo 15 QA evidence - 기기 등록 화면(웹 설정)과 터미널 QR (feat/npm-15-web-enroll-qr)
+# Date: 2026-10-15 (KST 16:24) · worktree <worktree>
+# Isolation: ZIGMINI_HOME/ZGW_HOME=/tmp/zigmini-qa-15-20261015T072459/home, BUN_INSTALL=/tmp/zigmini-qa-15-20261015T072459-bun,
+#   launchd prefix com.zigmini.qa-15 (no agent registered), ports web 18300 / app 18301 / bridge url 18302 (nothing listening, omo stays down),
+#   expired-token fixture test/fixtures/enroll-web-server.ts on 18304, 390x844 iframe wrapper (mobile width) on 18305.
+#   access.json = {"url":"http://127.0.0.1:18301"} so the QR carries no LAN address. No real model, no bridge, no production path touched.
+# Browser: Aside official CLI (`aside repl`, host local), background tabs opened and closed by the run (TABS_LEFT:0 after each script).
+#   Desktop = the REPL default viewport 1440x900 at DPR 2 (full-page screenshot). Mobile = the page inside a 390x844 iframe (frame screenshot),
+#   because the REPL page has no viewport API; media queries inside the frame evaluate against 390px. Microphone: denied (the page's clap
+#   detector logged "Permission denied"; unrelated to this todo).
+# Secrets: tokens and credentials are shown as first 4 characters + length. The PNG captures contain a QR of a one-time token of this
+#   destroyed QA gateway (home deleted after the run); that token was consumed by the exchange below and is useless.
+#
+# Captures (this folder):
+#   task-15-npm-distribution.png                 happy, desktop: 설정 > 기기 등록 with the QR, 남은 시간 10:00, no 새로 만들기 button
+#   task-15-npm-distribution-mobile.png          happy, mobile: same card full screen, device row "QA Pixel · Pixel QA" with 등록 취소
+#   task-15-npm-distribution-revoke-armed-mobile.png  first press on 등록 취소: button turns warn-coloured "다시 누르면 취소"
+#   task-15-npm-distribution-revoked-mobile.png  second press: row gone, "등록된 기기가 없습니다."
+#   task-15-npm-distribution-expired.png         failure, desktop: fake server returns an already-expired token -> no QR, "QR이 만료되었습니다…", only 새로 만들기
+#   task-15-npm-distribution-expired-mobile.png  failure, mobile: same
+#   task-15-npm-distribution-terminal.txt        `zigmini pair` output against the QA gateway (ANSI half-block QR; contains no token text)
+#
+# Happy path checks (from the run log below):
+#   - QR decoded from the desktop capture with devDependency jsqr (bun test/fixtures/qr-decode.ts): payload format
+#     zigmini://enroll?v=1&u=http%3A%2F%2F127.0.0.1%3A18301&t=<43 chars>&g=<32 hex>&n=%EC%A7%80%EA%B7%B8 -> OK
+#   - the decoded token exchanged on the app port like the app: 200 {deviceId, credential, gatewayId}; same token again: 410 token_used;
+#     GET /api/gateway with Bearer: 200; without credential: 401
+#   - countdown ticks: 남은 시간 10:00 -> 9:59 after 2 s
+#   - 등록 취소 twice on the web -> GET /api/devices [] and the device's credential answers 401
+# Failure path checks:
+#   - expired-token fixture: #enroll-qr hidden with 0 <svg>, countdown empty, message "QR이 만료되었습니다. 새로 만들어 다시 찍으세요.", 새로 만들기 visible;
+#     pressing 새로 만들기 mints again (fixture minted=2) and the screen stays in the expired state (fixture always expires)
+#   - `zigmini pair` with nothing on the web port: exit 1, "게이트웨이에 연결하지 못했습니다…"
+#   - the gateway log never contains a 43-character token-like string
+#
+# Unit/mutation evidence: test/unit/enroll-web.test.ts, test/unit/cli-pair.test.ts, cli-setup/cli-launchd guards; .omo/evidence/mutation/*enroll-web*, *cli-pair*.
+#
+# ---- run log (REPL output with PNG base64 stripped; tokens/credentials redacted) ----
+[start] gateway pid 64317 listening on 18300/18301; fixture pid 64318 listening on 18304; wrapper 18305
+[repl1 happy desktop] exit 0
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:18300/)
+TREE_START
+- title: "zigmini gateway" [url=http://127.0.0.1:18300/]
+- complementary:
+  - banner: "zigmini\n       omo 끊김"
+  - text: "대화"
+  - button "+" [ref=e1]
+  - list:
+    - listitem "#main" [ref=e2]
+  - region "작업 상태" [ref=e3]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e4]
+    - status "지금 하고 있는 작업이 없습니다."
+    - list:
+      - listitem "세션 main: 확인 중, 방금" [ref=e5]
+  - contentinfo:
+    - text: "자\n        \n           redacted\n           게이트웨이 연결됨"
+    - text: "지그\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e7]
+    - combobox "모델 불러오는 중" [ref=e8] [disabled]:
+      - option "모델 불러오는 중" (selected)
+    - button "새 세션" [ref=e9]
+    - button "음성 켜짐" [ref=e10]
+    - button "박수 감지 꺼짐" [ref=e11]
+    - button "호출어 꺼짐" [ref=e12]
+    - button "음성 답변 꺼짐" [ref=e13]
+    - button "확인함" [ref=e14]
+    - button "이벤트" [ref=e15]
+    - button "설정" [ref=e16]
+  - region
+  - button "이전 내 메시지로" [ref=e17] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e18] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e19]
+    - button "이미지" [ref=e20]
+    - button "마이크" [ref=e21]
+    - textbox "메시지 보내기" [ref=e22] [placeholder="메시지 보내기"]
+    - button "전송" [ref=e23]
+- dialog "설정":
+  - banner:
+    - heading "설정" [level=2] [focused]
+    - button "설정 닫기" [ref=e24]: "×"
+  - region "기기 등록" [ref=e25]:
+    - text: "기기 등록"
+    - timer: "남은 시간 10:00"
+    - img "폰 등록 QR"
+    - status: "폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수 있습니다."
+    - text: "등록된 기기"
+    - list "등록된 기기":
+      - listitem "등록된 기기가 없습니다." [ref=e26]
+TREE_END
+VIEWPORT:{"width":1440,"height":900}
+LEFT:남은 시간 10:00
+MSG:폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수 있습니다.
+RENEW_HIDDEN:true
+QR_HIDDEN:false
+<png>
+LEFT_AFTER_2S:남은 시간 9:59
+TABS_LEFT:0
+[2m[ok | 3111ms][0m
+
+
+[saved] happy-desktop.png 327098 bytes png=true
+[decode desktop capture with jsqr] exit 0 payload=zigmini://enroll?v=1&u=http%3A%2F%2F127.0.0.1%3A18301&t=3liX…(43)&g=d60ff351a17a9b292c1c9a648516b93d&n=%EC%A7%80%EA%B7%B8 
+[decode] payload format OK
+[exchange 1, app port] 200 {"deviceId":"88e1ab9c9b8773d3","credential":"88e1…(81)","gatewayId":"d60ff351a17a9b292c1c9a648516b93d"}
+[exchange 2, same token] 410 {"error":"token_used"}
+[GET /api/gateway with Bearer] 200 {"gatewayId":"d60ff351a17a9b292c1c9a648516b93d","agentName":"지그","agentIcon":null,"version":"0.7.0-beta.14"}
+[GET /api/gateway without credential] 401
+[repl2 happy mobile + 등록 취소] exit 0
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:18305/?src=http%3A%2F%2F127.0.0.1%3A18300%2F)
+SETTINGS_REF:f1e9
+TREE_START
+- title: "" [url=http://127.0.0.1:18305/?src=http%3A%2F%2F127.0.0.1%3A18300%2F]
+- iframe [ref=e1] [focused]:
+  - main:
+    - banner:
+      - button "작업 상태 보기" [ref=f1e1]
+      - combobox "모델 불러오는 중" [ref=f1e2] [disabled]:
+        - option "모델 불러오는 중" (selected)
+      - button "새 세션" [ref=f1e3]
+      - button "음성 켜짐" [ref=f1e4]
+      - button "박수 감지 꺼짐" [ref=f1e5]
+      - button "호출어 꺼짐" [ref=f1e6]
+      - button "음성 답변 꺼짐" [ref=f1e7]
+      - button "확인함" [ref=f1e8]
+      - button "설정" [ref=f1e9]
+    - region: "박수 감지를 켜지 못했습니다: Permission denied"
+    - button "이전 내 메시지로" [ref=f1e10] [disabled]: "▲"
+    - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=f1e11] [disabled]: "▼"
+    - form:
+      - button "쪽지" [ref=f1e12]
+      - button "이미지" [ref=f1e13]
+      - button "마이크" [ref=f1e14]
+      - textbox "메시지 보내기" [ref=f1e15] [placeholder="메시지 보내기"]
+      - button "전송" [ref=f1e16]
+  - dialog "설정":
+    - banner:
+      - heading "설정" [level=2] [focused]
+      - button "설정 닫기" [ref=f1e17]: "×"
+    - region "기기 등록" [ref=f1e18]:
+      - text: "기기 등록"
+      - timer: "남은 시간 10:00"
+      - img "폰 등록 QR"
+      - status: "폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수 있습니다."
+      - text: "등록된 기기"
+      - list "등록된 기기":
+        - listitem "QA Pixel 등록 취소" [ref=f1e19]:
+          - text: "QA Pixel Pixel QA · 접속 기록 없음"
+          - button "QA Pixel 등록 취소" [ref=f1e20]: "등록 취소"
+TREE_END
+<png>
+REVOKE_REF:f1e20
+ARMED_START
+# note: interactive (clickable / focusable) elements only.
+- title: "" [url=http://127.0.0.1:18305/?src=http%3A%2F%2F127.0.0.1%3A18300%2F]
+
+- iframe:
+  - main:
+    - banner:
+      - button "작업 상태 보기" [ref=f1e1]
+      - combobox "모델 불러오는 중" [ref=f1e2] [disabled]:
+        - option "모델 불러오는 중" (selected)
+      - button "새 세션" [ref=f1e3]
+      - button "음성 켜짐" [ref=f1e4]
+      - button "박수 감지 꺼짐" [ref=f1e5]
+      - button "호출어 꺼짐" [ref=f1e6]
+      - button "음성 답변 꺼짐" [ref=f1e7]
+      - button "확인함" [ref=f1e8]
+      - button "설정" [ref=f1e9]
+    - region: "박수 감지를 켜지 못했습니다: Permission denied"
+    - button "이전 내 메시지로" [ref=f1e10] [disabled]: "▲"
+    - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=f1e11] [disabled]: "▼"
+    - button "쪽지" [ref=f1e12]
+    - button "이미지" [ref=f1e13]
+    - button "마이크" [ref=f1e14]
+    - textbox "메시지 보내기" [ref=f1e15] [placeholder="메시지 보내기"]
+    - button "전송" [ref=f1e16]
+  - dialog "설정":
+    - banner:
+      - heading "설정" [level=2]
+      - button "설정 닫기" [ref=f1e17]: "×"
+    - region "기기 등록" [ref=f1e18]:
+      - text: "기기 등록"
+      - timer: "남은 시간 10:00"
+      - img "폰 등록 QR"
+      - status: "폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수 있습니다."
+      - text: "등록된 기기\n         QA Pixel Pixel QA · 접속 기록 없음"
+      - button "QA Pixel 등록 취소" [ref=f1e21]: "다시 누르면 취소"
+ARMED_END
+<png>
+REVOKED_START
+- title: "" [url=http://127.0.0.1:18305/?src=http%3A%2F%2F127.0.0.1%3A18300%2F]
+- iframe [ref=e1] [focused]:
+  - main:
+    - banner:
+      - button "작업 상태 보기" [ref=f1e1]
+      - combobox "모델 불러오는 중" [ref=f1e2] [disabled]:
+        - option "모델 불러오는 중" (selected)
+      - button "새 세션" [ref=f1e3]
+      - button "음성 켜짐" [ref=f1e4]
+      - button "박수 감지 꺼짐" [ref=f1e5]
+      - button "호출어 꺼짐" [ref=f1e6]
+      - button "음성 답변 꺼짐" [ref=f1e7]
+      - button "확인함" [ref=f1e8]
+      - button "설정" [ref=f1e9]
+    - region: "박수 감지를 켜지 못했습니다: Permission denied"
+    - button "이전 내 메시지로" [ref=f1e10] [disabled]: "▲"
+    - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=f1e11] [disabled]: "▼"
+    - form:
+      - button "쪽지" [ref=f1e12]
+      - button "이미지" [ref=f1e13]
+      - button "마이크" [ref=f1e14]
+      - textbox "메시지 보내기" [ref=f1e15] [placeholder="메시지 보내기"]
+      - button "전송" [ref=f1e16]
+  - dialog "설정":
+    - banner:
+      - heading "설정" [level=2]
+      - button "설정 닫기" [ref=f1e17]: "×"
+    - region "기기 등록" [ref=f1e18]:
+      - text: "기기 등록"
+      - timer: "남은 시간 9:59"
+      - img "폰 등록 QR"
+      - status: "폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수 있습니다."
+      - text: "등록된 기기"
+      - list "등록된 기기":
+        - listitem "등록된 기기가 없습니다." [ref=f1e22]
+REVOKED_END
+<png>
+TABS_LEFT:0
+[2m[ok | 8872ms][0m
+
+
+[saved] happy-mobile.png 50826 bytes png=true
+[saved] revoke-armed-mobile.png 51446 bytes png=true
+[saved] revoked-mobile.png 44049 bytes png=true
+[GET /api/devices after 등록 취소] 200 []
+[GET /api/gateway with the revoked credential] 401
+[repl3 expired-token fixture, desktop] exit 0
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:18304/)
+TREE_START
+- title: "zigmini gateway" [url=http://127.0.0.1:18304/]
+- complementary:
+  - banner: "zigmini\n       작업 상태 확인 중"
+  - text: "대화"
+  - button "+" [ref=e1]
+  - list:
+    - listitem "#main" [ref=e2]
+  - region "작업 상태" [ref=e3]:
+    - text: "작업 상태"
+    - button "작업 상태 숨기기" [ref=e4]
+    - status "작업 상태를 확인하는 중입니다."
+    - list
+  - contentinfo:
+    - text: "Q\n        \n           QA\n           게이트웨이 연결됨"
+    - text: "지그\n           에이전트"
+- main:
+  - banner:
+    - button "작업 상태 보기" [ref=e6]
+    - text: "thread /sessions/zgw-main.jsonl"
+    - combobox "omo 모델" [ref=e7] [disabled]:
+    - button "새 세션" [ref=e8]
+    - button "음성 꺼짐" [ref=e9]
+    - button "확인함" [ref=e10]
+    - button "이벤트" [ref=e11]
+    - button "설정" [ref=e12]
+  - region
+  - button "이전 내 메시지로" [ref=e13] [disabled]: "▲"
+  - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=e14] [disabled]: "▼"
+  - form:
+    - button "쪽지" [ref=e15]
+    - button "이미지" [ref=e16]
+    - textbox "메시지 보내기" [ref=e17] [placeholder="메시지 보내기"]
+    - button "전송" [ref=e18]
+- dialog "설정":
+  - banner:
+    - heading "설정" [level=2] [focused]
+    - button "설정 닫기" [ref=e19]: "×"
+  - region "기기 등록" [ref=e20]:
+    - text: "기기 등록"
+    - timer
+    - status: "QR이 만료되었습니다. 새로 만들어 다시 찍으세요."
+    - button "새로 만들기" [ref=e21]
+    - text: "등록된 기기"
+    - list "등록된 기기":
+      - listitem "QA Pixel 등록 취소" [ref=e22]:
+        - text: "QA Pixel Pixel 9 Pro · 2분 전 접속"
+        - button "QA Pixel 등록 취소" [ref=e23]: "등록 취소"
+      - listitem "QA Tablet 등록 취소" [ref=e24]:
+        - text: "QA Tablet 모델 정보 없음 · 접속 기록 없음"
+        - button "QA Tablet 등록 취소" [ref=e25]: "등록 취소"
+TREE_END
+LEFT:""
+MSG:QR이 만료되었습니다. 새로 만들어 다시 찍으세요.
+RENEW_HIDDEN:false
+QR_HIDDEN:true
+QR_SVG_COUNT:0
+<png>
+MSG_AFTER_RENEW:QR이 만료되었습니다. 새로 만들어 다시 찍으세요.
+QR_HIDDEN_AFTER_RENEW:true
+RENEW_HIDDEN_AFTER_RENEW:false
+TABS_LEFT:0
+[2m[ok | 1958ms][0m
+
+
+[saved] expired-desktop.png 323160 bytes png=true
+[fixture minted tokens after open + 새로 만들기] {"minted":2}
+[repl4 expired-token fixture, mobile] exit 0
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:18305/?src=http%3A%2F%2F127.0.0.1%3A18304%2F)
+TREE_START
+- title: "" [url=http://127.0.0.1:18305/?src=http%3A%2F%2F127.0.0.1%3A18304%2F]
+- iframe [ref=e1] [focused]:
+  - main:
+    - banner:
+      - button "작업 상태 보기" [ref=f1e1]
+      - combobox "omo 모델" [ref=f1e2] [disabled]:
+      - button "새 세션" [ref=f1e3]
+      - button "음성 꺼짐" [ref=f1e4]
+      - button "확인함" [ref=f1e5]
+      - button "설정" [ref=f1e6]
+    - region: "박수 감지를 켜지 못했습니다: Permission denied"
+    - button "이전 내 메시지로" [ref=f1e7] [disabled]: "▲"
+    - button "다음 내 메시지로, 더블클릭하면 맨 아래로" [ref=f1e8] [disabled]: "▼"
+    - form:
+      - button "쪽지" [ref=f1e9]
+      - button "이미지" [ref=f1e10]
+      - textbox "메시지 보내기" [ref=f1e11] [placeholder="메시지 보내기"]
+      - button "전송" [ref=f1e12]
+  - dialog "설정":
+    - banner:
+      - heading "설정" [level=2] [focused]
+      - button "설정 닫기" [ref=f1e13]: "×"
+    - region "기기 등록" [ref=f1e14]:
+      - text: "기기 등록"
+      - timer
+      - status: "QR이 만료되었습니다. 새로 만들어 다시 찍으세요."
+      - button "새로 만들기" [ref=f1e15]
+      - text: "등록된 기기"
+      - list "등록된 기기":
+        - listitem "QA Pixel 등록 취소" [ref=f1e16]:
+          - text: "QA Pixel Pixel 9 Pro · 2분 전 접속"
+          - button "QA Pixel 등록 취소" [ref=f1e17]: "등록 취소"
+        - listitem "QA Tablet 등록 취소" [ref=f1e18]:
+          - text: "QA Tablet 모델 정보 없음 · 접속 기록 없음"
+          - button "QA Tablet 등록 취소" [ref=f1e19]: "등록 취소"
+TREE_END
+<png>
+TABS_LEFT:0
+[2m[ok | 7067ms][0m
+
+
+[saved] expired-mobile.png 44586 bytes png=true
+[zigmini pair against the QA gateway] exit 0 lines=33 bytes=2173 containsToken=false containsPayload=false stderr=
+[zigmini pair] first line: 폰 등록 QR (10분 안에 한 번만 쓸 수 있음) | last two lines: 접속 주소: http://127.0.0.1:18301 | 폰의 지그미니 앱에서 QR을 찍으세요. 만료되면 `zigmini pair`로 새 QR을 만듭니다.
+[zigmini pair, nothing on 18399] exit 1 stderr=폰 등록 QR을 만들지 못했습니다: 게이트웨이에 연결하지 못했습니다. `zigmini start`로 시작한 뒤 다시 하세요.
+[gateway log] contains a 43-char token-like string: false; lines: 12
+[stop] gateway exit 0/null; fixture exit null/SIGTERM
+
+# ---- results.json ----
+{
+  "stamp": "20261015T072459",
+  "ports": {
+    "web": 18300,
+    "app": 18301,
+    "fixture": 18304,
+    "wrapper": 18305
+  },
+  "viewport": {
+    "desktop": "1440x900 (DPR 2)",
+    "mobile": "390x844 iframe"
+  },
+  "payloadFormatOk": true,
+  "exchange": {
+    "first": 200,
+    "second": 410,
+    "gateway": 200,
+    "noCred": 401,
+    "credential": "88e1…(81)"
+  },
+  "revokedCredential": 401,
+  "fixtureMinted": 2,
+  "pair": {
+    "exit": 0,
+    "lines": 33,
+    "downExit": 1
+  }
+}
+# ---- post-merge smoke (after merging origin/integrate/npm-distribution 23dd076; same isolation, home deleted after the run) ----
+[post-merge smoke 20261015T073845] HEAD c800541; gateway pid 89826 listening
+[repl] exit 0
+✔︎ Opened a new tab and set it active: tabs[0], page → zigmini gateway (http://127.0.0.1:18300/)
+TREE_START
+- title: "zigmini gateway" [url=http://127.0.0.1:18300/]
+- dialog "설정":
+  - banner:
+    - heading "설정" [level=2] [focused]
+    - button "설정 닫기" [ref=e1]: "×"
+  - region "기기 등록" [ref=e2]:
+    - text: "기기 등록"
+    - timer: "남은 시간 10:00"
+    - img "폰 등록 QR"
+    - status: "폰의 지그미니 앱에서 이 QR을 찍으세요. QR 하나는 10분 동안 한 번만 쓸 수 있습니다."
+    - text: "등록된 기기"
+    - list "등록된 기기":
+      - listitem "등록된 기기가 없습니다." [ref=e3]
+TREE_END
+LEFT:남은 시간 10:00
+RENEW_HIDDEN:true
+<png>
+DIALOG_HIDDEN_AFTER_ESC:true
+TOGGLE_EXPANDED:false
+✔︎ Opened a new tab and set it active: tabs[0], page →  (http://127.0.0.1:18305/?src=http%3A%2F%2F127.0.0.1%3A18300%2F)
+<png>
+TABS_LEFT:0
+[2m[ok | 8295ms][0m
+
+
+[decode merged desktop capture] exit 0 format OK
+[gateway log] token-like strings: false
+[stop] gateway exit 0/null
+
+
+# ---- terminal QR re-made with a 4-module quiet zone (verifier fix) and decoded with jsqr ----
+[terminal QR evidence 20261015T075308] tree: b3405dd + the verifier fixes (QR_MARGIN 4); isolated gateway pid 24292 listening on 18300/18301; home /tmp/zigmini-qa-15-20261015T075308 (deleted after the run)
+[zigmini pair] exit 0; 35 lines; QR block 31 lines x 61 chars = 61 modules wide (53 + 4 + 4 quiet zone), 2 blank half-block lines above and below; containsToken=false containsPayload=false
+[decode with jsqr: bun test/fixtures/qr-decode.ts --ansi .omo/evidence/npm-distribution/task-15-npm-distribution-terminal.txt] exit 0 payload=zigmini://enroll?v=1&u=http%3A%2F%2F127.0.0.1%3A18301&t=gHV1…(43)&g=f0cdaef8e2a264425e385de286b92767&n=%EC%A7%80%EA%B7%B8 format OK 
+[exchange of the decoded terminal token on the app port] 200 {"deviceId":"0b70b55904aff5f2","credential":"0b70…(81)","gatewayId":"f0cdaef8e2a264425e385de286b92767"}
+[same token again] 410 {"error":"token_used"}
+[gateway log] token-like strings: false
+[stop] gateway exit 0/null; home removed

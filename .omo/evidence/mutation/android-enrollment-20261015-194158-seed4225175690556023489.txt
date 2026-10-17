@@ -1,0 +1,132 @@
+seed=4225175690556023489 mutants=251 excluded=71 candidates=180 skip=60 chosen=60
+excluded parseEnrollPayload@ICONST_0#0:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded parseEnrollPayload@ICONST_0#0:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded parseEnrollPayload@ICONST_2#0:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded parseEnrollPayload@ICONST_2#0:2to1: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded parseEnrollPayload@ARETURN#0:returnNull: this return already returns null
+excluded parseEnrollPayload@ICONST_0#2:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded parseEnrollPayload@ICONST_0#2:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded parseEnrollPayload@ICONST_0#3:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded parseEnrollPayload@ICONST_0#3:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded parseEnrollPayload@BIPUSH#2:6to7: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded parseEnrollPayload@BIPUSH#2:6to5: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded parseEnrollPayload@ICONST_0#4:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded parseEnrollPayload@ICONST_0#4:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded parseEnrollPayload@ICONST_0#5:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded parseEnrollPayload@ICONST_0#5:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded parseEnrollPayload@BIPUSH#4:6to7: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded parseEnrollPayload@BIPUSH#4:6to5: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded parseEnrollPayload@ARETURN#1:returnNull: this return already returns null
+excluded parseEnrollPayload@ICONST_0#6:0to1: dead store to the inline marker $i$a$-runCatching-EnrollmentKt$parseEnrollPayload$value$1, never read
+excluded parseEnrollPayload@ICONST_0#6:0to-1: dead store to the inline marker $i$a$-runCatching-EnrollmentKt$parseEnrollPayload$value$1, never read
+excluded parseEnrollPayload@ARETURN#2:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#3:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#4:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#5:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#6:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#7:returnNull: this return already returns null
+excluded parseEnrollPayload@ARETURN#8:returnNull: this return already returns null
+excluded parseEnrollPayload@ICONST_0#9:0to1: dead store to the inline marker $i$a$-takeIf-EnrollmentKt$parseEnrollPayload$1, never read
+excluded parseEnrollPayload@ICONST_0#9:0to-1: dead store to the inline marker $i$a$-takeIf-EnrollmentKt$parseEnrollPayload$1, never read
+excluded parseEnrollPayload@ICONST_1#3:1to2: a boolean that stays non-zero; it is only tested against zero (the IFEQ after a NOP)
+excluded isAllowedGatewayUrl@ICONST_0#1:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#1:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_2#0:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_2#0:2to1: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_0#2:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#2:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_2#1:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_2#1:2to1: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_0#3:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#3:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_2#2:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_2#2:2to1: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_1#2:1to2: the host split also splits at U+0000, which an OkHttp host never contains
+excluded isAllowedGatewayUrl@ICONST_0#5:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#5:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#6:0to1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@ICONST_0#6:0to-1: a placeholder argument of a $default call (startsWith, split, indexOf, endsWith, contains): its mask bit is set, so the default replaces it
+excluded isAllowedGatewayUrl@BIPUSH#2:6to7: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@BIPUSH#2:6to5: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isAllowedGatewayUrl@ICONST_0#7:0to1: dead store to the inline marker $i$f$map, never read
+excluded isAllowedGatewayUrl@ICONST_0#7:0to-1: dead store to the inline marker $i$f$map, never read
+excluded isAllowedGatewayUrl@BIPUSH#3:10to11: the initial capacity hint of the octet list
+excluded isAllowedGatewayUrl@BIPUSH#3:10to9: the initial capacity hint of the octet list
+excluded isAllowedGatewayUrl@ICONST_0#8:0to1: dead store to the inline marker $i$f$mapTo, never read
+excluded isAllowedGatewayUrl@ICONST_0#8:0to-1: dead store to the inline marker $i$f$mapTo, never read
+excluded isAllowedGatewayUrl@ICONST_0#9:0to1: dead store to the inline marker $i$a$-map-EnrollmentKt$isAllowedGatewayUrl$octets$1, never read
+excluded isAllowedGatewayUrl@ICONST_0#9:0to-1: dead store to the inline marker $i$a$-map-EnrollmentKt$isAllowedGatewayUrl$octets$1, never read
+excluded isAllowedGatewayUrl@ICONST_1#4:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded isAllowedGatewayUrl@ICONST_1#5:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded isPrivateIPv6@ICONST_2#0:2to3: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded isPrivateIPv6@ICONST_0#1:0to1: unreachable: OkHttp writes IPv6 groups in hex, so a 4-character group always parses
+excluded isPrivateIPv6@ICONST_0#1:0to-1: unreachable: OkHttp writes IPv6 groups in hex, so a 4-character group always parses
+excluded provisionalGatewayId@ICONST_0#1:0to1: the joinToString limit placeholder, never read (its mask bit selects the default)
+excluded provisionalGatewayId@ICONST_0#1:0to-1: the joinToString limit placeholder, never read (its mask bit selects the default)
+excluded legacyGatewayEntry@ICONST_0#1:0to1: dead store to the inline marker $i$a$-takeIf-EnrollmentKt$legacyGatewayEntry$url$1, never read
+excluded legacyGatewayEntry@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-takeIf-EnrollmentKt$legacyGatewayEntry$url$1, never read
+excluded legacyGatewayEntry@ICONST_1#1:1to2: a boolean that stays non-zero; it is only tested against zero (the IFEQ after a NOP)
+excluded legacyGatewayEntry@ARETURN#0:returnNull: this return already returns null
+excluded legacyGatewayEntry@ARETURN#1:returnNull: this return already returns null
+excluded legacyGatewayEntry@BIPUSH#1:48to49: a default-argument mask: the changed bit is either a parameter without a default (never read) or a default whose placeholder equals the default
+excluded provisionalGatewayId$lambda$0@ICONST_1#0:1to2: String.format ignores the extra (null) argument
+parseEnrollPayload@BIPUSH#0:17to18 killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<null>
+provisionalGatewayId@ICONST_0#0:0to-1 killed: ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1
+provisionalGatewayId@BIPUSH#2:16to15 killed: ComparisonFailure: expected:<b3f2446dd7295c3[c]> but was:<b3f2446dd7295c3[]>
+parseEnrollPayload@IFLE#0:negate killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=null)>
+legacyGatewayEntry@ICONST_1#2:1to2 killed: AssertionError: expected:<GatewayEntry(gatewayId=b3f2446dd7295c3c, baseUrl=http://192.168.0.7:8701, addedAt=7, legacyCookie=true, name=null, icon=null)> but was:<GatewayEntry(gatewayId=b3f2446dd7295c3c, baseUrl=http://192.168.0.7:8701, addedAt=7, legacyCookie=false, name=null, icon=null)>
+legacyGatewayEntry@ARETURN#2:returnNull killed: AssertionError: expected:<GatewayEntry(gatewayId=b3f2446dd7295c3c, baseUrl=http://192.168.0.7:8701, addedAt=7, legacyCookie=true, name=null, icon=null)> but was:<null>
+legacyGatewayEntry@ICONST_1#1:1to0 killed: AssertionError: expected:<GatewayEntry(gatewayId=b3f2446dd7295c3c, baseUrl=http://192.168.0.7:8701, addedAt=7, legacyCookie=true, name=null, icon=null)> but was:<null>
+parseEnrollPayload@ICONST_1#1:1to2 killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<null>
+isAllowedGatewayUrl@ICONST_1#3:1to0 killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<null>
+isAllowedGatewayUrl@ICONST_0#16:0to1 killed: AssertionError: must refuse http://100.63.0.1
+isAllowedGatewayUrl@BIPUSH#8:64to63 killed: AssertionError: must refuse http://100.63.0.1
+legacyGatewayEntry@IFNONNULL#0:negate killed: AssertionError: expected:<GatewayEntry(gatewayId=b3f2446dd7295c3c, baseUrl=http://192.168.0.7:8701, addedAt=7, legacyCookie=true, name=null, icon=null)> but was:<null>
+provisionalGatewayId$lambda$0@ICONST_0#0:0to1 killed: ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+isAllowedGatewayUrl@IF_ICMPGE#1:negate killed: AssertionError: must allow http://100.64.0.1
+parseEnrollPayload@IFNE#0:negate killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<null>
+parseEnrollPayload@IFNULL#1:negate killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<null>
+parseEnrollPayload@IFNONNULL#1:negate killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<null>
+isAllowedGatewayUrl@ICONST_1#1:1to2 killed: AssertionError: must allow http://zig.tail.ts.net
+isPrivateIPv6@BIPUSH#2:9to8 killed: AssertionError: must allow http://[fc00::1]
+isAllowedGatewayUrl@ICONST_0#16:0to-1 killed: AssertionError: must refuse http://100.63.0.1
+parseEnrollPayload@ICONST_0#10:0to-1 killed: AssertionError: a blank name is no name expected null, but was:<>
+isAllowedGatewayUrl@IF_ICMPNE#1:negate killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<null>
+isAllowedGatewayUrl@BIPUSH#1:46to47 killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<null>
+legacyGatewayEntry@ICONST_0#2:0to-1 killed: AssertionError: expected null, but was:<GatewayEntry(gatewayId=e3b0c44298fc1c14, baseUrl=, addedAt=7, legacyCookie=true, name=null, icon=null)>
+isAllowedGatewayUrl@IF_ICMPGT#1:boundary killed: AssertionError: must allow http://100.64.0.1
+isAllowedGatewayUrl@IF_ICMPGT#1:negate killed: AssertionError: must allow http://100.64.0.1
+parseEnrollPayload@ICONST_0#1:0to-1 killed: ArrayIndexOutOfBoundsException: Index -1 out of bounds for length 1
+isAllowedGatewayUrl@BIPUSH#6:32to33 killed: AssertionError: must refuse http://172.32.0.1
+legacyGatewayEntry@BIPUSH#1:48to47 killed: AssertionError: expected:<GatewayEntry(gatewayId=b3f2446dd7295c3c, baseUrl=http://192.168.0.7:8701, addedAt=7, legacyCookie=true, name=null, icon=null)> but was:<GatewayEntry(gatewayId=b3f2446dd7295c3c, baseUrl=http://192.168.0.7:8701, addedAt=7, legacyCookie=false, name=null, icon=null)>
+isAllowedGatewayUrl@ICONST_4#0:4to5 killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<null>
+isAllowedGatewayUrl@IF_ICMPNE#0:negate killed: AssertionError: must allow http://172.16.0.1
+parseEnrollPayload@ICONST_1#2:1to0 killed: ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+parseEnrollPayload@IFNE#1:negate killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<null>
+isAllowedGatewayUrl@ICONST_0#15:0to-1 killed: AssertionError: must refuse http://100.128.0.1
+isAllowedGatewayUrl@ICONST_1#4:1to0 killed: AssertionError: must allow http://172.16.0.1
+isPrivateIPv6@BIPUSH#3:126to125 killed: AssertionError: must allow http://[fc00::1]
+isAllowedGatewayUrl@ICONST_0#10:0to1 killed: AssertionError: must refuse http://a.example
+isAllowedGatewayUrl@IF_ICMPNE#2:negate killed: AssertionError: must allow http://100.64.0.1
+legacyGatewayEntry@ICONST_0#2:0to1 killed: AssertionError: expected null, but was:<GatewayEntry(gatewayId=e3b0c44298fc1c14, baseUrl=, addedAt=7, legacyCookie=true, name=null, icon=null)>
+parseEnrollPayload@ICONST_1#0:1to0 killed: ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+isAllowedGatewayUrl@ICONST_4#0:4to3 killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<null>
+provisionalGatewayId@ICONST_0#0:0to1 killed: ArrayIndexOutOfBoundsException: Index 1 out of bounds for length 1
+legacyGatewayEntry@IFEQ#0:negate killed: AssertionError: expected:<GatewayEntry(gatewayId=b3f2446dd7295c3c, baseUrl=http://192.168.0.7:8701, addedAt=7, legacyCookie=true, name=null, icon=null)> but was:<null>
+provisionalGatewayId@BIPUSH#2:16to17 killed: ComparisonFailure: expected:<b3f2446dd7295c3c[]> but was:<b3f2446dd7295c3c[4]>
+provisionalGatewayId@ICONST_1#0:1to0 killed: ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0
+isPrivateIPv6@ICONST_0#0:0to1 killed: AssertionError: must refuse http://[fc0::1]
+isAllowedGatewayUrl@ICONST_0#14:0to1 killed: AssertionError: must refuse http://172.15.0.1
+parseEnrollPayload@IFNONNULL#2:negate killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<null>
+provisionalGatewayId$lambda$0@ARETURN#0:returnNull killed: ComparisonFailure: expected:<[b3f2446dd7295c3c]> but was:<[nullnullnullnull]>
+isAllowedGatewayUrl@ICONST_0#0:0to1 killed: AssertionError: must refuse nonsense
+isAllowedGatewayUrl@SIPUSH#0:172to171 killed: AssertionError: must allow http://172.16.0.1
+isAllowedGatewayUrl@ICONST_1#5:1to0 killed: AssertionError: must allow http://100.64.0.1
+legacyGatewayEntry@BIPUSH#0:47to48 killed: AssertionError: expected:<GatewayEntry(gatewayId=b3f2446dd7295c3c, baseUrl=http://192.168.0.7:8701, addedAt=7, legacyCookie=true, name=null, icon=null)> but was:<GatewayEntry(gatewayId=b3f2446dd7295c3c, baseUrl=http://192.168.0.7:8701/, addedAt=7, legacyCookie=true, name=null, icon=null)>
+parseEnrollPayload@IFNULL#2:negate killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<null>
+provisionalGatewayId@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.String
+isAllowedGatewayUrl@ICONST_0#13:0to1 killed: AssertionError: must refuse http://172.32.0.1
+isAllowedGatewayUrl@BIPUSH#5:16to17 killed: AssertionError: must allow http://172.16.0.1
+parseEnrollPayload@BIPUSH#3:61to60 killed: AssertionError: expected:<EnrollPayload(baseUrl=http://192.168.0.7:8701, token=Abc_-0123456789abcdefghijklmnopqrstuvwxyzAB, gatewayId=0123456789abcdef0123456789abcdef, agentName=지그 미니)> but was:<null>
+isPrivateIPv6@BIPUSH#1:16to17 killed: AssertionError: must allow http://[fc00::1]
+isAllowedGatewayUrl@IF_ICMPGE#0:boundary killed: AssertionError: must refuse http://172.32.0.1

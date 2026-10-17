@@ -1,0 +1,148 @@
+npm-distribution Todo 53 - package-shape launcher tests pinned to Darwin arm64 (fake uname) so Linux CI and macOS agree
+Branch fix/npm-53-package-shape-linux from origin/dev ec0bec2. Date 2026-10-17. Changed: test/unit/package-shape.test.ts only (bin/zigmini and src unchanged).
+
+== CI failure (run 38995489849, job unit, step "Check the npm package file list", ubuntu) ==
+unit	Check the npm package file list	2026-10-17T02:35:14.8078700Z Expected: 0
+unit	Check the npm package file list	2026-10-17T02:35:14.8089256Z Received: 2
+unit	Check the npm package file list	2026-10-17T02:35:14.8139395Z ##[error]Expected: 0
+unit	Check the npm package file list	Received: 2
+unit	Check the npm package file list	2026-10-17T02:35:14.8151080Z (fail) bin/zigmini --version prints the package.json version through Bun [5.76ms]
+unit	Check the npm package file list	2026-10-17T02:35:14.8155866Z Expected: 127
+unit	Check the npm package file list	2026-10-17T02:35:14.8156069Z Received: 2
+unit	Check the npm package file list	2026-10-17T02:35:14.8158416Z ##[error]Expected: 127
+unit	Check the npm package file list	Received: 2
+unit	Check the npm package file list	2026-10-17T02:35:14.8159684Z (fail) bin/zigmini without Bun on PATH exits 127 with the install hint [3.49ms]
+unit	Check the npm package file list	2026-10-17T02:35:14.8570246Z  18 pass
+unit	Check the npm package file list	2026-10-17T02:35:14.8570582Z  2 fail
+Cause (confirmed): bin/zigmini exits 2 on non-Darwin/non-arm64 before looking for Bun; the two tests used the real uname.
+
+== Linux before (node:22-bookworm container, linux/aarch64, Bun 1.4.2 linux-aarch64, worktree mounted read-only) ==
+Linux aarch64
+1.4.2
+(pass) package.json describes an installable public package [0.59ms]
+(pass) npm pack --dry-run of this repository has every required file and no forbidden one [841.07ms]
+(pass) a test file added to the files allow list makes the shape check fail [102.47ms]
+(pass) packDryRun fails loudly when npm cannot pack the directory [82.75ms]
+(pass) the shipped license files exist and name the right terms [0.46ms]
+(pass) the CLI answers --version with the package version and --help with the usage [0.33ms]
+(pass) the CLI refuses an unknown command with exit code 2 and no stdout [0.03ms]
+error: expect(received).toBe(expected)
+Expected: 0
+Received: 2
+(fail) bin/zigmini --version prints the package.json version through Bun [2.48ms]
+error: expect(received).toBe(expected)
+Expected: 127
+Received: 2
+(fail) bin/zigmini without Bun on PATH exits 127 with the install hint [1.32ms]
+(pass) package.json has no install-time script and bin/zigmini is executable [0.21ms]
+(pass) guard (unmutated): a complete small package has no violations and the limits are the plan's [0.22ms]
+(pass) guard (unmutated): each missing required file is reported by name [0.09ms]
+(pass) guard (unmutated): forbidden paths are reported and near-miss names are not [0.41ms]
+(pass) guard (unmutated): the size limit is inclusive and one byte over is reported [0.08ms]
+(pass) guard (unmutated): manifest fields that decide installability are checked one by one [0.18ms]
+(pass) guard (unmutated): install-time scripts are rejected [0.06ms]
+(pass) guard (unmutated): npm pack output is parsed and anything else is refused [0.57ms]
+(pass) guard (unmutated): a missing Bun stops with 127 and the install hint [1.62ms]
+(pass) guard (unmutated): an unsupported platform stops with 2 before Bun is looked for [7.30ms]
+(pass) guard (unmutated): the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks [8.81ms]
+ 18 pass
+ 2 fail
+Ran 20 tests across 1 file. [1107.00ms]
+EXIT=1
+
+== Linux after (same container and Bun) ==
+Linux aarch64
+1.4.2
+(pass) package.json describes an installable public package [0.49ms]
+(pass) npm pack --dry-run of this repository has every required file and no forbidden one [595.57ms]
+(pass) a test file added to the files allow list makes the shape check fail [95.95ms]
+(pass) packDryRun fails loudly when npm cannot pack the directory [82.17ms]
+(pass) the shipped license files exist and name the right terms [0.48ms]
+(pass) the CLI answers --version with the package version and --help with the usage [0.28ms]
+(pass) the CLI refuses an unknown command with exit code 2 and no stdout [0.03ms]
+(pass) bin/zigmini --version prints the package.json version through Bun [30.95ms]
+(pass) bin/zigmini without Bun on PATH exits 127 with the install hint [1.63ms]
+(pass) package.json has no install-time script and bin/zigmini is executable [0.20ms]
+(pass) guard (unmutated): a complete small package has no violations and the limits are the plan's [0.83ms]
+(pass) guard (unmutated): each missing required file is reported by name [0.18ms]
+(pass) guard (unmutated): forbidden paths are reported and near-miss names are not [0.25ms]
+(pass) guard (unmutated): the size limit is inclusive and one byte over is reported [0.03ms]
+(pass) guard (unmutated): manifest fields that decide installability are checked one by one [0.10ms]
+(pass) guard (unmutated): install-time scripts are rejected [0.03ms]
+(pass) guard (unmutated): npm pack output is parsed and anything else is refused [0.75ms]
+(pass) guard (unmutated): a missing Bun stops with 127 and the install hint [2.07ms]
+(pass) guard (unmutated): an unsupported platform stops with 2 before Bun is looked for [6.72ms]
+(pass) guard (unmutated): the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks [7.43ms]
+ 20 pass
+ 0 fail
+Ran 20 tests across 1 file. [875.00ms]
+EXIT=0
+
+== macOS (this Mac, Bun 1.4.2) ==
+Darwin arm64
+(pass) a test file added to the files allow list makes the shape check fail [134.84ms]
+(pass) packDryRun fails loudly when npm cannot pack the directory [123.76ms]
+ 20 pass
+ 0 fail
+Ran 20 tests across 1 file. [2.77s]
+EXIT=0
+
+== Mutation (test/mutation/package-shape.test.ts, full candidate set ZGW_MUTATION_SLICE=1/1, new seed) ==
+command: ZGW_MUTATION_SEED=1522207379 ZGW_MUTATION_SLICE=1/1 bun test test/mutation/package-shape.test.ts
+MUTATION_SEED seed=1522207379 sample=44 candidates=44 excluded=0
+MUTATION_RESULT seed=1522207379 killed=44/44 ms=13758
+MUTATION_EVIDENCE .omo/evidence/mutation/2026-10-17T024602.867Z-package-shape-seed1522207379.json
+(pass) package shape guard tests kill a seeded sample of mutants of package-shape.ts and bin/zigmini [13758.94ms]
+ 1 pass
+ 0 fail
+EXIT=0
+MUTANT {"file":"scripts/package-shape.ts","line":23,"operator":"negation-removal","before":"if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");","after":"if (!entry || Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");","killedBy":"npm pack output is parsed and anything else is refused: pack_output_unrecognized"}
+MUTANT {"file":"bin/zigmini","line":21,"operator":"statement-deletion","before":"exec bun \"$root/src/cli/main.ts\" \"$@\"","after":":","killedBy":"the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks: Expected values to be strictly equal:"}
+MUTANT {"file":"bin/zigmini","line":5,"operator":"exit-change","before":"exit 2","after":"exit 0","killedBy":"an unsupported platform stops with 2 before Bun is looked for: Linux arm64 bun=true"}
+MUTANT {"file":"scripts/package-shape.ts","line":24,"operator":"statement-deletion","before":"return { files: entry.files.map((file) => file.path), size: entry.size };","after":"","killedBy":"npm pack output is parsed and anything else is refused: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"bin/zigmini","line":9,"operator":"exit-change","before":"exit 127","after":"exit 0","killedBy":"a missing Bun stops with 127 and the install hint: Expected values to be strictly equal:"}
+MUTANT {"file":"bin/zigmini","line":3,"operator":"equality-flip","before":"if [ \"$(uname -s)\" != \"Darwin\" ] || [ \"$(uname -m)\" != \"arm64\" ]; then","after":"if [ \"$(uname -s)\" = \"Darwin\" ] || [ \"$(uname -m)\" != \"arm64\" ]; then","killedBy":"a missing Bun stops with 127 and the install hint: Expected values to be strictly equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":35,"operator":"statement-deletion","before":"if (path.split(\"/\").includes(\"secrets\")) return true;","after":"","killedBy":"forbidden paths are reported and near-miss names are not: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":34,"operator":"boolean-flip","before":"if (FORBIDDEN_PREFIXES.some((prefix) => path.startsWith(prefix))) return true;","after":"if (FORBIDDEN_PREFIXES.some((prefix) => path.startsWith(prefix))) return false;","killedBy":"forbidden paths are reported and near-miss names are not: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":56,"operator":"equality-flip","before":"if (bin?.zigmini !== \"bin/zigmini\") problems.push(\"bin.zigmini must be bin/zigmini\");","after":"if (bin?.zigmini === \"bin/zigmini\") problems.push(\"bin.zigmini must be bin/zigmini\");","killedBy":"manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":61,"operator":"negation-removal","before":"if (!Array.isArray(pkg.files) || pkg.files.length === 0) problems.push(\"files allow list is required\");","after":"if (Array.isArray(pkg.files) || pkg.files.length === 0) problems.push(\"files allow list is required\");","killedBy":"manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"bin/zigmini","line":8,"operator":"stderr-drop","before":"echo \"zigmini에는 Bun이 필요합니다. 먼저 Bun을 설치하세요: curl -fsSL https://bun.sh/install | bash\" >&2","after":"echo \"zigmini에는 Bun이 필요합니다. 먼저 Bun을 설치하세요: curl -fsSL https://bun.sh/install | bash\"","killedBy":"a missing Bun stops with 127 and the install hint: "}
+MUTANT {"file":"scripts/package-shape.ts","line":38,"operator":"statement-deletion","before":"return FORBIDDEN_BASENAMES.includes(base);","after":"","killedBy":"forbidden paths are reported and near-miss names are not: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"bin/zigmini","line":12,"operator":"link-test-flip","before":"while [ -L \"$self\" ]; do","after":"while [ ! -L \"$self\" ]; do","killedBy":"the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks: Expected values to be strictly equal:"}
+MUTANT {"file":"bin/zigmini","line":14,"operator":"statement-deletion","before":"target=$(readlink \"$self\")","after":":","killedBy":"the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks: relative"}
+MUTANT {"file":"scripts/package-shape.ts","line":58,"operator":"equality-flip","before":"if (JSON.stringify(pkg.os) !== '[\"darwin\"]') problems.push(\"os must be [darwin]\");","after":"if (JSON.stringify(pkg.os) === '[\"darwin\"]') problems.push(\"os must be [darwin]\");","killedBy":"manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"bin/zigmini","line":20,"operator":"statement-deletion","before":"root=$(cd \"$(dirname \"$self\")/..\" && pwd)","after":":","killedBy":"the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks: Expected values to be strictly equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":36,"operator":"statement-deletion","before":"if (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;","after":"","killedBy":"forbidden paths are reported and near-miss names are not: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":36,"operator":"boolean-flip","before":"if (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;","after":"if (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return false;","killedBy":"forbidden paths are reported and near-miss names are not: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":60,"operator":"equality-flip","before":"if ((pkg.engines as Record<string, string> | undefined)?.bun !== \">=1.4.0\") problems.push(\"engines.bun must be >=1.4.0\");","after":"if ((pkg.engines as Record<string, string> | undefined)?.bun === \">=1.4.0\") problems.push(\"engines.bun must be >=1.4.0\");","killedBy":"manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":23,"operator":"logical-flip","before":"if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");","after":"if (!entry && !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");","killedBy":"npm pack output is parsed and anything else is refused: The input did not match the regular expression /pack_output_unrecognized/. Input:"}
+MUTANT {"file":"scripts/package-shape.ts","line":53,"operator":"equality-flip","before":"if (pkg.name !== \"zigmini\") problems.push(\"name must be zigmini\");","after":"if (pkg.name === \"zigmini\") problems.push(\"name must be zigmini\");","killedBy":"manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"bin/zigmini","line":3,"operator":"or-flip","before":"if [ \"$(uname -s)\" != \"Darwin\" ] || [ \"$(uname -m)\" != \"arm64\" ]; then","after":"if [ \"$(uname -s)\" != \"Darwin\" ] && [ \"$(uname -m)\" != \"arm64\" ]; then","killedBy":"an unsupported platform stops with 2 before Bun is looked for: Linux arm64 bun=true"}
+MUTANT {"file":"bin/zigmini","line":7,"operator":"negation-removal","before":"if ! command -v bun >/dev/null 2>&1; then","after":"if command -v bun >/dev/null 2>&1; then","killedBy":"a missing Bun stops with 127 and the install hint: /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bin-FYq5VE/pkg/bin/zigmini: line 21: exec: bun: not found"}
+MUTANT {"file":"scripts/package-shape.ts","line":23,"operator":"statement-deletion","before":"if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");","after":"","killedBy":"npm pack output is parsed and anything else is refused: The input did not match the regular expression /pack_output_unrecognized/. Input:"}
+MUTANT {"file":"bin/zigmini","line":13,"operator":"statement-deletion","before":"dir=$(cd \"$(dirname \"$self\")\" && pwd)","after":":","killedBy":"the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks: relative"}
+MUTANT {"file":"scripts/package-shape.ts","line":23,"operator":"negation-removal","before":"if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");","after":"if (entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");","killedBy":"npm pack output is parsed and anything else is refused: pack_output_unrecognized"}
+MUTANT {"file":"scripts/package-shape.ts","line":36,"operator":"logical-flip","before":"if (path.endsWith(\".sqlite\") || /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;","after":"if (path.endsWith(\".sqlite\") && /\\.test\\.[cm]?[jt]sx?$/.test(path)) return true;","killedBy":"forbidden paths are reported and near-miss names are not: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":23,"operator":"logical-flip","before":"if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");","after":"if (!entry || !Array.isArray(entry.files) && typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");","killedBy":"npm pack output is parsed and anything else is refused: Missing expected exception."}
+MUTANT {"file":"scripts/package-shape.ts","line":54,"operator":"equality-flip","before":"if (pkg.private === true) problems.push(\"private must not be true\");","after":"if (pkg.private !== true) problems.push(\"private must not be true\");","killedBy":"manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":59,"operator":"equality-flip","before":"if (JSON.stringify(pkg.cpu) !== '[\"arm64\"]') problems.push(\"cpu must be [arm64]\");","after":"if (JSON.stringify(pkg.cpu) === '[\"arm64\"]') problems.push(\"cpu must be [arm64]\");","killedBy":"manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":57,"operator":"equality-flip","before":"if (pkg.license !== \"SEE LICENSE IN LICENSE.md\") problems.push(\"license must point to LICENSE.md\");","after":"if (pkg.license === \"SEE LICENSE IN LICENSE.md\") problems.push(\"license must point to LICENSE.md\");","killedBy":"manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"bin/zigmini","line":4,"operator":"stderr-drop","before":"echo \"zigmini는 Apple Silicon(arm64) 맥에서만 동작합니다. (이 기기: $(uname -s) $(uname -m))\" >&2","after":"echo \"zigmini는 Apple Silicon(arm64) 맥에서만 동작합니다. (이 기기: $(uname -s) $(uname -m))\"","killedBy":"an unsupported platform stops with 2 before Bun is looked for: "}
+MUTANT {"file":"scripts/package-shape.ts","line":44,"operator":"negation-removal","before":"for (const required of REQUIRED_FILES) if (!info.files.includes(required)) problems.push(`missing: ${required}`);","after":"for (const required of REQUIRED_FILES) if (info.files.includes(required)) problems.push(`missing: ${required}`);","killedBy":"a complete small package has no violations and the limits are the plan's: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":23,"operator":"equality-flip","before":"if (!entry || !Array.isArray(entry.files) || typeof entry.size !== \"number\") throw new Error(\"pack_output_unrecognized\");","after":"if (!entry || !Array.isArray(entry.files) || typeof entry.size === \"number\") throw new Error(\"pack_output_unrecognized\");","killedBy":"npm pack output is parsed and anything else is refused: pack_output_unrecognized"}
+MUTANT {"file":"scripts/package-shape.ts","line":61,"operator":"logical-flip","before":"if (!Array.isArray(pkg.files) || pkg.files.length === 0) problems.push(\"files allow list is required\");","after":"if (!Array.isArray(pkg.files) && pkg.files.length === 0) problems.push(\"files allow list is required\");","killedBy":"manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":54,"operator":"boolean-flip","before":"if (pkg.private === true) problems.push(\"private must not be true\");","after":"if (pkg.private === false) problems.push(\"private must not be true\");","killedBy":"manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"bin/zigmini","line":11,"operator":"statement-deletion","before":"self=$0","after":":","killedBy":"the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks: Expected values to be strictly equal:"}
+MUTANT {"file":"bin/zigmini","line":20,"operator":"parent-change","before":"root=$(cd \"$(dirname \"$self\")/..\" && pwd)","after":"root=$(cd \"$(dirname \"$self\")/.\" && pwd)","killedBy":"the launcher runs src/cli/main.ts of its own package with the arguments, also through symlinks: Expected values to be strictly equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":47,"operator":"statement-deletion","before":"return problems;","after":"","killedBy":"a complete small package has no violations and the limits are the plan's: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"bin/zigmini","line":3,"operator":"equality-flip","before":"if [ \"$(uname -s)\" != \"Darwin\" ] || [ \"$(uname -m)\" != \"arm64\" ]; then","after":"if [ \"$(uname -s)\" != \"Darwin\" ] || [ \"$(uname -m)\" = \"arm64\" ]; then","killedBy":"a missing Bun stops with 127 and the install hint: Expected values to be strictly equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":34,"operator":"statement-deletion","before":"if (FORBIDDEN_PREFIXES.some((prefix) => path.startsWith(prefix))) return true;","after":"","killedBy":"forbidden paths are reported and near-miss names are not: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":54,"operator":"boolean-flip","before":"if (pkg.private === true) problems.push(\"private must not be true\");","after":"if (pkg.private === true) problems.push(\"private must not be false\");","killedBy":"manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":35,"operator":"boolean-flip","before":"if (path.split(\"/\").includes(\"secrets\")) return true;","after":"if (path.split(\"/\").includes(\"secrets\")) return false;","killedBy":"forbidden paths are reported and near-miss names are not: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"scripts/package-shape.ts","line":61,"operator":"equality-flip","before":"if (!Array.isArray(pkg.files) || pkg.files.length === 0) problems.push(\"files allow list is required\");","after":"if (!Array.isArray(pkg.files) || pkg.files.length !== 0) problems.push(\"files allow list is required\");","killedBy":"manifest fields that decide installability are checked one by one: Expected values to be strictly deep-equal:"}
+
+== bun run test:all (temp ZIGMINI_HOME/ZGW_HOME, ZGW_HEAVY_SLOTS=off) ==
+unit 1508 pass 0 fail (111 files); contract 99 pass 0 fail (29 files); TEST_ALL_EXIT=0
+
+== Pack secret scan (npm pack tarball zigmini-0.7.0-beta.15.tgz, bun scripts/secret-scan.ts --pack) ==
+secret-scan: total=0 failing=0 secret=0 personal=0; SCAN_EXIT=0

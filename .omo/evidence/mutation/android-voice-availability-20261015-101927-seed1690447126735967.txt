@@ -1,0 +1,20 @@
+seed=1690447126735967 mutants=52 excluded=7 chosen=12
+excluded voiceEnabledOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded voiceEnabledOf@ARETURN#0:returnNull: an early `return null`: replacing the returned null with null changes nothing
+excluded voiceEnabledOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$voiceEnabledOf$json$1, never read
+excluded voiceEnabledOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$voiceEnabledOf$json$1, never read
+excluded voiceEnabledOf@ARETURN#1:returnNull: an early `return null`: replacing the returned null with null changes nothing
+excluded voiceEnabledOf@ARETURN#2:returnNull: an early `return null`: replacing the returned null with null changes nothing
+excluded voiceUpdateOf@ARETURN#0:returnNull: an early `return null`: replacing the returned null with null changes nothing
+voiceAvailableOf@ICONST_0#1:0to-1 killed: AssertionError: only off hides voice
+speaksReplies@IFEQ#1:negate killed: AssertionError: both on speaks
+voiceAvailableOf@ICONST_1#0:1to2 killed: AssertionError: unknown keeps voice on
+appliesVoiceRead@ICONST_1#0:1to2 killed: AssertionError: no frame since the read began
+voiceEnabledOf@SIPUSH#0:200to199 killed: AssertionError: HTTP 199 is unknown expected null, but was:<false>
+voiceEnabledOf@IFNONNULL#1:negate killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceEnabledOf@IF_ICMPGT#0:boundary killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceUpdateOf@IFNONNULL#0:negate killed: AssertionError: frame off expected:<false> but was:<null>
+speaksReplies@ICONST_0#0:0to-1 killed: AssertionError: voice off never speaks
+voiceEnabledOf@SIPUSH#1:300to301 killed: AssertionError: HTTP 300 is unknown expected null, but was:<false>
+speaksReplies@ICONST_1#0:1to2 killed: AssertionError: both on speaks
+voiceAvailableOf@ICONST_0#1:0to1 killed: AssertionError: only off hides voice

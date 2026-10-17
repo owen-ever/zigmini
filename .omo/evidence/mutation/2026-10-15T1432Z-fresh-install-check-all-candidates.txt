@@ -1,0 +1,22 @@
+Todo 32 scripts/fresh-install-check.ts - every mutation candidate (116, operators incl. RELATIONAL_FLIP and NUMBER_SHIFT) run against GUARDS in two processes (0-59, 60-115; <=60 per process), via /tmp/zgw-3c7e2118/heavy.sh mutation.
+First sweep found 1 survivor (statement-deletion of 'if (typeof payload !== "string") return null;' in enrollUrl); guard enroll-url-reads-only-an-app-address gained a URL-object case.
+A trial seeded run found 1 survivor (number-shift inside a Korean usage message); the digit was removed from the message.
+Final sweep:
+{
+ "total": 116,
+ "slice": [
+  0,
+  60
+ ],
+ "survivors": []
+}
+
+{
+ "total": 116,
+ "slice": [
+  60,
+  200
+ ],
+ "survivors": []
+}
+

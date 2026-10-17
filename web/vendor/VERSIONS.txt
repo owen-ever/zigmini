@@ -3,3 +3,4 @@ onnxruntime-web 1.30.0 (MIT)
 marked 18.0.14 (MIT)
 dompurify 3.4.16 (MPL-2.0 OR Apache-2.0)
 three 0.186.1 (MIT) - three.points.min.js subset bundle, see its header
+qrcode-generator 1.4.4 (MIT) - qrcode.js unmodified; qrcode.d.ts is the package's declaration adapted to a module

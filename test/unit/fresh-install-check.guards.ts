@@ -1,0 +1,178 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import type { CleanupState, Layout, StepResult } from "../../scripts/fresh-install-check.ts";
+
+// Mutation guard tests for plan Todo 32 (scripts/fresh-install-check.ts). They take the module as a parameter so the
+// mutation run can execute them against a mutated copy of the script. They are pure: no process, port or launchd job.
+
+export const ROOT = join(import.meta.dir, "..", "..");
+export const SCRIPT_FILE = "scripts/fresh-install-check.ts";
+export interface Modules { readonly check: typeof import("../../scripts/fresh-install-check.ts") }
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	"export function isRunId", "export function makeRunId", "export function parseArgs", "export function layout",
+	"export function qaVersions", "export function shellEnv", "export function isolationProblems", "export function labelsWithPrefix",
+	"export function redact", "export function outputTail", "export function enrollUrl", "export function usageMessage",
+	"export function blockedBy", "export function summarize", "export function cleanupProblems", "export function fakeAgentFiles",
+].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
+
+const ID = "20261015141607";
+
+function cleanEnv(check: Modules["check"], l: Layout): Record<string, string> {
+	return check.shellEnv(l, { USER: "qa", LOGNAME: "qa-login", TMPDIR: "/var/folders/qa/T/" });
+}
+
+function step(name: string, status: StepResult["status"]): StepResult {
+	return { name, status, ms: 1, detail: "" };
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "run-id-is-fourteen-digits", run: ({ check }) => {
+		strictEqual(check.isRunId(ID), true);
+		for (const bad of ["2026101514160", "202610151416070", "2026101514160a", "../../etc/x", "", ` ${ID}`]) strictEqual(check.isRunId(bad), false, bad);
+		strictEqual(check.makeRunId(new Date("2026-10-15T14:16:07.123Z")), ID);
+	} },
+	{ name: "parse-args-run-options", run: ({ check }) => {
+		deepStrictEqual(check.parseArgs([]), { mode: "run", withVoice: false, apk: null, fromRegistry: null, out: null });
+		deepStrictEqual(check.parseArgs(["--with-voice", "--apk", "a.apk", "--out", "r.json"]), { mode: "run", withVoice: true, apk: "a.apk", fromRegistry: null, out: "r.json" });
+		deepStrictEqual(check.parseArgs(["--from-registry", "0.7.0-beta.15"]), { mode: "run", withVoice: false, apk: null, fromRegistry: "0.7.0-beta.15", out: null });
+	} },
+	{ name: "parse-args-refuses-bad-input", run: ({ check }) => {
+		for (const argv of [["--bogus"], ["--apk"], ["--apk", ""], ["--apk", "--with-voice"], ["--out"], ["--from-registry", "latest"],
+			["--from-registry", "1.0.0", "--apk", "a.apk"], ["--cleanup"], ["--cleanup", "x"], ["--cleanup", ID, "--with-voice"], ["--with-voice", "--cleanup", ID]]) {
+			strictEqual(typeof check.parseArgs(argv), "string", argv.join(" "));
+		}
+		deepStrictEqual(check.parseArgs(["--cleanup", ID]), { mode: "cleanup", id: ID });
+	} },
+	{ name: "layout-is-under-tmp-with-qa-ports-and-labels", run: ({ check }) => {
+		deepStrictEqual(check.layout(ID), {
+			id: ID,
+			root: `/tmp/zigmini-qa-32-${ID}`,
+			home: `/tmp/zigmini-qa-32-${ID}/home`,
+			zigminiHome: `/tmp/zigmini-qa-32-${ID}/home/.zigmini`,
+			agentDir: `/tmp/zigmini-qa-32-${ID}/home/.omo/agent`,
+			bunInstall: `/tmp/zigmini-qa-32-${ID}/home/.bun`,
+			work: `/tmp/zigmini-qa-32-${ID}/work`,
+			launchAgents: `/tmp/zigmini-qa-32-${ID}/home/Library/LaunchAgents`,
+			labelPrefix: `com.zigmini.qa-32.${ID}`,
+			ports: { web: 18640, app: 18641, bridge: 18642, stt: 18643, tts: 18644, model: 18645 },
+		});
+		strictEqual(check.layout(ID, "/private/tmp").root, `/private/tmp/zigmini-qa-32-${ID}`);
+	} },
+	{ name: "qa-versions-sort-base-next-broken", run: ({ check }) => {
+		deepStrictEqual(check.qaVersions(ID), { base: `0.0.0-qa.${ID}.1`, next: `0.0.0-qa.${ID}.2`, broken: `0.0.0-qa.${ID}.3` });
+	} },
+	{ name: "shell-env-is-built-from-nothing", run: ({ check }) => {
+		const l = check.layout(ID);
+		deepStrictEqual(cleanEnv(check, l), {
+			HOME: l.home, USER: "qa", LOGNAME: "qa-login", SHELL: "/bin/zsh", PATH: "/usr/bin:/bin:/usr/sbin:/sbin", TMPDIR: "/var/folders/qa/T/",
+			LANG: "en_US.UTF-8", TERM: "dumb", ZIGMINI_HOME: l.zigminiHome, ZIGMINI_LAUNCHD_PREFIX: l.labelPrefix,
+			ZGW_PORT: "18640", ZGW_LAN_PORT: "18641", ZGW_OMO_PORT: "18642", ZGW_STT_PORT: "18643", ZGW_TTS_PORT: "18644",
+		});
+		const bare = check.shellEnv(l, { USER: "solo" });
+		strictEqual(bare.LOGNAME, "solo");
+		strictEqual(bare.TMPDIR, "/tmp/");
+		strictEqual(check.shellEnv(l, {}).USER, "");
+		strictEqual(check.shellEnv(l, {}).LOGNAME, "");
+		strictEqual("ZGW_HOME" in check.shellEnv(l, { ZGW_HOME: "/Users/x/.zigmini-gateway" }), false);
+	} },
+	{ name: "isolation-accepts-the-qa-environment", run: ({ check }) => {
+		const l = check.layout(ID);
+		deepStrictEqual(check.isolationProblems(cleanEnv(check, l), l), []);
+		deepStrictEqual(check.isolationProblems({ ...cleanEnv(check, l), BUN_INSTALL: l.bunInstall, ZGW_LAN_PORT: "18660", ZGW_PORT: "18640" }, l), []);
+	} },
+	{ name: "isolation-refuses-production-paths-ports-labels", run: ({ check }) => {
+		const l = check.layout(ID);
+		const env = cleanEnv(check, l);
+		const problems = (patch: Record<string, string>) => check.isolationProblems({ ...env, ...patch }, l);
+		deepStrictEqual(problems({ ZGW_HOME: "/Users/x/.zigmini-gateway" }), ["leaked_variable: ZGW_HOME"]);
+		deepStrictEqual(problems({ HOME: "/Users/x" }), ["home_not_isolated"]);
+		deepStrictEqual(problems({ HOME: l.root }), ["home_not_isolated"]);
+		deepStrictEqual(problems({ ZIGMINI_HOME: "/Users/x/.zigmini" }), ["zigmini_home_not_isolated"]);
+		deepStrictEqual(problems({ BUN_INSTALL: "/Users/x/.bun" }), ["bun_install_not_isolated"]);
+		deepStrictEqual(problems({ ZIGMINI_LAUNCHD_PREFIX: "com.zigmini" }), ["launchd_prefix_not_isolated"]);
+		deepStrictEqual(problems({ ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-32" }), ["launchd_prefix_not_isolated"]);
+		deepStrictEqual(problems({ ZGW_PORT: "8700" }), ["port_not_isolated: ZGW_PORT"]);
+		deepStrictEqual(problems({ ZGW_LAN_PORT: "18639" }), ["port_not_isolated: ZGW_LAN_PORT"]);
+		deepStrictEqual(problems({ ZGW_OMO_PORT: "18661" }), ["port_not_isolated: ZGW_OMO_PORT"]);
+		deepStrictEqual(problems({ ZGW_TTS_PORT: "x" }), ["port_not_isolated: ZGW_TTS_PORT"]);
+		deepStrictEqual(problems({ ZGW_STT_PORT: "18650.5" }), ["port_not_isolated: ZGW_STT_PORT"]);
+		deepStrictEqual(problems({ PATH: "/opt/homebrew/bin:/usr/bin:/bin" }), ["path_not_system_only"]);
+		const { ZIGMINI_LAUNCHD_PREFIX: _prefix, ...noPrefix } = env;
+		deepStrictEqual(check.isolationProblems(noPrefix, l), ["launchd_prefix_not_isolated"]);
+		const { HOME: _home, ...noHome } = env;
+		deepStrictEqual(check.isolationProblems(noHome, l), ["home_not_isolated"]);
+		const { PATH: _path, ...noPath } = env;
+		deepStrictEqual(check.isolationProblems(noPath, l), ["path_not_system_only"]);
+	} },
+	{ name: "launchctl-list-labels-under-the-run-prefix", run: ({ check }) => {
+		const prefix = `com.zigmini.qa-32.${ID}`;
+		const list = ["PID\tStatus\tLabel", `123\t0\t${prefix}.gateway`, `-\t78\t${prefix}.bridge`, "456\t0\tcom.zigmini.gateway",
+			`-\t0\t${prefix}0.gateway`, `-\t0\tcom.zigmini.qa-32.20261015141608.gateway`, `-\t0\t${prefix}`, ""].join("\n");
+		deepStrictEqual(check.labelsWithPrefix(list, prefix), [`${prefix}.gateway`, `${prefix}.bridge`, prefix]);
+		deepStrictEqual(check.labelsWithPrefix(list, "com.zigmini.qa-32"), [`${prefix}.gateway`, `${prefix}.bridge`, `${prefix}0.gateway`, "com.zigmini.qa-32.20261015141608.gateway", prefix]);
+	} },
+	{ name: "redact-keeps-four-characters-and-length", run: ({ check }) => {
+		const token = "Ab_-".repeat(8);
+		strictEqual(check.redact(`t=${token}&x`), "t=<redacted Ab_- len=32>&x");
+		strictEqual(check.redact(`t=${token.slice(1)}`), `t=${token.slice(1)}`);
+		strictEqual(check.redact(`/tmp/zigmini-qa-32-${ID}-bun/bin`), `/tmp/zigmini-qa-32-${ID}-bun/bin`);
+		strictEqual(check.redact(`/tmp/zigmini-qa-32-${ID}/home`), `/tmp/zigmini-qa-32-${ID}/home`);
+		strictEqual(check.redact(`zigmini-qa-32-${ID}0123`), "<redacted zigm len=32>");
+		strictEqual(check.redact(`zigmini-qa-32-${ID}-bunx`), "<redacted zigm len=33>");
+		strictEqual(check.redact(`xzigmini-qa-32-${ID}-bun`), "<redacted xzig len=33>");
+	} },
+	{ name: "output-tail-drops-qr-lines-and-redacts", run: ({ check }) => {
+		const token = "z".repeat(40);
+		const text = ["first", "second", "█▀▀▀▀▀█ ▄▄ █", " ▀▀▀ █▄", "", `token ${token}`, "last"].join("\n");
+		strictEqual(check.outputTail(text, 3), `second\ntoken <redacted zzzz len=40>\nlast`);
+		strictEqual(check.outputTail(text, 1), "last");
+	} },
+	{ name: "enroll-url-reads-only-an-app-address", run: ({ check }) => {
+		const payload = (u: string) => `zigmini://enroll?v=1&u=${encodeURIComponent(u)}&t=tok&g=gid&n=zig`;
+		strictEqual(check.enrollUrl(payload("http://192.168.0.5:18641")), "http://192.168.0.5:18641");
+		strictEqual(check.enrollUrl(payload("https://zig.example.com")), "https://zig.example.com");
+		for (const bad of [payload("http://192.168.0.5:18641/x"), payload("ftp://h"), payload(""), "https://h?u=http%3A%2F%2Fh", "zigmini://enroll?v=1", "not a url", 42, null, new URL(payload("http://192.168.0.5:18641"))]) {
+			strictEqual(check.enrollUrl(bad), null, String(bad));
+		}
+	} },
+	{ name: "usage-message-only-from-usage-notices", run: ({ check }) => {
+		strictEqual(check.usageMessage(JSON.stringify({ type: "notice", conv: "main", data: { kind: "usage", level: "info", message: "계정 사용량\n- fake" } })), "계정 사용량\n- fake");
+		for (const frame of [JSON.stringify({ type: "notice", data: { kind: "version", message: "x" } }), JSON.stringify({ type: "message", data: { kind: "usage", message: "x" } }),
+			JSON.stringify({ type: "notice", data: { kind: "usage", message: "  " } }), JSON.stringify({ type: "notice", data: { kind: "usage", message: 3 } }),
+			JSON.stringify({ type: "notice" }), "{not json"]) {
+			strictEqual(check.usageMessage(frame), null, frame);
+		}
+	} },
+	{ name: "blocked-by-failed-or-missing-steps", run: ({ check }) => {
+		const steps = [step("a", "pass"), step("b", "skip"), step("c", "fail")];
+		deepStrictEqual(check.blockedBy(steps, []), []);
+		deepStrictEqual(check.blockedBy(steps, ["a", "b"]), []);
+		deepStrictEqual(check.blockedBy(steps, ["a", "c", "d"]), ["c", "d"]);
+	} },
+	{ name: "summary-is-ok-only-without-failures-and-with-a-pass", run: ({ check }) => {
+		deepStrictEqual(check.summarize([step("a", "pass"), step("b", "skip")]), { ok: true, passed: 1, failed: 0, skipped: 1 });
+		deepStrictEqual(check.summarize([step("a", "pass"), step("b", "fail"), step("c", "pass")]), { ok: false, passed: 2, failed: 1, skipped: 0 });
+		deepStrictEqual(check.summarize([step("a", "skip")]), { ok: false, passed: 0, failed: 0, skipped: 1 });
+		deepStrictEqual(check.summarize([]), { ok: false, passed: 0, failed: 0, skipped: 0 });
+	} },
+	{ name: "cleanup-problems-name-every-leftover", run: ({ check }) => {
+		const none: CleanupState = { labels: [], plists: [], processes: [], ports: [], dirs: [] };
+		deepStrictEqual(check.cleanupProblems(none), []);
+		deepStrictEqual(check.cleanupProblems({ labels: ["l"], plists: ["p"], processes: ["1 bun x"], ports: [18640], dirs: ["/tmp/d"] }),
+			["launchd_label_left: l", "plist_left: p", "process_left: 1 bun x", "port_in_use: 18640", "dir_left: /tmp/d"]);
+	} },
+	{ name: "zshrc-bun-lines-are-the-readme-command", run: ({ check }) => {
+		ok(readFileSync(join(ROOT, "README.md"), "utf8").includes(`\n     ${check.ZSHRC_BUN_APPEND}\n`), "README install step 5 printf");
+	} },
+	{ name: "fake-agent-folder-points-at-the-fake-model", run: ({ check }) => {
+		const files = check.fakeAgentFiles(18645);
+		deepStrictEqual(Object.keys(files).sort(), ["auth.json", "models.json", "settings.json"]);
+		deepStrictEqual(JSON.parse(files["models.json"]!), { providers: { fake: { baseUrl: "http://127.0.0.1:18645/v1", api: "openai-completions", apiKey: "fake", models: [{ id: "fake-1", reasoning: true }] } } });
+		deepStrictEqual(JSON.parse(files["settings.json"]!), { defaultProvider: "fake", defaultModel: "fake-1", disabledBuiltinExtensions: ["mcp"] });
+		deepStrictEqual(JSON.parse(files["auth.json"]!), { fake: { type: "api_key", key: "fake" } });
+		for (const text of Object.values(files)) ok(text.endsWith("}\n") && text.includes("\n  \""), "pretty JSON with a final newline");
+	} },
+];
