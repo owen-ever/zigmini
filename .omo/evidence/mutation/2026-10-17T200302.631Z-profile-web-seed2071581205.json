@@ -1,0 +1,38 @@
+{
+  "target": "improvement 87 web/profile.js",
+  "seed": 2071581205,
+  "count": 12,
+  "candidates": 3,
+  "excluded": {},
+  "ms": 3,
+  "results": [
+    {
+      "id": "web/profile.js#equality-flip#0#if (img.getAttribute(\"src\") !== iconUrl) img.setAttribute(\"src\", iconUrl);",
+      "file": "web/profile.js",
+      "line": 70,
+      "operator": "equality-flip",
+      "before": "\tif (img.getAttribute(\"src\") !== iconUrl) img.setAttribute(\"src\", iconUrl);",
+      "after": "\tif (img.getAttribute(\"src\") === iconUrl) img.setAttribute(\"src\", iconUrl);",
+      "killedBy": "an-icon-becomes-one-image-with-the-icon-source-and-an-empty-alt: Expected values to be strictly equal:"
+    },
+    {
+      "id": "web/profile.js#negation-removal#0#if (!img) {",
+      "file": "web/profile.js",
+      "line": 65,
+      "operator": "negation-removal",
+      "before": "\tif (!img) {",
+      "after": "\tif (img) {",
+      "killedBy": "without-an-icon-the-avatar-is-the-default-letter-and-an-old-image-goes: null is not an object (evaluating 'img.getAttribute')"
+    },
+    {
+      "id": "web/profile.js#negation-removal#0#if (!iconUrl) {",
+      "file": "web/profile.js",
+      "line": 60,
+      "operator": "negation-removal",
+      "before": "\tif (!iconUrl) {",
+      "after": "\tif (iconUrl) {",
+      "killedBy": "without-an-icon-the-avatar-is-the-default-letter-and-an-old-image-goes: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}
