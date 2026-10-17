@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 문서: 패치 예정 노트에 버그 92(게이트웨이 재연결 때 끝난 작업까지 모든 작업 세션을 하나씩 다시 열어 재시작이 늦음)를 다음 버그 패치 1순위(사용자 지정)로 기록했습니다. 사용자 동작은 바뀌지 않습니다.
+
 - `deploy.sh` waits up to 600 seconds (was 60) for the new gateway container, and again for a rolled-back one, to answer `/api/health` (with omo ready when the bridge runs). The health call times out after 10 seconds (was 2), and the wait prints `헬스체크 대기 중: N초 / 600초 (최근 응답: …)` every 30 seconds. Cause: after a restart the gateway can answer late for several minutes, which failed the 0.7.0-beta.15 deploy and its rollback. `HEALTH_WAIT_SECONDS` overrides the wait (tests only). No other deploy behavior changed; no migration.
 
 ## 0.7.0-beta.15 - 2026-10-17
