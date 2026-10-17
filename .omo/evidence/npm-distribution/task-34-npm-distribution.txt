@@ -1,0 +1,14 @@
+Todo 34 - new APK release signing key (2026-10-17)
+
+certificate SHA-256 fingerprint:
+F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53:B2:5C:94:77:8C
+
+apksigner verify -v --print-certs android/dist/zigmini.apk (release build with the new key, BUILD SUCCESSFUL):
+Number of signers: 1
+Signer #1 certificate SHA-256 digest: f0abb3b2dc701a451985697d5868f5fb4fac334fd86a68dd045c53b25c94778c
+verdict: cert count = 1, fingerprint match = yes
+
+keychain check: security find-generic-password -s zigmini-android-release >/dev/null; echo $? -> 0
+
+failure QA (keychain item name changed to zigmini-android-release-missing):
+release password step exit code 3 (security exit 44, "The specified item could not be found in the keychain."); build not started; output contains no password = yes

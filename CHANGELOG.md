@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 문서(npm 배포 계획 Todo 34): 새 릴리스 서명 키의 인증서 SHA-256 지문을 공개 README의 "앱 서명 지문" 절과 `docs/operator.md`의 "릴리스 서명 키" 절에 썼습니다. 운영 문서에는 키 파일 위치, 키체인 비밀번호 항목, 오프라인 백업, 빌드용 임시 비밀번호 파일 절차를 적었습니다. 이 키로 서명한 APK는 이전 debug 키 APK 위에 설치되지 않으므로, 기존 설치는 앱을 한 번 지우고 다시 설치한 뒤 QR로 다시 등록해야 합니다. 코드 변경은 없습니다.
 - 계획 기록: npm 배포 계획의 마지막 관문과 최종 검증 F1~F4 통과 증거를 남겼습니다. 사용자 동작은 바뀌지 않습니다.
 - 계획 기록: npm 배포 계획 Todo 33(다른 맥 새 설치 시험) 결과 판정 증거를 남겼습니다. 사용자 동작은 바뀌지 않습니다.
 - 문서: 공개 README와 `docs/second-mac-check.md`의 설치 단계에 `zigmini --version` 확인을 더했습니다. `zsh: command not found: zigmini`이면 지금 터미널용 `export PATH="$(bun pm bin -g):$PATH"`, `ls ~/.zshrc`와 `grep -cF` 결과에 따른 `~/.zshrc` 추가 줄, 다시 확인 순서로 안내합니다. 동작 변경 없음.
