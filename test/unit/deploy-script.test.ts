@@ -4,7 +4,26 @@ import { GUARDS, ROOT, runDeploy } from "./deploy-script.guards.ts";
 
 const deploy = (env: Parameters<typeof runDeploy>[1] = {}) => runDeploy(join(ROOT, "deploy.sh"), env);
 
-for (const guard of GUARDS) test(`bug 52 guard: ${guard.name}`, () => guard.run(join(ROOT, "deploy.sh")));
+for (const guard of GUARDS) test(`deploy.sh guard: ${guard.name}`, () => guard.run(join(ROOT, "deploy.sh")));
+
+test("a rolled-back container that becomes ready inside the wait reports the rollback as done and still exits 1", () => {
+	// The new container never answers in 0..5 s (6 calls); the rolled-back one answers on its second call.
+	const run = deploy({ HEALTH_WAIT_SECONDS: "5", CURL_PLAN: "-------r" });
+	expect(run.exit).toBe(1);
+	expect(run.deployed).toBe(false);
+	expect(run.stderr).toContain("  새 컨테이너가 5초 안에 준비되지 않았습니다.");
+	expect(run.stderr).toContain("  롤백 완료");
+	expect(run.stderr).not.toContain("롤백한 컨테이너도");
+});
+
+test("an unchanged deploy with a healthy container is a no-op after one health call", () => {
+	const run = runDeploy(join(ROOT, "deploy.sh"), {}, 2);
+	expect(run.exit).toBe(0);
+	expect(run.stdout).toContain("변경 없음");
+	expect(run.lines.filter((line) => line.startsWith("curl "))).toHaveLength(1);
+	expect(run.step("compose build")).toBe(-1);
+	expect(run.step("compose up -d")).toBe(-1);
+});
 
 test("a successful backup runs between stopping the old gateway and starting the new one, in a removed one-off container", () => {
 	const run = deploy();
