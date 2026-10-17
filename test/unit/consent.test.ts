@@ -6,6 +6,7 @@ import * as consent from "../../src/consent/consent.ts";
 import * as setup from "../../src/cli/setup.ts";
 import * as kind from "../../src/runtime/install-kind.ts";
 import { GUARDS } from "./consent.guards.ts";
+import { MAC_PRELOAD, macToolsDir } from "./mac-platform.ts";
 
 const modules = { consent, setup, kind };
 const ROOT = join(import.meta.dir, "../..");
@@ -29,7 +30,8 @@ test("package.json carries the same notice for the registry document", () => {
 	expect(Object.keys(pkg.scripts ?? {}).filter((name) => /^(pre|post)install$/.test(name))).toEqual([]);
 });
 
-const roots: string[] = [];
+const macTools = macToolsDir();
+const roots: string[] = [macTools];
 afterAll(() => { for (const root of roots) rmSync(root, { recursive: true, force: true }); });
 
 // The child sees this checkout as Bun's global folder, so installKind() answers "npm" exactly as for `bun add -g`.
@@ -57,6 +59,11 @@ function npmEnv(extra: Record<string, string> = {}) {
 function run(args: readonly string[], env: Record<string, string>, stdin = "") {
 	const out = Bun.spawnSync([process.execPath, ...args], { env, stdin: new TextEncoder().encode(stdin), stdout: "pipe", stderr: "pipe", timeout: 30_000 });
 	return { code: out.exitCode, stdout: out.stdout.toString(), stderr: out.stderr.toString() };
+}
+
+// The real CLI runs on the controlled Apple Silicon platform (mac-platform.ts) on macOS and on the Linux CI runner.
+function cli(args: readonly string[], env: Record<string, string>, stdin = "") {
+	return run(["--preload", MAC_PRELOAD, join(ROOT, "src/cli/main.ts"), ...args], { ...env, PATH: `${macTools}:${env.PATH}` }, stdin);
 }
 
 const gate = () => consent.gateMessage(consent.loadNotice().version);
@@ -90,7 +97,7 @@ test("an npm bridge without consent exits 0 before creating its folders, pid fil
 test("zigmini start and restart refuse without consent with the gate message and exit 0, writing no plist", () => {
 	const box = npmEnv();
 	for (const command of ["start", "restart"]) {
-		const out = run([join(ROOT, "src/cli/main.ts"), command], box.env);
+		const out = cli([command], box.env);
 		expect(out.code).toBe(0);
 		expect(out.stdout).not.toContain("준비됨");
 		expect(out.stderr).toContain(gate());
@@ -100,7 +107,7 @@ test("zigmini start and restart refuse without consent with the gate message and
 
 test("npm setup through the real CLI declines Enter with exit 3 and creates no home", () => {
 	const box = npmEnv();
-	const out = run([join(ROOT, "src/cli/main.ts"), "setup", "--non-interactive", "--accept-license", "--access", "lan"], box.env, "\n");
+	const out = cli(["setup", "--non-interactive", "--accept-license", "--access", "lan"], box.env, "\n");
 	expect(out.code).toBe(3);
 	expect(out.stdout).toContain(consent.loadNotice().text);
 	expect(out.stderr).toContain(consent.DECLINED_MESSAGE);
@@ -110,26 +117,26 @@ test("npm setup through the real CLI declines Enter with exit 3 and creates no h
 
 test("zigmini consent through the real CLI records 동의 with 0600, status shows it, and a decline removes it", () => {
 	const box = npmEnv();
-	const yes = run([join(ROOT, "src/cli/main.ts"), "consent"], box.env, "동의\n");
+	const yes = cli(["consent"], box.env, "동의\n");
 	expect(yes.code).toBe(0);
 	expect(readdirSync(box.home)).toEqual(["consent.json"]);
 	expect(statSync(join(box.home, "consent.json")).mode & 0o777).toBe(0o600);
 	const record = consent.readConsent(box.home)!;
 	expect(record.noticeVersion).toBe(consent.loadNotice().version);
 	expect(consent.startRefusal(box.home, "npm", () => consent.loadNotice())).toBeNull();
-	const status = run([join(ROOT, "src/cli/main.ts"), "status"], box.env);
+	const status = cli(["status"], box.env);
 	expect(status.stdout).toContain(`권한 동의: 동의함(안내문 버전 ${record.noticeVersion}, ${record.acceptedAt})`);
-	const no = run([join(ROOT, "src/cli/main.ts"), "consent"], box.env, "\n");
+	const no = cli(["consent"], box.env, "\n");
 	expect(no.code).toBe(3);
 	expect(existsSync(join(box.home, "consent.json"))).toBe(false);
-	expect(run([join(ROOT, "src/cli/main.ts"), "consent", "--yes"], box.env).code).toBe(2);
+	expect(cli(["consent", "--yes"], box.env).code).toBe(2);
 });
 
 test("setup through a symlinked Bun global folder is still an npm install and asks for consent", () => {
 	const box = npmEnv();
 	const link = join(box.root, "bun-link");
 	symlinkSync(ROOT, link);
-	const out = run([join(ROOT, "src/cli/main.ts"), "setup", "--non-interactive", "--accept-license"], { ...box.env, BUN_INSTALL_GLOBAL_DIR: link }, "\n");
+	const out = cli(["setup", "--non-interactive", "--accept-license"], { ...box.env, BUN_INSTALL_GLOBAL_DIR: link }, "\n");
 	expect(out.code).toBe(3);
 	expect(out.stdout).toContain(consent.CONSENT_QUESTION);
 	expect(existsSync(box.home)).toBe(false);
@@ -139,7 +146,7 @@ test("a checkout is not gated: zigmini consent refuses with exit 2 and writes no
 	const box = npmEnv();
 	const env = { ...box.env };
 	delete env.BUN_INSTALL_GLOBAL_DIR;
-	const out = run([join(ROOT, "src/cli/main.ts"), "consent"], env, "동의\n");
+	const out = cli(["consent"], env, "동의\n");
 	expect(out.code).toBe(2);
 	expect(existsSync(box.home)).toBe(false);
 	expect(consent.startRefusal(box.home, "checkout", () => { throw new Error("never"); })).toBeNull();
@@ -147,7 +154,7 @@ test("a checkout is not gated: zigmini consent refuses with exit 2 and writes no
 
 test("no consent-skipping option exists: --non-interactive --accept-license still reads the answer", () => {
 	const box = npmEnv();
-	const out = run([join(ROOT, "src/cli/main.ts"), "setup", "--non-interactive", "--accept-license"], box.env, "");
+	const out = cli(["setup", "--non-interactive", "--accept-license"], box.env, "");
 	expect(out.code).toBe(3);
 	expect(setup.parseSetupArgs(["--accept-consent"])).toBeTypeOf("string");
 	expect(setup.parseSetupArgs(["--yes"])).toBeTypeOf("string");

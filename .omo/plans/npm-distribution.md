@@ -426,6 +426,14 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | test: pin the platform in the package-shape launcher tests
   Recommended task executor category: unspecified-high - 플랫폼 독립 시험과 Linux 재현입니다.
 
+- [x] 54. 단위 시험을 Linux CI에서도 통과시키기 (PR #12 CI unit 2차 실패에서 발견)
+  What to do: CI run 38996641777(head dev 8cbfe3a)의 `unit` job(ubuntu) `bun test test/unit`이 1496 통과, 8 실패였습니다. 원인(확인됨): (A) `test/unit/cli-launchd.test.ts`의 세 시험이 macOS `plutil`을 직접 부르거나(시험 1), 실제 plist 읽기(`launchd.systemDeps().readAgent`)로 `plutil`을 부릅니다(Linux에 없음). (B) 실제 CLI(`src/cli/main.ts`)를 부르는 다섯 시험(`consent.test.ts` 넷, `cli-doctor.test.ts` 하나)은 `bin/zigmini`를 거치지 않으므로 가짜 `uname`으로는 고칠 수 없습니다. setup은 프로세스 안의 `process.platform`·`process.arch`로 종료 코드 2를 내고(`src/cli/setup.ts:106`), 동의 거부(`stopCommand`)와 doctor는 `launchctl`을 실행해 ENOENT로 죽습니다. (A)는 기존 관례대로 `test.if(process.platform === "darwin")`로 막고, `plutil`이 필요 없는 "없는 파일은 missing" 단언은 따로 떼어 모든 플랫폼에서 돌립니다. (B)는 `test/unit/mac-platform.ts`로 플랫폼을 고정합니다: Bun `--preload test/fixtures/mac-platform-preload.ts`(Darwin arm64)와 PATH 맨 앞의 가짜 `launchctl`(`print`는 macOS처럼 등록 안 된 라벨에 113, 다른 하위 명령은 125로 거부). macOS와 Linux에서 같은 방식입니다.
+  Must NOT do: 출하 코드(`src/`, `bin/`, `host/`, `scripts/`, `android/`)를 바꾸지 않습니다. `test.skip`·`.only`, (B)의 건너뛰기나 약한 단언을 쓰지 않습니다. dev·main 머지, CI 재실행을 하지 않습니다.
+  Acceptance criteria: CI와 같은 Linux 컨테이너(`ubuntu:24.04`, 사용자 `runner`, Bun 1.4.3, git·lsof·npm)에서 `bun test test/unit`이 수정 전 1496 통과·4 건너뜀·8 실패(CI와 같은 8개), 수정 후 1502 통과·7 건너뜀·0 실패. `bun run typecheck`와 `package-shape` 단계 통과. 이 맥의 `bun run test:all` 통과(가드된 시험 포함, 건너뜀 0). 가드 파일을 바꾸지 않았으므로 뮤테이션 대상이 없습니다. 패키지 비밀 검사 total 0. Evidence `.omo/evidence/npm-distribution/task-54-npm-distribution.txt`.
+  Parallelization: Wave 6 후속 | Blocked by: 53 | Blocks: PR #12 머지
+  Commit: Y | test: run the unit suite on Linux CI
+  Recommended task executor category: unspecified-high - 플랫폼 독립 시험과 Linux 재현입니다.
+
 ### Wave 1 - 호스트 실행과 엔진
 
 - [x] 7. 엔진 경계 `src/engine/`와 경계 검사

@@ -27,7 +27,8 @@ function plutilJson(path: string): Record<string, unknown> {
 
 for (const guard of GUARDS) test(`guard (unmutated): ${guard.name}`, () => guard.run(modules));
 
-test("the generated plists pass plutil and launchd reads KeepAlive SuccessfulExit false, RunAtLoad and the throttle", () => {
+// These tests run the real macOS plutil on purpose; Linux CI has none, and the local gates on macOS still run them.
+test.if(process.platform === "darwin")("the generated plists pass plutil and launchd reads KeepAlive SuccessfulExit false, RunAtLoad and the throttle", () => {
 	const home = tempHome();
 	for (const name of launchd.RUN_SERVICES) {
 		const path = join(home, `${name}.plist`);
@@ -42,7 +43,7 @@ test("the generated plists pass plutil and launchd reads KeepAlive SuccessfulExi
 	}
 });
 
-test("the real plist reader refuses an old-format plist from install.sh and leaves its bytes unchanged", async () => {
+test.if(process.platform === "darwin")("the real plist reader refuses an old-format plist from install.sh and leaves its bytes unchanged", async () => {
 	const home = tempHome();
 	const plist = join(home, "Library", "LaunchAgents", "com.zigmini.qa-9.gateway.plist");
 	writeFileSync(plist, legacyPlist("/repo"));
@@ -57,11 +58,15 @@ test("the real plist reader refuses an old-format plist from install.sh and leav
 	expect(createHash("sha256").update(readFileSync(plist)).digest("hex")).toBe(before);
 });
 
-test("the real plist reader reads a missing file as missing and a broken one as unreadable", () => {
+test("the real plist reader reads a missing file as missing", () => {
+	const home = tempHome();
+	expect(launchd.systemDeps().readAgent(join(home, "none.plist"))).toEqual({ kind: "missing" });
+});
+
+test.if(process.platform === "darwin")("the real plist reader reads a broken plist as unreadable", () => {
 	const home = tempHome();
 	const broken = join(home, "broken.plist");
 	writeFileSync(broken, "<plist><dict><key>ProgramArguments</key>");
-	expect(launchd.systemDeps().readAgent(join(home, "none.plist"))).toEqual({ kind: "missing" });
 	expect(launchd.systemDeps().readAgent(broken)).toEqual({ kind: "present", args: null });
 });
 
