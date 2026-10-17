@@ -4,6 +4,30 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 0.7.0-beta.15 - 2026-10-17
+
+npm 배포 전환의 첫 릴리스입니다(npm 배포 계획 Wave 0~6: Todo 1~34, 38, 39, 41~52). 버전: `package.json`과 Android `versionName` `0.7.0-beta.15`, Android `versionCode` 17. OMO 고정 버전은 `src/engine/compat.json`의 OMO `5.1.30` / senpi `2026.10.11` 그대로입니다. 아래 항목은 작업 단위의 원래 문장을 그대로 두고, 그 안의 "배포 대기"·"아직" 문구는 이 릴리스가 대신합니다.
+
+- 사용자에게 달라지는 점:
+  - 설치: Apple Silicon 맥에서 Bun을 설치한 뒤 `bun add -g zigmini`와 `zigmini setup`으로 설치합니다. setup은 풀 액세스 권한 안내문에 `동의`를 입력해야 진행합니다.
+  - 폰 등록: 4자리 코드 대신 웹 `설정`이나 `zigmini pair`가 보이는 QR(유효 10분, 한 번만 사용)로 등록합니다. 앱은 기기 인증 값으로만 접속합니다.
+  - 여러 게이트웨이: 앱 하나가 게이트웨이를 여러 개 따로 저장하고, 모든 게이트웨이의 알림을 받으며, 알림을 누르면 그 게이트웨이로 전환합니다. 앱 안 화면은 각 게이트웨이의 에이전트 프로필 이름·아이콘을 따릅니다.
+  - 업데이트: 웹과 앱이 새 버전을 알립니다. npm 설치에서는 업데이트 버튼(웹 설정, 앱, `zigmini update`)이 업데이트하고, 실패하면 자동으로 되돌립니다.
+  - 음성: 기본은 꺼짐입니다. 웹 상단의 "음성 설치 (약 8GB)"로 원할 때 설치하고 켭니다.
+  - 그 밖: 게이트웨이가 APK 내려받기 QR을 보이고, 채팅 `/usage`가 모델 계정 사용량을 보이고, 웹 설정의 '정리' 영역과 `zigmini doctor`가 생겼습니다.
+  - 새 APK 서명 키: 이 릴리스의 APK는 새 릴리스 키로 서명합니다. 서명이 바뀌었으므로 새 APK는 기존 앱 위에 설치되지 않습니다. 기존 앱을 한 번 지우고 새 APK를 설치한 뒤 QR로 다시 등록해야 합니다. 인증서 지문은 README의 "앱 서명 지문" 절에 있습니다.
+- 호환성과 이전:
+  - 이 맥은 이전 단계(npm 배포 계획 Todo 36)까지 지금처럼 Docker로 운영합니다. checkout·Docker 실행에는 업데이트 버튼이 없고(`updatable: false`), `/usage`는 "이 실행 방식에서는 쓸 수 없습니다"로 답하고, 공유 스키마 검사(버그 73)는 경고만 합니다.
+  - 기존 폰 앱은 새 서명 키 때문에 그 자리에서 업데이트할 수 없습니다. 게이트웨이는 이미 등록된 기기의 기존 인증 값을 계속 받으므로, 다시 설치하기 전까지 옛 앱도 연결됩니다. 옛 앱으로 새 기기를 등록할 수는 없습니다(4자리 코드 요청이 없어짐).
+- 검증(최종 관문, 커밋 `b6a7a35`): `bun run test:all` 단위 1508/0, 계약 99/0(실행 홈 변수 없음·임시 두 환경), `bun run test:mutation` 3회 × 56 스위트 생존 변이 0, Docker 이미지 검사 통과, 새 설치 검사 18 통과·0 실패·1 건너뜀(음성), 패키지 비밀 값 검사 0건, Android 412 테스트 0 실패. 최종 검증 F1~F4 APPROVE. 다른 맥 새 설치 시험(Todo 33) 통과. 증거는 `.omo/evidence/npm-distribution/final-checks.json`입니다.
+- 검증(릴리스 트리, dev `b8361a6` + 버전 커밋): `bun run test:all` 종료 코드 0(단위 1508/0, 계약 99/0, 임시 실행 홈), `./android/build.sh test` 412 테스트 0 실패 1 건너뜀(Gradle 버전 값이 바뀌어 다시 실행), `bun run test:mutation` 새 무작위 시드 284947932로 56 스위트 819/819 kill, `npm pack --dry-run` 177개 파일의 패키지 비밀 값 검사 0건.
+- 이 릴리스의 알려진 문제:
+  - 브리지가 다시 뜬 뒤 남은 현재 버전 RPC 호스트 데몬을 `zigmini stop`이 정리하지 않습니다.
+  - `src/update/check.ts:178`에서 처리되지 않은 promise 거부가 생길 수 있습니다(코드 검토 지적, 재현하지 않음).
+  - 웹 390px 폭에서 머리 줄과 '정리' 영역의 줄바꿈이 어색합니다(정리 이유 말줄임, 업데이트 알림이 버전을 하이픈에서 끊음). 기능에는 영향이 없습니다.
+  - 웹 포트의 POST 경로 중 Origin 검사는 `POST /api/access`에만 있습니다. 다른 웹 포트 POST 경로는 아직 검사하지 않습니다.
+  - 그 밖의 남은 항목(개선 26의 예약 활성화, 버그 58의 간헐 실패 원인, 개선 66의 나머지 정리 대상, 개선 77의 무중단 업그레이드)은 `docs/patch-notes-next.md`에 있습니다.
+
 - 문서(npm 배포 계획 Todo 34): 새 릴리스 서명 키의 인증서 SHA-256 지문을 공개 README의 "앱 서명 지문" 절과 `docs/operator.md`의 "릴리스 서명 키" 절에 썼습니다. 운영 문서에는 키 파일 위치, 키체인 비밀번호 항목, 오프라인 백업, 빌드용 임시 비밀번호 파일 절차를 적었습니다. 이 키로 서명한 APK는 이전 debug 키 APK 위에 설치되지 않으므로, 기존 설치는 앱을 한 번 지우고 다시 설치한 뒤 QR로 다시 등록해야 합니다. 코드 변경은 없습니다.
 - 계획 기록: npm 배포 계획의 마지막 관문과 최종 검증 F1~F4 통과 증거를 남겼습니다. 사용자 동작은 바뀌지 않습니다.
 - 계획 기록: npm 배포 계획 Todo 33(다른 맥 새 설치 시험) 결과 판정 증거를 남겼습니다. 사용자 동작은 바뀌지 않습니다.
@@ -95,6 +119,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 - 문서: 패치 예정 노트에 개선 89 "QR 기기 등록 토큰으로 앱 페어링, 앱은 기기 인증 값으로만 접속"을 추가했습니다(사용자 필수 요구, npm 배포 선행 조건, 미착수). 지금의 LAN 포트 앱 구분(`Origin`·User-Agent 검사, `src/main.ts:479-489`)과 4자리 코드 승인 흐름의 한계, 기기 목록·취소, 토큰 만료·일회용, 보안 메모, 미결정 사항(주인 브라우저 접근 정책, 기존 폰 앱 이전)을 적었습니다. 코드와 동작 변경은 없습니다.
 - 문서: 패치 예정 노트에 버그 90 "웹 버튼 툴팁(단축키 안내 포함)이 사용자 브라우저에서 표시되지 않음"을 기록했습니다(사용자 결정: 기록만, 미착수). 코드와 동작 변경은 없습니다.
 - 문서: 패치 예정 노트에 버그 91 "확인함의 '상태 확인'·답·삭제가 main에 보내는 내부 명령(`ZGW_DECISION_COMMAND`)이 채팅창에 사용자 메시지로 보임"을 기록했습니다(원인 확인됨: 결정 명령을 `message.user`로 저장하고 웹·앱이 거르지 않음. 수정 방향: 채팅에서 숨기고 이벤트 패널에만 표시, 미착수). 코드와 동작 변경은 없습니다.
+
 ## 0.7.0-beta.14 - 2026-10-14
 
 Release of the completed dev changes through the improvement 88 record (release work b23018e7). Version: `package.json` and Android `versionName` `0.7.0-beta.14`, Android `versionCode` 16. `test/contract/compat.json` stays OMO `5.1.30` / senpi `2026.10.11`. The entries below keep each work unit's original text; this release supersedes their deployment-pending statements.
