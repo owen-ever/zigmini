@@ -771,6 +771,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   QA scenarios: happy - 레지스트리에서 격리 설치 성공. failure - 발행 뒤 격리 설치가 실패하면 `npm deprecate zigmini@<버전> "<이유>"`(72시간 안이면 사용자 허가 뒤 unpublish 검토)와 다음 beta로 수정. 레지스트리가 크기로 거부하면 APK를 같은 버전의 별도 패키지 `zigmini-apk`로 나누는 안을 기록하고 사용자에게 묻습니다(이 계획에서 만들지 않음). Evidence `.omo/evidence/npm-distribution/task-35-npm-distribution.json`.
   Commit: Y | chore(release): <버전> (릴리스 커밋)
   Recommended task executor category: git - 릴리스 절차와 태그·PR 작업입니다.
+  Note: 0.7.0-beta.15 배포 실패(헬스 대기 60초) → Todo 55 → 0.7.0-beta.16으로 배포
 
 ### Wave 7 - 이 맥 이전 (발행 뒤)
 
