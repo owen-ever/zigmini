@@ -418,6 +418,14 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Recommended task executor category: unspecified-high - 프로세스 트리 종료와 시험입니다.
   Recommended task executor category: unspecified-high - 전체 후보 점검과 감시 테스트 추가입니다.
 
+- [x] 53. 패키지 모양 시험의 실행기 확인을 Linux CI에서도 통과시키기 (PR #12 CI unit 실패에서 발견)
+  What to do: CI run 38995489849의 `unit` job(ubuntu)에서 `test/unit/package-shape.test.ts`의 `bin/zigmini --version prints the package.json version through Bun`(기대 0, 실제 2)과 `bin/zigmini without Bun on PATH exits 127 with the install hint`(기대 127, 실제 2)가 실패했습니다. 원인(확인됨): `bin/zigmini`는 Apple Silicon 맥이 아니면 Bun을 찾기 전에 종료 코드 2로 멈추고(계획 결정 "macOS Apple Silicon만"), 두 시험은 실제 `uname`을 썼습니다. 두 시험이 가드 시험(`package-shape.guards.ts`)처럼 PATH 맨 앞의 가짜 `uname`(Darwin arm64)을 쓰게 합니다. `--version` 시험은 실제 Bun 폴더를 PATH에 두고, 127 시험은 가짜 `uname`과 `/usr/bin:/bin`만 둡니다.
+  Must NOT do: `bin/zigmini`와 출하 `src/`를 바꾸지 않습니다. `test.skip`·`.only`·플랫폼별 건너뛰기나 약한 단언을 쓰지 않습니다. dev·main 머지, CI 재실행, PR 변경을 하지 않습니다.
+  Acceptance criteria: Linux 컨테이너(`node:22-bookworm` + Bun 1.4.2)에서 `bun test test/unit/package-shape.test.ts`가 수정 전 18/2, 수정 후 20/0. 이 맥에서도 20/0. `test/mutation/package-shape.test.ts` 전체 후보(`ZGW_MUTATION_SLICE=1/1`, 새 시드) 생존 0. `bun run test:all` 통과. 패키지 비밀 검사 total 0. Evidence `.omo/evidence/npm-distribution/task-53-npm-distribution.txt`.
+  Parallelization: Wave 6 후속 | Blocked by: - | Blocks: PR #12 머지
+  Commit: Y | test: pin the platform in the package-shape launcher tests
+  Recommended task executor category: unspecified-high - 플랫폼 독립 시험과 Linux 재현입니다.
+
 ### Wave 1 - 호스트 실행과 엔진
 
 - [x] 7. 엔진 경계 `src/engine/`와 경계 검사
