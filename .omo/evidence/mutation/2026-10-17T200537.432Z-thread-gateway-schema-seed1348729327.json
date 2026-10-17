@@ -1,0 +1,119 @@
+{
+  "target": "bug 73 host/omo-check/thread-gateway-schema.ts",
+  "seed": 1348729327,
+  "count": 12,
+  "candidates": 47,
+  "excluded": {},
+  "ms": 563,
+  "results": [
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#logical-flip#0#if (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 118,
+      "operator": "logical-flip",
+      "before": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "after": "\tif (production !== null || candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#logical-flip#0#if (production !== null && verdict(store, production.supported) === \"newer\") {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 115,
+      "operator": "logical-flip",
+      "before": "\tif (production !== null && verdict(store, production.supported) === \"newer\") {",
+      "after": "\tif (production !== null || verdict(store, production.supported) === \"newer\") {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: thread gateway 스키마: 저장소 없음 (/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bug73-lzdJAS/fresh/gateway/gateway.sqlite), 후보 5.1.40-zgw 지원 9, 운영 5.1.19-zgw 지원 6"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#if (store.state === \"missing\") return \"missing\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "\tif (store.state === \"missing\") return \"missing\";",
+      "after": "",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#logical-flip#2#if (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 118,
+      "operator": "logical-flip",
+      "before": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "after": "\tif (production !== null && candidate.supported !== null && production.supported !== null || candidate.supported > production.supported) {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#2#if (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 118,
+      "operator": "equality-flip",
+      "before": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "after": "\tif (production !== null && candidate.supported !== null && production.supported === null && candidate.supported > production.supported) {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: thread gateway 스키마: 저장소 없음 (/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bug73-HK3h7H/fresh/gateway/gateway.sqlite), 후보 5.1.40-zgw 지원 9, 운영 5.1.19-zgw 지원 6"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#relational-flip#0#lines.push(`[경고] thread gateway 스키마  저장소 ${storeText(store)} > 운영 OMO ${omo.label} 지원 ${omo.supported}. 더 새 OMO가 같은 에이전트 폴더를 썼습니다. 운영 OMO가 세션을 등록하지 못합니다.`);",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 88,
+      "operator": "relational-flip",
+      "before": "\t\tlines.push(`[경고] thread gateway 스키마  저장소 ${storeText(store)} > 운영 OMO ${omo.label} 지원 ${omo.supported}. 더 새 OMO가 같은 에이전트 폴더를 썼습니다. 운영 OMO가 세션을 등록하지 못합니다.`);",
+      "after": "\t\tlines.push(`[경고] thread gateway 스키마  저장소 ${storeText(store)} >= 운영 OMO ${omo.label} 지원 ${omo.supported}. 더 새 OMO가 같은 에이전트 폴더를 썼습니다. 운영 OMO가 세션을 등록하지 못합니다.`);",
+      "killedBy": "doctor warns when the store schema is newer than the production OMO, and not when older or equal: (정보) 저장소 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bug73-eL1QoF/n/agent/gateway/gateway.sqlite: 스키마 8"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#number-shift#0#if (log.count > 0) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 97,
+      "operator": "number-shift",
+      "before": "\tif (log.count > 0) {",
+      "after": "\tif (log.count > 1) {",
+      "killedBy": "doctor does not warn for a missing store or an unknown production OMO, and warns on bridge log lines: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#relational-flip#0#if (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 118,
+      "operator": "relational-flip",
+      "before": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "after": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported >= production.supported) {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: thread gateway 스키마: 저장소 없음 (/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bug73-kE5QpX/fresh/gateway/gateway.sqlite), 후보 5.1.30-zgw 지원 7, 운영 5.1.30-zgw 지원 7"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#logical-flip#0#if (store.state !== \"ok\" || supported === null) return \"unknown\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 44,
+      "operator": "logical-flip",
+      "before": "\tif (store.state !== \"ok\" || supported === null) return \"unknown\";",
+      "after": "\tif (store.state !== \"ok\" && supported === null) return \"unknown\";",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#relational-flip#0#if (log.count > 0) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 97,
+      "operator": "relational-flip",
+      "before": "\tif (log.count > 0) {",
+      "after": "\tif (log.count >= 0) {",
+      "killedBy": "doctor warns when the store schema is newer than the production OMO, and not when older or equal: (정보) 저장소 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bug73-OBic10/e/agent/gateway/gateway.sqlite: 스키마 7"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#number-shift#0#let start = -1;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 50,
+      "operator": "number-shift",
+      "before": "\tlet start = -1;",
+      "after": "\tlet start = -2;",
+      "killedBy": "bridge log warnings count only after the last bridge start: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#boolean-flip#0#warn = true;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 87,
+      "operator": "boolean-flip",
+      "before": "\t\twarn = true;",
+      "after": "\t\twarn = false;",
+      "killedBy": "doctor warns when the store schema is newer than the production OMO, and not when older or equal: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}
