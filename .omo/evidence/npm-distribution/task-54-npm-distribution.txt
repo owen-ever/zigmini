@@ -1,0 +1,157 @@
+npm-distribution Todo 54 - the whole unit suite passes on Linux CI (plutil tests gated to macOS, real-CLI tests on a pinned Apple Silicon platform)
+Branch fix/npm-54-unit-linux from origin/dev 8cbfe3a. Date 2026-10-17.
+Changed: test/unit/cli-launchd.test.ts, test/unit/consent.test.ts, test/unit/cli-doctor.test.ts; added test/unit/mac-platform.ts, test/fixtures/mac-platform-preload.ts. No shipped code (src/, bin/, host/, scripts/, android/) changed. No *.guards.ts changed.
+
+== CI failure (PR #12 run 38996641777, head dev 8cbfe3a, job unit, step "bun test test/unit", ubuntu-latest, Bun 1.4.3) ==
+1496 pass, 8 fail. read-receipt-web and tts appear only as neighbouring passing files, not as failures.
+unit	Check the npm package file list	2026-10-17T02:53:17.4511280Z  20 pass
+unit	Check the npm package file list	2026-10-17T02:53:17.4511785Z  0 fail
+2026-10-17T02:53:58.6074760Z error: Executable not found in $PATH: "plutil"
+2026-10-17T02:53:58.6125599Z (fail) the generated plists pass plutil and launchd reads KeepAlive SuccessfulExit false, RunAtLoad and the throttle [0.71ms]
+2026-10-17T02:53:58.6132085Z error: Executable not found in $PATH: "plutil"
+2026-10-17T02:53:58.6146249Z (fail) the real plist reader refuses an old-format plist from install.sh and leaves its bytes unchanged [1.03ms]
+2026-10-17T02:53:58.6152258Z error: Executable not found in $PATH: "plutil"
+2026-10-17T02:53:58.6164520Z (fail) the real plist reader reads a missing file as missing and a broken one as unreadable [0.60ms]
+2026-10-17T02:54:10.2429013Z Expected: 3
+2026-10-17T02:54:10.2434140Z Received: 2
+2026-10-17T02:54:10.2439834Z ##[error]Expected: 3
+Received: 2
+2026-10-17T02:54:10.2453701Z (fail) npm setup through the real CLI declines Enter with exit 3 and creates no home [55.93ms]
+2026-10-17T02:54:10.3953304Z Expected: 3
+2026-10-17T02:54:10.3963381Z Received: 1
+2026-10-17T02:54:10.4026169Z ##[error]Expected: 3
+Received: 1
+2026-10-17T02:54:10.4054171Z (fail) zigmini consent through the real CLI records 동의 with 0600, status shows it, and a decline removes it [151.47ms]
+2026-10-17T02:54:10.4573619Z Expected: 3
+2026-10-17T02:54:10.4613423Z Received: 2
+2026-10-17T02:54:10.4684095Z ##[error]Expected: 3
+Received: 2
+2026-10-17T02:54:10.4703806Z (fail) setup through a symlinked Bun global folder is still an npm install and asks for consent [59.35ms]
+2026-10-17T02:54:10.5639315Z Expected: 3
+2026-10-17T02:54:10.5639650Z Received: 2
+2026-10-17T02:54:10.5644187Z ##[error]Expected: 3
+Received: 2
+2026-10-17T02:54:10.5656215Z (fail) no consent-skipping option exists: --non-interactive --accept-license still reads the answer [56.62ms]
+2026-10-17T02:54:13.7576096Z SyntaxError: JSON Parse error: Unexpected EOF
+2026-10-17T02:54:13.7605341Z (fail) on an isolated empty home the CLI prints a parseable report and exits 1 without touching launchd [60.47ms]
+2026-10-17T02:54:25.7848832Z (fail) the generated plists pass plutil and launchd reads KeepAlive SuccessfulExit false, RunAtLoad and the throttle [0.71ms]
+2026-10-17T02:54:25.7850212Z (fail) the real plist reader refuses an old-format plist from install.sh and leaves its bytes unchanged [1.03ms]
+2026-10-17T02:54:25.7851559Z (fail) the real plist reader reads a missing file as missing and a broken one as unreadable [0.60ms]
+2026-10-17T02:54:25.7853246Z (fail) npm setup through the real CLI declines Enter with exit 3 and creates no home [55.93ms]
+2026-10-17T02:54:25.7855009Z (fail) zigmini consent through the real CLI records 동의 with 0600, status shows it, and a decline removes it [151.47ms]
+2026-10-17T02:54:25.7856414Z (fail) setup through a symlinked Bun global folder is still an npm install and asks for consent [59.35ms]
+2026-10-17T02:54:25.7857731Z (fail) no consent-skipping option exists: --non-interactive --accept-license still reads the answer [56.62ms]
+2026-10-17T02:54:25.7859101Z (fail) on an isolated empty home the CLI prints a parseable report and exits 1 without touching launchd [60.47ms]
+2026-10-17T02:54:25.7860163Z  1496 pass
+2026-10-17T02:54:25.7860978Z  8 fail
+Causes (confirmed):
+ A) cli-launchd: 3 tests run macOS plutil (directly, or through launchd.systemDeps().readAgent -> plutil -extract). Linux has no plutil (ENOENT).
+ B) consent (4) and cli-doctor (1) run src/cli/main.ts directly with Bun, not bin/zigmini, so a fake uname alone cannot fix them.
+    - setup: platformProblem(process.platform, process.arch) in src/cli/setup.ts:105-107 exits 2 on linux.
+    - consent decline: consentCommand -> stopCommand -> agentState -> launchctl print -> ENOENT, exit 1 (expected 3).
+    - doctor --json: launchdItem -> agentState -> launchctl -> ENOENT, empty stdout (JSON Parse error).
+    Reproduced directly in the Linux container: "error: Executable not found in $PATH: \"launchctl\"" at agentState (src/cli/launchd.ts:220).
+
+== Fix ==
+A) test.if(process.platform === "darwin") (repo convention, test/unit/rpc-host-gc.test.ts:11) on:
+   - the generated plists pass plutil and launchd reads KeepAlive SuccessfulExit false, RunAtLoad and the throttle
+   - the real plist reader refuses an old-format plist from install.sh and leaves its bytes unchanged
+   - the real plist reader reads a broken plist as unreadable
+   Split out and left ungated (no plutil on that path, readAgent returns before plutil): the real plist reader reads a missing file as missing.
+B) test/unit/mac-platform.ts pins the platform for the real CLI on every OS (same idea as the package-shape fake uname, Todo 53):
+   - bun --preload test/fixtures/mac-platform-preload.ts sets process.platform=darwin, process.arch=arm64;
+   - PATH starts with a fake launchctl: "print" answers like macOS for an unregistered label (stderr "Could not find service ...", exit 113, same as the real launchctl on this Mac for com.zigmini.qa-11.gateway); any other subcommand is refused with exit 125, so no test can touch launchd.
+   consent.test.ts: every src/cli/main.ts call goes through cli() (9 calls). cli-doctor.test.ts: cli() adds the preload and the fake launchctl.
+   No skip, no gating, no assertion changed for group B.
+
+== Linux reproduction environment ==
+Container ubuntu:24.04 (linux/aarch64; CI is x86_64), non-root user runner like the CI job, Bun 1.4.3 (the version setup-bun resolved in CI: "1.4.3+c6da4a4d3"),
+git, lsof, procps, python3, node v18.19.1 / npm 9.2.0 (the CI runner has these). Tree copied as a git archive (before) or the tracked+new file list (after), then git init so doc-links sees a repository.
+Steps per run: bun install --frozen-lockfile; bun run typecheck; bun test test/unit/package-shape.test.ts; bun test test/unit.
+(Earlier attempts in node:22-bookworm as root and without npm/lsof failed for container reasons - EACCES guard as root, missing lsof/npm, no .git - and were discarded.)
+
+== Linux before (origin/dev 8cbfe3a) ==
+Linux aarch64
+1.4.3
+runner
+v18.19.1
+9.2.0
+== before: bun run typecheck
+TYPECHECK_EXIT=0
+$ tsc --noEmit
+== before: bun test test/unit/package-shape.test.ts
+ 20 pass
+ 0 fail
+Ran 20 tests across 1 file. [1180.00ms]
+== before: bun test test/unit
+UNIT_EXIT=1
+(fail) npm setup through the real CLI declines Enter with exit 3 and creates no home [11.86ms]
+(fail) zigmini consent through the real CLI records 동의 with 0600, status shows it, and a decline removes it [33.49ms]
+(fail) setup through a symlinked Bun global folder is still an npm install and asks for consent [11.22ms]
+(fail) no consent-skipping option exists: --non-interactive --accept-license still reads the answer [11.22ms]
+(fail) the generated plists pass plutil and launchd reads KeepAlive SuccessfulExit false, RunAtLoad and the throttle [0.33ms]
+(fail) the real plist reader refuses an old-format plist from install.sh and leaves its bytes unchanged [0.31ms]
+(fail) the real plist reader reads a missing file as missing and a broken one as unreadable [0.19ms]
+(fail) on an isolated empty home the CLI prints a parseable report and exits 1 without touching launchd [10.59ms]
+(fail) npm setup through the real CLI declines Enter with exit 3 and creates no home [11.86ms]
+(fail) zigmini consent through the real CLI records 동의 with 0600, status shows it, and a decline removes it [33.49ms]
+(fail) setup through a symlinked Bun global folder is still an npm install and asks for consent [11.22ms]
+(fail) no consent-skipping option exists: --non-interactive --accept-license still reads the answer [11.22ms]
+(fail) the generated plists pass plutil and launchd reads KeepAlive SuccessfulExit false, RunAtLoad and the throttle [0.33ms]
+(fail) the real plist reader refuses an old-format plist from install.sh and leaves its bytes unchanged [0.31ms]
+(fail) the real plist reader reads a missing file as missing and a broken one as unreadable [0.19ms]
+(fail) on an isolated empty home the CLI prints a parseable report and exits 1 without touching launchd [10.59ms]
+ 1496 pass
+ 4 skip
+ 8 fail
+Ran 1508 tests across 111 files. [53.42s]
+
+== Linux after (this branch) ==
+Linux aarch64
+1.4.3
+runner
+v18.19.1
+9.2.0
+== after: bun run typecheck
+TYPECHECK_EXIT=0
+$ tsc --noEmit
+== after: bun test test/unit/package-shape.test.ts
+ 20 pass
+ 0 fail
+Ran 20 tests across 1 file. [1219.00ms]
+== after: bun test test/unit
+UNIT_EXIT=0
+ 1502 pass
+ 7 skip
+ 0 fail
+Ran 1509 tests across 111 files. [53.48s]
+
+== macOS: bun run test:all (temp ZIGMINI_HOME and ZGW_HOME, ZGW_HEAVY_SLOTS=off) ==
+(pass) zigmini setup with an http domain exits 2 through the real CLI entry and names https [19.09ms]
+(pass) the generated plists pass plutil and launchd reads KeepAlive SuccessfulExit false, RunAtLoad and the throttle [11.37ms]
+(pass) the real plist reader refuses an old-format plist from install.sh and leaves its bytes unchanged [5.15ms]
+(pass) the real plist reader reads a missing file as missing [0.30ms]
+(pass) the real plist reader reads a broken plist as unreadable [2.61ms]
+(pass) npm setup through the real CLI declines Enter with exit 3 and creates no home [15.97ms]
+(pass) zigmini consent through the real CLI records 동의 with 0600, status shows it, and a decline removes it [137.10ms]
+(pass) zigmini migrate with a bad option exits 2 through the real CLI entry [18.52ms]
+(pass) zigmini migrate --dry-run through the real CLI entry prints the plan and leaves both homes unchanged [34.59ms]
+(pass) zigmini setup with a bad option exits 2 through the real CLI entry [16.64ms]
+(pass) on an isolated empty home the CLI prints a parseable report and exits 1 without touching launchd [177.67ms]
+(pass) zigmini pair is in the help and, with no gateway on the web port, exits 1 with the connection hint through the real CLI entry [61.02ms]
+ 1509 pass
+ 0 fail
+Ran 1509 tests across 111 files. [97.05s]
+ 99 pass
+ 0 fail
+Ran 99 tests across 29 files. [269.11s]
+EXIT=0
+Gated tests ran on macOS (0 skips in the unit stage).
+
+== Mutation ==
+No guard file (*.guards.ts) and no mutation suite input changed: the touched files are unit test files and test helpers that test/mutation/*.test.ts does not import
+(test/mutation/consent.test.ts, cli-launchd.test.ts, cli-doctor.test.ts import only ../unit/<name>.guards.ts). There is no suite whose guard file was touched, so no mutation run was required; none was run.
+
+== Pack secret scan (npm pack tarball zigmini-0.7.0-beta.15.tgz, bun scripts/secret-scan.ts --pack) ==
+counts: {"total":0,"failing":0,"secret":0,"personal":0,"byRule":{}}; SCAN_EXIT=0. The new test helpers are not in the package (0 matches for mac-platform in the tarball).
+

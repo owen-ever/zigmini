@@ -7,6 +7,7 @@ import * as launchd from "../../src/cli/launchd.ts";
 import { Store } from "../../src/store.ts";
 import { context, fakeSystem } from "./cli-launchd.guards.ts";
 import { GUARDS } from "./cli-doctor.guards.ts";
+import { MAC_PRELOAD, macToolsDir } from "./mac-platform.ts";
 
 const modules = { doctor, launchd };
 const dirs: string[] = [];
@@ -89,9 +90,12 @@ test("the real RPC daemon listing runs the list-only mode and never signals a pr
 	expect(Array.isArray(deps.rpcDaemons())).toBe(true);
 });
 
+// The real CLI runs on the controlled Apple Silicon platform (mac-platform.ts) on macOS and on the Linux CI runner.
 function cli(args: string[], home: string) {
-	const env = { ...process.env, HOME: home, ZIGMINI_HOME: join(home, "z"), ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-11", ZGW_PORT: "18220", ZGW_OMO_PORT: "18222", ZGW_STT_PORT: "18223", ZGW_TTS_PORT: "18224", ZGW_OMO_AGENT_DIR: join(home, "agent") };
-	return Bun.spawnSync(["bun", join(import.meta.dir, "../../src/cli/main.ts"), ...args], { env });
+	const macTools = macToolsDir();
+	dirs.push(macTools);
+	const env = { ...process.env, PATH: `${macTools}:${process.env.PATH}`, HOME: home, ZIGMINI_HOME: join(home, "z"), ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-11", ZGW_PORT: "18220", ZGW_OMO_PORT: "18222", ZGW_STT_PORT: "18223", ZGW_TTS_PORT: "18224", ZGW_OMO_AGENT_DIR: join(home, "agent") };
+	return Bun.spawnSync(["bun", "--preload", MAC_PRELOAD, join(import.meta.dir, "../../src/cli/main.ts"), ...args], { env });
 }
 
 test("the CLI binary rejects an unknown doctor argument with exit code 2", () => {
