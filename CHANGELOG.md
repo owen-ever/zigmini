@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- `deploy.sh` waits up to 600 seconds (was 60) for the new gateway container, and again for a rolled-back one, to answer `/api/health` (with omo ready when the bridge runs). The health call times out after 10 seconds (was 2), and the wait prints `헬스체크 대기 중: N초 / 600초 (최근 응답: …)` every 30 seconds. Cause: after a restart the gateway can answer late for several minutes, which failed the 0.7.0-beta.15 deploy and its rollback. `HEALTH_WAIT_SECONDS` overrides the wait (tests only). No other deploy behavior changed; no migration.
+
 ## 0.7.0-beta.15 - 2026-10-17
 
 npm 배포 전환의 첫 릴리스입니다(npm 배포 계획 Wave 0~6: Todo 1~34, 38, 39, 41~52). 버전: `package.json`과 Android `versionName` `0.7.0-beta.15`, Android `versionCode` 17. OMO 고정 버전은 `src/engine/compat.json`의 OMO `5.1.30` / senpi `2026.10.11` 그대로입니다. 아래 항목은 작업 단위의 원래 문장을 그대로 두고, 그 안의 "배포 대기"·"아직" 문구는 이 릴리스가 대신합니다.
