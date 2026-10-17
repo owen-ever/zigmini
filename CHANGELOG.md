@@ -4,6 +4,18 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 0.7.0-beta.16 - 2026-10-18
+
+0.7.0-beta.15와 같은 사용자 변경을 출하하는 릴리스입니다. 버전: `package.json`과 Android `versionName` `0.7.0-beta.16`, Android `versionCode` 18. beta.15는 태그(`v0.7.0-beta.15`)만 붙었고, 운영 배포의 헬스 확인이 실패해 운영에 배포되지 않았고 npm에도 발행되지 않았습니다.
+
+- 사용자에게 달라지는 점: [0.7.0-beta.15](#070-beta15---2026-10-17) 절과 같습니다. 호환성과 새 APK 서명 키도 그 절을 봅니다. 새 서명 키 때문에 앱을 한 번 지우고 다시 설치해야 합니다.
+- 이 릴리스에서 새로 바뀐 점: `deploy.sh`가 재시작 뒤 게이트웨이 헬스를 최대 600초 기다리고, 30초마다 진행 줄을 보입니다. 롤백한 컨테이너도 같은 시간만큼 기다립니다. 자세한 내용은 아래 항목입니다.
+- 호환성과 이전: beta.15와 같습니다. 이 맥은 이전 단계(npm 배포 계획 Todo 36)까지 Docker로 운영합니다.
+- 검증(릴리스 트리, dev `a5e54ce` + 버전 커밋): `bun run test:all` 종료 코드 0(단위 1514/0, 계약 99/0, 임시 실행 홈), `./android/build.sh test` 412 테스트 0 실패 1 건너뜀(Gradle 버전 값이 바뀌어 다시 실행), `bun run test:mutation` 새 무작위 시드(스위트마다 따로)로 56 스위트 819/819 kill(결과 `.omo/evidence/mutation/2026-10-17T20*.json`), 문서 링크 테스트 통과, `npm pack --dry-run` 177개 파일의 패키지 비밀 값 검사 0건. beta.15의 최종 관문(커밋 `b6a7a35`, [0.7.0-beta.15](#070-beta15---2026-10-17) 절)도 이 릴리스의 사용자 변경에 그대로 적용됩니다.
+- 0.7.0-beta.16의 알려진 문제:
+  - beta.15 절에 적은 알려진 문제가 모두 남아 있습니다.
+  - 게이트웨이가 다시 시작하면 끝난 작업을 포함한 모든 작업 세션을 하나씩 다시 엽니다(세션 204개에 약 68초). 그동안 게이트웨이가 늦게 준비됩니다. 이 문제는 패치 예정 노트에 다음 버그 수정의 최우선 항목으로 기록할 예정입니다.
+
 - `deploy.sh` waits up to 600 seconds (was 60) for the new gateway container, and again for a rolled-back one, to answer `/api/health` (with omo ready when the bridge runs). The health call times out after 10 seconds (was 2), and the wait prints `헬스체크 대기 중: N초 / 600초 (최근 응답: …)` every 30 seconds. Cause: after a restart the gateway can answer late for several minutes, which failed the 0.7.0-beta.15 deploy and its rollback. `HEALTH_WAIT_SECONDS` overrides the wait (tests only). No other deploy behavior changed; no migration.
 
 ## 0.7.0-beta.15 - 2026-10-17
