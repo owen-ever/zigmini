@@ -1,0 +1,159 @@
+{
+  "target": "plan Todo 22 new version check (src/update/check.ts, src/cli/doctor.ts updateItem)",
+  "seed": 284947932,
+  "count": 16,
+  "candidates": 129,
+  "excluded": {
+    "src/update/check.ts#relational-flip#0#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": "i <= 3 adds index 3, which is undefined on both sides, so the !== test is false and the loop does nothing more",
+    "src/update/check.ts#number-shift#1#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": "i < 4 adds index 3, which is undefined on both sides, so the !== test is false and the loop does nothing more",
+    "src/update/check.ts#relational-flip#1#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": ">= is reached only after !== proved the two numbers differ, where >= and > give the same answer"
+  },
+  "ms": 147,
+  "results": [
+    {
+      "id": "src/update/check.ts#equality-flip#0#updatable: this.deps.kind === \"npm\",",
+      "file": "src/update/check.ts",
+      "line": 166,
+      "operator": "equality-flip",
+      "before": "\t\t\tupdatable: this.deps.kind === \"npm\",",
+      "after": "\t\t\tupdatable: this.deps.kind !== \"npm\",",
+      "killedBy": "a-newer-latest-is-published-once-per-version-with-updatable-only-for-npm: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#if (this.latest === null || !isNewerVersion(this.latest, this.deps.current)) return null;",
+      "file": "src/update/check.ts",
+      "line": 156,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.latest === null || !isNewerVersion(this.latest, this.deps.current)) return null;",
+      "after": "",
+      "killedBy": "the-same-or-an-older-latest-publishes-nothing-and-is-not-available: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/doctor.ts#statement-deletion#0#if (status.checkedAt === null) return { id, label, status: \"info\", detail: `지금 ${status.current}, 아직 확인하지 않음` };",
+      "file": "src/cli/doctor.ts",
+      "line": 84,
+      "operator": "statement-deletion",
+      "before": "\tif (status.checkedAt === null) return { id, label, status: \"info\", detail: `지금 ${status.current}, 아직 확인하지 않음` };",
+      "after": "",
+      "killedBy": "doctor-shows-the-lookup-failure-as-a-warning-and-the-rest-as-ok-or-info: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/check.ts#boolean-flip#0#if (!res.ok) return { ok: false, error: `레지스트리 HTTP ${res.status}` };",
+      "file": "src/update/check.ts",
+      "line": 77,
+      "operator": "boolean-flip",
+      "before": "\t\tif (!res.ok) return { ok: false, error: `레지스트리 HTTP ${res.status}` };",
+      "after": "\t\tif (!res.ok) return { ok: true, error: `레지스트리 HTTP ${res.status}` };",
+      "killedBy": "lookupLatest-reads-dist-tags-latest-and-turns-every-failure-into-an-error-result: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#1#return { current: this.deps.current, latest: this.latest, updatable: this.deps.kind === \"npm\", ...(link === null ? {} : { changelogUrl: link }) };",
+      "file": "src/update/check.ts",
+      "line": 158,
+      "operator": "equality-flip",
+      "before": "\t\treturn { current: this.deps.current, latest: this.latest, updatable: this.deps.kind === \"npm\", ...(link === null ? {} : { changelogUrl: link }) };",
+      "after": "\t\treturn { current: this.deps.current, latest: this.latest, updatable: this.deps.kind === \"npm\", ...(link !== null ? {} : { changelogUrl: link }) };",
+      "killedBy": "a-newer-latest-is-published-once-per-version-with-updatable-only-for-npm: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#if (status.error !== null) return { id, label, status: \"warn\", detail: `레지스트리 조회 실패 (${status.error})${last}. 다음 주기에 다시 확인합니다` };",
+      "file": "src/cli/doctor.ts",
+      "line": 83,
+      "operator": "equality-flip",
+      "before": "\tif (status.error !== null) return { id, label, status: \"warn\", detail: `레지스트리 조회 실패 (${status.error})${last}. 다음 주기에 다시 확인합니다` };",
+      "after": "\tif (status.error === null) return { id, label, status: \"warn\", detail: `레지스트리 조회 실패 (${status.error})${last}. 다음 주기에 다시 확인합니다` };",
+      "killedBy": "doctor-shows-the-lookup-failure-as-a-warning-and-the-rest-as-ok-or-info: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/check.ts#return-change#0#if (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "file": "src/update/check.ts",
+      "line": 194,
+      "operator": "return-change",
+      "before": "\tif (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "after": "\tif (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return \"context_changed\";",
+      "killedBy": "parseUpdateStatus-accepts-only-the-status-shape: {}"
+    },
+    {
+      "id": "src/update/check.ts#number-shift#1#if (x.pre.length === 0) return 1;",
+      "file": "src/update/check.ts",
+      "line": 57,
+      "operator": "number-shift",
+      "before": "\tif (x.pre.length === 0) return 1;",
+      "after": "\tif (x.pre.length === 0) return 2;",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0 vs 0.7.0-beta.15"
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#0#if (available === null || this.announced === available.latest) return;",
+      "file": "src/update/check.ts",
+      "line": 150,
+      "operator": "equality-flip",
+      "before": "\t\tif (available === null || this.announced === available.latest) return;",
+      "after": "\t\tif (available !== null || this.announced === available.latest) return;",
+      "killedBy": "a-newer-latest-is-published-once-per-version-with-updatable-only-for-npm: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#0#return compareVersions(latest, current) === 1;",
+      "file": "src/update/check.ts",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\treturn compareVersions(latest, current) === 1;",
+      "after": "\treturn compareVersions(latest, current) !== 1;",
+      "killedBy": "isNewerVersion-is-true-only-for-a-strictly-newer-valid-version: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/check.ts#logical-flip#1#if (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "file": "src/update/check.ts",
+      "line": 194,
+      "operator": "logical-flip",
+      "before": "\tif (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "after": "\tif (typeof b.current !== \"string\" || (b.kind !== \"npm\" || b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "killedBy": "parseUpdateStatus-accepts-only-the-status-shape: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#if (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "file": "src/update/check.ts",
+      "line": 194,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "after": "",
+      "killedBy": "parseUpdateStatus-accepts-only-the-status-shape: {}"
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#return Math.sign(x.pre.length - y.pre.length);",
+      "file": "src/update/check.ts",
+      "line": 64,
+      "operator": "statement-deletion",
+      "before": "\treturn Math.sign(x.pre.length - y.pre.length);",
+      "after": "",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0-beta.15 vs 0.7.0-beta.15"
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#4#if (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "file": "src/update/check.ts",
+      "line": 194,
+      "operator": "equality-flip",
+      "before": "\tif (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "after": "\tif (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable === \"boolean\") return null;",
+      "killedBy": "parseUpdateStatus-accepts-only-the-status-shape: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/check.ts#number-shift#2#return a < b ? -1 : a > b ? 1 : 0;",
+      "file": "src/update/check.ts",
+      "line": 47,
+      "operator": "number-shift",
+      "before": "\treturn a < b ? -1 : a > b ? 1 : 0;",
+      "after": "\treturn a < b ? -1 : a > b ? 1 : 1;",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0-beta.14 vs 0.7.0-beta.15"
+    },
+    {
+      "id": "src/update/check.ts#number-shift#4#return { core: [Number(match[1]), Number(match[2]), Number(match[3])], pre: match[4] ? match[4].split(\".\") : [] };",
+      "file": "src/update/check.ts",
+      "line": 39,
+      "operator": "number-shift",
+      "before": "\treturn { core: [Number(match[1]), Number(match[2]), Number(match[3])], pre: match[4] ? match[4].split(\".\") : [] };",
+      "after": "\treturn { core: [Number(match[1]), Number(match[2]), Number(match[3])], pre: match[4] ? match[5].split(\".\") : [] };",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: undefined is not an object (evaluating 'match[5].split')"
+    }
+  ],
+  "survivors": []
+}
