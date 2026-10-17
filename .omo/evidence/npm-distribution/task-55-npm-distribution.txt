@@ -1,0 +1,107 @@
+npm-distribution Todo 55 - deploy.sh waits up to 600 s for the gateway health after a restart (and as long after a rollback)
+Branch fix/npm-55-deploy-health-wait from origin/dev 323fdfb. Date 2026-10-18.
+
+== Cause (production 2026-10-18, 0.7.0-beta.15) ==
+./deploy.sh failed at "[4/4] 헬스체크": healthy 60 (deploy.sh:103) missed; the rollback's healthy 60 (deploy.sh:116) also missed.
+The rolled-back container answered /api/health ok + omo ready about 6 minutes after start. Right after a restart the gateway ran at ~100% CPU
+for minutes and HTTP answered late. Scope change (work owner, command 14): no patch-notes items on this branch; main confirmed the reopen cause
+separately (src/work.ts reopens every work, 204 sessions in ~68 s); that bug is recorded later in a docs-only branch. docs/patch-notes-next.md is identical to origin/dev.
+
+== Change ==
+deploy.sh:
+- HEALTH_WAIT_SECONDS="${HEALTH_WAIT_SECONDS:-600}" (one constant; env override for tests).
+- healthy(): time-based (date +%s) instead of a count of 1 s tries; curl -sf -m 10 (was -m 2); every 30 s prints
+  "  헬스체크 대기 중: N초 / <limit>초 (최근 응답: omo=<state> | 응답 받음 | 응답 없음)"; omo ready is still required when port 18990 listens.
+- Step 4 and the post-rollback check use healthy "$HEALTH_WAIT_SECONDS"; the failure message says "새 컨테이너가 ${HEALTH_WAIT_SECONDS}초 안에 …".
+- The unchanged-deploy fast path keeps healthy 3 (now 3 seconds). Rollback behavior and every other step unchanged.
+AGENTS.md / docs/operator.md: they do not state the 60 s wait; unchanged.
+CHANGELOG.md: one line under ## Unreleased (exactly one ## Unreleased). Plan: Todo 55 appended after Todo 54.
+
+== Tests ==
+test/unit/deploy-script.guards.ts: runDeploy gains a fake clock (date +%s reads it, fake sleep advances it), a fake curl driven by CURL_PLAN
+(r ready / p omo connecting / - no answer), LSOF_EXIT, HEALTH_WAIT_SECONDS, stdout, a 60 s spawn timeout, and runs=2 (same home).
+New tests: 5 (3 mutation guards = 60% >= 20%):
+  guard default-health-wait-outlasts-a-slow-recovery-with-progress (default 600 s, ready at 99 s, 100 calls, -m 10, progress 30/60/90 s with omo=connecting)
+  guard health-wait-ends-at-the-limit-and-the-rollback-waits-as-long (limit 31 s: 32 calls before and 32 after the rollback, messages, progress "응답 없음")
+  guard unchanged-deploy-checks-health-for-3-seconds-before-rebuilding (4 calls in 0..3 s, then rebuild)
+  test rolled-back container ready inside the wait -> "롤백 완료", exit 1
+  test unchanged + healthy -> no-op after one health call
+bash -n deploy.sh: exit 0. bun test test/unit/deploy-script.test.ts (macOS): 10 pass, 0 fail. tsc --noEmit: exit 0.
+
+== Mutation (test/mutation/deploy-script.test.ts, full candidate set by slices, new seed) ==
+22 candidates (6 bug 52 + 16 Todo 55 shell operators), 0 excluded. Not mutated: "sleep 1" deletion (stops the fake clock; would only hit the timeout).
+ZGW_MUTATION_SEED=1320852584 ZGW_MUTATION_SLICE=1/3, 2/3, 3/3 (8+7+7 = 22, each <= 60): killed 22/22, survivors 0.
+MUTATION_SEED seed=1320852584 slice=1/3 sample=8 candidates=22 excluded=0
+MUTANT {"file":"deploy.sh","line":54,"operator":"constant-change","before":"if [ $((waited / 30)) -gt \"$shown\" ]; then","after":"if [ $((waited / 60)) -gt \"$shown\" ]; then","killedBy":"default-health-wait-outlasts-a-slow-recovery-with-progress"}
+MUTANT {"file":"deploy.sh","line":70,"operator":"statement-deletion","before":"echo \"  의존성 설치(bun install --frozen-lockfile)에 실패해 배포를 멈춥니다. bun.lock 이 package.json 과 맞는지 확인하세요. 떠 있는 컨테이너는 그대로입니다.\" >&2","after":":","killedBy":"failed-install-stops-before-checks-and-docker"}
+MUTANT {"file":"deploy.sh","line":51,"operator":"statement-deletion","before":"[ -n \"$last\" ] || { [ -n \"$reply\" ] && last=\"응답 받음\" || last=\"응답 없음\"; }","after":":","killedBy":"health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"}
+MUTANT {"file":"deploy.sh","line":69,"operator":"flag-deletion","before":"if ! bun install --frozen-lockfile; then","after":"if ! bun install; then","killedBy":"frozen-install-runs-before-checks"}
+MUTANT {"file":"deploy.sh","line":39,"operator":"constant-change","before":"HEALTH_WAIT_SECONDS=\"${HEALTH_WAIT_SECONDS:-600}\"","after":"HEALTH_WAIT_SECONDS=\"${HEALTH_WAIT_SECONDS:-60}\"","killedBy":"default-health-wait-outlasts-a-slow-recovery-with-progress"}
+MUTANT {"file":"deploy.sh","line":130,"operator":"constant-change","before":"if healthy \"$HEALTH_WAIT_SECONDS\"; then echo \"  롤백 완료\" >&2; else echo \"  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요.\" >&2; fi","after":"if healthy 60; then echo \"  롤백 완료\" >&2; else echo \"  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요.\" >&2; fi","killedBy":"health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"}
+MUTANT {"file":"deploy.sh","line":50,"operator":"statement-deletion","before":"last=\"$(sed -n 's/.*\"omo\":\"\\([^\"]*\\)\".*/omo=\\1/p' <<<\"$reply\")\"","after":":","killedBy":"default-health-wait-outlasts-a-slow-recovery-with-progress"}
+MUTANT {"file":"deploy.sh","line":55,"operator":"statement-deletion","before":"shown=$((waited / 30))","after":":","killedBy":"default-health-wait-outlasts-a-slow-recovery-with-progress"}
+MUTATION_RESULT seed=1320852584 killed=8/8 ms=56213
+MUTATION_EVIDENCE .omo/evidence/mutation/2026-10-17T194247.021Z-deploy-script-seed1320852584.json
+MUTATION_SEED seed=1320852584 slice=2/3 sample=7 candidates=22 excluded=0
+MUTANT {"file":"deploy.sh","line":45,"operator":"statement-deletion","before":"lsof -nP -iTCP:18990 -sTCP:LISTEN >/dev/null 2>&1 && want='\"omo\":\"ready\"'","after":":","killedBy":"default-health-wait-outlasts-a-slow-recovery-with-progress"}
+MUTANT {"file":"deploy.sh","line":48,"operator":"constant-change","before":"reply=\"$(curl -sf -m 10 http://127.0.0.1:8700/api/health 2>/dev/null || true)\"","after":"reply=\"$(curl -sf -m 2 http://127.0.0.1:8700/api/health 2>/dev/null || true)\"","killedBy":"default-health-wait-outlasts-a-slow-recovery-with-progress"}
+MUTANT {"file":"deploy.sh","line":69,"operator":"negation-removal","before":"if ! bun install --frozen-lockfile; then","after":"if bun install --frozen-lockfile; then","killedBy":"frozen-install-runs-before-checks"}
+MUTANT {"file":"deploy.sh","line":53,"operator":"relational-change","before":"if [ \"$waited\" -ge \"$1\" ]; then return 1; fi","after":"if [ \"$waited\" -gt \"$1\" ]; then return 1; fi","killedBy":"health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"}
+MUTANT {"file":"deploy.sh","line":124,"operator":"constant-change","before":"echo \"  새 컨테이너가 ${HEALTH_WAIT_SECONDS}초 안에 준비되지 않았습니다. 최근 로그:\" >&2","after":"echo \"  새 컨테이너가 60초 안에 준비되지 않았습니다. 최근 로그:\" >&2","killedBy":"health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"}
+MUTANT {"file":"deploy.sh","line":71,"operator":"statement-deletion","before":"exit 1","after":":","killedBy":"failed-install-stops-before-checks-and-docker"}
+MUTANT {"file":"deploy.sh","line":49,"operator":"return-value-change","before":"grep -q \"$want\" <<<\"$reply\" && return 0","after":"grep -q \"$want\" <<<\"$reply\" && return 1","killedBy":"frozen-install-runs-before-checks"}
+MUTATION_RESULT seed=1320852584 killed=7/7 ms=42854
+MUTATION_EVIDENCE .omo/evidence/mutation/2026-10-17T194233.662Z-deploy-script-seed1320852584.json
+MUTATION_SEED seed=1320852584 slice=3/3 sample=7 candidates=22 excluded=0
+MUTANT {"file":"deploy.sh","line":53,"operator":"return-value-change","before":"if [ \"$waited\" -ge \"$1\" ]; then return 1; fi","after":"if [ \"$waited\" -ge \"$1\" ]; then return 0; fi","killedBy":"health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"}
+MUTANT {"file":"deploy.sh","line":46,"operator":"statement-deletion","before":"start=\"$(date +%s)\"","after":":","killedBy":"default-health-wait-outlasts-a-slow-recovery-with-progress"}
+MUTANT {"file":"deploy.sh","line":117,"operator":"constant-change","before":"if healthy \"$HEALTH_WAIT_SECONDS\"; then","after":"if healthy 60; then","killedBy":"default-health-wait-outlasts-a-slow-recovery-with-progress"}
+MUTANT {"file":"deploy.sh","line":73,"operator":"statement-deletion","before":"bun run typecheck","after":":","killedBy":"frozen-install-runs-before-checks"}
+MUTANT {"file":"deploy.sh","line":71,"operator":"exit-code-change","before":"exit 1","after":"exit 0","killedBy":"failed-install-stops-before-checks-and-docker"}
+MUTANT {"file":"deploy.sh","line":56,"operator":"statement-deletion","before":"echo \"  헬스체크 대기 중: ${waited}초 / ${1}초 (최근 응답: $last)\"","after":":","killedBy":"default-health-wait-outlasts-a-slow-recovery-with-progress"}
+MUTANT {"file":"deploy.sh","line":78,"operator":"constant-change","before":"if [ \"$hash\" = \"$(cat \"$DEPLOYED\" 2>/dev/null)\" ] && [ -n \"$(docker compose ps -q gateway 2>/dev/null)\" ] && healthy 3; then","after":"if [ \"$hash\" = \"$(cat \"$DEPLOYED\" 2>/dev/null)\" ] && [ -n \"$(docker compose ps -q gateway 2>/dev/null)\" ] && healthy 30; then","killedBy":"unchanged-deploy-checks-health-for-3-seconds-before-rebuilding"}
+MUTATION_RESULT seed=1320852584 killed=7/7 ms=47825
+MUTATION_EVIDENCE .omo/evidence/mutation/2026-10-17T194238.633Z-deploy-script-seed1320852584.json
+Note: after this run one comment line in deploy.sh (line 38) dropped the text ", 버그 92" (scope change); line numbers and every mutated line are unchanged.
+Mutation evidence JSON files are local (.omo/evidence/mutation is not tracked in git: 390 tracked files).
+
+== bun run test:all (macOS, temp ZIGMINI_HOME/ZGW_HOME, ZGW_HEAVY_SLOTS=off) ==
+ 1514 pass
+ 0 fail
+Ran 1514 tests across 111 files. [113.72s]
+ 99 pass
+ 0 fail
+Ran 99 tests across 29 files. [284.28s]
+TESTALL_EXIT=0
+(Started before the comment-only deploy.sh edit above; the deploy tests were re-run on Linux after it.)
+
+== Linux (ubuntu:24.04 linux/aarch64, user runner, Bun 1.4.3, git lsof perl procps), changed test file only ==
+Tree = tracked + new files of this branch (after the scope change), git init.
+Linux aarch64
+1.4.3
+runner
+test/unit/deploy-script.test.ts:
+(pass) deploy.sh guard: frozen-install-runs-before-checks [71.69ms]
+(pass) deploy.sh guard: failed-install-stops-before-checks-and-docker [3.27ms]
+(pass) deploy.sh guard: default-health-wait-outlasts-a-slow-recovery-with-progress [486.41ms]
+(pass) deploy.sh guard: health-wait-ends-at-the-limit-and-the-rollback-waits-as-long [323.34ms]
+(pass) deploy.sh guard: unchanged-deploy-checks-health-for-3-seconds-before-rebuilding [154.69ms]
+(pass) a rolled-back container that becomes ready inside the wait reports the rollback as done and still exits 1 [89.52ms]
+(pass) an unchanged deploy with a healthy container is a no-op after one health call [127.73ms]
+(pass) a successful backup runs between stopping the old gateway and starting the new one, in a removed one-off container [70.96ms]
+(pass) a failed backup restarts the old gateway, never replaces it, and exits 1 [56.49ms]
+(pass) a failed stop runs no backup and replaces nothing [54.29ms]
+
+ 10 pass
+ 0 fail
+ 27 expect() calls
+Ran 10 tests across 1 file. [1444.00ms]
+LINUX_EXIT=0
+DOCKER_EXIT=0
+
+== Pack secret scan ==
+npm pack -> zigmini-0.7.0-beta.15.tgz; bun scripts/secret-scan.ts --pack: SCAN_EXIT=0,
+counts {"total":0,"failing":0,"secret":0,"personal":0,"byRule":{}}. deploy.sh and the tests are not in the package (0 deploy entries).
+
+== Not done (by instruction) ==
+No ./deploy.sh, docker compose, restart.sh or production access. No dev merge.

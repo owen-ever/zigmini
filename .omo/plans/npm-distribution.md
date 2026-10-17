@@ -434,6 +434,14 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | test: run the unit suite on Linux CI
   Recommended task executor category: unspecified-high - 플랫폼 독립 시험과 Linux 재현입니다.
 
+- [x] 55. deploy.sh 헬스 대기를 늘리기 (0.7.0-beta.15 배포 실패에서 발견)
+  What to do: 2026-10-18 운영 `./deploy.sh`(0.7.0-beta.15)가 "새 컨테이너가 60초 안에 준비되지 않았습니다"로 실패했고, 롤백한 이전 이미지도 60초를 넘겨 약 6분 뒤에 omo ready로 응답했습니다. 원인(확인됨): 재시작 직후 게이트웨이가 몇 분 동안 CPU 약 100%로 HTTP에 늦게 응답합니다. `deploy.sh`의 `healthy`를 시간 기준으로 바꿉니다: 대기 `HEALTH_WAIT_SECONDS`(기본 600, env로 바꿈), curl `-m 10`, 30초마다 "헬스체크 대기 중: N초 / 600초 (최근 응답: …)". 새 컨테이너와 롤백한 컨테이너에 같은 대기를 쓰고, omo ready 조건, 롤백, 변경 없음 경로의 `healthy 3`을 유지합니다.
+  Must NOT do: `./deploy.sh`, `docker compose`, `restart.sh` 등 운영 실행. 운영 체크아웃·`~/.zigmini-gateway` 변경. dev 머지.
+  Acceptance criteria: `bash -n deploy.sh`. `test/unit/deploy-script.test.ts` 통과(가짜 curl·docker·lsof·date·sleep, 가짜 시계). 뮤테이션 전체 후보를 같은 시드의 ZGW_MUTATION_SLICE 조각으로 실행해 생존 0. 이 맥 `bun run test:all`, Linux 컨테이너에서 바꾼 시험 파일 통과. 패키지 비밀 검사 total 0. Evidence `.omo/evidence/npm-distribution/task-55-npm-distribution.txt`.
+  Parallelization: Wave 6 후속 | Blocked by: - | Blocks: 다음 beta 운영 배포
+  Commit: Y | fix(deploy): wait up to 10 minutes for the gateway health after a restart
+  Recommended task executor category: unspecified-high - 배포 스크립트와 셸 뮤테이션 시험입니다.
+
 ### Wave 1 - 호스트 실행과 엔진
 
 - [x] 7. 엔진 경계 `src/engine/`와 경계 검사
@@ -763,6 +771,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   QA scenarios: happy - 레지스트리에서 격리 설치 성공. failure - 발행 뒤 격리 설치가 실패하면 `npm deprecate zigmini@<버전> "<이유>"`(72시간 안이면 사용자 허가 뒤 unpublish 검토)와 다음 beta로 수정. 레지스트리가 크기로 거부하면 APK를 같은 버전의 별도 패키지 `zigmini-apk`로 나누는 안을 기록하고 사용자에게 묻습니다(이 계획에서 만들지 않음). Evidence `.omo/evidence/npm-distribution/task-35-npm-distribution.json`.
   Commit: Y | chore(release): <버전> (릴리스 커밋)
   Recommended task executor category: git - 릴리스 절차와 태그·PR 작업입니다.
+  Note: 0.7.0-beta.15 배포 실패(헬스 대기 60초) → Todo 55 → 0.7.0-beta.16으로 배포
 
 ### Wave 7 - 이 맥 이전 (발행 뒤)
 
