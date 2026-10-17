@@ -1,0 +1,119 @@
+{
+  "target": "bug 62 host/omo-bridge/rpc-host-gc.ts",
+  "seed": 284947932,
+  "count": 12,
+  "candidates": 61,
+  "excluded": {},
+  "ms": 1209,
+  "results": [
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#if (match === null) return null;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\tif (match === null) return null;",
+      "after": "",
+      "killedBy": "matches-only-gateway-rpc-daemons: null is not an object (evaluating 'match[1]')"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#if (script === \"cli-main.js\" && MULTI_SESSION.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 51,
+      "operator": "statement-deletion",
+      "before": "\tif (script === \"cli-main.js\" && MULTI_SESSION.test(proc.command)) return { ...proc, version, role: \"child\" };",
+      "after": "",
+      "killedBy": "matches-only-gateway-rpc-daemons: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#if (HOST_SCRIPTS.has(script)) return { ...proc, version, role: \"host\" };",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\tif (HOST_SCRIPTS.has(script)) return { ...proc, version, role: \"host\" };",
+      "after": "",
+      "killedBy": "matches-only-gateway-rpc-daemons: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#1#const children = daemons.filter((daemon) => daemon.role === \"child\" && daemon.ppid === host.pid);",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 59,
+      "operator": "equality-flip",
+      "before": "\t\tconst children = daemons.filter((daemon) => daemon.role === \"child\" && daemon.ppid === host.pid);",
+      "after": "\t\tconst children = daemons.filter((daemon) => daemon.role === \"child\" && daemon.ppid !== host.pid);",
+      "killedBy": "groups-hosts-with-children-and-lone-children: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#logical-flip#0#if (version === \"\" || version.startsWith(\"..\") || version.includes(sep)) return null;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 127,
+      "operator": "logical-flip",
+      "before": "\tif (version === \"\" || version.startsWith(\"..\") || version.includes(sep)) return null;",
+      "after": "\tif (version === \"\" && version.startsWith(\"..\") || version.includes(sep)) return null;",
+      "killedBy": "reads-current-version-link: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#return sockets;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 84,
+      "operator": "statement-deletion",
+      "before": "\treturn sockets;",
+      "after": "",
+      "killedBy": "parses-lsof-unix-peers: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (tag === \"d\") addr = value;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\t\tif (tag === \"d\") addr = value;",
+      "after": "\t\tif (tag !== \"d\") addr = value;",
+      "killedBy": "parses-lsof-unix-peers: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (verdict !== \"stop\") continue;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 215,
+      "operator": "equality-flip",
+      "before": "\t\tif (verdict !== \"stop\") continue;",
+      "after": "\t\tif (verdict === \"stop\") continue;",
+      "killedBy": "stop-signals-only-idle-old-gateway-pairs: 82813 still running"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (tag === \"p\") pid = Number(value);",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 76,
+      "operator": "equality-flip",
+      "before": "\t\tif (tag === \"p\") pid = Number(value);",
+      "after": "\t\tif (tag !== \"p\") pid = Number(value);",
+      "killedBy": "parses-lsof-unix-peers: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#statement-deletion#0#return version;",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 128,
+      "operator": "statement-deletion",
+      "before": "\treturn version;",
+      "after": "",
+      "killedBy": "reads-current-version-link: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#equality-flip#0#if (daemon.role === \"child\" && !hosts.has(daemon.ppid)) units.push({ version: daemon.version, lead: daemon, members: [daemon] });",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 63,
+      "operator": "equality-flip",
+      "before": "\t\tif (daemon.role === \"child\" && !hosts.has(daemon.ppid)) units.push({ version: daemon.version, lead: daemon, members: [daemon] });",
+      "after": "\t\tif (daemon.role !== \"child\" && !hosts.has(daemon.ppid)) units.push({ version: daemon.version, lead: daemon, members: [daemon] });",
+      "killedBy": "groups-hosts-with-children-and-lone-children: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-bridge/rpc-host-gc.ts#logical-flip#0#if (daemon.role === \"child\" && !hosts.has(daemon.ppid)) units.push({ version: daemon.version, lead: daemon, members: [daemon] });",
+      "file": "host/omo-bridge/rpc-host-gc.ts",
+      "line": 63,
+      "operator": "logical-flip",
+      "before": "\t\tif (daemon.role === \"child\" && !hosts.has(daemon.ppid)) units.push({ version: daemon.version, lead: daemon, members: [daemon] });",
+      "after": "\t\tif (daemon.role === \"child\" || !hosts.has(daemon.ppid)) units.push({ version: daemon.version, lead: daemon, members: [daemon] });",
+      "killedBy": "groups-hosts-with-children-and-lone-children: Expected values to be strictly deep-equal:"
+    }
+  ],
+  "survivors": []
+}

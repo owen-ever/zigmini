@@ -20,7 +20,7 @@ npm 배포 전환의 첫 릴리스입니다(npm 배포 계획 Wave 0~6: Todo 1~3
   - 이 맥은 이전 단계(npm 배포 계획 Todo 36)까지 지금처럼 Docker로 운영합니다. checkout·Docker 실행에는 업데이트 버튼이 없고(`updatable: false`), `/usage`는 "이 실행 방식에서는 쓸 수 없습니다"로 답하고, 공유 스키마 검사(버그 73)는 경고만 합니다.
   - 기존 폰 앱은 새 서명 키 때문에 그 자리에서 업데이트할 수 없습니다. 게이트웨이는 이미 등록된 기기의 기존 인증 값을 계속 받으므로, 다시 설치하기 전까지 옛 앱도 연결됩니다. 옛 앱으로 새 기기를 등록할 수는 없습니다(4자리 코드 요청이 없어짐).
 - 검증(최종 관문, 커밋 `b6a7a35`): `bun run test:all` 단위 1508/0, 계약 99/0(실행 홈 변수 없음·임시 두 환경), `bun run test:mutation` 3회 × 56 스위트 생존 변이 0, Docker 이미지 검사 통과, 새 설치 검사 18 통과·0 실패·1 건너뜀(음성), 패키지 비밀 값 검사 0건, Android 412 테스트 0 실패. 최종 검증 F1~F4 APPROVE. 다른 맥 새 설치 시험(Todo 33) 통과. 증거는 `.omo/evidence/npm-distribution/final-checks.json`입니다.
-- 검증(릴리스 트리, dev `b8361a6` + 버전 커밋): `bun run test:all` 종료 코드 0(단위 1508/0, 계약 99/0, 임시 실행 홈), `./android/build.sh test` 412 테스트 0 실패 1 건너뜀(Gradle 버전 값이 바뀌어 다시 실행), `bun run test:mutation` 새 무작위 시드 284947932로 56 스위트 819/819 kill, `npm pack --dry-run` 177개 파일의 패키지 비밀 값 검사 0건.
+- 검증(릴리스 트리, dev `b8361a6` + 버전 커밋): `bun run test:all` 종료 코드 0(단위 1508/0, 계약 99/0, 임시 실행 홈), `./android/build.sh test` 412 테스트 0 실패 1 건너뜀(Gradle 버전 값이 바뀌어 다시 실행), `bun run test:mutation` 새 무작위 시드 284947932로 56 스위트 819/819 kill(결과 `.omo/evidence/mutation/*-seed284947932.json`), `npm pack --dry-run` 177개 파일의 패키지 비밀 값 검사 0건.
 - 이 릴리스의 알려진 문제:
   - 브리지가 다시 뜬 뒤 남은 현재 버전 RPC 호스트 데몬을 `zigmini stop`이 정리하지 않습니다.
   - `src/update/check.ts:178`에서 처리되지 않은 promise 거부가 생길 수 있습니다(코드 검토 지적, 재현하지 않음).
