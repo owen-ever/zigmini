@@ -1,0 +1,158 @@
+{
+  "target": "todo 14 QR enrollment (src/enroll.ts, src/devices.ts, src/store.ts)",
+  "seed": 2022742209,
+  "count": 16,
+  "candidates": 152,
+  "excluded": {
+    "src/enroll.ts#number-shift#0#export function appPortGate(store: Store, headers: Headers): { readonly device: DeviceRecord } | { readonly status: 401 | 403; readonly error: string } {": "type annotation only (401 -> 402 in the return type); Bun strips types, so runtime behavior is identical",
+    "src/enroll.ts#number-shift#1#export function appPortGate(store: Store, headers: Headers): { readonly device: DeviceRecord } | { readonly status: 401 | 403; readonly error: string } {": "type annotation only (403 -> 404 in the return type); Bun strips types, so runtime behavior is identical"
+  },
+  "ms": 442,
+  "results": [
+    {
+      "id": "src/enroll.ts#number-shift#1#export const ENROLL_TOKEN_TTL_MS = 10 * 60 * 1000;",
+      "file": "src/enroll.ts",
+      "line": 12,
+      "operator": "number-shift",
+      "before": "export const ENROLL_TOKEN_TTL_MS = 10 * 60 * 1000;",
+      "after": "export const ENROLL_TOKEN_TTL_MS = 10 * 61 * 1000;",
+      "killedBy": "a-minted-token-is-43-chars-valid-ten-minutes-stored-only-as-its-hash-and-put-in-the-payload: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/enroll.ts#logical-flip#0#return headers.has(\"origin\") || !isAppUserAgent(headers.get(\"user-agent\"));",
+      "file": "src/enroll.ts",
+      "line": 132,
+      "operator": "logical-flip",
+      "before": "\treturn headers.has(\"origin\") || !isAppUserAgent(headers.get(\"user-agent\"));",
+      "after": "\treturn headers.has(\"origin\") && !isAppUserAgent(headers.get(\"user-agent\"));",
+      "killedBy": "unknown-malformed-browser-and-wrong-method-exchanges-create-nothing: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/enroll.ts#relational-flip#1#if (!name || name.length > NAME_MAX || kind.length > NAME_MAX) return null;",
+      "file": "src/enroll.ts",
+      "line": 126,
+      "operator": "relational-flip",
+      "before": "\tif (!name || name.length > NAME_MAX || kind.length > NAME_MAX) return null;",
+      "after": "\tif (!name || name.length > NAME_MAX || kind.length >= NAME_MAX) return null;",
+      "killedBy": "unknown-malformed-browser-and-wrong-method-exchanges-create-nothing: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#export const ENROLL_TOKEN_TTL_MS = 10 * 60 * 1000;",
+      "file": "src/enroll.ts",
+      "line": 12,
+      "operator": "number-shift",
+      "before": "export const ENROLL_TOKEN_TTL_MS = 10 * 60 * 1000;",
+      "after": "export const ENROLL_TOKEN_TTL_MS = 11 * 60 * 1000;",
+      "killedBy": "a-minted-token-is-43-chars-valid-ten-minutes-stored-only-as-its-hash-and-put-in-the-payload: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/enroll.ts#equality-flip#0#if (device?.status !== \"approved\") return { status: 401, error: \"device_not_approved\" };",
+      "file": "src/enroll.ts",
+      "line": 167,
+      "operator": "equality-flip",
+      "before": "\tif (device?.status !== \"approved\") return { status: 401, error: \"device_not_approved\" };",
+      "after": "\tif (device?.status === \"approved\") return { status: 401, error: \"device_not_approved\" };",
+      "killedBy": "a-token-enrolls-exactly-one-approved-device-whose-bearer-credential-works: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#case \"used\": return Response.json({ error: \"token_used\" }, { status: 410 });",
+      "file": "src/enroll.ts",
+      "line": 156,
+      "operator": "number-shift",
+      "before": "\t\tcase \"used\": return Response.json({ error: \"token_used\" }, { status: 410 });",
+      "after": "\t\tcase \"used\": return Response.json({ error: \"token_used\" }, { status: 411 });",
+      "killedBy": "a-token-enrolls-exactly-one-approved-device-whose-bearer-credential-works: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/enroll.ts#equality-flip#0#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/enroll.ts",
+      "line": 120,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "\tif (typeof body === \"object\" || body === null) return null;",
+      "killedBy": "a-token-enrolls-exactly-one-approved-device-whose-bearer-credential-works: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#export const EXCHANGE_LIMIT = 10;",
+      "file": "src/enroll.ts",
+      "line": 13,
+      "operator": "number-shift",
+      "before": "export const EXCHANGE_LIMIT = 10;",
+      "after": "export const EXCHANGE_LIMIT = 11;",
+      "killedBy": "the-shipped-limits-are-ten-per-minute-and-ten-minute-tokens: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/enroll.ts#statement-deletion#0#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/enroll.ts",
+      "line": 120,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "",
+      "killedBy": "unknown-malformed-browser-and-wrong-method-exchanges-create-nothing: Cannot destructure property 'token' from null or undefined value"
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#this.db.query(\"DELETE FROM enroll_tokens WHERE expires_at < ?\").run(new Date(token.now - 24 * 60 * 60 * 1000).toISOString());",
+      "file": "src/store.ts",
+      "line": 1070,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.db.query(\"DELETE FROM enroll_tokens WHERE expires_at < ?\").run(new Date(token.now - 24 * 60 * 60 * 1000).toISOString());",
+      "after": "",
+      "killedBy": "tokens-that-ended-a-day-ago-are-dropped-when-a-new-one-is-made: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/enroll.ts#logical-flip#0#if (typeof token !== \"string\" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;",
+      "file": "src/enroll.ts",
+      "line": 122,
+      "operator": "logical-flip",
+      "before": "\tif (typeof token !== \"string\" || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;",
+      "after": "\tif (typeof token !== \"string\" && !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;",
+      "killedBy": "unknown-malformed-browser-and-wrong-method-exchanges-create-nothing: {\"token\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\",\"deviceName\":\"  Pixel 9  \",\"model\":\" Pixel 9 Pro \"}"
+    },
+    {
+      "id": "src/enroll.ts#number-shift#2#export const ENROLL_TOKEN_TTL_MS = 10 * 60 * 1000;",
+      "file": "src/enroll.ts",
+      "line": 12,
+      "operator": "number-shift",
+      "before": "export const ENROLL_TOKEN_TTL_MS = 10 * 60 * 1000;",
+      "after": "export const ENROLL_TOKEN_TTL_MS = 10 * 60 * 1001;",
+      "killedBy": "a-minted-token-is-43-chars-valid-ten-minutes-stored-only-as-its-hash-and-put-in-the-payload: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/devices.ts#number-shift#0#const m = /^([0-9a-f]{16})\\.([0-9a-f]{64})$/.exec(value);",
+      "file": "src/devices.ts",
+      "line": 37,
+      "operator": "number-shift",
+      "before": "\tconst m = /^([0-9a-f]{16})\\.([0-9a-f]{64})$/.exec(value);",
+      "after": "\tconst m = /^([1-9a-f]{16})\\.([0-9a-f]{64})$/.exec(value);",
+      "killedBy": "a-token-enrolls-exactly-one-approved-device-whose-bearer-credential-works: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/enroll.ts#number-shift#0#case \"unknown\": return Response.json({ error: \"invalid_token\" }, { status: 401 });",
+      "file": "src/enroll.ts",
+      "line": 155,
+      "operator": "number-shift",
+      "before": "\t\tcase \"unknown\": return Response.json({ error: \"invalid_token\" }, { status: 401 });",
+      "after": "\t\tcase \"unknown\": return Response.json({ error: \"invalid_token\" }, { status: 402 });",
+      "killedBy": "unknown-malformed-browser-and-wrong-method-exchanges-create-nothing: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/enroll.ts#relational-flip#1#return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "file": "src/enroll.ts",
+      "line": 55,
+      "operator": "relational-flip",
+      "before": "\treturn a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "after": "\treturn a === 10 || (a === 172 && b >= 16 && b < 31) || (a === 192 && b === 168);",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: 172.31.255.255"
+    },
+    {
+      "id": "src/enroll.ts#relational-flip#0#return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "file": "src/enroll.ts",
+      "line": 55,
+      "operator": "relational-flip",
+      "before": "\treturn a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);",
+      "after": "\treturn a === 10 || (a === 172 && b > 16 && b <= 31) || (a === 192 && b === 168);",
+      "killedBy": "the-access-url-comes-from-access-json-else-the-default-route-private-ipv4: 172.16.0.1"
+    }
+  ],
+  "survivors": []
+}
