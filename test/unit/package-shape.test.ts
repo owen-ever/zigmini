@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import * as shape from "../../scripts/package-shape.ts";
 import { HELP, packageVersion, runCli } from "../../src/cli/main.ts";
 import { LAUNCHER_GUARDS, ROOT, SHAPE_GUARDS } from "./package-shape.guards.ts";
@@ -62,14 +62,29 @@ test("the CLI refuses an unknown command with exit code 2 and no stdout", () => 
 	expect(result.err).toContain("bogus");
 });
 
+// bin/zigmini stops with 2 on anything but an Apple Silicon Mac before it looks for Bun, so these two tests put a fake
+// `uname` that reports Darwin arm64 first on PATH; they then check the same behavior on macOS and on the Linux CI runner.
+function withMacUname<T>(run: (fakes: string) => T): T {
+	const fakes = mkdtempSync(join(tmpdir(), "zgw-uname-"));
+	try {
+		writeFileSync(join(fakes, "uname"), '#!/bin/sh\ncase "$1" in -s) echo Darwin ;; -m) echo arm64 ;; esac\n');
+		chmodSync(join(fakes, "uname"), 0o755);
+		return run(fakes);
+	} finally {
+		rmSync(fakes, { recursive: true, force: true });
+	}
+}
+
 test("bin/zigmini --version prints the package.json version through Bun", () => {
-	const run = Bun.spawnSync([join(ROOT, "bin/zigmini"), "--version"], { stdout: "pipe", stderr: "pipe" });
+	const run = withMacUname((fakes) => Bun.spawnSync([join(ROOT, "bin/zigmini"), "--version"],
+		{ env: { ...process.env, PATH: `${fakes}:${dirname(process.execPath)}:/usr/bin:/bin` }, stdout: "pipe", stderr: "pipe" }));
 	expect(run.exitCode).toBe(0);
 	expect(run.stdout.toString()).toBe(`${pkg.version as string}\n`);
 });
 
 test("bin/zigmini without Bun on PATH exits 127 with the install hint", () => {
-	const run = Bun.spawnSync(["/bin/sh", join(ROOT, "bin/zigmini"), "--version"], { env: { PATH: "/usr/bin:/bin" }, stdout: "pipe", stderr: "pipe" });
+	const run = withMacUname((fakes) => Bun.spawnSync(["/bin/sh", join(ROOT, "bin/zigmini"), "--version"],
+		{ env: { PATH: `${fakes}:/usr/bin:/bin` }, stdout: "pipe", stderr: "pipe" }));
 	expect(run.exitCode).toBe(127);
 	expect(run.stderr.toString()).toContain("https://bun.sh/install");
 });
