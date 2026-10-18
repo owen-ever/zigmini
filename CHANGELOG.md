@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 문서: 패치 예정 노트에 버그 111(npm 설치의 `/version`이 빌드 커밋을 "알 수 없음"으로 보임)과 개선 112(GitHub Actions 결제가 막혔을 때 이 맥을 self-hosted runner로 CI 돌리기)를 기록했습니다. 사용자 동작은 바뀌지 않습니다.
+
 ## 0.7.0-beta.17 - 2026-10-18
 
 버그 92·96·106 수정과 웹 설정 업데이트 버튼 보강(개선 107)을 출하하는 릴리스입니다. 버전: `package.json`과 Android `versionName` `0.7.0-beta.17`, Android `versionCode` 19. npm `zigmini@0.7.0-beta.17`(dist-tag `latest`)로 발행합니다.
