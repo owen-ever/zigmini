@@ -1,0 +1,161 @@
+{
+  "target": "plan Todo 12 shared schema guard (src/engine/schema-guard.ts, src/cli/launchd.ts start path)",
+  "seed": 1771988848,
+  "count": 16,
+  "candidates": 100,
+  "excluded": {
+    "src/engine/schema-guard.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });": "dir was just created by mkdtempSync and nothing else removes it, so force never changes the result",
+    "src/engine/schema-guard.ts#number-shift#0#const [coreA = \"\", preA] = a.split(\"-\", 2);": "split with limit 3 only adds a third element that the two-element destructuring never reads",
+    "src/engine/schema-guard.ts#number-shift#0#const [coreB = \"\", preB] = b.split(\"-\", 2);": "split with limit 3 only adds a third element that the two-element destructuring never reads",
+    "src/engine/schema-guard.ts#statement-deletion#0#if (preA === undefined) return 1;": "without it a release still returns 1: preB is then a string and undefined < string is false",
+    "src/engine/schema-guard.ts#relational-flip#0#return preA < preB ? -1 : 1;": "equal prereleases already returned 0 above, so < and <= agree on every value that reaches this line"
+  },
+  "ms": 672,
+  "results": [
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (diff !== 0) return Math.sign(diff);",
+      "file": "src/engine/schema-guard.ts",
+      "line": 111,
+      "operator": "equality-flip",
+      "before": "\t\tif (diff !== 0) return Math.sign(diff);",
+      "after": "\t\tif (diff === 0) return Math.sign(diff);",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.31 vs 5.1.30"
+    },
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#0#for (let i = 0; i < 3; i++) {",
+      "file": "src/engine/schema-guard.ts",
+      "line": 109,
+      "operator": "number-shift",
+      "before": "\tfor (let i = 0; i < 3; i++) {",
+      "after": "\tfor (let i = 1; i < 3; i++) {",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 6.0.0 vs 5.9.9"
+    },
+    {
+      "id": "src/engine/schema-guard.ts#logical-flip#1#return value?.state === \"too_new\" && typeof value.message === \"string\" && typeof value.at === \"string\" ? value as SavedGuard : null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 167,
+      "operator": "logical-flip",
+      "before": "\t\treturn value?.state === \"too_new\" && typeof value.message === \"string\" && typeof value.at === \"string\" ? value as SavedGuard : null;",
+      "after": "\t\treturn value?.state === \"too_new\" && typeof value.message === \"string\" || typeof value.at === \"string\" ? value as SavedGuard : null;",
+      "killedBy": "only a well-formed too_new record is read back: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 199,
+      "operator": "equality-flip",
+      "before": "\tif (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "after": "\tif (input.store.state === \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "killedBy": "an update that raises the shared schema needs confirmation and says whether the other OMO follows: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (version === null || supported === null) return { state: \"unknown\", store: version, supported, globalVersion, message: null };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 127,
+      "operator": "statement-deletion",
+      "before": "\tif (version === null || supported === null) return { state: \"unknown\", store: version, supported, globalVersion, message: null };",
+      "after": "",
+      "killedBy": "check compares store and engine with the store-equals-engine boundary allowed: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#0#if (globalVersion === null || compareVersions(globalVersion, pinned) <= 0) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 186,
+      "operator": "equality-flip",
+      "before": "\tif (globalVersion === null || compareVersions(globalVersion, pinned) <= 0) return null;",
+      "after": "\tif (globalVersion !== null || compareVersions(globalVersion, pinned) <= 0) return null;",
+      "killedBy": "doctor warns only for a global OMO newer than the pinned engine: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#number-shift#0#return 1;",
+      "file": "src/cli/launchd.ts",
+      "line": 346,
+      "operator": "number-shift",
+      "before": "\treturn 1;",
+      "after": "\treturn 2;",
+      "killedBy": "zigmini start with a refused guard registers the gateway alone and exits 1 without waiting: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return guard?.refuse === true ? [\"gateway\"] : RUN_SERVICES;",
+      "file": "src/cli/launchd.ts",
+      "line": 337,
+      "operator": "statement-deletion",
+      "before": "\treturn guard?.refuse === true ? [\"gateway\"] : RUN_SERVICES;",
+      "after": "",
+      "killedBy": "zigmini start with a refused guard registers the gateway alone and exits 1 without waiting: undefined is not an object (evaluating 'name of servicesToStart(guard)')"
+    },
+    {
+      "id": "src/engine/schema-guard.ts#logical-flip#0#if (globalVersion === null || compareVersions(globalVersion, pinned) <= 0) return null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 186,
+      "operator": "logical-flip",
+      "before": "\tif (globalVersion === null || compareVersions(globalVersion, pinned) <= 0) return null;",
+      "after": "\tif (globalVersion === null && compareVersions(globalVersion, pinned) <= 0) return null;",
+      "killedBy": "doctor warns only for a global OMO newer than the pinned engine: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/schema-guard.ts#literal-swap#0#if (version === null || supported === null) return { state: \"unknown\", store: version, supported, globalVersion, message: null };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 127,
+      "operator": "literal-swap",
+      "before": "\tif (version === null || supported === null) return { state: \"unknown\", store: version, supported, globalVersion, message: null };",
+      "after": "\tif (version === null || supported === null) return { state: \"live\", store: version, supported, globalVersion, message: null };",
+      "killedBy": "check compares store and engine with the store-equals-engine boundary allowed: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (preB === undefined) return -1;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 115,
+      "operator": "statement-deletion",
+      "before": "\tif (preB === undefined) return -1;",
+      "after": "",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.30-beta.1 vs 5.1.30"
+    },
+    {
+      "id": "src/engine/schema-guard.ts#equality-flip#1#return value?.state === \"too_new\" && typeof value.message === \"string\" && typeof value.at === \"string\" ? value as SavedGuard : null;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 167,
+      "operator": "equality-flip",
+      "before": "\t\treturn value?.state === \"too_new\" && typeof value.message === \"string\" && typeof value.at === \"string\" ? value as SavedGuard : null;",
+      "after": "\t\treturn value?.state === \"too_new\" && typeof value.message !== \"string\" && typeof value.at === \"string\" ? value as SavedGuard : null;",
+      "killedBy": "enforce mode refuses a too-new store and records why in run/schema-guard.json (0600): missing parents are created: true"
+    },
+    {
+      "id": "src/engine/schema-guard.ts#number-shift#0#const diff = (partsA[i] ?? 0) - (partsB[i] ?? 0);",
+      "file": "src/engine/schema-guard.ts",
+      "line": 110,
+      "operator": "number-shift",
+      "before": "\t\tconst diff = (partsA[i] ?? 0) - (partsB[i] ?? 0);",
+      "after": "\t\tconst diff = (partsA[i] ?? 1) - (partsB[i] ?? 0);",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1 vs 5.1.0"
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#if (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "file": "src/engine/schema-guard.ts",
+      "line": 199,
+      "operator": "statement-deletion",
+      "before": "\tif (input.store.state !== \"ok\" || input.next <= input.store.version) return { confirm: false, lines: [] };",
+      "after": "",
+      "killedBy": "an update that raises the shared schema needs confirmation and says whether the other OMO follows: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#return preA < preB ? -1 : 1;",
+      "file": "src/engine/schema-guard.ts",
+      "line": 116,
+      "operator": "statement-deletion",
+      "before": "\treturn preA < preB ? -1 : 1;",
+      "after": "",
+      "killedBy": "versions compare by major, minor and patch, and a release beats its prerelease: 5.1.30-beta.1 vs 5.1.30-beta.2"
+    },
+    {
+      "id": "src/engine/schema-guard.ts#statement-deletion#0#return env.BUN_INSTALL || join(env.HOME || homedir(), \".bun\");",
+      "file": "src/engine/schema-guard.ts",
+      "line": 91,
+      "operator": "statement-deletion",
+      "before": "\treturn env.BUN_INSTALL || join(env.HOME || homedir(), \".bun\");",
+      "after": "",
+      "killedBy": "only ZGW_SCHEMA_GUARD=warn selects warn mode, and the Bun root follows BUN_INSTALL then HOME: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}

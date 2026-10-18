@@ -1,0 +1,194 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 930085660,
+  "slice": null,
+  "count": 20,
+  "candidates": 134,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 711,
+  "results": [
+    {
+      "id": "src/model-accounts.ts#logical-flip#0#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth !== \"object\" && auth === null || Array.isArray(auth)) return 0;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Object.values requires that input parameter not be null or undefined"
+    },
+    {
+      "id": "src/model-accounts.ts#statement-deletion#0#return env.ZGW_OMO_AGENT_DIR || join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "file": "src/model-accounts.ts",
+      "line": 9,
+      "operator": "statement-deletion",
+      "before": "\treturn env.ZGW_OMO_AGENT_DIR || join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "after": "",
+      "killedBy": "with no provider setup prints the engine login command for the agent folder and no account count: false == true"
+    },
+    {
+      "id": "src/model-accounts.ts#equality-flip#1#return Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "file": "src/model-accounts.ts",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" && entry !== null).length;",
+      "after": "\treturn Object.values(auth).filter((entry) => typeof entry === \"object\" && entry === null).length;",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: false == true"
+    },
+    {
+      "id": "src/model-accounts.ts#logical-flip#1#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "logical-flip",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth !== \"object\" || auth === null && Array.isArray(auth)) return 0;",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Object.values requires that input parameter not be null or undefined"
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "file": "src/cli/setup.ts",
+      "line": 82,
+      "operator": "equality-flip",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "after": "\t\tif (value === undefined || value !== \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return started;",
+      "file": "src/cli/setup.ts",
+      "line": 308,
+      "operator": "statement-deletion",
+      "before": "\t\treturn started;",
+      "after": "",
+      "killedBy": "a declined or failed engine install, a bad notion file, a bad config.env and a failed start all stop with a non-zero code: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/model-accounts.ts#logical-flip#0#return env.ZGW_OMO_AGENT_DIR || join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "file": "src/model-accounts.ts",
+      "line": 9,
+      "operator": "logical-flip",
+      "before": "\treturn env.ZGW_OMO_AGENT_DIR || join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "after": "\treturn env.ZGW_OMO_AGENT_DIR && join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "killedBy": "with no provider setup prints the engine login command for the agent folder and no account count: false == true"
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (typeof access === \"number\") return access;",
+      "file": "src/cli/setup.ts",
+      "line": 292,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof access === \"number\") return access;",
+      "after": "",
+      "killedBy": "an access choice that cannot be resolved stops before config.env and the services: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (!(flag in VALUE_FLAGS)) return `알 수 없는 옵션: ${flag}`;",
+      "file": "src/cli/setup.ts",
+      "line": 80,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!(flag in VALUE_FLAGS)) return `알 수 없는 옵션: ${flag}`;",
+      "after": "",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: false == true"
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#1#if (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "file": "src/cli/setup.ts",
+      "line": 131,
+      "operator": "negation-removal",
+      "before": "\t\tif (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "after": "\t\tif (!trimmed.includes(\"=\") || (key in updates)) return line;",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#export const MIN_BUN = [1, 4] as const;",
+      "file": "src/cli/setup.ts",
+      "line": 27,
+      "operator": "number-shift",
+      "before": "export const MIN_BUN = [1, 4] as const;",
+      "after": "export const MIN_BUN = [2, 4] as const;",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "file": "src/cli/setup.ts",
+      "line": 106,
+      "operator": "logical-flip",
+      "before": "\tif (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "after": "\tif (platform.platform !== \"darwin\" && platform.arch !== \"arm64\") {",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: undefined == true"
+    },
+    {
+      "id": "src/cli/setup.ts#relational-flip#0#deps.out(providers > 0 ? `모델 계정: 로그인됨(제공자 ${providers}개)\\n` : `${loginHint(agent, paths.home, deps.bunPath, deps.env)}\\n`);",
+      "file": "src/cli/setup.ts",
+      "line": 286,
+      "operator": "relational-flip",
+      "before": "\tdeps.out(providers > 0 ? `모델 계정: 로그인됨(제공자 ${providers}개)\\n` : `${loginHint(agent, paths.home, deps.bunPath, deps.env)}\\n`);",
+      "after": "\tdeps.out(providers >= 0 ? `모델 계정: 로그인됨(제공자 ${providers}개)\\n` : `${loginHint(agent, paths.home, deps.bunPath, deps.env)}\\n`);",
+      "killedBy": "with no provider setup prints the engine login command for the agent folder and no account count: false == true"
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#deps.out(`음성: ${readFileSync(paths.voiceSettingFile, \"utf8\").trim() === \"off\" ? \"꺼짐\" : \"켜짐\"} (웹·앱 설정에서 바꿉니다)\\n`);",
+      "file": "src/cli/setup.ts",
+      "line": 303,
+      "operator": "equality-flip",
+      "before": "\tdeps.out(`음성: ${readFileSync(paths.voiceSettingFile, \"utf8\").trim() === \"off\" ? \"꺼짐\" : \"켜짐\"} (웹·앱 설정에서 바꿉니다)\\n`);",
+      "after": "\tdeps.out(`음성: ${readFileSync(paths.voiceSettingFile, \"utf8\").trim() !== \"off\" ? \"꺼짐\" : \"켜짐\"} (웹·앱 설정에서 바꿉니다)\\n`);",
+      "killedBy": "an existing voice setting and token are kept; group-readable secrets are tightened: false == true"
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return 0;",
+      "file": "src/cli/setup.ts",
+      "line": 169,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 0;",
+      "after": "",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return await engineStep(options, deps);",
+      "file": "src/cli/setup.ts",
+      "line": 258,
+      "operator": "statement-deletion",
+      "before": "\t\treturn await engineStep(options, deps);",
+      "after": "",
+      "killedBy": "the enrollment QR is the last line of a finished setup, is skipped when start fails, and a failed mint becomes a pair hint: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (options.agentDir !== undefined) updates.ZGW_OMO_AGENT_DIR = agent;",
+      "file": "src/cli/setup.ts",
+      "line": 295,
+      "operator": "equality-flip",
+      "before": "\tif (options.agentDir !== undefined) updates.ZGW_OMO_AGENT_DIR = agent;",
+      "after": "\tif (options.agentDir === undefined) updates.ZGW_OMO_AGENT_DIR = agent;",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return folders.join(\":\");",
+      "file": "src/cli/setup.ts",
+      "line": 121,
+      "operator": "statement-deletion",
+      "before": "\treturn folders.join(\":\");",
+      "after": "",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return `${key}=${updates[key]}`;",
+      "file": "src/cli/setup.ts",
+      "line": 133,
+      "operator": "statement-deletion",
+      "before": "\t\treturn `${key}=${updates[key]}`;",
+      "after": "",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "file": "src/cli/setup.ts",
+      "line": 106,
+      "operator": "equality-flip",
+      "before": "\tif (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "after": "\tif (platform.platform !== \"darwin\" || platform.arch === \"arm64\") {",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}

@@ -1,7 +1,8 @@
 import { scopedActionId, type DialogAnswer, type DialogGate, type DialogMethod, type DialogRequest, type DialogResolution } from "./approvals.ts";
 import type { DecisionService } from "./decisions.ts";
 import type { SttProvider } from "./adapters/voice/stt.ts";
-import { type OmoClient, OmoCommandError, type OmoEvent, type OmoStatus } from "./omo/client.ts";
+import { OmoCommandError, type OmoEvent, type OmoStatus } from "./omo/client.ts";
+import type { OmoRpc } from "./omo/generations.ts";
 import { type ActionAnswerData, type ConversationActivity, type ConversationInfo, type Envelope, type MessageReference, PROTOCOL_VERSION, type Source, type Trust } from "./protocol.ts";
 import { readFileSync, statSync } from "node:fs";
 import { mediaFile } from "./media.ts";
@@ -269,7 +270,7 @@ export class Hub {
 	/** ask_user_question calls whose card has not reached this connection yet, by tool call id. */
 	private readonly askWatches = new Map<string, { conv: string; timer: ReturnType<typeof setTimeout> }>();
 	private omoStatus: OmoStatus = "disconnected";
-	private omo: OmoClient | null = null;
+	private omo: OmoRpc | null = null;
 	private counter = 0;
 	private generation = 0;
 	/** Counts native events received; a ledger read started at or after a caller's count saw what that caller saw. */
@@ -298,7 +299,7 @@ export class Hub {
 		this.maintenanceId = store.getSetting("maintenance.owner") || null;
 	}
 
-	attachOmo(omo: OmoClient): void {
+	attachOmo(omo: OmoRpc): void {
 		this.omo = omo;
 	}
 
@@ -2242,7 +2243,7 @@ export class Hub {
 		return opening;
 	}
 
-	private requireOmo(): OmoClient {
+	private requireOmo(): OmoRpc {
 		if (!this.omo) throw new Error("omo_not_attached");
 		return this.omo;
 	}
@@ -2263,6 +2264,11 @@ export class Hub {
 
 	private nextId(prefix: string): string {
 		return `${prefix}${Date.now().toString(36)}${(this.counter++).toString(36)}`;
+	}
+
+	/** Improvement 77: one line in main about the update handoff (deadline moved, old generation ended). */
+	runtimeNotice(message: string): void {
+		this.emit("main", "notice", { kind: "update", level: "info", message });
 	}
 
 	private emit(conv: string, type: string, data: unknown, persist = true): StoredEvent | null {

@@ -11,6 +11,8 @@ export interface EngineLaunch extends EngineLaunchArgs {
 	readonly kind?: InstallKind;
 	readonly bun?: string;
 	readonly bin?: string;
+	/** An engine folder under <home>/omo to run instead of omo/current (a slot bridge pins its engine at start). */
+	readonly engineRoot?: string;
 }
 
 export interface EngineAdapter {
@@ -21,6 +23,6 @@ export interface EngineAdapter {
 	launchArgs(options: EngineLaunchArgs): string[];
 	launchCommand(options: EngineLaunch): string[];
 	env(agentDir: string): Record<string, string>;
-	supportedThreadSchema(home: string): number;
+	supportedThreadSchema(home: string, engineRoot?: string): number;
 	smoke(home: string): Promise<void>;
 }

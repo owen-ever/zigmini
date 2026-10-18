@@ -1,0 +1,119 @@
+{
+  "target": "bug 43 decision code",
+  "seed": 180339392,
+  "count": 12,
+  "candidates": 68,
+  "excluded": {},
+  "ms": 321,
+  "results": [
+    {
+      "id": "src/store.ts#logical-flip#1#liveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== \"live\" && decision.bindingState !== \"unknown\") ||",
+      "file": "src/store.ts",
+      "line": 1623,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tliveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== \"live\" && decision.bindingState !== \"unknown\") ||",
+      "after": "\t\t\t\tliveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== \"live\" || decision.bindingState !== \"unknown\") ||",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: invalid_decision_answer"
+    },
+    {
+      "id": "src/store.ts#literal-swap#1#decision.status === \"delivered\" || decision.status === \"submitted\") throw new DecisionStoreError(\"decision_conflict\", decision);",
+      "file": "src/store.ts",
+      "line": 1621,
+      "operator": "literal-swap",
+      "before": "\t\t\t\tdecision.status === \"delivered\" || decision.status === \"submitted\") throw new DecisionStoreError(\"decision_conflict\", decision);",
+      "after": "\t\t\t\tdecision.status === \"delivered\" || decision.status === \"pending\") throw new DecisionStoreError(\"decision_conflict\", decision);",
+      "killedBy": "a recheck resends a committed answer once, dedupes its submission and refuses while the answer is in flight: Missing expected exception."
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#3#if ((request.mode === \"answer\" || request.mode === \"resume\" || (local && decision.status === \"submitted\")) &&",
+      "file": "src/decisions.ts",
+      "line": 200,
+      "operator": "logical-flip",
+      "before": "\t\tif ((request.mode === \"answer\" || request.mode === \"resume\" || (local && decision.status === \"submitted\")) &&",
+      "after": "\t\tif ((request.mode === \"answer\" || request.mode === \"resume\" || (local && decision.status === \"submitted\")) ||",
+      "killedBy": "a recheck resends a committed answer once, dedupes its submission and refuses while the answer is in flight: reason"
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#2#const local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "file": "src/decisions.ts",
+      "line": 189,
+      "operator": "equality-flip",
+      "before": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "after": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState !== \"live\" || before.bindingState === \"unknown\") &&",
+      "killedBy": "a recheck resends a committed answer once, dedupes its submission and refuses while the answer is in flight: reason"
+    },
+    {
+      "id": "src/decisions.ts#negation-removal#0#blockedQuestion({ ...before, bindingState: \"live\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "file": "src/decisions.ts",
+      "line": 190,
+      "operator": "negation-removal",
+      "before": "\t\t\tblockedQuestion({ ...before, bindingState: \"live\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "after": "\t\t\tblockedQuestion({ ...before, bindingState: \"live\" }) && this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: status"
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!decision) throw new DecisionStoreError(\"decision_not_found\");",
+      "file": "src/store.ts",
+      "line": 1612,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!decision) throw new DecisionStoreError(\"decision_not_found\");",
+      "after": "",
+      "killedBy": "the store settles a local recheck only for a pending, unresolved blocked question with its own live binding: The input did not match the regular expression /decision_not_found/. Input:"
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#if (decision.revision !== request.expectedRevision || decision.status === \"closed\" ||",
+      "file": "src/store.ts",
+      "line": 1620,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status === \"closed\" ||",
+      "after": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status !== \"closed\" ||",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: decision_conflict"
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#2#if ((request.mode === \"answer\" || request.mode === \"resume\" || (local && decision.status === \"submitted\")) &&",
+      "file": "src/decisions.ts",
+      "line": 200,
+      "operator": "equality-flip",
+      "before": "\t\tif ((request.mode === \"answer\" || request.mode === \"resume\" || (local && decision.status === \"submitted\")) &&",
+      "after": "\t\tif ((request.mode === \"answer\" || request.mode === \"resume\" || (local && decision.status !== \"submitted\")) &&",
+      "killedBy": "a recheck resends a committed answer once, dedupes its submission and refuses while the answer is in flight: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#const resend = decision.submissionId !== null;",
+      "file": "src/store.ts",
+      "line": 1627,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst resend = decision.submissionId !== null;",
+      "after": "\t\t\tconst resend = decision.submissionId === null;",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: status"
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#blockedQuestion({ ...before, bindingState: \"live\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "file": "src/decisions.ts",
+      "line": 190,
+      "operator": "logical-flip",
+      "before": "\t\t\tblockedQuestion({ ...before, bindingState: \"live\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "after": "\t\t\tblockedQuestion({ ...before, bindingState: \"live\" }) || !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "killedBy": "a blocked main question stays answerable while chat queues and its answer reaches the pending request: invalid_decision_answer"
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#const local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "file": "src/decisions.ts",
+      "line": 189,
+      "operator": "literal-swap",
+      "before": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "after": "\t\tconst local = request.mode === \"answer\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "killedBy": "a blocked main question stays answerable while chat queues and its answer reaches the pending request: invalid_decision_answer"
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (request.mode !== \"recheck\" || liveBinding.sourceSessionPath !== decision.sourceSessionPath ||",
+      "file": "src/store.ts",
+      "line": 1622,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (request.mode !== \"recheck\" || liveBinding.sourceSessionPath !== decision.sourceSessionPath ||",
+      "after": "\t\t\tif (request.mode === \"recheck\" || liveBinding.sourceSessionPath !== decision.sourceSessionPath ||",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: invalid_decision_answer"
+    }
+  ],
+  "survivors": []
+}

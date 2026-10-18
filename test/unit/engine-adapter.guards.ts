@@ -33,6 +33,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.engine.launchCommand({ ...options, bun: undefined })[0], process.execPath);
 			strictEqual(m.engine.launchCommand({ ...options, kind: "checkout" })[0], join(home, "omo/current/node_modules/.bin/omo"));
 			strictEqual(m.engine.launchCommand({ ...options, bin: "/candidate/omo" })[0], "/candidate/omo");
+			deepStrictEqual(m.engine.launchCommand({ ...options, engineRoot: "/pinned" }).slice(0, 2), ["/absolute/bun", "/pinned/node_modules/omo-ai/bin/omo.js"]);
+			strictEqual(m.engine.launchCommand({ ...options, kind: "checkout", engineRoot: "/pinned" })[0], "/pinned/node_modules/.bin/omo");
 			process.env.ZGW_OMO_BIN = "/env/candidate";
 			strictEqual(m.engine.launchCommand(options)[0], "/env/candidate");
 		} finally {
@@ -122,7 +124,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/omo-ai.ts", anchor: "export const ENGINE_PACKAGE", lines: 4 },
 	{ file: "src/engine/omo-ai.ts", anchor: "installDir: (home, version)", lines: 1 },
 	{ file: "src/engine/omo-ai.ts", anchor: "env: (agentDir)", lines: 1 },
-	{ file: "src/engine/omo-ai.ts", anchor: "supportedThreadSchema: (home)", lines: 1 },
+	{ file: "src/engine/omo-ai.ts", anchor: "supportedThreadSchema: (home, engineRoot)", lines: 1 },
 	{ file: "src/engine/thread-schema.ts", anchor: "function stringEnd(" },
 	{ file: "src/engine/thread-schema.ts", anchor: "export function countElements(" },
 	{ file: "src/engine/thread-schema.ts", anchor: "export function supportedSchema(" },
