@@ -5,6 +5,7 @@ import { type StoreReading, updateSchemaNotice } from "../engine/schema-guard.ts
 import type { InstallKind } from "../runtime/install-kind.ts";
 import { type Origin, REQUEST_FILE, type UpdateRequest, readState, updateDir, updateRunning, writeJson, writeState } from "./state.ts";
 import { TargetError, type TargetInfo } from "./target.ts";
+import { engineBuildId } from "../engine/build-id.ts";
 
 /**
  * POST /api/update and POST /api/update/consent in the gateway (plan Todo 23). The pre-check refuses with 409 and a
@@ -33,7 +34,7 @@ export type Precheck = { readonly ok: true; readonly noticeChanged: boolean; rea
 export interface PrecheckInput {
 	readonly kind: InstallKind;
 	readonly origin: Origin;
-	readonly current: { readonly version: string; readonly engineOmo: string | null };
+	readonly current: { readonly version: string; readonly engineOmo: string | null; readonly engineRevision?: number };
 	readonly target: TargetInfo;
 	readonly consent: ConsentRecord | null;
 	readonly pending: ConsentRecord | null;
@@ -72,7 +73,8 @@ export function precheck(input: PrecheckInput): Precheck {
 	if (noticeChanged && !pendingMatches(input.pending, notice)) {
 		return refuse("consent_required", `새 권한 안내(안내문 버전 ${notice.version})에 동의해야 업데이트합니다`, { notice });
 	}
-	const engineChanged = input.target.engine !== null && input.target.engine.omo !== input.current.engineOmo;
+	const engineChanged = input.target.engine !== null && (input.current.engineOmo === null ||
+		engineBuildId(input.target.engine.omo, input.target.engine.revision) !== engineBuildId(input.current.engineOmo, input.current.engineRevision));
 	const lines = engineChanged && !input.confirmSchema ? schemaLines(input.target, input.store, input.globalEngine) : null;
 	if (lines !== null) return refuse("schema_confirm", ROLLBACK_SCHEMA_WARNING, { lines });
 	return { ok: true, noticeChanged, engineChanged };
@@ -93,7 +95,7 @@ export interface UpdateApiDeps {
 	readonly kind: InstallKind;
 	readonly home: string;
 	readonly backups: string;
-	readonly current: { readonly version: string; readonly engineOmo: string | null };
+	readonly current: { readonly version: string; readonly engineOmo: string | null; readonly engineRevision?: number };
 	readonly resolve: (version: string) => Promise<TargetInfo>;
 	readonly busy: () => boolean;
 	readonly consent: () => ConsentRecord | null;
