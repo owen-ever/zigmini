@@ -30,7 +30,8 @@ test("a real bridge appends the package rules and the home rules.md to main and 
 	for (const prompt of [main, work]) {
 		expect(prompt).toContain(`${PACKAGE_RULES_HEADING}\n\n1. `);
 		expect(prompt).toContain(`${INSTALL_RULES_HEADING}\n\nINSTALL-RULE-MARKER-1`);
-		expect(prompt).not.toContain("<!--");
+		expect(prompt).not.toContain("<!-- comment -->");
+		expect(prompt).not.toContain("zigmini 패키지 공통 에이전트 규칙입니다");
 	}
 	expect(main).toContain("You are the gateway main assistant.");
 	expect(work).toContain("You own gateway work rules-work.");
