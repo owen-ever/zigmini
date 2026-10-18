@@ -129,9 +129,14 @@
         <div class="section-label"><span id="update-title">업데이트</span></div>
         <p class="update-line" id="update-current"></p>
         <p class="update-line" id="update-latest" role="status" aria-live="polite"></p>
+        <p class="update-note" id="update-error" role="status" hidden></p>
         <p class="update-note" id="update-note" hidden></p>
         <a class="update-link" id="update-changelog" target="_blank" rel="noopener noreferrer" hidden>변경 내용 보기</a>
-        <button type="button" class="update-run" id="update-run" hidden>업데이트</button>
+        <p class="update-note" id="update-warning" hidden></p>
+        <div class="update-buttons">
+          <button type="button" class="update-run" id="update-check">지금 확인</button>
+          <button type="button" class="update-run" id="update-run" hidden>업데이트</button>
+        </div>
         <div class="update-ask" id="update-ask" hidden>
           <p class="update-line" id="update-ask-message"></p>
           <pre class="update-ask-text" id="update-ask-text" hidden></pre>

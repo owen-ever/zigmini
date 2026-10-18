@@ -1,0 +1,15 @@
+{
+  "id": "20261018090308",
+  "versions": {
+    "base": "0.0.0-qa.20261018090308.1",
+    "next": "0.0.0-qa.20261018090308.2"
+  },
+  "error": "Error: ENOENT: no such file or directory, posix_spawn 'bash'\n    at spawn (unknown)\n    at run (/Users/janos/Developer/zigmini-gateway-wt/update-button-b382df99/.omo/evidence/update-button-b382df99/qa-update.ts:30:19)\n    at /Users/janos/Developer/zigmini-gateway-wt/update-button-b382df99/.omo/evidence/update-button-b382df99/qa-update.ts:67:8",
+  "cleanup": {
+    "ok": true,
+    "problems": [],
+    "chromeProfileRemoved": true,
+    "rootRemoved": true
+  },
+  "ok": false
+}

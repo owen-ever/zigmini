@@ -1,0 +1,266 @@
+{
+  "id": "20261018090330",
+  "versions": {
+    "base": "0.0.0-qa.20261018090330.1",
+    "next": "0.0.0-qa.20261018090330.2"
+  },
+  "head": "35c9bec82985decf646b210b12691f2cdfb32378",
+  "healthBefore": {
+    "ok": true,
+    "omo": "ready",
+    "stt": "openai-compatible",
+    "tts": "openai-compatible",
+    "busy": false,
+    "maintenanceHeld": false,
+    "rotation": {},
+    "voice": "off",
+    "providers": 1
+  },
+  "statusBefore": {
+    "current": "0.0.0-qa.20261018090330.1",
+    "kind": "npm",
+    "updatable": true,
+    "latest": null,
+    "available": false,
+    "changelogUrl": null,
+    "checkedAt": "2026-10-18T09:03:54.739Z",
+    "error": "레지스트리 HTTP 503"
+  },
+  "failed": {
+    "current": {
+      "text": "지금 버전: 0.0.0-qa.20261018090330.1",
+      "hidden": false
+    },
+    "latest": {
+      "text": "새 버전을 확인하지 못했습니다 (레지스트리 HTTP 503). 지금 확인을 눌러 다시 시도하세요.",
+      "hidden": false
+    },
+    "error": {
+      "text": "",
+      "hidden": true
+    },
+    "note": {
+      "text": "",
+      "hidden": true
+    },
+    "warning": {
+      "text": "",
+      "hidden": true
+    },
+    "check": {
+      "text": "확인 중…",
+      "hidden": false,
+      "disabled": true
+    },
+    "run": {
+      "text": "업데이트",
+      "hidden": true,
+      "disabled": false
+    },
+    "progress": {
+      "text": "",
+      "hidden": true
+    },
+    "ask": {
+      "text": "\n          \n          \n          \n          \n        ",
+      "hidden": true
+    },
+    "notice": {
+      "text": "",
+      "hidden": true,
+      "disabled": false
+    }
+  },
+  "available": {
+    "current": {
+      "text": "지금 버전: 0.0.0-qa.20261018090330.1",
+      "hidden": false
+    },
+    "latest": {
+      "text": "새 버전: 0.0.0-qa.20261018090330.2",
+      "hidden": false
+    },
+    "error": {
+      "text": "",
+      "hidden": true
+    },
+    "note": {
+      "text": "",
+      "hidden": true
+    },
+    "warning": {
+      "text": "업데이트하면 게이트웨이와 브리지가 다시 시작됩니다. 그동안 연결과 진행 중인 대화·작업이 잠시 끊길 수 있습니다.",
+      "hidden": false
+    },
+    "check": {
+      "text": "지금 확인",
+      "hidden": false,
+      "disabled": false
+    },
+    "run": {
+      "text": "업데이트",
+      "hidden": false,
+      "disabled": false
+    },
+    "progress": {
+      "text": "",
+      "hidden": true
+    },
+    "ask": {
+      "text": "\n          \n          \n          \n          \n        ",
+      "hidden": true
+    },
+    "notice": {
+      "text": "새 버전 0.0.0-qa.20261018090330.2이 나왔습니다 (지금 0.0.0-qa.20261018090330.1).",
+      "hidden": false,
+      "disabled": false
+    }
+  },
+  "started": {
+    "current": {
+      "text": "지금 버전: 0.0.0-qa.20261018090330.1",
+      "hidden": false
+    },
+    "latest": {
+      "text": "새 버전: 0.0.0-qa.20261018090330.2",
+      "hidden": false
+    },
+    "error": {
+      "text": "",
+      "hidden": true
+    },
+    "note": {
+      "text": "",
+      "hidden": true
+    },
+    "warning": {
+      "text": "업데이트하면 게이트웨이와 브리지가 다시 시작됩니다. 그동안 연결과 진행 중인 대화·작업이 잠시 끊길 수 있습니다.",
+      "hidden": false
+    },
+    "check": {
+      "text": "지금 확인",
+      "hidden": false,
+      "disabled": false
+    },
+    "run": {
+      "text": "업데이트",
+      "hidden": false,
+      "disabled": false
+    },
+    "progress": {
+      "text": "업데이트를 시작했습니다: 0.0.0-qa.20261018090330.1 → 0.0.0-qa.20261018090330.2",
+      "hidden": false
+    },
+    "ask": {
+      "text": "\n          \n          \n          \n          \n        ",
+      "hidden": true
+    },
+    "notice": {
+      "text": "새 버전 0.0.0-qa.20261018090330.2이 나왔습니다 (지금 0.0.0-qa.20261018090330.1).",
+      "hidden": false,
+      "disabled": false
+    }
+  },
+  "finished": {
+    "current": {
+      "text": "지금 버전: 0.0.0-qa.20261018090330.2",
+      "hidden": false
+    },
+    "latest": {
+      "text": "최신 버전을 쓰고 있습니다.",
+      "hidden": false
+    },
+    "error": {
+      "text": "",
+      "hidden": true
+    },
+    "note": {
+      "text": "",
+      "hidden": true
+    },
+    "warning": {
+      "text": "",
+      "hidden": true
+    },
+    "check": {
+      "text": "지금 확인",
+      "hidden": false,
+      "disabled": false
+    },
+    "run": {
+      "text": "업데이트",
+      "hidden": true,
+      "disabled": false
+    },
+    "progress": {
+      "text": "업데이트를 마쳤습니다: 0.0.0-qa.20261018090330.1 → 0.0.0-qa.20261018090330.2. 페이지를 새로 고치세요.",
+      "hidden": false
+    },
+    "ask": {
+      "text": "\n          \n          \n          \n          \n        ",
+      "hidden": true
+    },
+    "notice": {
+      "text": "",
+      "hidden": true,
+      "disabled": false
+    },
+    "samePage": true
+  },
+  "installed": "0.0.0-qa.20261018090330.2",
+  "statusAfter": {
+    "current": "0.0.0-qa.20261018090330.2",
+    "kind": "npm",
+    "updatable": true,
+    "latest": "0.0.0-qa.20261018090330.2",
+    "available": false,
+    "changelogUrl": null,
+    "checkedAt": "2026-10-18T09:04:05.594Z",
+    "error": null
+  },
+  "healthAfter": {
+    "ok": true,
+    "omo": "ready",
+    "stt": "openai-compatible",
+    "tts": "openai-compatible",
+    "busy": false,
+    "maintenanceHeld": false,
+    "rotation": {
+      "main": {
+        "blocked": false,
+        "blockedSince": null,
+        "blockers": []
+      }
+    },
+    "voice": "off",
+    "providers": 1
+  },
+  "state": {
+    "id": "umvdlmf75",
+    "from": "0.0.0-qa.20261018090330.1",
+    "to": "0.0.0-qa.20261018090330.2",
+    "phase": "done",
+    "at": "2026-10-18T09:04:06.542Z",
+    "result": {
+      "ok": true,
+      "rolledBack": false,
+      "omo": "ready",
+      "message": "0.0.0-qa.20261018090330.2으로 업데이트했습니다",
+      "from": "0.0.0-qa.20261018090330.1",
+      "to": "0.0.0-qa.20261018090330.2",
+      "logPath": "/tmp/zigmini-qa-32-20261018090330/home/.zigmini/update/update-umvdlmf75.log",
+      "finishedAt": "2026-10-18T09:04:06.542Z"
+    },
+    "label": "끝남"
+  },
+  "backups": [
+    "/tmp/zigmini-qa-32-20261018090330/home/.zigmini/data/backups/preupdate-2026-10-18T090400-881Z.sqlite"
+  ],
+  "cleanup": {
+    "ok": true,
+    "problems": [],
+    "chromeProfileRemoved": true,
+    "rootRemoved": true
+  },
+  "ok": true
+}
