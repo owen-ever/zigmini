@@ -540,6 +540,16 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 운영 `/version` 답(2026-10-18T11:10:27Z, main seq 51513), 설치본 `src/main.ts:158`, `deploy.sh:86-88`, `Dockerfile:11-12`.
 
+### 115. 개선 77의 뮤테이션 감시 테스트가 세대 라우터의 변이 하나를 잡지 못함
+
+- **발견:** 2026-10-18 23:48 KST, 작업 1d84266e의 dev 머지 전 로컬 `bun run test:mutation`(시드 1627216342). 사용자는 아직 모릅니다.
+- **증상(확인됨):** `test/mutation/runtime-generations.test.ts`가 24개 중 23개만 잡고 실패합니다. 살아남은 변이는 `src/omo/generations.ts:293`의 `liveness !== "exited" || gen.status === "ready" || this.generations.get(slot) !== gen`에서 두 번째 `||`를 `&&`로 바꾼 것입니다. 같은 시드로 다시 돌리면 같은 변이가 다시 나옵니다.
+- **원인(추정):** 개선 77의 감시 테스트(`test/unit/runtime-generations*.guards.ts`)에 "준비되지 않은 세대가 이미 다른 세대로 바뀐 뒤 끝났을 때 아무것도 하지 않음"을 확인하는 경우가 없습니다. 작업 1d84266e는 `src/omo/generations.ts`를 바꾸지 않았습니다.
+- **영향 범위:** 테스트만입니다. 운영 동작에는 영향이 없습니다. 무작위 시드가 이 변이를 고르면 `bun run test:mutation`이 실패하므로 다른 작업의 dev 머지 전 확인이 막힐 수 있습니다.
+- **고칠 방법(제안):** 위 경우를 감시 테스트에 더하거나, 동등 변이라면 근거와 함께 제외 목록(`EQUIVALENT`)에 넣습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `.omo/evidence/1d84266e/mutation/2026-10-18T144804.746Z-runtime-generations-seed1627216342.json`(main 체크아웃), `.omo/evidence/1d84266e/mutation.log`.
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
