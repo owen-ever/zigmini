@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 문서: 패치 예정 노트에 버그 92(게이트웨이 재연결 때 끝난 작업까지 모든 작업 세션을 하나씩 다시 열어 재시작이 늦음)를 다음 버그 패치 1순위(사용자 지정)로 기록했습니다. 사용자 동작은 바뀌지 않습니다.
+
 ## 0.7.0-beta.16 - 2026-10-18
 
 0.7.0-beta.15와 같은 사용자 변경을 출하하는 릴리스입니다. 버전: `package.json`과 Android `versionName` `0.7.0-beta.16`, Android `versionCode` 18. beta.15는 태그(`v0.7.0-beta.15`)만 붙었고, 운영 배포의 헬스 확인이 실패해 운영에 배포되지 않았고 npm에도 발행되지 않았습니다.
