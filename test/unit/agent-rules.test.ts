@@ -10,7 +10,7 @@ import { GUARDS } from "./agent-rules.guards.ts";
 
 const ROOT = join(import.meta.dir, "../..");
 
-for (const guard of GUARDS) test(`improvement 115 guard: ${guard.name}`, () => guard.run(rules));
+for (const guard of GUARDS) test(`improvement 117 guard: ${guard.name}`, () => guard.run(rules));
 
 type Api = Parameters<typeof taskControl>[0];
 type BeforeAgentStart = (event: { systemPrompt: string }) => Promise<{ systemPrompt: string }>;

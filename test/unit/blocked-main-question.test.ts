@@ -54,7 +54,8 @@ test("property: chat, reconnect and recheck sequences never strand a blocked mai
 	});
 });
 
-test("property: an optional main question needs a recheck exactly when an ordinary chat message follows it", () => {
+// Bug 93: a chat line no longer makes a main question recheck-only; its answer reaches main after the chat.
+test("property: an optional main question stays answerable whatever chat messages follow it", () => {
 	const input = fc.array(fc.record({ ordinary: fc.boolean(), text: fc.string({ minLength: 1, maxLength: 20 }) }), { maxLength: 6 });
 	check("optional-main-question-context", input, (messages) => {
 		const t = setup(real);
@@ -65,14 +66,14 @@ test("property: an optional main question needs a recheck exactly when an ordina
 				else t.store.acceptMainUser("main", { text: message.text, decision_id: asked.id, decision_operation: "recheck" });
 			}
 			t.service.refresh();
-			expect(t.service.get(asked.id).allowedActions).toEqual(messages.some((message) => message.ordinary) ? ["recheck"] : ["answer"]);
+			expect(t.service.get(asked.id).allowedActions).toEqual(["answer"]);
 		} finally {
 			t.close();
 		}
 	});
 });
 
-test("property: chat changes the context only of decisions that do not block main", () => {
+test("property: chat changes the context only of main decisions that are not questions", () => {
 	const shape = fc.record({
 		method: fc.constantFrom("question" as const, "select" as const, "confirm" as const),
 		permission: fc.boolean(),
@@ -89,8 +90,8 @@ test("property: chat changes the context only of decisions that do not block mai
 				bindingState: s.bindingState, deadlineAt: s.deadline ? Date.now() + 600_000 : null,
 			});
 			for (let i = 0; i < s.chats; i++) t.store.acceptMainUser("main", { text: `chat ${i}` });
-			const blocking = s.method === "question" && !s.permission && s.bindingState === "live" && !s.deadline;
-			expect(t.store.decisionContextReason(t.store.getDecision(decision.id)!)).toBe(s.chats > 0 && !blocking ? "context_changed" : null);
+			const question = s.method === "question" && !s.permission;
+			expect(t.store.decisionContextReason(t.store.getDecision(decision.id)!)).toBe(s.chats > 0 && !question ? "context_changed" : null);
 		} finally {
 			t.close();
 		}
