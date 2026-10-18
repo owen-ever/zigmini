@@ -71,7 +71,10 @@ export function findPrivate(text: string, set: PrivateSet, binary = false): Priv
 /** Printable runs (at least 4 characters) of a binary read as UTF-8 and as UTF-16LE at both byte alignments (Android resource tables use both encodings). */
 export function binaryStrings(bytes: Uint8Array): string[] {
 	const runs: string[] = [];
-	const utf16 = (from: number) => new TextDecoder("utf-16le").decode(bytes.subarray(from, from + Math.max(0, bytes.length - from) - (Math.max(0, bytes.length - from) % 2)));
+	const utf16 = (from: number) => {
+		const size = bytes.length - from;
+		return new TextDecoder("utf-16le").decode(bytes.subarray(from, from + size - (size % 2)));
+	};
 	for (const decoded of [new TextDecoder("utf-8").decode(bytes), utf16(0), utf16(1)]) {
 		for (const run of decoded.split(/[^\x20-\x7e\uac00-\ud7a3]+/)) if (run.length >= 4) runs.push(run);
 	}

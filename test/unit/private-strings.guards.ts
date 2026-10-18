@@ -112,6 +112,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(long.has("가나다라") && long.has("가나다라마바"));
 		ok(!long.has("가나다라마"));
 		ok(ps.candidates("x.y.z").has("y.z"));
+		ok(!ps.candidates("ab.cd.e").has("e"));
 		ok(!ps.candidates("-zorblax-").has("-zorblax-"));
 		ok(ps.candidates("[ZorBlax]").has(TERM));
 	} },
@@ -133,6 +134,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(!runs.includes("abc"));
 		ok(ps.binaryStrings(utf8("abcd")).includes("abcd"));
 		deepStrictEqual(ps.binaryStrings(utf8("abc")), []);
+		ok(ps.binaryStrings(utf16("wxyz1")).includes("wxyz1"));
+		ok(ps.binaryStrings(join8(utf8("x"), utf16("abcde"))).includes("abcde"));
+		ok(ps.binaryStrings(join8(utf8("x"), utf16("abcdef"))).includes("abcdef"));
 	} },
 	{ name: "zip-entries-read-stored-and-deflated-entries", run: ({ ps }) => {
 		const zip = makeZip([{ name: "a.txt", data: utf8("plain") }, { name: "dir/b.dex", data: utf8(`deflated ${TERM}`.repeat(20)), deflate: true }]);
