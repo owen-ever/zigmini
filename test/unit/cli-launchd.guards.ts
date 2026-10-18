@@ -506,6 +506,48 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(failing.removed, []);
 		ok(failing.stderr.includes("com.zigmini.qa-9.gateway 중지 실패: Boot-out failed: 1"));
 	} },
+	{ name: "improvement-77-the-slot-registry-decides-which-bridge-agent-start-restart-status-and-stop-use", run: async ({ launchd }) => {
+		const ctx = context();
+		const snap = "/z/generations/0.8.1-abcdef012345";
+		const registry = { schema: 1, slots: [
+			{ slot: "a", state: "draining", port: 18182, version: "0.8.0", snapshot: null, engine: "5.1.30-zgw", since: "x" },
+			{ slot: "b", state: "active", port: 18183, version: "0.8.1", snapshot: snap, engine: "5.1.30-zgw.2", since: "x" },
+		] };
+		const B_PLIST = `${LAUNCH_AGENTS}/com.zigmini.qa-9.bridge-b.plist`;
+		deepStrictEqual(launchd.bridgeAgents({ readText: () => null }, ctx).map((agent) => agent.label), ["com.zigmini.qa-9.bridge"]);
+		deepStrictEqual(launchd.bridgeAgents({ readText: () => "{" }, ctx).map((agent) => agent.label), ["com.zigmini.qa-9.bridge"]);
+		const agents = launchd.bridgeAgents({ readText: () => JSON.stringify(registry) }, ctx);
+		deepStrictEqual(agents.map((agent) => [agent.label, agent.record?.state]), [["com.zigmini.qa-9.bridge-b", "active"], ["com.zigmini.qa-9.bridge", "draining"]]);
+		const spec = launchd.slotBridgeSpec(ctx, registry.slots[1] as never, {});
+		deepStrictEqual([spec.label, spec.args, spec.env.ZGW_RUNTIME_SLOT, spec.env.ZGW_OMO_PORT, spec.env.ZGW_RUNTIME_ENGINE, spec.log],
+			["com.zigmini.qa-9.bridge-b", ["/b/bin/bun", `${snap}/host/omo-bridge/bridge.ts`], "b", "18183", "5.1.30-zgw.2", "/z/logs/bridge-b.log"]);
+		strictEqual(launchd.slotBridgeSpec(ctx, registry.slots[0] as never, {}).env.ZGW_RUNTIME_ENGINE, "5.1.30-zgw");
+		strictEqual(launchd.slotBridgeSpec(ctx, { ...registry.slots[0], engine: null } as never, {}).env.ZGW_RUNTIME_ENGINE, undefined);
+		strictEqual(launchd.slotBridgeSpec(ctx, registry.slots[0] as never, {}).args[1], `${PKG}/host/omo-bridge/bridge.ts`);
+		strictEqual(launchd.ownership({ kind: "present", args: ["/b/bin/bun", `${snap}/host/omo-bridge/bridge.ts`] }, ctx, "bridge"), "ours");
+		strictEqual(launchd.ownership({ kind: "present", args: ["/b/bin/bun", "/elsewhere/host/omo-bridge/bridge.ts"] }, ctx, "bridge"), "foreign");
+		strictEqual(launchd.ownership({ kind: "present", args: ["/b/bin/bun", `${snap}/src/main.ts`] }, ctx, "gateway"), "foreign");
+
+		const files = { "/z/run/runtime-slots.json": JSON.stringify(registry), [B_PLIST]: launchd.plistXml(spec) };
+		const s = fakeSystem({ files, loaded: { "com.zigmini.qa-9.bridge-b": 41, "com.zigmini.qa-9.bridge": 42, "com.zigmini.qa-9.gateway": 43 } });
+		strictEqual(await launchd.restartCommand(s.deps, ctx, "bridge"), 0);
+		deepStrictEqual(s.calls.filter((call) => call.startsWith("kickstart")), ["kickstart -k gui/501/com.zigmini.qa-9.bridge-b"]);
+		const st = fakeSystem({ files, loaded: { "com.zigmini.qa-9.bridge-b": 41, "com.zigmini.qa-9.gateway": 43 } });
+		strictEqual(await launchd.statusCommand(st.deps, ctx), 0);
+		ok(st.stdout.includes("com.zigmini.qa-9.bridge-b: 실행 중 (pid 41)"));
+		const started = fakeSystem({ files });
+		strictEqual(await launchd.startCommand(started.deps, ctx), 0);
+		ok(started.calls.includes(`bootstrap gui/501 ${B_PLIST}`));
+		strictEqual(started.writes.includes(BRIDGE_PLIST), false);
+		const stopped = fakeSystem({ files, loaded: { "com.zigmini.qa-9.bridge-b": 41, "com.zigmini.qa-9.bridge": 42, "com.zigmini.qa-9.gateway": 43 } });
+		strictEqual(await launchd.stopCommand(stopped.deps, ctx, false), 0);
+		deepStrictEqual(stopped.calls.filter((call) => call.startsWith("bootout")).sort(),
+			["bootout gui/501/com.zigmini.qa-9.bridge", "bootout gui/501/com.zigmini.qa-9.bridge-b", "bootout gui/501/com.zigmini.qa-9.gateway"]);
+		const removed = fakeSystem({ files });
+		strictEqual(await launchd.stopCommand(removed.deps, ctx, true), 0);
+		ok(removed.removed.includes(B_PLIST));
+		ok(removed.removed.includes("/z/run/runtime-slots.json"));
+	} },
 	{ name: "restart-kickstarts-with-kill-only-the-named-agent", run: async ({ launchd }) => {
 		const ctx = context();
 		const fake = fakeSystem();
@@ -590,6 +632,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/cli/launchd.ts", anchor: "export function bridgeAgents(" },
+	{ file: "src/cli/launchd.ts", anchor: "export function slotBridgeSpec(" },
 	{ file: "src/cli/launchd.ts", anchor: "export const THROTTLE_SECONDS", lines: 4 },
 	{ file: "src/cli/launchd.ts", anchor: "export function agentLabel(" },
 	{ file: "src/cli/launchd.ts", anchor: "export function bunInstallRoot(" },
