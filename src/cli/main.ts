@@ -8,6 +8,8 @@ import { doctorCommand, systemDoctorDeps } from "./doctor.ts";
 import { setupCommand, stdinPrompt, systemSetupDeps } from "./setup.ts";
 import { pairCommand } from "./pair.ts";
 import { helperCommand, updateCommand } from "../update/cli.ts";
+import { handoffCommand } from "../update/handoff-system.ts";
+import { HANDOFF_COMMAND } from "../update/strategy.ts";
 import { EXIT_USAGE, parseMigrateArgs, parseMigrateRunArgs, runMigrate, runMigrateRun, systemMigrateDeps, systemMigrateRunDeps } from "./migrate.ts";
 
 export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
@@ -119,6 +121,7 @@ if (import.meta.main) {
 		process.exit(await doctorCommand(argv.slice(1), systemDoctorDeps(deps, ctx, kind), ctx));
 	}
 	if (argv[0] === UPDATER_COMMAND) process.exit(await helperCommand(deps, ctx));
+	if (argv[0] === HANDOFF_COMMAND) process.exit(await handoffCommand(deps, ctx, argv.slice(1)));
 	if (argv[0] === "update") {
 		process.exit(await updateCommand(argv.slice(1), { webPort: ctx.paths.ports.web, fetch: (url, init) => fetch(url, init), prompt: stdinPrompt(),
 			out: deps.out, err: deps.err, sleep: (ms) => Bun.sleep(ms), now: Date.now }));
