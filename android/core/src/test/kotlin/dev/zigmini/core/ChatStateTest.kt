@@ -12,6 +12,21 @@ private fun stored(seq: Int, type: String, data: String) =
     parseEnvelope("""{"v":1,"id":"h$seq","seq":$seq,"ts":"2026-09-26T06:00:00.000Z","conv":"$MAIN_CONV","type":"$type","data":$data}""")!!
 
 class ChatStateTest {
+    // Bug 91: '상태 확인', an inbox answer or a delete sent ZGW_DECISION_COMMAND to main as a user message the chat showed.
+    @Test
+    fun decisionInboxCommandsToMainAreNotChatMessages() {
+        val command = { seq: Int, op: String ->
+            stored(seq, "message.user", """{"text":"ZGW_DECISION_COMMAND {}","src":{"channel":"web","adapter":"decision-inbox"},"trust":"owner","decision_id":"d1","decision_operation":"$op"}""")
+        }
+        val history = listOf(stored(1, "message.user", """{"text":"진짜 메시지"}"""), command(2, "recheck"), command(3, "answer"), command(4, "cancel"))
+        val s = ChatState().withHistory(history)
+        assertEquals(listOf("u1"), s.items.map { it.key })
+        assertEquals(listOf(false, true, true, true), history.map { it.isDecisionCommand })
+        val live = s.apply(command(5, "recheck"))
+        assertEquals(listOf("u1"), live.items.map { it.key })
+        assertEquals(false, stored(6, "message.final", """{"itemId":"m","decision_operation":"recheck"}""").isDecisionCommand)
+    }
+
     @Test
     fun olderPagesKeepItemKeysStableAndAStreamingAnswer() {
         val newer = listOf(stored(11, "message.user", """{"text":"둘"}"""), stored(12, "notice", """{"message":"n"}"""))

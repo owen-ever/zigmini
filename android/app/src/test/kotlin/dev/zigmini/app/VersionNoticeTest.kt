@@ -31,6 +31,16 @@ class VersionNoticeTest {
     }
 
     @Test
+    fun theRunningGatewayVersionIsReadWithOrWithoutANewerOne() {
+        val upToDate = buildJsonObject { put("current", "0.8.0-beta.1"); put("kind", "npm"); put("updatable", true); put("available", false) }
+        assertEquals("0.8.0-beta.1", gatewayVersionOf(upToDate))
+        assertEquals("0.7.0-beta.14", gatewayVersionOf(event))
+        for (bad in listOf(null, JsonNull, JsonPrimitive("x"), buildJsonObject {}, buildJsonObject { put("current", 5) }, buildJsonObject { put("current", "") })) {
+            assertNull("$bad has no version", gatewayVersionOf(bad))
+        }
+    }
+
+    @Test
     fun noNewerVersionAndMalformedShapesAreNoNotice() {
         val notAvailable = buildJsonObject { put("current", "0.7.0-beta.14"); put("latest", "0.7.0-beta.14"); put("available", false) }
         assertNull(versionNoticeOf(notAvailable))

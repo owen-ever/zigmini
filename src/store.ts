@@ -385,6 +385,28 @@ function object(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Bug 85: a reported replacement question may omit question ids (the native tool always sets them). Every answer and
+ * every client selection is keyed by id, so a missing, empty or repeated id gets the first free `q<n>` by position.
+ */
+export function withQuestionIds(payload: Record<string, unknown>): Record<string, unknown> {
+	if (!Array.isArray(payload.questions)) return payload;
+	const used = new Set<string>();
+	const ids = payload.questions.map((q: unknown) => {
+		const id = object(q) && typeof q.id === "string" && q.id !== "" && !used.has(q.id) ? q.id : null;
+		if (id !== null) used.add(id);
+		return id;
+	});
+	const questions = payload.questions.map((q: unknown, i: number) => {
+		if (!object(q) || ids[i] !== null) return q;
+		let n = i + 1;
+		while (used.has(`q${n}`)) n++;
+		used.add(`q${n}`);
+		return { ...q, id: `q${n}` };
+	});
+	return { ...payload, questions };
+}
+
 /** Checks structural completeness, not the semantic appropriateness of a historical answer. */
 function completeDecisionAnswer(method: DecisionMethod, payload: unknown, response: unknown): boolean {
 	if (!object(response) || !object(payload)) return false;
@@ -1487,7 +1509,9 @@ export class Store {
 		}
 		const current = this.getConversation(decision.ownerConv)?.threadId;
 		if (!decision.sourceSessionPath || decision.sourceSessionPath !== current) return "owner_unknown";
-		if (blockedMainQuestion(decision)) return null;
+		// Bug 93: an answer to a main question reaches main after any chat sent since (the native wait, or a follow-up
+		// command carrying the question), and main judges it there; a chat line alone never discards the chosen answer.
+		if (decision.method === "question" && !decision.permission) return null;
 		const sourceEventSeq = object(decision.payload) ? decision.payload.sourceEventSeq : undefined;
 		if (typeof sourceEventSeq === "number" && this.eventsAfter(decision.ownerConv, sourceEventSeq).some((event) =>
 			event.type === "message.user" && (!object(event.data) || !Object.hasOwn(event.data, "decision_operation")))) {
@@ -1761,6 +1785,7 @@ export class Store {
 					(next.required !== undefined && typeof next.required !== "boolean") || next.payload.permission === true) {
 					throw new DecisionStoreError("invalid_decision", old);
 				}
+				const nextPayload = next.method === "question" ? withQuestionIds(next.payload) : next.payload;
 				replacement = this.createDecision({
 					ownerConv: old.ownerConv, scope: old.scope, workId: old.workId,
 					sourceSessionPath: report.sourceSessionPath, sourceRequestId: report.reportId,
@@ -1769,13 +1794,13 @@ export class Store {
 					method: next.method as Exclude<DecisionMethod, "unknown">,
 					required: old.required || next.required !== false,
 					payload: {
-						...next.payload,
+						...nextPayload,
 						...(old.workId === null ? { sourceEventSeq: operation.data.mainInputSeq } : {}),
 					},
 					bindingState: "closed", deadlineAt: null,
 				});
 				this.appendEvent(old.ownerConv, "action.request", {
-					...next.payload, actionId: replacement.legacyActionId, decisionId: replacement.id,
+					...nextPayload, actionId: replacement.legacyActionId, decisionId: replacement.id,
 					method: replacement.method, required: replacement.required, permission: false,
 					scope: replacement.scope, conv: replacement.ownerConv,
 					createdAt: Date.parse(replacement.createdAt), deadlineAt: replacement.deadlineAt,

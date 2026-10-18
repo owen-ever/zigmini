@@ -14,6 +14,7 @@ import dev.zigmini.core.AgentProfile
 import dev.zigmini.core.mergeProfile
 import dev.zigmini.core.CardGate
 import dev.zigmini.core.ChatItem
+import dev.zigmini.core.isDecisionCommand
 import dev.zigmini.core.ChatState
 import dev.zigmini.core.MessageReference
 import dev.zigmini.core.MAX_REFERENCES
@@ -121,6 +122,8 @@ data class UiState(
     val voiceAvailable: Boolean = true,
     /** The active gateway's new version notice (`version.available`, `/api/update/status`); null hides the notice bar. */
     val versionNotice: VersionNotice? = null,
+    /** Improvement 114: the active gateway's running version (`current` of `/api/update/status`, `version.available`); null when unknown. */
+    val gatewayVersion: String? = null,
     /** The active gateway's update progress or result (`update.progress`, `update.result`); null shows nothing. */
     val updateLine: String? = null,
     /** The notice's update button sent `POST /api/update` and waits for its answer or the `update.result` (plan Todo 48). */
@@ -643,7 +646,7 @@ class AppModel internal constructor(
             }
             "version.available" -> versionNoticeOf(e.data)?.let { notice ->
                 versionEvents++
-                _ui.update { it.copy(versionNotice = notice) }
+                _ui.update { it.copy(versionNotice = notice, gatewayVersion = notice.current) }
             }
             "model.changed" -> runCatching { GatewayJson.decodeFromJsonElement(ModelInfo.serializer(), e.data) }
                 .onSuccess { info -> _ui.update { it.copy(models = info) } }
@@ -683,7 +686,7 @@ class AppModel internal constructor(
                     } else if (loaded.any { it.seq == seq }) return
                     else loaded = (loaded + e).sortedBy { it.seq ?: 0 }
                 }
-                if (e.type == "message.user" && e.conv == "main") {
+                if (e.type == "message.user" && e.conv == "main" && !e.isDecisionCommand) {
                     _ui.update { it.copy(userMessageSignal = it.userMessageSignal + 1) }
                 }
                 if (e.type == "error" || e.type == "action.resolved") {
@@ -1234,6 +1237,7 @@ class AppModel internal constructor(
     private var versionEvents = 0
 
     private fun loadUpdateStatus() = scope.launch {
+        _ui.update { it.copy(gatewayVersion = null) }
         val before = versionEvents
         val status = try {
             if (testHooks != null) testHooks.updateStatus() else remote { updateStatus() }
@@ -1243,7 +1247,9 @@ class AppModel internal constructor(
             Log.w("AppModel", "could not read the update status", e)
             return@launch
         }
-        if (status != null && appliesUpdateRead(before, versionEvents)) _ui.update { it.copy(versionNotice = versionNoticeOf(status)) }
+        if (status != null && appliesUpdateRead(before, versionEvents)) {
+            _ui.update { it.copy(versionNotice = versionNoticeOf(status), gatewayVersion = gatewayVersionOf(status)) }
+        }
     }
 
     fun dismissVersionNotice() = _ui.update { it.copy(versionNotice = null) }

@@ -140,6 +140,7 @@ Bun.serve({
 				count: messages.length,
 				roles: messages.map((message) => message.role),
 				userMessages: messages.filter((message) => message.role === "user").map(messageText),
+				system: messages.filter((message) => message.role === "system" || message.role === "developer").map(messageText).join("\n"),
 				customTypes: messages.map((message) => message.customType ?? null),
 				workUpdateNotificationIds,
 				tools,

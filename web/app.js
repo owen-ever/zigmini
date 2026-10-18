@@ -25,7 +25,7 @@ import {
 } from "./profile.js";
 import { agentIconUrl, editAgentIcon, readAgentIcon, writeAgentIcon } from "./agent-icon.js";
 import { hasTextSelection, panelShortcut } from "./shortcuts.js";
-import { lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
+import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
 import {
@@ -927,6 +927,7 @@ function renderEvent(e, fromHistory = false) {
 	renderSeq = typeof e.seq === "number" ? e.seq : null;
 	switch (e.type) {
 		case "message.user": {
+			if (decisionCommand(e)) break;
 			const tag = e.data.trust === "owner-voice" ? "음성" : undefined;
 			const body = messageRow({ who: nickname, bot: false, ts: e.ts, tag });
 			const quoted = sentReferences(e.data);
@@ -1063,7 +1064,7 @@ function seekLastSent(conv, before) {
 }
 function onLastSentPage(request, page) {
 	if (request.conv !== state.current || lastSent.rec) return;
-	const newest = page.events.findLast((e) => e.type === "message.user");
+	const newest = page.events.findLast((e) => e.type === "message.user" && !decisionCommand(e));
 	if (newest) setLastSent(nextLastSent(null, newest));
 	else if (page.hasMore && page.events.length) seekLastSent(request.conv, page.events[0].seq);
 }
@@ -1342,7 +1343,7 @@ function onServerEvent(e, generation, statusGeneration) {
 		}
 		case "message.user":
 			// The user just spoke to main (Store.acceptMainUser): show it entering Zig on the status drawing.
-			if (e.conv === "main") signalUserMessage(statusParts, statusMotion());
+			if (e.conv === "main" && !decisionCommand(e)) signalUserMessage(statusParts, statusMotion());
 			break;
 		case "message.final":
 			setLastText(e.conv, e.seq, e.data.text);
