@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import * as profile from "../../web/profile.js";
 import { DEFAULT_NICKNAME, NICKNAME_KEY, NICKNAME_MAX, nicknameInitial, normalizeNickname, readNickname, writeNickname } from "../../web/profile.js";
+import { DEFAULT_AGENT_ICON } from "../../web/agent-icon.js";
 import { ROLE_LABELS, sentReferenceBlock } from "../../web/reference.js";
 import { agentRow, FakeEl, GUARDS, systemRow } from "./profile-web.guards.ts";
 
@@ -37,8 +38,13 @@ test("a profile.updated with a new agent name and icon changes the agent bubbles
 	expect(userName.textContent).toBe("redacted");
 	expect(userAvatar.textContent).toBe("자");
 	profile.iconAgentRows(agentRows(), null);
-	expect(rows[0]!.querySelector(".bot-avatar")!.textContent).toBe(profile.DEFAULT_AGENT_INITIAL);
-	expect(rows[2]!.querySelector(".bot-avatar")!.querySelector("img")).toBeNull();
+	for (const row of [rows[0]!, rows[2]!]) {
+		expect(row.querySelector(".bot-avatar")!.querySelector("img")!.getAttribute("src")).toBe(profile.DEFAULT_AGENT_AVATAR);
+	}
+});
+
+test("the agent bubble's default picture is the same default Zig icon the sidebar, header and status button show", () => {
+	expect(profile.DEFAULT_AGENT_AVATAR).toBe(DEFAULT_AGENT_ICON);
 });
 
 test("app.js draws every agent bubble with agentName and the agent avatar, and re-applies both to the agent rows on a profile change", async () => {
@@ -46,6 +52,7 @@ test("app.js draws every agent bubble with agentName and the agent avatar, and r
 	expect(app).not.toContain('who: "zigmini"');
 	expect(app.match(/messageRow\(\{ who: agentName, bot: true/g)).toHaveLength(4);
 	expect(app).toContain("if (bot) renderAgentAvatar(avatar, bubbleIconUrl());");
+	expect(app).toMatch(/function bubbleIconUrl\(\) \{\n\treturn agentIconUrl\(agentIcon\);\n\}/);
 	expect(app).toContain('nameAgentRows(document.querySelectorAll(".msg:not(.mine)"), agentName);');
 	expect(app).toContain('iconAgentRows(document.querySelectorAll(".msg:not(.mine)"), bubbleIconUrl());');
 	expect(app).toContain("sentReferenceBlock(quoted, roleLabels())");
