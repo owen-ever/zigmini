@@ -49,25 +49,25 @@ export function writeAgentName(storage, value) {
 	return name;
 }
 
-/** The agent's chat avatar without a gateway icon: the letter the bubble always showed (improvement 87). */
-export const DEFAULT_AGENT_INITIAL = "Z";
+/**
+ * The agent's chat avatar without a gateway icon: the default Zig picture the sidebar, header and status button show
+ * (agent-icon.js DEFAULT_AGENT_ICON). Kept here too so the mutation run can load this module on its own.
+ */
+export const DEFAULT_AGENT_AVATAR = "zigmini-profile.svg";
 
 /**
  * Draws the agent's chat avatar into [avatar]: the gateway icon image at [iconUrl] when there is one, else the default
- * letter. An image already showing [iconUrl] is kept as it is (no reload); a different icon replaces its source.
+ * Zig picture. An image already showing that source is kept as it is (no reload); a different source replaces it.
  */
 export function renderAgentAvatar(avatar, iconUrl) {
-	if (!iconUrl) {
-		avatar.textContent = DEFAULT_AGENT_INITIAL;
-		return;
-	}
+	const src = iconUrl || DEFAULT_AGENT_AVATAR;
 	let img = avatar.querySelector("img");
 	if (!img) {
 		img = avatar.ownerDocument.createElement("img");
 		img.alt = "";
 		avatar.replaceChildren(img);
 	}
-	if (img.getAttribute("src") !== iconUrl) img.setAttribute("src", iconUrl);
+	if (img.getAttribute("src") !== src) img.setAttribute("src", src);
 }
 
 /**
@@ -81,7 +81,7 @@ export function nameAgentRows(rows, agentName) {
 	}
 }
 
-/** Redraws the avatar of the agent's rows already drawn ([rows]) for the icon at [iconUrl] (null: the default letter). */
+/** Redraws the avatar of the agent's rows already drawn ([rows]) for the icon at [iconUrl] (null: the default picture). */
 export function iconAgentRows(rows, iconUrl) {
 	for (const row of rows) {
 		const avatar = row.querySelector(".bot-avatar");

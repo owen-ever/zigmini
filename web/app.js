@@ -88,9 +88,9 @@ let agentName = readAgentName(localStorage);
 // The agent's icon (improvement 60): the gateway's icon version, null for the default Zig icon.
 let agentIcon = readAgentIcon(localStorage);
 
-/** The agent's chat bubble avatar image (improvement 87): the gateway icon, or null for the bubble's default letter. */
+/** The agent's chat bubble avatar image (improvement 87): the gateway icon, else the default Zig icon the sidebar shows. */
 function bubbleIconUrl() {
-	return agentIcon ? agentIconUrl(agentIcon) : null;
+	return agentIconUrl(agentIcon);
 }
 
 /** The reference labels: the agent's references carry the agent's current name. */

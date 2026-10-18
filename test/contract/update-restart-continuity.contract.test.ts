@@ -6,7 +6,7 @@ import type { Envelope } from "../../src/protocol.ts";
 import { freePort, isolatedBridgeEnvironment, omoUnderTest, startHarness, waitForLine, within } from "./harness.ts";
 import { connectSocket, type SocketClient } from "./question-notifications.harness.ts";
 
-// Improvement 104 / bug 103 (the 설정 update button): an update restarts the bridge and then the gateway (strategy
+// Improvement 107 / bug 108 (the 설정 update button): an update restarts the bridge and then the gateway (strategy
 // `restartAll`, src/update/strategy.ts). This test does the same restarts with the real bridge, the real OMO and the real
 // gateway (src/main.ts) on a fake model, while one main turn has finished and one work is in the middle of its model
 // call. After the restarts a new web connection must see the earlier conversation, the next main turn must reach the
