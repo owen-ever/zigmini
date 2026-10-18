@@ -376,6 +376,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await withBox(m, { engineTarget: "5.0.0" }, (b) => strictEqual(m.migrate.reusableEngine(b.from, PINNED), null));
 		await withBox(m, { engineTarget: null }, (b) => strictEqual(m.migrate.reusableEngine(b.from, PINNED), null));
 		await withBox(m, { engineTarget: "5.1.30-zgw-x" }, (b) => strictEqual(m.migrate.reusableEngine(b.from, PINNED), null));
+		await withBox(m, { engineTarget: `${PINNED}-zgw.10` }, (b) => strictEqual(m.migrate.reusableEngine(b.from, PINNED), `${PINNED}-zgw.10`));
+		await withBox(m, { engineTarget: `${PINNED}-zgw.0` }, (b) => strictEqual(m.migrate.reusableEngine(b.from, PINNED), null));
 		await withBox(m, {}, (b) => {
 			rmSync(join(b.from, "omo", `${PINNED}-zgw`), { recursive: true });
 			strictEqual(m.migrate.reusableEngine(b.from, PINNED), null);
