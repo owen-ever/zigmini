@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { engine } from "../engine/index.ts";
 import { installEngine } from "../engine/install.ts";
+import { ensureInstallRules, INSTALL_RULES_FILE } from "../agent-rules.ts";
 import { DECLINED_MESSAGE, ensureConsent, EXIT_DECLINED, loadNotice, type PermissionNotice } from "../consent/consent.ts";
 import { type InstallKind, installKind } from "../runtime/install-kind.ts";
 import { agentDir as defaultAgentDir, providerCount } from "../model-accounts.ts";
@@ -261,6 +262,7 @@ export async function runSetup(options: SetupOptions, deps: SetupDeps): Promise<
 	for (const dir of [paths.home, paths.data, paths.logs, paths.omo, paths.sessions]) ensureDir(dir);
 	for (const dir of [paths.secrets, paths.run]) ensureDir(dir, 0o700);
 	deps.out(`홈 폴더: ${paths.home}\n`);
+	if (ensureInstallRules(paths.home)) deps.out(`이 설치의 규칙 파일: ${join(paths.home, INSTALL_RULES_FILE)} (비어 있음)\n`);
 
 	if (!existsSync(paths.omoTokenFile)) writeSecret(paths.omoTokenFile, deps.randomToken());
 	chmodSync(paths.omoTokenFile, 0o600);

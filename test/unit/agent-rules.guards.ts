@@ -1,0 +1,79 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type * as RulesModule from "../../src/agent-rules.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+// Mutation guard tests for improvement 117 (agent rules files). They take the module as a parameter so the mutation run
+// can execute them against a mutated copy of src/. node:assert is used so a killed mutant does not fail the test.
+
+export type Modules = typeof RulesModule;
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/agent-rules.ts", anchor: "export function readRulesFile" },
+	{ file: "src/agent-rules.ts", anchor: "export function agentRules" },
+	{ file: "src/agent-rules.ts", anchor: "export function ensureInstallRules" },
+];
+
+function withHome(body: (dirs: { home: string; pkg: string }) => void): void {
+	const root = mkdtempSync(join(tmpdir(), "zgw-agent-rules-"));
+	try {
+		const home = join(root, "home");
+		mkdirSync(home);
+		body({ home, pkg: join(root, "gateway-rules.md") });
+	} finally {
+		rmSync(root, { recursive: true, force: true });
+	}
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "no-files-add-nothing-and-the-log-says-missing", run: (m) => withHome(({ home, pkg }) => {
+		const rules = m.agentRules({ ZIGMINI_HOME: home }, pkg);
+		strictEqual(rules.text, "");
+		strictEqual(rules.log, `agent rules: package=missing install=missing`);
+	}) },
+	{ name: "package-rules-alone-are-added-under-their-heading", run: (m) => withHome(({ home, pkg }) => {
+		writeFileSync(pkg, "  rule A\n");
+		const rules = m.agentRules({ ZIGMINI_HOME: home }, pkg);
+		strictEqual(rules.text, `${m.PACKAGE_RULES_HEADING}\n\nrule A`);
+		strictEqual(rules.log, `agent rules: package=used(${pkg}) install=missing`);
+	}) },
+	{ name: "both-files-package-first-then-install", run: (m) => withHome(({ home, pkg }) => {
+		writeFileSync(pkg, "rule A");
+		writeFileSync(join(home, m.INSTALL_RULES_FILE), "rule B\n");
+		const rules = m.agentRules({ ZIGMINI_HOME: home }, pkg);
+		strictEqual(rules.text, `${m.PACKAGE_RULES_HEADING}\n\nrule A\n\n${m.INSTALL_RULES_HEADING}\n\nrule B`);
+		strictEqual(rules.log, `agent rules: package=used(${pkg}) install=used(${join(home, m.INSTALL_RULES_FILE)})`);
+	}) },
+	{ name: "a-file-over-the-cap-is-skipped-and-one-at-the-cap-is-used", run: (m) => withHome(({ home, pkg }) => {
+		const install = join(home, m.INSTALL_RULES_FILE);
+		writeFileSync(install, "x".repeat(m.AGENT_RULES_MAX_BYTES + 1));
+		deepStrictEqual(m.readRulesFile(install), { status: "too_large", text: "" });
+		strictEqual(m.agentRules({ ZIGMINI_HOME: home }, pkg).log, "agent rules: package=missing install=too_large");
+		writeFileSync(install, "x".repeat(m.AGENT_RULES_MAX_BYTES));
+		deepStrictEqual(m.readRulesFile(install), { status: "used", text: "x".repeat(m.AGENT_RULES_MAX_BYTES) });
+	}) },
+	{ name: "comments-are-dropped-and-a-comment-only-file-counts-as-empty", run: (m) => withHome(({ home, pkg }) => {
+		const install = join(home, m.INSTALL_RULES_FILE);
+		writeFileSync(install, m.INSTALL_RULES_TEMPLATE);
+		deepStrictEqual(m.readRulesFile(install), { status: "empty", text: "" });
+		writeFileSync(install, "<!-- a -->\nrule C\n<!-- b\nc -->\n");
+		deepStrictEqual(m.readRulesFile(install), { status: "used", text: "rule C" });
+		strictEqual(m.agentRules({ ZIGMINI_HOME: home }, pkg).text, `${m.INSTALL_RULES_HEADING}\n\nrule C`);
+	}) },
+	{ name: "a-folder-in-place-of-the-file-is-unreadable-not-a-crash", run: (m) => withHome(({ home, pkg }) => {
+		mkdirSync(join(home, m.INSTALL_RULES_FILE));
+		deepStrictEqual(m.readRulesFile(join(home, m.INSTALL_RULES_FILE)), { status: "unreadable", text: "" });
+		strictEqual(m.agentRules({ ZIGMINI_HOME: home }, pkg).text, "");
+	}) },
+	{ name: "setup-creates-the-empty-install-file-once-and-never-overwrites", run: (m) => withHome(({ home }) => {
+		const install = join(home, m.INSTALL_RULES_FILE);
+		strictEqual(m.ensureInstallRules(home), true);
+		strictEqual(readFileSync(install, "utf8"), m.INSTALL_RULES_TEMPLATE);
+		writeFileSync(install, "mine\n");
+		strictEqual(m.ensureInstallRules(home), false);
+		strictEqual(readFileSync(install, "utf8"), "mine\n");
+		ok(existsSync(install));
+	}) },
+];
