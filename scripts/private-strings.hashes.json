@@ -1,0 +1,22 @@
+{
+  "salt": "zigmini-private-strings-v1:",
+  "note": "salted sha256 of private names, accounts, domains and device ids; plain values are never stored in this repository",
+  "hashes": [
+    "091f14ae2b30d05db9b5db90d570dfae45d5b2d52fbeb0aa46aca56658da83bd",
+    "16e3424fc04a8a6e63d5caea9ee5f83d4cc743b89bcb4a6dfab04b6970380f5b",
+    "1801560417c6e499ee863643ee3d8fb7b88f4bf6ca9cdc365793abd9440ad72b",
+    "21de2ca7b4639dcea2d5bc8dbfba01590e82b0e3474ba45c5139b05716ea2790",
+    "221ac895aa8d6e0b25715dad48e6bd73211edeea7b7e08319dfe0bcd577c7f03",
+    "28d58f3b05e1debe221ca9eb349d7b99cf6dddd3d2b4f3abec8389f68d9e3e6c",
+    "2c5d39611c53108a2373a414516bf0b8cdbc53c00c7e3f71eede340330f6b991",
+    "44284bed55ffcca6156eddfe2776af00408f428071e36401b82fe6f33c8dc1bb",
+    "4453a41a5f375ad2304c03af3fdc02f3d679ca811e16c9d1594814f0702a6e90",
+    "445ee7a4273f7b2eaf6bdc778b8c77f9c9dc3aca0a15bb5e52c127659803da81",
+    "4eb090fcea73a31712bc975f6e409e3a9f305187c248685da6dc62a4937ed036",
+    "68d63dbf71e82b1cd513c661faa6af707ad262c7ff9a0de2461d84ca95b88a49",
+    "910518c178cc291908c89f73ca11585a22ee09f00f04fb017ae94524b9b909ec",
+    "d2f8e440cad64a6e4cdd2ecbea72d63d09c80c5faf7fa38c265a27f0551c25c5",
+    "da7c1df16c90119f4d3beb6a3d32cd1f841272698eee56140d772e087cf87d6c",
+    "f80d298121d48cf4daa7731a232f2871f85fe0d28cf000b115c4984250cba7f3"
+  ]
+}

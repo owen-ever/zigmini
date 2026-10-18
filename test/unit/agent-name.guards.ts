@@ -57,7 +57,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "blank-becomes-the-default", run: (m) => {
 		accepts(m, "", m.DEFAULT_AGENT_NAME);
 		accepts(m, " \t ", m.DEFAULT_AGENT_NAME);
-		deepStrictEqual(m.readProfile(memoryStore()), { nickname: "자노", agentName: "지그" });
+		deepStrictEqual(m.readProfile(memoryStore()), { nickname: "나", agentName: "지그" });
 	} },
 	{ name: "invalid-bodies-write-nothing", run: (m) => {
 		rejects(m, { agentName: 7 }, "agent_name_required");

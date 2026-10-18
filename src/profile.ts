@@ -3,7 +3,7 @@
 import type { Store } from "./store.ts";
 
 export const NICKNAME_SETTING = "profile.nickname";
-export const DEFAULT_NICKNAME = "자노";
+export const DEFAULT_NICKNAME = "나";
 export const NICKNAME_MAX = 20;
 
 export const AGENT_NAME_SETTING = "profile.agentName";
