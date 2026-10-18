@@ -1,0 +1,107 @@
+LOCKED 20:41:12
+rewritten
+[b17] bridge=76672 gateway=76773 start 20:41:20
+[b17] t=10s  99.9   0:10.89 462384
+[b17] t=20s  99.9   0:20.86 464000
+[b17] t=30s   0.2   0:27.02 468144
+[b17] t=40s   0.3   0:27.08 468144
+{"label":"b17","i":0,"echoMs":86,"healthMs":7578}
+{"label":"b17","i":1,"echoMs":111,"healthMs":7759}
+{"label":"b17","i":2,"echoMs":96,"healthMs":7375}
+[b17] idle+10s   0.5   0:50.25 135856
+[b17] idle+20s   0.4   0:50.31 135856
+[b17] idle+30s   0.4   0:50.39 135840
+[b17] idle+40s   0.5   0:50.46 135904
+[b17] idle+50s   0.3   0:50.51 135904
+[b17] idle+60s   0.4   0:50.57 136032
+[b17] no leftover processes
+[b17] gw log:
+535 | 		let source: unknown;
+536 | 		try { source = JSON.parse(data.report_id); } catch { throw new RoutingError("invalid_report_source", 400); }
+537 | 		if (!Array.isArray(source) || source.length !== 2 || source[0] !== work.sessionPath || !text(source[1])) throw new RoutingError("invalid_report_source", 400);
+                                                                                                                       ^
+error: invalid_report_source
+ status: 400,
+   code: "invalid_report_source"
+
+      at report (/Users/janos/.bun/install/global/node_modules/zigmini/src/work.ts:537:114)
+      at readEvidence (/Users/janos/.bun/install/global/node_modules/zigmini/src/work.ts:600:10)
+
+work routing: 532 | 	private report(work: WorkItem, entry: Entry, cursor?: string) {
+533 | 		const data = entry.data;
+534 | 		if (!record(data) || data.work_id !== work.id || !text(data.report_id) || !text(data.summary) || !reportKinds.has(data.kind as WorkUpdateKind) || !Number.isSafeInteger(data.command_seq)) throw new RoutingError("invalid_work_report", 400);
+535 | 		let source: unknown;
+536 | 		try { source = JSON.parse(data.report_id); } catch { throw new RoutingError("invalid_report_source", 400); }
+537 | 		if (!Array.isArray(source) || source.length !== 2 || source[0] !== work.sessionPath || !text(source[1])) throw new RoutingError("invalid_report_source", 400);
+                                                                                                                       ^
+error: invalid_report_source
+ status: 400,
+   code: "invalid_report_source"
+
+      at report (/Users/janos/.bun/install/global/node_modules/zigmini/src/work.ts:537:114)
+      at readEvidence (/Users/janos/.bun/install/global/node_modules/zigmini/src/work.ts:600:10)
+
+[b17] unresolved count: 0  receipts: 17
+[b17] bridge log tail:
+omo bridge: using /tmp/zgw-cpu-9e86.bh3d/h-b17/omo/current/node_modules/.bin/omo
+senpi rpc listening on unix:///tmp/zgw-cpu-9e86.bh3d/h-b17/run/omo-rpc.sock
+omo bridge: ws://127.0.0.1:18879 -> /tmp/zgw-cpu-9e86.bh3d/h-b17/run/omo-rpc.sock (agent dir /tmp/zgw-cpu-9e86.bh3d/agent-b17)
+2026-10-18T11:43:55.317Z omo bridge: requester f782c6bc-8351-431c-95f1-2a9d2abfe665 lost: omo_requester_disconnected
+total 312
+drwxr-xr-x@  3 janos  wheel      96 Oct 18 20:43 .
+drwx------@ 12 janos  wheel     384 Oct 18 20:41 ..
+-rw-r--r--@  1 janos  wheel  159039 Oct 18 20:43 CPU.20261018.204354.76773.0.001.cpuprofile
+rewritten
+[dev] bridge=77520 gateway=77537 start 20:44:07
+[dev] t=10s 100.6   0:10.95 465120
+[dev] t=20s  99.2   0:20.92 466896
+[dev] t=30s  15.5   0:27.94 470384
+[dev] t=40s   0.2   0:27.99 470448
+{"label":"dev","i":0,"echoMs":110,"healthMs":11593}
+{"label":"dev","i":1,"echoMs":105,"healthMs":6671}
+{"label":"dev","i":2,"echoMs":97,"healthMs":6178}
+[dev] idle+10s   0.3   0:50.32 344032
+[dev] idle+20s   0.2   0:50.37 267872
+[dev] idle+30s   0.2   0:50.40 267856
+[dev] idle+40s   0.7   0:50.45 207632
+[dev] idle+50s   0.6   0:50.51 207632
+[dev] idle+60s   0.5   0:50.57 207712
+[dev] no leftover processes
+[dev] gw log:
+535 | 		let source: unknown;
+536 | 		try { source = JSON.parse(data.report_id); } catch { throw new RoutingError("invalid_report_source", 400); }
+537 | 		if (!Array.isArray(source) || source.length !== 2 || source[0] !== work.sessionPath || !text(source[1])) throw new RoutingError("invalid_report_source", 400);
+                                                                                                                       ^
+error: invalid_report_source
+ status: 400,
+   code: "invalid_report_source"
+
+      at report (/private/tmp/zgw-cpu-9e86.bh3d/dev-9791/src/work.ts:537:114)
+      at readEvidence (/private/tmp/zgw-cpu-9e86.bh3d/dev-9791/src/work.ts:600:10)
+
+work routing: 532 | 	private report(work: WorkItem, entry: Entry, cursor?: string) {
+533 | 		const data = entry.data;
+534 | 		if (!record(data) || data.work_id !== work.id || !text(data.report_id) || !text(data.summary) || !reportKinds.has(data.kind as WorkUpdateKind) || !Number.isSafeInteger(data.command_seq)) throw new RoutingError("invalid_work_report", 400);
+535 | 		let source: unknown;
+536 | 		try { source = JSON.parse(data.report_id); } catch { throw new RoutingError("invalid_report_source", 400); }
+537 | 		if (!Array.isArray(source) || source.length !== 2 || source[0] !== work.sessionPath || !text(source[1])) throw new RoutingError("invalid_report_source", 400);
+                                                                                                                       ^
+error: invalid_report_source
+ status: 400,
+   code: "invalid_report_source"
+
+      at report (/private/tmp/zgw-cpu-9e86.bh3d/dev-9791/src/work.ts:537:114)
+      at readEvidence (/private/tmp/zgw-cpu-9e86.bh3d/dev-9791/src/work.ts:600:10)
+
+[dev] unresolved count: 0  receipts: 17
+[dev] bridge log tail:
+omo bridge: using /tmp/zgw-cpu-9e86.bh3d/h-dev/omo/current/node_modules/.bin/omo
+senpi rpc listening on unix:///tmp/zgw-cpu-9e86.bh3d/h-dev/run/omo-rpc.sock
+omo bridge: ws://127.0.0.1:18879 -> /tmp/zgw-cpu-9e86.bh3d/h-dev/run/omo-rpc.sock (agent dir /tmp/zgw-cpu-9e86.bh3d/agent-dev)
+senpi rpc host stall: event loop blocked 522ms (no attributed session; cpu=598ms heap=+44MB)
+2026-10-18T11:46:43.468Z omo bridge: requester 97183aa3-336b-438a-9ec5-9714c2fb5a21 lost: omo_requester_disconnected
+total 328
+drwxr-xr-x@  3 janos  wheel      96 Oct 18 20:46 .
+drwx------@ 15 janos  wheel     480 Oct 18 20:46 ..
+-rw-r--r--@  1 janos  wheel  165834 Oct 18 20:46 CPU.20261018.204642.77537.0.001.cpuprofile
+ALL_DONE
