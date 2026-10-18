@@ -5,6 +5,7 @@ import { parseNotice, type PermissionNotice } from "../consent/consent.ts";
 import type { Env } from "../runtime/paths.ts";
 import { parseVersion, registryUrl } from "./check.ts";
 import { HANDOFF_STRATEGY } from "./strategy.ts";
+import { engineRevision } from "../engine/build-id.ts";
 
 /**
  * The version an update installs, read before anything changes (plan Todo 23): its permission notice (re-consent when
@@ -13,7 +14,7 @@ import { HANDOFF_STRATEGY } from "./strategy.ts";
  * its sha512 integrity checked, or from ZIGMINI_UPDATE_SOURCE (a local tarball, tests only).
  */
 
-export interface EnginePinInfo { readonly omo: string; readonly threadSchema: number | null }
+export interface EnginePinInfo { readonly omo: string; readonly revision?: number; readonly threadSchema: number | null }
 
 export interface TargetInfo {
 	readonly version: string;
@@ -36,7 +37,7 @@ export interface TargetDeps {
 	readonly dir: string;
 }
 
-export function parseTarget(pkgText: string | null, compatText: string | null, source: string): TargetInfo {
+export function parseTarget(pkgText: string | null, compatText: string | null, source: string, manifestText?: string | null): TargetInfo {
 	if (pkgText === null) throw new TargetError("대상 패키지에 package.json이 없습니다");
 	let pkg: { name?: unknown; version?: unknown; zigmini?: { permissionNotice?: unknown; updateStrategies?: unknown } };
 	try {
@@ -52,9 +53,17 @@ export function parseTarget(pkgText: string | null, compatText: string | null, s
 	} catch {
 		throw new TargetError("대상 패키지에 권한 안내문이 없습니다");
 	}
+	let engine = parseEnginePin(compatText);
+	if (engine !== null && manifestText != null) {
+		try {
+			engine = { ...engine, revision: engineRevision(JSON.parse(manifestText).revision) };
+		} catch {
+			throw new TargetError("대상 패키지의 엔진 리비전이 올바르지 않습니다");
+		}
+	}
 	const strategies = pkg.zigmini?.updateStrategies;
 	const handoff = Array.isArray(strategies) && strategies.includes(HANDOFF_STRATEGY);
-	return { version: pkg.version, notice: { version: notice.version, text: notice.text }, engine: parseEnginePin(compatText), source, handoff };
+	return { version: pkg.version, notice: { version: notice.version, text: notice.text }, engine, source, handoff };
 }
 
 export function parseEnginePin(text: string | null): EnginePinInfo | null {
@@ -69,7 +78,10 @@ export function parseEnginePin(text: string | null): EnginePinInfo | null {
 }
 
 function inspect(tarball: string, source: string, deps: TargetDeps): TargetInfo {
-	return parseTarget(deps.readEntry(tarball, "package/package.json"), deps.readEntry(tarball, "package/src/engine/compat.json"), source);
+	const compat = deps.readEntry(tarball, "package/src/engine/compat.json");
+	const pin = parseEnginePin(compat);
+	const manifest = pin === null ? null : deps.readEntry(tarball, `package/host/omo-check/patches/omo-${pin.omo}-gateway-port.manifest.json`);
+	return parseTarget(deps.readEntry(tarball, "package/package.json"), compat, source, manifest);
 }
 
 /** `sha512-<base64>` as npm writes `dist.integrity`. */

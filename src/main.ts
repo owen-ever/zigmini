@@ -59,6 +59,7 @@ import { type RuntimeSlot, runtimeHome, runtimePaths } from "./runtime/paths.ts"
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
+import { manifestOf } from "./engine/install.ts";
 import { launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
 import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
 import { PHASE_LABELS, readState, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
@@ -127,7 +128,7 @@ const updateApi: UpdateApiDeps = {
 	kind: installKind(),
 	home: runtime.home,
 	backups: runtime.backups,
-	current: { version: GATEWAY_VERSION, engineOmo: engine.pinnedVersion() },
+	current: { version: GATEWAY_VERSION, engineOmo: engine.pinnedVersion(), engineRevision: manifestOf(engine.pinnedVersion())?.revision ?? 1 },
 	resolve: (version) => resolveTarget(version, { env: process.env, fetch, readEntry: tarEntry, dir: updateDir(runtime.home) }),
 	busy: () => hub.busy(),
 	draining: () => omo.slots().some((view) => !view.active && view.status === "ready"),
