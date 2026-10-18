@@ -142,15 +142,20 @@ export function createVersionReport(deps: {
 	latest: LatestOmoLookup;
 	build?: string;
 	packageUrl?: URL;
+	/** assets/build.json, written into the npm package by scripts/release-pack.ts (bug 111). */
+	buildUrl?: URL;
 	compatUrl?: URL;
 }): () => Promise<string> {
 	const pkg = readJson(deps.packageUrl ?? new URL("../package.json", import.meta.url));
 	const compat = readJson(deps.compatUrl ?? new URL("./engine/compat.json", import.meta.url));
+	// ZGW_BUILD_SHA (Docker) wins; an npm install falls back to the packaged commit; a checkout has neither.
+	const packaged = str(readJson(deps.buildUrl ?? new URL("../assets/build.json", import.meta.url))?.commit);
+	const build = deps.build || (packaged && /^[0-9a-f]{40}$/.test(packaged) ? packaged : null);
 	return async () => {
 		const status = deps.omoStatus();
 		const info = status === "ready" ? deps.protocolInfo() : null;
 		return formatVersionReport({
-			gateway: { version: str(pkg?.version) ?? null, build: deps.build || null },
+			gateway: { version: str(pkg?.version) ?? null, build },
 			omo: info ? omoRuntime(info) : null,
 			omoStatus: status,
 			pin: compat ? readEnginePin(compat) : null,

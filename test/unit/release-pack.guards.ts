@@ -246,6 +246,9 @@ export const GUARDS: readonly Guard<ReleasePack>[] = [
 			deepStrictEqual(report.problems, []);
 			strictEqual(report.tag, `v${VERSION}`);
 			strictEqual(report.commit, git(root, "rev-parse", "HEAD").trim());
+			// Bug 111: the tarball carries the tagged commit, and only that, for /version.
+			const packed = Bun.spawnSync(["tar", "-xOzf", join(root, "dist/release", `zigmini-${VERSION}.tgz`), "package/assets/build.json"]).stdout.toString();
+			deepStrictEqual(JSON.parse(packed), { commit: report.commit });
 			deepStrictEqual(report.npm, { loggedIn: false, name: "free" });
 			strictEqual(report.apk.sha256, apkSha);
 			strictEqual(report.tarball.file, `dist/release/zigmini-${VERSION}.tgz`);
