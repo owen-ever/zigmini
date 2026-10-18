@@ -1883,8 +1883,9 @@ export class Store {
 		this.db.transaction(() => {
 			this.reconcileNativePermissionReceipts();
 			const decisions = this.allDecisions();
+			// Native permission receipts of every work were reconciled just above; only the command receipts remain per work.
 			for (const workId of new Set(decisions.flatMap((decision) => decision.workId ? [decision.workId] : []))) {
-				this.reconcileWorkDecisionReceipts(workId);
+				this.reconcileWorkCommandReceipts(workId);
 			}
 			for (const decision of decisions) {
 				if (decision.workId !== null || decision.permission || decision.submissionMode !== "resume" ||
@@ -1938,11 +1939,13 @@ export class Store {
 
 	/** Also invoked inside the work-completion transaction, before its required guard. */
 	private reconcileNativePermissionReceipts(workId?: string): void {
-		for (const decision of this.allDecisions()) {
-			if (workId !== undefined && decision.workId !== workId) continue;
-			if (!decision.permission || !["submitted", "needs_review"].includes(decision.status) ||
-				decision.answerRoute !== "live_response" || decision.submissionMode !== "answer" || !decision.submissionId ||
-				!object(decision.payload) || !object(decision.payload.nativePermission) ||
+		// Bug 113: read only the answered native permissions (of this work), not every decision, on each reconcile.
+		const answered = this.db.query<DecisionRow, [string | null, string | null]>(`SELECT ${decisionColumns} FROM decisions
+			WHERE (? IS NULL OR work_id = ?) AND permission = 1 AND status IN ('submitted','needs_review')
+			AND answer_route = 'live_response' AND submission_mode = 'answer' AND submission_id IS NOT NULL
+			ORDER BY created_at, id`).all(workId ?? null, workId ?? null).map(toDecision);
+		for (const decision of answered) {
+			if (!decision.submissionId || !object(decision.payload) || !object(decision.payload.nativePermission) ||
 				!object(decision.answer) || typeof decision.answer.value !== "string" || !decision.sourceSessionPath) continue;
 			const key = decision.payload.nativePermission;
 			if (!this.hasNativePermissionAsked(decision.scope, decision.sourceSessionPath, key)) continue;
@@ -2200,6 +2203,10 @@ export class Store {
 	/** Called only inside recordWorkUpdate's transaction. Permission/recheck ACKs are not answers. */
 	private reconcileWorkDecisionReceipts(workId: string): void {
 		this.reconcileNativePermissionReceipts(workId);
+		this.reconcileWorkCommandReceipts(workId);
+	}
+
+	private reconcileWorkCommandReceipts(workId: string): void {
 		const decisions = this.db.query<DecisionRow, [string]>(`SELECT ${decisionColumns} FROM decisions WHERE work_id = ?
 			AND ${unresolvedDecisions} AND permission = 0 AND submission_mode = 'resume' AND submission_id IS NOT NULL
 			AND answer_route = 'follow_up_command' AND command_id IS NOT NULL`).all(workId).map(toDecision);
