@@ -35,6 +35,9 @@ class FakeClient {
 	sessions: Listed[] = [];
 	resumed = 0;
 	stopped = false;
+	/** Bug 118: each open_session takes the next refusal first; `always` refuses every open. */
+	openErrors: Error[] = [];
+	always: Error | null = null;
 	private next = 1;
 	constructor(readonly slot: string, private readonly handlers: OmoClientHandlers) {
 		this.protocolInfo = { slot };
@@ -43,6 +46,8 @@ class FakeClient {
 		this.commands.push([type, params]);
 		if (type === "list_sessions") return Promise.resolve({ sessions: [...this.sessions] } as T);
 		if (type === "open_session") {
+			const refusal = this.always ?? this.openErrors.shift();
+			if (refusal) return Promise.reject(refusal);
 			const sessionId = `${this.slot}${this.next++}`;
 			this.sessions.push({ sessionId, sessionPath: String(params.sessionPath) });
 			return Promise.resolve({ sessionId } as T);
@@ -75,6 +80,8 @@ function harness(router: typeof RouterModule, slots: readonly ("a" | "b")[], act
 	const events: OmoEvent[] = [];
 	const released: string[] = [];
 	const logs: string[] = [];
+	// Bug 118: open retries wait on this fake clock, never on wall-clock time.
+	const clock = { now: 0, waits: [] as number[] };
 	const r = new router.GenerationRouter(slots.map((slot) => ({ slot, url: `ws://127.0.0.1:${slot === "a" ? 18990 : 18991}` })), active, {
 		connect: (endpoint, handlers) => {
 			const client = new FakeClient(endpoint.slot, handlers);
@@ -83,12 +90,25 @@ function harness(router: typeof RouterModule, slots: readonly ("a" | "b")[], act
 		},
 		liveness: () => Promise.resolve(liveness),
 		log: (line) => logs.push(line),
+		now: () => clock.now,
+		wait: (ms) => {
+			// A retry loop that never reaches its limit (a mutant) must end the guard instead of spinning forever.
+			if (clock.waits.length >= 20) return Promise.reject(new Error("open retry did not stop"));
+			clock.waits.push(ms);
+			clock.now += ms;
+			return Promise.resolve();
+		},
 	}, {
 		onEvent: (event) => events.push(event),
 		onStatus: (status) => statuses.push(status),
 		onReleased: (slot) => released.push(slot),
 	});
-	return { r, a: () => clients.get("a")!, b: () => clients.get("b")!, statuses, events, released, logs };
+	return { r, a: () => clients.get("a")!, b: () => clients.get("b")!, statuses, events, released, logs, clock };
+}
+
+/** The refusal OMO sends while another host (an older generation) still holds the session file. */
+function pathInUse(errorData?: unknown): Error {
+	return Object.assign(new Error("open_session: session_path_in_use"), { command: "open_session", code: "session_path_in_use", errorData });
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -394,6 +414,44 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await router.bridgeLiveness("ws://127.0.0.1:18991", "t", answer({})), "unreachable");
 		strictEqual(await router.bridgeLiveness("ws://127.0.0.1:18991", "t", (() => Promise.reject(new Error("down"))) as unknown as typeof fetch), "unreachable");
 	} },
+	{ name: "bug118-open-retries-while-another-host-holds-the-path-then-opens", run: async ({ router }) => {
+		const h = harness(router, ["a"], "a");
+		h.a().openErrors = [pathInUse({ retry_after_ms: 2000 }), pathInUse({ retry_after_ms: 1500 })];
+		const opened = await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" });
+		strictEqual(opened.sessionId, "a1");
+		deepStrictEqual(h.clock.waits, [2000, 1500]);
+		strictEqual(h.a().commands.filter(([type]) => type === "open_session").length, 3);
+		strictEqual(h.r.ownerOf("a1"), "a");
+		strictEqual(h.logs.length, 2);
+	} },
+	{ name: "bug118-open-gives-up-at-the-wait-limit-with-the-refusal", run: async ({ router }) => {
+		const h = harness(router, ["a"], "a");
+		const refusal = pathInUse({ retry_after_ms: 25_000 });
+		h.a().always = refusal;
+		await rejects(h.r.command("open_session", { sessionPath: "/s/main.jsonl" }), (error) => error === refusal);
+		deepStrictEqual(h.clock.waits, [25_000, 25_000, router.SESSION_PATH_WAIT_MS - 50_000]);
+		strictEqual(h.clock.now, router.SESSION_PATH_WAIT_MS);
+		strictEqual(h.a().commands.filter(([type]) => type === "open_session").length, 4);
+	} },
+	{ name: "bug118-other-open-failures-are-not-retried", run: async ({ router }) => {
+		const h = harness(router, ["a"], "a");
+		const other = Object.assign(new Error("open_session: host_memory_pressure"), { code: "host_memory_pressure", errorData: { retry_after_ms: 1000 } });
+		h.a().openErrors = [other];
+		await rejects(h.r.command("open_session", { sessionPath: "/s/main.jsonl" }), (error) => error === other);
+		deepStrictEqual(h.clock.waits, []);
+		strictEqual(router.sessionPathRetryMs(new Error("session_path_in_use")), null);
+		strictEqual(router.sessionPathRetryMs(null), null);
+	} },
+	{ name: "bug118-a-refusal-without-a-usable-hint-waits-the-default", run: async ({ router }) => {
+		strictEqual(router.sessionPathRetryMs(pathInUse()), router.SESSION_PATH_RETRY_MS);
+		strictEqual(router.sessionPathRetryMs(pathInUse({ retry_after_ms: 0 })), router.SESSION_PATH_RETRY_MS);
+		strictEqual(router.sessionPathRetryMs(pathInUse({ retry_after_ms: "2000" })), router.SESSION_PATH_RETRY_MS);
+		strictEqual(router.sessionPathRetryMs(pathInUse({ retry_after_ms: 700 })), 700);
+		const h = harness(router, ["a"], "a");
+		h.a().openErrors = [pathInUse()];
+		await h.r.command("open_session", { sessionPath: "/s/main.jsonl" });
+		deepStrictEqual(h.clock.waits, [router.SESSION_PATH_RETRY_MS]);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -409,6 +467,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/omo/generations.ts", anchor: "\tasync promote(slot: RuntimeSlot): Promise<void> {" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate route(sessionId: unknown): RuntimeSlot {" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async open(params" },
+	{ file: "src/omo/generations.ts", anchor: "\tprivate async openWaiting(" },
+	{ file: "src/omo/generations.ts", anchor: "export function sessionPathRetryMs(" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async seed(gen: Generation): Promise<void> {" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate onEvent(gen: Generation, event: OmoEvent): void {" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate onStatus(gen: Generation, status: OmoStatus, detail?: string): void {" },
