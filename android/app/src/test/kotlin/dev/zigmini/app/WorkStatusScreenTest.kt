@@ -634,9 +634,27 @@ class WorkStatusScreenTest {
         rule.mainClock.advanceTimeByFrame()
         rule.waitForIdle()
         assertEquals(id, clipboardText())
-        assertEquals(WORK_ID_COPIED, ShadowToast.getTextOfLatestToast())
+        // Bug 84: Android 13+ shows its own "copied" notice; the app adds none.
+        assertEquals(0, ShadowToast.shownToastCount())
         rule.onNodeWithTag("work-status-name").assertExists()
         shoot("work-status-copy-id-390x844")
+    }
+
+    @Test
+    fun belowAndroid13TheIdCopyAlsoShowsTheAppNotice() {
+        val sdk = android.os.Build.VERSION.SDK_INT
+        org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.VERSION::class.java, "SDK_INT", android.os.Build.VERSION_CODES.S_V2)
+        try {
+            showSlots(WorkStatusItem(WorkItemKind.Work, "old-id", "main", "문서 번역", WorkItemState.Running, ago(2)))
+            rule.onAllNodesWithTag("work-status-item")[0].performTouchInput { longClick() }
+            rule.onNodeWithTag("work-status-copy-id").performClick()
+            rule.mainClock.advanceTimeByFrame()
+            rule.waitForIdle()
+            assertEquals("old-id", clipboardText())
+            assertEquals(WORK_ID_COPIED, ShadowToast.getTextOfLatestToast())
+        } finally {
+            org.robolectric.util.ReflectionHelpers.setStaticField(android.os.Build.VERSION::class.java, "SDK_INT", sdk)
+        }
     }
 
     @Test

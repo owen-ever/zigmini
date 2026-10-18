@@ -11,8 +11,8 @@ import { connectSocket, type SocketClient } from "./question-notifications.harne
 // gateway (src/main.ts) on a fake model, while one main turn has finished and one work is in the middle of its model
 // call. After the restarts a new web connection must see the earlier conversation, the next main turn must reach the
 // model with the earlier messages (the same OMO session), and the interrupted work must still finish: the restart cuts
-// its model call, and the work watcher's status request (src/work-watch.ts, 10 minutes in production, shortened here by
-// ZGW_WATCH_REPORT_REQUEST_MS) makes it go on. Every wait is on a gateway event, a fake-model gate or a process line;
+// its model call, and the work watcher's status request (src/work-watch.ts) makes it go on right after the reconnection, with the
+// production report window (bug 108: it used to wait the 10-minute window). Every wait is on a gateway event, a fake-model gate or a process line;
 // there is no fixed sleep.
 
 const ROOT = new URL("../..", import.meta.url).pathname;
@@ -169,7 +169,7 @@ test("an update's bridge and gateway restart keeps the conversation and finishes
 		await launch(["bun", join(ROOT, "host/omo-bridge/bridge.ts")], bridgeEnv(root, h, base), /omo bridge: ws:\/\//, "bridge-2");
 		await before.close();
 		await stopProc(gateway, owned.find((o) => o.proc === gateway)?.drained ?? null);
-		gateway = await launch(["bun", "src/main.ts"], gatewayEnv(root, h, port, lanPort, { ZGW_WATCH_REPORT_REQUEST_MS: "3000" }), /zigmini-gateway listening on/, "gateway-2");
+		gateway = await launch(["bun", "src/main.ts"], gatewayEnv(root, h, port, lanPort), /zigmini-gateway listening on/, "gateway-2");
 		expect((await control("release", "POST")).status).toBe(200);
 
 		const after = await connectWeb(port);

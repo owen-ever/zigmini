@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createVersionReport, formatVersionReport, isNewer, isVersionCommand, LatestOmoLookup, omoRuntime, type VersionFacts } from "../../src/version.ts";
 import compat from "../../src/engine/compat.json";
+import * as versionModule from "../../src/version.ts";
+import { GUARDS } from "./version.guards.ts";
 
 const PROTOCOL = {
 	mode: "multi",
@@ -177,3 +179,10 @@ describe("latest omo lookup", () => {
 		expect(await lookup.get()).toEqual({ error: "시간 초과 (0.02초)" });
 	});
 });
+
+// Bug 111: an npm install shows the packaged build commit; the guards double as mutation guards (test/mutation/version.test.ts).
+for (const guard of GUARDS.filter((g) => ["npm-install-reports-the-packaged-commit", "the env build commit wins over the packaged one", "a packaged value that is not a commit SHA is not shown"].includes(g.name))) {
+	test(`guard (unmutated): ${guard.name}`, async () => {
+		await guard.run({ version: versionModule });
+	});
+}

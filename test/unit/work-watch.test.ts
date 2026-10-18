@@ -428,3 +428,46 @@ test("a main or user command after the status request still keeps an older-comma
 	t.report(id, "completed", 3);
 	expect(t.store.getWork(id)?.status).toBe("completed");
 });
+
+// Bug 108: an update restart cuts a work's model call; the work must not wait the full report window to go on.
+function reconnect(t: ReturnType<typeof setup>, id: string): void {
+	t.store.observeWork(id, "unknown", "omo_disconnected");
+	t.watcher.pause();
+	t.watcher.beginObserving();
+	t.watcher.runtime(id, false);
+	t.watcher.resume();
+	t.watcher.evaluate();
+}
+
+test("a work whose running turn the OMO disconnect cut draws a status request right after reconnection (bug 108)", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	t.store.observeWork(id, "running", "agent_start");
+	reconnect(t, id);
+	expect(t.calls.requests).toEqual([{ workId: id, key: `watch:status:${id}:1` }]);
+	expect(t.latest(id).payload).toMatchObject({ watcher: "status_request" });
+});
+
+test("a work already stopped before the disconnect keeps the full report window (bug 108)", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	t.event(id, "agent_settled");
+	t.store.observeWork(id, "unknown", "runtime_not_running");
+	reconnect(t, id);
+	expect(t.calls.requests).toEqual([]);
+	advance(DEFAULT_WATCH.reportRequestMs);
+	t.watcher.evaluate();
+	expect(t.calls.requests.length).toBe(1);
+});
+
+test("a cut work that already reported on its latest command draws no status request (bug 108)", () => {
+	const t = setup();
+	const id = t.start();
+	t.event(id, "agent_start");
+	t.store.observeWork(id, "running", "agent_start");
+	t.report(id, "progress");
+	reconnect(t, id);
+	expect(t.calls.requests).toEqual([]);
+});
