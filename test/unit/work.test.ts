@@ -1438,6 +1438,41 @@ test("replacement main includes current unfinished work in its first notificatio
 	}
 });
 
+test("a required inbox question recovers on gateway readiness and answers through the recovered binding", async () => {
+	// Given: the previous gateway persisted a decision, but this gateway has no work binding yet.
+	const h = setup(30_000, true, true);
+	await h.mainReady;
+	const { work, command } = await h.start();
+	h.store.setWorkCommandDelivery(command.id, "accepted");
+	const decision = h.store.createDecision({
+		ownerConv: work.ownerConv, scope: `work:${work.id}`, workId: work.id,
+		sourceSessionPath: work.sessionPath, sourceRequestId: "reconnect-question", sourceCommandSeq: command.seq,
+		method: "question", payload: { title: "Choose", questions: [{ id: "q", question: "Choose", options: [{ label: "A" }] }] },
+		bindingState: "unknown", required: true,
+	});
+	h.store.recordWorkUpdate(work.id, { sourceKey: "persisted-question", commandSeq: command.seq,
+		kind: "question", summary: "waiting for answer", details: null });
+	h.omo.pendingQuestions = [{
+		type: "extension_ui_request", method: "question", id: "reconnect-question", waitForAnswer: true,
+		questions: [{ id: "q", question: "Choose", options: [{ label: "A" }] }],
+	}];
+	expect(h.bound).toEqual([]);
+	// When: OMO becomes ready and the gateway restores the native pending-question snapshot.
+	await h.router.onStatus("ready");
+	// Then: the same inbox decision has a live new binding and accepts an answer.
+	const recovered = h.bound.at(-1)?.owner;
+	if (!recovered || !h.hub) throw new Error("recovered_question_binding_missing");
+	expect(h.store.allDecisions(`work:${work.id}`)).toMatchObject([
+		{ id: decision.id, status: "pending", bindingState: "live", method: "question" },
+	]);
+	expect(h.store.getWork(work.id)?.status).toBe("waiting_input");
+	expect(h.hub.answerAction({
+		actionId: scopedActionId(recovered.scope, "reconnect-question"), answers: { q: { selected: ["A"] } },
+	})).toBe(true);
+	expect(h.omo.sent.at(-1)?.sessionId).toBe(recovered.sessionId);
+	expect(h.errors).toEqual([]);
+});
+
 test("acknowledged worker questions prevent main retirement and survive stale release", async () => {
 	const h = setup(30_000, true);
 	await h.mainReady;
