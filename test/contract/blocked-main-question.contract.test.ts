@@ -213,12 +213,15 @@ test("recheck of a pending required main question is settled by the gateway, not
 	});
 }, 15_000);
 
-test("an optional main question (with an idle deadline) still asks for a recheck after a newer chat message", async () => {
+// Bug 93: an unrelated chat line turned a waitForAnswer:false question recheck-only, and the chosen answer got 409.
+test("an optional main question (with an idle deadline) stays answerable after a newer chat message", async () => {
 	await withGateway("optional-question", async (f) => {
 		await f.push(question("optional", { deadlineAtMs: Date.now() + 600_000 }));
 		const id = decisionFor(f, "optional").id;
 		expect((await detail(f, id)).allowedActions).toEqual(["answer"]);
 		await chat(f, "a newer instruction");
-		expect(await detail(f, id)).toMatchObject({ status: "needs_review", reason: "context_changed", allowedActions: ["recheck"] });
+		expect(await detail(f, id)).toMatchObject({ status: "pending", reason: null, allowedActions: ["answer"] });
+		await answerAndReceive(f, "optional");
+		expect(f.mainDispatches).toEqual([]);
 	});
 }, 15_000);
