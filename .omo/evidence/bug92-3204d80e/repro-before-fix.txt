@@ -1,0 +1,6 @@
+ 4 fail
+ 75 pass
+(fail) finished work dispatch binds on first new command [4.50ms]
+(fail) finished work history opens on first explicit reconciliation [5.73ms]
+(fail) finished worker report binds its fixed session on first use [5.66ms]
+(fail) reconnect skips fifty finished works and recovers the running work [21.48ms]
