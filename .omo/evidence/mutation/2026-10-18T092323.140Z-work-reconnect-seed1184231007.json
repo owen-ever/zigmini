@@ -1,0 +1,73 @@
+{
+  "target": "bug 92 work reconnect",
+  "seed": 1184231007,
+  "candidates": 7,
+  "excluded": {},
+  "ms": 225,
+  "results": [
+    {
+      "id": "src/work.ts#literal-swap#1#!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "file": "src/work.ts",
+      "line": 721,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "after": "\t\t\t\t!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"live\"].includes(command.delivery))) continue;",
+      "killedBy": "finished work with any undelivered command is still reconciled: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/work.ts#terminal-state-change#2#if ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "file": "src/work.ts",
+      "line": 720,
+      "operator": "terminal-state-change",
+      "before": "\t\t\tif ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "after": "\t\t\tif ([\"completed\", \"failed\", \"not_terminal\"].includes(work.status) &&",
+      "killedBy": "reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/work.ts#literal-swap#0#!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "file": "src/work.ts",
+      "line": 721,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "after": "\t\t\t\t!this.store.listWorkCommands(work.id).some((command) => [\"needs_review\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "killedBy": "finished work with any undelivered command is still reconciled: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/work.ts#terminal-state-change#1#if ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "file": "src/work.ts",
+      "line": 720,
+      "operator": "terminal-state-change",
+      "before": "\t\t\tif ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "after": "\t\t\tif ([\"completed\", \"not_terminal\", \"cancelled\"].includes(work.status) &&",
+      "killedBy": "reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "file": "src/work.ts",
+      "line": 720,
+      "operator": "logical-flip",
+      "before": "\t\t\tif ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "after": "\t\t\tif ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) ||",
+      "killedBy": "reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/work.ts#terminal-state-change#0#if ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "file": "src/work.ts",
+      "line": 720,
+      "operator": "terminal-state-change",
+      "before": "\t\t\tif ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "after": "\t\t\tif ([\"not_terminal\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "killedBy": "reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "file": "src/work.ts",
+      "line": 721,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "after": "\t\t\t\tthis.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "killedBy": "reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:"
+    }
+  ],
+  "survivors": []
+}
