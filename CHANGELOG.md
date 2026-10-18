@@ -28,6 +28,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 - 수정(버그 92): OMO에 다시 연결될 때, 미전달 명령이 없는 끝난 작업(완료·실패·취소)의 세션은 더 이상 하나씩 다시 열지 않습니다. 그 세션은 보고·조회·새 명령이 있을 때 엽니다. 게이트웨이 재시작·재연결이 작업 카드 수에 비례해 늦어지지 않고, 다시 열기 부하로 생기던 브리지 끊김·재연결 반복을 줄입니다(격리 측정: 끝난 작업 50개에서 세션 열기 51회 → 1회). 호환성 변경은 없습니다.
 - 웹: 채팅의 지그 말풍선 아바타가 글자 "Z" 대신 지그 아이콘을 보입니다(버그 96). 사용자 지정 아이콘이 없으면 사이드바와 같은 기본 지그 그림을 쓰고, 아이콘을 바꾸면 열린 화면의 말풍선도 바로 바뀝니다. Android 앱은 이미 아이콘을 보여 바뀌지 않습니다. API·호환성 변경은 없습니다.
 - 문서: 패치 예정 노트에 버그 97(게이트웨이 작업 세션 안에서 `bun run test:all`을 돌리면 운영 환경 변수 `ZGW_OMO_TOKEN_FILE` 상속으로 계약 테스트가 거짓 실패함)와 우회 명령을 기록했습니다. 사용자 동작은 바뀌지 않습니다.
+- Engine patch revisions use separate install folders and trigger engine updates without changing the upstream OMO version; revision 1 remains compatible with published packages.
 - 계획 기록: npm 배포 계획 Todo 35(첫 npm 발행, `zigmini@0.7.0-beta.16`)의 발행·레지스트리 설치·GitHub Pre-release 확인 증거를 남겼습니다. 사용자 동작은 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 버그 92(게이트웨이 재연결 때 끝난 작업까지 모든 작업 세션을 하나씩 다시 열어 재시작이 늦음)를 다음 버그 패치 1순위(사용자 지정)로 기록했습니다. 사용자 동작은 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 개선 94(README 같은 사용자·공개용 문서를 영어 기본으로 바꾸고 한국어 판을 `*.ko.md` 별도 파일로 제공)을 대상 문서와 지금 언어 현황과 함께 기록했습니다. 문서는 아직 바뀌지 않았고 사용자 동작도 바뀌지 않습니다.
