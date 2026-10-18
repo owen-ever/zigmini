@@ -46,6 +46,8 @@ function checker(m: Modules, options: { answers: (Response | Error | (() => Prom
 	const published: Published[] = [];
 	const timers: { fn: () => void; ms: number; handle: object }[] = [];
 	const cleared: unknown[] = [];
+	const retries: { fn: () => void; ms: number; handle: object }[] = [];
+	const clearedRetries: unknown[] = [];
 	const instance = new m.check.UpdateChecker({
 		current: options.current ?? "0.7.0-beta.14",
 		kind: options.kind ?? "npm",
@@ -60,8 +62,14 @@ function checker(m: Modules, options: { answers: (Response | Error | (() => Prom
 			return handle;
 		},
 		clearInterval: (handle) => cleared.push(handle),
+		setTimeout: (fn, ms) => {
+			const handle = { retry: retries.length };
+			retries.push({ fn, ms, handle });
+			return handle;
+		},
+		clearTimeout: (handle) => clearedRetries.push(handle),
 	});
-	return { instance, registry, published, timers, cleared };
+	return { instance, registry, published, timers, cleared, retries, clearedRetries };
 }
 
 const ORDER: readonly [string, string, number][] = [
@@ -125,8 +133,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.check.changelogUrl(PUBLIC_URL, "0.7.0-beta.15"), "https://www.npmjs.com/package/zigmini/v/0.7.0-beta.15");
 		strictEqual(m.check.changelogUrl(TEST_URL, "0.7.0-beta.15"), null);
 		strictEqual(m.check.CHECK_INTERVAL_MS, 21_600_000);
-		strictEqual(m.check.LOOKUP_TIMEOUT_MS, 5000);
+		strictEqual(m.check.LOOKUP_TIMEOUT_MS, 15_000);
+		strictEqual(m.check.RETRY_MS, 300_000);
 		strictEqual(m.check.UPDATE_STATUS_PATH, "/api/update/status");
+		strictEqual(m.check.UPDATE_CHECK_PATH, "/api/update/check");
 	} },
 	{ name: "lookupLatest-reads-dist-tags-latest-and-turns-every-failure-into-an-error-result", run: async (m) => {
 		const registry = fakeRegistry([
@@ -198,7 +208,39 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(run.instance.status().error, null);
 		strictEqual(run.published.length, 1);
 		await run.instance.check();
-		strictEqual(run.instance.status().error, "시간 초과 (5초)");
+		strictEqual(run.instance.status().error, "시간 초과 (15초)");
+		strictEqual(run.retries.length, 0, "a check without start() schedules no retry");
+	} },
+	{ name: "a-failed-lookup-after-start-retries-once-in-5-minutes-and-a-success-ends-the-retry", run: async (m) => {
+		const run = checker(m, { answers: [named("TimeoutError"), json(500, {}), latestBody("0.7.0-beta.15"), json(502, {})] });
+		run.instance.start();
+		await run.instance.check();
+		strictEqual(run.registry.calls.length, 1);
+		strictEqual(run.instance.status().error, "시간 초과 (15초)");
+		deepStrictEqual(run.retries.map((r) => r.ms), [300_000]);
+		await run.instance.check();
+		strictEqual(run.instance.status().error, "레지스트리 HTTP 500");
+		strictEqual(run.retries.length, 1, "a second failure keeps the one pending retry");
+		run.retries[0]!.fn();
+		await run.instance.check();
+		strictEqual(run.registry.calls.length, 3);
+		strictEqual(run.instance.status().error, null);
+		strictEqual(run.published.length, 1);
+		strictEqual(run.retries.length, 1);
+		deepStrictEqual(run.clearedRetries, [], "the fired retry is not cleared again");
+		await run.instance.check();
+		deepStrictEqual(run.retries.map((r) => r.ms), [300_000, 300_000], "a failure after the retry fired schedules a new one");
+		run.instance.stop();
+		deepStrictEqual(run.clearedRetries, [run.retries[1]!.handle]);
+		deepStrictEqual(run.cleared, [run.timers[0]!.handle]);
+		const manual = checker(m, { answers: [json(500, {}), latestBody("0.7.0-beta.14")] });
+		manual.instance.start();
+		await manual.instance.check();
+		strictEqual(manual.retries.length, 1);
+		await manual.instance.check();
+		deepStrictEqual(manual.clearedRetries, [manual.retries[0]!.handle], "a manual success cancels the pending retry");
+		manual.instance.stop();
+		deepStrictEqual(manual.clearedRetries, [manual.retries[0]!.handle]);
 	} },
 	{ name: "start-checks-now-and-every-6-hours-once-and-stop-clears-that-timer-once", run: async (m) => {
 		let release: (res: Response) => void = () => {};
@@ -255,7 +297,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/update/check.ts", anchor: "export const CHECK_INTERVAL_MS", lines: 2 },
+	{ file: "src/update/check.ts", anchor: "export const CHECK_INTERVAL_MS", lines: 3 },
 	{ file: "src/update/check.ts", anchor: "export function registryUrl(" },
 	{ file: "src/update/check.ts", anchor: "export function changelogUrl(" },
 	{ file: "src/update/check.ts", anchor: "export function parseVersion(" },
