@@ -22,6 +22,12 @@ fun ChatItem.reference(): MessageReference? = when (this) {
     else -> null
 }
 
+/**
+ * Bug 91: a confirmation-inbox command to main (ZGW_DECISION_COMMAND: recheck, answer, cancel) is stored as a user
+ * message that carries `decision_operation`. It is internal and never shown as the user's chat message.
+ */
+val Envelope.isDecisionCommand: Boolean get() = type == "message.user" && obj.containsKey("decision_operation")
+
 private fun JsonObject.referenceSnapshots(): List<MessageReference> =
     (this["references"] as? JsonArray)?.mapNotNull { element ->
         val o = element as? JsonObject ?: return@mapNotNull null
@@ -107,6 +113,7 @@ data class ChatState(
         val d = e.obj
         return when (e.type) {
             "message.user" -> {
+                if (e.isDecisionCommand) return this
                 val images = (d["images"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank) }.orEmpty()
                 add(ChatItem.User(key("u"), e.ts, d.str("text").orEmpty(), d.str("trust") == "owner-voice", images, e.seq, d.referenceSnapshots()), e.seq)
             }
