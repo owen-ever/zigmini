@@ -225,7 +225,9 @@ export function judge(input: JudgeInput, config: WatchConfig = DEFAULT_WATCH): V
 	}
 	// The latest command gets the full window from its own acceptance, however long the work had been stopped before it.
 	const requestFrom = Math.max(stoppedAt, Date.parse(command.acceptedAt ?? command.createdAt));
-	const requestAt = requestFrom + config.reportRequestMs;
+	// Bug 108: a turn the OMO connection cut (an update or bridge restart) will not report by itself; ask at once.
+	const interrupted = work.statusReason === "omo_disconnected";
+	const requestAt = interrupted ? requestFrom : requestFrom + config.reportRequestMs;
 	if (now >= requestAt && !commands.some((candidate) => UNSETTLED.has(candidate.delivery))) {
 		return { state: "unknown", reason: "stopped_without_report", note: "보고 없이 멈췄습니다", since: requestFrom, next: Infinity, action: "request_status" };
 	}

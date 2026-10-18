@@ -36,7 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
 import dev.zigmini.app.ui.AppActions
-import dev.zigmini.app.ui.COPIED_TOAST
 import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.core.ChatState
@@ -294,7 +293,7 @@ class ChatTableTest {
         rule.onNodeWithText("alpha beta").performTouchInput { longClick(Offset(8.dp.toPx() + 4f, height / 2f)) }
         rule.waitForIdle()
         assertEquals("alpha", clipboardText())
-        assertEquals(COPIED_TOAST, ShadowToast.getTextOfLatestToast())
+        assertEquals("Android 13+ shows only its own notice (bug 84)", 0, ShadowToast.shownToastCount())
         assertTrue("table selection adds no reference", references.isEmpty())
     }
 
@@ -320,7 +319,7 @@ class ChatTableTest {
             "copied <$copied> runs from the intro through the header into the second row",
             copied != null && copied.startsWith("Intro words here.") && copied.contains("alpha beta") && copied.contains("gamma"),
         )
-        assertEquals(1, ShadowToast.shownToastCount())
+        assertEquals("Android 13+ shows only its own notice (bug 84)", 0, ShadowToast.shownToastCount())
         assertTrue("selection through the table adds no reference", references.isEmpty())
     }
 
@@ -342,7 +341,7 @@ class ChatTableTest {
         rule.waitForIdle()
         val copied = clipboardText()
         assertTrue("copied <$copied> starts in the first cell and reaches the second", copied != null && copied.startsWith("alpha beta") && copied.contains("gamma"))
-        assertEquals(1, ShadowToast.shownToastCount())
+        assertEquals("Android 13+ shows only its own notice (bug 84)", 0, ShadowToast.shownToastCount())
         assertTrue("selection across cells adds no reference", references.isEmpty())
     }
 }

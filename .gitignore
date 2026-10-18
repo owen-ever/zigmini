@@ -82,5 +82,6 @@ tmp/
 android/dist/
 # release-pack이 패키지에 넣는 APK와 매니페스트(산출물, 커밋하지 않음)
 assets/android/
+assets/build.json
 local.properties
 *.apk

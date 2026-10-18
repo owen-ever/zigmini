@@ -1,6 +1,7 @@
 package dev.zigmini.app
 
 import android.content.ClipboardManager
+import android.os.Build
 import android.widget.Magnifier
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.text.selection.LocalTextClassifierCoroutineContext
@@ -35,6 +36,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowToast
+import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi", shadows = [ChatCopyTest.NoMagnifierPopup::class])
@@ -71,13 +73,30 @@ class ChatCopyTest {
         rule.activity.getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString()
 
     @Test
-    fun longPressOnAUserMessageCopiesTheWordAndSaysSo() {
+    fun longPressOnAUserMessageCopiesTheWordAndLeavesTheNoticeToAndroid13() {
         show("alpha beta gamma delta", "reply")
         rule.onNodeWithText("alpha beta gamma delta").performTouchInput { longClick(Offset(4f, height / 2f)) }
         rule.waitForIdle()
         assertEquals("alpha", clipboardText())
-        assertEquals(COPIED_TOAST, ShadowToast.getTextOfLatestToast())
+        // Bug 84: Android 13+ shows its own "copied" notice; a second one from the app was the duplicate.
+        assertEquals(0, ShadowToast.shownToastCount())
         assertTrue("selection does not add a reference", references.isEmpty())
+    }
+
+    @Test
+    fun belowAndroid13TheLongPressCopyAlsoShowsTheAppNotice() {
+        val sdk = Build.VERSION.SDK_INT
+        ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", Build.VERSION_CODES.S_V2)
+        try {
+            show("alpha beta gamma delta", "reply")
+            rule.onNodeWithText("alpha beta gamma delta").performTouchInput { longClick(Offset(4f, height / 2f)) }
+            rule.waitForIdle()
+            assertEquals("alpha", clipboardText())
+            assertEquals(1, ShadowToast.shownToastCount())
+            assertEquals(COPIED_TOAST, ShadowToast.getTextOfLatestToast())
+        } finally {
+            ReflectionHelpers.setStaticField(Build.VERSION::class.java, "SDK_INT", sdk)
+        }
     }
 
     @Test
@@ -94,7 +113,7 @@ class ChatCopyTest {
         rule.waitForIdle()
         val copied = clipboardText()
         assertTrue("copied <$copied> spans several words of the answer", copied != null && answer.startsWith(copied) && copied.contains("third"))
-        assertEquals(1, ShadowToast.shownToastCount())
+        assertEquals("Android 13+ shows only its own notice (bug 84)", 0, ShadowToast.shownToastCount())
         assertTrue("selection drag does not add a reference", references.isEmpty())
     }
 
