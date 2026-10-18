@@ -32,8 +32,8 @@
 | 95 | [Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)](#95-docker-운영에서-기기-등록-qr-만들기가-500으로-실패하고-웹-설정-외부-접속도-저장하지-못함-sbinroute-없음-access-홈이-마운트-밖) | 미착수 | 미정 | 미배정 |
 | 108 | [업데이트 재시작으로 모델 호출이 끊긴 작업은 작업 감시자의 상태 보고 요청(10분 뒤)이 올 때까지 멈춰 있음](#108-업데이트-재시작으로-모델-호출이-끊긴-작업은-작업-감시자의-상태-보고-요청10분-뒤이-올-때까지-멈춰-있음) | 수정 완료·배포 대기 | 미정 | 작업 48d0a187 |
 | 111 | [npm 설치의 `/version`이 빌드 커밋을 "알 수 없음"으로 보임](#111-npm-설치의-version이-빌드-커밋을-알-수-없음으로-보임) | 수정 완료·배포 대기 | 미정 | 작업 48d0a187 |
-| 119 | [main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음](#119-main이-확인함-질문을-올리면waitforanswertrue-답이-올-때까지-main-차례가-멈춰-그동안-보낸-채팅이-처리되지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
-| 120 | [main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음](#120-main이-재확인에-보고한-교체-질문의-선택지가-확인함에-보이지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
+| 120 | [main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음](#120-main이-확인함-질문을-올리면waitforanswertrue-답이-올-때까지-main-차례가-멈춰-그동안-보낸-채팅이-처리되지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
+| 121 | [main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음](#121-main이-재확인에-보고한-교체-질문의-선택지가-확인함에-보이지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -584,7 +584,29 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃). 작업 25c2b26a: 최신 dev를 머지한 단위 브랜치의 `bun run test:all` 2번에서 같은 메시지로 실패했고, 이 테스트만 따로 돌리면 단위 브랜치와 깨끗한 dev 모두 통과했습니다.
 
-### 119. main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음
+### 119. Android 앱이 스트리밍 이벤트 하나마다 메인 스레드에서 상태 전체를 다시 계산해, main이 답하는 동안 화면 전체가 버벅일 수 있음
+
+- **발견:** 2026-10-19 작업 d0a79fdd(앱 렉 원인 조사). 사용자 보고 원문: "지금 앱에서 렉 개심하다", "화면 자체가 버벅인다. 모든 동작 느려짐". 폰은 adb에서 offline이어서 측정하지 못했습니다.
+- **증상(사용자 보고, 측정 없음):** 앱 화면 전체가 버벅입니다. 보고 시각에 게이트웨이 `/api/health`는 `busy: true`였습니다(main이 턴을 돌리는 중).
+- **원인(코드로 확인된 동작, 렉과의 연결은 추정):**
+  1. 게이트웨이는 모델 토큰 조각마다 `message.delta`와 `thinking.delta`를 모든 연결에 보냅니다(`src/hub.ts:1521-1523`). 묶거나 줄이지 않습니다.
+  2. 앱은 이벤트마다 `viewModelScope`(메인 스레드)에서 `handleEnvelope`를 실행합니다(`AppModel.kt:548`, `:623`). 앱은 `thinking.delta`를 화면에 쓰지 않지만, 이 이벤트도 `else` 가지로 가서 같은 처리를 받습니다.
+  3. 이벤트 하나의 처리: `ChatState.apply`(항목 목록 복사·검색, `Chat.kt:108`, `:120`, `:168`), 채팅 전체에서 질문 카드 추리기(`AppModel.kt:1111`), 확인함 `bindDisplayedCards`, 그리고 `syncDecisionDetails`가 같은 일을 한 번 더 합니다(`AppModel.kt:704-708`, `:923`). 결정 id가 없는 예전 카드는 호출마다 확인함 전체를 합친 새 맵을 만들어 훑습니다(`Decisions.kt:455`). 따라서 비용은 채팅 항목 수, 질문 카드 수, 확인함 항목 수에 비례합니다.
+  4. `message.delta`마다 스트리밍 중인 답 글 전체를 다시 파싱하고(`Tables.kt:35`의 `markdownBlocks`, `:53`의 `markdownLite`는 캐시 없음) 다시 배치합니다. 긴 답에서는 토큰마다 비용이 커집니다. 글 길이가 바뀔 때마다 목록 자동 스크롤도 다시 검사합니다(`Screens.kt:926`).
+  5. 화면 전체가 하나의 `UiState`를 읽습니다(`MainActivity.kt:113`). 상태가 바뀔 때마다 최상위 화면부터 다시 구성합니다(바뀜 없는 항목은 건너뜀).
+  6. 연결되어 있는 동안 머리 줄 지그(`BouncingAvatar`, `Screens.kt:860-876`)가 프레임마다 상태를 바꿉니다. 그래서 화면이 쉬지 않고, 위 처리와 같은 메인 스레드에서 매 프레임 경쟁합니다. 혼자서는 가벼운 작업입니다(추정).
+- **원인이 아닌 것(확인됨):** 게이트웨이 로그의 `session rotation failed (main): ...async_tool_ownership_unverified`(54줄)는 [버그 86](#86-main-세션-교체-준비-확인이-세션-전체-도구-기록을-봐서-eval-같은-도구를-한-번이라도-쓴-main은-나이-교체를-할-수-없음)입니다. 시도는 5분마다 한 번이고(`ZGW_SESSION_SWEEP_MS` 기본값), 실패 한 번에 앱으로 가는 이벤트는 `session.transition` 2개뿐입니다(`src/hub.ts:1048`, `:1147`). 작업 상태 파티클(`ParticleHub.kt`)은 작업 상태 화면을 연 동안에만 돕니다. 앱 코드는 `v0.7.0-beta.16`과 `v0.8.0-beta.1` 사이에 버전 숫자만 바뀌었습니다(`git diff --stat`).
+- **영향 범위:** Android 앱 전체 화면. main이 길게 답하거나 생각(thinking)을 길게 할수록, 채팅·확인함 항목이 많을수록, 폰이 느릴수록(폰은 2020년 기종 redacted) 커집니다(추정). 웹은 따로 확인하지 않았습니다.
+- **수정 방향(제안, 미결정):**
+  1. 앱: `thinking.delta`를 `handleEnvelope` 앞에서 버립니다. `seq` 없는 스트리밍 이벤트는 `bindDisplayedCards`·`syncDecisionDetails`를 건너뜁니다(카드가 바뀌지 않음).
+  2. 앱: `message.delta`를 한 프레임(약 50~100ms)씩 모아 한 번에 반영합니다. 스트리밍 중에는 마크다운 파싱 결과를 캐시합니다.
+  3. 게이트웨이(선택): 앱 연결에는 `thinking.delta`를 보내지 않거나, delta를 묶어 보냅니다. 이 경우 게이트웨이 배포가 필요합니다.
+  4. 배포: 1·2는 새 APK, 3은 npm 발행과 운영 업데이트가 필요합니다.
+- **확인 제안(하지 않음):** 폰이 adb에 보일 때, main이 답하는 동안과 조용할 때 각각 `adb shell dumpsys gfxinfo dev.zigmini.app`의 느린 프레임 비율과 `adb logcat`의 "Skipped frames"를 비교합니다. 두 값이 크게 다르면 이 버그가 원인입니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** dev `bed6c31`의 위 코드 위치. `~/.zigmini/logs/gateway.log`(2026-10-19 07:51, 읽기 전용 집계). `/api/health`(2026-10-19 오전). `adb devices -l` 결과(`127.0.0.1:15061 offline`).
+
+### 120. main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음
 
 - **발견:** 2026-10-19 KST, 사용자 지시(작업 240e4fe3). 사용자 원문: "원래처럼 확인함에 필수든 선택이든 체크할거 있어도 메시지 보내고 그 다음 메시지 처리 할 수 있도록 수정해. 이거 확인함 왔다고 너 다음 메시지 보낸거 처리 안해주는거 개불편함"
 - **관련:** [버그 93](#93-질문과-무관한-채팅-한-줄이-main의-답-대기-없는-질문을-재확인-상태로-바꿔-확인함에서-고른-답이-버려짐). 0.8.0-beta.1에는 버그 93 수정이 없어서, 답을 기다리지 않는 질문은 채팅 한 줄에 재확인 상태가 되었습니다. 그래서 공통 규칙 1번은 허가·필수 질문을 `waitForAnswer: true`로 올리게 했습니다.
@@ -596,7 +618,7 @@
 - **담당:** 작업 240e4fe3. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기. 브리지 지시문 변경은 브리지 재시작 뒤 새 세션부터 적용됩니다. 게이트웨이 강제는 게이트웨이 업데이트만으로 적용됩니다.
 - **근거:** `src/hub.ts` `openQuestion`·`handleScopedQuestionResolution`, `src/decisions.ts` `releaseMainWait`·`info`, `src/store.ts` `RESUMABLE_CLOSED`, 계약 테스트 `test/contract/main-question-nonblocking.contract.test.ts`(실제 브리지·OMO·가짜 모델), `test/contract/blocked-main-question.contract.test.ts`.
 
-### 120. main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음
+### 121. main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음
 
 - **발견:** 2026-10-19 KST, 사용자가 겪음(main 전달, 작업 240e4fe3 명령 2). 결정 `48488290`, `f155f872`.
 - **증상(확인됨):** main이 재확인 명령에 `zgw_work_report(kind=question, details.replacement={method:"question", required:true, payload:{questions:[...]}})`로 새 질문을 올렸습니다. 확인함 카드에 선택지가 보이지 않았습니다. `ask_user_question`으로 올린 원래 질문(`6ee45c3b`)은 선택지가 보였습니다.
