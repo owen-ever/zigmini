@@ -277,7 +277,6 @@ export class GenerationRouter implements OmoRpc {
 				this.checkReady();
 				return;
 			}
-			this.readyPending = false;
 			this.reported = status;
 			this.handlers.onStatus(status, detail);
 			return;

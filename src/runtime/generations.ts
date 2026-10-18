@@ -69,7 +69,7 @@ export function pruneSnapshots(generationsDir: string, keep: ReadonlySet<string>
 	const removed: string[] = [];
 	for (const name of readdirSync(generationsDir)) {
 		if (keep.has(name)) continue;
-		rmSync(join(generationsDir, name), { recursive: true, force: true });
+		rmSync(join(generationsDir, name), { recursive: true });
 		removed.push(name);
 	}
 	return removed;

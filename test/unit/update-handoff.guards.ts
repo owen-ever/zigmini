@@ -173,7 +173,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			ok(f.calls.includes("stop b"));
 			strictEqual(f.calls.includes("reload"), false);
 			strictEqual(f.registry(), null);
-			strictEqual(JSON.parse(f.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length)).untouched, false);
+			const failure = JSON.parse(f.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length));
+			strictEqual(failure.untouched, false);
+			strictEqual(failure.message.includes("kickstart 3"), "gatewayError" in script);
 		}
 	} },
 	{ name: "a-promotion-the-gateway-refuses-reverts-the-registry", run: async (m) => {
