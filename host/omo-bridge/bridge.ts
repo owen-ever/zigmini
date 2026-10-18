@@ -360,7 +360,8 @@ const server = Bun.serve<Link>({
 			if (action === "drain" || action === "terminate") {
 				draining = true;
 				// SIGUSR1 is the native handoff drain: the host parks each session at its own safe point and exits when empty.
-				if (omo.exitCode === null) omo.kill(action === "drain" ? "SIGUSR1" : "SIGTERM");
+				// process.kill, not Subprocess.kill: Bun 1.4.2 maps the name "SIGUSR1" to 10 on macOS, which is SIGBUS there.
+				if (omo.exitCode === null) process.kill(omo.pid, action === "drain" ? "SIGUSR1" : "SIGTERM");
 			} else if (action !== "status") return Response.json({ error: "unknown_action" }, { status: 400 });
 			return Response.json(generationStatus());
 		}
