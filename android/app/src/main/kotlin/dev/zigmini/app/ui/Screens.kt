@@ -1329,6 +1329,7 @@ private val REASON_LABELS = mapOf(
     "binding_unknown" to "원래 요청 상태를 알 수 없습니다",
     "timeout" to "기한이 지났습니다",
     "report_only" to "현재 담당이 다시 낸 질문입니다",
+    "main_released" to "답을 기다리는 질문입니다",
     "context_changed" to "질문 이후 새 지시가 추가됐습니다",
     "recheck_requested" to "현재 상황 확인을 요청했습니다",
     "request_permission_requested" to "새 승인 요청을 보냈습니다",
@@ -1549,9 +1550,9 @@ private fun kindLabel(d: DecisionInfo): String = if (d.permission) "권한" else
     else -> d.method
 }
 
-/** A report-born question has no engine wait (closed, report_only); it is waiting for an answer, not expired. */
+/** A closed question that still takes an answer (report_only, or main_released so main does not pause) waits for it. */
 private fun bindingLabel(d: DecisionInfo): String =
-    if (d.bindingState == "closed" && d.reason == "report_only") "답변 대기" else BINDING_LABELS[d.bindingState] ?: d.bindingState
+    if (d.bindingState == "closed" && (d.reason == "report_only" || d.reason == "main_released")) "답변 대기" else BINDING_LABELS[d.bindingState] ?: d.bindingState
 
 private fun workLabel(d: DecisionInfo): String {
     val work = d.work
@@ -1588,6 +1589,7 @@ private fun waitReason(d: DecisionInfo): String {
             "승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않고, 현재 실행 내용으로 새 승인 요청을 받아야 합니다."
         d.bindingState == "expired" -> "기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
         d.bindingState == "closed" && d.reason == "report_only" -> "현재 담당이 다시 낸 질문입니다. 답하면 그대로 전달합니다."
+        d.bindingState == "closed" && d.reason == "main_released" -> "답을 기다리는 질문입니다. 그동안 대화는 멈추지 않습니다. 답하면 그대로 전달합니다."
         else -> "${reason("요청 상태를 확인할 수 없습니다")}. 현재 상황을 확인해 주세요."
     }
     if (work == null) return why

@@ -407,6 +407,22 @@ export function withQuestionIds(payload: Record<string, unknown>): Record<string
 	return { ...payload, questions };
 }
 
+/**
+ * A reported replacement question is stored and shown in the shape of an ask_user_question card (title, detail,
+ * options, question ids); a payload with only `questions` showed no choices on clients that need that shape.
+ */
+export function replacementQuestionPayload(payload: Record<string, unknown>): Record<string, unknown> {
+	const withIds = withQuestionIds(payload);
+	const questions = Array.isArray(withIds.questions) ? withIds.questions.filter(object) : [];
+	const title = typeof withIds.title === "string" && withIds.title !== "" ? withIds.title
+		: questions.map((q) => typeof q.header === "string" && q.header !== "" ? q.header : typeof q.question === "string" ? q.question : "").join(" · ");
+	return { ...withIds, title, detail: typeof withIds.detail === "string" ? withIds.detail : "",
+		options: Array.isArray(withIds.options) ? withIds.options : [] };
+}
+
+/** Closed bindings whose question still takes an answer, delivered to the owner as a follow-up command. */
+export const RESUMABLE_CLOSED: ReadonlySet<string> = new Set(["report_only", "main_released"]);
+
 /** Checks structural completeness, not the semantic appropriateness of a historical answer. */
 function completeDecisionAnswer(method: DecisionMethod, payload: unknown, response: unknown): boolean {
 	if (!object(response) || !object(payload)) return false;
@@ -1785,7 +1801,7 @@ export class Store {
 					(next.required !== undefined && typeof next.required !== "boolean") || next.payload.permission === true) {
 					throw new DecisionStoreError("invalid_decision", old);
 				}
-				const nextPayload = next.method === "question" ? withQuestionIds(next.payload) : next.payload;
+				const nextPayload = next.method === "question" ? replacementQuestionPayload(next.payload) : next.payload;
 				replacement = this.createDecision({
 					ownerConv: old.ownerConv, scope: old.scope, workId: old.workId,
 					sourceSessionPath: report.sourceSessionPath, sourceRequestId: report.reportId,
@@ -2129,7 +2145,7 @@ export class Store {
 					break;
 				case "resume":
 					if (cancelled || d.permission || d.bindingState === "live") throw new DecisionStoreError("invalid_decision_answer", d);
-					if (d.bindingState === "expired" || (d.bindingState === "closed" && d.reason === "report_only")) route = "follow_up_command";
+					if (d.bindingState === "expired" || (d.bindingState === "closed" && RESUMABLE_CLOSED.has(d.reason ?? ""))) route = "follow_up_command";
 					break;
 				default: throw new DecisionStoreError("invalid_decision_answer", d);
 			}

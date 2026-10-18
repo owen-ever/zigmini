@@ -238,3 +238,15 @@ test("resolved synchronous tools permit idle while unresolved and unknown owners
 	});
 	expect(f.ready()).toMatchObject({ reason: "async_tool_ownership_unverified" });
 });
+
+test("a settled ask_user_question does not hold main session retirement; an unanswered call still does", () => {
+	const f = fixture();
+	f.wake("senpi-task", 0);
+	for (const name of ["ask_user_question", "request_user_input"]) {
+		f.entries.push({ id: `${name}-call`, type: "message",
+			message: { role: "assistant", content: [{ type: "toolCall", id: `${name}-1`, name }] } });
+		expect(f.ready()).toMatchObject({ reason: "tool_result_unresolved" });
+		f.entries.push({ id: `${name}-result`, type: "message", message: { role: "toolResult", toolCallId: `${name}-1`, content: [] } });
+		expect(f.ready()).toMatchObject({ status: "ready" });
+	}
+});

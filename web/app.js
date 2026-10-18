@@ -10,7 +10,7 @@ import {
 	finishDetailLoad, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
 	isReviewRequired, isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionTitle, reference,
 	sortedDecisions, speechTextForTurn, dismissMode, DISMISS_TEXT,
-	STATUS_LABELS, submitKey, BINDING_LABELS, waitReason, sourceContext,
+	STATUS_LABELS, submitKey, bindingLabel, waitReason, sourceContext,
 } from "./decisions.js";
 import { chatTurnEndLine, describeEvent } from "./devlog.js";
 import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
@@ -765,7 +765,7 @@ function renderCardBody(card, decision) {
 	const lost = renderReference(decision);
 	if (lost) nodes.push(lost);
 	const kind = decision.permission ? "권한" : decision.method === "question" ? "질문" : decision.method;
-	const binding = p.kind === "live" ? "" : ` · ${BINDING_LABELS[decision.bindingState] ?? decision.bindingState}`;
+	const binding = p.kind === "live" ? "" : ` · ${bindingLabel(decision)}`;
 	nodes.push(make("div", "approval-meta", `${decision.deadlineAt ? `기한 ${timeLabel(decision.deadlineAt)}` : "기한 없음"} · ${kind}${binding}`));
 	const status = cardStatus(decision, p, busy, review);
 	if (status) {
@@ -2995,7 +2995,7 @@ function renderInboxItem(decision) {
 	};
 	row("생성", dateTimeLabel(decision.createdAt));
 	row("기한", decision.deadlineAt === null ? (decision.bindingState === "live" ? "없음" : "") : `${dateTimeLabel(decision.deadlineAt)}${decision.bindingState === "expired" ? " (지남)" : ""}`);
-	row("상태", `${BINDING_LABELS[decision.bindingState] ?? decision.bindingState}${decision.required ? " · 필수" : ""}`);
+	row("상태", `${bindingLabel(decision)}${decision.required ? " · 필수" : ""}`);
 	row("대기 이유", waitReason(decision));
 	li.append(meta);
 	const note = inbox.notes.get(decision.id);
