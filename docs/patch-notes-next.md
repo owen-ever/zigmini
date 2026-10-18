@@ -482,6 +482,7 @@
 | 44 | [새 테스트의 20% 이상을 뮤테이션 감시 테스트로 지정하고 실행마다 무작위 코드 변이로 검증](#44-새-테스트의-20-이상을-뮤테이션-감시-테스트로-지정하고-실행마다-무작위-코드-변이로-검증) | 일부 적용(43번 테스트) | 미정 | 미배정 |
 | 66 | [게이트웨이 리소스 정리(GC)](#66-게이트웨이-리소스-정리gc) | 일부 0.7.0-beta.15 출하(보고와 확인 뒤 정리), 작업 카드·worktree·Docker·테스트 잔여 프로세스는 미착수(사용자 결정 필요) | 미정 | 나머지 미배정 |
 | 77 | [게이트웨이 무중단 버전 업그레이드 (실행 세대 2개와 세션 이관)](#77-게이트웨이-무중단-버전-업그레이드-실행-세대-2개와-세션-이관) | 연결 지점은 0.7.0-beta.15 출하, 무중단 구현 미착수(계획 작성) | 0.8.0 (첫 릴리스 0.8.0-beta.1) | 미배정 |
+| 93 | [사용자·공개용 문서를 영어 기본으로 바꾸고 한국어 판을 별도 파일로 제공](#93-사용자공개용-문서를-영어-기본으로-바꾸고-한국어-판을-별도-파일로-제공) | 미착수 | 미정 | 미배정 |
 
 ### 14. 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영)
 
@@ -697,6 +698,51 @@
   4. 이 변경은 사용자가 정한 MINOR 올림(0.7 → 0.8)입니다. 1.0이 아닙니다.
 - **담당:** 미배정. **예정 버전:** 0.8.0 (첫 릴리스 0.8.0-beta.1). **상태:** 연결 지점만 0.7.0-beta.15에 출하했습니다([CHANGELOG](../CHANGELOG.md#070-beta15---2026-10-17)): npm 설치의 업데이트(npm 배포 계획 Todo 23)는 업데이트 전략 경계 `src/update/strategy.ts`의 `restartAll`로 브리지와 게이트웨이를 함께 다시 시작합니다. 무중단 구현(실행 세대 2개, 세션 이관)은 미착수입니다(계획 작성, 구현은 별도 지시 필요).
 - **근거:** 작업 f3f6b2fe command 1. 계획 문서 10절의 `origin/dev` c588b3b 파일·행과 설치본 OMO `5.1.30-zgw`의 `dist/modes/rpc/host-handoff.js`, `multi-session-host.js`, `session-drain.js`.
+
+### 93. 사용자·공개용 문서를 영어 기본으로 바꾸고 한국어 판을 별도 파일로 제공
+
+- **요청:** 2026-10-18 사용자 요청. "게이트웨이 패치 예정에 추가할 내용 있음. 리드미 같은 문서들 기본 영어로 하고, 한국어 버전 파일 따로 준비해서 볼 수 있게해놔."
+- **현재 상태(확인됨, `origin/dev` 605252c):** npm 공개 패키지 `zigmini@0.7.0-beta.16`의 npm 페이지에는 한국어 `README.md`가 보입니다. 사용자·운영자용 문서는 대부분 한국어입니다. 언어는 파일별 한글·라틴 글자 수로 판정했습니다(코드·명령은 라틴으로 셉니다).
+
+  | 문서 | 지금 언어 | npm 패키지 포함 | 이 항목의 대상 |
+  | --- | --- | --- | --- |
+  | `README.md` | 한국어 | 예 | 대상 |
+  | `docs/operator.md` | 한국어 | 아니요 | 대상 |
+  | `docs/second-mac-check.md` | 한국어 | 아니요 | 대상 |
+  | `android/README.md` | 한국어 | 아니요 | 대상 |
+  | `CHANGELOG.md` | 혼합(0.7.0-beta.15 이전 항목은 대부분 영어, 최근 `Unreleased` 항목은 한국어) | 예 | 대상(아래 기본값 참고) |
+  | `LICENSE.md`, `THIRD_PARTY_NOTICES.md`, `src/engine/omo-ai-LICENSE.md` | 영어 | 예 | 제외: 법적 원문은 영어 하나만 둡니다 |
+  | `web/DESIGN.md` | 영어 | 예(`web/`) | 제외: 이미 영어인 개발 문서 |
+  | `android/DESIGN.md`, `docs/native-parking-logs.md`, `docs/spikes/*.md` | 영어 | 아니요 | 제외: 이미 영어인 개발 문서 |
+  | `host/omo-check/patches/README.md` | 혼합(설명은 한국어, 명령·코드는 영어) | 예(`host/`) | 제외: 에이전트가 따르는 OMO 검증 절차. `src/omo-check-instructions.ts:7`이 한국어 절 이름 "임시 OMO 검증 전용 절차"를 지시문에 넣습니다 |
+  | `docs/design-v0.md`, `docs/task-routing-design.md`, `docs/work-watcher-design.md`, `docs/omo-check-scheduler-plan.md`, `docs/tts-custom-voice.md`, `docs/diagrams/README.md` | 한국어 | 아니요 | 제외: 내부 설계 기록 |
+  | `docs/open-issues.md`, `docs/patch-notes-next.md`, `AGENTS.md`, `.omo/` | 한국어 | 아니요 | 제외: 내부 기록과 에이전트 규칙 |
+
+  - 앱과 웹에서 문서로 가는 링크: 없습니다(`web/*.js`, `web/*.html`, `android/app/src/main`에서 README·GitHub 문서 링크 검색 결과 0건).
+- **대상 범위(기본값):** 사용자와 공개용 문서만 대상입니다. 위 표의 "대상" 5개 파일입니다. 에이전트 규칙(`AGENTS.md`)과 내부 기록(`.omo/`, 패치 예정 노트, `docs/open-issues.md`, 설계 문서)은 제외합니다. 근거: 이 파일들의 독자는 운영자와 에이전트이고, 한국어 규칙과 절 이름을 다른 규칙·코드가 이름으로 가리킵니다(`AGENTS.md:7`, `AGENTS.md:14-16`, `src/omo-check-instructions.ts:7`).
+- **방식(제안):**
+  1. 기본 파일은 영어로 씁니다(예: `README.md`, `docs/operator.md`).
+  2. 한국어 판은 같은 폴더의 별도 파일로 둡니다(예: `README.ko.md`, `docs/operator.ko.md`).
+  3. 두 파일 맨 위에 서로 가는 언어 전환 링크를 둡니다(예: `English | [한국어](README.ko.md)`).
+  4. npm 페이지에는 영어 `README.md`가 보입니다.
+  5. `README.ko.md`를 `package.json` `files`에 넣습니다(기본값). 설치본 안에서도 한국어 판을 볼 수 있습니다. 다른 한국어 판(`docs/*.ko.md`, `android/README.ko.md`)은 원본처럼 패키지에 넣지 않습니다.
+  6. npm 페이지의 언어 전환 링크는 확인이 필요합니다(미확인). `package.json`에 `repository` 필드가 없어서, npm 페이지가 상대 링크 `README.ko.md`를 어디로 보낼지 정해지지 않았습니다. 같은 이유로 지금 `README.md:229`, `README.md:231`의 `LICENSE.md`·`THIRD_PARTY_NOTICES.md` 상대 링크도 npm 페이지에서 열리는지 확인해야 합니다. 열리지 않으면 패키지 안 파일을 가리키는 절대 주소(예: npm 패키지 코드 보기, unpkg)를 씁니다.
+  7. `CHANGELOG.md`(기본값): 별도 한국어 판을 만들지 않습니다. 과거 항목은 번역하지 않습니다. 새 항목의 언어를 영어로 정할지는 구현 때 사용자가 정합니다. 근거: 릴리스 노트는 추가만 하는 기록이고, 두 판을 두면 커밋마다 두 곳을 고쳐야 합니다.
+- **두 판의 내용 맞추기(제안):**
+  1. 대상 문서를 바꾸는 커밋은 같은 커밋에서 영어 파일과 한국어 파일을 함께 고칩니다. 이 규칙을 `AGENTS.md`와 `docs/operator.md`에 적습니다.
+  2. 필요하면 간단한 검사를 `bun run test:all`에 넣습니다. 검사는 두 파일의 제목(`#` 줄) 수와 단계, 코드 블록 수가 같은지와 언어 전환 링크가 있는지를 봅니다.
+- **영향:**
+  - npm 공개 패키지(`zigmini@0.7.0-beta.16` 이후) 사용자: npm 페이지와 설치본의 `README.md`가 영어로 바뀝니다. 한국어 사용자는 `README.ko.md`를 봅니다.
+  - 기존 링크와 앵커: 영어로 바꾸면 한국어 제목에서 만든 앵커가 바뀝니다. 다음 링크가 깨지지 않게 같은 변경에서 한국어 판(`*.ko.md`)의 같은 앵커로 옮기거나 새 영어 앵커로 고칩니다.
+    - `AGENTS.md:7` → `docs/operator.md#main-반영-규칙-pr과-ci`
+    - `AGENTS.md:10`, `AGENTS.md:17` → `docs/operator.md#운영-배포의-버전-번호`
+    - `AGENTS.md:16`, `host/omo-check/patches/README.md:371` → `docs/operator.md#업데이트-절차`
+    - `AGENTS.md:14-15`, `docs/operator.md:207` → `host/omo-check/patches/README.md#임시-omo-검증-전용-절차`(대상 밖 파일이라 그대로 둡니다)
+    - `docs/operator.md:209` → `host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이`(그대로 둡니다)
+    - `AGENTS.md`의 이름 참조 "`android/README.md`의 무선 디버깅으로 업데이트 (맥의 adb)" → 한국어 판 파일 이름으로 고칩니다.
+  - CHANGELOG 과거 항목의 패치 예정 노트 앵커(`docs/patch-notes-next.md#...`)는 이 문서가 대상 밖이라 영향이 없습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 작업 c7c43434 command 1. `package.json` `files`(README.md, CHANGELOG.md, LICENSE.md, THIRD_PARTY_NOTICES.md, `src/`, `web/`, `host/` 포함), `README.md:1-12`(한국어 본문), `README.md:229`, `README.md:231`, `AGENTS.md:7`, `AGENTS.md:14-17`, `docs/operator.md:207`, `docs/operator.md:209`, `host/omo-check/patches/README.md:371`, `src/omo-check-instructions.ts:7`, `CHANGELOG.md:5-8`.
 
 ## 운영 메모 (제품 버그 아님)
 
