@@ -55,6 +55,23 @@ function event(db: Database, type: string, data: unknown, conv = "main"): void {
 	db.query("INSERT INTO events (conv, type, data, ts) VALUES (?, ?, ?, '2026-01-01T00:00:00.000Z')").run(conv, type, JSON.stringify(data));
 }
 
+test("waiting decision titles: pending and needs_review of main and works, oldest first; submitted, delivered and closed are not waiting", () => {
+	const store = open();
+	expect(store.waitingDecisionTitles()).toEqual([]);
+	const pending = store.createDecision({ ...request, legacyActionId: null, payload: { title: "배포할까요?" } });
+	const work = store.createDecision({ ...request, ownerConv: "other", scope: "conv:other", sourceRequestId: "w", legacyActionId: null, method: "question", required: false, payload: { title: "" } });
+	const review = store.createDecision({ ...request, sourceRequestId: "r", legacyActionId: null, permission: true, payload: { title: "권한 요청: bash" } });
+	store.transitionDecision(review.id, review.revision, { status: "needs_review", reason: "owner_disconnected" });
+	const sent = store.createDecision({ ...request, sourceRequestId: "s", legacyActionId: null, payload: { title: "보낸 답", options: ["A", "B"] } });
+	store.submitDecision(sent.id, submission(sent));
+	const closed = store.createDecision({ ...request, sourceRequestId: "c", legacyActionId: null, payload: { title: "닫힌 질문" } });
+	store.transitionDecision(closed.id, closed.revision, { status: "closed", reason: "user_dismissed" });
+	expect(store.waitingDecisionTitles()).toEqual(["배포할까요?", "제목 없는 질문", "권한 요청: bash"]);
+	store.transitionDecision(pending.id, pending.revision, { status: "closed", reason: "answered" });
+	store.transitionDecision(work.id, work.revision, { status: "closed", reason: "answered" });
+	expect(store.waitingDecisionTitles()).toEqual(["권한 요청: bash"]);
+});
+
 test("stable UUID, source identity, aliases and required defaults survive reopen", () => {
 	const dir = tempDir();
 	const store = open(dir);

@@ -166,7 +166,7 @@ function apiDeps(m: Modules, home: string, over: Partial<RequestModule.UpdateApi
 	const launched: number[] = [];
 	const deps: RequestModule.UpdateApiDeps = {
 		kind: "npm", home, backups: join(home, "data", "backups"), current: { version: "1.0.0", engineOmo: "5.1.30" },
-		resolve: async () => TARGET, busy: () => false, consent: () => m.consent.readConsent(home), pending: () => m.consent.readPending(home),
+		resolve: async () => TARGET, busy: () => false, questions: () => [], consent: () => m.consent.readConsent(home), pending: () => m.consent.readPending(home),
 		store: () => ({ state: "ok", version: 7 }), globalEngine: () => null,
 		snapshot: (path) => { snapshots.push(path); writeFileSync(path, "copy"); },
 		launch: async () => { launched.push(1); return null; },
@@ -628,12 +628,49 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			rmSync(home, { recursive: true, force: true });
 		}
 	} },
+	{ name: "waiting-questions-refuse-the-update-with-409-even-forced-and-start-nothing", run: async (m) => {
+		const home = temp();
+		try {
+			const { deps, launched, snapshots } = apiDeps(m, home, { questions: () => ["배포할까요?", "권한 요청: bash"],
+				resolve: async () => { throw new Error("no lookup while questions wait"); } });
+			for (const raw of [{ version: "1.0.1" }, { version: "1.0.1", force: true, confirmSchema: true }]) {
+				const answer = await m.request.requestUpdate(raw, "app", deps);
+				strictEqual(answer.status, 409);
+				deepStrictEqual(answer.body, { ok: false, code: "pending_questions",
+					message: "답을 기다리는 질문이 2개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.",
+					count: 2, titles: ["배포할까요?", "권한 요청: bash"] });
+			}
+			deepStrictEqual([launched.length, snapshots.length, m.state.readState(home)], [0, 0, null]);
+			const checkout = await m.request.requestUpdate({}, "web", apiDeps(m, home, { kind: "checkout", questions: () => ["q"] }).deps);
+			strictEqual((checkout.body as { code: string }).code, "not_updatable");
+		} finally {
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
+	{ name: "no-waiting-question-starts-the-update-and-answering-the-last-one-unblocks-it", run: async (m) => {
+		const home = temp();
+		try {
+			m.consent.writeConsent(home, record(NOTICE_1));
+			const waiting = ["하나 남은 질문"];
+			const { deps, launched } = apiDeps(m, home, { questions: () => [...waiting] });
+			const refused = await m.request.requestUpdate({ version: "1.0.1" }, "web", deps);
+			deepStrictEqual([refused.status, (refused.body as { count: number }).count, launched.length], [409, 1, 0]);
+			strictEqual((refused.body as { message: string }).message, "답을 기다리는 질문이 1개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.");
+			waiting.pop();
+			const started = await m.request.requestUpdate({ version: "1.0.1" }, "web", deps);
+			deepStrictEqual([started.status, launched.length], [202, 1]);
+			strictEqual(m.request.questionRefusal([]), null);
+		} finally {
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/request.ts", anchor: "export function pendingMatches(" },
 	{ file: "src/update/request.ts", anchor: "export function schemaLines(" },
 	{ file: "src/update/request.ts", anchor: "export function precheck(" },
+	{ file: "src/update/request.ts", anchor: "export function questionRefusal(" },
 	{ file: "src/update/request.ts", anchor: "export function parseUpdateBody(" },
 	{ file: "src/update/request.ts", anchor: "export async function requestUpdate(" },
 	{ file: "src/update/request.ts", anchor: "export async function acceptUpdateConsent(" },

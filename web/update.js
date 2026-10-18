@@ -54,6 +54,15 @@ export function checkFailedLine(status) {
 
 // Plan Todo 23: the update button, its questions (new permission notice, shared schema, running turn) and its progress.
 
+/**
+ * 2026-10-18 user decision: the update waits while inbox questions wait for the user. `counters` are the inbox's server
+ * counters (decision.updated keeps them current); the line, or null when the update may run.
+ */
+export function questionGate(counters) {
+	const n = counters ? counters.pending + counters.needsReview : 0;
+	return n > 0 ? `답을 기다리는 질문이 ${n}개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.` : null;
+}
+
 export function canUpdate(status) {
 	return parseNotice(status)?.updatable === true;
 }
@@ -69,6 +78,7 @@ export function updateStep(status, body) {
 	}
 	if (b.code === "schema_confirm" && Array.isArray(b.lines)) return { kind: "schema", message, lines: b.lines.filter((line) => typeof line === "string") };
 	if (b.code === "busy") return { kind: "busy", message };
+	if (b.code === "pending_questions") return { kind: "questions", message };
 	return { kind: "error", message };
 }
 

@@ -2221,6 +2221,16 @@ export class Store {
 		}
 	}
 
+	/** Titles of the decisions that wait for the user (the inbox badge: pending and needs_review), oldest first. */
+	waitingDecisionTitles(): string[] {
+		return this.db.query<{ payload: string }, []>("SELECT payload FROM decisions WHERE status IN ('pending','needs_review') ORDER BY created_at, rowid").all()
+			.map((row) => {
+				const payload: unknown = JSON.parse(row.payload);
+				const title = object(payload) ? payload.title : null;
+				return typeof title === "string" && title.trim() !== "" ? title : "제목 없는 질문";
+			});
+	}
+
 	decisionCounters(): DecisionCounters {
 		const counts = this.db.query<{ status: DecisionStatus; count: number; required: number }, []>(`SELECT status, COUNT(*) AS count, SUM(required) AS required FROM decisions WHERE ${unresolvedDecisions} GROUP BY status`).all();
 		return { pending: counts.find((c) => c.status === "pending")?.count ?? 0,
