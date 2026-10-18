@@ -38,7 +38,7 @@ import {
 	VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
-import { canUpdate, noticeLine, parseNotice, progressLine, resultLine, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
+import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { createAppDownload } from "./app-download.js";
 import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView } from "./gc.js";
 
@@ -88,9 +88,9 @@ let agentName = readAgentName(localStorage);
 // The agent's icon (improvement 60): the gateway's icon version, null for the default Zig icon.
 let agentIcon = readAgentIcon(localStorage);
 
-/** The agent's chat bubble avatar image (improvement 87): the gateway icon, or null for the bubble's default letter. */
+/** The agent's chat bubble avatar image (improvement 87): the gateway icon, else the default Zig icon the sidebar shows. */
 function bubbleIconUrl() {
-	return agentIcon ? agentIconUrl(agentIcon) : null;
+	return agentIconUrl(agentIcon);
 }
 
 /** The reference labels: the agent's references carry the agent's current name. */
@@ -335,7 +335,6 @@ fetch("/api/profile")
 	.then((res) => (res.ok ? res.json() : null))
 	.then(receiveProfile)
 	.catch((error) => console.warn("profile load:", error));
-loadUpdateStatus();
 
 function renderSessionTransition() {
 	const active = state.sessionTransitions.has(state.current);
@@ -1646,6 +1645,8 @@ function connect() {
 		resendPendingReportSpeech();
 		void readVoiceSetting();
 		void readVoiceInstall();
+		// Also after an update restarted the gateway: the new version and the update result show without a reload.
+		loadUpdateStatus();
 	};
 	ws.onmessage = (m) => {
 		if (ws !== state.ws) return;
@@ -3375,11 +3376,32 @@ function renderUpdate(status) {
 	$("update-latest").textContent = view.latest;
 	$("update-note").textContent = view.note ?? "";
 	$("update-note").hidden = view.note === null;
+	showUpdateError(view.error);
+	$("update-warning").textContent = view.warning ?? "";
+	$("update-warning").hidden = view.warning === null;
 	$("update-changelog").hidden = view.changelogUrl === null;
 	if (view.changelogUrl !== null) $("update-changelog").href = view.changelogUrl;
 	renderVersionNotice(parseNotice(status));
 	updateFlow.latest = parseNotice(status)?.latest ?? null;
 	$("update-run").hidden = !canUpdate(status);
+}
+
+function showUpdateError(line) {
+	$("update-error").textContent = line ?? "";
+	$("update-error").hidden = line === null;
+}
+
+/** The "지금 확인" button: the gateway looks the registry up now and answers with the new status. */
+async function checkUpdateNow() {
+	const button = $("update-check");
+	button.disabled = true;
+	button.textContent = "확인 중…";
+	const res = await fetch(UPDATE_CHECK_PATH, { method: "POST" }).catch(() => null);
+	const body = res?.ok ? await res.json().catch(() => null) : null;
+	button.disabled = false;
+	button.textContent = "지금 확인";
+	if (body !== null) renderUpdate(body);
+	else showUpdateError(checkFailedLine(res?.status ?? 0));
 }
 
 function loadUpdateStatus() {
@@ -3445,6 +3467,7 @@ async function requestUpdate() {
 	} else showUpdateProgress(step.message);
 }
 
+$("update-check").onclick = () => void checkUpdateNow();
 $("update-run").onclick = () => void requestUpdate();
 $("update-ask-go").onclick = () => void updateFlow.onGo?.();
 

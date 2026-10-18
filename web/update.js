@@ -1,14 +1,17 @@
 // Plan Todo 22: the new version notice of the web UI (the header line and the 설정 "업데이트" area). Only decisions live
 // here, with no DOM, so test/unit/update-web.test.ts and the mutation run drive them directly; app.js paints the result.
-// A failed registry lookup is never shown here: it belongs to `zigmini doctor`.
+// A failed registry lookup is shown with a hint to press "지금 확인" (POST /api/update/check) again.
 
 export const UPDATE_STATUS_PATH = "/api/update/status";
+export const UPDATE_CHECK_PATH = "/api/update/check";
 export const UPDATE_PATH = "/api/update";
 export const UPDATE_CONSENT_PATH = "/api/update/consent";
 export const UPDATE_STATE_PATH = "/api/update/state";
 export const NOT_CHECKED_LINE = "아직 새 버전을 확인하지 않았습니다.";
 export const UP_TO_DATE_LINE = "최신 버전을 쓰고 있습니다.";
 export const CHECKOUT_LINE = "이 설치는 저장소에서 배포합니다. 앱 안 업데이트는 npm 설치에서만 씁니다.";
+export const RESTART_NOTICE = "업데이트하면 게이트웨이와 브리지가 다시 시작됩니다. 그동안 연결과 진행 중인 대화·작업이 잠시 끊길 수 있습니다.";
+const RETRY_HINT = "지금 확인을 눌러 다시 시도하세요.";
 
 /** A `version.available` payload or a GET /api/update/status body with a newer version; null for anything else. */
 export function parseNotice(data) {
@@ -27,14 +30,26 @@ export function noticeLine(notice) {
 /** The 설정 "업데이트" area for a GET /api/update/status body (null when the gateway did not answer). */
 export function updateView(status) {
 	if (status === null || typeof status !== "object" || typeof status.current !== "string") {
-		return { current: "지금 버전: 알 수 없음", latest: NOT_CHECKED_LINE, note: null, changelogUrl: null };
+		return { current: "지금 버전: 알 수 없음", latest: NOT_CHECKED_LINE, note: null, changelogUrl: null, error: null, warning: null };
 	}
 	const notice = parseNotice(status);
 	const current = `지금 버전: ${status.current}`;
 	const note = status.updatable === true ? null : CHECKOUT_LINE;
-	if (notice !== null) return { current, latest: `새 버전: ${notice.latest}`, note, changelogUrl: notice.changelogUrl };
+	const failure = typeof status.error === "string" && status.error !== "" ? status.error : null;
+	const error = failure === null ? null : `마지막 확인에 실패했습니다 (${failure}). ${RETRY_HINT}`;
+	if (notice !== null) {
+		return { current, latest: `새 버전: ${notice.latest}`, note, changelogUrl: notice.changelogUrl, error, warning: notice.updatable ? RESTART_NOTICE : null };
+	}
 	const checked = typeof status.checkedAt === "string" && typeof status.latest === "string";
-	return { current, latest: checked ? UP_TO_DATE_LINE : NOT_CHECKED_LINE, note, changelogUrl: null };
+	if (!checked && failure !== null) {
+		return { current, latest: `새 버전을 확인하지 못했습니다 (${failure}). ${RETRY_HINT}`, note, changelogUrl: null, error: null, warning: null };
+	}
+	return { current, latest: checked ? UP_TO_DATE_LINE : NOT_CHECKED_LINE, note, changelogUrl: null, error, warning: null };
+}
+
+/** The line when POST /api/update/check itself failed (status 0: the gateway did not answer). */
+export function checkFailedLine(status) {
+	return `새 버전을 확인하지 못했습니다 (${status === 0 ? "게이트웨이 응답 없음" : `HTTP ${status}`}). ${RETRY_HINT}`;
 }
 
 // Plan Todo 23: the update button, its questions (new permission notice, shared schema, running turn) and its progress.

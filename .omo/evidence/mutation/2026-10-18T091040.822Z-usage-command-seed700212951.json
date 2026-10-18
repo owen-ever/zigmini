@@ -1,0 +1,155 @@
+{
+  "target": "Todo 25 /usage command (src/usage.ts)",
+  "seed": 700212951,
+  "count": 16,
+  "candidates": 50,
+  "excluded": {},
+  "ms": 105,
+  "results": [
+    {
+      "id": "src/usage.ts#statement-deletion#0#return windows.sort((a, b) => a.seconds - b.seconds).map((entry) => entry.window);",
+      "file": "src/usage.ts",
+      "line": 179,
+      "operator": "statement-deletion",
+      "before": "\treturn windows.sort((a, b) => a.seconds - b.seconds).map((entry) => entry.window);",
+      "after": "",
+      "killedBy": "codex-windows-by-length-and-reset: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (account.kind === null) return { ...base, status: \"unsupported\" };",
+      "file": "src/usage.ts",
+      "line": 249,
+      "operator": "equality-flip",
+      "before": "\tif (account.kind === null) return { ...base, status: \"unsupported\" };",
+      "after": "\tif (account.kind !== null) return { ...base, status: \"unsupported\" };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return lines.join(\"\\n\");",
+      "file": "src/usage.ts",
+      "line": 297,
+      "operator": "statement-deletion",
+      "before": "\treturn lines.join(\"\\n\");",
+      "after": "",
+      "killedBy": "report-lines: undefined is not an object (evaluating 'text.split')"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return used;",
+      "file": "src/usage.ts",
+      "line": 134,
+      "operator": "statement-deletion",
+      "before": "\treturn used;",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'used.get')"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (account.kind === \"claude\") headers[\"anthropic-beta\"] = \"oauth-2025-04-20\";",
+      "file": "src/usage.ts",
+      "line": 236,
+      "operator": "equality-flip",
+      "before": "\tif (account.kind === \"claude\") headers[\"anthropic-beta\"] = \"oauth-2025-04-20\";",
+      "after": "\tif (account.kind !== \"claude\") headers[\"anthropic-beta\"] = \"oauth-2025-04-20\";",
+      "killedBy": "provider-headers: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (account.access === null) return { ...base, status: \"failed\", detail: \"토큰 없음\" };",
+      "file": "src/usage.ts",
+      "line": 251,
+      "operator": "statement-deletion",
+      "before": "\tif (account.access === null) return { ...base, status: \"failed\", detail: \"토큰 없음\" };",
+      "after": "",
+      "killedBy": "expiry-boundary-missing-token-and-unsupported: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (rows.length === 0) return \"계정 사용량\\n로그인한 모델 계정이 없습니다.\";",
+      "file": "src/usage.ts",
+      "line": 285,
+      "operator": "equality-flip",
+      "before": "\tif (rows.length === 0) return \"계정 사용량\\n로그인한 모델 계정이 없습니다.\";",
+      "after": "\tif (rows.length !== 0) return \"계정 사용량\\n로그인한 모델 계정이 없습니다.\";",
+      "killedBy": "report-lines: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#1#const timedOut = error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\");",
+      "file": "src/usage.ts",
+      "line": 262,
+      "operator": "equality-flip",
+      "before": "\t\tconst timedOut = error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\");",
+      "after": "\t\tconst timedOut = error instanceof Error && (error.name === \"TimeoutError\" || error.name !== \"AbortError\");",
+      "killedBy": "timeout-abort-and-connection-errors: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (account.kind === \"codex\" && account.accountId) headers[\"ChatGPT-Account-Id\"] = account.accountId;",
+      "file": "src/usage.ts",
+      "line": 237,
+      "operator": "equality-flip",
+      "before": "\tif (account.kind === \"codex\" && account.accountId) headers[\"ChatGPT-Account-Id\"] = account.accountId;",
+      "after": "\tif (account.kind !== \"codex\" && account.accountId) headers[\"ChatGPT-Account-Id\"] = account.accountId;",
+      "killedBy": "provider-headers: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return headers;",
+      "file": "src/usage.ts",
+      "line": 238,
+      "operator": "statement-deletion",
+      "before": "\treturn headers;",
+      "after": "",
+      "killedBy": "provider-headers: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#1#const resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;",
+      "file": "src/usage.ts",
+      "line": 176,
+      "operator": "equality-flip",
+      "before": "\t\tconst resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;",
+      "after": "\t\tconst resetsAt = at !== null ? at * 1000 : after === null ? now + after * 1000 : null;",
+      "killedBy": "codex-windows-by-length-and-reset: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#const resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;",
+      "file": "src/usage.ts",
+      "line": 176,
+      "operator": "equality-flip",
+      "before": "\t\tconst resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;",
+      "after": "\t\tconst resetsAt = at === null ? at * 1000 : after !== null ? now + after * 1000 : null;",
+      "killedBy": "codex-windows-by-length-and-reset: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return accounts;",
+      "file": "src/usage.ts",
+      "line": 119,
+      "operator": "statement-deletion",
+      "before": "\treturn accounts;",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'readAccounts(auth).map')"
+    },
+    {
+      "id": "src/usage.ts#negation-removal#0#if (!win || seconds === null) continue;",
+      "file": "src/usage.ts",
+      "line": 173,
+      "operator": "negation-removal",
+      "before": "\t\tif (!win || seconds === null) continue;",
+      "after": "\t\tif (win || seconds === null) continue;",
+      "killedBy": "codex-windows-by-length-and-reset: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#negation-removal#0#if (!account) return;",
+      "file": "src/usage.ts",
+      "line": 104,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!account) return;",
+      "after": "\t\t\tif (account) return;",
+      "killedBy": "pool-slots-pin-and-email-redaction: null is not an object (evaluating 'account.name')"
+    },
+    {
+      "id": "src/usage.ts#relational-flip#0#if (account.expires !== null && account.expires <= now) return { ...base, status: \"expired\" };",
+      "file": "src/usage.ts",
+      "line": 250,
+      "operator": "relational-flip",
+      "before": "\tif (account.expires !== null && account.expires <= now) return { ...base, status: \"expired\" };",
+      "after": "\tif (account.expires !== null && account.expires < now) return { ...base, status: \"expired\" };",
+      "killedBy": "expiry-boundary-missing-token-and-unsupported: Expected values to be strictly deep-equal:"
+    }
+  ],
+  "survivors": []
+}

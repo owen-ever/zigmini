@@ -1,0 +1,11 @@
+Todo 35 첫 npm 발행 (0.7.0-beta.16), 2026-10-18 KST
+- 릴리스: main ed27e4c, 태그 v0.7.0-beta.16, main push CI run 39066171900 unit·contract·android success
+- release-pack: 태그 커밋의 깨끗한 worktree에서 실행, 종료 코드 0. pack.json: ok true, problems 0, 비밀 값 검사 0(패키지·APK 원본, tarball), 파일 179개, tarball 15,214,284 bytes(상한 62,914,560) sha256 fc7552944f82fb6deacef0cbceaeacc1b0130b2cca69ac8a612d98691e7dcec7
+- APK: versionName 0.7.0-beta.16, versionCode 18, 9,368,585 bytes, sha256 bc2251ba917b2174a9e72a5a368181ed119859f64f92cc6baa68782a587724cd, 서명 인증서 1개 SHA-256 f0abb3b2…5c94778c(문서 지문과 같음)
+- 발행: 사용자의 bypass-2FA granular 토큰(~/.npmrc)으로 npm publish --access public --tag latest. npm 출력 '+ zigmini@0.7.0-beta.16', 종료 코드 0(06:53:39Z). 앞선 시도: 로그인 세션 토큰 E403(2FA 없음), 2FA 웹 인증 EOTP(사용자 요청으로 중단), 옛 zigrix 토큰 E401
+- 레지스트리: versions [0.0.0-stage, 0.7.0-beta.16], dist-tags.latest 0.7.0-beta.16, dist.shasum aba45e72e8778f0a418c34f5406d6c9a2e067088(발행 tarball과 같음), _npmUser redacted. 발행 직후 약 3분 동안 조회 E404였다가 보임
+- 0.0.0-stage: 첫 발행이 만든 staged-publishing placeholder('Temporary package placeholder for staged publishing'). 처리(그대로/deprecate/unpublish)는 사용자 결정 대기
+- 같은 버전 재발행 시도: 레지스트리가 E403 'cannot publish over the previously published versions'로 거부, 변경 없음
+- 레지스트리 격리 설치: 임시 BUN_INSTALL에서 bun add -g zigmini@0.7.0-beta.16 종료 코드 0, zigmini --version 0.7.0-beta.16, 임시 폴더 삭제
+- GitHub Pre-release: https://github.com/redacted/zigmini-gateway/releases/tag/v0.7.0-beta.16 (prerelease, zigmini.apk 9,368,585 bytes)
+- 운영: 이 맥 /api/health ok, omo ready(0.7.0-beta.16 배포)

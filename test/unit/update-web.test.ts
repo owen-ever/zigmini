@@ -19,3 +19,13 @@ test("the page has the header notice and the 설정 업데이트 area, and app.j
 	expect(app).toContain("fetch(UPDATE_STATUS_PATH)");
 	expect(read("web/devlog.js")).toContain('"version.available": "system"');
 });
+
+test("the 설정 업데이트 area has the check button, the failure and restart lines, and reloads the status on every connect", () => {
+	const html = read("web/index.html");
+	for (const id of ["update-check", "update-error", "update-warning"]) expect(html).toContain(`id="${id}"`);
+	expect(html.indexOf('id="update-warning"')).toBeLessThan(html.indexOf('id="update-run"'));
+	const app = read("web/app.js");
+	expect(app).toContain("fetch(UPDATE_CHECK_PATH, { method: \"POST\" })");
+	const onopen = app.slice(app.indexOf("ws.onopen = () => {"), app.indexOf("ws.onmessage ="));
+	expect(onopen).toContain("loadUpdateStatus();");
+});

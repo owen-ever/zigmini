@@ -2,13 +2,13 @@
 
 다음 패치에서 고칠 버그와 알려진 한계를 릴리스 노트 형식으로 적습니다.
 
-- 기준: `v0.7.0-beta.16`. 작성일 2026-10-04, 갱신일 2026-10-18(beta.16 출하 반영). beta.15는 태그만 붙었고 운영 배포 헬스 확인 실패로 배포·npm 발행되지 않았습니다. beta.16이 beta.15의 변경과 `deploy.sh` 헬스 대기 수정을 함께 출하합니다. beta.15(npm 배포 전환)는 개선 30·40·47·87·88·89와 버그 73의 예방을 출하했고, 개선 70은 개선 88로 대체되어 끝났습니다. 이 항목들은 CHANGELOG `0.7.0-beta.15` 절로 옮겼습니다. 26(검증 절차 이전), 58(실패 시각의 프로세스·슬롯 기록), 66(일부 정리 대상), 77(업데이트 전략 연결 지점)은 출하한 부분을 CHANGELOG에 적고 남은 부분 때문에 이 문서에 남깁니다. 버그 72는 제안 1·3과 압축 시작 400k 설정이 남아 이 문서에 남깁니다. 이전 출하 항목은 CHANGELOG의 해당 버전 절에 있습니다.
+- 기준: `v0.7.0-beta.17`. 작성일 2026-10-04, 갱신일 2026-10-18(beta.17 출하 반영). beta.17은 버그 92·96·106과 개선 107(업데이트 도우미 대기 한계는 남김)을 출하했고, 이 항목들은 CHANGELOG `0.7.0-beta.17` 절로 옮겼습니다. beta.15는 태그만 붙었고 운영 배포 헬스 확인 실패로 배포·npm 발행되지 않았습니다. beta.16이 beta.15의 변경과 `deploy.sh` 헬스 대기 수정을 함께 출하합니다. beta.15(npm 배포 전환)는 개선 30·40·47·87·88·89와 버그 73의 예방을 출하했고, 개선 70은 개선 88로 대체되어 끝났습니다. 이 항목들은 CHANGELOG `0.7.0-beta.15` 절로 옮겼습니다. 26(검증 절차 이전), 58(실패 시각의 프로세스·슬롯 기록), 66(일부 정리 대상), 77(업데이트 전략 연결 지점)은 출하한 부분을 CHANGELOG에 적고 남은 부분 때문에 이 문서에 남깁니다. 버그 72는 제안 1·3과 압축 시작 400k 설정이 남아 이 문서에 남깁니다. 이전 출하 항목은 CHANGELOG의 해당 버전 절에 있습니다.
 - 이 문서는 "무엇을 언제 고칠지"를 적습니다. 원인 조사의 긴 기록은 [`docs/open-issues.md`](open-issues.md)에 둡니다.
 - 출하된 변경은 [`CHANGELOG.md`](../CHANGELOG.md)에 적습니다. 항목을 고쳐 출하하면 이 문서에서 지우고 CHANGELOG의 해당 버전 절에 적습니다.
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 다음 패치 예정 (0.7.0-beta.16 이후)
+## 다음 패치 예정 (0.7.0-beta.17 이후)
 
 | 번호 | 제목 | 상태 | 예정 버전 | 담당 |
 | --- | --- | --- | --- | --- |
@@ -28,6 +28,9 @@
 | 86 | [main 세션 교체 준비 확인이 세션 전체 도구 기록을 봐서, eval 같은 도구를 한 번이라도 쓴 main은 나이 교체를 할 수 없음](#86-main-세션-교체-준비-확인이-세션-전체-도구-기록을-봐서-eval-같은-도구를-한-번이라도-쓴-main은-나이-교체를-할-수-없음) | 미착수(강제 교체는 영향 없음) | 미정 | 미배정 |
 | 90 | [웹 버튼 툴팁(단축키 안내 포함)이 사용자 브라우저에서 표시되지 않음](#90-웹-버튼-툴팁단축키-안내-포함이-사용자-브라우저에서-표시되지-않음) | 미착수(기록만, 사용자 결정) | 미정 | 미배정 |
 | 91 | [확인함의 '상태 확인'·답·삭제가 main에 보내는 내부 명령(`ZGW_DECISION_COMMAND`)이 채팅창에 사용자 메시지로 보임](#91-확인함의-상태-확인답삭제가-main에-보내는-내부-명령zgw_decision_command이-채팅창에-사용자-메시지로-보임) | 미착수 | 미정 | 미배정 |
+| 93 | [질문과 무관한 채팅 한 줄이 main의 답 대기 없는 질문을 재확인 상태로 바꿔, 확인함에서 고른 답이 버려짐](#93-질문과-무관한-채팅-한-줄이-main의-답-대기-없는-질문을-재확인-상태로-바꿔-확인함에서-고른-답이-버려짐) | 미착수 | 미정 | 미배정 |
+| 95 | [Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)](#95-docker-운영에서-기기-등록-qr-만들기가-500으로-실패하고-웹-설정-외부-접속도-저장하지-못함-sbinroute-없음-access-홈이-마운트-밖) | 미착수 | 미정 | 미배정 |
+| 108 | [업데이트 재시작으로 모델 호출이 끊긴 작업은 작업 감시자의 상태 보고 요청(10분 뒤)이 올 때까지 멈춰 있음](#108-업데이트-재시작으로-모델-호출이-끊긴-작업은-작업-감시자의-상태-보고-요청10분-뒤이-올-때까지-멈춰-있음) | 미착수 | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -451,6 +454,78 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** dev `7d5e0f9`의 `src/store.ts:922-927,1507-1532,2098-2116`, `src/hub.ts:334-338,805-818,1975-1977`, `src/decisions.ts:200-214,241-244`, `web/app.js:899-911,1210`, `web/lastsent.js:4-10`, `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:109-112`, `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:464-466`. 사용자 관찰(main 채팅 seq 48688, decision `a170aaa3`).
 
+### 93. 질문과 무관한 채팅 한 줄이 main의 답 대기 없는 질문을 재확인 상태로 바꿔, 확인함에서 고른 답이 버려짐
+
+- **발견:** 2026-10-18 KST, 사용자 보고. main이 기록을 요청했습니다(작업 6ad28540).
+- **증상(확인됨, main 관찰):**
+  1. 06:59:12Z main이 확인함 질문 "브리지·폰 설치"를 올렸습니다(decision `deb8ac74-185f-44f2-a6b7-5d6135e440bb`, `required: true`, `waitForAnswer: false`).
+  2. 07:00 무렵 사용자가 main 채팅에 질문과 무관한 메시지를 보냈습니다: "다른 맥북에서 먼저 npm 버전 설치해볼거니까 wave7은 보류".
+  3. 07:00:18Z decision이 revision 2, `status` `needs_review`, `reason` `context_changed`, `bindingState` `live`, `answer` `null`이 되었습니다.
+  4. 사용자가 "둘 다 진행"을 골랐습니다. 화면에 "전송할 수 없음"이 나오다가 "다른 곳에서 먼저 처리됐거나 질문이 바뀌었다"가 나왔습니다. 답은 main에 가지 않았습니다. 사용자 원문: "브리지, 폰 설치 질문 올린건 왜 둘 다 진행 선택했는데 전송할 수 없다고 오류나다가 다른 곳에서 먼저 처리됐거나 질문이 바뀌었다고 나오냐?"
+  5. main이 같은 질문을 다시 올려 답을 받았습니다.
+- **원인 1, 무관한 채팅이 질문을 무효로 만듦(확인됨, 코드):** `Store.decisionContextReason`(`src/store.ts:1473-1494`)은 main 질문이 "막힌 질문"(`blockedMainQuestion`, `src/store.ts:338-346`: `method` question, permission 아님, `bindingState` live, `deadlineAt` null)이 아니면, 질문의 `sourceEventSeq` 뒤에 `decision_operation`이 없는 `message.user`가 하나라도 있을 때 `context_changed`를 돌려줍니다(`src/store.ts:1488-1492`). 메시지 내용이 질문과 관계있는지는 보지 않습니다. 그러면 `DecisionService.refresh`가 질문을 `needs_review`로 바꿉니다(`src/decisions.ts:459-467`, 전환은 `review`, `:441-445`). 이 동작은 설계대로이고 계약 테스트가 고정합니다: "an optional main question (with an idle deadline) still asks for a recheck after a newer chat message"(`test/contract/blocked-main-question.contract.test.ts:216-223`).
+- **원인 2, 이 질문이 막힌 질문으로 판정되지 않음(추정):** `waitForAnswer: false` 질문은 OMO가 대기 마감 시각(`deadlineAtMs`)을 붙여 보내고, 게이트웨이는 그것을 `deadlineAt`으로 저장합니다(`src/hub.ts:1743,1750`, 브리지 `host/omo-bridge/bridge.ts:283-284`). `deadlineAt`이 null이 아니므로 `blockedQuestion`이 false가 되고, 버그 43의 예외(막힌 질문은 채팅 뒤에도 답할 수 있음, 0.7.0-beta.11 출하, `CHANGELOG.md:262`)를 받지 못합니다. decision `deb8ac74`의 `deadlineAt` 값은 이 작업에서 조회하지 않았습니다.
+- **원인 3, 고른 답이 버려짐(확인됨, 코드):** `needs_review`(`context_changed`) 질문의 허용 동작은 `recheck`뿐입니다(`src/decisions.ts:150-152`). 답(`answer`)을 보내면 `Store.claimDecision`이 409 `decision_conflict`로 거절합니다. 화면이 옛 revision 1로 보냈으면 revision 검사에서 거절하고(`src/store.ts:1526-1528`), 같은 revision이어도 문맥 검사에서 `needs_review`로 바꾼 뒤 거절합니다(`src/store.ts:1529-1537`). 거절할 때 사용자가 고른 답은 저장하지 않습니다. 웹은 "다른 곳에서 먼저 처리됐거나 질문이 바뀌었습니다. 최신 내용을 확인하고 다시 골라 주세요."(`web/app.js:3162-3166`, 소켓 경로 `:3215`)를, 앱은 "다른 곳에서 먼저 처리됐거나 질문이 바뀌어 보내지 못했습니다. …"(`android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1633`)를 보입니다. 이 문구는 실제 원인("질문 뒤에 새 채팅이 와서 다시 확인이 필요함")을 말하지 않습니다. "전송할 수 없음"과 똑같은 문구는 웹·앱 코드에서 찾지 못했습니다. 사용자가 어느 화면(웹·앱)에서 어떤 문구를 봤는지는 미확인입니다.
+- **사용자가 답을 고를 수 있었던 이유(추정):** 07:00:18Z 전환 뒤 화면이 갱신되면 카드에는 '현재 상황 확인'(`recheck`)만 남아야 합니다. 사용자는 갱신 전의 revision 1 카드에서 골랐거나, 고른 직후 전환이 일어났다고 봅니다.
+- **기존 항목과의 관계:** 버그 43(막힌 main 질문은 채팅 뒤에도 답할 수 있음)·45·46(재확인 전용 상태 정리)은 0.7.0-beta.11에서 출하했습니다(`CHANGELOG.md:262`). 이번 건은 그 예외 밖에 있는 "답 대기 없는 질문"이 같은 문제를 겪는 경우입니다. 버그 85의 4단계(`context_changed`로 `resume`이 막힘)와 같은 판정(`decisionContextReason`)을 거칩니다. 버그 91(재확인 명령이 채팅에 보임)은 '현재 상황 확인'을 눌렀을 때의 별도 문제입니다.
+- **영향 범위:** `waitForAnswer: false`(마감 시각이 있는) main 질문 전체입니다. 사용자가 질문 뒤에 채팅을 한 줄이라도 보내면, 질문과 무관해도 답을 보낼 수 없습니다. 사용자는 '현재 상황 확인'을 눌러 main의 재확인을 기다리거나, main이 질문을 다시 올려야 답할 수 있습니다. 작업 질문도 같은 판정을 쓰지만 기준이 새 `instruct` 명령이라(`src/store.ts:1474-1483`) 이번 증상과는 다릅니다.
+- **수정 방향(제안, 결정하지 않음):**
+  1. 질문과 무관한 채팅으로는 질문을 무효로 만들지 않습니다. 예: main 질문은 새 채팅만으로 `needs_review`로 바꾸지 않고, 답을 main에 보낼 때 "질문 뒤에 새 채팅이 있었다"는 표시를 함께 보냅니다.
+  2. 또는 `needs_review`여도 사용자가 고른 답을 받아 저장하고, `recheck` 명령에 그 답을 함께 실어 main에 보냅니다. main이 답이 아직 유효한지 판단합니다.
+  3. 거절 문구를 실제 원인에 맞게 바꿉니다(예: "질문 뒤에 새 채팅이 있어 다시 확인이 필요합니다"). 고른 답은 화면에 참고로 남깁니다.
+  4. 바꾸면 `test/contract/blocked-main-question.contract.test.ts:216-223`의 기대도 바뀝니다. 새 테스트의 20% 이상은 뮤테이션 감시 테스트로 지정합니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** dev `605252c`의 `src/store.ts:338-346,1473-1494,1526-1537`, `src/decisions.ts:150-152,441-445,459-467`, `src/hub.ts:1743,1750`, `host/omo-bridge/bridge.ts:283-284`, `web/app.js:3162-3166,3215`, `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1633`, `test/contract/blocked-main-question.contract.test.ts:216-223`, `CHANGELOG.md:262`. decision 상태 변화(revision 2, `needs_review`, `context_changed`, 07:00:18Z)는 main의 조회 결과이고, 이 작업에서 다시 조회하지 않았습니다.
+
+### 95. Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)
+
+- **발견:** 2026-10-18 약 16:28 KST, 운영 0.7.0-beta.16(Docker 컨테이너). main이 기록을 요청했습니다(작업 35627d04). 사용자가 아직 모르던 원인입니다.
+- **증상(확인됨, main 관찰):** 웹 설정 "기기 등록"이 "QR을 만들지 못했습니다 (http_500)"를 보입니다. "외부 접속"은 "지금: 고르지 않음"입니다. 게이트웨이 로그에는 `ENOENT: no such file or directory, posix_spawn '/sbin/route'`(`defaultRouteInterface` `src/enroll.ts:65` ← `accessUrl` ← `createEnrollToken` ← `handle` `src/main.ts:514`)와 `POST - /api/enroll/tokens failed`가 남았습니다. 스크린샷: `~/.zigmini-gateway/gateway-data/media/up-20261018T072819-ec97b8fb.png`.
+- **원인(확인됨, 코드):**
+  1. `accessUrl()`은 `<home>/access.json`이 있으면 그 `url`을 쓰고, 없으면 macOS 전용 `/sbin/route -n get default`로 기본 경로 인터페이스를 찾습니다(`src/enroll.ts:64-97`).
+  2. 이 맥의 운영은 checkout·Docker 실행이라 setup 단계가 없고, setup이 쓰는 `access.json`도 없습니다(`~/.zigmini-gateway/gateway-data/`에 없음).
+  3. 컨테이너는 Linux(`oven/bun:1`)라 `/sbin/route`가 없습니다. `Bun.spawnSync`가 예외를 던지고 `defaultRouteInterface()`가 잡지 않습니다. 그래서 `accessUrl()`이 null을 돌려주지 못하고, 이미 있는 503 `access_url_unknown` 처리(`src/enroll.ts:109`) 대신 500이 됩니다.
+- **웹 설정 "외부 접속"(POST `/api/access`)으로 우회할 수 있는가(확인됨, 동작하지 않음):**
+  1. `/api/access`와 `accessUrl()`은 둘 다 `runtimeHome()`을 씁니다(`src/main.ts:516,522`). 읽는 곳과 쓰는 곳은 같습니다.
+  2. 그러나 `runtimeHome()`은 `ZIGMINI_HOME` → `ZGW_HOME` → `$HOME/.zigmini`입니다(`src/runtime/paths.ts:63-65`). `compose.yaml:11-27`과 `Dockerfile:14-19`는 둘 다 설정하지 않습니다(`deploy.sh:14`의 `ZGW_HOME`은 호스트 셸 변수이고 컨테이너에 넘기지 않습니다). 그래서 컨테이너 안 home은 `/data`(`compose.yaml:29` 마운트)가 아니라 `/home/bun/.zigmini`입니다(확인됨, 아래 3의 로그 경로). 이 폴더는 없고 마운트되지도 않습니다.
+  3. `writeAccess()`는 폴더를 만들지 않고 `writeFileSync`만 합니다(`src/cli/access.ts:111-115`). main이 2026-10-18 확인했습니다(확인됨): 사용자가 "자기 도메인 https://redacted"을 넣고 "바꾸기"를 누르자 웹이 `실패: Unexpected token '<', "<!doctype "... is not valid JSON`을 보였습니다(스크린샷 `~/.zigmini-gateway/gateway-data/media/up-20261018T073037-2f6ae761.png`). 게이트웨이 로그는 `ENOENT: no such file or directory, open '/home/bun/.zigmini/access.json'` at `writeAccess`(`src/cli/access.ts:115`) ← `handleAccessApi`(`src/cli/access.ts:203`)와 `POST http://127.0.0.1:8700/api/access failed`입니다. 도메인 ping은 통과했고 쓰기에서 실패했습니다. 예외를 처리하지 않아 Bun 기본 HTML 오류 페이지가 돌아가고, 웹이 그것을 JSON으로 읽다가 실패합니다. 폴더가 있더라도 마운트 밖이라 컨테이너를 다시 만들면(`./deploy.sh`) 사라집니다.
+  4. 선택별로 막힙니다. "같은 네트워크"(`lan`)는 `lanUrl()`이 같은 `defaultInterface()`를 불러 같은 `/sbin/route` 예외가 납니다(`src/cli/access.ts:74-75,86`, 확인됨). "Tailscale"은 컨테이너에 tailscale CLI가 없어 안내 문구로 거절합니다(`src/cli/access.ts:91-92,207-209`, 확인됨). "도메인"은 ping이 통과해도 3의 저장에서 막힙니다(확인됨).
+  5. 결론: 지금 운영(Docker)에서는 웹 설정으로 우회할 수 없습니다(확인됨). Docker 운영에서는 `/api/enroll/tokens`, `/api/access`, APK 내려받기 링크(`src/main.ts:516,522,534,564`)가 모두 같은 access 홈 경로(`runtimeHome()`) 문제를 가집니다.
+- **영향 범위:** npm 이전(Wave 7) 전까지 이 맥의 Docker 운영에서 기기 등록 QR을 만들 수 없습니다. 새 서명 키 APK로 폰을 다시 등록해야 하는 지금 사용자에게 직접 영향이 있습니다. 앱 내려받기 링크도 같은 `accessUrl()`을 쓰므로 같은 예외를 받을 것으로 봅니다(`src/main.ts:534,564`, 추정). npm 설치(macOS 호스트)에는 `/sbin/route`가 있어 해당하지 않을 것으로 봅니다(추정).
+- **수정 방향(제안, 결정하지 않음):**
+  1. `defaultRouteInterface()`에서 spawn 예외를 잡아 null을 돌려줍니다. 그러면 기존 503 `access_url_unknown`이 나옵니다.
+  2. 주소를 모르면 "외부 접속을 먼저 고르세요" 같은 명확한 오류(예: 409 `access_not_set`)와 웹 안내를 보입니다. 지금 문구 "맥이 Wi-Fi에 연결되어 있는지 확인"(`web/enroll.js:19`)은 Docker 운영에서 원인과 맞지 않습니다.
+  3. Docker 운영의 access 홈을 마운트된 데이터 폴더로 정합니다(예: compose에 `ZGW_HOME` 같은 명시 변수를 넣거나, legacy 레이아웃이면 `gateway-data`를 씁니다). 다른 경로(`runtimePaths`의 레이아웃 판정 등) 영향은 수정 때 확인합니다.
+  4. `writeAccess()`가 폴더를 만듭니다.
+  5. `/api/access`와 `/api/enroll/tokens`의 경로·파일 예외를 HTML 오류 페이지 대신 JSON 오류로 돌려줍니다. 웹은 그 오류를 읽어 안내합니다.
+  6. Docker 운영(`/sbin/route` 없음, access 홈 없음) 회귀 시험을 추가합니다. 새 테스트의 20% 이상은 뮤테이션 감시 테스트로 지정합니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** dev `ffe6177`의 `src/enroll.ts:64-66,75-97,106-109`, `src/main.ts:514-522,534,564`, `src/runtime/paths.ts:63-65`, `src/cli/access.ts:74-75,86,91-92,111-115,203,207-209`, `compose.yaml:11-29`, `Dockerfile:14-23`, `deploy.sh:14`, `web/enroll.js:19`. 증상·로그와 웹 설정 우회 실패(`/home/bun/.zigmini/access.json` ENOENT)는 main의 관찰이고, 이 작업에서 운영 API·로그를 다시 조회하지 않았습니다.
+
+### 97. 게이트웨이 작업 세션 안에서 `bun run test:all`을 돌리면 계약 테스트 절반이 실패함 (운영 환경 변수 상속)
+
+- **발견:** 2026-10-18 KST, 작업 affaba2b의 dev 머지 전 검사. 사용자가 아직 모르는 문제입니다.
+- **증상(확인됨):** 작업 세션에서 `bun run test:all`을 돌리면 단위 테스트는 통과하고 계약 테스트는 29 pass, 35 fail입니다. 오류는 `ENOENT ... <임시 홈>/gateway/secrets/omo-ws-token`(`test/contract/harness.ts:307`)입니다. 같은 트리에서 `ZGW_*`·`ZIGMINI_*`를 뺄 환경으로 돌리면 99 pass, 0 fail입니다.
+- **원인(확인됨):** OMO 브리지가 작업 세션에 `ZGW_OMO_TOKEN_FILE`(운영 `~/.zigmini/secrets/omo-ws-token`) 같은 운영 변수를 넣습니다. 테스트 하네스는 `ZGW_HOME`·`ZIGMINI_HOME`만 덮어쓰고 `ZGW_OMO_TOKEN_FILE`은 남깁니다(`test/contract/harness.ts:273-283`). 그래서 시험 브리지는 운영 토큰 파일 경로를 쓰고, 하네스는 임시 홈에서 토큰을 찾습니다(`src/runtime/paths.ts:86`).
+- **영향:** 작업 세션의 dev 머지 전 검사가 거짓 실패합니다. 이번 검사에서 운영 토큰 파일은 바뀌지 않았습니다(수정 시각 2026-09-25 그대로). 다른 `ZGW_*` 변수(예: `ZGW_MEDIA_HOST_DIR`)가 시험 프로세스에 운영 경로를 주는지는 확인하지 않았습니다.
+- **우회:** `env $(env | grep -oE '^(ZGW|ZIGMINI)_[A-Z0-9_]*' | sed 's/^/-u /') bun test test/contract`.
+- **수정 방향(제안, 결정하지 않음):** 하네스가 상속 환경에서 `ZGW_*`·`ZIGMINI_*` 운영 변수를 모두 지우고 필요한 값만 다시 넣습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `test/contract/harness.ts:63-71,273-283,307`, `src/runtime/paths.ts:86`(dev `9bbd77c`), 작업 세션 환경 변수 목록, 검사 로그 두 벌(실패·통과).
+
+### 108. 업데이트 재시작으로 모델 호출이 끊긴 작업은 작업 감시자의 상태 보고 요청(10분 뒤)이 올 때까지 멈춰 있음
+
+- **발견:** 2026-10-18, 작업 b382df99의 계약 테스트 작성 중입니다. 사용자가 몰랐던 동작입니다.
+- **증상(확인됨, 계약 테스트):** 실제 브리지·OMO·게이트웨이와 가짜 모델로, 작업 하나가 모델 호출 중일 때 업데이트와 같은 순서(브리지 → 게이트웨이)로 다시 시작했습니다. 기본 설정에서는 180초 동안 작업 상태가 `unknown`(보고 없이 멈춤)에 머물렀고, 작업 모델 요청은 끊긴 1번뿐이었습니다. 대화(main)는 바로 이어졌습니다: 새 연결이 이전 기록을 받았고, 다음 턴은 이전 메시지를 포함해 모델에 갔습니다.
+- **원인(확인됨, 코드):** 재연결 뒤 게이트웨이(`src/work.ts` `readEvidence`)는 명령 전달을 `accepted`로 확인하고 다시 보내지 않습니다. 끊긴 턴을 다시 시작하는 경로는 작업 감시자의 상태 보고 요청뿐입니다(`src/work-watch.ts`, 보고 없이 멈춘 뒤 `reportRequestMs` 기본 10분). 요청 시간을 3초로 줄이면 작업은 상태 보고 요청을 받고 끝납니다(같은 테스트).
+- **영향 범위:** 업데이트(설정 버튼, `zigmini update`)나 브리지 재시작 때 모델 호출 중이던 작업. 약 10분 뒤 자동으로 다시 움직입니다. 자료는 잃지 않습니다.
+- **수정 방향(제안, 결정하지 않음):**
+  1. 재연결 때 마지막 명령의 턴이 재시작으로 끊긴 작업에 바로 상태 보고 요청을 보냅니다.
+  2. 또는 [개선 77](#77-게이트웨이-무중단-버전-업그레이드-실행-세대-2개와-세션-이관)(무중단 업그레이드)에서 진행 중인 턴을 끊지 않게 합니다.
+  - 두 방향 모두 `src/work.ts` 또는 `src/work-watch.ts`를 바꿉니다. 다른 작업(3204d80e, 1b6ff6e0)이 같은 영역을 고치는 중이라 이 작업에서는 고치지 않았습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `test/contract/update-restart-continuity.contract.test.ts`(요청 시간 기본값일 때 180초 동안 `state: unknown`, 작업 모델 요청 1번. `ZGW_WATCH_REPORT_REQUEST_MS=3000`일 때 통과), `src/work.ts` `readEvidence`, `src/work-watch.ts` `DEFAULT_WATCH`.
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
@@ -465,6 +540,8 @@
 | 44 | [새 테스트의 20% 이상을 뮤테이션 감시 테스트로 지정하고 실행마다 무작위 코드 변이로 검증](#44-새-테스트의-20-이상을-뮤테이션-감시-테스트로-지정하고-실행마다-무작위-코드-변이로-검증) | 일부 적용(43번 테스트) | 미정 | 미배정 |
 | 66 | [게이트웨이 리소스 정리(GC)](#66-게이트웨이-리소스-정리gc) | 일부 0.7.0-beta.15 출하(보고와 확인 뒤 정리), 작업 카드·worktree·Docker·테스트 잔여 프로세스는 미착수(사용자 결정 필요) | 미정 | 나머지 미배정 |
 | 77 | [게이트웨이 무중단 버전 업그레이드 (실행 세대 2개와 세션 이관)](#77-게이트웨이-무중단-버전-업그레이드-실행-세대-2개와-세션-이관) | 연결 지점은 0.7.0-beta.15 출하, 무중단 구현 미착수(계획 작성) | 0.8.0 (첫 릴리스 0.8.0-beta.1) | 미배정 |
+| 94 | [사용자·공개용 문서를 영어 기본으로 바꾸고 한국어 판을 별도 파일로 제공](#94-사용자공개용-문서를-영어-기본으로-바꾸고-한국어-판을-별도-파일로-제공) | 미착수 | 미정 | 미배정 |
+| 107 | [웹 설정의 업데이트 버튼: 지금 확인, 재시작 안내, 재연결 뒤 새 버전 표시](#107-웹-설정의-업데이트-버튼-지금-확인-재시작-안내-재연결-뒤-새-버전-표시) | 버튼·재시작 안내·재연결 표시는 0.7.0-beta.17 출하, 업데이트 도우미 대기 시간(알려진 한계) 미착수 | 미정 | 한계는 미배정 |
 
 ### 14. 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영)
 
@@ -680,6 +757,57 @@
   4. 이 변경은 사용자가 정한 MINOR 올림(0.7 → 0.8)입니다. 1.0이 아닙니다.
 - **담당:** 미배정. **예정 버전:** 0.8.0 (첫 릴리스 0.8.0-beta.1). **상태:** 연결 지점만 0.7.0-beta.15에 출하했습니다([CHANGELOG](../CHANGELOG.md#070-beta15---2026-10-17)): npm 설치의 업데이트(npm 배포 계획 Todo 23)는 업데이트 전략 경계 `src/update/strategy.ts`의 `restartAll`로 브리지와 게이트웨이를 함께 다시 시작합니다. 무중단 구현(실행 세대 2개, 세션 이관)은 미착수입니다(계획 작성, 구현은 별도 지시 필요).
 - **근거:** 작업 f3f6b2fe command 1. 계획 문서 10절의 `origin/dev` c588b3b 파일·행과 설치본 OMO `5.1.30-zgw`의 `dist/modes/rpc/host-handoff.js`, `multi-session-host.js`, `session-drain.js`.
+
+### 94. 사용자·공개용 문서를 영어 기본으로 바꾸고 한국어 판을 별도 파일로 제공
+
+- **요청:** 2026-10-18 사용자 요청. "게이트웨이 패치 예정에 추가할 내용 있음. 리드미 같은 문서들 기본 영어로 하고, 한국어 버전 파일 따로 준비해서 볼 수 있게해놔."
+- **현재 상태(확인됨, `origin/dev` 605252c):** npm 공개 패키지 `zigmini@0.7.0-beta.16`의 npm 페이지에는 한국어 `README.md`가 보입니다. 사용자·운영자용 문서는 대부분 한국어입니다. 언어는 파일별 한글·라틴 글자 수로 판정했습니다(코드·명령은 라틴으로 셉니다).
+
+  | 문서 | 지금 언어 | npm 패키지 포함 | 이 항목의 대상 |
+  | --- | --- | --- | --- |
+  | `README.md` | 한국어 | 예 | 대상 |
+  | `docs/operator.md` | 한국어 | 아니요 | 대상 |
+  | `docs/second-mac-check.md` | 한국어 | 아니요 | 대상 |
+  | `android/README.md` | 한국어 | 아니요 | 대상 |
+  | `CHANGELOG.md` | 혼합(0.7.0-beta.15 이전 항목은 대부분 영어, 최근 `Unreleased` 항목은 한국어) | 예 | 대상(아래 기본값 참고) |
+  | `LICENSE.md`, `THIRD_PARTY_NOTICES.md`, `src/engine/omo-ai-LICENSE.md` | 영어 | 예 | 제외: 법적 원문은 영어 하나만 둡니다 |
+  | `web/DESIGN.md` | 영어 | 예(`web/`) | 제외: 이미 영어인 개발 문서 |
+  | `android/DESIGN.md`, `docs/native-parking-logs.md`, `docs/spikes/*.md` | 영어 | 아니요 | 제외: 이미 영어인 개발 문서 |
+  | `host/omo-check/patches/README.md` | 혼합(설명은 한국어, 명령·코드는 영어) | 예(`host/`) | 제외: 에이전트가 따르는 OMO 검증 절차. `src/omo-check-instructions.ts:7`이 한국어 절 이름 "임시 OMO 검증 전용 절차"를 지시문에 넣습니다 |
+  | `docs/design-v0.md`, `docs/task-routing-design.md`, `docs/work-watcher-design.md`, `docs/omo-check-scheduler-plan.md`, `docs/tts-custom-voice.md`, `docs/diagrams/README.md` | 한국어 | 아니요 | 제외: 내부 설계 기록 |
+  | `docs/open-issues.md`, `docs/patch-notes-next.md`, `AGENTS.md`, `.omo/` | 한국어 | 아니요 | 제외: 내부 기록과 에이전트 규칙 |
+
+  - 앱과 웹에서 문서로 가는 링크: 없습니다(`web/*.js`, `web/*.html`, `android/app/src/main`에서 README·GitHub 문서 링크 검색 결과 0건).
+- **대상 범위(기본값):** 사용자와 공개용 문서만 대상입니다. 위 표의 "대상" 5개 파일입니다. 에이전트 규칙(`AGENTS.md`)과 내부 기록(`.omo/`, 패치 예정 노트, `docs/open-issues.md`, 설계 문서)은 제외합니다. 근거: 이 파일들의 독자는 운영자와 에이전트이고, 한국어 규칙과 절 이름을 다른 규칙·코드가 이름으로 가리킵니다(`AGENTS.md:7`, `AGENTS.md:14-16`, `src/omo-check-instructions.ts:7`).
+- **방식(제안):**
+  1. 기본 파일은 영어로 씁니다(예: `README.md`, `docs/operator.md`).
+  2. 한국어 판은 같은 폴더의 별도 파일로 둡니다(예: `README.ko.md`, `docs/operator.ko.md`).
+  3. 두 파일 맨 위에 서로 가는 언어 전환 링크를 둡니다(예: `English | [한국어](README.ko.md)`).
+  4. npm 페이지에는 영어 `README.md`가 보입니다.
+  5. `README.ko.md`를 `package.json` `files`에 넣습니다(기본값). 설치본 안에서도 한국어 판을 볼 수 있습니다. 다른 한국어 판(`docs/*.ko.md`, `android/README.ko.md`)은 원본처럼 패키지에 넣지 않습니다.
+  6. npm 페이지의 언어 전환 링크는 확인이 필요합니다(미확인). `package.json`에 `repository` 필드가 없어서, npm 페이지가 상대 링크 `README.ko.md`를 어디로 보낼지 정해지지 않았습니다. 같은 이유로 지금 `README.md:229`, `README.md:231`의 `LICENSE.md`·`THIRD_PARTY_NOTICES.md` 상대 링크도 npm 페이지에서 열리는지 확인해야 합니다. 열리지 않으면 패키지 안 파일을 가리키는 절대 주소(예: npm 패키지 코드 보기, unpkg)를 씁니다.
+  7. `CHANGELOG.md`(기본값): 별도 한국어 판을 만들지 않습니다. 과거 항목은 번역하지 않습니다. 새 항목의 언어를 영어로 정할지는 구현 때 사용자가 정합니다. 근거: 릴리스 노트는 추가만 하는 기록이고, 두 판을 두면 커밋마다 두 곳을 고쳐야 합니다.
+- **두 판의 내용 맞추기(제안):**
+  1. 대상 문서를 바꾸는 커밋은 같은 커밋에서 영어 파일과 한국어 파일을 함께 고칩니다. 이 규칙을 `AGENTS.md`와 `docs/operator.md`에 적습니다.
+  2. 필요하면 간단한 검사를 `bun run test:all`에 넣습니다. 검사는 두 파일의 제목(`#` 줄) 수와 단계, 코드 블록 수가 같은지와 언어 전환 링크가 있는지를 봅니다.
+- **영향:**
+  - npm 공개 패키지(`zigmini@0.7.0-beta.16` 이후) 사용자: npm 페이지와 설치본의 `README.md`가 영어로 바뀝니다. 한국어 사용자는 `README.ko.md`를 봅니다.
+  - 기존 링크와 앵커: 영어로 바꾸면 한국어 제목에서 만든 앵커가 바뀝니다. 다음 링크가 깨지지 않게 같은 변경에서 한국어 판(`*.ko.md`)의 같은 앵커로 옮기거나 새 영어 앵커로 고칩니다.
+    - `AGENTS.md:7` → `docs/operator.md#main-반영-규칙-pr과-ci`
+    - `AGENTS.md:10`, `AGENTS.md:17` → `docs/operator.md#운영-배포의-버전-번호`
+    - `AGENTS.md:16`, `host/omo-check/patches/README.md:371` → `docs/operator.md#업데이트-절차`
+    - `AGENTS.md:14-15`, `docs/operator.md:207` → `host/omo-check/patches/README.md#임시-omo-검증-전용-절차`(대상 밖 파일이라 그대로 둡니다)
+    - `docs/operator.md:209` → `host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이`(그대로 둡니다)
+    - `AGENTS.md`의 이름 참조 "`android/README.md`의 무선 디버깅으로 업데이트 (맥의 adb)" → 한국어 판 파일 이름으로 고칩니다.
+  - CHANGELOG 과거 항목의 패치 예정 노트 앵커(`docs/patch-notes-next.md#...`)는 이 문서가 대상 밖이라 영향이 없습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 작업 c7c43434 command 1. `package.json` `files`(README.md, CHANGELOG.md, LICENSE.md, THIRD_PARTY_NOTICES.md, `src/`, `web/`, `host/` 포함), `README.md:1-12`(한국어 본문), `README.md:229`, `README.md:231`, `AGENTS.md:7`, `AGENTS.md:14-17`, `docs/operator.md:207`, `docs/operator.md:209`, `host/omo-check/patches/README.md:371`, `src/omo-check-instructions.ts:7`, `CHANGELOG.md:5-8`.
+
+### 107. 웹 설정의 업데이트 버튼: 지금 확인, 재시작 안내, 재연결 뒤 새 버전 표시
+
+- **출하:** 지금 확인 버튼, `POST /api/update/check`, 재시작 안내, 재연결 뒤 상태 다시 읽기, 확인 실패 표시와 5분 뒤 재확인(버그 106)은 0.7.0-beta.17에 출하했습니다([CHANGELOG](../CHANGELOG.md#070-beta17---2026-10-18)).
+- **남은 한계(확인됨, 코드):** 업데이트 도우미는 새 버전이 준비되기를 120초 기다리고(`src/update/helper.ts` `READY_WAIT_MS`), health를 3초 제한으로 묻습니다(`src/update/cli.ts`). 게이트웨이가 늦게 준비되거나 응답이 5초를 넘기면(이 맥의 버그 99) 도우미가 실패로 보고 이전 버전으로 되돌릴 수 있습니다(추정, 이 맥에서 시험하지 않음). 작업 3204d80e의 npm 시작 대기 수정(600초, health 15초)이 dev에 들어오면 도우미도 같은 값으로 맞춥니다(미배정). 이 맥의 beta.16 → beta.17 업데이트는 이 한계 때문에 도우미 대신 같은 순서의 수동 절차로 했습니다.
+- **담당:** 한계는 미배정. **예정 버전:** 미정. **상태:** 한계 미착수.
 
 ## 운영 메모 (제품 버그 아님)
 
