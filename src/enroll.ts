@@ -137,6 +137,7 @@ export interface ExchangeDeps {
 	readonly limiter: RateLimiter;
 	readonly now: () => number;
 	readonly gatewayId: string;
+	readonly onEnrolled: () => void;
 }
 
 /** `POST /api/enroll/exchange`, app port, no credential: one valid token becomes one approved device. */
@@ -151,7 +152,9 @@ export async function exchangeEnrollToken(req: Request, ip: string, deps: Exchan
 		id: cred.id, name: body.deviceName, model: body.model, secretHash: hashSecret(cred.secret), code: cred.code,
 	});
 	switch (result) {
-		case "enrolled": return Response.json({ deviceId: cred.id, credential: `${cred.id}.${cred.secret}`, gatewayId: deps.gatewayId });
+		case "enrolled":
+			deps.onEnrolled();
+			return Response.json({ deviceId: cred.id, credential: `${cred.id}.${cred.secret}`, gatewayId: deps.gatewayId });
 		case "unknown": return Response.json({ error: "invalid_token" }, { status: 401 });
 		case "used": return Response.json({ error: "token_used" }, { status: 410 });
 		case "expired": return Response.json({ error: "token_expired" }, { status: 410 });

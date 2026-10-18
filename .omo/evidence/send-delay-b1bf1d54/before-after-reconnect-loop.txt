@@ -1,0 +1,18 @@
+LOCKED 21:01:16
+snapshot redacted/.zigmini/data/backups/preupdate-beta17-2026-10-18T11-06-56-524Z/gateway.sqlite sha256 4dd70b893283472c
+== query (same snapshot copy)
+main events {"n":51421} [{"type":"main.user.dispatched","n":957},{"type":"main.user.pending","n":957},{"type":"message.user","n":1302}]
+legacy query ms [7535.8,7564.9,7425.4] rows []
+new pendingMainUsers ms [21.5,21.9,22.8] rows []
+same result true
+== gateway before (e071c84, working tree of /tmp/zgw-measure-b1bf/old-e071c84)
+{"label":"before","startupCpuMs":65420}
+{"label":"before","i":0,"echoMs":92,"messageCpuMs":1770,"healthMs":22280,"healthCpuMs":24600}
+{"label":"before","i":1,"echoMs":82,"messageCpuMs":2990,"healthMs":12529,"healthCpuMs":14620}
+{"label":"before","i":2,"echoMs":7387,"messageCpuMs":8660,"healthMs":6259,"healthCpuMs":6240}
+== gateway after (2788461, working tree of redacted/Developer/zigmini-gateway-wt/pending-query-b1bf1d54)
+{"label":"after","startupCpuMs":58480}
+{"label":"after","i":0,"echoMs":70,"messageCpuMs":2740,"healthMs":14970,"healthCpuMs":17230}
+{"label":"after","i":1,"echoMs":83,"messageCpuMs":120,"healthMs":48,"healthCpuMs":50}
+{"label":"after","i":2,"echoMs":68,"messageCpuMs":350,"healthMs":13127,"healthCpuMs":12330}
+no leftover processes

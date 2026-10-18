@@ -600,7 +600,8 @@ export class WorkRouter {
 				this.report(work, entry, entry.id);
 			} catch (error) {
 				// The live report call already showed the worker this refusal; recovery skips the entry.
-				if (error instanceof WorkStoreError && error.code === "question_without_decision") continue;
+				// Unresolved commands retain their receipt state; completion needs a new valid report.
+				if (error instanceof WorkStoreError && ["question_without_decision", "unresolved_work_commands"].includes(error.code)) continue;
 				if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;
 				deferred = Math.min(deferred, index);
 			}
@@ -689,6 +690,7 @@ export class WorkRouter {
 			for (const workId of [...this.bindings.keys()]) this.unbind(workId, "disconnected");
 			this.opening.clear();
 			this.pendingUi.clear();
+			const affected: string[] = [];
 			for (const work of this.allWorks()) {
 				const commands = this.store.listWorkCommands(work.id);
 				for (const command of commands) {
@@ -698,9 +700,12 @@ export class WorkRouter {
 				if (attached.has(work.id) || ["running", "waiting", "waiting_input", "unknown"].includes(work.status) ||
 					(latest && ["sending", "accepted", "unknown"].includes(latest.delivery))) {
 					this.store.observeWork(work.id, "unknown", "omo_disconnected");
-					this.notify(work.id);
+					affected.push(work.id);
 				}
 			}
+			// Bug 113: one decision refresh for the whole status change, not one per affected work.
+			if (affected.length > 0) this.options.onDecisionsChanged?.();
+			for (const workId of affected) this.options.onUpdate?.(this.work(workId));
 			return;
 		}
 		const generation = this.generation;

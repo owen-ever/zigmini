@@ -965,17 +965,20 @@ export class Store {
 		).get(conv, messageSeq) !== null;
 	}
 
+	/** Bug 99: each intent list is read once; a per-message json_extract subquery stalled the event loop 6-10 s at 50k events. */
 	pendingMainUsers(conv: string): StoredEvent[] {
 		const rows = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [string]>(`
+			WITH pending AS MATERIALIZED (
+				SELECT json_extract(data, '$.message_seq') AS seq FROM events
+				WHERE conv = ?1 AND type = 'main.user.pending'
+			), dispatched AS MATERIALIZED (
+				SELECT json_extract(data, '$.message_seq') AS seq FROM events
+				WHERE conv = ?1 AND type = 'main.user.dispatched'
+			)
 			SELECT message.* FROM events AS message
-			JOIN events AS intent ON intent.conv = message.conv AND intent.type = 'main.user.pending'
-				AND json_extract(intent.data, '$.message_seq') = message.seq
-			WHERE message.conv = ? AND message.type = 'message.user'
-				AND NOT EXISTS (
-					SELECT 1 FROM events AS dispatched
-					WHERE dispatched.conv = message.conv AND dispatched.type = 'main.user.dispatched'
-						AND json_extract(dispatched.data, '$.message_seq') = message.seq
-				)
+			WHERE message.conv = ?1 AND message.type = 'message.user'
+				AND message.seq IN (SELECT seq FROM pending)
+				AND message.seq NOT IN (SELECT seq FROM dispatched WHERE seq IS NOT NULL)
 			ORDER BY message.seq
 		`).all(conv);
 		return rows.map((row) => ({ ...row, data: JSON.parse(row.data) }));
@@ -1880,8 +1883,9 @@ export class Store {
 		this.db.transaction(() => {
 			this.reconcileNativePermissionReceipts();
 			const decisions = this.allDecisions();
+			// Native permission receipts of every work were reconciled just above; only the command receipts remain per work.
 			for (const workId of new Set(decisions.flatMap((decision) => decision.workId ? [decision.workId] : []))) {
-				this.reconcileWorkDecisionReceipts(workId);
+				this.reconcileWorkCommandReceipts(workId);
 			}
 			for (const decision of decisions) {
 				if (decision.workId !== null || decision.permission || decision.submissionMode !== "resume" ||
@@ -1935,11 +1939,13 @@ export class Store {
 
 	/** Also invoked inside the work-completion transaction, before its required guard. */
 	private reconcileNativePermissionReceipts(workId?: string): void {
-		for (const decision of this.allDecisions()) {
-			if (workId !== undefined && decision.workId !== workId) continue;
-			if (!decision.permission || !["submitted", "needs_review"].includes(decision.status) ||
-				decision.answerRoute !== "live_response" || decision.submissionMode !== "answer" || !decision.submissionId ||
-				!object(decision.payload) || !object(decision.payload.nativePermission) ||
+		// Bug 113: read only the answered native permissions (of this work), not every decision, on each reconcile.
+		const answered = this.db.query<DecisionRow, [string | null, string | null]>(`SELECT ${decisionColumns} FROM decisions
+			WHERE (? IS NULL OR work_id = ?) AND permission = 1 AND status IN ('submitted','needs_review')
+			AND answer_route = 'live_response' AND submission_mode = 'answer' AND submission_id IS NOT NULL
+			ORDER BY created_at, id`).all(workId ?? null, workId ?? null).map(toDecision);
+		for (const decision of answered) {
+			if (!decision.submissionId || !object(decision.payload) || !object(decision.payload.nativePermission) ||
 				!object(decision.answer) || typeof decision.answer.value !== "string" || !decision.sourceSessionPath) continue;
 			const key = decision.payload.nativePermission;
 			if (!this.hasNativePermissionAsked(decision.scope, decision.sourceSessionPath, key)) continue;
@@ -2048,6 +2054,22 @@ export class Store {
 			this.db.query("UPDATE decisions SET binding_state = ?, deadline_at = ?, status = ?, reason = ?, revision = ?, updated_at = ? WHERE id = ?")
 				.run(next.bindingState, next.deadlineAt, next.status, next.reason, next.revision, next.updatedAt, id);
 			return next;
+		}).immediate();
+	}
+
+	/** Improvement 77: moves an unanswered question decision to the request id its reissued question carries. */
+	rebindQuestion(id: string, expectedRevision: number, next: { readonly sourceRequestId: string; readonly legacyActionId: string }): Decision {
+		return this.db.transaction(() => {
+			const d = this.decisionAtRevision(id, expectedRevision);
+			const updated: Decision = { ...d, sourceRequestId: next.sourceRequestId, legacyActionId: next.legacyActionId, bindingState: "live",
+				status: "pending", reason: null, revision: d.revision + 1, updatedAt: new Date().toISOString() };
+			this.db.query("UPDATE decisions SET source_request_id = ?, legacy_action_id = ?, binding_state = ?, status = ?, reason = ?, revision = ?, updated_at = ? WHERE id = ?")
+				.run(updated.sourceRequestId, updated.legacyActionId, updated.bindingState, updated.status, updated.reason, updated.revision, updated.updatedAt, id);
+			this.appendEvent(d.ownerConv, "decision.rebound", {
+				decisionId: id, scope: d.scope, sourceSessionPath: d.sourceSessionPath, oldSourceRequestId: d.sourceRequestId,
+				sourceRequestId: next.sourceRequestId, toolCallId: object(d.payload) ? d.payload.toolCallId : null,
+			});
+			return updated;
 		}).immediate();
 	}
 
@@ -2181,6 +2203,10 @@ export class Store {
 	/** Called only inside recordWorkUpdate's transaction. Permission/recheck ACKs are not answers. */
 	private reconcileWorkDecisionReceipts(workId: string): void {
 		this.reconcileNativePermissionReceipts(workId);
+		this.reconcileWorkCommandReceipts(workId);
+	}
+
+	private reconcileWorkCommandReceipts(workId: string): void {
 		const decisions = this.db.query<DecisionRow, [string]>(`SELECT ${decisionColumns} FROM decisions WHERE work_id = ?
 			AND ${unresolvedDecisions} AND permission = 0 AND submission_mode = 'resume' AND submission_id IS NOT NULL
 			AND answer_route = 'follow_up_command' AND command_id IS NOT NULL`).all(workId).map(toDecision);

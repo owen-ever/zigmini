@@ -4,6 +4,7 @@ import { createConnection } from "node:net";
 import type { ServerWebSocket } from "bun";
 import { OmoClient } from "../omo/client.ts";
 import { applyPatch, patchPath } from "./apply-patch.ts";
+import { engineBuildId, engineRevision } from "./build-id.ts";
 
 const PATCHES = new URL("../../host/omo-check/patches/", import.meta.url).pathname;
 const LICENSE = "Sustainable Use License 1.0";
@@ -50,6 +51,7 @@ export function candidateExecutable(candidate: string): string {
 }
 
 export interface PatchManifest {
+	readonly revision?: number;
 	readonly patchRoot: string;
 	readonly patches: readonly string[];
 	readonly files: readonly { path: string; originalSha256: string; patchedSha256: string }[];
@@ -64,6 +66,7 @@ export function manifestOf(version: string, patchDir = PATCHES): PatchManifest |
 	const path = join(patchDir, `omo-${engineVersion(version)}-gateway-port.manifest.json`);
 	if (!existsSync(path)) return null;
 	const value: PatchManifest = JSON.parse(readFileSync(path, "utf8"));
+	engineRevision(value.revision);
 	patchPath(value.patchRoot);
 	if (!value.files.length || !value.patches.length) throw new Error("engine_manifest_empty");
 	for (const file of value.files) {
@@ -95,7 +98,7 @@ export function verifyHashes(root: string, manifest: PatchManifest, side: "origi
 export function buildPatched(version: string, omoDir: string, patchDir = PATCHES): string {
 	const manifest = manifestOf(version, patchDir);
 	if (!manifest) throw new Error(`engine_manifest_missing:${version}`);
-	const target = `${version}-zgw`;
+	const target = engineBuildId(version, manifest.revision);
 	const dest = join(omoDir, target);
 	const stock = join(omoDir, version);
 	if (existsSync(dest)) {

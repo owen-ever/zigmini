@@ -1,7 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { type Env, type RuntimePaths, runtimePaths } from "../runtime/paths.ts";
+import { type Env, type RuntimePaths, type RuntimeSlot, runtimePaths, slotSuffix } from "../runtime/paths.ts";
+import { parseRegistry, type SlotRecord, type SlotRegistry } from "../runtime/slots.ts";
 import { engine } from "../engine/index.ts";
 import { bunInstallDir, type GuardResult, guardMode, guardStart } from "../engine/schema-guard.ts";
 import { agentDir } from "../model-accounts.ts";
@@ -19,9 +20,13 @@ export const SCRIPTS: Readonly<Record<(typeof RUN_SERVICES)[number], string>> = 
 export const PROTECTED_FOLDERS = ["Documents", "Desktop", "Downloads"] as const;
 export const SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
 export const THROTTLE_SECONDS = 10;
-export const HEALTH_WAIT_MS = 120_000;
 export const STOP_WAIT_MS = 15_000;
 export const KILL_WAIT_MS = 2_000;
+/** Bug 104: reconnect recovery reopens every work session, so a gateway can need minutes; the same 600 s as deploy.sh. */
+export const HEALTH_WAIT_MS = 600_000;
+/** Bug 104: a busy gateway answered /api/health after 5.5-6.6 s, past the old 3 s (here) and 5 s (migrate-run) limits. */
+export const HEALTH_REQUEST_MS = 15_000;
+export const PROGRESS_EVERY_MS = 30_000;
 export const LEGACY_REFUSAL = "이 맥은 옛 실행 방식입니다. `zigmini migrate`를 쓰세요";
 
 export interface LaunchdContext {
@@ -65,6 +70,42 @@ export class ConfigEnvError extends Error {}
 
 export function agentLabel(prefix: string, name: ServiceName): string {
 	return `${prefix}.${name}`;
+}
+
+/** Improvement 77: the launchd label of a slot bridge. Slot `a` keeps the bridge label of before. */
+export function slotLabel(prefix: string, slot: RuntimeSlot): string {
+	return `${agentLabel(prefix, "bridge")}${slotSuffix(slot)}`;
+}
+
+export function slotBridgeSpec(ctx: LaunchdContext, record: SlotRecord, config: Readonly<Record<string, string>>): AgentSpec {
+	const root = record.snapshot ?? ctx.packageRoot;
+	return {
+		label: slotLabel(ctx.paths.launchdPrefix, record.slot),
+		args: [ctx.bunPath, join(root, SCRIPTS.bridge)],
+		workingDirectory: ctx.paths.home,
+		env: { ...serviceEnvironment(ctx, config), ZGW_RUNTIME_SLOT: record.slot, ZGW_OMO_PORT: String(record.port),
+			...(record.engine === null ? {} : { ZGW_RUNTIME_ENGINE: record.engine }) },
+		log: join(ctx.paths.logs, `bridge${slotSuffix(record.slot)}.log`),
+	};
+}
+
+/** Improvement 77: the bridge agents of this home; one per runtime slot, or the single bridge label without a slot registry. */
+export function bridgeAgents(deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext): { readonly label: string; readonly record: SlotRecord | null }[] {
+	const text = deps.readText(ctx.paths.slotsFile);
+	let registry: SlotRegistry | null = null;
+	try {
+		registry = text === null ? null : parseRegistry(JSON.parse(text));
+	} catch {
+		registry = null;
+	}
+	if (registry === null) return [{ label: agentLabel(ctx.paths.launchdPrefix, "bridge"), record: null }];
+	return [...registry.slots].sort((x, y) => Number(y.state === "active") - Number(x.state === "active"))
+		.map((record) => ({ label: slotLabel(ctx.paths.launchdPrefix, record.slot), record }));
+}
+
+/** The agent label to check or restart for a service: for the bridge, the active slot's agent first. */
+export function serviceLabels(deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, name: ServiceName): readonly string[] {
+	return name === "bridge" ? bridgeAgents(deps, ctx).map((agent) => agent.label) : [agentLabel(ctx.paths.launchdPrefix, name)];
 }
 
 export function plistPath(userHome: string, label: string): string {
@@ -209,6 +250,7 @@ export function protectedFolder(packageRoot: string, userHome: string): string |
 export function ownership(existing: ExistingAgent, ctx: LaunchdContext, name: ServiceName): "missing" | "ours" | "foreign" {
 	if (existing.kind === "missing") return "missing";
 	if (existing.args === null) return "foreign";
+	if (name === "bridge" && existing.args.some((arg) => arg.startsWith(`${ctx.paths.generations}/`) && arg.endsWith(`/${SCRIPTS.bridge}`))) return "ours";
 	if (name === "gateway" || name === "bridge") return existing.args.includes(join(ctx.packageRoot, SCRIPTS[name])) ? "ours" : "foreign";
 	const voice = name === "stt" || name === "tts" ? `${ctx.paths.voice}/` : null;
 	return existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice !== null && arg.startsWith(voice))) ? "ours" : "foreign";
@@ -227,8 +269,10 @@ export function agentState(deps: LaunchdDeps, ctx: LaunchdContext, label: string
 function foreignAgents(deps: LaunchdDeps, ctx: LaunchdContext, names: readonly ServiceName[]): string[] {
 	const refused: string[] = [];
 	for (const name of names) {
-		const path = plistPath(ctx.userHome, agentLabel(ctx.paths.launchdPrefix, name));
-		if (ownership(deps.readAgent(path), ctx, name) === "foreign") refused.push(path);
+		for (const label of serviceLabels(deps, ctx, name)) {
+			const path = plistPath(ctx.userHome, label);
+			if (ownership(deps.readAgent(path), ctx, name) === "foreign") refused.push(path);
+		}
 	}
 	return refused;
 }
@@ -273,11 +317,18 @@ export function healthUrl(ctx: LaunchdContext): string {
 }
 
 export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext): Promise<boolean> {
-	const deadline = deps.now() + HEALTH_WAIT_MS;
+	const started = deps.now();
+	const deadline = started + HEALTH_WAIT_MS;
+	let report = started + PROGRESS_EVERY_MS;
 	for (;;) {
 		const health = await deps.health(healthUrl(ctx));
 		if (health?.omo === "ready") return true;
-		if (deps.now() >= deadline) return false;
+		const now = deps.now();
+		if (now >= deadline) return false;
+		if (now >= report) {
+			deps.out(`아직 준비 중 (${Math.round((now - started) / 1000)}초 경과): ${health === null ? "health 응답 없음" : `HTTP ${health.status}, omo=${health.omo ?? "?"}`}\n`);
+			report += PROGRESS_EVERY_MS;
+		}
 		await deps.sleep(1000);
 	}
 }
@@ -316,7 +367,8 @@ export async function startCommand(deps: LaunchdDeps, ctx: LaunchdContext): Prom
 	deps.mkdir(ctx.paths.logs);
 	deps.mkdir(join(ctx.userHome, "Library", "LaunchAgents"));
 	for (const name of servicesToStart(guard)) {
-		const spec = agentSpec(ctx, name, config);
+		const active = name === "bridge" ? bridgeAgents(deps, ctx)[0]?.record ?? null : null;
+		const spec = active === null ? agentSpec(ctx, name, config) : slotBridgeSpec(ctx, active, config);
 		const path = plistPath(ctx.userHome, spec.label);
 		const text = plistXml(spec);
 		const changed = deps.readText(path) !== text;
@@ -382,8 +434,7 @@ export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninst
 	const refused = foreignAgents(deps, ctx, names);
 	if (refused.length > 0) return refuse(deps, refused);
 	const pids: StopTarget[] = [];
-	for (const name of names) {
-		const label = agentLabel(ctx.paths.launchdPrefix, name);
+	for (const label of names.flatMap((name) => serviceLabels(deps, ctx, name))) {
 		const path = plistPath(ctx.userHome, label);
 		const present = deps.readAgent(path).kind !== "missing";
 		const state = agentState(deps, ctx, label);
@@ -410,6 +461,7 @@ export async function stopCommand(deps: LaunchdDeps, ctx: LaunchdContext, uninst
 		deps.err(`SIGTERM 뒤 ${STOP_WAIT_MS / 1000}초, SIGKILL 뒤 ${KILL_WAIT_MS / 1000}초가 지나도 남은 프로세스: ${names.join(", ")}\n`);
 		return 1;
 	}
+	if (uninstall && deps.readText(ctx.paths.slotsFile) !== null) deps.remove(ctx.paths.slotsFile);
 	if (pids.length === 0 && !uninstall) deps.out("실행 중인 에이전트가 없습니다.\n");
 	return 0;
 }
@@ -425,7 +477,7 @@ export async function restartCommand(deps: LaunchdDeps, ctx: LaunchdContext, tar
 	const refused = foreignAgents(deps, ctx, names);
 	if (refused.length > 0) return refuse(deps, refused);
 	for (const name of names) {
-		const label = agentLabel(ctx.paths.launchdPrefix, name);
+		const label = serviceLabels(deps, ctx, name)[0]!;
 		const path = plistPath(ctx.userHome, label);
 		if (deps.readAgent(path).kind === "missing") {
 			deps.err(`${label} 가 등록되어 있지 않습니다. 먼저 \`zigmini start\`를 하세요.\n`);
@@ -469,7 +521,7 @@ export async function launchUpdater(deps: LaunchdDeps, ctx: LaunchdContext): Pro
 export async function statusCommand(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
 	let healthy = true;
 	for (const name of ["gateway", "bridge"] as const) {
-		const label = agentLabel(ctx.paths.launchdPrefix, name);
+		const label = serviceLabels(deps, ctx, name)[0]!;
 		const owner = ownership(deps.readAgent(plistPath(ctx.userHome, label)), ctx, name);
 		if (owner === "foreign") {
 			deps.out(`${label}: 이 패키지의 에이전트가 아님 (${LEGACY_REFUSAL})\n`);
@@ -512,7 +564,7 @@ export function systemDeps(): LaunchdDeps {
 		mkdir: (path) => mkdirSync(path, { recursive: true }),
 		health: async (url) => {
 			try {
-				const response = await fetch(url, { signal: AbortSignal.timeout(3000) });
+				const response = await fetch(url, { signal: AbortSignal.timeout(HEALTH_REQUEST_MS) });
 				const body = await response.json().catch(() => ({})) as { omo?: unknown; voice?: unknown };
 				return { status: response.status, omo: typeof body.omo === "string" ? body.omo : null, voice: typeof body.voice === "string" ? body.voice : null };
 			} catch {

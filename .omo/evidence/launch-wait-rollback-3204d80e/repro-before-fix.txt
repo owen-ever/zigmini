@@ -1,0 +1,16 @@
+ 13 fail
+ 52 pass
+(fail) bug 96: the real health calls of start/status and migrate-run wait for a gateway that answers after 5.5 seconds [5003.44ms]
+(fail) guard (unmutated): a failed step after the stop rolls back to the old install [13.46ms]
+(fail) guard (unmutated): an unfinished state file blocks a second migrate-run [13.37ms]
+(fail) guard (unmutated): bug 102: every migrate-run exit unregisters the one-shot job and a finished run does not run again [16.41ms]
+(fail) guard (unmutated): bug 97: the rollback registers the old agent once and never runs start.sh itself [14.90ms]
+(fail) guard (unmutated): bug 97: the rollback waits for omo ready, not only HTTP 200, and only after install.sh succeeded [15.49ms]
+(fail) guard (unmutated): bug 98: the old plist PATH goes through setup's launchd PATH rule [10.64ms]
+(fail) guard (unmutated): bug-96-start-waits-past-120-seconds-for-a-gateway-that-is-ready-at-300-seconds [0.33ms]
+(fail) guard (unmutated): bug-96-the-readiness-wait-is-600-seconds-and-one-health-request-may-take-15-seconds [0.10ms]
+(fail) guard (unmutated): config.env values: compose non-container values, this Mac's ports, session path and PATH [7.84ms]
+(fail) guard (unmutated): migrate copies data, secrets, engine and voice plan and leaves the old home byte for byte [13.30ms]
+(fail) guard (unmutated): start-gives-up-after-exactly-600-seconds-without-omo-ready-and-reports-progress-every-30-seconds [1.16ms]
+(fail) guard (unmutated): start-registers-the-bridge-then-the-gateway-and-waits-for-omo-ready [3.24ms]
+error: expect(received).toEqual(expected)

@@ -1,0 +1,134 @@
+{
+  "seed": 137496622,
+  "count": 20,
+  "candidates": 14,
+  "results": [
+    {
+      "id": "src/engine/build-id.ts#relational-flip#0#if (typeof revision !== \"number\" || !Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "file": "src/engine/build-id.ts",
+      "line": 3,
+      "operator": "relational-flip",
+      "before": "\tif (typeof revision !== \"number\" || !Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "after": "\tif (typeof revision !== \"number\" || !Number.isSafeInteger(revision) || revision <= 1) throw new Error(\"engine_revision_invalid\");",
+      "killedBy": "absent revision keeps the published folder: engine_revision_invalid"
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#1#const engineChanged = input.target.engine !== null && (input.current.engineOmo === null ||",
+      "file": "src/update/request.ts",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\tconst engineChanged = input.target.engine !== null && (input.current.engineOmo === null ||",
+      "after": "\tconst engineChanged = input.target.engine !== null && (input.current.engineOmo !== null ||",
+      "killedBy": "engine change compares version and normalized revision: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/engine/build-id.ts#statement-deletion#0#if (typeof revision !== \"number\" || !Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "file": "src/engine/build-id.ts",
+      "line": 3,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof revision !== \"number\" || !Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "after": "",
+      "killedBy": "revision boundary rejects invalid manifest values: Missing expected exception."
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#engineBuildId(input.target.engine.omo, input.target.engine.revision) !== engineBuildId(input.current.engineOmo, input.current.engineRevision));",
+      "file": "src/update/request.ts",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\t\tengineBuildId(input.target.engine.omo, input.target.engine.revision) !== engineBuildId(input.current.engineOmo, input.current.engineRevision));",
+      "after": "\t\tengineBuildId(input.target.engine.omo, input.target.engine.revision) === engineBuildId(input.current.engineOmo, input.current.engineRevision));",
+      "killedBy": "engine change compares version and normalized revision: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/engine/build-id.ts#statement-deletion#0#return value === 1 ? `${version}-zgw` : `${version}-zgw.${value}`;",
+      "file": "src/engine/build-id.ts",
+      "line": 9,
+      "operator": "statement-deletion",
+      "before": "\treturn value === 1 ? `${version}-zgw` : `${version}-zgw.${value}`;",
+      "after": "",
+      "killedBy": "absent revision keeps the published folder: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/request.ts#logical-flip#1#const engineChanged = input.target.engine !== null && (input.current.engineOmo === null ||",
+      "file": "src/update/request.ts",
+      "line": 78,
+      "operator": "logical-flip",
+      "before": "\tconst engineChanged = input.target.engine !== null && (input.current.engineOmo === null ||",
+      "after": "\tconst engineChanged = input.target.engine !== null && (input.current.engineOmo === null &&",
+      "killedBy": "engine change compares version and normalized revision: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/engine/build-id.ts#negation-removal#0#if (typeof revision !== \"number\" || !Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "file": "src/engine/build-id.ts",
+      "line": 3,
+      "operator": "negation-removal",
+      "before": "\tif (typeof revision !== \"number\" || !Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "after": "\tif (typeof revision !== \"number\" || Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "killedBy": "absent revision keeps the published folder: engine_revision_invalid"
+    },
+    {
+      "id": "src/engine/build-id.ts#equality-flip#0#if (typeof revision !== \"number\" || !Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "file": "src/engine/build-id.ts",
+      "line": 3,
+      "operator": "equality-flip",
+      "before": "\tif (typeof revision !== \"number\" || !Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "after": "\tif (typeof revision === \"number\" || !Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "killedBy": "absent revision keeps the published folder: engine_revision_invalid"
+    },
+    {
+      "id": "src/update/request.ts#logical-flip#0#const engineChanged = input.target.engine !== null && (input.current.engineOmo === null ||",
+      "file": "src/update/request.ts",
+      "line": 78,
+      "operator": "logical-flip",
+      "before": "\tconst engineChanged = input.target.engine !== null && (input.current.engineOmo === null ||",
+      "after": "\tconst engineChanged = input.target.engine !== null || (input.current.engineOmo === null ||",
+      "killedBy": "engine change compares version and normalized revision: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/engine/build-id.ts#equality-flip#0#return value === 1 ? `${version}-zgw` : `${version}-zgw.${value}`;",
+      "file": "src/engine/build-id.ts",
+      "line": 9,
+      "operator": "equality-flip",
+      "before": "\treturn value === 1 ? `${version}-zgw` : `${version}-zgw.${value}`;",
+      "after": "\treturn value !== 1 ? `${version}-zgw` : `${version}-zgw.${value}`;",
+      "killedBy": "absent revision keeps the published folder: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/engine/build-id.ts#logical-flip#1#if (typeof revision !== \"number\" || !Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "file": "src/engine/build-id.ts",
+      "line": 3,
+      "operator": "logical-flip",
+      "before": "\tif (typeof revision !== \"number\" || !Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "after": "\tif (typeof revision !== \"number\" || !Number.isSafeInteger(revision) && revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "killedBy": "revision boundary rejects invalid manifest values: Missing expected exception."
+    },
+    {
+      "id": "src/engine/build-id.ts#statement-deletion#0#return revision;",
+      "file": "src/engine/build-id.ts",
+      "line": 4,
+      "operator": "statement-deletion",
+      "before": "\treturn revision;",
+      "after": "",
+      "killedBy": "absent revision keeps the published folder: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/request.ts#equality-flip#0#const engineChanged = input.target.engine !== null && (input.current.engineOmo === null ||",
+      "file": "src/update/request.ts",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\tconst engineChanged = input.target.engine !== null && (input.current.engineOmo === null ||",
+      "after": "\tconst engineChanged = input.target.engine === null && (input.current.engineOmo === null ||",
+      "killedBy": "engine change compares version and normalized revision: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/engine/build-id.ts#logical-flip#0#if (typeof revision !== \"number\" || !Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "file": "src/engine/build-id.ts",
+      "line": 3,
+      "operator": "logical-flip",
+      "before": "\tif (typeof revision !== \"number\" || !Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "after": "\tif (typeof revision !== \"number\" && !Number.isSafeInteger(revision) || revision < 1) throw new Error(\"engine_revision_invalid\");",
+      "killedBy": "revision boundary rejects invalid manifest values: Missing expected exception."
+    }
+  ],
+  "survivors": []
+}

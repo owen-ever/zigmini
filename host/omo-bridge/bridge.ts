@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { randomBytes, randomUUID } from "node:crypto";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { ServerWebSocket, Socket, Subprocess } from "bun";
 import { bounded, maintenanceAuth, MaintenanceError } from "../../src/maintenance.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
@@ -8,6 +8,7 @@ import { installKind } from "../../src/runtime/install-kind.ts";
 import { loadNotice, startRefusal } from "../../src/consent/consent.ts";
 import { engine, engineSearchPath } from "../../src/engine/index.ts";
 import { bunInstallDir, guardMode, guardStart } from "../../src/engine/schema-guard.ts";
+import { bridgeMayRun, readRegistry } from "../../src/runtime/slots.ts";
 import { BridgeMaintenance } from "./maintenance.ts";
 
 const paths = runtimePaths();
@@ -18,10 +19,27 @@ if (consentRefusal !== null) {
 	console.error(`${new Date().toISOString()} ${consentRefusal}`);
 	process.exit(0);
 }
+// Improvement 77: a slot bridge (ZGW_RUNTIME_SLOT set by the update handoff) runs only while run/runtime-slots.json lists
+// its slot as starting or active, and pins its engine folder at start so an omo/current switch never reaches it.
+const slotMode = (process.env.ZGW_RUNTIME_SLOT ?? "") !== "";
+let engineRoot: string | undefined;
+if (slotMode) {
+	let allowed = false;
+	try {
+		allowed = bridgeMayRun(readRegistry(paths.slotsFile), paths.slot);
+	} catch (error) {
+		console.error(`${new Date().toISOString()} omo bridge slot ${paths.slot}: ${String(error)}`);
+	}
+	if (!allowed) {
+		console.error(`${new Date().toISOString()} omo bridge slot ${paths.slot} is not starting or active in ${paths.slotsFile}; not starting`);
+		process.exit(0);
+	}
+	if (!process.env.ZGW_OMO_BIN) engineRoot = join(paths.omo, process.env.ZGW_RUNTIME_ENGINE || basename(realpathSync(paths.omoCurrent)));
+}
 const agentDir = process.env.ZGW_OMO_AGENT_DIR ?? join(process.env.HOME ?? ".", ".omo", "agent");
 // Bug 73: a shared store newer than the pinned engine keeps the bridge down (exit 0: launchd does not restart it).
 const schemaGuard = guardStart({ agentDir, run: paths.run, mode: guardMode(process.env),
-	supported: () => engine.supportedThreadSchema(home), bunInstall: bunInstallDir(process.env), now: () => new Date() });
+	supported: () => engine.supportedThreadSchema(home, engineRoot), bunInstall: bunInstallDir(process.env), now: () => new Date() });
 if (schemaGuard.log !== null) console.error(`${new Date().toISOString()} ${schemaGuard.log}`);
 if (schemaGuard.refuse) process.exit(0);
 const sessionDir = paths.sessions;
@@ -47,13 +65,15 @@ let restartDelayMs = 1000;
 let nativeGeneration = randomUUID();
 let nativeBinary = "";
 let maintenance: BridgeMaintenance | undefined;
+// Set by /internal/generation drain or terminate: the OMO child is not restarted after it exits.
+let draining = false;
 
 function logBridgeError(message: string): void {
 	console.error(`${new Date().toISOString()} ${message}`);
 }
 
 function spawnOmo(): Subprocess {
-	const omoBin = engine.binPath(home);
+	const omoBin = engineRoot ? join(engineRoot, "node_modules", ".bin", "omo") : engine.binPath(home);
 	const omoPath = engineSearchPath(omoBin, process.env.PATH);
 	nativeGeneration = randomUUID();
 	nativeBinary = omoBin === "omo" ? omoBin : realpathSync(omoBin);
@@ -62,6 +82,7 @@ function spawnOmo(): Subprocess {
 	const child = Bun.spawn(engine.launchCommand({
 		home, socket: socketPath, sessionDir,
 		extensions: [join(import.meta.dir, "model-control.ts"), join(import.meta.dir, "task-control.ts")],
+		...(engineRoot ? { engineRoot } : {}),
 	}), {
 		cwd: process.env.HOME ?? home,
 		env: { ...process.env, PATH: omoPath, ...engine.env(agentDir) },
@@ -70,7 +91,8 @@ function spawnOmo(): Subprocess {
 	});
 	const startedAt = Date.now();
 	void child.exited.then(async (code) => {
-		if (shuttingDown || maintenance?.held) return;
+		if (draining) logBridgeError(`omo rpc host exited with ${code} after a generation drain; not restarting`);
+		if (shuttingDown || maintenance?.held || draining) return;
 		if (Date.now() - startedAt > 60_000) restartDelayMs = 1000;
 		logBridgeError(`omo rpc host exited with ${code}; restarting in ${restartDelayMs}ms`);
 		await Bun.sleep(restartDelayMs);
@@ -125,7 +147,7 @@ const MAX_UI = 1024;
 const MAX_TRANSPORTS = 32;
 const retained = new Map<string, Link>();
 const links = new Set<Link>();
-maintenance = new BridgeMaintenance(join(home, "run", "maintenance.json"),
+maintenance = new BridgeMaintenance(paths.maintenanceFile,
 	() => ({ generation: nativeGeneration, binary: nativeBinary }),
 	() => omo.exitCode === null && [...links].filter((link) => link.nativeGeneration === nativeGeneration).every((link) =>
 		!link.connecting && !link.activeOut && link.out.length === 0 && link.pending.size === 0 &&
@@ -329,6 +351,20 @@ const server = Bun.serve<Link>({
 	port,
 	hostname: "127.0.0.1",
 	async fetch(req, srv) {
+		if (new URL(req.url).pathname === "/internal/generation") {
+			const denied = maintenanceAuth(req, true, token);
+			if (denied) return denied;
+			if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+			const body: unknown = await req.json().catch(() => null);
+			const action = record(body) ? body.action : undefined;
+			if (action === "drain" || action === "terminate") {
+				draining = true;
+				// SIGUSR1 is the native handoff drain: the host parks each session at its own safe point and exits when empty.
+				// process.kill, not Subprocess.kill: Bun 1.4.2 maps the name "SIGUSR1" to 10 on macOS, which is SIGBUS there.
+				if (omo.exitCode === null) process.kill(omo.pid, action === "drain" ? "SIGUSR1" : "SIGTERM");
+			} else if (action !== "status") return Response.json({ error: "unknown_action" }, { status: 400 });
+			return Response.json(generationStatus());
+		}
 		if (new URL(req.url).pathname === "/internal/maintenance") {
 			const denied = maintenanceAuth(req, true, token);
 			if (denied) return denied;
@@ -551,7 +587,12 @@ const server = Bun.serve<Link>({
 	},
 });
 
-console.log(`omo bridge: ws://127.0.0.1:${port} -> ${socketPath} (agent dir ${agentDir})`);
+function generationStatus(): Record<string, unknown> {
+	return { slot: paths.slot, slotMode, pid: process.pid, omoPid: omo.pid, omo: omo.exitCode === null ? "running" : "exited",
+		exitCode: omo.exitCode, draining, binary: nativeBinary, engineRoot: engineRoot ?? null, links: links.size };
+}
+
+console.log(`omo bridge: ws://127.0.0.1:${port} -> ${socketPath} (slot ${paths.slot}, agent dir ${agentDir})`);
 
 function shutdown(): void {
 	shuttingDown = true;

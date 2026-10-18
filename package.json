@@ -1,6 +1,6 @@
 {
   "name": "zigmini",
-  "version": "0.7.0-beta.17",
+  "version": "0.8.0-beta.1",
   "type": "module",
   "bin": {
     "zigmini": "bin/zigmini"
@@ -20,6 +20,9 @@
   ],
   "license": "SEE LICENSE IN LICENSE.md",
   "zigmini": {
+    "updateStrategies": [
+      "generationHandoff"
+    ],
     "permissionNotice": {
       "version": 1,
       "sha256": "8150f4d9f79e4c51e3fd0ee2dbf9e4d8c22c99e78b899bee3b65aba6e9872503",

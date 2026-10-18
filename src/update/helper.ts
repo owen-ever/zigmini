@@ -2,7 +2,7 @@ import { appendFileSync, copyFileSync, existsSync, mkdirSync, readFileSync, read
 import { join } from "node:path";
 import { PREV_FILE, promotePending, restorePrev } from "../consent/consent.ts";
 import { type Phase, PREV_ENGINE_FILE, type UpdateRequest, type UpdateResult, updateDir, writeState } from "./state.ts";
-import type { RestartTarget, UpdateStrategy } from "./strategy.ts";
+import type { RestartTarget, UntouchedFailure, UpdateStrategy } from "./strategy.ts";
 
 /**
  * `zigmini _update-helper` (plan Todo 23), the one-shot launchd job the gateway starts. It runs outside the gateway
@@ -13,7 +13,8 @@ import type { RestartTarget, UpdateStrategy } from "./strategy.ts";
  * link and the consent, start, and wait for the old version's web.
  */
 
-export const READY_WAIT_MS = 120_000;
+/** The same 600 s as `zigmini start` (bug 104): reconnect recovery can keep a correct new version from being ready for minutes. */
+export const READY_WAIT_MS = 600_000;
 export const STOP_WAIT_MS = 15_000;
 export const LOST_RECORDS = "업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다.";
 export const UPDATE_AGAIN = "옛 엔진이 공유 폴더 스키마를 읽지 못해 브리지가 멈췄습니다. 다시 업데이트하세요(새 엔진 필요).";
@@ -145,7 +146,11 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 			await bun([join(deps.packageRoot, "src/cli/main.ts"), "setup", "--non-interactive", "--engine-only"], "새 엔진 설치");
 		}
 		phase("restart");
-		const restarted = await deps.strategy.run({ restart: deps.restart, log });
+		const restarted = await deps.strategy.run({ restart: deps.restart, log, request });
+		if (typeof restarted === "object" && restarted !== null) {
+			log(`실패(실행 중인 것은 그대로): ${restarted.message}`);
+			return await untouchedRollback(request, deps, { failure: restarted, prevTgz, log, phase, bun, finish });
+		}
 		if (restarted !== null) throw new StepError(restarted);
 		phase("health");
 		const probe = await waitFor(deps, (p) => p?.omo === "ready" && p.version === request.to, deps.readyWaitMs ?? READY_WAIT_MS);
@@ -153,12 +158,46 @@ export async function runHelper(request: UpdateRequest, deps: HelperDeps): Promi
 			throw new StepError(`새 버전이 ${(deps.readyWaitMs ?? READY_WAIT_MS) / 1000}초 안에 준비되지 않았습니다(health ${probe === null ? "응답 없음" : `omo=${probe.omo}, 버전 ${probe.version}`})`);
 		}
 		rmSync(join(deps.home, PREV_FILE), { force: true });
-		return finish({ ok: true, rolledBack: false, omo: probe.omo, message: `${request.to}으로 업데이트했습니다` });
+		const done = finish({ ok: true, rolledBack: false, omo: probe.omo, message: `${request.to}으로 업데이트했습니다` });
+		await deps.strategy.settle?.().catch((error: unknown) => log(`업데이트 뒤 정리 실패: ${error instanceof Error ? error.message : String(error)}`));
+		return done;
 	} catch (error) {
 		failure = error instanceof Error ? error.message : String(error);
 		log(`실패: ${failure}`);
 	}
 	return await rollback(request, deps, { failure, prevTgz, log, phase, bun, finish });
+}
+
+/** Improvement 77: nothing running was restarted, so only the package, the engine link and the consent go back. */
+async function untouchedRollback(request: UpdateRequest, deps: HelperDeps, ctx: {
+	readonly failure: UntouchedFailure;
+	readonly prevTgz: string;
+	readonly log: (line: string) => void;
+	readonly phase: (name: Phase) => void;
+	readonly bun: (args: readonly string[], what: string) => Promise<void>;
+	readonly finish: (result: Omit<UpdateResult, "from" | "to" | "logPath" | "finishedAt">) => UpdateResult;
+}): Promise<UpdateResult> {
+	ctx.phase("rollback");
+	const problems: string[] = [];
+	const attempt = async (what: string, step: () => unknown) => {
+		try {
+			await step();
+		} catch (error) {
+			problems.push(`${what}: ${error instanceof Error ? error.message : String(error)}`);
+			ctx.log(`되돌리기 ${what} 실패: ${problems.at(-1)}`);
+		}
+	};
+	await attempt("이전 버전 설치", () => ctx.bun(["add", "-g", ctx.prevTgz], "이전 버전 설치"));
+	await attempt("엔진 링크 복원", () => {
+		const prev = readFileSync(join(updateDir(deps.home), PREV_ENGINE_FILE), "utf8").trim();
+		if (prev !== "" && engineLink(deps.omoCurrent) !== prev) setEngineLink(deps.omoCurrent, prev);
+	});
+	await attempt("동의 복원", () => restorePrev(deps.home));
+	const probe = await deps.probe();
+	const message = [`업데이트에 실패했습니다: ${ctx.failure.message}.`,
+		problems.length === 0 ? `실행 중인 게이트웨이와 브리지는 다시 시작하지 않았고, 설치를 ${request.from}으로 되돌렸습니다.`
+			: `되돌리기도 일부 실패했습니다: ${problems.join("; ")}. 로그를 확인하고 \`zigmini doctor\`를 실행하세요.`].join(" ");
+	return ctx.finish({ ok: false, rolledBack: problems.length === 0, omo: probe?.omo ?? null, message });
 }
 
 async function rollback(request: UpdateRequest, deps: HelperDeps, ctx: {

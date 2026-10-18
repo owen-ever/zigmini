@@ -9,6 +9,7 @@ const EQUIVALENT: Record<string, string> = {};
 test("work reconnect guards kill a fresh seeded sample of router mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
+		{ name: "refusal-code-change", pattern: /"unresolved_work_commands"/g, replace: () => '"unhandled_work_commands"' },
 		{ name: "terminal-state-change", pattern: /"(?:completed|failed|cancelled)"/g, replace: () => '"not_terminal"' },
 	]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, 12);
@@ -33,7 +34,7 @@ test("work reconnect guards kill a fresh seeded sample of router mutants", async
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-work-reconnect-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "bug 92 work reconnect", seed, candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((m) => m.id) }, null, 2)}\n`);
+	writeFileSync(file, `${JSON.stringify({ target: "bugs 92 and 101 work reconnect", seed, candidates: candidates.length, excluded: EQUIVALENT, ms, results, survivors: survivors.map((m) => m.id) }, null, 2)}\n`);
 	console.log(`MUTATION_RESULT seed=${seed} killed=${results.length - survivors.length}/${results.length} ms=${ms}`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((mutant) => mutant.id)).toEqual([]);

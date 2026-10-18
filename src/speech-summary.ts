@@ -1,4 +1,5 @@
-import type { OmoClient, OmoEvent } from "./omo/client.ts";
+import type { OmoEvent } from "./omo/client.ts";
+import type { OmoRpc } from "./omo/generations.ts";
 
 const INSTRUCTION =
 	"[음성 요약 작업] 도구를 쓰지 말고, 형식 블록이나 머리말 없이, 아래 답변을 소리 내어 읽을 한국어 1~2문장으로 요약한 문장만 출력하세요. 파일 경로, 코드, 명령어는 빼거나 말로 풀어 주세요.\n---\n";
@@ -44,7 +45,7 @@ export class SpeechSummarizer {
 	private lastProvider: string | null = null;
 
 	constructor(
-		private readonly omo: OmoClient,
+		private readonly omo: OmoRpc,
 		private readonly options: SpeechSummaryOptions,
 	) {}
 
