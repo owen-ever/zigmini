@@ -24,30 +24,41 @@ export const LISTED = "fixture-id-4417";
 export const MAC = ["0a", "1b", "2c", "3d", "4e", "5f"].join(":");
 
 /** A zip archive of stored (method 0) or deflated (method 8) entries; enough for zipEntries and the APK path. */
-export function makeZip(entries: readonly { name: string; data: Uint8Array; deflate?: boolean }[]): Uint8Array {
+export interface ZipFixture { readonly name: string; readonly data: Uint8Array; readonly deflate?: boolean; readonly method?: number; readonly extra?: Uint8Array; readonly comment?: Uint8Array }
+
+export function makeZip(entries: readonly ZipFixture[]): Uint8Array {
 	const parts: Uint8Array[] = [];
 	const central: Uint8Array[] = [];
 	let offset = 0;
 	for (const entry of entries) {
 		const name = new TextEncoder().encode(entry.name);
 		const body = entry.deflate ? new Uint8Array(deflateRawSync(entry.data)) : entry.data;
-		const local = new Uint8Array(30 + name.length);
+		const method = entry.method ?? (entry.deflate ? 8 : 0);
+		const extra = entry.extra ?? new Uint8Array(0);
+		const comment = entry.comment ?? new Uint8Array(0);
+		const local = new Uint8Array(30 + name.length + extra.length);
 		const lv = new DataView(local.buffer);
 		lv.setUint32(0, 0x04034b50, true);
-		lv.setUint16(8, entry.deflate ? 8 : 0, true);
+		lv.setUint16(8, method, true);
 		lv.setUint32(18, body.length, true);
 		lv.setUint32(22, entry.data.length, true);
 		lv.setUint16(26, name.length, true);
+		lv.setUint16(28, extra.length, true);
 		local.set(name, 30);
-		const record = new Uint8Array(46 + name.length);
+		local.set(extra, 30 + name.length);
+		const record = new Uint8Array(46 + name.length + extra.length + comment.length);
 		const cv = new DataView(record.buffer);
 		cv.setUint32(0, 0x02014b50, true);
-		cv.setUint16(10, entry.deflate ? 8 : 0, true);
+		cv.setUint16(10, method, true);
 		cv.setUint32(20, body.length, true);
 		cv.setUint32(24, entry.data.length, true);
 		cv.setUint16(28, name.length, true);
+		cv.setUint16(30, extra.length, true);
+		cv.setUint16(32, comment.length, true);
 		cv.setUint32(42, offset, true);
 		record.set(name, 46);
+		record.set(extra, 46 + name.length);
+		record.set(comment, 46 + name.length + extra.length);
 		parts.push(local, body);
 		central.push(record);
 		offset += local.length + body.length;
@@ -113,6 +124,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(!long.has("가나다라마"));
 		ok(ps.candidates("x.y.z").has("y.z"));
 		ok(!ps.candidates("ab.cd.e").has("e"));
+		ok(ps.candidates("길동 ok").has("길동"));
+		ok(ps.candidates("go ab").has("ab"));
+		ok(ps.candidates("id ab29cd").has("ab29cd"));
 		ok(!ps.candidates("-zorblax-").has("-zorblax-"));
 		ok(ps.candidates("[ZorBlax]").has(TERM));
 	} },
@@ -147,6 +161,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		broken[zip.length - 22 + 16] = (broken[zip.length - 22 + 16]! + 1) & 0xff;
 		throws(() => ps.zipEntries(broken), /private_scan_zip_invalid/);
 		deepStrictEqual(ps.zipEntries(makeZip([])), []);
+		const padded = makeZip([
+			{ name: "one.txt", data: utf8("first"), extra: new Uint8Array(300).fill(7), comment: utf8("c".repeat(260)) },
+			{ name: "two.dex", data: utf8(`second ${TERM}`), deflate: true, extra: new Uint8Array(5).fill(1), comment: utf8("x") },
+		]);
+		deepStrictEqual(ps.zipEntries(padded).map((entry) => [entry.name, new TextDecoder().decode(entry.data)]), [["one.txt", "first"], ["two.dex", `second ${TERM}`]]);
+		throws(() => ps.zipEntries(makeZip([{ name: "b.bin", data: utf8("bzip2 body"), method: 12 }])), /private_scan_zip_method:b\.bin/);
 	} },
 	{ name: "scan-bytes-reads-text-lines-binaries-and-zip-entries", run: ({ ps }) => {
 		deepStrictEqual(ps.scanBytes("a.txt", utf8(`ok\nsee ${TERM} here`), set(ps)), [{ rule: "private-term", value: TERM, file: "a.txt", line: 2 }]);
@@ -159,6 +179,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const late = new Uint8Array(9000).fill(65);
 		late[8500] = 0;
 		strictEqual(ps.scanBytes("late.txt", late, set(ps)).length, 0);
+		const boundary = utf8(`${"A".repeat(8100)} ${MAC} ${"B".repeat(100)}`);
+		boundary[8000] = 0;
+		deepStrictEqual(ps.scanBytes("boundary.txt", boundary, set(ps)).map((hit) => hit.rule), ["mac-address"]);
+		const blob = join8(new Uint8Array([0]), utf8(` /Users/somebody/x ${MAC} `));
+		deepStrictEqual(ps.scanBytes("blob.bin", blob, set(ps)).map((hit) => hit.rule), ["user-home-path"]);
 	} },
 	{ name: "list-and-hash-files-are-parsed-and-validated", run: ({ ps }) => {
 		deepStrictEqual(ps.parseList("# comment\n  Foo \n\nbar\n #x"), ["foo", "bar"]);
