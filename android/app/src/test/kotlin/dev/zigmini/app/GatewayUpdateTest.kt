@@ -14,7 +14,11 @@ import dev.zigmini.app.ui.ZigApp
 import dev.zigmini.app.ui.ZigTheme
 import dev.zigmini.core.CONSENT_ON_MAC_TEXT
 import dev.zigmini.core.ChatState
+import dev.zigmini.core.DecisionCounters
 import dev.zigmini.core.DecisionsPage
+import dev.zigmini.core.InboxState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import dev.zigmini.core.Envelope
 import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewaySocket
@@ -108,6 +112,45 @@ class GatewayUpdateTest {
         rule.onNodeWithTag("version-update-confirm").performClick()
         assertEquals(1, pressed)
         rule.onNodeWithTag("version-update-confirm").assertDoesNotExist()
+    }
+
+    @Test
+    fun waitingQuestionsHoldTheButtonPointToTheInboxAndAnsweringThemFreesItOnTheOpenScreen() {
+        var opened = 0
+        var state by androidx.compose.runtime.mutableStateOf(chat(NPM).copy(inbox = InboxState(counters = DecisionCounters(pending = 1, needsReview = 1, submitted = 3))))
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(setInboxOpen = { if (it) opened++ })) } }
+        rule.onNodeWithTag("version-update").assertIsNotEnabled()
+        rule.onNodeWithTag("version-update-questions")
+            .assertTextEquals("답을 기다리는 질문이 2개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.")
+        rule.onNodeWithTag("version-update-open-inbox").performClick()
+        assertEquals(1, opened)
+        state = state.copy(inbox = InboxState(counters = DecisionCounters(submitted = 3)))
+        rule.onNodeWithTag("version-update").assertIsEnabled()
+        rule.onNodeWithTag("version-update-questions").assertDoesNotExist()
+        rule.onNodeWithTag("version-update-open-inbox").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCheckoutNoticeShowsNoQuestionLine() {
+        screen(chat(CHECKOUT).copy(inbox = InboxState(counters = DecisionCounters(pending = 1))))
+        rule.onNodeWithTag("version-update-questions").assertDoesNotExist()
+    }
+
+    @Test
+    fun theModelSendsNoUpdateWhileQuestionsWait() {
+        var asked = 0
+        val model = AppModel(app, AppModelTestHooks(
+            initialState = UiState(screen = Screen.Chat, chat = ChatState(omo = "ready"), versionNotice = NPM,
+                inbox = InboxState(counters = DecisionCounters(needsReview = 1))),
+            decisions = { _, _ -> DecisionsPage() },
+            answerDecision = { _, _ -> null },
+            requestUpdate = { asked++; UpdateAnswer(202, true, null, null) },
+            updateState = { error("updateState is not configured") },
+        ))
+        model.updateGateway()
+        drainMain()
+        assertEquals(0, asked)
+        assertFalse(model.ui.value.updateBusy)
     }
 
     @Test

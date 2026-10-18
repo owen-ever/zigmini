@@ -21,7 +21,7 @@ export const CHECKOUT_MESSAGE = "이 설치(checkout)는 저장소에서 배포�
 
 export const DRAINING_MESSAGE = "이전 업데이트가 아직 이전 세대를 정리하고 있습니다. 정리가 끝난 뒤 다시 하세요";
 
-export type RefusalCode = "not_updatable" | "in_progress" | "same_version" | "busy" | "consent_on_mac" | "consent_required" | "schema_confirm";
+export type RefusalCode = "not_updatable" | "in_progress" | "same_version" | "busy" | "consent_on_mac" | "consent_required" | "schema_confirm" | "pending_questions";
 
 export interface Refusal {
 	readonly ok: false;
@@ -29,6 +29,20 @@ export interface Refusal {
 	readonly message: string;
 	readonly notice?: PermissionNotice;
 	readonly lines?: readonly string[];
+	readonly count?: number;
+	readonly titles?: readonly string[];
+}
+
+/**
+ * 2026-10-18 user decision (improvement 77): an update waits until every inbox question that waits for the user (status
+ * pending or needs_review, main and works, the inbox badge) is answered or deleted. The new generation cannot take over a
+ * session stopped on a question, so the update is refused instead; `force` does not override it. A question that appears
+ * after the update started stays with the old generation (docs/patch-notes-next.md).
+ */
+export function questionRefusal(titles: readonly string[]): Refusal | null {
+	if (titles.length === 0) return null;
+	return { ok: false, code: "pending_questions", message: `답을 기다리는 질문이 ${titles.length}개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.`,
+		count: titles.length, titles };
 }
 
 export type Precheck = { readonly ok: true; readonly noticeChanged: boolean; readonly engineChanged: boolean } | Refusal;
@@ -100,6 +114,8 @@ export interface UpdateApiDeps {
 	readonly current: { readonly version: string; readonly engineOmo: string | null; readonly engineRevision?: number };
 	readonly resolve: (version: string) => Promise<TargetInfo>;
 	readonly busy: () => boolean;
+	/** Titles of the inbox questions that wait for the user ([questionRefusal]). */
+	readonly questions: () => readonly string[];
 	/** Improvement 77: the previous handoff still drains its old generation (its helper job must not be replaced). */
 	readonly draining?: () => boolean;
 	readonly consent: () => ConsentRecord | null;
@@ -125,6 +141,8 @@ export async function requestUpdate(raw: unknown, origin: Origin, deps: UpdateAp
 	if (deps.kind !== "npm") return { status: 409, body: refuse("not_updatable", CHECKOUT_MESSAGE) };
 	if (updateRunning(readState(deps.home), deps.now().getTime())) return { status: 409, body: refuse("in_progress", "업데이트가 이미 진행 중입니다") };
 	if (deps.draining?.() === true) return { status: 409, body: refuse("in_progress", DRAINING_MESSAGE) };
+	const waiting = questionRefusal(deps.questions());
+	if (waiting !== null) return { status: 409, body: waiting };
 	let target: TargetInfo;
 	try {
 		target = await deps.resolve(body.version);

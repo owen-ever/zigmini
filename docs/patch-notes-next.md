@@ -553,6 +553,22 @@
 - **고칠 방법(제안):** 위 경우를 감시 테스트에 더하거나, 동등 변이라면 근거와 함께 제외 목록(`EQUIVALENT`)에 넣습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `.omo/evidence/1d84266e/mutation/2026-10-18T144804.746Z-runtime-generations-seed1627216342.json`(main 체크아웃), `.omo/evidence/1d84266e/mutation.log`.
+### 116. 공개 npm 패키지에 운영자 개인 정보와 이 맥 운영 흔적이 들어 있음
+
+- **발견:** 2026-10-18, 배포 전 전역 검수(작업 25c2b26a). 사용자 지시로 시작한 검수에서 확인했습니다.
+- **증상(확인됨):** 이미 발행된 npm 패키지 0.7.0-beta.16, 0.7.0-beta.17, 0.8.0-beta.1에 다음이 들어 있습니다. 실제 값은 이 문서에 쓰지 않고 종류와 위치만 적습니다.
+  - 운영자 닉네임: 웹·게이트웨이의 닉네임 기본값과 세션 교체 인계문의 사용자 이름(`src/profile.ts`, `web/profile.js`, `web/index.html`, `src/hub.ts`, `src/schedule/notion.ts` 주석).
+  - 내부 OMO 검증 문서 `host/omo-check/patches/README.md`: 운영 GitHub 저장소 주소(계정 이름 포함), CI 실행 id, 이 맥의 운영 홈·worktree 경로, 운영 교체 기록.
+  - `CHANGELOG.md`: 이 맥의 기기 이름, 이 맥 전용 경로, 운영자 닉네임, 운영 사건 기록.
+  - 이 맥 운영 셸 스크립트(`host/launchd/*.sh`, `host/omo-bridge/restart.sh`, `host/omo-bridge/source-hash.sh`, `host/voice/lib.sh`, `host/voice/watch.sh`)와 운영 검증 도구(`host/omo-check/*.ts`, `host/heavy-slot.ts`): 옛 운영 홈 경로 기본값과 Docker 운영 절차 설명.
+  - 엔진 패치 매니페스트(`host/omo-check/patches/omo-5.1.19·5.1.30-gateway-port.manifest.json`)의 설명용 경로 2개, 일정 CLI의 개인 일정 같은 예시, TTS 서버 주석의 음성 시험 날짜.
+- **APK와 웹:** 발행본 3개의 APK(dex·리소스·assets)와 발행본 0.0.0-stage에서는 개인 문자열이 나오지 않았습니다. README의 앱 서명 인증서 SHA-256 지문은 사용자가 APK를 확인하라고 공개하는 값이라 그대로 둡니다.
+- **원인(확인됨):** `package.json` `files`가 `host/` 전체와 `CHANGELOG.md`를 넣었습니다. 발행 전 검사(`scripts/secret-scan.ts`)는 토큰·이메일·IP·홈 경로 형식만 보고, 이름·기기 이름·운영 경로는 보지 않았습니다. 바이너리(APK)는 건너뛰었습니다.
+- **수정(수정 완료·배포 대기):** 닉네임 기본값을 "나"로 바꾸고 인계문은 프로필 닉네임을 씁니다. 위 운영 문서·스크립트·도구와 `CHANGELOG.md`를 `files`에서 뺐습니다. 매니페스트·주석·예시를 일반 값으로 바꿨습니다. 재발 방지로 `scripts/private-strings.ts`가 패키지 파일과 APK(압축을 풀어 문자열까지)를 검사하고, 발견되면 `secret-scan`과 `release-pack`이 실패합니다. 개인 값은 저장소에 솔트 해시로만 두고, 이 맥 전용 목록(`~/.zigmini-release/private-strings`)은 저장소 밖에 둡니다. `package-shape`는 `CHANGELOG.md`, `AGENTS.md`, `rules.md`, 패치 예정 노트, 내부 문서가 패키지에 들어가면 실패합니다.
+- **남은 것:** 이미 발행된 3개 버전은 바꿀 수 없습니다. 새 버전 발행, deprecate 여부는 사용자 결정입니다(unpublish는 발행 72시간 안, 다른 패키지가 의존하지 않을 때만 가능).
+- **영향 범위:** 공개 npm 패키지를 받은 모든 사람이 볼 수 있습니다. 토큰·키·비밀번호는 들어 있지 않았습니다.
+- **담당:** 작업 25c2b26a. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
+- **근거:** 발행본 검사(`npm pack zigmini@<버전>` 후 전체 파일·APK 문자열 검사), `package.json` `files`, `scripts/private-strings.ts`, `test/unit/private-strings.test.ts`.
 
 ### 118. 계약 테스트 `update-restart-continuity`가 업데이트 뒤 main 세션을 다시 열지 못해 가끔 실패함
 
@@ -562,7 +578,7 @@
 - **영향 범위:** 확인된 것은 시험 실패뿐입니다. 운영 업데이트에서 같은 일이 생기면 업데이트 뒤 main 대화가 다시 열리지 않을 수 있습니다(미확인). dev 머지 전 `test:all`이 막힐 수 있습니다.
 - **추가 관찰(작업 48d0a187, 2026-10-19):** 버그 108 수정 브랜치(dev `82f8e4a` 기준)에서는 이 시험이 5.7초에 통과했습니다. 최신 dev `8d8fc0e`를 머지한 트리에서는 두 번 모두 같은 `session_path_in_use`로 실패했습니다. `/tmp`의 새 worktree에서 dev만, 또는 머지 전 커밋만 돌리면 작업이 끊기지 않고 끝나 마지막 검사(상태 보고 요청 확인)에서 실패했습니다. 시험 결과가 실행 환경과 시점에 따라 달라집니다. 로그: `.omo/evidence/48d0a187/test-all.log`, `contract-update-rerun.log`, `contract-update-origin-dev.log`, `contract-update-b5abdb2.log`(main 체크아웃).
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃).
+- **근거:** 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃). 작업 25c2b26a: 최신 dev를 머지한 단위 브랜치의 `bun run test:all` 2번에서 같은 메시지로 실패했고, 이 테스트만 따로 돌리면 단위 브랜치와 깨끗한 dev 모두 통과했습니다.
 
 ## 개선 예정
 
@@ -794,7 +810,7 @@
   2. 그 전 릴리스는 `0.7.0-beta.N`을 유지합니다. 다음 미사용 번호는 `0.7.0-beta.13`입니다.
   3. Android `versionCode`는 버전과 관계없이 릴리스마다 계속 +1 합니다.
   4. 이 변경은 사용자가 정한 MINOR 올림(0.7 → 0.8)입니다. 1.0이 아닙니다.
-- **담당:** 작업 1b6ff6e0. **예정 버전:** 0.8.0(남은 것). **상태:** 무중단 업데이트는 0.8.0-beta.1에 출하했습니다([CHANGELOG](../CHANGELOG.md#080-beta1---2026-10-18)). 계획 0절(npm·launchd 구조)과 0.6절(구현 결정)을 따릅니다. 이관은 이전 세대 OMO의 네이티브 drain(SIGUSR1)으로 합니다. 세션마다 자기 안전 지점에서 park되고 활성 세대에서 같은 세션 파일로 다시 열립니다. 하위 작업과 지속 모니터는 park 뒤에도 이어집니다(0단계 실험 E3). 남은 것: (1) 필수 질문에서 멈춘 세션을 바로 옮기는 OMO 패치(엔진 리비전 2)는 아직 넣지 않았습니다. 그때까지 그런 세션은 답을 받거나 최대 겹침 마감까지 이전 세대에 남고, 마감 뒤 새 세대에서 같은 질문이 다시 나오면 같은 결정 카드에 다시 묶입니다. (2) park와 재질문 사이(수 초)에 카드에 답하면 지금처럼 다시 확인을 안내합니다. (3) 0.8.0-beta.1로 가는 첫 업데이트는 이전 도우미가 실행하므로 한 번 끊깁니다.
+- **담당:** 작업 1b6ff6e0. **예정 버전:** 0.8.0(남은 것). **상태:** 무중단 업데이트는 0.8.0-beta.1에 출하했습니다([CHANGELOG](../CHANGELOG.md#080-beta1---2026-10-18)). 계획 0절(npm·launchd 구조)과 0.6절(구현 결정)을 따릅니다. 이관은 이전 세대 OMO의 네이티브 drain(SIGUSR1)으로 합니다. 세션마다 자기 안전 지점에서 park되고 활성 세대에서 같은 세션 파일로 다시 열립니다. 하위 작업과 지속 모니터는 park 뒤에도 이어집니다(0단계 실험 E3). 남은 것: (1) 필수 질문에서 멈춘 세션을 바로 옮기는 OMO 패치(엔진 리비전 2, 브랜치 `feat/zero-downtime-77-engine` 593e32d)는 하지 않습니다. 사용자 결정(2026-10-18, 작업 4882cce2): "질문 답변이 필요한 상황은 무중단 업데이트 막아서 못하게해, 그리고 질문 답변해야 가능하다고 안내하는 식으로 풀어가고". 그 대신 답을 기다리는 확인함 질문(상태 pending·needs_review, main과 작업 모두, 확인함 배지와 같은 수)이 하나라도 있으면 게이트웨이가 `POST /api/update`를 409 `pending_questions`(질문 수와 제목)로 거절합니다. `--force`도 이 거절을 넘지 못합니다. 웹 설정의 업데이트 영역과 Android 버전 알림은 업데이트 버튼을 막고 "답을 기다리는 질문이 N개 있습니다…" 줄과 "확인함 열기" 버튼을 보입니다. `zigmini update`는 같은 문구와 질문 제목을 출력하고 끝납니다. 상태: dev 머지(작업 4882cce2). 경계: 업데이트가 시작된 뒤 새로 생긴 질문은 막지 않습니다. 그런 질문의 세션은 지금처럼 답을 받거나 최대 겹침 마감까지 이전 세대에 남고, 마감 뒤 새 세대에서 같은 질문이 다시 나오면 같은 결정 카드에 다시 묶입니다. 전달 중(submitted) 항목은 이미 답한 것이므로 막지 않습니다. (2) park와 재질문 사이(수 초)에 카드에 답하면 지금처럼 다시 확인을 안내합니다. (3) 0.8.0-beta.1로 가는 첫 업데이트는 이전 도우미가 실행하므로 한 번 끊깁니다.
 - **근거:** 작업 f3f6b2fe command 1. 계획 문서 10절의 `origin/dev` c588b3b 파일·행과 설치본 OMO `5.1.30-zgw`의 `dist/modes/rpc/host-handoff.js`, `multi-session-host.js`, `session-drain.js`.
 
 ### 94. 사용자·공개용 문서를 영어 기본으로 바꾸고 한국어 판을 별도 파일로 제공
