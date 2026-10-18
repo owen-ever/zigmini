@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 게이트웨이·브리지(개선 77, 무중단 업그레이드 준비): 실행 슬롯 a·b(슬롯 b는 `-b` 파일 이름과 다음 브리지 포트), 슬롯 기록 파일 `run/runtime-slots.json`, 세대 실행본 사본(`generations/`), 게이트웨이의 세대 라우터(세션마다 소유 세대로 명령을 보내고 새 세션은 활성 세대에 엶, `/internal/runtime` status·reload, `/api/health`의 `runtime`), 브리지의 `/internal/generation`(status·drain·terminate)을 더했습니다. 슬롯 기록 파일이 없으면 지금과 같은 단일 세대로 동작하므로 기존 설치·Docker 설치의 동작은 바뀌지 않습니다.
 - 계획 기록: npm 배포 계획 Todo 35(첫 npm 발행, `zigmini@0.7.0-beta.16`)의 발행·레지스트리 설치·GitHub Pre-release 확인 증거를 남겼습니다. 사용자 동작은 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 버그 92(게이트웨이 재연결 때 끝난 작업까지 모든 작업 세션을 하나씩 다시 열어 재시작이 늦음)를 다음 버그 패치 1순위(사용자 지정)로 기록했습니다. 사용자 동작은 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 개선 94(README 같은 사용자·공개용 문서를 영어 기본으로 바꾸고 한국어 판을 `*.ko.md` 별도 파일로 제공)을 대상 문서와 지금 언어 현황과 함께 기록했습니다. 문서는 아직 바뀌지 않았고 사용자 동작도 바뀌지 않습니다.

@@ -1,0 +1,373 @@
+import { deepStrictEqual, ok, strictEqual, throws, rejects } from "node:assert/strict";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type * as GenerationsModule from "../../src/runtime/generations.ts";
+import type * as RouterModule from "../../src/omo/generations.ts";
+import type * as SlotsModule from "../../src/runtime/slots.ts";
+import type { OmoClientHandlers, OmoEvent, OmoStatus } from "../../src/omo/client.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+// Improvement 77 guard tests: slot registry, generation snapshots and the gateway's generation router. They take the
+// modules as parameters so the mutation run (test/mutation/runtime-generations.test.ts) can run them on mutated copies.
+
+export interface Modules { readonly slots: typeof SlotsModule; readonly snapshots: typeof GenerationsModule; readonly router: typeof RouterModule }
+
+const record = (slot: "a" | "b", state: "starting" | "active" | "draining", port = slot === "a" ? 18990 : 18991) =>
+	({ slot, state, port, version: "0.8.0", snapshot: null, engine: null, since: "2026-10-18T00:00:00.000Z" });
+
+function tempDir(): string {
+	return mkdtempSync(join(tmpdir(), "zgw-gen-guard-"));
+}
+
+/** Lets resolved promises and their continuations run; no wall-clock wait. */
+async function flush(): Promise<void> {
+	for (let i = 0; i < 4; i++) await new Promise((resolve) => setImmediate(resolve));
+}
+
+type Listed = { sessionId: string; sessionPath: string };
+
+class FakeClient {
+	currentStatus: OmoStatus = "disconnected";
+	readonly protocolInfo: unknown;
+	readonly commands: [string, Record<string, unknown>][] = [];
+	readonly sent: Record<string, unknown>[] = [];
+	sessions: Listed[] = [];
+	resumed = 0;
+	stopped = false;
+	private next = 1;
+	constructor(readonly slot: string, private readonly handlers: OmoClientHandlers) {
+		this.protocolInfo = { slot };
+	}
+	command<T>(type: string, params: Record<string, unknown> = {}): Promise<T> {
+		this.commands.push([type, params]);
+		if (type === "list_sessions") return Promise.resolve({ sessions: [...this.sessions] } as T);
+		if (type === "open_session") {
+			const sessionId = `${this.slot}${this.next++}`;
+			this.sessions.push({ sessionId, sessionPath: String(params.sessionPath) });
+			return Promise.resolve({ sessionId } as T);
+		}
+		return Promise.resolve({ slot: this.slot } as T);
+	}
+	send(record: Record<string, unknown>): void {
+		this.sent.push(record);
+	}
+	resumeUi(): Promise<unknown> {
+		this.resumed++;
+		return Promise.resolve();
+	}
+	start(): void {}
+	stop(): void {
+		this.stopped = true;
+	}
+	status(status: OmoStatus): void {
+		this.currentStatus = status;
+		this.handlers.onStatus(status);
+	}
+	event(event: OmoEvent): void {
+		this.handlers.onEvent(event);
+	}
+}
+
+function harness(router: typeof RouterModule, slots: readonly ("a" | "b")[], active: "a" | "b", liveness: RouterModule.SlotLiveness = "running") {
+	const clients = new Map<string, FakeClient>();
+	const statuses: OmoStatus[] = [];
+	const events: OmoEvent[] = [];
+	const released: string[] = [];
+	const logs: string[] = [];
+	const r = new router.GenerationRouter(slots.map((slot) => ({ slot, url: `ws://127.0.0.1:${slot === "a" ? 18990 : 18991}` })), active, {
+		connect: (endpoint, handlers) => {
+			const client = new FakeClient(endpoint.slot, handlers);
+			clients.set(endpoint.slot, client);
+			return client;
+		},
+		liveness: () => Promise.resolve(liveness),
+		log: (line) => logs.push(line),
+	}, {
+		onEvent: (event) => events.push(event),
+		onStatus: (status) => statuses.push(status),
+		onReleased: (slot) => released.push(slot),
+	});
+	return { r, a: () => clients.get("a")!, b: () => clients.get("b")!, statuses, events, released, logs };
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "registry-accepts-one-active-and-distinct-slots-only", run: ({ slots }) => {
+		ok(slots.parseRegistry({ schema: 1, slots: [record("a", "active")] }));
+		ok(slots.parseRegistry({ schema: 1, slots: [record("a", "draining"), record("b", "active")] }));
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [record("a", "active"), record("b", "active")] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [record("a", "draining")] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [record("a", "active"), record("a", "starting")] }), null);
+		strictEqual(slots.parseRegistry({ schema: 2, slots: [record("a", "active")] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [{ ...record("a", "active"), port: 0 }] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [{ ...record("a", "active"), state: "gone" }] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [{ ...record("a", "active"), slot: "c" }] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [{ ...record("a", "active"), engine: 3 }] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [{ ...record("a", "active"), snapshot: 3 }] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [{ ...record("a", "active"), since: null }] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [{ ...record("a", "active"), version: 8 }] }), null);
+		strictEqual(slots.parseRegistry(null), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [null] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [record("a", "active"), { ...record("b", "draining"), slot: "c" }] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [record("a", "active"), { ...record("b", "draining"), state: "gone" }] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [record("a", "active"), { ...record("b", "draining"), port: 1.5 }] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [record("a", "active"), { ...record("b", "draining"), engine: 1 }] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [record("a", "active"), { ...record("b", "draining"), since: 1 }] }), null);
+	} },
+	{ name: "registry-file-is-null-when-missing-an-error-when-broken-and-round-trips", run: ({ slots }) => {
+		const dir = tempDir();
+		try {
+			const file = join(dir, "run", "runtime-slots.json");
+			strictEqual(slots.readRegistry(file), null);
+			const registry = { schema: 1 as const, slots: [record("a", "draining"), { ...record("b", "active"), snapshot: "/g/x", engine: "5.1.30-zgw" }] };
+			slots.writeRegistry(file, registry);
+			deepStrictEqual(slots.readRegistry(file), registry);
+			strictEqual(slots.activeRecord(registry).slot, "b");
+			throws(() => slots.writeRegistry(file, { schema: 1, slots: [record("a", "draining")] }));
+			deepStrictEqual(slots.readRegistry(file), registry);
+			writeFileSync(file, "{");
+			throws(() => slots.readRegistry(file), slots.SlotRegistryError);
+			writeFileSync(file, JSON.stringify({ schema: 1, slots: [] }));
+			throws(() => slots.readRegistry(file), slots.SlotRegistryError);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
+	{ name: "a-slot-bridge-runs-only-when-starting-or-active", run: ({ slots }) => {
+		strictEqual(slots.bridgeMayRun(null, "a"), true);
+		strictEqual(slots.bridgeMayRun(null, "b"), false);
+		const registry = { schema: 1 as const, slots: [record("a", "draining"), record("b", "active")] };
+		strictEqual(slots.bridgeMayRun(registry, "a"), false);
+		strictEqual(slots.bridgeMayRun(registry, "b"), true);
+		strictEqual(slots.bridgeMayRun({ schema: 1, slots: [record("a", "active"), record("b", "starting")] }, "b"), true);
+		strictEqual(slots.bridgeMayRun({ schema: 1, slots: [record("a", "active")] }, "b"), false);
+		deepStrictEqual([slots.otherSlot("a"), slots.otherSlot("b")], ["b", "a"]);
+		strictEqual(slots.slotUrl({ port: 18991 }), "ws://127.0.0.1:18991");
+		strictEqual(slots.slotRecord(registry, "a")?.state, "draining");
+	} },
+	{ name: "a-snapshot-copies-the-runtime-entries-once-per-content-and-prunes-the-rest", run: ({ snapshots }) => {
+		const dir = tempDir();
+		try {
+			const pkg = join(dir, "pkg");
+			for (const sub of ["bin", "src/x", "host/node_modules/dep", "web"]) mkdirSync(join(pkg, sub), { recursive: true });
+			writeFileSync(join(pkg, "package.json"), "{\"version\":\"0.8.0\"}");
+			writeFileSync(join(pkg, "src/x/a.ts"), "one");
+			writeFileSync(join(pkg, "host/node_modules/dep/i.js"), "dep");
+			writeFileSync(join(pkg, "web/app.js"), "web");
+			const gens = join(dir, "generations");
+			const first = snapshots.createSnapshot(pkg, gens, "0.8.0");
+			ok(first.name.startsWith("0.8.0-"));
+			strictEqual(first.name.length, "0.8.0-".length + 12);
+			strictEqual(readFileSync(join(first.dir, "src/x/a.ts"), "utf8"), "one");
+			strictEqual(existsSync(join(first.dir, "host/node_modules")), false);
+			strictEqual(existsSync(join(first.dir, "web")), false);
+			ok(snapshots.isComplete(first.dir));
+			writeFileSync(join(first.dir, "kept"), "reused");
+			deepStrictEqual(snapshots.createSnapshot(pkg, gens, "0.8.0"), first);
+			strictEqual(readFileSync(join(first.dir, "kept"), "utf8"), "reused");
+			writeFileSync(join(pkg, "host/node_modules/dep/i.js"), "dep2");
+			strictEqual(snapshots.createSnapshot(pkg, gens, "0.8.0").name, first.name);
+			writeFileSync(join(pkg, "src/x/a.ts"), "two");
+			const second = snapshots.createSnapshot(pkg, gens, "0.8.0");
+			ok(second.name !== first.name);
+			strictEqual(readFileSync(join(second.dir, "src/x/a.ts"), "utf8"), "two");
+			strictEqual(readFileSync(join(first.dir, "src/x/a.ts"), "utf8"), "one");
+			mkdirSync(join(gens, ".partial-left"));
+			deepStrictEqual(snapshots.pruneSnapshots(gens, new Set([second.name])).sort(), [".partial-left", first.name].sort());
+			ok(existsSync(second.dir));
+			strictEqual(existsSync(first.dir), false);
+			deepStrictEqual(snapshots.pruneSnapshots(join(dir, "none"), new Set()), []);
+			const locked = join(pkg, "src/x/locked.ts");
+			writeFileSync(locked, "secret");
+			chmodSync(locked, 0o000);
+			try {
+				throws(() => snapshots.createSnapshot(pkg, gens, "0.8.0"));
+			} finally {
+				chmodSync(locked, 0o600);
+			}
+			deepStrictEqual(readdirSync(gens).filter((name) => name.startsWith(".")), []);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
+	{ name: "one-generation-forwards-ready-at-once-and-sends-everything-to-it", run: async ({ router }) => {
+		const h = harness(router, ["a"], "a");
+		h.a().status("connecting");
+		h.a().status("ready");
+		deepStrictEqual(h.statuses, ["connecting", "ready"]);
+		strictEqual(h.r.currentStatus, "ready");
+		await h.r.command("prompt", { sessionId: "x" });
+		await h.r.command("get_protocol_info");
+		deepStrictEqual(h.a().commands.map(([type]) => type), ["prompt", "get_protocol_info"]);
+		deepStrictEqual(h.r.protocolInfo, { slot: "a" });
+		h.a().status("disconnected");
+		deepStrictEqual(h.statuses, ["connecting", "ready", "disconnected"]);
+		strictEqual(h.r.currentStatus, "disconnected");
+	} },
+	{ name: "ready-waits-until-the-other-generation-listed-its-sessions-or-failed-to-connect", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "b");
+		h.b().status("ready");
+		deepStrictEqual(h.statuses, []);
+		strictEqual(h.r.currentStatus, "disconnected");
+		h.a().sessions = [{ sessionId: "a1", sessionPath: "/s/main.jsonl" }];
+		h.a().status("ready");
+		await flush();
+		deepStrictEqual(h.statuses, ["ready"]);
+		strictEqual(h.r.ownerOf("a1"), "a");
+		strictEqual(h.a().resumed, 1);
+		const down = harness(router, ["a", "b"], "a");
+		down.a().status("ready");
+		deepStrictEqual(down.statuses, []);
+		down.b().status("connecting");
+		deepStrictEqual(down.statuses, []);
+		down.b().status("disconnected");
+		await flush();
+		deepStrictEqual(down.statuses, ["ready"]);
+	} },
+	{ name: "promote-needs-a-connected-generation-and-moves-only-new-sessions", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "a");
+		h.b().status("ready");
+		h.a().status("ready");
+		await flush();
+		const opened = await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" });
+		strictEqual(opened.sessionId, "a1");
+		h.b().status("disconnected");
+		await rejects(h.r.promote("b"));
+		strictEqual(h.r.activeSlot, "a");
+		h.b().status("ready");
+		await flush();
+		await h.r.promote("b");
+		strictEqual(h.r.activeSlot, "b");
+		deepStrictEqual(h.logs, ["runtime: active generation is now slot b"]);
+		strictEqual((await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/work.jsonl" })).sessionId, "b1");
+		strictEqual((await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" })).sessionId, "a2");
+		await h.r.command("prompt", { sessionId: "a1" });
+		h.r.send({ type: "extension_ui_response", sessionId: "a1", id: "q" });
+		h.r.send({ type: "extension_ui_response", sessionId: "b1", id: "q" });
+		deepStrictEqual(h.a().commands.at(-1), ["prompt", { sessionId: "a1" }]);
+		deepStrictEqual([h.a().sent.length, h.b().sent.length], [1, 1]);
+		deepStrictEqual(h.r.protocolInfo, { slot: "b" });
+		const listed = await h.r.command<{ sessions: Listed[] }>("list_sessions", { include_workers: true });
+		deepStrictEqual(listed.sessions.map((session) => session.sessionId).sort(), ["a1", "a2", "b1"]);
+		deepStrictEqual(h.statuses, ["ready"]);
+	} },
+	{ name: "a-park-on-the-old-generation-releases-the-file-to-the-active-one", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "a");
+		h.b().status("ready");
+		h.a().status("ready");
+		await flush();
+		await h.r.command("open_session", { sessionPath: "/s/main.jsonl" });
+		h.b().status("ready");
+		await h.r.promote("b");
+		h.a().event({ type: "session_parked", sessionId: "a1", reason: "handoff_parked" });
+		deepStrictEqual(h.events.map((event) => event.type), ["session_parked"]);
+		deepStrictEqual(h.released, ["a"]);
+		strictEqual(h.r.ownerOf("a1"), undefined);
+		strictEqual((await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/main.jsonl" })).sessionId, "b1");
+		h.b().event({ type: "session_parked", sessionId: "b1" });
+		deepStrictEqual(h.released, ["a"]);
+		h.a().event({ type: "agent_start", sessionId: "a9" });
+		strictEqual(h.r.ownerOf("a9"), "a");
+		deepStrictEqual(h.released, ["a"]);
+		await h.r.command("get_state", { sessionId: "a9" });
+		deepStrictEqual(h.a().commands.at(-1), ["get_state", { sessionId: "a9" }]);
+	} },
+	{ name: "an-ended-generation-reports-its-remaining-sessions-closed-and-the-active-one-cannot-be-removed", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "a");
+		h.b().status("ready");
+		h.a().status("ready");
+		await flush();
+		await h.r.command("open_session", { sessionPath: "/s/main.jsonl" });
+		await h.r.promote("b");
+		throws(() => h.r.removeSlot("b"));
+		h.r.removeSlot("a");
+		ok(h.a().stopped);
+		deepStrictEqual(h.events, [{ type: "session_closed", sessionId: "a1", reason: "generation_ended", synthetic: true }]);
+		deepStrictEqual(h.released, ["a"]);
+		deepStrictEqual(h.r.slots().map((view) => view.slot), ["b"]);
+		h.r.removeSlot("a");
+		deepStrictEqual(h.events.length, 1);
+	} },
+	{ name: "a-relisted-old-generation-parks-only-the-sessions-it-no-longer-has", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "a");
+		h.b().status("ready");
+		h.a().status("ready");
+		await flush();
+		await h.r.command("open_session", { sessionPath: "/s/1.jsonl" });
+		await h.r.command("open_session", { sessionPath: "/s/2.jsonl" });
+		await h.r.promote("b");
+		h.a().status("disconnected");
+		await flush();
+		deepStrictEqual(h.events, []);
+		strictEqual(h.r.ownerOf("a1"), "a");
+		h.a().sessions = h.a().sessions.filter((session) => session.sessionId === "a2");
+		h.a().status("ready");
+		await flush();
+		deepStrictEqual(h.events, [{ type: "session_parked", sessionId: "a1", reason: "handoff_parked", synthetic: true }]);
+		strictEqual(h.r.ownerOf("a2"), "a");
+		deepStrictEqual(h.released, ["a"]);
+		strictEqual(h.a().resumed, 1);
+		deepStrictEqual(h.statuses, ["ready"]);
+	} },
+	{ name: "an-old-generation-whose-omo-exited-releases-its-sessions-but-a-running-one-keeps-them", run: async ({ router }) => {
+		for (const [liveness, expected] of [["exited", ["session_closed"]], ["running", []], ["unreachable", []]] as const) {
+			const h = harness(router, ["a", "b"], "a", liveness);
+			h.b().status("ready");
+			h.a().status("ready");
+			await flush();
+			await h.r.command("open_session", { sessionPath: "/s/1.jsonl" });
+			await h.r.promote("b");
+			h.a().status("disconnected");
+			await flush();
+			deepStrictEqual(h.events.map((event) => event.type), expected);
+			strictEqual(h.r.ownerOf("a1"), liveness === "exited" ? undefined : "a");
+		}
+	} },
+	{ name: "the-active-generation-dropping-is-reported-at-once-and-its-return-waits-for-the-gate", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "b");
+		h.a().status("ready");
+		h.b().status("ready");
+		await flush();
+		deepStrictEqual(h.statuses, ["ready"]);
+		h.b().status("disconnected");
+		deepStrictEqual(h.statuses, ["ready", "disconnected"]);
+		h.a().status("disconnected");
+		h.b().status("ready");
+		await flush();
+		deepStrictEqual(h.statuses, ["ready", "disconnected", "ready"]);
+		const views = h.r.slots();
+		deepStrictEqual(views.map((view) => [view.slot, view.active, view.status]), [["a", false, "disconnected"], ["b", true, "ready"]]);
+		throws(() => new router.GenerationRouter([{ slot: "a", url: "ws://x" }], "b", { connect: () => h.a(), liveness: () => Promise.resolve("running"), log: () => {} }, { onEvent: () => {}, onStatus: () => {} }));
+	} },
+	{ name: "bridge-liveness-reads-the-generation-status-and-treats-failures-as-unreachable", run: async ({ router }) => {
+		const seen: string[] = [];
+		const answer = (body: unknown, status = 200) => ((url: string | URL | Request, init?: RequestInit) => {
+			seen.push(`${String(url)} ${init?.method} ${(init?.headers as Record<string, string>).authorization}`);
+			return Promise.resolve(new Response(JSON.stringify(body), { status }));
+		}) as typeof fetch;
+		strictEqual(await router.bridgeLiveness("ws://127.0.0.1:18991", "t", answer({ omo: "exited" })), "exited");
+		strictEqual(seen[0], "http://127.0.0.1:18991/internal/generation POST Bearer t");
+		strictEqual(await router.bridgeLiveness("ws://127.0.0.1:18991", "t", answer({ omo: "running" })), "running");
+		strictEqual(await router.bridgeLiveness("ws://127.0.0.1:18991", "t", answer({ omo: "exited" }, 426)), "unreachable");
+		strictEqual(await router.bridgeLiveness("ws://127.0.0.1:18991", "t", answer({})), "unreachable");
+		strictEqual(await router.bridgeLiveness("ws://127.0.0.1:18991", "t", (() => Promise.reject(new Error("down"))) as unknown as typeof fetch), "unreachable");
+	} },
+];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/runtime/slots.ts", anchor: "function parseRecord(" },
+	{ file: "src/runtime/slots.ts", anchor: "export function parseRegistry(" },
+	{ file: "src/runtime/slots.ts", anchor: "export function readRegistry(" },
+	{ file: "src/runtime/slots.ts", anchor: "export function bridgeMayRun(" },
+	{ file: "src/runtime/generations.ts", anchor: "export function createSnapshot(" },
+	{ file: "src/runtime/generations.ts", anchor: "export function pruneSnapshots(" },
+	{ file: "src/omo/generations.ts", anchor: "export async function bridgeLiveness(" },
+	{ file: "src/omo/generations.ts", anchor: "\tremoveSlot(slot: RuntimeSlot): void {" },
+	{ file: "src/omo/generations.ts", anchor: "\tasync promote(slot: RuntimeSlot): Promise<void> {" },
+	{ file: "src/omo/generations.ts", anchor: "\tprivate route(sessionId: unknown): RuntimeSlot {" },
+	{ file: "src/omo/generations.ts", anchor: "\tprivate async open(params" },
+	{ file: "src/omo/generations.ts", anchor: "\tprivate async seed(gen: Generation): Promise<void> {" },
+	{ file: "src/omo/generations.ts", anchor: "\tprivate onEvent(gen: Generation, event: OmoEvent): void {" },
+	{ file: "src/omo/generations.ts", anchor: "\tprivate onStatus(gen: Generation, status: OmoStatus, detail?: string): void {" },
+	{ file: "src/omo/generations.ts", anchor: "\tprivate checkReady(): void {" },
+];

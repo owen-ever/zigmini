@@ -1,0 +1,75 @@
+import { createHash } from "node:crypto";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
+
+/**
+ * Improvement 77: a generation snapshot is a copy of the installed package that one slot bridge runs from. `bun add -g`
+ * rewrites the installed package in place, and the bridge hands its own folder to OMO as the extension path, so a
+ * bridge that ran from the installed package would load the next version's code under a running generation.
+ * A snapshot is named `<version>-<first 12 hex of a content hash>` and is complete only with its `.complete` marker.
+ */
+
+export const SNAPSHOT_ENTRIES = ["package.json", "bin", "src", "host"] as const;
+export const COMPLETE_MARKER = ".complete";
+
+function files(root: string, entry: string): string[] {
+	const path = join(root, entry);
+	if (!existsSync(path)) return [];
+	if (!statSync(path).isDirectory()) return [entry];
+	const out: string[] = [];
+	for (const name of readdirSync(path).sort()) {
+		if (name === "node_modules" || name === "__pycache__") continue;
+		out.push(...files(root, join(entry, name)));
+	}
+	return out;
+}
+
+export function snapshotDigest(packageRoot: string): string {
+	const hash = createHash("sha256");
+	for (const entry of SNAPSHOT_ENTRIES) {
+		for (const file of files(packageRoot, entry)) {
+			hash.update(file).update("\0").update(readFileSync(join(packageRoot, file))).update("\0");
+		}
+	}
+	return hash.digest("hex");
+}
+
+export function snapshotName(version: string, digest: string): string {
+	return `${version}-${digest.slice(0, 12)}`;
+}
+
+export function isComplete(dir: string): boolean {
+	return existsSync(join(dir, COMPLETE_MARKER));
+}
+
+export function createSnapshot(packageRoot: string, generationsDir: string, version: string): { readonly name: string; readonly dir: string } {
+	const name = snapshotName(version, snapshotDigest(packageRoot));
+	const dir = join(generationsDir, name);
+	if (isComplete(dir)) return { name, dir };
+	mkdirSync(generationsDir, { recursive: true, mode: 0o700 });
+	rmSync(dir, { recursive: true, force: true });
+	const partial = join(generationsDir, `.${name}-${crypto.randomUUID()}`);
+	try {
+		for (const entry of SNAPSHOT_ENTRIES) {
+			const from = join(packageRoot, entry);
+			if (!existsSync(from)) continue;
+			cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split("/").some((part) => part === "node_modules" || part === "__pycache__") });
+		}
+		writeFileSync(join(partial, COMPLETE_MARKER), `${version}\n`);
+		renameSync(partial, dir);
+	} finally {
+		rmSync(partial, { recursive: true, force: true });
+	}
+	return { name, dir };
+}
+
+export function pruneSnapshots(generationsDir: string, keep: ReadonlySet<string>): string[] {
+	if (!existsSync(generationsDir)) return [];
+	const removed: string[] = [];
+	for (const name of readdirSync(generationsDir)) {
+		if (keep.has(name)) continue;
+		rmSync(join(generationsDir, name), { recursive: true, force: true });
+		removed.push(name);
+	}
+	return removed;
+}

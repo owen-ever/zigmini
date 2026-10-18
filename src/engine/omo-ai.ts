@@ -42,11 +42,12 @@ function binPath(home: string, override = process.env.ZGW_OMO_BIN): string {
 }
 
 function launchCommand(options: EngineLaunch): string[] {
-	const bin = options.bin ?? binPath(options.home);
+	const root = options.engineRoot ?? join(options.home, "omo", "current");
+	const bin = options.bin ?? (options.engineRoot ? join(root, "node_modules", ".bin", "omo") : binPath(options.home));
 	const args = launchArgs(options);
 	// Explicit candidate executables retain their own interpreter in either installation mode.
 	if ((options.kind ?? installKind()) === "npm" && !options.bin && !process.env.ZGW_OMO_BIN) {
-		return [options.bun ?? process.execPath, join(options.home, "omo", "current", "node_modules", "omo-ai", "bin", "omo.js"), ...args];
+		return [options.bun ?? process.execPath, join(root, "node_modules", "omo-ai", "bin", "omo.js"), ...args];
 	}
 	return [bin, ...args];
 }
@@ -65,7 +66,7 @@ export const omoAi: EngineAdapter = {
 	launchArgs,
 	launchCommand,
 	env: (agentDir) => ({ OMO_CODING_AGENT_DIR: agentDir, SENPI_CODING_AGENT_DIR: agentDir }),
-	supportedThreadSchema: (home) => supportedSchema(join(home, "omo", "current")),
+	supportedThreadSchema: (home, engineRoot) => supportedSchema(engineRoot ?? join(home, "omo", "current")),
 	async smoke(home) {
 		const command = installKind() === "npm"
 			? [process.execPath, join(home, "omo/current/node_modules/omo-ai/bin/omo.js")]
