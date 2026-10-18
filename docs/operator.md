@@ -1,15 +1,15 @@
 # zigmini-gateway 운영·개발 안내
 
-이 문서는 이 저장소의 운영자와 개발 에이전트를 위한 안내입니다. 이 맥의 Docker 운영, 배포, 브리지, 브랜치·릴리스 규칙, 테스트를 다룹니다. npm으로 설치하는 사용자 안내는 [README](../README.md)에 있습니다. 이 문서의 코드 경로(`host/...`, `./deploy.sh` 등)는 저장소 루트 기준입니다.
+이 문서는 이 저장소의 운영자와 개발 에이전트를 위한 안내입니다. npm으로 설치한 운영 게이트웨이, 배포, 브리지, 브랜치·릴리스 규칙, 테스트를 다룹니다. npm으로 설치하는 사용자 안내는 [README](../README.md)에 있습니다. 이 문서의 코드 경로(`host/...`, `src/...` 등)는 저장소 루트 기준입니다.
 
 
 zigmini(자비스 역할의 개인 AI 어시스턴트)의 게이트웨이입니다. 클라이언트와 실행 코어(omo) 사이에서 대화 라우팅, 이벤트 기록, 승인 중계, 음성 인식을 맡습니다. 설계는 `docs/design-v0.md`를 보세요.
 
 지금 들어 있는 것:
-- 게이트웨이 컨테이너 (Bun + TypeScript)
+- 게이트웨이 (Bun + TypeScript, launchd 에이전트 `com.zigmini.gateway`)
 - Discord 비슷한 웹 개발용 채팅 클라이언트 (게이트웨이가 직접 제공)
 - 호스트 STT 서버 (mlx-whisper, OpenAI 호환 `/v1/audio/transcriptions`)
-- omo 브리지: omo를 플러그인까지 실린 네이티브 RPC 모드로 띄우고, 컨테이너가 붙을 수 있게 토큰 인증 WebSocket으로 열어 줌
+- omo 브리지: omo를 플러그인까지 실린 네이티브 RPC 모드로 띄우고, 게이트웨이가 붙을 수 있게 토큰 인증 WebSocket으로 열어 줌 (launchd 에이전트 `com.zigmini.bridge`)
 - 독립 작업 세션: 작업과 명령을 SQLite에 먼저 기록하고, main 대화와 별도로 실행·보고
 - 웹·Android 확인함: 미답변 질문, 만료된 요청, 전달 확인이 필요한 답변을 대화 기록과 별도로 조회
 
@@ -20,7 +20,7 @@ Discord 봇은 아직 없습니다.
 ```
 브라우저 (http://127.0.0.1:8700)
    │ WebSocket /ws, POST /api/voice
-게이트웨이 컨테이너 ── host.docker.internal ──┬─ omo 브리지  ws://127.0.0.1:18990 (토큰 인증) ── unix 소켓 ── omo --mode rpc (플러그인 포함)
+게이트웨이 ─────────────────────────────────┬─ omo 브리지  ws://127.0.0.1:18990 (토큰 인증) ── unix 소켓 ── omo --mode rpc (플러그인 포함)
                                               └─ STT 서버        http://127.0.0.1:8787/v1
 ```
 
@@ -30,7 +30,7 @@ Discord 봇은 아직 없습니다.
    ```sh
    omo
    ```
-   게이트웨이의 기존 `~/.zigmini-gateway/omo-agent` 설정·인증은 전역 폴더로 복사하지 않습니다. 대화 기록은 기존 `~/.zigmini-gateway/omo-agent/sessions`에 유지합니다. 게이트웨이는 세션을 열 때 `ZGW_OMO_PERMISSION_PRESET` 프리셋을 직접 지정합니다. 운영 compose는 `full-access`를 쓰므로 도구를 쓸 때 권한 요청 카드가 뜨지 않습니다. OMO 5.1부터 이 프리셋이 실제로 적용되므로, `read-only`로 바꾸면 읽기 외 도구마다 권한 카드가 뜹니다.
+   `zigmini migrate`로 옮긴 설치는 대화 기록을 옛 세션 폴더에 그대로 둡니다. DB가 세션 파일의 절대 경로를 저장하기 때문입니다(`~/.zigmini/config.env`의 `ZGW_OMO_SESSION_DIR`). 게이트웨이는 세션을 열 때 `ZGW_OMO_PERMISSION_PRESET` 프리셋을 직접 지정합니다. 운영 설치는 `zigmini setup`이 `full-access`를 써 두므로 도구를 쓸 때 권한 요청 카드가 뜨지 않습니다. OMO 5.1부터 이 프리셋이 실제로 적용되므로, `read-only`로 바꾸면 읽기 외 도구마다 권한 카드가 뜹니다.
 
    웹·앱에서 고른 모델은 게이트웨이 DB에 별도로 저장하고 열린 대화와 이후 생성되는 세션에 적용합니다. 새로고침·재시작·세션 교체 후에도 유지되며, 전역 omo의 기본 모델은 바꾸지 않습니다. 이를 위해 브리지가 `model-control.ts`를 실행 인자로만 로드하고 세션 전용 모델 변경 API를 사용합니다. 전역 확장 설정에는 등록하지 않습니다.
 
@@ -39,38 +39,23 @@ Discord 봇은 아직 없습니다.
 
 ## 실행
 
-호스트 터미널 1, STT 서버 (첫 실행 때 모델을 내려받습니다):
-```sh
-cd host/stt-server && uv run server.py
-```
-
-호스트 터미널 2, omo 브리지 (omo를 띄우고 토큰 파일을 자동으로 만듭니다):
-```sh
-bun host/omo-bridge/bridge.ts
-```
-
-게이트웨이 컨테이너:
-```sh
-./deploy.sh
-```
-
-그다음 브라우저에서 http://127.0.0.1:8700 을 엽니다.
-
-### 한 번에 켜기 / 끄기 / 점검
+운영 설치와 실행은 npm 패키지로 합니다. 설치 절차는 [README의 "설치"](../README.md#설치)입니다.
 
 ```sh
-./start.sh          # Docker Desktop, STT, TTS(mlx-serve), omo 브리지, 게이트웨이 컨테이너를 차례로 띄움 (떠 있는 건 건너뜀)
-./doctor.sh         # 상태 점검
-./doctor.sh --fix   # 이상 있는 서버만 다시 띄움
-./voice.sh off      # 음성 서버 3개(STT, mlx-serve, 지그 음성)를 바로 끄고 웹·앱 음성 기능을 숨김 (on: 다시 켜기, status: 상태)
-./stop.sh           # 게이트웨이 컨테이너, omo 브리지, STT 종료 (Docker Desktop과 mlx-serve는 다른 프로그램도 써서 안 끔)
-./deploy.sh         # 코드 바꾼 뒤 게이트웨이 컨테이너만 다시 배포: 의존성 설치(--frozen-lockfile)+타입 검사+단위 테스트 → 새 이미지 빌드(기존 컨테이너는 계속 동작) → 교체 → 헬스체크, 실패하면 이전 이미지로 롤백
-host/omo-bridge/restart.sh  # 브리지와 OMO만 다시 띄움 (브리지 코드·OMO 버전 적용). 아래 "업데이트 절차" 참고
+zigmini start                      # 게이트웨이와 브리지를 launchd에 등록하고 시작
+zigmini status                     # launchd 상태, health, 권한 동의 상태
+zigmini doctor                     # 전체 점검. --fix는 이상 있는 launchd 에이전트만 다시 띄움
+zigmini restart [gateway|bridge]   # 다시 시작
+zigmini stop                       # 게이트웨이와 브리지 종료. 진행 중인 OMO 작업도 끝남
 ```
+
+음성 서버(STT, TTS)는 웹 화면의 "음성 설치"와 "음성 켜짐/꺼짐"으로 설치하고 켜고 끕니다. 로그는 `~/.zigmini/logs`의 `gateway.log`, `bridge.log`, `updater.log`입니다. 그다음 브라우저에서 http://127.0.0.1:8700 을 엽니다.
+
+개발 중에는 운영 홈(`~/.zigmini`)과 운영 포트를 쓰지 않습니다. 임시 홈(`ZIGMINI_HOME`)과 다른 포트로 띄웁니다. 계약 테스트 하네스(`test/contract/harness.ts`)가 그 예입니다. 운영 `ZGW_*`·`ZIGMINI_*` 변수는 테스트 셸에서 지웁니다(버그 97).
 
 ### 게이트웨이가 다시 떴을 때 작업 이어가기
 
-게이트웨이는 omo 세션을 `retain_on_disconnect`로 열기 때문에, 게이트웨이 컨테이너가 재시작돼도 omo는 하던 작업을 계속합니다. 다시 뜬 게이트웨이는 omo에 붙자마자 기록상 끝나지 않은 턴이 있는 대화를 같은 세션 경로로 다시 열어 이렇게 처리합니다.
+게이트웨이는 omo 세션을 `retain_on_disconnect`로 열기 때문에, 게이트웨이가 재시작돼도 omo는 하던 작업을 계속합니다. 다시 뜬 게이트웨이는 omo에 붙자마자 기록상 끝나지 않은 턴이 있는 대화를 같은 세션 경로로 다시 열어 이렇게 처리합니다.
 
 - 아직 진행 중: 그 세션에 다시 붙어 이후 답을 그대로 이어 받습니다.
 - 꺼져 있던 동안 끝남: 세션 기록에서 못 받은 답을 채우고 턴을 마무리합니다.
@@ -103,16 +88,26 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 취소되어도 부모를 교체하거나 기존 입력을 재전송하지 않습니다. 준비 상태를
 제공하지 않는 이전 실행 환경은 유휴로 추정하지 않고 기존 세션을 유지합니다.
 
-### 업데이트 절차
+### 에이전트 규칙 파일
 
-업데이트 대상은 세 가지입니다. 대상마다 적용 방법이 다릅니다.
+브리지는 main 세션과 작업 세션의 지시문 뒤에 규칙 파일 두 개를 붙입니다(개선 115, `src/agent-rules.ts`).
+
+| 파일 | 내용 | 바뀌는 때 |
+| --- | --- | --- |
+| 패키지의 `assets/agent/gateway-rules.md` | 모든 설치에 공통인 규칙. 개인 값을 넣지 않습니다. | zigmini 업데이트 |
+| `~/.zigmini/rules.md` (`ZIGMINI_HOME` 기준) | 이 설치에만 쓰는 규칙(호칭, 언어, 계정, 경로 등). 패키지와 저장소에 넣지 않습니다. 두 파일이 부딪치면 이 파일이 이깁니다. | 사용자가 직접 고침 |
+
+- `zigmini setup`은 `rules.md`가 없을 때만 설명 주석만 있는 빈 파일을 만듭니다. 있는 파일은 건드리지 않습니다.
+- 반영 시점: 세션이 열릴 때 두 파일을 읽습니다. 새 대화, 세션 교체, 브리지 재시작, 업데이트 뒤에 열리는 세션부터 바뀐 내용을 씁니다. 이미 열린 세션은 이전 내용을 씁니다. 바로 적용하려면 쉬는 때 `zigmini restart bridge`를 실행합니다.
+- `<!-- -->` 주석은 붙이지 않습니다. 주석만 있는 파일, 없는 파일, 32KB보다 큰 파일, 읽을 수 없는 파일은 건너뜁니다.
+- 브리지 로그(`~/.zigmini/logs/bridge.log`)에 세션마다 한 줄이 남습니다. 예: `agent rules: package=used(<경로>) install=missing`. 규칙 내용은 로그에 남기지 않습니다.
+
+### 업데이트 절차
 
 | 대상 | 파일 | 적용 방법 | 세션 영향 |
 | --- | --- | --- | --- |
-| 게이트웨이 컨테이너 | `src`, `web`, `Dockerfile`, `compose.yaml`, `package.json`, `bun.lock` | `./deploy.sh` | 없음. 수 초 동안 연결만 끊깁니다. |
-| 브리지 코드 | `host/omo-bridge/*.ts` | `host/omo-bridge/restart.sh` | 브리지와 OMO가 다시 뜹니다. 진행 중인 턴은 끊깁니다. |
-| OMO 버전 | `~/.zigmini-gateway/omo/current` | 사전 검증 뒤 별도 교체 승인 시 `./check-omo.sh <버전> --accept` 뒤 `restart.sh`. 04:00 예약은 비활성 | 위와 같습니다. |
 | npm 설치 전체(게이트웨이·브리지·엔진) | 전역 패키지 `zigmini`, `~/.zigmini` | `zigmini update` 또는 웹 설정의 "업데이트" | 대상 버전이 `package.json` `zigmini.updateStrategies`에 `generationHandoff`를 두면 무중단 전환(개선 77)입니다. 새 실행 세대를 빈 슬롯(a·b)에서 띄우고, 게이트웨이만 다시 시작하고, 이전 세대를 배수합니다. 진행 중인 턴은 끊기지 않습니다. 그렇지 않으면 브리지와 게이트웨이를 함께 다시 시작합니다. |
+| 브리지만 다시 시작 | 없음 | `zigmini restart bridge` | 브리지와 OMO가 다시 뜹니다. 진행 중인 턴은 끊깁니다. |
 
 무중단 전환의 상태는 `~/.zigmini/run/runtime-slots.json`(슬롯마다 `starting`·`active`·`draining`, 포트, 실행본 사본 `~/.zigmini/generations/<버전>-<해시>`, 엔진 폴더)과 `/api/health`의 `runtime`에 있습니다. 슬롯 b의 브리지는 launchd 라벨 `com.zigmini.bridge-b`, 로그 `logs/bridge-b.log`를 씁니다. 이 파일은 업데이트 도우미만 씁니다. 손으로 고치지 않습니다. 계획: `.omo/plans/gateway-zero-downtime-upgrade.md` 0절.
 
@@ -141,17 +136,18 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 - 설치: 체크아웃마다 한 번 `git config core.hooksPath .githooks`를 실행합니다. 같은 체크아웃의 모든 worktree에 적용됩니다. main 체크아웃에는 설치되어 있습니다.
 - 한계: GitHub 웹에서 직접 바꾸는 일, 훅을 설치하지 않은 다른 기기·클론, `git push --no-verify`는 막지 못합니다.
 
-#### 게이트웨이 컨테이너
+#### 운영 업데이트
 
-1. 위 "main 반영 규칙"으로 dev→main PR을 CI 통과 뒤 머지하고, main 체크아웃을 `git pull --ff-only origin main`으로 갱신합니다.
-2. main 체크아웃에서 `./deploy.sh`를 실행합니다. `deploy.sh`는 검사 전에 `bun install --frozen-lockfile`로 의존성을 `bun.lock`에 맞춥니다. `bun.lock`이 `package.json`과 맞지 않으면 배포가 멈춥니다.
-3. `curl -s http://127.0.0.1:8700/api/health`에 `"omo":"ready"`가 있는지 확인합니다.
+1. 위 "main 반영 규칙"으로 dev→main PR을 CI 통과 뒤 머지합니다(사용자 허가). main 체크아웃을 `git pull --ff-only origin main`으로 갱신합니다.
+2. 아래 "운영 배포의 버전 번호" 6으로 npm에 발행합니다(사용자 허가).
+3. 설치된 게이트웨이를 업데이트합니다(사용자 허가). 웹 설정의 "업데이트"를 누르거나 `zigmini update`를 실행합니다.
+4. `curl -s http://127.0.0.1:8700/api/health`에 `"omo":"ready"`와 새 버전이 있는지 확인합니다.
 
-세션이 작업 중이어도 기다리지 않습니다. 게이트웨이는 다시 뜨면서 같은 OMO 세션에 다시 붙습니다. 유지보수 잠금, 정지 구간 확인, 전후 대조는 필요하지 않습니다. `deploy.sh`는 브리지 코드가 실행 중인 브리지와 다르면 끝에 안내를 출력합니다.
+세션이 작업 중이어도 기다리지 않습니다. 게이트웨이는 다시 뜨면서 같은 OMO 세션에 다시 붙습니다. 유지보수 잠금, 정지 구간 확인, 전후 대조는 필요하지 않습니다.
 
 #### 운영 배포의 버전 번호
 
-운영 배포(`main` 머지 뒤 `./deploy.sh`, 또는 폰 APK 설치)마다 새 번호를 붙입니다.
+운영 배포(`main` 머지 뒤 npm 발행과 업데이트, 또는 폰 APK 설치)마다 새 번호를 붙입니다.
 
 1. 다음 미사용 beta 번호를 정합니다(예: `0.7.0-beta.7`). `git tag -l`, `git ls-remote --tags origin`, `gh release list`에 없는 번호여야 합니다.
 2. `dev`에서 릴리스 단위 브랜치를 만들고 버전 커밋을 만듭니다. `package.json`의 `version`, `android/app/build.gradle.kts`의 `versionName`(같은 번호)과 `versionCode`(+1)를 바꿉니다. `CHANGELOG.md`의 `## Unreleased` 중 배포 항목을 `## <버전> - <날짜>` 절로 옮기고 사용자 변화, 호환성, 검증 결과, 알려진 문제를 씁니다. dev→main PR에는 `dev` 전체가 들어가므로 이때는 `## Unreleased` 항목을 모두 옮깁니다.
@@ -164,9 +160,8 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
    3. 스크립트가 출력한 명령 `npm publish dist/release/zigmini-<버전>.tgz --access public --tag latest --otp <코드>`를 실행합니다.
    4. `npm view zigmini@<버전> version`이 새 버전을 출력하는지 확인합니다.
    5. GitHub Pre-release `v<버전>`에 같은 APK(`assets/android/zigmini.apk`)를 첨부합니다.
-7. main 체크아웃을 `git pull --ff-only origin main`으로 갱신하고 게이트웨이를 새 버전으로 바꿉니다. 방법은 설치 방식마다 다릅니다.
-   - Docker·저장소 설치: `./deploy.sh`를 실행합니다.
-   - npm 설치(6의 발행 뒤): 웹 설정의 "업데이트"에서 "지금 확인"을 누르고, 새 버전이 보이면 "업데이트"를 누릅니다. 터미널에서는 `zigmini update`(버전을 비우면 latest)를 실행합니다. 두 방법 모두 DB 백업 → 새 버전 설치 → 게이트웨이·브리지 재시작 → 상태 확인을 하고, 실패하면 이전 버전으로 되돌립니다. 재시작하는 동안 연결과 진행 중인 턴이 잠시 끊깁니다. 웹은 다시 연결되면 설정의 "지금 버전"과 결과 줄을 다시 보입니다.
+7. main 체크아웃을 `git pull --ff-only origin main`으로 갱신하고, 설치된 게이트웨이를 새 버전으로 업데이트합니다(6의 발행 뒤, 사용자 허가).
+   - 웹 설정의 "업데이트"에서 "지금 확인"을 누르고, 새 버전이 보이면 "업데이트"를 누릅니다. 터미널에서는 `zigmini update`(버전을 비우면 latest)를 실행합니다. 두 방법 모두 DB 백업 → 새 버전 설치 → 게이트웨이·브리지 재시작 → 상태 확인을 하고, 실패하면 이전 버전으로 되돌립니다. 재시작하는 동안 연결과 진행 중인 턴이 잠시 끊깁니다. 웹은 다시 연결되면 설정의 "지금 버전"과 결과 줄을 다시 보입니다.
 
    `/api/health`와 채팅 `/version`의 버전·빌드 커밋을 확인합니다. APK는 같은 커밋에서 `./android/build.sh apk`로 빌드해 설치합니다.
 8. 머지 커밋의 `main` push CI 결과를 확인합니다. 실패하면 우회하지 않고 원인을 기록합니다.
@@ -198,14 +193,10 @@ bun scripts/release-pack.ts   # 또는 ./android/build.sh release
 
 키체인 항목이 없으면 `security`가 종료 코드 44로 끝나고 비밀번호 파일은 비어 있습니다. 이때는 빌드하지 않습니다. 빌드가 끝나면 `./android/build.sh release`가 출력한 `apksigner verify --print-certs`의 인증서가 하나이고 SHA-256이 위 지문과 같은지 확인합니다.
 
-#### 브리지 코드
+#### 브리지만 다시 시작
 
-1. 위 "게이트웨이 컨테이너"의 1~2를 마칩니다.
-2. `host/omo-bridge/restart.sh`를 실행합니다. `/api/health`의 `busy`가 `true`이면 스크립트가 거부합니다.
-3. 진행 중인 턴을 끊어도 되면 `--force`를 붙입니다. 웹 지그의 OMO가 직접 부를 때는 `--delay 30`을 붙여 자기 턴을 끝낼 시간을 둡니다.
-4. 스크립트가 `gateway health`에 `"omo":"ready"`를 출력하는지 확인합니다.
-
-그 뒤 스크립트는 운영 `omo/current`가 아닌 OMO 버전의 분리된 RPC 호스트 데몬 중 연결된 클라이언트가 없는 것을 SIGTERM으로 멈추고 결과를 출력합니다(`host/omo-bridge/rpc-host-gc.ts`, 버그 62). 현재 버전 데몬, 브리지와 그 OMO, `~/.omo` CLI 데몬은 건드리지 않습니다. `./doctor.sh`는 같은 대상을 나열만 합니다.
+1. `zigmini restart bridge`를 실행합니다. 진행 중인 턴은 끊깁니다. 쉬는 때에 실행합니다.
+2. `zigmini status`의 health에 `"omo":"ready"`가 있는지 확인합니다.
 
 main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작 뒤 첫 요청이 한도를 넘을 수 있습니다. 재시작 전에 `docs/open-issues.md`를 확인합니다.
 
@@ -214,50 +205,25 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 - 사전 검증의 기준 문서는 [임시 OMO 검증 전용 절차](../host/omo-check/patches/README.md#임시-omo-검증-전용-절차)입니다. work `ee398023`처럼 시작 시 npm 최신 버전을 고정하고, 운영과 분리한 후보의 패치·비교 테스트로 교체 가능 여부까지만 보고합니다. 향후 04:00 검증도 같은 방식입니다. 검증 완료와 운영 교체 완료를 구분합니다.
 - 게이트웨이 코드·테스트 수정은 원인·영향·범위를 보고하고 **적용 전에 사용자 컨펌**을 받습니다. OMO 패치 포팅과 제품 코드 수정은 별개입니다.
 - `com.zigmini.omo-check`의 버전 변경 조건, 예약 재개 허가와 실제 활성화 상태는 [기준 문서의 예약 절](../host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이)을 확인합니다.
-- 게이트웨이가 쓰는 OMO는 `~/.zigmini-gateway/omo/current` 하나로만 정합니다. 운영 시작 설정에는 `ZGW_OMO_BIN`을 넣지 않습니다.
+- 운영 게이트웨이가 쓰는 OMO는 `~/.zigmini/omo/current` 하나로만 정합니다. 운영 시작 설정에는 `ZGW_OMO_BIN`을 넣지 않습니다.
+- OMO 버전은 패키지에 묶여 있습니다. 패키지의 `src/engine/compat.json`이 버전을 정하고, `zigmini setup`과 `zigmini update`가 그 버전을 `~/.zigmini/omo/<버전>`에 설치하고 `current`를 바꿉니다. 실패하면 업데이트가 이전 엔진으로 되돌립니다. 그래서 OMO 교체는 새 `compat.json`을 넣은 릴리스와 그 업데이트로 합니다.
 - `check.ts`는 새 버전을 `omo/<버전>`에 설치합니다. 그 버전의 패치 매니페스트가 있으면 `omo/<버전>-zgw`를 빌드합니다(`host/omo-check/patches/README.md`). 그다음 계약 테스트와 단위 테스트를 실행합니다.
-- 일반 실행 `./check-omo.sh <고정 버전>`은 검증만 합니다. `--accept`는 유지보수 잠금을 얻어 테스트를 통과한 빌드로 `current`와 `src/engine/compat.json`을 바꿉니다. 실행 중인 OMO는 별도 `restart.sh`로 바꿉니다. 이 `restart.sh`가 이전 버전의 유휴 RPC 호스트 데몬도 멈춥니다(버그 62). `--accept`·배포·재시작·launchd 활성화는 사전 검증에서 제외합니다. `check-omo.sh`와 `host/omo-check/check.ts`는 checkout 전용 개발자 명령입니다(`bin`에 없고 패키지에 `test/`가 없음). 테스트 묶음이 실패하면 체크 JSON에 `processes`(bun·omo 프로세스 요약)와 `slots`(슬롯 상태)가 남습니다.
-- **아래는 기존 자동 교체 동작이며 검증 전용 예약에 쓰지 않습니다.** `--nightly`는 유지보수 잠금을 얻어 `current`와 `compat.json`을 바꾼 뒤 OMO를 재시작하고 검증합니다. 실패하면 이전 버전 복구를 시도합니다. 테스트에 실패한 버전은 `omo/blocked`에 적고 다음 야간 실행에서 건너뜁니다. 검증 전용 예약의 허가 경계는 위 기준 문서를 따릅니다.
-- 잠금을 막는 것: 진행 중인 턴, OMO 대기 메시지, 답을 기다리는 질문과 대화상자, 끝나지 않은 작업, 전달이 불확실한 작업 명령, main의 미완료 Goal·todo. 이 상태는 OMO 메모리에만 있어 재시작하면 사라집니다.
-- 잠금을 막지 않는 것: 쉬는 작업 세션(열려 있어도 됩니다), 확인함의 미해결 결정(SQLite에 남습니다).
-- 일시적인 사유로 잠금을 얻지 못하면 06:30까지 60초마다 다시 시도합니다.
+- 일반 실행 `./check-omo.sh <고정 버전>`은 검증만 합니다. 시험은 `ZIGMINI_HOME`을 임시 폴더로 바꿔 운영 홈과 분리합니다. `check-omo.sh`와 `host/omo-check/check.ts`는 checkout 전용 개발자 명령입니다(`bin`에 없고 패키지에 `test/`가 없음). `--accept`와 `--nightly`는 운영 설치를 바꾸는 데 쓰지 않습니다. 테스트 묶음이 실패하면 체크 JSON에 `processes`(bun·omo 프로세스 요약)와 `slots`(슬롯 상태)가 남습니다.
 
 ### 로그인할 때 자동 실행 (launchd)
 
-LaunchAgent `com.zigmini.gateway`가 로그인할 때 `start.sh`를 한 번 돌립니다. 계속 감시하며 되살리지는 않으므로, 도중에 죽은 서버는 `./doctor.sh --fix`로 다시 띄웁니다.
+`zigmini start`(그리고 `zigmini setup`)가 이 macOS 사용자의 LaunchAgent를 등록합니다. 게이트웨이와 브리지는 로그인할 때 뜨고, 오류로 끝나면 launchd가 다시 띄웁니다.
 
-리포는 `~/Documents`, `~/Desktop`, `~/Downloads` 밖(예: `~/Developer/zigmini-gateway`)에 있어야 합니다. 이 폴더들은 macOS 개인정보 보호 대상이라 launchd가 띄운 셸이 `Operation not permitted`로 막힙니다. 설치 스크립트가 이 경우 등록을 거부합니다.
+| 라벨 | 하는 일 | 로그 |
+| --- | --- | --- |
+| `com.zigmini.gateway` | 게이트웨이 | `~/.zigmini/logs/gateway.log` |
+| `com.zigmini.bridge` | 브리지와 OMO (실행 슬롯 a) | `~/.zigmini/logs/bridge.log` |
+| `com.zigmini.bridge-b` | 무중단 전환 중의 다른 실행 슬롯 b | `~/.zigmini/logs/bridge-b.log` |
+| `com.zigmini.updater` | 업데이트 도우미. 업데이트 때 한 번만 돕니다 | `~/.zigmini/logs/updater.log` |
 
-**등록** (평소 쓰는 터미널에서 실행하세요. launchd는 셸 PATH를 모르므로 그 터미널의 PATH를 plist에 적어 둡니다):
-```sh
-host/launchd/install.sh
-```
-- `~/Library/LaunchAgents/com.zigmini.gateway.plist`를 만들고 바로 등록합니다. 등록하면서 `start.sh`가 한 번 돕니다.
-- 다시 실행하면 기존 등록을 지우고 새로 씁니다. 저장소 위치를 옮겼거나 docker/uv/bun/omo/node 경로가 바뀌었으면 다시 실행하세요.
-
-**해제**:
-```sh
-host/launchd/install.sh --uninstall
-```
-스크립트가 없을 때 손으로 지우려면:
-```sh
-launchctl bootout gui/$(id -u)/com.zigmini.gateway
-rm ~/Library/LaunchAgents/com.zigmini.gateway.plist
-```
-해제해도 이미 떠 있는 서버는 그대로입니다. 끄려면 `./stop.sh`.
-
-**확인**:
-```sh
-launchctl print gui/$(id -u)/com.zigmini.gateway | grep -E 'state|last exit code'   # 등록 여부와 마지막 실행 결과 (0이면 정상)
-tail -f ~/.zigmini-gateway/logs/launchd.log                                           # 로그인 때 돈 start.sh 출력
-launchctl kickstart gui/$(id -u)/com.zigmini.gateway                                  # 로그아웃 없이 지금 한 번 다시 돌리기
-```
-
-**음성 설정 감시 (선택, 개선 71)**: 웹 화면의 "음성 켜짐/꺼짐"으로 호스트의 음성 서버 3개까지 바로 멈추고 띄우려면 감시 에이전트를 한 번 등록합니다. `host/voice/watch.sh`가 2초마다 `~/.zigmini-gateway/gateway-data/voice-setting`을 보고 바뀌면 `./voice.sh apply`를 돌립니다. 게이트웨이와 브리지는 다시 띄우지 않습니다. 등록하지 않으면 웹 토글은 게이트웨이·웹·앱에만 적용되고, 호스트 서버는 `./voice.sh on|off`로 바꿉니다.
-```sh
-host/launchd/install-voice-watch.sh              # com.zigmini.voice-watch 등록 (KeepAlive, 로그 ~/.zigmini-gateway/logs/voice-watch.log)
-host/launchd/install-voice-watch.sh --uninstall  # 해제
-```
+- 등록 해제: `zigmini stop --uninstall`.
+- 확인: `zigmini status`, 또는 `launchctl print gui/$(id -u)/com.zigmini.gateway | grep -E 'state|last exit code'`.
+- 서비스 설정(`PATH`, 포트, 권한 프리셋 등)은 `~/.zigmini/config.env`에 있습니다. 고친 뒤 `zigmini restart`로 적용합니다.
 
 ## 웹 클라이언트
 
@@ -276,19 +242,19 @@ host/launchd/install-voice-watch.sh --uninstall  # 해제
 | 변수 | 기본값 | 뜻 |
 |---|---|---|
 | `ZGW_PORT` | 8700 | 게이트웨이 포트 |
-| `ZGW_OMO_URL` | ws://127.0.0.1:18990 | omo 브리지 주소 (컨테이너에서는 host.docker.internal) |
+| `ZGW_OMO_URL` | ws://127.0.0.1:18990 | omo 브리지 주소 |
 | `ZGW_OMO_AGENT_DIR` | ~/.omo/agent | 브리지가 사용하는 전역 omo 설정·인증 폴더. 별도 테스트 환경에서만 재정의 |
-| `ZGW_OMO_SESSION_DIR` | ~/.zigmini-gateway/omo-agent/sessions | 대화별 omo 세션 파일 경로 (호스트 기준) |
-| `ZGW_OMO_PERMISSION_PRESET` | read-only (운영 compose는 full-access) | 세션을 열 때 쓰는 omo 권한 프리셋 |
-| `ZGW_OMO_TOKEN_FILE` | ~/.zigmini-gateway/secrets/omo-ws-token | 브리지 토큰 파일 |
+| `ZGW_OMO_SESSION_DIR` | ~/.zigmini/sessions | 대화별 omo 세션 파일 경로 |
+| `ZGW_OMO_PERMISSION_PRESET` | read-only (운영 설치는 `zigmini setup`이 full-access로 씀) | 세션을 열 때 쓰는 omo 권한 프리셋 |
+| `ZGW_OMO_TOKEN_FILE` | ~/.zigmini/secrets/omo-ws-token | 브리지 토큰 파일 |
 | `ZGW_OMO_CWD` | $HOME | omo가 작업할 호스트 경로 |
 | `ZGW_STT_PROVIDER` | openai-compatible | STT 제공자 어댑터 |
 | `ZGW_STT_BASE_URL` | http://127.0.0.1:8787/v1 | STT 서버 주소 |
 | `ZGW_STT_LANGUAGE` | ko | 인식 언어 |
 | `ZGW_APPROVAL_TIMEOUT_MS` | 600000 | 실시간 요청 대기 기한. 만료는 사용자 거절이나 승인으로 간주하지 않음 |
-| `ZGW_DATA_DIR` | ./data (컨테이너는 /data) | SQLite 저장 위치 |
+| `ZGW_DATA_DIR` | ~/.zigmini/data | SQLite 저장 위치 |
 
-compose는 `~/.zigmini-gateway/gateway-data`를 `/data`로 연결합니다. 실행 중 백업은 SQLite `VACUUM INTO`로 할 수 있습니다.
+운영 값은 `~/.zigmini/config.env`에 있고, launchd 에이전트가 시작할 때 읽습니다. 실행 중 백업은 게이트웨이 자신의 연결(SQLite `VACUUM INTO`)로 합니다. 업데이트는 시작 전에 DB를 백업합니다.
 
 ## 테스트
 
@@ -355,7 +321,7 @@ Android APK를 새로 배포할 때는 해당 빌드의 `versionName`을 릴리�
 
 ## 보안 메모
 
-- Docker Desktop에서는 이 Mac의 모든 컨테이너가 `host.docker.internal`로 호스트 루프백 포트에 닿습니다. 브리지 토큰이 유일한 접근 통제이므로 토큰 파일은 0600으로 두고 공유하지 마세요. omo 네이티브 RPC 소켓 자체는 macOS에서 인증이 없으니 브리지만 쓰게 두세요.
+- 브리지는 `127.0.0.1`에만 열립니다. 그래도 이 맥의 다른 프로세스는 그 포트에 닿을 수 있습니다. 브리지 토큰이 유일한 접근 통제이므로 토큰 파일은 0600으로 두고 공유하지 마세요. omo 네이티브 RPC 소켓 자체는 macOS에서 인증이 없으니 브리지만 쓰게 두세요.
 - 게이트웨이 웹 포트는 `127.0.0.1`에만 열려 있습니다. 밖에서 쓰려면 Tailscale Serve 같은 방식으로 여세요.
 - 앱 연결은 기기별 페어링 자격 증명을 사용하며, 권한을 회수하면 해당 API·소켓
   접근도 차단합니다. 실행 권한은 별도로 OMO 세션 권한 프리셋(운영: full-access)을

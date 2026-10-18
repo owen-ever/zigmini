@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 기능: 브리지가 main·작업 세션 지시문 뒤에 패키지 공통 규칙(`assets/agent/gateway-rules.md`)과 설치별 규칙(`~/.zigmini/rules.md`)을 붙입니다. 새 세션부터 적용되고, `zigmini setup`은 `rules.md`가 없을 때만 빈 파일(설명 주석)을 만듭니다. 운영 문서와 `AGENTS.md`의 Docker 운영 배포 설명을 npm 방식(`zigmini update`, launchd, `~/.zigmini`)으로 바꿨습니다. 호환성 영향은 없습니다(개선 115).
 - 문서: 패치 예정 노트에 개선 114(Android 앱 버전 정보를 연결 상태 짧게 누르기 화면인 게이트웨이 연결 관리로 옮기기)를 추가했습니다. 앱 동작은 아직 바뀌지 않습니다. 호환성 영향은 없습니다.
 
 ## 0.8.0-beta.1 - 2026-10-18
