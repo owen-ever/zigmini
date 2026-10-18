@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 문서: 패치 예정 노트에 버그 111(npm 설치의 `/version`이 빌드 커밋을 "알 수 없음"으로 보임)과 개선 112(GitHub Actions 결제가 막혔을 때 이 맥을 self-hosted runner로 CI 돌리기)를 기록했습니다. 사용자 동작은 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 버그 104(npm `zigmini start`·`restart`·`status`가 느리게 준비되는 게이트웨이를 실패로 판정, 대기 120초·health 요청 3초), 105(migrate-run 되돌리기가 옛 `start.sh`를 두 번 실행), 98(migrate가 옛 plist PATH를 거르지 않고 옮김), 99(복구가 끝난 뒤에도 게이트웨이 CPU가 거의 100%이고 모든 HTTP 응답이 약 5.6초, 원인 미확인)를 기록했습니다. 사용자 동작은 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 버그 100(웹 설정 창을 연 채 폰을 QR로 등록하면 "등록된 기기" 목록에 바로 나타나지 않음, QR 등록 경로가 `device.list`를 보내지 않음)을 기록했습니다. 사용자 동작은 바뀌지 않습니다.
 - 수정(버그 104): npm `zigmini setup`·`start`·`restart`가 게이트웨이 준비를 최대 600초(이전 120초) 기다리고 30초마다 진행 줄을 보입니다. health 요청 1회 제한을 15초(이전 3초, migrate-run은 5초)로 늘려 느리게 답하는 게이트웨이를 `zigmini status`와 migrate-run이 "응답 없음"으로 보지 않습니다. 호환성 변경은 없습니다.
