@@ -30,7 +30,7 @@
 | 91 | [확인함의 '상태 확인'·답·삭제가 main에 보내는 내부 명령(`ZGW_DECISION_COMMAND`)이 채팅창에 사용자 메시지로 보임](#91-확인함의-상태-확인답삭제가-main에-보내는-내부-명령zgw_decision_command이-채팅창에-사용자-메시지로-보임) | 미착수 | 미정 | 미배정 |
 | 92 | [OMO 재연결 때 끝난 작업까지 모든 작업 세션을 하나씩 다시 열어 재시작이 약 1분 걸림](#92-omo-재연결-때-끝난-작업까지-모든-작업-세션을-하나씩-다시-열어-재시작이-약-1분-걸림) | 미착수 · 우선순위: 다음 버그 패치 1순위 (사용자 지정, 2026-10-18) | beta.16 다음 버그 패치(번호는 배정 때 정함) | 미배정 |
 | 93 | [질문과 무관한 채팅 한 줄이 main의 답 대기 없는 질문을 재확인 상태로 바꿔, 확인함에서 고른 답이 버려짐](#93-질문과-무관한-채팅-한-줄이-main의-답-대기-없는-질문을-재확인-상태로-바꿔-확인함에서-고른-답이-버려짐) | 미착수 | 미정 | 미배정 |
-| 95 | [Docker 운영에서 외부 접속을 고르지 않으면 기기 등록 QR 만들기가 500으로 실패함 (`/sbin/route` 없음)](#95-docker-운영에서-외부-접속을-고르지-않으면-기기-등록-qr-만들기가-500으로-실패함-sbinroute-없음) | 미착수 | 미정 | 미배정 |
+| 95 | [Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)](#95-docker-운영에서-기기-등록-qr-만들기가-500으로-실패하고-웹-설정-외부-접속도-저장하지-못함-sbinroute-없음-access-홈이-마운트-밖) | 미착수 | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -493,7 +493,7 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** dev `605252c`의 `src/store.ts:338-346,1473-1494,1526-1537`, `src/decisions.ts:150-152,441-445,459-467`, `src/hub.ts:1743,1750`, `host/omo-bridge/bridge.ts:283-284`, `web/app.js:3162-3166,3215`, `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1633`, `test/contract/blocked-main-question.contract.test.ts:216-223`, `CHANGELOG.md:262`. decision 상태 변화(revision 2, `needs_review`, `context_changed`, 07:00:18Z)는 main의 조회 결과이고, 이 작업에서 다시 조회하지 않았습니다.
 
-### 95. Docker 운영에서 외부 접속을 고르지 않으면 기기 등록 QR 만들기가 500으로 실패함 (`/sbin/route` 없음)
+### 95. Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)
 
 - **발견:** 2026-10-18 약 16:28 KST, 운영 0.7.0-beta.16(Docker 컨테이너). main이 기록을 요청했습니다(작업 35627d04). 사용자가 아직 모르던 원인입니다.
 - **증상(확인됨, main 관찰):** 웹 설정 "기기 등록"이 "QR을 만들지 못했습니다 (http_500)"를 보입니다. "외부 접속"은 "지금: 고르지 않음"입니다. 게이트웨이 로그에는 `ENOENT: no such file or directory, posix_spawn '/sbin/route'`(`defaultRouteInterface` `src/enroll.ts:65` ← `accessUrl` ← `createEnrollToken` ← `handle` `src/main.ts:514`)와 `POST - /api/enroll/tokens failed`가 남았습니다. 스크린샷: `~/.zigmini-gateway/gateway-data/media/up-20261018T072819-ec97b8fb.png`.
@@ -501,20 +501,22 @@
   1. `accessUrl()`은 `<home>/access.json`이 있으면 그 `url`을 쓰고, 없으면 macOS 전용 `/sbin/route -n get default`로 기본 경로 인터페이스를 찾습니다(`src/enroll.ts:64-97`).
   2. 이 맥의 운영은 checkout·Docker 실행이라 setup 단계가 없고, setup이 쓰는 `access.json`도 없습니다(`~/.zigmini-gateway/gateway-data/`에 없음).
   3. 컨테이너는 Linux(`oven/bun:1`)라 `/sbin/route`가 없습니다. `Bun.spawnSync`가 예외를 던지고 `defaultRouteInterface()`가 잡지 않습니다. 그래서 `accessUrl()`이 null을 돌려주지 못하고, 이미 있는 503 `access_url_unknown` 처리(`src/enroll.ts:109`) 대신 500이 됩니다.
-- **웹 설정 "외부 접속"(POST `/api/access`)으로 우회할 수 있는가(코드 확인, 동작하지 않음):**
+- **웹 설정 "외부 접속"(POST `/api/access`)으로 우회할 수 있는가(확인됨, 동작하지 않음):**
   1. `/api/access`와 `accessUrl()`은 둘 다 `runtimeHome()`을 씁니다(`src/main.ts:516,522`). 읽는 곳과 쓰는 곳은 같습니다.
-  2. 그러나 `runtimeHome()`은 `ZIGMINI_HOME` → `ZGW_HOME` → `$HOME/.zigmini`입니다(`src/runtime/paths.ts:63-65`). `compose.yaml:11-27`과 `Dockerfile:14-19`는 둘 다 설정하지 않습니다(`deploy.sh:14`의 `ZGW_HOME`은 호스트 셸 변수이고 컨테이너에 넘기지 않습니다). 그래서 컨테이너 안의 home은 `/data`(`compose.yaml:29` 마운트)가 아니라 `bun` 사용자의 `$HOME/.zigmini`입니다(경로 값은 추정: `/home/bun/.zigmini`).
-  3. `writeAccess()`는 폴더를 만들지 않고 `writeFileSync`만 합니다(`src/cli/access.ts:111-115`). 그 폴더가 없으면 저장이 ENOENT로 실패할 것으로 봅니다(추정). 폴더가 있더라도 마운트 밖이라 컨테이너를 다시 만들면(`./deploy.sh`) 사라집니다.
-  4. 선택별로 막힙니다. "같은 네트워크"(`lan`)는 `lanUrl()`이 같은 `defaultInterface()`를 불러 같은 `/sbin/route` 예외가 납니다(`src/cli/access.ts:74-75,86`, 확인됨). "Tailscale"은 컨테이너에 tailscale CLI가 없어 안내 문구로 거절합니다(`src/cli/access.ts:91-92,207-209`, 확인됨). "도메인"은 ping이 통과해도 3의 저장에서 막힐 것으로 봅니다(추정).
-  5. 결론: 지금 운영(Docker)에서는 웹 설정으로 우회할 수 없습니다(코드 기준, 실제 POST는 하지 않음).
+  2. 그러나 `runtimeHome()`은 `ZIGMINI_HOME` → `ZGW_HOME` → `$HOME/.zigmini`입니다(`src/runtime/paths.ts:63-65`). `compose.yaml:11-27`과 `Dockerfile:14-19`는 둘 다 설정하지 않습니다(`deploy.sh:14`의 `ZGW_HOME`은 호스트 셸 변수이고 컨테이너에 넘기지 않습니다). 그래서 컨테이너 안 home은 `/data`(`compose.yaml:29` 마운트)가 아니라 `/home/bun/.zigmini`입니다(확인됨, 아래 3의 로그 경로). 이 폴더는 없고 마운트되지도 않습니다.
+  3. `writeAccess()`는 폴더를 만들지 않고 `writeFileSync`만 합니다(`src/cli/access.ts:111-115`). main이 2026-10-18 확인했습니다(확인됨): 사용자가 "자기 도메인 https://dm.zigmini.com"을 넣고 "바꾸기"를 누르자 웹이 `실패: Unexpected token '<', "<!doctype "... is not valid JSON`을 보였습니다(스크린샷 `~/.zigmini-gateway/gateway-data/media/up-20261018T073037-2f6ae761.png`). 게이트웨이 로그는 `ENOENT: no such file or directory, open '/home/bun/.zigmini/access.json'` at `writeAccess`(`src/cli/access.ts:115`) ← `handleAccessApi`(`src/cli/access.ts:203`)와 `POST http://127.0.0.1:8700/api/access failed`입니다. 도메인 ping은 통과했고 쓰기에서 실패했습니다. 예외를 처리하지 않아 Bun 기본 HTML 오류 페이지가 돌아가고, 웹이 그것을 JSON으로 읽다가 실패합니다. 폴더가 있더라도 마운트 밖이라 컨테이너를 다시 만들면(`./deploy.sh`) 사라집니다.
+  4. 선택별로 막힙니다. "같은 네트워크"(`lan`)는 `lanUrl()`이 같은 `defaultInterface()`를 불러 같은 `/sbin/route` 예외가 납니다(`src/cli/access.ts:74-75,86`, 확인됨). "Tailscale"은 컨테이너에 tailscale CLI가 없어 안내 문구로 거절합니다(`src/cli/access.ts:91-92,207-209`, 확인됨). "도메인"은 ping이 통과해도 3의 저장에서 막힙니다(확인됨).
+  5. 결론: 지금 운영(Docker)에서는 웹 설정으로 우회할 수 없습니다(확인됨). Docker 운영에서는 `/api/enroll/tokens`, `/api/access`, APK 내려받기 링크(`src/main.ts:516,522,534,564`)가 모두 같은 access 홈 경로(`runtimeHome()`) 문제를 가집니다.
 - **영향 범위:** npm 이전(Wave 7) 전까지 이 맥의 Docker 운영에서 기기 등록 QR을 만들 수 없습니다. 새 서명 키 APK로 폰을 다시 등록해야 하는 지금 사용자에게 직접 영향이 있습니다. 앱 내려받기 링크도 같은 `accessUrl()`을 쓰므로 같은 예외를 받을 것으로 봅니다(`src/main.ts:534,564`, 추정). npm 설치(macOS 호스트)에는 `/sbin/route`가 있어 해당하지 않을 것으로 봅니다(추정).
 - **수정 방향(제안, 결정하지 않음):**
   1. `defaultRouteInterface()`에서 spawn 예외를 잡아 null을 돌려줍니다. 그러면 기존 503 `access_url_unknown`이 나옵니다.
   2. 주소를 모르면 "외부 접속을 먼저 고르세요" 같은 명확한 오류(예: 409 `access_not_set`)와 웹 안내를 보입니다. 지금 문구 "맥이 Wi-Fi에 연결되어 있는지 확인"(`web/enroll.js:19`)은 Docker 운영에서 원인과 맞지 않습니다.
-  3. Docker 운영에서 `access.json`이 `/data`에 저장되게 합니다(예: compose에 home 경로 지정, 또는 `writeAccess`가 폴더를 만들기). 다른 경로 영향은 수정 때 확인합니다.
-  4. Docker 운영(`/sbin/route` 없음) 회귀 시험을 추가합니다. 새 테스트의 20% 이상은 뮤테이션 감시 테스트로 지정합니다.
+  3. Docker 운영의 access 홈을 마운트된 데이터 폴더로 정합니다(예: compose에 `ZGW_HOME` 같은 명시 변수를 넣거나, legacy 레이아웃이면 `gateway-data`를 씁니다). 다른 경로(`runtimePaths`의 레이아웃 판정 등) 영향은 수정 때 확인합니다.
+  4. `writeAccess()`가 폴더를 만듭니다.
+  5. `/api/access`와 `/api/enroll/tokens`의 경로·파일 예외를 HTML 오류 페이지 대신 JSON 오류로 돌려줍니다. 웹은 그 오류를 읽어 안내합니다.
+  6. Docker 운영(`/sbin/route` 없음, access 홈 없음) 회귀 시험을 추가합니다. 새 테스트의 20% 이상은 뮤테이션 감시 테스트로 지정합니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** dev `ffe6177`의 `src/enroll.ts:64-66,75-97,106-109`, `src/main.ts:514-522,534,564`, `src/runtime/paths.ts:63-65`, `src/cli/access.ts:74-75,86,91-92,111-115,207-209`, `compose.yaml:11-29`, `Dockerfile:14-23`, `deploy.sh:14`, `web/enroll.js:19`. 증상과 로그는 main의 관찰이고, 이 작업에서 운영 API·로그를 다시 조회하지 않았습니다.
+- **근거:** dev `ffe6177`의 `src/enroll.ts:64-66,75-97,106-109`, `src/main.ts:514-522,534,564`, `src/runtime/paths.ts:63-65`, `src/cli/access.ts:74-75,86,91-92,111-115,203,207-209`, `compose.yaml:11-29`, `Dockerfile:14-23`, `deploy.sh:14`, `web/enroll.js:19`. 증상·로그와 웹 설정 우회 실패(`/home/bun/.zigmini/access.json` ENOENT)는 main의 관찰이고, 이 작업에서 운영 API·로그를 다시 조회하지 않았습니다.
 
 ## 개선 예정
 
