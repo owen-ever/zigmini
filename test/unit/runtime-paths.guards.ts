@@ -139,6 +139,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(kind.installKind("/b/install/global2/node_modules/zigmini/src/runtime", env), "checkout");
 		strictEqual(kind.installKind("/Users/x/Developer/zigmini-gateway/src/runtime", env), "checkout");
 		strictEqual(kind.installKind("/g/node_modules/zigmini/src/runtime", { HOME: "/fake-home", BUN_INSTALL_GLOBAL_DIR: "/g/" }), "npm");
+		strictEqual(kind.installKind("/z/generations/0.8.1-abcdef012345/host/omo-bridge", { ...env, ZIGMINI_HOME: "/z" }), "npm");
+		strictEqual(kind.installKind("/fake-home/.zigmini/generations/0.8.1-a/src/runtime", env), "npm");
+		strictEqual(kind.installKind("/z/generations", { ...env, ZIGMINI_HOME: "/z" }), "checkout");
+		strictEqual(kind.installKind("/z/generations2/x/src", { ...env, ZIGMINI_HOME: "/z" }), "checkout");
 	} },
 ];
 
