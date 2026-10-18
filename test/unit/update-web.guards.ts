@@ -75,6 +75,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.updateStep(409, { ok: false, code: "pending_questions", message: "m", count: 2, titles: ["a", "b"] }), { kind: "questions", message: "m" });
 		deepStrictEqual(m.updateStep(409, { ok: false, code: "busy", message: "b" }), { kind: "busy", message: "b" });
 	} },
+	{ name: "updateStep-maps-a-start-each-question-refusal-and-anything-else", run: (m) => {
+		deepStrictEqual(m.updateStep(202, { id: "u1", from: "1.0.0", to: "1.0.1" }), { kind: "started", id: "u1", line: "업데이트를 시작했습니다: 1.0.0 → 1.0.1" });
+		deepStrictEqual(m.updateStep(409, { code: "consent_required", message: "m", notice: { version: 2, text: "t" } }), { kind: "consent", message: "m", notice: { version: 2, text: "t" } });
+		deepStrictEqual(m.updateStep(409, { code: "consent_required", message: "m", notice: { version: "2", text: "t" } }), { kind: "error", message: "m" });
+		deepStrictEqual(m.updateStep(409, { code: "schema_confirm", message: "m", lines: ["a", 5] }), { kind: "schema", message: "m", lines: ["a"] });
+		deepStrictEqual(m.updateStep(409, { code: "schema_confirm", message: "m" }), { kind: "error", message: "m" });
+		deepStrictEqual(m.updateStep(409, { code: "in_progress", message: "m" }), { kind: "error", message: "m" });
+		deepStrictEqual(m.updateStep(0, null), { kind: "error", message: "업데이트 요청 실패 (HTTP 0)" });
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
