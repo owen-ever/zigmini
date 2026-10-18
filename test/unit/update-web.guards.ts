@@ -82,6 +82,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.updateStep(409, { code: "schema_confirm", message: "m", lines: ["a", 5] }), { kind: "schema", message: "m", lines: ["a"] });
 		deepStrictEqual(m.updateStep(409, { code: "schema_confirm", message: "m" }), { kind: "error", message: "m" });
 		deepStrictEqual(m.updateStep(409, { code: "in_progress", message: "m" }), { kind: "error", message: "m" });
+		deepStrictEqual(m.updateStep(409, { id: "u1", code: "busy", message: "b" }), { kind: "busy", message: "b" });
+		deepStrictEqual(m.updateStep(202, { id: 5, message: "m" }), { kind: "error", message: "m" });
 		deepStrictEqual(m.updateStep(0, null), { kind: "error", message: "업데이트 요청 실패 (HTTP 0)" });
 	} },
 ];
