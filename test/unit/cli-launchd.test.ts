@@ -6,6 +6,7 @@ import { join } from "node:path";
 import * as launchd from "../../src/cli/launchd.ts";
 import * as main from "../../src/cli/main.ts";
 import { systemMigrateRunDeps } from "../../src/cli/migrate.ts";
+import { probe as probeUpdate } from "../../src/update/cli.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { context, fakeSystem, GUARDS, legacyPlist, QA_ENV } from "./cli-launchd.guards.ts";
 
@@ -28,19 +29,22 @@ function plutilJson(path: string): Record<string, unknown> {
 
 for (const guard of GUARDS) test(`guard (unmutated): ${guard.name}`, () => guard.run(modules));
 
-test("bug 104: the real health calls of start/status and migrate-run wait for a gateway that answers after 5.5 seconds", async () => {
+test("bug 104: the real health calls of start/status, migrate-run and the update helper wait for a gateway that answers after 5.5 seconds", async () => {
 	const slow = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: async () => {
 		await Bun.sleep(5_500);
 		return Response.json({ ok: true, omo: "ready", voice: "off", busy: false });
 	} });
 	try {
 		const home = tempHome();
-		const [cli, migrateRun] = await Promise.all([
+		const [cli, migrateRun, updateProbe] = await Promise.all([
 			launchd.systemDeps().health(`http://127.0.0.1:${slow.port}/api/health`),
 			systemMigrateRunDeps({ HOME: home, ZIGMINI_HOME: join(home, "z"), ZGW_PORT: String(slow.port) }).health(),
+			probeUpdate(slow.port!),
 		]);
 		expect(cli).toEqual({ status: 200, omo: "ready", voice: "off" });
 		expect(migrateRun).toEqual({ status: 200, busy: false, omo: "ready" });
+		// The update helper's probe (improvement 107 limit) asks health and the update status with the same 15 s limit.
+		expect(updateProbe).toEqual({ status: 200, omo: "ready", version: null });
 	} finally {
 		slow.stop(true);
 	}
