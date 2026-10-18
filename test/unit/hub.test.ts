@@ -1327,7 +1327,7 @@ describe("Hub session rotation", () => {
 		await hub.sendText("main", "또", src, "owner");
 		expect(omo.commands.filter((c) => c.type === "open_session").at(-1)?.params.sessionPath).toBe(after);
 		const [, handedOff, plain] = prompts();
-		expect(handedOff).toContain("자노: 안녕\n지그: 반가워요");
+		expect(handedOff).toContain("나: 안녕\n지그: 반가워요");
 		expect(handedOff).toContain(`이전 세션의 전체 기록은 ${before}`);
 		expect(handedOff).toEndWith("[이번 메시지]\n다음");
 		expect(plain).toBe("또");
@@ -1352,7 +1352,7 @@ describe("Hub session rotation", () => {
 		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		await hub.rotateSession("main", "manual");
 		await hub.sendText("main", "다음", src, "owner");
-		expect(prompts().at(-1)).toContain("자노: 안녕\n자비스: 반가워요");
+		expect(prompts().at(-1)).toContain("나: 안녕\n자비스: 반가워요");
 	});
 
 	test("missing or unknown readiness retains the exact source without closing it", async () => {

@@ -6,7 +6,7 @@ import { join } from "node:path";
  * Every runtime path and port the gateway, the bridge and the host tools use, resolved in one place (plan Todo 2).
  *
  * Order: an explicit variable (the existing ZGW_* names) → ZIGMINI_HOME → ZGW_HOME → ~/.zigmini.
- * A home that already has gateway-data/ keeps the legacy layout (this Mac's Docker install, whose shell scripts
+ * A home that already has gateway-data/ keeps the legacy layout (the older Docker install, whose shell scripts
  * export ZGW_HOME=~/LEGACY_HOME); any other home gets the new layout. An empty variable counts as unset.
  */
 export const LEGACY_HOME = ".zigmini-gateway";

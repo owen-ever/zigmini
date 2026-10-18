@@ -3,7 +3,7 @@
 // The agent's (gateway main) name sits beside it with the same editing; the gateway applies the same rules (src/profile.ts).
 
 export const NICKNAME_KEY = "zgw.profile.nickname";
-export const DEFAULT_NICKNAME = "자노";
+export const DEFAULT_NICKNAME = "나";
 export const NICKNAME_MAX = 20;
 
 export function normalizeNickname(value) {

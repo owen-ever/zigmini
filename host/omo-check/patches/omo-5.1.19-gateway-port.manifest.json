@@ -4,8 +4,8 @@
     "omo": "5.1.19",
     "senpi": "2026.10.10"
   },
-  "candidate": "~/.zigmini-gateway/omo/5.1.19-zgw",
-  "pristine": "~/.zigmini-gateway/omo/5.1.19",
+  "candidate": "<zigmini home>/omo/5.1.19-zgw",
+  "pristine": "<zigmini home>/omo/5.1.19",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
   "patches": [
