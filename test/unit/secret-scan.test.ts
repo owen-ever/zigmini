@@ -27,8 +27,6 @@ const SAMPLES: Record<string, string> = {
 	"email": PRIVATE_EMAIL,
 	"ipv4": `100.64.${"12"}.34`,
 	"user-home-path": `/Users/${"alice"}/project`,
-	"personal-domain": `dm.${"zigmini"}.com`,
-	"adb-key-name": `jan${"os"}@studio`,
 };
 
 test("every rule has one sample and each sample is found by exactly its own rule", () => {
