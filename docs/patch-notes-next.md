@@ -518,6 +518,28 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** dev `ffe6177`의 `src/enroll.ts:64-66,75-97,106-109`, `src/main.ts:514-522,534,564`, `src/runtime/paths.ts:63-65`, `src/cli/access.ts:74-75,86,91-92,111-115,203,207-209`, `compose.yaml:11-29`, `Dockerfile:14-23`, `deploy.sh:14`, `web/enroll.js:19`. 증상·로그와 웹 설정 우회 실패(`/home/bun/.zigmini/access.json` ENOENT)는 main의 관찰이고, 이 작업에서 운영 API·로그를 다시 조회하지 않았습니다.
 
+### 96. 웹 채팅의 지그 말풍선 아바타가 지그 아이콘 대신 글자 "Z"로 보임
+
+- **발견:** 2026-10-18 KST 사용자 보고(작업 affaba2b). 사용자 원문: "지금 채팅창 섹션에 아바타 컴포넌트 보면 지그 너는 왜 아이콘 있는데 적용 안돼있냐? 이거 적용되도록 수정해"
+- **증상(확인됨):** 웹 사이드바 프로필, 채팅 머리, 작업 상태 돌아가기 버튼은 지그 아이콘을 보입니다. 그러나 채팅의 지그 말풍선 아바타는 파란 원 안의 글자 "Z"입니다.
+- **원인(확인됨, 코드):** 운영 프로필에는 사용자 지정 아이콘이 없습니다(`GET /api/profile`의 `agentIcon`이 null, 2026-10-18 조회). 이때 다른 자리는 기본 지그 그림 `zigmini-profile.svg`(`web/agent-icon.js` `DEFAULT_AGENT_ICON`)를 씁니다. 말풍선만 개선 87(0.7.0-beta.15)의 설계대로 글자 "Z"를 씁니다(`web/app.js` `bubbleIconUrl()`가 null을 돌려주고 `web/profile.js` `renderAgentAvatar`가 글자를 그림).
+- **Android(확인됨, 코드):** 앱 말풍선 아바타 `AgentAvatar`(`android/app/src/main/kotlin/dev/zigmini/app/ui/Profile.kt:39-47`)는 아이콘이 없으면 내장 그림 `zigmini_profile`을 씁니다. 앱에는 이 문제가 없어 앱 코드는 바꾸지 않았습니다.
+- **영향 범위:** 웹 채팅의 모든 지그 말풍선. 사용자 지정 아이콘이 있으면 이미 그 아이콘을 보였습니다.
+- **수정:** 말풍선 아바타가 아이콘이 없을 때도 기본 지그 그림을 보입니다. 배경은 사이드바 아이콘과 같습니다. 아이콘을 바꾸거나 기본으로 되돌리면(`profile.updated`) 이미 그린 말풍선도 바로 바뀝니다. 게이트웨이 API와 Android는 바뀌지 않습니다.
+- **담당:** 작업 affaba2b. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
+- **근거:** `web/app.js` `bubbleIconUrl()`, `web/profile.js` `renderAgentAvatar`, `web/style.css` `.bot-avatar`, `test/unit/profile-web.test.ts`, `test/unit/profile-web.guards.ts`(브랜치 `fix/agent-avatar-affaba2b`).
+
+### 97. 게이트웨이 작업 세션 안에서 `bun run test:all`을 돌리면 계약 테스트 절반이 실패함 (운영 환경 변수 상속)
+
+- **발견:** 2026-10-18 KST, 작업 affaba2b의 dev 머지 전 검사. 사용자가 아직 모르는 문제입니다.
+- **증상(확인됨):** 작업 세션에서 `bun run test:all`을 돌리면 단위 테스트는 통과하고 계약 테스트는 29 pass, 35 fail입니다. 오류는 `ENOENT ... <임시 홈>/gateway/secrets/omo-ws-token`(`test/contract/harness.ts:307`)입니다. 같은 트리에서 `ZGW_*`·`ZIGMINI_*`를 뺄 환경으로 돌리면 99 pass, 0 fail입니다.
+- **원인(확인됨):** OMO 브리지가 작업 세션에 `ZGW_OMO_TOKEN_FILE`(운영 `~/.zigmini/secrets/omo-ws-token`) 같은 운영 변수를 넣습니다. 테스트 하네스는 `ZGW_HOME`·`ZIGMINI_HOME`만 덮어쓰고 `ZGW_OMO_TOKEN_FILE`은 남깁니다(`test/contract/harness.ts:273-283`). 그래서 시험 브리지는 운영 토큰 파일 경로를 쓰고, 하네스는 임시 홈에서 토큰을 찾습니다(`src/runtime/paths.ts:86`).
+- **영향:** 작업 세션의 dev 머지 전 검사가 거짓 실패합니다. 이번 검사에서 운영 토큰 파일은 바뀌지 않았습니다(수정 시각 2026-09-25 그대로). 다른 `ZGW_*` 변수(예: `ZGW_MEDIA_HOST_DIR`)가 시험 프로세스에 운영 경로를 주는지는 확인하지 않았습니다.
+- **우회:** `env $(env | grep -oE '^(ZGW|ZIGMINI)_[A-Z0-9_]*' | sed 's/^/-u /') bun test test/contract`.
+- **수정 방향(제안, 결정하지 않음):** 하네스가 상속 환경에서 `ZGW_*`·`ZIGMINI_*` 운영 변수를 모두 지우고 필요한 값만 다시 넣습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `test/contract/harness.ts:63-71,273-283,307`, `src/runtime/paths.ts:86`(dev `9bbd77c`), 작업 세션 환경 변수 목록, 검사 로그 두 벌(실패·통과).
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
