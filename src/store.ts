@@ -2051,6 +2051,22 @@ export class Store {
 		}).immediate();
 	}
 
+	/** Improvement 77: moves an unanswered question decision to the request id its reissued question carries. */
+	rebindQuestion(id: string, expectedRevision: number, next: { readonly sourceRequestId: string; readonly legacyActionId: string }): Decision {
+		return this.db.transaction(() => {
+			const d = this.decisionAtRevision(id, expectedRevision);
+			const updated: Decision = { ...d, sourceRequestId: next.sourceRequestId, legacyActionId: next.legacyActionId, bindingState: "live",
+				status: "pending", reason: null, revision: d.revision + 1, updatedAt: new Date().toISOString() };
+			this.db.query("UPDATE decisions SET source_request_id = ?, legacy_action_id = ?, binding_state = 'live', status = 'pending', reason = NULL, revision = ?, updated_at = ? WHERE id = ?")
+				.run(updated.sourceRequestId, updated.legacyActionId, updated.revision, updated.updatedAt, id);
+			this.appendEvent(d.ownerConv, "decision.rebound", {
+				decisionId: id, scope: d.scope, sourceSessionPath: d.sourceSessionPath, oldSourceRequestId: d.sourceRequestId,
+				sourceRequestId: next.sourceRequestId, toolCallId: object(d.payload) ? d.payload.toolCallId : null,
+			});
+			return updated;
+		}).immediate();
+	}
+
 	/** Persists the actual selection and the one chosen route before any external dispatch. */
 	submitDecision(id: string, request: DecisionSubmission): Decision {
 		if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(request.submissionId) ||

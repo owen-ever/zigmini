@@ -130,6 +130,7 @@ const updateApi: UpdateApiDeps = {
 	current: { version: GATEWAY_VERSION, engineOmo: engine.pinnedVersion() },
 	resolve: (version) => resolveTarget(version, { env: process.env, fetch, readEntry: tarEntry, dir: updateDir(runtime.home) }),
 	busy: () => hub.busy(),
+	draining: () => omo.slots().some((view) => !view.active),
 	consent: () => readConsent(runtime.home),
 	pending: () => readPending(runtime.home),
 	store: () => readStoreSchema(agentDir()),
@@ -655,6 +656,10 @@ async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
 			return Response.json({ error: error instanceof Error ? error.message : String(error), ...runtimeView() }, { status: 409 });
 		}
 		for (const view of omo.slots()) if (!registry.slots.some((record) => record.slot === view.slot)) omo.removeSlot(view.slot);
+	} else if (body?.action === "notice") {
+		const message = (body as { message?: unknown }).message;
+		if (typeof message !== "string" || message.trim() === "") return Response.json({ error: "message_required" }, { status: 400 });
+		hub.runtimeNotice(message.trim());
 	} else if (body?.action !== "status") return Response.json({ error: "unknown_action" }, { status: 400 });
 	return Response.json(runtimeView());
 }

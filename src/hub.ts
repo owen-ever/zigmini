@@ -2266,6 +2266,11 @@ export class Hub {
 		return `${prefix}${Date.now().toString(36)}${(this.counter++).toString(36)}`;
 	}
 
+	/** Improvement 77: one line in main about the update handoff (deadline moved, old generation ended). */
+	runtimeNotice(message: string): void {
+		this.emit("main", "notice", { kind: "update", level: "info", message });
+	}
+
 	private emit(conv: string, type: string, data: unknown, persist = true): StoredEvent | null {
 		const stored = persist && conv !== "*" ? this.store.appendEvent(conv, type, data) : null;
 		if (stored) this.publishStored(stored);
