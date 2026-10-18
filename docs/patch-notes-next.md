@@ -574,11 +574,17 @@
 
 - **발견:** 2026-10-19 00:30 KST, 작업 35d3decb의 dev 머지 전 로컬 `bun run test:all`. 사용자는 아직 모릅니다.
 - **증상(확인됨):** `test/contract/update-restart-continuity.contract.test.ts`가 "turn for ZGW_TEST_MAIN_PING after-update did not complete within 120000ms"로 실패합니다. 다시 뜬 게이트웨이(gateway-2)가 main 세션을 열 때 브리지가 `open_session: session_path_in_use`로 두 번 거절합니다. 작업 35d3decb 브랜치와 변경 없는 dev 사본에서 각각 한 번씩, 모두 두 번 같은 모양으로 실패했습니다. 작업 1d84266e의 `test-all-2.log`에서는 통과했습니다. 그래서 늘 실패하지는 않습니다.
-- **원인(추정):** 브리지만 다시 시작한 뒤 이전 OMO RPC 호스트가 그 세션 경로를 아직 쥐고 있습니다(로그 "socket path ... now owned by another host; leaving it"). 그래서 새 호스트가 같은 세션 파일을 열지 못합니다. 이 시험은 운영 엔진이 아니라 옛 홈의 `~/.zigmini-gateway/omo/current`(`test/contract/harness.ts` `omoUnderTest`)로 돕니다. 이 차이가 관련 있는지는 확인하지 않았습니다.
+- **원인(확인됨, 작업 293c7e06):**
+  1. 브리지는 SIGTERM을 받으면 OMO RPC 호스트에 SIGTERM을 보내고 그 호스트가 끝나기를 기다리지 않고 바로 끝납니다(`host/omo-bridge/bridge.ts` `shutdown`). 다시 뜬 브리지는 같은 소켓 경로에 새 호스트를 띄웁니다(`spawnOmo`). 그래서 이전 호스트가 정리하는 동안 두 호스트가 함께 살아 있습니다(로그 "socket path ... now owned by another host; leaving it"는 이전 호스트가 끝나며 남김).
+  2. 이전 호스트는 끝날 때까지 세션 파일 점유 기록(`<daemonDir>/reservations/*.json`)을 유지합니다. 새 호스트는 점유한 프로세스가 살아 있으면 `open_session`을 `session_path_in_use`와 `errorData.retry_after_ms: 2000`으로 거절합니다. OMO 문서는 이 거절을 "다시 시도할 응답"으로 정합니다(`docs/rpc.md` "session_path_in_use on the successor remains a retryable response").
+  3. 게이트웨이는 이 거절을 다시 시도하지 않았습니다. main 턴은 `error`로 끝났고, 시험은 `turn.completed`를 120초 기다리다 실패했습니다. 이전 호스트가 새 게이트웨이의 첫 열기보다 먼저 끝나면 통과했습니다. 그래서 결과가 시점에 따라 달랐습니다.
+  - 결정적 재현: 이전 브리지의 OMO 프로세스를 SIGSTOP으로 멈춰 점유를 유지한 채 브리지와 게이트웨이를 다시 띄웁니다. 수정 전에는 매번 `session_path_in_use` 뒤 `error`로 끝났습니다(약 4초).
+  - 엔진 차이(옛 홈 `~/.zigmini-gateway/omo/current`)는 원인이 아닙니다. 같은 엔진으로 결정적으로 재현했습니다.
+- **수정:** 게이트웨이의 세대 라우터(`src/omo/generations.ts`)가 `session_path_in_use`를 받으면 `retry_after_ms`(없으면 2초)만큼 기다렸다가 같은 세대에 다시 엽니다. 최대 60초 동안만 다시 시도하고, 그 뒤에는 지금처럼 오류를 냅니다. 다른 호스트의 점유를 빼앗지 않습니다. 다른 오류는 다시 시도하지 않습니다. `OmoCommandError`가 OMO 응답의 `errorData`를 담습니다. OMO 엔진 패치는 없습니다.
 - **영향 범위:** 확인된 것은 시험 실패뿐입니다. 운영 업데이트에서 같은 일이 생기면 업데이트 뒤 main 대화가 다시 열리지 않을 수 있습니다(미확인). dev 머지 전 `test:all`이 막힐 수 있습니다.
 - **추가 관찰(작업 48d0a187, 2026-10-19):** 버그 108 수정 브랜치(dev `82f8e4a` 기준)에서는 이 시험이 5.7초에 통과했습니다. 최신 dev `8d8fc0e`를 머지한 트리에서는 두 번 모두 같은 `session_path_in_use`로 실패했습니다. `/tmp`의 새 worktree에서 dev만, 또는 머지 전 커밋만 돌리면 작업이 끊기지 않고 끝나 마지막 검사(상태 보고 요청 확인)에서 실패했습니다. 그 뒤 dev `0b0cb00`을 다시 머지한 트리의 `test:all`에서는 통과했습니다. 시험 결과가 실행 환경과 시점에 따라 달라집니다. 로그: `.omo/evidence/48d0a187/test-all.log`, `contract-update-rerun.log`, `contract-update-origin-dev.log`, `contract-update-b5abdb2.log`(main 체크아웃).
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃). 작업 25c2b26a: 최신 dev를 머지한 단위 브랜치의 `bun run test:all` 2번에서 같은 메시지로 실패했고, 이 테스트만 따로 돌리면 단위 브랜치와 깨끗한 dev 모두 통과했습니다.
+- **담당:** 작업 293c7e06(브랜치 `fix/bug118-session-path-293c7e06`). **예정 버전:** 다음 beta(0.8.0-beta.2). **상태:** 수정 완료·배포 대기.
+- **근거:** 재현 계약 테스트 "bug 118"(`test/contract/update-restart-continuity.contract.test.ts`), 감시 테스트 `bug118-*`(`test/unit/runtime-generations.guards.ts`), 증거 `.omo/evidence/bug118-293c7e06/`(main 체크아웃). 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃). 작업 25c2b26a: 최신 dev를 머지한 단위 브랜치의 `bun run test:all` 2번에서 같은 메시지로 실패했고, 이 테스트만 따로 돌리면 단위 브랜치와 깨끗한 dev 모두 통과했습니다.
 
 ## 개선 예정
 
