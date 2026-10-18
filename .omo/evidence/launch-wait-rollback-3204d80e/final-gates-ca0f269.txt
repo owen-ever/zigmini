@@ -1,0 +1,15 @@
+tree ca0f269 (dev 7bf23d1 merged), ZGW_*/ZIGMINI_* unset, shared lock 20:18:07-20:32:02
+ 1543 pass
+ 0 fail
+Ran 1543 tests across 112 files. [128.19s]
+ 101 pass
+ 0 fail
+Ran 101 tests across 30 files. [295.90s]
+ 58 pass
+ 0 fail
+Ran 58 tests across 58 files. [406.41s]
+2026-10-18T112918.618Z-cli-launchd-seed994368807.json seed=994368807 killed=20/20
+2026-10-18T113111.265Z-cli-migrate-seed762152425.json seed=762152425 killed=20/20
+2026-10-18T113127.731Z-work-reconnect-seed1723608044.json seed=1723608044 killed=12/12
+2026-10-18T113136.050Z-device-list-refresh-seed1698248774.json seed=1698248774 killed=7/7
+2026-10-18T112919.403Z-update-helper-seed465790422.json seed=465790422 killed=20/20

@@ -42,7 +42,7 @@ async function mint(m: Modules, store: Store, now = T0, body?: unknown, url: str
 	return { status: res.status, json: await res.json() as { token: string; expiresAt: string; payload: string; error?: string } };
 }
 
-async function exchange(m: Modules, store: Store, body: unknown, opts: { now?: number; headers?: Record<string, string>; limiter?: EnrollModule.RateLimiter; method?: string } = {}) {
+async function exchange(m: Modules, store: Store, body: unknown, opts: { now?: number; headers?: Record<string, string>; limiter?: EnrollModule.RateLimiter; method?: string; onEnrolled?: () => void } = {}) {
 	const res = await m.enroll.exchangeEnrollToken(
 		new Request("http://127.0.0.1:8701/api/enroll/exchange", {
 			method: opts.method ?? "POST",
@@ -50,7 +50,7 @@ async function exchange(m: Modules, store: Store, body: unknown, opts: { now?: n
 			body: (opts.method ?? "POST") === "POST" ? JSON.stringify(body) : undefined,
 		}),
 		"10.0.0.2",
-		{ store, limiter: opts.limiter ?? new m.enroll.RateLimiter(1000, 60_000), now: () => opts.now ?? T0, gatewayId: GATEWAY },
+		{ store, limiter: opts.limiter ?? new m.enroll.RateLimiter(1000, 60_000), now: () => opts.now ?? T0, gatewayId: GATEWAY, onEnrolled: opts.onEnrolled ?? (() => {}) },
 	);
 	return { status: res.status, json: await res.json() as { deviceId?: string; credential?: string; gatewayId?: string; error?: string } };
 }
@@ -116,6 +116,30 @@ function accessGuard(m: Modules): void {
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "enrollment-notification-fires-once-after-the-approved-device-is-stored", run: (m) => withStore(m, async (store) => {
+		const { json: minted } = await mint(m, store);
+		const published: StoreModule.DeviceRecord[][] = [];
+		const result = await exchange(m, store, phone(minted.token), { onEnrolled: () => published.push(store.listDevices()) });
+		strictEqual(result.status, 200);
+		strictEqual(published.length, 1);
+		deepStrictEqual(published[0]?.map((d) => [d.id, d.status]), [[result.json.deviceId, "approved"]]);
+	}) },
+	...(["unknown", "used", "expired", "rate-limited", "invalid-body"] as const).map((scenario): Guard<Modules> => ({
+		name: `enrollment-notification-does-not-fire-for-${scenario}`,
+		run: (m) => withStore(m, async (store) => {
+			const { json: minted } = await mint(m, store);
+			if (scenario === "used") await exchange(m, store, phone(minted.token));
+			let calls = 0;
+			const result = await exchange(m, store,
+				scenario === "invalid-body" ? {} : phone(scenario === "unknown" ? "x".repeat(43) : minted.token), {
+					now: scenario === "expired" ? T0 + TTL : T0,
+					limiter: new m.enroll.RateLimiter(scenario === "rate-limited" ? 0 : 10, 60_000),
+					onEnrolled: () => { calls++; },
+				});
+			strictEqual(result.status, { unknown: 401, used: 410, expired: 410, "rate-limited": 429, "invalid-body": 400 }[scenario]);
+			strictEqual(calls, 0);
+		}),
+	})),
 	{ name: "a-minted-token-is-43-chars-valid-ten-minutes-stored-only-as-its-hash-and-put-in-the-payload", run: (m) => withStore(m, async (store, dir) => {
 		const { status, json } = await mint(m, store);
 		strictEqual(status, 200);
@@ -299,6 +323,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	}) },
 ];
 
+
+export const DEVICE_LIST_MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/enroll.ts", anchor: "switch (result) {" },
+];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/enroll.ts", anchor: "export const ENROLL_TOKEN_TTL_MS", lines: 4 },

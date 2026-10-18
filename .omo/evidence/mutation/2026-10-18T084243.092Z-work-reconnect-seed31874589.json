@@ -1,0 +1,95 @@
+{
+  "target": "bugs 92 and 101 work reconnect",
+  "seed": 31874589,
+  "candidates": 9,
+  "excluded": {},
+  "ms": 656,
+  "results": [
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 605,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "",
+      "killedBy": "unexpected report errors still stop recovery without moving cursor: Missing expected rejection."
+    },
+    {
+      "id": "src/work.ts#literal-swap#0#!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "file": "src/work.ts",
+      "line": 722,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "after": "\t\t\t\t!this.store.listWorkCommands(work.id).some((command) => [\"needs_review\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "killedBy": null
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "file": "src/work.ts",
+      "line": 722,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "after": "\t\t\t\tthis.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "killedBy": "reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/work.ts#literal-swap#1#!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "file": "src/work.ts",
+      "line": 722,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "after": "\t\t\t\t!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"live\"].includes(command.delivery))) continue;",
+      "killedBy": null
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (error instanceof WorkStoreError && [\"question_without_decision\", \"unresolved_work_commands\"].includes(error.code)) continue;",
+      "file": "src/work.ts",
+      "line": 604,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (error instanceof WorkStoreError && [\"question_without_decision\", \"unresolved_work_commands\"].includes(error.code)) continue;",
+      "after": "\t\t\t\tif (error instanceof WorkStoreError || [\"question_without_decision\", \"unresolved_work_commands\"].includes(error.code)) continue;",
+      "killedBy": "required decision completion stays deferred while bare question is skipped: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 605,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code === \"required_decisions_pending\") throw error;",
+      "killedBy": "required decision completion stays deferred while bare question is skipped: required_decisions_pending"
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 605,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "\t\t\t\tif (!(error instanceof WorkStoreError) && error.code !== \"required_decisions_pending\") throw error;",
+      "killedBy": null
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "file": "src/work.ts",
+      "line": 721,
+      "operator": "logical-flip",
+      "before": "\t\t\tif ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "after": "\t\t\tif ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) ||",
+      "killedBy": "reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 605,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "\t\t\t\tif ((error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "killedBy": "required decision completion stays deferred while bare question is skipped: required_decisions_pending"
+    }
+  ],
+  "survivors": [
+    "src/work.ts#literal-swap#0#!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+    "src/work.ts#literal-swap#1#!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+    "src/work.ts#logical-flip#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;"
+  ]
+}

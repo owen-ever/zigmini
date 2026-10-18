@@ -332,6 +332,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(m.state.readState(b.home)?.result?.rolledBack, true);
 		});
 	} },
+	{ name: "improvement-107-limit-the-default-ready-wait-outlasts-a-new-version-that-is-ready-after-150-seconds", run: async (m) => {
+		strictEqual(m.helper.READY_WAIT_MS, 600_000);
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+			const slow = { ...b.deps, readyWaitMs: undefined, probe: async (): Promise<Probe | null> =>
+				b.installed === "1.0.1" && b.now < 150_000 ? { status: 200, omo: "connecting", version: "1.0.1" } : await b.deps.probe() };
+			const result = await m.helper.runHelper(request({}, b.home), slow);
+			deepStrictEqual([result.ok, result.rolledBack, b.installed, b.now], [true, false, "1.0.1", 150_000]);
+		});
+	} },
 	{ name: "consent-is-promoted-before-the-engine-and-restored-on-rollback", run: async (m) => {
 		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" }, broken: ["1.0.1"] }, async (b) => {
 			m.consent.writeConsent(b.home, record(NOTICE_1));
@@ -546,6 +555,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/request.ts", anchor: "export function parseUpdateBody(" },
 	{ file: "src/update/request.ts", anchor: "export async function requestUpdate(" },
 	{ file: "src/update/request.ts", anchor: "export async function acceptUpdateConsent(" },
+	{ file: "src/update/helper.ts", anchor: "export const READY_WAIT_MS", lines: 1 },
 	{ file: "src/update/helper.ts", anchor: "export async function runHelper(" },
 	{ file: "src/update/helper.ts", anchor: "async function rollback(" },
 	{ file: "src/update/helper.ts", anchor: "export function restoreDatabase(" },

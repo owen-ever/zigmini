@@ -1,0 +1,4 @@
+ 2 fail
+ 30 pass
+(fail) update-helper guard: improvement-107-limit-the-default-ready-wait-outlasts-a-new-version-that-is-ready-after-150-seconds [4.51ms]
+SyntaxError: Export named 'probe' not found in module 'redacted/Developer/zgw-wt-launch-wait/src/update/cli.ts'.

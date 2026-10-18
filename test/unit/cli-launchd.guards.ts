@@ -354,7 +354,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(fake.writes, [BRIDGE_PLIST, GATEWAY_PLIST]);
 		strictEqual(fake.files.get(GATEWAY_PLIST), EXPECTED_GATEWAY_PLIST);
 		deepStrictEqual([fake.healthCalls, fake.sleeps], [6, [1000, 1000, 1000, 1000, 1000]]);
-		ok(fake.stdout.endsWith("게이트웨이 준비를 기다리는 중 (최대 120초): http://127.0.0.1:18180/api/health\n준비됨: http://127.0.0.1:18180\n"), fake.stdout);
+		ok(fake.stdout.endsWith("게이트웨이 준비를 기다리는 중 (최대 600초): http://127.0.0.1:18180/api/health\n준비됨: http://127.0.0.1:18180\n"), fake.stdout);
 		strictEqual(fake.stderr, "");
 	} },
 	{ name: "a-second-start-kickstarts-an-unchanged-agent-and-reloads-a-changed-one", run: async ({ launchd }) => {
@@ -384,11 +384,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(broken.stderr.includes("com.zigmini.qa-9.bridge 등록 실패: Bootstrap failed: 5"), broken.stderr);
 		strictEqual(broken.healthCalls, 0);
 	} },
-	{ name: "start-gives-up-after-exactly-120-seconds-without-omo-ready", run: async ({ launchd }) => {
+	{ name: "start-gives-up-after-exactly-600-seconds-without-omo-ready-and-reports-progress-every-30-seconds", run: async ({ launchd }) => {
 		const fake = fakeSystem({ health: () => ({ status: 200, omo: "connecting", voice: "off" }) });
 		strictEqual(await launchd.startCommand(fake.deps, context()), 1);
-		deepStrictEqual([fake.healthCalls, fake.now], [121, 120_000]);
-		ok(fake.stderr.includes("120초 안에 준비되지 않았습니다. 로그: /z/logs"), fake.stderr);
+		deepStrictEqual([fake.healthCalls, fake.now], [601, 600_000]);
+		ok(fake.stderr.includes("600초 안에 준비되지 않았습니다. 로그: /z/logs"), fake.stderr);
+		const progress = fake.stdout.split("\n").filter((line) => line.startsWith("아직 준비 중"));
+		deepStrictEqual([progress.length, progress[0], progress.at(-1)],
+			[19, "아직 준비 중 (30초 경과): HTTP 200, omo=connecting", "아직 준비 중 (570초 경과): HTTP 200, omo=connecting"]);
+	} },
+	{ name: "bug-104-start-waits-past-120-seconds-for-a-gateway-that-is-ready-at-300-seconds", run: async ({ launchd }) => {
+		const fake = fakeSystem({ health: (_call, now) => now >= 300_000 ? READY : null });
+		strictEqual(await launchd.startCommand(fake.deps, context()), 0, fake.stderr);
+		strictEqual(fake.now, 300_000);
+		const progress = fake.stdout.split("\n").filter((line) => line.startsWith("아직 준비 중"));
+		deepStrictEqual([progress.length, progress[0]], [9, "아직 준비 중 (30초 경과): health 응답 없음"]);
+		ok(fake.stdout.endsWith("준비됨: http://127.0.0.1:18180\n"), fake.stdout);
+		const restarted = fakeSystem({ files: { ...Object.fromEntries(fake.files) }, loaded: { "com.zigmini.qa-9.gateway": 7, "com.zigmini.qa-9.bridge": 8 },
+			health: (_call, now) => now >= 200_000 ? READY : { status: 200, omo: "connecting", voice: "off" } });
+		strictEqual(await launchd.restartCommand(restarted.deps, context(), undefined), 0, restarted.stderr);
+		strictEqual(restarted.now, 200_000);
+	} },
+	{ name: "bug-104-the-readiness-wait-is-600-seconds-and-one-health-request-may-take-15-seconds", run: ({ launchd }) => {
+		deepStrictEqual([launchd.HEALTH_WAIT_MS, launchd.HEALTH_REQUEST_MS, launchd.PROGRESS_EVERY_MS], [600_000, 15_000, 30_000]);
 	} },
 	{ name: "bad-ports-and-a-bad-config-env-stop-start-and-restart-before-launchctl", run: async ({ launchd }) => {
 		const portFake = fakeSystem();
@@ -590,7 +608,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/cli/launchd.ts", anchor: "export const THROTTLE_SECONDS", lines: 4 },
+	{ file: "src/cli/launchd.ts", anchor: "export const THROTTLE_SECONDS", lines: 8 },
 	{ file: "src/cli/launchd.ts", anchor: "export function agentLabel(" },
 	{ file: "src/cli/launchd.ts", anchor: "export function bunInstallRoot(" },
 	{ file: "src/cli/launchd.ts", anchor: "export function parseConfigEnv(" },

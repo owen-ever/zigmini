@@ -1,6 +1,10 @@
-import { expect, test } from "bun:test";
+import { expect, setDefaultTimeout, test } from "bun:test";
 import { join } from "node:path";
 import { GUARDS, ROOT, runDeploy } from "./deploy-script.guards.ts";
+
+// Bug 103: each run spawns deploy.sh with up to ~100 fake curl/sleep processes; 3.5-4.3 s on a quiet Mac went past
+// bun's default 5 s under a load average of 10-13. The assertions check the script's output, not its speed.
+setDefaultTimeout(30_000);
 
 const deploy = (env: Parameters<typeof runDeploy>[1] = {}) => runDeploy(join(ROOT, "deploy.sh"), env);
 
