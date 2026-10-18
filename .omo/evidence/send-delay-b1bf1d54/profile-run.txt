@@ -1,0 +1,5 @@
+{"label":"after","startupCpuMs":53620}
+{"label":"after","i":0,"echoMs":54,"messageCpuMs":2640,"healthMs":12730,"healthCpuMs":14700}
+{"label":"after","i":1,"echoMs":64,"messageCpuMs":130,"healthMs":40,"healthCpuMs":50}
+{"label":"after","i":2,"echoMs":62,"messageCpuMs":400,"healthMs":7215,"healthCpuMs":9430}
+no leftover processes

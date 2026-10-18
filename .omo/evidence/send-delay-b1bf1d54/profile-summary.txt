@@ -1,0 +1,15 @@
+CPU profile of the fixed gateway (2788461) on the beta.17 pre-update backup copy, no bridge, OMO reconnect loop active (refused port).
+Gateway CPU at startup 53.6 s; top call paths (ms):
+  41472 all <- allDecisions src/store.ts:1452 <- reconcileNativePermissionReceipts src/store.ts:1940 <- reconcileWorkDecisionReceipts src/store.ts:2185 <- (anon) src/store.ts:1883 <- reconcileDecisionReceipts src/store.ts:1882 <- refresh src/decisions.ts:451
+  21126 parse <- toDecision src/store.ts:379 <- allDecisions src/store.ts:1452 <- reconcileNativePermissionReceipts src/store.ts:1940 <- reconcileWorkDecisionReceipts src/store.ts:2185 <- (anon) src/store.ts:1883 <- reconcileDecisionReceipts src/store.ts:1882
+   6543 get <- lastSeq src/store.ts:794 <- closeUncertain src/hub.ts:1157 <- sendText src/hub.ts:705 <- sendText src/hub.ts:705 <- admitNative src/hub.ts:507 <- admitNative src/hub.ts:507
+   4075 all <- allDecisions src/store.ts:1452 <- refresh src/decisions.ts:451 <- onDecisionsChanged src/main.ts:228 <- notify src/work.ts:126 <- onStatus src/work.ts:683 <- onStatus src/work.ts:683
+   3320 parse <- toDecision src/store.ts:379 <- allDecisions src/store.ts:1452 <- refresh src/decisions.ts:451 <- onDecisionsChanged src/main.ts:228 <- notify src/work.ts:126 <- onStatus src/work.ts:683
+   2051 all <- publishedReportSeqs src/store.ts:1396 <- projection src/work-status.ts:101 <- refresh src/work-status.ts:215 <- (anon) src/work-status.ts:260
+   2031 get <- lastSeq src/store.ts:794 <- closeUncertain src/hub.ts:1157 <- rotationHolds src/hub.ts:1201 <- rotationStatus src/hub.ts:1220 <- routeApi src/main.ts:613 <- routeApi src/main.ts:613
+   1534 all <- allDecisions src/store.ts:1452 <- reconcileNativePermissionReceipts src/store.ts:1940 <- (anon) src/store.ts:1883 <- reconcileDecisionReceipts src/store.ts:1882 <- refresh src/decisions.ts:451 <- onDecisionsChanged src/main.ts:228
+   1320 all <- allDecisions src/store.ts:1452 <- (anon) src/store.ts:1883 <- reconcileDecisionReceipts src/store.ts:1882 <- refresh src/decisions.ts:451 <- onDecisionsChanged src/main.ts:228 <- notify src/work.ts:126
+   1148 all <- reconcileWorkDecisionReceipts src/store.ts:2185 <- (anon) src/store.ts:1883 <- reconcileDecisionReceipts src/store.ts:1882 <- refresh src/decisions.ts:451 <- onDecisionsChanged src/main.ts:228 <- notify src/work.ts:126
+   1019 all <- unreportedWorkUpdates src/store.ts:1308 <- (anon) src/omo-check-notifications.ts:92 <- dueReportOwners src/omo-check-notifications.ts:88 <- tickReminders src/main.ts:791
+    978 parse <- toDecision src/store.ts:379 <- refresh src/decisions.ts:451 <- onDecisionsChanged src/main.ts:228 <- notify src/work.ts:126 <- onStatus src/work.ts:683 <- onStatus src/work.ts:683
+Note: bun --cpu-prof may attribute idle time to the last function; the reconcile paths match the measured CPU time.
