@@ -253,7 +253,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			t.chat("a newer instruction");
 			t.service.release(main);
 			t.service.observe(main, optional);
-			match(t.service.get(optional.id), { status: "needs_review", reason: "context_changed", bindingState: "live", allowedActions: ["recheck"] });
+			// Bug 93: chat does not change a main question's context, so the live binding ends the review.
+			match(t.service.get(optional.id), { status: "pending", reason: null, bindingState: "live", allowedActions: ["answer"] });
 			const held = t.ask(main);
 			t.unbind(held.id);
 			const unknown = t.store.getDecision(held.id)!;

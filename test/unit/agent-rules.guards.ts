@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type * as RulesModule from "../../src/agent-rules.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
-// Mutation guard tests for improvement 115 (agent rules files). They take the module as a parameter so the mutation run
+// Mutation guard tests for improvement 117 (agent rules files). They take the module as a parameter so the mutation run
 // can execute them against a mutated copy of src/. node:assert is used so a killed mutant does not fail the test.
 
 export type Modules = typeof RulesModule;

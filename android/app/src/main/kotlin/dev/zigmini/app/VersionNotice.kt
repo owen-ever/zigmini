@@ -21,6 +21,9 @@ internal fun versionNoticeOf(data: JsonElement?): VersionNotice? {
     return VersionNotice(current, latest, updatable)
 }
 
+/** Improvement 114: the running version a `GET /api/update/status` body names (`current`), with or without a newer one. */
+internal fun gatewayVersionOf(data: JsonElement?): String? = (data as? JsonObject)?.text("current")
+
 internal fun versionNoticeText(notice: VersionNotice): String = "새 버전 ${notice.latest}이 나왔습니다 (지금 ${notice.current})."
 
 /** Plan Todo 23: the line for an `update.progress` or `update.result` payload; null for anything else. */

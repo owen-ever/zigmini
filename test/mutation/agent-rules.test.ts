@@ -9,7 +9,7 @@ import { GUARDS, MUTATION_REGIONS, type Modules } from "../unit/agent-rules.guar
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {};
 
-test("improvement 115 guard tests kill a seeded sample of code mutants of the agent rules files", async () => {
+test("improvement 117 guard tests kill a seeded sample of code mutants of the agent rules files", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 16);
 	const budgetMs = 60_000;
@@ -33,7 +33,7 @@ test("improvement 115 guard tests kill a seeded sample of code mutants of the ag
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-agent-rules-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "improvement 115 agent rules files (src/agent-rules.ts)", seed, count, candidates: candidates.length,
+	writeFileSync(file, `${JSON.stringify({ target: "improvement 117 agent rules files (src/agent-rules.ts)", seed, count, candidates: candidates.length,
 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

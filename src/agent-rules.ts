@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { type Env, runtimeHome } from "./runtime/paths.ts";
 
 /**
- * Improvement 115: the agent rules the bridge appends to the main and work session instructions. The package file
+ * Improvement 117: the agent rules the bridge appends to the main and work session instructions. The package file
  * changes with an update; `<home>/rules.md` belongs to one installation and no update touches it. A session reads both
  * when its extension loads (a new session, a session rotation, a bridge or update restart); open sessions keep theirs.
  */

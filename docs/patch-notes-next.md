@@ -412,7 +412,8 @@
   3. 막힌 `491ef521`은 사용자가 확인함에서 삭제합니다(`dismiss`, `src/decisions.ts:223-240`, `src/store.ts:2062-2066`: `submitted`·`closed`·`delivered`가 아니면 삭제 가능). 사용자가 "현재 상황 확인"(`recheck`)을 누르면 main이 다시 대체 질문을 내야 합니다. 그때 main은 새 질문 대신 1에서 만든 decision을 `replacement_decision_id`로 지정할 수 있습니다(`src/store.ts:1670-1685`).
   4. 옛 decision `103e9d2c`는 `closed`이므로 답할 수 없습니다.
 - **관련:** [버그 79](#79-main이-바로-답하지-못하는-턴에서-프리코멘트를-보내지-않음-규칙이-모델-판단에만-맡겨져-있음)(직접 관계 없음, 추정). 버그 24(질문 보고 거부, CHANGELOG), 버그 45·46(재확인 전용 상태, CHANGELOG).
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **수정:** 게이트웨이가 대체 질문을 저장할 때 빠지거나 겹친 질문 id를 `q<n>`으로 채움(`withQuestionIds`, `src/store.ts`). 웹·앱은 서버가 준 id를 그대로 씀.
+- **담당:** 작업 1d84266e(브랜치 `fix/bugs93-91-85-imp114-1d84266e`). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** `/api/decisions/491ef521-ca3f-4420-ab31-b999d9370eef`(revision 2, 질문에 `id` 없음), `/api/decisions/103e9d2c-a256-4513-bd07-031d4e4124b9`(revision 4, `q1`·`q2`), 2026-10-14 KST 조회. 코드: `src/store.ts:395-397,1420-1423,1687-1705,1699,2004-2006`, `src/decisions.ts:150-159`, `web/app.js:2724-2740`, `web/decisions.js:426-436`, `android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt:271-272`, `Decisions.kt:231-242`(모두 main `3f89118`).
 
 ### 86. main 세션 교체 준비 확인이 세션 전체 도구 기록을 봐서, eval 같은 도구를 한 번이라도 쓴 main은 나이 교체를 할 수 없음
@@ -452,7 +453,8 @@
 - **이미 숨기는 다른 내부 입력과의 비교(확인됨, 코드):** 작업 알림은 `send_custom_message`에 `display: false`로 보내고, 기록은 `main.input` 이벤트로만 남깁니다(`src/hub.ts:805-818`). 재시작 뒤 이어 하기(`[게이트웨이 알림] …`, `CONTINUE_PROMPT`, `src/hub.ts:219-220,1975-1977`)와 세션 교체 인계문(`src/hub.ts:1341-1376`)도 `message.user`를 만들지 않고 `prompt`로만 보냅니다. 채팅에는 짧은 `notice` 줄만 보입니다. 웹 `renderEvent`는 `main.input`을 그리지 않고, 웹 이벤트 패널(`devLog`, `web/app.js:346`, `1210`)은 들어오는 모든 이벤트를 보입니다. 결정 명령만 `message.user`로 저장되어 이 구분에서 빠졌습니다.
 - **영향 범위:** 웹과 Android 앱의 main 채팅, 웹의 '마지막으로 보낸 메시지' 줄, Android 작업 상태창의 사용자 신호. 결정 명령의 기록과 main 세션 전달은 정상입니다. Android에는 이벤트 패널이 없습니다(`android/app/src/main/kotlin`에서 이벤트 패널 코드를 찾지 못함).
 - **수정 방향(사용자 요구):** 내부 명령 메시지는 채팅창(웹·앱)에 보이지 않고, 이벤트 패널에서만 보입니다. 기록과 main 세션 전달은 지금처럼 유지합니다. 구현 방식(예: 웹·앱이 `src.adapter` `decision-inbox` 또는 `decision_id`가 있는 `message.user`를 채팅·마지막 보낸 메시지·사용자 신호에서 거름, 또는 게이트웨이가 다른 이벤트 종류로 기록)은 담당 작업이 정합니다. 이전 앱 호환과 이미 저장된 기록(예: seq 48688)도 함께 숨겨지는지 확인합니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **수정:** 웹(`web/lastsent.js` `decisionCommand`, `web/app.js`)과 Android(`Chat.kt` `isDecisionCommand`, `AppModel.kt`)가 `decision_operation`이 있는 `message.user`를 채팅·마지막 보낸 메시지·사용자 신호에서 거름. 기록·main 전달·이벤트 패널은 그대로.
+- **담당:** 작업 1d84266e(브랜치 `fix/bugs93-91-85-imp114-1d84266e`). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** dev `7d5e0f9`의 `src/store.ts:922-927,1507-1532,2098-2116`, `src/hub.ts:334-338,805-818,1975-1977`, `src/decisions.ts:200-214,241-244`, `web/app.js:899-911,1210`, `web/lastsent.js:4-10`, `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:109-112`, `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:464-466`. 사용자 관찰(main 채팅 seq 48688, decision `a170aaa3`).
 
 ### 93. 질문과 무관한 채팅 한 줄이 main의 답 대기 없는 질문을 재확인 상태로 바꿔, 확인함에서 고른 답이 버려짐
@@ -475,7 +477,8 @@
   2. 또는 `needs_review`여도 사용자가 고른 답을 받아 저장하고, `recheck` 명령에 그 답을 함께 실어 main에 보냅니다. main이 답이 아직 유효한지 판단합니다.
   3. 거절 문구를 실제 원인에 맞게 바꿉니다(예: "질문 뒤에 새 채팅이 있어 다시 확인이 필요합니다"). 고른 답은 화면에 참고로 남깁니다.
   4. 바꾸면 `test/contract/blocked-main-question.contract.test.ts:216-223`의 기대도 바뀝니다. 새 테스트의 20% 이상은 뮤테이션 감시 테스트로 지정합니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **수정:** 방향 1을 택함. main의 권한이 아닌 질문(`method` question)은 새 채팅으로 `context_changed`가 되지 않음(`Store.decisionContextReason`). 근거: 답은 살아 있는 질문(native wait)이나 질문 원문을 담은 후속 명령으로 main에 가고, main은 채팅을 먼저 본 뒤 답을 받으므로 판단할 수 있음. 방향 2(needs_review에서 답을 받아 recheck에 싣기)는 같은 질문을 main에 한 번 더 묻게 해 답이 늦어짐. 선택(select)·확인·권한 요청은 지금처럼 재확인.
+- **담당:** 작업 1d84266e(브랜치 `fix/bugs93-91-85-imp114-1d84266e`). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** dev `605252c`의 `src/store.ts:338-346,1473-1494,1526-1537`, `src/decisions.ts:150-152,441-445,459-467`, `src/hub.ts:1743,1750`, `host/omo-bridge/bridge.ts:283-284`, `web/app.js:3162-3166,3215`, `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1633`, `test/contract/blocked-main-question.contract.test.ts:216-223`, `CHANGELOG.md:262`. decision 상태 변화(revision 2, `needs_review`, `context_changed`, 07:00:18Z)는 main의 조회 결과이고, 이 작업에서 다시 조회하지 않았습니다.
 
 ### 95. Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)
@@ -536,6 +539,25 @@
 - **수정 방향(제안, 결정하지 않음):** `release-pack`이 태그 커밋을 패키지 안 파일(예: `package.json`의 `zigmini.buildSha`)에 적고, 게이트웨이가 환경 변수가 없을 때 그 값을 읽습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 운영 `/version` 답(2026-10-18T11:10:27Z, main seq 51513), 설치본 `src/main.ts:158`, `deploy.sh:86-88`, `Dockerfile:11-12`.
+
+### 115. 개선 77의 뮤테이션 감시 테스트가 세대 라우터의 변이 하나를 잡지 못함
+
+- **발견:** 2026-10-18 23:48 KST, 작업 1d84266e의 dev 머지 전 로컬 `bun run test:mutation`(시드 1627216342). 사용자는 아직 모릅니다.
+- **증상(확인됨):** `test/mutation/runtime-generations.test.ts`가 24개 중 23개만 잡고 실패합니다. 살아남은 변이는 `src/omo/generations.ts:293`의 `liveness !== "exited" || gen.status === "ready" || this.generations.get(slot) !== gen`에서 두 번째 `||`를 `&&`로 바꾼 것입니다. 같은 시드로 다시 돌리면 같은 변이가 다시 나옵니다.
+- **원인(추정):** 개선 77의 감시 테스트(`test/unit/runtime-generations*.guards.ts`)에 "준비되지 않은 세대가 이미 다른 세대로 바뀐 뒤 끝났을 때 아무것도 하지 않음"을 확인하는 경우가 없습니다. 작업 1d84266e는 `src/omo/generations.ts`를 바꾸지 않았습니다.
+- **영향 범위:** 테스트만입니다. 운영 동작에는 영향이 없습니다. 무작위 시드가 이 변이를 고르면 `bun run test:mutation`이 실패하므로 다른 작업의 dev 머지 전 확인이 막힐 수 있습니다.
+- **고칠 방법(제안):** 위 경우를 감시 테스트에 더하거나, 동등 변이라면 근거와 함께 제외 목록(`EQUIVALENT`)에 넣습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `.omo/evidence/1d84266e/mutation/2026-10-18T144804.746Z-runtime-generations-seed1627216342.json`(main 체크아웃), `.omo/evidence/1d84266e/mutation.log`.
+
+### 118. 계약 테스트 `update-restart-continuity`가 업데이트 뒤 main 세션을 다시 열지 못해 가끔 실패함
+
+- **발견:** 2026-10-19 00:30 KST, 작업 35d3decb의 dev 머지 전 로컬 `bun run test:all`. 사용자는 아직 모릅니다.
+- **증상(확인됨):** `test/contract/update-restart-continuity.contract.test.ts`가 "turn for ZGW_TEST_MAIN_PING after-update did not complete within 120000ms"로 실패합니다. 다시 뜬 게이트웨이(gateway-2)가 main 세션을 열 때 브리지가 `open_session: session_path_in_use`로 두 번 거절합니다. 작업 35d3decb 브랜치와 변경 없는 dev 사본에서 각각 한 번씩, 모두 두 번 같은 모양으로 실패했습니다. 작업 1d84266e의 `test-all-2.log`에서는 통과했습니다. 그래서 늘 실패하지는 않습니다.
+- **원인(추정):** 브리지만 다시 시작한 뒤 이전 OMO RPC 호스트가 그 세션 경로를 아직 쥐고 있습니다(로그 "socket path ... now owned by another host; leaving it"). 그래서 새 호스트가 같은 세션 파일을 열지 못합니다. 이 시험은 운영 엔진이 아니라 옛 홈의 `~/.zigmini-gateway/omo/current`(`test/contract/harness.ts` `omoUnderTest`)로 돕니다. 이 차이가 관련 있는지는 확인하지 않았습니다.
+- **영향 범위:** 확인된 것은 시험 실패뿐입니다. 운영 업데이트에서 같은 일이 생기면 업데이트 뒤 main 대화가 다시 열리지 않을 수 있습니다(미확인). dev 머지 전 `test:all`이 막힐 수 있습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃).
 
 ## 개선 예정
 
@@ -839,10 +861,11 @@
   3. 길게 누르기는 같은 연결 관리 화면을 열거나 지금처럼 앱 버전 화면을 엽니다. 구현 때 정합니다.
 - **영향:** Android 앱만 바뀝니다. 게이트웨이·웹·API는 바뀌지 않습니다. 사용자가 새 APK를 설치해야 적용됩니다.
 - **관련 테스트·문서:** `android/app/src/test/kotlin/dev/zigmini/app/AppVersionTest.kt:52`~`:56`은 길게 누르기로 `app-version` 화면을 엽니다. 동작을 바꾸면 이 테스트와 `android/DESIGN.md:79`~`:80`의 testTag 설명을 함께 바꿉니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **수정:** 게이트웨이 연결 관리 화면(`PairingScreen`)에 앱 버전 `versionName (versionCode)`과 게이트웨이 버전(`/api/update/status`의 `current`, 없으면 "알 수 없음")을 넣음. 길게 누르기 화면은 그대로.
+- **담당:** 작업 1d84266e(브랜치 `fix/bugs93-91-85-imp114-1d84266e`). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** `Screens.kt:251`~`:280`, `:616`~`:650`(dev `9476857`), 커밋 `c17abfe`, `60db504`의 `Screens.kt` 변경, 작업 dc281944.
 
-### 115. 에이전트 규칙 파일(패키지 공통 + 설치별)과 Docker 운영 문서 정리
+### 117. 에이전트 규칙 파일(패키지 공통 + 설치별)과 Docker 운영 문서 정리
 
 - **요청(사용자, 2026-10-18):** "너 기억에만 있는 내용을 전역 규칙 파일에 추가하는데 그것들을 다른 환경에서 bun을 통해서 zigmini 배포한거 설치한대서도 사용할 수 있게 해야되는데", "omo 전역 AGENTS.md 혹은 게이트웨이의 AGENTS.md 어디든 도커 베이스로 운영 배포하는거 써둔건 흔적 안남게 정리해야됨." 확인함 답: 규칙은 "패키지 규칙 + 설치별 규칙", Docker 정리는 "AGENTS.md와 문서까지"(코드와 이 맥의 Docker 보존본은 남김).
 - **바꾼 것:** 브리지가 main·작업 세션 지시문 뒤에 패키지의 `assets/agent/gateway-rules.md`(공통 17개 항목, 개인 값 없음)와 `~/.zigmini/rules.md`(설치별, 패키지·저장소 밖)를 붙입니다(`src/agent-rules.ts`, `host/omo-bridge/task-control.ts`). 주석은 빼고, 없는 파일·주석만 있는 파일·32KB 초과·읽을 수 없는 파일은 건너뜁니다. 세션마다 브리지 로그에 파일 이름과 상태만 한 줄 남깁니다. `zigmini setup`은 `rules.md`가 없을 때만 주석만 있는 파일을 만듭니다. 반영 시점은 새 세션(새 대화, 세션 교체, 브리지 재시작, 업데이트)입니다.
