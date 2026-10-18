@@ -6,6 +6,7 @@
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
+import { loadPrivateSet, resolvePrivateList, scanPrivateFiles, type PrivateFinding } from "./private-strings.ts";
 
 export type Severity = "secret" | "personal";
 export type Source = "history" | "pack" | "apk-sources";
@@ -299,6 +300,8 @@ export interface Options {
 	readonly rules: string;
 	readonly allow: string;
 	readonly out?: string;
+	/** The release Mac's private string list (scripts/private-strings.ts); null when there is none. */
+	readonly privateList: string | null;
 }
 
 export function parseArgs(argv: readonly string[], cwd: string): Options {
@@ -309,6 +312,7 @@ export function parseArgs(argv: readonly string[], cwd: string): Options {
 	let root = cwd;
 	let rules = join(import.meta.dir, "secret-scan.rules.json");
 	let allow = join(import.meta.dir, "secret-scan.allow.json");
+	let privateList: string | undefined;
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];
 		const value = () => {
@@ -323,17 +327,22 @@ export function parseArgs(argv: readonly string[], cwd: string): Options {
 		else if (arg === "--rules") rules = value();
 		else if (arg === "--allow") allow = value();
 		else if (arg === "--out") out = value();
+		else if (arg === "--private-list") privateList = value();
 		else throw new Error(`secret_scan_usage:unknown argument ${arg}`);
 	}
 	if (!history && !apkSources && pack === undefined) throw new Error("secret_scan_usage:choose --history, --pack <file> or --apk-sources");
 	const absRoot = resolve(cwd, root);
 	return { history, apkSources, root: absRoot, rules: resolve(cwd, rules), allow: resolve(cwd, allow),
+		privateList: privateList === undefined ? resolvePrivateList() : resolve(cwd, privateList),
 		...(pack === undefined ? {} : { pack: resolve(cwd, pack) }), ...(out === undefined ? {} : { out: resolve(cwd, out) }) };
 }
 
 export function runScan(options: Options, which: (bin: string) => string | null = Bun.which) {
 	const rules = compileRules((JSON.parse(readFileSync(options.rules, "utf8")) as { rules: Rule[] }).rules);
 	const allow = validateAllow((JSON.parse(readFileSync(options.allow, "utf8")) as { allow: AllowEntry[] }).allow);
+	const privateSet = loadPrivateSet(options.privateList);
+	const privateFindings = (found: readonly PrivateFinding[], source: Source): Finding[] => found.map((hit) => ({ rule: hit.rule, severity: "personal",
+		source, field: "file", file: hit.file, ...(hit.line === undefined ? {} : { line: hit.line }), redacted: redact(hit.value) }));
 	const findings: Finding[] = [];
 	const skipped: string[] = [];
 	const gitleaks: GitleaksResult[] = [];
@@ -348,7 +357,7 @@ export function runScan(options: Options, which: (bin: string) => string | null 
 		const pack = packFiles(options.pack, options.root);
 		try {
 			const result = scanFiles(pack.root, pack.files, "pack", rules, allow);
-			findings.push(...result.findings);
+			findings.push(...result.findings, ...privateFindings(scanPrivateFiles(pack.root, pack.files, privateSet), "pack"));
 			skipped.push(...result.skipped.map((file) => `pack:${file}`));
 			inputs.pack = { files: pack.files.length };
 			if (pack.root !== options.root) gitleaks.push(runGitleaks("pack", ["detect", "--no-git", "--source", pack.root], which));
@@ -359,7 +368,7 @@ export function runScan(options: Options, which: (bin: string) => string | null 
 	if (options.apkSources) {
 		const files = apkSourceFiles(options.root);
 		const result = scanFiles(options.root, files, "apk-sources", rules, allow);
-		findings.push(...result.findings);
+		findings.push(...result.findings, ...privateFindings(scanPrivateFiles(options.root, files, privateSet), "apk-sources"));
 		skipped.push(...result.skipped.map((file) => `apk-sources:${file}`));
 		inputs.apkSources = { files: files.length };
 		for (const dir of APK_SOURCE_DIRS) gitleaks.push(runGitleaks(`apk-sources:${dir}`, ["detect", "--no-git", "--source", join(options.root, dir)], which));
@@ -372,6 +381,7 @@ export function runScan(options: Options, which: (bin: string) => string | null 
 		inputs,
 		rules: rules.length,
 		allowEntries: allow.length,
+		privateStrings: { hashes: privateSet.hashes.size, list: options.privateList !== null, listTerms: privateSet.terms.length },
 		counts: {
 			total: findings.length,
 			failing,

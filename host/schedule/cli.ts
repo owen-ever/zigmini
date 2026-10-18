@@ -4,7 +4,7 @@
  *
  *   bun host/schedule/cli.ts setup <노션 페이지 URL 또는 id>   페이지 아래에 일정 DB를 만들고 schedule.json 에 기록
  *   bun host/schedule/cli.ts list [--from 2026-09-28] [--days 7]
- *   bun host/schedule/cli.ts add --title "치과" --start "2026-09-28 15:00" [--end "..."] [--remind 30] [--note "..."]
+ *   bun host/schedule/cli.ts add --title "회의" --start "2026-09-28 15:00" [--end "..."] [--remind 30] [--note "..."]
  *   bun host/schedule/cli.ts update <id> [--title ..] [--start ..] [--end ..] [--remind ..] [--note ..] [--status 예정|완료|취소]
  *   bun host/schedule/cli.ts done <id> | cancel <id> | delete <id>
  *
