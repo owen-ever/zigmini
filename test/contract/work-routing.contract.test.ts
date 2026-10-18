@@ -56,6 +56,58 @@ function routingSignal(emitter: EventEmitter, predicate: () => boolean, label: s
 	});
 }
 
+test("reconnect readiness avoids fifty finished native sessions", async () => {
+	// Given: retained native sessions and a fresh gateway router for each scan.
+	const db = new Store(join(h.home, "reconnect-measure-db"));
+	let router: WorkRouter | undefined;
+	let opens = 0;
+	const errors: unknown[] = [];
+	const rpc = {
+		get currentStatus() { return h.omo.currentStatus; },
+		send: (frame: Parameters<OmoClient["send"]>[0]) => h.omo.send(frame),
+		command: async <T = unknown>(type: string, params: Record<string, unknown> = {}): Promise<T> => {
+			if (type === "open_session") opens++;
+			return h.omo.command<T>(type, params);
+		},
+	};
+	const options = { sessionDir: h.sessionDir, permissionPreset: "read-only", onPublished() {}, onError: (error: unknown) => errors.push(error) };
+	try {
+		db.createConversation("main", "main");
+		for (let i = 0; i < 51; i++) {
+			const { work, command } = db.createWork({ ownerConv: "main", title: "reconnect", goal: "measure",
+				cwd: h.workDir, sessionPath: join(h.sessionDir, `reconnect-measure-${i}.jsonl`),
+				requestKey: `measure-${i}`, sourceSessionPath: join(h.sessionDir, "measure-main.jsonl"), payload: { instructions: "fixture" } });
+			db.setWorkCommandDelivery(command.id, "accepted");
+			if (i < 50) db.recordWorkUpdate(work.id, { sourceKey: `finished-${i}`, commandSeq: command.seq,
+				kind: "completed", summary: "finished", details: null });
+		}
+		router = new WorkRouter(db, rpc, options);
+		for (const work of db.listWorks("main")) await router.reconcile(work.id);
+		router.stop();
+		// When: compare the former all-work scan and the new ready scan on the same retained sessions.
+		router = new WorkRouter(db, rpc, options);
+		opens = 0;
+		let started = performance.now();
+		await rpc.command("list_sessions", { include_workers: true });
+		for (const work of db.listWorks("main")) await router.reconcile(work.id);
+		const before = { ms: performance.now() - started, opens };
+		router.stop();
+		router = new WorkRouter(db, rpc, options);
+		opens = 0;
+		started = performance.now();
+		await router.onStatus("ready");
+		const after = { ms: performance.now() - started, opens };
+		// Then: only the unfinished session is reopened; timings are evidence, not a timing assertion.
+		console.log(`WORK_RECONNECT_MEASUREMENT ${JSON.stringify({ finished: 50, unfinished: 1, baseline: "former sequential all-work scan", before, after })}`);
+		expect(before.opens).toBe(51);
+		expect(after.opens).toBe(1);
+		expect(errors).toEqual([]);
+	} finally {
+		router?.stop();
+		db.close();
+	}
+}, 120_000);
+
 test("production task tools route ten durable starts through real authenticated HTTP and recover a lost report HTTP response", async () => {
 	let runtime: Harness | undefined;
 	let store: Store | undefined;
@@ -224,6 +276,8 @@ test("production task tools route ten durable starts through real authenticated 
 		route = new WorkRouter(db, active.omo, routeOptions);
 		router = route;
 		await route.onStatus("ready");
+		const beforeUse = await active.omo.command<{ sessions: { sessionPath: string }[] }>("list_sessions", { include_workers: true });
+		expect(beforeUse.sessions.some((session) => session.sessionPath === completed.sessionPath)).toBe(false);
 		await route.reconcile(completed.id);
 		expect(db.getWork(completed.id)?.sessionPath).toBe(completed.sessionPath);
 		expect(db.getWork(completed.id)?.status).toBe("cancelled");

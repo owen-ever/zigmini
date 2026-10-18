@@ -600,7 +600,8 @@ export class WorkRouter {
 				this.report(work, entry, entry.id);
 			} catch (error) {
 				// The live report call already showed the worker this refusal; recovery skips the entry.
-				if (error instanceof WorkStoreError && error.code === "question_without_decision") continue;
+				// Unresolved commands retain their receipt state; completion needs a new valid report.
+				if (error instanceof WorkStoreError && ["question_without_decision", "unresolved_work_commands"].includes(error.code)) continue;
 				if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;
 				deferred = Math.min(deferred, index);
 			}
@@ -716,6 +717,9 @@ export class WorkRouter {
 		// the native per-connection queue and the bridge frontend budget, dropping this connection.
 		for (const work of works) {
 			if (!this.ready || generation !== this.generation) return;
+			// Finished sessions are opened on demand by owner(), reconcile() or dispatch().
+			if (["completed", "failed", "cancelled"].includes(work.status) &&
+				!this.store.listWorkCommands(work.id).some((command) => ["pending", "sending", "unknown"].includes(command.delivery))) continue;
 			try {
 				await this.reconcile(work.id);
 				this.schedule(work.id);
