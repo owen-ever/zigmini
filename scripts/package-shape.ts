@@ -7,7 +7,14 @@ export const REQUIRED_FILES: readonly string[] = [
 	"bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md",
 ];
 export const FORBIDDEN_PREFIXES: readonly string[] = ["android/", ".omo/", "test/", "docs/", ".github/", ".githooks/"];
-export const FORBIDDEN_BASENAMES: readonly string[] = ["Dockerfile", "compose.yaml", ".dockerignore"];
+export const FORBIDDEN_BASENAMES: readonly string[] = [
+	"Dockerfile", "compose.yaml", ".dockerignore",
+	// Operator notes and per-install files: release history, agent rules, the patch-notes list and the installed rules.md.
+	"CHANGELOG.md", "AGENTS.md", "CLAUDE.md", "patch-notes-next.md", "rules.md", "private-strings",
+];
+/** Internal operator files under shipped folders. */
+export const FORBIDDEN_PATHS: readonly string[] = ["host/omo-check/patches/README.md"];
+export const FORBIDDEN_PATH_PREFIXES: readonly string[] = ["host/launchd/"];
 export const FORBIDDEN_SCRIPTS: readonly string[] = ["preinstall", "install", "postinstall", "prepare", "prepublish", "prepublishOnly"];
 
 export interface PackInfo {
@@ -31,7 +38,7 @@ export function packDryRun(cwd: string): PackInfo {
 }
 
 function forbidden(path: string): boolean {
-	if (FORBIDDEN_PREFIXES.some((prefix) => path.startsWith(prefix))) return true;
+	if ([...FORBIDDEN_PREFIXES, ...FORBIDDEN_PATH_PREFIXES].some((prefix) => path.startsWith(prefix)) || FORBIDDEN_PATHS.includes(path)) return true;
 	if (path.split("/").includes("secrets")) return true;
 	if (path.endsWith(".sqlite") || /\.test\.[cm]?[jt]sx?$/.test(path)) return true;
 	const base = path.slice(path.lastIndexOf("/") + 1);

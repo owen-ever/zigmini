@@ -169,7 +169,7 @@ export interface RoutineInput {
 	active?: boolean;
 }
 
-/** Repeating reminders ("매일 21시 …") kept in their own Notion database so redacted can see and edit them. */
+/** Repeating reminders ("매일 21시 …") kept in their own Notion database so the user can see and edit them. */
 export class NotionRoutines {
 	constructor(
 		private readonly token: string,
