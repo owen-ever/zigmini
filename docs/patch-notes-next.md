@@ -560,6 +560,7 @@
 - **증상(확인됨):** `test/contract/update-restart-continuity.contract.test.ts`가 "turn for ZGW_TEST_MAIN_PING after-update did not complete within 120000ms"로 실패합니다. 다시 뜬 게이트웨이(gateway-2)가 main 세션을 열 때 브리지가 `open_session: session_path_in_use`로 두 번 거절합니다. 작업 35d3decb 브랜치와 변경 없는 dev 사본에서 각각 한 번씩, 모두 두 번 같은 모양으로 실패했습니다. 작업 1d84266e의 `test-all-2.log`에서는 통과했습니다. 그래서 늘 실패하지는 않습니다.
 - **원인(추정):** 브리지만 다시 시작한 뒤 이전 OMO RPC 호스트가 그 세션 경로를 아직 쥐고 있습니다(로그 "socket path ... now owned by another host; leaving it"). 그래서 새 호스트가 같은 세션 파일을 열지 못합니다. 이 시험은 운영 엔진이 아니라 옛 홈의 `~/.zigmini-gateway/omo/current`(`test/contract/harness.ts` `omoUnderTest`)로 돕니다. 이 차이가 관련 있는지는 확인하지 않았습니다.
 - **영향 범위:** 확인된 것은 시험 실패뿐입니다. 운영 업데이트에서 같은 일이 생기면 업데이트 뒤 main 대화가 다시 열리지 않을 수 있습니다(미확인). dev 머지 전 `test:all`이 막힐 수 있습니다.
+- **추가 관찰(작업 48d0a187, 2026-10-19):** 버그 108 수정 브랜치(dev `82f8e4a` 기준)에서는 이 시험이 5.7초에 통과했습니다. 최신 dev `8d8fc0e`를 머지한 트리에서는 두 번 모두 같은 `session_path_in_use`로 실패했습니다. `/tmp`의 새 worktree에서 dev만, 또는 머지 전 커밋만 돌리면 작업이 끊기지 않고 끝나 마지막 검사(상태 보고 요청 확인)에서 실패했습니다. 시험 결과가 실행 환경과 시점에 따라 달라집니다. 로그: `.omo/evidence/48d0a187/test-all.log`, `contract-update-rerun.log`, `contract-update-origin-dev.log`, `contract-update-b5abdb2.log`(main 체크아웃).
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃).
 
