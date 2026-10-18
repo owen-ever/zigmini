@@ -580,6 +580,37 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃). 작업 25c2b26a: 최신 dev를 머지한 단위 브랜치의 `bun run test:all` 2번에서 같은 메시지로 실패했고, 이 테스트만 따로 돌리면 단위 브랜치와 깨끗한 dev 모두 통과했습니다.
 
+### 119. Android 앱이 스트리밍 이벤트 하나마다 메인 스레드에서 상태 전체를 다시 계산해, main이 답하는 동안 화면 전체가 버벅일 수 있음
+
+- **발견:** 2026-10-19 작업 d0a79fdd(앱 렉 원인 조사). 사용자 보고 원문: "지금 앱에서 렉 개심하다", "화면 자체가 버벅인다. 모든 동작 느려짐". 폰은 adb에서 offline이어서 측정하지 못했습니다.
+- **증상(사용자 보고, 측정 없음):** 앱 화면 전체가 버벅입니다. 보고 시각에 게이트웨이 `/api/health`는 `busy: true`였습니다(main이 턴을 돌리는 중).
+- **원인(코드로 확인된 동작, 렉과의 연결은 추정):**
+  1. 게이트웨이는 모델 토큰 조각마다 `message.delta`와 `thinking.delta`를 모든 연결에 보냅니다(`src/hub.ts:1521-1523`). 묶거나 줄이지 않습니다.
+  2. 앱은 이벤트마다 `viewModelScope`(메인 스레드)에서 `handleEnvelope`를 실행합니다(`AppModel.kt:548`, `:623`). 앱은 `thinking.delta`를 화면에 쓰지 않지만, 이 이벤트도 `else` 가지로 가서 같은 처리를 받습니다.
+  3. 이벤트 하나의 처리: `ChatState.apply`(항목 목록 복사·검색, `Chat.kt:108`, `:120`, `:168`), 채팅 전체에서 질문 카드 추리기(`AppModel.kt:1111`), 확인함 `bindDisplayedCards`, 그리고 `syncDecisionDetails`가 같은 일을 한 번 더 합니다(`AppModel.kt:704-708`, `:923`). 결정 id가 없는 예전 카드는 호출마다 확인함 전체를 합친 새 맵을 만들어 훑습니다(`Decisions.kt:455`). 따라서 비용은 채팅 항목 수, 질문 카드 수, 확인함 항목 수에 비례합니다.
+  4. `message.delta`마다 스트리밍 중인 답 글 전체를 다시 파싱하고(`Tables.kt:35`의 `markdownBlocks`, `:53`의 `markdownLite`는 캐시 없음) 다시 배치합니다. 긴 답에서는 토큰마다 비용이 커집니다. 글 길이가 바뀔 때마다 목록 자동 스크롤도 다시 검사합니다(`Screens.kt:926`).
+  5. 화면 전체가 하나의 `UiState`를 읽습니다(`MainActivity.kt:113`). 상태가 바뀔 때마다 최상위 화면부터 다시 구성합니다(바뀜 없는 항목은 건너뜀).
+  6. 연결되어 있는 동안 머리 줄 지그(`BouncingAvatar`, `Screens.kt:860-876`)가 프레임마다 상태를 바꿉니다. 그래서 화면이 쉬지 않고, 위 처리와 같은 메인 스레드에서 매 프레임 경쟁합니다. 혼자서는 가벼운 작업입니다(추정).
+- **원인이 아닌 것(확인됨):** 게이트웨이 로그의 `session rotation failed (main): ...async_tool_ownership_unverified`(54줄)는 [버그 86](#86-main-세션-교체-준비-확인이-세션-전체-도구-기록을-봐서-eval-같은-도구를-한-번이라도-쓴-main은-나이-교체를-할-수-없음)입니다. 시도는 5분마다 한 번이고(`ZGW_SESSION_SWEEP_MS` 기본값), 실패 한 번에 앱으로 가는 이벤트는 `session.transition` 2개뿐입니다(`src/hub.ts:1048`, `:1147`). 작업 상태 파티클(`ParticleHub.kt`)은 작업 상태 화면을 연 동안에만 돕니다. 앱 코드는 `v0.7.0-beta.16`과 `v0.8.0-beta.1` 사이에 버전 숫자만 바뀌었습니다(`git diff --stat`).
+- **영향 범위:** Android 앱 전체 화면. main이 길게 답하거나 생각(thinking)을 길게 할수록, 채팅·확인함 항목이 많을수록, 폰이 느릴수록(폰은 2020년 기종 redacted) 커집니다(추정). 웹은 따로 확인하지 않았습니다.
+- **수정 방향(제안, 미결정):**
+  1. 앱: `thinking.delta`를 `handleEnvelope` 앞에서 버립니다. `seq` 없는 스트리밍 이벤트는 `bindDisplayedCards`·`syncDecisionDetails`를 건너뜁니다(카드가 바뀌지 않음).
+  2. 앱: `message.delta`를 한 프레임(약 50~100ms)씩 모아 한 번에 반영합니다. 스트리밍 중에는 마크다운 파싱 결과를 캐시합니다.
+  3. 게이트웨이(선택): 앱 연결에는 `thinking.delta`를 보내지 않거나, delta를 묶어 보냅니다. 이 경우 게이트웨이 배포가 필요합니다.
+  4. 배포: 1·2는 새 APK, 3은 npm 발행과 운영 업데이트가 필요합니다.
+- **확인 제안(하지 않음):** 폰이 adb에 보일 때, main이 답하는 동안과 조용할 때 각각 `adb shell dumpsys gfxinfo dev.zigmini.app`의 느린 프레임 비율과 `adb logcat`의 "Skipped frames"를 비교합니다. 두 값이 크게 다르면 이 버그가 원인입니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** dev `bed6c31`의 위 코드 위치. `~/.zigmini/logs/gateway.log`(2026-10-19 07:51, 읽기 전용 집계). `/api/health`(2026-10-19 오전). `adb devices -l` 결과(`127.0.0.1:15061 offline`).
+
+### 120. 업데이트 대상 확인의 뮤테이션 감시 테스트가 엔진 리비전 조건의 변이 하나를 잡지 못함
+
+- **발견:** 2026-10-19, 작업 65321ce9(공통 규칙 세 항목 이동)의 dev 머지 전 로컬 `bun run test:mutation`. 이 작업은 문서만 바꿨고 코드는 바꾸지 않았습니다. 사용자는 아직 모릅니다.
+- **증상(확인됨):** `test/mutation/update-helper.test.ts`가 시드 2065263559에서 20개 중 19개만 잡고 실패합니다. 살아남은 변이는 `src/update/target.ts:57`의 `if (engine !== null && manifestText != null)`에서 `!==`를 `===`로 바꾼 것입니다. 같은 시드로 다시 돌리면 같은 변이가 다시 나옵니다.
+- **원인(추정):** 감시 테스트에 "대상 패키지의 엔진 매니페스트 리비전이 엔진 고정값에 들어가는지"를 확인하는 경우가 없습니다. 그래서 리비전을 읽지 않거나 엔진 고정이 없는 패키지에서 잘못 읽어도 테스트가 통과합니다.
+- **영향 범위:** 확인된 것은 감시 테스트의 빈틈뿐입니다. 운영 동작 결함은 확인되지 않았습니다. 이 시드가 다시 뽑히면 dev 머지 전 `test:mutation`이 막힙니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 작업 65321ce9 증거 `.omo/evidence/move-rules-65321ce9/mutation.log`, `mutation-repro.log`(main 체크아웃). 변이 기록 `.omo/evidence/mutation/*-update-helper-seed2065263559.json`(worktree `move-rules-65321ce9`).
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
