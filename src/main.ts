@@ -130,7 +130,7 @@ const updateApi: UpdateApiDeps = {
 	current: { version: GATEWAY_VERSION, engineOmo: engine.pinnedVersion() },
 	resolve: (version) => resolveTarget(version, { env: process.env, fetch, readEntry: tarEntry, dir: updateDir(runtime.home) }),
 	busy: () => hub.busy(),
-	draining: () => omo.slots().some((view) => !view.active),
+	draining: () => omo.slots().some((view) => !view.active && view.status === "ready"),
 	consent: () => readConsent(runtime.home),
 	pending: () => readPending(runtime.home),
 	store: () => readStoreSchema(agentDir()),
@@ -199,9 +199,7 @@ const omo = new GenerationRouter(endpoints, slotRegistry === null ? "a" : active
 	liveness: (endpoint) => bridgeLiveness(endpoint.url, omoToken),
 	log: (line) => console.log(line),
 }, {
-	onReleased: () => {
-		void hub.recover().catch((error) => console.error("runtime release recovery:", error));
-	},
+	onReleased: () => releaseRecovery(),
 	onLifecycle: (record) => console.log(NATIVE_LIFECYCLE_PREFIX + JSON.stringify(record)),
 	onRecoveryReceipt: (record) => console.log(RECOVERY_RECEIPT_PREFIX + JSON.stringify(record)),
 	onEvent: (e) => {
@@ -231,6 +229,25 @@ const omo = new GenerationRouter(endpoints, slotRegistry === null ? "a" : active
 		}).catch((error) => console.error("work recovery:", error));
 	},
 });
+// Sessions released by the draining generation reopen on the active one: main through recover(), and a work only when
+// a decision still waits on it (its parked question is asked again there). Releases during one recovery run coalesce.
+let releaseRunning: Promise<void> | null = null;
+let releaseAgain = false;
+function releaseRecovery(): void {
+	if (releaseRunning !== null) {
+		releaseAgain = true;
+		return;
+	}
+	releaseRunning = (async () => {
+		do {
+			releaseAgain = false;
+			await hub.recover().catch((error) => console.error("runtime release recovery:", error));
+			const waiting = new Set(store.allDecisions().filter((decision) => decision.workId !== null &&
+				decision.status !== "closed" && decision.status !== "delivered").map((decision) => decision.workId!));
+			for (const workId of waiting) await work.reconcile(workId).catch((error) => console.error(`runtime release work ${workId}:`, error));
+		} while (releaseAgain);
+	})().finally(() => { releaseRunning = null; });
+}
 const work = new WorkRouter(store, omo, {
 	sessionDir: config.omoSessionDir,
 	permissionPreset: config.omoPermissionPreset,

@@ -125,9 +125,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(g.calls.includes("start b:18991"));
 	} },
 	{ name: "an-unfinished-drain-or-too-few-resources-refuses-before-anything-starts", run: async (m) => {
-		const busy = fake(m, { registry: { schema: 1, slots: [{ ...A_ACTIVE, state: "draining" }, B_ACTIVE] } });
+		const busy = fake(m, { registry: { schema: 1, slots: [{ ...A_ACTIVE, state: "draining" }, B_ACTIVE] }, runningPolls: Infinity });
 		strictEqual(await m.handoff.runHandoff(busy.deps), "untouched_failure");
-		deepStrictEqual(busy.calls, []);
+		deepStrictEqual(busy.calls, ["status a"]);
 		deepStrictEqual(busy.registries, []);
 		ok(busy.signals[0]!.startsWith(m.strategy.HANDOFF_FAILED));
 		deepStrictEqual(JSON.parse(busy.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length)).untouched, true);
@@ -135,6 +135,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await m.handoff.runHandoff(poor.deps), "untouched_failure");
 		deepStrictEqual(poor.calls, []);
 		ok(JSON.parse(poor.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length)).message.includes("메모리 압박 위험"));
+	} },
+	{ name: "a-draining-slot-whose-omo-is-gone-is-cleaned-before-the-next-handoff", run: async (m) => {
+		const f = fake(m, { registry: { schema: 1, slots: [{ ...A_ACTIVE, state: "draining" }, B_ACTIVE] } });
+		strictEqual(await m.handoff.runHandoff(f.deps), "promoted");
+		deepStrictEqual(f.calls.slice(0, 3), ["status a", "stop a", "snapshot"]);
+		deepStrictEqual(f.registries[0], { schema: 1, slots: [B_ACTIVE] });
+		ok(f.calls.includes("start a:18990"));
+		deepStrictEqual(f.registry()?.slots.map((r) => [r.slot, r.state]), [["a", "active"]]);
+		const unhealthy = fake(m, { registry: { schema: 1, slots: [{ ...A_ACTIVE, state: "draining" }, B_ACTIVE] }, unhealthy: "x" });
+		strictEqual(await m.handoff.runHandoff(unhealthy.deps), "untouched_failure");
+		deepStrictEqual(unhealthy.registry(), { schema: 1, slots: [B_ACTIVE] });
 	} },
 	{ name: "a-new-generation-that-does-not-start-or-is-unhealthy-is-removed-and-nothing-running-was-touched", run: async (m) => {
 		for (const script of [{ startError: "bootstrap 5" }, { unhealthy: "open_session failed" }, { neverRunning: true }] satisfies Script[]) {
