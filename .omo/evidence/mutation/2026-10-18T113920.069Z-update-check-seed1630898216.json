@@ -1,0 +1,159 @@
+{
+  "target": "plan Todo 22 new version check (src/update/check.ts, src/cli/doctor.ts updateItem)",
+  "seed": 1630898216,
+  "count": 16,
+  "candidates": 134,
+  "excluded": {
+    "src/update/check.ts#relational-flip#0#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": "i <= 3 adds index 3, which is undefined on both sides, so the !== test is false and the loop does nothing more",
+    "src/update/check.ts#number-shift#1#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": "i < 4 adds index 3, which is undefined on both sides, so the !== test is false and the loop does nothing more",
+    "src/update/check.ts#relational-flip#1#for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;": ">= is reached only after !== proved the two numbers differ, where >= and > give the same answer"
+  },
+  "ms": 187,
+  "results": [
+    {
+      "id": "src/update/check.ts#logical-flip#0#if (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: `시간 초과 (${timeoutMs / 1000}초)` };",
+      "file": "src/update/check.ts",
+      "line": 86,
+      "operator": "logical-flip",
+      "before": "\t\tif (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: `시간 초과 (${timeoutMs / 1000}초)` };",
+      "after": "\t\tif (error instanceof Error || (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: `시간 초과 (${timeoutMs / 1000}초)` };",
+      "killedBy": "lookupLatest-reads-dist-tags-latest-and-turns-every-failure-into-an-error-result: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/check.ts#logical-flip#0#if (x === null || y === null) return null;",
+      "file": "src/update/check.ts",
+      "line": 57,
+      "operator": "logical-flip",
+      "before": "\tif (x === null || y === null) return null;",
+      "after": "\tif (x === null && y === null) return null;",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: null is not an object (evaluating 'x.core')"
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#0#const text = (value: unknown) => typeof value === \"string\" ? value : null;",
+      "file": "src/update/check.ts",
+      "line": 218,
+      "operator": "equality-flip",
+      "before": "\tconst text = (value: unknown) => typeof value === \"string\" ? value : null;",
+      "after": "\tconst text = (value: unknown) => typeof value !== \"string\" ? value : null;",
+      "killedBy": "parseUpdateStatus-accepts-only-the-status-shape: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#if (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: `시간 초과 (${timeoutMs / 1000}초)` };",
+      "file": "src/update/check.ts",
+      "line": 86,
+      "operator": "statement-deletion",
+      "before": "\t\tif (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: `시간 초과 (${timeoutMs / 1000}초)` };",
+      "after": "",
+      "killedBy": "lookupLatest-reads-dist-tags-latest-and-turns-every-failure-into-an-error-result: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/check.ts#return-change#0#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/update/check.ts",
+      "line": 216,
+      "operator": "return-change",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "\tif (typeof body !== \"object\" || body === null) return \"context_changed\";",
+      "killedBy": "parseUpdateStatus-accepts-only-the-status-shape: null"
+    },
+    {
+      "id": "src/update/check.ts#number-shift#1#return { core: [Number(match[1]), Number(match[2]), Number(match[3])], pre: match[4] ? match[4].split(\".\") : [] };",
+      "file": "src/update/check.ts",
+      "line": 42,
+      "operator": "number-shift",
+      "before": "\treturn { core: [Number(match[1]), Number(match[2]), Number(match[3])], pre: match[4] ? match[4].split(\".\") : [] };",
+      "after": "\treturn { core: [Number(match[1]), Number(match[3]), Number(match[3])], pre: match[4] ? match[4].split(\".\") : [] };",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 1.3.0 vs 1.2.9"
+    },
+    {
+      "id": "src/update/check.ts#statement-deletion#0#return url === `${DEFAULT_REGISTRY}/${PACKAGE_NAME}` ? `https://www.npmjs.com/package/${PACKAGE_NAME}/v/${latest}` : null;",
+      "file": "src/update/check.ts",
+      "line": 30,
+      "operator": "statement-deletion",
+      "before": "\treturn url === `${DEFAULT_REGISTRY}/${PACKAGE_NAME}` ? `https://www.npmjs.com/package/${PACKAGE_NAME}/v/${latest}` : null;",
+      "after": "",
+      "killedBy": "the-registry-url-is-the-public-npm-zigmini-document-unless-ZIGMINI_REGISTRY_URL-is-set: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/update/check.ts#number-shift#2#return a < b ? -1 : a > b ? 1 : 0;",
+      "file": "src/update/check.ts",
+      "line": 50,
+      "operator": "number-shift",
+      "before": "\treturn a < b ? -1 : a > b ? 1 : 0;",
+      "after": "\treturn a < b ? -1 : a > b ? 1 : 1;",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0-beta.14 vs 0.7.0-beta.15"
+    },
+    {
+      "id": "src/update/check.ts#number-shift#1#const match = /^v?(\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?(?:\\+[0-9A-Za-z.-]+)?$/.exec(value.trim());",
+      "file": "src/update/check.ts",
+      "line": 40,
+      "operator": "number-shift",
+      "before": "\tconst match = /^v?(\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*))?(?:\\+[0-9A-Za-z.-]+)?$/.exec(value.trim());",
+      "after": "\tconst match = /^v?(\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z-]+(?:\\.[1-9A-Za-z-]+)*))?(?:\\+[0-9A-Za-z.-]+)?$/.exec(value.trim());",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0-beta.2 vs 0.7.0-beta.10"
+    },
+    {
+      "id": "src/update/check.ts#logical-flip#0#if (typeof latest !== \"string\" || parseVersion(latest) === null) return { ok: false, error: \"레지스트리 응답에 dist-tags.latest 버전이 없음\" };",
+      "file": "src/update/check.ts",
+      "line": 83,
+      "operator": "logical-flip",
+      "before": "\t\tif (typeof latest !== \"string\" || parseVersion(latest) === null) return { ok: false, error: \"레지스트리 응답에 dist-tags.latest 버전이 없음\" };",
+      "after": "\t\tif (typeof latest !== \"string\" && parseVersion(latest) === null) return { ok: false, error: \"레지스트리 응답에 dist-tags.latest 버전이 없음\" };",
+      "killedBy": "lookupLatest-reads-dist-tags-latest-and-turns-every-failure-into-an-error-result: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#1#if (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "file": "src/update/check.ts",
+      "line": 219,
+      "operator": "equality-flip",
+      "before": "\tif (typeof b.current !== \"string\" || (b.kind !== \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "after": "\tif (typeof b.current !== \"string\" || (b.kind === \"npm\" && b.kind !== \"checkout\") || typeof b.available !== \"boolean\" || typeof b.updatable !== \"boolean\") return null;",
+      "killedBy": "parseUpdateStatus-accepts-only-the-status-shape: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/check.ts#boolean-flip#0#return { ok: false, error: error instanceof Error ? error.message : String(error) };",
+      "file": "src/update/check.ts",
+      "line": 87,
+      "operator": "boolean-flip",
+      "before": "\t\treturn { ok: false, error: error instanceof Error ? error.message : String(error) };",
+      "after": "\t\treturn { ok: true, error: error instanceof Error ? error.message : String(error) };",
+      "killedBy": "lookupLatest-reads-dist-tags-latest-and-turns-every-failure-into-an-error-result: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/check.ts#negation-removal#0#if (!match) return null;",
+      "file": "src/update/check.ts",
+      "line": 41,
+      "operator": "negation-removal",
+      "before": "\tif (!match) return null;",
+      "after": "\tif (match) return null;",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 0.7.0-beta.15 vs 0.7.0-beta.14"
+    },
+    {
+      "id": "src/update/check.ts#equality-flip#0#if (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: `시간 초과 (${timeoutMs / 1000}초)` };",
+      "file": "src/update/check.ts",
+      "line": 86,
+      "operator": "equality-flip",
+      "before": "\t\tif (error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: `시간 초과 (${timeoutMs / 1000}초)` };",
+      "after": "\t\tif (error instanceof Error && (error.name !== \"TimeoutError\" || error.name === \"AbortError\")) return { ok: false, error: `시간 초과 (${timeoutMs / 1000}초)` };",
+      "killedBy": "lookupLatest-reads-dist-tags-latest-and-turns-every-failure-into-an-error-result: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/update/check.ts#number-shift#2#if (x.pre.length === 0 && y.pre.length === 0) return 0;",
+      "file": "src/update/check.ts",
+      "line": 59,
+      "operator": "number-shift",
+      "before": "\tif (x.pre.length === 0 && y.pre.length === 0) return 0;",
+      "after": "\tif (x.pre.length === 0 && y.pre.length === 0) return 1;",
+      "killedBy": "versions-compare-by-semver-precedence-including-prerelease-identifiers: 1.2.3 vs 1.2.3"
+    },
+    {
+      "id": "src/update/check.ts#number-shift#1#export const CHECK_INTERVAL_MS = 6 * 60 * 60_000;",
+      "file": "src/update/check.ts",
+      "line": 15,
+      "operator": "number-shift",
+      "before": "export const CHECK_INTERVAL_MS = 6 * 60 * 60_000;",
+      "after": "export const CHECK_INTERVAL_MS = 6 * 61 * 60_000;",
+      "killedBy": "the-registry-url-is-the-public-npm-zigmini-document-unless-ZIGMINI_REGISTRY_URL-is-set: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}
