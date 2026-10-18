@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 변경(개선 117): 패키지 공통 에이전트 규칙(`assets/agent/gateway-rules.md`)에서 개발 방식에 속한 세 항목(무거운 명령 공용 잠금, 모르는 버그 기록·알림, 배포 순서와 단계별 허가)을 빼서 14개가 되었습니다. 공개 설치의 에이전트는 이 세 규칙을 받지 않습니다. 필요한 설치는 `~/.zigmini/rules.md`에 직접 씁니다. 호환성 영향은 없습니다.
 - 수정(버그 108): 업데이트나 브리지 재시작으로 모델 호출이 끊긴 작업에 작업 감시자가 재연결 직후 상태 보고를 요청합니다. 그런 작업이 약 10분 동안 멈춰 있지 않고 바로 이어집니다. 끊기기 전에 이미 멈춰 있던 작업은 지금처럼 10분 뒤에 요청합니다. 호환성 영향은 없습니다.
 - 수정(버그 111): npm 설치의 `/version`이 빌드 커밋을 보입니다. `scripts/release-pack.ts`가 태그 커밋 SHA만 담은 `assets/build.json`을 패키지에 넣고, 게이트웨이는 `ZGW_BUILD_SHA`가 없을 때 그 값을 읽습니다. Docker와 checkout 설치의 표시는 바뀌지 않습니다. 다음 npm 발행부터 적용됩니다.
 - 수정(버그 84): Android 13 이상에서는 채팅 글 복사와 작업 카드 "ID 복사" 때 앱이 자체 안내를 보이지 않아, 시스템 안내 하나만 나옵니다. Android 13 미만은 지금처럼 앱 안내를 보입니다. 새 APK를 설치해야 적용됩니다.
