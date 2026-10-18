@@ -273,6 +273,26 @@ describe("Hub message references", () => {
 		expect(store.pendingMainUsers("main")).toHaveLength(0);
 	});
 
+	test("bug 99: recovery sends every definitely-unsent input once, in order, and never an already dispatched one", async () => {
+		const { hub, store, omo } = setup();
+		await hub.sendText("main", "already sent", src, "owner");
+		await hub.onOmoStatus("disconnected");
+		for (const text of ["unsent one", "unsent two", "unsent three"]) await hub.sendText("main", text, src, "owner");
+		const bodies = () => omo.commands.filter((command) => command.type === "prompt").map((command) => String(command.params.message));
+		expect(bodies().filter((body) => body.includes("unsent"))).toEqual([]);
+		expect(store.pendingMainUsers("main").map((event) => (event.data as { text: string }).text)).toEqual(["unsent one", "unsent two", "unsent three"]);
+
+		await hub.onOmoStatus("ready");
+		await hub.onOmoStatus("disconnected");
+		await hub.onOmoStatus("ready");
+
+		const sent = bodies();
+		for (const text of ["already sent", "unsent one", "unsent two", "unsent three"]) expect(sent.filter((body) => body.endsWith(text))).toHaveLength(1);
+		const order = ["unsent one", "unsent two", "unsent three"].map((text) => sent.findIndex((body) => body.endsWith(text)));
+		expect(order).toEqual([...order].sort((a, b) => a - b));
+		expect(store.pendingMainUsers("main")).toEqual([]);
+	});
+
 	test("forwards referenced images once while preserving their original message identity", async () => {
 		const media = mkdtempSync(join(tmpdir(), "zgw-reference-media-"));
 		dirs.push(media);

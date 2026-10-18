@@ -1,0 +1,20 @@
+LOCKED 21:28:56
+snapshot /Users/janos/.zigmini/data/backups/preupdate-beta17-2026-10-18T11-06-56-524Z/gateway.sqlite sha256 4dd70b893283472c
+== query (same snapshot copy)
+main events {"n":51421} [{"type":"main.user.dispatched","n":957},{"type":"main.user.pending","n":957},{"type":"message.user","n":1302}]
+legacy query ms [4931.5,6251.8,6301.6] rows []
+new pendingMainUsers ms [19.2,18.8,19.1] rows []
+same result true
+== gateway before (e071c84, working tree of /tmp/zgw-measure-b1bf/old-e071c84)
+{"label":"before","startupCpuMs":15440}
+{"label":"before","i":0,"echoMs":66,"messageCpuMs":100,"healthMs":4994,"healthCpuMs":5000}
+{"label":"before","i":1,"echoMs":66,"messageCpuMs":110,"healthMs":4989,"healthCpuMs":4990}
+{"label":"before","i":2,"echoMs":63,"messageCpuMs":110,"healthMs":4985,"healthCpuMs":4980}
+[before] OMO status changes during run: 1
+== gateway after (2788461, working tree of /Users/janos/Developer/zigmini-gateway-wt/pending-query-b1bf1d54)
+{"label":"after","startupCpuMs":8350}
+{"label":"after","i":0,"echoMs":55,"messageCpuMs":80,"healthMs":47,"healthCpuMs":50}
+{"label":"after","i":1,"echoMs":62,"messageCpuMs":100,"healthMs":44,"healthCpuMs":50}
+{"label":"after","i":2,"echoMs":66,"messageCpuMs":80,"healthMs":42,"healthCpuMs":50}
+[after] OMO status changes during run: 1
+no leftover processes

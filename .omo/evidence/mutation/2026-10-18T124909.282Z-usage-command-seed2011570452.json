@@ -1,0 +1,155 @@
+{
+  "target": "Todo 25 /usage command (src/usage.ts)",
+  "seed": 2011570452,
+  "count": 16,
+  "candidates": 50,
+  "excluded": {},
+  "ms": 116,
+  "results": [
+    {
+      "id": "src/usage.ts#equality-flip#0#} else if (row.status === \"failed\") body = `조회 실패 (${row.detail ?? \"알 수 없음\"})`;",
+      "file": "src/usage.ts",
+      "line": 292,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (row.status === \"failed\") body = `조회 실패 (${row.detail ?? \"알 수 없음\"})`;",
+      "after": "\t\t} else if (row.status !== \"failed\") body = `조회 실패 (${row.detail ?? \"알 수 없음\"})`;",
+      "killedBy": "report-lines: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#pinned: text(entry.pinned) === name,",
+      "file": "src/usage.ts",
+      "line": 111,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tpinned: text(entry.pinned) === name,",
+      "after": "\t\t\t\tpinned: text(entry.pinned) !== name,",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (account.kind === \"codex\" && account.accountId) headers[\"ChatGPT-Account-Id\"] = account.accountId;",
+      "file": "src/usage.ts",
+      "line": 237,
+      "operator": "equality-flip",
+      "before": "\tif (account.kind === \"codex\" && account.accountId) headers[\"ChatGPT-Account-Id\"] = account.accountId;",
+      "after": "\tif (account.kind !== \"codex\" && account.accountId) headers[\"ChatGPT-Account-Id\"] = account.accountId;",
+      "killedBy": "provider-headers: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (account.kind === null) return { ...base, status: \"unsupported\" };",
+      "file": "src/usage.ts",
+      "line": 249,
+      "operator": "statement-deletion",
+      "before": "\tif (account.kind === null) return { ...base, status: \"unsupported\" };",
+      "after": "",
+      "killedBy": "expiry-boundary-missing-token-and-unsupported: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (account.access === null) return { ...base, status: \"failed\", detail: \"토큰 없음\" };",
+      "file": "src/usage.ts",
+      "line": 251,
+      "operator": "equality-flip",
+      "before": "\tif (account.access === null) return { ...base, status: \"failed\", detail: \"토큰 없음\" };",
+      "after": "\tif (account.access !== null) return { ...base, status: \"failed\", detail: \"토큰 없음\" };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#if (account.kind === \"codex\" && account.accountId) headers[\"ChatGPT-Account-Id\"] = account.accountId;",
+      "file": "src/usage.ts",
+      "line": 237,
+      "operator": "logical-flip",
+      "before": "\tif (account.kind === \"codex\" && account.accountId) headers[\"ChatGPT-Account-Id\"] = account.accountId;",
+      "after": "\tif (account.kind === \"codex\" || account.accountId) headers[\"ChatGPT-Account-Id\"] = account.accountId;",
+      "killedBy": "provider-headers: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#relational-flip#0#if (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "file": "src/usage.ts",
+      "line": 130,
+      "operator": "relational-flip",
+      "before": "\t\t\t\tif (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "after": "\t\t\t\tif (at !== null && at >= (used.get(key) ?? 0)) used.set(key, at);",
+      "killedBy": "pool-last-use-is-the-newest-positive-stamp: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#relational-flip#0#const pool = Array.isArray(entry.accounts) && entry.accounts.length > 0 ? entry.accounts : [{ ...entry, name: \"default\" }];",
+      "file": "src/usage.ts",
+      "line": 101,
+      "operator": "relational-flip",
+      "before": "\t\tconst pool = Array.isArray(entry.accounts) && entry.accounts.length > 0 ? entry.accounts : [{ ...entry, name: \"default\" }];",
+      "after": "\t\tconst pool = Array.isArray(entry.accounts) && entry.accounts.length >= 0 ? entry.accounts : [{ ...entry, name: \"default\" }];",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (deps.inContainer) return `계정 사용량\\n${USAGE_UNAVAILABLE}`;",
+      "file": "src/usage.ts",
+      "line": 321,
+      "operator": "statement-deletion",
+      "before": "\t\tif (deps.inContainer) return `계정 사용량\\n${USAGE_UNAVAILABLE}`;",
+      "after": "",
+      "killedBy": "report-modes-read-the-agent-folder: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#if (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "file": "src/usage.ts",
+      "line": 130,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "after": "\t\t\t\tif (at !== null || at > (used.get(key) ?? 0)) used.set(key, at);",
+      "killedBy": "pool-last-use-is-the-newest-positive-stamp: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (!response.ok) return { ...base, status: \"failed\", detail: `HTTP ${response.status}` };",
+      "file": "src/usage.ts",
+      "line": 258,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!response.ok) return { ...base, status: \"failed\", detail: `HTTP ${response.status}` };",
+      "after": "",
+      "killedBy": "http-error-and-empty-body: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#negation-removal#0#if (!account) return;",
+      "file": "src/usage.ts",
+      "line": 104,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!account) return;",
+      "after": "\t\t\tif (account) return;",
+      "killedBy": "pool-slots-pin-and-email-redaction: null is not an object (evaluating 'account.name')"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#body = row.windows.map((window) => `${window.label} 남음 ${window.remaining}%${window.resetsAt === null ? \"\" : ` (초기화 ${stamp(window.resetsAt, timeZone)})`}`).join(\" · \");",
+      "file": "src/usage.ts",
+      "line": 291,
+      "operator": "equality-flip",
+      "before": "\t\t\tbody = row.windows.map((window) => `${window.label} 남음 ${window.remaining}%${window.resetsAt === null ? \"\" : ` (초기화 ${stamp(window.resetsAt, timeZone)})`}`).join(\" · \");",
+      "after": "\t\t\tbody = row.windows.map((window) => `${window.label} 남음 ${window.remaining}%${window.resetsAt !== null ? \"\" : ` (초기화 ${stamp(window.resetsAt, timeZone)})`}`).join(\" · \");",
+      "killedBy": "report-lines: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#if (account.expires !== null && account.expires <= now) return { ...base, status: \"expired\" };",
+      "file": "src/usage.ts",
+      "line": 250,
+      "operator": "logical-flip",
+      "before": "\tif (account.expires !== null && account.expires <= now) return { ...base, status: \"expired\" };",
+      "after": "\tif (account.expires !== null || account.expires <= now) return { ...base, status: \"expired\" };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (rows.length === 0) return \"계정 사용량\\n로그인한 모델 계정이 없습니다.\";",
+      "file": "src/usage.ts",
+      "line": 285,
+      "operator": "equality-flip",
+      "before": "\tif (rows.length === 0) return \"계정 사용량\\n로그인한 모델 계정이 없습니다.\";",
+      "after": "\tif (rows.length !== 0) return \"계정 사용량\\n로그인한 모델 계정이 없습니다.\";",
+      "killedBy": "report-lines: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: \"응답에 사용량 없음\" };",
+      "file": "src/usage.ts",
+      "line": 260,
+      "operator": "statement-deletion",
+      "before": "\t\treturn windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: \"응답에 사용량 없음\" };",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'row.slot')"
+    }
+  ],
+  "survivors": []
+}
