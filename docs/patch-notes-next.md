@@ -32,6 +32,7 @@
 | 95 | [Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)](#95-docker-운영에서-기기-등록-qr-만들기가-500으로-실패하고-웹-설정-외부-접속도-저장하지-못함-sbinroute-없음-access-홈이-마운트-밖) | 미착수 | 미정 | 미배정 |
 | 108 | [업데이트 재시작으로 모델 호출이 끊긴 작업은 작업 감시자의 상태 보고 요청(10분 뒤)이 올 때까지 멈춰 있음](#108-업데이트-재시작으로-모델-호출이-끊긴-작업은-작업-감시자의-상태-보고-요청10분-뒤이-올-때까지-멈춰-있음) | 미착수 | 미정 | 미배정 |
 | 109 | [같은 OMO 버전에서 엔진 패치만 바꾼 릴리스를 npm 설치가 받지 못함](#109-같은-omo-버전에서-엔진-패치만-바꾼-릴리스를-npm-설치가-받지-못함) | 수정 완료·배포 대기 | 개선 77과 같은 릴리스 | 작업 1b6ff6e0 |
+| 110 | [맥에 부하가 많으면 `deploy.sh` 감시 테스트 2개가 bun 기본 5초 제한을 넘어 실패함](#110-맥에-부하가-많으면-deploysh-감시-테스트-2개가-bun-기본-5초-제한을-넘어-실패함) | 수정 완료·배포 대기 | 다음 릴리스 | 작업 1b6ff6e0 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -536,6 +537,16 @@
 - **수정:** 패치 매니페스트에 `revision`(없으면 1)을 두고, 리비전 1은 `<버전>-zgw` 그대로, 2 이상은 `<버전>-zgw.<리비전>` 폴더를 씁니다. 업데이트는 버전과 리비전을 함께 비교합니다. 이미 발행한 패키지(리비전 없음)는 리비전 1로 봅니다(작업 1b6ff6e0 하위 작업, 커밋 c0d6024).
 - **담당:** 작업 1b6ff6e0. **예정 버전:** 개선 77과 같은 릴리스. **상태:** 수정 완료·배포 대기.
 - **근거:** `src/engine/install.ts`, `src/engine/build-id.ts`, `src/update/request.ts`, `src/update/target.ts`, `test/unit/engine-revision.*`, `.omo/evidence/zero-downtime-77/engine-mutation.md`.
+
+### 110. 맥에 부하가 많으면 `deploy.sh` 감시 테스트 2개가 bun 기본 5초 제한을 넘어 실패함
+
+- **발견:** 2026-10-18 KST, 작업 1b6ff6e0의 dev 머지 전 `bun run test:all`. 사용자가 아직 모르는 문제였습니다.
+- **증상(확인됨):** `deploy.sh guard: default-health-wait-outlasts-a-slow-recovery-with-progress`와 `health-wait-ends-at-the-limit-and-the-rollback-waits-as-long`이 5,005~5,023ms에서 시간 초과로 실패합니다. 같은 실패가 깨끗한 `origin/dev`(7bf23d1) 사본에서도 났습니다. 이때 운영 OMO 메모리 약 4GB, 스왑 사용 약 7GB였습니다.
+- **원인(확인됨):** 두 테스트는 가짜 `curl`·`sleep`·`date` 명령을 각각 100번 넘게 새 프로세스로 띄웁니다(`test/unit/deploy-script.guards.ts` `runDeploy`). 가짜 시계 덕분에 테스트의 대기 자체는 짧지만, 프로세스를 띄우는 시간이 부하에 따라 늘어 bun 테스트의 기본 제한 5초를 넘습니다. 제품 동작(`deploy.sh`)의 문제는 아닙니다.
+- **영향:** 부하가 많은 맥에서 dev 머지 전 검사가 거짓 실패합니다.
+- **수정:** 이 감시 테스트들의 제한을 그 안의 `spawnSync` 제한과 같은 60초로 둡니다(`test/unit/deploy-script.test.ts`). 테스트 내용은 바꾸지 않습니다.
+- **담당:** 작업 1b6ff6e0. **예정 버전:** 다음 릴리스. **상태:** 수정 완료·배포 대기(테스트만 바뀜).
+- **근거:** `/tmp` 실행 기록(작업 1b6ff6e0), `test/unit/deploy-script.guards.ts`, `test/unit/deploy-script.test.ts`.
 
 ## 개선 예정
 
