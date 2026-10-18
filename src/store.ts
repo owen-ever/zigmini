@@ -965,17 +965,20 @@ export class Store {
 		).get(conv, messageSeq) !== null;
 	}
 
+	/** Bug 99: each intent list is read once; a per-message json_extract subquery stalled the event loop 6-10 s at 50k events. */
 	pendingMainUsers(conv: string): StoredEvent[] {
 		const rows = this.db.query<Omit<StoredEvent, "data"> & { data: string }, [string]>(`
+			WITH pending AS MATERIALIZED (
+				SELECT json_extract(data, '$.message_seq') AS seq FROM events
+				WHERE conv = ?1 AND type = 'main.user.pending'
+			), dispatched AS MATERIALIZED (
+				SELECT json_extract(data, '$.message_seq') AS seq FROM events
+				WHERE conv = ?1 AND type = 'main.user.dispatched'
+			)
 			SELECT message.* FROM events AS message
-			JOIN events AS intent ON intent.conv = message.conv AND intent.type = 'main.user.pending'
-				AND json_extract(intent.data, '$.message_seq') = message.seq
-			WHERE message.conv = ? AND message.type = 'message.user'
-				AND NOT EXISTS (
-					SELECT 1 FROM events AS dispatched
-					WHERE dispatched.conv = message.conv AND dispatched.type = 'main.user.dispatched'
-						AND json_extract(dispatched.data, '$.message_seq') = message.seq
-				)
+			WHERE message.conv = ?1 AND message.type = 'message.user'
+				AND message.seq IN (SELECT seq FROM pending)
+				AND message.seq NOT IN (SELECT seq FROM dispatched WHERE seq IS NOT NULL)
 			ORDER BY message.seq
 		`).all(conv);
 		return rows.map((row) => ({ ...row, data: JSON.parse(row.data) }));
