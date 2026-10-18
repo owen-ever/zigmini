@@ -30,7 +30,7 @@
 | 91 | [확인함의 '상태 확인'·답·삭제가 main에 보내는 내부 명령(`ZGW_DECISION_COMMAND`)이 채팅창에 사용자 메시지로 보임](#91-확인함의-상태-확인답삭제가-main에-보내는-내부-명령zgw_decision_command이-채팅창에-사용자-메시지로-보임) | 미착수 | 미정 | 미배정 |
 | 92 | [OMO 재연결 때 끝난 작업까지 모든 작업 세션을 하나씩 다시 열어 재시작이 약 1분 걸림](#92-omo-재연결-때-끝난-작업까지-모든-작업-세션을-하나씩-다시-열어-재시작이-약-1분-걸림) | 미착수 · 우선순위: 다음 버그 패치 1순위 (사용자 지정, 2026-10-18) | beta.16 다음 버그 패치(번호는 배정 때 정함) | 미배정 |
 | 93 | [질문과 무관한 채팅 한 줄이 main의 답 대기 없는 질문을 재확인 상태로 바꿔, 확인함에서 고른 답이 버려짐](#93-질문과-무관한-채팅-한-줄이-main의-답-대기-없는-질문을-재확인-상태로-바꿔-확인함에서-고른-답이-버려짐) | 미착수 | 미정 | 미배정 |
-| 94 | [Docker 운영에서 외부 접속을 고르지 않으면 기기 등록 QR 만들기가 500으로 실패함 (`/sbin/route` 없음)](#94-docker-운영에서-외부-접속을-고르지-않으면-기기-등록-qr-만들기가-500으로-실패함-sbinroute-없음) | 미착수 | 미정 | 미배정 |
+| 95 | [Docker 운영에서 외부 접속을 고르지 않으면 기기 등록 QR 만들기가 500으로 실패함 (`/sbin/route` 없음)](#95-docker-운영에서-외부-접속을-고르지-않으면-기기-등록-qr-만들기가-500으로-실패함-sbinroute-없음) | 미착수 | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -493,7 +493,7 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** dev `605252c`의 `src/store.ts:338-346,1473-1494,1526-1537`, `src/decisions.ts:150-152,441-445,459-467`, `src/hub.ts:1743,1750`, `host/omo-bridge/bridge.ts:283-284`, `web/app.js:3162-3166,3215`, `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1633`, `test/contract/blocked-main-question.contract.test.ts:216-223`, `CHANGELOG.md:262`. decision 상태 변화(revision 2, `needs_review`, `context_changed`, 07:00:18Z)는 main의 조회 결과이고, 이 작업에서 다시 조회하지 않았습니다.
 
-### 94. Docker 운영에서 외부 접속을 고르지 않으면 기기 등록 QR 만들기가 500으로 실패함 (`/sbin/route` 없음)
+### 95. Docker 운영에서 외부 접속을 고르지 않으면 기기 등록 QR 만들기가 500으로 실패함 (`/sbin/route` 없음)
 
 - **발견:** 2026-10-18 약 16:28 KST, 운영 0.7.0-beta.16(Docker 컨테이너). main이 기록을 요청했습니다(작업 35627d04). 사용자가 아직 모르던 원인입니다.
 - **증상(확인됨, main 관찰):** 웹 설정 "기기 등록"이 "QR을 만들지 못했습니다 (http_500)"를 보입니다. "외부 접속"은 "지금: 고르지 않음"입니다. 게이트웨이 로그에는 `ENOENT: no such file or directory, posix_spawn '/sbin/route'`(`defaultRouteInterface` `src/enroll.ts:65` ← `accessUrl` ← `createEnrollToken` ← `handle` `src/main.ts:514`)와 `POST - /api/enroll/tokens failed`가 남았습니다. 스크린샷: `~/.zigmini-gateway/gateway-data/media/up-20261018T072819-ec97b8fb.png`.
