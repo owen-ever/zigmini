@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 문서: 패치 예정 노트에 개선 114(Android 앱 버전 정보를 연결 상태 짧게 누르기 화면인 게이트웨이 연결 관리로 옮기기)를 추가했습니다. 앱 동작은 아직 바뀌지 않습니다. 호환성 영향은 없습니다.
+
 ## 0.8.0-beta.1 - 2026-10-18
 
 무중단 업데이트(개선 77)를 처음 넣은 0.8.0의 첫 beta 릴리스입니다. 메시지 전송 지연(버그 99)과 재연결 때의 멈춤(버그 113), npm 설치의 시작·업데이트·이전 문제(버그 98·100~105, 개선 107의 남은 한계), 엔진 패치 리비전(버그 109)을 함께 출하합니다. 버전: `package.json`과 Android `versionName` `0.8.0-beta.1`, Android `versionCode` 20. npm `zigmini@0.8.0-beta.1`(dist-tag `latest`)로 발행합니다.
