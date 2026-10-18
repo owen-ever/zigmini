@@ -5,6 +5,7 @@ import { type StoreReading, updateSchemaNotice } from "../engine/schema-guard.ts
 import type { InstallKind } from "../runtime/install-kind.ts";
 import { type Origin, REQUEST_FILE, type UpdateRequest, readState, updateDir, updateRunning, writeJson, writeState } from "./state.ts";
 import { TargetError, type TargetInfo } from "./target.ts";
+import { engineBuildId } from "../engine/build-id.ts";
 
 /**
  * POST /api/update and POST /api/update/consent in the gateway (plan Todo 23). The pre-check refuses with 409 and a
@@ -17,6 +18,8 @@ export const CONSENT_ON_MAC_MESSAGE = "맥에서 새 권한 안내에 동의해�
 export const ROLLBACK_SCHEMA_WARNING = "되돌리면 옛 엔진이 공유 폴더를 읽지 못할 수 있습니다";
 export const UNKNOWN_SCHEMA_LINE = "새 엔진이 공유 스키마를 몇으로 올리는지 알 수 없습니다.";
 export const CHECKOUT_MESSAGE = "이 설치(checkout)는 저장소에서 배포합니다. 업데이트는 npm 설치에서만 씁니다";
+
+export const DRAINING_MESSAGE = "이전 업데이트가 아직 이전 세대를 정리하고 있습니다. 정리가 끝난 뒤 다시 하세요";
 
 export type RefusalCode = "not_updatable" | "in_progress" | "same_version" | "busy" | "consent_on_mac" | "consent_required" | "schema_confirm";
 
@@ -33,7 +36,7 @@ export type Precheck = { readonly ok: true; readonly noticeChanged: boolean; rea
 export interface PrecheckInput {
 	readonly kind: InstallKind;
 	readonly origin: Origin;
-	readonly current: { readonly version: string; readonly engineOmo: string | null };
+	readonly current: { readonly version: string; readonly engineOmo: string | null; readonly engineRevision?: number };
 	readonly target: TargetInfo;
 	readonly consent: ConsentRecord | null;
 	readonly pending: ConsentRecord | null;
@@ -65,14 +68,15 @@ export function precheck(input: PrecheckInput): Precheck {
 	if (input.kind !== "npm") return refuse("not_updatable", CHECKOUT_MESSAGE);
 	if (input.running) return refuse("in_progress", "업데이트가 이미 진행 중입니다");
 	if (input.target.version === input.current.version) return refuse("same_version", `이미 ${input.current.version}입니다`);
-	if (input.busy && !input.force) return refuse("busy", BUSY_MESSAGE);
+	if (input.busy && !input.force && input.target.handoff !== true) return refuse("busy", BUSY_MESSAGE);
 	const notice = input.target.notice;
 	const noticeChanged = input.consent?.noticeVersion !== notice.version;
 	if (noticeChanged && input.origin === "app") return refuse("consent_on_mac", CONSENT_ON_MAC_MESSAGE);
 	if (noticeChanged && !pendingMatches(input.pending, notice)) {
 		return refuse("consent_required", `새 권한 안내(안내문 버전 ${notice.version})에 동의해야 업데이트합니다`, { notice });
 	}
-	const engineChanged = input.target.engine !== null && input.target.engine.omo !== input.current.engineOmo;
+	const engineChanged = input.target.engine !== null && (input.current.engineOmo === null ||
+		engineBuildId(input.target.engine.omo, input.target.engine.revision) !== engineBuildId(input.current.engineOmo, input.current.engineRevision));
 	const lines = engineChanged && !input.confirmSchema ? schemaLines(input.target, input.store, input.globalEngine) : null;
 	if (lines !== null) return refuse("schema_confirm", ROLLBACK_SCHEMA_WARNING, { lines });
 	return { ok: true, noticeChanged, engineChanged };
@@ -93,9 +97,11 @@ export interface UpdateApiDeps {
 	readonly kind: InstallKind;
 	readonly home: string;
 	readonly backups: string;
-	readonly current: { readonly version: string; readonly engineOmo: string | null };
+	readonly current: { readonly version: string; readonly engineOmo: string | null; readonly engineRevision?: number };
 	readonly resolve: (version: string) => Promise<TargetInfo>;
 	readonly busy: () => boolean;
+	/** Improvement 77: the previous handoff still drains its old generation (its helper job must not be replaced). */
+	readonly draining?: () => boolean;
 	readonly consent: () => ConsentRecord | null;
 	readonly pending: () => ConsentRecord | null;
 	readonly store: () => StoreReading;
@@ -118,6 +124,7 @@ export async function requestUpdate(raw: unknown, origin: Origin, deps: UpdateAp
 	if (body === null) return { status: 400, body: { ok: false, code: "bad_request", message: "본문은 { version?, force?, confirmSchema? } 입니다" } };
 	if (deps.kind !== "npm") return { status: 409, body: refuse("not_updatable", CHECKOUT_MESSAGE) };
 	if (updateRunning(readState(deps.home), deps.now().getTime())) return { status: 409, body: refuse("in_progress", "업데이트가 이미 진행 중입니다") };
+	if (deps.draining?.() === true) return { status: 409, body: refuse("in_progress", DRAINING_MESSAGE) };
 	let target: TargetInfo;
 	try {
 		target = await deps.resolve(body.version);

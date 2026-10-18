@@ -1,0 +1,119 @@
+{
+  "target": "improvement 37 chat-context code",
+  "seed": 706146517,
+  "count": 12,
+  "candidates": 18,
+  "excluded": {},
+  "ms": 233,
+  "results": [
+    {
+      "id": "src/decision-context.ts#negation-removal#0#if (Number.isSafeInteger(seq) && seq > 0 && !seqs.includes(seq)) seqs.push(seq);",
+      "file": "src/decision-context.ts",
+      "line": 26,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (Number.isSafeInteger(seq) && seq > 0 && !seqs.includes(seq)) seqs.push(seq);",
+      "after": "\t\t\tif (Number.isSafeInteger(seq) && seq > 0 && seqs.includes(seq)) seqs.push(seq);",
+      "killedBy": "cited seqs: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#...observation.payload, ...(workId === null ? { sourceEventSeq } : {}),",
+      "file": "src/decisions.ts",
+      "line": 302,
+      "operator": "equality-flip",
+      "before": "\t\t\t...observation.payload, ...(workId === null ? { sourceEventSeq } : {}),",
+      "after": "\t\t\t...observation.payload, ...(workId !== null ? { sourceEventSeq } : {}),",
+      "killedBy": "main fallback: a main question keeps its source user message"
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#const sourceReferences = decision && record(decision.payload) ? decision.payload.sourceReferences",
+      "file": "src/decisions.ts",
+      "line": 299,
+      "operator": "logical-flip",
+      "before": "\t\tconst sourceReferences = decision && record(decision.payload) ? decision.payload.sourceReferences",
+      "after": "\t\tconst sourceReferences = decision || record(decision.payload) ? decision.payload.sourceReferences",
+      "killedBy": "cited context: null is not an object (evaluating 'decision.payload')"
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#...(Array.isArray(sourceReferences) && sourceReferences.length ? { sourceReferences } : {}),",
+      "file": "src/decisions.ts",
+      "line": 303,
+      "operator": "logical-flip",
+      "before": "\t\t\t...(Array.isArray(sourceReferences) && sourceReferences.length ? { sourceReferences } : {}),",
+      "after": "\t\t\t...(Array.isArray(sourceReferences) || sourceReferences.length ? { sourceReferences } : {}),",
+      "killedBy": "main fallback: a work question without a citation has no guessed context"
+    },
+    {
+      "id": "src/decision-context.ts#equality-flip#0#if (record(q) && typeof q.header === \"string\") texts.push(q.header);",
+      "file": "src/decision-context.ts",
+      "line": 19,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (record(q) && typeof q.header === \"string\") texts.push(q.header);",
+      "after": "\t\t\tif (record(q) && typeof q.header !== \"string\") texts.push(q.header);",
+      "killedBy": "cited seqs: undefined is not an object (evaluating 'text.matchAll')"
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#: decisionContext(this.store, owner.conv, observation.payload, workId === null ? sourceEventSeq : null);",
+      "file": "src/decisions.ts",
+      "line": 300,
+      "operator": "equality-flip",
+      "before": "\t\t\t: decisionContext(this.store, owner.conv, observation.payload, workId === null ? sourceEventSeq : null);",
+      "after": "\t\t\t: decisionContext(this.store, owner.conv, observation.payload, workId !== null ? sourceEventSeq : null);",
+      "killedBy": "main fallback: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/decision-context.ts#statement-deletion#0#return context;",
+      "file": "src/decision-context.ts",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\treturn context;",
+      "after": "",
+      "killedBy": "cited context: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/decision-context.ts#logical-flip#0#if (Number.isSafeInteger(seq) && seq > 0 && !seqs.includes(seq)) seqs.push(seq);",
+      "file": "src/decision-context.ts",
+      "line": 26,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (Number.isSafeInteger(seq) && seq > 0 && !seqs.includes(seq)) seqs.push(seq);",
+      "after": "\t\t\tif (Number.isSafeInteger(seq) || seq > 0 && !seqs.includes(seq)) seqs.push(seq);",
+      "killedBy": "cited seqs: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/decision-context.ts#statement-deletion#0#return seqs.slice(0, MAX_MESSAGE_REFERENCES);",
+      "file": "src/decision-context.ts",
+      "line": 29,
+      "operator": "statement-deletion",
+      "before": "\treturn seqs.slice(0, MAX_MESSAGE_REFERENCES);",
+      "after": "",
+      "killedBy": "cited context: undefined is not an object (evaluating 'seqs.length')"
+    },
+    {
+      "id": "src/decision-context.ts#logical-flip#0#if (record(q) && typeof q.question === \"string\") texts.push(q.question);",
+      "file": "src/decision-context.ts",
+      "line": 18,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (record(q) && typeof q.question === \"string\") texts.push(q.question);",
+      "after": "\t\t\tif (record(q) || typeof q.question === \"string\") texts.push(q.question);",
+      "killedBy": "cited seqs: undefined is not an object (evaluating 'text.matchAll')"
+    },
+    {
+      "id": "src/decision-context.ts#equality-flip#0#if (record(q) && typeof q.question === \"string\") texts.push(q.question);",
+      "file": "src/decision-context.ts",
+      "line": 18,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (record(q) && typeof q.question === \"string\") texts.push(q.question);",
+      "after": "\t\t\tif (record(q) && typeof q.question !== \"string\") texts.push(q.question);",
+      "killedBy": "cited seqs: undefined is not an object (evaluating 'text.matchAll')"
+    },
+    {
+      "id": "src/decision-context.ts#equality-flip#0#if (!seqs.length && fallbackUserSeq !== null) {",
+      "file": "src/decision-context.ts",
+      "line": 40,
+      "operator": "equality-flip",
+      "before": "\tif (!seqs.length && fallbackUserSeq !== null) {",
+      "after": "\tif (!seqs.length && fallbackUserSeq === null) {",
+      "killedBy": "main fallback: Expected values to be strictly deep-equal:"
+    }
+  ],
+  "survivors": []
+}

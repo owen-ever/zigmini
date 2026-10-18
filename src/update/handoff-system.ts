@@ -1,0 +1,196 @@
+import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { basename, join } from "node:path";
+import { agentLabel, agentState, bootstrap, ConfigEnvError, type LaunchdContext, type LaunchdDeps, parseConfigEnv,
+	plistPath, plistXml, slotBridgeSpec, slotLabel } from "../cli/launchd.ts";
+import { OmoClient, type OmoStatus } from "../omo/client.ts";
+import { createSnapshot, pruneSnapshots } from "../runtime/generations.ts";
+import { activeRecord, readRegistry, type SlotRecord, type SlotRegistry, slotUrl, writeRegistry } from "../runtime/slots.ts";
+import { probe } from "./cli.ts";
+import { type BridgeGeneration, type HandoffDeps, type OverlapControl, runHandoff } from "./handoff.ts";
+import { installedVersion } from "./helper.ts";
+import { initialOverlap, observe, type OverlapState } from "../runtime/overlap-policy.ts";
+import { sampleResources } from "../runtime/resource-sample.ts";
+
+const OVERLAP_REASONS: Readonly<Record<string, string>> = {
+	critical_pressure: "메모리 압박 단계가 위험입니다",
+	insufficient_available_memory: "쓸 수 있는 메모리가 2GiB보다 적습니다",
+	sufficient_resources: "자원 충분: 최대 6시간",
+	limited_resources: "자원 부족: 최대 1시간",
+	resource_limits: "메모리 압박·두 세대 메모리 합·스왑 증가 기준을 3번 연속 넘었습니다",
+};
+
+/** Plan 5.9 with live macOS samples: the old generation's bridge tree is "active", the new one "new". */
+export function resourceOverlap(pids: () => Promise<{ readonly old: number | null; readonly fresh: number | null }>, log: (line: string) => void): OverlapControl {
+	let state: OverlapState | null = null;
+	const sample = async () => {
+		const { old, fresh } = await pids();
+		const value = await sampleResources(old ?? 0, fresh);
+		log(`자원: 압박 ${value.pressureLevel}, 여유 ${value.availableBytes}, 스왑 ${value.swapUsedBytes}, 이전 세대 ${value.activeTreeRss}, 새 세대 ${value.newTreeRss}`);
+		return value;
+	};
+	return {
+		async start(now) {
+			const initial = initialOverlap(await sample(), now);
+			if (!initial.allowed) return { refuse: OVERLAP_REASONS[initial.reason]! };
+			state = initial.state;
+			return { deadline: state.deadline, reason: OVERLAP_REASONS[initial.reason]! };
+		},
+		async check(now) {
+			if (state === null) throw new Error("overlap_not_started");
+			const next = observe(state, await sample(), now);
+			state = next.state;
+			return { deadline: state.deadline, reason: next.reason === null ? null : OVERLAP_REASONS[next.reason]! };
+		},
+	};
+}
+
+function readConfig(deps: LaunchdDeps, ctx: LaunchdContext): Record<string, string> {
+	const text = deps.readText(join(ctx.paths.home, "config.env"));
+	return text === null ? {} : parseConfigEnv(text);
+}
+
+async function postJson(url: string, token: string, body: unknown, timeoutMs = 10_000): Promise<{ status: number; body: Record<string, unknown> } | null> {
+	try {
+		const res = await fetch(url, { method: "POST", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+			body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
+		return { status: res.status, body: await res.json().catch(() => ({})) as Record<string, unknown> };
+	} catch {
+		return null;
+	}
+}
+
+/** Opens and closes a throwaway session on a new generation, so a host that cannot open sessions is never promoted. */
+export async function generationHealth(record: SlotRecord, token: string, sessionDir: string, cwd: string, timeoutMs = 60_000): Promise<string | null> {
+	let resolveStatus: (status: OmoStatus) => void = () => {};
+	const readyOrFailed = new Promise<OmoStatus>((resolve) => { resolveStatus = resolve; });
+	const client = new OmoClient(slotUrl(record), token, {
+		onEvent: () => {},
+		onStatus: (status) => { if (status !== "connecting") resolveStatus(status); },
+	});
+	const sessionPath = join(sessionDir, `zgw-handoff-health-${crypto.randomUUID()}.jsonl`);
+	const timer = setTimeout(() => resolveStatus("disconnected"), timeoutMs);
+	client.start();
+	try {
+		if (await readyOrFailed !== "ready") return `슬롯 ${record.slot}에 연결하지 못했습니다`;
+		const opened = await client.command<{ sessionId?: unknown }>("open_session", { sessionPath, cwd, retain_on_disconnect: false, auto_title: false });
+		if (typeof opened?.sessionId !== "string") return "임시 세션을 열지 못했습니다";
+		await client.command("close_session", { sessionId: opened.sessionId });
+		return null;
+	} catch (error) {
+		return error instanceof Error ? error.message : String(error);
+	} finally {
+		clearTimeout(timer);
+		client.stop();
+		rmSync(sessionPath, { force: true });
+	}
+}
+
+export interface SystemHandoffOptions {
+	readonly overlap: OverlapControl;
+	readonly cleanupDaemons: (keepEngines: ReadonlySet<string>) => Promise<void>;
+	readonly out: (line: string) => void;
+	readonly log: (line: string) => void;
+}
+
+export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, options: SystemHandoffOptions): HandoffDeps {
+	const { paths } = ctx;
+	const token = readFileSync(paths.omoTokenFile, "utf8").trim();
+	const domain = `gui/${ctx.uid}`;
+	const web = `http://127.0.0.1:${paths.ports.web}`;
+	const version = installedVersion(ctx.packageRoot) ?? "unknown";
+	const generation = async (record: SlotRecord, action: "status" | "drain" | "terminate"): Promise<BridgeGeneration | null> => {
+		const answer = await postJson(`http://127.0.0.1:${record.port}/internal/generation`, token, { action }, 5000);
+		if (answer?.status !== 200 || (answer.body.omo !== "running" && answer.body.omo !== "exited")) return null;
+		return { omo: answer.body.omo, draining: answer.body.draining === true, pid: typeof answer.body.pid === "number" ? answer.body.pid : null };
+	};
+	return {
+		version,
+		legacyPort: paths.ports.bridge,
+		readRegistry: () => readRegistry(paths.slotsFile),
+		writeRegistry: (registry: SlotRegistry | null) => registry === null ? rmSync(paths.slotsFile, { force: true }) : writeRegistry(paths.slotsFile, registry),
+		snapshot: () => createSnapshot(ctx.packageRoot, paths.generations, version),
+		engineFolder: () => existsSync(paths.omoCurrent) ? basename(realpathSync(paths.omoCurrent)) : null,
+		startBridge: async (record) => {
+			let config: Record<string, string>;
+			try {
+				config = readConfig(launchd, ctx);
+			} catch (error) {
+				return (error as ConfigEnvError).message;
+			}
+			const spec = slotBridgeSpec(ctx, record, config);
+			const path = plistPath(ctx.userHome, spec.label);
+			launchd.mkdir(paths.logs);
+			if (agentState(launchd, ctx, spec.label).loaded) launchd.launchctl(["bootout", `${domain}/${spec.label}`]);
+			launchd.writeText(path, plistXml(spec));
+			const booted = await bootstrap(launchd, ctx, path);
+			return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;
+		},
+		stopBridge: async (slot) => {
+			const label = slotLabel(paths.launchdPrefix, slot);
+			launchd.launchctl(["bootout", `${domain}/${label}`]);
+			launchd.remove(plistPath(ctx.userHome, label));
+		},
+		generation,
+		healthCheck: (record) => generationHealth(record, token, paths.sessions, ctx.userHome),
+		restartGateway: async () => {
+			const kicked = launchd.launchctl(["kickstart", "-k", `${domain}/${agentLabel(paths.launchdPrefix, "gateway")}`]);
+			return kicked.code === 0 ? null : kicked.stderr.trim() || `launchctl 종료 코드 ${kicked.code}`;
+		},
+		gatewayReady: async () => {
+			const answer = await probe(paths.ports.web);
+			return answer?.status === 200 && answer.omo === "ready" && answer.version === version;
+		},
+		reload: async () => {
+			const answer = await postJson(`${web}/internal/runtime`, token, { action: "reload" });
+			return answer?.status === 200 ? null : String(answer?.body.error ?? (answer === null ? "게이트웨이 응답 없음" : `HTTP ${answer.status}`));
+		},
+		overlap: options.overlap,
+		cleanup: async (keepSnapshots, keepEngines) => {
+			const removed = pruneSnapshots(paths.generations, keepSnapshots);
+			if (removed.length > 0) options.log(`세대 사본 정리: ${removed.join(", ")}`);
+			await options.cleanupDaemons(keepEngines);
+		},
+		notify: async (message) => {
+			const answer = await postJson(`${web}/internal/runtime`, token, { action: "notice", message });
+			if (answer?.status !== 200) options.log(`알림을 보내지 못했습니다: ${message}`);
+		},
+		signal: options.out,
+		log: options.log,
+		now: () => Date.now(),
+		sleep: (ms) => Bun.sleep(ms),
+	};
+}
+
+/** `zigmini _update-handoff <request id>`: stdout gets only the PROMOTED / FAILED line; the log goes to stderr (updater.log). */
+export async function handoffCommand(launchd: LaunchdDeps, ctx: LaunchdContext, argv: readonly string[]): Promise<number> {
+	const log = (line: string) => process.stderr.write(`${new Date().toISOString()} handoff ${argv[0] ?? ""} ${line}\n`);
+	const out = (line: string) => process.stdout.write(`${line}\n`);
+	const legacy: SlotRecord = { slot: "a", state: "active", port: ctx.paths.ports.bridge, version: "unknown", snapshot: null, engine: null, since: "" };
+	let deps: HandoffDeps | null = null;
+	const pids = async () => {
+		const registry = readRegistry(ctx.paths.slotsFile);
+		const draining = registry?.slots.find((record) => record.state === "draining");
+		const fresh = registry?.slots.find((record) => record.state === "starting") ?? (draining && registry ? activeRecord(registry) : undefined);
+		const old = draining ?? (registry ? activeRecord(registry) : legacy);
+		const pidOf = async (record: SlotRecord | undefined) => record === undefined ? null : (await deps!.generation(record, "status"))?.pid ?? null;
+		return { old: await pidOf(old), fresh: await pidOf(fresh) };
+	};
+	deps = systemHandoffDeps(launchd, ctx, {
+		overlap: resourceOverlap(pids, log),
+		cleanupDaemons: async () => {
+			const gc = Bun.spawn([ctx.bunPath, join(ctx.packageRoot, "host/omo-bridge/rpc-host-gc.ts"), "stop"], { env: { ...process.env }, stdout: "pipe", stderr: "pipe" });
+			const [code, stdout, stderr] = await Promise.all([gc.exited, new Response(gc.stdout).text(), new Response(gc.stderr).text()]);
+			log(`rpc-host-gc stop -> ${code}: ${(stdout + stderr).trim().split("\n").join(" | ")}`);
+		},
+		out,
+		log,
+	});
+	try {
+		return await runHandoff(deps) === "promoted" ? 0 : 1;
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		log(`예외: ${message}`);
+		out(`ZGW_HANDOFF FAILED ${JSON.stringify({ untouched: false, message })}`);
+		return 1;
+	}
+}

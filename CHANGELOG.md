@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 업데이트(개선 77): 새 업데이트 전략 `generationHandoff`를 더했습니다. 설치된 새 패키지가 `package.json` `zigmini.updateStrategies`에 이 전략을 두면 도우미가 새 패키지의 `zigmini _update-handoff`를 실행합니다. 새 실행 세대를 빈 슬롯에서 띄워 확인하고, 게이트웨이만 다시 시작하고, 새 세대를 승격하고, 이전 세대를 네이티브 drain으로 배수합니다. 새 세대 확인에 실패하면 실행 중인 것은 건드리지 않고 설치만 되돌립니다(DB 복원 없음). 무중단 전략이면 바쁜 게이트웨이도 업데이트를 거부하지 않고, 이전 세대를 정리하는 동안에는 다음 업데이트를 거부합니다. park된 필수 질문이 새 세대에서 새 요청 id로 다시 나오면 같은 결정 행에 다시 묶습니다(`decision.rebound`). GC는 살아 있는 슬롯의 엔진 데몬을 멈추지 않습니다.
+- 게이트웨이·브리지(개선 77, 무중단 업그레이드 준비): 실행 슬롯 a·b(슬롯 b는 `-b` 파일 이름과 다음 브리지 포트), 슬롯 기록 파일 `run/runtime-slots.json`, 세대 실행본 사본(`generations/`), 게이트웨이의 세대 라우터(세션마다 소유 세대로 명령을 보내고 새 세션은 활성 세대에 엶, `/internal/runtime` status·reload, `/api/health`의 `runtime`), 브리지의 `/internal/generation`(status·drain·terminate)을 더했습니다. 슬롯 기록 파일이 없으면 지금과 같은 단일 세대로 동작하므로 기존 설치·Docker 설치의 동작은 바뀌지 않습니다.
+- Add the resource-based runtime overlap policy, read-only macOS resource probes, and bounded source-mutation guards for improvement 77; production upgrade behavior is not enabled yet.
 - 문서: 패치 예정 노트 버그 99에 메시지 전송 약 10초 지연과 원인을 더했습니다. 원인은 `Store.pendingMainUsers()` SQL(백업 사본에서 1회 6~10초)이고, main이 쉬는 동안 `activity()`·`/api/health`·세션 교체 확인마다 이벤트 루프를 막습니다. 버그 101은 원인이 아니고, 현재 dev(`9791df5`)도 같은 지연을 보였습니다. 사용자 동작은 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 버그 111(npm 설치의 `/version`이 빌드 커밋을 "알 수 없음"으로 보임)과 개선 112(GitHub Actions 결제가 막혔을 때 이 맥을 self-hosted runner로 CI 돌리기)를 기록했습니다. 사용자 동작은 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 버그 104(npm `zigmini start`·`restart`·`status`가 느리게 준비되는 게이트웨이를 실패로 판정, 대기 120초·health 요청 3초), 105(migrate-run 되돌리기가 옛 `start.sh`를 두 번 실행), 98(migrate가 옛 plist PATH를 거르지 않고 옮김), 99(복구가 끝난 뒤에도 게이트웨이 CPU가 거의 100%이고 모든 HTTP 응답이 약 5.6초, 원인 미확인)를 기록했습니다. 사용자 동작은 바뀌지 않습니다.
@@ -38,6 +41,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 - 수정(버그 92): OMO에 다시 연결될 때, 미전달 명령이 없는 끝난 작업(완료·실패·취소)의 세션은 더 이상 하나씩 다시 열지 않습니다. 그 세션은 보고·조회·새 명령이 있을 때 엽니다. 게이트웨이 재시작·재연결이 작업 카드 수에 비례해 늦어지지 않고, 다시 열기 부하로 생기던 브리지 끊김·재연결 반복을 줄입니다(격리 측정: 끝난 작업 50개에서 세션 열기 51회 → 1회). 호환성 변경은 없습니다.
 - 웹: 채팅의 지그 말풍선 아바타가 글자 "Z" 대신 지그 아이콘을 보입니다(버그 96). 사용자 지정 아이콘이 없으면 사이드바와 같은 기본 지그 그림을 쓰고, 아이콘을 바꾸면 열린 화면의 말풍선도 바로 바뀝니다. Android 앱은 이미 아이콘을 보여 바뀌지 않습니다. API·호환성 변경은 없습니다.
 - 문서: 패치 예정 노트에 버그 97(게이트웨이 작업 세션 안에서 `bun run test:all`을 돌리면 운영 환경 변수 `ZGW_OMO_TOKEN_FILE` 상속으로 계약 테스트가 거짓 실패함)와 우회 명령을 기록했습니다. 사용자 동작은 바뀌지 않습니다.
+- 엔진(버그 109): 패치 매니페스트에 리비전을 두고, 리비전 2 이상은 `<버전>-zgw.<리비전>` 폴더에 설치하며, 업데이트는 OMO 버전과 리비전을 함께 비교해 엔진을 다시 설치합니다. 같은 OMO 버전에서 패치만 바꾼 릴리스도 npm 설치가 받습니다. 리비전 1은 지금 폴더 이름(`<버전>-zgw`)을 그대로 쓰므로 이미 발행한 패키지와 호환됩니다.
 - 계획 기록: npm 배포 계획 Todo 35(첫 npm 발행, `zigmini@0.7.0-beta.16`)의 발행·레지스트리 설치·GitHub Pre-release 확인 증거를 남겼습니다. 사용자 동작은 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 버그 92(게이트웨이 재연결 때 끝난 작업까지 모든 작업 세션을 하나씩 다시 열어 재시작이 늦음)를 다음 버그 패치 1순위(사용자 지정)로 기록했습니다. 사용자 동작은 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 개선 94(README 같은 사용자·공개용 문서를 영어 기본으로 바꾸고 한국어 판을 `*.ko.md` 별도 파일로 제공)을 대상 문서와 지금 언어 현황과 함께 기록했습니다. 문서는 아직 바뀌지 않았고 사용자 동작도 바뀌지 않습니다.

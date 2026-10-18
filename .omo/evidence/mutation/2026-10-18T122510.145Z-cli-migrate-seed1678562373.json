@@ -1,0 +1,192 @@
+{
+  "target": "plan todo 30 zigmini migrate (src/cli/migrate.ts)",
+  "seed": 1678562373,
+  "slice": null,
+  "count": 20,
+  "candidates": 212,
+  "excluded": {},
+  "ms": 3531,
+  "results": [
+    {
+      "id": "src/cli/migrate.ts#equality-flip#0#if (consentState(readConsent(paths.home), deps.notice()).kind !== \"valid\") problems.push(CONSENT_MESSAGE);",
+      "file": "src/cli/migrate.ts",
+      "line": 273,
+      "operator": "equality-flip",
+      "before": "\tif (consentState(readConsent(paths.home), deps.notice()).kind !== \"valid\") problems.push(CONSENT_MESSAGE);",
+      "after": "\tif (consentState(readConsent(paths.home), deps.notice()).kind === \"valid\") problems.push(CONSENT_MESSAGE);",
+      "killedBy": "preflight passes a stopped old install and names each problem: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#if (!existsSync(db)) throw new Error(`옛 DB가 없습니다: ${join(options.from, \"gateway-data\", \"gateway.sqlite\")}`);",
+      "file": "src/cli/migrate.ts",
+      "line": 347,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!existsSync(db)) throw new Error(`옛 DB가 없습니다: ${join(options.from, \"gateway-data\", \"gateway.sqlite\")}`);",
+      "after": "",
+      "killedBy": "a failing step removes what migrate created and restores config.env: {\"db\":\"missing\"}"
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#if (rest !== null) return rest === \"\" ? target : join(target, rest);",
+      "file": "src/cli/migrate.ts",
+      "line": 188,
+      "operator": "statement-deletion",
+      "before": "\t\tif (rest !== null) return rest === \"\" ? target : join(target, rest);",
+      "after": "",
+      "killedBy": "host values replace container paths and addresses and move old data paths: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#1#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "file": "src/cli/migrate.ts",
+      "line": 106,
+      "operator": "equality-flip",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "after": "\t\tif (value === undefined || value !== \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "killedBy": "migrate arguments: defaults, flags, and refusals: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/migrate.ts#logical-flip#0#if (health !== null && health.status === 200 && health.omo === \"ready\") return true;",
+      "file": "src/cli/migrate.ts",
+      "line": 410,
+      "operator": "logical-flip",
+      "before": "\t\tif (health !== null && health.status === 200 && health.omo === \"ready\") return true;",
+      "after": "\t\tif (health !== null || health.status === 200 && health.omo === \"ready\") return true;",
+      "killedBy": "a failed step after the stop rolls back to the old install: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/migrate.ts#logical-flip#0#if (!existsSync(source) || existsSync(target)) continue;",
+      "file": "src/cli/migrate.ts",
+      "line": 367,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!existsSync(source) || existsSync(target)) continue;",
+      "after": "\t\t\t\tif (!existsSync(source) && existsSync(target)) continue;",
+      "killedBy": "a different old engine needs --accept-license and then the installer: 이전 실패: Target already exists: cp returned EEXIST (/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-cli-migrate-11PnZ5/new-home/omo/5.1.30-zgw already exists) /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-cli-migrate-11PnZ5/new-home/omo/5.1.30-zgw"
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#if (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "file": "src/cli/migrate.ts",
+      "line": 124,
+      "operator": "statement-deletion",
+      "before": "\tif (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "after": "",
+      "killedBy": "migrate-run arguments: access and domain checks, license accepted: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/migrate.ts#statement-deletion#0#return problems.length === 0 ? null : problems.join(\", \");",
+      "file": "src/cli/migrate.ts",
+      "line": 528,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn problems.length === 0 ? null : problems.join(\", \");",
+      "after": "",
+      "killedBy": "a failed step after the stop rolls back to the old install: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#0#if (previous !== null && !RETRYABLE_OUTCOMES.includes(previous)) {",
+      "file": "src/cli/migrate.ts",
+      "line": 470,
+      "operator": "equality-flip",
+      "before": "\tif (previous !== null && !RETRYABLE_OUTCOMES.includes(previous)) {",
+      "after": "\tif (previous === null && !RETRYABLE_OUTCOMES.includes(previous)) {",
+      "killedBy": "migrate-run waits through busy answers and runs every step in order: 이전을 이미 한 번 실행했습니다. 다시 하려면 결과를 확인하고 상태 파일을 옮기세요 (null): /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-cli-migrate-CWqb9v/new-home/migrate-state.json, /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-cli-migrate-CWqb9v/new-home/migrate-result.json"
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#0#if (target.replace(/-zgw(?:\\.[1-9]\\d*)?$/, \"\") !== pinned) return null;",
+      "file": "src/cli/migrate.ts",
+      "line": 250,
+      "operator": "equality-flip",
+      "before": "\tif (target.replace(/-zgw(?:\\.[1-9]\\d*)?$/, \"\") !== pinned) return null;",
+      "after": "\tif (target.replace(/-zgw(?:\\.[1-9]\\d*)?$/, \"\") === pinned) return null;",
+      "killedBy": "the old engine is reused only at the pinned version: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#0#if (flag === \"--accept-license\") { options.acceptLicense = true; continue; }",
+      "file": "src/cli/migrate.ts",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\t\tif (flag === \"--accept-license\") { options.acceptLicense = true; continue; }",
+      "after": "\t\tif (flag !== \"--accept-license\") { options.acceptLicense = true; continue; }",
+      "killedBy": "migrate arguments: defaults, flags, and refusals: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#1#if (section === \"gateway\" && line === \"environment:\") { section = \"environment\"; envIndent = indent; continue; }",
+      "file": "src/cli/migrate.ts",
+      "line": 168,
+      "operator": "equality-flip",
+      "before": "\t\tif (section === \"gateway\" && line === \"environment:\") { section = \"environment\"; envIndent = indent; continue; }",
+      "after": "\t\tif (section === \"gateway\" && line !== \"environment:\") { section = \"environment\"; envIndent = indent; continue; }",
+      "killedBy": "compose parsing reads services.gateway.environment only: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#0#return problem === null;",
+      "file": "src/cli/migrate.ts",
+      "line": 494,
+      "operator": "equality-flip",
+      "before": "\t\treturn problem === null;",
+      "after": "\t\treturn problem !== null;",
+      "killedBy": "migrate-run waits through busy answers and runs every step in order: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/migrate.ts#number-shift#2#result = result.slice(0, match.index) + value.replaceAll(\"$\", \"\\0\").replaceAll(\"{\", \"\\x01\").replaceAll(\"}\", \"\\x02\") + result.slice(match.index + match[0].length);",
+      "file": "src/cli/migrate.ts",
+      "line": 149,
+      "operator": "number-shift",
+      "before": "\t\tresult = result.slice(0, match.index) + value.replaceAll(\"$\", \"\\0\").replaceAll(\"{\", \"\\x01\").replaceAll(\"}\", \"\\x02\") + result.slice(match.index + match[0].length);",
+      "after": "\t\tresult = result.slice(0, match.index) + value.replaceAll(\"$\", \"\\0\").replaceAll(\"{\", \"\\x01\").replaceAll(\"}\", \"\\x02\") + result.slice(match.index + match[1].length);",
+      "killedBy": "compose interpolation: nested defaults, set values, empty as unset: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#2#if (health !== null && health.status === 200 && health.busy === false) return true;",
+      "file": "src/cli/migrate.ts",
+      "line": 399,
+      "operator": "equality-flip",
+      "before": "\t\tif (health !== null && health.status === 200 && health.busy === false) return true;",
+      "after": "\t\tif (health !== null && health.status === 200 && health.busy !== false) return true;",
+      "killedBy": "the idle wait polls on the interval until busy:false or the limit: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/migrate.ts#logical-flip#1#if (health !== null && health.status === 200 && health.busy === false) return true;",
+      "file": "src/cli/migrate.ts",
+      "line": 399,
+      "operator": "logical-flip",
+      "before": "\t\tif (health !== null && health.status === 200 && health.busy === false) return true;",
+      "after": "\t\tif (health !== null && health.status === 200 || health.busy === false) return true;",
+      "killedBy": "the idle wait polls on the interval until busy:false or the limit: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#0#deps.out(problems.length === 0 ? \"사전 조건: 통과\\n\" : `사전 조건: 미통과\\n${problems.map((problem) => `  - ${problem}\\n`).join(\"\")}`);",
+      "file": "src/cli/migrate.ts",
+      "line": 328,
+      "operator": "equality-flip",
+      "before": "\t\tdeps.out(problems.length === 0 ? \"사전 조건: 통과\\n\" : `사전 조건: 미통과\\n${problems.map((problem) => `  - ${problem}\\n`).join(\"\")}`);",
+      "after": "\t\tdeps.out(problems.length !== 0 ? \"사전 조건: 통과\\n\" : `사전 조건: 미통과\\n${problems.map((problem) => `  - ${problem}\\n`).join(\"\")}`);",
+      "killedBy": "dry-run prints the plan and the preflight result and writes nothing: 이전 계획 (/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-cli-migrate-7cmOAE/user/.zigmini-gateway → /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-cli-migrate-7cmOAE/new-home, 옛 폴더는 바꾸지 않음)"
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#0#if (options.domain !== undefined && options.access !== \"domain\") return \"--domain 은 --access domain 과 함께 씁니다\";",
+      "file": "src/cli/migrate.ts",
+      "line": 125,
+      "operator": "equality-flip",
+      "before": "\tif (options.domain !== undefined && options.access !== \"domain\") return \"--domain 은 --access domain 과 함께 씁니다\";",
+      "after": "\tif (options.domain === undefined && options.access !== \"domain\") return \"--domain 은 --access domain 과 함께 씁니다\";",
+      "killedBy": "migrate-run arguments: access and domain checks, license accepted: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/migrate.ts#number-shift#1#const stamp = deps.now().toISOString().replace(/[-:]/g, \"\").replace(\"T\", \"-\").slice(0, 15);",
+      "file": "src/cli/migrate.ts",
+      "line": 502,
+      "operator": "number-shift",
+      "before": "\tconst stamp = deps.now().toISOString().replace(/[-:]/g, \"\").replace(\"T\", \"-\").slice(0, 15);",
+      "after": "\tconst stamp = deps.now().toISOString().replace(/[-:]/g, \"\").replace(\"T\", \"-\").slice(0, 16);",
+      "killedBy": "migrate-run waits through busy answers and runs every step in order: ENOENT: no such file or directory, lstat '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-cli-migrate-2Rt0zn/user/.zigmini-gateway-backup-20261015-123456/gateway-data'"
+    },
+    {
+      "id": "src/cli/migrate.ts#equality-flip#0#if (indent === 0) { section = line === \"services:\" ? \"services\" : \"none\"; continue; }",
+      "file": "src/cli/migrate.ts",
+      "line": 164,
+      "operator": "equality-flip",
+      "before": "\t\tif (indent === 0) { section = line === \"services:\" ? \"services\" : \"none\"; continue; }",
+      "after": "\t\tif (indent !== 0) { section = line === \"services:\" ? \"services\" : \"none\"; continue; }",
+      "killedBy": "compose parsing reads services.gateway.environment only: Expected values to be strictly deep-equal:"
+    }
+  ],
+  "survivors": []
+}

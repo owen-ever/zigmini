@@ -19,6 +19,7 @@ import { readlinkSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { daemonPattern } from "../../src/engine/index.ts";
+import { readRegistry } from "../../src/runtime/slots.ts";
 
 export type Role = "host" | "child";
 export interface Proc { readonly pid: number; readonly ppid: number; readonly rssKb: number; readonly etime: string; readonly command: string }
@@ -104,16 +105,26 @@ export function liveClients(unit: Unit, sockets: readonly UnixSocket[]): number[
 	return [...clients].sort((a, b) => a - b);
 }
 
-export function decide(units: readonly Unit[], current: string | null, sockets: readonly UnixSocket[] | null): Decision[] {
+/** `live`: engine folders a runtime slot still runs (improvement 77); they are kept like the current one. */
+export function decide(units: readonly Unit[], current: string | null, sockets: readonly UnixSocket[] | null, live: ReadonlySet<string> = new Set()): Decision[] {
 	return units.map((unit): Decision => {
 		if (current === null) return { unit, verdict: "current-unknown", clients: [] };
-		if (unit.version === current) return { unit, verdict: "current-version", clients: [] };
+		if (unit.version === current || live.has(unit.version)) return { unit, verdict: "current-version", clients: [] };
 		if (unit.lead.ppid !== 1) return { unit, verdict: "parent-alive", clients: [] };
 		if (sockets === null) return { unit, verdict: "client-unknown", clients: [] };
 		const clients = liveClients(unit, sockets);
 		if (clients.length > 0) return { unit, verdict: "live-client", clients };
 		return { unit, verdict: "stop", clients: [] };
 	});
+}
+
+/** Engine folders of every runtime slot, or null when run/runtime-slots.json cannot be read (then nothing is stopped). */
+export function liveEngines(slotsFile: string): ReadonlySet<string> | null {
+	try {
+		return new Set((readRegistry(slotsFile)?.slots ?? []).map((record) => record.engine).filter((engine): engine is string => engine !== null));
+	} catch {
+		return null;
+	}
 }
 
 export function currentVersion(omoRoot: string): string | null {
@@ -241,10 +252,11 @@ async function main(args: readonly string[]): Promise<number> {
 	const waitIndex = args.indexOf("--wait-ms");
 	const waitMs = waitIndex === -1 ? 10_000 : Number(args[waitIndex + 1]);
 	const omoRoot = runtimePaths().omo;
-	const current = currentVersion(omoRoot);
+	const live = liveEngines(runtimePaths().slotsFile);
+	const current = live === null ? null : currentVersion(omoRoot);
 	const units = scan(omoRoot);
 	const needsSockets = units.some((unit) => current !== null && unit.version !== current && unit.lead.ppid === 1);
-	const decisions = decide(units, current, needsSockets ? unixSockets() : null);
+	const decisions = decide(units, current, needsSockets ? unixSockets() : null, live ?? new Set());
 	const log = (line: string) => console.log(line);
 	const old = decisions.filter((decision) => decision.verdict !== "current-version");
 	if (mode === "list" && args.includes("--json")) {

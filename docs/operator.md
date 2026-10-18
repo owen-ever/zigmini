@@ -112,6 +112,9 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 | 게이트웨이 컨테이너 | `src`, `web`, `Dockerfile`, `compose.yaml`, `package.json`, `bun.lock` | `./deploy.sh` | 없음. 수 초 동안 연결만 끊깁니다. |
 | 브리지 코드 | `host/omo-bridge/*.ts` | `host/omo-bridge/restart.sh` | 브리지와 OMO가 다시 뜹니다. 진행 중인 턴은 끊깁니다. |
 | OMO 버전 | `~/.zigmini-gateway/omo/current` | 사전 검증 뒤 별도 교체 승인 시 `./check-omo.sh <버전> --accept` 뒤 `restart.sh`. 04:00 예약은 비활성 | 위와 같습니다. |
+| npm 설치 전체(게이트웨이·브리지·엔진) | 전역 패키지 `zigmini`, `~/.zigmini` | `zigmini update` 또는 웹 설정의 "업데이트" | 대상 버전이 `package.json` `zigmini.updateStrategies`에 `generationHandoff`를 두면 무중단 전환(개선 77)입니다. 새 실행 세대를 빈 슬롯(a·b)에서 띄우고, 게이트웨이만 다시 시작하고, 이전 세대를 배수합니다. 진행 중인 턴은 끊기지 않습니다. 그렇지 않으면 브리지와 게이트웨이를 함께 다시 시작합니다. |
+
+무중단 전환의 상태는 `~/.zigmini/run/runtime-slots.json`(슬롯마다 `starting`·`active`·`draining`, 포트, 실행본 사본 `~/.zigmini/generations/<버전>-<해시>`, 엔진 폴더)과 `/api/health`의 `runtime`에 있습니다. 슬롯 b의 브리지는 launchd 라벨 `com.zigmini.bridge-b`, 로그 `logs/bridge-b.log`를 씁니다. 이 파일은 업데이트 도우미만 씁니다. 손으로 고치지 않습니다. 계획: `.omo/plans/gateway-zero-downtime-upgrade.md` 0절.
 
 #### main 반영 규칙 (PR과 CI)
 

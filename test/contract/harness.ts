@@ -36,6 +36,10 @@ export interface Harness {
 		tools: string[];
 	}[];
 	processLog(): string;
+	/** Improvement 77: one more bridge on the same home (a runtime slot); it is stopped with the harness. */
+	spawnBridge(env: Readonly<Record<string, string>>, label: string): Promise<{ readonly url: string; readonly exited: Promise<number> }>;
+	/** Resolves when any harness process prints a line matching `pattern` (already printed output counts). */
+	waitForOutput(pattern: RegExp, label: string, timeoutMs?: number): Promise<void>;
 	stop(): Promise<void>;
 }
 
@@ -184,6 +188,17 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 	const drains = new Map<Subprocess<"ignore", "pipe", "pipe">, Promise<void>>();
 	const drainedProcesses = new Set<Subprocess<"ignore", "pipe", "pipe">>();
 	const processOutput: string[] = [];
+	const outputWaiters: { pattern: RegExp; resolve: () => void }[] = [];
+	const recordOutput = (text: string) => {
+		processOutput.push(text);
+		const all = processOutput.join("");
+		for (const waiter of [...outputWaiters]) {
+			if (waiter.pattern.test(all)) {
+				outputWaiters.splice(outputWaiters.indexOf(waiter), 1);
+				waiter.resolve();
+			}
+		}
+	};
 	let omo: OmoClient | null = null;
 	let stopPromise: Promise<void> | undefined;
 	const stop = (): Promise<void> => {
@@ -296,7 +311,7 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			/omo bridge: ws:\/\//,
 			"omo bridge",
 			90_000,
-			(text) => processOutput.push(`[bridge] ${text}`),
+			(text) => recordOutput(`[bridge] ${text}`),
 			options.injectedBridgeStdoutReadFailure,
 		);
 		drains.set(bridge, bridgeMonitor.drained.finally(() => { drainedProcesses.add(bridge); }));
@@ -346,6 +361,22 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 				.filter(Boolean)
 				.map((l) => JSON.parse(l) as ReturnType<Harness["fakeModelRequests"]>[number]);
 
+		const spawnBridge = async (env: Readonly<Record<string, string>>, label: string) => {
+			const port = Number(env.ZGW_OMO_PORT ?? freePort());
+			const extra = Bun.spawn(["bun", join(ROOT, "host/omo-bridge/bridge.ts")], {
+				env: { ...bridgeEnv, ...env, ZGW_OMO_PORT: String(port) }, stdin: "ignore", stdout: "pipe", stderr: "pipe",
+			});
+			procs.push(extra);
+			const monitor = waitForLine(extra, /omo bridge: ws:\/\//, label, 90_000, (text) => recordOutput(`[${label}] ${text}`));
+			drains.set(extra, monitor.drained.finally(() => { drainedProcesses.add(extra); }));
+			// A bridge that refuses to start (a draining slot) exits; that is an answer here, not a startup failure.
+			await Promise.race([monitor.ready.catch(() => undefined), extra.exited]);
+			return { url: `ws://127.0.0.1:${port}`, exited: extra.exited };
+		};
+		const waitForOutput = (pattern: RegExp, label: string, timeoutMs = 60_000): Promise<void> => {
+			if (pattern.test(processOutput.join(""))) return Promise.resolve();
+			return within(new Promise<void>((resolve) => { outputWaiters.push({ pattern, resolve }); }), label, timeoutMs);
+		};
 		return {
 			home,
 			agentDir,
@@ -364,6 +395,8 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			waitForEvent,
 			fakeModelRequests,
 			processLog: () => processOutput.join(""),
+			spawnBridge,
+			waitForOutput,
 			stop,
 		};
 	} catch (error) {
