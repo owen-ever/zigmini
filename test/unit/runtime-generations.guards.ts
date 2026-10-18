@@ -108,6 +108,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(slots.parseRegistry({ schema: 1, slots: [{ ...record("a", "active"), version: 8 }] }), null);
 		strictEqual(slots.parseRegistry(null), null);
 		strictEqual(slots.parseRegistry({ schema: 1, slots: [null] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [record("a", "active"), 5] }), null);
+		strictEqual(slots.parseRegistry({ schema: 1, slots: [{ ...record("a", "active"), port: 1 }] })?.slots[0]?.port, 1);
 		strictEqual(slots.parseRegistry({ schema: 1, slots: [record("a", "active"), { ...record("b", "draining"), slot: "c" }] }), null);
 		strictEqual(slots.parseRegistry({ schema: 1, slots: [record("a", "active"), { ...record("b", "draining"), state: "gone" }] }), null);
 		strictEqual(slots.parseRegistry({ schema: 1, slots: [record("a", "active"), { ...record("b", "draining"), port: 1.5 }] }), null);

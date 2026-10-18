@@ -56,6 +56,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(again.id, first.id);
 		deepStrictEqual([again.sourceRequestId, again.legacyActionId, again.bindingState, again.status, again.reason], ["r2", "conv:main::r2", "live", "pending", null]);
 		ok(again.revision > parked.revision);
+		const stored = store.getDecision(first.id)!;
+		deepStrictEqual([stored.sourceRequestId, stored.legacyActionId, stored.bindingState, stored.status, stored.reason, stored.revision], ["r2", "conv:main::r2", "live", "pending", null, again.revision]);
 		strictEqual(store.allDecisions(OWNER.scope).length, 1);
 		const rebound = store.eventsAfter("main", 0).filter((event) => event.type === "decision.rebound");
 		strictEqual(rebound.length, 1);
@@ -63,17 +65,26 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(ask("r2").id, first.id);
 		strictEqual(store.eventsAfter("main", 0).filter((event) => event.type === "decision.rebound").length, 1);
 	}) },
-	{ name: "a-question-that-still-has-a-live-decision-or-differs-gets-a-new-decision", run: (m) => within(m, ({ store, service, ask }) => {
+	{ name: "a-question-that-still-has-a-live-decision-gets-a-new-decision", run: (m) => within(m, ({ store, ask }) => {
 		const live = ask("r1");
 		strictEqual(ask("r2").id === live.id, false);
-		service.release(OWNER);
-		strictEqual(ask("r3", { toolCallId: "call_other" }).id === live.id, false);
-		strictEqual(ask("r4", { questions: [{ header: "X", question: "Other?", options: [] }] }).id === live.id, false);
-		strictEqual(ask("r5", { required: false }).id === live.id, false);
-		strictEqual(ask("r6", { method: "select" }).id === live.id, false);
-		strictEqual(ask("r7", { owner: { ...OWNER, sessionPath: "/sessions/other.jsonl" } }).id === live.id, false);
 		strictEqual(store.eventsAfter("main", 0).some((event) => event.type === "decision.rebound"), false);
 	}) },
+	{ name: "a-reissue-that-differs-in-any-key-gets-a-new-decision", run: async (m) => {
+		const variants: Parameters<ReturnType<typeof setup>["ask"]>[1][] = [
+			{ toolCallId: "call_other" }, { toolCallId: "" }, { questions: [{ header: "X", question: "Other?", options: [] }] },
+			{ required: false }, { method: "select" }, { permission: true }, { owner: { ...OWNER, sessionPath: "/sessions/other.jsonl" } },
+		];
+		for (const variant of variants) {
+			await within(m, ({ store, service, ask }) => {
+				const first = ask("r1");
+				service.release(OWNER);
+				const next = ask("r2", variant);
+				strictEqual(next.id === first.id, false, JSON.stringify(variant));
+				strictEqual(store.eventsAfter("main", 0).some((event) => event.type === "decision.rebound"), false, JSON.stringify(variant));
+			});
+		}
+	} },
 	{ name: "two-parked-decisions-for-one-tool-call-are-never-picked-between", run: (m) => within(m, ({ store, service, ask }) => {
 		const a = ask("r1");
 		const b = ask("r2");

@@ -2057,8 +2057,8 @@ export class Store {
 			const d = this.decisionAtRevision(id, expectedRevision);
 			const updated: Decision = { ...d, sourceRequestId: next.sourceRequestId, legacyActionId: next.legacyActionId, bindingState: "live",
 				status: "pending", reason: null, revision: d.revision + 1, updatedAt: new Date().toISOString() };
-			this.db.query("UPDATE decisions SET source_request_id = ?, legacy_action_id = ?, binding_state = 'live', status = 'pending', reason = NULL, revision = ?, updated_at = ? WHERE id = ?")
-				.run(updated.sourceRequestId, updated.legacyActionId, updated.revision, updated.updatedAt, id);
+			this.db.query("UPDATE decisions SET source_request_id = ?, legacy_action_id = ?, binding_state = ?, status = ?, reason = ?, revision = ?, updated_at = ? WHERE id = ?")
+				.run(updated.sourceRequestId, updated.legacyActionId, updated.bindingState, updated.status, updated.reason, updated.revision, updated.updatedAt, id);
 			this.appendEvent(d.ownerConv, "decision.rebound", {
 				decisionId: id, scope: d.scope, sourceSessionPath: d.sourceSessionPath, oldSourceRequestId: d.sourceRequestId,
 				sourceRequestId: next.sourceRequestId, toolCallId: object(d.payload) ? d.payload.toolCallId : null,

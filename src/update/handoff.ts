@@ -59,6 +59,8 @@ export const POLL_MS = 1000;
 
 export type HandoffResult = "promoted" | "untouched_failure" | "failure";
 
+const NOT_UP = `${BRIDGE_START_WAIT_MS / 1000}초 안에 OMO가 뜨지 않았습니다`;
+
 function legacyRegistry(port: number, version: string, now: number): SlotRegistry {
 	return { schema: 1, slots: [{ slot: "a", state: "active", port, version, snapshot: null, engine: null, since: new Date(now).toISOString() }] };
 }
@@ -116,7 +118,7 @@ export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
 		return fail(true, `새 세대(슬롯 ${slot})를 시작하지 못했습니다: ${started}`);
 	}
 	const up = await until(deps, BRIDGE_START_WAIT_MS, async () => (await deps.generation(fresh, "status"))?.omo === "running");
-	const unhealthy = up ? await deps.healthCheck(fresh) : `${BRIDGE_START_WAIT_MS / 1000}초 안에 OMO가 뜨지 않았습니다`;
+	const unhealthy = up ? await deps.healthCheck(fresh) : NOT_UP;
 	if (unhealthy !== null) {
 		await undo();
 		return fail(true, `새 세대(슬롯 ${slot}) 확인 실패: ${unhealthy}`);

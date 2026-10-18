@@ -7,7 +7,9 @@ import { GUARDS, MUTATION_REGIONS, type Modules } from "../unit/runtime-generati
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/omo/generations.ts#logical-flip#0#if (!active || active.status !== \"ready\") return;": "readyPending is set only while the active generation is ready (onStatus clears it on any other status; promote requires a ready target), so checkReady never sees a missing or non-ready active generation with readyPending true",
+};
 
 test("improvement 77 guard tests kill a seeded sample of code mutants of the slot registry, snapshots and generation router", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
