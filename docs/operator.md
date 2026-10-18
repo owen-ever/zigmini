@@ -164,7 +164,11 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
    3. 스크립트가 출력한 명령 `npm publish dist/release/zigmini-<버전>.tgz --access public --tag latest --otp <코드>`를 실행합니다.
    4. `npm view zigmini@<버전> version`이 새 버전을 출력하는지 확인합니다.
    5. GitHub Pre-release `v<버전>`에 같은 APK(`assets/android/zigmini.apk`)를 첨부합니다.
-7. main 체크아웃을 `git pull --ff-only origin main`으로 갱신하고 `./deploy.sh`를 실행합니다. `/api/health`와 채팅 `/version`의 버전·빌드 커밋을 확인합니다. APK는 같은 커밋에서 `./android/build.sh apk`로 빌드해 설치합니다.
+7. main 체크아웃을 `git pull --ff-only origin main`으로 갱신하고 게이트웨이를 새 버전으로 바꿉니다. 방법은 설치 방식마다 다릅니다.
+   - Docker·저장소 설치: `./deploy.sh`를 실행합니다.
+   - npm 설치(6의 발행 뒤): 웹 설정의 "업데이트"에서 "지금 확인"을 누르고, 새 버전이 보이면 "업데이트"를 누릅니다. 터미널에서는 `zigmini update`(버전을 비우면 latest)를 실행합니다. 두 방법 모두 DB 백업 → 새 버전 설치 → 게이트웨이·브리지 재시작 → 상태 확인을 하고, 실패하면 이전 버전으로 되돌립니다. 재시작하는 동안 연결과 진행 중인 턴이 잠시 끊깁니다. 웹은 다시 연결되면 설정의 "지금 버전"과 결과 줄을 다시 보입니다.
+
+   `/api/health`와 채팅 `/version`의 버전·빌드 커밋을 확인합니다. APK는 같은 커밋에서 `./android/build.sh apk`로 빌드해 설치합니다.
 8. 머지 커밋의 `main` push CI 결과를 확인합니다. 실패하면 우회하지 않고 원인을 기록합니다.
 9. GitHub Pre-release `v<버전>`을 만들고 APK를 첨부합니다. npm에 발행한 릴리스는 6의 `assets/android/zigmini.apk`를, npm 발행 전 릴리스는 `zigmini-debug.apk`를 첨부합니다.
 

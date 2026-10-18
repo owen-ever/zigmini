@@ -4,16 +4,19 @@ import type { Env } from "../runtime/paths.ts";
 
 /**
  * New version notice (plan Todo 22). The gateway reads `dist-tags.latest` of the `zigmini` package from the npm registry
- * every 6 hours and publishes `version.available` once per newer version. A failed lookup is quiet: it waits for the next
- * round and shows only in `zigmini doctor` (through GET /api/update/status). Only an npm install can update itself, so a
- * checkout (this Mac's Docker run) gets the notice with `updatable: false` and no update button.
+ * every 6 hours and publishes `version.available` once per newer version. A failed lookup publishes nothing; it is tried
+ * again after RETRY_MS, and GET /api/update/status carries the error to the 설정 area and `zigmini doctor`. POST
+ * /api/update/check (the 설정 "지금 확인" button) looks up now. Only an npm install can update itself, so a checkout
+ * (this Mac's Docker run) gets the notice with `updatable: false` and no update button.
  */
 
 export const PACKAGE_NAME = "zigmini";
 export const DEFAULT_REGISTRY = "https://registry.npmjs.org";
 export const CHECK_INTERVAL_MS = 6 * 60 * 60_000;
-export const LOOKUP_TIMEOUT_MS = 5_000;
+export const LOOKUP_TIMEOUT_MS = 15_000;
+export const RETRY_MS = 5 * 60_000;
 export const UPDATE_STATUS_PATH = "/api/update/status";
+export const UPDATE_CHECK_PATH = "/api/update/check";
 export const VERSION_AVAILABLE = "version.available";
 
 /** The package document URL: ZIGMINI_REGISTRY_URL (a test registry) or the public npm registry. */
@@ -120,6 +123,8 @@ export interface UpdateCheckerDeps {
 	readonly intervalMs?: number;
 	readonly setInterval?: (fn: () => void, ms: number) => unknown;
 	readonly clearInterval?: (handle: unknown) => void;
+	readonly setTimeout?: (fn: () => void, ms: number) => unknown;
+	readonly clearTimeout?: (handle: unknown) => void;
 }
 
 export class UpdateChecker {
@@ -129,6 +134,7 @@ export class UpdateChecker {
 	private announced: string | null = null;
 	private inflight: Promise<void> | null = null;
 	private timer: unknown = null;
+	private retry: unknown = null;
 
 	constructor(private readonly deps: UpdateCheckerDeps) {}
 
@@ -142,14 +148,32 @@ export class UpdateChecker {
 		this.checkedAt = (this.deps.now ?? Date.now)();
 		if (!result.ok) {
 			this.error = result.error;
+			if (this.timer !== null) this.scheduleRetry();
 			return;
 		}
 		this.error = null;
+		this.cancelRetry();
 		this.latest = result.latest;
 		const available = this.available();
 		if (available === null || this.announced === available.latest) return;
 		this.announced = available.latest;
 		this.deps.publish(available);
+	}
+
+	/** One pending retry at most; started only by start(), so a lone check() (tests, the button) leaves no timer. */
+	private scheduleRetry(): void {
+		if (this.retry !== null) return;
+		const later = this.deps.setTimeout ?? ((fn: () => void, ms: number) => setTimeout(fn, ms));
+		this.retry = later(() => {
+			this.retry = null;
+			void this.check();
+		}, RETRY_MS);
+	}
+
+	private cancelRetry(): void {
+		if (this.retry === null) return;
+		(this.deps.clearTimeout ?? ((handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>)))(this.retry);
+		this.retry = null;
 	}
 
 	private available(): VersionAvailable | null {
@@ -180,6 +204,7 @@ export class UpdateChecker {
 	}
 
 	stop(): void {
+		this.cancelRetry();
 		if (this.timer === null) return;
 		(this.deps.clearInterval ?? ((handle: unknown) => clearInterval(handle as ReturnType<typeof setInterval>)))(this.timer);
 		this.timer = null;

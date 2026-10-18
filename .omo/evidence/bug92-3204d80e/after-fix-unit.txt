@@ -1,0 +1,108 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/work.test.ts:
+(pass) scheduled admission and native success report use the durable router without an early main wake [18.69ms]
+(pass) scheduled admission and native failure report use the durable router without an early main wake [7.13ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) activity publication follows real WorkRouter status transitions [9.27ms]
+(pass) native notice policy preserves work identity for {"scheduled":true,"level":"info"} [5.33ms]
+(pass) native notice policy preserves work identity for {"scheduled":true,"level":"error"} [5.55ms]
+(pass) native notice policy preserves work identity for {"scheduled":false,"level":"info"} [4.87ms]
+(pass) connection loss before identity validation rejects, while loss after durable acceptance preserves pending [5.29ms]
+(pass) a new ready generation cannot authorize a request using an old identity response [4.51ms]
+(pass) shutdown while identity validation is pending never reads the closed Store [4.08ms]
+(pass) ten durable starts return before any open completes, duplicate source keys do not create more work [6.11ms]
+(pass) same request key with changed content conflicts; source keys must bind the caller's path [4.25ms]
+(pass) bearer, even empty Origin, LAN, wrong role and stale source paths are rejected without writes [3.92ms]
+(pass) typed pre-prompt host_memory_pressure preserves pending and only explicit retry reuses that command [4.28ms]
+(pass) same-work transmission serializes only to ACK and reuses the fixed worker path and model [4.31ms]
+(pass) ordinary work recovery preserves controls after cold eviction=%s [4.60ms]
+(pass) ordinary work recovery preserves controls after cold eviction=%s [4.74ms]
+(pass) the watcher's status request is one instruct prompt to the work's own session, never main, and waits for unsettled commands [4.84ms]
+(pass) lost ACK is unknown, blocks later instructions, and late ACK changes only its original command [26.66ms]
+(pass) queue and history are positive evidence; unrelated strings and absence never replay an unknown [5.35ms]
+(pass) a history envelope that OMO extended with an injected block is still receipt evidence [5.63ms]
+(pass) explicit supersede refuses a live queued envelope, then replaces rather than retries unknown [5.38ms]
+(pass) report HTTP binds entry ID, report ID, work owner and exact command seq, then dedupes history recovery [5.42ms]
+(pass) a work session reports while restart recovery is still on an earlier work (bug 5) [6.10ms]
+(pass) a worker replacement report publishes one canonical chat card and replay stays silent [7.47ms]
+(pass) stale reports and stale runtime events do not complete a newer instruction [4.82ms]
+(pass) a terminal report on an older command_seq says the work was not closed and names the latest seq; the current one closes (bug 75) [4.77ms]
+(pass) the command envelope tells the worker to report with the highest command_seq it received (bug 75) [4.33ms]
+(pass) interrupt ACK and settled do not claim cancellation; only worker cleanup report does [4.17ms]
+(pass) cooperative cancellation is a steer command and publish emits precisely the committed event once [5.04ms]
+(pass) gateway restart reconciles sending to unknown without a prompt; cold reopen is not resumption [4.17ms]
+(pass) late ACK during supersede validation rejects before accepting a replacement command [4.21ms]
+(pass) a current completion receipt does not hide an earlier unknown command [4.71ms]
+(pass) only an acknowledged current open binds authority, before snapshot and buffered UI delivery [3.84ms]
+(pass) disconnect during open prevents stale ACK authority and readiness blocks reconciliation [4.07ms]
+(pass) release callbacks identify the exact invalidated handle and stale closes cannot release its replacement [4.35ms]
+(pass) session_closed during native creation leaves rejected admission unbound and permits an explicit retry [4.50ms]
+(pass) session_parked during native creation leaves rejected admission unbound and permits an explicit retry [4.87ms]
+(pass) a failed native creation default blocks prompting until a successful explicit retry [4.66ms]
+(pass) agent_start and unexpected loss persist observations; live-state recovery does not replay [4.48ms]
+(pass) parking preserves waiting; same-path reopen and stale events neither fail nor resume work [4.29ms]
+(pass) unexpected session closure marks unfinished work unknown but preserves completed results [4.35ms]
+(pass) agent_settled that a closing session publishes does not read the closing session [4.27ms]
+(pass) a queued work ACK uses only an exact owned atomic resume and never resends its prompt [4.30ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) consumed user completion does not wait for an unrelated notification history read [8.15ms]
+(pass) Hub does not wake main for work status observations, which count as delivered [4.79ms]
+(pass) Hub wakes main for a work report, carrying only the report and not earlier observations [5.14ms]
+(pass) Hub coalesces report wakes before agent_start, accepts user steer, and publishes atomically through the router [7.41ms]
+(pass) report-only completion selects the stored publication, not a trailing assistant sentence [6.39ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) a report-only publish terminates even when an earlier turn carried an unconsumed user input [6.76ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) a publish does not terminate when the carried user input is delivered in the same run [7.32ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) lost injection ACK is reconciled from actual custom history before recovery can send another notification [8.94ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":1}
+(pass) disconnect before publish commit preserves unreported updates; after commit recovery preserves the report reference [9.54ms]
+(pass) replacement main includes current unfinished work in its first notification and consumes handoff only after receipt [7.15ms]
+(pass) a required inbox question recovers on gateway readiness and answers through the recovered binding [7.60ms]
+(pass) acknowledged worker questions prevent main retirement and survive stale release [6.38ms]
+(pass) the host publish tool propagates the router's report-only termination decision over actual HTTP [8.72ms]
+(pass) the main precomment tool records one immediate message per call and returns failures as results [6.20ms]
+(pass) the main report tool accepts JSON-string details for a received recheck and still requires that exact command [1.34ms]
+(pass) the worker report tool finds a received envelope that OMO extended with an injected block, and still refuses an unreceived seq [1.15ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) a live lost custom ACK cannot hold later wakes after settled; receipt is reconciled before another injection [6.28ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) custom ACK timeout reconciles exact history without treating absence as receipt (true) [28.03ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) custom ACK timeout reconciles exact history without treating absence as receipt (false) [28.02ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) recovery cannot close a user input accepted while the older reporting history is in flight [8.72ms]
+(pass) ready attaches main before a worker with no reports, and worker admission does not block main input [7.45ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+omo history read {"conv":"main","kind":"since","entries":0}
+(pass) accepted user intent survives notification admission disconnect and is dispatched once [9.52ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) a dispatched user with lost ACK is uncertain, not a definitely-unsent admission retry [6.29ms]
+omo history read {"conv":"main","kind":"full","entries":0}
+(pass) an acknowledged queued notification survives bootstrap settle until exact consumption [7.12ms]
+omo history read {"conv":"main","kind":"full","entries":1}
+(pass) missing ACK and missing history reply have a bounded uncertain outcome without late-generation writes [29.10ms]
+(pass) ready recovery reads one work session at a time [5.43ms]
+(pass) work recovery reads only entries after its applied cursor, which survives a gateway restart [6.09ms]
+(pass) a cursor native no longer has is rebuilt from one whole-session read [5.82ms]
+(pass) a completion deferred by a required decision stays after the cursor and is read again [6.17ms]
+(pass) a question report without an inbox decision is refused over HTTP and skipped by recovery; with one it waits for input (bug 24) [6.03ms]
+(pass) whole-session reads stay one at a time when works reconcile outside ready recovery [5.68ms]
+
+test/unit/work-reconnect.test.ts:
+RECONNECT_SAMPLE finished=50 ms=1.25 opens=1
+(pass) reconnect skips fifty finished works and recovers the running work [15.72ms]
+(pass) finished work with any undelivered command is still reconciled [6.56ms]
+(pass) finished work history opens on first explicit reconciliation [5.67ms]
+(pass) finished worker report binds its fixed session on first use [4.79ms]
+(pass) finished work dispatch binds on first new command [5.11ms]
+
+ 79 pass
+ 0 fail
+ 462 expect() calls
+Ran 79 tests across 2 files. [572.00ms]
