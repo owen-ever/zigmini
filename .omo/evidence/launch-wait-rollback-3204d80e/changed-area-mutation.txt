@@ -1,0 +1,8 @@
+MUTATION_EVIDENCE /Users/janos/Developer/zgw-wt-launch-wait/.omo/evidence/mutation/2026-10-18T094346.076Z-cli-launchd-seed46331234.json
+MUTATION_EVIDENCE /Users/janos/Developer/zgw-wt-launch-wait/.omo/evidence/mutation/2026-10-18T094524.709Z-cli-migrate-seed495704864.json
+MUTATION_EVIDENCE /Users/janos/Developer/zgw-wt-launch-wait/.omo/evidence/mutation/2026-10-18T094540.956Z-work-reconnect-seed1714701845.json
+MUTATION_EVIDENCE /Users/janos/Developer/zgw-wt-launch-wait/.omo/evidence/mutation/2026-10-18T094549.667Z-device-list-refresh-seed1885268389.json
+2026-10-18T094346.076Z-cli-launchd-seed46331234.json "seed": 46331234 killed=20/20
+2026-10-18T094524.709Z-cli-migrate-seed495704864.json "seed": 495704864 killed=20/20
+2026-10-18T094540.956Z-work-reconnect-seed1714701845.json "seed": 1714701845 killed=12/12
+2026-10-18T094549.667Z-device-list-refresh-seed1885268389.json "seed": 1885268389 killed=7/7

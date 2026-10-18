@@ -1,4 +1,4 @@
-import { deepStrictEqual, strictEqual, ok } from "node:assert/strict";
+import { deepStrictEqual, strictEqual, ok, rejects } from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,6 +13,7 @@ export interface Modules {
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work.ts", anchor: "// Finished sessions are opened on demand", lines: 4 },
+	{ file: "src/work.ts", anchor: '// The live report call already showed', lines: 6 },
 ];
 
 type Entry = { id: string; type: string; customType?: string; data?: unknown };
@@ -164,5 +165,75 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.opened(), [work.sessionPath]);
 		strictEqual(t.calls.filter((c) => c.type === "prompt").length, 1);
 		strictEqual(t.store.getWorkCommand(next.id)?.delivery, "accepted");
+	}) },
+	{ name: "rejected completion advances recovery cursor and later reports still apply", run: (m) => withRig(m, async (t) => {
+		// Given: an earlier command has no receipt; a completion on the latest one is refused live.
+		const { work, command } = t.start();
+		t.store.setWorkCommandDelivery(command.id, "sending");
+		t.store.setWorkCommandDelivery(command.id, "unknown");
+		const next = t.store.addWorkCommand(work.id, { kind: "instruct", requestKey: "next", sourceSessionPath: t.main, payload: { instructions: "next" } });
+		const refused = t.report(work, next);
+		t.entries.set(work.sessionPath, [refused, t.report(work, next, "progress", "after")]);
+		t.sessions.set(work.sessionPath, { sessionId: work.sessionPath, sessionPath: work.sessionPath, status: "open", role: "work", workId: work.id, conv: "main" });
+		await rejects(t.router.request({ operation: "report", sourceSessionPath: work.sessionPath,
+			requestKey: refused.data.report_id, payload: { work_id: work.id, entry_id: refused.id, report: refused.data } }), { message: "unresolved_work_commands" });
+		// When: recovery reads the rejected entry, including on the next reconnect.
+		await t.reconnect();
+		await t.reconnect();
+		// Then: the invalid completion is never applied; its receipt and the unknown command stay intact.
+		deepStrictEqual(t.errors, []);
+		strictEqual(t.store.workEntryCursor(work.id), "after");
+		deepStrictEqual(t.store.listWorkUpdates(work.id).filter((u) => u.kind !== "observation").map((u) => u.kind), ["progress"]);
+		strictEqual(t.store.getWorkCommand(command.id)?.delivery, "unknown");
+		strictEqual(t.store.getWorkCommand(next.id)?.delivery, "accepted");
+		strictEqual(t.store.getWork(work.id)?.status, "running");
+		ok(t.calls.filter((c) => c.type === "get_entries").some((c) => c.params.since === "after"));
+		// Later positive receipt must not retroactively accept the old refused completion.
+		t.store.setWorkCommandDelivery(command.id, "accepted");
+		await t.router.reconcile(work.id);
+		strictEqual(t.store.getWork(work.id)?.status, "running");
+	}) },
+	{ name: "unexpected report errors still stop recovery without moving cursor", run: (m) => withRig(m, async (t) => {
+		// Given: a report whose command identity is invalid.
+		const { work, command } = t.start();
+		t.store.setWorkCommandDelivery(command.id, "accepted");
+		const entry = t.report(work, command);
+		entry.data.command_id = "not-the-command";
+		t.entries.set(work.sessionPath, [entry]);
+		// When: recovery validates it.
+		await rejects(t.router.reconcile(work.id), { message: "report_command_mismatch" });
+		// Then: unrelated validation errors are not swallowed by the rejection exception.
+		strictEqual(t.store.workEntryCursor(work.id), null);
+	}) },
+	{ name: "conflicting report is not mistaken for a deferrable store error", run: (m) => withRig(m, async (t) => {
+		// Given: the same report source already committed a different kind.
+		const { work, command } = t.start();
+		t.store.setWorkCommandDelivery(command.id, "accepted");
+		const entry = t.report(work, command);
+		t.store.recordWorkUpdate(work.id, { sourceKey: entry.data.report_id, commandSeq: command.seq,
+			kind: "progress", summary: "progress", details: null });
+		t.entries.set(work.sessionPath, [entry]);
+		// When: recovery sees the conflicting report.
+		await rejects(t.router.reconcile(work.id), { message: "report_conflict" });
+		// Then: it stops rather than treating every WorkStoreError as deferred.
+		strictEqual(t.store.workEntryCursor(work.id), null);
+	}) },
+	{ name: "required decision completion stays deferred while bare question is skipped", run: (m) => withRig(m, async (t) => {
+		// Given: a refused bare question precedes a completion blocked by a required decision.
+		const { work, command } = t.start();
+		t.store.setWorkCommandDelivery(command.id, "accepted");
+		t.entries.set(work.sessionPath, [t.report(work, command, "question", "bare")]);
+		await t.router.reconcile(work.id);
+		strictEqual(t.store.workEntryCursor(work.id), "bare");
+		t.store.createDecision({ ownerConv: "main", scope: `work:${work.id}`, workId: work.id,
+			sourceSessionPath: work.sessionPath, sourceRequestId: "required", sourceCommandSeq: command.seq,
+			method: "select", payload: { title: "Choose", options: ["A"] }, bindingState: "unknown" });
+		t.entries.get(work.sessionPath)?.push(t.report(work, command, "completed", "deferred"));
+		// When: recovery finds the required decision.
+		await t.router.reconcile(work.id);
+		// Then: it does not skip an intentionally deferred completion.
+		strictEqual(t.store.workEntryCursor(work.id), "bare");
+		strictEqual(t.store.getWork(work.id)?.status, "waiting_input");
+		strictEqual(t.store.listWorkUpdates(work.id).filter((u) => u.kind !== "observation").length, 0);
 	}) },
 ];
