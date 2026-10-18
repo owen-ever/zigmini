@@ -151,7 +151,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const dir = tempDir();
 		try {
 			const pkg = join(dir, "pkg");
-			for (const sub of ["bin", "src/x", "host/node_modules/dep", "web"]) mkdirSync(join(pkg, sub), { recursive: true });
+			for (const sub of ["bin", "src/x", "host/node_modules/dep", "web", "assets"]) mkdirSync(join(pkg, sub), { recursive: true });
+			writeFileSync(join(pkg, "assets/permission-notice.json"), "{}");
 			writeFileSync(join(pkg, "package.json"), "{\"version\":\"0.8.0\"}");
 			writeFileSync(join(pkg, "src/x/a.ts"), "one");
 			writeFileSync(join(pkg, "host/node_modules/dep/i.js"), "dep");
@@ -163,6 +164,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(readFileSync(join(first.dir, "src/x/a.ts"), "utf8"), "one");
 			strictEqual(existsSync(join(first.dir, "host/node_modules")), false);
 			strictEqual(existsSync(join(first.dir, "web")), false);
+			strictEqual(readFileSync(join(first.dir, "assets/permission-notice.json"), "utf8"), "{}");
 			ok(snapshots.isComplete(first.dir));
 			writeFileSync(join(first.dir, "kept"), "reused");
 			deepStrictEqual(snapshots.createSnapshot(pkg, gens, "0.8.0"), first);
