@@ -9,10 +9,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 - 문서: 패치 예정 노트에 개선 94(README 같은 사용자·공개용 문서를 영어 기본으로 바꾸고 한국어 판을 `*.ko.md` 별도 파일로 제공)을 대상 문서와 지금 언어 현황과 함께 기록했습니다. 문서는 아직 바뀌지 않았고 사용자 동작도 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 버그 93(질문과 무관한 채팅 한 줄이 main의 답 대기 없는 질문을 재확인 상태로 바꿔, 확인함에서 고른 답이 버려짐)을 기록했습니다. 사용자 동작은 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 버그 95(Docker 운영에서 기기 등록 QR 만들기가 `/sbin/route` 없음으로 500 실패하고, 웹 설정 외부 접속도 access 홈(`/home/bun/.zigmini`)이 마운트 밖이라 저장하지 못함)를 기록했습니다. 사용자 동작은 바뀌지 않습니다.
-- 문서: 패치 예정 노트에 버그 96(npm `zigmini start`·`restart`·`status`가 느리게 준비되는 게이트웨이를 실패로 판정, 대기 120초·health 요청 3초), 97(migrate-run 되돌리기가 옛 `start.sh`를 두 번 실행), 98(migrate가 옛 plist PATH를 거르지 않고 옮김), 99(복구가 끝난 뒤에도 게이트웨이 CPU가 거의 100%이고 모든 HTTP 응답이 약 5.6초, 원인 미확인)를 기록했습니다. 사용자 동작은 바뀌지 않습니다.
+- 문서: 패치 예정 노트에 버그 104(npm `zigmini start`·`restart`·`status`가 느리게 준비되는 게이트웨이를 실패로 판정, 대기 120초·health 요청 3초), 105(migrate-run 되돌리기가 옛 `start.sh`를 두 번 실행), 98(migrate가 옛 plist PATH를 거르지 않고 옮김), 99(복구가 끝난 뒤에도 게이트웨이 CPU가 거의 100%이고 모든 HTTP 응답이 약 5.6초, 원인 미확인)를 기록했습니다. 사용자 동작은 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 버그 100(웹 설정 창을 연 채 폰을 QR로 등록하면 "등록된 기기" 목록에 바로 나타나지 않음, QR 등록 경로가 `device.list`를 보내지 않음)을 기록했습니다. 사용자 동작은 바뀌지 않습니다.
-- 수정(버그 96): npm `zigmini setup`·`start`·`restart`가 게이트웨이 준비를 최대 600초(이전 120초) 기다리고 30초마다 진행 줄을 보입니다. health 요청 1회 제한을 15초(이전 3초, migrate-run은 5초)로 늘려 느리게 답하는 게이트웨이를 `zigmini status`와 migrate-run이 "응답 없음"으로 보지 않습니다. 호환성 변경은 없습니다.
-- 수정(버그 97): `zigmini migrate-run`의 되돌리기가 옛 `start.sh`를 직접 실행하지 않습니다. `host/launchd/install.sh` 등록 때 launchd가 한 번 실행합니다. 되돌리기 성공은 health 200과 omo ready로 판단하고 최대 20분 기다립니다. 화면에 보이는 수동 되돌리기 순서에서도 `start.sh`를 뺍니다.
+- 수정(버그 104): npm `zigmini setup`·`start`·`restart`가 게이트웨이 준비를 최대 600초(이전 120초) 기다리고 30초마다 진행 줄을 보입니다. health 요청 1회 제한을 15초(이전 3초, migrate-run은 5초)로 늘려 느리게 답하는 게이트웨이를 `zigmini status`와 migrate-run이 "응답 없음"으로 보지 않습니다. 호환성 변경은 없습니다.
+- 수정(버그 105): `zigmini migrate-run`의 되돌리기가 옛 `start.sh`를 직접 실행하지 않습니다. `host/launchd/install.sh` 등록 때 launchd가 한 번 실행합니다. 되돌리기 성공은 health 200과 omo ready로 판단하고 최대 20분 기다립니다. 화면에 보이는 수동 되돌리기 순서에서도 `start.sh`를 뺍니다.
 - 수정(버그 98): `zigmini migrate`가 옛 plist의 PATH를 setup의 launchd PATH 규칙(Bun 폴더 첫째, 개인 OMO·`node_modules`·없는·중복 폴더 제외)로 걸러 config.env에 씁니다. 이미 이전한 맥의 config.env는 바뀌지 않습니다.
 - 수정(버그 102): `zigmini migrate-run`이 모든 종료 경로에서 일회 예약(`<접두어>.migrate-once`)을 해제하고, 이미 끝난 이전(`migrated`·`rolled_back`·`rollback_failed`)은 다시 실행하지 않습니다. 다시 하려면 상태 파일(`migrate-state.json`)을 옮깁니다.
 - 수정(버그 92): OMO에 다시 연결될 때, 미전달 명령이 없는 끝난 작업(완료·실패·취소)의 세션은 더 이상 하나씩 다시 열지 않습니다. 그 세션은 보고·조회·새 명령이 있을 때 엽니다. 게이트웨이 재시작·재연결이 작업 카드 수에 비례해 늦어지지 않습니다(격리 측정: 끝난 작업 50개에서 세션 열기 51회→ 1회). 호환성 변경은 없습니다.

@@ -671,7 +671,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(b.calls.filter((call) => call === "health").length, 4);
 		});
 	} },
-	{ name: "bug 97: the rollback registers the old agent once and never runs start.sh itself", run: async (m) => {
+	{ name: "bug 105: the rollback registers the old agent once and never runs start.sh itself", run: async (m) => {
 		await withBox(m, { fail: ["zigmini:start"] }, async (b) => {
 			strictEqual(await m.migrate.runMigrateRun(RUN(b), b.deps), 1);
 			const calls = noPlist(b.calls);
@@ -681,7 +681,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		});
 		deepStrictEqual(m.migrate.rollbackCommands("/c"), ["zigmini stop --uninstall", "/c/host/launchd/install.sh", "/c/host/launchd/install-voice-watch.sh"]);
 	} },
-	{ name: "bug 97: the rollback waits for omo ready, not only HTTP 200, and only after install.sh succeeded", run: async (m) => {
+	{ name: "bug 105: the rollback waits for omo ready, not only HTTP 200, and only after install.sh succeeded", run: async (m) => {
 		const connecting = { status: 200, busy: null, omo: "connecting" };
 		await withBox(m, { fail: ["zigmini:start"], health: [{ status: 200, busy: false }, connecting, connecting, { status: 200, busy: null, omo: "ready" }] }, async (b) => {
 			strictEqual(await m.migrate.runMigrateRun(RUN(b), b.deps), 1);

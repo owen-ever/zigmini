@@ -28,7 +28,7 @@ function plutilJson(path: string): Record<string, unknown> {
 
 for (const guard of GUARDS) test(`guard (unmutated): ${guard.name}`, () => guard.run(modules));
 
-test("bug 96: the real health calls of start/status and migrate-run wait for a gateway that answers after 5.5 seconds", async () => {
+test("bug 104: the real health calls of start/status and migrate-run wait for a gateway that answers after 5.5 seconds", async () => {
 	const slow = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: async () => {
 		await Bun.sleep(5_500);
 		return Response.json({ ok: true, omo: "ready", voice: "off", busy: false });
