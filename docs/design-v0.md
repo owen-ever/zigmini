@@ -24,7 +24,7 @@ zigmini(자비스 역할을 하는 개인 AI 어시스턴트)의 **게이트웨�
 
 | 용어 | 뜻 |
 |---|---|
-| 게이트웨이 | 이 저장소. 도커 컨테이너로 실행 |
+| 게이트웨이 | 이 저장소. npm 패키지 `zigmini`로 설치하고 launchd 에이전트로 실행 |
 | 어댑터 | 게이트웨이 내부 부품. 채널 어댑터(Discord 등), 음성 제공자 어댑터(mlx, Edge 등) |
 | 뱅크 시스템 | zigmini 저장소의 지식 뱅크. 호스트에서 네이티브로 실행 |
 | omo | 실행 코어. 호스트에서 `omo app-server`로 실행 |
@@ -35,8 +35,8 @@ zigmini(자비스 역할을 하는 개인 AI 어시스턴트)의 **게이트웨�
 ```
 [클라이언트] ── Discord / 앱(WebSocket, WebRTC) / 메뉴바 앱 / HUD
       │
-[게이트웨이 컨테이너]  (Docker, Bun + TypeScript)
-      │  host.docker.internal
+[게이트웨이]  (Bun + TypeScript, launchd)
+      │  127.0.0.1
       ├── omo app-server   ws://127.0.0.1:<port>  Bearer 토큰   (호스트, launchd)
       ├── mlx-serve        http://<host>:23244     TTS, LLM       (호스트)
       └── STT 서버         (호스트, 미정 - 7절)
@@ -44,8 +44,8 @@ omo ── 뱅크 시스템 omo 확장 + MCP ── 뱅크 시스템 host (호�
 ```
 
 검증 결과(`spikes/`):
-- 컨테이너에서 `host.docker.internal`로 호스트 루프백 전용 omo app-server에 접속 성공. 토큰이 틀리면 거절됨. **그 말은 이 Mac의 어떤 컨테이너든 그 포트에 닿을 수 있다는 뜻이므로 토큰이 유일한 접근 통제입니다.** 토큰 파일은 게이트웨이 볼륨에 0600으로 마운트합니다.
-- 컨테이너에서 mlx-serve TTS 호출 성공(한국어 WAV, 약 2초).
+- 게이트웨이에서 호스트 루프백 전용 omo 포트에 접속 성공. 토큰이 틀리면 거절됨. **이 Mac의 어떤 프로세스든 그 포트에 닿을 수 있으므로 토큰이 유일한 접근 통제입니다.** 토큰 파일은 0600으로 둡니다.
+- 게이트웨이에서 mlx-serve TTS 호출 성공(한국어 WAV, 약 2초).
 - 뱅크 시스템의 omo 확장은 omo 플러그인 없이 `omo app-server`에서도 로드되고, 설치된 senpi(2026.9.24-3)에서 훅이 동작함. 턴 시작 때 `/v1/context`, 종료 때 `/v1/requests`(관찰 제출) 호출을 확인. 실제 지식 주입 내용은 임시 뱅크의 검색 인덱스가 준비되지 않아(`retrieval_not_ready`) 확인하지 못함.
 
 호스트 쪽 준비(게이트웨이 저장소가 설정 예시만 제공):
@@ -108,7 +108,7 @@ Discord처럼 규격을 우리가 정할 수 없는 채널은 채널 어댑터�
 ## 7. 음성
 
 - TTS 기본: 호스트 mlx-serve의 Qwen3-TTS(`/v1/audio/speech`). `stream` 옵션은 진행 상황만 보내고 음성은 끝에 한 번에 오므로 문장 단위로 나눠 요청합니다. 응답 형식은 항상 WAV라서 음성 메시지용으로 ffmpeg로 OGG/Opus 변환을 합니다.
-- STT: mlx-serve에는 STT가 없습니다. MLX Whisper는 Metal이 필요해 컨테이너 안에서 돌릴 수 없으므로, **호스트에 작은 STT 서버가 필요합니다.** 후보는 mlx-whisper를 감싼 HTTP 서버(OpenAI `/v1/audio/transcriptions` 호환)나 whisper.cpp 서버입니다. 결정이 필요합니다.
+- STT: mlx-serve에는 STT가 없습니다. MLX Whisper는 Metal이 필요하므로 **호스트에서 도는 작은 STT 서버가 필요합니다.** 후보는 mlx-whisper를 감싼 HTTP 서버(OpenAI `/v1/audio/transcriptions` 호환)나 whisper.cpp 서버입니다. 결정이 필요합니다.
 - 외부 제공자(Edge, OpenAI 등)는 같은 인터페이스로 추가만 하고 기본값으로 쓰지 않습니다.
 
 ## 8. 승인 등급 정책
@@ -126,11 +126,11 @@ Discord처럼 규격을 우리가 정할 수 없는 채널은 채널 어댑터�
 
 ## 9. 상태, 설정, 이동성
 
-- 게이트웨이 볼륨(`/data`): SQLite(세션, 승인, 전달 원장), 이벤트 로그(JSONL), 미디어(음성 메시지). 실행 중 백업은 `VACUUM INTO`.
-- 설정(`config/`, git): 게이트웨이 설정, 정책, 프로필, compose. 비밀값은 넣지 않습니다.
-- 비밀값: omo 토큰, Discord 토큰 등은 볼륨의 0600 파일이나 sops+age로 관리합니다.
+- 게이트웨이 데이터 폴더(`~/.zigmini/data`): SQLite(세션, 승인, 전달 원장), 이벤트 로그(JSONL), 미디어(음성 메시지). 실행 중 백업은 `VACUUM INTO`.
+- 설정(`config/`, git): 게이트웨이 설정, 정책, 프로필. 비밀값은 넣지 않습니다.
+- 비밀값: omo 토큰, Discord 토큰 등은 `~/.zigmini/secrets`의 0600 파일이나 sops+age로 관리합니다.
 - 지식: 게이트웨이가 갖지 않습니다. 새 Mac으로 옮길 때는 뱅크 시스템의 export/import를 씁니다.
-- 새 Mac 설치: Docker와 호스트 서비스(omo, 뱅크 시스템, mlx-serve, STT 서버) 설치 → config 저장소 복제 → 게이트웨이 볼륨 복원 → `docker compose up`.
+- 새 Mac 설치: [README의 설치 절차](../README.md#설치)로 zigmini 설치(`zigmini setup`이 엔진과 launchd 에이전트를 준비) → 뱅크 시스템 연결 → 게이트웨이 데이터 폴더 복원.
 
 ## 10. 프로필
 
@@ -155,4 +155,4 @@ Discord 봇은 최대한 뒤로 미룹니다(사용자 결정). 첫 클라이언
 | 뱅크 시스템 지식 주입 확인 | 임시 홈에서 검색 인덱스가 준비되지 않아 주입 내용은 미확인 | 실제 사용하는 뱅크 홈으로 재확인 |
 | Discord 봇 | 앱 생성, 토큰, 소유자 ID | MVP 착수 시 |
 | omo app-server 상시 실행 | launchd 설정, 토큰 파일 위치 | MVP 착수 시 |
-| 회사 환경 | Docker Desktop 기업 라이선스, MDM 정책 | 회사 도입 전 |
+| 회사 환경 | MDM 정책 | 회사 도입 전 |
