@@ -239,17 +239,17 @@ export class GenerationRouter implements OmoRpc {
 	private async openWaiting(slot: RuntimeSlot, params: Record<string, unknown>): Promise<{ sessionId?: unknown }> {
 		const now = this.deps.now ?? Date.now;
 		const deadline = now() + SESSION_PATH_WAIT_MS;
+		// Every pass awaits the open, so the loop always yields; it ends on success, another error or the deadline.
 		for (;;) {
-			try {
-				return await this.generation(slot).client.command<{ sessionId?: unknown }>("open_session", params);
-			} catch (error) {
-				const retryMs = sessionPathRetryMs(error);
-				const left = deadline - now();
-				if (retryMs === null || left <= 0) throw error;
-				const waitMs = Math.min(retryMs, left);
-				this.deps.log(`runtime: slot ${slot} session path is still held by another OMO host; opening again in ${waitMs}ms`);
-				await (this.deps.wait ?? Bun.sleep)(waitMs);
-			}
+			const attempt = await this.generation(slot).client.command<{ sessionId?: unknown }>("open_session", params)
+				.then((opened) => ({ opened }), (error: unknown) => ({ error }));
+			if ("opened" in attempt) return attempt.opened;
+			const retryMs = sessionPathRetryMs(attempt.error);
+			const left = deadline - now();
+			if (retryMs === null || left <= 0) throw attempt.error;
+			const waitMs = Math.min(retryMs, left);
+			this.deps.log(`runtime: slot ${slot} session path is still held by another OMO host; opening again in ${waitMs}ms`);
+			await (this.deps.wait ?? Bun.sleep)(waitMs);
 		}
 	}
 
