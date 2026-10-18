@@ -1,0 +1,7 @@
+test:all on 2e4a2fb (= origin/dev 1cc5324 + bug 113), ZGW_*/ZIGMINI_* removed
+ 1638 pass
+ 0 fail
+Ran 1638 tests across 119 files. [129.51s]
+ 102 pass
+ 0 fail
+Ran 102 tests across 31 files. [295.31s]
