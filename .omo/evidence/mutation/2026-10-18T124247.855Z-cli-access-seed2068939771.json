@@ -1,0 +1,192 @@
+{
+  "target": "plan todo 27 setup external access (src/cli/access.ts, src/cli/setup.ts access steps)",
+  "seed": 2068939771,
+  "slice": null,
+  "count": 20,
+  "candidates": 126,
+  "excluded": {},
+  "ms": 275,
+  "results": [
+    {
+      "id": "src/cli/access.ts#boolean-flip#0#return \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };",
+      "file": "src/cli/access.ts",
+      "line": 83,
+      "operator": "boolean-flip",
+      "before": "\t\treturn \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };",
+      "after": "\t\treturn \"error\" in parsed ? { ok: true, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };",
+      "killedBy": "resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI: false == true"
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (choice === \"domain\") {",
+      "file": "src/cli/access.ts",
+      "line": 81,
+      "operator": "equality-flip",
+      "before": "\tif (choice === \"domain\") {",
+      "after": "\tif (choice !== \"domain\") {",
+      "killedBy": "resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return { error: `자기 도메인 주소가 URL이 아닙니다: ${text}` };",
+      "file": "src/cli/access.ts",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { error: `자기 도메인 주소가 URL이 아닙니다: ${text}` };",
+      "after": "",
+      "killedBy": "a domain must be https://host[:port] with no path, query, fragment or user info: undefined is not an object (evaluating 'url.protocol')"
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (saved !== null && saved !== \"invalid\") {",
+      "file": "src/cli/setup.ts",
+      "line": 206,
+      "operator": "logical-flip",
+      "before": "\t\tif (saved !== null && saved !== \"invalid\") {",
+      "after": "\t\tif (saved !== null || saved !== \"invalid\") {",
+      "killedBy": "a rerun without --access keeps the saved choice, rechecks a domain and changes no file: false == true"
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#const domain = typeof body.domain === \"string\" ? body.domain : undefined;",
+      "file": "src/cli/access.ts",
+      "line": 194,
+      "operator": "equality-flip",
+      "before": "\tconst domain = typeof body.domain === \"string\" ? body.domain : undefined;",
+      "after": "\tconst domain = typeof body.domain !== \"string\" ? body.domain : undefined;",
+      "killedBy": "the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#0#if (response.status !== 200) return { ok: false, detail: `HTTP ${response.status}` };",
+      "file": "src/cli/access.ts",
+      "line": 139,
+      "operator": "number-shift",
+      "before": "\t\tif (response.status !== 200) return { ok: false, detail: `HTTP ${response.status}` };",
+      "after": "\t\tif (response.status !== 201) return { ok: false, detail: `HTTP ${response.status}` };",
+      "killedBy": "the ping passes only for 200 with ok:true from <url>/api/enroll/ping and reports why otherwise: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (\"error\" in domain) return domain.error;",
+      "file": "src/cli/setup.ts",
+      "line": 92,
+      "operator": "statement-deletion",
+      "before": "\t\tif (\"error\" in domain) return domain.error;",
+      "after": "",
+      "killedBy": "setup arguments reject a non-https domain before anything runs: http://example.com"
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#return isAccessChoice(choice) && typeof url === \"string\" && /^https?:\\/\\/\\S+$/.test(url) ? { choice, url } : \"invalid\";",
+      "file": "src/cli/access.ts",
+      "line": 104,
+      "operator": "equality-flip",
+      "before": "\t\treturn isAccessChoice(choice) && typeof url === \"string\" && /^https?:\\/\\/\\S+$/.test(url) ? { choice, url } : \"invalid\";",
+      "after": "\t\treturn isAccessChoice(choice) && typeof url !== \"string\" && /^https?:\\/\\/\\S+$/.test(url) ? { choice, url } : \"invalid\";",
+      "killedBy": "access.json is written only when it changes and a broken file reads as invalid: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (response.status !== 200) return { ok: false, detail: `HTTP ${response.status}` };",
+      "file": "src/cli/access.ts",
+      "line": 139,
+      "operator": "statement-deletion",
+      "before": "\t\tif (response.status !== 200) return { ok: false, detail: `HTTP ${response.status}` };",
+      "after": "",
+      "killedBy": "the ping passes only for 200 with ok:true from <url>/api/enroll/ping and reports why otherwise: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/access.ts#relational-flip#0#if (deps.appPort <= 0) {",
+      "file": "src/cli/access.ts",
+      "line": 189,
+      "operator": "relational-flip",
+      "before": "\tif (deps.appPort <= 0) {",
+      "after": "\tif (deps.appPort < 0) {",
+      "killedBy": "the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (record === \"invalid\") return { id: \"access\", label, status: \"bad\", detail: `${ACCESS_FILE}를 읽지 못했습니다. \\`zigmini setup --access ...\\`로 다시 고르세요` };",
+      "file": "src/cli/access.ts",
+      "line": 152,
+      "operator": "equality-flip",
+      "before": "\tif (record === \"invalid\") return { id: \"access\", label, status: \"bad\", detail: `${ACCESS_FILE}를 읽지 못했습니다. \\`zigmini setup --access ...\\`로 다시 고르세요` };",
+      "after": "\tif (record !== \"invalid\") return { id: \"access\", label, status: \"bad\", detail: `${ACCESS_FILE}를 읽지 못했습니다. \\`zigmini setup --access ...\\`로 다시 고르세요` };",
+      "killedBy": "the doctor item is off without a choice, bad for a broken file or a failed ping, ok otherwise: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#0#const ip = ips.find((value): value is string => typeof value === \"string\" && /^100\\.\\d+\\.\\d+\\.\\d+$/.test(value));",
+      "file": "src/cli/access.ts",
+      "line": 68,
+      "operator": "number-shift",
+      "before": "\tconst ip = ips.find((value): value is string => typeof value === \"string\" && /^100\\.\\d+\\.\\d+\\.\\d+$/.test(value));",
+      "after": "\tconst ip = ips.find((value): value is string => typeof value === \"string\" && /^101\\.\\d+\\.\\d+\\.\\d+$/.test(value));",
+      "killedBy": "tailscale status gives the MagicDNS name, else the 100.x address, and refuses a stopped or unreadable status: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return { url: `http://${host}:${appPort}` };",
+      "file": "src/cli/access.ts",
+      "line": 71,
+      "operator": "statement-deletion",
+      "before": "\treturn { url: `http://${host}:${appPort}` };",
+      "after": "",
+      "killedBy": "tailscale status gives the MagicDNS name, else the 100.x address, and refuses a stopped or unreadable status: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return null;",
+      "file": "src/cli/setup.ts",
+      "line": 214,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn null;",
+      "after": "",
+      "killedBy": "interactive setup asks for the access choice (and a domain) only when none is saved; a wrong answer exits 2: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#0#if (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/cli/access.ts",
+      "line": 187,
+      "operator": "number-shift",
+      "before": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 406 });",
+      "killedBy": "the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#1#return origin !== `http://127.0.0.1:${webPort}` && origin !== `http://localhost:${webPort}`;",
+      "file": "src/cli/access.ts",
+      "line": 167,
+      "operator": "equality-flip",
+      "before": "\treturn origin !== `http://127.0.0.1:${webPort}` && origin !== `http://localhost:${webPort}`;",
+      "after": "\treturn origin !== `http://127.0.0.1:${webPort}` && origin === `http://localhost:${webPort}`;",
+      "killedBy": "a change request from another origin is refused with 403 and writes nothing; own origin and no origin pass: {\"origin\":\"https://evil.example\"}"
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (req.method === \"GET\") {",
+      "file": "src/cli/access.ts",
+      "line": 183,
+      "operator": "equality-flip",
+      "before": "\tif (req.method === \"GET\") {",
+      "after": "\tif (req.method !== \"GET\") {",
+      "killedBy": "the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (existsSync(file) && readFileSync(file, \"utf8\") === text) return;",
+      "file": "src/cli/access.ts",
+      "line": 114,
+      "operator": "equality-flip",
+      "before": "\tif (existsSync(file) && readFileSync(file, \"utf8\") === text) return;",
+      "after": "\tif (existsSync(file) && readFileSync(file, \"utf8\") !== text) return;",
+      "killedBy": "access.json is written only when it changes and a broken file reads as invalid: EACCES: permission denied, open '/tmp/zgw-cli-access-ZPEHgL/access.json'"
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#3#if (url.username !== \"\" || url.password !== \"\" || url.search !== \"\" || url.hash !== \"\" || url.pathname !== \"/\") {",
+      "file": "src/cli/access.ts",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\tif (url.username !== \"\" || url.password !== \"\" || url.search !== \"\" || url.hash !== \"\" || url.pathname !== \"/\") {",
+      "after": "\tif (url.username !== \"\" || url.password !== \"\" || url.search !== \"\" || url.hash === \"\" || url.pathname !== \"/\") {",
+      "killedBy": "a domain must be https://host[:port] with no path, query, fragment or user info: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#1#const address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address;",
+      "file": "src/cli/access.ts",
+      "line": 76,
+      "operator": "equality-flip",
+      "before": "\tconst address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address;",
+      "after": "\tconst address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family !== \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address;",
+      "killedBy": "home Wi-Fi uses the first external private IPv4 of the default-route interface: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}
