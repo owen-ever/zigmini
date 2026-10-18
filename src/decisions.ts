@@ -292,7 +292,7 @@ export class DecisionService {
 	observe(owner: DecisionOwner, observation: DecisionObservation): Decision | null {
 		if (this.stopped) return null;
 		const source = { scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: observation.sourceRequestId };
-		let decision = this.store.getDecisionBySource(source);
+		let decision = this.store.getDecisionBySource(source) ?? this.reboundQuestion(owner, observation);
 		const workId = owner.scope.startsWith("work:") ? owner.scope.slice("work:".length) : null;
 		const sourceEventSeq = decision && record(decision.payload) && typeof decision.payload.sourceEventSeq === "number"
 			? decision.payload.sourceEventSeq : this.store.lastSeq(owner.conv, "message.user");
@@ -329,6 +329,25 @@ export class DecisionService {
 		}
 		this.refresh();
 		return this.required(decision.id);
+	}
+
+	/**
+	 * Improvement 77: a required question that a generation handoff parked comes back from the new generation with a new
+	 * request id (the frame id is a fresh routing id; the toolCallId stays). Exactly one unanswered decision of the same
+	 * session file and toolCallId, left unknown by the park (owner_disconnected), is moved to the new request id, so the
+	 * inbox keeps one decision with the same id. Anything less certain creates a new decision as before.
+	 */
+	private reboundQuestion(owner: DecisionOwner, observation: DecisionObservation): Decision | null {
+		const toolCallId = record(observation.payload) ? observation.payload.toolCallId : undefined;
+		if (observation.method !== "question" || observation.permission || observation.required === false || typeof toolCallId !== "string" || !toolCallId) return null;
+		const siblings = this.store.allDecisions(owner.scope).filter((decision) => decision.sourceSessionPath === owner.sessionPath &&
+			decision.method === "question" && !decision.permission && record(decision.payload) && decision.payload.toolCallId === toolCallId && unresolved(decision));
+		const waiting = siblings.filter((decision) => decision.required && decision.bindingState === "unknown" && decision.reason === "owner_disconnected" &&
+			decision.submissionId === null && decision.answer === null && record(decision.payload) &&
+			isDeepStrictEqual(decision.payload.questions, observation.payload.questions));
+		if (siblings.length !== 1 || waiting.length !== 1) return null;
+		const old = waiting[0]!;
+		return this.store.rebindQuestion(old.id, old.revision, { sourceRequestId: observation.sourceRequestId, legacyActionId: observation.actionId });
 	}
 
 	nativePermissionEvidence(owner: DecisionOwner, kind: "asked" | "replied", value: unknown): void {

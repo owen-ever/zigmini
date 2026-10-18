@@ -4,7 +4,9 @@ import { agentLabel, bootstrap, bunInstallRoot, type LaunchdContext, type Launch
 import { UPDATE_STATUS_PATH } from "./check.ts";
 import { type CommandOutput, type HelperDeps, type Probe, runHelper } from "./helper.ts";
 import { PHASE_LABELS, parseRequest, parseState, readJson, REQUEST_FILE, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, type UpdateState, updateDir } from "./state.ts";
-import { restartAll, type RestartTarget } from "./strategy.ts";
+import { activeRecord, readRegistry } from "../runtime/slots.ts";
+import { slotLabel } from "./handoff-system.ts";
+import { chooseStrategy, externalHandoff, HANDOFF_COMMAND, type HandoffProcess, type RestartTarget } from "./strategy.ts";
 
 export const EXIT_FAILED = 1;
 export const EXIT_USAGE = 2;
@@ -125,7 +127,7 @@ export async function updateCommand(argv: readonly string[], deps: UpdateCliDeps
 	}
 }
 
-async function probe(webPort: number): Promise<Probe | null> {
+export async function probe(webPort: number): Promise<Probe | null> {
 	try {
 		const health = await fetch(`http://127.0.0.1:${webPort}/api/health`, { signal: AbortSignal.timeout(3000) });
 		const body = await health.json().catch(() => ({})) as { omo?: unknown };
@@ -143,8 +145,60 @@ export async function runCommand(args: readonly string[], cwd: string, env: Read
 	return { code: await child.exited, stdout, stderr };
 }
 
+/** Runs the installed (new) package's handoff command; its stdout is read to the end so later writes never hit a closed pipe. */
+export function spawnHandoff(ctx: LaunchdContext): (requestId: string) => HandoffProcess {
+	return (requestId) => {
+		const child = Bun.spawn([ctx.bunPath, join(ctx.packageRoot, "src/cli/main.ts"), HANDOFF_COMMAND, requestId], {
+			cwd: ctx.paths.home, env: { ...process.env }, stdin: "ignore", stdout: "pipe", stderr: "inherit",
+		});
+		const queue: string[] = [];
+		const waiter: { wake: (() => void) | null } = { wake: null };
+		let ended = false;
+		void (async () => {
+			const decoder = new TextDecoder();
+			let buffer = "";
+			for await (const chunk of child.stdout) {
+				buffer += decoder.decode(chunk, { stream: true });
+				for (let at = buffer.indexOf("\n"); at >= 0; at = buffer.indexOf("\n")) {
+					queue.push(buffer.slice(0, at));
+					buffer = buffer.slice(at + 1);
+				}
+				waiter.wake?.();
+			}
+			if (buffer !== "") queue.push(buffer);
+			ended = true;
+			waiter.wake?.();
+		})();
+		const lines: AsyncIterable<string> = {
+			async *[Symbol.asyncIterator]() {
+				for (;;) {
+					const line = queue.shift();
+					if (line !== undefined) {
+						yield line;
+						continue;
+					}
+					if (ended) return;
+					await new Promise<void>((resolve) => { waiter.wake = resolve; });
+					waiter.wake = null;
+				}
+			},
+		};
+		return { lines, exited: child.exited };
+	};
+}
+
 export function systemHelperDeps(launchd: LaunchdDeps, ctx: LaunchdContext): HelperDeps {
-	const label = (target: RestartTarget) => agentLabel(ctx.paths.launchdPrefix, target);
+	// Improvement 77: after a generation handoff the running bridge may be slot b's agent.
+	const label = (target: RestartTarget) => {
+		if (target === "gateway") return agentLabel(ctx.paths.launchdPrefix, target);
+		let registry = null;
+		try {
+			registry = readRegistry(ctx.paths.slotsFile);
+		} catch {
+			registry = null;
+		}
+		return slotLabel(ctx.paths.launchdPrefix, registry === null ? "a" : activeRecord(registry).slot);
+	};
 	const domain = `gui/${ctx.uid}`;
 	return {
 		home: ctx.paths.home,
@@ -169,7 +223,7 @@ export function systemHelperDeps(launchd: LaunchdDeps, ctx: LaunchdContext): Hel
 			return booted.code === 0 ? null : booted.stderr.trim() || `launchctl 종료 코드 ${booted.code}`;
 		},
 		probe: () => probe(ctx.paths.ports.web),
-		strategy: restartAll,
+		strategy: chooseStrategy(ctx.packageRoot, () => externalHandoff(spawnHandoff(ctx))),
 		sleep: (ms) => Bun.sleep(ms),
 		now: () => Date.now(),
 	};

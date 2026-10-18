@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { parseNotice, type PermissionNotice } from "../consent/consent.ts";
 import type { Env } from "../runtime/paths.ts";
 import { parseVersion, registryUrl } from "./check.ts";
+import { HANDOFF_STRATEGY } from "./strategy.ts";
 
 /**
  * The version an update installs, read before anything changes (plan Todo 23): its permission notice (re-consent when
@@ -20,6 +21,8 @@ export interface TargetInfo {
 	readonly engine: EnginePinInfo | null;
 	/** The `bun add -g` argument the helper installs. */
 	readonly source: string;
+	/** Improvement 77: the target offers the generation handoff, so a busy gateway is no reason to refuse. */
+	readonly handoff?: boolean;
 }
 
 export class TargetError extends Error {}
@@ -35,7 +38,7 @@ export interface TargetDeps {
 
 export function parseTarget(pkgText: string | null, compatText: string | null, source: string): TargetInfo {
 	if (pkgText === null) throw new TargetError("대상 패키지에 package.json이 없습니다");
-	let pkg: { name?: unknown; version?: unknown; zigmini?: { permissionNotice?: unknown } };
+	let pkg: { name?: unknown; version?: unknown; zigmini?: { permissionNotice?: unknown; updateStrategies?: unknown } };
 	try {
 		pkg = JSON.parse(pkgText);
 	} catch {
@@ -49,7 +52,9 @@ export function parseTarget(pkgText: string | null, compatText: string | null, s
 	} catch {
 		throw new TargetError("대상 패키지에 권한 안내문이 없습니다");
 	}
-	return { version: pkg.version, notice: { version: notice.version, text: notice.text }, engine: parseEnginePin(compatText), source };
+	const strategies = pkg.zigmini?.updateStrategies;
+	const handoff = Array.isArray(strategies) && strategies.includes(HANDOFF_STRATEGY);
+	return { version: pkg.version, notice: { version: notice.version, text: notice.text }, engine: parseEnginePin(compatText), source, handoff };
 }
 
 export function parseEnginePin(text: string | null): EnginePinInfo | null {

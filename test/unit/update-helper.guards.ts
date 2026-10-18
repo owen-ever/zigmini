@@ -482,7 +482,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "the-target-needs-zigmini-a-version-and-a-notice-and-reads-the-engine-pin", run: (m) => {
 		const pkg = (over: Record<string, unknown> = {}) => JSON.stringify({ name: "zigmini", version: "1.0.1", zigmini: { permissionNotice: { version: 2, sha256: "x", text: "t" } }, ...over });
-		deepStrictEqual(m.target.parseTarget(pkg(), '{"omo":"5.1.30","threadSchema":7}', "s"), { version: "1.0.1", notice: { version: 2, text: "t" }, engine: { omo: "5.1.30", threadSchema: 7 }, source: "s" });
+		deepStrictEqual(m.target.parseTarget(pkg(), '{"omo":"5.1.30","threadSchema":7}', "s"), { version: "1.0.1", notice: { version: 2, text: "t" }, engine: { omo: "5.1.30", threadSchema: 7 }, source: "s", handoff: false });
+		strictEqual(m.target.parseTarget(pkg({ zigmini: { permissionNotice: { version: 2, sha256: "x", text: "t" }, updateStrategies: ["generationHandoff"] } }), null, "s").handoff, true);
+		strictEqual(m.target.parseTarget(pkg({ zigmini: { permissionNotice: { version: 2, sha256: "x", text: "t" }, updateStrategies: "generationHandoff" } }), null, "s").handoff, false);
 		deepStrictEqual(m.target.parseEnginePin('{"omo":"5.1.30"}'), { omo: "5.1.30", threadSchema: null });
 		deepStrictEqual(m.target.parseEnginePin('{"omo":"5.1.30","threadSchema":7.5}'), { omo: "5.1.30", threadSchema: null });
 		for (const bad of [null, "{", '{"omo":5}']) strictEqual(m.target.parseEnginePin(bad), null, String(bad));
@@ -537,6 +539,86 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			rmSync(dir, { recursive: true, force: true });
 		}
 	} },
+	{ name: "improvement-77-a-handoff-that-failed-before-any-restart-only-reinstalls-the-old-package", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+			const deps = { ...b.deps, strategy: { name: "handoff", run: async () => ({ untouched: true as const, message: "new generation unhealthy" }) } };
+			const result = await m.helper.runHelper(request({}, b.home), deps);
+			strictEqual(result.ok, false);
+			strictEqual(result.rolledBack, true);
+			ok(result.message.includes("new generation unhealthy"));
+			ok(result.message.includes("1.0.0"));
+			strictEqual(b.installed, "1.0.0");
+			deepStrictEqual(b.calls.filter((call) => /^(stop|start|restart) /.test(call)), []);
+			strictEqual(readFileSync(join(b.home, "data", "gateway.sqlite"), "utf8"), "after-update");
+			strictEqual(existsSync(join(b.home, "data", "gateway.sqlite-wal")), true);
+			strictEqual(m.helper.engineLink(join(b.home, "omo", "current")), "5.1.19-zgw");
+			strictEqual(m.state.readState(b.home)?.result?.ok, false);
+		});
+	} },
+	{ name: "improvement-77-an-untouched-failure-whose-reinstall-fails-is-not-a-rollback", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+			const deps = { ...b.deps, strategy: { name: "handoff", run: async () => {
+				rmSync(join(m.state.updateDir(b.home), "prev-1.0.0.tgz"), { force: true });
+				return { untouched: true as const, message: "unhealthy" };
+			} } };
+			const result = await m.helper.runHelper(request({}, b.home), deps);
+			strictEqual(result.ok, false);
+			strictEqual(result.rolledBack, false);
+			ok(result.message.includes("zigmini doctor"));
+		});
+	} },
+	{ name: "improvement-77-the-result-is-recorded-before-the-old-generation-drain-and-the-helper-waits-for-it", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+			let release: () => void = () => {};
+			const drained = new Promise<void>((resolve) => { release = resolve; });
+			const seen: (boolean | undefined)[] = [];
+			let settled = false;
+			const deps = { ...b.deps, strategy: { name: "handoff", run: async () => null, settle: async () => {
+				seen.push(m.state.readState(b.home)?.result?.ok);
+				await drained;
+				settled = true;
+			} } };
+			const running = m.helper.runHelper(request({}, b.home), deps);
+			for (let i = 0; i < 20 && seen.length === 0; i++) await new Promise((resolve) => setImmediate(resolve));
+			deepStrictEqual(seen, [true]);
+			strictEqual(settled, false);
+			release();
+			const result = await running;
+			strictEqual(result.ok, true);
+			strictEqual(settled, true);
+		});
+	} },
+	{ name: "improvement-77-the-strategy-gets-the-request", run: async (m) => {
+		await withBox(m, { sources: { "zigmini@1.0.1": "1.0.1" } }, async (b) => {
+			const ids: (string | undefined)[] = [];
+			const deps = { ...b.deps, strategy: { name: "handoff", run: async (ctx: StrategyModule.StrategyContext) => { ids.push(ctx.request?.id); return null; } } };
+			strictEqual((await m.helper.runHelper(request({}, b.home), deps)).ok, true);
+			deepStrictEqual(ids, ["u1"]);
+		});
+	} },
+	{ name: "improvement-77-a-busy-gateway-is-no-refusal-when-the-target-offers-the-handoff", run: (m) => {
+		strictEqual(m.request.precheck(input({ busy: true, target: { ...TARGET, handoff: true } })).ok, true);
+		const refused = m.request.precheck(input({ busy: true, target: { ...TARGET, handoff: false } }));
+		strictEqual(refused.ok ? null : refused.code, "busy");
+		const plain = m.request.precheck(input({ busy: true }));
+		strictEqual(plain.ok ? null : plain.code, "busy");
+	} },
+	{ name: "improvement-77-an-update-is-refused-while-the-previous-handoff-drains", run: async (m) => {
+		const home = temp();
+		try {
+			const { deps, launched, snapshots } = apiDeps(m, home, { draining: () => true });
+			const answer = await m.request.requestUpdate({ version: "1.0.1" }, "web", deps);
+			strictEqual(answer.status, 409);
+			strictEqual((answer.body as { code: string }).code, "in_progress");
+			strictEqual((answer.body as { message: string }).message, m.request.DRAINING_MESSAGE);
+			deepStrictEqual([launched.length, snapshots.length], [0, 0]);
+			const free = apiDeps(m, home, { draining: () => false });
+			const body = (await m.request.requestUpdate({ version: "1.0.1" }, "web", free.deps)).body as { message?: string };
+			ok(body.message !== m.request.DRAINING_MESSAGE);
+		} finally {
+			rmSync(home, { recursive: true, force: true });
+		}
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -551,6 +633,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/helper.ts", anchor: "export function restoreDatabase(" },
 	{ file: "src/update/helper.ts", anchor: "export async function waitFor(" },
 	{ file: "src/update/strategy.ts", anchor: "export const restartAll" },
+	{ file: "src/update/helper.ts", anchor: "async function untouchedRollback(" },
 	{ file: "src/update/state.ts", anchor: "export function updateRunning(" },
 	{ file: "src/update/state.ts", anchor: "export function parseState(" },
 	{ file: "src/update/state.ts", anchor: "export function parseRequest(" },
