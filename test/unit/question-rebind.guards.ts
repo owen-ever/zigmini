@@ -64,6 +64,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(rebound[0]!.data, { decisionId: first.id, scope: OWNER.scope, sourceSessionPath: OWNER.sessionPath, oldSourceRequestId: "r1", sourceRequestId: "r2", toolCallId: "call_q" });
 		strictEqual(ask("r2").id, first.id);
 		strictEqual(store.eventsAfter("main", 0).filter((event) => event.type === "decision.rebound").length, 1);
+		const current = store.getDecision(first.id)!;
+		deepStrictEqual(store.rebindQuestion(first.id, current.revision, { sourceRequestId: "r9", legacyActionId: "conv:main::r9" }), store.getDecision(first.id));
 	}) },
 	{ name: "a-question-that-still-has-a-live-decision-gets-a-new-decision", run: (m) => within(m, ({ store, ask }) => {
 		const live = ask("r1");

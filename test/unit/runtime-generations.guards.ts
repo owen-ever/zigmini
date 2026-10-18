@@ -299,20 +299,40 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await flush();
 		await h.r.command("open_session", { sessionPath: "/s/1.jsonl" });
 		await h.r.command("open_session", { sessionPath: "/s/2.jsonl" });
+		strictEqual(h.r.ownerOf("a1"), "a");
 		await h.r.promote("b");
+		strictEqual(h.r.slots().find((view) => view.slot === "a")?.seeded, true);
 		h.a().status("disconnected");
 		await flush();
+		strictEqual(h.r.slots().find((view) => view.slot === "a")?.seeded, false);
 		deepStrictEqual(h.events, []);
 		strictEqual(h.r.ownerOf("a1"), "a");
 		h.a().sessions = h.a().sessions.filter((session) => session.sessionId === "a2");
 		h.a().status("ready");
 		await flush();
 		deepStrictEqual(h.events, [{ type: "session_parked", sessionId: "a1", reason: "handoff_parked", synthetic: true }]);
+		strictEqual(h.r.ownerOf("a1"), undefined);
 		strictEqual(h.r.ownerOf("a2"), "a");
 		deepStrictEqual(h.released, ["a"]);
 		strictEqual(h.a().resumed, 1);
 		deepStrictEqual(h.statuses, ["ready"]);
 		ok(h.a().commands.filter(([type]) => type === "list_sessions").every(([, params]) => params.include_workers === true));
+	} },
+	{ name: "a-down-active-generation-never-reports-ready-and-another-generation-cannot-take-a-session", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "a");
+		h.a().status("ready");
+		h.a().status("disconnected");
+		h.r.removeSlot("b");
+		deepStrictEqual(h.statuses, ["disconnected"]);
+		const o = harness(router, ["a", "b"], "a");
+		o.b().status("ready");
+		o.a().status("ready");
+		await flush();
+		await o.r.command("open_session", { sessionPath: "/s/1.jsonl" });
+		o.b().event({ type: "agent_start", sessionId: "a1" });
+		o.b().event({ type: "agent_start" });
+		strictEqual(o.r.ownerOf("a1"), "a");
+		deepStrictEqual(o.r.slots().map((view) => view.sessions), [1, 0]);
 	} },
 	{ name: "removing-an-unsettled-generation-releases-the-held-ready-and-promote-reports-ready-when-the-old-active-is-down", run: async ({ router }) => {
 		const h = harness(router, ["a", "b"], "a");

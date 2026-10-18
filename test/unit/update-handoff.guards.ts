@@ -257,6 +257,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await m.strategy.externalHandoff(() => full.proc).run(ctx), "gw");
 		const garbled = proc([`${m.strategy.HANDOFF_FAILED}{`]);
 		strictEqual(typeof await m.strategy.externalHandoff(() => garbled.proc).run(ctx), "string");
+		const garbledThenPromoted = proc([`${m.strategy.HANDOFF_FAILED}{`, m.strategy.HANDOFF_PROMOTED]);
+		strictEqual(typeof await m.strategy.externalHandoff(() => garbledThenPromoted.proc).run(ctx), "string");
 		const silent = proc(["only logs"], 7);
 		ok(String(await m.strategy.externalHandoff(() => silent.proc).run(ctx)).includes("7"));
 		const noRequest = await m.strategy.externalHandoff(() => silent.proc).run({ restart: async () => null, log: () => {} });
