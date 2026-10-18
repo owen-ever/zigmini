@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 테스트(버그 110): `deploy.sh` 감시 테스트가 부하가 많은 맥에서 bun 기본 5초 제한을 넘어 거짓 실패하던 문제를 고쳤습니다. 가짜 명령 프로세스를 100번 넘게 띄우는 테스트라 제한을 60초로 둡니다. 제품 동작은 바뀌지 않습니다.
 - 업데이트(개선 77): 새 업데이트 전략 `generationHandoff`를 더했습니다. 설치된 새 패키지가 `package.json` `zigmini.updateStrategies`에 이 전략을 두면 도우미가 새 패키지의 `zigmini _update-handoff`를 실행합니다. 새 실행 세대를 빈 슬롯에서 띄워 확인하고, 게이트웨이만 다시 시작하고, 새 세대를 승격하고, 이전 세대를 네이티브 drain으로 배수합니다. 새 세대 확인에 실패하면 실행 중인 것은 건드리지 않고 설치만 되돌립니다(DB 복원 없음). 무중단 전략이면 바쁜 게이트웨이도 업데이트를 거부하지 않고, 이전 세대를 정리하는 동안에는 다음 업데이트를 거부합니다. park된 필수 질문이 새 세대에서 새 요청 id로 다시 나오면 같은 결정 행에 다시 묶습니다(`decision.rebound`). GC는 살아 있는 슬롯의 엔진 데몬을 멈추지 않습니다.
 - 게이트웨이·브리지(개선 77, 무중단 업그레이드 준비): 실행 슬롯 a·b(슬롯 b는 `-b` 파일 이름과 다음 브리지 포트), 슬롯 기록 파일 `run/runtime-slots.json`, 세대 실행본 사본(`generations/`), 게이트웨이의 세대 라우터(세션마다 소유 세대로 명령을 보내고 새 세션은 활성 세대에 엶, `/internal/runtime` status·reload, `/api/health`의 `runtime`), 브리지의 `/internal/generation`(status·drain·terminate)을 더했습니다. 슬롯 기록 파일이 없으면 지금과 같은 단일 세대로 동작하므로 기존 설치·Docker 설치의 동작은 바뀌지 않습니다.
 - Add the resource-based runtime overlap policy, read-only macOS resource probes, and bounded source-mutation guards for improvement 77; production upgrade behavior is not enabled yet.
