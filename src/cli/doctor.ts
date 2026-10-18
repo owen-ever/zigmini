@@ -11,7 +11,7 @@ import { readVoiceSetting } from "../voice-setting.ts";
 import { voiceLayout } from "../voice/install.ts";
 import { parseUpdateStatus, UPDATE_STATUS_PATH, type UpdateStatus } from "../update/check.ts";
 import { accessItem, pingAccess, readAccess } from "./access.ts";
-import { agentLabel, agentState, bootstrap, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, waitReady } from "./launchd.ts";
+import { agentState, bootstrap, healthUrl, type LaunchdContext, type LaunchdDeps, ownership, plistPath, serviceLabels, waitReady } from "./launchd.ts";
 
 /**
  * `zigmini doctor` (plan Todo 11): the checks of doctor.sh on a host install. Every system access comes in through
@@ -64,7 +64,7 @@ export interface DoctorReport {
 }
 
 function launchdItem(deps: DoctorDeps, ctx: LaunchdContext, name: Service): DoctorItem {
-	const label = agentLabel(ctx.paths.launchdPrefix, name);
+	const label = serviceLabels(deps, ctx, name)[0]!;
 	const id = `launchd.${name}`;
 	const owner = ownership(deps.readAgent(plistPath(ctx.userHome, label)), ctx, name);
 	if (owner === "foreign") return { id, label, status: "bad", detail: "이 패키지의 에이전트가 아님" };
@@ -176,7 +176,7 @@ export function render(report: DoctorReport): string {
 }
 
 async function fixOne(deps: DoctorDeps, ctx: LaunchdContext, name: Service, note: (text: string) => void): Promise<boolean> {
-	const label = agentLabel(ctx.paths.launchdPrefix, name);
+	const label = serviceLabels(deps, ctx, name)[0]!;
 	const path = plistPath(ctx.userHome, label);
 	const existing = deps.readAgent(path);
 	if (ownership(existing, ctx, name) === "foreign") {
