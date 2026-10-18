@@ -1,0 +1,155 @@
+{
+  "target": "plan Todo 22 web/update.js",
+  "seed": 1816048739,
+  "count": 16,
+  "candidates": 51,
+  "excluded": {},
+  "ms": 10,
+  "results": [
+    {
+      "id": "web/update.js#equality-flip#1#return { current, latest, updatable: updatable === true, changelogUrl: typeof changelogUrl === \"string\" ? changelogUrl : null };",
+      "file": "web/update.js",
+      "line": 22,
+      "operator": "equality-flip",
+      "before": "\treturn { current, latest, updatable: updatable === true, changelogUrl: typeof changelogUrl === \"string\" ? changelogUrl : null };",
+      "after": "\treturn { current, latest, updatable: updatable === true, changelogUrl: typeof changelogUrl !== \"string\" ? changelogUrl : null };",
+      "killedBy": "parseNotice-reads-a-version-available-payload-and-a-status-body-with-a-newer-version: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "web/update.js#return-change#0#if (available === false) return null;",
+      "file": "web/update.js",
+      "line": 20,
+      "operator": "return-change",
+      "before": "\tif (available === false) return null;",
+      "after": "\tif (available === false) return \"context_changed\";",
+      "killedBy": "parseNotice-is-null-for-no-newer-version-and-for-every-malformed-shape: Expected values to be strictly equal:"
+    },
+    {
+      "id": "web/update.js#logical-flip#0#if (status === null || typeof status !== \"object\" || typeof status.current !== \"string\") {",
+      "file": "web/update.js",
+      "line": 32,
+      "operator": "logical-flip",
+      "before": "\tif (status === null || typeof status !== \"object\" || typeof status.current !== \"string\") {",
+      "after": "\tif (status === null && typeof status !== \"object\" || typeof status.current !== \"string\") {",
+      "killedBy": "the-settings-area-without-a-gateway-answer-shows-unknown: null is not an object (evaluating 'status.current')"
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#if (notice === null) return null;",
+      "file": "web/update.js",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\tif (notice === null) return null;",
+      "after": "",
+      "killedBy": "the-header-line-names-both-versions-and-is-hidden-without-a-notice: null is not an object (evaluating 'notice.latest')"
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#return `새 버전을 확인하지 못했습니다 (${status === 0 ? \"게이트웨이 응답 없음\" : `HTTP ${status}`}). ${RETRY_HINT}`;",
+      "file": "web/update.js",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "\treturn `새 버전을 확인하지 못했습니다 (${status === 0 ? \"게이트웨이 응답 없음\" : `HTTP ${status}`}). ${RETRY_HINT}`;",
+      "after": "",
+      "killedBy": "a-failed-lookup-is-shown-with-a-retry-hint-in-place-of-the-version-line-or-under-the-last-known-one: Expected values to be strictly equal:"
+    },
+    {
+      "id": "web/update.js#number-shift#0#return `새 버전을 확인하지 못했습니다 (${status === 0 ? \"게이트웨이 응답 없음\" : `HTTP ${status}`}). ${RETRY_HINT}`;",
+      "file": "web/update.js",
+      "line": 52,
+      "operator": "number-shift",
+      "before": "\treturn `새 버전을 확인하지 못했습니다 (${status === 0 ? \"게이트웨이 응답 없음\" : `HTTP ${status}`}). ${RETRY_HINT}`;",
+      "after": "\treturn `새 버전을 확인하지 못했습니다 (${status === 1 ? \"게이트웨이 응답 없음\" : `HTTP ${status}`}). ${RETRY_HINT}`;",
+      "killedBy": "a-failed-lookup-is-shown-with-a-retry-hint-in-place-of-the-version-line-or-under-the-last-known-one: Expected values to be strictly equal:"
+    },
+    {
+      "id": "web/update.js#equality-flip#2#if (status === null || typeof status !== \"object\" || typeof status.current !== \"string\") {",
+      "file": "web/update.js",
+      "line": 32,
+      "operator": "equality-flip",
+      "before": "\tif (status === null || typeof status !== \"object\" || typeof status.current !== \"string\") {",
+      "after": "\tif (status === null || typeof status !== \"object\" || typeof status.current === \"string\") {",
+      "killedBy": "the-settings-area-shows-versions-the-checkout-note-and-the-restart-warning-only-with-the-update-button: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "web/update.js#logical-flip#0#if (!checked && failure !== null) {",
+      "file": "web/update.js",
+      "line": 44,
+      "operator": "logical-flip",
+      "before": "\tif (!checked && failure !== null) {",
+      "after": "\tif (!checked || failure !== null) {",
+      "killedBy": "the-settings-area-shows-versions-the-checkout-note-and-the-restart-warning-only-with-the-update-button: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "web/update.js#return-change#0#if (notice === null) return null;",
+      "file": "web/update.js",
+      "line": 26,
+      "operator": "return-change",
+      "before": "\tif (notice === null) return null;",
+      "after": "\tif (notice === null) return \"context_changed\";",
+      "killedBy": "the-header-line-names-both-versions-and-is-hidden-without-a-notice: Expected values to be strictly equal:"
+    },
+    {
+      "id": "web/update.js#equality-flip#0#const error = failure === null ? null : `마지막 확인에 실패했습니다 (${failure}). ${RETRY_HINT}`;",
+      "file": "web/update.js",
+      "line": 39,
+      "operator": "equality-flip",
+      "before": "\tconst error = failure === null ? null : `마지막 확인에 실패했습니다 (${failure}). ${RETRY_HINT}`;",
+      "after": "\tconst error = failure !== null ? null : `마지막 확인에 실패했습니다 (${failure}). ${RETRY_HINT}`;",
+      "killedBy": "the-settings-area-shows-versions-the-checkout-note-and-the-restart-warning-only-with-the-update-button: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "web/update.js#logical-flip#0#if (data === null || typeof data !== \"object\") return null;",
+      "file": "web/update.js",
+      "line": 18,
+      "operator": "logical-flip",
+      "before": "\tif (data === null || typeof data !== \"object\") return null;",
+      "after": "\tif (data === null && typeof data !== \"object\") return null;",
+      "killedBy": "parseNotice-is-null-for-no-newer-version-and-for-every-malformed-shape: Cannot destructure property 'current' from null or undefined value"
+    },
+    {
+      "id": "web/update.js#equality-flip#3#if (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "file": "web/update.js",
+      "line": 21,
+      "operator": "equality-flip",
+      "before": "\tif (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest === \"\") return null;",
+      "after": "\tif (typeof current !== \"string\" || typeof latest !== \"string\" || current === \"\" || latest !== \"\") return null;",
+      "killedBy": "parseNotice-reads-a-version-available-payload-and-a-status-body-with-a-newer-version: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#if (available === false) return null;",
+      "file": "web/update.js",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\tif (available === false) return null;",
+      "after": "",
+      "killedBy": "parseNotice-is-null-for-no-newer-version-and-for-every-malformed-shape: Expected values to be strictly equal:"
+    },
+    {
+      "id": "web/update.js#return-change#0#if (data === null || typeof data !== \"object\") return null;",
+      "file": "web/update.js",
+      "line": 18,
+      "operator": "return-change",
+      "before": "\tif (data === null || typeof data !== \"object\") return null;",
+      "after": "\tif (data === null || typeof data !== \"object\") return \"context_changed\";",
+      "killedBy": "parseNotice-is-null-for-no-newer-version-and-for-every-malformed-shape: null"
+    },
+    {
+      "id": "web/update.js#negation-removal#0#if (!checked && failure !== null) {",
+      "file": "web/update.js",
+      "line": 44,
+      "operator": "negation-removal",
+      "before": "\tif (!checked && failure !== null) {",
+      "after": "\tif (checked && failure !== null) {",
+      "killedBy": "a-failed-lookup-is-shown-with-a-retry-hint-in-place-of-the-version-line-or-under-the-last-known-one: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "web/update.js#statement-deletion#0#return { current, latest: `새 버전을 확인하지 못했습니다 (${failure}). ${RETRY_HINT}`, note, changelogUrl: null, error: null, warning: null };",
+      "file": "web/update.js",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { current, latest: `새 버전을 확인하지 못했습니다 (${failure}). ${RETRY_HINT}`, note, changelogUrl: null, error: null, warning: null };",
+      "after": "",
+      "killedBy": "a-failed-lookup-is-shown-with-a-retry-hint-in-place-of-the-version-line-or-under-the-last-known-one: Expected values to be strictly deep-equal:"
+    }
+  ],
+  "survivors": []
+}

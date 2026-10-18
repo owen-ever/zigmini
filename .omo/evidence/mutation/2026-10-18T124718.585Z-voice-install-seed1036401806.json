@@ -1,0 +1,155 @@
+{
+  "target": "Todo 26 voice on demand (src/voice/install.ts, src/voice/agents.ts, voice parts of launchd, voice-setting, voice-api, doctor)",
+  "seed": 1036401806,
+  "count": 16,
+  "candidates": 122,
+  "excluded": {},
+  "ms": 1164,
+  "results": [
+    {
+      "id": "src/voice/agents.ts#equality-flip#0#if (ownership(deps.readAgent(path), ctx, name) === \"foreign\") {",
+      "file": "src/voice/agents.ts",
+      "line": 34,
+      "operator": "equality-flip",
+      "before": "\t\tif (ownership(deps.readAgent(path), ctx, name) === \"foreign\") {",
+      "after": "\t\tif (ownership(deps.readAgent(path), ctx, name) !== \"foreign\") {",
+      "killedBy": "voice-on-registers-both-agents-and-voice-off-boots-them-out-and-removes-the-plists: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/voice/install.ts#number-shift#0#return { v: PROTOCOL_VERSION, id: `vi${now.getTime().toString(36)}`, ts: now.toISOString(), conv: \"*\", type: \"voice.install.progress\", data: progress };",
+      "file": "src/voice/install.ts",
+      "line": 244,
+      "operator": "number-shift",
+      "before": "\treturn { v: PROTOCOL_VERSION, id: `vi${now.getTime().toString(36)}`, ts: now.toISOString(), conv: \"*\", type: \"voice.install.progress\", data: progress };",
+      "after": "\treturn { v: PROTOCOL_VERSION, id: `vi${now.getTime().toString(37)}`, ts: now.toISOString(), conv: \"*\", type: \"voice.install.progress\", data: progress };",
+      "killedBy": "model-lines-become-progress-messages-and-other-lines-are-ignored: toString() radix argument must be between 2 and 36"
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#if (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "file": "src/voice-api.ts",
+      "line": 63,
+      "operator": "statement-deletion",
+      "before": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "after": "",
+      "killedBy": "the-install-endpoint-starts-only-from-the-web-port-and-only-once: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#return { version, asset, url, sha256 };",
+      "file": "src/voice/install.ts",
+      "line": 113,
+      "operator": "statement-deletion",
+      "before": "\treturn { version, asset, url, sha256 };",
+      "after": "",
+      "killedBy": "the-uv-lock-must-be-a-pinned-github-uv-release: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (typeof model !== \"string\") return null;",
+      "file": "src/voice/install.ts",
+      "line": 196,
+      "operator": "equality-flip",
+      "before": "\tif (typeof model !== \"string\") return null;",
+      "after": "\tif (typeof model === \"string\") return null;",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (typeof version !== \"string\" || typeof asset !== \"string\" || typeof url !== \"string\" || typeof sha256 !== \"string\") {",
+      "file": "src/voice/install.ts",
+      "line": 107,
+      "operator": "equality-flip",
+      "before": "\tif (typeof version !== \"string\" || typeof asset !== \"string\" || typeof url !== \"string\" || typeof sha256 !== \"string\") {",
+      "after": "\tif (typeof version === \"string\" || typeof asset !== \"string\" || typeof url !== \"string\" || typeof sha256 !== \"string\") {",
+      "killedBy": "the-uv-lock-must-be-a-pinned-github-uv-release: host/voice/uv.lock.json 형식이 맞지 않습니다"
+    },
+    {
+      "id": "src/voice/install.ts#negation-removal#0#if (!Array.isArray(done)) return [];",
+      "file": "src/voice/install.ts",
+      "line": 148,
+      "operator": "negation-removal",
+      "before": "\tif (!Array.isArray(done)) return [];",
+      "after": "\tif (Array.isArray(done)) return [];",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: undefined is not an object (evaluating 'done.includes')"
+    },
+    {
+      "id": "src/cli/launchd.ts#equality-flip#0#return existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice !== null && arg.startsWith(voice))) ? \"ours\" : \"foreign\";",
+      "file": "src/cli/launchd.ts",
+      "line": 256,
+      "operator": "equality-flip",
+      "before": "\treturn existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice !== null && arg.startsWith(voice))) ? \"ours\" : \"foreign\";",
+      "after": "\treturn existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice === null && arg.startsWith(voice))) ? \"ours\" : \"foreign\";",
+      "killedBy": "voice-on-registers-both-agents-and-voice-off-boots-them-out-and-removes-the-plists: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/voice-api.ts#number-shift#0#if (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "file": "src/voice-api.ts",
+      "line": 63,
+      "operator": "number-shift",
+      "before": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "after": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 404 });",
+      "killedBy": "the-install-endpoint-starts-only-from-the-web-port-and-only-once: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/voice/agents.ts#number-shift#0#if (booted.code !== 0) errors.push(`${spec.label} 등록 실패: ${booted.stderr.trim()}`);",
+      "file": "src/voice/agents.ts",
+      "line": 57,
+      "operator": "number-shift",
+      "before": "\t\tif (booted.code !== 0) errors.push(`${spec.label} 등록 실패: ${booted.stderr.trim()}`);",
+      "after": "\t\tif (booted.code !== 1) errors.push(`${spec.label} 등록 실패: ${booted.stderr.trim()}`);",
+      "killedBy": "voice-on-registers-both-agents-and-voice-off-boots-them-out-and-removes-the-plists: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#return null;",
+      "file": "src/voice/install.ts",
+      "line": 199,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "model-lines-become-progress-messages-and-other-lines-are-ignored: {\"model\":\"a/b\",\"state\":\"other\"}"
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#if (req.method === \"GET\") return Response.json(installer === null ? { installable: false } : installer.status());",
+      "file": "src/voice-api.ts",
+      "line": 61,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method === \"GET\") return Response.json(installer === null ? { installable: false } : installer.status());",
+      "after": "",
+      "killedBy": "the-install-endpoint-starts-only-from-the-web-port-and-only-once: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/voice/install.ts#boolean-flip#0#rmSync(layout.download, { recursive: true, force: true });",
+      "file": "src/voice/install.ts",
+      "line": 159,
+      "operator": "boolean-flip",
+      "before": "\trmSync(layout.download, { recursive: true, force: true });",
+      "after": "\trmSync(layout.download, { recursive: false, force: true });",
+      "killedBy": "an-archive-without-uv-fails-the-uv-step: Path is a directory: rm returned EISDIR (is a directory) /tmp/zgw-voice-install-vO72tS/home/voice/.download"
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (code !== 0) throw new VoiceInstallError(\"models_failed\", `음성 모델 내려받기가 실패했습니다 (종료 코드 ${code})`);",
+      "file": "src/voice/install.ts",
+      "line": 209,
+      "operator": "statement-deletion",
+      "before": "\tif (code !== 0) throw new VoiceInstallError(\"models_failed\", `음성 모델 내려받기가 실패했습니다 (종료 코드 ${code})`);",
+      "after": "",
+      "killedBy": "model-and-launchd-failures-stop-before-installed-json: Missing expected rejection."
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#if (installer.status().installed) return Response.json({ error: \"already_installed\" }, { status: 409 });",
+      "file": "src/voice-api.ts",
+      "line": 65,
+      "operator": "statement-deletion",
+      "before": "\tif (installer.status().installed) return Response.json({ error: \"already_installed\" }, { status: 409 });",
+      "after": "",
+      "killedBy": "the-install-endpoint-starts-only-from-the-web-port-and-only-once: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (message !== null) deps.progress({ state: \"running\", step: \"models\", index, total: INSTALL_STEPS.length, message });",
+      "file": "src/voice/install.ts",
+      "line": 206,
+      "operator": "equality-flip",
+      "before": "\t\tif (message !== null) deps.progress({ state: \"running\", step: \"models\", index, total: INSTALL_STEPS.length, message });",
+      "after": "\t\tif (message === null) deps.progress({ state: \"running\", step: \"models\", index, total: INSTALL_STEPS.length, message });",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Expected values to be strictly deep-equal:"
+    }
+  ],
+  "survivors": []
+}

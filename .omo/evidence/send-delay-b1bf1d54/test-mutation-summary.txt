@@ -1,0 +1,133 @@
+MUTATION_SEED seed=457285260 sample=16 candidates=46 excluded=0
+MUTATION_RESULT seed=457285260 killed=16/16 ms=340
+MUTATION_SEED seed=358807672 sample=16 candidates=69 excluded=0
+MUTATION_RESULT seed=358807672 killed=16/16 ms=53
+MUTATION_SEED seed=1118728154 sample=7 candidates=7 excluded=4
+MUTATION_RESULT seed=1118728154 killed=7/7 ms=70137
+MUTATION_SEED seed=1779254362 slice=- sample=6 candidates=22 excluded=0
+MUTATION_RESULT seed=1779254362 killed=6/6 ms=39859
+MUTATION_SEED seed=915298907 sample=3 candidates=3 excluded=0
+MUTATION_RESULT seed=915298907 killed=3/3 ms=3
+MUTATION_SEED seed=2068939771 slice=none sample=20 candidates=126 excluded=0
+MUTATION_RESULT seed=2068939771 killed=20/20 ms=275
+MUTATION_SEED seed=299226949 sample=10 candidates=15 excluded=4
+MUTATION_RESULT seed=299226949 killed=10/10 ms=4
+MUTATION_SEED seed=2837194375 sample=64 candidates=73 excluded=1
+MUTATION_RESULT seed=2837194375 killed=64/64 ms=258
+MUTATION_SEED seed=350520511 sample=12 candidates=23 excluded=0
+MUTATION_RESULT seed=350520511 killed=12/12 ms=7
+MUTATION_SEED seed=535473118 sample=20 candidates=116 excluded=0
+MUTATION_RESULT seed=535473118 killed=20/20 ms=55
+MUTATION_SEED seed=1776911637 sample=16 candidates=153 excluded=2
+MUTATION_RESULT seed=1776911637 killed=16/16 ms=728
+MUTATION_SEED seed=390592090 sample=24 candidates=153 excluded=0
+MUTATION_RESULT seed=390592090 killed=24/24 ms=224
+MUTATION_SEED seed=866007003 sample=12 candidates=35 excluded=5 budgetMs=325000 mutantLimitMs=90000
+MUTATION_RESULT seed=866007003 killed=12/12 ms=238620
+MUTATION_SEED seed=155180925 sample=16 candidates=33 excluded=0
+MUTATION_RESULT seed=155180925 killed=16/16 ms=12
+MUTATION_SEED seed=1911710542 sample=16 candidates=94 excluded=4
+MUTATION_RESULT seed=1911710542 killed=16/16 ms=337
+MUTATION_SEED seed=646183227 slice=none sample=20 candidates=220 excluded=0
+MUTATION_RESULT seed=646183227 killed=20/20 ms=230
+MUTATION_SEED seed=1576797577 sample=14 candidates=14
+MUTATION_RESULT seed=1576797577 killed=14/14
+MUTATION_SEED seed=1552449416 sample=20 candidates=282 excluded=1
+MUTATION_RESULT seed=1552449416 killed=20/20 ms=475
+MUTATION_SEED seed=1102751621 sample=12 candidates=24 excluded=0
+MUTATION_RESULT seed=1102751621 killed=12/12 ms=4
+MUTATION_SEED seed=582846102 sample=12 candidates=15 excluded=0
+MUTATION_RESULT seed=582846102 killed=12/12 ms=5
+MUTATION_SEED seed=576278793 sample=16 candidates=32 excluded=2
+MUTATION_RESULT seed=576278793 killed=16/16 ms=357
+MUTATION_SEED seed=968977833 sample=12 candidates=17 excluded=0
+MUTATION_RESULT seed=968977833 killed=12/12 ms=85
+MUTATION_SEED seed=345502163 sample=16 candidates=122 excluded=0
+MUTATION_RESULT seed=345502163 killed=16/16 ms=147
+MUTATION_SEED seed=767841400 sample=20 candidates=116 excluded=3
+MUTATION_RESULT seed=767841400 killed=20/20 ms=23
+MUTATION_SEED seed=318995360 sample=16 candidates=69 excluded=0
+MUTATION_RESULT seed=318995360 killed=16/16 ms=142
+MUTATION_SEED seed=544794117 sample=15 candidates=40 excluded=0
+MUTATION_RESULT seed=544794117 killed=15/15 ms=27424
+MUTATION_SEED seed=1011701455 sample=16 candidates=89
+MUTATION_RESULT seed=1011701455 killed=16/16
+MUTATION_SEED seed=566542796 sample=16 candidates=134 excluded=3
+MUTATION_RESULT seed=566542796 killed=16/16 ms=113
+MUTATION_SEED seed=1036401806 slice=none sample=16 candidates=122 excluded=0
+MUTATION_RESULT seed=1036401806 killed=16/16 ms=1164
+MUTATION_SEED seed=1097495196 sample=20 candidates=44 excluded=0
+MUTATION_RESULT seed=1097495196 killed=20/20 ms=12864
+MUTATION_SEED seed=1007087510 sample=15 candidates=79 excluded=2 omo=/Users/janos/.zigmini-gateway/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user
+MUTATION_RESULT seed=1007087510 killed=15/15 ms=126
+MUTATION_SEED seed=704449582 sample=16 candidates=79 excluded=0
+MUTATION_RESULT seed=704449582 killed=16/16 ms=70
+MUTATION_SEED seed=957507485 sample=20 candidates=46 excluded=0
+MUTANT {"line":93,"operator":"radix-change","before":"run: echo \"ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:8}))\" >> \"$GITHUB_ENV\"","after":"run: echo \"ZGW_MUTATION_SEED=$((10#${GITHUB_SHA:0:8}))\" >> \"$GITHUB_ENV\"","killedBy":"the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly deep-equal:"}
+MUTANT {"line":93,"operator":"sha-slice","before":"run: echo \"ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:8}))\" >> \"$GITHUB_ENV\"","after":"run: echo \"ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:7}))\" >> \"$GITHUB_ENV\"","killedBy":"the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=957507485 killed=20/20 ms=42
+MUTATION_SEED seed=1995171484 sample=12 candidates=15 excluded=0
+MUTATION_RESULT seed=1995171484 killed=12/12 ms=7
+MUTATION_SEED seed=6120328 sample=12 candidates=47 excluded=0
+MUTATION_RESULT seed=6120328 killed=12/12 ms=464
+MUTATION_SEED seed=995781681 sample=5 candidates=5 excluded=0
+MUTATION_RESULT seed=995781681 killed=5/5 ms=33
+MUTATION_SEED seed=12410494 sample=10 candidates=23 excluded=2
+MUTATION_RESULT seed=12410494 killed=10/10 ms=58181
+MUTATION_SEED seed=753074685 sample=12 candidates=18 excluded=0
+MUTATION_RESULT seed=753074685 killed=12/12 ms=196
+MUTATION_SEED seed=1816048739 sample=16 candidates=51 excluded=0
+MUTATION_RESULT seed=1816048739 killed=16/16 ms=10
+MUTATION_SEED seed=1064991869 slice=none sample=20 candidates=212 excluded=0
+MUTATION_RESULT seed=1064991869 killed=20/20 ms=3261
+MUTATION_SEED seed=555923398 sample=16 candidates=59 excluded=1
+MUTATION_RESULT seed=555923398 killed=16/16 ms=106
+MUTATION_SEED seed=1590190404 slice=none sample=20 candidates=134 excluded=1
+MUTATION_RESULT seed=1590190404 killed=20/20 ms=403
+MUTATION_SEED seed=422561684 sample=12 candidates=68 excluded=0
+MUTATION_RESULT seed=422561684 killed=12/12 ms=266
+MUTATION_SEED seed=342967920 sample=16 candidates=81 excluded=0
+MUTATION_RESULT seed=342967920 killed=16/16 ms=148 peakRssKb=384112
+MUTATION_SEED seed=1216908844 sample=16 candidates=54
+MUTATION_RESULT seed=1216908844 killed=16/16
+MUTATION_SEED seed=187673532 sample=16 candidates=100 excluded=5
+MUTATION_RESULT seed=187673532 killed=16/16 ms=531
+MUTATION_SEED seed=884667350 slice=none sample=20 candidates=113 excluded=0
+MUTATION_RESULT seed=884667350 killed=20/20 ms=168
+MUTATION_SEED seed=249689882 sample=16 candidates=37 excluded=0
+MUTATION_RESULT seed=249689882 killed=16/16 ms=233
+MUTATION_SEED seed=248521838 sample=4 candidates=4 excluded=0 omo=/Users/janos/.zigmini-gateway/omo/current/node_modules/.bin/omo
+MUTATION_RESULT seed=248521838 killed=4/4 ms=8928
+MUTATION_SEED seed=323587950 sample=12 candidates=13 excluded=0
+MUTATION_RESULT seed=323587950 killed=12/12 ms=453
+MUTATION_SEED seed=1031944633 sample=12 candidates=62 excluded=0
+MUTATION_RESULT seed=1031944633 killed=12/12 ms=1150
+MUTATION_SEED seed=1875216558 sample=20 candidates=123 excluded=1
+MUTATION_RESULT seed=1875216558 killed=20/20 ms=109
+MUTATION_SEED seed=1434303355 sample=10 candidates=10 excluded=0
+MUTATION_RESULT seed=1434303355 killed=10/10 ms=162
+MUTATION_SEED seed=1009112992 sample=10 candidates=79 excluded=0
+MUTATION_RESULT seed=1009112992 killed=10/10 ms=6432
+MUTATION_SEED seed=615278515 sample=12 candidates=28 excluded=0
+MUTATION_RESULT seed=615278515 killed=12/12 ms=6
+MUTATION_SEED seed=922990792 sample=10 candidates=16 excluded=0
+MUTATION_RESULT seed=922990792 killed=10/10 ms=4
+MUTATION_SEED seed=661810917 sample=7 candidates=7
+MUTATION_RESULT seed=661810917 killed=7/7 ms=120
+MUTATION_SEED seed=197742154 sample=16 candidates=54 excluded=5
+MUTATION_RESULT seed=197742154 killed=16/16 ms=629
+MUTATION_SEED seed=1518359693 sample=12 candidates=50 excluded=0
+MUTATION_RESULT seed=1518359693 killed=12/12 ms=327
+MUTATION_SEED seed=1946837283 sample=20 candidates=28 excluded=0
+MUTATION_RESULT seed=1946837283 killed=20/20 ms=92
+MUTATION_SEED seed=826162838 sample=16 candidates=111 excluded=0
+MUTATION_RESULT seed=826162838 killed=16/16 ms=61
+MUTATION_SEED seed=275007498 sample=20 candidates=90 excluded=0
+MUTATION_RESULT seed=275007498 killed=20/20 ms=14235
+MUTATION_SEED seed=859317207 sample=24 candidates=66 excluded=0
+MUTATION_RESULT seed=859317207 killed=24/24 ms=146
+MUTATION_SEED seed=2011570452 sample=16 candidates=50 excluded=0
+MUTATION_RESULT seed=2011570452 killed=16/16 ms=116
+ 64 pass
+ 0 fail
+Ran 64 tests across 64 files. [492.12s]
