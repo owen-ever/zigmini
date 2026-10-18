@@ -761,7 +761,7 @@ Your next move: 실행은 `/ulw-execute npm-distribution`(이 세션이나 새 �
   Commit: Y | docs: publish release signing fingerprint
   Recommended task executor category: unspecified-low - 키 생성과 확인 절차입니다.
 
-- [ ] 35. 첫 npm 발행 릴리스
+- [x] 35. 첫 npm 발행 릴리스
   What to do: `docs/operator.md`(옛 README) "운영 배포의 버전 번호" 절차대로 합니다. (1) 다음 미사용 `0.7.0-beta.N`을 정합니다(`git tag -l`, `git ls-remote --tags origin`, `gh release list`). 정식 버전(MINOR) 변경을 원하는지 ask_user_question(required)으로 묻습니다. (2) dev에서 릴리스 단위 브랜치로 `package.json` 버전, Android `versionName`, `versionCode` +1, CHANGELOG 절 이동. dev 머지·push. (3) `gh pr create --base main --head dev`, CI `unit`·`contract`·`android` 통과. (4) 사용자 운영 배포 허가를 받은 뒤 `gh pr merge <번호> --merge`. (5) `main` 머지 커밋에 `v<버전>` 태그 push. (6) 이 맥: main 체크아웃 `git pull --ff-only origin main` → `./deploy.sh` → `/api/health` 확인(이 맥은 아직 Docker 운영; 새 코드가 Docker에서도 동작하는지 확인 - IS-17). (7) 태그 체크아웃에서 `bun scripts/release-pack.ts`(새 키). (8) 사용자가 `npm login`(2FA)을 하고, 에이전트가 출력한 발행 명령 한 줄(`npm publish <tarball> --access public --tag latest --otp <코드>`)을 사용자가 실행합니다(OTP는 30초 안의 사용자 입력이라 에이전트가 실행하지 않음). (9) 에이전트가 `npm view zigmini@<버전> version`으로 발행을 확인합니다. (10) `npm view zigmini@<버전> version`과 `bun scripts/fresh-install-check.ts --from-registry <버전>`(격리). (11) GitHub Pre-release에 같은 APK 첨부, 같은 SHA의 main push CI 결과 확인.
   Must NOT do: CI 실패를 우회하지 않습니다. 이미 쓴 번호를 다시 쓰지 않습니다.
   Closes: GAP-13, GAP-17
