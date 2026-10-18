@@ -99,7 +99,8 @@ export function bridgeAgents(deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdCo
 		.map((record) => ({ label: slotLabel(ctx.paths.launchdPrefix, record.slot), record }));
 }
 
-function serviceLabels(deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, name: ServiceName): readonly string[] {
+/** The agent label to check or restart for a service: for the bridge, the active slot's agent first. */
+export function serviceLabels(deps: Pick<LaunchdDeps, "readText">, ctx: LaunchdContext, name: ServiceName): readonly string[] {
 	return name === "bridge" ? bridgeAgents(deps, ctx).map((agent) => agent.label) : [agentLabel(ctx.paths.launchdPrefix, name)];
 }
 
