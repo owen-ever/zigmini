@@ -225,7 +225,7 @@ export class MaintenanceController {
 
 	constructor(
 		private readonly owner: MaintenanceOwner,
-		private readonly bridge: string,
+		private readonly bridge: string | (() => string),
 		private readonly token: string,
 		private readonly recovered: () => Promise<void>,
 	) {}
@@ -246,7 +246,7 @@ export class MaintenanceController {
 		if (this.flight) return Response.json({ error: "maintenance_operation_in_progress" }, { status: 409 });
 		this.flight = true;
 		const signal = AbortSignal.timeout(body.operation === "restart" ? 90_000 : 15_000);
-		const call = (data: Record<string, unknown>) => maintenanceRequest(this.bridge, this.token, data, signal);
+		const call = (data: Record<string, unknown>) => maintenanceRequest(typeof this.bridge === "string" ? this.bridge : this.bridge(), this.token, data, signal);
 		try {
 			if (body.operation === "acquire") {
 				const blocked = this.owner.holdMaintenance(body.id);

@@ -118,7 +118,7 @@ export function legacyFixture(root: string, options: BoxOptions = {}): { user: s
 	chmodSync(join(from, "secrets", "notion-token"), 0o640);
 	chmodSync(join(from, "secrets"), 0o700);
 	writeFileSync(join(from, "omo-agent", "sessions", "s1.jsonl"), "{\"type\":\"session\"}\n");
-	for (const name of [`${PINNED}-zgw`, PINNED, "5.0.0"]) {
+	for (const name of [`${PINNED}-zgw`, PINNED, "5.0.0", `${PINNED}-zgw.10`, `${PINNED}-zgw.0`]) {
 		mkdirSync(join(from, "omo", name, "node_modules", ".bin"), { recursive: true });
 		writeFileSync(join(from, "omo", name, "node_modules", ".bin", "omo"), `#!/bin/sh\necho ${name}\n`);
 	}
@@ -376,6 +376,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await withBox(m, { engineTarget: "5.0.0" }, (b) => strictEqual(m.migrate.reusableEngine(b.from, PINNED), null));
 		await withBox(m, { engineTarget: null }, (b) => strictEqual(m.migrate.reusableEngine(b.from, PINNED), null));
 		await withBox(m, { engineTarget: "5.1.30-zgw-x" }, (b) => strictEqual(m.migrate.reusableEngine(b.from, PINNED), null));
+		await withBox(m, { engineTarget: `${PINNED}-zgw.10` }, (b) => strictEqual(m.migrate.reusableEngine(b.from, PINNED), `${PINNED}-zgw.10`));
+		await withBox(m, { engineTarget: `${PINNED}-zgw.0` }, (b) => strictEqual(m.migrate.reusableEngine(b.from, PINNED), null));
 		await withBox(m, {}, (b) => {
 			rmSync(join(b.from, "omo", `${PINNED}-zgw`), { recursive: true });
 			strictEqual(m.migrate.reusableEngine(b.from, PINNED), null);

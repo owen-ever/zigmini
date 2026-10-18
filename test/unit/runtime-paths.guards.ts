@@ -25,8 +25,12 @@ export const TODAY_LEGACY = {
 	omoTokenFile: "/u/.zigmini-gateway/secrets/omo-ws-token",
 	notionTokenFile: "/u/.zigmini-gateway/secrets/notion-token",
 	run: "/u/.zigmini-gateway/run",
+	slot: "a",
 	bridgeSocket: "/u/.zigmini-gateway/run/omo-rpc.sock",
 	bridgePidFile: "/u/.zigmini-gateway/run/omo-bridge.pid",
+	maintenanceFile: "/u/.zigmini-gateway/run/maintenance.json",
+	slotsFile: "/u/.zigmini-gateway/run/runtime-slots.json",
+	generations: "/u/.zigmini-gateway/generations",
 	omo: "/u/.zigmini-gateway/omo",
 	omoCurrent: "/u/.zigmini-gateway/omo/current",
 	sessions: "/u/.zigmini-gateway/omo-agent/sessions",
@@ -48,8 +52,12 @@ export const FRESH_INSTALL = {
 	omoTokenFile: "/u/.zigmini/secrets/omo-ws-token",
 	notionTokenFile: "/u/.zigmini/secrets/notion-token",
 	run: "/u/.zigmini/run",
+	slot: "a",
 	bridgeSocket: "/u/.zigmini/run/omo-rpc.sock",
 	bridgePidFile: "/u/.zigmini/run/omo-bridge.pid",
+	maintenanceFile: "/u/.zigmini/run/maintenance.json",
+	slotsFile: "/u/.zigmini/run/runtime-slots.json",
+	generations: "/u/.zigmini/generations",
 	omo: "/u/.zigmini/omo",
 	omoCurrent: "/u/.zigmini/omo/current",
 	sessions: "/u/.zigmini/sessions",
@@ -110,6 +118,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const p = paths.runtimePaths({ HOME: "/u", ZGW_DATA_DIR: "", ZGW_OMO_TOKEN_FILE: "", ZGW_PORT: "", ZIGMINI_LAUNCHD_PREFIX: "" }, never);
 		deepStrictEqual([p.data, p.omoTokenFile, p.ports.web, p.launchdPrefix], ["/u/.zigmini/data", "/u/.zigmini/secrets/omo-ws-token", 8700, "com.zigmini"]);
 	} },
+	{ name: "improvement-77-slot-b-gets-its-own-socket-pid-maintenance-file-and-the-next-bridge-port", run: ({ paths }) => {
+		const b = paths.runtimePaths({ HOME: "/u", ZGW_RUNTIME_SLOT: "b" }, never);
+		deepStrictEqual([b.slot, b.bridgeSocket, b.bridgePidFile, b.maintenanceFile, b.ports.bridge, b.slotsFile, b.generations],
+			["b", "/u/.zigmini/run/omo-rpc-b.sock", "/u/.zigmini/run/omo-bridge-b.pid", "/u/.zigmini/run/maintenance-b.json", 18991,
+				"/u/.zigmini/run/runtime-slots.json", "/u/.zigmini/generations"]);
+		deepStrictEqual(paths.runtimePaths({ HOME: "/u", ZGW_RUNTIME_SLOT: "b", ZGW_OMO_PORT: "28000" }, never).ports.bridge, 28000);
+		for (const slot of ["a", "", "c"]) {
+			const p = paths.runtimePaths({ HOME: "/u", ZGW_RUNTIME_SLOT: slot }, never);
+			deepStrictEqual([p.slot, p.bridgeSocket, p.ports.bridge], ["a", "/u/.zigmini/run/omo-rpc.sock", 18990]);
+		}
+	} },
 	{ name: "install-kind-is-npm-only-inside-the-bun-global-folder", run: ({ kind }) => {
 		const env = { HOME: "/fake-home", BUN_INSTALL: "/b" };
 		strictEqual(kind.bunGlobalDir(env), "/b/install/global");
@@ -120,6 +139,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(kind.installKind("/b/install/global2/node_modules/zigmini/src/runtime", env), "checkout");
 		strictEqual(kind.installKind("/Users/x/Developer/zigmini-gateway/src/runtime", env), "checkout");
 		strictEqual(kind.installKind("/g/node_modules/zigmini/src/runtime", { HOME: "/fake-home", BUN_INSTALL_GLOBAL_DIR: "/g/" }), "npm");
+		strictEqual(kind.installKind("/z/generations/0.8.1-abcdef012345/host/omo-bridge", { ...env, ZIGMINI_HOME: "/z" }), "npm");
+		strictEqual(kind.installKind("/fake-home/.zigmini/generations/0.8.1-a/src/runtime", env), "npm");
+		strictEqual(kind.installKind("/z/generations", { ...env, ZIGMINI_HOME: "/z" }), "checkout");
+		strictEqual(kind.installKind("/z/generations2/x/src", { ...env, ZIGMINI_HOME: "/z" }), "checkout");
 	} },
 ];
 
@@ -129,6 +152,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/runtime/paths.ts", anchor: "function port(" },
 	{ file: "src/runtime/paths.ts", anchor: "export function runtimeHome(" },
 	{ file: "src/runtime/paths.ts", anchor: "export function runtimePaths(" },
+	{ file: "src/runtime/paths.ts", anchor: "export function runtimeSlot(" },
+	{ file: "src/runtime/paths.ts", anchor: "export function slotSuffix(" },
+	{ file: "src/runtime/paths.ts", anchor: "export function slotBridgePort(" },
 	{ file: "src/runtime/install-kind.ts", anchor: "export function bunGlobalDir(" },
 	{ file: "src/runtime/install-kind.ts", anchor: "export function installKind(" },
 ];

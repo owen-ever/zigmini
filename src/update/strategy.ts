@@ -1,7 +1,13 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { UpdateRequest } from "./state.ts";
+
 /**
- * How the helper brings the new version up (plan Todo 23). This release has one strategy, `restartAll`: restart the
- * bridge and the gateway, so a running turn is cut. Improvement 77 (zero downtime) plugs in here later as a
- * `generationHandoff` strategy (.omo/plans/gateway-zero-downtime-upgrade.md 6.6) without changing the helper.
+ * How the helper brings the new version up (plan Todo 23). `restartAll` restarts the bridge and the gateway, so a
+ * running turn is cut. Improvement 77 adds `generationHandoff` (.omo/plans/gateway-zero-downtime-upgrade.md 0.3): the
+ * NEW package's `zigmini _update-handoff` starts a second bridge+OMO generation, restarts only the gateway, promotes the
+ * new generation and drains the old one, so turns are not cut. The helper runs it when the installed package lists the
+ * strategy in package.json `zigmini.updateStrategies`; the strategy code is therefore always the new version's.
  */
 
 export type RestartTarget = "bridge" | "gateway";
@@ -10,12 +16,21 @@ export interface StrategyContext {
 	/** Restarts one launchd agent; resolves to an error text, or null on success. */
 	readonly restart: (target: RestartTarget) => Promise<string | null>;
 	readonly log: (line: string) => void;
+	readonly request?: UpdateRequest;
+}
+
+/** A failure before anything running was restarted: the helper reinstalls the old package without a stop or a DB restore. */
+export interface UntouchedFailure {
+	readonly untouched: true;
+	readonly message: string;
 }
 
 export interface UpdateStrategy {
 	readonly name: string;
 	/** Resolves to an error text, or null once the new version was asked to start. */
-	run(ctx: StrategyContext): Promise<string | null>;
+	run(ctx: StrategyContext): Promise<string | UntouchedFailure | null>;
+	/** Work that continues after the update result is recorded (the old generation's drain); the helper waits for it. */
+	settle?(): Promise<void>;
 }
 
 export const restartAll: UpdateStrategy = {
@@ -29,3 +44,69 @@ export const restartAll: UpdateStrategy = {
 		return null;
 	},
 };
+
+export const HANDOFF_STRATEGY = "generationHandoff";
+export const HANDOFF_COMMAND = "_update-handoff";
+export const HANDOFF_PROMOTED = "ZGW_HANDOFF PROMOTED";
+export const HANDOFF_FAILED = "ZGW_HANDOFF FAILED ";
+
+export function packageStrategies(packageRoot: string): readonly string[] {
+	try {
+		const pkg = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")) as { zigmini?: { updateStrategies?: unknown } };
+		const list = pkg.zigmini?.updateStrategies;
+		return Array.isArray(list) ? list.filter((item): item is string => typeof item === "string") : [];
+	} catch {
+		return [];
+	}
+}
+
+export interface HandoffProcess {
+	readonly lines: AsyncIterable<string>;
+	readonly exited: Promise<number>;
+}
+
+export function externalHandoff(spawn: (requestId: string) => HandoffProcess): UpdateStrategy {
+	let child: HandoffProcess | null = null;
+	return {
+		name: HANDOFF_STRATEGY,
+		async run(ctx) {
+			if (!ctx.request) return "업데이트 요청이 없습니다";
+			const proc = spawn(ctx.request.id);
+			child = proc;
+			for await (const line of proc.lines) {
+				ctx.log(`handoff: ${line}`);
+				if (line === HANDOFF_PROMOTED) return null;
+				if (line.startsWith(HANDOFF_FAILED)) {
+					try {
+						const failure = JSON.parse(line.slice(HANDOFF_FAILED.length)) as { untouched?: unknown; message?: unknown };
+						const message = typeof failure.message === "string" ? failure.message : "세대 전환 실패";
+						return failure.untouched === true ? { untouched: true, message } : message;
+					} catch {
+						return "세대 전환 실패(결과를 읽지 못함)";
+					}
+				}
+			}
+			return `세대 전환 명령이 결과 없이 끝났습니다(종료 코드 ${await proc.exited})`;
+		},
+		async settle() {
+			if (child !== null) await child.exited;
+		},
+	};
+}
+
+export function chooseStrategy(packageRoot: string, handoff: () => UpdateStrategy): UpdateStrategy {
+	let chosen: UpdateStrategy | null = null;
+	return {
+		get name() {
+			return chosen?.name ?? "auto";
+		},
+		run(ctx) {
+			chosen = packageStrategies(packageRoot).includes(HANDOFF_STRATEGY) ? handoff() : restartAll;
+			ctx.log(`전략: ${chosen.name}`);
+			return chosen.run(ctx);
+		},
+		async settle() {
+			await chosen?.settle?.();
+		},
+	};
+}

@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
@@ -99,6 +99,24 @@ const PURE: readonly Guard<Modules>[] = [
 		deepStrictEqual(gc.decide(all, CURRENT, null).map((d) => d.verdict),
 			["client-unknown", "current-version", "parent-alive", "client-unknown", "client-unknown", "client-unknown"]);
 		ok(gc.decide(all, null, sockets).every((d) => d.verdict === "current-unknown"));
+		deepStrictEqual(gc.decide(all, CURRENT, sockets, new Set(["5.1.10-zgw"])).map((d) => d.verdict),
+			["current-version", "current-version", "parent-alive", "live-client", "current-version", "current-version"]);
+	} },
+	{ name: "improvement-77-live-slot-engines-come-from-the-slot-registry", run: ({ gc }) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgwgc-slots-"));
+		try {
+			const file = join(dir, "runtime-slots.json");
+			deepStrictEqual([...gc.liveEngines(file)!], []);
+			const rec = (slot: string, state: string, engine: string | null) => ({ slot, state, port: 1, version: "v", snapshot: null, engine, since: "x" });
+			writeFileSync(file, JSON.stringify({ schema: 1, slots: [rec("a", "draining", "5.1.30-zgw"), rec("b", "active", "5.1.30-zgw.2")] }));
+			deepStrictEqual([...gc.liveEngines(file)!].sort(), ["5.1.30-zgw", "5.1.30-zgw.2"]);
+			writeFileSync(file, JSON.stringify({ schema: 1, slots: [rec("a", "active", null)] }));
+			deepStrictEqual([...gc.liveEngines(file)!], []);
+			writeFileSync(file, "{");
+			strictEqual(gc.liveEngines(file), null);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
 	} },
 	{ name: "reads-current-version-link", run: ({ gc }) => {
 		const dir = mkdtempSync(join(tmpdir(), "zgwgc-link-"));

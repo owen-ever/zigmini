@@ -247,7 +247,7 @@ export function reusableEngine(from: string, pinned: string): string | null {
 	} catch {
 		return null;
 	}
-	if (target.replace(/-zgw$/, "") !== pinned) return null;
+	if (target.replace(/-zgw(?:\.[1-9]\d*)?$/, "") !== pinned) return null;
 	return existsSync(join(from, "omo", target)) ? target : null;
 }
 
