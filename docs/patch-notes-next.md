@@ -529,6 +529,17 @@
 - **담당:** 작업 affaba2b. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** `web/app.js` `bubbleIconUrl()`, `web/profile.js` `renderAgentAvatar`, `web/style.css` `.bot-avatar`, `test/unit/profile-web.test.ts`, `test/unit/profile-web.guards.ts`(브랜치 `fix/agent-avatar-affaba2b`).
 
+### 97. 게이트웨이 작업 세션 안에서 `bun run test:all`을 돌리면 계약 테스트 절반이 실패함 (운영 환경 변수 상속)
+
+- **발견:** 2026-10-18 KST, 작업 affaba2b의 dev 머지 전 검사. 사용자가 아직 모르는 문제입니다.
+- **증상(확인됨):** 작업 세션에서 `bun run test:all`을 돌리면 단위 테스트는 통과하고 계약 테스트는 29 pass, 35 fail입니다. 오류는 `ENOENT ... <임시 홈>/gateway/secrets/omo-ws-token`(`test/contract/harness.ts:307`)입니다. 같은 트리에서 `ZGW_*`·`ZIGMINI_*`를 뺄 환경으로 돌리면 99 pass, 0 fail입니다.
+- **원인(확인됨):** OMO 브리지가 작업 세션에 `ZGW_OMO_TOKEN_FILE`(운영 `~/.zigmini/secrets/omo-ws-token`) 같은 운영 변수를 넣습니다. 테스트 하네스는 `ZGW_HOME`·`ZIGMINI_HOME`만 덮어쓰고 `ZGW_OMO_TOKEN_FILE`은 남깁니다(`test/contract/harness.ts:273-283`). 그래서 시험 브리지는 운영 토큰 파일 경로를 쓰고, 하네스는 임시 홈에서 토큰을 찾습니다(`src/runtime/paths.ts:86`).
+- **영향:** 작업 세션의 dev 머지 전 검사가 거짓 실패합니다. 이번 검사에서 운영 토큰 파일은 바뀌지 않았습니다(수정 시각 2026-09-25 그대로). 다른 `ZGW_*` 변수(예: `ZGW_MEDIA_HOST_DIR`)가 시험 프로세스에 운영 경로를 주는지는 확인하지 않았습니다.
+- **우회:** `env $(env | grep -oE '^(ZGW|ZIGMINI)_[A-Z0-9_]*' | sed 's/^/-u /') bun test test/contract`.
+- **수정 방향(제안, 결정하지 않음):** 하네스가 상속 환경에서 `ZGW_*`·`ZIGMINI_*` 운영 변수를 모두 지우고 필요한 값만 다시 넣습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `test/contract/harness.ts:63-71,273-283,307`, `src/runtime/paths.ts:86`(dev `9bbd77c`), 작업 세션 환경 변수 목록, 검사 로그 두 벌(실패·통과).
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
