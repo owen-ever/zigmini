@@ -1,11 +1,14 @@
-import { expect, test } from "bun:test";
+import { expect, setDefaultTimeout, test } from "bun:test";
 import { join } from "node:path";
 import { GUARDS, ROOT, runDeploy } from "./deploy-script.guards.ts";
 
+// Bug 103: each run spawns deploy.sh with up to ~100 fake curl/sleep processes; 3.5-4.3 s on a quiet Mac went past
+// bun's default 5 s under a load average of 10-13. The assertions check the script's output, not its speed.
+setDefaultTimeout(30_000);
+
 const deploy = (env: Parameters<typeof runDeploy>[1] = {}) => runDeploy(join(ROOT, "deploy.sh"), env);
 
-// Bug 110: a guard spawns 100+ stub processes; on a loaded Mac that alone takes longer than bun's default 5 s.
-for (const guard of GUARDS) test(`deploy.sh guard: ${guard.name}`, () => guard.run(join(ROOT, "deploy.sh")), 60_000);
+for (const guard of GUARDS) test(`deploy.sh guard: ${guard.name}`, () => guard.run(join(ROOT, "deploy.sh")));
 
 test("a rolled-back container that becomes ready inside the wait reports the rollback as done and still exits 1", () => {
 	// The new container never answers in 0..5 s (6 calls); the rolled-back one answers on its second call.

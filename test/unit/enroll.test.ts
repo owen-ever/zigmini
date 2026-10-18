@@ -101,6 +101,34 @@ const exchange = (token: string, ua = APP_UA) => fetch(`${app}/api/enroll/exchan
 const credentials: string[] = [];
 const tokens: string[] = [];
 
+async function observeDeviceList() {
+	const socket = new WebSocket(`${web.replace("http:", "ws:")}/ws`);
+	const opened = Promise.withResolvers<void>();
+	const timer = setTimeout(() => opened.reject(new Error("trusted socket did not open")), 5000);
+	socket.addEventListener("open", () => opened.resolve(), { once: true });
+	socket.addEventListener("error", () => opened.reject(new Error("trusted socket error")), { once: true });
+	try {
+		await opened.promise;
+	} catch (error) {
+		socket.close();
+		throw error;
+	} finally {
+		clearTimeout(timer);
+	}
+	return {
+		next: (matches: (devices: { id: string; status: string }[]) => boolean) => new Promise<{ id: string; status: string }[]>((resolve, reject) => {
+			const timer = setTimeout(() => { cleanup(); reject(new Error("device.list was not published")); }, 2000);
+			const receive = (event: MessageEvent) => {
+				const frame = JSON.parse(String(event.data));
+				if (frame.type === "device.list" && matches(frame.data)) { cleanup(); resolve(frame.data); }
+			};
+			const cleanup = () => { clearTimeout(timer); socket.removeEventListener("message", receive); };
+			socket.addEventListener("message", receive);
+		}),
+		close: () => socket.close(),
+	};
+}
+
 test("the app port answers 401 to /api/*, /ws and the removed 4-digit request without a credential, even with the app user agent", async () => {
 	for (const path of ["/api/gateway", "/api/health", "/api/device/status", "/ws", "/"]) {
 		expect((await appGet(path)).status).toBe(401);
@@ -121,17 +149,24 @@ test("of two concurrent exchanges of one token exactly one enrolls; the credenti
 	expect(payload.protocol).toBe("zigmini:");
 	expect(payload.searchParams.get("u")).toBe(app);
 	expect(payload.searchParams.get("t")).toBe(minted.token);
-	const results = await Promise.all([exchange(minted.token), exchange(minted.token)]);
-	expect(results.map((r) => r.status).sort()).toEqual([200, 410]);
-	const winner = await results.find((r) => r.status === 200)!.json() as { deviceId: string; credential: string; gatewayId: string };
-	credentials.push(winner.credential);
-	expect(winner.gatewayId).toBe(payload.searchParams.get("g")!);
-	const info = await appGet("/api/gateway", { authorization: `Bearer ${winner.credential}` });
-	expect([info.status, await info.json()]).toEqual([200, { gatewayId: winner.gatewayId, agentName: "지그", agentIcon: null, version: VERSION }]);
-	const status = await appGet("/api/device/status", { cookie: `zgw_device=${winner.credential}` });
-	expect([status.status, await status.json()]).toEqual([200, { state: "approved" }]);
-	expect((await appGet("/api/gateway", { authorization: `Bearer ${winner.credential}`, origin: "http://evil.example" })).status).toBe(403);
-	expect((await exchange(minted.token)).status).toBe(410);
+	const observer = await observeDeviceList();
+	const published = observer.next((list) => list.length === 3);
+	try {
+		const results = await Promise.all([exchange(minted.token), exchange(minted.token)]);
+		expect(results.map((r) => r.status).sort()).toEqual([200, 410]);
+		const winner = await results.find((r) => r.status === 200)!.json() as { deviceId: string; credential: string; gatewayId: string };
+		credentials.push(winner.credential);
+		expect(await published).toContainEqual(expect.objectContaining({ id: winner.deviceId, status: "approved" }));
+		expect(winner.gatewayId).toBe(payload.searchParams.get("g")!);
+		const info = await appGet("/api/gateway", { authorization: `Bearer ${winner.credential}` });
+		expect([info.status, await info.json()]).toEqual([200, { gatewayId: winner.gatewayId, agentName: "지그", agentIcon: null, version: VERSION }]);
+		const status = await appGet("/api/device/status", { cookie: `zgw_device=${winner.credential}` });
+		expect([status.status, await status.json()]).toEqual([200, { state: "approved" }]);
+		expect((await appGet("/api/gateway", { authorization: `Bearer ${winner.credential}`, origin: "http://evil.example" })).status).toBe(403);
+		expect((await exchange(minted.token)).status).toBe(410);
+	} finally {
+		observer.close();
+	}
 });
 
 test("a cookie from a 4-digit app pairing still works and a browser-paired cookie is still refused", async () => {
@@ -151,12 +186,23 @@ test("removing an enrolled device on the web port closes its socket at once", as
 		socket.onopen = () => resolve();
 		socket.onerror = () => reject(new Error("socket error"));
 	});
-	const closed = new Promise<number>((resolve) => { socket.onclose = (event) => resolve(event.code); });
-	const removed = await fetch(`${web}/api/devices/${enrolled.deviceId}`, { method: "DELETE", signal: AbortSignal.timeout(10_000) });
-	expect(removed.status).toBe(200);
-	const code = await Promise.race([closed, Bun.sleep(5_000).then(() => -1)]);
-	expect(code).toBe(4401);
-	expect((await appGet("/api/gateway", { authorization: `Bearer ${enrolled.credential}` })).status).toBe(401);
+	const closed = new Promise<number>((resolve, reject) => {
+		const timer = setTimeout(() => reject(new Error("revoked socket did not close")), 5000);
+		socket.onclose = (event) => { clearTimeout(timer); resolve(event.code); };
+	});
+	const observer = await observeDeviceList();
+	const published = observer.next((list) => !list.some((d) => d.id === enrolled.deviceId));
+	try {
+		const removed = await fetch(`${web}/api/devices/${enrolled.deviceId}`, { method: "DELETE", signal: AbortSignal.timeout(10_000) });
+		expect(removed.status).toBe(200);
+		await published;
+		const code = await closed;
+		expect(code).toBe(4401);
+		expect((await appGet("/api/gateway", { authorization: `Bearer ${enrolled.credential}` })).status).toBe(401);
+	} finally {
+		observer.close();
+		socket.close();
+	}
 });
 
 test("exchange is limited to 10 calls per IP per minute with 429, and the log never shows a token or credential", async () => {

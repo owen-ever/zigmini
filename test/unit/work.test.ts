@@ -809,10 +809,11 @@ test("a current completion receipt does not hide an earlier unknown command", as
 	});
 	const sid = String(h.omo.calls.find((c) => c.type === "prompt")!.params.sessionId);
 	h.omo.entries.set(sid, [report(next, work.sessionPath).entry]);
-	await expect(h.router.reconcile(work.id)).rejects.toThrow("unresolved_work_commands");
+	await h.router.reconcile(work.id);
 	expect(h.store.getWorkCommand(command.id)?.delivery).toBe("unknown");
 	expect(h.store.getWorkCommand(next.id)?.delivery).toBe("accepted");
 	expect(h.store.getWork(work.id)?.status).not.toBe("completed");
+	expect(h.store.workEntryCursor(work.id)).toBe("report-1");
 });
 
 test("only an acknowledged current open binds authority, before snapshot and buffered UI delivery", async () => {
