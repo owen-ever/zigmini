@@ -55,7 +55,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const again = ask("r2");
 		strictEqual(again.id, first.id);
 		deepStrictEqual([again.sourceRequestId, again.legacyActionId, again.bindingState, again.status, again.reason], ["r2", "conv:main::r2", "live", "pending", null]);
-		ok(again.revision > parked.revision);
+		strictEqual(again.revision, parked.revision + 1);
 		const stored = store.getDecision(first.id)!;
 		deepStrictEqual([stored.sourceRequestId, stored.legacyActionId, stored.bindingState, stored.status, stored.reason, stored.revision], ["r2", "conv:main::r2", "live", "pending", null, again.revision]);
 		strictEqual(store.allDecisions(OWNER.scope).length, 1);
@@ -68,6 +68,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a-question-that-still-has-a-live-decision-gets-a-new-decision", run: (m) => within(m, ({ store, ask }) => {
 		const live = ask("r1");
 		strictEqual(ask("r2").id === live.id, false);
+		strictEqual(store.eventsAfter("main", 0).some((event) => event.type === "decision.rebound"), false);
+	}) },
+	{ name: "a-question-without-a-tool-call-id-is-never-rebound", run: (m) => within(m, ({ store, service, ask }) => {
+		const first = ask("r1", { toolCallId: "" });
+		service.release(OWNER);
+		strictEqual(ask("r2", { toolCallId: "" }).id === first.id, false);
 		strictEqual(store.eventsAfter("main", 0).some((event) => event.type === "decision.rebound"), false);
 	}) },
 	{ name: "a-reissue-that-differs-in-any-key-gets-a-new-decision", run: async (m) => {
