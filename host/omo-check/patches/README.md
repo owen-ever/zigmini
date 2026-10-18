@@ -1,5 +1,33 @@
 # Gateway OMO patches
 
+## OMO 5.1.30 revision 2: required-question migration
+
+The manifest's optional positive integer `revision` defaults to 1. Revision 1
+keeps `<version>-zgw`; later builds use `<version>-zgw.<revision>`. Revision 2
+adds `omo-5.1.30-required-question-handoff.patch` after the resume patch and
+installs as `5.1.30-zgw.2`, without replacing the revision 1 directory.
+The updater reads this revision from the target package's manifest.
+
+- `close_session { interruptRequiredQuestions: true }` records
+  `ask-user:interrupted` and detaches every live required question before
+  teardown. Absent/false, user/agent aborts, optional questions and permissions
+  keep their previous behavior.
+- Native SIGUSR1 handoff parks a session waiting only on required questions.
+  Streaming model output, other running tools, queued messages, compaction,
+  session work, optional questions and pending permission/UI requests still
+  block parking. Handoff now emits `session_parked` for a reopenable path,
+  rather than `session_closed { reason: "handoff_parked" }`. The interrupted
+  question is restored from the same file.
+- `get_protocol_info` advertises `close_session_interrupt_required_questions`
+  and `handoff_park_required_questions`. The migration contract fails when
+  either is missing: `test/contract/required-question-handoff.contract.test.ts`.
+- On both reissue paths, `requestId` equals the preserved `toolCallId`.
+  The frame's `id` is a new UI-routing UUID. Responses must use that new `id`,
+  not the durable `toolCallId`.
+
+The sections below describe earlier builds and their historical deployment
+procedures. Their in-place replacement instructions do not apply to revision 2.
+
 ## OMO 5.1.30 required-question resume patch (bugs 32 and 69, work 250f8b1a)
 
 `omo-5.1.30-gateway-port.manifest.json` now applies a second patch,

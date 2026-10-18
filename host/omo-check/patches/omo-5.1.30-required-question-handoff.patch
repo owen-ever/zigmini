@@ -1,0 +1,105 @@
+--- a/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js
+@@ -11,1 +11,3 @@
+-            "multi_session",
++            "multi_session",
++            "close_session_interrupt_required_questions",
++            "handoff_park_required_questions",
+--- a/@code-yeongyu/senpi/dist/modes/rpc/rpc-types.d.ts
++++ b/@code-yeongyu/senpi/dist/modes/rpc/rpc-types.d.ts
+@@ -536,2 +536,4 @@
+-    type: "close_session";
+-    sessionId: string;
++    type: "close_session";
++    sessionId: string;
++    /** Preserve live required questions for reopening the same session file. */
++    interruptRequiredQuestions?: boolean;
+--- a/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
+@@ -1474,1 +1474,4 @@
+-        pendingPrompts() {
++        hasPendingExtensionUiRequests() {
++            return pendingExtensionRequests.pending.size > 0;
++        },
++        pendingPrompts() {
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js
+@@ -125,1 +125,1 @@
+-        const verdicts = readDrainVerdicts(this.registry, (sessionId) => this.activeRequests.has(sessionId));
++        const verdicts = readDrainVerdicts(this.registry, (sessionId) => this.activeRequests.has(sessionId) || this.bindings.get(sessionId)?.hasPendingExtensionUiRequests?.() === true);
+@@ -346,3 +346,5 @@
+-        const binding = this.bindings.get(sessionId);
+-        binding?.cancelPendingExtensionUiRequests?.();
+-        if (!handoff)
++        const binding = this.bindings.get(sessionId);
++        // Handoff must detach required questions before cancelling the binding UI.
++        if (reason !== "handoff_parked")
++            binding?.cancelPendingExtensionUiRequests?.();
++        if (!handoff)
+@@ -354,1 +356,1 @@
+-            parkedPath !== undefined && reason === undefined
++            parkedPath !== undefined && (reason === undefined || reason === "handoff_parked")
+@@ -356,1 +358,1 @@
+-                : this.writer.closeSession(sessionId, { type: "response", command: "close_session", success: true, data: {} }, reason ?? "idle_evicted", reason === "handoff_parked" ? parkedPath : undefined));
++                : this.writer.closeSession(sessionId, { type: "response", command: "close_session", success: true, data: {} }, reason ?? "idle_evicted", reason === "handoff_parked" ? parkedPath : undefined), reason === "handoff_parked");
+@@ -746,1 +748,3 @@
+-    async close(command) {
++    async close(command) {
++        if (command.interruptRequiredQuestions !== undefined && typeof command.interruptRequiredQuestions !== "boolean")
++            return error(command.id, "close_session", "interruptRequiredQuestions must be a boolean");
+@@ -780,1 +784,1 @@
+-                await this.finalizeClose(command.sessionId, this.bindings.get(command.sessionId), () => reply.complete(true, "client_close"));
++                await this.finalizeClose(command.sessionId, this.bindings.get(command.sessionId), () => reply.complete(true, "client_close"), command.interruptRequiredQuestions === true);
+@@ -813,3 +817,3 @@
+-    async finalizeClose(sessionId, binding, terminal) {
+-        // zgw bug 69: before the binding drops its UI requests, keep live required questions resumable.
+-        const runtime = hostStopping ? this.registry.peek(sessionId)?.runtime : undefined;
++    async finalizeClose(sessionId, binding, terminal, interruptRequiredQuestions = false) {
++        // Detach before binding disposal or abort can settle live required questions.
++        const runtime = hostStopping || interruptRequiredQuestions ? this.registry.peek(sessionId)?.runtime : undefined;
+--- a/@code-yeongyu/senpi/dist/modes/rpc/handoff-activity.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/handoff-activity.js
+@@ -1,1 +1,2 @@
+-import { isSessionBusySnapshot } from "../../core/session-activity.js";
++import { isSessionBusySnapshot } from "../../core/session-activity.js";
++import { getPendingQuestions } from "../../core/extensions/builtin/ask-user/registry.js";
+@@ -3,3 +4,20 @@
+-export function isHandoffBusy(snapshot) {
+-    return isSessionBusySnapshot({ ...snapshot, hasActiveWakeSource: false });
+-}
++export function isHandoffBusy(snapshot) {
++    return isSessionBusySnapshot({ ...snapshot, hasActiveWakeSource: false });
++}
++/** Only a turn blocked entirely on required questions can interrupt its handoff wait. */
++export function isSessionHandoffBusy(session) {
++    const questions = getPendingQuestions(session.sessionManager.getSessionId());
++    if (questions.some((entry) => !entry.request.waitForAnswer))
++        return true;
++    const snapshot = session.activitySnapshot;
++    if (snapshot === undefined || !isHandoffBusy(snapshot))
++        return false;
++    const state = session.agent?.state;
++    if (questions.length === 0 || !state || state.streamingMessage !== undefined ||
++        snapshot.isBashRunning || snapshot.isCompacting || snapshot.hasSessionWork || snapshot.hasActiveWakeSource ||
++        session.pendingMessageCount > 0 || session.agent.hasQueuedMessages() || session.retryAttempt > 0)
++        return true;
++    const required = new Set(questions.map((entry) => entry.request.requestId));
++    // pendingToolCalls covers all running tools, not just the last assistant message.
++    return state.pendingToolCalls.size === 0 || [...state.pendingToolCalls].some((id) => !required.has(id));
++}
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-drain.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-drain.js
+@@ -1,1 +1,1 @@
+-import { isHandoffBusy } from "./handoff-activity.js";
++import { isSessionHandoffBusy } from "./handoff-activity.js";
+@@ -30,2 +30,2 @@
+-        const snapshot = entry.runtime?.session.activitySnapshot;
+-        return entry.worker?.handoffBusy === true || (snapshot !== undefined && isHandoffBusy(snapshot));
++        const session = entry.runtime?.session;
++        return entry.worker?.handoffBusy === true || (session !== undefined && isSessionHandoffBusy(session));
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-binding.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-binding.js
+@@ -76,1 +76,2 @@
+-        pendingPrompts: () => handler.pendingPrompts(),
++        hasPendingExtensionUiRequests: () => handler.hasPendingExtensionUiRequests(),
++        pendingPrompts: () => handler.pendingPrompts(),

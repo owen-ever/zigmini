@@ -4,13 +4,14 @@
     "omo": "5.1.30",
     "senpi": "2026.10.11"
   },
-  "candidate": "~/.zigmini-gateway/omo/5.1.30-zgw",
+  "candidate": "~/.zigmini/omo/5.1.30-zgw.2",
   "pristine": "~/.zigmini-gateway/omo/5.1.30",
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
   "patches": [
     "omo-5.1.30-gateway-port.patch",
-    "omo-5.1.30-required-question-resume.patch"
+    "omo-5.1.30-required-question-resume.patch",
+    "omo-5.1.30-required-question-handoff.patch"
   ],
   "files": [
     {
@@ -111,7 +112,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
       "originalSha256": "eccb28f4ec637c2aaf4d910e153c37b79f4d342f200257d7fcfbecf1027fcef0",
-      "patchedSha256": "e1278c2294c4c028618c6936a5af14d2afd2fdefd3564f5d06f9b3253ad92c6a"
+      "patchedSha256": "79f05e845a7bbf7c216163037d12cae3ba6f4845f23609cd05fdb2d40a744f51"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js",
@@ -136,12 +137,12 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/rpc-types.d.ts",
       "originalSha256": "4fa85ab5adff554202d2fa96d0f2b4d642f3e19e3870642c2f0229c3104a5fe9",
-      "patchedSha256": "12c4bf472ea7dc787fdfa94da86ac54b0bfc237b9eddb06a819236da02f55e37"
+      "patchedSha256": "84c69f67935c7cdbd0ace079a4e8e2c10ad95c4321da36e9d4943fa98e7bac61"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js",
       "originalSha256": "f4d932a6ef9de2ee511c0dcb2a1f70b1a675005b9b5c633ad0a2cae98866c814",
-      "patchedSha256": "88095992197c77fa03e0530c5d7e0762070f0b196f8f0898c1e61447aadc5f8d"
+      "patchedSha256": "a6dac5d06610bbdd638b09d7401d070f255b13cc2e8434704e42e7ab1be9e4d9"
     },
     {
       "path": "node_modules/@earendil-works/pi-agent-core/dist/agent.d.ts",
@@ -162,6 +163,27 @@
       "path": "node_modules/omo-ai/bin/lib/package-paths.js",
       "originalSha256": "da57bd6016ab85a0f65f53cde53ca3b2e8606e2efc515bcb592d637c24401e67",
       "patchedSha256": "b99f4ea56abecc7950f06c67fb0f538148e9baae4027c9b55f5debf130479686"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-capabilities.js",
+      "originalSha256": "4658e60f0895b21c3fe0205ed50b4acb1b918d4c5c74295b2f1883b4c11d8d33",
+      "patchedSha256": "734582ae28223459a8988d12b94b5dc525ef53a2a4e5fee0c1bb274dfdcd98cb"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/handoff-activity.js",
+      "originalSha256": "dde9fccda55bf481b2fe10c4a31f5cea98c39ba1a3351eb6f0ad1af038178853",
+      "patchedSha256": "9b2235c3889123e9bffe91d71b64bd2643c9209771ff378e3aa9f6d085b1e825"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-drain.js",
+      "originalSha256": "d654afd588fdb918e28f944f5f652e8c028287cc75f9ee754e94408bc995960c",
+      "patchedSha256": "13438b6edfc663d37f4af79a5201a7ad4be1eec63c11b6bf0dee211dd319c071"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-binding.js",
+      "originalSha256": "509b3d5630af6068c426b0954d7832e9e4b34296c18fd926da90fcb016a1adae",
+      "patchedSha256": "edb526ec6f8eef778548aedd6040b91c55d47a5a3a4dff3373cc46e41069c869"
     }
-  ]
+  ],
+  "revision": 2
 }
