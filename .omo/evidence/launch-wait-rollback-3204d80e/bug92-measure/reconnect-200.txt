@@ -1,0 +1,48 @@
+Bug 92 reconnect measurement, work 3204d80e, 2026-10-18
+
+Input: 200 completed works plus 1 genuinely streaming native work.
+Each session: 300 alternating user/assistant JSONL message entries, about
+900 characters per message; deterministic linked entry IDs. No production data.
+The streaming turn waits on an isolated fake-model gate, armed before prompting.
+
+Before source: 3172eee0d8fc3e063f04476061bcccfb5f9d03e4 (62774b5 parent).
+After source: 0d22a95cb2a7187c420dccc454ef4ee8f17b4f59.
+Exact pre-fix WorkRouter is transpiled and imported in memory; repository source
+is not edited. OMO binary: redacted/.bun/install/global/node_modules/.bin/omo.
+Each side uses a fresh isolated host, HOME, database, socket and non-production ports.
+Timing boundary: onStatus("ready") entry to resolved work recovery; excludes setup
+and transport handshake. RSS is ps -p <native-host-pid> -o rss= (KiB), no forced GC.
+
+Full-size attempt stopped by the 2,500,000 KiB owned-host safety bound:
+  Native host PID: 38476.
+  open_session calls / RSS KiB:
+   25 /  868352
+   50 / 1056656
+   75 / 1439408
+  100 / 2152272
+  125 / 2301328
+  150 / 2467648
+  175 / 2661008  -> stop; no complete 200-work timing is claimed.
+  Maximum observed RSS: 2,661,008 KiB.
+  Shell holding the shared lock for this entire attempt: PID 52602.
+  Shell exit: 1 (owned_host_rss_limit).
+  ps -axo pid,rss,command | grep -E 'bun|senpi' ran before and after.
+  ZGW_*/ZIGMINI_* environment was removed before starting the child.
+
+Full-size attempt cleanup confirmed:
+  /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-contract-Jq2RR5 removed.
+  Native PID 38476 absent from ps.
+  /tmp/zgw-bug92-measure-home.FVAqgj removed.
+  No owned command referenced the removed fixture root after harness.stop().
+  Owning shell released /tmp/zgw-heavy.lock on exit.
+
+Because 200 works exceeded the safety bound, a 150-finished-plus-1-running paired
+measurement is queued under the same shared-lock protocol. Its result is pending.
+
+Follow-up by the integrator (work 3204d80e), 18:54-18:57 KST, same script, shared lock held, ZGW_*/ZIGMINI_* unset:
+  100 finished + 1 running, before: stopped by the 2,500,000 KiB bound at opens=100 (RSS 1,146,864 @25, 1,683,440 @50, 2,383,504 @75, 2,646,336 @100). Cleanup confirmed.
+  200 finished + 1 running, after only (BUG92_SIDES=after): open_session 1, recovery 12.4 ms, native host RSS 510,032 -> 510,112 KiB (+80).
+  50 finished + 1 running, paired:
+    before: open_session 51, recovery 8,643 ms, RSS 499,840 -> 1,652,128 KiB (+1,152,288), entries read 15,470.
+    after:  open_session 1,  recovery 21.2 ms,  RSS 576,480 -> 577,728 KiB (+1,248),  entries read 320.
+  Logs: reconnect-100.log, reconnect-200-after.log, reconnect-50-pair.log. No owned process left (ps check).
