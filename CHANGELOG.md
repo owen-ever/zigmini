@@ -15,6 +15,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 - 수정(버그 97): `zigmini migrate-run`의 되돌리기가 옛 `start.sh`를 직접 실행하지 않습니다. `host/launchd/install.sh` 등록 때 launchd가 한 번 실행합니다. 되돌리기 성공은 health 200과 omo ready로 판단하고 최대 20분 기다립니다. 화면에 보이는 수동 되돌리기 순서에서도 `start.sh`를 뺍니다.
 - 수정(버그 98): `zigmini migrate`가 옛 plist의 PATH를 setup의 launchd PATH 규칙(Bun 폴더 첫째, 개인 OMO·`node_modules`·없는·중복 폴더 제외)로 걸러 config.env에 씁니다. 이미 이전한 맥의 config.env는 바뀌지 않습니다.
 - 수정(버그 102): `zigmini migrate-run`이 모든 종료 경로에서 일회 예약(`<접두어>.migrate-once`)을 해제하고, 이미 끝난 이전(`migrated`·`rolled_back`·`rollback_failed`)은 다시 실행하지 않습니다. 다시 하려면 상태 파일(`migrate-state.json`)을 옮깁니다.
+- 수정(버그 100): QR로 기기를 등록하면 게이트웨이가 `device.list`를 보내, 열려 있는 웹 설정 창의 "등록된 기기" 목록이 바로 바뀝니다. 호환성 변경은 없습니다.
 - 문서: 패치 예정 노트 운영 메모에 npm 이전 뒤 설정이 옛 세션 폴더(`~/.zigmini-gateway/omo-agent/sessions`)와 개발 체크아웃을 가리키는 것이 의도된 설계이고, 세션 폴더를 지우면 작업 기록을 잃는다는 설명을 적었습니다.
 
 ## 0.7.0-beta.16 - 2026-10-18
