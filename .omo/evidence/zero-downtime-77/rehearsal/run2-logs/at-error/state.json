@@ -1,0 +1,17 @@
+{
+  "id": "umvdp73in",
+  "from": "0.8.0-qa.1",
+  "to": "0.8.0-qa.2",
+  "phase": "done",
+  "at": "2026-10-18T10:45:36.080Z",
+  "result": {
+    "ok": false,
+    "rolledBack": true,
+    "omo": "ready",
+    "message": "업데이트에 실패했습니다: 새 세대(슬롯 b) 확인 실패: 90초 안에 OMO가 뜨지 않았습니다. 실행 중인 게이트웨이와 브리지는 다시 시작하지 않았고, 설치를 0.8.0-qa.1으로 되돌렸습니다.",
+    "from": "0.8.0-qa.1",
+    "to": "0.8.0-qa.2",
+    "logPath": "$ROOT/home/update/update-umvdp73in.log",
+    "finishedAt": "2026-10-18T10:45:36.080Z"
+  }
+}
