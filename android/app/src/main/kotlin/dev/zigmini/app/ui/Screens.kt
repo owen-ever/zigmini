@@ -345,6 +345,23 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
  * The connection screen: the enrolled gateways (switch, remove), QR enrollment and enrollment by hand (address and a pasted
  * token). It is the whole screen while no gateway is usable, and opens over the chat from the connection status.
  */
+/** Improvement 114: the connection screen opened by a tap on the connection status also shows the versions. */
+@Composable
+private fun VersionCard(gatewayVersion: String?) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).padding(12.dp).testTag("gateways-version"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("앱 버전", color = Zig.muted, fontSize = 12.sp)
+        Text(
+            "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", color = Zig.text, fontSize = 15.sp,
+            modifier = Modifier.testTag("gateways-app-version"),
+        )
+        Text("게이트웨이 버전", color = Zig.muted, fontSize = 12.sp)
+        Text(gatewayVersion ?: "알 수 없음", color = Zig.text, fontSize = 15.sp, modifier = Modifier.testTag("gateways-gateway-version"))
+    }
+}
+
 @Composable
 fun PairingScreen(state: UiState, actions: AppActions) {
     var server by rememberSaveable(state.serverUrl) { mutableStateOf(state.serverUrl) }
@@ -427,6 +444,8 @@ fun PairingScreen(state: UiState, actions: AppActions) {
             Text(it, color = Zig.muted, fontSize = 15.sp)
         }
         if (state.gatewaysOpen) {
+            Spacer(Modifier.height(16.dp))
+            VersionCard(state.gatewayVersion)
             voiceStatusViewOf(state.voiceInstall, state.voiceAvailable)?.let {
                 Spacer(Modifier.height(16.dp))
                 VoiceStatusCard(it)

@@ -14,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import dev.zigmini.app.ui.AppActions
@@ -37,9 +38,9 @@ import java.io.File
 class AppVersionTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
-    private fun show(connected: Boolean = true) {
+    private fun show(connected: Boolean = true, gatewaysOpen: Boolean = false, gatewayVersion: String? = null) {
         val state = UiState(
-            screen = Screen.Chat,
+            screen = Screen.Chat, gatewaysOpen = gatewaysOpen, gatewayVersion = gatewayVersion,
             connection = if (connected) GatewaySocket.State.OPEN else GatewaySocket.State.CLOSED,
             chat = ChatState(omo = "ready").withHistory((1..30).map { index ->
                 checkNotNull(parseEnvelope("""{"v":1,"id":"v$index","ts":"2026-10-08T02:00:00Z","conv":"main","type":"message.user","data":{"text":"메시지 $index","trust":"owner"}}"""))
@@ -93,6 +94,32 @@ class AppVersionTest {
     fun versionFitsLargeWindow() {
         show()
         openAndCapture("app-version-1024")
+    }
+
+    private fun capture(name: String) {
+        rule.waitForIdle()
+        val view = rule.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        val dir = File("build/screenshots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    // Improvement 114: the connection screen a short tap opens shows the app and the active gateway versions.
+    @Test
+    fun connectionScreenShowsAppAndGatewayVersions() {
+        show(gatewaysOpen = true, gatewayVersion = "0.8.0-beta.1")
+        rule.onNodeWithTag("close-gateways").assertIsDisplayed()
+        rule.onNodeWithTag("gateways-app-version").performScrollTo()
+            .assertTextEquals("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})").assertIsDisplayed()
+        rule.onNodeWithTag("gateways-gateway-version").performScrollTo().assertTextEquals("0.8.0-beta.1").assertIsDisplayed()
+        capture("gateways-version-390")
+    }
+
+    @Test
+    fun connectionScreenSaysUnknownWithoutAGatewayVersion() {
+        show(gatewaysOpen = true)
+        rule.onNodeWithTag("gateways-gateway-version").performScrollTo().assertTextEquals("알 수 없음")
     }
 
     @Test

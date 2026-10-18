@@ -91,16 +91,18 @@ test("bug 46 guard (d): re-observation never erases an unknown receipt of a comm
 	}
 });
 
-test("bug 46 guard (e): re-observation keeps a chat-changed optional question in review", () => {
+// Bug 93: chat no longer puts a main question in review, so re-observation after chat makes it answerable again.
+test("bug 46 guard (e): an optional main question re-observed after chat and reconnect is answerable", () => {
 	const t = setup(real);
 	try {
 		const deadline = Date.now() + 600_000;
 		const asked = t.ask(deadline);
 		t.chat("a newer instruction");
-		expect(t.service.get(asked.id)).toMatchObject({ status: "needs_review", reason: "context_changed" });
+		expect(t.service.get(asked.id)).toMatchObject({ status: "pending", allowedActions: ["answer"] });
 		t.service.release(owner);
+		expect(t.service.get(asked.id)).toMatchObject({ status: "needs_review", bindingState: "unknown" });
 		t.service.observe(owner, asked);
-		expect(t.service.get(asked.id)).toMatchObject({ status: "needs_review", reason: "context_changed", bindingState: "live", allowedActions: ["recheck"] });
+		expect(t.service.get(asked.id)).toMatchObject({ status: "pending", bindingState: "live", allowedActions: ["answer"] });
 	} finally {
 		t.close();
 	}
