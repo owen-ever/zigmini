@@ -615,4 +615,18 @@ class DecisionStateTest {
         assertFalse(decision("sent", 2, status = "submitted").canDismiss)
         assertFalse(decision("closed", 4, status = "closed").canDismiss)
     }
+
+    @Test
+    fun aReplacementQuestionShowsItsChoicesOnlyInTheStoredCardShape() {
+        fun replacement(payload: String) = GatewayJson.decodeFromString(DecisionInfo.serializer(),
+            """{"id":"r1","revision":1,"scope":"conv:main","sourceRequestId":"rep-1","method":"question","permission":false,
+            "payload":$payload,"bindingState":"closed","status":"pending","reason":"report_only","createdAt":"2026-10-19T00:00:00.000Z",
+            "allowedActions":["resume","recheck"]}""")
+        val question = """"header":"배포 허가","question":"어디까지?","multiSelect":false,"options":[{"label":"발행까지","description":"a"},{"label":"업데이트까지","description":"b"},{"label":"보류","description":"c"}]"""
+        // As 0.8.0-beta.1 stored it (decision f155f872): no question id, so the card decodes no question at all.
+        assertEquals(emptyList(), replacement("""{"questions":[{$question}]}""").asActionRequest().questions)
+        val card = replacement("""{"title":"배포 허가","detail":"","options":[],"questions":[{"id":"q1",$question}]}""").asActionRequest()
+        assertEquals("배포 허가", card.title)
+        assertEquals(listOf("발행까지", "업데이트까지", "보류"), card.questions.single().options.map { it.label })
+    }
 }

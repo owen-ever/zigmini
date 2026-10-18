@@ -25,13 +25,15 @@
 | 81 | [세션 시작 직후 MCP 도구가 늦게 등록되면 OMO가 진행 중인 압축을 취소하고 다음 프롬프트를 거부할 수 있음](#81-세션-시작-직후-mcp-도구가-늦게-등록되면-omo가-진행-중인-압축을-취소하고-다음-프롬프트를-거부할-수-있음) | 미착수(운영 영향 추정, 관찰 없음) | 미정 | 미배정 |
 | 84 | [Android 채팅 글을 드래그해 복사하면 "복사했어요"와 "복사했습니다" 알림이 두 번 나옴](#84-android-채팅-글을-드래그해-복사하면-복사했어요와-복사했습니다-알림이-두-번-나옴) | 수정 완료·배포 대기 | 미정 | 작업 48d0a187 |
 | 85 | [main이 다시 낸 대체 질문(report_only)에 질문 id가 없으면 선택이 서로 풀리고 답변을 보낼 수 없음](#85-main이-다시-낸-대체-질문report_only에-질문-id가-없으면-선택이-서로-풀리고-답변을-보낼-수-없음) | 미착수 | 미정 | 미배정 |
-| 86 | [main 세션 교체 준비 확인이 세션 전체 도구 기록을 봐서, eval 같은 도구를 한 번이라도 쓴 main은 나이 교체를 할 수 없음](#86-main-세션-교체-준비-확인이-세션-전체-도구-기록을-봐서-eval-같은-도구를-한-번이라도-쓴-main은-나이-교체를-할-수-없음) | 미착수(강제 교체는 영향 없음) | 미정 | 미배정 |
+| 86 | [main 세션 교체 준비 확인이 세션 전체 도구 기록을 봐서, eval 같은 도구를 한 번이라도 쓴 main은 나이 교체를 할 수 없음](#86-main-세션-교체-준비-확인이-세션-전체-도구-기록을-봐서-eval-같은-도구를-한-번이라도-쓴-main은-나이-교체를-할-수-없음) | 일부 수정 완료·배포 대기(ask_user_question 기록, 재시도 간격), 나머지 미착수(강제 교체는 영향 없음) | 일부는 다음 beta | 일부는 작업 240e4fe3 |
 | 90 | [웹 버튼 툴팁(단축키 안내 포함)이 사용자 브라우저에서 표시되지 않음](#90-웹-버튼-툴팁단축키-안내-포함이-사용자-브라우저에서-표시되지-않음) | 미착수(기록만, 사용자 결정) | 미정 | 미배정 |
 | 91 | [확인함의 '상태 확인'·답·삭제가 main에 보내는 내부 명령(`ZGW_DECISION_COMMAND`)이 채팅창에 사용자 메시지로 보임](#91-확인함의-상태-확인답삭제가-main에-보내는-내부-명령zgw_decision_command이-채팅창에-사용자-메시지로-보임) | 미착수 | 미정 | 미배정 |
 | 93 | [질문과 무관한 채팅 한 줄이 main의 답 대기 없는 질문을 재확인 상태로 바꿔, 확인함에서 고른 답이 버려짐](#93-질문과-무관한-채팅-한-줄이-main의-답-대기-없는-질문을-재확인-상태로-바꿔-확인함에서-고른-답이-버려짐) | 미착수 | 미정 | 미배정 |
 | 95 | [Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)](#95-docker-운영에서-기기-등록-qr-만들기가-500으로-실패하고-웹-설정-외부-접속도-저장하지-못함-sbinroute-없음-access-홈이-마운트-밖) | 미착수 | 미정 | 미배정 |
 | 108 | [업데이트 재시작으로 모델 호출이 끊긴 작업은 작업 감시자의 상태 보고 요청(10분 뒤)이 올 때까지 멈춰 있음](#108-업데이트-재시작으로-모델-호출이-끊긴-작업은-작업-감시자의-상태-보고-요청10분-뒤이-올-때까지-멈춰-있음) | 수정 완료·배포 대기 | 미정 | 작업 48d0a187 |
 | 111 | [npm 설치의 `/version`이 빌드 커밋을 "알 수 없음"으로 보임](#111-npm-설치의-version이-빌드-커밋을-알-수-없음으로-보임) | 수정 완료·배포 대기 | 미정 | 작업 48d0a187 |
+| 119 | [main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음](#119-main이-확인함-질문을-올리면waitforanswertrue-답이-올-때까지-main-차례가-멈춰-그동안-보낸-채팅이-처리되지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
+| 120 | [main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음](#120-main이-재확인에-보고한-교체-질문의-선택지가-확인함에-보이지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -425,7 +427,9 @@
 - **원인(코드로 확인됨):** `host/omo-bridge/continuity-control.ts`의 `durableReadiness`는 세션 파일의 모든 항목(`getEntries`, 압축 전 기록 포함)에서 도구 호출을 봅니다. 도구 이름이 `retirementAccountedTools`(read, grep, glob, todo, 목표 도구, `zgw_work_*`, `zgw_precomment`)에 없으면 `async_tool_ownership_unverified`를 돌려줍니다(`:118-133`). 지금 main 세션 파일(`zgw-main-20261001T023850Z.jsonl`, 106.9MB)에는 목록 밖 도구 호출이 많습니다. 예: `eval` 2,016회, `memory` 311회, `apply_patch` 97회, `ask_user_question` 89회, `task_send` 73회, `task` 18회(읽기 전용 `grep` 집계). 도구 기록은 지워지지 않으므로 이 세션은 영원히 준비되지 않습니다. 살아 있는 비동기 작업이 없어도 같습니다.
 - **영향:** 버그 72의 나이 교체(6시간, 입증된 유휴)와 직접 교체는 main이 이런 도구를 한 번이라도 쓰면 동작하지 않습니다. 강제 교체(버그 72 제안 4)는 별도 확인(`zgw.continuity_readiness_forced`)을 써서 영향을 받지 않습니다. 그래서 main 세션은 50MiB 또는 압축 기준에서만 교체됩니다.
 - **수정 방향(제안, 미결정):** 도구 기록 전체가 아니라 결과가 없는 도구 호출과 활성 깨우기 소유(`wake_source_state`)만 봅니다. 또는 동기 도구(eval, memory, apply_patch, edit, write 등)를 목록에 더합니다. 브리지 코드 변경이라 `restart.sh`가 필요합니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **운영 관찰(2026-10-19, 작업 240e4fe3 명령 3):** 운영 0.8.0-beta.1의 `~/.zigmini/logs/gateway.log`에 `session rotation failed (main): session_ownership_unknown:async_tool_ownership_unverified`가 54번 찍혔습니다(2,321줄 중 2,247~2,301줄). 로그 줄에 시각이 없어 간격은 확인하지 못했습니다. 코드상 나이 교체는 sweep마다(5분) 다시 시도하고 매번 로그를 남깁니다. 열린 질문 때문이라는 추정은 맞지 않습니다: 열린 결정이 있으면 나이 교체는 시도하지 않습니다(`rotationBlockers`의 decision). 원인은 위의 도구 기록 판정입니다.
+- **일부 수정(작업 240e4fe3):** (1) `ask_user_question`·`request_user_input`을 목록에 더했습니다. 결과가 없는 호출은 계속 `tool_result_unresolved`로 막고, 열린 질문은 나이 교체에서 `pendingQuestions`로 막히며, 강제 교체는 열린 질문을 확인함의 resume 항목으로 바꿉니다. (2) sweep의 교체가 실패하면 30분(`ROTATION_RETRY_MS`) 뒤에 다시 시도하고, 같은 실패는 한 번만 로그를 남깁니다(실패 이유가 바뀌면 다시 남김). eval, memory, task 같은 다른 도구 기록은 여전히 나이 교체를 막습니다. 그 판정 변경(수정 방향 1)은 남은 일입니다.
+- **담당:** 일부 수정은 작업 240e4fe3, 나머지는 미배정. **예정 버전:** 일부 수정은 다음 beta, 나머지는 미정. **상태:** 일부 수정 완료·배포 대기, 나머지 미착수. 브리지 코드라 브리지 재시작이 필요합니다.
 - **근거:** `host/omo-bridge/continuity-control.ts:44-60,118-133,177-182`(dev `b52b483`), `src/hub.ts` `rotateSession`의 준비 확인 검사, main 세션 파일의 도구 호출 집계(2026-10-14 21:53 파일, 읽기 전용).
 
 ### 90. 웹 버튼 툴팁(단축키 안내 포함)이 사용자 브라우저에서 표시되지 않음
@@ -579,6 +583,27 @@
 - **추가 관찰(작업 48d0a187, 2026-10-19):** 버그 108 수정 브랜치(dev `82f8e4a` 기준)에서는 이 시험이 5.7초에 통과했습니다. 최신 dev `8d8fc0e`를 머지한 트리에서는 두 번 모두 같은 `session_path_in_use`로 실패했습니다. `/tmp`의 새 worktree에서 dev만, 또는 머지 전 커밋만 돌리면 작업이 끊기지 않고 끝나 마지막 검사(상태 보고 요청 확인)에서 실패했습니다. 그 뒤 dev `0b0cb00`을 다시 머지한 트리의 `test:all`에서는 통과했습니다. 시험 결과가 실행 환경과 시점에 따라 달라집니다. 로그: `.omo/evidence/48d0a187/test-all.log`, `contract-update-rerun.log`, `contract-update-origin-dev.log`, `contract-update-b5abdb2.log`(main 체크아웃).
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃). 작업 25c2b26a: 최신 dev를 머지한 단위 브랜치의 `bun run test:all` 2번에서 같은 메시지로 실패했고, 이 테스트만 따로 돌리면 단위 브랜치와 깨끗한 dev 모두 통과했습니다.
+
+### 119. main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음
+
+- **발견:** 2026-10-19 KST, 사용자 지시(작업 240e4fe3). 사용자 원문: "원래처럼 확인함에 필수든 선택이든 체크할거 있어도 메시지 보내고 그 다음 메시지 처리 할 수 있도록 수정해. 이거 확인함 왔다고 너 다음 메시지 보낸거 처리 안해주는거 개불편함"
+- **관련:** [버그 93](#93-질문과-무관한-채팅-한-줄이-main의-답-대기-없는-질문을-재확인-상태로-바꿔-확인함에서-고른-답이-버려짐). 0.8.0-beta.1에는 버그 93 수정이 없어서, 답을 기다리지 않는 질문은 채팅 한 줄에 재확인 상태가 되었습니다. 그래서 공통 규칙 1번은 허가·필수 질문을 `waitForAnswer: true`로 올리게 했습니다.
+- **증상(확인됨, 코드):** `waitForAnswer: true` 질문은 OMO 도구가 답(도구 결과)을 받을 때까지 끝나지 않습니다(`ask-user/tool.js`, 패치로 시간 초과도 없음). 그동안 main 차례는 진행 중이고, 새 채팅은 그 차례 뒤에 쌓여 답이 온 뒤에야 main에 전달됩니다.
+- **수정(게이트웨이에서 강제):** main(작업이 아닌 대화)의 질문 카드가 마감 시각 없이(답 대기) 오면, 게이트웨이가 결정 항목을 `bindingState` `closed`, `reason` `main_released`(상태 `pending`)로 바꾸고 OMO 대기를 바로 끝냅니다(`Hub.openQuestion`, `DecisionService.releaseMainWait`). OMO에는 `ZGW_QUESTION_OPEN` 안내(사용자 답이 아님, 답은 나중에 `ZGW_DECISION_COMMAND`로 옴, 그때까지 그 질문에 걸린 일은 하지 않음)를 담은 응답을 보냅니다. 이 응답의 해결 이벤트는 사용자 답으로 처리하지 않습니다. 질문은 확인함에 남고 시간 초과가 없습니다. 사용자의 답은 기존 '이어서 답하기(resume)' 경로로 main에 사용자 메시지(질문 원문, 고른 답)로 갑니다. 지시문만 바꾸는 방식은 모델이 `waitForAnswer: true`를 쓰면 다시 멈추므로 택하지 않았습니다. OMO 패치 방식은 OMO 재빌드·교체가 필요해서 택하지 않았습니다.
+- **선택 질문(`waitForAnswer: false`):** 지금처럼 main을 멈추지 않습니다. 버그 93 수정으로 채팅 뒤에도 답할 수 있습니다. 30분 뒤 OMO 대기가 끝나도(`expired`) 확인함에 남고 resume으로 답할 수 있습니다.
+- **작업 세션:** 바꾸지 않습니다. 작업의 필수 질문은 그 작업만 멈춥니다. main이 아니므로 사용자의 채팅을 막지 않습니다.
+- **규칙:** 공통 규칙 1·3번과 main 지시문(`host/omo-bridge/task-control.ts`)을 새 동작에 맞췄습니다.
+- **담당:** 작업 240e4fe3. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기. 브리지 지시문 변경은 브리지 재시작 뒤 새 세션부터 적용됩니다. 게이트웨이 강제는 게이트웨이 업데이트만으로 적용됩니다.
+- **근거:** `src/hub.ts` `openQuestion`·`handleScopedQuestionResolution`, `src/decisions.ts` `releaseMainWait`·`info`, `src/store.ts` `RESUMABLE_CLOSED`, 계약 테스트 `test/contract/main-question-nonblocking.contract.test.ts`(실제 브리지·OMO·가짜 모델), `test/contract/blocked-main-question.contract.test.ts`.
+
+### 120. main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음
+
+- **발견:** 2026-10-19 KST, 사용자가 겪음(main 전달, 작업 240e4fe3 명령 2). 결정 `48488290`, `f155f872`.
+- **증상(확인됨):** main이 재확인 명령에 `zgw_work_report(kind=question, details.replacement={method:"question", required:true, payload:{questions:[...]}})`로 새 질문을 올렸습니다. 확인함 카드에 선택지가 보이지 않았습니다. `ask_user_question`으로 올린 원래 질문(`6ee45c3b`)은 선택지가 보였습니다.
+- **원인(확인됨, 운영 API·코드):** 운영 `/api/decisions`의 `f155f872` payload는 `questions`만 있고 질문 `id`가 없습니다(0.8.0-beta.1에는 버그 85의 id 보정이 없음). Android는 질문을 `Question`(`id` 필수, `Protocol.kt:271-272`)으로 읽고, 실패하면 질문 목록을 비웁니다(`Decisions.kt` `asActionRequest`의 `runCatching`). 그래서 선택지가 하나도 보이지 않습니다. 원래 질문 payload에는 `title`, `detail`, `options: []`, `questions`(id 있음)가 있었습니다. 웹은 저장된 선택지를 id 없이도 보이지만(`originalChoices`), 답 양식은 질문 id로 답을 모읍니다. 사용자가 본 화면(웹·앱)은 미확인입니다.
+- **수정:** 게이트웨이가 교체 질문을 `ask_user_question` 카드와 같은 모양으로 저장하고 보냅니다(`replacementQuestionPayload`: 질문 id `q1`…, `title`은 질문 머리글을 `·`로 이은 값, `detail` `""`, `options` `[]`). 이미 저장된 id 없는 교체 질문은 바꾸지 않습니다. 그런 질문은 확인함에서 지우고 main이 다시 묻게 해야 합니다.
+- **담당:** 작업 240e4fe3. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
+- **근거:** 운영 `GET /api/decisions`(2026-10-19, 읽기 전용) `f155f872` payload, `android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt:271-272`, `Decisions.kt` `asActionRequest`, `web/decisions.js` `originalChoices`, `src/store.ts` `replaceDecisionFromReport`. 시험: `test/unit/main-question-release.guards.ts`(교체 질문 모양), `DecisionStateTest.aReplacementQuestionShowsItsChoicesOnlyInTheStoredCardShape`.
 
 ## 개선 예정
 

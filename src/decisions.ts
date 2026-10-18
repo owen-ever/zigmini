@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { decisionContext } from "./decision-context.ts";
 import type { OmoEvent } from "./omo/client.ts";
 import type { ActionAnswerData, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
-import { blockedQuestion, DecisionStoreError, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
+import { blockedMainQuestion, blockedQuestion, DecisionStoreError, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
 
 export interface DecisionOwner {
 	readonly conv: string;
@@ -155,7 +155,7 @@ export class DecisionService {
 			} else if (decision.permission) {
 				allowedActions = ["request_permission", "recheck"];
 			} else if (decision.bindingState === "expired" ||
-				(decision.bindingState === "closed" && decision.reason === "report_only")) {
+				(decision.bindingState === "closed" && RESUMABLE_CLOSED.has(decision.reason ?? ""))) {
 				allowedActions = ["resume", "recheck"];
 			} else {
 				allowedActions = ["recheck"];
@@ -329,6 +329,20 @@ export class DecisionService {
 		}
 		this.refresh();
 		return this.required(decision.id);
+	}
+
+	/**
+	 * User rule 2026-10-19: main never pauses on a question. A live main question without an idle deadline (its native
+	 * tool waits) stays open in the inbox without that wait, and its answer reaches main later as a follow-up command.
+	 * True when the caller must now end the native wait. A work question still pauses only its own work.
+	 */
+	releaseMainWait(id: string): boolean {
+		if (this.stopped) return false;
+		const decision = this.required(id);
+		if (!blockedMainQuestion(decision) || decision.status !== "pending" || decision.submissionId !== null) return false;
+		this.store.setDecisionBinding(decision.id, decision.revision, { state: "closed", reason: "main_released" });
+		this.refresh();
+		return true;
 	}
 
 	/**
