@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 수정(버그 115): 공개 npm 패키지에서 운영자 닉네임 기본값(이제 "나"), 내부 OMO 검증 문서, 이 맥 운영 스크립트·도구, `CHANGELOG.md`를 뺐습니다. 발행 전 검사에 개인 문자열 검사(`scripts/private-strings.ts`, 솔트 해시와 이 맥 전용 목록, APK 문자열 포함)를 넣어 발견되면 `release-pack`이 실패합니다. 호환성: 닉네임을 정하지 않은 설치는 "나"로 보입니다. 이미 발행된 0.7.0-beta.16·0.7.0-beta.17·0.8.0-beta.1에는 그대로 남아 있습니다.
 - 문서: 패치 예정 노트에 개선 114(Android 앱 버전 정보를 연결 상태 짧게 누르기 화면인 게이트웨이 연결 관리로 옮기기)를 추가했습니다. 앱 동작은 아직 바뀌지 않습니다. 호환성 영향은 없습니다.
 
 ## 0.8.0-beta.1 - 2026-10-18

@@ -537,6 +537,23 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 운영 `/version` 답(2026-10-18T11:10:27Z, main seq 51513), 설치본 `src/main.ts:158`, `deploy.sh:86-88`, `Dockerfile:11-12`.
 
+### 115. 공개 npm 패키지에 운영자 개인 정보와 이 맥 운영 흔적이 들어 있음
+
+- **발견:** 2026-10-18, 배포 전 전역 검수(작업 25c2b26a). 사용자 지시로 시작한 검수에서 확인했습니다.
+- **증상(확인됨):** 이미 발행된 npm 패키지 0.7.0-beta.16, 0.7.0-beta.17, 0.8.0-beta.1에 다음이 들어 있습니다. 실제 값은 이 문서에 쓰지 않고 종류와 위치만 적습니다.
+  - 운영자 닉네임: 웹·게이트웨이의 닉네임 기본값과 세션 교체 인계문의 사용자 이름(`src/profile.ts`, `web/profile.js`, `web/index.html`, `src/hub.ts`, `src/schedule/notion.ts` 주석).
+  - 내부 OMO 검증 문서 `host/omo-check/patches/README.md`: 운영 GitHub 저장소 주소(계정 이름 포함), CI 실행 id, 이 맥의 운영 홈·worktree 경로, 운영 교체 기록.
+  - `CHANGELOG.md`: 이 맥의 기기 이름, 이 맥 전용 경로, 운영자 닉네임, 운영 사건 기록.
+  - 이 맥 운영 셸 스크립트(`host/launchd/*.sh`, `host/omo-bridge/restart.sh`, `host/omo-bridge/source-hash.sh`, `host/voice/lib.sh`, `host/voice/watch.sh`)와 운영 검증 도구(`host/omo-check/*.ts`, `host/heavy-slot.ts`): 옛 운영 홈 경로 기본값과 Docker 운영 절차 설명.
+  - 엔진 패치 매니페스트(`host/omo-check/patches/omo-5.1.19·5.1.30-gateway-port.manifest.json`)의 설명용 경로 2개, 일정 CLI의 개인 일정 같은 예시, TTS 서버 주석의 음성 시험 날짜.
+- **APK와 웹:** 발행본 3개의 APK(dex·리소스·assets)와 발행본 0.0.0-stage에서는 개인 문자열이 나오지 않았습니다. README의 앱 서명 인증서 SHA-256 지문은 사용자가 APK를 확인하라고 공개하는 값이라 그대로 둡니다.
+- **원인(확인됨):** `package.json` `files`가 `host/` 전체와 `CHANGELOG.md`를 넣었습니다. 발행 전 검사(`scripts/secret-scan.ts`)는 토큰·이메일·IP·홈 경로 형식만 보고, 이름·기기 이름·운영 경로는 보지 않았습니다. 바이너리(APK)는 건너뛰었습니다.
+- **수정(수정 완료·배포 대기):** 닉네임 기본값을 "나"로 바꾸고 인계문은 프로필 닉네임을 씁니다. 위 운영 문서·스크립트·도구와 `CHANGELOG.md`를 `files`에서 뺐습니다. 매니페스트·주석·예시를 일반 값으로 바꿨습니다. 재발 방지로 `scripts/private-strings.ts`가 패키지 파일과 APK(압축을 풀어 문자열까지)를 검사하고, 발견되면 `secret-scan`과 `release-pack`이 실패합니다. 개인 값은 저장소에 솔트 해시로만 두고, 이 맥 전용 목록(`~/.zigmini-release/private-strings`)은 저장소 밖에 둡니다. `package-shape`는 `CHANGELOG.md`, `AGENTS.md`, `rules.md`, 패치 예정 노트, 내부 문서가 패키지에 들어가면 실패합니다.
+- **남은 것:** 이미 발행된 3개 버전은 바꿀 수 없습니다. 새 버전 발행, deprecate 여부는 사용자 결정입니다(unpublish는 발행 72시간 안, 다른 패키지가 의존하지 않을 때만 가능).
+- **영향 범위:** 공개 npm 패키지를 받은 모든 사람이 볼 수 있습니다. 토큰·키·비밀번호는 들어 있지 않았습니다.
+- **담당:** 작업 25c2b26a. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
+- **근거:** 발행본 검사(`npm pack zigmini@<버전>` 후 전체 파일·APK 문자열 검사), `package.json` `files`, `scripts/private-strings.ts`, `test/unit/private-strings.test.ts`.
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.

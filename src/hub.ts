@@ -1332,7 +1332,7 @@ export class Hub {
 	private buildHandoff(conv: string, reason: RotationReason, from: string | null, throughSeq = Number.POSITIVE_INFINITY): string {
 		const lines: string[] = [];
 		let budget = HANDOFF_MAX_CHARS;
-		const { agentName } = readProfile(this.store);
+		const { nickname, agentName } = readProfile(this.store);
 		const said = this.store
 			.recentEvents(conv, 400)
 			.filter((event) => event.seq <= throughSeq && (event.type === "message.user" || event.type === "message.final"));
@@ -1340,7 +1340,7 @@ export class Hub {
 			const text = (e.data as { text?: string }).text?.trim();
 			if (!text) continue;
 			const clipped = text.length > HANDOFF_LINE_CHARS ? `${text.slice(0, HANDOFF_LINE_CHARS)}…` : text;
-			const line = `${e.type === "message.user" ? "자노" : agentName}: ${clipped}`;
+			const line = `${e.type === "message.user" ? nickname : agentName}: ${clipped}`;
 			if (line.length > budget) break;
 			budget -= line.length;
 			lines.unshift(line);

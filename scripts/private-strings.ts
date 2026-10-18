@@ -1,0 +1,152 @@
+// Private string check for everything the npm package ships (privacy audit, work 25c2b26a).
+// Three sources, none of which holds a personal value in plain text inside this repository:
+//   1. scripts/private-strings.hashes.json: salted SHA-256 of the owner's names, accounts, domains and device ids.
+//      A text matches when one of its word candidates (see candidates()) hashes to a listed value.
+//   2. A plain list kept only on the release Mac (default ~/.zigmini-release/private-strings, or ZIGMINI_PRIVATE_STRINGS):
+//      one value per line, matched as a case-insensitive substring. It holds ids, tokens and addresses of that Mac.
+//   3. Generic patterns that need no personal value: MAC addresses, NAS volume paths and phone model numbers.
+// Binary files are read as their printable strings; a zip (the APK) is read entry by entry.
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { inflateRawSync } from "node:zlib";
+
+export const HASH_SALT = "zigmini-private-strings-v1:";
+export const HASHES_FILE = join(import.meta.dir, "private-strings.hashes.json");
+export const LIST_ENV = "ZIGMINI_PRIVATE_STRINGS";
+
+export interface PrivateSet {
+	readonly hashes: ReadonlySet<string>;
+	/** Lower-case plain values from the release Mac's list. */
+	readonly terms: readonly string[];
+}
+export interface PrivateHit { readonly rule: string; readonly value: string }
+export interface PrivateFinding extends PrivateHit { readonly file: string; readonly line?: number }
+
+export const PATTERNS: readonly { readonly id: string; readonly regex: RegExp }[] = [
+	// A run of exactly six colon-separated byte pairs; longer runs (certificate fingerprints) do not match.
+	{ id: "mac-address", regex: /(?<![0-9A-Fa-f:])(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])/g },
+	{ id: "nas-volume-path", regex: /\/volume\d+\//g },
+	{ id: "phone-model", regex: /\bSM-[A-Z]\d{3}[A-Z]{0,2}\b/g },
+];
+const BINARY_HOME_PATH = /\/Users\/(?!Shared\/)[A-Za-z0-9._-]+\//g;
+
+export function hashTerm(term: string): string {
+	return createHash("sha256").update(HASH_SALT + term.normalize("NFC").toLowerCase()).digest("hex");
+}
+
+/** Every piece of a text that a hashed value can equal: words, their @ . _ - parts, dotted suffixes and 2-4 syllable Hangul runs. */
+export function candidates(text: string): Set<string> {
+	const out = new Set<string>();
+	for (const token of text.normalize("NFC").toLowerCase().split(/[^a-z0-9\uac00-\ud7a3._@-]+/)) {
+		const word = token.replace(/^[._@-]+|[._@-]+$/g, "");
+		if (word.length < 2) continue;
+		out.add(word);
+		for (const part of word.split("@")) {
+			out.add(part);
+			const labels = part.split(".");
+			for (let i = 1; i < labels.length - 1; i++) out.add(labels.slice(i).join("."));
+			for (const piece of part.split(/[._-]/)) if (piece.length >= 2) out.add(piece);
+		}
+		for (const run of word.match(/[\uac00-\ud7a3]+/g) ?? []) {
+			for (let size = 2; size <= Math.min(4, run.length); size++) {
+				for (let i = 0; i + size <= run.length; i++) out.add(run.slice(i, i + size));
+			}
+		}
+	}
+	return out;
+}
+
+export function findPrivate(text: string, set: PrivateSet, binary = false): PrivateHit[] {
+	const hits: PrivateHit[] = [];
+	for (const candidate of candidates(text)) if (set.hashes.has(hashTerm(candidate))) hits.push({ rule: "private-term", value: candidate });
+	const lower = text.toLowerCase();
+	for (const term of set.terms) if (lower.includes(term)) hits.push({ rule: "private-list", value: term });
+	const patterns = binary ? [{ id: "user-home-path", regex: BINARY_HOME_PATH }] : PATTERNS;
+	for (const { id, regex } of patterns) for (const match of text.matchAll(regex)) hits.push({ rule: id, value: match[0] });
+	return hits;
+}
+
+/** Printable runs (at least 4 characters) of a binary read as UTF-8 and as UTF-16LE at both byte alignments (Android resource tables use both encodings). */
+export function binaryStrings(bytes: Uint8Array): string[] {
+	const runs: string[] = [];
+	const utf16 = (from: number) => new TextDecoder("utf-16le").decode(bytes.subarray(from, from + Math.max(0, bytes.length - from) - (Math.max(0, bytes.length - from) % 2)));
+	for (const decoded of [new TextDecoder("utf-8").decode(bytes), utf16(0), utf16(1)]) {
+		for (const run of decoded.split(/[^\x20-\x7e\uac00-\ud7a3]+/)) if (run.length >= 4) runs.push(run);
+	}
+	return runs;
+}
+
+export interface ZipEntry { readonly name: string; readonly data: Uint8Array }
+
+/** Entries of a zip archive (stored or deflated), read from its central directory. */
+export function zipEntries(bytes: Uint8Array): ZipEntry[] {
+	const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+	let end = -1;
+	for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65_557); i--) {
+		if (view.getUint32(i, true) === 0x06054b50) { end = i; break; }
+	}
+	if (end < 0) throw new Error("private_scan_zip_invalid");
+	const count = view.getUint16(end + 10, true);
+	let at = view.getUint32(end + 16, true);
+	const entries: ZipEntry[] = [];
+	for (let n = 0; n < count; n++) {
+		if (view.getUint32(at, true) !== 0x02014b50) throw new Error("private_scan_zip_invalid");
+		const method = view.getUint16(at + 10, true);
+		const size = view.getUint32(at + 20, true);
+		const nameLength = view.getUint16(at + 28, true);
+		const local = view.getUint32(at + 42, true);
+		const name = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
+		const start = local + 30 + view.getUint16(local + 26, true) + view.getUint16(local + 28, true);
+		const raw = bytes.subarray(start, start + size);
+		if (method !== 0 && method !== 8) throw new Error(`private_scan_zip_method:${name}`);
+		entries.push({ name, data: method === 0 ? raw : new Uint8Array(inflateRawSync(raw)) });
+		at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);
+	}
+	return entries;
+}
+
+function isBinary(bytes: Uint8Array): boolean {
+	const n = Math.min(bytes.length, 8000);
+	for (let i = 0; i < n; i++) if (bytes[i] === 0) return true;
+	return false;
+}
+
+function isZip(file: string, bytes: Uint8Array): boolean {
+	return /\.(?:apk|zip|jar|aar)$/i.test(file) && bytes[0] === 0x50 && bytes[1] === 0x4b;
+}
+
+/** Findings of one file: text line by line, a binary as its strings, a zip entry by entry (file "a.apk!classes.dex"). */
+export function scanBytes(file: string, bytes: Uint8Array, set: PrivateSet): PrivateFinding[] {
+	if (isZip(file, bytes)) return zipEntries(bytes).flatMap((entry) => scanBytes(`${file}!${entry.name}`, entry.data, set));
+	if (isBinary(bytes)) return findPrivate(binaryStrings(bytes).join("\n"), set, true).map((hit) => ({ ...hit, file }));
+	const findings: PrivateFinding[] = [];
+	new TextDecoder().decode(bytes).split("\n").forEach((text, index) => {
+		for (const hit of findPrivate(text, set)) findings.push({ ...hit, file, line: index + 1 });
+	});
+	return findings;
+}
+
+export function scanPrivateFiles(root: string, files: readonly string[], set: PrivateSet): PrivateFinding[] {
+	return files.flatMap((file) => scanBytes(file, readFileSync(join(root, file)), set));
+}
+
+/** The release Mac's list path: ZIGMINI_PRIVATE_STRINGS, else ~/.zigmini-release/private-strings; null when the file is absent. */
+export function resolvePrivateList(env: Readonly<Record<string, string | undefined>> = process.env, home = homedir()): string | null {
+	const path = env[LIST_ENV] || join(home, ".zigmini-release", "private-strings");
+	return existsSync(path) ? path : null;
+}
+
+/** Lines of a list file, trimmed and lower-cased; blank lines and # comments are skipped. */
+export function parseList(text: string): string[] {
+	return text.split("\n").map((line) => line.trim().toLowerCase()).filter((line) => line !== "" && !line.startsWith("#"));
+}
+
+export function loadPrivateSet(listPath: string | null, hashesFile = HASHES_FILE): PrivateSet {
+	const parsed = JSON.parse(readFileSync(hashesFile, "utf8")) as { salt?: unknown; hashes?: unknown };
+	if (parsed.salt !== HASH_SALT || !Array.isArray(parsed.hashes) || !parsed.hashes.every((hash) => typeof hash === "string" && /^[0-9a-f]{64}$/.test(hash))) {
+		throw new Error("private_scan_hashes_invalid");
+	}
+	return { hashes: new Set(parsed.hashes as string[]), terms: listPath === null ? [] : parseList(readFileSync(listPath, "utf8")) };
+}
