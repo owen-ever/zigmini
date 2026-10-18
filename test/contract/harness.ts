@@ -369,8 +369,8 @@ export async function startHarness(options: HarnessOptions = {}): Promise<Harnes
 			procs.push(extra);
 			const monitor = waitForLine(extra, /omo bridge: ws:\/\//, label, 90_000, (text) => recordOutput(`[${label}] ${text}`));
 			drains.set(extra, monitor.drained.finally(() => { drainedProcesses.add(extra); }));
-			monitor.ready.catch(() => {});
-			await Promise.race([monitor.ready, extra.exited]);
+			// A bridge that refuses to start (a draining slot) exits; that is an answer here, not a startup failure.
+			await Promise.race([monitor.ready.catch(() => undefined), extra.exited]);
 			return { url: `ws://127.0.0.1:${port}`, exited: extra.exited };
 		};
 		const waitForOutput = (pattern: RegExp, label: string, timeoutMs = 60_000): Promise<void> => {
