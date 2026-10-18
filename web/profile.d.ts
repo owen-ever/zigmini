@@ -13,7 +13,7 @@ export function normalizeAgentName(value: unknown): string;
 export function agentNameFits(value: unknown): boolean;
 export function readAgentName(storage: Pick<Storage, "getItem">): string;
 export function writeAgentName(storage: Pick<Storage, "setItem">, value: unknown): string;
-export const DEFAULT_AGENT_INITIAL: string;
+export const DEFAULT_AGENT_AVATAR: string;
 /** The DOM surface renderAgentAvatar draws on; an HTMLElement fits. */
 export type AvatarElement = {
 	textContent: string | null;
