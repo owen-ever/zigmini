@@ -86,10 +86,17 @@ export async function runHandoff(deps: HandoffDeps): Promise<HandoffResult> {
 		deps.signal(`${HANDOFF_FAILED}${JSON.stringify({ untouched, message })}`);
 		return untouched ? "untouched_failure" : "failure";
 	};
-	const stored = deps.readRegistry();
-	const before = stored ?? legacyRegistry(deps.legacyPort, "unknown", deps.now());
-	if (before.slots.some((record) => record.state !== "active")) return fail(true, "이전 업데이트의 이전 세대 정리가 아직 끝나지 않았습니다");
-	const old = activeRecord(before);
+	let stored = deps.readRegistry();
+	const listed = stored ?? legacyRegistry(deps.legacyPort, "unknown", deps.now());
+	const old = activeRecord(listed);
+	// A slot left draining or starting by an interrupted handoff (a reboot ends the helper) is removed once its OMO is gone.
+	for (const stale of listed.slots.filter((record) => record.state !== "active")) {
+		if ((await deps.generation(stale, "status"))?.omo === "running") return fail(true, "이전 업데이트의 이전 세대 정리가 아직 끝나지 않았습니다");
+		deps.log(`끝나지 않은 이전 전환의 슬롯 ${stale.slot}(${stale.state})을 정리합니다`);
+		await deps.stopBridge(stale.slot);
+		stored = { schema: 1, slots: [old] };
+		deps.writeRegistry(stored);
+	}
 	const start = await deps.overlap.start(deps.now());
 	if ("refuse" in start) return fail(true, `자원이 부족해 새 세대를 띄우지 않았습니다: ${start.refuse}`);
 	deps.log(`최대 겹침 마감 ${new Date(start.deadline).toISOString()} (${start.reason})`);
