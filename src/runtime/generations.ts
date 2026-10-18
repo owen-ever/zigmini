@@ -9,7 +9,8 @@ import { join, relative } from "node:path";
  * A snapshot is named `<version>-<first 12 hex of a content hash>` and is complete only with its `.complete` marker.
  */
 
-export const SNAPSHOT_ENTRIES = ["package.json", "bin", "src", "host"] as const;
+// Everything a bridge process reads at runtime: assets/ carries the permission notice the consent check loads.
+export const SNAPSHOT_ENTRIES = ["package.json", "bin", "src", "host", "assets"] as const;
 export const COMPLETE_MARKER = ".complete";
 
 function files(root: string, entry: string): string[] {
