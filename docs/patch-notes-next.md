@@ -554,6 +554,15 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `.omo/evidence/1d84266e/mutation/2026-10-18T144804.746Z-runtime-generations-seed1627216342.json`(main 체크아웃), `.omo/evidence/1d84266e/mutation.log`.
 
+### 118. 계약 테스트 `update-restart-continuity`가 업데이트 뒤 main 세션을 다시 열지 못해 가끔 실패함
+
+- **발견:** 2026-10-19 00:30 KST, 작업 35d3decb의 dev 머지 전 로컬 `bun run test:all`. 사용자는 아직 모릅니다.
+- **증상(확인됨):** `test/contract/update-restart-continuity.contract.test.ts`가 "turn for ZGW_TEST_MAIN_PING after-update did not complete within 120000ms"로 실패합니다. 다시 뜬 게이트웨이(gateway-2)가 main 세션을 열 때 브리지가 `open_session: session_path_in_use`로 두 번 거절합니다. 작업 35d3decb 브랜치와 변경 없는 dev 사본에서 각각 한 번씩, 모두 두 번 같은 모양으로 실패했습니다. 작업 1d84266e의 `test-all-2.log`에서는 통과했습니다. 그래서 늘 실패하지는 않습니다.
+- **원인(추정):** 브리지만 다시 시작한 뒤 이전 OMO RPC 호스트가 그 세션 경로를 아직 쥐고 있습니다(로그 "socket path ... now owned by another host; leaving it"). 그래서 새 호스트가 같은 세션 파일을 열지 못합니다. 이 시험은 운영 엔진이 아니라 옛 홈의 `~/.zigmini-gateway/omo/current`(`test/contract/harness.ts` `omoUnderTest`)로 돕니다. 이 차이가 관련 있는지는 확인하지 않았습니다.
+- **영향 범위:** 확인된 것은 시험 실패뿐입니다. 운영 업데이트에서 같은 일이 생기면 업데이트 뒤 main 대화가 다시 열리지 않을 수 있습니다(미확인). dev 머지 전 `test:all`이 막힐 수 있습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃).
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
@@ -859,6 +868,16 @@
 - **수정:** 게이트웨이 연결 관리 화면(`PairingScreen`)에 앱 버전 `versionName (versionCode)`과 게이트웨이 버전(`/api/update/status`의 `current`, 없으면 "알 수 없음")을 넣음. 길게 누르기 화면은 그대로.
 - **담당:** 작업 1d84266e(브랜치 `fix/bugs93-91-85-imp114-1d84266e`). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** `Screens.kt:251`~`:280`, `:616`~`:650`(dev `9476857`), 커밋 `c17abfe`, `60db504`의 `Screens.kt` 변경, 작업 dc281944.
+
+### 117. 에이전트 규칙 파일(패키지 공통 + 설치별)과 Docker 운영 문서 정리
+
+- **요청(사용자, 2026-10-18):** "너 기억에만 있는 내용을 전역 규칙 파일에 추가하는데 그것들을 다른 환경에서 bun을 통해서 zigmini 배포한거 설치한대서도 사용할 수 있게 해야되는데", "omo 전역 AGENTS.md 혹은 게이트웨이의 AGENTS.md 어디든 도커 베이스로 운영 배포하는거 써둔건 흔적 안남게 정리해야됨." 확인함 답: 규칙은 "패키지 규칙 + 설치별 규칙", Docker 정리는 "AGENTS.md와 문서까지"(코드와 이 맥의 Docker 보존본은 남김).
+- **바꾼 것:** 브리지가 main·작업 세션 지시문 뒤에 패키지의 `assets/agent/gateway-rules.md`(공통 17개 항목, 개인 값 없음)와 `~/.zigmini/rules.md`(설치별, 패키지·저장소 밖)를 붙입니다(`src/agent-rules.ts`, `host/omo-bridge/task-control.ts`). 주석은 빼고, 없는 파일·주석만 있는 파일·32KB 초과·읽을 수 없는 파일은 건너뜁니다. 세션마다 브리지 로그에 파일 이름과 상태만 한 줄 남깁니다. `zigmini setup`은 `rules.md`가 없을 때만 주석만 있는 파일을 만듭니다. 반영 시점은 새 세션(새 대화, 세션 교체, 브리지 재시작, 업데이트)입니다.
+- **문서:** `AGENTS.md`, `docs/operator.md`, `docs/design-v0.md`, `docs/tts-custom-voice.md`, `host/omo-check/patches/README.md`의 현재 절차에서 Docker 운영 배포(`deploy.sh`, `restart.sh`, compose, 컨테이너 DB 규칙)를 npm 방식(`zigmini update`, launchd `com.zigmini.*`, `~/.zigmini`)으로 바꿨습니다. `docs/operator.md`에 "에이전트 규칙 파일" 절을 새로 두었습니다. 사용자 전역 `~/.omo/agent/AGENTS.md`에는 Docker 운영 배포 문장이 없어 바꾸지 않았습니다.
+- **남은 것:** `docs/diagrams/architecture.html`·`.png`(dev `527099e` 기준 그림)는 아직 Docker 게이트웨이로 그려져 있습니다. 다시 그리고 PNG를 다시 찍는 일은 따로 합니다. `host/omo-check/patches/README.md`의 지난 릴리스 기록(beta.8·10·12, 5.1.10·5.1.19 검증 증거)은 당시 기록이라 그대로 두었습니다.
+- **영향:** 이 기능이 들어간 버전으로 업데이트한 설치부터 적용됩니다. 0.8.0-beta.1은 규칙 파일을 읽지 않습니다. 호환성 영향은 없습니다.
+- **담당:** 작업 35d3decb. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기(dev 머지).
+- **근거:** `src/agent-rules.ts`, `test/unit/agent-rules.test.ts`, `test/contract/agent-rules.contract.test.ts`, `test/mutation/agent-rules.test.ts`.
 
 ## 운영 메모 (제품 버그 아님)
 
