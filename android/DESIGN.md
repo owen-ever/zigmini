@@ -78,6 +78,10 @@ icon button 34dp, memo text field 300dp tall, chat image max width 280dp (220dp 
   no server request, extra settings, new color, or transition animation. The chip exposes the 앱 버전 보기
   accessibility long-click action. Tags: `connection-status`, `app-version`, `app-version-name`,
   `app-version-code`, `app-version-close`.
+- **Connection screen versions** (improvement 114): a normal tap on the connection chip opens the gateway connection
+  screen; above its 닫기 button a card in the same style shows 앱 버전 as `versionName (versionCode)` and 게이트웨이 버전
+  (`current` of `/api/update/status`, or 알 수 없음). The long-press version screen stays. Tags: `gateways-version`,
+  `gateways-app-version`, `gateways-gateway-version`.
 - **CountBadge**: 12sp Bold white on `danger` circle, min 20dp; `99+` cap.
 - **Avatar**: 36dp circle, one-letter label; `ok` for the user, `accent` for zigmini.
 - **BouncingAvatar**: the mascot in its 36dp column, see Motion.
