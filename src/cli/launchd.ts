@@ -21,9 +21,9 @@ export const SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
 export const THROTTLE_SECONDS = 10;
 export const STOP_WAIT_MS = 15_000;
 export const KILL_WAIT_MS = 2_000;
-/** Bug 96: reconnect recovery reopens every work session, so a gateway can need minutes; the same 600 s as deploy.sh. */
+/** Bug 104: reconnect recovery reopens every work session, so a gateway can need minutes; the same 600 s as deploy.sh. */
 export const HEALTH_WAIT_MS = 600_000;
-/** Bug 96: a busy gateway answered /api/health after 5.5-6.6 s, past the old 3 s (here) and 5 s (migrate-run) limits. */
+/** Bug 104: a busy gateway answered /api/health after 5.5-6.6 s, past the old 3 s (here) and 5 s (migrate-run) limits. */
 export const HEALTH_REQUEST_MS = 15_000;
 export const PROGRESS_EVERY_MS = 30_000;
 export const LEGACY_REFUSAL = "이 맥은 옛 실행 방식입니다. `zigmini migrate`를 쓰세요";

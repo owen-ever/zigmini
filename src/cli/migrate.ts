@@ -22,7 +22,7 @@ export const RESULT_FILE = "migrate-result.json";
 export const LEGACY_LABEL = "com.zigmini.gateway";
 export const IDLE_POLL_MS = 10_000;
 export const IDLE_MAX_MS = 60 * 60_000;
-/** Bug 97: the old start.sh runs deploy.sh (unit tests, image build, up to 600 s health wait) before the old gateway is ready. */
+/** Bug 105: the old start.sh runs deploy.sh (unit tests, image build, up to 600 s health wait) before the old gateway is ready. */
 export const ROLLBACK_WAIT_MS = 20 * 60_000;
 export const OLD_NOT_READY = "옛 게이트웨이가 준비되지 않았습니다(health 200, omo ready)";
 export const UNFINISHED_MESSAGE = "이전 시도가 끝나지 않았습니다. 결과를 확인하세요";
@@ -252,7 +252,7 @@ export function reusableEngine(from: string, pinned: string): string | null {
 }
 
 export function rollbackCommands(checkout: string): string[] {
-	// install.sh's plist has RunAtLoad: registering it runs start.sh once, so start.sh is not run again (bug 97).
+	// install.sh's plist has RunAtLoad: registering it runs start.sh once, so start.sh is not run again (bug 105).
 	return ["zigmini stop --uninstall", join(checkout, "host/launchd/install.sh"), join(checkout, "host/launchd/install-voice-watch.sh")];
 }
 
@@ -402,7 +402,7 @@ export async function waitIdle(deps: Pick<MigrateRunDeps, "health" | "sleep" | "
 	}
 }
 
-/** Waits until /api/health answers 200 with omo ready, polling every `pollMs` for at most `maxMs` (bug 97). */
+/** Waits until /api/health answers 200 with omo ready, polling every `pollMs` for at most `maxMs` (bug 105). */
 export async function waitReady(deps: Pick<MigrateRunDeps, "health" | "sleep" | "clock">, pollMs: number, maxMs: number): Promise<boolean> {
 	const deadline = deps.clock() + maxMs;
 	for (;;) {
@@ -520,7 +520,7 @@ async function runOnce(options: MigrateRunOptions, deps: MigrateRunDeps): Promis
 			const problems: string[] = [];
 			const record = (problem: string | null) => { if (problem !== null) problems.push(problem); };
 			record(exit(await deps.zigmini(["stop", "--uninstall"]), "zigmini stop --uninstall"));
-			// Registering install.sh's plist (RunAtLoad) runs start.sh once; running it here too started it twice (bug 97).
+			// Registering install.sh's plist (RunAtLoad) runs start.sh once; running it here too started it twice (bug 105).
 			const installed = exit(await deps.runScript(options.checkout, "host/launchd/install.sh", []), "install.sh");
 			record(installed);
 			record(exit(await deps.runScript(options.checkout, "host/launchd/install-voice-watch.sh", []), "install-voice-watch.sh"));

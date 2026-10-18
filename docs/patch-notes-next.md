@@ -31,8 +31,8 @@
 | 92 | [OMO 재연결 때 끝난 작업까지 모든 작업 세션을 하나씩 다시 열어 재시작이 약 1분 걸림](#92-omo-재연결-때-끝난-작업까지-모든-작업-세션을-하나씩-다시-열어-재시작이-약-1분-걸림) | 수정 완료·배포 대기 · 우선순위: 다음 버그 패치 1순위 (사용자 지정, 2026-10-18) | beta.16 다음 버그 패치(번호는 배정 때 정함) | 작업 3204d80e |
 | 93 | [질문과 무관한 채팅 한 줄이 main의 답 대기 없는 질문을 재확인 상태로 바꿔, 확인함에서 고른 답이 버려짐](#93-질문과-무관한-채팅-한-줄이-main의-답-대기-없는-질문을-재확인-상태로-바꿔-확인함에서-고른-답이-버려짐) | 미착수 | 미정 | 미배정 |
 | 95 | [Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)](#95-docker-운영에서-기기-등록-qr-만들기가-500으로-실패하고-웹-설정-외부-접속도-저장하지-못함-sbinroute-없음-access-홈이-마운트-밖) | 미착수 | 미정 | 미배정 |
-| 96 | [npm 실행기의 시작 명령이 느리게 준비되는 게이트웨이를 실패로 판정함](#96-npm-실행기의-시작-명령이-느리게-준비되는-게이트웨이를-실패로-판정함) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
-| 97 | [migrate-run 되돌리기가 옛 start.sh를 두 번 실행해 옛 방식도 뜨지 못함](#97-migrate-run-되돌리기가-옛-startsh를-두-번-실행해-옛-방식도-뜨지-못함) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
+| 104 | [npm 실행기의 시작 명령이 느리게 준비되는 게이트웨이를 실패로 판정함](#104-npm-실행기의-시작-명령이-느리게-준비되는-게이트웨이를-실패로-판정함) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
+| 105 | [migrate-run 되돌리기가 옛 start.sh를 두 번 실행해 옛 방식도 뜨지 못함](#105-migrate-run-되돌리기가-옛-startsh를-두-번-실행해-옛-방식도-뜨지-못함) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
 | 98 | [migrate가 옛 plist의 PATH를 그대로 옮겨 launchd PATH에 개인 OMO 폴더가 들어감](#98-migrate가-옛-plist의-path를-그대로-옮겨-launchd-path에-개인-omo-폴더가-들어감) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
 | 99 | [복구가 끝난 뒤에도 게이트웨이 프로세스가 CPU를 계속 거의 100% 써서 모든 HTTP 응답이 약 5.6초 걸림](#99-복구가-끝난-뒤에도-게이트웨이-프로세스가-cpu를-계속-거의-100-써서-모든-http-응답이-약-56초-걸림) | 미착수(원인 미확인) | 미정 | 미배정 |
 | 100 | [웹 설정 창을 연 채 폰을 QR로 등록하면 등록된 기기 목록에 바로 나타나지 않음](#100-웹-설정-창을-연-채-폰을-qr로-등록하면-등록된-기기-목록에-바로-나타나지-않음) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
@@ -529,30 +529,30 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** dev `ffe6177`의 `src/enroll.ts:64-66,75-97,106-109`, `src/main.ts:514-522,534,564`, `src/runtime/paths.ts:63-65`, `src/cli/access.ts:74-75,86,91-92,111-115,203,207-209`, `compose.yaml:11-29`, `Dockerfile:14-23`, `deploy.sh:14`, `web/enroll.js:19`. 증상·로그와 웹 설정 우회 실패(`/home/bun/.zigmini/access.json` ENOENT)는 main의 관찰이고, 이 작업에서 운영 API·로그를 다시 조회하지 않았습니다.
 
-### 96. npm 실행기의 시작 명령이 느리게 준비되는 게이트웨이를 실패로 판정함
+### 104. npm 실행기의 시작 명령이 느리게 준비되는 게이트웨이를 실패로 판정함
 
 - **발견:** 2026-10-18 KST, 이 맥의 npm 이전(`zigmini migrate-run`)이 `rollback_failed`로 끝난 뒤 별도 omo 세션이 운영 메모로 알렸습니다. 이 작업(3204d80e)이 코드와 운영 응답 시간을 확인했습니다.
 - **증상(확인됨, 운영 메모):**
   1. 16:54:03 migrate-run이 시작했습니다. 16:55:33 OMO 연결이 준비됐고, 16:55:43 작업 세션 다시 열기(`open_session`)가 시작했습니다.
-  2. start 단계의 `zigmini start`가 120초 안에 `omo` ready를 보지 못해 실패했습니다. migrate-run은 되돌리기를 시작했습니다(버그 97).
+  2. start 단계의 `zigmini start`가 120초 안에 `omo` ready를 보지 못해 실패했습니다. migrate-run은 되돌리기를 시작했습니다(버그 105).
   3. 17:04:17 수동 `zigmini start`도 17:06:17에 120초 초과로 종료 코드 1을 냈습니다.
   4. 17:18에는 `omo`가 ready였지만 health 응답이 6.6초 걸렸고, `zigmini status`는 "health: 응답 없음"을 보였습니다.
 - **원인 1, 전체 대기가 짧음(확인됨, 코드):** `HEALTH_WAIT_MS = 120_000`입니다(`src/cli/launchd.ts:22`). `waitReady`는 `omo` ready일 때만 성공합니다(`src/cli/launchd.ts:275-283`). 재연결 때 게이트웨이는 모든 작업 세션을 하나씩 다시 엽니다(버그 92). 17:04 시작 뒤 `open_session` 요청은 210건이었고, 마지막 기록은 17:20:38입니다(게이트웨이 로그 `zgw.recovery_receipt` seq 419). 옛 `deploy.sh`는 0.7.0-beta.16에서 600초 대기를 넣었지만(`deploy.sh:39`) npm CLI에는 없었습니다.
 - **원인 2, health 요청 1회 제한이 짧음(확인됨, 코드와 측정):** `zigmini start`·`restart`·`status`의 health 요청 1회 제한은 3초입니다(`src/cli/launchd.ts:515`). migrate-run은 5초입니다(`src/cli/migrate.ts:559`). 2026-10-18 17:23:12~17:24:22 KST에 운영 게이트웨이의 `/api/health`를 12번 연속 재니 각각 5.55~6.08초였습니다. 같은 때 `/`는 5.4초, `/api/app-version`은 5.0초였습니다. 그래서 모든 요청이 시간 초과로 null이 되고, 준비된 게이트웨이도 "응답 없음"으로 판정됩니다. health 처리 자체가 아니라 게이트웨이 프로세스 전체가 늦습니다(버그 99).
 - **영향 범위:** npm 설치의 `zigmini start`·`restart`·`status`와 migrate-run의 start 단계입니다. 정상으로 뜨는 게이트웨이를 실패로 보고, migrate-run은 불필요한 되돌리기를 시작합니다.
 - **수정(이 작업):** 전체 대기를 600초로 늘립니다(`deploy.sh`와 같음). 기다리는 동안 30초마다 경과 시간과 마지막 health 결과를 한 줄씩 보입니다. health 요청 1회 제한을 15초로 늘립니다(`zigmini start`·`restart`·`status`, migrate-run 공통). 게이트웨이 쪽 원인(재연결 다시 열기, CPU 포화)은 버그 92·99에서 다룹니다. `docs/second-mac-check.md`의 안내 문구도 600초로 바꿉니다.
-- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포(번호는 배정 때 정함). **상태:** 수정 완료·배포 대기. 테스트: `test/unit/cli-launchd.guards.ts`의 `bug-96-*` 감시 테스트 2개와 600초 포기 테스트, `test/unit/cli-launchd.test.ts`의 5.5초 늦게 답하는 실제 서버 테스트.
+- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포(번호는 배정 때 정함). **상태:** 수정 완료·배포 대기. 테스트: `test/unit/cli-launchd.guards.ts`의 `bug-104-*` 감시 테스트 2개와 600초 포기 테스트, `test/unit/cli-launchd.test.ts`의 5.5초 늦게 답하는 실제 서버 테스트.
 - **근거:** dev `9bbd77c`의 `src/cli/launchd.ts:22,275-283,515`, `src/cli/migrate.ts:559`, `deploy.sh:39`. 운영 측정 2026-10-18 17:23 KST(`curl`, 읽기 전용). 게이트웨이 로그 `~/.zigmini/logs/gateway.log`.
 
-### 97. migrate-run 되돌리기가 옛 start.sh를 두 번 실행해 옛 방식도 뜨지 못함
+### 105. migrate-run 되돌리기가 옛 start.sh를 두 번 실행해 옛 방식도 뜨지 못함
 
-- **발견:** 2026-10-18 KST, 버그 96과 같은 운영 메모입니다.
+- **발견:** 2026-10-18 KST, 버그 104과 같은 운영 메모입니다.
 - **증상(확인됨, 운영 메모):** 16:56:09에 launchd가 옛 `start.sh`를 실행했고(PID 8201), 같은 시각 되돌리기도 `start.sh`를 실행했습니다(PID 8249). 두 번째 브리지는 포트 18990에서 `EADDRINUSE`로 실패했습니다. 두 `deploy.sh`가 `bun test test/unit`을 동시에 돌렸고, 테스트 `cleanup of a run that left nothing is clean and does nothing`이 5000ms를 넘겨 실패했습니다. 그래서 `deploy.sh`가 멈췄고, 옛 방식과 새 방식이 모두 꺼졌습니다. migrate-run은 17:03:35에 `rollback_failed`로 끝났습니다(`~/.zigmini/migrate-result.json`).
 - **원인 1, start.sh 이중 실행(확인됨, 코드):** 되돌리기는 `host/launchd/install.sh`를 실행한 뒤 `start.sh`를 직접 또 실행합니다(`src/cli/migrate.ts:474-478`). install.sh가 쓰는 plist는 `RunAtLoad`가 true입니다(`host/launchd/install.sh:76`). 그래서 등록하는 순간 launchd가 `start.sh`를 한 번 실행합니다(install.sh도 "지금 start.sh 를 한 번 돌리는 중입니다"라고 출력합니다, `host/launchd/install.sh:92`). 화면에 출력하는 수동 되돌리기 순서(`rollbackCommands`, `src/cli/migrate.ts:242`)도 install.sh 뒤에 start.sh가 있어, 사람이 따라 해도 같은 이중 실행이 생깁니다.
 - **원인 2, 성공 판단과 대기(확인됨, 코드):** 되돌리기 성공 판단은 health HTTP 200만 보고 `omo` ready를 보지 않습니다(`src/cli/migrate.ts:480-482`). 대기는 12번×10초(약 110초)입니다(`ROLLBACK_TRIES`, `src/cli/migrate.ts:24`). 옛 `start.sh`는 `deploy.sh`(단위 테스트, 이미지 빌드, 최대 600초 health 대기)를 거친 뒤에 준비되므로(`start.sh:69-70`, `deploy.sh:39`) 110초로는 부족합니다.
 - **영향 범위:** migrate-run이 되돌리기에 들어가면 옛 Docker 방식도 뜨지 못할 수 있습니다. 그러면 두 방식이 모두 꺼진 채로 남습니다.
-- **수정(이 작업):** 되돌리기에서 `start.sh` 직접 실행을 뺍니다. install.sh 등록 때 launchd가 한 번만 실행합니다. 출력하는 수동 되돌리기 순서에서도 뺍니다. 성공 판단은 health 200과 `omo` ready로 바꿉니다. 대기는 최대 20분입니다(옛 `start.sh`의 준비 단계와 `deploy.sh`의 600초 health 대기를 덮는 값). health 요청 1회 제한은 버그 96과 같은 15초입니다. install.sh가 실패하면 기다리지 않고 바로 `rollback_failed`로 끝냅니다.
-- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포. **상태:** 수정 완료·배포 대기. 테스트: `test/unit/cli-migrate.guards.ts`의 `bug 97:` 감시 테스트 2개.
+- **수정(이 작업):** 되돌리기에서 `start.sh` 직접 실행을 뺍니다. install.sh 등록 때 launchd가 한 번만 실행합니다. 출력하는 수동 되돌리기 순서에서도 뺍니다. 성공 판단은 health 200과 `omo` ready로 바꿉니다. 대기는 최대 20분입니다(옛 `start.sh`의 준비 단계와 `deploy.sh`의 600초 health 대기를 덮는 값). health 요청 1회 제한은 버그 104과 같은 15초입니다. install.sh가 실패하면 기다리지 않고 바로 `rollback_failed`로 끝냅니다.
+- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포. **상태:** 수정 완료·배포 대기. 테스트: `test/unit/cli-migrate.guards.ts`의 `bug 105:` 감시 테스트 2개.
 - **근거:** dev `9bbd77c`의 `src/cli/migrate.ts:24,242,474-482`, `host/launchd/install.sh:76,92`, `start.sh:69-70`, `deploy.sh:39`. 운영 메모의 PID·로그 시각은 이 작업에서 다시 조회하지 않았습니다.
 
 ### 98. migrate가 옛 plist의 PATH를 그대로 옮겨 launchd PATH에 개인 OMO 폴더가 들어감
@@ -567,7 +567,7 @@
 
 ### 99. 복구가 끝난 뒤에도 게이트웨이 프로세스가 CPU를 계속 거의 100% 써서 모든 HTTP 응답이 약 5.6초 걸림
 
-- **발견:** 2026-10-18 약 17:23 KST, 이 작업(3204d80e)이 버그 96의 원인을 확인하다 찾았습니다. 사용자가 아직 모르던 내용입니다. 운영 메모는 health 지연을 복구 부하로 추정했습니다.
+- **발견:** 2026-10-18 약 17:23 KST, 이 작업(3204d80e)이 버그 104의 원인을 확인하다 찾았습니다. 사용자가 아직 모르던 내용입니다. 운영 메모는 health 지연을 복구 부하로 추정했습니다.
 - **증상(확인됨, 읽기 전용 측정):**
   1. npm 0.7.0-beta.16 게이트웨이(pid 25644, 17:04 시작)가 `top`에서 CPU 70~100%를 썼습니다. 시작 뒤 약 19분에 누적 CPU 시간이 15분 42초였습니다.
   2. 17:23:12~17:24:22 KST에 `/api/health` 12번이 각각 5.55~6.08초 걸렸습니다. 같은 때 `/`는 5.4초, `/api/app-version`은 5.0초였습니다.
@@ -575,7 +575,7 @@
   4. 17:43 KST에는 CPU가 6%였는데도 `/api/health`가 6.7초(3번)였습니다. 17:45에는 `/api/health` 14.7초, `/api/app-version` 22초와 30초(시간 초과)였습니다. 17:45 측정 때는 같은 맥에서 이 작업의 테스트가 함께 돌고 있었습니다. 그래서 CPU 포화만으로는 설명되지 않습니다(동기 I/O나 다른 대기 가능성, 추정).
   5. 17:46 KST(08:46:11.817Z)에 브리지가 게이트웨이 연결을 직접 끊었습니다(확인됨, main 확인). `~/.zigmini/logs/bridge.log` 49~67행: 08:45:09Z부터 "requester e56a28e5… frontend backpressure applied"가 반복됐고(buffered 최대 76212), 08:46:11.817Z에 "lost: gateway_frontend_backpressure"로 끊겼습니다(`host/omo-bridge/bridge.ts`의 `fail()` → `close(1011)`, 대기열 MAX_BYTES 8MiB 초과). 게이트웨이 로그는 08:46:13.998Z disconnected, 08:46:42Z connecting, 08:46:52Z observation_invalid(새 requester 12e89d71)로 다시 붙었습니다. 같은 시각 OMO는 "rpc host stall: event loop blocked 3706ms"와 "memory pressure footprintMb=5561 sessions=147"을 남겼습니다. 끊김의 직접 원인은 게이트웨이가 브리지 메시지를 늦게 읽어 브리지 대기열이 넘친 것입니다(확인됨). 게이트웨이가 왜 늦게 읽었는지는 아직 모릅니다(이 항목의 응답 지연과 같은 원인으로 추정). 재연결하면 다시 모든 작업 세션을 엽니다(버그 92, 이 맥 운영에는 아직 수정 없음).
 - **원인(미확인):** 모든 경로가 같이 늦으므로, 게이트웨이의 이벤트 루프를 막는 동기 작업이 있다고 봅니다(추정). 어느 함수인지는 찾지 못했습니다. macOS `sample`은 이 환경에서 결과를 만들지 못했습니다. 후보(추정): 작업 세션 전체 읽기(`src/work.ts` `readEvidence` → `entriesAfter`)의 반복, 작업 상태 갱신, 실행 중인 작업 세션의 이벤트 처리. Docker 운영에서도 같은 현상이 있었는지는 확인하지 않았습니다.
-- **영향 범위:** 웹·앱·health 응답이 모두 약 5~6초 늦습니다. 버그 96의 판정 실패를 직접 일으킵니다.
+- **영향 범위:** 웹·앱·health 응답이 모두 약 5~6초 늦습니다. 버그 104의 판정 실패를 직접 일으킵니다.
 - **수정 방향(제안, 결정하지 않음):** 격리된 홈에서 같은 작업 수로 게이트웨이를 띄우고 CPU 프로파일(`bun --cpu-prof` 등)로 함수를 찾습니다. 그 뒤 해당 작업을 비동기로 나누거나 결과를 캐시합니다. 버그 92와 함께 봅니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수(원인 미확인).
 - **근거:** 운영 측정 2026-10-18 17:21~17:24 KST(`ps`, `top`, `curl`, `gateway.log`, 모두 읽기 전용).

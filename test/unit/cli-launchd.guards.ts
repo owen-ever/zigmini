@@ -393,7 +393,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([progress.length, progress[0], progress.at(-1)],
 			[19, "아직 준비 중 (30초 경과): HTTP 200, omo=connecting", "아직 준비 중 (570초 경과): HTTP 200, omo=connecting"]);
 	} },
-	{ name: "bug-96-start-waits-past-120-seconds-for-a-gateway-that-is-ready-at-300-seconds", run: async ({ launchd }) => {
+	{ name: "bug-104-start-waits-past-120-seconds-for-a-gateway-that-is-ready-at-300-seconds", run: async ({ launchd }) => {
 		const fake = fakeSystem({ health: (_call, now) => now >= 300_000 ? READY : null });
 		strictEqual(await launchd.startCommand(fake.deps, context()), 0, fake.stderr);
 		strictEqual(fake.now, 300_000);
@@ -405,7 +405,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await launchd.restartCommand(restarted.deps, context(), undefined), 0, restarted.stderr);
 		strictEqual(restarted.now, 200_000);
 	} },
-	{ name: "bug-96-the-readiness-wait-is-600-seconds-and-one-health-request-may-take-15-seconds", run: ({ launchd }) => {
+	{ name: "bug-104-the-readiness-wait-is-600-seconds-and-one-health-request-may-take-15-seconds", run: ({ launchd }) => {
 		deepStrictEqual([launchd.HEALTH_WAIT_MS, launchd.HEALTH_REQUEST_MS, launchd.PROGRESS_EVERY_MS], [600_000, 15_000, 30_000]);
 	} },
 	{ name: "bad-ports-and-a-bad-config-env-stop-start-and-restart-before-launchctl", run: async ({ launchd }) => {
