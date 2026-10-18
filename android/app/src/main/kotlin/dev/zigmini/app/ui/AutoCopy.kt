@@ -20,7 +20,7 @@ const val COPIED_TOAST = "복사했습니다"
 
 /**
  * Message text the user can select with a long press and drag; when the selection ends it is copied and a toast says
- * so. Compose shows the selection toolbar exactly when a selection gesture or handle drag finishes, so this toolbar
+ * so (below Android 13; newer versions show their own notice, bug 84). Compose shows the selection toolbar exactly when a selection gesture or handle drag finishes, so this toolbar
  * provider is that signal: it runs the container's own Copy item (which copies and clears the selection) instead of
  * opening the menu.
  */
@@ -29,7 +29,7 @@ fun CopyOnSelect(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val toolbar = remember(context) {
         val main = Handler(Looper.getMainLooper())
-        AutoCopyToolbar { main.post { Toast.makeText(context, COPIED_TOAST, Toast.LENGTH_SHORT).show() } }
+        AutoCopyToolbar { if (showsAppCopyNotice()) main.post { Toast.makeText(context, COPIED_TOAST, Toast.LENGTH_SHORT).show() } }
     }
     CompositionLocalProvider(LocalTextContextMenuToolbarProvider provides toolbar) {
         SelectionContainer { content() }

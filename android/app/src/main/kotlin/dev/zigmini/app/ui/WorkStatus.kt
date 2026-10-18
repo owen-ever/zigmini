@@ -630,7 +630,7 @@ private fun CopyIdButton(id: String) {
             .clickable(role = Role.Button, onClickLabel = "작업 ID 복사") {
                 scope.launch {
                     clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("작업 ID", id)))
-                    Toast.makeText(context, WORK_ID_COPIED, Toast.LENGTH_SHORT).show()
+                    if (showsAppCopyNotice()) Toast.makeText(context, WORK_ID_COPIED, Toast.LENGTH_SHORT).show()
                 }
             }
             .padding(horizontal = 10.dp, vertical = 2.dp).testTag("work-status-copy-id"),

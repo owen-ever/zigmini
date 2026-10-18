@@ -20,6 +20,8 @@ export const APK_ASSET_MANIFEST = "assets/android/zigmini.apk.json";
 export const BUILT_APK = "android/dist/zigmini.apk";
 export const GRADLE_FILE = "android/app/build.gradle.kts";
 export const NOTICE_REFERENCE = "assets/permission-notice.json";
+/** The tagged commit for `/version` (bug 111): `{ "commit": "<sha>" }` and nothing else. Git ignores it. */
+export const BUILD_INFO = "assets/build.json";
 export const PACK_DIR = "dist/release";
 export const EVIDENCE_DIR = ".omo/evidence/release";
 export const LOGIN_HINT = "발행 전에 `npm login`이 필요합니다";
@@ -190,6 +192,9 @@ export function releasePack(deps: Deps): number {
 		if (manifest === null) return fail([`apk_manifest_invalid: versionCode ${android.versionCode}, versionName ${android.versionName}`]);
 		writeFileSync(join(root, APK_ASSET_MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
 
+		const commit = exec(["git", "rev-parse", "HEAD"], root).stdout.trim();
+		writeFileSync(join(root, BUILD_INFO), `${JSON.stringify({ commit })}\n`);
+
 		mkdirSync(join(root, PACK_DIR), { recursive: true });
 		const packed = exec(["npm", "pack", "--json", "--ignore-scripts", "--pack-destination", join(root, PACK_DIR)], root);
 		if (packed.code !== 0) return fail([`npm_pack_failed: ${firstLine(packed.stderr)}`]);
@@ -198,7 +203,6 @@ export function releasePack(deps: Deps): number {
 		const after = deps.scan({ pack: tarball, apkSources: false });
 		const found = packProblems(pack, tarballFileSha(exec, tarball, APK_ASSET), manifest);
 		if (after.failing > 0) found.push(`secret_scan_failed: tarball에서 ${after.failing}건이 나왔습니다`);
-		const commit = exec(["git", "rev-parse", "HEAD"], root).stdout.trim();
 		const evidence = join(root, EVIDENCE_DIR, version, "pack.json");
 		mkdirSync(join(root, EVIDENCE_DIR, version), { recursive: true });
 		const report = {

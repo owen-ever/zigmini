@@ -57,6 +57,16 @@ private const val TWINKLE_GROUPS = 3
 /** The inner ring's radius as a share of the figure size; the work links' satellite ends ride this ring. */
 private const val INNER_ORBIT = 0.47f
 
+/**
+ * Improvement 36: the figure's brightest points (top luminance bucket, near-white) are thinned by this share so Zig reads
+ * sharper. Darker points, the rings, the dust and the satellite ring are unchanged.
+ */
+internal const val WHITE_LUM = 0.75f
+internal const val WHITE_THIN = 0.15f
+
+/** Whether a figure point of luminance [lum] is drawn; [pick] is the point's fixed uniform draw in [0, 1). */
+internal fun keepsIconPoint(lum: Float, pick: Float): Boolean = lum < WHITE_LUM || pick >= WHITE_THIN
+
 /** The inner ring's radius in dp for a hub of radius [hubR]: just outside the figure's body. */
 internal fun orbitRadius(hubR: Float) = hubR * FIGURE * INNER_ORBIT
 
@@ -280,6 +290,7 @@ private fun DrawScope.drawHub(m: HubMotion, cloud: IconCloud, rings: FloatArray,
             val sy = cloud.seed[s + 1]
             val sz = cloud.seed[s + 2]
             val sw = cloud.seed[s + 3]
+            if (!keepsIconPoint(cloud.lum[i], (sx + sy) % 1f)) continue
             val homeX = cx + cloud.home[i * 2] * size
             val homeY = cy + cloud.home[i * 2 + 1] * size
             val ang = sx * tau
