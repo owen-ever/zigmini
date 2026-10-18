@@ -2,13 +2,13 @@
 
 다음 패치에서 고칠 버그와 알려진 한계를 릴리스 노트 형식으로 적습니다.
 
-- 기준: `v0.7.0-beta.17`. 작성일 2026-10-04, 갱신일 2026-10-18(beta.17 출하 반영). beta.17은 버그 92·96·106과 개선 107(업데이트 도우미 대기 한계는 남김)을 출하했고, 이 항목들은 CHANGELOG `0.7.0-beta.17` 절로 옮겼습니다. beta.15는 태그만 붙었고 운영 배포 헬스 확인 실패로 배포·npm 발행되지 않았습니다. beta.16이 beta.15의 변경과 `deploy.sh` 헬스 대기 수정을 함께 출하합니다. beta.15(npm 배포 전환)는 개선 30·40·47·87·88·89와 버그 73의 예방을 출하했고, 개선 70은 개선 88로 대체되어 끝났습니다. 이 항목들은 CHANGELOG `0.7.0-beta.15` 절로 옮겼습니다. 26(검증 절차 이전), 58(실패 시각의 프로세스·슬롯 기록), 66(일부 정리 대상), 77(업데이트 전략 연결 지점)은 출하한 부분을 CHANGELOG에 적고 남은 부분 때문에 이 문서에 남깁니다. 버그 72는 제안 1·3과 압축 시작 400k 설정이 남아 이 문서에 남깁니다. 이전 출하 항목은 CHANGELOG의 해당 버전 절에 있습니다.
+- 기준: `v0.8.0-beta.1`. 작성일 2026-10-04, 갱신일 2026-10-18(0.8.0-beta.1 출하 반영). 0.8.0-beta.1은 버그 98·99·100·101·102·103·104·105·109·113과 개선 107의 남은 한계, 개선 77(무중단 업데이트, 필수 질문 바로 이관은 남김)을 출하했고, 다 고친 항목은 CHANGELOG `0.8.0-beta.1` 절로 옮겼습니다. beta.17은 버그 92·96·106과 개선 107(업데이트 도우미 대기 한계는 남김)을 출하했고, 이 항목들은 CHANGELOG `0.7.0-beta.17` 절로 옮겼습니다. beta.15는 태그만 붙었고 운영 배포 헬스 확인 실패로 배포·npm 발행되지 않았습니다. beta.16이 beta.15의 변경과 `deploy.sh` 헬스 대기 수정을 함께 출하합니다. beta.15(npm 배포 전환)는 개선 30·40·47·87·88·89와 버그 73의 예방을 출하했고, 개선 70은 개선 88로 대체되어 끝났습니다. 이 항목들은 CHANGELOG `0.7.0-beta.15` 절로 옮겼습니다. 26(검증 절차 이전), 58(실패 시각의 프로세스·슬롯 기록), 66(일부 정리 대상), 77(업데이트 전략 연결 지점)은 출하한 부분을 CHANGELOG에 적고 남은 부분 때문에 이 문서에 남깁니다. 버그 72는 제안 1·3과 압축 시작 400k 설정이 남아 이 문서에 남깁니다. 이전 출하 항목은 CHANGELOG의 해당 버전 절에 있습니다.
 - 이 문서는 "무엇을 언제 고칠지"를 적습니다. 원인 조사의 긴 기록은 [`docs/open-issues.md`](open-issues.md)에 둡니다.
 - 출하된 변경은 [`CHANGELOG.md`](../CHANGELOG.md)에 적습니다. 항목을 고쳐 출하하면 이 문서에서 지우고 CHANGELOG의 해당 버전 절에 적습니다.
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 다음 패치 예정 (0.7.0-beta.17 이후)
+## 다음 패치 예정 (0.8.0-beta.1 이후)
 
 | 번호 | 제목 | 상태 | 예정 버전 | 담당 |
 | --- | --- | --- | --- | --- |
@@ -30,18 +30,8 @@
 | 91 | [확인함의 '상태 확인'·답·삭제가 main에 보내는 내부 명령(`ZGW_DECISION_COMMAND`)이 채팅창에 사용자 메시지로 보임](#91-확인함의-상태-확인답삭제가-main에-보내는-내부-명령zgw_decision_command이-채팅창에-사용자-메시지로-보임) | 미착수 | 미정 | 미배정 |
 | 93 | [질문과 무관한 채팅 한 줄이 main의 답 대기 없는 질문을 재확인 상태로 바꿔, 확인함에서 고른 답이 버려짐](#93-질문과-무관한-채팅-한-줄이-main의-답-대기-없는-질문을-재확인-상태로-바꿔-확인함에서-고른-답이-버려짐) | 미착수 | 미정 | 미배정 |
 | 95 | [Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)](#95-docker-운영에서-기기-등록-qr-만들기가-500으로-실패하고-웹-설정-외부-접속도-저장하지-못함-sbinroute-없음-access-홈이-마운트-밖) | 미착수 | 미정 | 미배정 |
-| 104 | [npm 실행기의 시작 명령이 느리게 준비되는 게이트웨이를 실패로 판정함](#104-npm-실행기의-시작-명령이-느리게-준비되는-게이트웨이를-실패로-판정함) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
-| 105 | [migrate-run 되돌리기가 옛 start.sh를 두 번 실행해 옛 방식도 뜨지 못함](#105-migrate-run-되돌리기가-옛-startsh를-두-번-실행해-옛-방식도-뜨지-못함) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
-| 98 | [migrate가 옛 plist의 PATH를 그대로 옮겨 launchd PATH에 개인 OMO 폴더가 들어감](#98-migrate가-옛-plist의-path를-그대로-옮겨-launchd-path에-개인-omo-폴더가-들어감) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
-| 99 | [복구가 끝난 뒤에도 게이트웨이 프로세스가 CPU를 계속 거의 100% 써서 모든 HTTP 응답이 약 5.6초 걸림](#99-복구가-끝난-뒤에도-게이트웨이-프로세스가-cpu를-계속-거의-100-써서-모든-http-응답이-약-56초-걸림) | 수정 완료·배포 대기(`pendingMainUsers` 쿼리 교체. 재연결 때의 다른 막힘은 버그 113) | 0.7.0-beta.18 | 작업 b1bf1d54 |
-| 100 | [웹 설정 창을 연 채 폰을 QR로 등록하면 등록된 기기 목록에 바로 나타나지 않음](#100-웹-설정-창을-연-채-폰을-qr로-등록하면-등록된-기기-목록에-바로-나타나지-않음) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
-| 101 | [거부된 완료 보고가 복구 커서를 막아 재연결마다 같은 오류를 반복함](#101-거부된-완료-보고가-복구-커서를-막아-재연결마다-같은-오류를-반복함) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
-| 103 | [deploy.sh 단위 테스트 2개가 맥 부하가 높으면 기본 5초 제한을 넘겨 실패함](#103-deploysh-단위-테스트-2개가-맥-부하가-높으면-기본-5초-제한을-넘겨-실패함) | 수정 완료(테스트만) | - | 작업 3204d80e |
-| 102 | [일회 이전 예약이 끝난 뒤 다시 실행될 수 있는 경로가 남아 있음](#102-일회-이전-예약이-끝난-뒤-다시-실행될-수-있는-경로가-남아-있음) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
 | 108 | [업데이트 재시작으로 모델 호출이 끊긴 작업은 작업 감시자의 상태 보고 요청(10분 뒤)이 올 때까지 멈춰 있음](#108-업데이트-재시작으로-모델-호출이-끊긴-작업은-작업-감시자의-상태-보고-요청10분-뒤이-올-때까지-멈춰-있음) | 미착수 | 미정 | 미배정 |
-| 109 | [같은 OMO 버전에서 엔진 패치만 바꾼 릴리스를 npm 설치가 받지 못함](#109-같은-omo-버전에서-엔진-패치만-바꾼-릴리스를-npm-설치가-받지-못함) | 수정 완료·배포 대기 | 개선 77과 같은 릴리스 | 작업 1b6ff6e0 |
 | 111 | [npm 설치의 `/version`이 빌드 커밋을 "알 수 없음"으로 보임](#111-npm-설치의-version이-빌드-커밋을-알-수-없음으로-보임) | 미착수 | 미정 | 미배정 |
-| 113 | [OMO 연결 상태가 바뀔 때마다 결정 정합이 작업 수 × 결정 수만큼 돌아 이벤트 루프를 수 초 막음](#113-omo-연결-상태가-바뀔-때마다-결정-정합이-작업-수--결정-수만큼-돌아-이벤트-루프를-수-초-막음) | 수정 완료·배포 대기 | 0.8.0-beta.1 | 작업 af695daf |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -524,127 +514,6 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `test/contract/harness.ts:63-71,273-283,307`, `src/runtime/paths.ts:86`(dev `9bbd77c`), 작업 세션 환경 변수 목록, 검사 로그 두 벌(실패·통과).
 
-### 104. npm 실행기의 시작 명령이 느리게 준비되는 게이트웨이를 실패로 판정함
-
-- **발견:** 2026-10-18 KST, 이 맥의 npm 이전(`zigmini migrate-run`)이 `rollback_failed`로 끝난 뒤 별도 omo 세션이 운영 메모로 알렸습니다. 이 작업(3204d80e)이 코드와 운영 응답 시간을 확인했습니다.
-- **증상(확인됨, 운영 메모):**
-  1. 16:54:03 migrate-run이 시작했습니다. 16:55:33 OMO 연결이 준비됐고, 16:55:43 작업 세션 다시 열기(`open_session`)가 시작했습니다.
-  2. start 단계의 `zigmini start`가 120초 안에 `omo` ready를 보지 못해 실패했습니다. migrate-run은 되돌리기를 시작했습니다(버그 105).
-  3. 17:04:17 수동 `zigmini start`도 17:06:17에 120초 초과로 종료 코드 1을 냈습니다.
-  4. 17:18에는 `omo`가 ready였지만 health 응답이 6.6초 걸렸고, `zigmini status`는 "health: 응답 없음"을 보였습니다.
-- **원인 1, 전체 대기가 짧음(확인됨, 코드):** `HEALTH_WAIT_MS = 120_000`입니다(`src/cli/launchd.ts:22`). `waitReady`는 `omo` ready일 때만 성공합니다(`src/cli/launchd.ts:275-283`). 재연결 때 게이트웨이는 모든 작업 세션을 하나씩 다시 엽니다(버그 92). 17:04 시작 뒤 `open_session` 요청은 210건이었고, 마지막 기록은 17:20:38입니다(게이트웨이 로그 `zgw.recovery_receipt` seq 419). 옛 `deploy.sh`는 0.7.0-beta.16에서 600초 대기를 넣었지만(`deploy.sh:39`) npm CLI에는 없었습니다.
-- **원인 2, health 요청 1회 제한이 짧음(확인됨, 코드와 측정):** `zigmini start`·`restart`·`status`의 health 요청 1회 제한은 3초입니다(`src/cli/launchd.ts:515`). migrate-run은 5초입니다(`src/cli/migrate.ts:559`). 2026-10-18 17:23:12~17:24:22 KST에 운영 게이트웨이의 `/api/health`를 12번 연속 재니 각각 5.55~6.08초였습니다. 같은 때 `/`는 5.4초, `/api/app-version`은 5.0초였습니다. 그래서 모든 요청이 시간 초과로 null이 되고, 준비된 게이트웨이도 "응답 없음"으로 판정됩니다. health 처리 자체가 아니라 게이트웨이 프로세스 전체가 늦습니다(버그 99).
-- **영향 범위:** npm 설치의 `zigmini start`·`restart`·`status`와 migrate-run의 start 단계입니다. 정상으로 뜨는 게이트웨이를 실패로 보고, migrate-run은 불필요한 되돌리기를 시작합니다.
-- **수정(이 작업):** 전체 대기를 600초로 늘립니다(`deploy.sh`와 같음). 기다리는 동안 30초마다 경과 시간과 마지막 health 결과를 한 줄씩 보입니다. health 요청 1회 제한을 15초로 늘립니다(`zigmini start`·`restart`·`status`, migrate-run 공통). 게이트웨이 쪽 원인(재연결 다시 열기, CPU 포화)은 버그 92·99에서 다룹니다. `docs/second-mac-check.md`의 안내 문구도 600초로 바꿉니다.
-- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포(번호는 배정 때 정함). **상태:** 수정 완료·배포 대기. 테스트: `test/unit/cli-launchd.guards.ts`의 `bug-104-*` 감시 테스트 2개와 600초 포기 테스트, `test/unit/cli-launchd.test.ts`의 5.5초 늦게 답하는 실제 서버 테스트.
-- **근거:** dev `9bbd77c`의 `src/cli/launchd.ts:22,275-283,515`, `src/cli/migrate.ts:559`, `deploy.sh:39`. 운영 측정 2026-10-18 17:23 KST(`curl`, 읽기 전용). 게이트웨이 로그 `~/.zigmini/logs/gateway.log`.
-
-### 105. migrate-run 되돌리기가 옛 start.sh를 두 번 실행해 옛 방식도 뜨지 못함
-
-- **발견:** 2026-10-18 KST, 버그 104과 같은 운영 메모입니다.
-- **증상(확인됨, 운영 메모):** 16:56:09에 launchd가 옛 `start.sh`를 실행했고(PID 8201), 같은 시각 되돌리기도 `start.sh`를 실행했습니다(PID 8249). 두 번째 브리지는 포트 18990에서 `EADDRINUSE`로 실패했습니다. 두 `deploy.sh`가 `bun test test/unit`을 동시에 돌렸고, 테스트 `cleanup of a run that left nothing is clean and does nothing`이 5000ms를 넘겨 실패했습니다. 그래서 `deploy.sh`가 멈췄고, 옛 방식과 새 방식이 모두 꺼졌습니다. migrate-run은 17:03:35에 `rollback_failed`로 끝났습니다(`~/.zigmini/migrate-result.json`).
-- **원인 1, start.sh 이중 실행(확인됨, 코드):** 되돌리기는 `host/launchd/install.sh`를 실행한 뒤 `start.sh`를 직접 또 실행합니다(`src/cli/migrate.ts:474-478`). install.sh가 쓰는 plist는 `RunAtLoad`가 true입니다(`host/launchd/install.sh:76`). 그래서 등록하는 순간 launchd가 `start.sh`를 한 번 실행합니다(install.sh도 "지금 start.sh 를 한 번 돌리는 중입니다"라고 출력합니다, `host/launchd/install.sh:92`). 화면에 출력하는 수동 되돌리기 순서(`rollbackCommands`, `src/cli/migrate.ts:242`)도 install.sh 뒤에 start.sh가 있어, 사람이 따라 해도 같은 이중 실행이 생깁니다.
-- **원인 2, 성공 판단과 대기(확인됨, 코드):** 되돌리기 성공 판단은 health HTTP 200만 보고 `omo` ready를 보지 않습니다(`src/cli/migrate.ts:480-482`). 대기는 12번×10초(약 110초)입니다(`ROLLBACK_TRIES`, `src/cli/migrate.ts:24`). 옛 `start.sh`는 `deploy.sh`(단위 테스트, 이미지 빌드, 최대 600초 health 대기)를 거친 뒤에 준비되므로(`start.sh:69-70`, `deploy.sh:39`) 110초로는 부족합니다.
-- **영향 범위:** migrate-run이 되돌리기에 들어가면 옛 Docker 방식도 뜨지 못할 수 있습니다. 그러면 두 방식이 모두 꺼진 채로 남습니다.
-- **수정(이 작업):** 되돌리기에서 `start.sh` 직접 실행을 뺍니다. install.sh 등록 때 launchd가 한 번만 실행합니다. 출력하는 수동 되돌리기 순서에서도 뺍니다. 성공 판단은 health 200과 `omo` ready로 바꿉니다. 대기는 최대 20분입니다(옛 `start.sh`의 준비 단계와 `deploy.sh`의 600초 health 대기를 덮는 값). health 요청 1회 제한은 버그 104과 같은 15초입니다. install.sh가 실패하면 기다리지 않고 바로 `rollback_failed`로 끝냅니다.
-- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포. **상태:** 수정 완료·배포 대기. 테스트: `test/unit/cli-migrate.guards.ts`의 `bug 105:` 감시 테스트 2개.
-- **근거:** dev `9bbd77c`의 `src/cli/migrate.ts:24,242,474-482`, `host/launchd/install.sh:76,92`, `start.sh:69-70`, `deploy.sh:39`. 운영 메모의 PID·로그 시각은 이 작업에서 다시 조회하지 않았습니다.
-
-### 98. migrate가 옛 plist의 PATH를 그대로 옮겨 launchd PATH에 개인 OMO 폴더가 들어감
-
-- **발견:** 2026-10-18 KST, 운영 메모의 확인 요청 C를 이 작업이 확인했습니다.
-- **증상(확인됨, 읽기 전용):** `~/.zigmini/config.env`의 `PATH`와 새 `com.zigmini.gateway` plist의 `PATH`가 같습니다. 그 안에 `~/.omo/agent/bin`, `~/.local/lib/node_modules/omo-ai/node_modules/.bin`, `~/.nvm/...`, `~/.hermes/node/bin` 같은 개인 셸 폴더가 있습니다. Bun 폴더가 첫째가 아닙니다.
-- **원인(확인됨, 코드):** `zigmini migrate`는 옛 plist의 `EnvironmentVariables.PATH`를 그대로 config.env `PATH`로 씁니다(`src/cli/migrate.ts:201-202`). 그 뒤 `zigmini setup`은 config.env에 `PATH`가 있으면 다시 계산하지 않습니다(`src/cli/setup.ts:296`). 그래서 setup의 거르기 규칙(`servicePath`, `src/cli/setup.ts:113-121`: Bun 폴더 첫째, 빈 폴더·`node_modules` 안·`~/.omo`·없는 폴더·중복 제외)을 거치지 않습니다. 이 규칙은 테스트 "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders"(`test/unit/cli-setup.guards.ts:187`)가 고정합니다. 옛 plist가 왜 걸러지지 않은 PATH를 가졌는지는 확인하지 않았습니다. 지금의 install.sh는 같은 규칙으로 거릅니다(`host/launchd/install.sh:9-10,34-44`). 거르기가 생기기 전의 install.sh로 등록했다고 추정합니다.
-- **영향 범위(추정):** launchd로 뜬 브리지·게이트웨이와 작업 세션의 셸 명령이 이름으로 `omo`·`senpi` 같은 명령을 찾으면 개인 OMO를 쓸 수 있습니다. 브리지는 `omo/current`를 절대 경로로 실행하므로 OMO 본체 선택에는 영향이 없습니다.
-- **수정(이 작업):** migrate가 옛 PATH를 `servicePath` 규칙으로 걸러 씁니다. 이미 이전한 이 맥의 config.env는 자동으로 바뀌지 않습니다. 운영에서 고치려면 사용자 허가 뒤 config.env의 `PATH` 줄을 지우고 `zigmini setup`과 `zigmini restart`를 실행합니다.
-- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포. **상태:** 수정 완료·배포 대기(이 맥의 config.env는 그대로). 테스트: `test/unit/cli-migrate.guards.ts`의 `bug 98:` 감시 테스트.
-- **근거:** dev `9bbd77c`의 `src/cli/migrate.ts:201-202`, `src/cli/setup.ts:113-121,296`, `test/unit/cli-setup.guards.ts:187`, `host/launchd/install.sh:9-10,34-44`. config.env와 plist는 `PATH` 줄만 읽었습니다.
-
-### 99. 복구가 끝난 뒤에도 게이트웨이 프로세스가 CPU를 계속 거의 100% 써서 모든 HTTP 응답이 약 5.6초 걸림
-
-- **발견:** 2026-10-18 약 17:23 KST, 이 작업(3204d80e)이 버그 104의 원인을 확인하다 찾았습니다. 사용자가 아직 모르던 내용입니다. 운영 메모는 health 지연을 복구 부하로 추정했습니다.
-- **증상(확인됨, 읽기 전용 측정):**
-  1. npm 0.7.0-beta.16 게이트웨이(pid 25644, 17:04 시작)가 `top`에서 CPU 70~100%를 썼습니다. 시작 뒤 약 19분에 누적 CPU 시간이 15분 42초였습니다.
-  2. 17:23:12~17:24:22 KST에 `/api/health` 12번이 각각 5.55~6.08초 걸렸습니다. 같은 때 `/`는 5.4초, `/api/app-version`은 5.0초였습니다.
-  3. 그 10초 동안 `gateway.log`에 새 기록이 없었습니다. 작업 세션 다시 열기 기록은 17:20:38(seq 419)에 끝났습니다.
-  4. 17:43 KST에는 CPU가 6%였는데도 `/api/health`가 6.7초(3번)였습니다. 17:45에는 `/api/health` 14.7초, `/api/app-version` 22초와 30초(시간 초과)였습니다. 17:45 측정 때는 같은 맥에서 이 작업의 테스트가 함께 돌고 있었습니다. 그래서 CPU 포화만으로는 설명되지 않습니다(동기 I/O나 다른 대기 가능성, 추정).
-  5. 17:46 KST(08:46:11.817Z)에 브리지가 게이트웨이 연결을 직접 끊었습니다(확인됨, main 확인). `~/.zigmini/logs/bridge.log` 49~67행: 08:45:09Z부터 "requester e56a28e5… frontend backpressure applied"가 반복됐고(buffered 최대 76212), 08:46:11.817Z에 "lost: gateway_frontend_backpressure"로 끊겼습니다(`host/omo-bridge/bridge.ts`의 `fail()` → `close(1011)`, 대기열 MAX_BYTES 8MiB 초과). 게이트웨이 로그는 08:46:13.998Z disconnected, 08:46:42Z connecting, 08:46:52Z observation_invalid(새 requester 12e89d71)로 다시 붙었습니다. 같은 시각 OMO는 "rpc host stall: event loop blocked 3706ms"와 "memory pressure footprintMb=5561 sessions=147"을 남겼습니다. 끊김의 직접 원인은 게이트웨이가 브리지 메시지를 늦게 읽어 브리지 대기열이 넘친 것입니다(확인됨). 게이트웨이가 왜 늦게 읽었는지는 아직 모릅니다(이 항목의 응답 지연과 같은 원인으로 추정). 재연결하면 다시 모든 작업 세션을 엽니다(버그 92, 이 맥 운영에는 아직 수정 없음).
-- **처음 원인 판단(17:2x, 작업 3204d80e):** 모든 경로가 같이 늦으므로 이벤트 루프를 막는 동기 작업이 있다고 보았습니다. 함수는 찾지 못했습니다. 아래 추가 조사에서 함수를 확인했습니다.
-- **추가 증상: 메시지 전송 약 10초 지연(2026-10-18 20:1x KST, 사용자 보고, 작업 9e864949 조사):** 사용자가 보낸 메시지가 체감 약 10초 뒤에 채팅창에 나타납니다. 운영 npm 0.7.0-beta.17 게이트웨이(pid 39496, 20:06 시작)에서 읽기 전용으로 잰 값입니다.
-  1. 20:20 KST: `/api/health` 5번이 5.86~7.41초였습니다. 게이트웨이 CPU는 98.3%였습니다.
-  2. 20:29:46~20:32:28 KST: `/api/health` 11번이 0.08, 30.1(시간 초과), 22.0, 7.0, 6.3, 9.2, 9.3, 6.6, 6.5, 13.6, 30.2(시간 초과)초였습니다. 같은 때 누적 CPU 시간은 시작 뒤 27분에 13분 34초였습니다.
-  3. 20:17:58 KST에 main이 잰 `/api/health`는 0.02~0.09초였습니다. 아래 원인의 short-circuit 때문입니다. main 턴이 도는 동안에는 `mainTurn(conv) !== null`이 참이어서 느린 쿼리를 건너뜁니다(코드로 확인됨).
-- **원인(확인됨, 격리 측정과 코드):** `Store.pendingMainUsers()`(`src/store.ts:968-982`)의 SQL이 대화 기록 크기의 제곱에 비례해 느립니다.
-  1. 쿼리는 `message.user` 이벤트마다 `main.user.pending`을 `json_extract`로 조인하고, 그 결과 행마다 `main.user.dispatched`를 찾는 상관 서브쿼리(NOT EXISTS)를 돌립니다. 실행 계획은 `CORRELATED SCALAR SUBQUERY`이고, 두 쪽 모두 `events_conv(conv, seq)` 색인으로 대화의 모든 이벤트를 훑습니다. `json_extract` 값에는 색인이 없습니다.
-  2. beta.17 업데이트 직전 백업 사본(`preupdate-beta17-2026-10-18T11-06-56-524Z`)의 main 대화: 이벤트 51,421개, `message.user` 1,302개, `main.user.pending` 957개, `main.user.dispatched` 957개. 이 사본에서 `pendingMainUsers("main")` 1회가 6.2~9.9초 걸렸고 결과는 0행이었습니다. 같은 사본에서 `allDecisions()`는 1.8ms, `reconcileDecisionReceipts()`는 36.6ms, 작업 감시자 `evaluate()`는 0.68ms, 작업 상태판 `refresh()`는 6.56ms였습니다. 그래서 다른 후보는 원인이 아닙니다.
-  3. 이 쿼리는 `hasUnfinishedTurn()`(`src/hub.ts:1988-1990`)에서 `mainTurn(conv)`이 null일 때, 즉 main이 쉬는 때 실행됩니다. 호출처는 다음과 같습니다. `activity()`(`src/hub.ts:402-408`, OMO 준비 상태일 때 매번), `rotationBlockers()`(`src/hub.ts:1166-1173`) → `rotationStatus()`(`src/hub.ts:1220`) → `/api/health`(`src/main.ts:629`), `recover()`(`src/hub.ts:681`, `689`), 세션 교체 확인(`src/hub.ts:1151`, `1259`, `1310`), 유지보수 확인(`src/hub.ts:461`). `activity()`는 `publishActivity()`(main의 `agent_start`·`agent_settled`, 작업 보고마다 `src/main.ts:223`)와 작업 상태판 `projectWorkStatus()`(`src/work-status.ts:123`), 웹 접속 첫 화면(`src/hub.ts:520`)에서 부릅니다.
-  4. 격리 측정(같은 백업 사본, 같은 OMO 5.1.30-zgw, 임시 홈·포트 18870/18879, 모델 계정 없음): 게이트웨이는 시작 복구에 약 20초 동안 CPU 100%를 썼고, 그 뒤 쉬는 동안 CPU는 0.2~0.7%였습니다. 메시지 1개와 `/api/health` 1회를 보낼 때마다 CPU 시간이 약 7.7초 늘었습니다(3회에 27초 → 50초). 메시지 자체의 화면 표시(`message.user` 방송)는 86~111ms였고, 바로 뒤의 `/api/health`는 7.4~7.8초였습니다.
-  5. 그래서 운영에서 생기는 일은 다음과 같습니다. 작업 보고·main 턴 시작과 끝·작업 상태판 갱신·health 조회가 올 때마다 이벤트 루프가 6~10초씩 막힙니다. 여러 작업이 돌면 이 막힘이 이어져 CPU가 거의 100%가 됩니다. 사용자가 보낸 웹소켓 메시지는 진행 중인 막힘이 끝난 뒤에야 읽혀서 채팅창 표시가 늦습니다. main이 메시지를 받아 `agent_start`가 오면 `publishActivity()`가 다시 6~10초를 막습니다. 막힌 동안 게이트웨이는 브리지 데이터도 읽지 못해 브리지의 frontend backpressure가 생깁니다(20:07~20:13 `bridge.log`, 위 증상 5의 끊김과 같은 경로).
-  6. 이 쿼리는 0.6.0-beta(`13f45d7`, 2026-09-30)부터 있었습니다. 대화가 길어질수록 느려져서 최근에 드러났습니다(추정: 이전 버전의 측정값은 없음).
-- **10초가 생기는 구간(운영은 추정, 구조는 격리 측정으로 확인):** 클라이언트 전송 → 게이트웨이 웹소켓 수신 구간이 깁니다. 이 구간은 다른 호출의 `pendingMainUsers()`가 끝날 때까지 기다립니다(1회 6~10초, 겹치면 더 깁니다). 게이트웨이 수신 → DB 기록 → 웹소켓 방송은 약 0.1초입니다(격리 측정). 방송 → OMO 전달과 main 턴 시작 뒤에는 다시 6~10초 막힘이 옵니다. 운영 로그에는 메시지별 시각이 없어 운영 구간 값은 직접 재지 못했습니다(운영 DB는 열지 않았습니다).
-- **버그 101과의 관계(확인됨):** `unresolved_work_commands` 반복(버그 101)은 별개 버그이고 이 CPU 사용의 원인이 아닙니다. 그 오류는 OMO 재연결마다 한 번 납니다. 격리 실행에서도 시작 복구 뒤 CPU가 0.2~0.7%로 내려갔습니다. 버그 101 수정이 들어간 dev `9791df5`로 같은 격리 측정을 했을 때도 `/api/health`가 6.2~11.6초였고 메시지 1개당 CPU 시간이 같았습니다(`pendingMainUsers` 코드가 beta.17과 같음). 그래서 지금 dev로 beta.18을 배포해도 이 지연은 풀리지 않습니다.
-- **영향 범위:** 웹·앱·health 응답, 메시지 표시, main 턴 시작, 브리지 데이터 읽기가 모두 늦습니다. 버그 104의 판정 실패와 브리지 backpressure 끊김을 직접 일으킵니다. 대화 기록이 늘수록 더 느려집니다.
-- **수정 방향(제안, 결정하지 않음):**
-  1. `src/store.ts` `pendingMainUsers()`: 대기·전달 seq를 한 번씩만 읽게 바꿉니다. 예: `main.user.pending`과 `main.user.dispatched`의 `message_seq`를 `MATERIALIZED` CTE 두 개로 먼저 뽑고 `IN`/`NOT IN`으로 거릅니다. 같은 백업 사본에서 이 쿼리는 18ms였습니다(지금 6.2초). 대기 3건을 만든 시험 사본에서 결과 seq 3개가 지금 쿼리와 같았습니다. `NOT IN`에는 null 제외 조건이 필요합니다.
-  2. 더 근본적인 방법: 마이그레이션으로 `events(conv, type, json_extract(data, '$.message_seq'))` 부분 색인(`type IN ('main.user.pending','main.user.dispatched')`)을 만듭니다. 위험: 시작 때 색인 생성 시간, 마이그레이션 되돌리기.
-  3. 선택: `hasUnfinishedTurn()` 결과를 대화별 마지막 이벤트 seq로 캐시합니다. `appendEvent` 때만 다시 계산합니다.
-  - 예상 효과: `activity()`·`/api/health`·세션 교체 확인이 수십 ms 이내로 줄고, 쉬는 중 CPU가 격리 측정의 0.2~0.7% 수준으로 내려가고, 메시지 표시가 약 0.1초로 돌아옵니다(추정, 격리 측정 기준).
-  - 위험: 쿼리 결과가 바뀌면 main 재시작 복구(`recover()`)가 대기 메시지를 놓치거나 다시 보낼 수 있습니다. 지금 쿼리와 같은 결과를 내는지 대기·전달·중복·null `message_seq` 경우로 단위 테스트와 뮤테이션 감시 테스트를 둡니다.
-- **수정(작업 b1bf1d54, 사용자 결정 "1번: 조회 방식 바꾸기", DB 색인 추가 없음):** `pendingMainUsers()`가 `main.user.pending`과 `main.user.dispatched`의 `message_seq`를 `MATERIALIZED` CTE로 한 번씩만 읽고 `IN`/`NOT IN`(null 제외)으로 거릅니다. 결과는 옛 쿼리와 같습니다. 다른 점은 하나입니다. 같은 메시지를 가리키는 대기 기록이 둘이면 옛 쿼리는 그 메시지를 두 번 돌려주었고, 새 쿼리는 한 번 돌려줍니다. 게이트웨이는 메시지마다 대기 기록을 하나만 씁니다(`acceptMainUser`의 트랜잭션). 그래서 운영에서 이 차이는 생기지 않습니다. 생겨도 두 번 보내지 않는 쪽입니다.
-  - 테스트: 옛 쿼리를 기준으로 쓰는 동등성 guard 7개(대기 없음, 여러 건과 순서, 전달 섞임, null·빠진 `message_seq`, 대화 사이 잘못 기록된 의도, 중복 의도, 다시 연 저장소). 이벤트 약 5만 개 합성 대화의 성능 테스트(상한 500ms, 옛 쿼리는 6.4초로 실패). hub 복구 테스트(보내지 못한 메시지 3개를 재연결 뒤 순서대로 한 번씩만 보내고, 이미 보낸 메시지는 다시 보내지 않음). 뮤테이션 감시 테스트(`test/mutation/pending-main-users.test.ts`, SQL 변이 포함 후보 10개).
-  - 실측(beta.17 업데이트 직전 백업 사본, 임시 홈, 브리지 없음, OMO 연결 시도는 응답 없는 포트로 묶어 연결 상태 변화 1회): 조회 1회 4.9~7.5초 → 18.8~22.8ms(결과 같음). `/api/health` 응답 4.99초 → 42~47ms, health 1회당 게이트웨이 CPU 시간 4.98~5.00초 → 50ms. 시작 CPU 시간 15.4초 → 8.4초. 메시지 1개당 CPU 시간은 100~110ms → 80~100ms였습니다. 이 측정에서는 OMO가 준비 상태가 아니라서 `activity()`가 이 쿼리를 부르지 않습니다. 운영(OMO 준비 상태)에서는 메시지·작업 보고·main 턴 시작과 끝마다 위 조회 시간(약 6초 → 약 20ms)만큼 줄어듭니다(추정, 조회 측정 기준). 스크립트·결과: `.omo/evidence/send-delay-b1bf1d54/`.
-  - 남은 것: OMO 연결 상태가 바뀔 때(시작, 재연결)의 막힘은 이 쿼리와 별개입니다. 버그 113에 적었습니다.
-- **담당:** 작업 b1bf1d54. **예정 버전:** 0.7.0-beta.18. **상태:** 수정 완료·배포 대기.
-- **근거:** 운영 측정 2026-10-18 17:21~17:24 KST(`ps`, `top`, `curl`, `gateway.log`, 모두 읽기 전용). 추가 조사 2026-10-18 20:20~20:47 KST(작업 9e864949): 운영 `curl`·`ps`·로그(읽기 전용), 백업 사본 쿼리 측정, 격리 게이트웨이 beta.17·dev `9791df5` 비교 실행과 스크립트(`.omo/evidence/send-delay-9e864949/`). `bun --cpu-prof`는 쉬는 시간을 마지막 함수에 넣어 함수별 시간이 맞지 않았습니다. 그래서 원인 판단에는 쿼리 직접 측정을 썼습니다.
-
-### 100. 웹 설정 창을 연 채 폰을 QR로 등록하면 등록된 기기 목록에 바로 나타나지 않음
-
-- **발견:** 2026-10-18 17:28 KST, 사용자 확인. main이 기록을 요청했습니다(작업 3204d80e 명령 2).
-- **증상(확인됨, 사용자·main 관찰):** 웹 설정 창을 연 상태에서 폰이 QR로 등록됐습니다(`/api/devices`에 redacted, approved, 08:28:23Z). 설정 창의 "등록된 기기" 목록에는 나타나지 않았습니다. 사용자가 메시지를 한 번 보낸 뒤 목록에 나타났습니다.
-- **원인(확인됨, 코드):**
-  1. 설정 창의 기기 목록은 두 경우에만 새로 그립니다. 하나는 설정 창을 열 때입니다(`openSettings` → `enrollment.start` → `loadDevices`가 `/api/devices`를 한 번 부름, `web/app.js:3597-3604`, `web/enroll.js:178-187`). 다른 하나는 웹소켓 이벤트 `device.list`를 받을 때입니다(`web/app.js:1331-1334` → `enrollment.setDevices`). 주기적으로 다시 부르지는 않습니다. 채팅 명령 `/devices`의 `fetch("/api/devices")`(`web/app.js:1935`)는 채팅 줄만 만들고 설정 창 목록은 바꾸지 않습니다.
-  2. 게이트웨이는 `device.list`를 `publishDevices()`에서만 보냅니다(`src/main.ts:460-463`). 이 함수는 승인 대기 만료(`:473`), 잠금 해제(`:481`), 승인·거절·삭제(`:501`) 때만 불립니다.
-  3. QR 등록은 `POST /api/enroll/exchange`(`src/main.ts:553` → `exchangeEnrollToken`, `src/enroll.ts:142-160`)가 승인된 기기를 바로 만듭니다. 이 경로는 `publishDevices()`를 부르지 않습니다. 그래서 열려 있는 설정 창은 새 기기를 모릅니다.
-- **메시지를 보낸 뒤 나타난 이유(미확인):** 메시지 전송에서 `device.list`를 보내는 경로는 코드에서 찾지 못했습니다. 설정 창을 다시 열었거나 다른 기기의 승인 대기 만료 같은 다른 `publishDevices()` 호출이 겹쳤다고 추정합니다.
-- **영향 범위:** 표시만 늦습니다. 기기 등록 자체는 정상입니다.
-- **수정(이 작업):** `exchangeEnrollToken`에 `onEnrolled` 콜백을 넣었습니다(`src/enroll.ts`). 결과가 `enrolled`일 때만 한 번 부릅니다. `src/main.ts`가 여기에 `publishDevices`를 연결합니다. 그래서 열린 설정 창 목록이 바로 바뀝니다. 다른 화면에서의 등록 취소는 이미 `:501`에서 보내는 것을 테스트로 확인했습니다.
-- **Android(확인됨, 해당 없음):** 앱에는 게이트웨이에 등록된 기기 목록이 없습니다. `Screens.kt:343-391`은 폰에 저장한 게이트웨이 목록을 보이고, `AppModel.kt:387-402,442-455`가 등록 응답 직후 그 목록을 갱신합니다. `device.list`를 쓰는 코드는 없습니다. Android 코드는 바꾸지 않았습니다.
-- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포. **상태:** 수정 완료·배포 대기. 테스트: `test/unit/enroll.guards.ts`의 `enrollment-notification-*` 감시 테스트 6개, `test/unit/enroll.test.ts`의 등록·삭제 웹소켓 검사.
-- **근거:** dev `9bbd77c`의 `src/main.ts:460-463,473,481,501,553`, `src/enroll.ts:142-160`, `web/app.js:1331-1334,1935,3597-3604`, `web/enroll.js:173-187`. 등록 상태(`/api/devices`)는 main의 조회 결과이고, 이 작업에서 다시 조회하지 않았습니다.
-
-### 101. 거부된 완료 보고가 복구 커서를 막아 재연결마다 같은 오류를 반복함
-
-- **발견:** 2026-10-18 KST, 운영 메모의 확인 요청 D를 이 작업(3204d80e)이 확인했습니다. 같은 오류는 2026-10-14부터 Docker 로그에도 있었습니다.
-- **증상(확인됨, 로그·세션 파일 읽기 전용):** 게이트웨이가 시작할 때마다 한 번 `work routing: ... error: unresolved_work_commands ids: [ "785e8d46-b6a3-4403-adf1-275b25c660c6" ]`을 남깁니다(`src/store.ts:1372` ← `src/work.ts:545` `report` ← `src/work.ts:600` `readEvidence`). 명령 785e8d46은 작업 09740f57(OMO 5.1.10 운영 교체 계획)의 command_seq 66입니다. main이 2026-10-03 19:13Z에 사용자가 모든 작업을 멈춘 뒤 보낸 협조 중단·정리 명령입니다. 이 작업은 `unknown`(`interrupt_unconfirmed`) 상태입니다.
-- **원인(확인됨, 코드):** `Store.recordWorkUpdate()`는 미확인 명령(`pending`·`sending`·`unknown`)이 남은 작업의 `completed` 보고를 거부합니다(`src/store.ts:1370-1372`). `readEvidence()`는 이 거부를 다시 던져 `setWorkEntryCursor` 전에 멈추었습니다(dev `9bbd77c`의 `src/work.ts:598-606`). 그래서 커서가 그 보고를 넘지 못하고, 재연결마다 같은 보고를 다시 읽고 다시 실패했습니다. 그 뒤의 보고도 적용되지 않았습니다. 작업별 예외는 `onStatus`가 잡아 로그만 남기므로 다른 작업의 복구는 멈추지 않았습니다.
-- **영향 범위:** 미확인 명령 때문에 완료 보고가 거부된 작업의 증거 복구입니다. 재연결마다 오류 로그가 남고, 그 작업의 뒤쪽 보고가 빠집니다.
-- **수정(이 작업):** 복구는 이 거부 항목을 `question_without_decision`처럼 건너뛰고, 뒤쪽 보고와 커서를 처리합니다(`src/work.ts:603-604`). 실시간 보고는 이미 거부를 보여주었습니다. 명령 수신 상태는 그대로 두고, 작업을 끝내려면 새 유효 보고가 필요합니다. 자동 승인하면 오래된 완료 선언이 작업을 닫을 수 있어 하지 않았습니다. 필수 결정 대기(`required_decisions_pending`)로 보류한 보고는 계속 다시 처리합니다.
-- **운영의 작업 09740f57:** 이 수정이 배포되면 오류 반복은 멈춥니다. 작업은 `unknown`으로 남습니다. 카드를 없애려면 사용자가 확인 뒤 직접 정리합니다.
-- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포. **상태:** 수정 완료·배포 대기. 테스트: `test/unit/work-reconnect.guards.ts`의 "rejected completion advances recovery cursor and later reports still apply" 등 감시 테스트 3개, `test/unit/work.test.ts`.
-- **근거:** `src/store.ts:1370-1372`, dev `9bbd77c`의 `src/work.ts:598-606`. 게이트웨이 로그 `~/.zigmini/logs/gateway.log` 46~54행. main 세션 파일 `zgw-main-20261001T023850Z.jsonl`의 명령 기록(읽기 전용).
-
-### 102. 일회 이전 예약이 끝난 뒤 다시 실행될 수 있는 경로가 남아 있음
-
-- **발견:** 2026-10-18 KST, main 명령(작업 3204d80e 명령 3 항목 4). 별도 세션은 "일회 이전 예약(`com.zigmini.migrate-once`, RunAtLoad)이 스스로 지워지지 않아 다음 로그인 때 다시 돌 수 있었다"고 보고하고 손으로 지웠습니다.
-- **이번 실행의 사실(확인됨, 그 세션 기록):** 예약은 `~/.zigmini-migrate/migrate-once.ts`(제품의 `runMigrateRun`과 `systemMigrateRunDeps`를 부르는 운영자 스크립트)를 실행했습니다. 결과를 쓴 뒤(17:03:35) 제품의 `selfCleanup`이 plist를 지우고 등록을 해제했습니다. 그래서 로그에 스크립트의 마지막 줄("driver exit")이 없습니다. 별도 세션이 17:04 무렵 `launchctl bootout gui/501/com.zigmini.migrate-once`를 실행했을 때 결과는 `Boot-out failed: 3: No such process`였습니다. 등록은 이미 해제돼 있었습니다. "등록이 남았다"는 판단은 추정이었습니다. plist 파일이 그때 남아 있었는지는 기록이 없습니다.
-- **원인(확인됨, 코드):** 그래도 예약이 다시 실행될 수 있는 경로가 세 개 있었습니다.
-  1. 이전 시도가 끝나지 않았으면(`unfinishedRun`) 거절만 하고 `selfCleanup`을 부르지 않았습니다(dev `9bbd77c`의 `src/cli/migrate.ts:422-425`). 예를 들어 전원이 꺼져 시도가 중간에 멈추면, 로그인할 때마다 다시 돌고 다시 거절합니다.
-  2. `selfCleanup`은 `finish()` 안에서만 불렸습니다(`:427-433`). 결과 파일을 쓰다가 예외가 나면 불리지 않습니다.
-  3. 등록이 남은 채 이미 끝난 이전(성공·되돌림·되돌림 실패)이 다시 돌면, 상태 파일의 완료 표시만 보고 처음부터 다시 실행합니다. `./stop.sh`부터 다시 돌고, 이전 단계가 "새 홈에 이미 데이터가 있습니다"로 실패하면 되돌리기가 `zigmini stop --uninstall`로 새 설치를 내립니다.
-- **영향 범위:** 일회 예약이 남은 맥에서 로그인하면 이전이 다시 돌 수 있고, 성공한 이전도 되돌릴 수 있습니다.
-- **수정(이 작업):** migrate-run의 모든 종료 경로(거절, 결과, 예외)에서 `selfCleanup`을 한 번 부릅니다. 이미 끝난 이전(`migrated`, `rolled_back`, `rollback_failed`)이 있으면 실행하지 않고 "이전을 이미 한 번 실행했습니다"로 거절합니다. 아무것도 바꾸지 않은 결과(`not_idle`, `refused`)는 다시 실행할 수 있습니다. 다시 하려면 결과 파일을 확인하고 상태 파일을 옮깁니다.
-- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포. **상태:** 수정 완료·배포 대기. 테스트: `test/unit/cli-migrate.guards.ts`의 `bug 102:` 감시 테스트.
-- **근거:** dev `9bbd77c`의 `src/cli/migrate.ts:422-433,452,582`. `~/.zigmini-migrate/migrate-once.ts`와 `migrate-run.log`(읽기 전용). 별도 omo 세션 기록(2026-10-18 07:56Z 시작)의 bootout 결과.
-
-### 103. deploy.sh 단위 테스트 2개가 맥 부하가 높으면 기본 5초 제한을 넘겨 실패함
-
-- **발견:** 2026-10-18 17:55 KST, 이 작업(3204d80e)의 `bun run test:all`. 사용자가 아직 모르던 내용입니다.
-- **증상(확인됨):** `deploy.sh guard: default-health-wait-outlasts-a-slow-recovery-with-progress`와 `health-wait-ends-at-the-limit-and-the-rollback-waits-as-long`가 "timed out after 5000ms"로 실패했습니다. 단독 실행에서도 2번 모두 첫 테스트가 5,009~5,011ms로 실패했습니다. 제한을 60초로 늘리면 두 테스트는 4,308ms와 3,503ms에 통과했습니다. 그때 맥의 load average는 9.8~13.6이었습니다.
-- **원인(확인됨):** 두 테스트는 `deploy.sh`를 가짜 `curl`·`sleep`과 함께 실제로 실행합니다. 한 번에 프로세스를 약 100개 띄웁니다. 조용한 맥에서도 3.5~4.3초가 걸려 bun의 기본 제한 5초에 가깝습니다. 그래서 결과가 맥 부하에 따라 달라집니다. `deploy.sh`와 테스트 파일은 dev `9bbd77c`와 같아, 이 작업의 변경과는 관계없습니다.
-- **영향 범위:** 테스트만입니다. 부하가 높을 때 `test:all`이 제품 결함 없이 실패합니다. 운영 동작에는 영향이 없습니다.
-- **수정(이 작업):** `test/unit/deploy-script.test.ts`의 제한을 30초로 정했습니다(`setDefaultTimeout`). 테스트의 판정(출력·종료 코드)은 바꾸지 않았습니다.
-- **담당:** 작업 3204d80e. **상태:** 수정 완료(테스트만, 배포 대상 아님).
-- **근거:** `.omo/evidence/launch-wait-rollback-3204d80e/test-all.log`, `test/unit/deploy-script.guards.ts:117-130`.
 ### 108. 업데이트 재시작으로 모델 호출이 끊긴 작업은 작업 감시자의 상태 보고 요청(10분 뒤)이 올 때까지 멈춰 있음
 
 - **발견:** 2026-10-18, 작업 b382df99의 계약 테스트 작성 중입니다. 사용자가 몰랐던 동작입니다.
@@ -658,16 +527,6 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `test/contract/update-restart-continuity.contract.test.ts`(요청 시간 기본값일 때 180초 동안 `state: unknown`, 작업 모델 요청 1번. `ZGW_WATCH_REPORT_REQUEST_MS=3000`일 때 통과), `src/work.ts` `readEvidence`, `src/work-watch.ts` `DEFAULT_WATCH`.
 
-### 109. 같은 OMO 버전에서 엔진 패치만 바꾼 릴리스를 npm 설치가 받지 못함
-
-- **발견:** 2026-10-18 KST, 작업 1b6ff6e0(개선 77 계획 재확인). 사용자가 아직 모르는 문제였습니다.
-- **증상(확인됨, 코드):** 엔진 설치 폴더 이름이 `<OMO 버전>-zgw` 하나라서, 같은 OMO 버전(예: 5.1.30)에서 패치만 바뀐 릴리스를 설치하면 기존 `5.1.30-zgw` 폴더가 패치 뒤 해시 검사에 걸립니다(`src/engine/install.ts` `buildPatched`). 업데이트의 엔진 변경 판정도 OMO 버전만 비교해서(`src/update/request.ts`), 업데이트가 엔진을 다시 설치하지 않습니다.
-- **원인:** 확인됨. 패치 묶음의 구분값(리비전)이 없었습니다.
-- **영향:** 아직 그런 릴리스가 없어 운영 영향은 없었습니다. 개선 77의 OMO 패치처럼 같은 버전에서 패치를 바꾸는 순간 npm 설치가 새 패치를 받지 못합니다.
-- **수정:** 패치 매니페스트에 `revision`(없으면 1)을 두고, 리비전 1은 `<버전>-zgw` 그대로, 2 이상은 `<버전>-zgw.<리비전>` 폴더를 씁니다. 업데이트는 버전과 리비전을 함께 비교합니다. 이미 발행한 패키지(리비전 없음)는 리비전 1로 봅니다(작업 1b6ff6e0 하위 작업, 커밋 c0d6024).
-- **담당:** 작업 1b6ff6e0. **예정 버전:** 개선 77과 같은 릴리스. **상태:** 수정 완료·배포 대기.
-- **근거:** `src/engine/install.ts`, `src/engine/build-id.ts`, `src/update/request.ts`, `src/update/target.ts`, `test/unit/engine-revision.*`, `.omo/evidence/zero-downtime-77/engine-mutation.md`.
-
 ### 111. npm 설치의 `/version`이 빌드 커밋을 "알 수 없음"으로 보임
 
 - **발견:** 2026-10-18 20:10 KST, 0.7.0-beta.17 업데이트 뒤 확인(작업 707b2653). 사용자가 몰랐던 문제입니다.
@@ -677,25 +536,6 @@
 - **수정 방향(제안, 결정하지 않음):** `release-pack`이 태그 커밋을 패키지 안 파일(예: `package.json`의 `zigmini.buildSha`)에 적고, 게이트웨이가 환경 변수가 없을 때 그 값을 읽습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 운영 `/version` 답(2026-10-18T11:10:27Z, main seq 51513), 설치본 `src/main.ts:158`, `deploy.sh:86-88`, `Dockerfile:11-12`.
-
-### 113. OMO 연결 상태가 바뀔 때마다 결정 정합이 작업 수 × 결정 수만큼 돌아 이벤트 루프를 수 초 막음
-
-- **발견:** 2026-10-18 21:2x KST, 버그 99 수정의 실측 중(작업 b1bf1d54). 사용자가 아직 모르는 내용입니다.
-- **증상(확인됨, 격리 측정):** beta.17 업데이트 직전 백업 사본으로 띄운 격리 게이트웨이(버그 99 수정 포함, 브리지 없음)에서 OMO 연결 시도가 실패할 때마다 상태가 `connecting`에서 `disconnected`로 바뀌기까지 7~8초 걸렸습니다. 연결 거부는 즉시 끝나야 합니다. 그 동안 `/api/health`가 7~15초 걸렸습니다. 시작 CPU 시간은 53.6초였습니다. 연결 시도를 응답 없는 포트로 묶어 상태 변화를 1회로 줄이면 시작 CPU 시간이 8.4초였고 health는 42~47ms였습니다.
-- **원인(확인됨, CPU 프로파일과 코드):**
-  1. OMO 상태가 준비가 아니게 바뀌면 `WorkRouter.onStatus`(`src/work.ts:683`)가 실행 중·대기·`unknown` 작업마다 `notify()`를 부릅니다. `notify()`는 `onDecisionsChanged` → `DecisionService.refresh()`(`src/decisions.ts:451`)를 동기로 실행합니다.
-  2. `refresh()`는 `Store.reconcileDecisionReceipts()`(`src/store.ts:1882`)를 부릅니다. 이 함수는 결정이 있는 작업마다 `reconcileWorkDecisionReceipts()`를 부르고, 그 안의 `reconcileNativePermissionReceipts(workId)`(`src/store.ts:1940`)가 매번 `allDecisions()`로 모든 결정을 읽고 `JSON.parse`합니다. 그래서 refresh 1회가 (작업 수 + 1)번 전체 결정을 읽습니다.
-  3. 프로파일(53.6초 중): `allDecisions` ← `reconcileNativePermissionReceipts` ← `reconcileWorkDecisionReceipts` 경로가 SQLite 읽기 41.5초와 `JSON.parse` 21.1초(호출 경로가 겹쳐 합이 전체보다 큼)였습니다. 조사 작업이 잰 `reconcileDecisionReceipts()` 1회 36.6ms가 작업마다 반복되는 구조입니다.
-- **영향 범위(추정):** 운영에서는 게이트웨이 시작과 OMO 재연결 때마다(예: 브리지 재시작, 버그 99의 backpressure 끊김 뒤) 작업 수에 비례해 수 초씩 막힙니다. 막힌 동안 웹소켓·health·브리지 읽기가 멈춥니다. 작업 보고마다 부르는 `notify()`도 refresh 1회(수십 ms)를 씁니다. 결정과 작업이 늘수록 커집니다.
-- **수정 방향(제안, 결정하지 않음):** `reconcileDecisionReceipts()`가 `allDecisions()`를 한 번 읽어 작업별로 나눠 넘기거나, `reconcileNativePermissionReceipts(workId)`가 `work_id`로 걸러 읽게 합니다. `WorkRouter.onStatus`가 작업마다 refresh하지 않고 끝에 한 번만 부르게 합니다.
-- **수정(작업 af695daf):**
-  1. `WorkRouter.onStatus`가 영향받은 작업을 모두 관측한 뒤 결정 갱신을 한 번만 부르고, 그다음 작업마다 갱신 알림을 보냅니다.
-  2. `reconcileNativePermissionReceipts`가 모든 결정 대신 답한 네이티브 권한 결정(작업을 주면 그 작업 것)만 SQL로 읽습니다.
-  3. 전체 정합(`reconcileDecisionReceipts`)은 네이티브 권한 수신을 한 번만 보고, 작업마다는 명령 수신만 봅니다.
-  4. 어떤 결정이 어떤 상태가 되는지는 같습니다. 동등성 테스트가 옛 순서(작업 하나 관측 → 갱신 → 다음 작업)와 결과를 비교합니다.
-- **측정(확인됨):** 합성 데이터(작업 200개, 결정 400개)에서 연결 끊김 처리 1회가 40.7초에서 0.15초로, 전체 정합 1회가 187ms에서 32ms로 줄었습니다. beta.17 직전 백업 사본, 격리 홈, 다른 포트, OMO 포트 거부(재연결 반복)로 40초를 잰 결과: 수정 전(dev 1cc5324) health 9회 중 4회가 1초를 넘었고 최대 13.0초, CPU 44.4초, 시작 24.6초. 수정 후 health 72회 모두 1초 미만, 최대 78ms, CPU 5.1초, 시작 0.8초. 근거 `.omo/evidence/bug113-af695daf/before-after.txt`.
-- **담당:** 작업 af695daf. **예정 버전:** 0.8.0-beta.1. **상태:** 수정 완료·배포 대기.
-- **근거:** `.omo/evidence/send-delay-b1bf1d54/profile-summary.txt`, `before-after-reconnect-loop.txt`, `profile-run.txt`, `before-after-clean.txt`. 코드 `src/work.ts:120-130,683-705`, `src/store.ts:1882-1890,1940-1948,2183-2187`, `src/decisions.ts:451-456`.
 
 ## 개선 예정
 
@@ -710,9 +550,8 @@
 | 41 | [웹·앱 채팅 안 지도 표시 (카카오맵·구글 지도, 1단계 마커)](#41-웹앱-채팅-안-지도-표시-카카오맵구글-지도-1단계-마커) | 미착수 | 미정 | 미배정 |
 | 44 | [새 테스트의 20% 이상을 뮤테이션 감시 테스트로 지정하고 실행마다 무작위 코드 변이로 검증](#44-새-테스트의-20-이상을-뮤테이션-감시-테스트로-지정하고-실행마다-무작위-코드-변이로-검증) | 일부 적용(43번 테스트) | 미정 | 미배정 |
 | 66 | [게이트웨이 리소스 정리(GC)](#66-게이트웨이-리소스-정리gc) | 일부 0.7.0-beta.15 출하(보고와 확인 뒤 정리), 작업 카드·worktree·Docker·테스트 잔여 프로세스는 미착수(사용자 결정 필요) | 미정 | 나머지 미배정 |
-| 77 | [게이트웨이 무중단 버전 업그레이드 (실행 세대 2개와 세션 이관)](#77-게이트웨이-무중단-버전-업그레이드-실행-세대-2개와-세션-이관) | 무중단 업데이트(실행 세대 2개, 네이티브 drain 이관) 구현·dev 머지, 배포 대기. 필수 질문 바로 이관의 OMO 패치는 미완 | 0.8.0 (첫 릴리스 0.8.0-beta.1) | 작업 1b6ff6e0 |
+| 77 | [게이트웨이 무중단 버전 업그레이드 (실행 세대 2개와 세션 이관)](#77-게이트웨이-무중단-버전-업그레이드-실행-세대-2개와-세션-이관) | 무중단 업데이트(실행 세대 2개, 네이티브 drain 이관)는 0.8.0-beta.1 출하. 필수 질문 바로 이관의 OMO 패치는 미완 | 0.8.0 | 작업 1b6ff6e0 |
 | 94 | [사용자·공개용 문서를 영어 기본으로 바꾸고 한국어 판을 별도 파일로 제공](#94-사용자공개용-문서를-영어-기본으로-바꾸고-한국어-판을-별도-파일로-제공) | 미착수 | 미정 | 미배정 |
-| 107 | [웹 설정의 업데이트 버튼: 지금 확인, 재시작 안내, 재연결 뒤 새 버전 표시](#107-웹-설정의-업데이트-버튼-지금-확인-재시작-안내-재연결-뒤-새-버전-표시) | 버튼·재시작 안내·재연결 표시는 0.7.0-beta.17 출하, 업데이트 도우미 대기 시간(알려진 한계) 미착수 | 미정 | 한계는 미배정 |
 | 112 | [GitHub Actions 결제가 막혔을 때 이 맥을 self-hosted runner로 CI 돌리기](#112-github-actions-결제가-막혔을-때-이-맥을-self-hosted-runner로-ci-돌리기) | 미착수 | 미정 | 미배정 |
 
 ### 14. 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영)
@@ -927,7 +766,7 @@
   2. 그 전 릴리스는 `0.7.0-beta.N`을 유지합니다. 다음 미사용 번호는 `0.7.0-beta.13`입니다.
   3. Android `versionCode`는 버전과 관계없이 릴리스마다 계속 +1 합니다.
   4. 이 변경은 사용자가 정한 MINOR 올림(0.7 → 0.8)입니다. 1.0이 아닙니다.
-- **담당:** 작업 1b6ff6e0. **예정 버전:** 0.8.0 (첫 릴리스 0.8.0-beta.1). **상태:** 구현·dev 머지 완료, 배포 대기(2026-10-18). 계획 0절(npm·launchd 구조)과 0.6절(구현 결정)을 따릅니다. 이관은 이전 세대 OMO의 네이티브 drain(SIGUSR1)으로 합니다. 세션마다 자기 안전 지점에서 park되고 활성 세대에서 같은 세션 파일로 다시 열립니다. 하위 작업과 지속 모니터는 park 뒤에도 이어집니다(0단계 실험 E3). 남은 것: (1) 필수 질문에서 멈춘 세션을 바로 옮기는 OMO 패치(엔진 리비전 2)는 아직 넣지 않았습니다. 그때까지 그런 세션은 답을 받거나 최대 겹침 마감까지 이전 세대에 남고, 마감 뒤 새 세대에서 같은 질문이 다시 나오면 같은 결정 카드에 다시 묶입니다. (2) park와 재질문 사이(수 초)에 카드에 답하면 지금처럼 다시 확인을 안내합니다. (3) 0.8.0-beta.1로 가는 첫 업데이트는 이전 도우미가 실행하므로 한 번 끊깁니다.
+- **담당:** 작업 1b6ff6e0. **예정 버전:** 0.8.0(남은 것). **상태:** 무중단 업데이트는 0.8.0-beta.1에 출하했습니다([CHANGELOG](../CHANGELOG.md#080-beta1---2026-10-18)). 계획 0절(npm·launchd 구조)과 0.6절(구현 결정)을 따릅니다. 이관은 이전 세대 OMO의 네이티브 drain(SIGUSR1)으로 합니다. 세션마다 자기 안전 지점에서 park되고 활성 세대에서 같은 세션 파일로 다시 열립니다. 하위 작업과 지속 모니터는 park 뒤에도 이어집니다(0단계 실험 E3). 남은 것: (1) 필수 질문에서 멈춘 세션을 바로 옮기는 OMO 패치(엔진 리비전 2)는 아직 넣지 않았습니다. 그때까지 그런 세션은 답을 받거나 최대 겹침 마감까지 이전 세대에 남고, 마감 뒤 새 세대에서 같은 질문이 다시 나오면 같은 결정 카드에 다시 묶입니다. (2) park와 재질문 사이(수 초)에 카드에 답하면 지금처럼 다시 확인을 안내합니다. (3) 0.8.0-beta.1로 가는 첫 업데이트는 이전 도우미가 실행하므로 한 번 끊깁니다.
 - **근거:** 작업 f3f6b2fe command 1. 계획 문서 10절의 `origin/dev` c588b3b 파일·행과 설치본 OMO `5.1.30-zgw`의 `dist/modes/rpc/host-handoff.js`, `multi-session-host.js`, `session-drain.js`.
 
 ### 94. 사용자·공개용 문서를 영어 기본으로 바꾸고 한국어 판을 별도 파일로 제공
@@ -974,12 +813,6 @@
   - CHANGELOG 과거 항목의 패치 예정 노트 앵커(`docs/patch-notes-next.md#...`)는 이 문서가 대상 밖이라 영향이 없습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 작업 c7c43434 command 1. `package.json` `files`(README.md, CHANGELOG.md, LICENSE.md, THIRD_PARTY_NOTICES.md, `src/`, `web/`, `host/` 포함), `README.md:1-12`(한국어 본문), `README.md:229`, `README.md:231`, `AGENTS.md:7`, `AGENTS.md:14-17`, `docs/operator.md:207`, `docs/operator.md:209`, `host/omo-check/patches/README.md:371`, `src/omo-check-instructions.ts:7`, `CHANGELOG.md:5-8`.
-
-### 107. 웹 설정의 업데이트 버튼: 지금 확인, 재시작 안내, 재연결 뒤 새 버전 표시
-
-- **출하:** 지금 확인 버튼, `POST /api/update/check`, 재시작 안내, 재연결 뒤 상태 다시 읽기, 확인 실패 표시와 5분 뒤 재확인(버그 106)은 0.7.0-beta.17에 출하했습니다([CHANGELOG](../CHANGELOG.md#070-beta17---2026-10-18)).
-- **남은 한계(확인됨, 코드, 작업 3204d80e가 수정함):** 업데이트 도우미는 새 버전이 준비되기를 120초 기다리고(`src/update/helper.ts` `READY_WAIT_MS`), health를 3초 제한으로 묻습니다(`src/update/cli.ts`). 게이트웨이가 늦게 준비되거나 응답이 5초를 넘기면(이 맥의 버그 99) 도우미가 실패로 보고 이전 버전으로 되돌릴 수 있습니다(추정, 이 맥에서 시험하지 않음). 작업 3204d80e의 npm 시작 대기 수정(600초, health 15초)이 dev에 들어오면 도우미도 같은 값으로 맞춥니다(미배정). 이 맥의 beta.16 → beta.17 업데이트는 이 한계 때문에 도우미 대신 같은 순서의 수동 절차로 했습니다. **수정(작업 3204d80e, 명령 13):** 도우미의 준비 대기를 600초로(`READY_WAIT_MS`), health·업데이트 상태 요청 1회 제한을 15초로(`src/update/cli.ts`의 `probe`, `HEALTH_REQUEST_MS`) 바꿨습니다. 테스트: `test/unit/update-helper.guards.ts`의 "improvement-107-limit-…" 감시 테스트(150초 뒤 준비되는 새 버전이 되돌려지지 않음), `test/unit/cli-launchd.test.ts`의 5.5초 늦게 답하는 실제 서버 테스트.
-- **담당:** 한계는 작업 3204d80e. **예정 버전:** 다음 운영 배포(beta.18 예정). **상태:** 기능은 beta.17 출하, 한계는 수정 완료·배포 대기.
 
 ### 112. GitHub Actions 결제가 막혔을 때 이 맥을 self-hosted runner로 CI 돌리기
 
