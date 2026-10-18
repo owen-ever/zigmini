@@ -518,6 +518,17 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** dev `ffe6177`의 `src/enroll.ts:64-66,75-97,106-109`, `src/main.ts:514-522,534,564`, `src/runtime/paths.ts:63-65`, `src/cli/access.ts:74-75,86,91-92,111-115,203,207-209`, `compose.yaml:11-29`, `Dockerfile:14-23`, `deploy.sh:14`, `web/enroll.js:19`. 증상·로그와 웹 설정 우회 실패(`/home/bun/.zigmini/access.json` ENOENT)는 main의 관찰이고, 이 작업에서 운영 API·로그를 다시 조회하지 않았습니다.
 
+### 96. 웹 채팅의 지그 말풍선 아바타가 지그 아이콘 대신 글자 "Z"로 보임
+
+- **발견:** 2026-10-18 KST 사용자 보고(작업 affaba2b). 사용자 원문: "지금 채팅창 섹션에 아바타 컴포넌트 보면 지그 너는 왜 아이콘 있는데 적용 안돼있냐? 이거 적용되도록 수정해"
+- **증상(확인됨):** 웹 사이드바 프로필, 채팅 머리, 작업 상태 돌아가기 버튼은 지그 아이콘을 보입니다. 그러나 채팅의 지그 말풍선 아바타는 파란 원 안의 글자 "Z"입니다.
+- **원인(확인됨, 코드):** 운영 프로필에는 사용자 지정 아이콘이 없습니다(`GET /api/profile`의 `agentIcon`이 null, 2026-10-18 조회). 이때 다른 자리는 기본 지그 그림 `zigmini-profile.svg`(`web/agent-icon.js` `DEFAULT_AGENT_ICON`)를 씁니다. 말풍선만 개선 87(0.7.0-beta.15)의 설계대로 글자 "Z"를 씁니다(`web/app.js` `bubbleIconUrl()`가 null을 돌려주고 `web/profile.js` `renderAgentAvatar`가 글자를 그림).
+- **Android(확인됨, 코드):** 앱 말풍선 아바타 `AgentAvatar`(`android/app/src/main/kotlin/dev/zigmini/app/ui/Profile.kt:39-47`)는 아이콘이 없으면 내장 그림 `zigmini_profile`을 씁니다. 앱에는 이 문제가 없어 앱 코드는 바꾸지 않았습니다.
+- **영향 범위:** 웹 채팅의 모든 지그 말풍선. 사용자 지정 아이콘이 있으면 이미 그 아이콘을 보였습니다.
+- **수정:** 말풍선 아바타가 아이콘이 없을 때도 기본 지그 그림을 보입니다. 배경은 사이드바 아이콘과 같습니다. 아이콘을 바꾸거나 기본으로 되돌리면(`profile.updated`) 이미 그린 말풍선도 바로 바뀝니다. 게이트웨이 API와 Android는 바뀌지 않습니다.
+- **담당:** 작업 affaba2b. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
+- **근거:** `web/app.js` `bubbleIconUrl()`, `web/profile.js` `renderAgentAvatar`, `web/style.css` `.bot-avatar`, `test/unit/profile-web.test.ts`, `test/unit/profile-web.guards.ts`(브랜치 `fix/agent-avatar-affaba2b`).
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.

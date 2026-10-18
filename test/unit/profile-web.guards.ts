@@ -64,19 +64,28 @@ const avatarOf = (row: FakeEl) => row.querySelector(".bot-avatar")!;
 const nameOf = (row: FakeEl) => row.querySelector(".msg-name.bot")!;
 
 export const GUARDS: readonly Guard<Modules>[] = [
-	{ name: "without-an-icon-the-avatar-is-the-default-letter-and-an-old-image-goes", run: (m) => {
-		strictEqual(m.DEFAULT_AGENT_INITIAL, "Z");
+	{ name: "without-an-icon-the-avatar-is-the-default-zig-picture-not-a-letter", run: (m) => {
+		strictEqual(m.DEFAULT_AGENT_AVATAR, "zigmini-profile.svg");
 		for (const none of [null, undefined, ""]) {
 			const avatar = new FakeEl("div");
+			avatar.textContent = "Z";
 			m.renderAgentAvatar(avatar, none);
-			strictEqual(avatar.textContent, "Z");
-			deepStrictEqual(avatar.children, []);
+			strictEqual(avatar.children.length, 1);
+			strictEqual(avatar.querySelector("img")!.getAttribute("src"), "zigmini-profile.svg");
+			strictEqual(avatar.querySelector("img")!.alt, "");
+			strictEqual(avatar.text, "");
 		}
+	} },
+	{ name: "removing-the-icon-swaps-the-same-image-back-to-the-default-picture", run: (m) => {
 		const avatar = new FakeEl("div");
 		m.renderAgentAvatar(avatar, ICON_A);
+		const img = avatar.querySelector("img")!;
 		m.renderAgentAvatar(avatar, null);
-		strictEqual(avatar.textContent, "Z");
-		strictEqual(avatar.querySelector("img"), null);
+		strictEqual(avatar.querySelector("img"), img);
+		strictEqual(avatar.children.length, 1);
+		strictEqual(img.getAttribute("src"), "zigmini-profile.svg");
+		m.renderAgentAvatar(avatar, ICON_B);
+		strictEqual(img.getAttribute("src"), ICON_B);
 	} },
 	{ name: "an-icon-becomes-one-image-with-the-icon-source-and-an-empty-alt", run: (m) => {
 		const avatar = new FakeEl("div");
@@ -110,15 +119,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(rows[1]!.textContent, "zigmini가 작업을 시작했습니다.");
 		strictEqual(avatarOf(rows[0]!).textContent, "Z");
 	} },
-	{ name: "agent-rows-redraw-their-avatars-for-the-icon-and-back-to-the-letter", run: (m) => {
+	{ name: "agent-rows-redraw-their-avatars-for-the-icon-and-back-to-the-default-picture", run: (m) => {
 		const rows = [agentRow("지그"), systemRow("안내"), agentRow("지그")];
 		m.iconAgentRows(rows, ICON_A);
 		strictEqual(avatarOf(rows[0]!).querySelector("img")!.getAttribute("src"), ICON_A);
 		strictEqual(avatarOf(rows[2]!).querySelector("img")!.getAttribute("src"), ICON_A);
 		strictEqual(nameOf(rows[0]!).textContent, "지그");
 		m.iconAgentRows(rows, null);
-		strictEqual(avatarOf(rows[0]!).textContent, "Z");
-		strictEqual(avatarOf(rows[2]!).querySelector("img"), null);
+		strictEqual(avatarOf(rows[0]!).querySelector("img")!.getAttribute("src"), "zigmini-profile.svg");
+		strictEqual(avatarOf(rows[2]!).querySelector("img")!.getAttribute("src"), "zigmini-profile.svg");
 		strictEqual(rows[1]!.textContent, "안내");
 	} },
 ];
