@@ -1,0 +1,101 @@
+{
+  "target": "Todo 21 android release signing",
+  "seed": 1481029470,
+  "count": 10,
+  "candidates": 79,
+  "excluded": {},
+  "ms": 8603,
+  "results": [
+    {
+      "id": "statement-deletion#0#android/build.sh:container_keystore=\"/signing/keystore-volume/${volume#*/}\"",
+      "file": "android/build.sh",
+      "line": 135,
+      "operator": "statement-deletion",
+      "before": "\t\tcontainer_keystore=\"/signing/keystore-volume/${volume#*/}\"",
+      "after": "\t\t:",
+      "killedBy": "release accepts keystore volume:<volume>/<file> and mounts that volume read-only: exit 1: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-release-sign-JSvRm6/android/build.sh: line 145: container_keystore: unbound variable"
+    },
+    {
+      "id": "trim-removal#0#android/app/build.gradle.kts:storePassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_STORE_PASSWORD_FILE\")).readText().trim()",
+      "file": "android/app/build.gradle.kts",
+      "line": 45,
+      "operator": "trim-removal",
+      "before": "                storePassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_STORE_PASSWORD_FILE\")).readText().trim()",
+      "after": "                storePassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_STORE_PASSWORD_FILE\")).readText()",
+      "killedBy": "build.gradle.kts signs the release build type with the release config built from the variables and password files: store password not read from its file"
+    },
+    {
+      "id": "name-change#0#android/app/build.gradle.kts:\"ZIGMINI_ANDROID_KEY_ALIAS\",",
+      "file": "android/app/build.gradle.kts",
+      "line": 13,
+      "operator": "name-change",
+      "before": "    \"ZIGMINI_ANDROID_KEY_ALIAS\",",
+      "after": "    \"ZIGMINI_ANDROID_KEY_ALIAS_X\",",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: variable list is not exactly the four names"
+    },
+    {
+      "id": "throw-removal#0#android/app/build.gradle.kts:throw GradleException(\"Release signing is not configured; set ${signingMissing.joinToString(\", \")}\")",
+      "file": "android/app/build.gradle.kts",
+      "line": 23,
+      "operator": "throw-removal",
+      "before": "        throw GradleException(\"Release signing is not configured; set ${signingMissing.joinToString(\", \")}\")",
+      "after": "        println(\"Release signing is not configured; set ${signingMissing.joinToString(\", \")}\")",
+      "killedBy": "build.gradle.kts fails a release task when a variable is missing, naming the variables: exception does not name the missing variables"
+    },
+    {
+      "id": "variable-rename#1#android/build.sh:for name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "file": "android/build.sh",
+      "line": 127,
+      "operator": "variable-rename",
+      "before": "\tfor name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "after": "\tfor name in ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE_X; do",
+      "killedBy": "release with a password file that does not exist exits 1 without a container: ZIGMINI_ANDROID_KEY_PASSWORD_FILE: message does not name it"
+    },
+    {
+      "id": "statement-deletion#0#android/app/build.gradle.kts:val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "file": "android/app/build.gradle.kts",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "    val releaseTask = allTasks.any { it.project == project && Regex(\"^(assemble|bundle|package|sign)Release$\").containsMatchIn(it.name) }",
+      "after": "    ",
+      "killedBy": "build.gradle.kts fails a release task when a variable is missing, naming the variables: release task pattern missing or not anchored"
+    },
+    {
+      "id": "trim-removal#0#android/app/build.gradle.kts:keyPassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_PASSWORD_FILE\")).readText().trim()",
+      "file": "android/app/build.gradle.kts",
+      "line": 46,
+      "operator": "trim-removal",
+      "before": "                keyPassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_PASSWORD_FILE\")).readText().trim()",
+      "after": "                keyPassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_KEY_PASSWORD_FILE\")).readText()",
+      "killedBy": "build.gradle.kts signs the release build type with the release config built from the variables and password files: key password not read from its file"
+    },
+    {
+      "id": "variable-rename#0#android/build.sh:for name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "file": "android/build.sh",
+      "line": 124,
+      "operator": "variable-rename",
+      "before": "\tfor name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "after": "\tfor name in ZIGMINI_ANDROID_KEYSTORE ZIGMINI_ANDROID_KEY_ALIAS_X ZIGMINI_ANDROID_STORE_PASSWORD_FILE ZIGMINI_ANDROID_KEY_PASSWORD_FILE; do",
+      "killedBy": "release with exactly one variable missing exits 1 naming it, for each of the four variables: ZIGMINI_ANDROID_STORE_PASSWORD_FILE: message does not name it"
+    },
+    {
+      "id": "name-change#0#android/app/build.gradle.kts:storePassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_STORE_PASSWORD_FILE\")).readText().trim()",
+      "file": "android/app/build.gradle.kts",
+      "line": 45,
+      "operator": "name-change",
+      "before": "                storePassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_STORE_PASSWORD_FILE\")).readText().trim()",
+      "after": "                storePassword = File(signingEnv.getValue(\"ZIGMINI_ANDROID_STORE_PASSWORD_FILE_X\")).readText().trim()",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: ZIGMINI_ANDROID_STORE_PASSWORD_FILE not used"
+    },
+    {
+      "id": "name-change#0#android/app/build.gradle.kts:\"ZIGMINI_ANDROID_STORE_PASSWORD_FILE\",",
+      "file": "android/app/build.gradle.kts",
+      "line": 14,
+      "operator": "name-change",
+      "before": "    \"ZIGMINI_ANDROID_STORE_PASSWORD_FILE\",",
+      "after": "    \"ZIGMINI_ANDROID_STORE_PASSWORD_FILE_X\",",
+      "killedBy": "build.gradle.kts reads exactly the four signing variables and treats an empty value as missing: variable list is not exactly the four names"
+    }
+  ],
+  "survivors": []
+}

@@ -30,6 +30,7 @@ import { resultLines, suiteResult, type SuiteResult } from "./suite-result.ts";
 import { candidateReport, defaultAgentDir } from "./thread-gateway-schema.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
 import { buildPatched as buildEnginePatched, installStock, manifestOf } from "../../src/engine/install.ts";
+import { engineBuildId } from "../../src/engine/build-id.ts";
 
 const ROOT = new URL("../..", import.meta.url).pathname.replace(/\/$/, "");
 const HOME = process.env.HOME ?? "";
@@ -44,7 +45,6 @@ const GATEWAY = process.env.ZGW_TRUSTED_URL ?? "http://127.0.0.1:8700";
 const PLIST_LABEL = "com.zigmini.omo-check";
 const BLOCKED = join(OMO_DIR, "blocked");
 const PATCHES = join(ROOT, "host", "omo-check", "patches");
-const PATCHED_SUFFIX = "-zgw";
 const TOKEN = PATHS.omoTokenFile;
 
 function guard(body: Record<string, unknown>): Promise<MaintenanceLease> {
@@ -320,7 +320,7 @@ export async function main(): Promise<void> {
 	mkdirSync(CHECKS, { recursive: true });
 	const version = resolveVersion(positionals[0] ?? "latest");
 	const pinned = pinnedVersion();
-	if (values.nightly && (version === pinned || `${version}${PATCHED_SUFFIX}` === pinned)) {
+	if (values.nightly && (manifestOf(version) ? engineBuildId(version, manifestOf(version)?.revision) === pinned : version === pinned)) {
 		log(`최신 omo ${version} 을 이미 쓰고 있습니다`);
 		return;
 	}

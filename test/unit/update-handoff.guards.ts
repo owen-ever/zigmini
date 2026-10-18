@@ -1,0 +1,277 @@
+import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type * as HandoffModule from "../../src/update/handoff.ts";
+import type * as StrategyModule from "../../src/update/strategy.ts";
+import type { SlotRecord, SlotRegistry } from "../../src/runtime/slots.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+// Improvement 77 guard tests for `zigmini _update-handoff` (src/update/handoff.ts) and the helper's strategy choice
+// (src/update/strategy.ts). Every system effect is a fake; the clock moves only in the fake sleep.
+
+export interface Modules { readonly handoff: typeof HandoffModule; readonly strategy: typeof StrategyModule }
+
+const SLEEP_BUDGET = 2000;
+
+interface Script {
+	readonly registry?: SlotRegistry | null;
+	readonly refuse?: string;
+	readonly startError?: string;
+	readonly neverRunning?: boolean;
+	readonly unhealthy?: string;
+	readonly gatewayError?: string;
+	readonly gatewayNeverReady?: boolean;
+	readonly reloadFailures?: number;
+	readonly drainFails?: boolean;
+	/** Status polls of the old generation that still answer running before it answers exited; Infinity never exits. */
+	readonly runningPolls?: number;
+	readonly deadlineMs?: number;
+	readonly shortenAtMs?: number;
+}
+
+function fake(m: Modules, script: Script = {}) {
+	const calls: string[] = [];
+	const registries: (SlotRegistry | null)[] = [];
+	const signals: string[] = [];
+	const notices: string[] = [];
+	const logs: string[] = [];
+	let registry: SlotRegistry | null = script.registry ?? null;
+	let now = 1_000_000;
+	let sleeps = 0;
+	let reloadFailures = script.reloadFailures ?? 0;
+	let oldPolls = 0;
+	let deadline = now + (script.deadlineMs ?? 6 * 3_600_000);
+	let shortened = false;
+	let terminated = false;
+	let afterTerminate = 0;
+	const deps: HandoffModule.HandoffDeps = {
+		version: "0.8.1",
+		legacyPort: 18990,
+		readRegistry: () => registry,
+		writeRegistry: (next) => { registry = next; registries.push(next); },
+		snapshot: () => { calls.push("snapshot"); return { name: "0.8.1-abcdef012345", dir: "/h/generations/0.8.1-abcdef012345" }; },
+		engineFolder: () => "5.1.30-zgw.2",
+		startBridge: async (record) => { calls.push(`start ${record.slot}:${record.port}`); return script.startError ?? null; },
+		stopBridge: async (slot) => { calls.push(`stop ${slot}`); },
+		generation: async (record: SlotRecord, action) => {
+			calls.push(`${action} ${record.slot}`);
+			if (action === "drain" && script.drainFails) return null;
+			if (record.state === "starting" || record.state === "active") return { omo: script.neverRunning ? "exited" : "running", draining: false, pid: 2 };
+			if (action === "terminate") terminated = true;
+			if (action === "status" && terminated) return { omo: ++afterTerminate > 2 ? "exited" : "running", draining: true, pid: 1 };
+			if (action === "status") {
+				oldPolls++;
+				return { omo: oldPolls > (script.runningPolls ?? 0) ? "exited" : "running", draining: true, pid: 1 };
+			}
+			return { omo: "running", draining: true, pid: 1 };
+		},
+		healthCheck: async (record) => { calls.push(`health ${record.slot}`); return script.unhealthy ?? null; },
+		restartGateway: async () => { calls.push("restart gateway"); return script.gatewayError ?? null; },
+		gatewayReady: async () => !script.gatewayNeverReady,
+		reload: async () => {
+			calls.push("reload");
+			if (reloadFailures > 0) {
+				reloadFailures--;
+				return "generation_not_ready:b";
+			}
+			return null;
+		},
+		overlap: {
+			start: async () => script.refuse ? { refuse: script.refuse } : { deadline, reason: "충분" },
+			check: async (at) => {
+				if (script.shortenAtMs !== undefined && !shortened && at >= 1_000_000 + script.shortenAtMs) {
+					shortened = true;
+					deadline = Math.min(deadline, at + 15 * 60_000);
+					return { deadline, reason: "스왑 증가" };
+				}
+				return { deadline, reason: null };
+			},
+		},
+		cleanup: async (snapshots, engines) => { calls.push(`cleanup ${[...snapshots].sort().join(",")} ${[...engines].join(",")}`); },
+		notify: async (message) => { notices.push(message); },
+		signal: (line) => signals.push(line),
+		log: (line) => logs.push(line),
+		now: () => now,
+		sleep: async (ms) => {
+			if (++sleeps > SLEEP_BUDGET) throw new Error("sleep budget exceeded: a wait loop did not end");
+			now += ms;
+		},
+	};
+	return { deps, calls, registries, signals, notices, logs, registry: () => registry, now: () => now };
+}
+
+const A_ACTIVE: SlotRecord = { slot: "a", state: "active", port: 18990, version: "0.8.0", snapshot: "/h/generations/0.8.0-111111111111", engine: "5.1.30-zgw", since: "x" };
+const B_ACTIVE: SlotRecord = { slot: "b", state: "active", port: 18991, version: "0.8.0", snapshot: "/h/generations/0.8.0-222222222222", engine: "5.1.30-zgw", since: "x" };
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "a-legacy-install-hands-off-to-slot-b-and-drains-slot-a-to-the-end", run: async (m) => {
+		const f = fake(m, { runningPolls: 2 });
+		strictEqual(await m.handoff.runHandoff(f.deps), "promoted");
+		deepStrictEqual(f.calls, ["snapshot", "start b:18991", "status b", "health b", "restart gateway", "reload", "drain a",
+			"status a", "status a", "status a", "stop a", "reload", "cleanup 0.8.1-abcdef012345 5.1.30-zgw.2"]);
+		deepStrictEqual(f.signals, [m.strategy.HANDOFF_PROMOTED]);
+		strictEqual(f.logs.some((line) => line.includes("drain")), false);
+		const [starting, promoted, final] = f.registries;
+		strictEqual(starting?.slots[0]?.version, "unknown");
+		deepStrictEqual(starting?.slots.map((r) => [r.slot, r.state, r.port, r.snapshot]), [["a", "active", 18990, null], ["b", "starting", 18991, "/h/generations/0.8.1-abcdef012345"]]);
+		deepStrictEqual(promoted?.slots.map((r) => [r.slot, r.state]), [["a", "draining"], ["b", "active"]]);
+		deepStrictEqual(final?.slots.map((r) => [r.slot, r.state, r.version, r.engine]), [["b", "active", "0.8.1", "5.1.30-zgw.2"]]);
+		strictEqual(f.registries.length, 3);
+		ok(f.registries.every((registry) => registry?.schema === 1));
+		deepStrictEqual(f.notices, ["업데이트 0.8.1 마무리: 모든 세션이 새 세대로 옮겨졌고 이전 세대를 종료했습니다."]);
+	} },
+	{ name: "the-next-handoff-goes-back-to-slot-a-and-keeps-the-previous-snapshot", run: async (m) => {
+		const f = fake(m, { registry: { schema: 1, slots: [B_ACTIVE] } });
+		strictEqual(await m.handoff.runHandoff(f.deps), "promoted");
+		ok(f.calls.includes("start a:18990"));
+		ok(f.calls.includes("stop b"));
+		deepStrictEqual(f.calls.at(-1), "cleanup 0.8.0-222222222222,0.8.1-abcdef012345 5.1.30-zgw.2");
+		deepStrictEqual(f.registry()?.slots.map((r) => [r.slot, r.state, r.port]), [["a", "active", 18990]]);
+		const g = fake(m, { registry: { schema: 1, slots: [A_ACTIVE] } });
+		strictEqual(await m.handoff.runHandoff(g.deps), "promoted");
+		ok(g.calls.includes("start b:18991"));
+	} },
+	{ name: "an-unfinished-drain-or-too-few-resources-refuses-before-anything-starts", run: async (m) => {
+		const busy = fake(m, { registry: { schema: 1, slots: [{ ...A_ACTIVE, state: "draining" }, B_ACTIVE] }, runningPolls: Infinity });
+		strictEqual(await m.handoff.runHandoff(busy.deps), "untouched_failure");
+		deepStrictEqual(busy.calls, ["status a"]);
+		deepStrictEqual(busy.registries, []);
+		ok(busy.signals[0]!.startsWith(m.strategy.HANDOFF_FAILED));
+		deepStrictEqual(JSON.parse(busy.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length)).untouched, true);
+		const poor = fake(m, { refuse: "메모리 압박 위험" });
+		strictEqual(await m.handoff.runHandoff(poor.deps), "untouched_failure");
+		deepStrictEqual(poor.calls, []);
+		ok(JSON.parse(poor.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length)).message.includes("메모리 압박 위험"));
+	} },
+	{ name: "a-draining-slot-whose-omo-is-gone-is-cleaned-before-the-next-handoff", run: async (m) => {
+		const f = fake(m, { registry: { schema: 1, slots: [{ ...A_ACTIVE, state: "draining" }, B_ACTIVE] } });
+		strictEqual(await m.handoff.runHandoff(f.deps), "promoted");
+		deepStrictEqual(f.calls.slice(0, 3), ["status a", "stop a", "snapshot"]);
+		deepStrictEqual(f.registries[0], { schema: 1, slots: [B_ACTIVE] });
+		ok(f.calls.includes("start a:18990"));
+		deepStrictEqual(f.registry()?.slots.map((r) => [r.slot, r.state]), [["a", "active"]]);
+		const unhealthy = fake(m, { registry: { schema: 1, slots: [{ ...A_ACTIVE, state: "draining" }, B_ACTIVE] }, unhealthy: "x" });
+		strictEqual(await m.handoff.runHandoff(unhealthy.deps), "untouched_failure");
+		deepStrictEqual(unhealthy.registry(), { schema: 1, slots: [B_ACTIVE] });
+	} },
+	{ name: "a-new-generation-that-does-not-start-or-is-unhealthy-is-removed-and-nothing-running-was-touched", run: async (m) => {
+		for (const script of [{ startError: "bootstrap 5" }, { unhealthy: "open_session failed" }, { neverRunning: true }] satisfies Script[]) {
+			const f = fake(m, script);
+			strictEqual(await m.handoff.runHandoff(f.deps), "untouched_failure");
+			strictEqual(f.calls.includes("restart gateway"), false);
+			ok(f.calls.includes("stop b"));
+			strictEqual(f.registry(), null);
+			deepStrictEqual(f.signals.length, 1);
+			strictEqual(JSON.parse(f.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length)).untouched, true);
+		}
+		const kept = fake(m, { registry: { schema: 1, slots: [A_ACTIVE] }, unhealthy: "x" });
+		await m.handoff.runHandoff(kept.deps);
+		deepStrictEqual(kept.registry(), { schema: 1, slots: [A_ACTIVE] });
+	} },
+	{ name: "a-gateway-that-does-not-come-back-is-a-full-failure-after-the-new-generation-is-removed", run: async (m) => {
+		for (const script of [{ gatewayError: "kickstart 3" }, { gatewayNeverReady: true }] satisfies Script[]) {
+			const f = fake(m, script);
+			strictEqual(await m.handoff.runHandoff(f.deps), "failure");
+			ok(f.calls.includes("stop b"));
+			strictEqual(f.calls.includes("reload"), false);
+			strictEqual(f.registry(), null);
+			const failure = JSON.parse(f.signals[0]!.slice(m.strategy.HANDOFF_FAILED.length));
+			strictEqual(failure.untouched, false);
+			strictEqual(failure.message.includes("kickstart 3"), "gatewayError" in script);
+		}
+	} },
+	{ name: "a-promotion-the-gateway-refuses-reverts-the-registry", run: async (m) => {
+		const f = fake(m, { reloadFailures: 1_000 });
+		strictEqual(await m.handoff.runHandoff(f.deps), "failure");
+		strictEqual(f.registry(), null);
+		strictEqual(f.calls.includes("drain a"), false);
+		deepStrictEqual(f.registries.at(-2)?.slots.map((r) => [r.slot, r.state]), [["a", "active"], ["b", "starting"]]);
+		ok(f.now() - 1_000_000 >= m.handoff.RELOAD_WAIT_MS);
+		const late = fake(m, { reloadFailures: 3 });
+		strictEqual(await m.handoff.runHandoff(late.deps), "promoted");
+	} },
+	{ name: "the-overlap-deadline-terminates-the-old-generation-and-says-so", run: async (m) => {
+		const f = fake(m, { runningPolls: Infinity, deadlineMs: 3_600_000, drainFails: true });
+		strictEqual(await m.handoff.runHandoff(f.deps), "promoted");
+		ok(f.calls.includes("terminate a"));
+		strictEqual(f.logs.filter((line) => line.includes("drain")).length, 1);
+		const ticks = f.calls.slice(0, f.calls.indexOf("terminate a")).filter((call) => call === "status a").length;
+		ok(ticks >= 60 && ticks <= 62, `ticks ${ticks}`);
+		deepStrictEqual(f.notices, ["업데이트 0.8.1 마무리: 이전 세대가 마감까지 끝나지 않은 세션을 정리하고 종료했습니다."]);
+		ok(f.calls.indexOf("terminate a") < f.calls.indexOf("stop a"));
+		deepStrictEqual(f.calls.slice(f.calls.indexOf("terminate a") + 1, f.calls.indexOf("stop a")), ["status a", "status a", "status a"]);
+	} },
+	{ name: "a-shortened-deadline-is-announced-once-and-ends-the-drain-earlier", run: async (m) => {
+		const f = fake(m, { runningPolls: Infinity, shortenAtMs: 10 * 60_000 });
+		strictEqual(await m.handoff.runHandoff(f.deps), "promoted");
+		strictEqual(f.notices.length, 2);
+		ok(f.notices[0]!.includes("스왑 증가"));
+		ok(f.now() - 1_000_000 < 60 * 60_000);
+		ok(f.calls.includes("terminate a"));
+	} },
+	{ name: "the-helper-picks-the-handoff-only-when-the-installed-package-lists-it", run: async (m) => {
+		const dir = mkdtempSync(join(tmpdir(), "zgw-handoff-guard-"));
+		try {
+			const pkg = (strategies: unknown) => writeFileSync(join(dir, "package.json"), JSON.stringify({ zigmini: { updateStrategies: strategies } }));
+			pkg(["generationHandoff"]);
+			deepStrictEqual(m.strategy.packageStrategies(dir), ["generationHandoff"]);
+			const handoff = { name: "generationHandoff", run: async () => null };
+			const logs: string[] = [];
+			const restarts: string[] = [];
+			const ctx = { restart: async (target: StrategyModule.RestartTarget) => { restarts.push(target); return null; }, log: (line: string) => logs.push(line) };
+			const chosen = m.strategy.chooseStrategy(dir, () => handoff);
+			strictEqual(await chosen.run(ctx), null);
+			strictEqual(chosen.name, "generationHandoff");
+			deepStrictEqual(restarts, []);
+			pkg("generationHandoff");
+			deepStrictEqual(m.strategy.packageStrategies(dir), []);
+			const fallback = m.strategy.chooseStrategy(dir, () => handoff);
+			strictEqual(await fallback.run(ctx), null);
+			strictEqual(fallback.name, "restartAll");
+			deepStrictEqual(restarts, ["bridge", "gateway"]);
+			writeFileSync(join(dir, "package.json"), "{");
+			deepStrictEqual(m.strategy.packageStrategies(dir), []);
+			deepStrictEqual(logs, ["전략: generationHandoff", "전략: restartAll", "재시작함: bridge", "재시작함: gateway"]);
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	} },
+	{ name: "the-external-handoff-maps-its-output-lines-to-the-strategy-result", run: async (m) => {
+		const request = { id: "u9" } as Parameters<StrategyModule.UpdateStrategy["run"]>[0]["request"];
+		const ctx = { restart: async () => null, log: () => {}, request };
+		const proc = (lines: string[], code = 0) => {
+			let finished = false;
+			return { proc: { lines: (async function* () { yield* lines; })(), exited: Promise.resolve(code).then((c) => { finished = true; return c; }) }, finished: () => finished };
+		};
+		const seen: string[] = [];
+		const ok1 = proc(["log", m.strategy.HANDOFF_PROMOTED, "after"]);
+		const strat = m.strategy.externalHandoff((id) => { seen.push(id); return ok1.proc; });
+		strictEqual(await strat.run(ctx), null);
+		deepStrictEqual(seen, ["u9"]);
+		await strat.settle?.();
+		ok(ok1.finished());
+		const untouched = proc([`${m.strategy.HANDOFF_FAILED}{"untouched":true,"message":"bad b"}`]);
+		deepStrictEqual(await m.strategy.externalHandoff(() => untouched.proc).run(ctx), { untouched: true, message: "bad b" });
+		const full = proc([`${m.strategy.HANDOFF_FAILED}{"untouched":false,"message":"gw"}`]);
+		strictEqual(await m.strategy.externalHandoff(() => full.proc).run(ctx), "gw");
+		const garbled = proc([`${m.strategy.HANDOFF_FAILED}{`]);
+		strictEqual(typeof await m.strategy.externalHandoff(() => garbled.proc).run(ctx), "string");
+		const garbledThenPromoted = proc([`${m.strategy.HANDOFF_FAILED}{`, m.strategy.HANDOFF_PROMOTED]);
+		strictEqual(typeof await m.strategy.externalHandoff(() => garbledThenPromoted.proc).run(ctx), "string");
+		const silent = proc(["only logs"], 7);
+		ok(String(await m.strategy.externalHandoff(() => silent.proc).run(ctx)).includes("7"));
+		const noRequest = await m.strategy.externalHandoff(() => silent.proc).run({ restart: async () => null, log: () => {} });
+		strictEqual(typeof noRequest, "string");
+		await m.strategy.externalHandoff(() => silent.proc).settle?.();
+	} },
+];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/update/handoff.ts", anchor: "export async function runHandoff(" },
+	{ file: "src/update/handoff.ts", anchor: "async function until(" },
+	{ file: "src/update/handoff.ts", anchor: "function aPort(" },
+	{ file: "src/update/strategy.ts", anchor: "export function packageStrategies(" },
+	{ file: "src/update/strategy.ts", anchor: "export function externalHandoff(" },
+	{ file: "src/update/strategy.ts", anchor: "export function chooseStrategy(" },
+];

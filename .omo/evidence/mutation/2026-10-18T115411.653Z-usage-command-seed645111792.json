@@ -1,0 +1,155 @@
+{
+  "target": "Todo 25 /usage command (src/usage.ts)",
+  "seed": 645111792,
+  "count": 16,
+  "candidates": 50,
+  "excluded": {},
+  "ms": 100,
+  "results": [
+    {
+      "id": "src/usage.ts#equality-flip#1#const resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;",
+      "file": "src/usage.ts",
+      "line": 176,
+      "operator": "equality-flip",
+      "before": "\t\tconst resetsAt = at !== null ? at * 1000 : after !== null ? now + after * 1000 : null;",
+      "after": "\t\tconst resetsAt = at !== null ? at * 1000 : after === null ? now + after * 1000 : null;",
+      "killedBy": "codex-windows-by-length-and-reset: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (account.kind === null) return { ...base, status: \"unsupported\" };",
+      "file": "src/usage.ts",
+      "line": 249,
+      "operator": "equality-flip",
+      "before": "\tif (account.kind === null) return { ...base, status: \"unsupported\" };",
+      "after": "\tif (account.kind !== null) return { ...base, status: \"unsupported\" };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return at === undefined ? row : { ...row, lastUsedAt: at };",
+      "file": "src/usage.ts",
+      "line": 272,
+      "operator": "statement-deletion",
+      "before": "\t\treturn at === undefined ? row : { ...row, lastUsedAt: at };",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'row.slot')"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return headers;",
+      "file": "src/usage.ts",
+      "line": 238,
+      "operator": "statement-deletion",
+      "before": "\treturn headers;",
+      "after": "",
+      "killedBy": "provider-headers: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#if (deps.inContainer) return `계정 사용량\\n${USAGE_UNAVAILABLE}`;",
+      "file": "src/usage.ts",
+      "line": 321,
+      "operator": "statement-deletion",
+      "before": "\t\tif (deps.inContainer) return `계정 사용량\\n${USAGE_UNAVAILABLE}`;",
+      "after": "",
+      "killedBy": "report-modes-read-the-agent-folder: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return used;",
+      "file": "src/usage.ts",
+      "line": 134,
+      "operator": "statement-deletion",
+      "before": "\treturn used;",
+      "after": "",
+      "killedBy": "pool-slots-pin-and-email-redaction: undefined is not an object (evaluating 'used.get')"
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#if (!win || seconds === null) continue;",
+      "file": "src/usage.ts",
+      "line": 173,
+      "operator": "logical-flip",
+      "before": "\t\tif (!win || seconds === null) continue;",
+      "after": "\t\tif (!win && seconds === null) continue;",
+      "killedBy": "codex-windows-by-length-and-reset: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#if (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "file": "src/usage.ts",
+      "line": 130,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "after": "\t\t\t\tif (at !== null || at > (used.get(key) ?? 0)) used.set(key, at);",
+      "killedBy": "pool-last-use-is-the-newest-positive-stamp: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return { ...base, status: \"failed\", detail: timedOut ? \"시간 초과\" : \"연결 실패\" };",
+      "file": "src/usage.ts",
+      "line": 263,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { ...base, status: \"failed\", detail: timedOut ? \"시간 초과\" : \"연결 실패\" };",
+      "after": "",
+      "killedBy": "timeout-abort-and-connection-errors: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#relational-flip#0#if (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "file": "src/usage.ts",
+      "line": 130,
+      "operator": "relational-flip",
+      "before": "\t\t\t\tif (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "after": "\t\t\t\tif (at !== null && at >= (used.get(key) ?? 0)) used.set(key, at);",
+      "killedBy": "pool-last-use-is-the-newest-positive-stamp: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#relational-flip#0#return windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: \"응답에 사용량 없음\" };",
+      "file": "src/usage.ts",
+      "line": 260,
+      "operator": "relational-flip",
+      "before": "\t\treturn windows.length > 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: \"응답에 사용량 없음\" };",
+      "after": "\t\treturn windows.length >= 0 ? { ...base, status: \"ok\", windows } : { ...base, status: \"failed\", detail: \"응답에 사용량 없음\" };",
+      "killedBy": "http-error-and-empty-body: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "file": "src/usage.ts",
+      "line": 130,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (at !== null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "after": "\t\t\t\tif (at === null && at > (used.get(key) ?? 0)) used.set(key, at);",
+      "killedBy": "pool-last-use-is-the-newest-positive-stamp: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#return at === undefined ? row : { ...row, lastUsedAt: at };",
+      "file": "src/usage.ts",
+      "line": 272,
+      "operator": "equality-flip",
+      "before": "\t\treturn at === undefined ? row : { ...row, lastUsedAt: at };",
+      "after": "\t\treturn at !== undefined ? row : { ...row, lastUsedAt: at };",
+      "killedBy": "pool-slots-pin-and-email-redaction: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#equality-flip#0#if (!win || seconds === null) continue;",
+      "file": "src/usage.ts",
+      "line": 173,
+      "operator": "equality-flip",
+      "before": "\t\tif (!win || seconds === null) continue;",
+      "after": "\t\tif (!win || seconds !== null) continue;",
+      "killedBy": "codex-windows-by-length-and-reset: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#logical-flip#0#const timedOut = error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\");",
+      "file": "src/usage.ts",
+      "line": 262,
+      "operator": "logical-flip",
+      "before": "\t\tconst timedOut = error instanceof Error && (error.name === \"TimeoutError\" || error.name === \"AbortError\");",
+      "after": "\t\tconst timedOut = error instanceof Error || (error.name === \"TimeoutError\" || error.name === \"AbortError\");",
+      "killedBy": "timeout-abort-and-connection-errors: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/usage.ts#statement-deletion#0#return lines.join(\"\\n\");",
+      "file": "src/usage.ts",
+      "line": 297,
+      "operator": "statement-deletion",
+      "before": "\treturn lines.join(\"\\n\");",
+      "after": "",
+      "killedBy": "report-lines: undefined is not an object (evaluating 'text.split')"
+    }
+  ],
+  "survivors": []
+}

@@ -38,6 +38,8 @@ import { Hub, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { OmoClient } from "./omo/client.ts";
+import { bridgeLiveness, GenerationRouter, type GenerationEndpoint } from "./omo/generations.ts";
+import { activeRecord, readRegistry, slotUrl } from "./runtime/slots.ts";
 import { NATIVE_LIFECYCLE_PREFIX } from "./omo/lifecycle.ts";
 import { RECOVERY_RECEIPT_PREFIX } from "./omo/recovery-receipt.ts";
 import { fileScheduleSource, notionRoutineSource, ReminderLoop } from "./schedule/reminders.ts";
@@ -48,15 +50,16 @@ import { TranscriptLog } from "./transcript.ts";
 import { WorkRouter } from "./work.ts";
 import { WorkSlotError, WorkStatusFeed } from "./work-status.ts";
 import { watchConfigFromEnv, WorkWatcher } from "./work-watch.ts";
-import { MaintenanceController } from "./maintenance.ts";
+import { MaintenanceController, maintenanceAuth } from "./maintenance.ts";
 import { createVersionReport, LatestOmoLookup } from "./version.ts";
 import { createUsageReport } from "./usage.ts";
 import { agentDir, healthProviders, providerCount } from "./model-accounts.ts";
 import { installKind } from "./runtime/install-kind.ts";
-import { runtimeHome, runtimePaths } from "./runtime/paths.ts";
+import { type RuntimeSlot, runtimeHome, runtimePaths } from "./runtime/paths.ts";
 import { bunInstallDir, globalEngineVersion, healthOmo, pendingNotice, readGuardState, readStoreSchema, SCHEMA_TOO_NEW } from "./engine/schema-guard.ts";
 import { loadNotice, readConsent, readPending, startRefusal } from "./consent/consent.ts";
 import { engine } from "./engine/index.ts";
+import { manifestOf } from "./engine/install.ts";
 import { launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
 import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
 import { PHASE_LABELS, readState, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
@@ -125,9 +128,10 @@ const updateApi: UpdateApiDeps = {
 	kind: installKind(),
 	home: runtime.home,
 	backups: runtime.backups,
-	current: { version: GATEWAY_VERSION, engineOmo: engine.pinnedVersion() },
+	current: { version: GATEWAY_VERSION, engineOmo: engine.pinnedVersion(), engineRevision: manifestOf(engine.pinnedVersion())?.revision ?? 1 },
 	resolve: (version) => resolveTarget(version, { env: process.env, fetch, readEntry: tarEntry, dir: updateDir(runtime.home) }),
 	busy: () => hub.busy(),
+	draining: () => omo.slots().some((view) => !view.active && view.status === "ready"),
 	consent: () => readConsent(runtime.home),
 	pending: () => readPending(runtime.home),
 	store: () => readStoreSchema(agentDir()),
@@ -177,11 +181,26 @@ const workStatus = new WorkStatusFeed(store, hub, watcher, (data) => publish({
 let syncQuestionNotifications: () => void = () => {};
 
 const omoToken = readFileSync(config.omoTokenFile, "utf8").trim();
-// Stable for this gateway database, never implicitly shared with RPC observers.
-const connectionId = store.getSetting("omo.requesterConnectionId") ?? crypto.randomUUID();
-store.setSetting("omo.requesterConnectionId", connectionId);
+// Stable for this gateway database, never implicitly shared with RPC observers. Each runtime slot has its own.
+function requesterId(slot: RuntimeSlot): string {
+	const key = slot === "a" ? "omo.requesterConnectionId" : `omo.requesterConnectionId.${slot}`;
+	const id = store.getSetting(key) ?? crypto.randomUUID();
+	store.setSetting(key, id);
+	return id;
+}
+// Improvement 77: with run/runtime-slots.json the gateway connects to every listed generation; without it (or with an
+// explicit ZGW_OMO_URL, as in Docker and the tests) it has one generation, as before.
+const slotRegistry = process.env.ZGW_OMO_URL ? null : readRegistry(runtime.slotsFile);
+const endpoints: GenerationEndpoint[] = slotRegistry === null
+	? [{ slot: "a", url: config.omoUrl }]
+	: slotRegistry.slots.map((record) => ({ slot: record.slot, url: slotUrl(record) }));
 let connectionGeneration = 0;
-const omo = new OmoClient(config.omoUrl, omoToken, {
+const omo = new GenerationRouter(endpoints, slotRegistry === null ? "a" : activeRecord(slotRegistry).slot, {
+	connect: (endpoint, handlers) => new OmoClient(endpoint.url, omoToken, handlers, requesterId(endpoint.slot)),
+	liveness: (endpoint) => bridgeLiveness(endpoint.url, omoToken),
+	log: (line) => console.log(line),
+}, {
+	onReleased: () => releaseRecovery(),
 	onLifecycle: (record) => console.log(NATIVE_LIFECYCLE_PREFIX + JSON.stringify(record)),
 	onRecoveryReceipt: (record) => console.log(RECOVERY_RECEIPT_PREFIX + JSON.stringify(record)),
 	onEvent: (e) => {
@@ -210,7 +229,26 @@ const omo = new OmoClient(config.omoUrl, omoToken, {
 			return new Response();
 		}).catch((error) => console.error("work recovery:", error));
 	},
-}, connectionId);
+});
+// Sessions released by the draining generation reopen on the active one: main through recover(), and a work only when
+// a decision still waits on it (its parked question is asked again there). Releases during one recovery run coalesce.
+let releaseRunning: Promise<void> | null = null;
+let releaseAgain = false;
+function releaseRecovery(): void {
+	if (releaseRunning !== null) {
+		releaseAgain = true;
+		return;
+	}
+	releaseRunning = (async () => {
+		do {
+			releaseAgain = false;
+			await hub.recover().catch((error) => console.error("runtime release recovery:", error));
+			const waiting = new Set(store.allDecisions().filter((decision) => decision.workId !== null &&
+				decision.status !== "closed" && decision.status !== "delivered").map((decision) => decision.workId!));
+			for (const workId of waiting) await work.reconcile(workId).catch((error) => console.error(`runtime release work ${workId}:`, error));
+		} while (releaseAgain);
+	})().finally(() => { releaseRunning = null; });
+}
 const work = new WorkRouter(store, omo, {
 	sessionDir: config.omoSessionDir,
 	permissionPreset: config.omoPermissionPreset,
@@ -272,7 +310,7 @@ const summarizer = new SpeechSummarizer(omo, {
 	cwd: config.omoCwd,
 	models: parseSummaryModels(config.ttsSummaryModels),
 });
-const maintenance = new MaintenanceController(hub, config.omoUrl, omoToken, async () => {
+const maintenance = new MaintenanceController(hub, () => omo.slots().find((view) => view.active)?.url ?? config.omoUrl, omoToken, async () => {
 	const activityRecovery = hub.beginActivityRecovery();
 	await hub.admitWorkRequest(async () => {
 		await hub.recover();
@@ -505,6 +543,7 @@ function deviceAdmin(req: Request, url: URL): Response {
 async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promise<Response | undefined> {
 	const url = new URL(req.url);
 	if (url.pathname === "/internal/maintenance") return maintenance.handle(req, trusted);
+	if (url.pathname === "/internal/runtime") return runtimeApi(req, trusted);
 	if (url.pathname === "/internal/work") return hub.admitWorkRequest(() => work.handleHttp(req, trusted, omoToken));
 	if (url.pathname === "/internal/omo-check") return hub.admitWorkRequest(() => omoCheck.handle(req, trusted));
 	let deviceId: string | null = null;
@@ -610,6 +649,39 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 	return nativeRoute ? hub.admitWorkRequest(() => routeApi(req, url)) : routeApi(req, url);
 }
 
+function runtimeView(): Record<string, unknown> {
+	return { active: omo.activeSlot, slots: omo.slots().map(({ url: _url, ...view }) => view) };
+}
+
+/** Improvement 77: the update handoff asks the gateway to re-read run/runtime-slots.json (add, promote, remove generations). */
+async function runtimeApi(req: Request, trusted: boolean): Promise<Response> {
+	const denied = maintenanceAuth(req, trusted, omoToken);
+	if (denied) return denied;
+	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+	const body = await req.json().catch(() => null) as { action?: unknown } | null;
+	if (body?.action === "reload") {
+		let registry;
+		try {
+			registry = readRegistry(runtime.slotsFile);
+		} catch (error) {
+			return Response.json({ error: error instanceof Error ? error.message : String(error), ...runtimeView() }, { status: 409 });
+		}
+		if (registry === null) return Response.json({ error: "runtime_slots_missing", ...runtimeView() }, { status: 409 });
+		for (const record of registry.slots) omo.addSlot({ slot: record.slot, url: slotUrl(record) });
+		try {
+			await omo.promote(activeRecord(registry).slot);
+		} catch (error) {
+			return Response.json({ error: error instanceof Error ? error.message : String(error), ...runtimeView() }, { status: 409 });
+		}
+		for (const view of omo.slots()) if (!registry.slots.some((record) => record.slot === view.slot)) omo.removeSlot(view.slot);
+	} else if (body?.action === "notice") {
+		const message = (body as { message?: unknown }).message;
+		if (typeof message !== "string" || message.trim() === "") return Response.json({ error: "message_required" }, { status: 400 });
+		hub.runtimeNotice(message.trim());
+	} else if (body?.action !== "status") return Response.json({ error: "unknown_action" }, { status: 400 });
+	return Response.json(runtimeView());
+}
+
 async function routeApi(req: Request, url: URL): Promise<Response> {
 	if (url.pathname === "/api/decisions" || url.pathname.startsWith("/api/decisions/")) {
 		return decisions.handleHttp(req);
@@ -627,6 +699,7 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 			maintenanceHeld: hub.maintenanceOwner() !== null,
 			// Bug 72: what holds each conversation's automatic session rotation now.
 			rotation: hub.rotationStatus(),
+			runtime: runtimeView(),
 			voice: voiceSetting.enabled() ? "on" : "off",
 			...healthProviders(installKind(), agentDir()),
 		});
