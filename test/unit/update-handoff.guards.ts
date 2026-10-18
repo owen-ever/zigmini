@@ -42,6 +42,8 @@ function fake(m: Modules, script: Script = {}) {
 	let oldPolls = 0;
 	let deadline = now + (script.deadlineMs ?? 6 * 3_600_000);
 	let shortened = false;
+	let terminated = false;
+	let afterTerminate = 0;
 	const deps: HandoffModule.HandoffDeps = {
 		version: "0.8.1",
 		legacyPort: 18990,
@@ -55,6 +57,8 @@ function fake(m: Modules, script: Script = {}) {
 			calls.push(`${action} ${record.slot}`);
 			if (action === "drain" && script.drainFails) return null;
 			if (record.state === "starting" || record.state === "active") return { omo: script.neverRunning ? "exited" : "running", draining: false, pid: 2 };
+			if (action === "terminate") terminated = true;
+			if (action === "status" && terminated) return { omo: ++afterTerminate > 2 ? "exited" : "running", draining: true, pid: 1 };
 			if (action === "status") {
 				oldPolls++;
 				return { omo: oldPolls > (script.runningPolls ?? 0) ? "exited" : "running", draining: true, pid: 1 };
@@ -111,6 +115,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(promoted?.slots.map((r) => [r.slot, r.state]), [["a", "draining"], ["b", "active"]]);
 		deepStrictEqual(final?.slots.map((r) => [r.slot, r.state, r.version, r.engine]), [["b", "active", "0.8.1", "5.1.30-zgw.2"]]);
 		strictEqual(f.registries.length, 3);
+		ok(f.registries.every((registry) => registry?.schema === 1));
 		deepStrictEqual(f.notices, ["업데이트 0.8.1 마무리: 모든 세션이 새 세대로 옮겨졌고 이전 세대를 종료했습니다."]);
 	} },
 	{ name: "the-next-handoff-goes-back-to-slot-a-and-keeps-the-previous-snapshot", run: async (m) => {
@@ -189,6 +194,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(ticks >= 60 && ticks <= 62, `ticks ${ticks}`);
 		deepStrictEqual(f.notices, ["업데이트 0.8.1 마무리: 이전 세대가 마감까지 끝나지 않은 세션을 정리하고 종료했습니다."]);
 		ok(f.calls.indexOf("terminate a") < f.calls.indexOf("stop a"));
+		deepStrictEqual(f.calls.slice(f.calls.indexOf("terminate a") + 1, f.calls.indexOf("stop a")), ["status a", "status a", "status a"]);
 	} },
 	{ name: "a-shortened-deadline-is-announced-once-and-ends-the-drain-earlier", run: async (m) => {
 		const f = fake(m, { runningPolls: Infinity, shortenAtMs: 10 * 60_000 });
