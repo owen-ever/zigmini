@@ -1,0 +1,413 @@
+{
+  "root": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw77-run-fr9Qgp",
+  "records": [
+    {
+      "experiment": "preflight",
+      "data": {
+        "fsevent": [
+          8355840
+        ],
+        "big": [],
+        "disk": "Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s5   460Gi   354Gi    62Gi    86%    7.3M  650M    1%   /System/Volumes/Data\n",
+        "conditions": {
+          "pressureLevel": 1,
+          "memBytes": 25769803776,
+          "availableBytes": 7852965888,
+          "swapUsedBytes": 4682940416,
+          "activeTreeRss": 4987469824,
+          "newTreeRss": 32440320
+        },
+        "productionOmoPid": 25645,
+        "productionOmoTreeRss": 4987469824,
+        "ownedDriverTreeRss": 32440320,
+        "heavyLock": "78618"
+      }
+    },
+    {
+      "experiment": "E4-empty",
+      "data": {
+        "pressureLevel": 1,
+        "memBytes": 25769803776,
+        "availableBytes": 7600652288,
+        "swapUsedBytes": 4682940416,
+        "activeTreeRss": 292732928,
+        "newTreeRss": 5370724352,
+        "candidatePid": 78632,
+        "productionOmoPid": 25645,
+        "productionOmoTreeRss": 5370724352
+      }
+    },
+    {
+      "experiment": "E4-one",
+      "data": {
+        "pressureLevel": 1,
+        "memBytes": 25769803776,
+        "availableBytes": 7762853888,
+        "swapUsedBytes": 4682940416,
+        "activeTreeRss": 639123456,
+        "newTreeRss": 5580767232,
+        "candidatePid": 78632,
+        "productionOmoPid": 25645,
+        "productionOmoTreeRss": 5580767232
+      }
+    },
+    {
+      "experiment": "E4-five",
+      "data": {
+        "pressureLevel": 1,
+        "memBytes": 25769803776,
+        "availableBytes": 7427440640,
+        "swapUsedBytes": 4682940416,
+        "activeTreeRss": 2173190144,
+        "newTreeRss": 6237798400,
+        "candidatePid": 78632,
+        "productionOmoPid": 25645,
+        "productionOmoTreeRss": 6237798400
+      }
+    },
+    {
+      "experiment": "E4-production-readonly",
+      "data": {
+        "bridgePid": 25641,
+        "pressureLevel": 1,
+        "memBytes": 25769803776,
+        "availableBytes": 7272349696,
+        "swapUsedBytes": 4682940416,
+        "activeTreeRss": 6614450176,
+        "newTreeRss": null
+      }
+    },
+    {
+      "experiment": "E5",
+      "data": {
+        "oldMarker": "v1",
+        "session1AfterEdit": "v1",
+        "session2": "v2",
+        "otherHostSession": "v2"
+      }
+    },
+    {
+      "experiment": "E2",
+      "data": {
+        "hosts": [
+          78632,
+          78634
+        ],
+        "agent": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw77-run-fr9Qgp/agent",
+        "protocols": [
+          {
+            "protocolVersion": 1,
+            "serverVersion": "2026.10.11",
+            "capabilities": [
+              "multi_session",
+              "auto_title_sessions",
+              "media_placeholders",
+              "durable_client_message_id",
+              "continue_from_leaf",
+              "session_held",
+              "retain_on_disconnect",
+              "session_context",
+              "session_kind",
+              "auto_title_per_session",
+              "durable_session_id",
+              "moved_path_guard",
+              "prompt_surface",
+              "prompt_surface_chat",
+              "browser_engine",
+              "retry_fallback_profile",
+              "permission_preset_accept_edits",
+              "permission_preset_auto",
+              "warm",
+              "generation_handoff",
+              "runtime_identity_handover"
+            ],
+            "mode": "multi",
+            "instanceId": "9a31ad3c-f509-4f9f-acb5-152c2e004b25",
+            "generation": 0,
+            "engineVersion": "2026.10.11",
+            "engineOrdinal": [
+              2026,
+              10,
+              11,
+              0,
+              0
+            ],
+            "launch_profile": {
+              "profile_id": "9951b5abb283ff39ac0106fdda351735da89881298f80c2fd5373990f0e40132",
+              "core": {
+                "extensions": [
+                  "/private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin",
+                  "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw77-run-fr9Qgp/marker.ts"
+                ],
+                "multi_session": true,
+                "session_runtime": "in-process"
+              }
+            },
+            "memory_pressure": false,
+            "runtimeBuildId": "sha256:44270f9802dd3ebe2a20482f0c0879abc5b9254d1d666468b7832eade2fc8861"
+          },
+          {
+            "protocolVersion": 1,
+            "serverVersion": "2026.10.11",
+            "capabilities": [
+              "multi_session",
+              "auto_title_sessions",
+              "media_placeholders",
+              "durable_client_message_id",
+              "continue_from_leaf",
+              "session_held",
+              "retain_on_disconnect",
+              "session_context",
+              "session_kind",
+              "auto_title_per_session",
+              "durable_session_id",
+              "moved_path_guard",
+              "prompt_surface",
+              "prompt_surface_chat",
+              "browser_engine",
+              "retry_fallback_profile",
+              "permission_preset_accept_edits",
+              "permission_preset_auto",
+              "warm",
+              "generation_handoff",
+              "runtime_identity_handover"
+            ],
+            "mode": "multi",
+            "instanceId": "2feaea90-af51-4f62-9083-e49660d2d5f5",
+            "generation": 0,
+            "engineVersion": "2026.10.11",
+            "engineOrdinal": [
+              2026,
+              10,
+              11,
+              0,
+              0
+            ],
+            "launch_profile": {
+              "profile_id": "9951b5abb283ff39ac0106fdda351735da89881298f80c2fd5373990f0e40132",
+              "core": {
+                "extensions": [
+                  "/private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin",
+                  "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw77-run-fr9Qgp/marker.ts"
+                ],
+                "multi_session": true,
+                "session_runtime": "in-process"
+              }
+            },
+            "memory_pressure": false,
+            "runtimeBuildId": "sha256:44270f9802dd3ebe2a20482f0c0879abc5b9254d1d666468b7832eade2fc8861"
+          }
+        ],
+        "hostTrees": [
+          [
+            {
+              "pid": 78654,
+              "ppid": 78632,
+              "rss": 41248,
+              "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-lifecycle.js --socket /private/tmp/omo-rpc-ae65505e/p-eeb261560ace55aa.sock --owner-fd 3 --session-runtime in-process --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin/extensions/omo-member.js"
+            },
+            {
+              "pid": 78676,
+              "ppid": 78654,
+              "rss": 219488,
+              "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/cli-main.js --mode rpc --multi-session --listen unix:///var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/senpi-rpc-host-internal-60d19be1/host.sock --session-runtime in-process --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin/extensions/omo-member.js"
+            },
+            {
+              "pid": 78698,
+              "ppid": 78632,
+              "rss": 40400,
+              "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-lifecycle.js --socket /private/tmp/omo-rpc-ae65505e/p-f48e40bc6c94ecde.sock --owner-fd 3 --session-runtime in-process --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin/extensions/omo-member.js"
+            },
+            {
+              "pid": 78706,
+              "ppid": 78698,
+              "rss": 263488,
+              "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/cli-main.js --mode rpc --multi-session --listen unix:///var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/senpi-rpc-host-internal-96cc1808/host.sock --session-runtime in-process --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin/extensions/omo-member.js"
+            },
+            {
+              "pid": 78728,
+              "ppid": 78632,
+              "rss": 40368,
+              "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-lifecycle.js --socket /private/tmp/omo-rpc-ae65505e/p-b33e9ad175ab31ec.sock --owner-fd 3 --session-runtime in-process --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin/extensions/omo-member.js"
+            },
+            {
+              "pid": 78736,
+              "ppid": 78728,
+              "rss": 246000,
+              "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/cli-main.js --mode rpc --multi-session --listen unix:///var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/senpi-rpc-host-internal-5ec9da48/host.sock --session-runtime in-process --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin/extensions/omo-member.js"
+            },
+            {
+              "pid": 78759,
+              "ppid": 78632,
+              "rss": 40848,
+              "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-lifecycle.js --socket /private/tmp/omo-rpc-ae65505e/p-ce162a4492678fa3.sock --owner-fd 3 --session-runtime in-process --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin/extensions/omo-member.js"
+            },
+            {
+              "pid": 78767,
+              "ppid": 78759,
+              "rss": 234144,
+              "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/cli-main.js --mode rpc --multi-session --listen unix:///var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/senpi-rpc-host-internal-b331b061/host.sock --session-runtime in-process --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin/extensions/omo-member.js"
+            },
+            {
+              "pid": 78804,
+              "ppid": 78632,
+              "rss": 41632,
+              "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/modes/rpc/host-lifecycle.js --socket /private/tmp/omo-rpc-ae65505e/p-fe374085b9638932.sock --owner-fd 3 --session-runtime in-process --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin/extensions/omo-member.js"
+            },
+            {
+              "pid": 78809,
+              "ppid": 78804,
+              "rss": 314528,
+              "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/cli-main.js --mode rpc --multi-session --listen unix:///var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/senpi-rpc-host-internal-e86b4f3b/host.sock --session-runtime in-process --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin/extensions/omo-member.js"
+            },
+            {
+              "pid": 78632,
+              "ppid": 78622,
+              "rss": 973696,
+              "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/cli.js --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin --mode rpc --listen unix:///var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw77-run-fr9Qgp/A.sock --session-dir /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw77-run-fr9Qgp/sessions -e /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw77-run-fr9Qgp/marker.ts"
+            }
+          ],
+          [
+            {
+              "pid": 78634,
+              "ppid": 78622,
+              "rss": 437680,
+              "command": "/opt/homebrew/Cellar/bun/1.4.2/bin/bun /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/@code-yeongyu/senpi/dist/cli.js --extension /private/tmp/zgw77.ac9Z18/omo/5.1.30-zgw/node_modules/omo-ai/plugin --mode rpc --listen unix:///var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw77-run-fr9Qgp/B.sock --session-dir /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw77-run-fr9Qgp/sessions -e /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw77-run-fr9Qgp/marker.ts"
+            }
+          ]
+        ],
+        "auth": "{\"fake\":{\"type\":\"api_key\",\"key\":\"fake\"}}",
+        "settings": "{\"defaultProvider\":\"fake\",\"defaultModel\":\"fake-1\",\"permissionPreset\":\"full-access\",\"disabledBuiltinExtensions\":[\"mcp\"],\"compaction\":{\"enabled\":false},\"memory\":{\"enabled\":false}}",
+        "authUnchanged": true,
+        "settingsUnchanged": true,
+        "rpcFiles": [
+          "rpc-host-daemon",
+          "rpc",
+          "rpc-host-daemon/bd8bea5f9b5ad010",
+          "rpc-host-daemon/5adbbbf37fe5b6b4",
+          "rpc-host-daemon/a41225c859d16ddd",
+          "rpc-host-daemon/gc-last-run.json",
+          "rpc-host-daemon/8847a330b47fbd1c",
+          "rpc-host-daemon/cf2ef43065029172",
+          "rpc-host-daemon/layout.json",
+          "rpc-host-daemon/d9ddf2210b6dfa6c",
+          "rpc-host-daemon/bc2b6e65a5595afa",
+          "rpc/task-stores.json",
+          "rpc-host-daemon/bd8bea5f9b5ad010/stderr.log",
+          "rpc-host-daemon/bd8bea5f9b5ad010/settings.json",
+          "rpc-host-daemon/bd8bea5f9b5ad010/reservations",
+          "rpc-host-daemon/bd8bea5f9b5ad010/endpoint.json",
+          "rpc-host-daemon/bd8bea5f9b5ad010/generations",
+          "rpc-host-daemon/bd8bea5f9b5ad010/host.pid",
+          "rpc-host-daemon/5adbbbf37fe5b6b4/reservations",
+          "rpc-host-daemon/a41225c859d16ddd/stderr.log",
+          "rpc-host-daemon/a41225c859d16ddd/settings.json",
+          "rpc-host-daemon/a41225c859d16ddd/reservations",
+          "rpc-host-daemon/a41225c859d16ddd/endpoint.json",
+          "rpc-host-daemon/a41225c859d16ddd/generations",
+          "rpc-host-daemon/a41225c859d16ddd/host.pid",
+          "rpc-host-daemon/8847a330b47fbd1c/stderr.log",
+          "rpc-host-daemon/8847a330b47fbd1c/settings.json",
+          "rpc-host-daemon/8847a330b47fbd1c/reservations",
+          "rpc-host-daemon/8847a330b47fbd1c/endpoint.json",
+          "rpc-host-daemon/8847a330b47fbd1c/generations",
+          "rpc-host-daemon/8847a330b47fbd1c/host.pid",
+          "rpc-host-daemon/cf2ef43065029172/reservations",
+          "rpc-host-daemon/d9ddf2210b6dfa6c/stderr.log",
+          "rpc-host-daemon/d9ddf2210b6dfa6c/settings.json",
+          "rpc-host-daemon/d9ddf2210b6dfa6c/reservations",
+          "rpc-host-daemon/d9ddf2210b6dfa6c/endpoint.json",
+          "rpc-host-daemon/d9ddf2210b6dfa6c/generations",
+          "rpc-host-daemon/d9ddf2210b6dfa6c/host.pid",
+          "rpc-host-daemon/bc2b6e65a5595afa/stderr.log",
+          "rpc-host-daemon/bc2b6e65a5595afa/settings.json",
+          "rpc-host-daemon/bc2b6e65a5595afa/reservations",
+          "rpc-host-daemon/bc2b6e65a5595afa/endpoint.json",
+          "rpc-host-daemon/bc2b6e65a5595afa/generations",
+          "rpc-host-daemon/bc2b6e65a5595afa/host.pid",
+          "rpc-host-daemon/bd8bea5f9b5ad010/generations/e8997719-8e6d-40e6-9ed7-f4bf49f3ab0c",
+          "rpc-host-daemon/a41225c859d16ddd/generations/a67c1143-6e83-4780-92c2-d05c3149e6f3",
+          "rpc-host-daemon/8847a330b47fbd1c/generations/d18c8293-2959-4190-9f43-a2e67566ed28",
+          "rpc-host-daemon/d9ddf2210b6dfa6c/generations/0e5dc121-5f3d-4afa-88be-6c7e3102019f",
+          "rpc-host-daemon/bc2b6e65a5595afa/generations/42bea94b-1fde-49fa-991a-25fa26f78400",
+          "rpc-host-daemon/bd8bea5f9b5ad010/generations/e8997719-8e6d-40e6-9ed7-f4bf49f3ab0c/host-child.pid",
+          "rpc-host-daemon/bd8bea5f9b5ad010/generations/e8997719-8e6d-40e6-9ed7-f4bf49f3ab0c/settings.json",
+          "rpc-host-daemon/bd8bea5f9b5ad010/generations/e8997719-8e6d-40e6-9ed7-f4bf49f3ab0c/owner.json",
+          "rpc-host-daemon/bd8bea5f9b5ad010/generations/e8997719-8e6d-40e6-9ed7-f4bf49f3ab0c/scratch",
+          "rpc-host-daemon/bd8bea5f9b5ad010/generations/e8997719-8e6d-40e6-9ed7-f4bf49f3ab0c/host-alive.json",
+          "rpc-host-daemon/bd8bea5f9b5ad010/generations/e8997719-8e6d-40e6-9ed7-f4bf49f3ab0c/host.pid",
+          "rpc-host-daemon/a41225c859d16ddd/generations/a67c1143-6e83-4780-92c2-d05c3149e6f3/host-child.pid",
+          "rpc-host-daemon/a41225c859d16ddd/generations/a67c1143-6e83-4780-92c2-d05c3149e6f3/settings.json",
+          "rpc-host-daemon/a41225c859d16ddd/generations/a67c1143-6e83-4780-92c2-d05c3149e6f3/owner.json",
+          "rpc-host-daemon/a41225c859d16ddd/generations/a67c1143-6e83-4780-92c2-d05c3149e6f3/scratch",
+          "rpc-host-daemon/a41225c859d16ddd/generations/a67c1143-6e83-4780-92c2-d05c3149e6f3/host-alive.json",
+          "rpc-host-daemon/a41225c859d16ddd/generations/a67c1143-6e83-4780-92c2-d05c3149e6f3/host.pid",
+          "rpc-host-daemon/8847a330b47fbd1c/generations/d18c8293-2959-4190-9f43-a2e67566ed28/host-child.pid",
+          "rpc-host-daemon/8847a330b47fbd1c/generations/d18c8293-2959-4190-9f43-a2e67566ed28/settings.json",
+          "rpc-host-daemon/8847a330b47fbd1c/generations/d18c8293-2959-4190-9f43-a2e67566ed28/owner.json",
+          "rpc-host-daemon/8847a330b47fbd1c/generations/d18c8293-2959-4190-9f43-a2e67566ed28/scratch",
+          "rpc-host-daemon/8847a330b47fbd1c/generations/d18c8293-2959-4190-9f43-a2e67566ed28/host-alive.json",
+          "rpc-host-daemon/8847a330b47fbd1c/generations/d18c8293-2959-4190-9f43-a2e67566ed28/host.pid",
+          "rpc-host-daemon/d9ddf2210b6dfa6c/generations/0e5dc121-5f3d-4afa-88be-6c7e3102019f/host-child.pid",
+          "rpc-host-daemon/d9ddf2210b6dfa6c/generations/0e5dc121-5f3d-4afa-88be-6c7e3102019f/settings.json",
+          "rpc-host-daemon/d9ddf2210b6dfa6c/generations/0e5dc121-5f3d-4afa-88be-6c7e3102019f/owner.json",
+          "rpc-host-daemon/d9ddf2210b6dfa6c/generations/0e5dc121-5f3d-4afa-88be-6c7e3102019f/scratch",
+          "rpc-host-daemon/d9ddf2210b6dfa6c/generations/0e5dc121-5f3d-4afa-88be-6c7e3102019f/host-alive.json",
+          "rpc-host-daemon/d9ddf2210b6dfa6c/generations/0e5dc121-5f3d-4afa-88be-6c7e3102019f/host.pid",
+          "rpc-host-daemon/bc2b6e65a5595afa/generations/42bea94b-1fde-49fa-991a-25fa26f78400/host-child.pid",
+          "rpc-host-daemon/bc2b6e65a5595afa/generations/42bea94b-1fde-49fa-991a-25fa26f78400/settings.json",
+          "rpc-host-daemon/bc2b6e65a5595afa/generations/42bea94b-1fde-49fa-991a-25fa26f78400/owner.json",
+          "rpc-host-daemon/bc2b6e65a5595afa/generations/42bea94b-1fde-49fa-991a-25fa26f78400/scratch",
+          "rpc-host-daemon/bc2b6e65a5595afa/generations/42bea94b-1fde-49fa-991a-25fa26f78400/host-alive.json",
+          "rpc-host-daemon/bc2b6e65a5595afa/generations/42bea94b-1fde-49fa-991a-25fa26f78400/host.pid"
+        ],
+        "logWarnings": []
+      }
+    },
+    {
+      "experiment": "E3-pending",
+      "data": {
+        "root": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw77-run-fr9Qgp",
+        "hosts": [
+          78632,
+          78634
+        ]
+      }
+    },
+    {
+      "experiment": "postflight",
+      "data": {
+        "fsevent": [
+          7208960
+        ],
+        "big": [],
+        "disk": "Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on\n/dev/disk3s5   460Gi   354Gi    62Gi    86%    7.3M  650M    1%   /System/Volumes/Data\n",
+        "conditions": {
+          "pressureLevel": 1,
+          "memBytes": 25769803776,
+          "availableBytes": 7020494848,
+          "swapUsedBytes": 4682940416,
+          "activeTreeRss": 6318637056,
+          "newTreeRss": 2983919616
+        },
+        "productionOmoPid": 25645,
+        "productionOmoTreeRss": 6318637056,
+        "ownedDriverTreeRss": 2983919616,
+        "heavyLock": "78618"
+      }
+    },
+    {
+      "experiment": "cleanup",
+      "data": {
+        "pids": [
+          78630,
+          78631,
+          78632,
+          78634
+        ],
+        "errors": [],
+        "root": "/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw77-run-fr9Qgp"
+      }
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+OWNED_CLEANUP_COMPLETE
+FSEVENTSD_KIB 8368
+Filesystem      Size    Used   Avail Capacity iused ifree %iused  Mounted on
+/dev/disk3s5   460Gi   354Gi    60Gi    86%    7.3M  634M    1%   /System/Volumes/Data
