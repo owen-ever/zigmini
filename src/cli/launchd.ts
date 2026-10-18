@@ -20,9 +20,13 @@ export const SCRIPTS: Readonly<Record<(typeof RUN_SERVICES)[number], string>> = 
 export const PROTECTED_FOLDERS = ["Documents", "Desktop", "Downloads"] as const;
 export const SYSTEM_PATH = "/usr/bin:/bin:/usr/sbin:/sbin";
 export const THROTTLE_SECONDS = 10;
-export const HEALTH_WAIT_MS = 120_000;
 export const STOP_WAIT_MS = 15_000;
 export const KILL_WAIT_MS = 2_000;
+/** Bug 104: reconnect recovery reopens every work session, so a gateway can need minutes; the same 600 s as deploy.sh. */
+export const HEALTH_WAIT_MS = 600_000;
+/** Bug 104: a busy gateway answered /api/health after 5.5-6.6 s, past the old 3 s (here) and 5 s (migrate-run) limits. */
+export const HEALTH_REQUEST_MS = 15_000;
+export const PROGRESS_EVERY_MS = 30_000;
 export const LEGACY_REFUSAL = "이 맥은 옛 실행 방식입니다. `zigmini migrate`를 쓰세요";
 
 export interface LaunchdContext {
@@ -313,11 +317,18 @@ export function healthUrl(ctx: LaunchdContext): string {
 }
 
 export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext): Promise<boolean> {
-	const deadline = deps.now() + HEALTH_WAIT_MS;
+	const started = deps.now();
+	const deadline = started + HEALTH_WAIT_MS;
+	let report = started + PROGRESS_EVERY_MS;
 	for (;;) {
 		const health = await deps.health(healthUrl(ctx));
 		if (health?.omo === "ready") return true;
-		if (deps.now() >= deadline) return false;
+		const now = deps.now();
+		if (now >= deadline) return false;
+		if (now >= report) {
+			deps.out(`아직 준비 중 (${Math.round((now - started) / 1000)}초 경과): ${health === null ? "health 응답 없음" : `HTTP ${health.status}, omo=${health.omo ?? "?"}`}\n`);
+			report += PROGRESS_EVERY_MS;
+		}
 		await deps.sleep(1000);
 	}
 }
@@ -553,7 +564,7 @@ export function systemDeps(): LaunchdDeps {
 		mkdir: (path) => mkdirSync(path, { recursive: true }),
 		health: async (url) => {
 			try {
-				const response = await fetch(url, { signal: AbortSignal.timeout(3000) });
+				const response = await fetch(url, { signal: AbortSignal.timeout(HEALTH_REQUEST_MS) });
 				const body = await response.json().catch(() => ({})) as { omo?: unknown; voice?: unknown };
 				return { status: response.status, omo: typeof body.omo === "string" ? body.omo : null, voice: typeof body.voice === "string" ? body.voice : null };
 			} catch {

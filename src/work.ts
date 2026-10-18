@@ -600,7 +600,8 @@ export class WorkRouter {
 				this.report(work, entry, entry.id);
 			} catch (error) {
 				// The live report call already showed the worker this refusal; recovery skips the entry.
-				if (error instanceof WorkStoreError && error.code === "question_without_decision") continue;
+				// Unresolved commands retain their receipt state; completion needs a new valid report.
+				if (error instanceof WorkStoreError && ["question_without_decision", "unresolved_work_commands"].includes(error.code)) continue;
 				if (!(error instanceof WorkStoreError) || error.code !== "required_decisions_pending") throw error;
 				deferred = Math.min(deferred, index);
 			}

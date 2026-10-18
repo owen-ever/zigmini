@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { CONSENT_QUESTION, CONSENT_WORD, EXIT_DECLINED } from "../consent/consent.ts";
-import { agentLabel, bootstrap, bunInstallRoot, type LaunchdContext, type LaunchdDeps, plistPath } from "../cli/launchd.ts";
+import { agentLabel, bootstrap, bunInstallRoot, HEALTH_REQUEST_MS, type LaunchdContext, type LaunchdDeps, plistPath } from "../cli/launchd.ts";
 import { UPDATE_STATUS_PATH } from "./check.ts";
 import { type CommandOutput, type HelperDeps, type Probe, runHelper } from "./helper.ts";
 import { PHASE_LABELS, parseRequest, parseState, readJson, REQUEST_FILE, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, type UpdateState, updateDir } from "./state.ts";
@@ -127,11 +127,12 @@ export async function updateCommand(argv: readonly string[], deps: UpdateCliDeps
 	}
 }
 
+/** One health and update-status read; a busy gateway can take 5-15 s to answer (bug 104), so each request may take HEALTH_REQUEST_MS. */
 export async function probe(webPort: number): Promise<Probe | null> {
 	try {
-		const health = await fetch(`http://127.0.0.1:${webPort}/api/health`, { signal: AbortSignal.timeout(3000) });
+		const health = await fetch(`http://127.0.0.1:${webPort}/api/health`, { signal: AbortSignal.timeout(HEALTH_REQUEST_MS) });
 		const body = await health.json().catch(() => ({})) as { omo?: unknown };
-		const status = await fetch(`http://127.0.0.1:${webPort}${UPDATE_STATUS_PATH}`, { signal: AbortSignal.timeout(3000) })
+		const status = await fetch(`http://127.0.0.1:${webPort}${UPDATE_STATUS_PATH}`, { signal: AbortSignal.timeout(HEALTH_REQUEST_MS) })
 			.then((res) => res.json() as Promise<{ current?: unknown }>).catch(() => null);
 		return { status: health.status, omo: typeof body.omo === "string" ? body.omo : null, version: typeof status?.current === "string" ? status.current : null };
 	} catch {

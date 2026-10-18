@@ -13,7 +13,8 @@ import type { RestartTarget, UntouchedFailure, UpdateStrategy } from "./strategy
  * link and the consent, start, and wait for the old version's web.
  */
 
-export const READY_WAIT_MS = 120_000;
+/** The same 600 s as `zigmini start` (bug 104): reconnect recovery can keep a correct new version from being ready for minutes. */
+export const READY_WAIT_MS = 600_000;
 export const STOP_WAIT_MS = 15_000;
 export const LOST_RECORDS = "업데이트 전 백업 뒤에 생긴 기록(대화 등)은 없어졌을 수 있습니다.";
 export const UPDATE_AGAIN = "옛 엔진이 공유 폴더 스키마를 읽지 못해 브리지가 멈췄습니다. 다시 업데이트하세요(새 엔진 필요).";

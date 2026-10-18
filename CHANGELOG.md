@@ -4,10 +4,22 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
-- 테스트(버그 110): `deploy.sh` 감시 테스트가 부하가 많은 맥에서 bun 기본 5초 제한을 넘어 거짓 실패하던 문제를 고쳤습니다. 가짜 명령 프로세스를 100번 넘게 띄우는 테스트라 제한을 60초로 둡니다. 제품 동작은 바뀌지 않습니다.
 - 업데이트(개선 77): 새 업데이트 전략 `generationHandoff`를 더했습니다. 설치된 새 패키지가 `package.json` `zigmini.updateStrategies`에 이 전략을 두면 도우미가 새 패키지의 `zigmini _update-handoff`를 실행합니다. 새 실행 세대를 빈 슬롯에서 띄워 확인하고, 게이트웨이만 다시 시작하고, 새 세대를 승격하고, 이전 세대를 네이티브 drain으로 배수합니다. 새 세대 확인에 실패하면 실행 중인 것은 건드리지 않고 설치만 되돌립니다(DB 복원 없음). 무중단 전략이면 바쁜 게이트웨이도 업데이트를 거부하지 않고, 이전 세대를 정리하는 동안에는 다음 업데이트를 거부합니다. park된 필수 질문이 새 세대에서 새 요청 id로 다시 나오면 같은 결정 행에 다시 묶습니다(`decision.rebound`). GC는 살아 있는 슬롯의 엔진 데몬을 멈추지 않습니다.
 - 게이트웨이·브리지(개선 77, 무중단 업그레이드 준비): 실행 슬롯 a·b(슬롯 b는 `-b` 파일 이름과 다음 브리지 포트), 슬롯 기록 파일 `run/runtime-slots.json`, 세대 실행본 사본(`generations/`), 게이트웨이의 세대 라우터(세션마다 소유 세대로 명령을 보내고 새 세션은 활성 세대에 엶, `/internal/runtime` status·reload, `/api/health`의 `runtime`), 브리지의 `/internal/generation`(status·drain·terminate)을 더했습니다. 슬롯 기록 파일이 없으면 지금과 같은 단일 세대로 동작하므로 기존 설치·Docker 설치의 동작은 바뀌지 않습니다.
 - Add the resource-based runtime overlap policy, read-only macOS resource probes, and bounded source-mutation guards for improvement 77; production upgrade behavior is not enabled yet.
+- 문서: 패치 예정 노트 버그 99에 메시지 전송 약 10초 지연과 원인을 더했습니다. 원인은 `Store.pendingMainUsers()` SQL(백업 사본에서 1회 6~10초)이고, main이 쉬는 동안 `activity()`·`/api/health`·세션 교체 확인마다 이벤트 루프를 막습니다. 버그 101은 원인이 아니고, 현재 dev(`9791df5`)도 같은 지연을 보였습니다. 사용자 동작은 바뀌지 않습니다.
+- 문서: 패치 예정 노트에 버그 111(npm 설치의 `/version`이 빌드 커밋을 "알 수 없음"으로 보임)과 개선 112(GitHub Actions 결제가 막혔을 때 이 맥을 self-hosted runner로 CI 돌리기)를 기록했습니다. 사용자 동작은 바뀌지 않습니다.
+- 문서: 패치 예정 노트에 버그 104(npm `zigmini start`·`restart`·`status`가 느리게 준비되는 게이트웨이를 실패로 판정, 대기 120초·health 요청 3초), 105(migrate-run 되돌리기가 옛 `start.sh`를 두 번 실행), 98(migrate가 옛 plist PATH를 거르지 않고 옮김), 99(복구가 끝난 뒤에도 게이트웨이 CPU가 거의 100%이고 모든 HTTP 응답이 약 5.6초, 원인 미확인)를 기록했습니다. 사용자 동작은 바뀌지 않습니다.
+- 문서: 패치 예정 노트에 버그 100(웹 설정 창을 연 채 폰을 QR로 등록하면 "등록된 기기" 목록에 바로 나타나지 않음, QR 등록 경로가 `device.list`를 보내지 않음)을 기록했습니다. 사용자 동작은 바뀌지 않습니다.
+- 수정(버그 104): npm `zigmini setup`·`start`·`restart`가 게이트웨이 준비를 최대 600초(이전 120초) 기다리고 30초마다 진행 줄을 보입니다. health 요청 1회 제한을 15초(이전 3초, migrate-run은 5초)로 늘려 느리게 답하는 게이트웨이를 `zigmini status`와 migrate-run이 "응답 없음"으로 보지 않습니다. 호환성 변경은 없습니다.
+- 수정(개선 107의 남은 한계): npm 업데이트 도우미(웹 설정 "업데이트" 버튼, `zigmini update`)가 새 버전 준비를 최대 600초(이전 120초) 기다리고, health·업데이트 상태 요청 1회 제한을 15초(이전 3초)로 늘렸습니다. 느리게 준비되는 정상 새 버전을 실패로 보고 되돌리지 않습니다(버그 104와 같은 기준). 호환성 변경은 없습니다.
+- 수정(버그 105): `zigmini migrate-run`의 되돌리기가 옛 `start.sh`를 직접 실행하지 않습니다. `host/launchd/install.sh` 등록 때 launchd가 한 번 실행합니다. 되돌리기 성공은 health 200과 omo ready로 판단하고 최대 20분 기다립니다. 화면에 보이는 수동 되돌리기 순서에서도 `start.sh`를 뺍니다.
+- 수정(버그 98): `zigmini migrate`가 옛 plist의 PATH를 setup의 launchd PATH 규칙(Bun 폴더 첫째, 개인 OMO·`node_modules`·없는·중복 폴더 제외)로 걸러 config.env에 씁니다. 이미 이전한 맥의 config.env는 바뀌지 않습니다.
+- 수정(버그 102): `zigmini migrate-run`이 모든 종료 경로에서 일회 예약(`<접두어>.migrate-once`)을 해제하고, 이미 끝난 이전(`migrated`·`rolled_back`·`rollback_failed`)은 다시 실행하지 않습니다. 다시 하려면 상태 파일(`migrate-state.json`)을 옮깁니다.
+- 수정(버그 101): 미확인 명령 때문에 거부된 완료 보고가 복구 커서를 막지 않습니다. 재연결마다 같은 `unresolved_work_commands` 오류가 반복되지 않고, 그 뒤의 보고가 적용됩니다. 작업을 끝내려면 여전히 새 유효 보고가 필요합니다.
+- 테스트(버그 103): `deploy.sh` 단위 테스트의 시간 제한을 30초로 정해, 맥 부하가 높을 때 기본 5초를 넘겨 `test:all`이 실패하지 않게 했습니다. 제품 동작은 바뀌지 않습니다.
+- 수정(버그 100): QR로 기기를 등록하면 게이트웨이가 `device.list`를 보내, 열려 있는 웹 설정 창의 "등록된 기기" 목록이 바로 바뀝니다. 호환성 변경은 없습니다.
+- 문서: 패치 예정 노트 운영 메모에 npm 이전 뒤 설정이 옛 세션 폴더(`~/.zigmini-gateway/omo-agent/sessions`)와 개발 체크아웃을 가리키는 것이 의도된 설계이고, 세션 폴더를 지우면 작업 기록을 잃는다는 설명을 적었습니다.
 
 ## 0.7.0-beta.17 - 2026-10-18
 
