@@ -1,0 +1,154 @@
+{
+  "target": "consent gate",
+  "seed": 149056784,
+  "count": 16,
+  "candidates": 89,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/runtime/install-kind.ts#equality-flip#0#return dir === global || dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "file": "src/runtime/install-kind.ts",
+      "line": 31,
+      "operator": "equality-flip",
+      "before": "\treturn dir === global || dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "after": "\treturn dir !== global || dir.startsWith(global + sep) || dir.startsWith(snapshots + sep) ? \"npm\" : \"checkout\";",
+      "killedBy": "an npm install is detected through a symlinked Bun folder on either side, so the consent gate cannot be bypassed: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return EXIT_DECLINED;",
+      "file": "src/consent/consent.ts",
+      "line": 229,
+      "operator": "statement-deletion",
+      "before": "\treturn EXIT_DECLINED;",
+      "after": "",
+      "killedBy": "zigmini consent records an accept, removes the record and stops on a decline, and refuses a checkout: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#1#if (typeof text !== \"string\" || text.trim() === \"\") throw new Error(\"permission_notice_invalid\");",
+      "file": "src/consent/consent.ts",
+      "line": 45,
+      "operator": "equality-flip",
+      "before": "\tif (typeof text !== \"string\" || text.trim() === \"\") throw new Error(\"permission_notice_invalid\");",
+      "after": "\tif (typeof text !== \"string\" || text.trim() !== \"\") throw new Error(\"permission_notice_invalid\");",
+      "killedBy": "the notice parser accepts a positive integer version and non-blank text only: permission_notice_invalid"
+    },
+    {
+      "id": "src/consent/consent.ts#relational-flip#0#if (typeof version !== \"number\" || !Number.isInteger(version) || version < 1) throw new Error(\"permission_notice_invalid\");",
+      "file": "src/consent/consent.ts",
+      "line": 44,
+      "operator": "relational-flip",
+      "before": "\tif (typeof version !== \"number\" || !Number.isInteger(version) || version < 1) throw new Error(\"permission_notice_invalid\");",
+      "after": "\tif (typeof version !== \"number\" || !Number.isInteger(version) || version <= 1) throw new Error(\"permission_notice_invalid\");",
+      "killedBy": "the notice parser accepts a positive integer version and non-blank text only: permission_notice_invalid"
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#if (state.kind === \"stale\") return `권한 동의: 만료(동의한 안내문 버전 ${state.record.noticeVersion}, 지금 안내문 버전 ${current.version}). \\`zigmini consent\\`를 실행하세요`;",
+      "file": "src/consent/consent.ts",
+      "line": 176,
+      "operator": "statement-deletion",
+      "before": "\tif (state.kind === \"stale\") return `권한 동의: 만료(동의한 안내문 버전 ${state.record.noticeVersion}, 지금 안내문 버전 ${current.version}). \\`zigmini consent\\`를 실행하세요`;",
+      "after": "",
+      "killedBy": "the status line shows the consent as checkout, given, stale or missing: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#0#if (before === null) rmSync(join(home, CONSENT_FILE), { force: true });",
+      "file": "src/consent/consent.ts",
+      "line": 140,
+      "operator": "equality-flip",
+      "before": "\tif (before === null) rmSync(join(home, CONSENT_FILE), { force: true });",
+      "after": "\tif (before !== null) rmSync(join(home, CONSENT_FILE), { force: true });",
+      "killedBy": "pending consent is promoted with the old record kept, restored on failure, and nothing happens without one: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/consent/consent.ts#logical-flip#0#if (typeof sha !== \"string\" || typeof acceptedAt !== \"string\" || typeof zigminiVersion !== \"string\") return null;",
+      "file": "src/consent/consent.ts",
+      "line": 68,
+      "operator": "logical-flip",
+      "before": "\tif (typeof sha !== \"string\" || typeof acceptedAt !== \"string\" || typeof zigminiVersion !== \"string\") return null;",
+      "after": "\tif (typeof sha !== \"string\" && typeof acceptedAt !== \"string\" || typeof zigminiVersion !== \"string\") return null;",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: {\"noticeVersion\":2,\"noticeSha256\":1,\"acceptedAt\":\"2026-10-01T00:00:00.000Z\",\"zigminiVersion\":\"0.7.0-beta.14\"}"
+    },
+    {
+      "id": "src/consent/consent.ts#logical-flip#1#if (typeof sha !== \"string\" || typeof acceptedAt !== \"string\" || typeof zigminiVersion !== \"string\") return null;",
+      "file": "src/consent/consent.ts",
+      "line": 68,
+      "operator": "logical-flip",
+      "before": "\tif (typeof sha !== \"string\" || typeof acceptedAt !== \"string\" || typeof zigminiVersion !== \"string\") return null;",
+      "after": "\tif (typeof sha !== \"string\" || typeof acceptedAt !== \"string\" && typeof zigminiVersion !== \"string\") return null;",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: {\"noticeVersion\":2,\"noticeSha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"acceptedAt\":null,\"zigminiVersion\":\"0.7.0-beta.14\"}"
+    },
+    {
+      "id": "src/consent/consent.ts#boolean-flip#0#rmSync(join(home, CONSENT_FILE), { force: true });",
+      "file": "src/consent/consent.ts",
+      "line": 108,
+      "operator": "boolean-flip",
+      "before": "\trmSync(join(home, CONSENT_FILE), { force: true });",
+      "after": "\trmSync(join(home, CONSENT_FILE), { force: false });",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: ENOENT: no such file or directory, lstat '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-consent-QOSqDb/a/home/consent.json'"
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return parseRecord(text);",
+      "file": "src/consent/consent.ts",
+      "line": 79,
+      "operator": "statement-deletion",
+      "before": "\treturn parseRecord(text);",
+      "after": "",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/consent/consent.ts#logical-flip#0#if (typeof noticeVersion !== \"number\" || !Number.isInteger(noticeVersion)) return null;",
+      "file": "src/consent/consent.ts",
+      "line": 67,
+      "operator": "logical-flip",
+      "before": "\tif (typeof noticeVersion !== \"number\" || !Number.isInteger(noticeVersion)) return null;",
+      "after": "\tif (typeof noticeVersion !== \"number\" && !Number.isInteger(noticeVersion)) return null;",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: {\"noticeVersion\":1.5,\"noticeSha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"acceptedAt\":\"2026-10-01T00:00:00.000Z\",\"zigminiVersion\":\"0.7.0-beta.14\"}"
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#0#return answer !== null && answer.normalize(\"NFC\") === CONSENT_WORD;",
+      "file": "src/consent/consent.ts",
+      "line": 184,
+      "operator": "equality-flip",
+      "before": "\treturn answer !== null && answer.normalize(\"NFC\") === CONSENT_WORD;",
+      "after": "\treturn answer === null && answer.normalize(\"NFC\") === CONSENT_WORD;",
+      "killedBy": "only the exact word 동의 accepts; Enter, other words, spaces and EOF decline: 동의"
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#if (!await askConsent(notice, io)) return false;",
+      "file": "src/consent/consent.ts",
+      "line": 208,
+      "operator": "statement-deletion",
+      "before": "\tif (!await askConsent(notice, io)) return false;",
+      "after": "",
+      "killedBy": "npm setup that is declined exits 3 before creating the home, installing or starting anything: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#1#if (typeof sha !== \"string\" || typeof acceptedAt !== \"string\" || typeof zigminiVersion !== \"string\") return null;",
+      "file": "src/consent/consent.ts",
+      "line": 68,
+      "operator": "equality-flip",
+      "before": "\tif (typeof sha !== \"string\" || typeof acceptedAt !== \"string\" || typeof zigminiVersion !== \"string\") return null;",
+      "after": "\tif (typeof sha !== \"string\" || typeof acceptedAt === \"string\" || typeof zigminiVersion !== \"string\") return null;",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/consent/consent.ts#statement-deletion#0#return recordFrom(JSON.parse(text));",
+      "file": "src/consent/consent.ts",
+      "line": 59,
+      "operator": "statement-deletion",
+      "before": "\t\treturn recordFrom(JSON.parse(text));",
+      "after": "",
+      "killedBy": "a consent record round-trips with 0600, creates a missing home, and malformed records read as none: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/consent/consent.ts#equality-flip#1#return answer !== null && answer.normalize(\"NFC\") === CONSENT_WORD;",
+      "file": "src/consent/consent.ts",
+      "line": 184,
+      "operator": "equality-flip",
+      "before": "\treturn answer !== null && answer.normalize(\"NFC\") === CONSENT_WORD;",
+      "after": "\treturn answer !== null && answer.normalize(\"NFC\") !== CONSENT_WORD;",
+      "killedBy": "only the exact word 동의 accepts; Enter, other words, spaces and EOF decline: 동의"
+    }
+  ],
+  "survivors": []
+}

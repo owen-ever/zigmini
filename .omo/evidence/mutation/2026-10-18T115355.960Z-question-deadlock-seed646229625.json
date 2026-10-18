@@ -1,0 +1,119 @@
+{
+  "target": "bug 45/46 decision code",
+  "seed": 646229625,
+  "count": 12,
+  "candidates": 50,
+  "excluded": {},
+  "ms": 309,
+  "results": [
+    {
+      "id": "src/decisions.ts#logical-flip#0#const local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "file": "src/decisions.ts",
+      "line": 189,
+      "operator": "logical-flip",
+      "before": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "after": "\t\tconst local = request.mode === \"recheck\" || binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "killedBy": "a blocked work question stays answerable after a newer instruction and its answer goes to the pending request: invalid_decision_answer"
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#return decision.method === \"question\" && !decision.permission &&",
+      "file": "src/store.ts",
+      "line": 339,
+      "operator": "literal-swap",
+      "before": "\treturn decision.method === \"question\" && !decision.permission &&",
+      "after": "\treturn decision.method === \"select\" && !decision.permission &&",
+      "killedBy": "a live required question without an idle deadline blocks its owner, main or work: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/store.ts#literal-swap#1#status: binding.state === \"unknown\" ? \"needs_review\" as const : d.status, revision: d.revision + 1, updatedAt: new Date().toISOString() };",
+      "file": "src/store.ts",
+      "line": 2044,
+      "operator": "literal-swap",
+      "before": "\t\t\t\tstatus: binding.state === \"unknown\" ? \"needs_review\" as const : d.status, revision: d.revision + 1, updatedAt: new Date().toISOString() };",
+      "after": "\t\t\t\tstatus: binding.state === \"unknown\" ? \"pending\" as const : d.status, revision: d.revision + 1, updatedAt: new Date().toISOString() };",
+      "killedBy": "a question seen live again after an unknown binding is pending again, main or work: status"
+    },
+    {
+      "id": "src/store.ts#equality-flip#2#if (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "file": "src/store.ts",
+      "line": 2045,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "after": "\t\t\tif (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId !== null && this.decisionContextReason(next) === null) {",
+      "killedBy": "a question seen live again after an unknown binding is pending again, main or work: status"
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (decision.sourceSessionPath !== work.sessionPath || decision.sourceCommandSeq === null) return \"owner_unknown\";",
+      "file": "src/store.ts",
+      "line": 1478,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (decision.sourceSessionPath !== work.sessionPath || decision.sourceCommandSeq === null) return \"owner_unknown\";",
+      "after": "\t\t\tif (decision.sourceSessionPath === work.sessionPath || decision.sourceCommandSeq === null) return \"owner_unknown\";",
+      "killedBy": "a blocked work question stays answerable after a newer instruction and its answer goes to the pending request: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#if (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "file": "src/store.ts",
+      "line": 2045,
+      "operator": "literal-swap",
+      "before": "\t\t\tif (binding.state === \"live\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "after": "\t\t\tif (binding.state === \"unknown\" && d.status === \"needs_review\" && d.submissionId === null && this.decisionContextReason(next) === null) {",
+      "killedBy": "a question seen live again after an unknown binding is pending again, main or work: status"
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (decision.sourceSessionPath !== work.sessionPath || decision.sourceCommandSeq === null) return \"owner_unknown\";",
+      "file": "src/store.ts",
+      "line": 1478,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (decision.sourceSessionPath !== work.sessionPath || decision.sourceCommandSeq === null) return \"owner_unknown\";",
+      "after": "",
+      "killedBy": "owner and ended-work checks still win over the blocked work question exemption: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (blockedQuestion(decision)) return null;",
+      "file": "src/store.ts",
+      "line": 1479,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (blockedQuestion(decision)) return null;",
+      "after": "",
+      "killedBy": "a blocked work question stays answerable after a newer instruction and its answer goes to the pending request: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#decision.bindingState === \"live\" && decision.deadlineAt === null;",
+      "file": "src/store.ts",
+      "line": 340,
+      "operator": "equality-flip",
+      "before": "\t\tdecision.bindingState === \"live\" && decision.deadlineAt === null;",
+      "after": "\t\tdecision.bindingState === \"live\" && decision.deadlineAt !== null;",
+      "killedBy": "a live required question without an idle deadline blocks its owner, main or work: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#return decision.method === \"question\" && !decision.permission &&",
+      "file": "src/store.ts",
+      "line": 339,
+      "operator": "equality-flip",
+      "before": "\treturn decision.method === \"question\" && !decision.permission &&",
+      "after": "\treturn decision.method !== \"question\" && !decision.permission &&",
+      "killedBy": "a live required question without an idle deadline blocks its owner, main or work: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#const local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "file": "src/decisions.ts",
+      "line": 189,
+      "operator": "literal-swap",
+      "before": "\t\tconst local = request.mode === \"recheck\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "after": "\t\tconst local = request.mode === \"answer\" && binding !== undefined && (before.bindingState === \"live\" || before.bindingState === \"unknown\") &&",
+      "killedBy": "a blocked work question stays answerable after a newer instruction and its answer goes to the pending request: invalid_decision_answer"
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#return decision.workId === null && blockedQuestion(decision);",
+      "file": "src/store.ts",
+      "line": 345,
+      "operator": "logical-flip",
+      "before": "\treturn decision.workId === null && blockedQuestion(decision);",
+      "after": "\treturn decision.workId === null || blockedQuestion(decision);",
+      "killedBy": "a live required question without an idle deadline blocks its owner, main or work: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,119 @@
+{
+  "target": "bug 73 host/omo-check/thread-gateway-schema.ts",
+  "seed": 414660921,
+  "count": 12,
+  "candidates": 47,
+  "excluded": {},
+  "ms": 614,
+  "results": [
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#1#if (store.state !== \"ok\" || supported === null) return \"unknown\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 44,
+      "operator": "equality-flip",
+      "before": "\tif (store.state !== \"ok\" || supported === null) return \"unknown\";",
+      "after": "\tif (store.state !== \"ok\" || supported !== null) return \"unknown\";",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#if (store.state === \"missing\") return \"missing\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "\tif (store.state === \"missing\") return \"missing\";",
+      "after": "",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#1#if (production !== null && verdict(store, production.supported) === \"newer\") {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 115,
+      "operator": "equality-flip",
+      "before": "\tif (production !== null && verdict(store, production.supported) === \"newer\") {",
+      "after": "\tif (production !== null && verdict(store, production.supported) !== \"newer\") {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: undefined is not an object (evaluating 'behind.lines[2].startsWith')"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#logical-flip#0#if (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 118,
+      "operator": "logical-flip",
+      "before": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "after": "\tif (production !== null || candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#relational-flip#0#if (log.count > 0) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 97,
+      "operator": "relational-flip",
+      "before": "\tif (log.count > 0) {",
+      "after": "\tif (log.count >= 0) {",
+      "killedBy": "doctor warns when the store schema is newer than the production OMO, and not when older or equal: (정보) 저장소 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bug73-JinBhN/e/agent/gateway/gateway.sqlite: 스키마 7"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#logical-flip#1#if (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 118,
+      "operator": "logical-flip",
+      "before": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "after": "\tif (production !== null && candidate.supported !== null || production.supported !== null && candidate.supported > production.supported) {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#if (store.state !== \"ok\" || supported === null) return \"unknown\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 44,
+      "operator": "equality-flip",
+      "before": "\tif (store.state !== \"ok\" || supported === null) return \"unknown\";",
+      "after": "\tif (store.state === \"ok\" || supported === null) return \"unknown\";",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#negation-removal#0#if (!existsSync(paths.bridgeLog)) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 92,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(paths.bridgeLog)) {",
+      "after": "\tif (existsSync(paths.bridgeLog)) {",
+      "killedBy": "doctor does not warn for a missing store or an unknown production OMO, and warns on bridge log lines: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bug73-GIzZ1r/u/no.log'"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#else if (result === \"missing\") lines.push(\"[정상] thread gateway 스키마  저장소 없음 (OMO가 처음 쓸 때 만듭니다)\");",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 90,
+      "operator": "equality-flip",
+      "before": "\telse if (result === \"missing\") lines.push(\"[정상] thread gateway 스키마  저장소 없음 (OMO가 처음 쓸 때 만듭니다)\");",
+      "after": "\telse if (result !== \"missing\") lines.push(\"[정상] thread gateway 스키마  저장소 없음 (OMO가 처음 쓸 때 만듭니다)\");",
+      "killedBy": "doctor does not warn for a missing store or an unknown production OMO, and warns on bridge log lines: (정보) 저장소 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-bug73-P9kugn/m/agent/gateway/gateway.sqlite: 없음"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#return { count: hits.length, last: hits.at(-1) ?? null };",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\treturn { count: hits.length, last: hits.at(-1) ?? null };",
+      "after": "",
+      "killedBy": "bridge log warnings count only after the last bridge start: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#number-shift#0#return { count: hits.length, last: hits.at(-1) ?? null };",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 55,
+      "operator": "number-shift",
+      "before": "\treturn { count: hits.length, last: hits.at(-1) ?? null };",
+      "after": "\treturn { count: hits.length, last: hits.at(-2) ?? null };",
+      "killedBy": "bridge log warnings count only after the last bridge start: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#`운영 ${production === null ? \"고정 없음\" : `${production.label} 지원 ${supportText(production)}`}`,",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 110,
+      "operator": "equality-flip",
+      "before": "\t\t\t`운영 ${production === null ? \"고정 없음\" : `${production.label} 지원 ${supportText(production)}`}`,",
+      "after": "\t\t\t`운영 ${production !== null ? \"고정 없음\" : `${production.label} 지원 ${supportText(production)}`}`,",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}

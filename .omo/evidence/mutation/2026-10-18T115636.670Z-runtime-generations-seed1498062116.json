@@ -1,0 +1,229 @@
+{
+  "target": "improvement 77 (src/runtime/slots.ts, src/runtime/generations.ts, src/omo/generations.ts)",
+  "seed": 1498062116,
+  "count": 24,
+  "candidates": 153,
+  "excluded": {},
+  "ms": 315,
+  "results": [
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#this.handlers.onStatus(status, detail);",
+      "file": "src/omo/generations.ts",
+      "line": 281,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.handlers.onStatus(status, detail);",
+      "after": "",
+      "killedBy": "one-generation-forwards-ready-at-once-and-sends-everything-to-it: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/runtime/generations.ts#statement-deletion#0#return { name, dir };",
+      "file": "src/runtime/generations.ts",
+      "line": 69,
+      "operator": "statement-deletion",
+      "before": "\treturn { name, dir };",
+      "after": "",
+      "killedBy": "a-snapshot-copies-the-runtime-entries-once-per-content-and-prunes-the-rest: undefined is not an object (evaluating 'first.name')"
+    },
+    {
+      "id": "src/runtime/slots.ts#negation-removal#1#if (!RUNTIME_SLOTS.includes(r.slot as RuntimeSlot) || !STATES.includes(r.state as SlotState)) return null;",
+      "file": "src/runtime/slots.ts",
+      "line": 39,
+      "operator": "negation-removal",
+      "before": "\tif (!RUNTIME_SLOTS.includes(r.slot as RuntimeSlot) || !STATES.includes(r.state as SlotState)) return null;",
+      "after": "\tif (!RUNTIME_SLOTS.includes(r.slot as RuntimeSlot) || STATES.includes(r.state as SlotState)) return null;",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: null == true"
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#this.checkReady();",
+      "file": "src/omo/generations.ts",
+      "line": 142,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.checkReady();",
+      "after": "",
+      "killedBy": "removing-an-unsettled-generation-releases-the-held-ready-and-promote-reports-ready-when-the-old-active-is-down: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#1#const ends = event.type === \"session_closed\" || event.type === \"session_parked\";",
+      "file": "src/omo/generations.ts",
+      "line": 261,
+      "operator": "equality-flip",
+      "before": "\t\tconst ends = event.type === \"session_closed\" || event.type === \"session_parked\";",
+      "after": "\t\tconst ends = event.type === \"session_closed\" || event.type !== \"session_parked\";",
+      "killedBy": "a-park-on-the-old-generation-releases-the-file-to-the-active-one: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/runtime/generations.ts#equality-flip#0#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "file": "src/runtime/generations.ts",
+      "line": 62,
+      "operator": "equality-flip",
+      "before": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "after": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part !== \"node_modules\" || part === \"__pycache__\") });",
+      "killedBy": "a-snapshot-copies-the-runtime-entries-once-per-content-and-prunes-the-rest: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-gen-guard-LsOxPH/generations/.0.8.0-49fd115a6401-af745352-1de8-4962-86eb-75f60f0635e5/.complete'"
+    },
+    {
+      "id": "src/runtime/slots.ts#equality-flip#0#if (slots.filter((record) => record.state === \"active\").length !== 1) return null;",
+      "file": "src/runtime/slots.ts",
+      "line": 57,
+      "operator": "equality-flip",
+      "before": "\tif (slots.filter((record) => record.state === \"active\").length !== 1) return null;",
+      "after": "\tif (slots.filter((record) => record.state !== \"active\").length !== 1) return null;",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: null == true"
+    },
+    {
+      "id": "src/runtime/slots.ts#equality-flip#1#if (registry === null) return slot === \"a\";",
+      "file": "src/runtime/slots.ts",
+      "line": 108,
+      "operator": "equality-flip",
+      "before": "\tif (registry === null) return slot === \"a\";",
+      "after": "\tif (registry === null) return slot !== \"a\";",
+      "killedBy": "a-slot-bridge-runs-only-when-starting-or-active: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#this.forget(sessionId);",
+      "file": "src/omo/generations.ts",
+      "line": 242,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.forget(sessionId);",
+      "after": "",
+      "killedBy": null
+    },
+    {
+      "id": "src/runtime/slots.ts#equality-flip#0#if (typeof r.since !== \"string\") return null;",
+      "file": "src/runtime/slots.ts",
+      "line": 42,
+      "operator": "equality-flip",
+      "before": "\tif (typeof r.since !== \"string\") return null;",
+      "after": "\tif (typeof r.since === \"string\") return null;",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: null == true"
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#if (status === \"disconnected\") {",
+      "file": "src/omo/generations.ts",
+      "line": 291,
+      "operator": "equality-flip",
+      "before": "\t\tif (status === \"disconnected\") {",
+      "after": "\t\tif (status !== \"disconnected\") {",
+      "killedBy": "an-old-generation-whose-omo-exited-releases-its-sessions-but-a-running-one-keeps-them: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/runtime/slots.ts#equality-flip#0#if (registry === null) throw new SlotRegistryError(`runtime_slots_invalid:${file}`);",
+      "file": "src/runtime/slots.ts",
+      "line": 79,
+      "operator": "equality-flip",
+      "before": "\tif (registry === null) throw new SlotRegistryError(`runtime_slots_invalid:${file}`);",
+      "after": "\tif (registry !== null) throw new SlotRegistryError(`runtime_slots_invalid:${file}`);",
+      "killedBy": "registry-file-is-null-when-missing-an-error-when-broken-and-round-trips: runtime_slots_invalid:/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-gen-guard-HqoFNt/run/runtime-slots.json"
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#if (slot === this.active) throw new Error(\"generation_router_remove_active\");",
+      "file": "src/omo/generations.ts",
+      "line": 136,
+      "operator": "statement-deletion",
+      "before": "\t\tif (slot === this.active) throw new Error(\"generation_router_remove_active\");",
+      "after": "",
+      "killedBy": "an-ended-generation-reports-its-remaining-sessions-closed-and-the-active-one-cannot-be-removed: Missing expected exception."
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#if (status !== \"connecting\") gen.settled = true;",
+      "file": "src/omo/generations.ts",
+      "line": 272,
+      "operator": "equality-flip",
+      "before": "\t\tif (status !== \"connecting\") gen.settled = true;",
+      "after": "\t\tif (status === \"connecting\") gen.settled = true;",
+      "killedBy": "removing-an-unsettled-generation-releases-the-held-ready-and-promote-reports-ready-when-the-old-active-is-down: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#this.deps.log(`runtime: active generation is now slot ${slot}`);",
+      "file": "src/omo/generations.ts",
+      "line": 152,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.deps.log(`runtime: active generation is now slot ${slot}`);",
+      "after": "",
+      "killedBy": "promote-needs-a-connected-generation-and-moves-only-new-sessions: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#if (ends && slot !== this.active) this.handlers.onReleased?.(slot);",
+      "file": "src/omo/generations.ts",
+      "line": 265,
+      "operator": "equality-flip",
+      "before": "\t\tif (ends && slot !== this.active) this.handlers.onReleased?.(slot);",
+      "after": "\t\tif (ends && slot === this.active) this.handlers.onReleased?.(slot);",
+      "killedBy": "a-park-on-the-old-generation-releases-the-file-to-the-active-one: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#if (slot === this.active) return;",
+      "file": "src/omo/generations.ts",
+      "line": 148,
+      "operator": "equality-flip",
+      "before": "\t\tif (slot === this.active) return;",
+      "after": "\t\tif (slot !== this.active) return;",
+      "killedBy": "promote-needs-a-connected-generation-and-moves-only-new-sessions: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#if (status === \"ready\") {",
+      "file": "src/omo/generations.ts",
+      "line": 274,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (status === \"ready\") {",
+      "after": "\t\t\tif (status !== \"ready\") {",
+      "killedBy": "one-generation-forwards-ready-at-once-and-sends-everything-to-it: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#return typeof sessionId === \"string\" ? this.owner.get(sessionId) ?? this.active : this.active;",
+      "file": "src/omo/generations.ts",
+      "line": 181,
+      "operator": "statement-deletion",
+      "before": "\t\treturn typeof sessionId === \"string\" ? this.owner.get(sessionId) ?? this.active : this.active;",
+      "after": "",
+      "killedBy": "one-generation-forwards-ready-at-once-and-sends-everything-to-it: generation_unknown:undefined"
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#const sessionId = typeof event.sessionId === \"string\" ? event.sessionId : undefined;",
+      "file": "src/omo/generations.ts",
+      "line": 260,
+      "operator": "equality-flip",
+      "before": "\t\tconst sessionId = typeof event.sessionId === \"string\" ? event.sessionId : undefined;",
+      "after": "\t\tconst sessionId = typeof event.sessionId !== \"string\" ? event.sessionId : undefined;",
+      "killedBy": "a-park-on-the-old-generation-releases-the-file-to-the-active-one: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/runtime/slots.ts#equality-flip#0#if (record === null || slots.some((other) => other.slot === record.slot)) return null;",
+      "file": "src/runtime/slots.ts",
+      "line": 54,
+      "operator": "equality-flip",
+      "before": "\t\tif (record === null || slots.some((other) => other.slot === record.slot)) return null;",
+      "after": "\t\tif (record !== null || slots.some((other) => other.slot === record.slot)) return null;",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: null == true"
+    },
+    {
+      "id": "src/runtime/slots.ts#equality-flip#0#return record !== undefined && record.state !== \"draining\";",
+      "file": "src/runtime/slots.ts",
+      "line": 110,
+      "operator": "equality-flip",
+      "before": "\treturn record !== undefined && record.state !== \"draining\";",
+      "after": "\treturn record === undefined && record.state !== \"draining\";",
+      "killedBy": "a-slot-bridge-runs-only-when-starting-or-active: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#return body?.omo === \"exited\" ? \"exited\" : body?.omo === \"running\" ? \"running\" : \"unreachable\";",
+      "file": "src/omo/generations.ts",
+      "line": 63,
+      "operator": "statement-deletion",
+      "before": "\t\treturn body?.omo === \"exited\" ? \"exited\" : body?.omo === \"running\" ? \"running\" : \"unreachable\";",
+      "after": "",
+      "killedBy": "bridge-liveness-reads-the-generation-status-and-treats-failures-as-unreachable: Expected values to be strictly equal:"
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#return body?.omo === \"exited\" ? \"exited\" : body?.omo === \"running\" ? \"running\" : \"unreachable\";",
+      "file": "src/omo/generations.ts",
+      "line": 63,
+      "operator": "equality-flip",
+      "before": "\t\treturn body?.omo === \"exited\" ? \"exited\" : body?.omo === \"running\" ? \"running\" : \"unreachable\";",
+      "after": "\t\treturn body?.omo !== \"exited\" ? \"exited\" : body?.omo === \"running\" ? \"running\" : \"unreachable\";",
+      "killedBy": "bridge-liveness-reads-the-generation-status-and-treats-failures-as-unreachable: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": [
+    "src/omo/generations.ts#statement-deletion#0#this.forget(sessionId);"
+  ]
+}
