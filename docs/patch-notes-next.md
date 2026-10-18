@@ -573,7 +573,7 @@
 - **원인(추정):** 브리지만 다시 시작한 뒤 이전 OMO RPC 호스트가 그 세션 경로를 아직 쥐고 있습니다(로그 "socket path ... now owned by another host; leaving it"). 그래서 새 호스트가 같은 세션 파일을 열지 못합니다. 이 시험은 운영 엔진이 아니라 옛 홈의 `~/.zigmini-gateway/omo/current`(`test/contract/harness.ts` `omoUnderTest`)로 돕니다. 이 차이가 관련 있는지는 확인하지 않았습니다.
 - **영향 범위:** 확인된 것은 시험 실패뿐입니다. 운영 업데이트에서 같은 일이 생기면 업데이트 뒤 main 대화가 다시 열리지 않을 수 있습니다(미확인). dev 머지 전 `test:all`이 막힐 수 있습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃).
+- **근거:** 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃). 작업 25c2b26a: 최신 dev를 머지한 단위 브랜치의 `bun run test:all` 2번에서 같은 메시지로 실패했고, 이 테스트만 따로 돌리면 단위 브랜치와 깨끗한 dev 모두 통과했습니다.
 
 ## 개선 예정
 
