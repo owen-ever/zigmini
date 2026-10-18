@@ -608,6 +608,24 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** dev `bed6c31`의 위 코드 위치. `~/.zigmini/logs/gateway.log`(2026-10-19 07:51, 읽기 전용 집계). `/api/health`(2026-10-19 오전). `adb devices -l` 결과(`127.0.0.1:15061 offline`).
 
+### 120. 업데이트 대상 확인의 뮤테이션 감시 테스트가 엔진 리비전 조건의 변이 하나를 잡지 못함
+
+- **발견:** 2026-10-19, 작업 65321ce9(공통 규칙 세 항목 이동)의 dev 머지 전 로컬 `bun run test:mutation`. 이 작업은 문서만 바꿨고 코드는 바꾸지 않았습니다. 사용자는 아직 모릅니다.
+- **증상(확인됨):** `test/mutation/update-helper.test.ts`가 시드 2065263559에서 20개 중 19개만 잡고 실패합니다. 살아남은 변이는 `src/update/target.ts:57`의 `if (engine !== null && manifestText != null)`에서 `!==`를 `===`로 바꾼 것입니다. 같은 시드로 다시 돌리면 같은 변이가 다시 나옵니다.
+- **원인(추정):** 감시 테스트에 "대상 패키지의 엔진 매니페스트 리비전이 엔진 고정값에 들어가는지"를 확인하는 경우가 없습니다. 그래서 리비전을 읽지 않거나 엔진 고정이 없는 패키지에서 잘못 읽어도 테스트가 통과합니다.
+- **영향 범위:** 확인된 것은 감시 테스트의 빈틈뿐입니다. 운영 동작 결함은 확인되지 않았습니다. 이 시드가 다시 뽑히면 dev 머지 전 `test:mutation`이 막힙니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 작업 65321ce9 증거 `.omo/evidence/move-rules-65321ce9/mutation.log`, `mutation-repro.log`(main 체크아웃). 변이 기록 `.omo/evidence/mutation/*-update-helper-seed2065263559.json`(worktree `move-rules-65321ce9`).
+
+### 121. 로컬 `bun run test:mutation`이 끝나지 않을 수 있음(원인 조사 예정)
+
+- **발견:** 2026-10-19 08:09~08:51 KST, 작업 293c7e06(버그 118)의 dev 머지 전 로컬 `bun run test:mutation`. main이 발견했습니다. 사용자는 아직 모릅니다.
+- **증상(확인됨):** `test/mutation/runtime-generations.test.ts`(시드 1110719890)가 출력 없이 41분 동안 CPU 100%로 돌았습니다. 실행은 공용 잠금(`/tmp/zgw-heavy.lock`)을 쥐고 있어 다른 작업을 막았습니다. 변이 실행기에는 변이마다 시간 상한이 없습니다.
+- **원인(추정, 조사는 배포 뒤 main이 따로 맡김):** 멈춘 자리의 변이는 버그 118의 새 재시도 반복에서 `open_session` 호출 문장을 지운 것입니다. 그 변이는 `await` 없는 끝없는 반복을 만듭니다. 감시 테스트는 같은 프로세스에서 돌기 때문에 bun 테스트 시간 상한으로도 멈추지 않습니다. 버그 118 코드는 반복마다 `await`하도록 바꾸었습니다. 변이 실행기는 바꾸지 않았습니다.
+- **영향 범위:** 테스트만입니다. 다른 코드의 변이도 같은 모양이면 로컬 확인이 끝나지 않고 공용 잠금을 잡고 있을 수 있습니다. 당분 실행 때 전체 시간 상한을 겁니다(예: `perl -e 'alarm shift; exec @ARGV' 1800 bun test test/mutation`, macOS에는 `timeout` 명령이 없음).
+- **담당:** 미배정(배포 뒤 main이 맡김). **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `.omo/evidence/bug118-293c7e06/mutation-stall.md`, `test-mutation.log`(main 체크아웃).
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
@@ -917,8 +935,9 @@
 ### 117. 에이전트 규칙 파일(패키지 공통 + 설치별)과 Docker 운영 문서 정리
 
 - **요청(사용자, 2026-10-18):** "너 기억에만 있는 내용을 전역 규칙 파일에 추가하는데 그것들을 다른 환경에서 bun을 통해서 zigmini 배포한거 설치한대서도 사용할 수 있게 해야되는데", "omo 전역 AGENTS.md 혹은 게이트웨이의 AGENTS.md 어디든 도커 베이스로 운영 배포하는거 써둔건 흔적 안남게 정리해야됨." 확인함 답: 규칙은 "패키지 규칙 + 설치별 규칙", Docker 정리는 "AGENTS.md와 문서까지"(코드와 이 맥의 Docker 보존본은 남김).
-- **바꾼 것:** 브리지가 main·작업 세션 지시문 뒤에 패키지의 `assets/agent/gateway-rules.md`(공통 17개 항목, 개인 값 없음)와 `~/.zigmini/rules.md`(설치별, 패키지·저장소 밖)를 붙입니다(`src/agent-rules.ts`, `host/omo-bridge/task-control.ts`). 주석은 빼고, 없는 파일·주석만 있는 파일·32KB 초과·읽을 수 없는 파일은 건너뜁니다. 세션마다 브리지 로그에 파일 이름과 상태만 한 줄 남깁니다. `zigmini setup`은 `rules.md`가 없을 때만 주석만 있는 파일을 만듭니다. 반영 시점은 새 세션(새 대화, 세션 교체, 브리지 재시작, 업데이트)입니다.
+- **바꾼 것:** 브리지가 main·작업 세션 지시문 뒤에 패키지의 `assets/agent/gateway-rules.md`(공통 14개 항목, 개인 값 없음)와 `~/.zigmini/rules.md`(설치별, 패키지·저장소 밖)를 붙입니다(`src/agent-rules.ts`, `host/omo-bridge/task-control.ts`). 주석은 빼고, 없는 파일·주석만 있는 파일·32KB 초과·읽을 수 없는 파일은 건너뜁니다. 세션마다 브리지 로그에 파일 이름과 상태만 한 줄 남깁니다. `zigmini setup`은 `rules.md`가 없을 때만 주석만 있는 파일을 만듭니다. 반영 시점은 새 세션(새 대화, 세션 교체, 브리지 재시작, 업데이트)입니다.
 - **문서:** `AGENTS.md`, `docs/operator.md`, `docs/design-v0.md`, `docs/tts-custom-voice.md`, `host/omo-check/patches/README.md`의 현재 절차에서 Docker 운영 배포(`deploy.sh`, `restart.sh`, compose, 컨테이너 DB 규칙)를 npm 방식(`zigmini update`, launchd `com.zigmini.*`, `~/.zigmini`)으로 바꿨습니다. `docs/operator.md`에 "에이전트 규칙 파일" 절을 새로 두었습니다. 사용자 전역 `~/.omo/agent/AGENTS.md`에는 Docker 운영 배포 문장이 없어 바꾸지 않았습니다.
+- **항목 이동(사용자, 2026-10-19):** "맞아 3가지는 옮겨라." 공통 규칙의 옛 9번(무거운 명령 공용 잠금), 11번(모르는 버그 기록·알림), 14번(배포 순서와 단계별 허가)은 이 맥의 개발 방식이라 공통 파일에서 빼고 번호를 다시 매겼습니다. 세 항목은 이 맥의 `~/.zigmini/rules.md`(패키지·저장소 밖)로 옮겼습니다.
 - **남은 것:** `docs/diagrams/architecture.html`·`.png`(dev `527099e` 기준 그림)는 아직 Docker 게이트웨이로 그려져 있습니다. 다시 그리고 PNG를 다시 찍는 일은 따로 합니다. `host/omo-check/patches/README.md`의 지난 릴리스 기록(beta.8·10·12, 5.1.10·5.1.19 검증 증거)은 당시 기록이라 그대로 두었습니다.
 - **영향:** 이 기능이 들어간 버전으로 업데이트한 설치부터 적용됩니다. 0.8.0-beta.1은 규칙 파일을 읽지 않습니다. 호환성 영향은 없습니다.
 - **담당:** 작업 35d3decb. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기(dev 머지).
