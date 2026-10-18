@@ -1,10 +1,9 @@
 import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
-import { agentLabel, agentState, bootstrap, type AgentSpec, ConfigEnvError, type LaunchdContext, type LaunchdDeps, parseConfigEnv,
-	plistPath, plistXml, SCRIPTS, serviceEnvironment } from "../cli/launchd.ts";
+import { agentLabel, agentState, bootstrap, ConfigEnvError, type LaunchdContext, type LaunchdDeps, parseConfigEnv,
+	plistPath, plistXml, slotBridgeSpec, slotLabel } from "../cli/launchd.ts";
 import { OmoClient, type OmoStatus } from "../omo/client.ts";
 import { createSnapshot, pruneSnapshots } from "../runtime/generations.ts";
-import { type RuntimeSlot, slotSuffix } from "../runtime/paths.ts";
 import { activeRecord, readRegistry, type SlotRecord, type SlotRegistry, slotUrl, writeRegistry } from "../runtime/slots.ts";
 import { probe } from "./cli.ts";
 import { type BridgeGeneration, type HandoffDeps, type OverlapControl, runHandoff } from "./handoff.ts";
@@ -42,23 +41,6 @@ export function resourceOverlap(pids: () => Promise<{ readonly old: number | nul
 			state = next.state;
 			return { deadline: state.deadline, reason: next.reason === null ? null : OVERLAP_REASONS[next.reason]! };
 		},
-	};
-}
-
-/** Improvement 77: the launchd label of a slot bridge. Slot `a` keeps the bridge label of before. */
-export function slotLabel(prefix: string, slot: RuntimeSlot): string {
-	return `${agentLabel(prefix, "bridge")}${slotSuffix(slot)}`;
-}
-
-export function slotBridgeSpec(ctx: LaunchdContext, record: SlotRecord, config: Readonly<Record<string, string>>): AgentSpec {
-	const root = record.snapshot ?? ctx.packageRoot;
-	return {
-		label: slotLabel(ctx.paths.launchdPrefix, record.slot),
-		args: [ctx.bunPath, join(root, SCRIPTS.bridge)],
-		workingDirectory: ctx.paths.home,
-		env: { ...serviceEnvironment(ctx, config), ZGW_RUNTIME_SLOT: record.slot, ZGW_OMO_PORT: String(record.port),
-			...(record.engine === null ? {} : { ZGW_RUNTIME_ENGINE: record.engine }) },
-		log: join(ctx.paths.logs, `bridge${slotSuffix(record.slot)}.log`),
 	};
 }
 

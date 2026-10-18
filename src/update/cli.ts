@@ -5,7 +5,7 @@ import { UPDATE_STATUS_PATH } from "./check.ts";
 import { type CommandOutput, type HelperDeps, type Probe, runHelper } from "./helper.ts";
 import { PHASE_LABELS, parseRequest, parseState, readJson, REQUEST_FILE, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, type UpdateState, updateDir } from "./state.ts";
 import { activeRecord, readRegistry } from "../runtime/slots.ts";
-import { slotLabel } from "./handoff-system.ts";
+import { slotLabel } from "../cli/launchd.ts";
 import { chooseStrategy, externalHandoff, HANDOFF_COMMAND, type HandoffProcess, type RestartTarget } from "./strategy.ts";
 
 export const EXIT_FAILED = 1;
