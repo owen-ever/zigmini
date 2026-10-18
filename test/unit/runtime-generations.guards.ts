@@ -312,6 +312,22 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(h.released, ["a"]);
 		strictEqual(h.a().resumed, 1);
 		deepStrictEqual(h.statuses, ["ready"]);
+		ok(h.a().commands.filter(([type]) => type === "list_sessions").every(([, params]) => params.include_workers === true));
+	} },
+	{ name: "removing-an-unsettled-generation-releases-the-held-ready-and-promote-reports-ready-when-the-old-active-is-down", run: async ({ router }) => {
+		const h = harness(router, ["a", "b"], "a");
+		h.a().status("ready");
+		deepStrictEqual(h.statuses, []);
+		h.r.removeSlot("b");
+		deepStrictEqual(h.statuses, ["ready"]);
+		const p = harness(router, ["a", "b"], "a");
+		p.b().status("ready");
+		await flush();
+		p.a().status("disconnected");
+		deepStrictEqual(p.statuses, ["disconnected"]);
+		await p.r.promote("b");
+		deepStrictEqual(p.statuses, ["disconnected", "ready"]);
+		strictEqual(p.r.currentStatus, "ready");
 	} },
 	{ name: "an-old-generation-whose-omo-exited-releases-its-sessions-but-a-running-one-keeps-them", run: async ({ router }) => {
 		for (const [liveness, expected] of [["exited", ["session_closed"]], ["running", []], ["unreachable", []]] as const) {
@@ -325,6 +341,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			await flush();
 			deepStrictEqual(h.events.map((event) => event.type), expected);
 			strictEqual(h.r.ownerOf("a1"), liveness === "exited" ? undefined : "a");
+			strictEqual(h.logs.some((line) => line.includes("slot a OMO has exited")), liveness === "exited");
 		}
 	} },
 	{ name: "the-active-generation-dropping-is-reported-at-once-and-its-return-waits-for-the-gate", run: async ({ router }) => {

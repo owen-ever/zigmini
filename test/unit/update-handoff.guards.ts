@@ -35,6 +35,7 @@ function fake(m: Modules, script: Script = {}) {
 	const registries: (SlotRegistry | null)[] = [];
 	const signals: string[] = [];
 	const notices: string[] = [];
+	const logs: string[] = [];
 	let registry: SlotRegistry | null = script.registry ?? null;
 	let now = 1_000_000;
 	let sleeps = 0;
@@ -90,14 +91,14 @@ function fake(m: Modules, script: Script = {}) {
 		cleanup: async (snapshots, engines) => { calls.push(`cleanup ${[...snapshots].sort().join(",")} ${[...engines].join(",")}`); },
 		notify: async (message) => { notices.push(message); },
 		signal: (line) => signals.push(line),
-		log: () => {},
+		log: (line) => logs.push(line),
 		now: () => now,
 		sleep: async (ms) => {
 			if (++sleeps > SLEEP_BUDGET) throw new Error("sleep budget exceeded: a wait loop did not end");
 			now += ms;
 		},
 	};
-	return { deps, calls, registries, signals, notices, registry: () => registry, now: () => now };
+	return { deps, calls, registries, signals, notices, logs, registry: () => registry, now: () => now };
 }
 
 const A_ACTIVE: SlotRecord = { slot: "a", state: "active", port: 18990, version: "0.8.0", snapshot: "/h/generations/0.8.0-111111111111", engine: "5.1.30-zgw", since: "x" };
@@ -110,6 +111,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(f.calls, ["snapshot", "start b:18991", "status b", "health b", "restart gateway", "reload", "drain a",
 			"status a", "status a", "status a", "stop a", "reload", "cleanup 0.8.1-abcdef012345 5.1.30-zgw.2"]);
 		deepStrictEqual(f.signals, [m.strategy.HANDOFF_PROMOTED]);
+		strictEqual(f.logs.some((line) => line.includes("drain")), false);
 		const [starting, promoted, final] = f.registries;
 		deepStrictEqual(starting?.slots.map((r) => [r.slot, r.state, r.port, r.snapshot]), [["a", "active", 18990, null], ["b", "starting", 18991, "/h/generations/0.8.1-abcdef012345"]]);
 		deepStrictEqual(promoted?.slots.map((r) => [r.slot, r.state]), [["a", "draining"], ["b", "active"]]);
@@ -192,6 +194,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const f = fake(m, { runningPolls: Infinity, deadlineMs: 3_600_000, drainFails: true });
 		strictEqual(await m.handoff.runHandoff(f.deps), "promoted");
 		ok(f.calls.includes("terminate a"));
+		strictEqual(f.logs.filter((line) => line.includes("drain")).length, 1);
 		const ticks = f.calls.slice(0, f.calls.indexOf("terminate a")).filter((call) => call === "status a").length;
 		ok(ticks >= 60 && ticks <= 62, `ticks ${ticks}`);
 		deepStrictEqual(f.notices, ["업데이트 0.8.1 마무리: 이전 세대가 마감까지 끝나지 않은 세션을 정리하고 종료했습니다."]);
