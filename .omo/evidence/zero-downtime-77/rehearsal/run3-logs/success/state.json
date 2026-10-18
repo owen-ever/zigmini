@@ -1,0 +1,17 @@
+{
+  "id": "umvdptjqj",
+  "from": "0.8.0-qa.1",
+  "to": "0.8.0-qa.2",
+  "phase": "done",
+  "at": "2026-10-18T11:01:37.092Z",
+  "result": {
+    "ok": true,
+    "rolledBack": false,
+    "omo": "ready",
+    "message": "0.8.0-qa.2으로 업데이트했습니다",
+    "from": "0.8.0-qa.1",
+    "to": "0.8.0-qa.2",
+    "logPath": "$ROOT/home/update/update-umvdptjqj.log",
+    "finishedAt": "2026-10-18T11:01:37.092Z"
+  }
+}
