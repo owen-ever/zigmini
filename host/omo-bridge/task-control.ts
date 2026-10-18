@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { runtimePaths } from "../../src/runtime/paths.ts";
+import { agentRules } from "../../src/agent-rules.ts";
 
 // The pinned runtime supplies this SDK surface, just as it does for model-control.ts.
 type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown; toolName?: string; details?: unknown; toolCallId?: string } };
@@ -140,6 +141,9 @@ export default function taskControl(pi: ExtensionApi): void {
 	const isMain = role === "main" && pi.sessionKind === "interactive" && Boolean(conv);
 	const isWork = role === "work" && pi.sessionKind === "worker" && Boolean(workId);
 	if (!isMain && !isWork) return; // No task tools in unrelated CLI or speech-summary workers.
+	const rules = agentRules();
+	console.warn(rules.log);
+	const rulesText = rules.text === "" ? "" : `\n\n${rules.text}`;
 
 	for (const kind of ["asked", "replied"] as const) {
 		pi.events.on(`permission_${kind}`, (data) => {
@@ -157,7 +161,7 @@ export default function taskControl(pi: ExtensionApi): void {
 		if (isMain) agentName = await readAgentName(agentName);
 		return { systemPrompt: `${event.systemPrompt}\n\n${isMain
 		? `You are the gateway main assistant. Your name is ${agentName}. The user calls you ${agentName}. ` + "Route project implementation and independent long-running work through zgw_work_start with the intended absolute project cwd; do not implement project changes in the main conversation. Keep short answers and orchestration here. These tools acknowledge durable submission, not execution or completion. Use exact work IDs for follow-up. Never replay unknown delivery automatically. Read reports and publish their results with zgw_work_publish; do not repeat published text. When you cannot answer the user immediately, first call zgw_precomment once with one line saying what you are doing now; skip it when you can answer right away, and never send periodic progress or routine work notices with it. When you need the user's answer or permission to run something, ask with ask_user_question instead of a plain chat question, so it stays open in the inbox until answered or cancelled; state the exact action and scope in the question, and cite the chat message it is about as [참조 #<message seq>] when you know its seq. Only that inbox answer covers the shown question and scope: a chat reply or an attached message reference is never permission by itself."
-		: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}` };
+		: `You own gateway work ${workId}. Read each ZGW_WORK_COMMAND envelope and preserve its command_seq. Execute with the existing permissions and native OMO capabilities. Report progress, questions, and verified outcomes with zgw_work_report. Turn end is not work completion. On cooperative cancel, clean up owned execution and report remaining activity honestly; interrupt alone is not cancellation.`}${rulesText}` };
 	}, { previewSafe: true });
 
 	if (isMain) {

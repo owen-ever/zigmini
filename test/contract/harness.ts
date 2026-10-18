@@ -31,6 +31,7 @@ export interface Harness {
 		count: number;
 		roles: string[];
 		userMessages: string[];
+		system: string;
 		customTypes: (string | null)[];
 		workUpdateNotificationIds: string[];
 		tools: string[];

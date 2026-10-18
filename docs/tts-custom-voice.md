@@ -6,7 +6,7 @@
 ## 지금 구조
 
 - 게이트웨이 → `host/tts-server/server.py`(포트 23245, uv 스크립트, mlx-audio 0.5.6) → `generate_custom_voice(speaker, language)`.
-- 화자는 `ZGW_TTS_VOICE`(compose, 기본 `sohee`)로 바꿉니다. 서버가 모르는 화자면 400 `unknown_voice:<이름>`.
+- 화자는 `ZGW_TTS_VOICE`(`~/.zigmini/config.env`, 기본 `sohee`)로 바꿉니다. 서버가 모르는 화자면 400 `unknown_voice:<이름>`.
 - CustomVoice 기본 화자 9개 중 한국어는 `sohee` 하나입니다.
 - mlx-serve(23244)는 Hermes용으로 그대로 둡니다. mlx-serve 는 CustomVoice 의 speaker 를 무시해서(모든 화자가 같은 소리) D안에 못 씁니다.
 
