@@ -29,6 +29,7 @@
 | 90 | [웹 버튼 툴팁(단축키 안내 포함)이 사용자 브라우저에서 표시되지 않음](#90-웹-버튼-툴팁단축키-안내-포함이-사용자-브라우저에서-표시되지-않음) | 미착수(기록만, 사용자 결정) | 미정 | 미배정 |
 | 91 | [확인함의 '상태 확인'·답·삭제가 main에 보내는 내부 명령(`ZGW_DECISION_COMMAND`)이 채팅창에 사용자 메시지로 보임](#91-확인함의-상태-확인답삭제가-main에-보내는-내부-명령zgw_decision_command이-채팅창에-사용자-메시지로-보임) | 미착수 | 미정 | 미배정 |
 | 92 | [OMO 재연결 때 끝난 작업까지 모든 작업 세션을 하나씩 다시 열어 재시작이 약 1분 걸림](#92-omo-재연결-때-끝난-작업까지-모든-작업-세션을-하나씩-다시-열어-재시작이-약-1분-걸림) | 미착수 · 우선순위: 다음 버그 패치 1순위 (사용자 지정, 2026-10-18) | beta.16 다음 버그 패치(번호는 배정 때 정함) | 미배정 |
+| 93 | [질문과 무관한 채팅 한 줄이 main의 답 대기 없는 질문을 재확인 상태로 바꿔, 확인함에서 고른 답이 버려짐](#93-질문과-무관한-채팅-한-줄이-main의-답-대기-없는-질문을-재확인-상태로-바꿔-확인함에서-고른-답이-버려짐) | 미착수 | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -467,6 +468,29 @@
 - **메모리와의 관계(추정):** 재시작 뒤 세션 204개를 다시 열면서 OMO 본체 RSS가 약 620MB 늘었다고 봅니다. 한 번의 측정이라 다른 원인을 배제하지 못했습니다. OMO 본체 RSS는 평소 2.5~3.8GB입니다(main 관찰).
 - **담당:** 미배정. **예정 버전:** beta.16 다음 버그 패치(번호는 배정 때 정함). **상태:** 미착수.
 - **근거:** dev `a5e54ce`의 `src/work.ts:122,709-725`. 게이트웨이 로그 `zgw.recovery_receipt`(event `open_session`·`handshake`)와 `zgw.native_lifecycle`(beta.15 롤백 컨테이너와 beta.16 컨테이너). 배포 로그(`./deploy.sh`, 0.7.0-beta.15 04:25 KST, 0.7.0-beta.16 05:27 KST). 메모리 측정 2026-10-18 05:27:40·05:35:16 KST.
+
+### 93. 질문과 무관한 채팅 한 줄이 main의 답 대기 없는 질문을 재확인 상태로 바꿔, 확인함에서 고른 답이 버려짐
+
+- **발견:** 2026-10-18 KST, 사용자 보고. main이 기록을 요청했습니다(작업 6ad28540).
+- **증상(확인됨, main 관찰):**
+  1. 06:59:12Z main이 확인함 질문 "브리지·폰 설치"를 올렸습니다(decision `deb8ac74-185f-44f2-a6b7-5d6135e440bb`, `required: true`, `waitForAnswer: false`).
+  2. 07:00 무렵 사용자가 main 채팅에 질문과 무관한 메시지를 보냈습니다: "다른 맥북에서 먼저 npm 버전 설치해볼거니까 wave7은 보류".
+  3. 07:00:18Z decision이 revision 2, `status` `needs_review`, `reason` `context_changed`, `bindingState` `live`, `answer` `null`이 되었습니다.
+  4. 사용자가 "둘 다 진행"을 골랐습니다. 화면에 "전송할 수 없음"이 나오다가 "다른 곳에서 먼저 처리됐거나 질문이 바뀌었다"가 나왔습니다. 답은 main에 가지 않았습니다. 사용자 원문: "브리지, 폰 설치 질문 올린건 왜 둘 다 진행 선택했는데 전송할 수 없다고 오류나다가 다른 곳에서 먼저 처리됐거나 질문이 바뀌었다고 나오냐?"
+  5. main이 같은 질문을 다시 올려 답을 받았습니다.
+- **원인 1, 무관한 채팅이 질문을 무효로 만듦(확인됨, 코드):** `Store.decisionContextReason`(`src/store.ts:1473-1494`)은 main 질문이 "막힌 질문"(`blockedMainQuestion`, `src/store.ts:338-346`: `method` question, permission 아님, `bindingState` live, `deadlineAt` null)이 아니면, 질문의 `sourceEventSeq` 뒤에 `decision_operation`이 없는 `message.user`가 하나라도 있을 때 `context_changed`를 돌려줍니다(`src/store.ts:1488-1492`). 메시지 내용이 질문과 관계있는지는 보지 않습니다. 그러면 `DecisionService.refresh`가 질문을 `needs_review`로 바꿉니다(`src/decisions.ts:459-467`, 전환은 `review`, `:441-445`). 이 동작은 설계대로이고 계약 테스트가 고정합니다: "an optional main question (with an idle deadline) still asks for a recheck after a newer chat message"(`test/contract/blocked-main-question.contract.test.ts:216-223`).
+- **원인 2, 이 질문이 막힌 질문으로 판정되지 않음(추정):** `waitForAnswer: false` 질문은 OMO가 대기 마감 시각(`deadlineAtMs`)을 붙여 보내고, 게이트웨이는 그것을 `deadlineAt`으로 저장합니다(`src/hub.ts:1743,1750`, 브리지 `host/omo-bridge/bridge.ts:283-284`). `deadlineAt`이 null이 아니므로 `blockedQuestion`이 false가 되고, 버그 43의 예외(막힌 질문은 채팅 뒤에도 답할 수 있음, 0.7.0-beta.11 출하, `CHANGELOG.md:262`)를 받지 못합니다. decision `deb8ac74`의 `deadlineAt` 값은 이 작업에서 조회하지 않았습니다.
+- **원인 3, 고른 답이 버려짐(확인됨, 코드):** `needs_review`(`context_changed`) 질문의 허용 동작은 `recheck`뿐입니다(`src/decisions.ts:150-152`). 답(`answer`)을 보내면 `Store.claimDecision`이 409 `decision_conflict`로 거절합니다. 화면이 옛 revision 1로 보냈으면 revision 검사에서 거절하고(`src/store.ts:1526-1528`), 같은 revision이어도 문맥 검사에서 `needs_review`로 바꾼 뒤 거절합니다(`src/store.ts:1529-1537`). 거절할 때 사용자가 고른 답은 저장하지 않습니다. 웹은 "다른 곳에서 먼저 처리됐거나 질문이 바뀌었습니다. 최신 내용을 확인하고 다시 골라 주세요."(`web/app.js:3162-3166`, 소켓 경로 `:3215`)를, 앱은 "다른 곳에서 먼저 처리됐거나 질문이 바뀌어 보내지 못했습니다. …"(`android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1633`)를 보입니다. 이 문구는 실제 원인("질문 뒤에 새 채팅이 와서 다시 확인이 필요함")을 말하지 않습니다. "전송할 수 없음"과 똑같은 문구는 웹·앱 코드에서 찾지 못했습니다. 사용자가 어느 화면(웹·앱)에서 어떤 문구를 봤는지는 미확인입니다.
+- **사용자가 답을 고를 수 있었던 이유(추정):** 07:00:18Z 전환 뒤 화면이 갱신되면 카드에는 '현재 상황 확인'(`recheck`)만 남아야 합니다. 사용자는 갱신 전의 revision 1 카드에서 골랐거나, 고른 직후 전환이 일어났다고 봅니다.
+- **기존 항목과의 관계:** 버그 43(막힌 main 질문은 채팅 뒤에도 답할 수 있음)·45·46(재확인 전용 상태 정리)은 0.7.0-beta.11에서 출하했습니다(`CHANGELOG.md:262`). 이번 건은 그 예외 밖에 있는 "답 대기 없는 질문"이 같은 문제를 겪는 경우입니다. 버그 85의 4단계(`context_changed`로 `resume`이 막힘)와 같은 판정(`decisionContextReason`)을 거칩니다. 버그 91(재확인 명령이 채팅에 보임)은 '현재 상황 확인'을 눌렀을 때의 별도 문제입니다.
+- **영향 범위:** `waitForAnswer: false`(마감 시각이 있는) main 질문 전체입니다. 사용자가 질문 뒤에 채팅을 한 줄이라도 보내면, 질문과 무관해도 답을 보낼 수 없습니다. 사용자는 '현재 상황 확인'을 눌러 main의 재확인을 기다리거나, main이 질문을 다시 올려야 답할 수 있습니다. 작업 질문도 같은 판정을 쓰지만 기준이 새 `instruct` 명령이라(`src/store.ts:1474-1483`) 이번 증상과는 다릅니다.
+- **수정 방향(제안, 결정하지 않음):**
+  1. 질문과 무관한 채팅으로는 질문을 무효로 만들지 않습니다. 예: main 질문은 새 채팅만으로 `needs_review`로 바꾸지 않고, 답을 main에 보낼 때 "질문 뒤에 새 채팅이 있었다"는 표시를 함께 보냅니다.
+  2. 또는 `needs_review`여도 사용자가 고른 답을 받아 저장하고, `recheck` 명령에 그 답을 함께 실어 main에 보냅니다. main이 답이 아직 유효한지 판단합니다.
+  3. 거절 문구를 실제 원인에 맞게 바꿉니다(예: "질문 뒤에 새 채팅이 있어 다시 확인이 필요합니다"). 고른 답은 화면에 참고로 남깁니다.
+  4. 바꾸면 `test/contract/blocked-main-question.contract.test.ts:216-223`의 기대도 바뀝니다. 새 테스트의 20% 이상은 뮤테이션 감시 테스트로 지정합니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** dev `605252c`의 `src/store.ts:338-346,1473-1494,1526-1537`, `src/decisions.ts:150-152,441-445,459-467`, `src/hub.ts:1743,1750`, `host/omo-bridge/bridge.ts:283-284`, `web/app.js:3162-3166,3215`, `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1633`, `test/contract/blocked-main-question.contract.test.ts:216-223`, `CHANGELOG.md:262`. decision 상태 변화(revision 2, `needs_review`, `context_changed`, 07:00:18Z)는 main의 조회 결과이고, 이 작업에서 다시 조회하지 않았습니다.
 
 ## 개선 예정
 
