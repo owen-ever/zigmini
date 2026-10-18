@@ -550,7 +550,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		if (url.pathname === APK_PATH) return serveApk(req, url, { source: apkSource, links: downloadLinks });
 		if (url.pathname === ENROLL_PING_PATH && req.method === "GET") return Response.json({ ok: true });
 		if (url.pathname === ENROLL_EXCHANGE_PATH) {
-			return exchangeEnrollToken(req, srv.requestIP(req)?.address ?? "unknown", { store, limiter: exchangeLimiter, now: Date.now, gatewayId: GATEWAY_ID });
+			return exchangeEnrollToken(req, srv.requestIP(req)?.address ?? "unknown", { store, limiter: exchangeLimiter, now: Date.now, gatewayId: GATEWAY_ID, onEnrolled: publishDevices });
 		}
 		const gate = appPortGate(store, req.headers);
 		if ("error" in gate) return Response.json({ error: gate.error }, { status: gate.status });
