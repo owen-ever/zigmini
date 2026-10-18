@@ -35,8 +35,10 @@ export type UpdateStep =
 	| { readonly kind: "consent"; readonly message: string; readonly notice: { readonly version: number; readonly text: string } }
 	| { readonly kind: "schema"; readonly message: string; readonly lines: readonly string[] }
 	| { readonly kind: "busy"; readonly message: string }
+	| { readonly kind: "questions"; readonly message: string }
 	| { readonly kind: "error"; readonly message: string };
 
+export function questionGate(counters: { readonly pending: number; readonly needsReview: number } | null | undefined): string | null;
 export function canUpdate(status: unknown): boolean;
 export function updateStep(status: number, body: unknown): UpdateStep;
 export function resultLine(result: unknown): string | null;

@@ -1280,7 +1280,7 @@ class AppModel internal constructor(
     fun updateGateway() {
         val state = _ui.value
         val notice = state.versionNotice ?: return
-        if (!notice.updatable || state.updateBusy) return
+        if (!notice.updatable || state.updateBusy || state.inbox.badge > 0) return
         val gateway = state.activeGateway
         _ui.update { it.copy(updateBusy = true, updateLine = "업데이트를 요청하는 중 (${notice.current} → ${notice.latest})") }
         scope.launch {

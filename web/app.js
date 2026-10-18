@@ -38,7 +38,7 @@ import {
 	VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
-import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
+import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { createAppDownload } from "./app-download.js";
 import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView } from "./gc.js";
 
@@ -2677,6 +2677,7 @@ function renderInboxBadge() {
 	inbox.badge.textContent = String(n);
 	inbox.toggle.setAttribute("aria-label", n ? `확인함, 확인 필요 ${n}건` : "확인함");
 	inbox.summary.textContent = c ? `확인 필요 ${c.pending + c.needsReview} · 전달 중 ${c.submitted}` : "";
+	renderUpdateGate();
 }
 
 function renderInboxStatus() {
@@ -3385,6 +3386,15 @@ function renderUpdate(status) {
 	renderVersionNotice(parseNotice(status));
 	updateFlow.latest = parseNotice(status)?.latest ?? null;
 	$("update-run").hidden = !canUpdate(status);
+	renderUpdateGate();
+}
+
+/** Waiting inbox questions hold the update button (2026-10-18 user decision); the inbox counters keep it current. */
+function renderUpdateGate() {
+	const line = $("update-run").hidden ? null : questionGate(inbox.state.counters);
+	$("update-questions-line").textContent = line ?? "";
+	$("update-questions").hidden = line === null;
+	$("update-run").disabled = line !== null;
 }
 
 function showUpdateError(line) {
@@ -3465,12 +3475,19 @@ async function requestUpdate() {
 			updateFlow.force = true;
 			return requestUpdate();
 		} });
+	} else if (step.kind === "questions") {
+		$("update-questions-line").textContent = step.message;
+		$("update-questions").hidden = false;
 	} else showUpdateProgress(step.message);
 }
 
 $("update-check").onclick = () => void checkUpdateNow();
 $("update-run").onclick = () => void requestUpdate();
 $("update-ask-go").onclick = () => void updateFlow.onGo?.();
+$("update-questions-open").onclick = () => {
+	closeSettings();
+	openInbox();
+};
 
 $("update-notice").onclick = () => openSettings();
 

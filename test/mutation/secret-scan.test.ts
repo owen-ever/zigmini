@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
@@ -24,6 +24,7 @@ async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 		lines[mutant.line - 1] = mutant.after;
 		const script = join(dir, "secret-scan.ts");
 		writeFileSync(script, lines.join("\n"));
+		for (const helper of ["private-strings.ts", "private-strings.hashes.json"]) copyFileSync(join(ROOT, "scripts", helper), join(dir, helper));
 		let modules: Modules;
 		try {
 			modules = { scan: await import(script) as Modules["scan"] };

@@ -12,11 +12,18 @@
     "host/",
     "!host/**/*.test.*",
     "!host/**/__pycache__",
+    "!host/launchd/",
+    "!host/heavy-slot.ts",
+    "!host/omo-bridge/restart.sh",
+    "!host/omo-bridge/source-hash.sh",
+    "!host/voice/lib.sh",
+    "!host/voice/watch.sh",
+    "!host/omo-check/*.ts",
+    "!host/omo-check/patches/README.md",
     "assets/",
     "LICENSE.md",
     "THIRD_PARTY_NOTICES.md",
-    "README.md",
-    "CHANGELOG.md"
+    "README.md"
   ],
   "license": "SEE LICENSE IN LICENSE.md",
   "zigmini": {

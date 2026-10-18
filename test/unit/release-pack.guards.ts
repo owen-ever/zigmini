@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpath
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { makeZip } from "./private-strings.guards.ts";
 
 // Mutation guard tests for scripts/release-pack.ts (npm distribution plan, Todo 28). They take the module as a parameter so
 // the mutation run can execute them against a mutated copy. Flow guards build a small git repository in a temp directory,
@@ -22,7 +23,7 @@ const VERSION = "1.2.3-beta.4";
 const ROOT_PKG = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as Record<string, unknown>;
 const NOTICE = JSON.parse(readFileSync(join(ROOT, "assets/permission-notice.json"), "utf8")) as { version: number; text: string };
 const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md"];
-const APK_BYTES = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00, 0x7a, 0x67, 0x77, 0x2d, 0x71, 0x61]);
+const APK_BYTES = makeZip([{ name: "classes.dex", data: new Uint8Array([0x64, 0x65, 0x78, 0x0a, 0x7a, 0x67, 0x77, 0x2d, 0x71, 0x61]) }]);
 const NOT_LOGGED_IN = { code: 1, stdout: "", stderr: "npm error code ENEEDAUTH\n" };
 const NAME_FREE = { code: 1, stdout: '{"error":{"code":"E404","summary":"Not Found"}}', stderr: "npm error code E404\n" };
 const SECRET_LINE = `export const leaked = "ghp_${"a1B2c3D4e5".repeat(3)}a1B2c3";\n`;
@@ -77,6 +78,7 @@ export interface FlowOptions {
 	readonly buildWritesApk?: boolean;
 	readonly tarballSecrets?: number;
 	readonly packFails?: "dry-run" | "pack";
+	readonly privateList?: string | null;
 }
 
 export interface Flow {
@@ -116,6 +118,7 @@ export function runFlow(mod: ReleasePack, root: string, options: FlowOptions = {
 			return target.pack.endsWith(".tgz") && options.tarballSecrets ? { total: options.tarballSecrets, failing: options.tarballSecrets } : counts;
 		},
 		registry: null,
+		privateList: options.privateList === undefined ? real.privateList ?? "/dev/null" : options.privateList,
 		now: () => new Date("2026-10-15T00:00:00.000Z"),
 		out: (text) => out.push(text),
 		err: (text) => err.push(text),
@@ -301,6 +304,7 @@ export const GUARDS: readonly Guard<ReleasePack>[] = [
 			withRepo({ gradleName: "1.2.3-beta.3" }, (root) => stoppedBeforeBuild(runFlow(mod, root), root, "version_name_mismatch"));
 			withRepo({ files: { "android/app/build.gradle.kts": "android {}\n" } }, (root) => stoppedBeforeBuild(runFlow(mod, root), root, "gradle_version_unreadable"));
 			withRepo({ notice: { version: 1, sha256: "0".repeat(64), text: NOTICE.text } }, (root) => stoppedBeforeBuild(runFlow(mod, root), root, "permission_notice_sha256"));
+			withRepo({}, (root) => stoppedBeforeBuild(runFlow(mod, root, { privateList: null }), root, "private_list_missing"));
 		},
 	},
 	{
