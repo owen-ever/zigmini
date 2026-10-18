@@ -61,7 +61,7 @@ import { launchUpdater, systemContext, systemDeps } from "./cli/launchd.ts";
 import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update/request.ts";
 import { PHASE_LABELS, readState, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
-import { registryUrl, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
+import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
 import { clean as gcClean, GC_CLEAN_PATH, GC_PATH, type GcRoots, parseSelection as parseGcSelection, report as gcReport, systemGcDeps } from "./gc.ts";
 
 // Exit 0 so launchd (KeepAlive SuccessfulExit=false) does not restart a gateway that has no consent.
@@ -632,6 +632,11 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 		});
 	}
 	if (url.pathname === UPDATE_STATUS_PATH && req.method === "GET") return Response.json(updateChecker.status());
+	// The 설정 "지금 확인" button: one lookup now (joined with one already running), then the same body as GET status.
+	if (url.pathname === UPDATE_CHECK_PATH && req.method === "POST") {
+		await updateChecker.check();
+		return Response.json(updateChecker.status());
+	}
 	if (url.pathname === APP_VERSION_PATH) return appVersion(req, apkSource);
 	if (url.pathname === "/api/doctor" && req.method === "GET") {
 		const { approved, turns } = store.doctorCounts();
