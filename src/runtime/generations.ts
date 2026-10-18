@@ -43,12 +43,17 @@ export function isComplete(dir: string): boolean {
 	return existsSync(join(dir, COMPLETE_MARKER));
 }
 
+/** One removal rule for snapshot folders: whole trees, and a missing path is not an error. */
+function removeTree(path: string): void {
+	rmSync(path, { recursive: true, force: true });
+}
+
 export function createSnapshot(packageRoot: string, generationsDir: string, version: string): { readonly name: string; readonly dir: string } {
 	const name = snapshotName(version, snapshotDigest(packageRoot));
 	const dir = join(generationsDir, name);
 	if (isComplete(dir)) return { name, dir };
 	mkdirSync(generationsDir, { recursive: true, mode: 0o700 });
-	rmSync(dir, { recursive: true, force: true });
+	removeTree(dir);
 	const partial = join(generationsDir, `.${name}-${crypto.randomUUID()}`);
 	try {
 		for (const entry of SNAPSHOT_ENTRIES) {
@@ -59,7 +64,7 @@ export function createSnapshot(packageRoot: string, generationsDir: string, vers
 		writeFileSync(join(partial, COMPLETE_MARKER), `${version}\n`);
 		renameSync(partial, dir);
 	} finally {
-		rmSync(partial, { recursive: true, force: true });
+		removeTree(partial);
 	}
 	return { name, dir };
 }
@@ -69,7 +74,7 @@ export function pruneSnapshots(generationsDir: string, keep: ReadonlySet<string>
 	const removed: string[] = [];
 	for (const name of readdirSync(generationsDir)) {
 		if (keep.has(name)) continue;
-		rmSync(join(generationsDir, name), { recursive: true });
+		removeTree(join(generationsDir, name));
 		removed.push(name);
 	}
 	return removed;

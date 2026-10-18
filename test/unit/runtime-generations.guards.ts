@@ -326,6 +326,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		p.a().status("disconnected");
 		deepStrictEqual(p.statuses, ["disconnected"]);
 		await p.r.promote("b");
+		strictEqual(p.a().commands.some(([type]) => type === "list_sessions"), false);
 		deepStrictEqual(p.statuses, ["disconnected", "ready"]);
 		strictEqual(p.r.currentStatus, "ready");
 	} },
@@ -380,6 +381,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/runtime/slots.ts", anchor: "export function parseRegistry(" },
 	{ file: "src/runtime/slots.ts", anchor: "export function readRegistry(" },
 	{ file: "src/runtime/slots.ts", anchor: "export function bridgeMayRun(" },
+	{ file: "src/runtime/generations.ts", anchor: "function removeTree(" },
 	{ file: "src/runtime/generations.ts", anchor: "export function createSnapshot(" },
 	{ file: "src/runtime/generations.ts", anchor: "export function pruneSnapshots(" },
 	{ file: "src/omo/generations.ts", anchor: "export async function bridgeLiveness(" },

@@ -113,6 +113,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(f.signals, [m.strategy.HANDOFF_PROMOTED]);
 		strictEqual(f.logs.some((line) => line.includes("drain")), false);
 		const [starting, promoted, final] = f.registries;
+		strictEqual(starting?.slots[0]?.version, "unknown");
 		deepStrictEqual(starting?.slots.map((r) => [r.slot, r.state, r.port, r.snapshot]), [["a", "active", 18990, null], ["b", "starting", 18991, "/h/generations/0.8.1-abcdef012345"]]);
 		deepStrictEqual(promoted?.slots.map((r) => [r.slot, r.state]), [["a", "draining"], ["b", "active"]]);
 		deepStrictEqual(final?.slots.map((r) => [r.slot, r.state, r.version, r.engine]), [["b", "active", "0.8.1", "5.1.30-zgw.2"]]);
