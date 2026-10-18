@@ -52,8 +52,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .me-text { min-width: 0; flex: 1; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; flex: none; }
 .me-avatar { background: #3ba55d; }
-.bot-avatar { background: var(--accent); }
-/* The agent's bubble avatar with a gateway icon (improvement 87): the image fills the circle like the sidebar icon. */
+/* The agent's bubble avatar always shows a picture (the gateway icon or the default Zig icon) on the sidebar icon's
+   background, so the bubble and the sidebar profile look the same. */
+.bot-avatar { background: var(--bg-input); overflow: hidden; }
 .bot-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 50%; }
 .me-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agent-avatar { background: var(--bg-input); overflow: hidden; }
