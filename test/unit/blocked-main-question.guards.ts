@@ -212,23 +212,59 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
-		name: "an optional main question still needs a recheck after chat, and that recheck still goes to main",
+		// Bug 93: an unrelated chat line made this card recheck-only and the chosen answer got 409 decision_conflict.
+		name: "bug 93: an optional main question stays answerable after chat, and the answer goes to its native wait",
 		run: (m) => withSetup(m, (t) => {
 			const asked = t.ask(Date.now() + 600_000);
-			deepStrictEqual(t.service.get(asked.id).allowedActions, ["answer"]);
-			t.chat("a newer instruction");
-			const changed = t.service.get(asked.id);
-			match(changed, { status: "needs_review", reason: "context_changed", allowedActions: ["recheck"] });
-			match(t.request(changed, { mode: "recheck" }), { status: "submitted", reason: "recheck_requested" });
-			strictEqual(t.mainInputs.length, 1);
-			deepStrictEqual(t.sent, []);
+			const before = t.service.get(asked.id);
+			deepStrictEqual(before.allowedActions, ["answer"]);
+			t.chat("다른 맥북에서 먼저 설치해 볼 테니 보류");
+			const after = t.service.get(asked.id);
+			match(after, { status: "pending", reason: null, revision: before.revision, allowedActions: ["answer"] });
+			strictEqual(t.store.decisionContextReason(t.store.getDecision(asked.id)!), null);
+			match(t.request(before, { mode: "answer", response: { answers } }), { status: "submitted", answerRoute: "live_response" });
+			deepStrictEqual(t.sent.map((decision) => decision.answer), [{ answers }]);
+			deepStrictEqual(t.mainInputs, []);
+			t.service.questionResolved(owner, t.resolved(asked.sourceRequestId));
+			strictEqual(t.store.getDecision(asked.id)?.status, "delivered");
+		}),
+	},
+	{
+		name: "bug 93: a main question already held as context_changed before the fix takes the answer again",
+		run: (m) => withSetup(m, (t) => {
+			const asked = t.ask(Date.now() + 600_000);
+			const live = t.store.getDecision(asked.id)!;
+			t.store.transitionDecision(asked.id, live.revision, { status: "needs_review", reason: "context_changed" });
+			const held = t.service.get(asked.id);
+			match(held, { status: "needs_review", reason: "context_changed", allowedActions: ["answer"] });
+			match(t.request(held, { mode: "answer", response: { answers } }), { status: "submitted", answerRoute: "live_response" });
+			deepStrictEqual(t.sent.map((decision) => decision.answer), [{ answers }]);
+		}),
+	},
+	{
+		name: "bug 93: chat still changes the context of a main decision that is not a question, or of a permission",
+		run: (m) => withSetup(m, (t) => {
+			const sourceEventSeq = t.store.lastSeq("main", "message.user");
+			const make = (method: "select" | "question", permission: boolean) => t.store.createDecision({
+				ownerConv: "main", scope: owner.scope, sourceSessionPath: owner.sessionPath, sourceRequestId: crypto.randomUUID(),
+				method, permission, payload: { title: "Choose", options: ["A"], sourceEventSeq },
+				bindingState: "live", deadlineAt: Date.now() + 600_000,
+			});
+			const select = make("select", false);
+			const permission = make("question", true);
+			const question = make("question", false);
+			t.store.acceptMainUser("main", { text: "a newer instruction" });
+			strictEqual(t.store.decisionContextReason(t.store.getDecision(select.id)!), "context_changed");
+			strictEqual(t.store.decisionContextReason(t.store.getDecision(permission.id)!), "context_changed");
+			strictEqual(t.store.decisionContextReason(t.store.getDecision(question.id)!), null);
+			strictEqual(t.store.decisionContextReason({ ...t.store.getDecision(question.id)!, sourceSessionPath: "/sessions/other.jsonl" }), "owner_unknown");
 		}),
 	},
 ];
 
 export const MUTATION_REGIONS = [
 	{ file: "src/store.ts", anchor: "export function blockedMainQuestion(" },
-	{ file: "src/store.ts", anchor: "if (blockedMainQuestion(decision)) return null;", lines: 1 },
+	{ file: "src/store.ts", anchor: "if (decision.method === \"question\" && !decision.permission) return null;", lines: 1 },
 	{ file: "src/store.ts", anchor: "\trecheckBlockedQuestion(" },
 	{ file: "src/decisions.ts", anchor: "const binding = this.ports.liveBinding(before);", lines: 6 },
 	{ file: "src/decisions.ts", anchor: "if ((request.mode === \"answer\" || request.mode === \"resume\" || (local", lines: 2 },
