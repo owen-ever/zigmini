@@ -5,10 +5,45 @@ import { agentLabel, agentState, bootstrap, type AgentSpec, ConfigEnvError, type
 import { OmoClient, type OmoStatus } from "../omo/client.ts";
 import { createSnapshot, pruneSnapshots } from "../runtime/generations.ts";
 import { type RuntimeSlot, slotSuffix } from "../runtime/paths.ts";
-import { readRegistry, type SlotRecord, type SlotRegistry, slotUrl, writeRegistry } from "../runtime/slots.ts";
+import { activeRecord, readRegistry, type SlotRecord, type SlotRegistry, slotUrl, writeRegistry } from "../runtime/slots.ts";
 import { probe } from "./cli.ts";
-import type { BridgeGeneration, HandoffDeps, OverlapControl } from "./handoff.ts";
+import { type BridgeGeneration, type HandoffDeps, type OverlapControl, runHandoff } from "./handoff.ts";
 import { installedVersion } from "./helper.ts";
+import { initialOverlap, observe, type OverlapState } from "../runtime/overlap-policy.ts";
+import { sampleResources } from "../runtime/resource-sample.ts";
+
+const OVERLAP_REASONS: Readonly<Record<string, string>> = {
+	critical_pressure: "메모리 압박 단계가 위험입니다",
+	insufficient_available_memory: "쓸 수 있는 메모리가 2GiB보다 적습니다",
+	sufficient_resources: "자원 충분: 최대 6시간",
+	limited_resources: "자원 부족: 최대 1시간",
+	resource_limits: "메모리 압박·두 세대 메모리 합·스왑 증가 기준을 3번 연속 넘었습니다",
+};
+
+/** Plan 5.9 with live macOS samples: the old generation's bridge tree is "active", the new one "new". */
+export function resourceOverlap(pids: () => Promise<{ readonly old: number | null; readonly fresh: number | null }>, log: (line: string) => void): OverlapControl {
+	let state: OverlapState | null = null;
+	const sample = async () => {
+		const { old, fresh } = await pids();
+		const value = await sampleResources(old ?? 0, fresh);
+		log(`자원: 압박 ${value.pressureLevel}, 여유 ${value.availableBytes}, 스왑 ${value.swapUsedBytes}, 이전 세대 ${value.activeTreeRss}, 새 세대 ${value.newTreeRss}`);
+		return value;
+	};
+	return {
+		async start(now) {
+			const initial = initialOverlap(await sample(), now);
+			if (!initial.allowed) return { refuse: OVERLAP_REASONS[initial.reason]! };
+			state = initial.state;
+			return { deadline: state.deadline, reason: OVERLAP_REASONS[initial.reason]! };
+		},
+		async check(now) {
+			if (state === null) throw new Error("overlap_not_started");
+			const next = observe(state, await sample(), now);
+			state = next.state;
+			return { deadline: state.deadline, reason: next.reason === null ? null : OVERLAP_REASONS[next.reason]! };
+		},
+	};
+}
 
 /** Improvement 77: the launchd label of a slot bridge. Slot `a` keeps the bridge label of before. */
 export function slotLabel(prefix: string, slot: RuntimeSlot): string {
@@ -142,4 +177,38 @@ export function systemHandoffDeps(launchd: LaunchdDeps, ctx: LaunchdContext, opt
 		now: () => Date.now(),
 		sleep: (ms) => Bun.sleep(ms),
 	};
+}
+
+/** `zigmini _update-handoff <request id>`: stdout gets only the PROMOTED / FAILED line; the log goes to stderr (updater.log). */
+export async function handoffCommand(launchd: LaunchdDeps, ctx: LaunchdContext, argv: readonly string[]): Promise<number> {
+	const log = (line: string) => process.stderr.write(`${new Date().toISOString()} handoff ${argv[0] ?? ""} ${line}\n`);
+	const out = (line: string) => process.stdout.write(`${line}\n`);
+	const legacy: SlotRecord = { slot: "a", state: "active", port: ctx.paths.ports.bridge, version: "unknown", snapshot: null, engine: null, since: "" };
+	let deps: HandoffDeps | null = null;
+	const pids = async () => {
+		const registry = readRegistry(ctx.paths.slotsFile);
+		const draining = registry?.slots.find((record) => record.state === "draining");
+		const fresh = registry?.slots.find((record) => record.state === "starting") ?? (draining && registry ? activeRecord(registry) : undefined);
+		const old = draining ?? (registry ? activeRecord(registry) : legacy);
+		const pidOf = async (record: SlotRecord | undefined) => record === undefined ? null : (await deps!.generation(record, "status"))?.pid ?? null;
+		return { old: await pidOf(old), fresh: await pidOf(fresh) };
+	};
+	deps = systemHandoffDeps(launchd, ctx, {
+		overlap: resourceOverlap(pids, log),
+		cleanupDaemons: async () => {
+			const gc = Bun.spawn([ctx.bunPath, join(ctx.packageRoot, "host/omo-bridge/rpc-host-gc.ts"), "stop"], { env: { ...process.env }, stdout: "pipe", stderr: "pipe" });
+			const [code, stdout, stderr] = await Promise.all([gc.exited, new Response(gc.stdout).text(), new Response(gc.stderr).text()]);
+			log(`rpc-host-gc stop -> ${code}: ${(stdout + stderr).trim().split("\n").join(" | ")}`);
+		},
+		out,
+		log,
+	});
+	try {
+		return await runHandoff(deps) === "promoted" ? 0 : 1;
+	} catch (error) {
+		const message = error instanceof Error ? error.message : String(error);
+		log(`예외: ${message}`);
+		out(`ZGW_HANDOFF FAILED ${JSON.stringify({ untouched: false, message })}`);
+		return 1;
+	}
 }
