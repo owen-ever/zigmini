@@ -31,11 +31,12 @@
 | 92 | [OMO 재연결 때 끝난 작업까지 모든 작업 세션을 하나씩 다시 열어 재시작이 약 1분 걸림](#92-omo-재연결-때-끝난-작업까지-모든-작업-세션을-하나씩-다시-열어-재시작이-약-1분-걸림) | 미착수 · 우선순위: 다음 버그 패치 1순위 (사용자 지정, 2026-10-18) | beta.16 다음 버그 패치(번호는 배정 때 정함) | 미배정 |
 | 93 | [질문과 무관한 채팅 한 줄이 main의 답 대기 없는 질문을 재확인 상태로 바꿔, 확인함에서 고른 답이 버려짐](#93-질문과-무관한-채팅-한-줄이-main의-답-대기-없는-질문을-재확인-상태로-바꿔-확인함에서-고른-답이-버려짐) | 미착수 | 미정 | 미배정 |
 | 95 | [Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)](#95-docker-운영에서-기기-등록-qr-만들기가-500으로-실패하고-웹-설정-외부-접속도-저장하지-못함-sbinroute-없음-access-홈이-마운트-밖) | 미착수 | 미정 | 미배정 |
-| 96 | [npm 실행기의 시작 명령이 느리게 준비되는 게이트웨이를 실패로 판정함](#96-npm-실행기의-시작-명령이-느리게-준비되는-게이트웨이를-실패로-판정함) | 수정 중 | 미정 | 작업 3204d80e |
-| 97 | [migrate-run 되돌리기가 옛 start.sh를 두 번 실행해 옛 방식도 뜨지 못함](#97-migrate-run-되돌리기가-옛-startsh를-두-번-실행해-옛-방식도-뜨지-못함) | 수정 중 | 미정 | 작업 3204d80e |
-| 98 | [migrate가 옛 plist의 PATH를 그대로 옮겨 launchd PATH에 개인 OMO 폴더가 들어감](#98-migrate가-옛-plist의-path를-그대로-옮겨-launchd-path에-개인-omo-폴더가-들어감) | 수정 중 | 미정 | 작업 3204d80e |
+| 96 | [npm 실행기의 시작 명령이 느리게 준비되는 게이트웨이를 실패로 판정함](#96-npm-실행기의-시작-명령이-느리게-준비되는-게이트웨이를-실패로-판정함) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
+| 97 | [migrate-run 되돌리기가 옛 start.sh를 두 번 실행해 옛 방식도 뜨지 못함](#97-migrate-run-되돌리기가-옛-startsh를-두-번-실행해-옛-방식도-뜨지-못함) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
+| 98 | [migrate가 옛 plist의 PATH를 그대로 옮겨 launchd PATH에 개인 OMO 폴더가 들어감](#98-migrate가-옛-plist의-path를-그대로-옮겨-launchd-path에-개인-omo-폴더가-들어감) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
 | 99 | [복구가 끝난 뒤에도 게이트웨이 프로세스가 CPU를 계속 거의 100% 써서 모든 HTTP 응답이 약 5.6초 걸림](#99-복구가-끝난-뒤에도-게이트웨이-프로세스가-cpu를-계속-거의-100-써서-모든-http-응답이-약-56초-걸림) | 미착수(원인 미확인) | 미정 | 미배정 |
 | 100 | [웹 설정 창을 연 채 폰을 QR로 등록하면 등록된 기기 목록에 바로 나타나지 않음](#100-웹-설정-창을-연-채-폰을-qr로-등록하면-등록된-기기-목록에-바로-나타나지-않음) | 미착수(기록만) | 미정 | 미배정 |
+| 102 | [일회 이전 예약이 끝난 뒤 다시 실행될 수 있는 경로가 남아 있음](#102-일회-이전-예약이-끝난-뒤-다시-실행될-수-있는-경로가-남아-있음) | 수정 완료·배포 대기 | 다음 운영 배포 | 작업 3204d80e |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -534,8 +535,8 @@
 - **원인 1, 전체 대기가 짧음(확인됨, 코드):** `HEALTH_WAIT_MS = 120_000`입니다(`src/cli/launchd.ts:22`). `waitReady`는 `omo` ready일 때만 성공합니다(`src/cli/launchd.ts:275-283`). 재연결 때 게이트웨이는 모든 작업 세션을 하나씩 다시 엽니다(버그 92). 17:04 시작 뒤 `open_session` 요청은 210건이었고, 마지막 기록은 17:20:38입니다(게이트웨이 로그 `zgw.recovery_receipt` seq 419). 옛 `deploy.sh`는 0.7.0-beta.16에서 600초 대기를 넣었지만(`deploy.sh:39`) npm CLI에는 없었습니다.
 - **원인 2, health 요청 1회 제한이 짧음(확인됨, 코드와 측정):** `zigmini start`·`restart`·`status`의 health 요청 1회 제한은 3초입니다(`src/cli/launchd.ts:515`). migrate-run은 5초입니다(`src/cli/migrate.ts:559`). 2026-10-18 17:23:12~17:24:22 KST에 운영 게이트웨이의 `/api/health`를 12번 연속 재니 각각 5.55~6.08초였습니다. 같은 때 `/`는 5.4초, `/api/app-version`은 5.0초였습니다. 그래서 모든 요청이 시간 초과로 null이 되고, 준비된 게이트웨이도 "응답 없음"으로 판정됩니다. health 처리 자체가 아니라 게이트웨이 프로세스 전체가 늦습니다(버그 99).
 - **영향 범위:** npm 설치의 `zigmini start`·`restart`·`status`와 migrate-run의 start 단계입니다. 정상으로 뜨는 게이트웨이를 실패로 보고, migrate-run은 불필요한 되돌리기를 시작합니다.
-- **수정(이 작업):** 전체 대기를 600초로 늘립니다(`deploy.sh`와 같음). 기다리는 동안 30초마다 경과 시간과 마지막 health 결과를 한 줄씩 보입니다. health 요청 1회 제한을 15초로 늘립니다(`zigmini start`·`restart`·`status`, migrate-run 공통). 게이트웨이 쪽 원인(재연결 다시 열기, CPU 포화)은 버그 92·99에서 다룹니다.
-- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포(번호는 배정 때 정함). **상태:** 수정 중.
+- **수정(이 작업):** 전체 대기를 600초로 늘립니다(`deploy.sh`와 같음). 기다리는 동안 30초마다 경과 시간과 마지막 health 결과를 한 줄씩 보입니다. health 요청 1회 제한을 15초로 늘립니다(`zigmini start`·`restart`·`status`, migrate-run 공통). 게이트웨이 쪽 원인(재연결 다시 열기, CPU 포화)은 버그 92·99에서 다룹니다. `docs/second-mac-check.md`의 안내 문구도 600초로 바꿉니다.
+- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포(번호는 배정 때 정함). **상태:** 수정 완료·배포 대기. 테스트: `test/unit/cli-launchd.guards.ts`의 `bug-96-*` 감시 테스트 2개와 600초 포기 테스트, `test/unit/cli-launchd.test.ts`의 5.5초 늦게 답하는 실제 서버 테스트.
 - **근거:** dev `9bbd77c`의 `src/cli/launchd.ts:22,275-283,515`, `src/cli/migrate.ts:559`, `deploy.sh:39`. 운영 측정 2026-10-18 17:23 KST(`curl`, 읽기 전용). 게이트웨이 로그 `~/.zigmini/logs/gateway.log`.
 
 ### 97. migrate-run 되돌리기가 옛 start.sh를 두 번 실행해 옛 방식도 뜨지 못함
@@ -545,8 +546,8 @@
 - **원인 1, start.sh 이중 실행(확인됨, 코드):** 되돌리기는 `host/launchd/install.sh`를 실행한 뒤 `start.sh`를 직접 또 실행합니다(`src/cli/migrate.ts:474-478`). install.sh가 쓰는 plist는 `RunAtLoad`가 true입니다(`host/launchd/install.sh:76`). 그래서 등록하는 순간 launchd가 `start.sh`를 한 번 실행합니다(install.sh도 "지금 start.sh 를 한 번 돌리는 중입니다"라고 출력합니다, `host/launchd/install.sh:92`). 화면에 출력하는 수동 되돌리기 순서(`rollbackCommands`, `src/cli/migrate.ts:242`)도 install.sh 뒤에 start.sh가 있어, 사람이 따라 해도 같은 이중 실행이 생깁니다.
 - **원인 2, 성공 판단과 대기(확인됨, 코드):** 되돌리기 성공 판단은 health HTTP 200만 보고 `omo` ready를 보지 않습니다(`src/cli/migrate.ts:480-482`). 대기는 12번×10초(약 110초)입니다(`ROLLBACK_TRIES`, `src/cli/migrate.ts:24`). 옛 `start.sh`는 `deploy.sh`(단위 테스트, 이미지 빌드, 최대 600초 health 대기)를 거친 뒤에 준비되므로(`start.sh:69-70`, `deploy.sh:39`) 110초로는 부족합니다.
 - **영향 범위:** migrate-run이 되돌리기에 들어가면 옛 Docker 방식도 뜨지 못할 수 있습니다. 그러면 두 방식이 모두 꺼진 채로 남습니다.
-- **수정(이 작업):** 되돌리기에서 `start.sh` 직접 실행을 뺍니다. install.sh 등록 때 launchd가 한 번만 실행합니다. 출력하는 수동 되돌리기 순서에서도 뺍니다. 성공 판단은 health 200과 `omo` ready로 바꿉니다. 대기는 최대 20분입니다(옛 `start.sh`의 준비 단계와 `deploy.sh`의 600초 health 대기를 덮는 값). health 요청 1회 제한은 버그 96과 같은 15초입니다.
-- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포. **상태:** 수정 중.
+- **수정(이 작업):** 되돌리기에서 `start.sh` 직접 실행을 뺍니다. install.sh 등록 때 launchd가 한 번만 실행합니다. 출력하는 수동 되돌리기 순서에서도 뺍니다. 성공 판단은 health 200과 `omo` ready로 바꿉니다. 대기는 최대 20분입니다(옛 `start.sh`의 준비 단계와 `deploy.sh`의 600초 health 대기를 덮는 값). health 요청 1회 제한은 버그 96과 같은 15초입니다. install.sh가 실패하면 기다리지 않고 바로 `rollback_failed`로 끝냅니다.
+- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포. **상태:** 수정 완료·배포 대기. 테스트: `test/unit/cli-migrate.guards.ts`의 `bug 97:` 감시 테스트 2개.
 - **근거:** dev `9bbd77c`의 `src/cli/migrate.ts:24,242,474-482`, `host/launchd/install.sh:76,92`, `start.sh:69-70`, `deploy.sh:39`. 운영 메모의 PID·로그 시각은 이 작업에서 다시 조회하지 않았습니다.
 
 ### 98. migrate가 옛 plist의 PATH를 그대로 옮겨 launchd PATH에 개인 OMO 폴더가 들어감
@@ -556,7 +557,7 @@
 - **원인(확인됨, 코드):** `zigmini migrate`는 옛 plist의 `EnvironmentVariables.PATH`를 그대로 config.env `PATH`로 씁니다(`src/cli/migrate.ts:201-202`). 그 뒤 `zigmini setup`은 config.env에 `PATH`가 있으면 다시 계산하지 않습니다(`src/cli/setup.ts:296`). 그래서 setup의 거르기 규칙(`servicePath`, `src/cli/setup.ts:113-121`: Bun 폴더 첫째, 빈 폴더·`node_modules` 안·`~/.omo`·없는 폴더·중복 제외)을 거치지 않습니다. 이 규칙은 테스트 "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders"(`test/unit/cli-setup.guards.ts:187`)가 고정합니다. 옛 plist가 왜 걸러지지 않은 PATH를 가졌는지는 확인하지 않았습니다. 지금의 install.sh는 같은 규칙으로 거릅니다(`host/launchd/install.sh:9-10,34-44`). 거르기가 생기기 전의 install.sh로 등록했다고 추정합니다.
 - **영향 범위(추정):** launchd로 뜬 브리지·게이트웨이와 작업 세션의 셸 명령이 이름으로 `omo`·`senpi` 같은 명령을 찾으면 개인 OMO를 쓸 수 있습니다. 브리지는 `omo/current`를 절대 경로로 실행하므로 OMO 본체 선택에는 영향이 없습니다.
 - **수정(이 작업):** migrate가 옛 PATH를 `servicePath` 규칙으로 걸러 씁니다. 이미 이전한 이 맥의 config.env는 자동으로 바뀌지 않습니다. 운영에서 고치려면 사용자 허가 뒤 config.env의 `PATH` 줄을 지우고 `zigmini setup`과 `zigmini restart`를 실행합니다.
-- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포. **상태:** 수정 중.
+- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포. **상태:** 수정 완료·배포 대기(이 맥의 config.env는 그대로). 테스트: `test/unit/cli-migrate.guards.ts`의 `bug 98:` 감시 테스트.
 - **근거:** dev `9bbd77c`의 `src/cli/migrate.ts:201-202`, `src/cli/setup.ts:113-121,296`, `test/unit/cli-setup.guards.ts:187`, `host/launchd/install.sh:9-10,34-44`. config.env와 plist는 `PATH` 줄만 읽었습니다.
 
 ### 99. 복구가 끝난 뒤에도 게이트웨이 프로세스가 CPU를 계속 거의 100% 써서 모든 HTTP 응답이 약 5.6초 걸림
@@ -585,6 +586,19 @@
 - **수정 방향(제안):** QR 등록이 성공하면(`enrolled`) `publishDevices()`를 부릅니다. 그러면 열린 설정 창 목록을 바로 새로 그립니다. 등록 취소는 이미 `:501`에서 보냅니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수(기록만).
 - **근거:** dev `9bbd77c`의 `src/main.ts:460-463,473,481,501,553`, `src/enroll.ts:142-160`, `web/app.js:1331-1334,1935,3597-3604`, `web/enroll.js:173-187`. 등록 상태(`/api/devices`)는 main의 조회 결과이고, 이 작업에서 다시 조회하지 않았습니다.
+
+### 102. 일회 이전 예약이 끝난 뒤 다시 실행될 수 있는 경로가 남아 있음
+
+- **발견:** 2026-10-18 KST, main 명령(작업 3204d80e 명령 3 항목 4). 별도 세션은 "일회 이전 예약(`com.zigmini.migrate-once`, RunAtLoad)이 스스로 지워지지 않아 다음 로그인 때 다시 돌 수 있었다"고 보고하고 손으로 지웠습니다.
+- **이번 실행의 사실(확인됨, 그 세션 기록):** 예약은 `~/.zigmini-migrate/migrate-once.ts`(제품의 `runMigrateRun`과 `systemMigrateRunDeps`를 부르는 운영자 스크립트)를 실행했습니다. 결과를 쓴 뒤(17:03:35) 제품의 `selfCleanup`이 plist를 지우고 등록을 해제했습니다. 그래서 로그에 스크립트의 마지막 줄("driver exit")이 없습니다. 별도 세션이 17:04 무렵 `launchctl bootout gui/501/com.zigmini.migrate-once`를 실행했을 때 결과는 `Boot-out failed: 3: No such process`였습니다. 등록은 이미 해제돼 있었습니다. "등록이 남았다"는 판단은 추정이었습니다. plist 파일이 그때 남아 있었는지는 기록이 없습니다.
+- **원인(확인됨, 코드):** 그래도 예약이 다시 실행될 수 있는 경로가 세 개 있었습니다.
+  1. 이전 시도가 끝나지 않았으면(`unfinishedRun`) 거절만 하고 `selfCleanup`을 부르지 않았습니다(dev `9bbd77c`의 `src/cli/migrate.ts:422-425`). 예를 들어 전원이 꺼져 시도가 중간에 멈추면, 로그인할 때마다 다시 돌고 다시 거절합니다.
+  2. `selfCleanup`은 `finish()` 안에서만 불렸습니다(`:427-433`). 결과 파일을 쓰다가 예외가 나면 불리지 않습니다.
+  3. 등록이 남은 채 이미 끝난 이전(성공·되돌림·되돌림 실패)이 다시 돌면, 상태 파일의 완료 표시만 보고 처음부터 다시 실행합니다. `./stop.sh`부터 다시 돌고, 이전 단계가 "새 홈에 이미 데이터가 있습니다"로 실패하면 되돌리기가 `zigmini stop --uninstall`로 새 설치를 내립니다.
+- **영향 범위:** 일회 예약이 남은 맥에서 로그인하면 이전이 다시 돌 수 있고, 성공한 이전도 되돌릴 수 있습니다.
+- **수정(이 작업):** migrate-run의 모든 종료 경로(거절, 결과, 예외)에서 `selfCleanup`을 한 번 부릅니다. 이미 끝난 이전(`migrated`, `rolled_back`, `rollback_failed`)이 있으면 실행하지 않고 "이전을 이미 한 번 실행했습니다"로 거절합니다. 아무것도 바꾸지 않은 결과(`not_idle`, `refused`)는 다시 실행할 수 있습니다. 다시 하려면 결과 파일을 확인하고 상태 파일을 옮깁니다.
+- **담당:** 작업 3204d80e. **예정 버전:** 다음 운영 배포. **상태:** 수정 완료·배포 대기. 테스트: `test/unit/cli-migrate.guards.ts`의 `bug 102:` 감시 테스트.
+- **근거:** dev `9bbd77c`의 `src/cli/migrate.ts:422-433,452,582`. `~/.zigmini-migrate/migrate-once.ts`와 `migrate-run.log`(읽기 전용). 별도 omo 세션 기록(2026-10-18 07:56Z 시작)의 bootout 결과.
 
 ## 개선 예정
 
@@ -863,6 +877,14 @@
 - **근거:** 작업 c7c43434 command 1. `package.json` `files`(README.md, CHANGELOG.md, LICENSE.md, THIRD_PARTY_NOTICES.md, `src/`, `web/`, `host/` 포함), `README.md:1-12`(한국어 본문), `README.md:229`, `README.md:231`, `AGENTS.md:7`, `AGENTS.md:14-17`, `docs/operator.md:207`, `docs/operator.md:209`, `host/omo-check/patches/README.md:371`, `src/omo-check-instructions.ts:7`, `CHANGELOG.md:5-8`.
 
 ## 운영 메모 (제품 버그 아님)
+
+### npm 이전 뒤에도 설정이 옛 세션 폴더와 개발 체크아웃을 가리킴
+
+- **상황(확인됨, 읽기 전용):** 이 맥의 `~/.zigmini/config.env`와 새 plist에 `ZGW_OMO_SESSION_DIR=~/.zigmini-gateway/omo-agent/sessions`와 `ZGW_OMO_CHECK_CWD=~/Developer/zigmini-gateway`가 있습니다.
+- **세션 폴더(의도된 설계, 확인됨):** `zigmini migrate`가 일부러 옛 경로를 씁니다(`src/cli/migrate.ts` 머리말 "the OMO session folder keeps its old absolute path because the DB stores it", `configUpdates`의 `ZGW_OMO_SESSION_DIR`). DB는 작업마다 세션 파일의 절대 경로를 저장합니다(`src/store.ts`의 `sessionPath`, 새 작업은 `src/work.ts`에서 `sessionDir` 아래에 만듦). 그래서 `~/.zigmini-gateway/omo-agent/sessions`를 지우면 지금 작업과 모든 지난 작업의 세션 기록을 잃습니다. 이 폴더는 지우지 않습니다. 새 홈으로 옮기려면 DB의 경로까지 바꾸는 별도 이전 도구가 필요합니다(미착수, 사용자 결정).
+- **검증 cwd(의도된 설계, 확인됨):** `ZGW_OMO_CHECK_CWD`는 compose의 기본값(`compose.yaml:16`)에서 왔고, OMO 버전 사전 검증 작업의 작업 폴더입니다(`src/main.ts`의 `OmoCheckScheduler`, `src/omo-check.ts`). 이 작업은 저장소의 `host/omo-check/patches/README.md` 절차를 따르므로 개발 체크아웃이 필요합니다. 체크아웃을 지우면 그 검증 작업만 실패합니다. 게이트웨이 실행에는 영향이 없습니다.
+- **PATH:** 버그 98입니다.
+- **근거:** 작업 3204d80e의 코드 확인(dev `9bbd77c`).
 
 ### 맥 adb 서버(포트 5037)로 무선 페어링·연결이 실패함
 
