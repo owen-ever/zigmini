@@ -6,7 +6,8 @@ import { consentState, loadNotice, type PermissionNotice, readConsent } from "..
 import { installEngine } from "../engine/install.ts";
 import { type Env, LEGACY_HOME, type RuntimePaths, runtimePaths } from "../runtime/paths.ts";
 import { readVoiceSetting } from "../voice-setting.ts";
-import { ACCESS_CHOICES, type AccessChoice, mergeConfigEnv } from "./setup.ts";
+import { HEALTH_REQUEST_MS } from "./launchd.ts";
+import { ACCESS_CHOICES, type AccessChoice, mergeConfigEnv, servicePath } from "./setup.ts";
 
 /**
  * `zigmini migrate` and `zigmini migrate-run` (plan Todo 30): move this Mac's Docker install (~/LEGACY_HOME) to a
@@ -21,8 +22,13 @@ export const RESULT_FILE = "migrate-result.json";
 export const LEGACY_LABEL = "com.zigmini.gateway";
 export const IDLE_POLL_MS = 10_000;
 export const IDLE_MAX_MS = 60 * 60_000;
-export const ROLLBACK_TRIES = 12;
+/** Bug 97: the old start.sh runs deploy.sh (unit tests, image build, up to 600 s health wait) before the old gateway is ready. */
+export const ROLLBACK_WAIT_MS = 20 * 60_000;
+export const OLD_NOT_READY = "옛 게이트웨이가 준비되지 않았습니다(health 200, omo ready)";
 export const UNFINISHED_MESSAGE = "이전 시도가 끝나지 않았습니다. 결과를 확인하세요";
+export const FINISHED_MESSAGE = "이전을 이미 한 번 실행했습니다. 다시 하려면 결과를 확인하고 상태 파일을 옮기세요";
+/** Outcomes that changed nothing, so the one-shot job may run again (bug 102). */
+export const RETRYABLE_OUTCOMES: readonly RunOutcome[] = ["not_idle", "refused"];
 export const RUNNING_MESSAGE = "옛 게이트웨이가 실행 중입니다. 먼저 사용자 허가를 받고 ./stop.sh 로 멈추세요";
 export const CONSENT_MESSAGE = "유효한 권한 동의 기록이 없습니다. 먼저 `zigmini consent`를 실행하세요";
 /** Variables of the old shell that name old locations; the target home ignores them. */
@@ -49,6 +55,9 @@ export interface MigrateDeps {
 	readonly packageRoot: string;
 	readonly uid: number;
 	readonly pinnedEngine: string;
+	/** The Bun binary; its folder leads the launchd PATH (bug 98). */
+	readonly bunPath: string;
+	readonly isDir: (path: string) => boolean;
 	readonly notice: () => PermissionNotice;
 	readonly dockerRunning: (checkout: string) => boolean;
 	readonly portBusy: (port: number) => Promise<boolean>;
@@ -61,7 +70,7 @@ export interface MigrateDeps {
 	readonly err: (text: string) => void;
 }
 
-export interface Health { readonly status: number; readonly busy: boolean | null }
+export interface Health { readonly status: number; readonly busy: boolean | null; readonly omo?: string | null }
 
 export interface MigrateRunDeps extends MigrateDeps {
 	readonly health: () => Promise<Health | null>;
@@ -69,6 +78,8 @@ export interface MigrateRunDeps extends MigrateDeps {
 	readonly clock: () => number;
 	readonly idlePollMs: number;
 	readonly idleMaxMs: number;
+	/** How long the rollback waits for the old gateway (ROLLBACK_WAIT_MS). */
+	readonly rollbackMaxMs: number;
 	/** Runs a script of the old checkout (stop.sh, start.sh, host/launchd/*.sh); resolves to its exit code. */
 	readonly runScript: (checkout: string, script: string, args: readonly string[]) => Promise<number>;
 	/** Runs this package's CLI (setup, start, doctor, stop --uninstall); resolves to its exit code. */
@@ -199,7 +210,8 @@ export function configUpdates(compose: Readonly<Record<string, string>>, options
 		ZGW_NOTION_TOKEN_FILE: deps.paths.notionTokenFile,
 	});
 	const path = deps.legacyServicePath(join(deps.userHome, "Library", "LaunchAgents", `${LEGACY_LABEL}.plist`));
-	if (path) updates.PATH = path;
+	// Bug 98: the old plist PATH can hold personal folders; it goes through setup's launchd PATH rule.
+	if (path) updates.PATH = servicePath(dirname(deps.bunPath), path, deps.userHome, deps.isDir);
 	return updates;
 }
 
@@ -240,7 +252,8 @@ export function reusableEngine(from: string, pinned: string): string | null {
 }
 
 export function rollbackCommands(checkout: string): string[] {
-	return ["zigmini stop --uninstall", join(checkout, "host/launchd/install.sh"), join(checkout, "host/launchd/install-voice-watch.sh"), join(checkout, "start.sh")];
+	// install.sh's plist has RunAtLoad: registering it runs start.sh once, so start.sh is not run again (bug 97).
+	return ["zigmini stop --uninstall", join(checkout, "host/launchd/install.sh"), join(checkout, "host/launchd/install-voice-watch.sh")];
 }
 
 /** A missing path is empty; a file where the data folder should be counts as data. */
@@ -389,6 +402,17 @@ export async function waitIdle(deps: Pick<MigrateRunDeps, "health" | "sleep" | "
 	}
 }
 
+/** Waits until /api/health answers 200 with omo ready, polling every `pollMs` for at most `maxMs` (bug 97). */
+export async function waitReady(deps: Pick<MigrateRunDeps, "health" | "sleep" | "clock">, pollMs: number, maxMs: number): Promise<boolean> {
+	const deadline = deps.clock() + maxMs;
+	for (;;) {
+		const health = await deps.health();
+		if (health !== null && health.status === 200 && health.omo === "ready") return true;
+		if (deps.clock() + pollMs > deadline) return false;
+		await deps.sleep(pollMs);
+	}
+}
+
 interface RunState { readonly startedAt: string; done: boolean; outcome?: RunOutcome; readonly steps: StepRecord[] }
 
 /** True when an earlier migrate-run left a state file without its done mark (an unreadable file counts as unfinished). */
@@ -399,6 +423,16 @@ export function unfinishedRun(home: string): boolean {
 		return (JSON.parse(readFileSync(file, "utf8")) as { done?: unknown }).done !== true;
 	} catch {
 		return true;
+	}
+}
+
+/** The outcome of an earlier migrate-run that finished, or null when none finished (bug 102). */
+export function finishedOutcome(home: string): RunOutcome | null {
+	try {
+		const state = JSON.parse(readFileSync(join(home, STATE_FILE), "utf8")) as { done?: unknown; outcome?: unknown };
+		return state.done === true && typeof state.outcome === "string" ? state.outcome as RunOutcome : null;
+	} catch {
+		return null;
 	}
 }
 
@@ -414,13 +448,27 @@ function writeJson(file: string, value: unknown): void {
  * launchd agents, set up, start and check. Any failure after the stop rolls back to the old install (g).
  */
 export async function runMigrateRun(options: MigrateRunOptions, deps: MigrateRunDeps): Promise<number> {
-	const { paths } = deps;
 	if (options.dryRun) {
 		deps.out(`migrate-run 계획: 유휴 대기(${deps.idlePollMs / 1000}초마다, 최대 ${deps.idleMaxMs / 60_000}분) → ./stop.sh → gateway-data 백업 → migrate → 옛 launchd 해제 → zigmini setup → start·doctor·음성·접속 확인 → 실패하면 되돌리기(${rollbackCommands(options.checkout).join(" → ")})\n`);
 		return await runMigrate(options, deps);
 	}
+	// Bug 102: the one-shot launchd job runs at every login while registered, so every exit path unregisters it.
+	try {
+		return await runOnce(options, deps);
+	} finally {
+		deps.selfCleanup();
+	}
+}
+
+async function runOnce(options: MigrateRunOptions, deps: MigrateRunDeps): Promise<number> {
+	const { paths } = deps;
 	if (unfinishedRun(paths.home)) {
 		deps.err(`${UNFINISHED_MESSAGE}: ${join(paths.home, STATE_FILE)}, ${join(paths.home, RESULT_FILE)}\n`);
+		return EXIT_FAILED;
+	}
+	const previous = finishedOutcome(paths.home);
+	if (previous !== null && !RETRYABLE_OUTCOMES.includes(previous)) {
+		deps.err(`${FINISHED_MESSAGE} (${previous}): ${join(paths.home, STATE_FILE)}, ${join(paths.home, RESULT_FILE)}\n`);
 		return EXIT_FAILED;
 	}
 	const state: RunState = { startedAt: deps.now().toISOString(), done: false, steps: [] };
@@ -430,7 +478,6 @@ export async function runMigrateRun(options: MigrateRunOptions, deps: MigrateRun
 		writeJson(join(paths.home, STATE_FILE), state);
 		writeJson(join(paths.home, RESULT_FILE), { outcome, rolledBack: outcome === "rolled_back" || outcome === "rollback_failed", startedAt: state.startedAt, finishedAt: deps.now().toISOString(), steps: state.steps });
 		deps.out(`migrate-run 결과: ${outcome} (${join(paths.home, RESULT_FILE)})\n`);
-		deps.selfCleanup();
 		return code;
 	};
 	const step = async (name: string, action: () => Promise<string | null>): Promise<boolean> => {
@@ -473,15 +520,11 @@ export async function runMigrateRun(options: MigrateRunOptions, deps: MigrateRun
 			const problems: string[] = [];
 			const record = (problem: string | null) => { if (problem !== null) problems.push(problem); };
 			record(exit(await deps.zigmini(["stop", "--uninstall"]), "zigmini stop --uninstall"));
-			record(exit(await deps.runScript(options.checkout, "host/launchd/install.sh", []), "install.sh"));
+			// Registering install.sh's plist (RunAtLoad) runs start.sh once; running it here too started it twice (bug 97).
+			const installed = exit(await deps.runScript(options.checkout, "host/launchd/install.sh", []), "install.sh");
+			record(installed);
 			record(exit(await deps.runScript(options.checkout, "host/launchd/install-voice-watch.sh", []), "install-voice-watch.sh"));
-			record(exit(await deps.runScript(options.checkout, "start.sh", []), "./start.sh"));
-			let healthy = false;
-			for (let i = 0; i < ROLLBACK_TRIES && !healthy; i++) {
-				if (i > 0) await deps.sleep(deps.idlePollMs);
-				healthy = (await deps.health())?.status === 200;
-			}
-			if (!healthy) problems.push("옛 게이트웨이 health 응답 없음");
+			if (installed === null && !await waitReady(deps, deps.idlePollMs, deps.rollbackMaxMs)) problems.push(OLD_NOT_READY);
 			return problems.length === 0 ? null : problems.join(", ");
 		});
 		return finish(rolledBack ? "rolled_back" : "rollback_failed", EXIT_FAILED);
@@ -512,6 +555,14 @@ export function systemMigrateDeps(env: Env = process.env): MigrateDeps {
 		packageRoot,
 		uid: process.getuid?.() ?? 501,
 		pinnedEngine: (JSON.parse(readFileSync(join(packageRoot, "src/engine/compat.json"), "utf8")) as { omo: string }).omo,
+		bunPath: process.execPath,
+		isDir: (path) => {
+			try {
+				return statSync(path).isDirectory();
+			} catch {
+				return false;
+			}
+		},
 		notice: () => loadNotice(),
 		dockerRunning: (checkout) => {
 			const out = run(["docker", "compose", "-f", join(checkout, "compose.yaml"), "ps", "-q", "gateway"], checkout);
@@ -556,9 +607,9 @@ export function systemMigrateRunDeps(env: Env = process.env): MigrateRunDeps {
 		...base,
 		health: async () => {
 			try {
-				const response = await fetch(`http://127.0.0.1:${base.paths.ports.web}/api/health`, { signal: AbortSignal.timeout(5000) });
-				const body = await response.json().catch(() => ({})) as { busy?: unknown };
-				return { status: response.status, busy: typeof body.busy === "boolean" ? body.busy : null };
+				const response = await fetch(`http://127.0.0.1:${base.paths.ports.web}/api/health`, { signal: AbortSignal.timeout(HEALTH_REQUEST_MS) });
+				const body = await response.json().catch(() => ({})) as { busy?: unknown; omo?: unknown };
+				return { status: response.status, busy: typeof body.busy === "boolean" ? body.busy : null, omo: typeof body.omo === "string" ? body.omo : null };
 			} catch {
 				return null;
 			}
@@ -567,6 +618,7 @@ export function systemMigrateRunDeps(env: Env = process.env): MigrateRunDeps {
 		clock: () => performance.now(),
 		idlePollMs: IDLE_POLL_MS,
 		idleMaxMs: IDLE_MAX_MS,
+		rollbackMaxMs: ROLLBACK_WAIT_MS,
 		runScript: (checkout, script, args) => inherit(["/bin/bash", join(checkout, script), ...args], checkout),
 		zigmini: (args) => inherit([process.execPath, join(base.packageRoot, "src/cli/main.ts"), ...args], base.paths.home),
 		voiceCheck: async () => {

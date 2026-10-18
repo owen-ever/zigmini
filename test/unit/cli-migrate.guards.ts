@@ -1,4 +1,4 @@
-import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { Database } from "bun:sqlite";
 import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
@@ -20,6 +20,8 @@ export const NOTICE = { version: 1, text: "qa 권한 안내" } as const;
 export const PINNED = "5.1.30";
 export const UV = "/opt/qa/bin/uv";
 export const LEGACY_PATH = "/opt/qa/bin:/usr/local/bin:/usr/bin:/bin";
+/** LEGACY_PATH as config.env gets it (bug 98): Bun's folder first, then the old folders that pass setup's launchd PATH rule. */
+export const SERVICE_PATH = `/b/bin:${LEGACY_PATH}`;
 export const PORTS = { ZGW_PORT: "18600", ZGW_LAN_PORT: "18601", ZGW_OMO_PORT: "18602", ZGW_STT_PORT: "18603", ZGW_TTS_PORT: "18604" } as const;
 export const PREFIX = "com.zigmini.qa-30";
 
@@ -80,6 +82,7 @@ export interface BoxOptions {
 	readonly servicePath?: string | null;
 	readonly db?: "ok" | "garbage" | "missing" | "index-corrupt";
 	readonly idleMaxMs?: number;
+	readonly rollbackMaxMs?: number;
 }
 
 export function legacyFixture(root: string, options: BoxOptions = {}): { user: string; from: string; checkout: string } {
@@ -134,7 +137,7 @@ export function box(options: BoxOptions = {}): Box & { cleanup(): void } {
 	const calls: string[] = [];
 	const out: string[] = [];
 	const err: string[] = [];
-	const health = [...(options.health ?? [{ status: 200, busy: false }])];
+	const health = [...(options.health ?? [{ status: 200, busy: false, omo: "ready" }])];
 	const fail = new Set(options.fail ?? []);
 	const env = { HOME: user, ZIGMINI_HOME: home, ZGW_HOME: from, ZGW_DATA_DIR: join(from, "gateway-data"), ZIGMINI_LAUNCHD_PREFIX: PREFIX, ...PORTS, ...options.env };
 	let migrate: typeof MigrateModule | null = null;
@@ -148,6 +151,8 @@ export function box(options: BoxOptions = {}): Box & { cleanup(): void } {
 		env,
 		userHome: user,
 		packageRoot: "/pkg",
+		bunPath: "/b/bin/bun",
+		isDir: (path) => !path.includes("missing"),
 		uid: 501,
 		pinnedEngine: PINNED,
 		notice: () => NOTICE,
@@ -164,6 +169,7 @@ export function box(options: BoxOptions = {}): Box & { cleanup(): void } {
 		clock: () => result.clock,
 		idlePollMs: 10,
 		idleMaxMs: options.idleMaxMs ?? 1000,
+		rollbackMaxMs: options.rollbackMaxMs ?? 100,
 		runScript: async (dir, script, args) => { const call = `script:${script}${args.length ? ` ${args.join(" ")}` : ""}`; calls.push(call); strictEqual(dir, checkout); return fail.has(call) ? 1 : 0; },
 		zigmini: async (args) => { const call = `zigmini:${args.join(" ")}`; calls.push(call); return fail.has(call) ? 1 : 0; },
 		voiceCheck: async () => { calls.push("voiceCheck"); return options.voiceProblem ?? null; },
@@ -209,7 +215,7 @@ export function treeHash(dir: string): string {
 const BASE = (b: Box) => ({ from: b.from, checkout: b.checkout, dryRun: false, acceptLicense: false });
 const text = (lines: readonly string[]) => lines.join("");
 
-export function expectedUpdates(b: Box, path: string | null = LEGACY_PATH, lanHost = "0.0.0.0"): Record<string, string> {
+export function expectedUpdates(b: Box, path: string | null = SERVICE_PATH, lanHost = "0.0.0.0"): Record<string, string> {
 	const home = b.home;
 	const updates: Record<string, string> = {
 		ZGW_LAN_PORT: "18601",
@@ -245,7 +251,7 @@ const SUCCESS_CALLS = (b: Box) => [
 	"enroll:https://qa.example.test",
 	"selfCleanup",
 ];
-const ROLLBACK_CALLS = ["zigmini:stop --uninstall", "script:host/launchd/install.sh", "script:host/launchd/install-voice-watch.sh", "script:start.sh"];
+const ROLLBACK_CALLS = ["zigmini:stop --uninstall", "script:host/launchd/install.sh", "script:host/launchd/install-voice-watch.sh"];
 const RUN = (b: Box) => ({ ...BASE(b), acceptLicense: true, access: "domain" as const, domain: "https://qa.example.test" });
 const noPlist = (calls: readonly string[]) => calls.filter((call) => !call.startsWith("plist:"));
 const readResult = (b: Box) => JSON.parse(readFileSync(join(b.home, "migrate-result.json"), "utf8")) as { outcome: string; rolledBack: boolean; steps: { name: string; ok: boolean; detail?: string }[] };
@@ -443,7 +449,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(readFileSync(join(paths.voice, "installed.json"), "utf8"), `${JSON.stringify(m.migrate.voicePlan(UV, b.from, b.deps), null, "\t")}\n`);
 			strictEqual(readFileSync(paths.voiceSettingFile, "utf8"), "on\n");
 			deepStrictEqual(noPlist(b.calls), [`docker:${b.checkout}`]);
-			ok(text(b.out).includes(`되돌리기: zigmini stop --uninstall → ${join(b.checkout, "host/launchd/install.sh")} → ${join(b.checkout, "host/launchd/install-voice-watch.sh")} → ${join(b.checkout, "start.sh")}`), text(b.out));
+			ok(text(b.out).includes(`되돌리기: zigmini stop --uninstall → ${join(b.checkout, "host/launchd/install.sh")} → ${join(b.checkout, "host/launchd/install-voice-watch.sh")}\n`), text(b.out));
 			strictEqual(b.err.length, 0);
 		});
 	} },
@@ -564,7 +570,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await withBox(m, {}, async (b) => {
 			writeFileSync(join(b.home, "migrate-state.json"), JSON.stringify({ done: false }));
 			strictEqual(await m.migrate.runMigrateRun(RUN(b), b.deps), 1);
-			deepStrictEqual(b.calls, []);
+			deepStrictEqual(b.calls, ["selfCleanup"]);
 			ok(text(b.err).includes(m.migrate.UNFINISHED_MESSAGE), text(b.err));
 			strictEqual(existsSync(join(b.home, "migrate-result.json")), false);
 		});
@@ -650,20 +656,90 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(readResult(b).steps.find((s) => s.name === "migrate")!.detail, "zigmini migrate 종료 코드 1");
 			ok(!b.calls.some((call) => call.startsWith("zigmini:setup")));
 		});
-		await withBox(m, { fail: ["zigmini:start", "script:start.sh"], health: [{ status: 200, busy: false }, { status: 503, busy: null }] }, async (b) => {
+		await withBox(m, { fail: ["zigmini:start"], health: [{ status: 200, busy: false }, { status: 503, busy: null }], rollbackMaxMs: 50 }, async (b) => {
 			strictEqual(await m.migrate.runMigrateRun(RUN(b), b.deps), 1);
 			const result = readResult(b);
 			strictEqual(result.outcome, "rollback_failed");
 			strictEqual(result.rolledBack, true);
-			strictEqual(result.steps.at(-1)!.detail, "./start.sh 종료 코드 1, 옛 게이트웨이 health 응답 없음");
-			strictEqual(b.calls.filter((call) => call === "health").length, 1 + m.migrate.ROLLBACK_TRIES);
-			strictEqual(b.calls.filter((call) => call === "sleep:10").length, m.migrate.ROLLBACK_TRIES - 1);
+			strictEqual(result.steps.at(-1)!.detail, m.migrate.OLD_NOT_READY);
+			strictEqual(b.calls.filter((call) => call === "health").length, 1 + 6);
+			strictEqual(b.calls.filter((call) => call === "sleep:10").length, 5);
 		});
-		await withBox(m, { fail: ["zigmini:start"], health: [{ status: 200, busy: false }, { status: 503, busy: null }, { status: 503, busy: null }, { status: 200, busy: null }] }, async (b) => {
+		await withBox(m, { fail: ["zigmini:start"], health: [{ status: 200, busy: false }, { status: 503, busy: null }, { status: 503, busy: null }, { status: 200, busy: null, omo: "ready" }] }, async (b) => {
 			strictEqual(await m.migrate.runMigrateRun(RUN(b), b.deps), 1);
 			strictEqual(readResult(b).outcome, "rolled_back");
 			strictEqual(b.calls.filter((call) => call === "health").length, 4);
 		});
+	} },
+	{ name: "bug 97: the rollback registers the old agent once and never runs start.sh itself", run: async (m) => {
+		await withBox(m, { fail: ["zigmini:start"] }, async (b) => {
+			strictEqual(await m.migrate.runMigrateRun(RUN(b), b.deps), 1);
+			const calls = noPlist(b.calls);
+			deepStrictEqual(calls.slice(calls.indexOf("zigmini:start") + 1),
+				["zigmini:stop --uninstall", "script:host/launchd/install.sh", "script:host/launchd/install-voice-watch.sh", "health", "selfCleanup"]);
+			strictEqual(readResult(b).outcome, "rolled_back");
+		});
+		deepStrictEqual(m.migrate.rollbackCommands("/c"), ["zigmini stop --uninstall", "/c/host/launchd/install.sh", "/c/host/launchd/install-voice-watch.sh"]);
+	} },
+	{ name: "bug 97: the rollback waits for omo ready, not only HTTP 200, and only after install.sh succeeded", run: async (m) => {
+		const connecting = { status: 200, busy: null, omo: "connecting" };
+		await withBox(m, { fail: ["zigmini:start"], health: [{ status: 200, busy: false }, connecting, connecting, { status: 200, busy: null, omo: "ready" }] }, async (b) => {
+			strictEqual(await m.migrate.runMigrateRun(RUN(b), b.deps), 1);
+			strictEqual(readResult(b).outcome, "rolled_back");
+			strictEqual(b.calls.filter((call) => call === "health").length, 4);
+		});
+		await withBox(m, { fail: ["zigmini:start"], health: [{ status: 200, busy: false }, connecting], rollbackMaxMs: 30 }, async (b) => {
+			strictEqual(await m.migrate.runMigrateRun(RUN(b), b.deps), 1);
+			const result = readResult(b);
+			deepStrictEqual([result.outcome, result.steps.at(-1)!.detail], ["rollback_failed", m.migrate.OLD_NOT_READY]);
+			strictEqual(b.calls.filter((call) => call === "health").length, 1 + 4);
+		});
+		await withBox(m, { fail: ["zigmini:start", "script:host/launchd/install.sh"] }, async (b) => {
+			strictEqual(await m.migrate.runMigrateRun(RUN(b), b.deps), 1);
+			const result = readResult(b);
+			deepStrictEqual([result.outcome, result.steps.at(-1)!.detail], ["rollback_failed", "install.sh 종료 코드 1"]);
+			strictEqual(b.calls.filter((call) => call === "health").length, 1);
+		});
+		const wait = async (answers: (MigrateModule.Health | null)[], maxMs: number) => {
+			let clock = 0;
+			let calls = 0;
+			const ready = await m.migrate.waitReady({ health: async () => { if (++calls > 50) throw new Error("the ready wait did not stop at its limit"); return answers.length > 1 ? answers.shift()! : answers[0]!; },
+				sleep: async (ms) => { clock += ms; }, clock: () => clock }, 10, maxMs);
+			return { ready, calls, clock };
+		};
+		deepStrictEqual(await wait([{ status: 200, busy: true, omo: "ready" }], 30), { ready: true, calls: 1, clock: 0 });
+		deepStrictEqual(await wait([null, { status: 503, busy: null, omo: "ready" }, { status: 200, busy: null, omo: "ready" }], 30), { ready: true, calls: 3, clock: 20 });
+		deepStrictEqual(await wait([{ status: 200, busy: false }], 30), { ready: false, calls: 4, clock: 30 });
+		strictEqual(m.migrate.ROLLBACK_WAIT_MS, 20 * 60_000);
+	} },
+	{ name: "bug 98: the old plist PATH goes through setup's launchd PATH rule", run: async (m) => {
+		await withBox(m, {}, (b) => {
+			const deps = { ...b.deps, legacyServicePath: () => `${b.user}/.omo/agent/bin:/x/node_modules/omo-ai/node_modules/.bin::/usr/bin:/opt/missing/bin:${b.user}/.omo:/usr/bin:/bin` };
+			strictEqual(m.migrate.configUpdates({}, BASE(b), deps).PATH, "/b/bin:/usr/bin:/bin");
+		});
+	} },
+	{ name: "bug 102: every migrate-run exit unregisters the one-shot job and a finished run does not run again", run: async (m) => {
+		for (const outcome of ["migrated", "rolled_back", "rollback_failed"]) {
+			await withBox(m, {}, async (b) => {
+				writeFileSync(join(b.home, "migrate-state.json"), JSON.stringify({ done: true, outcome }));
+				strictEqual(await m.migrate.runMigrateRun(RUN(b), b.deps), 1);
+				deepStrictEqual(b.calls, ["selfCleanup"]);
+				ok(text(b.err).includes(`${m.migrate.FINISHED_MESSAGE} (${outcome})`), text(b.err));
+			});
+		}
+		for (const outcome of ["not_idle", "refused"]) {
+			await withBox(m, {}, async (b) => {
+				writeFileSync(join(b.home, "migrate-state.json"), JSON.stringify({ done: true, outcome }));
+				strictEqual(await m.migrate.runMigrateRun(RUN(b), b.deps), 0, text(b.err));
+				strictEqual(b.calls.filter((call) => call === "selfCleanup").length, 1);
+			});
+		}
+		await withBox(m, {}, async (b) => {
+			const crashing = { ...b.deps, out: (line: string) => { if (line.startsWith("migrate-run 결과")) throw new Error("qa_crash"); } };
+			await rejects(m.migrate.runMigrateRun(RUN(b), crashing), /qa_crash/);
+			deepStrictEqual([b.calls.at(-1), b.calls.filter((call) => call === "selfCleanup").length], ["selfCleanup", 1]);
+		});
+		strictEqual(m.migrate.finishedOutcome("/nonexistent-qa-home"), null);
 	} },
 	{ name: "migrate-run dry-run prints the sequence and calls nothing", run: async (m) => {
 		await withBox(m, {}, async (b) => {
@@ -694,4 +770,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/migrate.ts", anchor: "export async function waitIdle(" },
 	{ file: "src/cli/migrate.ts", anchor: "export function unfinishedRun(" },
 	{ file: "src/cli/migrate.ts", anchor: "export async function runMigrateRun(" },
+	{ file: "src/cli/migrate.ts", anchor: "async function runOnce(" },
+	{ file: "src/cli/migrate.ts", anchor: "export async function waitReady(" },
+	{ file: "src/cli/migrate.ts", anchor: "export function finishedOutcome(" },
+	{ file: "src/cli/migrate.ts", anchor: "export function rollbackCommands(" },
 ];
