@@ -118,7 +118,7 @@ export function legacyFixture(root: string, options: BoxOptions = {}): { user: s
 	chmodSync(join(from, "secrets", "notion-token"), 0o640);
 	chmodSync(join(from, "secrets"), 0o700);
 	writeFileSync(join(from, "omo-agent", "sessions", "s1.jsonl"), "{\"type\":\"session\"}\n");
-	for (const name of [`${PINNED}-zgw`, PINNED, "5.0.0"]) {
+	for (const name of [`${PINNED}-zgw`, PINNED, "5.0.0", `${PINNED}-zgw.10`, `${PINNED}-zgw.0`]) {
 		mkdirSync(join(from, "omo", name, "node_modules", ".bin"), { recursive: true });
 		writeFileSync(join(from, "omo", name, "node_modules", ".bin", "omo"), `#!/bin/sh\necho ${name}\n`);
 	}
