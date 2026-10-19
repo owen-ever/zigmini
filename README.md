@@ -68,7 +68,7 @@ The gateway runs the agent with the permission preset `full-access`. The agent d
    ```sh
    zigmini --version
    ```
-   - If the result is one version line that starts with a number, such as `0.7.0-beta.16`, go to step 15.
+   - If the result is one version line that starts with a number (for example `0.8.0-beta.3`), go to step 15.
    - If the result is `zsh: command not found: zigmini`, the Bun global command folder is not in PATH. Go to step 10.
 10. Put the Bun global command folder in PATH in the current terminal window. This command applies only to the current terminal window and changes no file.
     ```sh
@@ -101,13 +101,15 @@ The gateway runs the agent with the permission preset `full-access`. The agent d
 `zigmini setup` does these steps in this order. You can run it again. It keeps the steps that are already done.
 
 1. It shows the permission notice and asks for your consent.
-2. It creates the home folder `~/.zigmini`.
-3. It downloads the pinned version of the agent engine (OMO, omo-ai), checks its hash and patches it. It shows a summary of the engine license and asks for your consent (`y`).
+2. It creates the home folder `~/.zigmini`. If the rules file of this installation (`~/.zigmini/rules.md`) does not exist, it creates an empty one. See "Agent rules" below.
+3. It downloads the pinned version of the agent engine (OMO, omo-ai), checks its hash and patches it. The package decides the version (`src/engine/compat.json`; OMO 5.1.35 at the time of writing). It shows a summary of the engine license and asks for your consent (`y`).
 4. It checks the agent folder and the login state of the model account. The default agent folder is `~/.omo/agent`. Other OMO installations that use the same folder share the login data. If you are not logged in, it prints a login command. Run that command, then type `/login`.
 5. It asks for a Notion token (optional). If you leave it empty, the schedule feature is off.
 6. It asks for the external access method. See "External access" below.
-7. It registers the gateway and the bridge with launchd and starts them.
-8. It draws the app download QR code and the phone registration QR code in the terminal.
+7. It writes the service settings (`~/.zigmini/config.env`, permission preset `full-access`) and leaves voice off.
+8. It registers the gateway and the bridge with launchd and starts them. It waits until the gateway is ready (up to 600 seconds).
+9. If you picked your own domain, it checks that the domain reaches the app port.
+10. It draws the app download QR code and the phone registration QR code in the terminal.
 
 When the installation is done, open http://127.0.0.1:8700 in a browser on the Mac.
 
@@ -140,7 +142,9 @@ To change it later, run `zigmini setup --access <방식>` again (`<방식>`: met
 ## Phone registration
 
 1. On the phone, scan the app download QR code, download the APK and install it. If Android asks to allow "unknown apps" during the installation, allow it.
-2. On the first screen of the app, scan the phone registration QR code.
+2. On the first screen of the app, push "QR로 등록" (Register with QR) and scan the phone registration QR code.
+
+The first screen of the app also has the fields "게이트웨이 주소" (gateway address) and "등록 토큰 붙여 넣기" (paste the enrollment token) for a registration without the camera. You can paste into the token field the whole `zigmini://enroll?...` text that the registration QR code contains; then the address in that text is used. The token works only once and only within its time limit.
 
 The two QR codes appear at the end of `zigmini setup`. To make them again, use the commands below, or "기기 등록" (Register device) and "앱 내려받기" (Download app) in the web screen settings. The gateway must be running.
 ```sh
@@ -160,17 +164,21 @@ F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53
 
 ## Voice
 
-In a new installation, voice is off. To use speech recognition and speech synthesis, push the "음성 설치" (Install voice) button at the top of the web screen on the Mac. The gateway downloads uv, a Python environment and the voice models (about 8 GB) to `~/.zigmini/voice`. The chat shows the progress. If it fails, the same button starts again from the failed step. When the installation is done, push "음성 꺼짐" (Voice off) to turn voice on. You install voice and turn it on and off only in the web screen on the Mac.
+In a new installation, voice is off. To use speech recognition and speech synthesis, push the "음성 설치" (Install voice) button at the top of the web screen on the Mac. The button shows the download size. The gateway downloads uv, a Python environment and the voice models (about 8 GB) to `~/.zigmini/voice`. The chat shows the progress. If it fails, the same button starts again from the failed step. When the installation is done, push "음성 꺼짐" (Voice off) to turn voice on. You install voice and turn it on and off only in the web screen on the Mac. The app shows only the voice state. At the top of the web screen you can also turn on the wake word ("호출어"), double-clap detection ("박수 감지") and spoken answers ("음성 답변").
 
 ## Update
 
-When a new version is available, a new-version line appears at the top of the web screen. To update, use the "업데이트" (Update) button in the web screen settings or the commands below.
+When a new version is available, a new-version line appears at the top of the web screen, and a version notice appears in the app. To update, use the "업데이트" (Update) button in the web screen settings ("지금 확인" (Check now) checks for a new version), the "업데이트" (Update) button of the version notice in the app, or the commands below.
 ```sh
 zigmini update            # update to latest
 zigmini update <버전>     # update to the given version (<버전>: version)
 ```
 
-The update backs up the DB, installs the new version, restarts and then checks the state. If the check fails, it goes back to the previous version automatically. If the update changes the permission notice, agree to the new notice on the Mac first.
+The update backs up the DB, installs the new version, restarts and then checks the state. If the check fails, it goes back to the previous version automatically. If the update changes the permission notice, agree to the new notice on the Mac first. An update from the app cannot accept a new notice.
+
+The update does not start while a question waits for your answer in the inbox (main and works). Answer or delete the questions in the inbox first. `--force` does not override this.
+
+When a new app version is available, the app shows "새 앱 버전" (new app version) with a "내려받기" (Download) button. The button downloads the APK from the gateway. Android asks for the permission to install unknown apps.
 
 If the new version supports a zero-downtime switch (versions after 0.8.0-beta.1), the update does not cut the turns in progress.
 
@@ -195,10 +203,21 @@ An update to a version that does not support the zero-downtime switch (including
 | `zigmini pair [--apk]` | Draws the phone registration QR code or the app download QR code |
 | `zigmini consent` | Shows the permission notice and records the consent |
 | `zigmini update [버전] [--force]` | Updates (`버전`: version) |
+| `zigmini migrate` | Copies an old Docker installation (`~/.zigmini-gateway`) to the new layout. The old folder is not changed |
+| `zigmini migrate-run` | Waits until idle, stops the old runtime, backs up, runs migrate and setup, then checks. If this fails, it goes back to the old runtime |
 | `zigmini --version` | Prints the installed version |
 | `zigmini --help` | Prints the help |
 
 When you send `/usage` in the chat, the gateway replies at once with the usage of the logged-in model account.
+
+## Agent rules
+
+The bridge appends two rule files after the instructions of each agent session.
+
+- `assets/agent/gateway-rules.md` in the package: rules common to all installations. An update changes it.
+- `~/.zigmini/rules.md`: rules only for this installation (for example the form of address, the language, accounts). You edit it yourself. When the two files conflict, this file wins.
+
+Sessions that open after a change use the new content. To apply it at once, run `zigmini restart bridge` while nothing is running.
 
 ## Troubleshooting
 

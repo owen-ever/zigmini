@@ -109,6 +109,7 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 | 대상 | 파일 | 적용 방법 | 세션 영향 |
 | --- | --- | --- | --- |
 | npm 설치 전체(게이트웨이·브리지·엔진) | 전역 패키지 `zigmini`, `~/.zigmini` | `zigmini update` 또는 웹 설정의 "업데이트" | 대상 버전이 `package.json` `zigmini.updateStrategies`에 `generationHandoff`를 두면 무중단 전환(개선 77)입니다. 새 실행 세대를 빈 슬롯(a·b)에서 띄우고, 게이트웨이만 다시 시작하고, 이전 세대를 배수합니다. 진행 중인 턴은 끊기지 않습니다. 그렇지 않으면 브리지와 게이트웨이를 함께 다시 시작합니다. |
+| (거절) | — | 확인함에 사용자 답을 기다리는 질문(main과 작업)이 있을 때의 업데이트 요청 | 질문에 답하거나 질문을 지울 때까지 `pending_questions`로 거절합니다. `--force`로도 넘기지 못합니다. |
 | 브리지만 다시 시작 | 없음 | `zigmini restart bridge` | 브리지와 OMO가 다시 뜹니다. 진행 중인 턴은 끊깁니다. |
 
 무중단 전환의 상태는 `~/.zigmini/run/runtime-slots.json`(슬롯마다 `starting`·`active`·`draining`, 포트, 실행본 사본 `~/.zigmini/generations/<버전>-<해시>`, 엔진 폴더)과 `/api/health`의 `runtime`에 있습니다. 슬롯 b의 브리지는 launchd 라벨 `com.zigmini.bridge-b`, 로그 `logs/bridge-b.log`를 씁니다. 이 파일은 업데이트 도우미만 씁니다. 손으로 고치지 않습니다. 계획: `.omo/plans/gateway-zero-downtime-upgrade.md` 0절.
@@ -169,7 +170,7 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
    4. `npm view zigmini@<버전> version`이 새 버전을 출력하는지 확인합니다.
    5. GitHub Pre-release `v<버전>`에 같은 APK(`assets/android/zigmini.apk`)를 첨부합니다.
 7. main 체크아웃을 `git pull --ff-only origin main`으로 갱신하고, 설치된 게이트웨이를 새 버전으로 업데이트합니다(6의 발행 뒤, 사용자 허가).
-   - 웹 설정의 "업데이트"에서 "지금 확인"을 누르고, 새 버전이 보이면 "업데이트"를 누릅니다. 터미널에서는 `zigmini update`(버전을 비우면 latest)를 실행합니다. 두 방법 모두 DB 백업 → 새 버전 설치 → 게이트웨이·브리지 재시작 → 상태 확인을 하고, 실패하면 이전 버전으로 되돌립니다. 재시작하는 동안 연결과 진행 중인 턴이 잠시 끊깁니다. 웹은 다시 연결되면 설정의 "지금 버전"과 결과 줄을 다시 보입니다.
+   - 웹 설정의 "업데이트"에서 "지금 확인"을 누르고, 새 버전이 보이면 "업데이트"를 누릅니다. 터미널에서는 `zigmini update`(버전을 비우면 latest)를 실행합니다. 두 방법 모두 DB 백업 → 새 버전 설치 → 재시작 → 상태 확인을 하고, 실패하면 이전 버전으로 되돌립니다. 대상 버전이 무중단 전환(`generationHandoff`, "업데이트 절차" 참고)을 지원하면 게이트웨이만 다시 시작하고 진행 중인 턴은 이어집니다. 연결은 몇 초 끊깁니다. 그렇지 않으면 게이트웨이와 브리지가 다시 시작하고 진행 중인 턴이 끊깁니다. 확인함에 답을 기다리는 질문이 있으면(`pending_questions`, `--force`로도 넘기지 못함) 또는 이전 세대를 아직 정리하는 중이면 업데이트를 거절합니다. 웹은 다시 연결되면 설정의 "지금 버전"과 결과 줄을 다시 보입니다.
 
    `/api/health`와 채팅 `/version`의 버전·빌드 커밋을 확인합니다. APK는 같은 커밋에서 `./android/build.sh apk`로 빌드해 설치합니다.
 8. 머지 커밋의 `main` push CI 결과를 확인합니다. 실패하면 우회하지 않고 원인을 기록합니다.
@@ -214,7 +215,7 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 - 게이트웨이 코드·테스트 수정은 원인·영향·범위를 보고하고 **적용 전에 사용자 컨펌**을 받습니다. OMO 패치 포팅과 제품 코드 수정은 별개입니다.
 - `com.zigmini.omo-check`의 버전 변경 조건, 예약 재개 허가와 실제 활성화 상태는 [기준 문서의 예약 절](../host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이)을 확인합니다.
 - 운영 게이트웨이가 쓰는 OMO는 `~/.zigmini/omo/current` 하나로만 정합니다. 운영 시작 설정에는 `ZGW_OMO_BIN`을 넣지 않습니다.
-- OMO 버전은 패키지에 묶여 있습니다. 패키지의 `src/engine/compat.json`이 버전을 정하고, `zigmini setup`과 `zigmini update`가 그 버전을 `~/.zigmini/omo/<버전>`에 설치하고 `current`를 바꿉니다. 실패하면 업데이트가 이전 엔진으로 되돌립니다. 그래서 OMO 교체는 새 `compat.json`을 넣은 릴리스와 그 업데이트로 합니다.
+- OMO 버전은 패키지에 묶여 있습니다(이 문서를 쓸 때 `src/engine/compat.json`의 OMO 5.1.35). 패키지의 `src/engine/compat.json`이 버전을 정하고, `zigmini setup`과 `zigmini update`가 그 버전을 `~/.zigmini/omo/<버전>`에 설치하고 `current`를 바꿉니다. 실패하면 업데이트가 이전 엔진으로 되돌립니다. 그래서 OMO 교체는 새 `compat.json`을 넣은 릴리스와 그 업데이트로 합니다.
 - `check.ts`는 새 버전을 `omo/<버전>`에 설치합니다. 그 버전의 패치 매니페스트가 있으면 `omo/<버전>-zgw`를 빌드합니다(`host/omo-check/patches/README.md`). 그다음 계약 테스트와 단위 테스트를 실행합니다.
 - 일반 실행 `./check-omo.sh <고정 버전>`은 검증만 합니다. 시험은 `ZIGMINI_HOME`을 임시 폴더로 바꿔 운영 홈과 분리합니다. `check-omo.sh`와 `host/omo-check/check.ts`는 checkout 전용 개발자 명령입니다(`bin`에 없고 패키지에 `test/`가 없음). `--accept`와 `--nightly`는 운영 설치를 바꾸는 데 쓰지 않습니다. 테스트 묶음이 실패하면 체크 JSON에 `processes`(bun·omo 프로세스 요약)와 `slots`(슬롯 상태)가 남습니다.
 
@@ -321,7 +322,7 @@ ZGW_URL=http://127.0.0.1:8700 ZGW_VOICE_FILE=/path/to/voice.webm bun test/e2e/sm
 - 검증한 작업은 자주 커밋하고 push합니다. 내부 태스크 완료나 문서·테스트 변경마다 버전과 태그를 자동으로 올리지 않습니다.
 - MINOR는 확인함처럼 사용자에게 제공할 기능 묶음의 완성·릴리스를 기준으로 결정합니다. 같은 기능의 서버·웹·Android 태스크를 각각 다른 MINOR로 나누지 않습니다. 1.0 전의 호환성 변경도 별도 MINOR 릴리스로 관리하며 MAJOR는 올리지 않습니다.
 - PATCH는 기존 제공 기능의 버그 수정 릴리스에 사용합니다.
-- 개발 중간 빌드는 대상 기능 버전의 `-beta.N` 번호를 올립니다(예: `0.7.0-beta.1`, `0.7.0-beta.2`). 현재 확인함 작업은 `0.7.0` 묶음으로 이어가며, 이미 공개한 `v0.7.0-beta`와 이전 태그는 재작성하지 않습니다.
+- 개발 중간 빌드는 대상 기능 버전의 `-beta.N` 번호를 올립니다(예: `0.7.0-beta.1`, `0.7.0-beta.2`). 지금 개발은 `0.8.0-beta.N`으로 이어 갑니다. 이미 공개한 태그(`v0.7.0-beta`, `v0.7.0-beta.N`, `v0.8.0-beta.N`)는 재작성하지 않습니다.
 - 버전이 바뀌는 릴리스 커밋에는 `package.json` 변경을 함께 넣고 `v<버전>` 태그를 붙여 push합니다. 커밋 전에 기존 버전·태그와 릴리스 범위를 확인하고 CI 결과를 검증합니다.
 - 운영 배포마다 다음 beta 번호를 붙입니다. 절차는 "업데이트 절차"의 "운영 배포의 버전 번호"에 있습니다.
 

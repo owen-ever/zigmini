@@ -2,11 +2,13 @@ English | [한국어](README.ko.md)
 
 # zigmini Android app
 
-A native app (Kotlin + Jetpack Compose) that gives the same conversation as the gateway web client Zig on the phone. It connects to the device registration port of the gateway (LAN, default `8701`).
+A native app (Kotlin + Jetpack Compose) that gives the same conversation as the gateway web client Zig on the phone. It connects to the app port of the gateway (default `8701`), through the external access address picked in `zigmini setup`.
 
 ## Features (MVP)
 
-- **Device registration:** when you request registration in the app, a confirmation number appears on the web Zig screen on the Mac. Approve it within 30 seconds. After 3 rejections or an expiry the registration locks, and only the Mac can unlock it. The issued device secret is encrypted with an Android Keystore key and stored only on the phone.
+- **Device registration:** the app scans the phone registration QR code of the Mac (or takes the pasted enrollment text) and exchanges the one-time token for a device credential. The issued device secret is encrypted with an Android Keystore key and stored only on the phone. A device revoked on the Mac must register again with a new QR code.
+- **More than one gateway:** one app keeps several gateways and receives the notifications of all of them. Tapping a notification switches to its gateway.
+- **Updates:** a version notice shows a new gateway version with an "업데이트" (Update) button (a change of the permission notice still needs consent on the Mac), and a new app version with a "내려받기" (Download) button.
 - **Chat:** shows the history of the `main` conversation, live answers, notices and errors. It also shows answer formatting (headings, lists, **bold**, `code`).
 - **Approval cards and question cards:** handles permission requests (approve/reject), choices, confirmations, inputs and ask_user_question question cards.
 - **Stop:** the stop button next to the input field appears only while work is running.
@@ -50,25 +52,22 @@ Mutation tests do not run in the normal tests (`test`, `screens`) or in CI. Grad
 - Record: the seed, the mutants and their results, and the excluded equivalent mutants with the reasons are written to `.omo/evidence/mutation/android-work-status-layout-<시각>-seed<시드>.txt`.
 - Tool: a small in-house bytecode mutator (ASM). PIT 1.19.5 (`pl.droidsonroids.pitest` 0.2.27) also runs with the same guard tests in this Docker environment (confirmed 2026-10-09, all 29 `geometry` mutants killed). But PIT has no feature that picks a random subset of mutants with a seed in each run. So the in-house mutator is used.
 
-The integrated release candidate has the same `versionName 0.7.0-beta.4` and `versionCode 6` as the server. It includes work routing and the inbox, session continuity and app usability improvements together. The earlier beta.2/beta.3 tags and artifacts are not changed.
+Versions: `versionName` in `android/app/build.gradle.kts` is the same as the server version in `package.json`, and `versionCode` increases by 1 for each production deployment. `./android/build.sh apk` builds a debug APK. The APK in the npm package is built with `./android/build.sh release` and signed with the release key (see "Release signing key" in `docs/operator.md`). The gateway serves the APK of its package for "앱 내려받기" (Download app).
 
-The beta.4 candidate built from `dc327d7` of the earlier app-experience worktree is `android/dist/zigmini-debug.apk`, with package `dev.zigmini.app` and SHA256 `ebf0b7c68560d7d28b9f0f71034acc992c7eb2e308277dd7ff54b2ada2d037bf`. It is not yet installed on a phone or deployed. The SHA256 of the kept beta.3 file `android/dist/zigmini-debug-0.7.0-beta.3.apk` is `dc4c4ba460112413e510879090b3c916ecf0334d595d27ebee756b515fd659c4`.
-
-The real-device verification of beta.4 installs over the existing app and runs only on the production domain (`https://<도메인>`) connection, without changing the server address or the global sound, vibration and Do Not Disturb settings.
-
-If the final Android source is the same as the build commit of an existing APK, that APK can be reused. If it is different, build it again with `./android/build.sh apk` and check the package, version and SHA256 from the real file. The additional verification of this integration was cancelled at the user's request, and the earlier verification of individual features is not claimed as integrated verification.
+Before you install an APK, check its package, version and SHA256 from the real file.
 
 Google's aapt2 exists only for x86_64 Linux, so the build container runs as `linux/amd64` (emulated on Apple Silicon). The debug signing key stays in the Docker volume `zigmini-android-home`, so a rebuilt app installs over the existing app without deleting it.
 
 ## Install on the phone
 
-1. Move the `android/dist/zigmini-debug.apk` that matches the final source to the phone. USB, cloud or a messenger all work. To update an app that is already installed, use the "Update with wireless debugging (adb on the Mac)" procedure below.
+1. Get the APK on the phone. For a new installation, scan the app download QR code (`zigmini pair --apk` or "앱 내려받기" (Download app) in the web settings) with the phone camera. To update an app that is already installed, use the "내려받기" (Download) button of the new app version notice in the app, or the "Update with wireless debugging (adb on the Mac)" procedure below.
 2. Open the APK on the phone, allow "Install unknown apps" and install it.
-3. When you open the app, the gateway address is filled in like `http://<맥의 사설 IP>:8701` (the private IP of the Mac). If it is different, correct it and push **주소 저장 후 다시 확인** (Save address and check again).
-4. Push **등록 요청** (Request registration), check that the number at the top of web Zig on the Mac (127.0.0.1:8700) is the same as in the app, and push **승인** (Approve).
-5. When you push the talk button for the first time, allow the microphone permission.
+3. On the first screen of the app, push **QR로 등록** (Register with QR) and scan the phone registration QR code (`zigmini pair` or "기기 등록" (Register device) in the web settings). Without the camera, enter **게이트웨이 주소** (gateway address) and paste the `zigmini://enroll?...` text of the QR code into **등록 토큰 붙여 넣기** (paste the enrollment token).
+4. When you push the talk button for the first time, allow the microphone permission.
 
-To use it from outside (an NPM domain), change the address in step 3 to `https://<도메인>` (your domain). Turn on WebSocket support in the NPM proxy so that the chat arrives in real time.
+The address in the registration QR code is the external access address that you picked in `zigmini setup` (Tailscale, home Wi-Fi or your own domain). For your own domain, turn on WebSocket support in the reverse proxy so that the chat arrives in real time.
+
+One app can register more than one gateway. The gateway list in the app selects or removes a gateway.
 
 ### Update with wireless debugging (adb on the Mac)
 
