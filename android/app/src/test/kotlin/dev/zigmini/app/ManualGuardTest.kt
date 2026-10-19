@@ -37,6 +37,7 @@ internal fun guardManualBody(rule: ManualRule) {
     assertEquals("# T\n[a](manual.md)", rule.body("# T\n[a](manual.md)"))
     assertEquals("intro\n\n# T", rule.body("intro\n\n# T"))
     assertEquals("see manual.md\n# T", rule.body("see manual.md\n# T"))
+    for (first in listOf("[English](MANUAL.md) | 한국어", "English | [한국어](MANUAL.KO.MD)")) assertEquals(first, "$first\n# T", rule.body("$first\n# T"))
 }
 
 /** Mutation guard 3: the switch always offers the other language. */
@@ -57,6 +58,8 @@ private val MANUAL_TARGETS = setOf("manualResultOf", "manualBody", "otherManualL
 internal fun isManualTarget(name: String) = MANUAL_TARGETS.any { name == it || name.startsWith("$it$") }
 
 private val MANUAL_EQUIVALENT: Map<Regex, String> by lazy {
+    mapOf(Regex(Regex.escape("manualBody@ICONST_2#") + "[01]:2to[13]") to
+        "default mask of contains(ignoreCase): the stub reads only the ignoreCase bit, and the passed false equals the default false") +
     nullReturns(MANUAL_TARGET, ::isManualTarget) + defaultMasks(MANUAL_TARGET, ::isManualTarget) +
         zeroTestedSites(MANUAL_TARGET, ::isManualTarget) + illTypedBooleanArguments(MANUAL_TARGET, ::isManualTarget)
 }
