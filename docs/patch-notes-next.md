@@ -466,6 +466,15 @@
 - **정리 기록:** main이 2026-10-19 18:01 KST에 PID 36712를 끝내고 그 임시 폴더 두 개를 지웠습니다. main 확인: 부모 1, 자기 프로세스 그룹, 작업 폴더(cwd) `zgw-mutant-*`, 15:41 시작. 버그 121 수정의 실행기 시험(00-spin 픽스처)에서 남은 것으로 보입니다. 남은 임시 폴더 생김 자체는 고치지 않았습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** `ps -o pid,ppid,%cpu,lstart -p 36712`, `test/unit/mutation-runner.guards.ts:19-20,83-89,275-331`.
 
+### 135. migrate-run 끝난 결과 읽기(`finishedOutcome`)의 논리 조건 변이를 뮤테이션 감시 테스트가 잡지 못함
+
+- **발견:** 2026-10-19 19:01 KST, 작업 6d8ebd0d의 dev 머지 트리(`6929863`, dev `bf912b3` + 개선 132)에서 로컬 `bun run test:mutation`. 파일 75개 중 `cli-migrate.test.ts` 1개만 실패했습니다(시드 2044408421, 19/20). 같은 시드로 다시 돌려도 같은 결과가 나왔습니다.
+- **살아남은 변이(확인됨):** `src/cli/migrate.ts:433` `state.done === true && typeof state.outcome === "string"` → `||`. 상태 파일에 `outcome`은 있고 `done`이 true가 아닌 경우를 감시 테스트가 확인하지 않습니다.
+- **원인(추정):** 버그 102 수정의 감시 테스트 빈틈입니다. 실제 실행은 `finish`가 `done`과 `outcome`을 함께 쓰므로 운영 결함은 확인되지 않았습니다. 개선 132는 이 파일을 바꾸지 않았습니다.
+- **영향:** 무작위 시드가 이 변이를 고르면 로컬 `test:mutation`이 실패해 dev 머지 전 검사를 막을 수 있습니다. 운영 동작 영향은 확인되지 않았습니다.
+- **해결안(제안):** `{ "outcome": "rolled_back" }`처럼 `done`이 없는 상태 파일에서 `finishedOutcome`이 null을 돌려주는지 확인하는 감시 테스트를 더합니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** main 체크아웃 `.omo/evidence/setup-hint-6d8ebd0d/test-mutation.log`, `mutation/*-cli-migrate-seed2044408421.json`.
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
