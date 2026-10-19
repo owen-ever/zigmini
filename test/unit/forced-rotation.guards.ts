@@ -24,7 +24,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "let forced: ForcedRotationReason | null = null;", lines: 15 },
 	{ file: "src/hub.ts", anchor: "private rotationHeldFor(conv: string, forced: boolean)" },
 	{ file: "src/hub.ts", anchor: "private forcedRotationReason(conv: ConversationInfo)" },
-	{ file: "src/hub.ts", anchor: "private handoffOpenItems(conv: string, reason: RotationReason)" },
+	{ file: "src/hub.ts", anchor: "private handoffOpenItems(conv: string)" },
 	{ file: "src/hub.ts", anchor: "function sessionFileSize(path: string)" },
 	{ file: "src/store.ts", anchor: "completedCompactions(conv: string, afterSeq: number)" },
 	{ file: "src/store.ts", anchor: "carriedTurns(conv: string, inputSeq: number)" },
@@ -246,9 +246,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const other = t.store.createDecision({ ownerConv: "main", scope: "conv:main", workId: null, sourceSessionPath: "/sessions/other.jsonl",
 			sourceRequestId: "elsewhere", method: "select", payload: { title: "Other?", options: ["A"] }, bindingState: "live" });
 		await t.hub.commands("main");
+		const questions = (t.hub as unknown as { questions: Map<string, { scope: string }> }).questions;
+		questions.set("q-card", { scope: "conv:main" });
 		writeFileSync(t.path, "x".repeat(10));
 		await t.hub.sweepSessions();
-		deepStrictEqual(t.rotated(), ["size"]);
+		deepStrictEqual(t.rotated(), ["size"], "bugs 72/86: an open main question does not hold a forced rotation");
+		strictEqual(questions.has("q-card"), false, "its card closes with the old session");
 		strictEqual(t.store.getDecision(live.id)?.bindingState, "expired");
 		ok(t.store.getDecision(permission.id)?.bindingState !== "expired", "a permission is never resumed");
 		strictEqual(t.store.getDecision(other.id)?.bindingState, "live", "another session's wait stays");

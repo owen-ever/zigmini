@@ -26,10 +26,11 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "private rotationHeldFor(conv: string, forced: boolean)" },
 	{ file: "src/hub.ts", anchor: "private rotationHolds(conv: string)" },
 	{ file: "src/hub.ts", anchor: "private rotationEligible(conv: ConversationInfo)" },
-	{ file: "src/hub.ts", anchor: "private handoffOpenItems(conv: string, reason: RotationReason)" },
+	{ file: "src/hub.ts", anchor: "private handoffOpenItems(conv: string)" },
 ];
 
 type Entry = { id: string; type: string; message?: { role: string; content: unknown; toolCallId?: string } };
+type Readiness = { version: number; status: string; reason: string | null };
 
 /** The bridge's continuity handlers on a fake idle main session. */
 function bridge(m: Modules) {
@@ -44,11 +45,14 @@ function bridge(m: Modules) {
 		events: { on(name, handler) { events.set(name, handler); return () => {}; } },
 		rpc: { handle(name, handler) { rpc.set(name, handler); } },
 	});
+	const readiness = () => rpc.get("zgw.continuity_readiness")!() as Readiness;
+	const beforeStart = readiness();
+	const native = { idle: true, pending: false, compacting: false };
 	hooks.get("session_start")!({}, {
 		goalStoreFile: "/nonexistent/zgw-goal.json",
-		isIdle: () => true,
-		hasPendingMessages: () => false,
-		isCompacting: () => false,
+		isIdle: () => native.idle,
+		hasPendingMessages: () => native.pending,
+		isCompacting: () => native.compacting,
 		sessionManager: {
 			getSessionId: () => "native-id",
 			getSessionFile: () => "/sessions/main.jsonl",
@@ -58,14 +62,15 @@ function bridge(m: Modules) {
 	});
 	const wake = (source: string, activeCount: number) => events.get("wake_source_state")!({ source, activeCount });
 	const ready = () => {
-		const answer = rpc.get("zgw.continuity_readiness")!() as { status: string; reason: string | null };
+		const answer = readiness();
+		strictEqual(answer.version, 1);
 		strictEqual(answer.status, answer.reason === null ? "ready" : "unknown", `status of ${answer.reason}`);
 		return answer.reason;
 	};
 	const call = (id: string, name: string) => entries.push({ id: `${id}-call`, type: "message",
 		message: { role: "assistant", content: [{ type: "text", text: "working" }, { type: "toolCall", id, name }] } });
 	const result = (id: string) => entries.push({ id: `${id}-result`, type: "message", message: { role: "toolResult", toolCallId: id, content: [] } });
-	return { wake, ready, call, result };
+	return { wake, ready, call, result, entries, native, beforeStart };
 }
 
 const src = { channel: "web" as const, adapter: "test" };
@@ -116,6 +121,7 @@ interface RigOptions {
 	/** Skips the first user turn, so main has never used the session. */
 	readonly unused?: boolean;
 	readonly idleMs?: number;
+	readonly maxAgeMs?: number;
 }
 
 async function hubRig(m: Modules, logs: string[], options: RigOptions) {
@@ -128,7 +134,7 @@ async function hubRig(m: Modules, logs: string[], options: RigOptions) {
 	const clock = { fixed: null as number | null };
 	const hub = new m.hub.Hub(store, new m.approvals.DialogGate(60_000), { name: "fake", transcribe: async () => "" },
 		{ cwd: "/work", sessionDir: sessions, permissionPreset: "read-only", sttLanguage: "ko", now: () => clock.fixed ?? Date.now(),
-			rotation: { maxAgeMs: 0, idleMs: options.idleMs ?? 0 } },
+			rotation: { maxAgeMs: options.maxAgeMs ?? 0, idleMs: options.idleMs ?? 0 } },
 		(event) => { events.push(event); });
 	const decisions = new m.decisions.DecisionService(store, {
 		liveBinding: (decision) => hub.decisionLiveBinding(decision),
@@ -176,8 +182,13 @@ async function hubRig(m: Modules, logs: string[], options: RigOptions) {
 export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result", run: (m) => {
 		const b = bridge(m);
+		deepStrictEqual(b.beforeStart, { version: 1, status: "unknown", reason: "gateway_main_unavailable", sessionPath: undefined, sessionId: undefined });
 		b.wake("senpi-task", 0);
 		strictEqual(b.ready(), null, "an empty session is ready");
+		b.entries.push({ id: "label", type: "label" });
+		b.entries.push({ id: "echo", type: "message", message: { role: "toolResult", toolCallId: "echo-1",
+			content: [{ type: "toolCall", id: "quoted", name: "eval" }] } });
+		strictEqual(b.ready(), null, "only an assistant message makes tool calls; an entry without a message is skipped");
 		for (const [id, name] of [["e1", "eval"], ["m1", "memory"], ["t1", "task"], ["p1", "apply_patch"], ["w1", "webfetch"]] as const) {
 			b.call(id, name);
 			strictEqual(b.ready(), "tool_result_unresolved", `${name} without its result`);
@@ -196,6 +207,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(b.ready(), "native_wake_ownership", `a live ${source} owner`);
 			b.wake(source, 0);
 			strictEqual(b.ready(), null, `${source} settled`);
+		}
+		for (const [flag, reason] of [["idle", "native_run"], ["pending", "native_queue"], ["compacting", "native_compaction"]] as const) {
+			b.native[flag] = !b.native[flag];
+			strictEqual(b.ready(), reason);
+			b.native[flag] = !b.native[flag];
+			strictEqual(b.ready(), null);
 		}
 	} },
 	{ name: "an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session", run: (m) => withHub(m, async (t) => {
@@ -253,6 +270,15 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.hub.sweepSessions();
 		deepStrictEqual(t.rotated(), ["age"]);
 	}, { idleMs: 60_000 }) },
+	{ name: "an-age-rotation-waits-the-full-session-age", run: (m) => withHub(m, async (t) => {
+		const started = Date.parse(t.store.getSessionMeta("main").startedAt ?? t.store.getConversation("main")!.createdAt);
+		t.clock.fixed = started + 3_600_000 - 1;
+		await t.hub.sweepSessions();
+		deepStrictEqual(t.rotated(), [], "one millisecond short of the session age");
+		t.clock.fixed = started + 3_600_000;
+		await t.hub.sweepSessions();
+		deepStrictEqual(t.rotated(), ["age"]);
+	}, { maxAgeMs: 3_600_000 }) },
 	{ name: "an-unconfirmed-session-close-holds-an-age-rotation-without-trying", run: (m) => withHub(m, async (t) => {
 		t.store.appendEvent("main", "session.close.unknown", { sessionPath: t.path, sessionId: "rpc-1", message: "lost" });
 		deepStrictEqual(t.status()?.blockers, [{ kind: "session_close_unknown" }]);
@@ -272,6 +298,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.status()?.blockers, []);
 		await t.hub.sweepSessions();
 		deepStrictEqual(t.rotated(), ["age"], "a work's question does not hold main");
+		const handoff = t.store.getSessionMeta("main").handoff ?? "";
+		ok(!handoff.includes("끝나지 않은 작업은 그대로"), "no work note without open works");
+		ok(!handoff.includes("열린 결정"), "no decision header without open decisions");
 	}) },
 ];
 
