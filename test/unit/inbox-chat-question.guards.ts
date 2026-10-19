@@ -123,3 +123,11 @@ export const MUTATION_REGIONS = [
 	{ file: "src/decision-context.ts", anchor: "export function decisionContext(" },
 	{ file: "src/decisions.ts", anchor: "const sourceReferences = decision && record(decision.payload)", lines: 6 },
 ] as const;
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => {
+	const store = await import(join(src, "store.ts")) as typeof import("../../src/store.ts");
+	const decisions = await import(join(src, "decisions.ts")) as typeof import("../../src/decisions.ts");
+	const context = await import(join(src, "decision-context.ts")) as typeof import("../../src/decision-context.ts");
+	return { Store: store.Store, DecisionService: decisions.DecisionService, citedSeqs: context.citedSeqs };
+};

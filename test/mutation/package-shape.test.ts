@@ -2,11 +2,13 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { enumerateMutants, sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
-import { BIN_FILE, LAUNCHER_GUARDS, MUTATION_REGIONS, ROOT, SHAPE_FILE, SHAPE_GUARDS, type Shape } from "../unit/package-shape.guards.ts";
+import { enumerateMutants, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec } from "../fixtures/mutation.ts";
+import { BIN_FILE, LAUNCHER_GUARDS, MUTATION_REGIONS, ROOT, SHAPE_FILE, SHAPE_GUARDS } from "../unit/package-shape.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Two targets: scripts/package-shape.ts (TypeScript, mutated by the shared enumerator) and bin/zigmini (shell, mutated here).
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/package-shape.guards.ts"), guards: ["SHAPE_GUARDS"] };
 
 const EQUIVALENT: Record<string, string> = {};
 
@@ -57,22 +59,8 @@ async function runMutant(mutant: Mutant): Promise<MutantResult> {
 			}
 			return { ...mutant, killedBy: null };
 		}
-		const file = join(dir, "package-shape.ts");
-		writeFileSync(file, lines.join("\n"));
-		let shape: Shape;
-		try {
-			shape = await import(file) as Shape;
-		} catch (error) {
-			return { ...mutant, killedBy: `load: ${error instanceof Error ? error.message : String(error)}` };
-		}
-		for (const guard of SHAPE_GUARDS) {
-			try {
-				await guard.run(shape);
-			} catch (error) {
-				return { ...mutant, killedBy: `${guard.name}: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}` };
-			}
-		}
-		return { ...mutant, killedBy: null };
+		writeFileSync(join(dir, "package-shape.ts"), lines.join("\n"));
+		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
@@ -88,8 +76,7 @@ test("package shape guard tests kill a seeded sample of mutants of package-shape
 	const started = performance.now();
 	for (const file of [SHAPE_FILE, BIN_FILE]) {
 		const any = candidates.find((mutant) => mutant.file === file)!;
-		const control = await runMutant({ ...any, id: `control-${file}`, after: any.before });
-		expect(control.killedBy).toBeNull();
+		await runControl(any, SPEC, runMutant);
 	}
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {

@@ -268,3 +268,6 @@ const PROCESS: readonly Guard<Modules>[] = [
 ];
 
 export const GUARDS: readonly Guard<Modules>[] = [...PURE, ...PROCESS];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => ({ hs: await import(join(root, SCRIPT_FILE)) as Modules["hs"], script: join(root, SCRIPT_FILE) });

@@ -171,3 +171,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/profile-icon.ts", anchor: "export function profileUpdated" },
 	{ file: "src/profile-icon.ts", anchor: "export async function handleProfileIcon" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => await import(join(src, "profile-icon.ts")) as Modules;

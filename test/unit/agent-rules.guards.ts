@@ -77,3 +77,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(existsSync(install));
 	}) },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => await import(join(src, "agent-rules.ts")) as Modules;

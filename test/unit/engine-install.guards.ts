@@ -258,3 +258,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/install.ts", anchor: "export function readEngineLicense" },
 	{ file: "src/engine/install.ts", anchor: "candidateExecutable(candidate);", lines: 1 },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	...await import(join(src, "engine/install.ts")),
+	...await import(join(src, "engine/apply-patch.ts")),
+});

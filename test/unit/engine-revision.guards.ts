@@ -2,6 +2,7 @@ import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
 import type * as Build from "../../src/engine/build-id.ts";
 import type * as Request from "../../src/update/request.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 export interface Modules {
 	readonly build: typeof Build;
@@ -56,3 +57,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/build-id.ts", anchor: "export function engineBuildId(" },
 	{ file: "src/update/request.ts", anchor: "const engineChanged =", lines: 2 },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	build: await import(join(src, "engine/build-id.ts")), request: await import(join(src, "update/request.ts")),
+});

@@ -2,6 +2,7 @@ import { ok } from "node:assert/strict";
 import type * as WatchModule from "../../src/work-watch.ts";
 import type { MutationRegion } from "../fixtures/mutation.ts";
 import type { Guard } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Bug 108 mutation guards: judge() asks a work the OMO connection cut for its status at once, and nothing else earlier.
 export interface Modules {
@@ -43,3 +44,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work-watch.ts", anchor: "// Bug 108: a turn the OMO connection cut", lines: 7 },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({ watch: await import(join(src, "work-watch.ts")) });
