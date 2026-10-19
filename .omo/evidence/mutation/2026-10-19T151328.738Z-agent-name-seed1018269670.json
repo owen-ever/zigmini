@@ -1,0 +1,187 @@
+{
+  "target": "improvement 59 agent name rules (src/profile.ts)",
+  "seed": 1018269670,
+  "count": 16,
+  "candidates": 79,
+  "excluded": {},
+  "ms": 1119,
+  "results": [
+    {
+      "id": "src/profile.ts#logical-flip#5#(code >= 0xfe30 && code <= 0xfe4f) || (code >= 0xff00 && code <= 0xff60) || (code >= 0xffe0 && code <= 0xffe6) ||",
+      "file": "src/profile.ts",
+      "line": 32,
+      "operator": "logical-flip",
+      "before": "\t\t(code >= 0xfe30 && code <= 0xfe4f) || (code >= 0xff00 && code <= 0xff60) || (code >= 0xffe0 && code <= 0xffe6) ||",
+      "after": "\t\t(code >= 0xfe30 && code <= 0xfe4f) || (code >= 0xff00 && code <= 0xff60) || (code >= 0xffe0 && code <= 0xffe6) &&",
+      "killedBy": "wide-ranges-end-exactly-at-their-bounds: ffe0",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/profile.ts#relational-flip#0#return displayWidth(name) <= AGENT_NAME_WIDTH ? name : DEFAULT_AGENT_NAME;",
+      "file": "src/profile.ts",
+      "line": 49,
+      "operator": "relational-flip",
+      "before": "\treturn displayWidth(name) <= AGENT_NAME_WIDTH ? name : DEFAULT_AGENT_NAME;",
+      "after": "\treturn displayWidth(name) < AGENT_NAME_WIDTH ? name : DEFAULT_AGENT_NAME;",
+      "killedBy": "ten-hangul-fit-eleven-do-not: \"가가가가가가가가가가\"",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/profile.ts#relational-flip#3#(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "file": "src/profile.ts",
+      "line": 31,
+      "operator": "relational-flip",
+      "before": "\t\t(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "after": "\t\t(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code < 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "killedBy": "wide-ranges-end-exactly-at-their-bounds: d7a3",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/profile.ts#statement-deletion#0#return { profile: readProfile(store) };",
+      "file": "src/profile.ts",
+      "line": 73,
+      "operator": "statement-deletion",
+      "before": "\treturn { profile: readProfile(store) };",
+      "after": "",
+      "killedBy": "ten-hangul-fit-eleven-do-not: \"가가가가가가가가가가\"",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/profile.ts#statement-deletion#0#if (name !== undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "file": "src/profile.ts",
+      "line": 70,
+      "operator": "statement-deletion",
+      "before": "\tif (name !== undefined && displayWidth(name) > AGENT_NAME_WIDTH) return { error: \"agent_name_too_long\" };",
+      "after": "",
+      "killedBy": "ten-hangul-fit-eleven-do-not: {\"agentName\":\"가가가가가가가가가가가\"}",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/profile.ts#relational-flip#5#(code >= 0x1f300 && code <= 0x1f64f) || (code >= 0x1f900 && code <= 0x1f9ff) || (code >= 0x20000 && code <= 0x3fffd);",
+      "file": "src/profile.ts",
+      "line": 33,
+      "operator": "relational-flip",
+      "before": "\t\t(code >= 0x1f300 && code <= 0x1f64f) || (code >= 0x1f900 && code <= 0x1f9ff) || (code >= 0x20000 && code <= 0x3fffd);",
+      "after": "\t\t(code >= 0x1f300 && code <= 0x1f64f) || (code >= 0x1f900 && code <= 0x1f9ff) || (code >= 0x20000 && code < 0x3fffd);",
+      "killedBy": "wide-ranges-end-exactly-at-their-bounds: 3fffd",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/profile.ts#logical-flip#1#(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "file": "src/profile.ts",
+      "line": 31,
+      "operator": "logical-flip",
+      "before": "\t\t(code >= 0xa960 && code <= 0xa97f) || (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "after": "\t\t(code >= 0xa960 && code <= 0xa97f) && (code >= 0xac00 && code <= 0xd7a3) || (code >= 0xf900 && code <= 0xfaff) ||",
+      "killedBy": "ten-hangul-fit-eleven-do-not: {\"agentName\":\"가가가가가가가가가가가\"}",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/profile.ts#number-shift#0#export const AGENT_NAME_WIDTH = 20;",
+      "file": "src/profile.ts",
+      "line": 12,
+      "operator": "number-shift",
+      "before": "export const AGENT_NAME_WIDTH = 20;",
+      "after": "export const AGENT_NAME_WIDTH = 21;",
+      "killedBy": "twenty-ascii-fit-twenty-one-do-not: {\"agentName\":\"zzzzzzzzzzzzzzzzzzzzz\"}",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/profile.ts#equality-flip#0#if (name !== undefined) store.setSetting(AGENT_NAME_SETTING, name);",
+      "file": "src/profile.ts",
+      "line": 72,
+      "operator": "equality-flip",
+      "before": "\tif (name !== undefined) store.setSetting(AGENT_NAME_SETTING, name);",
+      "after": "\tif (name === undefined) store.setSetting(AGENT_NAME_SETTING, name);",
+      "killedBy": "ten-hangul-fit-eleven-do-not: \"가가가가가가가가가가\"",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/profile.ts#equality-flip#0#if (nickname === undefined && agentName === undefined) return { error: \"nickname_required\" };",
+      "file": "src/profile.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\tif (nickname === undefined && agentName === undefined) return { error: \"nickname_required\" };",
+      "after": "\tif (nickname !== undefined && agentName === undefined) return { error: \"nickname_required\" };",
+      "killedBy": "invalid-bodies-write-nothing: {}",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/profile.ts#logical-flip#0#(code >= 0x1f300 && code <= 0x1f64f) || (code >= 0x1f900 && code <= 0x1f9ff) || (code >= 0x20000 && code <= 0x3fffd);",
+      "file": "src/profile.ts",
+      "line": 33,
+      "operator": "logical-flip",
+      "before": "\t\t(code >= 0x1f300 && code <= 0x1f64f) || (code >= 0x1f900 && code <= 0x1f9ff) || (code >= 0x20000 && code <= 0x3fffd);",
+      "after": "\t\t(code >= 0x1f300 || code <= 0x1f64f) || (code >= 0x1f900 && code <= 0x1f9ff) || (code >= 0x20000 && code <= 0x3fffd);",
+      "killedBy": "twenty-ascii-fit-twenty-one-do-not: \"zzzzzzzzzzzzzzzzzzzz\"",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/profile.ts#statement-deletion#0#if (typeof body !== \"object\" || body === null) return { error: \"nickname_required\" };",
+      "file": "src/profile.ts",
+      "line": 64,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof body !== \"object\" || body === null) return { error: \"nickname_required\" };",
+      "after": "",
+      "killedBy": "invalid-bodies-write-nothing: Cannot destructure property 'nickname' from null or undefined value",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/profile.ts#relational-flip#1#(code >= 0xfe30 && code <= 0xfe4f) || (code >= 0xff00 && code <= 0xff60) || (code >= 0xffe0 && code <= 0xffe6) ||",
+      "file": "src/profile.ts",
+      "line": 32,
+      "operator": "relational-flip",
+      "before": "\t\t(code >= 0xfe30 && code <= 0xfe4f) || (code >= 0xff00 && code <= 0xff60) || (code >= 0xffe0 && code <= 0xffe6) ||",
+      "after": "\t\t(code >= 0xfe30 && code < 0xfe4f) || (code >= 0xff00 && code <= 0xff60) || (code >= 0xffe0 && code <= 0xffe6) ||",
+      "killedBy": "wide-ranges-end-exactly-at-their-bounds: fe4f",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/profile.ts#statement-deletion#0#if (agentName !== undefined && typeof agentName !== \"string\") return { error: \"agent_name_required\" };",
+      "file": "src/profile.ts",
+      "line": 68,
+      "operator": "statement-deletion",
+      "before": "\tif (agentName !== undefined && typeof agentName !== \"string\") return { error: \"agent_name_required\" };",
+      "after": "",
+      "killedBy": "invalid-bodies-write-nothing: value.replace is not a function. (In 'value.replace(/\\s+/g, \" \")', 'value.replace' is undefined)",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "src/profile.ts#equality-flip#1#if (typeof body !== \"object\" || body === null) return { error: \"nickname_required\" };",
+      "file": "src/profile.ts",
+      "line": 64,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body !== \"object\" || body === null) return { error: \"nickname_required\" };",
+      "after": "\tif (typeof body !== \"object\" || body !== null) return { error: \"nickname_required\" };",
+      "killedBy": "ten-hangul-fit-eleven-do-not: \"가가가가가가가가가가\"",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/profile.ts#statement-deletion#0#return displayWidth(name) <= AGENT_NAME_WIDTH ? name : DEFAULT_AGENT_NAME;",
+      "file": "src/profile.ts",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\treturn displayWidth(name) <= AGENT_NAME_WIDTH ? name : DEFAULT_AGENT_NAME;",
+      "after": "",
+      "killedBy": "ten-hangul-fit-eleven-do-not: \"가가가가가가가가가가\"",
+      "verdict": "killed",
+      "ms": 39
+    }
+  ],
+  "survivors": []
+}

@@ -134,6 +134,10 @@ class GatewayApi(
         body(res)
     }
 
+    /** `GET /api/manual?lang=`: the user manual; an older gateway without the path answers 404 ([ManualResult.Missing]). */
+    fun manual(lang: ManualLang): ManualResult =
+        call(request("api/manual", "lang" to lang.query).get()).use { manualResultOf(it.code, it.body?.string().orEmpty()) }
+
     fun dismissWork(id: String): WorkStatus {
         val body = buildJsonObject { put("id", id) }
         return call(request("api/work-status/dismiss").post(body.toString().toRequestBody(JSON_TYPE))).use { res ->

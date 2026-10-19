@@ -1,0 +1,142 @@
+{
+  "target": "bugs 92 and 101 work reconnect",
+  "seed": 1676932370,
+  "candidates": 13,
+  "excluded": {},
+  "ms": 1444,
+  "results": [
+    {
+      "id": "src/work.ts#negation-removal#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 609,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "\t\t\t\tif ((error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "killedBy": "required decision completion stays deferred while bare question is skipped: required_decisions_pending",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/work.ts#terminal-state-change#1#if ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "file": "src/work.ts",
+      "line": 729,
+      "operator": "terminal-state-change",
+      "before": "\t\t\tif ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "after": "\t\t\tif ([\"completed\", \"not_terminal\", \"cancelled\"].includes(work.status) &&",
+      "killedBy": "reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/work.ts#equality-flip#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 609,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code === \"required_decisions_pending\") throw error;",
+      "killedBy": "conflicting report is not mistaken for a deferrable store error: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 100
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "file": "src/work.ts",
+      "line": 729,
+      "operator": "logical-flip",
+      "before": "\t\t\tif ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "after": "\t\t\tif ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) ||",
+      "killedBy": "reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/work.ts#literal-swap#0#!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "file": "src/work.ts",
+      "line": 730,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "after": "\t\t\t\t!this.store.listWorkCommands(work.id).some((command) => [\"needs_review\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "killedBy": "finished work with any undelivered command is still reconciled: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/work.ts#refusal-code-change#0#if (error instanceof WorkStoreError && [\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\"].includes(error.code)) continue;",
+      "file": "src/work.ts",
+      "line": 608,
+      "operator": "refusal-code-change",
+      "before": "\t\t\t\tif (error instanceof WorkStoreError && [\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\"].includes(error.code)) continue;",
+      "after": "\t\t\t\tif (error instanceof WorkStoreError && [\"question_without_decision\", \"unhandled_work_commands\", \"invalid_replacement_details\"].includes(error.code)) continue;",
+      "killedBy": "rejected completion advances recovery cursor and later reports still apply: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 609,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "\t\t\t\tif (!(error instanceof WorkStoreError) && error.code !== \"required_decisions_pending\") throw error;",
+      "killedBy": "conflicting report is not mistaken for a deferrable store error: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/work.ts#terminal-state-change#0#if ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "file": "src/work.ts",
+      "line": 729,
+      "operator": "terminal-state-change",
+      "before": "\t\t\tif ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "after": "\t\t\tif ([\"not_terminal\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "killedBy": "reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/work.ts#statement-deletion#0#if (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "file": "src/work.ts",
+      "line": 609,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\tif (!(error instanceof WorkStoreError) || error.code !== \"required_decisions_pending\") throw error;",
+      "after": "",
+      "killedBy": "unexpected report errors still stop recovery without moving cursor: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 95
+    },
+    {
+      "id": "src/work.ts#logical-flip#0#if (error instanceof WorkStoreError && [\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\"].includes(error.code)) continue;",
+      "file": "src/work.ts",
+      "line": 608,
+      "operator": "logical-flip",
+      "before": "\t\t\t\tif (error instanceof WorkStoreError && [\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\"].includes(error.code)) continue;",
+      "after": "\t\t\t\tif (error instanceof WorkStoreError || [\"question_without_decision\", \"unresolved_work_commands\", \"invalid_replacement_details\"].includes(error.code)) continue;",
+      "killedBy": "conflicting report is not mistaken for a deferrable store error: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/work.ts#terminal-state-change#2#if ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "file": "src/work.ts",
+      "line": 729,
+      "operator": "terminal-state-change",
+      "before": "\t\t\tif ([\"completed\", \"failed\", \"cancelled\"].includes(work.status) &&",
+      "after": "\t\t\tif ([\"completed\", \"failed\", \"not_terminal\"].includes(work.status) &&",
+      "killedBy": "reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/work.ts#negation-removal#0#!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "file": "src/work.ts",
+      "line": 730,
+      "operator": "negation-removal",
+      "before": "\t\t\t\t!this.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "after": "\t\t\t\tthis.store.listWorkCommands(work.id).some((command) => [\"pending\", \"sending\", \"unknown\"].includes(command.delivery))) continue;",
+      "killedBy": "reconnect skips fifty finished works and recovers the running work: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 73
+    }
+  ],
+  "survivors": []
+}

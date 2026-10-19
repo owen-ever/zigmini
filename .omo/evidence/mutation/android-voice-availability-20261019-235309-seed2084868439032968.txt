@@ -1,0 +1,53 @@
+seed=2084868439032968 mutants=52 excluded=7 chosen=45
+excluded voiceEnabledOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded voiceEnabledOf@ARETURN#0:returnNull: an early `return null`: replacing the returned null with null changes nothing
+excluded voiceEnabledOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$voiceEnabledOf$json$1, never read
+excluded voiceEnabledOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$voiceEnabledOf$json$1, never read
+excluded voiceEnabledOf@ARETURN#1:returnNull: an early `return null`: replacing the returned null with null changes nothing
+excluded voiceEnabledOf@ARETURN#2:returnNull: an early `return null`: replacing the returned null with null changes nothing
+excluded voiceUpdateOf@ARETURN#0:returnNull: an early `return null`: replacing the returned null with null changes nothing
+voiceEnabledOf@SIPUSH#0:200to201 killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceEnabledOf@SIPUSH#0:200to199 killed: AssertionError: HTTP 199 is unknown expected null, but was:<false>
+voiceEnabledOf@IF_ICMPGT#0:negate killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceEnabledOf@IF_ICMPGT#0:boundary killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceEnabledOf@SIPUSH#1:300to301 killed: AssertionError: HTTP 300 is unknown expected null, but was:<false>
+voiceEnabledOf@SIPUSH#1:300to299 killed: AssertionError: 299 is 2xx expected:<false> but was:<null>
+voiceEnabledOf@IF_ICMPGE#0:negate killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceEnabledOf@IF_ICMPGE#0:boundary killed: AssertionError: HTTP 300 is unknown expected null, but was:<false>
+voiceEnabledOf@ICONST_1#0:1to0 killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceEnabledOf@ICONST_0#0:0to1 killed: AssertionError: HTTP 300 is unknown expected null, but was:<false>
+voiceEnabledOf@ICONST_0#0:0to-1 killed: AssertionError: HTTP 300 is unknown expected null, but was:<false>
+voiceEnabledOf@ICONST_0#1:0to1 killed: AssertionError: HTTP 199 is unknown expected null, but was:<false>
+voiceEnabledOf@ICONST_0#1:0to-1 killed: AssertionError: HTTP 199 is unknown expected null, but was:<false>
+voiceEnabledOf@IFNE#0:negate killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceEnabledOf@IFEQ#0:negate killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceEnabledOf@IFEQ#1:negate killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceEnabledOf@IFNONNULL#0:negate killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceEnabledOf@IFEQ#2:negate killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceEnabledOf@IFNONNULL#1:negate killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceEnabledOf@IFEQ#3:negate killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceEnabledOf@ARETURN#3:returnNull killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceAvailableOf@ICONST_0#0:0to1 killed: AssertionError: on is available
+voiceAvailableOf@ICONST_0#0:0to-1 killed: AssertionError: on is available
+voiceAvailableOf@IFNE#0:negate killed: AssertionError: unknown keeps voice on
+voiceAvailableOf@ICONST_1#0:1to2 killed: AssertionError: unknown keeps voice on
+voiceAvailableOf@ICONST_1#0:1to0 killed: AssertionError: unknown keeps voice on
+voiceAvailableOf@ICONST_0#1:0to1 killed: AssertionError: only off hides voice
+voiceAvailableOf@ICONST_0#1:0to-1 killed: AssertionError: only off hides voice
+voiceUpdateOf@IFEQ#0:negate killed: AssertionError: frame off expected:<false> but was:<null>
+voiceUpdateOf@IFNULL#0:negate killed: AssertionError: frame off expected:<false> but was:<null>
+voiceUpdateOf@IFEQ#1:negate killed: AssertionError: frame off expected:<false> but was:<null>
+voiceUpdateOf@IFNONNULL#0:negate killed: AssertionError: frame off expected:<false> but was:<null>
+voiceUpdateOf@IFEQ#2:negate killed: AssertionError: frame off expected:<false> but was:<null>
+voiceUpdateOf@ARETURN#1:returnNull killed: AssertionError: frame off expected:<false> but was:<null>
+speaksReplies@IFEQ#0:negate killed: AssertionError: both on speaks
+speaksReplies@IFEQ#1:negate killed: AssertionError: both on speaks
+speaksReplies@ICONST_1#0:1to2 killed: AssertionError: both on speaks
+speaksReplies@ICONST_1#0:1to0 killed: AssertionError: both on speaks
+speaksReplies@ICONST_0#0:0to1 killed: AssertionError: voice off never speaks
+speaksReplies@ICONST_0#0:0to-1 killed: AssertionError: voice off never speaks
+appliesVoiceRead@IF_ICMPNE#0:negate killed: AssertionError: no frame since the read began
+appliesVoiceRead@ICONST_1#0:1to2 killed: AssertionError: no frame since the read began
+appliesVoiceRead@ICONST_1#0:1to0 killed: AssertionError: no frame since the read began
+appliesVoiceRead@ICONST_0#0:0to1 killed: AssertionError: a newer frame wins
+appliesVoiceRead@ICONST_0#0:0to-1 killed: AssertionError: a newer frame wins
