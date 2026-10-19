@@ -186,6 +186,7 @@ interface QuestionItem {
 export interface ScopedQuestionFrame {
 	id: string;
 	toolCallId?: string;
+	waitForAnswer?: boolean;
 	questions: QuestionItem[];
 	askedAtMs?: number;
 	deadlineAtMs?: number;
@@ -1786,7 +1787,8 @@ export class Hub {
 		const decision = this.decisions?.observe(owner, {
 			actionId, sourceRequestId: frame.id, method: "question", permission: false,
 			payload: { title: card.title, detail: card.detail, options: [], questions: frame.questions,
-				...(frame.toolCallId ? { toolCallId: frame.toolCallId } : {}) },
+				...(frame.toolCallId ? { toolCallId: frame.toolCallId } : {}),
+				...(frame.waitForAnswer === false ? { waitForAnswer: false } : {}) },
 			deadlineAt: frame.deadlineAtMs ?? null,
 		});
 		const open = this.openQuestionCards(owner.conv, owner.scope);
