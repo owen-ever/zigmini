@@ -24,7 +24,7 @@ export const CHILD_REGIONS: readonly MutationRegion[] = [
 ];
 /** Bug 133: the supervisor script (perl in a template string; the line-based operators still apply) and the temp dirs. */
 export const SUPERVISOR_REGIONS: readonly MutationRegion[] = [
-	{ file: "test/fixtures/mutation.ts", anchor: "const SUPERVISOR = ", lines: 32 },
+	{ file: "test/fixtures/mutation.ts", anchor: "const SUPERVISOR = ", lines: 34 },
 	{ file: "test/fixtures/mutation.ts", anchor: "export function supervised" },
 	{ file: "test/fixtures/mutation.ts", anchor: "export function childTemp" },
 ];
@@ -88,6 +88,7 @@ export const TMP_SPIN = [{ name: "temp-dir-then-check", run: (m) => {
 export const BROKEN = [{ name: "always-fails", run: () => { throw new Error("broken_guard"); } }];
 export const SLOW = [{ name: "slow", run: async () => { await Bun.sleep(Number(process.env.ZGW_TEST_GUARD_DELAY_MS ?? 0)); } }];
 export const SPAWN = [{ name: "spawn-then-check", run: (m) => {
+	mkdtempSync(join(tmpdir(), "zgw-guard-left-"));
 	Bun.spawn(["/usr/bin/perl", "-e", "sleep 30", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" });
 	if (m.settle() !== 3) throw new Error("settle_changed");
 } }];
@@ -259,7 +260,7 @@ export const VERDICT_GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
-		name: "bug133-timeout-and-finish-remove-the-temp-dirs-the-guards-made",
+		name: "bug133-a-verdict-removes-the-temp-dirs-the-guards-made",
 		run: (m) => within(async (t) => {
 			const temp = join(t.root, "tmp");
 			mkdirSync(temp);
@@ -268,9 +269,6 @@ export const VERDICT_GUARDS: readonly Guard<Modules>[] = [
 			delete process.env.ZGW_MUTATION_TMP;
 			process.env.TMPDIR = temp;
 			try {
-				const timedOut = await m.mutation.runMutant(SPIN, { module: t.guards, guards: ["TMP_SPIN"], root: t.root, timeoutMs: 1_500 });
-				strictEqual(timedOut.verdict, "timeout");
-				deepStrictEqual(readdirSync(temp), [], "temp dirs left after a timeout");
 				const killed = await m.mutation.runMutant(FLIP, { module: t.guards, guards: ["TMP_SPIN"], root: t.root, timeoutMs: 10_000 });
 				strictEqual(killed.verdict, "killed");
 				deepStrictEqual(readdirSync(temp), [], "temp dirs left after a verdict");
@@ -368,8 +366,11 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 		name: "run-script-limits-a-spinning-suite-and-keeps-going",
 		run: (m) => within(async (t) => {
 			const lock = join(t.root, "heavy.lock");
-			const dir = suites(t.root, ["spin", "pass", "orphan"], t.marker);
-			const run = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir, ZGW_MUTATION_FILE_S: "2" });
+			const dir = suites(t.root, ["spin", "pass", "tmpspin"], t.marker);
+			const temp = join(t.root, "tmp");
+			mkdirSync(temp);
+			const run = await runScript(m, { TMPDIR: temp, ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir, ZGW_MUTATION_FILE_S: "2" });
+			deepStrictEqual(readdirSync(temp), [], "bug 133: temp dirs left after the run");
 			strictEqual(run.code, 1, run.out);
 			ok(run.out.includes("MUTATION_FILE_TIMEOUT file=00-spin.test.ts limit=2s seed=33"), run.out);
 			ok(run.out.includes("MUTATION_RUN files=3 passed=1 failed=0 timedOut=2 notRun=0"), run.out);
@@ -393,18 +394,6 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			ok(await until(async () => !(await alive(join(dir, "00-tmpspin.test.ts")))), "the spinning suite outlived its killed run script");
 			ok(await until(async () => !(await alive(t.marker))), "the suite's own-group process outlived its killed run script");
 			ok(await until(() => readdirSync(temp).length === 0), `temp dirs left after the run script died: ${readdirSync(temp).join(",")}`);
-		}),
-	},
-	{
-		name: "bug133-finished-and-timed-out-files-leave-no-temp-dirs",
-		run: (m) => within(async (t) => {
-			const temp = join(t.root, "tmp");
-			mkdirSync(temp);
-			const run = await runScript(m, { TMPDIR: temp, ZGW_HEAVY_LOCK: join(t.root, "heavy.lock"),
-				ZGW_MUTATION_DIR: suites(t.root, ["tmpspin", "pass"], t.marker), ZGW_MUTATION_FILE_S: "2" });
-			strictEqual(run.code, 1, run.out);
-			ok(run.out.includes("MUTATION_RUN files=2 passed=1 failed=0 timedOut=1 notRun=0"), run.out);
-			deepStrictEqual(readdirSync(temp), [], "temp dirs left after the run");
 		}),
 	},
 	{

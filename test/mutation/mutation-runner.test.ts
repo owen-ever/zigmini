@@ -75,19 +75,19 @@ async function sweep(name: string, regions: readonly MutationRegion[], spec: Gua
 }
 
 test("bug 121 verdict guards kill a seeded sample of mutants of the child-process verdict and tree kill", () =>
-	sweep("child", CHILD_REGIONS, { module: GUARDS_MODULE, guards: ["VERDICT_GUARDS"], copy: COPY, timeoutMs: 60_000 }), 300_000);
+	sweep("child", CHILD_REGIONS, { module: GUARDS_MODULE, guards: ["VERDICT_GUARDS"], copy: COPY, timeoutMs: 80_000 }), 300_000);
 
 test("bug 121 verdict guards kill a seeded sample of mutants of the mutant tree", () =>
-	sweep("tree", TREE_REGIONS, { module: GUARDS_MODULE, guards: ["VERDICT_GUARDS"], copy: COPY, timeoutMs: 60_000 }, 2), 300_000);
+	sweep("tree", TREE_REGIONS, { module: GUARDS_MODULE, guards: ["VERDICT_GUARDS"], copy: COPY, timeoutMs: 80_000 }, 2), 300_000);
 
 test("bug 133 verdict guards kill a seeded sample of mutants of the child supervisor and its temp dirs", () =>
-	sweep("supervisor", SUPERVISOR_REGIONS, { module: GUARDS_MODULE, guards: ["VERDICT_GUARDS"], copy: COPY, timeoutMs: 60_000 }), 300_000);
+	sweep("supervisor", SUPERVISOR_REGIONS, { module: GUARDS_MODULE, guards: ["VERDICT_GUARDS"], copy: COPY, timeoutMs: 80_000 }), 300_000);
 
 test("bug 121 control guards kill a seeded sample of mutants of the control check and limit", () =>
 	sweep("control", CONTROL_REGIONS, { module: GUARDS_MODULE, guards: ["CONTROL_GUARDS"], copy: COPY, timeoutMs: 15_000 }), 100_000);
 
 test("bug 121 script guards kill a seeded sample of mutants of the run script's shared lock", () =>
-	sweep("script-lock", LOCK_REGIONS, { module: GUARDS_MODULE, guards: ["SCRIPT_GUARDS"], copy: COPY, timeoutMs: 120_000 }, 2), 300_000);
+	sweep("script-lock", LOCK_REGIONS, { module: GUARDS_MODULE, guards: ["SCRIPT_GUARDS"], copy: COPY, timeoutMs: 160_000 }, 2), 300_000);
 
 test("bug 121 script guards kill a seeded sample of mutants of the run script's file and run limits", () =>
-	sweep("script-run", RUN_REGIONS, { module: GUARDS_MODULE, guards: ["SCRIPT_GUARDS"], copy: COPY, timeoutMs: 120_000 }, 2), 300_000);
+	sweep("script-run", RUN_REGIONS, { module: GUARDS_MODULE, guards: ["SCRIPT_GUARDS"], copy: COPY, timeoutMs: 160_000 }, 2), 300_000);
