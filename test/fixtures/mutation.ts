@@ -1,6 +1,7 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { bunPath, removeTemp } from "./mutation-safe.ts";
 
 /**
  * Small in-house code mutator for bun test (StrykerJS has no seeded per-run sampling and no official Bun runner).
@@ -225,58 +226,14 @@ export async function killTree(root: number): Promise<void> {
 	}
 }
 
-// The supervisor: forks the command into its own process group with stdin from /dev/null, then waits (woken by SIGCHLD
-// through a self-pipe, no polling) until the command exits or its own stdin (a pipe from the parent) reaches end of file
-// because the parent died. On a parent death it stops
-// and kills the command's whole tree (also descendants that moved to their own group); on an exit it kills the command's
-// group. SIGINT, SIGTERM and SIGHUP count as a parent death. Then it removes the cleanup paths and ends like the command
-// (same exit code, or the same signal). The script has no &&, ||, ! or number literals on purpose: the line-based mutation
-// operators then cannot turn the tree walk into "every process on the machine" (a perl kill does not stop at EPERM).
-// The cleanup paths end at a "--" (no count to shift) and only paths named zgw-mutant-* are removed: a count mutant once
-// shifted the bun binary into the cleanup list and deleted it (bug 133, 2026-10-19).
-const SUPERVISOR = `use POSIX ":sys_wait_h"; use File::Path "remove_tree"; use IO::Select;
-my @clean;
-while (@ARGV) { my $arg = shift @ARGV; last if $arg eq "--"; push @clean, $arg; }
-@clean = grep { m{/zgw-mutant-[^/]+$} } @clean;
-my ($status, $gone);
-pipe(my $wake, my $waker) or die "pipe: $!";
-$SIG{CHLD} = sub { syswrite($waker, "\\n") };
-$SIG{$_} = sub { $gone = "signal"; syswrite($waker, "\\n") } for qw(INT TERM HUP);
-my $pid = fork() // die "fork: $!";
-unless ($pid) { setpgrp; open(STDIN, "<", "/dev/null"); exec @ARGV or die "exec: $!"; }
-setpgrp($pid, $pid);
-my $ready = IO::Select->new(\\*STDIN, $wake);
-for (;;) {
-	if (waitpid($pid, WNOHANG) == $pid) { $status = $?; last; }
-	last if $gone;
-	for ($ready->can_read) { if ($_ == $wake) { scalar <$wake> } elsif (eof(STDIN)) { $gone = "parent" } }
-}
-if ($gone) {
-	my %tree = ($pid => "root");
-	for my $round (qw(first second third)) {
-		my %parent;
-		for (\`/bin/ps -A -o pid=,ppid=\`) { my ($p, $pp) = split; $parent{$p} = $pp; }
-		for (my $grew = "yes"; $grew;) { $grew = ""; for (keys %parent) { next unless $tree{$parent{$_}}; $grew = "yes" unless $tree{$_}++; } }
-		kill "STOP", keys %tree;
-	}
-	for (keys %tree) { kill "KILL", -$_; kill "KILL", $_; }
-	wait;
-} else {
-	kill "KILL", -$pid;
-}
-remove_tree(@clean);
-exit if $gone;
-$SIG{$_} = "DEFAULT" for qw(INT TERM HUP);
-kill WTERMSIG($status), $$ if WIFSIGNALED($status);
-exit WEXITSTATUS($status);
-`;
+const SUPERVISOR = join(import.meta.dir, "mutation-supervisor.pl");
 
 /**
  * Bug 133: the argv that runs `command` under the supervisor. Spawn it with stdin "pipe" and keep the pipe open: when this
  * process dies the pipe closes, and the supervisor kills the command's tree and removes `cleanup`.
  */
 export function supervised(command: readonly string[], cleanup: readonly string[] = []): string[] {
-	return ["/usr/bin/perl", "-e", SUPERVISOR, ...cleanup, "--", ...command];
+	return ["/usr/bin/perl", SUPERVISOR, ...cleanup, "--", ...command];
 }
 
 /**
@@ -294,13 +251,13 @@ async function verdictInChild(spec: GuardSpec, dir: string, limitMs: number, own
 	try {
 		return await verdictWithTemp(input, temp, limitMs, temp === null ? owned : [...owned, temp]);
 	} finally {
-		if (temp !== null) rmSync(temp, { recursive: true, force: true });
+		if (temp !== null) removeTemp(temp);
 	}
 }
 
 async function verdictWithTemp(input: string, temp: string | null, limitMs: number, cleanup: readonly string[]): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
 	const started = performance.now();
-	const child = Bun.spawn(supervised([process.execPath, CHILD, input], cleanup),
+	const child = Bun.spawn(supervised([bunPath(), CHILD, input], cleanup),
 		{ cwd: ROOT, env: temp === null ? process.env : { ...process.env, TMPDIR: temp }, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
 	const stdout = new Response(child.stdout).text();
 	const stderr = new Response(child.stderr).text();
@@ -355,7 +312,7 @@ export async function runMutant(mutant: Mutant, spec: GuardSpec): Promise<Mutant
 		writeFileSync(target, lines.join("\n"));
 		return { ...mutant, ...await verdictInChild(spec, dir, mutantLimitMs(spec), [dir]) };
 	} finally {
-		rmSync(dir, { recursive: true, force: true });
+		removeTemp(dir);
 	}
 }
 

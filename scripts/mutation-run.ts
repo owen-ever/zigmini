@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Subprocess } from "bun";
 import { killGroup, killTree, supervised } from "../test/fixtures/mutation.ts";
+import { bunPath, removeTemp } from "../test/fixtures/mutation-safe.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const LOCK = process.env.ZGW_HEAVY_LOCK ?? "/tmp/zgw-heavy.lock";
@@ -101,7 +102,7 @@ async function pump(stream: ReadableStream<Uint8Array>, sink: NodeJS.WriteStream
 async function runFile(file: string, limitS: number): Promise<{ outcome: "passed" | "failed" | "timeout"; seed: string }> {
 	const temp = mkdtempSync(join(tmpdir(), "zgw-mutant-run-"));
 	currentTemp = temp;
-	const child = Bun.spawn(supervised([process.execPath, "test", file], [temp]),
+	const child = Bun.spawn(supervised([bunPath(), "test", file], [temp]),
 		{ cwd: ROOT, env: { ...process.env, TMPDIR: temp, ZGW_MUTATION_TMP: temp }, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
 	current = child;
 	const seen: string[] = [];
@@ -117,7 +118,7 @@ async function runFile(file: string, limitS: number): Promise<{ outcome: "passed
 	await killing;
 	killGroup(child.pid);
 	current = null;
-	rmSync(temp, { recursive: true, force: true });
+	removeTemp(temp);
 	currentTemp = null;
 	await output;
 	const seed = /MUTATION_SEED seed=(\d+)/.exec(seen.join(""))?.[1] ?? "unknown";
@@ -165,7 +166,7 @@ for (const [signal, number] of Object.entries(SIGNALS)) {
 	process.on(signal, async () => {
 		console.log(`MUTATION_INTERRUPTED signal=${signal}`);
 		if (current) await killTree(current.pid);
-		if (currentTemp) rmSync(currentTemp, { recursive: true, force: true });
+		if (currentTemp) removeTemp(currentTemp);
 		releaseLock();
 		process.exit(128 + number);
 	});

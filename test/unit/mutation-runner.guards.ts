@@ -22,9 +22,11 @@ export const CHILD_REGIONS: readonly MutationRegion[] = [
 	{ file: "test/fixtures/mutation.ts", anchor: "async function verdictInChild" },
 	{ file: "test/fixtures/mutation.ts", anchor: "async function verdictWithTemp" },
 ];
-/** Bug 133: the supervisor script (perl in a template string; the line-based operators still apply) and the temp dirs. */
+/**
+ * Bug 133: how the runners call the supervisor and pick the child temp dir. The supervisor (mutation-supervisor.pl) and the
+ * temp removal (mutation-safe.ts) are never mutated (bug 137): they are the safety boundary.
+ */
 export const SUPERVISOR_REGIONS: readonly MutationRegion[] = [
-	{ file: "test/fixtures/mutation.ts", anchor: "const SUPERVISOR = ", lines: 36 },
 	{ file: "test/fixtures/mutation.ts", anchor: "export function supervised" },
 	{ file: "test/fixtures/mutation.ts", anchor: "export function childTemp" },
 ];
@@ -45,7 +47,11 @@ export const RUN_REGIONS: readonly MutationRegion[] = [
 	{ file: "scripts/mutation-run.ts", anchor: "async function main" },
 ];
 
-export const COPY = ["test/fixtures/mutation.ts", "test/fixtures/mutation-child.ts", "scripts/mutation-run.ts"] as const;
+export const COPY = ["test/fixtures/mutation.ts", "test/fixtures/mutation-child.ts", "test/fixtures/mutation-supervisor.pl",
+	"test/fixtures/mutation-safe.ts", "scripts/mutation-run.ts"] as const;
+
+/** Bug 137: the bun the guards start; under the runner's own mutation suite a link in a sandbox, never the real path. */
+const BUN = process.env.ZGW_MUTATION_BUN ?? process.execPath;
 
 export const load = async (_src: string, root: string): Promise<Modules> => ({
 	mutation: await import(join(root, "test/fixtures/mutation.ts")) as Modules["mutation"],
@@ -174,7 +180,7 @@ test("tmpspin", () => { mkdtempSync(join(tmpdir(), "zgw-suite-left-")); Bun.spaw
 
 async function runScript(m: Modules, env: Record<string, string>, signalAfterMs?: number, args: readonly string[] = []) {
 	const started = performance.now();
-	const child = Bun.spawn([process.execPath, m.runScript, ...args], { env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
+	const child = Bun.spawn([BUN, m.runScript, ...args], { env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
 	const out = new Response(child.stdout).text();
 	const err = new Response(child.stderr).text();
 	if (signalAfterMs !== undefined) setTimeout(() => child.kill("SIGTERM"), signalAfterMs);
@@ -302,7 +308,7 @@ export const VERDICT_GUARDS: readonly Guard<Modules>[] = [
 			const parent = join(t.root, "parent.ts");
 			writeFileSync(parent, `import { runMutant } from ${JSON.stringify(m.mutationFile)};\n` +
 				`await runMutant(${JSON.stringify(SPIN)}, ${JSON.stringify({ module: t.guards, guards: ["TMP_SPIN"], root: t.root, timeoutMs: 60_000 })});\n`);
-			const child = Bun.spawn([process.execPath, parent], { env: { ...process.env, TMPDIR: temp }, stdout: "ignore", stderr: "ignore" });
+			const child = Bun.spawn([BUN, parent], { env: { ...process.env, TMPDIR: temp }, stdout: "ignore", stderr: "ignore" });
 			ok(await until(() => alive(t.marker)), "the mutant child never started its grandchild");
 			child.kill("SIGKILL");
 			await child.exited;
@@ -393,7 +399,7 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			const temp = join(t.root, "tmp");
 			mkdirSync(temp);
 			const dir = suites(t.root, ["tmpspin"], t.marker);
-			const child = Bun.spawn([process.execPath, m.runScript], { env: { ...process.env, TMPDIR: temp,
+			const child = Bun.spawn([BUN, m.runScript], { env: { ...process.env, TMPDIR: temp,
 				ZGW_HEAVY_LOCK: join(t.root, "heavy.lock"), ZGW_MUTATION_DIR: dir }, stdout: "ignore", stderr: "ignore" });
 			ok(await until(() => alive(t.marker)), "the suite never started its grandchild");
 			child.kill("SIGKILL");
