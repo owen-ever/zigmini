@@ -251,7 +251,7 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 | 변수 | 기본값 | 뜻 |
 |---|---|---|
 | `ZGW_PORT` | 8700 | 게이트웨이 포트 |
-| `ZGW_OMO_URL` | ws://127.0.0.1:18990 | omo 브리지 주소 |
+| `ZGW_OMO_URL` | ws://127.0.0.1:18990 | omo 브리지 주소. 이 맥의 브리지(`ws://127.0.0.1:<ZGW_OMO_PORT>` 또는 `localhost`)이고 `~/.zigmini/run/runtime-slots.json`이 있으면, 게이트웨이는 거기 적힌 모든 세대에 연결합니다(무중단 업데이트). 다른 주소(Docker, 시험)면 한 세대만 씁니다 |
 | `ZGW_OMO_AGENT_DIR` | ~/.omo/agent | 브리지가 사용하는 전역 omo 설정·인증 폴더. 별도 테스트 환경에서만 재정의 |
 | `ZGW_OMO_SESSION_DIR` | ~/.zigmini/sessions | 대화별 omo 세션 파일 경로 |
 | `ZGW_OMO_PERMISSION_PRESET` | read-only (운영 설치는 `zigmini setup`이 full-access로 씀) | 세션을 열 때 쓰는 omo 권한 프리셋 |
