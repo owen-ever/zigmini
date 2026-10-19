@@ -26,7 +26,7 @@
 | 86 | [main 세션 교체 준비 확인이 세션 전체 도구 기록을 봐서, eval 같은 도구를 한 번이라도 쓴 main은 나이 교체를 할 수 없음](#86-main-세션-교체-준비-확인이-세션-전체-도구-기록을-봐서-eval-같은-도구를-한-번이라도-쓴-main은-나이-교체를-할-수-없음) | 일부(ask_user_question 기록, 재시도 간격)는 0.8.0-beta.2 출하, 나머지 미착수(강제 교체는 영향 없음) | 나머지 미정 | 나머지 미배정 |
 | 90 | [웹 버튼 툴팁(단축키 안내 포함)이 사용자 브라우저에서 표시되지 않음](#90-웹-버튼-툴팁단축키-안내-포함이-사용자-브라우저에서-표시되지-않음) | 미착수(기록만, 사용자 결정) | 미정 | 미배정 |
 | 95 | [Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)](#95-docker-운영에서-기기-등록-qr-만들기가-500으로-실패하고-웹-설정-외부-접속도-저장하지-못함-sbinroute-없음-access-홈이-마운트-밖) | 미착수 | 미정 | 미배정 |
-| 131 | [계약 테스트 `update-restart-continuity`의 재시작 뒤 main 턴이 가끔 모델을 부르지 못함 (버그 118 수정 뒤에도 재발)](#131-계약-테스트-update-restart-continuity의-재시작-뒤-main-턴이-가끔-모델을-부르지-못함-버그-118-수정-뒤에도-재발) | 미착수 | 미정 | 미배정 |
+| 131 | [계약 테스트 `update-restart-continuity`의 재시작 뒤 main 턴이 가끔 모델을 부르지 못함 (버그 118 수정 뒤에도 재발)](#131-계약-테스트-update-restart-continuity의-재시작-뒤-main-턴이-가끔-모델을-부르지-못함-버그-118-수정-뒤에도-재발) | 수정 완료·배포 대기 | 다음 beta | 작업 ab4912d7 |
 | 134 | [업데이트 세대 교체 직후 세션 열기가 `session_held`로 거절되면 다시 시도하지 않아, 작업 세션이 약 25분 이어지지 않음](#134-업데이트-세대-교체-직후-세션-열기가-session_held로-거절되면-다시-시도하지-않아-작업-세션이-약-25분-이어지지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 ab4912d7 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
@@ -453,10 +453,12 @@
 
 - **발견:** 2026-10-19 17:34 KST, 0.8.0-beta.3 릴리스 트리(`08f2e13`, dev `10687a1` + 버전 커밋)의 로컬 `bun run test:all`(OMO 5.1.35-zgw, `ZGW_*`·`ZIGMINI_*` 변수 제거). 작업 5741528b(beta.3 배포)가 발견했습니다. 사용자는 아직 모릅니다.
 - **증상(확인됨):** 계약 108건 중 `an update's bridge and gateway restart keeps the conversation and finishes the interrupted work` 1건이 실패했습니다. 재시작 뒤 보낸 main 메시지 `after-update`의 `turn.completed`는 왔지만, 가짜 모델이 받은 요청 중 그 메시지를 담은 요청이 없었습니다(`lastMain`이 `undefined`, 테스트 276행). 같은 트리에서 이 파일만 다시 5번 돌리면 5번 모두 통과했습니다.
-- **원인(추정):** 새 게이트웨이의 첫 `open_session`이 `remote_error`로 실패한 뒤 다시 열려 성공했습니다(로그 `zgw.recovery_receipt` seq 3·5). 이 사이에 들어온 main 턴이 모델을 부르지 않고 오류로 끝났을 수 있습니다. 버그 118의 재시도(`session_path_in_use`)가 다루지 않는 실패 경로일 수 있습니다. 테스트 로그는 마지막 6000자만 남아 그 턴의 오류 내용은 확인하지 못했습니다. 같은 맥에서 다른 작업의 무한 반복 시험 프로세스가 CPU 한 코어를 100% 쓰고 있었습니다(부하 영향 추정).
-- **영향 범위:** 운영에서 업데이트나 재시작 직후 main의 첫 메시지가 답 없이 끝날 수 있습니다(추정, 운영 관찰 없음). 로컬 `test:all`이 가끔 실패해 dev 머지 전 검사를 막을 수 있습니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** `.omo/evidence/release-0.8.0-beta.3/test-all.log`(실패), `rerun-continuity.log`, `rerun-continuity-1.log`~`rerun-continuity-5.log`(재실행 5/5 통과), main 체크아웃.
+- **원인(확인됨, 작업 ab4912d7):** 재시작한 게이트웨이의 첫 `open_session`(시작 복구, seq 3)이 `session_held`로 거절되었습니다. 실패 영수증의 `failureSha256`이 sha256(`session_held`)와 같습니다. 브리지의 SIGTERM은 이전 OMO 호스트를 기다리지 않고 끝나므로(버그 118), 새 호스트가 이전 호스트의 세션 점유를 봅니다. OMO 5.1.35는 점유한 호스트가 자기 데몬 가족 밖이면 `session_held`, 아니면 `session_path_in_use`로 거절합니다. 어느 쪽이 나오는지는 이전 호스트가 끝나는 시점에 달렸습니다. 버그 118 수정은 `session_path_in_use`만 다시 시도했으므로, `session_held`가 나오면 그 main 세션 열기는 실패로 끝났습니다. 결정적 재현(`test/contract/session-held-open.contract.test.ts`, 첫 open만 `session_held`로 거절하는 가짜 OMO): 수정 전 코드에서는 main 턴이 prompt 없이 `open_session: session_held` 오류로 끝났습니다. 수정 뒤 코드에서는 2초 뒤 다시 열고 prompt가 갔습니다. 버그 134와 같은 결함(`session_held` 미재시도)이고 별도 원인은 찾지 못했습니다. 추정: 실패 실행에서 `turn.completed`가 왔는데도 모델 요청이 없었던 것은, 시작 복구 실패로 main 턴 순서가 바뀌어 테스트가 기다린 `turn.completed`가 다른 턴(작업 알림 턴 등)의 것이었기 때문일 수 있습니다. 실패 실행의 로그가 마지막 6000자만 남아 이 부분은 확인하지 못했습니다.
+- **고친 방법:** 버그 134 수정과 같습니다. 세션 열기는 `session_held`도 2초 간격, 최대 60초 다시 시도합니다(`sessionPathRetryMs`, `src/omo/generations.ts`).
+- **반복 결과:** 아래 '근거'의 증거 폴더에 있습니다.
+- **영향 범위:** 운영에서 업데이트나 재시작 직후 main의 첫 메시지가 오류로 끝날 수 있었습니다(운영 관찰은 없음). 로컬 `test:all`이 가끔 실패했습니다.
+- **담당:** 작업 ab4912d7. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
+- **근거:** main 체크아웃 `.omo/evidence/release-0.8.0-beta.3/test-all.log`(실패, 영수증 seq 3), 작업 ab4912d7의 `.omo/evidence/bug134-ab4912d7/`(재현 전후, 반복 실행).
 
 ### 133. 변이 실행기 감시 테스트가 CPU 100%로 도는 고아 `bun test` 프로세스와 임시 폴더를 남김
 
