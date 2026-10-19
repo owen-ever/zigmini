@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 패키지 공통 에이전트 규칙(`assets/agent/gateway-rules.md`)에 15번 규칙을 더했습니다(개선 126). main은 오래 걸리는 작업의 세션 기록이 30분 넘게 바뀌지 않으면 깨어나는 감시를 걸고, "기다리는 중" 보고를 믿기 전에 마지막 기록 시각과 프로세스를 확인합니다. 업데이트 뒤 새 세션부터 적용됩니다. 코드와 호환성은 바뀌지 않습니다.
+
 ## 0.8.0-beta.2 - 2026-10-19
 
 확인함 질문과 main의 대기(버그 124·93·85·91·125), 업데이트·재시작 뒤 이어가기(버그 118·108), 공개 패키지의 개인 정보 제거(버그 116), OMO 5.1.35 이전(개선 122)을 출하하는 릴리스입니다. 버전: `package.json`과 Android `versionName` `0.8.0-beta.2`, Android `versionCode` 21. OMO 고정 버전은 `src/engine/compat.json`의 OMO `5.1.35` / senpi `2026.10.16`입니다. npm `zigmini@0.8.0-beta.2`(dist-tag `latest`)로 발행합니다.
