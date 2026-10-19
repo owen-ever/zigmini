@@ -526,11 +526,29 @@ export class Hub {
 		}
 	}
 
+	/**
+	 * Main questions kept open without their native wait still wait for the user: their cards (and so the device question
+	 * notifications) come from the stored decisions, which outlive a gateway restart.
+	 */
+	private releasedMainCards(): (QuestionCard & { decisionId: string })[] {
+		return this.store.allDecisions().filter((d) => d.workId === null && d.method === "question" && d.status === "pending" &&
+			d.bindingState === "closed" && d.reason === "main_released" && d.sourceSessionPath !== null).map((d) => {
+			const payload = d.payload as { title?: unknown; questions?: unknown };
+			return {
+				actionId: d.legacyActionId ?? scopedActionId(d.scope, d.sourceRequestId), scope: d.scope, conv: d.ownerConv,
+				targetSessionPath: d.sourceSessionPath!, sourceRequestId: d.sourceRequestId, legacyActionId: d.sourceRequestId,
+				method: "question", permission: false, title: typeof payload.title === "string" ? payload.title : "", detail: "", options: [],
+				questions: Array.isArray(payload.questions) ? payload.questions as QuestionItem[] : [],
+				createdAt: Date.parse(d.createdAt), deadlineAt: null, decisionId: d.id,
+			};
+		});
+	}
+
 	snapshot(): Record<string, unknown> {
 		return {
 			conversations: this.store.listConversations(),
 			activity: Object.fromEntries(this.store.listConversations().map((conv) => [conv.id, this.activity(conv.id)])),
-			approvals: [...this.dialogs.list(), ...this.questions.values()],
+			approvals: [...this.dialogs.list(), ...this.questions.values(), ...this.releasedMainCards()],
 			sessionTransitions: [...this.runtime]
 				.filter(([, runtime]) => runtime.rotating)
 				.map(([conv]) => conv),

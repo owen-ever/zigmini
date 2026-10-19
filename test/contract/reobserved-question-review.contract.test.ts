@@ -13,11 +13,13 @@ import { Store } from "../../src/store.ts";
 import { within } from "./harness.ts";
 
 // Bug 46 through a real socket drop: the fake native wire closes the OmoClient link, the client reconnects by itself,
-// and the still pending required main question is shown again. Hub, OmoClient, Store and DecisionService are real.
+// and the still pending main question is shown again. It has an idle deadline: a main question without one is released
+// at once (main never pauses on it) and is not re-observed. Hub, OmoClient, Store and DecisionService are real.
 
 const question = (id: string): OmoEvent => ({
 	type: "extension_ui_request", sessionId: "current-rpc", id, method: "question", toolCallId: `tool-${id}`,
 	questions: [{ id: "install", header: "Install", question: "Install?", options: [{ label: "Yes" }, { label: "No" }] }],
+	deadlineAtMs: Date.now() + 600_000,
 });
 
 test("a required main question re-observed after a real OMO reconnect and a chat message is answerable again", async () => {
