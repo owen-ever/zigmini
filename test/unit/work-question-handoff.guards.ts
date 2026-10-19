@@ -31,9 +31,9 @@ function setup(m: Modules, live = false) {
 			? { sourceSessionPath: decision.sourceSessionPath, sourceRequestId: decision.sourceRequestId } : undefined,
 		sendLive: () => live, dispatchWork: async () => {}, dispatchMain: async () => {}, reconcile: async () => {},
 	}, () => {}, { onError: () => {} });
-	const ask = (requestId: string, over: { detached?: boolean; toolCallId?: string } = {}) => service.observe(owner, {
+	const ask = (requestId: string, over: { detached?: boolean; toolCallId?: string; questions?: unknown } = {}) => service.observe(owner, {
 		actionId: `${owner.scope}::${requestId}`, sourceRequestId: requestId, method: "question", permission: false,
-		payload: { title: "Install", detail: "", options: [], questions: QUESTIONS, toolCallId: over.toolCallId ?? "call_q",
+		payload: { title: "Install", detail: "", options: [], questions: over.questions ?? QUESTIONS, toolCallId: over.toolCallId ?? "call_q",
 			...(over.detached === false ? {} : { waitForAnswer: false }) },
 		deadlineAt: null,
 	})!;
@@ -80,6 +80,19 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual([closed.status, closed.bindingState, closed.reason], ["pending", "closed", "async_wait_closed"]);
 		deepStrictEqual(s.service.info(closed).allowedActions, ["resume", "recheck"]);
 		resumedToWork(s, first.id);
+	}) },
+	{ name: "a-live-detached-question-refuses-a-resume-answer", run: (m) => within(m, (s) => {
+		const first = s.ask("r1");
+		throws(() => s.post(first.id, { mode: "resume", response: ANSWER }), { code: "invalid_decision_answer" });
+		const after = s.store.getDecision(first.id)!;
+		deepStrictEqual([after.submissionId, after.status, after.bindingState], [null, "pending", "live"]);
+	}) },
+	{ name: "a-closed-detached-question-reissued-with-other-questions-gets-a-new-decision", run: (m) => within(m, (s) => {
+		const first = s.ask("r1");
+		s.resolved("r1");
+		const other = s.ask("r2", { questions: [{ id: "other", header: "Other", question: "Other?", options: [{ label: "A" }] }] });
+		ok(other.id !== first.id);
+		deepStrictEqual([s.store.getDecision(first.id)!.sourceRequestId, s.store.getDecision(first.id)!.reason], ["r1", "async_wait_closed"]);
 	}) },
 	{ name: "a-waiting-work-question-closed-by-the-engine-stays-recheck-only", run: (m) => within(m, (s) => {
 		const first = s.ask("r1", { detached: false });
@@ -186,7 +199,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/decisions.ts", anchor: "function detachedQuestion(" },
 	{ file: "src/decisions.ts", anchor: "if (decision && record(decision.payload) && !Object.hasOwn(decision.payload, \"waitForAnswer\"))", lines: 1 },
-	{ file: "src/decisions.ts", anchor: "(decision.bindingState === \"closed\" && decision.reason === \"async_wait_closed\")) &&", lines: 1 },
+	{ file: "src/decisions.ts", anchor: "decision.reason === \"async_wait_closed\") &&", lines: 1 },
 	{ file: "src/decisions.ts", anchor: "const detached = !received && event.outcome", lines: 5 },
 	{ file: "src/decisions.ts", anchor: "} else if (event.outcome !== \"timed_out\" && !detached) {", lines: 1 },
 	{ file: "src/decisions.ts", anchor: "? { state: \"closed\", reason: \"async_wait_closed\" } : { state: \"unknown\", reason: \"request_missing\" }", lines: 1 },

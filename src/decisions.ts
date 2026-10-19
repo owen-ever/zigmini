@@ -371,7 +371,7 @@ export class DecisionService {
 		const siblings = this.store.allDecisions(owner.scope).filter((decision) => decision.sourceSessionPath === owner.sessionPath &&
 			decision.method === "question" && !decision.permission && record(decision.payload) && decision.payload.toolCallId === toolCallId && unresolved(decision));
 		const waiting = siblings.filter((decision) => ((decision.required && decision.bindingState === "unknown" && decision.reason === "owner_disconnected") ||
-			(decision.bindingState === "closed" && decision.reason === "async_wait_closed")) &&
+			decision.reason === "async_wait_closed") &&
 			decision.submissionId === null && decision.answer === null && record(decision.payload) &&
 			isDeepStrictEqual(decision.payload.questions, observation.payload.questions));
 		if (siblings.length !== 1 || waiting.length !== 1) return null;
