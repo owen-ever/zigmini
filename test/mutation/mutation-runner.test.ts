@@ -1,6 +1,8 @@
-import { expect, test } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { afterAll, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { removeTemp } from "../fixtures/mutation-safe.ts";
 import { enumerateMutants, type GuardSpec, type MutantResult, type MutationRegion, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
 import { CHILD_REGIONS, CONTROL_REGIONS, COPY, LOCK_REGIONS, RUN_REGIONS, SUPERVISOR_REGIONS, TREE_REGIONS } from "../unit/mutation-runner.guards.ts";
 
@@ -9,6 +11,15 @@ import { CHILD_REGIONS, CONTROL_REGIONS, COPY, LOCK_REGIONS, RUN_REGIONS, SUPERV
 // holds copies of both, and its guards drive the copy against throwaway fake suites and fake source trees.
 
 const GUARDS_MODULE = join(import.meta.dir, "../unit/mutation-runner.guards.ts");
+
+// Bug 137: these mutants change code that removes files and kills processes, so every mutant runs in a sandbox: a temp
+// HOME, BUN_INSTALL and PATH, and bun only through a link in the sandbox (ZGW_MUTATION_BUN), never by its real path.
+const SANDBOX = mkdtempSync(join(tmpdir(), "zgw-mutant-sandbox-"));
+for (const dir of ["bin", "home", "bun-install"]) mkdirSync(join(SANDBOX, dir));
+symlinkSync(process.execPath, join(SANDBOX, "bin", "bun"));
+Object.assign(process.env, { HOME: join(SANDBOX, "home"), BUN_INSTALL: join(SANDBOX, "bun-install"),
+	PATH: `${join(SANDBOX, "bin")}:/usr/bin:/bin`, ZGW_MUTATION_BUN: join(SANDBOX, "bin", "bun") });
+afterAll(() => removeTemp(SANDBOX));
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {

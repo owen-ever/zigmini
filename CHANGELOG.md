@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 버그 137: 변이 실행기의 뮤테이션 시험이 더는 시스템 파일을 지울 수 없습니다. 감독 스크립트와 임시 폴더 삭제를 변이 대상이 아닌 별도 파일(`test/fixtures/mutation-supervisor.pl`, `test/fixtures/mutation-safe.ts`)로 옮겼고, `/tmp`·`/var/folders` 아래 `zgw-mutant-*` 폴더만 지웁니다. 실행기 뮤테이션 스위트는 임시 HOME·PATH·BUN_INSTALL 안에서 돕니다. 2026-10-19 개발 중 한 변이가 bun 실행 파일을 지웠고, Homebrew 캐시의 같은 1.4.2로 복구했습니다. 운영 게이트웨이 동작은 바뀌지 않습니다.
 - 버그 133: 개발용 `bun run test:mutation`과 변이 실행기 감시 시험이 부모가 죽거나 시간 초과로 끝나도 자식 프로세스와 임시 폴더를 남기지 않습니다. 자식마다 감독 프로세스(perl)를 두어, 부모의 stdin 파이프가 닫히면 자식 트리를 끝내고 임시 폴더를 지웁니다. 자식의 TMPDIR은 지울 수 있는 임시 폴더(`zgw-mutant-tmp-*`, 파일마다 `zgw-mutant-run-*`)로 돌립니다. 버그 121의 판정과 상한은 그대로입니다. 운영 게이트웨이 동작은 바뀌지 않습니다. 패치 예정 노트에 버그 136(`killTree`의 `&&` → `||` 변이 위험)을 더했습니다.
 - 버그 131 수정: 재시작 직후 main의 첫 세션 열기가 이전 OMO 호스트의 점유로 `session_held` 거절을 받으면, 이제 최대 60초 다시 시도합니다. 그래서 업데이트나 재시작 직후 첫 main 메시지가 오류로 끝나지 않고, 계약 테스트 `update-restart-continuity`가 가끔 실패하던 문제가 없어집니다. 버그 134와 같은 수정입니다. 설정 변경이나 이전 작업은 필요 없습니다.
 - 버그 134 수정: 업데이트(무중단 세대 교체)로 게이트웨이가 다시 뜰 때, `config.env`의 `ZGW_OMO_URL`이 이 맥의 슬롯 a 브리지를 가리켜도 `run/runtime-slots.json`의 모든 세대에 연결합니다. 그래서 이전 세대가 쥔 세션을 새 세대에 열다 `session_held`로 거절되어 작업·main 세션이 다음 명령까지 이어지지 않던 문제(두 번에 한 번 업데이트)가 없어집니다. 세션 열기는 `session_held`도 최대 60초 다시 시도합니다. 다른 OMO를 가리키는 `ZGW_OMO_URL`(Docker, 시험)은 지금처럼 한 세대만 씁니다. 설정 변경이나 이전 작업은 필요 없습니다.
