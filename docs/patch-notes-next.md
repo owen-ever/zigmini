@@ -32,9 +32,8 @@
 | 95 | [Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)](#95-docker-운영에서-기기-등록-qr-만들기가-500으로-실패하고-웹-설정-외부-접속도-저장하지-못함-sbinroute-없음-access-홈이-마운트-밖) | 미착수 | 미정 | 미배정 |
 | 108 | [업데이트 재시작으로 모델 호출이 끊긴 작업은 작업 감시자의 상태 보고 요청(10분 뒤)이 올 때까지 멈춰 있음](#108-업데이트-재시작으로-모델-호출이-끊긴-작업은-작업-감시자의-상태-보고-요청10분-뒤이-올-때까지-멈춰-있음) | 수정 완료·배포 대기 | 미정 | 작업 48d0a187 |
 | 111 | [npm 설치의 `/version`이 빌드 커밋을 "알 수 없음"으로 보임](#111-npm-설치의-version이-빌드-커밋을-알-수-없음으로-보임) | 수정 완료·배포 대기 | 미정 | 작업 48d0a187 |
-| 122 | [main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음](#122-main이-확인함-질문을-올리면waitforanswertrue-답이-올-때까지-main-차례가-멈춰-그동안-보낸-채팅이-처리되지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
-| 123 | [main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음](#123-main이-재확인에-보고한-교체-질문의-선택지가-확인함에-보이지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
-| 124 | [개선 77의 뮤테이션 감시 테스트가 버그 118의 재시도 대기 조건 변이를 잡지 못함](#124-개선-77의-뮤테이션-감시-테스트가-버그-118의-재시도-대기-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 124 | [main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음](#124-main이-확인함-질문을-올리면waitforanswertrue-답이-올-때까지-main-차례가-멈춰-그동안-보낸-채팅이-처리되지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
+| 125 | [main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음](#125-main이-재확인에-보고한-교체-질문의-선택지가-확인함에-보이지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -631,7 +630,7 @@
 - **담당:** 미배정(배포 뒤 main이 맡김). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `.omo/evidence/bug118-293c7e06/mutation-stall.md`, `test-mutation.log`(main 체크아웃).
 
-### 122. main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음
+### 124. main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음
 
 - **발견:** 2026-10-19 KST, 사용자 지시(작업 240e4fe3). 사용자 원문: "원래처럼 확인함에 필수든 선택이든 체크할거 있어도 메시지 보내고 그 다음 메시지 처리 할 수 있도록 수정해. 이거 확인함 왔다고 너 다음 메시지 보낸거 처리 안해주는거 개불편함"
 - **관련:** [버그 93](#93-질문과-무관한-채팅-한-줄이-main의-답-대기-없는-질문을-재확인-상태로-바꿔-확인함에서-고른-답이-버려짐). 0.8.0-beta.1에는 버그 93 수정이 없어서, 답을 기다리지 않는 질문은 채팅 한 줄에 재확인 상태가 되었습니다. 그래서 공통 규칙 1번은 허가·필수 질문을 `waitForAnswer: true`로 올리게 했습니다.
@@ -643,7 +642,7 @@
 - **담당:** 작업 240e4fe3. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기. 브리지 지시문 변경은 브리지 재시작 뒤 새 세션부터 적용됩니다. 게이트웨이 강제는 게이트웨이 업데이트만으로 적용됩니다.
 - **근거:** `src/hub.ts` `openQuestion`·`handleScopedQuestionResolution`, `src/decisions.ts` `releaseMainWait`·`info`, `src/store.ts` `RESUMABLE_CLOSED`, 계약 테스트 `test/contract/main-question-nonblocking.contract.test.ts`(실제 브리지·OMO·가짜 모델), `test/contract/blocked-main-question.contract.test.ts`.
 
-### 123. main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음
+### 125. main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음
 
 - **발견:** 2026-10-19 KST, 사용자가 겪음(main 전달, 작업 240e4fe3 명령 2). 결정 `48488290`, `f155f872`.
 - **증상(확인됨):** main이 재확인 명령에 `zgw_work_report(kind=question, details.replacement={method:"question", required:true, payload:{questions:[...]}})`로 새 질문을 올렸습니다. 확인함 카드에 선택지가 보이지 않았습니다. `ask_user_question`으로 올린 원래 질문(`6ee45c3b`)은 선택지가 보였습니다.
@@ -651,16 +650,6 @@
 - **수정:** 게이트웨이가 교체 질문을 `ask_user_question` 카드와 같은 모양으로 저장하고 보냅니다(`replacementQuestionPayload`: 질문 id `q1`…, `title`은 질문 머리글을 `·`로 이은 값, `detail` `""`, `options` `[]`). 이미 저장된 id 없는 교체 질문은 바꾸지 않습니다. 그런 질문은 확인함에서 지우고 main이 다시 묻게 해야 합니다.
 - **담당:** 작업 240e4fe3. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** 운영 `GET /api/decisions`(2026-10-19, 읽기 전용) `f155f872` payload, `android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt:271-272`, `Decisions.kt` `asActionRequest`, `web/decisions.js` `originalChoices`, `src/store.ts` `replaceDecisionFromReport`. 시험: `test/unit/main-question-release.guards.ts`(교체 질문 모양), `DecisionStateTest.aReplacementQuestionShowsItsChoicesOnlyInTheStoredCardShape`.
-
-### 124. 개선 77의 뮤테이션 감시 테스트가 버그 118의 재시도 대기 조건 변이를 잡지 못함
-
-- **발견:** 2026-10-19 10:06 KST, 작업 240e4fe3의 dev 머지 전 로컬 `bun run test:mutation`(시드 486436677). 사용자는 아직 모릅니다.
-- **증상(확인됨):** `test/mutation/runtime-generations.test.ts`가 24개 중 23개만 잡고 실패합니다. 살아남은 변이는 `src/omo/generations.ts:72`의 `hint > 0`을 `hint > 1`로 바꾼 것입니다(`return typeof hint === "number" && hint > 0 ? hint : SESSION_PATH_RETRY_MS;`).
-- **원인(추정):** 이 줄은 버그 118 수정(dev `42e0980`)에서 들어왔습니다. 감시 테스트에 재시도 대기 힌트가 1ms인 경우가 없습니다. 힌트 1ms를 그대로 쓰는지 기본값으로 바꾸는지는 동작상 거의 차이가 없어 동등 변이일 수도 있습니다.
-- **영향 범위:** 테스트만입니다. 운영 동작 영향은 확인되지 않았습니다. 무작위 시드가 이 변이를 고르면 `bun run test:mutation`이 실패해 다른 작업의 dev 머지 전 확인이 막힐 수 있습니다. 작업 240e4fe3은 이 파일과 감시 테스트를 바꾸지 않았습니다.
-- **고칠 방법(제안):** 힌트 1ms 경우를 감시 테스트에 더하거나, 동등 변이라면 근거와 함께 제외 목록(`EQUIVALENT`)에 넣습니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** `.omo/evidence/mutation/2026-10-19T010646.727Z-runtime-generations-seed486436677.json`(작업 240e4fe3 worktree), `ZGW_MUTATION_SEED=486436677 bun test test/mutation/runtime-generations.test.ts`로 재현.
 
 ## 개선 예정
 
