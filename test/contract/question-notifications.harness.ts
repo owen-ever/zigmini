@@ -135,9 +135,15 @@ export function startQuestionRpc() {
 		pendingQuestions.set(id, frame);
 		for (const peer of peers) peer.send(JSON.stringify(frame));
 	};
+	/** Sends [event] (an omo event of the open session, such as `message_update`) to the gateway. */
+	const emitEvent = (event: Record<string, unknown>): void => {
+		if (!sessionId) throw new Error("question session is not open");
+		for (const peer of peers) peer.send(JSON.stringify({ ...event, sessionId }));
+	};
 	return {
 		url: `ws://127.0.0.1:${server.port}`,
 		emitQuestion,
+		emitEvent,
 		stop: () => server.stop(true),
 	};
 }
