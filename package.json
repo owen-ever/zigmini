@@ -21,6 +21,8 @@
     "!host/omo-check/*.ts",
     "!host/omo-check/patches/README.md",
     "assets/",
+    "docs/manual.md",
+    "docs/manual.ko.md",
     "LICENSE.md",
     "THIRD_PARTY_NOTICES.md",
     "README.md",

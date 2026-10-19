@@ -122,6 +122,7 @@
     <div class="settings-card">
       <header class="settings-head">
         <h2 class="settings-title" id="settings-title" tabindex="-1">설정</h2>
+        <button type="button" class="text-btn" id="manual-open" title="사용자 매뉴얼: 화면, 단축키, 기능" aria-haspopup="dialog" aria-expanded="false" aria-controls="manual">매뉴얼</button>
         <button type="button" class="icon-btn settings-close" id="settings-close" aria-label="설정 닫기" title="닫기 (Esc)">×</button>
       </header>
       <div class="settings-body">
@@ -183,6 +184,17 @@
         <div class="gc-actions"><button type="button" class="text-btn" id="gc-clean" disabled>선택한 항목 정리</button></div>
       </section>
       </div>
+    </div>
+  </aside>
+  <aside class="settings manual" id="manual" role="dialog" aria-labelledby="manual-title" hidden>
+    <div class="settings-card manual-card">
+      <header class="settings-head">
+        <h2 class="settings-title" id="manual-title" tabindex="-1">매뉴얼</h2>
+        <button type="button" class="text-btn" id="manual-lang">English</button>
+        <button type="button" class="icon-btn settings-close" id="manual-close" aria-label="매뉴얼 닫기" title="닫기 (Esc)">×</button>
+      </header>
+      <p class="manual-status" id="manual-status" role="status" aria-live="polite" hidden></p>
+      <div class="manual-body msg-text" id="manual-body"></div>
     </div>
   </aside>
   <aside class="dev" id="dev">

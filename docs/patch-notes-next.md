@@ -808,6 +808,17 @@
 - **영향 범위:** CLI 출력만 바뀝니다. 종료 코드와 명령 동작은 그대로입니다. README 설치 절차 반영은 문서 영어화 작업(개선 94)이 합니다.
 - **담당:** 작업 6d8ebd0d. **예정 버전:** 0.8.0-beta.3 다음 배포. **상태:** 수정 완료·배포 대기. **근거:** 브랜치 `feat/setup-hint-6d8ebd0d`, `test/unit/setup-hint.test.ts`, `test/mutation/setup-hint.test.ts`.
 
+### 138. 사용자 매뉴얼을 웹 설정과 앱 연결 화면에서 보기
+
+- **요청(사용자, 2026-10-19):** "beta.4 배포하기전에 사용자 매뉴얼(단축키, 기능 등등)을 작성해서 웹 설정 화면에서 매뉴얼 버튼 클릭하면 md 형식으로 볼수 있게 구성해. 앱은 "작업 상태 확인 중" 태그 눌렀을 때 나오는 화면 안에서 매뉴얼 버튼 클릭해서 md로 볼 수 있게해."
+- **수정:**
+  1. 매뉴얼: `docs/manual.md`(영어)와 `docs/manual.ko.md`(한국어). npm 패키지에 들어갑니다(`package.json` files, `scripts/package-shape.ts`의 `SHIPPED_DOCS`와 필수 파일).
+  2. 게이트웨이: `GET /api/manual?lang=ko|en`(기본 ko). 웹 포트와, 기존 기기 인증을 거친 앱 포트에서 답합니다. 다른 언어는 400, 파일이 없으면 404 `manual_missing`입니다. 코드: `src/manual.ts`.
+  3. 웹: 설정 창 위쪽의 "매뉴얼" 버튼. 채팅 Markdown 렌더러로 한국어 판을 먼저 보이고, "English" 버튼과 첫 줄 링크로 언어를 바꿉니다. Esc·×·바깥 누르기로 닫습니다. 코드: `web/manual.js`, `web/app.js`.
+  4. Android: 헤더 상태 태그("작업 상태 확인 중" 등)를 짧게 눌러 여는 게이트웨이 연결 화면의 "매뉴얼" 버튼. 기존 Markdown 렌더러(`AnswerMarkdown`)로 보이고, 옆 "English"/"한국어" 버튼, "닫기"와 뒤로 가기가 있습니다. 옛 게이트웨이(경로 없음, 404)에는 "이 게이트웨이 버전에는 매뉴얼이 없습니다" 안내를 보입니다. 코드: `android/core/.../Manual.kt`, `android/app/.../ui/Manual.kt`.
+- **영향 범위:** 게이트웨이(읽기 전용 경로), 웹, Android 앱. 앱 버튼은 새 APK가, 매뉴얼 내용은 게이트웨이 업데이트가 필요합니다.
+- **담당:** 작업 f8835f45. **예정 버전:** 0.8.0-beta.4. **상태:** 수정 완료·배포 대기. **근거:** 브랜치 `feat/manual-f8835f45`, `test/unit/manual.test.ts`, `test/contract/manual.contract.test.ts`, `test/mutation/manual.test.ts`, `ManualGuardTest`·`ManualMutationTest`·`ManualScreenTest`·`ManualApiTest`.
+
 ## 운영 메모 (제품 버그 아님)
 
 ### npm 이전 뒤에도 설정이 옛 세션 폴더와 개발 체크아웃을 가리킴

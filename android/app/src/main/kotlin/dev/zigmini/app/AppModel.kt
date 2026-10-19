@@ -63,6 +63,9 @@ import dev.zigmini.core.PairingStatus
 import dev.zigmini.core.HistoryPage
 import dev.zigmini.core.GatewayJson
 import dev.zigmini.core.MEMO_MAX_IMAGES
+import dev.zigmini.core.MANUAL_MISSING_TEXT
+import dev.zigmini.core.ManualLang
+import dev.zigmini.core.ManualResult
 import dev.zigmini.core.Memo
 import dev.zigmini.core.ModelChoice
 import dev.zigmini.core.ModelInfo
@@ -201,6 +204,8 @@ data class UiState(
     val appDownloadBusy: Boolean = false,
     /** The active gateway's voice install status (plan Todo 45), shown read only on the connection screen; null hides it. */
     val voiceInstall: VoiceInstallStatus? = null,
+    /** The user manual shown in place of the connection screen (its "매뉴얼" button); null shows the connection screen. */
+    val manual: ManualView? = null,
 ) {
     val references: List<MessageReference> get() = draftReferences.takeIf { referenceConv == chat.conv }.orEmpty()
 }
@@ -248,6 +253,8 @@ internal data class AppModelTestHooks(
     /** `GET /api/settings/voice/install` as [GatewayApi.voiceInstall] answers it. */
     val voiceInstall: suspend () -> VoiceInstallStatus? = { null },
     val appDownloadLink: suspend () -> String = { error("appDownloadLink is not configured") },
+    /** `GET /api/manual?lang=` as [GatewayApi.manual] answers it. */
+    val manual: suspend (ManualLang) -> ManualResult = { ManualResult.Missing },
     val openUrl: (String) -> Unit = {},
 )
 
@@ -434,7 +441,7 @@ class AppModel internal constructor(
         }
     }
 
-    fun setGatewaysOpen(open: Boolean) = _ui.update { it.copy(gatewaysOpen = open && it.activeGateway != null) }
+    fun setGatewaysOpen(open: Boolean) = _ui.update { it.copy(gatewaysOpen = open && it.activeGateway != null, manual = null) }
 
     /**
      * A tapped notification (improvement 88): switches to the gateway it came from and opens its item, the inbox for a
@@ -582,7 +589,7 @@ class AppModel internal constructor(
             it.copy(
                 inbox = InboxState(), inboxOpen = false, inboxLoading = false, inboxError = null, focusAction = null,
                 commands = null, commandsLoading = false, commandsError = null, activity = null,
-                workStatus = null, statusOpen = false, referenceConv = null, draftReferences = emptyList(),
+                workStatus = null, statusOpen = false, manual = null, referenceConv = null, draftReferences = emptyList(),
                 appUpdate = null, appDownloadBusy = false, voiceInstall = null, updateBusy = false,
             )
         }
@@ -870,6 +877,29 @@ class AppModel internal constructor(
     }
 
     fun setStatusOpen(open: Boolean) = _ui.update { it.copy(statusOpen = open) }
+
+    /** The connection screen's "매뉴얼" button and the manual's language switch: loads [lang] from the active gateway. */
+    fun openManual(lang: ManualLang) {
+        val gateway = _ui.value.activeGateway
+        val loading = ManualView(lang)
+        _ui.update { it.copy(manual = loading) }
+        scope.launch {
+            val view = try {
+                when (val result = if (testHooks != null) testHooks.manual(lang) else remote { manual(lang) }) {
+                    is ManualResult.Loaded -> ManualView(lang, text = result.text)
+                    ManualResult.Missing -> ManualView(lang, message = MANUAL_MISSING_TEXT)
+                    is ManualResult.Failed -> ManualView(lang, message = result.message)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                ManualView(lang, message = describe(e, "매뉴얼 불러오기"))
+            }
+            _ui.update { if (it.activeGateway == gateway && it.manual === loading) it.copy(manual = view) else it }
+        }
+    }
+
+    fun closeManual() = _ui.update { it.copy(manual = null) }
 
     fun setInboxOpen(open: Boolean) {
         _ui.update { it.copy(inboxOpen = open) }
