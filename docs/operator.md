@@ -235,7 +235,7 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 | Variable | Default | Meaning |
 |---|---|---|
 | `ZGW_PORT` | 8700 | Gateway port |
-| `ZGW_OMO_URL` | ws://127.0.0.1:18990 | omo bridge address |
+| `ZGW_OMO_URL` | ws://127.0.0.1:18990 | omo bridge address. When it is this Mac's own bridge (`ws://127.0.0.1:<ZGW_OMO_PORT>` or `localhost`) and `~/.zigmini/run/runtime-slots.json` exists, the gateway connects to every generation listed there (zero-downtime update). Another address (Docker, tests) means one generation only |
 | `ZGW_OMO_AGENT_DIR` | ~/.omo/agent | The global omo settings and authentication folder that the bridge uses. Override it only in a separate test environment |
 | `ZGW_OMO_SESSION_DIR` | ~/.zigmini/sessions | Path of the omo session files of each conversation |
 | `ZGW_OMO_PERMISSION_PRESET` | read-only (in a production installation `zigmini setup` writes full-access) | The omo permission preset used when a session opens |
