@@ -2,6 +2,7 @@ import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import type * as InstallKindModule from "../../src/runtime/install-kind.ts";
 import type * as PathsModule from "../../src/runtime/paths.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for plan Todo 2 (src/runtime/paths.ts, src/runtime/install-kind.ts). They take the modules as
 // parameters so the mutation run can execute them against a mutated copy of src/. node:assert keeps a killed mutant
@@ -158,3 +159,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/runtime/install-kind.ts", anchor: "export function bunGlobalDir(" },
 	{ file: "src/runtime/install-kind.ts", anchor: "export function installKind(" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	paths: await import(join(src, "runtime", "paths.ts")) as Modules["paths"],
+	kind: await import(join(src, "runtime", "install-kind.ts")) as Modules["kind"],
+});

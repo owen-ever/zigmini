@@ -1,6 +1,7 @@
 import { strictEqual } from "node:assert/strict";
 import type * as Shortcuts from "../../web/shortcuts.js";
 import type { Guard } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for improvement 42 (확인함 shortcut Ctrl+C that yields to copy when text is selected; Ctrl+I removed).
 // They take the module as a parameter so the mutation run can execute them against a mutated copy of web/shortcuts.js.
@@ -47,3 +48,6 @@ export const MUTATION_REGIONS = [
 	{ file: "web/shortcuts.js", anchor: "export function panelShortcut" },
 	{ file: "web/shortcuts.js", anchor: "export function hasTextSelection" },
 ] as const;
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "shortcuts.js")) as Modules;

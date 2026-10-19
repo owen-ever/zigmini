@@ -1,12 +1,17 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 /**
  * Small in-house code mutator for bun test (StrykerJS has no seeded per-run sampling and no official Bun runner).
  * A region starts on the line containing `anchor` in a repo file under src/: `lines` lines, or else the brace-delimited body.
  * Each run a seed picks a bounded sample of mutants; every mutant is a copy of src/ with one line changed, and the
  * guard tests run against modules imported from that copy. The same seed gives the same mutants.
+ *
+ * Bug 121: the guards of each mutant run in a child bun process (test/fixtures/mutation-child.ts) in its own process
+ * group with a SIGKILL limit, so a mutant that spins synchronously cannot stall the run. A mutant with no verdict
+ * within the limit counts as killed with verdict "timeout". The unmutated control must pass within a tenth of the limit
+ * (runControl), so a slow machine or slow guards cannot turn ordinary runs into timeout kills.
  */
 export interface MutationRegion {
 	readonly file: string;
@@ -25,6 +30,22 @@ export interface Mutant {
 
 export interface MutantResult extends Mutant {
 	readonly killedBy: string | null;
+	readonly verdict?: "killed" | "timeout" | "survived";
+	readonly ms?: number;
+}
+
+/**
+ * Where a mutant's guards live. `module` (absolute path or file URL) exports `load(srcDir, rootDir)` and the guard
+ * arrays named in `guards` (default ["GUARDS"]); `only` keeps the guards whose name starts with it. `copy` lists the repo
+ * paths copied into the mutant tree (default ["src"]); `root` is the tree they are copied from (default the repo).
+ */
+export interface GuardSpec {
+	readonly module: string;
+	readonly guards?: readonly string[];
+	readonly only?: string;
+	readonly copy?: readonly string[];
+	readonly timeoutMs?: number;
+	readonly root?: string;
 }
 
 export interface Guard<M> {
@@ -146,31 +167,96 @@ export function sampleMutants(candidates: readonly Mutant[], seed: number, count
 	return pool.slice(0, count);
 }
 
-/** Runs every guard against one materialized mutant; the first failing guard kills it. The copy is always removed. */
-export async function runMutant<M>(mutant: Mutant, load: (srcDir: string) => Promise<M>, guards: readonly Guard<M>[]): Promise<MutantResult> {
+export const MUTANT_TIMEOUT_MS = 10_000;
+const CHILD = join(import.meta.dir, "mutation-child.ts");
+export const VERDICT_PREFIX = "ZGW_MUTANT_VERDICT ";
+export const ERROR_PREFIX = "ZGW_MUTANT_ERROR ";
+
+/** The per-mutant limit: ZGW_MUTATION_MUTANT_MS, else the suite's timeoutMs, else MUTANT_TIMEOUT_MS. */
+export function mutantLimitMs(spec: GuardSpec): number {
+	const env = Number(process.env.ZGW_MUTATION_MUTANT_MS);
+	if (env > 0) return env;
+	return spec.timeoutMs ?? MUTANT_TIMEOUT_MS;
+}
+
+function killGroup(pid: number): void {
+	try {
+		process.kill(-pid, "SIGKILL");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+	}
+}
+
+async function verdictInChild(spec: GuardSpec, dir: string, limitMs: number): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
+	const input = JSON.stringify({ module: spec.module, guards: spec.guards ?? ["GUARDS"], only: spec.only ?? null, src: join(dir, "src"), root: dir });
+	const started = performance.now();
+	const child = Bun.spawn(["/usr/bin/perl", "-e", "setpgrp(0, 0); exec @ARGV or die $!", process.execPath, CHILD, input],
+		{ cwd: ROOT, env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+	const stdout = new Response(child.stdout).text();
+	const stderr = new Response(child.stderr).text();
+	let timedOut = false;
+	const timer = setTimeout(() => {
+		timedOut = true;
+		killGroup(child.pid);
+	}, limitMs);
+	const code = await child.exited;
+	clearTimeout(timer);
+	const ms = Math.round(performance.now() - started);
+	killGroup(child.pid);
+	const lines = (await stdout).split("\n");
+	const error = lines.find((line) => line.startsWith(ERROR_PREFIX));
+	if (error) throw new Error(error.slice(ERROR_PREFIX.length));
+	const verdict = lines.find((line) => line.startsWith(VERDICT_PREFIX));
+	if (verdict) {
+		const { killedBy } = JSON.parse(verdict.slice(VERDICT_PREFIX.length)) as { killedBy: string | null };
+		return { killedBy, verdict: killedBy === null ? "survived" : "killed", ms };
+	}
+	if (timedOut) return { killedBy: `timeout: no verdict in ${limitMs} ms (SIGKILL)`, verdict: "timeout", ms };
+	const last = (await stderr).trim().split("\n").at(-1) ?? "";
+	return { killedBy: `crash: exit ${code} ${last}`.trim(), verdict: "killed", ms };
+}
+
+/**
+ * Runs the spec's guards against an already prepared mutant tree in a child process with the per-mutant limit; the
+ * spec's load gets `<dir>/src` and `dir`. For suites that build their own tree (web files, scripts, OMO files).
+ */
+export async function runGuardsInChild(spec: GuardSpec, dir: string): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
+	return await verdictInChild(spec, dir, mutantLimitMs(spec));
+}
+
+/**
+ * Copies the spec's paths into a temp tree, changes the mutant's line, and runs the guards against that tree in a child
+ * process with the per-mutant limit; the first failing guard kills the mutant. The tree is always removed.
+ */
+export async function runMutant(mutant: Mutant, spec: GuardSpec): Promise<MutantResult> {
+	const root = spec.root ?? ROOT;
 	const dir = mkdtempSync(join(tmpdir(), "zgw-mutant-"));
 	try {
-		cpSync(join(ROOT, "src"), join(dir, "src"), { recursive: true });
+		for (const path of spec.copy ?? ["src"]) {
+			mkdirSync(dirname(join(dir, path)), { recursive: true });
+			cpSync(join(root, path), join(dir, path), { recursive: true });
+		}
 		const target = join(dir, mutant.file);
 		const lines = readFileSync(target, "utf8").split("\n");
 		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
 		lines[mutant.line - 1] = mutant.after;
 		writeFileSync(target, lines.join("\n"));
-		let modules: M;
-		try {
-			modules = await load(join(dir, "src"));
-		} catch (error) {
-			return { ...mutant, killedBy: `load: ${error instanceof Error ? error.message : String(error)}` };
-		}
-		for (const guard of guards) {
-			try {
-				await guard.run(modules);
-			} catch (error) {
-				return { ...mutant, killedBy: `${guard.name}: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}` };
-			}
-		}
-		return { ...mutant, killedBy: null };
+		return { ...mutant, ...await verdictInChild(spec, dir, mutantLimitMs(spec)) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
+}
+
+/**
+ * Runs the unmutated tree (the given mutant with its line unchanged). It must survive within a tenth of the limit;
+ * otherwise the run fails, because a timeout verdict is only trustworthy when ordinary runs finish far inside the limit.
+ */
+export async function runControl(mutant: Mutant, spec: GuardSpec,
+	run: (mutant: Mutant) => Promise<MutantResult> = (control) => runMutant(control, spec)): Promise<MutantResult> {
+	const limitMs = mutantLimitMs(spec);
+	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
+	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
+	if (control.ms! > limitMs / 10) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${limitMs} ms mutant limit`);
+	console.log(`MUTATION_CONTROL ms=${control.ms} limit=${limitMs}`);
+	return control;
 }

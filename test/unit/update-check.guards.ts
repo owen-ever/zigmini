@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import type * as DoctorModule from "../../src/cli/doctor.ts";
 import type * as CheckModule from "../../src/update/check.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for plan Todo 22 (src/update/check.ts and the doctor item for it). They take the modules as
 // parameters so the mutation run can execute them against a mutated copy of src/. node:assert keeps a killed mutant from
@@ -310,3 +311,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/check.ts", anchor: "export function parseUpdateStatus(" },
 	{ file: "src/cli/doctor.ts", anchor: "export function updateItem(" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	check: await import(join(src, "update/check.ts")) as Modules["check"],
+	doctor: await import(join(src, "cli/doctor.ts")) as Modules["doctor"],
+});

@@ -301,3 +301,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/pair.ts", anchor: "export function apkLinkText(" },
 	{ file: "src/cli/pair.ts", anchor: "export async function pairCommand(" },
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => ({ dl: await import(join(root, "src/app-download.ts")) as Modules["dl"], pair: await import(join(root, "src/cli/pair.ts")) as Modules["pair"] });

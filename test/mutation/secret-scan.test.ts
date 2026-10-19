@@ -2,12 +2,14 @@ import { expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
-import { GUARDS, MUTATION_REGIONS, ROOT, SCRIPT_FILE, type Modules } from "../unit/secret-scan.guards.ts";
+import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS, ROOT, SCRIPT_FILE } from "../unit/secret-scan.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // The shared runMutant copies src/ only, so this run copies scripts/secret-scan.ts to a temp directory, changes one line and
 // runs the guards against the import of that copy.
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/secret-scan.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
@@ -25,20 +27,7 @@ async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 		const script = join(dir, "secret-scan.ts");
 		writeFileSync(script, lines.join("\n"));
 		for (const helper of ["private-strings.ts", "private-strings.hashes.json"]) copyFileSync(join(ROOT, "scripts", helper), join(dir, helper));
-		let modules: Modules;
-		try {
-			modules = { scan: await import(script) as Modules["scan"] };
-		} catch (error) {
-			return { ...mutant, killedBy: `load: ${error instanceof Error ? error.message : String(error)}` };
-		}
-		for (const guard of GUARDS) {
-			try {
-				await guard.run(modules);
-			} catch (error) {
-				return { ...mutant, killedBy: `${guard.name}: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}` };
-			}
-		}
-		return { ...mutant, killedBy: null };
+		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
@@ -52,8 +41,7 @@ test("npm Todo 5 guard tests kill a seeded sample of code mutants of secret-scan
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	const started = performance.now();
-	const control = await runScriptMutant({ ...sample[0]!, id: "control", after: sample[0]!.before });
-	expect(control.killedBy).toBeNull();
+	await runControl(sample[0]!, SPEC, runScriptMutant);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);

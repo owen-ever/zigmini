@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, runMutant, sampleMutants, type MutantResult } from "../fixtures/mutation.ts";
-import { GUARDS, MUTATION_REGIONS, type Modules } from "../unit/update-check.guards.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS } from "../unit/update-check.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/update-check.guards.ts") };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const CORE_LOOP = "for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i]! > y.core[i]! ? 1 : -1;";
@@ -21,17 +23,12 @@ test("Todo 22 guard tests kill a seeded sample of code mutants of the new versio
 	const candidates = enumerateMutants(MUTATION_REGIONS, [RELATIONAL_FLIP, NUMBER_SHIFT]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
-	const load = async (src: string): Promise<Modules> => ({
-		check: await import(join(src, "update/check.ts")) as Modules["check"],
-		doctor: await import(join(src, "cli/doctor.ts")) as Modules["doctor"],
-	});
 	const started = performance.now();
-	const control = await runMutant({ ...sample[0]!, id: "control", after: sample[0]!.before }, load, GUARDS);
-	expect(control.killedBy).toBeNull();
+	await runControl(sample[0]!, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
-		const result = await runMutant(mutant, load, GUARDS);
+		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);
 	}

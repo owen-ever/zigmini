@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { join } from "node:path";
 
 export type BootstrapCheck = (omoVersion: string) => boolean;
 
@@ -12,3 +13,6 @@ export const GUARDS: readonly { name: string; run: (check: BootstrapCheck) => vo
 		for (const [version, expected] of CASES) expect([version, check(version)]).toEqual([version, expected]);
 	} },
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<BootstrapCheck> => (await import(join(root, "onboarding.ts")) as { hasStartupOnboardingBootstrap: BootstrapCheck }).hasStartupOnboardingBootstrap;

@@ -112,3 +112,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/decisions.ts", anchor: "\tprivate reboundQuestion(" },
 	{ file: "src/store.ts", anchor: "\trebindQuestion(id: string" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	decisions: await import(join(src, "decisions.ts")) as Modules["decisions"],
+	store: await import(join(src, "store.ts")) as Modules["store"],
+});

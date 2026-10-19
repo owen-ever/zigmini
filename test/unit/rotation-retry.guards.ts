@@ -89,3 +89,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.lines.slice(2), ["session rotation failed (main, size): second_failure"], "a success forgets the failure, so it is logged again");
 	}) },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	store: await import(join(src, "store.ts")),
+	hub: await import(join(src, "hub.ts")),
+	approvals: await import(join(src, "approvals.ts")),
+}) as Modules;

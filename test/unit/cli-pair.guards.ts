@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
 import type * as PairModule from "../../src/cli/pair.ts";
 import qrcode from "../../web/vendor/qrcode.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for plan Todo 15 (src/cli/pair.ts: `zigmini pair` and the setup QR step). They take the module as a
 // parameter so the mutation run can execute them against a mutated copy of src/ (plus web/vendor for the drawing).
@@ -124,3 +125,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/pair.ts", anchor: "export async function enrollmentQr(" },
 	{ file: "src/cli/pair.ts", anchor: "export async function pairCommand(" },
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "src/cli/pair.ts")) as Modules;

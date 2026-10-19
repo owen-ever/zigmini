@@ -1,0 +1,177 @@
+#!/usr/bin/env bun
+/**
+ * bun run test:mutation (bug 121). Takes the shared heavy lock (/tmp/zgw-heavy.lock, ZGW_HEAVY_LOCK), then runs each
+ * test/mutation/*.test.ts (ZGW_MUTATION_DIR) as its own `bun test <file>` process group with a per-file limit
+ * (ZGW_MUTATION_FILE_S, 300 s) inside a whole-run limit (ZGW_MUTATION_TOTAL_S, 1800 s). A file over its limit is killed
+ * with SIGKILL and reported with its seed; files left when the run limit ends are reported as not run. The lock is
+ * released on success, failure, limit and SIGINT/SIGTERM/SIGHUP. A lock held by an ancestor process (a caller that
+ * took the lock around this command) is used as is and left to that caller. Arguments filter file names by substring.
+ */
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Subprocess } from "bun";
+
+const ROOT = join(import.meta.dir, "..");
+const LOCK = process.env.ZGW_HEAVY_LOCK ?? "/tmp/zgw-heavy.lock";
+const DIR = process.env.ZGW_MUTATION_DIR ?? join(ROOT, "test/mutation");
+const FILE_S = Number(process.env.ZGW_MUTATION_FILE_S ?? 300);
+const TOTAL_S = Number(process.env.ZGW_MUTATION_TOTAL_S ?? 1800);
+const POLL_MS = Number(process.env.ZGW_HEAVY_LOCK_POLL_MS ?? 15_000);
+const SIGNALS = { SIGHUP: 1, SIGINT: 2, SIGTERM: 15 } as const;
+
+let ownsLock = false;
+let current: Subprocess | null = null;
+
+function alive(pid: number): boolean {
+	try {
+		process.kill(pid, 0);
+		return true;
+	} catch (error) {
+		return (error as NodeJS.ErrnoException).code === "EPERM";
+	}
+}
+
+function killGroup(pid: number): void {
+	try {
+		process.kill(-pid, "SIGKILL");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+	}
+}
+
+async function ancestors(): Promise<Set<number>> {
+	const parent = new Map<number, number>();
+	for (const line of (await Bun.$`/bin/ps -A -o pid=,ppid=`.quiet().text()).split("\n")) {
+		const [pid, ppid] = line.trim().split(/\s+/).map(Number);
+		if (pid && ppid !== undefined) parent.set(pid, ppid);
+	}
+	const found = new Set<number>();
+	for (let pid = parent.get(process.pid); pid && !found.has(pid); pid = parent.get(pid)) found.add(pid);
+	return found;
+}
+
+function lockOwner(): number {
+	try {
+		return Number(readFileSync(join(LOCK, "pid"), "utf8").trim()) || 0;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return 0;
+		throw error;
+	}
+}
+
+async function acquireLock(): Promise<void> {
+	let announced = false;
+	for (;;) {
+		try {
+			mkdirSync(LOCK);
+			writeFileSync(join(LOCK, "pid"), `${process.pid}\n`);
+			ownsLock = true;
+			console.log(`MUTATION_LOCK taken=${LOCK} pid=${process.pid}`);
+			return;
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+		}
+		const owner = lockOwner();
+		if (owner > 0 && (await ancestors()).has(owner)) {
+			console.log(`MUTATION_LOCK reused=ancestor pid=${owner}`);
+			return;
+		}
+		if (owner > 0 && !alive(owner)) {
+			console.log(`MUTATION_LOCK reclaimed dead owner pid=${owner}`);
+			rmSync(LOCK, { recursive: true, force: true });
+			continue;
+		}
+		if (!announced) console.log(`MUTATION_LOCK waiting ${LOCK} owner=${owner || "unknown"}`);
+		announced = true;
+		await Bun.sleep(POLL_MS);
+	}
+}
+
+function releaseLock(): void {
+	if (!ownsLock) return;
+	ownsLock = false;
+	if (lockOwner() === process.pid) rmSync(LOCK, { recursive: true, force: true });
+}
+
+async function pump(stream: ReadableStream<Uint8Array>, sink: NodeJS.WriteStream, seen: string[]): Promise<void> {
+	const decoder = new TextDecoder();
+	for await (const chunk of stream) {
+		sink.write(chunk);
+		seen.push(decoder.decode(chunk, { stream: true }));
+	}
+}
+
+async function runFile(file: string, limitS: number): Promise<{ outcome: "passed" | "failed" | "timeout"; seed: string }> {
+	const child = Bun.spawn(["/usr/bin/perl", "-e", "setpgrp(0, 0); exec @ARGV or die $!", process.execPath, "test", file],
+		{ cwd: ROOT, env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+	current = child;
+	const seen: string[] = [];
+	const output = Promise.all([pump(child.stdout, process.stdout, seen), pump(child.stderr, process.stderr, seen)]);
+	let timedOut = false;
+	const timer = setTimeout(() => {
+		timedOut = true;
+		killGroup(child.pid);
+	}, limitS * 1000);
+	const code = await child.exited;
+	clearTimeout(timer);
+	killGroup(child.pid);
+	current = null;
+	await output;
+	const seed = /MUTATION_SEED seed=(\d+)/.exec(seen.join(""))?.[1] ?? "unknown";
+	if (timedOut) return { outcome: "timeout", seed };
+	return { outcome: code === 0 ? "passed" : "failed", seed };
+}
+
+async function main(): Promise<number> {
+	const filters = process.argv.slice(2);
+	const files = readdirSync(DIR).filter((name) => name.endsWith(".test.ts"))
+		.filter((name) => filters.length === 0 || filters.some((filter) => name.includes(filter))).sort();
+	if (files.length === 0) {
+		console.log(`MUTATION_RUN no test files in ${DIR} match ${filters.join(" ")}`);
+		return 1;
+	}
+	await acquireLock();
+	const started = performance.now();
+	const deadline = started + TOTAL_S * 1000;
+	const counts = { passed: 0, failed: 0, timedOut: 0, notRun: 0 };
+	for (const [index, file] of files.entries()) {
+		const remainingS = Math.floor((deadline - performance.now()) / 1000);
+		if (remainingS <= 0) {
+			const rest = files.slice(index);
+			counts.notRun = rest.length;
+			console.log(`MUTATION_TOTAL_TIMEOUT limit=${TOTAL_S}s notRun=${rest.join(",")}`);
+			break;
+		}
+		const limitS = Math.min(FILE_S, remainingS);
+		const { outcome, seed } = await runFile(join(DIR, file), limitS);
+		if (outcome === "passed") counts.passed++;
+		else if (outcome === "failed") {
+			counts.failed++;
+			console.log(`MUTATION_FILE_FAILED file=${file} seed=${seed}`);
+		} else {
+			counts.timedOut++;
+			console.log(`MUTATION_FILE_TIMEOUT file=${file} limit=${limitS}s seed=${seed}`);
+		}
+	}
+	const seconds = Math.round((performance.now() - started) / 1000);
+	console.log(`MUTATION_RUN files=${files.length} passed=${counts.passed} failed=${counts.failed} timedOut=${counts.timedOut} notRun=${counts.notRun} seconds=${seconds}`);
+	return counts.passed === files.length ? 0 : 1;
+}
+
+for (const [signal, number] of Object.entries(SIGNALS)) {
+	process.on(signal, () => {
+		console.log(`MUTATION_INTERRUPTED signal=${signal}`);
+		if (current) killGroup(current.pid);
+		releaseLock();
+		process.exit(128 + number);
+	});
+}
+process.on("exit", releaseLock);
+
+let code = 1;
+try {
+	code = await main();
+} finally {
+	releaseLock();
+}
+process.exit(code);

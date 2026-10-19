@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import type * as WorkModule from "../../src/work.ts";
 import type { WorkCommand } from "../../src/store.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for bug 75 (a terminal report on an older command_seq does not close the work, and the
 // report result says so). They take the work module as a parameter so the mutation run can execute them against
@@ -42,3 +43,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			{ reason: "stale_command_seq", report_command_seq: 2, latest_command_seq: 7 });
 	} },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => await import(join(src, "work.ts")) as Modules;

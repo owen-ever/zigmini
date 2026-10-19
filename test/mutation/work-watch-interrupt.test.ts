@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, RELATIONAL_FLIP, runMutant, sampleMutants, type MutantResult } from "../fixtures/mutation.ts";
-import { GUARDS, MUTATION_REGIONS, type Modules } from "../unit/work-watch-interrupt.guards.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS } from "../unit/work-watch-interrupt.guards.ts";
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/work-watch-interrupt.guards.ts") };
 
 const EQUIVALENT: Record<string, string> = {};
 
@@ -16,15 +18,13 @@ test("bug 108 guards kill a fresh seeded sample of interrupted-work watcher muta
 	const sample = sampleMutants(candidates, seed, 10);
 	const first = sample[0];
 	if (!first) throw new Error("mutation_candidates_missing");
-	const load = async (src: string): Promise<Modules> => ({ watch: await import(join(src, "work-watch.ts")) });
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	const started = performance.now();
-	const control = await runMutant({ ...first, id: "control", after: first.before }, load, GUARDS);
-	expect(control.killedBy).toBeNull();
+	await runControl(first, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (performance.now() - started > 60_000) throw new Error(`mutation_budget_exceeded seed=${seed}`);
-		const result = await runMutant(mutant, load, GUARDS);
+		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);
 	}

@@ -346,3 +346,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/voice-api.ts", anchor: "export async function handleVoiceSetting" },
 	{ file: "src/voice-api.ts", anchor: "export async function routeVoiceApi" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	setting: await import(join(src, "voice-setting.ts")),
+	api: await import(join(src, "voice-api.ts")),
+}) as Modules;

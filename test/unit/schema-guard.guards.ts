@@ -302,3 +302,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		},
 	},
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	guard: await import(join(src, "engine", "schema-guard.ts")),
+	launchd: await import(join(src, "cli", "launchd.ts")),
+}) as Modules;
