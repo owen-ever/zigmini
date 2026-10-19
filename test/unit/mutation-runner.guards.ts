@@ -15,13 +15,17 @@ export interface Modules {
 	readonly runScript: string;
 }
 
-export const VERDICT_REGIONS: readonly MutationRegion[] = [
+export const CHILD_REGIONS: readonly MutationRegion[] = [
+	{ file: "test/fixtures/mutation.ts", anchor: "export function killGroup" },
+	{ file: "test/fixtures/mutation.ts", anchor: "export async function killTree" },
 	{ file: "test/fixtures/mutation.ts", anchor: "async function verdictInChild" },
+];
+export const TREE_REGIONS: readonly MutationRegion[] = [
 	{ file: "test/fixtures/mutation.ts", anchor: "export async function runMutant" },
 ];
 export const CONTROL_REGIONS: readonly MutationRegion[] = [
 	{ file: "test/fixtures/mutation.ts", anchor: "export function mutantLimitMs" },
-	{ file: "test/fixtures/mutation.ts", anchor: "export function controlBudgetMs" },
+	{ file: "test/fixtures/mutation.ts", anchor: "export function controlTooSlow" },
 	{ file: "test/fixtures/mutation.ts", anchor: "export async function runControl" },
 ];
 export const LOCK_REGIONS: readonly MutationRegion[] = [
@@ -58,10 +62,17 @@ export const load = async (src) => await import(join(src, "spin.ts"));
 export const GUARDS = [{ name: "settles", run: (m) => { if (m.settle() !== 3) throw new Error("settle_changed"); } }];
 export const OTHER = [{ name: "other-never-fails", run: () => {} }];
 export const CRASH = [{ name: "exits-without-verdict", run: () => { process.stderr.write("first-line\\nlast-line\\n"); process.exit(3); } }];
+export const SPAWN_DETACHED = [{ name: "spawn-own-group-then-check", run: (m) => {
+	Bun.spawn(["/usr/bin/perl", "-e", "if (fork) { sleep 30 } else { setpgrp(0, 0); sleep 30 }", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" });
+	if (m.settle() !== 3) throw new Error("settle_changed");
+} }];
+export const LEAVE = [{ name: "leaves-a-background-process", run: () => {
+	Bun.spawn(["/usr/bin/perl", "-e", "sleep 30", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" });
+} }];
 export const BROKEN = [{ name: "always-fails", run: () => { throw new Error("broken_guard"); } }];
 export const SLOW = [{ name: "slow", run: async () => { await Bun.sleep(Number(process.env.ZGW_TEST_GUARD_DELAY_MS ?? 0)); } }];
 export const SPAWN = [{ name: "spawn-then-check", run: (m) => {
-	Bun.spawn(["/bin/sleep", "30", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" });
+	Bun.spawn(["/usr/bin/perl", "-e", "sleep 30", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" });
 	if (m.settle() !== 3) throw new Error("settle_changed");
 } }];
 `;
@@ -98,13 +109,16 @@ async function within<T>(fn: (t: Tree) => Promise<T>): Promise<T> {
 	}
 }
 
-function suites(root: string, names: readonly ("pass" | "fail" | "spin")[]): string {
+function suites(root: string, names: readonly ("pass" | "fail" | "spin" | "orphan" | "leave" | "silent")[], marker = "none"): string {
 	const dir = join(root, "suites");
 	mkdirSync(dir, { recursive: true });
 	const body = {
 		pass: `test("ok", () => { console.log("MUTATION_SEED seed=11 sample=0"); expect(1).toBe(1); });`,
 		fail: `test("bad", () => { console.log("MUTATION_SEED seed=22 sample=0"); expect(1).toBe(2); });`,
 		spin: `test("spin", () => { console.log("MUTATION_SEED seed=33 sample=0"); for (;;) {} }, 600_000);`,
+		leave: `test("leave", () => { Bun.spawn(["/usr/bin/perl", "-e", "sleep 30", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" }); console.log("MUTATION_SEED seed=44 sample=0"); });`,
+		silent: `test("silent", () => { expect(1).toBe(2); });`,
+		orphan: `test("orphan", () => { Bun.spawn(["/usr/bin/perl", "-e", "if (fork) { sleep 30 } else { setpgrp(0, 0); sleep 30 }", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" }); for (;;) {} }, 600_000);`,
 	};
 	names.forEach((name, index) => writeFileSync(join(dir, `${String(index).padStart(2, "0")}-${name}.test.ts`),
 		`import { expect, test } from "bun:test";\n${body[name]}\n`));
@@ -166,6 +180,18 @@ export const VERDICT_GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
+		name: "finished-child-leaves-no-process-in-its-group-and-a-moved-line-is-refused",
+		run: (m) => within(async (t) => {
+			const result = await m.mutation.runMutant(FLIP, { module: t.guards, guards: ["LEAVE"], root: t.root, timeoutMs: 10_000 });
+			strictEqual(result.verdict, "survived");
+			strictEqual(await alive(t.marker), false, "a process left by the finished child still running");
+			let moved = "";
+			await m.mutation.runMutant({ ...FLIP, before: "\t\tif (tries > 9) return tries;" }, { module: t.guards, root: t.root, timeoutMs: 10_000 })
+				.catch((caught: unknown) => { moved = String(caught); });
+			ok(moved.includes("mutation_line_moved"), `error ${moved}`);
+		}),
+	},
+	{
 		name: "timeout-kills-the-grandchildren-and-removes-the-tree",
 		run: (m) => within(async (t) => {
 			const temp = join(t.root, "tmp");
@@ -181,6 +207,9 @@ export const VERDICT_GUARDS: readonly Guard<Modules>[] = [
 			}
 			strictEqual(await alive(t.marker), false, "grandchild sleep still running");
 			deepStrictEqual(readdirSync(temp), [], "mutant tree left behind");
+			const detached = await m.mutation.runMutant(SPIN, { module: t.guards, guards: ["SPAWN_DETACHED"], root: t.root, timeoutMs: 1_500 });
+			strictEqual(detached.verdict, "timeout");
+			strictEqual(await alive(t.marker), false, "grandchild in its own process group still running");
 		}),
 	},
 ];
@@ -213,7 +242,8 @@ export const CONTROL_GUARDS: readonly Guard<Modules>[] = [
 			try {
 				delete process.env.ZGW_MUTATION_MUTANT_MS;
 				strictEqual(m.mutation.mutantLimitMs({ module: "x" }), m.mutation.MUTANT_TIMEOUT_MS);
-				strictEqual(m.mutation.controlBudgetMs(10_000), 1_000);
+				strictEqual(m.mutation.controlTooSlow(1_000, 10_000), false);
+				strictEqual(m.mutation.controlTooSlow(1_001, 10_000), true);
 				strictEqual(m.mutation.mutantLimitMs({ module: "x", timeoutMs: 4_000 }), 4_000);
 				process.env.ZGW_MUTATION_MUTANT_MS = "0";
 				strictEqual(m.mutation.mutantLimitMs({ module: "x", timeoutMs: 4_000 }), 4_000);
@@ -245,13 +275,14 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 		name: "run-script-limits-a-spinning-suite-and-keeps-going",
 		run: (m) => within(async (t) => {
 			const lock = join(t.root, "heavy.lock");
-			const dir = suites(t.root, ["spin", "pass"]);
+			const dir = suites(t.root, ["spin", "pass", "orphan"], t.marker);
 			const run = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir, ZGW_MUTATION_FILE_S: "2" });
 			strictEqual(run.code, 1, run.out);
 			ok(run.out.includes("MUTATION_FILE_TIMEOUT file=00-spin.test.ts limit=2s seed=33"), run.out);
-			ok(run.out.includes("MUTATION_RUN files=2 passed=1 failed=0 timedOut=1 notRun=0"), run.out);
-			ok(run.ms < 15_000, `took ${Math.round(run.ms)} ms`);
+			ok(run.out.includes("MUTATION_RUN files=3 passed=1 failed=0 timedOut=2 notRun=0"), run.out);
+			ok(run.ms < 20_000, `took ${Math.round(run.ms)} ms`);
 			strictEqual(await alive(join(dir, "00-spin.test.ts")), false, "spinning suite still running");
+			strictEqual(await alive(t.marker), false, "a suite's process in its own group still running");
 			strictEqual(existsSync(lock), false, "lock left behind");
 		}),
 	},
@@ -263,6 +294,16 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(run.code, 1, run.out);
 			ok(run.out.includes("MUTATION_RUN no test files in"), run.out);
 			strictEqual(existsSync(lock), false, "lock taken without files");
+		}),
+	},
+	{
+		name: "run-script-cleans-a-finished-file-group-and-reports-an-unknown-seed",
+		run: (m) => within(async (t) => {
+			const lock = join(t.root, "heavy.lock");
+			const run = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: suites(t.root, ["leave", "silent"], t.marker) });
+			strictEqual(run.code, 1, run.out);
+			ok(run.out.includes("MUTATION_FILE_FAILED file=01-silent.test.ts seed=unknown"), run.out);
+			strictEqual(await alive(t.marker), false, "a process left by a finished suite still running");
 		}),
 	},
 	{
@@ -282,12 +323,49 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			const lock = join(t.root, "heavy.lock");
 			mkdirSync(lock);
 			writeFileSync(join(lock, "pid"), "999999\n");
-			const dir = suites(t.root, ["spin"]);
+			const dir = suites(t.root, ["orphan"], t.marker);
 			const run = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir, ZGW_HEAVY_LOCK_POLL_MS: "100" }, 3_000);
 			ok(run.out.includes("MUTATION_INTERRUPTED signal=SIGTERM"), run.out);
 			strictEqual(run.code, 143, run.out);
 			strictEqual(existsSync(lock), false, "lock left behind");
-			strictEqual(await alive(join(dir, "00-spin.test.ts")), false, "spinning suite still running");
+			strictEqual(await alive(join(dir, "00-orphan.test.ts")), false, "spinning suite still running");
+			strictEqual(await alive(t.marker), false, "a suite's process in its own group still running");
+		}),
+	},
+	{
+		name: "run-script-waits-for-a-live-owner-announces-once-and-leaves-its-lock",
+		run: (m) => within(async (t) => {
+			const lock = join(t.root, "heavy.lock");
+			const owner = Bun.spawn(["/bin/sleep", "30"], { stdout: "ignore", stderr: "ignore" });
+			try {
+				mkdirSync(lock);
+				writeFileSync(join(lock, "pid"), `${owner.pid}\n`);
+				const run = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: suites(t.root, ["pass"]), ZGW_HEAVY_LOCK_POLL_MS: "100" }, 1_500);
+				strictEqual(run.code, 143, run.out);
+				strictEqual(run.out.split("\n").filter((line) => line.startsWith("MUTATION_LOCK waiting")).length, 1, run.out);
+				ok(run.out.includes(`MUTATION_LOCK waiting ${lock} owner=${owner.pid}`), run.out);
+				ok(!run.out.includes("MUTATION_RUN files="), run.out);
+				strictEqual(readFileSync(join(lock, "pid"), "utf8").trim(), String(owner.pid), "a live owner's lock was taken over");
+			} finally {
+				owner.kill("SIGKILL");
+			}
+		}),
+	},
+	{
+		name: "run-script-names-an-unknown-owner-reuses-pid-1-and-stops-on-a-bad-lock-path",
+		run: (m) => within(async (t) => {
+			const dir = suites(t.root, ["pass"]);
+			const lock = join(t.root, "heavy.lock");
+			mkdirSync(lock);
+			const unknown = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir, ZGW_HEAVY_LOCK_POLL_MS: "100" }, 1_500);
+			ok(unknown.out.includes(`MUTATION_LOCK waiting ${lock} owner=unknown`), unknown.out);
+			writeFileSync(join(lock, "pid"), "1\n");
+			const launchd = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir });
+			strictEqual(launchd.code, 0, launchd.out);
+			ok(launchd.out.includes("MUTATION_LOCK reused=ancestor pid=1"), launchd.out);
+			const bad = await runScript(m, { ZGW_HEAVY_LOCK: join(t.root, "missing", "heavy.lock"), ZGW_MUTATION_DIR: dir }, 5_000);
+			ok(bad.code !== 0 && bad.code !== 143, bad.out);
+			ok(bad.out.includes("ENOENT"), bad.out);
 		}),
 	},
 	{
