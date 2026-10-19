@@ -440,7 +440,7 @@ test("bearer, even empty Origin, LAN, wrong role and stale source paths are reje
 
 test("typed pre-prompt host_memory_pressure preserves pending and only explicit retry reuses that command", async () => {
 	const h = setup();
-	class AdmissionError extends OmoCommandError { readonly errorData = { rssMb: 999, retry_after_ms: 1000 }; }
+	class AdmissionError extends OmoCommandError { override readonly errorData = { rssMb: 999, retry_after_ms: 1000 }; }
 	h.omo.openError = new AdmissionError("open_session", "host_memory_pressure");
 	const { work, command } = await h.start();
 	await h.router.dispatch(work.id);
