@@ -64,6 +64,7 @@ zigmini는 에이전트를 권한 프리셋 `full-access`로 실행합니다. �
    ```sh
    bun add -g zigmini
    ```
+   - `zigmini setup`(15번)을 마칠 때까지 다른 명령은 오류 출력에 `` 아직 설치를 마치지 않았습니다. 먼저 `zigmini setup`을 실행하세요. ``를 보여 줍니다. `--version`, `--help`, `setup`, `consent`, `migrate`, `migrate-run`은 이 줄을 보여 주지 않습니다. `zigmini --help`도 먼저 setup을 실행하라고 안내합니다.
 9. `zigmini` 명령을 찾는지 확인합니다.
    ```sh
    zigmini --version
