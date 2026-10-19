@@ -97,6 +97,17 @@ async function withRig(m: Modules, run: (t: ReturnType<typeof rig>) => void | Pr
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "the-rotation-status-lists-main-turns-and-main-questions-but-not-works", run: (m) => withRig(m, (t) => {
+		const id = t.start();
+		const questions = (t.hub as unknown as { questions: Map<string, { scope: string }> }).questions;
+		questions.set("q-main", { scope: "conv:main" });
+		t.turn(true);
+		deepStrictEqual(t.main().blockers, [{ kind: "main_turn", state: "running" }, { kind: "question", id: "q-main" }]);
+		ok(t.gatewayWork().some((b) => b.kind === "work" && b.id === id), "the work is still gateway work");
+		t.turn(false);
+		questions.delete("q-main");
+		deepStrictEqual(t.main(), { blocked: false, blockedSince: null, blockers: [] });
+	}) },
 	{ name: "a-cancel-confirmed-stopped-is-stored-cancelled-and-stops-holding-rotation", run: (m) => withRig(m, (t) => {
 		const id = t.start();
 		t.event(id, "agent_start");

@@ -57,9 +57,13 @@ function bridge(m: Modules) {
 		},
 	});
 	const wake = (source: string, activeCount: number) => events.get("wake_source_state")!({ source, activeCount });
-	const ready = () => (rpc.get("zgw.continuity_readiness")!() as { status: string; reason: string | null }).reason;
+	const ready = () => {
+		const answer = rpc.get("zgw.continuity_readiness")!() as { status: string; reason: string | null };
+		strictEqual(answer.status, answer.reason === null ? "ready" : "unknown", `status of ${answer.reason}`);
+		return answer.reason;
+	};
 	const call = (id: string, name: string) => entries.push({ id: `${id}-call`, type: "message",
-		message: { role: "assistant", content: [{ type: "toolCall", id, name }] } });
+		message: { role: "assistant", content: [{ type: "text", text: "working" }, { type: "toolCall", id, name }] } });
 	const result = (id: string) => entries.push({ id: `${id}-result`, type: "message", message: { role: "toolResult", toolCallId: id, content: [] } });
 	return { wake, ready, call, result };
 }
@@ -95,11 +99,11 @@ class FakeOmo {
 }
 
 /** A gateway whose main session is past the age and quiet limits (both zero) once main has had one user message. */
-async function withHub(m: Modules, run: (t: Awaited<ReturnType<typeof hubRig>>) => Promise<void>): Promise<void> {
+async function withHub(m: Modules, run: (t: Awaited<ReturnType<typeof hubRig>>) => Promise<void>, options: RigOptions = {}): Promise<void> {
 	const logs: string[] = [];
 	const original = console.error;
 	console.error = (...args: unknown[]) => { logs.push(args.map(String).join(" ")); };
-	const t = await hubRig(m, logs);
+	const t = await hubRig(m, logs, options);
 	try {
 		await run(t);
 	} finally {
@@ -108,15 +112,23 @@ async function withHub(m: Modules, run: (t: Awaited<ReturnType<typeof hubRig>>) 
 	}
 }
 
-async function hubRig(m: Modules, logs: string[]) {
+interface RigOptions {
+	/** Skips the first user turn, so main has never used the session. */
+	readonly unused?: boolean;
+	readonly idleMs?: number;
+}
+
+async function hubRig(m: Modules, logs: string[], options: RigOptions) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-rotation-ownership-"));
 	const sessions = join(dir, "sessions");
 	mkdirSync(sessions);
 	const store = new m.store.Store(dir);
 	const events: { type: string; data: unknown }[] = [];
 	const omo = new FakeOmo();
+	const clock = { fixed: null as number | null };
 	const hub = new m.hub.Hub(store, new m.approvals.DialogGate(60_000), { name: "fake", transcribe: async () => "" },
-		{ cwd: "/work", sessionDir: sessions, permissionPreset: "read-only", sttLanguage: "ko", rotation: { maxAgeMs: 0, idleMs: 0 } },
+		{ cwd: "/work", sessionDir: sessions, permissionPreset: "read-only", sttLanguage: "ko", now: () => clock.fixed ?? Date.now(),
+			rotation: { maxAgeMs: 0, idleMs: options.idleMs ?? 0 } },
 		(event) => { events.push(event); });
 	const decisions = new m.decisions.DecisionService(store, {
 		liveBinding: (decision) => hub.decisionLiveBinding(decision),
@@ -130,13 +142,18 @@ async function hubRig(m: Modules, logs: string[]) {
 	hub.onOmoStatus("ready");
 	const path = join(sessions, "zgw-main-old.jsonl");
 	store.setThread("main", path);
-	// One finished main turn: main has used the session, and nothing of the turn stays open.
-	await hub.sendText("main", "hello", src, "owner");
-	const prompt = omo.commands.filter((command) => command.type === "prompt").at(-1)!;
-	hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
-	hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "user", content: prompt.params.message } });
-	await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
-	await new Promise<void>((resolve) => setImmediate(resolve));
+	if (options.unused) {
+		await hub.commands("main");
+	} else {
+		// One finished main turn: main has used the session, and nothing of the turn stays open.
+		await hub.sendText("main", "hello", src, "owner");
+		const prompt = omo.commands.filter((command) => command.type === "prompt").at(-1)!;
+		hub.onEvent({ type: "agent_start", sessionId: "rpc-1" });
+		hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: { role: "user", content: prompt.params.message } });
+		await hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
+		await new Promise<void>((resolve) => setImmediate(resolve));
+	}
+	const questions = (hub as unknown as { questions: Map<string, { scope: string }> }).questions;
 	const openWork = () => {
 		seq += 1;
 		const created = store.createWork({
@@ -153,7 +170,7 @@ async function hubRig(m: Modules, logs: string[]) {
 		store.close();
 		rmSync(dir, { recursive: true, force: true });
 	};
-	return { store, hub, omo, events, logs, path, openWork, status, rotated, cleanup };
+	return { store, hub, omo, events, logs, path, clock, questions, openWork, status, rotated, cleanup };
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -221,6 +238,40 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.rotated(), ["manual"], "a manual rotation with an open work");
 		await t.hub.sweepSessions();
 		deepStrictEqual(t.rotated(), ["manual"], "no user message in the new session yet: no age rotation");
+	}) },
+	{ name: "a-session-main-never-used-is-not-rotated-by-age", run: (m) => withHub(m, async (t) => {
+		await t.hub.sweepSessions();
+		deepStrictEqual(t.rotated(), []);
+		strictEqual(t.omo.count("close_session"), 0);
+	}, { unused: true }) },
+	{ name: "an-age-rotation-waits-the-full-quiet-time", run: (m) => withHub(m, async (t) => {
+		const last = Date.parse(t.store.lastActivity("main")!);
+		t.clock.fixed = last + 60_000 - 1;
+		await t.hub.sweepSessions();
+		deepStrictEqual(t.rotated(), [], "one millisecond short of the quiet time");
+		t.clock.fixed = last + 60_000;
+		await t.hub.sweepSessions();
+		deepStrictEqual(t.rotated(), ["age"]);
+	}, { idleMs: 60_000 }) },
+	{ name: "an-unconfirmed-session-close-holds-an-age-rotation-without-trying", run: (m) => withHub(m, async (t) => {
+		t.store.appendEvent("main", "session.close.unknown", { sessionPath: t.path, sessionId: "rpc-1", message: "lost" });
+		deepStrictEqual(t.status()?.blockers, [{ kind: "session_close_unknown" }]);
+		await t.hub.sweepSessions();
+		deepStrictEqual(t.rotated(), []);
+		deepStrictEqual(t.logs, [], "no attempt, so no failure line");
+		strictEqual(t.omo.count("close_session"), 0);
+	}) },
+	{ name: "an-open-main-question-holds-age-and-manual-rotation-and-shows-in-the-health", run: (m) => withHub(m, async (t) => {
+		t.questions.set("q-main", { scope: "conv:main" });
+		t.questions.set("q-work", { scope: "work:other" });
+		deepStrictEqual(t.status()?.blockers, [{ kind: "question", id: "q-main" }], "only main's own question");
+		await t.hub.sweepSessions();
+		deepStrictEqual(t.rotated(), []);
+		await rejects(t.hub.rotateSession("main", "manual"), /turn_running/);
+		t.questions.delete("q-main");
+		deepStrictEqual(t.status()?.blockers, []);
+		await t.hub.sweepSessions();
+		deepStrictEqual(t.rotated(), ["age"], "a work's question does not hold main");
 	}) },
 ];
 

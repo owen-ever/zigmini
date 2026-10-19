@@ -290,14 +290,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.hub.rotateSession("main", "manual");
 		t.omo.pendingQuestions = [{ id: "q-open" }];
 		const manual = t.store.getSessionMeta("main").handoff ?? "";
-		ok(!manual.includes("끝나지 않은 작업은 그대로"), "a manual rotation has no forced note");
+		ok(!manual.includes("끝나지 않은 작업은 그대로"), "a manual rotation without works has no work note");
 		ok(!manual.includes("열린 결정"), "no decision header without open decisions");
+		t.openWork();
+		await t.hub.commands("main");
+		t.omo.pendingQuestions = [];
+		await t.hub.rotateSession("main", "manual");
+		t.omo.pendingQuestions = [{ id: "q-open" }];
+		ok((t.store.getSessionMeta("main").handoff ?? "").includes("끝나지 않은 작업은 그대로"), "bugs 72/86: one open work is named in any rotation");
 		const only = t.store.createDecision({ ownerConv: "main", scope: "conv:main", workId: null, sourceSessionPath: t.thread()!,
 			sourceRequestId: "only", method: "select", payload: { title: "Only one?", options: ["A"] }, bindingState: "live" });
 		await t.hub.commands("main");
 		writeFileSync(t.thread()!, "x".repeat(2 * 1024 * 1024));
 		await t.hub.sweepSessions();
-		deepStrictEqual(t.rotated(), ["manual", "size"]);
+		deepStrictEqual(t.rotated(), ["manual", "manual", "size"]);
 		const handoff = t.store.getSessionMeta("main").handoff ?? "";
 		ok(handoff.includes("끝나지 않은 작업은 그대로"), "a forced rotation names the open works");
 		ok(handoff.includes("세션 파일이 2MB에 닿음"), handoff);
