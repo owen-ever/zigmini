@@ -41,6 +41,7 @@ import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } f
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { createAppDownload } from "./app-download.js";
 import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView } from "./gc.js";
+import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -3688,5 +3689,94 @@ settings.el.addEventListener("click", (ev) => {
 settings.toggle.onclick = () => (settings.open ? closeSettings() : openSettings());
 settings.close.onclick = closeSettings;
 enrollEls.renew.onclick = () => void enrollment.renew();
+
+// 설정 "매뉴얼": GET /api/manual (Korean first) rendered with the chat Markdown renderer; the first-line language links
+// and the header button switch to the other language in place.
+const manualEls = { el: $("manual"), open: $("manual-open"), close: $("manual-close"), title: $("manual-title"), lang: $("manual-lang"), status: $("manual-status"), body: $("manual-body") };
+const manualView = { open: false, lang: "ko", load: 0 };
+
+function showManualStatus(text, error = false) {
+	manualEls.status.textContent = text;
+	manualEls.status.classList.toggle("error", error);
+	manualEls.status.hidden = text === "";
+}
+
+async function loadManual(lang) {
+	const load = ++manualView.load;
+	manualView.lang = lang;
+	manualEls.lang.textContent = otherLang(lang) === "en" ? "English" : "한국어";
+	manualEls.el.lang = lang;
+	showManualStatus("매뉴얼을 불러오는 중입니다.");
+	let status = 0;
+	let text = "";
+	try {
+		const res = await fetch(manualUrl(lang));
+		status = res.status;
+		if (res.ok) text = await res.text();
+	} catch (error) {
+		console.warn("manual:", error);
+	}
+	if (load !== manualView.load) return;
+	if (text === "") {
+		manualEls.body.innerHTML = "";
+		showManualStatus(manualFailureText(status), true);
+		return;
+	}
+	showManualStatus("");
+	renderMarkdown(manualEls.body, text);
+	manualEls.body.scrollTop = 0;
+}
+
+function openManual() {
+	if (manualView.open) return;
+	manualView.open = true;
+	manualEls.el.hidden = false;
+	manualEls.open.setAttribute("aria-expanded", "true");
+	manualEls.title.focus();
+	void loadManual(manualView.lang);
+}
+
+function closeManual() {
+	if (!manualView.open) return;
+	manualView.open = false;
+	manualView.load++;
+	manualEls.el.hidden = true;
+	manualEls.open.setAttribute("aria-expanded", "false");
+	manualEls.open.focus();
+}
+
+manualEls.open.onclick = openManual;
+manualEls.close.onclick = closeManual;
+manualEls.lang.onclick = () => void loadManual(otherLang(manualView.lang));
+manualEls.body.addEventListener("click", (ev) => {
+	const link = ev.target instanceof Element ? ev.target.closest("a") : null;
+	const lang = manualLinkLang(link?.getAttribute("href"));
+	if (lang === null) return;
+	ev.preventDefault();
+	void loadManual(lang);
+});
+manualEls.el.addEventListener("click", (ev) => {
+	if (ev.target === manualEls.el) closeManual();
+});
+manualEls.el.addEventListener("keydown", (ev) => {
+	if (ev.isComposing) return;
+	if (ev.key === "Escape") {
+		ev.preventDefault();
+		closeManual();
+		return;
+	}
+	if (ev.key !== "Tab") return;
+	const focusable = [...manualEls.el.querySelectorAll(FOCUSABLE)].filter((node) => node.offsetParent !== null);
+	if (focusable.length === 0) return;
+	const first = focusable[0];
+	const last = focusable.at(-1);
+	if (ev.shiftKey && (document.activeElement === first || document.activeElement === manualEls.title)) {
+		ev.preventDefault();
+		last.focus();
+	} else if (!ev.shiftKey && document.activeElement === last) {
+		ev.preventDefault();
+		first.focus();
+	}
+});
 
 connect();

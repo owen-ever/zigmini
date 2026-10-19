@@ -5,7 +5,10 @@ import { spawnSync } from "node:child_process";
 export const MAX_PACKED_BYTES = 60 * 1024 * 1024;
 export const REQUIRED_FILES: readonly string[] = [
 	"bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md",
+	"docs/manual.md", "docs/manual.ko.md",
 ];
+/** The user manual that GET /api/manual serves: the only files shipped from docs/. */
+export const SHIPPED_DOCS: readonly string[] = ["docs/manual.md", "docs/manual.ko.md"];
 export const FORBIDDEN_PREFIXES: readonly string[] = ["android/", ".omo/", "test/", "docs/", ".github/", ".githooks/"];
 export const FORBIDDEN_BASENAMES: readonly string[] = [
 	"Dockerfile", "compose.yaml", ".dockerignore",
@@ -38,6 +41,7 @@ export function packDryRun(cwd: string): PackInfo {
 }
 
 function forbidden(path: string): boolean {
+	if (SHIPPED_DOCS.includes(path)) return false;
 	if ([...FORBIDDEN_PREFIXES, ...FORBIDDEN_PATH_PREFIXES].some((prefix) => path.startsWith(prefix)) || FORBIDDEN_PATHS.includes(path)) return true;
 	if (path.split("/").includes("secrets")) return true;
 	if (path.endsWith(".sqlite") || /\.test\.[cm]?[jt]sx?$/.test(path)) return true;

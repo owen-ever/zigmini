@@ -26,6 +26,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntOffset
 import dev.zigmini.core.MEMO_MAX_IMAGES
+import dev.zigmini.core.ManualLang
 import dev.zigmini.core.SlashCommand
 import dev.zigmini.core.commandInsertText
 import dev.zigmini.core.filterCommands
@@ -211,6 +212,9 @@ class AppActions(
     /** Shows the work status screen in place of the chat, or the chat again (the header's Zig toggles it). */
     val setStatusOpen: (Boolean) -> Unit = {},
     val dismissWorkSlot: (String) -> Unit = {},
+    /** The connection screen's "매뉴얼" button and the manual's language switch: `GET /api/manual?lang=`. */
+    val openManual: (ManualLang) -> Unit = {},
+    val closeManual: () -> Unit = {},
     /** Sends an inbox answer: the decision id and the request built against the revision on screen. */
     val submitDecision: (String, DecisionAnswerRequest) -> Unit = { _, _ -> },
     val confirmLatest: (String) -> Unit = {},
@@ -273,6 +277,9 @@ private fun ChatSurface(state: UiState, actions: AppActions) {
                 Text(BuildConfig.VERSION_CODE.toString(), color = Zig.text, fontSize = 15.sp, modifier = Modifier.testTag("app-version-code"))
             }
         }
+    } else if (state.gatewaysOpen && state.manual != null) {
+        BackHandler { actions.closeManual() }
+        ManualPanel(state.manual, Modifier.fillMaxSize().padding(top = 8.dp), onLang = actions.openManual, onClose = actions.closeManual)
     } else if (state.gatewaysOpen) {
         BackHandler { actions.setGatewaysOpen(false) }
         PairingScreen(state, actions)
@@ -450,6 +457,8 @@ fun PairingScreen(state: UiState, actions: AppActions) {
                 Spacer(Modifier.height(16.dp))
                 VoiceStatusCard(it)
             }
+            Spacer(Modifier.height(16.dp))
+            PillButton("매뉴얼", Zig.accent, modifier = Modifier.fillMaxWidth().testTag("gateways-manual")) { actions.openManual(ManualLang.Ko) }
             Spacer(Modifier.height(16.dp))
             PillButton("닫기", Zig.neutral, modifier = Modifier.fillMaxWidth().testTag("close-gateways")) { actions.setGatewaysOpen(false) }
         }
