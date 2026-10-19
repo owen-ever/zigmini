@@ -12,6 +12,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 export interface Modules {
 	readonly mutation: typeof MutationModule;
+	readonly mutationFile: string;
 	readonly runScript: string;
 }
 
@@ -19,6 +20,15 @@ export const CHILD_REGIONS: readonly MutationRegion[] = [
 	{ file: "test/fixtures/mutation.ts", anchor: "export function killGroup" },
 	{ file: "test/fixtures/mutation.ts", anchor: "export async function killTree" },
 	{ file: "test/fixtures/mutation.ts", anchor: "async function verdictInChild" },
+	{ file: "test/fixtures/mutation.ts", anchor: "async function verdictWithTemp" },
+];
+/**
+ * Bug 133: how the runners call the supervisor and pick the child temp dir. The supervisor (mutation-supervisor.pl) and the
+ * temp removal (mutation-safe.ts) are never mutated (bug 137): they are the safety boundary.
+ */
+export const SUPERVISOR_REGIONS: readonly MutationRegion[] = [
+	{ file: "test/fixtures/mutation.ts", anchor: "export function supervised" },
+	{ file: "test/fixtures/mutation.ts", anchor: "export function childTemp" },
 ];
 export const TREE_REGIONS: readonly MutationRegion[] = [
 	{ file: "test/fixtures/mutation.ts", anchor: "export async function runMutant" },
@@ -37,10 +47,15 @@ export const RUN_REGIONS: readonly MutationRegion[] = [
 	{ file: "scripts/mutation-run.ts", anchor: "async function main" },
 ];
 
-export const COPY = ["test/fixtures/mutation.ts", "test/fixtures/mutation-child.ts", "scripts/mutation-run.ts"] as const;
+export const COPY = ["test/fixtures/mutation.ts", "test/fixtures/mutation-child.ts", "test/fixtures/mutation-supervisor.pl",
+	"test/fixtures/mutation-safe.ts", "scripts/mutation-run.ts"] as const;
+
+/** Bug 137: the bun the guards start; under the runner's own mutation suite a link in a sandbox, never the real path. */
+const BUN = process.env.ZGW_MUTATION_BUN ?? process.execPath;
 
 export const load = async (_src: string, root: string): Promise<Modules> => ({
 	mutation: await import(join(root, "test/fixtures/mutation.ts")) as Modules["mutation"],
+	mutationFile: join(root, "test/fixtures/mutation.ts"),
 	runScript: join(root, "scripts/mutation-run.ts"),
 });
 
@@ -57,8 +72,10 @@ const SPIN_SOURCE = [
 
 /** A guards module for the fake tree: GUARDS check settle(), SLOW guards take `delay` ms, SPAWN leaves a grandchild. */
 const GUARDS_SOURCE = (marker: string) => `
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-export const load = async (src) => await import(join(src, "spin.ts"));
+export const load = async (src) => Object.assign({}, await import(join(src, "spin.ts")), { src });
 export const GUARDS = [{ name: "settles", run: (m) => { if (m.settle() !== 3) throw new Error("settle_changed"); } }];
 export const OTHER = [{ name: "other-never-fails", run: () => {} }];
 export const CRASH = [{ name: "exits-without-verdict", run: () => { process.stderr.write("first-line\\nlast-line\\n"); process.exit(3); } }];
@@ -69,9 +86,19 @@ export const SPAWN_DETACHED = [{ name: "spawn-own-group-then-check", run: (m) =>
 export const LEAVE = [{ name: "leaves-a-background-process", run: () => {
 	Bun.spawn(["/usr/bin/perl", "-e", "sleep 30", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" });
 } }];
+export const ORPHAN = [{ name: "orphan-naming-the-tree", run: async (m) => {
+	const parent = Bun.spawn(["/usr/bin/perl", "-e", "if (fork) { exit } else { setpgrp(0, 0); sleep 30 }", ${JSON.stringify(marker)}, m.src], { stdout: "ignore", stderr: "ignore" });
+	await parent.exited;
+} }];
+export const TMP_SPIN = [{ name: "temp-dir-then-check", run: (m) => {
+	mkdtempSync(join(tmpdir(), "zgw-guard-left-"));
+	Bun.spawn(["/usr/bin/perl", "-e", "if (fork) { sleep 30 } else { setpgrp(0, 0); sleep 30 }", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" });
+	if (m.settle() !== 3) throw new Error("settle_changed");
+} }];
 export const BROKEN = [{ name: "always-fails", run: () => { throw new Error("broken_guard"); } }];
 export const SLOW = [{ name: "slow", run: async () => { await Bun.sleep(Number(process.env.ZGW_TEST_GUARD_DELAY_MS ?? 0)); } }];
 export const SPAWN = [{ name: "spawn-then-check", run: (m) => {
+	mkdtempSync(join(tmpdir(), "zgw-guard-left-"));
 	Bun.spawn(["/usr/bin/perl", "-e", "sleep 30", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" });
 	if (m.settle() !== 3) throw new Error("settle_changed");
 } }];
@@ -100,16 +127,44 @@ async function alive(marker: string): Promise<boolean> {
 	return out.split("\n").some((line) => line.includes(marker));
 }
 
+/** Bug 133: polls a condition until it holds or the bound passes; returns the last value. */
+async function until(check: () => Promise<boolean> | boolean, boundMs = 10_000): Promise<boolean> {
+	const deadline = performance.now() + boundMs;
+	for (;;) {
+		if (await check()) return true;
+		if (performance.now() > deadline) return false;
+		await Bun.sleep(50);
+	}
+}
+
+/**
+ * Bug 133: SIGKILLs every process whose command line names the guard tree or its marker. The guards module itself is never
+ * mutated, so a guard that already failed because a mutated runner left processes behind still leaves nothing running.
+ */
+async function reap(t: Tree): Promise<void> {
+	for (const line of (await Bun.$`/bin/ps -axo pid=,command=`.quiet().text()).split("\n")) {
+		const match = /^\s*(\d+)\s(.*)$/.exec(line);
+		if (!match || Number(match[1]) === process.pid) continue;
+		if (!match[2]!.includes(t.root) && !match[2]!.includes(t.marker)) continue;
+		try {
+			process.kill(Number(match[1]), "SIGKILL");
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+		}
+	}
+}
+
 async function within<T>(fn: (t: Tree) => Promise<T>): Promise<T> {
 	const t = tree();
 	try {
 		return await fn(t);
 	} finally {
+		await reap(t);
 		t.done();
 	}
 }
 
-function suites(root: string, names: readonly ("pass" | "fail" | "spin" | "orphan" | "leave" | "silent")[], marker = "none"): string {
+function suites(root: string, names: readonly ("pass" | "fail" | "spin" | "orphan" | "leave" | "silent" | "tmpspin")[], marker = "none"): string {
 	const dir = join(root, "suites");
 	mkdirSync(dir, { recursive: true });
 	const body = {
@@ -119,6 +174,8 @@ function suites(root: string, names: readonly ("pass" | "fail" | "spin" | "orpha
 		leave: `test("leave", () => { Bun.spawn(["/usr/bin/perl", "-e", "sleep 30", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" }); console.log("MUTATION_SEED seed=44 sample=0"); });`,
 		silent: `test("silent", () => { expect(1).toBe(2); });`,
 		orphan: `test("orphan", () => { Bun.spawn(["/usr/bin/perl", "-e", "if (fork) { sleep 30 } else { setpgrp(0, 0); sleep 30 }", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" }); for (;;) {} }, 600_000);`,
+		tmpspin: `import { mkdtempSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
+test("tmpspin", () => { mkdtempSync(join(tmpdir(), "zgw-suite-left-")); Bun.spawn(["/usr/bin/perl", "-e", "if (fork) { sleep 30 } else { setpgrp(0, 0); sleep 30 }", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" }); for (;;) {} }, 600_000);`,
 	};
 	names.forEach((name, index) => writeFileSync(join(dir, `${String(index).padStart(2, "0")}-${name}.test.ts`),
 		`import { expect, test } from "bun:test";\n${body[name]}\n`));
@@ -127,7 +184,7 @@ function suites(root: string, names: readonly ("pass" | "fail" | "spin" | "orpha
 
 async function runScript(m: Modules, env: Record<string, string>, signalAfterMs?: number, args: readonly string[] = []) {
 	const started = performance.now();
-	const child = Bun.spawn([process.execPath, m.runScript, ...args], { env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
+	const child = Bun.spawn([BUN, m.runScript, ...args], { env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
 	const out = new Response(child.stdout).text();
 	const err = new Response(child.stderr).text();
 	if (signalAfterMs !== undefined) setTimeout(() => child.kill("SIGTERM"), signalAfterMs);
@@ -212,6 +269,65 @@ export const VERDICT_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await alive(t.marker), false, "grandchild in its own process group still running");
 		}),
 	},
+	{
+		name: "bug133-a-verdict-removes-the-temp-dirs-the-guards-made",
+		run: (m) => within(async (t) => {
+			const temp = join(t.root, "tmp");
+			mkdirSync(temp);
+			const saved = process.env.TMPDIR;
+			const savedRun = process.env.ZGW_MUTATION_TMP;
+			delete process.env.ZGW_MUTATION_TMP;
+			process.env.TMPDIR = temp;
+			try {
+				const killed = await m.mutation.runMutant(FLIP, { module: t.guards, guards: ["TMP_SPIN"], root: t.root, timeoutMs: 10_000 });
+				strictEqual(killed.verdict, "killed");
+				deepStrictEqual(readdirSync(temp), [], "temp dirs left after a verdict");
+				process.env.ZGW_MUTATION_TMP = temp;
+				strictEqual(m.mutation.childTemp(), null, "a test:mutation file's own temp dir got a nested one");
+				process.env.ZGW_MUTATION_TMP = join(temp, "other");
+				const own = m.mutation.childTemp();
+				ok(own?.startsWith(join(temp, "zgw-mutant-tmp-")), `child temp ${own}`);
+				deepStrictEqual(readdirSync(own!), []);
+				rmSync(own!, { recursive: true });
+				mkdirSync(join(temp, "zgw-mutant-gone"));
+				mkdirSync(join(temp, "keep"));
+				writeFileSync(join(temp, "victim"), "");
+				const supervisor = Bun.spawn(m.mutation.supervised(["/usr/bin/true"], [join(temp, "zgw-mutant-gone"), join(temp, "keep"), join(temp, "victim")]),
+					{ stdin: "pipe", stdout: "ignore", stderr: "ignore" });
+				strictEqual(await supervisor.exited, 0);
+				deepStrictEqual(readdirSync(temp).sort(), ["keep", "victim"], "the supervisor removed a path not named zgw-mutant-*");
+			} finally {
+				if (saved === undefined) delete process.env.TMPDIR;
+				else process.env.TMPDIR = saved;
+				if (savedRun === undefined) delete process.env.ZGW_MUTATION_TMP;
+				else process.env.ZGW_MUTATION_TMP = savedRun;
+			}
+		}),
+	},
+	{
+		name: "bug133-an-orphan-that-names-the-mutant-tree-is-ended-after-the-verdict",
+		run: (m) => within(async (t) => {
+			const result = await m.mutation.runMutant(FLIP, { module: t.guards, guards: ["ORPHAN"], root: t.root, timeoutMs: 10_000 });
+			strictEqual(result.verdict, "survived");
+			strictEqual(await alive(t.marker), false, "an orphan in its own group that names the mutant tree still running");
+		}),
+	},
+	{
+		name: "bug133-killed-parent-ends-the-mutant-child-tree-and-removes-its-temp-dirs",
+		run: (m) => within(async (t) => {
+			const temp = join(t.root, "tmp");
+			mkdirSync(temp);
+			const parent = join(t.root, "parent.ts");
+			writeFileSync(parent, `import { runMutant } from ${JSON.stringify(m.mutationFile)};\n` +
+				`await runMutant(${JSON.stringify(SPIN)}, ${JSON.stringify({ module: t.guards, guards: ["TMP_SPIN"], root: t.root, timeoutMs: 60_000 })});\n`);
+			const child = Bun.spawn([BUN, parent], { env: { ...process.env, TMPDIR: temp }, stdout: "ignore", stderr: "ignore" });
+			ok(await until(() => alive(t.marker)), "the mutant child never started its grandchild");
+			child.kill("SIGKILL");
+			await child.exited;
+			ok(await until(async () => !(await alive(t.marker))), "the mutant child's tree outlived its killed parent");
+			ok(await until(() => readdirSync(temp).length === 0), `temp dirs left after the parent died: ${readdirSync(temp).join(",")}`);
+		}),
+	},
 ];
 
 export const CONTROL_GUARDS: readonly Guard<Modules>[] = [
@@ -275,8 +391,11 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 		name: "run-script-limits-a-spinning-suite-and-keeps-going",
 		run: (m) => within(async (t) => {
 			const lock = join(t.root, "heavy.lock");
-			const dir = suites(t.root, ["spin", "pass", "orphan"], t.marker);
-			const run = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir, ZGW_MUTATION_FILE_S: "2" });
+			const dir = suites(t.root, ["spin", "pass", "tmpspin"], t.marker);
+			const temp = join(t.root, "tmp");
+			mkdirSync(temp);
+			const run = await runScript(m, { TMPDIR: temp, ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: dir, ZGW_MUTATION_FILE_S: "2" });
+			deepStrictEqual(readdirSync(temp), [], "bug 133: temp dirs left after the run");
 			strictEqual(run.code, 1, run.out);
 			ok(run.out.includes("MUTATION_FILE_TIMEOUT file=00-spin.test.ts limit=2s seed=33"), run.out);
 			ok(run.out.includes("MUTATION_RUN files=3 passed=1 failed=0 timedOut=2 notRun=0"), run.out);
@@ -284,6 +403,22 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(await alive(join(dir, "00-spin.test.ts")), false, "spinning suite still running");
 			strictEqual(await alive(t.marker), false, "a suite's process in its own group still running");
 			strictEqual(existsSync(lock), false, "lock left behind");
+		}),
+	},
+	{
+		name: "bug133-killed-run-script-ends-the-file-tree-and-removes-its-temp-dirs",
+		run: (m) => within(async (t) => {
+			const temp = join(t.root, "tmp");
+			mkdirSync(temp);
+			const dir = suites(t.root, ["tmpspin"], t.marker);
+			const child = Bun.spawn([BUN, m.runScript], { env: { ...process.env, TMPDIR: temp,
+				ZGW_HEAVY_LOCK: join(t.root, "heavy.lock"), ZGW_MUTATION_DIR: dir }, stdout: "ignore", stderr: "ignore" });
+			ok(await until(() => alive(t.marker)), "the suite never started its grandchild");
+			child.kill("SIGKILL");
+			await child.exited;
+			ok(await until(async () => !(await alive(join(dir, "00-tmpspin.test.ts")))), "the spinning suite outlived its killed run script");
+			ok(await until(async () => !(await alive(t.marker))), "the suite's own-group process outlived its killed run script");
+			ok(await until(() => readdirSync(temp).length === 0), `temp dirs left after the run script died: ${readdirSync(temp).join(",")}`);
 		}),
 	},
 	{
