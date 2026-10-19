@@ -1,4 +1,5 @@
 import type { RuntimeSlot } from "../runtime/paths.ts";
+import { activeRecord, type SlotRegistry, slotUrl } from "../runtime/slots.ts";
 import type { OmoClientHandlers, OmoEvent, OmoStatus } from "./client.ts";
 
 /**
@@ -56,17 +57,42 @@ type Listed = { sessionId?: unknown; sessionPath?: unknown };
 const LIVENESS_TIMEOUT_MS = 5000;
 
 /**
+ * Bug 134: an installed gateway gets ZGW_OMO_URL from config.env, and it names this Mac's own slot a bridge. That value
+ * must not hide run/runtime-slots.json: when the update handoff restarts the gateway, the generation that still holds the
+ * sessions can be slot b. The registry is used unless ZGW_OMO_URL names another OMO (Docker, tests).
+ */
+export function startupGenerations(explicitUrl: string | undefined, localUrl: string, registry: () => SlotRegistry | null): { endpoints: GenerationEndpoint[]; active: RuntimeSlot } {
+	const url = explicitUrl || localUrl;
+	const listed = isLocalBridge(url, localUrl) ? registry() : null;
+	if (listed === null) return { endpoints: [{ slot: "a", url }], active: "a" };
+	return { endpoints: listed.slots.map((record) => ({ slot: record.slot, url: slotUrl(record) })), active: activeRecord(listed).slot };
+}
+
+function isLocalBridge(url: string, localUrl: string): boolean {
+	if (!URL.canParse(url)) return false;
+	const given = new URL(url);
+	const local = new URL(localUrl);
+	return given.protocol === local.protocol && given.port === local.port && given.pathname === "/" && given.search === "" &&
+		(given.hostname === "127.0.0.1" || given.hostname === "localhost");
+}
+
+/**
  * Bug 118: after a bridge restart the previous OMO host can still hold its claim on a session file for a moment (the
  * bridge's SIGTERM ends the host without waiting for it). The new host answers open_session with `session_path_in_use`
  * and `errorData.retry_after_ms` until that claim is gone; OMO documents the refusal as retryable. The open waits it out
  * for at most SESSION_PATH_WAIT_MS and never takes the path from the other host.
+ * Bug 134: `session_held` (a live holder outside this host's daemon family, e.g. a draining older generation) is waited
+ * out the same way; it carries no retry hint, so the open waits SESSION_PATH_RETRY_MS between tries.
  */
 export const SESSION_PATH_WAIT_MS = 60_000;
 export const SESSION_PATH_RETRY_MS = 2000;
 
-/** Milliseconds to wait before reopening after this error, or null when the error is not a held session path. */
+/** Milliseconds to wait before reopening after this error, or null when the error is not a held session. */
 export function sessionPathRetryMs(error: unknown): number | null {
-	if (typeof error !== "object" || error === null || (error as { code?: unknown }).code !== "session_path_in_use") return null;
+	if (typeof error !== "object" || error === null) return null;
+	const code = (error as { code?: unknown }).code;
+	if (code === "session_held") return SESSION_PATH_RETRY_MS;
+	if (code !== "session_path_in_use") return null;
 	const data = (error as { errorData?: unknown }).errorData;
 	const hint = typeof data === "object" && data !== null ? (data as { retry_after_ms?: unknown }).retry_after_ms : undefined;
 	return typeof hint === "number" && hint > 0 ? hint : SESSION_PATH_RETRY_MS;
