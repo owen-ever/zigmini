@@ -93,7 +93,7 @@ function harness(router: typeof RouterModule, slots: readonly ("a" | "b")[], act
 		now: () => clock.now,
 		wait: (ms) => {
 			// A retry loop that never reaches its limit (a mutant) must end the guard instead of spinning forever.
-			if (clock.waits.length >= 20) return Promise.reject(new Error("open retry did not stop"));
+			if (clock.waits.length >= 40) return Promise.reject(new Error("open retry did not stop"));
 			clock.waits.push(ms);
 			clock.now += ms;
 			return Promise.resolve();
@@ -109,6 +109,11 @@ function harness(router: typeof RouterModule, slots: readonly ("a" | "b")[], act
 /** The refusal OMO sends while another host (an older generation) still holds the session file. */
 function pathInUse(errorData?: unknown): Error {
 	return Object.assign(new Error("open_session: session_path_in_use"), { command: "open_session", code: "session_path_in_use", errorData });
+}
+
+/** Bug 134: OMO's refusal while a live host outside its daemon family (an older generation) holds the session. */
+function held(): Error {
+	return Object.assign(new Error("open_session: session_held"), { command: "open_session", code: "session_held", errorData: { holders: [{ pid: 4242 }] } });
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
@@ -452,6 +457,43 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await h.r.command("open_session", { sessionPath: "/s/main.jsonl" });
 		deepStrictEqual(h.clock.waits, [router.SESSION_PATH_RETRY_MS]);
 	} },
+	{ name: "bug134-startup-reads-the-registry-when-the-omo-url-is-the-local-bridge", run: ({ router }) => {
+		const registry = { schema: 1 as const, slots: [record("b", "active"), record("a", "starting")] };
+		const both = { endpoints: [{ slot: "b", url: "ws://127.0.0.1:18991" }, { slot: "a", url: "ws://127.0.0.1:18990" }], active: "b" };
+		for (const url of [undefined, "", "ws://127.0.0.1:18990", "ws://localhost:18990/"]) {
+			deepStrictEqual(router.startupGenerations(url, "ws://127.0.0.1:18990", () => registry), both, String(url));
+		}
+		deepStrictEqual(router.startupGenerations("ws://127.0.0.1:18990", "ws://127.0.0.1:18990", () => ({ schema: 1, slots: [record("a", "draining"), record("b", "active")] })).active, "b");
+	} },
+	{ name: "bug134-startup-keeps-one-generation-for-another-omo-url-or-without-a-registry", run: ({ router }) => {
+		let reads = 0;
+		const registry = () => { reads++; return { schema: 1 as const, slots: [record("b", "active")] }; };
+		for (const url of ["ws://127.0.0.1:4000", "ws://10.0.0.2:18990", "wss://127.0.0.1:18990", "ws://127.0.0.1:18990/rpc", "not a url"]) {
+			deepStrictEqual(router.startupGenerations(url, "ws://127.0.0.1:18990", registry), { endpoints: [{ slot: "a", url }], active: "a" }, url);
+		}
+		strictEqual(reads, 0);
+		deepStrictEqual(router.startupGenerations(undefined, "ws://127.0.0.1:18990", () => null), { endpoints: [{ slot: "a", url: "ws://127.0.0.1:18990" }], active: "a" });
+		deepStrictEqual(router.startupGenerations("ws://localhost:18990", "ws://127.0.0.1:18990", () => null), { endpoints: [{ slot: "a", url: "ws://localhost:18990" }], active: "a" });
+	} },
+	{ name: "bug134-open-retries-while-a-live-host-holds-the-session-then-opens", run: async ({ router }) => {
+		const h = harness(router, ["a"], "a");
+		h.a().openErrors = [held(), held()];
+		const opened = await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/work.jsonl" });
+		strictEqual(opened.sessionId, "a1");
+		deepStrictEqual(h.clock.waits, [router.SESSION_PATH_RETRY_MS, router.SESSION_PATH_RETRY_MS]);
+		strictEqual(h.r.ownerOf("a1"), "a");
+		strictEqual(router.sessionPathRetryMs(held()), router.SESSION_PATH_RETRY_MS);
+	} },
+	{ name: "bug134-a-held-session-is-never-taken-and-fails-at-the-wait-limit", run: async ({ router }) => {
+		const h = harness(router, ["a"], "a");
+		const refusal = held();
+		h.a().always = refusal;
+		await rejects(h.r.command("open_session", { sessionPath: "/s/work.jsonl" }), (error) => error === refusal);
+		strictEqual(h.clock.now, router.SESSION_PATH_WAIT_MS);
+		strictEqual(h.clock.waits.length, router.SESSION_PATH_WAIT_MS / router.SESSION_PATH_RETRY_MS);
+		strictEqual(h.a().commands.filter(([type]) => type === "open_session").length, h.clock.waits.length + 1);
+		strictEqual(h.a().commands.some(([type]) => type !== "open_session"), false);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
@@ -469,6 +511,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async open(params" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async openWaiting(" },
 	{ file: "src/omo/generations.ts", anchor: "export function sessionPathRetryMs(" },
+	{ file: "src/omo/generations.ts", anchor: "function isLocalBridge(" },
+	{ file: "src/omo/generations.ts", anchor: "export function startupGenerations(" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate async seed(gen: Generation): Promise<void> {" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate onEvent(gen: Generation, event: OmoEvent): void {" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate onStatus(gen: Generation, status: OmoStatus, detail?: string): void {" },
