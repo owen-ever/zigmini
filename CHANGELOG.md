@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 문서: 패치 예정 노트에 버그 134(업데이트 세대 교체 직후 세션 열기가 `session_held`로 거절되면 다시 시도하지 않아 작업 세션이 약 25분 이어지지 않음)를 더했습니다. 0.8.0-beta.3 업데이트에서 관찰했습니다. 코드는 바꾸지 않았고 사용자 동작도 바뀌지 않습니다.
 ## 0.8.0-beta.3 - 2026-10-19
 
 앱 렉(버그 119), 작업 질문 답 불가(버그 127), 뮤테이션 검사 멈춤(버그 121), 공통 규칙 15번(개선 126)을 출하하는 릴리스입니다. 버전: `package.json`과 Android `versionName` `0.8.0-beta.3`, Android `versionCode` 22. OMO 고정 버전은 그대로 `src/engine/compat.json`의 OMO `5.1.35` / senpi `2026.10.16`입니다. npm `zigmini@0.8.0-beta.3`(dist-tag `latest`)로 발행합니다.
