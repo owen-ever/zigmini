@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { enumerateMutants, type GuardSpec, type MutantResult, type MutationRegion, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
-import { CHILD_REGIONS, CONTROL_REGIONS, COPY, LOCK_REGIONS, RUN_REGIONS, TREE_REGIONS } from "../unit/mutation-runner.guards.ts";
+import { CHILD_REGIONS, CONTROL_REGIONS, COPY, LOCK_REGIONS, RUN_REGIONS, SUPERVISOR_REGIONS, TREE_REGIONS } from "../unit/mutation-runner.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Bug 121: mutates the mutation runners themselves (test/fixtures/mutation.ts, scripts/mutation-run.ts); each mutant tree
@@ -12,8 +12,6 @@ const GUARDS_MODULE = join(import.meta.dir, "../unit/mutation-runner.guards.ts")
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
-	"test/fixtures/mutation.ts#boolean-flip#1#rmSync(dir, { recursive: true, force: true });":
-		"the path was just created or read by this process; force only matters if another process removes it in between, a race no single-process guard can produce",
 	"scripts/mutation-run.ts#boolean-flip#1#rmSync(LOCK, { recursive: true, force: true });":
 		"the path was just created or read by this process; force only matters if another process removes it in between, a race no single-process guard can produce",
 	"scripts/mutation-run.ts#boolean-flip#1#if (lockOwner() === process.pid) rmSync(LOCK, { recursive: true, force: true });":
@@ -81,6 +79,9 @@ test("bug 121 verdict guards kill a seeded sample of mutants of the child-proces
 
 test("bug 121 verdict guards kill a seeded sample of mutants of the mutant tree", () =>
 	sweep("tree", TREE_REGIONS, { module: GUARDS_MODULE, guards: ["VERDICT_GUARDS"], copy: COPY, timeoutMs: 60_000 }, 2), 300_000);
+
+test("bug 133 verdict guards kill a seeded sample of mutants of the child supervisor and its temp dirs", () =>
+	sweep("supervisor", SUPERVISOR_REGIONS, { module: GUARDS_MODULE, guards: ["VERDICT_GUARDS"], copy: COPY, timeoutMs: 60_000 }), 300_000);
 
 test("bug 121 control guards kill a seeded sample of mutants of the control check and limit", () =>
 	sweep("control", CONTROL_REGIONS, { module: GUARDS_MODULE, guards: ["CONTROL_GUARDS"], copy: COPY, timeoutMs: 15_000 }), 100_000);

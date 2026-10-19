@@ -12,6 +12,10 @@ import { dirname, join } from "node:path";
  * group with a SIGKILL limit, so a mutant that spins synchronously cannot stall the run. A mutant with no verdict
  * within the limit counts as killed with verdict "timeout". The unmutated control must pass within a tenth of the limit
  * (runControl), so a slow machine or slow guards cannot turn ordinary runs into timeout kills.
+ *
+ * Bug 133: every child runs under a supervisor (supervised) that ends the child's tree and removes its temp dirs when
+ * the child exits or when the parent dies (the supervisor's stdin pipe from the parent closes), and the guards' TMPDIR
+ * points into a temp dir that is always removed, so a killed parent leaves no spinning process and no temp dir.
  */
 export interface MutationRegion {
 	readonly file: string;
@@ -221,11 +225,76 @@ export async function killTree(root: number): Promise<void> {
 	}
 }
 
-async function verdictInChild(spec: GuardSpec, dir: string, limitMs: number): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
+// The supervisor: forks the command into its own process group with stdin from /dev/null, then waits until the command
+// exits or its own stdin (a pipe from the parent) reaches end of file because the parent died. On a parent death it stops
+// and kills the command's whole tree (also descendants that moved to their own group); on an exit it kills the command's
+// group. SIGINT, SIGTERM and SIGHUP count as a parent death. Then it removes the cleanup paths and ends like the command
+// (same exit code, or the same signal). The script has no &&, ||, ! or number literals on purpose: the line-based mutation
+// operators then cannot turn the tree walk into "every process on the machine" (a perl kill does not stop at EPERM).
+const SUPERVISOR = `use POSIX ":sys_wait_h"; use File::Path "remove_tree"; use IO::Select;
+my $n = shift @ARGV; my @clean = splice(@ARGV, 0, $n);
+my $pid = fork() // die "fork: $!";
+unless ($pid) { setpgrp; open(STDIN, "<", "/dev/null"); exec @ARGV or die "exec: $!"; }
+setpgrp($pid, $pid);
+my ($status, $gone);
+$SIG{$_} = sub { $gone = "signal" } for qw(INT TERM HUP);
+my $parent = IO::Select->new(\\*STDIN);
+for (;;) {
+	if (waitpid($pid, WNOHANG) == $pid) { $status = $?; last; }
+	last if $gone;
+	$gone = "parent" if $parent->can_read(0.05) and eof(STDIN);
+}
+if ($gone) {
+	my %tree = ($pid => "root");
+	for my $round (qw(first second third)) {
+		my %parent;
+		for (\`/bin/ps -A -o pid=,ppid=\`) { my ($p, $pp) = split; $parent{$p} = $pp; }
+		for (my $grew = "yes"; $grew;) { $grew = ""; for (keys %parent) { next unless $tree{$parent{$_}}; $grew = "yes" unless $tree{$_}++; } }
+		kill "STOP", keys %tree;
+	}
+	for (keys %tree) { kill "KILL", -$_; kill "KILL", $_; }
+	wait;
+} else {
+	kill "KILL", -$pid;
+}
+remove_tree(@clean);
+exit if $gone;
+$SIG{$_} = "DEFAULT" for qw(INT TERM HUP);
+kill WTERMSIG($status), $$ if WIFSIGNALED($status);
+exit WEXITSTATUS($status);
+`;
+
+/**
+ * Bug 133: the argv that runs `command` under the supervisor. Spawn it with stdin "pipe" and keep the pipe open: when this
+ * process dies the pipe closes, and the supervisor kills the command's tree and removes `cleanup`.
+ */
+export function supervised(command: readonly string[], cleanup: readonly string[] = []): string[] {
+	return ["/usr/bin/perl", "-e", SUPERVISOR, String(cleanup.length), ...cleanup, ...command];
+}
+
+/**
+ * Bug 133: a temp dir for a child's TMPDIR, so the temp dirs its guards make go away with it. Not under a test:mutation
+ * file run, whose TMPDIR (ZGW_MUTATION_TMP) is already such a dir: one level keeps socket paths short.
+ */
+export function childTemp(): string | null {
+	if (process.env.ZGW_MUTATION_TMP === tmpdir()) return null;
+	return mkdtempSync(join(tmpdir(), "zgw-mutant-tmp-"));
+}
+
+async function verdictInChild(spec: GuardSpec, dir: string, limitMs: number, owned: readonly string[] = []): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
 	const input = JSON.stringify({ module: spec.module, guards: spec.guards ?? ["GUARDS"], only: spec.only ?? null, src: join(dir, "src"), root: dir });
+	const temp = childTemp();
+	try {
+		return await verdictWithTemp(input, temp, limitMs, temp === null ? owned : [...owned, temp]);
+	} finally {
+		if (temp !== null) rmSync(temp, { recursive: true, force: true });
+	}
+}
+
+async function verdictWithTemp(input: string, temp: string | null, limitMs: number, cleanup: readonly string[]): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
 	const started = performance.now();
-	const child = Bun.spawn(["/usr/bin/perl", "-e", "setpgrp(0, 0); exec @ARGV or die $!", process.execPath, CHILD, input],
-		{ cwd: ROOT, env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+	const child = Bun.spawn(supervised([process.execPath, CHILD, input], cleanup),
+		{ cwd: ROOT, env: temp === null ? process.env : { ...process.env, TMPDIR: temp }, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
 	const stdout = new Response(child.stdout).text();
 	const stderr = new Response(child.stderr).text();
 	let timedOut = false;
@@ -277,7 +346,7 @@ export async function runMutant(mutant: Mutant, spec: GuardSpec): Promise<Mutant
 		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
 		lines[mutant.line - 1] = mutant.after;
 		writeFileSync(target, lines.join("\n"));
-		return { ...mutant, ...await verdictInChild(spec, dir, mutantLimitMs(spec)) };
+		return { ...mutant, ...await verdictInChild(spec, dir, mutantLimitMs(spec), [dir]) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
