@@ -1,0 +1,187 @@
+{
+  "target": "bug 127 (src/decisions.ts detached question handling, src/store.ts resume route and recheck report check)",
+  "seed": 487098125,
+  "count": 16,
+  "candidates": 59,
+  "excluded": {},
+  "ms": 1152,
+  "results": [
+    {
+      "id": "src/store.ts#logical-flip#3#if (command && report.kind === \"question\" && !replacing && object(command.payload) &&",
+      "file": "src/store.ts",
+      "line": 1384,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (command && report.kind === \"question\" && !replacing && object(command.payload) &&",
+      "after": "\t\t\tif (command && report.kind === \"question\" && !replacing && object(command.payload) ||",
+      "killedBy": "a-recheck-report-with-string-details-is-refused-and-an-object-replaces-the-question: invalid_replacement_details",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (cancelled || d.permission || d.bindingState === \"live\") throw new DecisionStoreError(\"invalid_decision_answer\", d);",
+      "file": "src/store.ts",
+      "line": 2158,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (cancelled || d.permission || d.bindingState === \"live\") throw new DecisionStoreError(\"invalid_decision_answer\", d);",
+      "after": "\t\t\t\t\tif (cancelled || d.permission || d.bindingState !== \"live\") throw new DecisionStoreError(\"invalid_decision_answer\", d);",
+      "killedBy": "a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer: invalid_decision_answer",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#return decision.method === \"question\" && !decision.permission && decision.submissionId === null &&",
+      "file": "src/decisions.ts",
+      "line": 53,
+      "operator": "equality-flip",
+      "before": "\treturn decision.method === \"question\" && !decision.permission && decision.submissionId === null &&",
+      "after": "\treturn decision.method !== \"question\" && !decision.permission && decision.submissionId === null &&",
+      "killedBy": "a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#(command.payload.decision_operation === \"recheck\" || command.payload.decision_operation === \"request_permission\")) {",
+      "file": "src/store.ts",
+      "line": 1385,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t(command.payload.decision_operation === \"recheck\" || command.payload.decision_operation === \"request_permission\")) {",
+      "after": "\t\t\t\t(command.payload.decision_operation === \"recheck\" || command.payload.decision_operation !== \"request_permission\")) {",
+      "killedBy": "a-question-report-on-an-ordinary-command-keeps-its-string-details: invalid_replacement_details",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#return decision.method === \"question\" && !decision.permission && decision.submissionId === null &&",
+      "file": "src/decisions.ts",
+      "line": 53,
+      "operator": "logical-flip",
+      "before": "\treturn decision.method === \"question\" && !decision.permission && decision.submissionId === null &&",
+      "after": "\treturn decision.method === \"question\" || !decision.permission && decision.submissionId === null &&",
+      "killedBy": "a-waiting-work-question-closed-by-the-engine-stays-recheck-only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#decision.reason === \"async_wait_closed\") &&",
+      "file": "src/decisions.ts",
+      "line": 374,
+      "operator": "equality-flip",
+      "before": "\t\t\tdecision.reason === \"async_wait_closed\") &&",
+      "after": "\t\t\tdecision.reason !== \"async_wait_closed\") &&",
+      "killedBy": "a-released-owner-leaves-a-detached-question-resumable-and-its-reissue-rebinds-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#state: event.outcome === \"timed_out\" ? \"expired\" : \"closed\",",
+      "file": "src/decisions.ts",
+      "line": 431,
+      "operator": "literal-swap",
+      "before": "\t\t\tstate: event.outcome === \"timed_out\" ? \"expired\" : \"closed\",",
+      "after": "\t\t\tstate: event.outcome === \"timed_out\" ? \"expired\" : \"pending\",",
+      "killedBy": "a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer: CHECK constraint failed: binding_state IN ('live','expired','closed','unknown')",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#1#return decision.method === \"question\" && !decision.permission && decision.submissionId === null &&",
+      "file": "src/decisions.ts",
+      "line": 53,
+      "operator": "equality-flip",
+      "before": "\treturn decision.method === \"question\" && !decision.permission && decision.submissionId === null &&",
+      "after": "\treturn decision.method === \"question\" && !decision.permission && decision.submissionId !== null &&",
+      "killedBy": "a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#if (decision && record(decision.payload) && !Object.hasOwn(decision.payload, \"waitForAnswer\")) delete payload.waitForAnswer;",
+      "file": "src/decisions.ts",
+      "line": 318,
+      "operator": "logical-flip",
+      "before": "\t\tif (decision && record(decision.payload) && !Object.hasOwn(decision.payload, \"waitForAnswer\")) delete payload.waitForAnswer;",
+      "after": "\t\tif (decision || record(decision.payload) && !Object.hasOwn(decision.payload, \"waitForAnswer\")) delete payload.waitForAnswer;",
+      "killedBy": "a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer: null is not an object (evaluating 'decision.payload')",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/store.ts#logical-flip#1#if (command && report.kind === \"question\" && replacing) {",
+      "file": "src/store.ts",
+      "line": 1388,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (command && report.kind === \"question\" && replacing) {",
+      "after": "\t\t\tif (command && report.kind === \"question\" || replacing) {",
+      "killedBy": "a-question-report-on-an-ordinary-command-keeps-its-string-details: invalid_decision",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#1#? { state: \"closed\", reason: \"async_wait_closed\" } : { state: \"unknown\", reason: \"owner_disconnected\" });",
+      "file": "src/decisions.ts",
+      "line": 488,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t? { state: \"closed\", reason: \"async_wait_closed\" } : { state: \"unknown\", reason: \"owner_disconnected\" });",
+      "after": "\t\t\t\t? { state: \"closed\", reason: \"async_wait_closed\" } : { state: \"live\", reason: \"owner_disconnected\" });",
+      "killedBy": "a-released-owner-leaves-a-detached-question-resumable-and-its-reissue-rebinds-it: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#if (d.bindingState === \"expired\" || (d.bindingState === \"closed\" && RESUMABLE_CLOSED.has(d.reason ?? \"\"))) route = \"follow_up_command\";",
+      "file": "src/store.ts",
+      "line": 2159,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t\tif (d.bindingState === \"expired\" || (d.bindingState === \"closed\" && RESUMABLE_CLOSED.has(d.reason ?? \"\"))) route = \"follow_up_command\";",
+      "after": "\t\t\t\t\tif (d.bindingState === \"expired\" || (d.bindingState === \"pending\" && RESUMABLE_CLOSED.has(d.reason ?? \"\"))) route = \"follow_up_command\";",
+      "killedBy": "a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/store.ts#logical-flip#2#if (command && report.kind === \"question\" && !replacing && object(command.payload) &&",
+      "file": "src/store.ts",
+      "line": 1384,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (command && report.kind === \"question\" && !replacing && object(command.payload) &&",
+      "after": "\t\t\tif (command && report.kind === \"question\" && !replacing || object(command.payload) &&",
+      "killedBy": "a-recheck-report-with-string-details-is-refused-and-an-object-replaces-the-question: invalid_replacement_details",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#if (command && report.kind === \"question\" && replacing) {",
+      "file": "src/store.ts",
+      "line": 1388,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (command && report.kind === \"question\" && replacing) {",
+      "after": "\t\t\tif (command || report.kind === \"question\" && replacing) {",
+      "killedBy": "a-question-report-on-an-ordinary-command-keeps-its-string-details: invalid_decision",
+      "verdict": "killed",
+      "ms": 81
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#? { state: \"closed\", reason: \"async_wait_closed\" } : { state: \"unknown\", reason: \"owner_disconnected\" });",
+      "file": "src/decisions.ts",
+      "line": 488,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t? { state: \"closed\", reason: \"async_wait_closed\" } : { state: \"unknown\", reason: \"owner_disconnected\" });",
+      "after": "\t\t\t\t? { state: \"pending\", reason: \"async_wait_closed\" } : { state: \"unknown\", reason: \"owner_disconnected\" });",
+      "killedBy": "a-released-owner-leaves-a-detached-question-resumable-and-its-reissue-rebinds-it: CHECK constraint failed: binding_state IN ('live','expired','closed','unknown')",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#(command.payload.decision_operation === \"recheck\" || command.payload.decision_operation === \"request_permission\")) {",
+      "file": "src/store.ts",
+      "line": 1385,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t(command.payload.decision_operation === \"recheck\" || command.payload.decision_operation === \"request_permission\")) {",
+      "after": "\t\t\t\t(command.payload.decision_operation === \"recheck\" && command.payload.decision_operation === \"request_permission\")) {",
+      "killedBy": "a-recheck-report-with-string-details-is-refused-and-an-object-replaces-the-question: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 79
+    }
+  ],
+  "survivors": []
+}

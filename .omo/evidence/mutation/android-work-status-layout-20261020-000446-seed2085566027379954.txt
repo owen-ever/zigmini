@@ -1,0 +1,51 @@
+seed=2085566027379954 mutants=123 excluded=30 chosen=20
+excluded geometry@ICONST_0#1:0to1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded geometry@ICONST_0#1:0to-1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded geometry@ICONST_0#2:0to1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded geometry@ICONST_0#2:0to-1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded geometry@ICONST_0#3:0to1: dead store to the inline marker $i$f$forEach, never read
+excluded geometry@ICONST_0#3:0to-1: dead store to the inline marker $i$f$forEach, never read
+excluded geometry@ICONST_0#4:0to1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1, never read
+excluded geometry@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1, never read
+excluded geometry@ICONST_0#5:0to1: dead store to the inline marker $i$a$-mapNotNull-WorkStatusKt$geometry$nodes$1, never read
+excluded geometry@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-mapNotNull-WorkStatusKt$geometry$nodes$1, never read
+excluded geometry@ICONST_1#1:1to2: boolean left stays true (only tested against zero)
+excluded geometry@ICONST_0#7:0to1: dead store to the inline marker $i$f$Offset, never read
+excluded geometry@ICONST_0#7:0to-1: dead store to the inline marker $i$f$Offset, never read
+excluded geometry@ICONST_0#8:0to1: dead store to the inline marker $i$f$packFloats, never read
+excluded geometry@ICONST_0#8:0to-1: dead store to the inline marker $i$f$packFloats, never read
+excluded geometry@ICONST_0#9:0to1: dead store to the inline marker $i$f$getX-impl, never read
+excluded geometry@ICONST_0#9:0to-1: dead store to the inline marker $i$f$getX-impl, never read
+excluded geometry@ICONST_0#10:0to1: dead store to the inline marker $i$f$unpackFloat1, never read
+excluded geometry@ICONST_0#10:0to-1: dead store to the inline marker $i$f$unpackFloat1, never read
+excluded geometry@ICONST_0#11:0to1: dead store to the inline marker $i$f$floatFromBits, never read
+excluded geometry@ICONST_0#11:0to-1: dead store to the inline marker $i$f$floatFromBits, never read
+excluded geometry@ICONST_0#12:0to1: dead store to the inline marker $i$f$getY-impl, never read
+excluded geometry@ICONST_0#12:0to-1: dead store to the inline marker $i$f$getY-impl, never read
+excluded geometry@ICONST_0#13:0to1: dead store to the inline marker $i$f$unpackFloat2, never read
+excluded geometry@ICONST_0#13:0to-1: dead store to the inline marker $i$f$unpackFloat2, never read
+excluded geometry@ICONST_0#14:0to1: dead store to the inline marker $i$f$floatFromBits, never read
+excluded geometry@ICONST_0#14:0to-1: dead store to the inline marker $i$f$floatFromBits, never read
+excluded geometry@ICONST_0#15:0to1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1, never read
+excluded geometry@ICONST_0#15:0to-1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1, never read
+excluded geometry$default@ICONST_4#0:4to5: the default-argument mask only ever carries bit 4 (maxChipW), so mask & 5 equals mask & 4
+geometry@BIPUSH#0:6to7 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: free slots are drawn empty expected:<0> but was:<1>
+geometry@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "dev.zigmini.core.WorkStatusItem.getId()" because "item\6" is null
+geometry@LDC#10:30.0to15.0 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: Work:f0 satellite on the ring expected:<Offset(128.4, 204.3)> but was:<Offset(138.2, 226.1)>
+geometry@LDC#4:116.0to58.0 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: the hub is centred between the rows expected:<248.0> but was:<190.0>
+geometry@LDC#6:84.0to0.0 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: the first row 0.0 sits below the user card (52dp)
+geometry@LDC#3:84.0to42.0 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: the hub is centred between the rows expected:<248.0> but was:<206.0>
+geometry@LDC#2:76.0to38.0 killed: AssertionError: 320dp keeps its unchanged 96dp cards expected:<96.0> but was:<115.0>
+geometry@FSUB#4:toFADD killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: Work:f0 satellite faces its card expected:<-1.9922155> but was:<-0.4437827>
+geometry@LDC#9:48.0to24.0 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: Work:f0 link ends at the card middle expected:<132.0> but was:<108.0>
+geometry@LDC#7:116.0to-116.0 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: rows do not overlap
+geometry@ICONST_0#0:0to-1 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: free slots are drawn empty expected:<0> but was:<1>
+geometry@LDC#5:48.0to96.0 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: the hub is centred between the rows expected:<248.0> but was:<296.0>
+geometry@LDC#9:48.0to0.0 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: Work:f0 link ends at the card middle expected:<132.0> but was:<84.0>
+geometry@LDC#1:28.0to-28.0 killed: AssertionError: 320dp keeps its unchanged 96dp cards expected:<96.0> but was:<116.0>
+geometry@BIPUSH#2:32to33 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: Work:f0 satellite on the ring expected:<Offset(128.4, 204.3)> but was:<Offset(0.0, 204.3)>
+geometry@ICONST_0#0:0to1 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: works keep their slot order expected:<[f0, f1, f2, f3, f4, f5]> but was:<[f1, f2, f3, f4, f5]>
+geometry@FADD#0:toFSUB killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: the hub is centred between the rows expected:<248.0> but was:<16.0>
+geometry@LDC#2:76.0to0.0 killed: AssertionError: 320dp keeps its unchanged 96dp cards expected:<96.0> but was:<116.0>
+geometry@LDC#1:28.0to56.0 killed: AssertionError: 320dp keeps its unchanged 96dp cards expected:<96.0> but was:<82.0>
+geometry@BIPUSH#0:6to5 killed: AssertionError: width=296.0 slots=[Running, Running, Running, Running, Running, Running]: works keep their slot order expected:<[f0, f1, f2, f3, f4, f5]> but was:<[f0, f1, f2, f3, f4]>

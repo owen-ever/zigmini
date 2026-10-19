@@ -1,0 +1,233 @@
+{
+  "target": "improvement 66 resource cleanup (src/gc.ts)",
+  "seed": 1735441833,
+  "count": 20,
+  "candidates": 123,
+  "excluded": {
+    "src/gc.ts#statement-deletion#0#return null;": "parseRpcUnits: without the catch's return, body stays undefined and the next line returns null for any non-array"
+  },
+  "ms": 607,
+  "results": [
+    {
+      "id": "src/gc.ts#equality-flip#0#if (roots.kind === \"npm\") {",
+      "file": "src/gc.ts",
+      "line": 181,
+      "operator": "equality-flip",
+      "before": "\tif (roots.kind === \"npm\") {",
+      "after": "\tif (roots.kind !== \"npm\") {",
+      "killedBy": "checkout-lists-backups-only-and-report-adds-up: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 25
+    },
+    {
+      "id": "src/gc.ts#statement-deletion#0#if (ids.length + kinds.length === 0) return null;",
+      "file": "src/gc.ts",
+      "line": 205,
+      "operator": "statement-deletion",
+      "before": "\tif (ids.length + kinds.length === 0) return null;",
+      "after": "",
+      "killedBy": "selection-needs-known-kinds-or-string-ids: {}",
+      "verdict": "killed",
+      "ms": 26
+    },
+    {
+      "id": "src/gc.ts#relational-flip#0#if (index < KEEP_BACKUPS) continue;",
+      "file": "src/gc.ts",
+      "line": 104,
+      "operator": "relational-flip",
+      "before": "\t\tif (index < KEEP_BACKUPS) continue;",
+      "after": "\t\tif (index <= KEEP_BACKUPS) continue;",
+      "killedBy": "backups-keep-the-newest-ten-and-thirty-days: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 25
+    },
+    {
+      "id": "src/gc.ts#statement-deletion#0#return out;",
+      "file": "src/gc.ts",
+      "line": 109,
+      "operator": "statement-deletion",
+      "before": "\treturn out;",
+      "after": "",
+      "killedBy": "backups-keep-the-newest-ten-and-thirty-days: undefined is not an object (evaluating 'list.map')",
+      "verdict": "killed",
+      "ms": 20
+    },
+    {
+      "id": "src/gc.ts#return-change#0#if (name === \"\" || name.startsWith(\"..\") || name.includes(sep)) return null;",
+      "file": "src/gc.ts",
+      "line": 92,
+      "operator": "return-change",
+      "before": "\tif (name === \"\" || name.startsWith(\"..\") || name.includes(sep)) return null;",
+      "after": "\tif (name === \"\" || name.startsWith(\"..\") || name.includes(sep)) return \"context_changed\";",
+      "killedBy": "current-link-must-name-a-direct-child: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 24
+    },
+    {
+      "id": "src/gc.ts#equality-flip#0#if (units === null) return [];",
+      "file": "src/gc.ts",
+      "line": 170,
+      "operator": "equality-flip",
+      "before": "\tif (units === null) return [];",
+      "after": "\tif (units !== null) return [];",
+      "killedBy": "daemons-only-stop-verdicts-with-pids: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 24
+    },
+    {
+      "id": "src/gc.ts#statement-deletion#0#if (units === null) return [];",
+      "file": "src/gc.ts",
+      "line": 170,
+      "operator": "statement-deletion",
+      "before": "\tif (units === null) return [];",
+      "after": "",
+      "killedBy": "daemons-only-stop-verdicts-with-pids: null is not an object (evaluating '(await deps.rpcUnits()).filter')",
+      "verdict": "killed",
+      "ms": 20
+    },
+    {
+      "id": "src/gc.ts#statement-deletion#0#if (name === \"\" || name.startsWith(\"..\") || name.includes(sep)) return null;",
+      "file": "src/gc.ts",
+      "line": 92,
+      "operator": "statement-deletion",
+      "before": "\tif (name === \"\" || name.startsWith(\"..\") || name.includes(sep)) return null;",
+      "after": "",
+      "killedBy": "current-link-must-name-a-direct-child: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 25
+    },
+    {
+      "id": "src/gc.ts#negation-removal#1#return rel !== \"\" && !rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "file": "src/gc.ts",
+      "line": 80,
+      "operator": "negation-removal",
+      "before": "\treturn rel !== \"\" && !rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "after": "\treturn rel !== \"\" && !rel.startsWith(\"..\") && isAbsolute(rel);",
+      "killedBy": "checkout-lists-backups-only-and-report-adds-up: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 25
+    },
+    {
+      "id": "src/gc.ts#number-shift#0#return { kind: roots.kind, total: candidates.length, bytes: candidates.reduce((sum, c) => sum + (c.bytes ?? 0), 0), counts, candidates };",
+      "file": "src/gc.ts",
+      "line": 195,
+      "operator": "number-shift",
+      "before": "\treturn { kind: roots.kind, total: candidates.length, bytes: candidates.reduce((sum, c) => sum + (c.bytes ?? 0), 0), counts, candidates };",
+      "after": "\treturn { kind: roots.kind, total: candidates.length, bytes: candidates.reduce((sum, c) => sum + (c.bytes ?? 1), 0), counts, candidates };",
+      "killedBy": "checkout-lists-backups-only-and-report-adds-up: an unreadable size counts as nothing",
+      "verdict": "killed",
+      "ms": 25
+    },
+    {
+      "id": "src/gc.ts#number-shift#0#const previous = recorded !== \"\" ? recorded : others[0]?.name ?? null;",
+      "file": "src/gc.ts",
+      "line": 121,
+      "operator": "number-shift",
+      "before": "\tconst previous = recorded !== \"\" ? recorded : others[0]?.name ?? null;",
+      "after": "\tconst previous = recorded !== \"\" ? recorded : others[1]?.name ?? null;",
+      "killedBy": "omo-folders-spare-current-previous-and-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 24
+    },
+    {
+      "id": "src/gc.ts#equality-flip#0#if (current === null) return [];",
+      "file": "src/gc.ts",
+      "line": 114,
+      "operator": "equality-flip",
+      "before": "\tif (current === null) return [];",
+      "after": "\tif (current !== null) return [];",
+      "killedBy": "omo-folders-spare-current-previous-and-running: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 24
+    },
+    {
+      "id": "src/gc.ts#logical-flip#1#const old = entries.filter((entry) => entry.type === \"dir\" && TEMP_NAME.test(entry.name) && now - entry.mtimeMs > TEMP_MIN_AGE_MS);",
+      "file": "src/gc.ts",
+      "line": 154,
+      "operator": "logical-flip",
+      "before": "\tconst old = entries.filter((entry) => entry.type === \"dir\" && TEMP_NAME.test(entry.name) && now - entry.mtimeMs > TEMP_MIN_AGE_MS);",
+      "after": "\tconst old = entries.filter((entry) => entry.type === \"dir\" && TEMP_NAME.test(entry.name) || now - entry.mtimeMs > TEMP_MIN_AGE_MS);",
+      "killedBy": "temp-dirs-old-unused-and-named-by-no-process: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 24
+    },
+    {
+      "id": "src/gc.ts#number-shift#0#if (old.length === 0) return [];",
+      "file": "src/gc.ts",
+      "line": 155,
+      "operator": "number-shift",
+      "before": "\tif (old.length === 0) return [];",
+      "after": "\tif (old.length === 1) return [];",
+      "killedBy": "temp-dirs-old-unused-and-named-by-no-process: no ps when no folder is old enough",
+      "verdict": "killed",
+      "ms": 24
+    },
+    {
+      "id": "src/gc.ts#statement-deletion#0#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/gc.ts",
+      "line": 200,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "",
+      "killedBy": "selection-needs-known-kinds-or-string-ids: Cannot destructure property 'ids' from null or undefined value",
+      "verdict": "killed",
+      "ms": 20
+    },
+    {
+      "id": "src/gc.ts#statement-deletion#0#if (typeof version !== \"string\" || typeof verdict !== \"string\" || typeof ageMs !== \"number\" || typeof rssKb !== \"number\") return null;",
+      "file": "src/gc.ts",
+      "line": 240,
+      "operator": "statement-deletion",
+      "before": "\t\tif (typeof version !== \"string\" || typeof verdict !== \"string\" || typeof ageMs !== \"number\" || typeof rssKb !== \"number\") return null;",
+      "after": "",
+      "killedBy": "rpc-listing-is-all-or-nothing: [{\"version\":5,\"verdict\":\"stop\",\"pids\":[2,701],\"ageMs\":5,\"rssKb\":7,\"clients\":[]}]",
+      "verdict": "killed",
+      "ms": 25
+    },
+    {
+      "id": "src/gc.ts#negation-removal#1#if (!Array.isArray(pids) || !pids.every((pid) => Number.isInteger(pid) && pid > 1)) return null;",
+      "file": "src/gc.ts",
+      "line": 241,
+      "operator": "negation-removal",
+      "before": "\t\tif (!Array.isArray(pids) || !pids.every((pid) => Number.isInteger(pid) && pid > 1)) return null;",
+      "after": "\t\tif (!Array.isArray(pids) || pids.every((pid) => Number.isInteger(pid) && pid > 1)) return null;",
+      "killedBy": "rpc-listing-is-all-or-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 25
+    },
+    {
+      "id": "src/gc.ts#statement-deletion#0#return { cleaned, failed, missing };",
+      "file": "src/gc.ts",
+      "line": 225,
+      "operator": "statement-deletion",
+      "before": "\treturn { cleaned, failed, missing };",
+      "after": "",
+      "killedBy": "clean-acts-only-on-picked-current-candidates: undefined is not an object (evaluating 'byId.missing')",
+      "verdict": "killed",
+      "ms": 21
+    },
+    {
+      "id": "src/gc.ts#logical-flip#1#return rel !== \"\" && !rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "file": "src/gc.ts",
+      "line": 80,
+      "operator": "logical-flip",
+      "before": "\treturn rel !== \"\" && !rel.startsWith(\"..\") && !isAbsolute(rel);",
+      "after": "\treturn rel !== \"\" && !rel.startsWith(\"..\") || !isAbsolute(rel);",
+      "killedBy": "paths-stay-inside-their-root-and-off-protected-folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 24
+    },
+    {
+      "id": "src/gc.ts#statement-deletion#0#if (!Array.isArray(body)) return null;",
+      "file": "src/gc.ts",
+      "line": 236,
+      "operator": "statement-deletion",
+      "before": "\tif (!Array.isArray(body)) return null;",
+      "after": "",
+      "killedBy": "rpc-listing-is-all-or-nothing: {} is not iterable",
+      "verdict": "killed",
+      "ms": 26
+    }
+  ],
+  "survivors": []
+}

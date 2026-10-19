@@ -1,6 +1,6 @@
 {
   "name": "zigmini",
-  "version": "0.8.0-beta.3",
+  "version": "0.8.0-beta.4",
   "type": "module",
   "bin": {
     "zigmini": "bin/zigmini"
@@ -21,9 +21,12 @@
     "!host/omo-check/*.ts",
     "!host/omo-check/patches/README.md",
     "assets/",
+    "docs/manual.md",
+    "docs/manual.ko.md",
     "LICENSE.md",
     "THIRD_PARTY_NOTICES.md",
-    "README.md"
+    "README.md",
+    "README.ko.md"
   ],
   "license": "SEE LICENSE IN LICENSE.md",
   "zigmini": {

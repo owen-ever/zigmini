@@ -1,0 +1,25 @@
+seed=2084902411019192 mutants=31 excluded=12 chosen=12
+excluded sourceContext@ICONST_0#0:0to1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded sourceContext@ICONST_0#0:0to-1: dead store to the inline marker $i$f$mapNotNull, never read
+excluded sourceContext@ICONST_0#1:0to1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded sourceContext@ICONST_0#1:0to-1: dead store to the inline marker $i$f$mapNotNullTo, never read
+excluded sourceContext@ICONST_0#2:0to1: dead store to the inline marker $i$f$forEach, never read
+excluded sourceContext@ICONST_0#2:0to-1: dead store to the inline marker $i$f$forEach, never read
+excluded sourceContext@ICONST_0#3:0to1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded sourceContext@ICONST_0#3:0to-1: dead store to the inline marker $i$a$-forEach-CollectionsKt___CollectionsKt$mapNotNullTo$1$iv$iv, never read
+excluded sourceContext@ICONST_0#4:0to1: dead store to the inline marker $i$a$-mapNotNull-DecisionsKt$sourceContext$1, never read
+excluded sourceContext@ICONST_0#4:0to-1: dead store to the inline marker $i$a$-mapNotNull-DecisionsKt$sourceContext$1, never read
+excluded sourceContext@ICONST_0#5:0to1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+excluded sourceContext@ICONST_0#5:0to-1: dead store to the inline marker $i$a$-let-CollectionsKt___CollectionsKt$mapNotNullTo$1$1$iv$iv, never read
+sourceContext@IFLE#0:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[ContextMessage(seq=0, fromUser=true, text=zero), ContextMessage(seq=-1, fromUser=true, text=negative)]>
+sourceContext@IFNULL#3:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[]>
+sourceContext@IFEQ#2:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[]>
+sourceContext@IFNULL#0:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[]>
+sourceContext@IFLE#0:boundary killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로), ContextMessage(seq=0, fromUser=true, text=zero)]>
+sourceContext@IFEQ#4:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[]>
+sourceContext@IFNONNULL#0:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[]>
+sourceContext@IFEQ#0:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[]>
+sourceContext@IFNULL#2:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[]>
+sourceContext@IFNE#0:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=7, fromUser=false, text=role)]>
+sourceContext@IFNE#1:negate killed: AssertionError: expected:<[ContextMessage(seq=5, fromUser=false, text=실행할까요?), ContextMessage(seq=6, fromUser=true, text=확인함으로)]> but was:<[ContextMessage(seq=6, fromUser=true, text=확인함으로), ContextMessage(seq=7, fromUser=false, text=role)]>
+sourceContext@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<dev.zigmini.core.ContextMessage>

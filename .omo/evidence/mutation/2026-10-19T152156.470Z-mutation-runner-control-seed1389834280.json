@@ -1,0 +1,73 @@
+{
+  "target": "bug 121 mutation runner (control)",
+  "seed": 1389834280,
+  "count": 4,
+  "candidates": 11,
+  "excluded": {
+    "scripts/mutation-run.ts#boolean-flip#1#rmSync(LOCK, { recursive: true, force: true });": "the path was just created or read by this process; force only matters if another process removes it in between, a race no single-process guard can produce",
+    "scripts/mutation-run.ts#boolean-flip#1#if (lockOwner() === process.pid) rmSync(LOCK, { recursive: true, force: true });": "the path was just created or read by this process; force only matters if another process removes it in between, a race no single-process guard can produce",
+    "scripts/mutation-run.ts#boolean-flip#0#ownsLock = false;": "the flag only stops a second release; the second release reads the pid file, which no longer names this process once the lock was removed, so it removes nothing",
+    "scripts/mutation-run.ts#number-shift#0#}, limitS * 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const deadline = started + TOTAL_S * 1000;": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const remainingS = Math.floor((deadline - performance.now()) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#number-shift#0#const seconds = Math.round((performance.now() - started) / 1000);": "changes a millisecond conversion by 0.1%; limits and reports are whole seconds, so no deterministic guard can tell the two apart",
+    "scripts/mutation-run.ts#relational-flip#0#if (owner > 0 && (await ancestors()).has(owner)) {": "owner 0 (no pid file) is never in the ancestor set: the ancestor walk stops at a parent pid of 0",
+    "scripts/mutation-run.ts#relational-flip#0#if (owner > 0 && !alive(owner)) {": "owner 0 reaches alive(0), and kill(0, 0) signals this process group, so 0 always counts as alive and is never reclaimed",
+    "scripts/mutation-run.ts#number-shift#0#if (owner > 0 && !alive(owner)) {": "owner 1 never reaches this line: pid 1 is an ancestor of every process, so the line before reuses the lock",
+    "test/fixtures/mutation.ts#statement-deletion#0#if (code !== \"ESRCH\" && code !== \"EPERM\") throw error;": "process.kill with a known signal name on this process's own descendants fails only with ESRCH or EPERM, which are already ignored; no other error can reach the deleted throw",
+    "test/fixtures/mutation.ts#relational-flip#0#for (let round = 0; round < 3; round++) {": "the stop passes repeat only to catch processes forked while the tree is collected; two, three or four passes give the same tree unless a process forks in that moment, a race no guard can produce",
+    "test/fixtures/mutation.ts#number-shift#0#for (let round = 0; round < 3; round++) {": "the stop passes repeat only to catch processes forked while the tree is collected; two, three or four passes give the same tree unless a process forks in that moment, a race no guard can produce",
+    "test/fixtures/mutation.ts#number-shift#1#for (let round = 0; round < 3; round++) {": "the stop passes repeat only to catch processes forked while the tree is collected; two, three or four passes give the same tree unless a process forks in that moment, a race no guard can produce",
+    "test/fixtures/mutation.ts#logical-flip#0#if (pid && ppid) parents.set(pid, ppid);": "ps lists no pid 0, and a parent pid of 0 (launchd) is never in the tree, so entries with a zero never join it",
+    "test/fixtures/mutation.ts#equality-flip#1#if (code !== \"ESRCH\" && code !== \"EPERM\") throw error;": "EPERM from a group signal appeared only by chance on macOS while group members were exiting; a deterministic guard would have to signal another user's process group",
+    "test/fixtures/mutation.ts#boolean-flip#0#for (const [pid, ppid] of parents) if (tree.has(ppid) && !tree.has(pid)) { tree.add(pid); grew = true; }": "ps lists processes by rising pid and a child's pid is above its parent's unless pids wrapped around, so one pass over the list already collects the whole tree"
+  },
+  "ms": 3973,
+  "results": [
+    {
+      "id": "test/fixtures/mutation.ts#equality-flip#0#if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 333,
+      "operator": "equality-flip",
+      "before": "\tif (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);",
+      "after": "\tif (control.killedBy === null) throw new Error(`mutation_control_killed: ${control.killedBy}`);",
+      "killedBy": "slow-control-fails-the-run-and-fast-control-passes: error Error: mutation_control_killed: null",
+      "verdict": "killed",
+      "ms": 854
+    },
+    {
+      "id": "test/fixtures/mutation.ts#relational-flip#0#return ms > limitMs / 10;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 326,
+      "operator": "relational-flip",
+      "before": "\treturn ms > limitMs / 10;",
+      "after": "\treturn ms >= limitMs / 10;",
+      "killedBy": "limit-follows-env-then-spec-then-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 957
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#return spec.timeoutMs ?? MUTANT_TIMEOUT_MS;",
+      "file": "test/fixtures/mutation.ts",
+      "line": 184,
+      "operator": "statement-deletion",
+      "before": "\treturn spec.timeoutMs ?? MUTANT_TIMEOUT_MS;",
+      "after": "",
+      "killedBy": "slow-control-fails-the-run-and-fast-control-passes: error Error: mutation_control_killed: timeout: no verdict in undefined ms (SIGKILL)",
+      "verdict": "killed",
+      "ms": 126
+    },
+    {
+      "id": "test/fixtures/mutation.ts#statement-deletion#0#if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);",
+      "file": "test/fixtures/mutation.ts",
+      "line": 333,
+      "operator": "statement-deletion",
+      "before": "\tif (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);",
+      "after": "",
+      "killedBy": "slow-control-fails-the-run-and-fast-control-passes: error ",
+      "verdict": "killed",
+      "ms": 962
+    }
+  ],
+  "survivors": []
+}
