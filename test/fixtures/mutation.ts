@@ -232,8 +232,12 @@ export async function killTree(root: number): Promise<void> {
 // group. SIGINT, SIGTERM and SIGHUP count as a parent death. Then it removes the cleanup paths and ends like the command
 // (same exit code, or the same signal). The script has no &&, ||, ! or number literals on purpose: the line-based mutation
 // operators then cannot turn the tree walk into "every process on the machine" (a perl kill does not stop at EPERM).
+// The cleanup paths end at a "--" (no count to shift) and only paths named zgw-mutant-* are removed: a count mutant once
+// shifted the bun binary into the cleanup list and deleted it (bug 133, 2026-10-19).
 const SUPERVISOR = `use POSIX ":sys_wait_h"; use File::Path "remove_tree"; use IO::Select;
-my $n = shift @ARGV; my @clean = splice(@ARGV, 0, $n);
+my @clean;
+while (@ARGV) { my $arg = shift @ARGV; last if $arg eq "--"; push @clean, $arg; }
+@clean = grep { m{/zgw-mutant-[^/]+$} } @clean;
 my ($status, $gone);
 pipe(my $wake, my $waker) or die "pipe: $!";
 $SIG{CHLD} = sub { syswrite($waker, "\\n") };
@@ -272,7 +276,7 @@ exit WEXITSTATUS($status);
  * process dies the pipe closes, and the supervisor kills the command's tree and removes `cleanup`.
  */
 export function supervised(command: readonly string[], cleanup: readonly string[] = []): string[] {
-	return ["/usr/bin/perl", "-e", SUPERVISOR, String(cleanup.length), ...cleanup, ...command];
+	return ["/usr/bin/perl", "-e", SUPERVISOR, ...cleanup, "--", ...command];
 }
 
 /**

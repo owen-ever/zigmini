@@ -24,7 +24,7 @@ export const CHILD_REGIONS: readonly MutationRegion[] = [
 ];
 /** Bug 133: the supervisor script (perl in a template string; the line-based operators still apply) and the temp dirs. */
 export const SUPERVISOR_REGIONS: readonly MutationRegion[] = [
-	{ file: "test/fixtures/mutation.ts", anchor: "const SUPERVISOR = ", lines: 34 },
+	{ file: "test/fixtures/mutation.ts", anchor: "const SUPERVISOR = ", lines: 36 },
 	{ file: "test/fixtures/mutation.ts", anchor: "export function supervised" },
 	{ file: "test/fixtures/mutation.ts", anchor: "export function childTemp" },
 ];
@@ -279,6 +279,13 @@ export const VERDICT_GUARDS: readonly Guard<Modules>[] = [
 				ok(own?.startsWith(join(temp, "zgw-mutant-tmp-")), `child temp ${own}`);
 				deepStrictEqual(readdirSync(own!), []);
 				rmSync(own!, { recursive: true });
+				mkdirSync(join(temp, "zgw-mutant-gone"));
+				mkdirSync(join(temp, "keep"));
+				writeFileSync(join(temp, "victim"), "");
+				const supervisor = Bun.spawn(m.mutation.supervised(["/usr/bin/true"], [join(temp, "zgw-mutant-gone"), join(temp, "keep"), join(temp, "victim")]),
+					{ stdin: "pipe", stdout: "ignore", stderr: "ignore" });
+				strictEqual(await supervisor.exited, 0);
+				deepStrictEqual(readdirSync(temp).sort(), ["keep", "victim"], "the supervisor removed a path not named zgw-mutant-*");
 			} finally {
 				if (saved === undefined) delete process.env.TMPDIR;
 				else process.env.TMPDIR = saved;
