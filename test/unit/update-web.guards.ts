@@ -1,6 +1,7 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import type * as UpdateModule from "../../web/update.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for plan Todo 22 (web/update.js, the header line and the 설정 "업데이트" area). They take the module
 // as a parameter so the mutation run can execute them against a mutated copy. Expected texts are literals on purpose.
@@ -96,3 +97,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/update.js", anchor: "export function updateView(" },
 	{ file: "web/update.js", anchor: "export function checkFailedLine(" },
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "update.js")) as Modules;

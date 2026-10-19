@@ -359,3 +359,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/setup.ts", anchor: "async function domainCheckStep(" },
 	{ file: "src/cli/setup.ts", anchor: "if (typeof options.domain === \"string\") {", lines: 4 },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	access: await import(join(src, "cli", "access.ts")) as Modules["access"],
+	setup: await import(join(src, "cli", "setup.ts")) as Modules["setup"],
+});

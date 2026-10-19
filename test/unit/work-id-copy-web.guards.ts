@@ -1,6 +1,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import type * as WorkId from "../../web/workid.js";
 import type { Guard } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for improvement 76 (right-click on a work card copies its full work id).
 // They take the module as a parameter so the mutation run can execute them against a mutated copy of web/workid.js.
@@ -131,3 +132,6 @@ export const MUTATION_REGIONS = [
 	{ file: "web/workid.js", anchor: "export async function onWorkCardMenu" },
 	{ file: "web/workid.js", anchor: "export function copyNotice" },
 ] as const;
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "workid.js")) as Modules;

@@ -1,6 +1,7 @@
 import { deepStrictEqual, notStrictEqual, strictEqual } from "node:assert/strict";
 import type * as Profile from "../../web/profile.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for improvement 87 (the agent's chat bubbles follow the agent profile: name and icon). They take
 // the module as a parameter so the mutation run can execute them against a mutated copy of web/profile.js. node:assert is
@@ -137,3 +138,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/profile.js", anchor: "export function nameAgentRows" },
 	{ file: "web/profile.js", anchor: "export function iconAgentRows" },
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "profile.js")) as Modules;

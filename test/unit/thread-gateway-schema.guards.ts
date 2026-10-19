@@ -228,3 +228,6 @@ export const GUARDS: readonly Guard<Schema>[] = [
 		}),
 	},
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Schema> => await import(join(root, SCRIPT_FILE)) as Schema;

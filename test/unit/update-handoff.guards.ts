@@ -275,3 +275,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/strategy.ts", anchor: "export function externalHandoff(" },
 	{ file: "src/update/strategy.ts", anchor: "export function chooseStrategy(" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	handoff: await import(join(src, "update", "handoff.ts")) as Modules["handoff"],
+	strategy: await import(join(src, "update", "strategy.ts")) as Modules["strategy"],
+});

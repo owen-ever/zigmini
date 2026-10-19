@@ -1,6 +1,8 @@
 import { expect, test } from "bun:test";
-import { enumerateMutants, RELATIONAL_FLIP, runMutant, sampleMutants, type MutationOperator, type MutantResult } from "../fixtures/mutation.ts";
-import { POLICY_GUARDS, RESOURCE_GUARDS, type Modules } from "../unit/overlap-policy.guards.ts";
+import { join } from "node:path";
+import { enumerateMutants, type GuardSpec, type MutantResult, type MutationOperator, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/overlap-policy.guards.ts"), guards: ["POLICY_GUARDS", "RESOURCE_GUARDS"] };
 
 const EQUIVALENT: Readonly<Record<string, string>> = {
 	"src/runtime/resource-sample.ts#relational-flip#0#while (pending.length > 0) {":
@@ -24,20 +26,14 @@ test("overlap policy and resource parser guards kill seeded source mutants", asy
 	];
 	const candidates = enumerateMutants(regions, [RELATIONAL_FLIP, THRESHOLD_SHIFT]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, Number(process.env.ZGW_MUTATION_COUNT ?? 64));
-	const load = async (src: string): Promise<Modules> => ({
-		policy: await import(`${src}/runtime/overlap-policy.ts`),
-		resource: await import(`${src}/runtime/resource-sample.ts`),
-	});
-	const guards = [...POLICY_GUARDS, ...RESOURCE_GUARDS];
-	const control = await load(new URL("../../src", import.meta.url).pathname);
-	for (const guard of guards) await guard.run(control);
+	await runControl(sample[0]!, SPEC);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	console.log(`MUTATION_EQUIVALENT ${JSON.stringify(EQUIVALENT)}`);
 	const results: MutantResult[] = [];
 	const started = performance.now();
 	for (const mutant of sample) {
 		if (performance.now() - started > 120_000) throw new Error(`mutation_budget_exceeded:${seed}`);
-		const result = await runMutant(mutant, load, guards);
+		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);
 	}
