@@ -626,6 +626,14 @@
 - **담당:** 미배정(배포 뒤 main이 맡김). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `.omo/evidence/bug118-293c7e06/mutation-stall.md`, `test-mutation.log`(main 체크아웃).
 
+### 123. 버그 118 수정의 세션 경로 재시도 대기시간 조건을 뮤테이션 감시 테스트가 잡지 못함
+
+- **증상(확인됨):** 로컬 `bun run test:mutation`의 `test/mutation/runtime-generations.test.ts`에서 변이 하나가 살아남습니다. 변이: `src/omo/generations.ts:72`의 `hint > 0`을 `hint > 1`로 바꿈(number-shift). 시드 1939046677에서 23/24를 잡습니다.
+- **원인(확인됨):** 버그 118 수정(dev `1befd57`)이 더한 재시도 대기시간 선택(OMO가 준 대기 힌트가 양수일 때만 쓰고, 아니면 `SESSION_PATH_RETRY_MS`)에 힌트가 정확히 1인 경우를 보는 감시 테스트가 없습니다. 같은 시드로 origin/dev 단독 트리에서도 재현됩니다(작업 256e74a3의 OMO 5.1.35 변경과 무관).
+- **영향:** 힌트가 정확히 1ms일 때만 동작이 달라집니다. 운영 동작 영향은 확인되지 않았습니다. 로컬 뮤테이션 실행이 이 변이를 뽑으면 실패합니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `ZGW_MUTATION_SEED=1939046677 bun test test/mutation/runtime-generations.test.ts`(origin/dev `1befd57`, 작업 256e74a3 브랜치 모두 23/24).
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
