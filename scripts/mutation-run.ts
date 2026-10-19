@@ -163,16 +163,22 @@ async function main(): Promise<number> {
 	return counts.passed === files.length ? 0 : 1;
 }
 
+// Bug 133: once a signal arrived, the run ends only through its handler (exit 128 + signal). The main flow may finish first
+// when the handler's kill ends the current file; it then waits for the handler instead of exiting with its own code.
+let interrupted: Promise<void> | null = null;
 for (const [signal, number] of Object.entries(SIGNALS)) {
-	process.on(signal, async () => {
-		console.log(`MUTATION_INTERRUPTED signal=${signal}`);
-		if (current) await killTree(current.pid);
-		if (currentTemp) {
-			await reapTree(currentTemp);
-			removeTemp(currentTemp);
-		}
-		releaseLock();
-		process.exit(128 + number);
+	process.on(signal, () => {
+		interrupted ??= (async () => {
+			console.log(`MUTATION_INTERRUPTED signal=${signal}`);
+			const temp = currentTemp;
+			if (current) await killTree(current.pid);
+			if (temp) {
+				await reapTree(temp);
+				removeTemp(temp);
+			}
+			releaseLock();
+			process.exit(128 + number);
+		})();
 	});
 }
 process.on("exit", releaseLock);
@@ -180,7 +186,10 @@ process.on("exit", releaseLock);
 let code = 1;
 try {
 	code = await main();
+} catch (error) {
+	if (!interrupted) throw error;
 } finally {
 	releaseLock();
 }
+if (interrupted) await interrupted;
 process.exit(code);
