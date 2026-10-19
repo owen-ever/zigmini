@@ -13,6 +13,10 @@ import { join } from "node:path";
  *
  * Bug 67: a fake container counts as running from its "start" log line until its "end" line; the fake answers
  * `docker ps --filter volume=zigmini-android-gradle` with those ids (FAKE_PS_FAIL makes `docker ps` fail).
+ *
+ * Bug 141: the bug 65 cleanup runs only while the test process lives. Each sandbox therefore has a reaper
+ * (test/fixtures/build-lock-reaper.pl) whose stdin is a pipe from the test process: when cleanup closes it, or the test
+ * process dies (SIGKILL, a time limit), the reaper kills every process that names the sandbox and removes the sandbox.
  */
 export interface Guard {
 	readonly name: string;
@@ -20,6 +24,7 @@ export interface Guard {
 }
 
 export const REPO_SCRIPT = join(import.meta.dir, "../../android/build.sh");
+const REAPER = join(import.meta.dir, "../fixtures/build-lock-reaper.pl");
 
 const FAKE_DOCKER = `#!/bin/sh
 [ "$1" = image ] && exit 0
@@ -53,7 +58,7 @@ async function within<T>(promise: Promise<T>, ms: number, what: string): Promise
 	}
 }
 
-function sandbox(script: string) {
+export function sandbox(script: string) {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-build-lock-"));
 	mkdirSync(join(dir, "android"));
 	mkdirSync(join(dir, "bin"));
@@ -61,6 +66,7 @@ function sandbox(script: string) {
 	chmodSync(join(dir, "android/build.sh"), 0o755);
 	writeFileSync(join(dir, "bin/docker"), FAKE_DOCKER);
 	chmodSync(join(dir, "bin/docker"), 0o755);
+	const reaper = Bun.spawn(["/usr/bin/perl", REAPER, dir], { stdin: "pipe", stdout: "ignore", stderr: "inherit" });
 	const lock = join(dir, "gradle.lock");
 	const runs: Run[] = [];
 	const start = (id: string, env: Record<string, string> = {}): Run => {
@@ -120,6 +126,8 @@ function sandbox(script: string) {
 			await Promise.all(runs.map((run) => run.proc.exited));
 			await within(Promise.all(runs.map((run) => run.closed)), 5_000, `bug 65: a process of ${dir} still holds the build output pipes`);
 		} finally {
+			reaper.stdin.end();
+			await reaper.exited;
 			rmSync(dir, { recursive: true, force: true });
 		}
 	};
