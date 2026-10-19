@@ -6,11 +6,14 @@
  * with SIGKILL and reported with its seed; files left when the run limit ends are reported as not run. The lock is
  * released on success, failure, limit and SIGINT/SIGTERM/SIGHUP. A lock held by an ancestor process (a caller that
  * took the lock around this command) is used as is and left to that caller. Arguments filter file names by substring.
+ * Bug 133: each file runs under the supervisor with TMPDIR (and ZGW_MUTATION_TMP) set to its own temp dir, so a killed
+ * run script leaves no file process and every file's temp dirs are removed when the file ends.
  */
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Subprocess } from "bun";
-import { killGroup, killTree } from "../test/fixtures/mutation.ts";
+import { killGroup, killTree, supervised } from "../test/fixtures/mutation.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const LOCK = process.env.ZGW_HEAVY_LOCK ?? "/tmp/zgw-heavy.lock";
@@ -22,6 +25,7 @@ const SIGNALS = { SIGHUP: 1, SIGINT: 2, SIGTERM: 15 } as const;
 
 let ownsLock = false;
 let current: Subprocess | null = null;
+let currentTemp: string | null = null;
 
 function alive(pid: number): boolean {
 	try {
@@ -95,8 +99,10 @@ async function pump(stream: ReadableStream<Uint8Array>, sink: NodeJS.WriteStream
 }
 
 async function runFile(file: string, limitS: number): Promise<{ outcome: "passed" | "failed" | "timeout"; seed: string }> {
-	const child = Bun.spawn(["/usr/bin/perl", "-e", "setpgrp(0, 0); exec @ARGV or die $!", process.execPath, "test", file],
-		{ cwd: ROOT, env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+	const temp = mkdtempSync(join(tmpdir(), "zgw-mutant-run-"));
+	currentTemp = temp;
+	const child = Bun.spawn(supervised([process.execPath, "test", file], [temp]),
+		{ cwd: ROOT, env: { ...process.env, TMPDIR: temp, ZGW_MUTATION_TMP: temp }, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
 	current = child;
 	const seen: string[] = [];
 	const output = Promise.all([pump(child.stdout, process.stdout, seen), pump(child.stderr, process.stderr, seen)]);
@@ -111,6 +117,8 @@ async function runFile(file: string, limitS: number): Promise<{ outcome: "passed
 	await killing;
 	killGroup(child.pid);
 	current = null;
+	rmSync(temp, { recursive: true, force: true });
+	currentTemp = null;
 	await output;
 	const seed = /MUTATION_SEED seed=(\d+)/.exec(seen.join(""))?.[1] ?? "unknown";
 	if (timedOut) return { outcome: "timeout", seed };
@@ -157,6 +165,7 @@ for (const [signal, number] of Object.entries(SIGNALS)) {
 	process.on(signal, async () => {
 		console.log(`MUTATION_INTERRUPTED signal=${signal}`);
 		if (current) await killTree(current.pid);
+		if (currentTemp) rmSync(currentTemp, { recursive: true, force: true });
 		releaseLock();
 		process.exit(128 + number);
 	});

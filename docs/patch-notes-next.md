@@ -461,11 +461,14 @@
 ### 133. 변이 실행기 감시 테스트가 CPU 100%로 도는 고아 `bun test` 프로세스와 임시 폴더를 남김
 
 - **증상(확인됨, 2026-10-19 17:3x KST 작업 6d8ebd0d 관찰):** PID 36712 `bun test …/zgw-mutation-runner-guard-jPZMjE/suites/00-spin.test.ts`가 15:41부터 부모 없이(PPID 1) CPU 100%로 돌고 있습니다. 임시 폴더 `$TMPDIR/zgw-mutation-runner-guard-*`는 10개 남아 있습니다.
-- **원인(추정):** `test/unit/mutation-runner.guards.ts`의 무한 반복 스위트(`spin`)는 `killGroup`·`killTree`가 정리한다고 가정합니다. `bun run test:mutation`에서 이 두 함수의 변이를 돌리면 정리 코드 자체가 바뀌므로, 감시 테스트가 "spinning suite still running"으로 변이를 잡아도 남은 프로세스는 아무도 끄지 않습니다. 임시 폴더도 실패 경로에서 지우지 않는 것으로 보입니다.
+- **원인(확인됨, 작업 83cab1da):** 실행기는 자식을 자기 프로세스 그룹(`setpgrp`)으로 띄웠지만, 그 자식을 끝내는 길은 부모가 살아 있을 때의 시간 초과(`killTree`)와 정상 종료 뒤 그룹 종료(`killGroup`)뿐이었습니다. 부모(`bun test` 파일, 감시 시험 자식, `scripts/mutation-run.ts`)가 SIGKILL·시간 초과·`bun test` 시험 제한으로 먼저 끝나면, 자기 그룹을 가진 자식은 부모 1로 넘어가고 아무도 끝내지 않습니다. 임시 폴더(`zgw-mutant-*`, 감시 시험 트리 `zgw-mutation-runner-guard-*`)는 그 부모의 `finally`에서만 지웠으므로 함께 남았습니다. 새 시험 4개가 수정 전 코드에서 이 현상을 재현했습니다(실행 스크립트를 SIGKILL로 끝내면 스핀 스위트와 그 손자, 임시 폴더가 남음).
+- **15:41 사례(일부 추정):** 작업 cb6ac0c0의 최종 확인 실행(`bun scripts/mutation-run.ts mutation-runner`, 커밋 908bb5d, 시드 621887949)의 script-lock 단계에서 두 번째 변이가 `crash: exit 137`로 끝났습니다(증거 JSON, 확인됨). 고아 시작 시각 15:41:29가 이 변이의 실행 구간(약 15:41:26~15:41:30)에 들어갑니다. 감시 시험 자식이 SIGKILL로 먼저 죽어 그 자식이 띄운 00-spin 스위트가 남았다고 봅니다(추정). 누가 SIGKILL을 보냈는지는 기록이 지워져 확인하지 못했습니다.
+- **이전 원인 추정(대체됨):** `test/unit/mutation-runner.guards.ts`의 무한 반복 스위트(`spin`)는 `killGroup`·`killTree`가 정리한다고 가정합니다. `bun run test:mutation`에서 이 두 함수의 변이를 돌리면 정리 코드 자체가 바뀌므로, 감시 테스트가 "spinning suite still running"으로 변이를 잡아도 남은 프로세스는 아무도 끄지 않습니다. 임시 폴더도 실패 경로에서 지우지 않는 것으로 보입니다.
 - **영향:** 같은 맥의 CPU 한 코어를 계속 쓰고, 공용 잠금 아래의 다른 무거운 실행(전체 테스트, 뮤테이션)을 느리게 할 수 있습니다. 운영 게이트웨이 동작에는 영향이 없습니다.
 - **해결안(제안):** 감시 테스트가 끝날 때 변이되지 않은 원본 정리 코드(또는 `process.kill(-pgid, "SIGKILL")`)로 스위트 프로세스 그룹을 한 번 더 끄고, 임시 폴더를 `finally`에서 지웁니다.
 - **정리 기록:** main이 2026-10-19 18:01 KST에 PID 36712를 끝내고 그 임시 폴더 두 개를 지웠습니다. main 확인: 부모 1, 자기 프로세스 그룹, 작업 폴더(cwd) `zgw-mutant-*`, 15:41 시작. 버그 121 수정의 실행기 시험(00-spin 픽스처)에서 남은 것으로 보입니다. 남은 임시 폴더 생김 자체는 고치지 않았습니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** `ps -o pid,ppid,%cpu,lstart -p 36712`, `test/unit/mutation-runner.guards.ts:19-20,83-89,275-331`.
+- **수정(작업 83cab1da):** `test/fixtures/mutation.ts`의 `supervised`가 자식마다 감독 프로세스(perl)를 둡니다. 감독 프로세스는 대상을 자기 그룹으로 띄우고, 대상이 끝나면 그 그룹을 끝냅니다. 부모가 죽어 감독 프로세스의 stdin 파이프가 닫히거나 SIGINT·SIGTERM·SIGHUP을 받으면, 대상의 트리 전체(자기 그룹으로 옮긴 자손 포함)를 멈춘 뒤 끝냅니다. 그다음 맡은 임시 폴더를 지웁니다. 변이 하나의 감시 시험 자식은 TMPDIR을 지울 수 있는 `zgw-mutant-tmp-*`로 받습니다. `scripts/mutation-run.ts`는 파일마다 `zgw-mutant-run-*`를 TMPDIR(`ZGW_MUTATION_TMP`)로 주고 파일이 끝나면 지웁니다. 감시 시험 모듈의 `within`은 끝날 때 감시 시험 트리 이름이 든 프로세스를 변이되지 않은 코드로 한 번 더 끝냅니다. 버그 121의 판정(시간 초과 = 잡힘)과 상한은 그대로입니다.
+- **담당:** 작업 83cab1da. **예정 버전:** 미정. **상태:** 수정 완료·배포 대기. **근거:** `ps -o pid,ppid,%cpu,lstart -p 36712`, `test/unit/mutation-runner.guards.ts`(`bug133-*` 시험 4개), main 체크아웃 `.omo/evidence/bug121-cb6ac0c0/runner-final-seed621887949/`.
 
 ### 134. 업데이트 세대 교체 직후 세션 열기가 `session_held`로 거절되면 다시 시도하지 않아, 작업 세션이 약 25분 이어지지 않음
 
@@ -484,6 +487,15 @@
 - **영향:** 무작위 시드가 이 변이를 고르면 로컬 `test:mutation`이 실패해 dev 머지 전 검사를 막을 수 있습니다. 운영 동작 영향은 확인되지 않았습니다.
 - **해결안(제안):** `{ "outcome": "rolled_back" }`처럼 `done`이 없는 상태 파일에서 `finishedOutcome`이 null을 돌려주는지 확인하는 감시 테스트를 더합니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** main 체크아웃 `.omo/evidence/setup-hint-6d8ebd0d/test-mutation.log`, `mutation/*-cli-migrate-seed2044408421.json`.
+
+### 136. `killTree`의 `&&` → `||` 변이가 맥의 모든 프로세스를 트리에 넣고 멈추려 함
+
+- **발견:** 2026-10-19 작업 83cab1da(버그 133)가 버그 121 전수 실행 기록을 읽다가 찾았습니다.
+- **증상(확인됨):** `test/mutation/mutation-runner.test.ts`의 child 스윕 후보에 `test/fixtures/mutation.ts` `killTree`의 `if (tree.has(ppid) && !tree.has(pid))` → `||` 변이가 있습니다. 이 변이는 `ps`에 보이는 모든 프로세스를 트리에 넣고 SIGSTOP·SIGKILL을 보내려 합니다. 작업 cb6ac0c0의 전수 실행(`.omo/evidence/bug121-cb6ac0c0/runner-exhaustive.json`)에서 이 변이는 `timeout`으로 끝났습니다.
+- **원인(확인됨):** 집합 순서상 pid 1(launchd, root)에 먼저 신호를 보내 EPERM이 나고, `signal`이 ESRCH 말고는 예외를 던져서 다른 프로세스는 멈추지 않았습니다. 순서나 예외 처리가 바뀌면 같은 사용자의 프로세스(게이트웨이, 브리지, OMO 포함)를 멈추고 끝낼 수 있습니다(추정).
+- **영향:** 무작위 시드가 이 변이를 고르면 로컬 `bun run test:mutation`이 지금은 시간 초과(잡힘)로 끝납니다. 위험은 잠재 상태입니다. 운영 게이트웨이 코드에는 영향이 없습니다.
+- **해결안(제안):** 그 변이를 위험 변이로 후보에서 빼거나, 버그 133의 감독 스크립트처럼 `&&`·`!` 없이 트리를 넓히도록 `killTree`를 고칩니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** `test/fixtures/mutation.ts` `killTree`, `runner-exhaustive.json`의 `logical-flip#0` 항목.
 
 ## 개선 예정
 
