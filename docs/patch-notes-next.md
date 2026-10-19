@@ -104,6 +104,8 @@
 
 ### 72. main 세션이 10-01 뒤로 교체되지 않음: 끝나지 않은 작업이 교체를 막고 상태 화면은 그 작업을 보이지 않음
 
+- **수정 완료·배포 대기(작업 182ee9fb, 2026-10-19, 버그 86과 함께):** 사용자 결정 "3개 다 해라". 나이 교체(6시간·조용한 시간 20분)와 직접 교체("새 세션")는 이제 main 턴(실행·열기·입력 수신·깨우기·끝나지 않은 턴), main의 열린 대화상자, main의 열린 네이티브 질문만 기다립니다. 끝나지 않은 작업(`unknown` 포함, 제안 1), 보고하지 않은 작업 업데이트, main이 주인인 받은편지함 결정(제안 3), 작업 세션의 질문은 더는 교체를 막지 않습니다(`src/hub.ts` `rotationHoldsFor`). 이들의 주인은 세션 파일이 아니라 conv `main`이기 때문입니다. 교체 뒤 새 세션은 인계 메모(작업 안내 줄과 열린 결정 목록), 첫 메시지의 `ZGW_WORK_STATE`, 보고하지 않은 업데이트의 깨우기 한 번으로 이어 받습니다. 모든 교체가 닫는 세션의 열린 기다림을 `expired`/`session_rotated`(받은편지함 resume)로 넘깁니다(전에는 강제 교체만). `/api/health`의 `rotation.blockers`와 6시간 차단 로그도 같은 규칙을 봅니다. 그래서 상태 화면에 안 보이는 작업이 교체를 막는 불일치는 더 생기지 않고, 웹·Android 상태 화면은 바꾸지 않았습니다. 업데이트 유지보수 잠금(`maintenanceBlocker`)은 지금처럼 열린 작업을 봅니다. 압축 시작 400k 설정은 여전히 미착수입니다(OMO 설정, 이 저장소에 없음).
+
 - **발견:** 2026-10-13 사용자 질문 "왜 1개로 씀? 유휴 중에 세션 새로 바꾸는거는 이제 안하는거임?", 사용자 선택 "버그로 기록하고 원인 조사". 교체 규칙은 지금 바꾸지 않습니다. 수정 방식은 이 조사 결과로 나중에 정합니다.
 - **용어:** 이 항목에서 "교체"는 게이트웨이가 main의 OMO 세션 파일을 새 파일로 바꾸고 인계 메모를 넘기는 일(`rotateSession`)입니다. "끝나지 않은 작업"은 저장 상태가 `completed`·`failed`·`cancelled`가 아닌 작업입니다.
 - **증상(확인됨):**
@@ -224,7 +226,7 @@
   2. 원인(확인됨): 백업 사본 `predeploy-20261014-194619.sqlite`의 마지막 `turn.completed` 세 개가 모두 `pending_input_seqs:[27116,27121,29226,46207,46212]`를 가집니다. 이 다섯은 10-03(3개)과 10-13(2개)의 사용자 입력입니다. 어느 입력도 `main.input.consumed`나 `main.input.handled`가 없습니다. `settleMainTurn`은 턴을 끝낼 때 소비 증거가 없는 입력을 다음 턴으로 넘깁니다(`src/hub.ts` `completeTurn(..., pendingInputs)`). 그래서 `store.mainTurn`(`src/store.ts:790-816`)은 이 입력들 때문에 null이 되지 않고, `hasUnfinishedTurn`(`src/hub.ts:1869-1871`, beta.13 기준)은 항상 참입니다. 버그 83의 결정 정리 실패나 브리지 재시작과는 관계가 없습니다.
   3. 수정(커밋 `5193de0`): `reconcileMainUsers`는 다음 조건이 모두 맞으면 이런 입력을 턴에서 풀어 줍니다(`main.input.handled`, `reason:"unconsumed_released"`). 네이티브 기록에 그 입력이 없습니다. OMO 대기열에도 없습니다. OMO가 녽니다(`isStreaming:false`, `pendingMessageCount:0`). 완료된 턴 두 개 이상이 그 입력을 넘겼습니다(`UNCONSUMED_INPUT_RELEASE_TURNS = 2`, `store.carriedTurns`). 입력 기록과 "실행 소비를 확인하지 못했습니다" 알림은 남습니다. 다시 보내지 않습니다. 배포 뒤 처음 끝나는 main 턴에서 위 다섯 입력이 풀릴 것입니다(추정, 배포 뒤 `/api/health`로 확인).
   4. 같은 조사에서 찾은 별도 차단: 브리지 교체 준비 확인이 지금 main 세션을 항상 거부합니다([버그 86](#86-main-세션-교체-준비-확인이-세션-전체-도구-기록을-봐서-eval-같은-도구를-한-번이라도-쓴-main은-나이-교체를-할-수-없음)). 강제 교체는 이 검사를 건너뜁니다. 나이 교체(6시간)는 여전히 막힙니다.
-- **담당:** 제안 2·5는 작업 b7aaf91d, 제안 4와 끝나지 않은 턴 수정은 작업 5bbac546, 나머지는 미배정. **예정 버전:** 다음 beta. **상태:** 제안 2·5는 0.7.0-beta.13에 출하했습니다(커밋 `28dfe37`). 제안 4와 끝나지 않은 턴 수정은 0.7.0-beta.14에 출하했습니다(커밋 `5193de0`, CHANGELOG `0.7.0-beta.14` 절). 배포에는 `./deploy.sh`(게이트웨이)와 `host/omo-bridge/restart.sh`(브리지, 강제 준비 확인 RPC)가 모두 필요합니다. 브리지를 다시 시작하지 않으면 강제 교체는 5분마다 `session rotation failed (main, size)` 로그를 남기고 교체하지 못합니다. 제안 1·3은 미착수입니다. 원인 조사는 작업 6931d082가 완료했습니다.
+- **담당:** 제안 2·5는 작업 b7aaf91d, 제안 4와 끝나지 않은 턴 수정은 작업 5bbac546, 나머지는 미배정. **예정 버전:** 다음 beta. **상태:** 제안 2·5는 0.7.0-beta.13에 출하했습니다(커밋 `28dfe37`). 제안 4와 끝나지 않은 턴 수정은 0.7.0-beta.14에 출하했습니다(커밋 `5193de0`, CHANGELOG `0.7.0-beta.14` 절). 배포에는 `./deploy.sh`(게이트웨이)와 `host/omo-bridge/restart.sh`(브리지, 강제 준비 확인 RPC)가 모두 필요합니다. 브리지를 다시 시작하지 않으면 강제 교체는 5분마다 `session rotation failed (main, size)` 로그를 남기고 교체하지 못합니다. 제안 1·3과 버그 86의 나머지는 작업 182ee9fb가 고쳤고 수정 완료·배포 대기입니다(절 맨 위). 원인 조사는 작업 6931d082가 완료했습니다.
 - **근거:** `src/hub.ts:55,702-709,1096-1135`, `src/store.ts:367`, `src/work.ts:404`, `src/work-watch.ts:191-193`, `src/work-status.ts:66,68,238`(모두 `origin/main` 214e50c). 커밋 `54214ac`, `33b5da8`. main 세션 파일의 `zgw.work_update` 1,451건(읽기 전용). 백업 사본 `predeploy-20261013-010105.sqlite`를 임시 폴더에 복사해 조회(`conversations`, `events`, `work_items`, `decisions`, `work_updates`). 컨테이너 로그(10-13 01:01 이후), `logs/bridge.log`, `logs/bridge-restart.log`. 16:18 `GET /api/work-status`·`GET /api/decisions`.
 
 ### 74. 같은 압축 기록이 100ms 안에 세션 파일에 2~3번 쓰임
@@ -351,9 +353,10 @@
 - **원인(코드로 확인됨):** `host/omo-bridge/continuity-control.ts`의 `durableReadiness`는 세션 파일의 모든 항목(`getEntries`, 압축 전 기록 포함)에서 도구 호출을 봅니다. 도구 이름이 `retirementAccountedTools`(read, grep, glob, todo, 목표 도구, `zgw_work_*`, `zgw_precomment`)에 없으면 `async_tool_ownership_unverified`를 돌려줍니다(`:118-133`). 지금 main 세션 파일(`zgw-main-20261001T023850Z.jsonl`, 106.9MB)에는 목록 밖 도구 호출이 많습니다. 예: `eval` 2,016회, `memory` 311회, `apply_patch` 97회, `ask_user_question` 89회, `task_send` 73회, `task` 18회(읽기 전용 `grep` 집계). 도구 기록은 지워지지 않으므로 이 세션은 영원히 준비되지 않습니다. 살아 있는 비동기 작업이 없어도 같습니다.
 - **영향:** 버그 72의 나이 교체(6시간, 입증된 유휴)와 직접 교체는 main이 이런 도구를 한 번이라도 쓰면 동작하지 않습니다. 강제 교체(버그 72 제안 4)는 별도 확인(`zgw.continuity_readiness_forced`)을 써서 영향을 받지 않습니다. 그래서 main 세션은 50MiB 또는 압축 기준에서만 교체됩니다.
 - **수정 방향(제안, 미결정):** 도구 기록 전체가 아니라 결과가 없는 도구 호출과 활성 깨우기 소유(`wake_source_state`)만 봅니다. 또는 동기 도구(eval, memory, apply_patch, edit, write 등)를 목록에 더합니다. 브리지 코드 변경이라 `restart.sh`가 필요합니다.
+- **수정(작업 182ee9fb, 2026-10-19, 수정 방향 1):** `durableReadiness`가 도구 이름 목록(`retirementAccountedTools`)을 더는 보지 않습니다. 결과가 없는 도구 호출만 `tool_result_unresolved`로 막습니다. 도구 호출보다 오래 사는 일(하위 `task`, 분리된 eval 셀, 백그라운드 터미널, monitor, 기다리지 않는 질문)은 OMO가 `wake_source_state`(소스 `senpi-task`, `senpi-codemode`, `terminal-background-sessions`, `terminal-monitors`, `ask-user`)로 알리고, 준비 확인은 이미 그것을 먼저 봅니다(`native_wake_ownership`). OMO의 세션 활동 계약(`dist/core/session-activity.js`)도 같은 규칙입니다. 목표·할 일 확인은 그대로입니다. 운영 main 세션 파일(`zgw-main-20261014T140134Z-0cf6d392.jsonl`, 2026-10-19 읽기 전용 집계)에는 결과 없는 도구 호출과 끝나지 않은 할 일이 없습니다. 버그 72의 나머지 차단도 같은 작업에서 고쳤습니다(위 72절). 업데이트의 새 실행 세대가 새 브리지 코드를 씁니다(무중단 전환에서는 main이 턴을 끝낸 뒤 새 세대로 옮겨질 때, 추정).
 - **운영 관찰(2026-10-19, 작업 240e4fe3 명령 3):** 운영 0.8.0-beta.1의 `~/.zigmini/logs/gateway.log`에 `session rotation failed (main): session_ownership_unknown:async_tool_ownership_unverified`가 54번 찍혔습니다(2,321줄 중 2,247~2,301줄). 로그 줄에 시각이 없어 간격은 확인하지 못했습니다. 코드상 나이 교체는 sweep마다(5분) 다시 시도하고 매번 로그를 남깁니다. 열린 질문 때문이라는 추정은 맞지 않습니다: 열린 결정이 있으면 나이 교체는 시도하지 않습니다(`rotationBlockers`의 decision). 원인은 위의 도구 기록 판정입니다.
 - **일부 수정(작업 240e4fe3):** (1) `ask_user_question`·`request_user_input`을 목록에 더했습니다. 결과가 없는 호출은 계속 `tool_result_unresolved`로 막고, 열린 질문은 나이 교체에서 `pendingQuestions`로 막히며, 강제 교체는 열린 질문을 확인함의 resume 항목으로 바꿉니다. (2) sweep의 교체가 실패하면 30분(`ROTATION_RETRY_MS`) 뒤에 다시 시도하고, 같은 실패는 한 번만 로그를 남깁니다(실패 이유가 바뀌면 다시 남김). eval, memory, task 같은 다른 도구 기록은 여전히 나이 교체를 막습니다. 그 판정 변경(수정 방향 1)은 남은 일입니다.
-- **담당:** 일부 수정은 작업 240e4fe3, 나머지는 미배정. **예정 버전:** 나머지는 미정. **상태:** 일부 수정은 0.8.0-beta.2에 출하했습니다([CHANGELOG](../CHANGELOG.md#080-beta2---2026-10-19)). 나머지는 미착수입니다.
+- **담당:** 일부 수정은 작업 240e4fe3, 나머지는 작업 182ee9fb. **예정 버전:** 다음 beta. **상태:** 일부 수정은 0.8.0-beta.2에 출하했습니다([CHANGELOG](../CHANGELOG.md#080-beta2---2026-10-19)). 나머지는 수정 완료·배포 대기입니다.
 - **근거:** `host/omo-bridge/continuity-control.ts:44-60,118-133,177-182`(dev `b52b483`), `src/hub.ts` `rotateSession`의 준비 확인 검사, main 세션 파일의 도구 호출 집계(2026-10-14 21:53 파일, 읽기 전용).
 
 ### 90. 웹 버튼 툴팁(단축키 안내 포함)이 사용자 브라우저에서 표시되지 않음
@@ -411,7 +414,7 @@
 - **영향 범위:** 테스트만입니다. 운영 동작에는 영향이 없습니다. 무작위 시드가 이 변이를 고르면 `bun run test:mutation`이 실패하므로 다른 작업의 dev 머지 전 확인이 막힐 수 있습니다.
 - **고칠 방법(제안):** 위 경우를 감시 테스트에 더하거나, 동등 변이라면 근거와 함께 제외 목록(`EQUIVALENT`)에 넣습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** `.omo/evidence/1d84266e/mutation/2026-10-18T144804.746Z-runtime-generations-seed1627216342.json`(main 체크아웃), `.omo/evidence/1d84266e/mutation.log`.
+- **근거:** `.omo/evidence/1d84266e/mutation/2026-10-18T144804.746Z-runtime-generations-seed1627216342.json`(main 체크아웃), `.omo/evidence/1d84266e/mutation.log`. 재현(2026-10-19, 작업 182ee9fb, 버그 134 머지 뒤 줄 번호 `:356`): 시드 1646689420에서 같은 변이가 살아남아 23/24(`.omo/evidence/rotation-86-182ee9fb/mutation.log`, main 체크아웃).
 ### 120. 업데이트 대상 확인의 뮤테이션 감시 테스트가 엔진 리비전 조건의 변이 하나를 잡지 못함
 
 - **발견:** 2026-10-19, 작업 65321ce9(공통 규칙 세 항목 이동)의 dev 머지 전 로컬 `bun run test:mutation`. 이 작업은 문서만 바꿨고 코드는 바꾸지 않았습니다. 사용자는 아직 모릅니다.

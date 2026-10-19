@@ -1474,7 +1474,7 @@ test("a required inbox question recovers on gateway readiness and answers throug
 	expect(h.errors).toEqual([]);
 });
 
-test("acknowledged worker questions prevent main retirement and survive stale release", async () => {
+test("acknowledged worker questions do not hold main rotation and survive stale release", async () => {
 	const h = setup(30_000, true);
 	await h.mainReady;
 	const hub = h.hub!;
@@ -1500,7 +1500,8 @@ test("acknowledged worker questions prevent main retirement and survive stale re
 	expect(h.mainEvents.filter((event) => event.type === "action.request").map((event) => (event.data as { actionId: string }).actionId))
 		.toEqual([scopedActionId(old.scope, question.id), scopedActionId(old.scope, "worker-confirm")]);
 	expect(hub.answerAction({ actionId: scopedActionId(old.scope, "worker-confirm"), confirmed: true })).toBe(true);
-	await expect(hub.rotateSession("main", "manual")).rejects.toThrow("turn_running");
+	// Bugs 72/86: a work and its questions belong to the work session; they never hold main's session rotation.
+	expect(hub.rotationStatus().main?.blockers).toEqual([]);
 	expect(hub.answerAction({ actionId: scopedActionId(old.scope, question.id), answers: { q: { selected: ["A"] } } })).toBe(true);
 	expect(h.omo.sent.at(-1)?.sessionId).toBe(old.sessionId);
 	h.router.onEvent({ type: "session_parked", sessionId: old.sessionId });
