@@ -215,7 +215,7 @@ export interface WorkStartRequest extends WorkCommandRequest {
 export type WorkReport = Pick<WorkUpdate, "sourceKey" | "kind" | "commandSeq" | "summary" | "details">;
 
 export class WorkStoreError extends Error {
-	constructor(readonly code: "work_not_found" | "command_not_found" | "request_key_conflict" | "report_conflict" | "invalid_report_command" | "invalid_delivery_transition" | "invalid_publish" | "publish_conflict" | "unresolved_work_commands" | "required_decisions_pending" | "question_without_decision", readonly ids: readonly string[] = []) {
+	constructor(readonly code: "work_not_found" | "command_not_found" | "request_key_conflict" | "report_conflict" | "invalid_report_command" | "invalid_delivery_transition" | "invalid_publish" | "publish_conflict" | "unresolved_work_commands" | "required_decisions_pending" | "question_without_decision" | "invalid_replacement_details", readonly ids: readonly string[] = []) {
 		super(code);
 	}
 }
@@ -420,8 +420,12 @@ export function replacementQuestionPayload(payload: Record<string, unknown>): Re
 		options: Array.isArray(withIds.options) ? withIds.options : [] };
 }
 
-/** Closed bindings whose question still takes an answer, delivered to the owner as a follow-up command. */
-export const RESUMABLE_CLOSED: ReadonlySet<string> = new Set(["report_only", "main_released"]);
+/**
+ * Closed bindings whose question still takes an answer, delivered to the owner as a follow-up command. Bug 127:
+ * async_wait_closed (a waitForAnswer false question whose native wait ended) and recheck_incomplete (a recheck turn
+ * ended without a replacement; the question stands as asked). A permission is never resumed (submitDecision, info).
+ */
+export const RESUMABLE_CLOSED: ReadonlySet<string> = new Set(["report_only", "main_released", "async_wait_closed", "recheck_incomplete"]);
 
 /** Checks structural completeness, not the semantic appropriateness of a historical answer. */
 function completeDecisionAnswer(method: DecisionMethod, payload: unknown, response: unknown): boolean {
@@ -1374,7 +1378,14 @@ export class Store {
 			if (command && report.kind !== "observation" && (command.delivery === "pending" || command.delivery === "sending" || command.delivery === "unknown")) {
 				this.setWorkCommandDelivery(command.id, "accepted", { disposition: "work_report" });
 			}
-			if (command && report.kind === "question" && object(report.details) && typeof report.details.replaces_decision_id === "string") {
+			// Bug 127: a question report on a recheck command must carry its replacement as an object; anything else would be
+			// accepted without replacing and leave the old question recheck-only.
+			const replacing = object(report.details) && typeof report.details.replaces_decision_id === "string";
+			if (command && report.kind === "question" && !replacing && object(command.payload) &&
+				(command.payload.decision_operation === "recheck" || command.payload.decision_operation === "request_permission")) {
+				throw new WorkStoreError("invalid_replacement_details", [workId]);
+			}
+			if (command && report.kind === "question" && replacing) {
 				this.replaceDecisionFromReport({
 					scope: `work:${workId}`, sourceSessionPath: work.sessionPath,
 					reportId: report.sourceKey, commandId: command.id, details: report.details,
