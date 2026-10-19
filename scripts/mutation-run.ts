@@ -10,6 +10,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Subprocess } from "bun";
+import { killGroup, killTree } from "../test/fixtures/mutation.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const LOCK = process.env.ZGW_HEAVY_LOCK ?? "/tmp/zgw-heavy.lock";
@@ -28,14 +29,6 @@ function alive(pid: number): boolean {
 		return true;
 	} catch (error) {
 		return (error as NodeJS.ErrnoException).code === "EPERM";
-	}
-}
-
-function killGroup(pid: number): void {
-	try {
-		process.kill(-pid, "SIGKILL");
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
 	}
 }
 
@@ -108,12 +101,14 @@ async function runFile(file: string, limitS: number): Promise<{ outcome: "passed
 	const seen: string[] = [];
 	const output = Promise.all([pump(child.stdout, process.stdout, seen), pump(child.stderr, process.stderr, seen)]);
 	let timedOut = false;
+	let killing: Promise<void> = Promise.resolve();
 	const timer = setTimeout(() => {
 		timedOut = true;
-		killGroup(child.pid);
+		killing = killTree(child.pid);
 	}, limitS * 1000);
 	const code = await child.exited;
 	clearTimeout(timer);
+	await killing;
 	killGroup(child.pid);
 	current = null;
 	await output;
@@ -159,9 +154,9 @@ async function main(): Promise<number> {
 }
 
 for (const [signal, number] of Object.entries(SIGNALS)) {
-	process.on(signal, () => {
+	process.on(signal, async () => {
 		console.log(`MUTATION_INTERRUPTED signal=${signal}`);
-		if (current) killGroup(current.pid);
+		if (current) await killTree(current.pid);
 		releaseLock();
 		process.exit(128 + number);
 	});

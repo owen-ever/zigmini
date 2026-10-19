@@ -179,11 +179,45 @@ export function mutantLimitMs(spec: GuardSpec): number {
 	return spec.timeoutMs ?? MUTANT_TIMEOUT_MS;
 }
 
-function killGroup(pid: number): void {
+function signal(pid: number, name: NodeJS.Signals): void {
+	try {
+		process.kill(pid, name);
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+	}
+}
+
+/** Kills a process group. EPERM (seen on macOS for a group whose members are exiting) is treated like ESRCH. */
+export function killGroup(pid: number): void {
 	try {
 		process.kill(-pid, "SIGKILL");
 	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+		const code = (error as NodeJS.ErrnoException).code;
+		if (code !== "ESRCH" && code !== "EPERM") throw error;
+	}
+}
+
+/**
+ * Kills a process and every descendant, including descendants that moved to their own process group (a nested mutant
+ * child, a test file's runner). The tree is stopped first so nothing forks or is re-parented while it is collected.
+ */
+export async function killTree(root: number): Promise<void> {
+	const tree = new Set([root]);
+	for (let round = 0; round < 3; round++) {
+		const parents = new Map<number, number>();
+		for (const line of (await Bun.$`/bin/ps -A -o pid=,ppid=`.quiet().text()).split("\n")) {
+			const [pid, ppid] = line.trim().split(/\s+/).map(Number);
+			if (pid && ppid) parents.set(pid, ppid);
+		}
+		for (let grew = true; grew;) {
+			grew = false;
+			for (const [pid, ppid] of parents) if (tree.has(ppid) && !tree.has(pid)) { tree.add(pid); grew = true; }
+		}
+		for (const pid of tree) signal(pid, "SIGSTOP");
+	}
+	for (const pid of tree) {
+		killGroup(pid);
+		signal(pid, "SIGKILL");
 	}
 }
 
@@ -195,12 +229,14 @@ async function verdictInChild(spec: GuardSpec, dir: string, limitMs: number): Pr
 	const stdout = new Response(child.stdout).text();
 	const stderr = new Response(child.stderr).text();
 	let timedOut = false;
+	let killing: Promise<void> = Promise.resolve();
 	const timer = setTimeout(() => {
 		timedOut = true;
-		killGroup(child.pid);
+		killing = killTree(child.pid);
 	}, limitMs);
 	const code = await child.exited;
 	clearTimeout(timer);
+	await killing;
 	const ms = Math.round(performance.now() - started);
 	killGroup(child.pid);
 	const lines = (await stdout).split("\n");
@@ -251,9 +287,9 @@ export async function runMutant(mutant: Mutant, spec: GuardSpec): Promise<Mutant
  * Runs the unmutated tree (the given mutant with its line unchanged). It must survive within a tenth of the limit;
  * otherwise the run fails, because a timeout verdict is only trustworthy when ordinary runs finish far inside the limit.
  */
-/** The time the unmutated control may take: a tenth of the per-mutant limit. */
-export function controlBudgetMs(limitMs: number): number {
-	return limitMs / 10;
+/** True when the unmutated control took more than a tenth of the per-mutant limit. */
+export function controlTooSlow(ms: number, limitMs: number): boolean {
+	return ms > limitMs / 10;
 }
 
 export async function runControl(mutant: Mutant, spec: GuardSpec,
@@ -261,7 +297,7 @@ export async function runControl(mutant: Mutant, spec: GuardSpec,
 	const limitMs = mutantLimitMs(spec);
 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
-	if (control.ms! > controlBudgetMs(limitMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${limitMs} ms mutant limit`);
+	if (controlTooSlow(control.ms!, limitMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${limitMs} ms mutant limit`);
 	console.log(`MUTATION_CONTROL ms=${control.ms} limit=${limitMs}`);
 	return control;
 }
