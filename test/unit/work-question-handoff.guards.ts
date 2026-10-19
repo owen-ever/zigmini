@@ -100,6 +100,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const closed = s.store.getDecision(first.id)!;
 		deepStrictEqual([closed.status, closed.bindingState, closed.reason], ["needs_review", "closed", "engine_wait_closed"]);
 		deepStrictEqual(s.service.info(closed).allowedActions, ["recheck"]);
+		const before = s.store.listWorkCommands(s.work.id).length;
+		const refused = s.post(first.id, { mode: "resume", response: ANSWER });
+		deepStrictEqual([refused.answerRoute, refused.status, refused.reason], [null, "needs_review", "binding_unknown"]);
+		strictEqual(s.newCommands(before).length, 0);
 	}) },
 	{ name: "a-detached-question-that-times-out-expires-as-before", run: (m) => within(m, (s) => {
 		const first = s.ask("r1");
