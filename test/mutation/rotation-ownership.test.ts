@@ -9,7 +9,10 @@ import { MUTATION_REGIONS } from "../unit/rotation-ownership.guards.ts";
 const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/rotation-ownership.guards.ts"), copy: ["src", "host/omo-bridge"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
-const EQUIVALENT: Record<string, string> = {};
+const EQUIVALENT: Record<string, string> = {
+	"src/hub.ts#boolean-flip#0#return this.rotationBlockers(conv, false).filter((blocker) =>":
+		"The flag only adds decision blockers, and the filter keeps main_turn, dialog and question; the result is the same.",
+};
 
 test("bugs 86/72 guard tests kill a seeded sample of code mutants of the main session readiness and rotation holds", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);

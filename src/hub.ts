@@ -1345,10 +1345,10 @@ export class Hub {
 	}
 
 	/** Bug 72 proposal 4: what stays open across the rotation, so the next session owns it. */
-	private handoffOpenItems(conv: string, reason: RotationReason): string[] {
+	private handoffOpenItems(conv: string): string[] {
 		const open = this.ownedOpenDecisions(conv);
 		return [
-			this.workSummary(conv).length > 0 || reason === "size" || reason === "compactions"
+			this.workSummary(conv).length > 0
 				? "끝나지 않은 작업은 그대로 이어집니다. 목록은 ZGW_WORK_STATE와 zgw_work_list로 보고, 보고하지 않은 결과는 작업 알림으로 다시 받습니다."
 				: "",
 			...(open.length > 0
@@ -1398,7 +1398,7 @@ export class Hub {
 		return [
 			`[게이트웨이 알림] 이 대화는 새 omo 세션으로 교체됐습니다 (${this.reasonLabel(reason)}).`,
 			from ? `이전 세션의 전체 기록은 ${from} 에 남아 있습니다. 파일이 크니 필요할 때 필요한 부분만 검색해서 보세요.` : "",
-			...this.handoffOpenItems(conv, reason),
+			...this.handoffOpenItems(conv),
 			"아래는 직전 대화의 최근 부분입니다. 맥락으로만 참고하세요.",
 			"---",
 			...lines,

@@ -105,6 +105,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.main().blockers, [{ kind: "main_turn", state: "running" }, { kind: "question", id: "q-main" }]);
 		ok(t.gatewayWork().some((b) => b.kind === "work" && b.id === id), "the work is still gateway work");
 		t.turn(false);
+		deepStrictEqual(t.main(), { blocked: true, blockedSince: null, blockers: [{ kind: "question", id: "q-main" }] }, "one hold is enough");
 		questions.delete("q-main");
 		deepStrictEqual(t.main(), { blocked: false, blockedSince: null, blockers: [] });
 	}) },
