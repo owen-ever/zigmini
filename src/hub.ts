@@ -1127,7 +1127,8 @@ export class Hub {
 			) {
 				throw new Error("turn_running");
 			}
-			if (forced) this.retireScopedQuestions(convId, sessionId);
+			// Any rotation hands main's open waits of the closed session to the next one (inbox resume); bug 72.
+			this.retireScopedQuestions(convId, sessionId);
 			try {
 				await this.requireOmo().command("close_session", { sessionId });
 				const listed = await this.requireOmo().command<{
@@ -1228,9 +1229,9 @@ export class Hub {
 		return owned;
 	}
 
-	/** What holds automatic rotation: the rotation blockers plus an unconfirmed session close. */
+	/** What holds automatic rotation: the age rotation holds plus an unconfirmed session close. */
 	private rotationHolds(conv: string): RotationBlocker[] {
-		const holds = this.rotationBlockers(conv);
+		const holds = this.rotationHoldsFor(conv, false);
 		return this.closeUncertain(conv) ? [{ kind: "session_close_unknown" }, ...holds] : holds;
 	}
 
@@ -1295,9 +1296,18 @@ export class Hub {
 		}
 	}
 
-	/** What holds a rotation now: every rotation blocker, or for a forced rotation only an unfinished main turn. */
 	private rotationHeldFor(conv: string, forced: boolean): boolean {
-		return forced ? this.rotationBlockers(conv, false).some((blocker) => blocker.kind === "main_turn") : this.rotationBlocked(conv);
+		return this.rotationHoldsFor(conv, forced).length > 0;
+	}
+
+	/**
+	 * Bugs 72 and 86: what holds a rotation now. A main turn always holds; an age or manual rotation also waits for an open
+	 * approval dialog or native question. Works, their unreported reports and inbox decisions belong to the conversation,
+	 * not the session file, so they carry over to the next session (handoff, ZGW_WORK_STATE, work update wake) and never hold.
+	 */
+	private rotationHoldsFor(conv: string, forced: boolean): RotationBlocker[] {
+		return this.rotationBlockers(conv, false).filter((blocker) =>
+			blocker.kind === "main_turn" || (!forced && (blocker.kind === "dialog" || blocker.kind === "question")));
 	}
 
 	/** Bug 72 proposal 4: the user-confirmed limit this conversation's session reached, if any. */
@@ -1338,7 +1348,7 @@ export class Hub {
 	private handoffOpenItems(conv: string, reason: RotationReason): string[] {
 		const open = this.ownedOpenDecisions(conv);
 		return [
-			reason === "size" || reason === "compactions"
+			this.workSummary(conv).length > 0 || reason === "size" || reason === "compactions"
 				? "끝나지 않은 작업은 그대로 이어집니다. 목록은 ZGW_WORK_STATE와 zgw_work_list로 보고, 보고하지 않은 결과는 작업 알림으로 다시 받습니다."
 				: "",
 			...(open.length > 0
@@ -1348,7 +1358,7 @@ export class Hub {
 	}
 
 	private rotationEligible(conv: ConversationInfo): boolean {
-		if (!conv.threadId?.startsWith("/") || this.closeUncertain(conv.id) || this.rotationBlocked(conv.id)) return false;
+		if (!conv.threadId?.startsWith("/") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;
 		const started = Date.parse(this.store.getSessionMeta(conv.id).startedAt ?? conv.createdAt);
 		const used = this.store.lastSeq(conv.id, "message.user") > this.store.lastSeq(conv.id, "session.rotated");
 		if (!used) return false;

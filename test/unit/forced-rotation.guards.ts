@@ -273,7 +273,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.logs, []);
 		strictEqual(t.omo.count("close_session"), 0);
 	}, { forceMaxBytes: 10 }) },
-	{ name: "below-both-limits-open-works-still-hold-rotation", run: (m) => withRig(m, async (t) => {
+	{ name: "below-both-limits-a-young-session-is-not-rotated-and-an-open-work-holds-nothing", run: (m) => withRig(m, async (t) => {
 		t.openWork();
 		await t.hub.commands("main");
 		writeFileSync(t.path, "x".repeat(10));
@@ -281,7 +281,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.hub.sweepSessions();
 		deepStrictEqual(t.rotated(), []);
 		strictEqual(t.omo.count("close_session"), 0);
-		ok(t.blockers().some((b) => b.startsWith("work:")));
+		deepStrictEqual(t.blockers(), [], "bugs 72/86: an open work does not hold rotation");
 	}, { forceMaxBytes: 11, forceUpdateCompactions: 3 }) },
 	{ name: "the-forced-reason-is-named-in-the-handoff-and-the-notice", run: (m) => withRig(m, async (t) => {
 		await t.hub.commands("main");
