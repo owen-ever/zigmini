@@ -2,11 +2,13 @@ import { expect, test } from "bun:test";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
-import { GUARDS, MUTATION_REGIONS, type Modules } from "../unit/cli-pair.guards.ts";
+import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS } from "../unit/cli-pair.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Like runMutant, but the copy also carries web/vendor/qrcode.js, which pair.ts loads on demand for the drawing.
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/cli-pair.guards.ts") };
 
 const EQUIVALENT: Record<string, string> = {};
 const ROOT = join(import.meta.dir, "../..");
@@ -22,20 +24,7 @@ async function runPairMutant(mutant: Mutant): Promise<MutantResult> {
 		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
 		lines[mutant.line - 1] = mutant.after;
 		writeFileSync(target, lines.join("\n"));
-		let modules: Modules;
-		try {
-			modules = await import(join(dir, "src/cli/pair.ts")) as Modules;
-		} catch (error) {
-			return { ...mutant, killedBy: `load: ${error instanceof Error ? error.message : String(error)}` };
-		}
-		for (const guard of GUARDS) {
-			try {
-				await guard.run(modules);
-			} catch (error) {
-				return { ...mutant, killedBy: `${guard.name}: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}` };
-			}
-		}
-		return { ...mutant, killedBy: null };
+		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
@@ -49,8 +38,7 @@ test("Todo 15 guard tests kill a seeded sample of code mutants of src/cli/pair.t
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	const started = performance.now();
-	const control = await runPairMutant({ ...sample[0]!, id: "control", after: sample[0]!.before });
-	expect(control.killedBy).toBeNull();
+	await runControl(sample[0]!, SPEC, runPairMutant);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);

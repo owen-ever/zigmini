@@ -2,11 +2,13 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { enumerateMutants, sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
-import { GUARDS, MUTATION_REGIONS, type Modules } from "../unit/profile-web.guards.ts";
+import { enumerateMutants, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS } from "../unit/profile-web.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // runMutant copies src/ only, so this run materializes the single web module itself.
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/profile-web.guards.ts") };
 
 const EQUIVALENT: Record<string, string> = {};
 const ROOT = join(import.meta.dir, "../..");
@@ -19,20 +21,7 @@ async function runWebMutant(mutant: Mutant): Promise<MutantResult> {
 		lines[mutant.line - 1] = mutant.after;
 		const target = join(dir, "profile.js");
 		writeFileSync(target, lines.join("\n"));
-		let modules: Modules;
-		try {
-			modules = await import(target) as Modules;
-		} catch (error) {
-			return { ...mutant, killedBy: `load: ${error instanceof Error ? error.message : String(error)}` };
-		}
-		for (const guard of GUARDS) {
-			try {
-				await guard.run(modules);
-			} catch (error) {
-				return { ...mutant, killedBy: `${guard.name}: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}` };
-			}
-		}
-		return { ...mutant, killedBy: null };
+		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
@@ -46,8 +35,7 @@ test("improvement 87 guard tests kill a seeded sample of code mutants of the age
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	const started = performance.now();
-	const control = await runWebMutant({ ...sample[0]!, id: "control", after: sample[0]!.before });
-	expect(control.killedBy).toBeNull();
+	await runControl(sample[0]!, SPEC, runWebMutant);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);

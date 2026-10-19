@@ -210,3 +210,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		});
 	} },
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => ({ ps: await import(join(root, "private-strings.ts")) as Modules["ps"] });

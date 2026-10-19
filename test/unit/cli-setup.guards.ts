@@ -461,3 +461,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/model-accounts.ts", anchor: "export function providerCount(" },
 	{ file: "src/model-accounts.ts", anchor: "export function healthProviders(" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	setup: await import(join(src, "cli", "setup.ts")) as Modules["setup"],
+	accounts: await import(join(src, "model-accounts.ts")) as Modules["accounts"],
+});

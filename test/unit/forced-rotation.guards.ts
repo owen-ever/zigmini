@@ -305,3 +305,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(t.events.some((event) => event.type === "notice" && String((event.data as { message?: string }).message).includes("2MB")));
 	}, { forceMaxBytes: 2 * 1024 * 1024 }) },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	store: await import(join(src, "store.ts")),
+	hub: await import(join(src, "hub.ts")),
+	approvals: await import(join(src, "approvals.ts")),
+	decisions: await import(join(src, "decisions.ts")),
+}) as Modules;

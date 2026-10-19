@@ -121,6 +121,12 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
    1. 단위 브랜치에 최신 `dev`를 머지합니다.
    2. 그 결과 트리에서 `bun run test:all`을 실행합니다. Android를 바꾼 경우 `./android/build.sh test`도 실행합니다. 이 명령은 CI `android` job과 같은 Gradle 작업(`:core:test :app:testDebugUnitTest :app:assembleDebug`)을 실행합니다. 실패가 0건이어야 합니다.
       뮤테이션 감시 테스트가 있는 변경이면 같은 트리에서 `bun run test:mutation`도 새 무작위 시드로 실행합니다. 살아남은 변이가 0건이어야 하고, 결과 파일은 `.omo/evidence/mutation/`에 남습니다(`ZGW_MUTATION_SEED`로 같은 실행을 재현).
+      `bun run test:mutation`의 시간 상한과 판정(버그 121):
+      - 명령은 `scripts/mutation-run.ts`입니다. 이 스크립트는 공용 잠금 `/tmp/zgw-heavy.lock`을 잡고 시작합니다. 성공, 실패, 시간 초과, 중단(SIGINT·SIGTERM·SIGHUP) 때 모두 잠금을 지웁니다. 부모 프로세스가 이미 잠금을 잡았으면 그 잠금을 그대로 쓰고 지우지 않습니다.
+      - `test/mutation`의 테스트 파일마다 별도 `bun test` 프로세스를 띄웁니다. 파일 하나의 상한은 300초(`ZGW_MUTATION_FILE_S`)이고, 전체 상한은 1800초(`ZGW_MUTATION_TOTAL_S`)입니다. 상한에 걸린 파일은 프로세스 그룹째 SIGKILL로 끝내고 `MUTATION_FILE_TIMEOUT file=<파일> limit=<초>s seed=<시드>`를 출력합니다. 전체 상한이 지나면 남은 파일을 `MUTATION_TOTAL_TIMEOUT`으로 출력하고 실행을 실패로 끝냅니다. 인자를 주면 파일 이름에 그 글자가 든 파일만 실행합니다.
+      - 변이 하나의 감시 테스트는 자식 프로세스(`test/fixtures/mutation-child.ts`)에서 돕니다. 변이 하나의 상한은 기본 10초이고, 스위트가 `timeoutMs`로 바꾸거나 `ZGW_MUTATION_MUTANT_MS`로 덮어씁니다. 상한 안에 판정이 없으면 자식 프로세스 그룹을 SIGKILL로 끝내고, 그 변이를 '잡힘'으로 셉니다. 증거 JSON에는 `verdict: "timeout"`과 `killedBy: "timeout: ..."`로 따로 적습니다.
+      - 변이하지 않은 대조 실행은 상한의 1/10 안에 통과해야 합니다. 대조 실행이 느리거나 실패하면 그 스위트는 실패합니다(`mutation_control_slow`, `mutation_control_killed`). 느린 기계나 느린 감시 테스트가 시간 초과를 '잡힘'으로 잘못 세지 않게 하려는 조건입니다.
+      - 새 스위트는 감시 모듈에서 `load(src, root)`와 감시 테스트 배열을 내보내고, `runMutant(mutant, { module: <감시 모듈 경로> })`를 부릅니다. 직접 임시 트리를 만드는 스위트는 `runGuardsInChild(SPEC, dir)`를 씁니다.
    3. 단위 브랜치를 `dev`에 `--no-ff`로 머지합니다.
    4. `dev`를 origin에 push합니다.
 2. `dev` push의 CI: `dev` push에서는 CI가 돌지 않습니다(2026-10-13 사용자 결정 "dev push CI 끄기": GitHub Actions 무료 시간 월 2,000분 초과로 과금되지 않게 함). 그래서 1의 로컬 검사가 `dev`의 유일한 확인입니다. CI는 3의 dev→main PR(필수)과 수동 실행(`workflow_dispatch`)에서만 돕니다. 수동 실행도 무료 시간을 쓰므로 꼭 필요할 때만 씁니다.

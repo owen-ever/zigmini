@@ -2,8 +2,8 @@ import { expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
-import { GUARDS, MUTATION_REGIONS, ROOT, SCRIPT_FILE, type Modules } from "../unit/heavy-slot.guards.ts";
+import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS, ROOT, SCRIPT_FILE } from "../unit/heavy-slot.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // The shared runMutant copies src/ only, so this run copies host/heavy-slot.ts and the paths module it imports to a temp
@@ -11,6 +11,8 @@ import { GUARDS, MUTATION_REGIONS, ROOT, SCRIPT_FILE, type Modules } from "../un
 
 const RACE_ONLY = "force only matters when another process removes the path between the check just before and this rmSync; the path was "
 	+ "just listed, read or claimed by this process, so no deterministic single-process guard can tell the two apart";
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/heavy-slot.guards.ts") };
+
 const EQUIVALENT: Record<string, string> = Object.fromEntries([
 	"rmSync(path, { recursive: true, force: true });",
 	"rmSync(join(dir, guard), { recursive: true, force: true });",
@@ -29,20 +31,7 @@ async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 		copyFileSync(join(ROOT, "src/runtime/paths.ts"), join(dir, "src/runtime/paths.ts"));
 		const script = join(dir, SCRIPT_FILE);
 		writeFileSync(script, lines.join("\n"));
-		let modules: Modules;
-		try {
-			modules = { hs: await import(script) as Modules["hs"], script };
-		} catch (error) {
-			return { ...mutant, killedBy: `load: ${error instanceof Error ? error.message : String(error)}` };
-		}
-		for (const guard of GUARDS) {
-			try {
-				await guard.run(modules);
-			} catch (error) {
-				return { ...mutant, killedBy: `${guard.name}: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}` };
-			}
-		}
-		return { ...mutant, killedBy: null };
+		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
@@ -56,8 +45,7 @@ test("improvement 40 guard tests kill a seeded sample of code mutants of heavy-s
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	const started = performance.now();
-	const control = await runScriptMutant({ ...sample[0]!, id: "control", after: sample[0]!.before });
-	expect(control.killedBy).toBeNull();
+	await runControl(sample[0]!, SPEC, runScriptMutant);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);

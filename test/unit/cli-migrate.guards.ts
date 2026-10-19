@@ -777,3 +777,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/migrate.ts", anchor: "export function finishedOutcome(" },
 	{ file: "src/cli/migrate.ts", anchor: "export function rollbackCommands(" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({ migrate: await import(join(src, "cli", "migrate.ts")) as Modules["migrate"] });
