@@ -34,6 +34,7 @@
 | 111 | [npm 설치의 `/version`이 빌드 커밋을 "알 수 없음"으로 보임](#111-npm-설치의-version이-빌드-커밋을-알-수-없음으로-보임) | 수정 완료·배포 대기 | 미정 | 작업 48d0a187 |
 | 122 | [main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음](#122-main이-확인함-질문을-올리면waitforanswertrue-답이-올-때까지-main-차례가-멈춰-그동안-보낸-채팅이-처리되지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
 | 123 | [main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음](#123-main이-재확인에-보고한-교체-질문의-선택지가-확인함에-보이지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
+| 124 | [개선 77의 뮤테이션 감시 테스트가 버그 118의 재시도 대기 조건 변이를 잡지 못함](#124-개선-77의-뮤테이션-감시-테스트가-버그-118의-재시도-대기-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -650,6 +651,16 @@
 - **수정:** 게이트웨이가 교체 질문을 `ask_user_question` 카드와 같은 모양으로 저장하고 보냅니다(`replacementQuestionPayload`: 질문 id `q1`…, `title`은 질문 머리글을 `·`로 이은 값, `detail` `""`, `options` `[]`). 이미 저장된 id 없는 교체 질문은 바꾸지 않습니다. 그런 질문은 확인함에서 지우고 main이 다시 묻게 해야 합니다.
 - **담당:** 작업 240e4fe3. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** 운영 `GET /api/decisions`(2026-10-19, 읽기 전용) `f155f872` payload, `android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt:271-272`, `Decisions.kt` `asActionRequest`, `web/decisions.js` `originalChoices`, `src/store.ts` `replaceDecisionFromReport`. 시험: `test/unit/main-question-release.guards.ts`(교체 질문 모양), `DecisionStateTest.aReplacementQuestionShowsItsChoicesOnlyInTheStoredCardShape`.
+
+### 124. 개선 77의 뮤테이션 감시 테스트가 버그 118의 재시도 대기 조건 변이를 잡지 못함
+
+- **발견:** 2026-10-19 10:06 KST, 작업 240e4fe3의 dev 머지 전 로컬 `bun run test:mutation`(시드 486436677). 사용자는 아직 모릅니다.
+- **증상(확인됨):** `test/mutation/runtime-generations.test.ts`가 24개 중 23개만 잡고 실패합니다. 살아남은 변이는 `src/omo/generations.ts:72`의 `hint > 0`을 `hint > 1`로 바꾼 것입니다(`return typeof hint === "number" && hint > 0 ? hint : SESSION_PATH_RETRY_MS;`).
+- **원인(추정):** 이 줄은 버그 118 수정(dev `42e0980`)에서 들어왔습니다. 감시 테스트에 재시도 대기 힌트가 1ms인 경우가 없습니다. 힌트 1ms를 그대로 쓰는지 기본값으로 바꾸는지는 동작상 거의 차이가 없어 동등 변이일 수도 있습니다.
+- **영향 범위:** 테스트만입니다. 운영 동작 영향은 확인되지 않았습니다. 무작위 시드가 이 변이를 고르면 `bun run test:mutation`이 실패해 다른 작업의 dev 머지 전 확인이 막힐 수 있습니다. 작업 240e4fe3은 이 파일과 감시 테스트를 바꾸지 않았습니다.
+- **고칠 방법(제안):** 힌트 1ms 경우를 감시 테스트에 더하거나, 동등 변이라면 근거와 함께 제외 목록(`EQUIVALENT`)에 넣습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `.omo/evidence/mutation/2026-10-19T010646.727Z-runtime-generations-seed486436677.json`(작업 240e4fe3 worktree), `ZGW_MUTATION_SEED=486436677 bun test test/mutation/runtime-generations.test.ts`로 재현.
 
 ## 개선 예정
 
