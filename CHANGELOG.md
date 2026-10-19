@@ -7,7 +7,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 - 문서: 패치 예정 노트에 버그 135(migrate-run 끝난 결과 읽기의 논리 조건 변이를 감시 테스트가 잡지 못함)를 더했습니다. 코드는 바꾸지 않았고 사용자 동작도 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 버그 133(변이 실행기 감시 테스트가 CPU 100%로 도는 고아 `bun test` 프로세스와 임시 폴더를 남김)을 더했습니다. 원인은 추정이고 코드는 바꾸지 않았습니다. 사용자 동작은 바뀌지 않습니다.
 - 개선 132: npm 설치에서 `zigmini setup`을 마치기 전에는 `zigmini`(인자 없음), `start`, `stop`, `restart`, `status`, `doctor`, `pair`, `update`가 먼저 "아직 설치를 마치지 않았습니다. 먼저 `zigmini setup`을 실행하세요."를 보입니다. 도움말 맨 위에도 같은 안내가 있습니다. Bun 1.4가 `bun add -g`의 postinstall을 막아서 설치 스크립트는 넣지 않았습니다. 명령 동작과 종료 코드는 그대로이고, 이전 작업은 필요 없습니다.
-
+- 문서: 패치 예정 노트에 버그 134(업데이트 세대 교체 직후 세션 열기가 `session_held`로 거절되면 다시 시도하지 않아 작업 세션이 약 25분 이어지지 않음)를 더했습니다. 0.8.0-beta.3 업데이트에서 관찰했습니다. 코드는 바꾸지 않았고 사용자 동작도 바뀌지 않습니다.
 ## 0.8.0-beta.3 - 2026-10-19
 
 앱 렉(버그 119), 작업 질문 답 불가(버그 127), 뮤테이션 검사 멈춤(버그 121), 공통 규칙 15번(개선 126)을 출하하는 릴리스입니다. 버전: `package.json`과 Android `versionName` `0.8.0-beta.3`, Android `versionCode` 22. OMO 고정 버전은 그대로 `src/engine/compat.json`의 OMO `5.1.35` / senpi `2026.10.16`입니다. npm `zigmini@0.8.0-beta.3`(dist-tag `latest`)로 발행합니다.
