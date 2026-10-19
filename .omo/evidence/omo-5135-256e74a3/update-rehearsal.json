@@ -1,0 +1,176 @@
+{
+  "task": 32,
+  "id": "20261019005409",
+  "mode": "registry",
+  "startedAt": "2026-10-19T00:54:09.870Z",
+  "finishedAt": "2026-10-19T00:57:14.711Z",
+  "ok": true,
+  "summary": {
+    "ok": true,
+    "passed": 18,
+    "failed": 0,
+    "skipped": 1
+  },
+  "versions": {
+    "base": "0.8.0-beta.1"
+  },
+  "isolation": {
+    "root": "/tmp/zigmini-qa-32-20261019005409",
+    "home": "/tmp/zigmini-qa-32-20261019005409/home",
+    "zigminiHome": "/tmp/zigmini-qa-32-20261019005409/home/.zigmini",
+    "bunInstall": "/tmp/zigmini-qa-32-20261019005409/home/.bun",
+    "agentDir": "/tmp/zigmini-qa-32-20261019005409/home/.omo/agent",
+    "launchdPrefix": "com.zigmini.qa-32.20261019005409",
+    "ports": {
+      "web": 18640,
+      "app": 18641,
+      "bridge": 18642,
+      "stt": 18643,
+      "tts": 18644,
+      "model": 18645
+    },
+    "note": "config.env에 HOME=<임시 홈>을 미리 넣어 launchd 서비스도 임시 홈(공유 에이전트 폴더 포함)을 씁니다"
+  },
+  "apk": {
+    "versionCode": 20,
+    "versionName": "0.8.0-beta.1",
+    "sha256": "23185f94e9a21508046977fa54adfa1884e942a0cfda1dfadbcf2f5eb214da53",
+    "source": "/private/tmp/zgw-omo5135-256e74a3-home/beta1/package/assets/android/zigmini.apk",
+    "size": 9368585
+  },
+  "tarballs": [
+    {
+      "version": "0.8.0-beta.1.qa.20261019005409.2",
+      "sha256": "3a54e84ad66f581714b2978147e9d26361bebe88d28d4ad5ed787f9ae673c359",
+      "size": 15152221
+    },
+    {
+      "version": "0.8.0-beta.1.qa.20261019005409.3",
+      "sha256": "ade03c93098c4458af8090baa640217fcc3545f1799b0359468aa2833037c1a6",
+      "size": 15141037
+    }
+  ],
+  "steps": [
+    {
+      "name": "preflight",
+      "status": "pass",
+      "ms": 202,
+      "detail": "홈 /tmp/zigmini-qa-32-20261019005409/home, BUN_INSTALL /tmp/zigmini-qa-32-20261019005409/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261019005409.*"
+    },
+    {
+      "name": "pack",
+      "status": "pass",
+      "ms": 1784,
+      "detail": "HEAD 9cb77ef5c440, APK sha256 23185f94e9a2 (0.8.0-beta.1), 0.8.0-beta.1.qa.20261019005409.2 15152221B, 0.8.0-beta.1.qa.20261019005409.3 15141037B"
+    },
+    {
+      "name": "fake-model",
+      "status": "pass",
+      "ms": 37,
+      "detail": "가짜 모델 127.0.0.1:18645 (pid 34919), 에이전트 폴더 /tmp/zigmini-qa-32-20261019005409/home/.omo/agent"
+    },
+    {
+      "name": "readme-1-bun-install",
+      "status": "pass",
+      "ms": 3133,
+      "detail": "Bun을 /tmp/zigmini-qa-32-20261019005409/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정"
+    },
+    {
+      "name": "readme-2-new-terminal",
+      "status": "pass",
+      "ms": 19,
+      "detail": "bun 1.4.3 (/tmp/zigmini-qa-32-20261019005409/home/.bun/bin/bun), node·npm 없음"
+    },
+    {
+      "name": "readme-3-bun-add",
+      "status": "pass",
+      "ms": 861,
+      "detail": "zigmini 0.8.0-beta.1 설치(/tmp/zigmini-qa-32-20261019005409/home/.bun/bin/zigmini)"
+    },
+    {
+      "name": "consent-decline",
+      "status": "pass",
+      "ms": 42,
+      "detail": "종료 코드 3, 동의 기록·엔진·데이터·launchd 없음"
+    },
+    {
+      "name": "readme-4-setup",
+      "status": "pass",
+      "ms": 16256,
+      "detail": "setup 종료 코드 0, 엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다., 라벨 com.zigmini.qa-32.20261019005409.bridge, com.zigmini.qa-32.20261019005409.gateway (plist HOME=임시 홈)"
+    },
+    {
+      "name": "health",
+      "status": "pass",
+      "ms": 1,
+      "detail": "omo=ready voice=off providers=1"
+    },
+    {
+      "name": "doctor",
+      "status": "pass",
+      "ms": 1068,
+      "detail": "ok=true, 항목 16개"
+    },
+    {
+      "name": "enroll",
+      "status": "pass",
+      "ms": 2,
+      "detail": "앱 주소 http://<lan-ip>:18641, 토큰 <masked>…(43), 인증 값 <masked>…(81), 재사용 410, Bearer 200, 인증 없음 401"
+    },
+    {
+      "name": "apk-download",
+      "status": "pass",
+      "ms": 75,
+      "detail": "APK 9368585B sha256 23185f94e9a2 일치, 토큰 없음 403"
+    },
+    {
+      "name": "usage",
+      "status": "pass",
+      "ms": 2,
+      "detail": "/usage 응답 35자: 계정 사용량"
+    },
+    {
+      "name": "voice",
+      "status": "skip",
+      "ms": 0,
+      "detail": "skipped"
+    },
+    {
+      "name": "update-rollback",
+      "status": "pass",
+      "ms": 140253,
+      "detail": "0.8.0-beta.1 → 0.8.0-beta.1.qa.20261019005409.3 실패(새 엔진 5.1.35-zgw 빌드 됨), 자동 되돌리기(rolledBack=true), 0.8.0-beta.1 omo=ready, 엔진 링크 5.1.30-zgw"
+    },
+    {
+      "name": "update",
+      "status": "pass",
+      "ms": 12404,
+      "detail": "0.8.0-beta.1 → 0.8.0-beta.1.qa.20261019005409.2, omo=ready, 엔진 링크 5.1.35-zgw, 라이선스 동의 기록 그대로, consent 191B"
+    },
+    {
+      "name": "gc",
+      "status": "pass",
+      "ms": 540,
+      "detail": "kind=npm, 후보 2개 1076736000B, {\"db-backup\":0,\"omo-version\":2,\"update-file\":0,\"temp-dir\":0,\"rpc-daemon\":0}"
+    },
+    {
+      "name": "uninstall",
+      "status": "pass",
+      "ms": 6237,
+      "detail": "라벨·plist·프로세스·포트 0, 패키지와 ~/.zigmini 삭제"
+    },
+    {
+      "name": "cleanup",
+      "status": "pass",
+      "ms": 1921,
+      "detail": "정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 1개)"
+    }
+  ],
+  "cleanup": {
+    "ok": true,
+    "actions": [
+      "rm -rf /tmp/zigmini-qa-32-20261019005409"
+    ],
+    "problems": []
+  }
+}

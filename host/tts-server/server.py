@@ -11,7 +11,7 @@
 """zigmini host TTS: Qwen3-TTS CustomVoice with a fixed preset speaker, OpenAI-compatible /v1/audio/speech.
 
 mlx-serve ignores the speaker for CustomVoice models, and the Base model picks a new voice per sentence,
-so the gateway talks to this server instead (voice test 2026-09-28, option D = sohee).
+so the gateway talks to this server instead (preset speaker sohee).
 """
 
 import io

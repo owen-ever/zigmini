@@ -514,6 +514,12 @@ export function speechTextForTurn(turn, lastText, textAt) {
 
 export const STATUS_LABELS = { pending: "확인 필요", needs_review: "확인 필요", submitted: "전달 중" };
 export const BINDING_LABELS = { live: "답 기다리는 중", expired: "기한 만료", closed: "요청 종료", unknown: "상태 불명" };
+
+/** A closed question that still takes an answer (reported again, or kept open so main does not pause) waits for it. */
+export function bindingLabel(decision) {
+	if (decision.bindingState === "closed" && (decision.reason === "report_only" || decision.reason === "main_released")) return "답변 대기";
+	return BINDING_LABELS[decision.bindingState] ?? decision.bindingState;
+}
 export const WORK_STATUS_LABELS = {
 	submitted: "접수됨", running: "실행 중", waiting: "대기 중", waiting_input: "답변 기다리는 중",
 	completed: "완료", failed: "실패", cancelled: "취소됨", unknown: "상태 불명",
@@ -534,6 +540,7 @@ const REASON_LABELS = {
 	command_pending: "후속 지시를 보내는 중입니다",
 	timeout: "기한이 지났습니다",
 	report_only: "현재 담당이 다시 낸 질문입니다",
+	main_released: "답을 기다리는 질문입니다",
 	instructions_changed: "질문 이후 새 지시가 추가됐습니다",
 	context_changed: "질문 이후 새 지시가 추가됐습니다",
 	recheck_requested: "현재 상황 확인을 요청했습니다",
@@ -564,6 +571,8 @@ export function waitReason(decision) {
 			: "기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다.");
 	} else if (decision.bindingState === "closed" && decision.reason === "report_only") {
 		parts.push("현재 담당이 다시 낸 질문입니다. 답하면 그대로 전달합니다.");
+	} else if (decision.bindingState === "closed" && decision.reason === "main_released") {
+		parts.push("답을 기다리는 질문입니다. 그동안 대화는 멈추지 않습니다. 답하면 그대로 전달합니다.");
 	} else {
 		parts.push(`${REASON_LABELS[decision.reason ?? ""] ?? decision.reason ?? "요청 상태를 확인할 수 없습니다"}. 현재 상황을 확인해 주세요.`);
 	}

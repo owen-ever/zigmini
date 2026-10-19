@@ -1,5 +1,56 @@
 # Gateway OMO patches
 
+## OMO 5.1.35 gateway port (for 0.8.0-beta.2, work 256e74a3, 2026-10-19)
+
+`src/engine/compat.json` pins OMO 5.1.35 / senpi 2026.10.16 (thread schema 7,
+unchanged). `omo-5.1.35-gateway-port.manifest.json` applies one combined patch,
+`omo-5.1.35-gateway-port.patch`, to the same 30 files as the 5.1.30 set. It
+carries all 5.1.30 concerns: task7, shared-auth, question-permission,
+required-question and the required-question resume patch (bugs 32 and 69). The
+two 5.1.30 patches are merged into one because both touch
+`session-command-router.js`.
+
+- Method: three-way merge per file (`git merge-file`, base = stock 5.1.30,
+  ours = 5.1.30-zgw, theirs = stock 5.1.35). 12 files are byte-identical
+  upstream; 14 changed files merged cleanly; 4 files had conflicts. Every
+  conflict was a neighbor change, not a change of the same behavior, and keeps
+  both sides:
+  - `core/credential-accounts.js`: upstream renamed `defaultRepository` to
+    `credentialPoolRepository`; the shared-auth `await storage.list()` stays.
+  - `core/agent-session.js`: upstream added `queuedId` bookkeeping
+    (`_nextQueuedId`, `_queuedMessages`, `_deliveredQueuedIds`) and the joined
+    start `_continueWithQueuedInput`. The gateway `queueEpoch`,
+    `resumeQueuedInput()` and the `retainedInput` continuation stay; the
+    `retainedInput` branch runs first.
+  - `modes/rpc/connection-handler.js`: upstream `abort` now goes through the
+    effect ledger (`runAbort`); the gateway `resume_queued_input` case is placed
+    before it.
+  - `modes/rpc/session-command-router.js`: import lines only.
+- Upstream did not absorb any gateway patch: per file, the added and removed
+  line counts of the 5.1.35 patch equal those of the 5.1.30 patches.
+- Upstream changes in the areas the gateway uses (senpi 2026.10.12-10.16):
+  supervised hosts return `host_stopping` instead of `host_draining` for opens
+  during a drain; `open_session.expectedHostInstance` and host lease evidence;
+  successor hosts reopen retained parked sessions after an idle handover;
+  host-generation connections no longer keep a shard alive; `unload_session`;
+  queued input gets `queuedId`, `dequeue_message` and `edit_queued_message`;
+  `steer`/`follow_up` `whenIdle: "start"`; a queued input without
+  `clientMessageId` is restored once after a host restart; sessions on a shared
+  host read the host runtime's credential store; `full-access` never prompts for
+  a configured `ask` rule; the effect ledger (`effectId`) for `abort`,
+  `set_model`, `set_thinking_level`. Per-model thinking memory
+  (`modelThinkingLevels` and related keys) moved from `settings.json` to
+  `<agent dir>/state.json` (senpi 2026.10.13); gateway code does not read these
+  keys, and `model-thinking.contract.test.ts` now reads `state.json`. No
+  onboarding change.
+- The 5.1.30 manifest and patches stay for rollback: an update that fails
+  points `omo/current` back at the existing `5.1.30-zgw` folder.
+- License: `plugin/LICENSE` is byte-identical to 5.1.30 and
+  `src/engine/omo-ai-LICENSE.md` is unchanged, so `omo/LICENSE-ACCEPTED.json`
+  stays valid and the update asks for no new license consent. The permission
+  notice in `package.json` is the same as in 0.8.0-beta.1, so the update asks
+  for no new permission consent.
+
 ## OMO 5.1.30 required-question resume patch (bugs 32 and 69, work 250f8b1a)
 
 `omo-5.1.30-gateway-port.manifest.json` now applies a second patch,
@@ -35,28 +86,9 @@ manifest; CI builds that candidate itself.
 
 ### Deploy steps (not run in work 250f8b1a)
 
-The production `~/.zigmini-gateway/omo/5.1.30-zgw` was built from the previous
-manifest; `buildPatched` refuses to reuse it. `omo/current` keeps pointing at
-`5.1.30-zgw`, so `compat.json` and the link do not change.
-
-1. Merge the change to `main` through the dev→main PR (CI `unit`,
-   `contract`, `android`). In the main checkout run `git pull --ff-only origin main`.
-2. Stage and test the new build in an isolated home:
-   `stage=$(mktemp -d); mkdir -p "$stage/omo"; cp -ac ~/.zigmini-gateway/omo/5.1.30 "$stage/omo/5.1.30"; ZGW_HOME="$stage" ./check-omo.sh 5.1.30`
-   (no `--accept`). It must end with `통과`.
-3. Swap the directories:
-   `mv ~/.zigmini-gateway/omo/5.1.30-zgw ~/.zigmini-gateway/omo/.prior-<release>-5.1.30-zgw && mv "$stage/omo/5.1.30-zgw" ~/.zigmini-gateway/omo/5.1.30-zgw`.
-4. Run `host/omo-bridge/restart.sh` (`--force` only with the user's permission).
-   This restart still runs the old OMO's shutdown, so a required question
-   that is live at that moment is lost once more; ask again after it.
-5. Check `bun -e "import { buildPatched } from './host/omo-check/check.ts'; console.log(buildPatched('5.1.30'))"`
-   prints `5.1.30-zgw` (it verifies every manifest hash of the installed
-   directory), `omo --version` (`omo 5.1.30`, senpi `2026.10.11`) and
-   `/api/health` `"omo":"ready"`. Remove `$stage`.
-
-Rollback: swap the directories back (`.prior-<release>-5.1.30-zgw` to
-`5.1.30-zgw`) and run `host/omo-bridge/restart.sh`. No gateway container
-change is needed for this item.
+Superseded. The production gateway is an npm install; it gets a rebuilt engine
+through an npm release and `zigmini update`. Follow
+[별도 승인 후 교체와 복구](#별도-승인-후-교체와-복구).
 
 ## OMO 5.1.30 gateway port (prepared for 0.7.0-beta.12, 2026-10-12)
 
@@ -259,7 +291,7 @@ are part of this release.
 #### 별도 허가가 필요한 운영 반영
 
 1. 검증된 변경을 기존 main PR/CI 절차로 반영합니다. 게이트웨이 API·보고 정책
-   변경은 main 체크아웃의 `./deploy.sh`로 배포합니다. 릴리스 범위·번호는 별도 결정합니다.
+   변경은 npm 릴리스와 `zigmini update`로 운영에 반영합니다. 릴리스 범위·번호는 별도 결정합니다.
 2. main의 `host/omo-check/scheduler.ts`와 관련 모듈이 영속 경로에 있는지 확인합니다.
    `renderSchedulerPlist`로 검증 전용 plist를 준비합니다. worktree 경로는 쓰지 않습니다.
 3. macOS 현지 시간대가 KST인지 확인합니다. calendar는 Hour 4 / Minute 0이고
@@ -276,14 +308,14 @@ are part of this release.
    해당 검증의 대상으로 고정합니다. 조회 시각, 정확한 OMO/senpi 버전,
    운영 `omo/current` 대상과 실행 파일 경로, 기준 소스의 브랜치·커밋 SHA를
    기록합니다. 도중에 `latest`가 바뀌어도 대상을 바꾸지 않습니다.
-2. 기존 `~/.zigmini-gateway/omo/checks/*.json`,
-   `~/.zigmini-gateway/logs/omo-check.log`, `omo/blocked`의 실패를 읽습니다.
+2. 기존 `~/.zigmini/omo/checks/*.json`,
+   `~/.zigmini/logs/omo-check.log`, `omo/blocked`의 실패를 읽습니다.
    게이트웨이 전용 패치별로 상류 반영 여부, 유지·수정·제거 필요성과 근거를
    기록합니다. 패치가 적용된다는 사실만으로 상류 미반영을 판단하지 않습니다.
 3. 필요한 OMO 패치를 운영과 분리된 후보에 포팅합니다. 순정 설치와 운영
    디렉터리는 수정하지 않습니다. 버전별 패치와 매니페스트의 원본·결과 SHA-256을
-   확인하고 기존 `buildPatched`로 `~/.zigmini-gateway/omo/<버전>-zgw`를
-   만듭니다. `omo/current`는 바꾸지 않습니다.
+   확인하고 기존 `buildPatched`로 시험 홈(`ZIGMINI_HOME`으로 지정한 임시 폴더)의
+   `omo/<버전>-zgw`를 만듭니다. `omo/current`는 바꾸지 않습니다.
 4. 게이트웨이 제품 코드 또는 게이트웨이 테스트 수정이 필요하면 **적용 전에**
    원인·영향·변경 파일과 범위를 보고하고 사용자 컨펌을 받습니다.
    후보용 OMO 패치·매니페스트 포팅과 게이트웨이 코드·테스트 수정은 별개입니다.
@@ -371,25 +403,19 @@ OMO `5.1.10` / senpi `2026.10.1-3`인데 후보는 `5.1.19` /
 충족을 먼저 확인합니다. 저장소의 [업데이트 절차](../../../docs/operator.md#업데이트-절차)와
 버전·릴리스 규칙을 따릅니다.
 
-1. 릴리스 변경에서 후보의 `compat.json`과 필요한 게이트웨이 변경을 반영합니다.
+1. 릴리스 변경에서 후보의 `compat.json`, 패치 매니페스트와 필요한 게이트웨이 변경을 반영합니다.
    후보 기준 릴리스 PR의 필수 CI를 통과시킨 뒤 승인된 PR을 GitHub에서
    merge commit으로 머지합니다. main 체크아웃은 `git pull --ff-only`로 갱신합니다.
-2. 필요한 게이트웨이 변경은 main에서 `./deploy.sh`로 배포하고 헬스를 확인합니다.
-   [미해결 과제](../../../docs/open-issues.md)의 Opus 재시작·압축 문제를 확인합니다.
-3. main에서 `./check-omo.sh <고정 버전> --accept`로 후보를 다시 검사하고
-   운영 링크를 바꿉니다. 이 명령은 `compat.json`도 다시 씁니다.
-   결과 diff를 확인하고 해당 명령이 만든 차이만 처리합니다.
-   다른 변경을 일괄 되돌리지 않습니다.
-4. `host/omo-bridge/restart.sh`로 브리지와 OMO를 교체합니다.
-   바쁘면 스크립트가 거부합니다. 진행 중 턴을 끊는 `--force`는 그 중단까지
-   사용자가 허가했을 때만 사용합니다. 실행 버전과 `/api/health`의
-   `"omo":"ready"`를 확인한 뒤 운영 교체 완료로 보고합니다.
-5. 복구가 필요하면 보존한 이전 설치를 `current` 대상으로 되돌리고
-   같은 브리지 재시작·버전·헬스 확인을 수행합니다. ee398023의 복구 대상은
-   `5.1.10-zgw`이며, 링크 복구 명령은
-   `ln -sfn 5.1.10-zgw ~/.zigmini-gateway/omo/current`입니다.
-   해당 게이트웨이 변경은 이전 버전 비교 검사도 통과했습니다.
-   후속 후보에서는 그 호환성과 `compat.json` 복구 필요성도 따로 보고합니다.
+2. 사용자 허가 뒤 npm에 발행합니다. [미해결 과제](../../../docs/open-issues.md)의
+   Opus 재시작·압축 문제를 확인합니다.
+3. 사용자 허가 뒤 설치된 게이트웨이를 웹 설정의 "업데이트" 또는 `zigmini update`로
+   업데이트합니다. 업데이트가 새 버전의 엔진(패치 포함)을 `~/.zigmini/omo`에 설치하고
+   `current`를 바꿉니다.
+4. 실행 버전(`/api/health`, 채팅 `/version`)과 `"omo":"ready"`를 확인한 뒤
+   운영 교체 완료로 보고합니다.
+5. 업데이트의 상태 확인이 실패하면 업데이트가 이전 버전과 이전 엔진으로 되돌립니다.
+   손으로 되돌릴 때는 `zigmini update <이전 버전>`을 실행하고 같은 버전·헬스 확인을 합니다.
+   후속 후보에서는 이전 버전과의 호환성과 `compat.json` 복구 필요성을 따로 보고합니다.
 
 예약 재개는 운영 교체 승인과도 별개입니다. 현재 재개 허가와 배치 조건은
 위 "안전한 예약 재개 조건"을 따릅니다.
@@ -490,9 +516,9 @@ passes against the tested candidate. No live package was modified.
 4. Activation is a separate, currently unauthorized operation owned by main
    orchestration. Use its guarded native maintenance procedure only after
    real quiescence. Restore the same conversation/session paths, Goal/history,
-   Astra/high selection and peer sessions. Do not use `stop.sh`, a blind kill,
-   or restart voice services. Deploy gateway code only through `deploy.sh`
-   from the main checkout if a gateway replacement is needed.
+   Astra/high selection and peer sessions. Do not use `zigmini stop`, a blind kill,
+   or restart voice services. Ship gateway code only through an npm release and
+   `zigmini update` if a gateway replacement is needed.
 5. A session-only extension reload cannot replace a cached core AuthStorage
    module. A guarded native replacement is required. Afterwards verify
    `/gpt-account` metadata without pinning anything merely to test it.

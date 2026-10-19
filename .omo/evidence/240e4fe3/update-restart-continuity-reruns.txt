@@ -1,0 +1,6 @@
+(pass) bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn [5857.69ms]
+(pass) an update's bridge and gateway restart keeps the conversation and finishes the interrupted work [4912.40ms]
+(pass) bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn [5846.98ms]
+(pass) an update's bridge and gateway restart keeps the conversation and finishes the interrupted work [9137.24ms]
+(pass) bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn [5872.73ms]
+(pass) an update's bridge and gateway restart keeps the conversation and finishes the interrupted work [7373.53ms]

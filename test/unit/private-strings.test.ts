@@ -1,0 +1,52 @@
+import { expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import * as shape from "../../scripts/package-shape.ts";
+import * as ps from "../../scripts/private-strings.ts";
+import * as scan from "../../scripts/secret-scan.ts";
+import { GUARDS, LISTED, ROOT, TERM } from "./private-strings.guards.ts";
+
+for (const guard of GUARDS) test(`private-strings guard: ${guard.name}`, () => guard.run({ ps }));
+
+test("the committed hash file holds only salted hashes, never a plain value", () => {
+	const parsed = JSON.parse(readFileSync(ps.HASHES_FILE, "utf8")) as { salt: string; hashes: string[] };
+	expect(parsed.salt).toBe(ps.HASH_SALT);
+	expect(parsed.hashes.length).toBeGreaterThanOrEqual(10);
+	for (const hash of parsed.hashes) expect(hash).toMatch(/^[0-9a-f]{64}$/);
+	expect(ps.loadPrivateSet(null).hashes.size).toBe(parsed.hashes.length);
+});
+
+test("the files npm would pack and the APK sources have no private string", () => {
+	const set = ps.loadPrivateSet(ps.resolvePrivateList());
+	const packed = shape.packDryRun(ROOT).files;
+	const apk = scan.apkSourceFiles(ROOT);
+	expect(ps.scanPrivateFiles(ROOT, [...packed, ...apk], set).map((hit) => `${hit.rule} ${hit.file}:${hit.line ?? "-"}`)).toEqual([]);
+});
+
+test("secret-scan --pack fails on a private string and prints only the redacted value", () => {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-private-scan-"));
+	try {
+		mkdirSync(join(dir, "web"));
+		writeFileSync(join(dir, "web/a.js"), `export const owner = "${LISTED}";\n`);
+		writeFileSync(join(dir, "list.txt"), `export const ok = 1;\n`);
+		writeFileSync(join(dir, "private"), `${LISTED}\n`);
+		writeFileSync(join(dir, "pack.txt"), "web/a.js\nlist.txt\n");
+		const report = scan.runScan(scan.parseArgs(["--pack", "pack.txt", "--private-list", "private"], dir));
+		expect(report.privateStrings).toEqual({ hashes: ps.loadPrivateSet(null).hashes.size, list: true, listTerms: 1 });
+		expect(report.findings).toEqual([{ rule: "private-list", severity: "personal", source: "pack", field: "file", file: "web/a.js", line: 1, redacted: scan.redact(LISTED) }]);
+		expect(report.counts.failing).toBe(1);
+		expect(JSON.stringify(report)).not.toContain(LISTED);
+		expect(TERM).not.toBe(LISTED);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("the package shape refuses operator notes, the installed rules file and the patch notes", () => {
+	const info = (files: string[]) => shape.findPackViolations({ files: [...shape.REQUIRED_FILES, ...files], size: 1 });
+	expect(info(["CHANGELOG.md", "AGENTS.md", "assets/rules.md", "docs-copy/patch-notes-next.md", "host/omo-check/patches/README.md", "host/launchd/install.sh"]))
+		.toEqual(["forbidden: CHANGELOG.md", "forbidden: AGENTS.md", "forbidden: assets/rules.md", "forbidden: docs-copy/patch-notes-next.md",
+			"forbidden: host/omo-check/patches/README.md", "forbidden: host/launchd/install.sh"]);
+	expect(info(["assets/agent/gateway-rules.md", "host/omo-check/patches/omo-5.1.30-gateway-port.patch"])).toEqual([]);
+});

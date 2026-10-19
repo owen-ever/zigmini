@@ -122,6 +122,11 @@ export async function updateCommand(argv: readonly string[], deps: UpdateCliDeps
 			confirmSchema = true;
 			continue;
 		}
+		if (body.code === "pending_questions") {
+			const titles = Array.isArray(body.titles) ? body.titles.filter((title): title is string => typeof title === "string") : [];
+			deps.err(`${message}\n${titles.map((title) => `- ${title}\n`).join("")}`);
+			return EXIT_FAILED;
+		}
 		deps.err(`${message}${body.code === "busy" ? " (그래도 하려면 --force)" : ""}\n`);
 		return EXIT_FAILED;
 	}

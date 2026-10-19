@@ -11,6 +11,7 @@ import { join, relative } from "node:path";
 import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
 import { loadNotice, noticeSha256, type PermissionNotice } from "../src/consent/consent.ts";
 import { findPackViolations, MAX_PACKED_BYTES } from "./package-shape.ts";
+import { resolvePrivateList } from "./private-strings.ts";
 import { parseArgs as parseScanArgs, runScan } from "./secret-scan.ts";
 
 export const PACKAGE_NAME = "zigmini";
@@ -20,6 +21,8 @@ export const APK_ASSET_MANIFEST = "assets/android/zigmini.apk.json";
 export const BUILT_APK = "android/dist/zigmini.apk";
 export const GRADLE_FILE = "android/app/build.gradle.kts";
 export const NOTICE_REFERENCE = "assets/permission-notice.json";
+/** The tagged commit for `/version` (bug 111): `{ "commit": "<sha>" }` and nothing else. Git ignores it. */
+export const BUILD_INFO = "assets/build.json";
 export const PACK_DIR = "dist/release";
 export const EVIDENCE_DIR = ".omo/evidence/release";
 export const LOGIN_HINT = "발행 전에 `npm login`이 필요합니다";
@@ -43,6 +46,8 @@ export interface Deps {
 	readonly buildApk: () => number;
 	readonly scan: (target: { readonly pack: string; readonly apkSources: boolean }) => ScanCounts;
 	readonly registry: string | null;
+	/** The release Mac's private string list; release-pack stops when it is null (scripts/private-strings.ts). */
+	readonly privateList: string | null;
 	readonly now: () => Date;
 	readonly out: (text: string) => void;
 	readonly err: (text: string) => void;
@@ -168,6 +173,7 @@ export function releasePack(deps: Deps): number {
 	const problems = treeProblems(status.stdout, tags.stdout.split("\n").map((tag) => tag.trim()), version);
 	problems.push(...noticeProblems(pkg, loadNotice(join(root, NOTICE_REFERENCE))));
 	const android = gradleVersion(readFileSync(join(root, GRADLE_FILE), "utf8"));
+	if (deps.privateList === null) problems.push("private_list_missing: 개인 문자열 목록(~/.zigmini-release/private-strings 또는 ZIGMINI_PRIVATE_STRINGS)이 없습니다");
 	if (android === null) problems.push(`gradle_version_unreadable: ${GRADLE_FILE}`);
 	else if (android.versionName !== version) problems.push(`version_name_mismatch: Android versionName ${android.versionName} != package.json ${version}`);
 	if (problems.length > 0 || android === null) return fail(problems);
@@ -190,6 +196,9 @@ export function releasePack(deps: Deps): number {
 		if (manifest === null) return fail([`apk_manifest_invalid: versionCode ${android.versionCode}, versionName ${android.versionName}`]);
 		writeFileSync(join(root, APK_ASSET_MANIFEST), `${JSON.stringify(manifest, null, 2)}\n`);
 
+		const commit = exec(["git", "rev-parse", "HEAD"], root).stdout.trim();
+		writeFileSync(join(root, BUILD_INFO), `${JSON.stringify({ commit })}\n`);
+
 		mkdirSync(join(root, PACK_DIR), { recursive: true });
 		const packed = exec(["npm", "pack", "--json", "--ignore-scripts", "--pack-destination", join(root, PACK_DIR)], root);
 		if (packed.code !== 0) return fail([`npm_pack_failed: ${firstLine(packed.stderr)}`]);
@@ -198,7 +207,6 @@ export function releasePack(deps: Deps): number {
 		const after = deps.scan({ pack: tarball, apkSources: false });
 		const found = packProblems(pack, tarballFileSha(exec, tarball, APK_ASSET), manifest);
 		if (after.failing > 0) found.push(`secret_scan_failed: tarball에서 ${after.failing}건이 나왔습니다`);
-		const commit = exec(["git", "rev-parse", "HEAD"], root).stdout.trim();
 		const evidence = join(root, EVIDENCE_DIR, version, "pack.json");
 		mkdirSync(join(root, EVIDENCE_DIR, version), { recursive: true });
 		const report = {
@@ -231,12 +239,14 @@ export function defaultExec(cmd: readonly string[], cwd: string): Run {
 }
 
 export function defaultDeps(root: string): Deps {
+	const privateList = resolvePrivateList();
 	return {
 		root,
+		privateList,
 		exec: defaultExec,
 		buildApk: () => Bun.spawnSync(["bash", join(root, "android/build.sh"), "release"], { cwd: root, stdout: "inherit", stderr: "inherit", env: process.env }).exitCode ?? -1,
 		scan: ({ pack, apkSources }) => {
-			const report = runScan(parseScanArgs(["--pack", pack, ...(apkSources ? ["--apk-sources"] : [])], root));
+			const report = runScan(parseScanArgs(["--pack", pack, ...(apkSources ? ["--apk-sources"] : []), ...(privateList === null ? [] : ["--private-list", privateList])], root));
 			return { total: report.counts.total, failing: report.counts.failing };
 		},
 		registry: process.env.ZIGMINI_REGISTRY_URL || null,

@@ -131,6 +131,7 @@ const updateApi: UpdateApiDeps = {
 	current: { version: GATEWAY_VERSION, engineOmo: engine.pinnedVersion(), engineRevision: manifestOf(engine.pinnedVersion())?.revision ?? 1 },
 	resolve: (version) => resolveTarget(version, { env: process.env, fetch, readEntry: tarEntry, dir: updateDir(runtime.home) }),
 	busy: () => hub.busy(),
+	questions: () => store.waitingDecisionTitles(),
 	draining: () => omo.slots().some((view) => !view.active && view.status === "ready"),
 	consent: () => readConsent(runtime.home),
 	pending: () => readPending(runtime.home),

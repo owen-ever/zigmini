@@ -473,10 +473,11 @@ describe("Hub (native omo RPC)", () => {
 		}, () => {}, { onHistory: (event) => hub.publishStored(event) });
 		hub.attachDecisions(decisions);
 		try {
-			// Given the old native wait closed without a submitted or native answer.
+			// Given the old native wait closed without a submitted or native answer. The question has an idle deadline: a
+			// main question without one is released at once (main never pauses on it), so only this kind is reissued.
 			await hub.commands("main");
 			const frame = { type: "extension_ui_request", sessionId: "rpc-1", id: "before-reload",
-				method: "question", toolCallId: "same-owning-tool", questions: [QUESTION] };
+				method: "question", toolCallId: "same-owning-tool", questions: [QUESTION], deadlineAtMs: Date.now() + 600_000 };
 			hub.onEvent(frame);
 			const old = store.getDecisionByAlias("conv:main", scopedActionId("conv:main", frame.id));
 			if (!old) throw new Error("old_decision_missing");
@@ -1327,7 +1328,7 @@ describe("Hub session rotation", () => {
 		await hub.sendText("main", "또", src, "owner");
 		expect(omo.commands.filter((c) => c.type === "open_session").at(-1)?.params.sessionPath).toBe(after);
 		const [, handedOff, plain] = prompts();
-		expect(handedOff).toContain("redacted: 안녕\n지그: 반가워요");
+		expect(handedOff).toContain("나: 안녕\n지그: 반가워요");
 		expect(handedOff).toContain(`이전 세션의 전체 기록은 ${before}`);
 		expect(handedOff).toEndWith("[이번 메시지]\n다음");
 		expect(plain).toBe("또");
@@ -1352,7 +1353,7 @@ describe("Hub session rotation", () => {
 		hub.onEvent({ type: "agent_settled", sessionId: "rpc-1" });
 		await hub.rotateSession("main", "manual");
 		await hub.sendText("main", "다음", src, "owner");
-		expect(prompts().at(-1)).toContain("redacted: 안녕\n자비스: 반가워요");
+		expect(prompts().at(-1)).toContain("나: 안녕\n자비스: 반가워요");
 	});
 
 	test("missing or unknown readiness retains the exact source without closing it", async () => {

@@ -1,4 +1,8 @@
 import { ok } from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import type * as VersionModule from "../../src/version.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
@@ -14,7 +18,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			latest: { get: async () => ({ version: "5.1.30" }) } as never,
 		});
 		const text = await report();
-		ok(text.includes("저장소 고정 omo 5.1.30 / senpi 2026.10.11"), text);
+		ok(text.includes("저장소 고정 omo 5.1.35 / senpi 2026.10.16"), text);
 	} },
 	{ name: "only-ready-omo-uses-protocol-info", run: async ({ version }) => {
 		let calls = 0;
@@ -60,7 +64,39 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(text.includes("빌드 커밋 guard-commit"), text);
 		ok(text.includes("업데이트 가능: 5.1.30-zgw → 5.1.31"), text);
 	} },
+	{ name: "npm-install-reports-the-packaged-commit", run: async ({ version }) => {
+		const text = await version.createVersionReport({
+			omoStatus: () => "disconnected", protocolInfo: () => null,
+			latest: { get: async () => ({ version: "5.1.30" }) } as never,
+			buildUrl: buildFile({ commit: "0123456789abcdef0123456789abcdef01234567" }),
+		})();
+		ok(text.includes("빌드 커밋 0123456789abcdef0123456789abcdef01234567"), text);
+	} },
+	{ name: "the env build commit wins over the packaged one", run: async ({ version }) => {
+		const text = await version.createVersionReport({
+			omoStatus: () => "disconnected", protocolInfo: () => null,
+			latest: { get: async () => ({ version: "5.1.30" }) } as never,
+			build: "envcommit", buildUrl: buildFile({ commit: "0123456789abcdef0123456789abcdef01234567" }),
+		})();
+		ok(text.includes("빌드 커밋 envcommit") && !text.includes("0123456789abcdef0123456789abcdef01234567"), text);
+	} },
+	{ name: "a packaged value that is not a commit SHA is not shown", run: async ({ version }) => {
+		const text = await version.createVersionReport({
+			omoStatus: () => "disconnected", protocolInfo: () => null,
+			latest: { get: async () => ({ version: "5.1.30" }) } as never,
+			buildUrl: buildFile({ commit: "/Users/someone/0123456789abcdef0123456789abcdef01234567" }),
+		})();
+		ok(text.includes("빌드 커밋 알 수 없음"), text);
+	} },
 ];
+
+/** A throwaway assets/build.json (bug 111). */
+function buildFile(value: unknown): URL {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-build-info-"));
+	const file = join(dir, "build.json");
+	writeFileSync(file, JSON.stringify(value));
+	return pathToFileURL(file);
+}
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/version.ts", anchor: "export function createVersionReport" },

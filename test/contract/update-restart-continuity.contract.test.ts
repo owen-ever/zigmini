@@ -11,8 +11,8 @@ import { connectSocket, type SocketClient } from "./question-notifications.harne
 // gateway (src/main.ts) on a fake model, while one main turn has finished and one work is in the middle of its model
 // call. After the restarts a new web connection must see the earlier conversation, the next main turn must reach the
 // model with the earlier messages (the same OMO session), and the interrupted work must still finish: the restart cuts
-// its model call, and the work watcher's status request (src/work-watch.ts, 10 minutes in production, shortened here by
-// ZGW_WATCH_REPORT_REQUEST_MS) makes it go on. Every wait is on a gateway event, a fake-model gate or a process line;
+// its model call, and the work watcher's status request (src/work-watch.ts) makes it go on right after the reconnection, with the
+// production report window (bug 108: it used to wait the 10-minute window). Every wait is on a gateway event, a fake-model gate or a process line;
 // there is no fixed sleep.
 
 const ROOT = new URL("../..", import.meta.url).pathname;
@@ -120,6 +120,98 @@ async function workStatus(base: string): Promise<WorkRow[]> {
 	return works(await (await fetch(`${base}/api/work-status`, { signal: AbortSignal.timeout(20_000) })).json());
 }
 
+/** Every process under `pid` (the bridge's OMO child and whatever it started), read from one `ps` snapshot. */
+function descendants(pid: number): number[] {
+	const rows = new TextDecoder().decode(Bun.spawnSync(["ps", "-axo", "pid=,ppid="]).stdout).trim().split("\n")
+		.map((line) => line.trim().split(/\s+/).map(Number) as [number, number]);
+	const found: number[] = [];
+	const queue = [pid];
+	while (queue.length > 0) {
+		const parent = queue.shift()!;
+		for (const [child, ppid] of rows) if (ppid === parent && !found.includes(child)) { found.push(child); queue.push(child); }
+	}
+	return found;
+}
+
+// Bug 118: the bridge's SIGTERM handler kills its OMO host and exits without waiting, so the restarted bridge starts
+// a new host while the old one still holds its claim on the main session file. The new host then answers the restarted
+// gateway's open_session with `session_path_in_use` (retry_after_ms) until the old host is gone. Stopping the old host
+// with SIGSTOP holds that window open for as long as the test needs, so the race is reproduced without timing luck.
+test("bug 118: a restarted gateway waits out the previous OMO host's session claim instead of failing the turn", async () => {
+	const port = freePort();
+	const lanPort = freePort();
+	const h = await startHarness({ workUrl: `http://127.0.0.1:${port}` });
+	const root = dirname(h.home);
+	const logs: string[] = [];
+	const lineWaiters: { pattern: RegExp; resolve: () => void }[] = [];
+	const onOutput = (label: string) => (text: string) => {
+		logs.push(`[${label}] ${text}`);
+		for (const waiter of lineWaiters) if (waiter.pattern.test(text)) waiter.resolve();
+	};
+	const nextLine = (pattern: RegExp, label: string) => {
+		const seen = Promise.withResolvers<void>();
+		lineWaiters.push({ pattern, resolve: seen.resolve });
+		return within(seen.promise, label, 60_000);
+	};
+	const owned: { proc: Proc; drained: Promise<void> }[] = [];
+	const launch = async (command: string[], env: Record<string, string | undefined>, ready: RegExp, label: string) => {
+		const proc = Bun.spawn(command, { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+		const watched = waitForLine(proc, ready, label, 120_000, onOutput(label));
+		owned.push({ proc, drained: watched.drained });
+		await watched.ready;
+		return proc;
+	};
+	const clients: SocketClient[] = [];
+	let stopped: number[] = [];
+	const resume = () => { for (const pid of stopped) try { process.kill(pid, "SIGCONT"); } catch {} stopped = []; };
+	try {
+		const gateway = await launch(["bun", "src/main.ts"], gatewayEnv(root, h, port, lanPort), /zigmini-gateway listening on/, "gateway-1");
+		const before = await connectWeb(port);
+		clients.push(before);
+		await mainTurn(before, "ZGW_TEST_MAIN_PING before-restart");
+
+		const pidFile = join(h.home, "run/omo-bridge.pid");
+		const bridgePid = Number(readFileSync(pidFile, "utf8"));
+		stopped = descendants(bridgePid);
+		expect(stopped.length).toBeGreaterThan(0);
+		for (const pid of stopped) process.kill(pid, "SIGSTOP");
+		const bridgeGone = Promise.withResolvers<void>();
+		const watcher = watch(dirname(pidFile), () => { if (!existsSync(pidFile)) bridgeGone.resolve(); });
+		process.kill(bridgePid, "SIGTERM");
+		try {
+			await within(bridgeGone.promise, "old bridge exit", 30_000);
+		} finally {
+			watcher.close();
+		}
+		await launch(["bun", join(ROOT, "host/omo-bridge/bridge.ts")], bridgeEnv(root, h, `http://127.0.0.1:${port}`), /omo bridge: ws:\/\//, "bridge-2");
+		await before.close();
+		await stopProc(gateway, owned.find((o) => o.proc === gateway)?.drained ?? null);
+		await launch(["bun", "src/main.ts"], gatewayEnv(root, h, port, lanPort), /zigmini-gateway listening on/, "gateway-2");
+		const after = await connectWeb(port);
+		clients.push(after);
+
+		// The old host is stopped, so its claim on the main session stands: the first open must be refused.
+		const refused = nextLine(/"event":"open_session","outcome":"failed"/, "open_session refused while the old host holds the path");
+		const mark = after.events.length;
+		after.socket.send(JSON.stringify({ type: "input.text", conv: "main", data: { text: "ZGW_TEST_MAIN_PING after-restart" } }));
+		await refused;
+		// Let the old host take its pending SIGTERM and exit; its claim goes with it.
+		resume();
+		const outcome = await until(after, "main turn after the old host let the session go",
+			(event) => event.conv === "main" && (event.type === "turn.completed" || event.type === "error"), mark);
+		expect(outcome.type).toBe("turn.completed");
+		const lastMain = h.fakeModelRequests().filter((r) => r.userMessages.some((m) => m.includes("after-restart"))).at(-1);
+		expect(lastMain?.userMessages.some((m) => m.includes("before-restart"))).toBe(true);
+	} catch (error) {
+		throw new Error(`${error instanceof Error ? error.stack ?? error.message : String(error)}\n--- logs ---\n${logs.join("").slice(-6000)}\n${h.processLog().slice(-4000)}`);
+	} finally {
+		resume();
+		for (const client of clients.reverse()) await client.close().catch(() => {});
+		for (const { proc, drained } of owned.reverse()) await stopProc(proc, drained).catch(() => {});
+		await h.stop();
+	}
+}, 600_000);
+
 test("an update's bridge and gateway restart keeps the conversation and finishes the interrupted work", async () => {
 	const port = freePort();
 	const lanPort = freePort();
@@ -169,7 +261,7 @@ test("an update's bridge and gateway restart keeps the conversation and finishes
 		await launch(["bun", join(ROOT, "host/omo-bridge/bridge.ts")], bridgeEnv(root, h, base), /omo bridge: ws:\/\//, "bridge-2");
 		await before.close();
 		await stopProc(gateway, owned.find((o) => o.proc === gateway)?.drained ?? null);
-		gateway = await launch(["bun", "src/main.ts"], gatewayEnv(root, h, port, lanPort, { ZGW_WATCH_REPORT_REQUEST_MS: "3000" }), /zigmini-gateway listening on/, "gateway-2");
+		gateway = await launch(["bun", "src/main.ts"], gatewayEnv(root, h, port, lanPort), /zigmini-gateway listening on/, "gateway-2");
 		expect((await control("release", "POST")).status).toBe(200);
 
 		const after = await connectWeb(port);

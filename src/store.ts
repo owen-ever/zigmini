@@ -385,6 +385,44 @@ function object(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/**
+ * Bug 85: a reported replacement question may omit question ids (the native tool always sets them). Every answer and
+ * every client selection is keyed by id, so a missing, empty or repeated id gets the first free `q<n>` by position.
+ */
+export function withQuestionIds(payload: Record<string, unknown>): Record<string, unknown> {
+	if (!Array.isArray(payload.questions)) return payload;
+	const used = new Set<string>();
+	const ids = payload.questions.map((q: unknown) => {
+		const id = object(q) && typeof q.id === "string" && q.id !== "" && !used.has(q.id) ? q.id : null;
+		if (id !== null) used.add(id);
+		return id;
+	});
+	const questions = payload.questions.map((q: unknown, i: number) => {
+		if (!object(q) || ids[i] !== null) return q;
+		let n = i + 1;
+		while (used.has(`q${n}`)) n++;
+		used.add(`q${n}`);
+		return { ...q, id: `q${n}` };
+	});
+	return { ...payload, questions };
+}
+
+/**
+ * A reported replacement question is stored and shown in the shape of an ask_user_question card (title, detail,
+ * options, question ids); a payload with only `questions` showed no choices on clients that need that shape.
+ */
+export function replacementQuestionPayload(payload: Record<string, unknown>): Record<string, unknown> {
+	const withIds = withQuestionIds(payload);
+	const questions = Array.isArray(withIds.questions) ? withIds.questions.filter(object) : [];
+	const title = typeof withIds.title === "string" && withIds.title !== "" ? withIds.title
+		: questions.map((q) => typeof q.header === "string" && q.header !== "" ? q.header : typeof q.question === "string" ? q.question : "").join(" · ");
+	return { ...withIds, title, detail: typeof withIds.detail === "string" ? withIds.detail : "",
+		options: Array.isArray(withIds.options) ? withIds.options : [] };
+}
+
+/** Closed bindings whose question still takes an answer, delivered to the owner as a follow-up command. */
+export const RESUMABLE_CLOSED: ReadonlySet<string> = new Set(["report_only", "main_released"]);
+
 /** Checks structural completeness, not the semantic appropriateness of a historical answer. */
 function completeDecisionAnswer(method: DecisionMethod, payload: unknown, response: unknown): boolean {
 	if (!object(response) || !object(payload)) return false;
@@ -1487,7 +1525,9 @@ export class Store {
 		}
 		const current = this.getConversation(decision.ownerConv)?.threadId;
 		if (!decision.sourceSessionPath || decision.sourceSessionPath !== current) return "owner_unknown";
-		if (blockedMainQuestion(decision)) return null;
+		// Bug 93: an answer to a main question reaches main after any chat sent since (the native wait, or a follow-up
+		// command carrying the question), and main judges it there; a chat line alone never discards the chosen answer.
+		if (decision.method === "question" && !decision.permission) return null;
 		const sourceEventSeq = object(decision.payload) ? decision.payload.sourceEventSeq : undefined;
 		if (typeof sourceEventSeq === "number" && this.eventsAfter(decision.ownerConv, sourceEventSeq).some((event) =>
 			event.type === "message.user" && (!object(event.data) || !Object.hasOwn(event.data, "decision_operation")))) {
@@ -1761,6 +1801,7 @@ export class Store {
 					(next.required !== undefined && typeof next.required !== "boolean") || next.payload.permission === true) {
 					throw new DecisionStoreError("invalid_decision", old);
 				}
+				const nextPayload = next.method === "question" ? replacementQuestionPayload(next.payload) : next.payload;
 				replacement = this.createDecision({
 					ownerConv: old.ownerConv, scope: old.scope, workId: old.workId,
 					sourceSessionPath: report.sourceSessionPath, sourceRequestId: report.reportId,
@@ -1769,13 +1810,13 @@ export class Store {
 					method: next.method as Exclude<DecisionMethod, "unknown">,
 					required: old.required || next.required !== false,
 					payload: {
-						...next.payload,
+						...nextPayload,
 						...(old.workId === null ? { sourceEventSeq: operation.data.mainInputSeq } : {}),
 					},
 					bindingState: "closed", deadlineAt: null,
 				});
 				this.appendEvent(old.ownerConv, "action.request", {
-					...next.payload, actionId: replacement.legacyActionId, decisionId: replacement.id,
+					...nextPayload, actionId: replacement.legacyActionId, decisionId: replacement.id,
 					method: replacement.method, required: replacement.required, permission: false,
 					scope: replacement.scope, conv: replacement.ownerConv,
 					createdAt: Date.parse(replacement.createdAt), deadlineAt: replacement.deadlineAt,
@@ -2104,7 +2145,7 @@ export class Store {
 					break;
 				case "resume":
 					if (cancelled || d.permission || d.bindingState === "live") throw new DecisionStoreError("invalid_decision_answer", d);
-					if (d.bindingState === "expired" || (d.bindingState === "closed" && d.reason === "report_only")) route = "follow_up_command";
+					if (d.bindingState === "expired" || (d.bindingState === "closed" && RESUMABLE_CLOSED.has(d.reason ?? ""))) route = "follow_up_command";
 					break;
 				default: throw new DecisionStoreError("invalid_decision_answer", d);
 			}
@@ -2219,6 +2260,16 @@ export class Store {
 				!isDeepStrictEqual(payload.response, decision.answer)) continue;
 			this.transitionDecision(decision.id, decision.revision, { status: "delivered", reason: "command_receipt" });
 		}
+	}
+
+	/** Titles of the decisions that wait for the user (the inbox badge: pending and needs_review), oldest first. */
+	waitingDecisionTitles(): string[] {
+		return this.db.query<{ payload: string }, []>("SELECT payload FROM decisions WHERE status IN ('pending','needs_review') ORDER BY created_at, rowid").all()
+			.map((row) => {
+				const payload: unknown = JSON.parse(row.payload);
+				const title = object(payload) ? payload.title : null;
+				return typeof title === "string" && title.trim() !== "" ? title : "제목 없는 질문";
+			});
 	}
 
 	decisionCounters(): DecisionCounters {

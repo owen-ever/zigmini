@@ -63,9 +63,34 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.UP_TO_DATE_LINE, UP_TO_DATE);
 		strictEqual(m.CHECKOUT_LINE, CHECKOUT);
 	} },
+	{ name: "waiting-questions-in-the-inbox-counters-hold-the-update-button-and-name-their-count", run: (m) => {
+		const line = (n: number) => `답을 기다리는 질문이 ${n}개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.`;
+		const c = (pending: number, needsReview: number, submitted = 0) => ({ pending, needsReview, submitted, unresolved: pending + needsReview + submitted, required: 0 });
+		strictEqual(m.questionGate(c(1, 0)), line(1));
+		strictEqual(m.questionGate(c(0, 1)), line(1));
+		strictEqual(m.questionGate(c(2, 3, 4)), line(5));
+		for (const none of [null, undefined, c(0, 0), c(0, 0, 2)]) strictEqual(m.questionGate(none), null, JSON.stringify(none));
+	} },
+	{ name: "a-pending-questions-refusal-becomes-the-questions-step-with-the-server-words", run: (m) => {
+		deepStrictEqual(m.updateStep(409, { ok: false, code: "pending_questions", message: "m", count: 2, titles: ["a", "b"] }), { kind: "questions", message: "m" });
+		deepStrictEqual(m.updateStep(409, { ok: false, code: "busy", message: "b" }), { kind: "busy", message: "b" });
+	} },
+	{ name: "updateStep-maps-a-start-each-question-refusal-and-anything-else", run: (m) => {
+		deepStrictEqual(m.updateStep(202, { id: "u1", from: "1.0.0", to: "1.0.1" }), { kind: "started", id: "u1", line: "업데이트를 시작했습니다: 1.0.0 → 1.0.1" });
+		deepStrictEqual(m.updateStep(409, { code: "consent_required", message: "m", notice: { version: 2, text: "t" } }), { kind: "consent", message: "m", notice: { version: 2, text: "t" } });
+		deepStrictEqual(m.updateStep(409, { code: "consent_required", message: "m", notice: { version: "2", text: "t" } }), { kind: "error", message: "m" });
+		deepStrictEqual(m.updateStep(409, { code: "schema_confirm", message: "m", lines: ["a", 5] }), { kind: "schema", message: "m", lines: ["a"] });
+		deepStrictEqual(m.updateStep(409, { code: "schema_confirm", message: "m" }), { kind: "error", message: "m" });
+		deepStrictEqual(m.updateStep(409, { code: "in_progress", message: "m" }), { kind: "error", message: "m" });
+		deepStrictEqual(m.updateStep(409, { id: "u1", code: "busy", message: "b" }), { kind: "busy", message: "b" });
+		deepStrictEqual(m.updateStep(202, { id: 5, message: "m" }), { kind: "error", message: "m" });
+		deepStrictEqual(m.updateStep(0, null), { kind: "error", message: "업데이트 요청 실패 (HTTP 0)" });
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/update.js", anchor: "export function questionGate(" },
+	{ file: "web/update.js", anchor: "export function updateStep(" },
 	{ file: "web/update.js", anchor: "export function parseNotice(" },
 	{ file: "web/update.js", anchor: "export function noticeLine(" },
 	{ file: "web/update.js", anchor: "export function updateView(" },

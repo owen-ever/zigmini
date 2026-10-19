@@ -4,6 +4,59 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 0.8.0-beta.2 - 2026-10-19
+
+확인함 질문과 main의 대기(버그 124·93·85·91·125), 업데이트·재시작 뒤 이어가기(버그 118·108), 공개 패키지의 개인 정보 제거(버그 116), OMO 5.1.35 이전(개선 122)을 출하하는 릴리스입니다. 버전: `package.json`과 Android `versionName` `0.8.0-beta.2`, Android `versionCode` 21. OMO 고정 버전은 `src/engine/compat.json`의 OMO `5.1.35` / senpi `2026.10.16`입니다. npm `zigmini@0.8.0-beta.2`(dist-tag `latest`)로 발행합니다.
+
+- 사용자에게 달라지는 점:
+  - main이 확인함에 질문을 올려도 멈추지 않습니다. 답을 기다리는 동안 보낸 채팅을 바로 처리하고, 나중에 고른 답도 main에 갑니다(버그 124, 93).
+  - 확인함에서 한 질문의 선택이 다른 질문의 선택을 지우지 않습니다. 교체 질문의 선택지가 Android에서도 보입니다(버그 85, 125).
+  - 확인함의 '상태 확인'·답·삭제가 보내는 내부 명령이 채팅에 보이지 않습니다(버그 91).
+  - 업데이트나 브리지 재시작 뒤 main의 첫 메시지가 오류로 끝나지 않습니다. 재시작으로 끊긴 작업은 10분을 기다리지 않고 바로 이어집니다(버그 118, 108).
+  - 답을 기다리는 질문이 있으면 업데이트를 시작하지 않고, 먼저 확인함에서 답하라고 안내합니다.
+  - npm 설치의 `/version`이 빌드 커밋을 보입니다(버그 111).
+  - 게이트웨이가 쓰는 OMO가 5.1.35로 바뀝니다(개선 122).
+  - Android(새 APK): 복사 안내가 한 번만 나오고(버그 84), 연결 관리 화면에 버전이 보이고(개선 114), 작업 상태창의 지그가 조금 더 선명합니다(개선 36).
+- 호환성과 이전:
+  - 0.8.0-beta.1에서 이 버전으로 가는 업데이트는 OMO 엔진을 바꿉니다. 업데이트 중 진행 중인 턴이 끊길 수 있습니다. 엔진 설치에 실패하면 이전 `5.1.30-zgw`로 되돌립니다. 라이선스·권한 동의는 다시 묻지 않습니다.
+  - 업데이트 API에 거절 코드 `409 pending_questions`가 늘었습니다. 이전 앱·CLI는 서버 문구를 그대로 보입니다.
+  - 운영자 닉네임을 정하지 않은 설치는 "나"로 보입니다(버그 116).
+  - main 지시문과 에이전트 규칙 파일의 변경은 브리지 재시작이나 업데이트 뒤 새 세션부터 적용됩니다.
+  - DB 스키마와 권한 안내문은 바뀌지 않습니다. 0.8.0-beta.1 APK와 같은 서명 키로 서명하므로 앱을 지우지 않고 위에 설치합니다.
+  - 개인 정보가 남아 있는 이전 발행본 0.7.0-beta.16·0.7.0-beta.17·0.8.0-beta.1은 이 버전을 발행한 뒤 npm에서 지웁니다(사용자 결정).
+- 검증: 릴리스 트리(dev `fa1bbcc` + 버전 커밋)에서 CI와 같은 검사(`bun run test:all`: `tsc --noEmit`, 단위, 계약. 작업 세션의 `ZGW_*`·`ZIGMINI_*` 변수를 뺀 환경, 버그 97 우회)와 `./android/build.sh test`, 릴리스 APK 빌드, `scripts/release-pack.ts`(비밀 값 검사, 개인 문자열 검사, 패키지 모양 검사)를 이 맥에서 돌렸습니다. GitHub Actions 무료 시간이 11월 1일까지 없어 이번 한 번은 이 로컬 결과로 PR CI를 대신합니다(사용자 허가). 명령·통과 수·커밋 SHA·시각은 PR 코멘트와 GitHub Pre-release 본문에 적습니다. 뮤테이션 감시 테스트는 각 단위 작업이 dev 머지 전에 새 무작위 시드로 돌렸고, 이 버전 커밋은 코드를 바꾸지 않아 다시 돌리지 않았습니다.
+- 0.8.0-beta.2의 알려진 문제:
+  - Android 앱이 답을 받는 동안 화면이 버벅일 수 있음(버그 119), 다음 배포에서 수정.
+  - eval, memory, task 같은 도구를 쓴 main 세션은 나이 교체가 계속 막힙니다(버그 86의 나머지).
+  - 필수 질문에서 멈춘 세션은 무중단 업데이트 때 바로 옮겨지지 않습니다(개선 77의 남은 것).
+  - 개선 36의 흰 점 감소량은 형님 화면 확인 뒤 조정할 수 있습니다.
+  - 패치 예정 노트의 버그 95·97·115·120·121·123은 아직 고치지 않았습니다.
+
+- 수정(버그 124, 버그 93 관련): main은 확인함 질문을 올린 뒤에도 멈추지 않습니다. 필수 질문(`waitForAnswer: true`)이어도 게이트웨이가 OMO 대기를 바로 끝내고 질문을 확인함에 열어 둡니다. 그동안 보낸 채팅은 바로 처리됩니다. 나중에 고른 답은 거절되지 않고 질문·답과 함께 main에 사용자 메시지로 갑니다. 필수 질문은 시간 초과로 사라지지 않습니다. 작업 세션의 필수 질문은 지금처럼 그 작업만 멈춥니다. 공통 규칙 1·3번과 main 지시문도 바꿨습니다(지시문은 브리지 재시작 뒤 새 세션부터). 확인함에는 "답변 대기"로 보입니다(웹, 새 APK).
+- 수정(버그 125): main이 재확인에 보고한 교체 질문을 게이트웨이가 `ask_user_question` 카드와 같은 모양(질문 id, 제목, `detail`, `options`)으로 저장합니다. Android 확인함에서도 선택지가 보입니다. 이미 저장된 id 없는 교체 질문은 바뀌지 않습니다.
+- 수정(버그 86 일부): main 세션 교체 준비 확인이 끝난 `ask_user_question` 기록 때문에 교체를 막지 않습니다(브리지 재시작 필요). sweep의 세션 교체가 실패하면 30분 뒤에 다시 시도하고, 같은 실패 로그는 한 번만 남깁니다. eval 같은 다른 도구 기록이 나이 교체를 막는 문제는 남아 있습니다.
+- 문서: 패치 예정 노트에 버그 123(버그 118 수정의 재시도 대기시간 조건 변이 하나를 뮤테이션 감시 테스트가 잡지 못함, 시드 1939046677)을 추가했습니다. 운영 동작 영향은 확인되지 않았습니다.
+- 변경: 게이트웨이가 쓰는 OMO를 5.1.30(senpi 2026.10.11)에서 5.1.35(senpi 2026.10.16)로 올렸습니다. 게이트웨이 패치(공유 인증, 질문 권한, 답 대기 질문과 재시작 뒤 다시 묻기 등)는 모두 새 버전에 이식했습니다(`omo-5.1.35-gateway-port`). 웹 설정의 "업데이트"나 `zigmini update`가 새 OMO를 내려받아 패치하고 `omo/current`를 바꿉니다. 실패하면 이전 `5.1.30-zgw`로 되돌립니다. 라이선스·권한 동의는 다시 묻지 않습니다. 엔진을 바꾸므로 업데이트 중 진행 중인 턴이 끊길 수 있습니다.
+- 문서: 패치 예정 노트에 버그 121(로컬 `bun run test:mutation`이 끝나지 않을 수 있음, 원인 조사 예정)을 추가했습니다. 운영 동작 영향은 없습니다.
+- 수정(버그 118): 브리지가 다시 뜬 직후 이전 OMO 호스트가 세션 파일을 아직 쥐고 있으면, 게이트웨이가 `session_path_in_use`를 받고 최대 60초 동안 OMO가 알려 준 간격(기본 2초)으로 세션을 다시 엽니다. 업데이트나 브리지 재시작 뒤 main 대화의 첫 메시지가 오류로 끝나지 않습니다. 다른 호스트의 점유는 빼앗지 않습니다. 호환성 영향은 없습니다.
+- 문서: 패치 예정 노트에 버그 120(업데이트 대상 확인의 뮤테이션 감시 테스트가 엔진 리비전 조건의 변이 하나를 잡지 못함, 시드 2065263559)을 추가했습니다. 운영 동작 영향은 확인되지 않았습니다.
+- 변경(개선 117): 패키지 공통 에이전트 규칙(`assets/agent/gateway-rules.md`)에서 개발 방식에 속한 세 항목(무거운 명령 공용 잠금, 모르는 버그 기록·알림, 배포 순서와 단계별 허가)을 빼서 14개가 되었습니다. 공개 설치의 에이전트는 이 세 규칙을 받지 않습니다. 필요한 설치는 `~/.zigmini/rules.md`에 직접 씁니다. 호환성 영향은 없습니다.
+- 문서: 패치 예정 노트에 버그 119(Android 앱이 스트리밍 이벤트 하나마다 메인 스레드에서 상태 전체를 다시 계산해 화면이 버벅일 수 있음)를 추가했습니다. 코드·운영 동작은 바뀌지 않았습니다.
+- 수정(버그 108): 업데이트나 브리지 재시작으로 모델 호출이 끊긴 작업에 작업 감시자가 재연결 직후 상태 보고를 요청합니다. 그런 작업이 약 10분 동안 멈춰 있지 않고 바로 이어집니다. 끊기기 전에 이미 멈춰 있던 작업은 지금처럼 10분 뒤에 요청합니다. 호환성 영향은 없습니다.
+- 수정(버그 111): npm 설치의 `/version`이 빌드 커밋을 보입니다. `scripts/release-pack.ts`가 태그 커밋 SHA만 담은 `assets/build.json`을 패키지에 넣고, 게이트웨이는 `ZGW_BUILD_SHA`가 없을 때 그 값을 읽습니다. Docker와 checkout 설치의 표시는 바뀌지 않습니다. 다음 npm 발행부터 적용됩니다.
+- 수정(버그 84): Android 13 이상에서는 채팅 글 복사와 작업 카드 "ID 복사" 때 앱이 자체 안내를 보이지 않아, 시스템 안내 하나만 나옵니다. Android 13 미만은 지금처럼 앱 안내를 보입니다. 새 APK를 설치해야 적용됩니다.
+- 개선(36): Android 작업 상태창의 지그 파티클에서 가장 밝은 흰 점의 15%를 그리지 않아 지그가 조금 더 선명하게 보입니다. 다른 점, 궤도, 움직임은 그대로입니다. 감소량은 형님 화면 확인 뒤 조정할 수 있습니다. 새 APK를 설치해야 적용됩니다.
+- 업데이트: 확인함에 답을 기다리는 질문(확인 필요 상태, main과 작업 모두)이 있으면 게이트웨이가 업데이트 요청을 409 `pending_questions`로 거절하고 업데이트를 시작하지 않습니다(`--force`도 거절, 개선 77 사용자 결정 2026-10-18). 웹 설정 업데이트 영역과 Android 버전 알림은 버튼을 막고 "답을 기다리는 질문이 N개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다."와 "확인함 열기" 버튼을 보이며, 질문에 모두 답하면 열린 화면에서 바로 다시 동작합니다. `zigmini update`는 같은 문구와 질문 제목을 출력합니다. 업데이트가 시작된 뒤 생긴 질문은 지금처럼 이전 세대에 남습니다. API에 거절 코드 하나가 늘었고, 이전 앱·CLI는 서버 문구를 그대로 보입니다.
+- 문서: 패치 예정 노트에 버그 118(계약 테스트 `update-restart-continuity`가 업데이트 뒤 main 세션을 다시 열지 못해 가끔 실패함, `session_path_in_use`)을 추가했습니다. 운영 동작 영향은 확인되지 않았습니다.
+- 기능: 브리지가 main·작업 세션 지시문 뒤에 패키지 공통 규칙(`assets/agent/gateway-rules.md`)과 설치별 규칙(`~/.zigmini/rules.md`)을 붙입니다. 새 세션부터 적용되고, `zigmini setup`은 `rules.md`가 없을 때만 빈 파일(설명 주석)을 만듭니다. 운영 문서와 `AGENTS.md`의 Docker 운영 배포 설명을 npm 방식(`zigmini update`, launchd, `~/.zigmini`)으로 바꿨습니다. 호환성 영향은 없습니다(개선 117).
+- 문서: 패치 예정 노트에 버그 115(개선 77의 뮤테이션 감시 테스트가 세대 라우터의 변이 하나를 잡지 못함, 시드 1627216342)를 추가했습니다. 운영 동작 영향은 없습니다.
+- 수정(버그 93): 질문과 무관한 채팅 한 줄이 main의 질문을 '현재 상황 확인' 전용 상태로 바꾸지 않습니다. 확인함에서 고른 답이 409로 버려지지 않고 main에 갑니다. main의 선택 질문(select 등)과 권한 요청은 지금처럼 채팅 뒤 재확인이 필요합니다. 이미 재확인 상태가 된 main 질문도 다시 답할 수 있습니다. 호환성 영향은 없습니다.
+- 수정(버그 91): 확인함의 '상태 확인'·답·삭제가 main에 보내는 내부 명령(`ZGW_DECISION_COMMAND`)이 웹·Android 채팅, 웹의 '마지막으로 보낸 메시지' 줄, 작업 상태창의 사용자 신호에 나타나지 않습니다. 웹 이벤트 패널에는 그대로 보입니다. 이미 저장된 기록도 숨겨집니다. main에 가는 내용은 바뀌지 않습니다. Android는 새 APK를 설치해야 적용됩니다.
+- 수정(버그 85): main이 질문 id 없이 보고한 대체 질문에 게이트웨이가 `q1`, `q2`처럼 고유 id를 붙입니다. 웹·앱에서 한 질문의 선택이 다른 질문의 선택을 지우지 않고, 답을 보낼 수 있습니다. id가 이미 있는 질문은 바뀌지 않습니다. 이미 저장된 id 없는 질문은 바뀌지 않습니다.
+- 개선(114): Android에서 연결 상태("omo 연결됨")를 짧게 누르면 열리는 게이트웨이 연결 관리 화면에 앱 버전 이름·번호와 활성 게이트웨이 버전을 보입니다. 길게 눌러 여는 앱 버전 화면은 그대로입니다. 새 APK를 설치해야 적용됩니다.
+- 수정(버그 116): 공개 npm 패키지에서 운영자 닉네임 기본값(이제 "나"), 내부 OMO 검증 문서, 이 맥 운영 스크립트·도구, `CHANGELOG.md`를 뺐습니다. 발행 전 검사에 개인 문자열 검사(`scripts/private-strings.ts`, 솔트 해시와 이 맥 전용 목록, APK 문자열 포함)를 넣어 발견되면 `release-pack`이 실패합니다. 호환성: 닉네임을 정하지 않은 설치는 "나"로 보입니다. 이미 발행된 0.7.0-beta.16·0.7.0-beta.17·0.8.0-beta.1에는 그대로 남아 있습니다.
+- 문서: 패치 예정 노트에 개선 114(Android 앱 버전 정보를 연결 상태 짧게 누르기 화면인 게이트웨이 연결 관리로 옮기기)를 추가했습니다. 앱 동작은 아직 바뀌지 않습니다. 호환성 영향은 없습니다.
+
 ## 0.8.0-beta.1 - 2026-10-18
 
 무중단 업데이트(개선 77)를 처음 넣은 0.8.0의 첫 beta 릴리스입니다. 메시지 전송 지연(버그 99)과 재연결 때의 멈춤(버그 113), npm 설치의 시작·업데이트·이전 문제(버그 98·100~105, 개선 107의 남은 한계), 엔진 패치 리비전(버그 109)을 함께 출하합니다. 버전: `package.json`과 Android `versionName` `0.8.0-beta.1`, Android `versionCode` 20. npm `zigmini@0.8.0-beta.1`(dist-tag `latest`)로 발행합니다.
@@ -237,7 +290,7 @@ Release of the completed dev changes through the bug 84 record (release work 63e
 - Verification: the release tree passed `bun run test:all` with Bun 1.4.2 and an isolated `5.1.30-zgw` candidate built from the new manifest (`omo 5.1.30`, senpi `2026.10.11`): typecheck, 905 unit tests and 98 contract tests, 0 failures. The same candidate passed the check-only `./check-omo.sh 5.1.30` (integration 29/0, unit 905/0). The release commit changes only version fields and release notes, so the Android tests run in the PR CI `android` job. PR CI (`unit`, `contract`, `android`), same-merge-SHA `main` CI, `./deploy.sh` with `/api/health`, the voice watcher status, the OMO switch result and the APK version/hash are recorded in the GitHub pre-release `v0.7.0-beta.13` and the release handoff.
 - Known issues: bug 58 (the intermittent `./check-omo.sh` integration failure is still unexplained), bug 72 proposals 1, 3 and 4 (session rotation criteria) are not implemented, bug 73 prevention is open (only detection ships), bugs 49, 56, 74, 79, 80, 81, 83 and 84 stay open. On the web, touch phones have no work ID copy gesture. Other open items are in `docs/patch-notes-next.md`.
 
-- Docs: record [bug 84](docs/patch-notes-next.md#84-android-채팅-글을-드래그해-복사하면-복사했어요와-복사했습니다-알림이-두-번-나옴): in the Android app, a drag-select copy shows two notices, '복사했어요' (the Android 13+/One UI system clipboard notice, confirmed on the user's phone because KakaoTalk shows the same notice) and then the app's own '복사했습니다' toast (`ui/AutoCopy.kt`). Decided fix (not implemented yet): the app shows its own copy toast only below Android 13 (API 33), where the OS shows no notice; on API 33+ it shows none. This applies to the chat drag auto-copy and the improvement 76 'ID 복사' toast. The earlier direction (keep the app toast, remove the system notice) is withdrawn because apps cannot hide the system notice. Docs only; no app or API change (works a130d0e7, efada833).
+- Docs: record [bug 84](#080-beta2---2026-10-19): in the Android app, a drag-select copy shows two notices, '복사했어요' (the Android 13+/One UI system clipboard notice, confirmed on the user's phone because KakaoTalk shows the same notice) and then the app's own '복사했습니다' toast (`ui/AutoCopy.kt`). Decided fix (not implemented yet): the app shows its own copy toast only below Android 13 (API 33), where the OS shows no notice; on API 33+ it shows none. This applies to the chat drag auto-copy and the improvement 76 'ID 복사' toast. The earlier direction (keep the app toast, remove the system notice) is withdrawn because apps cannot hide the system notice. Docs only; no app or API change (works a130d0e7, efada833).
 - Web, Android: fix [bug 82](docs/patch-notes-next.md#82-재연결-직후-채팅에서-답변이-사용자-질문보다-위에-보임): after a reconnect the answer could show above the user's question. Chat rows now follow the gateway seq: a missed event from the `after` history page goes to its seq place instead of the end; a seq-less streaming answer stays last until its `message.final` moves it to the final's seq (one row); seq-less notices sit after the newest seq seen. Duplicates are dropped by "seq already seen" instead of "seq <= newest", so a live stored frame that overtakes the history page no longer hides older missed events. The answer read aloud (web `tts.lastText`, Android `lastAnswer`) only moves to a final with a higher seq, so a late older final does not replace it; after a missed report final the next ordinary turn now reads that report, as after a reload. No gateway API change; precomment rows unchanged. Web: new `web/chatorder.js`, `web/app.js`; Android: `Chat.kt` (`chatOrderIndex`, `ChatState`), `AppModel.kt`. Needs `./deploy.sh` (web) and an APK install (Android) (work e05e9ba0).
 - Docs: update [bug 81](docs/patch-notes-next.md#81-세션-시작-직후-mcp-도구가-늦게-등록되면-omo가-진행-중인-압축을-취소하고-다음-프롬프트를-거부할-수-있음) with production evidence: 0 occurrences. The production OMO log (`~/.omo/agent/logs/session.log*`, 2026-09-25 to 2026-10-14) has 17 pre-prompt compaction decisions (9 committed, 8 refused because the Claude SDK owned compaction, 0 aborted); the only aborted compaction (2026-10-04 04:42 KST) coincides with the bridge shutdown. No code or production setting change; mitigations (wait for MCP, retry, OMO patch, disable remote MCP) are recorded with the condition to revisit. Also record new [bug 83](docs/patch-notes-next.md#83-main-턴이-끝난-직후-main-세션이-주차되면-결정-정리decision-reconciliation가-unknown_session으로-실패함): main decision reconciliation failed twice on 2026-10-13 with `get_entries: unknown_session` right after the main session was parked. Docs only (work b400e657).
 - Docs: record [bug 82](docs/patch-notes-next.md#82-재연결-직후-채팅에서-답변이-사용자-질문보다-위에-보임): in the Android app the answer showed above the user's question (15:06 KST turn, user report 2026-10-14). Gateway seqs are in order (user 47629 < precomment 47639 < final 47643) and a fresh web load renders correctly; cause in code: after a reconnect the client draws live seq-less `message.delta` rows before the `history.get after` reply and appends the missed events behind them (Android `AppModel.kt`/`Chat.kt`, same structure in `web/app.js`); that this turn hit it is presumed. Fix proposals not decided. Docs only (work ceeb2ac0).

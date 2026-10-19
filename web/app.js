@@ -10,7 +10,7 @@ import {
 	finishDetailLoad, forgetDecision, INBOX_PAGE, interpretAnswerResponse,
 	isReviewRequired, isSubmitting, isUnresolved, noteConflict, originalActionId, originalChoices, presentation, pruneDetails, questionTitle, reference,
 	sortedDecisions, speechTextForTurn, dismissMode, DISMISS_TEXT,
-	STATUS_LABELS, submitKey, BINDING_LABELS, waitReason, sourceContext,
+	STATUS_LABELS, submitKey, bindingLabel, waitReason, sourceContext,
 } from "./decisions.js";
 import { chatTurnEndLine, describeEvent } from "./devlog.js";
 import { applyActivityEvent, applyActivitySnapshot, beginGeneration, createActivity, endGeneration, isBusy, isUnknown } from "./activity.js";
@@ -25,7 +25,7 @@ import {
 } from "./profile.js";
 import { agentIconUrl, editAgentIcon, readAgentIcon, writeAgentIcon } from "./agent-icon.js";
 import { hasTextSelection, panelShortcut } from "./shortcuts.js";
-import { lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
+import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
 import {
@@ -38,7 +38,7 @@ import {
 	VOICE_INSTALL_PATH, VOICE_OFF_CLASS, VOICE_SETTING_PATH, voiceEnabledFrom, voiceInstallView, voiceSettingRequest, voiceToggleView,
 } from "./voice.js";
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
-import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
+import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { createAppDownload } from "./app-download.js";
 import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView } from "./gc.js";
 
@@ -765,7 +765,7 @@ function renderCardBody(card, decision) {
 	const lost = renderReference(decision);
 	if (lost) nodes.push(lost);
 	const kind = decision.permission ? "권한" : decision.method === "question" ? "질문" : decision.method;
-	const binding = p.kind === "live" ? "" : ` · ${BINDING_LABELS[decision.bindingState] ?? decision.bindingState}`;
+	const binding = p.kind === "live" ? "" : ` · ${bindingLabel(decision)}`;
 	nodes.push(make("div", "approval-meta", `${decision.deadlineAt ? `기한 ${timeLabel(decision.deadlineAt)}` : "기한 없음"} · ${kind}${binding}`));
 	const status = cardStatus(decision, p, busy, review);
 	if (status) {
@@ -927,6 +927,7 @@ function renderEvent(e, fromHistory = false) {
 	renderSeq = typeof e.seq === "number" ? e.seq : null;
 	switch (e.type) {
 		case "message.user": {
+			if (decisionCommand(e)) break;
 			const tag = e.data.trust === "owner-voice" ? "음성" : undefined;
 			const body = messageRow({ who: nickname, bot: false, ts: e.ts, tag });
 			const quoted = sentReferences(e.data);
@@ -1063,7 +1064,7 @@ function seekLastSent(conv, before) {
 }
 function onLastSentPage(request, page) {
 	if (request.conv !== state.current || lastSent.rec) return;
-	const newest = page.events.findLast((e) => e.type === "message.user");
+	const newest = page.events.findLast((e) => e.type === "message.user" && !decisionCommand(e));
 	if (newest) setLastSent(nextLastSent(null, newest));
 	else if (page.hasMore && page.events.length) seekLastSent(request.conv, page.events[0].seq);
 }
@@ -1342,7 +1343,7 @@ function onServerEvent(e, generation, statusGeneration) {
 		}
 		case "message.user":
 			// The user just spoke to main (Store.acceptMainUser): show it entering Zig on the status drawing.
-			if (e.conv === "main") signalUserMessage(statusParts, statusMotion());
+			if (e.conv === "main" && !decisionCommand(e)) signalUserMessage(statusParts, statusMotion());
 			break;
 		case "message.final":
 			setLastText(e.conv, e.seq, e.data.text);
@@ -2676,6 +2677,7 @@ function renderInboxBadge() {
 	inbox.badge.textContent = String(n);
 	inbox.toggle.setAttribute("aria-label", n ? `확인함, 확인 필요 ${n}건` : "확인함");
 	inbox.summary.textContent = c ? `확인 필요 ${c.pending + c.needsReview} · 전달 중 ${c.submitted}` : "";
+	renderUpdateGate();
 }
 
 function renderInboxStatus() {
@@ -2993,7 +2995,7 @@ function renderInboxItem(decision) {
 	};
 	row("생성", dateTimeLabel(decision.createdAt));
 	row("기한", decision.deadlineAt === null ? (decision.bindingState === "live" ? "없음" : "") : `${dateTimeLabel(decision.deadlineAt)}${decision.bindingState === "expired" ? " (지남)" : ""}`);
-	row("상태", `${BINDING_LABELS[decision.bindingState] ?? decision.bindingState}${decision.required ? " · 필수" : ""}`);
+	row("상태", `${bindingLabel(decision)}${decision.required ? " · 필수" : ""}`);
 	row("대기 이유", waitReason(decision));
 	li.append(meta);
 	const note = inbox.notes.get(decision.id);
@@ -3384,6 +3386,15 @@ function renderUpdate(status) {
 	renderVersionNotice(parseNotice(status));
 	updateFlow.latest = parseNotice(status)?.latest ?? null;
 	$("update-run").hidden = !canUpdate(status);
+	renderUpdateGate();
+}
+
+/** Waiting inbox questions hold the update button (2026-10-18 user decision); the inbox counters keep it current. */
+function renderUpdateGate() {
+	const line = $("update-run").hidden ? null : questionGate(inbox.state.counters);
+	$("update-questions-line").textContent = line ?? "";
+	$("update-questions").hidden = line === null;
+	$("update-run").disabled = line !== null;
 }
 
 function showUpdateError(line) {
@@ -3464,12 +3475,19 @@ async function requestUpdate() {
 			updateFlow.force = true;
 			return requestUpdate();
 		} });
+	} else if (step.kind === "questions") {
+		$("update-questions-line").textContent = step.message;
+		$("update-questions").hidden = false;
 	} else showUpdateProgress(step.message);
 }
 
 $("update-check").onclick = () => void checkUpdateNow();
 $("update-run").onclick = () => void requestUpdate();
 $("update-ask-go").onclick = () => void updateFlow.onGo?.();
+$("update-questions-open").onclick = () => {
+	closeSettings();
+	openInbox();
+};
 
 $("update-notice").onclick = () => openSettings();
 

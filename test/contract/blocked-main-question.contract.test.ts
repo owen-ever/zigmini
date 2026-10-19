@@ -6,16 +6,16 @@ import { join } from "node:path";
 import type { ServerWebSocket } from "bun";
 import { DialogGate } from "../../src/approvals.ts";
 import { DecisionService } from "../../src/decisions.ts";
-import { Hub } from "../../src/hub.ts";
+import { Hub, MAIN_QUESTION_RELEASED } from "../../src/hub.ts";
 import { OmoClient, type OmoEvent } from "../../src/omo/client.ts";
 import type { DecisionInfo } from "../../src/protocol.ts";
 import { Store } from "../../src/store.ts";
 import { within } from "./harness.ts";
 
-// Bug 43: main asked a required question (waitForAnswer true, no deadline) and its turn blocked on it. A chat message
-// the user sent meanwhile queued behind that turn, yet it turned the card into recheck-only, and the recheck itself
-// went to main as one more queued message. Only the native wire is a fixture; Hub, OmoClient, Store, the decision
-// service and its HTTP API are real.
+// Bug 43 then the user rule of 2026-10-19: main asked a required question (waitForAnswer true, no deadline). Main must not
+// pause on it, so the gateway ends the native wait at once and keeps the question open in the inbox; chat lines never
+// invalidate it and the late answer reaches main as a follow-up command. Only the native wire is a fixture; Hub,
+// OmoClient, Store, the decision service and its HTTP API are real.
 
 interface Fixture {
 	readonly store: Store;
@@ -173,52 +173,44 @@ async function answerAndReceive(f: Fixture, requestId: string): Promise<void> {
 	expect(f.store.getDecision(current.id)).toMatchObject({ status: "delivered", reason: "question_receipt" });
 }
 
-test("a required main question stays answerable while chat messages queue behind its blocked turn", async () => {
-	await withGateway("blocked-question", async (f) => {
+test("a required main question is released at once and stays open; chat lines leave it, its late answer goes to main", async () => {
+	await withGateway("released-question", async (f) => {
 		await f.push(question("blocked"));
+		const release = await f.sent("native release", (frame) => frame.type === "extension_ui_response" && frame.id === "blocked");
+		expect(release).toMatchObject({ sessionId: "current-rpc", answers: {}, comment: MAIN_QUESTION_RELEASED });
 		const id = decisionFor(f, "blocked").id;
-		expect(await detail(f, id)).toMatchObject({ status: "pending", bindingState: "live", deadlineAt: null, allowedActions: ["answer"] });
-
+		const open = { status: "pending", bindingState: "closed", reason: "main_released", deadlineAt: null, allowedActions: ["resume", "recheck"] };
+		expect(await detail(f, id)).toMatchObject(open);
+		// The release settles the native wait as comment-submitted; that is the gateway's note, not the user's answer.
+		await f.push({ type: "question_resolved", sessionId: "current-rpc", id: "blocked", outcome: "comment-submitted", answers: {}, comment: MAIN_QUESTION_RELEASED, unanswered: ["install"] });
 		await chat(f, "make the card smaller");
 		await chat(f, "where did you go?");
 		const waiting = await detail(f, id);
-		expect(waiting).toMatchObject({ status: "pending", bindingState: "live", allowedActions: ["answer"] });
+		expect(waiting).toMatchObject(open);
 
-		await answerAndReceive(f, "blocked");
-		expect(f.mainDispatches).toEqual([]);
-		console.log(`BLOCKED_MAIN_QUESTION ${JSON.stringify({ decision: id, queuedChats: 2, allowedWhileWaiting: waiting.allowedActions, outcome: "delivered" })}`);
+		const answers = { install: { selected: ["Yes"] } };
+		const answered = await post(f, waiting, { mode: "resume", response: { answers } });
+		expect(answered.status).toBe(200);
+		expect(await answered.json()).toMatchObject({ status: "submitted", answerRoute: "follow_up_command" });
+		expect(f.mainDispatches).toHaveLength(1);
+		const command = f.store.eventsAfter("main", 0).find((event) => event.seq === f.mainDispatches[0]);
+		const text = String((command?.data as { text?: unknown }).text);
+		expect(text.startsWith("ZGW_DECISION_COMMAND ")).toBe(true);
+		expect(JSON.parse(text.slice("ZGW_DECISION_COMMAND ".length))).toMatchObject({ decision_id: id, decision_operation: "answer", response: { answers } });
+		expect(f.frames.filter((frame) => frame.type === "extension_ui_response")).toHaveLength(1);
+		console.log(`RELEASED_MAIN_QUESTION ${JSON.stringify({ decision: id, chats: 2, allowedWhileOpen: waiting.allowedActions, route: "follow_up_command" })}`);
 	});
 }, 15_000);
 
-test("recheck of a pending required main question is settled by the gateway, not queued behind the blocked turn", async () => {
-	await withGateway("blocked-recheck", async (f) => {
-		await f.push(question("recheck"));
-		const id = decisionFor(f, "recheck").id;
-		// The binding became unknown (as after an owner reconnect) although the native wait is still pending.
-		const before = f.store.getDecision(id)!;
-		f.store.setDecisionBinding(id, before.revision, { state: "unknown", reason: "owner_disconnected" });
-		const stale = await detail(f, id);
-		expect(stale.allowedActions).toEqual(["recheck"]);
-
-		const rechecked = await post(f, stale, { mode: "recheck" });
-		expect(rechecked.status).toBe(200);
-		const after = await rechecked.json() as DecisionInfo;
-		expect(after).toMatchObject({ status: "pending", bindingState: "live", allowedActions: ["answer"] });
-		expect(f.mainDispatches).toEqual([]);
-		expect(f.store.eventsAfter("main", 0).filter((event) => event.type === "message.user")).toEqual([]);
-		expect(f.frames.filter((frame) => frame.type === "prompt")).toEqual([]);
-
-		await answerAndReceive(f, "recheck");
-		console.log(`BLOCKED_MAIN_RECHECK ${JSON.stringify({ decision: id, mainInputs: 0, revision: after.revision, outcome: "delivered" })}`);
-	});
-}, 15_000);
-
-test("an optional main question (with an idle deadline) still asks for a recheck after a newer chat message", async () => {
+// Bug 93: an unrelated chat line turned a waitForAnswer:false question recheck-only, and the chosen answer got 409.
+test("an optional main question (with an idle deadline) stays answerable after a newer chat message", async () => {
 	await withGateway("optional-question", async (f) => {
 		await f.push(question("optional", { deadlineAtMs: Date.now() + 600_000 }));
 		const id = decisionFor(f, "optional").id;
 		expect((await detail(f, id)).allowedActions).toEqual(["answer"]);
 		await chat(f, "a newer instruction");
-		expect(await detail(f, id)).toMatchObject({ status: "needs_review", reason: "context_changed", allowedActions: ["recheck"] });
+		expect(await detail(f, id)).toMatchObject({ status: "pending", reason: null, allowedActions: ["answer"] });
+		await answerAndReceive(f, "optional");
+		expect(f.mainDispatches).toEqual([]);
 	});
 }, 15_000);

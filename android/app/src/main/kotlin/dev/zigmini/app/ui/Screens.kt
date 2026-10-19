@@ -345,6 +345,23 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
  * The connection screen: the enrolled gateways (switch, remove), QR enrollment and enrollment by hand (address and a pasted
  * token). It is the whole screen while no gateway is usable, and opens over the chat from the connection status.
  */
+/** Improvement 114: the connection screen opened by a tap on the connection status also shows the versions. */
+@Composable
+private fun VersionCard(gatewayVersion: String?) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Zig.card).padding(12.dp).testTag("gateways-version"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("앱 버전", color = Zig.muted, fontSize = 12.sp)
+        Text(
+            "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", color = Zig.text, fontSize = 15.sp,
+            modifier = Modifier.testTag("gateways-app-version"),
+        )
+        Text("게이트웨이 버전", color = Zig.muted, fontSize = 12.sp)
+        Text(gatewayVersion ?: "알 수 없음", color = Zig.text, fontSize = 15.sp, modifier = Modifier.testTag("gateways-gateway-version"))
+    }
+}
+
 @Composable
 fun PairingScreen(state: UiState, actions: AppActions) {
     var server by rememberSaveable(state.serverUrl) { mutableStateOf(state.serverUrl) }
@@ -427,6 +444,8 @@ fun PairingScreen(state: UiState, actions: AppActions) {
             Text(it, color = Zig.muted, fontSize = 15.sp)
         }
         if (state.gatewaysOpen) {
+            Spacer(Modifier.height(16.dp))
+            VersionCard(state.gatewayVersion)
             voiceStatusViewOf(state.voiceInstall, state.voiceAvailable)?.let {
                 Spacer(Modifier.height(16.dp))
                 VoiceStatusCard(it)
@@ -531,7 +550,10 @@ fun ChatScreen(
                 SlashMenu(state, commands, active, onHighlight = { menu.index = it }, onPick = pick, retry = actions.loadCommands, modifier = Modifier.align(Alignment.BottomCenter))
             }
         }
-        state.versionNotice?.let { VersionNoticeBar(it, actions.dismissVersionNotice, state.updateBusy, actions.updateGateway, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
+        state.versionNotice?.let {
+            VersionNoticeBar(it, actions.dismissVersionNotice, state.updateBusy, actions.updateGateway, Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                waiting = state.inbox.badge, openInbox = { actions.setInboxOpen(true) })
+        }
         state.updateLine?.let { Text(it, color = Zig.text, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).fillMaxWidth().testTag("update-line")) }
         state.notice?.let { NoticeBar(it, state, actions.dismissNotice, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
         state.appUpdate?.let { AppUpdateBar(it.versionName, state.appDownloadBusy, actions.downloadApp, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) }
@@ -1307,6 +1329,7 @@ private val REASON_LABELS = mapOf(
     "binding_unknown" to "원래 요청 상태를 알 수 없습니다",
     "timeout" to "기한이 지났습니다",
     "report_only" to "현재 담당이 다시 낸 질문입니다",
+    "main_released" to "답을 기다리는 질문입니다",
     "context_changed" to "질문 이후 새 지시가 추가됐습니다",
     "recheck_requested" to "현재 상황 확인을 요청했습니다",
     "request_permission_requested" to "새 승인 요청을 보냈습니다",
@@ -1527,9 +1550,9 @@ private fun kindLabel(d: DecisionInfo): String = if (d.permission) "권한" else
     else -> d.method
 }
 
-/** A report-born question has no engine wait (closed, report_only); it is waiting for an answer, not expired. */
+/** A closed question that still takes an answer (report_only, or main_released so main does not pause) waits for it. */
 private fun bindingLabel(d: DecisionInfo): String =
-    if (d.bindingState == "closed" && d.reason == "report_only") "답변 대기" else BINDING_LABELS[d.bindingState] ?: d.bindingState
+    if (d.bindingState == "closed" && (d.reason == "report_only" || d.reason == "main_released")) "답변 대기" else BINDING_LABELS[d.bindingState] ?: d.bindingState
 
 private fun workLabel(d: DecisionInfo): String {
     val work = d.work
@@ -1566,6 +1589,7 @@ private fun waitReason(d: DecisionInfo): String {
             "승인 요청 기한이 지났습니다. 이전 승인은 다시 쓰지 않고, 현재 실행 내용으로 새 승인 요청을 받아야 합니다."
         d.bindingState == "expired" -> "기한은 지났지만 결정은 아직 필요합니다. 답하면 현재 작업 상황에 맞춰 이어서 전달합니다."
         d.bindingState == "closed" && d.reason == "report_only" -> "현재 담당이 다시 낸 질문입니다. 답하면 그대로 전달합니다."
+        d.bindingState == "closed" && d.reason == "main_released" -> "답을 기다리는 질문입니다. 그동안 대화는 멈추지 않습니다. 답하면 그대로 전달합니다."
         else -> "${reason("요청 상태를 확인할 수 없습니다")}. 현재 상황을 확인해 주세요."
     }
     if (work == null) return why
@@ -2065,6 +2089,7 @@ internal fun VoiceStatusCard(view: VoiceStatusView, modifier: Modifier = Modifie
 /**
  * Plan Todo 22: the active gateway's new version line; the close button hides it until the next connection. An npm
  * install ([VersionNotice.updatable]) also gets the "업데이트" button, which asks for a confirmation first (plan Todo 48).
+ * [waiting] inbox questions (the inbox badge) hold that button and show a line with a button to the inbox (2026-10-18).
  */
 @Composable
 internal fun VersionNoticeBar(
@@ -2073,7 +2098,10 @@ internal fun VersionNoticeBar(
     busy: Boolean = false,
     update: () -> Unit = {},
     modifier: Modifier = Modifier,
+    waiting: Int = 0,
+    openInbox: () -> Unit = {},
 ) {
+    val held = if (notice.updatable) dev.zigmini.core.pendingQuestionsText(waiting) else null
     var confirming by remember { mutableStateOf(false) }
     if (confirming) {
         AlertDialog(
@@ -2088,14 +2116,22 @@ internal fun VersionNoticeBar(
             },
         )
     }
-    Row(modifier.fillMaxWidth().testTag("version-notice"), verticalAlignment = Alignment.CenterVertically) {
-        Text(dev.zigmini.app.versionNoticeText(notice), color = Zig.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        if (notice.updatable) {
-            TextButton(onClick = { confirming = true }, enabled = !busy, modifier = Modifier.testTag("version-update")) {
-                Text(if (busy) "업데이트 중" else "업데이트")
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().testTag("version-notice"), verticalAlignment = Alignment.CenterVertically) {
+            Text(dev.zigmini.app.versionNoticeText(notice), color = Zig.text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            if (notice.updatable) {
+                TextButton(onClick = { confirming = true }, enabled = !busy && held == null, modifier = Modifier.testTag("version-update")) {
+                    Text(if (busy) "업데이트 중" else "업데이트")
+                }
+            }
+            Text("✕", color = Zig.text, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp).clickable { dismiss() }.semantics { contentDescription = "새 버전 알림 닫기" })
+        }
+        if (held != null) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(held, color = Zig.muted, fontSize = 12.sp, modifier = Modifier.weight(1f).testTag("version-update-questions"))
+                TextButton(onClick = openInbox, modifier = Modifier.testTag("version-update-open-inbox")) { Text("확인함 열기") }
             }
         }
-        Text("✕", color = Zig.text, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp).clickable { dismiss() }.semantics { contentDescription = "새 버전 알림 닫기" })
     }
 }
 

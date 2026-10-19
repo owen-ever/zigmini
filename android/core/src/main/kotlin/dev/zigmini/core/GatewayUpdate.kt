@@ -56,5 +56,12 @@ fun updateSettledOf(state: JsonElement, nowMs: Long): UpdateSettled? {
     return UpdateSettled(null)
 }
 
+/**
+ * 2026-10-18 user decision: the update waits while inbox questions wait for the user ([count] is [DecisionCounters.badge]);
+ * the gateway refuses it with 409 `pending_questions`. The line, or null when the update may run.
+ */
+fun pendingQuestionsText(count: Int): String? =
+    if (count > 0) "답을 기다리는 질문이 ${count}개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다." else null
+
 fun updateConfirmText(current: String, latest: String): String =
     "게이트웨이를 $current 에서 $latest(으)로 업데이트합니다. 업데이트하는 동안 게이트웨이가 잠시 다시 시작됩니다."

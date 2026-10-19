@@ -1,0 +1,39 @@
+STEP preflight start
+STEP preflight pass 202ms 홈 /tmp/zigmini-qa-32-20261019005409/home, BUN_INSTALL /tmp/zigmini-qa-32-20261019005409/home/.bun, 포트 18640-18645, 라벨 com.zigmini.qa-32.20261019005409.*
+STEP pack start
+STEP pack pass 1784ms HEAD 9cb77ef5c440, APK sha256 23185f94e9a2 (0.8.0-beta.1), 0.8.0-beta.1.qa.20261019005409.2 15152221B, 0.8.0-beta.1.qa.20261019005409.3 15141037B
+STEP fake-model start
+STEP fake-model pass 37ms 가짜 모델 127.0.0.1:18645 (pid 34919), 에이전트 폴더 /tmp/zigmini-qa-32-20261019005409/home/.omo/agent
+STEP readme-1-bun-install start
+STEP readme-1-bun-install pass 3133ms Bun을 /tmp/zigmini-qa-32-20261019005409/home/.bun/bin/bun에 설치, ~/.zshrc가 없어 README 설치 5의 printf로 PATH 설정
+STEP readme-2-new-terminal start
+STEP readme-2-new-terminal pass 19ms bun 1.4.3 (/tmp/zigmini-qa-32-20261019005409/home/.bun/bin/bun), node·npm 없음
+STEP readme-3-bun-add start
+STEP readme-3-bun-add pass 861ms zigmini 0.8.0-beta.1 설치(/tmp/zigmini-qa-32-20261019005409/home/.bun/bin/zigmini)
+STEP consent-decline start
+STEP consent-decline pass 42ms 종료 코드 3, 동의 기록·엔진·데이터·launchd 없음
+STEP readme-4-setup start
+STEP readme-4-setup pass 16256ms setup 종료 코드 0, 엔진: 5.1.30-zgw 설치와 기본 동작 확인을 마쳤습니다., 라벨 com.zigmini.qa-32.20261019005409.bridge, com.zigmini.qa-32.20261019005409.gateway (plist HOME=임시 홈)
+STEP health start
+STEP health pass 1ms omo=ready voice=off providers=1
+STEP doctor start
+STEP doctor pass 1068ms ok=true, 항목 16개
+STEP enroll start
+STEP enroll pass 2ms 앱 주소 http://<lan-ip>:18641, 토큰 <masked>…(43), 인증 값 <masked>…(81), 재사용 410, Bearer 200, 인증 없음 401
+STEP apk-download start
+STEP apk-download pass 75ms APK 9368585B sha256 23185f94e9a2 일치, 토큰 없음 403
+STEP usage start
+STEP usage pass 2ms /usage 응답 35자: 계정 사용량
+STEP voice start
+STEP voice skip 0ms skipped
+STEP update-rollback start
+STEP update-rollback pass 140253ms 0.8.0-beta.1 → 0.8.0-beta.1.qa.20261019005409.3 실패(새 엔진 5.1.35-zgw 빌드 됨), 자동 되돌리기(rolledBack=true), 0.8.0-beta.1 omo=ready, 엔진 링크 5.1.30-zgw
+STEP update start
+STEP update pass 12404ms 0.8.0-beta.1 → 0.8.0-beta.1.qa.20261019005409.2, omo=ready, 엔진 링크 5.1.35-zgw, 라이선스 동의 기록 그대로, consent 191B
+STEP gc start
+STEP gc pass 540ms kind=npm, 후보 2개 1076736000B, {"db-backup":0,"omo-version":2,"update-file":0,"temp-dir":0,"rpc-daemon":0}
+STEP uninstall start
+STEP uninstall pass 6237ms 라벨·plist·프로세스·포트 0, 패키지와 ~/.zigmini 삭제
+STEP cleanup start
+STEP cleanup pass 1921ms 정리 확인: 라벨·plist·프로세스·포트·폴더 0 (동작 1개)
+RESULT_OK true passed=18 failed=0 skipped=1 /private/tmp/zgw-omo5135-256e74a3-home/logs/rehearsal.json

@@ -136,6 +136,15 @@ test("zigmini update exits 3 on a declined notice, 1 on busy without --force, an
 	expect(cli.parseUpdateArgs(["--yes"])).toBe("알 수 없는 옵션: --yes");
 });
 
+test("zigmini update stops on waiting questions, names them and points to the inbox without --force advice", async () => {
+	const message = "답을 기다리는 질문이 2개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.";
+	const gw = fakeGateway([{ path: "/api/update", status: 409, body: { ok: false, code: "pending_questions", message, count: 2, titles: ["배포할까요?", "권한 요청: bash"] } }]);
+	const run = cliDeps(gw.fetcher, []);
+	expect(await cli.updateCommand(["--force"], run.deps)).toBe(1);
+	expect(gw.sent.map((s) => s.path)).toEqual(["/api/update"]);
+	expect(run.out).toEqual([`ERR ${message}\n- 배포할까요?\n- 권한 요청: bash\n`]);
+});
+
 test("a failed update result makes zigmini update exit 1", async () => {
 	const result = { ok: false, from: "1.0.0", to: "1.0.1", rolledBack: true, logPath: "/l", message: "되돌렸습니다", omo: "ready", finishedAt: "t" };
 	const gw = fakeGateway([

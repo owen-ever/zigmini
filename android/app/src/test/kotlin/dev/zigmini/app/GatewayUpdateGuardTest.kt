@@ -8,6 +8,7 @@ import dev.zigmini.core.updateConfirmText
 import dev.zigmini.core.updateRefusalText
 import dev.zigmini.core.updateRequestBody
 import dev.zigmini.core.updateSettledOf
+import dev.zigmini.core.pendingQuestionsText
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -24,9 +25,10 @@ internal class GatewayUpdateRule(
     val refusal: (UpdateAnswer) -> String?,
     val confirm: (String, String) -> String,
     val settled: (JsonElement, Long) -> UpdateSettled?,
+    val questions: (Int) -> String?,
 )
 
-internal val shippedGatewayUpdate = GatewayUpdateRule(::updateRequestBody, ::updateAnswerOf, ::updateRefusalText, ::updateConfirmText, ::updateSettledOf)
+internal val shippedGatewayUpdate = GatewayUpdateRule(::updateRequestBody, ::updateAnswerOf, ::updateRefusalText, ::updateConfirmText, ::updateSettledOf, ::pendingQuestionsText)
 
 /** Mutation guard 1: the request names only the offered version, JSON-escaped. */
 internal fun guardUpdateBody(rule: GatewayUpdateRule) {
@@ -61,6 +63,7 @@ internal fun guardUpdateRefusal(rule: GatewayUpdateRule) {
     assertEquals(CONSENT_ON_MAC_TEXT, rule.refusal(UpdateAnswer(409, false, "consent_on_mac", "맥에서 새 권한 안내에 동의해야 합니다")))
     assertEquals(CONSENT_ON_MAC_TEXT, rule.refusal(UpdateAnswer(409, false, "consent_on_mac", null)))
     assertEquals("진행 중인 턴이 끊깁니다", rule.refusal(UpdateAnswer(409, false, "busy", "진행 중인 턴이 끊깁니다")))
+    assertEquals("q", rule.refusal(UpdateAnswer(409, false, "pending_questions", "q")))
     assertEquals("m", rule.refusal(UpdateAnswer(202, false, null, "m")))
     assertEquals("업데이트를 시작하지 못했습니다 (HTTP 401)", rule.refusal(UpdateAnswer(401, false, null, null)))
 }
@@ -95,16 +98,25 @@ internal fun guardUpdateSettled(rule: GatewayUpdateRule) {
     }
 }
 
+/** Mutation guard 6 (2026-10-18 user decision): waiting inbox questions hold the update with their count; none lets it run. */
+internal fun guardPendingQuestions(rule: GatewayUpdateRule) {
+    assertEquals("답을 기다리는 질문이 1개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.", rule.questions(1))
+    assertEquals("답을 기다리는 질문이 3개 있습니다. 확인함에서 먼저 답해 주세요. 답한 뒤 업데이트할 수 있습니다.", rule.questions(3))
+    assertNull(rule.questions(0))
+    assertNull(rule.questions(-1))
+}
+
 internal fun gatewayUpdateGuards(rule: GatewayUpdateRule) {
     guardUpdateBody(rule)
     guardUpdateAnswer(rule)
     guardUpdateRefusal(rule)
     guardUpdateConfirm(rule)
     guardUpdateSettled(rule)
+    guardPendingQuestions(rule)
 }
 
 private const val GATEWAY_UPDATE_TARGET = "dev.zigmini.core.GatewayUpdateKt"
-private val GATEWAY_UPDATE_TARGETS = setOf("updateRequestBody", "updateAnswerOf", "updateRefusalText", "updateConfirmText", "updateSettledOf")
+private val GATEWAY_UPDATE_TARGETS = setOf("updateRequestBody", "updateAnswerOf", "updateRefusalText", "updateConfirmText", "updateSettledOf", "pendingQuestionsText")
 
 private fun isGatewayUpdateTarget(name: String) = GATEWAY_UPDATE_TARGETS.any { name == it || name.startsWith("$it$") }
 
@@ -208,6 +220,7 @@ internal fun gatewayUpdateRuleOf(bytes: ByteArray): GatewayUpdateRule {
         { callStatic(m("updateRefusalText"), it) as String? },
         { current, latest -> callStatic(m("updateConfirmText"), current, latest) as String },
         { state, now -> callStatic(m("updateSettledOf"), state, now) as UpdateSettled? },
+        { callStatic(m("pendingQuestionsText"), it) as String? },
     )
 }
 
@@ -221,6 +234,8 @@ class GatewayUpdateGuardTest {
     @Test fun theConfirmationNamesBothVersionsAndTheRestart() = guardUpdateConfirm(shippedGatewayUpdate)
 
     @Test fun aReconnectEndsTheWaitOnAResultOrWhenNoUpdateRuns() = guardUpdateSettled(shippedGatewayUpdate)
+
+    @Test fun waitingQuestionsHoldTheUpdateWithTheirCount() = guardPendingQuestions(shippedGatewayUpdate)
 
     /** Mutation guard: a return of a real value is never excluded as equivalent. */
     @Test fun noValueReturnIsExcludedAsEquivalent() {
