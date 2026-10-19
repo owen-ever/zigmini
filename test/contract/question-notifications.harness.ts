@@ -116,7 +116,8 @@ export function startQuestionRpc() {
 			},
 		},
 	});
-	const emitQuestion = (id: string, title: string, question: string): void => {
+	/** `deadlineAtMs` makes it an optional question; without it main's question is released by the gateway at once. */
+	const emitQuestion = (id: string, title: string, question: string, deadlineAtMs?: number): void => {
 		if (!sessionId) throw new Error("question session is not open");
 		const frame = {
 			type: "extension_ui_request",
@@ -129,6 +130,7 @@ export function startQuestionRpc() {
 				question,
 				options: [{ label: "Yes" }, { label: "No" }],
 			}],
+			...(deadlineAtMs === undefined ? {} : { deadlineAtMs }),
 		};
 		pendingQuestions.set(id, frame);
 		for (const peer of peers) peer.send(JSON.stringify(frame));
