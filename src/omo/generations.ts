@@ -32,6 +32,9 @@ export interface RouterDeps {
 	readonly connect: (endpoint: GenerationEndpoint, handlers: OmoClientHandlers) => OmoRpc;
 	readonly liveness: (endpoint: GenerationEndpoint) => Promise<SlotLiveness>;
 	readonly log: (line: string) => void;
+	/** Clock and timer for the open_session retry (bug 118); tests pass fakes. */
+	readonly now?: () => number;
+	readonly wait?: (ms: number) => Promise<void>;
 }
 
 export interface RouterHandlers extends OmoClientHandlers {
@@ -51,6 +54,23 @@ export interface SlotView {
 type Listed = { sessionId?: unknown; sessionPath?: unknown };
 
 const LIVENESS_TIMEOUT_MS = 5000;
+
+/**
+ * Bug 118: after a bridge restart the previous OMO host can still hold its claim on a session file for a moment (the
+ * bridge's SIGTERM ends the host without waiting for it). The new host answers open_session with `session_path_in_use`
+ * and `errorData.retry_after_ms` until that claim is gone; OMO documents the refusal as retryable. The open waits it out
+ * for at most SESSION_PATH_WAIT_MS and never takes the path from the other host.
+ */
+export const SESSION_PATH_WAIT_MS = 60_000;
+export const SESSION_PATH_RETRY_MS = 2000;
+
+/** Milliseconds to wait before reopening after this error, or null when the error is not a held session path. */
+export function sessionPathRetryMs(error: unknown): number | null {
+	if (typeof error !== "object" || error === null || (error as { code?: unknown }).code !== "session_path_in_use") return null;
+	const data = (error as { errorData?: unknown }).errorData;
+	const hint = typeof data === "object" && data !== null ? (data as { retry_after_ms?: unknown }).retry_after_ms : undefined;
+	return typeof hint === "number" && hint > 0 ? hint : SESSION_PATH_RETRY_MS;
+}
 
 export async function bridgeLiveness(url: string, token: string, fetcher: typeof fetch = fetch): Promise<SlotLiveness> {
 	try {
@@ -211,9 +231,26 @@ export class GenerationRouter implements OmoRpc {
 	private async open(params: Record<string, unknown>): Promise<unknown> {
 		const path = typeof params.sessionPath === "string" ? params.sessionPath : undefined;
 		const slot = (path !== undefined ? this.pathOwner(path) : undefined) ?? this.active;
-		const opened = await this.generation(slot).client.command<{ sessionId?: unknown }>("open_session", params);
+		const opened = await this.openWaiting(slot, params);
 		if (typeof opened?.sessionId === "string") this.remember(slot, opened.sessionId, path);
 		return opened;
+	}
+
+	private async openWaiting(slot: RuntimeSlot, params: Record<string, unknown>): Promise<{ sessionId?: unknown }> {
+		const now = this.deps.now ?? Date.now;
+		const deadline = now() + SESSION_PATH_WAIT_MS;
+		// Every pass awaits the open, so the loop always yields; it ends on success, another error or the deadline.
+		for (;;) {
+			const attempt = await this.generation(slot).client.command<{ sessionId?: unknown }>("open_session", params)
+				.then((opened) => ({ opened }), (error: unknown) => ({ error }));
+			if ("opened" in attempt) return attempt.opened;
+			const retryMs = sessionPathRetryMs(attempt.error);
+			const left = deadline - now();
+			if (retryMs === null || left <= 0) throw attempt.error;
+			const waitMs = Math.min(retryMs, left);
+			this.deps.log(`runtime: slot ${slot} session path is still held by another OMO host; opening again in ${waitMs}ms`);
+			await (this.deps.wait ?? Bun.sleep)(waitMs);
+		}
 	}
 
 	private async listAll(params: Record<string, unknown>): Promise<{ sessions: Listed[] }> {
