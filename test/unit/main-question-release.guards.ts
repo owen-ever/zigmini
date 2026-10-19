@@ -15,12 +15,42 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		name: "a live main question without an idle deadline is released into an open inbox item",
 		run: (m) => withSetup(m, (t) => {
 			const asked = t.ask();
-			strictEqual(t.service.releaseMainWait(asked.id), true);
+			const published: unknown[] = [];
+			const watcher = new m.DecisionService(t.store, { liveBinding: () => undefined, sendLive: () => false,
+				dispatchWork: async () => {}, dispatchMain: async () => {}, reconcile: async () => {} }, (data) => published.push(data));
+			try {
+				strictEqual(watcher.releaseMainWait(asked.id), true);
+				deepStrictEqual(published.map((data) => (data as { decision: { reason: unknown } }).decision.reason), ["main_released"]);
+			} finally {
+				watcher.stop();
+			}
+			const later = t.ask();
+			strictEqual(watcher.releaseMainWait(later.id), false, "a stopped service releases nothing");
+			strictEqual(t.store.getDecision(later.id)!.bindingState, "live");
 			const released = t.service.get(asked.id);
 			deepStrictEqual({ status: released.status, bindingState: released.bindingState, reason: released.reason, deadlineAt: released.deadlineAt },
 				{ status: "pending", bindingState: "closed", reason: "main_released", deadlineAt: null });
 			deepStrictEqual(released.allowedActions, ["resume", "recheck"]);
 			strictEqual(t.service.releaseMainWait(asked.id), false);
+		}),
+	},
+	{
+		name: "only a resumable closed reason takes a resume answer; a closed native wait does not",
+		run: (m) => withSetup(m, (t) => {
+			const asked = t.ask(Date.now() + 600_000);
+			t.service.questionResolved(owner, { type: "question_resolved", id: asked.sourceRequestId, outcome: "cancelled", answers: {}, comment: "", unanswered: ["install"] });
+			const closed = t.store.getDecision(asked.id)!;
+			deepStrictEqual([closed.bindingState, closed.reason], ["closed", "engine_wait_closed"]);
+			deepStrictEqual(t.service.get(asked.id).allowedActions, ["recheck"]);
+			try {
+				t.request(t.service.get(asked.id), { mode: "resume", response: { answers } });
+			} catch {
+				// A refusal is the expected outcome too; what matters is that nothing was routed to main.
+			}
+			const after = t.store.getDecision(asked.id)!;
+			strictEqual(after.answerRoute === "follow_up_command" || after.status === "submitted", false);
+			strictEqual(t.store.eventsAfter("main", 0).some((event) => event.type === "message.user" &&
+				String((event.data as { text?: unknown }).text).startsWith("ZGW_DECISION_COMMAND ")), false);
 		}),
 	},
 	{
@@ -38,6 +68,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			t.request(t.service.get(answered.id), { mode: "answer", response: { answers } });
 			strictEqual(t.service.releaseMainWait(answered.id), false);
 			strictEqual(t.service.get(answered.id).bindingState, "live");
+			const review = t.ask();
+			t.store.setThread("main", "/sessions/other.jsonl");
+			t.service.refresh();
+			deepStrictEqual([t.store.getDecision(review.id)!.status, t.store.getDecision(review.id)!.bindingState], ["needs_review", "live"]);
+			strictEqual(t.service.releaseMainWait(review.id), false, "a question under review is not released");
 		}),
 	},
 	{
@@ -77,6 +112,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual((payload.questions as Record<string, unknown>[]).map((q) => [q.id, q.options]), [["q1", options], ["q2", []]]);
 			const card = t.store.eventsAfter("main", 0).filter((event) => event.type === "action.request").at(-1)!.data as Record<string, unknown>;
 			deepStrictEqual([card.title, card.detail, card.options, card.questions], [payload.title, "", [], payload.questions]);
+			const again = t.ask(Date.now() + 600_000);
+			const second = crypto.randomUUID();
+			t.service.answer(again.id, { expectedRevision: t.service.get(again.id).revision, submissionId: second, mode: "recheck" });
+			const titled = t.store.replaceDecisionFromReport({
+				scope: owner.scope, sourceSessionPath: owner.sessionPath, reportId: crypto.randomUUID(), submissionId: second,
+				details: { replaces_decision_id: again.id, submission_id: second, replacement: { method: "question", required: true,
+					payload: { title: "Given title", detail: "Why", questions: [{ header: "Deploy", question: "Deploy now?", options }] } } },
+			});
+			const kept = t.store.getDecision(titled.id)!.payload as Record<string, unknown>;
+			deepStrictEqual([kept.title, kept.detail], ["Given title", "Why"]);
 		}),
 	},
 ];

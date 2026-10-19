@@ -18,7 +18,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "private async retryRotation(" },
 ];
 
-async function withRig(m: Modules, run: (t: { sweep(): Promise<void>; advance(ms: number): void; fail(message: string): void; calls(): number; lines: string[] }) => Promise<void>): Promise<void> {
+async function withRig(m: Modules, run: (t: { sweep(): Promise<void>; advance(ms: number): void; fail(message: string): void; calls(): number; lines: string[]; succeed(on: boolean): void }) => Promise<void>): Promise<void> {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-rotation-retry-"));
 	const store = new m.store.Store(dir);
 	let offset = 0;
@@ -49,6 +49,11 @@ async function withRig(m: Modules, run: (t: { sweep(): Promise<void>; advance(ms
 		await run({
 			sweep: () => hub.sweepSessions(), advance: (ms) => { offset += ms; }, fail: (message) => { failure = message; },
 			calls: () => calls, lines,
+			succeed(on) {
+				const instance = hub as unknown as { rotateSession: unknown };
+				if (on) instance.rotateSession = async () => ({});
+				else delete instance.rotateSession;
+			},
 		});
 	} finally {
 		console.error = original;
@@ -76,5 +81,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.advance(m.hub.ROTATION_RETRY_MS);
 		await t.sweep();
 		deepStrictEqual(t.lines.slice(1), ["session rotation failed (main, size): second_failure"]);
+		t.succeed(true);
+		t.advance(m.hub.ROTATION_RETRY_MS);
+		await t.sweep();
+		t.succeed(false);
+		await t.sweep();
+		deepStrictEqual(t.lines.slice(2), ["session rotation failed (main, size): second_failure"], "a success forgets the failure, so it is logged again");
 	}) },
 ];
