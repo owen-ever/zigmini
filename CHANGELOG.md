@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 문서: 패치 예정 노트에 개선 142(웹 설정 "정리" 목록 전체 선택), 개선 143(웹 설정 "정리" 목록의 말줄임 글자 hover 툴팁, 버그 90과 연결), 개선 144(main 세션 교체 기준 재정의: 시간 48시간, 강제 10MB 또는 압축 10회), 개선 145(작업 상태 카드 hover 상세의 말줄임 없애기: 최대 4줄 높이와 세로 스크롤)를 기록했습니다. 코드 동작은 바뀌지 않습니다.
+
 ## 0.8.0-beta.4 - 2026-10-20
 
 main 세션 교체(버그 72·86), 업데이트 직후 세션 멈춤(버그 134·131), 사용자 매뉴얼(개선 138), 설치 뒤 setup 안내(개선 132), 문서 영어화·최신화(개선 94), 뮤테이션 시험 정리(버그 133·137)를 출하하는 릴리스입니다. 버전: `package.json`과 Android `versionName` `0.8.0-beta.4`, Android `versionCode` 23. OMO 고정 버전은 그대로 `src/engine/compat.json`의 OMO `5.1.35` / senpi `2026.10.16`입니다. npm `zigmini@0.8.0-beta.4`(dist-tag `latest`)로 발행합니다.
