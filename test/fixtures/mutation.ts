@@ -225,24 +225,27 @@ export async function killTree(root: number): Promise<void> {
 	}
 }
 
-// The supervisor: forks the command into its own process group with stdin from /dev/null, then waits until the command
-// exits or its own stdin (a pipe from the parent) reaches end of file because the parent died. On a parent death it stops
+// The supervisor: forks the command into its own process group with stdin from /dev/null, then waits (woken by SIGCHLD
+// through a self-pipe, no polling) until the command exits or its own stdin (a pipe from the parent) reaches end of file
+// because the parent died. On a parent death it stops
 // and kills the command's whole tree (also descendants that moved to their own group); on an exit it kills the command's
 // group. SIGINT, SIGTERM and SIGHUP count as a parent death. Then it removes the cleanup paths and ends like the command
 // (same exit code, or the same signal). The script has no &&, ||, ! or number literals on purpose: the line-based mutation
 // operators then cannot turn the tree walk into "every process on the machine" (a perl kill does not stop at EPERM).
 const SUPERVISOR = `use POSIX ":sys_wait_h"; use File::Path "remove_tree"; use IO::Select;
 my $n = shift @ARGV; my @clean = splice(@ARGV, 0, $n);
+my ($status, $gone);
+pipe(my $wake, my $waker) or die "pipe: $!";
+$SIG{CHLD} = sub { syswrite($waker, "\\n") };
+$SIG{$_} = sub { $gone = "signal"; syswrite($waker, "\\n") } for qw(INT TERM HUP);
 my $pid = fork() // die "fork: $!";
 unless ($pid) { setpgrp; open(STDIN, "<", "/dev/null"); exec @ARGV or die "exec: $!"; }
 setpgrp($pid, $pid);
-my ($status, $gone);
-$SIG{$_} = sub { $gone = "signal" } for qw(INT TERM HUP);
-my $parent = IO::Select->new(\\*STDIN);
+my $ready = IO::Select->new(\\*STDIN, $wake);
 for (;;) {
 	if (waitpid($pid, WNOHANG) == $pid) { $status = $?; last; }
 	last if $gone;
-	$gone = "parent" if $parent->can_read(0.05) and eof(STDIN);
+	for ($ready->can_read) { if ($_ == $wake) { scalar <$wake> } elsif (eof(STDIN)) { $gone = "parent" } }
 }
 if ($gone) {
 	my %tree = ($pid => "root");
