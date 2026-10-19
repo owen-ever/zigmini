@@ -19,6 +19,26 @@ export function removeTemp(path: string): void {
 	rmSync(real, { recursive: true, force: true });
 }
 
+/**
+ * Bug 133: SIGKILLs every other process whose command line names a path inside the runner temp dir `dir` (zgw-mutant-*
+ * under /tmp or /var/folders). It catches what a tree walk cannot: a descendant that became an orphan (parent 1) in its own
+ * group before its ancestors were killed. macOS shows /var and /tmp paths with or without /private, so both forms count.
+ */
+export async function reapTree(dir: string): Promise<void> {
+	if (!TEMP_ROOT.test(dir) || !TEMP_NAME.test(dir)) throw new Error(`mutation_reap_refused:${dir}`);
+	const bare = dir.replace(/^\/private/, "");
+	const names = [`${bare}/`, `/private${bare}/`];
+	for (const line of (await Bun.$`/bin/ps -axo pid=,command=`.quiet().text()).split("\n")) {
+		const match = /^\s*(\d+)\s(.*)$/.exec(line);
+		if (!match || Number(match[1]) === process.pid || !names.some((name) => match[2]!.includes(name))) continue;
+		try {
+			process.kill(Number(match[1]), "SIGKILL");
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
+		}
+	}
+}
+
 /** The bun the runners start: ZGW_MUTATION_BUN (a sandbox link set by the runner's own mutation suite), else this bun. */
 export function bunPath(): string {
 	return process.env.ZGW_MUTATION_BUN ?? process.execPath;
