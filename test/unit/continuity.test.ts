@@ -216,7 +216,7 @@ test("forced readiness skips the durable goal, todo and tool-history proofs but 
 	expect(f.forced()).toMatchObject({ status: "unknown", reason: "native_wake_ownership" });
 });
 
-test("resolved synchronous tools permit idle while unresolved and unknown ownership defer", () => {
+test("a resolved tool call of any name permits idle while an unresolved one defers (bug 86)", () => {
 	const f = fixture();
 	f.wake("senpi-task", 0);
 	f.entries.push({
@@ -236,7 +236,11 @@ test("resolved synchronous tools permit idle while unresolved and unknown owners
 		type: "message",
 		message: { role: "assistant", content: [{ type: "toolCall", id: "child-1", name: "task" }] },
 	});
-	expect(f.ready()).toMatchObject({ reason: "async_tool_ownership_unverified" });
+	expect(f.ready()).toMatchObject({ reason: "tool_result_unresolved" });
+	f.entries.push({ id: "child-result", type: "message", message: { role: "toolResult", toolCallId: "child-1", content: [] } });
+	expect(f.ready()).toMatchObject({ status: "ready" });
+	f.wake("senpi-task", 1);
+	expect(f.ready()).toMatchObject({ reason: "native_wake_ownership" });
 });
 
 test("a settled ask_user_question does not hold main session retirement; an unanswered call still does", () => {

@@ -24,7 +24,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/hub.ts", anchor: "let forced: ForcedRotationReason | null = null;", lines: 15 },
 	{ file: "src/hub.ts", anchor: "private rotationHeldFor(conv: string, forced: boolean)" },
 	{ file: "src/hub.ts", anchor: "private forcedRotationReason(conv: ConversationInfo)" },
-	{ file: "src/hub.ts", anchor: "private handoffOpenItems(conv: string, reason: RotationReason)" },
+	{ file: "src/hub.ts", anchor: "private handoffOpenItems(conv: string)" },
 	{ file: "src/hub.ts", anchor: "function sessionFileSize(path: string)" },
 	{ file: "src/store.ts", anchor: "completedCompactions(conv: string, afterSeq: number)" },
 	{ file: "src/store.ts", anchor: "carriedTurns(conv: string, inputSeq: number)" },
@@ -246,9 +246,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const other = t.store.createDecision({ ownerConv: "main", scope: "conv:main", workId: null, sourceSessionPath: "/sessions/other.jsonl",
 			sourceRequestId: "elsewhere", method: "select", payload: { title: "Other?", options: ["A"] }, bindingState: "live" });
 		await t.hub.commands("main");
+		const questions = (t.hub as unknown as { questions: Map<string, { scope: string }> }).questions;
+		questions.set("q-card", { scope: "conv:main" });
 		writeFileSync(t.path, "x".repeat(10));
 		await t.hub.sweepSessions();
-		deepStrictEqual(t.rotated(), ["size"]);
+		deepStrictEqual(t.rotated(), ["size"], "bugs 72/86: an open main question does not hold a forced rotation");
+		strictEqual(questions.has("q-card"), false, "its card closes with the old session");
 		strictEqual(t.store.getDecision(live.id)?.bindingState, "expired");
 		ok(t.store.getDecision(permission.id)?.bindingState !== "expired", "a permission is never resumed");
 		strictEqual(t.store.getDecision(other.id)?.bindingState, "live", "another session's wait stays");
@@ -273,7 +276,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.logs, []);
 		strictEqual(t.omo.count("close_session"), 0);
 	}, { forceMaxBytes: 10 }) },
-	{ name: "below-both-limits-open-works-still-hold-rotation", run: (m) => withRig(m, async (t) => {
+	{ name: "below-both-limits-a-young-session-is-not-rotated-and-an-open-work-holds-nothing", run: (m) => withRig(m, async (t) => {
 		t.openWork();
 		await t.hub.commands("main");
 		writeFileSync(t.path, "x".repeat(10));
@@ -281,7 +284,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.hub.sweepSessions();
 		deepStrictEqual(t.rotated(), []);
 		strictEqual(t.omo.count("close_session"), 0);
-		ok(t.blockers().some((b) => b.startsWith("work:")));
+		deepStrictEqual(t.blockers(), [], "bugs 72/86: an open work does not hold rotation");
 	}, { forceMaxBytes: 11, forceUpdateCompactions: 3 }) },
 	{ name: "the-forced-reason-is-named-in-the-handoff-and-the-notice", run: (m) => withRig(m, async (t) => {
 		await t.hub.commands("main");
@@ -290,14 +293,20 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		await t.hub.rotateSession("main", "manual");
 		t.omo.pendingQuestions = [{ id: "q-open" }];
 		const manual = t.store.getSessionMeta("main").handoff ?? "";
-		ok(!manual.includes("끝나지 않은 작업은 그대로"), "a manual rotation has no forced note");
+		ok(!manual.includes("끝나지 않은 작업은 그대로"), "a manual rotation without works has no work note");
 		ok(!manual.includes("열린 결정"), "no decision header without open decisions");
+		t.openWork();
+		await t.hub.commands("main");
+		t.omo.pendingQuestions = [];
+		await t.hub.rotateSession("main", "manual");
+		t.omo.pendingQuestions = [{ id: "q-open" }];
+		ok((t.store.getSessionMeta("main").handoff ?? "").includes("끝나지 않은 작업은 그대로"), "bugs 72/86: one open work is named in any rotation");
 		const only = t.store.createDecision({ ownerConv: "main", scope: "conv:main", workId: null, sourceSessionPath: t.thread()!,
 			sourceRequestId: "only", method: "select", payload: { title: "Only one?", options: ["A"] }, bindingState: "live" });
 		await t.hub.commands("main");
 		writeFileSync(t.thread()!, "x".repeat(2 * 1024 * 1024));
 		await t.hub.sweepSessions();
-		deepStrictEqual(t.rotated(), ["manual", "size"]);
+		deepStrictEqual(t.rotated(), ["manual", "manual", "size"]);
 		const handoff = t.store.getSessionMeta("main").handoff ?? "";
 		ok(handoff.includes("끝나지 않은 작업은 그대로"), "a forced rotation names the open works");
 		ok(handoff.includes("세션 파일이 2MB에 닿음"), handoff);

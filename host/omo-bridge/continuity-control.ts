@@ -41,28 +41,6 @@ function record(value: unknown): value is RecordValue {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-const retirementAccountedTools = new Set([
-	"read",
-	"grep",
-	"glob",
-	"todo",
-	"create_goal",
-	"get_goal",
-	"update_goal",
-	"zgw_work_start",
-	"zgw_work_send",
-	"zgw_work_list",
-	"zgw_work_get",
-	"zgw_work_cancel",
-	"zgw_work_report",
-	"zgw_work_publish",
-	"zgw_precomment",
-	// A settled question has its tool result; an open one is in pendingQuestions (age rotation waits for it) and a
-	// forced rotation turns it into an inbox item answered in the next session.
-	"ask_user_question",
-	"request_user_input",
-]);
-
 function durableReadiness(ctx: ContinuityContext): string | null {
 	if (!ctx.goalStoreFile) return "goal_store_unavailable";
 	try {
@@ -119,6 +97,9 @@ function durableReadiness(ctx: ContinuityContext): string | null {
 		}
 	}
 
+	// Bug 86: only a tool call without its result can still be running. Work that outlives its tool call (task children,
+	// detached eval cells, background terminals, monitors, open questions) is owned through wake_source_state, which
+	// readiness checks before this; a settled call of any tool name leaves nothing behind.
 	const entries = ctx.sessionManager.getEntries();
 	const results = new Set(
 		entries.flatMap((entry) =>
@@ -129,9 +110,6 @@ function durableReadiness(ctx: ContinuityContext): string | null {
 		if (entry.message?.role !== "assistant" || !Array.isArray(entry.message.content)) continue;
 		for (const part of entry.message.content) {
 			if (!record(part) || part.type !== "toolCall") continue;
-			if (typeof part.name !== "string" || !retirementAccountedTools.has(part.name)) {
-				return "async_tool_ownership_unverified";
-			}
 			if (typeof part.id !== "string" || !results.has(part.id)) return "tool_result_unresolved";
 		}
 	}
