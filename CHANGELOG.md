@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 문서: 패치 예정 노트 버그 121(로컬 `bun run test:mutation`이 끝나지 않음)에 확인된 원인과 해결안을 더했습니다. 원인은 `open_session` 문장을 지운 변이가 만든 동기 무한 반복입니다. 공용 변이 실행기는 변이를 같은 프로세스에서 돌리므로 bun 테스트 상한(이벤트 루프 타이머)이 반복을 끊지 못합니다. 해결안은 스위트·전체 실행의 시간 상한과 변이별 자식 프로세스이고, 코드는 바꾸지 않았습니다. 사용자 동작은 바뀌지 않습니다.
+
 ## 0.8.0-beta.2 - 2026-10-19
 
 확인함 질문과 main의 대기(버그 124·93·85·91·125), 업데이트·재시작 뒤 이어가기(버그 118·108), 공개 패키지의 개인 정보 제거(버그 116), OMO 5.1.35 이전(개선 122)을 출하하는 릴리스입니다. 버전: `package.json`과 Android `versionName` `0.8.0-beta.2`, Android `versionCode` 21. OMO 고정 버전은 `src/engine/compat.json`의 OMO `5.1.35` / senpi `2026.10.16`입니다. npm `zigmini@0.8.0-beta.2`(dist-tag `latest`)로 발행합니다.
