@@ -1,0 +1,21 @@
+seed=2083638019786115 mutants=20 excluded=9 chosen=11
+excluded showTextContextMenu@LDC#0:-2147483648to-2147483647: the continuation-reuse mask (label & MIN_VALUE) only meets this function's own continuation on resume, where label is MIN_VALUE|1, which MIN_VALUE+1 and MAX_VALUE also leave non-zero; the function never calls itself
+excluded showTextContextMenu@LDC#0:-2147483648to2147483647: the continuation-reuse mask (label & MIN_VALUE) only meets this function's own continuation on resume, where label is MIN_VALUE|1, which MIN_VALUE+1 and MAX_VALUE also leave non-zero; the function never calls itself
+excluded showTextContextMenu@ISUB#0:toIADD: label - MIN_VALUE and label + MIN_VALUE are the same 32-bit value
+excluded showTextContextMenu@ICONST_0#0:0to1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded showTextContextMenu@ICONST_0#0:0to-1: dead store to the inline marker $i$f$firstOrNull, never read
+excluded showTextContextMenu@ICONST_0#1:0to1: dead store to the inline marker $i$a$-firstOrNull-AutoCopyToolbar$showTextContextMenu$copy$1, never read
+excluded showTextContextMenu@ICONST_0#1:0to-1: dead store to the inline marker $i$a$-firstOrNull-AutoCopyToolbar$showTextContextMenu$copy$1, never read
+excluded showTextContextMenu@ARETURN#1:returnNull: returns Unit on the no-Copy path and after the copy; Kotlin callers never read a Unit result (they push Unit themselves) and the launching coroutine ignores it
+excluded showTextContextMenu@ARETURN#2:returnNull: returns Unit on the no-Copy path and after the copy; Kotlin callers never read a Unit result (they push Unit themselves) and the launching coroutine ignores it
+showTextContextMenu@LDC#1:-2147483648to2147483647 killed: IllegalStateException: call to 'resume' before 'invoke' with coroutine
+showTextContextMenu@LDC#1:-2147483648to-2147483647 killed: timeout
+showTextContextMenu@IFEQ#1:negate killed: timeout
+showTextContextMenu@IFEQ#4:negate killed: AssertionError: expected:<[copy, toast]> but was:<[]>
+showTextContextMenu@IFEQ#2:negate killed: AssertionError: expected:<[copy, toast]> but was:<[]>
+showTextContextMenu@IFEQ#0:negate killed: ClassCastException: class dev.zigmini.app.AutoCopyGuardTestKt$show$1$job$1 cannot be cast to class dev.zigmini.app.ui.AutoCopyToolbar$showTextContextMenu$1 (dev.zigmini.app.AutoCopyGuardTestKt$show$1$job$1 is in unnamed module of loader 'app'; dev.zigmini.app.ui.AutoCopyToolbar$showTextContextMenu$1 is in unnamed module of loader dev.zigmini.app.ToolbarMutator$factoryOf$loader$1 @c112069)
+showTextContextMenu@ICONST_1#0:1to0 killed: timeout
+showTextContextMenu@IFNONNULL#0:negate killed: AssertionError: expected:<[copy, toast]> but was:<[]>
+showTextContextMenu@ICONST_1#0:1to2 killed: IllegalStateException: call to 'resume' before 'invoke' with coroutine
+showTextContextMenu@IFEQ#3:negate killed: AssertionError: expected:<[copy, toast]> but was:<[cut, toast]>
+showTextContextMenu@ARETURN#0:returnNull killed: AssertionError: expected:<[copy, toast]> but was:<[]>

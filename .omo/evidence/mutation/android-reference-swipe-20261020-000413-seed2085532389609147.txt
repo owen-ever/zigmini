@@ -1,0 +1,53 @@
+seed=2085532389609147 mutants=52 excluded=5 chosen=47
+excluded referenceSwipeAdds@FCMPG#0:toFCMPL: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeStarted@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeCancels@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@IFLT#0:boundary: dx >= 0 and dx > 0 differ only at dx = 0, where the follow branch maxOf(0, -max) also gives 0 (bug 64 run, seed 2674525915231204)
+referenceSwipeAdds@LDC#0:-40.8to0.0 killed: AssertionError: density=1.0: 40dp does not add
+referenceSwipeAdds@LDC#0:-40.8to40.8 killed: AssertionError: density=1.0: 40dp does not add
+referenceSwipeAdds@LDC#0:-40.8to-81.6 killed: AssertionError: density=1.0: exactly 40.8dp adds
+referenceSwipeAdds@LDC#0:-40.8to-20.4 killed: AssertionError: density=1.0: 40dp does not add
+referenceSwipeAdds@FMUL#0:toFDIV killed: AssertionError: density=2.0: 40dp does not add
+referenceSwipeAdds@IFGT#0:negate killed: AssertionError: density=1.0: exactly 40.8dp adds
+referenceSwipeAdds@IFGT#0:boundary killed: AssertionError: density=1.0: exactly 40.8dp adds
+referenceSwipeAdds@ICONST_1#0:1to2 killed: AssertionError: density=1.0: exactly 40.8dp adds
+referenceSwipeAdds@ICONST_1#0:1to0 killed: AssertionError: density=1.0: exactly 40.8dp adds
+referenceSwipeAdds@ICONST_0#0:0to1 killed: AssertionError: density=1.0: 40dp does not add
+referenceSwipeAdds@ICONST_0#0:0to-1 killed: AssertionError: density=1.0: 40dp does not add
+referenceSwipeStarted@IFNE#0:negate killed: AssertionError: exactly the slop does not start
+referenceSwipeStarted@IFGE#0:negate killed: AssertionError: left past the slop just before the long-press time starts
+referenceSwipeStarted@IFGE#0:boundary killed: AssertionError: past the slop at the long-press time does not start
+referenceSwipeStarted@IFLE#0:negate killed: AssertionError: left past the slop just before the long-press time starts
+referenceSwipeStarted@IFLE#0:boundary killed: AssertionError: exactly the slop does not start
+referenceSwipeStarted@ICONST_1#0:1to2 killed: AssertionError: left past the slop just before the long-press time starts
+referenceSwipeStarted@ICONST_1#0:1to0 killed: AssertionError: left past the slop just before the long-press time starts
+referenceSwipeStarted@ICONST_0#0:0to1 killed: AssertionError: exactly the slop does not start
+referenceSwipeStarted@ICONST_0#0:0to-1 killed: AssertionError: exactly the slop does not start
+referenceSwipeCancels@IFNE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@ICONST_1#0:1to2 killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@ICONST_1#0:1to0 killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@IF_ICMPNE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@IFNE#1:negate killed: AssertionError: a started swipe continues past the long-press time
+referenceSwipeCancels@IFGE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@IFGE#0:boundary killed: AssertionError: reaching the long-press time before the swipe started cancels
+referenceSwipeCancels@IFLE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@IFLE#0:boundary killed: AssertionError: vertical movement up to the slop continues
+referenceSwipeCancels@ICONST_1#1:1to2 killed: AssertionError: an event a child consumed cancels
+referenceSwipeCancels@ICONST_1#1:1to0 killed: AssertionError: an event a child consumed cancels
+referenceSwipeCancels@ICONST_0#0:0to1 killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@ICONST_0#0:0to-1 killed: AssertionError: a clean horizontal move continues
+referenceSwipeOffset@IFNE#0:negate killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<0.0>
+referenceSwipeOffset@FCONST_0#0:0.0to1.0 killed: AssertionError: density=1.0: a sub-pixel right drag rests expected:<0.0> but was:<0.5>
+referenceSwipeOffset@IFLT#0:negate killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<0.0>
+referenceSwipeOffset@FCONST_0#1:0.0to1.0 killed: AssertionError: density=1.0: rest at no movement expected:<0.0> but was:<1.0>
+referenceSwipeOffset@LDC#0:-64.0to0.0 killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<0.0>
+referenceSwipeOffset@LDC#0:-64.0to64.0 killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<64.0>
+referenceSwipeOffset@LDC#0:-64.0to-128.0 killed: AssertionError: density=1.0: clamps past the max expected:<-64.0> but was:<-114.0>
+referenceSwipeOffset@LDC#0:-64.0to-32.0 killed: AssertionError: density=1.0: follows at exactly the max expected:<-64.0> but was:<-32.0>
+referenceSwipeOffset@FMUL#0:toFDIV killed: AssertionError: density=2.625: follows a short left drag expected:<-26.25> but was:<-24.380953>
+referenceSwipeOffset@INVOKESTATIC#0:tomin killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<-64.0>
+referenceSwipeActions@IFNE#0:negate killed: NoSuchElementException: List is empty.
+referenceSwipeActions@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type kotlin.collections.List<*>
+referenceSwipeActions$lambda$0@ICONST_1#0:1to2 killed: AssertionError: the action reports it handled the request
+referenceSwipeActions$lambda$0@ICONST_1#0:1to0 killed: AssertionError: the action reports it handled the request

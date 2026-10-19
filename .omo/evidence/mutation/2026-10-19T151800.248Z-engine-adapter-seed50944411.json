@@ -1,0 +1,188 @@
+{
+  "target": "Todo 7 engine adapter",
+  "seed": 50944411,
+  "count": 16,
+  "candidates": 81,
+  "excluded": {},
+  "ms": 1214,
+  "peakRssKb": 39904,
+  "results": [
+    {
+      "id": "src/engine/omo-ai.ts#statement-deletion#0#return pin.omo;",
+      "file": "src/engine/omo-ai.ts",
+      "line": 62,
+      "operator": "statement-deletion",
+      "before": "\t\treturn pin.omo;",
+      "after": "",
+      "killedBy": "version-metadata-keeps-wire-fields-and-plugin-location: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/engine/omo-ai.ts#logical-flip#0#if ((options.kind ?? installKind()) === \"npm\" && !options.bin && !process.env.ZGW_OMO_BIN) {",
+      "file": "src/engine/omo-ai.ts",
+      "line": 49,
+      "operator": "logical-flip",
+      "before": "\tif ((options.kind ?? installKind()) === \"npm\" && !options.bin && !process.env.ZGW_OMO_BIN) {",
+      "after": "\tif ((options.kind ?? installKind()) === \"npm\" || !options.bin && !process.env.ZGW_OMO_BIN) {",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#1#return bin === \"omo\" ? path : [dirname(bin), join(dirname(bin), \"..\", \"omo-ai\", \"node_modules\", \".bin\"), path].join(\":\");",
+      "file": "src/engine/omo-ai.ts",
+      "line": 23,
+      "operator": "engine-wire-literal",
+      "before": "\treturn bin === \"omo\" ? path : [dirname(bin), join(dirname(bin), \"..\", \"omo-ai\", \"node_modules\", \".bin\"), path].join(\":\");",
+      "after": "\treturn bin === \"omo\" ? path : [dirname(bin), join(dirname(bin), \"..\", \"omo-ai-mutated\", \"node_modules\", \".bin\"), path].join(\":\");",
+      "killedBy": "environment-preserves-both-agent-variables-and-search-path: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#0#return [\"--mode\", \"rpc\", \"--listen\", `unix://${socket}`, \"--session-dir\", sessionDir,",
+      "file": "src/engine/omo-ai.ts",
+      "line": 33,
+      "operator": "engine-wire-literal",
+      "before": "\treturn [\"--mode\", \"rpc\", \"--listen\", `unix://${socket}`, \"--session-dir\", sessionDir,",
+      "after": "\treturn [\"--mode-mutated\", \"rpc\", \"--listen\", `unix://${socket}`, \"--session-dir\", sessionDir,",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/engine/thread-schema.ts#return-change#0#return null;",
+      "file": "src/engine/thread-schema.ts",
+      "line": 34,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "adapter-supported schema fails with a named reason when the bundle has another shape: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#1#const bin = join(home, \"omo\", \"current\", \"node_modules\", \".bin\", \"omo\");",
+      "file": "src/engine/omo-ai.ts",
+      "line": 39,
+      "operator": "engine-wire-literal",
+      "before": "\tconst bin = join(home, \"omo\", \"current\", \"node_modules\", \".bin\", \"omo\");",
+      "after": "\tconst bin = join(home, \"omo\", \"current-mutated\", \"node_modules\", \".bin\", \"omo\");",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: gateway OMO is not pinned: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-TXGNZy/zgw-engine-jshVNQ/omo/current-mutated/node_modules/.bin/omo does not exist. Pin one with ./check-omo.sh <version> --accept; the bridge does not fall back to an omo on PATH.",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/engine/thread-schema.ts#logical-flip#0#} else if (ch === \"]\" || ch === \"}\" || ch === \")\") {",
+      "file": "src/engine/thread-schema.ts",
+      "line": 28,
+      "operator": "logical-flip",
+      "before": "\t\t} else if (ch === \"]\" || ch === \"}\" || ch === \")\") {",
+      "after": "\t\t} else if (ch === \"]\" && ch === \"}\" || ch === \")\") {",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: migration_list_unclosed:Q$e",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#0#export const ENGINE_PACKAGE = \"omo-ai\";",
+      "file": "src/engine/omo-ai.ts",
+      "line": 7,
+      "operator": "engine-wire-literal",
+      "before": "export const ENGINE_PACKAGE = \"omo-ai\";",
+      "after": "export const ENGINE_PACKAGE = \"omo-ai-mutated\";",
+      "killedBy": "version-metadata-keeps-wire-fields-and-plugin-location: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#1#return [\"--mode\", \"rpc\", \"--listen\", `unix://${socket}`, \"--session-dir\", sessionDir,",
+      "file": "src/engine/omo-ai.ts",
+      "line": 33,
+      "operator": "engine-wire-literal",
+      "before": "\treturn [\"--mode\", \"rpc\", \"--listen\", `unix://${socket}`, \"--session-dir\", sessionDir,",
+      "after": "\treturn [\"--mode\", \"rpc-mutated\", \"--listen\", `unix://${socket}`, \"--session-dir\", sessionDir,",
+      "killedBy": "npm-uses-bun-but-explicit-candidates-keep-their-interpreter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#1#supportedThreadSchema: (home, engineRoot) => supportedSchema(engineRoot ?? join(home, \"omo\", \"current\")),",
+      "file": "src/engine/omo-ai.ts",
+      "line": 69,
+      "operator": "engine-wire-literal",
+      "before": "\tsupportedThreadSchema: (home, engineRoot) => supportedSchema(engineRoot ?? join(home, \"omo\", \"current\")),",
+      "after": "\tsupportedThreadSchema: (home, engineRoot) => supportedSchema(engineRoot ?? join(home, \"omo\", \"current-mutated\")),",
+      "killedBy": "adapter-schema-reads-current-and-rejects-missing-installation: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-TXGNZy/zgw-engine-86yYG2/omo/current-mutated/node_modules/omo-ai/plugin/extensions/gateway-store-worker.mjs'",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/engine/omo-ai.ts#equality-flip#0#return bin === \"omo\" ? path : [dirname(bin), join(dirname(bin), \"..\", \"omo-ai\", \"node_modules\", \".bin\"), path].join(\":\");",
+      "file": "src/engine/omo-ai.ts",
+      "line": 23,
+      "operator": "equality-flip",
+      "before": "\treturn bin === \"omo\" ? path : [dirname(bin), join(dirname(bin), \"..\", \"omo-ai\", \"node_modules\", \".bin\"), path].join(\":\");",
+      "after": "\treturn bin !== \"omo\" ? path : [dirname(bin), join(dirname(bin), \"..\", \"omo-ai\", \"node_modules\", \".bin\"), path].join(\":\");",
+      "killedBy": "environment-preserves-both-agent-variables-and-search-path: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/engine/thread-schema.ts#statement-deletion#0#if (!declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "file": "src/engine/thread-schema.ts",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "\tif (!declaration) throw new Error(`migration_list_not_found:${check[2]}`);",
+      "after": "",
+      "killedBy": "adapter-supported schema fails with a named reason when the bundle has another shape: The input did not match the regular expression /^Error: migration_list_not_found:Le$/. Input:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/engine/omo-ai.ts#engine-wire-literal#0#return bin === \"omo\" ? path : [dirname(bin), join(dirname(bin), \"..\", \"omo-ai\", \"node_modules\", \".bin\"), path].join(\":\");",
+      "file": "src/engine/omo-ai.ts",
+      "line": 23,
+      "operator": "engine-wire-literal",
+      "before": "\treturn bin === \"omo\" ? path : [dirname(bin), join(dirname(bin), \"..\", \"omo-ai\", \"node_modules\", \".bin\"), path].join(\":\");",
+      "after": "\treturn bin === \"omo-mutated\" ? path : [dirname(bin), join(dirname(bin), \"..\", \"omo-ai\", \"node_modules\", \".bin\"), path].join(\":\");",
+      "killedBy": "environment-preserves-both-agent-variables-and-search-path: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/engine/omo-ai.ts#negation-removal#0#if (typeof pin !== \"object\" || pin === null || !(\"omo\" in pin) || typeof pin.omo !== \"string\") {",
+      "file": "src/engine/omo-ai.ts",
+      "line": 59,
+      "operator": "negation-removal",
+      "before": "\t\tif (typeof pin !== \"object\" || pin === null || !(\"omo\" in pin) || typeof pin.omo !== \"string\") {",
+      "after": "\t\tif (typeof pin !== \"object\" || pin === null || (\"omo\" in pin) || typeof pin.omo !== \"string\") {",
+      "killedBy": "version-metadata-keeps-wire-fields-and-plugin-location: engine_pin_invalid",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/engine/thread-schema.ts#boolean-flip#0#else if (ch.trim() !== \"\") content = true;",
+      "file": "src/engine/thread-schema.ts",
+      "line": 32,
+      "operator": "boolean-flip",
+      "before": "\t\telse if (ch.trim() !== \"\") content = true;",
+      "after": "\t\telse if (ch.trim() !== \"\") content = false;",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/engine/thread-schema.ts#equality-flip#2#} else if (ch === \"]\" || ch === \"}\" || ch === \")\") {",
+      "file": "src/engine/thread-schema.ts",
+      "line": 28,
+      "operator": "equality-flip",
+      "before": "\t\t} else if (ch === \"]\" || ch === \"}\" || ch === \")\") {",
+      "after": "\t\t} else if (ch === \"]\" || ch === \"}\" || ch !== \")\") {",
+      "killedBy": "adapter-supported schema counts migration list elements that contain commas, quotes and brackets: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    }
+  ],
+  "survivors": []
+}

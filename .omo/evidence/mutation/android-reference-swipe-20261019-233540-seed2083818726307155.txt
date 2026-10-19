@@ -1,0 +1,18 @@
+seed=2083818726307155 mutants=52 excluded=5 chosen=12
+excluded referenceSwipeAdds@FCMPG#0:toFCMPL: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeStarted@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeCancels@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@IFLT#0:boundary: dx >= 0 and dx > 0 differ only at dx = 0, where the follow branch maxOf(0, -max) also gives 0 (bug 64 run, seed 2674525915231204)
+referenceSwipeOffset@LDC#0:-64.0to0.0 killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<0.0>
+referenceSwipeOffset@LDC#0:-64.0to64.0 killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<64.0>
+referenceSwipeCancels@IFLE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeOffset@IFLT#0:negate killed: AssertionError: density=1.0: follows a short left drag expected:<-10.0> but was:<0.0>
+referenceSwipeStarted@ICONST_0#0:0to1 killed: AssertionError: exactly the slop does not start
+referenceSwipeStarted@IFLE#0:negate killed: AssertionError: left past the slop just before the long-press time starts
+referenceSwipeOffset@FCONST_0#1:0.0to1.0 killed: AssertionError: density=1.0: rest at no movement expected:<0.0> but was:<1.0>
+referenceSwipeOffset@LDC#0:-64.0to-32.0 killed: AssertionError: density=1.0: follows at exactly the max expected:<-64.0> but was:<-32.0>
+referenceSwipeAdds@LDC#0:-40.8to40.8 killed: AssertionError: density=1.0: 40dp does not add
+referenceSwipeAdds@LDC#0:-40.8to0.0 killed: AssertionError: density=1.0: 40dp does not add
+referenceSwipeCancels@IF_ICMPNE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeAdds@FMUL#0:toFDIV killed: AssertionError: density=2.0: 40dp does not add

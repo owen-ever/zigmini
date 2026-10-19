@@ -1,0 +1,180 @@
+{
+  "target": "bug 32/69 ask-user resume code (OMO patch)",
+  "omo": "redacted/.zigmini/omo/5.1.35-zgw/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user",
+  "seed": 1356164914,
+  "count": 15,
+  "candidates": 79,
+  "excluded": {
+    "resume.js#boolean-flip#0#void startQuestion(pi, ctx, request, ctx.signal, { timedOut: false, unavailable: false }, dangling.variant, {": "the resume path passes a new state object that startQuestion only writes (timedOut on a timeout) and never reads",
+    "resume.js#boolean-flip#1#void startQuestion(pi, ctx, request, ctx.signal, { timedOut: false, unavailable: false }, dangling.variant, {": "the resume path passes a new state object that startQuestion never reads; unavailable is read only by the tool's own state"
+  },
+  "ms": 2578,
+  "results": [
+    {
+      "id": "resume.js#negation-removal#0#if (!entry.request.waitForAnswer)",
+      "file": "resume.js",
+      "line": 122,
+      "operator": "negation-removal",
+      "before": "        if (!entry.request.waitForAnswer)",
+      "after": "        if (entry.request.waitForAnswer)",
+      "killedBy": "a host shutdown records only live required questions as interrupted and their abort leaves no settlement: interrupted markers: []",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "resume.js#logical-flip#1#if (entry.type === \"custom\" && entry.customType === ASK_USER_RESUMED_ENTRY && isRecord(entry.data)) {",
+      "file": "resume.js",
+      "line": 38,
+      "operator": "logical-flip",
+      "before": "        if (entry.type === \"custom\" && entry.customType === ASK_USER_RESUMED_ENTRY && isRecord(entry.data)) {",
+      "after": "        if (entry.type === \"custom\" && entry.customType === ASK_USER_RESUMED_ENTRY || isRecord(entry.data)) {",
+      "killedBy": "a required question recorded as interrupted by a host shutdown is resumed although its abort result exists: interrupted: asked [], expected [\"g8\"]",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "resume.js#equality-flip#1#if (entry.type === \"message\" && entry.message.role === \"user\") {",
+      "file": "resume.js",
+      "line": 27,
+      "operator": "equality-flip",
+      "before": "        if (entry.type === \"message\" && entry.message.role === \"user\") {",
+      "after": "        if (entry.type === \"message\" && entry.message.role !== \"user\") {",
+      "killedBy": "an answer frame alone (records without a settlement) ends a question: answer frame only: asked [\"g12\"], expected []",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "resume.js#statement-deletion#0#resumed.add(toolCallId);",
+      "file": "resume.js",
+      "line": 44,
+      "operator": "statement-deletion",
+      "before": "                resumed.add(toolCallId);",
+      "after": "                ",
+      "killedBy": "load: Unexpected }",
+      "verdict": "killed",
+      "ms": 21
+    },
+    {
+      "id": "resume.js#negation-removal#0#if (!variant || settled.has(block.id))",
+      "file": "resume.js",
+      "line": 72,
+      "operator": "negation-removal",
+      "before": "            if (!variant || settled.has(block.id))",
+      "after": "            if (variant || settled.has(block.id))",
+      "killedBy": "a required question is asked again after each of three restarts and each resume is flagged: restart 1: asked [], expected [\"g1\"]",
+      "verdict": "killed",
+      "ms": 164
+    },
+    {
+      "id": "resume.js#negation-removal#0#if (!request) {",
+      "file": "resume.js",
+      "line": 139,
+      "operator": "negation-removal",
+      "before": "        if (!request) {",
+      "after": "        if (request) {",
+      "killedBy": "a required question is asked again after each of three restarts and each resume is flagged: restart 1: asked [], expected [\"g1\"]",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "resume.js#statement-deletion#0#sessionManager.appendCustomEntry(ASK_USER_INTERRUPTED_ENTRY, { toolCallId: entry.request.requestId });",
+      "file": "resume.js",
+      "line": 124,
+      "operator": "statement-deletion",
+      "before": "        sessionManager.appendCustomEntry(ASK_USER_INTERRUPTED_ENTRY, { toolCallId: entry.request.requestId });",
+      "after": "        ",
+      "killedBy": "a host shutdown records only live required questions as interrupted and their abort leaves no settlement: interrupted markers: []",
+      "verdict": "killed",
+      "ms": 168
+    },
+    {
+      "id": "resume.js#equality-flip#1#if (block?.type !== \"toolCall\" || block.incomplete === true)",
+      "file": "resume.js",
+      "line": 69,
+      "operator": "equality-flip",
+      "before": "            if (block?.type !== \"toolCall\" || block.incomplete === true)",
+      "after": "            if (block?.type !== \"toolCall\" || block.incomplete !== true)",
+      "killedBy": "a required question is asked again after each of three restarts and each resume is flagged: restart 1: asked [], expected [\"g1\"]",
+      "verdict": "killed",
+      "ms": 167
+    },
+    {
+      "id": "resume.js#statement-deletion#0#interrupted.add(entry.data.toolCallId);",
+      "file": "resume.js",
+      "line": 47,
+      "operator": "statement-deletion",
+      "before": "            interrupted.add(entry.data.toolCallId);",
+      "after": "            ",
+      "killedBy": "an incomplete tool call and an optional question whose result is not an acceptance are not resumed: unavailable: asked [\"g11u\"], expected []",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "resume.js#equality-flip#2#if (entry.type === \"custom\" && entry.customType === ASK_USER_INTERRUPTED_ENTRY && isRecord(entry.data) && typeof entry.data.toolCallId === \"string\")",
+      "file": "resume.js",
+      "line": 46,
+      "operator": "equality-flip",
+      "before": "        if (entry.type === \"custom\" && entry.customType === ASK_USER_INTERRUPTED_ENTRY && isRecord(entry.data) && typeof entry.data.toolCallId === \"string\")",
+      "after": "        if (entry.type === \"custom\" && entry.customType === ASK_USER_INTERRUPTED_ENTRY && isRecord(entry.data) && typeof entry.data.toolCallId !== \"string\")",
+      "killedBy": "a required question recorded as interrupted by a host shutdown is resumed although its abort result exists: interrupted: asked [], expected [\"g8\"]",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "resume.js#logical-flip#0#if (!variant || settled.has(block.id))",
+      "file": "resume.js",
+      "line": 72,
+      "operator": "logical-flip",
+      "before": "            if (!variant || settled.has(block.id))",
+      "after": "            if (!variant && settled.has(block.id))",
+      "killedBy": "a resumed question the user cancels is recorded and not asked after the next restart: restart after cancel: asked [\"g3\"], expected []",
+      "verdict": "killed",
+      "ms": 165
+    },
+    {
+      "id": "resume.js#logical-flip#0#if (block?.type !== \"toolCall\" || block.incomplete === true)",
+      "file": "resume.js",
+      "line": 69,
+      "operator": "logical-flip",
+      "before": "            if (block?.type !== \"toolCall\" || block.incomplete === true)",
+      "after": "            if (block?.type !== \"toolCall\" && block.incomplete === true)",
+      "killedBy": "an incomplete tool call and an optional question whose result is not an acceptance are not resumed: incomplete: asked [\"g11i\"], expected []",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "resume.js#equality-flip#0#typeof entry.data.requestId === \"string\")",
+      "file": "resume.js",
+      "line": 58,
+      "operator": "equality-flip",
+      "before": "            typeof entry.data.requestId === \"string\")",
+      "after": "            typeof entry.data.requestId !== \"string\")",
+      "killedBy": "a resumed question the user cancels is recorded and not asked after the next restart: restart after cancel: asked [\"g3\"], expected []",
+      "verdict": "killed",
+      "ms": 169
+    },
+    {
+      "id": "resume.js#boolean-flip#0#if (block?.type !== \"toolCall\" || block.incomplete === true)",
+      "file": "resume.js",
+      "line": 69,
+      "operator": "boolean-flip",
+      "before": "            if (block?.type !== \"toolCall\" || block.incomplete === true)",
+      "after": "            if (block?.type !== \"toolCall\" || block.incomplete === false)",
+      "killedBy": "an incomplete tool call and an optional question whose result is not an acceptance are not resumed: incomplete: asked [\"g11i\"], expected []",
+      "verdict": "killed",
+      "ms": 166
+    },
+    {
+      "id": "resume.js#logical-flip#0#if (entry.type === \"message\" && entry.message.role === \"toolResult\") {",
+      "file": "resume.js",
+      "line": 48,
+      "operator": "logical-flip",
+      "before": "        if (entry.type === \"message\" && entry.message.role === \"toolResult\") {",
+      "after": "        if (entry.type === \"message\" || entry.message.role === \"toolResult\") {",
+      "killedBy": "a required question is asked again after each of three restarts and each resume is flagged: undefined is not an object (evaluating 'entry.message.role')",
+      "verdict": "killed",
+      "ms": 165
+    }
+  ],
+  "survivors": []
+}
