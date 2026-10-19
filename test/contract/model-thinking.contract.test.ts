@@ -31,7 +31,10 @@ test.each(["low", "xhigh"])("same-model cold reattach preserves explicit high in
 		});
 		expect(reopened.state.thinkingSelection).toEqual({ level: "high", source: "explicit" });
 		const settings = readFileSync(join(h.agentDir, "settings.json"), "utf8");
-		expect(JSON.parse(settings).modelThinkingLevels[`${FAKE_PROVIDER}/${FAKE_MODEL}`]).toBe(remembered);
+		// Since senpi 2026.10.13 (OMO 5.1.33) the per-model thinking memory lives in state.json, not settings.json.
+		const memory = () => JSON.parse(readFileSync(join(h.agentDir, "state.json"), "utf8")).modelThinkingLevels;
+		const remembers = memory();
+		expect(remembers[`${FAKE_PROVIDER}/${FAKE_MODEL}`]).toBe(remembered);
 		const history = await h.omo.command<{ entries: unknown[] }>("get_entries", { sessionId: reopened.sessionId });
 		const selected = await h.omo.command("extension_request", {
 			sessionId: reopened.sessionId, name: "zgw.set_model",
@@ -60,6 +63,7 @@ test.each(["low", "xhigh"])("same-model cold reattach preserves explicit high in
 		expect(switchedBack.model.id).toBe(FAKE_MODEL);
 		expect(switchedBack.thinkingSelection).toEqual({ level: remembered, source: "explicit" });
 		expect(readFileSync(join(h.agentDir, "settings.json"), "utf8")).toBe(settings);
+		expect(memory()).toEqual(remembers);
 		expect(readFileSync(join(h.agentDir, "auth.json"), "utf8")).toBe(h.canonicalAuth);
 	} finally {
 		await h.stop();

@@ -1,0 +1,211 @@
+MUTATION_SEED seed=274048829 sample=16 candidates=46 excluded=0
+MUTATION_RESULT seed=274048829 killed=16/16 ms=296
+(pass) improvement 77 guard tests kill a seeded sample of code mutants of the parked question rebind [296.92ms]
+MUTATION_SEED seed=2104995521 sample=16 candidates=69 excluded=0
+MUTATION_RESULT seed=2104995521 killed=16/16 ms=53
+(pass) Todo 20 guard tests kill a seeded sample of code mutants of web/app-download.js [53.90ms]
+MUTATION_SEED seed=1285539906 sample=7 candidates=7 excluded=4
+MUTATION_RESULT seed=1285539906 killed=7/7 ms=69908
+(pass) bug 65 leak check kills a seeded sample of mutants of the build-lock harness cleanup [69908.60ms]
+MUTATION_SEED seed=1802872791 slice=- sample=6 candidates=22 excluded=0
+MUTATION_RESULT seed=1802872791 killed=6/6 ms=27624
+(pass) bug 52 and Todo 55 guard tests kill a seeded sample of shell mutants of the deploy.sh install step and health wait [27624.69ms]
+MUTATION_SEED seed=1020981656 sample=3 candidates=3 excluded=0
+MUTATION_RESULT seed=1020981656 killed=3/3 ms=3
+(pass) improvement 87 guard tests kill a seeded sample of code mutants of the agent bubble functions in web/profile.js [4.32ms]
+MUTATION_SEED seed=1709565331 slice=none sample=20 candidates=126 excluded=0
+MUTATION_RESULT seed=1709565331 killed=20/20 ms=341
+(pass) plan todo 27 guard tests kill a seeded sample of code mutants of the setup external access choice [341.73ms]
+MUTATION_SEED seed=2084518584 sample=10 candidates=15 excluded=4
+MUTATION_RESULT seed=2084518584 killed=10/10 ms=4
+(pass) OMO 5.1.30 onboarding guard tests kill a seeded sample of code mutants of the bootstrap version check [4.22ms]
+MUTATION_SEED seed=2781250481 sample=64 candidates=73 excluded=1
+MUTATION_RESULT seed=2781250481 killed=64/64 ms=359
+(pass) overlap policy and resource parser guards kill seeded source mutants [360.14ms]
+MUTATION_SEED seed=1009750177 sample=12 candidates=23 excluded=0
+MUTATION_RESULT seed=1009750177 killed=12/12 ms=7
+(pass) improvement 76 guard tests kill a seeded sample of code mutants of web/workid.js [7.77ms]
+MUTATION_SEED seed=1540885890 sample=20 candidates=116 excluded=0
+MUTATION_RESULT seed=1540885890 killed=20/20 ms=74
+(pass) todo 32 guard tests kill a seeded sample of code mutants of fresh-install-check.ts [75.75ms]
+MUTATION_SEED seed=265295490 sample=16 candidates=153 excluded=2
+MUTATION_RESULT seed=265295490 killed=16/16 ms=796
+(pass) todo 14 guard tests kill a seeded sample of code mutants of QR enrollment and the app-port gate [798.23ms]
+MUTATION_SEED seed=1939046677 sample=24 candidates=173 excluded=0
+MUTATION_RESULT seed=1939046677 killed=23/24 ms=236
+(fail) improvement 77 guard tests kill a seeded sample of code mutants of the slot registry, snapshots and generation router [237.89ms]
+MUTATION_SEED seed=576054208 sample=15 candidates=15 excluded=0
+MUTATION_RESULT seed=576054208 killed=15/15 ms=104
+(pass) improvement 117 guard tests kill a seeded sample of code mutants of the agent rules files [104.13ms]
+MUTATION_SEED seed=899662788 sample=12 candidates=35 excluded=5 budgetMs=325000 mutantLimitMs=90000
+MUTATION_RESULT seed=899662788 killed=12/12 ms=128995
+(pass) improvement 71 guard tests kill a seeded sample of shell mutants of host/voice/lib.sh [128995.51ms]
+MUTATION_SEED seed=1011004641 sample=16 candidates=33 excluded=0
+MUTATION_RESULT seed=1011004641 killed=16/16 ms=11
+(pass) improvement 71 guard tests kill a seeded sample of code mutants of web/voice.js [12.88ms]
+MUTATION_SEED seed=1351568043 sample=16 candidates=94 excluded=4
+MUTATION_RESULT seed=1351568043 killed=16/16 ms=465
+(pass) improvement 40 guard tests kill a seeded sample of code mutants of heavy-slot.ts [466.24ms]
+MUTATION_SEED seed=38395029 slice=none sample=20 candidates=220 excluded=0
+MUTATION_RESULT seed=38395029 killed=20/20 ms=372
+(pass) plan todo 9 guard tests kill a seeded sample of code mutants of the launchd agents and service commands [373.31ms]
+MUTATION_SEED seed=1484343245 sample=14 candidates=14
+MUTATION_RESULT seed=1484343245 killed=14/14
+(pass) engine revision guards kill a fresh seeded sample of naming and comparison mutants [90.27ms]
+MUTATION_SEED seed=486371534 sample=20 candidates=288 excluded=1
+MUTATION_RESULT seed=486371534 killed=20/20 ms=622
+(pass) Todo 23 guard tests kill a seeded sample of code mutants of the update pre-check, helper and rollback [623.73ms]
+MUTATION_SEED seed=488876181 sample=12 candidates=24 excluded=0
+MUTATION_RESULT seed=488876181 killed=12/12 ms=10
+(pass) improvement 42 guard tests kill a seeded sample of code mutants of web/shortcuts.js [10.99ms]
+MUTATION_SEED seed=1449711246 sample=12 candidates=15 excluded=0
+MUTATION_RESULT seed=1449711246 killed=12/12 ms=5
+(pass) bug 82 guard tests kill a seeded sample of code mutants of web/chatorder.js [5.54ms]
+MUTATION_SEED seed=2132768457 sample=16 candidates=32 excluded=2
+MUTATION_RESULT seed=2132768457 killed=16/16 ms=430
+(pass) bug 72 guard tests kill a seeded sample of code mutants of the cancel close and the rotation holds [431.43ms]
+MUTATION_SEED seed=1652226000 sample=12 candidates=17 excluded=0
+MUTATION_RESULT seed=1652226000 killed=12/12 ms=93
+(pass) bug 75 guard tests kill a seeded sample of code mutants of the stale terminal report notice [93.47ms]
+MUTATION_SEED seed=1053690044 sample=16 candidates=122 excluded=0
+MUTATION_RESULT seed=1053690044 killed=16/16 ms=154
+(pass) Todo 20 guard tests kill a seeded sample of code mutants of src/app-download.ts and the APK parts of src/cli/pair.ts [154.58ms]
+MUTATION_SEED seed=69557245 sample=20 candidates=116 excluded=3
+MUTATION_RESULT seed=69557245 killed=20/20 ms=30
+(pass) npm Todo 5 guard tests kill a seeded sample of code mutants of secret-scan.ts [30.39ms]
+MUTATION_SEED seed=1736970702 sample=16 candidates=69 excluded=0
+MUTATION_RESULT seed=1736970702 killed=16/16 ms=145
+(pass) improvement 71 guard tests kill a seeded sample of code mutants of the voice setting [145.78ms]
+MUTATION_SEED seed=1705571471 sample=15 candidates=40 excluded=0
+MUTATION_RESULT seed=1705571471 killed=15/15 ms=28384
+(pass) Todo 39 guard tests kill a seeded sample of shell mutants of scripts/docker-image-check.sh [28384.40ms]
+MUTATION_SEED seed=1689362237 sample=16 candidates=89
+MUTATION_RESULT seed=1689362237 killed=16/16
+(pass) consent guards kill a fresh seeded sample of code mutants [283.24ms]
+MUTATION_SEED seed=1187832049 sample=16 candidates=134 excluded=3
+MUTATION_RESULT seed=1187832049 killed=16/16 ms=177
+(pass) Todo 22 guard tests kill a seeded sample of code mutants of the new version check [178.07ms]
+MUTATION_SEED seed=1117700722 slice=none sample=16 candidates=122 excluded=0
+MUTATION_RESULT seed=1117700722 killed=16/16 ms=1185
+(pass) Todo 26 guard tests kill a seeded sample of code mutants of the voice install [1186.42ms]
+MUTATION_SEED seed=1984371383 sample=20 candidates=45 excluded=0
+MUTATION_RESULT seed=1984371383 killed=20/20 ms=12526
+(pass) package shape guard tests kill a seeded sample of mutants of package-shape.ts and bin/zigmini [12529.13ms]
+MUTATION_SEED seed=1984208971 sample=15 candidates=79 excluded=2 omo=/private/tmp/zgw-omo5135-256e74a3-home/omo/5.1.35-zgw/node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user
+MUTATION_RESULT seed=1984208971 killed=15/15 ms=208
+(pass) bug 32/69 guards kill a seeded sample of mutants of the patched ask-user resume code [208.61ms]
+MUTATION_SEED seed=617962699 sample=16 candidates=79 excluded=0
+MUTATION_RESULT seed=617962699 killed=16/16 ms=80
+(pass) improvement 59 guard tests kill a seeded sample of code mutants of the agent name rules [80.70ms]
+MUTATION_SEED seed=1094520713 sample=20 candidates=46 excluded=0
+MUTANT {"line":93,"operator":"statement-deletion","before":"run: echo \"ZGW_MUTATION_SEED=$((16#${GITHUB_SHA:0:8}))\" >> \"$GITHUB_ENV\"","after":"","killedBy":"the mutation job runs only on a manual run with the input on, within 15 minutes, with the default count: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1094520713 killed=20/20 ms=61
+(pass) Todo 29 guard tests kill a seeded sample of mutants of the CI workflow [62.10ms]
+MUTATION_SEED seed=929332325 sample=12 candidates=15 excluded=0
+MUTATION_RESULT seed=929332325 killed=12/12 ms=7
+(pass) bug 58 guard tests kill a seeded sample of code mutants of the check failure context [9.78ms]
+MUTATION_SEED seed=1117381561 sample=12 candidates=47 excluded=0
+MUTATION_RESULT seed=1117381561 killed=12/12 ms=565
+(pass) bug 73 guard tests kill a seeded sample of code mutants of thread-gateway-schema.ts [565.80ms]
+MUTATION_SEED seed=1314999162 sample=6 candidates=6 excluded=0
+MUTATION_RESULT seed=1314999162 killed=6/6 ms=43
+(pass) engine compatibility guards kill sampled version-report mutants [43.42ms]
+MUTATION_SEED seed=1886639213 sample=10 candidates=10 excluded=0
+MUTATION_RESULT seed=1886639213 killed=10/10 ms=51
+(pass) bug 108 guards kill a fresh seeded sample of interrupted-work watcher mutants [51.70ms]
+MUTATION_SEED seed=1691944674 sample=10 candidates=23 excluded=2
+MUTATION_RESULT seed=1691944674 killed=10/10 ms=54752
+(pass) bug 53/67 guard tests kill a seeded sample of shell mutants of the build.sh lock [54754.61ms]
+MUTATION_SEED seed=2093018326 sample=12 candidates=18 excluded=0
+MUTATION_RESULT seed=2093018326 killed=12/12 ms=231
+(pass) improvement 37 guard tests kill a seeded sample of code mutants of the chat-context code [230.92ms]
+MUTATION_SEED seed=778286956 sample=16 candidates=82 excluded=0
+MUTATION_RESULT seed=778286956 killed=16/16 ms=12
+(pass) Todo 22 guard tests kill a seeded sample of code mutants of web/update.js [11.97ms]
+MUTATION_SEED seed=1571840214 sample=16 candidates=18 excluded=0
+MUTATION_RESULT seed=1571840214 killed=16/16 ms=669
+(pass) bug 113 guard tests kill a seeded sample of code mutants of the decision reconcile on an OMO status change [669.46ms]
+MUTATION_SEED seed=1168386340 slice=none sample=20 candidates=212 excluded=0
+MUTATION_RESULT seed=1168386340 killed=20/20 ms=3081
+(pass) plan todo 30 guard tests kill a seeded sample of code mutants of zigmini migrate [3088.56ms]
+MUTATION_SEED seed=55572733 sample=16 candidates=59 excluded=1
+MUTATION_RESULT seed=55572733 killed=16/16 ms=102
+(pass) improvement 60 guard tests kill a seeded sample of code mutants of the agent icon rules [103.08ms]
+MUTATION_SEED seed=787940952 slice=none sample=20 candidates=134 excluded=1
+MUTATION_RESULT seed=787940952 killed=20/20 ms=501
+(pass) plan todo 10 guard tests kill a seeded sample of code mutants of zigmini setup [504.20ms]
+MUTATION_SEED seed=989363998 sample=12 candidates=72 excluded=0
+MUTATION_RESULT seed=989363998 killed=12/12 ms=259
+(pass) bug 43 guard tests kill a seeded sample of code mutants of the changed decision code [261.31ms]
+MUTATION_SEED seed=822271364 sample=16 candidates=81 excluded=0
+MUTATION_RESULT seed=822271364 killed=16/16 ms=155 peakRssKb=464480
+(pass) engine adapter guards kill a fresh seeded sample of source mutants [155.82ms]
+MUTATION_SEED seed=97054136 sample=16 candidates=54
+MUTATION_RESULT seed=97054136 killed=16/16
+(pass) engine installer guards kill a fresh seeded sample of code mutants [552.39ms]
+MUTATION_SEED seed=382665903 sample=20 candidates=108 excluded=2
+MUTATION_RESULT seed=382665903 killed=20/20 ms=23
+(pass) privacy audit guard tests kill a seeded sample of code mutants of private-strings.ts [23.35ms]
+MUTATION_SEED seed=1710314840 sample=12 candidates=18 excluded=0
+MUTATION_RESULT seed=1710314840 killed=12/12 ms=108
+(pass) bug 85 guard tests kill a seeded sample of code mutants of the replacement question ids [111.26ms]
+MUTATION_SEED seed=1714082261 sample=16 candidates=100 excluded=5
+MUTATION_RESULT seed=1714082261 killed=16/16 ms=583
+(pass) plan Todo 12 guard tests kill a seeded sample of code mutants of the shared schema guard [583.67ms]
+MUTATION_SEED seed=735704244 slice=none sample=20 candidates=113 excluded=0
+MUTATION_RESULT seed=735704244 killed=20/20 ms=259
+(pass) plan todo 11 guard tests kill a seeded sample of code mutants of zigmini doctor [260.87ms]
+MUTATION_SEED seed=885169315 sample=16 candidates=37 excluded=0
+MUTATION_RESULT seed=885169315 killed=16/16 ms=265
+(pass) Todo 15 guard tests kill a seeded sample of code mutants of src/cli/pair.ts [265.88ms]
+MUTATION_SEED seed=641240536 sample=4 candidates=4 excluded=0 omo=/private/tmp/zgw-omo5135-256e74a3-home/omo/5.1.35-zgw/node_modules/.bin/omo
+MUTATION_RESULT seed=641240536 killed=4/4 ms=10096
+(pass) bug 63 guard kills a seeded sample of mutants of the contract harness MCP switch [10100.74ms]
+MUTATION_SEED seed=588386221 sample=12 candidates=13 excluded=0
+MUTATION_RESULT seed=588386221 killed=12/12 ms=504
+(pass) work reconnect guards kill a fresh seeded sample of router mutants [504.26ms]
+MUTATION_SEED seed=1209766077 sample=12 candidates=62 excluded=0
+MUTATION_RESULT seed=1209766077 killed=12/12 ms=1685
+(pass) bug 62 guard tests kill a seeded sample of code mutants of rpc-host-gc.ts [1686.09ms]
+MUTATION_SEED seed=170682477 sample=20 candidates=123 excluded=1
+MUTATION_RESULT seed=170682477 killed=20/20 ms=131
+(pass) improvement 66 guard tests kill a seeded sample of code mutants of the resource cleanup rules [132.27ms]
+MUTATION_SEED seed=462479047 sample=10 candidates=10 excluded=0
+MUTATION_RESULT seed=462479047 killed=10/10 ms=186
+(pass) bug 99 guard tests kill a seeded sample of code mutants of the pending main user query [186.00ms]
+MUTATION_SEED seed=312133354 sample=10 candidates=79 excluded=0
+MUTATION_RESULT seed=312133354 killed=10/10 ms=4751
+(pass) Todo 21 guard tests kill a seeded sample of mutants of build.sh release and the Gradle release signing block [4751.75ms]
+MUTATION_SEED seed=1502694057 sample=12 candidates=28 excluded=0
+MUTATION_RESULT seed=1502694057 killed=12/12 ms=7
+(pass) bug 58 guard tests kill a seeded sample of code mutants of the check suite output capture [7.68ms]
+MUTATION_SEED seed=1285166270 sample=10 candidates=16 excluded=0
+MUTATION_RESULT seed=1285166270 killed=10/10 ms=4
+(pass) bug 54 guard tests kill a seeded sample of declaration mutants of the chat overflow rules [5.82ms]
+MUTATION_SEED seed=2045738295 sample=7 candidates=7
+MUTATION_RESULT seed=2045738295 killed=7/7 ms=128
+(pass) bug 100 guards kill seeded enrollment notification mutants [127.87ms]
+MUTATION_SEED seed=1285228464 sample=16 candidates=54 excluded=5
+MUTATION_RESULT seed=1285228464 killed=16/16 ms=780
+(pass) bug 72 follow-up guard tests kill a seeded sample of code mutants of the input release and the forced rotation [781.38ms]
+MUTATION_SEED seed=1843891095 sample=12 candidates=50 excluded=0
+MUTATION_RESULT seed=1843891095 killed=12/12 ms=339
+(pass) bug 45/46 guard tests kill a seeded sample of code mutants of the changed decision code [339.54ms]
+MUTATION_SEED seed=966602576 sample=20 candidates=28 excluded=0
+MUTATION_RESULT seed=966602576 killed=20/20 ms=170
+(pass) plan todo 2 guard tests kill a seeded sample of code mutants of the runtime path rules [171.04ms]
+MUTATION_SEED seed=1973163812 sample=16 candidates=111 excluded=0
+MUTATION_RESULT seed=1973163812 killed=16/16 ms=79
+(pass) Todo 15 guard tests kill a seeded sample of code mutants of web/enroll.js [79.36ms]
+MUTATION_SEED seed=55601789 sample=20 candidates=91 excluded=0
+MUTATION_RESULT seed=55601789 killed=20/20 ms=15772
+(pass) release-pack guard tests kill a seeded sample of mutants of scripts/release-pack.ts [15773.22ms]
+MUTATION_SEED seed=566756494 sample=24 candidates=66 excluded=0
+MUTATION_RESULT seed=566756494 killed=24/24 ms=160
+(pass) improvement 77 guard tests kill a seeded sample of code mutants of the update handoff and the strategy choice [160.47ms]
+MUTATION_SEED seed=1597343024 sample=16 candidates=50 excluded=0
+MUTATION_RESULT seed=1597343024 killed=16/16 ms=98
+(pass) Todo 25 guard tests kill a seeded sample of code mutants of the /usage command [98.20ms]
+(fail) improvement 77 guard tests kill a seeded sample of code mutants of the slot registry, snapshots and generation router [237.89ms]
+ 68 pass
+ 1 fail
