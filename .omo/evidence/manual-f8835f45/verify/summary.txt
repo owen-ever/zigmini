@@ -1,0 +1,5 @@
+HEAD 8978b29d9a50792df47e79f57b9c39482c96a77b
+STEP android-manual status=0 00:03:39
+STEP android-all-mutants status=0 00:04:13
+STEP android-mutation status=0 00:04:46
+ALL DONE

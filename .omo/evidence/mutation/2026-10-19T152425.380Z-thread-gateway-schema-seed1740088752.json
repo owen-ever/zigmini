@@ -1,0 +1,143 @@
+{
+  "target": "bug 73 host/omo-check/thread-gateway-schema.ts",
+  "seed": 1740088752,
+  "count": 12,
+  "candidates": 47,
+  "excluded": {},
+  "ms": 897,
+  "results": [
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#return { lines, data: { agentDir, store, candidate, production } };",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 121,
+      "operator": "statement-deletion",
+      "before": "\treturn { lines, data: { agentDir, store, candidate, production } };",
+      "after": "",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: undefined is not an object (evaluating 'behind.lines')",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#boolean-flip#0#let warn = false;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 84,
+      "operator": "boolean-flip",
+      "before": "\tlet warn = false;",
+      "after": "\tlet warn = true;",
+      "killedBy": "doctor warns when the store schema is newer than the production OMO, and not when older or equal: (정보) 저장소 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-mH56qi/zgw-bug73-t7mWro/e/agent/gateway/gateway.sqlite: 스키마 7",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#return `읽지 못함(${store.reason})`;",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 70,
+      "operator": "statement-deletion",
+      "before": "\treturn `읽지 못함(${store.reason})`;",
+      "after": "",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#if (store.state === \"missing\") return \"missing\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "\tif (store.state === \"missing\") return \"missing\";",
+      "after": "",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#relational-flip#0#} else if (result === \"ok\") lines.push(`[정상] thread gateway 스키마  저장소 ${storeText(store)} <= 운영 OMO 지원 ${omo.supported}`);",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 89,
+      "operator": "relational-flip",
+      "before": "\t} else if (result === \"ok\") lines.push(`[정상] thread gateway 스키마  저장소 ${storeText(store)} <= 운영 OMO 지원 ${omo.supported}`);",
+      "after": "\t} else if (result === \"ok\") lines.push(`[정상] thread gateway 스키마  저장소 ${storeText(store)} < 운영 OMO 지원 ${omo.supported}`);",
+      "killedBy": "doctor warns when the store schema is newer than the production OMO, and not when older or equal: (정보) 저장소 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-mH56qi/zgw-bug73-ZhoZYZ/e/agent/gateway/gateway.sqlite: 스키마 7",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#else if (result === \"missing\") lines.push(\"[정상] thread gateway 스키마  저장소 없음 (OMO가 처음 쓸 때 만듭니다)\");",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 90,
+      "operator": "equality-flip",
+      "before": "\telse if (result === \"missing\") lines.push(\"[정상] thread gateway 스키마  저장소 없음 (OMO가 처음 쓸 때 만듭니다)\");",
+      "after": "\telse if (result !== \"missing\") lines.push(\"[정상] thread gateway 스키마  저장소 없음 (OMO가 처음 쓸 때 만듭니다)\");",
+      "killedBy": "doctor does not warn for a missing store or an unknown production OMO, and warns on bridge log lines: (정보) 저장소 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-mH56qi/zgw-bug73-taQMAp/m/agent/gateway/gateway.sqlite: 없음",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#statement-deletion#0#if (store.state === \"missing\") return \"없음\";",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 69,
+      "operator": "statement-deletion",
+      "before": "\tif (store.state === \"missing\") return \"없음\";",
+      "after": "",
+      "killedBy": "verdict is newer only when the store schema is above the supported schema: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#1#if (production !== null && verdict(store, production.supported) === \"newer\") {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 115,
+      "operator": "equality-flip",
+      "before": "\tif (production !== null && verdict(store, production.supported) === \"newer\") {",
+      "after": "\tif (production !== null && verdict(store, production.supported) !== \"newer\") {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: undefined is not an object (evaluating 'behind.lines[2].startsWith')",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#if (production !== null && verdict(store, production.supported) === \"newer\") {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 115,
+      "operator": "equality-flip",
+      "before": "\tif (production !== null && verdict(store, production.supported) === \"newer\") {",
+      "after": "\tif (production === null && verdict(store, production.supported) === \"newer\") {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: undefined is not an object (evaluating 'behind.lines[2].startsWith')",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#equality-flip#0#return omo.supported === null ? `읽지 못함(${omo.error})` : String(omo.supported);",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 74,
+      "operator": "equality-flip",
+      "before": "\treturn omo.supported === null ? `읽지 못함(${omo.error})` : String(omo.supported);",
+      "after": "\treturn omo.supported !== null ? `읽지 못함(${omo.error})` : String(omo.supported);",
+      "killedBy": "doctor warns when the store schema is newer than the production OMO, and not when older or equal: (정보) 저장소 /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-mH56qi/zgw-bug73-BAaB5C/n/agent/gateway/gateway.sqlite: 스키마 8",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#logical-flip#0#if (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 118,
+      "operator": "logical-flip",
+      "before": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "after": "\tif (production !== null || candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "host/omo-check/thread-gateway-schema.ts#logical-flip#2#if (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "file": "host/omo-check/thread-gateway-schema.ts",
+      "line": 118,
+      "operator": "logical-flip",
+      "before": "\tif (production !== null && candidate.supported !== null && production.supported !== null && candidate.supported > production.supported) {",
+      "after": "\tif (production !== null && candidate.supported !== null && production.supported !== null || candidate.supported > production.supported) {",
+      "killedBy": "check-omo lines compare the store with the candidate and the production OMO: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    }
+  ],
+  "survivors": []
+}

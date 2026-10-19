@@ -1,0 +1,125 @@
+{
+  "target": "improvement 71 host voice library (host/voice/lib.sh)",
+  "seed": 1780008893,
+  "count": 12,
+  "candidates": 35,
+  "excluded": {
+    "host/voice/lib.sh#relational-flip#0#if { [ -n \"$owner\" ] && ! kill -0 \"$owner\" 2>/dev/null; } || { [ -z \"$owner\" ] && [ \"$tries\" -ge 25 ]; }; then": "takes over a lock without a PID one 0.2 s poll later (26 instead of 25 polls); same outcome",
+    "host/voice/lib.sh#relational-flip#0#if [ \"$tries\" -ge \"$max\" ]; then": "gives up one 0.2 s poll later; same outcome",
+    "host/voice/lib.sh#relational-flip#0#elif [ \"$tries\" -ge $((max + 25)) ]; then": "gives up one 0.2 s poll later; same outcome",
+    "host/voice/lib.sh#statement-deletion#0#continue": "after removing a stale lock the loop retries mkdir one 0.2 s poll later instead of at once; same outcome",
+    "host/voice/lib.sh#statement-deletion#0#disown": "a non-interactive bash never sends SIGHUP to its jobs on exit (huponexit is for interactive login shells) and the servers run under nohup; removing disown changes nothing observable"
+  },
+  "ms": 119225,
+  "results": [
+    {
+      "id": "host/voice/lib.sh#statement-deletion#0#kill -TERM $pids 2>/dev/null",
+      "file": "host/voice/lib.sh",
+      "line": 183,
+      "operator": "statement-deletion",
+      "before": "\tkill -TERM $pids 2>/dev/null",
+      "after": "\t:",
+      "killedBy": "off-stops-only-matching-listeners: both stopped gracefully by SIGTERM"
+    },
+    {
+      "id": "host/voice/lib.sh#statement-deletion#0#voice_unlock",
+      "file": "host/voice/lib.sh",
+      "line": 240,
+      "operator": "statement-deletion",
+      "before": "\tvoice_unlock",
+      "after": "\t:",
+      "killedBy": "boot-with-off-prints-off-rows-and-starts-nothing: lock released"
+    },
+    {
+      "id": "host/voice/lib.sh#negation-removal#0#while ! mkdir \"$dir\" 2>/dev/null; do",
+      "file": "host/voice/lib.sh",
+      "line": 77,
+      "operator": "negation-removal",
+      "before": "\twhile ! mkdir \"$dir\" 2>/dev/null; do",
+      "after": "\twhile mkdir \"$dir\" 2>/dev/null; do",
+      "killedBy": "a-live-lock-blocks-and-a-stale-lock-is-taken-over: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/voice/lib.sh#mode-flip#0#stt) echo \"$([ \"$boot\" = boot ] && printf '[2/6] ')STT 서버 (mlx-whisper, 포트 $ZGW_STT_PORT)\" ;;",
+      "file": "host/voice/lib.sh",
+      "line": 149,
+      "operator": "mode-flip",
+      "before": "\t\tstt) echo \"$([ \"$boot\" = boot ] && printf '[2/6] ')STT 서버 (mlx-whisper, 포트 $ZGW_STT_PORT)\" ;;",
+      "after": "\t\tstt) echo \"$([ \"$boot\" = apply ] && printf '[2/6] ')STT 서버 (mlx-whisper, 포트 $ZGW_STT_PORT)\" ;;",
+      "killedBy": "boot-with-off-prints-off-rows-and-starts-nothing: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/voice/lib.sh#negation-removal#0#if { [ -n \"$owner\" ] && ! kill -0 \"$owner\" 2>/dev/null; } || { [ -z \"$owner\" ] && [ \"$tries\" -ge 25 ]; }; then",
+      "file": "host/voice/lib.sh",
+      "line": 81,
+      "operator": "negation-removal",
+      "before": "\t\tif { [ -n \"$owner\" ] && ! kill -0 \"$owner\" 2>/dev/null; } || { [ -z \"$owner\" ] && [ \"$tries\" -ge 25 ]; }; then",
+      "after": "\t\tif { [ -n \"$owner\" ] && kill -0 \"$owner\" 2>/dev/null; } || { [ -z \"$owner\" ] && [ \"$tries\" -ge 25 ]; }; then",
+      "killedBy": "a-live-lock-blocks-and-a-stale-lock-is-taken-over: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/voice/lib.sh#statement-deletion#0#voice_stop_all || rc=1",
+      "file": "host/voice/lib.sh",
+      "line": 237,
+      "operator": "statement-deletion",
+      "before": "\t\tvoice_stop_all || rc=1",
+      "after": "\t\t:",
+      "killedBy": "off-stops-only-matching-listeners: mlx-serve stopped"
+    },
+    {
+      "id": "host/voice/lib.sh#return-change#0#case \"$1\" in on | off) ;; *) echo \"음성 설정 값은 on 또는 off 여야 합니다: $1\" >&2; return 2 ;; esac",
+      "file": "host/voice/lib.sh",
+      "line": 53,
+      "operator": "return-change",
+      "before": "\tcase \"$1\" in on | off) ;; *) echo \"음성 설정 값은 on 또는 off 여야 합니다: $1\" >&2; return 2 ;; esac",
+      "after": "\tcase \"$1\" in on | off) ;; *) echo \"음성 설정 값은 on 또는 off 여야 합니다: $1\" >&2; return 0 ;; esac",
+      "killedBy": "only-off-reads-as-off-and-writes-are-atomic: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/voice/lib.sh#matcher-widening#0#voice_stop_server \"지그 음성 서버\" \"$ZGW_TTS_PORT\" \"server.py\" || rc=1",
+      "file": "host/voice/lib.sh",
+      "line": 203,
+      "operator": "matcher-widening",
+      "before": "\tvoice_stop_server \"지그 음성 서버\" \"$ZGW_TTS_PORT\" \"server.py\" || rc=1",
+      "after": "\tvoice_stop_server \"지그 음성 서버\" \"$ZGW_TTS_PORT\" \"python\" || rc=1",
+      "killedBy": "off-stops-only-matching-listeners: non-matching listeners on the mlx and TTS ports survive"
+    },
+    {
+      "id": "host/voice/lib.sh#failure-swallow#0#voice_wait_for \"STT 서버\" \"${ZGW_STT_WAIT:-300}\" curl -sf \"http://127.0.0.1:$ZGW_STT_PORT/health\" || return 1",
+      "file": "host/voice/lib.sh",
+      "line": 112,
+      "operator": "failure-swallow",
+      "before": "\tvoice_wait_for \"STT 서버\" \"${ZGW_STT_WAIT:-300}\" curl -sf \"http://127.0.0.1:$ZGW_STT_PORT/health\" || return 1",
+      "after": "\tvoice_wait_for \"STT 서버\" \"${ZGW_STT_WAIT:-300}\" curl -sf \"http://127.0.0.1:$ZGW_STT_PORT/health\" || true",
+      "killedBy": "boot-stops-at-the-first-server-that-never-becomes-ready: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/voice/lib.sh#failure-swallow#0#voice_wait_for \"지그 음성 서버\" \"${ZGW_TTS_WAIT:-300}\" curl -sf \"http://127.0.0.1:$ZGW_TTS_PORT/health\" || return 1",
+      "file": "host/voice/lib.sh",
+      "line": 142,
+      "operator": "failure-swallow",
+      "before": "\tvoice_wait_for \"지그 음성 서버\" \"${ZGW_TTS_WAIT:-300}\" curl -sf \"http://127.0.0.1:$ZGW_TTS_PORT/health\" || return 1",
+      "after": "\tvoice_wait_for \"지그 음성 서버\" \"${ZGW_TTS_WAIT:-300}\" curl -sf \"http://127.0.0.1:$ZGW_TTS_PORT/health\" || true",
+      "killedBy": "boot-stops-at-the-first-server-that-never-becomes-ready: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/voice/lib.sh#failure-swallow#0#voice_header \"$boot\" stt; voice_start_stt || return 1",
+      "file": "host/voice/lib.sh",
+      "line": 158,
+      "operator": "failure-swallow",
+      "before": "\tvoice_header \"$boot\" stt; voice_start_stt || return 1",
+      "after": "\tvoice_header \"$boot\" stt; voice_start_stt || true",
+      "killedBy": "boot-stops-at-the-first-server-that-never-becomes-ready: Expected values to be strictly equal:"
+    },
+    {
+      "id": "host/voice/lib.sh#failure-swallow#0#voice_start_all \"$mode\" || rc=1",
+      "file": "host/voice/lib.sh",
+      "line": 232,
+      "operator": "failure-swallow",
+      "before": "\t\tvoice_start_all \"$mode\" || rc=1",
+      "after": "\t\tvoice_start_all \"$mode\" || true",
+      "killedBy": "boot-stops-at-the-first-server-that-never-becomes-ready: Expected values to be strictly equal:"
+    }
+  ],
+  "survivors": []
+}

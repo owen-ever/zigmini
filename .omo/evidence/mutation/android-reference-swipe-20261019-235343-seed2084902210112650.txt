@@ -1,0 +1,18 @@
+seed=2084902210112650 mutants=52 excluded=5 chosen=12
+excluded referenceSwipeAdds@FCMPG#0:toFCMPL: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeStarted@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeCancels@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@FCMPL#0:toFCMPG: FCMPL and FCMPG differ only when an operand is NaN; pointer positions and slops are finite
+excluded referenceSwipeOffset@IFLT#0:boundary: dx >= 0 and dx > 0 differ only at dx = 0, where the follow branch maxOf(0, -max) also gives 0 (bug 64 run, seed 2674525915231204)
+referenceSwipeCancels@ICONST_1#0:1to2 killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@IFGE#0:boundary killed: AssertionError: reaching the long-press time before the swipe started cancels
+referenceSwipeAdds@LDC#0:-40.8to-20.4 killed: AssertionError: density=1.0: 40dp does not add
+referenceSwipeStarted@IFGE#0:boundary killed: AssertionError: past the slop at the long-press time does not start
+referenceSwipeStarted@ICONST_1#0:1to2 killed: AssertionError: left past the slop just before the long-press time starts
+referenceSwipeCancels@IFLE#0:negate killed: AssertionError: a clean horizontal move continues
+referenceSwipeStarted@ICONST_1#0:1to0 killed: AssertionError: left past the slop just before the long-press time starts
+referenceSwipeAdds@ICONST_1#0:1to2 killed: AssertionError: density=1.0: exactly 40.8dp adds
+referenceSwipeAdds@LDC#0:-40.8to40.8 killed: AssertionError: density=1.0: 40dp does not add
+referenceSwipeActions$lambda$0@ICONST_1#0:1to0 killed: AssertionError: the action reports it handled the request
+referenceSwipeCancels@ICONST_0#0:0to-1 killed: AssertionError: a clean horizontal move continues
+referenceSwipeCancels@IFNE#1:negate killed: AssertionError: a started swipe continues past the long-press time

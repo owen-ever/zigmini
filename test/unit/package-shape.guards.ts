@@ -20,7 +20,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 ];
 
 const MAX = 60 * 1024 * 1024;
-const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md"];
+const REQUIRED = ["bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md", "docs/manual.md", "docs/manual.ko.md"];
 const GOOD_PKG: Record<string, unknown> = {
 	name: "zigmini", bin: { zigmini: "bin/zigmini" }, files: ["bin/", "src/"], license: "SEE LICENSE IN LICENSE.md",
 	os: ["darwin"], cpu: ["arm64"], engines: { bun: ">=1.4.0" }, scripts: { test: "bun test" },
@@ -46,7 +46,7 @@ export const SHAPE_GUARDS: readonly Guard<Shape>[] = [
 	{
 		name: "forbidden paths are reported and near-miss names are not",
 		run: (shape) => {
-			const bad = ["android/app/x.kt", ".omo/plans/p.md", "test/unit/a.test.ts", "docs/a.md", ".github/workflows/ci.yml", ".githooks/pre-push",
+			const bad = ["android/app/x.kt", ".omo/plans/p.md", "test/unit/a.test.ts", "docs/a.md", "docs/manual.md.bak", "docs/patch-notes-next.md", ".github/workflows/ci.yml", ".githooks/pre-push",
 				"secrets/token", "host/secrets/x", "a/secrets", "a/b/secrets/c/d.txt", "data/gateway.sqlite", "deep/dir/gateway.sqlite", "Dockerfile", "compose.yaml", ".dockerignore", "host/omo-bridge/bridge.test.ts", "src/a.test.mts", "sub/Dockerfile"];
 			for (const path of bad) deepStrictEqual(shape.findPackViolations({ files: [...REQUIRED, path], size: 1 }), [`forbidden: ${path}`]);
 			const fine = ["tests-helper.md", "src/contest.ts", "src/Dockerfile.md", "web/docs.html", "src/sqlite.ts", "src/atest.ts", "src/secretsmanager.ts", "my-secrets.md"];
