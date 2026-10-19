@@ -441,14 +441,27 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** 작업 65321ce9 증거 `.omo/evidence/move-rules-65321ce9/mutation.log`, `mutation-repro.log`(main 체크아웃). 변이 기록 `.omo/evidence/mutation/*-update-helper-seed2065263559.json`(worktree `move-rules-65321ce9`).
 
-### 121. 로컬 `bun run test:mutation`이 끝나지 않을 수 있음(원인 조사 예정)
+### 121. 로컬 `bun run test:mutation`이 끝나지 않을 수 있음(원인 확인됨, 해결안 제안)
 
 - **발견:** 2026-10-19 08:09~08:51 KST, 작업 293c7e06(버그 118)의 dev 머지 전 로컬 `bun run test:mutation`. main이 발견했습니다. 사용자는 아직 모릅니다.
 - **증상(확인됨):** `test/mutation/runtime-generations.test.ts`(시드 1110719890)가 출력 없이 41분 동안 CPU 100%로 돌았습니다. 실행은 공용 잠금(`/tmp/zgw-heavy.lock`)을 쥐고 있어 다른 작업을 막았습니다. 변이 실행기에는 변이마다 시간 상한이 없습니다.
-- **원인(추정, 조사는 배포 뒤 main이 따로 맡김):** 멈춘 자리의 변이는 버그 118의 새 재시도 반복에서 `open_session` 호출 문장을 지운 것입니다. 그 변이는 `await` 없는 끝없는 반복을 만듭니다. 감시 테스트는 같은 프로세스에서 돌기 때문에 bun 테스트 시간 상한으로도 멈추지 않습니다. 버그 118 코드는 반복마다 `await`하도록 바꾸었습니다. 변이 실행기는 바꾸지 않았습니다.
-- **영향 범위:** 테스트만입니다. 다른 코드의 변이도 같은 모양이면 로컬 확인이 끝나지 않고 공용 잠금을 잡고 있을 수 있습니다. 당분 실행 때 전체 시간 상한을 겁니다(예: `perl -e 'alarm shift; exec @ARGV' 1800 bun test test/mutation`, macOS에는 `timeout` 명령이 없음).
-- **담당:** 미배정(배포 뒤 main이 맡김). **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** `.omo/evidence/bug118-293c7e06/mutation-stall.md`, `test-mutation.log`(main 체크아웃).
+- **원인(확인됨, 작업 9d9e8440, 2026-10-19 14:02~14:05 KST 재현):**
+  1. 변이 실행기 구조(코드 확인): `test/fixtures/mutation.ts`의 `runMutant`는 `src/`를 임시 폴더에 복사하고 한 줄을 바꿉니다. 그다음 같은 `bun test` 프로세스 안에서 그 복사본을 `import`하고 감시 테스트를 차례로 `await`합니다. 변이마다 시간 상한이 없습니다. 스위트의 시간 상한은 두 가지뿐입니다. 하나는 bun의 테스트별 상한(`runtime-generations`는 180초)입니다. 다른 하나는 스위트의 예산 검사(`budgetMs` 120초)입니다. 예산 검사는 변이와 변이 사이에서만 돌기 때문에, 한 변이가 끝나지 않으면 검사도 돌지 않습니다. 자식 프로세스와 SIGKILL 상한을 쓰는 스위트는 `release-pack` 하나뿐입니다(`test/mutation/release-pack.test.ts`의 `Bun.spawn(..., { timeout, killSignal: "SIGKILL" })`).
+  2. 멈춘 변이: 시드 1110719890의 표본에서 10번째 변이는 `src/omo/generations.ts:244`(트리 722bacb)의 `return await this.generation(slot).client.command("open_session", params);`를 지운 문장 삭제 변이입니다. 같은 시드로 표본을 다시 계산해 확인했습니다. 이 문장을 지우면 `for (;;) { try { } catch { ... await wait(...) } }`가 남습니다. 빈 `try`는 예외를 던지지 않습니다. 그래서 `await`가 있는 `catch`에 한 번도 가지 않고, 반복은 이벤트 루프에 돌아가지 않는 동기 무한 반복이 됩니다.
+  3. bun 테스트 상한이 듣지 않는 이유: 동기 반복이 이벤트 루프를 막아 타이머가 돌지 못합니다. 시험 결과: 500ms 타이머는 3초 동기 반복이 끝난 뒤 3001ms에 실행되었습니다(c3). `await`에서 멈춘 테스트는 bun이 2000ms에 시간 초과로 끝냈습니다(c2). 같은 2000ms 상한의 동기 반복 테스트는 bun이 끝내지 못했고, 바깥 perl 상한이 20초에 끝냈습니다(c1). bun 테스트 상한이 이벤트 루프 타이머로 구현되었다는 것은 이 결과에서 내린 추정이고, bun 소스로는 확인하지 않았습니다.
+- **재현 결과(확인됨):** 트리 722bacb의 격리 worktree에서 `ZGW_MUTATION_SEED=1110719890 ZGW_MUTATION_COUNT=10 bun test test/mutation/runtime-generations.test.ts`를 perl 상한 120초로 돌렸습니다. 변이 9개를 잡은 뒤 출력이 멈췄습니다. 60초 시점에 그 bun 프로세스의 CPU는 99.9%였습니다. 120초에 perl 상한(SIGALRM)이 프로세스를 끝냈습니다(종료 코드 142). 수정된 트리(버그 118 수정 42e0980 포함)에서는 같은 시드의 24개가 296ms에 끝납니다(`.omo/evidence/bug118-293c7e06/mutation-replay-1110719890.log`, 생존 변이 1개는 버그 115).
+- **끊는 방법 시험(확인됨, Bun 1.4.2):** 자식 프로세스의 동기 무한 반복은 `Bun.spawn`의 `timeout: 2000, killSignal: "SIGKILL"`로 2004ms에 끝났습니다(c4). `Worker`의 동기 무한 반복은 `terminate()`로 2ms 안에 닫혔습니다(c5). 비용 측정: `bun -e 0` 시작은 15~17ms였습니다. 자식 프로세스에서 `runtime-generations`의 모듈 세 개를 불러오는 데는 프로세스 전체 22~28ms(불러오기만 6~8ms)가 들었습니다. 지금은 같은 프로세스에서 변이 24개가 296ms(변이당 약 12ms)에 끝납니다.
+- **같은 위험이 있는 코드(후보, 변이 영역에 들어 있는지는 확인하지 않음):** origin/dev의 `for (;;)` 반복: `src/cli/launchd.ts:323`, `src/cli/migrate.ts:397`·`408`, `src/update/cli.ts:88`·`180`, `src/update/handoff.ts:78`·`150`, `src/update/helper.ts:89`, `src/work.ts:391`. 반복 안의 유일한 `await` 문장을 지우는 변이가 나오면 같은 방식으로 멈출 수 있습니다. `while` 조건을 바꾸는 변이도 같은 위험이 있습니다.
+- **해결안과 비용:**
+  1. 안 A, 변이마다 자식 프로세스와 시간 상한: `runMutant`가 변이 하나를 자식 `bun` 프로세스에서 돌리고 `Bun.spawn`의 `timeout`과 `killSignal: "SIGKILL"`로 끊습니다. `release-pack` 스위트가 이미 쓰는 방식입니다. 감시 테스트 목록과 `load`는 함수라서 자식에게 넘길 수 없습니다. 그래서 각 스위트는 감시 모듈 경로와 내보낸 이름을 넘기도록 바꿔야 합니다(스위트 약 56개). 실행 시간 비용(측정값으로 계산한 추정): 변이당 약 25ms가 늘어납니다. 스위트당 24개면 약 0.6초, 전체 실행(약 1,350개)이면 약 35초 늘어납니다. 감시 테스트가 큰 모듈을 불러오는 스위트는 더 늘 수 있습니다. 장점: 동기 반복, 메모리 누적(변이마다 불러온 모듈이 프로세스에 남음), `process.env`·`chdir` 오염을 모두 막습니다.
+  2. 안 B, 변이마다 `Worker`와 `terminate()`: 시험에서 동기 반복을 2ms 안에 끊었습니다. 프로세스 시작 비용(약 15ms)이 없습니다. 단점: 같은 프로세스를 나누어 `process.env`·현재 폴더·`process.exit` 영향이 남습니다. 스위트 연결 변경은 안 A와 같습니다.
+  3. 안 C, 스위트마다 별도 프로세스와 시간 상한: `bun test test/mutation`을 스크립트(예: `scripts/mutation-run.ts`)로 바꿉니다. 스크립트는 스위트 파일마다 `bun test <파일>`을 `Bun.spawn`의 `timeout`(예: 300초)과 SIGKILL로 돌리고, 끝나지 않은 스위트의 이름과 시드를 실패로 출력합니다. 스위트 코드는 바꾸지 않습니다. 비용: 스위트당 프로세스 시작 약 15ms, 전체 약 1초입니다. 단점: 멈춘 스위트의 나머지 변이는 돌지 않고, 그 실행은 실패가 됩니다.
+  4. 안 D, 공용 잠금을 잡은 실행의 전체 상한: `test:mutation` 전체에 상한(예: 1800초)을 걸고, 성공·실패·시간 초과 모두에서 `/tmp/zgw-heavy.lock`을 지웁니다(`trap ... EXIT`). macOS에는 `timeout` 명령이 없어 `perl -e 'alarm shift; exec @ARGV'` 또는 `Bun.spawn`의 `timeout`을 씁니다. 비용: 실행 시간 증가가 없습니다. 단점: 원인 변이를 알려 주지 않고, 상한까지는 잠금을 잡습니다.
+- **시간 초과 변이의 판정 기준(제안):** 시간 초과는 '잡힘'으로 보고, 증거 JSON에 `killedBy: "timeout: ..."`로 따로 적습니다. 근거: 멈춤도 원래 코드와 다른 관찰 가능한 동작이고, 실제 코드가 그렇게 바뀌면 일반 테스트도 시간 초과로 실패합니다. StrykerJS와 PIT도 시간 초과 변이를 '잡힘(detected)'으로 셉니다(기억에 근거한 설명, 이번 작업에서 문서 확인 안 함). `release-pack`도 이미 같은 기준입니다. 오판 방지: 변이하지 않은 대조 실행이 상한의 1/10 안에 끝나지 않으면 그 실행을 실패로 처리합니다. 상한은 대조 실행 시간의 10배와 10초 중 큰 값을 제안합니다.
+- **추천안:** 안 D와 안 C를 먼저 넣습니다. 스크립트만 바꾸므로 작고, 공용 잠금을 다른 작업이 기다리는 일을 바로 막습니다. 그다음 안 A를 공용 실행기(`runMutant`)에 넣습니다. 안 A가 있어야 무한 반복 변이를 실패가 아니라 '잡힘(시간 초과)'으로 판정하고 나머지 변이를 계속 돌릴 수 있습니다. 안 B는 상태 오염 위험 때문에 추천하지 않습니다.
+- **영향 범위:** 테스트만입니다. 운영 코드와 운영 동작에는 영향이 없습니다. 같은 모양의 변이가 뽑히면 로컬 확인이 끝나지 않고 공용 잠금을 잡고 있을 수 있습니다. 수정 전까지는 실행 때 전체 상한을 겁니다(예: `perl -e 'alarm shift; exec @ARGV' 1800 bun test test/mutation`).
+- **담당:** 미배정(원인 조사는 작업 9d9e8440이 끝냄, 코드 수정은 하지 않음). **예정 버전:** 미정. **상태:** 원인 확인됨, 미착수.
+- **근거:** `.omo/evidence/bug118-293c7e06/mutation-stall.md`, `test-mutation.log`(main 체크아웃). 재현 증거 `.omo/evidence/bug121-9d9e8440/`(`summary.txt`, `A.log`, `c1.log`~`c6.log`, 시험 파일 `probe/`, 실행 스크립트 `run.sh`).
 
 ### 123. 버그 118 수정의 세션 경로 재시도 대기시간 조건을 뮤테이션 감시 테스트가 잡지 못함
 
