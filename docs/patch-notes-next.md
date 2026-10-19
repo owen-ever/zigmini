@@ -25,6 +25,7 @@
 | 81 | [세션 시작 직후 MCP 도구가 늦게 등록되면 OMO가 진행 중인 압축을 취소하고 다음 프롬프트를 거부할 수 있음](#81-세션-시작-직후-mcp-도구가-늦게-등록되면-omo가-진행-중인-압축을-취소하고-다음-프롬프트를-거부할-수-있음) | 미착수(운영 영향 추정, 관찰 없음) | 미정 | 미배정 |
 | 86 | [main 세션 교체 준비 확인이 세션 전체 도구 기록을 봐서, eval 같은 도구를 한 번이라도 쓴 main은 나이 교체를 할 수 없음](#86-main-세션-교체-준비-확인이-세션-전체-도구-기록을-봐서-eval-같은-도구를-한-번이라도-쓴-main은-나이-교체를-할-수-없음) | 일부(ask_user_question 기록, 재시도 간격)는 0.8.0-beta.2 출하, 나머지 미착수(강제 교체는 영향 없음) | 나머지 미정 | 나머지 미배정 |
 | 90 | [웹 버튼 툴팁(단축키 안내 포함)이 사용자 브라우저에서 표시되지 않음](#90-웹-버튼-툴팁단축키-안내-포함이-사용자-브라우저에서-표시되지-않음) | 미착수(기록만, 사용자 결정) | 미정 | 미배정 |
+| 127 | [작업이 올린 확인함 질문이 업데이트 뒤 재확인만 가능해지고 재확인 교체 보고가 조용히 무시되어 답할 수 없음](#127-작업이-올린-확인함-질문이-업데이트-뒤-재확인만-가능해지고-재확인-교체-보고가-조용히-무시되어-답할-수-없음) | 원인 확인됨, 미착수 | 미정 | 미배정 |
 | 95 | [Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)](#95-docker-운영에서-기기-등록-qr-만들기가-500으로-실패하고-웹-설정-외부-접속도-저장하지-못함-sbinroute-없음-access-홈이-마운트-밖) | 미착수 | 미정 | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
@@ -470,6 +471,34 @@
 - **영향:** 힌트가 정확히 1ms일 때만 동작이 달라집니다. 운영 동작 영향은 확인되지 않았습니다. 로컬 뮤테이션 실행이 이 변이를 뽑으면 실패합니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `ZGW_MUTATION_SEED=1939046677 bun test test/mutation/runtime-generations.test.ts`(origin/dev `1befd57`, 작업 256e74a3 브랜치 모두 23/24).
+
+### 127. 작업이 올린 확인함 질문이 업데이트 뒤 재확인만 가능해지고 재확인 교체 보고가 조용히 무시되어 답할 수 없음
+
+- **발견:** 2026-10-19 14:1x KST, 운영 0.8.0-beta.2. 사용자가 직접 겪었습니다("npm 옛 버전 확인함 또 대답 불가한 상태다"). 조사는 작업 4d458353이 했습니다.
+- **증상(확인됨):** 배포 작업 081cb31f가 13:56:39 KST에 `ask_user_question`(required true, waitForAnswer false)으로 질문을 올렸습니다(결정 49206f84, "npm 옛 버전"). 13:57에 이 맥이 0.8.0-beta.1에서 0.8.0-beta.2로 업데이트되었습니다. 그 뒤 확인함의 이 질문에는 '다시 확인'만 있었고 답 버튼이 없었습니다. 14:07 재확인(작업 명령 8)에 작업이 교체 질문을 보고했지만 새 결정이 생기지 않았습니다. 결정은 `needs_review`, `bindingState closed`, reason `recheck_incomplete`(rev 5, 14:07:36)로 남았습니다. 14:09 main의 일반 지시(작업 명령 9) 뒤에는 reason이 `context_changed`(rev 6)로 바뀌었습니다. 두 상태 모두 '다시 확인'만 허용합니다. main이 같은 질문을 main 확인함 질문으로 새로 올려 우회했습니다.
+- **원인 1(확인됨: 코드 경로와 상태값. 추정: 정확한 rev 시각):** 세대 교체가 작업 질문의 엔진 대기를 닫으면, 게이트웨이는 그 질문을 답할 수 없는 상태로 둡니다.
+  1. 업데이트의 무중단 세대 교체(개선 77)는 13:57:41에 슬롯 b를 활성으로 올리고 슬롯 a를 배수했습니다. 슬롯 a의 OMO RPC 호스트는 13:57:42에 끝났습니다(`~/.zigmini/logs/bridge.log` "exited with 0 after a generation drain", `updater.log`).
+  2. 결정의 `bindingState`가 `closed`입니다. 작업 질문에서 상태를 닫지 않고 결합만 `closed`로 바꾸는 경로는 `DecisionService.questionResolved`(`src/decisions.ts:403-428`, 엔진의 질문 종료 이벤트)뿐입니다. `main_released`는 main 질문에만 씁니다. 제출이 없으므로 결정은 `needs_review`, reason `engine_wait_closed`가 됩니다. 이 시각에 일어난 질문 종료는 세대 배수뿐이므로, 옛 엔진이 끝나면서 열린 질문을 닫았다고 판단합니다(DB를 열지 않아 rev 2·3의 시각은 확인하지 않음).
+  3. `info()`(`src/decisions.ts:146-161`)는 `closed` 결합에 reason이 `RESUMABLE_CLOSED`(`report_only`, `main_released`, `src/store.ts:424`)일 때만 '이어서 답하기'를 줍니다. `engine_wait_closed`는 여기에 없어 '다시 확인'만 남습니다.
+  4. 개선 77의 질문 이관(`reboundQuestion`, `src/decisions.ts:353-370`)은 새 세대가 같은 `toolCallId`의 질문을 다시 내고, 옛 결정이 `unknown`/`owner_disconnected`일 때만 붙입니다. waitForAnswer false 질문은 도구 호출이 이미 끝났으므로("Question accepted") 새 세대가 질문을 다시 내지 않습니다. 그래서 이관되지 않습니다.
+  - waitForAnswer false 질문은 원래 엔진 대기가 필요 없습니다. 답은 후속 명령으로 가기 때문입니다. 그런데도 엔진 대기가 닫히면 답할 수 없는 상태가 됩니다.
+- **원인 2(확인됨):** 작업의 교체 보고가 `details`를 JSON 문자열로 보내면, 게이트웨이는 교체를 하지 않고 보고는 성공으로 받습니다.
+  1. 작업 세션 기록(`zgw-work-34b177fb….jsonl`, 14:07:23)에서 `zgw_work_report kind=question`의 `details`는 객체가 아니라 문자열 `"{\"replaces_decision_id\": …, \"submission_id\": \"a824896a-…\", \"replacement\": {…}}"`입니다. 도구 스키마의 `details`는 `{}`(아무 값)입니다.
+  2. 브리지는 main 보고의 문자열 `details`만 객체로 풉니다(`host/omo-bridge/task-control.ts:50-56` `mainReportDetails`, 207행 `isMain ? mainReportDetails(...) : params.details`, 버그 3 수정). 작업 보고는 문자열 그대로 게이트웨이로 갑니다.
+  3. 게이트웨이 `Store.recordWorkUpdate`(`src/store.ts:1377`)는 `object(report.details)`일 때만 `replaceDecisionFromReport`를 부릅니다. 문자열이면 교체를 건너뜁니다. 옛 결정이 아직 `submitted`로 열려 있어 `question_without_decision` 거절(버그 24)도 걸리지 않습니다. 그래서 도구 결과는 성공이고, 작업은 실패를 알 수 없습니다.
+  4. 작업 차례가 끝나자(14:07:36) `refresh(settledScope)`가 재확인 명령을 받았지만 교체가 없는 결정을 `recheck_incomplete`로 돌렸습니다(`src/decisions.ts:507-516`). 결정 rev 5의 `updatedAt` 14:07:36.349와 같습니다.
+  - 작업 081cb31f의 13:59 `waiting` 보고도 `details`를 문자열로 보냈습니다. 모델이 이렇게 보내는 일은 반복됩니다.
+- **재현 테스트(가능, 아직 쓰지 않음):**
+  1. 원인 2: 작업 질문 결정을 만들고 재확인을 요청한 뒤, 같은 작업 세션에서 `details`가 JSON 문자열인 `kind=question` 교체 보고를 보냅니다. 기대: 새 결정이 생기고 옛 결정은 `replaced`. 지금: 새 결정이 없고 차례가 끝나면 `recheck_incomplete`. 브리지 단위 테스트(`mainReportDetails`가 작업 보고에도 적용되는지)와 `test/` 의 작업 보고 계약 테스트 중 기존 버그 3 테스트 옆에 둡니다.
+  2. 원인 1: 작업 질문(waitForAnswer false) 결정을 `live`로 만든 뒤 소유자 세션의 질문 종료 이벤트(outcome `cancelled`)를 `questionResolved`에 넣습니다. 기대: 답할 수 있음(`answer` 또는 `resume`). 지금: `needs_review`/`engine_wait_closed`, `allowedActions` `["recheck"]`.
+- **해결안(추천 순서):**
+  1. 원인 2, 브리지: 작업 보고에도 `mainReportDetails`처럼 문자열 `details`를 객체로 풉니다(문자열이 객체로 파싱될 때만). 영향: 브리지 한 줄. 문자열 `details`를 보내던 다른 보고(진행·대기)는 객체로 저장됩니다.
+  2. 원인 2, 게이트웨이: `kind=question` 보고의 `details`가 객체가 아니거나 `replaces_decision_id`가 있는데 교체를 만들지 못하면 400(예: `invalid_replacement_details`)으로 거절하고, `detail`에 객체로 다시 보내라고 씁니다. 조용한 성공을 없애 작업이 바로 다시 보고하게 합니다. 영향: `src/store.ts` 보고 경로. 기존 정상 보고는 그대로입니다.
+  3. 원인 1: waitForAnswer false 작업 질문의 엔진 대기가 끝나도(`engine_wait_closed`, 답 제출 없음) 답을 후속 명령으로 보낼 수 있게 합니다. 방법 후보: (가) 질문이 열릴 때 waitForAnswer false를 알 수 있으면 main처럼 결합을 `closed`/`report_only` 같은 이어서 답하기 가능 사유로 둡니다. (나) 세대 배수 중에 닫힌 질문을 `engine_wait_closed` 대신 `RESUMABLE_CLOSED` 사유(예: `generation_drained`)로 기록합니다. 브리지 프레임에 waitForAnswer 값이 오는지는 확인하지 않았습니다(추정). 영향: `src/decisions.ts`의 `questionResolved`, `src/store.ts`의 `RESUMABLE_CLOSED`, 웹·앱 확인함은 바뀌지 않습니다(`resume` 버튼은 이미 있음).
+  4. 교체 실패 때 원래 질문 살리기: 재확인 명령을 받은 차례가 교체 없이 끝나면(`recheck_incomplete`), 질문 내용이 그대로인 일반 질문은 `resume`(후속 명령으로 답하기)을 허용합니다. 영향: `info()`의 `allowedActions`와 답 경로. 권한 질문은 지금처럼 재확인만 둡니다.
+- **영향 범위:** 작업 세션이 올린 필수 질문. 업데이트·세대 교체를 지나거나, 재확인 교체 보고의 `details`를 문자열로 보내면 사용자가 답할 수 없습니다. main 질문은 버그 124·93·125 수정과 `mainReportDetails` 때문에 같은 경로를 타지 않습니다(확인됨: 코드). 우회: main이 같은 질문을 main 확인함에 올리고 답을 작업에 전달합니다.
+- **담당:** 미배정(원인 조사는 작업 4d458353이 끝냄, 코드 수정은 하지 않음). **예정 버전:** 미정. **상태:** 원인 확인됨, 미착수.
+- **근거:** `GET /api/decisions`의 결정 49206f84(rev 6, `needs_review`, `closed`, `context_changed`, `allowedActions ["recheck"]`). 작업 081cb31f 세션 파일 `~/.zigmini-gateway/omo-agent/sessions/zgw-work-34b177fb9c8653046240503d502f8f90def4fb269ac5890b3d69bb7f6673557d.jsonl`(13:56:39 질문, 14:07:06 명령 8, 14:07:23 교체 보고와 성공 결과, 14:09:29 명령 9). main 세션 `zgw-main-20261014T140134Z-0cf6d392.jsonl`(14:08:57 rev 5 `recheck_incomplete` 조회). 운영 로그 `~/.zigmini/logs/updater.log`, `bridge.log`(13:57:42 배수 종료). 운영 DB는 열지 않았습니다.
 
 ## 개선 예정
 
