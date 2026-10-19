@@ -626,6 +626,14 @@
 - **담당:** 미배정(배포 뒤 main이 맡김). **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `.omo/evidence/bug118-293c7e06/mutation-stall.md`, `test-mutation.log`(main 체크아웃).
 
+### 123. 버그 118 수정의 세션 경로 재시도 대기시간 조건을 뮤테이션 감시 테스트가 잡지 못함
+
+- **증상(확인됨):** 로컬 `bun run test:mutation`의 `test/mutation/runtime-generations.test.ts`에서 변이 하나가 살아남습니다. 변이: `src/omo/generations.ts:72`의 `hint > 0`을 `hint > 1`로 바꿈(number-shift). 시드 1939046677에서 23/24를 잡습니다.
+- **원인(확인됨):** 버그 118 수정(dev `1befd57`)이 더한 재시도 대기시간 선택(OMO가 준 대기 힌트가 양수일 때만 쓰고, 아니면 `SESSION_PATH_RETRY_MS`)에 힌트가 정확히 1인 경우를 보는 감시 테스트가 없습니다. 같은 시드로 origin/dev 단독 트리에서도 재현됩니다(작업 256e74a3의 OMO 5.1.35 변경과 무관).
+- **영향:** 힌트가 정확히 1ms일 때만 동작이 달라집니다. 운영 동작 영향은 확인되지 않았습니다. 로컬 뮤테이션 실행이 이 변이를 뽑으면 실패합니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `ZGW_MUTATION_SEED=1939046677 bun test test/mutation/runtime-generations.test.ts`(origin/dev `1befd57`, 작업 256e74a3 브랜치 모두 23/24).
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
@@ -942,6 +950,15 @@
 - **영향:** 이 기능이 들어간 버전으로 업데이트한 설치부터 적용됩니다. 0.8.0-beta.1은 규칙 파일을 읽지 않습니다. 호환성 영향은 없습니다.
 - **담당:** 작업 35d3decb. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기(dev 머지).
 - **근거:** `src/agent-rules.ts`, `test/unit/agent-rules.test.ts`, `test/contract/agent-rules.contract.test.ts`, `test/mutation/agent-rules.test.ts`.
+
+### 122. 게이트웨이 OMO를 5.1.30에서 5.1.35로 올리기
+
+- **요청(사용자, 2026-10-19):** "그리고 이번 배포에는 게이트웨이 omo 버전 업데이트 체크해서 반영하는것도 적용해라." main 해석: beta.2에서 게이트웨이가 쓰는 OMO를 npm 최신으로 한 번 올립니다. 자동 OMO 업데이트 기능은 만들지 않습니다.
+- **바꾼 것:** `src/engine/compat.json`을 OMO 5.1.35 / senpi 2026.10.16으로 고정했습니다(스레드 스키마 7 그대로). 5.1.30 패치 두 개(게이트웨이 이식, 답 대기 질문 재개)를 파일별 3방향 병합으로 5.1.35에 옮겨 `omo-5.1.35-gateway-port.patch` 하나와 매니페스트(30개 파일의 원본·패치 SHA-256)를 만들었습니다. 4개 파일의 충돌은 모두 옆 줄 변경이었고 양쪽을 살렸습니다. 상류가 흡수한 게이트웨이 패치는 없습니다. 자세한 내용은 `host/omo-check/patches/README.md`의 "OMO 5.1.35 gateway port"입니다.
+- **업데이트 흐름:** npm 설치의 업데이트(웹 설정 "업데이트", `zigmini update`)는 엔진 고정이 바뀐 것을 보고 `setup --engine-only`로 새 OMO를 내려받아 패치하고 `omo/current`를 바꿉니다. 실패하면 이전 `5.1.30-zgw` 링크로 되돌립니다. 라이선스(`omo/LICENSE-ACCEPTED.json`)와 전체 권한 동의는 내용이 같아 다시 묻지 않습니다.
+- **영향:** 엔진이 바뀌므로 업데이트 중 진행 중인 턴이 끊길 수 있습니다. 5.1.30 패치는 되돌리기용으로 남깁니다.
+- **담당:** 작업 256e74a3. **예정 버전:** 0.8.0-beta.2. **상태:** 수정 완료·배포 대기(dev 머지).
+- **근거:** `host/omo-check/patches/omo-5.1.35-gateway-port.manifest.json`, `.omo/evidence/omo-5135-256e74a3/`.
 
 ## 운영 메모 (제품 버그 아님)
 
