@@ -32,9 +32,10 @@ function waitDecision(socket: InboxSocket, predicate: (decision: DecisionInfo) =
 }
 
 /** Require both the actual native response and its gateway completion, not bootstrap idle. */
-async function fixtureTurn(server: InboxServer, socket: InboxSocket, tokens: readonly string[], after: number): Promise<void> {
+/** `gatewayTurn: false` for a turn OMO starts itself (an optional answer's delivery): the gateway shows its reply but owns no turn.completed. */
+async function fixtureTurn(server: InboxServer, socket: InboxSocket, tokens: readonly string[], after: number, gatewayTurn = true): Promise<void> {
 	const mark = socket.events.length;
-	const completed = socket.wait((event) => event.type === "message.final" &&
+	const completed = !gatewayTurn ? Promise.resolve() : socket.wait((event) => event.type === "message.final" &&
 		tokens.includes(String((event.data as { text?: string }).text)), mark).then((final) =>
 		socket.wait((event) => event.type === "turn.completed", socket.events.indexOf(final) + 1));
 	// Attach rejection handling before waiting for native events.
@@ -156,7 +157,9 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 		expect((await detail(first, group.id)).submissionId).toBeNull();
 		const fullA = waitDecision(a, (decision) => decision.id === group.id && decision.status === "delivered");
 		const fullB = waitDecision(b, (decision) => decision.id === group.id && decision.status === "delivered");
-		const groupFinished = fixtureTurn(server, a, [groupRun.token], groupRun.rpcMark);
+		// The group is optional (a waiting main question is released at once), so its answer reaches main as a turn OMO
+		// starts itself; the mark is taken now so the token proves that the answer was delivered.
+		const groupFinished = fixtureTurn(server, a, [groupRun.token], server.rpcEvents.length, false);
 		a.socket.send(JSON.stringify({
 			type: "input.action", conv: "main", data: {
 				actionId: group.legacyActionId, comment: "from inbox",
@@ -170,7 +173,7 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 		const deferred = deferredRun.decision;
 		const deferredWait = waitDecision(a, (decision) => decision.id === deferred.id &&
 			decision.status === "needs_review" && decision.reason === "user_deferred");
-		const deferredFinished = fixtureTurn(server, a, [deferredRun.token], deferredRun.rpcMark);
+		const deferredFinished = fixtureTurn(server, a, [deferredRun.token], deferredRun.rpcMark, false);
 		a.socket.send(JSON.stringify({ type: "input.action", conv: "main", data: { actionId: deferred.legacyActionId, cancel: true } }));
 		const [deferredState] = await Promise.all([deferredWait, deferredFinished]);
 		expect(deferredState.required).toBe(true);

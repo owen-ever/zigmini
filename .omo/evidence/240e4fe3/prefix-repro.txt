@@ -1,0 +1,3 @@
+(fail) a required main question ends main's turn at once; the next chat runs a turn and the late answer reaches main [60967.09ms]
+(pass) an optional main question keeps main free too; after a chat its answer is accepted and reaches main [2710.32ms]
+PRE_EXIT=1

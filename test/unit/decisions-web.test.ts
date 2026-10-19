@@ -1106,3 +1106,12 @@ test("deleting cancels a question still waiting for its asker and only hides an 
 	expect(canDismiss(decision({ status: "submitted" }))).toBe(false);
 	expect(canDismiss(decision({ status: "closed" }))).toBe(false);
 });
+
+test("a main question kept open without pausing main takes an answer through resume, like a reported replacement", () => {
+	for (const reason of ["main_released", "report_only"]) {
+		const open = decision({ method: "question", bindingState: "closed", reason, allowedActions: ["resume", "recheck"],
+			payload: { title: "Install", detail: "", options: [], questions: [{ id: "q1", question: "Install?", options: [{ label: "Yes" }] }] } });
+		expect(presentation(open)).toMatchObject({ kind: "resume", mode: "resume", form: true, recheck: true });
+		expect(originalChoices(open)).toEqual([{ title: "Install?", options: [{ label: "Yes", description: "" }] }]);
+	}
+});

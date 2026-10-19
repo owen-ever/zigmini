@@ -89,7 +89,9 @@ test("authenticated RPC reissue reconciles through HTTP without answers or nativ
 		};
 		const frame = { type: "extension_ui_request", sessionId: "current-rpc", id: "old-request",
 			method: "question", toolCallId: "same-owning-tool",
-			questions: [{ id: "install", header: "Install", question: "Install?", options: [{ label: "Yes" }] }] };
+			questions: [{ id: "install", header: "Install", question: "Install?", options: [{ label: "Yes" }] }],
+			// An optional question: a main question without an idle deadline is released at once and never reissued.
+			deadlineAtMs: Date.now() + 600_000 };
 		await send(frame);
 		const old = store.getDecisionByAlias("conv:main", "conv:main::old-request");
 		if (!old) throw new Error("old_decision_missing");
