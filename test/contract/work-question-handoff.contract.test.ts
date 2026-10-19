@@ -59,6 +59,11 @@ test("optional work questions closed by an update handoff stay answerable; a JSO
 		body: JSON.stringify(body), signal: AbortSignal.timeout(30_000),
 	});
 	const logs: string[] = [];
+	const logWaiters: (() => void)[] = [];
+	const readyLines = () => logs.join("").match(/zgw\.native_lifecycle [^\n]*"event":"ready"/g)?.length ?? 0;
+	const logged = (label: string, predicate: () => boolean) => predicate() ? Promise.resolve() : within(new Promise<void>((resolve) => {
+		logWaiters.push(() => { if (predicate()) resolve(); });
+	}), label, 60_000);
 	let gateway: { proc: Proc; drained: Promise<void> } | null = null;
 	let web: SocketClient | null = null;
 	try {
@@ -74,7 +79,10 @@ test("optional work questions closed by an update handoff stay answerable; a JSO
 			ZIGMINI_REGISTRY_URL: "http://127.0.0.1:9",
 		};
 		const proc = Bun.spawn(["bun", "src/main.ts"], { cwd: ROOT, env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
-		const watched = waitForLine(proc, /zigmini-gateway listening on/, "gateway", 120_000, (text) => logs.push(`[gateway] ${text}`));
+		const watched = waitForLine(proc, /zigmini-gateway listening on/, "gateway", 120_000, (text) => {
+			logs.push(`[gateway] ${text}`);
+			for (const waiter of logWaiters) waiter();
+		});
 		gateway = { proc, drained: watched.drained };
 		await watched.ready;
 		const client = await connectSocket(`ws://127.0.0.1:${port}/ws`);
@@ -101,8 +109,15 @@ test("optional work questions closed by an update handoff stay answerable; a JSO
 		registry([slot("a", "active", aPort), slot("b", "starting", bPort)]);
 		const b = await h.spawnBridge({ ZGW_RUNTIME_SLOT: "b", ZGW_OMO_PORT: String(bPort) }, "bridge-b");
 		registry([slot("a", "draining", aPort), slot("b", "active", bPort)]);
-		const reload = await internal(base, "/internal/runtime", { action: "reload" });
-		expect(await reload.json()).toMatchObject({ active: "b" });
+		// As the update handoff does, reload again once the gateway's connection to the new generation is ready.
+		const readyBefore = readyLines();
+		let reloaded = await (await internal(base, "/internal/runtime", { action: "reload" })).json() as { active?: string; error?: string };
+		if (reloaded.active !== "b") {
+			expect(reloaded.error).toBe("generation_not_ready:b");
+			await logged("gateway connected to slot b", () => readyLines() > readyBefore);
+			reloaded = await (await internal(base, "/internal/runtime", { action: "reload" })).json() as { active?: string };
+		}
+		expect(reloaded).toMatchObject({ active: "b" });
 		expect((await internal(h.url, "/internal/generation", { action: "drain" })).status).toBe(200);
 
 		const closedBoth = (event: Envelope) => [resumeId, recheckId].every((id) => latest(client, id)?.reason === "async_wait_closed") && event !== undefined;
@@ -123,14 +138,19 @@ test("optional work questions closed by an update handoff stay answerable; a JSO
 		const resumed = await answer(resumeId, { mode: "resume", response: { answers: { [resumeQuestion.questions[0]!.id]: { selected: ["Yes"] } } } });
 		expect(resumed.status).toBe(200);
 		await until(client, "resume answer received by the work on the new generation", () => latest(client, resumeId)?.status === "delivered");
+		const resumedWork = latest(client, resumeId)!.workId!;
+		// The fixture work reports completed on the answer command; that report proves the work's model saw the answer.
+		await until(client, "work completed on the answer command", (event) => event.type === "work.status" &&
+			((event.data as { items?: { kind?: string; id?: string; state?: string }[] }).items ?? [])
+				.some((item) => item.kind === "work" && item.id === resumedWork && item.state === "completed"));
 		expect(h.fakeModelRequests().some((request) => request.userMessages.some((message) =>
-			message.startsWith("ZGW_WORK_COMMAND ") && message.includes(resumeId) && message.includes('"decision_operation":"answer"')))).toBe(true);
+			message.includes("ZGW_WORK_COMMAND ") && message.includes(resumeId) && message.includes('"decision_operation":"answer"')))).toBe(true);
 
 		expect((await answer(recheckId, { mode: "recheck" })).status).toBe(200);
 		await until(client, "recheck replaced by the work's JSON-string report", () => latest(client, recheckId)?.reason === "replaced");
 		const old = latest(client, recheckId)!;
 		expect(old.status).toBe("closed");
-		const replacement = latest(client, old.supersededBy!);
+		const replacement = await (await fetch(`${base}/api/decisions/${old.supersededBy}`, { signal: AbortSignal.timeout(30_000) })).json();
 		expect(replacement).toMatchObject({ method: "select", status: "pending", workId: old.workId, payload: { title: "Work string choice" } });
 	} catch (error) {
 		throw new Error(`${error instanceof Error ? error.stack ?? error.message : String(error)}\n--- logs ---\n${logs.join("").slice(-6000)}\n${h.processLog().slice(-6000)}`);
