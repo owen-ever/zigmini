@@ -17,6 +17,8 @@ export interface OmoResponse {
 	success: boolean;
 	data?: unknown;
 	error?: string;
+	/** Structured detail of a refusal, e.g. `retry_after_ms` on `session_path_in_use`. */
+	errorData?: unknown;
 }
 
 export interface OmoClientHandlers {
@@ -32,6 +34,7 @@ export class OmoCommandError extends Error {
 	constructor(
 		readonly command: string,
 		readonly code: string,
+		readonly errorData?: unknown,
 	) {
 		super(`${command}: ${code}`);
 	}
@@ -205,7 +208,7 @@ export class OmoClient {
 			this.recovery?.handshakeResponse(p.command, response);
 			if (p.recoveryOpen) this.recovery?.openResponse(p.recoveryOpen, response);
 			if (response.success) p.resolve(response.data);
-			else p.reject(new OmoCommandError(p.command, response.error ?? "unknown_error"));
+			else p.reject(new OmoCommandError(p.command, response.error ?? "unknown_error", response.errorData));
 			return;
 		}
 		if (stale) return;
