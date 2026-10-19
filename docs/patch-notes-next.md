@@ -2,13 +2,13 @@
 
 다음 패치에서 고칠 버그와 알려진 한계를 릴리스 노트 형식으로 적습니다.
 
-- 기준: `v0.8.0-beta.1`. 작성일 2026-10-04, 갱신일 2026-10-18(0.8.0-beta.1 출하 반영). 0.8.0-beta.1은 버그 98·99·100·101·102·103·104·105·109·113과 개선 107의 남은 한계, 개선 77(무중단 업데이트, 필수 질문 바로 이관은 남김)을 출하했고, 다 고친 항목은 CHANGELOG `0.8.0-beta.1` 절로 옮겼습니다. beta.17은 버그 92·96·106과 개선 107(업데이트 도우미 대기 한계는 남김)을 출하했고, 이 항목들은 CHANGELOG `0.7.0-beta.17` 절로 옮겼습니다. beta.15는 태그만 붙었고 운영 배포 헬스 확인 실패로 배포·npm 발행되지 않았습니다. beta.16이 beta.15의 변경과 `deploy.sh` 헬스 대기 수정을 함께 출하합니다. beta.15(npm 배포 전환)는 개선 30·40·47·87·88·89와 버그 73의 예방을 출하했고, 개선 70은 개선 88로 대체되어 끝났습니다. 이 항목들은 CHANGELOG `0.7.0-beta.15` 절로 옮겼습니다. 26(검증 절차 이전), 58(실패 시각의 프로세스·슬롯 기록), 66(일부 정리 대상), 77(업데이트 전략 연결 지점)은 출하한 부분을 CHANGELOG에 적고 남은 부분 때문에 이 문서에 남깁니다. 버그 72는 제안 1·3과 압축 시작 400k 설정이 남아 이 문서에 남깁니다. 이전 출하 항목은 CHANGELOG의 해당 버전 절에 있습니다.
+- 기준: `v0.8.0-beta.2`. 작성일 2026-10-04, 갱신일 2026-10-19(0.8.0-beta.2 출하 반영). 0.8.0-beta.2는 버그 84·85·91·93·108·111·116·118·124·125, 버그 86의 일부, 개선 36(형님 화면 확인 전)·114·117·122를 출하했고, 다 고친 항목은 CHANGELOG `0.8.0-beta.2` 절로 옮겼습니다. 버그 86과 개선 36은 남은 일 때문에 이 문서에 남깁니다. 0.8.0-beta.1은 버그 98·99·100·101·102·103·104·105·109·113과 개선 107의 남은 한계, 개선 77(무중단 업데이트, 필수 질문 바로 이관은 남김)을 출하했고, 다 고친 항목은 CHANGELOG `0.8.0-beta.1` 절로 옮겼습니다. beta.17은 버그 92·96·106과 개선 107(업데이트 도우미 대기 한계는 남김)을 출하했고, 이 항목들은 CHANGELOG `0.7.0-beta.17` 절로 옮겼습니다. beta.15는 태그만 붙었고 운영 배포 헬스 확인 실패로 배포·npm 발행되지 않았습니다. beta.16이 beta.15의 변경과 `deploy.sh` 헬스 대기 수정을 함께 출하합니다. beta.15(npm 배포 전환)는 개선 30·40·47·87·88·89와 버그 73의 예방을 출하했고, 개선 70은 개선 88로 대체되어 끝났습니다. 이 항목들은 CHANGELOG `0.7.0-beta.15` 절로 옮겼습니다. 26(검증 절차 이전), 58(실패 시각의 프로세스·슬롯 기록), 66(일부 정리 대상), 77(업데이트 전략 연결 지점)은 출하한 부분을 CHANGELOG에 적고 남은 부분 때문에 이 문서에 남깁니다. 버그 72는 제안 1·3과 압축 시작 400k 설정이 남아 이 문서에 남깁니다. 이전 출하 항목은 CHANGELOG의 해당 버전 절에 있습니다.
 - 이 문서는 "무엇을 언제 고칠지"를 적습니다. 원인 조사의 긴 기록은 [`docs/open-issues.md`](open-issues.md)에 둡니다.
 - 출하된 변경은 [`CHANGELOG.md`](../CHANGELOG.md)에 적습니다. 항목을 고쳐 출하하면 이 문서에서 지우고 CHANGELOG의 해당 버전 절에 적습니다.
 - 원인 표시: **확인됨**은 코드·로그로 확인한 원인입니다. **추정**은 확인하지 않은 원인입니다. **미확인**은 근거를 다시 찾지 못한 사실입니다.
 - 시각은 KST로 적습니다. CI 시각만 UTC(Z)입니다.
 
-## 다음 패치 예정 (0.8.0-beta.1 이후)
+## 다음 패치 예정 (0.8.0-beta.2 이후)
 
 | 번호 | 제목 | 상태 | 예정 버전 | 담당 |
 | --- | --- | --- | --- | --- |
@@ -23,17 +23,9 @@
 | 79 | [main이 바로 답하지 못하는 턴에서 프리코멘트를 보내지 않음: 규칙이 모델 판단에만 맡겨져 있음](#79-main이-바로-답하지-못하는-턴에서-프리코멘트를-보내지-않음-규칙이-모델-판단에만-맡겨져-있음) | 미착수(구조 전환 재검토) | 미정 | 미배정 |
 | 80 | [Android 왼쪽 밀기 참조가 여전히 버벅임](#80-android-왼쪽-밀기-참조가-여전히-버벅임) | 미착수 | 미정 | 미배정 |
 | 81 | [세션 시작 직후 MCP 도구가 늦게 등록되면 OMO가 진행 중인 압축을 취소하고 다음 프롬프트를 거부할 수 있음](#81-세션-시작-직후-mcp-도구가-늦게-등록되면-omo가-진행-중인-압축을-취소하고-다음-프롬프트를-거부할-수-있음) | 미착수(운영 영향 추정, 관찰 없음) | 미정 | 미배정 |
-| 84 | [Android 채팅 글을 드래그해 복사하면 "복사했어요"와 "복사했습니다" 알림이 두 번 나옴](#84-android-채팅-글을-드래그해-복사하면-복사했어요와-복사했습니다-알림이-두-번-나옴) | 수정 완료·배포 대기 | 미정 | 작업 48d0a187 |
-| 85 | [main이 다시 낸 대체 질문(report_only)에 질문 id가 없으면 선택이 서로 풀리고 답변을 보낼 수 없음](#85-main이-다시-낸-대체-질문report_only에-질문-id가-없으면-선택이-서로-풀리고-답변을-보낼-수-없음) | 미착수 | 미정 | 미배정 |
-| 86 | [main 세션 교체 준비 확인이 세션 전체 도구 기록을 봐서, eval 같은 도구를 한 번이라도 쓴 main은 나이 교체를 할 수 없음](#86-main-세션-교체-준비-확인이-세션-전체-도구-기록을-봐서-eval-같은-도구를-한-번이라도-쓴-main은-나이-교체를-할-수-없음) | 일부 수정 완료·배포 대기(ask_user_question 기록, 재시도 간격), 나머지 미착수(강제 교체는 영향 없음) | 일부는 다음 beta | 일부는 작업 240e4fe3 |
+| 86 | [main 세션 교체 준비 확인이 세션 전체 도구 기록을 봐서, eval 같은 도구를 한 번이라도 쓴 main은 나이 교체를 할 수 없음](#86-main-세션-교체-준비-확인이-세션-전체-도구-기록을-봐서-eval-같은-도구를-한-번이라도-쓴-main은-나이-교체를-할-수-없음) | 일부(ask_user_question 기록, 재시도 간격)는 0.8.0-beta.2 출하, 나머지 미착수(강제 교체는 영향 없음) | 나머지 미정 | 나머지 미배정 |
 | 90 | [웹 버튼 툴팁(단축키 안내 포함)이 사용자 브라우저에서 표시되지 않음](#90-웹-버튼-툴팁단축키-안내-포함이-사용자-브라우저에서-표시되지-않음) | 미착수(기록만, 사용자 결정) | 미정 | 미배정 |
-| 91 | [확인함의 '상태 확인'·답·삭제가 main에 보내는 내부 명령(`ZGW_DECISION_COMMAND`)이 채팅창에 사용자 메시지로 보임](#91-확인함의-상태-확인답삭제가-main에-보내는-내부-명령zgw_decision_command이-채팅창에-사용자-메시지로-보임) | 미착수 | 미정 | 미배정 |
-| 93 | [질문과 무관한 채팅 한 줄이 main의 답 대기 없는 질문을 재확인 상태로 바꿔, 확인함에서 고른 답이 버려짐](#93-질문과-무관한-채팅-한-줄이-main의-답-대기-없는-질문을-재확인-상태로-바꿔-확인함에서-고른-답이-버려짐) | 미착수 | 미정 | 미배정 |
 | 95 | [Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)](#95-docker-운영에서-기기-등록-qr-만들기가-500으로-실패하고-웹-설정-외부-접속도-저장하지-못함-sbinroute-없음-access-홈이-마운트-밖) | 미착수 | 미정 | 미배정 |
-| 108 | [업데이트 재시작으로 모델 호출이 끊긴 작업은 작업 감시자의 상태 보고 요청(10분 뒤)이 올 때까지 멈춰 있음](#108-업데이트-재시작으로-모델-호출이-끊긴-작업은-작업-감시자의-상태-보고-요청10분-뒤이-올-때까지-멈춰-있음) | 수정 완료·배포 대기 | 미정 | 작업 48d0a187 |
-| 111 | [npm 설치의 `/version`이 빌드 커밋을 "알 수 없음"으로 보임](#111-npm-설치의-version이-빌드-커밋을-알-수-없음으로-보임) | 수정 완료·배포 대기 | 미정 | 작업 48d0a187 |
-| 124 | [main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음](#124-main이-확인함-질문을-올리면waitforanswertrue-답이-올-때까지-main-차례가-멈춰-그동안-보낸-채팅이-처리되지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
-| 125 | [main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음](#125-main이-재확인에-보고한-교체-질문의-선택지가-확인함에-보이지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -350,76 +342,6 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `docker compose logs gateway`(2026-10-13T04:15:38.877Z, 10:25:51.891Z), `src/hub.ts:318`, `:1502-1504`, `:1919`(dev `d3cd252`).
 
-### 84. Android 채팅 글을 드래그해 복사하면 "복사했어요"와 "복사했습니다" 알림이 두 번 나옴
-
-- **증상(사용자 보고):** 2026-10-14 KST. 폰 앱 `0.7.0-beta.12`(versionCode 14). 사용자가 채팅 글을 길게 눌러 드래그하면 글이 복사됩니다. 그 뒤 알림이 연달아 두 번 나옵니다. 첫 알림은 "복사했어요"입니다. 두 번째 알림은 지그미니 앱 아이콘과 함께 "복사했습니다"입니다. 원문: "야 앱에서 텍스트 드래그해서 복사하면, 복사했어요. 복사했습니다. 멘트가 이렇게 2번 나옴 버그임 2번째 복사했습니다라고 하면서 지그미니 아이콘 같이 나오는거 남겨두고 정리하는 방향으로 써둬"
-- **사용자 결정(확정, 2026-10-14 KST):** 앱은 OS가 클립보드 복사 확인 알림을 보이지 않을 때만 자체 복사 안내를 보입니다. 원문: "카톡에서도 동일한거 뜨네 그럼 시스템 메시지 안뜰때만 보이개 수정해야겠다"
-  1. Android 13(API 33, `Build.VERSION_CODES.TIRAMISU`) 미만: 앱이 자체 Toast를 보입니다(지금과 같음).
-  2. Android 13 이상: 앱은 자체 Toast를 보이지 않습니다. OS 알림 하나만 나옵니다.
-  3. 이 규칙은 Android 공식 권장 방식입니다.
-  4. 자체 안내를 보이는 모든 앱 복사 경로에 같은 규칙을 적용합니다. 대상은 채팅 드래그 자동 복사(`AutoCopy.kt:19,32,45`)와 개선 76의 "ID 복사" Toast(`ui/WorkStatus.kt:609,627-628`)입니다.
-- **철회한 이전 방향:** "앱 안내(두 번째 알림)만 남기고 OS 안내(첫 알림)를 없앤다"는 방향은 철회했습니다. 앱은 OS 알림을 숨길 수 없기 때문입니다(아래 "기술적 제약").
-- **두 번째 알림의 출처(확인됨):** 앱의 채팅 자동 복사(개선 13) Toast입니다. 문구는 `COPIED_TOAST = "복사했습니다"`입니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/AutoCopy.kt:19`). 선택이 끝나면 `AutoCopyToolbar`가 Compose의 복사 항목을 실행해 클립보드에 넣습니다(`AutoCopy.kt:43-44`). 그 다음 `onCopied()`가 주 스레드에 Toast를 올립니다(`AutoCopy.kt:45`, `:32`). Android 12 이상에서 Toast는 앱 아이콘을 함께 보입니다. 채팅 메시지는 `CopyOnSelect`로 감쌉니다(`ui/Screens.kt:863`, `:868`).
-- **첫 알림의 출처(확인됨, 2026-10-14 KST 사용자 기기 확인):** Android 13 이상(One UI) OS가 보이는 클립보드 복사 확인 알림입니다. 사용자가 카카오톡에서 복사했을 때도 같은 "복사했어요" 알림이 나왔습니다. 따라서 이 알림은 앱이 아니라 OS가 보입니다. 처음 기록(작업 a130d0e7)의 추정 근거는 아래와 같습니다.
-  1. 앱 코드에 "복사했어요" 문구가 없습니다(dev `3924bce`의 `android/`, `web/` 검색, 확인됨). 앱의 다른 Toast·Snackbar도 채팅 복사 경로에 없습니다(확인됨).
-  2. 앱이 클립보드에 쓰면(`AutoCopy.kt:44`) OS가 바로 확인 알림을 보입니다. 앱 Toast는 그 뒤 `main.post`로 나옵니다(`AutoCopy.kt:32`). 그래서 OS 알림이 먼저, 앱 Toast가 다음에 나옵니다. 사용자가 본 순서와 같습니다.
-  3. "복사했어요"는 Samsung One UI 한국어 말투로 보입니다. 폰 기종과 One UI 버전은 확인하지 않았습니다.
-- **기술적 제약:** 앱만 바꿔서는 첫 알림(OS 알림)을 끌 수 없습니다(Android 공개 API 기준).
-  1. Android 13 이상은 앱이 클립보드에 쓸 때마다 OS 확인 알림을 보입니다. 앱이 이 알림을 끄는 공개 API는 없습니다.
-  2. `ClipDescription.EXTRA_IS_SENSITIVE`를 붙이면 OS 알림의 내용 미리보기만 가려집니다. 알림 자체는 나옵니다.
-  3. Android 안내는 "13 이상에서는 앱이 자체 복사 알림을 빼라"입니다. 확정한 사용자 결정은 이 안내를 따릅니다.
-  4. 클립보드를 쓰지 않으면 OS 알림은 나오지 않지만, 다른 앱에 붙여넣을 수 없습니다. 복사 기능이 아닙니다.
-- **같은 이중 알림이 나오는 다른 경로:**
-  - 개선 76의 Android "ID 복사" 버튼(dev에 있음, 폰에는 아직 설치되지 않음): 클립보드에 쓴 뒤 Toast "ID 복사함"을 보입니다(`ui/WorkStatus.kt:609`, `:627-628`). 지금 코드대로 APK를 만들면 Android 13 이상에서 OS 알림과 "ID 복사함" Toast가 두 번 나옵니다. 확정한 규칙을 이 경로에도 적용합니다.
-  - 쪽지 "복사" 버튼: Toast가 없고 버튼 글자만 "복사됨"으로 바뀝니다(`ui/Screens.kt:1785-1793`). 자체 Toast가 없으므로 이 규칙의 대상이 아닙니다. Android 13 이상에서는 OS 알림 하나만 나올 것입니다(추정).
-  - 웹(개선 13, 브라우저): 웹 Toast "복사했습니다"를 보입니다. 폰 브라우저에서 쓰면 OS 알림도 나올 수 있습니다(추정, 확인하지 않음).
-- **영향 범위:** Android 앱의 채팅 복사(Android 13 이상 폰). 복사 결과는 맞습니다. 알림만 중복됩니다.
-- **구현 메모(나중 작업용, 지금 하지 않음):**
-  1. 각 Toast 호출을 SDK 검사로 감쌉니다. `Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU`일 때만 Toast를 보입니다. 클립보드 쓰기는 모든 버전에서 그대로 합니다.
-  2. Robolectric 테스트를 SDK 32(Toast 나옴)와 SDK 33 이상(Toast 안 나옴, 클립보드에는 글이 들어감)에서 실행합니다. 대상은 채팅 자동 복사와 "ID 복사" 두 경로입니다.
-  3. 새 테스트의 20% 이상을 뮤테이션 감시 테스트로 지정합니다(예: SDK 비교 연산자 변경, 조건 반전, Toast 호출 삭제).
-  4. 전체 Android 테스트(`./android/build.sh test`)를 통과시킵니다.
-  5. 반영에는 APK 설치가 필요합니다. 설치 뒤 폰(Android 13 이상)에서 채팅 복사와 "ID 복사"의 알림이 OS 알림 하나인지 확인합니다.
-- **관련:** 개선 13(채팅 자동 복사, CHANGELOG `0.7.0-beta.9` 출하), [버그 61](#61-android-ci의-chatcopytest-길게-누르기-복사-테스트가-같은-코드에서-간헐적으로-실패함)(같은 `AutoCopy.kt` 경로의 테스트), [개선 76](#76-웹앱-작업-상태창의-작업-카드에서-작업-id-복사)(ID 복사 Toast).
-- **수정(작업 48d0a187):** 새 `ui/CopyNotice.kt` `showsAppCopyNotice`(SDK < 33)가 채팅 자동 복사 Toast와 "ID 복사" Toast를 함께 정합니다. 클립보드 쓰기는 모든 버전에서 합니다. Robolectric은 SDK 35(Toast 없음, 클립보드 있음)와 SDK_INT 32(Toast 있음)를 두 경로에서 확인합니다. 폰 확인은 APK 설치 뒤에 합니다.
-- **담당:** 작업 48d0a187. **예정 버전:** 미정. **상태:** 수정 완료·배포 대기.
-- **근거:** 사용자 보고(2026-10-14 KST, 작업 a130d0e7), 사용자 기기 확인과 결정(2026-10-14 KST, 작업 efada833), `android/app/src/main/kotlin/dev/zigmini/app/ui/AutoCopy.kt:19,32,43-45`, `ui/Screens.kt:863,868,1785-1793`, `ui/WorkStatus.kt:609,627-628`(모두 dev `3924bce`).
-
-### 85. main이 다시 낸 대체 질문(report_only)에 질문 id가 없으면 선택이 서로 풀리고 답변을 보낼 수 없음
-
-- **발견:** 2026-10-14 약 22:10 KST, 운영 `0.7.0-beta.13`(main `3f89118`). 사용자에게 보고된 증상입니다. 조사는 작업 acc50906입니다.
-- **증상(사용자 보고):** 확인함의 질문 카드 "[상업 사용]"과 "[OMO 폴더]"에서 두 질문 모두 답을 골라도 "답변하고 이어가기"가 동작하지 않습니다. 한 질문에서 항목을 고르면 다른 질문에서 골라 둔 항목의 선택이 풀립니다. 원문: "야 지금 질문지 답변 버그난다 병신아 뭔 상황이야, [상업 사용], [omo 폴더] 두 개 다 답변 골라도 답변하고 이어가기 안돼고, 선택해놨던 항목의 선택이 1개가 풀린다". 사용자는 화면(웹 또는 앱)을 말하지 않았습니다.
-- **경과(확인됨, `/api/decisions/<id>` 조회):**
-  1. 21:54:21 KST main이 `ask_user_question`으로 질문 2개를 냈습니다(`toolCallId` `toolu_01DJW8XH6oJQCSUVr2na1y1g`, `waitForAnswer:false`). 게이트웨이는 decision `103e9d2c-a256-4513-bd07-031d4e4124b9`를 만들었습니다. 질문에는 `id` `q1`, `q2`가 있습니다. `required`는 `true`입니다.
-  2. 그 뒤 게이트웨이가 main에 `ZGW_DECISION_COMMAND`(`decision_operation` `recheck`, `submission_id` `90d1c299-2ac8-49a2-86cb-ce859ae9f868`)를 보냈습니다.
-  3. 22:03:06 KST main이 `zgw_work_report kind=question`으로 대체 질문을 보고했습니다(`details.replacement.payload.questions`). 이 질문 2개에는 `id`가 없습니다. 게이트웨이는 대체 decision `491ef521-ca3f-4420-ab31-b999d9370eef`를 만들었습니다(`bindingState` `closed`, `reason` `report_only`, `required` `true`, `sourceEventSeq` 48055). 옛 decision `103e9d2c`는 `closed`, `reason` `replaced`, `supersededBy` `491ef521`가 되었습니다(`allowedActions` 없음).
-  4. 22:06:37 KST `491ef521`이 `needs_review`, `reason` `context_changed`가 되었습니다. 지금 `allowedActions`는 `["recheck"]`뿐입니다. 이 시점부터 "답변하고 이어가기"(`resume`)는 서버가 허용하지 않습니다.
-- **원인 1, 대체 질문에 질문 id가 없음(확인됨):** 대체 질문을 만드는 코드는 `replacement.payload`를 그대로 저장합니다. 질문마다 문자열 `id`가 있는지 검사하지 않고, 없으면 붙이지도 않습니다(`src/store.ts:1687-1705`, 검사는 `method`·`required`·`permission`만 봅니다: `:1688-1691`). 브리지 도구 설명도 `replacement:{method,payload,required}`만 말하고 질문 `id`를 요구하지 않습니다(`host/omo-bridge/task-control.ts:188`). main은 이 형식대로 `id` 없는 질문을 보냈습니다. 반면 OMO의 `ask_user_question`으로 생긴 질문에는 `q1`, `q2`가 있습니다.
-- **원인 2, 한 질문의 선택이 다른 질문의 선택을 지움(웹: 확인됨, 코드 기준):** 웹 확인함 카드는 질문별 선택을 `form.answers[q.id]`에 둡니다(`web/app.js:2724`). `q.id`가 없으면 두 질문 모두 같은 키 `"undefined"`의 같은 객체를 씁니다. 단일 선택 질문에서 항목을 누르면 그 객체의 `selected`를 새 항목 하나로 바꿉니다(`web/app.js:2729-2737`). 그래서 다른 질문의 선택이 사라집니다. 화면을 다시 그리면 다른 질문의 버튼은 자기 항목이 `selected`에 없으므로 선택이 풀린 상태로 보입니다(`web/app.js:2727,2740`).
-- **원인 2, Android(추정):** 앱의 `Question.id`는 기본값이 없는 필수 문자열입니다(`android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt:271-272`). `id`가 없는 질문은 역직렬화(JSON을 객체로 바꾸는 일)에 실패할 수 있습니다. 앱의 선택 상태도 `q.id` 키를 씁니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1139-1141,1175-1188`). 앱에서 카드가 어떻게 보였는지는 확인하지 않았습니다.
-- **원인 3, "답변하고 이어가기"가 안 됨(확인됨, 코드 기준):** 세 단계가 모두 막습니다.
-  1. 웹은 보내기 전에 답을 만듭니다. 두 질문이 같은 `"undefined"` 칸을 읽으므로, 한 질문에는 자기 항목이 아닌 선택만 남습니다. 그 질문은 "미완성"이 되어 요청을 보내지 않습니다(`web/decisions.js:426-436`). 앱의 같은 사전 검사도 `q.id`로 답을 찾습니다(`android/core/src/main/kotlin/dev/zigmini/core/Decisions.kt:231-242`).
-  2. 답이 서버에 가도 서버의 완결성 검사는 질문마다 문자열 `id`를 요구합니다. `id`가 없으면 어떤 답도 `invalid_decision_answer`로 거부합니다(`src/store.ts:395-397`, 호출 `:2004-2006`). 이 decision은 처음부터 답할 수 없는 상태였습니다.
-  3. 22:06:37 KST 뒤로는 상태가 `needs_review`(`context_changed`)라서 서버가 `resume`을 허용하지 않습니다(`src/decisions.ts:150-152`). `context_changed`는 대체 질문의 `sourceEventSeq`(48055) 뒤에 새 사용자 메시지가 있을 때 붙습니다(`src/store.ts:1420-1423`).
-  - 게이트웨이 로그(`docker compose logs gateway`, 12:50Z 이후)에는 decision 답변 요청이나 거부 기록이 없습니다. 게이트웨이는 답변 API의 4xx 응답을 로그에 남기지 않습니다. 따라서 사용자의 실제 요청이 서버까지 갔는지는 확인하지 못했습니다(미확인).
-- **`required`가 false에서 true로 바뀐 이유(확인됨):** 대체 질문의 `required`는 `old.required || next.required !== false`입니다(`src/store.ts:1699`). 옛 decision `103e9d2c`가 이미 `required: true`였습니다. 그래서 main이 `required:false`를 보내도 `true`가 됩니다. 이것은 설계대로입니다(필수 질문을 대체로 약하게 만들지 못하게 함). 옛 decision이 `true`가 된 이유는 main이 `ask_user_question`에 `required:false`를 넣지 않았기 때문으로 보입니다. 게이트웨이는 명시한 `false`만 선택 질문으로 봅니다(`src/hub.ts:1584`, 추정: main의 원래 호출 인자는 확인하지 않음). 이 항목은 이번 증상의 원인이 아닙니다.
-- **버그 79 등과의 관계(추정):** 재확인(`recheck`)은 옛 질문 뒤에 새 사용자 메시지가 와서 `context_changed`가 된 질문에 대해 생긴 것으로 보입니다(`src/store.ts:1420-1423`). 버그 79(프리코멘트)와 82(채팅 순서)와는 직접 관계가 없습니다. 버그 3과의 관계는 확인하지 않았습니다.
-- **영향 범위:** main 또는 작업이 `replacement.payload.questions`를 `id` 없이 보고하는 모든 대체 질문(`method:"question"`)입니다. 질문이 2개 이상이면 웹에서 선택이 서로 지워집니다. 질문 수와 관계없이 서버가 답을 거부하므로 사용자는 그 질문에 답할 수 없습니다. 이번 건에서는 main의 질문 2개(상업 사용, OMO 폴더)의 답을 받지 못했습니다.
-- **고칠 방법(제안, 결정하지 않음):**
-  1. 대체 질문을 만들 때 질문 `id`를 검사합니다. 비었거나 겹치면 `q1`, `q2`처럼 순서대로 붙이거나, `invalid_decision`과 설명을 돌려 다시 보고하게 합니다(`src/store.ts:1688-1705`).
-  2. 브리지 도구 설명(`host/omo-bridge/task-control.ts:188`)과 재확인 지시문(`src/store.ts:1497`)에 질문마다 고유 `id`가 필요하다고 적습니다.
-  3. 웹·앱이 `id` 없는 질문을 만나도 서로 다른 키(예: 질문 순서)를 쓰게 할지 정합니다. 서버에서 1을 고치면 필요 없을 수도 있습니다.
-  4. 테스트: `id` 없는 대체 질문 보고 → 저장된 질문에 고유 `id`가 있거나 보고가 거부됨, 그리고 그 질문에 `resume` 답이 받아들여짐. 새 테스트의 20% 이상은 뮤테이션 감시 테스트로 지정합니다.
-- **main이 지금 답을 받는 안전한 방법(제안, 이 작업은 실행하지 않음):**
-  1. main이 같은 두 질문을 새 `ask_user_question`으로 다시 냅니다. 이 도구는 질문 `id`를 붙이고 실제 대기(live binding)를 만듭니다. 답이 없어도 이어 가도 되면 `waitForAnswer:false`, 선택 질문이면 `required:false`를 넣습니다. `zgw_work_report kind=question`의 `replacement.payload`로 다시 내지 않습니다. 같은 결함이 다시 생깁니다.
-  2. 사용자에게 "이전 카드는 답할 수 없으니 새 카드에 답해 달라"고 알립니다.
-  3. 막힌 `491ef521`은 사용자가 확인함에서 삭제합니다(`dismiss`, `src/decisions.ts:223-240`, `src/store.ts:2062-2066`: `submitted`·`closed`·`delivered`가 아니면 삭제 가능). 사용자가 "현재 상황 확인"(`recheck`)을 누르면 main이 다시 대체 질문을 내야 합니다. 그때 main은 새 질문 대신 1에서 만든 decision을 `replacement_decision_id`로 지정할 수 있습니다(`src/store.ts:1670-1685`).
-  4. 옛 decision `103e9d2c`는 `closed`이므로 답할 수 없습니다.
-- **관련:** [버그 79](#79-main이-바로-답하지-못하는-턴에서-프리코멘트를-보내지-않음-규칙이-모델-판단에만-맡겨져-있음)(직접 관계 없음, 추정). 버그 24(질문 보고 거부, CHANGELOG), 버그 45·46(재확인 전용 상태, CHANGELOG).
-- **수정:** 게이트웨이가 대체 질문을 저장할 때 빠지거나 겹친 질문 id를 `q<n>`으로 채움(`withQuestionIds`, `src/store.ts`). 웹·앱은 서버가 준 id를 그대로 씀.
-- **담당:** 작업 1d84266e(브랜치 `fix/bugs93-91-85-imp114-1d84266e`). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
-- **근거:** `/api/decisions/491ef521-ca3f-4420-ab31-b999d9370eef`(revision 2, 질문에 `id` 없음), `/api/decisions/103e9d2c-a256-4513-bd07-031d4e4124b9`(revision 4, `q1`·`q2`), 2026-10-14 KST 조회. 코드: `src/store.ts:395-397,1420-1423,1687-1705,1699,2004-2006`, `src/decisions.ts:150-159`, `web/app.js:2724-2740`, `web/decisions.js:426-436`, `android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt:271-272`, `Decisions.kt:231-242`(모두 main `3f89118`).
-
 ### 86. main 세션 교체 준비 확인이 세션 전체 도구 기록을 봐서, eval 같은 도구를 한 번이라도 쓴 main은 나이 교체를 할 수 없음
 
 - **발견:** 2026-10-14 버그 72 후속 작업 중(작업 5bbac546). 사용자는 아직 모릅니다.
@@ -429,7 +351,7 @@
 - **수정 방향(제안, 미결정):** 도구 기록 전체가 아니라 결과가 없는 도구 호출과 활성 깨우기 소유(`wake_source_state`)만 봅니다. 또는 동기 도구(eval, memory, apply_patch, edit, write 등)를 목록에 더합니다. 브리지 코드 변경이라 `restart.sh`가 필요합니다.
 - **운영 관찰(2026-10-19, 작업 240e4fe3 명령 3):** 운영 0.8.0-beta.1의 `~/.zigmini/logs/gateway.log`에 `session rotation failed (main): session_ownership_unknown:async_tool_ownership_unverified`가 54번 찍혔습니다(2,321줄 중 2,247~2,301줄). 로그 줄에 시각이 없어 간격은 확인하지 못했습니다. 코드상 나이 교체는 sweep마다(5분) 다시 시도하고 매번 로그를 남깁니다. 열린 질문 때문이라는 추정은 맞지 않습니다: 열린 결정이 있으면 나이 교체는 시도하지 않습니다(`rotationBlockers`의 decision). 원인은 위의 도구 기록 판정입니다.
 - **일부 수정(작업 240e4fe3):** (1) `ask_user_question`·`request_user_input`을 목록에 더했습니다. 결과가 없는 호출은 계속 `tool_result_unresolved`로 막고, 열린 질문은 나이 교체에서 `pendingQuestions`로 막히며, 강제 교체는 열린 질문을 확인함의 resume 항목으로 바꿉니다. (2) sweep의 교체가 실패하면 30분(`ROTATION_RETRY_MS`) 뒤에 다시 시도하고, 같은 실패는 한 번만 로그를 남깁니다(실패 이유가 바뀌면 다시 남김). eval, memory, task 같은 다른 도구 기록은 여전히 나이 교체를 막습니다. 그 판정 변경(수정 방향 1)은 남은 일입니다.
-- **담당:** 일부 수정은 작업 240e4fe3, 나머지는 미배정. **예정 버전:** 일부 수정은 다음 beta, 나머지는 미정. **상태:** 일부 수정 완료·배포 대기, 나머지 미착수. 브리지 코드라 브리지 재시작이 필요합니다.
+- **담당:** 일부 수정은 작업 240e4fe3, 나머지는 미배정. **예정 버전:** 나머지는 미정. **상태:** 일부 수정은 0.8.0-beta.2에 출하했습니다([CHANGELOG](../CHANGELOG.md#080-beta2---2026-10-19)). 나머지는 미착수입니다.
 - **근거:** `host/omo-bridge/continuity-control.ts:44-60,118-133,177-182`(dev `b52b483`), `src/hub.ts` `rotateSession`의 준비 확인 검사, main 세션 파일의 도구 호출 집계(2026-10-14 21:53 파일, 읽기 전용).
 
 ### 90. 웹 버튼 툴팁(단축키 안내 포함)이 사용자 브라우저에서 표시되지 않음
@@ -442,50 +364,6 @@
 - **수정 방향(제안, 미결정):** 페이지가 직접 그리는 툴팁으로 바꿉니다. 툴팁은 hover와 focus 때 나타나고 `aria-describedby`로 버튼에 연결합니다. 이 방식을 `title` 기반 안내 전체에 적용합니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `web/index.html:62,67,68`(dev `2c1baf7`). 운영 `http://127.0.0.1:8700/` 응답에 `rotate-session`·`toggle-inbox`·`toggle-dev`의 `title`이 있음(2026-10-14, `curl` 읽기 전용). `web/*.js`에 세 버튼의 `title`을 바꾸거나 지우는 코드 없음(`grep`). 사용자 스크린샷(위 경로).
-
-### 91. 확인함의 '상태 확인'·답·삭제가 main에 보내는 내부 명령(`ZGW_DECISION_COMMAND`)이 채팅창에 사용자 메시지로 보임
-
-- **발견:** 2026-10-14 약 23:17 KST 사용자 확인(작업 141ebf57). 사용자 요구: "이런 명령어 같은 이런 문구 이거 이벤트 켰을 때만 보여야되는데 왜 그냥 채팅창에 보이냐? 이거 안보이게 해라. 질문에 상태 확인 누를 때마다 이거 보이는거 거슬림. 예정 작업에 추가해"
-- **증상(확인됨):** 사용자가 확인함 질문(decision `a170aaa3`, "이 맥 전환 · 저장소 공개")에서 '상태 확인'을 눌렀습니다. main 채팅에 사용자 메시지(seq 48688)로 `ZGW_DECISION_COMMAND {"decision_id":…,"decision_operation":"recheck",…,"instructions":"Recheck the current question …"}` 원문 JSON이 그대로 보였습니다. '상태 확인'을 누를 때마다 같은 메시지가 하나씩 늘어납니다.
-- **원인(확인됨, 코드):**
-  1. 게이트웨이는 main(작업이 아닌 대화)의 결정에 대한 명령을 일반 사용자 입력과 같은 경로로 저장합니다. `Store.claimDecision`(`src/store.ts:1447`, 명령 생성은 `1507-1532`)이 `acceptMainUser`로 `ZGW_DECISION_COMMAND <JSON>` 문자열을 `message.user` 이벤트로 기록합니다(`src/store.ts:922-927`). 이 이벤트에는 `src.adapter: "decision-inbox"`, `decision_id`, `decision_operation`이 붙어 있습니다.
-  2. `Hub.dispatchDecisionMain`(`src/hub.ts:334-338`)이 이 이벤트를 `publishStored`로 웹·앱에 방송한 뒤 main 세션에 `prompt`로 보냅니다.
-  3. 웹 `renderEvent`의 `message.user` 처리(`web/app.js:899-911`)는 출처(`src.adapter`)나 `decision_id`를 보지 않고 모든 사용자 메시지를 채팅에 그립니다. 기록을 다시 불러올 때도 같은 함수를 쓰므로 새로고침 뒤에도 남습니다. 같은 처리에서 `setLastSent`(`web/lastsent.js:4-10`)가 이 명령을 채팅 머리의 '마지막으로 보낸 메시지' 줄에도 넣습니다.
-  4. Android `ChatState.applyFrame`의 `message.user` 처리(`android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:109-112`)도 거르지 않고 채팅 항목으로 추가합니다. 또 `AppModel.handleEnvelope`(`android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:464-466`)가 `userMessageSignal`을 올려, 작업 상태창이 사용자가 말한 것처럼 반응(`WorkStatus.kt:299-307`, `HubBurst.Hear`)합니다.
-- **같은 경로를 쓰는 다른 명령(확인됨, 코드):** `recheck`만이 아닙니다. 대상이 작업이 아닌 main 결정일 때 다음 명령도 같은 `acceptMainUser` 경로를 지나 채팅에 보입니다.
-  - `answer`: 답이 살아 있는 질문으로 바로 가지 못하는 경우(`answerRoute` `follow_up_command`, 예: 세션 교체·만료로 닫힌 질문에 확인함에서 "이어서 답하기(resume)")입니다(`src/store.ts:1507-1532`, `resume`은 `decision_operation` `answer`로 보냄). 살아 있는 질문에 대한 보통의 답은 `live_response`로 가므로 채팅 메시지를 만들지 않습니다(`src/decisions.ts:200-207`).
-  - `cancel`: 답하지 않은 main 질문을 확인함에서 삭제할 때입니다(`Store.dismissDecision`, `src/store.ts:2098-2116`, 방송은 `src/decisions.ts:241-244`).
-  - 작업의 결정이면 명령은 작업 명령(`addWorkCommand`)으로 가고 main 채팅에 나타나지 않습니다(`src/store.ts:1520-1524`, `2104-2107`).
-- **이미 숨기는 다른 내부 입력과의 비교(확인됨, 코드):** 작업 알림은 `send_custom_message`에 `display: false`로 보내고, 기록은 `main.input` 이벤트로만 남깁니다(`src/hub.ts:805-818`). 재시작 뒤 이어 하기(`[게이트웨이 알림] …`, `CONTINUE_PROMPT`, `src/hub.ts:219-220,1975-1977`)와 세션 교체 인계문(`src/hub.ts:1341-1376`)도 `message.user`를 만들지 않고 `prompt`로만 보냅니다. 채팅에는 짧은 `notice` 줄만 보입니다. 웹 `renderEvent`는 `main.input`을 그리지 않고, 웹 이벤트 패널(`devLog`, `web/app.js:346`, `1210`)은 들어오는 모든 이벤트를 보입니다. 결정 명령만 `message.user`로 저장되어 이 구분에서 빠졌습니다.
-- **영향 범위:** 웹과 Android 앱의 main 채팅, 웹의 '마지막으로 보낸 메시지' 줄, Android 작업 상태창의 사용자 신호. 결정 명령의 기록과 main 세션 전달은 정상입니다. Android에는 이벤트 패널이 없습니다(`android/app/src/main/kotlin`에서 이벤트 패널 코드를 찾지 못함).
-- **수정 방향(사용자 요구):** 내부 명령 메시지는 채팅창(웹·앱)에 보이지 않고, 이벤트 패널에서만 보입니다. 기록과 main 세션 전달은 지금처럼 유지합니다. 구현 방식(예: 웹·앱이 `src.adapter` `decision-inbox` 또는 `decision_id`가 있는 `message.user`를 채팅·마지막 보낸 메시지·사용자 신호에서 거름, 또는 게이트웨이가 다른 이벤트 종류로 기록)은 담당 작업이 정합니다. 이전 앱 호환과 이미 저장된 기록(예: seq 48688)도 함께 숨겨지는지 확인합니다.
-- **수정:** 웹(`web/lastsent.js` `decisionCommand`, `web/app.js`)과 Android(`Chat.kt` `isDecisionCommand`, `AppModel.kt`)가 `decision_operation`이 있는 `message.user`를 채팅·마지막 보낸 메시지·사용자 신호에서 거름. 기록·main 전달·이벤트 패널은 그대로.
-- **담당:** 작업 1d84266e(브랜치 `fix/bugs93-91-85-imp114-1d84266e`). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
-- **근거:** dev `7d5e0f9`의 `src/store.ts:922-927,1507-1532,2098-2116`, `src/hub.ts:334-338,805-818,1975-1977`, `src/decisions.ts:200-214,241-244`, `web/app.js:899-911,1210`, `web/lastsent.js:4-10`, `android/core/src/main/kotlin/dev/zigmini/core/Chat.kt:109-112`, `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:464-466`. 사용자 관찰(main 채팅 seq 48688, decision `a170aaa3`).
-
-### 93. 질문과 무관한 채팅 한 줄이 main의 답 대기 없는 질문을 재확인 상태로 바꿔, 확인함에서 고른 답이 버려짐
-
-- **발견:** 2026-10-18 KST, 사용자 보고. main이 기록을 요청했습니다(작업 6ad28540).
-- **증상(확인됨, main 관찰):**
-  1. 06:59:12Z main이 확인함 질문 "브리지·폰 설치"를 올렸습니다(decision `deb8ac74-185f-44f2-a6b7-5d6135e440bb`, `required: true`, `waitForAnswer: false`).
-  2. 07:00 무렵 사용자가 main 채팅에 질문과 무관한 메시지를 보냈습니다: "다른 맥북에서 먼저 npm 버전 설치해볼거니까 wave7은 보류".
-  3. 07:00:18Z decision이 revision 2, `status` `needs_review`, `reason` `context_changed`, `bindingState` `live`, `answer` `null`이 되었습니다.
-  4. 사용자가 "둘 다 진행"을 골랐습니다. 화면에 "전송할 수 없음"이 나오다가 "다른 곳에서 먼저 처리됐거나 질문이 바뀌었다"가 나왔습니다. 답은 main에 가지 않았습니다. 사용자 원문: "브리지, 폰 설치 질문 올린건 왜 둘 다 진행 선택했는데 전송할 수 없다고 오류나다가 다른 곳에서 먼저 처리됐거나 질문이 바뀌었다고 나오냐?"
-  5. main이 같은 질문을 다시 올려 답을 받았습니다.
-- **원인 1, 무관한 채팅이 질문을 무효로 만듦(확인됨, 코드):** `Store.decisionContextReason`(`src/store.ts:1473-1494`)은 main 질문이 "막힌 질문"(`blockedMainQuestion`, `src/store.ts:338-346`: `method` question, permission 아님, `bindingState` live, `deadlineAt` null)이 아니면, 질문의 `sourceEventSeq` 뒤에 `decision_operation`이 없는 `message.user`가 하나라도 있을 때 `context_changed`를 돌려줍니다(`src/store.ts:1488-1492`). 메시지 내용이 질문과 관계있는지는 보지 않습니다. 그러면 `DecisionService.refresh`가 질문을 `needs_review`로 바꿉니다(`src/decisions.ts:459-467`, 전환은 `review`, `:441-445`). 이 동작은 설계대로이고 계약 테스트가 고정합니다: "an optional main question (with an idle deadline) still asks for a recheck after a newer chat message"(`test/contract/blocked-main-question.contract.test.ts:216-223`).
-- **원인 2, 이 질문이 막힌 질문으로 판정되지 않음(추정):** `waitForAnswer: false` 질문은 OMO가 대기 마감 시각(`deadlineAtMs`)을 붙여 보내고, 게이트웨이는 그것을 `deadlineAt`으로 저장합니다(`src/hub.ts:1743,1750`, 브리지 `host/omo-bridge/bridge.ts:283-284`). `deadlineAt`이 null이 아니므로 `blockedQuestion`이 false가 되고, 버그 43의 예외(막힌 질문은 채팅 뒤에도 답할 수 있음, 0.7.0-beta.11 출하, `CHANGELOG.md:262`)를 받지 못합니다. decision `deb8ac74`의 `deadlineAt` 값은 이 작업에서 조회하지 않았습니다.
-- **원인 3, 고른 답이 버려짐(확인됨, 코드):** `needs_review`(`context_changed`) 질문의 허용 동작은 `recheck`뿐입니다(`src/decisions.ts:150-152`). 답(`answer`)을 보내면 `Store.claimDecision`이 409 `decision_conflict`로 거절합니다. 화면이 옛 revision 1로 보냈으면 revision 검사에서 거절하고(`src/store.ts:1526-1528`), 같은 revision이어도 문맥 검사에서 `needs_review`로 바꾼 뒤 거절합니다(`src/store.ts:1529-1537`). 거절할 때 사용자가 고른 답은 저장하지 않습니다. 웹은 "다른 곳에서 먼저 처리됐거나 질문이 바뀌었습니다. 최신 내용을 확인하고 다시 골라 주세요."(`web/app.js:3162-3166`, 소켓 경로 `:3215`)를, 앱은 "다른 곳에서 먼저 처리됐거나 질문이 바뀌어 보내지 못했습니다. …"(`android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1633`)를 보입니다. 이 문구는 실제 원인("질문 뒤에 새 채팅이 와서 다시 확인이 필요함")을 말하지 않습니다. "전송할 수 없음"과 똑같은 문구는 웹·앱 코드에서 찾지 못했습니다. 사용자가 어느 화면(웹·앱)에서 어떤 문구를 봤는지는 미확인입니다.
-- **사용자가 답을 고를 수 있었던 이유(추정):** 07:00:18Z 전환 뒤 화면이 갱신되면 카드에는 '현재 상황 확인'(`recheck`)만 남아야 합니다. 사용자는 갱신 전의 revision 1 카드에서 골랐거나, 고른 직후 전환이 일어났다고 봅니다.
-- **기존 항목과의 관계:** 버그 43(막힌 main 질문은 채팅 뒤에도 답할 수 있음)·45·46(재확인 전용 상태 정리)은 0.7.0-beta.11에서 출하했습니다(`CHANGELOG.md:262`). 이번 건은 그 예외 밖에 있는 "답 대기 없는 질문"이 같은 문제를 겪는 경우입니다. 버그 85의 4단계(`context_changed`로 `resume`이 막힘)와 같은 판정(`decisionContextReason`)을 거칩니다. 버그 91(재확인 명령이 채팅에 보임)은 '현재 상황 확인'을 눌렀을 때의 별도 문제입니다.
-- **영향 범위:** `waitForAnswer: false`(마감 시각이 있는) main 질문 전체입니다. 사용자가 질문 뒤에 채팅을 한 줄이라도 보내면, 질문과 무관해도 답을 보낼 수 없습니다. 사용자는 '현재 상황 확인'을 눌러 main의 재확인을 기다리거나, main이 질문을 다시 올려야 답할 수 있습니다. 작업 질문도 같은 판정을 쓰지만 기준이 새 `instruct` 명령이라(`src/store.ts:1474-1483`) 이번 증상과는 다릅니다.
-- **수정 방향(제안, 결정하지 않음):**
-  1. 질문과 무관한 채팅으로는 질문을 무효로 만들지 않습니다. 예: main 질문은 새 채팅만으로 `needs_review`로 바꾸지 않고, 답을 main에 보낼 때 "질문 뒤에 새 채팅이 있었다"는 표시를 함께 보냅니다.
-  2. 또는 `needs_review`여도 사용자가 고른 답을 받아 저장하고, `recheck` 명령에 그 답을 함께 실어 main에 보냅니다. main이 답이 아직 유효한지 판단합니다.
-  3. 거절 문구를 실제 원인에 맞게 바꿉니다(예: "질문 뒤에 새 채팅이 있어 다시 확인이 필요합니다"). 고른 답은 화면에 참고로 남깁니다.
-  4. 바꾸면 `test/contract/blocked-main-question.contract.test.ts:216-223`의 기대도 바뀝니다. 새 테스트의 20% 이상은 뮤테이션 감시 테스트로 지정합니다.
-- **수정:** 방향 1을 택함. main의 권한이 아닌 질문(`method` question)은 새 채팅으로 `context_changed`가 되지 않음(`Store.decisionContextReason`). 근거: 답은 살아 있는 질문(native wait)이나 질문 원문을 담은 후속 명령으로 main에 가고, main은 채팅을 먼저 본 뒤 답을 받으므로 판단할 수 있음. 방향 2(needs_review에서 답을 받아 recheck에 싣기)는 같은 질문을 main에 한 번 더 묻게 해 답이 늦어짐. 선택(select)·확인·권한 요청은 지금처럼 재확인.
-- **담당:** 작업 1d84266e(브랜치 `fix/bugs93-91-85-imp114-1d84266e`). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
-- **근거:** dev `605252c`의 `src/store.ts:338-346,1473-1494,1526-1537`, `src/decisions.ts:150-152,441-445,459-467`, `src/hub.ts:1743,1750`, `host/omo-bridge/bridge.ts:283-284`, `web/app.js:3162-3166,3215`, `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1633`, `test/contract/blocked-main-question.contract.test.ts:216-223`, `CHANGELOG.md:262`. decision 상태 변화(revision 2, `needs_review`, `context_changed`, 07:00:18Z)는 main의 조회 결과이고, 이 작업에서 다시 조회하지 않았습니다.
 
 ### 95. Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)
 
@@ -523,31 +401,6 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `test/contract/harness.ts:63-71,273-283,307`, `src/runtime/paths.ts:86`(dev `9bbd77c`), 작업 세션 환경 변수 목록, 검사 로그 두 벌(실패·통과).
 
-### 108. 업데이트 재시작으로 모델 호출이 끊긴 작업은 작업 감시자의 상태 보고 요청(10분 뒤)이 올 때까지 멈춰 있음
-
-- **발견:** 2026-10-18, 작업 b382df99의 계약 테스트 작성 중입니다. 사용자가 몰랐던 동작입니다.
-- **증상(확인됨, 계약 테스트):** 실제 브리지·OMO·게이트웨이와 가짜 모델로, 작업 하나가 모델 호출 중일 때 업데이트와 같은 순서(브리지 → 게이트웨이)로 다시 시작했습니다. 기본 설정에서는 180초 동안 작업 상태가 `unknown`(보고 없이 멈춤)에 머물렀고, 작업 모델 요청은 끊긴 1번뿐이었습니다. 대화(main)는 바로 이어졌습니다: 새 연결이 이전 기록을 받았고, 다음 턴은 이전 메시지를 포함해 모델에 갔습니다.
-- **원인(확인됨, 코드):** 재연결 뒤 게이트웨이(`src/work.ts` `readEvidence`)는 명령 전달을 `accepted`로 확인하고 다시 보내지 않습니다. 끊긴 턴을 다시 시작하는 경로는 작업 감시자의 상태 보고 요청뿐입니다(`src/work-watch.ts`, 보고 없이 멈춘 뒤 `reportRequestMs` 기본 10분). 요청 시간을 3초로 줄이면 작업은 상태 보고 요청을 받고 끝납니다(같은 테스트).
-- **영향 범위:** 업데이트(설정 버튼, `zigmini update`)나 브리지 재시작 때 모델 호출 중이던 작업. 약 10분 뒤 자동으로 다시 움직입니다. 자료는 잃지 않습니다.
-- **수정 방향(제안, 결정하지 않음):**
-  1. 재연결 때 마지막 명령의 턴이 재시작으로 끊긴 작업에 바로 상태 보고 요청을 보냅니다.
-  2. 또는 [개선 77](#77-게이트웨이-무중단-버전-업그레이드-실행-세대-2개와-세션-이관)(무중단 업그레이드)에서 진행 중인 턴을 끊지 않게 합니다.
-  - 두 방향 모두 `src/work.ts` 또는 `src/work-watch.ts`를 바꿉니다. 다른 작업(3204d80e, 1b6ff6e0)이 같은 영역을 고치는 중이라 이 작업에서는 고치지 않았습니다.
-- **수정(작업 48d0a187, 방향 1):** 작업 감시자(`src/work-watch.ts` `judge`)는 OMO 연결이 끊길 때 실행 중이던 작업(저장 상태 이유 `omo_disconnected`)이 재연결 뒤 멈춰 있고 마지막 명령에 보고가 없으면, 10분을 기다리지 않고 바로 상태 보고를 요청합니다. 끊기기 전에 이미 멈춰 있던 작업과 보고한 작업은 지금처럼 기다립니다. 끝난 작업은 열지 않고(버그 92), 결정 갱신 횟수도 그대로입니다(버그 113). 계약 테스트는 운영 기본값(10분)으로 5.7초 만에 통과합니다.
-- **담당:** 작업 48d0a187. **예정 버전:** 미정. **상태:** 수정 완료·배포 대기.
-- **근거:** `test/contract/update-restart-continuity.contract.test.ts`(요청 시간 기본값일 때 180초 동안 `state: unknown`, 작업 모델 요청 1번. `ZGW_WATCH_REPORT_REQUEST_MS=3000`일 때 통과), `src/work.ts` `readEvidence`, `src/work-watch.ts` `DEFAULT_WATCH`.
-
-### 111. npm 설치의 `/version`이 빌드 커밋을 "알 수 없음"으로 보임
-
-- **발견:** 2026-10-18 20:10 KST, 0.7.0-beta.17 업데이트 뒤 확인(작업 707b2653). 사용자가 몰랐던 문제입니다.
-- **증상(확인됨):** 이 맥의 npm 설치 0.7.0-beta.17에서 채팅 `/version`의 답이 "게이트웨이: 0.7.0-beta.17 (빌드 커밋 알 수 없음)"입니다. 운영 배포 절차(`docs/operator.md` "운영 배포의 버전 번호" 7)는 `/version`의 빌드 커밋을 확인하라고 합니다.
-- **원인(확인됨, 코드):** 게이트웨이는 빌드 커밋을 환경 변수 `ZGW_BUILD_SHA`에서만 읽습니다(`src/main.ts` `createVersionReport`의 `build: process.env.ZGW_BUILD_SHA`). 이 값은 Docker 배포만 넣습니다(`deploy.sh:86-88`, `Dockerfile:11-12`). npm 패키지(`scripts/release-pack.ts`)와 launchd plist는 이 값을 넣지 않습니다.
-- **영향 범위:** npm 설치 전체. 버전 번호는 맞게 보이므로 동작에는 영향이 없습니다. 같은 버전 안에서 어느 커밋을 설치했는지 `/version`으로 알 수 없습니다.
-- **수정 방향(제안, 결정하지 않음):** `release-pack`이 태그 커밋을 패키지 안 파일(예: `package.json`의 `zigmini.buildSha`)에 적고, 게이트웨이가 환경 변수가 없을 때 그 값을 읽습니다.
-- **수정(작업 48d0a187):** `release-pack`이 npm pack 직전에 태그 커밋을 `assets/build.json`(`{"commit":"<40자 SHA>"}`, git 무시 파일)에 적습니다. `/version`은 `ZGW_BUILD_SHA`가 없을 때 이 파일의 40자 16진수 SHA만 보입니다. Docker는 지금처럼 환경 변수를 쓰고(이미지에 `assets/`가 없음), checkout은 지금처럼 "알 수 없음"입니다. 파일에는 커밋 SHA 외 경로·이름이 없습니다.
-- **담당:** 작업 48d0a187. **예정 버전:** 미정. **상태:** 수정 완료·배포 대기.
-- **근거:** 운영 `/version` 답(2026-10-18T11:10:27Z, main seq 51513), 설치본 `src/main.ts:158`, `deploy.sh:86-88`, `Dockerfile:11-12`.
-
 ### 115. 개선 77의 뮤테이션 감시 테스트가 세대 라우터의 변이 하나를 잡지 못함
 
 - **발견:** 2026-10-18 23:48 KST, 작업 1d84266e의 dev 머지 전 로컬 `bun run test:mutation`(시드 1627216342). 사용자는 아직 모릅니다.
@@ -557,40 +410,6 @@
 - **고칠 방법(제안):** 위 경우를 감시 테스트에 더하거나, 동등 변이라면 근거와 함께 제외 목록(`EQUIVALENT`)에 넣습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `.omo/evidence/1d84266e/mutation/2026-10-18T144804.746Z-runtime-generations-seed1627216342.json`(main 체크아웃), `.omo/evidence/1d84266e/mutation.log`.
-### 116. 공개 npm 패키지에 운영자 개인 정보와 이 맥 운영 흔적이 들어 있음
-
-- **발견:** 2026-10-18, 배포 전 전역 검수(작업 25c2b26a). 사용자 지시로 시작한 검수에서 확인했습니다.
-- **증상(확인됨):** 이미 발행된 npm 패키지 0.7.0-beta.16, 0.7.0-beta.17, 0.8.0-beta.1에 다음이 들어 있습니다. 실제 값은 이 문서에 쓰지 않고 종류와 위치만 적습니다.
-  - 운영자 닉네임: 웹·게이트웨이의 닉네임 기본값과 세션 교체 인계문의 사용자 이름(`src/profile.ts`, `web/profile.js`, `web/index.html`, `src/hub.ts`, `src/schedule/notion.ts` 주석).
-  - 내부 OMO 검증 문서 `host/omo-check/patches/README.md`: 운영 GitHub 저장소 주소(계정 이름 포함), CI 실행 id, 이 맥의 운영 홈·worktree 경로, 운영 교체 기록.
-  - `CHANGELOG.md`: 이 맥의 기기 이름, 이 맥 전용 경로, 운영자 닉네임, 운영 사건 기록.
-  - 이 맥 운영 셸 스크립트(`host/launchd/*.sh`, `host/omo-bridge/restart.sh`, `host/omo-bridge/source-hash.sh`, `host/voice/lib.sh`, `host/voice/watch.sh`)와 운영 검증 도구(`host/omo-check/*.ts`, `host/heavy-slot.ts`): 옛 운영 홈 경로 기본값과 Docker 운영 절차 설명.
-  - 엔진 패치 매니페스트(`host/omo-check/patches/omo-5.1.19·5.1.30-gateway-port.manifest.json`)의 설명용 경로 2개, 일정 CLI의 개인 일정 같은 예시, TTS 서버 주석의 음성 시험 날짜.
-- **APK와 웹:** 발행본 3개의 APK(dex·리소스·assets)와 발행본 0.0.0-stage에서는 개인 문자열이 나오지 않았습니다. README의 앱 서명 인증서 SHA-256 지문은 사용자가 APK를 확인하라고 공개하는 값이라 그대로 둡니다.
-- **원인(확인됨):** `package.json` `files`가 `host/` 전체와 `CHANGELOG.md`를 넣었습니다. 발행 전 검사(`scripts/secret-scan.ts`)는 토큰·이메일·IP·홈 경로 형식만 보고, 이름·기기 이름·운영 경로는 보지 않았습니다. 바이너리(APK)는 건너뛰었습니다.
-- **수정(수정 완료·배포 대기):** 닉네임 기본값을 "나"로 바꾸고 인계문은 프로필 닉네임을 씁니다. 위 운영 문서·스크립트·도구와 `CHANGELOG.md`를 `files`에서 뺐습니다. 매니페스트·주석·예시를 일반 값으로 바꿨습니다. 재발 방지로 `scripts/private-strings.ts`가 패키지 파일과 APK(압축을 풀어 문자열까지)를 검사하고, 발견되면 `secret-scan`과 `release-pack`이 실패합니다. 개인 값은 저장소에 솔트 해시로만 두고, 이 맥 전용 목록(`~/.zigmini-release/private-strings`)은 저장소 밖에 둡니다. `package-shape`는 `CHANGELOG.md`, `AGENTS.md`, `rules.md`, 패치 예정 노트, 내부 문서가 패키지에 들어가면 실패합니다.
-- **남은 것:** 이미 발행된 3개 버전은 바꿀 수 없습니다. 새 버전 발행, deprecate 여부는 사용자 결정입니다(unpublish는 발행 72시간 안, 다른 패키지가 의존하지 않을 때만 가능).
-- **영향 범위:** 공개 npm 패키지를 받은 모든 사람이 볼 수 있습니다. 토큰·키·비밀번호는 들어 있지 않았습니다.
-- **담당:** 작업 25c2b26a. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
-- **근거:** 발행본 검사(`npm pack zigmini@<버전>` 후 전체 파일·APK 문자열 검사), `package.json` `files`, `scripts/private-strings.ts`, `test/unit/private-strings.test.ts`.
-
-### 118. 계약 테스트 `update-restart-continuity`가 업데이트 뒤 main 세션을 다시 열지 못해 가끔 실패함
-
-- **발견:** 2026-10-19 00:30 KST, 작업 35d3decb의 dev 머지 전 로컬 `bun run test:all`. 사용자는 아직 모릅니다.
-- **증상(확인됨):** `test/contract/update-restart-continuity.contract.test.ts`가 "turn for ZGW_TEST_MAIN_PING after-update did not complete within 120000ms"로 실패합니다. 다시 뜬 게이트웨이(gateway-2)가 main 세션을 열 때 브리지가 `open_session: session_path_in_use`로 두 번 거절합니다. 작업 35d3decb 브랜치와 변경 없는 dev 사본에서 각각 한 번씩, 모두 두 번 같은 모양으로 실패했습니다. 작업 1d84266e의 `test-all-2.log`에서는 통과했습니다. 그래서 늘 실패하지는 않습니다.
-- **원인(확인됨, 작업 293c7e06):**
-  1. 브리지는 SIGTERM을 받으면 OMO RPC 호스트에 SIGTERM을 보내고 그 호스트가 끝나기를 기다리지 않고 바로 끝납니다(`host/omo-bridge/bridge.ts` `shutdown`). 다시 뜬 브리지는 같은 소켓 경로에 새 호스트를 띄웁니다(`spawnOmo`). 그래서 이전 호스트가 정리하는 동안 두 호스트가 함께 살아 있습니다(로그 "socket path ... now owned by another host; leaving it"는 이전 호스트가 끝나며 남김).
-  2. 이전 호스트는 끝날 때까지 세션 파일 점유 기록(`<daemonDir>/reservations/*.json`)을 유지합니다. 새 호스트는 점유한 프로세스가 살아 있으면 `open_session`을 `session_path_in_use`와 `errorData.retry_after_ms: 2000`으로 거절합니다. OMO 문서는 이 거절을 "다시 시도할 응답"으로 정합니다(`docs/rpc.md` "session_path_in_use on the successor remains a retryable response").
-  3. 게이트웨이는 이 거절을 다시 시도하지 않았습니다. main 턴은 `error`로 끝났고, 시험은 `turn.completed`를 120초 기다리다 실패했습니다. 이전 호스트가 새 게이트웨이의 첫 열기보다 먼저 끝나면 통과했습니다. 그래서 결과가 시점에 따라 달랐습니다.
-  - 결정적 재현: 이전 브리지의 OMO 프로세스를 SIGSTOP으로 멈춰 점유를 유지한 채 브리지와 게이트웨이를 다시 띄웁니다. 수정 전에는 매번 `session_path_in_use` 뒤 `error`로 끝났습니다(약 4초).
-  - 엔진 차이(옛 홈 `~/.zigmini-gateway/omo/current`)는 원인이 아닙니다. 같은 엔진으로 결정적으로 재현했습니다.
-- **수정:** 게이트웨이의 세대 라우터(`src/omo/generations.ts`)가 `session_path_in_use`를 받으면 `retry_after_ms`(없으면 2초)만큼 기다렸다가 같은 세대에 다시 엽니다. 최대 60초 동안만 다시 시도하고, 그 뒤에는 지금처럼 오류를 냅니다. 다른 호스트의 점유를 빼앗지 않습니다. 다른 오류는 다시 시도하지 않습니다. `OmoCommandError`가 OMO 응답의 `errorData`를 담습니다. OMO 엔진 패치는 없습니다.
-- **영향 범위:** 확인된 것은 시험 실패뿐입니다. 운영 업데이트에서 같은 일이 생기면 업데이트 뒤 main 대화가 다시 열리지 않을 수 있습니다(미확인). dev 머지 전 `test:all`이 막힐 수 있습니다.
-- **추가 관찰(작업 48d0a187, 2026-10-19):** 버그 108 수정 브랜치(dev `82f8e4a` 기준)에서는 이 시험이 5.7초에 통과했습니다. 최신 dev `8d8fc0e`를 머지한 트리에서는 두 번 모두 같은 `session_path_in_use`로 실패했습니다. `/tmp`의 새 worktree에서 dev만, 또는 머지 전 커밋만 돌리면 작업이 끊기지 않고 끝나 마지막 검사(상태 보고 요청 확인)에서 실패했습니다. 그 뒤 dev `0b0cb00`을 다시 머지한 트리의 `test:all`에서는 통과했습니다. 시험 결과가 실행 환경과 시점에 따라 달라집니다. 로그: `.omo/evidence/48d0a187/test-all.log`, `contract-update-rerun.log`, `contract-update-origin-dev.log`, `contract-update-b5abdb2.log`(main 체크아웃).
-- **담당:** 작업 293c7e06(브랜치 `fix/bug118-session-path-293c7e06`). **예정 버전:** 다음 beta(0.8.0-beta.2). **상태:** 수정 완료·배포 대기.
-- **근거:** 재현 계약 테스트 "bug 118"(`test/contract/update-restart-continuity.contract.test.ts`), 감시 테스트 `bug118-*`(`test/unit/runtime-generations.guards.ts`), 증거 `.omo/evidence/bug118-293c7e06/`(main 체크아웃). 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃). 작업 25c2b26a: 최신 dev를 머지한 단위 브랜치의 `bun run test:all` 2번에서 같은 메시지로 실패했고, 이 테스트만 따로 돌리면 단위 브랜치와 깨끗한 dev 모두 통과했습니다.
-- **관찰(작업 240e4fe3, 2026-10-19, 수정 뒤 dev e935218 + 이 작업, OMO 5.1.35-zgw):** `bun run test:all` 한 번에서 `an update's bridge and gateway restart keeps the conversation and finishes the interrupted work`가 실패했습니다(`update-restart-continuity.contract.test.ts:276`, 업데이트 뒤 main 차례가 모델에 가지 않음, 로그에 gateway-2의 `open_session` `failed`/`remote_error` 뒤 재요청). 같은 트리에서 이 파일만 세 번 다시 돌리면 3/3 통과했습니다. 원인(`session_path_in_use`의 다른 경로인지)은 확인하지 않았습니다. 로그: `/tmp/zgw-240e-final3-all.log`(작업 끝에 지움, 요지는 이 줄).
-
 ### 119. Android 앱이 스트리밍 이벤트 하나마다 메인 스레드에서 상태 전체를 다시 계산해, main이 답하는 동안 화면 전체가 버벅일 수 있음
 
 - **발견:** 2026-10-19 작업 d0a79fdd(앱 렉 원인 조사). 사용자 보고 원문: "지금 앱에서 렉 개심하다", "화면 자체가 버벅인다. 모든 동작 느려짐". 폰은 adb에서 offline이어서 측정하지 못했습니다.
@@ -639,27 +458,6 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `ZGW_MUTATION_SEED=1939046677 bun test test/mutation/runtime-generations.test.ts`(origin/dev `1befd57`, 작업 256e74a3 브랜치 모두 23/24).
 
-### 124. main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음
-
-- **발견:** 2026-10-19 KST, 사용자 지시(작업 240e4fe3). 사용자 원문: "원래처럼 확인함에 필수든 선택이든 체크할거 있어도 메시지 보내고 그 다음 메시지 처리 할 수 있도록 수정해. 이거 확인함 왔다고 너 다음 메시지 보낸거 처리 안해주는거 개불편함"
-- **관련:** [버그 93](#93-질문과-무관한-채팅-한-줄이-main의-답-대기-없는-질문을-재확인-상태로-바꿔-확인함에서-고른-답이-버려짐). 0.8.0-beta.1에는 버그 93 수정이 없어서, 답을 기다리지 않는 질문은 채팅 한 줄에 재확인 상태가 되었습니다. 그래서 공통 규칙 1번은 허가·필수 질문을 `waitForAnswer: true`로 올리게 했습니다.
-- **증상(확인됨, 코드):** `waitForAnswer: true` 질문은 OMO 도구가 답(도구 결과)을 받을 때까지 끝나지 않습니다(`ask-user/tool.js`, 패치로 시간 초과도 없음). 그동안 main 차례는 진행 중이고, 새 채팅은 그 차례 뒤에 쌓여 답이 온 뒤에야 main에 전달됩니다.
-- **수정(게이트웨이에서 강제):** main(작업이 아닌 대화)의 질문 카드가 마감 시각 없이(답 대기) 오면, 게이트웨이가 결정 항목을 `bindingState` `closed`, `reason` `main_released`(상태 `pending`)로 바꾸고 OMO 대기를 바로 끝냅니다(`Hub.openQuestion`, `DecisionService.releaseMainWait`). OMO에는 `ZGW_QUESTION_OPEN` 안내(사용자 답이 아님, 답은 나중에 `ZGW_DECISION_COMMAND`로 옴, 그때까지 그 질문에 걸린 일은 하지 않음)를 담은 응답을 보냅니다. 이 응답의 해결 이벤트는 사용자 답으로 처리하지 않습니다. 질문은 확인함에 남고 시간 초과가 없습니다. 사용자의 답은 기존 '이어서 답하기(resume)' 경로로 main에 사용자 메시지(질문 원문, 고른 답)로 갑니다. 채팅 카드에서 고른 답(`input.action`)도 resume으로 보냅니다. 이렇게 열어 둔 질문은 게이트웨이 상태(`approvals`)에 계속 들어가서, 폰의 질문 알림과 다시 연결한 화면의 카드가 유지됩니다(게이트웨이를 다시 시작해도 저장된 결정에서 다시 만듭니다). 지시문만 바꾸는 방식은 모델이 `waitForAnswer: true`를 쓰면 다시 멈추므로 택하지 않았습니다. OMO 패치 방식은 OMO 재빌드·교체가 필요해서 택하지 않았습니다.
-- **선택 질문(`waitForAnswer: false`):** 지금처럼 main을 멈추지 않습니다. 버그 93 수정으로 채팅 뒤에도 답할 수 있습니다. 30분 뒤 OMO 대기가 끝나도(`expired`) 확인함에 남고 resume으로 답할 수 있습니다.
-- **작업 세션:** 바꾸지 않습니다. 작업의 필수 질문은 그 작업만 멈춥니다. main이 아니므로 사용자의 채팅을 막지 않습니다.
-- **규칙:** 공통 규칙 1·3번과 main 지시문(`host/omo-bridge/task-control.ts`)을 새 동작에 맞췄습니다.
-- **담당:** 작업 240e4fe3. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기. 브리지 지시문 변경은 브리지 재시작 뒤 새 세션부터 적용됩니다. 게이트웨이 강제는 게이트웨이 업데이트만으로 적용됩니다.
-- **근거:** `src/hub.ts` `openQuestion`·`handleScopedQuestionResolution`, `src/decisions.ts` `releaseMainWait`·`info`, `src/store.ts` `RESUMABLE_CLOSED`, 계약 테스트 `test/contract/main-question-nonblocking.contract.test.ts`(실제 브리지·OMO·가짜 모델), `test/contract/blocked-main-question.contract.test.ts`.
-
-### 125. main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음
-
-- **발견:** 2026-10-19 KST, 사용자가 겪음(main 전달, 작업 240e4fe3 명령 2). 결정 `48488290`, `f155f872`.
-- **증상(확인됨):** main이 재확인 명령에 `zgw_work_report(kind=question, details.replacement={method:"question", required:true, payload:{questions:[...]}})`로 새 질문을 올렸습니다. 확인함 카드에 선택지가 보이지 않았습니다. `ask_user_question`으로 올린 원래 질문(`6ee45c3b`)은 선택지가 보였습니다.
-- **원인(확인됨, 운영 API·코드):** 운영 `/api/decisions`의 `f155f872` payload는 `questions`만 있고 질문 `id`가 없습니다(0.8.0-beta.1에는 버그 85의 id 보정이 없음). Android는 질문을 `Question`(`id` 필수, `Protocol.kt:271-272`)으로 읽고, 실패하면 질문 목록을 비웁니다(`Decisions.kt` `asActionRequest`의 `runCatching`). 그래서 선택지가 하나도 보이지 않습니다. 원래 질문 payload에는 `title`, `detail`, `options: []`, `questions`(id 있음)가 있었습니다. 웹은 저장된 선택지를 id 없이도 보이지만(`originalChoices`), 답 양식은 질문 id로 답을 모읍니다. 사용자가 본 화면(웹·앱)은 미확인입니다.
-- **수정:** 게이트웨이가 교체 질문을 `ask_user_question` 카드와 같은 모양으로 저장하고 보냅니다(`replacementQuestionPayload`: 질문 id `q1`…, `title`은 질문 머리글을 `·`로 이은 값, `detail` `""`, `options` `[]`). 이미 저장된 id 없는 교체 질문은 바꾸지 않습니다. 그런 질문은 확인함에서 지우고 main이 다시 묻게 해야 합니다.
-- **담당:** 작업 240e4fe3. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
-- **근거:** 운영 `GET /api/decisions`(2026-10-19, 읽기 전용) `f155f872` payload, `android/core/src/main/kotlin/dev/zigmini/core/Protocol.kt:271-272`, `Decisions.kt` `asActionRequest`, `web/decisions.js` `originalChoices`, `src/store.ts` `replaceDecisionFromReport`. 시험: `test/unit/main-question-release.guards.ts`(교체 질문 모양), `DecisionStateTest.aReplacementQuestionShowsItsChoicesOnlyInTheStoredCardShape`.
-
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
@@ -668,7 +466,7 @@
 | --- | --- | --- | --- | --- |
 | 14 | 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영) | 미착수(사용자가 구현 보류) | 미정 | 미배정 |
 | 26 | OMO 검증 전용 예약 활성화 | 코드 beta.9 출하, npm 구조 이전은 0.7.0-beta.15 출하, 예약 disabled/미등록 유지 | 활성화 미정(별도 허가) | 활성화 미배정 |
-| 36 | [Android 지그 파티클의 흰 점 소폭 축소와 선명도 개선](#36-android-지그-파티클의-흰-점-소폭-축소와-선명도-개선) | 수정 완료·배포 대기(형님 화면 확인 전) | 미정 | 작업 48d0a187 |
+| 36 | [Android 지그 파티클의 흰 점 소폭 축소와 선명도 개선](#36-android-지그-파티클의-흰-점-소폭-축소와-선명도-개선) | 0.8.0-beta.2 출하(가장 밝은 흰 점 15% 줄임), 형님 화면 확인 대기 | 감소량 조정은 미정 | 작업 48d0a187 |
 | 39 | [작업 완료 보고의 기계 확인 신호와 게이트웨이 재확인](#39-작업-완료-보고의-기계-확인-신호와-게이트웨이-재확인) | 미착수 | 미정 | 미배정 |
 | 41 | [웹·앱 채팅 안 지도 표시 (카카오맵·구글 지도, 1단계 마커)](#41-웹앱-채팅-안-지도-표시-카카오맵구글-지도-1단계-마커) | 미착수 | 미정 | 미배정 |
 | 44 | [새 테스트의 20% 이상을 뮤테이션 감시 테스트로 지정하고 실행마다 무작위 코드 변이로 검증](#44-새-테스트의-20-이상을-뮤테이션-감시-테스트로-지정하고-실행마다-무작위-코드-변이로-검증) | 일부 적용(43번 테스트) | 미정 | 미배정 |
@@ -676,7 +474,6 @@
 | 77 | [게이트웨이 무중단 버전 업그레이드 (실행 세대 2개와 세션 이관)](#77-게이트웨이-무중단-버전-업그레이드-실행-세대-2개와-세션-이관) | 무중단 업데이트(실행 세대 2개, 네이티브 drain 이관)는 0.8.0-beta.1 출하. 필수 질문 바로 이관의 OMO 패치는 미완 | 0.8.0 | 작업 1b6ff6e0 |
 | 94 | [사용자·공개용 문서를 영어 기본으로 바꾸고 한국어 판을 별도 파일로 제공](#94-사용자공개용-문서를-영어-기본으로-바꾸고-한국어-판을-별도-파일로-제공) | 미착수 | 미정 | 미배정 |
 | 112 | [GitHub Actions 결제가 막혔을 때 이 맥을 self-hosted runner로 CI 돌리기](#112-github-actions-결제가-막혔을-때-이-맥을-self-hosted-runner로-ci-돌리기) | 미착수 | 미정 | 미배정 |
-| 114 | [Android 앱 버전 정보를 연결 상태 짧게 누르기 화면(게이트웨이 연결 관리)으로 옮기기](#114-android-앱-버전-정보를-연결-상태-짧게-누르기-화면게이트웨이-연결-관리으로-옮기기) | 미착수 | 미정 | 미배정 |
 
 ### 14. 작업 감시자 개선: 대기 원인·하위 작업 수 복구·상태 표시 보강 (Herdr·DAG 조사 반영)
 
@@ -747,7 +544,7 @@
 - **영향 범위:** Android 작업 상태창의 지그 파티클 세부 표현과 흰 점 밀도. 웹과 연결 끝점 배치는 이 항목의 변경 대상이 아닙니다.
 - **근거:** 2026-10-08 사용자 요청(작업 `549a776e`, 명령 3) "패치 추가할거 또 있다. 앱에 작업 상태창 지그 파티클을 좀 더 디테일하게 다듬어줘. 지금 흰 점이 너무 많은거 같아서 아주 조금만 흰 점을 줄이면 더 선명하게 느껴질거 같음." 같은 작업 명령 4의 피드백 모드 선택: "그 작업 할 때는 나랑 그 보면서 작업하는 모드 그거 뭐였지? 그걸로 진행하자". 코드 참고: dev `36d41a4`의 `android/app/src/main/kotlin/dev/zigmini/app/ui/ParticleHub.kt:232-296`(공전 파티클·캐릭터 점 그리기).
 - **기록 범위:** 요청과 향후 실행 방식만 기록합니다. 구현하지 않았으며 beta.10 출하 변경에 포함하지 않습니다.
-- **담당:** 미배정. **예정:** 미정. **상태:** 미착수.
+- **담당:** 작업 48d0a187. **예정:** 감소량 조정은 미정. **상태:** 가장 밝은 흰 점의 15%를 그리지 않는 변경을 0.8.0-beta.2에 출하했습니다([CHANGELOG](../CHANGELOG.md#080-beta2---2026-10-19)). 형님의 화면 확인을 기다립니다. 확인 결과에 따라 감소량을 조정합니다.
 
 ### 39. 작업 완료 보고의 기계 확인 신호와 게이트웨이 재확인
 
@@ -948,43 +745,6 @@
   3. GitHub 문서는 self-hosted runner 사용을 무료로 적습니다(https://docs.github.com/en/billing/concepts/product-billing/github-actions). 결제 실패 상태에서도 self-hosted job이 시작되는지는 확인하지 않았습니다(미확인).
 - **위험:** runner는 운영 게이트웨이와 같은 맥에서 저장소 코드를 실행합니다. 공용 무거운 명령 잠금(`/tmp/zgw-heavy.lock`)과 운영 `ZGW_*`·`ZIGMINI_*` 변수 격리(버그 97)를 함께 적용해야 합니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-
-### 114. Android 앱 버전 정보를 연결 상태 짧게 누르기 화면(게이트웨이 연결 관리)으로 옮기기
-
-- **요청(사용자, 2026-10-18):** "야 앱에서 omo 연결됨 누르면 눌렀을 때 나오는 화면에서 버전정보 왜 뺏냐?"에 이어 "길게 눌러서 보는 버전 정보를 짧게 눌렀을 때 나오는 화면으로 옮기는거 예정에 추가해".
-- **지금 동작(확인됨, dev `9476857`):**
-  - 채팅 머리의 연결 상태 표시("omo 연결됨", testTag `connection-status`)를 짧게 누르면 "게이트웨이 연결 관리" 화면이 열립니다(`android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:645`, `:647`의 `actions.setGatewaysOpen(true)`). 이 화면에는 앱 버전이 없습니다.
-  - 길게 누르면 별도 "앱 버전" 화면이 열립니다(`Screens.kt:645`, `:648`의 `onVersion()`). 이 화면은 `BuildConfig.VERSION_NAME`과 `VERSION_CODE`를 보입니다(`Screens.kt:251`~`:273`, testTag `app-version`, `app-version-name`, `app-version-code`, `app-version-close`).
-- **바뀐 경위(확인됨, git log):** 앱 버전 화면은 커밋 `c17abfe`(2026-10-08, backlog 29)에서 길게 누르기로만 붙었습니다. 그때 짧게 누르기에는 동작이 없었습니다. 커밋 `60db504`(2026-10-15, 개선 88·89, 0.7.0-beta.15부터 포함)가 짧게 누르기에 게이트웨이 연결 관리 화면을 붙였습니다(`detectTapGestures(onTap = ...)`과 접근성 `onClick` 추가). 버전 정보를 지운 커밋은 없습니다. 사용자는 짧게 누르면 버전이 보이던 것으로 기억합니다. 실제로는 길게 누르기에서만 보였습니다.
-- **바꿀 방향(제안):**
-  1. 게이트웨이 연결 관리 화면에 앱 버전 이름과 번호(`VERSION_NAME`, `VERSION_CODE`)를 넣습니다.
-  2. 기본 제안은 활성 게이트웨이의 버전도 같은 화면에 함께 보이는 것입니다. 구현 때 정합니다.
-  3. 길게 누르기는 같은 연결 관리 화면을 열거나 지금처럼 앱 버전 화면을 엽니다. 구현 때 정합니다.
-- **영향:** Android 앱만 바뀝니다. 게이트웨이·웹·API는 바뀌지 않습니다. 사용자가 새 APK를 설치해야 적용됩니다.
-- **관련 테스트·문서:** `android/app/src/test/kotlin/dev/zigmini/app/AppVersionTest.kt:52`~`:56`은 길게 누르기로 `app-version` 화면을 엽니다. 동작을 바꾸면 이 테스트와 `android/DESIGN.md:79`~`:80`의 testTag 설명을 함께 바꿉니다.
-- **수정:** 게이트웨이 연결 관리 화면(`PairingScreen`)에 앱 버전 `versionName (versionCode)`과 게이트웨이 버전(`/api/update/status`의 `current`, 없으면 "알 수 없음")을 넣음. 길게 누르기 화면은 그대로.
-- **담당:** 작업 1d84266e(브랜치 `fix/bugs93-91-85-imp114-1d84266e`). **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
-- **근거:** `Screens.kt:251`~`:280`, `:616`~`:650`(dev `9476857`), 커밋 `c17abfe`, `60db504`의 `Screens.kt` 변경, 작업 dc281944.
-
-### 117. 에이전트 규칙 파일(패키지 공통 + 설치별)과 Docker 운영 문서 정리
-
-- **요청(사용자, 2026-10-18):** "너 기억에만 있는 내용을 전역 규칙 파일에 추가하는데 그것들을 다른 환경에서 bun을 통해서 zigmini 배포한거 설치한대서도 사용할 수 있게 해야되는데", "omo 전역 AGENTS.md 혹은 게이트웨이의 AGENTS.md 어디든 도커 베이스로 운영 배포하는거 써둔건 흔적 안남게 정리해야됨." 확인함 답: 규칙은 "패키지 규칙 + 설치별 규칙", Docker 정리는 "AGENTS.md와 문서까지"(코드와 이 맥의 Docker 보존본은 남김).
-- **바꾼 것:** 브리지가 main·작업 세션 지시문 뒤에 패키지의 `assets/agent/gateway-rules.md`(공통 14개 항목, 개인 값 없음)와 `~/.zigmini/rules.md`(설치별, 패키지·저장소 밖)를 붙입니다(`src/agent-rules.ts`, `host/omo-bridge/task-control.ts`). 주석은 빼고, 없는 파일·주석만 있는 파일·32KB 초과·읽을 수 없는 파일은 건너뜁니다. 세션마다 브리지 로그에 파일 이름과 상태만 한 줄 남깁니다. `zigmini setup`은 `rules.md`가 없을 때만 주석만 있는 파일을 만듭니다. 반영 시점은 새 세션(새 대화, 세션 교체, 브리지 재시작, 업데이트)입니다.
-- **문서:** `AGENTS.md`, `docs/operator.md`, `docs/design-v0.md`, `docs/tts-custom-voice.md`, `host/omo-check/patches/README.md`의 현재 절차에서 Docker 운영 배포(`deploy.sh`, `restart.sh`, compose, 컨테이너 DB 규칙)를 npm 방식(`zigmini update`, launchd `com.zigmini.*`, `~/.zigmini`)으로 바꿨습니다. `docs/operator.md`에 "에이전트 규칙 파일" 절을 새로 두었습니다. 사용자 전역 `~/.omo/agent/AGENTS.md`에는 Docker 운영 배포 문장이 없어 바꾸지 않았습니다.
-- **항목 이동(사용자, 2026-10-19):** "맞아 3가지는 옮겨라." 공통 규칙의 옛 9번(무거운 명령 공용 잠금), 11번(모르는 버그 기록·알림), 14번(배포 순서와 단계별 허가)은 이 맥의 개발 방식이라 공통 파일에서 빼고 번호를 다시 매겼습니다. 세 항목은 이 맥의 `~/.zigmini/rules.md`(패키지·저장소 밖)로 옮겼습니다.
-- **남은 것:** `docs/diagrams/architecture.html`·`.png`(dev `527099e` 기준 그림)는 아직 Docker 게이트웨이로 그려져 있습니다. 다시 그리고 PNG를 다시 찍는 일은 따로 합니다. `host/omo-check/patches/README.md`의 지난 릴리스 기록(beta.8·10·12, 5.1.10·5.1.19 검증 증거)은 당시 기록이라 그대로 두었습니다.
-- **영향:** 이 기능이 들어간 버전으로 업데이트한 설치부터 적용됩니다. 0.8.0-beta.1은 규칙 파일을 읽지 않습니다. 호환성 영향은 없습니다.
-- **담당:** 작업 35d3decb. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기(dev 머지).
-- **근거:** `src/agent-rules.ts`, `test/unit/agent-rules.test.ts`, `test/contract/agent-rules.contract.test.ts`, `test/mutation/agent-rules.test.ts`.
-
-### 122. 게이트웨이 OMO를 5.1.30에서 5.1.35로 올리기
-
-- **요청(사용자, 2026-10-19):** "그리고 이번 배포에는 게이트웨이 omo 버전 업데이트 체크해서 반영하는것도 적용해라." main 해석: beta.2에서 게이트웨이가 쓰는 OMO를 npm 최신으로 한 번 올립니다. 자동 OMO 업데이트 기능은 만들지 않습니다.
-- **바꾼 것:** `src/engine/compat.json`을 OMO 5.1.35 / senpi 2026.10.16으로 고정했습니다(스레드 스키마 7 그대로). 5.1.30 패치 두 개(게이트웨이 이식, 답 대기 질문 재개)를 파일별 3방향 병합으로 5.1.35에 옮겨 `omo-5.1.35-gateway-port.patch` 하나와 매니페스트(30개 파일의 원본·패치 SHA-256)를 만들었습니다. 4개 파일의 충돌은 모두 옆 줄 변경이었고 양쪽을 살렸습니다. 상류가 흡수한 게이트웨이 패치는 없습니다. 자세한 내용은 `host/omo-check/patches/README.md`의 "OMO 5.1.35 gateway port"입니다.
-- **업데이트 흐름:** npm 설치의 업데이트(웹 설정 "업데이트", `zigmini update`)는 엔진 고정이 바뀐 것을 보고 `setup --engine-only`로 새 OMO를 내려받아 패치하고 `omo/current`를 바꿉니다. 실패하면 이전 `5.1.30-zgw` 링크로 되돌립니다. 라이선스(`omo/LICENSE-ACCEPTED.json`)와 전체 권한 동의는 내용이 같아 다시 묻지 않습니다.
-- **영향:** 엔진이 바뀌므로 업데이트 중 진행 중인 턴이 끊길 수 있습니다. 5.1.30 패치는 되돌리기용으로 남깁니다.
-- **담당:** 작업 256e74a3. **예정 버전:** 0.8.0-beta.2. **상태:** 수정 완료·배포 대기(dev 머지).
-- **근거:** `host/omo-check/patches/omo-5.1.35-gateway-port.manifest.json`, `.omo/evidence/omo-5135-256e74a3/`.
 
 ## 운영 메모 (제품 버그 아님)
 
