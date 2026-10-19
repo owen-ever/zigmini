@@ -414,7 +414,7 @@
 - **영향 범위:** 테스트만입니다. 운영 동작에는 영향이 없습니다. 무작위 시드가 이 변이를 고르면 `bun run test:mutation`이 실패하므로 다른 작업의 dev 머지 전 확인이 막힐 수 있습니다.
 - **고칠 방법(제안):** 위 경우를 감시 테스트에 더하거나, 동등 변이라면 근거와 함께 제외 목록(`EQUIVALENT`)에 넣습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** `.omo/evidence/1d84266e/mutation/2026-10-18T144804.746Z-runtime-generations-seed1627216342.json`(main 체크아웃), `.omo/evidence/1d84266e/mutation.log`.
+- **근거:** `.omo/evidence/1d84266e/mutation/2026-10-18T144804.746Z-runtime-generations-seed1627216342.json`(main 체크아웃), `.omo/evidence/1d84266e/mutation.log`. 재현(2026-10-19, 작업 182ee9fb, 버그 134 머지 뒤 줄 번호 `:356`): 시드 1646689420에서 같은 변이가 살아남아 23/24(`.omo/evidence/rotation-86-182ee9fb/mutation.log`, main 체크아웃).
 ### 120. 업데이트 대상 확인의 뮤테이션 감시 테스트가 엔진 리비전 조건의 변이 하나를 잡지 못함
 
 - **발견:** 2026-10-19, 작업 65321ce9(공통 규칙 세 항목 이동)의 dev 머지 전 로컬 `bun run test:mutation`. 이 작업은 문서만 바꿨고 코드는 바꾸지 않았습니다. 사용자는 아직 모릅니다.
