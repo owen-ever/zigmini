@@ -251,12 +251,17 @@ export async function runMutant(mutant: Mutant, spec: GuardSpec): Promise<Mutant
  * Runs the unmutated tree (the given mutant with its line unchanged). It must survive within a tenth of the limit;
  * otherwise the run fails, because a timeout verdict is only trustworthy when ordinary runs finish far inside the limit.
  */
+/** The time the unmutated control may take: a tenth of the per-mutant limit. */
+export function controlBudgetMs(limitMs: number): number {
+	return limitMs / 10;
+}
+
 export async function runControl(mutant: Mutant, spec: GuardSpec,
 	run: (mutant: Mutant) => Promise<MutantResult> = (control) => runMutant(control, spec)): Promise<MutantResult> {
 	const limitMs = mutantLimitMs(spec);
 	const control = await run({ ...mutant, id: `control-${mutant.file}`, after: mutant.before });
 	if (control.killedBy !== null) throw new Error(`mutation_control_killed: ${control.killedBy}`);
-	if (control.ms! > limitMs / 10) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${limitMs} ms mutant limit`);
+	if (control.ms! > controlBudgetMs(limitMs)) throw new Error(`mutation_control_slow: ${control.ms} ms is over a tenth of the ${limitMs} ms mutant limit`);
 	console.log(`MUTATION_CONTROL ms=${control.ms} limit=${limitMs}`);
 	return control;
 }
