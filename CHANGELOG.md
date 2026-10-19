@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 버그 119 수정: main이 답하는 동안 Android 앱이 버벅이던 문제를 줄였습니다. 앱은 `thinking.delta`를 버리고, 답 조각(`message.delta`)을 64ms씩 모아 한 번에 반영하며, 이때 질문 카드·확인함 연결을 다시 계산하지 않고, 스트리밍 답의 마크다운은 마지막 줄만 다시 처리합니다. 게이트웨이는 앱 연결(hello client `android`)에 `thinking.delta`를 보내지 않습니다. 웹은 그대로입니다. 최종 답, 메시지 순서, 카드 표시는 같습니다. 옛 앱·옛 게이트웨이와 섞여도 동작합니다. 효과를 보려면 새 APK와 npm 발행·운영 업데이트가 필요합니다.
+
 ## 0.8.0-beta.2 - 2026-10-19
 
 확인함 질문과 main의 대기(버그 124·93·85·91·125), 업데이트·재시작 뒤 이어가기(버그 118·108), 공개 패키지의 개인 정보 제거(버그 116), OMO 5.1.35 이전(개선 122)을 출하하는 릴리스입니다. 버전: `package.json`과 Android `versionName` `0.8.0-beta.2`, Android `versionCode` 21. OMO 고정 버전은 `src/engine/compat.json`의 OMO `5.1.35` / senpi `2026.10.16`입니다. npm `zigmini@0.8.0-beta.2`(dist-tag `latest`)로 발행합니다.
