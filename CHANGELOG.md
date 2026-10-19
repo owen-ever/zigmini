@@ -5,7 +5,6 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - 문서(개선 94): 사용자·공개용 문서 4개(`README.md`, `docs/operator.md`, `docs/second-mac-check.md`, `android/README.md`)를 영어 기본으로 바꾸고, 한국어 판을 같은 폴더의 `.ko.md`로 두었습니다. 각 파일 첫 줄에서 다른 언어 판으로 갑니다. npm 페이지와 설치본의 `README.md`가 영어가 되고, 한국어 `README.ko.md`도 패키지에 들어갑니다. 한국어 절 링크는 `.ko.md`로 옮겼습니다. 오래된 내용(옛 예시 버전, setup 단계, 명령 표, 업데이트 거절 조건, 앱 등록·업데이트, 무중단 업데이트 설명, OMO 버전)도 현재 코드에 맞춰 두 판 모두 고쳤습니다. 코드 동작과 호환성은 바뀌지 않습니다.
-
 - 문서: 패치 예정 노트에 버그 134(업데이트 세대 교체 직후 세션 열기가 `session_held`로 거절되면 다시 시도하지 않아 작업 세션이 약 25분 이어지지 않음)를 더했습니다. 0.8.0-beta.3 업데이트에서 관찰했습니다. 코드는 바꾸지 않았고 사용자 동작도 바뀌지 않습니다.
 ## 0.8.0-beta.3 - 2026-10-19
 
