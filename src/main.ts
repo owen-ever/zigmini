@@ -29,6 +29,7 @@ import {
 	SYSTEM_NETWORK,
 } from "./enroll.ts";
 import { ACCESS_PATH, handleAccessApi, pingAccess, systemTailscale } from "./cli/access.ts";
+import { CHAT_TOPIC, showsThinking, THINKING_TOPIC, topicOf } from "./client-topics.ts";
 import { APK_DIR, APK_PATH, APP_DOWNLOAD_LINK_PATH, APP_VERSION_PATH, ApkSource, appVersion, createDownloadLink, DownloadLinks, serveApk } from "./app-download.ts";
 import { loadConfig } from "./config.ts";
 import { memoUpdatedData, parseMemoPatch } from "./memo-images.ts";
@@ -142,7 +143,6 @@ const updateApi: UpdateApiDeps = {
 	now: () => new Date(),
 };
 
-const TOPIC = "clients";
 let publish: (envelope: Envelope) => void = () => {};
 const hub = new Hub(
 	store,
@@ -397,6 +397,7 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 				// question cannot race into a phone notification between those adjacent frames.
 				questionNotifications.setWebPresence(ws, true);
 			}
+			if (!showsThinking(msg.data?.client)) ws.unsubscribe(THINKING_TOPIC);
 			const state = hub.snapshot();
 			const snapshot = { ...state, approvals: omoCheckNotifications.filterApprovals(state.approvals) };
 			// While omo is reconnecting, Hub intentionally clears its in-memory question cards until
@@ -806,7 +807,10 @@ async function routeApi(req: Request, url: URL): Promise<Response> {
 
 const websocket: WebSocketHandler<Conn> = {
 	open(ws) {
-		if (!ws.data.notifyOnly) ws.subscribe(TOPIC);
+		if (!ws.data.notifyOnly) {
+			ws.subscribe(CHAT_TOPIC);
+			ws.subscribe(THINKING_TOPIC);
+		}
 		if (ws.data.trusted && !ws.data.notifyOnly) ws.subscribe(TRUSTED_TOPIC);
 		const id = ws.data.deviceId;
 		if (id) {
@@ -837,8 +841,9 @@ publish = (e) => {
 	if (!omoCheckNotifications.allow(e)) return;
 	questionNotifications.onEnvelope(e);
 	const text = JSON.stringify(e);
-	trustedServer.publish(TOPIC, text);
-	lanServer?.publish(TOPIC, text);
+	const topic = topicOf(e.type);
+	trustedServer.publish(topic, text);
+	lanServer?.publish(topic, text);
 	// A decision change can change a work's 입력 대기 state (its open decisions, or its status after a delivered answer).
 	if (e.type === "activity.updated" || e.type === "conversation.created" || e.type === "decision.updated") workStatus.schedule();
 };
