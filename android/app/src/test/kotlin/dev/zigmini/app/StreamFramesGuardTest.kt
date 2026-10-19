@@ -66,7 +66,10 @@ internal val shippedBuffer: () -> BufferOps = { DeltaBuffer().let { b -> BufferO
 
 private fun rethrow(e: InvocationTargetException): Nothing = throw e.targetException
 
-internal object StreamFramesMutator : CodeMutator("dev.zigmini.core.StreamFramesKt", { it == "streamFrameOf" || it == "mergeDelta" }, emptyMap()) {
+internal object StreamFramesMutator : CodeMutator(
+    "dev.zigmini.core.StreamFramesKt", { it == "streamFrameOf" || it == "mergeDelta" },
+    mapOf(Regex("mergeDelta@ARETURN#[012]:returnNull") to "the three early exits of mergeDelta already return null; null in place of null changes nothing"),
+) {
     fun kindOf(bytes: ByteArray): FrameKind {
         val method = load(bytes).declaredMethods.single { it.name == "streamFrameOf" }
         return { e -> try { (method.invoke(null, e) as Enum<*>).name } catch (x: InvocationTargetException) { rethrow(x) } }
