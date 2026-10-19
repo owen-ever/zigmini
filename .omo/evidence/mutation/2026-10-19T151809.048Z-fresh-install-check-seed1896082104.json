@@ -1,0 +1,231 @@
+{
+  "target": "plan Todo 32 scripts/fresh-install-check.ts",
+  "seed": 1896082104,
+  "count": 20,
+  "candidates": 116,
+  "excluded": {},
+  "ms": 979,
+  "results": [
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#0#\"models.json\": `${JSON.stringify({ providers: { fake: { baseUrl: `http://127.0.0.1:${modelPort}/v1`, api: \"openai-completions\", apiKey: \"fake\", models: [{ id: \"fake-1\", reasoning: true }] } } }, null, 2)}\\n`,",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 255,
+      "operator": "number-shift",
+      "before": "\t\t\"models.json\": `${JSON.stringify({ providers: { fake: { baseUrl: `http://127.0.0.1:${modelPort}/v1`, api: \"openai-completions\", apiKey: \"fake\", models: [{ id: \"fake-1\", reasoning: true }] } } }, null, 2)}\\n`,",
+      "after": "\t\t\"models.json\": `${JSON.stringify({ providers: { fake: { baseUrl: `http://127.0.0.1:${modelPort}/v1`, api: \"openai-completions\", apiKey: \"fake\", models: [{ id: \"fake-2\", reasoning: true }] } } }, null, 2)}\\n`,",
+      "killedBy": "fake-agent-folder-points-at-the-fake-model: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#0#return /^\\d{14}$/.test(id);",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 80,
+      "operator": "number-shift",
+      "before": "\treturn /^\\d{14}$/.test(id);",
+      "after": "\treturn /^\\d{15}$/.test(id);",
+      "killedBy": "run-id-is-fourteen-digits: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#return { ok: failed === 0 && passed > 0, passed, failed, skipped: count(\"skip\") };",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 239,
+      "operator": "equality-flip",
+      "before": "\treturn { ok: failed === 0 && passed > 0, passed, failed, skipped: count(\"skip\") };",
+      "after": "\treturn { ok: failed !== 0 && passed > 0, passed, failed, skipped: count(\"skip\") };",
+      "killedBy": "summary-is-ok-only-without-failures-and-with-a-pass: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#negation-removal#0#if (!(env.ZIGMINI_LAUNCHD_PREFIX ?? \"\").startsWith(`${LABEL_ROOT}.`)) problems.push(\"launchd_prefix_not_isolated\");",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 174,
+      "operator": "negation-removal",
+      "before": "\tif (!(env.ZIGMINI_LAUNCHD_PREFIX ?? \"\").startsWith(`${LABEL_ROOT}.`)) problems.push(\"launchd_prefix_not_isolated\");",
+      "after": "\tif ((env.ZIGMINI_LAUNCHD_PREFIX ?? \"\").startsWith(`${LABEL_ROOT}.`)) problems.push(\"launchd_prefix_not_isolated\");",
+      "killedBy": "isolation-accepts-the-qa-environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#statement-deletion#0#if (fromRegistry !== null && parseVersion(fromRegistry) === null) return `--from-registry 에는 버전이 필요합니다: ${fromRegistry}`;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 112,
+      "operator": "statement-deletion",
+      "before": "\tif (fromRegistry !== null && parseVersion(fromRegistry) === null) return `--from-registry 에는 버전이 필요합니다: ${fromRegistry}`;",
+      "after": "",
+      "killedBy": "parse-args-refuses-bad-input: --from-registry latest",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#logical-flip#0#return url !== null && /^https?:\\/\\/[^/]+$/.test(url) ? url : null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 212,
+      "operator": "logical-flip",
+      "before": "\treturn url !== null && /^https?:\\/\\/[^/]+$/.test(url) ? url : null;",
+      "after": "\treturn url !== null || /^https?:\\/\\/[^/]+$/.test(url) ? url : null;",
+      "killedBy": "enroll-url-reads-only-an-app-address: zigmini://enroll?v=1&u=http%3A%2F%2F192.168.0.5%3A18641%2Fx&t=tok&g=gid&n=zig",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#1#return text.replace(/[A-Za-z0-9_-]{32,}/g, (match) => /^zigmini-qa-32-\\d{14}(?:-bun)?$/.test(match) ? match : `<redacted ${match.slice(0, 4)} len=${match.length}>`);",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 194,
+      "operator": "number-shift",
+      "before": "\treturn text.replace(/[A-Za-z0-9_-]{32,}/g, (match) => /^zigmini-qa-32-\\d{14}(?:-bun)?$/.test(match) ? match : `<redacted ${match.slice(0, 4)} len=${match.length}>`);",
+      "after": "\treturn text.replace(/[A-Za-z0-9_-]{32,}/g, (match) => /^zigmini-qa-33-\\d{14}(?:-bun)?$/.test(match) ? match : `<redacted ${match.slice(0, 4)} len=${match.length}>`);",
+      "killedBy": "redact-keeps-four-characters-and-length: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#relational-flip#0#for (let i = 0; i < argv.length; i++) {",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 98,
+      "operator": "relational-flip",
+      "before": "\tfor (let i = 0; i < argv.length; i++) {",
+      "after": "\tfor (let i = 0; i <= argv.length; i++) {",
+      "killedBy": "parse-args-run-options: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#logical-flip#0#return { ok: failed === 0 && passed > 0, passed, failed, skipped: count(\"skip\") };",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 239,
+      "operator": "logical-flip",
+      "before": "\treturn { ok: failed === 0 && passed > 0, passed, failed, skipped: count(\"skip\") };",
+      "after": "\treturn { ok: failed === 0 || passed > 0, passed, failed, skipped: count(\"skip\") };",
+      "killedBy": "summary-is-ok-only-without-failures-and-with-a-pass: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#statement-deletion#0#return /^\\d{14}$/.test(id);",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 80,
+      "operator": "statement-deletion",
+      "before": "\treturn /^\\d{14}$/.test(id);",
+      "after": "",
+      "killedBy": "run-id-is-fourteen-digits: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#logical-flip#0#if (!Number.isInteger(port) || port < PORT_BASE || port > PORT_LIMIT || PRODUCTION_PORTS.includes(port)) problems.push(`port_not_isolated: ${key}`);",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 177,
+      "operator": "logical-flip",
+      "before": "\t\tif (!Number.isInteger(port) || port < PORT_BASE || port > PORT_LIMIT || PRODUCTION_PORTS.includes(port)) problems.push(`port_not_isolated: ${key}`);",
+      "after": "\t\tif (!Number.isInteger(port) && port < PORT_BASE || port > PORT_LIMIT || PRODUCTION_PORTS.includes(port)) problems.push(`port_not_isolated: ${key}`);",
+      "killedBy": "isolation-refuses-production-paths-ports-labels: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#0#const count = (status: StepStatus) => steps.filter((step) => step.status === status).length;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 236,
+      "operator": "equality-flip",
+      "before": "\tconst count = (status: StepStatus) => steps.filter((step) => step.status === status).length;",
+      "after": "\tconst count = (status: StepStatus) => steps.filter((step) => step.status !== status).length;",
+      "killedBy": "summary-is-ok-only-without-failures-and-with-a-pass: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#equality-flip#1#if (env.BUN_INSTALL !== undefined && env.BUN_INSTALL !== l.bunInstall) problems.push(\"bun_install_not_isolated\");",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 173,
+      "operator": "equality-flip",
+      "before": "\tif (env.BUN_INSTALL !== undefined && env.BUN_INSTALL !== l.bunInstall) problems.push(\"bun_install_not_isolated\");",
+      "after": "\tif (env.BUN_INSTALL !== undefined && env.BUN_INSTALL === l.bunInstall) problems.push(\"bun_install_not_isolated\");",
+      "killedBy": "isolation-accepts-the-qa-environment: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#0#ports: { web: PORT_BASE, app: PORT_BASE + 1, bridge: PORT_BASE + 2, stt: PORT_BASE + 3, tts: PORT_BASE + 4, model: PORT_BASE + 5 },",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 130,
+      "operator": "number-shift",
+      "before": "\t\tports: { web: PORT_BASE, app: PORT_BASE + 1, bridge: PORT_BASE + 2, stt: PORT_BASE + 3, tts: PORT_BASE + 4, model: PORT_BASE + 5 },",
+      "after": "\t\tports: { web: PORT_BASE, app: PORT_BASE + 2, bridge: PORT_BASE + 2, stt: PORT_BASE + 3, tts: PORT_BASE + 4, model: PORT_BASE + 5 },",
+      "killedBy": "layout-is-under-tmp-with-qa-ports-and-labels: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#0#if (argv[0] === \"--cleanup\") {",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 89,
+      "operator": "number-shift",
+      "before": "\tif (argv[0] === \"--cleanup\") {",
+      "after": "\tif (argv[1] === \"--cleanup\") {",
+      "killedBy": "parse-args-refuses-bad-input: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#statement-deletion#0#if (parsed.protocol !== \"zigmini:\") return null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 210,
+      "operator": "statement-deletion",
+      "before": "\tif (parsed.protocol !== \"zigmini:\") return null;",
+      "after": "",
+      "killedBy": "enroll-url-reads-only-an-app-address: https://h?u=http%3A%2F%2Fh",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#4#ports: { web: PORT_BASE, app: PORT_BASE + 1, bridge: PORT_BASE + 2, stt: PORT_BASE + 3, tts: PORT_BASE + 4, model: PORT_BASE + 5 },",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 130,
+      "operator": "number-shift",
+      "before": "\t\tports: { web: PORT_BASE, app: PORT_BASE + 1, bridge: PORT_BASE + 2, stt: PORT_BASE + 3, tts: PORT_BASE + 4, model: PORT_BASE + 5 },",
+      "after": "\t\tports: { web: PORT_BASE, app: PORT_BASE + 1, bridge: PORT_BASE + 2, stt: PORT_BASE + 3, tts: PORT_BASE + 4, model: PORT_BASE + 6 },",
+      "killedBy": "layout-is-under-tmp-with-qa-ports-and-labels: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#return-change#0#return null;",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 208,
+      "operator": "return-change",
+      "before": "\t\treturn null;",
+      "after": "\t\treturn \"context_changed\";",
+      "killedBy": "enroll-url-reads-only-an-app-address: not a url",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#0#for (let i = 0; i < argv.length; i++) {",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 98,
+      "operator": "number-shift",
+      "before": "\tfor (let i = 0; i < argv.length; i++) {",
+      "after": "\tfor (let i = 1; i < argv.length; i++) {",
+      "killedBy": "parse-args-run-options: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/fresh-install-check.ts#number-shift#3#return text.replace(/[A-Za-z0-9_-]{32,}/g, (match) => /^zigmini-qa-32-\\d{14}(?:-bun)?$/.test(match) ? match : `<redacted ${match.slice(0, 4)} len=${match.length}>`);",
+      "file": "scripts/fresh-install-check.ts",
+      "line": 194,
+      "operator": "number-shift",
+      "before": "\treturn text.replace(/[A-Za-z0-9_-]{32,}/g, (match) => /^zigmini-qa-32-\\d{14}(?:-bun)?$/.test(match) ? match : `<redacted ${match.slice(0, 4)} len=${match.length}>`);",
+      "after": "\treturn text.replace(/[A-Za-z0-9_-]{32,}/g, (match) => /^zigmini-qa-32-\\d{14}(?:-bun)?$/.test(match) ? match : `<redacted ${match.slice(1, 4)} len=${match.length}>`);",
+      "killedBy": "redact-keeps-four-characters-and-length: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    }
+  ],
+  "survivors": []
+}

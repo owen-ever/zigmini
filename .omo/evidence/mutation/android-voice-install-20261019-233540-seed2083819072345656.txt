@@ -1,0 +1,40 @@
+seed=2083819072345656 mutants=100 excluded=19 candidates=81 skip=0 chosen=20
+excluded number@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$number$1, never read
+excluded number@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$number$1, never read
+excluded number@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded text@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$text$1, never read
+excluded text@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$text$1, never read
+excluded voiceInstallProgressOf@ARETURN#0:returnNull: this return already returns null
+excluded voiceInstallProgressOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$voiceInstallProgressOf$state$1, never read
+excluded voiceInstallProgressOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$voiceInstallProgressOf$state$1, never read
+excluded voiceInstallProgressOf@ARETURN#1:returnNull: this return already returns null
+excluded voiceInstallProgressOf@ARETURN#2:returnNull: this return already returns null
+excluded voiceInstallProgressOf@ARETURN#3:returnNull: this return already returns null
+excluded voiceInstallProgressOf@ARETURN#4:returnNull: this return already returns null
+excluded voiceInstallStatusOf@ARETURN#0:returnNull: this return already returns null
+excluded voiceInstallStatusOf@ARETURN#2:returnNull: this return already returns null
+excluded voiceInstallStatusOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$voiceInstallStatusOf$estimate$1, never read
+excluded voiceInstallStatusOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-takeIf-VoiceInstallKt$voiceInstallStatusOf$estimate$1, never read
+excluded voiceInstallStatusOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFEQ branch
+excluded voiceInstallStatusOf@ARETURN#3:returnNull: this return already returns null
+excluded voiceStatusViewOf@ARETURN#0:returnNull: this return already returns null
+voiceInstallProgressOf@ARETURN#5:returnNull killed: AssertionError: expected:<VoiceInstallProgress(state=running, index=3, total=5, message=Python 의존성 설치, error=null)> but was:<null>
+voiceStatusViewOf@IFNULL#1:negate killed: NullPointerException: Cannot invoke "dev.zigmini.core.VoiceInstallProgress.getState()" because "progress" is null
+voiceInstallStatusOf@IFNULL#1:negate killed: AssertionError: expected:<VoiceInstallStatus(installable=false, installed=false, estimateBytes=0, progress=null)> but was:<null>
+voiceStatusViewOf@ARETURN#1:returnNull killed: AssertionError: expected:<HostManaged(on=true)> but was:<null>
+voiceInstallStatusOf@IFNULL#4:negate killed: AssertionError: expected:<VoiceInstallStatus(installable=true, installed=true, estimateBytes=8589934592, progress=null)> but was:<null>
+voiceInstallProgressOf@IFNULL#0:negate killed: AssertionError: expected:<VoiceInstallProgress(state=running, index=3, total=5, message=Python 의존성 설치, error=null)> but was:<null>
+voiceInstallProgressOf@IFNONNULL#1:negate killed: AssertionError: expected:<VoiceInstallProgress(state=running, index=3, total=5, message=Python 의존성 설치, error=null)> but was:<null>
+text@ARETURN#0:returnNull killed: AssertionError: expected:<VoiceInstallProgress(state=running, index=3, total=5, message=Python 의존성 설치, error=null)> but was:<null>
+voiceStatusViewOf@IFNONNULL#1:negate killed: AssertionError: expected:<NotInstalled(sizeGb=8, failure=models_failed)> but was:<NotInstalled(sizeGb=8, failure=모델)>
+text@IFEQ#1:negate killed: AssertionError: expected:<VoiceInstallProgress(state=running, index=3, total=5, message=Python 의존성 설치, error=null)> but was:<null>
+withVoiceProgress@IFNE#1:negate killed: AssertionError: expected:<VoiceInstallStatus(installable=true, installed=false, estimateBytes=8589934592, progress=VoiceInstallProgress(state=running, index=2, total=5, message=Python 의존성 설치, error=null))> but was:<VoiceInstallStatus(installable=true, installed=true, estimateBytes=8589934592, progress=VoiceInstallProgress(state=running, index=2, total=5, message=Python 의존성 설치, error=null))>
+voiceInstallStatusOf@IFNULL#3:negate killed: AssertionError: expected:<VoiceInstallStatus(installable=true, installed=true, estimateBytes=8589934592, progress=null)> but was:<null>
+installPercent@BIPUSH#0:100to101 killed: AssertionError: 2 of 101 expected:<0> but was:<1>
+voiceStatusViewOf@IFNONNULL#0:negate killed: NullPointerException: Cannot invoke "dev.zigmini.core.VoiceInstallStatus.getInstallable()" because "status" is null
+voiceInstallStatusOf@IFNULL#5:negate killed: AssertionError: expected:<VoiceInstallStatus(installable=true, installed=true, estimateBytes=8589934592, progress=null)> but was:<null>
+voiceInstallStatusOf@ARETURN#4:returnNull killed: AssertionError: expected:<VoiceInstallStatus(installable=true, installed=true, estimateBytes=8589934592, progress=null)> but was:<null>
+voiceInstallStatusOf@IFNE#0:negate killed: AssertionError: expected:<VoiceInstallStatus(installable=false, installed=false, estimateBytes=0, progress=null)> but was:<null>
+voiceInstallStatusOf@ICONST_0#0:0to-1 killed: AssertionError: expected:<VoiceInstallStatus(installable=false, installed=false, estimateBytes=0, progress=null)> but was:<VoiceInstallStatus(installable=true, installed=false, estimateBytes=0, progress=null)>
+installPercent@IDIV#0:toIMUL killed: AssertionError: 2 of 5 expected:<20> but was:<99>
+voiceStatusViewOf@ARETURN#3:returnNull killed: AssertionError: expected:<Installing(percent=40, stage=Python 의존성 설치)> but was:<null>

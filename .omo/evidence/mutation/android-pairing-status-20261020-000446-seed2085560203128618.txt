@@ -1,0 +1,16 @@
+seed=2085560203128618 mutants=32 excluded=3 chosen=12
+excluded pairingStatusOf@ICONST_0#0:0to1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$pairingStatusOf$json$1, never read
+excluded pairingStatusOf@ICONST_0#0:0to-1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$pairingStatusOf$json$1, never read
+excluded pairingStatusOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFNE branch
+pairingStatusOf@IF_ICMPGE#0:boundary killed: AssertionError: 300 is not 2xx: HTTP 300 '{"state":"none"}' must throw, not become a pairing answer
+clearsCredential@IFEQ#1:negate killed: AssertionError: none with a credential clears
+clearsCredential@ICONST_1#0:1to0 killed: AssertionError: none with a credential clears
+pairingStatusOf@IFNE#0:negate killed: GatewayException: gateway 200: http_200
+pairingStatusOf@IFEQ#0:negate killed: GatewayException: gateway 200: malformed_pairing_status
+pairingStatusOf@SIPUSH#0:200to201 killed: GatewayException: gateway 200: http_200
+pairingStatusOf@IFNULL#1:negate killed: GatewayException: gateway 200: malformed_pairing_status
+pairingStatusOf@ARETURN#0:returnNull killed: NullPointerException: null cannot be cast to non-null type dev.zigmini.core.PairingStatus
+pairingStatusOf@IFNONNULL#0:negate killed: ComparisonFailure: JSON 502 keeps the error expected:<[bad_gateway]> but was:<[http_502]>
+clearsCredential@ICONST_0#0:0to1 killed: AssertionError: none without a credential has nothing to clear
+pairingStatusOf@IF_ICMPGT#0:negate killed: GatewayException: gateway 200: http_200
+pairingStatusOf@IFNULL#2:negate killed: GatewayException: gateway 200: malformed_pairing_status
