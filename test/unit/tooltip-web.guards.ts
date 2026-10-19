@@ -34,8 +34,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "a tooltip that does not fit below goes above, and stays below when neither side fits", run: (m) => {
 		deepStrictEqual(m.placeTip({ left: 100, top: 260, right: 140, bottom: 280 }, { width: 60, height: 20 }, VIEW),
 			{ left: 90, top: 234, side: "above" });
-		// exactly fits below: bottom 70 + 6 + 216 = 292 = 300 - 8
-		strictEqual(m.placeTip({ left: 100, top: 50, right: 140, bottom: 70 }, { width: 60, height: 216 }, VIEW).side, "below");
+		// exactly fits below (270 + 6 + 16 = 292 = 300 - 8) while above also fits: below wins
+		deepStrictEqual(m.placeTip({ left: 100, top: 250, right: 140, bottom: 270 }, { width: 60, height: 16 }, VIEW), { left: 90, top: 276, side: "below" });
+		strictEqual(m.placeTip({ left: 100, top: 250, right: 140, bottom: 270 }, { width: 60, height: 17 }, VIEW).side, "above");
 		strictEqual(m.placeTip({ left: 100, top: 50, right: 140, bottom: 70 }, { width: 60, height: 217 }, VIEW).side, "below");
 		strictEqual(m.placeTip({ left: 100, top: 250, right: 140, bottom: 270 }, { width: 60, height: 236 }, VIEW).side, "above");
 	} },
