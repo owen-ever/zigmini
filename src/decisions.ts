@@ -272,7 +272,9 @@ export class DecisionService {
 		if (supplied && (data.expectedRevision === undefined || data.submissionId === undefined)) {
 			throw new DecisionStoreError("invalid_decision_answer", decision);
 		}
-		if (!supplied && (decision.bindingState !== "live" || !this.ports.liveBinding(decision))) return false;
+		// A main question kept open without its native wait takes a chat-card answer as a resume.
+		const released = decision.bindingState === "closed" && decision.reason === "main_released";
+		if (!supplied && !released && (decision.bindingState !== "live" || !this.ports.liveBinding(decision))) return false;
 		const response: Record<string, unknown> = {};
 		if (data.cancel !== undefined) {
 			if (typeof data.cancel !== "boolean") throw new DecisionStoreError("invalid_decision_answer", decision);
@@ -284,7 +286,7 @@ export class DecisionService {
 		this.answer(decision.id, {
 			expectedRevision: data.expectedRevision ?? decision.revision,
 			submissionId: data.submissionId ?? crypto.randomUUID(),
-			mode: "answer", response,
+			mode: released ? "resume" : "answer", response,
 		});
 		return true;
 	}

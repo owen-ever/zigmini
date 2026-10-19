@@ -205,7 +205,9 @@ Bun.serve({
 				: toolStream([{
 				id: `call_question_${id}`, name: "ask_user_question",
 				args: {
-					waitForAnswer: true,
+					// Optional: a waiting main question is released by the gateway at once, so only an optional one keeps the
+					// live native wait whose answers, deferral and receipts this group exercises.
+					waitForAnswer: false,
 					questions: [
 						{ header: "First", question: "Choose the first value", multiSelect: false, options: [{ label: "A" }, { label: "B" }] },
 						{ header: "Second", question: "Choose the second value", multiSelect: false, options: [{ label: "C" }, { label: "D" }] },

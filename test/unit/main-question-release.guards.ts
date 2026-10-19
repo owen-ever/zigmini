@@ -1,4 +1,4 @@
-import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
 import { answers, type Modules, owner, setup } from "./blocked-main-question.guards.ts";
 import type { Guard } from "../fixtures/mutation.ts";
 
@@ -42,6 +42,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			const closed = t.store.getDecision(asked.id)!;
 			deepStrictEqual([closed.bindingState, closed.reason], ["closed", "engine_wait_closed"]);
 			deepStrictEqual(t.service.get(asked.id).allowedActions, ["recheck"]);
+			throws(() => t.service.answerAction({ actionId: asked.actionId, expectedRevision: closed.revision, submissionId: crypto.randomUUID(), answers }),
+				"a chat-card answer to a closed native wait is refused, not resumed");
 			try {
 				t.request(t.service.get(asked.id), { mode: "resume", response: { answers } });
 			} catch {
@@ -96,6 +98,21 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		}),
 	},
 	{
+		name: "a chat-card answer to a released question goes to main as a resume; a live one stays a native answer",
+		run: (m) => withSetup(m, (t) => {
+			const asked = t.ask();
+			t.service.releaseMainWait(asked.id);
+			strictEqual(t.service.answerAction({ actionId: asked.actionId, answers }), true);
+			deepStrictEqual([t.store.getDecision(asked.id)!.submissionMode, t.store.getDecision(asked.id)!.answerRoute], ["resume", "follow_up_command"]);
+			const live = t.ask(Date.now() + 600_000);
+			strictEqual(t.service.answerAction({ actionId: live.actionId, answers }), true);
+			deepStrictEqual([t.store.getDecision(live.id)!.submissionMode, t.store.getDecision(live.id)!.answerRoute], ["answer", "live_response"]);
+			const unbound = t.ask(Date.now() + 600_000);
+			t.native.pending = false;
+			strictEqual(t.service.answerAction({ actionId: unbound.actionId, answers }), false, "an unbound live card is not answered");
+		}),
+	},
+	{
 		name: "a reported replacement question is stored in the shape of an ask_user_question card",
 		run: (m) => withSetup(m, (t) => {
 			const asked = t.ask(Date.now() + 600_000);
@@ -127,6 +144,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS = [
+	{ file: "src/decisions.ts", anchor: "const released = decision.bindingState === \"closed\" && decision.reason === \"main_released\";", lines: 2 },
+	{ file: "src/decisions.ts", anchor: "mode: released ? \"resume\" : \"answer\", response,", lines: 1 },
 	{ file: "src/store.ts", anchor: "export function replacementQuestionPayload(" },
 	{ file: "src/decisions.ts", anchor: "\treleaseMainWait(" },
 	{ file: "src/decisions.ts", anchor: "(decision.bindingState === \"closed\" && RESUMABLE_CLOSED.has(", lines: 1 },
