@@ -19,6 +19,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -35,8 +36,11 @@ fun AnswerMarkdown(text: String, streaming: Boolean = false) {
     val blocks = remember(text) { markdownBlocks(text) }
     val cursor = if (streaming) " ▍" else ""
     val only = blocks.singleOrNull() as? MarkdownBlock.Text
+    // Bug 119: a streaming answer grows one delta batch at a time; the cache parses only its last, unfinished line again.
+    val lite = remember { MarkdownLiteCache() }
     if (only != null) {
-        AnswerParagraph(only.text + cursor)
+        val shown = only.text + cursor
+        AnswerParagraph(remember(shown) { lite.render(shown) })
         return
     }
     Column {
@@ -49,8 +53,11 @@ fun AnswerMarkdown(text: String, streaming: Boolean = false) {
 }
 
 @Composable
-private fun AnswerParagraph(text: String) {
-    Text(markdownLite(text), color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp)
+private fun AnswerParagraph(text: String) = AnswerParagraph(markdownLite(text))
+
+@Composable
+private fun AnswerParagraph(text: AnnotatedString) {
+    Text(text, color = Zig.text, fontSize = 15.sp, lineHeight = 22.sp)
 }
 
 /**

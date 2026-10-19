@@ -120,7 +120,8 @@ data class ChatState(
             "message.delta" -> {
                 val id = d.str("itemId") ?: return this
                 val delta = d.str("delta").orEmpty()
-                val existing = items.indexOfFirst { it is ChatItem.Bot && it.key == id }
+                // Keys are unique; the streaming answer is last, so the search from the end stops at once (bug 119).
+                val existing = items.indexOfLast { it is ChatItem.Bot && it.key == id }
                 if (existing < 0) copy(items = items + ChatItem.Bot(id, e.ts, delta, streaming = true), seq = seq + 1)
                 else replace(existing) { (it as ChatItem.Bot).copy(text = it.text + delta) }
             }
