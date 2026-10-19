@@ -1,5 +1,56 @@
 # Gateway OMO patches
 
+## OMO 5.1.35 gateway port (for 0.8.0-beta.2, work 256e74a3, 2026-10-19)
+
+`src/engine/compat.json` pins OMO 5.1.35 / senpi 2026.10.16 (thread schema 7,
+unchanged). `omo-5.1.35-gateway-port.manifest.json` applies one combined patch,
+`omo-5.1.35-gateway-port.patch`, to the same 30 files as the 5.1.30 set. It
+carries all 5.1.30 concerns: task7, shared-auth, question-permission,
+required-question and the required-question resume patch (bugs 32 and 69). The
+two 5.1.30 patches are merged into one because both touch
+`session-command-router.js`.
+
+- Method: three-way merge per file (`git merge-file`, base = stock 5.1.30,
+  ours = 5.1.30-zgw, theirs = stock 5.1.35). 12 files are byte-identical
+  upstream; 14 changed files merged cleanly; 4 files had conflicts. Every
+  conflict was a neighbor change, not a change of the same behavior, and keeps
+  both sides:
+  - `core/credential-accounts.js`: upstream renamed `defaultRepository` to
+    `credentialPoolRepository`; the shared-auth `await storage.list()` stays.
+  - `core/agent-session.js`: upstream added `queuedId` bookkeeping
+    (`_nextQueuedId`, `_queuedMessages`, `_deliveredQueuedIds`) and the joined
+    start `_continueWithQueuedInput`. The gateway `queueEpoch`,
+    `resumeQueuedInput()` and the `retainedInput` continuation stay; the
+    `retainedInput` branch runs first.
+  - `modes/rpc/connection-handler.js`: upstream `abort` now goes through the
+    effect ledger (`runAbort`); the gateway `resume_queued_input` case is placed
+    before it.
+  - `modes/rpc/session-command-router.js`: import lines only.
+- Upstream did not absorb any gateway patch: per file, the added and removed
+  line counts of the 5.1.35 patch equal those of the 5.1.30 patches.
+- Upstream changes in the areas the gateway uses (senpi 2026.10.12-10.16):
+  supervised hosts return `host_stopping` instead of `host_draining` for opens
+  during a drain; `open_session.expectedHostInstance` and host lease evidence;
+  successor hosts reopen retained parked sessions after an idle handover;
+  host-generation connections no longer keep a shard alive; `unload_session`;
+  queued input gets `queuedId`, `dequeue_message` and `edit_queued_message`;
+  `steer`/`follow_up` `whenIdle: "start"`; a queued input without
+  `clientMessageId` is restored once after a host restart; sessions on a shared
+  host read the host runtime's credential store; `full-access` never prompts for
+  a configured `ask` rule; the effect ledger (`effectId`) for `abort`,
+  `set_model`, `set_thinking_level`. Per-model thinking memory
+  (`modelThinkingLevels` and related keys) moved from `settings.json` to
+  `<agent dir>/state.json` (senpi 2026.10.13); gateway code does not read these
+  keys, and `model-thinking.contract.test.ts` now reads `state.json`. No
+  onboarding change.
+- The 5.1.30 manifest and patches stay for rollback: an update that fails
+  points `omo/current` back at the existing `5.1.30-zgw` folder.
+- License: `plugin/LICENSE` is byte-identical to 5.1.30 and
+  `src/engine/omo-ai-LICENSE.md` is unchanged, so `omo/LICENSE-ACCEPTED.json`
+  stays valid and the update asks for no new license consent. The permission
+  notice in `package.json` is the same as in 0.8.0-beta.1, so the update asks
+  for no new permission consent.
+
 ## OMO 5.1.30 required-question resume patch (bugs 32 and 69, work 250f8b1a)
 
 `omo-5.1.30-gateway-port.manifest.json` now applies a second patch,

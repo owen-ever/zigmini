@@ -18,7 +18,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			latest: { get: async () => ({ version: "5.1.30" }) } as never,
 		});
 		const text = await report();
-		ok(text.includes("저장소 고정 omo 5.1.30 / senpi 2026.10.11"), text);
+		ok(text.includes("저장소 고정 omo 5.1.35 / senpi 2026.10.16"), text);
 	} },
 	{ name: "only-ready-omo-uses-protocol-info", run: async ({ version }) => {
 		let calls = 0;

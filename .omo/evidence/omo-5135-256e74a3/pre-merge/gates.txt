@@ -1,0 +1,19 @@
+start checkomo 09:22:27 mem: 19207MB disk: 75Gi
+GATE checkomo rc=1 09:25:50
+ALLDONE-STOPPED
+start checkomo 09:34:56 mem: 13677MB disk: 75Gi
+GATE checkomo rc=0 09:38:15
+start testall 09:38:15 mem: 14056MB disk: 75Gi
+GATE testall rc=1 09:45:03
+start mutation 09:45:03 mem: 12522MB disk: 75Gi
+GATE mutation rc=1 09:51:43
+start contract5 09:51:43 mem: 14270MB disk: 74Gi
+GATE contract-1 rc=1 09:53:46
+GATE contract-2 rc=0 09:53:53
+GATE contract-3 rc=0 09:54:00
+GATE contract-4 rc=0 09:54:05
+GATE contract-5 rc=1 09:54:09
+GATE contract5 rc=1 09:54:09
+start rehearsal 09:54:09 mem: 14776MB disk: 74Gi
+GATE rehearsal rc=0 09:57:14
+ALLDONE
