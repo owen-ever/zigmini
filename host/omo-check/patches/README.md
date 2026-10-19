@@ -38,7 +38,11 @@ two 5.1.30 patches are merged into one because both touch
   `clientMessageId` is restored once after a host restart; sessions on a shared
   host read the host runtime's credential store; `full-access` never prompts for
   a configured `ask` rule; the effect ledger (`effectId`) for `abort`,
-  `set_model`, `set_thinking_level`. No onboarding change.
+  `set_model`, `set_thinking_level`. Per-model thinking memory
+  (`modelThinkingLevels` and related keys) moved from `settings.json` to
+  `<agent dir>/state.json` (senpi 2026.10.13); gateway code does not read these
+  keys, and `model-thinking.contract.test.ts` now reads `state.json`. No
+  onboarding change.
 - The 5.1.30 manifest and patches stay for rollback: an update that fails
   points `omo/current` back at the existing `5.1.30-zgw` folder.
 - License: `plugin/LICENSE` is byte-identical to 5.1.30 and
