@@ -132,7 +132,7 @@ internal fun guardScenes(random: Random, extra: Int): List<Pair<Float, List<Work
 
 /**
  * A small in-house bytecode mutator for the layout code changed by this work: [geometry] and its default-argument bridge in
- * `WorkStatusKt`. Why not PIT: see `android/README.md`, "빌드". Each mutant changes
+ * `WorkStatusKt`. Why not PIT: see `android/README.md`, "Build (only inside Docker)". Each mutant changes
  * one instruction (a constant, an arithmetic or comparison operator, a condition, `min`/`max`, or the returned value) and is
  * loaded in its own class loader; every other class, including [Geo], comes from the test class path.
  */

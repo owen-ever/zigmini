@@ -23,7 +23,8 @@
     "assets/",
     "LICENSE.md",
     "THIRD_PARTY_NOTICES.md",
-    "README.md"
+    "README.md",
+    "README.ko.md"
   ],
   "license": "SEE LICENSE IN LICENSE.md",
   "zigmini": {
