@@ -39,7 +39,7 @@ import { Hub, type ScopedQuestionFrame } from "./hub.ts";
 import { parseSummaryModels, SpeechSummarizer } from "./speech-summary.ts";
 import { MEDIA_MAX_BYTES, saveUpload, serveMedia } from "./media.ts";
 import { OmoClient } from "./omo/client.ts";
-import { bridgeLiveness, GenerationRouter, type GenerationEndpoint } from "./omo/generations.ts";
+import { bridgeLiveness, GenerationRouter, startupGenerations } from "./omo/generations.ts";
 import { activeRecord, readRegistry, slotUrl } from "./runtime/slots.ts";
 import { NATIVE_LIFECYCLE_PREFIX } from "./omo/lifecycle.ts";
 import { RECOVERY_RECEIPT_PREFIX } from "./omo/recovery-receipt.ts";
@@ -189,14 +189,11 @@ function requesterId(slot: RuntimeSlot): string {
 	store.setSetting(key, id);
 	return id;
 }
-// Improvement 77: with run/runtime-slots.json the gateway connects to every listed generation; without it (or with an
-// explicit ZGW_OMO_URL, as in Docker and the tests) it has one generation, as before.
-const slotRegistry = process.env.ZGW_OMO_URL ? null : readRegistry(runtime.slotsFile);
-const endpoints: GenerationEndpoint[] = slotRegistry === null
-	? [{ slot: "a", url: config.omoUrl }]
-	: slotRegistry.slots.map((record) => ({ slot: record.slot, url: slotUrl(record) }));
+// Improvement 77: with run/runtime-slots.json the gateway connects to every listed generation; without it (or with a
+// ZGW_OMO_URL that names another OMO, as in Docker and the tests) it has one generation, as before (bug 134).
+const startup = startupGenerations(process.env.ZGW_OMO_URL, `ws://127.0.0.1:${runtime.ports.bridge}`, () => readRegistry(runtime.slotsFile));
 let connectionGeneration = 0;
-const omo = new GenerationRouter(endpoints, slotRegistry === null ? "a" : activeRecord(slotRegistry).slot, {
+const omo = new GenerationRouter(startup.endpoints, startup.active, {
 	connect: (endpoint, handlers) => new OmoClient(endpoint.url, omoToken, handlers, requesterId(endpoint.slot)),
 	liveness: (endpoint) => bridgeLiveness(endpoint.url, omoToken),
 	log: (line) => console.log(line),
