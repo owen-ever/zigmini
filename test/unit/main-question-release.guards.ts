@@ -1,5 +1,7 @@
 import { deepStrictEqual, strictEqual, throws } from "node:assert/strict";
 import { answers, type Modules, owner, setup } from "./blocked-main-question.guards.ts";
+
+export { load } from "./blocked-main-question.guards.ts";
 import type { Guard } from "../fixtures/mutation.ts";
 
 // Mutation guard tests for the main question release (user rule 2026-10-19: main never pauses on a question). They

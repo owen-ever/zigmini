@@ -2,14 +2,16 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
+import { sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec } from "../fixtures/mutation.ts";
 import { omoUnderTest } from "../contract/harness.ts";
-import { askUserDir, GUARDS, loadModules } from "../contract/required-question-resume.guards.ts";
+import { askUserDir } from "../contract/required-question-resume.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Mutates the bug 32/69 resume code in the ask-user files of the OMO under test (ZGW_OMO_BIN, a patched candidate) and
 // runs the guards against a copy whose sibling imports point back at that install. The RPC host plumbing that names a
 // host shutdown (multi-session-host, session-worker-client, session-worker) is covered by the SIGTERM contract test.
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../contract/required-question-resume.guards.ts") };
 
 const DIR = askUserDir(omoUnderTest());
 const REGIONS: readonly { file: "resume.js" | "tool.js"; from: string; to: string }[] = [
@@ -70,15 +72,8 @@ function copyWithInstallImports(mutant: Mutant, dir: string): string {
 async function runMutant(mutant: Mutant): Promise<MutantResult> {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-mutant-ask-user-"));
 	try {
-		const modules = await loadModules(DIR, copyWithInstallImports(mutant, dir));
-		for (const guard of GUARDS) {
-			try {
-				await guard.run(modules);
-			} catch (error) {
-				return { ...mutant, killedBy: `${guard.name}: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}` };
-			}
-		}
-		return { ...mutant, killedBy: null };
+		copyWithInstallImports(mutant, dir);
+		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} catch (error) {
 		return { ...mutant, killedBy: `load: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}` };
 	} finally {
@@ -94,8 +89,7 @@ test("bug 32/69 guards kill a seeded sample of mutants of the patched ask-user r
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length} omo=${DIR}`);
 	const started = performance.now();
-	const control = await runMutant({ ...sample[0]!, id: "control", after: sample[0]!.before });
-	expect(control.killedBy).toBeNull();
+	await runControl(sample[0]!, SPEC, runMutant);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);

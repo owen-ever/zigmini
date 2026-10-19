@@ -213,3 +213,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "if (cancelled || d.permission || d.bindingState === \"live\") throw", lines: 1 },
 	{ file: "src/store.ts", anchor: "const replacing = object(report.details) && typeof report.details.replaces_decision_id", lines: 6 },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	decisions: await import(join(src, "decisions.ts")) as Modules["decisions"],
+	store: await import(join(src, "store.ts")) as Modules["store"],
+});

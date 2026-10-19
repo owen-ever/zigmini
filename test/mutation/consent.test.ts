@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, RELATIONAL_FLIP, runMutant, sampleMutants, type MutantResult } from "../fixtures/mutation.ts";
-import { GUARDS, MUTATION_REGIONS, type Modules } from "../unit/consent.guards.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS } from "../unit/consent.guards.ts";
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/consent.guards.ts") };
 
 const EQUIVALENT: Record<string, string> = {};
 
@@ -13,18 +15,12 @@ test("consent guards kill a fresh seeded sample of code mutants", async () => {
 	const candidates = enumerateMutants(MUTATION_REGIONS, [RELATIONAL_FLIP]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length}`);
-	const load = async (src: string): Promise<Modules> => ({
-		consent: await import(join(src, "consent/consent.ts")),
-		setup: await import(join(src, "cli/setup.ts")),
-		kind: await import(join(src, "runtime/install-kind.ts")),
-	});
 	const started = performance.now();
-	const control = await runMutant({ ...sample[0]!, id: "control", after: sample[0]!.before }, load, GUARDS);
-	expect(control.killedBy).toBeNull();
+	await runControl(sample[0]!, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (performance.now() - started > 240_000) throw new Error(`mutation_budget_exceeded:${seed}`);
-		const result = await runMutant(mutant, load, GUARDS);
+		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);
 	}

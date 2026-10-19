@@ -2,12 +2,14 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
-import { GUARDS, MUTATION_REGIONS, type Modules } from "../unit/omo-check-output.guards.ts";
+import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS } from "../unit/omo-check-output.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // The shared runMutant copies src/ only; host/omo-check/suite-result.ts has no imports, so each mutant is that one
 // file written to a temp dir and imported from there. The temp dir is always removed.
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/omo-check-output.guards.ts") };
 
 const FILE = "host/omo-check/suite-result.ts";
 const ROOT = join(import.meta.dir, "../..");
@@ -22,20 +24,7 @@ async function runFileMutant(mutant: Mutant): Promise<MutantResult> {
 		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
 		lines[mutant.line - 1] = mutant.after;
 		writeFileSync(join(dir, "suite-result.ts"), lines.join("\n"));
-		let modules: Modules;
-		try {
-			modules = await import(join(dir, "suite-result.ts")) as Modules;
-		} catch (error) {
-			return { ...mutant, killedBy: `load: ${error instanceof Error ? error.message : String(error)}` };
-		}
-		for (const guard of GUARDS) {
-			try {
-				await guard.run(modules);
-			} catch (error) {
-				return { ...mutant, killedBy: `${guard.name}: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}` };
-			}
-		}
-		return { ...mutant, killedBy: null };
+		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
@@ -49,8 +38,7 @@ test("bug 58 guard tests kill a seeded sample of code mutants of the check suite
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	const started = performance.now();
-	const control = await runFileMutant({ ...sample[0]!, id: "control", after: sample[0]!.before });
-	expect(control.killedBy).toBeNull();
+	await runControl(sample[0]!, SPEC, runFileMutant);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);

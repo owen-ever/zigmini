@@ -1,6 +1,7 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import type * as ChatOrder from "../../web/chatorder.js";
 import type { Guard } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for bug 82 (chat rows in gateway seq order after a reconnect race).
 // They take the module as a parameter so the mutation run can execute them against a mutated copy of web/chatorder.js.
@@ -116,3 +117,6 @@ export const MUTATION_REGIONS = [
 	{ file: "web/chatorder.js", anchor: "export function placeRow" },
 	{ file: "web/chatorder.js", anchor: "export function unseenEvents" },
 ] as const;
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "chatorder.js")) as Modules;

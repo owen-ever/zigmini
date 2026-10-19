@@ -301,3 +301,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/runtime/install-kind.ts", anchor: "function realPath(" },
 	{ file: "src/runtime/install-kind.ts", anchor: "export function installKind(" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	consent: await import(join(src, "consent/consent.ts")),
+	setup: await import(join(src, "cli/setup.ts")),
+	kind: await import(join(src, "runtime/install-kind.ts")),
+});

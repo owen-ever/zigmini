@@ -1,6 +1,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import type * as Voice from "../../web/voice.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for improvement 71 (the web client's side of the gateway voice setting). They take the module as
 // a parameter so the mutation run can execute them against a mutated copy of web/voice.js; node:assert is used so a
@@ -102,3 +103,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/voice.js", anchor: "export function voiceSettingRequest" },
 	{ file: "web/voice.js", anchor: "export function optionStatusLine" },
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "voice.js")) as Modules;

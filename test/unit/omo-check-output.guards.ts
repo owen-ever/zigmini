@@ -1,6 +1,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import type * as SuiteResultModule from "../../host/omo-check/suite-result.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for bug 58 (check.ts keeps the output of a failing suite, bounded, and passing suites stay
 // one summary line). They take the module as a parameter so the mutation run can execute them against a mutated
@@ -74,3 +75,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(lines[4]?.startsWith("  단위 테스트 실패 출력 (마지막 20바이트 / 전체 59바이트):\n"), String(lines[4]));
 	} },
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "suite-result.ts")) as Modules;

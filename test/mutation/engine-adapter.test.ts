@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, runMutant, sampleMutants, type MutantResult } from "../fixtures/mutation.ts";
-import { GUARDS, MUTATION_REGIONS, type Modules } from "../unit/engine-adapter.guards.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS } from "../unit/engine-adapter.guards.ts";
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/engine-adapter.guards.ts") };
 
 const EQUIVALENT: Record<string, string> = {};
 const ENGINE_LITERAL = {
@@ -18,15 +20,13 @@ test("engine adapter guards kill a fresh seeded sample of source mutants", async
 	const candidates = enumerateMutants(MUTATION_REGIONS, [ENGINE_LITERAL]).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
-	const load = async (src: string): Promise<Modules> => await import(join(src, "engine/index.ts"));
 	const started = performance.now();
-	const control = await runMutant({ ...sample[0]!, id: "control", after: sample[0]!.before }, load, GUARDS);
-	expect(control.killedBy).toBeNull();
+	await runControl(sample[0]!, SPEC);
 	const results: MutantResult[] = [];
 	let peakRssKb = 0;
 	for (const mutant of sample) {
 		if (performance.now() - started > 120_000) throw new Error(`mutation_budget_exceeded:${seed}`);
-		const result = await runMutant(mutant, load, GUARDS);
+		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);
 		const ps = Bun.spawn(["ps", "-o", "rss=", "-p", String(process.pid)], { stdout: "pipe", stderr: "pipe" });

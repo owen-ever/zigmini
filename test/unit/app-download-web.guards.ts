@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import type * as WebModule from "../../web/app-download.js";
 import qrcode from "../../web/vendor/qrcode.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for plan Todo 20 (web/app-download.js, the 앱 내려받기 area of 설정). They take the module as a
 // parameter so the mutation run can execute them against a mutated copy. Times are literals on purpose.
@@ -162,3 +163,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/app-download.js", anchor: "export function linkRequest(" },
 	{ file: "web/app-download.js", anchor: "export function createAppDownload(" },
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "app-download.js")) as Modules;
