@@ -22,7 +22,8 @@ internal val shippedManual = ManualRule(::manualResultOf, ::manualBody, ::otherM
 internal fun guardManualResult(rule: ManualRule) {
     for (status in listOf(200, 299)) assertEquals("$status", ManualResult.Loaded("# 설명서"), rule.result(status, "# 설명서"))
     assertEquals(ManualResult.Loaded("# 설명서"), rule.result(200, "English | [한국어](manual.ko.md)\n\n# 설명서"))
-    for (text in listOf("", "  \n ")) assertEquals(ManualResult.Missing, rule.result(200, text))
+    for (text in listOf("", "  \n ")) for (status in listOf(200, 299)) assertEquals("$status", ManualResult.Missing, rule.result(status, text))
+    for (status in listOf(199, 300)) assertEquals("$status", ManualResult.Failed("매뉴얼을 불러오지 못했습니다 (HTTP $status)"), rule.result(status, ""))
     assertEquals(ManualResult.Missing, rule.result(404, "not found"))
     for (status in listOf(199, 300, 401, 403, 405, 500, 503)) {
         assertEquals("$status", ManualResult.Failed("매뉴얼을 불러오지 못했습니다 (HTTP $status)"), rule.result(status, "# 설명서"))
@@ -59,8 +60,12 @@ private val MANUAL_TARGETS = setOf("manualResultOf", "manualBody", "otherManualL
 internal fun isManualTarget(name: String) = MANUAL_TARGETS.any { name == it || name.startsWith("$it$") }
 
 private val MANUAL_EQUIVALENT: Map<Regex, String> by lazy {
-    mapOf(Regex(Regex.escape("manualBody@ICONST_2#") + "[01]:2to[13]") to
-        "default mask of contains(ignoreCase): the stub reads only the ignoreCase bit, and the passed false equals the default false") +
+    mapOf(
+        Regex(Regex.escape("manualBody@ICONST_2#") + "[01]:2to[13]") to
+            "default mask of contains(ignoreCase): the stub reads only the ignoreCase bit, and the passed false equals the default false",
+        Regex(Regex.escape("manualBody@ICONST_0#") + "[01]:0to1") to
+            "ignoreCase placeholder of contains\$default: the mask marks it defaulted, so the stub replaces any passed value with false",
+    ) +
     nullReturns(MANUAL_TARGET, ::isManualTarget) + defaultMasks(MANUAL_TARGET, ::isManualTarget) +
         zeroTestedSites(MANUAL_TARGET, ::isManualTarget) + illTypedBooleanArguments(MANUAL_TARGET, ::isManualTarget)
 }
