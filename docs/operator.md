@@ -73,7 +73,7 @@ When backpressure occurs on the front transmission, the bridge keeps one pending
 
 ### Keeping busy sessions
 
-If there is a goal, todo, child work, waiting input, approval or unconfirmed activity in progress, the gateway keeps the existing parent. It does not make a new parent only because of elapsed time or the size of the records. A manual replacement gets the same check, and only a conversation confirmed as really idle, after the gateway input lock and a recheck, is replaced.
+The gateway replaces the session file of the main conversation with a new file and passes a handoff note in two cases: the age rotation (the session is older than 6 hours and the conversation has been quiet for 20 minutes) and a manual replacement ("새 세션" (New session)). Both wait only while a main turn runs and while main has an open dialog or question. The bridge also waits while a tool call has no result or async work is alive (a child task, a detached eval cell, a background terminal, a monitor). Unfinished works, unreported work results and inbox decisions do not hold the replacement. They go to the new session (handoff note, `ZGW_WORK_STATE`, one work notice). `rotation` in `/api/health` shows what holds the replacement now.
 
 Context cleanup is left to the native automatic compaction of OMO. If compaction fails or is cancelled, the gateway does not replace the parent or send the existing input again. With an older runtime that does not report a ready state, it does not assume idle and keeps the existing session.
 

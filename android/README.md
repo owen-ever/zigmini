@@ -18,6 +18,7 @@ A native app (Kotlin + Jetpack Compose) that gives the same conversation as the 
 - **Question notifications:** when no web Zig screen is visible, the app receives work questions as app notifications. Schedule, question and keep-alive notifications use no sound, only the default Android notification vibration, and repeated status updates do not alert again. Android applies the device settings and the Do Not Disturb settings.
 - **Talk:** records while you hold the button, and when you release it, sends a message through the gateway STT.
 - **Voice answers:** when turned on, reads a summary aloud when an answer ends. The default is off.
+- **Manual:** the "매뉴얼" (Manual) button on the gateway connection screen (tap the status tag in the header) shows the user manual of the connected gateway. It shows Korean first, and the "English" button switches the language. A gateway version without the manual (before 0.8.0-beta.4) shows "이 게이트웨이 버전에는 매뉴얼이 없습니다".
 
 ## Build (only inside Docker)
 
