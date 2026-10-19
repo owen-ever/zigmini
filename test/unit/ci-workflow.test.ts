@@ -41,6 +41,6 @@ test("the contract job reads the engine pin from src/engine/compat.json", () => 
 
 test("test:mutation stays a separate command outside test:all", () => {
 	const scripts = (JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as { scripts: Record<string, string> }).scripts;
-	expect(scripts["test:mutation"]).toBe("bun test test/mutation");
+	expect(scripts["test:mutation"]).toBe("bun scripts/mutation-run.ts");
 	expect(scripts["test:all"]).not.toContain("test/mutation");
 });

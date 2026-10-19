@@ -266,3 +266,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(t.store.getWork(c.id)?.status, "submitted");
 	}) },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	work: await import(join(src, "work.ts")), store: await import(join(src, "store.ts")), decisions: await import(join(src, "decisions.ts")),
+});

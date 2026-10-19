@@ -2172,3 +2172,74 @@ test("whole-session reads stay one at a time when works reconcile outside ready 
 	expect(entryReads(h, workSession(h, a.work))).toEqual([null]);
 	expect(entryReads(h, workSession(h, b.work))).toEqual([null]);
 });
+
+test("bug 127: the worker report tool unwraps JSON-string details to an object; a non-object string stays as sent", async () => {
+	type Api = Parameters<typeof taskControl>[0];
+	type Tool = Parameters<Api["registerTool"]>[0];
+	type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown } };
+	const tools = new Map<string, Tool>();
+	const entries: Entry[] = [];
+	const workId = crypto.randomUUID();
+	taskControl({
+		sessionKind: "worker", sessionContext: { zgw_role: "work", zgw_work: workId, zgw_conv: "main" },
+		rpc: { handle() {}, emit() {} }, events: { on() { return () => {}; } },
+		on() {}, registerTool(tool) { tools.set(tool.name, tool); },
+		appendEntry(customType, data) { entries.push({ id: `entry-${entries.length}`, type: "custom", customType, data }); },
+	});
+	const tool = tools.get("zgw_work_report");
+	if (!tool) throw new Error("missing_report_tool");
+	const commandId = crypto.randomUUID();
+	entries.push({ id: "user", type: "message", message: { role: "user", content:
+		`ZGW_WORK_COMMAND ${JSON.stringify({ version: 1, work_id: workId, command_id: commandId, command_seq: 4, kind: "instruct", payload: { decision_operation: "recheck" } })}` } });
+	const bodies: { payload: { report: { details: unknown } } }[] = [];
+	const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: async (req) => {
+		bodies.push(await req.json());
+		return Response.json({ ok: true });
+	} });
+	const dir = mkdtempSync(join(tmpdir(), "zgw-work-report-details-"));
+	const tokenPath = join(dir, "test-token");
+	writeFileSync(tokenPath, token);
+	const oldUrl = process.env.ZGW_WORK_URL;
+	const oldToken = process.env.ZGW_OMO_TOKEN_FILE;
+	process.env.ZGW_WORK_URL = `http://127.0.0.1:${server.port}`;
+	process.env.ZGW_OMO_TOKEN_FILE = tokenPath;
+	try {
+		const context = { sessionManager: { getSessionFile: () => "/sessions/work.jsonl", getEntries: () => entries } };
+		const details = { replaces_decision_id: crypto.randomUUID(), submission_id: crypto.randomUUID(), replacement: { method: "select", required: true, payload: { title: "Now", options: ["A"] } } };
+		await tool.execute("string", { kind: "question", command_seq: 4, summary: "Now", details: JSON.stringify(details) }, undefined, undefined, context);
+		await tool.execute("plain", { kind: "progress", command_seq: 4, summary: "Going", details: "still going" }, undefined, undefined, context);
+		await tool.execute("array", { kind: "progress", command_seq: 4, summary: "Going", details: "[1]" }, undefined, undefined, context);
+		expect(bodies.map((body) => body.payload.report.details)).toEqual([details, "still going", "[1]"]);
+		expect(entries.filter((entry) => entry.customType === "zgw.work_report").map((entry) => (entry.data as { details: unknown }).details))
+			.toEqual([details, "still going", "[1]"]);
+	} finally {
+		server.stop(true);
+		rmSync(dir, { recursive: true, force: true });
+		if (oldUrl === undefined) delete process.env.ZGW_WORK_URL; else process.env.ZGW_WORK_URL = oldUrl;
+		if (oldToken === undefined) delete process.env.ZGW_OMO_TOKEN_FILE; else process.env.ZGW_OMO_TOKEN_FILE = oldToken;
+	}
+});
+
+test("bug 127: a recheck question report without object details is refused over HTTP with a detail and skipped by recovery", async () => {
+	const h = setup();
+	const { work, command } = await h.start();
+	await h.router.dispatch(work.id);
+	const sid = workSession(h, work);
+	const decision = h.store.createDecision({
+		ownerConv: "main", scope: `work:${work.id}`, workId: work.id,
+		sourceSessionPath: work.sessionPath, sourceRequestId: "asked", sourceCommandSeq: command.seq,
+		method: "select", payload: { title: "Which?", options: ["A"] }, bindingState: "closed",
+	});
+	const claim = h.store.claimDecision(decision.id, { expectedRevision: decision.revision, submissionId: crypto.randomUUID(), mode: "recheck" });
+	const recheck = h.store.getWorkCommand(claim.operation!.data.commandId!)!;
+	const bad = report(recheck, work.sessionPath, "question", "recheck-1");
+	const data = { ...bad.entry.data, details: JSON.stringify({ replaces_decision_id: decision.id }) };
+	h.omo.entries.set(sid, [{ ...bad.entry, data }]);
+	const refused = await h.http(h.request("report", { work_id: work.id, entry_id: bad.entry.id, report: data }, "recheck-1", work.sessionPath));
+	expect(refused.status).toBe(400);
+	expect(await refused.json()).toMatchObject({ error: "invalid_replacement_details", ids: [work.id], detail: expect.stringContaining("JSON object") });
+	h.omo.entries.get(sid)?.push(report(command, work.sessionPath, "progress", "progress-1").entry);
+	await h.router.reconcile(work.id);
+	expect(h.store.workEntryCursor(work.id)).toBe("progress-1");
+	expect(h.store.getDecision(decision.id)?.status).toBe("submitted");
+});

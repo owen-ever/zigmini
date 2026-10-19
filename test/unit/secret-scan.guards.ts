@@ -154,3 +154,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(scan.isBinary(edge), true);
 	} },
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => ({ scan: await import(join(root, "secret-scan.ts")) as Modules["scan"] });

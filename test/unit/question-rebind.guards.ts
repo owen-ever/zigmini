@@ -22,11 +22,11 @@ function setup(m: Modules) {
 	const service = new m.decisions.DecisionService(store, {
 		liveBinding: () => undefined, sendLive: () => false, dispatchWork: async () => {}, dispatchMain: async () => {}, reconcile: async () => {},
 	}, () => {}, { onError: () => {} });
-	const ask = (requestId: string, over: { toolCallId?: string; questions?: unknown; required?: boolean; method?: "question" | "select"; permission?: boolean; owner?: typeof OWNER } = {}) =>
+	const ask = (requestId: string, over: { toolCallId?: string; questions?: unknown; required?: boolean; method?: "question" | "select"; permission?: boolean; owner?: typeof OWNER; detached?: boolean } = {}) =>
 		service.observe(over.owner ?? OWNER, {
 			actionId: `conv:main::${requestId}`, sourceRequestId: requestId, method: over.method ?? "question", permission: over.permission ?? false,
 			...(over.required === undefined ? {} : { required: over.required }),
-			payload: { title: "DB", detail: "", options: [], questions: over.questions ?? QUESTIONS, toolCallId: over.toolCallId ?? "call_q" },
+			payload: { title: "DB", detail: "", options: [], questions: over.questions ?? QUESTIONS, toolCallId: over.toolCallId ?? "call_q", ...(over.detached ? { waitForAnswer: false } : {}) },
 			deadlineAt: null,
 		})!;
 	const done = () => {
@@ -101,6 +101,23 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(next.id !== a.id && next.id !== b.id);
 		strictEqual(store.eventsAfter("main", 0).some((event) => event.type === "decision.rebound"), false);
 	}) },
+	{ name: "bug-127-a-released-detached-question-reissued-keeps-its-decision-only-for-the-same-questions", run: async (m) => {
+		await within(m, ({ store, service, ask }) => {
+			const first = ask("r1", { detached: true });
+			service.release(OWNER);
+			deepStrictEqual([store.getDecision(first.id)!.bindingState, store.getDecision(first.id)!.reason], ["closed", "async_wait_closed"]);
+			const again = ask("r2", { detached: true });
+			strictEqual(again.id, first.id);
+			deepStrictEqual([again.sourceRequestId, again.bindingState, again.status], ["r2", "live", "pending"]);
+		});
+		await within(m, ({ store, service, ask }) => {
+			const first = ask("r1", { detached: true });
+			service.release(OWNER);
+			const other = ask("r2", { detached: true, questions: [{ header: "X", question: "Other?", options: [] }] });
+			strictEqual(other.id === first.id, false);
+			strictEqual(store.eventsAfter("main", 0).some((event) => event.type === "decision.rebound"), false);
+		});
+	} },
 	{ name: "an-answered-or-otherwise-unknown-decision-is-not-rebound", run: (m) => within(m, ({ store, ask }) => {
 		const first = ask("r1");
 		store.setDecisionBinding(first.id, first.revision, { state: "unknown", reason: "request_missing" });
@@ -112,3 +129,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/decisions.ts", anchor: "\tprivate reboundQuestion(" },
 	{ file: "src/store.ts", anchor: "\trebindQuestion(id: string" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	decisions: await import(join(src, "decisions.ts")) as Modules["decisions"],
+	store: await import(join(src, "store.ts")) as Modules["store"],
+});

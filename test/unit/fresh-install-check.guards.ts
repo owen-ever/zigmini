@@ -176,3 +176,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const text of Object.values(files)) ok(text.endsWith("}\n") && text.includes("\n  \""), "pretty JSON with a final newline");
 	} },
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => ({ check: await import(join(root, SCRIPT_FILE)) as Modules["check"] });

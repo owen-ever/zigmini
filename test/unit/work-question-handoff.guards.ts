@@ -1,0 +1,221 @@
+import { deepStrictEqual, ok, strictEqual, throws } from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type * as DecisionsModule from "../../src/decisions.ts";
+import type * as StoreModule from "../../src/store.ts";
+import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+
+// Bug 127 guard tests: a work's inbox question must stay answerable when its native wait ends without an answer
+// (waitForAnswer false, a generation drain or an owner release), when a recheck turn ends without a replacement, and a
+// recheck report whose details are not an object is refused instead of silently accepted. A permission never resumes.
+
+export interface Modules { readonly decisions: typeof DecisionsModule; readonly store: typeof StoreModule }
+
+const QUESTIONS = [{ id: "install", header: "Install", question: "Install?", options: [{ label: "Yes" }, { label: "No" }] }];
+const ANSWER = { answers: { install: { selected: ["Yes"] } } };
+
+function setup(m: Modules, live = false) {
+	const dir = mkdtempSync(join(tmpdir(), "zgw-bug127-guard-"));
+	const store = new m.store.Store(dir);
+	store.createConversation("main", "main");
+	const mainPath = join(dir, "main.jsonl");
+	store.setThread("main", mainPath);
+	const { work } = store.createWork({
+		ownerConv: "main", title: "bug 127", goal: "ask", cwd: dir, sessionPath: join(dir, "work.jsonl"),
+		requestKey: JSON.stringify([mainPath, crypto.randomUUID()]), sourceSessionPath: mainPath, payload: { instructions: "ask" },
+	});
+	const owner = { conv: "main", scope: `work:${work.id}`, sessionPath: work.sessionPath };
+	const service = new m.decisions.DecisionService(store, {
+		liveBinding: (decision) => live && decision.bindingState === "live" && decision.sourceSessionPath
+			? { sourceSessionPath: decision.sourceSessionPath, sourceRequestId: decision.sourceRequestId } : undefined,
+		sendLive: () => live, dispatchWork: async () => {}, dispatchMain: async () => {}, reconcile: async () => {},
+	}, () => {}, { onError: () => {} });
+	const ask = (requestId: string, over: { detached?: boolean; toolCallId?: string; questions?: unknown } = {}) => service.observe(owner, {
+		actionId: `${owner.scope}::${requestId}`, sourceRequestId: requestId, method: "question", permission: false,
+		payload: { title: "Install", detail: "", options: [], questions: over.questions ?? QUESTIONS, toolCallId: over.toolCallId ?? "call_q",
+			...(over.detached === false ? {} : { waitForAnswer: false }) },
+		deadlineAt: null,
+	})!;
+	const resolved = (requestId: string, outcome = "cancelled") => service.questionResolved(owner, {
+		type: "question_resolved", sessionId: "work-rpc", id: requestId, outcome, answers: {}, comment: "", unanswered: ["install"],
+	});
+	const post = (id: string, body: Record<string, unknown>) => service.answer(id, {
+		expectedRevision: store.getDecision(id)!.revision, submissionId: crypto.randomUUID(), ...body,
+	});
+	const newCommands = (since: number) => store.listWorkCommands(work.id).slice(since);
+	const done = () => {
+		service.stop();
+		store.close();
+		rmSync(dir, { recursive: true, force: true });
+	};
+	return { store, service, work, owner, ask, resolved, post, newCommands, done };
+}
+
+async function within(m: Modules, fn: (s: ReturnType<typeof setup>) => void | Promise<void>, live = false): Promise<void> {
+	const s = setup(m, live);
+	try {
+		await fn(s);
+	} finally {
+		s.done();
+	}
+}
+
+function resumedToWork(s: ReturnType<typeof setup>, id: string): void {
+	const before = s.store.listWorkCommands(s.work.id).length;
+	const after = s.post(id, { mode: "resume", response: ANSWER });
+	deepStrictEqual([after.status, after.answerRoute, after.submissionMode], ["submitted", "follow_up_command", "resume"]);
+	const created = s.newCommands(before);
+	strictEqual(created.length, 1);
+	deepStrictEqual([created[0]!.kind, (created[0]!.payload as Record<string, unknown>).decision_operation,
+		(created[0]!.payload as Record<string, unknown>).response], ["instruct", "answer", ANSWER]);
+}
+
+export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "a-detached-work-question-whose-wait-closes-stays-pending-and-takes-a-resume-answer", run: (m) => within(m, (s) => {
+		const first = s.ask("r1");
+		deepStrictEqual([first.bindingState, s.service.info(first).allowedActions], ["live", ["answer"]]);
+		s.resolved("r1");
+		const closed = s.store.getDecision(first.id)!;
+		deepStrictEqual([closed.status, closed.bindingState, closed.reason], ["pending", "closed", "async_wait_closed"]);
+		deepStrictEqual(s.service.info(closed).allowedActions, ["resume", "recheck"]);
+		resumedToWork(s, first.id);
+	}) },
+	{ name: "a-live-detached-question-refuses-a-resume-answer", run: (m) => within(m, (s) => {
+		const first = s.ask("r1");
+		throws(() => s.post(first.id, { mode: "resume", response: ANSWER }), { code: "invalid_decision_answer" });
+		const after = s.store.getDecision(first.id)!;
+		deepStrictEqual([after.submissionId, after.status, after.bindingState], [null, "pending", "live"]);
+	}) },
+	{ name: "a-closed-detached-question-reissued-with-other-questions-gets-a-new-decision", run: (m) => within(m, (s) => {
+		const first = s.ask("r1");
+		s.resolved("r1");
+		const other = s.ask("r2", { questions: [{ id: "other", header: "Other", question: "Other?", options: [{ label: "A" }] }] });
+		ok(other.id !== first.id);
+		deepStrictEqual([s.store.getDecision(first.id)!.sourceRequestId, s.store.getDecision(first.id)!.reason], ["r1", "async_wait_closed"]);
+	}) },
+	{ name: "a-waiting-work-question-closed-by-the-engine-stays-recheck-only", run: (m) => within(m, (s) => {
+		const first = s.ask("r1", { detached: false });
+		s.resolved("r1");
+		const closed = s.store.getDecision(first.id)!;
+		deepStrictEqual([closed.status, closed.bindingState, closed.reason], ["needs_review", "closed", "engine_wait_closed"]);
+		deepStrictEqual(s.service.info(closed).allowedActions, ["recheck"]);
+		const before = s.store.listWorkCommands(s.work.id).length;
+		const refused = s.post(first.id, { mode: "resume", response: ANSWER });
+		deepStrictEqual([refused.answerRoute, refused.status, refused.reason], [null, "needs_review", "binding_unknown"]);
+		strictEqual(s.newCommands(before).length, 0);
+	}) },
+	{ name: "a-detached-question-that-times-out-expires-as-before", run: (m) => within(m, (s) => {
+		const first = s.ask("r1");
+		s.resolved("r1", "timed_out");
+		const expired = s.store.getDecision(first.id)!;
+		deepStrictEqual([expired.status, expired.bindingState, expired.reason], ["pending", "expired", "timeout"]);
+	}) },
+	{ name: "a-detached-question-answered-live-keeps-the-receipt-review", run: (m) => within(m, (s) => {
+		const first = s.ask("r1");
+		const answered = s.post(first.id, { mode: "answer", response: ANSWER });
+		deepStrictEqual([answered.status, answered.answerRoute], ["submitted", "live_response"]);
+		s.resolved("r1");
+		const after = s.store.getDecision(first.id)!;
+		deepStrictEqual([after.status, after.bindingState, after.reason], ["needs_review", "closed", "receipt_unknown"]);
+	}, true) },
+	{ name: "a-released-owner-leaves-a-detached-question-resumable-and-its-reissue-rebinds-it", run: (m) => within(m, (s) => {
+		const first = s.ask("r1");
+		const waiting = s.ask("w1", { detached: false, toolCallId: "call_w" });
+		s.service.release(s.owner);
+		const released = s.store.getDecision(first.id)!;
+		deepStrictEqual([released.status, released.bindingState, released.reason], ["pending", "closed", "async_wait_closed"]);
+		deepStrictEqual(s.service.info(released).allowedActions, ["resume", "recheck"]);
+		deepStrictEqual([s.store.getDecision(waiting.id)!.bindingState, s.store.getDecision(waiting.id)!.reason], ["unknown", "owner_disconnected"]);
+		const again = s.ask("r2");
+		strictEqual(again.id, first.id);
+		deepStrictEqual([again.sourceRequestId, again.bindingState, again.status], ["r2", "live", "pending"]);
+	}) },
+	{ name: "a-detached-question-missing-from-the-reopened-session-stays-resumable", run: (m) => within(m, (s) => {
+		const first = s.ask("r1");
+		const waiting = s.ask("w1", { detached: false, toolCallId: "call_w" });
+		s.service.syncQuestions(s.owner, new Set());
+		deepStrictEqual([s.store.getDecision(first.id)!.bindingState, s.store.getDecision(first.id)!.reason], ["closed", "async_wait_closed"]);
+		deepStrictEqual([s.store.getDecision(waiting.id)!.bindingState, s.store.getDecision(waiting.id)!.reason], ["unknown", "request_missing"]);
+	}) },
+	{ name: "a-recheck-turn-that-ends-without-a-replacement-leaves-the-question-resumable", run: (m) => within(m, (s) => {
+		const first = s.ask("r1", { detached: false });
+		s.resolved("r1");
+		const before = s.store.listWorkCommands(s.work.id).length;
+		const rechecking = s.post(first.id, { mode: "recheck" });
+		strictEqual(rechecking.status, "submitted");
+		const command = s.newCommands(before)[0]!;
+		s.store.setWorkCommandDelivery(command.id, "accepted", { disposition: "guard" });
+		s.service.settled(s.owner.scope);
+		const incomplete = s.store.getDecision(first.id)!;
+		deepStrictEqual([incomplete.status, incomplete.bindingState, incomplete.reason], ["needs_review", "closed", "recheck_incomplete"]);
+		deepStrictEqual(s.service.info(incomplete).allowedActions, ["resume", "recheck"]);
+		resumedToWork(s, first.id);
+	}) },
+	{ name: "a-permission-whose-recheck-ended-without-a-replacement-is-never-resumed", run: (m) => within(m, (s) => {
+		const permission = s.service.observe(s.owner, {
+			actionId: `${s.owner.scope}::p1`, sourceRequestId: "p1", method: "select", permission: true,
+			payload: { title: "권한 요청: write", detail: "", options: ["Allow once", "Deny"] }, deadlineAt: null,
+		})!;
+		const closed = s.store.setDecisionBinding(permission.id, permission.revision, { state: "closed", reason: "engine_wait_closed" });
+		const incomplete = s.store.transitionDecision(closed.id, closed.revision, { status: "needs_review", reason: "recheck_incomplete" });
+		deepStrictEqual(s.service.info(incomplete).allowedActions, ["request_permission", "recheck"]);
+		throws(() => s.post(permission.id, { mode: "resume", response: { value: "Allow once" } }), { code: "invalid_decision_answer" });
+		const after = s.store.getDecision(permission.id)!;
+		deepStrictEqual([after.submissionId, after.answer, after.status], [null, null, "needs_review"]);
+	}) },
+	{ name: "a-recheck-report-with-string-details-is-refused-and-an-object-replaces-the-question", run: (m) => within(m, (s) => {
+		const first = s.ask("r1", { detached: false });
+		s.resolved("r1");
+		const before = s.store.listWorkCommands(s.work.id).length;
+		s.post(first.id, { mode: "recheck" });
+		const command = s.newCommands(before)[0]!;
+		const submissionId = (command.payload as Record<string, unknown>).submission_id;
+		const details = { replaces_decision_id: first.id, submission_id: submissionId,
+			replacement: { method: "select", required: true, payload: { title: "Current choice", options: ["Continue", "Change"] } } };
+		const report = (sourceKey: string, value: unknown) => s.store.recordWorkUpdate(s.work.id, {
+			sourceKey, kind: "question", commandSeq: command.seq, summary: "Current question", details: value,
+		});
+		throws(() => report("string", JSON.stringify(details)), { code: "invalid_replacement_details", ids: [s.work.id] });
+		throws(() => report("empty", {}), { code: "invalid_replacement_details" });
+		strictEqual(s.store.listWorkUpdates(s.work.id).some((update) => update.sourceKey === "string" || update.sourceKey === "empty"), false);
+		strictEqual(s.store.getDecision(first.id)!.status, "submitted");
+		report("object", details);
+		const old = s.store.getDecision(first.id)!;
+		deepStrictEqual([old.status, old.reason], ["closed", "replaced"]);
+		const replacement = s.store.getDecision(old.supersededBy!)!;
+		deepStrictEqual([replacement.method, replacement.status], ["select", "pending"]);
+	}) },
+	{ name: "a-question-report-on-an-ordinary-command-keeps-its-string-details", run: (m) => within(m, (s) => {
+		s.ask("r1");
+		const start = s.store.listWorkCommands(s.work.id)[0]!;
+		const update = s.store.recordWorkUpdate(s.work.id, { sourceKey: "plain", kind: "question", commandSeq: start.seq, summary: "Asked", details: "see the inbox" });
+		strictEqual(update.details, "see the inbox");
+	}) },
+	{ name: "a-decision-stored-before-the-mark-is-not-changed-by-observing-it-again", run: (m) => within(m, (s) => {
+		const old = s.ask("r1", { detached: false });
+		const again = s.ask("r1");
+		deepStrictEqual([again.id, again.revision, again.status], [old.id, old.revision, "pending"]);
+		ok(!Object.hasOwn(again.payload as object, "waitForAnswer"));
+	}) },
+];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "src/decisions.ts", anchor: "function detachedQuestion(" },
+	{ file: "src/decisions.ts", anchor: "if (decision && record(decision.payload) && !Object.hasOwn(decision.payload, \"waitForAnswer\"))", lines: 1 },
+	{ file: "src/decisions.ts", anchor: "decision.reason === \"async_wait_closed\") &&", lines: 1 },
+	{ file: "src/decisions.ts", anchor: "const detached = !received && event.outcome", lines: 5 },
+	{ file: "src/decisions.ts", anchor: "} else if (event.outcome !== \"timed_out\" && !detached) {", lines: 1 },
+	{ file: "src/decisions.ts", anchor: "? { state: \"closed\", reason: \"async_wait_closed\" } : { state: \"unknown\", reason: \"request_missing\" }", lines: 1 },
+	{ file: "src/decisions.ts", anchor: "? { state: \"closed\", reason: \"async_wait_closed\" } : { state: \"unknown\", reason: \"owner_disconnected\" }", lines: 1 },
+	{ file: "src/decisions.ts", anchor: "(decision.bindingState === \"closed\" && RESUMABLE_CLOSED.has(decision.reason", lines: 1 },
+	{ file: "src/store.ts", anchor: "if (d.bindingState === \"expired\" || (d.bindingState === \"closed\" && RESUMABLE_CLOSED.has(d.reason", lines: 1 },
+	{ file: "src/store.ts", anchor: "if (cancelled || d.permission || d.bindingState === \"live\") throw", lines: 1 },
+	{ file: "src/store.ts", anchor: "const replacing = object(report.details) && typeof report.details.replaces_decision_id", lines: 6 },
+];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	decisions: await import(join(src, "decisions.ts")) as Modules["decisions"],
+	store: await import(join(src, "store.ts")) as Modules["store"],
+});

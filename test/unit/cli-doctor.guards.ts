@@ -3,6 +3,7 @@ import type * as DoctorModule from "../../src/cli/doctor.ts";
 import type * as LaunchdModule from "../../src/cli/launchd.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import { BRIDGE_PLIST, context, fakeSystem, GATEWAY_PLIST, legacyPlist, READY } from "./cli-launchd.guards.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for plan Todo 11 (src/cli/doctor.ts). They take the modules as parameters so the mutation run can
 // execute them against a mutated copy of src/. node:assert keeps a killed mutant from failing the test. launchctl, the
@@ -372,3 +373,9 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/cli/doctor.ts", anchor: "export function parseCounts(" },
 	{ file: "src/cli/doctor.ts", anchor: "export function engineFolder(" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	doctor: await import(join(src, "cli", "doctor.ts")) as Modules["doctor"],
+	launchd: await import(join(src, "cli", "launchd.ts")) as Modules["launchd"],
+});

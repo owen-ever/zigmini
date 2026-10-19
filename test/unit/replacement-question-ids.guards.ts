@@ -2,6 +2,7 @@ import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import type * as StoreModule from "../../src/store.ts";
 import type { Guard } from "../fixtures/mutation.ts";
 import { owner, setup, type Modules as BlockedModules } from "./blocked-main-question.guards.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for bug 85: a replacement question that main reported without question ids could not be
 // answered (every client selection and the server's completeness check are keyed by id). They take the modules as a
@@ -71,3 +72,11 @@ export const MUTATION_REGIONS = [
 	{ file: "src/store.ts", anchor: "export function withQuestionIds(" },
 	{ file: "src/store.ts", anchor: "const nextPayload = next.method === \"question\" ? replacementQuestionPayload(next.payload) : next.payload;", lines: 1 },
 ] as const;
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => {
+	const store = await import(join(src, "store.ts")) as typeof import("../../src/store.ts");
+	const decisions = await import(join(src, "decisions.ts")) as typeof import("../../src/decisions.ts");
+	return { Store: store.Store, DecisionService: decisions.DecisionService, blockedMainQuestion: store.blockedMainQuestion,
+		withQuestionIds: store.withQuestionIds };
+};

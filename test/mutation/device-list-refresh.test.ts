@@ -1,14 +1,15 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, NUMBER_SHIFT, runMutant, sampleMutants, type MutantResult } from "../fixtures/mutation.ts";
-import { GUARDS, DEVICE_LIST_MUTATION_REGIONS as MUTATION_REGIONS, type Modules } from "../unit/enroll.guards.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, NUMBER_SHIFT, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { DEVICE_LIST_MUTATION_REGIONS as MUTATION_REGIONS } from "../unit/enroll.guards.ts";
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/enroll.guards.ts"), only: "enrollment-notification-" };
 
 test("bug 100 guards kill seeded enrollment notification mutants", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = 16;
 	const budgetMs = 60_000;
-	const guards = GUARDS.filter((guard) => guard.name.startsWith("enrollment-notification-"));
 	const candidates = enumerateMutants(MUTATION_REGIONS, [
 		NUMBER_SHIFT,
 		{ name: "notification-removal", pattern: /deps\.onEnrolled\(\);/g, replace: () => "" },
@@ -16,20 +17,14 @@ test("bug 100 guards kill seeded enrollment notification mutants", async () => {
 	]);
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length}`);
-	const load = async (src: string): Promise<Modules> => ({
-		enroll: await import(join(src, "enroll.ts")),
-		devices: await import(join(src, "devices.ts")),
-		store: await import(join(src, "store.ts")),
-	});
 	const first = sample[0];
 	if (!first) throw new Error("no enrollment notification mutants");
 	const started = performance.now();
-	const control = await runMutant({ ...first, id: "control", after: first.before }, load, guards);
-	expect(control.killedBy).toBeNull();
+	await runControl(first, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded seed=${seed}`);
-		const result = await runMutant(mutant, load, guards);
+		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify(result)}`);
 	}

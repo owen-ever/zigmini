@@ -102,3 +102,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/version.ts", anchor: "export function createVersionReport" },
 	{ file: "src/version.ts", anchor: "export function formatVersionReport" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({ version: await import(join(src, "version.ts")) }) as Modules;

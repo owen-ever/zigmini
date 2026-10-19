@@ -84,27 +84,62 @@ private val CODE_STYLE = SpanStyle(fontFamily = FontFamily.Monospace, color = Zi
 
 /** Enough markdown for chat answers: headings, bullets, quotes, **bold**, `code` and fenced blocks. */
 fun markdownLite(text: String): AnnotatedString = buildAnnotatedString {
-    var inFence = false
-    var first = true
-    for (line in text.lines()) {
-        if (line.trimStart().startsWith("```")) {
-            inFence = !inFence
-            continue
+    val state = LiteState()
+    for (line in text.lines()) liteLine(line, state)
+}
+
+/** Where [markdownLite] is after some lines: inside a code fence or not, and whether a line was written yet. */
+private data class LiteState(var inFence: Boolean = false, var first: Boolean = true)
+
+private fun AnnotatedString.Builder.liteLine(line: String, state: LiteState) {
+    if (line.trimStart().startsWith("```")) {
+        state.inFence = !state.inFence
+        return
+    }
+    if (!state.first) append('\n')
+    state.first = false
+    when {
+        state.inFence -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, color = Zig.text, background = Zig.deep)) { append(line) }
+        HEADING.matches(line) -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(HEADING.find(line)!!.groupValues[1]) }
+        BULLET.matches(line) -> {
+            val m = BULLET.find(line)!!
+            append(m.groupValues[1])
+            append("• ")
+            inline(m.groupValues[2])
         }
-        if (!first) append('\n')
-        first = false
-        when {
-            inFence -> withStyle(SpanStyle(fontFamily = FontFamily.Monospace, color = Zig.text, background = Zig.deep)) { append(line) }
-            HEADING.matches(line) -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(HEADING.find(line)!!.groupValues[1]) }
-            BULLET.matches(line) -> {
-                val m = BULLET.find(line)!!
-                append(m.groupValues[1])
-                append("• ")
-                inline(m.groupValues[2])
-            }
-            line.startsWith(">") -> withStyle(SpanStyle(color = Zig.muted)) { inline(line.removePrefix(">").trimStart()) }
-            else -> inline(line)
+        line.startsWith(">") -> withStyle(SpanStyle(color = Zig.muted)) { inline(line.removePrefix(">").trimStart()) }
+        else -> inline(line)
+    }
+}
+
+/**
+ * Bug 119: [markdownLite] of an answer that grows while it streams. The complete lines parsed before are kept with the
+ * parser state after them, and only the text after the last line break is parsed again. [render] always equals
+ * `markdownLite(text)`; a text that does not continue the previous one starts over.
+ */
+class MarkdownLiteCache {
+    private var head = ""
+    private var headState = LiteState()
+    private var headText = AnnotatedString("")
+
+    fun render(text: String): AnnotatedString {
+        if (!text.startsWith(head)) {
+            head = ""
+            headState = LiteState()
+            headText = AnnotatedString("")
         }
+        val cut = text.lastIndexOf('\n') + 1
+        if (cut > head.length) {
+            // The new complete lines end in "\n" or "\r\n"; text.lines() splits the whole text the same way.
+            val chunk = text.substring(head.length, cut)
+            val lines = chunk.removeSuffix("\n").let { if (it.endsWith('\r')) it.dropLast(1) else it }
+            val state = headState.copy()
+            headText = headText + buildAnnotatedString { for (line in lines.lines()) liteLine(line, state) }
+            headState = state
+            head = text.substring(0, cut)
+        }
+        val state = headState.copy()
+        return headText + buildAnnotatedString { for (line in text.substring(cut).lines()) liteLine(line, state) }
     }
 }
 

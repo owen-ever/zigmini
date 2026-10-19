@@ -1,10 +1,12 @@
 import { expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, runMutant, sampleMutants, type MutantResult, type MutationOperator } from "../fixtures/mutation.ts";
-import { GUARDS, MUTATION_REGIONS, type Modules } from "../unit/voice-install.guards.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, type MutationOperator, NUMBER_SHIFT, RELATIONAL_FLIP, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS } from "../unit/voice-install.guards.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/voice-install.guards.ts"), timeoutMs: 30_000 };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {};
@@ -26,30 +28,13 @@ test("Todo 26 guard tests kill a seeded sample of code mutants of the voice inst
 	const sample = slice
 		? sampleMutants(candidates, seed, candidates.length)
 		: sampleMutants(candidates, seed, count);
-	const mutantMs = Number(process.env.ZGW_MUTATION_MUTANT_MS ?? 30_000);
-	const timed = (mutant: (typeof sample)[number]): Promise<MutantResult> => {
-		let timer: ReturnType<typeof setTimeout> | undefined;
-		const limit = new Promise<never>((_, reject) => {
-			timer = setTimeout(() => reject(new Error(`mutant_timeout after ${mutantMs} ms: ${mutant.id} (seed ${seed})`)), mutantMs);
-		});
-		return Promise.race([runMutant(mutant, load, GUARDS), limit]).finally(() => clearTimeout(timer));
-	};
 	console.log(`MUTATION_SEED seed=${seed} slice=${slice?.[0] ?? "none"} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
-	const load = async (src: string): Promise<Modules> => ({
-		install: await import(join(src, "voice/install.ts")),
-		agents: await import(join(src, "voice/agents.ts")),
-		launchd: await import(join(src, "cli/launchd.ts")),
-		setting: await import(join(src, "voice-setting.ts")),
-		api: await import(join(src, "voice-api.ts")),
-		doctor: await import(join(src, "cli/doctor.ts")),
-	}) as Modules;
 	const started = performance.now();
-	const control = await runMutant({ ...sample[0]!, id: "control", after: sample[0]!.before }, load, GUARDS);
-	expect(control.killedBy).toBeNull();
+	await runControl(sample[0]!, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
-		const result = await timed(mutant);
+		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);
 	}

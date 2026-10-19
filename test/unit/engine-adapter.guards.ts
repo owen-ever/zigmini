@@ -129,3 +129,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/engine/thread-schema.ts", anchor: "export function countElements(" },
 	{ file: "src/engine/thread-schema.ts", anchor: "export function supportedSchema(" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => await import(join(src, "engine/index.ts"));
