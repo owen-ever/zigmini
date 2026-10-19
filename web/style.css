@@ -423,6 +423,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gc-message:empty { display: none; }
 .gc-message.error { color: #f38b8d; }
 .gc-actions { display: flex; justify-content: flex-end; }
+.settings.manual { z-index: 31; }
+.manual-card { width: min(100%, 760px); height: 100%; }
+.manual-status { margin: 0; padding: 12px 16px 0; font-size: 13px; color: var(--muted); }
+.manual-status.error { color: #f38b8d; }
+.manual-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
 @media (max-width: 640px) {
 	.settings { padding: 0; }
 	.settings-card { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; }

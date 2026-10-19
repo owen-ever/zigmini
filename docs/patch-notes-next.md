@@ -507,6 +507,15 @@
 - **해결안(제안):** 그 변이를 위험 변이로 후보에서 빼거나, 버그 133의 감독 스크립트처럼 `&&`·`!` 없이 트리를 넓히도록 `killTree`를 고칩니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** `test/fixtures/mutation.ts` `killTree`, `runner-exhaustive.json`의 `logical-flip#0` 항목.
 
+### 140. `test:mutation`의 `mutation-runner.test.ts`가 파일당 상한 300초에 가까워, 맥에 부하가 있으면 시간 초과로 실패함
+
+- **발견:** 2026-10-20 00:27 KST, 작업 f8835f45(개선 138)의 dev 머지 트리(`2d89f1e`, dev `0a8c73f` + 개선 138)에서 로컬 `bun run test:mutation`. 사용자는 아직 모릅니다.
+- **증상(확인됨):** 전체 실행에서 `mutation-runner.test.ts`가 `MUTATION_FILE_TIMEOUT limit=300s seed=380424766`으로 끊겼습니다(77개 파일 중 75 통과, 1 실패, 1 시간 초과). 같은 시드로 이 파일만 다시 돌리면 통과하지만 259초가 걸렸습니다(첫 묶음만 170초).
+- **원인(추정):** 버그 133·137 수정(dev `0a8c73f`)으로 이 파일의 변이 실행이 샌드박스·감독 스크립트를 거치며 길어졌고, 파일당 상한(`ZGW_MUTATION_FILE_S`, 기본 300초)과의 여유가 줄었습니다. 전체 실행 때는 다른 파일 뒤에 돌아 더 느렸습니다.
+- **영향:** 개발용 로컬 검사만 영향을 받습니다. dev 머지 전 `test:mutation`이 시드와 무관하게 가끔 실패합니다. 운영 동작은 바뀌지 않습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `.omo/evidence/manual-f8835f45/verify/mutation-2d89f1e.log`, `runner-rerun-2d89f1e.log`.
+
 ### 137. 뮤테이션 실행 중 변이가 bun 실행 파일(/opt/homebrew/Cellar/bun/1.4.2/bin/bun)을 지움
 
 - **증상(확인됨):** 2026-10-19 약 21:54:00~21:54:04 KST, 작업 83cab1da(버그 133)의 `bun run test:mutation` 2차 실행 중 Homebrew의 bun 실행 파일이 지워졌습니다. 그 뒤 실행 중인 게이트웨이·브리지·OMO는 계속 돌았지만, 새 bun 프로세스는 뜨지 못했습니다(`exec: No such file or directory`). 같은 실행의 뒤쪽 뮤테이션 파일 40개가 이 오류로 실패했습니다.
@@ -834,6 +843,17 @@
 - **수정:** postinstall은 넣지 않습니다. npm 설치에서 setup을 마치지 않았으면(홈에 `config.env`와 권한 동의 기록이 둘 다 있어야 마침) `zigmini`(인자 없음), `start`, `stop`, `restart`, `status`, `doctor`, `pair`, `update`가 먼저 "아직 설치를 마치지 않았습니다. 먼저 `zigmini setup`을 실행하세요."를 stderr에 보이고, 명령은 지금처럼 계속합니다. `setup`, `consent`, `migrate`, `migrate-run`, `--version`, `--help`와 내부 명령은 안내하지 않습니다. checkout 실행도 안내하지 않습니다. 도움말 맨 위에 "처음 설치했으면 먼저 `zigmini setup`을 실행하세요."를 두었습니다. 코드: `src/cli/setup-hint.ts`, `src/cli/main.ts`.
 - **영향 범위:** CLI 출력만 바뀝니다. 종료 코드와 명령 동작은 그대로입니다. README 설치 절차 반영은 문서 영어화 작업(개선 94)이 합니다.
 - **담당:** 작업 6d8ebd0d. **예정 버전:** 0.8.0-beta.3 다음 배포. **상태:** 수정 완료·배포 대기. **근거:** 브랜치 `feat/setup-hint-6d8ebd0d`, `test/unit/setup-hint.test.ts`, `test/mutation/setup-hint.test.ts`.
+
+### 138. 사용자 매뉴얼을 웹 설정과 앱 연결 화면에서 보기
+
+- **요청(사용자, 2026-10-19):** "beta.4 배포하기전에 사용자 매뉴얼(단축키, 기능 등등)을 작성해서 웹 설정 화면에서 매뉴얼 버튼 클릭하면 md 형식으로 볼수 있게 구성해. 앱은 "작업 상태 확인 중" 태그 눌렀을 때 나오는 화면 안에서 매뉴얼 버튼 클릭해서 md로 볼 수 있게해."
+- **수정:**
+  1. 매뉴얼: `docs/manual.md`(영어)와 `docs/manual.ko.md`(한국어). npm 패키지에 들어갑니다(`package.json` files, `scripts/package-shape.ts`의 `SHIPPED_DOCS`와 필수 파일).
+  2. 게이트웨이: `GET /api/manual?lang=ko|en`(기본 ko). 웹 포트와, 기존 기기 인증을 거친 앱 포트에서 답합니다. 다른 언어는 400, 파일이 없으면 404 `manual_missing`입니다. 코드: `src/manual.ts`.
+  3. 웹: 설정 창 위쪽의 "매뉴얼" 버튼. 채팅 Markdown 렌더러로 한국어 판을 먼저 보이고, "English" 버튼과 첫 줄 링크로 언어를 바꿉니다. Esc·×·바깥 누르기로 닫습니다. 코드: `web/manual.js`, `web/app.js`.
+  4. Android: 헤더 상태 태그("작업 상태 확인 중" 등)를 짧게 눌러 여는 게이트웨이 연결 화면의 "매뉴얼" 버튼. 기존 Markdown 렌더러(`AnswerMarkdown`)로 보이고, 옆 "English"/"한국어" 버튼, "닫기"와 뒤로 가기가 있습니다. 옛 게이트웨이(경로 없음, 404)에는 "이 게이트웨이 버전에는 매뉴얼이 없습니다" 안내를 보입니다. 코드: `android/core/.../Manual.kt`, `android/app/.../ui/Manual.kt`.
+- **영향 범위:** 게이트웨이(읽기 전용 경로), 웹, Android 앱. 앱 버튼은 새 APK가, 매뉴얼 내용은 게이트웨이 업데이트가 필요합니다.
+- **담당:** 작업 f8835f45. **예정 버전:** 0.8.0-beta.4. **상태:** 수정 완료·배포 대기. **근거:** 브랜치 `feat/manual-f8835f45`, `test/unit/manual.test.ts`, `test/contract/manual.contract.test.ts`, `test/mutation/manual.test.ts`, `ManualGuardTest`·`ManualMutationTest`·`ManualScreenTest`·`ManualApiTest`.
 
 ## 운영 메모 (제품 버그 아님)
 
