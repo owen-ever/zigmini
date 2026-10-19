@@ -21,11 +21,14 @@ export const VERDICT_REGIONS: readonly MutationRegion[] = [
 ];
 export const CONTROL_REGIONS: readonly MutationRegion[] = [
 	{ file: "test/fixtures/mutation.ts", anchor: "export function mutantLimitMs" },
+	{ file: "test/fixtures/mutation.ts", anchor: "export function controlBudgetMs" },
 	{ file: "test/fixtures/mutation.ts", anchor: "export async function runControl" },
 ];
-export const SCRIPT_REGIONS: readonly MutationRegion[] = [
+export const LOCK_REGIONS: readonly MutationRegion[] = [
 	{ file: "scripts/mutation-run.ts", anchor: "async function acquireLock" },
 	{ file: "scripts/mutation-run.ts", anchor: "function releaseLock" },
+];
+export const RUN_REGIONS: readonly MutationRegion[] = [
 	{ file: "scripts/mutation-run.ts", anchor: "async function runFile" },
 	{ file: "scripts/mutation-run.ts", anchor: "async function main" },
 ];
@@ -54,6 +57,7 @@ import { join } from "node:path";
 export const load = async (src) => await import(join(src, "spin.ts"));
 export const GUARDS = [{ name: "settles", run: (m) => { if (m.settle() !== 3) throw new Error("settle_changed"); } }];
 export const OTHER = [{ name: "other-never-fails", run: () => {} }];
+export const CRASH = [{ name: "exits-without-verdict", run: () => { process.stderr.write("first-line\\nlast-line\\n"); process.exit(3); } }];
 export const BROKEN = [{ name: "always-fails", run: () => { throw new Error("broken_guard"); } }];
 export const SLOW = [{ name: "slow", run: async () => { await Bun.sleep(Number(process.env.ZGW_TEST_GUARD_DELAY_MS ?? 0)); } }];
 export const SPAWN = [{ name: "spawn-then-check", run: (m) => {
@@ -107,9 +111,9 @@ function suites(root: string, names: readonly ("pass" | "fail" | "spin")[]): str
 	return dir;
 }
 
-async function runScript(m: Modules, env: Record<string, string>, signalAfterMs?: number) {
+async function runScript(m: Modules, env: Record<string, string>, signalAfterMs?: number, args: readonly string[] = []) {
 	const started = performance.now();
-	const child = Bun.spawn([process.execPath, m.runScript], { env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
+	const child = Bun.spawn([process.execPath, m.runScript, ...args], { env: { ...process.env, ...env }, stdout: "pipe", stderr: "pipe" });
 	const out = new Response(child.stdout).text();
 	const err = new Response(child.stderr).text();
 	if (signalAfterMs !== undefined) setTimeout(() => child.kill("SIGTERM"), signalAfterMs);
@@ -151,6 +155,14 @@ export const VERDICT_GUARDS: readonly Guard<Modules>[] = [
 			let error = "";
 			await none.catch((caught: unknown) => { error = String(caught); });
 			ok(error.includes("mutation_guards_missing"), `error ${error}`);
+		}),
+	},
+	{
+		name: "child-exit-without-verdict-is-a-crash-kill-with-the-last-stderr-line",
+		run: (m) => within(async (t) => {
+			const result = await m.mutation.runMutant(FLIP, { module: t.guards, guards: ["CRASH"], root: t.root, timeoutMs: 10_000 });
+			strictEqual(result.verdict, "killed");
+			strictEqual(result.killedBy, "crash: exit 3 last-line");
 		}),
 	},
 	{
@@ -201,9 +213,12 @@ export const CONTROL_GUARDS: readonly Guard<Modules>[] = [
 			try {
 				delete process.env.ZGW_MUTATION_MUTANT_MS;
 				strictEqual(m.mutation.mutantLimitMs({ module: "x" }), m.mutation.MUTANT_TIMEOUT_MS);
+				strictEqual(m.mutation.controlBudgetMs(10_000), 1_000);
 				strictEqual(m.mutation.mutantLimitMs({ module: "x", timeoutMs: 4_000 }), 4_000);
 				process.env.ZGW_MUTATION_MUTANT_MS = "0";
 				strictEqual(m.mutation.mutantLimitMs({ module: "x", timeoutMs: 4_000 }), 4_000);
+				process.env.ZGW_MUTATION_MUTANT_MS = "1";
+				strictEqual(m.mutation.mutantLimitMs({ module: "x", timeoutMs: 4_000 }), 1);
 				process.env.ZGW_MUTATION_MUTANT_MS = "2500";
 				strictEqual(m.mutation.mutantLimitMs({ module: "x", timeoutMs: 4_000 }), 2_500);
 			} finally {
@@ -238,6 +253,16 @@ export const SCRIPT_GUARDS: readonly Guard<Modules>[] = [
 			ok(run.ms < 15_000, `took ${Math.round(run.ms)} ms`);
 			strictEqual(await alive(join(dir, "00-spin.test.ts")), false, "spinning suite still running");
 			strictEqual(existsSync(lock), false, "lock left behind");
+		}),
+	},
+	{
+		name: "run-script-fails-when-no-file-matches-and-takes-no-lock",
+		run: (m) => within(async (t) => {
+			const lock = join(t.root, "heavy.lock");
+			const run = await runScript(m, { ZGW_HEAVY_LOCK: lock, ZGW_MUTATION_DIR: suites(t.root, ["pass"]) }, undefined, ["no-such-suite"]);
+			strictEqual(run.code, 1, run.out);
+			ok(run.out.includes("MUTATION_RUN no test files in"), run.out);
+			strictEqual(existsSync(lock), false, "lock taken without files");
 		}),
 	},
 	{
