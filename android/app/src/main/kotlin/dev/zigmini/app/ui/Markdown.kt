@@ -23,6 +23,8 @@ private val DELIMITER_CELL = Regex("^:?-+:?$")
  * before; around a table the text blocks lose their blank boundary lines, since the table keeps its own margin.
  */
 fun markdownBlocks(text: String): List<MarkdownBlock> {
+    // Every table row has an unescaped `|`; without any `|` the answer is its one text block, found without a line scan (bug 119).
+    if ('|' !in text) return listOf(MarkdownBlock.Text(text))
     val lines = text.lines()
     val blocks = mutableListOf<MarkdownBlock>()
     val pending = mutableListOf<String>()
