@@ -35,6 +35,7 @@ try {
 	cdp.addEventListener("message", (m) => {
 		const msg = JSON.parse(String(m.data));
 		if (msg.id && pending.has(msg.id)) { pending.get(msg.id)!(msg); pending.delete(msg.id); }
+		if (msg.method === "Runtime.exceptionThrown") ((result.pageErrors ??= []) as string[]).push(msg.params.exceptionDetails?.exception?.description ?? msg.params.exceptionDetails?.text);
 	});
 	const send = (method: string, params: object = {}) => new Promise<any>((resolve, reject) => {
 		const n = ++seq;
@@ -69,7 +70,7 @@ try {
 	await send("Runtime.enable");
 	await send("Emulation.setDeviceMetricsOverride", desktop);
 	await send("Page.navigate", { url: `http://127.0.0.1:${port}/` });
-	await until(`document.getElementById('toggle-settings') !== null`, "page loaded");
+	await until(`document.getElementById('toggle-settings')?.onclick !== null && document.getElementById('manual-open')?.onclick !== null`, "app.js wired the buttons");
 	await evaluate(`document.getElementById('toggle-settings').click()`);
 	await until(`!document.getElementById('settings').hidden`, "settings open");
 	await shot("0-settings-button-desktop-1280.png");
