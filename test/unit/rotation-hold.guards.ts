@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, strictEqual } from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { RotationBlocker } from "../../src/hub.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
 // Mutation guard tests for bug 72 proposals 2 and 5: a cancel the work watcher confirmed stopped is stored as cancelled and
@@ -75,12 +76,15 @@ function rig(m: Modules) {
 		ok(status, "main is rotatable");
 		return status;
 	};
+	// Bugs 72/86: works, reports and decisions no longer hold rotation, but the full list still holds a maintenance hold.
+	const gatewayWork = () => (hub as unknown as { rotationBlockers(conv: string): RotationBlocker[] }).rotationBlockers("main");
+	const turn = (running: boolean) => { (hub as unknown as { rt(conv: string): { running: boolean } }).rt("main").running = running; };
 	const cleanup = () => {
 		watcher.stop();
 		store.close();
 		rmSync(dir, { recursive: true, force: true });
 	};
-	return { store, watcher, hub, changed, start, cancel, event, advance, main, cleanup };
+	return { store, watcher, hub, changed, start, cancel, event, advance, main, gatewayWork, turn, cleanup };
 }
 
 async function withRig(m: Modules, run: (t: ReturnType<typeof rig>) => void | Promise<void>): Promise<void> {
@@ -93,6 +97,18 @@ async function withRig(m: Modules, run: (t: ReturnType<typeof rig>) => void | Pr
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "the-rotation-status-lists-main-turns-and-main-questions-but-not-works", run: (m) => withRig(m, (t) => {
+		const id = t.start();
+		const questions = (t.hub as unknown as { questions: Map<string, { scope: string }> }).questions;
+		questions.set("q-main", { scope: "conv:main" });
+		t.turn(true);
+		deepStrictEqual(t.main().blockers, [{ kind: "main_turn", state: "running" }, { kind: "question", id: "q-main" }]);
+		ok(t.gatewayWork().some((b) => b.kind === "work" && b.id === id), "the work is still gateway work");
+		t.turn(false);
+		deepStrictEqual(t.main(), { blocked: true, blockedSince: null, blockers: [{ kind: "question", id: "q-main" }] }, "one hold is enough");
+		questions.delete("q-main");
+		deepStrictEqual(t.main(), { blocked: false, blockedSince: null, blockers: [] });
+	}) },
 	{ name: "a-cancel-confirmed-stopped-is-stored-cancelled-and-stops-holding-rotation", run: (m) => withRig(m, (t) => {
 		const id = t.start();
 		t.event(id, "agent_start");
@@ -100,8 +116,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.event(id, "agent_settled");
 		t.watcher.evaluate();
 		strictEqual(t.store.getWork(id)?.status, "submitted", "settling: nothing is stored yet");
-		deepStrictEqual(t.main().blockers, [{ kind: "work", id, state: "submitted" }]);
-		strictEqual(t.main().blocked, true);
+		deepStrictEqual(t.gatewayWork(), [{ kind: "work", id, state: "submitted" }]);
+		strictEqual(t.main().blocked, false, "an open work does not hold rotation");
 		t.advance(t.watcher.config.settleMs + 1000);
 		const before = t.changed.count;
 		t.watcher.evaluate();
@@ -113,7 +129,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(observation?.kind, "observation");
 		strictEqual(observation?.commandSeq, command.seq);
 		deepStrictEqual(t.store.unreportedWorkUpdates("main"), [], "closing does not wake main");
-		deepStrictEqual(t.main(), { blocked: false, blockedSince: null, blockers: [] });
+		deepStrictEqual(t.gatewayWork(), []);
 	}) },
 	{ name: "only-the-latest-accepted-cancel-of-an-unfinished-work-closes-it", run: (m) => withRig(m, (t) => {
 		const id = t.start();
@@ -140,8 +156,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		t.advance(t.watcher.config.settleMs + 6 * HOUR);
 		t.watcher.evaluate();
 		for (const id of [running, streaming, unobserved]) strictEqual(t.store.getWork(id)?.status, "submitted", id);
-		deepStrictEqual(t.main().blockers.filter((b) => b.kind === "work").map((b) => b.id).sort(), [running, streaming, unobserved].sort());
-		strictEqual(t.main().blocked, true);
+		deepStrictEqual(t.gatewayWork().filter((b) => b.kind === "work").map((b) => b.id).sort(), [running, streaming, unobserved].sort());
 	}) },
 	{ name: "the-rotation-status-lists-each-holding-condition", run: (m) => withRig(m, (t) => {
 		const id = t.start();
@@ -152,13 +167,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const other = t.store.createDecision({ ownerConv: "elsewhere", scope: "conv:elsewhere", workId: null, sourceSessionPath: null,
 			sourceRequestId: "q2", method: "select", payload: { title: "Other?", options: ["A"] }, bindingState: "live" });
 		ok(other);
-		deepStrictEqual(t.main().blockers, [
+		deepStrictEqual(t.main(), { blocked: false, blockedSince: null, blockers: [] }, "none of them holds rotation");
+		deepStrictEqual(t.gatewayWork(), [
 			{ kind: "work", id, state: "running", reason: "half way" },
 			{ kind: "work_update", id: update.id, workId: id, state: "progress" },
 			{ kind: "decision", id: decision.id, state: "pending" },
 		]);
 		t.store.recordWorkUpdate(id, { sourceKey: "done", kind: "failed", commandSeq: 1, summary: "gave up", details: {} });
-		deepStrictEqual(t.main().blockers.map((b) => b.kind), ["work_update", "work_update"], "a failed work and its closed decision no longer hold; its reports still do");
+		deepStrictEqual(t.gatewayWork().map((b) => b.kind), ["work_update", "work_update"], "a failed work and its closed decision are gone; its reports stay");
 	}) },
 	{ name: "a-hold-is-logged-once-after-six-hours-and-forgotten-when-it-clears", run: async (m) => {
 		const lines: string[] = [];
@@ -166,8 +182,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		console.error = (...args: unknown[]) => { lines.push(args.map(String).join(" ")); };
 		try {
 			await withRig(m, async (t) => {
-				const id = t.start();
-				const cancel = t.cancel(id);
+				t.start();
+				t.turn(true);
 				await t.hub.sweepSessions();
 				const since = t.main().blockedSince;
 				ok(since !== null, "the first sweep records the start of the hold");
@@ -178,14 +194,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				await t.hub.sweepSessions();
 				t.advance(HOUR);
 				await t.hub.sweepSessions();
-				deepStrictEqual(lines, [`session rotation held 6h (main): work:${id}:submitted`]);
+				deepStrictEqual(lines, ["session rotation held 6h (main): main_turn:running"]);
 				strictEqual(t.main().blockedSince, since, "the hold keeps its start");
-				ok(t.store.closeStoppedCancel(id, cancel.seq));
+				t.turn(false);
 				deepStrictEqual(t.main(), { blocked: false, blockedSince: null, blockers: [] }, "cleared before the next sweep");
 				await t.hub.sweepSessions();
 				deepStrictEqual(t.main(), { blocked: false, blockedSince: null, blockers: [] });
 				t.advance(MIN);
-				const again = t.start();
+				t.turn(true);
 				await t.hub.sweepSessions();
 				const restarted = t.main().blockedSince;
 				ok(restarted !== null && restarted > since, "a new hold has its own start");
@@ -194,7 +210,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 				strictEqual(lines.length, 1, "the new hold waits its own six hours");
 				t.advance(1);
 				await t.hub.sweepSessions();
-				deepStrictEqual(lines.slice(1), [`session rotation held 6h (main): work:${again}:submitted`]);
+				deepStrictEqual(lines.slice(1), ["session rotation held 6h (main): main_turn:running"]);
 			});
 		} finally {
 			console.error = original;
