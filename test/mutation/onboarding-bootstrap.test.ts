@@ -2,11 +2,12 @@ import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
-import { GUARDS, type BootstrapCheck } from "../unit/onboarding-bootstrap.guards.ts";
+import { sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec } from "../fixtures/mutation.ts";
 
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // test/fixtures/mutation.ts copies src/ only, so this run mutates test/fixtures/onboarding.ts itself.
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/onboarding-bootstrap.guards.ts") };
 
 const EQUIVALENT: Record<string, string> = {
 	"boundary-shift#0#if (major !== 5) return major < 5;": "inside major !== 5, major <= 5 equals major < 5",
@@ -46,17 +47,8 @@ async function runMutant(mutant: Mutant): Promise<MutantResult> {
 	try {
 		const lines = readFileSync(join(ROOT, FILE), "utf8").split("\n");
 		lines[mutant.line - 1] = mutant.after;
-		const file = join(dir, "onboarding.ts");
-		writeFileSync(file, lines.join("\n"));
-		const check = (await import(file) as { hasStartupOnboardingBootstrap: BootstrapCheck }).hasStartupOnboardingBootstrap;
-		for (const guard of GUARDS) {
-			try {
-				guard.run(check);
-			} catch (error) {
-				return { ...mutant, killedBy: `${guard.name}: ${(error instanceof Error ? error.message : String(error)).split("\n")[0]}` };
-			}
-		}
-		return { ...mutant, killedBy: null };
+		writeFileSync(join(dir, "onboarding.ts"), lines.join("\n"));
+		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}
@@ -70,8 +62,7 @@ test("OMO 5.1.30 onboarding guard tests kill a seeded sample of code mutants of 
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
 	const started = performance.now();
-	const control = await runMutant({ ...sample[0]!, id: "control", after: sample[0]!.before });
-	expect(control.killedBy).toBeNull();
+	await runControl(sample[0]!, SPEC, runMutant);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);

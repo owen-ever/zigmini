@@ -1,6 +1,7 @@
 import { deepStrictEqual, strictEqual } from "node:assert/strict";
 import type * as FailureContextModule from "../../host/omo-check/failure-context.ts";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for bug 58 (a failing check keeps the bun/omo process summary and the heavy-slot state).
 // They take the module as a parameter so the mutation run can execute them against a mutated copy.
@@ -94,3 +95,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.failureFields(context), { processes: context.processes, slots: context.slots, failureCapturedAt: "t" });
 	} },
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "failure-context.ts")) as Modules;

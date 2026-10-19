@@ -269,3 +269,10 @@ export const MUTATION_REGIONS = [
 	{ file: "src/decisions.ts", anchor: "const binding = this.ports.liveBinding(before);", lines: 6 },
 	{ file: "src/decisions.ts", anchor: "if ((request.mode === \"answer\" || request.mode === \"resume\" || (local", lines: 2 },
 ] as const;
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => {
+	const store = await import(join(src, "store.ts")) as typeof import("../../src/store.ts");
+	const decisions = await import(join(src, "decisions.ts")) as typeof import("../../src/decisions.ts");
+	return { Store: store.Store, DecisionService: decisions.DecisionService, blockedMainQuestion: store.blockedMainQuestion };
+};

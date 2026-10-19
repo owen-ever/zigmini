@@ -233,3 +233,9 @@ export const RESOURCE_GUARDS: readonly Guard<Modules>[] = [
 		expect((await r.sampleResources(523, null, run)).newTreeRss).toBeNull();
 	} },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	policy: await import(`${src}/runtime/overlap-policy.ts`),
+	resource: await import(`${src}/runtime/resource-sample.ts`),
+});

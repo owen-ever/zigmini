@@ -53,7 +53,7 @@
     "test:e2e": "bun test test/e2e",
     "test:contract": "bun test test/contract",
     "test:all": "tsc --noEmit && bun test test/unit && bun test test/contract",
-    "test:mutation": "bun test test/mutation",
+    "test:mutation": "bun scripts/mutation-run.ts",
     "heavy": "bun host/heavy-slot.ts run"
   },
   "devDependencies": {

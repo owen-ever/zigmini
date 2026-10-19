@@ -690,3 +690,13 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/update/target.ts", anchor: "export function integrityMatches(" },
 	{ file: "src/update/target.ts", anchor: "export async function resolveTarget(" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	request: await import(join(src, "update/request.ts")) as Modules["request"],
+	helper: await import(join(src, "update/helper.ts")) as Modules["helper"],
+	state: await import(join(src, "update/state.ts")) as Modules["state"],
+	strategy: await import(join(src, "update/strategy.ts")) as Modules["strategy"],
+	target: await import(join(src, "update/target.ts")) as Modules["target"],
+	consent: await import(join(src, "consent/consent.ts")) as Modules["consent"],
+});

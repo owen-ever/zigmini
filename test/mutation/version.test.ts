@@ -1,8 +1,10 @@
 import { expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { enumerateMutants, runMutant, sampleMutants, type MutantResult } from "../fixtures/mutation.ts";
-import { GUARDS, MUTATION_REGIONS, type Modules } from "../unit/version.guards.ts";
+import { enumerateMutants, type GuardSpec, type MutantResult, runControl, runMutant, sampleMutants } from "../fixtures/mutation.ts";
+import { MUTATION_REGIONS } from "../unit/version.guards.ts";
+
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/version.guards.ts") };
 
 const EQUIVALENT: Record<string, string> = {};
 
@@ -13,14 +15,12 @@ test("engine compatibility guards kill sampled version-report mutants", async ()
 	const candidates = enumerateMutants(MUTATION_REGIONS).filter((mutant) => !(mutant.id in EQUIVALENT));
 	const sample = sampleMutants(candidates, seed, count);
 	console.log(`MUTATION_SEED seed=${seed} sample=${sample.length} candidates=${candidates.length} excluded=${Object.keys(EQUIVALENT).length}`);
-	const load = async (src: string): Promise<Modules> => ({ version: await import(join(src, "version.ts")) }) as Modules;
 	const started = performance.now();
-	const control = await runMutant({ ...sample[0]!, id: "control", after: sample[0]!.before }, load, GUARDS);
-	expect(control.killedBy).toBeNull();
+	await runControl(sample[0]!, SPEC);
 	const results: MutantResult[] = [];
 	for (const mutant of sample) {
 		if (performance.now() - started > budgetMs) throw new Error(`mutation_budget_exceeded after ${results.length} mutants (seed ${seed})`);
-		const result = await runMutant(mutant, load, GUARDS);
+		const result = await runMutant(mutant, SPEC);
 		results.push(result);
 		console.log(`MUTANT ${JSON.stringify({ file: result.file, line: result.line, operator: result.operator, before: result.before.trim(), after: result.after.trim(), killedBy: result.killedBy })}`);
 	}

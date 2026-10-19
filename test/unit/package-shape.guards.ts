@@ -181,3 +181,6 @@ export const LAUNCHER_GUARDS: readonly Guard<Launcher>[] = [
 		},
 	},
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Shape> => await import(join(root, "package-shape.ts")) as Shape;

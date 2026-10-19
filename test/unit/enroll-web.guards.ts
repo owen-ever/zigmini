@@ -2,6 +2,7 @@ import { deepStrictEqual, ok, rejects, strictEqual } from "node:assert/strict";
 import type * as EnrollModule from "../../web/enroll.js";
 import qrcode from "../../web/vendor/qrcode.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
+import { join } from "node:path";
 
 // Mutation guard tests for plan Todo 15 (web/enroll.js, the 기기 등록 area of the web 설정 panel). They take the module as a
 // parameter so the mutation run can execute them against a mutated copy. node:assert keeps a killed mutant from failing
@@ -306,3 +307,6 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/enroll.js", anchor: "export function deviceRows(" },
 	{ file: "web/enroll.js", anchor: "export function createEnrollment(" },
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => await import(join(root, "enroll.js")) as Modules;

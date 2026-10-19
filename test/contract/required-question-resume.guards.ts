@@ -1,5 +1,6 @@
 import { realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { omoUnderTest } from "./harness.ts";
 
 // Bug 32 and 69 guard tests. They drive OMO's own ask-user resume code (resume.js and tool.js of an OMO install) with a fake
 // session branch, so a mutant of those files can be checked in milliseconds. A "restart" is a fresh session id with
@@ -295,3 +296,6 @@ export const GUARDS: readonly Guard[] = [
 		},
 	},
 ];
+
+/** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
+export const load = async (_src: string, root: string): Promise<Modules> => await loadModules(askUserDir(omoUnderTest()), join(root, "resume.js"));

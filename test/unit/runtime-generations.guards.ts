@@ -474,3 +474,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/omo/generations.ts", anchor: "\tprivate onStatus(gen: Generation, status: OmoStatus, detail?: string): void {" },
 	{ file: "src/omo/generations.ts", anchor: "\tprivate checkReady(): void {" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	slots: await import(join(src, "runtime", "slots.ts")) as Modules["slots"],
+	snapshots: await import(join(src, "runtime", "generations.ts")) as Modules["snapshots"],
+	router: await import(join(src, "omo", "generations.ts")) as Modules["router"],
+});

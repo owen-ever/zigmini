@@ -348,3 +348,10 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/store.ts", anchor: "createEnrollToken(token:" },
 	{ file: "src/store.ts", anchor: "enrollDevice(tokenHash: string" },
 ];
+
+/** Imports the modules the guards test from a mutant tree's src/ (runMutant runs it in the child process). */
+export const load = async (src: string, _root: string): Promise<Modules> => ({
+	enroll: await import(join(src, "enroll.ts")),
+	devices: await import(join(src, "devices.ts")),
+	store: await import(join(src, "store.ts")),
+}) as Modules;
