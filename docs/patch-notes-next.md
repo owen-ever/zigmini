@@ -429,7 +429,14 @@
   3. 게이트웨이(선택): 앱 연결에는 `thinking.delta`를 보내지 않거나, delta를 묶어 보냅니다. 이 경우 게이트웨이 배포가 필요합니다.
   4. 배포: 1·2는 새 APK, 3은 npm 발행과 운영 업데이트가 필요합니다.
 - **확인 제안(하지 않음):** 폰이 adb에 보일 때, main이 답하는 동안과 조용할 때 각각 `adb shell dumpsys gfxinfo dev.zigmini.app`의 느린 프레임 비율과 `adb logcat`의 "Skipped frames"를 비교합니다. 두 값이 크게 다르면 이 버그가 원인입니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **수정(작업 6381541c, dev):**
+  1. 앱: 소켓 이벤트를 `AppModel.receive`가 먼저 나눕니다(`StreamFrames.kt`). `thinking.delta`는 아무 처리 없이 버립니다. `seq` 없는 `message.delta`는 64ms 동안 모아 답 하나당 한 이벤트로 합쳐 반영합니다. 다른 이벤트가 오면 모은 delta를 먼저 반영해 순서를 지킵니다.
+  2. 앱: `seq` 없는 `message.delta`는 채팅만 바꾸고 질문 카드·확인함 연결(`bindDisplayedCards`, `syncDecisionDetails`)을 건너뜁니다. 스트리밍 답은 목록 끝에서부터 찾습니다.
+  3. 앱: 스트리밍 답의 마크다운은 `MarkdownLiteCache`가 끝난 줄을 기억하고 마지막 줄만 다시 처리합니다. `|`가 없는 답은 표 검사를 건너뜁니다. 결과는 전체 파싱과 같습니다(테스트로 확인).
+  4. 게이트웨이: 채팅 소켓은 `clients`와 `thinking` 두 주제를 구독합니다. hello의 client가 `android`(앱 모든 버전의 값)이면 `thinking`을 끊습니다. `thinking.delta`는 `thinking` 주제로만 갑니다(`src/client-topics.ts`). 웹(`web-dev`)과 devlog는 그대로 받습니다.
+  5. 옛 버전 조합: 옛 앱(beta.16)과 새 게이트웨이는 옛 앱이 쓰지 않던 `thinking.delta`만 빠집니다. 새 앱과 옛 게이트웨이는 앱이 `thinking.delta`를 스스로 버립니다.
+  6. 남은 것: 무거운 처리를 메인 스레드 밖으로 옮기지는 않았습니다. 묶음 반영으로 처리 횟수가 줄었기 때문입니다. 머리 줄 지그 애니메이션(원인 6)은 바꾸지 않았습니다. 폰 측정(`dumpsys gfxinfo`)은 폰이 adb에 보이지 않아 하지 않았습니다.
+- **담당:** 작업 6381541c. **예정 버전:** 다음 beta(새 APK와 npm 발행 필요). **상태:** 수정 완료·배포 대기.
 - **근거:** dev `bed6c31`의 위 코드 위치. `~/.zigmini/logs/gateway.log`(2026-10-19 07:51, 읽기 전용 집계). `/api/health`(2026-10-19 오전). `adb devices -l` 결과(`127.0.0.1:15061 offline`).
 
 ### 120. 업데이트 대상 확인의 뮤테이션 감시 테스트가 엔진 리비전 조건의 변이 하나를 잡지 못함
