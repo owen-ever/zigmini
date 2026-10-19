@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 문서: 패치 예정 노트에 버그 135(migrate-run 끝난 결과 읽기의 논리 조건 변이를 감시 테스트가 잡지 못함)를 더했습니다. 코드는 바꾸지 않았고 사용자 동작도 바뀌지 않습니다.
 - 문서: 패치 예정 노트에 버그 133(변이 실행기 감시 테스트가 CPU 100%로 도는 고아 `bun test` 프로세스와 임시 폴더를 남김)을 더했습니다. 원인은 추정이고 코드는 바꾸지 않았습니다. 사용자 동작은 바뀌지 않습니다.
 - 개선 132: npm 설치에서 `zigmini setup`을 마치기 전에는 `zigmini`(인자 없음), `start`, `stop`, `restart`, `status`, `doctor`, `pair`, `update`가 먼저 "아직 설치를 마치지 않았습니다. 먼저 `zigmini setup`을 실행하세요."를 보입니다. 도움말 맨 위에도 같은 안내가 있습니다. Bun 1.4가 `bun add -g`의 postinstall을 막아서 설치 스크립트는 넣지 않았습니다. 명령 동작과 종료 코드는 그대로이고, 이전 작업은 필요 없습니다.
 
