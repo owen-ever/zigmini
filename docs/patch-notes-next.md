@@ -458,6 +458,15 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `.omo/evidence/release-0.8.0-beta.3/test-all.log`(실패), `rerun-continuity.log`, `rerun-continuity-1.log`~`rerun-continuity-5.log`(재실행 5/5 통과), main 체크아웃.
 
+### 133. 변이 실행기 감시 테스트가 CPU 100%로 도는 고아 `bun test` 프로세스와 임시 폴더를 남김
+
+- **증상(확인됨, 2026-10-19 17:3x KST 작업 6d8ebd0d 관찰):** PID 36712 `bun test …/zgw-mutation-runner-guard-jPZMjE/suites/00-spin.test.ts`가 15:41부터 부모 없이(PPID 1) CPU 100%로 돌고 있습니다. 임시 폴더 `$TMPDIR/zgw-mutation-runner-guard-*`는 10개 남아 있습니다.
+- **원인(추정):** `test/unit/mutation-runner.guards.ts`의 무한 반복 스위트(`spin`)는 `killGroup`·`killTree`가 정리한다고 가정합니다. `bun run test:mutation`에서 이 두 함수의 변이를 돌리면 정리 코드 자체가 바뀌므로, 감시 테스트가 "spinning suite still running"으로 변이를 잡아도 남은 프로세스는 아무도 끄지 않습니다. 임시 폴더도 실패 경로에서 지우지 않는 것으로 보입니다.
+- **영향:** 같은 맥의 CPU 한 코어를 계속 쓰고, 공용 잠금 아래의 다른 무거운 실행(전체 테스트, 뮤테이션)을 느리게 할 수 있습니다. 운영 게이트웨이 동작에는 영향이 없습니다.
+- **해결안(제안):** 감시 테스트가 끝날 때 변이되지 않은 원본 정리 코드(또는 `process.kill(-pgid, "SIGKILL")`)로 스위트 프로세스 그룹을 한 번 더 끄고, 임시 폴더를 `finally`에서 지웁니다.
+- **정리 기록:** main이 2026-10-19 18:01 KST에 PID 36712를 끝내고 그 임시 폴더 두 개를 지웠습니다. main 확인: 부모 1, 자기 프로세스 그룹, 작업 폴더(cwd) `zgw-mutant-*`, 15:41 시작. 버그 121 수정의 실행기 시험(00-spin 픽스처)에서 남은 것으로 보입니다. 남은 임시 폴더 생김 자체는 고치지 않았습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** `ps -o pid,ppid,%cpu,lstart -p 36712`, `test/unit/mutation-runner.guards.ts:19-20,83-89,275-331`.
+
 ### 134. 업데이트 세대 교체 직후 세션 열기가 `session_held`로 거절되면 다시 시도하지 않아, 작업 세션이 약 25분 이어지지 않음
 
 - **발견:** 2026-10-19 18:19 KST, 이 맥의 0.8.0-beta.2 → 0.8.0-beta.3 업데이트(`zigmini update`, 전략 `generationHandoff`, `ZGW_HANDOFF PROMOTED`). 작업 5741528b(beta.3 배포)가 업데이트 뒤 로그를 확인하다 발견했습니다. 사용자는 아직 모릅니다.
@@ -466,6 +475,15 @@
 - **영향 범위:** 무중단 업데이트 뒤 실행 중이던 작업이 약 25분 멈출 수 있습니다(이번 업데이트에서 관찰). main 대화 영향은 확인하지 않았습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `~/.zigmini/logs/gateway.log`(새 게이트웨이 시작 줄 뒤 `zgw.recovery_receipt` open_session 22건), `~/.zigmini/update/update-umvf1ln9d.log`, main 체크아웃 `.omo/evidence/release-0.8.0-beta.3/`.
+
+### 135. migrate-run 끝난 결과 읽기(`finishedOutcome`)의 논리 조건 변이를 뮤테이션 감시 테스트가 잡지 못함
+
+- **발견:** 2026-10-19 19:01 KST, 작업 6d8ebd0d의 dev 머지 트리(`6929863`, dev `bf912b3` + 개선 132)에서 로컬 `bun run test:mutation`. 파일 75개 중 `cli-migrate.test.ts` 1개만 실패했습니다(시드 2044408421, 19/20). 같은 시드로 다시 돌려도 같은 결과가 나왔습니다.
+- **살아남은 변이(확인됨):** `src/cli/migrate.ts:433` `state.done === true && typeof state.outcome === "string"` → `||`. 상태 파일에 `outcome`은 있고 `done`이 true가 아닌 경우를 감시 테스트가 확인하지 않습니다.
+- **원인(추정):** 버그 102 수정의 감시 테스트 빈틈입니다. 실제 실행은 `finish`가 `done`과 `outcome`을 함께 쓰므로 운영 결함은 확인되지 않았습니다. 개선 132는 이 파일을 바꾸지 않았습니다.
+- **영향:** 무작위 시드가 이 변이를 고르면 로컬 `test:mutation`이 실패해 dev 머지 전 검사를 막을 수 있습니다. 운영 동작 영향은 확인되지 않았습니다.
+- **해결안(제안):** `{ "outcome": "rolled_back" }`처럼 `done`이 없는 상태 파일에서 `finishedOutcome`이 null을 돌려주는지 확인하는 감시 테스트를 더합니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** main 체크아웃 `.omo/evidence/setup-hint-6d8ebd0d/test-mutation.log`, `mutation/*-cli-migrate-seed2044408421.json`.
 
 ## 개선 예정
 
@@ -776,6 +794,15 @@
   5. QR 토큰을 만들 때 미리 막을지, 토큰을 교환할 때 막을지.
 - **영향 범위(추정):** 게이트웨이(등록 교환·승인 경로), Android 앱(거절 안내 표시), 웹(기기 관리). 새 APK와 npm 발행·운영 업데이트가 필요합니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+
+### 132. `bun add -g zigmini` 뒤 다음 단계(`zigmini setup`) 안내
+
+- **요청(사용자, 2026-10-19):** "설치후에 그럼 셋업 실행하라는 멘트 나오게 스크립트 수정하고"
+- **증상:** `bun add -g zigmini`가 끝나도 다음에 `zigmini setup`을 실행하라는 안내가 없습니다. README에만 있습니다.
+- **원인(확인됨):** Bun 1.4.2는 `bun add -g`로 설치한 패키지의 postinstall을 기본으로 막습니다. 격리 환경(임시 HOME·BUN_INSTALL, 로컬 tgz)에서 설치 출력은 "Blocked 1 postinstall. Run `bun pm -g untrusted` for details."이었고 스크립트는 실행되지 않았습니다(표시 파일 없음). 또 이 패키지는 설치 때 스크립트를 금지합니다(`scripts/package-shape.ts`의 `FORBIDDEN_SCRIPTS`, `test/unit/consent.test.ts`).
+- **수정:** postinstall은 넣지 않습니다. npm 설치에서 setup을 마치지 않았으면(홈에 `config.env`와 권한 동의 기록이 둘 다 있어야 마침) `zigmini`(인자 없음), `start`, `stop`, `restart`, `status`, `doctor`, `pair`, `update`가 먼저 "아직 설치를 마치지 않았습니다. 먼저 `zigmini setup`을 실행하세요."를 stderr에 보이고, 명령은 지금처럼 계속합니다. `setup`, `consent`, `migrate`, `migrate-run`, `--version`, `--help`와 내부 명령은 안내하지 않습니다. checkout 실행도 안내하지 않습니다. 도움말 맨 위에 "처음 설치했으면 먼저 `zigmini setup`을 실행하세요."를 두었습니다. 코드: `src/cli/setup-hint.ts`, `src/cli/main.ts`.
+- **영향 범위:** CLI 출력만 바뀝니다. 종료 코드와 명령 동작은 그대로입니다. README 설치 절차 반영은 문서 영어화 작업(개선 94)이 합니다.
+- **담당:** 작업 6d8ebd0d. **예정 버전:** 0.8.0-beta.3 다음 배포. **상태:** 수정 완료·배포 대기. **근거:** 브랜치 `feat/setup-hint-6d8ebd0d`, `test/unit/setup-hint.test.ts`, `test/mutation/setup-hint.test.ts`.
 
 ## 운영 메모 (제품 버그 아님)
 
