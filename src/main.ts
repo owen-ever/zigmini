@@ -66,6 +66,7 @@ import { acceptUpdateConsent, requestUpdate, type UpdateApiDeps } from "./update
 import { PHASE_LABELS, readState, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, updateDir, UpdateWatcher } from "./update/state.ts";
 import { resolveTarget, tarEntry } from "./update/target.ts";
 import { registryUrl, UPDATE_CHECK_PATH, UPDATE_STATUS_PATH, UpdateChecker, versionAvailableEnvelope } from "./update/check.ts";
+import { MANUAL_PATH, serveManual } from "./manual.ts";
 import { clean as gcClean, GC_CLEAN_PATH, GC_PATH, type GcRoots, parseSelection as parseGcSelection, report as gcReport, systemGcDeps } from "./gc.ts";
 
 // Exit 0 so launchd (KeepAlive SuccessfulExit=false) does not restart a gateway that has no consent.
@@ -626,6 +627,7 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 		const response = await handleProfileIcon(req, url, trusted, { icon: profileIcon, profile: () => readProfile(store), publish: (e) => publish(e) });
 		if (response) return response;
 	}
+	if (url.pathname === MANUAL_PATH) return serveManual(req, url);
 	// Plan Todo 23: the update button. The app port may ask too, but never for an update that needs a new consent.
 	if (url.pathname === UPDATE_PATH && req.method === "POST") {
 		const body = await req.json().catch(() => null) as { origin?: unknown } | null;

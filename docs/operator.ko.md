@@ -81,10 +81,14 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 
 ### 작업 중인 세션 유지
 
-진행 중인 goal·todo·자식 작업·대기 입력·승인 또는 확인되지 않은 활동이 있으면
-기존 부모를 유지합니다. 경과 시간이나 기록 크기만으로 새 부모를 만들지 않습니다.
-수동 교체도 같은 검사를 받으며, 게이트웨이 입력 잠금과 재확인을 거쳐 실제 유휴가
-확인된 대화만 교체합니다.
+게이트웨이는 두 경우에 main 대화의 세션 파일을 새 파일로 바꾸고 인계 메모를 넘깁니다.
+나이 교체(세션이 6시간을 넘고 대화가 20분 조용함)와 수동 교체("새 세션")입니다.
+둘 다 main 턴이 도는 동안과 main의 열린 대화상자·질문이 있는 동안만 기다립니다.
+브리지도 결과가 없는 도구 호출이나 살아 있는 비동기 일(하위 작업, 분리된 eval 셀,
+백그라운드 터미널, monitor)이 있으면 기다립니다. 끝나지 않은 작업, 보고하지 않은 작업
+결과, 받은편지함 결정은 교체를 막지 않고 새 세션으로 넘어갑니다(인계 메모,
+`ZGW_WORK_STATE`, 작업 알림 한 번). 지금 교체를 막는 것은 `/api/health`의
+`rotation`에 보입니다.
 
 컨텍스트 정리는 OMO의 native 자동 컴팩션에 맡깁니다. 컴팩션이 실패하거나
 취소되어도 부모를 교체하거나 기존 입력을 재전송하지 않습니다. 준비 상태를
@@ -126,6 +130,8 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
       - 명령은 `scripts/mutation-run.ts`입니다. 이 스크립트는 공용 잠금 `/tmp/zgw-heavy.lock`을 잡고 시작합니다. 성공, 실패, 시간 초과, 중단(SIGINT·SIGTERM·SIGHUP) 때 모두 잠금을 지웁니다. 부모 프로세스가 이미 잠금을 잡았으면 그 잠금을 그대로 쓰고 지우지 않습니다.
       - `test/mutation`의 테스트 파일마다 별도 `bun test` 프로세스를 띄웁니다. 파일 하나의 상한은 300초(`ZGW_MUTATION_FILE_S`)이고, 전체 상한은 1800초(`ZGW_MUTATION_TOTAL_S`)입니다. 상한에 걸린 파일은 프로세스 그룹째 SIGKILL로 끝내고 `MUTATION_FILE_TIMEOUT file=<파일> limit=<초>s seed=<시드>`를 출력합니다. 전체 상한이 지나면 남은 파일을 `MUTATION_TOTAL_TIMEOUT`으로 출력하고 실행을 실패로 끝냅니다. 인자를 주면 파일 이름에 그 글자가 든 파일만 실행합니다.
       - 변이 하나의 감시 테스트는 자식 프로세스(`test/fixtures/mutation-child.ts`)에서 돕니다. 변이 하나의 상한은 기본 10초이고, 스위트가 `timeoutMs`로 바꾸거나 `ZGW_MUTATION_MUTANT_MS`로 덮어씁니다. 상한 안에 판정이 없으면 자식 프로세스 그룹을 SIGKILL로 끝내고, 그 변이를 '잡힘'으로 셉니다. 증거 JSON에는 `verdict: "timeout"`과 `killedBy: "timeout: ..."`로 따로 적습니다.
+      - 모든 자식(테스트 파일, 변이 하나의 감시 테스트 자식)은 작은 perl 감독 프로세스 아래에서 돕니다(버그 133). 자식이 끝나면 감독 프로세스가 자식의 프로세스 그룹을 끝냅니다. 부모가 죽거나(감독 프로세스의 stdin 파이프가 닫힘) 감독 프로세스가 SIGINT·SIGTERM·SIGHUP을 받으면, 자식의 트리 전체를 멈춘 뒤 끝냅니다. 그다음 자식의 임시 폴더를 지웁니다. 자식의 `TMPDIR`은 그런 폴더(테스트 파일은 `zgw-mutant-run-*`, 감시 테스트 자식은 `zgw-mutant-tmp-*`)를 가리키므로, 강제로 끝난 실행도 프로세스와 임시 폴더를 남기지 않습니다.
+      - 삭제 범위 제한(버그 137): 감독 프로세스(`test/fixtures/mutation-supervisor.pl`)와 `removeTemp`(`test/fixtures/mutation-safe.ts`)는 실제 경로가 `/tmp` 또는 `/var/folders` 아래의 `zgw-mutant-*` 폴더일 때만 지우고, 그 밖의 경로는 거부합니다. 변이 하나와 테스트 파일 하나가 끝날 때마다 같은 파일의 `reapTree`가 명령줄에 그 임시 폴더 경로가 든 프로세스(부모가 끝난 고아 포함)도 끝냅니다. 이 두 파일은 변이 대상이 아닙니다. 실행기 자체의 뮤테이션 스위트(`test/mutation/mutation-runner.test.ts`)는 임시 HOME·BUN_INSTALL·PATH 안에서 돌고, bun은 그 임시 폴더의 링크(`ZGW_MUTATION_BUN`)로만 띄웁니다.
       - 변이하지 않은 대조 실행은 상한의 1/10 안에 통과해야 합니다. 대조 실행이 느리거나 실패하면 그 스위트는 실패합니다(`mutation_control_slow`, `mutation_control_killed`). 느린 기계나 느린 감시 테스트가 시간 초과를 '잡힘'으로 잘못 세지 않게 하려는 조건입니다.
       - 새 스위트는 감시 모듈에서 `load(src, root)`와 감시 테스트 배열을 내보내고, `runMutant(mutant, { module: <감시 모듈 경로> })`를 부릅니다. 직접 임시 트리를 만드는 스위트는 `runGuardsInChild(SPEC, dir)`를 씁니다.
    3. 단위 브랜치를 `dev`에 `--no-ff`로 머지합니다.

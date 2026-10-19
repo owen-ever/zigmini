@@ -1,0 +1,9 @@
+seed=2085525401656894 mutants=8 excluded=0 chosen=8
+showsAppCopyNotice@BIPUSH#0:33to34 killed: AssertionError: SDK 33 leaves the notice to the system
+showsAppCopyNotice@BIPUSH#0:33to32 killed: AssertionError: SDK 32 shows the app notice
+showsAppCopyNotice@IF_ICMPGE#0:negate killed: AssertionError: SDK 26 shows the app notice
+showsAppCopyNotice@IF_ICMPGE#0:boundary killed: AssertionError: SDK 33 leaves the notice to the system
+showsAppCopyNotice@ICONST_1#0:1to2 killed: AssertionError: SDK 26 shows the app notice
+showsAppCopyNotice@ICONST_1#0:1to0 killed: AssertionError: SDK 26 shows the app notice
+showsAppCopyNotice@ICONST_0#0:0to1 killed: AssertionError: SDK 33 leaves the notice to the system
+showsAppCopyNotice@ICONST_0#0:0to-1 killed: AssertionError: SDK 33 leaves the notice to the system

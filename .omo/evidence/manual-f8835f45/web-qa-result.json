@@ -1,0 +1,42 @@
+{
+  "korean": {
+    "open": true,
+    "lang": "ko",
+    "button": "English",
+    "h1": "zigmini 사용 설명서",
+    "tables": 10,
+    "codes": 30,
+    "status": "",
+    "focusInside": true
+  },
+  "english": {
+    "open": true,
+    "lang": "en",
+    "button": "한국어",
+    "h1": "zigmini user manual",
+    "tables": 10,
+    "codes": 30,
+    "status": "",
+    "focusInside": true
+  },
+  "koreanByLink": {
+    "open": true,
+    "lang": "ko",
+    "button": "English",
+    "h1": "zigmini 사용 설명서",
+    "tables": 10,
+    "codes": 30,
+    "status": "",
+    "focusInside": true
+  },
+  "afterEsc": {
+    "manualHidden": true,
+    "settingsOpen": true,
+    "focus": "manual-open"
+  },
+  "cleanup": {
+    "chromeProfileRemoved": true,
+    "rootRemoved": true
+  },
+  "ok": true
+}
