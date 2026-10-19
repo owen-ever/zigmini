@@ -34,6 +34,7 @@ internal fun guardManualBody(rule: ManualRule) {
     assertEquals("# T\nx", rule.body("English | [한국어](manual.ko.md)\n\n# T\nx"))
     assertEquals("# T", rule.body("[English](manual.md) | 한국어\r\n\r\n# T"))
     assertEquals("", rule.body("[English](manual.md) | 한국어"))
+    assertEquals("only line breaks are trimmed", "\u0000 # T", rule.body("[English](manual.md) | 한국어\n\u0000 # T"))
     assertEquals("# T\n[a](manual.md)", rule.body("# T\n[a](manual.md)"))
     assertEquals("intro\n\n# T", rule.body("intro\n\n# T"))
     assertEquals("see manual.md\n# T", rule.body("see manual.md\n# T"))
