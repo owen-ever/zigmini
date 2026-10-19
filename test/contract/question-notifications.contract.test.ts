@@ -122,7 +122,9 @@ test("real gateway routes pending questions only to absent-web paired notify soc
 		fourth.socket.send(JSON.stringify({ type: "reminder.ack", data: { id: ackBarrier } }));
 
 		const secondQuestionMark = fourth.events.length;
-		rpc.emitQuestion("q-2", "Deployment", "Deploy now?");
+		// q-1 waited for its answer, so the gateway released it at once and it still reached reconnecting devices.
+		// q-2 is optional: its native wait stays live and the web answer resolves it there.
+		rpc.emitQuestion("q-2", "Deployment", "Deploy now?", Date.now() + 600_000);
 		await fourth.wait(
 			"second question",
 			(event) =>

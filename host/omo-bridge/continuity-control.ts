@@ -57,6 +57,10 @@ const retirementAccountedTools = new Set([
 	"zgw_work_report",
 	"zgw_work_publish",
 	"zgw_precomment",
+	// A settled question has its tool result; an open one is in pendingQuestions (age rotation waits for it) and a
+	// forced rotation turns it into an inbox item answered in the next session.
+	"ask_user_question",
+	"request_user_input",
 ]);
 
 function durableReadiness(ctx: ContinuityContext): string | null {

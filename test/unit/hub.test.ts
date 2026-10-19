@@ -473,10 +473,11 @@ describe("Hub (native omo RPC)", () => {
 		}, () => {}, { onHistory: (event) => hub.publishStored(event) });
 		hub.attachDecisions(decisions);
 		try {
-			// Given the old native wait closed without a submitted or native answer.
+			// Given the old native wait closed without a submitted or native answer. The question has an idle deadline: a
+			// main question without one is released at once (main never pauses on it), so only this kind is reissued.
 			await hub.commands("main");
 			const frame = { type: "extension_ui_request", sessionId: "rpc-1", id: "before-reload",
-				method: "question", toolCallId: "same-owning-tool", questions: [QUESTION] };
+				method: "question", toolCallId: "same-owning-tool", questions: [QUESTION], deadlineAtMs: Date.now() + 600_000 };
 			hub.onEvent(frame);
 			const old = store.getDecisionByAlias("conv:main", scopedActionId("conv:main", frame.id));
 			if (!old) throw new Error("old_decision_missing");

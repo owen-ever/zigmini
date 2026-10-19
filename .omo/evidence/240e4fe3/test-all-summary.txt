@@ -1,0 +1,7 @@
+omo 5.1.35 (engine: senpi 2026.10.16)
+ 0 fail
+ 1 fail
+ 105 pass
+ 1693 pass
+(fail) an update's bridge and gateway restart keeps the conversation and finishes the interrupted work [4737.69ms]
+ALL_EXIT=1

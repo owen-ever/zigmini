@@ -70,6 +70,8 @@ const ROTATE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const ROTATE_IDLE_MS = 20 * 60 * 1000;
 /** Bug 72: one log line when a conversation's session rotation stays held this long. */
 export const ROTATION_HELD_LOG_MS = 6 * 60 * 60 * 1000;
+/** A failed rotation of a conversation is tried again only after this long; the same failure is logged once. */
+export const ROTATION_RETRY_MS = 30 * 60 * 1000;
 /** Bug 72: completed turns that must carry an unconsumed user input before an idle native releases it from the turn. */
 export const UNCONSUMED_INPUT_RELEASE_TURNS = 2;
 
@@ -218,6 +220,12 @@ const QUESTION_OUTCOME_BY: Record<string, "user" | "timeout" | "cancelled"> = { 
 const DIALOG_METHODS = new Set<DialogMethod>(["select", "confirm", "input", "editor"]);
 const ASK_TOOL = /(^|__)ask_user_question$/;
 const QUESTION_GRACE_MS = 4000;
+/** The tool result main gets for a question the gateway kept open without pausing main (user rule 2026-10-19). */
+export const MAIN_QUESTION_RELEASED =
+	"ZGW_QUESTION_OPEN This note is from the gateway, not the user's answer. Main never pauses on a question: the gateway keeps this " +
+	"question open in the user's inbox and returned at once. The user has not answered yet. The answer arrives later as a " +
+	"ZGW_DECISION_COMMAND user message with the question and the response. Until then, do not take the action that depends on " +
+	"this answer and do not ask it again; handle every other message as usual.";
 const PERMISSION_PREFIX = "Permission required:";
 const AUTO_CONTINUE_LIMIT = 2;
 const CONTINUE_PROMPT =
@@ -264,11 +272,14 @@ export class Hub {
 	/** Open ask_user_question cards by scope-qualified gateway action ID. omo owns their lifetime. */
 	private readonly questions = new Map<string, QuestionCard>();
 	private readonly rotationHeld = new Map<string, { since: number; logged: boolean }>();
+	private readonly rotationFailures = new Map<string, { message: string; at: number }>();
 	private readonly legacyQuestionHistoryAliases = new Map<string, string>();
 	private readonly uiOwners = new Map<string, ScopedUiOwner>();
 	private readonly uiSessionScopes = new Map<string, string>();
 	/** ask_user_question calls whose card has not reached this connection yet, by tool call id. */
 	private readonly askWatches = new Map<string, { conv: string; timer: ReturnType<typeof setTimeout> }>();
+	/** Main questions whose native wait the gateway ended; their resolution event is not a user answer. */
+	private readonly releasedQuestions = new Set<string>();
 	private omoStatus: OmoStatus = "disconnected";
 	private omo: OmoRpc | null = null;
 	private counter = 0;
@@ -515,11 +526,29 @@ export class Hub {
 		}
 	}
 
+	/**
+	 * Main questions kept open without their native wait still wait for the user: their cards (and so the device question
+	 * notifications) come from the stored decisions, which outlive a gateway restart.
+	 */
+	private releasedMainCards(): (QuestionCard & { decisionId: string })[] {
+		return this.store.allDecisions().filter((d) => d.workId === null && d.method === "question" && d.status === "pending" &&
+			d.bindingState === "closed" && d.reason === "main_released" && d.sourceSessionPath !== null).map((d) => {
+			const payload = d.payload as { title?: unknown; questions?: unknown };
+			return {
+				actionId: d.legacyActionId ?? scopedActionId(d.scope, d.sourceRequestId), scope: d.scope, conv: d.ownerConv,
+				targetSessionPath: d.sourceSessionPath!, sourceRequestId: d.sourceRequestId, legacyActionId: d.sourceRequestId,
+				method: "question", permission: false, title: typeof payload.title === "string" ? payload.title : "", detail: "", options: [],
+				questions: Array.isArray(payload.questions) ? payload.questions as QuestionItem[] : [],
+				createdAt: Date.parse(d.createdAt), deadlineAt: null, decisionId: d.id,
+			};
+		});
+	}
+
 	snapshot(): Record<string, unknown> {
 		return {
 			conversations: this.store.listConversations(),
 			activity: Object.fromEntries(this.store.listConversations().map((conv) => [conv.id, this.activity(conv.id)])),
-			approvals: [...this.dialogs.list(), ...this.questions.values()],
+			approvals: [...this.dialogs.list(), ...this.questions.values(), ...this.releasedMainCards()],
 			sessionTransitions: [...this.runtime]
 				.filter(([, runtime]) => runtime.rotating)
 				.map(([conv]) => conv),
@@ -1243,15 +1272,25 @@ export class Hub {
 			if (forced) {
 				// The safe point: between main turns. Works, updates, decisions and questions do not wait.
 				if (this.closeUncertain(conv.id) || this.rt(conv.id).rotating || this.rotationHeldFor(conv.id, true)) continue;
-				await this.rotateSession(conv.id, forced).catch((error) => {
-					console.error(`session rotation failed (${conv.id}, ${forced}): ${errorMessage(error)}`);
-				});
+				await this.retryRotation(conv.id, forced, `${conv.id}, ${forced}`);
 				continue;
 			}
 			if (!this.rotationEligible(conv)) continue;
-			await this.rotateSession(conv.id, "age").catch((error) => {
-				console.error(`session rotation failed (${conv.id}): ${errorMessage(error)}`);
-			});
+			await this.retryRotation(conv.id, "age", conv.id);
+		}
+	}
+
+	/** A sweep's rotation: after a failure it waits ROTATION_RETRY_MS, and a repeated failure is not logged again. */
+	private async retryRotation(convId: string, reason: RotationReason, label: string): Promise<void> {
+		const failed = this.rotationFailures.get(convId);
+		if (failed && this.now() - failed.at < ROTATION_RETRY_MS) return;
+		try {
+			await this.rotateSession(convId, reason);
+			this.rotationFailures.delete(convId);
+		} catch (error) {
+			const message = errorMessage(error);
+			if (failed?.message !== message) console.error(`session rotation failed (${label}): ${message}`);
+			this.rotationFailures.set(convId, { message, at: this.now() });
 		}
 	}
 
@@ -1755,6 +1794,12 @@ export class Hub {
 		if (!open.has(actionId) && !open.has(frame.id)) {
 			this.emit(owner.conv, "action.request", decision ? { ...card, decisionId: decision.id } : card);
 		}
+		if (decision && this.decisions?.releaseMainWait(decision.id)) {
+			this.questions.delete(actionId);
+			this.legacyQuestionHistoryAliases.delete(actionId);
+			this.releasedQuestions.add(actionId);
+			this.omo?.send({ type: "extension_ui_response", id: frame.id, sessionId: owner.sessionId, answers: {}, comment: MAIN_QUESTION_RELEASED });
+		}
 	}
 
 	private answerQuestion(card: QuestionCard, data: ActionAnswerData): boolean {
@@ -1770,8 +1815,9 @@ export class Hub {
 	handleScopedQuestionResolution(owner: ScopedUiOwner, event: OmoEvent): void {
 		const current = this.currentScopedUiOwner(owner.scope, owner.sessionPath);
 		if (!current || current.sessionId !== owner.sessionId || event.sessionId !== owner.sessionId) return;
-		this.decisions?.questionResolved(owner, event);
 		const actionId = scopedActionId(owner.scope, String(event.id));
+		if (this.releasedQuestions.delete(actionId)) return;
+		this.decisions?.questionResolved(owner, event);
 		const card = this.questions.get(actionId);
 		if (!card) return;
 		this.questions.delete(actionId);

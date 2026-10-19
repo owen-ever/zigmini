@@ -69,5 +69,5 @@ export const GUARDS: readonly Guard<Modules>[] = [
 
 export const MUTATION_REGIONS = [
 	{ file: "src/store.ts", anchor: "export function withQuestionIds(" },
-	{ file: "src/store.ts", anchor: "const nextPayload = next.method === \"question\" ? withQuestionIds(next.payload) : next.payload;", lines: 1 },
+	{ file: "src/store.ts", anchor: "const nextPayload = next.method === \"question\" ? replacementQuestionPayload(next.payload) : next.payload;", lines: 1 },
 ] as const;
