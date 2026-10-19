@@ -26,7 +26,9 @@ function heldOnceRpc() {
 				const id = typeof message.id === "string" ? message.id : null;
 				const type = typeof message.type === "string" ? message.type : "";
 				if (!id) return;
-				const reply = (data: unknown) => ws.send(JSON.stringify({ type: "response", id, command: type, success: true, data }));
+				const reply = (data: unknown): void => {
+					ws.send(JSON.stringify({ type: "response", id, command: type, success: true, data }));
+				};
 				if (type === "open_session") {
 					opens.push(String(message.sessionPath));
 					if (opens.length === 1) {
