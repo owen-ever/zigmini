@@ -252,10 +252,10 @@ Bun.serve({
 		} else if (newestText.startsWith("ZGW_TEST_MAIN_PING ")) {
 			routedStream = chunk({ role: "assistant", content: newestText.slice("ZGW_TEST_MAIN_PING ".length) }, null) + chunk({}, "stop");
 		} else if (newestText.startsWith("ZGW_TEST_WORK_START ") && !hasCurrentToolResult) {
-			const spec = JSON.parse(newestText.slice("ZGW_TEST_WORK_START ".length)) as { count: number; cwd: string; gate: string; report?: boolean };
+			const spec = JSON.parse(newestText.slice("ZGW_TEST_WORK_START ".length)) as { count: number; cwd: string; gate: string; report?: boolean; ask?: boolean };
 			routedStream = toolStream(Array.from({ length: spec.count }, (_, index) => ({
 				id: `call_work_start_${index}`, name: "zgw_work_start",
-				args: { title: `fixture-${index}`, goal: "routing contract", cwd: spec.cwd, instructions: `fixture:${spec.report ? "report" : "hold"}:${spec.gate}` },
+				args: { title: `fixture-${index}`, goal: "routing contract", cwd: spec.cwd, instructions: `fixture:${spec.ask ? "ask-later" : spec.report ? "report" : "hold"}:${spec.gate}` },
 			})));
 		} else if (newestText.startsWith("ZGW_WORK_COMMAND ")) {
 			const command = JSON.parse(newestText.slice("ZGW_WORK_COMMAND ".length)) as {
@@ -269,11 +269,37 @@ Bun.serve({
 				.map((line) => JSON.parse(line.slice("ZGW_WORK_COMMAND ".length)) as { command_seq: number; payload: { instructions?: string } })
 				.find((earlier) => earlier.payload.instructions === "fixture:silent-original")?.command_seq : undefined;
 			const expiry = /^fixture:permission-expire:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
+			const askLater = /^fixture:ask-later:([A-Za-z0-9_-]+)$/.exec(command.payload.instructions ?? "")?.[1];
+			const results = messages.slice(markerIndex + 1).filter((message) => message.role === "tool");
+			const done = (id: string) => results.some((message) => message.tool_call_id === id);
+			const callId = (prefix: string) => `${prefix}_${command.command_id.replaceAll("-", "")}`;
 			if (command.payload.decision_operation === "request_permission" && command.payload.decision_id && command.payload.submission_id) {
 				routedStream = await permissionReplacement(messages, markerIndex, {
 					id: command.command_id, seq: command.command_seq,
 					decisionId: command.payload.decision_id, submissionId: command.payload.submission_id,
 				});
+			} else if (command.payload.decision_operation === "recheck" && command.payload.decision_id && command.payload.submission_id) {
+				// Bug 127: a work's recheck report sends details as a JSON string, as real work models did.
+				routedStream = done(callId("wr"))
+					? chunk({ role: "assistant", content: `ZGW_WORK_RECHECKED ${command.command_id}` }, null) + chunk({}, "stop")
+					: toolStream([{ id: callId("wr"), name: "zgw_work_report", args: {
+						kind: "question", command_seq: command.command_seq, summary: "Current work question",
+						details: JSON.stringify({ replaces_decision_id: command.payload.decision_id, submission_id: command.payload.submission_id,
+							replacement: { method: "select", required: true, payload: { title: "Work string choice", options: ["Continue", "Change"] } } }),
+					} }]);
+			} else if (askLater) {
+				// An optional work question (waitForAnswer false), then the kind=question report the report rule asks for.
+				if (!done(callId("aq"))) {
+					routedStream = toolStream([{ id: callId("aq"), name: "ask_user_question", args: { waitForAnswer: false, questions: [
+						{ header: "Install", question: "Install the fixture?", multiSelect: false, options: [{ label: "Yes" }, { label: "No" }] },
+					] } }]);
+				} else if (!done(callId("ar"))) {
+					routedStream = toolStream([{ id: callId("ar"), name: "zgw_work_report", args: {
+						kind: "question", command_seq: command.command_seq, summary: "Asked in the inbox", details: {},
+					} }]);
+				} else {
+					routedStream = chunk({ role: "assistant", content: `ZGW_WORK_ASKED ${askLater}` }, null) + chunk({}, "stop");
+				}
 			} else if (expiry) {
 				const writeId = `ew_${command.command_id.replaceAll("-", "")}`;
 				const reportId = `er_${command.command_id.replaceAll("-", "")}`;
