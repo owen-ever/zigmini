@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { bunPath, removeTemp } from "./mutation-safe.ts";
+import { bunPath, reapTree, removeTemp } from "./mutation-safe.ts";
 
 /**
  * Small in-house code mutator for bun test (StrykerJS has no seeded per-run sampling and no official Bun runner).
@@ -312,6 +312,7 @@ export async function runMutant(mutant: Mutant, spec: GuardSpec): Promise<Mutant
 		writeFileSync(target, lines.join("\n"));
 		return { ...mutant, ...await verdictInChild(spec, dir, mutantLimitMs(spec), [dir]) };
 	} finally {
+		await reapTree(dir);
 		removeTemp(dir);
 	}
 }

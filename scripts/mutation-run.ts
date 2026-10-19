@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Subprocess } from "bun";
 import { killGroup, killTree, supervised } from "../test/fixtures/mutation.ts";
-import { bunPath, removeTemp } from "../test/fixtures/mutation-safe.ts";
+import { bunPath, reapTree, removeTemp } from "../test/fixtures/mutation-safe.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const LOCK = process.env.ZGW_HEAVY_LOCK ?? "/tmp/zgw-heavy.lock";
@@ -118,6 +118,7 @@ async function runFile(file: string, limitS: number): Promise<{ outcome: "passed
 	await killing;
 	killGroup(child.pid);
 	current = null;
+	await reapTree(temp);
 	removeTemp(temp);
 	currentTemp = null;
 	await output;
@@ -166,7 +167,10 @@ for (const [signal, number] of Object.entries(SIGNALS)) {
 	process.on(signal, async () => {
 		console.log(`MUTATION_INTERRUPTED signal=${signal}`);
 		if (current) await killTree(current.pid);
-		if (currentTemp) removeTemp(currentTemp);
+		if (currentTemp) {
+			await reapTree(currentTemp);
+			removeTemp(currentTemp);
+		}
 		releaseLock();
 		process.exit(128 + number);
 	});

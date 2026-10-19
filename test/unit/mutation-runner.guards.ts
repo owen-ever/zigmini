@@ -75,7 +75,7 @@ const GUARDS_SOURCE = (marker: string) => `
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-export const load = async (src) => await import(join(src, "spin.ts"));
+export const load = async (src) => Object.assign({}, await import(join(src, "spin.ts")), { src });
 export const GUARDS = [{ name: "settles", run: (m) => { if (m.settle() !== 3) throw new Error("settle_changed"); } }];
 export const OTHER = [{ name: "other-never-fails", run: () => {} }];
 export const CRASH = [{ name: "exits-without-verdict", run: () => { process.stderr.write("first-line\\nlast-line\\n"); process.exit(3); } }];
@@ -85,6 +85,10 @@ export const SPAWN_DETACHED = [{ name: "spawn-own-group-then-check", run: (m) =>
 } }];
 export const LEAVE = [{ name: "leaves-a-background-process", run: () => {
 	Bun.spawn(["/usr/bin/perl", "-e", "sleep 30", ${JSON.stringify(marker)}], { stdout: "ignore", stderr: "ignore" });
+} }];
+export const ORPHAN = [{ name: "orphan-naming-the-tree", run: async (m) => {
+	const parent = Bun.spawn(["/usr/bin/perl", "-e", "if (fork) { exit } else { setpgrp(0, 0); sleep 30 }", ${JSON.stringify(marker)}, m.src], { stdout: "ignore", stderr: "ignore" });
+	await parent.exited;
 } }];
 export const TMP_SPIN = [{ name: "temp-dir-then-check", run: (m) => {
 	mkdtempSync(join(tmpdir(), "zgw-guard-left-"));
@@ -298,6 +302,14 @@ export const VERDICT_GUARDS: readonly Guard<Modules>[] = [
 				if (savedRun === undefined) delete process.env.ZGW_MUTATION_TMP;
 				else process.env.ZGW_MUTATION_TMP = savedRun;
 			}
+		}),
+	},
+	{
+		name: "bug133-an-orphan-that-names-the-mutant-tree-is-ended-after-the-verdict",
+		run: (m) => within(async (t) => {
+			const result = await m.mutation.runMutant(FLIP, { module: t.guards, guards: ["ORPHAN"], root: t.root, timeoutMs: 10_000 });
+			strictEqual(result.verdict, "survived");
+			strictEqual(await alive(t.marker), false, "an orphan in its own group that names the mutant tree still running");
 		}),
 	},
 	{
