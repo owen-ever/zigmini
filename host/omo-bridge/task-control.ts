@@ -47,8 +47,11 @@ function commandEntry(entries: Entry[], workId: string, seq: unknown): Params {
 	throw new Error("report_command_not_received");
 }
 
-/** Main models have sent report details as a JSON string; only a string that parses to an object is unwrapped. */
-function mainReportDetails(details: unknown): unknown {
+/**
+ * Main and work models have sent report details as a JSON string (bugs 3 and 127); only a string that parses to an
+ * object is unwrapped.
+ */
+function reportDetails(details: unknown): unknown {
 	if (typeof details !== "string") return details;
 	try {
 		const parsed: unknown = JSON.parse(details);
@@ -204,7 +207,7 @@ export default function taskControl(pi: ExtensionApi): void {
 						Object.keys(params).some((key) => !["kind", "summary", "details"].includes(key)))) {
 						throw new Error("main_question_only");
 					}
-					const details = isMain ? mainReportDetails(params.details) : params.details;
+					const details = reportDetails(params.details);
 					const command = isMain
 						? mainDecisionEntry(ctx.sessionManager.getEntries(), details)
 						: commandEntry(ctx.sessionManager.getEntries(), workId as string, params.command_seq);
@@ -214,7 +217,7 @@ export default function taskControl(pi: ExtensionApi): void {
 						kind: "question", summary: params.summary, details,
 					} : {
 						report_id: requestKey, work_id: workId, command_id: command.command_id,
-						kind: params.kind, command_seq: params.command_seq, summary: params.summary, details: params.details,
+						kind: params.kind, command_seq: params.command_seq, summary: params.summary, details,
 					};
 					let entry = ctx.sessionManager.getEntries().find((e) => e.type === "custom" && e.customType === "zgw.work_report" && record(e.data) && e.data.report_id === requestKey);
 					if (entry && !isDeepStrictEqual(entry.data, data)) throw new Error("report_key_conflict");

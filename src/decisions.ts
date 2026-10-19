@@ -44,6 +44,16 @@ function unresolved(decision: Decision): boolean {
 	return decision.status !== "closed" && decision.status !== "delivered";
 }
 
+/**
+ * Bug 127: an unanswered ask_user_question with waitForAnswer false. Its tool call already returned, so its owner never
+ * waits on it; when its native wait ends (a generation drain, an owner release) the answer still reaches the owner as a
+ * follow-up command.
+ */
+function detachedQuestion(decision: Decision): boolean {
+	return decision.method === "question" && !decision.permission && decision.submissionId === null &&
+		record(decision.payload) && decision.payload.waitForAnswer === false;
+}
+
 /** Chat card footer for an item the user deleted from the inbox (web markResolved, Android resolvedLabel). */
 const DISMISSED_REASONS: Record<string, string> = {
 	user_cancelled: "확인함에서 삭제해 질문을 취소했습니다",
@@ -304,6 +314,8 @@ export class DecisionService {
 			...observation.payload, ...(workId === null ? { sourceEventSeq } : {}),
 			...(Array.isArray(sourceReferences) && sourceReferences.length ? { sourceReferences } : {}),
 		};
+		// A decision stored before bug 127 has no waitForAnswer mark; observing it again must not read as a changed question.
+		if (decision && record(decision.payload) && !Object.hasOwn(decision.payload, "waitForAnswer")) delete payload.waitForAnswer;
 		const bindingState = observation.permission && record(payload.nativePermission) &&
 			!this.store.hasNativePermissionAsked(owner.scope, owner.sessionPath, payload.nativePermission) ? "unknown" : "live";
 		if (!decision) {
@@ -358,7 +370,8 @@ export class DecisionService {
 		if (observation.method !== "question" || observation.permission || observation.required === false || typeof toolCallId !== "string" || !toolCallId) return null;
 		const siblings = this.store.allDecisions(owner.scope).filter((decision) => decision.sourceSessionPath === owner.sessionPath &&
 			decision.method === "question" && !decision.permission && record(decision.payload) && decision.payload.toolCallId === toolCallId && unresolved(decision));
-		const waiting = siblings.filter((decision) => decision.required && decision.bindingState === "unknown" && decision.reason === "owner_disconnected" &&
+		const waiting = siblings.filter((decision) => ((decision.required && decision.bindingState === "unknown" && decision.reason === "owner_disconnected") ||
+			decision.reason === "async_wait_closed") &&
 			decision.submissionId === null && decision.answer === null && record(decision.payload) &&
 			isDeepStrictEqual(decision.payload.questions, observation.payload.questions));
 		if (siblings.length !== 1 || waiting.length !== 1) return null;
@@ -413,15 +426,17 @@ export class DecisionService {
 			decision.submissionId !== null && record(answer) && record(answer.answers) && receiptOutcome &&
 			isDeepStrictEqual(event.answers, answer.answers) && (event.comment ?? "") === (answer.comment ?? "") &&
 			Array.isArray(event.unanswered) && event.unanswered.length === 0;
+		const detached = !received && event.outcome !== "timed_out" && detachedQuestion(decision);
 		decision = this.store.setDecisionBinding(decision.id, decision.revision, {
 			state: event.outcome === "timed_out" ? "expired" : "closed",
-			reason: event.outcome === "timed_out" ? "timeout" : "engine_wait_closed",
+			reason: event.outcome === "timed_out" ? "timeout" : detached ? "async_wait_closed" : "engine_wait_closed",
 		});
 		if (received) {
 			this.store.transitionDecision(decision.id, decision.revision, { status: "delivered", reason: "question_receipt" });
 		} else if (decision.submissionId !== null) {
 			this.review(decision.id, record(answer) && answer.cancelled === true ? "user_deferred" : "receipt_unknown");
-		} else if (event.outcome !== "timed_out") {
+		} else if (event.outcome !== "timed_out" && !detached) {
+			// A detached question stays pending: its answer goes by resume, as a follow-up command.
 			this.review(decision.id, "engine_wait_closed");
 		}
 		this.refresh();
@@ -446,7 +461,8 @@ export class DecisionService {
 		for (const decision of this.store.allDecisions(owner.scope)) {
 			if (decision.sourceSessionPath !== owner.sessionPath || decision.method !== "question" ||
 				decision.bindingState !== "live" || !unresolved(decision) || ids.has(decision.sourceRequestId)) continue;
-			this.store.setDecisionBinding(decision.id, decision.revision, { state: "unknown", reason: "request_missing" });
+			this.store.setDecisionBinding(decision.id, decision.revision, detachedQuestion(decision)
+				? { state: "closed", reason: "async_wait_closed" } : { state: "unknown", reason: "request_missing" });
 		}
 		this.refresh();
 	}
@@ -468,7 +484,8 @@ export class DecisionService {
 		if (this.stopped) return;
 		for (const decision of this.store.allDecisions(owner.scope)) {
 			if (decision.sourceSessionPath !== owner.sessionPath || decision.bindingState !== "live" || !unresolved(decision)) continue;
-			this.store.setDecisionBinding(decision.id, decision.revision, { state: "unknown", reason: "owner_disconnected" });
+			this.store.setDecisionBinding(decision.id, decision.revision, detachedQuestion(decision)
+				? { state: "closed", reason: "async_wait_closed" } : { state: "unknown", reason: "owner_disconnected" });
 		}
 		this.refresh();
 	}
