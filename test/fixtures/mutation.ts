@@ -1,6 +1,7 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { bunPath, reapTree, removeTemp } from "./mutation-safe.ts";
 
 /**
  * Small in-house code mutator for bun test (StrykerJS has no seeded per-run sampling and no official Bun runner).
@@ -12,6 +13,10 @@ import { dirname, join } from "node:path";
  * group with a SIGKILL limit, so a mutant that spins synchronously cannot stall the run. A mutant with no verdict
  * within the limit counts as killed with verdict "timeout". The unmutated control must pass within a tenth of the limit
  * (runControl), so a slow machine or slow guards cannot turn ordinary runs into timeout kills.
+ *
+ * Bug 133: every child runs under a supervisor (supervised) that ends the child's tree and removes its temp dirs when
+ * the child exits or when the parent dies (the supervisor's stdin pipe from the parent closes), and the guards' TMPDIR
+ * points into a temp dir that is always removed, so a killed parent leaves no spinning process and no temp dir.
  */
 export interface MutationRegion {
 	readonly file: string;
@@ -221,11 +226,39 @@ export async function killTree(root: number): Promise<void> {
 	}
 }
 
-async function verdictInChild(spec: GuardSpec, dir: string, limitMs: number): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
+const SUPERVISOR = join(import.meta.dir, "mutation-supervisor.pl");
+
+/**
+ * Bug 133: the argv that runs `command` under the supervisor. Spawn it with stdin "pipe" and keep the pipe open: when this
+ * process dies the pipe closes, and the supervisor kills the command's tree and removes `cleanup`.
+ */
+export function supervised(command: readonly string[], cleanup: readonly string[] = []): string[] {
+	return ["/usr/bin/perl", SUPERVISOR, ...cleanup, "--", ...command];
+}
+
+/**
+ * Bug 133: a temp dir for a child's TMPDIR, so the temp dirs its guards make go away with it. Not under a test:mutation
+ * file run, whose TMPDIR (ZGW_MUTATION_TMP) is already such a dir: one level keeps socket paths short.
+ */
+export function childTemp(): string | null {
+	if (process.env.ZGW_MUTATION_TMP === tmpdir()) return null;
+	return mkdtempSync(join(tmpdir(), "zgw-mutant-tmp-"));
+}
+
+async function verdictInChild(spec: GuardSpec, dir: string, limitMs: number, owned: readonly string[] = []): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
 	const input = JSON.stringify({ module: spec.module, guards: spec.guards ?? ["GUARDS"], only: spec.only ?? null, src: join(dir, "src"), root: dir });
+	const temp = childTemp();
+	try {
+		return await verdictWithTemp(input, temp, limitMs, temp === null ? owned : [...owned, temp]);
+	} finally {
+		if (temp !== null) removeTemp(temp);
+	}
+}
+
+async function verdictWithTemp(input: string, temp: string | null, limitMs: number, cleanup: readonly string[]): Promise<Pick<MutantResult, "killedBy" | "verdict" | "ms">> {
 	const started = performance.now();
-	const child = Bun.spawn(["/usr/bin/perl", "-e", "setpgrp(0, 0); exec @ARGV or die $!", process.execPath, CHILD, input],
-		{ cwd: ROOT, env: process.env, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
+	const child = Bun.spawn(supervised([bunPath(), CHILD, input], cleanup),
+		{ cwd: ROOT, env: temp === null ? process.env : { ...process.env, TMPDIR: temp }, stdin: "pipe", stdout: "pipe", stderr: "pipe" });
 	const stdout = new Response(child.stdout).text();
 	const stderr = new Response(child.stderr).text();
 	let timedOut = false;
@@ -277,9 +310,10 @@ export async function runMutant(mutant: Mutant, spec: GuardSpec): Promise<Mutant
 		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
 		lines[mutant.line - 1] = mutant.after;
 		writeFileSync(target, lines.join("\n"));
-		return { ...mutant, ...await verdictInChild(spec, dir, mutantLimitMs(spec)) };
+		return { ...mutant, ...await verdictInChild(spec, dir, mutantLimitMs(spec), [dir]) };
 	} finally {
-		rmSync(dir, { recursive: true, force: true });
+		await reapTree(dir);
+		removeTemp(dir);
 	}
 }
 
