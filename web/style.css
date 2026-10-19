@@ -561,3 +561,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 	.app.status-open .ws-title { font-size: 14px; color: var(--text); }
 	.app.status-open .ws-caption { font-size: 13px; padding: 4px 10px; }
 }
+
+/* Bug 90: the page-drawn tooltip (web/tooltip.js). */
+.zgw-tip { position: fixed; z-index: 10000; max-width: min(360px, calc(100vw - 16px)); padding: 6px 9px; border-radius: 6px; background: #111214; color: var(--text); border: 1px solid #3f4147; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); font-size: 12px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; pointer-events: none; }
+.zgw-tip[hidden] { display: none; }
