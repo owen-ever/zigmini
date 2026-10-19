@@ -507,6 +507,15 @@
 - **해결안(제안):** 그 변이를 위험 변이로 후보에서 빼거나, 버그 133의 감독 스크립트처럼 `&&`·`!` 없이 트리를 넓히도록 `killTree`를 고칩니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** `test/fixtures/mutation.ts` `killTree`, `runner-exhaustive.json`의 `logical-flip#0` 항목.
 
+### 140. `test:mutation`의 `mutation-runner.test.ts`가 파일당 상한 300초에 가까워, 맥에 부하가 있으면 시간 초과로 실패함
+
+- **발견:** 2026-10-20 00:27 KST, 작업 f8835f45(개선 138)의 dev 머지 트리(`2d89f1e`, dev `0a8c73f` + 개선 138)에서 로컬 `bun run test:mutation`. 사용자는 아직 모릅니다.
+- **증상(확인됨):** 전체 실행에서 `mutation-runner.test.ts`가 `MUTATION_FILE_TIMEOUT limit=300s seed=380424766`으로 끊겼습니다(77개 파일 중 75 통과, 1 실패, 1 시간 초과). 같은 시드로 이 파일만 다시 돌리면 통과하지만 259초가 걸렸습니다(첫 묶음만 170초).
+- **원인(추정):** 버그 133·137 수정(dev `0a8c73f`)으로 이 파일의 변이 실행이 샌드박스·감독 스크립트를 거치며 길어졌고, 파일당 상한(`ZGW_MUTATION_FILE_S`, 기본 300초)과의 여유가 줄었습니다. 전체 실행 때는 다른 파일 뒤에 돌아 더 느렸습니다.
+- **영향:** 개발용 로컬 검사만 영향을 받습니다. dev 머지 전 `test:mutation`이 시드와 무관하게 가끔 실패합니다. 운영 동작은 바뀌지 않습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `.omo/evidence/manual-f8835f45/verify/mutation-2d89f1e.log`, `runner-rerun-2d89f1e.log`.
+
 ### 137. 뮤테이션 실행 중 변이가 bun 실행 파일(/opt/homebrew/Cellar/bun/1.4.2/bin/bun)을 지움
 
 - **증상(확인됨):** 2026-10-19 약 21:54:00~21:54:04 KST, 작업 83cab1da(버그 133)의 `bun run test:mutation` 2차 실행 중 Homebrew의 bun 실행 파일이 지워졌습니다. 그 뒤 실행 중인 게이트웨이·브리지·OMO는 계속 돌았지만, 새 bun 프로세스는 뜨지 못했습니다(`exec: No such file or directory`). 같은 실행의 뒤쪽 뮤테이션 파일 40개가 이 오류로 실패했습니다.
