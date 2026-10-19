@@ -32,8 +32,8 @@
 | 95 | [Docker 운영에서 기기 등록 QR 만들기가 500으로 실패하고, 웹 설정 외부 접속도 저장하지 못함 (`/sbin/route` 없음, access 홈이 마운트 밖)](#95-docker-운영에서-기기-등록-qr-만들기가-500으로-실패하고-웹-설정-외부-접속도-저장하지-못함-sbinroute-없음-access-홈이-마운트-밖) | 미착수 | 미정 | 미배정 |
 | 108 | [업데이트 재시작으로 모델 호출이 끊긴 작업은 작업 감시자의 상태 보고 요청(10분 뒤)이 올 때까지 멈춰 있음](#108-업데이트-재시작으로-모델-호출이-끊긴-작업은-작업-감시자의-상태-보고-요청10분-뒤이-올-때까지-멈춰-있음) | 수정 완료·배포 대기 | 미정 | 작업 48d0a187 |
 | 111 | [npm 설치의 `/version`이 빌드 커밋을 "알 수 없음"으로 보임](#111-npm-설치의-version이-빌드-커밋을-알-수-없음으로-보임) | 수정 완료·배포 대기 | 미정 | 작업 48d0a187 |
-| 120 | [main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음](#120-main이-확인함-질문을-올리면waitforanswertrue-답이-올-때까지-main-차례가-멈춰-그동안-보낸-채팅이-처리되지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
-| 121 | [main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음](#121-main이-재확인에-보고한-교체-질문의-선택지가-확인함에-보이지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
+| 122 | [main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음](#122-main이-확인함-질문을-올리면waitforanswertrue-답이-올-때까지-main-차례가-멈춰-그동안-보낸-채팅이-처리되지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
+| 123 | [main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음](#123-main이-재확인에-보고한-교체-질문의-선택지가-확인함에-보이지-않음) | 수정 완료·배포 대기 | 다음 beta | 작업 240e4fe3 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -578,11 +578,17 @@
 
 - **발견:** 2026-10-19 00:30 KST, 작업 35d3decb의 dev 머지 전 로컬 `bun run test:all`. 사용자는 아직 모릅니다.
 - **증상(확인됨):** `test/contract/update-restart-continuity.contract.test.ts`가 "turn for ZGW_TEST_MAIN_PING after-update did not complete within 120000ms"로 실패합니다. 다시 뜬 게이트웨이(gateway-2)가 main 세션을 열 때 브리지가 `open_session: session_path_in_use`로 두 번 거절합니다. 작업 35d3decb 브랜치와 변경 없는 dev 사본에서 각각 한 번씩, 모두 두 번 같은 모양으로 실패했습니다. 작업 1d84266e의 `test-all-2.log`에서는 통과했습니다. 그래서 늘 실패하지는 않습니다.
-- **원인(추정):** 브리지만 다시 시작한 뒤 이전 OMO RPC 호스트가 그 세션 경로를 아직 쥐고 있습니다(로그 "socket path ... now owned by another host; leaving it"). 그래서 새 호스트가 같은 세션 파일을 열지 못합니다. 이 시험은 운영 엔진이 아니라 옛 홈의 `~/.zigmini-gateway/omo/current`(`test/contract/harness.ts` `omoUnderTest`)로 돕니다. 이 차이가 관련 있는지는 확인하지 않았습니다.
+- **원인(확인됨, 작업 293c7e06):**
+  1. 브리지는 SIGTERM을 받으면 OMO RPC 호스트에 SIGTERM을 보내고 그 호스트가 끝나기를 기다리지 않고 바로 끝납니다(`host/omo-bridge/bridge.ts` `shutdown`). 다시 뜬 브리지는 같은 소켓 경로에 새 호스트를 띄웁니다(`spawnOmo`). 그래서 이전 호스트가 정리하는 동안 두 호스트가 함께 살아 있습니다(로그 "socket path ... now owned by another host; leaving it"는 이전 호스트가 끝나며 남김).
+  2. 이전 호스트는 끝날 때까지 세션 파일 점유 기록(`<daemonDir>/reservations/*.json`)을 유지합니다. 새 호스트는 점유한 프로세스가 살아 있으면 `open_session`을 `session_path_in_use`와 `errorData.retry_after_ms: 2000`으로 거절합니다. OMO 문서는 이 거절을 "다시 시도할 응답"으로 정합니다(`docs/rpc.md` "session_path_in_use on the successor remains a retryable response").
+  3. 게이트웨이는 이 거절을 다시 시도하지 않았습니다. main 턴은 `error`로 끝났고, 시험은 `turn.completed`를 120초 기다리다 실패했습니다. 이전 호스트가 새 게이트웨이의 첫 열기보다 먼저 끝나면 통과했습니다. 그래서 결과가 시점에 따라 달랐습니다.
+  - 결정적 재현: 이전 브리지의 OMO 프로세스를 SIGSTOP으로 멈춰 점유를 유지한 채 브리지와 게이트웨이를 다시 띄웁니다. 수정 전에는 매번 `session_path_in_use` 뒤 `error`로 끝났습니다(약 4초).
+  - 엔진 차이(옛 홈 `~/.zigmini-gateway/omo/current`)는 원인이 아닙니다. 같은 엔진으로 결정적으로 재현했습니다.
+- **수정:** 게이트웨이의 세대 라우터(`src/omo/generations.ts`)가 `session_path_in_use`를 받으면 `retry_after_ms`(없으면 2초)만큼 기다렸다가 같은 세대에 다시 엽니다. 최대 60초 동안만 다시 시도하고, 그 뒤에는 지금처럼 오류를 냅니다. 다른 호스트의 점유를 빼앗지 않습니다. 다른 오류는 다시 시도하지 않습니다. `OmoCommandError`가 OMO 응답의 `errorData`를 담습니다. OMO 엔진 패치는 없습니다.
 - **영향 범위:** 확인된 것은 시험 실패뿐입니다. 운영 업데이트에서 같은 일이 생기면 업데이트 뒤 main 대화가 다시 열리지 않을 수 있습니다(미확인). dev 머지 전 `test:all`이 막힐 수 있습니다.
 - **추가 관찰(작업 48d0a187, 2026-10-19):** 버그 108 수정 브랜치(dev `82f8e4a` 기준)에서는 이 시험이 5.7초에 통과했습니다. 최신 dev `8d8fc0e`를 머지한 트리에서는 두 번 모두 같은 `session_path_in_use`로 실패했습니다. `/tmp`의 새 worktree에서 dev만, 또는 머지 전 커밋만 돌리면 작업이 끊기지 않고 끝나 마지막 검사(상태 보고 요청 확인)에서 실패했습니다. 그 뒤 dev `0b0cb00`을 다시 머지한 트리의 `test:all`에서는 통과했습니다. 시험 결과가 실행 환경과 시점에 따라 달라집니다. 로그: `.omo/evidence/48d0a187/test-all.log`, `contract-update-rerun.log`, `contract-update-origin-dev.log`, `contract-update-b5abdb2.log`(main 체크아웃).
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
-- **근거:** 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃). 작업 25c2b26a: 최신 dev를 머지한 단위 브랜치의 `bun run test:all` 2번에서 같은 메시지로 실패했고, 이 테스트만 따로 돌리면 단위 브랜치와 깨끗한 dev 모두 통과했습니다.
+- **담당:** 작업 293c7e06(브랜치 `fix/bug118-session-path-293c7e06`). **예정 버전:** 다음 beta(0.8.0-beta.2). **상태:** 수정 완료·배포 대기.
+- **근거:** 재현 계약 테스트 "bug 118"(`test/contract/update-restart-continuity.contract.test.ts`), 감시 테스트 `bug118-*`(`test/unit/runtime-generations.guards.ts`), 증거 `.omo/evidence/bug118-293c7e06/`(main 체크아웃). 작업 35d3decb 증거 `.omo/evidence/agent-rules-35d3decb/test-all.log`, `contract-update-branch.log`, `contract-update-devbase.log`(worktree `rules-files-35d3decb`). 작업 1d84266e의 통과 기록 `.omo/evidence/1d84266e/test-all-2.log`(main 체크아웃). 작업 25c2b26a: 최신 dev를 머지한 단위 브랜치의 `bun run test:all` 2번에서 같은 메시지로 실패했고, 이 테스트만 따로 돌리면 단위 브랜치와 깨끗한 dev 모두 통과했습니다.
 
 ### 119. Android 앱이 스트리밍 이벤트 하나마다 메인 스레드에서 상태 전체를 다시 계산해, main이 답하는 동안 화면 전체가 버벅일 수 있음
 
@@ -606,7 +612,25 @@
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** dev `bed6c31`의 위 코드 위치. `~/.zigmini/logs/gateway.log`(2026-10-19 07:51, 읽기 전용 집계). `/api/health`(2026-10-19 오전). `adb devices -l` 결과(`127.0.0.1:15061 offline`).
 
-### 120. main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음
+### 120. 업데이트 대상 확인의 뮤테이션 감시 테스트가 엔진 리비전 조건의 변이 하나를 잡지 못함
+
+- **발견:** 2026-10-19, 작업 65321ce9(공통 규칙 세 항목 이동)의 dev 머지 전 로컬 `bun run test:mutation`. 이 작업은 문서만 바꿨고 코드는 바꾸지 않았습니다. 사용자는 아직 모릅니다.
+- **증상(확인됨):** `test/mutation/update-helper.test.ts`가 시드 2065263559에서 20개 중 19개만 잡고 실패합니다. 살아남은 변이는 `src/update/target.ts:57`의 `if (engine !== null && manifestText != null)`에서 `!==`를 `===`로 바꾼 것입니다. 같은 시드로 다시 돌리면 같은 변이가 다시 나옵니다.
+- **원인(추정):** 감시 테스트에 "대상 패키지의 엔진 매니페스트 리비전이 엔진 고정값에 들어가는지"를 확인하는 경우가 없습니다. 그래서 리비전을 읽지 않거나 엔진 고정이 없는 패키지에서 잘못 읽어도 테스트가 통과합니다.
+- **영향 범위:** 확인된 것은 감시 테스트의 빈틈뿐입니다. 운영 동작 결함은 확인되지 않았습니다. 이 시드가 다시 뽑히면 dev 머지 전 `test:mutation`이 막힙니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 작업 65321ce9 증거 `.omo/evidence/move-rules-65321ce9/mutation.log`, `mutation-repro.log`(main 체크아웃). 변이 기록 `.omo/evidence/mutation/*-update-helper-seed2065263559.json`(worktree `move-rules-65321ce9`).
+
+### 121. 로컬 `bun run test:mutation`이 끝나지 않을 수 있음(원인 조사 예정)
+
+- **발견:** 2026-10-19 08:09~08:51 KST, 작업 293c7e06(버그 118)의 dev 머지 전 로컬 `bun run test:mutation`. main이 발견했습니다. 사용자는 아직 모릅니다.
+- **증상(확인됨):** `test/mutation/runtime-generations.test.ts`(시드 1110719890)가 출력 없이 41분 동안 CPU 100%로 돌았습니다. 실행은 공용 잠금(`/tmp/zgw-heavy.lock`)을 쥐고 있어 다른 작업을 막았습니다. 변이 실행기에는 변이마다 시간 상한이 없습니다.
+- **원인(추정, 조사는 배포 뒤 main이 따로 맡김):** 멈춘 자리의 변이는 버그 118의 새 재시도 반복에서 `open_session` 호출 문장을 지운 것입니다. 그 변이는 `await` 없는 끝없는 반복을 만듭니다. 감시 테스트는 같은 프로세스에서 돌기 때문에 bun 테스트 시간 상한으로도 멈추지 않습니다. 버그 118 코드는 반복마다 `await`하도록 바꾸었습니다. 변이 실행기는 바꾸지 않았습니다.
+- **영향 범위:** 테스트만입니다. 다른 코드의 변이도 같은 모양이면 로컬 확인이 끝나지 않고 공용 잠금을 잡고 있을 수 있습니다. 당분 실행 때 전체 시간 상한을 겁니다(예: `perl -e 'alarm shift; exec @ARGV' 1800 bun test test/mutation`, macOS에는 `timeout` 명령이 없음).
+- **담당:** 미배정(배포 뒤 main이 맡김). **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** `.omo/evidence/bug118-293c7e06/mutation-stall.md`, `test-mutation.log`(main 체크아웃).
+
+### 122. main이 확인함 질문을 올리면(waitForAnswer=true) 답이 올 때까지 main 차례가 멈춰, 그동안 보낸 채팅이 처리되지 않음
 
 - **발견:** 2026-10-19 KST, 사용자 지시(작업 240e4fe3). 사용자 원문: "원래처럼 확인함에 필수든 선택이든 체크할거 있어도 메시지 보내고 그 다음 메시지 처리 할 수 있도록 수정해. 이거 확인함 왔다고 너 다음 메시지 보낸거 처리 안해주는거 개불편함"
 - **관련:** [버그 93](#93-질문과-무관한-채팅-한-줄이-main의-답-대기-없는-질문을-재확인-상태로-바꿔-확인함에서-고른-답이-버려짐). 0.8.0-beta.1에는 버그 93 수정이 없어서, 답을 기다리지 않는 질문은 채팅 한 줄에 재확인 상태가 되었습니다. 그래서 공통 규칙 1번은 허가·필수 질문을 `waitForAnswer: true`로 올리게 했습니다.
@@ -618,7 +642,7 @@
 - **담당:** 작업 240e4fe3. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기. 브리지 지시문 변경은 브리지 재시작 뒤 새 세션부터 적용됩니다. 게이트웨이 강제는 게이트웨이 업데이트만으로 적용됩니다.
 - **근거:** `src/hub.ts` `openQuestion`·`handleScopedQuestionResolution`, `src/decisions.ts` `releaseMainWait`·`info`, `src/store.ts` `RESUMABLE_CLOSED`, 계약 테스트 `test/contract/main-question-nonblocking.contract.test.ts`(실제 브리지·OMO·가짜 모델), `test/contract/blocked-main-question.contract.test.ts`.
 
-### 121. main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음
+### 123. main이 재확인에 보고한 교체 질문의 선택지가 확인함에 보이지 않음
 
 - **발견:** 2026-10-19 KST, 사용자가 겪음(main 전달, 작업 240e4fe3 명령 2). 결정 `48488290`, `f155f872`.
 - **증상(확인됨):** main이 재확인 명령에 `zgw_work_report(kind=question, details.replacement={method:"question", required:true, payload:{questions:[...]}})`로 새 질문을 올렸습니다. 확인함 카드에 선택지가 보이지 않았습니다. `ask_user_question`으로 올린 원래 질문(`6ee45c3b`)은 선택지가 보였습니다.
@@ -936,8 +960,9 @@
 ### 117. 에이전트 규칙 파일(패키지 공통 + 설치별)과 Docker 운영 문서 정리
 
 - **요청(사용자, 2026-10-18):** "너 기억에만 있는 내용을 전역 규칙 파일에 추가하는데 그것들을 다른 환경에서 bun을 통해서 zigmini 배포한거 설치한대서도 사용할 수 있게 해야되는데", "omo 전역 AGENTS.md 혹은 게이트웨이의 AGENTS.md 어디든 도커 베이스로 운영 배포하는거 써둔건 흔적 안남게 정리해야됨." 확인함 답: 규칙은 "패키지 규칙 + 설치별 규칙", Docker 정리는 "AGENTS.md와 문서까지"(코드와 이 맥의 Docker 보존본은 남김).
-- **바꾼 것:** 브리지가 main·작업 세션 지시문 뒤에 패키지의 `assets/agent/gateway-rules.md`(공통 17개 항목, 개인 값 없음)와 `~/.zigmini/rules.md`(설치별, 패키지·저장소 밖)를 붙입니다(`src/agent-rules.ts`, `host/omo-bridge/task-control.ts`). 주석은 빼고, 없는 파일·주석만 있는 파일·32KB 초과·읽을 수 없는 파일은 건너뜁니다. 세션마다 브리지 로그에 파일 이름과 상태만 한 줄 남깁니다. `zigmini setup`은 `rules.md`가 없을 때만 주석만 있는 파일을 만듭니다. 반영 시점은 새 세션(새 대화, 세션 교체, 브리지 재시작, 업데이트)입니다.
+- **바꾼 것:** 브리지가 main·작업 세션 지시문 뒤에 패키지의 `assets/agent/gateway-rules.md`(공통 14개 항목, 개인 값 없음)와 `~/.zigmini/rules.md`(설치별, 패키지·저장소 밖)를 붙입니다(`src/agent-rules.ts`, `host/omo-bridge/task-control.ts`). 주석은 빼고, 없는 파일·주석만 있는 파일·32KB 초과·읽을 수 없는 파일은 건너뜁니다. 세션마다 브리지 로그에 파일 이름과 상태만 한 줄 남깁니다. `zigmini setup`은 `rules.md`가 없을 때만 주석만 있는 파일을 만듭니다. 반영 시점은 새 세션(새 대화, 세션 교체, 브리지 재시작, 업데이트)입니다.
 - **문서:** `AGENTS.md`, `docs/operator.md`, `docs/design-v0.md`, `docs/tts-custom-voice.md`, `host/omo-check/patches/README.md`의 현재 절차에서 Docker 운영 배포(`deploy.sh`, `restart.sh`, compose, 컨테이너 DB 규칙)를 npm 방식(`zigmini update`, launchd `com.zigmini.*`, `~/.zigmini`)으로 바꿨습니다. `docs/operator.md`에 "에이전트 규칙 파일" 절을 새로 두었습니다. 사용자 전역 `~/.omo/agent/AGENTS.md`에는 Docker 운영 배포 문장이 없어 바꾸지 않았습니다.
+- **항목 이동(사용자, 2026-10-19):** "맞아 3가지는 옮겨라." 공통 규칙의 옛 9번(무거운 명령 공용 잠금), 11번(모르는 버그 기록·알림), 14번(배포 순서와 단계별 허가)은 이 맥의 개발 방식이라 공통 파일에서 빼고 번호를 다시 매겼습니다. 세 항목은 이 맥의 `~/.zigmini/rules.md`(패키지·저장소 밖)로 옮겼습니다.
 - **남은 것:** `docs/diagrams/architecture.html`·`.png`(dev `527099e` 기준 그림)는 아직 Docker 게이트웨이로 그려져 있습니다. 다시 그리고 PNG를 다시 찍는 일은 따로 합니다. `host/omo-check/patches/README.md`의 지난 릴리스 기록(beta.8·10·12, 5.1.10·5.1.19 검증 증거)은 당시 기록이라 그대로 두었습니다.
 - **영향:** 이 기능이 들어간 버전으로 업데이트한 설치부터 적용됩니다. 0.8.0-beta.1은 규칙 파일을 읽지 않습니다. 호환성 영향은 없습니다.
 - **담당:** 작업 35d3decb. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기(dev 머지).
