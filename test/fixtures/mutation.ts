@@ -1,7 +1,7 @@
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { bunPath, reapTree, removeTemp } from "./mutation-safe.ts";
+import { bunPath, killGroup, killTree, reapTree, removeTemp } from "./mutation-safe.ts";
 
 /**
  * Small in-house code mutator for bun test (StrykerJS has no seeded per-run sampling and no official Bun runner).
@@ -184,47 +184,8 @@ export function mutantLimitMs(spec: GuardSpec): number {
 	return spec.timeoutMs ?? MUTANT_TIMEOUT_MS;
 }
 
-function signal(pid: number, name: NodeJS.Signals): void {
-	try {
-		process.kill(pid, name);
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
-	}
-}
-
-/** Kills a process group. EPERM (seen on macOS for a group whose members are exiting) is treated like ESRCH. */
-export function killGroup(pid: number): void {
-	try {
-		process.kill(-pid, "SIGKILL");
-	} catch (error) {
-		const code = (error as NodeJS.ErrnoException).code;
-		if (code !== "ESRCH" && code !== "EPERM") throw error;
-	}
-}
-
-/**
- * Kills a process and every descendant, including descendants that moved to their own process group (a nested mutant
- * child, a test file's runner). The tree is stopped first so nothing forks or is re-parented while it is collected.
- */
-export async function killTree(root: number): Promise<void> {
-	const tree = new Set([root]);
-	for (let round = 0; round < 3; round++) {
-		const parents = new Map<number, number>();
-		for (const line of (await Bun.$`/bin/ps -A -o pid=,ppid=`.quiet().text()).split("\n")) {
-			const [pid, ppid] = line.trim().split(/\s+/).map(Number);
-			if (pid && ppid) parents.set(pid, ppid);
-		}
-		for (let grew = true; grew;) {
-			grew = false;
-			for (const [pid, ppid] of parents) if (tree.has(ppid) && !tree.has(pid)) { tree.add(pid); grew = true; }
-		}
-		for (const pid of tree) signal(pid, "SIGSTOP");
-	}
-	for (const pid of tree) {
-		killGroup(pid);
-		signal(pid, "SIGKILL");
-	}
-}
+// Bug 136: killTree and killGroup live in mutation-safe.ts, outside every mutation region.
+export { killGroup, killTree };
 
 const SUPERVISOR = join(import.meta.dir, "mutation-supervisor.pl");
 
