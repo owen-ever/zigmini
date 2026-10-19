@@ -2,7 +2,7 @@
 
 # 다른 맥북 zigmini 설치 시험 (npm 계획 Todo 33)
 
-이 시험은 npm 발행 전에 zigmini 시험 패키지를 다른 맥북에 설치하고 한 번 동작시킵니다. 이 문서의 명령, 질문 문구, 출력 문구는 `src/cli/*.ts`, `src/consent/consent.ts`, `bin/zigmini`, `package.json`의 코드와 같습니다.
+이 시험은 npm 발행 전에 zigmini 시험 패키지를 다른 맥북에 설치하고 한 번 동작시킵니다. 이 문서의 명령, 질문 문구, 출력 문구는 `src/cli/*.ts`, `src/consent/consent.ts`, `bin/zigmini`, `package.json`의 코드와 같습니다. 이 안내서는 시험 패키지 `0.0.0-qa.second-mac.1`(2026-10-16) 기준입니다. 새 버전의 setup은 줄을 더 출력합니다(예: 홈 폴더 줄 뒤의 `이 설치의 규칙 파일: ...`, `Notion 일정: ...`). 지금 버전을 설치할 때는 README를 따릅니다.
 
 ## 1. 시험 대상과 범위
 

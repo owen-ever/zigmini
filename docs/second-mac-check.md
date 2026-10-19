@@ -2,7 +2,7 @@ English | [한국어](second-mac-check.ko.md)
 
 # zigmini installation trial on another MacBook (npm plan Todo 33)
 
-This trial installs a zigmini trial package on another MacBook before the npm publication and runs it once. The commands, prompts and output texts in this document are the same as in the code of `src/cli/*.ts`, `src/consent/consent.ts`, `bin/zigmini` and `package.json`. The program prints its prompts and outputs in Korean, so this document quotes them in Korean exactly as printed and gives the meaning in English.
+This trial installs a zigmini trial package on another MacBook before the npm publication and runs it once. The commands, prompts and output texts in this document are the same as in the code of `src/cli/*.ts`, `src/consent/consent.ts`, `bin/zigmini` and `package.json`. This guide describes the trial package `0.0.0-qa.second-mac.1` (2026-10-16). Newer versions print more lines during setup (for example `이 설치의 규칙 파일: ...` (rules file of this installation) after the home folder line, and `Notion 일정: ...` (Notion schedule)); for a current installation, follow the README. The program prints its prompts and outputs in Korean, so this document quotes them in Korean exactly as printed and gives the meaning in English.
 
 ## 1. Trial target and scope
 
