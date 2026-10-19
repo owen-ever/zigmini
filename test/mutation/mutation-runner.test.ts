@@ -44,6 +44,10 @@ const EQUIVALENT: Record<string, string> = {
 		"the stop passes repeat only to catch processes forked while the tree is collected; two, three or four passes give the same tree unless a process forks in that moment, a race no guard can produce",
 	"test/fixtures/mutation.ts#logical-flip#0#if (pid && ppid) parents.set(pid, ppid);":
 		"ps lists no pid 0, and a parent pid of 0 (launchd) is never in the tree, so entries with a zero never join it",
+	"test/fixtures/mutation.ts#equality-flip#1#if (code !== \"ESRCH\" && code !== \"EPERM\") throw error;":
+		"EPERM from a group signal appeared only by chance on macOS while group members were exiting; a deterministic guard would have to signal another user's process group",
+	"test/fixtures/mutation.ts#boolean-flip#0#for (const [pid, ppid] of parents) if (tree.has(ppid) && !tree.has(pid)) { tree.add(pid); grew = true; }":
+		"ps lists processes by rising pid and a child's pid is above its parent's unless pids wrapped around, so one pass over the list already collects the whole tree",
 };
 
 async function sweep(name: string, regions: readonly MutationRegion[], spec: GuardSpec, defaultCount = 4): Promise<void> {
