@@ -1,21 +1,23 @@
-# 지그미니 안드로이드 앱
+English | [한국어](README.ko.md)
 
-게이트웨이 웹 지그와 같은 대화를 폰에서 쓰는 네이티브 앱(Kotlin + Jetpack Compose)입니다. 게이트웨이의 기기 등록 포트(LAN, 기본 `8701`)에 붙습니다.
+# zigmini Android app
 
-## 기능 (MVP)
+A native app (Kotlin + Jetpack Compose) that gives the same conversation as the gateway web client Zig on the phone. It connects to the device registration port of the gateway (LAN, default `8701`).
 
-- **기기 등록:** 앱에서 등록을 요청하면 맥의 웹 지그 화면에 확인 번호가 뜹니다. 30초 안에 승인하면 됩니다. 3번 거절되거나 만료되면 잠기고, 맥에서만 풀 수 있습니다. 발급된 기기 비밀값은 Android Keystore 키로 암호화해 폰에만 저장합니다.
-- **채팅:** `main` 대화의 기록, 실시간 답변, 알림과 오류를 보여 줍니다. 답변 서식(제목, 목록, **굵게**, `코드`)도 표시합니다.
-- **승인 카드와 질문 카드:** 권한 요청(승인/거절), 선택, 확인, 입력, 그리고 ask_user_question 질문 카드를 처리합니다.
-- **중단:** 작업 중일 때만 입력창 옆에 중단 버튼이 보입니다.
-- **명령과 스킬:** 입력창에 `/`를 입력하면 게이트웨이의 명령·스킬 목록이 뜹니다. 항목을 고르면 입력창에 삽입되고, 전송 버튼을 눌러 실행합니다.
-- **작업 표시:** 지그 캐릭터는 작업 중 평소의 두 배 속도로 움직이고, 작업이 끝나면 원래 속도로 돌아옵니다. 시스템 애니메이션 끄기 설정을 따릅니다.
-- **쪽지:** 웹 지그와 같은 쪽지를 보고 고칩니다. 텍스트와 이미지 최대 두 장을 게이트웨이 DB에 보관하고, 다른 기기의 수정도 반영합니다. 이미지 삭제는 쪽지에서만 제거하며 대화가 공유하는 업로드 파일은 지우지 않습니다.
-- **질문 알림:** 보이는 웹 지그 화면이 없을 때 작업 질문을 앱 알림으로 받습니다. 일정·질문·연결 유지 알림은 소리 없이 Android 기본 알림 진동만 사용하며, 반복 상태 갱신은 다시 울리지 않습니다. 기기 설정과 방해 금지 설정은 Android가 적용합니다.
-- **말하기:** 버튼을 누르고 있는 동안 녹음하고, 떼면 게이트웨이 STT를 거쳐 메시지로 보냅니다.
-- **음성 답변:** 켜 두면 답변이 끝날 때 요약본을 읽어 줍니다. 기본값은 꺼짐입니다.
+## Features (MVP)
 
-## 빌드 (도커 안에서만)
+- **Device registration:** when you request registration in the app, a confirmation number appears on the web Zig screen on the Mac. Approve it within 30 seconds. After 3 rejections or an expiry the registration locks, and only the Mac can unlock it. The issued device secret is encrypted with an Android Keystore key and stored only on the phone.
+- **Chat:** shows the history of the `main` conversation, live answers, notices and errors. It also shows answer formatting (headings, lists, **bold**, `code`).
+- **Approval cards and question cards:** handles permission requests (approve/reject), choices, confirmations, inputs and ask_user_question question cards.
+- **Stop:** the stop button next to the input field appears only while work is running.
+- **Commands and skills:** when you type `/` in the input field, the list of commands and skills of the gateway appears. When you pick an item, it is inserted in the input field, and the send button runs it.
+- **Work indicator:** the Zig character moves at twice its normal speed while work is running and goes back to the normal speed when the work ends. It follows the system setting that turns off animations.
+- **Notes:** shows and edits the same notes as web Zig. It keeps text and up to two images in the gateway DB, and shows edits from other devices too. Deleting an image only removes it from the note and does not delete the uploaded file that the conversation shares.
+- **Question notifications:** when no web Zig screen is visible, the app receives work questions as app notifications. Schedule, question and keep-alive notifications use no sound, only the default Android notification vibration, and repeated status updates do not alert again. Android applies the device settings and the Do Not Disturb settings.
+- **Talk:** records while you hold the button, and when you release it, sends a message through the gateway STT.
+- **Voice answers:** when turned on, reads a summary aloud when an answer ends. The default is off.
+
+## Build (only inside Docker)
 
 ```sh
 ./android/toolchain/setup.sh     # 한 번만: JDK·SDK·Gradle 이미지 (체크섬 고정 + ClamAV 검사)
@@ -28,101 +30,120 @@
 ./android/build.sh mutation [시드] # 변이 테스트(로컬 전용, dev 머지 직전) → .omo/evidence/mutation/
 ```
 
-변이 테스트는 일반 테스트(`test`, `screens`)와 CI에서 돌지 않습니다. Gradle은 `-PzgwMutation`이 없으면 `*MutationTest`를 뺍니다. 단위 브랜치를 dev에 머지하기 직전에 `./android/build.sh mutation`을 한 번 돌립니다.
+What the commands do:
 
-- 대상: 작업 상태 배치 코드(`WorkStatus.kt`의 `geometry`와 기본값 브리지). 실행마다 새 시드가 변이체 20개를 골라, 가드 테스트(`WorkStatusLayoutGuardTest`의 두 테스트)를 각 변이체에 돌립니다. 살아남은 변이체가 있으면 실패합니다. 변이체당 제한 시간은 2초입니다.
-- 대상 2: 왼쪽 밀기 참조 규칙(`ReferenceSwipe.kt`의 `referenceSwipeAdds`·`referenceSwipeCancels`·`referenceSwipeOffset`·`referenceSwipeStarted`). 실행마다 같은 시드로 변이체 12개를 골라 `ReferenceSwipeGuardTest`의 네 가드를 돌립니다. 기록은 `android-reference-swipe-<시각>-seed<시드>.txt`입니다.
-- 대상 3: 선택 끝 자동 복사 toolbar(`AutoCopy.kt`의 `AutoCopyToolbar.showTextContextMenu`). 실행마다 같은 시드로 변이체 12개를 골라 `AutoCopyGuardTest`의 네 가드를 돌립니다. 기록은 `android-auto-copy-<시각>-seed<시드>.txt`입니다.
-- 재현: 출력의 `seed=`를 `./android/build.sh mutation <시드>`(또는 `ZGW_MUTATION_SEED`)로 넘기면 같은 변이체와 결과가 나옵니다. `ZGW_MUTANTS=all`은 모든 변이체를 돌립니다.
-- 기록: 시드, 변이체와 결과, 제외한 동등 변이체와 이유를 `.omo/evidence/mutation/android-work-status-layout-<시각>-seed<시드>.txt`에 남깁니다.
-- 도구: 작은 자체 바이트코드 변이기(ASM)입니다. PIT 1.19.5(`pl.droidsonroids.pitest` 0.2.27)도 이 도커 환경에서 같은 가드 테스트로 돌아갑니다(2026-10-09 확인, `geometry` 변이체 29개 모두 제거). 하지만 PIT에는 실행마다 시드로 일부 변이체를 무작위로 고르는 기능이 없습니다. 그래서 자체 변이기를 씁니다.
+- `toolchain/setup.sh`: only once; builds the JDK, SDK and Gradle image (pinned checksums + ClamAV scan).
+- `apk`: builds `android/dist/zigmini-debug.apk`.
+- `scan`: ClamAV scan of the downloaded Gradle and Maven libraries.
+- `test`: the check before a dev merge: the same core unit tests as the CI android job + the app Robolectric tests + the debug APK build.
+- `test-live`: starts a temporary gateway and runs real integration tests of registration, chat and notes.
+- `screens`: renders the screens to `android/app/build/screenshots/*.png`.
+- `app-test [필터]` (filter): runs the app Robolectric tests again (for example `'dev.zigmini.app.ChatCopyTest'`, for repeated runs).
+- `mutation [시드]` (seed): mutation tests (local only, just before a dev merge), results in `.omo/evidence/mutation/`.
 
-통합 릴리스 후보는 서버와 같은 `versionName 0.7.0-beta.4`, `versionCode 6`입니다. 작업 라우팅·확인함, 세션 연속성, 앱 사용성 개선을 함께 포함합니다. 이전 beta.2/beta.3 태그와 산출물은 변경하지 않습니다.
+Mutation tests do not run in the normal tests (`test`, `screens`) or in CI. Gradle leaves out `*MutationTest` without `-PzgwMutation`. Run `./android/build.sh mutation` once just before you merge a unit branch into dev.
 
-기존 app-experience 작업 트리의 `dc327d7`에서 빌드된 beta.4 후보는 `android/dist/zigmini-debug.apk`이며 package는 `dev.zigmini.app`, SHA256은 `ebf0b7c68560d7d28b9f0f71034acc992c7eb2e308277dd7ff54b2ada2d037bf`입니다. 아직 폰에 설치하거나 배포하지 않았습니다. 보존된 beta.3 파일 `android/dist/zigmini-debug-0.7.0-beta.3.apk`의 SHA256은 `dc4c4ba460112413e510879090b3c916ecf0334d595d27ebee756b515fd659c4`입니다.
+- Target: the work status layout code (`geometry` in `WorkStatus.kt` and the default value bridge). Each run, a new seed picks 20 mutants and runs the guard tests (the two tests of `WorkStatusLayoutGuardTest`) on each mutant. If a mutant survives, the run fails. The time limit per mutant is 2 seconds.
+- Target 2: the swipe-left reference rules (`referenceSwipeAdds`, `referenceSwipeCancels`, `referenceSwipeOffset` and `referenceSwipeStarted` in `ReferenceSwipe.kt`). Each run, the same seed picks 12 mutants and runs the four guards of `ReferenceSwipeGuardTest`. The record is `android-reference-swipe-<시각>-seed<시드>.txt` (time, seed).
+- Target 3: the auto-copy toolbar at the end of a selection (`AutoCopyToolbar.showTextContextMenu` in `AutoCopy.kt`). Each run, the same seed picks 12 mutants and runs the four guards of `AutoCopyGuardTest`. The record is `android-auto-copy-<시각>-seed<시드>.txt`.
+- Reproduction: pass `seed=` from the output to `./android/build.sh mutation <시드>` (or `ZGW_MUTATION_SEED`) to get the same mutants and results. `ZGW_MUTANTS=all` runs all mutants.
+- Record: the seed, the mutants and their results, and the excluded equivalent mutants with the reasons are written to `.omo/evidence/mutation/android-work-status-layout-<시각>-seed<시드>.txt`.
+- Tool: a small in-house bytecode mutator (ASM). PIT 1.19.5 (`pl.droidsonroids.pitest` 0.2.27) also runs with the same guard tests in this Docker environment (confirmed 2026-10-09, all 29 `geometry` mutants killed). But PIT has no feature that picks a random subset of mutants with a seed in each run. So the in-house mutator is used.
 
-beta.4의 실기기 검증은 기존 앱을 덮어 설치한 뒤 서버 주소와 전역 소리·진동·방해 금지 설정을 바꾸지 않고 `https://redacted` 연결에서만 진행합니다.
+The integrated release candidate has the same `versionName 0.7.0-beta.4` and `versionCode 6` as the server. It includes work routing and the inbox, session continuity and app usability improvements together. The earlier beta.2/beta.3 tags and artifacts are not changed.
 
-최종 Android 소스가 기존 APK 빌드 커밋과 같으면 해당 APK를 재사용할 수 있습니다. 다르면 `./android/build.sh apk`로 다시 만들고 package/version/SHA256을 실제 파일에서 확인합니다. 이 통합의 추가 검증은 사용자 요청으로 취소됐으며, 이전 개별 기능 검증을 통합 검증으로 주장하지 않습니다.
+The beta.4 candidate built from `dc327d7` of the earlier app-experience worktree is `android/dist/zigmini-debug.apk`, with package `dev.zigmini.app` and SHA256 `ebf0b7c68560d7d28b9f0f71034acc992c7eb2e308277dd7ff54b2ada2d037bf`. It is not yet installed on a phone or deployed. The SHA256 of the kept beta.3 file `android/dist/zigmini-debug-0.7.0-beta.3.apk` is `dc4c4ba460112413e510879090b3c916ecf0334d595d27ebee756b515fd659c4`.
 
-Google의 aapt2가 x86_64 리눅스용만 있어서 빌드 컨테이너는 `linux/amd64`(애플 실리콘에서는 에뮬레이션)로 돕니다. 디버그 서명 키는 도커 볼륨 `zigmini-android-home`에 남아서, 다시 빌드해도 앱을 지우지 않고 덮어 설치할 수 있습니다.
+The real-device verification of beta.4 installs over the existing app and runs only on the production domain (`https://<도메인>`) connection, without changing the server address or the global sound, vibration and Do Not Disturb settings.
 
-## 폰에 설치
+If the final Android source is the same as the build commit of an existing APK, that APK can be reused. If it is different, build it again with `./android/build.sh apk` and check the package, version and SHA256 from the real file. The additional verification of this integration was cancelled at the user's request, and the earlier verification of individual features is not claimed as integrated verification.
 
-1. 최종 소스와 대응하는 `android/dist/zigmini-debug.apk`를 폰으로 옮깁니다. USB, 클라우드, 메신저 무엇이든 됩니다. 이미 설치된 앱을 업데이트할 때는 아래 "무선 디버깅으로 업데이트 (맥의 adb)" 절차를 씁니다.
-2. 폰에서 APK를 열고, "출처를 알 수 없는 앱 설치"를 허용해 설치합니다.
-3. 앱을 열면 게이트웨이 주소가 `http://redacted75:8701`로 채워져 있습니다. 다르면 고친 뒤 **주소 저장 후 다시 확인**을 누릅니다.
-4. **등록 요청**을 누르고, 맥의 웹 지그(127.0.0.1:8700) 상단에 뜬 번호가 앱과 같은지 확인한 뒤 **승인**합니다.
-5. 말하기 버튼을 처음 누를 때 마이크 권한을 허용합니다.
+Google's aapt2 exists only for x86_64 Linux, so the build container runs as `linux/amd64` (emulated on Apple Silicon). The debug signing key stays in the Docker volume `zigmini-android-home`, so a rebuilt app installs over the existing app without deleting it.
 
-외부(NPM 도메인)에서 쓸 때는 3번에서 주소를 `https://<도메인>`으로 바꾸면 됩니다. NPM 프록시에서 WebSocket 지원을 켜 두어야 채팅이 실시간으로 옵니다.
+## Install on the phone
 
-### 무선 디버깅으로 업데이트 (맥의 adb)
+1. Move the `android/dist/zigmini-debug.apk` that matches the final source to the phone. USB, cloud or a messenger all work. To update an app that is already installed, use the "Update with wireless debugging (adb on the Mac)" procedure below.
+2. Open the APK on the phone, allow "Install unknown apps" and install it.
+3. When you open the app, the gateway address is filled in like `http://<맥의 사설 IP>:8701` (the private IP of the Mac). If it is different, correct it and push **주소 저장 후 다시 확인** (Save address and check again).
+4. Push **등록 요청** (Request registration), check that the number at the top of web Zig on the Mac (127.0.0.1:8700) is the same as in the app, and push **승인** (Approve).
+5. When you push the talk button for the first time, allow the microphone permission.
 
-폰 연결과 APK 설치는 도커 컨테이너가 아니라 맥의 원래 adb로 합니다.
+To use it from outside (an NPM domain), change the address in step 3 to `https://<도메인>` (your domain). Turn on WebSocket support in the NPM proxy so that the chat arrives in real time.
 
-- adb 실행 파일: `~/.zigmini-gateway/quarantine/platform-tools/platform-tools/adb` (2026-09-26 설치)
-- adb 키: `~/.android/adbkey`
-- 폰에 보이는 이름: `redacted@redacted`. 폰의 페어링된 기기 목록에는 `redacted`으로 보입니다.
+### Update with wireless debugging (adb on the Mac)
 
-adb는 폰에 보낼 이름을 `adbkey.pub`가 아니라 실행 환경의 `LOGNAME@호스트 이름`으로 만듭니다. 그래서 맥에서 실행하면 `redacted@redacted`이 갑니다. 기본 도커 툴체인 컨테이너에서 실행하면 `@<컨테이너 ID>`가 가서 폰에 모르는 이름이 생깁니다.
+Connect the phone and install the APK with the Mac's own adb, not inside the Docker container.
 
-지킬 것:
+- adb executable: the `adb` of the Android SDK platform-tools installed on the Mac (`<adb 경로>` below: adb path)
+- adb key: `~/.android/adbkey`
+- Name shown on the phone: `<맥의 사용자 이름>@<맥의 호스트 이름>` (Mac user name @ Mac host name). The list of paired devices on the phone shows `<맥의 호스트 이름>`.
 
-- 설치는 `adb install -r`만 씁니다. 앱 데이터가 유지됩니다. `adb uninstall`은 쓰지 않습니다.
-- 앱의 게이트웨이 주소(HTTPS) 설정을 바꾸지 않습니다.
-- `127.0.0.1` 주소나 `adb reverse` 경로는 쓰지 않습니다.
-- 페어링 코드를 로그, 증거 파일, 커밋에 남기지 않습니다. 명령줄에 코드를 쓰지 말고, `adb pair`가 물을 때 입력합니다.
+adb makes the name it sends to the phone from `LOGNAME@<host name>` of the running environment, not from `adbkey.pub`. So when it runs on the Mac, `<맥의 사용자 이름>@<맥의 호스트 이름>` is sent. When it runs in the default Docker toolchain container, `@<컨테이너 ID>` (container ID) is sent, and an unknown name appears on the phone.
 
-절차 (맥 터미널에서 저장소 루트 기준):
+Keep these rules:
 
-1. adb 경로를 변수에 넣습니다.
+- Install only with `adb install -r`. The app data stays. Do not use `adb uninstall`.
+- Do not change the gateway address (HTTPS) setting of the app.
+- Do not use a `127.0.0.1` address or an `adb reverse` path.
+- Do not leave the pairing code in logs, evidence files or commits. Do not write the code on the command line; type it when `adb pair` asks.
+
+Procedure (in a Mac terminal, from the repository root):
+
+1. Put the adb path in a variable.
 
    ```sh
-   ADB=~/.zigmini-gateway/quarantine/platform-tools/platform-tools/adb
+   ADB=<adb 경로>
    ```
 
-2. 폰에서 설정 → 개발자 옵션 → 무선 디버깅 → "페어링 코드로 기기 페어링"을 엽니다. 화면에 페어링용 IP:포트와 코드가 보입니다. 이미 `redacted`이 페어링되어 있으면 2~3단계를 건너뜁니다.
-3. 페어링합니다. 코드는 프롬프트에 입력합니다.
+2. On the phone, open Settings → Developer options → Wireless debugging → "Pair device with pairing code". The screen shows the pairing IP:port and the code. If this Mac (`<맥의 호스트 이름>`) is already paired, skip steps 2 and 3.
+3. Pair. Type the code at the prompt.
 
    ```sh
    $ADB pair <IP>:<페어링 포트>
    ```
 
-4. 연결 포트를 찾습니다. 페어링 포트와 연결 포트는 다릅니다. 연결 포트는 무선 디버깅을 다시 켤 때마다 바뀝니다. 무선 디버깅 화면의 "IP 주소 및 포트"에서 볼 수 있고, 맥에서 다음 명령으로도 찾습니다(각 명령은 Ctrl+C로 끝냅니다).
+   (`<페어링 포트>`: pairing port.)
+
+4. Find the connection port. The pairing port and the connection port are different. The connection port changes each time wireless debugging is turned on again. You can see it in "IP address & Port" on the wireless debugging screen, and you can also find it on the Mac with these commands (end each command with Ctrl+C).
 
    ```sh
    dns-sd -B _adb-tls-connect._tcp local.                   # 서비스 이름(adb-...) 찾기
    dns-sd -L <서비스 이름> _adb-tls-connect._tcp local.     # 그 서비스의 현재 연결 포트
    ```
 
-5. 연결하고 상태를 확인합니다. `device`가 나와야 합니다.
+   (The first command finds the service name (`adb-...`). The second shows the current connection port of that service.)
+
+5. Connect and check the state. It must show `device`.
 
    ```sh
    $ADB connect <IP>:<연결 포트>
    $ADB -s <IP>:<연결 포트> get-state
    ```
 
-6. APK를 업데이트 설치합니다.
+   (`<연결 포트>`: connection port.)
+
+6. Install the APK as an update.
 
    ```sh
    shasum -a 256 android/dist/zigmini-debug.apk
    $ADB -s <IP>:<연결 포트> install -r android/dist/zigmini-debug.apk
    ```
 
-7. 설치된 버전을 확인합니다.
+7. Check the installed version.
 
    ```sh
    $ADB -s <IP>:<연결 포트> shell dumpsys package dev.zigmini.app | grep -E 'versionName|versionCode'
    ```
 
-이미 떠 있는 adb 서버(기본 포트 5037)로 페어링이나 연결이 `No route to host` 또는 `protocol fault`로 실패하면, 현재 셸에서 별도 포트로 서버를 띄워 3~7단계를 다시 합니다. 2026-10-03에 2026-09-26부터 떠 있던 서버는 실패했고, 현재 셸에서 띄운 포트 5038 서버는 성공했습니다. 원인은 macOS 로컬 네트워크 권한 차이로 추정하며, 확인되지 않았습니다.
+If pairing or connecting with the adb server that is already running (default port 5037) fails with `No route to host` or `protocol fault`, start a server on a separate port in the current shell and do steps 3 to 7 again. On 2026-10-03, a server running since 2026-09-26 failed, and a port 5038 server started in the current shell succeeded. The cause is assumed to be a difference in the macOS local network permission; it is not confirmed.
 
 ```sh
-ADB="$HOME/.zigmini-gateway/quarantine/platform-tools/platform-tools/adb -P 5038"
+ADB="<adb 경로> -P 5038"
 $ADB start-server
 # 3~7단계를 같은 $ADB로 실행합니다.
 $ADB kill-server        # 끝나면 이 서버를 끕니다.
 ```
 
-`./android/build.sh install <연결IP:포트> [<페어링IP:포트> <코드>]`는 같은 `~/.android` 키를 툴체인 컨테이너 안의 adb로 쓰는 대안입니다. 컨테이너에 `--hostname`(맥의 호스트 이름)과 `LOGNAME`(맥의 사용자 이름)을 주므로 폰에는 같은 `redacted`으로 보입니다. 기본은 위의 맥 adb 절차입니다. 컨테이너를 따로 띄워 adb를 쓸 때도 `--hostname redacted`과 `LOGNAME=redacted`를 반드시 줍니다.
+(Run steps 3 to 7 with the same `$ADB`. When you are done, stop this server with the last command.)
+
+`./android/build.sh install <연결IP:포트> [<페어링IP:포트> <코드>]` (connection IP:port, pairing IP:port, code) is an alternative that uses the same `~/.android` key with the adb inside the toolchain container. It gives the container `--hostname` (the host name of the Mac) and `LOGNAME` (the user name of the Mac), so the phone shows the same `<맥의 호스트 이름>`. The default is the Mac adb procedure above. When you start a container separately to use adb, always give `--hostname <맥의 호스트 이름>` and `LOGNAME=<맥의 사용자 이름>`.

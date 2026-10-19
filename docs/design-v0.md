@@ -130,7 +130,7 @@ Discord처럼 규격을 우리가 정할 수 없는 채널은 채널 어댑터�
 - 설정(`config/`, git): 게이트웨이 설정, 정책, 프로필. 비밀값은 넣지 않습니다.
 - 비밀값: omo 토큰, Discord 토큰 등은 `~/.zigmini/secrets`의 0600 파일이나 sops+age로 관리합니다.
 - 지식: 게이트웨이가 갖지 않습니다. 새 Mac으로 옮길 때는 뱅크 시스템의 export/import를 씁니다.
-- 새 Mac 설치: [README의 설치 절차](../README.md#설치)로 zigmini 설치(`zigmini setup`이 엔진과 launchd 에이전트를 준비) → 뱅크 시스템 연결 → 게이트웨이 데이터 폴더 복원.
+- 새 Mac 설치: [README의 설치 절차](../README.ko.md#설치)로 zigmini 설치(`zigmini setup`이 엔진과 launchd 에이전트를 준비) → 뱅크 시스템 연결 → 게이트웨이 데이터 폴더 복원.
 
 ## 10. 프로필
 
