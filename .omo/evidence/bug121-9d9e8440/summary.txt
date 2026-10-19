@@ -1,0 +1,28 @@
+LOCK_TAKEN 2026-10-19 14:02:39 KST pid=65847
+/dev/disk3s1s1   460Gi    13Gi    73Gi    16%    484k  765M    0%   /
+  PID    RSS  %CPU COMM
+  528   9552   0.5 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+64516 1222720  27.2 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+64725 526400   0.4 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+65190 513584   0.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+65191 523488   0.3 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+A_AT_60S: 65860  99.9  48544       01:00 bun test test/mutation/runtime-generations.test.ts
+A_EXIT 142 secs=120
+A_MUTANT_LINES 9
+C1_EXIT 142 secs=20
+C2_EXIT 1 secs=2
+C3_EXIT 0
+C4_EXIT 0
+C5_EXIT 0
+BUN_START_MS 17
+BUN_START_MS 15
+BUN_START_MS 15
+CHILD_IMPORT_TOTAL_MS 28
+CHILD_IMPORT_TOTAL_MS 22
+CHILD_IMPORT_TOTAL_MS 22
+AFTER 2026-10-19 14:05:09 KST
+/dev/disk3s1s1   460Gi    13Gi    73Gi    16%    484k  765M    0%   /
+  PID    RSS  %CPU COMM
+  528   9872   0.4 /System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/FSEvents.framework/Versions/A/Support/fseventsd
+64516 1600176   1.6 /opt/homebrew/Cellar/bun/1.4.2/bin/bun
+CLEANUP_DONE 2026-10-19 14:05:09 KST
