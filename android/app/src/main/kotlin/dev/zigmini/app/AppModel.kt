@@ -50,6 +50,9 @@ import dev.zigmini.core.isEnrollToken
 import dev.zigmini.core.isServerUrl
 import dev.zigmini.core.parseEnrollPayload
 import dev.zigmini.core.Envelope
+import dev.zigmini.core.DeltaBuffer
+import dev.zigmini.core.StreamFrame
+import dev.zigmini.core.streamFrameOf
 import dev.zigmini.core.GatewayApi
 import dev.zigmini.core.GatewayException
 import dev.zigmini.core.UpdateAnswer
@@ -263,6 +266,14 @@ class AppModel internal constructor(
     private val player = ReplyPlayer(app)
     private var loaded: List<Envelope> = testHooks?.initialHistory.orEmpty()
     private var newest = loaded.maxOfOrNull { it.seq ?: 0 } ?: 0L
+    private val deltas = DeltaBuffer()
+    private var deltaFlush: Job? = null
+
+    /** Bug 119 counters for tests: chat frames applied, and of those the ones that also rebound the inbox cards. */
+    internal var chatApplies = 0
+        private set
+    internal var cardBinds = 0
+        private set
     private val pendingReportSpeech = mutableSetOf<Long>()
     private val spokenReportSpeech = mutableSetOf<Long>()
     private val memoClientId = "android-${UUID.randomUUID()}"
@@ -545,7 +556,7 @@ class AppModel internal constructor(
             }
 
             override fun onEnvelope(envelope: Envelope) {
-                socketScope.launch { handleEnvelope(envelope) }
+                socketScope.launch { receive(envelope) }
             }
         }).also { it.start() }
         loadMemo()
@@ -554,6 +565,9 @@ class AppModel internal constructor(
     private fun stopChat() {
         socket?.stop()
         socket = null
+        deltaFlush?.cancel()
+        deltaFlush = null
+        deltas.drain()
         loaded = emptyList()
         newest = 0
         pendingReportSpeech.clear()
@@ -620,8 +634,34 @@ class AppModel internal constructor(
         }
     }
 
+    /**
+     * Bug 119: a live frame from the socket. `thinking.delta` is dropped; live `message.delta` frames are held for
+     * [DELTA_BATCH_MS] and applied as one frame per answer; any other frame first applies the held deltas, so order stays.
+     */
+    internal fun receive(e: Envelope) {
+        when (streamFrameOf(e)) {
+            StreamFrame.Drop -> Unit
+            StreamFrame.Coalesce -> if (deltas.add(e)) deltaFlush = scope.launch {
+                delay(DELTA_BATCH_MS)
+                deltaFlush = null
+                flushDeltas()
+            }
+            StreamFrame.Apply -> {
+                flushDeltas()
+                handleEnvelope(e)
+            }
+        }
+    }
+
+    private fun flushDeltas() {
+        deltaFlush?.cancel()
+        deltaFlush = null
+        deltas.drain().forEach(::handleEnvelope)
+    }
+
     internal fun handleEnvelope(e: Envelope) {
         when (e.type) {
+            "thinking.delta" -> Unit
             "history" -> if (e.str("conv") == _ui.value.chat.conv) applyHistory(e.historyPage())
             "memo.updated" -> if (e.str("clientId") != memoClientId) {
                 runCatching { GatewayJson.decodeFromJsonElement(Memo.serializer(), e.data) }.onSuccess(::applyMemo)
@@ -678,6 +718,12 @@ class AppModel internal constructor(
                     }
                 }
                 val seq = e.seq
+                // Bug 119: a live delta only grows the streaming answer; the cards and the inbox cannot change.
+                if (seq == null && e.type == "message.delta") {
+                    chatApplies++
+                    _ui.update { it.copy(chat = it.chat.apply(e)) }
+                    return
+                }
                 if (seq != null && e.conv == _ui.value.chat.conv) {
                     // Bug 82: a frame older than [newest] is a duplicate only when it is already loaded.
                     if (seq > newest) {
@@ -702,6 +748,8 @@ class AppModel internal constructor(
                 }
                 val before = _ui.value.chat
                 val after = before.apply(e)
+                chatApplies++
+                cardBinds++
                 _ui.update {
                     it.copy(chat = after, inbox = it.inbox.bindDisplayedCards(after.actionRequests()))
                 }
@@ -1568,6 +1616,9 @@ class AppModel internal constructor(
         const val EXTERNAL_HTTP = "집 밖의 주소는 https만 쓸 수 있습니다. 사설 IP, Tailscale(100.64/10, *.ts.net), .local 주소만 http를 씁니다."
         const val POLL_MS = 2_000L
         const val HISTORY_PAGE = 100
+
+        /** Bug 119: how long live answer deltas are held before they are applied together (about four 60 Hz frames). */
+        const val DELTA_BATCH_MS = 64L
         const val MEMO_DEBOUNCE_MS = 600L
     }
 }
