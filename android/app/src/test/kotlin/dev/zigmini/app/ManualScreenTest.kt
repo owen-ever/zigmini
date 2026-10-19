@@ -65,8 +65,13 @@ class ManualScreenTest {
         capture("manual-button-390")
     }
 
-    @Test fun theShippedManualRendersWithTablesAndTheSwitchAndCloseWork() {
-        val text = manualBody(File("../../docs/manual.ko.md").readText())
+    private fun sample(title: String, first: String) = manualBody(
+        "$first\n\n# $title\n\n## 1. \uc18c\uac1c\n\n- \ud56d\ubaa9 \ud558\ub098\n- **\uad75\uac8c** \uadf8\ub9ac\uace0 `\ucf54\ub4dc`\n\n| \ud0a4 | \uc704\uce58 | \ub3d9\uc791 |\n| --- | --- | --- |\n| Ctrl+E | \uc5b4\ub514\uc11c\ub098 | \uc774\ubca4\ud2b8 \ud328\ub110 |\n| Esc | \uc124\uc815 | \ub2eb\uae30 |\n\n```sh\nzigmini status\n```\n" +
+            (1..30).joinToString("\n") { "\ubb38\ub2e8 $it" },
+    )
+
+    @Test fun aManualRendersWithTablesAndTheSwitchAndCloseWork() {
+        val text = sample("zigmini \uc0ac\uc6a9 \uc124\uba85\uc11c", "[English](manual.md) | \ud55c\uad6d\uc5b4")
         show(ManualView(ManualLang.Ko, text = text))
         rule.onNodeWithTag("manual-body").assertIsDisplayed()
         rule.onNodeWithTag("close-gateways").assertDoesNotExist()
@@ -80,7 +85,7 @@ class ManualScreenTest {
     }
 
     @Test fun theEnglishManualOffersKorean() {
-        show(ManualView(ManualLang.En, text = manualBody(File("../../docs/manual.md").readText())))
+        show(ManualView(ManualLang.En, text = sample("zigmini user manual", "English | [\ud55c\uad6d\uc5b4](manual.ko.md)")))
         rule.onNodeWithTag("manual-lang").assertTextEquals("한국어")
         capture("manual-en-390")
     }

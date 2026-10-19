@@ -66,6 +66,7 @@ import dev.zigmini.core.MEMO_MAX_IMAGES
 import dev.zigmini.core.MANUAL_MISSING_TEXT
 import dev.zigmini.core.ManualLang
 import dev.zigmini.core.ManualResult
+import dev.zigmini.core.ManualView
 import dev.zigmini.core.Memo
 import dev.zigmini.core.ModelChoice
 import dev.zigmini.core.ModelInfo
