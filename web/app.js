@@ -26,6 +26,7 @@ import {
 import { agentIconUrl, editAgentIcon, readAgentIcon, writeAgentIcon } from "./agent-icon.js";
 import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
+import { installTooltips } from "./tooltip.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
 import {
@@ -42,6 +43,8 @@ import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, ques
 import { createAppDownload } from "./app-download.js";
 import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView } from "./gc.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
+
+installTooltips(document, window);
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -3596,10 +3599,12 @@ function gcRow(row) {
 	const name = document.createElement("span");
 	name.className = "gc-name";
 	name.textContent = row.label;
-	name.title = row.title;
+	name.dataset.tip = row.title;
+	name.dataset.tipOverflow = "";
 	const sub = document.createElement("span");
 	sub.className = "gc-sub";
 	sub.textContent = row.sub;
+	sub.dataset.tipOverflow = "";
 	main.append(name, sub);
 	label.append(box, main);
 	li.append(label);
