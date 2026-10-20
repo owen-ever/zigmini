@@ -1,0 +1,277 @@
+{
+  "target": "improvement 77 (src/runtime/slots.ts, src/runtime/generations.ts, src/omo/generations.ts)",
+  "seed": 955942377,
+  "count": 24,
+  "candidates": 194,
+  "excluded": {},
+  "ms": 2111,
+  "results": [
+    {
+      "id": "src/omo/generations.ts#logical-flip#0#const gone = [...this.owner].filter(([id, owner]) => owner === slot && !ids.has(id)).map(([id]) => id);",
+      "file": "src/omo/generations.ts",
+      "line": 303,
+      "operator": "logical-flip",
+      "before": "\t\tconst gone = [...this.owner].filter(([id, owner]) => owner === slot && !ids.has(id)).map(([id]) => id);",
+      "after": "\t\tconst gone = [...this.owner].filter(([id, owner]) => owner === slot || !ids.has(id)).map(([id]) => id);",
+      "killedBy": "ready-waits-until-the-other-generation-listed-its-sessions-or-failed-to-connect: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/runtime/slots.ts#statement-deletion#0#if ((r.snapshot !== null && typeof r.snapshot !== \"string\") || (r.engine !== null && typeof r.engine !== \"string\")) return null;",
+      "file": "src/runtime/slots.ts",
+      "line": 41,
+      "operator": "statement-deletion",
+      "before": "\tif ((r.snapshot !== null && typeof r.snapshot !== \"string\") || (r.engine !== null && typeof r.engine !== \"string\")) return null;",
+      "after": "",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#.then(() => gen.status === \"ready\" ? gen.client.resumeUi() : undefined)",
+      "file": "src/omo/generations.ts",
+      "line": 349,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t.then(() => gen.status === \"ready\" ? gen.client.resumeUi() : undefined)",
+      "after": "\t\t\t\t.then(() => gen.status !== \"ready\" ? gen.client.resumeUi() : undefined)",
+      "killedBy": "ready-waits-until-the-other-generation-listed-its-sessions-or-failed-to-connect: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/runtime/slots.ts#statement-deletion#0#return { schema: 1, slots };",
+      "file": "src/runtime/slots.ts",
+      "line": 58,
+      "operator": "statement-deletion",
+      "before": "\treturn { schema: 1, slots };",
+      "after": "",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: undefined == true",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/omo/generations.ts#number-shift#0#if (retryMs === null || left <= 0) throw attempt.error;",
+      "file": "src/omo/generations.ts",
+      "line": 275,
+      "operator": "number-shift",
+      "before": "\t\t\tif (retryMs === null || left <= 0) throw attempt.error;",
+      "after": "\t\t\tif (retryMs === null || left <= 1) throw attempt.error;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 49
+    },
+    {
+      "id": "src/omo/generations.ts#logical-flip#0#(given.hostname === \"127.0.0.1\" || given.hostname === \"localhost\");",
+      "file": "src/omo/generations.ts",
+      "line": 76,
+      "operator": "logical-flip",
+      "before": "\t\t(given.hostname === \"127.0.0.1\" || given.hostname === \"localhost\");",
+      "after": "\t\t(given.hostname === \"127.0.0.1\" && given.hostname === \"localhost\");",
+      "killedBy": "bug134-startup-reads-the-registry-when-the-omo-url-is-the-local-bridge: undefined",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/runtime/slots.ts#logical-flip#0#if (typeof raw !== \"object\" || raw === null) return null;",
+      "file": "src/runtime/slots.ts",
+      "line": 37,
+      "operator": "logical-flip",
+      "before": "\tif (typeof raw !== \"object\" || raw === null) return null;",
+      "after": "\tif (typeof raw !== \"object\" && raw === null) return null;",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: null is not an object (evaluating 'r.slot')",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/runtime/slots.ts#statement-deletion#0#if ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "file": "src/runtime/slots.ts",
+      "line": 69,
+      "operator": "statement-deletion",
+      "before": "\t\tif ((error as NodeJS.ErrnoException).code === \"ENOENT\") return null;",
+      "after": "",
+      "killedBy": "registry-file-is-null-when-missing-an-error-when-broken-and-round-trips: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-CNQeh9/zgw-gen-guard-bZSAAu/run/runtime-slots.json'",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#this.deps.log(`runtime: slot ${slot} session path is still held by another OMO host; opening again in ${waitMs}ms`);",
+      "file": "src/omo/generations.ts",
+      "line": 277,
+      "operator": "statement-deletion",
+      "before": "\t\t\tthis.deps.log(`runtime: slot ${slot} session path is still held by another OMO host; opening again in ${waitMs}ms`);",
+      "after": "",
+      "killedBy": "bug118-open-retries-while-another-host-holds-the-path-then-opens: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/runtime/slots.ts#return-change#0#if (r.schema !== 1 || !Array.isArray(r.slots)) return null;",
+      "file": "src/runtime/slots.ts",
+      "line": 50,
+      "operator": "return-change",
+      "before": "\tif (r.schema !== 1 || !Array.isArray(r.slots)) return null;",
+      "after": "\tif (r.schema !== 1 || !Array.isArray(r.slots)) return \"context_changed\";",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#if (ends && slot !== this.active) this.handlers.onReleased?.(slot);",
+      "file": "src/omo/generations.ts",
+      "line": 328,
+      "operator": "equality-flip",
+      "before": "\t\tif (ends && slot !== this.active) this.handlers.onReleased?.(slot);",
+      "after": "\t\tif (ends && slot === this.active) this.handlers.onReleased?.(slot);",
+      "killedBy": "a-park-on-the-old-generation-releases-the-file-to-the-active-one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/runtime/generations.ts#boolean-flip#0#rmSync(path, { recursive: true, force: true });",
+      "file": "src/runtime/generations.ts",
+      "line": 48,
+      "operator": "boolean-flip",
+      "before": "\trmSync(path, { recursive: true, force: true });",
+      "after": "\trmSync(path, { recursive: false, force: true });",
+      "killedBy": "a-snapshot-copies-the-runtime-entries-once-per-content-and-prunes-the-rest: Path is a directory: rm returned EISDIR (is a directory) /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-CNQeh9/zgw-gen-guard-ijfJCI/generations/0.8.0-49fd115a6401",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/omo/generations.ts#negation-removal#0#if (!gen) return;",
+      "file": "src/omo/generations.ts",
+      "line": 184,
+      "operator": "negation-removal",
+      "before": "\t\tif (!gen) return;",
+      "after": "\t\tif (gen) return;",
+      "killedBy": "an-ended-generation-reports-its-remaining-sessions-closed-and-the-active-one-cannot-be-removed: false == true",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#return body?.omo === \"exited\" ? \"exited\" : body?.omo === \"running\" ? \"running\" : \"unreachable\";",
+      "file": "src/omo/generations.ts",
+      "line": 109,
+      "operator": "equality-flip",
+      "before": "\t\treturn body?.omo === \"exited\" ? \"exited\" : body?.omo === \"running\" ? \"running\" : \"unreachable\";",
+      "after": "\t\treturn body?.omo !== \"exited\" ? \"exited\" : body?.omo === \"running\" ? \"running\" : \"unreachable\";",
+      "killedBy": "bridge-liveness-reads-the-generation-status-and-treats-failures-as-unreachable: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/runtime/slots.ts#equality-flip#1#if (typeof raw !== \"object\" || raw === null) return null;",
+      "file": "src/runtime/slots.ts",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "\tif (typeof raw !== \"object\" || raw === null) return null;",
+      "after": "\tif (typeof raw !== \"object\" || raw !== null) return null;",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: null == true",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/runtime/slots.ts#return-change#0#if (!RUNTIME_SLOTS.includes(r.slot as RuntimeSlot) || !STATES.includes(r.state as SlotState)) return null;",
+      "file": "src/runtime/slots.ts",
+      "line": 39,
+      "operator": "return-change",
+      "before": "\tif (!RUNTIME_SLOTS.includes(r.slot as RuntimeSlot) || !STATES.includes(r.state as SlotState)) return null;",
+      "after": "\tif (!RUNTIME_SLOTS.includes(r.slot as RuntimeSlot) || !STATES.includes(r.state as SlotState)) return \"context_changed\";",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#if (\"opened\" in attempt) return attempt.opened;",
+      "file": "src/omo/generations.ts",
+      "line": 272,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (\"opened\" in attempt) return attempt.opened;",
+      "after": "",
+      "killedBy": "promote-needs-a-connected-generation-and-moves-only-new-sessions: undefined",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/runtime/slots.ts#equality-flip#0#if (typeof raw !== \"object\" || raw === null) return null;",
+      "file": "src/runtime/slots.ts",
+      "line": 37,
+      "operator": "equality-flip",
+      "before": "\tif (typeof raw !== \"object\" || raw === null) return null;",
+      "after": "\tif (typeof raw === \"object\" || raw === null) return null;",
+      "killedBy": "registry-accepts-one-active-and-distinct-slots-only: null == true",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/omo/generations.ts#statement-deletion#0#if (slot === this.active) throw new Error(\"generation_router_remove_active\");",
+      "file": "src/omo/generations.ts",
+      "line": 182,
+      "operator": "statement-deletion",
+      "before": "\t\tif (slot === this.active) throw new Error(\"generation_router_remove_active\");",
+      "after": "",
+      "killedBy": "an-ended-generation-reports-its-remaining-sessions-closed-and-the-active-one-cannot-be-removed: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/runtime/generations.ts#equality-flip#1#cpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "file": "src/runtime/generations.ts",
+      "line": 62,
+      "operator": "equality-flip",
+      "before": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part === \"__pycache__\") });",
+      "after": "\t\t\tcpSync(from, join(partial, entry), { recursive: true, filter: (source) => !relative(packageRoot, source).split(\"/\").some((part) => part === \"node_modules\" || part !== \"__pycache__\") });",
+      "killedBy": "a-snapshot-copies-the-runtime-entries-once-per-content-and-prunes-the-rest: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-CNQeh9/zgw-gen-guard-HBPp0P/generations/.0.8.0-49fd115a6401-83d89243-425b-47fe-a01a-c4d3b8850f19/.complete'",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/runtime/slots.ts#statement-deletion#0#return record !== undefined && record.state !== \"draining\";",
+      "file": "src/runtime/slots.ts",
+      "line": 110,
+      "operator": "statement-deletion",
+      "before": "\treturn record !== undefined && record.state !== \"draining\";",
+      "after": "",
+      "killedBy": "a-slot-bridge-runs-only-when-starting-or-active: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#if (typeof session.sessionId !== \"string\") continue;",
+      "file": "src/omo/generations.ts",
+      "line": 299,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (typeof session.sessionId !== \"string\") continue;",
+      "after": "\t\t\tif (typeof session.sessionId === \"string\") continue;",
+      "killedBy": "ready-waits-until-the-other-generation-listed-its-sessions-or-failed-to-connect: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/omo/generations.ts#logical-flip#0#const ends = event.type === \"session_closed\" || event.type === \"session_parked\";",
+      "file": "src/omo/generations.ts",
+      "line": 324,
+      "operator": "logical-flip",
+      "before": "\t\tconst ends = event.type === \"session_closed\" || event.type === \"session_parked\";",
+      "after": "\t\tconst ends = event.type === \"session_closed\" && event.type === \"session_parked\";",
+      "killedBy": "a-park-on-the-old-generation-releases-the-file-to-the-active-one: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/omo/generations.ts#equality-flip#0#if (listed === null) return { endpoints: [{ slot: \"a\", url }], active: \"a\" };",
+      "file": "src/omo/generations.ts",
+      "line": 67,
+      "operator": "equality-flip",
+      "before": "\tif (listed === null) return { endpoints: [{ slot: \"a\", url }], active: \"a\" };",
+      "after": "\tif (listed !== null) return { endpoints: [{ slot: \"a\", url }], active: \"a\" };",
+      "killedBy": "bug134-startup-reads-the-registry-when-the-omo-url-is-the-local-bridge: undefined",
+      "verdict": "killed",
+      "ms": 53
+    }
+  ],
+  "survivors": [
+    "src/omo/generations.ts#number-shift#0#if (retryMs === null || left <= 0) throw attempt.error;"
+  ]
+}
