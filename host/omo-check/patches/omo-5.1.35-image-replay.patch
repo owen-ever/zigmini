@@ -1,0 +1,45 @@
+diff -ruN a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/cold-seed-images.js b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/cold-seed-images.js
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/cold-seed-images.js	2026-10-20 08:58:36
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/cold-seed-images.js	2026-10-20 08:58:36
+@@ -21,6 +21,7 @@
+     toolOutput: (toolName) => `[image returned by the ${toolName} tool to your own call (tool output, not a user attachment)]`,
+     userHistory: "[image the user attached in this earlier turn (history, not part of the current message)]",
+     duplicate: (origin, first) => `${subject(origin)}: identical to an image already shown above (${source(first)}); not attached again]`,
++    userAnswered: "[image the user attached in an earlier turn: you already saw and answered it, so it is not attached again and is not part of the current message; ask the user to attach it again if you need it]",
+     answered: (origin) => `[image returned earlier by the ${origin.toolName} tool, id=${origin.toolCallId}: already seen earlier in this conversation; run the tool again if you need it]`,
+     capped: (origin) => `${subject(origin)}: omitted from this replay, which re-sends at most ${MAX_REPLAYED_HISTORY_IMAGES} earlier images; re-read the source if you need it]`,
+     unreadable: (origin) => `${subject(origin)}: omitted because its image data is missing or unreadable]`,
+@@ -86,14 +87,16 @@
+     return new Set(ordered.slice(0, MAX_REPLAYED_HISTORY_IMAGES).map(([hash]) => hash));
+ }
+ /**
+- * A tool image the assistant already responded to is not re-sent (#2768): a cold
+- * seed packs the whole history into one user message, and replaying earlier tool
+- * reads there made the model answer plain questions as if the user had just sent
+- * those images. The user's own uploads and images still awaiting a response are
+- * replayed.
++ * An image the assistant already responded to is not re-sent (#2768): a cold
++ * seed packs the whole history into one user message, and replaying earlier
++ * images there made the model answer plain questions as if the user had just
++ * sent those images. zigmini: this covers the user's own earlier uploads too;
++ * Claude Code saved each replayed upload as a new images/N.png on every model
++ * call and the model read it as a new attachment. Images still awaiting a
++ * response (the current turn) are replayed.
+  */
+ function isAnsweredToolImage(occurrence) {
+-    return occurrence.answered && occurrence.origin.kind === "tool";
++    return occurrence.answered;
+ }
+ /**
+  * Rewrites the image entries of a cold-seed history (#2490): a tool-result image
+@@ -124,8 +127,8 @@
+         if (decoded === undefined || hash === undefined) {
+             replacement = [{ type: "text", text: coldSeedImageText.unreadable(origin) }];
+         }
+-        else if (origin.kind === "tool" && occurrence.answered && shownEarlier === undefined) {
+-            replacement = [{ type: "text", text: coldSeedImageText.answered(origin) }];
++        else if (occurrence.answered && shownEarlier === undefined) {
++            replacement = [{ type: "text", text: origin.kind === "tool" ? coldSeedImageText.answered(origin) : coldSeedImageText.userAnswered }];
+         }
+         else if (!replayed.has(hash) && shownEarlier === undefined) {
+             replacement = [{ type: "text", text: coldSeedImageText.capped(origin) }];
