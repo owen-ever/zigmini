@@ -89,10 +89,17 @@ export function resultLine(result) {
 	return `${typeof result.message === "string" ? result.message : "업데이트에 실패했습니다."}${typeof result.logPath === "string" && result.logPath !== "" ? ` (로그: ${result.logPath})` : ""}`;
 }
 
-/** The line for an `update.progress` payload or a GET /api/update/state body; null shows nothing. */
-export function progressLine(data) {
+/**
+ * The line for an `update.progress` payload or a GET /api/update/state body; null shows nothing. The gateway keeps the last
+ * result in state.json for good, so `loadedVersion` (the version the page first loaded on) hides an ok result that ended
+ * at that version: the page was reloaded after the update and the "reload the page" line is stale.
+ */
+export function progressLine(data, loadedVersion = null) {
 	if (data === null || typeof data !== "object") return null;
-	if (data.result !== undefined && data.result !== null) return resultLine(data.result);
+	if (data.result !== undefined && data.result !== null) {
+		if (data.result.ok === true && loadedVersion !== null && data.result.to === loadedVersion) return null;
+		return resultLine(data.result);
+	}
 	if (typeof data.label !== "string" || data.phase === "done") return null;
 	return `업데이트 중 (${data.from} → ${data.to}): ${data.label}`;
 }
