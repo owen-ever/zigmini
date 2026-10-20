@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 2,
+  "revision": 3,
   "upstream": {
     "omo": "5.1.35",
     "senpi": "2026.10.16"
@@ -11,7 +11,8 @@
   "patchRoot": "node_modules",
   "patches": [
     "omo-5.1.35-gateway-port.patch",
-    "omo-5.1.35-image-replay.patch"
+    "omo-5.1.35-image-replay.patch",
+    "omo-5.1.35-question-capability.patch"
   ],
   "files": [
     {
@@ -117,12 +118,12 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js",
       "originalSha256": "20c6ef0ebe92cd4a94b78623bd6ae1144909709c10dd826e7c313932b6c28775",
-      "patchedSha256": "f46ad1cf60f2fb0ffd1a1f27cc6710f29778a6abe9f9ba0c12b9ffc7d2bdd49f"
+      "patchedSha256": "239dd0f928a7b2c89ca1ebde7bc1ca5f796f303a4430060796c8585099094da3"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js",
       "originalSha256": "0b63f63575df24ebf3f80dc891ffe876a9d908bc1a2264525919e4a8cef061b8",
-      "patchedSha256": "1307c0dca8ea2cae4400e0fdabd7efe6f0becdc01d3c29a64737fe4fc3dc8206"
+      "patchedSha256": "f88a26b34f127d35debbcc3e6b6a6d26a75b5a32aee852af9c51b6c770956813"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/multi-session-host.js",
@@ -147,7 +148,7 @@
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js",
       "originalSha256": "3f952631024884c893a6e37549c2861e25b0bddc2387222006b77dcbaad78c9b",
-      "patchedSha256": "feded26ac955d2461df8818bed1cc5a3b21fdc213e38f43c7618943fb67add33"
+      "patchedSha256": "95515f802619da5e54352b8d996b8b71c6db91f1574470626239de2764367f9b"
     },
     {
       "path": "node_modules/@earendil-works/pi-agent-core/dist/agent.d.ts",
