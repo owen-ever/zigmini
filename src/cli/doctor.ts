@@ -108,10 +108,10 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 	const health = await deps.health(healthUrl(ctx));
 	if (health === null) {
 		items.push({ id: "gateway.health", label: "게이트웨이", status: "bad", detail: `응답 없음 (${healthUrl(ctx)})` });
-		items.push({ id: "gateway.omo", label: "omo 연결", status: "bad", detail: "게이트웨이 응답 없음" });
+		items.push({ id: "gateway.omo", label: "엔진 연결", status: "bad", detail: "게이트웨이 응답 없음" });
 	} else {
 		items.push({ id: "gateway.health", label: "게이트웨이", status: health.status === 200 ? "ok" : "bad", detail: `HTTP ${health.status}` });
-		items.push({ id: "gateway.omo", label: "omo 연결", status: health.omo === "ready" ? "ok" : "bad", detail: health.omo === "ready" ? "" : `omo=${health.omo ?? "?"}` });
+		items.push({ id: "gateway.omo", label: "엔진 연결", status: health.omo === "ready" ? "ok" : "bad", detail: health.omo === "ready" ? "" : `omo=${health.omo ?? "?"}` });
 		items.push(...await voiceItems(deps, ctx, health.voice));
 		if (deps.updateStatus !== undefined) items.push(updateItem(await deps.updateStatus(`http://127.0.0.1:${ctx.paths.ports.web}${UPDATE_STATUS_PATH}`)));
 	}
@@ -129,13 +129,13 @@ export async function collect(deps: DoctorDeps, ctx: LaunchdContext): Promise<Do
 	const pinned = deps.pinnedEngine();
 	const global = deps.globalEngine();
 	const latest = await deps.latestEngine();
-	items.push({ id: "omo.version", label: "omo 버전", status: pinned === null ? "warn" : "info",
+	items.push({ id: "omo.version", label: "엔진 버전", status: pinned === null ? "warn" : "info",
 		detail: `고정 ${pinned ?? "없음"}, 전역 ${global ?? "?"}, npm 최신 ${latest ?? "확인 실패"}` });
 	const globalWarning = pinned === null ? null : globalEngineWarning(global, pinned);
-	if (globalWarning !== null) items.push({ id: "omo.global", label: "전역 omo", status: "warn", detail: globalWarning });
+	if (globalWarning !== null) items.push({ id: "omo.global", label: "전역 OMO", status: "warn", detail: globalWarning });
 
 	const rpc = deps.rpcDaemons();
-	items.push({ id: "omo.rpc", label: "omo RPC 호스트 데몬", status: rpc === null ? "warn" : "info", detail: rpc === null ? "확인 실패" : rpc.length === 0 ? "없음" : `${rpc.length}개 (나열만)` });
+	items.push({ id: "omo.rpc", label: "엔진 RPC 호스트 데몬", status: rpc === null ? "warn" : "info", detail: rpc === null ? "확인 실패" : rpc.length === 0 ? "없음" : `${rpc.length}개 (나열만)` });
 
 	const schema = deps.schema();
 	items.push({ id: "schema", label: "thread gateway 스키마", status: schema.state === "too_new" ? "warn" : schema.state === "ok" ? "ok" : "info",

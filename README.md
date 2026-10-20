@@ -2,7 +2,7 @@ English | [한국어](README.ko.md)
 
 # zigmini
 
-zigmini: a personal AI agent gateway that runs on a Mac. You talk with the agent (OMO), give it work and get notifications from the web screen on the Mac and from an Android app. launchd starts the gateway and the bridge automatically when you log in to macOS. Docker is not necessary.
+zigmini: a personal AI agent gateway that runs on a Mac. You talk with the agent, give it work and get notifications from the web screen on the Mac and from an Android app. launchd starts the gateway and the bridge automatically when you log in to macOS. Docker is not necessary.
 
 ## Requirements
 
@@ -103,7 +103,7 @@ The gateway runs the agent with the permission preset `full-access`. The agent d
 
 1. It shows the permission notice and asks for your consent.
 2. It creates the home folder `~/.zigmini`. If the rules file of this installation (`~/.zigmini/rules.md`) does not exist, it creates an empty one. See "Agent rules" below.
-3. It downloads the pinned version of the agent engine (OMO, omo-ai), checks its hash and patches it. The package decides the version (`src/engine/compat.json`; OMO 5.1.35 at the time of writing). It shows a summary of the engine license and asks for your consent (`y`).
+3. It downloads the pinned version of the agent engine (omo-ai), checks its hash and patches it. The package decides the version (`src/engine/compat.json`; engine 5.1.35 at the time of writing). It shows a summary of the engine license and asks for your consent (`y`).
 4. It checks the agent folder and the login state of the model account. The default agent folder is `~/.omo/agent`. Other OMO installations that use the same folder share the login data. If you are not logged in, it prints a login command. Run that command, then type `/login`.
 5. It asks for a Notion token (optional). If you leave it empty, the schedule feature is off.
 6. It asks for the external access method. See "External access" below.
@@ -187,7 +187,7 @@ When a new app version is available, the app shows "새 앱 버전" (new app ver
 
 If the new version supports a zero-downtime switch (versions after 0.8.0-beta.1), the update does not cut the turns in progress.
 
-1. A new bridge and OMO (a new runtime generation) start first on other ports and must pass a check. If the check fails, the update keeps the running ones and rolls back only the installation.
+1. A new bridge and engine (a new runtime generation) start first on other ports and must pass a check. If the check fails, the update keeps the running ones and rolls back only the installation.
 2. Only the gateway restarts. The web and the phone connect again after a few seconds.
 3. New sessions open in the new generation. Each session of the previous generation moves to the new generation when its turn ends.
 4. The previous generation ends when all its sessions have moved. It waits up to 6 hours if there is enough memory, otherwise up to 1 hour. Turns that are not done by then are cut. When the switch is complete, a one-line notice appears in the main chat.

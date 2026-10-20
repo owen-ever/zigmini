@@ -1575,11 +1575,12 @@ class ScreensTest {
         model.handleEnvelope(snapshot("""{"main":false,"works":0,"state":"unknown","rev":1}"""))
         rule.onNodeWithText("작업 상태 확인 중").assertIsDisplayed()
         model.handleEnvelope(activity(false, 0, "idle", 2))
-        rule.onNodeWithText("omo 연결됨").assertIsDisplayed()
+        rule.onNodeWithText("엔진 연결됨").assertIsDisplayed()
         rule.onNodeWithText("작업 상태 확인 중").assertDoesNotExist()
+        shoot("chat-header-engine-connected")
         model.handleEnvelope(activity(false, 1, "busy", 3))
-        rule.onNodeWithText("omo 연결됨").assertIsDisplayed()
-        assertHeaderControlsDoNotOverlap("omo 연결됨")
+        rule.onNodeWithText("엔진 연결됨").assertIsDisplayed()
+        assertHeaderControlsDoNotOverlap("엔진 연결됨")
     }
 
     private fun assertHeaderControlsDoNotOverlap(status: String) {
@@ -1645,7 +1646,7 @@ class ScreensTest {
         shoot("$shot-checking")
         model.handleEnvelope(snapshot("""{"main":false,"works":1,"state":"busy","rev":7}"""))
         rule.onNodeWithTag("interrupt").assertDoesNotExist()
-        assertHeaderControlsDoNotOverlap("omo 연결됨")
+        assertHeaderControlsDoNotOverlap("엔진 연결됨")
         val headerBottom = listOf("head-avatar", "inbox-open", "model-picker", "tts").maxOf { rule.onNodeWithTag(it).getBoundsInRoot().bottom }
         val input = rule.onNodeWithTag("input").assertIsDisplayed().getBoundsInRoot()
         assertTrue("the composer ($input) starts below the header ($headerBottom)", input.top >= headerBottom)

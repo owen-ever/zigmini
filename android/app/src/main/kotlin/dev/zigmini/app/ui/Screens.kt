@@ -609,8 +609,8 @@ private fun SlashMenu(
         }
         val failed = state.commandsError
         val note = when {
-            failed != null -> "omo 명령과 스킬을 불러오지 못했습니다. $failed"
-            state.commands == null -> "omo 명령과 스킬을 불러오는 중…"
+            failed != null -> "엔진 명령과 스킬을 불러오지 못했습니다. $failed"
+            state.commands == null -> "엔진 명령과 스킬을 불러오는 중…"
             items.isEmpty() -> "맞는 명령이나 스킬이 없습니다."
             else -> return@Column
         }
@@ -648,9 +648,9 @@ private fun ChatHeader(state: UiState, actions: AppActions, inboxButton: FocusRe
     val connected = state.connection == GatewaySocket.State.OPEN && state.chat.omo == "ready"
     val status = when {
         state.connection != GatewaySocket.State.OPEN -> "게이트웨이 재연결 중"
-        state.chat.omo != "ready" -> "omo 끊김"
+        state.chat.omo != "ready" -> "엔진 끊김"
         else -> when (state.activity?.state) {
-            ActivityState.Busy, ActivityState.Idle -> "omo 연결됨"
+            ActivityState.Busy, ActivityState.Idle -> "엔진 연결됨"
             // The gateway has not said what this conversation is doing: no snapshot yet, a recovery in progress, or an older gateway.
             ActivityState.Unknown, null -> "작업 상태 확인 중"
         }
