@@ -1,0 +1,11 @@
+{
+  "command": [
+    "sh",
+    "-c",
+    "bun run typecheck && bun test test/unit/rotation-recovery.test.ts test/unit/continuity.test.ts test/unit/rotation-ownership.test.ts test/unit/hub.test.ts"
+  ],
+  "code": 0,
+  "timeout": false,
+  "log": "/tmp/zgw-152-153-ui-rollback-after.log",
+  "at": "2026-10-20T11:32:28.013Z"
+}

@@ -1,0 +1,16 @@
+{
+  "command": [
+    "bun",
+    "run",
+    "heavy",
+    "mutation",
+    "--",
+    "bun",
+    "run",
+    "test:mutation"
+  ],
+  "code": 143,
+  "timeout": false,
+  "log": "/tmp/zgw-152-153-mutation-final.log",
+  "at": "2026-10-20T11:29:39.312Z"
+}

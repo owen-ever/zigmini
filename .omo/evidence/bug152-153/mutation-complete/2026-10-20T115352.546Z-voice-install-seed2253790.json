@@ -1,0 +1,187 @@
+{
+  "target": "Todo 26 voice on demand (src/voice/install.ts, src/voice/agents.ts, voice parts of launchd, voice-setting, voice-api, doctor)",
+  "seed": 2253790,
+  "count": 16,
+  "candidates": 122,
+  "excluded": {},
+  "ms": 2311,
+  "results": [
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (code !== 0) throw new VoiceInstallError(\"deps_failed\", `${name} 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 ${code})`);",
+      "file": "src/voice/install.ts",
+      "line": 183,
+      "operator": "statement-deletion",
+      "before": "\t\tif (code !== 0) throw new VoiceInstallError(\"deps_failed\", `${name} 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 ${code})`);",
+      "after": "",
+      "killedBy": "a-failed-step-restarts-at-that-step-and-keeps-the-finished-ones: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#if (req.method !== \"POST\") return null;",
+      "file": "src/voice-api.ts",
+      "line": 62,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"POST\") return null;",
+      "after": "",
+      "killedBy": "the-install-endpoint-starts-only-from-the-web-port-and-only-once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/voice/install.ts#negation-removal#0#if (!existsSync(unpacked)) throw new VoiceInstallError(\"uv_archive_invalid\", `uv 압축 파일 안에 uv 실행 파일이 없습니다`);",
+      "file": "src/voice/install.ts",
+      "line": 165,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(unpacked)) throw new VoiceInstallError(\"uv_archive_invalid\", `uv 압축 파일 안에 uv 실행 파일이 없습니다`);",
+      "after": "\tif (existsSync(unpacked)) throw new VoiceInstallError(\"uv_archive_invalid\", `uv 압축 파일 안에 uv 실행 파일이 없습니다`);",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: uv 압축 파일 안에 uv 실행 파일이 없습니다",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/voice/install.ts#version-shift#0#export const VOICE_PYTHON = \"3.12\";",
+      "file": "src/voice/install.ts",
+      "line": 125,
+      "operator": "version-shift",
+      "before": "export const VOICE_PYTHON = \"3.12\";",
+      "after": "export const VOICE_PYTHON = \"3.13\";",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/voice/agents.ts#equality-flip#0#if (out.code !== 0) errors.push(`${spec.label} 중지 실패: ${out.stderr.trim()}`);",
+      "file": "src/voice/agents.ts",
+      "line": 42,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (out.code !== 0) errors.push(`${spec.label} 중지 실패: ${out.stderr.trim()}`);",
+      "after": "\t\t\t\tif (out.code === 0) errors.push(`${spec.label} 중지 실패: ${out.stderr.trim()}`);",
+      "killedBy": "voice-on-registers-both-agents-and-voice-off-boots-them-out-and-removes-the-plists: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (state === \"start\") return `모델 받는 중: ${model}`;",
+      "file": "src/voice/install.ts",
+      "line": 197,
+      "operator": "statement-deletion",
+      "before": "\tif (state === \"start\") return `모델 받는 중: ${model}`;",
+      "after": "",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/cli/launchd.ts#logical-flip#1#return existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice !== null && arg.startsWith(voice))) ? \"ours\" : \"foreign\";",
+      "file": "src/cli/launchd.ts",
+      "line": 256,
+      "operator": "logical-flip",
+      "before": "\treturn existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice !== null && arg.startsWith(voice))) ? \"ours\" : \"foreign\";",
+      "after": "\treturn existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice !== null || arg.startsWith(voice))) ? \"ours\" : \"foreign\";",
+      "killedBy": "a-voice-plist-from-elsewhere-is-never-touched-and-bootstrap-failures-are-reported: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/voice/install.ts#boolean-flip#1#rmSync(layout.download, { recursive: true, force: true });",
+      "file": "src/voice/install.ts",
+      "line": 159,
+      "operator": "boolean-flip",
+      "before": "\trmSync(layout.download, { recursive: true, force: true });",
+      "after": "\trmSync(layout.download, { recursive: true, force: false });",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: ENOENT: no such file or directory, lstat '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-9aAP6h/zgw-voice-install-9F8j2Q~/.download'",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/voice/install.ts#number-shift#0#if (code !== 0) throw new VoiceInstallError(\"deps_failed\", `${name} 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 ${code})`);",
+      "file": "src/voice/install.ts",
+      "line": 183,
+      "operator": "number-shift",
+      "before": "\t\tif (code !== 0) throw new VoiceInstallError(\"deps_failed\", `${name} 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 ${code})`);",
+      "after": "\t\tif (code !== 1) throw new VoiceInstallError(\"deps_failed\", `${name} 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 ${code})`);",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: STT 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 0)",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/cli/launchd.ts#statement-deletion#0#return existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice !== null && arg.startsWith(voice))) ? \"ours\" : \"foreign\";",
+      "file": "src/cli/launchd.ts",
+      "line": 256,
+      "operator": "statement-deletion",
+      "before": "\treturn existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice !== null && arg.startsWith(voice))) ? \"ours\" : \"foreign\";",
+      "after": "",
+      "killedBy": "a-voice-plist-from-elsewhere-is-never-touched-and-bootstrap-failures-are-reported: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 135
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (errors.length > 0) throw new VoiceInstallError(\"launchd_failed\", errors.join(\"\\n\"));",
+      "file": "src/voice/install.ts",
+      "line": 214,
+      "operator": "statement-deletion",
+      "before": "\tif (errors.length > 0) throw new VoiceInstallError(\"launchd_failed\", errors.join(\"\\n\"));",
+      "after": "",
+      "killedBy": "model-and-launchd-failures-stop-before-installed-json: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 113
+    },
+    {
+      "id": "src/voice/install.ts#return-change#0#if (typeof model !== \"string\") return null;",
+      "file": "src/voice/install.ts",
+      "line": 196,
+      "operator": "return-change",
+      "before": "\tif (typeof model !== \"string\") return null;",
+      "after": "\tif (typeof model !== \"string\") return \"context_changed\";",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/voice/install.ts#logical-flip#0#if (typeof version !== \"string\" || typeof asset !== \"string\" || typeof url !== \"string\" || typeof sha256 !== \"string\") {",
+      "file": "src/voice/install.ts",
+      "line": 107,
+      "operator": "logical-flip",
+      "before": "\tif (typeof version !== \"string\" || typeof asset !== \"string\" || typeof url !== \"string\" || typeof sha256 !== \"string\") {",
+      "after": "\tif (typeof version !== \"string\" && typeof asset !== \"string\" || typeof url !== \"string\" || typeof sha256 !== \"string\") {",
+      "killedBy": "the-uv-lock-must-be-a-pinned-github-uv-release: Missing expected exception: {\"version\":1,\"asset\":\"uv-aarch64-apple-darwin.tar.gz\",\"url\":\"https://github.com/astral-sh/uv/releases/download/1/uv-aarch64-apple-darwin.tar.gz\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}",
+      "verdict": "killed",
+      "ms": 129
+    },
+    {
+      "id": "src/voice-api.ts#number-shift#0#if (body.enabled && setting.installed?.() === false) return Response.json({ error: \"voice_not_installed\" }, { status: 409 });",
+      "file": "src/voice-api.ts",
+      "line": 50,
+      "operator": "number-shift",
+      "before": "\tif (body.enabled && setting.installed?.() === false) return Response.json({ error: \"voice_not_installed\" }, { status: 409 });",
+      "after": "\tif (body.enabled && setting.installed?.() === false) return Response.json({ error: \"voice_not_installed\" }, { status: 410 });",
+      "killedBy": "turning-voice-on-before-the-install-answers-409-and-writes-nothing: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 134
+    },
+    {
+      "id": "src/voice-api.ts#return-change#0#if (req.method !== \"POST\") return null;",
+      "file": "src/voice-api.ts",
+      "line": 62,
+      "operator": "return-change",
+      "before": "\tif (req.method !== \"POST\") return null;",
+      "after": "\tif (req.method !== \"POST\") return \"context_changed\";",
+      "killedBy": "the-install-endpoint-starts-only-from-the-web-port-and-only-once: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 133
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (code !== 0) throw new VoiceInstallError(\"deps_failed\", `${name} 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 ${code})`);",
+      "file": "src/voice/install.ts",
+      "line": 183,
+      "operator": "equality-flip",
+      "before": "\t\tif (code !== 0) throw new VoiceInstallError(\"deps_failed\", `${name} 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 ${code})`);",
+      "after": "\t\tif (code === 0) throw new VoiceInstallError(\"deps_failed\", `${name} 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 ${code})`);",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: STT 서버의 Python 의존성 설치가 실패했습니다 (종료 코드 0)",
+      "verdict": "killed",
+      "ms": 64
+    }
+  ],
+  "survivors": []
+}

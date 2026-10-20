@@ -1,0 +1,143 @@
+{
+  "target": "bug 82 web/chatorder.js",
+  "seed": 2253790,
+  "count": 12,
+  "candidates": 15,
+  "excluded": {},
+  "ms": 606,
+  "results": [
+    {
+      "id": "web/chatorder.js#logical-flip#0#if (el.dataset?.live !== undefined || el.dataset?.order === undefined) return null;",
+      "file": "web/chatorder.js",
+      "line": 9,
+      "operator": "logical-flip",
+      "before": "\tif (el.dataset?.live !== undefined || el.dataset?.order === undefined) return null;",
+      "after": "\tif (el.dataset?.live !== undefined && el.dataset?.order === undefined) return null;",
+      "killedBy": "row-order-and-unseen-events: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/chatorder.js#equality-flip#0#if (row.parentNode === list) list.removeChild(row);",
+      "file": "web/chatorder.js",
+      "line": 15,
+      "operator": "equality-flip",
+      "before": "\tif (row.parentNode === list) list.removeChild(row);",
+      "after": "\tif (row.parentNode !== list) list.removeChild(row);",
+      "killedBy": "missed-user-message-goes-above-an-early-streaming-answer: NotFoundError: not a child",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "web/chatorder.js#equality-flip#0#if (order === null) {",
+      "file": "web/chatorder.js",
+      "line": 16,
+      "operator": "equality-flip",
+      "before": "\tif (order === null) {",
+      "after": "\tif (order !== null) {",
+      "killedBy": "missed-user-message-goes-above-an-early-streaming-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/chatorder.js#equality-flip#0#return events.filter((e) => typeof e.seq === \"number\" && !seen.has(e.seq));",
+      "file": "web/chatorder.js",
+      "line": 36,
+      "operator": "equality-flip",
+      "before": "\treturn events.filter((e) => typeof e.seq === \"number\" && !seen.has(e.seq));",
+      "after": "\treturn events.filter((e) => typeof e.seq !== \"number\" && !seen.has(e.seq));",
+      "killedBy": "row-order-and-unseen-events: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/chatorder.js#statement-deletion#0#if (el.dataset?.live !== undefined || el.dataset?.order === undefined) return null;",
+      "file": "web/chatorder.js",
+      "line": 9,
+      "operator": "statement-deletion",
+      "before": "\tif (el.dataset?.live !== undefined || el.dataset?.order === undefined) return null;",
+      "after": "",
+      "killedBy": "row-order-and-unseen-events: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/chatorder.js#equality-flip#1#if (el.dataset?.live !== undefined || el.dataset?.order === undefined) return null;",
+      "file": "web/chatorder.js",
+      "line": 9,
+      "operator": "equality-flip",
+      "before": "\tif (el.dataset?.live !== undefined || el.dataset?.order === undefined) return null;",
+      "after": "\tif (el.dataset?.live !== undefined || el.dataset?.order !== undefined) return null;",
+      "killedBy": "missed-user-message-goes-above-an-early-streaming-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/chatorder.js#statement-deletion#0#return Number(el.dataset.order);",
+      "file": "web/chatorder.js",
+      "line": 10,
+      "operator": "statement-deletion",
+      "before": "\treturn Number(el.dataset.order);",
+      "after": "",
+      "killedBy": "missed-user-message-goes-above-an-early-streaming-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/chatorder.js#relational-flip#0#if (placed !== null && placed <= order) break;",
+      "file": "web/chatorder.js",
+      "line": 28,
+      "operator": "relational-flip",
+      "before": "\t\tif (placed !== null && placed <= order) break;",
+      "after": "\t\tif (placed !== null && placed < order) break;",
+      "killedBy": "ties-and-anchored-rows-keep-arrival-order: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/chatorder.js#logical-flip#0#if (placed !== null && placed <= order) break;",
+      "file": "web/chatorder.js",
+      "line": 28,
+      "operator": "logical-flip",
+      "before": "\t\tif (placed !== null && placed <= order) break;",
+      "after": "\t\tif (placed !== null || placed <= order) break;",
+      "killedBy": "missed-user-message-goes-above-an-early-streaming-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/chatorder.js#equality-flip#0#if (el.dataset?.live !== undefined || el.dataset?.order === undefined) return null;",
+      "file": "web/chatorder.js",
+      "line": 9,
+      "operator": "equality-flip",
+      "before": "\tif (el.dataset?.live !== undefined || el.dataset?.order === undefined) return null;",
+      "after": "\tif (el.dataset?.live === undefined || el.dataset?.order === undefined) return null;",
+      "killedBy": "missed-user-message-goes-above-an-early-streaming-answer: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/chatorder.js#return-change#0#if (el.dataset?.live !== undefined || el.dataset?.order === undefined) return null;",
+      "file": "web/chatorder.js",
+      "line": 9,
+      "operator": "return-change",
+      "before": "\tif (el.dataset?.live !== undefined || el.dataset?.order === undefined) return null;",
+      "after": "\tif (el.dataset?.live !== undefined || el.dataset?.order === undefined) return \"context_changed\";",
+      "killedBy": "row-order-and-unseen-events: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 34
+    },
+    {
+      "id": "web/chatorder.js#negation-removal#0#return events.filter((e) => typeof e.seq === \"number\" && !seen.has(e.seq));",
+      "file": "web/chatorder.js",
+      "line": 36,
+      "operator": "negation-removal",
+      "before": "\treturn events.filter((e) => typeof e.seq === \"number\" && !seen.has(e.seq));",
+      "after": "\treturn events.filter((e) => typeof e.seq === \"number\" && seen.has(e.seq));",
+      "killedBy": "row-order-and-unseen-events: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    }
+  ],
+  "survivors": []
+}

@@ -74,12 +74,13 @@ class FakeClient {
 	}
 }
 
-function harness(router: typeof RouterModule, slots: readonly ("a" | "b")[], active: "a" | "b", liveness: RouterModule.SlotLiveness = "running") {
+function harness(router: typeof RouterModule, slots: readonly ("a" | "b")[], active: "a" | "b", liveness: RouterModule.SlotLiveness | (() => Promise<RouterModule.SlotLiveness>) = "running") {
 	const clients = new Map<string, FakeClient>();
 	const statuses: OmoStatus[] = [];
 	const events: OmoEvent[] = [];
 	const released: string[] = [];
 	const logs: string[] = [];
+	const ready = Promise.withResolvers<void>();
 	// Bug 118: open retries wait on this fake clock, never on wall-clock time.
 	const clock = { now: 0, waits: [] as number[] };
 	const r = new router.GenerationRouter(slots.map((slot) => ({ slot, url: `ws://127.0.0.1:${slot === "a" ? 18990 : 18991}` })), active, {
@@ -88,7 +89,7 @@ function harness(router: typeof RouterModule, slots: readonly ("a" | "b")[], act
 			clients.set(endpoint.slot, client);
 			return client;
 		},
-		liveness: () => Promise.resolve(liveness),
+		liveness: () => typeof liveness === "function" ? liveness() : Promise.resolve(liveness),
 		log: (line) => logs.push(line),
 		now: () => clock.now,
 		wait: (ms) => {
@@ -100,10 +101,10 @@ function harness(router: typeof RouterModule, slots: readonly ("a" | "b")[], act
 		},
 	}, {
 		onEvent: (event) => events.push(event),
-		onStatus: (status) => statuses.push(status),
+		onStatus: (status) => { statuses.push(status); if (status === "ready") ready.resolve(); },
 		onReleased: (slot) => released.push(slot),
 	});
-	return { r, a: () => clients.get("a")!, b: () => clients.get("b")!, statuses, events, released, logs, clock };
+	return { r, a: () => clients.get("a")!, b: () => clients.get("b")!, statuses, events, released, logs, clock, ready: ready.promise };
 }
 
 /** The refusal OMO sends while another host (an older generation) still holds the session file. */
@@ -389,6 +390,29 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(h.r.ownerOf("a1"), liveness === "exited" ? undefined : "a");
 			strictEqual(h.logs.some((line) => line.includes("slot a OMO has exited")), liveness === "exited");
 		}
+	} },
+	{ name: "a-stale-liveness-reply-cannot-release-a-replacement-generation", run: async ({ router }) => {
+		const reply = Promise.withResolvers<RouterModule.SlotLiveness>();
+		const queried = Promise.withResolvers<void>();
+		const h = harness(router, ["a", "b"], "a", () => { queried.resolve(); return reply.promise; });
+		h.b().status("ready");
+		h.a().status("ready");
+		await h.ready;
+		await h.r.command("open_session", { sessionPath: "/s/old.jsonl" });
+		await h.r.promote("b");
+		h.a().status("disconnected");
+		await queried.promise;
+		h.r.removeSlot("a");
+		h.r.addSlot({ slot: "a", url: "ws://127.0.0.1:18990" });
+		h.a().status("ready");
+		await h.r.promote("a");
+		const fresh = await h.r.command<{ sessionId: string }>("open_session", { sessionPath: "/s/new.jsonl" });
+		const before = [...h.events];
+		reply.resolve("exited");
+		// The router subscribed before this await; its synchronous release decision runs first.
+		await reply.promise;
+		deepStrictEqual(h.events, before, "a late reply belongs only to the removed generation");
+		strictEqual(h.r.ownerOf(fresh.sessionId), "a");
 	} },
 	{ name: "the-active-generation-dropping-is-reported-at-once-and-its-return-waits-for-the-gate", run: async ({ router }) => {
 		const h = harness(router, ["a", "b"], "b");

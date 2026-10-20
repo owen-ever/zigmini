@@ -1,0 +1,15 @@
+{
+  "command": [
+    "bun",
+    "run",
+    "heavy",
+    "omo-check",
+    "--",
+    "bun",
+    ".omo/evidence/bug152-153/build-test-engine.ts"
+  ],
+  "code": 0,
+  "timeout": false,
+  "log": "/tmp/zgw-152-153-engine-build.log",
+  "at": "2026-10-20T10:53:09.282Z"
+}
