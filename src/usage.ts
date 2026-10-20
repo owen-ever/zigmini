@@ -279,7 +279,7 @@ function stamp(ms: number, timeZone: string | undefined): string {
 	return `${part("month")}/${part("day")} ${part("hour")}:${part("minute")}`;
 }
 
-const STATUS_TEXT = { expired: "토큰 만료 (OMO가 다음 사용 때 갱신)", unsupported: "사용량 API 없음" } as const;
+const STATUS_TEXT = { expired: "토큰 만료 (엔진이 다음 사용 때 갱신)", unsupported: "사용량 API 없음" } as const;
 
 export function formatUsageReport(rows: readonly UsageRow[], timeZone?: string): string {
 	if (rows.length === 0) return "계정 사용량\n로그인한 모델 계정이 없습니다.";

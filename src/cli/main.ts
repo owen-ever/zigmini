@@ -20,7 +20,7 @@ export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
 사용법: zigmini <명령> [옵션]
 
 명령:
-  setup                       설치합니다: 홈 폴더, 엔진(OMO), 설정, launchd 등록과 시작
+  setup                       설치합니다: 홈 폴더, 엔진, 설정, launchd 등록과 시작
   start                       게이트웨이와 브리지를 launchd에 등록하고 시작합니다
   stop                        게이트웨이와 브리지를 멈춥니다
   stop --uninstall            멈추고 이 패키지의 launchd plist를 모두 지웁니다

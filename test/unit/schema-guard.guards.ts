@@ -247,7 +247,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		run: (m) => {
 			const record = saved("too_new", "enforce");
 			deepStrictEqual(m.guard.pendingNotice(record, "disconnected", null),
-				{ key: AT, title: "OMO 스키마 충돌: 브리지를 멈췄습니다", note: message(8, "5.2.0") });
+				{ key: AT, title: "엔진 스키마 충돌: 브리지를 멈췄습니다", note: message(8, "5.2.0") });
 			strictEqual(m.guard.pendingNotice(record, "disconnected", AT), null);
 			deepStrictEqual(m.guard.pendingNotice(record, "disconnected", "2026-10-14T00:00:00.000Z")?.key, AT);
 			strictEqual(m.guard.pendingNotice(record, "ready", null), null);

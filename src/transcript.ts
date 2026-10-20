@@ -62,7 +62,7 @@ export function toRecord(type: string, data: unknown, base: { ts: string; conv: 
 	if (type === "message.user" && typeof d.text === "string") return { ...base, role: "user", text: d.text, src: d.src, trust: d.trust };
 	if (type === "message.final" && typeof d.text === "string") return { ...base, role: "assistant", text: d.text };
 	if (type === "session.rotated") {
-		return { ...base, role: "system", event: "session.rotated", text: `omo 세션 교체 (${String(d.reason)}): ${String(d.from)} -> ${String(d.to)}` };
+		return { ...base, role: "system", event: "session.rotated", text: `엔진 세션 교체 (${String(d.reason)}): ${String(d.from)} -> ${String(d.to)}` };
 	}
 	return null;
 }

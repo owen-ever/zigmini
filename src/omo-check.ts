@@ -45,8 +45,8 @@ export class OmoCheckScheduler {
 		const version = body.version;
 		const result = this.store.createOmoCheck(version, {
 			ownerConv: "main",
-			title: `OMO ${version} 검증`,
-			goal: `OMO ${version} 후보 패치와 교체 가능 여부 검증 (운영 교체 금지)`,
+			title: `엔진 ${version} 검증`,
+			goal: `엔진 ${version} 후보 패치와 교체 가능 여부 검증 (운영 교체 금지)`,
 			cwd: this.options.cwd,
 			sessionPath: join(this.options.sessionDir, `zgw-omo-check-${version}.jsonl`),
 			requestKey: `omo-check:${version}`,
