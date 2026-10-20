@@ -1,5 +1,28 @@
 # Gateway OMO patches
 
+## OMO 5.1.35 revision 3: question capability (bug 151, work 5c9aa410, 2026-10-20)
+
+The manifest now has `"revision": 3`, so `buildPatched` builds `5.1.35-zgw.3`.
+Revision 2 was never published; it is not reused, because a revision names one
+exact set of patched hashes and a `5.1.35-zgw.2` folder built for tests would
+then fail the hash check instead of being rebuilt.
+`omo-5.1.35-question-capability.patch` is applied after the other two and
+changes three files that the gateway port already changes. A session binding
+keeps the capabilities of the connection that opened it; a successor host that
+reopens a handoff-parked session opens it with no connection, so its questions
+were degraded to a select plus a required "Anything else? (optional)" input.
+`session-command-router.js` adds `sessionAdvertises()`, which the binding asks
+at question time: the session's attached live connections decide, and with none
+attached any live connection that advertised the capability does (the question
+frame is replayed on attach). `connection-handler.js` uses it when the binding's
+own capabilities lack "question". `connection-question-bridge.js` sends the
+optional comment input with `required: false`.
+Tests: `test/unit/engine-question-capability.test.ts` applies the patch to
+fixture copies in `test/fixtures/engine/question-capability/` and checks the
+manifest hashes; `test/mutation/engine-question-capability.test.ts` mutates the
+patch lines; `test/contract/reopened-question.contract.test.ts` runs two real
+engine hosts on one socket.
+
 ## OMO 5.1.35 revision 2: image replay (bug 150, work 14395e30, 2026-10-20)
 
 The manifest now has `"revision": 2`, so `buildPatched` builds `5.1.35-zgw.2`

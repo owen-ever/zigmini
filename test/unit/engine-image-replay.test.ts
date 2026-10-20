@@ -16,7 +16,7 @@ for (const guard of GUARDS) {
 
 test("the 5.1.35 manifest lists the image replay patch under a new engine revision with matching hashes", () => {
 	const manifest = manifestOf("5.1.35");
-	expect(manifest?.revision).toBe(2);
+	expect(manifest?.revision).toBeGreaterThanOrEqual(2);
 	expect(manifest?.patches).toContain("omo-5.1.35-image-replay.patch");
 	const entry = manifest?.files.find((file) => file.path === `node_modules/${FILE}`);
 	const pristine = readFileSync(join(ROOT, "test/fixtures/engine/cold-seed-images.pristine.js"), "utf8");
