@@ -11,6 +11,7 @@ import { setupHint } from "./setup-hint.ts";
 import { helperCommand, updateCommand } from "../update/cli.ts";
 import { handoffCommand } from "../update/handoff-system.ts";
 import { HANDOFF_COMMAND } from "../update/strategy.ts";
+import { ROTATE_COMMAND, ROTATE_RUN_COMMAND, rotateCommand } from "./rotate-main.ts";
 import { EXIT_USAGE, parseMigrateArgs, parseMigrateRunArgs, runMigrate, runMigrateRun, systemMigrateDeps, systemMigrateRunDeps } from "./migrate.ts";
 
 export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
@@ -29,6 +30,10 @@ export const HELP = `zigmini - 개인 AI 에이전트 게이트웨이
   doctor [--json] [--fix]     전체 상태를 점검합니다(--fix: 이상 있는 launchd 에이전트만 다시 띄움)
   pair                        폰 등록 QR(유효 10분, 한 번 사용)을 터미널에 그립니다. 게이트웨이가 실행 중이어야 합니다
   pair --apk                  앱(APK) 내려받기 QR(유효 10분)을 터미널에 그립니다
+  rotate-main [--restart] [--wait <초>] [--foreground]
+                              main 대화를 새 엔진 세션으로 교체합니다. main 차례가 끝나길 기다린 뒤 보냅니다(기본 900초).
+                              기본은 분리 실행이고 결과는 <홈>/logs/rotate-main.log에 남깁니다
+                              (--restart: 먼저 게이트웨이를 멈추고 다시 켭니다. --foreground: 이 터미널에서 실행)
   consent                     풀 액세스 권한 안내를 보이고 동의를 기록합니다(거부하면 멈춤)
   update [버전] [--force]      새 버전으로 업데이트합니다(비우면 latest). DB 백업 뒤 설치·재시작하고, 실패하면 자동으로 되돌립니다
                               (--force: 진행 중인 턴이 있어도 합니다. 게이트웨이가 실행 중이어야 합니다)
@@ -127,6 +132,15 @@ if (import.meta.main) {
 	}
 	if (argv[0] === UPDATER_COMMAND) process.exit(await helperCommand(deps, ctx));
 	if (argv[0] === HANDOFF_COMMAND) process.exit(await handoffCommand(deps, ctx, argv.slice(1)));
+	if (argv[0] === ROTATE_COMMAND || argv[0] === ROTATE_RUN_COMMAND) {
+		const refusal = argv.includes("--restart") ? cliGate("restart", ctx.paths.home, kind, notice) : null;
+		if (refusal !== null) {
+			deps.err(`${refusal}\n`);
+			process.exit(EXIT_DECLINED);
+		}
+		const args = argv[0] === ROTATE_RUN_COMMAND ? [...argv.slice(1), "--foreground"] : argv.slice(1);
+		process.exit(await rotateCommand(args, deps, ctx));
+	}
 	if (argv[0] === "update") {
 		process.exit(await updateCommand(argv.slice(1), { webPort: ctx.paths.ports.web, fetch: (url, init) => fetch(url, init), prompt: stdinPrompt(),
 			out: deps.out, err: deps.err, sleep: (ms) => Bun.sleep(ms), now: Date.now }));
