@@ -48,7 +48,7 @@ zigmini start                      # 게이트웨이와 브리지를 launchd에 
 zigmini status                     # launchd 상태, health, 권한 동의 상태
 zigmini doctor                     # 전체 점검. --fix는 이상 있는 launchd 에이전트만 다시 띄움
 zigmini restart [gateway|bridge]   # 다시 시작
-zigmini stop                       # 게이트웨이와 브리지 종료. 진행 중인 OMO 작업도 끝남
+zigmini stop                       # 게이트웨이와 브리지 종료. 진행 중인 엔진 작업도 끝남
 ```
 
 음성 서버(STT, TTS)는 웹 화면의 "음성 설치"와 "음성 켜짐/꺼짐"으로 설치하고 켜고 끕니다. 로그는 `~/.zigmini/logs`의 `gateway.log`, `bridge.log`, `updater.log`입니다. 그다음 브라우저에서 http://127.0.0.1:8700 을 엽니다.
@@ -347,7 +347,7 @@ Android APK를 새로 배포할 때는 해당 빌드의 `versionName`을 릴리�
 대상이 목록에 있는지만 판단하므로 안전합니다. 세션 목록 자체가 없거나 유효하지 않으면 차단을 유지합니다.
 
 아래 DB 절차는 **최후의 복구 수단**입니다. 일상적인 세션 교체에 쓰지 마세요.
-별도 운영 터미널에서 실행하세요. 게이트웨이와 브리지를 끄면 진행 중인 OMO 작업도 끝납니다.
+별도 운영 터미널에서 실행하세요. 게이트웨이와 브리지를 끄면 진행 중인 엔진 작업도 끝납니다.
 읽기 전용 조회라도 다른 프로세스로 실행 중인 게이트웨이 DB를 열지 마세요.
 
 1. `zigmini stop`으로 게이트웨이와 브리지를 끕니다. `zigmini status`로 둘 다 멈췄는지 확인합니다.

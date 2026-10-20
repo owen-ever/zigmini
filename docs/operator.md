@@ -50,7 +50,7 @@ zigmini start                      # register the gateway and the bridge with la
 zigmini status                     # launchd state, health, permission consent state
 zigmini doctor                     # full check. --fix starts again only the launchd agents that have a problem
 zigmini restart [gateway|bridge]   # restart
-zigmini stop                       # stop the gateway and the bridge. OMO works in progress also end
+zigmini stop                       # stop the gateway and the bridge. Engine works in progress also end
 ```
 
 You install the voice servers (STT, TTS) and turn them on and off with "음성 설치" (Install voice) and "음성 켜짐/꺼짐" (Voice on/off) in the web screen. The logs are `gateway.log`, `bridge.log` and `updater.log` in `~/.zigmini/logs`. Then open http://127.0.0.1:8700 in a browser.
@@ -326,7 +326,7 @@ Malformed unrelated entries in a valid session list do not block recovery: only 
 the target is still listed. A missing or invalid session list still fails closed.
 
 The following database procedure is a **last resort**, not a routine rotation step. Run it from a separate operator
-terminal: stopping the gateway and bridge also ends active OMO works. Never open the live gateway database from
+terminal: stopping the gateway and bridge also ends active engine works. Never open the live gateway database from
 another process, including for a read-only query.
 
 1. Stop the gateway and bridge with `zigmini stop`. Confirm both have stopped with `zigmini status`.
