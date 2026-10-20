@@ -1,0 +1,234 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 1999960151,
+  "slice": null,
+  "count": 20,
+  "candidates": 134,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 2479,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (!bunAtLeast(platform.bunVersion)) return `zigmini에는 Bun ${MIN_BUN.join(\".\")} 이상이 필요합니다. (지금: ${platform.bunVersion}) \\`bun upgrade\\`로 올리세요.`;",
+      "file": "src/cli/setup.ts",
+      "line": 110,
+      "operator": "statement-deletion",
+      "before": "\tif (!bunAtLeast(platform.bunVersion)) return `zigmini에는 Bun ${MIN_BUN.join(\".\")} 이상이 필요합니다. (지금: ${platform.bunVersion}) \\`bun upgrade\\`로 올리세요.`;",
+      "after": "",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: 1.3.9",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/model-accounts.ts#statement-deletion#0#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Object.values requires that input parameter not be null or undefined",
+      "verdict": "killed",
+      "ms": 121
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "file": "src/cli/setup.ts",
+      "line": 88,
+      "operator": "logical-flip",
+      "before": "\tif (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "after": "\tif (options.access !== undefined || !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return `${key}=${updates[key]}`;",
+      "file": "src/cli/setup.ts",
+      "line": 134,
+      "operator": "statement-deletion",
+      "before": "\t\treturn `${key}=${updates[key]}`;",
+      "after": "",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return EXIT_USAGE;",
+      "file": "src/cli/setup.ts",
+      "line": 249,
+      "operator": "statement-deletion",
+      "before": "\t\treturn EXIT_USAGE;",
+      "after": "",
+      "killedBy": "Intel and Linux stop with exit code 2 before anything is written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#export const MIN_BUN = [1, 4] as const;",
+      "file": "src/cli/setup.ts",
+      "line": 28,
+      "operator": "number-shift",
+      "before": "export const MIN_BUN = [1, 4] as const;",
+      "after": "export const MIN_BUN = [2, 4] as const;",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#if (!match) return false;",
+      "file": "src/cli/setup.ts",
+      "line": 100,
+      "operator": "statement-deletion",
+      "before": "\tif (!match) return false;",
+      "after": "",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: null is not an object (evaluating 'match[1]')",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (access !== null) Object.assign(updates, appPortEnv(paths.ports.app));",
+      "file": "src/cli/setup.ts",
+      "line": 299,
+      "operator": "equality-flip",
+      "before": "\tif (access !== null) Object.assign(updates, appPortEnv(paths.ports.app));",
+      "after": "\tif (access === null) Object.assign(updates, appPortEnv(paths.ports.app));",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 66
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (options.access === \"domain\" && options.domain === undefined) return \"--access domain 에는 --domain <https://주소> 가 필요합니다\";",
+      "file": "src/cli/setup.ts",
+      "line": 90,
+      "operator": "logical-flip",
+      "before": "\tif (options.access === \"domain\" && options.domain === undefined) return \"--access domain 에는 --domain <https://주소> 가 필요합니다\";",
+      "after": "\tif (options.access === \"domain\" || options.domain === undefined) return \"--access domain 에는 --domain <https://주소> 가 필요합니다\";",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#if (started !== 0) {",
+      "file": "src/cli/setup.ts",
+      "line": 308,
+      "operator": "number-shift",
+      "before": "\tif (started !== 0) {",
+      "after": "\tif (started !== 1) {",
+      "killedBy": "a declined or failed engine install, a bad notion file, a bad config.env and a failed start all stop with a non-zero code: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 90
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#export const EXIT_USAGE = 2;",
+      "file": "src/cli/setup.ts",
+      "line": 31,
+      "operator": "number-shift",
+      "before": "export const EXIT_USAGE = 2;",
+      "after": "export const EXIT_USAGE = 3;",
+      "killedBy": "Intel and Linux stop with exit code 2 before anything is written: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#return merged.length === 0 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "file": "src/cli/setup.ts",
+      "line": 137,
+      "operator": "number-shift",
+      "before": "\treturn merged.length === 0 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "after": "\treturn merged.length === 1 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 118,
+      "operator": "equality-flip",
+      "before": "\t\tif (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "after": "\t\tif (dir !== \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/model-accounts.ts#equality-flip#0#return kind === \"npm\" ? { providers: providerCount(dir) } : {};",
+      "file": "src/model-accounts.ts",
+      "line": 26,
+      "operator": "equality-flip",
+      "before": "\treturn kind === \"npm\" ? { providers: providerCount(dir) } : {};",
+      "after": "\treturn kind !== \"npm\" ? { providers: providerCount(dir) } : {};",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 124
+    },
+    {
+      "id": "src/model-accounts.ts#statement-deletion#0#return env.ZGW_OMO_AGENT_DIR || join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "file": "src/model-accounts.ts",
+      "line": 9,
+      "operator": "statement-deletion",
+      "before": "\treturn env.ZGW_OMO_AGENT_DIR || join(env.HOME || homedir(), \".omo\", \"agent\");",
+      "after": "",
+      "killedBy": "with no provider setup prints the engine login command for the agent folder and no account count: false == true",
+      "verdict": "killed",
+      "ms": 117
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return merged.length === 0 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "file": "src/cli/setup.ts",
+      "line": 137,
+      "operator": "statement-deletion",
+      "before": "\treturn merged.length === 0 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "after": "",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#return major > min[0] || (major === min[0] && minor >= min[1]);",
+      "file": "src/cli/setup.ts",
+      "line": 103,
+      "operator": "logical-flip",
+      "before": "\treturn major > min[0] || (major === min[0] && minor >= min[1]);",
+      "after": "\treturn major > min[0] && (major === min[0] && minor >= min[1]);",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#1#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "file": "src/cli/setup.ts",
+      "line": 83,
+      "operator": "logical-flip",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "after": "\t\tif (value === undefined || value === \"\" && value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --agent-dir --accept-license",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "file": "src/cli/setup.ts",
+      "line": 88,
+      "operator": "negation-removal",
+      "before": "\tif (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "after": "\tif (options.access !== undefined && (ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/model-accounts.ts#statement-deletion#0#return kind === \"npm\" ? { providers: providerCount(dir) } : {};",
+      "file": "src/model-accounts.ts",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\treturn kind === \"npm\" ? { providers: providerCount(dir) } : {};",
+      "after": "",
+      "killedBy": "provider counting reads only object entries of auth.json and health reports it for npm installs only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 120
+    }
+  ],
+  "survivors": []
+}
