@@ -96,6 +96,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(rm.parseRotateArgs(["--restart", "--wait", "30", "--foreground"]), { restart: true, waitMs: 30_000, foreground: true });
 		deepStrictEqual(rm.parseRotateArgs(["--wait", "1"]), { restart: false, waitMs: 1_000, foreground: false });
 		deepStrictEqual(rm.parseRotateArgs(["--wait", "86400"]), { restart: false, waitMs: 86_400_000, foreground: false });
+		strictEqual(rm.parseRotateArgs(["--wait"]), "잘못된 인자: --wait");
+		strictEqual(rm.parseRotateArgs(["--force", "--wait", "5"]), "잘못된 인자: --force");
+		strictEqual(rm.parseRotateArgs(["--wait", "0"]), "--wait 값은 1~86400 사이의 초입니다: 0");
 		for (const bad of [["--wait", "0"], ["--wait", "86401"], ["--wait", "1.5"], ["--wait"], ["--restart", "--restart"], ["--force"]]) {
 			strictEqual(typeof rm.parseRotateArgs(bad), "string", bad.join(" "));
 		}
@@ -136,24 +139,25 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "basic-rotates-at-once-when-free", run: async ({ rm }) => {
 		const f = fake();
 		strictEqual(await rm.runRotate(BASIC, f.deps), rm.EXIT_OK);
+		strictEqual(f.logs[0], "start: mode=rotate wait=60s");
 		deepStrictEqual(only(f.calls, "rotate", "stop", "start"), ["rotate"]);
 		deepStrictEqual(f.rotateTimeouts, [rm.ROTATED_WAIT_MS]);
 		deepStrictEqual(f.sleeps, []);
 		ok(f.logs.at(-1)!.startsWith("result: ROTATED") && f.logs.at(-1)!.includes(TO), f.logs.join("\n"));
 	} },
 	{ name: "basic-waits-for-main-turn-then-rotates", run: async ({ rm }) => {
-		const f = fake({ health: [health([TURN]), health([TURN]), health([])] });
+		const f = fake({ health: [health([TURN]), health([TURN]), health([TURN]), health([])] });
 		strictEqual(await rm.runRotate(BASIC, f.deps), rm.EXIT_OK);
-		deepStrictEqual(f.sleeps, [rm.POLL_MS, rm.POLL_MS]);
-		strictEqual(f.logs.filter((line) => line.startsWith("wait:")).length, 1);
-		deepStrictEqual(f.calls, ["health", "health", "health", "rotate"]);
+		deepStrictEqual(f.sleeps, [rm.POLL_MS, rm.POLL_MS, rm.POLL_MS]);
+		deepStrictEqual(f.logs.filter((line) => line.startsWith("wait:")), ["wait: main 차례 진행 중: main_turn:running"]);
+		deepStrictEqual(f.calls, ["health", "health", "health", "health", "rotate"]);
 	} },
 	{ name: "basic-wait-has-an-upper-limit", run: async ({ rm }) => {
 		const f = fake({ health: [health([TURN])] });
-		strictEqual(await rm.runRotate({ ...BASIC, waitMs: 12_000 }, f.deps), rm.EXIT_TIMEOUT);
+		strictEqual(await rm.runRotate({ ...BASIC, waitMs: 10_000 }, f.deps), rm.EXIT_TIMEOUT);
 		deepStrictEqual(only(f.calls, "rotate"), []);
-		ok(f.now() >= 12_000 && f.now() < 12_000 + rm.POLL_MS, String(f.now()));
-		ok(f.out.join("").startsWith("TIMEOUT"), f.out.join(""));
+		strictEqual(f.now(), 10_000);
+		ok(f.out.join("").startsWith("TIMEOUT 10초 안에 main 차례가 끝나지 않아"), f.out.join(""));
 	} },
 	{ name: "basic-other-blocker-is-printed-and-ends", run: async ({ rm }) => {
 		const f = fake({ health: [health([TURN, { kind: "session_close_unknown" }])] });
@@ -169,12 +173,16 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(held.sleeps, [rm.POLL_MS]);
 		const heldLong = fake({ rotate: [{ kind: "held", message: "busy" }] });
 		strictEqual(await rm.runRotate({ ...BASIC, waitMs: 10_000 }, heldLong.deps), rm.EXIT_TIMEOUT);
+		strictEqual(heldLong.now(), 10_000);
+		deepStrictEqual(only(heldLong.calls, "rotate"), ["rotate", "rotate", "rotate"]);
+		strictEqual(heldLong.out.join(""), "TIMEOUT 교체 요청이 계속 거절되었습니다: busy\n");
 		const error = fake({ rotate: [{ kind: "error", message: "Error: session_retirement_unconfirmed" }] });
 		strictEqual(await rm.runRotate(BASIC, error.deps), rm.EXIT_FAILED);
 		ok(error.out.join("").includes("session_retirement_unconfirmed"), error.out.join(""));
 		deepStrictEqual(only(error.calls, "rotate"), ["rotate"]);
 		const silent = fake({ rotate: [{ kind: "timeout" }] });
 		strictEqual(await rm.runRotate(BASIC, silent.deps), rm.EXIT_FAILED);
+		ok(silent.out.join("").includes("120초 안에 session.rotated"), silent.out.join(""));
 		const wrong = fake({ exists: () => false });
 		strictEqual(await rm.runRotate(BASIC, wrong.deps), rm.EXIT_FAILED);
 		ok(wrong.out.join("").startsWith("FAILED"), wrong.out.join(""));
@@ -182,6 +190,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	{ name: "restart-runs-every-step-in-order", run: async ({ rm }) => {
 		const f = fake();
 		strictEqual(await rm.runRotate(RESTART, f.deps), rm.EXIT_OK);
+		strictEqual(f.logs[0], "start: mode=restart wait=60s");
+		ok(f.logs.includes("precheck: active=a parked-main=0") && f.logs.includes("precheck: 멈춘 뒤 parked-main=0"), f.logs.join("\n"));
 		deepStrictEqual(only(f.calls, "parked", "stop", "processes", "start", "rotate"), ["parked", "stop", "processes", "parked", "start", "rotate"]);
 	} },
 	{ name: "restart-checks-before-stop-leave-the-gateway-alone", run: async ({ rm }) => {
@@ -203,7 +213,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(await rm.runRotate(RESTART, linger.deps), rm.EXIT_FAILED);
 		deepStrictEqual(only(linger.calls, "start", "rotate"), ["start"]);
 		ok(linger.now() >= rm.PROCESSES_GONE_MS && linger.now() < rm.PROCESSES_GONE_MS + 1_000, String(linger.now()));
-		ok(linger.out.join("").includes("123 bun bridge.ts"), linger.out.join(""));
+		ok(linger.out.join("").includes("60초 뒤에도 남은 프로세스: 123 bun bridge.ts"), linger.out.join(""));
 		const gone = fake({ processes: [["1 a"], ["1 a"], []] });
 		strictEqual(await rm.runRotate(RESTART, gone.deps), rm.EXIT_OK);
 		deepStrictEqual(gone.sleeps, [1_000, 1_000]);

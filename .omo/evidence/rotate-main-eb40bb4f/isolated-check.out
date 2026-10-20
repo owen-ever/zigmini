@@ -1,0 +1,23 @@
+$ bun host/heavy-slot.ts run test -- bun "redacted/Developer/zigmini-gateway-wt/rotate-main-eb40bb4f/.omo/evidence/rotate-main-eb40bb4f/isolated-check.ts" "redacted/.zigmini/omo/5.1.35-zgw.3"
+2026-10-20T14:42:48.911Z root=/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2 prefix=com.zgwtest.rot69281 ports={"web":51899,"bridge":51900,"stt":51901,"tts":51902,"model":51903} omo=/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2/zh/omo/5.1.35-zgw.3/node_modules/.bin/omo
+2026-10-20T14:42:52.983Z cli start exit=0 등록됨: com.zgwtest.rot69281.bridge (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2/home/Library/LaunchAgents/com.zgwtest.rot69281.bridge.plist) | 등록됨: com.zgwtest.rot69281.gateway (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2/home/Library/LaunchAgents/com.zgwtest.rot69281.gateway.plist) | 게이트웨이 준비를 기다리는 중 (최대 600초): http://127.0.0.1:51899/api/health | 준비됨: http://127.0.0.1:51899
+2026-10-20T14:42:53.690Z main turn completed: hello before rotation
+2026-10-20T14:42:53.692Z CHECK PASS main has a session in health.rotation: {"blocked":false,"blockedSince":null,"blockers":[]}
+2026-10-20T14:42:54.425Z cli rotate-main --foreground --wait 60 exit=0 ROTATED 이전 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2/zh/sessions/zgw-main.jsonl → 새 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2/zh/sessions/zgw-main-20261020T144254Z-f4d07136.jsonl
+2026-10-20T14:42:54.425Z CHECK PASS basic mode exit 0 and ROTATED line: 2026-10-20T14:42:54.422Z [84775] result: ROTATED 이전 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2/zh/sessions/zgw-main.jsonl → 새 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2/zh/sessions/zgw-main-20261020T144254Z-f4d07136.jsonl
+2026-10-20T14:42:54.425Z CHECK PASS basic mode old session file kept, new file differs: /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2/zh/sessions/zgw-main.jsonl -> /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2/zh/sessions/zgw-main-20261020T144254Z-f4d07136.jsonl
+2026-10-20T14:42:54.618Z main turn completed: hello after the first rotation
+2026-10-20T14:42:54.668Z cli status exit=0 권한 동의: 검사 안 함(checkout 실행) | com.zgwtest.rot69281.gateway: 실행 중 (pid 84693) | com.zgwtest.rot69281.bridge: 실행 중 (pid 84690) | health: HTTP 200, omo=ready, voice=on
+2026-10-20T14:42:54.701Z cli rotate-main --restart --wait 120 exit=0 분리 실행을 시작했습니다: pid 84853, 모드 재시작 후 교체. 결과: /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2/zh/logs/rotate-main.log
+2026-10-20T14:42:54.704Z CHECK PASS restart mode returns at once with a detached runner: runner ps=[84853 84853      0     1] checker pgid=84637
+2026-10-20T14:42:59.714Z CHECK PASS restart mode ROTATED after stop/start: 2026-10-20T14:42:58.935Z [84853] result: ROTATED 이전 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2/zh/sessions/zgw-main-20261020T144254Z-f4d07136.jsonl → 새 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2/zh/sessions/zgw-main-20261020T144258Z-c2eeaa88.jsonl
+2026-10-20T14:42:59.714Z CHECK PASS restart log has every step: steps
+2026-10-20T14:42:59.716Z CHECK PASS gateway ready after restart: 권한 동의: 검사 안 함(checkout 실행) | com.zgwtest.rot69281.gateway: 실행 중 (pid 84693) | com.zgwtest.rot69281.bridge: 실행 중 (pid 84690) | health: HTTP 200, omo=ready, voice=on
+2026-10-20T14:43:00.194Z main turn completed: hello after the restart rotation
+2026-10-20T14:43:00.829Z cli stop --uninstall exit=0 중지됨: com.zgwtest.rot69281.gateway | 삭제됨: /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2/home/Library/LaunchAgents/com.zgwtest.rot69281.gateway.plist | 중지됨: com.zgwtest.rot69281.bridge | 삭제됨: /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-YMkpB2/home/Library/LaunchAgents/com.zgwtest.rot69281.bridge.plist
+2026-10-20T14:43:00.956Z processes left with cwd in root: none
+2026-10-20T14:43:00.980Z processes left with root in command: none
+2026-10-20T14:43:00.986Z launchd jobs left with com.zgwtest.rot69281: none
+2026-10-20T14:43:02.299Z root removed: true
+2026-10-20T14:43:02.299Z SUMMARY 7/7 pass
+DONE exit=0
