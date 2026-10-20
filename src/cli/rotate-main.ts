@@ -326,8 +326,9 @@ export function parkedMainSessions(dir: string): string[] {
 	return found;
 }
 
-/** This installation's processes, minus zigmini CLI runs (this runner, the stop it called). */
+/** This installation's gateway, bridge and engine processes: the package's two services, or anything run from the home folder. */
 export function leftoverProcesses(psOutput: string, ctx: LaunchdContext, self: readonly number[]): string[] {
+	const services = [join(ctx.packageRoot, "src/main.ts"), join(ctx.packageRoot, "host/omo-bridge/bridge.ts")];
 	const left: string[] = [];
 	for (const line of psOutput.split("\n")) {
 		const match = /^\s*(\d+)\s+(.*)$/.exec(line);
@@ -335,6 +336,7 @@ export function leftoverProcesses(psOutput: string, ctx: LaunchdContext, self: r
 		const pid = Number(match[1]);
 		const command = match[2]!;
 		if (self.includes(pid) || command.includes("/src/cli/main.ts") || !ownProcess(command, ctx)) continue;
+		if (!command.includes(`${ctx.paths.home}/`) && !services.some((service) => command.includes(service))) continue;
 		left.push(`${pid} ${command}`);
 	}
 	return left;

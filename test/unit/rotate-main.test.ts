@@ -103,6 +103,7 @@ test("leftoverProcesses keeps this installation's processes and skips zigmini CL
 		"  13 /bin/bun /pkg/zigmini/src/cli/main.ts _rotate-main-run --wait 900",
 		"  14 /bin/bun /other/src/main.ts",
 		"  15 /bin/bun /pkg/zigmini/src/main.ts",
+		"  16 /bin/bun /pkg/zigmini/test/fixtures/fake-model.ts",
 		"garbage",
 	].join("\n");
 	expect(rm.leftoverProcesses(ps, ctx, [15])).toEqual([
