@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "revision": 2,
   "upstream": {
     "omo": "5.1.35",
     "senpi": "2026.10.16"
@@ -9,7 +10,8 @@
   "entrypoint": "node_modules/@code-yeongyu/senpi/dist/cli.js",
   "patchRoot": "node_modules",
   "patches": [
-    "omo-5.1.35-gateway-port.patch"
+    "omo-5.1.35-gateway-port.patch",
+    "omo-5.1.35-image-replay.patch"
   ],
   "files": [
     {
@@ -41,6 +43,11 @@
       "path": "node_modules/@code-yeongyu/senpi/dist/core/credential-accounts.js",
       "originalSha256": "f98f1758e934135084d2765f73b20e4c22f6a74dce344569c6dfbfe9dc250cbc",
       "patchedSha256": "218862c77a0df2691a521ae99c95e99acc64a8547dd6d6e627ebd98369d34fe0"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/cold-seed-images.js",
+      "originalSha256": "f40ff494a945bc5188dca010476cac76ae60f178f67d5391457a04e7f266c16e",
+      "patchedSha256": "7c042bc1bfc0240cfd576cdc989f174dd248270219cc834788d22c9df3aa6903"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js",
