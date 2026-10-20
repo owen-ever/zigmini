@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- `bun run test:all` now fails when any file git tracks, or any commit, tag, file or ref name in the history, holds a home folder path, the user name of the Mac or a private string; evidence writers write the home folder as `~`. The repository history was rewritten to remove such values (bug 163). Developers re-clone or reset their checkouts to the new history.
 - Main session rotation after an update no longer fails with session_retirement_unconfirmed: engine revision 4 (5.1.35-zgw.4) releases the attachment a successor host kept when it reopened a parked session without a connection (bug 156). Needs the engine replacement that ships with the release.
 - The web settings "update finished … reload the page" line no longer stays after reloading on the new version (bug 157).
 - 웹 툴팁을 새 세션, 음성 관련 버튼(음성 켜짐/꺼짐, 음성 설치, 박수 감지, 호출어, 음성 답변, 마이크), 확인함, 이벤트 버튼에만 남깁니다. 채팅 입력창, 설정 "정리" 목록 등 다른 요소에는 페이지 툴팁도 브라우저 기본 툴팁도 뜨지 않습니다. 설명은 화면 읽기용 `aria-description`으로 남습니다. 단축키 동작과 호환성은 바뀌지 않습니다(버그 161).

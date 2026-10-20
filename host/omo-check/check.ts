@@ -29,6 +29,7 @@ import { buildFailureContext, failureFields, PS_ARGS, runSuites, type FailureCon
 import { resultLines, suiteResult, type SuiteResult } from "./suite-result.ts";
 import { candidateReport, defaultAgentDir } from "./thread-gateway-schema.ts";
 import { runtimePaths } from "../../src/runtime/paths.ts";
+import { homedir } from "node:os";
 import { buildPatched as buildEnginePatched, installStock, manifestOf } from "../../src/engine/install.ts";
 import { engineBuildId } from "../../src/engine/build-id.ts";
 
@@ -357,7 +358,7 @@ export async function main(): Promise<void> {
 	}
 	const passed = results.every((r) => r.fail === 0 && r.pass > 0);
 	const report = { checkedAt: new Date().toISOString(), version, target, versions, pinned, passed, threadGatewaySchema: threadGatewaySchema.data, results, ...failureFields(failureContext) };
-	writeFileSync(join(CHECKS, `${report.checkedAt.replace(/[:.]/g, "-")}-${target}.json`), `${JSON.stringify(report, null, 2)}\n`);
+	writeFileSync(join(CHECKS, `${report.checkedAt.replace(/[:.]/g, "-")}-${target}.json`), `${JSON.stringify(report, null, 2)}\n`.split(homedir()).join("~"));
 	for (const line of resultLines(results)) log(line);
 	log(`omo ${target} (senpi ${versions.senpi}): ${passed ? "통과" : "실패"}`);
 	if ((values.accept || values.nightly) && passed) {

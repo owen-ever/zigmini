@@ -1,13 +1,32 @@
 import { expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as shape from "../../scripts/package-shape.ts";
 import * as ps from "../../scripts/private-strings.ts";
 import * as scan from "../../scripts/secret-scan.ts";
-import { GUARDS, LISTED, ROOT, TERM } from "./private-strings.guards.ts";
+import { GUARDS, LISTED, REPO_GUARDS, ROOT, TERM } from "./private-strings.guards.ts";
 
-for (const guard of GUARDS) test(`private-strings guard: ${guard.name}`, () => guard.run({ ps }));
+for (const guard of [...GUARDS, ...REPO_GUARDS]) test(`private-strings guard: ${guard.name}`, () => guard.run({ ps }));
+
+/** Where a finding is, never its value: "rule file:line". At most 50 lines and the total. */
+function places(hits: readonly ps.PrivateFinding[]): string[] {
+	const lines = hits.map((hit) => `${hit.rule} ${hit.file}:${hit.line ?? "-"}`);
+	return lines.length > 50 ? [...lines.slice(0, 50), `... ${lines.length} findings`] : lines;
+}
+
+// Bug 163: the check before a dev merge. Write a home folder as ~ in every committed file (evidence and logs too).
+test("every file git tracks has no private string, home folder path or user name of this Mac", () => {
+	expect(places(ps.scanTracked(ROOT, ps.withUser(ps.loadPrivateSet(ps.resolvePrivateList()))))).toEqual([]);
+}, 120_000);
+
+// ZGW_PRIVATE_SCAN_GIT_DIR checks another git directory (for example a mirror before a push); the default is this repository.
+test("every commit, tag and file reachable from the refs has no private string, home folder path or user name", () => {
+	const gitDir = process.env.ZGW_PRIVATE_SCAN_GIT_DIR
+		|| execFileSync("git", ["-C", ROOT, "rev-parse", "--path-format=absolute", "--git-common-dir"]).toString().trim();
+	expect(places(ps.scanGitObjects(gitDir, ps.withUser(ps.loadPrivateSet(ps.resolvePrivateList()))))).toEqual([]);
+}, 300_000);
 
 test("the committed hash file holds only salted hashes, never a plain value", () => {
 	const parsed = JSON.parse(readFileSync(ps.HASHES_FILE, "utf8")) as { salt: string; hashes: string[] };

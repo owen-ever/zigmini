@@ -1,6 +1,7 @@
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { tildeHome } from "../../scripts/private-strings.ts";
 import { bunPath, killGroup, killTree, reapTree, removeTemp } from "./mutation-safe.ts";
 
 /**
@@ -239,11 +240,11 @@ async function verdictWithTemp(input: string, temp: string | null, limitMs: numb
 	const verdict = lines.find((line) => line.startsWith(VERDICT_PREFIX));
 	if (verdict) {
 		const { killedBy } = JSON.parse(verdict.slice(VERDICT_PREFIX.length)) as { killedBy: string | null };
-		return { killedBy, verdict: killedBy === null ? "survived" : "killed", ms };
+		return { killedBy: killedBy === null ? null : tildeHome(killedBy), verdict: killedBy === null ? "survived" : "killed", ms };
 	}
 	if (timedOut) return { killedBy: `timeout: no verdict in ${limitMs} ms (SIGKILL)`, verdict: "timeout", ms };
 	const last = (await stderr).trim().split("\n").at(-1) ?? "";
-	return { killedBy: `crash: exit ${code} ${last}`.trim(), verdict: "killed", ms };
+	return { killedBy: tildeHome(`crash: exit ${code} ${last}`.trim()), verdict: "killed", ms };
 }
 
 /**

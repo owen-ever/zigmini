@@ -142,6 +142,7 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
 1. 단위 브랜치 → `dev`: CI를 기다리지 않습니다. 단위 브랜치의 PR은 만들지 않아도 됩니다.
    1. 단위 브랜치에 최신 `dev`를 머지합니다.
    2. 그 결과 트리에서 `bun run test:all`을 실행합니다. Android를 바꾼 경우 `./android/build.sh test`도 실행합니다. 이 명령은 CI `android` job과 같은 Gradle 작업(`:core:test :app:testDebugUnitTest :app:assembleDebug`)을 실행합니다. 실패가 0건이어야 합니다.
+      `test:all`에는 개인정보 검사가 들어 있습니다(버그 163, `test/unit/private-strings.test.ts`). git이 추적하는 모든 파일(`.omo/evidence` 포함)과, 모든 ref에서 닿는 커밋·태그·파일·ref 이름에 홈 절대경로(`/Users/<이름>/…`, `/home/<이름>/…`), 이 맥의 사용자 이름, 개인 문자열 목록의 값이 하나라도 있으면 실패합니다. 커밋하는 파일, 증거, 로그에는 홈 폴더를 `~`로 씁니다(예: `~/.zigmini`). 다른 git 폴더(예: push 전 mirror)는 `ZGW_PRIVATE_SCAN_GIT_DIR=<폴더> bun test test/unit/private-strings.test.ts`로 검사합니다.
       뮤테이션 감시 테스트가 있는 변경이면 같은 트리에서 `bun run test:mutation`도 새 무작위 시드로 실행합니다. 살아남은 변이가 0건이어야 하고, 결과 파일은 `.omo/evidence/mutation/`에 남습니다(`ZGW_MUTATION_SEED`로 같은 실행을 재현).
       `bun run test:mutation`의 시간 상한과 판정(버그 121):
       - 명령은 `scripts/mutation-run.ts`입니다. 이 스크립트는 공용 잠금 `/tmp/zgw-heavy.lock`을 잡고 시작합니다. 성공, 실패, 시간 초과, 중단(SIGINT·SIGTERM·SIGHUP) 때 모두 잠금을 지웁니다. 부모 프로세스가 이미 잠금을 잡았으면 그 잠금을 그대로 쓰고 지우지 않습니다.
