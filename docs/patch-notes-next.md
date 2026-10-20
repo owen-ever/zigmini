@@ -369,11 +369,21 @@
 
 ### 163. dev 머지 전 검사가 npm·앱 파일만 봐서 커밋하는 증거 파일의 홈 경로를 놓침
 
+- **보안검사 개선(작업 2c36709e):** 소유자의 Mac·서버·계정에 접근하거나 공격할 단서를 검사합니다. 기존 해시·목록·MAC·NAS·모델·이메일·IPv4 규칙을 유지하고 SSH·내부 IPv6·내부 호스트·기기 식별자·클라우드 키·암호·쿠키·세션·전화번호를 보강합니다. 공개 GitHub 값과 Git 작성자·커미터·태거 헤더는 제외하고 파일 내용·메시지·ref 이름은 계속 검사합니다. 합성 값 예외는 정확한 값·규칙·위치로 제한합니다. 항목과 제외 사유는 `docs/security-check.md`에 기록합니다. **상태:** 수정 중·검사 대기.
+
 - **증상:** 0.8.0-beta.6 릴리스 검사에서, dev에 이미 머지된 증거 파일(`.omo/evidence/…`)에 이 맥의 홈 절대경로가 있었습니다. 같은 종류의 경로가 main 이력의 파일 188개, 커밋 작성자 정보, Release 본문 5개에도 있었습니다.
 - **원인(확인됨):** `test:all`의 개인 문자열 검사(`test/unit/private-strings.test.ts`)는 npm이 묶는 파일과 APK 소스만 읽었습니다. git이 추적하는 다른 파일, 커밋 메시지, 작성자 정보는 검사하지 않았습니다. 텍스트 파일의 홈 경로 규칙도 없었습니다.
 - **영향 범위:** GitHub 저장소(비공개)의 파일·이력·Release 본문. npm 패키지에는 없었습니다(release-pack 검사 0건).
 - **수정(작업 0e135ef7):** `test:all`이 git이 추적하는 모든 파일과, 모든 ref에서 닿는 커밋·태그·파일·ref 이름을 검사합니다(`scripts/private-strings.ts` `scanTracked`·`scanGitObjects`). 홈 절대경로(`HOME_PATH`, 시험용·컨테이너 이름은 `NON_PERSONAL_HOMES`), 이 맥의 사용자 이름(`withUser`), 개인 문자열 목록과 해시를 봅니다. 루프백 주소는 목록에 있어도 개인 값이 아니므로 세지 않습니다. 증거를 쓰는 코드(release-pack, fresh-install-check, 엔진 검사 보고, 뮤테이션 판정)는 홈 폴더를 `~`로 씁니다(`tildeHome`). 기존 이력은 git filter-repo로 다시 썼습니다(홈 경로 → `~`, 개인 값 → `redacted`, 작성자 → `zigmini <zigmini@users.noreply.github.com>`).
 - **담당:** 작업 0e135ef7. **예정:** 다음 beta. **상태:** 수정 완료·배포 대기.
+
+### 164. 브리지 OMO 고정 단위 테스트가 dev에서 실패함 (`omo/current`가 없을 때 오류 문구가 테스트 기대와 다름)
+
+- **증상:** `test/unit/bridge-omo-pin.test.ts`의 "bridge without a pinned omo stops with the cause and never runs the omo on PATH"가 실패합니다. 테스트는 stderr에 `omo/current/node_modules/.bin/omo` 경로가 있기를 기대합니다. 브리지는 `omo/current`의 `realpathSync` ENOENT로 먼저 끝나고, 이 경로를 쓰지 않습니다.
+- **원인(추정):** 개선 77의 런타임 슬롯 변경 뒤 `host/omo-bridge/bridge.ts`가 엔진 폴더를 정할 때 `omo/current`를 먼저 `realpathSync`로 읽습니다. 이 단계에서 원인 안내 없이 끝납니다. 작업 세션에서 실행하면 `ZGW_RUNTIME_ENGINE` 상속(버그 97)도 결과를 바꿉니다.
+- **영향 범위:** dev의 `bun run test:all` 단위 테스트 1개. 운영 브리지는 `omo/current`가 있어 영향이 없습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
+- **근거:** 2026-10-21 작업 2c36709e. 현재 dev(`origin/dev`) 단독 실행에서도 같은 실패가 나옵니다. `ZGW_OMO_BIN`을 5.1.35-zgw.4 후보로 지정하고 `ZGW_RUNTIME_ENGINE`을 지워도 같습니다.
 
 ## 개선 예정
 

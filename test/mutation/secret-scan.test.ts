@@ -21,12 +21,11 @@ const EQUIVALENT: Record<string, string> = {
 async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 	const dir = mkdtempSync(join(tmpdir(), "zgw-mutant-"));
 	try {
-		const lines = readFileSync(join(ROOT, SCRIPT_FILE), "utf8").split("\n");
+		const lines = readFileSync(join(ROOT, mutant.file), "utf8").split("\n");
 		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
 		lines[mutant.line - 1] = mutant.after;
-		const script = join(dir, "secret-scan.ts");
-		writeFileSync(script, lines.join("\n"));
-		for (const helper of ["private-strings.ts", "private-strings.hashes.json"]) copyFileSync(join(ROOT, "scripts", helper), join(dir, helper));
+		for (const helper of ["secret-scan.ts", "secret-rules.ts", "private-strings.ts", "private-strings.hashes.json", "secret-scan.rules.json", "secret-scan.allow.json"]) copyFileSync(join(ROOT, "scripts", helper), join(dir, helper));
+		writeFileSync(join(dir, mutant.file.split("/").at(-1)!), lines.join("\n"));
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
@@ -57,6 +56,6 @@ test("npm Todo 5 guard tests kill a seeded sample of code mutants of secret-scan
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-secret-scan-seed${seed}.json`);
 	writeFileSync(file, `${JSON.stringify({ target: "npm distribution Todo 5 scripts/secret-scan.ts", seed, count, candidates: candidates.length,
 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
-	console.log(`MUTATION_EVIDENCE ${file}`);
+	console.log(`MUTATION_EVIDENCE ${file.replace(process.env.HOME ?? "\0", "~")}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
 }, 300_000);

@@ -14,6 +14,13 @@ import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
+import { compileRules, scanLine, validateAllow } from "./secret-rules.ts";
+import ruleConfig from "./secret-scan.rules.json";
+import allowConfig from "./secret-scan.allow.json";
+import type { Rule } from "./secret-rules.ts";
+
+const EXPOSURE_RULES = compileRules(ruleConfig.rules as readonly Rule[]).filter((rule) => rule.id !== "user-home-path");
+const EXPOSURE_ALLOW = validateAllow(allowConfig.allow);
 
 export const HASH_SALT = "zigmini-private-strings-v1:";
 export const HASHES_FILE = join(import.meta.dir, "private-strings.hashes.json");
@@ -40,7 +47,7 @@ const GIT_OUTPUT_LIMIT = 2 ** 30;
  * inside another path such as ${dir}/home/x; group 1 is the user name. */
 export const HOME_PATH = /(?<=^|[\s"'`(\[{<>=,:|]|file:\/\/)\/(?:Users|home)\/([A-Za-z0-9_][A-Za-z0-9._-]*)/g;
 /** A loopback address names no person or machine, so a list value that is one is ignored (ws://127.0.0.1:18990 is the default bridge). */
-const LOOPBACK = /^(?:(?:wss?|https?):\/\/)?(?:127\.\d{1,3}\.\d{1,3}\.\d{1,3}|localhost)(?::\d+)?\/?$/;
+const LOOPBACK = /^(?:(?:wss?|https?):\/\/)?(?:127\.\d{1,3}\.\d{1,3}\.\d{1,3}|localhost|\[::1\]|::1)(?::\d+)?\/?$/;
 /** User names that are not a person: the shared macOS folder, the Docker image user, the Emscripten virtual user of the
  * vendored ONNX runtime and placeholder names of tests. */
 export const NON_PERSONAL_HOMES: ReadonlySet<string> = new Set(["Shared", "bun", "web_user", "x", "me", "example", "someone", "somebody", "qa"]);
@@ -81,13 +88,20 @@ export function candidates(text: string): Set<string> {
 	return out;
 }
 
-export function findPrivate(text: string, set: PrivateSet, binary = false): PrivateHit[] {
+/** The public GitHub account of the repository: its name (also in github.com/owen-ever/...) and its noreply commit address.
+ * They are public, so they are removed before the private value checks. The name directly before an @ of another domain
+ * is kept, because that is a personal mail address. */
+export const PUBLIC_ACCOUNT = new RegExp(String.raw`(?<![A-Za-z0-9._%+-])(?:215776236\+${"owen-ever"}@users\.noreply\.github\.com(?![A-Za-z0-9.-])|owen-ever(?![A-Za-z0-9_@-]|\.[A-Za-z0-9-]))`, "gi");
+
+export function findPrivate(text: string, set: PrivateSet, binary = false, file?: string): PrivateHit[] {
 	const hits: PrivateHit[] = [];
-	for (const candidate of candidates(text)) if (set.hashes.has(hashTerm(candidate))) hits.push({ rule: "private-term", value: candidate });
-	const lower = text.toLowerCase();
+	const masked = text.replace(PUBLIC_ACCOUNT, " ");
+	for (const candidate of candidates(masked)) if (set.hashes.has(hashTerm(candidate))) hits.push({ rule: "private-term", value: candidate });
+	const lower = masked.toLowerCase();
 	for (const term of set.terms) if (lower.includes(term) && !LOOPBACK.test(term)) hits.push({ rule: "private-list", value: term });
 	if (!binary) for (const { id, regex } of PATTERNS) for (const match of text.matchAll(regex)) hits.push({ rule: id, value: match[0] });
 	for (const path of homePaths(text)) hits.push({ rule: "user-home-path", value: path });
+	for (const line of text.split("\n")) for (const { rule, value } of scanLine(line, EXPOSURE_RULES, EXPOSURE_ALLOW, file)) hits.push({ rule, value });
 	return hits;
 }
 
@@ -146,10 +160,10 @@ function isZip(file: string, bytes: Uint8Array): boolean {
 /** Findings of one file: text line by line, a binary as its strings, a zip entry by entry (file "a.apk!classes.dex"). */
 export function scanBytes(file: string, bytes: Uint8Array, set: PrivateSet): PrivateFinding[] {
 	if (isZip(file, bytes)) return zipEntries(bytes).flatMap((entry) => scanBytes(`${file}!${entry.name}`, entry.data, set));
-	if (isBinary(bytes)) return findPrivate(binaryStrings(bytes).join("\n"), set, true).map((hit) => ({ ...hit, file }));
+	if (isBinary(bytes)) return findPrivate(binaryStrings(bytes).join("\n"), set, true, file).map((hit) => ({ ...hit, file }));
 	const findings: PrivateFinding[] = [];
 	new TextDecoder().decode(bytes).split("\n").forEach((text, index) => {
-		for (const hit of findPrivate(text, set)) findings.push({ ...hit, file, line: index + 1 });
+		for (const hit of findPrivate(text, set, false, file)) findings.push({ ...hit, file, line: index + 1 });
 	});
 	return findings;
 }
@@ -171,7 +185,7 @@ export function scanTracked(root: string, set: PrivateSet): PrivateFinding[] {
 }
 
 /** Findings in the ref names and in every blob, commit and annotated tag reachable from the refs of a git directory. A commit
- * or tag is read whole (author, committer, tagger and message). A blob is named "blob <path>" by the first path that reaches it. */
+ * or tag keeps its message but excludes identity header lines. A blob is named "blob <path>" by the first path that reaches it. */
 export function scanGitObjects(gitDir: string, set: PrivateSet): PrivateFinding[] {
 	const git = (args: string[], input?: string) => execFileSync("git", ["--git-dir", gitDir, ...args], { input, maxBuffer: GIT_OUTPUT_LIMIT });
 	const names = new Map<string, string>();
@@ -194,7 +208,9 @@ export function scanGitObjects(gitDir: string, set: PrivateSet): PrivateFinding[
 		at = end + 1 + Number(size) + 1;
 		if (type === "tree") continue;
 		const label = type === "blob" ? `blob ${names.get(id)} ${id}` : `${type} ${id}`;
-		findings.push(...scanBytes(names.get(id) || label, body, set).map((hit) => ({ ...hit, file: label })));
+		const content = type === "commit" || type === "tag" ? Buffer.from(body.toString().split("\n").map((line, index, lines) =>
+			index < lines.indexOf("") && /^(?:author|committer|tagger) /.test(line) ? "" : line).join("\n")) : body;
+		findings.push(...scanBytes(names.get(id) || label, content, set).map((hit) => ({ ...hit, file: label })));
 	}
 	return findings;
 }

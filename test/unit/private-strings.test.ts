@@ -18,7 +18,8 @@ function places(hits: readonly ps.PrivateFinding[]): string[] {
 
 // Bug 163: the check before a dev merge. Write a home folder as ~ in every committed file (evidence and logs too).
 test("every file git tracks has no private string, home folder path or user name of this Mac", () => {
-	expect(places(ps.scanTracked(ROOT, ps.withUser(ps.loadPrivateSet(ps.resolvePrivateList()))))).toEqual([]);
+	const set = ps.withUser(ps.loadPrivateSet(ps.resolvePrivateList()));
+	expect(places([...ps.scanTracked(ROOT, set), ...ps.scanPrivateFiles(ROOT, ["docs/security-check.md", "scripts/secret-rules.ts"], set)])).toEqual([]);
 }, 120_000);
 
 // ZGW_PRIVATE_SCAN_GIT_DIR checks another git directory (for example a mirror before a push); the default is this repository.
@@ -47,14 +48,18 @@ test("secret-scan --pack fails on a private string and prints only the redacted 
 	const dir = mkdtempSync(join(tmpdir(), "zgw-private-scan-"));
 	try {
 		mkdirSync(join(dir, "web"));
-		writeFileSync(join(dir, "web/a.js"), `export const owner = "${LISTED}";\n`);
+		const home = ["", "home", "plorbin"].join("/");
+		writeFileSync(join(dir, "web/a.js"), `export const owner = "${LISTED}";\nexport const at = "${home}/file";\n`);
 		writeFileSync(join(dir, "list.txt"), `export const ok = 1;\n`);
 		writeFileSync(join(dir, "private"), `${LISTED}\n`);
 		writeFileSync(join(dir, "pack.txt"), "web/a.js\nlist.txt\n");
 		const report = scan.runScan(scan.parseArgs(["--pack", "pack.txt", "--private-list", "private"], dir));
 		expect(report.privateStrings).toEqual({ hashes: ps.loadPrivateSet(null).hashes.size, list: true, listTerms: 1 });
-		expect(report.findings).toEqual([{ rule: "private-list", severity: "personal", source: "pack", field: "file", file: "web/a.js", line: 1, redacted: scan.redact(LISTED) }]);
-		expect(report.counts.failing).toBe(1);
+		expect(report.findings).toEqual([
+			{ rule: "private-list", severity: "personal", source: "pack", field: "file", file: "web/a.js", line: 1, redacted: scan.redact(LISTED) },
+			{ rule: "user-home-path", severity: "personal", source: "pack", field: "file", file: "web/a.js", line: 2, redacted: scan.redact(home) },
+		]);
+		expect(report.counts.failing).toBe(2);
 		expect(JSON.stringify(report)).not.toContain(LISTED);
 		expect(TERM).not.toBe(LISTED);
 	} finally {
