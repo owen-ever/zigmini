@@ -1,12 +1,13 @@
 // Bug 90: the page draws its own tooltip. Some browsers (the user's, likely Aside) never show the native `title`
-// tooltip, so every `title` in the page moves to `data-tip` and one shared element shows it on hover and keyboard focus,
-// linked with aria-describedby. Improvement 143: `data-tip-overflow` shows the tip only while the text is cut off.
+// tooltip, so a `title` moves to `data-tip` and one shared element shows it on hover and keyboard focus, linked with
+// aria-describedby. Bug 160: only elements marked `data-tip-keep` (새 세션, the voice buttons, 확인함, 이벤트) keep a
+// visible tip; every other `title` moves to `aria-description`, so neither the page nor the browser shows a tip for it.
 
 export const TIP_GAP = 6;
 export const TIP_MARGIN = 8;
 export const TIP_ID = "zgw-tip";
 const HOVER_DELAY_MS = 250;
-const SELECTOR = "[data-tip], [data-tip-overflow]";
+const SELECTOR = "[data-tip]";
 
 export function placeTip(anchor, tip, view) {
 	const left = Math.max(TIP_MARGIN, Math.min((anchor.left + anchor.right) / 2 - tip.width / 2, view.width - tip.width - TIP_MARGIN));
@@ -18,21 +19,17 @@ export function placeTip(anchor, tip, view) {
 	return { left, top, side: "below" };
 }
 
-export function isTruncated(el) {
-	return el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight;
-}
-
 export function adoptTitle(el) {
 	if (!el.hasAttribute("title")) return;
 	const text = el.getAttribute("title");
 	el.removeAttribute("title");
-	if (text) el.setAttribute("data-tip", text);
-	else el.removeAttribute("data-tip");
+	const attr = el.hasAttribute("data-tip-keep") ? "data-tip" : "aria-description";
+	if (text) el.setAttribute(attr, text);
+	else el.removeAttribute(attr);
 }
 
 export function tipText(el) {
-	if (el.hasAttribute("data-tip-overflow") && !isTruncated(el)) return "";
-	return el.getAttribute("data-tip") || (el.hasAttribute("data-tip-overflow") ? el.textContent : "") || "";
+	return el.hasAttribute("data-tip-keep") ? el.getAttribute("data-tip") || "" : "";
 }
 
 export function addId(list, id) {

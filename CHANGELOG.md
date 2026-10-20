@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 웹 툴팁을 새 세션, 음성 관련 버튼(음성 켜짐/꺼짐, 음성 설치, 박수 감지, 호출어, 음성 답변, 마이크), 확인함, 이벤트 버튼에만 남깁니다. 채팅 입력창, 설정 "정리" 목록 등 다른 요소에는 페이지 툴팁도 브라우저 기본 툴팁도 뜨지 않습니다. 설명은 화면 읽기용 `aria-description`으로 남습니다. 단축키 동작과 호환성은 바뀌지 않습니다(버그 160).
+
 ## 0.8.0-beta.5 - 2026-10-20
 
 main 세션 닫기 확인 실패 복구(버그 152), 감시가 있는 main의 세션 교체(버그 153), 다시 묶인 질문의 웹 카드(버그 154), 엔진의 질문 나뉨(버그 151)과 예전 이미지 재전송(버그 150), 웹 툴팁(버그 90·개선 143), "엔진" 표기(개선 148), 공통 규칙 16(개선 149), 개발용 시험 정리(버그 136·141)를 출하하는 릴리스입니다. 버전: `package.json`과 Android `versionName` `0.8.0-beta.5`, Android `versionCode` 24. 엔진 고정 버전은 `src/engine/compat.json`의 OMO `5.1.35` / senpi `2026.10.16`이고, 엔진 패치 리비전이 3으로 올라 설치되는 엔진은 `5.1.35-zgw.3`입니다. npm `zigmini@0.8.0-beta.5`(dist-tag `latest`)로 발행합니다.
