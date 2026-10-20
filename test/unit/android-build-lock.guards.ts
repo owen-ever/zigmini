@@ -67,6 +67,10 @@ export function sandbox(script: string) {
 	writeFileSync(join(dir, "bin/docker"), FAKE_DOCKER);
 	chmodSync(join(dir, "bin/docker"), 0o755);
 	const reaper = Bun.spawn(["/usr/bin/perl", REAPER, dir], { stdin: "pipe", stdout: "ignore", stderr: "inherit" });
+	const releaseReaper = async () => {
+		reaper.stdin.end();
+		await reaper.exited;
+	};
 	const lock = join(dir, "gradle.lock");
 	const runs: Run[] = [];
 	const start = (id: string, env: Record<string, string> = {}): Run => {
@@ -126,8 +130,7 @@ export function sandbox(script: string) {
 			await Promise.all(runs.map((run) => run.proc.exited));
 			await within(Promise.all(runs.map((run) => run.closed)), 5_000, `bug 65: a process of ${dir} still holds the build output pipes`);
 		} finally {
-			reaper.stdin.end();
-			await reaper.exited;
+			await releaseReaper();
 			rmSync(dir, { recursive: true, force: true });
 		}
 	};
