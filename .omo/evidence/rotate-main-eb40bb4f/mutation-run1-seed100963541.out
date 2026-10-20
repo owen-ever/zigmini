@@ -1,0 +1,93 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation rotate-main
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+슬롯 대기: mutation (사용 중: 53959, 75292)
+$ bun scripts/mutation-run.ts rotate-main
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=82294
+bun test v1.4.2 (744846f84)
+
+test/mutation/rotate-main.test.ts:
+MUTATION_SEED seed=100963541 sample=20 candidates=133 excluded=0
+MUTATION_CONTROL ms=135 limit=10000
+MUTANT {"file":"src/cli/rotate-main.ts","line":95,"operator":"equality-flip","before":"? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")","after":"? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry === null && typeof (entry as Blocker).kind === \"string\")","killedBy":"gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":214,"operator":"equality-flip","before":"if (left.length === 0 || deps.now() >= deadline) return left;","after":"if (left.length !== 0 || deps.now() >= deadline) return left;","killedBy":"restart-runs-every-step-in-order: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":89,"operator":"return-change","before":"if (typeof body !== \"object\" || body === null) return null;","after":"if (typeof body !== \"object\" || body === null) return \"context_changed\";","killedBy":"gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":95,"operator":"equality-flip","before":"? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")","after":"? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null && typeof (entry as Blocker).kind !== \"string\")","killedBy":"gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":137,"operator":"equality-flip","before":"if (outcome.before !== null && outcome.from !== outcome.before) problems.push(`이전 세션이 다릅니다(교체 전 ${outcome.before})`);","after":"if (outcome.before !== null && outcome.from === outcome.before) problems.push(`이전 세션이 다릅니다(교체 전 ${outcome.before})`);","killedBy":"rotation-problems-check-every-field: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":57,"operator":"relational-flip","before":"else if (arg === \"--wait\" && i + 1 < args.length) {","after":"else if (arg === \"--wait\" && i + 1 <= args.length) {","killedBy":null}
+MUTANT {"file":"src/cli/rotate-main.ts","line":142,"operator":"statement-deletion","before":"return problems;","after":"","killedBy":"rotation-problems-check-every-field: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":258,"operator":"statement-deletion","before":"return await rotateWhenIdle(deps, options, Math.max(deadline, deps.now() + options.waitMs));","after":"","killedBy":"restart-runs-every-step-in-order: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":95,"operator":"logical-flip","before":"? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")","after":"? raw.filter((entry): entry is Blocker => typeof entry === \"object\" || entry !== null && typeof (entry as Blocker).kind === \"string\")","killedBy":"gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":57,"operator":"logical-flip","before":"else if (arg === \"--wait\" && i + 1 < args.length) {","after":"else if (arg === \"--wait\" || i + 1 < args.length) {","killedBy":null}
+MUTANT {"file":"src/cli/rotate-main.ts","line":201,"operator":"equality-flip","before":"if (outcome.kind === \"timeout\") return finish(deps, EXIT_FAILED, `FAILED ${ROTATED_WAIT_MS / 1000}초 안에 session.rotated 이벤트가 오지 않았습니다`);","after":"if (outcome.kind !== \"timeout\") return finish(deps, EXIT_FAILED, `FAILED ${ROTATED_WAIT_MS / 1000}초 안에 session.rotated 이벤트가 오지 않았습니다`);","killedBy":"basic-rotates-at-once-when-free: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":215,"operator":"number-shift","before":"await deps.sleep(1000);","after":"await deps.sleep(1001);","killedBy":"restart-failed-stop-or-lingering-process-starts-again-without-rotating: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":92,"operator":"logical-flip","before":"const rotation = typeof health.rotation === \"object\" && health.rotation !== null ? (health.rotation as Record<string, unknown>)[CONV] : undefined;","after":"const rotation = typeof health.rotation === \"object\" || health.rotation !== null ? (health.rotation as Record<string, unknown>)[CONV] : undefined;","killedBy":"gate-waits-only-for-main-turn-update-and-engine: undefined is not an object (evaluating 'health.rotation[CONV]')"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":139,"operator":"equality-flip","before":"if (dirname(outcome.to) !== dirname(outcome.from)) problems.push(\"새 세션 파일이 다른 폴더에 있습니다\");","after":"if (dirname(outcome.to) === dirname(outcome.from)) problems.push(\"새 세션 파일이 다른 폴더에 있습니다\");","killedBy":"rotation-problems-check-every-field: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":59,"operator":"number-shift","before":"if (!/^\\d+$/.test(value) || Number(value) < 1 || Number(value) > MAX_WAIT_S) return `--wait 값은 1~${MAX_WAIT_S} 사이의 초입니다: ${value}`;","after":"if (!/^\\d+$/.test(value) || Number(value) < 1 || Number(value) > MAX_WAIT_S) return `--wait 값은 2~${MAX_WAIT_S} 사이의 초입니다: ${value}`;","killedBy":null}
+MUTANT {"file":"src/cli/rotate-main.ts","line":205,"operator":"relational-flip","before":"if (problems.length > 0) return finish(deps, EXIT_FAILED, `FAILED 교체 이벤트 확인 실패: ${problems.join(\"; \")}`);","after":"if (problems.length >= 0) return finish(deps, EXIT_FAILED, `FAILED 교체 이벤트 확인 실패: ${problems.join(\"; \")}`);","killedBy":"basic-rotates-at-once-when-free: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":22,"operator":"number-shift","before":"export const DEFAULT_WAIT_S = 900;","after":"export const DEFAULT_WAIT_S = 901;","killedBy":"args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":231,"operator":"number-shift","before":"deps.log(\"start\", `mode=${options.restart ? \"restart\" : \"rotate\"} wait=${options.waitMs / 1000}s`);","after":"deps.log(\"start\", `mode=${options.restart ? \"restart\" : \"rotate\"} wait=${options.waitMs / 1001}s`);","killedBy":null}
+MUTANT {"file":"src/cli/rotate-main.ts","line":246,"operator":"number-shift","before":"if (left.length > 0) return await recover(deps, `${PROCESSES_GONE_MS / 1000}초 뒤에도 남은 프로세스: ${left.join(\" | \")}`);","after":"if (left.length > 0) return await recover(deps, `${PROCESSES_GONE_MS / 1001}초 뒤에도 남은 프로세스: ${left.join(\" | \")}`);","killedBy":null}
+MUTANT {"file":"src/cli/rotate-main.ts","line":95,"operator":"equality-flip","before":"? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")","after":"? raw.filter((entry): entry is Blocker => typeof entry !== \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")","killedBy":"gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:"}
+MUTATION_RESULT seed=100963541 killed=15/20 ms=2011
+MUTATION_EVIDENCE redacted/Developer/zigmini-gateway-wt/rotate-main-eb40bb4f/.omo/evidence/mutation/2026-10-20T144033.138Z-rotate-main-seed100963541.json
+34 | 	mkdirSync(dir, { recursive: true });
+35 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-rotate-main-seed${seed}.json`);
+36 | 	writeFileSync(file, `${JSON.stringify({ target: "improvement 162 zigmini rotate-main (src/cli/rotate-main.ts)", seed, count, candidates: candidates.length,
+37 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+38 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+39 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/cli/rotate-main.ts#relational-flip#0#else if (arg === "--wait" && i + 1 < args.length) {",
++   "src/cli/rotate-main.ts#logical-flip#0#else if (arg === "--wait" && i + 1 < args.length) {",
++   "src/cli/rotate-main.ts#number-shift#1#if (!/^\d+$/.test(value) || Number(value) < 1 || Number(value) > MAX_WAIT_S) return `--wait 값은 1~${MAX_WAIT_S} 사이의 초입니다: ${value}`;",
++   "src/cli/rotate-main.ts#number-shift#0#deps.log("start", `mode=${options.restart ? "restart" : "rotate"} wait=${options.waitMs / 1000}s`);",
++   "src/cli/rotate-main.ts#number-shift#1#if (left.length > 0) return await recover(deps, `${PROCESSES_GONE_MS / 1000}초 뒤에도 남은 프로세스: ${left.join(" | ")}`);",
++ ]
+
+- Expected  - 1
++ Received  + 7
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/rotate-main-eb40bb4f/test/mutation/rotate-main.test.ts:39:51)
+(fail) improvement 162 guard tests kill a seeded sample of code mutants of zigmini rotate-main [2013.46ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [2.02s]
+MUTATION_FILE_FAILED file=rotate-main.test.ts seed=100963541
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=2
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+DONE exit=1

@@ -208,6 +208,7 @@ An update to a version that does not support the zero-downtime switch (including
 | `zigmini pair [--apk]` | Draws the phone registration QR code or the app download QR code |
 | `zigmini consent` | Shows the permission notice and records the consent |
 | `zigmini update [버전] [--force]` | Updates (`버전`: version) |
+| `zigmini rotate-main [--restart] [--wait <초>] [--foreground]` | Moves the main conversation to a fresh engine session, like "새 세션" (New session) in the web. Runs detached and logs to `~/.zigmini/logs/rotate-main.log`. `--restart` stops and starts the gateway first (`<초>`: seconds) |
 | `zigmini migrate` | Copies an old Docker installation (`~/.zigmini-gateway`) to the new layout. The old folder is not changed |
 | `zigmini migrate-run` | Waits until idle, stops the old runtime, backs up, runs migrate and setup, then checks. If this fails, it goes back to the old runtime |
 | `zigmini --version` | Prints the installed version |

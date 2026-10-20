@@ -1,0 +1,32 @@
+$ bun host/heavy-slot.ts run test -- bun "redacted/Developer/zigmini-gateway-wt/rotate-main-eb40bb4f/.omo/evidence/rotate-main-eb40bb4f/isolated-check.ts" "redacted/.zigmini/omo/5.1.35-zgw.3/node_modules/.bin/omo"
+슬롯 대기: test (사용 중: 75635, 83731)
+슬롯 대기: test (사용 중: 75635, 83731)
+2026-10-20T14:41:30.933Z root=/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh prefix=com.zgwtest.rot867678 ports={"web":51789,"bridge":51790,"stt":51791,"tts":51792,"model":51793} omo=redacted/.zigmini/omo/5.1.35-zgw.3/node_modules/.bin/omo
+2026-10-20T14:41:35.011Z cli start exit=0 등록됨: com.zgwtest.rot867678.bridge (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/home/Library/LaunchAgents/com.zgwtest.rot867678.bridge.plist) | 등록됨: com.zgwtest.rot867678.gateway (/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/home/Library/LaunchAgents/com.zgwtest.rot867678.gateway.plist) | 게이트웨이 준비를 기다리는 중 (최대 600초): http://127.0.0.1:51789/api/health | 준비됨: http://127.0.0.1:51789
+2026-10-20T14:41:35.757Z main turn completed: hello before rotation
+2026-10-20T14:41:35.760Z CHECK PASS main has a session in health.rotation: {"blocked":false,"blockedSince":null,"blockers":[]}
+2026-10-20T14:41:36.502Z cli rotate-main --foreground --wait 60 exit=0 ROTATED 이전 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/zh/sessions/zgw-main.jsonl → 새 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/zh/sessions/zgw-main-20261020T144136Z-4bbe774f.jsonl
+2026-10-20T14:41:36.502Z CHECK PASS basic mode exit 0 and ROTATED line: 2026-10-20T14:41:36.495Z [83935] result: ROTATED 이전 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/zh/sessions/zgw-main.jsonl → 새 /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/zh/sessions/zgw-main-20261020T144136Z-4bbe774f.jsonl
+2026-10-20T14:41:36.502Z CHECK PASS basic mode old session file kept, new file differs: /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/zh/sessions/zgw-main.jsonl -> /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/zh/sessions/zgw-main-20261020T144136Z-4bbe774f.jsonl
+2026-10-20T14:41:36.662Z main turn completed: hello after the first rotation
+2026-10-20T14:41:36.726Z cli status exit=0 권한 동의: 검사 안 함(checkout 실행) | com.zgwtest.rot867678.gateway: 실행 중 (pid 83896) | com.zgwtest.rot867678.bridge: 실행 중 (pid 83893) | health: HTTP 200, omo=ready, voice=on
+2026-10-20T14:41:36.754Z cli rotate-main --restart --wait 120 exit=0 분리 실행을 시작했습니다: pid 83985, 모드 재시작 후 교체. 결과: /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/zh/logs/rotate-main.log
+2026-10-20T14:41:36.760Z CHECK PASS restart mode returns at once with a detached runner: runner ps=[83985 83985      0     1] checker pgid=83727
+2026-10-20T14:41:56.803Z CHECK FAIL restart mode ROTATED after stop/start: 2026-10-20T14:41:56.053Z [83985] result: FAILED zigmini stop 실패(exit=1). 교체 요청은 보내지 않았습니다. 다시 켜기 성공
+2026-10-20T14:41:56.803Z CHECK FAIL restart log has every step: steps
+2026-10-20T14:41:56.806Z CHECK PASS gateway ready after restart: 권한 동의: 검사 안 함(checkout 실행) | com.zgwtest.rot867678.gateway: 실행 중 (pid 83896) | com.zgwtest.rot867678.bridge: 실행 중 (pid 83893) | health: HTTP 200, omo=ready, voice=on
+2026-10-20T14:41:57.441Z main turn completed: hello after the restart rotation
+2026-10-20T14:41:57.579Z cli stop --uninstall exit=0 중지됨: com.zgwtest.rot867678.gateway | 삭제됨: /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/home/Library/LaunchAgents/com.zgwtest.rot867678.gateway.plist | 중지됨: com.zgwtest.rot867678.bridge | 삭제됨: /private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/home/Library/LaunchAgents/com.zgwtest.rot867678.bridge.plist
+2026-10-20T14:41:57.727Z processes left with cwd in root: n/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/home
+n/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/home
+n/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/home
+n/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/home
+2026-10-20T14:41:57.754Z processes left with root in command: n/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/home
+n/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/home
+n/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/home
+n/private/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-rotiso-Z9AnJh/home
+2026-10-20T14:41:57.762Z launchd jobs left with com.zgwtest.rot867678: none
+2026-10-20T14:41:57.829Z root removed: true
+2026-10-20T14:41:57.829Z SUMMARY 5/7 pass
+error: script "heavy" exited with code 1
+DONE exit=1

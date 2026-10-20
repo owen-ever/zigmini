@@ -1,0 +1,60 @@
+$ bun host/heavy-slot.ts run mutation -- bun run test:mutation rotate-main
+$ bun scripts/mutation-run.ts rotate-main
+MUTATION_LOCK taken=/tmp/zgw-heavy.lock pid=84645
+bun test v1.4.2 (744846f84)
+
+test/mutation/rotate-main.test.ts:
+MUTATION_SEED seed=1199624823 sample=20 candidates=133 excluded=0
+MUTATION_CONTROL ms=54 limit=10000
+MUTANT {"file":"src/cli/rotate-main.ts","line":59,"operator":"logical-flip","before":"if (!/^\\d+$/.test(value) || Number(value) < 1 || Number(value) > MAX_WAIT_S) return `--wait 값은 1~${MAX_WAIT_S} 사이의 초입니다: ${value}`;","after":"if (!/^\\d+$/.test(value) || Number(value) < 1 && Number(value) > MAX_WAIT_S) return `--wait 값은 1~${MAX_WAIT_S} 사이의 초입니다: ${value}`;","killedBy":"args-parse-and-runner-roundtrip: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":192,"operator":"statement-deletion","before":"if (waited.kind !== \"ready\") return stopped(deps, waited, options.waitMs);","after":"","killedBy":"basic-wait-has-an-upper-limit: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":140,"operator":"negation-removal","before":"if (!basename(outcome.to).startsWith(`zgw-${CONV}-`)) problems.push(\"새 세션 파일 이름이 main 세션이 아닙니다\");","after":"if (basename(outcome.to).startsWith(`zgw-${CONV}-`)) problems.push(\"새 세션 파일 이름이 main 세션이 아닙니다\");","killedBy":"rotation-problems-check-every-field: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":95,"operator":"equality-flip","before":"? raw.filter((entry): entry is Blocker => typeof entry === \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")","after":"? raw.filter((entry): entry is Blocker => typeof entry !== \"object\" && entry !== null && typeof (entry as Blocker).kind === \"string\")","killedBy":"gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":172,"operator":"relational-flip","before":"if (deps.now() >= deadline) return { kind: \"timeout\", why: state.why };","after":"if (deps.now() > deadline) return { kind: \"timeout\", why: state.why };","killedBy":"basic-wait-has-an-upper-limit: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":185,"operator":"number-shift","before":"return finish(deps, EXIT_TIMEOUT, `TIMEOUT ${waitMs / 1000}초 안에 main 차례가 끝나지 않아 교체하지 않았습니다. 마지막 상태: ${waited.why}`);","after":"return finish(deps, EXIT_TIMEOUT, `TIMEOUT ${waitMs / 1001}초 안에 main 차례가 끝나지 않아 교체하지 않았습니다. 마지막 상태: ${waited.why}`);","killedBy":null}
+MUTANT {"file":"src/cli/rotate-main.ts","line":172,"operator":"statement-deletion","before":"if (deps.now() >= deadline) return { kind: \"timeout\", why: state.why };","after":"","killedBy":"timeout: no verdict in 10000 ms (SIGKILL)"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":56,"operator":"equality-flip","before":"else if (arg === \"--foreground\" && !foreground) foreground = true;","after":"else if (arg !== \"--foreground\" && !foreground) foreground = true;","killedBy":"args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":227,"operator":"number-shift","before":"return finish(deps, EXIT_FAILED, `FAILED ${why}. 교체 요청은 보내지 않았습니다. 다시 켜기 ${code === 0 ? \"성공\" : `실패(exit=${code}) - zigmini start를 직접 실행하세요`}`);","after":"return finish(deps, EXIT_FAILED, `FAILED ${why}. 교체 요청은 보내지 않았습니다. 다시 켜기 ${code === 1 ? \"성공\" : `실패(exit=${code}) - zigmini start를 직접 실행하세요`}`);","killedBy":"restart-failed-start-retries-once-and-never-rotates: FAILED zigmini start 실패(exit=1). 교체 요청은 보내지 않았습니다. 다시 켜기 실패(exit=0) - zigmini start를 직접 실행하세요"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":123,"operator":"number-shift","before":"if (other.length > 0) return { kind: \"blocked\", why: `교체를 막는 원인: ${describeBlockers(health.blockers)}` };","after":"if (other.length > 1) return { kind: \"blocked\", why: `교체를 막는 원인: ${describeBlockers(health.blockers)}` };","killedBy":"gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":241,"operator":"number-shift","before":"deps.log(\"precheck\", `active=${waited.health.active ?? \"?\"} parked-main=0`);","after":"deps.log(\"precheck\", `active=${waited.health.active ?? \"?\"} parked-main=1`);","killedBy":null}
+MUTANT {"file":"src/cli/rotate-main.ts","line":56,"operator":"negation-removal","before":"else if (arg === \"--foreground\" && !foreground) foreground = true;","after":"else if (arg === \"--foreground\" && foreground) foreground = true;","killedBy":"args-parse-and-runner-roundtrip: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":227,"operator":"equality-flip","before":"return finish(deps, EXIT_FAILED, `FAILED ${why}. 교체 요청은 보내지 않았습니다. 다시 켜기 ${code === 0 ? \"성공\" : `실패(exit=${code}) - zigmini start를 직접 실행하세요`}`);","after":"return finish(deps, EXIT_FAILED, `FAILED ${why}. 교체 요청은 보내지 않았습니다. 다시 켜기 ${code !== 0 ? \"성공\" : `실패(exit=${code}) - zigmini start를 직접 실행하세요`}`);","killedBy":"restart-failed-start-retries-once-and-never-rotates: FAILED zigmini start 실패(exit=1). 교체 요청은 보내지 않았습니다. 다시 켜기 실패(exit=0) - zigmini start를 직접 실행하세요"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":59,"operator":"logical-flip","before":"if (!/^\\d+$/.test(value) || Number(value) < 1 || Number(value) > MAX_WAIT_S) return `--wait 값은 1~${MAX_WAIT_S} 사이의 초입니다: ${value}`;","after":"if (!/^\\d+$/.test(value) && Number(value) < 1 || Number(value) > MAX_WAIT_S) return `--wait 값은 1~${MAX_WAIT_S} 사이의 초입니다: ${value}`;","killedBy":"args-parse-and-runner-roundtrip: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":121,"operator":"equality-flip","before":"if (health.blockers === null) return { kind: \"blocked\", why: \"main 대화에 엔진 세션이 없습니다(교체할 세션 없음)\" };","after":"if (health.blockers !== null) return { kind: \"blocked\", why: \"main 대화에 엔진 세션이 없습니다(교체할 세션 없음)\" };","killedBy":"gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":120,"operator":"statement-deletion","before":"if (health.maintenanceHeld) return { kind: \"wait\", why: \"업데이트·유지보수 진행 중\" };","after":"","killedBy":"gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":223,"operator":"number-shift","before":"if (code !== 0) {","after":"if (code !== 1) {","killedBy":"restart-failed-stop-or-lingering-process-starts-again-without-rotating: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":124,"operator":"number-shift","before":"if (health.blockers.length > 0) return { kind: \"wait\", why: `main 차례 진행 중: ${describeBlockers(health.blockers)}` };","after":"if (health.blockers.length > 1) return { kind: \"wait\", why: `main 차례 진행 중: ${describeBlockers(health.blockers)}` };","killedBy":"gate-waits-only-for-main-turn-update-and-engine: Expected values to be strictly equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":139,"operator":"equality-flip","before":"if (dirname(outcome.to) !== dirname(outcome.from)) problems.push(\"새 세션 파일이 다른 폴더에 있습니다\");","after":"if (dirname(outcome.to) === dirname(outcome.from)) problems.push(\"새 세션 파일이 다른 폴더에 있습니다\");","killedBy":"rotation-problems-check-every-field: Expected values to be strictly deep-equal:"}
+MUTANT {"file":"src/cli/rotate-main.ts","line":223,"operator":"equality-flip","before":"if (code !== 0) {","after":"if (code === 0) {","killedBy":"restart-failed-stop-or-lingering-process-starts-again-without-rotating: Expected values to be strictly deep-equal:"}
+MUTATION_RESULT seed=1199624823 killed=18/20 ms=12012
+MUTATION_EVIDENCE redacted/Developer/zigmini-gateway-wt/rotate-main-eb40bb4f/.omo/evidence/mutation/2026-10-20T144256.695Z-rotate-main-seed1199624823.json
+34 | 	mkdirSync(dir, { recursive: true });
+35 | 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-rotate-main-seed${seed}.json`);
+36 | 	writeFileSync(file, `${JSON.stringify({ target: "improvement 162 zigmini rotate-main (src/cli/rotate-main.ts)", seed, count, candidates: candidates.length,
+37 | 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
+38 | 	console.log(`MUTATION_EVIDENCE ${file}`);
+39 | 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
+                                                       ^
+error: expect(received).toEqual(expected)
+
+- []
++ [
++   "src/cli/rotate-main.ts#number-shift#0#return finish(deps, EXIT_TIMEOUT, `TIMEOUT ${waitMs / 1000}초 안에 main 차례가 끝나지 않아 교체하지 않았습니다. 마지막 상태: ${waited.why}`);",
++   "src/cli/rotate-main.ts#number-shift#0#deps.log("precheck", `active=${waited.health.active ?? "?"} parked-main=0`);",
++ ]
+
+- Expected  - 1
++ Received  + 4
+
+      at <anonymous> (redacted/Developer/zigmini-gateway-wt/rotate-main-eb40bb4f/test/mutation/rotate-main.test.ts:39:51)
+(fail) improvement 162 guard tests kill a seeded sample of code mutants of zigmini rotate-main [12013.73ms]
+
+ 0 pass
+ 1 fail
+ 1 expect() calls
+Ran 1 test across 1 file. [12.02s]
+MUTATION_FILE_FAILED file=rotate-main.test.ts seed=1199624823
+MUTATION_RUN files=1 passed=0 failed=1 timedOut=0 notRun=0 seconds=12
+error: script "test:mutation" exited with code 1
+error: script "heavy" exited with code 1
+DONE exit=1
