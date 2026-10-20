@@ -1,0 +1,31 @@
+diff --git a/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js b/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js
+@@ -584,7 +584,17 @@
+      * the failure response otherwise, exactly as an open does.
+      */
+     reopenParked(entry) {
+-        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: false });
++        return this.open(parkedOpenCommand(entry), undefined, { reply: false, defaults: false, releaseUnowned: true });
++    }
++    /**
++     * zgw (rotation after a handoff): the registry counts one attachment for every open, and an owner-less reopen has no
++     * connection that could ever release it, so a later close by the real owner left the session open. Release it as a
++     * detach: a retained entry stays open at zero attachments, exactly as when its last client leaves.
++     */
++    releaseUnownedReopen(sessionId) {
++        if (this.draining || this.registry.peek(sessionId)?.retainOnDisconnect !== true)
++            return false;
++        return this.tryClaimClose(sessionId, { drainAttachments: false, detach: true }) !== undefined;
+     }
+     async open(command, owner, options) {
+         // A parked session's reopen replays what its park recorded; a field it left empty stays empty
+@@ -729,6 +739,8 @@
+                 this.releaseOwnerAttachment(owner, openedSession.sessionId);
+                 await this.releaseOwnedSession(openedSession.sessionId);
+             }
++            if (owner === undefined && options?.releaseUnowned === true)
++                this.releaseUnownedReopen(openedSession.sessionId);
+             const replyState = entry.worker?.snapshot?.state ?? (entry.runtime ? buildRpcSessionState(entry.runtime.session) : undefined);
+             if (!replyState)
+                 throw new Error("Session state was not created");

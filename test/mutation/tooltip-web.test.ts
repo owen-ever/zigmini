@@ -27,7 +27,7 @@ async function runWebMutant(mutant: Mutant): Promise<MutantResult> {
 	}
 }
 
-test("Bug 90 and 160 guard tests kill a seeded sample of code mutants of web/tooltip.js", async () => {
+test("Bug 90 and 161 guard tests kill a seeded sample of code mutants of web/tooltip.js", async () => {
 	const seed = process.env.ZGW_MUTATION_SEED ? Number(process.env.ZGW_MUTATION_SEED) : Math.floor(Math.random() * 2 ** 31);
 	const count = Number(process.env.ZGW_MUTATION_COUNT ?? 16);
 	const budgetMs = 120_000;
@@ -49,7 +49,7 @@ test("Bug 90 and 160 guard tests kill a seeded sample of code mutants of web/too
 	const dir = process.env.ZGW_MUTATION_EVIDENCE_DIR ?? join(import.meta.dir, "../../.omo/evidence/mutation");
 	mkdirSync(dir, { recursive: true });
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-tooltip-web-seed${seed}.json`);
-	writeFileSync(file, `${JSON.stringify({ target: "bug 90 / bug 160 web/tooltip.js", seed, count, candidates: candidates.length,
+	writeFileSync(file, `${JSON.stringify({ target: "bug 90 / bug 161 web/tooltip.js", seed, count, candidates: candidates.length,
 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
 	console.log(`MUTATION_EVIDENCE ${file}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);

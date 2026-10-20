@@ -5,7 +5,7 @@ import * as web from "../../web/tooltip.js";
 import { GUARDS } from "./tooltip-web.guards.ts";
 
 // Bug 90: the web draws its own tooltip instead of relying on the browser's title tooltip.
-// Bug 160: only 새 세션, the voice buttons, 확인함 and 이벤트 keep a tooltip.
+// Bug 161: only 새 세션, the voice buttons, 확인함 and 이벤트 keep a tooltip.
 
 for (const guard of GUARDS) test(`tooltip-web guard: ${guard.name}`, () => guard.run(web));
 

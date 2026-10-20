@@ -1,5 +1,35 @@
 # Gateway OMO patches
 
+## OMO 5.1.35 revision 4: phantom attachment after a handoff reopen (2026-10-20)
+
+The manifest now has `"revision": 4`, so `buildPatched` builds `5.1.35-zgw.4`.
+`omo-5.1.35-phantom-attach.patch` is applied last and changes one file,
+`modes/rpc/session-command-router.js`, which revision 3 already changes.
+
+Why: production, 2026-10-20 13:02:11Z. After an engine handoff, the successor host
+reopens each handoff-parked session with `router.reopenParked(entry)`, which calls
+`open(command, undefined, { reply: false })`: an open with no connection. The
+registry counts one attachment for every open, and no connection owns this one, so
+nothing ever released it. The gateway's own `open_session` for main made the count
+2. The rotation's `close_session` released only the gateway's attachment, so the
+entry stayed open, `list_sessions` still listed it, and `rotateSession` threw
+`session_retirement_unconfirmed`. The gateway cannot send a second close: a
+connection that owns no attachment gets `unknown_session`.
+
+Fix: `reopenParked` passes `releaseUnowned: true`. After such an owner-less open
+succeeds, `releaseUnownedReopen()` releases that attachment as a detach (the same
+claim as a dropped client's `releaseOwnedSession`): the retained entry stays open
+at zero attachments, keeps its runtime and its path, and the next close by the
+real owner finalizes it. A draining host or a non-retained entry keeps the count.
+
+Tests: `test/unit/engine-phantom-attach.test.ts` applies the patch to the
+revision 3 router in `test/fixtures/engine/phantom-attach/` (with the stock
+`session-teardown.js` for the real attachment counting) and checks the manifest
+hashes; `test/mutation/engine-phantom-attach.test.ts` mutates the patch lines;
+`test/contract/reopened-rotation.contract.test.ts` drains a real engine host,
+lets the successor reopen main, and rotates main through the real Hub. It fails
+with `session_retirement_unconfirmed` on `5.1.35-zgw.3`.
+
 ## OMO 5.1.35 revision 3: question capability (bug 151, work 5c9aa410, 2026-10-20)
 
 The manifest now has `"revision": 3`, so `buildPatched` builds `5.1.35-zgw.3`.

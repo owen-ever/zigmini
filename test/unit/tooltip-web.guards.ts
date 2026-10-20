@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type * as WebModule from "../../web/tooltip.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
-// Mutation guard tests for bugs 90 and 160 (web/tooltip.js, the page-drawn tooltip). They take the module as
+// Mutation guard tests for bugs 90 and 161 (web/tooltip.js, the page-drawn tooltip). They take the module as
 // a parameter so the mutation run can execute them against a mutated copy.
 
 export type Modules = typeof WebModule;
@@ -52,7 +52,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		m.adoptTitle(none);
 		strictEqual(none.getAttribute("data-tip"), "keep");
 	} },
-	{ name: "any other title leaves no tip at all and stays only as aria-description (bug 160)", run: (m) => {
+	{ name: "any other title leaves no tip at all and stays only as aria-description (bug 161)", run: (m) => {
 		const input = new FakeEl({ title: "Enter 전송, Shift+Enter 줄바꿈" });
 		m.adoptTitle(input);
 		deepStrictEqual([input.hasAttribute("title"), input.hasAttribute("data-tip"), input.getAttribute("aria-description")], [false, false, "Enter 전송, Shift+Enter 줄바꿈"]);
