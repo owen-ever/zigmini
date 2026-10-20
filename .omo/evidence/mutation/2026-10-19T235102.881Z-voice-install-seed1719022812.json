@@ -1,0 +1,187 @@
+{
+  "target": "Todo 26 voice on demand (src/voice/install.ts, src/voice/agents.ts, voice parts of launchd, voice-setting, voice-api, doctor)",
+  "seed": 1719022812,
+  "count": 16,
+  "candidates": 122,
+  "excluded": {},
+  "ms": 2602,
+  "results": [
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (typeof model !== \"string\") return null;",
+      "file": "src/voice/install.ts",
+      "line": 196,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof model !== \"string\") return null;",
+      "after": "",
+      "killedBy": "model-lines-become-progress-messages-and-other-lines-are-ignored: {\"model\":3,\"state\":\"done\"}",
+      "verdict": "killed",
+      "ms": 138
+    },
+    {
+      "id": "src/voice/install.ts#number-shift#1#if (!/^[0-9a-f]{64}$/.test(sha256) || url !== `${UV_URL_PREFIX}${version}/${asset}`) {",
+      "file": "src/voice/install.ts",
+      "line": 110,
+      "operator": "number-shift",
+      "before": "\tif (!/^[0-9a-f]{64}$/.test(sha256) || url !== `${UV_URL_PREFIX}${version}/${asset}`) {",
+      "after": "\tif (!/^[0-9a-f]{65}$/.test(sha256) || url !== `${UV_URL_PREFIX}${version}/${asset}`) {",
+      "killedBy": "the-uv-lock-must-be-a-pinned-github-uv-release: host/voice/uv.lock.json 형식이 맞지 않습니다",
+      "verdict": "killed",
+      "ms": 143
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (!existsSync(unpacked)) throw new VoiceInstallError(\"uv_archive_invalid\", `uv 압축 파일 안에 uv 실행 파일이 없습니다`);",
+      "file": "src/voice/install.ts",
+      "line": 165,
+      "operator": "statement-deletion",
+      "before": "\tif (!existsSync(unpacked)) throw new VoiceInstallError(\"uv_archive_invalid\", `uv 압축 파일 안에 uv 실행 파일이 없습니다`);",
+      "after": "",
+      "killedBy": "an-archive-without-uv-fails-the-uv-step: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 91
+    },
+    {
+      "id": "src/cli/launchd.ts#logical-flip#0#return existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice !== null && arg.startsWith(voice))) ? \"ours\" : \"foreign\";",
+      "file": "src/cli/launchd.ts",
+      "line": 256,
+      "operator": "logical-flip",
+      "before": "\treturn existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) || (voice !== null && arg.startsWith(voice))) ? \"ours\" : \"foreign\";",
+      "after": "\treturn existing.args.some((arg) => arg.startsWith(`${ctx.packageRoot}/`) && (voice !== null && arg.startsWith(voice))) ? \"ours\" : \"foreign\";",
+      "killedBy": "voice-on-registers-both-agents-and-voice-off-boots-them-out-and-removes-the-plists: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "src/voice-api.ts#equality-flip#0#if (installer === null) return Response.json({ error: \"not_installable\" }, { status: 409 });",
+      "file": "src/voice-api.ts",
+      "line": 64,
+      "operator": "equality-flip",
+      "before": "\tif (installer === null) return Response.json({ error: \"not_installable\" }, { status: 409 });",
+      "after": "\tif (installer !== null) return Response.json({ error: \"not_installable\" }, { status: 409 });",
+      "killedBy": "the-install-endpoint-starts-only-from-the-web-port-and-only-once: null is not an object (evaluating 'installer.status')",
+      "verdict": "killed",
+      "ms": 149
+    },
+    {
+      "id": "src/voice/install.ts#statement-deletion#0#if (this.running !== null) return null;",
+      "file": "src/voice/install.ts",
+      "line": 308,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.running !== null) return null;",
+      "after": "",
+      "killedBy": "the-installer-runs-one-install-at-a-time-and-keeps-the-last-progress: a second start while running is refused",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "src/cli/doctor.ts#equality-flip#0#if (voiceInstall !== null && voiceInstall.on && !voiceInstall.installed) {",
+      "file": "src/cli/doctor.ts",
+      "line": 119,
+      "operator": "equality-flip",
+      "before": "\tif (voiceInstall !== null && voiceInstall.on && !voiceInstall.installed) {",
+      "after": "\tif (voiceInstall === null && voiceInstall.on && !voiceInstall.installed) {",
+      "killedBy": "doctor-warns-only-when-voice-is-on-but-not-installed: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 151
+    },
+    {
+      "id": "src/voice/install.ts#relational-flip#0#if (errors.length > 0) throw new VoiceInstallError(\"launchd_failed\", errors.join(\"\\n\"));",
+      "file": "src/voice/install.ts",
+      "line": 214,
+      "operator": "relational-flip",
+      "before": "\tif (errors.length > 0) throw new VoiceInstallError(\"launchd_failed\", errors.join(\"\\n\"));",
+      "after": "\tif (errors.length >= 0) throw new VoiceInstallError(\"launchd_failed\", errors.join(\"\\n\"));",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: ",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/voice/install.ts#number-shift#0#else if (step === \"models\") await fetchModels(ctx, deps, i + 1);",
+      "file": "src/voice/install.ts",
+      "line": 232,
+      "operator": "number-shift",
+      "before": "\t\telse if (step === \"models\") await fetchModels(ctx, deps, i + 1);",
+      "after": "\t\telse if (step === \"models\") await fetchModels(ctx, deps, i + 2);",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/voice/agents.ts#negation-removal#0#if (!enabled) {",
+      "file": "src/voice/agents.ts",
+      "line": 39,
+      "operator": "negation-removal",
+      "before": "\t\tif (!enabled) {",
+      "after": "\t\tif (enabled) {",
+      "killedBy": "voice-on-registers-both-agents-and-voice-off-boots-them-out-and-removes-the-plists: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 148
+    },
+    {
+      "id": "src/voice/install.ts#logical-flip#0#if (done.includes(step) && (step !== \"uv\" || existsSync(layout.uv))) continue;",
+      "file": "src/voice/install.ts",
+      "line": 227,
+      "operator": "logical-flip",
+      "before": "\t\tif (done.includes(step) && (step !== \"uv\" || existsSync(layout.uv))) continue;",
+      "after": "\t\tif (done.includes(step) || (step !== \"uv\" || existsSync(layout.uv))) continue;",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/voice/install.ts#logical-flip#1#if (done.includes(step) && (step !== \"uv\" || existsSync(layout.uv))) continue;",
+      "file": "src/voice/install.ts",
+      "line": 227,
+      "operator": "logical-flip",
+      "before": "\t\tif (done.includes(step) && (step !== \"uv\" || existsSync(layout.uv))) continue;",
+      "after": "\t\tif (done.includes(step) && (step !== \"uv\" && existsSync(layout.uv))) continue;",
+      "killedBy": "a-failed-step-restarts-at-that-step-and-keeps-the-finished-ones: uv is not downloaded again",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/voice-api.ts#number-shift#0#if (installer.start() === null) return Response.json({ error: \"install_running\" }, { status: 409 });",
+      "file": "src/voice-api.ts",
+      "line": 66,
+      "operator": "number-shift",
+      "before": "\tif (installer.start() === null) return Response.json({ error: \"install_running\" }, { status: 409 });",
+      "after": "\tif (installer.start() === null) return Response.json({ error: \"install_running\" }, { status: 410 });",
+      "killedBy": "the-install-endpoint-starts-only-from-the-web-port-and-only-once: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 162
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#else if (step === \"models\") await fetchModels(ctx, deps, i + 1);",
+      "file": "src/voice/install.ts",
+      "line": 232,
+      "operator": "equality-flip",
+      "before": "\t\telse if (step === \"models\") await fetchModels(ctx, deps, i + 1);",
+      "after": "\t\telse if (step !== \"models\") await fetchModels(ctx, deps, i + 1);",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/voice/install.ts#equality-flip#0#if (sha256Hex(bytes) !== lock.sha256) {",
+      "file": "src/voice/install.ts",
+      "line": 156,
+      "operator": "equality-flip",
+      "before": "\tif (sha256Hex(bytes) !== lock.sha256) {",
+      "after": "\tif (sha256Hex(bytes) === lock.sha256) {",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: uv 0.0.1 내려받기의 sha256이 고정 값과 다릅니다. 설치를 중단했습니다",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/voice/install.ts#relational-flip#0#for (let i = 0; i < total; i++) {",
+      "file": "src/voice/install.ts",
+      "line": 225,
+      "operator": "relational-flip",
+      "before": "\tfor (let i = 0; i < total; i++) {",
+      "after": "\tfor (let i = 0; i <= total; i++) {",
+      "killedBy": "a-full-install-runs-every-step-in-order-and-writes-installed-json-last: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 72
+    }
+  ],
+  "survivors": []
+}
