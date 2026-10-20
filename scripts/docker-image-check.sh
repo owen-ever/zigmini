@@ -6,7 +6,7 @@
 #   1. 빌드      zigmini-gateway:qa-<시각> 이미지를 만듭니다. 운영 태그 dev, previous 는 쓰지 않습니다.
 #   2. 실행      zigmini-qa-<시각> 컨테이너를 시험 포트(웹 18780, 앱 18781)와 임시 데이터 폴더로 띄웁니다.
 #   3. 확인      /api/health 가 200 이고 ok 필드가 있는지, 컨테이너 안에서 /version 채팅 답과 같은 함수
-#                (createVersionReport)가 패키지 버전과 OMO 고정 버전을 보이는지 봅니다.
+#                (createVersionReport)가 패키지 버전과 엔진 고정 버전을 보이는지 봅니다.
 #   4. 정리      컨테이너, 이미지, 임시 폴더를 지웁니다. 실패해도 정리합니다.
 #
 # 운영 컨테이너, 이미지 태그, 볼륨, compose 프로젝트는 건드리지 않습니다. docker compose 를 쓰지 않습니다.
@@ -51,7 +51,7 @@ PKG_VERSION="$(json_field package.json version)"
 COMPAT=src/engine/compat.json
 OMO_PIN="$(json_field "$COMPAT" omo)"
 [ -n "$PKG_VERSION" ] || fail "package.json 에서 버전을 읽지 못했습니다."
-[ -n "$OMO_PIN" ] || fail "$COMPAT 에서 OMO 고정 버전을 읽지 못했습니다."
+[ -n "$OMO_PIN" ] || fail "$COMPAT 에서 엔진 고정 버전을 읽지 못했습니다."
 
 docker info >/dev/null 2>&1 || fail "Docker 데몬에 연결하지 못했습니다."
 
@@ -96,8 +96,8 @@ console.log(await report());
 ')" || fail "컨테이너 안에서 createVersionReport 를 실행하지 못했습니다."
 echo "$report" | sed 's/^/  /'
 echo "$report" | grep -qF "게이트웨이: $PKG_VERSION " || fail "버전 답에 패키지 버전 $PKG_VERSION 이 없습니다."
-echo "$report" | grep -qF "고정 omo $OMO_PIN" || fail "버전 답에 OMO 고정 버전 $OMO_PIN 이 없습니다."
+echo "$report" | grep -qF "고정 엔진 $OMO_PIN" || fail "버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다."
 # endregion checks
 
 echo "[4/4] 정리"
-echo "통과: 패키지 버전 $PKG_VERSION, OMO 고정 버전 $OMO_PIN"
+echo "통과: 패키지 버전 $PKG_VERSION, 엔진 고정 버전 $OMO_PIN"

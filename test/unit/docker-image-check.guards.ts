@@ -46,7 +46,7 @@ printf '%s' "\${FAKE_HEALTH_CODE:-200}"
 `;
 
 const GOOD_REPORT = (version: string, omo: string) =>
-	`버전 정보\n· 게이트웨이: ${version} (빌드 커밋 qa-1)\n· 엔진: 확인 실패 (엔진 연결 상태 disconnected) · 저장소 고정 엔진 ${omo} / senpi 1\n· 최신 OMO: 확인 실패 (offline)`;
+	`버전 정보\n· 게이트웨이: ${version} (빌드 커밋 qa-1)\n· 엔진: 확인 실패 (엔진 연결 상태 disconnected) · 저장소 고정 엔진 ${omo} / senpi 1\n· 최신 엔진: 확인 실패 (offline)`;
 let runSequence = 0;
 
 export interface Result {
@@ -154,7 +154,7 @@ export const GUARDS: readonly Guard[] = [
 			strictEqual(result.dataLeft, false, "temporary data folder left behind");
 			strictEqual(result.curls, 1);
 			ok(runCall.includes("-e ZGW_TTS_MODEL=Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"), runCall);
-			match(result.stdout, /통과: 패키지 버전 9\.9\.9-test, OMO 고정 버전 7\.7\.7/);
+			match(result.stdout, /통과: 패키지 버전 9\.9\.9-test, 엔진 고정 버전 7\.7\.7/);
 			strictEqual(result.leftover, false);
 		},
 	},
@@ -209,7 +209,7 @@ export const GUARDS: readonly Guard[] = [
 	{
 		name: "a version answer without the pinned OMO version exits 1",
 		run(script) {
-			expectCleanFailure(run(script, { env: { FAKE_REPORT: GOOD_REPORT("9.9.9-test", "0.0.1") } }), /OMO 고정 버전 7\.7\.7/);
+			expectCleanFailure(run(script, { env: { FAKE_REPORT: GOOD_REPORT("9.9.9-test", "0.0.1") } }), /엔진 고정 버전 7\.7\.7/);
 		},
 	},
 	{
@@ -232,9 +232,9 @@ export const GUARDS: readonly Guard[] = [
 		run(script) {
 			const moved = run(script, { pinnedOmo: "8.8.8" });
 			strictEqual(moved.exit, 0, moved.stderr);
-			match(moved.stdout, /OMO 고정 버전 8\.8\.8/);
+			match(moved.stdout, /엔진 고정 버전 8\.8\.8/);
 			const stale = run(script, { pinnedOmo: "8.8.8", env: { FAKE_REPORT: GOOD_REPORT("9.9.9-test", "7.7.7") } });
-			expectCleanFailure(stale, /OMO 고정 버전 8\.8\.8/);
+			expectCleanFailure(stale, /엔진 고정 버전 8\.8\.8/);
 		},
 	},
 	{
