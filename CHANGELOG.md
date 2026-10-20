@@ -7,6 +7,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 - Main session rotation after an update no longer fails with session_retirement_unconfirmed: engine revision 4 (5.1.35-zgw.4) releases the attachment a successor host kept when it reopened a parked session without a connection (bug 156). Needs the engine replacement that ships with the release.
 - The web settings "update finished … reload the page" line no longer stays after reloading on the new version (bug 157).
 - 웹 툴팁을 새 세션, 음성 관련 버튼(음성 켜짐/꺼짐, 음성 설치, 박수 감지, 호출어, 음성 답변, 마이크), 확인함, 이벤트 버튼에만 남깁니다. 채팅 입력창, 설정 "정리" 목록 등 다른 요소에는 페이지 툴팁도 브라우저 기본 툴팁도 뜨지 않습니다. 설명은 화면 읽기용 `aria-description`으로 남습니다. 단축키 동작과 호환성은 바뀌지 않습니다(버그 161).
+- 웹 설정 "정리" 목록의 후보 수 옆에 "전체 선택" 체크박스를 둡니다. 누르면 모든 후보를 고르거나 모두 풉니다. 일부만 고르면 중간 상태로 보입니다. "선택한 항목 정리" 버튼 규칙과 호환성은 바뀌지 않습니다(개선 142).
 - New `zigmini rotate-main [--restart] [--wait <초>] [--foreground]` moves the main conversation to a fresh engine session (the web "새 세션" request) from the CLI. It runs detached, waits for main's turn, logs to `~/.zigmini/logs/rotate-main.log` and ends with ROTATED, FAILED, BLOCKED or TIMEOUT. `--restart` stops and starts the gateway first. Operators no longer need temporary scripts. Running it on production still needs operator permission each time. Compatibility: new command only, nothing else changes (improvement 162).
 
 ## 0.8.0-beta.5 - 2026-10-20

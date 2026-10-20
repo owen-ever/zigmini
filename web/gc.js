@@ -39,6 +39,17 @@ export function gcView(report) {
 	return { summary, rows, error: false };
 }
 
+// Improvement 142: the 전체 선택 box beside the summary. It is hidden with no rows, checked when every row is ticked and
+// indeterminate when only some are.
+export function selectAllState(ticked, total) {
+	return { hidden: total === 0, checked: total > 0 && ticked === total, indeterminate: ticked > 0 && ticked < total };
+}
+
+// A click on 전체 선택 ticks every row unless every row was already ticked; then it clears them all.
+export function selectAllTarget(ticked, total) {
+	return ticked < total;
+}
+
 export function cleanRequest(ids) {
 	return { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids: [...ids] }) };
 }
