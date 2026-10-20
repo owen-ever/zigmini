@@ -3422,14 +3422,23 @@ async function checkUpdateNow() {
 	else showUpdateError(checkFailedLine(res?.status ?? 0));
 }
 
+// The version this page first loaded on: a stored ok result that ended there is stale after a reload (live update.result is not filtered).
+let pageVersion = null;
+
 function loadUpdateStatus() {
 	fetch(UPDATE_STATUS_PATH)
 		.then((res) => (res.ok ? res.json() : null))
-		.then(renderUpdate)
-		.catch((error) => console.warn("update status load:", error));
-	fetch(UPDATE_STATE_PATH)
+		.catch((error) => {
+			console.warn("update status load:", error);
+			return null;
+		})
+		.then((status) => {
+			renderUpdate(status);
+			if (pageVersion === null && typeof status?.current === "string") pageVersion = status.current;
+			return fetch(UPDATE_STATE_PATH);
+		})
 		.then((res) => (res.ok ? res.json() : null))
-		.then((state) => showUpdateProgress(progressLine(state)))
+		.then((state) => showUpdateProgress(progressLine(state, pageVersion)))
 		.catch((error) => console.warn("update state load:", error));
 }
 
