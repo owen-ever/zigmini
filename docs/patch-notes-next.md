@@ -371,12 +371,11 @@
 - **원인(추정):** 이번 main 세션(`zgw-main-20261014T140134Z-0cf6d392`)은 0.8.0-beta.4 업데이트(2026-10-20 07:47 KST, 슬롯 b) 때 새 엔진 호스트가 다시 연 세션으로 보입니다. bridge-b 로그에 이 세션의 "successor reopen parked session … session_held" 실패가 여러 번 있고, 이후 재시도가 성공한 기록은 로그에서 찾지 못했습니다. 세션을 처음 연 연결이 없는 결합이 만들어진 정확한 순간은 확인하지 못했습니다.
 - **시작 시점:** 확인된 가장 이른 사례는 2026-10-20 09:58 KST입니다(`/api/decisions`에 남은 기록이 이 4건뿐입니다). 추정 시작은 연결 없는 재개를 하는 무중단 이관이 들어온 뒤의 업데이트(0.8.0-beta.2 이후, 엔진 5.1.35-zgw)입니다. degrade 코드 자체는 엔진 5.1.30-zgw에도 있으므로 엔진 교체만의 문제가 아닙니다.
 - **영향:** 연결 없이 다시 열린 세션 모두입니다. main 세션과, 이관 때 넘겨받은 작업 세션 모두 해당합니다(작업 세션 사례는 미확인, 같은 코드 경로라 추정). 새로 연 세션은 정상입니다. 세션을 닫고 새로 열면(main 교체) 정상으로 돌아올 것으로 추정합니다.
-- **해결안 후보:**
-  1. (추천) 엔진 패치: 세션 id 없는 `set_client_info`가 오거나 연결이 세션에 붙을 때, 그 연결의 기능 목록을 이미 만든 세션 결합의 `clientCapabilities`에도 넣습니다. 또는 `reopenParked` 결합이 이관 전 기능 목록을 기록에서 되살립니다. 원인 위치를 직접 고치므로 main·작업 질문 모두 한 장의 카드로 돌아옵니다.
-  2. 게이트웨이 브리지: 세션을 붙인 뒤(attach 후) 세션 id를 넣은 `set_client_info`를 한 번 더 보냅니다. 엔진 결합 경로로 기능 목록이 들어가는지 먼저 확인해야 합니다. 엔진 패치가 필요 없으면 가장 작은 변경입니다.
-  3. 엔진 패치로 degrade의 "Anything else?" 추가 질문을 지웁니다. 분리와 영어 "Other"는 남습니다.
-  4. 게이트웨이가 degrade 결과를 한 카드로 합칩니다. 엔진 내부 문구에 기대므로 깨지기 쉽습니다.
-- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** 엔진 5.1.35-zgw `connection-handler.js` 160·316·916행, `session-command-router.js` 296-300·566·650-680행, `connection-question-bridge.js` `degradeQuestion`; 게이트웨이 `src/omo/client.ts` 154행, `src/hub.ts` 1754행; `~/.zigmini/logs/bridge-b.log`, `updater.log`; `/api/decisions` 기록.
+- **수정:** 엔진 패치 `host/omo-check/patches/omo-5.1.35-question-capability.patch`를 더하고 엔진 리비전을 3(`5.1.35-zgw.3`)으로 올렸습니다. 해결안 1을 질문 시점 조회 방식으로 고쳤습니다. 엔진은 질문할 때 그 세션에 붙은 살아 있는 연결의 기능 목록을 봅니다. 붙은 연결이 없으면(이관 직후 혼자 도는 차례) "question"을 알린 살아 있는 연결을 봅니다. 질문 프레임은 붙을 때 다시 보내지므로 이 경우도 한 장의 카드로 옵니다. 결합의 목록을 바꾸거나 이관 전 목록을 되살리는 방식보다 단단합니다. 연결이 붙고 떨어지는 순서와 set_client_info 시점에 기대지 않고, 이관 기록 형식도 바꾸지 않습니다. 보호도 함께 두었습니다: degrade가 다시 쓰여도 "Anything else? (optional)" 입력은 required false로 갑니다. 질문 내용은 바꾸지 않습니다.
+- **재현 시험(계약):** `test/contract/reopened-question.contract.test.ts`. 슬롯 a 엔진에서 main 세션을 열고 이관(drain)으로 대기시킨 뒤, 같은 소켓의 다음 엔진 호스트가 연결 없이 세션을 다시 엽니다. 수정 전 엔진(5.1.35-zgw): 새 세션은 `question`, 다시 연 세션은 `select`("Choose the first value")로 실패. 수정 뒤 엔진(5.1.35-zgw.3): 둘 다 `question`, "Anything else?" 없음으로 통과. 단위·뮤테이션 시험: `test/unit/engine-question-capability.test.ts`, `test/mutation/engine-question-capability.test.ts`.
+- **원인 보충(확인됨):** 엔진의 이관 대기 기록은 소켓마다 따로 있습니다. 그래서 연결 없는 재열기는 같은 소켓에서 다음 엔진 호스트가 뜰 때 일어납니다(예: 다음 업데이트로 같은 슬롯이 다시 쓰일 때).
+- **운영 적용:** 게이트웨이 배포와 업데이트가 필요합니다. 업데이트가 새 엔진 폴더 `5.1.35-zgw.3`을 만들고 바꿉니다(엔진 교체 포함). 이미 확인함에 쌓인 "Anything else? (optional)" 결정은 빈 칸으로 답하거나 지우면 됩니다. 원래 질문의 답은 짝인 select 결정에 이미 들어 있습니다.
+- **담당:** 작업 5c9aa410. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기. **근거:** 엔진 5.1.35-zgw `connection-handler.js` 160·316·916행, `session-command-router.js` 296-300·566·650-680행, `connection-question-bridge.js` `degradeQuestion`; 게이트웨이 `src/omo/client.ts` 154행, `src/hub.ts` 1754행; `~/.zigmini/logs/bridge-b.log`, `updater.log`; `/api/decisions` 기록.
 
 ## 개선 예정
 
