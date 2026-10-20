@@ -3,18 +3,13 @@ import { join } from "node:path";
 import type * as WebModule from "../../web/tooltip.js";
 import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 
-// Mutation guard tests for bug 90 and improvement 143 (web/tooltip.js, the page-drawn tooltip). They take the module as
+// Mutation guard tests for bugs 90 and 161 (web/tooltip.js, the page-drawn tooltip). They take the module as
 // a parameter so the mutation run can execute them against a mutated copy.
 
 export type Modules = typeof WebModule;
 
 class FakeEl {
 	attrs = new Map<string, string>();
-	textContent = "";
-	scrollWidth = 100;
-	clientWidth = 100;
-	scrollHeight = 20;
-	clientHeight = 20;
 	constructor(attrs: Record<string, string> = {}) {
 		for (const [k, v] of Object.entries(attrs)) this.attrs.set(k, v);
 	}
@@ -46,35 +41,30 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(m.placeTip({ left: 0, top: 50, right: 400, bottom: 70 }, { width: 500, height: 20 }, VIEW).left, 8);
 		strictEqual(m.placeTip({ left: 0, top: 0, right: 10, bottom: 10 }, { width: 50, height: 400 }, VIEW).top, 8);
 	} },
-	{ name: "text counts as truncated only when it overflows its box", run: (m) => {
-		deepStrictEqual([
-			m.isTruncated({ scrollWidth: 101, clientWidth: 100, scrollHeight: 20, clientHeight: 20 }),
-			m.isTruncated({ scrollWidth: 100, clientWidth: 100, scrollHeight: 20, clientHeight: 20 }),
-			m.isTruncated({ scrollWidth: 100, clientWidth: 100, scrollHeight: 21, clientHeight: 20 }),
-		], [true, false, true]);
-	} },
-	{ name: "a title moves to data-tip so the browser's own tooltip never doubles", run: (m) => {
-		const el = new FakeEl({ title: "이벤트 패널 (Ctrl+E)" });
+	{ name: "a kept element's title moves to data-tip so the browser's own tooltip never doubles", run: (m) => {
+		const el = new FakeEl({ "data-tip-keep": "", title: "이벤트 패널 (Ctrl+E)" });
 		m.adoptTitle(el);
-		deepStrictEqual([el.hasAttribute("title"), el.getAttribute("data-tip")], [false, "이벤트 패널 (Ctrl+E)"]);
-		const cleared = new FakeEl({ title: "", "data-tip": "old" });
+		deepStrictEqual([el.hasAttribute("title"), el.getAttribute("data-tip"), el.hasAttribute("aria-description")], [false, "이벤트 패널 (Ctrl+E)", false]);
+		const cleared = new FakeEl({ "data-tip-keep": "", title: "", "data-tip": "old" });
 		m.adoptTitle(cleared);
 		deepStrictEqual([cleared.hasAttribute("title"), cleared.hasAttribute("data-tip")], [false, false]);
-		const none = new FakeEl({ "data-tip": "keep" });
+		const none = new FakeEl({ "data-tip-keep": "", "data-tip": "keep" });
 		m.adoptTitle(none);
 		strictEqual(none.getAttribute("data-tip"), "keep");
 	} },
-	{ name: "an overflow-only tip shows only for truncated text and falls back to the element text", run: (m) => {
-		const plain = new FakeEl({ "data-tip": "설명" });
-		strictEqual(m.tipText(plain), "설명");
-		const fits = new FakeEl({ "data-tip-overflow": "" });
-		fits.textContent = "짧은 글";
-		strictEqual(m.tipText(fits), "");
-		fits.scrollWidth = 180;
-		strictEqual(m.tipText(fits), "짧은 글");
-		const full = new FakeEl({ "data-tip-overflow": "", "data-tip": "/h/data/a.sqlite" });
-		full.scrollWidth = 180;
-		strictEqual(m.tipText(full), "/h/data/a.sqlite");
+	{ name: "any other title leaves no tip at all and stays only as aria-description (bug 161)", run: (m) => {
+		const input = new FakeEl({ title: "Enter 전송, Shift+Enter 줄바꿈" });
+		m.adoptTitle(input);
+		deepStrictEqual([input.hasAttribute("title"), input.hasAttribute("data-tip"), input.getAttribute("aria-description")], [false, false, "Enter 전송, Shift+Enter 줄바꿈"]);
+		strictEqual(m.tipText(input), "");
+		const cleared = new FakeEl({ title: "", "aria-description": "old" });
+		m.adoptTitle(cleared);
+		deepStrictEqual([cleared.hasAttribute("title"), cleared.hasAttribute("aria-description")], [false, false]);
+	} },
+	{ name: "only a kept element shows its tip text", run: (m) => {
+		strictEqual(m.tipText(new FakeEl({ "data-tip-keep": "", "data-tip": "설명" })), "설명");
+		strictEqual(m.tipText(new FakeEl({ "data-tip": "설명" })), "");
+		strictEqual(m.tipText(new FakeEl({ "data-tip-keep": "" })), "");
 		strictEqual(m.tipText(new FakeEl()), "");
 	} },
 	{ name: "aria-describedby gains and loses only the tooltip id", run: (m) => {
@@ -86,7 +76,6 @@ export const GUARDS: readonly Guard<Modules>[] = [
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "web/tooltip.js", anchor: "export const TIP_GAP", lines: 2 },
 	{ file: "web/tooltip.js", anchor: "export function placeTip(" },
-	{ file: "web/tooltip.js", anchor: "export function isTruncated(" },
 	{ file: "web/tooltip.js", anchor: "export function adoptTitle(" },
 	{ file: "web/tooltip.js", anchor: "export function tipText(" },
 	{ file: "web/tooltip.js", anchor: "export function addId(" },

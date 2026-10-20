@@ -3611,12 +3611,10 @@ function gcRow(row) {
 	const name = document.createElement("span");
 	name.className = "gc-name";
 	name.textContent = row.label;
-	name.dataset.tip = row.title;
-	name.dataset.tipOverflow = "";
+	name.title = row.title;
 	const sub = document.createElement("span");
 	sub.className = "gc-sub";
 	sub.textContent = row.sub;
-	sub.dataset.tipOverflow = "";
 	main.append(name, sub);
 	label.append(box, main);
 	li.append(label);
