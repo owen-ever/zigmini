@@ -21,14 +21,14 @@ This trial installs a zigmini trial package on another MacBook before the npm pu
 | Target | What changes | How to clean up (section 9) |
 |---|---|---|
 | `~/.bun/install/global` and `~/.bun/bin/zigmini` | `bun add -g` installs the `zigmini` package globally. | `bun remove -g zigmini` |
-| The folder `~/.zigmini` | setup creates it. It contains the permission consent record (`consent.json`), the settings (`config.env`), the external access choice (`access.json`), the DB (`data`), the logs (`logs`), the sessions (`sessions`), the secret values (`secrets`) and the OMO engine for the gateway (`omo`). | `rm -rf ~/.zigmini` |
+| The folder `~/.zigmini` | setup creates it. It contains the permission consent record (`consent.json`), the settings (`config.env`), the external access choice (`access.json`), the DB (`data`), the logs (`logs`), the sessions (`sessions`), the secret values (`secrets`) and the engine for the gateway (`omo`). | `rm -rf ~/.zigmini` |
 | `~/Library/LaunchAgents/com.zigmini.gateway.plist`, `~/Library/LaunchAgents/com.zigmini.bridge.plist` | setup registers and starts 2 launchd agents. The labels are `com.zigmini.gateway` and `com.zigmini.bridge`. They start automatically at each login. If they end with an error, launchd starts them again. | `zigmini stop --uninstall` |
-| The folder `~/.omo/agent` | The gateway OMO uses this folder as its agent folder. So it shares the OMO, the login data (`auth.json`) and the settings (`settings.json`) of that account. Gateway conversations use the model usage of that account. | Do not delete it. |
-| The Bun package cache (`~/.bun/install/cache`) | When setup downloads the OMO engine `omo-ai` from the npm registry, files stay in the cache. | Do not delete it. It is the same folder as the other Bun caches of the user. |
+| The folder `~/.omo/agent` | The engine uses this folder as its agent folder. So it shares the OMO, the login data (`auth.json`) and the settings (`settings.json`) of that account. Gateway conversations use the model usage of that account. | Do not delete it. |
+| The Bun package cache (`~/.bun/install/cache`) | When setup downloads the engine `omo-ai` from the npm registry, files stay in the cache. | Do not delete it. It is the same folder as the other Bun caches of the user. |
 | Ports | It opens the web port 8700 (only `127.0.0.1` inside the Mac), the app port 8701 (all network addresses `0.0.0.0`) and the bridge port 18990 (inside the Mac). | `zigmini stop --uninstall` |
 | `~/.zshrc` | In section 4 step 5, it creates this file with the Bun PATH lines only if the file does not exist. In section 5 step 6, it adds one PATH line only if the Bun global command folder is not in PATH. | Do not delete it. These lines are necessary to keep using Bun. |
 
-Permission scope: the gateway OMO runs with the permission preset `full-access`. Shell commands run without a sandbox, with the permissions of that account. setup shows the full notice.
+Permission scope: the engine runs with the permission preset `full-access`. Shell commands run without a sandbox, with the permissions of that account. setup shows the full notice.
 
 ## 3. Download the trial files
 
@@ -167,7 +167,7 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
    - If the result starts with `권한 동의를 기록했습니다:` (permission consent recorded) and ends with `/.zigmini/consent.json`, go to step 10.
    - If the result is `동의하지 않아 아무것도 설치하지 않았습니다. 게이트웨이를 쓸 수 없습니다.` (nothing was installed because you did not agree; the gateway cannot be used), the input was different from `동의`. Start again from step 8.
 10. setup shows a summary of the engine license and asks `엔진 라이선스에 동의하면 y를 입력하세요:` (type y if you agree to the engine license). Type `y` and press Enter.
-    - setup downloads, patches and test-runs the OMO engine. This can take a few minutes.
+    - setup downloads, patches and test-runs the engine. This can take a few minutes.
     - If the result starts with `엔진:` (engine) and ends with `설치와 기본 동작 확인을 마쳤습니다.` (installation and basic operation check done), go to step 11.
     - If the result starts with `엔진 설치 실패:` (engine installation failed), stop the trial. Write the whole line in the comment of section 8.
 11. Check the `에이전트 폴더:` (agent folder) line and the `모델 계정` (model account) line that setup printed.
@@ -181,7 +181,7 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
 14. setup prints `음성: 꺼짐 (웹·앱 설정에서 바꿉니다)` (voice: off; change it in the web or app settings) and registers the launchd agents. Check that a line that starts with `등록됨: com.zigmini.bridge` (registered) and a line that starts with `등록됨: com.zigmini.gateway` appear. The part in parentheses is the plist file path in `~/Library/LaunchAgents`.
     - If macOS asks whether to allow incoming network connections for bun, click "허용" (Allow). The phone needs it to connect to the app port 8701.
     - If the result contains ``이 맥은 옛 실행 방식입니다. `zigmini migrate`를 쓰세요`` (this Mac uses the old runtime layout; use `zigmini migrate`), stop the trial. Do not run `zigmini migrate`. Write the whole output in the comment of section 8.
-    - If the result contains `브리지를 시작하지 않았습니다. 게이트웨이 health(http://127.0.0.1:8700/api/health)가 omo=schema_too_new를 보입니다.` (the bridge was not started; the gateway health shows omo=schema_too_new), the OMO of that account uses a newer schema than the gateway OMO. Skip section 6 and go to section 7. Write this in the comment of section 8.
+    - If the result contains `브리지를 시작하지 않았습니다. 게이트웨이 health(http://127.0.0.1:8700/api/health)가 omo=schema_too_new를 보입니다.` (the bridge was not started; the gateway health shows omo=schema_too_new), the OMO of that account uses a newer schema than the engine. Skip section 6 and go to section 7. Write this in the comment of section 8.
 15. Check that setup prints `준비됨: http://127.0.0.1:8700` (ready), `설치를 마쳤습니다.` (installation done) and `웹: http://127.0.0.1:8700` (web). If it is slow to get ready, lines `아직 준비 중 (N초 경과): ...` (still getting ready (N seconds elapsed)) appear every 30 seconds before that. It waits up to 600 seconds.
     - If all three lines appear, go to step 16.
     - If the result contains a line that starts with `게이트웨이가 600초 안에 준비되지 않았습니다. 로그:` (the gateway was not ready within 600 seconds; log) and a line that starts with `서비스 시작에 실패했습니다.` (service start failed), setup ends without drawing the QR codes. Run `zigmini status` and note its output. Go to section 7.
@@ -192,9 +192,9 @@ The package needs Bun `1.4.0` or later (`engines.bun` in `package.json` is `>=1.
 1. Check the result of section 5 step 11.
    - If it was `모델 계정: 로그인됨` (model account: logged in), go to step 5.
    - If a login command appeared, go to step 2.
-2. Open a new terminal window. Run the `env ...` command you noted in that new window. The OMO screen opens.
-3. On the OMO screen, type `/login`. Log in to the model account as the screen tells you.
-4. When the login is done, close the new window where OMO opened. In the original terminal window where you ran setup, run this command.
+2. Open a new terminal window. Run the `env ...` command you noted in that new window. The engine screen opens.
+3. On the engine screen, type `/login`. Log in to the model account as the screen tells you.
+4. When the login is done, close the new window where the engine opened. In the original terminal window where you ran setup, run this command.
    ```sh
    zigmini restart
    ```

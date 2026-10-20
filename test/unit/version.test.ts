@@ -70,8 +70,8 @@ describe("version report", () => {
 		expect(formatVersionReport(facts)).toBe([
 			"버전 정보",
 			"· 게이트웨이: 0.7.0-beta.5 (빌드 커밋 9db5e86ca184)",
-			"· 게이트웨이 OMO: 5.1.10-zgw (senpi 2026.10.1-3) · 저장소 고정 omo 5.1.10 / senpi 2026.10.1-3",
-			"· 최신 OMO: 5.1.13 (npm omo-ai)",
+			"· 엔진: 5.1.10-zgw (senpi 2026.10.1-3) · 저장소 고정 엔진 5.1.10 / senpi 2026.10.1-3",
+			"· 최신 엔진: 5.1.13 (npm omo-ai)",
 			"업데이트 가능: 5.1.10-zgw → 5.1.13 (자동으로 업데이트하지 않습니다)",
 		].join("\n"));
 	});
@@ -85,8 +85,8 @@ describe("version report", () => {
 		expect(text.split("\n")).toEqual([
 			"버전 정보",
 			"· 게이트웨이: 0.7.0-beta.5 (빌드 커밋 알 수 없음)",
-			"· 게이트웨이 OMO: 확인 실패 (OMO 연결 상태 disconnected) · 저장소 고정 omo 5.1.10 / senpi 2026.10.1-3",
-			"· 최신 OMO: 확인 실패 (시간 초과 (3초))",
+			"· 엔진: 확인 실패 (엔진 연결 상태 disconnected) · 저장소 고정 엔진 5.1.10 / senpi 2026.10.1-3",
+			"· 최신 엔진: 확인 실패 (시간 초과 (3초))",
 		]);
 	});
 
@@ -105,11 +105,11 @@ describe("version report", () => {
 				packageUrl: pathToFileURL(join(dir, "package.json")),
 				compatUrl: pathToFileURL(join(dir, "compat.json")),
 			});
-			expect(await report()).toContain("· 게이트웨이 OMO: 5.1.10-zgw (senpi 2026.10.1-3) · 저장소 고정 omo 5.1.10");
+			expect(await report()).toContain("· 엔진: 5.1.10-zgw (senpi 2026.10.1-3) · 저장소 고정 엔진 5.1.10");
 			status = "connecting";
 			const text = await report();
 			expect(text).toContain("· 게이트웨이: 9.9.9 (빌드 커밋 abc123)");
-			expect(text).toContain("· 게이트웨이 OMO: 확인 실패 (OMO 연결 상태 connecting)");
+			expect(text).toContain("· 엔진: 확인 실패 (엔진 연결 상태 connecting)");
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
@@ -121,7 +121,7 @@ describe("version report", () => {
 			protocolInfo: () => null,
 			latest: { get: async () => ({ version: compat.omo }) } as LatestOmoLookup,
 		});
-		expect(await report()).toContain(`저장소 고정 omo ${compat.omo} / senpi ${compat.senpi}`);
+		expect(await report()).toContain(`저장소 고정 엔진 ${compat.omo} / senpi ${compat.senpi}`);
 	});
 
 	test("reports an unavailable pin without throwing", async () => {

@@ -5,7 +5,7 @@ export const GC_PATH = "/api/gc";
 export const GC_CLEAN_PATH = "/api/gc/clean";
 export const KIND_LABELS = Object.freeze({
 	"db-backup": "DB 백업",
-	"omo-version": "OMO 버전 폴더",
+	"omo-version": "엔진 버전 폴더",
 	"update-file": "업데이트 남은 파일",
 	"temp-dir": "임시 폴더",
 	"rpc-daemon": "이전 RPC 데몬",

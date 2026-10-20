@@ -147,7 +147,7 @@ describe("/usage command", () => {
 		expect(text.split("\n").slice(1)).toEqual([
 			"· default (xai): 7d 남음 100% (초기화 10/19 00:00)",
 			"· default (kimi-coding): 5h 남음 40% (초기화 10/15 10:00) · 7d 남음 75% (초기화 10/21 00:00)",
-			"· default (openai-codex): 토큰 만료 (OMO가 다음 사용 때 갱신)",
+			"· default (openai-codex): 토큰 만료 (엔진이 다음 사용 때 갱신)",
 			"· default (google): 사용량 API 없음",
 			"· default (claude-sdk-oauth): 조회 실패 (토큰 없음)",
 		]);

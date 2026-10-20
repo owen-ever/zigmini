@@ -17,7 +17,7 @@ export const STORE = join("gateway", "gateway.sqlite");
 export const GUARD_FILE = "schema-guard.json";
 export const GLOBAL_ENGINE_PACKAGE = join("install", "global", "node_modules", "omo-ai", "package.json");
 export const SCHEMA_TOO_NEW = "schema_too_new";
-export const NOTICE_TITLE = "OMO 스키마 충돌: 브리지를 멈췄습니다";
+export const NOTICE_TITLE = "엔진 스키마 충돌: 브리지를 멈췄습니다";
 
 export type StoreReading =
 	| { readonly state: "ok"; readonly version: number }
