@@ -1,0 +1,189 @@
+{
+  "target": "bugs 86/72 main session readiness and rotation holds (host/omo-bridge/continuity-control.ts, src/hub.ts)",
+  "seed": 54346597,
+  "count": 16,
+  "candidates": 62,
+  "excluded": {
+    "src/hub.ts#boolean-flip#0#return this.rotationBlockers(conv, false).filter((blocker) =>": "The flag only adds decision blockers, and the filter keeps main_turn, dialog and question; the result is the same."
+  },
+  "ms": 2520,
+  "results": [
+    {
+      "id": "host/omo-bridge/continuity-control.ts#equality-flip#0#if ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 166,
+      "operator": "equality-flip",
+      "before": "\t\tif ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");",
+      "after": "\t\tif ([...wakes.entries()].some(([source, count]) => source === \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");",
+      "killedBy": "a-live-wake-owner-still-holds-the-main-session: a live senpi-codemode owner",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#return this.closeUncertain(conv) ? [{ kind: \"session_close_unknown\" }, ...holds] : holds;",
+      "file": "src/hub.ts",
+      "line": 1373,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.closeUncertain(conv) ? [{ kind: \"session_close_unknown\" }, ...holds] : holds;",
+      "after": "",
+      "killedBy": "an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: undefined is not an object (evaluating 'blockers.length')",
+      "verdict": "killed",
+      "ms": 105
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#statement-deletion#0#return result(durable ? durableReadiness(runtime) : null);",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 167,
+      "operator": "statement-deletion",
+      "before": "\t\treturn result(durable ? durableReadiness(runtime) : null);",
+      "after": "",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: undefined is not an object (evaluating 'answer.version')",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#statement-deletion#0#if (wakeEvidenceInvalid || !wakes.has(\"senpi-task\")) return result(\"task_registry_uninitialized\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 164,
+      "operator": "statement-deletion",
+      "before": "\t\tif (wakeEvidenceInvalid || !wakes.has(\"senpi-task\")) return result(\"task_registry_uninitialized\");",
+      "after": "",
+      "killedBy": "a-live-wake-owner-still-holds-the-main-session: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 86
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#equality-flip#0#status: reason === null ? \"ready\" : \"unknown\",",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 155,
+      "operator": "equality-flip",
+      "before": "\t\t\tstatus: reason === null ? \"ready\" : \"unknown\",",
+      "after": "\t\t\tstatus: reason !== null ? \"ready\" : \"unknown\",",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#statement-deletion#0#if (runtime.isCompacting?.() !== false) return result(\"native_compaction\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 163,
+      "operator": "statement-deletion",
+      "before": "\t\tif (runtime.isCompacting?.() !== false) return result(\"native_compaction\");",
+      "after": "",
+      "killedBy": "a-live-wake-owner-still-holds-the-main-session: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#equality-flip#0#if (entry.message?.role !== \"assistant\" || !Array.isArray(entry.message.content)) continue;",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 110,
+      "operator": "equality-flip",
+      "before": "\t\tif (entry.message?.role !== \"assistant\" || !Array.isArray(entry.message.content)) continue;",
+      "after": "\t\tif (entry.message?.role === \"assistant\" || !Array.isArray(entry.message.content)) continue;",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: undefined is not an object (evaluating 'entry.message.content')",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#...(open.length > 0",
+      "file": "src/hub.ts",
+      "line": 1495,
+      "operator": "number-shift",
+      "before": "\t\t\t...(open.length > 0",
+      "after": "\t\t\t...(open.length > 1",
+      "killedBy": "an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: the next session gets the open decision",
+      "verdict": "killed",
+      "ms": 119
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "file": "src/hub.ts",
+      "line": 1502,
+      "operator": "negation-removal",
+      "before": "\t\tif (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "after": "\t\tif (conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "killedBy": "an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#negation-removal#0#if (!runtime) return result(\"gateway_main_unavailable\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 160,
+      "operator": "negation-removal",
+      "before": "\t\tif (!runtime) return result(\"gateway_main_unavailable\");",
+      "after": "\t\tif (runtime) return result(\"gateway_main_unavailable\");",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: undefined is not an object (evaluating 'runtime.isIdle')",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#negation-removal#0#if (wakeEvidenceInvalid || !wakes.has(\"senpi-task\")) return result(\"task_registry_uninitialized\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 164,
+      "operator": "negation-removal",
+      "before": "\t\tif (wakeEvidenceInvalid || !wakes.has(\"senpi-task\")) return result(\"task_registry_uninitialized\");",
+      "after": "\t\tif (wakeEvidenceInvalid || wakes.has(\"senpi-task\")) return result(\"task_registry_uninitialized\");",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: an empty session is ready",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#negation-removal#0#if (entry.message?.role !== \"assistant\" || !Array.isArray(entry.message.content)) continue;",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 110,
+      "operator": "negation-removal",
+      "before": "\t\tif (entry.message?.role !== \"assistant\" || !Array.isArray(entry.message.content)) continue;",
+      "after": "\t\tif (entry.message?.role !== \"assistant\" || Array.isArray(entry.message.content)) continue;",
+      "killedBy": "a-main-that-used-eval-memory-and-task-is-ready-once-every-call-has-its-result: eval without its result",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#this.workSummary(conv).length > 0",
+      "file": "src/hub.ts",
+      "line": 1492,
+      "operator": "number-shift",
+      "before": "\t\t\tthis.workSummary(conv).length > 0",
+      "after": "\t\t\tthis.workSummary(conv).length > 1",
+      "killedBy": "an-age-rotation-carries-open-works-reports-and-decisions-to-the-next-session: the next session is told where the works are",
+      "verdict": "killed",
+      "ms": 127
+    },
+    {
+      "id": "src/hub.ts#number-shift#0#return this.rotationHoldsFor(conv, forced).length > 0;",
+      "file": "src/hub.ts",
+      "line": 1441,
+      "operator": "number-shift",
+      "before": "\t\treturn this.rotationHoldsFor(conv, forced).length > 0;",
+      "after": "\t\treturn this.rotationHoldsFor(conv, forced).length > 1;",
+      "killedBy": "an-age-or-manual-rotation-waits-only-for-a-main-turn: a running main turn is not a safe point",
+      "verdict": "killed",
+      "ms": 112
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#statement-deletion#0#if (runtime.hasPendingMessages()) return result(\"native_queue\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 162,
+      "operator": "statement-deletion",
+      "before": "\t\tif (runtime.hasPendingMessages()) return result(\"native_queue\");",
+      "after": "",
+      "killedBy": "a-live-wake-owner-still-holds-the-main-session: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#if (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "file": "src/hub.ts",
+      "line": 1502,
+      "operator": "logical-flip",
+      "before": "\t\tif (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) || this.rotationHeldFor(conv.id, false)) return false;",
+      "after": "\t\tif (!conv.threadId?.startsWith(\"/\") || this.closeUncertain(conv.id) && this.rotationHeldFor(conv.id, false)) return false;",
+      "killedBy": "an-unconfirmed-session-close-holds-an-age-rotation-without-trying: no attempt, so no failure line",
+      "verdict": "killed",
+      "ms": 153
+    }
+  ],
+  "survivors": []
+}

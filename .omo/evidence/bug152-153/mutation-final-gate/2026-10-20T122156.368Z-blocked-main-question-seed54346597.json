@@ -1,0 +1,143 @@
+{
+  "target": "bug 43 decision code",
+  "seed": 54346597,
+  "count": 12,
+  "candidates": 72,
+  "excluded": {},
+  "ms": 1287,
+  "results": [
+    {
+      "id": "src/store.ts#logical-flip#1#if (decision.revision !== request.expectedRevision || decision.status === \"closed\" ||",
+      "file": "src/store.ts",
+      "line": 1674,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status === \"closed\" ||",
+      "after": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status === \"closed\" &&",
+      "killedBy": "the store settles a local recheck only for a pending, unresolved blocked question with its own live binding: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#!blockedQuestion({ ...decision, bindingState: \"live\" })) {",
+      "file": "src/store.ts",
+      "line": 1678,
+      "operator": "literal-swap",
+      "before": "\t\t\t\t!blockedQuestion({ ...decision, bindingState: \"live\" })) {",
+      "after": "\t\t\t\t!blockedQuestion({ ...decision, bindingState: \"unknown\" })) {",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: invalid_decision_answer",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/store.ts#equality-flip#2#liveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== \"live\" && decision.bindingState !== \"unknown\") ||",
+      "file": "src/store.ts",
+      "line": 1677,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tliveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== \"live\" && decision.bindingState !== \"unknown\") ||",
+      "after": "\t\t\t\tliveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== \"live\" && decision.bindingState === \"unknown\") ||",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: invalid_decision_answer",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!decision) throw new DecisionStoreError(\"decision_not_found\");",
+      "file": "src/store.ts",
+      "line": 1666,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (!decision) throw new DecisionStoreError(\"decision_not_found\");",
+      "after": "",
+      "killedBy": "the store settles a local recheck only for a pending, unresolved blocked question with its own live binding: The input did not match the regular expression /decision_not_found/. Input:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/store.ts#literal-swap#1#updated_at = ? WHERE id = ?`).run(resend ? \"submitted\" : \"pending\", resend ? \"recheck_resend\" : null,",
+      "file": "src/store.ts",
+      "line": 1683,
+      "operator": "literal-swap",
+      "before": "\t\t\t\tupdated_at = ? WHERE id = ?`).run(resend ? \"submitted\" : \"pending\", resend ? \"recheck_resend\" : null,",
+      "after": "\t\t\t\tupdated_at = ? WHERE id = ?`).run(resend ? \"submitted\" : \"needs_review\", resend ? \"recheck_resend\" : null,",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: status",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return { decision: this.getDecision(id)!, operation, fresh: true };",
+      "file": "src/store.ts",
+      "line": 1688,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn { decision: this.getDecision(id)!, operation, fresh: true };",
+      "after": "",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: undefined is not an object (evaluating 'claim.fresh')",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/store.ts#literal-swap#1#liveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== \"live\" && decision.bindingState !== \"unknown\") ||",
+      "file": "src/store.ts",
+      "line": 1677,
+      "operator": "literal-swap",
+      "before": "\t\t\t\tliveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== \"live\" && decision.bindingState !== \"unknown\") ||",
+      "after": "\t\t\t\tliveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== \"live\" && decision.bindingState !== \"live\") ||",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: invalid_decision_answer",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#if (decision.revision !== request.expectedRevision || decision.status === \"closed\" ||",
+      "file": "src/store.ts",
+      "line": 1674,
+      "operator": "literal-swap",
+      "before": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status === \"closed\" ||",
+      "after": "\t\t\tif (decision.revision !== request.expectedRevision || decision.status === \"pending\" ||",
+      "killedBy": "the store settles a local recheck only for a pending, unresolved blocked question with its own live binding: The input did not match the regular expression /invalid_decision_answer/. Input:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/decisions.ts#literal-swap#0#blockedQuestion({ ...before, bindingState: \"live\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "file": "src/decisions.ts",
+      "line": 200,
+      "operator": "literal-swap",
+      "before": "\t\t\tblockedQuestion({ ...before, bindingState: \"live\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "after": "\t\t\tblockedQuestion({ ...before, bindingState: \"unknown\" }) && !this.store.decisionContextReason(before)?.startsWith(\"work_\");",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: status",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (decision.method === \"question\" && !decision.permission) return null;",
+      "file": "src/store.ts",
+      "line": 1541,
+      "operator": "statement-deletion",
+      "before": "\t\tif (decision.method === \"question\" && !decision.permission) return null;",
+      "after": "",
+      "killedBy": "a blocked main question stays answerable while chat queues and its answer reaches the pending request: status",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/store.ts#boolean-flip#0#return { decision, operation: previous, fresh: false };",
+      "file": "src/store.ts",
+      "line": 1672,
+      "operator": "boolean-flip",
+      "before": "\t\t\t\treturn { decision, operation: previous, fresh: false };",
+      "after": "\t\t\t\treturn { decision, operation: previous, fresh: true };",
+      "killedBy": "a recheck resends a committed answer once, dedupes its submission and refuses while the answer is in flight: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#liveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== \"live\" && decision.bindingState !== \"unknown\") ||",
+      "file": "src/store.ts",
+      "line": 1677,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tliveBinding.sourceRequestId !== decision.sourceRequestId || (decision.bindingState !== \"live\" && decision.bindingState !== \"unknown\") ||",
+      "after": "\t\t\t\tliveBinding.sourceRequestId === decision.sourceRequestId || (decision.bindingState !== \"live\" && decision.bindingState !== \"unknown\") ||",
+      "killedBy": "a recheck of a pending blocked question rebinds it in the gateway without main input: invalid_decision_answer",
+      "verdict": "killed",
+      "ms": 59
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,18 @@
+{
+  "command": [
+    "bun",
+    "run",
+    "heavy",
+    "test",
+    "--",
+    "bun",
+    "test",
+    "test/contract/main-rotation.contract.test.ts",
+    "--test-name-pattern",
+    "persistent-monitor"
+  ],
+  "code": 1,
+  "timeout": false,
+  "log": "/tmp/zgw-152-153-repro-monitor.log",
+  "at": "2026-10-20T10:40:06.628Z"
+}

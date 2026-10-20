@@ -1,0 +1,11 @@
+{
+  "command": [
+    "bun",
+    "test",
+    "test/unit/rotation-recovery.test.ts"
+  ],
+  "code": 1,
+  "timeout": false,
+  "log": "/tmp/zgw-152-153-repro-unit.log",
+  "at": "2026-10-20T10:37:31.498Z"
+}

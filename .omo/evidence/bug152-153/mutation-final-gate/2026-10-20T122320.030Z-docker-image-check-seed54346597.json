@@ -1,0 +1,146 @@
+{
+  "target": "Todo 39 scripts/docker-image-check.sh",
+  "seed": 54346597,
+  "count": 15,
+  "candidates": 40,
+  "excluded": {},
+  "ms": 26835,
+  "results": [
+    {
+      "id": "or-to-and#0#echo \"$report\" | grep -qF \"고정 엔진 $OMO_PIN\" || fail \"버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 99,
+      "operator": "or-to-and",
+      "before": "echo \"$report\" | grep -qF \"고정 엔진 $OMO_PIN\" || fail \"버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다.\"",
+      "after": "echo \"$report\" | grep -qF \"고정 엔진 $OMO_PIN\" && fail \"버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: 버전 답에 엔진 고정 버전 7.7.7 이 없습니다."
+    },
+    {
+      "id": "grep-invert#0#echo \"$report\" | grep -qF \"고정 엔진 $OMO_PIN\" || fail \"버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 99,
+      "operator": "grep-invert",
+      "before": "echo \"$report\" | grep -qF \"고정 엔진 $OMO_PIN\" || fail \"버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다.\"",
+      "after": "echo \"$report\" | grep -qvF \"고정 엔진 $OMO_PIN\" || fail \"버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다.\"",
+      "killedBy": "a version answer without the pinned OMO version exits 1: exit code (stderr: )"
+    },
+    {
+      "id": "or-to-and#0#[ -n \"$PKG_VERSION\" ] || fail \"package.json 에서 버전을 읽지 못했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 53,
+      "operator": "or-to-and",
+      "before": "[ -n \"$PKG_VERSION\" ] || fail \"package.json 에서 버전을 읽지 못했습니다.\"",
+      "after": "[ -n \"$PKG_VERSION\" ] && fail \"package.json 에서 버전을 읽지 못했습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: package.json 에서 버전을 읽지 못했습니다."
+    },
+    {
+      "id": "name-change#0#NAME=\"zigmini-qa-$STAMP\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 21,
+      "operator": "name-change",
+      "before": "NAME=\"zigmini-qa-$STAMP\"",
+      "after": "NAME=\"zigmini-gw-$STAMP\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: run -d --name zigmini-gw-01513500000027 -p 127.0.0.1:18780:8700 -p 127.0.0.1:18781:8701 -e ZGW_LAN_PORT=8701 -e ZGW_OMO_TOKEN_FILE=/run/secrets/omo-ws-token -e ZGW_OMO_URL=ws://host.docker.internal:18782 -e ZGW_OMO_PERMISSION_PRESET=full-access -e ZGW_STT_PROVIDER=openai-compatible -e ZGW_STT_BASE_URL=http://host.docker.internal:18782/v1 -e ZGW_STT_LANGUAGE=ko -e ZGW_TTS_PROVIDER=openai-compatible -e ZGW_TTS_BASE_URL=http://host.docker.internal:18782/v1 -e ZGW_TTS_MODEL=Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit -e ZGW_TTS_LANGUAGE=korean -e ZGW_TTS_VOICE=sohee -v /tmp/zigmini-qa-39-01513500000027:/data -v /tmp/zigmini-qa-39-01513500000027/secrets/omo-ws-token:/run/secrets/omo-ws-token:ro -v /tmp/zigmini-qa-39-01513500000027/secrets/notion-token:/run/secrets/notion-token:ro zigmini-gateway:qa-01513500000027"
+    },
+    {
+      "id": "test-flip#0#[ -n \"$OMO_PIN\" ] || fail \"$COMPAT 에서 엔진 고정 버전을 읽지 못했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 54,
+      "operator": "test-flip",
+      "before": "[ -n \"$OMO_PIN\" ] || fail \"$COMPAT 에서 엔진 고정 버전을 읽지 못했습니다.\"",
+      "after": "[ -z \"$OMO_PIN\" ] || fail \"$COMPAT 에서 엔진 고정 버전을 읽지 못했습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: src/engine/compat.json 에서 엔진 고정 버전을 읽지 못했습니다."
+    },
+    {
+      "id": "test-flip#0#if [ -n \"$(docker ps -a -q --filter \"name=$NAME\" 2>/dev/null)\" ] || [ -n \"$(docker images -q \"$IMAGE\" 2>/dev/null)\" ]; then",
+      "file": "scripts/docker-image-check.sh",
+      "line": 37,
+      "operator": "test-flip",
+      "before": "\tif [ -n \"$(docker ps -a -q --filter \"name=$NAME\" 2>/dev/null)\" ] || [ -n \"$(docker images -q \"$IMAGE\" 2>/dev/null)\" ]; then",
+      "after": "\tif [ -z \"$(docker ps -a -q --filter \"name=$NAME\" 2>/dev/null)\" ] || [ -n \"$(docker images -q \"$IMAGE\" 2>/dev/null)\" ]; then",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: 정리 뒤에도 zigmini-qa-01513500000029 컨테이너 또는 zigmini-gateway:qa-01513500000029 이미지가 남았습니다."
+    },
+    {
+      "id": "port-change#0#WEB_PORT=18780",
+      "file": "scripts/docker-image-check.sh",
+      "line": 23,
+      "operator": "port-change",
+      "before": "WEB_PORT=18780",
+      "after": "WEB_PORT=18790",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: run -d --name zigmini-qa-01513500000030 -p 127.0.0.1:18790:8700 -p 127.0.0.1:18781:8701 -e ZGW_LAN_PORT=8701 -e ZGW_OMO_TOKEN_FILE=/run/secrets/omo-ws-token -e ZGW_OMO_URL=ws://host.docker.internal:18782 -e ZGW_OMO_PERMISSION_PRESET=full-access -e ZGW_STT_PROVIDER=openai-compatible -e ZGW_STT_BASE_URL=http://host.docker.internal:18782/v1 -e ZGW_STT_LANGUAGE=ko -e ZGW_TTS_PROVIDER=openai-compatible -e ZGW_TTS_BASE_URL=http://host.docker.internal:18782/v1 -e ZGW_TTS_MODEL=Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit -e ZGW_TTS_LANGUAGE=korean -e ZGW_TTS_VOICE=sohee -v /tmp/zigmini-qa-39-01513500000030:/data -v /tmp/zigmini-qa-39-01513500000030/secrets/omo-ws-token:/run/secrets/omo-ws-token:ro -v /tmp/zigmini-qa-39-01513500000030/secrets/notion-token:/run/secrets/notion-token:ro zigmini-gateway:qa-01513500000030"
+    },
+    {
+      "id": "statement-deletion#0#trap cleanup EXIT",
+      "file": "scripts/docker-image-check.sh",
+      "line": 43,
+      "operator": "statement-deletion",
+      "before": "trap cleanup EXIT",
+      "after": ":",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "statement-deletion#0#docker rm -f \"$NAME\" >/dev/null 2>&1",
+      "file": "scripts/docker-image-check.sh",
+      "line": 34,
+      "operator": "statement-deletion",
+      "before": "\tdocker rm -f \"$NAME\" >/dev/null 2>&1",
+      "after": "\t:",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: 정리 뒤에도 zigmini-qa-01513500000032 컨테이너 또는 zigmini-gateway:qa-01513500000032 이미지가 남았습니다."
+    },
+    {
+      "id": "statement-deletion#0#docker rmi -f \"$IMAGE\" >/dev/null 2>&1",
+      "file": "scripts/docker-image-check.sh",
+      "line": 35,
+      "operator": "statement-deletion",
+      "before": "\tdocker rmi -f \"$IMAGE\" >/dev/null 2>&1",
+      "after": "\t:",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: Expected values to be strictly deep-equal:"
+    },
+    {
+      "id": "test-flip#0#[ -n \"$PKG_VERSION\" ] || fail \"package.json 에서 버전을 읽지 못했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 53,
+      "operator": "test-flip",
+      "before": "[ -n \"$PKG_VERSION\" ] || fail \"package.json 에서 버전을 읽지 못했습니다.\"",
+      "after": "[ -z \"$PKG_VERSION\" ] || fail \"package.json 에서 버전을 읽지 못했습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: package.json 에서 버전을 읽지 못했습니다."
+    },
+    {
+      "id": "or-to-and#0#\"$IMAGE\" >/dev/null || fail \"docker run 이 실패했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 75,
+      "operator": "or-to-and",
+      "before": "\t\"$IMAGE\" >/dev/null || fail \"docker run 이 실패했습니다.\"",
+      "after": "\t\"$IMAGE\" >/dev/null && fail \"docker run 이 실패했습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: docker run 이 실패했습니다."
+    },
+    {
+      "id": "equality-flip#0#const report = createVersionReport({",
+      "file": "scripts/docker-image-check.sh",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "const report = createVersionReport({",
+      "after": "const report != createVersionReport({",
+      "killedBy": "the bun -e code passed to docker exec parses and calls createVersionReport: Parse error"
+    },
+    {
+      "id": "bind-change#0#-p \"127.0.0.1:$WEB_PORT:8700\" -p \"127.0.0.1:$APP_PORT:8701\" \\",
+      "file": "scripts/docker-image-check.sh",
+      "line": 66,
+      "operator": "bind-change",
+      "before": "\t-p \"127.0.0.1:$WEB_PORT:8700\" -p \"127.0.0.1:$APP_PORT:8701\" \\",
+      "after": "\t-p \"0.0.0.0:$WEB_PORT:8700\" -p \"127.0.0.1:$APP_PORT:8701\" \\",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: run -d --name zigmini-qa-01513500000045 -p 0.0.0.0:18780:8700 -p 127.0.0.1:18781:8701 -e ZGW_LAN_PORT=8701 -e ZGW_OMO_TOKEN_FILE=/run/secrets/omo-ws-token -e ZGW_OMO_URL=ws://host.docker.internal:18782 -e ZGW_OMO_PERMISSION_PRESET=full-access -e ZGW_STT_PROVIDER=openai-compatible -e ZGW_STT_BASE_URL=http://host.docker.internal:18782/v1 -e ZGW_STT_LANGUAGE=ko -e ZGW_TTS_PROVIDER=openai-compatible -e ZGW_TTS_BASE_URL=http://host.docker.internal:18782/v1 -e ZGW_TTS_MODEL=Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit -e ZGW_TTS_LANGUAGE=korean -e ZGW_TTS_VOICE=sohee -v /tmp/zigmini-qa-39-01513500000045:/data -v /tmp/zigmini-qa-39-01513500000045/secrets/omo-ws-token:/run/secrets/omo-ws-token:ro -v /tmp/zigmini-qa-39-01513500000045/secrets/notion-token:/run/secrets/notion-token:ro zigmini-gateway:qa-01513500000045"
+    },
+    {
+      "id": "statement-deletion#0#rm -rf \"$DATA\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 36,
+      "operator": "statement-deletion",
+      "before": "\trm -rf \"$DATA\"",
+      "after": "\t:",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: temporary data folder left behind"
+    }
+  ],
+  "survivors": []
+}

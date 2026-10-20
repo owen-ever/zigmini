@@ -1,0 +1,143 @@
+{
+  "target": "bug 58 check failure context (host/omo-check/failure-context.ts)",
+  "seed": 2253790,
+  "count": 12,
+  "candidates": 15,
+  "excluded": {},
+  "ms": 578,
+  "results": [
+    {
+      "id": "host/omo-check/failure-context.ts#logical-flip#0#if (!m || !BUN_OR_OMO.test(m[5] as string)) continue;",
+      "file": "host/omo-check/failure-context.ts",
+      "line": 48,
+      "operator": "logical-flip",
+      "before": "\t\tif (!m || !BUN_OR_OMO.test(m[5] as string)) continue;",
+      "after": "\t\tif (!m && !BUN_OR_OMO.test(m[5] as string)) continue;",
+      "killedBy": "keeps-only-bun-and-omo-processes-largest-memory-first: null is not an object (evaluating 'm[5]')",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "host/omo-check/failure-context.ts#number-shift#0#pid: Number(m[1]),",
+      "file": "host/omo-check/failure-context.ts",
+      "line": 50,
+      "operator": "number-shift",
+      "before": "\t\t\tpid: Number(m[1]),",
+      "after": "\t\t\tpid: Number(m[2]),",
+      "killedBy": "keeps-only-bun-and-omo-processes-largest-memory-first: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "host/omo-check/failure-context.ts#number-shift#0#ppid: Number(m[2]),",
+      "file": "host/omo-check/failure-context.ts",
+      "line": 51,
+      "operator": "number-shift",
+      "before": "\t\t\tppid: Number(m[2]),",
+      "after": "\t\t\tppid: Number(m[3]),",
+      "killedBy": "keeps-only-bun-and-omo-processes-largest-memory-first: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "host/omo-check/failure-context.ts#number-shift#1#command: redact(m[5] as string).slice(0, COMMAND_MAX_CHARS),",
+      "file": "host/omo-check/failure-context.ts",
+      "line": 54,
+      "operator": "number-shift",
+      "before": "\t\t\tcommand: redact(m[5] as string).slice(0, COMMAND_MAX_CHARS),",
+      "after": "\t\t\tcommand: redact(m[5] as string).slice(1, COMMAND_MAX_CHARS),",
+      "killedBy": "keeps-only-bun-and-omo-processes-largest-memory-first: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "host/omo-check/failure-context.ts#negation-removal#1#if (!m || !BUN_OR_OMO.test(m[5] as string)) continue;",
+      "file": "host/omo-check/failure-context.ts",
+      "line": 48,
+      "operator": "negation-removal",
+      "before": "\t\tif (!m || !BUN_OR_OMO.test(m[5] as string)) continue;",
+      "after": "\t\tif (!m || BUN_OR_OMO.test(m[5] as string)) continue;",
+      "killedBy": "keeps-only-bun-and-omo-processes-largest-memory-first: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "host/omo-check/failure-context.ts#statement-deletion#0#return command.replace(SECRET_ARG, \"$1[redacted]\");",
+      "file": "host/omo-check/failure-context.ts",
+      "line": 40,
+      "operator": "statement-deletion",
+      "before": "\treturn command.replace(SECRET_ARG, \"$1[redacted]\");",
+      "after": "",
+      "killedBy": "keeps-only-bun-and-omo-processes-largest-memory-first: undefined is not an object (evaluating 'redact(m[5]).slice')",
+      "verdict": "killed",
+      "ms": 31
+    },
+    {
+      "id": "host/omo-check/failure-context.ts#number-shift#0#if (!m || !BUN_OR_OMO.test(m[5] as string)) continue;",
+      "file": "host/omo-check/failure-context.ts",
+      "line": 48,
+      "operator": "number-shift",
+      "before": "\t\tif (!m || !BUN_OR_OMO.test(m[5] as string)) continue;",
+      "after": "\t\tif (!m || !BUN_OR_OMO.test(m[6] as string)) continue;",
+      "killedBy": "keeps-only-bun-and-omo-processes-largest-memory-first: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "host/omo-check/failure-context.ts#number-shift#0#command: redact(m[5] as string).slice(0, COMMAND_MAX_CHARS),",
+      "file": "host/omo-check/failure-context.ts",
+      "line": 54,
+      "operator": "number-shift",
+      "before": "\t\t\tcommand: redact(m[5] as string).slice(0, COMMAND_MAX_CHARS),",
+      "after": "\t\t\tcommand: redact(m[6] as string).slice(0, COMMAND_MAX_CHARS),",
+      "killedBy": "keeps-only-bun-and-omo-processes-largest-memory-first: undefined is not an object (evaluating 'command.replace')",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "host/omo-check/failure-context.ts#number-shift#0#etime: m[4] as string,",
+      "file": "host/omo-check/failure-context.ts",
+      "line": 53,
+      "operator": "number-shift",
+      "before": "\t\t\tetime: m[4] as string,",
+      "after": "\t\t\tetime: m[5] as string,",
+      "killedBy": "keeps-only-bun-and-omo-processes-largest-memory-first: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "host/omo-check/failure-context.ts#number-shift#0#return command.replace(SECRET_ARG, \"$1[redacted]\");",
+      "file": "host/omo-check/failure-context.ts",
+      "line": 40,
+      "operator": "number-shift",
+      "before": "\treturn command.replace(SECRET_ARG, \"$1[redacted]\");",
+      "after": "\treturn command.replace(SECRET_ARG, \"$2[redacted]\");",
+      "killedBy": "redacts-secret-arguments-in-command-lines: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "host/omo-check/failure-context.ts#negation-removal#0#if (!m || !BUN_OR_OMO.test(m[5] as string)) continue;",
+      "file": "host/omo-check/failure-context.ts",
+      "line": 48,
+      "operator": "negation-removal",
+      "before": "\t\tif (!m || !BUN_OR_OMO.test(m[5] as string)) continue;",
+      "after": "\t\tif (m || !BUN_OR_OMO.test(m[5] as string)) continue;",
+      "killedBy": "keeps-only-bun-and-omo-processes-largest-memory-first: null is not an object (evaluating 'm[5]')",
+      "verdict": "killed",
+      "ms": 30
+    },
+    {
+      "id": "host/omo-check/failure-context.ts#statement-deletion#0#return rows.sort((a, b) => b.rssKb - a.rssKb).slice(0, MAX_PROCESSES);",
+      "file": "host/omo-check/failure-context.ts",
+      "line": 57,
+      "operator": "statement-deletion",
+      "before": "\treturn rows.sort((a, b) => b.rssKb - a.rssKb).slice(0, MAX_PROCESSES);",
+      "after": "",
+      "killedBy": "keeps-only-bun-and-omo-processes-largest-memory-first: undefined is not an object (evaluating 'rows.map')",
+      "verdict": "killed",
+      "ms": 30
+    }
+  ],
+  "survivors": []
+}

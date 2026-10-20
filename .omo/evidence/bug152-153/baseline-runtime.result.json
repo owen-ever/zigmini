@@ -1,0 +1,17 @@
+{
+  "command": [
+    "bun",
+    "run",
+    "heavy",
+    "mutation",
+    "--",
+    "bun",
+    "run",
+    "test:mutation",
+    "runtime-generations"
+  ],
+  "code": 1,
+  "timeout": false,
+  "log": "/tmp/zgw-152-153-baseline-runtime.log",
+  "at": "2026-10-20T12:01:28.101Z"
+}

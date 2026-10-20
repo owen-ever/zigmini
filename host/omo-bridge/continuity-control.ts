@@ -98,7 +98,7 @@ function durableReadiness(ctx: ContinuityContext): string | null {
 	}
 
 	// Bug 86: only a tool call without its result can still be running. Work that outlives its tool call (task children,
-	// detached eval cells, background terminals, monitors, open questions) is owned through wake_source_state, which
+	// detached eval cells, background terminals, open questions) is owned through wake_source_state, which
 	// readiness checks before this; a settled call of any tool name leaves nothing behind.
 	const entries = ctx.sessionManager.getEntries();
 	const results = new Set(
@@ -162,7 +162,8 @@ export default function continuityControl<Context extends ContinuityContext>(
 		if (runtime.hasPendingMessages()) return result("native_queue");
 		if (runtime.isCompacting?.() !== false) return result("native_compaction");
 		if (wakeEvidenceInvalid || !wakes.has("senpi-task")) return result("task_registry_uninitialized");
-		if ([...wakes.values()].some((count) => count > 0)) return result("native_wake_ownership");
+		// Bug 153: session shutdown stops terminal monitors; monitoring now belongs to a separate OMO process.
+		if ([...wakes.entries()].some(([source, count]) => source !== "terminal-monitors" && count > 0)) return result("native_wake_ownership");
 		return result(durable ? durableReadiness(runtime) : null);
 	};
 	pi.rpc.handle("zgw.continuity_readiness", () => readiness(true));

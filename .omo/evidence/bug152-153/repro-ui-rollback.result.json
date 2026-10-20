@@ -1,0 +1,13 @@
+{
+  "command": [
+    "bun",
+    "test",
+    "test/unit/rotation-recovery.test.ts",
+    "--test-name-pattern",
+    "rejected-close"
+  ],
+  "code": 1,
+  "timeout": false,
+  "log": "/tmp/zgw-152-153-repro-ui-rollback.log",
+  "at": "2026-10-20T11:30:17.259Z"
+}

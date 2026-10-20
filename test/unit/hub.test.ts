@@ -1438,7 +1438,7 @@ describe("Hub session rotation", () => {
 		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(2);
 	});
 
-	test("uncertain close pins the source and never replays queued input", async () => {
+	test("uncertain close pins queued input until inventory confirms retirement", async () => {
 		const { hub, omo, store, events, prompts } = rotating();
 		await hub.sendText("main", "establish parent", src, "owner");
 		consumePrompt(hub, omo);
@@ -1460,13 +1460,22 @@ describe("Hub session rotation", () => {
 		const queued = hub.sendText("main", "must remain pinned", src, "owner").catch((error: unknown) => error);
 		release.resolve();
 		expect(await rotation).toBeInstanceOf(Error);
-		expect(await queued).toBeInstanceOf(Error);
+		expect(await queued).toBeUndefined();
 		expect(store.getConversation("main")?.threadId).toBe(source);
 		expect(events.filter((event) => event.type === "session.close.unknown")).toHaveLength(1);
 		expect(prompts()).toEqual(["establish parent"]);
+		try {
+			await hub.recover();
+			expect(store.getConversation("main")?.threadId).not.toBe(source);
+			expect(events.filter((event) => event.type === "session.rotated")).toHaveLength(1);
+			expect(prompts()).toHaveLength(2);
+		} finally {
+			await hub.onOmoStatus("disconnected");
+			store.close();
+		}
 	});
 
-	test.each(["close-error", "retained-attachment", "malformed-registry"])("uncertain retirement %s retains source and blocks automatic input replay", async (failure) => {
+	test.each(["close-error", "retained-attachment", "malformed-registry"])("uncertain retirement %s reconciles ownership before input replay", async (failure) => {
 		const { hub, omo, store, events, prompts } = rotating();
 		await hub.commands("main");
 		const source = store.getConversation("main")?.threadId;
@@ -1474,18 +1483,31 @@ describe("Hub session rotation", () => {
 		omo.command = async (type, params) => {
 			const result = await command(type, params);
 			if (type === "close_session" && failure === "close-error") throw new Error("fixture close failed");
-			if (type === "list_sessions") return { sessions: failure === "malformed-registry" ? [{}] : [{ sessionId: "rpc-1", sessionPath: source }] };
+			if (type === "list_sessions") return { sessions: failure === "malformed-registry" ? null : [{ sessionId: "rpc-1", sessionPath: source }] };
 			return result;
 		};
 		await expect(hub.rotateSession("main", "manual")).rejects.toThrow();
-		await expect(hub.sendText("main", "retained pending input", src, "owner")).rejects.toThrow("session_close_unknown");
-		await hub.onOmoStatus("disconnected");
-		await hub.onOmoStatus("ready");
-		expect(store.getConversation("main")?.threadId).toBe(source);
-		expect(events.filter((event) => event.type === "session.close.unknown")).toHaveLength(1);
-		expect(events.filter((event) => event.type === "session.rotated")).toHaveLength(0);
-		expect(store.pendingMainUsers("main")).toHaveLength(1);
-		expect(prompts()).toHaveLength(0);
+		try {
+			await hub.sendText("main", "retained pending input", src, "owner");
+			expect(store.pendingMainUsers("main")).toHaveLength(1);
+			expect(prompts()).toHaveLength(0);
+			await hub.onOmoStatus("disconnected");
+			await hub.onOmoStatus("ready");
+			expect(store.getConversation("main")?.threadId).toBe(source);
+			expect(events.filter((event) => event.type === "session.close.unknown")).toHaveLength(1);
+			expect(events.filter((event) => event.type === "session.rotated")).toHaveLength(0);
+			if (failure === "malformed-registry") {
+				expect(store.pendingMainUsers("main")).toHaveLength(1);
+				expect(prompts()).toHaveLength(0);
+				expect(events.filter((event) => event.type === "session.close.resolved")).toHaveLength(0);
+			} else {
+				expect(events.filter((event) => event.type === "session.close.resolved")).toHaveLength(1);
+				expect(prompts()).toHaveLength(1);
+			}
+		} finally {
+			await hub.onOmoStatus("disconnected");
+			store.close();
+		}
 	});
 
 	test("gateway reports and pending approvals hold ordinary manual retirement", async () => {

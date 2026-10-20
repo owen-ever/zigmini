@@ -112,12 +112,14 @@ test("only interactive gateway main or legacy absent role registers continuity",
 	expect(registersReadiness("worker", { zgw_conv: "main", zgw_role: "main" })).toBe(false);
 });
 
-test("readiness requires initialized native task evidence and holds every positive wake owner", () => {
+test("readiness requires initialized task evidence but permits terminal monitors", () => {
 	const f = fixture();
 	expect(f.ready()).toMatchObject({ status: "unknown", reason: "task_registry_uninitialized" });
 	f.wake("senpi-task", 0);
 	expect(f.ready()).toMatchObject({ status: "ready" });
 	f.wake("terminal-monitors", 1);
+	expect(f.ready()).toMatchObject({ status: "ready" });
+	f.wake("terminal-background-sessions", 1);
 	expect(f.ready()).toMatchObject({ status: "unknown", reason: "native_wake_ownership" });
 });
 

@@ -1,0 +1,26 @@
+bun test v1.4.2 (744846f84)
+
+test/unit/rotation-recovery.test.ts:
+123 | 		await t.hub.sendText("main", "keep attached", { channel: "web", adapter: "test" }, "owner");
+124 | 		strictEqual(t.native.commands.filter((c) => c === "open_session").length, 1);
+125 | 		strictEqual(t.native.commands.filter((c) => c === "prompt").length, 1);
+126 | 		await t.hub.onEvent({ type: "extension_ui_request", sessionId: "rpc-old", id: "rollback-dialog", method: "input", title: "Rollback input" });
+127 | 		const action = t.events.find((event) => event.type === "action.request");
+128 | 		ok(action, "a rejected close must restore the still-attached source's scoped UI authority");
+        ^
+AssertionError: a rejected close must restore the still-attached source's scoped UI authority
+ generatedMessage: false,
+     actual: undefined,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:128:3
+      at rig (/private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:79:9)
+(fail) bugs 152/153 guard: rejected-close-retains-the-existing-attachment-without-duplicating-it [13.66ms]
+
+ 0 pass
+ 9 filtered out
+ 1 fail
+Ran 1 test across 1 file. [46.00ms]
