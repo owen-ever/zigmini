@@ -29,6 +29,7 @@
 | 159 | [rotation-hold 뮤테이션 감시 테스트가 닫기 확인 재시도 횟수 변이를 잡지 못함](#159-rotation-hold-뮤테이션-감시-테스트가-닫기-확인-재시도-횟수-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 160 | [update-helper 뮤테이션 감시 테스트가 엔진 대상 조건 변이를 잡지 못함](#160-update-helper-뮤테이션-감시-테스트가-엔진-대상-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 161 | [웹 페이지 툴팁이 모든 버튼·입력창에 떠서 과함 (버그 90 수정의 범위 초과)](#161-웹-페이지-툴팁이-모든-버튼입력창에-떠서-과함-버그-90-수정의-범위-초과) | 수정 완료·배포 대기 | 다음 beta | 작업 6612c3c8 |
+| 163 | [dev 머지 전 검사가 npm·앱 파일만 봐서 커밋하는 증거 파일의 홈 경로를 놓침](#163-dev-머지-전-검사가-npm앱-파일만-봐서-커밋하는-증거-파일의-홈-경로를-놓침) | 수정 완료·배포 대기 | 다음 beta | 작업 0e135ef7 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -365,6 +366,14 @@
 - **수정(2026-10-20, 작업 6612c3c8):** `web/index.html`에서 남길 버튼 9개에만 `data-tip-keep`을 붙입니다: 새 세션(`rotate-session`), 음성 켜짐/꺼짐(`toggle-voice`), 음성 설치(`voice-install`), 박수 감지(`toggle-clap`), 호출어(`toggle-wake`), 음성 답변(`toggle-tts`), 마이크(`mic`), 확인함(`toggle-inbox`), 이벤트(`toggle-dev`). 이 버튼들은 전처럼 hover와 키보드 포커스에서 툴팁을 보입니다. 다른 요소의 `title`은 `aria-description`으로 옮기고 지웁니다. 그래서 페이지 툴팁도, 브라우저 기본 툴팁도 뜨지 않습니다. 화면 읽기 프로그램은 같은 설명을 계속 읽습니다. 설정 "정리" 목록의 잘린 글자 툴팁(개선 143)도 없앱니다. 단축키(Ctrl+C, Ctrl+E) 동작은 바뀌지 않습니다.
 - **근거:** `web/tooltip.js` `adoptTitle`·`tipText`, `web/index.html`의 `data-tip-keep`, `test/unit/tooltip-web.test.ts`.
 - **담당:** 작업 6612c3c8. **예정:** 다음 beta. **상태:** 수정 완료·배포 대기.
+
+### 163. dev 머지 전 검사가 npm·앱 파일만 봐서 커밋하는 증거 파일의 홈 경로를 놓침
+
+- **증상:** 0.8.0-beta.6 릴리스 검사에서, dev에 이미 머지된 증거 파일(`.omo/evidence/…`)에 이 맥의 홈 절대경로가 있었습니다. 같은 종류의 경로가 main 이력의 파일 188개, 커밋 작성자 정보, Release 본문 5개에도 있었습니다.
+- **원인(확인됨):** `test:all`의 개인 문자열 검사(`test/unit/private-strings.test.ts`)는 npm이 묶는 파일과 APK 소스만 읽었습니다. git이 추적하는 다른 파일, 커밋 메시지, 작성자 정보는 검사하지 않았습니다. 텍스트 파일의 홈 경로 규칙도 없었습니다.
+- **영향 범위:** GitHub 저장소(비공개)의 파일·이력·Release 본문. npm 패키지에는 없었습니다(release-pack 검사 0건).
+- **수정(작업 0e135ef7):** `test:all`이 git이 추적하는 모든 파일과, 모든 ref에서 닿는 커밋·태그·파일·ref 이름을 검사합니다(`scripts/private-strings.ts` `scanTracked`·`scanGitObjects`). 홈 절대경로(`HOME_PATH`, 시험용·컨테이너 이름은 `NON_PERSONAL_HOMES`), 이 맥의 사용자 이름(`withUser`), 개인 문자열 목록과 해시를 봅니다. 루프백 주소는 목록에 있어도 개인 값이 아니므로 세지 않습니다. 증거를 쓰는 코드(release-pack, fresh-install-check, 엔진 검사 보고, 뮤테이션 판정)는 홈 폴더를 `~`로 씁니다(`tildeHome`). 기존 이력은 git filter-repo로 다시 썼습니다(홈 경로 → `~`, 개인 값 → `redacted`, 작성자 → `zigmini <zigmini@users.noreply.github.com>`).
+- **담당:** 작업 0e135ef7. **예정:** 다음 beta. **상태:** 수정 완료·배포 대기.
 
 ## 개선 예정
 
