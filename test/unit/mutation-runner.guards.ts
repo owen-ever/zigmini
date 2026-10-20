@@ -17,8 +17,6 @@ export interface Modules {
 }
 
 export const CHILD_REGIONS: readonly MutationRegion[] = [
-	{ file: "test/fixtures/mutation.ts", anchor: "export function killGroup" },
-	{ file: "test/fixtures/mutation.ts", anchor: "export async function killTree" },
 	{ file: "test/fixtures/mutation.ts", anchor: "async function verdictInChild" },
 	{ file: "test/fixtures/mutation.ts", anchor: "async function verdictWithTemp" },
 ];

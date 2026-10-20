@@ -1,0 +1,31 @@
+bun test v1.4.2 (744846f84)
+ test -- bun test test/contract/main-rotation.contract.test.ts --test-name-pattern "bug 152/153"
+
+test/contract/main-rotation.contract.test.ts:
+85 | type ProcessMonitor = { readonly ready: Promise<void>; readonly drained: Promise<void> };
+86 |
+87 | export async function within<T>(promise: Promise<T>, label: string, timeoutMs: number): Promise<T> {
+88 | 	let timer: ReturnType<typeof setTimeout> | undefined;
+89 | 	const timeout = new Promise<never>((_, reject) => {
+90 | 		timer = setTimeout(() => reject(new Error(`${label} did not complete within ${timeoutMs}ms`)), timeoutMs);
+                                           ^
+error: automatic retirement recovery did not complete within 10000ms
+      at <anonymous> (/private/tmp/zgw-wt-fix152-153/test/contract/harness.ts:90:39)
+(fail) bug 152/153 real rotation: verification-recovery [13203.31ms]
+343 |
+344 | 		const waitForEvent = (label: string, pred: (e: OmoEvent) => boolean, timeoutMs = 30_000): Promise<OmoEvent> => {
+345 | 			const hit = events.find(pred);
+346 | 			if (hit) return Promise.resolve(hit);
+347 | 			return new Promise((resolve, reject) => {
+348 | 				const timer = setTimeout(() => reject(new Error(`timeout waiting for ${label}; saw: ${events.map((e) => e.type).join(",")}`)), timeoutMs);
+                                                    ^
+error: timeout waiting for persistent monitor registered; saw: queued,settings_source_selected,extension_ui_request,extension_ui_request,extension_ui_request,extension_ui_request,extension_ui_request,extension_ui_request,extension_event,extension_ui_request,extension_ui_request,extension_ui_request,extension_ui_request,entry_appended,extension_ui_request,extension_ui_request,extension_event,entry_appended,message_start,message_end,extension_ui_request,extension_ui_request,extension_event,extension_ui_request,entry_appended,extension_ui_request,extension_event,queued,extension_event,extension_ui_request,extension_ui_request,entry_appended,message_start,message_end,entry_appended,entry_appended,extension_ui_request,agent_start,turn_start,message_start,message_end,message_start,message_end,entry_appended,message_start,message_end,message_start,message_end,message_start,message_update,message_update,message_update,message_end,entry_appended,tool_execution_start,tool_execution_end,message_start,message_end,entry_appended,turn_end,turn_start,message_start,message_update,message_update,message_update,message_end,entry_appended,turn_end,entry_appended,extension_ui_request,agent_end,extension_ui_request,extension_event,agent_settled,agent_idle
+      at <anonymous> (/private/tmp/zgw-wt-fix152-153/test/contract/harness.ts:348:47)
+(fail) bug 152/153 real rotation: persistent-monitor [31807.91ms]
+
+ 0 pass
+ 1 filtered out
+ 2 fail
+ 1 expect() calls
+Ran 2 tests across 1 file. [45.04s]
+error: script "heavy" exited with code 1

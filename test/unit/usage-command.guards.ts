@@ -128,7 +128,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			"· a (xai) [고정]: 5h 남음 7% (초기화 10/15 10:05) · 7d 남음 0% · 최근 사용 10/15 08:00",
 			"· b (xai): 조회 실패 (HTTP 503)",
 			"· c (xai): 조회 실패 (알 수 없음)",
-			"· d (openai-codex): 토큰 만료 (OMO가 다음 사용 때 갱신)",
+			"· d (openai-codex): 토큰 만료 (엔진이 다음 사용 때 갱신)",
 			"· default (google): 사용량 API 없음",
 		]);
 		deepStrictEqual(usage.formatUsageReport([]), "계정 사용량\n로그인한 모델 계정이 없습니다.");

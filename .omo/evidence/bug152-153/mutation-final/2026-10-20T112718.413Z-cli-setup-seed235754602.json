@@ -1,0 +1,234 @@
+{
+  "target": "plan todo 10 zigmini setup (src/cli/setup.ts, src/model-accounts.ts)",
+  "seed": 235754602,
+  "slice": null,
+  "count": 20,
+  "candidates": 134,
+  "excluded": {
+    "src/model-accounts.ts#statement-deletion#0#return 0;": "providerCount's catch branch: without it auth stays undefined, and the next line returns the same 0 for a non-object"
+  },
+  "ms": 2581,
+  "results": [
+    {
+      "id": "src/cli/setup.ts#logical-flip#1#if (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "file": "src/cli/setup.ts",
+      "line": 83,
+      "operator": "logical-flip",
+      "before": "\t\tif (value === undefined || value === \"\" || value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "after": "\t\tif (value === undefined || value === \"\" && value.startsWith(\"--\")) return `${flag} 에 값이 필요합니다`;",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: --agent-dir --accept-license",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/model-accounts.ts#equality-flip#0#if (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "file": "src/model-accounts.ts",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\tif (typeof auth !== \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "after": "\tif (typeof auth === \"object\" || auth === null || Array.isArray(auth)) return 0;",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: false == true",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "file": "src/cli/setup.ts",
+      "line": 107,
+      "operator": "equality-flip",
+      "before": "\tif (platform.platform !== \"darwin\" || platform.arch !== \"arm64\") {",
+      "after": "\tif (platform.platform !== \"darwin\" || platform.arch === \"arm64\") {",
+      "killedBy": "the platform check accepts only arm64 macOS with Bun 1.4 or newer: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!existsSync(paths.omoTokenFile)) writeSecret(paths.omoTokenFile, deps.randomToken());",
+      "file": "src/cli/setup.ts",
+      "line": 267,
+      "operator": "negation-removal",
+      "before": "\tif (!existsSync(paths.omoTokenFile)) writeSecret(paths.omoTokenFile, deps.randomToken());",
+      "after": "\tif (existsSync(paths.omoTokenFile)) writeSecret(paths.omoTokenFile, deps.randomToken());",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: ENOENT: no such file or directory, chmod '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-X8ZCAc/zgw-cli-setup-7J9XRP/home/secrets/omo-ws-token'",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return merged.length === 0 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "file": "src/cli/setup.ts",
+      "line": 137,
+      "operator": "statement-deletion",
+      "before": "\treturn merged.length === 0 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "after": "",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 73
+    },
+    {
+      "id": "src/cli/setup.ts#negation-removal#0#if (!(flag in VALUE_FLAGS)) return `알 수 없는 옵션: ${flag}`;",
+      "file": "src/cli/setup.ts",
+      "line": 81,
+      "operator": "negation-removal",
+      "before": "\t\tif (!(flag in VALUE_FLAGS)) return `알 수 없는 옵션: ${flag}`;",
+      "after": "\t\tif ((flag in VALUE_FLAGS)) return `알 수 없는 옵션: ${flag}`;",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 75
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (typeof options.domain === \"string\") {",
+      "file": "src/cli/setup.ts",
+      "line": 91,
+      "operator": "equality-flip",
+      "before": "\tif (typeof options.domain === \"string\") {",
+      "after": "\tif (typeof options.domain !== \"string\") {",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "file": "src/cli/setup.ts",
+      "line": 132,
+      "operator": "logical-flip",
+      "before": "\t\tif (!trimmed.includes(\"=\") || !(key in updates)) return line;",
+      "after": "\t\tif (!trimmed.includes(\"=\") && !(key in updates)) return line;",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (merged !== text) writeFileSync(configFile, merged, { mode: 0o600 });",
+      "file": "src/cli/setup.ts",
+      "line": 301,
+      "operator": "equality-flip",
+      "before": "\tif (merged !== text) writeFileSync(configFile, merged, { mode: 0o600 });",
+      "after": "\tif (merged === text) writeFileSync(configFile, merged, { mode: 0o600 });",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: ENOENT: no such file or directory, chmod '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-X8ZCAc/zgw-cli-setup-Btu72o/home/config.env'",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#for (let i = 0; i < argv.length; i++) {",
+      "file": "src/cli/setup.ts",
+      "line": 75,
+      "operator": "number-shift",
+      "before": "\tfor (let i = 0; i < argv.length; i++) {",
+      "after": "\tfor (let i = 1; i < argv.length; i++) {",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#1#if (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "file": "src/cli/setup.ts",
+      "line": 118,
+      "operator": "equality-flip",
+      "before": "\t\tif (dir === \"\" || dir.includes(\"/node_modules/\") || dir === join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "after": "\t\tif (dir === \"\" || dir.includes(\"/node_modules/\") || dir !== join(userHome, \".omo\") || dir.startsWith(`${join(userHome, \".omo\")}/`)) continue;",
+      "killedBy": "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 101
+    },
+    {
+      "id": "src/cli/setup.ts#logical-flip#0#if (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "file": "src/cli/setup.ts",
+      "line": 88,
+      "operator": "logical-flip",
+      "before": "\tif (options.access !== undefined && !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "after": "\tif (options.access !== undefined || !(ACCESS_CHOICES as readonly unknown[]).includes(options.access)) return `--access 는 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다`;",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/cli/setup.ts#statement-deletion#0#return answer?.trim().toLowerCase() === \"y\";",
+      "file": "src/cli/setup.ts",
+      "line": 165,
+      "operator": "statement-deletion",
+      "before": "\t\treturn answer?.trim().toLowerCase() === \"y\";",
+      "after": "",
+      "killedBy": "interactive setup asks for the engine license and the notion token; y accepts, anything else declines: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 108
+    },
+    {
+      "id": "src/cli/setup.ts#number-shift#0#const key = trimmed.slice(0, trimmed.indexOf(\"=\"));",
+      "file": "src/cli/setup.ts",
+      "line": 131,
+      "operator": "number-shift",
+      "before": "\t\tconst key = trimmed.slice(0, trimmed.indexOf(\"=\"));",
+      "after": "\t\tconst key = trimmed.slice(1, trimmed.indexOf(\"=\"));",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#if (options.agentDir !== undefined) updates.ZGW_OMO_AGENT_DIR = agent;",
+      "file": "src/cli/setup.ts",
+      "line": 297,
+      "operator": "equality-flip",
+      "before": "\tif (options.agentDir !== undefined) updates.ZGW_OMO_AGENT_DIR = agent;",
+      "after": "\tif (options.agentDir === undefined) updates.ZGW_OMO_AGENT_DIR = agent;",
+      "killedBy": "a first setup builds the home, a 0600 token, config.env, voice off, then starts the services: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/cli/setup.ts#relational-flip#0#for (let i = 0; i < argv.length; i++) {",
+      "file": "src/cli/setup.ts",
+      "line": 75,
+      "operator": "relational-flip",
+      "before": "\tfor (let i = 0; i < argv.length; i++) {",
+      "after": "\tfor (let i = 0; i <= argv.length; i++) {",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#const lines = text === \"\" ? [] : text.replace(/\\n$/, \"\").split(\"\\n\");",
+      "file": "src/cli/setup.ts",
+      "line": 127,
+      "operator": "equality-flip",
+      "before": "\tconst lines = text === \"\" ? [] : text.replace(/\\n$/, \"\").split(\"\\n\");",
+      "after": "\tconst lines = text !== \"\" ? [] : text.replace(/\\n$/, \"\").split(\"\\n\");",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#deps.err(message === \"engine_license_declined\"",
+      "file": "src/cli/setup.ts",
+      "line": 173,
+      "operator": "equality-flip",
+      "before": "\t\tdeps.err(message === \"engine_license_declined\"",
+      "after": "\t\tdeps.err(message !== \"engine_license_declined\"",
+      "killedBy": "a declined or failed engine install, a bad notion file, a bad config.env and a failed start all stop with a non-zero code: false == true",
+      "verdict": "killed",
+      "ms": 89
+    },
+    {
+      "id": "src/cli/setup.ts#boolean-flip#0#const options: Record<string, string | boolean> = { nonInteractive: false, acceptLicense: false, engineOnly: false };",
+      "file": "src/cli/setup.ts",
+      "line": 74,
+      "operator": "boolean-flip",
+      "before": "\tconst options: Record<string, string | boolean> = { nonInteractive: false, acceptLicense: false, engineOnly: false };",
+      "after": "\tconst options: Record<string, string | boolean> = { nonInteractive: true, acceptLicense: false, engineOnly: false };",
+      "killedBy": "setup arguments parse the documented options and reject the rest with a reason: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/cli/setup.ts#equality-flip#0#return merged.length === 0 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "file": "src/cli/setup.ts",
+      "line": 137,
+      "operator": "equality-flip",
+      "before": "\treturn merged.length === 0 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "after": "\treturn merged.length !== 0 ? \"\" : `${merged.join(\"\\n\")}\\n`;",
+      "killedBy": "config.env merging sets only the given keys and keeps every other line: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 78
+    }
+  ],
+  "survivors": []
+}

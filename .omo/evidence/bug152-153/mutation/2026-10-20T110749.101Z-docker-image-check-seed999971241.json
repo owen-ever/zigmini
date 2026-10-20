@@ -1,0 +1,146 @@
+{
+  "target": "Todo 39 scripts/docker-image-check.sh",
+  "seed": 999971241,
+  "count": 15,
+  "candidates": 40,
+  "excluded": {},
+  "ms": 47273,
+  "results": [
+    {
+      "id": "statement-deletion#0#mkdir -p \"$DATA/secrets\" && chmod 777 \"$DATA\" || fail \"임시 데이터 폴더를 만들지 못했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 62,
+      "operator": "statement-deletion",
+      "before": "mkdir -p \"$DATA/secrets\" && chmod 777 \"$DATA\" || fail \"임시 데이터 폴더를 만들지 못했습니다.\"",
+      "after": ":",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: /var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-5jct9K/zgw-docker-check-VHQmGR/repo/scripts/docker-image-check.sh: line 63: /tmp/zigmini-qa-39-06269900000017/secrets/omo-ws-token: No such file or directory"
+    },
+    {
+      "id": "statement-deletion#0#docker info >/dev/null 2>&1 || fail \"Docker 데몬에 연결하지 못했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "docker info >/dev/null 2>&1 || fail \"Docker 데몬에 연결하지 못했습니다.\"",
+      "after": ":",
+      "killedBy": "an unreachable docker daemon or an unreadable package version stops before any build: exit code (stderr: )"
+    },
+    {
+      "id": "equality-flip#0#const report = createVersionReport({",
+      "file": "scripts/docker-image-check.sh",
+      "line": 89,
+      "operator": "equality-flip",
+      "before": "const report = createVersionReport({",
+      "after": "const report != createVersionReport({",
+      "killedBy": "the bun -e code passed to docker exec parses and calls createVersionReport: Parse error"
+    },
+    {
+      "id": "retry-change#0#for _ in $(seq 1 40); do",
+      "file": "scripts/docker-image-check.sh",
+      "line": 79,
+      "operator": "retry-change",
+      "before": "for _ in $(seq 1 40); do",
+      "after": "for _ in $(seq 1 0); do",
+      "killedBy": "health is retried until it answers: three failed probes then 200 passes after exactly four probes: 실패: /api/health 가 40초 안에 200 과 ok 필드를 주지 않았습니다. (마지막 응답 코드 000)"
+    },
+    {
+      "id": "statement-deletion#0#echo \"$report\" | grep -qF \"고정 엔진 $OMO_PIN\" || fail \"버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 99,
+      "operator": "statement-deletion",
+      "before": "echo \"$report\" | grep -qF \"고정 엔진 $OMO_PIN\" || fail \"버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다.\"",
+      "after": ":",
+      "killedBy": "a version answer without the pinned OMO version exits 1: exit code (stderr: )"
+    },
+    {
+      "id": "or-to-and#0#echo \"$report\" | grep -qF \"게이트웨이: $PKG_VERSION \" || fail \"버전 답에 패키지 버전 $PKG_VERSION 이 없습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 98,
+      "operator": "or-to-and",
+      "before": "echo \"$report\" | grep -qF \"게이트웨이: $PKG_VERSION \" || fail \"버전 답에 패키지 버전 $PKG_VERSION 이 없습니다.\"",
+      "after": "echo \"$report\" | grep -qF \"게이트웨이: $PKG_VERSION \" && fail \"버전 답에 패키지 버전 $PKG_VERSION 이 없습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: 버전 답에 패키지 버전 9.9.9-test 이 없습니다."
+    },
+    {
+      "id": "statement-deletion#0#echo \"$report\" | grep -qF \"게이트웨이: $PKG_VERSION \" || fail \"버전 답에 패키지 버전 $PKG_VERSION 이 없습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 98,
+      "operator": "statement-deletion",
+      "before": "echo \"$report\" | grep -qF \"게이트웨이: $PKG_VERSION \" || fail \"버전 답에 패키지 버전 $PKG_VERSION 이 없습니다.\"",
+      "after": ":",
+      "killedBy": "a version answer without the package version exits 1: exit code (stderr: )"
+    },
+    {
+      "id": "or-to-and#0#mkdir -p \"$DATA/secrets\" && chmod 777 \"$DATA\" || fail \"임시 데이터 폴더를 만들지 못했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 62,
+      "operator": "or-to-and",
+      "before": "mkdir -p \"$DATA/secrets\" && chmod 777 \"$DATA\" || fail \"임시 데이터 폴더를 만들지 못했습니다.\"",
+      "after": "mkdir -p \"$DATA/secrets\" && chmod 777 \"$DATA\" && fail \"임시 데이터 폴더를 만들지 못했습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: 임시 데이터 폴더를 만들지 못했습니다."
+    },
+    {
+      "id": "grep-invert#0#echo \"$report\" | grep -qF \"고정 엔진 $OMO_PIN\" || fail \"버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 99,
+      "operator": "grep-invert",
+      "before": "echo \"$report\" | grep -qF \"고정 엔진 $OMO_PIN\" || fail \"버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다.\"",
+      "after": "echo \"$report\" | grep -qvF \"고정 엔진 $OMO_PIN\" || fail \"버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다.\"",
+      "killedBy": "a version answer without the pinned OMO version exits 1: exit code (stderr: )"
+    },
+    {
+      "id": "or-to-and#0#[ -n \"$OMO_PIN\" ] || fail \"$COMPAT 에서 엔진 고정 버전을 읽지 못했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 54,
+      "operator": "or-to-and",
+      "before": "[ -n \"$OMO_PIN\" ] || fail \"$COMPAT 에서 엔진 고정 버전을 읽지 못했습니다.\"",
+      "after": "[ -n \"$OMO_PIN\" ] && fail \"$COMPAT 에서 엔진 고정 버전을 읽지 못했습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: src/engine/compat.json 에서 엔진 고정 버전을 읽지 못했습니다."
+    },
+    {
+      "id": "or-to-and#0#')\" || fail \"컨테이너 안에서 createVersionReport 를 실행하지 못했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 96,
+      "operator": "or-to-and",
+      "before": "')\" || fail \"컨테이너 안에서 createVersionReport 를 실행하지 못했습니다.\"",
+      "after": "')\" && fail \"컨테이너 안에서 createVersionReport 를 실행하지 못했습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: 컨테이너 안에서 createVersionReport 를 실행하지 못했습니다."
+    },
+    {
+      "id": "or-to-and#0#echo \"$report\" | grep -qF \"고정 엔진 $OMO_PIN\" || fail \"버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 99,
+      "operator": "or-to-and",
+      "before": "echo \"$report\" | grep -qF \"고정 엔진 $OMO_PIN\" || fail \"버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다.\"",
+      "after": "echo \"$report\" | grep -qF \"고정 엔진 $OMO_PIN\" && fail \"버전 답에 엔진 고정 버전 $OMO_PIN 이 없습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: 버전 답에 엔진 고정 버전 7.7.7 이 없습니다."
+    },
+    {
+      "id": "test-flip#0#[ -n \"$healthy\" ] || { docker logs --tail 20 \"$NAME\" >&2 2>&1; fail \"/api/health 가 40초 안에 200 과 ok 필드를 주지 않았습니다. (마지막 응답 코드 ${code:-없음})\"; }",
+      "file": "scripts/docker-image-check.sh",
+      "line": 84,
+      "operator": "test-flip",
+      "before": "[ -n \"$healthy\" ] || { docker logs --tail 20 \"$NAME\" >&2 2>&1; fail \"/api/health 가 40초 안에 200 과 ok 필드를 주지 않았습니다. (마지막 응답 코드 ${code:-없음})\"; }",
+      "after": "[ -z \"$healthy\" ] || { docker logs --tail 20 \"$NAME\" >&2 2>&1; fail \"/api/health 가 40초 안에 200 과 ok 필드를 주지 않았습니다. (마지막 응답 코드 ${code:-없음})\"; }",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: /api/health 가 40초 안에 200 과 ok 필드를 주지 않았습니다. (마지막 응답 코드 200)"
+    },
+    {
+      "id": "test-flip#0#[ -n \"$PKG_VERSION\" ] || fail \"package.json 에서 버전을 읽지 못했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 53,
+      "operator": "test-flip",
+      "before": "[ -n \"$PKG_VERSION\" ] || fail \"package.json 에서 버전을 읽지 못했습니다.\"",
+      "after": "[ -z \"$PKG_VERSION\" ] || fail \"package.json 에서 버전을 읽지 못했습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: package.json 에서 버전을 읽지 못했습니다."
+    },
+    {
+      "id": "or-to-and#0#echo qa-not-a-secret >\"$DATA/secrets/omo-ws-token\" && : >\"$DATA/secrets/notion-token\" || fail \"시험용 토큰 파일을 만들지 못했습니다.\"",
+      "file": "scripts/docker-image-check.sh",
+      "line": 63,
+      "operator": "or-to-and",
+      "before": "echo qa-not-a-secret >\"$DATA/secrets/omo-ws-token\" && : >\"$DATA/secrets/notion-token\" || fail \"시험용 토큰 파일을 만들지 못했습니다.\"",
+      "after": "echo qa-not-a-secret >\"$DATA/secrets/omo-ws-token\" && : >\"$DATA/secrets/notion-token\" && fail \"시험용 토큰 파일을 만들지 못했습니다.\"",
+      "killedBy": "happy path builds and runs only qa-named resources on the test ports with the compose settings: 실패: 시험용 토큰 파일을 만들지 못했습니다."
+    }
+  ],
+  "survivors": []
+}

@@ -71,9 +71,9 @@ function summary(type, d = {}) {
 		case "notice":
 			return clip(d.message);
 		case "omo.status":
-			return clip(`omo ${d.status}${d.detail ? ` · ${d.detail}` : ""}`);
+			return clip(`엔진 ${d.status}${d.detail ? ` · ${d.detail}` : ""}`);
 		case "state.snapshot":
-			return `대화 ${d.conversations?.length ?? 0} · 승인 대기 ${d.approvals?.length ?? 0} · omo ${d.omo}`;
+			return `대화 ${d.conversations?.length ?? 0} · 승인 대기 ${d.approvals?.length ?? 0} · 엔진 ${d.omo}`;
 		case "history":
 			return `${d.conv} 기록 ${d.events?.length ?? 0}건`;
 		case "conversation.created":

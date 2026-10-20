@@ -26,7 +26,9 @@ import {
 import { agentIconUrl, editAgentIcon, readAgentIcon, writeAgentIcon } from "./agent-icon.js";
 import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
+import { installTooltips } from "./tooltip.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
+import { cardsOfDecision } from "./cardbind.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
 import {
 	addReference, clearReferences, createReferences, inputData, markReferenceable, planSend, referenceSeqs, referenceSource, removeReference,
@@ -42,6 +44,8 @@ import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, ques
 import { createAppDownload } from "./app-download.js";
 import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView } from "./gc.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
+
+installTooltips(document, window);
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -676,12 +680,9 @@ function cardForDecision(id) {
 	return els.messages.querySelector(`.approval[data-decision-id="${CSS.escape(id)}"]`);
 }
 
-/** The mounted card of a decision: its explicit identity first, then the original action alias of an id-less card. */
-function cardOf(decision) {
-	const explicit = cardForDecision(decision.id);
-	if (explicit) return explicit;
-	const card = cardFor(originalActionId(decision));
-	return card && (card.dataset.decisionId === undefined || card.dataset.decisionId === decision.id) ? card : null;
+/** Every mounted card of a decision; a rebound question keeps its decision id on a new card (bug 154). */
+function cardsOf(decision) {
+	return cardsOfDecision(els.messages.querySelectorAll(".approval"), decision.id, originalActionId(decision));
 }
 
 /** Legacy or still-loading card bodies: controls on or off plus one status line, optionally with a retry control. */
@@ -715,13 +716,14 @@ function setCardBusy(actionId, busy) {
 }
 
 /** Re-renders the mounted card of a decision from canonical state; an id-less card follows only its own unique alias. */
-function syncCard(decision) {
-	const card = cardOf(decision);
-	if (!card) return;
-	const request = cardRequests.get(card);
-	if (!request) return;
-	if (typeof request.decisionId !== "string" && decisionForAction(inbox.state, request.actionId)?.id !== decision.id) return;
-	renderCardBody(card, decision);
+function syncCard(decision, except = null) {
+	for (const card of cardsOf(decision)) {
+		if (card === except) continue;
+		const request = cardRequests.get(card);
+		if (!request) continue;
+		if (typeof request.decisionId !== "string" && decisionForAction(inbox.state, request.actionId)?.id !== decision.id) continue;
+		renderCardBody(card, decision);
+	}
 }
 
 /** One line of state under a canonical card: in transit, locked for review, offline, finished, or why it still waits. */
@@ -1556,7 +1558,7 @@ function renderOmo() {
 	if (omoStatus === null) return;
 	const ready = omoStatus === "ready";
 	const checking = ready && state.ws?.readyState === WebSocket.OPEN && isUnknown(activity, state.current);
-	els.omo.textContent = checking ? "작업 상태 확인 중" : ready ? "omo 연결됨" : omoStatus === "connecting" ? "omo 연결 중" : "omo 끊김";
+	els.omo.textContent = checking ? "작업 상태 확인 중" : ready ? "엔진 연결됨" : omoStatus === "connecting" ? "엔진 연결 중" : "엔진 끊김";
 	els.omo.classList.toggle("ok", ready);
 }
 
@@ -1581,7 +1583,7 @@ function renderModels(info) {
 		modelSelect.append(group);
 	}
 	if (info.current) modelSelect.value = `${info.current.provider}/${info.current.id}`;
-	modelSelect.title = info.current ? `omo 모델: ${info.current.name}` : "omo 모델";
+	modelSelect.title = info.current ? `엔진 모델: ${info.current.name}` : "엔진 모델";
 	// A held switch stays on the current model until the next message compacts the context for the target.
 	const pending = info.pending ?? null;
 	modelPending.hidden = !pending;
@@ -2027,7 +2029,7 @@ function renderSlashMenu() {
 		});
 		return row;
 	});
-	const note = slash.loading ? "omo 명령과 스킬을 불러오는 중…" : slash.failed ? "omo 명령과 스킬을 불러오지 못했습니다. 웹 지그 명령만 보입니다." : rows.length === 0 ? "맞는 명령이나 스킬이 없습니다." : "";
+	const note = slash.loading ? "엔진 명령과 스킬을 불러오는 중…" : slash.failed ? "엔진 명령과 스킬을 불러오지 못했습니다. 웹 지그 명령만 보입니다." : rows.length === 0 ? "맞는 명령이나 스킬이 없습니다." : "";
 	if (note) {
 		const div = document.createElement("div");
 		div.className = "slash-note";
@@ -2110,7 +2112,7 @@ $("new-conv").onclick = () => {
 };
 $("interrupt").onclick = () => send({ type: "input.interrupt", conv: state.current, data: {} });
 $("rotate-session").onclick = () => {
-	if (!confirm("이 대화의 omo 세션을 새로 시작할까요?\n화면의 기록은 그대로 남고, 최근 대화 일부를 새 세션에 넘겨 줍니다.")) return;
+	if (!confirm("이 대화의 엔진 세션을 새로 시작할까요?\n화면의 기록은 그대로 남고, 최근 대화 일부를 새 세션에 넘겨 줍니다.")) return;
 	send({ type: "conversation.rotate", conv: state.current });
 };
 function toggleDevPanel() {
@@ -2583,6 +2585,12 @@ async function fetchDecisions(cursor) {
 }
 
 /** `refresh`: load the current copy even though one is cached (a mounted card the reset page no longer lists). */
+/** The mounted cards a detail load reports to: every card of the decision id, so a second card never waits on the first. */
+function detailCards(id, card) {
+	const cards = [...els.messages.querySelectorAll(`.approval[data-decision-id="${CSS.escape(id)}"]`)];
+	return card?.isConnected && !cards.includes(card) ? [...cards, card] : cards;
+}
+
 async function loadDecisionDetail(id, card, { refresh = false } = {}) {
 	const generation = decisionGeneration;
 	if ((!refresh && decisionById(inbox.state, id)) || !inbox.online || !beginDetailLoad(inbox.state, id, generation)) return;
@@ -2592,19 +2600,19 @@ async function loadDecisionDetail(id, card, { refresh = false } = {}) {
 		const body = await res.json().catch(() => null);
 		if (!res.ok) {
 			if (!failDetailLoad(inbox.state, id, generation)) return;
-			if (card?.isConnected) setCardState(card, { disabled: true, note: `결정 상태를 불러오지 못했습니다 (${res.status}).`, retry });
+			for (const shown of detailCards(id, card)) setCardState(shown, { disabled: true, note: `결정 상태를 불러오지 못했습니다 (${res.status}).`, retry });
 			return;
 		}
 		const result = finishDetailLoad(inbox.state, id, generation, body);
 		if (!result.accepted) {
-			if (card?.isConnected && result.reason === "mismatch") setCardState(card, { disabled: true, note: "결정 식별자가 일치하지 않습니다.", retry });
+			if (result.reason === "mismatch") for (const shown of detailCards(id, card)) setCardState(shown, { disabled: true, note: "결정 식별자가 일치하지 않습니다.", retry });
 			return;
 		}
 		const decision = decisionById(inbox.state, id);
 		if (decision) syncCard(decision);
 	} catch (err) {
 		if (!failDetailLoad(inbox.state, id, generation)) return;
-		if (card?.isConnected) setCardState(card, {
+		for (const shown of detailCards(id, card)) setCardState(shown, {
 			disabled: true,
 			note: `결정 상태를 불러오지 못했습니다: ${err instanceof Error ? err.message : String(err)}`,
 			retry,
@@ -2938,8 +2946,7 @@ function reviewLatest(decision) {
 
 /** Both surfaces render the same canonical decision; the surface being edited keeps its focus. */
 function syncDecisionSurfaces(decision, except = null) {
-	const card = cardOf(decision);
-	if (card && card !== except) syncCard(decision);
+	syncCard(decision, except);
 	if (inbox.state.items.has(decision.id) && inbox.nodes.get(decision.id) !== except) renderInboxItem(decision);
 }
 
@@ -3175,8 +3182,7 @@ function settleSubmit(decision, result) {
 			break;
 		case "gone": {
 			forgetDecision(inbox.state, id);
-			const card = cardForDecision(id);
-			if (card) {
+			for (const card of els.messages.querySelectorAll(`.approval[data-decision-id="${CSS.escape(id)}"]`)) {
 				card.removeAttribute("aria-busy");
 				setCardState(card, { disabled: true, note: "서버에 더 이상 없는 요청입니다." });
 			}
@@ -3596,10 +3602,12 @@ function gcRow(row) {
 	const name = document.createElement("span");
 	name.className = "gc-name";
 	name.textContent = row.label;
-	name.title = row.title;
+	name.dataset.tip = row.title;
+	name.dataset.tipOverflow = "";
 	const sub = document.createElement("span");
 	sub.className = "gc-sub";
 	sub.textContent = row.sub;
+	sub.dataset.tipOverflow = "";
 	main.append(name, sub);
 	label.append(box, main);
 	li.append(label);

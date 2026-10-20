@@ -5,13 +5,13 @@ English | [한국어](operator.ko.md)
 This document is a guide for the operators and the development agents of this repository. It covers the production gateway installed with npm, deployment, the bridge, the branch and release rules, and the tests. The guide for users who install with npm is in the [README](../README.md). Code paths in this document (`host/...`, `src/...` and so on) are relative to the repository root.
 
 
-This is the gateway of zigmini (a personal AI assistant in the role of JARVIS). It sits between the clients and the execution core (omo) and handles conversation routing, event records, approval relay and speech recognition. For the design, see `docs/design-v0.md`.
+This is the gateway of zigmini (a personal AI assistant in the role of JARVIS). It sits between the clients and the execution core (the engine) and handles conversation routing, event records, approval relay and speech recognition. For the design, see `docs/design-v0.md`.
 
 What it contains now:
 - The gateway (Bun + TypeScript, launchd agent `com.zigmini.gateway`)
 - A Discord-like web chat client for development (the gateway serves it itself)
 - A host STT server (mlx-whisper, OpenAI-compatible `/v1/audio/transcriptions`)
-- The omo bridge: it starts omo in native RPC mode with its plugins loaded, and opens it as a token-authenticated WebSocket that the gateway can connect to (launchd agent `com.zigmini.bridge`)
+- The engine bridge: it starts the engine in native RPC mode with its plugins loaded, and opens it as a token-authenticated WebSocket that the gateway can connect to (launchd agent `com.zigmini.bridge`)
 - Independent work sessions: works and commands are first recorded in SQLite, then run and report separately from the main conversation
 - The web and Android inbox: unanswered questions, expired requests and answers that need delivery confirmation, listed separately from the conversation history
 
@@ -34,11 +34,11 @@ There is no Discord bot yet.
    ```sh
    omo
    ```
-   An installation moved with `zigmini migrate` keeps the conversation history in the old session folder, because the DB stores the absolute paths of the session files (`ZGW_OMO_SESSION_DIR` in `~/.zigmini/config.env`). The gateway sets the preset `ZGW_OMO_PERMISSION_PRESET` itself when it opens a session. In a production installation `zigmini setup` writes `full-access`, so no permission request card appears when the agent uses a tool. From OMO 5.1 the preset really applies, so if you change it to `read-only`, a permission card appears for every tool other than reading.
+   An installation moved with `zigmini migrate` keeps the conversation history in the old session folder, because the DB stores the absolute paths of the session files (`ZGW_OMO_SESSION_DIR` in `~/.zigmini/config.env`). The gateway sets the preset `ZGW_OMO_PERMISSION_PRESET` itself when it opens a session. In a production installation `zigmini setup` writes `full-access`, so no permission request card appears when the agent uses a tool. From engine 5.1 the preset really applies, so if you change it to `read-only`, a permission card appears for every tool other than reading.
 
    The model picked in the web or the app is stored separately in the gateway DB and applies to the open conversation and to the sessions created after that. It stays after a reload, a restart and a session replacement, and it does not change the default model of the global omo. For this, the bridge loads `model-control.ts` only as a launch argument and uses the session-only model change API. It is not registered in the global extension settings.
 
-   Why native RPC and not `omo app-server`: app-server mode starts without the omo plugins, so it cannot use the Anthropic subscription models, and it crashes when the plugins are attached (omo 5.0.0-0.beta.90).
+   Why native RPC and not `omo app-server`: app-server mode starts without the engine plugins, so it cannot use the Anthropic subscription models, and it crashes when the plugins are attached (engine 5.0.0-0.beta.90).
 2. **(Optional) Connect the bank system.** If you already connected it to the global omo, the gateway uses the same extension and MCP settings. To connect it newly, use `zigmini integrations install --tool omo --mcp-file ~/.omo/agent/mcp.json --settings-file ~/.omo/agent/settings.json ...`, and pass `ZIGMINI_HOME`, `ZIGMINI_SCOPE` and `ZIGMINI_CONNECTION` as environment variables when you start the bridge. The home path must be a real path, not a symbolic link.
 
 ## Run
@@ -50,7 +50,7 @@ zigmini start                      # register the gateway and the bridge with la
 zigmini status                     # launchd state, health, permission consent state
 zigmini doctor                     # full check. --fix starts again only the launchd agents that have a problem
 zigmini restart [gateway|bridge]   # restart
-zigmini stop                       # stop the gateway and the bridge. OMO works in progress also end
+zigmini stop                       # stop the gateway and the bridge. Engine works in progress also end
 ```
 
 You install the voice servers (STT, TTS) and turn them on and off with "음성 설치" (Install voice) and "음성 켜짐/꺼짐" (Voice on/off) in the web screen. The logs are `gateway.log`, `bridge.log` and `updater.log` in `~/.zigmini/logs`. Then open http://127.0.0.1:8700 in a browser.
@@ -59,11 +59,11 @@ During development, do not use the production home (`~/.zigmini`) and the produc
 
 ### Continuing work after the gateway restarts
 
-The gateway opens omo sessions with `retain_on_disconnect`, so omo continues its work when the gateway restarts. As soon as the restarted gateway connects to omo, it opens again, with the same session path, each conversation that has a turn that is not finished in the records, and handles it like this.
+The gateway opens engine sessions with `retain_on_disconnect`, so the engine continues its work when the gateway restarts. As soon as the restarted gateway connects to the engine, it opens again, with the same session path, each conversation that has a turn that is not finished in the records, and handles it like this.
 
 - Still in progress: it attaches to that session again and continues to receive the following answers.
 - Finished while the gateway was down: it fills in the answers it missed from the session records and completes the turn.
-- Also cut on the omo side (bridge restart and so on): it automatically sends the instruction "continue from the point where you were cut". It does this at most 2 times per instruction. If the turn still does not finish, it leaves a notice and stops.
+- Also cut on the engine side (bridge restart and so on): it automatically sends the instruction "continue from the point where you were cut". It does this at most 2 times per instruction. If the turn still does not finish, it leaves a notice and stops.
 
 It finds the missed answers from the session entry id cursor (`conversations.omo_cursor`). The chat screen shows what it did in a gray notice line.
 
@@ -75,7 +75,7 @@ When backpressure occurs on the front transmission, the bridge keeps one pending
 
 The gateway replaces the session file of the main conversation with a new file and passes a handoff note in two cases: the age rotation (the session is older than 6 hours and the conversation has been quiet for 20 minutes) and a manual replacement ("새 세션" (New session)). Both wait only while a main turn runs and while main has an open dialog or question. The bridge also waits while a tool call has no result or async work is alive (a child task, a detached eval cell, a background terminal, a monitor). Unfinished works, unreported work results and inbox decisions do not hold the replacement. They go to the new session (handoff note, `ZGW_WORK_STATE`, one work notice). `rotation` in `/api/health` shows what holds the replacement now.
 
-Context cleanup is left to the native automatic compaction of OMO. If compaction fails or is cancelled, the gateway does not replace the parent or send the existing input again. With an older runtime that does not report a ready state, it does not assume idle and keeps the existing session.
+Context cleanup is left to the native automatic compaction of the engine. If compaction fails or is cancelled, the gateway does not replace the parent or send the existing input again. With an older runtime that does not report a ready state, it does not assume idle and keeps the existing session.
 
 ### Agent rule files
 
@@ -97,7 +97,7 @@ The bridge appends two rule files after the instructions of the main session and
 | --- | --- | --- | --- |
 | The whole npm installation (gateway, bridge, engine) | Global package `zigmini`, `~/.zigmini` | `zigmini update` or "업데이트" (Update) in the web settings | If the target version has `generationHandoff` in `package.json` `zigmini.updateStrategies`, it is a zero-downtime switch (improvement 77). It starts a new runtime generation in a free slot (a or b), restarts only the gateway and drains the previous generation. Turns in progress are not cut. Otherwise it restarts the bridge and the gateway together. |
 | (Refusal) | — | An update request while an inbox question waits for the user (main and works) | Refused with `pending_questions` until the questions are answered or deleted. `--force` does not override it. |
-| Restart only the bridge | None | `zigmini restart bridge` | The bridge and OMO start again. Turns in progress are cut. |
+| Restart only the bridge | None | `zigmini restart bridge` | The bridge and the engine start again. Turns in progress are cut. |
 
 The state of the zero-downtime switch is in `~/.zigmini/run/runtime-slots.json` (for each slot: `starting`, `active` or `draining`, the ports, the copy of the runtime `~/.zigmini/generations/<버전>-<해시>` (version-hash), the engine folder) and in `runtime` of `/api/health`. The bridge of slot b uses the launchd label `com.zigmini.bridge-b` and the log `logs/bridge-b.log`. Only the update helper writes this file. Do not edit it by hand. Plan: section 0 of `.omo/plans/gateway-zero-downtime-upgrade.md`.
 
@@ -141,7 +141,7 @@ These rules are enforced by working rules and a local hook, not by GitHub settin
 3. Update the installed gateway (user permission). Push "업데이트" (Update) in the web settings or run `zigmini update`.
 4. Check that `curl -s http://127.0.0.1:8700/api/health` shows `"omo":"ready"` and the new version.
 
-Do not wait even if a session is working. The gateway connects again to the same OMO session when it starts again. A maintenance lock, a check of a stopped window and a before/after comparison are not necessary.
+Do not wait even if a session is working. The gateway connects again to the same engine session when it starts again. A maintenance lock, a check of a stopped window and a before/after comparison are not necessary.
 
 #### Version numbers for production deployments
 
@@ -198,13 +198,13 @@ If the keychain item does not exist, `security` ends with exit code 44 and the p
 
 If main uses a Claude (`anthropic-subscription`) model and the context is large, the first request after the restart can go over the limit. Read `docs/open-issues.md` before the restart.
 
-#### OMO version
+#### Engine version
 
 - The reference document for the pre-validation is [임시 OMO 검증 전용 절차](../host/omo-check/patches/README.md#임시-omo-검증-전용-절차) (temporary OMO validation-only procedure). Like work `ee398023`, pin the latest npm version at the start, and report only whether the replacement is possible, from the patch and comparison tests of a candidate separated from production. The future 04:00 validation uses the same method. Keep validation complete and production replacement complete separate.
-- For gateway code or test changes, report the cause, effect and scope, and get **user confirmation before applying them**. Porting OMO patches and changing product code are separate.
+- For gateway code or test changes, report the cause, effect and scope, and get **user confirmation before applying them**. Porting engine patches and changing product code are separate.
 - For the version change conditions, the permission to resume the schedule and the real activation state of `com.zigmini.omo-check`, see [the schedule section of the reference document](../host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이).
-- The OMO that the production gateway uses is decided only by `~/.zigmini/omo/current`. Do not put `ZGW_OMO_BIN` in the production start settings.
-- The OMO version is tied to the package (OMO 5.1.35 in `src/engine/compat.json` at the time of writing). `src/engine/compat.json` in the package decides the version, and `zigmini setup` and `zigmini update` install that version in `~/.zigmini/omo/<버전>` and change `current`. If this fails, the update goes back to the previous engine. So an OMO replacement is done with a release that contains a new `compat.json` and its update.
+- The engine that the production gateway uses is decided only by `~/.zigmini/omo/current`. Do not put `ZGW_OMO_BIN` in the production start settings.
+- The engine version is tied to the package (engine 5.1.35 in `src/engine/compat.json` at the time of writing). `src/engine/compat.json` in the package decides the version, and `zigmini setup` and `zigmini update` install that version in `~/.zigmini/omo/<버전>` and change `current`. If this fails, the update goes back to the previous engine. So an engine replacement is done with a release that contains a new `compat.json` and its update.
 - `check.ts` installs a new version in `omo/<버전>`. If there is a patch manifest for that version, it builds `omo/<버전>-zgw` (`host/omo-check/patches/README.md`). Then it runs the contract tests and the unit tests.
 - The normal run `./check-omo.sh <고정 버전>` (pinned version) only validates. The trial changes `ZIGMINI_HOME` to a temporary folder to separate it from the production home. `check-omo.sh` and `host/omo-check/check.ts` are developer commands for the checkout only (not in `bin`, and the package has no `test/`). Do not use `--accept` and `--nightly` to change the production installation. If a test set fails, the check JSON keeps `processes` (a summary of the bun and omo processes) and `slots` (the slot state).
 
@@ -215,7 +215,7 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 | Label | What it does | Log |
 | --- | --- | --- |
 | `com.zigmini.gateway` | The gateway | `~/.zigmini/logs/gateway.log` |
-| `com.zigmini.bridge` | The bridge and OMO (runtime slot a) | `~/.zigmini/logs/bridge.log` |
+| `com.zigmini.bridge` | The bridge and the engine (runtime slot a) | `~/.zigmini/logs/bridge.log` |
 | `com.zigmini.bridge-b` | The other runtime slot b during a zero-downtime switch | `~/.zigmini/logs/bridge-b.log` |
 | `com.zigmini.updater` | The update helper. It runs only once per update | `~/.zigmini/logs/updater.log` |
 
@@ -225,8 +225,8 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 
 ## Web client
 
-- Left list: conversations. `+` creates a new conversation, and each conversation gets one omo thread. A yellow dot marks a conversation that waits for approval.
-- Center: messages. Answers stream in real time. Command runs and file changes appear as gray progress lines, and approval requests appear as cards (Approve / Always approve in this conversation / Reject). The reason you write when you reject goes to omo.
+- Left list: conversations. `+` creates a new conversation, and each conversation gets one engine thread. A yellow dot marks a conversation that waits for approval.
+- Center: messages. Answers stream in real time. Command runs and file changes appear as gray progress lines, and approval requests appear as cards (Approve / Always approve in this conversation / Reject). The reason you write when you reject goes to the engine.
 - Microphone button: push it and speak, push it again, and it goes through STT and is sent as a message. A message sent by voice gets the "음성" (voice) mark and the trust level `owner-voice`.
 - Right event panel: the raw messages exchanged with the gateway. The "이벤트" (Events) button hides it.
 - Inbox: the badge count of undecided items and the list follow the server state. Items do not disappear when you close the window. Submitting an answer is not completion of the run, and it is kept separate from the real receipt confirmation. An expired permission request needs a new request and a new user approval; the earlier approval value is not reused. Of answers submitted at the same time, a revision check accepts only one.
@@ -236,12 +236,12 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 | Variable | Default | Meaning |
 |---|---|---|
 | `ZGW_PORT` | 8700 | Gateway port |
-| `ZGW_OMO_URL` | ws://127.0.0.1:18990 | omo bridge address. When it is this Mac's own bridge (`ws://127.0.0.1:<ZGW_OMO_PORT>` or `localhost`) and `~/.zigmini/run/runtime-slots.json` exists, the gateway connects to every generation listed there (zero-downtime update). Another address (Docker, tests) means one generation only |
+| `ZGW_OMO_URL` | ws://127.0.0.1:18990 | Engine bridge address. When it is this Mac's own bridge (`ws://127.0.0.1:<ZGW_OMO_PORT>` or `localhost`) and `~/.zigmini/run/runtime-slots.json` exists, the gateway connects to every generation listed there (zero-downtime update). Another address (Docker, tests) means one generation only |
 | `ZGW_OMO_AGENT_DIR` | ~/.omo/agent | The global omo settings and authentication folder that the bridge uses. Override it only in a separate test environment |
-| `ZGW_OMO_SESSION_DIR` | ~/.zigmini/sessions | Path of the omo session files of each conversation |
-| `ZGW_OMO_PERMISSION_PRESET` | read-only (in a production installation `zigmini setup` writes full-access) | The omo permission preset used when a session opens |
+| `ZGW_OMO_SESSION_DIR` | ~/.zigmini/sessions | Path of the engine session files of each conversation |
+| `ZGW_OMO_PERMISSION_PRESET` | read-only (in a production installation `zigmini setup` writes full-access) | The engine permission preset used when a session opens |
 | `ZGW_OMO_TOKEN_FILE` | ~/.zigmini/secrets/omo-ws-token | Bridge token file |
-| `ZGW_OMO_CWD` | $HOME | Host path where omo works |
+| `ZGW_OMO_CWD` | $HOME | Host path where the engine works |
 | `ZGW_STT_PROVIDER` | openai-compatible | STT provider adapter |
 | `ZGW_STT_BASE_URL` | http://127.0.0.1:8787/v1 | STT server address |
 | `ZGW_STT_LANGUAGE` | ko | Recognition language |
@@ -258,7 +258,7 @@ bun run typecheck
 bun test test/unit
 ```
 
-senpi/omo contract tests (they start the real bridge and omo in a temporary folder with a fake model and no authentication, about 40 seconds):
+senpi/omo contract tests (they start the real bridge and engine in a temporary folder with a fake model and no authentication, about 40 seconds):
 ```sh
 bun run test:contract      # test/contract/*.contract.test.ts
 bun run test:all           # type check + unit + contract
@@ -275,22 +275,22 @@ bun run heavy mutation -- bun run test:mutation
 |---|---|
 | `versions.contract.test.ts` | That the installed omo/senpi is the same as the version that last passed the contract tests (`compat.json`) |
 | `senpi-rpc.contract.test.ts` | The RPC that the gateway uses: protocol/capabilities, `open_session` (reconnect attach, worker sessions), turn event shapes, `get_entries`, permission request cards, steer, abort |
-| `omo-plugin.contract.test.ts` | The `omo --version` format, `--mode rpc --listen`, sharing of the global settings and separation of the gateway sessions, loading of the omo plugins and tools in RPC mode, notification events |
+| `omo-plugin.contract.test.ts` | The `omo --version` format, `--mode rpc --listen`, sharing of the global settings and separation of the gateway sessions, loading of the engine plugins and tools in RPC mode, notification events |
 
-After you upgrade omo or senpi, the `versions` test fails first. If all the rest of `bun run test:contract` passes, update the version in `src/engine/compat.json` in the same commit.
+After you upgrade the engine or senpi, the `versions` test fails first. If all the rest of `bun run test:contract` passes, update the version in `src/engine/compat.json` in the same commit.
 
 CI (`.github/workflows/ci.yml`) runs three jobs (`unit`, `contract`, `android`) at the same time on a dev→main PR, a `main` push and a manual run. The fourth job `mutation` runs only on a manual run. It does not run on a `dev` push (2026-10-13, step 2 of "Rules for changing main"). It uses no real model calls and no secret values.
 
 | job | What it does |
 |---|---|
 | `unit` | `bun run typecheck`, the `npm pack --dry-run` file list check (`bun test test/unit/package-shape.test.ts`), `bun test test/unit` |
-| `contract` | Installs the omo of `compat.json`, builds the same `<버전>-zgw` as production with `buildPatched` if there is a patch manifest, then runs `bun run test:contract` (fake model) with `ZGW_OMO_BIN` |
+| `contract` | Installs the engine of `compat.json`, builds the same `<버전>-zgw` as production with `buildPatched` if there is a patch manifest, then runs `bun run test:contract` (fake model) with `ZGW_OMO_BIN` |
 | `android` | `:core:test :app:testDebugUnitTest :app:assembleDebug` with the same JDK 17, SDK 36 and Gradle 8.14.5 as the Android build tool image. The local `./android/build.sh test` runs the same tasks (`test/unit/android-ci-parity.test.ts` checks that the two lists are the same) |
 | `mutation` | `bun run test:mutation` only on a manual run (`workflow_dispatch`) with the input `mutation` turned on. The seed `ZGW_MUTATION_SEED` is the first 8 hexadecimal characters of the commit SHA converted to decimal, so the same commit picks the same mutants. Limit 15 minutes. It is not a required job of the dev→main PR |
 
-`android/build.sh test-live` (an integration test that starts the real OMO and gateway), `test/runtime` and `test/e2e` are not in CI. Run them locally when necessary. `test/mutation` (mutation tests, `bun run test:mutation`) is not in `test:all` or in automatic CI. CI mutation is for manual runs only (to protect the free minutes). The rule of a local run before the dev merge (a new random seed) stays ([patch notes 44 and 47](patch-notes-next.md)). `test/unit/ci-workflow.test.ts` checks the triggers, the conditions and the time limit.
+`android/build.sh test-live` (an integration test that starts the real engine and gateway), `test/runtime` and `test/e2e` are not in CI. Run them locally when necessary. `test/mutation` (mutation tests, `bun run test:mutation`) is not in `test:all` or in automatic CI. CI mutation is for manual runs only (to protect the free minutes). The rule of a local run before the dev merge (a new random seed) stays ([patch notes 44 and 47](patch-notes-next.md)). `test/unit/ci-workflow.test.ts` checks the triggers, the conditions and the time limit.
 
-The runtime tests in `test/runtime` check the native receive contract of works and the inbox with the production OMO build (`omo/current`). The commands and the results of 2026-10-04 are in `test/runtime/README.md`.
+The runtime tests in `test/runtime` check the native receive contract of works and the inbox with the production engine build (`omo/current`). The commands and the results of 2026-10-04 are in `test/runtime/README.md`.
 
 End-to-end check (approval and voice with a fake model):
 ```sh
@@ -314,11 +314,51 @@ The project uses semantic versioning (`MAJOR.MINOR.PATCH`), but keeps the unit o
 
 When you deploy a new Android APK, match `versionName` of that build to the release version and increase `versionCode`. Do not raise the app version only for unit tests or screen checks.
 
+## Emergency recovery of an unconfirmed session close
+
+The gateway automatically checks an unconfirmed session close again: at most three checks, five seconds apart,
+with a ten-second limit per check. It also checks at startup. If the old session is absent, the gateway completes
+the rotation. If the old session remains listed by its ID or path, the gateway cancels the rotation and resumes
+that session. User messages stay queued until this check succeeds. Exhausted recovery produces a visible error;
+`/api/health` reports `rotation.<conversation>.blockers` with `kind: "session_close_unknown"` and
+`rotation.<conversation>.closeRecovery` with the retry state and attempt count.
+Malformed unrelated entries in a valid session list do not block recovery: only a matching ID or path proves that
+the target is still listed. A missing or invalid session list still fails closed.
+
+The following database procedure is a **last resort**, not a routine rotation step. Run it from a separate operator
+terminal: stopping the gateway and bridge also ends active engine works. Never open the live gateway database from
+another process, including for a read-only query.
+
+1. Stop the gateway and bridge with `zigmini stop`. Confirm both have stopped with `zigmini status`.
+2. Back up the stopped database. Keep the backup until recovery is confirmed:
+   ```sh
+   db="$HOME/.zigmini/data/gateway.sqlite"
+   backup="$HOME/.zigmini/data/backups/manual-close-unknown-$(date +%Y%m%dT%H%M%S).sqlite"
+   mkdir -p "$(dirname "$backup")"
+   sqlite3 "$db" ".backup '$backup'"
+   sqlite3 "$backup" 'PRAGMA integrity_check;'
+   ```
+   Continue only if the backup check returns `ok`.
+3. Inspect the affected conversation's latest uncertainty event while services remain stopped:
+   ```sh
+   sqlite3 "$db" "SELECT seq, conv, ts, data FROM events WHERE type = 'session.close.unknown' ORDER BY seq DESC LIMIT 10;"
+   ```
+   Confirm that the old native session has stopped before clearing its ownership guard. Record the exact event sequence.
+4. Delete **only that event**. Replace `<confirmed-seq>` below with the sequence from step 3:
+   ```sql
+   DELETE FROM events WHERE seq = <confirmed-seq> AND type = 'session.close.unknown';
+   ```
+   Run this SQL with `sqlite3 "$db"`. Do not delete other history or all uncertainty events.
+5. Start services with `zigmini start`. Check `zigmini status`, `/api/health`, and delivery of the queued messages.
+
+Persistent terminal monitors no longer hold age, manual, or size rotation. Closing the old session stops its
+monitors. The gateway does not transfer or re-arm them; keep long-lived monitoring in a separate OMO process.
+
 ## Security notes
 
-- The bridge opens only on `127.0.0.1`. Even so, other processes on this Mac can reach that port. The bridge token is the only access control, so keep the token file at 0600 and do not share it. The omo native RPC socket itself has no authentication on macOS, so let only the bridge use it.
+- The bridge opens only on `127.0.0.1`. Even so, other processes on this Mac can reach that port. The bridge token is the only access control, so keep the token file at 0600 and do not share it. The engine native RPC socket itself has no authentication on macOS, so let only the bridge use it.
 - The gateway web port opens only on `127.0.0.1`. To use it from outside, open it with a method such as Tailscale Serve.
-- App connections use per-device pairing credentials, and revoking the permission also blocks the API and socket access of that device. The execution permission separately follows the OMO session permission preset (production: full-access). A paired device has the same execution permission as the owner of the gateway.
+- App connections use per-device pairing credentials, and revoking the permission also blocks the API and socket access of that device. The execution permission separately follows the engine session permission preset (production: full-access). A paired device has the same execution permission as the owner of the gateway.
 
 ## Documentation languages
 

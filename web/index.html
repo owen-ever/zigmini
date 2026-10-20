@@ -11,7 +11,7 @@
   <aside class="sidebar">
     <header class="sidebar-head">
       <span class="sidebar-title">zigmini</span>
-      <span class="badge" id="omo-status" title="omo app-server 연결 상태">omo</span>
+      <span class="badge" id="omo-status" title="엔진 연결 상태">엔진</span>
     </header>
     <div class="sidebar-section">
       <div class="section-label">
@@ -60,9 +60,9 @@
       <span class="login-notice" id="schema-notice" role="alert" hidden></span>
       <button type="button" class="update-notice" id="update-notice" title="설정의 업데이트 열기" hidden></button>
       <div class="chat-actions">
-        <select class="model-select" id="model-select" title="omo가 쓸 모델" disabled><option>모델 불러오는 중</option></select>
+        <select class="model-select" id="model-select" title="엔진이 쓸 모델" disabled><option>모델 불러오는 중</option></select>
         <span class="model-pending" id="model-pending" hidden></span>
-        <button class="text-btn" id="rotate-session" title="이 대화의 omo 세션을 새로 시작합니다. 화면의 기록은 그대로 남습니다.">새 세션</button>
+        <button class="text-btn" id="rotate-session" title="이 대화의 엔진 세션을 새로 시작합니다. 화면의 기록은 그대로 남습니다.">새 세션</button>
         <button class="text-btn" id="toggle-voice" title="이 게이트웨이의 음성 서버(음성 인식·음성 합성)를 켜고 끄기. 끄면 마이크·호출어·박수 감지·음성 답변을 쓸 수 없습니다." aria-pressed="true">음성 켜짐</button>
         <button class="text-btn" id="voice-install" title="음성 서버(uv, Python 환경, 음성 모델)를 이 맥의 zigmini 폴더에 내려받아 설치합니다" hidden>음성 설치</button>
         <button class="text-btn" id="toggle-clap" title="박수를 두 번 치면 호출어 대기를 켜고 끄기" aria-pressed="false">박수 감지 꺼짐</button>

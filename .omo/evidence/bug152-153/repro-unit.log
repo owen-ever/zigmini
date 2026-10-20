@@ -1,0 +1,129 @@
+
+test/unit/rotation-recovery.test.ts:
+761 | 		});
+762 | 		this.publishStored(input);
+763 | 		this.decisions?.refresh();
+764 | 		const rotationDone = this.rt(convId).rotationDone;
+765 | 		if (rotationDone) await rotationDone;
+766 | 		if (this.closeUncertain(convId)) throw new Error("session_close_unknown");
+                                                   ^
+error: session_close_unknown
+      at sendText (/private/tmp/zgw-wt-fix152-153/src/hub.ts:766:46)
+      at <anonymous> (/private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:94:15)
+      at async rig (/private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:74:9)
+(fail) bugs 152/153 guard: absent-old-session-finishes-rotation-and-replays-queued-user [12.61ms]
+71 | 	store.setThread("main", path);
+72 | 	await hub.commands("main");
+73 | 	try {
+74 | 		await run({ hub, store, native, path, events, timers, async tick() {
+75 | 			const timer = [...timers].find(([, value]) => value.ms === 25);
+76 | 			ok(timer, "uncertain close schedules a retry");
+        ^
+AssertionError: uncertain close schedules a retry
+ generatedMessage: false,
+     actual: undefined,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at tick (/private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:76:4)
+      at /private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:107:11
+      at rig (/private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:74:9)
+(fail) bugs 152/153 guard: present-old-session-resolves-uncertainty-without-rotation [8.86ms]
+113 | 	}) },
+114 | 	{ name: "startup-reconciles-persisted-legacy-unknown-close", run: (m) => rig(m, async (t) => {
+115 | 		await t.hub.onOmoStatus("disconnected");
+116 | 		t.store.appendEvent("main", "session.close.unknown", { sessionId: "rpc-old", sessionPath: t.path, message: "legacy failure" });
+117 | 		await t.hub.onOmoStatus("ready");
+118 | 		ok(t.store.getConversation("main")?.threadId !== t.path, "startup completes the interrupted rotation without a pending turn");
+        ^
+AssertionError: startup completes the interrupted rotation without a pending turn
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:118:3
+      at rig (/private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:74:9)
+(fail) bugs 152/153 guard: startup-reconciles-persisted-legacy-unknown-close [5.45ms]
+71 | 	store.setThread("main", path);
+72 | 	await hub.commands("main");
+73 | 	try {
+74 | 		await run({ hub, store, native, path, events, timers, async tick() {
+75 | 			const timer = [...timers].find(([, value]) => value.ms === 25);
+76 | 			ok(timer, "uncertain close schedules a retry");
+        ^
+AssertionError: uncertain close schedules a retry
+ generatedMessage: false,
+     actual: undefined,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at tick (/private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:76:4)
+      at /private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:124:57
+      at rig (/private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:74:9)
+(fail) bugs 152/153 guard: unavailable-list-exhausts-bounded-retries-and-reports-visible-error [6.65ms]
+1143 | 							typeof entry.sessionPath !== "string" ||
+1144 | 							entry.sessionId === sessionId ||
+1145 | 							entry.sessionPath === source,
+1146 | 					)
+1147 | 				) {
+1148 | 					throw new Error("session_retirement_unconfirmed");
+                      ^
+error: session_retirement_unconfirmed
+      at rotateSession (/private/tmp/zgw-wt-fix152-153/src/hub.ts:1148:16)
+      at async <anonymous> (/private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:133:15)
+      at async rig (/private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:74:9)
+(fail) bugs 152/153 guard: unrelated-malformed-list-entries-do-not-prevent-retirement [4.80ms]
+71 | 	store.setThread("main", path);
+72 | 	await hub.commands("main");
+73 | 	try {
+74 | 		await run({ hub, store, native, path, events, timers, async tick() {
+75 | 			const timer = [...timers].find(([, value]) => value.ms === 25);
+76 | 			ok(timer, "uncertain close schedules a retry");
+        ^
+AssertionError: uncertain close schedules a retry
+ generatedMessage: false,
+     actual: undefined,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at tick (/private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:76:4)
+      at /private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:140:11
+      at rig (/private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:74:9)
+(fail) bugs 152/153 guard: target-path-alone-prevents-retirement-and-keeps-old-session [4.97ms]
+156 | 			isCompacting: () => false, sessionManager: { getSessionId: () => "old", getSessionFile: () => "/old.jsonl", getEntries: () => [], getBranch: () => [] } });
+157 | 		wake({ source: "senpi-task", activeCount: 0 });
+158 | 		wake({ source: "terminal-monitors", activeCount: 2 });
+159 | 		for (const name of ["zgw.continuity_readiness", "zgw.continuity_readiness_forced"]) {
+160 | 			const ready = rpc.get(name); ok(ready);
+161 | 			deepStrictEqual(ready(), { version: 1, status: "ready", reason: null, sessionId: "old", sessionPath: "/old.jsonl" });
+         ^
+AssertionError: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   reason: 'native_wake_ownership',
+-   reason: null,
+    sessionId: 'old',
+    sessionPath: '/old.jsonl',
++   status: 'unknown',
+-   status: 'ready',
+    version: 1
+  }
+
+      at innerFail (node:assert:50:32)
+      at deepStrictEqual (node:assert:154:14)
+      at run (/private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:161:4)
+(fail) bugs 152/153 guard: monitors-do-not-block-but-other-wake-owners-still-block [1.06ms]
+
+ 0 pass
+ 7 fail
+Ran 7 tests across 1 file. [76.00ms]

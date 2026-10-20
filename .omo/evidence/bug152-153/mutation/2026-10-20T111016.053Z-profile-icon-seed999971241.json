@@ -1,0 +1,189 @@
+{
+  "target": "improvement 60 agent icon rules (src/profile-icon.ts)",
+  "seed": 999971241,
+  "count": 16,
+  "candidates": 59,
+  "excluded": {
+    "src/profile-icon.ts#number-shift#0#if (Number(req.headers.get(\"content-length\") ?? 0) > ICON_MAX_BYTES) return Response.json({ error: \"icon_too_large\" }, { status: 413 });": "A missing content-length reads as 0 or 1; both are far below ICON_MAX_BYTES, so the pre-check never fires and save() checks the real size."
+  },
+  "ms": 1641,
+  "results": [
+    {
+      "id": "src/profile-icon.ts#number-shift#0#if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return \"image/webp\";",
+      "file": "src/profile-icon.ts",
+      "line": 20,
+      "operator": "number-shift",
+      "before": "\tif (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return \"image/webp\";",
+      "after": "\tif (at(1, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return \"image/webp\";",
+      "killedBy": "png-jpeg-and-webp-are-told-apart-by-their-first-bytes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#if (Number(req.headers.get(\"content-length\") ?? 0) > ICON_MAX_BYTES) return Response.json({ error: \"icon_too_large\" }, { status: 413 });",
+      "file": "src/profile-icon.ts",
+      "line": 106,
+      "operator": "statement-deletion",
+      "before": "\t\tif (Number(req.headers.get(\"content-length\") ?? 0) > ICON_MAX_BYTES) return Response.json({ error: \"icon_too_large\" }, { status: 413 });",
+      "after": "",
+      "killedBy": "a-declared-oversize-body-is-refused-before-it-is-read: body_was_read",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/profile-icon.ts#equality-flip#0#if (req.method === \"PUT\") {",
+      "file": "src/profile-icon.ts",
+      "line": 105,
+      "operator": "equality-flip",
+      "before": "\tif (req.method === \"PUT\") {",
+      "after": "\tif (req.method !== \"PUT\") {",
+      "killedBy": "put-serves-the-image-get-returns-it-and-delete-restores-the-default-with-events: false == true",
+      "verdict": "killed",
+      "ms": 55
+    },
+    {
+      "id": "src/profile-icon.ts#number-shift#0#if (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "file": "src/profile-icon.ts",
+      "line": 104,
+      "operator": "number-shift",
+      "before": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "after": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 404 });",
+      "killedBy": "the-api-refuses-wrong-images-other-methods-and-the-app-port-without-an-event: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/profile-icon.ts#equality-flip#0#if (req.method === \"GET\") {",
+      "file": "src/profile-icon.ts",
+      "line": 98,
+      "operator": "equality-flip",
+      "before": "\tif (req.method === \"GET\") {",
+      "after": "\tif (req.method !== \"GET\") {",
+      "killedBy": "put-serves-the-image-get-returns-it-and-delete-restores-the-default-with-events: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#if (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "file": "src/profile-icon.ts",
+      "line": 104,
+      "operator": "statement-deletion",
+      "before": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "after": "",
+      "killedBy": "the-api-refuses-wrong-images-other-methods-and-the-app-port-without-an-event: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#return Response.json(data);",
+      "file": "src/profile-icon.ts",
+      "line": 114,
+      "operator": "statement-deletion",
+      "before": "\treturn Response.json(data);",
+      "after": "",
+      "killedBy": "put-serves-the-image-get-returns-it-and-delete-restores-the-default-with-events: a response",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#return this.current()?.version ?? null;",
+      "file": "src/profile-icon.ts",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.current()?.version ?? null;",
+      "after": "",
+      "killedBy": "a-saved-icon-is-read-back-after-a-restart-and-cached-in-memory: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#if (bytes.length > ICON_MAX_BYTES) return { error: \"icon_too_large\" };",
+      "file": "src/profile-icon.ts",
+      "line": 26,
+      "operator": "statement-deletion",
+      "before": "\tif (bytes.length > ICON_MAX_BYTES) return { error: \"icon_too_large\" };",
+      "after": "",
+      "killedBy": "one-mebibyte-fits-one-more-byte-does-not-and-empty-is-refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/profile-icon.ts#number-shift#1#if (\"error\" in saved) return Response.json({ error: saved.error }, { status: saved.error === \"icon_too_large\" ? 413 : 415 });",
+      "file": "src/profile-icon.ts",
+      "line": 108,
+      "operator": "number-shift",
+      "before": "\t\tif (\"error\" in saved) return Response.json({ error: saved.error }, { status: saved.error === \"icon_too_large\" ? 413 : 415 });",
+      "after": "\t\tif (\"error\" in saved) return Response.json({ error: saved.error }, { status: saved.error === \"icon_too_large\" ? 413 : 416 });",
+      "killedBy": "the-api-refuses-wrong-images-other-methods-and-the-app-port-without-an-event: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/profile-icon.ts#equality-flip#0#if (this.cached !== undefined) return this.cached;",
+      "file": "src/profile-icon.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.cached !== undefined) return this.cached;",
+      "after": "\t\tif (this.cached === undefined) return this.cached;",
+      "killedBy": "a-saved-icon-is-read-back-after-a-restart-and-cached-in-memory: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/profile-icon.ts#number-shift#0#if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return \"image/png\";",
+      "file": "src/profile-icon.ts",
+      "line": 18,
+      "operator": "number-shift",
+      "before": "\tif (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return \"image/png\";",
+      "after": "\tif (at(1, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return \"image/png\";",
+      "killedBy": "png-jpeg-and-webp-are-told-apart-by-their-first-bytes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/profile-icon.ts#number-shift#0#return Bun.hash(bytes).toString(36);",
+      "file": "src/profile-icon.ts",
+      "line": 79,
+      "operator": "number-shift",
+      "before": "\treturn Bun.hash(bytes).toString(36);",
+      "after": "\treturn Bun.hash(bytes).toString(37);",
+      "killedBy": "a-saved-icon-is-read-back-after-a-restart-and-cached-in-memory: toString() radix argument must be between 2 and 36",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#return this.cached;",
+      "file": "src/profile-icon.ts",
+      "line": 52,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.cached;",
+      "after": "",
+      "killedBy": "a-saved-icon-is-read-back-after-a-restart-and-cached-in-memory: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#return new Response(icon.bytes, { headers: { \"content-type\": icon.type, \"cache-control\": \"private, max-age=31536000, immutable\" } });",
+      "file": "src/profile-icon.ts",
+      "line": 101,
+      "operator": "statement-deletion",
+      "before": "\t\treturn new Response(icon.bytes, { headers: { \"content-type\": icon.type, \"cache-control\": \"private, max-age=31536000, immutable\" } });",
+      "after": "",
+      "killedBy": "put-serves-the-image-get-returns-it-and-delete-restores-the-default-with-events: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#if (this.cached !== undefined) return this.cached;",
+      "file": "src/profile-icon.ts",
+      "line": 48,
+      "operator": "statement-deletion",
+      "before": "\t\tif (this.cached !== undefined) return this.cached;",
+      "after": "",
+      "killedBy": "a-saved-icon-is-read-back-after-a-restart-and-cached-in-memory: read once, then served from memory",
+      "verdict": "killed",
+      "ms": 51
+    }
+  ],
+  "survivors": []
+}

@@ -1,5 +1,43 @@
 # Gateway OMO patches
 
+## OMO 5.1.35 revision 3: question capability (bug 151, work 5c9aa410, 2026-10-20)
+
+The manifest now has `"revision": 3`, so `buildPatched` builds `5.1.35-zgw.3`.
+Revision 2 was never published; it is not reused, because a revision names one
+exact set of patched hashes and a `5.1.35-zgw.2` folder built for tests would
+then fail the hash check instead of being rebuilt.
+`omo-5.1.35-question-capability.patch` is applied after the other two and
+changes three files that the gateway port already changes. A session binding
+keeps the capabilities of the connection that opened it; a successor host that
+reopens a handoff-parked session opens it with no connection, so its questions
+were degraded to a select plus a required "Anything else? (optional)" input.
+`session-command-router.js` adds `sessionAdvertises()`, which the binding asks
+at question time: the session's attached live connections decide, and with none
+attached any live connection that advertised the capability does (the question
+frame is replayed on attach). `connection-handler.js` uses it when the binding's
+own capabilities lack "question". `connection-question-bridge.js` sends the
+optional comment input with `required: false`.
+Tests: `test/unit/engine-question-capability.test.ts` applies the patch to
+fixture copies in `test/fixtures/engine/question-capability/` and checks the
+manifest hashes; `test/mutation/engine-question-capability.test.ts` mutates the
+patch lines; `test/contract/reopened-question.contract.test.ts` runs two real
+engine hosts on one socket.
+
+## OMO 5.1.35 revision 2: image replay (bug 150, work 14395e30, 2026-10-20)
+
+The manifest now has `"revision": 2`, so `buildPatched` builds `5.1.35-zgw.2`
+beside the published `5.1.35-zgw`, and the update path sees an engine change.
+`omo-5.1.35-image-replay.patch` changes one more file,
+`anthropic-subscription/cold-seed-images.js`. Every gateway model call is a
+cold-seed replay of the whole history. Stock senpi re-sent the user's earlier
+uploads there, and Claude Code saved each one as a new `images/N.png` with an
+`[Image: source: ...]` line, which the model read as a new attachment. The
+patch treats an answered user upload like an answered tool image: a one-line
+note replaces it. Uploads of the turn in progress are still sent.
+Tests: `test/unit/engine-image-replay.test.ts` applies the patch to the
+pristine copy in `test/fixtures/engine/` and checks the manifest hashes;
+`test/mutation/engine-image-replay.test.ts` mutates the patch lines.
+
 ## OMO 5.1.35 gateway port (for 0.8.0-beta.2, work 256e74a3, 2026-10-19)
 
 `src/engine/compat.json` pins OMO 5.1.35 / senpi 2026.10.16 (thread schema 7,

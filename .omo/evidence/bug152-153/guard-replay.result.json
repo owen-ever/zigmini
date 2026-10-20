@@ -1,0 +1,11 @@
+{
+  "command": [
+    "sh",
+    "-c",
+    "bun run typecheck && bun test test/unit/runtime-generations.test.ts test/unit/rotation-recovery.test.ts && bun run heavy mutation -- bun run test:mutation rotation-recovery runtime-generations"
+  ],
+  "code": 0,
+  "timeout": false,
+  "log": "/tmp/zgw-152-153-guard-replay.log",
+  "at": "2026-10-20T12:05:21.160Z"
+}
