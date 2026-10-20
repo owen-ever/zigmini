@@ -148,6 +148,27 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const loopback = ["ws:/", "127.0.0.1:18990"].join("/");
 		deepStrictEqual(ps.findPrivate(`url ${loopback} localhost 127.0.0.2 ${LISTED}`, set(ps, [loopback, "localhost", "127.0.0.2", LISTED])).map((hit) => hit.value), [LISTED]);
 		deepStrictEqual(ps.findPrivate("at 127.0.0.19x", set(ps, ["127.0.0.19x"])).map((hit) => hit.value), ["127.0.0.19x"]);
+		deepStrictEqual(ps.findPrivate("::1 http://[::1]:9123", set(ps, ["::1", "http://[::1]:9123"])), []);
+	} },
+	{ name: "find-private-passes-the-public-github-account-and-still-reports-private-values", run: ({ ps }) => {
+		const account = { hashes: new Set([ps.hashTerm("owen-ever"), ps.hashTerm(TERM)]), terms: ["owen-ever", LISTED] };
+		const pub = "by owen-ever <215776236+owen-ever@users.noreply.github.com> from https://github.com/owen-ever/zigmini-gateway OWEN-EVER";
+		deepStrictEqual(ps.findPrivate(pub, account), []);
+		deepStrictEqual(ps.findPrivate(`${pub} ${LISTED} ${HOME}/x`, account).map((hit) => hit.rule), ["private-list", "user-home-path"]);
+		const domain = ["owen-ever", TERM, "kr"].join(".");
+		ok(ps.findPrivate(domain, { hashes: new Set([ps.hashTerm(domain)]), terms: [] }).some((hit) => hit.rule === "private-term"));
+		deepStrictEqual(ps.findPrivate(`mail ${"owen-ever"}@${TERM}.kr`, account).map((hit) => [hit.rule, hit.value]), [
+			["private-term", "owen-ever"], ["private-term", TERM], ["private-list", "owen-ever"], ["email", `${"owen-ever"}@${TERM}.kr`],
+		]);
+	} },
+	{ name: "shared-exposure-checks-cover-files-binaries-and-archive-entries", run: ({ ps }) => {
+		const token = `github_${"pat_"}${"AbCd0123".repeat(10)}`;
+		const empty = { hashes: new Set<string>(), terms: [] };
+		deepStrictEqual(ps.findPrivate(token, empty).map((hit) => hit.rule), ["github-token"]);
+		deepStrictEqual(ps.scanBytes("a.txt", utf8(`clean\n${token}`), empty).map((hit) => [hit.rule, hit.line]), [["github-token", 2]]);
+		deepStrictEqual(ps.scanBytes("a.bin", join8(new Uint8Array([0]), utf8(token)), empty).map((hit) => hit.rule), ["github-token"]);
+		deepStrictEqual(ps.scanBytes("split.bin", join8(new Uint8Array([0]), utf8("serial="), new Uint8Array([0]), utf8("unrelated-string")), empty), []);
+		deepStrictEqual(ps.scanBytes("a.apk", makeZip([{ name: "entry.txt", data: utf8(token) }]), empty).map((hit) => [hit.rule, hit.file]), [["github-token", "a.apk!entry.txt"]]);
 	} },
 	{ name: "binary-strings-read-utf8-and-utf16-runs-of-four-or-more", run: ({ ps }) => {
 		const bytes = join8(utf8(`hello ${TERM}`), new Uint8Array([0, 0]), utf16("홍길동 world"), new Uint8Array([0, 0]), utf8("abc"));
@@ -248,8 +269,8 @@ export const REPO_GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(ps.findPrivate("by PLORBIN", ps.withUser({ hashes: new Set(), terms: [] }, "plorbin")).map((hit) => hit.value), ["plorbin"]);
 	} },
 	{ name: "scan-tracked-and-git-objects-read-files-commits-and-tags", run: ({ ps }) => withDir((dir) => {
-		const env = { ...process.env, HOME: dir, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid",
-			GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" };
+		const env = { ...process.env, HOME: dir, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: `${TERM} ${HOME}`, GIT_AUTHOR_EMAIL: `t@${TERM}.kr`,
+			GIT_COMMITTER_NAME: `${TERM} ${HOME}`, GIT_COMMITTER_EMAIL: `t@${TERM}.kr` };
 		const git = (...args: string[]) => {
 			const run = Bun.spawnSync(["git", "-C", dir, ...args], { env });
 			if (run.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${run.stderr.toString()}`);
@@ -260,7 +281,7 @@ export const REPO_GUARDS: readonly Guard<Modules>[] = [
 		writeFileSync(join(dir, "untracked.txt"), `${TERM}\n`);
 		writeFileSync(join(dir, "my app.apk"), makeZip([{ name: "classes.dex", data: join8(new Uint8Array([0]), utf8(`dex ${TERM} `.repeat(30))), deflate: true }]));
 		git("add", "a.txt", "clean.txt", "my app.apk");
-		git("commit", "-q", "-m", `add ${TERM}`);
+		git("commit", "-q", "-m", `author ${TERM}`);
 		git("tag", "-a", "v1", "-m", `built in ${HOME}/x`);
 		git("branch", `fix/${LISTED}`);
 		const found = (hits: readonly { rule: string; file: string; line?: number }[]) => hits.map((hit) => `${hit.rule} ${hit.file.split(" ").slice(0, 2).join(" ")}:${hit.line ?? "-"}`);

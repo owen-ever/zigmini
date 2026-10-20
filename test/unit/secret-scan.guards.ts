@@ -12,10 +12,12 @@ export const SCRIPT_FILE = "scripts/secret-scan.ts";
 export interface Modules { readonly scan: typeof import("../../scripts/secret-scan.ts") }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	"export function redact", "export function entropy", "export function validateAllow", "export function ipv4ToInt", "export function inCidr",
-	"export function isAllowed", "export function scanLine", "export function* parseHistory", "export function scanHistoryLog",
+	"export function redact", "export function* parseHistory", "export function scanHistoryLog",
 	"export function isBinary", "export function parsePackList", "export function isFailing",
-].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
+].map((anchor) => ({ file: SCRIPT_FILE, anchor })).concat([
+	"export function entropy", "export function compileRules", "export function validateAllow", "export function ipv4ToInt", "export function inCidr",
+	"export function isAllowed", "export function scanLine",
+].map((anchor) => ({ file: "scripts/secret-rules.ts", anchor })));
 
 export const RULES: readonly Rule[] = (JSON.parse(readFileSync(join(ROOT, "scripts/secret-scan.rules.json"), "utf8")) as { rules: Rule[] }).rules;
 export const ALLOW: readonly AllowEntry[] = (JSON.parse(readFileSync(join(ROOT, "scripts/secret-scan.allow.json"), "utf8")) as { allow: AllowEntry[] }).allow;
@@ -29,6 +31,53 @@ export function historyLog(commit: string, author: string, message: string[], fi
 }
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "rule-compilation-rejects-invalid-identity-severity-and-regex", run: ({ scan }) => {
+		throws(() => scan.compileRules([{ id: "", severity: "secret", pattern: "x" }]), /secret_scan_rule_invalid/);
+		throws(() => scan.compileRules([{ id: "bad", severity: "invalid" as "secret", pattern: "x" }]), /secret_scan_rule_invalid:bad/);
+		throws(() => scan.compileRules([{ id: "bad", severity: "secret", pattern: "(" }]), /secret_scan_rule_invalid:bad/);
+		strictEqual(scan.compileRules([{ id: "ok", severity: "personal", pattern: "x" }]).length, 1);
+	} },
+	{ name: "exposure-rules-catch-network-device-and-credential-values", run: ({ scan }) => {
+		const rules = scan.compileRules(RULES);
+		const samples: readonly [string, string][] = [
+			...["", "RSA ", "EC ", "DSA ", "OPENSSH ", "ENCRYPTED "].map((kind): [string, string] => ["private-key", `${"-----BEGIN "}${kind}PRIVATE KEY-----`]),
+			["ssh-public-key", `${["owner-fixture", "lan"].join(".")} ssh-${"ed25519"} ${"AbCd0123".repeat(8)}`],
+			["ssh-public-key", `command="echo ok" ssh-${"rsa"} ${"AbCd0123".repeat(8)}`],
+			...[[10, 9, 8, 7], [172, 19, 8, 7], [192, 168, 8, 7], [100, 65, 8, 7]].map((ip): [string, string] => ["ipv4", ip.join(".")]),
+			...["fd12__7", "fc12_3456__7", "fe80__7%en0", "fe90__7", "fea0__7", "feb0__7"].map((ip): [string, string] => ["ipv6-internal", ip.replaceAll("_", ":")]),
+			...["local", "lan", "internal", "home.arpa", "ts.net"].map((suffix): [string, string] => ["internal-host", ["owner-fixture", suffix].join(".")]),
+			["internal-host", ["owner-fixture", "ts", "net", ""].join(".")],
+			["internal-url", `http://${"owner-fixture"}:9123/path`],
+			["device-serial", `serial = "${"fixtureSerial42"}"`],
+			["adb-device", ["adb-fixtureSerial-random", "_adb-tls-connect", "_tcp"].join(".")],
+			["github-token", `github_${"pat_"}${"AbCd0123".repeat(10)}`],
+			["github-token", `gh${"o_"}${"AbCd0123".repeat(5)}`],
+			["npm-token", `npm${"_"}${"AbCd0123".repeat(4)}AbCd`],
+			["aws-access-key", `AS${"IA"}${"AB12".repeat(4)}`],
+			["gcp-api-key", `AI${"za"}${"AbCd0".repeat(7)}`],
+			["tailscale-key", `ts${"key-api-"}${"AbCd0123".repeat(5)}`],
+			["credential-assignment", `password=${"short-fixture"}`],
+			["credential-assignment", `session_id: "${"fixtureSession42"}"`],
+			["authorization", `Authorization: ${"Bearer"} fixtureSession42`],
+			["cookie-header", `Set-Cookie: ${"sid"}=fixtureSession42; Path=/; HttpOnly`],
+			["email", PRIVATE_EMAIL],
+			["phone-number", ["010", "9876", "5432"].join("-")],
+			["phone-number", ["+82", "10", "9876", "5432"].join("-")],
+			["phone-number", ["+82", "10", "9876", "5432"].join("")],
+			["phone-number", ["+82", "2", "987", "5432"].join("-")],
+		];
+		for (const [id, text] of samples) ok(scan.scanLine(text, rules, ALLOW).some((hit) => hit.rule === id), id);
+	} },
+	{ name: "public-github-and-documentation-exemptions-do-not-hide-nearby-secrets", run: ({ scan }) => {
+		const rules = scan.compileRules(RULES);
+		const pub = "owen-ever https://github.com/owen-ever/zigmini-gateway 215776236+owen-ever@users.noreply.github.com";
+		deepStrictEqual(scan.scanLine(pub, rules, ALLOW), []);
+		deepStrictEqual(scan.scanLine(pub.toUpperCase(), rules, ALLOW), []);
+		deepStrictEqual(scan.scanLine(`abcd${["010", "9876", "5432"].join("")}ef`, rules, ALLOW), []);
+		deepStrictEqual(scan.scanLine("127.0.0.1 192.0.2.7 198.51.100.7 203.0.113.7 10.0.2.2 ::1 :: 2001:db8::7 http://localhost:9123", rules, ALLOW), []);
+		ok(scan.scanLine(`${pub} ${GITHUB_TOKEN}`, rules, ALLOW).some((hit) => hit.rule === "github-token"));
+		ok(scan.scanLine(`${"owen-ever"}@${"mail.test.org"}`, rules, ALLOW).some((hit) => hit.rule === "email"));
+	} },
 	{ name: "redact-keeps-four-characters-and-length", run: ({ scan }) => {
 		strictEqual(scan.redact(GITHUB_TOKEN), `ghp_...(${GITHUB_TOKEN.length})`);
 		strictEqual(scan.redact("abc"), "abc...(3)");
@@ -77,6 +126,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		strictEqual(scan.isAllowed("email", `bob${"@"}badexample.com`, allow), false);
 		strictEqual(scan.isAllowed("personal-domain", "example.com", allow), false);
 	} },
+	{ name: "fixture-exemptions-require-the-exact-rule-value-and-source-path", run: ({ scan }) => {
+		const allow = [{ value: "fixture", rule: "credential-assignment", files: ["test/a.ts", ".omo/evidence/"], reason: "synthetic fixture" }];
+		strictEqual(scan.isAllowed("credential-assignment", "fixture", allow, "test/a.ts"), true);
+		strictEqual(scan.isAllowed("credential-assignment", "fixture", allow, ".omo/evidence/run.json"), true);
+		strictEqual(scan.isAllowed("credential-assignment", "fixture", allow), false);
+		strictEqual(scan.isAllowed("credential-assignment", "fixture", allow, "src/a.ts"), false);
+		strictEqual(scan.isAllowed("credential-assignment", "fixture2", allow, "test/a.ts"), false);
+		strictEqual(scan.isAllowed("github-token", "fixture", allow, "test/a.ts"), false);
+		deepStrictEqual(scan.scanLine(`${"password"}=fixture`, scan.compileRules(RULES), allow, "test/a.ts"), []);
+		strictEqual(scan.scanLine(`${"password"}=fixture`, scan.compileRules(RULES), allow, "src/a.ts").length, 1);
+	} },
 	{ name: "scan-line-applies-group-entropy-and-allow", run: ({ scan }) => {
 		const rules = scan.compileRules(RULES);
 		const allow = scan.validateAllow(ALLOW);
@@ -99,7 +159,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(chunks.filter((chunk) => chunk.field === "diff").map((chunk) => [chunk.commit, chunk.file, chunk.line, chunk.text]),
 			[["c0ffee", "src/a.ts", 11, "one"], ["c0ffee", "src/a.ts", 12, `two ${GITHUB_TOKEN}`]]);
 		deepStrictEqual(chunks.filter((chunk) => chunk.field === "message").map((chunk) => chunk.text), ["subject", ""]);
-		deepStrictEqual(chunks.filter((chunk) => chunk.field === "author").map((chunk) => chunk.text), ["A <a@b.test>"]);
+		deepStrictEqual(chunks.filter((chunk) => chunk.field === "author"), []);
 		const tricky = historyLog("beef", "A <a@b.test>", ["m"], "x.txt", 1, ["++ not a header", "after"]);
 		deepStrictEqual([...scan.parseHistory(tricky)].filter((chunk) => chunk.field === "diff").map((chunk) => [chunk.file, chunk.line, chunk.text]),
 			[["x.txt", 2, "++ not a header"], ["x.txt", 3, "after"]]);
@@ -110,16 +170,17 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			"@@ -1 +0,0 @@", `-${GITHUB_TOKEN}`].join("\n");
 		deepStrictEqual([...scan.parseHistory(deleted)].filter((chunk) => chunk.field === "diff"), []);
 	} },
-	{ name: "history-gives-messages-and-authors-secret-rules-only", run: ({ scan }) => {
+	{ name: "history-checks-messages-and-diffs-but-skips-author-metadata", run: ({ scan }) => {
 		const rules = scan.compileRules(RULES);
 		const log = [
-			historyLog("c1", `Alice <${PRIVATE_EMAIL}>`, [`leak ${GITHUB_TOKEN}`, `mail ${PRIVATE_EMAIL}`], "f.ts", 1, [`mail ${PRIVATE_EMAIL}`]),
+			historyLog("c1", `Alice <${PRIVATE_EMAIL}> ${GITHUB_TOKEN}`, [`leak ${GITHUB_TOKEN}`, `mail ${PRIVATE_EMAIL}`], "f.ts", 1, [`mail ${PRIVATE_EMAIL}`]),
 			historyLog("c2", "Bob <b@b.test>", ["clean"], "g.ts", 5, [GITHUB_TOKEN]),
 		].join("\n");
 		const result = scan.scanHistoryLog(log, rules, []);
 		strictEqual(result.commits, 2);
 		deepStrictEqual(result.findings.map((f) => [f.commit, f.field, f.rule, f.severity, f.file ?? null, f.line ?? null, f.redacted]), [
 			["c1", "message", "github-token", "secret", null, null, scan.redact(GITHUB_TOKEN)],
+			["c1", "message", "email", "personal", null, null, scan.redact(PRIVATE_EMAIL)],
 			["c1", "diff", "email", "personal", "f.ts", 2, scan.redact(PRIVATE_EMAIL)],
 			["c2", "diff", "github-token", "secret", "g.ts", 6, scan.redact(GITHUB_TOKEN)],
 		]);

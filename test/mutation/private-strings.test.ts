@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec } from "../fixtures/mutation.ts";
@@ -26,6 +26,7 @@ async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 		lines[mutant.line - 1] = mutant.after;
 		const script = join(dir, "private-strings.ts");
 		writeFileSync(script, lines.join("\n"));
+		for (const helper of ["secret-rules.ts", "secret-scan.rules.json", "secret-scan.allow.json"]) copyFileSync(join(ROOT, "scripts", helper), join(dir, helper));
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
@@ -56,6 +57,6 @@ test("privacy audit guard tests kill a seeded sample of code mutants of private-
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-private-strings-seed${seed}.json`);
 	writeFileSync(file, `${JSON.stringify({ target: "privacy audit scripts/private-strings.ts", seed, count, candidates: candidates.length,
 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
-	console.log(`MUTATION_EVIDENCE ${file}`);
+	console.log(`MUTATION_EVIDENCE ${file.replace(process.env.HOME ?? "\0", "~")}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
 }, 300_000);
