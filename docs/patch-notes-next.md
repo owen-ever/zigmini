@@ -360,6 +360,24 @@
 - **운영 적용:** 게이트웨이 배포와 업데이트가 필요합니다. 업데이트가 새 엔진 폴더 `5.1.35-zgw.2`를 만들고 바꿉니다(엔진 교체 포함).
 - **담당:** 작업 14395e30. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기. **근거:** main 세션 기록, 위 엔진 파일, 작업 14395e30의 시험 기록.
 
+### 151. 엔진이 다시 연 main 세션에서 질문 하나가 확인함 두 개(영어 select + 필수 "Anything else? (optional)")로 나뉨
+
+- **발견:** 2026-10-20 10:00 KST 사용자 지적("anything else 질문은 왜 답변하고나서 이어서 나오는거임?").
+- **증상(확인됨):** main의 질문 하나(ask_user_question)가 확인함 결정 두 개로 나뉩니다. 첫째는 method `select`이고 선택지 끝에 영어 "Other (type an answer)"가 붙습니다. 둘째는 method `input`, 제목 "Anything else? (optional)"이고 선택 사항인데 필수(required true)로 표시됩니다. 첫째에 답해야 둘째가 이어서 뜹니다. 한 장의 질문 카드와 "덧붙일 말 (선택)" 칸이 나오지 않습니다. `/api/decisions` 기록: 2026-10-20 09:58:37·09:58:41 KST, 09:59:30·10:00:02 KST에 select·input 쌍 2개.
+- **원인(확인됨):**
+  1. 문구와 분리는 엔진 `dist/modes/rpc/connection-question-bridge.js`의 `degradeQuestion`이 만듭니다. 엔진 `connection-handler.js` 316행은 그 세션 결합의 `clientCapabilities`에 "question"이 있으면 구조화 질문(`questions.ask`, 한 장의 카드)을, 없으면 `degradeQuestion`을 씁니다. degrade는 원래 질문의 옵션(required 포함)을 select·input 모두에 그대로 넘기므로 "Anything else?"도 필수가 됩니다. 게이트웨이(`src/hub.ts` 1754행)는 엔진이 보낸 `required`를 그대로 씁니다.
+  2. 게이트웨이는 질문 기능을 알립니다. `src/omo/client.ts` 154행이 연결마다 `set_client_info { capabilities: ["question", "extension_events"] }`를 보냅니다(커밋 f9c966b부터). 그래서 게이트웨이가 알리지 않게 된 것이 원인이 아닙니다.
+  3. 엔진 무중단 이관에서 새 엔진 호스트는 넘겨받은 세션을 연결 없이 다시 엽니다(`session-command-router.js` `reopenParked` → `open(command, undefined, …)`). 이때 세션 결합의 기능 목록은 호스트 기본값(`connectionOptions.capabilities`, "question" 없음)으로 정해집니다. 결합은 세션당 한 번만 만듭니다. 그 뒤 게이트웨이가 다시 붙어 보내는 `set_client_info`(세션 id 없음)는 라우터의 연결별 목록(`pendingCapabilities`)만 바꾸고, 이미 만든 결합의 `clientCapabilities`는 바꾸지 않습니다.
+- **원인(추정):** 이번 main 세션(`zgw-main-20261014T140134Z-0cf6d392`)은 0.8.0-beta.4 업데이트(2026-10-20 07:47 KST, 슬롯 b) 때 새 엔진 호스트가 다시 연 세션으로 보입니다. bridge-b 로그에 이 세션의 "successor reopen parked session … session_held" 실패가 여러 번 있고, 이후 재시도가 성공한 기록은 로그에서 찾지 못했습니다. 세션을 처음 연 연결이 없는 결합이 만들어진 정확한 순간은 확인하지 못했습니다.
+- **시작 시점:** 확인된 가장 이른 사례는 2026-10-20 09:58 KST입니다(`/api/decisions`에 남은 기록이 이 4건뿐입니다). 추정 시작은 연결 없는 재개를 하는 무중단 이관이 들어온 뒤의 업데이트(0.8.0-beta.2 이후, 엔진 5.1.35-zgw)입니다. degrade 코드 자체는 엔진 5.1.30-zgw에도 있으므로 엔진 교체만의 문제가 아닙니다.
+- **영향:** 연결 없이 다시 열린 세션 모두입니다. main 세션과, 이관 때 넘겨받은 작업 세션 모두 해당합니다(작업 세션 사례는 미확인, 같은 코드 경로라 추정). 새로 연 세션은 정상입니다. 세션을 닫고 새로 열면(main 교체) 정상으로 돌아올 것으로 추정합니다.
+- **해결안 후보:**
+  1. (추천) 엔진 패치: 세션 id 없는 `set_client_info`가 오거나 연결이 세션에 붙을 때, 그 연결의 기능 목록을 이미 만든 세션 결합의 `clientCapabilities`에도 넣습니다. 또는 `reopenParked` 결합이 이관 전 기능 목록을 기록에서 되살립니다. 원인 위치를 직접 고치므로 main·작업 질문 모두 한 장의 카드로 돌아옵니다.
+  2. 게이트웨이 브리지: 세션을 붙인 뒤(attach 후) 세션 id를 넣은 `set_client_info`를 한 번 더 보냅니다. 엔진 결합 경로로 기능 목록이 들어가는지 먼저 확인해야 합니다. 엔진 패치가 필요 없으면 가장 작은 변경입니다.
+  3. 엔진 패치로 degrade의 "Anything else?" 추가 질문을 지웁니다. 분리와 영어 "Other"는 남습니다.
+  4. 게이트웨이가 degrade 결과를 한 카드로 합칩니다. 엔진 내부 문구에 기대므로 깨지기 쉽습니다.
+- **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수. **근거:** 엔진 5.1.35-zgw `connection-handler.js` 160·316·916행, `session-command-router.js` 296-300·566·650-680행, `connection-question-bridge.js` `degradeQuestion`; 게이트웨이 `src/omo/client.ts` 154행, `src/hub.ts` 1754행; `~/.zigmini/logs/bridge-b.log`, `updater.log`; `/api/decisions` 기록.
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
