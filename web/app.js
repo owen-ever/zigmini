@@ -28,6 +28,7 @@ import { hasTextSelection, panelShortcut } from "./shortcuts.js";
 import { decisionCommand, lastSentLabel, lastSentTooltip, nextLastSent } from "./lastsent.js";
 import { installTooltips } from "./tooltip.js";
 import { placeRow, unseenEvents } from "./chatorder.js";
+import { cardsOfDecision } from "./cardbind.js";
 import { createRecall, recallKey, resetRecall } from "./recall.js";
 import {
 	addReference, clearReferences, createReferences, inputData, markReferenceable, planSend, referenceSeqs, referenceSource, removeReference,
@@ -679,12 +680,9 @@ function cardForDecision(id) {
 	return els.messages.querySelector(`.approval[data-decision-id="${CSS.escape(id)}"]`);
 }
 
-/** The mounted card of a decision: its explicit identity first, then the original action alias of an id-less card. */
-function cardOf(decision) {
-	const explicit = cardForDecision(decision.id);
-	if (explicit) return explicit;
-	const card = cardFor(originalActionId(decision));
-	return card && (card.dataset.decisionId === undefined || card.dataset.decisionId === decision.id) ? card : null;
+/** Every mounted card of a decision; a rebound question keeps its decision id on a new card (bug 154). */
+function cardsOf(decision) {
+	return cardsOfDecision(els.messages.querySelectorAll(".approval"), decision.id, originalActionId(decision));
 }
 
 /** Legacy or still-loading card bodies: controls on or off plus one status line, optionally with a retry control. */
@@ -718,13 +716,14 @@ function setCardBusy(actionId, busy) {
 }
 
 /** Re-renders the mounted card of a decision from canonical state; an id-less card follows only its own unique alias. */
-function syncCard(decision) {
-	const card = cardOf(decision);
-	if (!card) return;
-	const request = cardRequests.get(card);
-	if (!request) return;
-	if (typeof request.decisionId !== "string" && decisionForAction(inbox.state, request.actionId)?.id !== decision.id) return;
-	renderCardBody(card, decision);
+function syncCard(decision, except = null) {
+	for (const card of cardsOf(decision)) {
+		if (card === except) continue;
+		const request = cardRequests.get(card);
+		if (!request) continue;
+		if (typeof request.decisionId !== "string" && decisionForAction(inbox.state, request.actionId)?.id !== decision.id) continue;
+		renderCardBody(card, decision);
+	}
 }
 
 /** One line of state under a canonical card: in transit, locked for review, offline, finished, or why it still waits. */
@@ -2586,6 +2585,12 @@ async function fetchDecisions(cursor) {
 }
 
 /** `refresh`: load the current copy even though one is cached (a mounted card the reset page no longer lists). */
+/** The mounted cards a detail load reports to: every card of the decision id, so a second card never waits on the first. */
+function detailCards(id, card) {
+	const cards = [...els.messages.querySelectorAll(`.approval[data-decision-id="${CSS.escape(id)}"]`)];
+	return card?.isConnected && !cards.includes(card) ? [...cards, card] : cards;
+}
+
 async function loadDecisionDetail(id, card, { refresh = false } = {}) {
 	const generation = decisionGeneration;
 	if ((!refresh && decisionById(inbox.state, id)) || !inbox.online || !beginDetailLoad(inbox.state, id, generation)) return;
@@ -2595,19 +2600,19 @@ async function loadDecisionDetail(id, card, { refresh = false } = {}) {
 		const body = await res.json().catch(() => null);
 		if (!res.ok) {
 			if (!failDetailLoad(inbox.state, id, generation)) return;
-			if (card?.isConnected) setCardState(card, { disabled: true, note: `결정 상태를 불러오지 못했습니다 (${res.status}).`, retry });
+			for (const shown of detailCards(id, card)) setCardState(shown, { disabled: true, note: `결정 상태를 불러오지 못했습니다 (${res.status}).`, retry });
 			return;
 		}
 		const result = finishDetailLoad(inbox.state, id, generation, body);
 		if (!result.accepted) {
-			if (card?.isConnected && result.reason === "mismatch") setCardState(card, { disabled: true, note: "결정 식별자가 일치하지 않습니다.", retry });
+			if (result.reason === "mismatch") for (const shown of detailCards(id, card)) setCardState(shown, { disabled: true, note: "결정 식별자가 일치하지 않습니다.", retry });
 			return;
 		}
 		const decision = decisionById(inbox.state, id);
 		if (decision) syncCard(decision);
 	} catch (err) {
 		if (!failDetailLoad(inbox.state, id, generation)) return;
-		if (card?.isConnected) setCardState(card, {
+		for (const shown of detailCards(id, card)) setCardState(shown, {
 			disabled: true,
 			note: `결정 상태를 불러오지 못했습니다: ${err instanceof Error ? err.message : String(err)}`,
 			retry,
@@ -2941,8 +2946,7 @@ function reviewLatest(decision) {
 
 /** Both surfaces render the same canonical decision; the surface being edited keeps its focus. */
 function syncDecisionSurfaces(decision, except = null) {
-	const card = cardOf(decision);
-	if (card && card !== except) syncCard(decision);
+	syncCard(decision, except);
 	if (inbox.state.items.has(decision.id) && inbox.nodes.get(decision.id) !== except) renderInboxItem(decision);
 }
 
@@ -3178,8 +3182,7 @@ function settleSubmit(decision, result) {
 			break;
 		case "gone": {
 			forgetDecision(inbox.state, id);
-			const card = cardForDecision(id);
-			if (card) {
+			for (const card of els.messages.querySelectorAll(`.approval[data-decision-id="${CSS.escape(id)}"]`)) {
 				card.removeAttribute("aria-busy");
 				setCardState(card, { disabled: true, note: "서버에 더 이상 없는 요청입니다." });
 			}
