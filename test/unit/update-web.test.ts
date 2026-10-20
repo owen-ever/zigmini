@@ -20,6 +20,12 @@ test("the page has the header notice and the 설정 업데이트 area, and app.j
 	expect(read("web/devlog.js")).toContain('"version.available": "system"');
 });
 
+test("app.js hides the stored result only against the version the page first loaded on, and live update.result stays unfiltered", () => {
+	const app = read("web/app.js");
+	expect(app).toContain("showUpdateProgress(progressLine(state, pageVersion))");
+	expect(app).toContain("showUpdateProgress(resultLine(e.data))");
+});
+
 test("the 설정 업데이트 area has the check button, the failure and restart lines, and reloads the status on every connect", () => {
 	const html = read("web/index.html");
 	for (const id of ["update-check", "update-error", "update-warning"]) expect(html).toContain(`id="${id}"`);
