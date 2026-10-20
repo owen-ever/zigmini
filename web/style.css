@@ -412,6 +412,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* 정리 (improvement 66): inside .settings-body after 앱 내려받기; contain keeps its nowrap rows from widening the card on phones. */
 .settings-section.gc { contain: inline-size; }
 .gc-summary { text-transform: none; color: var(--text); }
+.gc-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.gc-all { display: inline-flex; align-items: center; gap: 6px; text-transform: none; color: var(--text); font-weight: 400; cursor: pointer; white-space: nowrap; }
+.gc-all[hidden] { display: none; }
+.gc-all input { width: 16px; height: 16px; margin: 0; }
 .gc-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
 .gc-list:empty { display: none; }
 .gc-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--bg-card); border: 1px solid #4e5058; border-radius: 6px; font-size: 13px; }
