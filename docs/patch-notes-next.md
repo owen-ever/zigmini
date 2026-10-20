@@ -377,6 +377,39 @@
 - **운영 적용:** 게이트웨이 배포와 업데이트가 필요합니다. 업데이트가 새 엔진 폴더 `5.1.35-zgw.3`을 만들고 바꿉니다(엔진 교체 포함). 이미 확인함에 쌓인 "Anything else? (optional)" 결정은 빈 칸으로 답하거나 지우면 됩니다. 원래 질문의 답은 짝인 select 결정에 이미 들어 있습니다.
 - **담당:** 작업 5c9aa410. **예정 버전:** 다음 배포. **상태:** 수정 완료·배포 대기. **근거:** 엔진 5.1.35-zgw `connection-handler.js` 160·316·916행, `session-command-router.js` 296-300·566·650-680행, `connection-question-bridge.js` `degradeQuestion`; 게이트웨이 `src/omo/client.ts` 154행, `src/hub.ts` 1754행; `~/.zigmini/logs/bridge-b.log`, `updater.log`; `/api/decisions` 기록.
 
+### 152. main 세션 닫기 확인에 실패하면 main이 멈추고, 스스로 풀리지 않음 (closeUncertain 영구 차단)
+
+- 증상: 2026-10-20 10:19:36 KST에 main 세션 교체가 `session_retirement_unconfirmed` 오류로 끝났습니다. 그 뒤 19:28까지 약 9시간 동안 main이 사용자 메시지 3개에 답하지 않았습니다. 19:24 `zigmini restart`로도 풀리지 않았습니다.
+- 원인(확인됨):
+  1. `src/hub.ts` `rotateSession`은 기존 세션을 `close_session`으로 닫은 뒤 `list_sessions`로 사라졌는지 확인합니다. 확인하지 못하면 `session.close.unknown` 이벤트를 저장하고 `session_retirement_unconfirmed`를 던집니다. 이번에는 이벤트 seq 56321이 저장됐습니다(main 확인).
+  2. `closeUncertain()`은 마지막 `session.close.unknown`이 마지막 `session.rotated`보다 뒤면 true입니다. 이 값은 DB 이벤트로 정하므로 재시작해도 그대로입니다.
+  3. true이면 main 메시지 처리(`src/hub.ts` 메시지 접수 뒤 `session_close_unknown`)와 수동 교체(`rotateSession` 시작의 `session_ownership_unknown`)가 모두 거부됩니다. `finally`의 대기 메시지 복구(`recover`)도 건너뜁니다. 이 상태를 지우는 코드 경로가 없습니다.
+  4. 19:28 재시작은 사용자 허가를 받은 운영 조치였습니다: `zigmini stop` → DB 백업(`~/.zigmini/data/backups/manual-close-unknown-20261020T192811.sqlite`, integrity ok) → 이벤트 seq 56321 한 건 삭제 → `zigmini start`. 대기 메시지 3개가 19:28:35~36에 전달됐습니다(main 확인).
+- 원인(추정): `list_sessions`가 닫은 세션을 아직 보여 주었거나, 목록 항목 중 `sessionId`·`sessionPath`가 없는 것(작업 세션 등)이 있어 확인이 실패했습니다. 어느 쪽인지는 확인하지 않았습니다. 브리지 로그에 이 시각 기록이 없습니다.
+- 영향: main 대화 전체가 멈춥니다. 사용자는 이유를 볼 수 없습니다. main은 아직 예전 세션 파일(약 13MB)을 써서, 다음 나이·크기 기준 교체에서 같은 멈춤이 다시 생길 수 있습니다.
+- 해결안:
+  - (a) 닫기 확인 실패 뒤 정해진 간격으로 `list_sessions`를 다시 확인하고 필요하면 `close_session`을 다시 보냅니다. 세션이 사라진 것이 확인되면 교체를 끝내 closeUncertain을 풉니다. 확인 판정은 해당 세션 id·경로가 목록에 없는지만 봅니다(형식이 다른 항목 때문에 실패하지 않게).
+  - (b) 확인 전까지 사용자 메시지는 기존 세션에서 처리합니다. 기존 세션이 실제로 닫혔으면 새 세션으로 엽니다.
+  - (c) 운영 우회 절차(게이트웨이 멈춤 → 백업 → `session.close.unknown` 이벤트 삭제 → 시작)를 `docs/operator.md`·`.ko.md`에 적습니다.
+  - (d) closeUncertain 상태를 웹 화면에 알리고 `/api/health`에 표시합니다.
+- 추천: (a)+(d)를 먼저 하고 (c)를 함께 적습니다. (b)는 기존 세션 소유가 불확실한 상태에서 같은 세션에 두 프로세스가 쓸 위험이 있어 (a) 결과를 본 뒤 정합니다.
+- 담당: 미배정. 예정 버전: 미정. 상태: 미착수.
+- 근거: `/tmp/zgw-rotate-main.log` 01:19:36Z 오류, `src/hub.ts` `rotateSession`·`closeUncertain`·메시지 접수 경로, main 조사 결과(2026-10-20 work 9095b627 command_seq 2).
+
+### 153. main에 살아 있는 감시(monitor)가 있으면 세션 교체가 거부되어 설치 규칙 13과 부딪침
+
+- 증상: 2026-10-20 10:16:25 KST main 교체가 `session_ownership_unknown:native_wake_ownership`으로 거부됐습니다. 그때 main에 persistent 감시 하나가 살아 있었습니다.
+- 원인(확인됨): `host/omo-bridge/continuity-control.ts`의 교체 준비 확인은 `wake_source_state`로 받은 모든 출처의 `activeCount`를 셉니다. 하나라도 0보다 크면 `native_wake_ownership`을 돌려줍니다. 강제 교체(`readiness(false)`)도 같은 확인을 합니다. 감시도 깨우는 출처라서 교체를 막습니다(버그 86 수정이 감시를 살아 있는 일로 봄).
+- 충돌: 이 맥의 설치 규칙 13은 main이 오래 걸리는 작업마다 30분 정체 감시를 켜 두라고 합니다. 그래서 main은 거의 늘 감시를 갖고, 나이·크기 기준 교체가 계속 미뤄집니다. 감시를 끄면 교체 중 작업 정체를 놓칩니다.
+- 영향: main 세션 파일이 계속 커집니다(현재 약 13MB). 감시를 끄고 교체하면 버그 152의 경로로 갈 수 있습니다.
+- 해결안:
+  - (a) 교체할 때 감시 정의(명령·경로·필터)를 인계 기록에 넣고 새 세션에서 다시 겁니다.
+  - (b) 감시는 교체를 막지 않게 하고, 교체 때 끄고 인계 메모에 "다시 걸 감시" 목록을 넣습니다.
+  - (c) 정체 감시를 main 감시 대신 게이트웨이 작업 감시자(개선 14)가 맡게 하고 규칙 13을 고칩니다.
+- 추천: (b)를 먼저 합니다. 감시는 결과를 기다리는 일이 아니라 다시 만들 수 있는 알림이라 잃어도 데이터가 없어지지 않습니다. 이어서 (c)로 규칙 13의 감시 부담을 게이트웨이로 옮깁니다. (a)는 엔진 내부 감시 형식에 기대므로 뒤로 미룹니다.
+- 담당: 미배정. 예정 버전: 미정. 상태: 미착수.
+- 근거: `/tmp/zgw-rotate-main.log` 01:16:25Z 오류, `host/omo-bridge/continuity-control.ts` `readiness`, 설치 규칙 13.
+
 ## 개선 예정
 
 버그가 아닌 개선 항목입니다. 번호는 위 목록에 이어서 붙입니다.
