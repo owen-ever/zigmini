@@ -1,0 +1,232 @@
+{
+  "target": "plan todo 27 setup external access (src/cli/access.ts, src/cli/setup.ts access steps)",
+  "seed": 2253790,
+  "slice": null,
+  "count": 20,
+  "candidates": 126,
+  "excluded": {},
+  "ms": 2024,
+  "results": [
+    {
+      "id": "src/cli/access.ts#equality-flip#1#const address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address;",
+      "file": "src/cli/access.ts",
+      "line": 76,
+      "operator": "equality-flip",
+      "before": "\tconst address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address;",
+      "after": "\tconst address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family !== \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address;",
+      "killedBy": "home Wi-Fi uses the first external private IPv4 of the default-route interface: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/cli/access.ts#negation-removal#0#if (!isAccessChoice(body?.choice)) return Response.json({ error: \"bad_choice\", message: `선택은 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다.` }, { status: 400 });",
+      "file": "src/cli/access.ts",
+      "line": 193,
+      "operator": "negation-removal",
+      "before": "\tif (!isAccessChoice(body?.choice)) return Response.json({ error: \"bad_choice\", message: `선택은 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다.` }, { status: 400 });",
+      "after": "\tif (isAccessChoice(body?.choice)) return Response.json({ error: \"bad_choice\", message: `선택은 ${ACCESS_CHOICES.join(\", \")} 중 하나입니다.` }, { status: 400 });",
+      "killedBy": "the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#return { url: url.origin };",
+      "file": "src/cli/access.ts",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\treturn { url: url.origin };",
+      "after": "",
+      "killedBy": "a domain must be https://host[:port] with no path, query, fragment or user info: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#0#return body?.ok === true ? { ok: true } : { ok: false, detail: \"응답이 zigmini 게이트웨이의 것이 아님\" };",
+      "file": "src/cli/access.ts",
+      "line": 141,
+      "operator": "boolean-flip",
+      "before": "\t\treturn body?.ok === true ? { ok: true } : { ok: false, detail: \"응답이 zigmini 게이트웨이의 것이 아님\" };",
+      "after": "\t\treturn body?.ok === false ? { ok: true } : { ok: false, detail: \"응답이 zigmini 게이트웨이의 것이 아님\" };",
+      "killedBy": "the ping passes only for 200 with ok:true from <url>/api/enroll/ping and reports why otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 71
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#1#return \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };",
+      "file": "src/cli/access.ts",
+      "line": 83,
+      "operator": "boolean-flip",
+      "before": "\t\treturn \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };",
+      "after": "\t\treturn \"error\" in parsed ? { ok: false, message: parsed.error } : { ok: false, record: { choice, url: parsed.url } };",
+      "killedBy": "resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (status?.BackendState !== \"Running\") {",
+      "file": "src/cli/access.ts",
+      "line": 63,
+      "operator": "equality-flip",
+      "before": "\tif (status?.BackendState !== \"Running\") {",
+      "after": "\tif (status?.BackendState === \"Running\") {",
+      "killedBy": "tailscale status gives the MagicDNS name, else the 100.x address, and refuses a stopped or unreadable status: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/cli/access.ts#relational-flip#0#if (deps.appPort <= 0) {",
+      "file": "src/cli/access.ts",
+      "line": 189,
+      "operator": "relational-flip",
+      "before": "\tif (deps.appPort <= 0) {",
+      "after": "\tif (deps.appPort < 0) {",
+      "killedBy": "the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/access.ts#logical-flip#1#const address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address;",
+      "file": "src/cli/access.ts",
+      "line": 76,
+      "operator": "logical-flip",
+      "before": "\tconst address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal && isPrivateIPv4(i.address))?.address;",
+      "after": "\tconst address = (name === null ? [] : network.interfaces()[name] ?? []).find((i) => i.family === \"IPv4\" && !i.internal || isPrivateIPv4(i.address))?.address;",
+      "killedBy": "home Wi-Fi uses the first external private IPv4 of the default-route interface: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 59
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#0#\"공유기에서 443 포트를 프록시가 있는 기기로 넘겨야 합니다. 설정을 바꾼 뒤 `zigmini doctor`로 다시 확인합니다.\",",
+      "file": "src/cli/access.ts",
+      "line": 128,
+      "operator": "number-shift",
+      "before": "\t\t\"공유기에서 443 포트를 프록시가 있는 기기로 넘겨야 합니다. 설정을 바꾼 뒤 `zigmini doctor`로 다시 확인합니다.\",",
+      "after": "\t\t\"공유기에서 444 포트를 프록시가 있는 기기로 넘겨야 합니다. 설정을 바꾼 뒤 `zigmini doctor`로 다시 확인합니다.\",",
+      "killedBy": "the ping passes only for 200 with ok:true from <url>/api/enroll/ping and reports why otherwise: false == true",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#0#: { ok: true, record: { choice, url } };",
+      "file": "src/cli/access.ts",
+      "line": 89,
+      "operator": "boolean-flip",
+      "before": "\t\t\t: { ok: true, record: { choice, url } };",
+      "after": "\t\t\t: { ok: false, record: { choice, url } };",
+      "killedBy": "resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#return Response.json({ access: saved === \"invalid\" ? null : saved, invalid: saved === \"invalid\", appPort: deps.appPort });",
+      "file": "src/cli/access.ts",
+      "line": 185,
+      "operator": "equality-flip",
+      "before": "\t\treturn Response.json({ access: saved === \"invalid\" ? null : saved, invalid: saved === \"invalid\", appPort: deps.appPort });",
+      "after": "\t\treturn Response.json({ access: saved !== \"invalid\" ? null : saved, invalid: saved === \"invalid\", appPort: deps.appPort });",
+      "killedBy": "the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/access.ts#boolean-flip#0#return { ok: false, detail: error instanceof Error ? error.message : String(error) };",
+      "file": "src/cli/access.ts",
+      "line": 143,
+      "operator": "boolean-flip",
+      "before": "\t\treturn { ok: false, detail: error instanceof Error ? error.message : String(error) };",
+      "after": "\t\treturn { ok: true, detail: error instanceof Error ? error.message : String(error) };",
+      "killedBy": "the ping passes only for 200 with ok:true from <url>/api/enroll/ping and reports why otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/access.ts#statement-deletion#0#if (run === null) return { ok: false, message: TAILSCALE_GUIDE };",
+      "file": "src/cli/access.ts",
+      "line": 92,
+      "operator": "statement-deletion",
+      "before": "\tif (run === null) return { ok: false, message: TAILSCALE_GUIDE };",
+      "after": "",
+      "killedBy": "resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI: null is not an object (evaluating 'run.code')",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#0#if (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/cli/access.ts",
+      "line": 187,
+      "operator": "number-shift",
+      "before": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 406 });",
+      "killedBy": "the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/cli/access.ts#number-shift#0#return Response.json({ error: \"ping_failed\", message: `${resolved.record.url} 확인 실패: ${result.detail}\\n${proxyGuide(resolved.record.url, deps.appPort)}` }, { status: 502 });",
+      "file": "src/cli/access.ts",
+      "line": 200,
+      "operator": "number-shift",
+      "before": "\t\t\treturn Response.json({ error: \"ping_failed\", message: `${resolved.record.url} 확인 실패: ${result.detail}\\n${proxyGuide(resolved.record.url, deps.appPort)}` }, { status: 502 });",
+      "after": "\t\t\treturn Response.json({ error: \"ping_failed\", message: `${resolved.record.url} 확인 실패: ${result.detail}\\n${proxyGuide(resolved.record.url, deps.appPort)}` }, { status: 503 });",
+      "killedBy": "the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 61
+    },
+    {
+      "id": "src/cli/access.ts#negation-removal#0#if (!resolved.ok) return Response.json({ error: \"unresolved\", message: resolved.message }, { status: 422 });",
+      "file": "src/cli/access.ts",
+      "line": 196,
+      "operator": "negation-removal",
+      "before": "\tif (!resolved.ok) return Response.json({ error: \"unresolved\", message: resolved.message }, { status: 422 });",
+      "after": "\tif (resolved.ok) return Response.json({ error: \"unresolved\", message: resolved.message }, { status: 422 });",
+      "killedBy": "the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes: undefined is not an object (evaluating 'resolved.record.choice')",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#2#if (url.username !== \"\" || url.password !== \"\" || url.search !== \"\" || url.hash !== \"\" || url.pathname !== \"/\") {",
+      "file": "src/cli/access.ts",
+      "line": 50,
+      "operator": "equality-flip",
+      "before": "\tif (url.username !== \"\" || url.password !== \"\" || url.search !== \"\" || url.hash !== \"\" || url.pathname !== \"/\") {",
+      "after": "\tif (url.username !== \"\" || url.password !== \"\" || url.search === \"\" || url.hash !== \"\" || url.pathname !== \"/\") {",
+      "killedBy": "a domain must be https://host[:port] with no path, query, fragment or user info: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (run.code !== 0) return { ok: false, message: `tailscale status 가 종료 코드 ${run.code}로 실패했습니다. Tailscale 앱이 실행 중인지 확인하세요.` };",
+      "file": "src/cli/access.ts",
+      "line": 93,
+      "operator": "equality-flip",
+      "before": "\tif (run.code !== 0) return { ok: false, message: `tailscale status 가 종료 코드 ${run.code}로 실패했습니다. Tailscale 앱이 실행 중인지 확인하세요.` };",
+      "after": "\tif (run.code === 0) return { ok: false, message: `tailscale status 가 종료 코드 ${run.code}로 실패했습니다. Tailscale 앱이 실행 중인지 확인하세요.` };",
+      "killedBy": "resolving each choice gives its address or a reason, and only tailscale runs the tailscale CLI: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#return body?.ok === true ? { ok: true } : { ok: false, detail: \"응답이 zigmini 게이트웨이의 것이 아님\" };",
+      "file": "src/cli/access.ts",
+      "line": 141,
+      "operator": "equality-flip",
+      "before": "\t\treturn body?.ok === true ? { ok: true } : { ok: false, detail: \"응답이 zigmini 게이트웨이의 것이 아님\" };",
+      "after": "\t\treturn body?.ok !== true ? { ok: true } : { ok: false, detail: \"응답이 zigmini 게이트웨이의 것이 아님\" };",
+      "killedBy": "the ping passes only for 200 with ok:true from <url>/api/enroll/ping and reports why otherwise: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/cli/access.ts#equality-flip#0#if (source === null) return false;",
+      "file": "src/cli/access.ts",
+      "line": 165,
+      "operator": "equality-flip",
+      "before": "\tif (source === null) return false;",
+      "after": "\tif (source !== null) return false;",
+      "killedBy": "the web API shows the choice, refuses while the app port is off, and saves a domain only after its ping passes: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 59
+    }
+  ],
+  "survivors": []
+}

@@ -1,0 +1,16 @@
+{
+  "command": [
+    "bun",
+    "run",
+    "heavy",
+    "test",
+    "--",
+    "sh",
+    "-c",
+    "bun run typecheck && bun test test/unit/rotation-recovery.test.ts test/unit/rotation-ownership.test.ts test/unit/continuity.test.ts && bun test test/contract/main-rotation.contract.test.ts"
+  ],
+  "code": 0,
+  "timeout": false,
+  "log": "/tmp/zgw-152-153-focused-after.log",
+  "at": "2026-10-20T10:43:25.748Z"
+}

@@ -1,0 +1,187 @@
+{
+  "target": "user manual (src/manual.ts, web/manual.js)",
+  "seed": 235754602,
+  "count": 16,
+  "candidates": 35,
+  "excluded": {},
+  "ms": 1764,
+  "results": [
+    {
+      "id": "web/manual.js#equality-flip#0#if (status === 0) return \"매뉴얼을 불러오지 못했습니다. 게이트웨이 연결을 확인하세요.\";",
+      "file": "web/manual.js",
+      "line": 27,
+      "operator": "equality-flip",
+      "before": "\tif (status === 0) return \"매뉴얼을 불러오지 못했습니다. 게이트웨이 연결을 확인하세요.\";",
+      "after": "\tif (status !== 0) return \"매뉴얼을 불러오지 못했습니다. 게이트웨이 연결을 확인하세요.\";",
+      "killedBy": "web-failure-lines: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 64
+    },
+    {
+      "id": "src/manual.ts#negation-removal#0#if (!(await file.exists())) {",
+      "file": "src/manual.ts",
+      "line": 27,
+      "operator": "negation-removal",
+      "before": "\tif (!(await file.exists())) {",
+      "after": "\tif ((await file.exists())) {",
+      "killedBy": "route-serves-the-chosen-file: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/manual.ts#equality-flip#0#return value === \"en\" ? \"en\" : null;",
+      "file": "src/manual.ts",
+      "line": 14,
+      "operator": "equality-flip",
+      "before": "\treturn value === \"en\" ? \"en\" : null;",
+      "after": "\treturn value !== \"en\" ? \"en\" : null;",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "web/manual.js#equality-flip#0#return `${MANUAL_PATH}?lang=${lang === \"en\" ? \"en\" : \"ko\"}`;",
+      "file": "web/manual.js",
+      "line": 8,
+      "operator": "equality-flip",
+      "before": "\treturn `${MANUAL_PATH}?lang=${lang === \"en\" ? \"en\" : \"ko\"}`;",
+      "after": "\treturn `${MANUAL_PATH}?lang=${lang !== \"en\" ? \"en\" : \"ko\"}`;",
+      "killedBy": "web-url-and-language-switch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/manual.ts#equality-flip#2#if (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "file": "src/manual.ts",
+      "line": 13,
+      "operator": "equality-flip",
+      "before": "\tif (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "after": "\tif (value === null || value === \"\" || value !== \"ko\") return \"ko\";",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "web/manual.js#statement-deletion#0#return `${MANUAL_PATH}?lang=${lang === \"en\" ? \"en\" : \"ko\"}`;",
+      "file": "web/manual.js",
+      "line": 8,
+      "operator": "statement-deletion",
+      "before": "\treturn `${MANUAL_PATH}?lang=${lang === \"en\" ? \"en\" : \"ko\"}`;",
+      "after": "",
+      "killedBy": "web-url-and-language-switch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/manual.js#return-change#0#return null;",
+      "file": "web/manual.js",
+      "line": 21,
+      "operator": "return-change",
+      "before": "\treturn null;",
+      "after": "\treturn \"context_changed\";",
+      "killedBy": "web-language-links-are-recognized: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/manual.ts#statement-deletion#0#return Response.json({ error: \"manual_missing\", message: \"이 설치에는 매뉴얼 파일이 없습니다. 게이트웨이를 업데이트하세요.\" }, { status: 404 });",
+      "file": "src/manual.ts",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\t\treturn Response.json({ error: \"manual_missing\", message: \"이 설치에는 매뉴얼 파일이 없습니다. 게이트웨이를 업데이트하세요.\" }, { status: 404 });",
+      "after": "",
+      "killedBy": "route-missing-file-is-404-with-a-hint: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/manual.ts#logical-flip#1#if (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "file": "src/manual.ts",
+      "line": 13,
+      "operator": "logical-flip",
+      "before": "\tif (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "after": "\tif (value === null || value === \"\" && value === \"ko\") return \"ko\";",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/manual.js#statement-deletion#0#return null;",
+      "file": "web/manual.js",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "web-language-links-are-recognized: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/manual.ts#statement-deletion#0#if (req.method !== \"GET\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/manual.ts",
+      "line": 23,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"GET\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "",
+      "killedBy": "route-refuses-other-methods-and-languages: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 52
+    },
+    {
+      "id": "src/manual.ts#statement-deletion#0#if (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "file": "src/manual.ts",
+      "line": 13,
+      "operator": "statement-deletion",
+      "before": "\tif (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "after": "",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/manual.js#statement-deletion#0#return `매뉴얼을 불러오지 못했습니다 (HTTP ${status}).`;",
+      "file": "web/manual.js",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\treturn `매뉴얼을 불러오지 못했습니다 (HTTP ${status}).`;",
+      "after": "",
+      "killedBy": "web-failure-lines: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 70
+    },
+    {
+      "id": "src/manual.ts#logical-flip#0#if (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "file": "src/manual.ts",
+      "line": 13,
+      "operator": "logical-flip",
+      "before": "\tif (value === null || value === \"\" || value === \"ko\") return \"ko\";",
+      "after": "\tif (value === null && value === \"\" || value === \"ko\") return \"ko\";",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/manual.ts#statement-deletion#0#return lang === \"en\" ? \"manual.md\" : \"manual.ko.md\";",
+      "file": "src/manual.ts",
+      "line": 18,
+      "operator": "statement-deletion",
+      "before": "\treturn lang === \"en\" ? \"manual.md\" : \"manual.ko.md\";",
+      "after": "",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/manual.ts#statement-deletion#0#return value === \"en\" ? \"en\" : null;",
+      "file": "src/manual.ts",
+      "line": 14,
+      "operator": "statement-deletion",
+      "before": "\treturn value === \"en\" ? \"en\" : null;",
+      "after": "",
+      "killedBy": "lang-query-picks-korean-by-default: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    }
+  ],
+  "survivors": []
+}

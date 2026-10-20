@@ -1,0 +1,50 @@
+$ bun host/heavy-slot.ts run test -- bun test test/unit/rotation-recovery.test.ts test/contract/main-rotation.contract.test.ts --test-name-pattern "present-old-session|retained-attachment"
+bun test v1.4.2 (744846f84)
+
+test/unit/rotation-recovery.test.ts:
+110 | 		strictEqual(t.store.getConversation("main")?.threadId, t.path);
+111 | 		strictEqual(t.store.lastSeq("main", "session.rotated"), 0);
+112 | 		ok(t.store.lastSeq("main", "session.close.resolved") > t.store.lastSeq("main", "session.close.unknown"));
+113 | 		await t.hub.sendText("main", "use old session", { channel: "web", adapter: "test" }, "owner");
+114 | 		strictEqual(t.native.commands.filter((c) => c === "prompt").length, 1);
+115 | 		strictEqual(t.native.commands.filter((c) => c === "open_session").length, 2, "acknowledged close detached the gateway, so the retained source must be reattached");
+        ^
+AssertionError: acknowledged close detached the gateway, so the retained source must be reattached
+
+1 !== 2
+
+ generatedMessage: false,
+     actual: 1,
+   expected: 2,
+   operator: "strictEqual",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at /private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:115:3
+      at rig (/private/tmp/zgw-wt-fix152-153/test/unit/rotation-recovery.guards.ts:78:9)
+(fail) bugs 152/153 guard: present-old-session-resolves-uncertainty-without-rotation [13.94ms]
+
+test/contract/main-rotation.contract.test.ts:
+129 | 			let reopened = 0;
+130 | 			let requireReattach = false;
+131 | 			const send = async (text: string) => {
+132 | 				const done = once(signals, "turn.completed");
+133 | 				await mainHub.sendText("main", text, { channel: "web", adapter: "rotation-recovery-contract" }, "owner");
+134 | 				if (requireReattach) expect(reopened).toBe(1);
+      ^
+error: expect(received).toBe(expected)
+
+Expected: 1
+Received: 0
+
+      at toBe (unknown:1:1)
+      at /private/tmp/zgw-wt-fix152-153/test/contract/main-rotation.contract.test.ts:134:43
+      at /private/tmp/zgw-wt-fix152-153/test/contract/main-rotation.contract.test.ts:188:10
+(fail) bug 152/153 real rotation: retained-attachment [2915.21ms]
+
+ 0 pass
+ 12 filtered out
+ 2 fail
+ 4 expect() calls
+Ran 2 tests across 2 files. [2.95s]
+error: script "heavy" exited with code 1

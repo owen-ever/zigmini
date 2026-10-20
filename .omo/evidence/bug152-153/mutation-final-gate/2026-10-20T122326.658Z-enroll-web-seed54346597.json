@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 15 web/enroll.js",
+  "seed": 54346597,
+  "count": 16,
+  "candidates": 111,
+  "excluded": {},
+  "ms": 954,
+  "results": [
+    {
+      "id": "web/enroll.js#statement-deletion#0#if (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "file": "web/enroll.js",
+      "line": 55,
+      "operator": "statement-deletion",
+      "before": "\tif (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "after": "",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: null is not an object (evaluating 'state.enrollment.expiresAt')",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#1#if (left === 0) return { qr: false, countdown: null, renew: true, expired: true, error: false, message: EXPIRED_LINE };",
+      "file": "web/enroll.js",
+      "line": 57,
+      "operator": "boolean-flip",
+      "before": "\tif (left === 0) return { qr: false, countdown: null, renew: true, expired: true, error: false, message: EXPIRED_LINE };",
+      "after": "\tif (left === 0) return { qr: false, countdown: null, renew: false, expired: true, error: false, message: EXPIRED_LINE };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#0#return qr.createSvgTag({ cellSize: 1, margin: QR_MARGIN, scalable: true });",
+      "file": "web/enroll.js",
+      "line": 66,
+      "operator": "boolean-flip",
+      "before": "\treturn qr.createSvgTag({ cellSize: 1, margin: QR_MARGIN, scalable: true });",
+      "after": "\treturn qr.createSvgTag({ cellSize: 1, margin: QR_MARGIN, scalable: false });",
+      "killedBy": "the QR is the vendored library's scalable SVG with a 4-module quiet zone and carries no token text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#const enrollment = status === 200 ? parseEnrollment(body) : null;",
+      "file": "web/enroll.js",
+      "line": 153,
+      "operator": "equality-flip",
+      "before": "\t\tconst enrollment = status === 200 ? parseEnrollment(body) : null;",
+      "after": "\t\tconst enrollment = status !== 200 ? parseEnrollment(body) : null;",
+      "killedBy": "opening the panel mints one QR, lists the devices and ticks every second; reopening repaints without a new token: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#if (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "file": "web/enroll.js",
+      "line": 54,
+      "operator": "equality-flip",
+      "before": "\tif (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "after": "\tif (state.status !== \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "web/enroll.js#logical-flip#0#const others = devices.filter((device) => device.status !== \"approved\" && device.status !== \"pending\");",
+      "file": "web/enroll.js",
+      "line": 98,
+      "operator": "logical-flip",
+      "before": "\tconst others = devices.filter((device) => device.status !== \"approved\" && device.status !== \"pending\");",
+      "after": "\tconst others = devices.filter((device) => device.status !== \"approved\" || device.status !== \"pending\");",
+      "killedBy": "device rows list approved devices first and newest first, label missing models and statuses, and skip pending requests: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/enroll.js#number-shift#0#export const QR_MARGIN = 4;",
+      "file": "web/enroll.js",
+      "line": 8,
+      "operator": "number-shift",
+      "before": "export const QR_MARGIN = 4;",
+      "after": "export const QR_MARGIN = 5;",
+      "killedBy": "the QR is the vendored library's scalable SVG with a 4-module quiet zone and carries no token text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/enroll.js#equality-flip#1#s.error = status === 0 ? \"network\" : typeof body?.error === \"string\" ? body.error : `http_${status}`;",
+      "file": "web/enroll.js",
+      "line": 156,
+      "operator": "equality-flip",
+      "before": "\t\t\ts.error = status === 0 ? \"network\" : typeof body?.error === \"string\" ? body.error : `http_${status}`;",
+      "after": "\t\t\ts.error = status === 0 ? \"network\" : typeof body?.error !== \"string\" ? body.error : `http_${status}`;",
+      "killedBy": "a failed mint shows the reason and 새로 만들기 but no QR: network error, 503 without an address, other statuses, a bad body, no library: 접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인한 뒤 새로 만드세요.",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "web/enroll.js#negation-removal#0#if (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "file": "web/enroll.js",
+      "line": 55,
+      "operator": "negation-removal",
+      "before": "\tif (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "after": "\tif (state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: null is not an object (evaluating 'state.enrollment.expiresAt')",
+      "verdict": "killed",
+      "ms": 32
+    },
+    {
+      "id": "web/enroll.js#negation-removal#0#if (!Number.isFinite(at)) return NO_CONTACT_LINE;",
+      "file": "web/enroll.js",
+      "line": 79,
+      "operator": "negation-removal",
+      "before": "\tif (!Number.isFinite(at)) return NO_CONTACT_LINE;",
+      "after": "\tif (Number.isFinite(at)) return NO_CONTACT_LINE;",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/enroll.js#return-change#0#if (body === null || typeof body !== \"object\") return null;",
+      "file": "web/enroll.js",
+      "line": 27,
+      "operator": "return-change",
+      "before": "\tif (body === null || typeof body !== \"object\") return null;",
+      "after": "\tif (body === null || typeof body !== \"object\") return \"context_changed\";",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: null",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#if (!Number.isFinite(at)) return NO_CONTACT_LINE;",
+      "file": "web/enroll.js",
+      "line": 79,
+      "operator": "statement-deletion",
+      "before": "\tif (!Number.isFinite(at)) return NO_CONTACT_LINE;",
+      "after": "",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#const at = typeof iso === \"string\" ? Date.parse(iso) : NaN;",
+      "file": "web/enroll.js",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\tconst at = typeof iso === \"string\" ? Date.parse(iso) : NaN;",
+      "after": "\tconst at = typeof iso !== \"string\" ? Date.parse(iso) : NaN;",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "web/enroll.js#number-shift#0#const enrollment = status === 200 ? parseEnrollment(body) : null;",
+      "file": "web/enroll.js",
+      "line": 153,
+      "operator": "number-shift",
+      "before": "\t\tconst enrollment = status === 200 ? parseEnrollment(body) : null;",
+      "after": "\t\tconst enrollment = status === 201 ? parseEnrollment(body) : null;",
+      "killedBy": "opening the panel mints one QR, lists the devices and ticks every second; reopening repaints without a new token: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#if (seconds < 60) return \"방금 접속\";",
+      "file": "web/enroll.js",
+      "line": 81,
+      "operator": "statement-deletion",
+      "before": "\tif (seconds < 60) return \"방금 접속\";",
+      "after": "",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#1#if (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "file": "web/enroll.js",
+      "line": 55,
+      "operator": "boolean-flip",
+      "before": "\tif (!state.enrollment) return { qr: false, countdown: null, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "after": "\tif (!state.enrollment) return { qr: false, countdown: null, renew: false, expired: false, error: false, message: HINT_LINE };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    }
+  ],
+  "survivors": []
+}

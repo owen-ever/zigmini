@@ -47,6 +47,14 @@ export interface HubOptions {
 	media?: { dir: string; hostDir?: string };
 	now?: () => number;
 	rotation?: { maxAgeMs?: number; idleMs?: number; forceMaxBytes?: number; forceUpdateCompactions?: number };
+	/** Bug 152: bounded native ownership reconciliation; timers are injectable for deterministic tests. */
+	closeRecovery?: {
+		intervalMs?: number;
+		maxAttempts?: number;
+		timeoutMs?: number;
+		setTimeout?: (callback: () => void, ms: number) => ReturnType<typeof setTimeout>;
+		clearTimeout?: (timer: ReturnType<typeof setTimeout>) => void;
+	};
 	/** Answers `/version` as a notice; the command never reaches omo. */
 	versionReport?: () => Promise<string>;
 	/** Answers `/usage` (model account usage) as a notice; the command never reaches omo. */
@@ -89,6 +97,7 @@ export interface RotationStatus {
 	/** First sweep that found it held in this gateway run; null when not held or not yet swept. */
 	readonly blockedSince: string | null;
 	readonly blockers: readonly RotationBlocker[];
+	readonly closeRecovery?: { readonly state: "recovering" | "exhausted"; readonly attempts: number; readonly maxAttempts: number };
 }
 
 /** omo writes a new session file with its first entry; until then the session has no size. */
@@ -118,6 +127,23 @@ const CONTEXT_OVERFLOW = /prompt is too long|context overflow/i;
 interface OpenResult {
 	sessionId: string;
 	streaming: boolean;
+}
+
+interface CloseRecovery {
+	attempts: number;
+	exhausted: boolean;
+	timer?: ReturnType<typeof setTimeout>;
+	flight?: Promise<void>;
+	cancel?: () => void;
+}
+
+interface SessionRetirement {
+	sessionId: string;
+	sessionPath: string;
+	from: string | null;
+	reason: RotationReason;
+	handoff: string;
+	closeAcknowledged?: boolean;
 }
 
 export interface SlashCommand {
@@ -274,6 +300,7 @@ export class Hub {
 	private readonly questions = new Map<string, QuestionCard>();
 	private readonly rotationHeld = new Map<string, { since: number; logged: boolean }>();
 	private readonly rotationFailures = new Map<string, { message: string; at: number }>();
+	private readonly closeRecoveries = new Map<string, CloseRecovery>();
 	private readonly legacyQuestionHistoryAliases = new Map<string, string>();
 	private readonly uiOwners = new Map<string, ScopedUiOwner>();
 	private readonly uiSessionScopes = new Map<string, string>();
@@ -668,6 +695,11 @@ export class Hub {
 		this.eventCount += 1;
 		if (status !== "ready") {
 			this.generation += 1;
+			for (const recovery of this.closeRecoveries.values()) {
+				if (recovery.timer !== undefined) this.clearCloseTimer(recovery.timer);
+				recovery.cancel?.();
+			}
+			this.closeRecoveries.clear();
 			this.sessionToConv.clear();
 			for (const owner of this.uiOwners.values()) this.decisions?.release(owner);
 			this.uiOwners.clear();
@@ -709,17 +741,22 @@ export class Hub {
 		for (const conv of conversations) {
 			if (this.omoStatus !== "ready" || generation !== this.generation) return;
 			try {
+				if (this.closeUncertain(conv.id)) {
+					await this.reconcileClose(conv.id);
+					if (this.closeUncertain(conv.id) || generation !== this.generation) continue;
+				}
+				const current = this.store.getConversation(conv.id) ?? conv;
 				const pendingUsers = this.store.pendingMainUsers(conv.id);
 				if (pendingUsers.length > 0) {
-					await this.ensureSession(conv);
+					await this.ensureSession(current);
 					for (const user of pendingUsers) {
 						const data = user.data as { text: string; images?: string[]; references?: MessageReference[] };
 						const input = referencedInput(data.text, data.images ?? [], data.references);
 						await this.prompt(conv.id, input.text, input.images, user.seq, true);
 					}
-				} else if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(conv);
-				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(conv);
-				else if (this.store.unreportedWorkUpdates(conv.id).length > 0 || this.workSummary(conv.id).length > 0) await this.ensureSession(conv);
+				} else if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(current);
+				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(current);
+				else if (this.store.unreportedWorkUpdates(conv.id).length > 0 || this.workSummary(conv.id).length > 0) await this.ensureSession(current);
 				// Opening main comes first. A notification ACK or worker reconciliation cannot hold readiness.
 				void this.notifyWorkUpdates(conv.id);
 			} catch (error) {
@@ -763,7 +800,13 @@ export class Hub {
 		this.decisions?.refresh();
 		const rotationDone = this.rt(convId).rotationDone;
 		if (rotationDone) await rotationDone;
-		if (this.closeUncertain(convId)) throw new Error("session_close_unknown");
+		if (this.closeUncertain(convId)) {
+			if (this.closeRecoveries.get(convId)?.exhausted) throw new Error("session_close_recovery_exhausted");
+			this.scheduleCloseRecovery(convId);
+			this.emit(convId, "notice", { kind: "session-close-recovery", level: "info",
+				message: "세션 닫기 상태를 확인하고 있습니다. 메시지는 확인 후 전달합니다." });
+			return;
+		}
 		await this.prompt(convId, prompt.text, prompt.images, input.seq, true);
 	}
 
@@ -1129,49 +1172,31 @@ export class Hub {
 			}
 			// Any rotation hands main's open waits of the closed session to the next one (inbox resume); bug 72.
 			this.retireScopedQuestions(convId, sessionId);
+			const retirement: SessionRetirement = {
+				sessionId, sessionPath: source, from, reason,
+				handoff: this.buildHandoff(convId, reason, source, handoffThrough),
+			};
+			let closeAcknowledged = false;
 			try {
 				await this.requireOmo().command("close_session", { sessionId });
-				const listed = await this.requireOmo().command<{
-					sessions?: { sessionId?: string; sessionPath?: string }[];
-				}>("list_sessions", { include_all: true, include_workers: true });
+				closeAcknowledged = true;
+				const listed = await this.requireOmo().command("list_sessions", { include_all: true, include_workers: true });
 				if (
-					generation !== this.generation || this.omoStatus !== "ready" || !Array.isArray(listed.sessions) ||
-					listed.sessions.some(
-						(entry) =>
-							!entry ||
-							typeof entry.sessionId !== "string" ||
-							typeof entry.sessionPath !== "string" ||
-							entry.sessionId === sessionId ||
-							entry.sessionPath === source,
-					)
+					generation !== this.generation || this.omoStatus !== "ready" ||
+					this.targetSessionPresent(listed, sessionId, source)
 				) {
 					throw new Error("session_retirement_unconfirmed");
 				}
 			} catch (error) {
 				this.emit(convId, "session.close.unknown", {
-					sessionPath: source,
-					sessionId,
+					...retirement,
+					closeAcknowledged,
 					message: errorMessage(error),
 				});
+				this.scheduleCloseRecovery(convId);
 				throw error;
 			}
-			const owner = this.ownerForConversation(convId, sessionId);
-			this.sessionToConv.delete(sessionId);
-			if (owner) this.releaseScopedUiOwner(owner);
-			rt.sessionId = null;
-			rt.itemId = null;
-			rt.itemText = "";
-			rt.notified.clear();
-			const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${conv.id}-${fileStamp(this.now())}-${crypto.randomUUID().slice(0, 8)}.jsonl`;
-			const handoff = this.buildHandoff(convId, reason, source, handoffThrough);
-			this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), handoff);
-			this.emit(convId, "conversation.thread", { threadId: to });
-			this.emit(convId, "session.rotated", { reason, from, to });
-			this.emit(convId, "notice", {
-				kind: "session-rotated",
-				level: "info",
-				message: `새 엔진 세션으로 교체했습니다 (${this.reasonLabel(reason)}). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다.`,
-			});
+			this.finishRetirement(convId, retirement);
 			return this.store.getConversation(convId) ?? conv;
 		} finally {
 			rt.rotating = false;
@@ -1187,7 +1212,120 @@ export class Hub {
 	}
 
 	private closeUncertain(conv: string): boolean {
-		return this.store.lastSeq(conv, "session.close.unknown") > this.store.lastSeq(conv, "session.rotated");
+		return this.store.lastSeq(conv, "session.close.unknown") >
+			Math.max(this.store.lastSeq(conv, "session.rotated"), this.store.lastSeq(conv, "session.close.resolved"));
+	}
+
+	/** A valid native inventory proves absence by target identity, not by the shape of unrelated worker entries. */
+	private targetSessionPresent(listed: unknown, sessionId: string, sessionPath: string): boolean {
+		if (typeof listed !== "object" || listed === null || !("sessions" in listed) || !Array.isArray(listed.sessions)) {
+			throw new Error("session_list_invalid");
+		}
+		return listed.sessions.some((entry: unknown) => typeof entry === "object" && entry !== null &&
+			(("sessionId" in entry && entry.sessionId === sessionId) || ("sessionPath" in entry && entry.sessionPath === sessionPath)));
+	}
+
+	private finishRetirement(convId: string, retirement: SessionRetirement): void {
+		const rt = this.rt(convId);
+		const owner = this.ownerForConversation(convId, retirement.sessionId);
+		this.sessionToConv.delete(retirement.sessionId);
+		if (owner) this.releaseScopedUiOwner(owner);
+		rt.sessionId = null;
+		rt.itemId = null;
+		rt.itemText = "";
+		rt.notified.clear();
+		const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${convId}-${fileStamp(this.now())}-${crypto.randomUUID().slice(0, 8)}.jsonl`;
+		this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), retirement.handoff);
+		this.emit(convId, "conversation.thread", { threadId: to });
+		this.emit(convId, "session.rotated", { reason: retirement.reason, from: retirement.from, to });
+		this.emit(convId, "notice", { kind: "session-rotated", level: "info",
+			message: `새 엔진 세션으로 교체했습니다 (${this.reasonLabel(retirement.reason)}). 화면의 대화 기록은 그대로이고, 다음 메시지부터 새 세션에서 이어집니다.` });
+	}
+
+	private closeTimer(callback: () => void, ms: number): ReturnType<typeof setTimeout> {
+		const schedule = this.options.closeRecovery?.setTimeout;
+		return schedule ? schedule(callback, ms) : setTimeout(callback, ms);
+	}
+
+	private clearCloseTimer(timer: ReturnType<typeof setTimeout>): void {
+		(this.options.closeRecovery?.clearTimeout ?? clearTimeout)(timer);
+	}
+
+	private scheduleCloseRecovery(convId: string): void {
+		if (this.omoStatus !== "ready" || !this.closeUncertain(convId)) return;
+		const recovery = this.closeRecoveries.get(convId) ?? { attempts: 0, exhausted: false };
+		this.closeRecoveries.set(convId, recovery);
+		if (recovery.exhausted || recovery.timer !== undefined || recovery.flight) return;
+		recovery.timer = this.closeTimer(() => {
+			recovery.timer = undefined;
+			return this.reconcileClose(convId).then(() => {
+				if (this.omoStatus === "ready" && !this.closeUncertain(convId)) return this.recover();
+			});
+		}, this.options.closeRecovery?.intervalMs ?? 5_000);
+	}
+
+	/** Never re-close an uncertain native or send to it before a fresh inventory establishes ownership. */
+	private reconcileClose(convId: string): Promise<void> {
+		const recovery = this.closeRecoveries.get(convId) ?? { attempts: 0, exhausted: false };
+		this.closeRecoveries.set(convId, recovery);
+		if (recovery.flight) return recovery.flight;
+		if (recovery.exhausted || this.omoStatus !== "ready" || this.rt(convId).rotating) return Promise.resolve();
+		if (recovery.timer !== undefined) this.clearCloseTimer(recovery.timer);
+		recovery.timer = undefined;
+		const generation = this.generation;
+		const event = this.store.getEvent(this.store.lastSeq(convId, "session.close.unknown"));
+		if (!event || !this.closeUncertain(convId)) return Promise.resolve();
+		recovery.attempts += 1;
+		recovery.flight = (async () => {
+			let timeout: ReturnType<typeof setTimeout> | undefined;
+			try {
+				const cancelled = new Promise<never>((_resolve, reject) => {
+					recovery.cancel = () => reject(new Error("session_close_recovery_disconnected"));
+					timeout = this.closeTimer(() => reject(new Error("session_close_verification_timeout")),
+						this.options.closeRecovery?.timeoutMs ?? 10_000);
+				});
+				const listed = await Promise.race([
+					this.requireOmo().command("list_sessions", { include_all: true, include_workers: true }), cancelled,
+				]);
+				if (generation !== this.generation || this.omoStatus !== "ready") return;
+				const data = event.data as Partial<SessionRetirement>;
+				if (typeof data.sessionId !== "string" || typeof data.sessionPath !== "string") throw new Error("session_close_identity_missing");
+				const present = this.targetSessionPresent(listed, data.sessionId, data.sessionPath);
+				const current = this.store.getConversation(convId);
+				if (current?.threadId === data.sessionPath && !present) {
+					const reason = data.reason ?? "manual";
+					this.finishRetirement(convId, { sessionId: data.sessionId, sessionPath: data.sessionPath, from: data.from ?? data.sessionPath,
+						reason, handoff: data.handoff ?? this.buildHandoff(convId, reason, data.sessionPath, event.seq - 1) });
+				} else {
+					// A successful close releases this connection even when another attachment keeps the native alive.
+					// Reopen that source before sending again; a rejected close must not duplicate a still-owned attachment.
+					if (present && data.closeAcknowledged && current?.threadId === data.sessionPath) {
+						this.sessionToConv.delete(data.sessionId);
+						this.rt(convId).sessionId = null;
+					} else if (present && this.rt(convId).sessionId === data.sessionId && current?.threadId === data.sessionPath) {
+						// The rejected close kept its trusted open_session attachment; restore the UI authority retired above.
+						this.bindScopedUiOwner({ conv: convId, scope: this.conversationScope(convId), sessionId: data.sessionId, sessionPath: data.sessionPath });
+					}
+					this.emit(convId, "session.close.resolved", { sessionId: data.sessionId, sessionPath: data.sessionPath,
+						outcome: present ? "retained" : "superseded", attempts: recovery.attempts });
+					this.emit(convId, "notice", { kind: "session-close-resolved", level: "info",
+						message: "세션 닫기 상태를 확인했습니다. 기존 대화에서 메시지 처리를 계속합니다." });
+				}
+				this.closeRecoveries.delete(convId);
+			} catch (error) {
+				if (generation !== this.generation) return;
+				if (recovery.attempts >= (this.options.closeRecovery?.maxAttempts ?? 3)) {
+					recovery.exhausted = true;
+					this.emit(convId, "error", { message: `session_close_recovery_exhausted: ${errorMessage(error)}. 메시지는 보관 중입니다. 엔진 연결과 세션 목록을 확인한 뒤 게이트웨이를 다시 시작하세요.` });
+				}
+			} finally {
+				if (timeout !== undefined) this.clearCloseTimer(timeout);
+				recovery.cancel = undefined;
+				recovery.flight = undefined;
+				if (generation === this.generation && this.closeUncertain(convId)) this.scheduleCloseRecovery(convId);
+			}
+		})();
+		return recovery.flight;
 	}
 
 	private rotationBlocked(conv: string, inboxDecisions = true): boolean {
@@ -1255,7 +1393,10 @@ export class Hub {
 			if (!conv.threadId?.startsWith("/")) continue;
 			const blockers = this.rotationHolds(conv.id);
 			const held = blockers.length > 0 ? this.rotationHeld.get(conv.id) : undefined;
-			status[conv.id] = { blocked: blockers.length > 0, blockedSince: held ? new Date(held.since).toISOString() : null, blockers };
+			const recovery = this.closeRecoveries.get(conv.id);
+			status[conv.id] = { blocked: blockers.length > 0, blockedSince: held ? new Date(held.since).toISOString() : null, blockers,
+				...(recovery ? { closeRecovery: { state: recovery.exhausted ? "exhausted" as const : "recovering" as const,
+					attempts: recovery.attempts, maxAttempts: this.options.closeRecovery?.maxAttempts ?? 3 } } : {}) };
 		}
 		return status;
 	}

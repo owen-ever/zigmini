@@ -314,6 +314,46 @@ The project uses semantic versioning (`MAJOR.MINOR.PATCH`), but keeps the unit o
 
 When you deploy a new Android APK, match `versionName` of that build to the release version and increase `versionCode`. Do not raise the app version only for unit tests or screen checks.
 
+## Emergency recovery of an unconfirmed session close
+
+The gateway automatically checks an unconfirmed session close again: at most three checks, five seconds apart,
+with a ten-second limit per check. It also checks at startup. If the old session is absent, the gateway completes
+the rotation. If the old session remains listed by its ID or path, the gateway cancels the rotation and resumes
+that session. User messages stay queued until this check succeeds. Exhausted recovery produces a visible error;
+`/api/health` reports `rotation.<conversation>.blockers` with `kind: "session_close_unknown"` and
+`rotation.<conversation>.closeRecovery` with the retry state and attempt count.
+Malformed unrelated entries in a valid session list do not block recovery: only a matching ID or path proves that
+the target is still listed. A missing or invalid session list still fails closed.
+
+The following database procedure is a **last resort**, not a routine rotation step. Run it from a separate operator
+terminal: stopping the gateway and bridge also ends active OMO works. Never open the live gateway database from
+another process, including for a read-only query.
+
+1. Stop the gateway and bridge with `zigmini stop`. Confirm both have stopped with `zigmini status`.
+2. Back up the stopped database. Keep the backup until recovery is confirmed:
+   ```sh
+   db="$HOME/.zigmini/data/gateway.sqlite"
+   backup="$HOME/.zigmini/data/backups/manual-close-unknown-$(date +%Y%m%dT%H%M%S).sqlite"
+   mkdir -p "$(dirname "$backup")"
+   sqlite3 "$db" ".backup '$backup'"
+   sqlite3 "$backup" 'PRAGMA integrity_check;'
+   ```
+   Continue only if the backup check returns `ok`.
+3. Inspect the affected conversation's latest uncertainty event while services remain stopped:
+   ```sh
+   sqlite3 "$db" "SELECT seq, conv, ts, data FROM events WHERE type = 'session.close.unknown' ORDER BY seq DESC LIMIT 10;"
+   ```
+   Confirm that the old native session has stopped before clearing its ownership guard. Record the exact event sequence.
+4. Delete **only that event**. Replace `<confirmed-seq>` below with the sequence from step 3:
+   ```sql
+   DELETE FROM events WHERE seq = <confirmed-seq> AND type = 'session.close.unknown';
+   ```
+   Run this SQL with `sqlite3 "$db"`. Do not delete other history or all uncertainty events.
+5. Start services with `zigmini start`. Check `zigmini status`, `/api/health`, and delivery of the queued messages.
+
+Persistent terminal monitors no longer hold age, manual, or size rotation. Closing the old session stops its
+monitors. The gateway does not transfer or re-arm them; keep long-lived monitoring in a separate OMO process.
+
 ## Security notes
 
 - The bridge opens only on `127.0.0.1`. Even so, other processes on this Mac can reach that port. The bridge token is the only access control, so keep the token file at 0600 and do not share it. The engine native RPC socket itself has no authentication on macOS, so let only the bridge use it.

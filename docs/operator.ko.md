@@ -334,6 +334,48 @@ ZGW_URL=http://127.0.0.1:8700 ZGW_VOICE_FILE=/path/to/voice.webm bun test/e2e/sm
 
 Android APK를 새로 배포할 때는 해당 빌드의 `versionName`을 릴리스 버전과 맞추고 `versionCode`를 증가시킵니다. 단위 테스트나 화면 검증만으로 앱 버전을 올리지는 않습니다.
 
+## 세션 닫기 확인 실패의 긴급 복구
+
+게이트웨이는 세션 닫기 확인에 실패하면 5초 간격으로 최대 3번 다시 확인합니다.
+각 확인의 제한 시간은 10초입니다. 게이트웨이를 시작할 때도 확인합니다.
+기존 세션이 목록에 없으면 교체를 끝냅니다. 기존 세션 ID 또는 경로가 목록에 남아 있으면
+교체를 취소하고 기존 세션을 다시 사용합니다. 확인이 끝날 때까지 사용자 메시지는 대기열에 둡니다.
+재시도를 모두 쓰면 화면에 오류를 표시합니다. `/api/health`의
+`rotation.<conversation>.blockers`는 `kind: "session_close_unknown"`을 표시합니다.
+`rotation.<conversation>.closeRecovery`는 재시도 상태와 횟수를 표시합니다.
+유효한 세션 목록 안에서 대상 ID 또는 경로와 일치하지 않는 다른 항목의 형식 오류는 무시합니다.
+대상이 목록에 있는지만 판단하므로 안전합니다. 세션 목록 자체가 없거나 유효하지 않으면 차단을 유지합니다.
+
+아래 DB 절차는 **최후의 복구 수단**입니다. 일상적인 세션 교체에 쓰지 마세요.
+별도 운영 터미널에서 실행하세요. 게이트웨이와 브리지를 끄면 진행 중인 OMO 작업도 끝납니다.
+읽기 전용 조회라도 다른 프로세스로 실행 중인 게이트웨이 DB를 열지 마세요.
+
+1. `zigmini stop`으로 게이트웨이와 브리지를 끕니다. `zigmini status`로 둘 다 멈췄는지 확인합니다.
+2. 멈춘 DB를 백업합니다. 복구 확인이 끝날 때까지 백업을 보관합니다:
+   ```sh
+   db="$HOME/.zigmini/data/gateway.sqlite"
+   backup="$HOME/.zigmini/data/backups/manual-close-unknown-$(date +%Y%m%dT%H%M%S).sqlite"
+   mkdir -p "$(dirname "$backup")"
+   sqlite3 "$db" ".backup '$backup'"
+   sqlite3 "$backup" 'PRAGMA integrity_check;'
+   ```
+   백업 검사 결과가 `ok`일 때만 계속합니다.
+3. 서비스가 멈춘 상태에서 해당 대화의 최근 확인 실패 이벤트를 조회합니다:
+   ```sh
+   sqlite3 "$db" "SELECT seq, conv, ts, data FROM events WHERE type = 'session.close.unknown' ORDER BY seq DESC LIMIT 10;"
+   ```
+   소유권 차단을 풀기 전에 기존 native 세션이 멈췄는지 확인합니다. 삭제할 이벤트의 정확한 seq를 기록합니다.
+4. **그 이벤트 하나만** 삭제합니다. 아래 `<confirmed-seq>`를 3단계에서 확인한 seq로 바꿉니다:
+   ```sql
+   DELETE FROM events WHERE seq = <confirmed-seq> AND type = 'session.close.unknown';
+   ```
+   `sqlite3 "$db"`에서 이 SQL을 실행합니다. 다른 기록이나 모든 확인 실패 이벤트를 지우지 마세요.
+5. `zigmini start`로 서비스를 켭니다. `zigmini status`, `/api/health`, 대기 메시지 전달을 확인합니다.
+
+지속 terminal 감시는 나이·수동·크기 기준 세션 교체를 막지 않습니다.
+기존 세션을 닫으면 해당 감시도 멈춥니다. 게이트웨이는 감시를 인계하거나 다시 걸지 않습니다.
+장기 감시는 별도 OMO 프로세스에서 실행하세요.
+
 ## 보안 메모
 
 - 브리지는 `127.0.0.1`에만 열립니다. 그래도 이 맥의 다른 프로세스는 그 포트에 닿을 수 있습니다. 브리지 토큰이 유일한 접근 통제이므로 토큰 파일은 0600으로 두고 공유하지 마세요. 엔진 네이티브 RPC 소켓 자체는 macOS에서 인증이 없으니 브리지만 쓰게 두세요.
