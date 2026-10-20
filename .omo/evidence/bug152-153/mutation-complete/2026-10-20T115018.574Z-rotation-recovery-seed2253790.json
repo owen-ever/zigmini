@@ -1,0 +1,186 @@
+{
+  "seed": 2253790,
+  "excluded": {
+    "src/hub.ts#logical-flip#0#if (typeof listed !== \"object\" || listed === null || !(\"sessions\" in listed) || !Array.isArray(listed.sessions)) {": "Non-object JSON values still throw at the in operator; valid objects and malformed session arrays retain the same result.",
+    "src/hub.ts#logical-flip#1#if (typeof listed !== \"object\" || listed === null || !(\"sessions\" in listed) || !Array.isArray(listed.sessions)) {": "Null still throws at the in operator; other JSON values and malformed session arrays retain the same result."
+  },
+  "results": [
+    {
+      "id": "src/hub.ts#logical-flip#1#if (present && data.closeAcknowledged && current?.threadId === data.sessionPath) {",
+      "file": "src/hub.ts",
+      "line": 1302,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (present && data.closeAcknowledged && current?.threadId === data.sessionPath) {",
+      "after": "\t\t\t\t\tif (present && data.closeAcknowledged || current?.threadId === data.sessionPath) {",
+      "killedBy": "rejected-close-retains-the-existing-attachment-without-duplicating-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 88
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#if (present && data.closeAcknowledged && current?.threadId === data.sessionPath) {",
+      "file": "src/hub.ts",
+      "line": 1302,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (present && data.closeAcknowledged && current?.threadId === data.sessionPath) {",
+      "after": "\t\t\t\t\tif (present || data.closeAcknowledged && current?.threadId === data.sessionPath) {",
+      "killedBy": "rejected-close-retains-the-existing-attachment-without-duplicating-it: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 92
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (current?.threadId === data.sessionPath && !present) {",
+      "file": "src/hub.ts",
+      "line": 1295,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tif (current?.threadId === data.sessionPath && !present) {",
+      "after": "\t\t\t\tif (current?.threadId !== data.sessionPath && !present) {",
+      "killedBy": "absent-old-session-finishes-rotation-and-replays-queued-user: false == true",
+      "verdict": "killed",
+      "ms": 77
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#return listed.sessions.some((entry: unknown) => typeof entry === \"object\" && entry !== null &&",
+      "file": "src/hub.ts",
+      "line": 1224,
+      "operator": "equality-flip",
+      "before": "\t\treturn listed.sessions.some((entry: unknown) => typeof entry === \"object\" && entry !== null &&",
+      "after": "\t\treturn listed.sessions.some((entry: unknown) => typeof entry !== \"object\" && entry !== null &&",
+      "killedBy": "present-old-session-resolves-uncertainty-without-rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 82
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#if (present && data.closeAcknowledged && current?.threadId === data.sessionPath) {",
+      "file": "src/hub.ts",
+      "line": 1302,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tif (present && data.closeAcknowledged && current?.threadId === data.sessionPath) {",
+      "after": "\t\t\t\t\tif (present && data.closeAcknowledged && current?.threadId !== data.sessionPath) {",
+      "killedBy": "present-old-session-resolves-uncertainty-without-rotation: acknowledged close detached the gateway, so the retained source must be reattached",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/hub.ts#logical-flip#1#((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "file": "src/hub.ts",
+      "line": 1225,
+      "operator": "logical-flip",
+      "before": "\t\t\t((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "after": "\t\t\t((\"sessionId\" in entry && entry.sessionId === sessionId) && (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "killedBy": "present-old-session-resolves-uncertainty-without-rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 80
+    },
+    {
+      "id": "src/hub.ts#logical-flip#2#((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "file": "src/hub.ts",
+      "line": 1225,
+      "operator": "logical-flip",
+      "before": "\t\t\t((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "after": "\t\t\t((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry || entry.sessionPath === sessionPath)));",
+      "killedBy": "unrelated-malformed-list-entries-do-not-prevent-retirement: session_retirement_unconfirmed",
+      "verdict": "killed",
+      "ms": 98
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#return listed.sessions.some((entry: unknown) => typeof entry === \"object\" && entry !== null &&",
+      "file": "src/hub.ts",
+      "line": 1224,
+      "operator": "equality-flip",
+      "before": "\t\treturn listed.sessions.some((entry: unknown) => typeof entry === \"object\" && entry !== null &&",
+      "after": "\t\treturn listed.sessions.some((entry: unknown) => typeof entry === \"object\" && entry === null &&",
+      "killedBy": "present-old-session-resolves-uncertainty-without-rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 85
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#statement-deletion#0#if ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 166,
+      "operator": "statement-deletion",
+      "before": "\t\tif ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");",
+      "after": "",
+      "killedBy": "monitors-do-not-block-but-other-wake-owners-still-block: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 110
+    },
+    {
+      "id": "src/hub.ts#logical-flip#0#((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "file": "src/hub.ts",
+      "line": 1225,
+      "operator": "logical-flip",
+      "before": "\t\t\t((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "after": "\t\t\t((\"sessionId\" in entry || entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "killedBy": "unrelated-malformed-list-entries-do-not-prevent-retirement: session_retirement_unconfirmed",
+      "verdict": "killed",
+      "ms": 94
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (typeof listed !== \"object\" || listed === null || !(\"sessions\" in listed) || !Array.isArray(listed.sessions)) {",
+      "file": "src/hub.ts",
+      "line": 1221,
+      "operator": "negation-removal",
+      "before": "\t\tif (typeof listed !== \"object\" || listed === null || !(\"sessions\" in listed) || !Array.isArray(listed.sessions)) {",
+      "after": "\t\tif (typeof listed !== \"object\" || listed === null || (\"sessions\" in listed) || !Array.isArray(listed.sessions)) {",
+      "killedBy": "absent-old-session-finishes-rotation-and-replays-queued-user: false == true",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "src/hub.ts#negation-removal#0#if (current?.threadId === data.sessionPath && !present) {",
+      "file": "src/hub.ts",
+      "line": 1295,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (current?.threadId === data.sessionPath && !present) {",
+      "after": "\t\t\t\tif (current?.threadId === data.sessionPath && present) {",
+      "killedBy": "absent-old-session-finishes-rotation-and-replays-queued-user: false == true",
+      "verdict": "killed",
+      "ms": 79
+    },
+    {
+      "id": "host/omo-bridge/continuity-control.ts#number-shift#0#if ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");",
+      "file": "host/omo-bridge/continuity-control.ts",
+      "line": 166,
+      "operator": "number-shift",
+      "before": "\t\tif ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 0)) return result(\"native_wake_ownership\");",
+      "after": "\t\tif ([...wakes.entries()].some(([source, count]) => source !== \"terminal-monitors\" && count > 1)) return result(\"native_wake_ownership\");",
+      "killedBy": "monitors-do-not-block-but-other-wake-owners-still-block: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 109
+    },
+    {
+      "id": "src/hub.ts#equality-flip#1#((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "file": "src/hub.ts",
+      "line": 1225,
+      "operator": "equality-flip",
+      "before": "\t\t\t((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "after": "\t\t\t((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath !== sessionPath)));",
+      "killedBy": "unrelated-malformed-list-entries-do-not-prevent-retirement: session_retirement_unconfirmed",
+      "verdict": "killed",
+      "ms": 96
+    },
+    {
+      "id": "src/hub.ts#equality-flip#0#((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "file": "src/hub.ts",
+      "line": 1225,
+      "operator": "equality-flip",
+      "before": "\t\t\t((\"sessionId\" in entry && entry.sessionId === sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "after": "\t\t\t((\"sessionId\" in entry && entry.sessionId !== sessionId) || (\"sessionPath\" in entry && entry.sessionPath === sessionPath)));",
+      "killedBy": "present-old-session-resolves-uncertainty-without-rotation: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 83
+    },
+    {
+      "id": "src/hub.ts#statement-deletion#0#this.bindScopedUiOwner({ conv: convId, scope: this.conversationScope(convId), sessionId: data.sessionId, sessionPath: data.sessionPath });",
+      "file": "src/hub.ts",
+      "line": 1307,
+      "operator": "statement-deletion",
+      "before": "\t\t\t\t\t\tthis.bindScopedUiOwner({ conv: convId, scope: this.conversationScope(convId), sessionId: data.sessionId, sessionPath: data.sessionPath });",
+      "after": "",
+      "killedBy": "rejected-close-retains-the-existing-attachment-without-duplicating-it: a rejected close must restore the still-attached source's scoped UI authority",
+      "verdict": "killed",
+      "ms": 88
+    }
+  ],
+  "survivors": []
+}

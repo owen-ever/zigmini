@@ -1,0 +1,16 @@
+{
+  "command": [
+    "bun",
+    "run",
+    "heavy",
+    "test",
+    "--",
+    "bun",
+    "run",
+    "test:all"
+  ],
+  "code": 0,
+  "timeout": false,
+  "log": "/tmp/zgw-152-153-test-all-final-corrected.log",
+  "at": "2026-10-20T11:24:38.915Z"
+}

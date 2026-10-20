@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 20 src/app-download.ts, src/cli/pair.ts (APK)",
+  "seed": 999971241,
+  "count": 16,
+  "candidates": 122,
+  "excluded": {},
+  "ms": 1132,
+  "results": [
+    {
+      "id": "src/app-download.ts#equality-flip#0#if (check === \"unknown\") return Response.json({ error: \"invalid_token\" }, { status: 403 });",
+      "file": "src/app-download.ts",
+      "line": 144,
+      "operator": "equality-flip",
+      "before": "\tif (check === \"unknown\") return Response.json({ error: \"invalid_token\" }, { status: 403 });",
+      "after": "\tif (check !== \"unknown\") return Response.json({ error: \"invalid_token\" }, { status: 403 });",
+      "killedBy": "the APK path needs a known, unexpired token (403 without one or with an unknown one, 410 expired) and answers GET and HEAD only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/app-download.ts#number-shift#0#if (check === \"expired\") return Response.json({ error: \"token_expired\" }, { status: 410 });",
+      "file": "src/app-download.ts",
+      "line": 145,
+      "operator": "number-shift",
+      "before": "\tif (check === \"expired\") return Response.json({ error: \"token_expired\" }, { status: 410 });",
+      "after": "\tif (check === \"expired\") return Response.json({ error: \"token_expired\" }, { status: 411 });",
+      "killedBy": "the APK path needs a known, unexpired token (403 without one or with an unknown one, 410 expired) and answers GET and HEAD only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/app-download.ts#equality-flip#0#if (check === \"expired\") return Response.json({ error: \"token_expired\" }, { status: 410 });",
+      "file": "src/app-download.ts",
+      "line": 145,
+      "operator": "equality-flip",
+      "before": "\tif (check === \"expired\") return Response.json({ error: \"token_expired\" }, { status: 410 });",
+      "after": "\tif (check !== \"expired\") return Response.json({ error: \"token_expired\" }, { status: 410 });",
+      "killedBy": "the APK path needs a known, unexpired token (403 without one or with an unknown one, 410 expired) and answers GET and HEAD only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#return 0;",
+      "file": "src/cli/pair.ts",
+      "line": 149,
+      "operator": "statement-deletion",
+      "before": "\t\treturn 0;",
+      "after": "",
+      "killedBy": "`zigmini pair --apk` prints the APK QR and exits 0, or prints the APK failure line on stderr and exits 1: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/cli/pair.ts#number-shift#0#return 0;",
+      "file": "src/cli/pair.ts",
+      "line": 149,
+      "operator": "number-shift",
+      "before": "\t\treturn 0;",
+      "after": "\t\treturn 1;",
+      "killedBy": "`zigmini pair --apk` prints the APK QR and exits 0, or prints the APK failure line on stderr and exits 1: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/app-download.ts#equality-flip#0#if (expiresAt === undefined) return \"unknown\";",
+      "file": "src/app-download.ts",
+      "line": 96,
+      "operator": "equality-flip",
+      "before": "\t\tif (expiresAt === undefined) return \"unknown\";",
+      "after": "\t\tif (expiresAt !== undefined) return \"unknown\";",
+      "killedBy": "a link token is valid for exactly 10 minutes, many times, and an expired one is remembered for exactly 24 hours: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/app-download.ts#statement-deletion#0#if (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/app-download.ts",
+      "line": 117,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"POST\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "",
+      "killedBy": "a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/cli/pair.ts#number-shift#0#if (res.status === 404 && body?.error === \"apk_unavailable\") throw new PairError(\"apk_unavailable\");",
+      "file": "src/cli/pair.ts",
+      "line": 115,
+      "operator": "number-shift",
+      "before": "\tif (res.status === 404 && body?.error === \"apk_unavailable\") throw new PairError(\"apk_unavailable\");",
+      "after": "\tif (res.status === 405 && body?.error === \"apk_unavailable\") throw new PairError(\"apk_unavailable\");",
+      "killedBy": "the CLI mints the link on the web port and maps every failure to a reason: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/app-download.ts#statement-deletion#0#if (token === null || token === \"\") return \"missing\";",
+      "file": "src/app-download.ts",
+      "line": 94,
+      "operator": "statement-deletion",
+      "before": "\t\tif (token === null || token === \"\") return \"missing\";",
+      "after": "",
+      "killedBy": "a link token is valid for exactly 10 minutes, many times, and an expired one is remembered for exactly 24 hours: The \"data\" argument must be of type string or an instance of Buffer, TypedArray, or DataView. Received null",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/app-download.ts#negation-removal#1#if (!existsSync(file) || !existsSync(manifestFile)) return { off: \"missing\" };",
+      "file": "src/app-download.ts",
+      "line": 60,
+      "operator": "negation-removal",
+      "before": "\t\tif (!existsSync(file) || !existsSync(manifestFile)) return { off: \"missing\" };",
+      "after": "\t\tif (!existsSync(file) || existsSync(manifestFile)) return { off: \"missing\" };",
+      "killedBy": "the source is on only with both files and a matching sha256, and hashes a file once per size and modification time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/app-download.ts#equality-flip#0#if (req.method !== \"GET\" && req.method !== \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/app-download.ts",
+      "line": 141,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"GET\" && req.method !== \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method === \"GET\" && req.method !== \"HEAD\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "killedBy": "the APK path needs a known, unexpired token (403 without one or with an unknown one, 410 expired) and answers GET and HEAD only: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "src/app-download.ts#equality-flip#0#path, url: base === null ? null : `${base}${path}`, expiresAt: new Date(expiresAt).toISOString(),",
+      "file": "src/app-download.ts",
+      "line": 125,
+      "operator": "equality-flip",
+      "before": "\t\tpath, url: base === null ? null : `${base}${path}`, expiresAt: new Date(expiresAt).toISOString(),",
+      "after": "\t\tpath, url: base !== null ? null : `${base}${path}`, expiresAt: new Date(expiresAt).toISOString(),",
+      "killedBy": "a download link needs POST and a served APK; the web port needs the address, the app port gets the path alone: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/cli/pair.ts#statement-deletion#0#if (typeof body.expiresAt !== \"string\" || typeof body.versionName !== \"string\") throw new PairError(\"bad_response\");",
+      "file": "src/cli/pair.ts",
+      "line": 118,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof body.expiresAt !== \"string\" || typeof body.versionName !== \"string\") throw new PairError(\"bad_response\");",
+      "after": "",
+      "killedBy": "the CLI mints the link on the web port and maps every failure to a reason: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/app-download.ts#logical-flip#0#if (typeof body !== \"object\" || body === null) return null;",
+      "file": "src/app-download.ts",
+      "line": 39,
+      "operator": "logical-flip",
+      "before": "\tif (typeof body !== \"object\" || body === null) return null;",
+      "after": "\tif (typeof body !== \"object\" && body === null) return null;",
+      "killedBy": "the manifest needs a positive integer code, a file-name-safe name of 1 to 64 characters and a 64-digit lowercase sha256: Cannot destructure property 'versionCode' from null or undefined value",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/cli/pair.ts#equality-flip#0#if (typeof body.expiresAt !== \"string\" || typeof body.versionName !== \"string\") throw new PairError(\"bad_response\");",
+      "file": "src/cli/pair.ts",
+      "line": 118,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body.expiresAt !== \"string\" || typeof body.versionName !== \"string\") throw new PairError(\"bad_response\");",
+      "after": "\tif (typeof body.expiresAt === \"string\" || typeof body.versionName !== \"string\") throw new PairError(\"bad_response\");",
+      "killedBy": "the CLI mints the link on the web port and maps every failure to a reason: bad_response",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "src/app-download.ts#logical-flip#1#if (typeof versionCode !== \"number\" || !Number.isSafeInteger(versionCode) || versionCode < 1) return null;",
+      "file": "src/app-download.ts",
+      "line": 41,
+      "operator": "logical-flip",
+      "before": "\tif (typeof versionCode !== \"number\" || !Number.isSafeInteger(versionCode) || versionCode < 1) return null;",
+      "after": "\tif (typeof versionCode !== \"number\" || !Number.isSafeInteger(versionCode) && versionCode < 1) return null;",
+      "killedBy": "the manifest needs a positive integer code, a file-name-safe name of 1 to 64 characters and a 64-digit lowercase sha256: {\"versionCode\":0,\"versionName\":\"1\",\"sha256\":\"ebd855f2e6860579133c9cf39708728a0e0914ef2b731275e92660010ded0cac\"}",
+      "verdict": "killed",
+      "ms": 42
+    }
+  ],
+  "survivors": []
+}

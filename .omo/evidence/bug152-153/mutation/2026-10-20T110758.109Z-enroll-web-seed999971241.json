@@ -1,0 +1,187 @@
+{
+  "target": "plan Todo 15 web/enroll.js",
+  "seed": 999971241,
+  "count": 16,
+  "candidates": 111,
+  "excluded": {},
+  "ms": 1111,
+  "results": [
+    {
+      "id": "web/enroll.js#equality-flip#0#const at = typeof iso === \"string\" ? Date.parse(iso) : NaN;",
+      "file": "web/enroll.js",
+      "line": 78,
+      "operator": "equality-flip",
+      "before": "\tconst at = typeof iso === \"string\" ? Date.parse(iso) : NaN;",
+      "after": "\tconst at = typeof iso !== \"string\" ? Date.parse(iso) : NaN;",
+      "killedBy": "the last contact reads 방금, minutes, hours or days, and 접속 기록 없음 without a time: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "web/enroll.js#logical-flip#0#if (s.armed !== null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "file": "web/enroll.js",
+      "line": 118,
+      "operator": "logical-flip",
+      "before": "\t\tif (s.armed !== null && now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "after": "\t\tif (s.armed !== null || now - s.armed.at > REVOKE_ARM_MS) s.armed = null;",
+      "killedBy": "opening the panel mints one QR, lists the devices and ticks every second; reopening repaints without a new token: null is not an object (evaluating 's.armed.at')",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#if (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "file": "web/enroll.js",
+      "line": 54,
+      "operator": "statement-deletion",
+      "before": "\tif (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "after": "",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#if (typeof payload !== \"string\" || !payload.startsWith(PAYLOAD_PREFIX)) return null;",
+      "file": "web/enroll.js",
+      "line": 29,
+      "operator": "equality-flip",
+      "before": "\tif (typeof payload !== \"string\" || !payload.startsWith(PAYLOAD_PREFIX)) return null;",
+      "after": "\tif (typeof payload === \"string\" || !payload.startsWith(PAYLOAD_PREFIX)) return null;",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#0#return qr.createSvgTag({ cellSize: 1, margin: QR_MARGIN, scalable: true });",
+      "file": "web/enroll.js",
+      "line": 66,
+      "operator": "boolean-flip",
+      "before": "\treturn qr.createSvgTag({ cellSize: 1, margin: QR_MARGIN, scalable: true });",
+      "after": "\treturn qr.createSvgTag({ cellSize: 1, margin: QR_MARGIN, scalable: false });",
+      "killedBy": "the QR is the vendored library's scalable SVG with a 4-module quiet zone and carries no token text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#1#return { qr: true, countdown: `남은 시간 ${formatLeft(left)}`, renew: false, expired: false, error: false, message: HINT_LINE };",
+      "file": "web/enroll.js",
+      "line": 58,
+      "operator": "boolean-flip",
+      "before": "\treturn { qr: true, countdown: `남은 시간 ${formatLeft(left)}`, renew: false, expired: false, error: false, message: HINT_LINE };",
+      "after": "\treturn { qr: true, countdown: `남은 시간 ${formatLeft(left)}`, renew: true, expired: false, error: false, message: HINT_LINE };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#2#if (state.status === \"loading\") return { qr: false, countdown: null, renew: false, expired: false, error: false, message: LOADING_LINE };",
+      "file": "web/enroll.js",
+      "line": 53,
+      "operator": "boolean-flip",
+      "before": "\tif (state.status === \"loading\") return { qr: false, countdown: null, renew: false, expired: false, error: false, message: LOADING_LINE };",
+      "after": "\tif (state.status === \"loading\") return { qr: false, countdown: null, renew: false, expired: true, error: false, message: LOADING_LINE };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#if (state.status === \"loading\") return { qr: false, countdown: null, renew: false, expired: false, error: false, message: LOADING_LINE };",
+      "file": "web/enroll.js",
+      "line": 53,
+      "operator": "statement-deletion",
+      "before": "\tif (state.status === \"loading\") return { qr: false, countdown: null, renew: false, expired: false, error: false, message: LOADING_LINE };",
+      "after": "",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/enroll.js#equality-flip#0#const enrollment = status === 200 ? parseEnrollment(body) : null;",
+      "file": "web/enroll.js",
+      "line": 153,
+      "operator": "equality-flip",
+      "before": "\t\tconst enrollment = status === 200 ? parseEnrollment(body) : null;",
+      "after": "\t\tconst enrollment = status !== 200 ? parseEnrollment(body) : null;",
+      "killedBy": "opening the panel mints one QR, lists the devices and ticks every second; reopening repaints without a new token: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#return { start, stop, renew, revoke, setDevices, paint, view: () => enrollView(s, deps.now()) };",
+      "file": "web/enroll.js",
+      "line": 213,
+      "operator": "statement-deletion",
+      "before": "\treturn { start, stop, renew, revoke, setDevices, paint, view: () => enrollView(s, deps.now()) };",
+      "after": "",
+      "killedBy": "opening the panel mints one QR, lists the devices and ticks every second; reopening repaints without a new token: undefined is not an object (evaluating 'panel.start')",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#0#if (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "file": "web/enroll.js",
+      "line": 54,
+      "operator": "boolean-flip",
+      "before": "\tif (state.status === \"error\") return { qr: false, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "after": "\tif (state.status === \"error\") return { qr: true, countdown: null, renew: true, expired: false, error: true, message: errorLine(state.error) };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#0#return { qr: true, countdown: `남은 시간 ${formatLeft(left)}`, renew: false, expired: false, error: false, message: HINT_LINE };",
+      "file": "web/enroll.js",
+      "line": 58,
+      "operator": "boolean-flip",
+      "before": "\treturn { qr: true, countdown: `남은 시간 ${formatLeft(left)}`, renew: false, expired: false, error: false, message: HINT_LINE };",
+      "after": "\treturn { qr: false, countdown: `남은 시간 ${formatLeft(left)}`, renew: false, expired: false, error: false, message: HINT_LINE };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "web/enroll.js#negation-removal#0#if (typeof payload !== \"string\" || !payload.startsWith(PAYLOAD_PREFIX)) return null;",
+      "file": "web/enroll.js",
+      "line": 29,
+      "operator": "negation-removal",
+      "before": "\tif (typeof payload !== \"string\" || !payload.startsWith(PAYLOAD_PREFIX)) return null;",
+      "after": "\tif (typeof payload !== \"string\" || payload.startsWith(PAYLOAD_PREFIX)) return null;",
+      "killedBy": "a token response is accepted only as { payload: zigmini://enroll?…, expiresAt: <ISO time> }: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/enroll.js#statement-deletion#0#return { path: `${DEVICES_PATH}/${id}`, init: { method: \"DELETE\" } };",
+      "file": "web/enroll.js",
+      "line": 74,
+      "operator": "statement-deletion",
+      "before": "\treturn { path: `${DEVICES_PATH}/${id}`, init: { method: \"DELETE\" } };",
+      "after": "",
+      "killedBy": "the requests are POST /api/enroll/tokens as the web and DELETE /api/devices/<id>: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "web/enroll.js#boolean-flip#3#if (left === 0) return { qr: false, countdown: null, renew: true, expired: true, error: false, message: EXPIRED_LINE };",
+      "file": "web/enroll.js",
+      "line": 57,
+      "operator": "boolean-flip",
+      "before": "\tif (left === 0) return { qr: false, countdown: null, renew: true, expired: true, error: false, message: EXPIRED_LINE };",
+      "after": "\tif (left === 0) return { qr: false, countdown: null, renew: true, expired: true, error: true, message: EXPIRED_LINE };",
+      "killedBy": "the view shows the QR with the remaining time, and an expired or failed token leaves only 새로 만들기: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "web/enroll.js#number-shift#0#return qr.createSvgTag({ cellSize: 1, margin: QR_MARGIN, scalable: true });",
+      "file": "web/enroll.js",
+      "line": 66,
+      "operator": "number-shift",
+      "before": "\treturn qr.createSvgTag({ cellSize: 1, margin: QR_MARGIN, scalable: true });",
+      "after": "\treturn qr.createSvgTag({ cellSize: 2, margin: QR_MARGIN, scalable: true });",
+      "killedBy": "the QR is the vendored library's scalable SVG with a 4-module quiet zone and carries no token text: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    }
+  ],
+  "survivors": []
+}

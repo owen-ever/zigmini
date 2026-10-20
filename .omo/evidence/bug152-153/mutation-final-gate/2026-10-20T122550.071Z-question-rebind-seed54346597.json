@@ -1,0 +1,187 @@
+{
+  "target": "improvement 77 (src/decisions.ts reboundQuestion, src/store.ts rebindQuestion)",
+  "seed": 54346597,
+  "count": 16,
+  "candidates": 48,
+  "excluded": {},
+  "ms": 1723,
+  "results": [
+    {
+      "id": "src/decisions.ts#boolean-flip#0#if (observation.method !== \"question\" || observation.permission || observation.required === false || typeof toolCallId !== \"string\" || !toolCallId) return null;",
+      "file": "src/decisions.ts",
+      "line": 370,
+      "operator": "boolean-flip",
+      "before": "\t\tif (observation.method !== \"question\" || observation.permission || observation.required === false || typeof toolCallId !== \"string\" || !toolCallId) return null;",
+      "after": "\t\tif (observation.method !== \"question\" || observation.permission || observation.required === true || typeof toolCallId !== \"string\" || !toolCallId) return null;",
+      "killedBy": "a-reissue-that-differs-in-any-key-gets-a-new-decision: {\"required\":false}",
+      "verdict": "killed",
+      "ms": 74
+    },
+    {
+      "id": "src/decisions.ts#return-change#0#if (observation.method !== \"question\" || observation.permission || observation.required === false || typeof toolCallId !== \"string\" || !toolCallId) return null;",
+      "file": "src/decisions.ts",
+      "line": 370,
+      "operator": "return-change",
+      "before": "\t\tif (observation.method !== \"question\" || observation.permission || observation.required === false || typeof toolCallId !== \"string\" || !toolCallId) return null;",
+      "after": "\t\tif (observation.method !== \"question\" || observation.permission || observation.required === false || typeof toolCallId !== \"string\" || !toolCallId) return \"context_changed\";",
+      "killedBy": "a-question-without-a-tool-call-id-is-never-rebound: decision_not_found",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/decisions.ts#negation-removal#0#if (observation.method !== \"question\" || observation.permission || observation.required === false || typeof toolCallId !== \"string\" || !toolCallId) return null;",
+      "file": "src/decisions.ts",
+      "line": 370,
+      "operator": "negation-removal",
+      "before": "\t\tif (observation.method !== \"question\" || observation.permission || observation.required === false || typeof toolCallId !== \"string\" || !toolCallId) return null;",
+      "after": "\t\tif (observation.method !== \"question\" || observation.permission || observation.required === false || typeof toolCallId !== \"string\" || toolCallId) return null;",
+      "killedBy": "a-parked-required-question-reissued-with-a-new-request-id-keeps-its-decision: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#2#if (observation.method !== \"question\" || observation.permission || observation.required === false || typeof toolCallId !== \"string\" || !toolCallId) return null;",
+      "file": "src/decisions.ts",
+      "line": 370,
+      "operator": "equality-flip",
+      "before": "\t\tif (observation.method !== \"question\" || observation.permission || observation.required === false || typeof toolCallId !== \"string\" || !toolCallId) return null;",
+      "after": "\t\tif (observation.method !== \"question\" || observation.permission || observation.required === false || typeof toolCallId === \"string\" || !toolCallId) return null;",
+      "killedBy": "a-parked-required-question-reissued-with-a-new-request-id-keeps-its-decision: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 57
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#const updated: Decision = { ...d, sourceRequestId: next.sourceRequestId, legacyActionId: next.legacyActionId, bindingState: \"live\",",
+      "file": "src/store.ts",
+      "line": 2116,
+      "operator": "literal-swap",
+      "before": "\t\t\tconst updated: Decision = { ...d, sourceRequestId: next.sourceRequestId, legacyActionId: next.legacyActionId, bindingState: \"live\",",
+      "after": "\t\t\tconst updated: Decision = { ...d, sourceRequestId: next.sourceRequestId, legacyActionId: next.legacyActionId, bindingState: \"unknown\",",
+      "killedBy": "a-parked-required-question-reissued-with-a-new-request-id-keeps-its-decision: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#1#decision.method === \"question\" && !decision.permission && record(decision.payload) && decision.payload.toolCallId === toolCallId && unresolved(decision));",
+      "file": "src/decisions.ts",
+      "line": 372,
+      "operator": "logical-flip",
+      "before": "\t\t\tdecision.method === \"question\" && !decision.permission && record(decision.payload) && decision.payload.toolCallId === toolCallId && unresolved(decision));",
+      "after": "\t\t\tdecision.method === \"question\" && !decision.permission || record(decision.payload) && decision.payload.toolCallId === toolCallId && unresolved(decision));",
+      "killedBy": "a-reissue-that-differs-in-any-key-gets-a-new-decision: {\"toolCallId\":\"call_other\"}",
+      "verdict": "killed",
+      "ms": 76
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#if (observation.method !== \"question\" || observation.permission || observation.required === false || typeof toolCallId !== \"string\" || !toolCallId) return null;",
+      "file": "src/decisions.ts",
+      "line": 370,
+      "operator": "logical-flip",
+      "before": "\t\tif (observation.method !== \"question\" || observation.permission || observation.required === false || typeof toolCallId !== \"string\" || !toolCallId) return null;",
+      "after": "\t\tif (observation.method !== \"question\" && observation.permission || observation.required === false || typeof toolCallId !== \"string\" || !toolCallId) return null;",
+      "killedBy": "a-reissue-that-differs-in-any-key-gets-a-new-decision: {\"method\":\"select\"}",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#0#const siblings = this.store.allDecisions(owner.scope).filter((decision) => decision.sourceSessionPath === owner.sessionPath &&",
+      "file": "src/decisions.ts",
+      "line": 371,
+      "operator": "equality-flip",
+      "before": "\t\tconst siblings = this.store.allDecisions(owner.scope).filter((decision) => decision.sourceSessionPath === owner.sessionPath &&",
+      "after": "\t\tconst siblings = this.store.allDecisions(owner.scope).filter((decision) => decision.sourceSessionPath !== owner.sessionPath &&",
+      "killedBy": "a-parked-required-question-reissued-with-a-new-request-id-keeps-its-decision: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#2#const waiting = siblings.filter((decision) => ((decision.required && decision.bindingState === \"unknown\" && decision.reason === \"owner_disconnected\") ||",
+      "file": "src/decisions.ts",
+      "line": 373,
+      "operator": "logical-flip",
+      "before": "\t\tconst waiting = siblings.filter((decision) => ((decision.required && decision.bindingState === \"unknown\" && decision.reason === \"owner_disconnected\") ||",
+      "after": "\t\tconst waiting = siblings.filter((decision) => ((decision.required && decision.bindingState === \"unknown\" && decision.reason === \"owner_disconnected\") &&",
+      "killedBy": "a-parked-required-question-reissued-with-a-new-request-id-keeps-its-decision: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#2#decision.method === \"question\" && !decision.permission && record(decision.payload) && decision.payload.toolCallId === toolCallId && unresolved(decision));",
+      "file": "src/decisions.ts",
+      "line": 372,
+      "operator": "logical-flip",
+      "before": "\t\t\tdecision.method === \"question\" && !decision.permission && record(decision.payload) && decision.payload.toolCallId === toolCallId && unresolved(decision));",
+      "after": "\t\t\tdecision.method === \"question\" && !decision.permission && record(decision.payload) || decision.payload.toolCallId === toolCallId && unresolved(decision));",
+      "killedBy": "a-reissue-that-differs-in-any-key-gets-a-new-decision: {\"toolCallId\":\"call_other\"}",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/decisions.ts#equality-flip#1#if (siblings.length !== 1 || waiting.length !== 1) return null;",
+      "file": "src/decisions.ts",
+      "line": 377,
+      "operator": "equality-flip",
+      "before": "\t\tif (siblings.length !== 1 || waiting.length !== 1) return null;",
+      "after": "\t\tif (siblings.length !== 1 || waiting.length === 1) return null;",
+      "killedBy": "a-parked-required-question-reissued-with-a-new-request-id-keeps-its-decision: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#decision.reason === \"async_wait_closed\") &&",
+      "file": "src/decisions.ts",
+      "line": 374,
+      "operator": "logical-flip",
+      "before": "\t\t\tdecision.reason === \"async_wait_closed\") &&",
+      "after": "\t\t\tdecision.reason === \"async_wait_closed\") ||",
+      "killedBy": "a-question-that-still-has-a-live-decision-gets-a-new-decision: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#decision.method === \"question\" && !decision.permission && record(decision.payload) && decision.payload.toolCallId === toolCallId && unresolved(decision));",
+      "file": "src/decisions.ts",
+      "line": 372,
+      "operator": "logical-flip",
+      "before": "\t\t\tdecision.method === \"question\" && !decision.permission && record(decision.payload) && decision.payload.toolCallId === toolCallId && unresolved(decision));",
+      "after": "\t\t\tdecision.method === \"question\" || !decision.permission && record(decision.payload) && decision.payload.toolCallId === toolCallId && unresolved(decision));",
+      "killedBy": "a-reissue-that-differs-in-any-key-gets-a-new-decision: {\"toolCallId\":\"call_other\"}",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#0#const siblings = this.store.allDecisions(owner.scope).filter((decision) => decision.sourceSessionPath === owner.sessionPath &&",
+      "file": "src/decisions.ts",
+      "line": 371,
+      "operator": "logical-flip",
+      "before": "\t\tconst siblings = this.store.allDecisions(owner.scope).filter((decision) => decision.sourceSessionPath === owner.sessionPath &&",
+      "after": "\t\tconst siblings = this.store.allDecisions(owner.scope).filter((decision) => decision.sourceSessionPath === owner.sessionPath ||",
+      "killedBy": "a-reissue-that-differs-in-any-key-gets-a-new-decision: {\"toolCallId\":\"call_other\"}",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#3#decision.method === \"question\" && !decision.permission && record(decision.payload) && decision.payload.toolCallId === toolCallId && unresolved(decision));",
+      "file": "src/decisions.ts",
+      "line": 372,
+      "operator": "logical-flip",
+      "before": "\t\t\tdecision.method === \"question\" && !decision.permission && record(decision.payload) && decision.payload.toolCallId === toolCallId && unresolved(decision));",
+      "after": "\t\t\tdecision.method === \"question\" && !decision.permission && record(decision.payload) && decision.payload.toolCallId === toolCallId || unresolved(decision));",
+      "killedBy": "a-reissue-that-differs-in-any-key-gets-a-new-decision: {\"toolCallId\":\"call_other\"}",
+      "verdict": "killed",
+      "ms": 68
+    },
+    {
+      "id": "src/decisions.ts#logical-flip#1#const waiting = siblings.filter((decision) => ((decision.required && decision.bindingState === \"unknown\" && decision.reason === \"owner_disconnected\") ||",
+      "file": "src/decisions.ts",
+      "line": 373,
+      "operator": "logical-flip",
+      "before": "\t\tconst waiting = siblings.filter((decision) => ((decision.required && decision.bindingState === \"unknown\" && decision.reason === \"owner_disconnected\") ||",
+      "after": "\t\tconst waiting = siblings.filter((decision) => ((decision.required && decision.bindingState === \"unknown\" || decision.reason === \"owner_disconnected\") ||",
+      "killedBy": "an-answered-or-otherwise-unknown-decision-is-not-rebound: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 103
+    }
+  ],
+  "survivors": []
+}
