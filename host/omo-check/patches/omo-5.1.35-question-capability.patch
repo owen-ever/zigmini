@@ -1,0 +1,65 @@
+diff --git a/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js b/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
+--- a/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/connection-handler.js
+@@ -313,7 +313,8 @@
+      * Create an extension UI context that uses the RPC protocol.
+      */
+     const createExtensionUIContext = () => ({
+-        question: (request, opts) => clientCapabilities?.includes(QUESTION_CAPABILITY)
++        // zgw (bug 151): a binding made without a connection (a handoff reopen) asks the session's live connections.
++        question: (request, opts) => clientCapabilities?.includes(QUESTION_CAPABILITY) || options.clientInfo?.sessionHasCapability?.(QUESTION_CAPABILITY)
+             ? questions.ask(request, opts)
+             : degradeQuestion(createExtensionUIContext(), request, opts),
+         select: (title, options, opts) => createDialogPromise(opts, undefined, {
+diff --git a/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js b/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js
+--- a/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/connection-question-bridge.js
+@@ -148,7 +148,8 @@
+         else if (selected !== undefined)
+             answers[question.id] = { selected: [selected] };
+     }
+-    const comment = await ui.input("Anything else? (optional)", undefined, opts);
++    // zgw (bug 151): the optional comment never inherits the question's required flag.
++    const comment = await ui.input("Anything else? (optional)", undefined, opts && { ...opts, required: false });
+     const unanswered = request.questions.filter((q) => !answers[q.id]).map((q) => q.id);
+     return {
+         status: comment?.trim() ? "comment-submitted" : unanswered.length ? "cancelled" : "answered",
+diff --git a/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js b/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js
+--- a/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js
++++ b/@code-yeongyu/senpi/dist/modes/rpc/session-command-router.js
+@@ -558,6 +558,27 @@
+         });
+     }
+     /**
++     * zgw (bug 151): whether the session's clients advertised a capability, read when it is needed. A binding keeps the
++     * capabilities of the connection that opened it, and a handoff reopen has none. Attached live connections decide;
++     * with none attached, any live connection that advertised it does, since a question frame is replayed on attach.
++     */
++    sessionAdvertises(sessionId, capability) {
++        let attached = false;
++        for (const [connection, sessions] of this.sessionsByConnection) {
++            if (!sessions.has(sessionId) || this.releasedConnections.has(connection))
++                continue;
++            attached = true;
++            if (this.pendingCapabilities.get(connection)?.includes(capability))
++                return true;
++        }
++        if (attached)
++            return false;
++        for (const [connection, capabilities] of this.pendingCapabilities)
++            if (!this.releasedConnections.has(connection) && this.writer.hasRegisteredConnectionCapabilities(connection) && capabilities.includes(capability))
++                return true;
++        return false;
++    }
++    /**
+      * The successor's reopen of a handoff-parked session: the same open as an `open_session`, with no
+      * requesting connection and nothing to reply to (senpi#3368). Resolves `undefined` on success and
+      * the failure response otherwise, exactly as an open does.
+@@ -675,6 +696,7 @@
+                             }
+                         },
+                         connectionId: () => this.writer.currentConnection(),
++                        sessionHasCapability: (capability) => this.sessionAdvertises(openedSession.sessionId, capability),
+                     },
+                 }));
+                 if (entry.worker)
