@@ -5,13 +5,13 @@
 이 문서는 이 저장소의 운영자와 개발 에이전트를 위한 안내입니다. npm으로 설치한 운영 게이트웨이, 배포, 브리지, 브랜치·릴리스 규칙, 테스트를 다룹니다. npm으로 설치하는 사용자 안내는 [README](../README.ko.md)에 있습니다. 이 문서의 코드 경로(`host/...`, `src/...` 등)는 저장소 루트 기준입니다.
 
 
-zigmini(자비스 역할의 개인 AI 어시스턴트)의 게이트웨이입니다. 클라이언트와 실행 코어(omo) 사이에서 대화 라우팅, 이벤트 기록, 승인 중계, 음성 인식을 맡습니다. 설계는 `docs/design-v0.md`를 보세요.
+zigmini(자비스 역할의 개인 AI 어시스턴트)의 게이트웨이입니다. 클라이언트와 실행 코어인 엔진 사이에서 대화 라우팅, 이벤트 기록, 승인 중계, 음성 인식을 맡습니다. 설계는 `docs/design-v0.md`를 보세요.
 
 지금 들어 있는 것:
 - 게이트웨이 (Bun + TypeScript, launchd 에이전트 `com.zigmini.gateway`)
 - Discord 비슷한 웹 개발용 채팅 클라이언트 (게이트웨이가 직접 제공)
 - 호스트 STT 서버 (mlx-whisper, OpenAI 호환 `/v1/audio/transcriptions`)
-- omo 브리지: omo를 플러그인까지 실린 네이티브 RPC 모드로 띄우고, 게이트웨이가 붙을 수 있게 토큰 인증 WebSocket으로 열어 줌 (launchd 에이전트 `com.zigmini.bridge`)
+- 엔진 브리지: 엔진을 플러그인까지 실린 네이티브 RPC 모드로 띄우고, 게이트웨이가 붙을 수 있게 토큰 인증 WebSocket으로 열어 줌 (launchd 에이전트 `com.zigmini.bridge`)
 - 독립 작업 세션: 작업과 명령을 SQLite에 먼저 기록하고, main 대화와 별도로 실행·보고
 - 웹·Android 확인함: 미답변 질문, 만료된 요청, 전달 확인이 필요한 답변을 대화 기록과 별도로 조회
 
@@ -32,11 +32,11 @@ Discord 봇은 아직 없습니다.
    ```sh
    omo
    ```
-   `zigmini migrate`로 옮긴 설치는 대화 기록을 옛 세션 폴더에 그대로 둡니다. DB가 세션 파일의 절대 경로를 저장하기 때문입니다(`~/.zigmini/config.env`의 `ZGW_OMO_SESSION_DIR`). 게이트웨이는 세션을 열 때 `ZGW_OMO_PERMISSION_PRESET` 프리셋을 직접 지정합니다. 운영 설치는 `zigmini setup`이 `full-access`를 써 두므로 도구를 쓸 때 권한 요청 카드가 뜨지 않습니다. OMO 5.1부터 이 프리셋이 실제로 적용되므로, `read-only`로 바꾸면 읽기 외 도구마다 권한 카드가 뜹니다.
+   `zigmini migrate`로 옮긴 설치는 대화 기록을 옛 세션 폴더에 그대로 둡니다. DB가 세션 파일의 절대 경로를 저장하기 때문입니다(`~/.zigmini/config.env`의 `ZGW_OMO_SESSION_DIR`). 게이트웨이는 세션을 열 때 `ZGW_OMO_PERMISSION_PRESET` 프리셋을 직접 지정합니다. 운영 설치는 `zigmini setup`이 `full-access`를 써 두므로 도구를 쓸 때 권한 요청 카드가 뜨지 않습니다. 엔진 5.1부터 이 프리셋이 실제로 적용되므로, `read-only`로 바꾸면 읽기 외 도구마다 권한 카드가 뜹니다.
 
    웹·앱에서 고른 모델은 게이트웨이 DB에 별도로 저장하고 열린 대화와 이후 생성되는 세션에 적용합니다. 새로고침·재시작·세션 교체 후에도 유지되며, 전역 omo의 기본 모델은 바꾸지 않습니다. 이를 위해 브리지가 `model-control.ts`를 실행 인자로만 로드하고 세션 전용 모델 변경 API를 사용합니다. 전역 확장 설정에는 등록하지 않습니다.
 
-   `omo app-server`가 아니라 네이티브 RPC를 쓰는 이유: app-server 모드는 omo 플러그인 없이 떠서 Anthropic 구독 모델을 못 쓰고, 플러그인을 붙이면 크래시합니다(omo 5.0.0-0.beta.90).
+   `omo app-server`가 아니라 네이티브 RPC를 쓰는 이유: app-server 모드는 엔진 플러그인 없이 떠서 Anthropic 구독 모델을 못 쓰고, 플러그인을 붙이면 크래시합니다(엔진 5.0.0-0.beta.90).
 2. **(선택) 뱅크 시스템 연결.** 전역 omo에 이미 연결했다면 같은 확장·MCP 설정을 사용합니다. 새로 연결할 때는 `zigmini integrations install --tool omo --mcp-file ~/.omo/agent/mcp.json --settings-file ~/.omo/agent/settings.json ...`를 쓰고, 브리지를 띄울 때 `ZIGMINI_HOME`, `ZIGMINI_SCOPE`, `ZIGMINI_CONNECTION`을 환경변수로 넘깁니다. 홈 경로는 심볼릭 링크가 아닌 실제 경로여야 합니다.
 
 ## 실행
@@ -57,11 +57,11 @@ zigmini stop                       # 게이트웨이와 브리지 종료. 진행
 
 ### 게이트웨이가 다시 떴을 때 작업 이어가기
 
-게이트웨이는 omo 세션을 `retain_on_disconnect`로 열기 때문에, 게이트웨이가 재시작돼도 omo는 하던 작업을 계속합니다. 다시 뜬 게이트웨이는 omo에 붙자마자 기록상 끝나지 않은 턴이 있는 대화를 같은 세션 경로로 다시 열어 이렇게 처리합니다.
+게이트웨이는 엔진 세션을 `retain_on_disconnect`로 열기 때문에, 게이트웨이가 재시작돼도 엔진은 하던 작업을 계속합니다. 다시 뜬 게이트웨이는 엔진에 붙자마자 기록상 끝나지 않은 턴이 있는 대화를 같은 세션 경로로 다시 열어 이렇게 처리합니다.
 
 - 아직 진행 중: 그 세션에 다시 붙어 이후 답을 그대로 이어 받습니다.
 - 꺼져 있던 동안 끝남: 세션 기록에서 못 받은 답을 채우고 턴을 마무리합니다.
-- omo 쪽에서도 끊김(브리지 재시작 등): "끊긴 지점부터 이어서 하라"는 지시를 자동으로 보냅니다. 한 지시당 최대 2번까지만 하고, 그래도 안 끝나면 알림을 남기고 멈춥니다.
+- 엔진 쪽에서도 끊김(브리지 재시작 등): "끊긴 지점부터 이어서 하라"는 지시를 자동으로 보냅니다. 한 지시당 최대 2번까지만 하고, 그래도 안 끝나면 알림을 남기고 멈춥니다.
 
 놓친 답은 세션 항목 id 커서(`conversations.omo_cursor`)를 기준으로 찾습니다. 채팅 화면에는 회색 알림 줄로 무엇을 했는지 표시됩니다.
 
@@ -90,7 +90,7 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 `ZGW_WORK_STATE`, 작업 알림 한 번). 지금 교체를 막는 것은 `/api/health`의
 `rotation`에 보입니다.
 
-컨텍스트 정리는 OMO의 native 자동 컴팩션에 맡깁니다. 컴팩션이 실패하거나
+컨텍스트 정리는 엔진의 native 자동 컴팩션에 맡깁니다. 컴팩션이 실패하거나
 취소되어도 부모를 교체하거나 기존 입력을 재전송하지 않습니다. 준비 상태를
 제공하지 않는 이전 실행 환경은 유휴로 추정하지 않고 기존 세션을 유지합니다.
 
@@ -114,7 +114,7 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 | --- | --- | --- | --- |
 | npm 설치 전체(게이트웨이·브리지·엔진) | 전역 패키지 `zigmini`, `~/.zigmini` | `zigmini update` 또는 웹 설정의 "업데이트" | 대상 버전이 `package.json` `zigmini.updateStrategies`에 `generationHandoff`를 두면 무중단 전환(개선 77)입니다. 새 실행 세대를 빈 슬롯(a·b)에서 띄우고, 게이트웨이만 다시 시작하고, 이전 세대를 배수합니다. 진행 중인 턴은 끊기지 않습니다. 그렇지 않으면 브리지와 게이트웨이를 함께 다시 시작합니다. |
 | (거절) | — | 확인함에 사용자 답을 기다리는 질문(main과 작업)이 있을 때의 업데이트 요청 | 질문에 답하거나 질문을 지울 때까지 `pending_questions`로 거절합니다. `--force`로도 넘기지 못합니다. |
-| 브리지만 다시 시작 | 없음 | `zigmini restart bridge` | 브리지와 OMO가 다시 뜹니다. 진행 중인 턴은 끊깁니다. |
+| 브리지만 다시 시작 | 없음 | `zigmini restart bridge` | 브리지와 엔진이 다시 뜹니다. 진행 중인 턴은 끊깁니다. |
 
 무중단 전환의 상태는 `~/.zigmini/run/runtime-slots.json`(슬롯마다 `starting`·`active`·`draining`, 포트, 실행본 사본 `~/.zigmini/generations/<버전>-<해시>`, 엔진 폴더)과 `/api/health`의 `runtime`에 있습니다. 슬롯 b의 브리지는 launchd 라벨 `com.zigmini.bridge-b`, 로그 `logs/bridge-b.log`를 씁니다. 이 파일은 업데이트 도우미만 씁니다. 손으로 고치지 않습니다. 계획: `.omo/plans/gateway-zero-downtime-upgrade.md` 0절.
 
@@ -158,7 +158,7 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 3. 설치된 게이트웨이를 업데이트합니다(사용자 허가). 웹 설정의 "업데이트"를 누르거나 `zigmini update`를 실행합니다.
 4. `curl -s http://127.0.0.1:8700/api/health`에 `"omo":"ready"`와 새 버전이 있는지 확인합니다.
 
-세션이 작업 중이어도 기다리지 않습니다. 게이트웨이는 다시 뜨면서 같은 OMO 세션에 다시 붙습니다. 유지보수 잠금, 정지 구간 확인, 전후 대조는 필요하지 않습니다.
+세션이 작업 중이어도 기다리지 않습니다. 게이트웨이는 다시 뜨면서 같은 엔진 세션에 다시 붙습니다. 유지보수 잠금, 정지 구간 확인, 전후 대조는 필요하지 않습니다.
 
 #### 운영 배포의 버전 번호
 
@@ -215,13 +215,13 @@ bun scripts/release-pack.ts   # 또는 ./android/build.sh release
 
 main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작 뒤 첫 요청이 한도를 넘을 수 있습니다. 재시작 전에 `docs/open-issues.md`를 확인합니다.
 
-#### OMO 버전
+#### 엔진 버전
 
 - 사전 검증의 기준 문서는 [임시 OMO 검증 전용 절차](../host/omo-check/patches/README.md#임시-omo-검증-전용-절차)입니다. work `ee398023`처럼 시작 시 npm 최신 버전을 고정하고, 운영과 분리한 후보의 패치·비교 테스트로 교체 가능 여부까지만 보고합니다. 향후 04:00 검증도 같은 방식입니다. 검증 완료와 운영 교체 완료를 구분합니다.
-- 게이트웨이 코드·테스트 수정은 원인·영향·범위를 보고하고 **적용 전에 사용자 컨펌**을 받습니다. OMO 패치 포팅과 제품 코드 수정은 별개입니다.
+- 게이트웨이 코드·테스트 수정은 원인·영향·범위를 보고하고 **적용 전에 사용자 컨펌**을 받습니다. 엔진 패치 포팅과 제품 코드 수정은 별개입니다.
 - `com.zigmini.omo-check`의 버전 변경 조건, 예약 재개 허가와 실제 활성화 상태는 [기준 문서의 예약 절](../host/omo-check/patches/README.md#예약-상태와-기존-자동-교체의-차이)을 확인합니다.
-- 운영 게이트웨이가 쓰는 OMO는 `~/.zigmini/omo/current` 하나로만 정합니다. 운영 시작 설정에는 `ZGW_OMO_BIN`을 넣지 않습니다.
-- OMO 버전은 패키지에 묶여 있습니다(이 문서를 쓸 때 `src/engine/compat.json`의 OMO 5.1.35). 패키지의 `src/engine/compat.json`이 버전을 정하고, `zigmini setup`과 `zigmini update`가 그 버전을 `~/.zigmini/omo/<버전>`에 설치하고 `current`를 바꿉니다. 실패하면 업데이트가 이전 엔진으로 되돌립니다. 그래서 OMO 교체는 새 `compat.json`을 넣은 릴리스와 그 업데이트로 합니다.
+- 운영 게이트웨이가 쓰는 엔진은 `~/.zigmini/omo/current` 하나로만 정합니다. 운영 시작 설정에는 `ZGW_OMO_BIN`을 넣지 않습니다.
+- 엔진 버전은 패키지에 묶여 있습니다(이 문서를 쓸 때 `src/engine/compat.json`의 엔진 5.1.35). 패키지의 `src/engine/compat.json`이 버전을 정하고, `zigmini setup`과 `zigmini update`가 그 버전을 `~/.zigmini/omo/<버전>`에 설치하고 `current`를 바꿉니다. 실패하면 업데이트가 이전 엔진으로 되돌립니다. 그래서 엔진 교체는 새 `compat.json`을 넣은 릴리스와 그 업데이트로 합니다.
 - `check.ts`는 새 버전을 `omo/<버전>`에 설치합니다. 그 버전의 패치 매니페스트가 있으면 `omo/<버전>-zgw`를 빌드합니다(`host/omo-check/patches/README.md`). 그다음 계약 테스트와 단위 테스트를 실행합니다.
 - 일반 실행 `./check-omo.sh <고정 버전>`은 검증만 합니다. 시험은 `ZIGMINI_HOME`을 임시 폴더로 바꿔 운영 홈과 분리합니다. `check-omo.sh`와 `host/omo-check/check.ts`는 checkout 전용 개발자 명령입니다(`bin`에 없고 패키지에 `test/`가 없음). `--accept`와 `--nightly`는 운영 설치를 바꾸는 데 쓰지 않습니다. 테스트 묶음이 실패하면 체크 JSON에 `processes`(bun·omo 프로세스 요약)와 `slots`(슬롯 상태)가 남습니다.
 
@@ -232,7 +232,7 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 | 라벨 | 하는 일 | 로그 |
 | --- | --- | --- |
 | `com.zigmini.gateway` | 게이트웨이 | `~/.zigmini/logs/gateway.log` |
-| `com.zigmini.bridge` | 브리지와 OMO (실행 슬롯 a) | `~/.zigmini/logs/bridge.log` |
+| `com.zigmini.bridge` | 브리지와 엔진 (실행 슬롯 a) | `~/.zigmini/logs/bridge.log` |
 | `com.zigmini.bridge-b` | 무중단 전환 중의 다른 실행 슬롯 b | `~/.zigmini/logs/bridge-b.log` |
 | `com.zigmini.updater` | 업데이트 도우미. 업데이트 때 한 번만 돕니다 | `~/.zigmini/logs/updater.log` |
 
@@ -242,8 +242,8 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 
 ## 웹 클라이언트
 
-- 왼쪽 목록: 대화. `+`로 새 대화를 만들고, 대화마다 omo thread가 하나씩 붙습니다. 노란 점은 승인 대기 중인 대화입니다.
-- 가운데: 메시지. 답변은 실시간으로 흘러오고, 명령 실행과 파일 변경은 회색 진행 줄로, 승인 요청은 카드(승인 / 이 대화에서 항상 승인 / 거절)로 보입니다. 거절할 때 적은 이유는 omo에게 전달됩니다.
+- 왼쪽 목록: 대화. `+`로 새 대화를 만들고, 대화마다 엔진 thread가 하나씩 붙습니다. 노란 점은 승인 대기 중인 대화입니다.
+- 가운데: 메시지. 답변은 실시간으로 흘러오고, 명령 실행과 파일 변경은 회색 진행 줄로, 승인 요청은 카드(승인 / 이 대화에서 항상 승인 / 거절)로 보입니다. 거절할 때 적은 이유는 엔진에 전달됩니다.
 - 마이크 버튼: 눌러서 말하고 다시 누르면 STT를 거쳐 메시지로 보냅니다. 음성으로 보낸 메시지에는 "음성" 표시와 `owner-voice` 신뢰 등급이 붙습니다.
 - 오른쪽 이벤트 패널: 게이트웨이와 주고받는 원본 메시지. "이벤트" 버튼으로 숨길 수 있습니다.
 - 확인함: 배지의 미결정 수와 목록을 서버 상태에 맞춰 갱신합니다. 창을 닫아도
@@ -257,12 +257,12 @@ main이 Claude(`anthropic-subscription`) 모델이고 문맥이 크면 재시작
 | 변수 | 기본값 | 뜻 |
 |---|---|---|
 | `ZGW_PORT` | 8700 | 게이트웨이 포트 |
-| `ZGW_OMO_URL` | ws://127.0.0.1:18990 | omo 브리지 주소. 이 맥의 브리지(`ws://127.0.0.1:<ZGW_OMO_PORT>` 또는 `localhost`)이고 `~/.zigmini/run/runtime-slots.json`이 있으면, 게이트웨이는 거기 적힌 모든 세대에 연결합니다(무중단 업데이트). 다른 주소(Docker, 시험)면 한 세대만 씁니다 |
+| `ZGW_OMO_URL` | ws://127.0.0.1:18990 | 엔진 브리지 주소. 이 맥의 브리지(`ws://127.0.0.1:<ZGW_OMO_PORT>` 또는 `localhost`)이고 `~/.zigmini/run/runtime-slots.json`이 있으면, 게이트웨이는 거기 적힌 모든 세대에 연결합니다(무중단 업데이트). 다른 주소(Docker, 시험)면 한 세대만 씁니다 |
 | `ZGW_OMO_AGENT_DIR` | ~/.omo/agent | 브리지가 사용하는 전역 omo 설정·인증 폴더. 별도 테스트 환경에서만 재정의 |
-| `ZGW_OMO_SESSION_DIR` | ~/.zigmini/sessions | 대화별 omo 세션 파일 경로 |
-| `ZGW_OMO_PERMISSION_PRESET` | read-only (운영 설치는 `zigmini setup`이 full-access로 씀) | 세션을 열 때 쓰는 omo 권한 프리셋 |
+| `ZGW_OMO_SESSION_DIR` | ~/.zigmini/sessions | 대화별 엔진 세션 파일 경로 |
+| `ZGW_OMO_PERMISSION_PRESET` | read-only (운영 설치는 `zigmini setup`이 full-access로 씀) | 세션을 열 때 쓰는 엔진 권한 프리셋 |
 | `ZGW_OMO_TOKEN_FILE` | ~/.zigmini/secrets/omo-ws-token | 브리지 토큰 파일 |
-| `ZGW_OMO_CWD` | $HOME | omo가 작업할 호스트 경로 |
+| `ZGW_OMO_CWD` | $HOME | 엔진이 작업할 호스트 경로 |
 | `ZGW_STT_PROVIDER` | openai-compatible | STT 제공자 어댑터 |
 | `ZGW_STT_BASE_URL` | http://127.0.0.1:8787/v1 | STT 서버 주소 |
 | `ZGW_STT_LANGUAGE` | ko | 인식 언어 |
@@ -279,7 +279,7 @@ bun run typecheck
 bun test test/unit
 ```
 
-senpi/omo 계약 테스트 (인증 없이 가짜 모델로 실제 브리지와 omo를 임시 폴더에 띄움, 약 40초):
+senpi/omo 계약 테스트 (인증 없이 가짜 모델로 실제 브리지와 엔진을 임시 폴더에 띄움, 약 40초):
 ```sh
 bun run test:contract      # test/contract/*.contract.test.ts
 bun run test:all           # 타입 검사 + 단위 + 계약
@@ -296,22 +296,22 @@ bun run heavy mutation -- bun run test:mutation
 |---|---|
 | `versions.contract.test.ts` | 설치된 omo/senpi가 마지막으로 계약 테스트를 통과한 버전(`compat.json`)과 같은지 |
 | `senpi-rpc.contract.test.ts` | 게이트웨이가 쓰는 RPC: 프로토콜/기능, `open_session`(재접속 attach, worker 세션), 턴 이벤트 모양, `get_entries`, 권한 요청 카드, steer, abort |
-| `omo-plugin.contract.test.ts` | `omo --version` 형식, `--mode rpc --listen`, 전역 설정 공유와 게이트웨이 세션 분리, RPC 모드의 omo 플러그인과 도구 로드, 알림 이벤트 |
+| `omo-plugin.contract.test.ts` | `omo --version` 형식, `--mode rpc --listen`, 전역 설정 공유와 게이트웨이 세션 분리, RPC 모드의 엔진 플러그인과 도구 로드, 알림 이벤트 |
 
-omo나 senpi를 올린 뒤에는 `versions` 테스트가 먼저 실패합니다. `bun run test:contract`의 나머지가 모두 통과하면 `src/engine/compat.json`의 버전을 같은 커밋에서 갱신하세요.
+엔진이나 senpi를 올린 뒤에는 `versions` 테스트가 먼저 실패합니다. `bun run test:contract`의 나머지가 모두 통과하면 `src/engine/compat.json`의 버전을 같은 커밋에서 갱신하세요.
 
 CI(`.github/workflows/ci.yml`)는 dev→main PR, `main` push, 수동 실행에서 세 job(`unit`·`contract`·`android`)을 동시에 돌립니다. 네 번째 job `mutation`은 수동 실행에서만 돕니다. `dev` push에서는 돌지 않습니다(2026-10-13, "main 반영 규칙" 2). 실제 모델 호출과 비밀 값은 쓰지 않습니다.
 
 | job | 하는 일 |
 |---|---|
 | `unit` | `bun run typecheck`, `npm pack --dry-run` 파일 목록 검사(`bun test test/unit/package-shape.test.ts`), `bun test test/unit` |
-| `contract` | `compat.json`의 omo를 설치하고, 패치 매니페스트가 있으면 `buildPatched`로 운영과 같은 `<버전>-zgw`를 만든 뒤 `ZGW_OMO_BIN`으로 `bun run test:contract`(가짜 모델) |
+| `contract` | `compat.json`의 엔진을 설치하고, 패치 매니페스트가 있으면 `buildPatched`로 운영과 같은 `<버전>-zgw`를 만든 뒤 `ZGW_OMO_BIN`으로 `bun run test:contract`(가짜 모델) |
 | `android` | Android 빌드 도구 이미지와 같은 JDK 17·SDK 36·Gradle 8.14.5로 `:core:test :app:testDebugUnitTest :app:assembleDebug`. 로컬의 `./android/build.sh test`가 같은 작업을 실행합니다(`test/unit/android-ci-parity.test.ts`가 두 목록이 같은지 확인) |
 | `mutation` | 수동 실행(`workflow_dispatch`)에서 입력 `mutation`을 켰을 때만 `bun run test:mutation`. 시드 `ZGW_MUTATION_SEED`는 커밋 SHA 앞 8자리(16진수)를 10진수로 바꾼 값이라 같은 커밋은 같은 변이를 고릅니다. 상한 15분. dev→main PR의 필수 job이 아닙니다 |
 
-`android/build.sh test-live`(실제 OMO와 게이트웨이를 띄우는 연동 테스트)와 `test/runtime`, `test/e2e`는 CI에 넣지 않았습니다. 로컬에서 필요할 때 실행합니다. `test/mutation`(뮤테이션 테스트, `bun run test:mutation`)은 `test:all`과 자동 CI에 넣지 않습니다. CI 뮤테이션은 수동 실행 전용입니다(무료 시간 보호). dev 머지 전 로컬 실행 규칙(새 무작위 시드)은 그대로입니다([패치 예정 44·47](patch-notes-next.md)). `test/unit/ci-workflow.test.ts`가 트리거·조건·시간 상한을 확인합니다.
+`android/build.sh test-live`(실제 엔진과 게이트웨이를 띄우는 연동 테스트)와 `test/runtime`, `test/e2e`는 CI에 넣지 않았습니다. 로컬에서 필요할 때 실행합니다. `test/mutation`(뮤테이션 테스트, `bun run test:mutation`)은 `test:all`과 자동 CI에 넣지 않습니다. CI 뮤테이션은 수동 실행 전용입니다(무료 시간 보호). dev 머지 전 로컬 실행 규칙(새 무작위 시드)은 그대로입니다([패치 예정 44·47](patch-notes-next.md)). `test/unit/ci-workflow.test.ts`가 트리거·조건·시간 상한을 확인합니다.
 
-작업·확인함의 native 수신 계약은 `test/runtime`의 런타임 테스트가 운영 OMO 빌드
+작업·확인함의 native 수신 계약은 `test/runtime`의 런타임 테스트가 운영 엔진 빌드
 (`omo/current`)로 확인합니다. 실행 명령과 2026-10-04 결과는 `test/runtime/README.md`에 있습니다.
 
 끝에서 끝 확인 (가짜 모델로 승인과 음성까지):
@@ -336,10 +336,10 @@ Android APK를 새로 배포할 때는 해당 빌드의 `versionName`을 릴리�
 
 ## 보안 메모
 
-- 브리지는 `127.0.0.1`에만 열립니다. 그래도 이 맥의 다른 프로세스는 그 포트에 닿을 수 있습니다. 브리지 토큰이 유일한 접근 통제이므로 토큰 파일은 0600으로 두고 공유하지 마세요. omo 네이티브 RPC 소켓 자체는 macOS에서 인증이 없으니 브리지만 쓰게 두세요.
+- 브리지는 `127.0.0.1`에만 열립니다. 그래도 이 맥의 다른 프로세스는 그 포트에 닿을 수 있습니다. 브리지 토큰이 유일한 접근 통제이므로 토큰 파일은 0600으로 두고 공유하지 마세요. 엔진 네이티브 RPC 소켓 자체는 macOS에서 인증이 없으니 브리지만 쓰게 두세요.
 - 게이트웨이 웹 포트는 `127.0.0.1`에만 열려 있습니다. 밖에서 쓰려면 Tailscale Serve 같은 방식으로 여세요.
 - 앱 연결은 기기별 페어링 자격 증명을 사용하며, 권한을 회수하면 해당 API·소켓
-  접근도 차단합니다. 실행 권한은 별도로 OMO 세션 권한 프리셋(운영: full-access)을
+  접근도 차단합니다. 실행 권한은 별도로 엔진 세션 권한 프리셋(운영: full-access)을
   따릅니다. 페어링된 기기는 게이트웨이 주인과 같은 실행 권한을 갖습니다.
 
 ## 문서 언어
