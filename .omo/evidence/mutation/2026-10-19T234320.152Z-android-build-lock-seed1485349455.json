@@ -1,0 +1,104 @@
+{
+  "target": "bug 53/67 android/build.sh lock",
+  "seed": 1485349455,
+  "count": 10,
+  "candidates": 23,
+  "excluded": {
+    "statement-deletion#0#told=1": "only repeats the waiting message once per second; no lock behavior changes",
+    "statement-deletion#0#sleep 1": "turns the bounded wait into a busy loop (CPU only); order, stale recovery and timeout are unchanged, and detecting it needs a timing assertion"
+  },
+  "ms": 69226,
+  "results": [
+    {
+      "id": "statement-deletion#0#exit 75",
+      "file": "android/build.sh",
+      "line": 49,
+      "operator": "statement-deletion",
+      "before": "\t\t\texit 75",
+      "after": "\t\t\t:",
+      "killedBy": "a live owner is never displaced; the wait is bounded and named: exit code: expected 75, got 143"
+    },
+    {
+      "id": "negation-removal#0#if [ -n \"$holder\" ] && ! kill -0 \"$holder\" 2>/dev/null; then",
+      "file": "android/build.sh",
+      "line": 37,
+      "operator": "negation-removal",
+      "before": "\t\tif [ -n \"$holder\" ] && ! kill -0 \"$holder\" 2>/dev/null; then",
+      "after": "\t\tif [ -n \"$holder\" ] && kill -0 \"$holder\" 2>/dev/null; then",
+      "killedBy": "a lock whose owner process is gone is removed and the build runs: exit code: expected 0, got 143"
+    },
+    {
+      "id": "exit-change#0#exit 75",
+      "file": "android/build.sh",
+      "line": 63,
+      "operator": "exit-change",
+      "before": "\t\t\texit 75",
+      "after": "\t\t\texit 0",
+      "killedBy": "no container starts while docker cannot list the volume's containers (bug 67): exit code: expected 75, got 0"
+    },
+    {
+      "id": "statement-deletion#0#exit 75",
+      "file": "android/build.sh",
+      "line": 63,
+      "operator": "statement-deletion",
+      "before": "\t\t\texit 75",
+      "after": "\t\t\t:",
+      "killedBy": "no container starts while docker cannot list the volume's containers (bug 67): exit code: expected 75, got 143"
+    },
+    {
+      "id": "statement-deletion#0#echo $$ >\"$LOCK/pid\"",
+      "file": "android/build.sh",
+      "line": 57,
+      "operator": "statement-deletion",
+      "before": "\techo $$ >\"$LOCK/pid\"",
+      "after": "\t:",
+      "killedBy": "concurrent builds run their containers one after another: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-gtqIIJ/zgw-build-lock-qUIEcn/gradle.lock/pid'"
+    },
+    {
+      "id": "statement-deletion#0#rm -rf \"$LOCK\"",
+      "file": "android/build.sh",
+      "line": 61,
+      "operator": "statement-deletion",
+      "before": "\t\t\trm -rf \"$LOCK\"",
+      "after": "\t\t\t:",
+      "killedBy": "no container starts while docker cannot list the volume's containers (bug 67): lock left after the bounded wait: expected false, got true"
+    },
+    {
+      "id": "statement-deletion#0#acquire_lock",
+      "file": "android/build.sh",
+      "line": 82,
+      "operator": "statement-deletion",
+      "before": "\tacquire_lock",
+      "after": "\t:",
+      "killedBy": "concurrent builds run their containers one after another: ENOENT: no such file or directory, open '/var/folders/h5/r1rlnqt13ylcw_zlpvgnbclc0000gn/T/zgw-mutant-run-gtqIIJ/zgw-build-lock-w3v2PG/gradle.lock/pid'"
+    },
+    {
+      "id": "statement-deletion#0#echo $ids",
+      "file": "android/build.sh",
+      "line": 77,
+      "operator": "statement-deletion",
+      "before": "\techo $ids",
+      "after": "\t:",
+      "killedBy": "a container left by a killed build keeps the volume; the next build waits for it (bug 67): timeout waiting for stderr \"컨테이너(A)\" from B: {\"stdout\":\"STARTED B\\n\",\"stderr\":\"오래된 Android 빌드 잠금을 지웠습니다(주인 PID 43576 없음).\\n\"}"
+    },
+    {
+      "id": "statement-deletion#0#rm -rf \"$LOCK\"",
+      "file": "android/build.sh",
+      "line": 84,
+      "operator": "statement-deletion",
+      "before": "\trm -rf \"$LOCK\"",
+      "after": "\t:",
+      "killedBy": "concurrent builds run their containers one after another: lock left after both builds: expected false, got true"
+    },
+    {
+      "id": "test-flip#0#if [ -z \"$told\" ]; then",
+      "file": "android/build.sh",
+      "line": 65,
+      "operator": "test-flip",
+      "before": "\t\tif [ -z \"$told\" ]; then",
+      "after": "\t\tif [ -n \"$told\" ]; then",
+      "killedBy": "a container left by a killed build keeps the volume; the next build waits for it (bug 67): timeout waiting for stderr \"컨테이너(A)\" from B: {\"stdout\":\"\",\"stderr\":\"오래된 Android 빌드 잠금을 지웠습니다(주인 PID 43764 없음).\\n\"}"
+    }
+  ],
+  "survivors": []
+}
