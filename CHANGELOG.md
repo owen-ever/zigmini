@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Main session rotation after an update no longer fails with session_retirement_unconfirmed: engine revision 4 (5.1.35-zgw.4) releases the attachment a successor host kept when it reopened a parked session without a connection (bug 156). Needs the engine replacement that ships with the release.
+- The web settings "update finished … reload the page" line no longer stays after reloading on the new version (bug 157).
+
 ## 0.8.0-beta.5 - 2026-10-20
 
 main 세션 닫기 확인 실패 복구(버그 152), 감시가 있는 main의 세션 교체(버그 153), 다시 묶인 질문의 웹 카드(버그 154), 엔진의 질문 나뉨(버그 151)과 예전 이미지 재전송(버그 150), 웹 툴팁(버그 90·개선 143), "엔진" 표기(개선 148), 공통 규칙 16(개선 149), 개발용 시험 정리(버그 136·141)를 출하하는 릴리스입니다. 버전: `package.json`과 Android `versionName` `0.8.0-beta.5`, Android `versionCode` 24. 엔진 고정 버전은 `src/engine/compat.json`의 OMO `5.1.35` / senpi `2026.10.16`이고, 엔진 패치 리비전이 3으로 올라 설치되는 엔진은 `5.1.35-zgw.3`입니다. npm `zigmini@0.8.0-beta.5`(dist-tag `latest`)로 발행합니다.
