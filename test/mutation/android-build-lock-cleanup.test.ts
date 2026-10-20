@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sampleMutants, type Mutant, type MutantResult } from "../fixtures/mutation.ts";
@@ -19,6 +19,8 @@ const REGIONS: readonly { from: string; to: string }[] = [
 	{ from: "\tconst signal = ", to: "\treturn { dir, lock" },
 ];
 const EQUIVALENT: Record<string, string> = {
+	"statement-deletion#0#rmSync(dir, { recursive: true, force: true });": "bug 141: cleanup first awaits the sandbox reaper, which removes the sandbox before it exits, so this rmSync never finds the dir; it stays only as a second line of defence",
+	"boolean-flip#0#rmSync(dir, { recursive: true, force: true });": "bug 141: cleanup first awaits the sandbox reaper, which removes the sandbox before it exits, so this rmSync never finds the dir; it stays only as a second line of defence",
 	"statement-deletion#0#await Promise.all(runs.map((run) => run.proc.exited));": "the next line waits for EOF on the pipes that build.sh itself holds, so it already waits for build.sh to exit",
 	"statement-deletion#0#await within(Promise.all(runs.map((run) => run.closed)), 5_000, `bug 65: a process of ${dir} still holds the build output pipes`);": "removes only the wait after the group SIGKILL; the kill still ends every process, so a leftover is visible only in a sub-millisecond race and detecting it needs a timing assertion",
 	"equality-flip#1#if (code !== \"ESRCH\" && code !== \"EPERM\") throw error;": "EPERM comes only when every member of the group is an unreaped zombie; the guards cannot create that state on demand, so the mutant shows only in a race",
@@ -79,7 +81,11 @@ async function runHarnessMutant(mutant: Mutant): Promise<MutantResult> {
 		const lines = readFileSync(join(ROOT, mutant.file), "utf8").split("\n");
 		if (lines[mutant.line - 1] !== mutant.before) throw new Error(`mutation_line_moved:${mutant.id}`);
 		lines[mutant.line - 1] = mutant.after;
-		const file = join(dir, "android-build-lock.guards.ts");
+		// Bug 141: the copy sits in unit/ beside a fixtures/ copy of the sandbox reaper, as in the repo.
+		mkdirSync(join(dir, "unit"));
+		mkdirSync(join(dir, "fixtures"));
+		copyFileSync(join(ROOT, "test/fixtures/build-lock-reaper.pl"), join(dir, "fixtures/build-lock-reaper.pl"));
+		const file = join(dir, "unit", "android-build-lock.guards.ts");
 		writeFileSync(file, lines.join("\n"));
 		try {
 			await check(await import(file) as Harness, sandboxes);

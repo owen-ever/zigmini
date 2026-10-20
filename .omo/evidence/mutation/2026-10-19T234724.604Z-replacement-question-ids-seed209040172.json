@@ -1,0 +1,143 @@
+{
+  "target": "bug 85 replacement question ids",
+  "seed": 209040172,
+  "count": 12,
+  "candidates": 18,
+  "excluded": {},
+  "ms": 1143,
+  "results": [
+    {
+      "id": "src/store.ts#logical-flip#1#const id = object(q) && typeof q.id === \"string\" && q.id !== \"\" && !used.has(q.id) ? q.id : null;",
+      "file": "src/store.ts",
+      "line": 396,
+      "operator": "logical-flip",
+      "before": "\t\tconst id = object(q) && typeof q.id === \"string\" && q.id !== \"\" && !used.has(q.id) ? q.id : null;",
+      "after": "\t\tconst id = object(q) && typeof q.id === \"string\" || q.id !== \"\" && !used.has(q.id) ? q.id : null;",
+      "killedBy": "missing, empty and repeated question ids get the first free q<n> by position; given unique ids stay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return { ...payload, questions };",
+      "file": "src/store.ts",
+      "line": 407,
+      "operator": "statement-deletion",
+      "before": "\treturn { ...payload, questions };",
+      "after": "",
+      "killedBy": "missing, empty and repeated question ids get the first free q<n> by position; given unique ids stay: undefined is not an object (evaluating 'payload.questions')",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/store.ts#literal-swap#0#const nextPayload = next.method === \"question\" ? replacementQuestionPayload(next.payload) : next.payload;",
+      "file": "src/store.ts",
+      "line": 1815,
+      "operator": "literal-swap",
+      "before": "\t\t\t\tconst nextPayload = next.method === \"question\" ? replacementQuestionPayload(next.payload) : next.payload;",
+      "after": "\t\t\t\tconst nextPayload = next.method === \"select\" ? replacementQuestionPayload(next.payload) : next.payload;",
+      "killedBy": "an id-less replacement question is stored and published with ids, and a resume answer to it is accepted after chat: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 56
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!object(q) || ids[i] !== null) return q;",
+      "file": "src/store.ts",
+      "line": 401,
+      "operator": "negation-removal",
+      "before": "\t\tif (!object(q) || ids[i] !== null) return q;",
+      "after": "\t\tif (object(q) || ids[i] !== null) return q;",
+      "killedBy": "missing, empty and repeated question ids get the first free q<n> by position; given unique ids stay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#const nextPayload = next.method === \"question\" ? replacementQuestionPayload(next.payload) : next.payload;",
+      "file": "src/store.ts",
+      "line": 1815,
+      "operator": "equality-flip",
+      "before": "\t\t\t\tconst nextPayload = next.method === \"question\" ? replacementQuestionPayload(next.payload) : next.payload;",
+      "after": "\t\t\t\tconst nextPayload = next.method !== \"question\" ? replacementQuestionPayload(next.payload) : next.payload;",
+      "killedBy": "an id-less replacement question is stored and published with ids, and a resume answer to it is accepted after chat: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 58
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#if (!object(q) || ids[i] !== null) return q;",
+      "file": "src/store.ts",
+      "line": 401,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!object(q) || ids[i] !== null) return q;",
+      "after": "",
+      "killedBy": "missing, empty and repeated question ids get the first free q<n> by position; given unique ids stay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/store.ts#negation-removal#0#if (!Array.isArray(payload.questions)) return payload;",
+      "file": "src/store.ts",
+      "line": 393,
+      "operator": "negation-removal",
+      "before": "\tif (!Array.isArray(payload.questions)) return payload;",
+      "after": "\tif (Array.isArray(payload.questions)) return payload;",
+      "killedBy": "missing, empty and repeated question ids get the first free q<n> by position; given unique ids stay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/store.ts#logical-flip#2#const id = object(q) && typeof q.id === \"string\" && q.id !== \"\" && !used.has(q.id) ? q.id : null;",
+      "file": "src/store.ts",
+      "line": 396,
+      "operator": "logical-flip",
+      "before": "\t\tconst id = object(q) && typeof q.id === \"string\" && q.id !== \"\" && !used.has(q.id) ? q.id : null;",
+      "after": "\t\tconst id = object(q) && typeof q.id === \"string\" && q.id !== \"\" || !used.has(q.id) ? q.id : null;",
+      "killedBy": "missing, empty and repeated question ids get the first free q<n> by position; given unique ids stay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/store.ts#equality-flip#1#const id = object(q) && typeof q.id === \"string\" && q.id !== \"\" && !used.has(q.id) ? q.id : null;",
+      "file": "src/store.ts",
+      "line": 396,
+      "operator": "equality-flip",
+      "before": "\t\tconst id = object(q) && typeof q.id === \"string\" && q.id !== \"\" && !used.has(q.id) ? q.id : null;",
+      "after": "\t\tconst id = object(q) && typeof q.id === \"string\" && q.id === \"\" && !used.has(q.id) ? q.id : null;",
+      "killedBy": "missing, empty and repeated question ids get the first free q<n> by position; given unique ids stay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/store.ts#equality-flip#0#if (!object(q) || ids[i] !== null) return q;",
+      "file": "src/store.ts",
+      "line": 401,
+      "operator": "equality-flip",
+      "before": "\t\tif (!object(q) || ids[i] !== null) return q;",
+      "after": "\t\tif (!object(q) || ids[i] === null) return q;",
+      "killedBy": "missing, empty and repeated question ids get the first free q<n> by position; given unique ids stay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/store.ts#logical-flip#0#const id = object(q) && typeof q.id === \"string\" && q.id !== \"\" && !used.has(q.id) ? q.id : null;",
+      "file": "src/store.ts",
+      "line": 396,
+      "operator": "logical-flip",
+      "before": "\t\tconst id = object(q) && typeof q.id === \"string\" && q.id !== \"\" && !used.has(q.id) ? q.id : null;",
+      "after": "\t\tconst id = object(q) || typeof q.id === \"string\" && q.id !== \"\" && !used.has(q.id) ? q.id : null;",
+      "killedBy": "missing, empty and repeated question ids get the first free q<n> by position; given unique ids stay: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/store.ts#statement-deletion#0#return { ...q, id: `q${n}` };",
+      "file": "src/store.ts",
+      "line": 405,
+      "operator": "statement-deletion",
+      "before": "\t\treturn { ...q, id: `q${n}` };",
+      "after": "",
+      "killedBy": "missing, empty and repeated question ids get the first free q<n> by position; given unique ids stay: undefined is not an object (evaluating 'q.id')",
+      "verdict": "killed",
+      "ms": 42
+    }
+  ],
+  "survivors": []
+}
