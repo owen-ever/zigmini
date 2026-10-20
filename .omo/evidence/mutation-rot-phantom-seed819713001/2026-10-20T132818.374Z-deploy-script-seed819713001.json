@@ -1,0 +1,66 @@
+{
+  "target": "bug 52 deploy.sh install step + Todo 55 health wait",
+  "seed": 819713001,
+  "slice": null,
+  "count": 6,
+  "candidates": 22,
+  "excluded": {},
+  "ms": 43783,
+  "results": [
+    {
+      "id": "deploy.sh#relational-change#if [ \"$waited\" -ge \"$1\" ]; then return 1; fi",
+      "file": "deploy.sh",
+      "line": 53,
+      "operator": "relational-change",
+      "before": "\t\tif [ \"$waited\" -ge \"$1\" ]; then return 1; fi",
+      "after": "\t\tif [ \"$waited\" -gt \"$1\" ]; then return 1; fi",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#echo \"  헬스체크 대기 중: ${waited}초 / ${1}초 (최근 응답: $last)\"",
+      "file": "deploy.sh",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\t\t\techo \"  헬스체크 대기 중: ${waited}초 / ${1}초 (최근 응답: $last)\"",
+      "after": "\t\t\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#exit-code-change#exit 1",
+      "file": "deploy.sh",
+      "line": 71,
+      "operator": "exit-code-change",
+      "before": "\texit 1",
+      "after": "\texit 0",
+      "killedBy": "failed-install-stops-before-checks-and-docker"
+    },
+    {
+      "id": "deploy.sh#constant-change#reply=\"$(curl -sf -m 10 http://127.0.0.1:8700/api/health 2>/dev/null || true)\"",
+      "file": "deploy.sh",
+      "line": 48,
+      "operator": "constant-change",
+      "before": "\t\treply=\"$(curl -sf -m 10 http://127.0.0.1:8700/api/health 2>/dev/null || true)\"",
+      "after": "\t\treply=\"$(curl -sf -m 2 http://127.0.0.1:8700/api/health 2>/dev/null || true)\"",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#lsof -nP -iTCP:18990 -sTCP:LISTEN >/dev/null 2>&1 && want='\"omo\":\"ready\"'",
+      "file": "deploy.sh",
+      "line": 45,
+      "operator": "statement-deletion",
+      "before": "\tlsof -nP -iTCP:18990 -sTCP:LISTEN >/dev/null 2>&1 && want='\"omo\":\"ready\"'",
+      "after": "\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#constant-change#if healthy \"$HEALTH_WAIT_SECONDS\"; then echo \"  롤백 완료\" >&2; else echo \"  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요.\" >&2; fi",
+      "file": "deploy.sh",
+      "line": 130,
+      "operator": "constant-change",
+      "before": "\tif healthy \"$HEALTH_WAIT_SECONDS\"; then echo \"  롤백 완료\" >&2; else echo \"  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요.\" >&2; fi",
+      "after": "\tif healthy 60; then echo \"  롤백 완료\" >&2; else echo \"  롤백한 컨테이너도 준비되지 않았습니다. ./doctor.sh 로 확인하세요.\" >&2; fi",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    }
+  ],
+  "survivors": []
+}

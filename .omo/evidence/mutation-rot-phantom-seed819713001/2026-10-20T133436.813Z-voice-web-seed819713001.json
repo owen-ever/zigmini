@@ -1,0 +1,187 @@
+{
+  "target": "improvement 71 web/voice.js",
+  "seed": 819713001,
+  "count": 16,
+  "candidates": 33,
+  "excluded": {},
+  "ms": 934,
+  "results": [
+    {
+      "id": "web/voice.js#negation-removal#0#if (!voiceEnabled) return VOICE_OFF_STATUS_LINE;",
+      "file": "web/voice.js",
+      "line": 80,
+      "operator": "negation-removal",
+      "before": "\tif (!voiceEnabled) return VOICE_OFF_STATUS_LINE;",
+      "after": "\tif (voiceEnabled) return VOICE_OFF_STATUS_LINE;",
+      "killedBy": "status-line-reports-voice-first: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/voice.js#boolean-flip#0#return !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "file": "web/voice.js",
+      "line": 20,
+      "operator": "boolean-flip",
+      "before": "\treturn !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "after": "\treturn !(body !== null && typeof body === \"object\" && body.enabled === true);",
+      "killedBy": "only-enabled-false-turns-voice-off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#if (enabled) return commands;",
+      "file": "web/voice.js",
+      "line": 36,
+      "operator": "statement-deletion",
+      "before": "\tif (enabled) return commands;",
+      "after": "",
+      "killedBy": "on-shows-every-command: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return `옵션: 음성 켜짐 · 음성 답변 ${onOff(tts)} · 호출어 ${onOff(wake)} · 박수 감지 ${onOff(clap)}`;",
+      "file": "web/voice.js",
+      "line": 82,
+      "operator": "statement-deletion",
+      "before": "\treturn `옵션: 음성 켜짐 · 음성 답변 ${onOff(tts)} · 호출어 ${onOff(wake)} · 박수 감지 ${onOff(clap)}`;",
+      "after": "",
+      "killedBy": "status-line-reports-voice-first: undefined is not an object (evaluating 'on.startsWith')",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return commands.filter((c) => !VOICE_COMMANDS.includes(c.name));",
+      "file": "web/voice.js",
+      "line": 37,
+      "operator": "statement-deletion",
+      "before": "\treturn commands.filter((c) => !VOICE_COMMANDS.includes(c.name));",
+      "after": "",
+      "killedBy": "off-hides-the-voice-commands-only: undefined is not an object (evaluating 'm.visibleCommands(COMMANDS, !1).map')",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "web/voice.js#equality-flip#0#return command.kind === \"readFull\" || command.kind === \"set\";",
+      "file": "web/voice.js",
+      "line": 43,
+      "operator": "equality-flip",
+      "before": "\treturn command.kind === \"readFull\" || command.kind === \"set\";",
+      "after": "\treturn command.kind !== \"readFull\" || command.kind === \"set\";",
+      "killedBy": "tts-wake-clap-and-read-need-voice: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return voiceEnabledFrom(await res.json());",
+      "file": "web/voice.js",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\t\treturn voiceEnabledFrom(await res.json());",
+      "after": "",
+      "killedBy": "ok-read-applies-the-body: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#if (!voiceEnabled) return VOICE_OFF_STATUS_LINE;",
+      "file": "web/voice.js",
+      "line": 80,
+      "operator": "statement-deletion",
+      "before": "\tif (!voiceEnabled) return VOICE_OFF_STATUS_LINE;",
+      "after": "",
+      "killedBy": "status-line-reports-voice-first: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/voice.js#negation-removal#0#if (!res.ok) return true;",
+      "file": "web/voice.js",
+      "line": 27,
+      "operator": "negation-removal",
+      "before": "\t\tif (!res.ok) return true;",
+      "after": "\t\tif (res.ok) return true;",
+      "killedBy": "ok-read-applies-the-body: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "file": "web/voice.js",
+      "line": 48,
+      "operator": "statement-deletion",
+      "before": "\treturn { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "after": "",
+      "killedBy": "restore-reads-the-stored-choices: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "web/voice.js#negation-removal#0#return !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "file": "web/voice.js",
+      "line": 20,
+      "operator": "negation-removal",
+      "before": "\treturn !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "after": "\treturn (body !== null && typeof body === \"object\" && body.enabled === false);",
+      "killedBy": "only-enabled-false-turns-voice-off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "web/voice.js#equality-flip#2#return !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "file": "web/voice.js",
+      "line": 20,
+      "operator": "equality-flip",
+      "before": "\treturn !(body !== null && typeof body === \"object\" && body.enabled === false);",
+      "after": "\treturn !(body !== null && typeof body === \"object\" && body.enabled !== false);",
+      "killedBy": "only-enabled-false-turns-voice-off: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/voice.js#logical-flip#0#return command.kind === \"readFull\" || command.kind === \"set\";",
+      "file": "web/voice.js",
+      "line": 43,
+      "operator": "logical-flip",
+      "before": "\treturn command.kind === \"readFull\" || command.kind === \"set\";",
+      "after": "\treturn command.kind === \"readFull\" && command.kind === \"set\";",
+      "killedBy": "tts-wake-clap-and-read-need-voice: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/voice.js#statement-deletion#0#return true;",
+      "file": "web/voice.js",
+      "line": 30,
+      "operator": "statement-deletion",
+      "before": "\t\treturn true;",
+      "after": "",
+      "killedBy": "failed-read-keeps-voice-on: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/voice.js#equality-flip#1#return command.kind === \"readFull\" || command.kind === \"set\";",
+      "file": "web/voice.js",
+      "line": 43,
+      "operator": "equality-flip",
+      "before": "\treturn command.kind === \"readFull\" || command.kind === \"set\";",
+      "after": "\treturn command.kind === \"readFull\" || command.kind !== \"set\";",
+      "killedBy": "tts-wake-clap-and-read-need-voice: tts",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "web/voice.js#logical-flip#0#return { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "file": "web/voice.js",
+      "line": 48,
+      "operator": "logical-flip",
+      "before": "\treturn { clap: micAvailable && storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "after": "\treturn { clap: micAvailable || storage.getItem(CLAP_KEY) !== \"0\", tts: storage.getItem(TTS_KEY) === \"1\" };",
+      "killedBy": "restore-reads-the-stored-choices: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    }
+  ],
+  "survivors": []
+}
