@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 import { cleanRequest, cleanResultLine, formatAge, formatBytes, GC_CLEAN_PATH, GC_EMPTY_LINE, GC_FAILED_LINE, GC_PATH, gcView } from "../../web/gc.js";
+import * as web from "../../web/gc.js";
+import { GUARDS } from "./gc-web.guards.ts";
 import { GC_CLEAN_PATH as SERVER_CLEAN_PATH, GC_PATH as SERVER_PATH } from "../../src/gc.ts";
 
 // Improvement 66: the 설정 "정리" area. Decisions live in web/gc.js; the app.js wiring is checked on its source.
@@ -43,4 +45,22 @@ test("the settings card has the 정리 area and app.js loads it on open and clea
 	expect(click).toContain("if (ids.length === 0) return;");
 	expect(click).toContain("fetch(GC_CLEAN_PATH, cleanRequest(ids))");
 	expect(app).toContain('querySelectorAll("input[type=checkbox]:checked")');
+});
+
+for (const guard of GUARDS) test(`gc-web guard: ${guard.name}`, () => guard.run(web));
+
+test("improvement 142: the 전체 선택 box sits beside the summary and app.js ticks or clears every row with it", async () => {
+	const html = await read("../../web/index.html");
+	const label = html.slice(html.indexOf('id="gc-title"'), html.indexOf('id="gc-list"'));
+	expect(label).toMatch(/id="gc-summary"[^]*<label class="gc-all" id="gc-all-label" hidden><input type="checkbox" id="gc-all">전체 선택<\/label>/);
+	const app = await read("../../web/app.js");
+	const all = app.slice(app.indexOf("gcEls.all.onchange"), app.indexOf("function gcRow("));
+	expect(all).toContain("const tick = selectAllTarget(gcTicked().length, boxes.length);");
+	expect(all).toContain("for (const box of boxes) box.checked = tick;");
+	const sync = app.slice(app.indexOf("function gcSync()"), app.indexOf("gcEls.all.onchange"));
+	for (const line of ["selectAllState(ticked, gcBoxes().length)", "gcEls.allLabel.hidden = state.hidden;", "gcEls.all.checked = state.checked;",
+		"gcEls.all.indeterminate = state.indeterminate;", "gcEls.clean.disabled = ticked === 0;"]) expect(sync).toContain(line);
+	expect(app).toContain("box.onchange = gcSync;");
+	const load = app.slice(app.indexOf("async function loadGc()"), app.indexOf("gcEls.clean.onclick"));
+	expect(load).toContain("gcEls.list.replaceChildren(...view.rows.map(gcRow));\n\tgcSync();");
 });
