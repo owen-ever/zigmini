@@ -763,6 +763,19 @@
 - **담당:** 작업 48a3b820. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** `src/reply-notifications.ts`, `web/notifications.js`, `android/app/src/main/kotlin/dev/zigmini/app/ui/NotificationSettings.kt`. 검증 근거는 `.omo/evidence/notification-level-48a3b820/`에 기록합니다.
 
+### 181. 기본 공통 규칙과 매 요청 공통 규칙을 나누고 ASD-STE100 원칙 적용
+
+- **증상:** 설치별 규칙에만 있는 명확한 글쓰기 원칙은 다른 설치의 에이전트에 전달되지 않습니다.
+- **원인(확인됨):** 패키지의 `assets/agent/gateway-rules.md`에 ASD-STE100 글쓰기 원칙이 없었습니다. 설치별 `rules.md`는 패키지에 포함되지 않습니다.
+- **개선 내용:** 짧은 능동문, 문장마다 핵심 사실이나 행동 하나, 명시적인 주체·대상·행동, 같은 명칭, 전문 용어·약어 설명, 실행 순서와 선행 조건을 공통 규칙에 적습니다. 결과와 계획, 완료·미완료·차단 원인·다음 행동, 사실과 추정을 구분합니다. 허가·확인·변경은 주체와 대상을 명시합니다.
+- **요청별 규칙:** 기본 공통 규칙과 별도 파일인 `assets/agent/gateway-request-rules.md`에서 관리합니다. 현재 내용은 ASD-STE100 작성 원칙을 따르라는 항목 하나입니다. 사용자 응답용 모델 요청마다 한 번 적용하고 대화 기록에는 별도 메시지로 저장하지 않습니다. 도구 후속 요청, 새 턴과 재시도에서도 누적되지 않도록 구현·검사합니다. 내부 압축이나 다른 목적의 호출에는 넣지 않습니다.
+- **로딩과 전달:** 두 파일은 확장 초기화 때 독립적으로 읽습니다. 기본 규칙은 이후 요청에도 시스템 지시문의 바탕으로 유지합니다. 요청 규칙은 기존 `before_provider_request` 훅에서 응답 생성 요청에만 붙입니다. 기존 세션에서 파일을 즉시 다시 읽지 않습니다.
+- **엔진 조건:** `5.1.35-zgw.5` 후보는 기존 `streamKind`를 요청 훅으로 전달하고 Claude 구독의 최종 SDK 옵션에도 같은 훅을 연결합니다. GPT/OpenAI 지시문과 Claude full·preset·override 모드를 처리합니다. Claude 요청 지시문은 `snapshot: false`로 저장하지 않습니다.
+- **영향 범위:** 모든 설치의 main 답변, 작업 보고, 프리코멘트와 확인함 질문. 사용자가 요청하거나 설정한 언어를 사용하며, 특정 언어나 개인 설정을 공통으로 강제하지 않습니다.
+- **적용 조건:** 해당 릴리스를 설치하고 새 세션이 공통 규칙을 읽은 뒤 적용합니다. 그 전에는 기존 설치별 글쓰기 원칙을 유지합니다. 설치 후에는 중복된 ASD-STE100 안내만 수동으로 지울 수 있으며 응답 언어와 다른 개인 설정은 유지합니다. 자동 재작성은 하지 않습니다.
+- **담당:** 작업 d7b6cc2e. **예정 버전:** 다음 배포(번호 미배정). **상태:** 수정 중.
+- **근거:** `assets/agent/gateway-rules.md:22`, `src/agent-rules.ts:41`, `src/agent-request-rules.ts`, `host/omo-bridge/task-control.ts`, `host/omo-check/patches/omo-5.1.35-request-rules.patch`. 운영 설명은 `docs/operator.md`와 `docs/operator.ko.md`의 에이전트 규칙 파일 절이며, 검사 증거는 `.omo/evidence/shared-writing-181/`입니다.
+
 ### 180. 웹과 Android 채팅에서 흐름도·구조도를 읽을 수 있는 도식으로 표시
 
 - **요청(2026-10-21):** "채팅에서 도식을 볼수 있게 웹, 앱 기능 추가 예정으로 넣어."

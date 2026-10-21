@@ -1,0 +1,17 @@
+function residentAuthLaneMessages(input) {
+    const sessionId = input.streamOptions.sessionId;
+    const preferredAccount = sessionId === undefined ? undefined : (getSession(sessionId)?.accountName ?? getBinding(sessionId)?.accountName);
+    return queryWithAuthLane({
+        prompt: "",
+        query: getSdkBoundary().query,
+        providerSettings: input.providerSettings,
+        env: input.streamOptions.env,
+        signal: input.streamOptions.signal,
+        sessionId: input.streamOptions.affinitySessionId ?? input.streamOptions.sessionId,
+        model: input.model.id,
+        pinnedAccount: input.pinnedAccount,
+        ...(preferredAccount === undefined ? {} : { preferredAccount }),
+        buildOptions: input.buildOptions,
+        createAttempt: (auth) => createResidentAttempt(input, auth),
+    });
+}

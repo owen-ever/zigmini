@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "revision": 4,
+  "revision": 5,
   "upstream": {
     "omo": "5.1.35",
     "senpi": "2026.10.16"
@@ -13,7 +13,8 @@
     "omo-5.1.35-gateway-port.patch",
     "omo-5.1.35-image-replay.patch",
     "omo-5.1.35-question-capability.patch",
-    "omo-5.1.35-phantom-attach.patch"
+    "omo-5.1.35-phantom-attach.patch",
+    "omo-5.1.35-request-rules.patch"
   ],
   "files": [
     {
@@ -47,9 +48,24 @@
       "patchedSha256": "218862c77a0df2691a521ae99c95e99acc64a8547dd6d6e627ebd98369d34fe0"
     },
     {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.d.ts",
+      "originalSha256": "6a4536363e0c71add5c61f969f1880503df02249914d294412dcf5b284b58f16",
+      "patchedSha256": "7858496cdf2c89533810f310156915f5d3be578a22a81a38de34b8d8d194c8cd"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.js",
+      "originalSha256": "8fd122e765b0f8f395a1d1c14a41f538a46816b9d68b1404004cb604f17bf038",
+      "patchedSha256": "877361fa222bf908c735bc7c8e22028ad6604c36d07c11928c27217d3fb9dad6"
+    },
+    {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/cold-seed-images.js",
       "originalSha256": "f40ff494a945bc5188dca010476cac76ae60f178f67d5391457a04e7f266c16e",
       "patchedSha256": "7c042bc1bfc0240cfd576cdc989f174dd248270219cc834788d22c9df3aa6903"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js",
+      "originalSha256": "477ec59462bd11ab89b5fcbe018e8f505b7a79a2550aa23f76d0b04e48026d22",
+      "patchedSha256": "864fec74a6897a95f452631db3b51db1490f76491b4bb64e9a4ae33186daa0a4"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/builtin/ask-user/pending.js",
@@ -107,9 +123,19 @@
       "patchedSha256": "11f5b99fbd59963d7426e659c6db4764580d7c89aee8bb3a7d1beab12fba9b72"
     },
     {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/runner.js",
+      "originalSha256": "5bbc9de01f7ec0f4d52ade362c9acba8a27d14ecaef4af06593b04451ce9ebe3",
+      "patchedSha256": "69d648543ed552818ce59c8c1e66802f6aa6e003a34818c835a6f6c8b3ca5059"
+    },
+    {
       "path": "node_modules/@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
       "originalSha256": "990653c416a88b76c5338b75cb58e2d8843b4ca528722571b18ef1fdb9d10cc2",
-      "patchedSha256": "5a646947a3573698bf956cec3395cfc362903fa100ba0920d80e6095add54148"
+      "patchedSha256": "36e63e37e29bdab664e9980269b958c35e51066b3de80e04be0f13c56713b80f"
+    },
+    {
+      "path": "node_modules/@code-yeongyu/senpi/dist/core/model-runtime.js",
+      "originalSha256": "e43ff1363e3284a5b3495d5eaaf4b9b6bcefcd6a60f2f8e7f91b98e1ce69c446",
+      "patchedSha256": "350688afcb9da83938130eceda83f033a8cbc7c318e8e44886396826d967ea21"
     },
     {
       "path": "node_modules/@code-yeongyu/senpi/dist/modes/rpc/client-input-handler.js",
@@ -164,7 +190,7 @@
     {
       "path": "node_modules/@earendil-works/pi-ai/dist/types.d.ts",
       "originalSha256": "5440ea974e52f4413f38240dc3f6c435e5e90796e7477fc5de6a500c3c2226c7",
-      "patchedSha256": "64f7fee8c3ddff79facba8dd5eff14777b1aebef188899aca86379e54cfb9656"
+      "patchedSha256": "f8ebe662ba115f2e31b30c2b32d8e3d46581440a87b56c5acf50f853649ea4a4"
     },
     {
       "path": "node_modules/omo-ai/bin/lib/package-paths.js",

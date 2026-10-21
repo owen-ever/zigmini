@@ -24,7 +24,7 @@
   - 조회는 게이트웨이 API(`/api/health` 등)와 게이트웨이 로그(`~/.zigmini/logs/gateway.log`)로 합니다.
   - 백업은 게이트웨이를 완전히 멈춘 뒤에 하거나, 게이트웨이 자신의 연결로 합니다. 업데이트는 시작 전에 DB를 백업합니다.
   - 격리된 테스트 DB와 다 만들어진 백업 사본(`~/.zigmini/data/backups/*.sqlite`)은 이 제한에 해당하지 않습니다.
-- 에이전트 규칙은 두 파일입니다. 패키지 공통 규칙은 `assets/agent/gateway-rules.md`(개인 값 없이)입니다. 설치별 규칙은 `~/.zigmini/rules.md`이고 저장소에 넣지 않습니다. 두 파일 모두 새 세션부터 적용됩니다([`docs/operator.md`의 "에이전트 규칙 파일"](docs/operator.ko.md#에이전트-규칙-파일)).
+- 패키지 공통 규칙은 두 유형입니다. 기본 규칙은 `assets/agent/gateway-rules.md`, 매 요청 규칙은 `assets/agent/gateway-request-rules.md`에서 독립 관리하며 개인 값을 넣지 않습니다. 확장 초기화 때 두 파일을 읽습니다. 기본 규칙은 시스템 지시문의 바탕으로 유지하고, 매 요청 규칙은 응답 생성 요청에만 한 번 붙이며 대화 이력에 추가하지 않습니다. 설치별 규칙은 `~/.zigmini/rules.md`이고 저장소에 넣지 않습니다. 파일 수정은 새 세션 확장부터 적용됩니다([`docs/operator.md`의 "에이전트 규칙 파일"](docs/operator.ko.md#에이전트-규칙-파일)).
 - 폰 연결과 APK 설치는 맥의 원래 adb(`~/.zigmini-gateway/quarantine/platform-tools/platform-tools/adb`, 키 `~/.android/adbkey`, 폰에는 `redacted`으로 보임)로 합니다. 설치는 `adb install -r`만 쓰고, 앱 제거·앱 게이트웨이 주소 변경·`adb reverse`는 하지 않습니다. 절차는 `android/README.ko.md`의 "무선 디버깅으로 업데이트 (맥의 adb)"를 따릅니다.
 - 사용자·공개용 문서(`README.md`, `docs/operator.md`, `docs/second-mac-check.md`, `android/README.md`)는 영어 기본이고 한국어 판은 같은 폴더의 `.ko.md`입니다. 바꿀 때는 같은 커밋에서 두 파일을 함께 고칩니다([`docs/operator.ko.md`의 "문서 언어"](docs/operator.ko.md#문서-언어)).
 - 미해결 과제는 `docs/open-issues.md`에 있습니다. main 모델을 Opus 등 `anthropic-subscription`으로 바꾸거나 OMO를 재시작·교체하기 전에 확인하세요.

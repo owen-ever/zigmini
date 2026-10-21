@@ -1,0 +1,70 @@
+export async function* queryWithAuthLane(input) {
+    const signal = input.signal ?? new AbortController().signal;
+    const pool = await managedPool(input.providerSettings, input.env);
+    if (!pool) {
+        const parentEnvironment = mergeRequestAuthEnvironment(activeBoundary.env(), input.env);
+        const ambientEnvironment = { ...parentEnvironment };
+        for (const name of Object.keys(ambientEnvironment)) {
+            if (name.startsWith("SENPI_"))
+                delete ambientEnvironment[name];
+        }
+        // Lane-owned variables from buildOptions (the compaction-owner overlay) win over the host.
+        const ambientAttempt = async () => {
+            const options = input.buildOptions("ambient");
+            options.env = { ...ambientEnvironment, ...options.env };
+            return createAttemptMessages(input, { accountName: "ambient", accounts: [], authLane: "ambient", options });
+        };
+        yield* retryAtStandardWindowOnce(ambientAttempt);
+        return;
+    }
+    pool.accounts = await recoverAuthBlockedSlots({
+        store: pool.store,
+        providerId: ANTHROPIC_SUBSCRIPTION_PROVIDER_ID,
+        accounts: pool.accounts,
+        refresher: activeBoundary.refresher,
+        signal,
+        isGrantRejected,
+        reload: async () => storedAccounts(await pool.store.read(ANTHROPIC_SUBSCRIPTION_PROVIDER_ID), pool),
+        isUsable: (account) => !isBlockedFor(account, activeBoundary.now(), input.model),
+        now: activeBoundary.now(),
+        transientError: (error) => (error instanceof CredentialStoreBusyError ? error : refreshFailure(error)),
+    });
+    yield* runFailover({
+        accounts: pool.accounts,
+        selectFn: (accounts) => selectAccount(accounts, {
+            sessionId: input.sessionId,
+            pinnedAccount: input.pinnedAccount ?? pool.pinnedAccount,
+            ...(input.preferredAccount === undefined ? {} : { preferredAccount: input.preferredAccount }),
+            now: activeBoundary.now(),
+            ...(input.model === undefined ? {} : { model: input.model }),
+        }),
+        runAttempt: async (slot) => {
+            const options = input.buildOptions(pool.lane);
+            const accounts = pool.accounts.map((account) => ({ ...account }));
+            const prepared = await prepareSlot(pool, slot, signal);
+            options.env = { ...prepared.env, ...options.env };
+            return createAttemptMessages(input, {
+                accountName: slot.name,
+                accounts,
+                authLane: pool.lane,
+                options,
+                credentialDigest: prepared.credentialDigest,
+            });
+        },
+        classify: classifySdkError,
+        onLongContextRefused: () => markLongContextRefused(),
+        store: pool.store,
+        providerId: ANTHROPIC_SUBSCRIPTION_PROVIDER_ID,
+        ...(input.model === undefined ? {} : { model: input.model }),
+        now: activeBoundary.now,
+        errorFromEvent: sdkFailure,
+        isVisibleDelta: visibleSdkMessage,
+        signal,
+        onFailover: ({ account, nextAccount, classification }) => {
+            emitProviderAccountsChanged(ANTHROPIC_SUBSCRIPTION_PROVIDER_ID);
+            if (nextAccount) {
+                emitProviderAccountFailover(ANTHROPIC_SUBSCRIPTION_PROVIDER_ID, account.name, nextAccount.name, classification.kind);
+            }
+        },
+    });
+}

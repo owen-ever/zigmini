@@ -1,0 +1,31 @@
+    async emitBeforeProviderRequest(payload, excludeExtensionPath, request) {
+        let currentPayload = payload;
+        for (const { ext, handlers } of snapshotEventHandlers(this.extensions, "before_provider_request")) {
+            if (ext.path === excludeExtensionPath)
+                continue;
+            for (const handler of handlers) {
+                try {
+                    const event = {
+                        type: "before_provider_request",
+                        payload: currentPayload,
+                        ...(request ? { model: request.model, headers: request.headers } : {}),
+                    };
+                    const handlerResult = await handler(event, this.createContext(ext.path));
+                    if (handlerResult !== undefined) {
+                        currentPayload = handlerResult;
+                    }
+                }
+                catch (err) {
+                    const message = err instanceof Error ? err.message : String(err);
+                    const stack = err instanceof Error ? err.stack : undefined;
+                    this.emitError({
+                        extensionPath: ext.path,
+                        event: "before_provider_request",
+                        error: message,
+                        stack,
+                    });
+                }
+            }
+        }
+        return currentPayload;
+    }

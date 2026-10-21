@@ -110,17 +110,26 @@ zigmini rotate-main [--restart] [--wait <seconds>] [--foreground]
 
 ### Agent rule files
 
-The bridge appends two rule files after the instructions of the main session and the work sessions (improvement 117, `src/agent-rules.ts`).
+The bridge manages two types of packaged rules for main and work sessions. Installation rules remain separate (improvements 117 and 181).
 
 | File | Content | When it changes |
 | --- | --- | --- |
-| `assets/agent/gateway-rules.md` in the package | Rules common to all installations. No personal values. | zigmini update |
+| `assets/agent/gateway-rules.md` in the package | Base common rules, including the detailed writing principles. The extension reads them at initialization and appends them after the role instructions. They remain part of the system-instruction base on later requests, not just the first request. | zigmini update; new extension instance |
+| `assets/agent/gateway-request-rules.md` in the package | Request common rules, managed independently of the base rules. Currently one short ASD-STE100 instruction. The extension captures this file at initialization and adds it once at the final provider-request boundary for each main/work response request. | zigmini update; new extension instance |
 | `~/.zigmini/rules.md` (relative to `ZIGMINI_HOME`) | Rules only for this installation (form of address, language, accounts, paths and so on). Not in the package or the repository. When the two files conflict, this file wins. | The user edits it |
 
 - `zigmini setup` creates an empty file with only an explanatory comment, and only when `rules.md` does not exist. It does not touch an existing file.
-- When it applies: the bridge reads the two files when a session opens. Sessions that open after a new conversation, a session replacement, a bridge restart or an update use the changed content. Sessions that are already open use the previous content. To apply it at once, run `zigmini restart bridge` while nothing is running.
+- When it applies: the extension reads the rule files when a session opens. Sessions that open after a new conversation, a session replacement, a bridge restart or an update use the changed content. Open sessions keep their captured content. There is no per-request file reload. To apply a local edit at once, run `zigmini restart bridge` while nothing is running.
 - `<!-- -->` comments are not appended. A file with only comments, a missing file, a file larger than 32 KB and an unreadable file are skipped.
 - The bridge log (`~/.zigmini/logs/bridge.log`) gets one line per session. Example: `agent rules: package=used(<경로>) install=missing` (`<경로>`: path). The rule content is not written to the log.
+
+The package rule applies ASD-STE100 clear technical-writing principles to all user-facing text: main replies, work reports, precomments and inbox questions (improvement 181). Agents use the user's requested or configured language. They use short active sentences, one fact or action per sentence, explicit actors and objects, consistent names and explanations of necessary jargon and abbreviations. They put steps and prerequisites in execution order. Status reports distinguish completed work, unfinished work, blockers and next actions. They distinguish facts from assumptions and name who authorized, checked or changed what. This guidance does not claim formal ASD-STE100 certification or apply the English controlled vocabulary to other languages.
+
+Request rules are temporary instructions, not user messages or session-history entries. They apply to response-production requests, including tool continuations, steering and retries. Streamed output chunks do not trigger another insertion. Compaction and other auxiliary calls receive no request-rule addition. The existing base rules and installation rules keep their current loading and history behavior.
+
+The pinned engine forwards the response/auxiliary stream kind to the existing `before_provider_request` hook. GPT/OpenAI adapters receive the request rule in their instruction slot; Claude subscription receives it in the final SDK `systemPrompt` options, including full, preset and override modes. Claude uses `snapshot: false` for this request prompt so the SDK does not record the decoration as a prompt snapshot. The prefix and captured rule remain stable during a session; a retained SDK session reuses those options. This is guidance, not code-enforced compliance.
+
+The rule becomes available to all installations only after a release containing it is installed and new sessions load it. A source change or dev merge does not update an installed gateway. Keep existing local writing guidance until that release is installed. Then the operator can remove only the redundant ASD-STE100 guidance from `rules.md`, while keeping the response-language preference and other installation rules. No automatic rewrite of local rules is required.
 
 ### Update procedure
 

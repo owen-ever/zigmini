@@ -1,0 +1,30 @@
+            claudeCodeRun = resolveClaudeCodeRun(defaultExecutableDeps());
+            const executable = claudeCodeRun.executable;
+            let oneShotCacheTtl;
+            const buildOptions = (authLane) => {
+                const queryOptions = buildAnthropicSubscriptionQueryOptions({
+                    model,
+                    context,
+                    streamOptions: options,
+                    providerSettings,
+                    authLane,
+                    tools: resolvedTools.sdkTools,
+                    pathToClaudeCodeExecutable: executable,
+                    sessionId: options?.sessionId,
+                    onGuidance: (text) => {
+                        output.diagnostics = [
+                            ...(output.diagnostics ?? []),
+                            createAssistantMessageDiagnostic("claude_sdk_oauth_deprecation", text),
+                        ];
+                    },
+                });
+                if (mcpServers)
+                    queryOptions.mcpServers = mcpServers;
+                // The one-shot prompt is built after this, for the lane this attempt resolved (senpi#2982).
+                if (!useResidentSession) {
+                    oneShotCacheTtl = pinOneShotPromptCacheTtl(queryOptions, authLane ?? providerSettings.tokenInjection ?? "ambient", { ...process.env, ...options?.env });
+                }
+                return queryOptions;
+            };
+            const recordContinuity = (observation) => {
+                // Not a failure: carry the observation as details only, with no synthesized error.

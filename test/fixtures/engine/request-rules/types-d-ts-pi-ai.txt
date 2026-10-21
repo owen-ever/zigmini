@@ -1,0 +1,15 @@
+export type ProviderEnv = Record<string, string>;
+export type ProviderHeaders = Record<string, string | null>;
+/** Effective model and fully transformed headers for a request payload hook. */
+export type ProviderRequestMetadata = {
+    model: Model<Api>;
+    headers: ProviderHeaders;
+};
+export type FetchFunction = typeof globalThis.fetch;
+export interface ProviderResponse {
+    status: number;
+    headers: Record<string, string>;
+}
+/** Authentication, HTTP transport, and lifecycle callbacks shared by provider requests. */
+export interface ProviderRequestOptions<TModel = Model<Api>> {
+    signal?: AbortSignal;
