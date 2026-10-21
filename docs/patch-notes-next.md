@@ -26,6 +26,7 @@
 | 158 | [남은 넘겨줄 목록 기록 때문에 끝난 세션이 다음 엔진 시작 때 다시 열림](#158-남은-넘겨줄-목록-기록-때문에-끝난-세션이-다음-엔진-시작-때-다시-열림) | 미착수 | 미정 | 미배정 |
 | 159 | [rotation-hold 뮤테이션 감시 테스트가 닫기 확인 재시도 횟수 변이를 잡지 못함](#159-rotation-hold-뮤테이션-감시-테스트가-닫기-확인-재시도-횟수-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
 | 160 | [update-helper 뮤테이션 감시 테스트가 엔진 대상 조건 변이를 잡지 못함](#160-update-helper-뮤테이션-감시-테스트가-엔진-대상-조건-변이를-잡지-못함) | 미착수 | 미정 | 미배정 |
+| 167 | [보안검사의 내부 호스트 규칙이 APK 안의 공개 라이브러리 이름을 내부 호스트로 잡음 (오탐)](#167-보안검사의-내부-호스트-규칙이-apk-안의-공개-라이브러리-이름을-내부-호스트로-잡음-오탐) | 미착수 | 다음 beta | 미배정 |
 
 ### 8. 작업 감시자의 알려진 한계와 이전 앱 호환
 
@@ -351,6 +352,14 @@
 - **영향 범위:** Android 앱의 알림 탭 → 확인함 진입. 질문 답변 자체와 게이트웨이, 웹은 영향이 없습니다.
 - **담당:** 미배정. **예정 버전:** 미정. **상태:** 미착수.
 - **근거:** `android/app/src/main/kotlin/dev/zigmini/app/AppModel.kt:451-458`(openNotification), `:905-908`(setInboxOpen의 OPEN 조건), `:915-937`(loadInbox 오류 → inboxError), `:591`(activate가 확인함 비움), `:618-625`(OPEN 시 재조회); `android/app/src/main/kotlin/dev/zigmini/app/ui/Screens.kt:1425-1432`(InboxStatus 문구); `MainActivity.kt:120-130`(알림 인텐트 처리). 조사 작업 3f3f18a4. 운영 로그·폰 확인은 하지 않았습니다.
+
+### 167. 보안검사의 내부 호스트 규칙이 APK 안의 공개 라이브러리 이름을 내부 호스트로 잡음 (오탐)
+
+- **증상(확인됨):** 0.8.0-beta.6 `bun scripts/release-pack.ts`의 tarball 보안검사가 1건으로 실패했습니다. 규칙은 `internal-host`, 위치는 `assets/android/zigmini.apk!classes.dex`입니다. 걸린 값은 구글 공개 라이브러리의 패키지 이름 Compose Material3 라이브러리의 내부 패키지 이름(`androidx.compose.material3` 뒤에 점과 `internal`이 붙은 이름)입니다. 소스·기록·APK 소스 검사는 0건입니다.
+- **원인(확인됨):** `scripts/secret-scan.rules.json`의 `internal-host` 규칙은 `.internal`로 끝나는 점 구분 이름을 모두 호스트로 봅니다. Java·Kotlin 패키지 이름도 같은 모양이라 잡힙니다(작업 2c36709e에서 넣은 규칙).
+- **영향 범위:** 릴리스 꾸러미 만들기(`release-pack`)가 매번 실패합니다. 개인정보 노출은 없습니다. 0.8.0-beta.6은 사용자 허가로 이 1건을 오탐 예외로 두고 `npm pack`으로 만든 같은 커밋의 꾸러미를 발행했습니다.
+- **담당:** 미배정(후속 작업). **예정 버전:** 다음 beta. **상태:** 미착수.
+- **근거:** 태그 `v0.8.0-beta.6`(46f57dd)의 `.omo/evidence/release/0.8.0-beta.6/pack.json`(커밋하지 않음), `bun scripts/secret-scan.ts --pack <tarball>` 결과 `byRule.internal-host: 1`. 2026-10-21 작업 e7090870.
 
 ## 개선 예정
 

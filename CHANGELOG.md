@@ -5,6 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - 패치 예정 노트에 버그 166(앱 알림에서 확인함 질문을 열면 오류 문구가 보이고 확인함을 다시 열어야 질문이 보임)을 기록합니다. 문서만 바뀌고 동작과 호환성은 그대로입니다.
+- 패치 예정 노트에 버그 167(보안검사 `internal-host` 규칙이 APK 안의 공개 라이브러리 이름을 잡는 오탐, 0.8.0-beta.6은 허가로 예외 발행)을 적었습니다. 동작 변화는 없습니다.
 
 ## 0.8.0-beta.6 - 2026-10-21
 
