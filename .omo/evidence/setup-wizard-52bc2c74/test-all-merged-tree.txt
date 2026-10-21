@@ -1,0 +1,13 @@
+test:all (tsc + unit + contract) and a second contract run on the tree with origin/dev merged (feat/setup-wizard-52bc2c74 @ df495953), inherited ZGW_* unset, ZGW_OMO_BIN=~/.zigmini/omo/5.1.35-zgw.4/node_modules/.bin/omo, via heavy test slot.
+2333: 1907 pass
+2334: 0 fail
+2336:Ran 1907 tests across 140 files. [180.75s]
+2603: 118 pass
+2604: 0 fail
+2606:Ran 118 tests across 41 files. [337.66s]
+2873: 118 pass
+2874: 0 fail
+2876:Ran 118 tests across 41 files. [341.46s]
+2877:EXIT=0
+
+Mutation: seed 450328248, 37/37 killed, 0 survivors (2026-10-21T014040.451Z-setup-wizard-seed450328248.json).

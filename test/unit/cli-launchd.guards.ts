@@ -15,6 +15,7 @@ type Health = LaunchdModule.HealthSummary;
 
 export const PKG = "/b/install/global/node_modules/zigmini";
 export const QA_ENV: Env = {
+	LANG: "ko_KR.UTF-8",
 	HOME: "/u", ZIGMINI_HOME: "/z", ZIGMINI_LAUNCHD_PREFIX: "com.zigmini.qa-9",
 	ZGW_PORT: "18180", ZGW_OMO_PORT: "18182", ZGW_STT_PORT: "18183", ZGW_TTS_PORT: "18184",
 };

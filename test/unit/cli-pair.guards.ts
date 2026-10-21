@@ -94,7 +94,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 	} },
 	{ name: "a failure line names the known reasons and quotes the others", run: (m) => {
 		strictEqual(m.pairFailureLine(new m.PairError("gateway_down")), "폰 등록 QR을 만들지 못했습니다: 게이트웨이에 연결하지 못했습니다. `zigmini start`로 시작한 뒤 다시 하세요.");
-		strictEqual(m.pairFailureLine(new m.PairError("access_url_unknown")), "폰 등록 QR을 만들지 못했습니다: 접속 주소를 알 수 없습니다. 맥이 Wi-Fi에 연결되어 있는지 확인하세요.");
+		strictEqual(m.pairFailureLine(new m.PairError("access_url_unknown")), "폰 등록 QR을 만들지 못했습니다: 폰 앱을 쓰려면 먼저 `zigmini setup --access <tailscale|lan|domain>`, 그 뒤 `zigmini pair --apk`, `zigmini pair`를 실행하세요.");
 		strictEqual(m.pairFailureLine(new m.PairError("bad_response")), "폰 등록 QR을 만들지 못했습니다: 게이트웨이가 알 수 없는 응답을 보냈습니다.");
 		strictEqual(m.pairFailureLine(new m.PairError("http_500")), "폰 등록 QR을 만들지 못했습니다: 게이트웨이 응답 http_500");
 		strictEqual(m.pairFailureLine(new Error("boom")), "폰 등록 QR을 만들지 못했습니다: 게이트웨이 응답 boom");

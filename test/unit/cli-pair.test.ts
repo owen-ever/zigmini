@@ -32,14 +32,14 @@ test("zigmini pair is in the help and, with no gateway on the web port, exits 1 
 	probe.stop(true);
 	const out = Bun.spawnSync([process.execPath, join(ROOT, "src/cli/main.ts"), "pair"], {
 		stdout: "pipe", stderr: "pipe",
-		env: { ...process.env, HOME: "/nonexistent-qa-home", ZIGMINI_HOME: "/nonexistent-qa", ZGW_PORT: String(closedPort), ZGW_HEAVY_SLOTS: "off" },
+		env: { ...process.env, LC_ALL: "ko_KR.UTF-8", HOME: "/nonexistent-qa-home", ZIGMINI_HOME: "/nonexistent-qa", ZGW_PORT: String(closedPort), ZGW_HEAVY_SLOTS: "off" },
 	});
 	expect(out.exitCode).toBe(1);
 	expect(out.stderr.toString()).toBe("폰 등록 QR을 만들지 못했습니다: 게이트웨이에 연결하지 못했습니다. `zigmini start`로 시작한 뒤 다시 하세요.\n");
 	expect(out.stdout.toString()).toBe("");
 	const apk = Bun.spawnSync([process.execPath, join(ROOT, "src/cli/main.ts"), "pair", "--apk"], {
 		stdout: "pipe", stderr: "pipe",
-		env: { ...process.env, HOME: "/nonexistent-qa-home", ZIGMINI_HOME: "/nonexistent-qa", ZGW_PORT: String(closedPort), ZGW_HEAVY_SLOTS: "off" },
+		env: { ...process.env, LC_ALL: "ko_KR.UTF-8", HOME: "/nonexistent-qa-home", ZIGMINI_HOME: "/nonexistent-qa", ZGW_PORT: String(closedPort), ZGW_HEAVY_SLOTS: "off" },
 	});
 	expect([apk.exitCode, apk.stdout.toString()]).toEqual([1, ""]);
 	expect(apk.stderr.toString()).toBe("앱 내려받기 QR을 만들지 못했습니다: 게이트웨이에 연결하지 못했습니다. `zigmini start`로 시작한 뒤 다시 하세요.\n");

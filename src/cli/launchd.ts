@@ -6,6 +6,7 @@ import { parseRegistry, type SlotRecord, type SlotRegistry } from "../runtime/sl
 import { engine } from "../engine/index.ts";
 import { bunInstallDir, type GuardResult, guardMode, guardStart } from "../engine/schema-guard.ts";
 import { agentDir } from "../model-accounts.ts";
+import { message, resolveLanguage } from "./messages.ts";
 
 /**
  * launchd agents for a host install (plan Todo 9): the plist generator and `zigmini start/stop/restart/status`.
@@ -27,6 +28,7 @@ export const HEALTH_WAIT_MS = 600_000;
 /** Bug 104: a busy gateway answered /api/health after 5.5-6.6 s, past the old 3 s (here) and 5 s (migrate-run) limits. */
 export const HEALTH_REQUEST_MS = 15_000;
 export const PROGRESS_EVERY_MS = 30_000;
+export const DIAGNOSTIC_EVERY_MS = 10_000;
 export const LEGACY_REFUSAL = "이 맥은 옛 실행 방식입니다. `zigmini migrate`를 쓰세요";
 
 export interface LaunchdContext {
@@ -317,29 +319,53 @@ export function healthUrl(ctx: LaunchdContext): string {
 }
 
 export async function waitReady(deps: LaunchdDeps, ctx: LaunchdContext): Promise<boolean> {
+	const lang = resolveLanguage(ctx.paths.home, ctx.env, deps.readText);
 	const started = deps.now();
 	const deadline = started + HEALTH_WAIT_MS;
 	let report = started + PROGRESS_EVERY_MS;
+	let diagnose = started + DIAGNOSTIC_EVERY_MS;
+	let disconnectedSince: number | null = null;
 	for (;;) {
 		const health = await deps.health(healthUrl(ctx));
 		if (health?.omo === "ready") return true;
 		const now = deps.now();
 		if (now >= deadline) return false;
+		if (health?.omo === "disconnected") disconnectedSince ??= now;
+		else disconnectedSince = null;
+		if (now >= diagnose) {
+			if (health === null) {
+				const state = agentState(deps, ctx, agentLabel(ctx.paths.launchdPrefix, "gateway"));
+				deps.out(message(lang, "launchState", { state: message(lang, state.pid !== null ? "running" : state.loaded ? "stopped" : "unloaded"), pid: state.pid ?? "-", exit: state.lastExit ?? "?" }));
+				deps.out(message(lang, "logLine", { service: "gateway", line: lastLogLine(deps, join(ctx.paths.logs, "gateway.log"), lang) }));
+			} else if (disconnectedSince !== null && now - disconnectedSince >= DIAGNOSTIC_EVERY_MS) {
+				const bridge = bridgeAgents(deps, ctx)[0];
+				const file = `bridge${bridge?.record ? slotSuffix(bridge.record.slot) : ""}.log`;
+				deps.out(message(lang, "logLine", { service: "bridge", line: lastLogLine(deps, join(ctx.paths.logs, file), lang) }));
+				deps.out(message(lang, "engineRepair"));
+			}
+			diagnose = now + DIAGNOSTIC_EVERY_MS;
+		}
 		if (now >= report) {
-			deps.out(`아직 준비 중 (${Math.round((now - started) / 1000)}초 경과): ${health === null ? "health 응답 없음" : `HTTP ${health.status}, omo=${health.omo ?? "?"}`}\n`);
+			deps.out(message(lang, "readyProgress", { seconds: Math.round((now - started) / 1000), health: health === null ? message(lang, "noHealth") : `HTTP ${health.status}, omo=${health.omo ?? "?"}` }));
 			report += PROGRESS_EVERY_MS;
 		}
 		await deps.sleep(1000);
 	}
 }
 
+function lastLogLine(deps: LaunchdDeps, path: string, lang: import("./messages.ts").Language): string {
+	const text = deps.readText(path)?.trimEnd();
+	return text ? text.slice(text.lastIndexOf("\n") + 1) : message(lang, "noLog");
+}
+
 async function finishReady(deps: LaunchdDeps, ctx: LaunchdContext): Promise<number> {
-	deps.out(`게이트웨이 준비를 기다리는 중 (최대 ${HEALTH_WAIT_MS / 1000}초): ${healthUrl(ctx)}\n`);
+	const lang = resolveLanguage(ctx.paths.home, ctx.env, deps.readText);
+	deps.out(message(lang, "readyWait", { seconds: HEALTH_WAIT_MS / 1000, url: healthUrl(ctx) }));
 	if (await waitReady(deps, ctx)) {
-		deps.out(`준비됨: http://127.0.0.1:${ctx.paths.ports.web}\n`);
+		deps.out(message(lang, "readyDone", { port: ctx.paths.ports.web }));
 		return 0;
 	}
-	deps.err(`게이트웨이가 ${HEALTH_WAIT_MS / 1000}초 안에 준비되지 않았습니다. 로그: ${ctx.paths.logs}\n`);
+	deps.err(message(lang, "readyFailed", { seconds: HEALTH_WAIT_MS / 1000, path: ctx.paths.logs }));
 	return 1;
 }
 

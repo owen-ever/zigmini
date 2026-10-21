@@ -1,0 +1,25 @@
+[PTY fixture: engine and global OMO install into temporary roots; only launchd start is injected.]
+Language / 언어 [1] English [2] 한국어: 2
+홈 폴더: <temp>/install
+이 설치의 규칙 파일: <temp>/install/rules.md (비어 있음)
+엔진: 5.1.35-zgw.4 설치와 기본 동작 확인을 마쳤습니다.
+에이전트 폴더: <temp>/agent (전용)
+전역 omo 5.1.35을 쓸 수 있습니다.
+
+========================================
+모델 계정에 로그인하세요: 터미널에서 `env OMO_CODING_AGENT_DIR=<temp>/agent omo`를 실행한 뒤 `/login`을 입력합니다.
+========================================
+
+로그인한 뒤 Enter로 다시 확인하세요. 건너뛰려면 s를 입력하세요: s
+경고: 로그인하기 전까지 게이트웨이가 채팅에 답하지 않습니다.
+Notion 토큰(비우면 일정 기능 꺼짐):
+Notion 일정: 꺼짐(토큰 없음)
+외부 접속을 고르세요 [tailscale/lan/domain, 비우면 맥 안에서만]:
+외부 접속: 고르지 않음(웹은 맥 안에서만 엽니다. 폰은 나중에 `zigmini setup --access`로 엽니다)
+음성: 꺼짐 (웹·앱 설정에서 바꿉니다)
+설치를 마쳤습니다.
+  웹: http://127.0.0.1:8700
+  상태 확인: zigmini status
+  멈추기: zigmini stop
+폰 앱을 쓰려면 먼저 외부 접속을 고르세요: `zigmini setup --access <tailscale|lan|domain>`.
+http://127.0.0.1:8700 웹 화면에서 '설정'을 여세요. '앱 내려받기'의 앱 내려받기 QR과 '기기 등록'의 폰 등록 QR을 스캔하세요.

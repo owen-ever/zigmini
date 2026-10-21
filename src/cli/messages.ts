@@ -1,0 +1,160 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { type Env, LEGACY_HOME } from "../runtime/paths.ts";
+
+export type Language = "en" | "ko";
+/** One plain en/ko line in <install home>/language; independent of service config.env. */
+export const LANGUAGE_FILE = "language";
+export const LANGUAGE_QUESTION = "Language / 언어 [1] English [2] 한국어: ";
+
+export const MESSAGES = {
+	help: { en: "zigmini - personal AI agent gateway\n\nNew installation: run `zigmini setup` for permission consent, engine installation, configuration and startup.\n\nUsage: zigmini <command> [options]\n\nCommands:\n  setup                       Set up the install home, engine, configuration and launchd services\n  start                       Register and start the gateway and bridge with launchd\n  stop [--uninstall]          Stop services; --uninstall also removes this package's launchd plists\n  restart [gateway|bridge]    Restart services\n  status                      Show launchd, health and permission consent status\n  doctor [--json] [--fix]     Check the installation; --fix restarts only unhealthy launchd agents\n  pair [--apk]                Show a one-use phone enrollment QR, or an APK download QR (--apk); valid for 10 minutes\n  rotate-main [--restart] [--wait <seconds>] [--foreground]\n                              Replace the main conversation's engine session after its turn ends (default wait: 900s).\n                              Runs detached by default; results: <home>/logs/rotate-main.log.\n                              --restart restarts the gateway first; --foreground runs in this terminal.\n  consent                     Show and record full-access permission consent; stop on refusal\n  update [version] [--force]  Install a version (default: latest), back up the DB and restart; roll back on failure.\n                              --force allows active turns; the gateway must be running.\n  migrate [--from <old home>] [--checkout <repository>] [--accept-license] [--dry-run]\n                              Copy a Docker installation (~/" + LEGACY_HOME + "); keep the old directory unchanged.\n  migrate-run [--from <old home>] [--checkout <repository>] [--access ... --domain ...] [--dry-run]\n                              Wait for idle, stop, back up, migrate, set up and check; restore the old run on failure.\n\nSetup options:\n  --lang <en|ko>              Language (saved in <home>/language)\n  --non-interactive           Do not ask setup questions\n  --accept-license            Accept the engine license\n  --agent-dir <path>          Dedicated agent directory instead of shared ~/.omo/agent\n  --notion-token-file <path>  Notion token file; no token disables the calendar\n  --access <tailscale|lan|domain>, --domain <https://address>\n                              Choose external access\n  --engine-only               Run only the pinned engine installation step\n\nOptions:\n  --version, -v               Print the installed zigmini version\n  --help, -h                  Print this help\n", ko: "zigmini - 개인 AI 에이전트 게이트웨이\n\n처음 설치했으면 먼저 `zigmini setup`을 실행하세요. setup이 권한 동의, 엔진 설치, 설정, 시작을 합니다.\n\n사용법: zigmini <명령> [옵션]\n\n명령:\n  setup                       설치합니다: 홈 폴더, 엔진, 설정, launchd 등록과 시작\n  start                       게이트웨이와 브리지를 launchd에 등록하고 시작합니다\n  stop                        게이트웨이와 브리지를 멈춥니다\n  stop --uninstall            멈추고 이 패키지의 launchd plist를 모두 지웁니다\n  restart [gateway|bridge]    다시 시작합니다\n  status                      launchd 상태, health, 권한 동의 상태를 보여 줍니다\n  doctor [--json] [--fix]     전체 상태를 점검합니다(--fix: 이상 있는 launchd 에이전트만 다시 띄움)\n  pair                        폰 등록 QR(유효 10분, 한 번 사용)을 터미널에 그립니다. 게이트웨이가 실행 중이어야 합니다\n  pair --apk                  앱(APK) 내려받기 QR(유효 10분)을 터미널에 그립니다\n  rotate-main [--restart] [--wait <초>] [--foreground]\n                              main 대화를 새 엔진 세션으로 교체합니다. main 차례가 끝나길 기다린 뒤 보냅니다(기본 900초).\n                              기본은 분리 실행이고 결과는 <홈>/logs/rotate-main.log에 남깁니다\n                              (--restart: 먼저 게이트웨이를 멈추고 다시 켭니다. --foreground: 이 터미널에서 실행)\n  consent                     풀 액세스 권한 안내를 보이고 동의를 기록합니다(거부하면 멈춤)\n  update [버전] [--force]      새 버전으로 업데이트합니다(비우면 latest). DB 백업 뒤 설치·재시작하고, 실패하면 자동으로 되돌립니다\n                              (--force: 진행 중인 턴이 있어도 합니다. 게이트웨이가 실행 중이어야 합니다)\n  migrate [--from <옛 홈>] [--checkout <저장소>] [--accept-license] [--dry-run]\n                              Docker 설치(~/" + LEGACY_HOME + ")를 복사해 옮깁니다. 옛 폴더는 바꾸지 않습니다\n  migrate-run [--from <옛 홈>] [--checkout <저장소>] [--access ... --domain ...] [--dry-run]\n                              유휴 대기 → 옛 실행 정지 → 백업 → migrate → setup → 확인, 실패하면 옛 실행으로 되돌립니다\n\nsetup 옵션:\n  --lang <en|ko>              Language / 언어 (saved in <home>/language)\n  --non-interactive           묻지 않습니다\n  --accept-license            엔진 라이선스에 동의합니다\n  --agent-dir <경로>          공유 ~/.omo/agent 대신 쓸 전용 에이전트 폴더\n  --notion-token-file <경로>  Notion 토큰 파일(없으면 일정 기능 꺼짐)\n  --access <tailscale|lan|domain>, --domain <https://주소>\n                              외부 접속 선택\n  --engine-only               엔진 설치 단계만 실행합니다\n\n옵션:\n  --version, -v   설치된 zigmini 버전을 출력합니다\n  --help, -h      이 도움말을 출력합니다\n" },
+	permissionNotice: { en: "zigmini permission notice (notice version 1)\n\n1. The zigmini gateway runs the OMO agent with the full-access permission preset.\n2. The full-access preset allows every permission on every target. The agent does not ask for approval for each tool call.\n3. The agent has file read, write and edit tools, and a shell command (bash) tool.\n4. Shell commands run with this macOS account's permissions, without a sandbox or isolation.\n5. The agent uses the network for model API calls, web search (web_search) and web fetching (webfetch).\n6. The agent uses model accounts logged in through auth.json in the agent directory and consumes their usage allowance.\n7. The default agent directory is ~/.omo/agent. Other OMO instances using that directory share its login information (auth.json) and settings (settings.json).\n8. The gateway and bridge run as this macOS user's LaunchAgents. launchd restarts them after an error exit.\n9. Requests from enrolled phone apps run with the same full-access permissions.\n10. If you do not agree, zigmini installs nothing and does not start the gateway or bridge.", ko: "zigmini 권한 안내 (안내문 버전 1)\n\n1. zigmini 게이트웨이는 OMO 에이전트를 권한 프리셋 full-access로 실행합니다.\n2. full-access 프리셋은 모든 권한, 모든 대상에 '허용' 규칙 하나만 둡니다. 그래서 에이전트는 도구를 쓸 때마다 사용자 승인을 받지 않습니다.\n3. 에이전트에는 파일 읽기(read), 쓰기(write), 고치기(edit) 도구와 셸 명령(bash) 도구가 있습니다.\n4. 셸 명령은 샌드박스 없이 이 macOS 사용자 계정의 권한으로 실행됩니다. 격리는 없습니다.\n5. 에이전트는 네트워크를 씁니다: 모델 API 호출, 웹 검색(web_search), 웹 가져오기(webfetch).\n6. 에이전트는 에이전트 폴더의 auth.json에 로그인한 모델 계정을 쓰고, 그 계정의 사용량을 소비합니다.\n7. 기본 에이전트 폴더는 ~/.omo/agent입니다. 같은 폴더를 쓰는 다른 OMO와 로그인 정보(auth.json)와 설정(settings.json)을 같이 씁니다.\n8. 게이트웨이와 브리지는 이 macOS 사용자의 LaunchAgent로 실행되고, 오류로 끝나면 launchd가 다시 시작합니다.\n9. 등록한 폰 앱이 보낸 요청도 같은 full-access 권한으로 실행됩니다.\n10. 동의하지 않으면 zigmini는 아무것도 설치하지 않고, 게이트웨이와 브리지는 시작하지 않습니다." },
+	unknownOption: { en: "Unknown option: {flag}", ko: "알 수 없는 옵션: {flag}" },
+	missingValue: { en: "{flag} requires a value", ko: "{flag} 에 값이 필요합니다" },
+	badValue: { en: "{flag} cannot contain a newline or NUL", ko: "{flag} 값에 줄바꿈이나 NUL 문자를 쓸 수 없습니다" },
+	badLanguage: { en: "--lang must be en or ko", ko: "--lang 은 en 또는 ko입니다" },
+	chooseLanguage: { en: "Choose 1 (English) or 2 (한국어).\n", ko: "1(English) 또는 2(한국어)를 고르세요.\n" },
+	badAccess: { en: "--access must be one of {choices}", ko: "--access 는 {choices} 중 하나입니다" },
+	domainTogether: { en: "Use --domain with --access domain", ko: "--domain 은 --access domain 과 함께 씁니다" },
+	domainRequired: { en: "--access domain requires --domain <https://address>", ko: "--access domain 에는 --domain <https://주소> 가 필요합니다" },
+	platform: { en: "zigmini requires an Apple Silicon (arm64) Mac. (This device: {platform} {arch})", ko: "zigmini는 Apple Silicon(arm64) 맥에서만 동작합니다. (이 기기: {platform} {arch})" },
+	bunVersion: { en: "zigmini requires Bun {min} or newer. (Current: {version}) Run `bun upgrade`.", ko: "zigmini에는 Bun {min} 이상이 필요합니다. (지금: {version}) `bun upgrade`로 올리세요." },
+	loginHint: { en: "Run `{command}` in a terminal and type `/login`.", ko: "모델 계정에 로그인하세요: 터미널에서 `{command}`를 실행한 뒤 `/login`을 입력합니다." },
+	loginBlock: { en: "\n========================================\n{hint}\n========================================\n\n", ko: "\n========================================\n{hint}\n========================================\n\n" },
+	engineLicense: { en: "Type y to accept the engine license: ", ko: "엔진 라이선스에 동의하면 y를 입력하세요: " },
+	engineDone: { en: "Engine: {target} installed and smoke-tested.\n", ko: "엔진: {target} 설치와 기본 동작 확인을 마쳤습니다.\n" },
+	engineDeclined: { en: "Installation stopped because the engine license was not accepted. Non-interactive setup requires --accept-license.\n", ko: "엔진 라이선스에 동의하지 않아 설치를 멈췄습니다. 비대화 설치는 --accept-license 가 필요합니다.\n" },
+	engineFailed: { en: "Engine installation failed: {error}\n", ko: "엔진 설치 실패: {error}\n" },
+	engineChanged: { en: "The engine license has changed. Run `zigmini setup` to accept it again", ko: "엔진 라이선스가 바뀌었습니다. `zigmini setup`으로 다시 동의하세요" },
+	engineSummary: { en: "Sustainable Use License 1.0: personal, non-commercial or internal business use; free non-commercial distribution. Modified by zigmini. Full text: {path}", ko: "Sustainable Use License 1.0: 개인·비상업 또는 내부 업무용 사용, 무료 비상업 배포. zigmini 수정본입니다. 전문: {path}" },
+	notionFile: { en: "Cannot read Notion token file: {path}\n", ko: "Notion 토큰 파일을 읽지 못했습니다: {path}\n" },
+	notionPrompt: { en: "Notion token (leave blank to disable the calendar): ", ko: "Notion 토큰(비우면 일정 기능 꺼짐): " },
+	notionState: { en: "Notion calendar: {state}\n", ko: "Notion 일정: {state}\n" },
+	tokenOn: { en: "on (token present)", ko: "켜짐(토큰 있음)" },
+	tokenOff: { en: "off (no token)", ko: "꺼짐(토큰 없음)" },
+	accessSaved: { en: "External access: {choice} {url} (change with --access)\n", ko: "외부 접속: {choice} {url} (바꾸려면 --access)\n" },
+	accessPrompt: { en: "Choose external access [{choices}, leave blank for this Mac only]: ", ko: "외부 접속을 고르세요 [{choices}, 비우면 맥 안에서만]: " },
+	accessNone: { en: "External access: not selected (web access is limited to this Mac).\n", ko: "외부 접속: 고르지 않음(웹은 맥 안에서만 엽니다. 폰은 나중에 `zigmini setup --access`로 엽니다)\n" },
+	accessInvalid: { en: "External access must be one of {choices}: {answer}\n", ko: "외부 접속은 {choices} 중 하나입니다: {answer}\n" },
+	domainPrompt: { en: "Your domain URL (https://...): ", ko: "자기 도메인 주소(https://...): " },
+	accessFailed: { en: "Cannot configure external access.\n{error}\n", ko: "외부 접속을 정하지 못했습니다.\n{error}\n" },
+	accessDone: { en: "External access: {choice} {url} (app port {port}; phone QR codes use this address)\n", ko: "외부 접속: {choice} {url} (앱 포트 {port}, 폰 등록 QR이 이 주소를 씁니다)\n" },
+	domainOk: { en: "External access checked: {url}/api/enroll/ping responded correctly\n", ko: "외부 접속 확인: {url}/api/enroll/ping 응답 정상\n" },
+	domainWarning: { en: "Warning: cannot reach the gateway at {url} ({detail}). The installation was kept.\n{guide}\n", ko: "경고: {url} 에서 게이트웨이에 닿지 못했습니다({detail}). 설치는 그대로 두었습니다.\n{guide}\n" },
+	home: { en: "Install home: {path}\n", ko: "홈 폴더: {path}\n" },
+	rules: { en: "Install rules file: {path} (empty)\n", ko: "이 설치의 규칙 파일: {path} (비어 있음)\n" },
+	agent: { en: "Agent directory: {path}{kind}\n", ko: "에이전트 폴더: {path}{kind}\n" },
+	dedicated: { en: " (dedicated)", ko: " (전용)" },
+	shared: { en: " (shared)", ko: " (공유)" },
+	providers: { en: "Model accounts: logged in ({count} providers)\n", ko: "모델 계정: 로그인됨(제공자 {count}개)\n" },
+	voice: { en: "Voice: {state} (change in web or app settings)\n", ko: "음성: {state} (웹·앱 설정에서 바꿉니다)\n" },
+	off: { en: "off", ko: "꺼짐" }, on: { en: "on", ko: "켜짐" },
+	startFailed: { en: "Service start failed. Check `zigmini status` and logs in {path}.\n", ko: "서비스 시작에 실패했습니다. `zigmini status`와 로그 폴더 {path}를 확인하세요.\n" },
+	setupDone: { en: "Setup complete.\n  Web: http://127.0.0.1:{port}\n  Status: zigmini status\n  Stop: zigmini stop\n", ko: "설치를 마쳤습니다.\n  웹: http://127.0.0.1:{port}\n  상태 확인: zigmini status\n  멈추기: zigmini stop\n" },
+	setupAccessGuidance: { en: "To use the phone app, first configure external access: `zigmini setup --access <tailscale|lan|domain>`.", ko: "폰 앱을 쓰려면 먼저 외부 접속을 고르세요: `zigmini setup --access <tailscale|lan|domain>`." },
+	webQrGuide: { en: "Open http://127.0.0.1:{port} and choose '설정' (Settings). Scan the app download QR under '앱 내려받기' and the device enrollment QR under '기기 등록'.\n", ko: "http://127.0.0.1:{port} 웹 화면에서 '설정'을 여세요. '앱 내려받기'의 앱 내려받기 QR과 '기기 등록'의 폰 등록 QR을 스캔하세요.\n" },
+	accessGuidance: { en: "To use the phone app, first run `zigmini setup --access <tailscale|lan|domain>`, then `zigmini pair --apk` and `zigmini pair`.", ko: "폰 앱을 쓰려면 먼저 `zigmini setup --access <tailscale|lan|domain>`, 그 뒤 `zigmini pair --apk`, `zigmini pair`를 실행하세요." },
+	globalOverwrite: { en: "Global omo {current} is installed. Replace it with {version}? (y/N): ", ko: "전역 omo {current}이 설치되어 있습니다. {version}으로 덮어쓸까요? (y/N): " },
+	globalKeep: { en: "Keeping global omo {current}; requested version is {version}.\n", ko: "전역 omo {current}을 유지합니다. 요청한 버전은 {version}입니다.\n" },
+	globalDone: { en: "Global omo {version} is available.\n", ko: "전역 omo {version}을 쓸 수 있습니다.\n" },
+	globalFailed: { en: "Global omo installation failed: {error}\nUse the pinned engine command below to log in.\n", ko: "전역 omo 설치 실패: {error}\n아래 고정 엔진 명령으로 로그인하세요.\n" },
+	loginWait: { en: "After logging in, press Enter to check again; type s to skip: ", ko: "로그인한 뒤 Enter로 다시 확인하세요. 건너뛰려면 s를 입력하세요: " },
+	loginWarning: { en: "Warning: Until you log in, the gateway will not answer chats.\n", ko: "경고: 로그인하기 전까지 게이트웨이가 채팅에 답하지 않습니다.\n" },
+	loginPending: { en: "No model account found yet.\n", ko: "아직 로그인한 모델 계정이 없습니다.\n" },
+	domainUrl: { en: "Your domain is not a URL: {text}", ko: "자기 도메인 주소가 URL이 아닙니다: {text}" },
+	domainTls: { en: "Your domain must use https://. TLS is required to protect app credentials in transit.", ko: "자기 도메인은 https:// 주소만 받습니다. 앱의 인증 값이 평문으로 지나가지 않도록 TLS가 필요합니다." },
+	domainFormat: { en: "Use https://<domain>[:port] without a path, query, fragment or user information.", ko: "자기 도메인은 https://<도메인>[:포트] 형식만 받습니다(경로, ?, #, 사용자 정보 없이)." },
+	tailscaleJson: { en: "Cannot read the output of tailscale status --json.", ko: "tailscale status --json 출력을 읽지 못했습니다." },
+	tailscaleState: { en: "Tailscale is not connected (state: {state}). Log in and connect in the Tailscale app.", ko: "Tailscale이 연결되어 있지 않습니다(상태: {state}). Tailscale 앱에서 로그인하고 연결하세요." },
+	tailscaleHost: { en: "Cannot find this Mac's MagicDNS name or 100.x address in Tailscale.", ko: "Tailscale에서 이 맥의 MagicDNS 이름과 100.x 주소를 찾지 못했습니다." },
+	tailscaleFailed: { en: "tailscale status failed with exit code {code}. Check that the Tailscale app is running.", ko: "tailscale status 가 종료 코드 {code}로 실패했습니다. Tailscale 앱이 실행 중인지 확인하세요." },
+	tailscaleGuide: { en: "Tailscale is not installed on this Mac. Follow these steps, then retry the command.\n  1. Mac: install Tailscale from https://tailscale.com/download/mac and log in.\n  2. Phone: install Tailscale from the Play Store and log in with the same account.\n  3. Enable MagicDNS in the Tailscale admin console to use device names.", ko: "Tailscale이 이 맥에 없습니다. 아래 순서로 설치한 뒤 같은 명령을 다시 실행하세요.\n  1. 맥: https://tailscale.com/download/mac 에서 Tailscale을 설치하고 로그인합니다.\n  2. 폰: Play 스토어에서 Tailscale을 설치하고 맥과 같은 계정으로 로그인합니다.\n  3. Tailscale 관리 화면에서 MagicDNS를 켭니다(주소가 기기 이름으로 나옵니다)." },
+	lanMissing: { en: "Cannot find a private IP (10.x, 172.16-31.x, 192.168.x) on the default-route network. Connect to your home Wi-Fi and retry.", ko: "기본 경로 네트워크의 사설 IP(10.x, 172.16-31.x, 192.168.x)를 찾지 못했습니다. 집 Wi-Fi에 연결한 뒤 다시 실행하세요." },
+	proxyIntro: { en: "Check that the reverse proxy forwards this address to this Mac's app port. Caddy example (one Caddyfile block; Caddy obtains the certificate):", ko: "리버스 프록시가 아래 주소를 이 맥의 앱 포트로 넘기는지 확인하세요. Caddy 예시(Caddyfile 한 블록, 인증서는 Caddy가 받습니다):" },
+	proxyEnd: { en: "Forward router port 443 to the proxy host. After changing the settings, run `zigmini doctor` again.", ko: "공유기에서 443 포트를 프록시가 있는 기기로 넘겨야 합니다. 설정을 바꾼 뒤 `zigmini doctor`로 다시 확인합니다." },
+	pingBody: { en: "the response is not from a zigmini gateway", ko: "응답이 zigmini 게이트웨이의 것이 아님" },
+	accessLabel: { en: "External access", ko: "외부 접속" },
+	accessOff: { en: "not selected (app port off)", ko: "고르지 않음(앱 포트 꺼짐)" },
+	accessRead: { en: "Cannot read {file}. Select access again with `zigmini setup --access ...`", ko: "{file}를 읽지 못했습니다. `zigmini setup --access ...`로 다시 고르세요" },
+	accessCheck: { en: "{choice} {url} check failed: {detail}", ko: "{choice} {url} 확인 실패: {detail}" },
+	appOff: { en: "The app port is off. Run `zigmini setup --access <choice>` in a Mac terminal first.", ko: "앱 포트가 꺼져 있습니다. 맥 터미널에서 `zigmini setup --access <선택>`을 먼저 실행하세요." },
+	apiChoice: { en: "Choose one of {choices}.", ko: "선택은 {choices} 중 하나입니다." },
+	apiPing: { en: "{url} check failed: {detail}\n{guide}", ko: "{url} 확인 실패: {detail}\n{guide}" },
+	gatewayDown: { en: "Cannot connect to the gateway. Run `zigmini start`, then try again.", ko: "게이트웨이에 연결하지 못했습니다. `zigmini start`로 시작한 뒤 다시 하세요." },
+	badResponse: { en: "The gateway returned an unexpected response.", ko: "게이트웨이가 알 수 없는 응답을 보냈습니다." },
+	apkUnavailable: { en: "No app (APK) is available in this installation.", ko: "이 설치에는 내려받을 앱(APK)이 없습니다." },
+	apkPermission: { en: "Allow installation from unknown sources", ko: "출처를 알 수 없는 앱 설치 허가가 필요합니다" },
+	enrollmentText: { en: "Phone enrollment QR (one use within {minutes} minutes)\n{qr}Access URL: {url}\nScan with the zigmini phone app. If it expires, run `zigmini pair` for a new QR.\n", ko: "폰 등록 QR ({minutes}분 안에 한 번만 쓸 수 있음)\n{qr}접속 주소: {url}\n폰의 지그미니 앱에서 QR을 찍으세요. 만료되면 `zigmini pair`로 새 QR을 만듭니다.\n" },
+	apkText: { en: "App download QR (zigmini {version}, valid for {minutes} minutes)\n{qr}Access URL: {url}\nScan with the phone camera to download the APK. {permission}. If it expires, run `zigmini pair --apk` for a new QR.\n", ko: "앱 내려받기 QR (지그미니 {version}, {minutes}분 동안 쓸 수 있음)\n{qr}접속 주소: {url}\n폰 카메라로 QR을 찍어 APK를 받으세요. {permission}. 만료되면 `zigmini pair --apk`로 새 QR을 만듭니다.\n" },
+	gatewayResponse: { en: "gateway response {reason}", ko: "게이트웨이 응답 {reason}" },
+	pairFailed: { en: "Cannot create phone enrollment QR: {reason}", ko: "폰 등록 QR을 만들지 못했습니다: {reason}" },
+	apkFailed: { en: "Cannot create app download QR: {reason}", ko: "앱 내려받기 QR을 만들지 못했습니다: {reason}" },
+	readyProgress: { en: "Still starting ({seconds}s elapsed): {health}\n", ko: "아직 준비 중 ({seconds}초 경과): {health}\n" },
+	noHealth: { en: "no health response", ko: "health 응답 없음" },
+	readyWait: { en: "Waiting for the gateway (up to {seconds}s): {url}\n", ko: "게이트웨이 준비를 기다리는 중 (최대 {seconds}초): {url}\n" },
+	readyDone: { en: "Ready: http://127.0.0.1:{port}\n", ko: "준비됨: http://127.0.0.1:{port}\n" },
+	readyFailed: { en: "The gateway was not ready within {seconds}s. Logs: {path}\n", ko: "게이트웨이가 {seconds}초 안에 준비되지 않았습니다. 로그: {path}\n" },
+	launchState: { en: "launchd: {state}, pid={pid}, last exit code={exit}\n", ko: "launchd: {state}, pid={pid}, 마지막 종료 코드={exit}\n" },
+	running: { en: "running", ko: "실행 중" }, stopped: { en: "stopped", ko: "멈춤" }, unloaded: { en: "not loaded", ko: "등록 안 됨" },
+	logLine: { en: "{service} last log line: {line}\n", ko: "{service} 로그 마지막 줄: {line}\n" },
+	noLog: { en: "(no log yet)", ko: "(아직 로그 없음)" },
+	engineRepair: { en: "OMO remains disconnected. Check the bridge log. To reinstall the engine, run `zigmini setup --engine-only --accept-license`.\n", ko: "OMO 연결이 계속 끊겨 있습니다. 브리지 로그를 확인하세요. 엔진을 다시 설치하려면 `zigmini setup --engine-only --accept-license`를 실행하세요.\n" },
+	consentQuestion: { en: "Type '동의' to agree. Any other input or Enter declines: ", ko: "동의하려면 '동의'를 입력하세요. 다른 입력이나 Enter는 동의 안 함입니다: " },
+	consentDeclined: { en: "Nothing was installed because you did not agree. The gateway cannot be used.", ko: "동의하지 않아 아무것도 설치하지 않았습니다. 게이트웨이를 쓸 수 없습니다." },
+	consentValid: { en: "Permission consent: verified (notice version {version}, {date})\n", ko: "권한 동의: 확인됨(안내문 버전 {version}, {date})\n" },
+	consentStale: { en: "The permission notice changed (accepted version {old}, current version {version}). You must agree again.\n", ko: "권한 안내문이 바뀌었습니다(동의한 버전 {old}, 지금 버전 {version}). 다시 동의해야 합니다.\n" },
+	consentSaved: { en: "Permission consent recorded: {path}\n", ko: "권한 동의를 기록했습니다: {path}\n" },
+	configBad: { en: "config.env line {line} is not in KEY=VALUE format", ko: "config.env {line}번째 줄이 KEY=VALUE 형식이 아닙니다" },
+	legacyRefusal: { en: "This Mac uses the old launch method. Run `zigmini migrate`", ko: "이 맥은 옛 실행 방식입니다. `zigmini migrate`를 쓰세요" },
+	foreignPlist: { en: "  This plist was not created by this package: {path}\n", ko: "  이 패키지가 만든 plist가 아닙니다: {path}\n" },
+	protectedFolder: { en: "{package} is inside the macOS protected folder {folder}; launchd cannot run it. Install the package elsewhere.\n", ko: "{package} 는 macOS 보호 폴더({folder}) 안이라 launchd가 실행하지 못합니다. 패키지를 다른 곳에 설치하세요.\n" },
+	badPort: { en: "{port} must be an integer from 1 to 65535.\n", ko: "{port} 값이 1~65535 사이의 정수가 아닙니다.\n" },
+	serviceFailed: { en: "Cannot start {label}: {error}\n", ko: "{label} 시작 실패: {error}\n" },
+	serviceRunning: { en: "Running: {label}\n", ko: "실행 중: {label}\n" },
+	serviceBootstrap: { en: "Cannot register {label}: {error}\n", ko: "{label} 등록 실패: {error}\n" },
+	serviceRegistered: { en: "Registered: {label} ({path})\n", ko: "등록됨: {label} ({path})\n" },
+	schemaRefused: { en: "The bridge was not started. Gateway health ({url}) reports omo=schema_too_new.\n", ko: "브리지를 시작하지 않았습니다. 게이트웨이 health({url})가 omo=schema_too_new를 보입니다.\n" },
+} as const satisfies Record<string, Readonly<Record<Language, string>>>;
+
+export type MessageKey = keyof typeof MESSAGES;
+export function message(lang: Language, key: MessageKey, values: Readonly<Record<string, string | number>> = {}): string {
+	return MESSAGES[key][lang].replace(/\{(\w+)\}/g, (placeholder, name: string) => String(values[name] ?? placeholder));
+}
+
+export function isLanguage(value: unknown): value is Language {
+	return value === "en" || value === "ko";
+}
+
+export function resolveLanguage(home: string, env: Env, read: (path: string) => string | null = (path) => existsSync(path) ? readFileSync(path, "utf8") : null): Language {
+	const file = join(home, LANGUAGE_FILE);
+	const saved = read(file)?.trim();
+	if (isLanguage(saved)) return saved;
+	const locale = env.LC_ALL || env.LC_MESSAGES || env.LANG || "";
+	return locale.toLowerCase().startsWith("ko") ? "ko" : "en";
+}
+
+/** Localize output from the unchanged consent and engine-license modules without changing their receipt hashes. */
+export function localize(text: string, lang: Language): string {
+	if (lang === "ko") return text;
+	for (const entry of Object.values(MESSAGES)) {
+		const names: string[] = [];
+		const pattern = entry.ko.trim().split(/(\{\w+\})/).map((part) => {
+			if (/^\{\w+\}$/.test(part)) { names.push(part.slice(1, -1)); return "([\\s\\S]*?)"; }
+			return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+		}).join("");
+		const match = new RegExp(`^(\\s*)${pattern}(\\s*)$`).exec(text);
+		if (match === null) continue;
+		const values: Record<string, string> = {};
+		for (const [i, name] of names.entries()) values[name] = match[i + 2] ?? "";
+		return (match[1] ?? "") + entry.en.trim().replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder) + (match[names.length + 2] ?? "");
+	}
+	return text.includes("\n") ? text.split("\n").map((line) => localize(line, lang)).join("\n") : text;
+}
+
+/** Call only after consent and after creating the install home. */
+export function saveLanguage(home: string, lang: Language): void {
+	const file = join(home, LANGUAGE_FILE);
+	const text = `${lang}\n`;
+	if (!existsSync(file) || readFileSync(file, "utf8") !== text) writeFileSync(file, text, { mode: 0o600 });
+}

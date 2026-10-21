@@ -1,0 +1,25 @@
+[PTY fixture: engine and global OMO install into temporary roots; only launchd start is injected.]
+Language / 언어 [1] English [2] 한국어: 1
+Install home: <temp>/install
+Install rules file: <temp>/install/rules.md (empty)
+Engine: 5.1.35-zgw.4 installed and smoke-tested.
+Agent directory: <temp>/agent (dedicated)
+Global omo 5.1.35 is available.
+
+========================================
+Run `env OMO_CODING_AGENT_DIR=<temp>/agent omo` in a terminal and type `/login`.
+========================================
+
+After logging in, press Enter to check again; type s to skip: s
+Warning: Until you log in, the gateway will not answer chats.
+Notion token (leave blank to disable the calendar):
+Notion calendar: off (no token)
+Choose external access [tailscale/lan/domain, leave blank for this Mac only]:
+External access: not selected (web access is limited to this Mac).
+Voice: off (change in web or app settings)
+Setup complete.
+  Web: http://127.0.0.1:8700
+  Status: zigmini status
+  Stop: zigmini stop
+To use the phone app, first configure external access: `zigmini setup --access <tailscale|lan|domain>`.
+Open http://127.0.0.1:8700 and choose '설정' (Settings). Scan the app download QR under '앱 내려받기' and the device enrollment QR under '기기 등록'.
