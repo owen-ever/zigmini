@@ -3,10 +3,26 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as live from "../fixtures/compaction-live.ts";
-import { LiveObserver } from "../fixtures/compaction-live-boundaries.ts";
+import { assistantMetadata, LiveObserver } from "../fixtures/compaction-live-boundaries.ts";
 import { GUARDS, options } from "./compaction-live.guards.ts";
 
 for (const guard of GUARDS) test(`compaction live guard: ${guard.name}`, () => guard.run({ live }));
+
+test("failed assistant diagnostics expose only finite metadata", () => {
+	for (const [errorMessage, errorCategory] of [
+		["401 unauthorized PRIVATE_FIXTURE", "authentication"],
+		["429 quota PRIVATE_FIXTURE", "quota"],
+		["403 forbidden PRIVATE_FIXTURE", "permission"],
+		["404 model unavailable PRIVATE_FIXTURE", "model_unavailable"],
+		["request timed out PRIVATE_FIXTURE", "timeout"],
+		["PRIVATE_FIXTURE", "other"],
+	] as const) {
+		const diagnostic = assistantMetadata({ stopReason: "error", errorMessage, content: [{ text: "PRIVATE_FIXTURE" }] });
+		expect(diagnostic).toEqual({ present: true, stopReason: "error", errorCategory, refused: false, contentBlocks: 1 });
+		expect(JSON.stringify(diagnostic)).not.toContain("PRIVATE_FIXTURE");
+	}
+	expect(assistantMetadata(undefined)).toEqual({ present: false, stopReason: null, errorCategory: null, refused: false, contentBlocks: 0 });
+});
 
 test("real GPT fetch boundary rejects exhaustion before an underlying HTTP start and restores fetch", async () => {
 	// Given an HTTP boundary observer and a synthetic transport, not a real provider.

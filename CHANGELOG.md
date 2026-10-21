@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record only finite stop/error metadata when the bounded provider live utility rejects its first assistant response (bug 177). Preserve both failed first live attempts and expose no raw provider error, prompt, reply or credential. Add an offline redaction assertion; no extra provider invocation is authorized or performed by this change.
+
 - Verify real web compaction notices across desktop/mobile and both system color preferences, and preserve twelve native Compose captures with independent light/dark test Activities (bug 177). Keep the existing fixed dark palette and renderer. Record pre-existing mobile navigation overlap as unassigned bug 185 without a CSS change, plus the separate legacy Android enrollment-test expectation (existing bug 182) that currently blocks live compaction verification. No runtime compatibility change or installation step.
 
 - Add a versioned, fail-closed provider compaction live utility with explicit dispatch/query/input/wall budgets, immutable candidate binding, isolated native CLI/RPC sessions, public software facts and first-answer JSON checks (bug 177). Add offline orchestration and bounded executable mutation guards. Keep actual provider invocations and semantic live evidence with the parent; no credential dump, shared settings change or installed-engine replacement.

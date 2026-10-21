@@ -10,6 +10,23 @@ export function record(value: unknown): Record<string, unknown> {
 export function safeModel(value: unknown): string | null {
 	return typeof value === "string" && /^[a-zA-Z0-9_.:[\]-]{1,120}$/.test(value) ? value : null;
 }
+/** A finite diagnostic only; raw provider errors and assistant content are never returned. */
+export function assistantMetadata(message: Record<string, unknown> | undefined) {
+	const stops = ["stop", "length", "toolUse", "error", "aborted"] as const;
+	const error = typeof message?.errorMessage === "string" ? message.errorMessage : "";
+	const category = /401|unauthenticated|unauthorized|authentication|token.*expired/i.test(error) ? "authentication" :
+		/429|rate.?limit|quota/i.test(error) ? "quota" :
+		/403|forbidden|permission.*denied/i.test(error) ? "permission" :
+		/model.*(?:not found|unavailable)|404/i.test(error) ? "model_unavailable" :
+		/timeout|timed out/i.test(error) ? "timeout" : error ? "other" : null;
+	return {
+		present: message !== undefined,
+		stopReason: stops.find((stop) => stop === message?.stopReason) ?? null,
+		errorCategory: category,
+		refused: message?.refused === true,
+		contentBlocks: Array.isArray(message?.content) ? message.content.length : 0,
+	};
+}
 export interface PayloadProof {
 	readonly phase: string;
 	readonly boundary: string;

@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { factPresence, LiveBudget, requireLive, type LiveDriver } from "./compaction-live.ts";
-import { jsonlRecords, LiveObserver, nativeItemHashes, record, safeModel } from "./compaction-live-boundaries.ts";
+import { assistantMetadata, jsonlRecords, LiveObserver, nativeItemHashes, record, safeModel } from "./compaction-live-boundaries.ts";
 import { sha256 } from "./engine-compaction-package-provenance.ts";
 
 export interface NativeInput {
@@ -161,6 +161,7 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 				await Promise.all(handler.pendingPrompts());
 				const messages: Record<string, unknown>[] = runtime.session.messages;
 				const assistant = messages.filter((message) => message.role === "assistant").at(-1);
+				report.lastAssistantDiagnostic = assistantMetadata(assistant);
 				requireLive(assistant?.stopReason === "stop", "assistant_not_normal_stop");
 				observer.observeModel(assistant.responseModel);
 				report.lastAssistantStop = assistant.stopReason;
