@@ -8,7 +8,8 @@ zigmini: a personal AI agent gateway that runs on a Mac. You talk with the agent
 
 - A Mac with Apple Silicon (M chip) and macOS. Intel Macs, Linux and Windows are not supported.
 - [Bun](https://bun.sh) 1.4.0 or later. Bun is the only thing the installation needs. Node.js and npm are not necessary.
-- A model account for the agent (for example a Claude or ChatGPT subscription). You log in after the installation.
+- The agent engine command `omo` (package `omo-ai`), installed globally with Bun. It is required: without it you cannot log in to the model account, and the gateway does not work. Install steps 15 to 18 install it.
+- A model account for the agent (for example a Claude or ChatGPT subscription). You log in with `omo` before `zigmini setup`.
 - (Optional) An Android phone. The gateway serves the app itself.
 - (Optional) To use the phone away from home: Tailscale, or your own domain with an HTTPS reverse proxy.
 
@@ -64,7 +65,7 @@ The gateway runs the agent with the permission preset `full-access`. The agent d
    ```sh
    bun add -g zigmini
    ```
-   - Until `zigmini setup` (step 15) has finished, the other commands print `` 아직 설치를 마치지 않았습니다. 먼저 `zigmini setup`을 실행하세요. `` (the installation is not finished yet; run `zigmini setup` first) on the error output. `--version`, `--help`, `setup`, `consent`, `migrate` and `migrate-run` do not print it. `zigmini --help` also says to run setup first.
+   - Until `zigmini setup` (step 19) has finished, the other commands print `` 아직 설치를 마치지 않았습니다. 먼저 `zigmini setup`을 실행하세요. `` (the installation is not finished yet; run `zigmini setup` first) on the error output. `--version`, `--help`, `setup`, `consent`, `migrate` and `migrate-run` do not print it. `zigmini --help` also says to run setup first.
 9. Check that the shell finds the `zigmini` command.
    ```sh
    zigmini --version
@@ -94,17 +95,30 @@ The gateway runs the agent with the permission preset `full-access`. The agent d
 14. Run the command of step 9 again.
     - If the result is one version line that starts with a number, go to step 15.
     - If the result is still `zsh: command not found: zigmini`, stop the installation. Run `ls "$(bun pm bin -g)"`. If the result does not contain `zigmini`, look for lines that start with `error:` in the output of `bun add -g zigmini` in step 8.
-15. Finish the installation.
-   ```sh
-   zigmini setup
-   ```
+15. Install the agent engine `omo-ai` globally. This step is required. If you skip steps 15 to 18, the gateway does not work. Use the stock version that the gateway pins (`omo` in `src/engine/compat.json`; 5.1.35 at the time of writing).
+    ```sh
+    bun add -g omo-ai@5.1.35
+    ```
+16. Check that the shell finds the `omo` command. The result must be one version line.
+    ```sh
+    omo --version
+    ```
+17. Start `omo`.
+    ```sh
+    omo
+    ```
+18. In `omo`, type `/login` and log in to the model account. Then quit `omo`. The login is stored in the agent folder `~/.omo/agent`, and the gateway uses the same folder.
+19. Finish the installation.
+    ```sh
+    zigmini setup
+    ```
 
 `zigmini setup` does these steps in this order. You can run it again. It keeps the steps that are already done.
 
 1. It shows the permission notice and asks for your consent.
 2. It creates the home folder `~/.zigmini`. If the rules file of this installation (`~/.zigmini/rules.md`) does not exist, it creates an empty one. See "Agent rules" below.
 3. It downloads the pinned version of the agent engine (omo-ai), checks its hash and patches it. The package decides the version (`src/engine/compat.json`; engine 5.1.35 at the time of writing). It shows a summary of the engine license and asks for your consent (`y`).
-4. It checks the agent folder and the login state of the model account. The default agent folder is `~/.omo/agent`. Other OMO installations that use the same folder share the login data. If you are not logged in, it prints a login command. Run that command, then type `/login`.
+4. It checks the agent folder and the login state of the model account. The default agent folder is `~/.omo/agent`. Other OMO installations that use the same folder share the login data. If you are not logged in, it prints a login command and goes on without waiting. Then do steps 17 and 18, and run `zigmini setup` again.
 5. It asks for a Notion token (optional). If you leave it empty, the schedule feature is off.
 6. It asks for the external access method. See "External access" below.
 7. It writes the service settings (`~/.zigmini/config.env`, permission preset `full-access`) and leaves voice off.
@@ -263,7 +277,7 @@ These problems are not fixed yet. Use the workaround until a fix is released.
   zigmini pair --apk
   zigmini pair
   ```
-- **After the installation the agent does not answer and shows no message.** The model account is probably not logged in. The wizard prints only one line, "모델 계정에 로그인하세요: …" (log in to the model account), and goes on without waiting. The `omo` command is not in PATH. Copy the whole `env … omo` command from that line, run it in a terminal on the Mac, type `/login` and finish the login. Then `zigmini setup` shows "모델 계정: 로그인됨" (model account: logged in). To print the line again, run `zigmini setup` again; it keeps the steps that are already done.
+- **After the installation the agent does not answer and shows no message.** The model account is probably not logged in. The wizard prints only one line, "모델 계정에 로그인하세요: …" (log in to the model account), and goes on without waiting. Do install steps 15 to 18 (`bun add -g omo-ai@5.1.35`, `omo`, `/login`). Then run `zigmini setup` again. It shows "모델 계정: 로그인됨" (model account: logged in) and keeps the steps that are already done. If you use `--agent-dir`, start `omo` with `OMO_CODING_AGENT_DIR=<경로> omo` so that it logs in to that folder.
 - Old DB backups, unused engine versions and files left by updates appear in "정리" (Clean up) in the web screen settings. Only the items you select are deleted.
 
 ## Uninstall
