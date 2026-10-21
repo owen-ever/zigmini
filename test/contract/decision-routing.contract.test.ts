@@ -75,9 +75,13 @@ test("real gateway: authenticated races, legacy completeness, recheck, receipt b
 
 		const pathToken = `path_${crypto.randomUUID()}`;
 		const pathCompleted = fixtureTurn(server, a, [pathToken], server.rpcEvents.length);
+		// Improvement 165: a home folder path is held by the security check until the user chooses send on its card.
+		const heldCard = a.wait((event) => event.type === "security-check.held");
 		a.socket.send(JSON.stringify({
 			type: "input.text", conv: "main", data: { text: `/Users/example/project\nZGW_TEST_MAIN_PING ${pathToken}` },
 		}));
+		const heldId = ((await heldCard).data as { id: string }).id;
+		expect((await first.request(`/api/security-check/held/${heldId}`, { method: "POST", body: JSON.stringify({ send: true }) })).status).toBe(200);
 		await pathCompleted;
 		trace.push({ scenario: "cold-main-absolute-path", completion: "native-response-and-gateway-completion" });
 

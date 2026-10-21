@@ -1,0 +1,36 @@
+{
+  "rules": 14,
+  "compileMs": 0.163,
+  "runs": 200,
+  "bun": "1.4.2",
+  "results": {
+    "4KB-clean": {
+      "bytes": 4128,
+      "medianMs": 0.024,
+      "p95Ms": 0.027,
+      "maxMs": 0.057,
+      "findings": 0
+    },
+    "4KB-finding": {
+      "bytes": 4172,
+      "medianMs": 0.024,
+      "p95Ms": 0.027,
+      "maxMs": 0.038,
+      "findings": 1
+    },
+    "100KB-clean": {
+      "bytes": 102426,
+      "medianMs": 0.5,
+      "p95Ms": 0.523,
+      "maxMs": 0.562,
+      "findings": 0
+    },
+    "100KB-finding": {
+      "bytes": 102470,
+      "medianMs": 0.503,
+      "p95Ms": 0.598,
+      "maxMs": 1.71,
+      "findings": 1
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { join, normalize } from "node:path";
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { createSttProvider } from "./adapters/voice/stt.ts";
 import { createTtsProvider, speakableText, splitForTts } from "./adapters/voice/tts.ts";
+import { handleHeld, handleSecurityCheckSetting, MessageGuard, SECURITY_CHECK_PATH, SECURITY_HELD_PATH, SecurityCheckError, defaultChecker } from "./security-check.ts";
 import { handleVoiceInstall, handleVoiceSetting, routeVoiceApi, VOICE_INSTALL_PATH, VOICE_SETTING_PATH, voiceGate, voiceUpdated } from "./voice-api.ts";
 import { readVoiceSetting, VoiceSetting } from "./voice-setting.ts";
 import { applyVoiceAgents } from "./voice/agents.ts";
@@ -145,6 +146,9 @@ const updateApi: UpdateApiDeps = {
 };
 
 let publish: (envelope: Envelope) => void = () => {};
+const messageGuard = new MessageGuard(defaultChecker(), runtimePaths().securityCheckFile, (held) => publish({
+	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: held.conv, type: "security-check.held", data: held,
+}));
 const hub = new Hub(
 	store,
 	dialogs,
@@ -164,6 +168,7 @@ const hub = new Hub(
 			build: process.env.ZGW_BUILD_SHA,
 		}),
 		usageReport: createUsageReport({ dir: agentDir(), inContainer: existsSync("/.dockerenv") }),
+		guard: messageGuard,
 	},
 	(e) => publish(e),
 );
@@ -302,7 +307,7 @@ const decisions = new DecisionService(store, {
 }, (data) => publish({
 	v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(),
 	conv: data.decision.ownerConv, type: "decision.updated", data,
-}), { onHistory: (event) => hub.publishStored(event) });
+}), { onHistory: (event) => hub.publishStored(event), guard: messageGuard });
 hub.attachDecisions(decisions);
 const summarizer = new SpeechSummarizer(omo, {
 	sessionDir: config.omoSessionDir,
@@ -461,6 +466,9 @@ async function handleClient(ws: ServerWebSocket<Conn>, raw: string): Promise<voi
 					ws.send(envelope("error", { message: "approval_not_pending", actionId: msg.data.actionId }, msg.conv));
 				}
 			} catch (error) {
+				if (error instanceof SecurityCheckError) {
+					return;
+				}
 				if (!(error instanceof DecisionStoreError)) throw error;
 				ws.send(envelope("error", {
 					message: error.code, actionId: msg.data.actionId,
@@ -621,6 +629,18 @@ async function handle(req: Request, srv: Server<Conn>, trusted: boolean): Promis
 			publish(e);
 			void syncVoiceAgents(e.data.enabled);
 		});
+		if (response) return response;
+	}
+	if (url.pathname === SECURITY_HELD_PATH || url.pathname.startsWith(`${SECURITY_HELD_PATH}/`)) {
+		const response = await handleHeld(req, url, messageGuard, (id, outcome) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "security-check.resolved", data: { id, outcome },
+		}));
+		if (response) return response;
+	}
+	if (url.pathname === SECURITY_CHECK_PATH) {
+		const response = await handleSecurityCheckSetting(req, trusted, messageGuard, (enabled) => publish({
+			v: PROTOCOL_VERSION, id: crypto.randomUUID(), ts: new Date().toISOString(), conv: "*", type: "security-check.updated", data: { enabled },
+		}));
 		if (response) return response;
 	}
 	if (url.pathname === PROFILE_ICON_PATH) {

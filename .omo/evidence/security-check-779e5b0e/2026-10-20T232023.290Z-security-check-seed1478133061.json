@@ -1,0 +1,191 @@
+{
+  "target": "improvement 165 message security check (src/security-check.ts)",
+  "seed": 1478133061,
+  "count": 16,
+  "candidates": 125,
+  "excluded": {},
+  "ms": 1520,
+  "results": [
+    {
+      "id": "src/security-check.ts#relational-flip#0#for (let index = 0; index < texts.length; index++) {",
+      "file": "src/security-check.ts",
+      "line": 143,
+      "operator": "relational-flip",
+      "before": "\t\tfor (let index = 0; index < texts.length; index++) {",
+      "after": "\t\tfor (let index = 0; index <= texts.length; index++) {",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 51
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#if (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "file": "src/security-check.ts",
+      "line": 262,
+      "operator": "statement-deletion",
+      "before": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "after": "",
+      "killedBy": "setting-api-get-put-and-errors: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/security-check.ts#logical-flip#0#if (address === null || network === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) return false;",
+      "file": "src/security-check.ts",
+      "line": 103,
+      "operator": "logical-flip",
+      "before": "\tif (address === null || network === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) return false;",
+      "after": "\tif (address === null && network === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) return false;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 69
+    },
+    {
+      "id": "src/security-check.ts#negation-removal#0#if (!send) return \"dropped\";",
+      "file": "src/security-check.ts",
+      "line": 247,
+      "operator": "negation-removal",
+      "before": "\t\tif (!send) return \"dropped\";",
+      "after": "\t\tif (send) return \"dropped\";",
+      "killedBy": "hold-keeps-the-send-until-the-user-decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/security-check.ts#equality-flip#0#const at = match.index + (rule.group === 0 ? 0 : match[0].indexOf(value));",
+      "file": "src/security-check.ts",
+      "line": 156,
+      "operator": "equality-flip",
+      "before": "\t\t\t\t\tconst at = match.index + (rule.group === 0 ? 0 : match[0].indexOf(value));",
+      "after": "\t\t\t\t\tconst at = match.index + (rule.group !== 0 ? 0 : match[0].indexOf(value));",
+      "killedBy": "occurrences-carry-value-line-and-column: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 53
+    },
+    {
+      "id": "src/security-check.ts#equality-flip#1#if (address === null || network === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) return false;",
+      "file": "src/security-check.ts",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\tif (address === null || network === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) return false;",
+      "after": "\tif (address === null || network !== null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) return false;",
+      "killedBy": "allow-list-and-entropy-filter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/security-check.ts",
+      "line": 264,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "",
+      "killedBy": "setting-api-get-put-and-errors: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/security-check.ts#number-shift#0#if (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "file": "src/security-check.ts",
+      "line": 262,
+      "operator": "number-shift",
+      "before": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 403 });",
+      "after": "\tif (!trusted) return Response.json({ error: \"forbidden\" }, { status: 404 });",
+      "killedBy": "setting-api-get-put-and-errors: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 54
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#if (host === domain || host.endsWith(`.${domain}`)) return true;",
+      "file": "src/security-check.ts",
+      "line": 115,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (host === domain || host.endsWith(`.${domain}`)) return true;",
+      "after": "",
+      "killedBy": "allow-list-and-entropy-filter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/security-check.ts#return-change#0#if (req.method !== \"PUT\") return null;",
+      "file": "src/security-check.ts",
+      "line": 261,
+      "operator": "return-change",
+      "before": "\tif (req.method !== \"PUT\") return null;",
+      "after": "\tif (req.method !== \"PUT\") return \"context_changed\";",
+      "killedBy": "setting-api-get-put-and-errors: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 51
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#if (!entry) return null;",
+      "file": "src/security-check.ts",
+      "line": 245,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!entry) return null;",
+      "after": "",
+      "killedBy": "hold-keeps-the-send-until-the-user-decides: undefined is not an object (evaluating 'entry.send')",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/security-check.ts#number-shift#1#const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;",
+      "file": "src/security-check.ts",
+      "line": 104,
+      "operator": "number-shift",
+      "before": "\tconst mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;",
+      "after": "\tconst mask = prefix === 0 ? 1 : (0xffffffff << (32 - prefix)) >>> 0;",
+      "killedBy": null,
+      "verdict": "survived",
+      "ms": 46
+    },
+    {
+      "id": "src/security-check.ts#equality-flip#0#if (req.method !== \"PUT\") return null;",
+      "file": "src/security-check.ts",
+      "line": 261,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"PUT\") return null;",
+      "after": "\tif (req.method === \"PUT\") return null;",
+      "killedBy": "setting-api-get-put-and-errors: null is not an object (evaluating '(await call(put({ enabled: !1 }), !1)).status')",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/security-check.ts#logical-flip#0#if (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) continue;",
+      "file": "src/security-check.ts",
+      "line": 154,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) continue;",
+      "after": "\t\t\t\t\tif (rule.minEntropy !== undefined || entropy(value) < rule.minEntropy) continue;",
+      "killedBy": "allow-list-and-entropy-filter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 48
+    },
+    {
+      "id": "src/security-check.ts#number-shift#0#regex.lastIndex = 0;",
+      "file": "src/security-check.ts",
+      "line": 148,
+      "operator": "number-shift",
+      "before": "\t\t\t\tregex.lastIndex = 0;",
+      "after": "\t\t\t\tregex.lastIndex = 1;",
+      "killedBy": "each-kind-is-counted-without-values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 49
+    },
+    {
+      "id": "src/security-check.ts#equality-flip#0#if (entry.domain !== undefined && rule === \"email\") {",
+      "file": "src/security-check.ts",
+      "line": 112,
+      "operator": "equality-flip",
+      "before": "\t\tif (entry.domain !== undefined && rule === \"email\") {",
+      "after": "\t\tif (entry.domain === undefined && rule === \"email\") {",
+      "killedBy": "each-kind-is-counted-without-values: undefined is not an object (evaluating 'entry.domain.toLowerCase')",
+      "verdict": "killed",
+      "ms": 45
+    }
+  ],
+  "survivors": [
+    "src/security-check.ts#relational-flip#0#for (let index = 0; index < texts.length; index++) {",
+    "src/security-check.ts#logical-flip#0#if (address === null || network === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) return false;",
+    "src/security-check.ts#number-shift#1#const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;"
+  ]
+}

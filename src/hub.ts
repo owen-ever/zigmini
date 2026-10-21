@@ -13,6 +13,7 @@ import { isVersionCommand, VERSION_COMMAND } from "./version.ts";
 import { isUsageCommand, USAGE_COMMAND } from "./usage.ts";
 import { MessageReferenceError, referencedInput, resolveMessageReferences } from "./message-references.ts";
 import { readProfile } from "./profile.ts";
+import type { MessageGuard } from "./security-check.ts";
 
 export type Broadcast = (envelope: Envelope) => void;
 
@@ -59,6 +60,8 @@ export interface HubOptions {
 	versionReport?: () => Promise<string>;
 	/** Answers `/usage` (model account usage) as a notice; the command never reaches omo. */
 	usageReport?: () => Promise<string>;
+	/** Improvement 165: the security check of user text; a finding keeps the text from omo and the store. */
+	guard?: Pick<MessageGuard, "check" | "hold">;
 }
 
 /** Anthropic rejects images over 5 MB; bigger attachments reach the agent as a file path only. */
@@ -770,7 +773,7 @@ export class Hub {
 	}
 
 	/** `images` are names of files already uploaded to the media folder; unknown names are dropped. */
-	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown): Promise<void> {
+	async sendText(convId: string, text: string, src: Source, trust: Trust, images: string[] = [], referenceIds?: unknown, checked = false): Promise<void> {
 		if (this.maintenanceId) throw new MaintenanceError("maintenance_held");
 		const conv = this.store.getConversation(convId);
 		if (!conv) throw new Error(`unknown_conversation:${convId}`);
@@ -792,6 +795,13 @@ export class Hub {
 			throw new MessageReferenceError("message_reference_images_unavailable");
 		}
 		if (!body && attached.length === 0 && references.length === 0) return;
+		// Improvement 165: a finding holds the message in gateway memory. The guard sends the card with the values to the
+		// user's screens only (never stored, never in a prompt); the user's "send" runs this call again with checked.
+		const found = checked ? null : this.options.guard?.check([prompt.text]);
+		if (found) {
+			this.options.guard!.hold(convId, "message", found, () => this.sendText(convId, text, src, trust, images, referenceIds, true), body);
+			return;
+		}
 		const input = this.store.acceptMainUser(convId, {
 			text: body, src, trust, ...(attached.length ? { images: attached } : {}),
 			...(references.length ? { references } : {}),

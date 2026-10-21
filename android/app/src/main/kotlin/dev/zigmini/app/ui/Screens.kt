@@ -189,6 +189,7 @@ class AppActions(
     val removeAttachment: (String) -> Unit = {},
     val interrupt: () -> Unit = {},
     val answer: (ActionAnswer) -> Unit = {},
+    val decideHeld: (String, Boolean) -> Unit = { _, _ -> },
     val setMemoOpen: (Boolean) -> Unit = {},
     val editMemo: (String) -> Unit = {},
     /** Opens the photo picker for the memo; the memo keeps at most MEMO_MAX_IMAGES photos. */
@@ -978,6 +979,7 @@ private fun MessageList(
                     fontSize = 13.sp,
                     modifier = Modifier.padding(start = 64.dp, end = 16.dp, top = 2.dp, bottom = 2.dp),
                 )
+                is ChatItem.Held -> HeldCard(item, online, actions)
                 is ChatItem.Action -> MessageRow(profile.agentName, agent, clock(item.ts), if (item.request.permission) "권한 요청" else "질문", nameColor = Zig.botName) {
                     ActionCard(item, inbox, online, actions)
                 }
@@ -1100,6 +1102,24 @@ private fun ReferenceTag(reference: MessageReference, modifier: Modifier = Modif
  * alias) shows and answers that decision in place, through the same body and requests as its inbox item; until the
  * decision is known the card reads as asked and sends nothing. A truly legacy card keeps its one-tap socket controls.
  */
+/** Improvement 165: the security check card; the values come from the gateway, never from the engine. */
+@Composable
+private fun HeldCard(item: ChatItem.Held, online: Boolean, actions: AppActions) {
+    Column(Modifier.padding(start = 64.dp, end = 16.dp, top = 4.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(if (item.source == "answer") "보안검사 결과 (확인함 답)" else "보안검사 결과", color = Zig.text, fontSize = 14.sp)
+        for (v in item.values) Text("${v.label}  ${v.value}  (${v.line}줄 ${v.column}칸)", color = Zig.text, fontSize = 13.sp)
+        val resolved = item.resolved
+        if (resolved != null) Text(resolved, color = Zig.muted, fontSize = 13.sp)
+        else {
+            Text("이 값들을 노출해도 되겠습니까? 보내기를 누르면 원래 메시지를 그대로 엔진에 보냅니다.", color = Zig.muted, fontSize = 13.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton("보내기", Zig.ok, enabled = online) { actions.decideHeld(item.key, true) }
+                PillButton("보내지 않기", Zig.neutral, enabled = online) { actions.decideHeld(item.key, false) }
+            }
+        }
+    }
+}
+
 @Composable
 fun ActionCard(item: ChatItem.Action, inbox: InboxState, online: Boolean, actions: AppActions) {
     val card = item.request

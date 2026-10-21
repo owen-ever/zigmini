@@ -163,6 +163,13 @@ The profile sits at the bottom of the sidebar.
 
 In a name field, Enter saves and Esc cancels. Leaving the field also saves. Names are stored on the gateway. If that fails, only this browser shows the new name.
 
+#### Security check (보안검사)
+
+- "보안검사 켜짐/꺼짐" (security check on/off) turns the check of your messages on or off. It is on by default and the gateway keeps the choice.
+- When a message holds a private key, token, password, cookie, home folder path, internal address or similar value, it is not sent. A "보안검사 결과" card in the chat lists each value, its kind and its line and column.
+- "보내기" (send) sends the original message to the agent. "보내지 않기" (don't send) drops it and puts the text back in the input box.
+- An answer typed in the inbox is checked the same way; its card shows in the chat.
+
 #### Update (업데이트)
 
 - The current and new versions are shown.

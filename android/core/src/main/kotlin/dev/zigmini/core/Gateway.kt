@@ -220,6 +220,18 @@ class GatewayApi(
         return call(withAuth(Request.Builder().url(url)).post(body)).use { interpretAnswer(it.code, bodyJson(it)) }
     }
 
+    /** `POST /api/security-check/held/:id` (improvement 165): "sent" or "dropped"; null when the gateway no longer holds it. */
+    fun decideHeld(id: String, send: Boolean): String? {
+        val url = base.newBuilder().addPathSegments("api/security-check/held").addPathSegment(id).build()
+        val body = buildJsonObject { put("send", send) }.toString().toRequestBody(JSON_TYPE)
+        return call(withAuth(Request.Builder().url(url)).post(body)).use { res ->
+            if (res.code == 404) return@use null
+            val json = bodyJson(res)
+            if (!res.isSuccessful) throw GatewayException(res.code, json.str("message") ?: json.str("error") ?: "http_${res.code}")
+            json.str("outcome")
+        }
+    }
+
     fun ttsSummary(text: String): String = ok(postJson("api/tts/summary", text)).str("summary").orEmpty()
 
     fun tts(text: String): ByteArray = call(postJson("api/tts", text)).use { res ->
