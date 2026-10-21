@@ -14,6 +14,7 @@ import { isUsageCommand, USAGE_COMMAND } from "./usage.ts";
 import { MessageReferenceError, referencedInput, resolveMessageReferences } from "./message-references.ts";
 import { readProfile } from "./profile.ts";
 import type { MessageGuard } from "./security-check.ts";
+import { nativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 
 export type Broadcast = (envelope: Envelope) => void;
 
@@ -36,6 +37,7 @@ const HISTORY_MAX_PAGE = 500;
 const HISTORY_MAX_RESUME = 1000;
 
 export interface HubOptions {
+	replies?: NativeReplyObserver;
 	cwd: string;
 	sessionDir: string;
 	permissionPreset: string;
@@ -195,7 +197,7 @@ interface SessionEntry {
 	customType?: string;
 	data?: unknown;
 	details?: { notification_id?: string };
-	message?: { role?: string; content?: ContentPart[] | string; stopReason?: string; clientInputId?: string };
+	message?: { role?: string; content?: ContentPart[] | string; stopReason?: string; errorMessage?: string; clientInputId?: string };
 }
 
 interface EntriesResult {
@@ -343,6 +345,20 @@ export class Hub {
 
 	attachOmo(omo: OmoRpc): void {
 		this.omo = omo;
+	}
+
+	/** Explicit mode activation snapshots every existing main source before admitting new occurrences. */
+	async notificationBaseline(): Promise<void> {
+		for (const conv of this.store.listConversations()) {
+			if (!conv.threadId) continue;
+			const { sessionId } = await this.ensureSession(conv);
+			const generation = this.generation;
+			const revision = this.options.replies?.revision();
+			const result = await this.requireOmo().command<EntriesResult>("get_entries", { sessionId });
+			if (generation !== this.generation || this.omoStatus !== "ready" || this.rt(conv.id).sessionId !== sessionId ||
+				this.store.getConversation(conv.id)?.threadId !== conv.threadId) throw new Error("reply_baseline_discarded");
+			if (revision !== undefined) this.options.replies?.observe({ sessionPath: conv.threadId, conv: conv.id, title: conv.title }, result.entries, revision);
+		}
 	}
 
 	attachDecisions(decisions: DecisionService): void {
@@ -760,6 +776,10 @@ export class Hub {
 				} else if (this.hasUnfinishedTurn(conv.id)) await this.recoverConversation(current);
 				else if (this.openQuestionCards(conv.id, this.conversationScope(conv.id)).size > 0) await this.ensureSession(current);
 				else if (this.store.unreportedWorkUpdates(conv.id).length > 0 || this.workSummary(conv.id).length > 0) await this.ensureSession(current);
+				if (this.options.replies?.settings().mode === "all-replies" && current.threadId) {
+					await this.ensureSession(this.store.getConversation(conv.id) ?? current);
+					await this.syncLedger(conv.id);
+				}
 				// Opening main comes first. A notification ACK or worker reconciliation cannot hold readiness.
 				void this.notifyWorkUpdates(conv.id);
 			} catch (error) {
@@ -1700,6 +1720,16 @@ export class Hub {
 		}
 		const rt = this.rt(conv);
 		switch (event.type) {
+			case "entry_appended": {
+				// Native emits message_end before persistence; this later event closes that gap.
+				const entry = nativeReplyEntry(event.entry);
+				if (entry && this.options.replies) {
+					this.options.replies.observe({ sessionPath: owner.sessionPath, conv, title: this.store.getConversation(conv)?.title ?? "Reply" },
+						[entry], this.options.replies.revision());
+					return;
+				}
+				return this.options.replies ? this.syncLedger(conv) : undefined;
+			}
 			case "agent_start":
 				rt.run++;
 				rt.running = true;
@@ -1762,7 +1792,7 @@ export class Hub {
 				}
 				rt.itemId = null;
 				rt.itemText = "";
-				return;
+				return this.options.replies ? this.syncLedger(conv) : undefined;
 			}
 			case "tool_execution_start":
 				this.emit(conv, "progress.update", {
@@ -2240,6 +2270,7 @@ export class Hub {
 	}
 
 	private async readLedger(conv: string): Promise<void> {
+		const replyRevision = this.options.replies?.revision();
 		const rt = this.rt(conv);
 		const generation = this.generation;
 		const sessionId = rt.sessionId;
@@ -2256,7 +2287,10 @@ export class Hub {
 				const result = await this.requireOmo().command<EntriesResult>("get_entries", { sessionId, since });
 				logLedgerRead(conv, "since", result);
 				if (!current()) throw new LedgerReadDiscarded();
-				this.store.appendLedger(conv, { sessionPath, durableId, lastEntryId: since }, ledgerEntries(result.entries), result.leafId);
+				const entries = ledgerEntries(result.entries);
+				// Persist notification identity before advancing the native history cursor.
+				if (replyRevision !== undefined) this.options.replies?.observe({ sessionPath, conv, title: this.store.getConversation(conv)?.title ?? "Reply" }, result.entries, replyRevision);
+				this.store.appendLedger(conv, { sessionPath, durableId, lastEntryId: since }, entries, result.leafId);
 				return;
 			} catch (error) {
 				if (!(error instanceof OmoCommandError) || !error.code.startsWith("Entry not found")) throw error;
@@ -2266,10 +2300,13 @@ export class Hub {
 		// A full read is the one unbounded response the ledger asks for: one at a time across conversations.
 		const rebuild = this.ledgerRebuilds.then(async () => {
 			if (!current()) throw new LedgerReadDiscarded();
+			const rebuildReplyRevision = this.options.replies?.revision();
 			const result = await this.requireOmo().command<EntriesResult>("get_entries", { sessionId });
 			logLedgerRead(conv, "full", result);
 			if (!current()) throw new LedgerReadDiscarded();
-			this.store.rebuildLedger(conv, sessionPath, durableId, ledgerEntries(result.entries), result.leafId);
+			const entries = ledgerEntries(result.entries);
+			if (rebuildReplyRevision !== undefined) this.options.replies?.observe({ sessionPath, conv, title: this.store.getConversation(conv)?.title ?? "Reply" }, result.entries, rebuildReplyRevision);
+			this.store.rebuildLedger(conv, sessionPath, durableId, entries, result.leafId);
 		});
 		this.ledgerRebuilds = rebuild.catch(() => undefined);
 		await rebuild;

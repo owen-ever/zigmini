@@ -54,7 +54,12 @@ export async function within<T>(promise: Promise<T>, label: string, timeoutMs = 
 export function startQuestionRpc() {
 	const peers = new Set<ServerWebSocket<RpcPeer>>();
 	const pendingQuestions = new Map<string, Record<string, unknown>>();
+	let entries: Record<string, unknown>[] = [];
 	let sessionId: string | null = null;
+	const sessions = new Map<string, { sessionId: string; sessionPath: string; status: string; role: string; conv: string; workId?: string }>();
+	const workEntries = new Map<string, Record<string, unknown>[]>();
+	const promptedWorks = new Set<string>();
+	const workWaiters = new Map<string, (() => void)[]>();
 	const server = Bun.serve<RpcPeer>({
 		hostname: "127.0.0.1",
 		port: 0,
@@ -94,10 +99,15 @@ export function startQuestionRpc() {
 					case "get_protocol_info":
 						data = { mode: "multi" };
 						break;
-					case "open_session":
-						sessionId = "rpc-question-main";
+					case "open_session": {
+						const context = message.context as Record<string, string> | undefined;
+						const workId = context?.zgw_work;
+						const openedId = workId ? `rpc-work-${workId}` : "rpc-question-main";
+						if (!workId) sessionId = openedId;
+						sessions.set(openedId, { sessionId: openedId, sessionPath: String(message.sessionPath),
+							status: "open", role: workId ? "work" : "main", conv: context?.zgw_conv ?? "main", ...(workId ? { workId } : {}) });
 						data = {
-							sessionId,
+							sessionId: openedId,
 							state: {
 								isStreaming: false,
 								autoCompactionEnabled: true,
@@ -105,8 +115,34 @@ export function startQuestionRpc() {
 							},
 						};
 						break;
+					}
+					case "list_sessions":
+						data = { sessions: [...sessions.values()] };
+						break;
+					case "extension_request":
+						if (message.name === "zgw.work_identity") data = sessions.get(String(message.sessionId)) ?? {};
+						break;
+					case "prompt": {
+						const workId = sessions.get(String(message.sessionId))?.workId;
+						if (workId) {
+							promptedWorks.add(workId);
+							for (const resolve of workWaiters.get(workId) ?? []) resolve();
+							workWaiters.delete(workId);
+						}
+						data = { disposition: "started" };
+						break;
+					}
 					case "get_entries":
-						data = { entries: [], leafId: null };
+						{
+							const selected = workEntries.get(String(message.sessionId)) ?? (String(message.sessionId) === sessionId ? entries : []);
+							const linked: Record<string, unknown>[] = selected.map((entry, index) => ({ parentId: index === 0 ? null : selected[index - 1]?.id ?? null, ...entry }));
+							const since = message.since === undefined ? -1 : linked.findIndex((entry) => entry.id === message.since);
+							if (message.since !== undefined && since < 0) {
+								ws.send(JSON.stringify({ type: "response", id, command: type, success: false, error: `Entry not found: ${String(message.since)}` }));
+								return;
+							}
+							data = { entries: linked.slice(since + 1), leafId: selected.at(-1)?.id ?? null };
+						}
 						break;
 				}
 				ws.send(JSON.stringify({ type: "response", id, command: type, success: true, data }));
@@ -144,6 +180,28 @@ export function startQuestionRpc() {
 		url: `ws://127.0.0.1:${server.port}`,
 		emitQuestion,
 		emitEvent,
+		appendEntry(entry: Record<string, unknown>, live = true) {
+			entries.push(entry);
+			if (live) {
+				emitEvent({ type: "message_end", message: entry.message });
+				emitEvent({ type: "entry_appended", entry });
+			}
+		},
+		setEntries(value: Record<string, unknown>[]) { entries = value; },
+		waitForWorkPrompt(workId: string): Promise<void> {
+			if (promptedWorks.has(workId)) return Promise.resolve();
+			return within(new Promise<void>((resolve) => workWaiters.set(workId, [...(workWaiters.get(workId) ?? []), resolve])), "native work prompt");
+		},
+		appendWorkEntry(workId: string, entry: Record<string, unknown>, live = true) {
+			const sid = `rpc-work-${workId}`;
+			workEntries.set(sid, [...(workEntries.get(sid) ?? []), entry]);
+			if (live) {
+				for (const peer of peers) {
+					peer.send(JSON.stringify({ type: "message_end", sessionId: sid, message: entry.message }));
+					peer.send(JSON.stringify({ type: "entry_appended", sessionId: sid, entry }));
+				}
+			}
+		},
 		stop: () => server.stop(true),
 	};
 }
@@ -155,10 +213,12 @@ export async function startQuestionGateway(root: string, port: number, lanPort: 
 	mkdirSync(join(root, "sessions"), { recursive: true });
 	mkdirSync(join(root, "work"), { recursive: true });
 	writeFileSync(tokenFile, "question-contract-token");
+	// Preserve the toolchain environment, not settings, paths or credential overrides from another gateway.
+	const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("ZGW_") && key !== "ZIGMINI_HOME"));
 	const child = Bun.spawn(["bun", "src/main.ts"], {
 		cwd: QUESTION_ROOT,
 		env: {
-			...process.env,
+			...inherited,
 			HOME: root,
 			ZIGMINI_HOME: root,
 			ZGW_HOST: "127.0.0.1",

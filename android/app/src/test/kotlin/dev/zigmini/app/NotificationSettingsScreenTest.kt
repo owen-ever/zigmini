@@ -1,0 +1,98 @@
+package dev.zigmini.app
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import dev.zigmini.app.ui.AppActions
+import dev.zigmini.app.ui.ZigApp
+import dev.zigmini.app.ui.ZigTheme
+import dev.zigmini.core.GatewayEntry
+import dev.zigmini.core.GatewaySocket
+import dev.zigmini.core.NotificationMode
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w390dp-h844dp-xxhdpi")
+open class NotificationSettingsScreenTest {
+    @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+    private val a = GatewayEntry("a".repeat(32), "https://a.example", 1, name = "지그")
+    private val b = GatewayEntry("b".repeat(32), "https://b.example", 2, name = "오피스")
+    private val picked = mutableListOf<NotificationMode>()
+    private val switched = mutableListOf<String>()
+    protected open val width = 390
+
+    private fun show(mode: NotificationMode, multiple: Boolean, saving: Boolean = false, loading: Boolean = false, error: String? = null) {
+        val state = UiState(screen = Screen.Chat, statusOpen = true, activeGateway = a.gatewayId,
+            gateways = if (multiple) listOf(a, b) else listOf(a), connection = GatewaySocket.State.OPEN,
+            notificationMode = mode, notificationsSaving = saving, notificationsLoading = loading, notificationsError = error)
+        rule.setContent { ZigTheme { ZigApp(state, AppActions(setNotificationMode = { picked += it }, selectGateway = { switched += it })) } }
+    }
+
+    private fun capture(mode: NotificationMode, multiple: Boolean) {
+        rule.onNodeWithTag("notification-settings").assertIsDisplayed()
+        rule.onNodeWithText("확인함 알림만").assertIsDisplayed()
+        rule.onNodeWithText("모든 답장 알림").assertIsDisplayed()
+        rule.onNodeWithTag("notification-${mode.wire}").assertIsSelected()
+        if (multiple) {
+            rule.onNodeWithTag("status-gateway-${b.gatewayId}").performClick()
+            rule.runOnIdle { assertEquals(listOf(b.gatewayId), switched) }
+        } else {
+            rule.onNodeWithTag("status-gateways").assertDoesNotExist()
+        }
+        rule.waitForIdle()
+        val view = rule.activity.window.decorView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
+        val file = File("build/screenshots/notifications-${mode.wire}-${if (multiple) "multi" else "single"}-$width.png")
+        file.parentFile!!.mkdirs()
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun inboxModeWithOneGateway() { show(NotificationMode.INBOX_ONLY, false); capture(NotificationMode.INBOX_ONLY, false) }
+    @Test fun allRepliesWithOneGateway() { show(NotificationMode.ALL_REPLIES, false); capture(NotificationMode.ALL_REPLIES, false) }
+    @Test fun inboxModeWithMultipleGateways() { show(NotificationMode.INBOX_ONLY, true); capture(NotificationMode.INBOX_ONLY, true) }
+    @Test fun allRepliesWithMultipleGateways() { show(NotificationMode.ALL_REPLIES, true); capture(NotificationMode.ALL_REPLIES, true) }
+    @Test fun modeSelectionUsesTheSharedSettingsAction() {
+        show(NotificationMode.INBOX_ONLY, false)
+        rule.onNodeWithTag("notification-all-replies").performClick()
+        rule.runOnIdle { assertEquals(listOf(NotificationMode.ALL_REPLIES), picked) }
+    }
+    @Test fun savingDisablesBothChoicesAndShowsStatus() {
+        show(NotificationMode.INBOX_ONLY, false, saving = true)
+        rule.onNodeWithTag("notification-inbox-only").assertIsNotEnabled()
+        rule.onNodeWithTag("notification-all-replies").assertIsNotEnabled()
+        rule.onNodeWithText("저장 중").assertIsDisplayed()
+    }
+    @Test fun loadingDisablesChoicesAndShowsStatus() {
+        show(NotificationMode.INBOX_ONLY, false, loading = true)
+        rule.onNodeWithTag("notification-all-replies").assertIsNotEnabled()
+        rule.onNodeWithText("불러오는 중").assertIsDisplayed()
+    }
+    @Test fun errorsAreVisibleWithARetryAction() {
+        show(NotificationMode.INBOX_ONLY, false, error = "알림 설정 읽기 실패")
+        rule.onNodeWithText("알림 설정 읽기 실패").assertIsDisplayed()
+        rule.onNodeWithText("다시 시도").assertIsDisplayed()
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w320dp-h700dp-xxhdpi")
+class NotificationSettingsNarrowScreenTest : NotificationSettingsScreenTest() {
+    override val width = 320
+}

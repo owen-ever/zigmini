@@ -16,6 +16,7 @@ A native app (Kotlin + Jetpack Compose) that gives the same conversation as the 
 - **Work indicator:** the Zig character moves at twice its normal speed while work is running and goes back to the normal speed when the work ends. It follows the system setting that turns off animations.
 - **Notes:** shows and edits the same notes as web Zig. It keeps text and up to two images in the gateway DB, and shows edits from other devices too. Deleting an image only removes it from the note and does not delete the uploaded file that the conversation shares.
 - **Question notifications:** when no web Zig screen is visible, the app receives work questions as app notifications. Schedule, question and keep-alive notifications use no sound, only the default Android notification vibration, and repeated status updates do not alert again. Android applies the device settings and the Do Not Disturb settings.
+- **App notification level:** choose "확인함 알림만" (Inbox notifications only, the default) or "모든 답장 알림" (All reply notifications, including inbox) in the work status screen. The web settings edit the same saved gateway value. The control changes only the active gateway. All replies means each completed main/work agent message, not user messages or streaming fragments. Replayed replies do not create another alert. Explicit notices and schedules remain independent. Reply notifications use vibration only and open the sending gateway's chat. Requires the updated gateway and app.
 - **Talk:** records while you hold the button, and when you release it, sends a message through the gateway STT.
 - **Voice answers:** when turned on, reads a summary aloud when an answer ends. The default is off.
 - **Manual:** the "매뉴얼" (Manual) button on the gateway connection screen (tap the status tag in the header) shows the user manual of the connected gateway. It shows Korean first, and the "English" button switches the language. A gateway version without the manual (before 0.8.0-beta.4) shows "이 게이트웨이 버전에는 매뉴얼이 없습니다".
@@ -34,6 +35,14 @@ A native app (Kotlin + Jetpack Compose) that gives the same conversation as the 
 ```
 
 What the commands do:
+
+Notification changes have a focused check: `bash android/build.sh notification-test`.
+To run only their seeded code mutations, use
+`bash android/build.sh mutation <seed> dev.zigmini.app.NotificationSettingsMutationTest`.
+Use a fresh random seed before integration and the recorded seed to reproduce a result.
+Mutation commands acquire the mutation slot; other Gradle commands use the Android slot.
+Both retain the shared Gradle-volume lock. Use `bash android/build.sh` if a checkout
+does not have the executable bit.
 
 - `toolchain/setup.sh`: only once; builds the JDK, SDK and Gradle image (pinned checksums + ClamAV scan).
 - `apk`: builds `android/dist/zigmini-debug.apk`.
