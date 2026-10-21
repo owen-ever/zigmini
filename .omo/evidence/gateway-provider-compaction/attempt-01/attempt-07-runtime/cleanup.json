@@ -1,0 +1,48 @@
+{
+  "status": "owned_execution_cleaned_lane_incomplete",
+  "parentDirectedStop": true,
+  "candidateModifiedManually": false,
+  "candidateRestored": false,
+  "candidateRebuilt": false,
+  "candidateRetained": true,
+  "sourceAndEvidenceRetained": true,
+  "commitCreated": false,
+  "stagedChanges": false,
+  "monitors": {
+    "started": 8,
+    "completed": 8,
+    "pending": 0,
+    "exits": [1, 1, 1, 1, 1, 1, 1, 0]
+  },
+  "cleanup": {
+    "harnessFinallyExecuted": true,
+    "reportedTeardownFailures": 0,
+    "remainingCommandLinesMatchingOwnedSource": 0,
+    "knownFixtureRootsCheckedAbsent": 4,
+    "dependencySymlinkRemoved": true,
+    "mutationLockAbsent": true,
+    "rawHarnessArchiveEnabled": false,
+    "ownedBrowserTabs": 0,
+    "ownedAndroidInstances": 0,
+    "operationalServicesChanged": false,
+    "operationalDatabaseOpened": false
+  },
+  "resources": {
+    "diskAvailableGiBBefore": 44,
+    "diskAvailableGiBAfter": 44,
+    "fseventsdRssKiBBefore": 7072,
+    "fseventsdRssKiBAfter": 9472,
+    "largestBunRssKiBBefore": 1814832,
+    "largestBunRssKiBAfter": 3035152,
+    "systemProcessesSharedWithOtherLanes": true,
+    "rssChangeAttribution": "not_established"
+  },
+  "verificationLimits": {
+    "otherLanesProcessesNotTouched": true,
+    "harnessRootsUseNativeOwnedProcessCleanup": true,
+    "allRandomRootNamesIndependentlyInventoried": false,
+    "remainingRootEvidence": "No harness finally cleanup error was reported; four roots visible in completed command output were additionally checked absent.",
+    "fixedSecurityScannerRun": false,
+    "reasonSecurityNotRun": "Parent directed cleanup and blocker handoff only; no verified commit is being made."
+  }
+}

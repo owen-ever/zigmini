@@ -1,0 +1,84 @@
+{
+  "geometryBefore": {
+    "model": {
+      "provider": "fake",
+      "id": "fake-1",
+      "contextWindow": 1000000,
+      "maxTokens": 128000
+    },
+    "usage": {
+      "tokens": 799999,
+      "contextWindow": 1000000,
+      "percent": 79.9999
+    },
+    "settings": {
+      "enabled": true,
+      "reserveTokens": 16384,
+      "keepRecentTokens": 20000,
+      "speculativeEnabled": true,
+      "speculativeFraction": 0.75,
+      "speculativeCooldownMs": 30000,
+      "restorationEnabled": true,
+      "restorationMaxItems": 10,
+      "restorationMaxTokensPerItem": 5000,
+      "restorationMaxTotalTokens": 50000,
+      "restorationContextRatio": 0.15,
+      "idleCompactionEnabled": true,
+      "graceBandEnabled": true,
+      "toolAdmissionEnabled": true,
+      "reminderEnabled": true,
+      "reserveScalingEnabled": true
+    }
+  },
+  "seededTokens": 799999,
+  "terminal": [
+    {
+      "accepted": true,
+      "reason": "extension",
+      "aborted": false
+    }
+  ],
+  "requestKinds": [
+    "auxiliary",
+    "auxiliary",
+    "main"
+  ],
+  "summaryCount": 2,
+  "summaryFactPresence": [
+    false,
+    false,
+    false,
+    false
+  ],
+  "triggers": [
+    {
+      "ts": "2026-10-21T15:32:43.641Z",
+      "level": "debug",
+      "event": "speculative_started",
+      "generation": 1,
+      "origin": "speculative",
+      "sessionId": "01a15f17-e1e4-775a-9c6e-ad14e07c363f"
+    },
+    {
+      "ts": "2026-10-21T15:32:43.733Z",
+      "level": "debug",
+      "event": "speculative_invalidated",
+      "generation": 1,
+      "sessionId": "01a15f17-e1e4-775a-9c6e-ad14e07c363f"
+    },
+    {
+      "ts": "2026-10-21T15:32:43.748Z",
+      "level": "debug",
+      "event": "speculative_invalidated",
+      "generation": 2,
+      "sessionId": "01a15f17-e1e4-775a-9c6e-ad14e07c363f"
+    },
+    {
+      "ts": "2026-10-21T15:32:43.773Z",
+      "level": "debug",
+      "event": "speculative_invalidated",
+      "generation": 4,
+      "sessionId": "01a15f17-e1e4-775a-9c6e-ad14e07c363f"
+    }
+  ]
+}
