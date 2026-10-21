@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 패치 예정 노트에 개선 180(웹과 Android 채팅의 흐름도·구조도 표시)을 미착수로 기록합니다. 설계와 예정 버전은 미정입니다. 문서만 바뀌고 기능·동작·호환성은 그대로입니다.
+
 - Add a gateway-persisted app notification level to web settings and the Android work status screen: "확인함 알림만" (default) or "모든 답장 알림" (including inbox). The latter sends each completed main/work agent reply, including main-published work results and excluding user messages and streaming fragments, with stable replay identity. Web and app share the value; other gateways remain separate. Existing confirmation delivery, explicit notices, schedules and vibration-only policy are preserved. Requires the updated gateway and Android app; no manual settings migration (improvement 175).
 - Add focused notification regression and mutation checks. Android mutation runs use the shared mutation slot while keeping the Gradle volume lock; the wrapper re-enters through Bash on checkouts without its executable bit. No runtime compatibility change.
 
