@@ -1,0 +1,120 @@
+{
+  "baseline": "a547f246ff9a787bee9795b173dc2700424f7930",
+  "engine": "5.1.35-zgw.5",
+  "patchSha256": "16ce1b6740751c00f2b3590695564c8395a4e0bec5385aa60ad244c4b47378e6",
+  "unitCommand": "bun test test/unit/engine-compaction-model.test.ts test/unit/engine-request-rules.test.ts",
+  "unitExit": 0,
+  "newModelTests": 69,
+  "existingRequestRuleTests": 14,
+  "combinedTests": 83,
+  "guards": 69,
+  "mutation": {
+    "seed": 4233789175,
+    "killed": 8,
+    "survivors": 0,
+    "internalDeadlineMs": 120000,
+    "outerDeadlineMs": 150000
+  },
+  "evidenceKind": "Passed failure-path runtime assertions; no live provider calls.",
+  "invalidExplicitFallbacks": 0,
+  "forbiddenProviderDispatches": 0,
+  "shrunkInputDispatches": 0,
+  "scenarios": [
+    {
+      "name": "invalid explicit \"\" fails without fallback or dispatch",
+      "verdict": "pass"
+    },
+    {
+      "name": "invalid explicit \"invalid\" fails without fallback or dispatch",
+      "verdict": "pass"
+    },
+    {
+      "name": "invalid explicit \"/missing-provider\" fails without fallback or dispatch",
+      "verdict": "pass"
+    },
+    {
+      "name": "invalid explicit \"provider/\" fails without fallback or dispatch",
+      "verdict": "pass"
+    },
+    {
+      "name": "invalid explicit \" provider/model\" fails without fallback or dispatch",
+      "verdict": "pass"
+    },
+    {
+      "name": "invalid explicit \"missing/model\" fails without fallback or dispatch",
+      "verdict": "pass"
+    },
+    {
+      "name": "invalid explicit 17 fails without fallback or dispatch",
+      "verdict": "pass"
+    },
+    {
+      "name": "invalid explicit null fails without fallback or dispatch",
+      "verdict": "pass"
+    },
+    {
+      "name": "explicit disabled provider is unavailable, not an auto fallback",
+      "verdict": "pass"
+    },
+    {
+      "name": "known filtered explicit model is unavailable even though its catalog entry exists",
+      "verdict": "pass"
+    },
+    {
+      "name": "a non-chat explicit model cannot reach request authentication",
+      "verdict": "pass"
+    },
+    {
+      "name": "auth_expired at request preparation produces zero dispatches and no provider fallback",
+      "verdict": "pass"
+    },
+    {
+      "name": "quota at request preparation produces zero dispatches and no provider fallback",
+      "verdict": "pass"
+    },
+    {
+      "name": "org_denied at request preparation produces zero dispatches and no provider fallback",
+      "verdict": "pass"
+    },
+    {
+      "name": "model_unavailable at request preparation produces zero dispatches and no provider fallback",
+      "verdict": "pass"
+    },
+    {
+      "name": "quota after request dispatch never retries another model",
+      "verdict": "pass"
+    },
+    {
+      "name": "org_denied after request dispatch never retries another model",
+      "verdict": "pass"
+    },
+    {
+      "name": "model_unavailable after request dispatch never retries another model",
+      "verdict": "pass"
+    },
+    {
+      "name": "core auth uses the selected provider and does not swallow an expired credential",
+      "verdict": "pass"
+    },
+    {
+      "name": "small preferred model is skipped with full user assistant and tool input intact",
+      "verdict": "pass"
+    },
+    {
+      "name": "candidate capacity includes system and tools, not just messages",
+      "verdict": "pass"
+    },
+    {
+      "name": "exact input plus output budget fits, one extra token does not",
+      "verdict": "pass"
+    },
+    {
+      "name": "explicit too-small model fails without trimming or fallback",
+      "verdict": "pass"
+    },
+    {
+      "name": "post-transform request growth is rejected before dispatch",
+      "verdict": "pass"
+    }
+  ]
+}

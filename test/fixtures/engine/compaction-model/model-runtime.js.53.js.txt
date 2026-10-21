@@ -1,0 +1,33 @@
+function mergeHeaders(base, override) {
+    if (!base && !override)
+        return undefined;
+    const merged = { ...base };
+    for (const [name, value] of Object.entries(override ?? {})) {
+        const lowerName = name.toLowerCase();
+        for (const existingName of Object.keys(merged)) {
+            if (existingName.toLowerCase() === lowerName)
+                delete merged[existingName];
+        }
+        merged[name] = value;
+    }
+    return merged;
+}
+function withPayloadRequestMetadata(options, model) {
+    if (!options.onPayload)
+        return options;
+    const onPayload = options.onPayload;
+    return {
+        ...options,
+        onPayload: async (payload, providerModel) => await onPayload(payload, providerModel, {
+            model,
+            headers: options.headers ?? {},
+            streamKind: options.streamKind,
+        }),
+    };
+}
+/** Configured pi-ai Models collection used by coding-agent and SDK consumers. */
+export class ModelRuntime {
+    setSettingsManager(settingsManager) {
+        if (this.settingsManager === settingsManager)
+            return;
+        this.unsubscribeProviderSettings?.();

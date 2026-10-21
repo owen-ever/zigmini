@@ -1,0 +1,264 @@
+{
+  "baseline": "5.1.35-zgw.5",
+  "upstream": "5.1.35",
+  "sources": [
+    {
+      "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+      "baselineSha256": "8843671f6eff07ceaeb7d90cca3617321fe926efd8e1d48941075f9e6e36d761",
+      "originalSha256": "d861188c06f5354b8279d3158b8e7db1a7d86053a3dfe3b581c4fef52a1bcbbc",
+      "windows": [
+        {
+          "line": 749,
+          "file": "agent-session.js.749.js.txt",
+          "sha256": "090164edec240b9c510a45dd794b7e41c53bd443b45e22e63d824abb19ea336a"
+        },
+        {
+          "line": 6293,
+          "file": "agent-session.js.6293.js.txt",
+          "sha256": "db2cc9d44c3f6ca405a985ccce19f0085d05c37d4910a90340bc5d7591adc9dd"
+        },
+        {
+          "line": 7702,
+          "file": "agent-session.js.7702.js.txt",
+          "sha256": "da8917739d61783049d71d1e71d89d48d0a5642bfd6fb06a0a8d476099ae2762"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/runner.js",
+      "baselineSha256": "69d648543ed552818ce59c8c1e66802f6aa6e003a34818c835a6f6c8b3ca5059",
+      "originalSha256": "5bbc9de01f7ec0f4d52ade362c9acba8a27d14ecaef4af06593b04451ce9ebe3",
+      "windows": [
+        {
+          "line": 984,
+          "file": "extensions__runner.js.984.js.txt",
+          "sha256": "94af3a9f6898fe816807302e865c3a634e667d970c09696a82a3b1ce3b122e86"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+      "baselineSha256": "36e63e37e29bdab664e9980269b958c35e51066b3de80e04be0f13c56713b80f",
+      "originalSha256": "990653c416a88b76c5338b75cb58e2d8843b4ca528722571b18ef1fdb9d10cc2",
+      "windows": [
+        {
+          "line": 443,
+          "file": "extensions__types.d.ts.443.js.txt",
+          "sha256": "13e999e1c60fbe05d26972ce1fecb8c1924f1dac0a086862a3016b7a9078ba81"
+        },
+        {
+          "line": 2412,
+          "file": "extensions__types.d.ts.2412.js.txt",
+          "sha256": "0cc72aac12e77f6383b88db27a5db69c818de244a926358fbec46466cd2a0335"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/lane-policy.js",
+      "baselineSha256": "e701d15afac3e70e880b544e761c378b8a1d7bf7b68f6e21495a010c3bad3406",
+      "originalSha256": "e701d15afac3e70e880b544e761c378b8a1d7bf7b68f6e21495a010c3bad3406",
+      "windows": [
+        {
+          "line": 1,
+          "file": "extensions__builtin__compaction__lane-policy.js.1.js.txt",
+          "sha256": "7872cf0615292771308d0df373bb927e6bbaae3af13bcc7eac9c84af0233dac7"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+      "baselineSha256": "99ac70e0088f2b66538b76c4b2acef5c13e5290e3e1645fea71b8a70c41799b4",
+      "originalSha256": "99ac70e0088f2b66538b76c4b2acef5c13e5290e3e1645fea71b8a70c41799b4",
+      "windows": [
+        {
+          "line": 1,
+          "file": "extensions__builtin__compaction__speculative.js.1.js.txt",
+          "sha256": "2911b064804e243f0ef971b7792cbba25e5b441df0282b8873819d157aebdc9d"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative-summary.js",
+      "baselineSha256": "25dc617e8b999f7b38e638287df81790768279aa78a607e692ccd2b108b88ada",
+      "originalSha256": "25dc617e8b999f7b38e638287df81790768279aa78a607e692ccd2b108b88ada",
+      "windows": [
+        {
+          "line": 1,
+          "file": "extensions__builtin__compaction__speculative-summary.js.1.js.txt",
+          "sha256": "a8ed352fb40001bb02c29f116a1b42bd7858dad158dc59d25555cc119356a174"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/compaction/compaction.js",
+      "baselineSha256": "1c24c48064542867c58371cf469af8e98984bd44861c464dbd122b79683c4a21",
+      "originalSha256": "1c24c48064542867c58371cf469af8e98984bd44861c464dbd122b79683c4a21",
+      "windows": [
+        {
+          "line": 1,
+          "file": "compaction__compaction.js.1.js.txt",
+          "sha256": "b748136404c0a73be44efb53c93112b5c8e2a69e5c23fc30a90c590755ee874b"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/model-runtime.js",
+      "baselineSha256": "350688afcb9da83938130eceda83f033a8cbc7c318e8e44886396826d967ea21",
+      "originalSha256": "e43ff1363e3284a5b3495d5eaaf4b9b6bcefcd6a60f2f8e7f91b98e1ce69c446",
+      "windows": [
+        {
+          "line": 53,
+          "file": "model-runtime.js.53.js.txt",
+          "sha256": "c89b3f5e54da770f529c71459cdb0d61975244ace552f3e9317a129e8b0a4ec4"
+        },
+        {
+          "line": 593,
+          "file": "model-runtime.js.593.js.txt",
+          "sha256": "50a613fb01aa27414086b9f8efc8e3e59dd95a7f9e971f2fbe8b2fc3fa6695c6"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/settings-manager.js",
+      "baselineSha256": "debde74bf92367036d5afdf4adf231b018b6629235d2de63c3215a70ae8c9dfd",
+      "originalSha256": "debde74bf92367036d5afdf4adf231b018b6629235d2de63c3215a70ae8c9dfd",
+      "windows": [
+        {
+          "line": 58,
+          "file": "settings-manager.js.58.js.txt",
+          "sha256": "dd94fd68accc67874ba6a1e6265c3f4aa75dc6297c9354782ebe7696462d67c1"
+        },
+        {
+          "line": 518,
+          "file": "settings-manager.js.518.js.txt",
+          "sha256": "19b862e20cf4672a570ca14984853c94f003b824bd46e05123c85374350083dd"
+        },
+        {
+          "line": 804,
+          "file": "settings-manager.js.804.js.txt",
+          "sha256": "33a849b53dc61c41b7805d56d30db2dd265f36b5c667bf040011cf473aa96378"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js",
+      "baselineSha256": "5bf074aea446baa51204f29ec00758a93a9cbfc89caa62ffe0a4078dcca0e6b3",
+      "originalSha256": "5bf074aea446baa51204f29ec00758a93a9cbfc89caa62ffe0a4078dcca0e6b3",
+      "windows": [
+        {
+          "line": 1,
+          "file": "extensions__builtin__compaction__prompts.js.1.js.txt",
+          "sha256": "0790c2fbb72b4b996e67ff938c4b8407fa1d3a251f8c5450df90ec477da600dc"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/overflow-retry.js",
+      "baselineSha256": "5fcd1ae7263fc26f1194c1fa6ba5a7bf3a6c6411cfe8cad26b8181902a53237a",
+      "originalSha256": "5fcd1ae7263fc26f1194c1fa6ba5a7bf3a6c6411cfe8cad26b8181902a53237a",
+      "windows": [
+        {
+          "line": 1,
+          "file": "extensions__builtin__compaction__overflow-retry.js.1.js.txt",
+          "sha256": "d471d6987a4249fe2d4d843f5ad578aaa1d962d7f05ff018898a04b8904bec43"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/compaction/estimate-cache-key.js",
+      "baselineSha256": "0dca99577b3da54b7728b4e8bc79d7db17bc6686761425218b8fe4467861122c",
+      "originalSha256": "0dca99577b3da54b7728b4e8bc79d7db17bc6686761425218b8fe4467861122c",
+      "windows": [
+        {
+          "line": 1,
+          "file": "compaction__estimate-cache-key.js.1.js.txt",
+          "sha256": "1ca07838b78ba41731799b2c570e4328f7b2df5d8ec724bbbdcfd2a09d388e88"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/compaction/stream-watchdog.js",
+      "baselineSha256": "df409eb1b53afb936e79899e646c4104724c1aef3a21e8e543a00d1983db32f5",
+      "originalSha256": "df409eb1b53afb936e79899e646c4104724c1aef3a21e8e543a00d1983db32f5",
+      "windows": [
+        {
+          "line": 1,
+          "file": "compaction__stream-watchdog.js.1.js.txt",
+          "sha256": "b9c85f138bc076249a217ec571ff5ccdcb47e989ec629b83a56def425d3ad962"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js",
+      "baselineSha256": "3d78e7e232c172a57af0e919cf0b0b34c98282f235c2d400e4c0bba7f47d545d",
+      "originalSha256": "3d78e7e232c172a57af0e919cf0b0b34c98282f235c2d400e4c0bba7f47d545d",
+      "windows": [
+        {
+          "line": 1,
+          "file": "extensions__builtin__compaction__task-intent.js.1.js.txt",
+          "sha256": "7a43b9f7f28fe9312fb77cfc0c6e7bc3b2806684fcac45120c46235a35c8c160"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/repair-tool-pairs.js",
+      "baselineSha256": "c41a9da70cd2b013cf800339990b126bf30c05ee6b36cda6f502cf6c49a4cd6d",
+      "originalSha256": "c41a9da70cd2b013cf800339990b126bf30c05ee6b36cda6f502cf6c49a4cd6d",
+      "windows": [
+        {
+          "line": 1,
+          "file": "extensions__builtin__compaction__repair-tool-pairs.js.1.js.txt",
+          "sha256": "f668b8ab364458ae968e19d9243e7e710655239c49c6cab85882868080470175"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/summarization-turn-order.js",
+      "baselineSha256": "53219fc057b7a769f8418f9ebb714bbae43eb44e5e7e3d0bb08608b25b60eedb",
+      "originalSha256": "53219fc057b7a769f8418f9ebb714bbae43eb44e5e7e3d0bb08608b25b60eedb",
+      "windows": [
+        {
+          "line": 1,
+          "file": "extensions__builtin__compaction__summarization-turn-order.js.1.js.txt",
+          "sha256": "004a5a55308ffdfc9aef0a39cb7aae70907062993b058e9eace860c7275c5cfd"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/summarization-retry.js",
+      "baselineSha256": "9fb44dd5684c9eb4cfa25050491434a3457bdb7b54d7bb60484ad84266e21010",
+      "originalSha256": "9fb44dd5684c9eb4cfa25050491434a3457bdb7b54d7bb60484ad84266e21010",
+      "windows": [
+        {
+          "line": 1,
+          "file": "extensions__builtin__compaction__summarization-retry.js.1.js.txt",
+          "sha256": "c591ce28455c249161922c2f43404e0ea6d13e393b9581dd4f9fbe40c15f9285"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/yield.js",
+      "baselineSha256": "5d4a3eb955acdf5aedba064c365af09a71381cb92a7c9eef95568d1f7805e573",
+      "originalSha256": "5d4a3eb955acdf5aedba064c365af09a71381cb92a7c9eef95568d1f7805e573",
+      "windows": [
+        {
+          "line": 1,
+          "file": "extensions__builtin__compaction__yield.js.1.js.txt",
+          "sha256": "59c2adbd52ad4426a5e160cee793a2e5ec73a1888dc2afe820401d0a8be294a7"
+        }
+      ]
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/messages.js",
+      "baselineSha256": "7db667591dc19bf6bbc070dea0ff27b8f05768dc194d7b2237911b957d883a97",
+      "originalSha256": "7db667591dc19bf6bbc070dea0ff27b8f05768dc194d7b2237911b957d883a97",
+      "windows": [
+        {
+          "line": 1,
+          "file": "messages.js.1.js.txt",
+          "sha256": "ca885bd6dab348d32c9112f9f4827a90075800c9f111cfa2b44596ef92224528"
+        }
+      ]
+    }
+  ]
+}

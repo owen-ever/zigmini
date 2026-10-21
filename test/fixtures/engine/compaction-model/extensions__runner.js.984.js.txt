@@ -1,0 +1,10 @@
+            get getCompactionModel() {
+                runner.assertActive();
+                return runner.getCompactionModelFn
+                    ? () => {
+                        runner.assertActive();
+                        return runner.getCompactionModelFn?.();
+                    }
+                    : undefined;
+            },
+            getPromptCacheSafeWaitSeconds: () => {

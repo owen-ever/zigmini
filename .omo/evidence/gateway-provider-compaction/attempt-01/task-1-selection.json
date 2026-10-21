@@ -1,0 +1,203 @@
+{
+  "baseline": "a547f246ff9a787bee9795b173dc2700424f7930",
+  "engine": "5.1.35-zgw.5",
+  "patchSha256": "16ce1b6740751c00f2b3590695564c8395a4e0bec5385aa60ad244c4b47378e6",
+  "unitCommand": "bun test test/unit/engine-compaction-model.test.ts test/unit/engine-request-rules.test.ts",
+  "unitExit": 0,
+  "newModelTests": 69,
+  "existingRequestRuleTests": 14,
+  "combinedTests": 83,
+  "guards": 69,
+  "mutation": {
+    "seed": 4233789175,
+    "killed": 8,
+    "survivors": 0,
+    "internalDeadlineMs": 120000,
+    "outerDeadlineMs": 150000
+  },
+  "evidenceKind": "Passed runtime assertions over actual resolver, settings merge, summary generator and request preparation; provider/auth boundaries are synthetic.",
+  "forbiddenProviderDispatches": 0,
+  "settingsWrites": 0,
+  "scenarios": [
+    {
+      "name": "fresh Claude-only selects Sonnet",
+      "verdict": "pass"
+    },
+    {
+      "name": "fresh GPT-only prefers regular Luna over earlier fast Luna",
+      "verdict": "pass"
+    },
+    {
+      "name": "both providers do not redirect Claude to Luna",
+      "verdict": "pass"
+    },
+    {
+      "name": "both providers do not redirect GPT to Sonnet",
+      "verdict": "pass"
+    },
+    {
+      "name": "current Sonnet wins before registry order",
+      "verdict": "pass"
+    },
+    {
+      "name": "current fast Luna stays first",
+      "verdict": "pass"
+    },
+    {
+      "name": "missing preferred candidate stays on the current model",
+      "verdict": "pass"
+    },
+    {
+      "name": "unknown model family uses only the current model",
+      "verdict": "pass"
+    },
+    {
+      "name": "snapshot excludes a catalog-only preferred candidate",
+      "verdict": "pass"
+    },
+    {
+      "name": "global explicit cross-provider is preserved",
+      "verdict": "pass"
+    },
+    {
+      "name": "trusted project explicit wins over global",
+      "verdict": "pass"
+    },
+    {
+      "name": "project auto overrides global fixed Luna",
+      "verdict": "pass"
+    },
+    {
+      "name": "runtime explicit wins over trusted project auto",
+      "verdict": "pass"
+    },
+    {
+      "name": "runtime auto overrides both persisted fixed layers",
+      "verdict": "pass"
+    },
+    {
+      "name": "untrusted project does not override global",
+      "verdict": "pass"
+    },
+    {
+      "name": "session model wins over stored default",
+      "verdict": "pass"
+    },
+    {
+      "name": "spent auto cannot silently use another provider",
+      "verdict": "pass"
+    },
+    {
+      "name": "spent chatgpt-subscription/gpt-5.6-luna cannot silently use another provider",
+      "verdict": "pass"
+    },
+    {
+      "name": "auth_missing at request preparation produces zero dispatches and no provider fallback",
+      "verdict": "pass"
+    },
+    {
+      "name": "selection is synchronous while auth completion gates dispatch",
+      "verdict": "pass"
+    },
+    {
+      "name": "next compaction uses a changed session model, never the prior picker",
+      "verdict": "pass"
+    },
+    {
+      "name": "metadata records the selection mode before asynchronous authentication",
+      "verdict": "pass"
+    },
+    {
+      "name": "requested selection is separate from provider-observed response and auxiliary purpose",
+      "verdict": "pass"
+    },
+    {
+      "name": "selection alone never fabricates an observed response model",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned manual with undefined preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned threshold with undefined preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned overflow with undefined preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned extension with undefined preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned manual with auto preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned threshold with auto preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned overflow with auto preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned extension with auto preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned manual with  preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned threshold with  preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned overflow with  preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned extension with  preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned manual with bad preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned threshold with bad preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned overflow with bad preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned extension with bad preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned manual with chatgpt-subscription/gpt-5.6-luna preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned threshold with chatgpt-subscription/gpt-5.6-luna preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned overflow with chatgpt-subscription/gpt-5.6-luna preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK-owned extension with chatgpt-subscription/gpt-5.6-luna preserves ownership",
+      "verdict": "pass"
+    },
+    {
+      "name": "SDK resume off and default Senpi owner retain auto compaction",
+      "verdict": "pass"
+    }
+  ]
+}
