@@ -232,6 +232,17 @@
     ]
   },
   {
+    "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.d.ts",
+    "sourceSha256": "40e74e75a77ac0f89ef931385e0f88c3a5d188e2aed06ac295ddfac598ea4464",
+    "windows": [
+      {
+        "line": 1,
+        "file": "extensions--builtin--compaction--rejected-recovery.d.ts.1.txt",
+        "sha256": "ff1a06ffecdd5a064345694fe9ad952419c5b0c88beed193ef788c093c048910"
+      }
+    ]
+  },
+  {
     "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js",
     "sourceSha256": "dccd1cba630ed1674343fae06b21bc081712668481969692ec6e4a246107ca22",
     "windows": [

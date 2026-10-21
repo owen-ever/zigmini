@@ -16,6 +16,7 @@ function preserved(result: Observation, kind: string, dispatches = 1): void {
 	strictEqual(result.events.filter((event) => event.accepted).length, 0);
 }
 const failures: readonly { readonly name: string; readonly kind: string; readonly scenario: Scenario; readonly dispatches?: number }[] = [
+	{ name: "non-assistant result", kind: "incomplete", scenario: { response: { role: "user" } } },
 	{ name: "length", kind: "incomplete", scenario: { response: { stopReason: "length" } } },
 	{ name: "partial error", kind: "provider", scenario: { response: { stopReason: "error", errorMessage: "HTTP 503" } } },
 	{ name: "empty", kind: "empty", scenario: { response: { content: [] } } },
@@ -35,6 +36,20 @@ const failures: readonly { readonly name: string; readonly kind: string; readonl
 	{ name: "changed active model fit", kind: "context_budget", scenario: { fitModelWindow: 100 } },
 ];
 export const GUARDS: readonly Guard<Modules>[] = [
+	...[false, true].map((pendingDuringFit) => ({
+		name: `final active fit includes large pending input arriving duringFit=${pendingDuringFit}`,
+		run: async (modules: Modules) => preserved(await modules.run({
+			concurrent: "pending", pendingRepeats: 100000, pendingDuringFit,
+		}), "context_budget"),
+	})),
+	{ name: "final active fit uses the routed physical model with an unchanged selector", run: async (modules) =>
+		preserved(await modules.run({ routedModelWindow: 100 }), "context_budget") },
+	{ name: "routed physical model change during asynchronous fit is stale", run: async (modules) =>
+		preserved(await modules.run({ routedModelWindow: 100, routeDuringFit: true }), "stale") },
+	...(["cursor", "cursor-cli-oauth"] as const).map((busyProvider) => ({
+		name: `non-idle ${busyProvider} stands down without summary dispatch`,
+		run: async (modules: Modules) => preserved(await modules.run({ busyProvider, blocking: true, providerFailure: "quota" }), "provider", 0),
+	})),
 	...([
 		{ type: "toolCall", id: "public-partial-tool", name: "read", arguments: {} },
 		{ type: "toolUse", id: "public-partial-tool", name: "read", arguments: {} },
@@ -95,6 +110,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			deepStrictEqual(result.pendingAfter, result.pending);
 			for (const entry of result.sourceBefore) deepStrictEqual(result.sourceAfter.find((current) => current.id === entry.id), entry);
 			strictEqual(result.dispatches[0]?.purpose, "auxiliary");
+			strictEqual(result.afterTokens <= 200000 - 16384, true);
 		},
 	})),
 	{ name: "stale revision preserves newly persisted input without rewind", run: async (modules) => preserved(await modules.run({ concurrent: "persisted" }), "stale") },
@@ -174,6 +190,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: PATCH, anchor: '+            const fitModel = this._limitsModel() ?? model;', lines: 1 },
+	{ file: PATCH, anchor: '+            if (this._limitsModel() !== fitModel ||', lines: 1 },
+	{ file: PATCH, anchor: '+            if (preservedPendingMessages.length > 0 &&', lines: 3 },
+	{ file: PATCH, anchor: '+    messages = [...messages, ...pendingMessages];', lines: 1 },
+	{ file: PATCH, anchor: '+            if ((provider === "cursor" || provider === "cursor-cli-oauth") && !ctx.isIdle())', lines: 1 },
 	{ file: PATCH, anchor: '+                    throw new SummaryRequestError(attempt.errorMessage', lines: 1 },
 	{ file: PATCH, anchor: '+    if (response && isRefusalStop(response))', lines: 2 },
 	{ file: PATCH, anchor: '+    if (!response || !isAssistantMessage(response)', lines: 2 },
@@ -184,6 +205,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: '+            if (typeof compactionResult.summary !== "string"', lines: 1 },
 ];
 export const MUTATION_OPERATORS: readonly MutationOperator[] = [
+	{ name: "physical-fit-model-removal", pattern: /this\._limitsModel\(\)/g, replace: () => "this.model" },
+	{ name: "pending-fit-removal", pattern: /, \.\.\.pendingMessages/g, replace: () => "" },
 	{ name: "source-prefix-removal", pattern: /input\.event\.messages/g, replace: () => "input.event.messages.slice(1)" },
 	{ name: "refusal-acceptance", pattern: /if \(response && isRefusalStop\(response\)\)/g, replace: () => "if (false)" },
 ];

@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Check the exact pending-message union against the active routed model before saving compaction, including input arriving during the asynchronous fit check (bug 177). Reject oversized or stale candidates without success effects or input loss, report the full installed-context estimate, and preserve Cursor's non-idle stand-down. Add regression and bounded mutation coverage for pending capacity, physical-model changes and malformed summary roles.
+
 - Restrict transient compaction retries to responses with no content blocks (bug 177). Tool, thinking and whitespace-only output now end the attempt without replay, while the existing bounded same-model retry remains available before any output. Add actual producer/retry-boundary guards with a deterministic clock. Requires the task3 engine patch; no settings migration or installation change.
 
 - Keep the previous working context when compaction fails (bug 177). Accept text summaries only after a normal stop, no refusal or tool call, and a nonempty parsed body. Remove destructive checkpoint, emergency and overflow recovery bypasses. Remote failures after dispatch are terminal; valid native envelopes retain their own schema. Preserve current-model fit, revision checks and pending-message identity deduplication. Add actual-module regression and bounded mutation guards. This unit does not package a candidate, change installed engines or complete later live/UI gates.

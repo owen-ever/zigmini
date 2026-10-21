@@ -134,64 +134,34 @@
 +++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js
 @@ -2,1 +2,0 @@
 -import { AccountUsageLimitError } from "../../../retry-fallback/usage-limit.js";
-@@ -7,3 +6,1 @@
+@@ -7,1 +6,0 @@
 -import { classifyRequiredCompactionFallbackFailure, createRequiredCompactionFallback, formatRequiredCompactionFallbackNotice, formatRequiredCompactionFallbackRejection, stripTurnRetrySuppressionPrefix, UnsafeRetainedSuffixError, } from "./deterministic-fallback.js";
--import * as idle from "./idle.js";
+@@ -9,1 +7,0 @@
 -import * as idleRetry from "./idle-retry.js";
-+import * as idle from "./idle.js";
 @@ -20,1 +17,1 @@
 -import { applyGeneratedCompaction, createEmergencyPruneLatch, createSpeculativeCompactionSnapshot, getPromptVariant, runExtensionCompaction, SummaryGenerationError, } from "./speculative.js";
 +import { applyGeneratedCompaction, createEmergencyPruneLatch, createSpeculativeCompactionSnapshot, getPromptVariant, runExtensionCompaction, SummaryGenerationError, compactionFailure, } from "./speculative.js";
 @@ -63,1 +60,0 @@
 -    let idleWarmupAttempt = 0;
-@@ -98,1 +94,15 @@
+@@ -98,62 +94,0 @@
 -    function armIdleWarmupRetry(ctx) {
-+    /**
-+     * Apply the idle warm summary as soon as it finishes generating, while the
-+     * session is still idle. Holding it warm until the next `before_agent_start`
-+     * makes the user watch their own prompt wait behind a compaction they could
-+     * not see coming; applying during the idle gap renders the [compaction] block
-+     * first and lets the next message stack below it.
-+     *
-+     * Every guard is re-read at continuation time, because generation takes long
-+     * enough for all of them to change: the session may no longer be idle, the
-+     * job may have been invalidated or claimed, the context may have dropped
-+     * below the threshold, the lane may have been handed to the SDK, or the
-+     * breaker may have tripped. A refused apply (stale anchor/revision) silently
-+     * keeps the warm hold, so the next prompt consumes it exactly as before.
-+     */
-+    function armIdleApply(ctx) {
-@@ -102,5 +112,6 @@
+-        const job = speculativeJob;
+-        if (!job)
+-            return;
 -        void job.failure.then((failure) => {
 -            if (failure === undefined) {
 -                idleWarmupAttempt = 0;
 -                return;
 -            }
-+        // Never throws out of the continuation: a retired context, a refused apply,
-+        // or a provider failure all resolve into a silent stand-down.
-+        void job.promise
-+            .then(async (compaction) => {
-+            if (!compaction)
-+                return;
-@@ -109,5 +120,12 @@
+-            if (speculativeJob !== job)
+-                return;
 -            // A reload between arming and this continuation retires the context.
 -            if (isContextRetired(ctx)) {
 -                cancelIdleWarmupRetry();
 -                return;
 -            }
-+            if (!sessionIdleSinceAgentEnd)
-+                return;
-+            if (isContextRetired(ctx))
-+                return;
-+            if (!ctx.isIdle())
-+                return;
-+            if (lanePolicy.disablesSenpiCompaction(ctx))
-+                return;
-+            if (breaker.isTripped(state, Date.now()))
-+                return;
-+            if (cap.shouldRejectByCap(state).cancel)
-+                return;
-@@ -116,43 +134,23 @@
+-            const usage = ctx.getContextUsage();
+-            const contextWindow = usage?.contextWindow ?? ctx.model?.contextWindow ?? DEFAULT_CONTEXT_WINDOW;
 -            const settings = ctx.getCompactionSettings();
 -            const breakerTripped = breaker.isTripped(state, Date.now());
 -            const retryDecision = {
@@ -235,108 +205,8 @@
 -                armIdleApply(ctx);
 -            }, idleRetry.IDLE_WARMUP_RETRY_DELAY_MS);
 -        });
-+            if (!usage ||
-+                !policy.shouldTriggerCompaction(usage, contextWindow, ctx.getCompactionSettings(), state.lastYield ?? undefined)) {
-+                return;
-+            }
-+            const result = await applyGeneratedCompaction(ctx, job.snapshot, () => speculativeGeneration, compaction);
-+            if (!result.applied)
-+                return;
-+            // The job is consumed: clearing it here is also what stands the idle
-+            // retry watcher down for this generation.
-+            if (speculativeJob === job)
-+                speculativeJob = undefined;
-+            cancelIdleWarmupRetry();
-+            getLogger(ctx).debug("idle_applied", { generation: job.generation, origin: "speculative" });
-+        })
-+            .catch(() => { });
-+    }
-+    function isSameModelIdentity(left, right) {
-+        return (right !== undefined &&
-+            left.api === right.api &&
-+            left.provider === right.provider &&
-+            left.id === right.id &&
-+            left.baseUrl === right.baseUrl &&
-+            left.contextWindow === right.contextWindow);
-@@ -161,14 +159,6 @@
--     * Apply the idle warm summary as soon as it finishes generating, while the
--     * session is still idle. Holding it warm until the next `before_agent_start`
--     * makes the user watch their own prompt wait behind a compaction they could
--     * not see coming; applying during the idle gap renders the [compaction] block
--     * first and lets the next message stack below it.
--     *
--     * Every guard is re-read at continuation time, because generation takes long
--     * enough for all of them to change: the session may no longer be idle, the
--     * job may have been invalidated or claimed, the context may have dropped
--     * below the threshold, the lane may have been handed to the SDK, or the
--     * breaker may have tripped. A refused apply (stale anchor/revision) silently
--     * keeps the warm hold, so the next prompt consumes it exactly as before.
--     */
--    function armIdleApply(ctx) {
-+     * Detach the warm job for the core route before any `await`, so exactly one
-+     * claimant can own it. The controller is deliberately NOT aborted: the whole
-+     * point is to keep the already-paid summarization alive and hand its result to
-+     * core, and clearing the reference is what stands the idle-retry watcher down.
-+     */
-+    function claimWarmSummaryForCoreRoute(event, ctx) {
-@@ -177,56 +167,0 @@
--            return;
--        // Never throws out of the continuation: a retired context, a refused apply,
--        // or a provider failure all resolve into a silent stand-down.
--        void job.promise
--            .then(async (compaction) => {
--            if (!compaction)
--                return;
--            if (speculativeJob !== job)
--                return;
--            if (!sessionIdleSinceAgentEnd)
--                return;
--            if (isContextRetired(ctx))
--                return;
--            if (!ctx.isIdle())
--                return;
--            if (lanePolicy.disablesSenpiCompaction(ctx))
--                return;
--            if (breaker.isTripped(state, Date.now()))
--                return;
--            if (cap.shouldRejectByCap(state).cancel)
--                return;
--            const usage = ctx.getContextUsage();
--            const contextWindow = usage?.contextWindow ?? ctx.model?.contextWindow ?? DEFAULT_CONTEXT_WINDOW;
--            if (!usage ||
--                !policy.shouldTriggerCompaction(usage, contextWindow, ctx.getCompactionSettings(), state.lastYield ?? undefined)) {
--                return;
--            }
--            const result = await applyGeneratedCompaction(ctx, job.snapshot, () => speculativeGeneration, compaction);
--            if (!result.applied)
--                return;
--            // The job is consumed: clearing it here is also what stands the idle
--            // retry watcher down for this generation.
--            if (speculativeJob === job)
--                speculativeJob = undefined;
--            cancelIdleWarmupRetry();
--            getLogger(ctx).debug("idle_applied", { generation: job.generation, origin: "speculative" });
--        })
--            .catch(() => { });
 -    }
--    function isSameModelIdentity(left, right) {
--        return (right !== undefined &&
--            left.api === right.api &&
--            left.provider === right.provider &&
--            left.id === right.id &&
--            left.baseUrl === right.baseUrl &&
--            left.contextWindow === right.contextWindow);
--    }
--    /**
--     * Detach the warm job for the core route before any `await`, so exactly one
--     * claimant can own it. The controller is deliberately NOT aborted: the whole
--     * point is to keep the already-paid summarization alive and hand its result to
--     * core, and clearing the reference is what stands the idle-retry watcher down.
--     */
--    function claimWarmSummaryForCoreRoute(event, ctx) {
--        const job = speculativeJob;
--        if (!job)
-@@ -303,48 +237,1 @@
+@@ -303,21 +237,1 @@
 -        const compaction = await runExtensionCompaction(ctx, snapshot, signal, onProgress);
 -        if (!compaction || signal?.aborted)
 -            return compaction;
@@ -358,7 +228,8 @@
 -            throw new UnsafeRetainedSuffixError(diagnostics);
 -        }
 -        return compaction;
--    }
++        return await runExtensionCompaction(ctx, snapshot, signal, onProgress);
+@@ -325,27 +239,0 @@
 -    function recoverRequiredCompaction(ctx, snapshot, failureKind, cause) {
 -        const terminal = cause instanceof UnsafeRetainedSuffixError;
 -        const diagnostics = terminal ? cause.diagnostics : {};
@@ -385,8 +256,8 @@
 -        // and never with the internal retry-suppression marker (#1741).
 -        ctx.ui.notify(formatRequiredCompactionFallbackNotice(failureKind, cause), "warning");
 -        return { compaction };
-+        return await runExtensionCompaction(ctx, snapshot, signal, onProgress);
-@@ -353,58 +240,12 @@
+-    }
+@@ -353,17 +240,1 @@
 -        if (isAutomaticCompactionBlocked(ctx.sessionManager.getBranch(), ctx.model, ctx.getCompactionSettings())) {
 -            return { applied: false, reason: "rejected" };
 -        }
@@ -404,7 +275,8 @@
 -            return { applied: false, reason: "rejected" };
 -        }
 -        let feedbackSignal = ctx.beginCompaction?.({ reason: "extension" });
--        try {
++        const feedbackSignal = ctx.beginCompaction?.({ reason: "extension" });
+@@ -371,35 +242,6 @@
 -            let remoteFallbackReason;
 -            if (isOpenAiRemoteCompactionModel(ctx.model) && (ctx.getCompactionModel?.() ?? ctx.model) === ctx.model) {
 -                const remoteGeneration = speculativeGeneration + 1;
@@ -440,28 +312,30 @@
 -                    }
 -                }
 -            }
--            const pendingJob = speculativeJob;
--            if (pendingJob) {
--                const unlinkAbort = linkAbortSignal(feedbackSignal, pendingJob.controller);
--                let compaction;
--                let inheritedFailure;
-+        const feedbackSignal = ctx.beginCompaction?.({ reason: "extension" });
-+        try {
++            const provider = ctx.model?.provider;
++            if ((provider === "cursor" || provider === "cursor-cli-oauth") && !ctx.isIdle())
++                throw new SummaryGenerationError("provider", "Compaction unavailable while provider is busy");
 +            if (isAutomaticCompactionBlocked(ctx.sessionManager.getBranch(), ctx.model, ctx.getCompactionSettings()) ||
 +                breaker.isTripped(state, Date.now()) || cap.shouldRejectByCap(state).cancel)
 +                throw new SummaryGenerationError("provider", "Compaction is blocked after an earlier failure");
-+            const pendingJob = speculativeJob;
+@@ -407,0 +249,3 @@
 +            speculativeJob = undefined;
 +            let snapshot;
 +            let compaction;
-+            if (pendingJob) {
+@@ -408,3 +253,2 @@
+-                const unlinkAbort = linkAbortSignal(feedbackSignal, pendingJob.controller);
+-                let compaction;
+-                let inheritedFailure;
 +                snapshot = pendingJob.snapshot;
 +                const unlink = linkAbortSignal(feedbackSignal, pendingJob.controller);
-@@ -413,89 +254,24 @@
+@@ -413,3 +257,3 @@
 -                    inheritedFailure = await pendingJob.failure;
 -                    if (compaction)
 -                        getLogger(ctx).debug("warm_consumed", { generation: pendingJob.generation, route: "speculative" });
--                }
++                    const failure = await pendingJob.failure;
++                    if (failure !== undefined)
++                        throw failure;
+@@ -417,79 +261,16 @@
 -                finally {
 -                    unlinkAbort();
 -                }
@@ -541,16 +415,6 @@
 -                        endCompactionFeedback(ctx, feedbackSignal, result, recovery.rejectionReason);
 -                        return result;
 -                    }
--                }
--                else {
--                    if (!(error instanceof SummaryGenerationError))
--                        throw error;
--                    getLogger(ctx).debug("summary_failed", { reason: error.kind });
--                }
-+                    const failure = await pendingJob.failure;
-+                    if (failure !== undefined)
-+                        throw failure;
-+                }
 +                finally { unlink(); }
 +            }
 +            else {
@@ -567,14 +431,19 @@
 +                        throw Object.assign(new Error("Remote compaction failed"), { failure: remote.failure });
 +                    if (remote.status === "accepted")
 +                        compaction = remote.compaction;
-+                }
+@@ -497,5 +278,3 @@
+-                else {
+-                    if (!(error instanceof SummaryGenerationError))
+-                        throw error;
+-                    getLogger(ctx).debug("summary_failed", { reason: error.kind });
+-                }
 +                if (!compaction)
 +                    compaction = await generateCompaction(ctx, snapshot, feedbackSignal,
 +                        (delta) => ctx.updateCompaction?.({ reason: "extension", signal: feedbackSignal, delta }));
-@@ -504,1 +280,1 @@
+@@ -504,1 +283,1 @@
 -            endCompactionFeedback(ctx, feedbackSignal, result, remoteFallbackReason);
 +            endCompactionFeedback(ctx, feedbackSignal, result);
-@@ -508,22 +284,7 @@
+@@ -508,18 +287,5 @@
 -            if (feedbackSignal?.aborted) {
 -                // An aborted blocking compaction is a cancellation, not a failure: no
 -                // red "Compaction failed" line, no breaker debit, no rethrow through
@@ -593,31 +462,31 @@
 -            });
 -            const transient = isTransientSummarizationFailure(error, message);
 -            if (transient) {
--                state = breaker.recordFailure(state, Date.now(), { route: "extension" });
--                return { applied: false, reason: "failed" };
--            }
--            throw error;
 +            const aborted = feedbackSignal?.aborted === true;
 +            const failure = aborted ? undefined : compactionFailure(error, ctx.model);
 +            ctx.endCompaction?.({ reason: "extension", signal: feedbackSignal, aborted,
 +                errorMessage: aborted ? undefined : "Compaction failed; previous context retained", failure });
 +            if (!aborted)
-+                state = breaker.recordFailure(state, Date.now(), { route: "extension" });
+@@ -527,3 +293,1 @@
+-                return { applied: false, reason: "failed" };
+-            }
+-            throw error;
 +            return { applied: false, reason: "failed", failure };
-@@ -533,38 +294,11 @@
+@@ -533,3 +297,0 @@
 -        // A pre-aborted request (superseded admission or user cancel) must stand
 -        // down before touching warm-job ownership: core's own post-emit abort
 -        // checks turn it into a clean cancellation (issue #886).
--        if (event.signal.aborted)
+@@ -537,1 +298,1 @@
 -            return undefined;
--        const claimedWarmJob = claimWarmSummaryForCoreRoute(event, ctx);
++            return { cancel: true };
+@@ -539,4 +300,0 @@
 -        // The claim detaches the job without aborting it, so ownership must survive every
 -        // exit from this handler - including a throw - or the request it already paid for
 -        // keeps streaming for a result nobody will read.
 -        let warmJobConsumed = false;
--        invalidateSpeculativeCompaction(ctx);
+@@ -544,1 +301,0 @@
 -        const claimedGeneration = speculativeGeneration;
--        try {
+@@ -546,25 +302,6 @@
 -            if (!lanePolicy.ownsCompaction(ctx, event.reason)) {
 -                return {
 -                    cancel: true,
@@ -643,18 +512,13 @@
 -                    reason: `compaction circuit breaker cooling down (${Math.ceil(remainingMs / 1000)}s left)`,
 -                };
 -            }
-+        if (event.signal.aborted)
-+            return { cancel: true };
-+        const claimedWarmJob = claimWarmSummaryForCoreRoute(event, ctx);
-+        invalidateSpeculativeCompaction(ctx);
-+        try {
 +            if (!lanePolicy.ownsCompaction(ctx, event.reason))
 +                return { cancel: true, rejectionCause: "external-owner", reason: SDK_NATIVE_LANE_REJECTION_REASON };
 +            if (cap.shouldRejectByCap(state).cancel)
 +                return { cancel: true, rejectionCause: "per-turn-cap", failure: { kind: "provider" } };
 +            if (breaker.isTripped(state, Date.now()) && !breaker.shouldBypass(state, { reason: event.reason }))
 +                return { cancel: true, rejectionCause: "circuit-breaker", failure: { kind: "provider" } };
-@@ -573,55 +307,22 @@
+@@ -573,31 +310,2 @@
 -            if (!model) {
 -                return undefined;
 -            }
@@ -686,14 +550,24 @@
 -                return { compaction: remoteCompaction };
 -            }
 -            let inheritedWarmFailure;
--            if (claimedWarmJob) {
++            if (!model)
++                throw new SummaryGenerationError("model_unavailable", "Compaction model unavailable");
+@@ -605,3 +313,1 @@
 -                const unlinkAbort = linkAbortSignal(event.signal, claimedWarmJob.controller);
 -                let warmCompaction;
 -                let warmFailure;
--                try {
++                const unlink = linkAbortSignal(event.signal, claimedWarmJob.controller);
+@@ -609,2 +315,7 @@
 -                    warmCompaction = await claimedWarmJob.promise;
 -                    warmFailure = await claimedWarmJob.failure;
--                }
++                    const compaction = await claimedWarmJob.promise;
++                    const failure = await claimedWarmJob.failure;
++                    if (failure !== undefined)
++                        throw failure;
++                    if (!compaction)
++                        throw new SummaryGenerationError("incomplete", "Warm compaction returned no result");
++                    return { compaction };
+@@ -612,16 +323,1 @@
 -                finally {
 -                    unlinkAbort();
 -                }
@@ -710,21 +584,8 @@
 -                    claimedWarmJob.snapshot.expectedRevision === ctx.getMessageRevision()) {
 -                    inheritedWarmFailure = warmFailure;
 -                }
-+            if (!model)
-+                throw new SummaryGenerationError("model_unavailable", "Compaction model unavailable");
-+            if (claimedWarmJob) {
-+                const unlink = linkAbortSignal(event.signal, claimedWarmJob.controller);
-+                try {
-+                    const compaction = await claimedWarmJob.promise;
-+                    const failure = await claimedWarmJob.failure;
-+                    if (failure !== undefined)
-+                        throw failure;
-+                    if (!compaction)
-+                        throw new SummaryGenerationError("incomplete", "Warm compaction returned no result");
-+                    return { compaction };
-+                }
 +                finally { unlink(); }
-+            }
+@@ -629,0 +325,8 @@
 +            if ((ctx.getCompactionModel?.() ?? model) === model) {
 +                const remote = await runOpenAiRemoteCompaction(ctx, event,
 +                    (data) => pi.events.emit(SENPI_COMPACTION_EVENT, data), remoteCompactionDependencies);
@@ -732,11 +593,13 @@
 +                    throw Object.assign(new Error("Remote compaction failed"), { failure: remote.failure });
 +                if (remote.status === "accepted")
 +                    return { compaction: remote.compaction };
-@@ -630,55 +331,19 @@
++            }
+@@ -630,3 +334,1 @@
 -                generation: ++speculativeGeneration,
 -                expectedRevision: ctx.getMessageRevision(),
 -                model,
--                contextWindow: ctx.getContextUsage()?.contextWindow ?? model.contextWindow ?? DEFAULT_CONTEXT_WINDOW,
++                generation: ++speculativeGeneration, expectedRevision: ctx.getMessageRevision(), model,
+@@ -634,45 +336,3 @@
 -                preparation: event.preparation,
 -                branchEntries: event.branchEntries,
 -                promptVariant: getPromptVariant(event),
@@ -782,50 +645,45 @@
 -            }
 -            return {
 -                compaction,
--            };
--        }
--        finally {
--            if (!warmJobConsumed)
--                claimedWarmJob?.controller.abort();
--        }
-+                generation: ++speculativeGeneration, expectedRevision: ctx.getMessageRevision(), model,
-+                contextWindow: ctx.getContextUsage()?.contextWindow ?? model.contextWindow ?? DEFAULT_CONTEXT_WINDOW,
 +                preparation: event.preparation, branchEntries: event.branchEntries, promptVariant: getPromptVariant(event),
 +                origin: "core-route", customInstructions: event.customInstructions,
 +                systemPrompt: ctx.getSystemPrompt(), tools: getSummarizationTools(),
-+            };
+@@ -680,0 +340,5 @@
 +            const compaction = await generateCompaction(ctx, snapshot, event.signal,
 +                (delta) => ctx.updateCompaction?.({ reason: event.reason, signal: event.signal, delta }));
 +            if (!compaction)
 +                throw new SummaryGenerationError("incomplete", "Compaction returned no summary");
 +            return { compaction };
-+        }
+@@ -681,3 +346,5 @@
+-        finally {
+-            if (!warmJobConsumed)
+-                claimedWarmJob?.controller.abort();
 +        catch (error) {
 +            pendingMetadata.delete(event.requestId);
 +            return { cancel: true, ...(event.signal.aborted ? {} : {
 +                reason: "Compaction failed; previous context retained", failure: compactionFailure(error, ctx.model),
 +            }) };
-+        }
+@@ -685,0 +352,1 @@
 +        finally { claimedWarmJob?.controller.abort(); }
-@@ -785,1 +450,2 @@
+@@ -785,1 +453,2 @@
 -            await applyBlockingCompaction(ctx, EMERGENCY_COMPACTION_INSTRUCTIONS);
 +            const result = await applyBlockingCompaction(ctx, EMERGENCY_COMPACTION_INSTRUCTIONS);
 +            if (!result.applied) { ctx.abort("system"); return; }
-@@ -804,1 +470,2 @@
+@@ -804,1 +473,2 @@
 -                await applyBlockingCompaction(ctx, PROACTIVE_COMPACTION_INSTRUCTIONS);
 +                const result = await applyBlockingCompaction(ctx, PROACTIVE_COMPACTION_INSTRUCTIONS);
 +                if (!result.applied) { ctx.abort("system"); return; }
-@@ -915,1 +582,0 @@
+@@ -915,1 +585,0 @@
 -            idleWarmupAttempt = 0;
-@@ -918,1 +584,0 @@
+@@ -918,1 +587,0 @@
 -            armIdleWarmupRetry(ctx);
-@@ -943,1 +608,0 @@
+@@ -943,1 +611,0 @@
 -                idleWarmupAttempt = 0;
-@@ -946,2 +610,1 @@
+@@ -946,2 +613,1 @@
 -                armIdleWarmupRetry(ctx);
 -                armIdleApply(ctx);
 +                    armIdleApply(ctx);
-@@ -977,1 +640,0 @@
+@@ -977,1 +643,0 @@
 -        idleWarmupAttempt = 0;
 --- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js
 +++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js
@@ -1025,17 +883,54 @@
 +            if (typeof compactionResult.summary !== "string" || !compactionResult.summary.trim())
 +                return await this._rejectCompaction(request, requestId, operationId, "cancelled-by-extension", false,
 +                    "Compaction summary body is empty", { kind: "empty" });
-+            const fitModel = this.model ?? model;
++            const fitModel = this._limitsModel() ?? model;
 +            if (await this._wouldCompactionOverflow(pathEntries, compactionResult, fromExtension, fitModel)) {
-@@ -6397,0 +6418,7 @@
+@@ -6397,15 +6418,7 @@
+-            const latestConfigurationEffort = this.sessionManager
+-                .getBranch()
+-                .findLast((entry) => entry.type === "configuration_update")?.reasoning.effort;
+-            const compactionEntryId = this.sessionManager.appendCompaction(compactionResult.summary, compactionResult.firstKeptEntryId, compactionResult.tokensBefore, compactionResult.details, fromExtension, compactionResult.usage);
+-            const savedEntry = this.sessionManager.getEntry(compactionEntryId);
+-            if (savedEntry?.type !== "compaction") {
+-                throw new Error("Compaction entry was not saved");
+-            }
+-            const modelAfterCompaction = this.model;
+-            if (latestConfigurationEffort !== undefined &&
+-                modelAfterCompaction !== undefined &&
+-                supportsConfigurationUpdate(modelAfterCompaction)) {
+-                this.sessionManager.appendConfigurationUpdate(latestConfigurationEffort);
+-            }
+-            const sessionContext = this.sessionManager.buildSessionContext();
 +            if (signal.aborted)
 +                throw new CompactionCancelledError();
-+            if (this.model !== fitModel || this._messageRevision !== lifecycleState.startedRevision + compactionOwnedDiagnosticMessages.size ||
++            if (this._limitsModel() !== fitModel || this._messageRevision !== lifecycleState.startedRevision + compactionOwnedDiagnosticMessages.size ||
 +                !agentMessagesAtStart.every((message, index) => this.agent.state.messages[index] === message) ||
 +                !this.agent.state.messages.slice(agentMessagesAtStart.length).every((message) =>
 +                    this._messageEndsAwaitingPersistence.has(message) || compactionOwnedDiagnosticMessages.has(message)))
 +                return await this._rejectCompaction(request, requestId, operationId, "stale-revision", false);
-@@ -6484,9 +6512,4 @@
+@@ -6428,0 +6441,18 @@
++            if (preservedPendingMessages.length > 0 &&
++                wouldCompactionOverflow(pathEntries, compactionResult, fromExtension, fitModel, this._getCompactionSettings(), preservedPendingMessages))
++                return await this._rejectCompaction(request, requestId, operationId, "would-overflow", false);
++            const latestConfigurationEffort = this.sessionManager
++                .getBranch()
++                .findLast((entry) => entry.type === "configuration_update")?.reasoning.effort;
++            const compactionEntryId = this.sessionManager.appendCompaction(compactionResult.summary, compactionResult.firstKeptEntryId, compactionResult.tokensBefore, compactionResult.details, fromExtension, compactionResult.usage);
++            const savedEntry = this.sessionManager.getEntry(compactionEntryId);
++            if (savedEntry?.type !== "compaction") {
++                throw new Error("Compaction entry was not saved");
++            }
++            const modelAfterCompaction = this.model;
++            if (latestConfigurationEffort !== undefined &&
++                modelAfterCompaction !== undefined &&
++                supportsConfigurationUpdate(modelAfterCompaction)) {
++                this.sessionManager.appendConfigurationUpdate(latestConfigurationEffort);
++            }
++            const sessionContext = this.sessionManager.buildSessionContext();
+@@ -6435,1 +6466,1 @@
+-            compactionResult.estimatedTokensAfter = estimateMessagesTokens(sessionContext.messages);
++            compactionResult.estimatedTokensAfter = estimateMessagesTokens(this.agent.state.messages);
+@@ -6484,9 +6515,4 @@
 -            const aborted = signal.aborted || isCompactionExecutionAborted(error);
 -            if (ownsTerminalTransition && lifecycleState.status === "running") {
 -                this._compactionLifecycle.finish({
@@ -1049,21 +944,21 @@
 +            if (ownsTerminalTransition && lifecycleState.status === "running")
 +                return await this._rejectCompaction(request, requestId, operationId, "cancelled-by-extension", aborted,
 +                    aborted ? undefined : "Compaction failed; previous context retained", aborted ? undefined : compactionFailure(error, model));
-@@ -6540,1 +6563,2 @@
+@@ -6540,1 +6566,2 @@
 -    async _rejectCompaction(request, requestId, operationId, rejectionCause, aborted, extensionReason) {
 +    async _rejectCompaction(request, requestId, operationId, rejectionCause, aborted, extensionReason, failure) {
 +        failure = aborted || rejectionCause === "external-owner" ? undefined : failure ?? { kind: rejectionCause === "stale-revision" ? "stale" : rejectionCause === "would-overflow" ? "context_budget" : "provider" };
-@@ -6557,1 +6581,1 @@
+@@ -6557,1 +6584,1 @@
 -            status: "failed",
 +            status: aborted ? "aborted" : "failed",
-@@ -6573,0 +6597,1 @@
+@@ -6573,0 +6600,1 @@
 +            failure,
-@@ -6581,0 +6606,1 @@
+@@ -6581,0 +6609,1 @@
 +            failure,
-@@ -6584,1 +6610,1 @@
+@@ -6584,1 +6613,1 @@
 -        return { accepted: false, requestId, rejectionCause };
 +        return { accepted: false, requestId, rejectionCause, aborted, failure };
-@@ -7440,0 +7466,2 @@
+@@ -7440,0 +7469,2 @@
 +                accepted: false,
 +                failure: aborted ? undefined : compactionFailure(error, model),
 --- a/@code-yeongyu/senpi/dist/core/extensions/types.d.ts
@@ -1154,3 +1049,15 @@
 @@ -14,1 +14,1 @@
 -export type RemoteCompactionTimeoutNextStep = "websocket" | "compact-endpoint" | "local-summary";
 +export type RemoteCompactionTimeoutNextStep = "websocket" | "compact-endpoint" | "local-summary" | "stop";
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js
+@@ -9,1 +9,1 @@
+-export function wouldCompactionOverflow(pathEntries, compactionResult, fromExtension, model, settings) {
++export function wouldCompactionOverflow(pathEntries, compactionResult, fromExtension, model, settings, pendingMessages = []) {
+@@ -32,0 +32,1 @@
++    messages = [...messages, ...pendingMessages];
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.d.ts
+@@ -6,1 +6,1 @@
+-export declare function wouldCompactionOverflow(pathEntries: SessionEntry[], compactionResult: CompactionResult, fromExtension: boolean, model: Model<string>, settings: CompactionPreparation["settings"]): boolean;
++export declare function wouldCompactionOverflow(pathEntries: SessionEntry[], compactionResult: CompactionResult, fromExtension: boolean, model: Model<string>, settings: CompactionPreparation["settings"], pendingMessages?: CompactionPreparation["messagesToSummarize"]): boolean;

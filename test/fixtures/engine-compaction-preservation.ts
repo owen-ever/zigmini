@@ -31,6 +31,11 @@ export type Scenario = {
 	readonly warm?: boolean;
 	readonly blocking?: boolean;
 	readonly fitModelWindow?: number;
+	readonly pendingRepeats?: number;
+	readonly pendingDuringFit?: boolean;
+	readonly routedModelWindow?: number;
+	readonly routeDuringFit?: boolean;
+	readonly busyProvider?: "cursor" | "cursor-cli-oauth";
 	readonly coreDefault?: boolean;
 	readonly sdkRefusal?: { readonly output: boolean; readonly prefix: boolean };
 	readonly precomputedEmpty?: boolean;
@@ -49,6 +54,7 @@ export type Observation = {
 	readonly failure?: Failure;
 	readonly aborted?: boolean;
 	readonly manualFailureKind?: string;
+	readonly afterTokens: number;
 };
 export type Modules = {
 	run(scenario: Scenario): Promise<Observation>;
@@ -163,9 +169,10 @@ export async function load(_src: string, root: string, baseline = false): Promis
 	}
 	return {
 		async run(scenario) {
-			const model: Model = scenario.remote && scenario.remote !== "ineligible"
+			const baseModel: Model = scenario.remote && scenario.remote !== "ineligible"
 				? { id: "gpt-5.6-luna", provider: scenario.remote === "v2" ? "chatgpt-subscription" : "openai", api: scenario.remote === "v2" ? "openai-codex-responses" : "openai-responses", contextWindow: 400000, maxTokens: 32768, baseUrl: scenario.remote === "v2" ? "https://chatgpt.com/backend-api" : "https://api.example.com/v1", reasoning: false, compat: { supportsRemoteCompactionV2: scenario.remote === "v2", supportsWebSocket: scenario.remote === "websocket" } }
 				: { id: "claude-sonnet-4-6", provider: "anthropic-subscription", api: "anthropic-messages", contextWindow: 200000, maxTokens: 32768, baseUrl: "https://api.example.com", reasoning: false };
+			const model: Model = scenario.busyProvider ? { ...baseModel, provider: scenario.busyProvider } : baseModel;
 			const counts = { remote: 0, text: 0, retries: 0, checkpoint: 0, invalidate: 0, continuation: 0, aborted: 0 };
 			const dispatches: { model: string; messages: readonly Message[]; purpose?: string }[] = [];
 			const events: Event[] = [];
@@ -238,6 +245,7 @@ export async function load(_src: string, root: string, baseline = false): Promis
 				_endExtensionCompactionFeedback(this: object, options: object): void;
 				_beginExtensionCompactionFeedback(this: object, reason: string): AbortSignal;
 				applyCompaction(this: object, result: Compaction, options: object): Promise<object>;
+				_wouldCompactionOverflow(this: object, entries: readonly Entry[], result: Compaction, fromExtension: boolean, model: Model): Promise<boolean>;
 			}>(["_executeCompaction", "_rejectCompaction", "_wouldCompactionOverflow", "compact", "_runAutoCompaction", "_beginExtensionCompactionFeedback", "_endExtensionCompactionFeedback", "applyCompaction", "_stripTrailingFailedAssistants", "_runDefaultCompaction", "_resolveCompactionModel", "_getCompactionRequestAuth"], {
 				...speculative, ...rejected, randomUUID: () => `public-request-${events.length}`,
 				prepareCompaction: compaction.prepareCompaction, cursorOverflowCompactionSettings: identity,
@@ -248,6 +256,7 @@ export async function load(_src: string, root: string, baseline = false): Promis
 			});
 			let compactionController: AbortController | undefined;
 			let autoController: AbortController | undefined;
+			let routedModel: { readonly model: Model } | undefined;
 			const holder = {
 				...methods, model, agent: { state: { messages: session.buildSessionContext(entries).messages, systemPrompt: "PUBLIC_SYSTEM", tools: [] }, hasQueuedMessages: () => false,
 					streamFunction: (requestModel: Model, request: { messages: readonly Message[] }, options: { streamKind?: string; onPayload?: (payload: object, model: Model) => Promise<object> }) => stream(requestModel, request, options) },
@@ -275,13 +284,17 @@ export async function load(_src: string, root: string, baseline = false): Promis
 				_resumeQueuedMessagesAfterCompaction: () => { counts.continuation++; },
 				_scheduleContinuationAfterCurrentEvent: () => { counts.continuation++; },
 				_emitSessionCompactFailed: async () => {}, pendingMessageCount: 0,
+				get routedModel() { return routedModel; },
+				_limitsModel: () => routedModel?.model ?? holder.model,
 			};
 			const before = structuredClone(holder.agent.state.messages);
 			const sourceBefore = structuredClone(entries);
-			const append = () => {
+			const append = (duringFit = false) => {
+				if (Boolean(scenario.pendingDuringFit) !== duringFit) return;
 				if (scenario.concurrent === "replacement") { holder.agent.state.messages = holder.agent.state.messages.slice(1); holder._messageRevision++; }
 				if (scenario.concurrent === "pending" || scenario.concurrent === "pending-duplicate" || scenario.concurrent === "persisted") {
-					const message: Message = { role: "user", content: "PUBLIC_CONCURRENT_15", timestamp: 15 };
+					const message: Message = { role: "user", content: scenario.pendingRepeats
+						? "PUBLIC_CONCURRENT_15 " + "public pending ".repeat(scenario.pendingRepeats) : "PUBLIC_CONCURRENT_15", timestamp: 15 };
 					holder.agent.state.messages.push(message);
 					pending.push(message);
 					if (scenario.concurrent === "pending" || scenario.concurrent === "pending-duplicate") {
@@ -291,7 +304,14 @@ export async function load(_src: string, root: string, baseline = false): Promis
 					else { entries.push({ id: "public-15", parentId: entries.at(-1)?.id ?? null, type: "message", message, timestamp: new Date(15).toISOString() }); holder._messageRevision++; }
 				}
 				if (scenario.fitModelWindow) holder.model = { ...model, contextWindow: scenario.fitModelWindow };
+				if (scenario.routedModelWindow && !scenario.routeDuringFit) routedModel = { model: { ...model, contextWindow: scenario.routedModelWindow } };
 				if (scenario.abort) (holder._autoCompactionAbortController ?? holder._compactionAbortController)?.abort();
+			};
+			holder._wouldCompactionOverflow = async (entries, result, fromExtension, fitModel) => {
+				const overflow = await methods._wouldCompactionOverflow.call(holder, entries, result, fromExtension, fitModel);
+				if (scenario.pendingDuringFit) append(true);
+				if (scenario.routeDuringFit && scenario.routedModelWindow) routedModel = { model: { ...model, contextWindow: scenario.routedModelWindow } };
+				return overflow;
 			};
 			const normalResponse = (): Message => ({ ...assistantFields, role: "assistant", timestamp: 6, stopReason: "stop", content: [{ type: "text", text: scenario.oversized ? "public ".repeat(200000) : "<summary>PUBLIC_SUMMARY_16</summary>" }], ...scenario.response });
 			const stream = (requestModel: Model, request: { messages: readonly Message[] }, options: { streamKind?: string; onPayload?: (payload: object, model: Model) => Promise<object> }, remote = false) => {
@@ -322,7 +342,7 @@ export async function load(_src: string, root: string, baseline = false): Promis
 				get model() { return holder.model; }, mode: "rpc", serviceTier: undefined, sessionManager: store,
 				getCompactionModel: () => holder.model, getCompactionSettings: () => settings, getMessageRevision: () => holder._messageRevision,
 				getSystemPrompt: () => "PUBLIC_SYSTEM", getContextUsage: () => ({ tokens: Math.floor(model.contextWindow * 0.9), contextWindow: model.contextWindow }),
-				isIdle: () => true, hasPendingMessages: () => false,
+				isIdle: () => !scenario.busyProvider, hasPendingMessages: () => false,
 				abort: () => { counts.aborted++; },
 				ui: { notify: () => {} },
 				modelRegistry: {
@@ -383,7 +403,8 @@ export async function load(_src: string, root: string, baseline = false): Promis
 				return { accepted: terminal?.accepted === true, events, before, after: structuredClone(holder.agent.state.messages),
 					sourceBefore, sourceAfter: structuredClone(entries), pending: structuredClone(pending),
 					pendingAfter: structuredClone(holder.agent.state.messages.filter((message) => pending.includes(message))),
-					dispatches, counts, failure: terminal?.failure, aborted: terminal?.aborted, manualFailureKind };
+					dispatches, counts, failure: terminal?.failure, aborted: terminal?.aborted, manualFailureKind,
+					afterTokens: holder.agent.state.messages.reduce((total, message) => total + compaction.estimateTokens(message), 0) };
 			} finally {
 				await emit({ type: "session_shutdown" });
 			}

@@ -31,6 +31,7 @@ test("preservation guards kill bounded fresh actual code mutants", async () => {
 		.map((mutant) => ({ id: mutant.id, reason: "The refused flag remains true. Structured refusal and the refusal-first retry/fallback gates dominate the redundant transient flag on every compaction route." }));
 	const candidates = allCandidates.filter((mutant) => !equivalentExclusions.some((excluded) => excluded.id === mutant.id));
 	const sample = sampleMutants(candidates, seed, count);
+	if (sample.length > 8) throw new Error("mutation_sample_exceeds_bundle_limit");
 	const first = sample[0];
 	if (!first) throw new Error("mutation_candidates_empty");
 	const started = performance.now();
