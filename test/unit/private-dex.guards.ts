@@ -1,7 +1,7 @@
 import { deepStrictEqual, ok, throws } from "node:assert/strict";
 import { join } from "node:path";
 import type { Guard } from "../fixtures/mutation.ts";
-import { makeDex } from "../fixtures/private-dex.ts";
+import { hideDexStrings, makeDex } from "../fixtures/private-dex.ts";
 import { makeZip } from "./private-strings.guards.ts";
 
 export interface Modules { readonly ps: typeof import("../../scripts/private-strings.ts") }
@@ -16,6 +16,52 @@ const bytes = (text: string) => new TextEncoder().encode(text);
 const rules = (ps: Modules["ps"], data: Uint8Array) => ps.scanBytes("fixture.dex", data, empty).map((hit) => hit.rule);
 
 export const GUARDS: readonly Guard<Modules>[] = [
+	{ name: "accepts an empty DEX with consistent header and map", run: ({ ps }) => {
+		// Given / When / Then: genuinely absent strings are not malformed hidden data.
+		deepStrictEqual(rules(ps, makeDex({ strings: [] })), []);
+	} },
+	...[false, true].flatMap((keepMap) => [false, true].map((zipped): Guard<Modules> => ({
+		name: `rejects zero string counts with retained map ${keepMap} zipped ${zipped}`, run: ({ ps }) => {
+			// Given: sensitive bytes remain after advertised string counts disappear.
+			const hidden = hideDexStrings(makeDex({ strings: [email] }), keepMap);
+			const data = zipped ? makeZip([{ name: "classes.dex", data: hidden, deflate: true }]) : hidden;
+			// When / Then: exact registration cannot turn malformed extraction into a clean scan.
+			throws(() => ps.scanBytes(zipped ? "fixture.zip" : "fixture.dex", data,
+				{ terms: [email], hashes: new Set([ps.hashTerm(email)]) }),
+			(error: unknown) => error instanceof Error && error.name === "DexFormatError");
+		},
+	}))),
+	{ name: "retains host detection for a reference without an encoded declaration", run: ({ ps }) => {
+		// Given: a valid method/prototype reference and class, but no class_data declaration.
+		const data = makeDex({ strings: [trace], metadata, declaration: "reference" });
+		// When / Then: method_ids alone cannot authorize suppression.
+		ok(rules(ps, data).includes("internal-host"));
+	} },
+	{ name: "accepts a genuine virtual getter declaration", run: ({ ps }) => {
+		// Given / When / Then: both encoded method lists can declare a getter.
+		deepStrictEqual(rules(ps, makeDex({ strings: [trace], metadata, declaration: "virtual" })), []);
+	} },
+	...[
+		{ name: "method prototype index", corrupt: (v: DataView) => v.setUint16(v.getUint32(92, true) + 2, 65535, true) },
+		{ name: "prototype return index", corrupt: (v: DataView) => v.setUint32(v.getUint32(76, true) + 4, 65535, true) },
+		{ name: "prototype shorty index", corrupt: (v: DataView) => v.setUint32(v.getUint32(76, true), 0xffffffff, true) },
+		{ name: "prototype parameters offset", corrupt: (v: DataView) => v.setUint32(v.getUint32(76, true) + 8, v.byteLength - 1, true) },
+		{ name: "method owner differs from class", corrupt: (v: DataView) => v.setUint16(v.getUint32(92, true), 0, true) },
+		{ name: "class data outside its section", corrupt: (v: DataView) => v.setUint32(v.getUint32(100, true) + 24, v.getUint32(52, true), true) },
+		{ name: "encoded method index", corrupt: (v: DataView) => v.setUint8(v.getUint32(v.getUint32(100, true) + 24, true) + 4, 1) },
+		{ name: "encoded method count", corrupt: (v: DataView) => v.setUint8(v.getUint32(v.getUint32(100, true) + 24, true) + 2, 127) },
+		{ name: "encoded code offset", corrupt: (v: DataView) => {
+			const at = v.getUint32(v.getUint32(100, true) + 24, true);
+			v.setUint8(at + 6, 0x80);
+			v.setUint8(at + 7, 0x7f);
+		} },
+	].map((fixture): Guard<Modules> => ({ name: `rejects invalid declaration ${fixture.name}`, run: ({ ps }) => {
+		// Given: real encoded declaration with one invalid proof reference.
+		const data = makeDex({ strings: [trace], metadata });
+		fixture.corrupt(new DataView(data.buffer));
+		// When / Then: malformed proof must not authorize metadata suppression.
+		throws(() => rules(ps, data), (error: unknown) => error instanceof Error && error.name === "DexFormatError");
+	} })),
 	{ name: "reads actual string data instead of fabricated code bytes", run: ({ ps }) => {
 		// Given: email-shaped instruction bytes, not a string_data_item.
 		const dex = makeDex({ strings: ["ordinary"], code: bytes(email) });
