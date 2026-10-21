@@ -84,7 +84,9 @@ class GatewayLiveTest {
         val api = GatewayApi(lan!!, { credential }, userAgent = "zigmini-android/test-live (Android)")
         val webApi = GatewayApi(trusted!!, { null }, userAgent = "zigmini-web/test-live")
 
-        assertEquals("none", api.status().state)
+        val unapprovedStatus = assertIs<GatewayException>(runCatching { api.status() }.exceptionOrNull())
+        assertEquals(401, unapprovedStatus.status)
+        assertEquals("device_not_approved", unapprovedStatus.error)
         assertEquals(401, runCatching { api.memo() }.exceptionOrNull().let { (it as GatewayException).status })
         val enrolled = api.exchange(mintEnrollToken(), "Android · 지그미니 앱", "test-live")
         assertTrue(isGatewayId(enrolled.gatewayId))
@@ -231,7 +233,9 @@ class GatewayLiveTest {
                 assertTrue(it.isSuccessful, "delete device -> ${it.code}")
             }
             frames.nextState(GatewaySocket.State.UNAUTHORIZED)
-            assertEquals("none", api.status().state)
+            val revokedStatus = assertIs<GatewayException>(runCatching { api.status() }.exceptionOrNull())
+            assertEquals(401, revokedStatus.status)
+            assertEquals("device_not_approved", revokedStatus.error)
             println("TASK10_ANDROID_SCENARIOS_EXECUTED=8 SKIPPED=0")
         } finally {
             socket.stop()
