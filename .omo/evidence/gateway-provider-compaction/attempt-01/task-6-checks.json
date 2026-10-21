@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "cwd": "~/Developer/zigmini-gateway-compaction-784504a7-package",
+  "environment": "env -i HOME=\"$HOME\" USER=\"$USER\" PATH=\"$PATH\" TMPDIR=/tmp/zgw-compaction-task6-784504a7/tmp GIT_PAGER=cat",
+  "sharedWrapper": "env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT bun run --silent heavy TYPE -- CMD",
+  "runtimeDeadline": "bun -e 'const p = Bun.spawn(process.argv.slice(1), {stdin:\"ignore\",stdout:\"inherit\",stderr:\"inherit\",signal:AbortSignal.timeout(150000)}); process.exit(await p.exited);'",
+  "slotWaitOutsideRuntimeDeadline": true,
+  "commands": [
+    {
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-package && env -i HOME=\"$HOME\" USER=\"$USER\" PATH=\"$PATH\" TMPDIR=/tmp/zgw-compaction-task6-784504a7/tmp GIT_PAGER=cat env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT bun run --silent heavy test -- env HOME=/tmp/zgw-compaction-task6-784504a7/home BUN_INSTALL_CACHE_DIR=/tmp/zgw-compaction-task6-784504a7/cache ZGW_COMPACTION_PACKAGE_EVIDENCE=.omo/evidence/gateway-provider-compaction/attempt-01 bun -e 'const p = Bun.spawn(process.argv.slice(1), {stdin:\"ignore\",stdout:\"inherit\",stderr:\"inherit\",signal:AbortSignal.timeout(150000)}); process.exit(await p.exited);' bun test test/unit/engine-compaction-package.test.ts test/unit/engine-revision.test.ts test/unit/engine-install.test.ts test/unit/engine-request-rules.test.ts test/unit/engine-phantom-attach.test.ts",
+      "exit": 1,
+      "passed": 56,
+      "failed": 1,
+      "reason": "The new guard compared a realpath under the macOS canonical tmp alias with the lexical tmp path. This was a fixture assertion defect, not an installer failure. Compare real executable identities instead."
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-package && env -i HOME=\"$HOME\" USER=\"$USER\" PATH=\"$PATH\" TMPDIR=/tmp/zgw-compaction-task6-784504a7/tmp GIT_PAGER=cat env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT bun run --silent heavy test -- env HOME=/tmp/zgw-compaction-task6-784504a7/home BUN_INSTALL_CACHE_DIR=/tmp/zgw-compaction-task6-784504a7/cache ZGW_COMPACTION_PACKAGE_EVIDENCE=.omo/evidence/gateway-provider-compaction/attempt-01 bun -e 'const p = Bun.spawn(process.argv.slice(1), {stdin:\"ignore\",stdout:\"inherit\",stderr:\"inherit\",signal:AbortSignal.timeout(150000)}); process.exit(await p.exited);' sh -c 'bun test test/unit/engine-compaction-package.test.ts test/unit/engine-revision.test.ts test/unit/engine-install.test.ts test/unit/engine-request-rules.test.ts test/unit/engine-phantom-attach.test.ts && bun run typecheck'",
+      "exit": 0,
+      "passed": 57,
+      "failed": 0,
+      "typecheck": "tsc --noEmit exit 0"
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-package && env -i HOME=\"$HOME\" USER=\"$USER\" PATH=\"$PATH\" TMPDIR=/tmp/zgw-compaction-task6-784504a7/tmp GIT_PAGER=cat env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT bun run --silent heavy test -- env HOME=/tmp/zgw-compaction-task6-784504a7/home BUN_INSTALL_CACHE_DIR=/tmp/zgw-compaction-task6-784504a7/cache bun -e 'const p = Bun.spawn(process.argv.slice(1), {stdin:\"ignore\",stdout:\"inherit\",stderr:\"inherit\",signal:AbortSignal.timeout(150000)}); process.exit(await p.exited);' sh -c 'bun test test/unit/agent-request-rules.test.ts test/unit/engine-compaction-intent.test.ts && bun run typecheck'",
+      "exit": 0,
+      "passed": 53,
+      "failed": 0,
+      "typecheck": "tsc --noEmit exit 0; final provenance helper included"
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-package && env -i HOME=\"$HOME\" USER=\"$USER\" PATH=\"$PATH\" TMPDIR=/tmp/zgw-compaction-task6-784504a7/tmp GIT_PAGER=cat env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT bun run --silent heavy omo-check -- env HOME=/tmp/zgw-compaction-task6-784504a7/home BUN_INSTALL_CACHE_DIR=/tmp/zgw-compaction-task6-784504a7/cache ZGW_COMPACTION_OMO_DIR=/tmp/zgw-compaction-task6-784504a7/omo bun -e 'const p = Bun.spawn(process.argv.slice(1), {stdin:\"ignore\",stdout:\"inherit\",stderr:\"inherit\",signal:AbortSignal.timeout(150000)}); process.exit(await p.exited);' sh -c \"cp -cR /tmp/zgw-request-rules-d7b6cc2e/5.1.35 /tmp/zgw-compaction-task6-784504a7/omo/5.1.35 && bun -e \\\"import { buildPatched } from \\\\\\\"./src/engine/install.ts\\\\\\\"; const dir = process.env.ZGW_COMPACTION_OMO_DIR; if (!dir) throw new Error(\\\\\\\"candidate_root_required\\\\\\\"); console.log(buildPatched(\\\\\\\"5.1.35\\\\\\\", dir));\\\"\"",
+      "exit": 0,
+      "buildPatchedCalls": 1,
+      "stdout": "5.1.35-zgw.6"
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-package && env -i HOME=\"$HOME\" USER=\"$USER\" PATH=\"$PATH\" TMPDIR=/tmp/zgw-compaction-task6-784504a7/tmp GIT_PAGER=cat env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT bun run --silent heavy omo-check -- env HOME=/tmp/zgw-compaction-task6-784504a7/home BUN_INSTALL_CACHE_DIR=/tmp/zgw-compaction-task6-784504a7/cache bun -e 'const p = Bun.spawn(process.argv.slice(1), {stdin:\"ignore\",stdout:\"inherit\",stderr:\"inherit\",signal:AbortSignal.timeout(150000)}); process.exit(await p.exited);' bun /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.6/node_modules/.bin/omo --version",
+      "exit": 0,
+      "stdout": "omo 5.1.35 (engine: senpi 2026.10.16)"
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-package && env -i HOME=\"$HOME\" USER=\"$USER\" PATH=\"$PATH\" TMPDIR=/tmp/zgw-compaction-task6-784504a7/tmp GIT_PAGER=cat env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT bun run --silent heavy mutation -- env HOME=/tmp/zgw-compaction-task6-784504a7/home BUN_INSTALL_CACHE_DIR=/tmp/zgw-compaction-task6-784504a7/cache ZGW_HEAVY_LOCK=/tmp/zgw-compaction-task6-784504a7/mutation.lock ZGW_MUTATION_COUNT=8 ZGW_MUTATION_FILE_S=150 ZGW_MUTATION_TOTAL_S=150 ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/gateway-provider-compaction/attempt-01 bun -e 'const p = Bun.spawn(process.argv.slice(1), {stdin:\"ignore\",stdout:\"inherit\",stderr:\"inherit\",signal:AbortSignal.timeout(150000)}); process.exit(await p.exited);' bun scripts/mutation-run.ts engine-compaction-package",
+      "exit": 0,
+      "seed": 2598681711,
+      "controlMs": 172,
+      "mutants": 8,
+      "killed": 8,
+      "survivors": 0,
+      "timeouts": 0,
+      "equivalentExclusions": 0,
+      "guards": 6,
+      "newTestsIncludingDriver": 7,
+      "guardRatio": 0.8571428571428571
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-package && env -i HOME=\"$HOME\" USER=\"$USER\" PATH=\"$PATH\" TMPDIR=/tmp/zgw-compaction-task6-784504a7/tmp GIT_PAGER=cat env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT bun run --silent heavy test -- env HOME=/tmp/zgw-compaction-task6-784504a7/home BUN_INSTALL_CACHE_DIR=/tmp/zgw-compaction-task6-784504a7/cache bun -e 'const p = Bun.spawn(process.argv.slice(1), {stdin:\"ignore\",stdout:\"inherit\",stderr:\"inherit\",signal:AbortSignal.timeout(150000)}); process.exit(await p.exited);' sh -c 'bun test test/unit/engine-compaction-package.test.ts && bun run typecheck'",
+      "exit": 0,
+      "passed": 6,
+      "failed": 0,
+      "typecheck": "tsc --noEmit exit 0 after final patch-SHA provenance assertion"
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-package && env -i HOME=\"$HOME\" USER=\"$USER\" PATH=\"$PATH\" TMPDIR=/tmp/zgw-compaction-task6-784504a7/tmp GIT_PAGER=cat env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT bun run --silent heavy mutation -- env HOME=/tmp/zgw-compaction-task6-784504a7/home BUN_INSTALL_CACHE_DIR=/tmp/zgw-compaction-task6-784504a7/cache ZGW_HEAVY_LOCK=/tmp/zgw-compaction-task6-784504a7/mutation.lock ZGW_MUTATION_COUNT=8 ZGW_MUTATION_FILE_S=150 ZGW_MUTATION_TOTAL_S=150 ZGW_MUTATION_EVIDENCE_DIR=.omo/evidence/gateway-provider-compaction/attempt-01 bun -e 'const p = Bun.spawn(process.argv.slice(1), {stdin:\"ignore\",stdout:\"inherit\",stderr:\"inherit\",signal:AbortSignal.timeout(150000)}); process.exit(await p.exited);' bun scripts/mutation-run.ts engine-compaction-package",
+      "exit": 0,
+      "seed": 3360341402,
+      "controlMs": 223,
+      "mutants": 8,
+      "killed": 8,
+      "survivors": 0,
+      "timeouts": 0,
+      "equivalentExclusions": 0,
+      "guards": 6,
+      "newTestsIncludingDriver": 7,
+      "guardRatio": 0.8571428571428571
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-package && env -i HOME=\"$HOME\" USER=\"$USER\" PATH=\"$PATH\" TMPDIR=/tmp/zgw-compaction-task6-784504a7/tmp GIT_PAGER=cat env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT bun run --silent heavy test -- env BUN_INSTALL_CACHE_DIR=/tmp/zgw-compaction-task6-784504a7/cache npm_config_cache=/tmp/zgw-compaction-task6-784504a7/cache/npm bun -e 'const p = Bun.spawn(process.argv.slice(1), {stdin:\"ignore\",stdout:\"inherit\",stderr:\"inherit\",signal:AbortSignal.timeout(600000)}); process.exit(await p.exited);' bun test test/unit/private-strings.test.ts",
+      "exit": 0,
+      "passed": 19,
+      "failed": 0,
+      "elapsedSeconds": 44.11,
+      "privateList": "Existing scanner loads it internally from actual HOME; no values inspected by the agent."
+    },
+    {
+      "command": "cd ~/Developer/zigmini-gateway-compaction-784504a7-package && env -i HOME=\"$HOME\" USER=\"$USER\" PATH=\"$PATH\" TMPDIR=/tmp GIT_PAGER=cat env -u ZIGMINI_HOME -u ZGW_HOME -u ZGW_HEAVY_SLOT bun run --silent heavy test -- env BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 bun -e 'const p = Bun.spawn(process.argv.slice(1), {stdin:\"ignore\",stdout:\"inherit\",stderr:\"inherit\",signal:AbortSignal.timeout(600000)}); process.exit(await p.exited);' bun scripts/secret-scan.ts --pack .omo/evidence/gateway-provider-compaction/attempt-01/task-6-shippable.txt --out .omo/evidence/gateway-provider-compaction/attempt-01/task-6-security.json",
+      "exit": 0,
+      "files": 20,
+      "findings": 0,
+      "report": ".omo/evidence/gateway-provider-compaction/attempt-01/task-6-security.json"
+    }
+  ],
+  "failedToolAttempts": [
+    {
+      "operation": "LSP diagnostics",
+      "result": "TypeScript 7 has no tsserver.js; JSON biome is unavailable. No dependency or language-server change was made. Genuine tsc passed."
+    },
+    {
+      "operation": "Initial launcher graph scan via launcherIdentity(candidate)",
+      "result": "Bun.Transpiler.scanImports rejected the launcher shebang with Unexpected #!/usr/bin/env node. Scanner input now excludes only the shebang; file hashes still use exact bytes. No candidate rebuild or mutation."
+    },
+    {
+      "operation": "Whole candidate JSON edit",
+      "result": "Read reached the 50 KB limit; apply_patch rejected the incomplete context without modifying files. Read the missing tail and used small exact hunks."
+    }
+  ],
+  "security": "Fixed tests 19/19 pass. Final entire shipping-set scanner receipt is task-6-security.json.",
+  "cleanup": "task-6-cleanup.json",
+  "limitations": [
+    "No provider calls, UI checks, actual gateway/RPC continuity or task7 claim.",
+    "Graph scans literal local imports/workers from actual launcher, CLI and actual resolved pi-ai/pi-agent-core entries; other bare dependencies are external edges and remain byte-bound by whole-tree identity.",
+    "No installed engine/current-link change, dev integration, push or release."
+  ]
+}

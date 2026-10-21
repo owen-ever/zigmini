@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "task": 6,
+  "retained": {
+    "candidate": "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.6",
+    "treeSha256": "bda5d536432ccecccdf5c44205932f70daf9685f4cfecd896cd2a0835c50510d",
+    "for": "task7 only; not an installed engine"
+  },
+  "removed": [
+    "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35",
+    "/tmp/zgw-compaction-task6-784504a7/home",
+    "/tmp/zgw-compaction-task6-784504a7/cache",
+    "/tmp/zgw-compaction-task6-784504a7/tmp",
+    "/tmp/zgw-compaction-task6-784504a7/mutation.lock",
+    "/tmp/zgw-compaction-task6-784504a7/source.index",
+    "/tmp/zgw-compaction-task6-784504a7/source.index.lock",
+    "node_modules (task-owned link to existing locked dependencies; its target was not changed)"
+  ],
+  "cleanupExit": 0,
+  "ownedRuntimeProcesses": 0,
+  "ownedPersistentWatchers": 0,
+  "settledCommands": [
+    {
+      "id": "bash_6",
+      "exit": 1,
+      "reason": "documented fixture realpath assertion"
+    },
+    {
+      "id": "bash_7",
+      "exit": 0
+    },
+    {
+      "id": "bash_8",
+      "exit": 0
+    },
+    {
+      "id": "bash_9",
+      "exit": 0
+    },
+    {
+      "id": "bash_10",
+      "exit": 0
+    },
+    {
+      "id": "bash_11",
+      "exit": 0
+    },
+    {
+      "id": "bash_16",
+      "exit": 0
+    },
+    {
+      "id": "bash_17",
+      "exit": 0
+    },
+    {
+      "id": "bash_18",
+      "exit": 0
+    }
+  ],
+  "immutableSources": {
+    "pristineSha256": "18b5029557448ae35174344b52d5e289e9731c723a7f523b94b7ba90fb54b704",
+    "previousSha256": "1bb5213395bf405ed9b6c8ffe54f357b3a50c464d647c831e6cc46d52a7f2efb",
+    "bothWholeTreesUnchanged": true
+  },
+  "resources": {
+    "diskAvailableBeforeGiB": 43,
+    "diskAvailableAfterGiB": 43,
+    "fseventsdRssBeforeKiB": 7408,
+    "fseventsdRssAfterKiB": 9248,
+    "unexpectedOwnedLargeProcesses": 0
+  },
+  "untouched": [
+    "operational services and database",
+    "installed engine and current link",
+    "read-only pristine and .5 sources",
+    "other worktrees and unrelated processes"
+  ],
+  "remaining": "Only bounded final shipping-security and Git commit commands remain. They create no runtime server, private home or candidate process; their exits are recorded by the post-commit DoneClaim."
+}

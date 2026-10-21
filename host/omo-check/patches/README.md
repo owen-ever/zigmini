@@ -1,5 +1,32 @@
 # Gateway OMO patches
 
+## OMO 5.1.35 revision 6: verified compaction package
+
+Revision 6 builds `5.1.35-zgw.6` from pristine `5.1.35`. The existing five
+patches stay byte-identical. Four patches follow them, in order:
+`compaction-model`, `compaction-refusal`, `compaction-preservation`,
+`compaction-intent` (each named `omo-5.1.35-<name>.patch`).
+
+The manifest records complete pristine and final package file hashes for all
+61 touched files. Per-patch input/output hashes are independently reproducible
+from the pristine package; sparse unit windows are not manifest hash sources.
+The fixture installer applies the four real patches to existing .5 windows
+and rejects original-hash, order and final-hash mismatches without copying a
+whole package per test. `engine-compaction-package` supplies those guards and
+bounded actual installer mutations.
+
+Selection stays within the current provider unless explicitly configured.
+Failed compaction retains working context. Durable intent reaches the stored
+summary and next payload. The .5 request-rule stream kind, awaited Claude
+payload hook, response-only exactly-once decoration and `snapshot: false`
+remain intact. Upstream/provider/schema pins and gateway/Android versions do
+not change. The installed engine and previous .5 candidate are not modified.
+
+Task6 evidence is in
+`.omo/evidence/gateway-provider-compaction/attempt-01/task-6-candidate.json`
+and `task-6-mismatch.json`. Standalone launcher/hash verification is packaging
+evidence, not task7 provider, gateway continuity or UI approval.
+
 ## OMO 5.1.35 revision 5: request-only common rules (improvement 181)
 
 `omo-5.1.35-request-rules.patch` forwards the existing response-loop

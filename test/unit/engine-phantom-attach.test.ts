@@ -16,7 +16,7 @@ for (const guard of GUARDS) {
 
 test("the 5.1.35 manifest keeps the phantom attach patch after revision 3 and preserves its router hash", () => {
 	const manifest = manifestOf("5.1.35");
-	expect(manifest?.revision).toBe(5);
+	expect(manifest?.revision).toBe(6);
 	expect(manifest?.patches.indexOf("omo-5.1.35-phantom-attach.patch")).toBe(3);
 	const before = readFileSync(join(ROOT, FIXTURES, "session-command-router.js"), "utf8");
 	const revision3 = applyPatch(readFileSync(join(ROOT, "host/omo-check/patches/omo-5.1.35-question-capability.patch"), "utf8"),

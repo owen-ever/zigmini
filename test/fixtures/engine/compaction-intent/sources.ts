@@ -10,7 +10,7 @@ type Source = { readonly path: string; readonly windows: readonly Window[] };
 type Extra = { readonly path: string; readonly file: string; readonly sha256: string };
 export const digest = (text: string) => new Bun.CryptoHasher("sha256").update(text).digest("hex");
 
-export function readSources(root: string, baseline: boolean): Map<string, string> {
+export function readSources(root: string, baseline: boolean, patches = ["model", "refusal", "preservation", ...(baseline ? [] : ["intent"])]): Map<string, string> {
 	const sources = new Map<string, string>();
 	const directory = join(root, "test/fixtures/engine/compaction-preservation");
 	const manifest: readonly Source[] = JSON.parse(readFileSync(join(directory, "sources.json"), "utf8"));
@@ -37,7 +37,7 @@ export function readSources(root: string, baseline: boolean): Map<string, string
 		if (digest(text) !== source.sha256) throw new Error(`fixture_hash_mismatch:${source.file}`);
 		sources.set(source.path, text);
 	}
-	for (const name of ["model", "refusal", "preservation", ...(baseline ? [] : ["intent"])]) {
+	for (const name of patches) {
 		const patch = readFileSync(join(root, `host/omo-check/patches/omo-5.1.35-compaction-${name}.patch`), "utf8");
 		for (const [path, text] of applyPatch(patch, (path) => {
 			const value = sources.get(path);
