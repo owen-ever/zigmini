@@ -42,4 +42,4 @@ export function questionGate(counters: { readonly pending: number; readonly need
 export function canUpdate(status: unknown): boolean;
 export function updateStep(status: number, body: unknown): UpdateStep;
 export function resultLine(result: unknown): string | null;
-export function progressLine(data: unknown): string | null;
+export function progressLine(data: unknown, loadedVersion?: string | null): string | null;

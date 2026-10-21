@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { enumerateMutants, NUMBER_SHIFT, RELATIONAL_FLIP, sampleMutants, type Mutant, type MutantResult, runControl, runGuardsInChild, type GuardSpec } from "../fixtures/mutation.ts";
@@ -8,12 +8,14 @@ import { MUTATION_REGIONS, ROOT, SCRIPT_FILE } from "../unit/private-strings.gua
 // Local only (bun run test:mutation, before a dev merge); not part of test:all or CI. ZGW_MUTATION_SEED replays a run.
 // Copies scripts/private-strings.ts to a temp directory, changes one line and runs the guards against the import of that copy.
 
-const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/private-strings.guards.ts") };
+const SPEC: GuardSpec = { module: join(import.meta.dir, "../unit/private-strings.guards.ts"), guards: ["GUARDS", "REPO_GUARDS"] };
 
 /** Mutants that cannot change behavior, with the reason. A surviving mutant not listed here fails the run. */
 const EQUIVALENT: Record<string, string> = {
 	"scripts/private-strings.ts#number-shift#0#let end = -1;": "end is only compared with < 0 after the search; -1 and -2 both mean not found",
 	"scripts/private-strings.ts#statement-deletion#0#return false;": "isBinary is only used as an if condition; without the statement it returns undefined, which is falsy like false",
+	"scripts/private-strings.ts#number-shift#1#const body = out.subarray(end + 1, end + 1 + Number(size));": "the one extra byte is always the newline git cat-file --batch writes after each object, so the scanned text only gains an empty last line",
+	"scripts/private-strings.ts#statement-deletion#0#if (name !== id) throw new Error(`private_scan_git_batch:${id}`);": "a check that git cat-file answered in order; git always does, so removing it changes no result (it is what kills the off-by-one mutants of the parser)",
 };
 
 async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
@@ -24,6 +26,7 @@ async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 		lines[mutant.line - 1] = mutant.after;
 		const script = join(dir, "private-strings.ts");
 		writeFileSync(script, lines.join("\n"));
+		for (const helper of ["secret-rules.ts", "secret-scan.rules.json", "secret-scan.allow.json"]) copyFileSync(join(ROOT, "scripts", helper), join(dir, helper));
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
@@ -54,6 +57,6 @@ test("privacy audit guard tests kill a seeded sample of code mutants of private-
 	const file = join(dir, `${new Date().toISOString().replaceAll(":", "")}-private-strings-seed${seed}.json`);
 	writeFileSync(file, `${JSON.stringify({ target: "privacy audit scripts/private-strings.ts", seed, count, candidates: candidates.length,
 		excluded: EQUIVALENT, ms, results, survivors: survivors.map((survivor) => survivor.id) }, null, 2)}\n`);
-	console.log(`MUTATION_EVIDENCE ${file}`);
+	console.log(`MUTATION_EVIDENCE ${file.replace(process.env.HOME ?? "\0", "~")}`);
 	expect(survivors.map((survivor) => survivor.id)).toEqual([]);
 }, 300_000);

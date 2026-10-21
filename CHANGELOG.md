@@ -4,6 +4,16 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+## 0.8.0-beta.6 - 2026-10-21
+
+- The security check now detects device, network, SSH, cloud and session exposure while preserving public GitHub identifiers and ignoring Git identity headers; scoped fixture exceptions and the Korean policy in `docs/security-check.md` explain the checks (bug 163). No runtime compatibility changes.
+- `bun run test:all` now fails when any file git tracks, or any commit, tag, file or ref name in the history, holds a home folder path, the user name of the Mac or a private string; evidence writers write the home folder as `~`. The repository history was rewritten to remove such values (bug 163). Developers re-clone or reset their checkouts to the new history.
+- Main session rotation after an update no longer fails with session_retirement_unconfirmed: engine revision 4 (5.1.35-zgw.4) releases the attachment a successor host kept when it reopened a parked session without a connection (bug 156). Needs the engine replacement that ships with the release.
+- The web settings "update finished … reload the page" line no longer stays after reloading on the new version (bug 157).
+- 웹 툴팁을 새 세션, 음성 관련 버튼(음성 켜짐/꺼짐, 음성 설치, 박수 감지, 호출어, 음성 답변, 마이크), 확인함, 이벤트 버튼에만 남깁니다. 채팅 입력창, 설정 "정리" 목록 등 다른 요소에는 페이지 툴팁도 브라우저 기본 툴팁도 뜨지 않습니다. 설명은 화면 읽기용 `aria-description`으로 남습니다. 단축키 동작과 호환성은 바뀌지 않습니다(버그 161).
+- 웹 설정 "정리" 목록의 후보 수 옆에 "전체 선택" 체크박스를 둡니다. 누르면 모든 후보를 고르거나 모두 풉니다. 일부만 고르면 중간 상태로 보입니다. "선택한 항목 정리" 버튼 규칙과 호환성은 바뀌지 않습니다(개선 142).
+- New `zigmini rotate-main [--restart] [--wait <초>] [--foreground]` moves the main conversation to a fresh engine session (the web "새 세션" request) from the CLI. It runs detached, waits for main's turn, logs to `~/.zigmini/logs/rotate-main.log` and ends with ROTATED, FAILED, BLOCKED or TIMEOUT. `--restart` stops and starts the gateway first. Operators no longer need temporary scripts. Running it on production still needs operator permission each time. Compatibility: new command only, nothing else changes (improvement 162).
+
 ## 0.8.0-beta.5 - 2026-10-20
 
 main 세션 닫기 확인 실패 복구(버그 152), 감시가 있는 main의 세션 교체(버그 153), 다시 묶인 질문의 웹 카드(버그 154), 엔진의 질문 나뉨(버그 151)과 예전 이미지 재전송(버그 150), 웹 툴팁(버그 90·개선 143), "엔진" 표기(개선 148), 공통 규칙 16(개선 149), 개발용 시험 정리(버그 136·141)를 출하하는 릴리스입니다. 버전: `package.json`과 Android `versionName` `0.8.0-beta.5`, Android `versionCode` 24. 엔진 고정 버전은 `src/engine/compat.json`의 OMO `5.1.35` / senpi `2026.10.16`이고, 엔진 패치 리비전이 3으로 올라 설치되는 엔진은 `5.1.35-zgw.3`입니다. npm `zigmini@0.8.0-beta.5`(dist-tag `latest`)로 발행합니다.

@@ -8,26 +8,11 @@ import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { loadPrivateSet, resolvePrivateList, scanPrivateFiles, type PrivateFinding } from "./private-strings.ts";
 
-export type Severity = "secret" | "personal";
+import { compileRules, scanLine, validateAllow, type AllowEntry, type CompiledRule, type Rule, type Severity } from "./secret-rules.ts";
+export { compileRules, scanLine, validateAllow, entropy, ipv4ToInt, inCidr, isAllowed, type AllowEntry, type Rule, type CompiledRule, type Hit, type Severity } from "./secret-rules.ts";
 export type Source = "history" | "pack" | "apk-sources";
 export type Field = "diff" | "message" | "author" | "file";
 
-export interface Rule {
-	readonly id: string;
-	readonly severity: Severity;
-	readonly pattern: string;
-	readonly flags?: string;
-	readonly group?: number;
-	readonly minEntropy?: number;
-}
-export interface CompiledRule extends Rule { readonly regex: RegExp }
-export interface AllowEntry {
-	readonly value?: string;
-	readonly cidr?: string;
-	readonly domain?: string;
-	readonly reason: string;
-}
-export interface Hit { readonly rule: string; readonly severity: Severity; readonly value: string }
 export interface Finding {
 	readonly rule: string;
 	readonly severity: Severity;
@@ -49,84 +34,6 @@ export const HISTORY_FORMAT = "@@ZGW-COMMIT %H%n@@ZGW-AUTHOR %an <%ae> | %cn <%c
 /** First 4 characters and the length; the only form a matched value ever leaves this module in. */
 export function redact(value: string): string {
 	return `${value.slice(0, 4)}...(${value.length})`;
-}
-
-export function entropy(value: string): number {
-	const counts = new Map<string, number>();
-	for (const ch of value) counts.set(ch, (counts.get(ch) ?? 0) + 1);
-	let bits = 0;
-	for (const n of counts.values()) {
-		const p = n / value.length;
-		bits -= p * Math.log2(p);
-	}
-	return bits;
-}
-
-export function compileRules(rules: readonly Rule[]): CompiledRule[] {
-	return rules.map((rule) => {
-		if (!rule.id || (rule.severity !== "secret" && rule.severity !== "personal")) throw new Error(`secret_scan_rule_invalid:${rule.id}`);
-		try {
-			return { ...rule, regex: new RegExp(rule.pattern, `${rule.flags ?? ""}g`) };
-		} catch {
-			throw new Error(`secret_scan_rule_invalid:${rule.id}`);
-		}
-	});
-}
-
-export function validateAllow(entries: readonly AllowEntry[]): AllowEntry[] {
-	return entries.map((entry, index) => {
-		const kinds = [entry.value, entry.cidr, entry.domain].filter((kind) => kind !== undefined).length;
-		if (kinds !== 1 || typeof entry.reason !== "string" || entry.reason.trim() === "") throw new Error(`secret_scan_allow_invalid:${index}`);
-		return entry;
-	});
-}
-
-export function ipv4ToInt(ip: string): number | null {
-	const parts = ip.split(".");
-	if (parts.length !== 4) return null;
-	let value = 0;
-	for (const part of parts) {
-		if (!/^\d{1,3}$/.test(part) || Number(part) > 255) return null;
-		value = value * 256 + Number(part);
-	}
-	return value;
-}
-
-export function inCidr(ip: string, cidr: string): boolean {
-	const [base, bits] = cidr.split("/");
-	const address = ipv4ToInt(ip);
-	const network = ipv4ToInt(base ?? "");
-	const prefix = Number(bits);
-	if (address === null || network === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) return false;
-	const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
-	return ((address & mask) >>> 0) === ((network & mask) >>> 0);
-}
-
-export function isAllowed(rule: string, value: string, allow: readonly AllowEntry[]): boolean {
-	for (const entry of allow) {
-		if (entry.value !== undefined && entry.value === value) return true;
-		if (entry.cidr !== undefined && rule === "ipv4" && inCidr(value, entry.cidr)) return true;
-		if (entry.domain !== undefined && rule === "email") {
-			const host = value.slice(value.lastIndexOf("@") + 1).toLowerCase();
-			const domain = entry.domain.toLowerCase();
-			if (host === domain || host.endsWith(`.${domain}`)) return true;
-		}
-	}
-	return false;
-}
-
-export function scanLine(text: string, rules: readonly CompiledRule[], allow: readonly AllowEntry[]): Hit[] {
-	const hits: Hit[] = [];
-	for (const rule of rules) {
-		for (const match of text.matchAll(rule.regex)) {
-			const value = match[rule.group ?? 0];
-			if (!value) continue;
-			if (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) continue;
-			if (isAllowed(rule.id, value, allow)) continue;
-			hits.push({ rule: rule.id, severity: rule.severity, value });
-		}
-	}
-	return hits;
 }
 
 export interface HistoryChunk {
@@ -155,7 +62,7 @@ export function* parseHistory(log: string): Generator<HistoryChunk> {
 		if (raw === "@@ZGW-MESSAGE") { mode = "message"; continue; }
 		if (raw === "@@ZGW-DIFF") { mode = "diff"; continue; }
 		if (mode === "message") { yield { commit, field: "message", text: raw }; continue; }
-		if (raw.startsWith("@@ZGW-AUTHOR ")) { yield { commit, field: "author", text: raw.slice("@@ZGW-AUTHOR ".length) }; continue; }
+		if (raw.startsWith("@@ZGW-AUTHOR ")) continue;
 		if (raw.startsWith("diff --git ")) { inHeader = true; file = undefined; continue; }
 		if (inHeader) {
 			if (raw.startsWith("+++ ")) file = raw === "+++ /dev/null" ? undefined : raw.slice(4).replace(/^b\//, "");
@@ -173,14 +80,13 @@ export function* parseHistory(log: string): Generator<HistoryChunk> {
 	}
 }
 
-/** Diff lines get every rule; commit messages and author lines get credential (secret) rules only. */
+/** Scan source additions and commit messages; author metadata is not content. */
 export function scanHistoryLog(log: string, rules: readonly CompiledRule[], allow: readonly AllowEntry[]): { findings: Finding[]; commits: number } {
-	const secretRules = rules.filter((rule) => rule.severity === "secret");
 	const findings: Finding[] = [];
 	const commits = new Set<string>();
 	for (const chunk of parseHistory(log)) {
 		commits.add(chunk.commit);
-		const hits = scanLine(chunk.text, chunk.field === "diff" ? rules : secretRules, allow);
+		const hits = scanLine(chunk.text, rules, allow, chunk.file);
 		for (const hit of hits) {
 			findings.push({ rule: hit.rule, severity: hit.severity, source: "history", field: chunk.field, commit: chunk.commit,
 				...(chunk.file === undefined ? {} : { file: chunk.file, line: chunk.line }), redacted: redact(hit.value) });
@@ -220,7 +126,7 @@ export function scanFiles(root: string, files: readonly string[], source: Source
 		if (isBinary(bytes)) { skipped.push(file); continue; }
 		const lines = new TextDecoder().decode(bytes).split("\n");
 		lines.forEach((text, index) => {
-			for (const hit of scanLine(text, rules, allow)) {
+			for (const hit of scanLine(text, rules, allow, file)) {
 				findings.push({ rule: hit.rule, severity: hit.severity, source, field: "file", file, line: index + 1, redacted: redact(hit.value) });
 			}
 		});
@@ -341,7 +247,9 @@ export function runScan(options: Options, which: (bin: string) => string | null 
 	const rules = compileRules((JSON.parse(readFileSync(options.rules, "utf8")) as { rules: Rule[] }).rules);
 	const allow = validateAllow((JSON.parse(readFileSync(options.allow, "utf8")) as { allow: AllowEntry[] }).allow);
 	const privateSet = loadPrivateSet(options.privateList);
-	const privateFindings = (found: readonly PrivateFinding[], source: Source): Finding[] => found.map((hit) => ({ rule: hit.rule, severity: "personal",
+	const privateFindings = (found: readonly PrivateFinding[], source: Source, seen: readonly Finding[]): Finding[] => found.filter((hit) =>
+		!seen.some((finding) => finding.rule === hit.rule && finding.file === hit.file && finding.line === hit.line && finding.redacted === redact(hit.value)))
+		.map((hit) => ({ rule: hit.rule, severity: rules.find((rule) => rule.id === hit.rule)?.severity ?? "personal",
 		source, field: "file", file: hit.file, ...(hit.line === undefined ? {} : { line: hit.line }), redacted: redact(hit.value) }));
 	const findings: Finding[] = [];
 	const skipped: string[] = [];
@@ -357,7 +265,7 @@ export function runScan(options: Options, which: (bin: string) => string | null 
 		const pack = packFiles(options.pack, options.root);
 		try {
 			const result = scanFiles(pack.root, pack.files, "pack", rules, allow);
-			findings.push(...result.findings, ...privateFindings(scanPrivateFiles(pack.root, pack.files, privateSet), "pack"));
+			findings.push(...result.findings, ...privateFindings(scanPrivateFiles(pack.root, pack.files, privateSet), "pack", result.findings));
 			skipped.push(...result.skipped.map((file) => `pack:${file}`));
 			inputs.pack = { files: pack.files.length };
 			if (pack.root !== options.root) gitleaks.push(runGitleaks("pack", ["detect", "--no-git", "--source", pack.root], which));
@@ -368,7 +276,7 @@ export function runScan(options: Options, which: (bin: string) => string | null 
 	if (options.apkSources) {
 		const files = apkSourceFiles(options.root);
 		const result = scanFiles(options.root, files, "apk-sources", rules, allow);
-		findings.push(...result.findings, ...privateFindings(scanPrivateFiles(options.root, files, privateSet), "apk-sources"));
+		findings.push(...result.findings, ...privateFindings(scanPrivateFiles(options.root, files, privateSet), "apk-sources", result.findings));
 		skipped.push(...result.skipped.map((file) => `apk-sources:${file}`));
 		inputs.apkSources = { files: files.length };
 		for (const dir of APK_SOURCE_DIRS) gitleaks.push(runGitleaks(`apk-sources:${dir}`, ["detect", "--no-git", "--source", join(options.root, dir)], which));

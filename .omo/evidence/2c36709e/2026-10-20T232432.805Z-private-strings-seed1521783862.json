@@ -1,0 +1,236 @@
+{
+  "target": "privacy audit scripts/private-strings.ts",
+  "seed": 1521783862,
+  "count": 20,
+  "candidates": 144,
+  "excluded": {
+    "scripts/private-strings.ts#number-shift#0#let end = -1;": "end is only compared with < 0 after the search; -1 and -2 both mean not found",
+    "scripts/private-strings.ts#statement-deletion#0#return false;": "isBinary is only used as an if condition; without the statement it returns undefined, which is falsy like false",
+    "scripts/private-strings.ts#number-shift#1#const body = out.subarray(end + 1, end + 1 + Number(size));": "the one extra byte is always the newline git cat-file --batch writes after each object, so the scanned text only gains an empty last line",
+    "scripts/private-strings.ts#statement-deletion#0#if (name !== id) throw new Error(`private_scan_git_batch:${id}`);": "a check that git cat-file answered in order; git always does, so removing it changes no result (it is what kills the off-by-one mutants of the parser)"
+  },
+  "ms": 1394,
+  "results": [
+    {
+      "id": "scripts/private-strings.ts#equality-flip#1#return /\\.(?:apk|zip|jar|aar)$/i.test(file) && bytes[0] === 0x50 && bytes[1] === 0x4b;",
+      "file": "scripts/private-strings.ts",
+      "line": 157,
+      "operator": "equality-flip",
+      "before": "\treturn /\\.(?:apk|zip|jar|aar)$/i.test(file) && bytes[0] === 0x50 && bytes[1] === 0x4b;",
+      "after": "\treturn /\\.(?:apk|zip|jar|aar)$/i.test(file) && bytes[0] === 0x50 && bytes[1] !== 0x4b;",
+      "killedBy": "shared-exposure-checks-cover-files-binaries-and-archive-entries: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/private-strings.ts#relational-flip#0#for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65_557); i--) {",
+      "file": "scripts/private-strings.ts",
+      "line": 127,
+      "operator": "relational-flip",
+      "before": "\tfor (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65_557); i--) {",
+      "after": "\tfor (let i = bytes.length - 22; i > Math.max(0, bytes.length - 65_557); i--) {",
+      "killedBy": "zip-entries-read-stored-and-deflated-entries: private_scan_zip_invalid",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "scripts/private-strings.ts#boolean-flip#1#at += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);",
+      "file": "scripts/private-strings.ts",
+      "line": 145,
+      "operator": "boolean-flip",
+      "before": "\t\tat += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, true);",
+      "after": "\t\tat += 46 + nameLength + view.getUint16(at + 30, true) + view.getUint16(at + 32, false);",
+      "killedBy": "zip-entries-read-stored-and-deflated-entries: Out of bounds access",
+      "verdict": "killed",
+      "ms": 44
+    },
+    {
+      "id": "scripts/private-strings.ts#logical-flip#1#if (parsed.salt !== HASH_SALT || !Array.isArray(parsed.hashes) || !parsed.hashes.every((hash) => typeof hash === \"string\" && /^[0-9a-f]{64}$/.test(hash))) {",
+      "file": "scripts/private-strings.ts",
+      "line": 231,
+      "operator": "logical-flip",
+      "before": "\tif (parsed.salt !== HASH_SALT || !Array.isArray(parsed.hashes) || !parsed.hashes.every((hash) => typeof hash === \"string\" && /^[0-9a-f]{64}$/.test(hash))) {",
+      "after": "\tif (parsed.salt !== HASH_SALT || !Array.isArray(parsed.hashes) && !parsed.hashes.every((hash) => typeof hash === \"string\" && /^[0-9a-f]{64}$/.test(hash))) {",
+      "killedBy": "list-and-hash-files-are-parsed-and-validated: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "scripts/private-strings.ts#logical-flip#0#if (method !== 0 && method !== 8) throw new Error(`private_scan_zip_method:${name}`);",
+      "file": "scripts/private-strings.ts",
+      "line": 143,
+      "operator": "logical-flip",
+      "before": "\t\tif (method !== 0 && method !== 8) throw new Error(`private_scan_zip_method:${name}`);",
+      "after": "\t\tif (method !== 0 || method !== 8) throw new Error(`private_scan_zip_method:${name}`);",
+      "killedBy": "shared-exposure-checks-cover-files-binaries-and-archive-entries: private_scan_zip_method:entry.txt",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "scripts/private-strings.ts#negation-removal#0#if (parsed.salt !== HASH_SALT || !Array.isArray(parsed.hashes) || !parsed.hashes.every((hash) => typeof hash === \"string\" && /^[0-9a-f]{64}$/.test(hash))) {",
+      "file": "scripts/private-strings.ts",
+      "line": 231,
+      "operator": "negation-removal",
+      "before": "\tif (parsed.salt !== HASH_SALT || !Array.isArray(parsed.hashes) || !parsed.hashes.every((hash) => typeof hash === \"string\" && /^[0-9a-f]{64}$/.test(hash))) {",
+      "after": "\tif (parsed.salt !== HASH_SALT || Array.isArray(parsed.hashes) || !parsed.hashes.every((hash) => typeof hash === \"string\" && /^[0-9a-f]{64}$/.test(hash))) {",
+      "killedBy": "list-and-hash-files-are-parsed-and-validated: private_scan_hashes_invalid",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/private-strings.ts#equality-flip#0#const files = execFileSync(\"git\", [\"-C\", root, \"ls-files\", \"-z\"], { maxBuffer: GIT_OUTPUT_LIMIT }).toString().split(\"\\0\").filter((file) => file !== \"\");",
+      "file": "scripts/private-strings.ts",
+      "line": 183,
+      "operator": "equality-flip",
+      "before": "\tconst files = execFileSync(\"git\", [\"-C\", root, \"ls-files\", \"-z\"], { maxBuffer: GIT_OUTPUT_LIMIT }).toString().split(\"\\0\").filter((file) => file !== \"\");",
+      "after": "\tconst files = execFileSync(\"git\", [\"-C\", root, \"ls-files\", \"-z\"], { maxBuffer: GIT_OUTPUT_LIMIT }).toString().split(\"\\0\").filter((file) => file === \"\");",
+      "killedBy": "scan-tracked-and-git-objects-read-files-commits-and-tags: EISDIR: illegal operation on a directory, read",
+      "verdict": "killed",
+      "ms": 107
+    },
+    {
+      "id": "scripts/private-strings.ts#equality-flip#0#if (view.getUint32(i, true) === 0x06054b50) { end = i; break; }",
+      "file": "scripts/private-strings.ts",
+      "line": 128,
+      "operator": "equality-flip",
+      "before": "\t\tif (view.getUint32(i, true) === 0x06054b50) { end = i; break; }",
+      "after": "\t\tif (view.getUint32(i, true) !== 0x06054b50) { end = i; break; }",
+      "killedBy": "shared-exposure-checks-cover-files-binaries-and-archive-entries: Out of bounds access",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "scripts/private-strings.ts#relational-flip#0#for (let i = 0; i < n; i++) if (bytes[i] === 0) return true;",
+      "file": "scripts/private-strings.ts",
+      "line": 152,
+      "operator": "relational-flip",
+      "before": "\tfor (let i = 0; i < n; i++) if (bytes[i] === 0) return true;",
+      "after": "\tfor (let i = 0; i <= n; i++) if (bytes[i] === 0) return true;",
+      "killedBy": "scan-bytes-reads-text-lines-binaries-and-zip-entries: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/private-strings.ts#boolean-flip#0#return false;",
+      "file": "scripts/private-strings.ts",
+      "line": 153,
+      "operator": "boolean-flip",
+      "before": "\treturn false;",
+      "after": "\treturn true;",
+      "killedBy": "shared-exposure-checks-cover-files-binaries-and-archive-entries: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "scripts/private-strings.ts#number-shift#0#let at = view.getUint32(end + 16, true);",
+      "file": "scripts/private-strings.ts",
+      "line": 132,
+      "operator": "number-shift",
+      "before": "\tlet at = view.getUint32(end + 16, true);",
+      "after": "\tlet at = view.getUint32(end + 17, true);",
+      "killedBy": "shared-exposure-checks-cover-files-binaries-and-archive-entries: private_scan_zip_invalid",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "scripts/private-strings.ts#negation-removal#0#return text.split(\"\\n\").map((line) => line.trim().toLowerCase()).filter((line) => line !== \"\" && !line.startsWith(\"#\"));",
+      "file": "scripts/private-strings.ts",
+      "line": 226,
+      "operator": "negation-removal",
+      "before": "\treturn text.split(\"\\n\").map((line) => line.trim().toLowerCase()).filter((line) => line !== \"\" && !line.startsWith(\"#\"));",
+      "after": "\treturn text.split(\"\\n\").map((line) => line.trim().toLowerCase()).filter((line) => line !== \"\" && line.startsWith(\"#\"));",
+      "killedBy": "list-and-hash-files-are-parsed-and-validated: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 45
+    },
+    {
+      "id": "scripts/private-strings.ts#number-shift#0#const nameLength = view.getUint16(at + 28, true);",
+      "file": "scripts/private-strings.ts",
+      "line": 138,
+      "operator": "number-shift",
+      "before": "\t\tconst nameLength = view.getUint16(at + 28, true);",
+      "after": "\t\tconst nameLength = view.getUint16(at + 29, true);",
+      "killedBy": "shared-exposure-checks-cover-files-binaries-and-archive-entries: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "scripts/private-strings.ts#number-shift#0#const size = view.getUint32(at + 20, true);",
+      "file": "scripts/private-strings.ts",
+      "line": 137,
+      "operator": "number-shift",
+      "before": "\t\tconst size = view.getUint32(at + 20, true);",
+      "after": "\t\tconst size = view.getUint32(at + 21, true);",
+      "killedBy": "zip-entries-read-stored-and-deflated-entries: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "scripts/private-strings.ts#statement-deletion#0#if (end < 0) throw new Error(\"private_scan_zip_invalid\");",
+      "file": "scripts/private-strings.ts",
+      "line": 130,
+      "operator": "statement-deletion",
+      "before": "\tif (end < 0) throw new Error(\"private_scan_zip_invalid\");",
+      "after": "",
+      "killedBy": "zip-entries-read-stored-and-deflated-entries: The input did not match the regular expression /private_scan_zip_invalid/. Input:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "scripts/private-strings.ts#number-shift#0#const count = view.getUint16(end + 10, true);",
+      "file": "scripts/private-strings.ts",
+      "line": 131,
+      "operator": "number-shift",
+      "before": "\tconst count = view.getUint16(end + 10, true);",
+      "after": "\tconst count = view.getUint16(end + 11, true);",
+      "killedBy": "shared-exposure-checks-cover-files-binaries-and-archive-entries: private_scan_zip_invalid",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "scripts/private-strings.ts#number-shift#0#let at = 0;",
+      "file": "scripts/private-strings.ts",
+      "line": 202,
+      "operator": "number-shift",
+      "before": "\tlet at = 0;",
+      "after": "\tlet at = 1;",
+      "killedBy": "scan-tracked-and-git-objects-read-files-commits-and-tags: private_scan_git_batch:61b4fa65f0e633e724d4d83083f6250858f0c91e",
+      "verdict": "killed",
+      "ms": 116
+    },
+    {
+      "id": "scripts/private-strings.ts#boolean-flip#0#if (isBinary(bytes)) return findPrivate(binaryStrings(bytes).join(\"\\n\"), set, true, file).map((hit) => ({ ...hit, file }));",
+      "file": "scripts/private-strings.ts",
+      "line": 163,
+      "operator": "boolean-flip",
+      "before": "\tif (isBinary(bytes)) return findPrivate(binaryStrings(bytes).join(\"\\n\"), set, true, file).map((hit) => ({ ...hit, file }));",
+      "after": "\tif (isBinary(bytes)) return findPrivate(binaryStrings(bytes).join(\"\\n\"), set, false, file).map((hit) => ({ ...hit, file }));",
+      "killedBy": "scan-bytes-reads-text-lines-binaries-and-zip-entries: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/private-strings.ts#statement-deletion#0#if (method !== 0 && method !== 8) throw new Error(`private_scan_zip_method:${name}`);",
+      "file": "scripts/private-strings.ts",
+      "line": 143,
+      "operator": "statement-deletion",
+      "before": "\t\tif (method !== 0 && method !== 8) throw new Error(`private_scan_zip_method:${name}`);",
+      "after": "",
+      "killedBy": "zip-entries-read-stored-and-deflated-entries: The input did not match the regular expression /private_scan_zip_method:b\\.bin/. Input:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "scripts/private-strings.ts#number-shift#0#if (word.length < 2) continue;",
+      "file": "scripts/private-strings.ts",
+      "line": 74,
+      "operator": "number-shift",
+      "before": "\t\tif (word.length < 2) continue;",
+      "after": "\t\tif (word.length < 3) continue;",
+      "killedBy": "candidates-cover-words-parts-dotted-suffixes-and-short-hangul-runs: false == true",
+      "verdict": "killed",
+      "ms": 39
+    }
+  ],
+  "survivors": []
+}

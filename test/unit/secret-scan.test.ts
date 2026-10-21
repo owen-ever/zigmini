@@ -23,10 +23,22 @@ const SAMPLES: Record<string, string> = {
 	"slack-webhook": `https://hooks.${"slack"}.com/services/T0000/B0000/${random40}`,
 	"aws-access-key": `AK${"IA"}ABCDEFGHIJKLMNOP`,
 	"jwt": `ey${"J"}hbGciOiJIUzI1NiJ9.ey${"J"}zdWIiOiIxMjM0NTY3ODkwIn0.${random40}`,
-	"high-entropy-assignment": `password = "${random40}"`,
+	"high-entropy-assignment": `api_key = "${random40}"`,
 	"email": PRIVATE_EMAIL,
 	"ipv4": `100.64.${"12"}.34`,
 	"user-home-path": `/Users/${"alice"}/project`,
+	"ssh-public-key": `ssh-${"ed25519"} ${"AAAAC3Nza".repeat(5)}`,
+	"ipv6-internal": ["fd12", "3456", "", "7"].join(":"),
+	"internal-host": ["owner-fixture", "lan"].join("."),
+	"internal-url": `http://${"owner-fixture"}:9123/path`,
+	"adb-device": ["adb-fixtureSerial-random", "_adb-tls-connect", "_tcp"].join("."),
+	"device-serial": `serial = "${"fixtureSerial42"}"`,
+	"tailscale-key": `ts${"key-auth-"}${random40}`,
+	"gcp-api-key": `AI${"za"}${"A1b2C".repeat(7)}`,
+	"credential-assignment": `password=${"fixture-password-42"}`,
+	"authorization": `Authorization: ${"Bearer"} fixture-session42`,
+	"cookie-header": `Cookie: ${"sid"}=fixtureSession42`,
+	"phone-number": ["010", "9876", "5432"].join("-"),
 };
 
 test("every rule has one sample and each sample is found by exactly its own rule", () => {
@@ -154,6 +166,19 @@ test("pack: a tarball is extracted, scanned under package/ and the temp copy is 
 		expect(ok.code).toBe(1);
 		expect((JSON.parse(ok.out) as ReturnType<typeof scan.runScan>).findings.map((f) => [f.rule, f.file])).toEqual([["github-token", "src/key.ts"]]);
 		expect([...new Bun.Glob("*").scanSync({ cwd: join(dir, "tmp"), onlyFiles: false })]).toEqual([]);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test("pack: shared byte scanning retains binary secrets with secret severity", () => {
+	const dir = tempDir();
+	try {
+		writeFileSync(join(dir, "blob.bin"), Buffer.concat([Buffer.from([0]), Buffer.from(GITHUB_TOKEN)]));
+		writeFileSync(join(dir, "pack.txt"), "blob.bin\n");
+		const report = scan.runScan(scan.parseArgs(["--pack", "pack.txt"], dir), () => null);
+		expect(report.findings.map((hit) => [hit.rule, hit.severity, hit.file])).toEqual([["github-token", "secret", "blob.bin"]]);
+		expect(report.counts).toMatchObject({ total: 1, failing: 1, secret: 1, personal: 0 });
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}

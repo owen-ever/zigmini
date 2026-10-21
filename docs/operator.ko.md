@@ -94,6 +94,23 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 취소되어도 부모를 교체하거나 기존 입력을 재전송하지 않습니다. 준비 상태를
 제공하지 않는 이전 실행 환경은 유휴로 추정하지 않고 기존 세션을 유지합니다.
 
+### CLI로 main 세션 교체
+
+`zigmini rotate-main`은 웹의 "새 세션"과 같은 요청을 보냅니다(게이트웨이 WebSocket의 `conversation.rotate`).
+
+```bash
+zigmini rotate-main [--restart] [--wait <초>] [--foreground]
+```
+
+- 허가: 운영 게이트웨이에서 이 명령을 실행하는 것은 운영 작업입니다. 실행할 때마다 운영자(사용자)의 허가가 필요합니다. 이 명령은 그 허가를 대신하지 않습니다. 에이전트(main 세션 포함)는 먼저 허가를 묻습니다. `--restart`는 진행 중인 엔진 작업도 모두 멈춥니다. `zigmini stop`과 같은 효과입니다.
+- 분리 실행: 기본으로 자기 세션을 가진 실행기를 띄우고 바로 끝납니다. 실행기 pid와 로그 경로를 출력합니다. 실행기는 명령을 부른 엔진이나 셸이 끝나도 살아 있습니다. `--foreground`는 터미널에서 실행합니다.
+- 기다림: `/api/health`를 읽습니다. main 교체를 막는 원인이 `main_turn`뿐이면 기다립니다. 엔진이 준비되지 않았거나 유지보수로 묶였을 때도 기다립니다. 한도는 `--wait`입니다(기본 900초, 1~86400). 그사이 턴이 시작되어 교체가 거절되면 다시 기다립니다.
+- 다른 원인: 다른 원인(예: `session_close_unknown`, 대화상자, 질문)은 로그에 쓰고 명령을 끝냅니다.
+- 교체 뒤 확인: `session.rotated`를 받으면 세션 파일을 확인합니다. 이전 파일은 교체 전 main의 스레드이고 디스크에 있어야 합니다. 새 파일은 이전 파일과 다르고, 같은 폴더에 있고, 이름이 `zgw-main-`으로 시작해야 합니다.
+- `--restart`: 위와 같이 main을 기다립니다. 다음 엔진에 넘길 main 세션 기록(`<에이전트 폴더>/rpc-host-daemon/*/handover-parked/*.json`)이 없는지 확인합니다. 기록이 있으면 게이트웨이를 건드리기 전에 멈춥니다. 다음에 `zigmini stop`을 실행합니다. 이 설치의 게이트웨이·브리지·엔진 프로세스가 모두 없어질 때까지 최대 60초 기다립니다. 넘길 기록을 다시 확인합니다. 이때 main 기록이 있으면 멈추고 게이트웨이를 켜지 않습니다. 운영자가 확인한 뒤 `zigmini start`를 실행합니다. 기록이 없으면 `zigmini start`를 실행하고, health 준비를 기다리고, main을 기다린 뒤 교체를 보냅니다. 멈춤이 실패하거나, 프로세스가 남거나, 시작이 실패하면 게이트웨이를 다시 켜고(한 번 재시도) 교체는 보내지 않습니다. `zigmini restart`는 쓰지 않습니다. `zigmini restart`처럼 권한 동의가 필요합니다.
+- 로그: `<홈>/logs/rotate-main.log`(기본 `~/.zigmini/logs/rotate-main.log`). 단계마다 한 줄입니다. ISO 시각, `[실행기 pid]`, 단계, 결과를 씁니다.
+- 결과: `ROTATED`(종료 코드 0), `FAILED`(1), `BLOCKED`(3), `TIMEOUT`(4).
+
 ### 에이전트 규칙 파일
 
 브리지는 main 세션과 작업 세션의 지시문 뒤에 규칙 파일 두 개를 붙입니다(개선 117, `src/agent-rules.ts`).
@@ -125,6 +142,7 @@ frame이 빠지기 전에 또 다른 큰 frame이 도착하면 응답을 버리�
 1. 단위 브랜치 → `dev`: CI를 기다리지 않습니다. 단위 브랜치의 PR은 만들지 않아도 됩니다.
    1. 단위 브랜치에 최신 `dev`를 머지합니다.
    2. 그 결과 트리에서 `bun run test:all`을 실행합니다. Android를 바꾼 경우 `./android/build.sh test`도 실행합니다. 이 명령은 CI `android` job과 같은 Gradle 작업(`:core:test :app:testDebugUnitTest :app:assembleDebug`)을 실행합니다. 실패가 0건이어야 합니다.
+      `test:all`에는 개인정보 검사가 들어 있습니다(버그 163, `test/unit/private-strings.test.ts`). git이 추적하는 모든 파일(`.omo/evidence` 포함)과, 모든 ref에서 닿는 커밋·태그·파일·ref 이름에 홈 절대경로(`/Users/<이름>/…`, `/home/<이름>/…`), 이 맥의 사용자 이름, 개인 문자열 목록의 값이 하나라도 있으면 실패합니다. 커밋하는 파일, 증거, 로그에는 홈 폴더를 `~`로 씁니다(예: `~/.zigmini`). 다른 git 폴더(예: push 전 mirror)는 `ZGW_PRIVATE_SCAN_GIT_DIR=<폴더> bun test test/unit/private-strings.test.ts`로 검사합니다.
       뮤테이션 감시 테스트가 있는 변경이면 같은 트리에서 `bun run test:mutation`도 새 무작위 시드로 실행합니다. 살아남은 변이가 0건이어야 하고, 결과 파일은 `.omo/evidence/mutation/`에 남습니다(`ZGW_MUTATION_SEED`로 같은 실행을 재현).
       `bun run test:mutation`의 시간 상한과 판정(버그 121):
       - 명령은 `scripts/mutation-run.ts`입니다. 이 스크립트는 공용 잠금 `/tmp/zgw-heavy.lock`을 잡고 시작합니다. 성공, 실패, 시간 초과, 중단(SIGINT·SIGTERM·SIGHUP) 때 모두 잠금을 지웁니다. 부모 프로세스가 이미 잠금을 잡았으면 그 잠금을 그대로 쓰고 지우지 않습니다.

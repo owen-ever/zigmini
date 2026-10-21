@@ -87,9 +87,34 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(m.updateStep(202, { id: 5, message: "m" }), { kind: "error", message: "m" });
 		deepStrictEqual(m.updateStep(0, null), { kind: "error", message: "업데이트 요청 실패 (HTTP 0)" });
 	} },
+	{ name: "a-reload-on-the-new-version-hides-the-stored-ok-result-that-ended-at-that-version", run: (m) => {
+		const ok = { phase: "done", from: "0.8.0-beta.4", to: "0.8.0-beta.5", label: "x", result: { ok: true, from: "0.8.0-beta.4", to: "0.8.0-beta.5" } };
+		strictEqual(m.progressLine(ok, "0.8.0-beta.5"), null);
+		strictEqual(m.progressLine({ result: ok.result }, "0.8.0-beta.5"), null);
+	} },
+	{ name: "a-stored-ok-result-still-shows-on-a-page-loaded-on-another-version-or-without-a-known-version", run: (m) => {
+		const ok = { phase: "done", from: "0.8.0-beta.4", to: "0.8.0-beta.5", label: "x", result: { ok: true, from: "0.8.0-beta.4", to: "0.8.0-beta.5" } };
+		const line = "업데이트를 마쳤습니다: 0.8.0-beta.4 → 0.8.0-beta.5. 페이지를 새로 고치세요.";
+		strictEqual(m.progressLine(ok, "0.8.0-beta.4"), line);
+		strictEqual(m.progressLine(ok, null), line);
+		strictEqual(m.progressLine(ok), line);
+		strictEqual(m.resultLine(ok.result), line);
+		for (const bad of [null, undefined, "x", 5, {}, { ok: "yes" }]) strictEqual(m.resultLine(bad), null, JSON.stringify(bad));
+	} },
+	{ name: "a-failure-result-and-an-update-in-progress-show-on-a-reload-whatever-the-page-version", run: (m) => {
+		const failed = { phase: "failed", from: "1.0.0", to: "1.0.1", label: "x", result: { ok: false, from: "1.0.0", to: "1.0.1", message: "깨졌습니다", logPath: "/l" } };
+		strictEqual(m.progressLine(failed, "1.0.1"), "깨졌습니다 (로그: /l)");
+		strictEqual(m.progressLine(failed, "1.0.0"), "깨졌습니다 (로그: /l)");
+		const running = { phase: "install", from: "1.0.0", to: "1.0.1", label: "설치" };
+		strictEqual(m.progressLine(running, "1.0.1"), "업데이트 중 (1.0.0 → 1.0.1): 설치");
+		strictEqual(m.progressLine({ ...running, phase: "done" }, "1.0.1"), null);
+		strictEqual(m.progressLine(null, "1.0.1"), null);
+	} },
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "web/update.js", anchor: "export function progressLine(" },
+	{ file: "web/update.js", anchor: "export function resultLine(" },
 	{ file: "web/update.js", anchor: "export function questionGate(" },
 	{ file: "web/update.js", anchor: "export function updateStep(" },
 	{ file: "web/update.js", anchor: "export function parseNotice(" },

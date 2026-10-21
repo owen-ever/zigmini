@@ -9,5 +9,7 @@ export const GC_FAILED_LINE: string;
 export function formatBytes(bytes: unknown): string;
 export function formatAge(ms: number): string;
 export function gcView(report: unknown): { summary: string; rows: GcRow[]; error: boolean };
+export function selectAllState(ticked: number, total: number): { hidden: boolean; checked: boolean; indeterminate: boolean };
+export function selectAllTarget(ticked: number, total: number): boolean;
 export function cleanRequest(ids: Iterable<string>): { method: "POST"; headers: { "content-type": "application/json" }; body: string };
 export function cleanResultLine(result: unknown): string;

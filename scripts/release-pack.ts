@@ -11,7 +11,7 @@ import { join, relative } from "node:path";
 import { parseApkManifest, type ApkManifest } from "../src/app-download.ts";
 import { loadNotice, noticeSha256, type PermissionNotice } from "../src/consent/consent.ts";
 import { findPackViolations, MAX_PACKED_BYTES } from "./package-shape.ts";
-import { resolvePrivateList } from "./private-strings.ts";
+import { resolvePrivateList, tildeHome } from "./private-strings.ts";
 import { parseArgs as parseScanArgs, runScan } from "./secret-scan.ts";
 
 export const PACKAGE_NAME = "zigmini";
@@ -217,7 +217,7 @@ export function releasePack(deps: Deps): number {
 			secretScan: { packAndApkSources: before, tarball: after },
 			files: pack.files,
 		};
-		writeFileSync(evidence, `${JSON.stringify(report, null, 2)}\n`);
+		writeFileSync(evidence, tildeHome(`${JSON.stringify(report, null, 2)}\n`));
 		if (found.length > 0) {
 			rmSync(tarball);
 			err(`release-pack: 기록 ${relative(root, evidence)} (tarball을 지웠습니다)`);

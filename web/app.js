@@ -42,7 +42,7 @@ import {
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { createAppDownload } from "./app-download.js";
-import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView } from "./gc.js";
+import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView, selectAllState, selectAllTarget } from "./gc.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 
 installTooltips(document, window);
@@ -3422,14 +3422,23 @@ async function checkUpdateNow() {
 	else showUpdateError(checkFailedLine(res?.status ?? 0));
 }
 
+// The version this page first loaded on: a stored ok result that ended there is stale after a reload (live update.result is not filtered).
+let pageVersion = null;
+
 function loadUpdateStatus() {
 	fetch(UPDATE_STATUS_PATH)
 		.then((res) => (res.ok ? res.json() : null))
-		.then(renderUpdate)
-		.catch((error) => console.warn("update status load:", error));
-	fetch(UPDATE_STATE_PATH)
+		.catch((error) => {
+			console.warn("update status load:", error);
+			return null;
+		})
+		.then((status) => {
+			renderUpdate(status);
+			if (pageVersion === null && typeof status?.current === "string") pageVersion = status.current;
+			return fetch(UPDATE_STATE_PATH);
+		})
 		.then((res) => (res.ok ? res.json() : null))
-		.then((state) => showUpdateProgress(progressLine(state)))
+		.then((state) => showUpdateProgress(progressLine(state, pageVersion)))
 		.catch((error) => console.warn("update state load:", error));
 }
 
@@ -3583,7 +3592,28 @@ const appDownload = createAppDownload({
 apkEls.renew.onclick = () => void appDownload.renew();
 
 // 정리 (improvement 66): nothing is cleaned until the user ticks rows and presses the button.
-const gcEls = { summary: $("gc-summary"), list: $("gc-list"), message: $("gc-message"), clean: $("gc-clean") };
+const gcEls = { summary: $("gc-summary"), list: $("gc-list"), message: $("gc-message"), clean: $("gc-clean"), all: $("gc-all"), allLabel: $("gc-all-label") };
+
+function gcBoxes() {
+	return [...gcEls.list.querySelectorAll("input[type=checkbox]")];
+}
+
+// Improvement 142: the 전체 선택 box and the clean button follow the ticked rows.
+function gcSync() {
+	const ticked = gcTicked().length;
+	const state = selectAllState(ticked, gcBoxes().length);
+	gcEls.allLabel.hidden = state.hidden;
+	gcEls.all.checked = state.checked;
+	gcEls.all.indeterminate = state.indeterminate;
+	gcEls.clean.disabled = ticked === 0;
+}
+
+gcEls.all.onchange = () => {
+	const boxes = gcBoxes();
+	const tick = selectAllTarget(gcTicked().length, boxes.length);
+	for (const box of boxes) box.checked = tick;
+	gcSync();
+};
 
 function gcTicked() {
 	return [...gcEls.list.querySelectorAll("input[type=checkbox]:checked")].map((box) => box.value);
@@ -3598,16 +3628,14 @@ function gcRow(row) {
 	const box = document.createElement("input");
 	box.type = "checkbox";
 	box.value = row.id;
-	box.onchange = () => { gcEls.clean.disabled = gcTicked().length === 0; };
+	box.onchange = gcSync;
 	const name = document.createElement("span");
 	name.className = "gc-name";
 	name.textContent = row.label;
-	name.dataset.tip = row.title;
-	name.dataset.tipOverflow = "";
+	name.title = row.title;
 	const sub = document.createElement("span");
 	sub.className = "gc-sub";
 	sub.textContent = row.sub;
-	sub.dataset.tipOverflow = "";
 	main.append(name, sub);
 	label.append(box, main);
 	li.append(label);
@@ -3627,6 +3655,7 @@ async function loadGc() {
 	gcEls.summary.textContent = view.summary;
 	gcEls.summary.classList.toggle("error", view.error);
 	gcEls.list.replaceChildren(...view.rows.map(gcRow));
+	gcSync();
 }
 
 gcEls.clean.onclick = async () => {

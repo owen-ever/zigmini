@@ -77,6 +77,23 @@ The gateway replaces the session file of the main conversation with a new file a
 
 Context cleanup is left to the native automatic compaction of the engine. If compaction fails or is cancelled, the gateway does not replace the parent or send the existing input again. With an older runtime that does not report a ready state, it does not assume idle and keeps the existing session.
 
+### Rotating the main session from the CLI
+
+`zigmini rotate-main` sends the same request as "새 세션" (New session) in the web (`conversation.rotate` over the gateway WebSocket).
+
+```bash
+zigmini rotate-main [--restart] [--wait <seconds>] [--foreground]
+```
+
+- Permission: running it on the production gateway is an operational action. It needs the operator's permission every time, and the command doesn't replace that permission. An agent, the main session included, must ask first. `--restart` also stops every running engine work, the same as `zigmini stop`.
+- Detached run: by default the command starts a runner in its own session and returns at once. It prints the runner pid and the log path. The runner keeps going when the engine or shell that called it ends. `--foreground` runs it in the terminal.
+- Waiting: the command reads `/api/health`. It waits while the only blocker of main's rotation is `main_turn`, or while the engine isn't ready or is held for maintenance. The limit is `--wait` (default 900 s, 1 to 86400). If a turn starts and the gateway refuses the rotation, it waits again.
+- Other blockers: any other blocker (for example `session_close_unknown`, a dialog or a question) goes to the log and the command ends.
+- Check after rotation: on `session.rotated` it checks the session files. The previous file is main's thread before the rotation and exists on disk. The new file differs from it, sits in the same folder and has a `zgw-main-` name.
+- `--restart`: it waits for main as above. Then it checks that no main session record is parked for the next engine (`<agent dir>/rpc-host-daemon/*/handover-parked/*.json`). If one exists, it stops before it touches the gateway. Next it runs `zigmini stop` and waits up to 60 s until every gateway, bridge and engine process of this install is gone. It checks the parked records again. If a main record is there now, it stops and doesn't start the gateway, and the operator runs `zigmini start` after checking. Otherwise it runs `zigmini start`, waits for ready health, waits for main and sends the rotation. If stop fails, processes stay or start fails, it starts the gateway again (one retry) and never sends the rotation. It doesn't use `zigmini restart`. Like `zigmini restart`, it needs the permission consent.
+- Log: `<home>/logs/rotate-main.log` (default `~/.zigmini/logs/rotate-main.log`). Each step is one line: ISO time, `[runner pid]`, step and result.
+- Results: `ROTATED` (exit 0), `FAILED` (1), `BLOCKED` (3), `TIMEOUT` (4).
+
 ### Agent rule files
 
 The bridge appends two rule files after the instructions of the main session and the work sessions (improvement 117, `src/agent-rules.ts`).
@@ -108,6 +125,7 @@ Code goes up in three stages. `main` changes only by merging a dev→main PR on 
 1. Unit branch → `dev`: do not wait for CI. A PR for the unit branch is not necessary.
    1. Merge the latest `dev` into the unit branch.
    2. Run `bun run test:all` in the resulting tree. If you changed Android, also run `./android/build.sh test`. This command runs the same Gradle tasks as the CI `android` job (`:core:test :app:testDebugUnitTest :app:assembleDebug`). There must be 0 failures.
+      `test:all` includes the private data check (bug 163, `test/unit/private-strings.test.ts`). It fails when any file git tracks (`.omo/evidence` included), or any commit, tag, file or ref name reachable from the refs, holds a home folder path (`/Users/<name>/…`, `/home/<name>/…`), the user name of this Mac or a value of the private string list. Write the home folder as `~` in committed files, evidence and logs (for example `~/.zigmini`). To check another git folder (for example a mirror before a push), run `ZGW_PRIVATE_SCAN_GIT_DIR=<folder> bun test test/unit/private-strings.test.ts`.
       If the change has mutation guard tests, also run `bun run test:mutation` with a new random seed in the same tree. There must be 0 surviving mutants, and the result files stay in `.omo/evidence/mutation/` (`ZGW_MUTATION_SEED` reproduces the same run).
       Time limits and verdicts of `bun run test:mutation` (bug 121):
       - The command is `scripts/mutation-run.ts`. This script takes the shared lock `/tmp/zgw-heavy.lock` when it starts. It removes the lock on success, failure, timeout and interruption (SIGINT, SIGTERM, SIGHUP). If a parent process already holds the lock, it uses that lock and does not remove it.

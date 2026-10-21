@@ -74,7 +74,7 @@ test("the package ships its rules file, with no personal values, under the cap",
 	const text = readFileSync(file, "utf8");
 	expect(Buffer.byteLength(text)).toBeLessThan(rules.AGENT_RULES_MAX_BYTES);
 	expect(rules.readRulesFile(file).status).toBe("used");
-	expect(text).not.toMatch(/형님|redacted|owen|redacted|share\.|@[a-z0-9-]+\.[a-z]/i);
+	expect(text).not.toMatch(/형님|redacted|owen(?!-ever\b)|redacted|share\.|@[a-z0-9-]+\.[a-z]/i);
 	expect(JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")).files).toContain("assets/");
 });
 

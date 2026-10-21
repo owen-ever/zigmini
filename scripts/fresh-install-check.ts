@@ -15,6 +15,7 @@ import { bunAtLeast, mergeConfigEnv } from "../src/cli/setup.ts";
 import { CONSENT_WORD, EXIT_DECLINED } from "../src/consent/consent.ts";
 import { parseVersion } from "../src/update/check.ts";
 import { findPackViolations } from "./package-shape.ts";
+import { tildeHome } from "./private-strings.ts";
 import { gradleVersion } from "./release-pack.ts";
 
 export const TODO = 32;
@@ -407,7 +408,7 @@ function writeResult(state: RunState, finished: boolean): void {
 		cleanup: state.cleanup,
 	};
 	mkdirSync(dirname(state.outFile), { recursive: true });
-	writeFileSync(state.outFile, `${JSON.stringify(result, null, 2)}\n`);
+	writeFileSync(state.outFile, tildeHome(`${JSON.stringify(result, null, 2)}\n`));
 }
 
 async function step(state: RunState, name: string, requires: readonly string[], body: () => Promise<string | null>): Promise<void> {

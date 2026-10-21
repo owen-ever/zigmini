@@ -14,8 +14,8 @@ test("the profile nickname survives a reload in the browser's storage and falls 
 	expect(readNickname(storage)).toBe("지그 마스터");
 	expect(writeNickname(storage, "   ")).toBe(DEFAULT_NICKNAME);
 	expect([...normalizeNickname("가".repeat(NICKNAME_MAX + 5))]).toHaveLength(NICKNAME_MAX);
-	expect(nicknameInitial("redacted")).toBe("J");
-	expect(nicknameInitial("redacted")).toBe("자");
+	expect(nicknameInitial("Jamie")).toBe("J");
+	expect(nicknameInitial("자몽")).toBe("자");
 });
 
 for (const guard of GUARDS) test(`improvement 87 guard: ${guard.name}`, () => guard.run(profile));

@@ -16,12 +16,15 @@ export interface Modules { readonly ps: typeof import("../../scripts/private-str
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	"export function hashTerm", "export function candidates", "export function findPrivate", "export function binaryStrings",
 	"export function zipEntries", "function isBinary", "function isZip", "export function scanBytes", "export function resolvePrivateList",
-	"export function parseList", "export function loadPrivateSet",
+	"export function parseList", "export function loadPrivateSet", "export function homePaths", "export function tildeHome",
+	"export function withUser", "export function scanTracked", "export function scanGitObjects",
 ].map((anchor) => ({ file: SCRIPT_FILE, anchor }));
 
 export const TERM = "zorblax";
 export const LISTED = "fixture-id-4417";
 export const MAC = ["0a", "1b", "2c", "3d", "4e", "5f"].join(":");
+/** A home folder path of a synthetic user, built at run time so this file holds no home folder path. */
+export const HOME = ["", "Users", "plorbin"].join("/");
 
 /** A zip archive of stored (method 0) or deflated (method 8) entries; enough for zipEntries and the APK path. */
 export interface ZipFixture { readonly name: string; readonly data: Uint8Array; readonly deflate?: boolean; readonly method?: number; readonly extra?: Uint8Array; readonly comment?: Uint8Array }
@@ -131,14 +134,41 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		ok(ps.candidates("[ZorBlax]").has(TERM));
 	} },
 	{ name: "find-private-reports-hashed-listed-and-pattern-hits", run: ({ ps }) => {
-		const line = `x /Users/me/${TERM}/ ${LISTED.toUpperCase()} ${MAC} /volumeN/share SM-XXXX`;
+		const nas = ["", "volume1", ""].join("/");
+		const phone = ["SM", "F900N"].join("-");
+		const line = `x ${HOME}/${TERM}/ ${LISTED.toUpperCase()} ${MAC} ${nas}share ${phone}`;
 		deepStrictEqual(ps.findPrivate(line, set(ps)).map((hit) => [hit.rule, hit.value]), [
-			["private-term", TERM], ["private-list", LISTED], ["mac-address", MAC], ["nas-volume-path", "/volumeN/"], ["phone-model", "SM-XXXX"],
+			["private-term", TERM], ["private-list", LISTED], ["mac-address", MAC], ["nas-volume-path", nas], ["phone-model", phone],
+			["user-home-path", HOME],
 		]);
 		deepStrictEqual(ps.findPrivate(line, set(ps), true).map((hit) => hit.rule), ["private-term", "private-list", "user-home-path"]);
 		deepStrictEqual(ps.findPrivate(`fingerprint ${MAC}:${MAC}`, set(ps)), []);
 		deepStrictEqual(ps.findPrivate("/Users/Shared/x/ and a clean line", set(ps), true), []);
 		deepStrictEqual(ps.findPrivate("홍길동님 안녕", set(ps, [])).map((hit) => hit.value), ["홍길동"]);
+		const loopback = ["ws:/", "127.0.0.1:18990"].join("/");
+		deepStrictEqual(ps.findPrivate(`url ${loopback} localhost 127.0.0.2 ${LISTED}`, set(ps, [loopback, "localhost", "127.0.0.2", LISTED])).map((hit) => hit.value), [LISTED]);
+		deepStrictEqual(ps.findPrivate("at 127.0.0.19x", set(ps, ["127.0.0.19x"])).map((hit) => hit.value), ["127.0.0.19x"]);
+		deepStrictEqual(ps.findPrivate("::1 http://[::1]:9123", set(ps, ["::1", "http://[::1]:9123"])), []);
+	} },
+	{ name: "find-private-passes-the-public-github-account-and-still-reports-private-values", run: ({ ps }) => {
+		const account = { hashes: new Set([ps.hashTerm("owen-ever"), ps.hashTerm(TERM)]), terms: ["owen-ever", LISTED] };
+		const pub = "by owen-ever <215776236+owen-ever@users.noreply.github.com> from https://github.com/owen-ever/zigmini-gateway OWEN-EVER";
+		deepStrictEqual(ps.findPrivate(pub, account), []);
+		deepStrictEqual(ps.findPrivate(`${pub} ${LISTED} ${HOME}/x`, account).map((hit) => hit.rule), ["private-list", "user-home-path"]);
+		const domain = ["owen-ever", TERM, "kr"].join(".");
+		ok(ps.findPrivate(domain, { hashes: new Set([ps.hashTerm(domain)]), terms: [] }).some((hit) => hit.rule === "private-term"));
+		deepStrictEqual(ps.findPrivate(`mail ${"owen-ever"}@${TERM}.kr`, account).map((hit) => [hit.rule, hit.value]), [
+			["private-term", "owen-ever"], ["private-term", TERM], ["private-list", "owen-ever"], ["email", `${"owen-ever"}@${TERM}.kr`],
+		]);
+	} },
+	{ name: "shared-exposure-checks-cover-files-binaries-and-archive-entries", run: ({ ps }) => {
+		const token = `github_${"pat_"}${"AbCd0123".repeat(10)}`;
+		const empty = { hashes: new Set<string>(), terms: [] };
+		deepStrictEqual(ps.findPrivate(token, empty).map((hit) => hit.rule), ["github-token"]);
+		deepStrictEqual(ps.scanBytes("a.txt", utf8(`clean\n${token}`), empty).map((hit) => [hit.rule, hit.line]), [["github-token", 2]]);
+		deepStrictEqual(ps.scanBytes("a.bin", join8(new Uint8Array([0]), utf8(token)), empty).map((hit) => hit.rule), ["github-token"]);
+		deepStrictEqual(ps.scanBytes("split.bin", join8(new Uint8Array([0]), utf8("serial="), new Uint8Array([0]), utf8("unrelated-string")), empty), []);
+		deepStrictEqual(ps.scanBytes("a.apk", makeZip([{ name: "entry.txt", data: utf8(token) }]), empty).map((hit) => [hit.rule, hit.file]), [["github-token", "a.apk!entry.txt"]]);
 	} },
 	{ name: "binary-strings-read-utf8-and-utf16-runs-of-four-or-more", run: ({ ps }) => {
 		const bytes = join8(utf8(`hello ${TERM}`), new Uint8Array([0, 0]), utf16("홍길동 world"), new Uint8Array([0, 0]), utf8("abc"));
@@ -182,7 +212,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const boundary = utf8(`${"A".repeat(8100)} ${MAC} ${"B".repeat(100)}`);
 		boundary[8000] = 0;
 		deepStrictEqual(ps.scanBytes("boundary.txt", boundary, set(ps)).map((hit) => hit.rule), ["mac-address"]);
-		const blob = join8(new Uint8Array([0]), utf8(` /Users/somebody/x ${MAC} `));
+		const blob = join8(new Uint8Array([0]), utf8(` ${HOME}/x ${MAC} `));
 		deepStrictEqual(ps.scanBytes("blob.bin", blob, set(ps)).map((hit) => hit.rule), ["user-home-path"]);
 	} },
 	{ name: "list-and-hash-files-are-parsed-and-validated", run: ({ ps }) => {
@@ -209,6 +239,59 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			strictEqual(ps.resolvePrivateList({ [ps.LIST_ENV]: "" }, home), join(home, ".zigmini-release", "private-strings"));
 		});
 	} },
+];
+
+export const REPO_GUARDS: readonly Guard<Modules>[] = [
+	{ name: "home-paths-skip-non-personal-names-and-home-folders-inside-a-path", run: ({ ps }) => {
+		const home = (user: string) => ["", "home", user].join("/");
+		deepStrictEqual(ps.homePaths(`see ${HOME}/a and (${home("plorbin")}) end`), [HOME, home("plorbin")]);
+		deepStrictEqual(ps.homePaths(`${HOME}`), [HOME]);
+		deepStrictEqual(ps.homePaths(`"${HOME}/x"`), [HOME]);
+		deepStrictEqual(ps.homePaths(`/tmp/qa${home(".omo")}/x /tmp/q${home("plorbin")}/y \${ID}${home("plorbin")}/z`), []);
+		deepStrictEqual(ps.homePaths(`a=${HOME} b:${HOME} [${HOME}] file://${HOME}/x '${HOME}' <${HOME}> |${HOME} {${HOME}`).length, 8);
+		deepStrictEqual(ps.homePaths(`${HOME}\n${HOME}`), [HOME, HOME]);
+		deepStrictEqual(ps.homePaths(`${home("bun")}/x ${["", "Users", "Shared", "y"].join("/")} ~/z ${home("_")}`), [home("_")]);
+		deepStrictEqual(ps.homePaths(`${home("")}x`), []);
+		ok(ps.NON_PERSONAL_HOMES.has("Shared") && !ps.NON_PERSONAL_HOMES.has("plorbin"));
+	} },
+	{ name: "tilde-home-writes-the-home-folder-as-tilde", run: ({ ps }) => {
+		strictEqual(ps.tildeHome(`a ${HOME}/x and ${HOME}/y`, HOME), "a ~/x and ~/y");
+		strictEqual(ps.tildeHome("/a/b", "/"), "/a/b");
+		strictEqual(ps.tildeHome("/ab", "/a"), "~b");
+		strictEqual(ps.tildeHome("clean", HOME), "clean");
+	} },
+	{ name: "with-user-adds-the-mac-user-name-once", run: ({ ps }) => {
+		const base = { hashes: new Set<string>(), terms: [LISTED] };
+		deepStrictEqual(ps.withUser(base, "PlorBin").terms, [LISTED, "plorbin"]);
+		deepStrictEqual(ps.withUser(base, "abc").terms, [LISTED, "abc"]);
+		strictEqual(ps.withUser(base, "ab"), base);
+		strictEqual(ps.withUser({ ...base, terms: ["plorbin"] }, "plorbin").terms.length, 1);
+		deepStrictEqual(ps.findPrivate("by PLORBIN", ps.withUser({ hashes: new Set(), terms: [] }, "plorbin")).map((hit) => hit.value), ["plorbin"]);
+	} },
+	{ name: "scan-tracked-and-git-objects-read-files-commits-and-tags", run: ({ ps }) => withDir((dir) => {
+		const env = { ...process.env, HOME: dir, GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: `${TERM} ${HOME}`, GIT_AUTHOR_EMAIL: `t@${TERM}.kr`,
+			GIT_COMMITTER_NAME: `${TERM} ${HOME}`, GIT_COMMITTER_EMAIL: `t@${TERM}.kr` };
+		const git = (...args: string[]) => {
+			const run = Bun.spawnSync(["git", "-C", dir, ...args], { env });
+			if (run.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${run.stderr.toString()}`);
+		};
+		git("init", "-q", "-b", "main");
+		writeFileSync(join(dir, "a.txt"), `ok\nid ${LISTED}\n`);
+		writeFileSync(join(dir, "clean.txt"), "ok ~/x\n");
+		writeFileSync(join(dir, "untracked.txt"), `${TERM}\n`);
+		writeFileSync(join(dir, "my app.apk"), makeZip([{ name: "classes.dex", data: join8(new Uint8Array([0]), utf8(`dex ${TERM} `.repeat(30))), deflate: true }]));
+		git("add", "a.txt", "clean.txt", "my app.apk");
+		git("commit", "-q", "-m", `author ${TERM}`);
+		git("tag", "-a", "v1", "-m", `built in ${HOME}/x`);
+		git("branch", `fix/${LISTED}`);
+		const found = (hits: readonly { rule: string; file: string; line?: number }[]) => hits.map((hit) => `${hit.rule} ${hit.file.split(" ").slice(0, 2).join(" ")}:${hit.line ?? "-"}`);
+		deepStrictEqual(found(ps.scanTracked(dir, set(ps))), ["private-list a.txt:2", "private-term my app.apk!classes.dex:-"]);
+		const objects = ps.scanGitObjects(join(dir, ".git"), set(ps)).map((hit) => `${hit.rule} ${hit.file.replace(/[0-9a-f]{40}/, "<id>")}:${hit.line ?? "-"}`).sort();
+		deepStrictEqual(objects, ["private-list blob a.txt <id>:2", "private-list ref refs/heads/fix/fixture-id-4417:-", "private-term blob my app.apk <id>:-",
+			"private-term commit <id>:5", "user-home-path tag <id>:6"]);
+		rmSync(join(dir, "a.txt"));
+		deepStrictEqual(found(ps.scanTracked(dir, set(ps))), ["private-term my app.apk!classes.dex:-"]);
+	}) },
 ];
 
 /** Imports what the guards test from a mutant tree the suite prepared (runGuardsInChild runs it in the child process). */
