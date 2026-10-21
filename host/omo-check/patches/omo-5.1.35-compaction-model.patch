@@ -70,8 +70,8 @@
 +        }
 +        if (this._retryFallback.isProviderSpent(sessionModel.provider))
 +            return fail("quota");
-+        const family = /^claude-/.test(sessionModel.id) ? /^claude-sonnet-/
-+            : /^gpt-/.test(sessionModel.id) ? /^gpt-.*-luna(?:-fast)?$/ : undefined;
++        const family = ["anthropic", "anthropic-subscription"].includes(sessionModel.provider) && /^claude-/.test(sessionModel.id) ? /^claude-sonnet-/
++            : ["openai", "chatgpt-subscription"].includes(sessionModel.provider) && /^gpt-/.test(sessionModel.id) ? /^gpt-.*-luna(?:-fast)?$/ : undefined;
 +        const preferred = family ? available.filter((model) =>
 +            model.provider === sessionModel.provider && family.test(model.id)) : [];
 +        // Stable sort preserves registry order within the regular and fast Luna groups.

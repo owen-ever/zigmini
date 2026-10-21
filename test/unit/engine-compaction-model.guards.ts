@@ -7,6 +7,8 @@ const publicModel = { name: "Public fixture model", baseUrl: "https://api.exampl
 const claude = (id: string, contextWindow = 200000): Model => ({ ...publicModel, provider: "anthropic-subscription", id, contextWindow, maxTokens: 32768, api: "anthropic-messages" });
 const gpt = (id: string): Model => ({ ...publicModel, provider: "chatgpt-subscription", id, contextWindow: 400000, maxTokens: 32768, api: "openai-codex-responses" });
 const opus = claude("claude-opus-4-6"), sonnet = claude("claude-sonnet-4-6"), luna = gpt("gpt-5.6-luna"), fast = gpt("gpt-5.6-luna-fast"), sol = gpt("gpt-5.6-sol");
+const customClaude = { ...opus, provider: "public-claude-provider" }, customGpt = { ...sol, provider: "public-gpt-provider" };
+const nativeClaude = { ...opus, provider: "anthropic" }, nativeGpt = { ...sol, provider: "openai", api: "openai-responses" };
 const catalog = [opus, sonnet, sol, fast, luna];
 const kind = (value: unknown): string | undefined => {
 	if (typeof value !== "object" || value === null || !("failure" in value)) return undefined;
@@ -22,6 +24,11 @@ const cases: { name: string; scenario: Scenario; expected: Model }[] = [
 	{ name: "current fast Luna stays first", scenario: { model: fast, catalog }, expected: fast },
 	{ name: "missing preferred candidate stays on the current model", scenario: { model: opus, catalog: [opus, luna], available: [opus] }, expected: opus },
 	{ name: "unknown model family uses only the current model", scenario: { model: claude("public-custom-chat"), catalog: [claude("public-custom-chat"), sonnet] }, expected: claude("public-custom-chat") },
+	{ name: "unknown provider with Claude names keeps its current model", scenario: { model: customClaude, catalog: [customClaude, { ...customClaude, id: sonnet.id }] }, expected: customClaude },
+	{ name: "unknown provider with GPT names keeps its current model", scenario: { model: customGpt, catalog: [customGpt, { ...customGpt, id: luna.id }] }, expected: customGpt },
+	{ name: "unknown provider still honors an explicit cross-provider override", scenario: { model: customClaude, catalog: [customClaude, luna], global: { compaction: { model: `${luna.provider}/${luna.id}` } } }, expected: luna },
+	{ name: "native Anthropic identity enables Sonnet preference", scenario: { model: nativeClaude, catalog: [nativeClaude, { ...nativeClaude, id: sonnet.id }] }, expected: { ...nativeClaude, id: sonnet.id } },
+	{ name: "native OpenAI identity enables Luna preference", scenario: { model: nativeGpt, catalog: [nativeGpt, { ...nativeGpt, id: luna.id }] }, expected: { ...nativeGpt, id: luna.id } },
 	{ name: "snapshot excludes a catalog-only preferred candidate", scenario: { model: opus, catalog, available: [opus, luna] }, expected: opus },
 	{ name: "global explicit cross-provider is preserved", scenario: { model: opus, catalog, global: { compaction: { model: `${luna.provider}/${luna.id}` } } }, expected: luna },
 	{ name: "trusted project explicit wins over global", scenario: { model: opus, catalog, global: { compaction: { model: `${sonnet.provider}/${sonnet.id}` } }, project: { compaction: { model: `${luna.provider}/${luna.id}` } } }, expected: luna },
@@ -190,6 +197,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: PATCH, anchor: '+        const family = ["anthropic", "anthropic-subscription"]', lines: 2 },
 	{ file: PATCH, anchor: '+        const explicit = override !== undefined', lines: 1 },
 	{ file: PATCH, anchor: '+            return model.contextWindow > 0 &&', lines: 1 },
 	{ file: PATCH, anchor: '+            if (candidate.provider === sessionModel.provider', lines: 1 },
@@ -198,6 +206,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: '+    const messages = [...snapshot.preparation.messagesToSummarize', lines: 1 },
 ];
 export const MUTATION_OPERATORS: readonly MutationOperator[] = [
+	{ name: "provider-identity-removal", pattern: /\["(?:anthropic|openai)", "(?:anthropic-subscription|chatgpt-subscription)"\]\.includes\(sessionModel\.provider\) && /g, replace: () => "" },
 	{ name: "budget-forwarding-removal", pattern: /\?\.\(inputTokens\)/g, replace: () => "?.()" },
 	{ name: "oldest-input-removal", pattern: /\[\.\.\.snapshot\.preparation\.messagesToSummarize, \.\.\.snapshot\.preparation\.turnPrefixMessages\]/g, replace: (match) => `${match}.slice(1)` },
 ];

@@ -1,15 +1,15 @@
 {
   "baseline": "a547f246ff9a787bee9795b173dc2700424f7930",
   "engine": "5.1.35-zgw.5",
-  "patchSha256": "16ce1b6740751c00f2b3590695564c8395a4e0bec5385aa60ad244c4b47378e6",
+  "patchSha256": "9277d3d8bfb59a56f4c39e84cf68a66cb058309dfe0007fd3ff347858d38cdcd",
   "unitCommand": "bun test test/unit/engine-compaction-model.test.ts test/unit/engine-request-rules.test.ts",
   "unitExit": 0,
-  "newModelTests": 69,
+  "newModelTests": 74,
   "existingRequestRuleTests": 14,
-  "combinedTests": 83,
-  "guards": 69,
+  "combinedTests": 88,
+  "guards": 74,
   "mutation": {
-    "seed": 4233789175,
+    "seed": 4063377976,
     "killed": 8,
     "survivors": 0,
     "internalDeadlineMs": 120000,
@@ -21,7 +21,7 @@
     {
       "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
       "inputSha256": "8843671f6eff07ceaeb7d90cca3617321fe926efd8e1d48941075f9e6e36d761",
-      "outputSha256": "a53d10adfbb550423282ed75bac48a4b23ae0f604a715e5d5ddeba0d197cb9d9",
+      "outputSha256": "beed55e2da03e4d8505bf430d3e7e0586879d63485ff1973399c94675fd1690f",
       "syntax": "pass"
     },
     {
@@ -75,5 +75,11 @@
       "type": "AssertionError",
       "message": "Missing expected rejection."
     }
-  ]
+  ],
+  "followup": {
+    "reason": "Unknown providers must keep the current model even when IDs resemble Claude/GPT",
+    "parentOwned": true,
+    "unitExit": 0,
+    "typecheckExit": 0
+  }
 }
