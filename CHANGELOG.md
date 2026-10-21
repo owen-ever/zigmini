@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Show available completed-turn TPS, model processing time and cache hit rate as
+  small web chat metadata, bound to the exact stored answer (improvement 183).
+  Reconnect and older history do not duplicate or reassign the line. Metadata
+  stays outside selected answer text and reserves space for navigation controls
+  on narrow screens. Requires the matching gateway/engine event; no setting or
+  data migration is needed.
+
 - Add the engine TPS patch and regression fixtures for
   structured RPC turn measurements (improvement 183). Preserve the existing
   standalone TUI footer and timing policy. Missing usage, tiny generation
