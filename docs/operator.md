@@ -165,7 +165,7 @@ Do not wait even if a session is working. The gateway connects again to the same
 
 Each production deployment (npm publication and update after the `main` merge, or a phone APK installation) gets a new number.
 
-1. Pick the next unused beta number (for example `0.7.0-beta.7`). It must not be in `git tag -l`, `git ls-remote --tags origin` or `gh release list`.
+1. Pick the next unused beta number (for example `0.8.0-beta.7`). It must not be in `git tag -l`, `git ls-remote --tags origin` or `gh release list`.
 2. Create a release unit branch from `dev` and make the version commit. Change `version` in `package.json`, and `versionName` (the same number) and `versionCode` (+1) in `android/app/build.gradle.kts`. Move the deployed items of `## Unreleased` in `CHANGELOG.md` to a `## <버전> - <날짜>` section (version - date) and write the user-visible changes, compatibility, verification results and known problems. A dev→main PR contains all of `dev`, so in that case move all `## Unreleased` items.
 3. Merge the release unit branch into `dev` with stage 1 of "Rules for changing main", push, then open the `dev` → `main` PR. If `dev` has work that you will not ship this time, open a release branch → `main` PR made from the commit to deploy, and write the reason in the PR description. Also merge the release commit into `dev`, and keep the undeployed items of `dev` in `## Unreleased`.
 4. When the GitHub Actions CI of the PR passes, merge the PR on GitHub with a merge commit. If CI fails, do not merge or deploy, and record the cause. Do not merge into `main` locally or push to it directly.

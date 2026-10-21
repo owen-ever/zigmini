@@ -1,0 +1,11 @@
+seed=882161445 mutants=12 excluded=0 chosen=10
+statusGatewaysShown@ICONST_0#0:0to-1 killed: AssertionError: no gateway
+statusGatewaysShown@ICONST_1#1:1to0 killed: AssertionError: two gateways
+statusGatewaysShown@ICONST_0#0:0to1 killed: AssertionError: no gateway
+statusGatewaysShown@ICONST_1#0:1to2 killed: AssertionError: two gateways
+statusGatewaysShown@ICONST_1#0:1to0 killed: AssertionError: one gateway stays hidden
+statusSwitchTarget@ARETURN#0:returnNull killed: AssertionError: another gateway expected:<b> but was:<null>
+statusSwitchTarget@IFEQ#0:negate killed: AssertionError: the active gateway expected null, but was:<a>
+statusGatewaysShown@ICONST_1#1:1to2 killed: AssertionError: two gateways
+statusGatewaysShown@IF_ICMPLE#0:negate killed: AssertionError: no gateway
+statusGatewayLine@IFNE#0:negate killed: ComparisonFailure: expected:<[사용 중 · 연결됨]> but was:<[눌러서 전환]>

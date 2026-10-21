@@ -1,0 +1,20 @@
+seed=882161445 mutants=52 excluded=7 chosen=12
+excluded voiceEnabledOf@ICONST_1#0:1to2: non-zero 1 and 2 take the same IFNE branch
+excluded voiceEnabledOf@ARETURN#0:returnNull: an early `return null`: replacing the returned null with null changes nothing
+excluded voiceEnabledOf@ICONST_0#2:0to1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$voiceEnabledOf$json$1, never read
+excluded voiceEnabledOf@ICONST_0#2:0to-1: dead store to the inline marker $i$a$-runCatching-ProtocolKt$voiceEnabledOf$json$1, never read
+excluded voiceEnabledOf@ARETURN#1:returnNull: an early `return null`: replacing the returned null with null changes nothing
+excluded voiceEnabledOf@ARETURN#2:returnNull: an early `return null`: replacing the returned null with null changes nothing
+excluded voiceUpdateOf@ARETURN#0:returnNull: an early `return null`: replacing the returned null with null changes nothing
+appliesVoiceRead@ICONST_0#0:0to-1 killed: AssertionError: a newer frame wins
+voiceUpdateOf@IFEQ#2:negate killed: AssertionError: frame off expected:<false> but was:<null>
+appliesVoiceRead@ICONST_1#0:1to2 killed: AssertionError: no frame since the read began
+voiceAvailableOf@ICONST_0#0:0to1 killed: AssertionError: on is available
+voiceEnabledOf@SIPUSH#0:200to199 killed: AssertionError: HTTP 199 is unknown expected null, but was:<false>
+appliesVoiceRead@ICONST_1#0:1to0 killed: AssertionError: no frame since the read began
+voiceEnabledOf@IF_ICMPGE#0:boundary killed: AssertionError: HTTP 300 is unknown expected null, but was:<false>
+voiceUpdateOf@IFNULL#0:negate killed: AssertionError: frame off expected:<false> but was:<null>
+voiceUpdateOf@IFEQ#0:negate killed: AssertionError: frame off expected:<false> but was:<null>
+voiceEnabledOf@SIPUSH#1:300to299 killed: AssertionError: 299 is 2xx expected:<false> but was:<null>
+voiceEnabledOf@ICONST_1#0:1to0 killed: AssertionError: 2xx on expected:<true> but was:<null>
+voiceEnabledOf@ICONST_0#1:0to1 killed: AssertionError: HTTP 199 is unknown expected null, but was:<false>
