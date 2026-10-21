@@ -2,7 +2,7 @@
   "tool": "scripts/secret-scan.ts",
   "inputs": {
     "pack": {
-      "files": 86
+      "files": 89
     }
   },
   "rules": 26,

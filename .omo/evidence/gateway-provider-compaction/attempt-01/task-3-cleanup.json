@@ -20,5 +20,12 @@
   "diskFreeGiBBefore": 43,
   "diskFreeGiBAfter": 44,
   "fseventsdRssKiB": 7168,
-  "resourceAnomaly": false
+  "resourceAnomaly": false,
+  "partialOutputReview": {
+    "removedRoot": "/tmp/zgw-mutant-task3-review-JEPLGlp3",
+    "rootExistsAfterRemoval": false,
+    "ownedProcessesRemaining": 0,
+    "standingWatches": 0,
+    "liveProviderCalls": 0
+  }
 }

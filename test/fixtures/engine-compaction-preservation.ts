@@ -9,7 +9,7 @@ export const PATCH = "host/omo-check/patches/omo-5.1.35-compaction-preservation.
 export const FIXTURES = "test/fixtures/engine/compaction-preservation";
 const CORE = "@code-yeongyu/senpi/dist/core/";
 const K = `${CORE}extensions/builtin/compaction/`;
-type Block = { readonly type: string; readonly text?: string; readonly raw?: object; readonly id?: string; readonly name?: string; readonly arguments?: object };
+type Block = { readonly type: string; readonly text?: string; readonly thinking?: string; readonly raw?: object; readonly id?: string; readonly name?: string; readonly arguments?: object };
 export type Message = { readonly role: string; readonly content: string | readonly Block[]; readonly timestamp: number; readonly stopReason?: string; readonly stopDetails?: { readonly type: string }; readonly errorMessage?: string; readonly failure?: Failure; readonly api?: string; readonly provider?: string; readonly model?: string; readonly usage?: object };
 export type Failure = { readonly kind: string; readonly provider?: string; readonly model?: string };
 type Entry = { readonly id: string; readonly parentId: string | null; readonly type: string; readonly timestamp: string; readonly message?: Message; readonly summary?: string; readonly firstKeptEntryId?: string; readonly tokensBefore?: number; readonly details?: object };
@@ -45,7 +45,7 @@ export type Observation = {
 	readonly pending: readonly Message[];
 	readonly pendingAfter: readonly Message[];
 	readonly dispatches: readonly { readonly model: string; readonly messages: readonly Message[]; readonly purpose?: string }[];
-	readonly counts: { readonly remote: number; readonly text: number; readonly checkpoint: number; readonly invalidate: number; readonly continuation: number; readonly aborted: number };
+	readonly counts: { readonly remote: number; readonly text: number; readonly retries: number; readonly checkpoint: number; readonly invalidate: number; readonly continuation: number; readonly aborted: number };
 	readonly failure?: Failure;
 	readonly aborted?: boolean;
 	readonly manualFailureKind?: string;
@@ -75,7 +75,9 @@ function evaluator(sources: ReadonlyMap<string, string>, boundaries: Readonly<Re
 			throw new Error(`fixture_module_missing:${path}`);
 		}
 		const bindings: Record<string, unknown> = path === `${K}openai-remote-timeout.js` && typeof boundaries.remoteClock === "object"
-			? { ...boundaries.remoteClock } : {};
+			? { ...boundaries.remoteClock }
+			: path === "@earendil-works/pi-ai/dist/utils/retry.js" && typeof boundaries.retryClock === "object"
+				? { ...boundaries.retryClock } : {};
 		const reexports: { binding: string; name: string; path: string }[] = [];
 		const bind = (names: string, from: string, exported: boolean) => {
 			const target = from.startsWith(".") ? posix.normalize(posix.join(posix.dirname(path), from)) : from;
@@ -164,7 +166,7 @@ export async function load(_src: string, root: string, baseline = false): Promis
 			const model: Model = scenario.remote && scenario.remote !== "ineligible"
 				? { id: "gpt-5.6-luna", provider: scenario.remote === "v2" ? "chatgpt-subscription" : "openai", api: scenario.remote === "v2" ? "openai-codex-responses" : "openai-responses", contextWindow: 400000, maxTokens: 32768, baseUrl: scenario.remote === "v2" ? "https://chatgpt.com/backend-api" : "https://api.example.com/v1", reasoning: false, compat: { supportsRemoteCompactionV2: scenario.remote === "v2", supportsWebSocket: scenario.remote === "websocket" } }
 				: { id: "claude-sonnet-4-6", provider: "anthropic-subscription", api: "anthropic-messages", contextWindow: 200000, maxTokens: 32768, baseUrl: "https://api.example.com", reasoning: false };
-			const counts = { remote: 0, text: 0, checkpoint: 0, invalidate: 0, continuation: 0, aborted: 0 };
+			const counts = { remote: 0, text: 0, retries: 0, checkpoint: 0, invalidate: 0, continuation: 0, aborted: 0 };
 			const dispatches: { model: string; messages: readonly Message[]; purpose?: string }[] = [];
 			const events: Event[] = [];
 			const handlers = new Map<string, ((event: object, context: object) => unknown)[]>();
@@ -188,6 +190,7 @@ export async function load(_src: string, root: string, baseline = false): Promis
 				withoutServerSearch: identity, hasCredentialHeaders: () => false,
 				isContextOverflow: (message: Message) => message.failure?.kind === "context_budget",
 				FORWARDED_EMPTY_RESPONSE_ERROR: "public-empty-response", FORWARDED_EMPTY_TOOL_USE_ERROR: "public-empty-tool",
+				retryClock: { setTimeout: (callback: () => void) => { counts.retries++; queueMicrotask(callback); return 0; }, clearTimeout: () => {} },
 				remoteClock: { setTimeout: (callback: () => void) => { fireRemoteTimeout = callback; return { unref: () => {} }; },
 					clearTimeout: () => { fireRemoteTimeout = unexpected("cleared_remote_timeout"); } },
 				uuidv7: crypto.randomUUID,

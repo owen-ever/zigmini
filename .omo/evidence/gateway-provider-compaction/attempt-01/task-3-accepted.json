@@ -12,6 +12,7 @@
       "counts": {
         "remote": 0,
         "text": 1,
+        "retries": 0,
         "checkpoint": 0,
         "invalidate": 1,
         "continuation": 1,
@@ -42,6 +43,7 @@
       "counts": {
         "remote": 0,
         "text": 1,
+        "retries": 0,
         "checkpoint": 1,
         "invalidate": 1,
         "continuation": 1,
@@ -72,6 +74,7 @@
       "counts": {
         "remote": 0,
         "text": 1,
+        "retries": 0,
         "checkpoint": 1,
         "invalidate": 1,
         "continuation": 1,
@@ -102,6 +105,7 @@
       "counts": {
         "remote": 0,
         "text": 1,
+        "retries": 0,
         "checkpoint": 1,
         "invalidate": 1,
         "continuation": 1,
@@ -131,6 +135,7 @@
       "counts": {
         "remote": 0,
         "text": 1,
+        "retries": 0,
         "checkpoint": 1,
         "invalidate": 1,
         "continuation": 1,
@@ -161,6 +166,7 @@
       "counts": {
         "remote": 1,
         "text": 0,
+        "retries": 0,
         "checkpoint": 1,
         "invalidate": 1,
         "continuation": 1,
@@ -185,6 +191,7 @@
       "counts": {
         "remote": 1,
         "text": 0,
+        "retries": 0,
         "checkpoint": 1,
         "invalidate": 1,
         "continuation": 1,
@@ -209,6 +216,7 @@
       "counts": {
         "remote": 1,
         "text": 0,
+        "retries": 0,
         "checkpoint": 1,
         "invalidate": 1,
         "continuation": 1,
@@ -232,6 +240,7 @@
       "counts": {
         "remote": 0,
         "text": 1,
+        "retries": 0,
         "checkpoint": 1,
         "invalidate": 1,
         "continuation": 1,

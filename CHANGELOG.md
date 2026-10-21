@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Restrict transient compaction retries to responses with no content blocks (bug 177). Tool, thinking and whitespace-only output now end the attempt without replay, while the existing bounded same-model retry remains available before any output. Add actual producer/retry-boundary guards with a deterministic clock. Requires the task3 engine patch; no settings migration or installation change.
+
 - Keep the previous working context when compaction fails (bug 177). Accept text summaries only after a normal stop, no refusal or tool call, and a nonempty parsed body. Remove destructive checkpoint, emergency and overflow recovery bypasses. Remote failures after dispatch are terminal; valid native envelopes retain their own schema. Preserve current-model fit, revision checks and pending-message identity deduplication. Add actual-module regression and bounded mutation guards. This unit does not package a candidate, change installed engines or complete later live/UI gates.
 
 - Preserve structured Claude refusals through SDK classification wrappers and compaction summary errors (bug 177). Refusal explanations cannot trigger retries, account exhaustion or deterministic context reduction, including after partial output or with the retry-suppression prefix. Normal completion and usage accounting remain unchanged. This patch layers after engine revision 5; candidate packaging and deployment are separate gates.

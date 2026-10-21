@@ -1,5 +1,7 @@
 # Task 3 verification receipt
 
+This receipt records the original task3 increment. The later parent-requested partial-output retry correction and its latest counts are recorded in `task-3-partial-output-review.md`.
+
 Worktree: `~/Developer/zigmini-gateway-compaction-784504a7-preservation`.
 Branch: `fix/compaction-preservation`.
 Input integration: `36dddb53b1c668979f5e992480ba9167dd9d7360`.

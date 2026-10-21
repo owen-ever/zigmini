@@ -77,7 +77,7 @@
 +                    (attempt.stopReason === "error" || isRefusalStop(attempt)) &&
 @@ -242,1 +248,1 @@
 -                    throw new SummaryRequestError(attempt.errorMessage || "Compaction summary request failed", failureKind !== undefined || isRetryableAssistantError(attempt), failureKind, isRefusalStop(attempt));
-+                    throw new SummaryRequestError(attempt.errorMessage || "Compaction summary request failed", !getSummaryText(attempt) && failureKind === undefined && isRetryableAssistantError(attempt), failureKind, isRefusalStop(attempt));
++                    throw new SummaryRequestError(attempt.errorMessage || "Compaction summary request failed", attempt.content.length === 0 && failureKind === undefined && isRetryableAssistantError(attempt), failureKind, isRefusalStop(attempt));
 @@ -255,3 +261,3 @@
 -        if (!response)
 -            return undefined;

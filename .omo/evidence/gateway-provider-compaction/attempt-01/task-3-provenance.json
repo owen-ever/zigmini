@@ -16,12 +16,12 @@
       "sha256": "a9e6ee6c0f49faf195995d988948d9455fb218a52a369c64ab082db704328dae"
     }
   ],
-  "preservationPatchSha256": "e9f82da786358cf66a880f3523b57188dd975b5ccb714c8462d8e91856ed389b",
+  "preservationPatchSha256": "17995b01598c9e98aa55baf70a4f7b97dcd7ced85d18fa684be1f9bf63165773",
   "files": [
     {
       "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
       "preTask3Sha256": "9d92e41eed16c277dfb4490b9c4c955841ec9ba7b65dbcad09bbbb159e2a91d3",
-      "postTask3Sha256": "aced07389f21b76c2f7c35a41541ccab396e33c2fc05d17013b06606756aa6eb"
+      "postTask3Sha256": "91e38f63784b44f0850a2a9811ed0febf69539ae10c9bb47464f8e320adc5101"
     },
     {
       "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",

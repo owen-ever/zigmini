@@ -2,6 +2,9 @@
 .omo/evidence/gateway-provider-compaction/attempt-01/task-3-cleanup.json
 .omo/evidence/gateway-provider-compaction/attempt-01/task-3-mutation-seed167199628.json
 .omo/evidence/gateway-provider-compaction/attempt-01/task-3-mutation-seed238513311.json
+.omo/evidence/gateway-provider-compaction/attempt-01/task-3-mutation-seed3110802813.json
+.omo/evidence/gateway-provider-compaction/attempt-01/task-3-mutation-seed3595647934.json
+.omo/evidence/gateway-provider-compaction/attempt-01/task-3-partial-output-review.md
 .omo/evidence/gateway-provider-compaction/attempt-01/task-3-preserved.json
 .omo/evidence/gateway-provider-compaction/attempt-01/task-3-provenance.json
 .omo/evidence/gateway-provider-compaction/attempt-01/task-3-security.json

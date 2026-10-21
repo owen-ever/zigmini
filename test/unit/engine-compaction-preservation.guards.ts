@@ -17,7 +17,7 @@ function preserved(result: Observation, kind: string, dispatches = 1): void {
 }
 const failures: readonly { readonly name: string; readonly kind: string; readonly scenario: Scenario; readonly dispatches?: number }[] = [
 	{ name: "length", kind: "incomplete", scenario: { response: { stopReason: "length" } } },
-	{ name: "partial error", kind: "provider", scenario: { response: { stopReason: "error", errorMessage: "connection reset by peer" } } },
+	{ name: "partial error", kind: "provider", scenario: { response: { stopReason: "error", errorMessage: "HTTP 503" } } },
 	{ name: "empty", kind: "empty", scenario: { response: { content: [] } } },
 	{ name: "empty after parsing", kind: "empty", scenario: { response: { content: [{ type: "text", text: "<summary> </summary>" }] } } },
 	{ name: "intent without body", kind: "empty", scenario: { response: { content: [{ type: "text", text: "<task-intent>PUBLIC_INTENT</task-intent>" }] } } },
@@ -35,6 +35,35 @@ const failures: readonly { readonly name: string; readonly kind: string; readonl
 	{ name: "changed active model fit", kind: "context_budget", scenario: { fitModelWindow: 100 } },
 ];
 export const GUARDS: readonly Guard<Modules>[] = [
+	...([
+		{ type: "toolCall", id: "public-partial-tool", name: "read", arguments: {} },
+		{ type: "toolUse", id: "public-partial-tool", name: "read", arguments: {} },
+		{ type: "thinking", thinking: "PUBLIC_PARTIAL_REASONING" },
+		{ type: "text", text: " \n" },
+	] as const).map((block) => ({
+		name: `actual producer never retries transient error after ${block.type} output`,
+		run: async (modules: Modules) => {
+			// Given: the provider emitted a block but no non-whitespace summary text.
+			// When: the actual producer and retry loop consume the transient error.
+			const result = await modules.run({ response: { stopReason: "error", errorMessage: "HTTP 503", content: [block] }, concurrent: "pending" });
+			// Then: the paid attempt is terminal; all three preservation projections hold.
+			preserved(result, "provider");
+			strictEqual(result.counts.retries, 0);
+		},
+	})),
+	{ name: "actual producer retains bounded same-model retries before any output", run: async (modules) => {
+		// Given / When: the real provider boundary fails before emitting any block.
+		const result = await modules.run({ response: { stopReason: "error", errorMessage: "HTTP 503", content: [] }, concurrent: "pending" });
+		// Then: the existing three-retry budget remains, without a model change or loss.
+		preserved(result, "provider", 4);
+		strictEqual(result.counts.retries, 3);
+		strictEqual(new Set(result.dispatches.map((request) => request.model)).size, 1);
+	} },
+	{ name: "actual producer preserves retry suppression even without a content block", run: async (modules) => {
+		const result = await modules.run({ response: { stopReason: "error", errorMessage: "fixture-no-retry:HTTP 503", content: [] }, concurrent: "pending" });
+		preserved(result, "provider");
+		strictEqual(result.counts.retries, 0);
+	} },
 	...[false, true].flatMap((output) => [false, true].map((prefix) => ({
 		name: `actual SDK refusal output=${output} prefix=${prefix} remains terminal through common apply`,
 		run: async (modules: Modules) => preserved(await modules.run({ sdkRefusal: { output, prefix }, concurrent: "pending" }), "refused"),
@@ -145,6 +174,7 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: PATCH, anchor: '+                    throw new SummaryRequestError(attempt.errorMessage', lines: 1 },
 	{ file: PATCH, anchor: '+    if (response && isRefusalStop(response))', lines: 2 },
 	{ file: PATCH, anchor: '+    if (!response || !isAssistantMessage(response)', lines: 2 },
 	{ file: PATCH, anchor: '+    if (!parsed.summaryText.trim())', lines: 2 },
