@@ -272,6 +272,32 @@ If main uses a Claude (`anthropic-subscription`) model and the context is large,
 - Right event panel: the raw messages exchanged with the gateway. The "이벤트" (Events) button hides it.
 - Inbox: the badge count of undecided items and the list follow the server state. Items do not disappear when you close the window. Submitting an answer is not completion of the run, and it is kept separate from the real receipt confirmation. An expired permission request needs a new request and a new user approval; the earlier approval value is not reused. Of answers submitted at the same time, a revision check accepts only one.
 
+### Completed-turn statistics
+
+The engine sends structured `zgw.turn_started` and `zgw.turn_stats` RPC extension
+events. The gateway accepts only a registered current session and matches the
+native turn, durable session, final assistant timestamp and assistant position
+within the turn. The position disambiguates same-millisecond responses. It saves one
+`message.stats` event with the answer item ID and event sequence. History and
+reconnect reuse this event; another conversation or gateway cannot supply the
+answer's statistics. The ordinary TUI footer remains independent. Generic RPC
+UI notifications are not enabled for statistics.
+
+TPS is the sum of counted streamed output divided by the sum of measured
+generation intervals. The existing engine policy uses first-to-last text,
+thinking or tool-call deltas; hidden reasoning uses message-start timing.
+Intervals shorter than 500 ms in total do not yield TPS. Model processing
+duration sums assistant intervals and excludes tools. Cache hit percentage is
+cache-read tokens divided by input plus cache-read plus cache-write tokens.
+Missing usage is unknown, not zero. Failed or cancelled runs do not receive
+successful statistics. A gateway-authored work publication is not a model
+generation and has no inherited rate.
+
+Clients render only the available values, separately from text, references,
+copies and reply notifications. Existing answers without measurements remain
+unchanged. Use the updated gateway, engine and Android app together; no manual
+data migration or additional settings are required.
+
 ## Configuration (environment variables)
 
 | Variable | Default | Meaning |

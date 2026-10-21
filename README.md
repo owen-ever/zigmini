@@ -195,6 +195,17 @@ F0:AB:B3:B2:DC:70:1A:45:19:85:69:7D:58:68:F5:FB:4F:AC:33:4F:D8:6A:68:DD:04:5C:53
 
 The user manual ([English](docs/manual.md), [한국어](docs/manual.ko.md)) opens from the "매뉴얼" (Manual) button at the top of the web settings dialog, and in the app from the "매뉴얼" button on the connection screen that a short press on the header status tag opens.
 
+## Completed-answer statistics
+
+The web chat and updated Android app show available engine measurements below a
+completed answer: TPS (tokens per second), model processing time and cache hit
+percentage. These describe the response turn, including model calls around
+tools. Model processing time excludes tool execution and is not total waiting
+time. Missing measurements are omitted; TPS is omitted when the combined
+measured generation time is shorter than 500 ms. Statistics are separate from answer
+text, copies and notifications. They require the accompanying engine patch;
+older engines and gateway-published work reports do not get estimated values.
+
 ## Voice
 
 In a new installation, voice is off. To use speech recognition and speech synthesis, push the "음성 설치" (Install voice) button at the top of the web screen on the Mac. The button shows the download size. The gateway downloads uv, a Python environment and the voice models (about 8 GB) to `~/.zigmini/voice`. The chat shows the progress. If it fails, the same button starts again from the failed step. When the installation is done, push "음성 꺼짐" (Voice off) to turn voice on. You install voice and turn it on and off only in the web screen on the Mac. The app shows only the voice state. At the top of the web screen you can also turn on the wake word ("호출어"), double-clap detection ("박수 감지") and spoken answers ("음성 답변").

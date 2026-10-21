@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Document turn-statistics timing, cache usage, omission and replay semantics in
+  the English/Korean README, operator guide and Android guide (improvement 183).
+  Record the independently observed large-font Android header clipping as
+  bug 184 without changing that header. No release or migration action is taken.
+
 - Show measured completed-turn statistics below Android answers with a separate
   accessibility label (improvement 183). Keep values with the matching final
   message and gateway through history and reconnect. Copies and references
