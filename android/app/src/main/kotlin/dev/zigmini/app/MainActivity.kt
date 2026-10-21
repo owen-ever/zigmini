@@ -101,6 +101,7 @@ class MainActivity : ComponentActivity() {
             openManual = model::openManual,
             closeManual = model::closeManual,
             submitDecision = model::submitDecision,
+            decideHeld = model::decideHeld,
             confirmLatest = model::confirmLatest,
             dismissDecision = model::dismissDecision,
             retryDecisionDetail = model::retryDecisionDetail,

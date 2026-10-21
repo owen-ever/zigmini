@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { decisionContext } from "./decision-context.ts";
+import { SecurityCheckError, type MessageGuard } from "./security-check.ts";
 import type { OmoEvent } from "./omo/client.ts";
 import type { ActionAnswerData, DecisionAnswerRequest, DecisionInfo, DecisionsPageData, DecisionUpdatedData } from "./protocol.ts";
 import { blockedMainQuestion, blockedQuestion, DecisionStoreError, RESUMABLE_CLOSED, Store, type Decision, type DecisionMethod, type DecisionSubmission, type StoredEvent } from "./store.ts";
@@ -35,6 +36,15 @@ export interface DecisionServiceOptions {
 	readonly receiptTimeoutMs?: number;
 	readonly onHistory?: (event: StoredEvent) => void;
 	readonly onError?: (error: unknown) => void;
+	/** Improvement 165: the security check of answer text (value, comment, free text of each question). */
+	readonly guard?: Pick<MessageGuard, "holdOrPass">;
+}
+
+function answerTexts(request: DecisionAnswerRequest): string[] {
+	if (!("response" in request)) return [];
+	const response = request.response as { value?: unknown; comment?: unknown; answers?: Record<string, { text?: unknown }> };
+	const texts = [response.value, response.comment, ...Object.values(response.answers ?? {}).map((answer) => answer.text)];
+	return texts.filter((text): text is string => typeof text === "string");
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -189,8 +199,14 @@ export class DecisionService {
 		return this.info(this.required(id));
 	}
 
-	answer(id: string, input: unknown): DecisionInfo {
+	answer(id: string, input: unknown, checked = false): DecisionInfo {
 		const request = parseDecisionAnswer(input);
+		if (!checked) {
+			const owner = this.store.getDecision(id)?.ownerConv ?? "main";
+			this.options.guard?.holdOrPass(owner, "answer", answerTexts(request), async () => {
+				this.answer(id, input, true);
+			});
+		}
 		this.refresh();
 		const before = this.required(id);
 		const binding = this.ports.liveBinding(before);
@@ -630,6 +646,9 @@ export class DecisionService {
 			}
 			return Response.json({ error: "method_not_allowed" }, { status: 405 });
 		} catch (error) {
+			if (error instanceof SecurityCheckError) {
+				return Response.json({ error: error.code, message: error.message, held: error.held }, { status: 422 });
+			}
 			if (error instanceof DecisionStoreError) {
 				return Response.json({
 					error: error.code, decision: error.decision ? this.info(error.decision) : null,

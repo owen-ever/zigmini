@@ -473,6 +473,9 @@ export function interpretAnswerResponse(status, body) {
 	if (status === 409) return { kind: "conflict", decision, error };
 	if (status === 404) return { kind: "gone", error };
 	if (status === 400) return { kind: "rejected", decision, error };
+	if (status === 422 && error === "security_check_blocked") {
+		return { kind: "blocked", error, held: record(body.held) ? body.held : null, message: typeof body.message === "string" ? body.message : "보안검사에 걸려 보내지 않고 보류했습니다." };
+	}
 	return { kind: "unavailable", status, error };
 }
 

@@ -10,6 +10,8 @@ import { OmoClient, OmoCommandError } from "../../src/omo/client.ts";
 import { saveProfile } from "../../src/profile.ts";
 import type { Envelope } from "../../src/protocol.ts";
 import { Store } from "../../src/store.ts";
+import { MessageGuard, SecurityChecker } from "../../src/security-check.ts";
+import { ALLOW, RULES, SAMPLES } from "./security-check.guards.ts";
 import { TranscriptLog } from "../../src/transcript.ts";
 
 /** Real omo links each appended entry to the previous one and answers `since` strictly after that id. */
@@ -1800,5 +1802,54 @@ describe("Hub model choice", () => {
 		expect(omo.commands.some((c) => c.type === "extension_request")).toBe(false);
 		await hub.sendText("main", "안녕", src, "owner");
 		expect(omo.commands.some((c) => c.type === "extension_request")).toBe(false);
+	});
+});
+
+describe("Hub security check (improvement 165)", () => {
+	const guarded = (on = true) => {
+		const guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null);
+		guard.set(on);
+		return setup(undefined, { guard });
+	};
+
+	test("a message with a finding is held: no prompt, no stored event, the card goes out as a broadcast; send delivers it", async () => {
+		const cards: unknown[] = [];
+		const guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null, (held) => cards.push(held));
+		const { hub, store, omo, events } = setup(undefined, { guard });
+		const before = store.lastSeq("main", "message.user");
+		await hub.sendText("main", `deploy with ${SAMPLES.github}`, src, "owner");
+		expect(omo.commands.some((command) => command.type === "prompt")).toBe(false);
+		expect(store.lastSeq("main", "message.user")).toBe(before);
+		expect(JSON.stringify(events)).not.toContain(SAMPLES.github);
+		expect(cards[0]).toMatchObject({ conv: "main", source: "message", findings: [{ kind: "token", count: 1 }], occurrences: [{ value: SAMPLES.github, line: 1, column: 13 }] });
+		expect(await guard.decide(guard.list()[0]!.id, true)).toBe("sent");
+		const prompt = omo.commands.find((command) => command.type === "prompt");
+		expect(String(prompt?.params.message)).toContain(SAMPLES.github);
+	});
+
+	test("a dropped held message never reaches omo or the store", async () => {
+		const guard = new MessageGuard(new SecurityChecker(RULES, ALLOW), null);
+		const { hub, store, omo } = setup(undefined, { guard });
+		await hub.sendText("main", `deploy with ${SAMPLES.github}`, src, "owner");
+		expect(await guard.decide(guard.list()[0]!.id, false)).toBe("dropped");
+		expect(omo.commands.some((command) => command.type === "prompt")).toBe(false);
+		expect(JSON.stringify(hub.history("main", {}))).not.toContain(SAMPLES.github);
+	});
+
+	test("a referenced message with a finding blocks the new message too", async () => {
+		const { hub, store, omo } = guarded();
+		const original = store.appendEvent("main", "message.final", { itemId: "a", text: `path ${SAMPLES.home}` });
+		await hub.sendText("main", "look at this", src, "owner", [], [original.seq]);
+		expect(omo.commands.some((command) => command.type === "prompt")).toBe(false);
+	});
+
+	test("a clean message and a guarded message with the check off reach omo", async () => {
+		const { hub, omo } = guarded();
+		await hub.sendText("main", "hello", src, "owner");
+		expect(omo.commands.filter((command) => command.type === "prompt")).toHaveLength(1);
+		const off = guarded(false);
+		await off.hub.sendText("main", `deploy with ${SAMPLES.github}`, src, "owner");
+		const prompt = off.omo.commands.find((command) => command.type === "prompt");
+		expect(String(prompt?.params.message)).toContain(SAMPLES.github);
 	});
 });

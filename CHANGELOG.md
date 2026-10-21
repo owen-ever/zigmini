@@ -4,6 +4,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Every user message (web chat, app, voice, referenced messages, inbox free-text answers) is checked for private keys, tokens, passwords, cookies, home folder paths, internal addresses, emails, phone numbers and device ids before it reaches the engine. A finding holds the message; the gateway shows a "보안검사 결과" card with each value and its place on the web and in the app, and the user sends or drops it. The values never reach the engine, the history or the logs. Held messages are memory-only and a restart drops them unsent. The web settings get a "보안검사 켜짐/꺼짐" toggle (on by default, kept in `<data>/security-check`). Needs the new app for the card on the phone; an older app only misses the card (improvement 165).
 - The security check now detects device, network, SSH, cloud and session exposure while preserving public GitHub identifiers and ignoring Git identity headers; scoped fixture exceptions and the Korean policy in `docs/security-check.md` explain the checks (bug 163). No runtime compatibility changes.
 
 - `bun run test:all` now fails when any file git tracks, or any commit, tag, file or ref name in the history, holds a home folder path, the user name of the Mac or a private string; evidence writers write the home folder as `~`. The repository history was rewritten to remove such values (bug 163). Developers re-clone or reset their checkouts to the new history.

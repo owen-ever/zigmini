@@ -51,7 +51,7 @@ zigmini restart [gateway|bridge]   # 다시 시작
 zigmini stop                       # 게이트웨이와 브리지 종료. 진행 중인 엔진 작업도 끝남
 ```
 
-음성 서버(STT, TTS)는 웹 화면의 "음성 설치"와 "음성 켜짐/꺼짐"으로 설치하고 켜고 끕니다. 로그는 `~/.zigmini/logs`의 `gateway.log`, `bridge.log`, `updater.log`입니다. 그다음 브라우저에서 http://127.0.0.1:8700 을 엽니다.
+사용자 메시지 보안검사는 기본으로 켜져 있고 웹 설정의 "보안검사 켜짐/꺼짐"으로 끄고 켭니다. 보류한 메시지는 게이트웨이 메모리에만 있어 재시작하면 보내지 않고 버립니다. 자세한 내용은 README의 "보안검사"입니다. 음성 서버(STT, TTS)는 웹 화면의 "음성 설치"와 "음성 켜짐/꺼짐"으로 설치하고 켜고 끕니다. 로그는 `~/.zigmini/logs`의 `gateway.log`, `bridge.log`, `updater.log`입니다. 그다음 브라우저에서 http://127.0.0.1:8700 을 엽니다.
 
 개발 중에는 운영 홈(`~/.zigmini`)과 운영 포트를 쓰지 않습니다. 임시 홈(`ZIGMINI_HOME`)과 다른 포트로 띄웁니다. 계약 테스트 하네스(`test/contract/harness.ts`)가 그 예입니다. 운영 `ZGW_*`·`ZIGMINI_*` 변수는 테스트 셸에서 지웁니다(버그 97).
 

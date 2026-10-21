@@ -1160,6 +1160,21 @@ class AppModel internal constructor(
     /**
      * Explicit IDs and bound aliases share the inbox's HTTP contract. Only genuinely unbound legacy cards use socket.
      */
+    /** Improvement 165: the user's choice on a security check card; a card the gateway lost (restart) is marked so. */
+    fun decideHeld(id: String, send: Boolean) {
+        scope.launch {
+            val outcome = try {
+                remote { decideHeld(id, send) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _ui.update { it.copy(notice = "보안검사 카드를 처리하지 못했습니다: ${e.message}") }
+                return@launch
+            }
+            if (outcome == null) _ui.update { it.copy(chat = it.chat.markHeld(id, "lost")) }
+        }
+    }
+
     fun answer(answer: ActionAnswer) {
         val state = _ui.value
         val card = state.chat.actionRequests().firstOrNull { it.actionId == answer.actionId }

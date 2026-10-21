@@ -46,6 +46,17 @@ sealed interface ChatItem {
     data class Bot(override val key: String, val ts: String, val text: String, val streaming: Boolean, val sourceSeq: Long? = null, val precomment: Boolean = false) : ChatItem
     data class System(override val key: String, val text: String, val error: Boolean) : ChatItem
     data class Action(override val key: String, val ts: String, val request: ActionRequest, val resolved: String?) : ChatItem
+    /** Improvement 165: a message held by the security check; [values] come from the gateway only, never from the engine. */
+    data class Held(override val key: String, val source: String, val values: List<HeldValue>, val resolved: String?) : ChatItem
+}
+
+data class HeldValue(val label: String, val value: String, val line: Int, val column: Int)
+
+/** Same wording as the web card (web/app.js markHeld). */
+fun heldOutcomeLabel(outcome: String?): String = when (outcome) {
+    "sent" -> "보냈습니다."
+    "lost" -> "게이트웨이가 다시 시작해 보류 메시지가 사라졌습니다. 엔진에는 보내지 않았습니다."
+    else -> "보내지 않았습니다. 메시지를 버렸습니다."
 }
 
 /**
@@ -150,6 +161,16 @@ data class ChatState(
                 val index = items.indexOfFirst { it is ChatItem.Action && it.key == id }
                 if (index < 0) this else replace(index) { (it as ChatItem.Action).copy(resolved = resolvedLabel(d)) }
             }
+            "security-check.held" -> {
+                val id = d.str("id") ?: return this
+                if (items.any { it is ChatItem.Held && it.key == id }) return this
+                val values = (d["occurrences"] as? JsonArray).orEmpty().mapNotNull { v ->
+                    val o = v as? JsonObject ?: return@mapNotNull null
+                    HeldValue(o.str("label").orEmpty(), o.str("value").orEmpty(), o.int("line") ?: 0, o.int("column") ?: 0)
+                }
+                add(ChatItem.Held(id, d.str("source") ?: "message", values, resolved = null), e.seq)
+            }
+            "security-check.resolved" -> markHeld(d.str("id") ?: return this, d.str("outcome"))
             "turn.started" -> copy(running = true)
             // An answer that never got its message.final stops floating last and keeps this place.
             "turn.completed" -> copy(
@@ -161,6 +182,11 @@ data class ChatState(
             "error" -> add(ChatItem.System(key("x"), "오류: ${d.str("message").orEmpty()}", error = true), e.seq)
             else -> this
         }
+    }
+
+    fun markHeld(id: String, outcome: String?): ChatState {
+        val index = items.indexOfFirst { it is ChatItem.Held && it.key == id }
+        return if (index < 0) this else replace(index) { (it as ChatItem.Held).copy(resolved = heldOutcomeLabel(outcome)) }
     }
 
     private fun nextKey(prefix: String) = "$prefix-l$seq"
