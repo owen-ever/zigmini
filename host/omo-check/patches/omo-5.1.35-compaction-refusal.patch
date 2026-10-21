@@ -1,0 +1,83 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/refusal.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/refusal.js
+@@ -25,7 +25,14 @@
+     const details = refusalDetails(message);
+     return details ? new ClaudeSdkRefusalError(details.content, details.category) : undefined;
+ }
+-export function isClaudeSdkRefusal(error) {
+-    return error instanceof ClaudeSdkRefusalError;
+-}
++export function isClaudeSdkRefusal(error) {
++    return getClaudeSdkRefusal(error) !== undefined;
++}
++export function getClaudeSdkRefusal(error) {
++    if (error instanceof ClaudeSdkRefusalError)
++        return error;
++    if (error !== null && typeof error === "object" && "original" in error)
++        return getClaudeSdkRefusal(error.original);
++    return undefined;
++}
+ //# sourceMappingURL=refusal.js.map
+\ No newline at end of file
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/errors.js
+@@ -1,4 +1,5 @@
+-import { rateLimitModelFamily } from "../../../credential-pool/model-scope.js";
++import { rateLimitModelFamily } from "../../../credential-pool/model-scope.js";
++import { isClaudeSdkRefusal } from "./refusal.js";
+ const SDK_ERROR_CLASSIFICATIONS = {
+     authentication_failed: { kind: "auth_error", retryable: true },
+     oauth_org_not_allowed: { kind: "org_not_allowed", retryable: true },
+@@ -75,8 +76,10 @@
+     return new Error(text ? (message.error === "unknown" ? text : `${text} (${message.error})`) : message.error);
+ }
+ /** Classifies Anthropic Subscription error codes and HTTP-shaped fallback text in one place. */
+-export function classifySdkError(error) {
+-    const classification = classifyErrorKind(error);
++export function classifySdkError(error) {
++    if (isClaudeSdkRefusal(error))
++        return OTHER_ERROR;
++    const classification = classifyErrorKind(error);
+     if (classification.kind !== "rate_limit")
+         return classification;
+     const modelFamily = rateLimitModelFamily(errorText(error));
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js
+@@ -9,7 +9,7 @@
+ import { buildDeferredPromptStream, buildPromptBlocks } from "./prompt-bridge.js";
+ import { pinOneShotPromptCacheTtl } from "./prompt-cache-ttl.js";
+ import { dedupeUltraworkBlocks } from "./prompt-directive-dedupe.js";
+-import { refusalError } from "./refusal.js";
++import { getClaudeSdkRefusal, refusalError } from "./refusal.js";
+ import { getSdkBoundary, loadClaudeAgentSdk } from "./sdk-boundary.js";
+ import { emitContinuityObservation } from "./session-observability.js";
+ import { forgetBinding } from "./session-reattach.js";
+@@ -244,8 +244,11 @@
+             // senpi's own history instead of resuming that rewritten transcript.
+             if (nativeCompactionStopped && options?.sessionId)
+                 forgetBinding(options.sessionId);
+-            output.stopReason = options?.signal?.aborted ? "aborted" : "error";
+-            // A failed result still bills its tokens; managed and resident lanes
++            output.stopReason = options?.signal?.aborted ? "aborted" : "error";
++            const refusal = getClaudeSdkRefusal(error);
++            if (refusal)
++                output.stopDetails = { type: "refusal", explanation: refusal.message };
++            // A failed result still bills its tokens; managed and resident lanes
+             // throw before the result reaches this loop, so account for it here.
+             const billed = sdkResultFailureUsage(error);
+             if (billed)
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/deterministic-fallback.js
+@@ -97,8 +97,10 @@
+         return true;
+     return error instanceof SummaryRequestError && !error.transient && !error.refused && error.failureKind === undefined;
+ }
+-export function classifyRequiredCompactionFallbackFailure(error) {
+-    if (error instanceof UnsafeRetainedSuffixError)
++export function classifyRequiredCompactionFallbackFailure(error) {
++    if (error instanceof SummaryRequestError && error.refused)
++        return undefined;
++    if (error instanceof UnsafeRetainedSuffixError)
+         return "unsafe-retained-content";
+     if (error instanceof StreamDurationBudgetError ||
+         error instanceof StreamIdleTimeoutError ||
