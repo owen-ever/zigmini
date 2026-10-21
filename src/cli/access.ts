@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isPrivateIPv4, type Network } from "../enroll.ts";
+import { type Language, message, resolveLanguage } from "./messages.ts";
 
 /**
  * External access choice (plan Todo 27). Setup and the web 설정 panel pick how the phone reaches the app port:
@@ -27,47 +28,42 @@ export interface ResolveDeps {
 
 export type Resolved = { readonly ok: true; readonly record: AccessRecord } | { readonly ok: false; readonly message: string };
 
-export const TAILSCALE_GUIDE = [
-	"Tailscale이 이 맥에 없습니다. 아래 순서로 설치한 뒤 같은 명령을 다시 실행하세요.",
-	"  1. 맥: https://tailscale.com/download/mac 에서 Tailscale을 설치하고 로그인합니다.",
-	"  2. 폰: Play 스토어에서 Tailscale을 설치하고 맥과 같은 계정으로 로그인합니다.",
-	"  3. Tailscale 관리 화면에서 MagicDNS를 켭니다(주소가 기기 이름으로 나옵니다).",
-].join("\n");
+export const TAILSCALE_GUIDE = message("ko", "tailscaleGuide");
 
 export function isAccessChoice(value: unknown): value is AccessChoice {
 	return (ACCESS_CHOICES as readonly unknown[]).includes(value);
 }
 
 /** The owner's domain: only `https://host[:port]` with no path, query, fragment or user info (89 security note 3: TLS required). */
-export function parseDomain(text: string): { readonly url: string } | { readonly error: string } {
+export function parseDomain(text: string, lang: Language = "ko"): { readonly url: string } | { readonly error: string } {
 	let url: URL;
 	try {
 		url = new URL(text.trim());
 	} catch {
-		return { error: `자기 도메인 주소가 URL이 아닙니다: ${text}` };
+		return { error: message(lang, "domainUrl", { text }) };
 	}
-	if (url.protocol !== "https:") return { error: "자기 도메인은 https:// 주소만 받습니다. 앱의 인증 값이 평문으로 지나가지 않도록 TLS가 필요합니다." };
+	if (url.protocol !== "https:") return { error: message(lang, "domainTls") };
 	if (url.username !== "" || url.password !== "" || url.search !== "" || url.hash !== "" || url.pathname !== "/") {
-		return { error: "자기 도메인은 https://<도메인>[:포트] 형식만 받습니다(경로, ?, #, 사용자 정보 없이)." };
+		return { error: message(lang, "domainFormat") };
 	}
 	return { url: url.origin };
 }
 
-export function parseTailscale(stdout: string, appPort: number): { readonly url: string } | { readonly error: string } {
+export function parseTailscale(stdout: string, appPort: number, lang: Language = "ko"): { readonly url: string } | { readonly error: string } {
 	let status: { BackendState?: unknown; Self?: { DNSName?: unknown; TailscaleIPs?: unknown } } | null;
 	try {
 		status = JSON.parse(stdout) as typeof status;
 	} catch {
-		return { error: "tailscale status --json 출력을 읽지 못했습니다." };
+		return { error: message(lang, "tailscaleJson") };
 	}
 	if (status?.BackendState !== "Running") {
-		return { error: `Tailscale이 연결되어 있지 않습니다(상태: ${String(status?.BackendState ?? "?")}). Tailscale 앱에서 로그인하고 연결하세요.` };
+		return { error: message(lang, "tailscaleState", { state: String(status?.BackendState ?? "?") }) };
 	}
 	const name = typeof status.Self?.DNSName === "string" ? status.Self.DNSName.replace(/\.$/, "") : "";
 	const ips = Array.isArray(status.Self?.TailscaleIPs) ? status.Self.TailscaleIPs : [];
 	const ip = ips.find((value): value is string => typeof value === "string" && /^100\.\d+\.\d+\.\d+$/.test(value));
 	const host = name !== "" ? name : ip;
-	if (host === undefined) return { error: "Tailscale에서 이 맥의 MagicDNS 이름과 100.x 주소를 찾지 못했습니다." };
+	if (host === undefined) return { error: message(lang, "tailscaleHost") };
 	return { url: `http://${host}:${appPort}` };
 }
 
@@ -77,21 +73,21 @@ export function lanUrl(network: Network, appPort: number): string | null {
 	return address === undefined ? null : `http://${address}:${appPort}`;
 }
 
-export function resolveAccess(choice: AccessChoice, domain: string | undefined, appPort: number, deps: ResolveDeps): Resolved {
+export function resolveAccess(choice: AccessChoice, domain: string | undefined, appPort: number, deps: ResolveDeps, lang: Language = "ko"): Resolved {
 	if (choice === "domain") {
-		const parsed = parseDomain(domain ?? "");
+		const parsed = parseDomain(domain ?? "", lang);
 		return "error" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };
 	}
 	if (choice === "lan") {
 		const url = lanUrl(deps.network, appPort);
 		return url === null
-			? { ok: false, message: "기본 경로 네트워크의 사설 IP(10.x, 172.16-31.x, 192.168.x)를 찾지 못했습니다. 집 Wi-Fi에 연결한 뒤 다시 실행하세요." }
+			? { ok: false, message: message(lang, "lanMissing") }
 			: { ok: true, record: { choice, url } };
 	}
 	const run = deps.tailscale();
-	if (run === null) return { ok: false, message: TAILSCALE_GUIDE };
-	if (run.code !== 0) return { ok: false, message: `tailscale status 가 종료 코드 ${run.code}로 실패했습니다. Tailscale 앱이 실행 중인지 확인하세요.` };
-	const parsed = parseTailscale(run.stdout, appPort);
+	if (run === null) return { ok: false, message: message(lang, "tailscaleGuide") };
+	if (run.code !== 0) return { ok: false, message: message(lang, "tailscaleFailed", { code: run.code }) };
+	const parsed = parseTailscale(run.stdout, appPort, lang);
 	return "error" in parsed ? { ok: false, message: parsed.error } : { ok: true, record: { choice, url: parsed.url } };
 }
 
@@ -119,13 +115,13 @@ export function appPortEnv(appPort: number): Record<string, string> {
 	return { ZGW_LAN_PORT: String(appPort), ZGW_LAN_HOST: "0.0.0.0" };
 }
 
-export function proxyGuide(url: string, appPort: number): string {
+export function proxyGuide(url: string, appPort: number, lang: Language = "ko"): string {
 	return [
-		"리버스 프록시가 아래 주소를 이 맥의 앱 포트로 넘기는지 확인하세요. Caddy 예시(Caddyfile 한 블록, 인증서는 Caddy가 받습니다):",
+		message(lang, "proxyIntro"),
 		`  ${new URL(url).host} {`,
 		`  \treverse_proxy 127.0.0.1:${appPort}`,
 		"  }",
-		"공유기에서 443 포트를 프록시가 있는 기기로 넘겨야 합니다. 설정을 바꾼 뒤 `zigmini doctor`로 다시 확인합니다.",
+		message(lang, "proxyEnd"),
 	].join("\n");
 }
 
@@ -133,12 +129,12 @@ export type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 export type PingResult = { readonly ok: true } | { readonly ok: false; readonly detail: string };
 
 /** `GET <url>/api/enroll/ping` must answer 200 `{ ok: true }` through the proxy and its certificate. */
-export async function pingAccess(fetcher: Fetch, url: string, timeoutMs = PING_TIMEOUT_MS): Promise<PingResult> {
+export async function pingAccess(fetcher: Fetch, url: string, timeoutMs = PING_TIMEOUT_MS, lang: Language = "ko"): Promise<PingResult> {
 	try {
 		const response = await fetcher(`${url}/api/enroll/ping`, { signal: AbortSignal.timeout(timeoutMs) });
 		if (response.status !== 200) return { ok: false, detail: `HTTP ${response.status}` };
 		const body = await response.json().catch(() => null) as { ok?: unknown } | null;
-		return body?.ok === true ? { ok: true } : { ok: false, detail: "응답이 zigmini 게이트웨이의 것이 아님" };
+		return body?.ok === true ? { ok: true } : { ok: false, detail: message(lang, "pingBody") };
 	} catch (error) {
 		return { ok: false, detail: error instanceof Error ? error.message : String(error) };
 	}
@@ -146,14 +142,14 @@ export async function pingAccess(fetcher: Fetch, url: string, timeoutMs = PING_T
 
 export interface AccessItem { readonly id: "access"; readonly label: string; readonly status: "ok" | "bad" | "off"; readonly detail: string }
 
-export async function accessItem(record: AccessRecord | null | "invalid", ping: (url: string) => Promise<PingResult>): Promise<AccessItem> {
-	const label = "외부 접속";
-	if (record === null) return { id: "access", label, status: "off", detail: "고르지 않음(앱 포트 꺼짐)" };
-	if (record === "invalid") return { id: "access", label, status: "bad", detail: `${ACCESS_FILE}를 읽지 못했습니다. \`zigmini setup --access ...\`로 다시 고르세요` };
+export async function accessItem(record: AccessRecord | null | "invalid", ping: (url: string) => Promise<PingResult>, lang: Language = "ko"): Promise<AccessItem> {
+	const label = message(lang, "accessLabel");
+	if (record === null) return { id: "access", label, status: "off", detail: message(lang, "accessOff") };
+	if (record === "invalid") return { id: "access", label, status: "bad", detail: message(lang, "accessRead", { file: ACCESS_FILE }) };
 	const result = await ping(record.url);
 	return result.ok
 		? { id: "access", label, status: "ok", detail: `${record.choice} ${record.url}` }
-		: { id: "access", label, status: "bad", detail: `${record.choice} ${record.url} 확인 실패: ${result.detail}` };
+		: { id: "access", label, status: "bad", detail: message(lang, "accessCheck", { ...record, detail: result.detail }) };
 }
 
 /**
@@ -180,6 +176,7 @@ export interface AccessApiDeps extends ResolveDeps {
  * the launchd environment, so that stays with `zigmini setup --access`.
  */
 export async function handleAccessApi(req: Request, deps: AccessApiDeps): Promise<Response> {
+	const lang = resolveLanguage(deps.home, process.env);
 	if (req.method === "GET") {
 		const saved = readAccess(deps.home);
 		return Response.json({ access: saved === "invalid" ? null : saved, invalid: saved === "invalid", appPort: deps.appPort });
@@ -187,17 +184,17 @@ export async function handleAccessApi(req: Request, deps: AccessApiDeps): Promis
 	if (req.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
 	if (foreignOrigin(req.headers, deps.webPort)) return Response.json({ error: "forbidden_origin" }, { status: 403 });
 	if (deps.appPort <= 0) {
-		return Response.json({ error: "app_port_off", message: "앱 포트가 꺼져 있습니다. 맥 터미널에서 `zigmini setup --access <선택>`을 먼저 실행하세요." }, { status: 409 });
+		return Response.json({ error: "app_port_off", message: message(lang, "appOff") }, { status: 409 });
 	}
 	const body = await req.json().catch(() => null) as { choice?: unknown; domain?: unknown } | null;
-	if (!isAccessChoice(body?.choice)) return Response.json({ error: "bad_choice", message: `선택은 ${ACCESS_CHOICES.join(", ")} 중 하나입니다.` }, { status: 400 });
+	if (!isAccessChoice(body?.choice)) return Response.json({ error: "bad_choice", message: message(lang, "apiChoice", { choices: ACCESS_CHOICES.join(", ") }) }, { status: 400 });
 	const domain = typeof body.domain === "string" ? body.domain : undefined;
-	const resolved = resolveAccess(body.choice, domain, deps.appPort, deps);
+	const resolved = resolveAccess(body.choice, domain, deps.appPort, deps, lang);
 	if (!resolved.ok) return Response.json({ error: "unresolved", message: resolved.message }, { status: 422 });
 	if (resolved.record.choice === "domain") {
 		const result = await deps.ping(resolved.record.url);
 		if (!result.ok) {
-			return Response.json({ error: "ping_failed", message: `${resolved.record.url} 확인 실패: ${result.detail}\n${proxyGuide(resolved.record.url, deps.appPort)}` }, { status: 502 });
+			return Response.json({ error: "ping_failed", message: message(lang, "apiPing", { url: resolved.record.url, detail: result.detail, guide: proxyGuide(resolved.record.url, deps.appPort, lang) }) }, { status: 502 });
 		}
 	}
 	writeAccess(deps.home, resolved.record);

@@ -107,7 +107,7 @@ test("zigmini start and restart refuse without consent with the gate message and
 
 test("npm setup through the real CLI declines Enter with exit 3 and creates no home", () => {
 	const box = npmEnv();
-	const out = cli(["setup", "--non-interactive", "--accept-license", "--access", "lan"], box.env, "\n");
+	const out = cli(["setup", "--lang", "ko", "--non-interactive", "--accept-license", "--access", "lan"], box.env, "\n");
 	expect(out.code).toBe(3);
 	expect(out.stdout).toContain(consent.loadNotice().text);
 	expect(out.stderr).toContain(consent.DECLINED_MESSAGE);
@@ -136,7 +136,7 @@ test("setup through a symlinked Bun global folder is still an npm install and as
 	const box = npmEnv();
 	const link = join(box.root, "bun-link");
 	symlinkSync(ROOT, link);
-	const out = cli(["setup", "--non-interactive", "--accept-license"], { ...box.env, BUN_INSTALL_GLOBAL_DIR: link }, "\n");
+	const out = cli(["setup", "--lang", "ko", "--non-interactive", "--accept-license"], { ...box.env, BUN_INSTALL_GLOBAL_DIR: link }, "\n");
 	expect(out.code).toBe(3);
 	expect(out.stdout).toContain(consent.CONSENT_QUESTION);
 	expect(existsSync(box.home)).toBe(false);
