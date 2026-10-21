@@ -998,15 +998,16 @@ export class Store {
 				"SELECT seq FROM events WHERE conv = ? AND type = 'message.stats' AND json_extract(data, '$.turnId') = ? LIMIT 1",
 			).get(conv, measured.turnId);
 			if (existing) return null;
-			const answer = this.db.query<{ seq: number; itemId: string }, [string, string, string, number]>(
+			const answer = this.db.query<{ seq: number; itemId: string }, [string, string, string, number, number]>(
 				`SELECT seq, json_extract(data, '$.itemId') AS itemId FROM events
 				WHERE conv = ? AND type = 'message.final'
 				AND json_extract(data, '$.engineTurn.sessionId') = ?
 				AND json_extract(data, '$.engineTurn.id') = ?
 				AND json_extract(data, '$.engineTurn.messageTimestamp') = ?
+				AND json_extract(data, '$.engineTurn.messageIndex') = ?
 				AND json_type(data, '$.itemId') = 'text'
 				ORDER BY seq DESC LIMIT 1`,
-			).get(conv, durableSessionId, measured.turnId, measured.finalMessageTimestamp);
+			).get(conv, durableSessionId, measured.turnId, measured.finalMessageTimestamp, measured.finalMessageIndex);
 			if (!answer) return null;
 			return this.appendEvent(conv, "message.stats", {
 				itemId: answer.itemId, messageSeq: answer.seq, turnId: measured.turnId, stats: measured.stats,

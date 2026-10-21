@@ -184,6 +184,7 @@ interface ConvRuntime {
 	itemText: string;
 	/** Set only by the engine's structured start event; never inferred from arrival timing. */
 	statsTurnId: string | null;
+	statsMessageIndex: number;
 }
 
 interface ContentPart {
@@ -729,6 +730,7 @@ export class Hub {
 			for (const [conv, rt] of this.runtime) {
 				rt.sessionId = null;
 				rt.statsTurnId = null;
+				rt.statsMessageIndex = 0;
 				rt.opening = null;
 				rt.running = false;
 				rt.waking = null;
@@ -1268,6 +1270,7 @@ export class Hub {
 		rt.itemId = null;
 		rt.itemText = "";
 		rt.statsTurnId = null;
+		rt.statsMessageIndex = 0;
 		rt.notified.clear();
 		const to = `${this.options.sessionDir.replace(/\/$/, "")}/zgw-${convId}-${fileStamp(this.now())}-${crypto.randomUUID().slice(0, 8)}.jsonl`;
 		this.store.rotateThread(convId, to, new Date(this.now()).toISOString(), retirement.handoff);
@@ -1728,6 +1731,7 @@ export class Hub {
 			case "extension_event": {
 				if (event.name === "zgw.turn_started") {
 					rt.statsTurnId = nativeTurnStarted(event.data);
+					rt.statsMessageIndex = 0;
 				} else if (event.name === "zgw.turn_stats" && rt.durableId) {
 					const measured = nativeTurnStats(event.data);
 					if (!measured) return;
@@ -1795,6 +1799,7 @@ export class Hub {
 					return;
 				}
 				if (message?.role !== "assistant") return;
+				rt.statsMessageIndex++;
 				const itemId = rt.itemId ?? this.nextId("m");
 				const content = typeof message.content === "string" ? [{ type: "text", text: message.content }] : message.content ?? [];
 				const thinking = content.filter((c) => c.type === "thinking").map((c) => c.thinking ?? "").join("\n\n").trim();
@@ -1804,7 +1809,7 @@ export class Hub {
 					itemId, text: text || rt.itemText,
 					...(rt.statsTurnId && rt.durableId && messageTimestamp(message.timestamp) &&
 						message.stopReason !== "aborted" && message.stopReason !== "error" && !message.errorMessage
-						? { engineTurn: { id: rt.statsTurnId, sessionId: rt.durableId, messageTimestamp: message.timestamp } } : {}),
+						? { engineTurn: { id: rt.statsTurnId, sessionId: rt.durableId, messageTimestamp: message.timestamp, messageIndex: rt.statsMessageIndex } } : {}),
 				});
 				if (message.stopReason === "aborted") {
 					this.emit(conv, "notice", { message: "작업을 중단했습니다.", level: "info" });
@@ -1868,6 +1873,7 @@ export class Hub {
 			case "agent_settled": {
 				rt.running = false;
 				rt.statsTurnId = null;
+				rt.statsMessageIndex = 0;
 				this.publishActivity(conv);
 				this.unwatchConversation(conv);
 				this.dialogs.cancelScope(owner.scope, "작업이 끝났습니다.");
@@ -1891,6 +1897,7 @@ export class Hub {
 				rt.sessionId = null;
 				rt.durableId = null;
 				rt.statsTurnId = null;
+				rt.statsMessageIndex = 0;
 				rt.running = false;
 				this.publishActivity(conv);
 				rt.run++;
@@ -2523,7 +2530,7 @@ export class Hub {
 			rt = {
 				sessionId: null, opening: null, running: false, run: 0, rotating: false, admitting: 0, clientInputIdentity: false, atomicQueuedResume: false, durableId: null,
 				waking: null, wake: null, notified: new Set(),
-				itemId: null, itemText: "", statsTurnId: null,
+				itemId: null, itemText: "", statsTurnId: null, statsMessageIndex: 0,
 				rotationDone: null, finishRotation: null,
 			};
 			this.runtime.set(conv, rt);

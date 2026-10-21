@@ -4,6 +4,14 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Add the engine TPS patch and regression fixtures for
+  structured RPC turn measurements (improvement 183). Preserve the existing
+  standalone TUI footer and timing policy. Missing usage, tiny generation
+  windows, failed or cancelled runs do not produce misleading rates. Final
+  engine-manifest integration follows the compaction candidate. Bind the final
+  assistant position as well as its timestamp so same-millisecond replies cannot
+  inherit each other's measurements.
+
 - Bind engine-measured completed-turn statistics to the exact native answer and
   persist a separate replay-safe `message.stats` event (improvement 183).
   Measurements never become answer text or reply notifications. Missing and

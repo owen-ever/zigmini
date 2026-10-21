@@ -4,6 +4,7 @@ export interface NativeTurnStats {
 	readonly version: 1;
 	readonly turnId: string;
 	readonly finalMessageTimestamp: number;
+	readonly finalMessageIndex: number;
 	readonly stats: TurnStats;
 }
 
@@ -24,6 +25,7 @@ export function nativeTurnStats(value: unknown): NativeTurnStats | null {
 	if (!record(value) || value.version !== 1) return null;
 	const id = turnId(value.turnId);
 	if (!id || !messageTimestamp(value.finalMessageTimestamp) || !record(value.stats)) return null;
+	if (typeof value.finalMessageIndex !== "number" || !Number.isSafeInteger(value.finalMessageIndex) || value.finalMessageIndex <= 0) return null;
 	const { tokensPerSecond, modelDurationMs, cacheHitPercent } = value.stats;
 	if (tokensPerSecond !== undefined &&
 		(typeof tokensPerSecond !== "number" || !Number.isFinite(tokensPerSecond) || tokensPerSecond <= 0)) return null;
@@ -33,7 +35,7 @@ export function nativeTurnStats(value: unknown): NativeTurnStats | null {
 		(typeof cacheHitPercent !== "number" || !Number.isFinite(cacheHitPercent) || cacheHitPercent < 0 || cacheHitPercent > 100)) return null;
 	if (tokensPerSecond === undefined && modelDurationMs === undefined && cacheHitPercent === undefined) return null;
 	return {
-		version: 1, turnId: id, finalMessageTimestamp: value.finalMessageTimestamp,
+		version: 1, turnId: id, finalMessageTimestamp: value.finalMessageTimestamp, finalMessageIndex: value.finalMessageIndex,
 		stats: {
 			...(tokensPerSecond === undefined ? {} : { tokensPerSecond }),
 			...(modelDurationMs === undefined ? {} : { modelDurationMs }),

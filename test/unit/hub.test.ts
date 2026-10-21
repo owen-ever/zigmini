@@ -193,7 +193,7 @@ describe("native completed-turn statistics", () => {
 	const stats = { tokensPerSecond: 24.5, modelDurationMs: 1800, cacheHitPercent: 75 };
 	const start = { type: "extension_event", sessionId: "rpc-1", name: "zgw.turn_started", data: { version: 1, turnId: "turn-one" } };
 	const measured = { type: "extension_event", sessionId: "rpc-1", name: "zgw.turn_stats",
-		data: { version: 1, turnId: "turn-one", finalMessageTimestamp: 1234, stats } };
+		data: { version: 1, turnId: "turn-one", finalMessageTimestamp: 1234, finalMessageIndex: 1, stats } };
 	const answer = { type: "message_end", sessionId: "rpc-1",
 		message: { role: "assistant", timestamp: 1234, stopReason: "stop", content: [{ type: "text", text: "answer only" }] } };
 
@@ -248,6 +248,30 @@ describe("native completed-turn statistics", () => {
 		const row = t.events.find((event) => event.type === "message.stats");
 		if (!native) throw new Error("missing_native_answer");
 		expect(row?.data).toMatchObject({ messageSeq: native.seq });
+	});
+
+	test("a textless final sharing a timestamp with an earlier tool reply cannot receive that reply's statistics", async () => {
+		const t = setup();
+		await t.hub.sendText("main", "input", src, "owner");
+		t.hub.onEvent(start);
+		t.hub.onEvent({ ...answer, message: { ...answer.message, stopReason: "toolUse", content: [{ type: "text", text: "intermediate" }] } });
+		t.hub.onEvent({ ...answer, message: { ...answer.message, content: [] } });
+		t.hub.onEvent({ ...measured, data: { ...measured.data, finalMessageIndex: 2 } });
+		expect(t.events.filter((event) => event.type === "message.stats")).toHaveLength(0);
+	});
+
+	test("same-millisecond tool and final replies attach statistics to the final position only", async () => {
+		const t = setup();
+		await t.hub.sendText("main", "input", src, "owner");
+		t.hub.onEvent(start);
+		t.hub.onEvent({ ...answer, message: { ...answer.message, stopReason: "toolUse" } });
+		t.hub.onEvent(answer);
+		t.hub.onEvent({ ...measured, data: { ...measured.data, finalMessageIndex: 2 } });
+		const finals = t.events.filter((event) => event.type === "message.final");
+		const rows = t.events.filter((event) => event.type === "message.stats");
+		expect(finals).toHaveLength(2);
+		expect(rows).toHaveLength(1);
+		expect(rows[0]?.data).toMatchObject({ messageSeq: finals[1]?.seq });
 	});
 });
 

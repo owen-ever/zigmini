@@ -19,12 +19,13 @@ The engine emits structured RPC extension events, not UI notifications:
 
 - `zgw.turn_started`: `{version: 1, turnId: string}`.
 - `zgw.turn_stats`: `{version: 1, turnId: string,
-  finalMessageTimestamp: number, stats: TurnStats}`.
+  finalMessageTimestamp: number, finalMessageIndex: positiveInteger, stats: TurnStats}`.
 - `TurnStats`: optional finite `tokensPerSecond`, `modelDurationMs`,
   `cacheHitPercent`. Rates and durations must be positive. Cache percentage
   is between 0 and 100 inclusive; missing cache usage is unknown.
 - The gateway binds the native turn to its registered session and the final
-  assistant message. It persists `message.stats` with
+  assistant message by timestamp and one-based assistant position. The position
+  prevents two same-millisecond messages from sharing a target. It persists `message.stats` with
   `{itemId, messageSeq, turnId, stats}` once.
 - A display attaches only to the matching completed answer, never the latest
   arbitrary answer. Conversation identity remains in the envelope.
