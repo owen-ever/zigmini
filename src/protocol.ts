@@ -118,6 +118,18 @@ export interface DecisionUpdatedData {
 	readonly counters: DecisionCountersInfo;
 }
 
+export type NotificationMode = "inbox-only" | "all-replies";
+export interface NotificationSettings {
+	readonly mode: NotificationMode;
+}
+export interface ReplyNotification {
+	readonly id: string;
+	readonly conv: string;
+	readonly title: string;
+	readonly text: string;
+	readonly workId?: string;
+}
+
 export type ClientMessage =
 	| { type: "hello"; data: { client: string; version: string } }
 	| { type: "client.presence"; data: { visible: boolean } }
@@ -128,4 +140,5 @@ export type ClientMessage =
 	| { type: "input.interrupt"; conv: string; data: Record<string, never> }
 	| { type: "conversation.rotate"; conv: string }
 	| { type: "reminder.ack"; data: { id: string } }
-	| { type: "question.notification.ack"; data: { id: string } };
+	| { type: "question.notification.ack"; data: { id: string } }
+	| { type: "reply.notification.ack"; data: { id: string } };

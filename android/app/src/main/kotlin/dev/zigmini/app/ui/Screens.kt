@@ -199,6 +199,8 @@ class AppActions(
     val loadCommands: () -> Unit = {},
     val setTts: (Boolean) -> Unit = {},
     val setModel: (ModelChoice) -> Unit = {},
+    val setNotificationMode: (dev.zigmini.core.NotificationMode) -> Unit = {},
+    val reloadNotifications: () -> Unit = {},
     val pttStart: () -> Unit = {},
     val pttStop: () -> Unit = {},
     val pttCancel: () -> Unit = {},
@@ -293,7 +295,7 @@ private fun ChatSurface(state: UiState, actions: AppActions) {
 }
 
 @Composable
-private fun PillButton(
+internal fun PillButton(
     label: String,
     color: Color,
     enabled: Boolean = true,
@@ -542,6 +544,9 @@ fun ChatScreen(
         if (state.statusOpen) {
             BackHandler { actions.setStatusOpen(false) }
             StatusGatewayList(state, actions.selectGateway)
+            if (state.activeGateway != null) {
+                NotificationSettingsControl(state, actions.setNotificationMode, actions.reloadNotifications)
+            }
             WorkStatusPanel(state.workStatus, Modifier.weight(1f), onDismiss = actions.dismissWorkSlot, userMessageSignal = state.userMessageSignal, userName = state.nickname)
             return@Column
         }

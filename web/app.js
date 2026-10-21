@@ -42,6 +42,7 @@ import {
 import { createEnrollment, NO_DEVICES_LINE, REVOKE_ARMED_LABEL, REVOKE_LABEL } from "./enroll.js";
 import { canUpdate, checkFailedLine, noticeLine, parseNotice, progressLine, questionGate, resultLine, UPDATE_CHECK_PATH, UPDATE_CONSENT_PATH, UPDATE_PATH, UPDATE_STATE_PATH, UPDATE_STATUS_PATH, updateStep, updateView } from "./update.js";
 import { createAppDownload } from "./app-download.js";
+import { setupNotificationSettings } from "./notifications.js";
 import { cleanRequest, cleanResultLine, GC_CLEAN_PATH, GC_PATH, gcView, selectAllState, selectAllTarget } from "./gc.js";
 import { manualFailureText, manualLinkLang, manualUrl, otherLang } from "./manual.js";
 
@@ -1321,6 +1322,9 @@ function onServerEvent(e, generation, statusGeneration) {
 		case "security-check.updated":
 			applySecurityBody(e.data);
 			return;
+		case "notifications.updated":
+			notificationSettings.updated(e.data);
+			return;
 		case "security-check.held":
 			showHeldCard(e.data);
 			return;
@@ -1658,6 +1662,7 @@ function connect() {
 		resendPendingReportSpeech();
 		void readVoiceSetting();
 		void readSecuritySetting();
+		void notificationSettings.connect();
 		void readHeld();
 		void readVoiceInstall();
 		// Also after an update restarted the gateway: the new version and the update result show without a reload.
@@ -1677,6 +1682,7 @@ function connect() {
 		state.sessionTransitions.clear();
 		renderSessionTransition();
 		inbox.online = false;
+		notificationSettings.disconnect();
 		historyRequests.length = 0;
 		renderInboxOnline();
 		setTimeout(connect, 1500);
@@ -2495,6 +2501,7 @@ renderVoiceToggle();
 
 // ---- Improvement 165: the security check of every user message (settings toggle, blocked draft back in the composer) ----
 const SECURITY_CHECK_PATH = "/api/settings/security-check";
+const notificationSettings = setupNotificationSettings({ choice: $("notification-mode"), status: $("notification-status") });
 const security = { enabled: true, busy: false };
 const securityButton = $("toggle-security");
 

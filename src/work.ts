@@ -3,6 +3,7 @@ import { isAbsolute, join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { OmoCommandError, type OmoClient, type OmoEvent, type OmoStatus } from "./omo/client.ts";
 import { DecisionStoreError, Store, WorkStoreError, type LedgerState, type MainInput, type StoredEvent, type WorkCommand, type WorkItem, type WorkReport, type WorkUpdateKind } from "./store.ts";
+import { nativeReplyEntry, type NativeReplyEntry, type NativeReplyObserver } from "./reply-notifications.ts";
 
 const ACK_TIMEOUT_MS = 30_000;
 const PREFIX = "ZGW_WORK_COMMAND ";
@@ -15,7 +16,7 @@ type State = {
 	ordered?: { text: string; mode?: string; clientInputId?: string }[];
 	pendingQuestions?: OmoEvent[]; atomicQueuedResume?: boolean; queueEpoch?: string;
 };
-type Entry = { id: string; type: string; customType?: string; data?: unknown; message?: { role: string; content: unknown } };
+type Entry = NativeReplyEntry & { id: string; type: string; customType?: string; data?: unknown };
 export interface WorkSessionOwner {
 	readonly conv: string;
 	readonly scope: `work:${string}`;
@@ -30,6 +31,7 @@ export interface WorkRequest {
 	payload: RecordValue;
 }
 export interface WorkRouterOptions {
+	replies?: NativeReplyObserver;
 	sessionDir: string;
 	permissionPreset: string;
 	/** Invoked only for newly committed events. Task 6 also uses this boundary for report-turn metadata. */
@@ -121,6 +123,16 @@ export class WorkRouter {
 	}
 
 	private get ready(): boolean { return !this.stopped && this.status === "ready" && this.omo.currentStatus === "ready"; }
+	/** Includes finished, normally lazy sources so enabling never backfills their old replies. */
+	async notificationBaseline(): Promise<void> {
+		for (const work of this.allWorks()) {
+			const binding = await this.ensure(work);
+			const revision = this.options.replies?.revision();
+			const entries = await this.wholeSession(binding.sessionId, () => this.current(work.id, binding));
+			if (!entries || !this.current(work.id, binding)) throw new Error("reply_baseline_discarded");
+			if (revision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId: work.id, title: work.title }, entries, revision);
+		}
+	}
 	private allWorks(): WorkItem[] { return this.store.listConversations().flatMap((conv) => this.store.listWorks(conv.id)); }
 	private work(id: string): WorkItem { const work = this.store.getWork(id); if (!work) throw new RoutingError("work_not_found", 404); return work; }
 	private current(workId: string, binding: Binding): boolean { return this.ready && binding.generation === this.generation && this.bindings.get(workId) === binding; }
@@ -580,11 +592,16 @@ export class WorkRouter {
 	private async readEvidence(workId: string): Promise<void> {
 		const work = this.work(workId);
 		const binding = await this.ensure(work);
+		let replyRevision = this.options.replies?.revision();
 		const [entries, state] = await Promise.all([
-			this.entriesAfter(binding.sessionId, this.store.workEntryCursor(workId), () => this.current(workId, binding)),
+			this.entriesAfter(binding.sessionId, this.store.workEntryCursor(workId), () => {
+				replyRevision = this.options.replies?.revision();
+				return this.current(workId, binding);
+			}),
 			this.omo.command<State>("get_state", { sessionId: binding.sessionId }),
 		]);
 		if (!entries || !this.current(workId, binding)) return;
+		if (replyRevision !== undefined) this.options.replies?.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId, title: work.title }, entries, replyRevision);
 		if (typeof state.isStreaming === "boolean") this.options.onRuntime?.(workId, state.isStreaming);
 		for (const entry of entries) {
 			if (entry.type === "custom" && (entry.customType === "zgw.native_permission_asked" || entry.customType === "zgw.native_permission_replied")) {
@@ -644,6 +661,12 @@ export class WorkRouter {
 		const [workId, binding] = found;
 		if (!this.current(workId, binding)) return false;
 		this.options.onWorkEvent?.(workId, event);
+		if (this.options.replies && event.type === "entry_appended") {
+			const entry = nativeReplyEntry(event.entry);
+			const work = this.work(workId);
+			if (entry) this.options.replies.observe({ sessionPath: work.sessionPath, conv: work.ownerConv, workId, title: work.title },
+				[entry], this.options.replies.revision());
+		}
 		if (event.type === "extension_ui_request" && event.method === "notify" && this.store.isOmoCheckWork(workId)) {
 			// Preserve attribution before Hub turns the frame into an unattributed main-chat notice.
 			const sourceKey = `omo-check-notice:${typeof event.id === "string" ? event.id : crypto.randomUUID()}`;
@@ -725,8 +748,10 @@ export class WorkRouter {
 		// the native per-connection queue and the bridge frontend budget, dropping this connection.
 		for (const work of works) {
 			if (!this.ready || generation !== this.generation) return;
-			// Finished sessions are opened on demand by owner(), reconcile() or dispatch().
+			// A completed report may precede the final assistant reply. Enabled notifications
+			// must recover that tail even when command delivery already reached its terminal state.
 			if (["completed", "failed", "cancelled"].includes(work.status) &&
+				this.options.replies?.settings().mode !== "all-replies" &&
 				!this.store.listWorkCommands(work.id).some((command) => ["pending", "sending", "unknown"].includes(command.delivery))) continue;
 			try {
 				await this.reconcile(work.id);

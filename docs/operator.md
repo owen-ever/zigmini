@@ -17,6 +17,20 @@ What it contains now:
 
 There is no Discord bot yet.
 
+## App notification level
+
+Web settings and the Android work status screen edit one gateway-persisted value:
+`inbox-only` (default) or `all-replies`. `GET/PUT /api/settings/notifications`
+uses `{ "mode": "inbox-only" }` or `{ "mode": "all-replies" }`.
+The trusted web port and approved app clients can change it. A successful write
+publishes `notifications.updated`; clients refresh after reconnecting.
+Each gateway keeps its own value across restarts. There is no separate phone preference.
+
+All replies includes each completed main/work agent message and preserves existing
+confirmation notifications. Stream fragments and user messages do not alert.
+Explicit `/api/notify`, schedules and vibration-only notification policy are unchanged.
+Use the updated gateway and app together. Do not use production notifications to test this feature.
+
 ## Architecture
 
 ```

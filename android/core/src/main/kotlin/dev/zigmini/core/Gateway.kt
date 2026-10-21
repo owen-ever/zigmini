@@ -119,6 +119,16 @@ class GatewayApi(
         call(request("api/settings/voice").get()).use { voiceEnabledOf(it.code, it.body?.string().orEmpty()) }
     }.getOrNull()
 
+    fun notificationSettings(): NotificationMode =
+        notificationModeOf(ok(request("api/settings/notifications").get()))
+            ?: throw GatewayException(200, "malformed_notification_settings")
+
+    fun saveNotificationSettings(mode: NotificationMode): NotificationMode {
+        val payload = buildJsonObject { put("mode", mode.wire) }
+        return notificationModeOf(ok(request("api/settings/notifications").put(payload.toString().toRequestBody(JSON_TYPE))))
+            ?: throw GatewayException(200, "malformed_notification_settings")
+    }
+
     /** `GET /api/update/status` (plan Todo 22): the gateway's new version check, or null when it did not answer. */
     fun updateStatus(): JsonElement? = runCatching {
         call(request("api/update/status").get()).use { res -> if (res.isSuccessful) body(res) else null }

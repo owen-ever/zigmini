@@ -752,6 +752,16 @@
 - **담당:** 작업 abcf5ade. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
 - **근거:** `android/app/src/main/kotlin/dev/zigmini/app/ui/StatusGateways.kt`, `StatusGatewaysScreenTest`, `StatusGatewaysGuardTest`, `StatusGatewaysMutationTest`.
 
+### 175. 웹 설정과 앱 작업 상태에서 앱 알림 수준 선택
+
+- **요청(2026-10-21):** "확인함 알림만"(기본), "모든 답장 알림"(확인함 포함) 두 가지를 웹과 앱에서 고릅니다.
+- **증상:** 확인함 알림만 받을지 에이전트의 완성 답장마다 받을지 선택할 공통 설정이 필요합니다.
+- **원인(확인됨):** 기존 앱 알림에는 확인 요청 경로만 있고 개별 main·작업 답장을 선택하는 공통 설정이 없었습니다. 작업 답장은 main 채팅과 별도 네이티브 경로를 사용합니다.
+- **범위:** 게이트웨이별 영속 설정, 웹 설정, Android 작업 상태 화면. main·작업의 개별 완성 답장을 한 번씩 알립니다. 사용자 메시지와 스트리밍 조각은 제외합니다. 일정·외부 명시 알림과 진동 전용 정책은 유지합니다.
+- **구현:** 게이트웨이 DB에 두 모드와 답장 식별·기기별 수신 확인을 저장합니다. 웹과 앱은 같은 API와 변경 이벤트를 사용합니다. 완료된 작업의 마지막 답장도 재시작 후 복구합니다. 앱은 게이트웨이별 처리 기록으로 재전송의 중복 진동을 막습니다.
+- **담당:** 작업 48a3b820. **예정 버전:** 다음 beta. **상태:** 수정 완료·배포 대기.
+- **근거:** `src/reply-notifications.ts`, `web/notifications.js`, `android/app/src/main/kotlin/dev/zigmini/app/ui/NotificationSettings.kt`. 검증 근거는 `.omo/evidence/notification-level-48a3b820/`에 기록합니다.
+
 ## 운영 메모 (제품 버그 아님)
 
 ### npm 이전 뒤에도 설정이 옛 세션 폴더와 개발 체크아웃을 가리킴

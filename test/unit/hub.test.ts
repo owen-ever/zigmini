@@ -13,6 +13,7 @@ import { Store } from "../../src/store.ts";
 import { MessageGuard, SecurityChecker } from "../../src/security-check.ts";
 import { ALLOW, RULES, SAMPLES } from "./security-check.guards.ts";
 import { TranscriptLog } from "../../src/transcript.ts";
+import { ReplyNotifications } from "../../src/reply-notifications.ts";
 
 /** Real omo links each appended entry to the previous one and answers `since` strictly after that id. */
 function nativeEntries(entries: Record<string, unknown>[], since: unknown): { entries: Record<string, unknown>[]; leafId: string | null } {
@@ -186,6 +187,110 @@ function setup(questionGraceMs?: number, extra: Partial<HubOptions> = {}) {
 
 afterEach(() => {
 	for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+});
+
+describe("native main reply notifications", () => {
+	function notificationRig() {
+		let replies: ReplyNotifications<object> | undefined;
+		const t = setup(undefined, { replies: {
+			settings: () => replies?.settings() ?? { mode: "inbox-only" },
+			revision: () => replies?.revision() ?? "0",
+			observe: (...args) => replies?.observe(...args),
+		} });
+		const sent: import("../../src/protocol.ts").ReplyNotification[] = [];
+		replies = new ReplyNotifications(t.store, (_connection, notification) => sent.push(notification));
+		replies.connectDevice({}, "phone");
+		return { ...t, replies, sent };
+	}
+	const assistant = (id: string, text: string, stopReason = "stop", errorMessage?: string) => ({
+		id, type: "message", message: { role: "assistant", stopReason, content: [{ type: "text", text }], ...(errorMessage ? { errorMessage } : {}) },
+	});
+
+	test("live completion reconciles every native message including identical tool-use replies", async () => {
+		// Given: an enabled owned main session.
+		const t = notificationRig();
+		await t.hub.sendText("main", "input", src, "owner");
+		consumePrompt(t.hub, t.omo);
+		await t.hub.notificationBaseline();
+		t.replies.setMode("all-replies");
+		// When: several completed messages occur in one turn, without a turn-end event.
+		for (const entry of [assistant("a", "same", "toolUse"), assistant("b", "same", "toolUse"), assistant("c", "final")]) {
+			t.omo.entries.push(entry);
+			t.hub.onEvent({ type: "message_start", sessionId: "rpc-1", message: { role: "assistant" } });
+			await t.hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: entry.message });
+		}
+		await t.hub.onEvent({ type: "entry_appended", sessionId: "rpc-1" });
+		// Then: each native occurrence alerts once, and ordinary chat remains unchanged.
+		expect(t.sent.map((n) => n.text)).toEqual(["same", "same", "final"]);
+		expect(new Set(t.sent.map((n) => n.id)).size).toBe(3);
+		expect(t.events.filter((e) => e.type === "message.final")).toHaveLength(3);
+	});
+
+	test("post-persistence entry hook closes message_end identity gap and ignores foreign sessions", async () => {
+		// Given: a main message_end emitted before native persists the entry, as the native runtime does.
+		const t = notificationRig();
+		await t.hub.sendText("main", "input", src, "owner");
+		t.replies.setMode("all-replies");
+		const entry = assistant("after-persist", "native text");
+		await t.hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: entry.message });
+		expect(t.sent).toHaveLength(0);
+		// When: native persistence completes and publishes the durable entry boundary.
+		t.omo.entries.push(entry);
+		await t.hub.onEvent({ type: "entry_appended", sessionId: "speech-summary-worker", entry });
+		expect(t.sent).toHaveLength(0);
+		await t.hub.onEvent({ type: "entry_appended", sessionId: "rpc-1", entry });
+		// Then: identity comes from acknowledged history, never frame text or arrival order.
+		expect(t.sent.map((n) => n.text)).toEqual(["native text"]);
+	});
+
+	test("recovery includes enabled downtime entries once and excludes native failures", async () => {
+		// Given: an unfinished owned turn and one already collected assistant message.
+		const t = notificationRig();
+		await t.hub.sendText("main", "input", src, "owner");
+		consumePrompt(t.hub, t.omo);
+		t.omo.entries.push({ id: "user", type: "message", message: { role: "user", content: "input" } });
+		await t.hub.notificationBaseline();
+		t.replies.setMode("all-replies");
+		const live = assistant("live", "same", "toolUse");
+		t.omo.entries.push(live);
+		await t.hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: live.message });
+		await t.hub.onOmoStatus("disconnected");
+		// When: native completes multiple messages during gateway downtime.
+		t.omo.entries.push(assistant("down-a", "same", "toolUse"), assistant("abort", "partial", "aborted"),
+			assistant("error", "partial", "stop", "native failure"), assistant("down-b", "final"));
+		await t.hub.onOmoStatus("ready");
+		// Then: live/recovery overlap deduplicates by ID and raw error evidence is retained for selection.
+		expect(t.sent.map((n) => n.text)).toEqual(["same", "same", "final"]);
+	});
+
+	test("activation snapshots historical main entries even when the ledger was already populated", async () => {
+		// Given: an existing main session whose historical ledger predates mode activation.
+		const t = notificationRig();
+		await t.hub.sendText("main", "input", src, "owner");
+		t.omo.entries.push(assistant("old", "old"));
+		// When: activation snapshots the full acknowledged native source before enabling.
+		await t.hub.notificationBaseline();
+		t.replies.setMode("all-replies");
+		t.omo.entries.push(assistant("new", "new"));
+		await t.hub.onEvent({ type: "entry_appended", sessionId: "rpc-1" });
+		// Then: only the new occurrence is eligible.
+		expect(t.sent.map((n) => n.text)).toEqual(["new"]);
+	});
+
+	test("synthetic work publication and failed chat finals do not create reply notifications", async () => {
+		// Given: an enabled main session.
+		const t = notificationRig();
+		await t.hub.sendText("main", "input", src, "owner");
+		t.replies.setMode("all-replies");
+		// When: a synthetic work summary is published and a native error partial is rendered.
+		t.hub.publishStored(t.store.appendEvent("main", "message.final", { itemId: "published", text: "published work summary" }));
+		const failed = assistant("failed", "partial", "error");
+		t.omo.entries.push(failed);
+		await t.hub.onEvent({ type: "message_end", sessionId: "rpc-1", message: failed.message });
+		// Then: rendering is preserved but neither surface counts as a completed native reply.
+		expect(t.events.filter((e) => e.type === "message.final")).toHaveLength(2);
+		expect(t.sent).toHaveLength(0);
+	});
 });
 
 describe("Hub message references", () => {
