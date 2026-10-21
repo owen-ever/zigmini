@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Read APK DEX strings through bounded MUTF-8 sections and classify getter source metadata against actual declarations. This removes fabricated instruction-byte email matches and compiler-package host false positives without changing detection rules or allowlists; malformed DEX fails closed and real sensitive strings remain blocking (bugs 167, 178). Add regression, CLI and local mutation proof. No product API, notification, release version or migration change.
+
 - Document turn-statistics timing, cache usage, omission and replay semantics in
   the English/Korean README, operator guide and Android guide (improvement 183).
   Record the independently observed large-font Android header clipping as

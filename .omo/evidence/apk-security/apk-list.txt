@@ -1,0 +1,1 @@
+android/dist/zigmini-debug.apk

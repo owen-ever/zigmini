@@ -26,7 +26,7 @@ async function runScriptMutant(mutant: Mutant): Promise<MutantResult> {
 		lines[mutant.line - 1] = mutant.after;
 		const script = join(dir, "private-strings.ts");
 		writeFileSync(script, lines.join("\n"));
-		for (const helper of ["secret-rules.ts", "secret-scan.rules.json", "secret-scan.allow.json"]) copyFileSync(join(ROOT, "scripts", helper), join(dir, helper));
+		for (const helper of ["dex-strings.ts", "secret-rules.ts", "secret-scan.rules.json", "secret-scan.allow.json"]) copyFileSync(join(ROOT, "scripts", helper), join(dir, helper));
 		return { ...mutant, ...await runGuardsInChild(SPEC, dir) };
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
