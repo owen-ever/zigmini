@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Retain full original-task provenance in stored and outbound split-turn summaries independently of the 4096-byte display metadata cap (bug 177). Preserve later steering as current intent, reject changed anchors and oversized candidates without deleting context, and carry source-ID user provenance outside opaque native OpenAI envelopes through restart and replay. Include protection and native payload bytes in final fit checks, keep remote failures terminal after dispatch, and separate requested from observed remote models. Add actual-module transport and bounded mutation guards. This patch still requires candidate packaging and later live/UI gates; no settings migration or installed-engine change.
+
 - Check the exact pending-message union against the active routed model before saving compaction, including input arriving during the asynchronous fit check (bug 177). Reject oversized or stale candidates without success effects or input loss, report the full installed-context estimate, and preserve Cursor's non-idle stand-down. Add regression and bounded mutation coverage for pending capacity, physical-model changes and malformed summary roles.
 
 - Restrict transient compaction retries to responses with no content blocks (bug 177). Tool, thinking and whitespace-only output now end the attempt without replay, while the existing bounded same-model retry remains available before any output. Add actual producer/retry-boundary guards with a deterministic clock. Requires the task3 engine patch; no settings migration or installation change.

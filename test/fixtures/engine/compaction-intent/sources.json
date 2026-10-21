@@ -1,0 +1,47 @@
+[
+  {
+    "path": "@earendil-works/pi-ai/dist/context-provenance.js",
+    "file": "context-provenance.js.txt",
+    "sha256": "9f04bddd6bd32440d964cce37828a8868244fd23530482ad5d11a8fa27bfff5e"
+  },
+  {
+    "path": "@earendil-works/pi-ai/dist/api/openai-responses-shared.js",
+    "file": "api--openai-responses-shared.js.txt",
+    "sha256": "4042363101e00df4f1bd9688335254c6983022e2b6e6bfe1260ae718f084be13"
+  },
+  {
+    "path": "@earendil-works/pi-ai/dist/api/transform-messages.js",
+    "file": "api--transform-messages.js.txt",
+    "sha256": "cf344b171c94f50a4ead0e7bca4ec637bc9df9d8fa0c554b7ab8896caf88e332"
+  },
+  {
+    "path": "@earendil-works/pi-ai/dist/utils/sanitize-unicode.js",
+    "file": "utils--sanitize-unicode.js.txt",
+    "sha256": "77cb844b43f502cc24b25ef284ec5a6f6ac375ac994bcf688275848e1475bc80"
+  },
+  {
+    "path": "@earendil-works/pi-ai/dist/utils/transcript.js",
+    "file": "utils--transcript.js.txt",
+    "sha256": "541f87aefa79e1b40e4fd6379b9abde6743cf14dee109c9740546431f0f82e70"
+  },
+  {
+    "path": "@earendil-works/pi-ai/dist/utils/text.js",
+    "file": "utils--text.js.txt",
+    "sha256": "95037d5b787075ffb951cdeaf3b93aeb89735d10b31b82e19d2921f505ac2b04"
+  },
+  {
+    "path": "@earendil-works/pi-ai/dist/utils/deferred-tools.js",
+    "file": "utils--deferred-tools.js.txt",
+    "sha256": "e70bb8e1255a6b169b242a71ef703143634295caabf4d1fc7924b14b91beb11f"
+  },
+  {
+    "path": "@earendil-works/pi-ai/dist/utils/hash.js",
+    "file": "utils--hash.js.txt",
+    "sha256": "7dd6b602e479f30b32d1babeacb1fcb96bd234b13355991caa169013f7885d57"
+  },
+  {
+    "path": "@earendil-works/pi-ai/dist/utils/empty-response-errors.js",
+    "file": "utils--empty-response-errors.js.txt",
+    "sha256": "9514aceac864d7eb2b9cdcd9d62d6ed78ab6d8862767ec6e2dd0a1d4c9c07111"
+  }
+]

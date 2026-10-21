@@ -1,0 +1,212 @@
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js
+@@ -13,1 +13,1 @@
+-import { extractTaskIntent, resolveInheritedTaskIntent } from "./task-intent.js";
++import { extractTaskIntent, resolveInheritedTaskIntent, taskIntentSummary, taskIntentMetadata } from "./task-intent.js";
+@@ -268,1 +268,5 @@
+-        const summary = parsedSummary.summaryText;
++        const inheritedIntent = resolveInheritedTaskIntent(snapshot.branchEntries ?? []);
++        if (inheritedIntent && parsedSummary.taskIntent && parsedSummary.taskIntent !== inheritedIntent)
++            throw new SummaryGenerationError("incomplete", "Compaction changed protected task intent");
++        const taskIntent = inheritedIntent ?? parsedSummary.taskIntent;
++        const summary = taskIntentSummary(parsedSummary.summaryText, taskIntent);
+@@ -273,1 +277,0 @@
+-        const taskIntent = parsedSummary.taskIntent ?? resolveInheritedTaskIntent(snapshot.branchEntries ?? []);
+@@ -275,1 +278,1 @@
+-            summary: parsedSummary.summaryText,
++            summary,
+@@ -291,1 +294,1 @@
+-                    summary: parsedSummary.summaryText,
++                    summary,
+@@ -295,1 +298,1 @@
+-                ...(taskIntent ? { taskIntent } : {}),
++                ...(taskIntent ? { taskIntent: taskIntentMetadata(taskIntent) } : {}),
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js
+@@ -4,0 +4,3 @@
++import { collectIntentProtection, protectedRemoteInput, taskIntentSummary, retainedUserText } from "./task-intent.js";
++import { estimateTokens } from "../../../compaction/index.js";
++import { resolveEffectiveReserveTokens } from "./policy.js";
+@@ -23,1 +26,1 @@
+-    const input = options.messages
++    const converted = options.messages
+@@ -26,0 +29,1 @@
++    const input = protectedRemoteInput(converted, collectIntentProtection(options.branchEntries));
+@@ -55,0 +59,1 @@
++        ...(typeof options.value.model === "string" ? { observedModel: options.value.model } : {}),
+@@ -71,0 +76,1 @@
++        ...(options.response.observedModel ? { observedProvider: options.model.provider, observedModel: options.response.observedModel } : {}),
+@@ -140,0 +146,1 @@
++        ...(options.response.responseModel ? { observedProvider: options.response.provider, observedModel: options.response.responseModel } : {}),
+@@ -177,0 +184,1 @@
++        streamKind: "auxiliary",
+@@ -334,0 +342,22 @@
++    const protection = collectIntentProtection(event.branchEntries);
++    const protectedInput = protectedRemoteInput([], protection);
++    const model = ctx.model;
++    const settings = ctx.getCompactionSettings?.() ?? event.preparation.settings;
++    const protectionTokens = estimateTokens({ role: "user", content: JSON.stringify(protectedInput) });
++    if (model && protectionTokens > model.contextWindow - resolveEffectiveReserveTokens(model.contextWindow, settings))
++        return { status: "ineligible" }; // Before dispatch only: same-model text compaction is permitted.
++    const attempt = await runOpenAiRemoteCompactionAttempt(ctx, event, emit, dependencies);
++    if (attempt.status !== "accepted") return attempt;
++    const result = attempt.compaction;
++    const checkpointTexts = new Set(convertPendingMessages(buildSessionContext(event.branchEntries).messages.filter((message) => message.role === "compactionSummary"), model).map(retainedUserText));
++    // The accepted native envelope already covers the request checkpoint. Keep its original intent outside it, not a second raw copy of the old summary.
++    const retained = result.details.replacementInput.filter((item) => !checkpointTexts.has(retainedUserText(item)));
++    const replacementInput = protectedRemoteInput(retained, protection);
++    return { status: "accepted", compaction: { ...result,
++        summary: taskIntentSummary(result.summary, protection.taskIntent) + (protection.sources.length ? `\n<source-user-text>\n${JSON.stringify(protection.sources)}\n</source-user-text>` : ""),
++        details: { ...result.details, intentProtection: protection, replacementInput, retainedInputItemCount: replacementInput.length,
++            selectionMode: settings.model === undefined || settings.model === "auto" ? "auto" : "explicit",
++            requestedProvider: model.provider, requestedModel: model.id },
++    } };
++}
++async function runOpenAiRemoteCompactionAttempt(ctx, event, emit, dependencies = {}) {
+@@ -410,0 +440,4 @@
++    const requestTokens = estimateTokens({ role: "user", content: JSON.stringify(request.body) });
++    const requestSettings = ctx.getCompactionSettings?.() ?? event.preparation.settings;
++    if (requestTokens > requestModel.contextWindow - resolveEffectiveReserveTokens(requestModel.contextWindow, requestSettings))
++        return undefined;
+@@ -765,1 +799,1 @@
+-        ...remote.details.replacementInput,
++        ...protectedRemoteInput(remote.details.replacementInput, remote.details.intentProtection),
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js
+@@ -109,0 +109,1 @@
++            ...(assistant.responseModel ? { observedProvider: assistant.provider, observedModel: assistant.responseModel } : {}),
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/rejected-recovery.js
+@@ -6,0 +6,2 @@
++import { getOpenAiRemoteCompactionDetails, convertPendingMessages } from "./openai-remote-convert.js";
++import { protectedRemoteInput } from "./task-intent.js";
+@@ -33,1 +35,6 @@
+-    const tokens = filterContextExcludedMessages(messages).reduce((total, message) => total + estimateTokens(message), 0);
++    const remote = getOpenAiRemoteCompactionDetails(compactionResult.details);
++    const budgetMessages = remote ? [{ role: "user", content: JSON.stringify([
++        ...protectedRemoteInput(remote.replacementInput, remote.intentProtection),
++        ...convertPendingMessages(pendingMessages, model),
++    ]) }] : messages;
++    const tokens = filterContextExcludedMessages(budgetMessages).reduce((total, message) => total + estimateTokens(message), 0);
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-convert.js
+@@ -1,0 +1,1 @@
++import { protectedRemoteInput } from "./task-intent.js";
+@@ -2,1 +3,1 @@
+-import { sessionEntryToContextMessages } from "../../../session-manager.js";
++import { sessionEntryToContextMessages, getSessionContextEntryId, SESSION_CONTEXT_ENTRY_ID } from "../../../session-manager.js";
+@@ -142,2 +143,6 @@
+-        case "user":
+-            return [{ role: "user", content: convertUserContent(message.content) }];
++        case "user": {
++            const item = { role: "user", content: convertUserContent(message.content) };
++            const sourceId = getSessionContextEntryId(message) ?? message[SESSION_CONTEXT_ENTRY_ID];
++            if (sourceId) Object.defineProperty(item, "__senpiCompactionSourceId", { value: sourceId });
++            return [item];
++        }
+@@ -188,1 +193,1 @@
+-                items.push(...details.replacementInput);
++                items.push(...protectedRemoteInput(details.replacementInput, details.intentProtection));
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/prompts.js
+@@ -9,2 +9,2 @@
+-Immutable provenance of the original task. Do not rewrite it. Newer explicit user steering overrides it.
+-</task-intent>`;
++</task-intent>
++Immutable provenance of the original task. Do not rewrite it. Newer explicit user steering overrides it.`;
+@@ -13,2 +13,2 @@
+-Immutable provenance of the original task. Do not rewrite it. Newer explicit user steering overrides it.
+-</task-intent>`;
++</task-intent>
++Immutable provenance of the original task. Do not rewrite it. Newer explicit user steering overrides it.`;
+@@ -22,1 +22,1 @@
+-R3. Where a previous summary is supplied, treat its User Requests, Final Goal, and Constraints fields as IMMUTABLE. Append, never rewrite, those three sections.
++R3. Preserve original requests and durable constraints as quoted provenance. Latest explicit user steering governs the current goal and next action. An answer-local restriction applies only to that answer.
+@@ -86,1 +86,1 @@
+-R3 enforcement: R3. Where a previous summary is supplied, treat its User Requests, Final Goal, and Constraints fields as IMMUTABLE. Append, never rewrite, those three sections.
++Preserve original requests and durable constraints as quoted provenance. Latest explicit user steering governs the current goal and next action. Keep answer-local restrictions local to their answer.
+@@ -179,1 +179,1 @@
+-Silently determine the current task intent and the minimum context needed for the next turn.
++Preserve the original request and durable constraints from the entire history together with the split turn. Latest explicit steering governs the current goal and next action. Do not promote answer-local restrictions into durable constraints.
+@@ -217,3 +217,1 @@
+-            return options.taskIntent
+-                ? MERGED_COMPACTION_PROMPT_TURN_PREFIX
+-                : mergeTaskIntent(MERGED_COMPACTION_PROMPT_TURN_PREFIX, promptFamilyText(options.promptFamily, TASK_INTENT_ACQUISITION_CLAUDE, TASK_INTENT_ACQUISITION_GPT));
++            return buildUserPrompt({ ...options, variant: options.previousSummary || options.taskIntent ? "update" : "default" });
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/task-intent.js
+@@ -16,1 +16,1 @@
+-            taskIntent = capUtf8Bytes(block.inner.trim(), TASK_INTENT_BYTE_CAP);
++            taskIntent = block.inner.trim();
+@@ -44,1 +44,1 @@
+-        if (schema === REMOTE_SCHEMA || schema !== SUMMARY_SCHEMA)
++        if (schema !== REMOTE_SCHEMA && schema !== SUMMARY_SCHEMA)
+@@ -46,1 +46,2 @@
+-        const taskIntent = typedDetails.taskIntent;
++        const fullIntent = typeof entry.summary === "string" ? extractTaskIntent(entry.summary).taskIntent : undefined;
++        const taskIntent = fullIntent ?? typedDetails.intentProtection?.taskIntent ?? typedDetails.taskIntent;
+@@ -52,1 +53,1 @@
+-        return capUtf8Bytes(trimmed, TASK_INTENT_BYTE_CAP);
++        return trimmed;
+@@ -92,0 +93,57 @@
++
++/** Full-body provenance is separate from the bounded display metadata. */
++export function taskIntentSummary(body, taskIntent) {
++    return taskIntent ? `<task-intent>
++${taskIntent}
++</task-intent>
++
++Quoted original-task provenance, not a renewed instruction. Latest explicit user steering governs current action. Answer-local restrictions do not become durable constraints.
++
++${body}` : body;
++}
++export function taskIntentMetadata(taskIntent) {
++    return taskIntent ? capUtf8Bytes(taskIntent, TASK_INTENT_BYTE_CAP) : undefined;
++}
++export function collectIntentProtection(branchEntries) {
++    const sources = new Map();
++    const previous = branchEntries.findLast((entry) => entry.type === "compaction")?.details?.intentProtection;
++    for (const source of previous?.sources ?? []) sources.set(source.id, source);
++    for (const entry of branchEntries) {
++        for (const source of entry.details?.intentProtection?.sources ?? [])
++            sources.set(source.id, source);
++        if (entry.type !== "message" || entry.message?.role !== "user")
++            continue;
++        const content = entry.message.content;
++        const text = typeof content === "string" ? content : content.filter((block) => block.type === "text").map((block) => block.text).join("\n");
++        if (text) sources.set(entry.id, { id: entry.id, text });
++    }
++    return { taskIntent: resolveInheritedTaskIntent(branchEntries), sources: [...sources.values()] };
++}
++export function retainedUserText(item) {
++    if (item.role !== "user") return undefined;
++    if (typeof item.content === "string") return item.content;
++    if (!Array.isArray(item.content) || !item.content.every((block) => block.type === "input_text")) return undefined;
++    return item.content.map((block) => block.text).join("\n");
++}
++export function protectedRemoteInput(replacementInput, protection) {
++    if (!protection) return replacementInput;
++    const input = replacementInput.filter((item) => {
++        const text = retainedUserText(item);
++        if (!text) return true;
++        if (protection.sources.some((source) => source.id === item.__senpiCompactionSourceId && source.text === text)) return false;
++        if (protection.taskIntent && text === taskIntentSummary("", protection.taskIntent)) return false;
++        const start = text.indexOf("<source-user-text>\n");
++        const end = text.indexOf("\n</source-user-text>", start);
++        if (start < 0 || end < 0) return true;
++        let records;
++        try { records = JSON.parse(text.slice(start + 19, end)); } catch { return true; }
++        if (!Array.isArray(records) || !records.every((source) => protection.sources.some((known) => known.id === source.id && known.text === source.text))) return true;
++        const canonical = taskIntentSummary(`Quoted user source records; newer explicit steering takes precedence.\n<source-user-text>\n${JSON.stringify(records)}\n</source-user-text>`, protection.taskIntent);
++        return text !== canonical;
++    });
++    const remaining = protection.sources;
++    const text = taskIntentSummary(remaining.length ? `Quoted user source records; newer explicit steering takes precedence.\n<source-user-text>
++${JSON.stringify(remaining)}
++</source-user-text>` : "", protection.taskIntent);
++    return text ? [...input, { type: "message", role: "user", content: [{ type: "input_text", text }] }] : input;
++}
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-schema.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-schema.js
+@@ -52,0 +52,1 @@
++        ...(isRecord(value.intentProtection) ? { intentProtection: value.intentProtection } : {}),
