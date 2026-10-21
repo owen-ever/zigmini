@@ -4,6 +4,11 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record the TPS branch's reuse of both verified DEX security corrections and
+  its passing type, file/history/package and frozen-APK checks. The APK was not
+  rebuilt, and security rules and allowlists are unchanged. Final engine
+  integration and release remain separate steps.
+
 - Reject DEX string-count/map inconsistencies and require same-class encoded method declarations with bounded prototype references before classifying getter traces as metadata (bugs 167, 178; review B1/B2). Add direct DEX/ZIP CLI regressions and fresh local source-mutation proof. Privacy rules and the retained APK are unchanged; no release version or migration change.
 
 - Read APK DEX strings through bounded MUTF-8 sections and classify getter source metadata against actual declarations. This removes fabricated instruction-byte email matches and compiler-package host false positives without changing detection rules or allowlists; malformed DEX fails closed and real sensitive strings remain blocking (bugs 167, 178). Add regression, CLI and local mutation proof. No product API, notification, release version or migration change.
