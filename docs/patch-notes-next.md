@@ -773,7 +773,7 @@
 - **엔진 조건:** `5.1.35-zgw.5` 후보는 기존 `streamKind`를 요청 훅으로 전달하고 Claude 구독의 최종 SDK 옵션에도 같은 훅을 연결합니다. GPT/OpenAI 지시문과 Claude full·preset·override 모드를 처리합니다. Claude 요청 지시문은 `snapshot: false`로 저장하지 않습니다.
 - **영향 범위:** 모든 설치의 main 답변, 작업 보고, 프리코멘트와 확인함 질문. 사용자가 요청하거나 설정한 언어를 사용하며, 특정 언어나 개인 설정을 공통으로 강제하지 않습니다.
 - **적용 조건:** 해당 릴리스를 설치하고 새 세션이 공통 규칙을 읽은 뒤 적용합니다. 그 전에는 기존 설치별 글쓰기 원칙을 유지합니다. 설치 후에는 중복된 ASD-STE100 안내만 수동으로 지울 수 있으며 응답 언어와 다른 개인 설정은 유지합니다. 자동 재작성은 하지 않습니다.
-- **담당:** 작업 d7b6cc2e. **예정 버전:** 다음 배포(번호 미배정). **상태:** 수정 중.
+- **담당:** 작업 d7b6cc2e. **예정 버전:** 다음 배포(번호 미배정). **상태:** 수정 완료·배포 대기.
 - **근거:** `assets/agent/gateway-rules.md:22`, `src/agent-rules.ts:41`, `src/agent-request-rules.ts`, `host/omo-bridge/task-control.ts`, `host/omo-check/patches/omo-5.1.35-request-rules.patch`. 운영 설명은 `docs/operator.md`와 `docs/operator.ko.md`의 에이전트 규칙 파일 절이며, 검사 증거는 `.omo/evidence/shared-writing-181/`입니다.
 
 ### 180. 웹과 Android 채팅에서 흐름도·구조도를 읽을 수 있는 도식으로 표시
