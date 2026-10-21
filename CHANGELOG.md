@@ -4,6 +4,13 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Bind engine-measured completed-turn statistics to the exact native answer and
+  persist a separate replay-safe `message.stats` event (improvement 183).
+  Measurements never become answer text or reply notifications. Missing and
+  invalid measurements are omitted; gateway-authored work publications do not
+  inherit another response's rate. The matching engine patch and updated clients
+  are required for display; existing history needs no manual migration.
+
 - Record improvement 181 verification: type checking, 1,980 unit tests and 122 contract tests passed with candidate engine `5.1.35-zgw.5`; file/history/package security checks found zero issues. Independent review approved the implementation. Four bounded GPT/Claude subscription responses confirmed delivery in Korean and English, without claiming formal or guaranteed writing compliance. Deployment remains a separate step.
 
 - Apply ASD-STE100 clear technical-writing principles to main replies, work reports, precomments and inbox questions in the user's requested or configured language (improvement 181). Manage base common rules and request common rules in separate packaged files. The existing base remains in the system instructions; one short request instruction reaches each response-producing GPT/OpenAI or Claude request without adding conversation entries or decorating compaction calls. The gateway requires the accompanying patched engine. Both files are captured when a new session extension loads; existing sessions do not hot-reload them. Keep response-language and other personal preferences local, and retain local ASD guidance until this release is installed. Operators can then remove only the redundant ASD portion. No automatic local-rule rewrite.
