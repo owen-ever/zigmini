@@ -541,6 +541,7 @@ fun ChatScreen(
         ChatHeader(state, actions, inboxButton, onVersion)
         if (state.statusOpen) {
             BackHandler { actions.setStatusOpen(false) }
+            StatusGatewayList(state, actions.selectGateway)
             WorkStatusPanel(state.workStatus, Modifier.weight(1f), onDismiss = actions.dismissWorkSlot, userMessageSignal = state.userMessageSignal, userName = state.nickname)
             return@Column
         }

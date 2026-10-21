@@ -108,6 +108,25 @@ class GatewayIsolationTest {
         }
     }
 
+    // Improvement 173: the status screen's switch reuses selectGateway, which closes the status screen.
+    @Test
+    fun switchingFromTheStatusScreenChangesTheGatewayAndClosesTheScreen() {
+        val model = model()
+        model.enrollScanned(payload(a))
+        drainMain()
+        model.enrollScanned(payload(b))
+        drainMain()
+        model.setStatusOpen(true)
+        model.selectGateway(b.id)
+        drainMain()
+        assertTrue("selecting the active gateway keeps the status screen", model.ui.value.statusOpen)
+        assertEquals(b.id, model.ui.value.activeGateway)
+        model.selectGateway(a.id)
+        drainMain()
+        assertEquals(a.id, model.ui.value.activeGateway)
+        assertFalse(model.ui.value.statusOpen)
+    }
+
     @Test
     fun twoEnrolledGatewaysEachGetOnlyTheirOwnCredential() {
         val model = model()
