@@ -4,6 +4,9 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- 패치 예정 노트에 버그 168(설치 마법사가 "게이트웨이 준비를 기다리는 중"에서 "health 응답 없음"만 보임)을 기록합니다. 문서만 바뀌고 동작과 호환성은 그대로입니다.
+- 패치 예정 노트에 개선 169(설치 마법사 시작 때 영어·한국어 선택)를 기록합니다. 문서만 바뀌고 동작과 호환성은 그대로입니다.
+- 패치 예정 노트에 개선 170(설치 뒤 외부 접속 다시 고르기를 쉽게 찾게 하기, 지금은 `zigmini setup --access`로 바꿈)을 기록합니다. 문서만 바뀌고 동작과 호환성은 그대로입니다.
 - Every user message (web chat, app, voice, referenced messages, inbox free-text answers) is checked for private keys, tokens, passwords, cookies, home folder paths, internal addresses, emails, phone numbers and device ids before it reaches the engine. A finding holds the message; the gateway shows a "보안검사 결과" card with each value and its place on the web and in the app, and the user sends or drops it. The values never reach the engine, the history or the logs. Held messages are memory-only and a restart drops them unsent. The web settings get a "보안검사 켜짐/꺼짐" toggle (on by default, kept in `<data>/security-check`). Needs the new app for the card on the phone; an older app only misses the card (improvement 165).
 - 패치 예정 노트에 버그 166(앱 알림에서 확인함 질문을 열면 오류 문구가 보이고 확인함을 다시 열어야 질문이 보임)을 기록합니다. 문서만 바뀌고 동작과 호환성은 그대로입니다.
 - 패치 예정 노트에 버그 167(보안검사 `internal-host` 규칙이 APK 안의 공개 라이브러리 이름을 잡는 오탐, 0.8.0-beta.6은 허가로 예외 발행)을 적었습니다. 동작 변화는 없습니다.
