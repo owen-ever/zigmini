@@ -5,7 +5,7 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - Docs: README (English and Korean) matched to the current code: version example 0.8.0-beta.6, `stop --uninstall` and `setup --engine-only`/`--access` in the command table, link to docs/security-check.md, the required global `omo-ai` install and `/login` as install steps 15-18 before `zigmini setup`, and a "Known installation problems" section with workarounds for bugs 168 (no health response), 171 (QR fails without external access) and 172 (no model login stalls silently); operator doc beta example updated. No behavior change.
-
+- 패치 예정 노트에 버그 172(OMO 모델 계정에 로그인하지 않으면 설치 뒤 안내 없이 멈춘 것처럼 보임)를 기록하고, 개선 169를 사용자가 정한 마법사 흐름(언어 선택 → 엔진 설치 → OMO 전역 설치와 로그인 확인 → 외부 접속 → QR 또는 건너뛰기)으로 갱신합니다. 문서만 바뀌고 동작과 호환성은 그대로입니다.
 - 패치 예정 노트 버그 168의 원인 조사 결과(엔진 없음으로는 "health 응답 없음"이 나오지 않음)를 적고, 버그 171(외부 접속을 고르지 않으면 QR이 틀린 Wi-Fi 안내로 실패)을 기록합니다. 문서만 바뀌고 동작과 호환성은 그대로입니다.
 - 패치 예정 노트에 버그 168(설치 마법사가 "게이트웨이 준비를 기다리는 중"에서 "health 응답 없음"만 보임)을 기록합니다. 문서만 바뀌고 동작과 호환성은 그대로입니다.
 - 패치 예정 노트에 개선 169(설치 마법사 시작 때 영어·한국어 선택)를 기록합니다. 문서만 바뀌고 동작과 호환성은 그대로입니다.
