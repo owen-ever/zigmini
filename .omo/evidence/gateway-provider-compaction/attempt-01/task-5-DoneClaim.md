@@ -1,5 +1,9 @@
 # Task 5 DoneClaim
 
+## Latest stored-date boundary
+
+The independent delta audit closed all original blockers at `3decaca`, then found that a malformed finite timestamp outside the Date range could throw during verdict formatting. The parent extended the existing Store-reopen guard, captured the expected RangeError before the fix, and corrected one production predicate. Current changed-input results are 139 passing targeted tests, compiler exit 0, fresh mutation seed `987704998` with eight of eight killed and zero survivors, and three passing fixed staged file/history/package security checks. Scratch cleanup found zero owned processes and removed the root. See `task-5-date-boundary.md`; independent correction confirmation still gates acceptance.
+
 ## Parent follow-up status
 
 The initial independent verdict was `needs-fix`: watcher reconciliation lost the safe compaction failure, and the atomic commit/final security boundary was incomplete. The parent took back the work, added a real Store-reopen regression, observed it fail, and fixed persistence through existing observation records. The final targeted suite now passes 139 tests and genuine typecheck. Fresh mutation seed `240743249` killed eight of eight mutants with no survivor. Six mutation guards cover nine new gateway behavior tests, or eleven when the deferred Android scenarios are counted.

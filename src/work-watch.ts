@@ -274,7 +274,7 @@ export class WorkWatcher {
 			for (const update of this.store.listWorkUpdates(workId)) {
 				const details = update.details;
 				if (update.kind !== "observation" || !record(details) || details.source !== "compaction-watcher" ||
-					typeof details.at !== "number" || !Number.isFinite(details.at)) continue;
+					typeof details.at !== "number" || !Number.isFinite(new Date(details.at).getTime())) continue;
 				if (typeof details.requestId === "string") live.compactionTerminals.add(details.requestId);
 				const failureKind = COMPACTION_FAILURE_KINDS.find((kind) => kind === details.failureKind);
 				if (failureKind) live.lastError = { kind: "compaction_failed", message: failureKind, at: details.at };

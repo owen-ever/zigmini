@@ -172,6 +172,9 @@ export const WATCH_GUARDS: readonly Guard<Modules>[] = [
 			watcher.observe(work.id, { type: "agent_settled" });
 			const before = watcher.verdict(work);
 			strictEqual(before.reason, "compaction_failed");
+			store.recordWorkUpdate(work.id, { sourceKey: "malformed-compaction-time", kind: "observation", commandSeq: null,
+				summary: "public fixture", details: { source: "compaction-watcher", at: 1e100,
+					failureKind: "quota", requestId: "malformed-future" } });
 			// When: only the connection, watcher instance and stored connection restart.
 			watcher.pause();
 			watcher.beginObserving();
@@ -255,6 +258,7 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: "src/work-watch.ts", anchor: "if (live.compactionTerminals.has(event.requestId)) return false;", lines: 1 },
 	{ file: "src/work-watch.ts", anchor: 'if (failureKind) live.lastError = { kind: "compaction_failed"', lines: 2 },
 	{ file: "src/work-watch.ts", anchor: 'if (previousError !== live.lastError &&', lines: 2 },
+	{ file: "src/work-watch.ts", anchor: 'typeof details.at !== "number" || !Number.isFinite(new Date(details.at).getTime())) continue;', lines: 1 },
 ];
 
 export const load = async (src: string): Promise<Modules> => ({
