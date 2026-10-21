@@ -115,6 +115,9 @@ import dev.zigmini.core.ActionRequest
 import dev.zigmini.core.ActivityState
 import dev.zigmini.core.ChatItem
 import dev.zigmini.core.MessageReference
+import dev.zigmini.core.TurnStats
+import dev.zigmini.core.turnStatsDescription
+import dev.zigmini.core.turnStatsLine
 import dev.zigmini.core.reference
 import dev.zigmini.core.GatewaySocket
 import dev.zigmini.core.Question
@@ -978,6 +981,7 @@ private fun MessageList(
                     CopyOnSelect {
                         AnswerText(item.text, serverUrl, item.streaming) { text, streaming -> AnswerMarkdown(text, streaming) }
                     }
+                    if (!item.streaming) item.stats?.let { AnswerStats(item.key, it) }
                 }
                 is ChatItem.System -> Text(
                     item.text,
@@ -1010,6 +1014,17 @@ private fun MessageList(
         }, onDoubleClick = { scope.launch { list.toBottom(items.size) } })
     }
     }
+}
+
+/** Improvement 183: the completed answer's statistics, small and outside the selectable answer text; unknown values are left out. */
+@Composable
+private fun AnswerStats(key: String, stats: TurnStats) {
+    val line = turnStatsLine(stats) ?: return
+    val spoken = turnStatsDescription(stats) ?: line
+    Text(
+        line, color = Zig.muted, fontSize = 11.sp, lineHeight = 15.sp,
+        modifier = Modifier.padding(top = 4.dp).semantics { contentDescription = spoken }.testTag("answer-stats-$key"),
+    )
 }
 
 private suspend fun LazyListState.toBottom(count: Int) {

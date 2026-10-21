@@ -4,6 +4,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Show measured completed-turn statistics below Android answers with a separate
+  accessibility label (improvement 183). Keep values with the matching final
+  message and gateway through history and reconnect. Copies and references
+  remain model text only; unknown values do not create a row. Requires the
+  updated gateway and engine, without changing app settings or release versions.
+
 - Show available completed-turn TPS, model processing time and cache hit rate as
   small web chat metadata, bound to the exact stored answer (improvement 183).
   Reconnect and older history do not duplicate or reassign the line. Metadata
