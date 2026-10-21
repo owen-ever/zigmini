@@ -5,8 +5,10 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 ## Unreleased
 
 - 패치 예정 노트에 버그 166(앱 알림에서 확인함 질문을 열면 오류 문구가 보이고 확인함을 다시 열어야 질문이 보임)을 기록합니다. 문서만 바뀌고 동작과 호환성은 그대로입니다.
-- The security check now detects device, network, SSH, cloud and session exposure while preserving public GitHub identifiers and ignoring Git identity headers; scoped fixture exceptions and the Korean policy in `docs/security-check.md` explain the checks (bug 163). No runtime compatibility changes.
 
+## 0.8.0-beta.6 - 2026-10-21
+
+- The security check now detects device, network, SSH, cloud and session exposure while preserving public GitHub identifiers and ignoring Git identity headers; scoped fixture exceptions and the Korean policy in `docs/security-check.md` explain the checks (bug 163). No runtime compatibility changes.
 - `bun run test:all` now fails when any file git tracks, or any commit, tag, file or ref name in the history, holds a home folder path, the user name of the Mac or a private string; evidence writers write the home folder as `~`. The repository history was rewritten to remove such values (bug 163). Developers re-clone or reset their checkouts to the new history.
 - Main session rotation after an update no longer fails with session_retirement_unconfirmed: engine revision 4 (5.1.35-zgw.4) releases the attachment a successor host kept when it reopened a parked session without a connection (bug 156). Needs the engine replacement that ships with the release.
 - The web settings "update finished … reload the page" line no longer stays after reloading on the new version (bug 157).
