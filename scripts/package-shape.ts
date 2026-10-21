@@ -6,6 +6,7 @@ export const MAX_PACKED_BYTES = 60 * 1024 * 1024;
 export const REQUIRED_FILES: readonly string[] = [
 	"bin/zigmini", "src/main.ts", "src/cli/main.ts", "web/index.html", "host/omo-bridge/bridge.ts", "LICENSE.md", "THIRD_PARTY_NOTICES.md",
 	"docs/manual.md", "docs/manual.ko.md",
+	"assets/agent/gateway-rules.md", "assets/agent/gateway-request-rules.md",
 ];
 /** The user manual that GET /api/manual serves: the only files shipped from docs/. */
 export const SHIPPED_DOCS: readonly string[] = ["docs/manual.md", "docs/manual.ko.md"];

@@ -1,0 +1,109 @@
+--- a/@code-yeongyu/senpi/dist/core/model-runtime.js
++++ b/@code-yeongyu/senpi/dist/core/model-runtime.js
+@@ -72,7 +72,8 @@
+         ...options,
+         onPayload: async (payload, providerModel) => await onPayload(payload, providerModel, {
+             model,
+-            headers: options.headers ?? {},
++            headers: options.headers ?? {},
++            streamKind: options.streamKind,
+         }),
+     };
+ }
+--- a/@earendil-works/pi-ai/dist/types.d.ts
++++ b/@earendil-works/pi-ai/dist/types.d.ts
+@@ -84,9 +84,10 @@
+ /** Effective model and fully transformed headers for a request payload hook. */
+ export type ProviderRequestMetadata = {
+     model: Model<Api>;
+-    headers: ProviderHeaders;
+-};
+-export type FetchFunction = typeof globalThis.fetch;
++    headers: ProviderHeaders;
++    streamKind?: "main" | "auxiliary";
++};
++export type FetchFunction = typeof globalThis.fetch;
+ export interface ProviderResponse {
+     status: number;
+     headers: Record<string, string>;
+--- a/@code-yeongyu/senpi/dist/core/extensions/runner.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/runner.js
+@@ -1614,7 +1614,7 @@
+                     const event = {
+                         type: "before_provider_request",
+                         payload: currentPayload,
+-                        ...(request ? { model: request.model, headers: request.headers } : {}),
++                        ...(request ? { model: request.model, headers: request.headers, streamKind: request.streamKind } : {}),
+                     };
+                     const handlerResult = await handler(event, this.createContext(ext.path));
+                     if (handlerResult !== undefined) {
+--- a/@code-yeongyu/senpi/dist/core/extensions/types.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/types.d.ts
+@@ -1137,10 +1137,11 @@
+     /** Effective request model after auth/base-url/upstream-model resolution. */
+     model?: Model<Api>;
+     /** Final header transform output for this request. Values are never persisted. */
+-    headers?: ProviderHeaders;
+-}
+-/**
+- * Fired after request headers are assembled, before the provider HTTP call.
++    headers?: ProviderHeaders;
++    streamKind?: "main" | "auxiliary";
++}
++/**
++ * Fired after request headers are assembled, before the provider HTTP call.
+  * Handlers mutate `headers` in place (e.g. to inject tracing/session headers);
+  * the return value is ignored. A `null` value deletes that header.
+  */
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/stream.js
+@@ -74,7 +74,7 @@
+             claudeCodeRun = resolveClaudeCodeRun(defaultExecutableDeps());
+             const executable = claudeCodeRun.executable;
+             let oneShotCacheTtl;
+-            const buildOptions = (authLane) => {
++            const buildOptions = async (authLane) => {
+                 const queryOptions = buildAnthropicSubscriptionQueryOptions({
+                     model,
+                     context,
+@@ -97,7 +97,8 @@
+                 if (!useResidentSession) {
+                     oneShotCacheTtl = pinOneShotPromptCacheTtl(queryOptions, authLane ?? providerSettings.tokenInjection ?? "ambient", { ...process.env, ...options?.env });
+                 }
+-                return queryOptions;
++                const replacement = await options?.onPayload?.(queryOptions, model);
++                return replacement === undefined ? queryOptions : replacement;
+             };
+             const recordContinuity = (observation) => {
+                 // Not a failure: carry the observation as details only, with no synthesized error.
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.js
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.js
+@@ -186,7 +186,7 @@
+         }
+         // Lane-owned variables from buildOptions (the compaction-owner overlay) win over the host.
+         const ambientAttempt = async () => {
+-            const options = input.buildOptions("ambient");
++            const options = await input.buildOptions("ambient");
+             options.env = { ...ambientEnvironment, ...options.env };
+             return createAttemptMessages(input, { accountName: "ambient", accounts: [], authLane: "ambient", options });
+         };
+@@ -215,7 +215,7 @@
+             ...(input.model === undefined ? {} : { model: input.model }),
+         }),
+         runAttempt: async (slot) => {
+-            const options = input.buildOptions(pool.lane);
++            const options = await input.buildOptions(pool.lane);
+             const accounts = pool.accounts.map((account) => ({ ...account }));
+             const prepared = await prepareSlot(pool, slot, signal);
+             options.env = { ...prepared.env, ...options.env };
+--- a/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.d.ts
++++ b/@code-yeongyu/senpi/dist/core/extensions/builtin/anthropic-subscription/auth-lane.d.ts
+@@ -18,7 +18,7 @@
+ export type AuthenticatedQueryInput = {
+     prompt: Parameters<SdkQuery>[0]["prompt"];
+     query: SdkQuery;
+-    buildOptions: (lane: AnthropicSubscriptionTokenInjection) => Options;
++    buildOptions: (lane: AnthropicSubscriptionTokenInjection) => Options | Promise<Options>;
+     providerSettings: AnthropicSubscriptionProviderSettings;
+     /** Effective request auth environment; overrides the host for account discovery and SDK spawn. */
+     env?: Record<string, string>;

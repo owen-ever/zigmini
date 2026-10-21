@@ -1,5 +1,27 @@
 # Gateway OMO patches
 
+## OMO 5.1.35 revision 5: request-only common rules (improvement 181)
+
+`omo-5.1.35-request-rules.patch` forwards the existing response-loop
+`streamKind` to `before_provider_request`. Missing and auxiliary kinds remain
+excluded by the gateway extension. It also runs the payload hook on the final
+Claude subscription SDK options and awaits it on both authentication paths,
+before authentication environment values are attached.
+
+The patch does not change context transformation or compaction. The gateway
+loads `assets/agent/gateway-request-rules.md` separately from its base rules and
+decorates only response requests. Claude's retained session fingerprints the
+resulting SDK options; the gateway sets `snapshot: false` on the decorated
+system prompt. Request text is not added to the conversation.
+
+The manifest builds candidate `5.1.35-zgw.5` from the same stock version, with
+the previous four patches intact and original/final hashes checked. A future
+gateway release must include this manifest and patch so installation selects
+that candidate. This source change does not replace the installed engine.
+Regression and mutation checks are in `engine-request-rules` and
+`agent-request-rules`; real bridge request capture is in
+`test/contract/agent-request-rules.contract.test.ts`.
+
 ## OMO 5.1.35 revision 4: phantom attachment after a handoff reopen (2026-10-20)
 
 The manifest now has `"revision": 4`, so `buildPatched` builds `5.1.35-zgw.4`.
