@@ -182,7 +182,7 @@ zigmini rotate-main [--restart] [--wait <초>] [--foreground]
 
 운영 배포(`main` 머지 뒤 npm 발행과 업데이트, 또는 폰 APK 설치)마다 새 번호를 붙입니다.
 
-1. 다음 미사용 beta 번호를 정합니다(예: `0.7.0-beta.7`). `git tag -l`, `git ls-remote --tags origin`, `gh release list`에 없는 번호여야 합니다.
+1. 다음 미사용 beta 번호를 정합니다(예: `0.8.0-beta.7`). `git tag -l`, `git ls-remote --tags origin`, `gh release list`에 없는 번호여야 합니다.
 2. `dev`에서 릴리스 단위 브랜치를 만들고 버전 커밋을 만듭니다. `package.json`의 `version`, `android/app/build.gradle.kts`의 `versionName`(같은 번호)과 `versionCode`(+1)를 바꿉니다. `CHANGELOG.md`의 `## Unreleased` 중 배포 항목을 `## <버전> - <날짜>` 절로 옮기고 사용자 변화, 호환성, 검증 결과, 알려진 문제를 씁니다. dev→main PR에는 `dev` 전체가 들어가므로 이때는 `## Unreleased` 항목을 모두 옮깁니다.
 3. 릴리스 단위 브랜치를 "main 반영 규칙"의 1단계로 `dev`에 머지하고 push한 뒤 `dev` → `main` PR을 엽니다. `dev`에 이번에 내보내지 않을 작업이 있으면 배포할 커밋에서 만든 릴리스 브랜치 → `main` PR을 열고, 그 이유를 PR 설명에 씁니다. 릴리스 커밋은 `dev`에도 머지하고, `dev`의 미배포 항목은 `## Unreleased`에 남깁니다.
 4. PR의 GitHub Actions CI가 통과하면 GitHub에서 merge commit으로 PR을 머지합니다. CI가 실패하면 머지·배포하지 않고 원인을 기록합니다. `main`에 로컬 머지하거나 직접 push하지 않습니다.
