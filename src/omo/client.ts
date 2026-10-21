@@ -10,6 +10,34 @@ export interface OmoEvent {
 	[key: string]: unknown;
 }
 
+/** Public S3 terminal categories. Native diagnostics never cross the UI boundary. */
+export const COMPACTION_FAILURE_KINDS = [
+	"invalid_model", "auth_missing", "auth_expired", "quota", "org_denied", "model_unavailable",
+	"refused", "timeout", "incomplete", "empty", "context_budget", "stale", "provider",
+] as const;
+export type CompactionFailureKind = typeof COMPACTION_FAILURE_KINDS[number];
+export type CompactionOutcome =
+	| { readonly status: "failed"; readonly failureKind: CompactionFailureKind }
+	| { readonly status: "cancelled" | "completed" };
+
+export function blockingCompaction(event: OmoEvent): boolean {
+	return event.blocking !== false && event.reason !== "speculative" && event.reason !== "idle";
+}
+
+/** Old engines have no structured failure; do not classify their raw error strings. */
+export function compactionOutcome(event: OmoEvent): CompactionOutcome {
+	const failure = event.failure;
+	const structured = typeof failure === "object" && failure !== null;
+	if (event.aborted === true && !structured && event.rejectionCause !== "cancelled-by-extension") return { status: "cancelled" };
+	const result = typeof event.result === "object" && event.result !== null && !Array.isArray(event.result);
+	const failed = structured || typeof event.errorMessage === "string" || event.accepted === false ||
+		(event.accepted !== true && !result);
+	if (!failed) return { status: "completed" };
+	const kind = structured && "kind" in failure ? failure.kind : undefined;
+	for (const known of COMPACTION_FAILURE_KINDS) if (kind === known) return { status: "failed", failureKind: known };
+	return { status: "failed", failureKind: "provider" };
+}
+
 export interface OmoResponse {
 	type: "response";
 	id: string;

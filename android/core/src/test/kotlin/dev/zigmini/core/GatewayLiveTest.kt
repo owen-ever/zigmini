@@ -2,11 +2,15 @@ package dev.zigmini.core
 
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import java.util.UUID
+import java.io.File
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
@@ -66,8 +70,8 @@ class GatewayLiveTest {
             token!!
         }
 
-    private fun controlPost(path: String) {
-        http.newCall(Request.Builder().url("${control!!}$path").post(ByteArray(0).toRequestBody()).build()).execute().use {
+    private fun controlPost(path: String, body: String = "") {
+        http.newCall(Request.Builder().url("${control!!}$path").post(body.toRequestBody()).build()).execute().use {
             assertTrue(it.isSuccessful, "control $path -> ${it.code}: ${it.body?.string()}")
         }
     }
@@ -184,13 +188,51 @@ class GatewayLiveTest {
             assertTrue(afterRestart.decisions.any { it.id == permission.id && it.status == "submitted" })
             assertTrue(afterRestart.decisions.any { it.id == fresh.id && it.permission })
 
+            println("SCENARIO compaction: actual Hub envelopes, duplicate terminal, cancellation and history replay")
+            val publicFixture = GatewayJson.parseToJsonElement(
+                File("src/test/resources/compaction-envelopes.json").readText(),
+            ).jsonObject
+            val compactRequestIds = mutableListOf<String>()
+            for ((scenario, values) in publicFixture) {
+                val expected = values.jsonArray
+                val requestId = expected.first().jsonObject.getValue("data").jsonObject.getValue("requestId").jsonPrimitive.content
+                compactRequestIds.add(requestId)
+                // The listener is subscribed before the fixture inserts native frames.
+                controlPost("/scenario", """{"case":"$scenario","requestId":"$requestId"}""")
+                for (value in expected) {
+                    val envelope = assertNotNull(parseEnvelope(value.toString()))
+                    val observed = frames.next(envelope.type, 15) { it.str("requestId") == requestId }
+                    assertEquals(envelope.str("kind"), observed.str("kind"))
+                    assertEquals(envelope.str("failureKind"), observed.str("failureKind"))
+                    assertEquals(envelope.str("action"), observed.str("action"))
+                    // Shared shipped-copy equality, not a separate prose snapshot.
+                    assertEquals(envelope.str("message"), observed.str("message"))
+                    assertTrue(!observed.toString().contains("PRIVATE_FIXTURE"))
+                }
+            }
+            frames.discardStates()
+            controlPost("/scenario", """{"case":"reconnect","requestId":"compact-reconnect"}""")
+            frames.nextState(GatewaySocket.State.CLOSED, 60)
+            frames.nextState(GatewaySocket.State.OPEN, 60)
+            frames.next("state.snapshot", 60)
+            assertTrue(socket.send(ClientMessages.historyGet(MAIN_CONV)))
+            val history = frames.next("history")
+            val compactionEvents = history.obj.getValue("events").jsonArray.map { assertNotNull(parseEnvelope(it.toString())) }
+                .filter { it.str("requestId") in compactRequestIds && (it.type == "notice" || it.type == "error") }
+            assertEquals(6, compactionEvents.size)
+            for (requestId in compactRequestIds) assertEquals(2, compactionEvents.count { it.str("requestId") == requestId })
+            assertEquals(1, compactionEvents.count { it.str("kind") == "compaction-failed" })
+            assertEquals(1, compactionEvents.count { it.str("kind") == "compaction-cancelled" })
+            assertEquals(1, compactionEvents.count { it.str("kind") == "compaction-completed" })
+            assertTrue(!compactionEvents.toString().contains("PRIVATE_FIXTURE"))
+
             println("SCENARIO revocation: trusted deletion invalidates the real app HTTP and socket credential")
             http.newCall(Request.Builder().url("${trusted!!}/api/devices/${deviceIdOf(credential!!)}").delete().build()).execute().use {
                 assertTrue(it.isSuccessful, "delete device -> ${it.code}")
             }
             frames.nextState(GatewaySocket.State.UNAUTHORIZED)
             assertEquals("none", api.status().state)
-            println("TASK10_ANDROID_SCENARIOS_EXECUTED=7 SKIPPED=0")
+            println("TASK10_ANDROID_SCENARIOS_EXECUTED=8 SKIPPED=0")
         } finally {
             socket.stop()
         }

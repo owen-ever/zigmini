@@ -87,6 +87,8 @@ export interface InboxServer {
 	readonly mainSessionId: string | null;
 	readonly gatewayPid: number | null;
 	waitRpc(label: string, predicate: (event: OmoEvent) => boolean, after?: number, timeoutMs?: number): Promise<OmoEvent>;
+	/** Display QA only: insert a synthetic native frame on the existing owning proxy. */
+	injectRpc(event: OmoEvent): void;
 	pair(): Promise<InboxDevice>;
 	restart(whileStopped?: () => Promise<void>): Promise<void>;
 	log(): string;
@@ -98,6 +100,8 @@ type RpcLink = {
 	upstream: WebSocket | null;
 	pending: string[];
 	mainOpens: Set<string>;
+	mainSessionId: string | null;
+	inject?: (event: OmoEvent) => void;
 	closed: ReturnType<typeof Promise.withResolvers<void>>;
 };
 
@@ -243,7 +247,7 @@ export async function startInboxServer(options: {
 				return server.upgrade(req, {
 					data: {
 						connectionId: req.headers.get("x-zgw-connection-id"),
-						upstream: null, pending: [], mainOpens: new Set(),
+						upstream: null, pending: [], mainOpens: new Set(), mainSessionId: null,
 						closed: Promise.withResolvers<void>(),
 					},
 				}) ? undefined : new Response("upgrade required", { status: 426 });
@@ -251,6 +255,7 @@ export async function startInboxServer(options: {
 			websocket: {
 				open(socket) {
 					const link = socket.data;
+					link.inject = (event) => socket.send(JSON.stringify(event));
 					rpcLinks.add(link);
 					const upstream = new WebSocket(active.url, {
 						headers: { Authorization: `Bearer ${active.token}`,
@@ -266,7 +271,10 @@ export async function startInboxServer(options: {
 						wire.push({ direction: "native-to-gateway", frame });
 						if (frame.type === "response" && typeof frame.id === "string" && link.mainOpens.delete(frame.id)) {
 							const data = frame.data as { sessionId?: unknown } | undefined;
-							if (frame.success === true && typeof data?.sessionId === "string") mainSessionId = data.sessionId;
+							if (frame.success === true && typeof data?.sessionId === "string") {
+								mainSessionId = data.sessionId;
+								link.mainSessionId = data.sessionId;
+							}
 						}
 						if (frame.type !== "response") {
 							rpcEvents.push(frame);
@@ -342,6 +350,12 @@ export async function startInboxServer(options: {
 		return {
 			webUrl, appUrl, dataDir, mainPath, ids, harness: active,
 			rpcEvents, waitRpc,
+			injectRpc(event) {
+				const owners = [...rpcLinks].filter((link) => link.mainSessionId !== null && link.mainSessionId === mainSessionId);
+				const owner = owners[0];
+				if (owners.length !== 1 || !owner?.inject || owner.mainSessionId === null) throw new Error("inbox_main_proxy_not_owned");
+				owner.inject({ ...event, sessionId: owner.mainSessionId });
+			},
 			get gatewayPid() { return gateway?.pid ?? null; },
 			get rpcCommands() { return wire.filter((event) => event.direction === "gateway-to-native").map((event) => event.frame); },
 			get mainSessionId() { return mainSessionId; },
