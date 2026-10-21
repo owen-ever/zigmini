@@ -69,7 +69,7 @@ The gateway runs the agent with the permission preset `full-access`. The agent d
    ```sh
    zigmini --version
    ```
-   - If the result is one version line that starts with a number (for example `0.8.0-beta.3`), go to step 15.
+   - If the result is one version line that starts with a number (for example `0.8.0-beta.6`), go to step 15.
    - If the result is `zsh: command not found: zigmini`, the Bun global command folder is not in PATH. Go to step 10.
 10. Put the Bun global command folder in PATH in the current terminal window. This command applies only to the current terminal window and changes no file.
     ```sh
@@ -177,7 +177,7 @@ Before the gateway hands a message to the engine, it checks the message for valu
 
 When it finds something, the gateway holds the message and does not send it. The gateway itself (not the engine) shows a "보안검사 결과" (security check result) card on the web and in the app. The card lists each value with its kind and its line and column in the message, and asks whether these values may be exposed. "보내기" (send) sends the original message to the engine unchanged. "보내지 않기" (don't send) drops it, and the web puts the text back into the input box so you can fix it. The values never reach the engine, its session files, the conversation history or the logs. Held messages live only in gateway memory: a gateway restart drops them without sending them, and the web card then says so.
 
-The check is on by default. Turn it off or on with "보안검사 켜짐/꺼짐" (Security check on/off) in the web settings. The setting is stored in `~/.zigmini/data/security-check` and survives a restart. With the check off, messages go to the engine without a check.
+The check is on by default. Turn it off or on with "보안검사 켜짐/꺼짐" (Security check on/off) in the web settings. The setting is stored in `~/.zigmini/data/security-check` and survives a restart. With the check off, messages go to the engine without a check. The list of kinds that the check finds is in [docs/security-check.md](docs/security-check.md).
 
 ## Update
 
@@ -207,9 +207,10 @@ An update to a version that does not support the zero-downtime switch (including
 
 | Command | What it does |
 |---|---|
-| `zigmini setup` | Installs |
+| `zigmini setup` | Installs. `--engine-only` installs only the engine, `--access <방식>` changes only the external access (`<방식>`: method) |
 | `zigmini start` | Registers the gateway and the bridge with launchd and starts them |
 | `zigmini stop` | Stops the gateway and the bridge |
+| `zigmini stop --uninstall` | Stops them and removes all launchd plists of this package |
 | `zigmini restart [gateway\|bridge]` | Restarts |
 | `zigmini status` | Shows the launchd state, the health and the permission consent state |
 | `zigmini doctor [--json] [--fix]` | Checks the whole state |
@@ -250,6 +251,19 @@ Sessions that open after a change use the new content. To apply it at once, run 
 4. If this does not help, look at the log folder `~/.zigmini/logs`.
 
 - If the gateway does not start and reports that there is no permission consent, run `zigmini consent`.
+
+### Known installation problems
+
+These problems are not fixed yet. Use the workaround until a fix is released.
+
+- **The wizard shows only "health 응답 없음" (no health response) in "게이트웨이 준비를 기다리는 중" (waiting for the gateway).** The gateway does not answer on the web port. The wizard stops after 600 seconds. Run `zigmini status` and `zigmini doctor`, and read `~/.zigmini/logs/gateway.log` and `~/.zigmini/logs/bridge.log`. If the engine is missing or broken, install only the engine again with `zigmini setup --engine-only --accept-license`, then run `zigmini doctor --fix`.
+- **The QR codes fail with "맥이 Wi-Fi에 연결되어 있는지 확인하세요" (check that the Mac is on Wi-Fi) at the end of the wizard.** You did not pick an external access method, so the app port is off. The Wi-Fi message is wrong in this case. Pick a method, then make the QR codes again:
+  ```sh
+  zigmini setup --access lan   # or tailscale, or domain --domain https://<도메인>
+  zigmini pair --apk
+  zigmini pair
+  ```
+- **After the installation the agent does not answer and shows no message.** The model account is probably not logged in. The wizard prints only one line, "모델 계정에 로그인하세요: …" (log in to the model account), and goes on without waiting. The `omo` command is not in PATH. Copy the whole `env … omo` command from that line, run it in a terminal on the Mac, type `/login` and finish the login. Then `zigmini setup` shows "모델 계정: 로그인됨" (model account: logged in). To print the line again, run `zigmini setup` again; it keeps the steps that are already done.
 - Old DB backups, unused engine versions and files left by updates appear in "정리" (Clean up) in the web screen settings. Only the items you select are deleted.
 
 ## Uninstall
