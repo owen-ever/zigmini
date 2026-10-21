@@ -7,7 +7,7 @@ A native app (Kotlin + Jetpack Compose) that gives the same conversation as the 
 ## Features (MVP)
 
 - **Device registration:** the app scans the phone registration QR code of the Mac (or takes the pasted enrollment text) and exchanges the one-time token for a device credential. The issued device secret is encrypted with an Android Keystore key and stored only on the phone. A device revoked on the Mac must register again with a new QR code.
-- **More than one gateway:** one app keeps several gateways and receives the notifications of all of them. Tapping a notification switches to its gateway.
+- **More than one gateway:** one app keeps several gateways and receives the notifications of all of them. Tapping a notification switches to its gateway. The work status screen (tap Zig in the header) lists the gateways when more than one is registered; tapping one switches the chat to it and closes the screen, and tapping the gateway in use changes nothing.
 - **Updates:** a version notice shows a new gateway version with an "업데이트" (Update) button (a change of the permission notice still needs consent on the Mac), and a new app version with a "내려받기" (Download) button.
 - **Chat:** shows the history of the `main` conversation, live answers, notices and errors. It also shows answer formatting (headings, lists, **bold**, `code`).
 - **Approval cards and question cards:** handles permission requests (approve/reject), choices, confirmations, inputs and ask_user_question question cards.
