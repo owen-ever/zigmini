@@ -27,7 +27,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -50,7 +49,14 @@ class CompactionNoticeScreenTest {
     }
 
     @Test
-    fun compactionNoticesRenderInBothThemesAndHistoryReplay() {
+    @Config(qualifiers = "w390dp-h844dp-notnight-xxhdpi")
+    fun compactionNoticesRenderInLightModeAndHistoryReplay() = renderCompactionNotices(false)
+
+    @Test
+    @Config(qualifiers = "w390dp-h844dp-night-xxhdpi")
+    fun compactionNoticesRenderInDarkModeAndHistoryReplay() = renderCompactionNotices(true)
+
+    private fun renderCompactionNotices(theme: Boolean) {
         // Given: the same public envelopes used by the gateway display fixture.
         val fixture = GatewayJson.parseToJsonElement(
             File("../core/src/test/resources/compaction-envelopes.json").readText(),
@@ -64,25 +70,22 @@ class CompactionNoticeScreenTest {
         for ((scenario, values) in fixture) {
             val envelopes = values.jsonArray.map { requireNotNull(parseEnvelope(it.toString())) }
             val messages = values.jsonArray.map { it.jsonObject.getValue("data").jsonObject.getValue("message").jsonPrimitive.content }
-            for (theme in listOf(false, true)) {
-                // When: live events or a reconnect history replace the same chat state.
-                rule.runOnIdle {
-                    RuntimeEnvironment.setQualifiers("w390dp-h844dp-xxhdpi-${if (theme) "night" else "notnight"}")
-                    chat = envelopes.fold(ChatState(omo = "ready")) { state, envelope -> state.apply(envelope) }
-                }
-                for (message in messages) {
-                    rule.onNodeWithText(message, substring = true).assertIsDisplayed()
-                    rule.onAllNodesWithText(message, substring = true).assertCountEquals(1)
-                }
-                assertFalse(chat.toString().contains("PRIVATE_FIXTURE"))
-                rule.onAllNodesWithText("PRIVATE_FIXTURE", substring = true).assertCountEquals(0)
-                shoot("compaction-$scenario-${if (theme) "dark" else "light"}")
-                rule.runOnIdle { chat = ChatState(omo = "ready").withHistory(envelopes) }
-                // Then: replay has the same messages once, without a renderer-specific fixture.
-                for (message in messages) rule.onAllNodesWithText(message, substring = true).assertCountEquals(1)
-                assertEquals(envelopes.size, chat.items.size)
-                shoot("compaction-$scenario-reconnect-${if (theme) "dark" else "light"}")
+            // When: live events or a reconnect history replace the same chat state.
+            rule.runOnIdle {
+                chat = envelopes.fold(ChatState(omo = "ready")) { state, envelope -> state.apply(envelope) }
             }
+            for (message in messages) {
+                rule.onNodeWithText(message, substring = true).assertIsDisplayed()
+                rule.onAllNodesWithText(message, substring = true).assertCountEquals(1)
+            }
+            assertFalse(chat.toString().contains("PRIVATE_FIXTURE"))
+            rule.onAllNodesWithText("PRIVATE_FIXTURE", substring = true).assertCountEquals(0)
+            shoot("compaction-$scenario-${if (theme) "dark" else "light"}")
+            rule.runOnIdle { chat = ChatState(omo = "ready").withHistory(envelopes) }
+            // Then: replay has the same messages once, without a renderer-specific fixture.
+            for (message in messages) rule.onAllNodesWithText(message, substring = true).assertCountEquals(1)
+            assertEquals(envelopes.size, chat.items.size)
+            shoot("compaction-$scenario-reconnect-${if (theme) "dark" else "light"}")
         }
     }
 }
