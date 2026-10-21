@@ -1,0 +1,36 @@
+    getServiceTier: () => ServiceTier | undefined;
+    /** Effective request tier (fast mode included). Defaults to `getServiceTier` when omitted. */
+    getEffectiveServiceTier?: () => ServiceTier | undefined;
+    getScopedModels: () => readonly ScopedModel[];
+    getAgentDir?: () => string;
+    isIdle: () => boolean;
+    isProjectTrusted: () => boolean;
+    getSignal: () => AbortSignal | undefined;
+    abort: (source?: "user" | "system") => void;
+    hasPendingMessages: () => boolean;
+    isCompacting: () => boolean;
+    checkReloadVeto?: () => Promise<ReloadVetoDecision>;
+    shutdown: () => void;
+    getContextUsage: () => ContextUsage | undefined;
+    getCompactionSettings: () => CompactionPreparation["settings"];
+    getCompactionModel?: () => Model<Api> | undefined;
+    getPromptCacheSafeWaitSeconds?: () => number | undefined;
+    getPromptCacheGoalBackstopMaxSeconds?: () => number;
+    onUserActivity?: (listener: (kind: UserActivityKind) => void) => () => void;
+    getPromptCacheKeepAliveSettings?: () => {
+        enabled: boolean;
+        maxRequestsPerSession: number;
+        maxCostUsdPerSession: number;
+        marginSeconds: number;
+    };
+    getLookAtSettings: () => {
+        enabled: boolean;
+        models: string[] | undefined;
+    };
+    getAskUserSettings?: () => {
+        enabled: boolean;
+        timeoutMinutes: number;
+    };
+    getBrowserEngine?: () => BrowserEngine | undefined;
+    getImageSettings: () => {
+        autoResize: boolean;

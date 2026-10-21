@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Keep the previous working context when compaction fails (bug 177). Accept text summaries only after a normal stop, no refusal or tool call, and a nonempty parsed body. Remove destructive checkpoint, emergency and overflow recovery bypasses. Remote failures after dispatch are terminal; valid native envelopes retain their own schema. Preserve current-model fit, revision checks and pending-message identity deduplication. Add actual-module regression and bounded mutation guards. This unit does not package a candidate, change installed engines or complete later live/UI gates.
+
 - Preserve structured Claude refusals through SDK classification wrappers and compaction summary errors (bug 177). Refusal explanations cannot trigger retries, account exhaustion or deterministic context reduction, including after partial output or with the retry-suppression prefix. Normal completion and usage accounting remain unchanged. This patch layers after engine revision 5; candidate packaging and deployment are separate gates.
 
 - Restrict automatic Sonnet/Luna preference to the existing Anthropic/OpenAI provider identities. Unknown providers retain their current model even when their model IDs look like Claude or GPT; explicit cross-provider compaction settings remain supported. Add dispatch-level regression and provider-identity mutation guards (bug 177).

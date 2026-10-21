@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "baselineCommit": "a547f246ff9a787bee9795b173dc2700424f7930",
+  "integrationCommit": "36dddb53b1c668979f5e992480ba9167dd9d7360",
+  "engineBaseline": "5.1.35-zgw.5",
+  "approvedPlanSha256": "418926aa92b9a1eed95f77714e4aa6db725c4849318b01de7a06377bbda7ad14",
+  "reconstructedManifestFiles": 36,
+  "reconstructedManifestMismatches": 0,
+  "priorPatches": [
+    {
+      "name": "model",
+      "sha256": "9277d3d8bfb59a56f4c39e84cf68a66cb058309dfe0007fd3ff347858d38cdcd"
+    },
+    {
+      "name": "refusal",
+      "sha256": "a9e6ee6c0f49faf195995d988948d9455fb218a52a369c64ab082db704328dae"
+    }
+  ],
+  "preservationPatchSha256": "e9f82da786358cf66a880f3523b57188dd975b5ccb714c8462d8e91856ed389b",
+  "files": [
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.js",
+      "preTask3Sha256": "9d92e41eed16c277dfb4490b9c4c955841ec9ba7b65dbcad09bbbb159e2a91d3",
+      "postTask3Sha256": "aced07389f21b76c2f7c35a41541ccab396e33c2fc05d17013b06606756aa6eb"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/index.js",
+      "preTask3Sha256": "0ad15ac2a16c8ab7edf986b6a4653f9302c1945e66a1a6f48d6b9ca24ed54b7f",
+      "postTask3Sha256": "fe94d5dfcdae9f00411642029b8ae40e982746f0fe544ef3d46809e4d5a72362"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-lifecycle.js",
+      "preTask3Sha256": "8ff27c815d2a33f1afbd23dd800157e3abad4324914d9cd776883122697ba003",
+      "postTask3Sha256": "c27cabce3751e2db42054bf51473673126366ce9aae5ed48dfeeef7066164f50"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-pipeline.js",
+      "preTask3Sha256": "9af989447ef4145f25e58fb421a42d98af5a544b5297c1b66f9577ca285c2fe9",
+      "postTask3Sha256": "4d87236638509c1e28b29e6964fbab92f91fa477543ecca48d3bd87c6a422cc7"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/emergency-prune.js",
+      "preTask3Sha256": "64487d2e21273bd5a735485507e12a10c1039e6ecde548722e8e2c4e4d3b4773",
+      "postTask3Sha256": "00b8ce5b493f8605abc2f96b1270f40e532f4bc94532c3bf06b18baa81d3b2fe"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.js",
+      "preTask3Sha256": "889de1c53e7fc891a099136866c831bd5dfe8ecc15b2dda8d354657e0ec1377b",
+      "postTask3Sha256": "77caf296560ac30a05a26a29ac090d5b71c6bdc32b802b1c49a74ac826521293"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/agent-session.js",
+      "preTask3Sha256": "beed55e2da03e4d8505bf430d3e7e0586879d63485ff1973399c94675fd1690f",
+      "postTask3Sha256": "2bf8fbdf3d9b14be9b65179a037654ec5b381ca38b222c6ee3a6c6a4ad406aad"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/types.d.ts",
+      "preTask3Sha256": "c40a8539c70deaa9f25adf826c258115f0f52a24a09dcec7bd126d2981d43045",
+      "postTask3Sha256": "5de4fa4f8e236a4cf6f06866dc17d85a5b32c8dc77fe31c0eae1ffc7656aefe9"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/context-reduction-handoff.js",
+      "preTask3Sha256": "e02c76847d5060bf9f1527786c0a545143bfc7c5a77ecc194341d48564ebaed1",
+      "postTask3Sha256": "df205aa25d56439e56ac275e6c903e4dccd812e1b5a2aea5450ae645115c2e76"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-responses-v2.js",
+      "preTask3Sha256": "9f937de797e3bdabaade5cf1b9dea1f87c7919c93edefe142cd8b2453669a7c4",
+      "postTask3Sha256": "c6df2819198363d31dcbf9f8654fd0dc8d2ed00c8c713d04e9b88b33ed4c675a"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.js",
+      "preTask3Sha256": "357781e9fc41f840c2048958a784be075595c1dce9c5cf716940bdfe771681d1",
+      "postTask3Sha256": "93702b16d3e351c812631cf541c175c85a8be1ba2515e8eedad08f54c4bdfcc1"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/extension-wiring.js",
+      "preTask3Sha256": "0612dc35d11ccee5b4b630dae9504f829ab81bf0aa4c8eab35d1aba617174a3f",
+      "postTask3Sha256": "c521dfa0dd9b6281ae84cd40e4bbfd2eea50874222a74c89fef97e88a93813d1"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/agent-session.d.ts",
+      "preTask3Sha256": "d669bdf3c71d5bef8d4491c912e83fc4229704b0fccfb42932d8a1f924edc8c6",
+      "postTask3Sha256": "7e8e254b9c03929b306156fde5b91216df78a9da4f59c94ab184a6669362d6a7"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/speculative.d.ts",
+      "preTask3Sha256": "826ec46e212f2378a68bf55fa2ba1b406d6a225e81549983361cf54480388f32",
+      "postTask3Sha256": "b06418c8a6a51bc3af99017bdb04e818e1a37cf396cf6963948b5fafb9803f4d"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote.d.ts",
+      "preTask3Sha256": "d4ea95dbd8f857dfeb5120e5bec35865d78cbb79fe4d59f5cae2ffbe4baa1e66",
+      "postTask3Sha256": "b4873967e45f53cf0647301a486176263e6a5db0843028002990d7f192b443cf"
+    },
+    {
+      "path": "@code-yeongyu/senpi/dist/core/extensions/builtin/compaction/openai-remote-timeout.d.ts",
+      "preTask3Sha256": "f31c61df9f81ff3b7bacf4565463fc5f582b604cc40a5cd81b2f72c5fe2015db",
+      "postTask3Sha256": "63f2cac427f164e65feb58fcd413d6b09f6c4010d8b176971ee716f3a75201bc"
+    }
+  ],
+  "fixtureOrigin": "Read-only pristine and .5 source; all manifest .5 patches reconstructed exactly before task1 model then task2 refusal then task3 preservation.",
+  "liveCalls": 0,
+  "candidateBuilt": false
+}

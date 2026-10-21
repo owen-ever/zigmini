@@ -1,0 +1,159 @@
+import { deepStrictEqual, strictEqual } from "node:assert/strict";
+import { load, PATCH, type Modules, type Observation, type Scenario } from "../fixtures/engine-compaction-preservation.ts";
+import type { Guard, MutationOperator, MutationRegion } from "../fixtures/mutation.ts";
+export { load };
+
+function preserved(result: Observation, kind: string, dispatches = 1): void {
+	strictEqual(result.accepted, false);
+	strictEqual(result.aborted, false);
+	strictEqual(result.failure?.kind, kind);
+	deepStrictEqual(result.after.slice(0, result.before.length), result.before);
+	for (const entry of result.sourceBefore) deepStrictEqual(result.sourceAfter.find((current) => current.id === entry.id), entry);
+	deepStrictEqual(result.pendingAfter, result.pending);
+	strictEqual(result.sourceAfter.filter((entry) => entry.type === "compaction").length, 0);
+	deepStrictEqual([result.counts.checkpoint, result.counts.invalidate, result.counts.continuation], [0, 0, 0]);
+	strictEqual(result.counts.text, dispatches);
+	strictEqual(result.events.filter((event) => event.accepted).length, 0);
+}
+const failures: readonly { readonly name: string; readonly kind: string; readonly scenario: Scenario; readonly dispatches?: number }[] = [
+	{ name: "length", kind: "incomplete", scenario: { response: { stopReason: "length" } } },
+	{ name: "partial error", kind: "provider", scenario: { response: { stopReason: "error", errorMessage: "connection reset by peer" } } },
+	{ name: "empty", kind: "empty", scenario: { response: { content: [] } } },
+	{ name: "empty after parsing", kind: "empty", scenario: { response: { content: [{ type: "text", text: "<summary> </summary>" }] } } },
+	{ name: "intent without body", kind: "empty", scenario: { response: { content: [{ type: "text", text: "<task-intent>PUBLIC_INTENT</task-intent>" }] } } },
+	{ name: "tool use with text", kind: "incomplete", scenario: { response: { stopReason: "toolUse", content: [{ type: "text", text: "PUBLIC_PARTIAL" }, { type: "toolCall", id: "public-call", name: "read", arguments: {} }] } } },
+	{ name: "stop with tool call", kind: "incomplete", scenario: { response: { content: [{ type: "text", text: "PUBLIC_PARTIAL" }, { type: "toolCall", id: "public-call", name: "read", arguments: {} }] } } },
+	{ name: "unsignalled abort", kind: "incomplete", scenario: { response: { stopReason: "aborted" } } },
+	{ name: "refusal with 429", kind: "refused", scenario: { response: { stopReason: "error", stopDetails: { type: "refusal" }, errorMessage: "429 connection" } } },
+	{ name: "refusal with retry prefix", kind: "refused", scenario: { response: { stopReason: "error", stopDetails: { type: "refusal" }, errorMessage: "fixture-no-retry:429 connection" } } },
+	{ name: "refusal with normal stop", kind: "refused", scenario: { response: { stopDetails: { type: "refusal" } } } },
+	{ name: "timeout", kind: "timeout", scenario: { providerFailure: "timeout" } },
+	...["auth_missing", "auth_expired", "quota", "org_denied", "model_unavailable"].map((kind) => ({ name: `auth ${kind}`, kind, scenario: { authFailure: kind }, dispatches: 0 })),
+	...["quota", "org_denied", "model_unavailable", "context_budget"].map((kind) => ({ name: `provider ${kind}`, kind, scenario: { providerFailure: kind } })),
+	...["quota", "org_denied", "auth_expired"].map((kind) => ({ name: `structured response ${kind}`, kind, scenario: { response: { stopReason: "error", content: [], errorMessage: "HTTP 429 connection reset", failure: { kind } } } })),
+	{ name: "active fit", kind: "context_budget", scenario: { oversized: true } },
+	{ name: "changed active model fit", kind: "context_budget", scenario: { fitModelWindow: 100 } },
+];
+export const GUARDS: readonly Guard<Modules>[] = [
+	...[false, true].flatMap((output) => [false, true].map((prefix) => ({
+		name: `actual SDK refusal output=${output} prefix=${prefix} remains terminal through common apply`,
+		run: async (modules: Modules) => preserved(await modules.run({ sdkRefusal: { output, prefix }, concurrent: "pending" }), "refused"),
+	}))),
+	...(["length", "toolUse", "aborted"] as const).map((stopReason) => ({
+		name: `core default rejects ${stopReason} at the actual stream result boundary`,
+		run: async (modules: Modules) => preserved(await modules.run({ coreDefault: true, response: { stopReason }, concurrent: "pending" }), "incomplete"),
+	})),
+	{ name: "core default accepts a normal body through common fit and pending checks", run: async (modules) => {
+		const result = await modules.run({ coreDefault: true, concurrent: "pending" });
+		strictEqual(result.accepted, true);
+		strictEqual(result.counts.text, 1);
+		deepStrictEqual(result.pendingAfter, result.pending);
+		strictEqual(result.dispatches[0]?.purpose, "auxiliary");
+	} },
+	{ name: "core default rejects refusal metadata even with a normal stop", run: async (modules) => preserved(await modules.run({ coreDefault: true, response: { stopDetails: { type: "refusal" } } }), "refused") },
+	...failures.map(({ name, kind, scenario, dispatches }) => ({
+		name: `retains three independent projections when ${name} fails`,
+		run: async (modules: Modules) => preserved(await modules.run({ ...scenario, concurrent: "pending", reason: "overflow" }), kind, dispatches),
+	})),
+	...(["manual", "threshold", "overflow"] as const).map((reason) => ({
+		name: `applies one valid ${reason} summary with identity-deduped pending input`,
+		run: async (modules: Modules) => {
+			const result = await modules.run({ reason, concurrent: "pending" });
+			strictEqual(result.accepted, true);
+			strictEqual(result.counts.text, 1);
+			strictEqual(result.counts.invalidate, 1);
+			strictEqual(result.sourceAfter.filter((entry) => entry.type === "compaction").length, 1);
+			deepStrictEqual(result.pendingAfter, result.pending);
+			for (const entry of result.sourceBefore) deepStrictEqual(result.sourceAfter.find((current) => current.id === entry.id), entry);
+			strictEqual(result.dispatches[0]?.purpose, "auxiliary");
+		},
+	})),
+	{ name: "stale revision preserves newly persisted input without rewind", run: async (modules) => preserved(await modules.run({ concurrent: "persisted" }), "stale") },
+	{ name: "manual failure reaches the caller as failure rather than cancellation", run: async (modules) => {
+		const result = await modules.run({ providerFailure: "quota" });
+		preserved(result, "quota");
+		strictEqual(result.manualFailureKind, "quota");
+	} },
+	{ name: "accepted summary deduplicates the same pending identity in both preservation sources", run: async (modules) => {
+		const result = await modules.run({ concurrent: "pending-duplicate" });
+		strictEqual(result.accepted, true);
+		deepStrictEqual(result.pendingAfter, result.pending);
+		strictEqual(result.sourceAfter.length, result.sourceBefore.length + 1);
+	} },
+	{ name: "common apply rejects an empty precomputed candidate", run: async (modules) => preserved(await modules.run({ precomputedEmpty: true }), "empty", 0) },
+	{ name: "stale replacement is not rewound to an older snapshot", run: async (modules) => {
+		const result = await modules.run({ concurrent: "replacement" });
+		strictEqual(result.accepted, false);
+		strictEqual(result.failure?.kind, "stale");
+		deepStrictEqual(result.after, result.before.slice(1));
+		strictEqual(result.counts.invalidate, 0);
+		strictEqual(result.counts.continuation, 0);
+	} },
+	{ name: "actual abort is cancellation without checkpoint or continuation", run: async (modules) => {
+		const result = await modules.run({ abort: true, concurrent: "pending", reason: "overflow" });
+		strictEqual(result.accepted, false);
+		strictEqual(result.aborted, true);
+		strictEqual(result.failure, undefined);
+		deepStrictEqual(result.after.slice(0, result.before.length), result.before);
+		deepStrictEqual(result.pendingAfter, result.pending);
+		deepStrictEqual([result.counts.checkpoint, result.counts.invalidate, result.counts.continuation], [0, 0, 0]);
+	} },
+	...(["endpoint", "v2", "websocket"] as const).flatMap((remote) => [
+		{ name: `native ${remote} envelope passes the common apply separately from text`, run: async (modules: Modules) => {
+			const result = await modules.run({ remote, concurrent: "pending" });
+			strictEqual(result.accepted, true);
+			deepStrictEqual([result.counts.remote, result.counts.text, result.counts.invalidate], [1, 0, 1]);
+			const entry = result.sourceAfter.find((entry) => entry.type === "compaction");
+			strictEqual(entry?.details !== undefined, true);
+			deepStrictEqual(result.pendingAfter, result.pending);
+		} },
+		...(["quota", "timeout", "malformed"] as const).map((remoteFailure) => ({
+			name: `native ${remote} ${remoteFailure} after dispatch cannot fall back`,
+			run: async (modules: Modules) => {
+				const result = await modules.run({ remote, remoteFailure, concurrent: "pending" });
+				preserved(result, remoteFailure === "malformed" ? "provider" : remoteFailure, 0);
+				strictEqual(result.counts.remote, 1);
+			},
+		})),
+	]),
+	{ name: "remote pre-dispatch ineligible uses only same-model text", run: async (modules) => {
+		const result = await modules.run({ remote: "ineligible" });
+		strictEqual(result.accepted, true);
+		deepStrictEqual([result.counts.remote, result.counts.text], [0, 1]);
+	} },
+	{ name: "failed idle warm summary is inherited without a second dispatch", run: async (modules) => preserved(await modules.run({ warm: true, providerFailure: "quota" }), "quota") },
+	{ name: "blocking failure cannot resume queued work", run: async (modules) => preserved(await modules.run({ blocking: true, providerFailure: "quota" }), "quota") },
+	{ name: "blocking inherits failed idle warm work without a second dispatch", run: async (modules) => preserved(await modules.run({ warm: true, blocking: true, providerFailure: "quota" }), "quota") },
+	...(["quota", "timeout", "malformed"] as const).map((remoteFailure) => ({
+		name: `blocking remote ${remoteFailure} is terminal after exactly one dispatch`,
+		run: async (modules: Modules) => {
+			const result = await modules.run({ blocking: true, remote: "endpoint", remoteFailure });
+			preserved(result, remoteFailure === "malformed" ? "provider" : remoteFailure, 0);
+			strictEqual(result.counts.remote, 1);
+		},
+	})),
+	...[false, true].map((breaker) => ({
+		name: `context handoff with breaker=${breaker} never truncates or resumes after failure`,
+		run: async (modules: Modules) => {
+			const result = await modules.context(breaker);
+			deepStrictEqual(result.after, result.before);
+			strictEqual(result.continued, 0);
+			strictEqual(result.compact, breaker ? 0 : 1);
+			strictEqual(result.aborted > 0, true);
+		},
+	})),
+];
+
+export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: PATCH, anchor: '+    if (response && isRefusalStop(response))', lines: 2 },
+	{ file: PATCH, anchor: '+    if (!response || !isAssistantMessage(response)', lines: 2 },
+	{ file: PATCH, anchor: '+    if (!parsed.summaryText.trim())', lines: 2 },
+	{ file: PATCH, anchor: '+                    if (remote.status === "failed")', lines: 2 },
+	{ file: PATCH, anchor: '+                    if (failure !== undefined)', lines: 2 },
+	{ file: PATCH, anchor: '+    const marked = markOpenAiRemoteReplayBoundary(input.event.messages', lines: 1 },
+	{ file: PATCH, anchor: '+            if (typeof compactionResult.summary !== "string"', lines: 1 },
+];
+export const MUTATION_OPERATORS: readonly MutationOperator[] = [
+	{ name: "source-prefix-removal", pattern: /input\.event\.messages/g, replace: () => "input.event.messages.slice(1)" },
+	{ name: "refusal-acceptance", pattern: /if \(response && isRefusalStop\(response\)\)/g, replace: () => "if (false)" },
+];

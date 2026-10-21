@@ -1,0 +1,61 @@
+        if (event.type === "retry_fallback_exhausted" && usageLimitScope(event.lastError) === "account") {
+            event = {
+                ...event,
+                lastError: new AccountUsageLimitError(this.model?.provider ?? "", event.lastError).message,
+            };
+        }
+        if (event.type === "agent_end") {
+            event = {
+                ...event,
+                messages: event.messages.map((message) => message.role === "assistant" ? describeUsageLimitMessage(message) : message),
+            };
+        }
+        // Keep provider text on the engine message for classification and in session.log,
+        // but publish only the existing user-facing description to clients.
+        if ((event.type === "message_end" || event.type === "message_start" || event.type === "message_update") &&
+            event.message.role === "assistant") {
+            const message = describeUsageLimitMessage(event.message);
+            event =
+                event.type === "message_update"
+                    ? {
+                        ...event,
+                        message,
+                        assistantMessageEvent: {
+                            ...event.assistantMessageEvent,
+                            ...("error" in event.assistantMessageEvent ? { error: message } : {}),
+                            ...("partial" in event.assistantMessageEvent ? { partial: message } : {}),
+                        },
+                    }
+                    : { ...event, message };
+        }
+        for (const l of [...this._eventListeners]) {
+            l(event);
+        }
+    }
+    async _emitSessionCompactFailed(event) {
+        if (this._extensionRunner.hasHandlers("session_compact_failed")) {
+            await this._extensionRunner.emit({
+                type: "session_compact_failed",
+                ...event,
+            });
+        }
+    }
+    /** Mirror stuck-prone lifecycle transitions into logs/session.log (content-free). */
+    _logSessionEvent(event) {
+        if (event.type === "compaction_start") {
+            const previousAttempt = this._activeCompactionLogAttempt;
+            if (previousAttempt) {
+                const tokensAfter = this._estimateCompactionLogTokens("persisted");
+                this._sessionLogger.info("compaction_decision", {
+                    attemptId: previousAttempt.id,
+                    reason: previousAttempt.reason,
+                    mode: previousAttempt.reason === "manual" ? "manual" : "auto",
+                    action: "compact",
+                    disposition: "superseded",
+                    accepted: false,
+                    skipped: true,
+                    aborted: true,
+                    willRetry: false,
+                    tokensBefore: previousAttempt.tokensBefore,
+                    tokensAfter,
+                });
