@@ -1,0 +1,23 @@
+status: exited_1 exit_code: 1
+(no new output)
+First completed monitor output was read once before this status snapshot.
+Raw decisive excerpts (home prefix scrubbed only):
+
+error: omo bridge exited before ready. output:
+omo bridge: using /tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7
+EACCES: permission denied, posix_spawn '/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7'
+    path: "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7",
+ syscall: "posix_spawn",
+   errno: -13,
+    code: "EACCES"
+
+error: Cannot find module '/private/tmp/@earendil-works/pi-ai/dist/providers/anthropic.models.js' from '~/Developer/zigmini-gateway-compaction-784504a7-runtime/test/fixtures/compaction-policy.ts'
+
+ 0 pass
+ 11 fail
+Ran 11 tests across 2 files. [1.69s]
+C33_NATIVE_EXIT=1
+
+Cause: ZGW_OMO_BIN named the candidate directory, not its executable.
+Correction: select the package-bound node_modules/omo-ai/bin/omo.js.
+No candidate bytes or production code changed.

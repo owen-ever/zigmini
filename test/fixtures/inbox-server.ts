@@ -130,6 +130,7 @@ export async function cleanupInbox(
 export async function startInboxServer(options: {
 	omoBin?: string;
 	modelFixture?: string;
+	modelGeometry?: { readonly contextWindow: number; readonly maxTokens: number };
 	extensions?: readonly string[];
 	approvalTimeoutMs?: number;
 	/** Select a test gateway generation without replacing its native host or data. */
@@ -226,7 +227,8 @@ export async function startInboxServer(options: {
 		return stopPromise;
 	};
 	try {
-		harness = await startHarness({ omoBin: options.omoBin, workUrl: webUrl, extensions: options.extensions, modelFixture: options.modelFixture });
+		harness = await startHarness({ omoBin: options.omoBin, workUrl: webUrl, extensions: options.extensions,
+			modelFixture: options.modelFixture, modelGeometry: options.modelGeometry });
 		const active = harness;
 		const mainPath = join(active.sessionDir, "zgw-main.jsonl");
 		const ids = seedInbox(dataDir, mainPath);

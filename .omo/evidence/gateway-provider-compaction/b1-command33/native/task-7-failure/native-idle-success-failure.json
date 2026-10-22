@@ -1,0 +1,57 @@
+{
+  "error": "The operation timed out.",
+  "frames": [
+    {
+      "type": "agent_settled",
+      "sessionId": "rpc-1",
+      "resultPresent": false
+    },
+    {
+      "type": "compaction_start",
+      "reason": "extension",
+      "requestId": "9f3b4e68-2e9d-47d5-b745-f56dcbfd511a",
+      "sessionId": "rpc-1",
+      "resultPresent": false
+    }
+  ],
+  "transmitted": [
+    {
+      "v": 1,
+      "id": "emvjazbf6a",
+      "ts": "2026-10-22T08:52:43.794Z",
+      "conv": "main",
+      "type": "notice",
+      "data": {
+        "message": "작업을 중단했습니다.",
+        "level": "info"
+      },
+      "seq": 8
+    },
+    {
+      "v": 1,
+      "id": "emvjazbhfd",
+      "ts": "2026-10-22T08:52:43.875Z",
+      "conv": "main",
+      "type": "session.compaction",
+      "data": {
+        "status": "running",
+        "requestId": "9f3b4e68-2e9d-47d5-b745-f56dcbfd511a"
+      },
+      "seq": 10
+    },
+    {
+      "v": 1,
+      "id": "emvjazbhfe",
+      "ts": "2026-10-22T08:52:43.875Z",
+      "conv": "main",
+      "type": "notice",
+      "data": {
+        "kind": "compaction-started",
+        "level": "info",
+        "requestId": "9f3b4e68-2e9d-47d5-b745-f56dcbfd511a",
+        "message": "대화 내용을 요약하고 있습니다. 완료될 때까지 기다려 주세요."
+      },
+      "seq": 11
+    }
+  ]
+}

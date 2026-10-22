@@ -1,0 +1,506 @@
+{
+  "schema": 1,
+  "command": 33,
+  "recordedBy": "parent after source ownership handoff",
+  "baseCommit": "f85e76382b8f0a5b77582cb0d51f6af7a1282416",
+  "packagingCommit": "758d517fb0baca542a34418c295487bdfe07a2c2",
+  "sourceHashes": [
+    {
+      "path": "test/runtime/compaction-gateway.test.ts",
+      "sha256": "05a6f41639b3d184a2dc0a22ddad6f14640c85d15da115b3930fd32a764fe694",
+      "pureLines": 217
+    },
+    {
+      "path": "test/fixtures/compaction-runtime-model.ts",
+      "sha256": "97cd7cb6f794dfccdc0b83dfc9bed8ba46efbab21a8680a66586aaaacee51082",
+      "pureLines": 81
+    },
+    {
+      "path": "test/fixtures/inbox-server.ts",
+      "sha256": "e3d0dfd18c582b3f4df1a9e49fbffc144940b26cf5b28b7cd223ee91a2705a92",
+      "pureLines": 394
+    }
+  ],
+  "candidate": {
+    "path": "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7",
+    "executable": "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7/node_modules/omo-ai/bin/omo.js",
+    "actualRevision": 7,
+    "manifestSha256": "03d28eece123677f0043c81454c0715d7b55685de384589bcec800d89d5f3c76",
+    "manifestFileCount": 61,
+    "manifestFullFileHashesVerified": true,
+    "preparedTree": {
+      "algorithm": "sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])",
+      "sha256": "1fd985e3a533e94fa0b368b498fafc581db138fe5b2f43a62d5c49e3cb208eba",
+      "files": 28593,
+      "links": 13,
+      "bytes": 459067832
+    },
+    "preparedGraph": {
+      "sha256": "b238c2d49af0ebb07b8724875c27e2b315c965575f5ffc2ae0a67e462848d75f",
+      "nodeCount": 1745,
+      "edgeCount": 5915,
+      "cli": "node_modules/@code-yeongyu/senpi/dist/cli.js",
+      "executable": "node_modules/omo-ai/bin/omo.js"
+    },
+    "bindingTime": "Before native checks; matched completed package candidate7.json receipt.",
+    "candidateEdits": 0,
+    "previousCandidateEdits": 0,
+    "postRunRebinding": "Not repeated after parent takeover directive."
+  },
+  "latestOutcome": {
+    "native": "이미 실행 중이던 최신 수정 실행이 11/11 통과했습니다. 재실행하지 않았습니다.",
+    "monitor": "mon_442SY02RKB2HEDYQ",
+    "exitCode": 0,
+    "passed": 11,
+    "failed": 0,
+    "expectCalls": 886,
+    "seconds": 37.86,
+    "originalEightGroupsPreserved": true,
+    "finalTypecheck": {
+      "monitor": "mon_BYDCKEY7R3DRERMF",
+      "exitCode": 0,
+      "command": "bun run typecheck",
+      "runtime": "Bun1.4.2 / TypeScript7.0.2"
+    },
+    "targetedUnit": {
+      "monitor": "mon_Z0WM4PPFHWXT8DHS",
+      "passed": 109,
+      "failed": 0,
+      "exitCode": 0,
+      "reuseReason": "Final edits are limited to native runtime/model/inbox fixtures; targeted preservation and WorkWatcher source inputs did not change."
+    }
+  },
+  "nativeExecution": {
+    "path": "actual .7 native CLI -> bridge -> owning RPC proxy -> real gateway Hub/Store -> app WebSocket",
+    "syntheticBoundary": "Existing fake HTTP provider only; no real credentials/provider calls.",
+    "geometry": {
+      "contextWindow": 1000000,
+      "maxTokens": 128000,
+      "thresholdTokens": 800000,
+      "initialSourceTokens": 700000,
+      "reserveTokens": 16384,
+      "keepRecentTokens": 20000,
+      "fakeCompletedMainUsage": {
+        "input": 800001,
+        "output": 10
+      },
+      "policyChanged": false,
+      "existingProbeChanged": false
+    },
+    "idleTrigger": "Actual completed main agent_end arms native armIdleApply. No compact RPC or invented idle frames in idle cases.",
+    "idleFailure": "Explicit oversized fake summary reaches native unchanged active-fit rejection: would-overflow/context_budget, not cancellation.",
+    "blockingControl": "After the first turn settles, append200000 tokens of public user history through existing native RPC; next prompt starts actual pre_prompt compaction and consumes the held summary.",
+    "serialization": "Actual received start/end both retain blocking=false in both idle cases.",
+    "dedupe": "Replay actual observed start/end through existing injectRpc; real get_commands response on same owning RPC connection is the ordering barrier before history.get.",
+    "persistence": "Gateway history protocol reads actual stored events; no external production DB reader.",
+    "cases": [
+      {
+        "name": "idle-success",
+        "frames": [
+          {
+            "type": "compaction_start",
+            "reason": "extension",
+            "blocking": false,
+            "requestId": "49e4d6e0-1c95-4265-b8cc-8ee48cacb20f",
+            "sessionId": "rpc-1",
+            "resultPresent": false
+          },
+          {
+            "type": "compaction_end",
+            "reason": "extension",
+            "blocking": false,
+            "aborted": false,
+            "willRetry": false,
+            "requestId": "49e4d6e0-1c95-4265-b8cc-8ee48cacb20f",
+            "accepted": true,
+            "sessionId": "rpc-1",
+            "resultPresent": true
+          }
+        ],
+        "stored": [],
+        "transmitted": [],
+        "counts": {
+          "native": 2,
+          "replayed": 2,
+          "stored": 0,
+          "transmitted": 0
+        },
+        "watcher": {
+          "reason": "stopped",
+          "compactionFailures": 0
+        }
+      },
+      {
+        "name": "idle-context-budget",
+        "frames": [
+          {
+            "type": "compaction_start",
+            "reason": "extension",
+            "blocking": false,
+            "requestId": "bb9c5d4e-a4e4-4e9a-a65c-8a2f638482b7",
+            "sessionId": "rpc-1",
+            "resultPresent": false
+          },
+          {
+            "type": "compaction_end",
+            "reason": "extension",
+            "blocking": false,
+            "aborted": false,
+            "willRetry": false,
+            "requestId": "bb9c5d4e-a4e4-4e9a-a65c-8a2f638482b7",
+            "accepted": false,
+            "rejectionCause": "would-overflow",
+            "failure": {
+              "kind": "context_budget"
+            },
+            "errorMessage": "Compaction rejected: the produced summary would still overflow the model context window. Reduce context (e.g. /new, drop attachments) or switch to a larger-context model.",
+            "sessionId": "rpc-1",
+            "resultPresent": false
+          }
+        ],
+        "stored": [],
+        "transmitted": [],
+        "counts": {
+          "native": 2,
+          "replayed": 2,
+          "stored": 0,
+          "transmitted": 0
+        },
+        "watcher": {
+          "reason": "stopped",
+          "compactionFailures": 0
+        }
+      },
+      {
+        "name": "blocking-warm",
+        "frames": [
+          {
+            "type": "compaction_start",
+            "reason": "pre_prompt",
+            "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+            "sessionId": "rpc-1",
+            "resultPresent": false
+          },
+          {
+            "type": "compaction_end",
+            "reason": "pre_prompt",
+            "aborted": false,
+            "willRetry": false,
+            "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+            "accepted": true,
+            "sessionId": "rpc-1",
+            "resultPresent": true
+          }
+        ],
+        "stored": [
+          {
+            "v": 1,
+            "id": "h14",
+            "ts": "2026-10-22T08:59:22.823Z",
+            "conv": "main",
+            "type": "session.compaction",
+            "data": {
+              "status": "running",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7"
+            },
+            "seq": 14
+          },
+          {
+            "v": 1,
+            "id": "h15",
+            "ts": "2026-10-22T08:59:22.823Z",
+            "conv": "main",
+            "type": "notice",
+            "data": {
+              "kind": "compaction-started",
+              "level": "info",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+              "message": "대화 내용을 요약하고 있습니다. 완료될 때까지 기다려 주세요."
+            },
+            "seq": 15
+          },
+          {
+            "v": 1,
+            "id": "h16",
+            "ts": "2026-10-22T08:59:22.828Z",
+            "conv": "main",
+            "type": "session.compaction",
+            "data": {
+              "status": "completed",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+              "accepted": true
+            },
+            "seq": 16
+          },
+          {
+            "v": 1,
+            "id": "h17",
+            "ts": "2026-10-22T08:59:22.828Z",
+            "conv": "main",
+            "type": "notice",
+            "data": {
+              "kind": "compaction-completed",
+              "level": "info",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+              "message": "대화 요약을 완료했습니다. 같은 세션에서 계속합니다."
+            },
+            "seq": 17
+          }
+        ],
+        "transmitted": [
+          {
+            "v": 1,
+            "id": "emvjb7vbbg",
+            "ts": "2026-10-22T08:59:22.823Z",
+            "conv": "main",
+            "type": "session.compaction",
+            "data": {
+              "status": "running",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7"
+            },
+            "seq": 14
+          },
+          {
+            "v": 1,
+            "id": "emvjb7vbbh",
+            "ts": "2026-10-22T08:59:22.823Z",
+            "conv": "main",
+            "type": "notice",
+            "data": {
+              "kind": "compaction-started",
+              "level": "info",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+              "message": "대화 내용을 요약하고 있습니다. 완료될 때까지 기다려 주세요."
+            },
+            "seq": 15
+          },
+          {
+            "v": 1,
+            "id": "emvjb7vbgi",
+            "ts": "2026-10-22T08:59:22.828Z",
+            "conv": "main",
+            "type": "session.compaction",
+            "data": {
+              "status": "completed",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+              "accepted": true
+            },
+            "seq": 16
+          },
+          {
+            "v": 1,
+            "id": "emvjb7vbgj",
+            "ts": "2026-10-22T08:59:22.828Z",
+            "conv": "main",
+            "type": "notice",
+            "data": {
+              "kind": "compaction-completed",
+              "level": "info",
+              "requestId": "267a97e0-3c92-4290-aeb8-02e4fd33b1b7",
+              "message": "대화 요약을 완료했습니다. 같은 세션에서 계속합니다."
+            },
+            "seq": 17
+          }
+        ],
+        "counts": {
+          "native": 2,
+          "replayed": 2,
+          "stored": 4,
+          "transmitted": 4
+        },
+        "watcher": {
+          "reason": "stopped",
+          "compactionFailures": 0
+        }
+      }
+    ],
+    "manual": [
+      {
+        "mode": "normal",
+        "accepted": true,
+        "aborted": false,
+        "sameNativeIdentity": true,
+        "sameDurablePath": true,
+        "originalRecordsPreserved": 134,
+        "activePrefixPreserved": false,
+        "pendingSourceCount": 1,
+        "nextPayloadFacts": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "restartedGateway": true,
+        "explicitRecovery": true,
+        "summaryRequests": 1,
+        "waitCounts": {
+          "stored": 4,
+          "transmitted": 4,
+          "replayedActualFrames": 2
+        }
+      },
+      {
+        "mode": "refusal",
+        "accepted": false,
+        "aborted": false,
+        "failure": {
+          "kind": "provider",
+          "provider": "fake",
+          "model": "fake-1"
+        },
+        "sameNativeIdentity": true,
+        "sameDurablePath": true,
+        "originalRecordsPreserved": 134,
+        "activePrefixPreserved": true,
+        "pendingSourceCount": 1,
+        "nextPayloadFacts": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "restartedGateway": true,
+        "explicitRecovery": true,
+        "summaryRequests": 1,
+        "waitCounts": {
+          "stored": 4,
+          "transmitted": 4,
+          "replayedActualFrames": 2
+        }
+      },
+      {
+        "mode": "timeout",
+        "accepted": false,
+        "aborted": false,
+        "failure": {
+          "kind": "provider",
+          "provider": "fake",
+          "model": "fake-1"
+        },
+        "sameNativeIdentity": true,
+        "sameDurablePath": true,
+        "originalRecordsPreserved": 134,
+        "activePrefixPreserved": true,
+        "pendingSourceCount": 1,
+        "nextPayloadFacts": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "restartedGateway": true,
+        "explicitRecovery": true,
+        "summaryRequests": 4,
+        "waitCounts": {
+          "stored": 4,
+          "transmitted": 4,
+          "replayedActualFrames": 2
+        }
+      },
+      {
+        "mode": "partial",
+        "accepted": false,
+        "aborted": false,
+        "failure": {
+          "kind": "incomplete",
+          "provider": "fake",
+          "model": "fake-1"
+        },
+        "sameNativeIdentity": true,
+        "sameDurablePath": true,
+        "originalRecordsPreserved": 134,
+        "activePrefixPreserved": true,
+        "pendingSourceCount": 1,
+        "nextPayloadFacts": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "restartedGateway": true,
+        "explicitRecovery": true,
+        "summaryRequests": 1,
+        "waitCounts": {
+          "stored": 4,
+          "transmitted": 4,
+          "replayedActualFrames": 2
+        }
+      },
+      {
+        "mode": "empty",
+        "accepted": false,
+        "aborted": false,
+        "failure": {
+          "kind": "empty",
+          "provider": "fake",
+          "model": "fake-1"
+        },
+        "sameNativeIdentity": true,
+        "sameDurablePath": true,
+        "originalRecordsPreserved": 134,
+        "activePrefixPreserved": true,
+        "pendingSourceCount": 1,
+        "nextPayloadFacts": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "restartedGateway": true,
+        "explicitRecovery": true,
+        "summaryRequests": 1,
+        "waitCounts": {
+          "stored": 4,
+          "transmitted": 4,
+          "replayedActualFrames": 2
+        }
+      }
+    ],
+    "watcher": "Actual WorkWatcher with isolated Store receives observed native frames twice. Idle context-budget failure records no compaction-watcher update and verdict is stopped. Existing blocking failure/new-run recovery unit guards pass."
+  },
+  "sourceFixtureExecution": {
+    "label": "In-process full actual revision7 source-body execution at synthetic boundaries; NOT native CLI execution and NOT revision6 projection.",
+    "sourceRoot": "/tmp/zgw-compaction-task6-784504a7/omo/5.1.35-zgw.7",
+    "ZGW_COMPACTION_IDLE_BASELINE": "1 skips only idle patch reapplication; assertions remain active.",
+    "sixExistingGuards": [
+      "idle success",
+      "idle stale",
+      "idle abort",
+      "idle exception",
+      "manual success",
+      "blocking warm consumption"
+    ],
+    "mutationDesignation": "Existing six behavior guards and existing mutation harness retained; three new native tests supplement them. No new mutation driver or full mutation run.",
+    "classification": {
+      "idleAbort": "accepted=false, aborted=true, no failure kind, zero notices",
+      "idleException": "accepted=false, aborted=false, failure.kind=provider, zero notices"
+    },
+    "evidence": "actual7-source/idle-observations.json"
+  },
+  "cleanup": {
+    "complete": true,
+    "finalCleanupExitCode": 0,
+    "remainingOwnedPids": [],
+    "remainingOwnedExecutionPaths": [],
+    "remainingOwnedSlots": [],
+    "slotObservation": "No heavy-slots/**/pid files after all bounded test commands exited.",
+    "temporaryRootRemoved": "/tmp/zgw-c33-runtime-784504a7",
+    "dependencyLinkRemoved": "~/Developer/zigmini-gateway-compaction-784504a7-runtime/node_modules",
+    "dependencyTargetPreserved": "~/Developer/zigmini-gateway/node_modules",
+    "fixtureCleanup": "Normal test finally closed sockets, gateway, bridge, native, fake provider, watcher Stores and disposable fixture roots. Final cleanup used existing owned-processes.py only for any remaining task-owned fixture roots, then removed private command root and symlink.",
+    "candidatesRetained": true,
+    "sourceAndEvidenceRetained": true,
+    "servicesCurrentLinkAndProductionDbUnchanged": true
+  },
+  "originalEvidence": "runtime-parent-handoff.json",
+  "initialVerification": "candidate-verification-initial.md",
+  "initialVerificationLimit": "It evaluated an earlier incomplete snapshot before the latest already-started corrected run finished. Its needs-fix report and all failed attempts remain preserved.",
+  "notClaimed": [
+    "final test:all",
+    "fresh complete mutation",
+    "final security/history",
+    "original reviewer approval",
+    "dev integration",
+    "deployment"
+  ]
+}

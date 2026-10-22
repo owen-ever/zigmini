@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Verify B1 on actual revision-7 native CLI/bridge/gateway events (bug 177): idle success and context-budget rejection store and transmit no user-wait notice, while manual/blocking notices, duplicate suppression and work continuity remain. All 11 native tests and final typecheck pass after the documented fixture corrections. Preserve the failed launches/setup attempts and initial incomplete verification; no candidate or production-policy change, real-provider repeat or operational deployment.
+
 - Package the B1 idle-event correction as the separate immutable engine `5.1.35-zgw.7` (bug 177). The existing builder and isolated installer smoke pass; all 61 complete manifest files and the prepared launcher graph are bound to the candidate. Preserve `.6` and prior evidence; prepared package changes are limited to six event/declaration files. Package/revision/install tests and typecheck pass. Actual gateway validation, fresh full mutation, final review and dev integration remain separate gates; no operational installation or public-version change.
 
 - Carry the idle apply caller's nonblocking choice through native compaction start, success, rejection and exception events (bug 177 B1). Keep manual and blocking warm-summary consumers visible and deduplicated. Add six actual producer-to-Hub/Store guards with a preserved revision-6 failure; the new patch is ready for separate immutable revision-7 packaging and does not modify the revision-6 candidate or installed engine.
