@@ -240,7 +240,10 @@ export const WATCH_GUARDS: readonly Guard<Modules>[] = [
 				watcher.observe(work.id, { type: "agent_start" });
 				watcher.observe(work.id, { type: "compaction_end", aborted: true, accepted: false,
 					requestId: `watch-${failureKind}`, failure: { kind: failureKind, provider: "PRIVATE_FIXTURE" }, errorMessage: "PRIVATE_FIXTURE" });
+				const updatesAfterFailure = store.listWorkUpdates(work.id).length;
 				watcher.observe(work.id, { type: "agent_settled" });
+				strictEqual(store.listWorkUpdates(work.id).length, updatesAfterFailure,
+					"settling without changing the failure does not persist another compaction observation");
 				const verdict = watcher.verdict(work);
 				strictEqual(verdict.state, "broken");
 				strictEqual(verdict.reason, "compaction_failed");
@@ -248,9 +251,11 @@ export const WATCH_GUARDS: readonly Guard<Modules>[] = [
 			}
 			watcher.observe(work.id, { type: "agent_start" });
 			strictEqual(watcher.verdict(work).state, "running");
+			scheduled = 0;
 			watcher.observe(work.id, { type: "compaction_end", requestId: "watch-provider", failure: { kind: "provider" } });
 			watcher.observe(work.id, { type: "compaction_end", aborted: true });
 			watcher.observe(work.id, { type: "compaction_end", blocking: false, failure: { kind: "quota" } });
+			strictEqual(scheduled, 0, "duplicate, cancelled and nonblocking terminals do not schedule a verdict change");
 			watcher.observe(work.id, { type: "agent_settled" });
 			strictEqual(watcher.verdict(work).reason, "stopped");
 		} finally {

@@ -1,0 +1,187 @@
+{
+  "target": "improvement 165 message security check (src/security-check.ts)",
+  "seed": 2196999886,
+  "count": 16,
+  "candidates": 76,
+  "excluded": {},
+  "ms": 1225,
+  "results": [
+    {
+      "id": "src/security-check.ts#statement-deletion#0#if (!url.pathname.startsWith(`${SECURITY_HELD_PATH}/`) || req.method !== \"POST\") return null;",
+      "file": "src/security-check.ts",
+      "line": 228,
+      "operator": "statement-deletion",
+      "before": "\tif (!url.pathname.startsWith(`${SECURITY_HELD_PATH}/`) || req.method !== \"POST\") return null;",
+      "after": "",
+      "killedBy": "held-api-lists-sends-drops-and-refuses: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/security-check.ts#negation-removal#0#if (!url.pathname.startsWith(`${SECURITY_HELD_PATH}/`) || req.method !== \"POST\") return null;",
+      "file": "src/security-check.ts",
+      "line": 228,
+      "operator": "negation-removal",
+      "before": "\tif (!url.pathname.startsWith(`${SECURITY_HELD_PATH}/`) || req.method !== \"POST\") return null;",
+      "after": "\tif (url.pathname.startsWith(`${SECURITY_HELD_PATH}/`) || req.method !== \"POST\") return null;",
+      "killedBy": "held-api-lists-sends-drops-and-refuses: null is not an object (evaluating '(await post(a.id, { send: \"yes\" })).status')",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/security-check.ts#equality-flip#1#if (url.pathname === SECURITY_HELD_PATH) return req.method === \"GET\" ? Response.json({ held: guard.list() }) : null;",
+      "file": "src/security-check.ts",
+      "line": 227,
+      "operator": "equality-flip",
+      "before": "\tif (url.pathname === SECURITY_HELD_PATH) return req.method === \"GET\" ? Response.json({ held: guard.list() }) : null;",
+      "after": "\tif (url.pathname === SECURITY_HELD_PATH) return req.method !== \"GET\" ? Response.json({ held: guard.list() }) : null;",
+      "killedBy": "held-api-lists-sends-drops-and-refuses: null is not an object (evaluating '(await call(\"\")).json')",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#return \"sent\";",
+      "file": "src/security-check.ts",
+      "line": 199,
+      "operator": "statement-deletion",
+      "before": "\t\treturn \"sent\";",
+      "after": "",
+      "killedBy": "hold-keeps-the-send-until-the-user-decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#return countFindings(this.occurrences(texts));",
+      "file": "src/security-check.ts",
+      "line": 88,
+      "operator": "statement-deletion",
+      "before": "\t\treturn countFindings(this.occurrences(texts));",
+      "after": "",
+      "killedBy": "clean-text-has-no-findings: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/security-check.ts#equality-flip#0#findings: countFindings(occurrences), occurrences, ...(draft === undefined ? {} : { draft }),",
+      "file": "src/security-check.ts",
+      "line": 175,
+      "operator": "equality-flip",
+      "before": "\t\t\tfindings: countFindings(occurrences), occurrences, ...(draft === undefined ? {} : { draft }),",
+      "after": "\t\t\tfindings: countFindings(occurrences), occurrences, ...(draft !== undefined ? {} : { draft }),",
+      "killedBy": "hold-keeps-the-send-until-the-user-decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#return Response.json({ enabled });",
+      "file": "src/security-check.ts",
+      "line": 217,
+      "operator": "statement-deletion",
+      "before": "\treturn Response.json({ enabled });",
+      "after": "",
+      "killedBy": "setting-api-get-put-and-errors: undefined is not an object (evaluating 'res.status')",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#return info;",
+      "file": "src/security-check.ts",
+      "line": 179,
+      "operator": "statement-deletion",
+      "before": "\t\treturn info;",
+      "after": "",
+      "killedBy": "hold-keeps-the-send-until-the-user-decides: false == true",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/security-check.ts#number-shift#0#regex.lastIndex = 0;",
+      "file": "src/security-check.ts",
+      "line": 98,
+      "operator": "number-shift",
+      "before": "\t\t\t\tregex.lastIndex = 0;",
+      "after": "\t\t\t\tregex.lastIndex = 1;",
+      "killedBy": "each-kind-is-counted-without-values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#this.held.delete(id);",
+      "file": "src/security-check.ts",
+      "line": 196,
+      "operator": "statement-deletion",
+      "before": "\t\tthis.held.delete(id);",
+      "after": "",
+      "killedBy": "hold-keeps-the-send-until-the-user-decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/security-check.ts#statement-deletion#0#if (typeof body?.send !== \"boolean\") return Response.json({ error: \"send_required\" }, { status: 400 });",
+      "file": "src/security-check.ts",
+      "line": 231,
+      "operator": "statement-deletion",
+      "before": "\tif (typeof body?.send !== \"boolean\") return Response.json({ error: \"send_required\" }, { status: 400 });",
+      "after": "",
+      "killedBy": "held-api-lists-sends-drops-and-refuses: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/security-check.ts#equality-flip#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/security-check.ts",
+      "line": 214,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "\tif (typeof body?.enabled === \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "killedBy": "setting-api-get-put-and-errors: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/security-check.ts#equality-flip#0#if (this.file !== null) writeVoiceSetting(this.file, enabled);",
+      "file": "src/security-check.ts",
+      "line": 159,
+      "operator": "equality-flip",
+      "before": "\t\tif (this.file !== null) writeVoiceSetting(this.file, enabled);",
+      "after": "\t\tif (this.file === null) writeVoiceSetting(this.file, enabled);",
+      "killedBy": "guard-default-on-off-file-and-persisted-set: ENOENT: no such file or directory, open '/tmp/zgw-compaction-c33-final-48BsZk/zgw-mutant-run-yBlWPC/zgw-security-check-k4DxYf/security-check'",
+      "verdict": "killed",
+      "ms": 35
+    },
+    {
+      "id": "src/security-check.ts#logical-flip#0#if (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) continue;",
+      "file": "src/security-check.ts",
+      "line": 104,
+      "operator": "logical-flip",
+      "before": "\t\t\t\t\tif (rule.minEntropy !== undefined && entropy(value) < rule.minEntropy) continue;",
+      "after": "\t\t\t\t\tif (rule.minEntropy !== undefined || entropy(value) < rule.minEntropy) continue;",
+      "killedBy": "allow-list-and-entropy-filter: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/security-check.ts#negation-removal#0#if (!text) continue;",
+      "file": "src/security-check.ts",
+      "line": 95,
+      "operator": "negation-removal",
+      "before": "\t\t\tif (!text) continue;",
+      "after": "\t\t\tif (text) continue;",
+      "killedBy": "each-kind-is-counted-without-values: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/security-check.ts#return-change#0#if (!entry) return null;",
+      "file": "src/security-check.ts",
+      "line": 195,
+      "operator": "return-change",
+      "before": "\t\tif (!entry) return null;",
+      "after": "\t\tif (!entry) return \"context_changed\";",
+      "killedBy": "hold-keeps-the-send-until-the-user-decides: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 39
+    }
+  ],
+  "survivors": []
+}

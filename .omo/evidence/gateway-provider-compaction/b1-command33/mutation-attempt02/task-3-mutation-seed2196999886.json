@@ -1,0 +1,104 @@
+{
+  "seed": 2196999886,
+  "count": 8,
+  "guardCount": 87,
+  "guardRatio": 1,
+  "candidates": 44,
+  "results": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#logical-flip#0#+            if (preservedPendingMessages.length > 0 &&",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 912,
+      "operator": "logical-flip",
+      "before": "+            if (preservedPendingMessages.length > 0 &&",
+      "after": "+            if (preservedPendingMessages.length > 0 ||",
+      "killedBy": "core default accepts a normal body through common fit and pending checks: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 229
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#logical-flip#2#+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 34,
+      "operator": "logical-flip",
+      "before": "+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "after": "+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" &&",
+      "killedBy": "core default rejects length at the actual stream result boundary: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 214
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch#boolean-flip#0#+export async function applyGeneratedCompaction(context, snapshot, getCurrentGeneration, compaction, signal, blocking = true) {",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch",
+      "line": 10,
+      "operator": "boolean-flip",
+      "before": "+export async function applyGeneratedCompaction(context, snapshot, getCurrentGeneration, compaction, signal, blocking = true) {",
+      "after": "+export async function applyGeneratedCompaction(context, snapshot, getCurrentGeneration, compaction, signal, blocking = false) {",
+      "killedBy": "real producer blocking consumes warm speculative summary preserves notice ownership: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 118
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#equality-flip#0#+                    if (remote.status === \"failed\")",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 430,
+      "operator": "equality-flip",
+      "before": "+                    if (remote.status === \"failed\")",
+      "after": "+                    if (remote.status !== \"failed\")",
+      "killedBy": "blocking remote quota is terminal after exactly one dispatch: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 408
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#equality-flip#0#+        response.content.some((block) => block.type === \"toolCall\" || block.type === \"toolUse\"))",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 35,
+      "operator": "equality-flip",
+      "before": "+        response.content.some((block) => block.type === \"toolCall\" || block.type === \"toolUse\"))",
+      "after": "+        response.content.some((block) => block.type !== \"toolCall\" || block.type === \"toolUse\"))",
+      "killedBy": "real producer idle success preserves notice ownership: idle_apply_timeout",
+      "verdict": "killed",
+      "ms": 2093
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#negation-removal#0#+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 34,
+      "operator": "negation-removal",
+      "before": "+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "after": "+    if (response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "killedBy": "real producer idle success preserves notice ownership: idle_apply_timeout",
+      "verdict": "killed",
+      "ms": 2111
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#negation-removal#0#+    if (!parsed.summaryText.trim())",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 38,
+      "operator": "negation-removal",
+      "before": "+    if (!parsed.summaryText.trim())",
+      "after": "+    if (parsed.summaryText.trim())",
+      "killedBy": "real producer idle success preserves notice ownership: idle_apply_timeout",
+      "verdict": "killed",
+      "ms": 2109
+    },
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#logical-flip#0#+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "file": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch",
+      "line": 34,
+      "operator": "logical-flip",
+      "before": "+    if (!response || !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "after": "+    if (!response && !isAssistantMessage(response) || response.stopReason !== \"stop\" ||",
+      "killedBy": "retains three independent projections when non-assistant result fails: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 227
+    }
+  ],
+  "survivors": [],
+  "equivalentExclusions": [
+    {
+      "id": "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch#boolean-flip#0#+        throw new SummaryRequestError(\"Compaction summary refused\", false, undefined, true);",
+      "reason": "The refused flag remains true. Structured refusal and the refusal-first retry/fallback gates dominate the redundant transient flag on every compaction route."
+    }
+  ]
+}

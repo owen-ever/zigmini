@@ -1,0 +1,840 @@
+{
+  "schema": 1,
+  "scope": "actual module synthetic boundary observations; no model recall or live provider claim",
+  "rows": [
+    {
+      "scenario": {
+        "whole": true
+      },
+      "accepted": true,
+      "geometry": {
+        "split": false,
+        "keep": 20270,
+        "messages": 6,
+        "prefix": 0,
+        "firstKeptEntryId": "public-source-7",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 3,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "keep": 2048,
+        "variant": "default"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 2048,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "keep": 2048,
+        "variant": "turn_prefix"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 2048,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "keep": 2048,
+        "variant": "update"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 2048,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "keep": 8192,
+        "variant": "default"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "keep": 8192,
+        "variant": "turn_prefix"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "keep": 8192,
+        "variant": "update"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "keep": 22000,
+        "variant": "default"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 22000,
+        "messages": 4,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-6",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 4,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "keep": 22000,
+        "variant": "turn_prefix"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 22000,
+        "messages": 4,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-6",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 4,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "keep": 22000,
+        "variant": "update"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 22000,
+        "messages": 4,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-6",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 4,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {},
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {},
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "keep": 2048,
+        "response": "synthetic-candidate"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 2048,
+        "messages": 1,
+        "prefix": 1,
+        "firstKeptEntryId": "public-restart-work-9",
+        "hasPrevious": true
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 2,
+      "payloadItemCount": 2,
+      "protectionBytes": 10298,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {},
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "response": "synthetic-candidate"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 10160,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint",
+        "observed": false
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 11248,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint",
+        "observed": true
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 11248,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "v2",
+        "observed": false
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 11163,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "v2",
+        "observed": true
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 11163,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "websocket",
+        "observed": false
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 11246,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "websocket",
+        "observed": true
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 11246,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint",
+        "retained": true
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 11248,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {},
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 1,
+        "prefix": 1,
+        "firstKeptEntryId": "public-restart-work-9",
+        "hasPrevious": true
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 2,
+      "payloadItemCount": 2,
+      "protectionBytes": 21496,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 1,
+        "prefix": 1,
+        "firstKeptEntryId": "public-restart-work-12",
+        "hasPrevious": true
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 3,
+      "payloadItemCount": 2,
+      "protectionBytes": 21596,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {},
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 1,
+        "prefix": 1,
+        "firstKeptEntryId": "public-restart-work-9",
+        "hasPrevious": true
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 2,
+      "payloadItemCount": 2,
+      "protectionBytes": 21496,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {},
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "v2"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 1,
+        "prefix": 1,
+        "firstKeptEntryId": "public-restart-work-9",
+        "hasPrevious": true
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 2,
+      "payloadItemCount": 2,
+      "protectionBytes": 21411,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {},
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 0,
+      "textDispatches": 1,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 10427,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "websocket"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 1,
+        "prefix": 1,
+        "firstKeptEntryId": "public-restart-work-9",
+        "hasPrevious": true
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 2,
+      "payloadItemCount": 2,
+      "protectionBytes": 21494,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "websocket",
+        "alteredSource": true
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 1,
+      "payloadItemCount": 3,
+      "protectionBytes": 11246,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint",
+        "unprovenRetained": true
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 1,
+      "payloadItemCount": 3,
+      "protectionBytes": 11248,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint",
+        "pending": true
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 1,
+      "payloadItemCount": 3,
+      "protectionBytes": 11248,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 6,
+        "prefix": 1,
+        "firstKeptEntryId": "public-source-8",
+        "hasPrevious": false
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 1,
+      "payloadItemCount": 2,
+      "protectionBytes": 11248,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    },
+    {
+      "scenario": {
+        "remote": "endpoint"
+      },
+      "accepted": true,
+      "geometry": {
+        "split": true,
+        "keep": 8192,
+        "messages": 1,
+        "prefix": 1,
+        "firstKeptEntryId": "public-restart-work-2",
+        "hasPrevious": true
+      },
+      "remoteDispatches": 1,
+      "textDispatches": 0,
+      "storedCompactions": 2,
+      "payloadItemCount": 2,
+      "protectionBytes": 11347,
+      "counts": {
+        "invalidate": 1,
+        "success": 1
+      }
+    }
+  ]
+}

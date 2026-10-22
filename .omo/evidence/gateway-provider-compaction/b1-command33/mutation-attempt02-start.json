@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "commandSeq": 1,
+  "candidate": "5.1.35-zgw.7",
+  "sourceCommit": "686374af371f1eeec1b4aa63f869089eaf921cfa",
+  "workingDelta": "Two current-revision expectations and two existing guard observation improvements; CHANGELOG records both.",
+  "command": "bun run test:mutation",
+  "filters": [],
+  "seed": 2196999886,
+  "seedOrigin": "A new crypto.getRandomValues Uint32 value after the exact failed sample was killed by the corrected guards.",
+  "bundlesDiscovered": 99,
+  "fileLimitSeconds": 300,
+  "totalLimitSeconds": 1800,
+  "sampleCountOverride": false,
+  "sliceOverride": false,
+  "runnerModified": false,
+  "evidenceDirectory": ".omo/evidence/gateway-provider-compaction/b1-command33/mutation-attempt02",
+  "previousFailure": "mutation-attempt01-result.json",
+  "correctionProof": "mutation-guard-correction.json",
+  "preflight": {
+    "occupiedHeavySlots": 0,
+    "fseventsdRssKiB": 13216,
+    "largestBunRssKiB": 2730528
+  },
+  "monitor": "mon_Q1677HHPWGJPRC9E",
+  "stateAtRecording": "running; result must come from the actual monitor exit and generated receipts"
+}

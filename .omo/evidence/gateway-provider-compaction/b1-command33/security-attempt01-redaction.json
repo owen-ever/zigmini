@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "commandSeq": 1,
+  "source": "New synthetic contract archives from test-all-attempt02, not live-provider or original native B1 evidence.",
+  "failure": {
+    "monitor": "mon_54MRHQ7MGEKV3X6W",
+    "exitCode": 1,
+    "passed": 18,
+    "failed": 1,
+    "findings": 112,
+    "rules": [
+      "private-term",
+      "private-list",
+      "user-home-path"
+    ],
+    "historyAndPackagePassed": true
+  },
+  "correction": "Publish home-directory paths as ~ only. Preserve the exact original bytes under ignored execution evidence. The patch tool adds a final newline to five original newline-less RPC logs, so their byte-exact originals are additionally retained as base64 and verified by SHA256. No event fields, assertions, IDs, counts or outcomes were removed.",
+  "files": [
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-VokyDy/sessions/zgw-fresh.jsonl",
+      "originalRepresentation": "text",
+      "originalArchive": ".omo/ulw-execute/security-originals/recovery-command1/zgw-contract-VokyDy/sessions/zgw-fresh.jsonl",
+      "originalSha256": "97d6a5505afa46d9d3297162ff518a2f380e8b5754b471c22c946fc1ed0a8887",
+      "originalBytesVerified": true,
+      "publishedSha256": "12f13e5dee4c5ce1186b3320d1e9204a83211158f365a436bd3e04e12110aa07",
+      "homeOccurrencesReplaced": 1,
+      "finalNewlineAdded": false,
+      "onlyHomeReplacementAndFinalNewline": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-VokyDy/sessions/zgw-main.jsonl",
+      "originalRepresentation": "text",
+      "originalArchive": ".omo/ulw-execute/security-originals/recovery-command1/zgw-contract-VokyDy/sessions/zgw-main.jsonl",
+      "originalSha256": "af14ad01122d161b7f41506b8f80fd39b0d08ce558e598a91b5f85300b5b7f62",
+      "originalBytesVerified": true,
+      "publishedSha256": "3b3b5d05b938165f5b2b4045b401da5915d7877c3b42b8919b89e179a26b810c",
+      "homeOccurrencesReplaced": 1,
+      "finalNewlineAdded": false,
+      "onlyHomeReplacementAndFinalNewline": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-vQVUUO/sessions/thinking-reattach.jsonl",
+      "originalRepresentation": "text",
+      "originalArchive": ".omo/ulw-execute/security-originals/recovery-command1/zgw-contract-vQVUUO/sessions/thinking-reattach.jsonl",
+      "originalSha256": "620878ed04bb3b2f9f6e88fc852d59bc56243649edcb1b5fad778633dd3a784b",
+      "originalBytesVerified": true,
+      "publishedSha256": "d453ab63584997801d2eec1e3e1621bb7945ab2f4172b5f52efce0ab6f0e8023",
+      "homeOccurrencesReplaced": 4,
+      "finalNewlineAdded": false,
+      "onlyHomeReplacementAndFinalNewline": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-xhs34l/sessions/zgw-model-switch.jsonl",
+      "originalRepresentation": "text",
+      "originalArchive": ".omo/ulw-execute/security-originals/recovery-command1/zgw-contract-xhs34l/sessions/zgw-model-switch.jsonl",
+      "originalSha256": "45f7613868667dc9160e8a4a6bc1475544d2790a9b693547477595fbb6543016",
+      "originalBytesVerified": true,
+      "publishedSha256": "4cea336675f1c0f8833ab4756a4e4ce0b838eb7ad4edd4667b031fb4bd9f48b3",
+      "homeOccurrencesReplaced": 1,
+      "finalNewlineAdded": false,
+      "onlyHomeReplacementAndFinalNewline": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-contract-ygtGIK/sessions/thinking-reattach.jsonl",
+      "originalRepresentation": "text",
+      "originalArchive": ".omo/ulw-execute/security-originals/recovery-command1/zgw-contract-ygtGIK/sessions/thinking-reattach.jsonl",
+      "originalSha256": "0bebe23c42c2f2511b8b281a171659d6a87060dff06a3a7e7c41ae0e3ed21789",
+      "originalBytesVerified": true,
+      "publishedSha256": "3a3ce8220801dfe114918e00ca03fe74d622791ad4b62439a320963791465195",
+      "homeOccurrencesReplaced": 4,
+      "finalNewlineAdded": false,
+      "onlyHomeReplacementAndFinalNewline": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-inbox-server-0Aa2C9/rpc-wire.jsonl",
+      "originalRepresentation": "base64",
+      "originalArchive": ".omo/ulw-execute/security-originals/recovery-command1/zgw-inbox-server-0Aa2C9/rpc-wire.jsonl.bytes.b64",
+      "originalSha256": "cba06ce9c8e492d98522ac29e9f6e46bfe2b4c43b02b08279f9844a7b626af51",
+      "originalBytesVerified": true,
+      "publishedSha256": "709e96efc5853e5e04150c93e36be46c388133a0784ba14708a893e558439c3e",
+      "homeOccurrencesReplaced": 10,
+      "finalNewlineAdded": true,
+      "onlyHomeReplacementAndFinalNewline": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-inbox-server-3gMgEY/rpc-wire.jsonl",
+      "originalRepresentation": "base64",
+      "originalArchive": ".omo/ulw-execute/security-originals/recovery-command1/zgw-inbox-server-3gMgEY/rpc-wire.jsonl.bytes.b64",
+      "originalSha256": "6a97e8bea54f016a0bbcc61c69263e4d12b5bc16b6f58169eae1ea3dd4be0faa",
+      "originalBytesVerified": true,
+      "publishedSha256": "5d09b3726a9171604faf509577a084999071d8eed4f4ba671f870c27f61617ec",
+      "homeOccurrencesReplaced": 4,
+      "finalNewlineAdded": true,
+      "onlyHomeReplacementAndFinalNewline": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-inbox-server-V59UW9/rpc-wire.jsonl",
+      "originalRepresentation": "base64",
+      "originalArchive": ".omo/ulw-execute/security-originals/recovery-command1/zgw-inbox-server-V59UW9/rpc-wire.jsonl.bytes.b64",
+      "originalSha256": "b35b8248a35bfa3f5d37b7c45e2c8f2058ac716124a07385b77c70c02b15067e",
+      "originalBytesVerified": true,
+      "publishedSha256": "f0c94fb55edc9ea4f7a12b1b90565eef305aff49b106fdca75968a0f3c035c55",
+      "homeOccurrencesReplaced": 2,
+      "finalNewlineAdded": true,
+      "onlyHomeReplacementAndFinalNewline": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-inbox-server-mbwbM5/rpc-wire.jsonl",
+      "originalRepresentation": "base64",
+      "originalArchive": ".omo/ulw-execute/security-originals/recovery-command1/zgw-inbox-server-mbwbM5/rpc-wire.jsonl.bytes.b64",
+      "originalSha256": "c2975936aa5d8b8b667755170c14c8ce06d3d61f5f0270ba3b8ca9fe7d0644cc",
+      "originalBytesVerified": true,
+      "publishedSha256": "0df8114b09e4e37de987814a9a5150fb9993e8c1b897c81c9480a31d3af78c91",
+      "homeOccurrencesReplaced": 6,
+      "finalNewlineAdded": true,
+      "onlyHomeReplacementAndFinalNewline": true
+    },
+    {
+      "path": ".omo/evidence/gateway-provider-compaction/b1-command33/test-all-attempt02/contracts/zgw-inbox-server-zx50m5/rpc-wire.jsonl",
+      "originalRepresentation": "base64",
+      "originalArchive": ".omo/ulw-execute/security-originals/recovery-command1/zgw-inbox-server-zx50m5/rpc-wire.jsonl.bytes.b64",
+      "originalSha256": "c99b496acab729ecd4718768f0ac093fa0dce0af701d641767cd9986e4f044f9",
+      "originalBytesVerified": true,
+      "publishedSha256": "7728da054f14aa26a55bd343b63427d48284b754a7e9b0f2b5bee90b3b215042",
+      "homeOccurrencesReplaced": 4,
+      "finalNewlineAdded": true,
+      "onlyHomeReplacementAndFinalNewline": true
+    }
+  ],
+  "scannerAndAllowlistChanged": false,
+  "operationalSourceChanged": false
+}

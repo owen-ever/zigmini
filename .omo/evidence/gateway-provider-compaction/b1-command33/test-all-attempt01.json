@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "sourceCommit": "686374af371f1eeec1b4aa63f869089eaf921cfa",
+  "originDev": "a547f246ff9a787bee9795b173dc2700424f7930",
+  "candidate": "5.1.35-zgw.7",
+  "command": "bun run test:all",
+  "monitor": "mon_G2MA8NPH6FG03YP1",
+  "exitCode": 1,
+  "typecheck": "passed before unit command",
+  "unit": {
+    "passed": 2278,
+    "failed": 2,
+    "reportedTests": 2280,
+    "files": 150,
+    "seconds": 193.9
+  },
+  "contract": "not run because the unit command failed",
+  "failures": [
+    {
+      "file": "test/unit/engine-request-rules.test.ts",
+      "line": 19,
+      "test": "current revision preserves the request-rules prefix and its full-file hash provenance",
+      "expected": 6,
+      "received": 7
+    },
+    {
+      "file": "test/unit/engine-phantom-attach.test.ts",
+      "line": 19,
+      "test": "the 5.1.35 manifest keeps the phantom attach patch after revision 3 and preserves its router hash",
+      "expected": 6,
+      "received": 7
+    }
+  ],
+  "cause": "Two existing current-revision expectations were not updated when the authorized manifest revision became 7.",
+  "correctionScope": "Change only those two expected numeric values to 7. Keep patch order, request-rule prefix, original/previous/final hash and router assertions unchanged.",
+  "productOrCandidateCorrectionRequired": false,
+  "newTestCases": 0,
+  "evidenceDirectoriesPreserved": ["final-unit", "final-package", "final-contracts"],
+  "nextRun": "Use new evidence directories after the two expectation edits; do not overwrite this failure."
+}

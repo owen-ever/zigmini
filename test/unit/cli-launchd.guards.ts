@@ -403,6 +403,11 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const progress = fake.stdout.split("\n").filter((line) => line.startsWith("아직 준비 중"));
 		deepStrictEqual([progress.length, progress[0]], [9, "아직 준비 중 (30초 경과): health 응답 없음"]);
 		ok(fake.stdout.endsWith("준비됨: http://127.0.0.1:18180\n"), fake.stdout);
+		const gatewayPid = fake.loaded.get("com.zigmini.qa-9.gateway");
+		ok(typeof gatewayPid === "number");
+		ok(fake.stdout.includes(message("ko", "launchState", {
+			state: message("ko", "running"), pid: gatewayPid, exit: 0,
+		})), fake.stdout);
 		const restarted = fakeSystem({ files: { ...Object.fromEntries(fake.files) }, loaded: { "com.zigmini.qa-9.gateway": 7, "com.zigmini.qa-9.bridge": 8 },
 			health: (_call, now) => now >= 200_000 ? READY : { status: 200, omo: "connecting", voice: "off" } });
 		strictEqual(await launchd.restartCommand(restarted.deps, context(), undefined), 0, restarted.stderr);

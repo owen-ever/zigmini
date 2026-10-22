@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "commandSeq": 1,
+  "candidate": "5.1.35-zgw.7",
+  "sourceCommit": "686374af371f1eeec1b4aa63f869089eaf921cfa",
+  "seed": 136987106,
+  "command": "bun run test:mutation",
+  "monitor": "mon_9QWWPNSQZPB5152Y",
+  "exitCode": 1,
+  "files": 99,
+  "passed": 97,
+  "failed": 2,
+  "timedOut": 0,
+  "notRun": 0,
+  "seconds": 585,
+  "receiptFiles": 102,
+  "recordedMutants": 1351,
+  "survivors": 3,
+  "failures": [
+    {
+      "bundle": "cli-launchd.test.ts",
+      "receipt": "mutation-attempt01/2026-10-22T102444.728Z-cli-launchd-seed136987106.json",
+      "survivors": 1,
+      "scope": "Existing readiness diagnostic guard does not distinguish a running process from a flipped running/stopped predicate."
+    },
+    {
+      "bundle": "compaction-notices.test.ts",
+      "receipt": "mutation-attempt01/task-5-mutations-seed136987106.json",
+      "survivors": 2,
+      "scope": "Existing watcher guard does not observe unnecessary scheduling of duplicate terminals or additional persistence when the compaction failure is unchanged."
+    }
+  ],
+  "postRunHeavySlots": 0,
+  "failurePreserved": true,
+  "correctionPlan": {
+    "files": ["test/unit/cli-launchd.guards.ts", "test/unit/compaction-notices.guards.ts"],
+    "change": "Extend existing guards with the missing observable state, scheduling and stored-update assertions.",
+    "newTestCases": 0,
+    "productOrCandidateChanges": false,
+    "selectionOrExclusionChanges": false,
+    "verification": "Run the affected unit suites with genuine typecheck, reproduce this failing sample for the two changed bundles, then run the prescribed complete final gate with a new random seed. Use separate directories; preserve every failed receipt."
+  }
+}

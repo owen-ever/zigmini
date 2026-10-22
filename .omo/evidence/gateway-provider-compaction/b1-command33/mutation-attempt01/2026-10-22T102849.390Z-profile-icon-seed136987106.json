@@ -1,0 +1,189 @@
+{
+  "target": "improvement 60 agent icon rules (src/profile-icon.ts)",
+  "seed": 136987106,
+  "count": 16,
+  "candidates": 59,
+  "excluded": {
+    "src/profile-icon.ts#number-shift#0#if (Number(req.headers.get(\"content-length\") ?? 0) > ICON_MAX_BYTES) return Response.json({ error: \"icon_too_large\" }, { status: 413 });": "A missing content-length reads as 0 or 1; both are far below ICON_MAX_BYTES, so the pre-check never fires and save() checks the real size."
+  },
+  "ms": 1199,
+  "results": [
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#if (Number(req.headers.get(\"content-length\") ?? 0) > ICON_MAX_BYTES) return Response.json({ error: \"icon_too_large\" }, { status: 413 });",
+      "file": "src/profile-icon.ts",
+      "line": 106,
+      "operator": "statement-deletion",
+      "before": "\t\tif (Number(req.headers.get(\"content-length\") ?? 0) > ICON_MAX_BYTES) return Response.json({ error: \"icon_too_large\" }, { status: 413 });",
+      "after": "",
+      "killedBy": "a-declared-oversize-body-is-refused-before-it-is-read: body_was_read",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#return { v: PROTOCOL_VERSION, id: `s${now.getTime().toString(36)}`, ts: now.toISOString(), conv: \"*\", type: \"profile.updated\", data };",
+      "file": "src/profile-icon.ts",
+      "line": 92,
+      "operator": "statement-deletion",
+      "before": "\treturn { v: PROTOCOL_VERSION, id: `s${now.getTime().toString(36)}`, ts: now.toISOString(), conv: \"*\", type: \"profile.updated\", data };",
+      "after": "",
+      "killedBy": "put-serves-the-image-get-returns-it-and-delete-restores-the-default-with-events: undefined is not an object (evaluating 'events[0].type')",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#return Response.json(data);",
+      "file": "src/profile-icon.ts",
+      "line": 114,
+      "operator": "statement-deletion",
+      "before": "\treturn Response.json(data);",
+      "after": "",
+      "killedBy": "put-serves-the-image-get-returns-it-and-delete-restores-the-default-with-events: a response",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#return this.current()?.version ?? null;",
+      "file": "src/profile-icon.ts",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\t\treturn this.current()?.version ?? null;",
+      "after": "",
+      "killedBy": "a-saved-icon-is-read-back-after-a-restart-and-cached-in-memory: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/profile-icon.ts#number-shift#0#if (req.method !== \"PUT\" && req.method !== \"DELETE\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/profile-icon.ts",
+      "line": 103,
+      "operator": "number-shift",
+      "before": "\tif (req.method !== \"PUT\" && req.method !== \"DELETE\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method !== \"PUT\" && req.method !== \"DELETE\") return Response.json({ error: \"method_not_allowed\" }, { status: 406 });",
+      "killedBy": "the-api-refuses-wrong-images-other-methods-and-the-app-port-without-an-event: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/profile-icon.ts#relational-flip#0#if (Number(req.headers.get(\"content-length\") ?? 0) > ICON_MAX_BYTES) return Response.json({ error: \"icon_too_large\" }, { status: 413 });",
+      "file": "src/profile-icon.ts",
+      "line": 106,
+      "operator": "relational-flip",
+      "before": "\t\tif (Number(req.headers.get(\"content-length\") ?? 0) > ICON_MAX_BYTES) return Response.json({ error: \"icon_too_large\" }, { status: 413 });",
+      "after": "\t\tif (Number(req.headers.get(\"content-length\") ?? 0) >= ICON_MAX_BYTES) return Response.json({ error: \"icon_too_large\" }, { status: 413 });",
+      "killedBy": "put-serves-the-image-get-returns-it-and-delete-restores-the-default-with-events: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/profile-icon.ts#negation-removal#0#if (!icon) return Response.json({ error: \"no_custom_icon\" }, { status: 404 });",
+      "file": "src/profile-icon.ts",
+      "line": 100,
+      "operator": "negation-removal",
+      "before": "\t\tif (!icon) return Response.json({ error: \"no_custom_icon\" }, { status: 404 });",
+      "after": "\t\tif (icon) return Response.json({ error: \"no_custom_icon\" }, { status: 404 });",
+      "killedBy": "put-serves-the-image-get-returns-it-and-delete-restores-the-default-with-events: null is not an object (evaluating 'icon.bytes')",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#if (!icon) return Response.json({ error: \"no_custom_icon\" }, { status: 404 });",
+      "file": "src/profile-icon.ts",
+      "line": 100,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!icon) return Response.json({ error: \"no_custom_icon\" }, { status: 404 });",
+      "after": "",
+      "killedBy": "put-serves-the-image-get-returns-it-and-delete-restores-the-default-with-events: null is not an object (evaluating 'icon.bytes')",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/profile-icon.ts#number-shift#0#if (at(0, 0xff, 0xd8, 0xff)) return \"image/jpeg\";",
+      "file": "src/profile-icon.ts",
+      "line": 19,
+      "operator": "number-shift",
+      "before": "\tif (at(0, 0xff, 0xd8, 0xff)) return \"image/jpeg\";",
+      "after": "\tif (at(1, 0xff, 0xd8, 0xff)) return \"image/jpeg\";",
+      "killedBy": "png-jpeg-and-webp-are-told-apart-by-their-first-bytes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/profile-icon.ts#number-shift#0#return { v: PROTOCOL_VERSION, id: `s${now.getTime().toString(36)}`, ts: now.toISOString(), conv: \"*\", type: \"profile.updated\", data };",
+      "file": "src/profile-icon.ts",
+      "line": 92,
+      "operator": "number-shift",
+      "before": "\treturn { v: PROTOCOL_VERSION, id: `s${now.getTime().toString(36)}`, ts: now.toISOString(), conv: \"*\", type: \"profile.updated\", data };",
+      "after": "\treturn { v: PROTOCOL_VERSION, id: `s${now.getTime().toString(37)}`, ts: now.toISOString(), conv: \"*\", type: \"profile.updated\", data };",
+      "killedBy": "put-serves-the-image-get-returns-it-and-delete-restores-the-default-with-events: toString() radix argument must be between 2 and 36",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/profile-icon.ts#relational-flip#0#if (bytes.length > ICON_MAX_BYTES) return { error: \"icon_too_large\" };",
+      "file": "src/profile-icon.ts",
+      "line": 26,
+      "operator": "relational-flip",
+      "before": "\tif (bytes.length > ICON_MAX_BYTES) return { error: \"icon_too_large\" };",
+      "after": "\tif (bytes.length >= ICON_MAX_BYTES) return { error: \"icon_too_large\" };",
+      "killedBy": "one-mebibyte-fits-one-more-byte-does-not-and-empty-is-refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 37
+    },
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#return type ? { type } : { error: \"icon_type\" };",
+      "file": "src/profile-icon.ts",
+      "line": 28,
+      "operator": "statement-deletion",
+      "before": "\treturn type ? { type } : { error: \"icon_type\" };",
+      "after": "",
+      "killedBy": "one-mebibyte-fits-one-more-byte-does-not-and-empty-is-refused: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/profile-icon.ts#statement-deletion#0#return null;",
+      "file": "src/profile-icon.ts",
+      "line": 21,
+      "operator": "statement-deletion",
+      "before": "\treturn null;",
+      "after": "",
+      "killedBy": "png-jpeg-and-webp-are-told-apart-by-their-first-bytes: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 36
+    },
+    {
+      "id": "src/profile-icon.ts#equality-flip#0#if (req.method === \"GET\") {",
+      "file": "src/profile-icon.ts",
+      "line": 98,
+      "operator": "equality-flip",
+      "before": "\tif (req.method === \"GET\") {",
+      "after": "\tif (req.method !== \"GET\") {",
+      "killedBy": "put-serves-the-image-get-returns-it-and-delete-restores-the-default-with-events: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/profile-icon.ts#equality-flip#1#if (req.method !== \"PUT\" && req.method !== \"DELETE\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "file": "src/profile-icon.ts",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\tif (req.method !== \"PUT\" && req.method !== \"DELETE\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "after": "\tif (req.method !== \"PUT\" && req.method === \"DELETE\") return Response.json({ error: \"method_not_allowed\" }, { status: 405 });",
+      "killedBy": "put-serves-the-image-get-returns-it-and-delete-restores-the-default-with-events: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/profile-icon.ts#equality-flip#0#if (url.pathname !== PROFILE_ICON_PATH) return null;",
+      "file": "src/profile-icon.ts",
+      "line": 97,
+      "operator": "equality-flip",
+      "before": "\tif (url.pathname !== PROFILE_ICON_PATH) return null;",
+      "after": "\tif (url.pathname === PROFILE_ICON_PATH) return null;",
+      "killedBy": "put-serves-the-image-get-returns-it-and-delete-restores-the-default-with-events: a response",
+      "verdict": "killed",
+      "ms": 37
+    }
+  ],
+  "survivors": []
+}

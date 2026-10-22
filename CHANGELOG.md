@@ -4,6 +4,12 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Complete the recovered revision-7 local gates for bug 177: full type/unit/contract checks pass, the corrected existing guards pass 178 related unit cases, and fresh mutation seed 2196999886 passes all 99 bundles with zero survivors, timeouts or omissions. Keep the first full-check failure and the first fresh mutation failure. The earlier actual native 11/11 evidence is reused; real GPT/Claude evidence remains explicitly revision 6. Security/history, independent review and dev integration are separate delivery gates.
+
+- Extend existing mutation guards after the fresh revision-7 final run exposed three observation gaps: verify launchd diagnostic state against the fixture's running process, reject duplicate compaction-state persistence, and reject verdict scheduling for duplicate terminals (bug 177 final gate). Preserve the failing random sample and all prior assertions; product code, candidate bytes, mutation selection and exclusions are unchanged.
+
+- Update two existing current-manifest expectations to revision 7 after the authorized engine bump (bug 177 B1). Keep every request-rule prefix, patch-order, original/previous/final-file hash and phantom-router assertion. Preserve the first full-check failure; no product, candidate, test count or acceptance-policy change.
+
 - Verify B1 on actual revision-7 native CLI/bridge/gateway events (bug 177): idle success and context-budget rejection store and transmit no user-wait notice, while manual/blocking notices, duplicate suppression and work continuity remain. All 11 native tests and final typecheck pass after the documented fixture corrections. Preserve the failed launches/setup attempts and initial incomplete verification; no candidate or production-policy change, real-provider repeat or operational deployment.
 
 - Package the B1 idle-event correction as the separate immutable engine `5.1.35-zgw.7` (bug 177). The existing builder and isolated installer smoke pass; all 61 complete manifest files and the prepared launcher graph are bound to the candidate. Preserve `.6` and prior evidence; prepared package changes are limited to six event/declaration files. Package/revision/install tests and typecheck pass. Actual gateway validation, fresh full mutation, final review and dev integration remain separate gates; no operational installation or public-version change.
