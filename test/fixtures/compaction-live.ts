@@ -112,7 +112,7 @@ export interface LiveOptions {
 	readonly evidenceDir: string;
 	readonly candidateBin: string;
 }
-export function parseLiveArgs(args: readonly string[], candidateBin: string | undefined): LiveOptions {
+export function parseLiveArgs(args: readonly string[], candidateBin: string | undefined, accountLabelFromEnv?: string): LiveOptions {
 	const flags = new Map<string, string>();
 	const required = ["--provider", "--max-dispatches", "--max-queries", "--deadline-ms", "--max-input-tokens", "--evidence-dir"];
 	const allowed = [...required, "--account-label"];
@@ -133,7 +133,7 @@ export function parseLiveArgs(args: readonly string[], candidateBin: string | un
 	};
 	const evidenceDir = flags.get("--evidence-dir");
 	requireLive(evidenceDir, "missing_evidence");
-	const accountLabel = flags.get("--account-label");
+	const accountLabel = flags.get("--account-label") ?? accountLabelFromEnv;
 	requireLive(accountLabel === undefined || /^[a-zA-Z0-9_-]{1,64}$/.test(accountLabel), "invalid_account_label");
 	return { provider, candidateBin, evidenceDir, ...(accountLabel === undefined ? {} : { accountLabel }), maxDispatches: number("--max-dispatches", 6),
 		maxQueries: number("--max-queries", 6), deadlineMs: number("--deadline-ms", 360000),

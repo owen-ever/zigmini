@@ -61,7 +61,7 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 		snapshot: false,
 	}));
 	const credentials = await loadLiveCredentials(dist, sharedAuthPath, budget.options.provider, budget.options.accountLabel);
-	report.authSelection = { label: budget.options.accountLabel ?? null, memoryOnly: true,
+	report.authSelection = { explicitRequestedAccount: budget.options.accountLabel !== undefined, memoryOnly: true,
 		availableSlots: credentials.listSlots(budget.options.provider).length };
 	const modelRuntime = await ModelRuntime.create({
 		credentials, modelsPath: join(agentDir, "models.json"), agentDir,
@@ -100,7 +100,7 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 	const factory = createCliRuntimeFactory({ parsed, cwd: temp, agentDir, appMode: "rpc" }, { modelRuntime });
 	const manager = SessionManager.create(temp, join(temp, "sessions"));
 	const runtime = await createAgentSessionRuntime(factory, { cwd: temp, agentDir, sessionManager: manager,
-		launchProfile: { cwd: temp, autoTitle: false, retryFallback: { modelFallback: false, fallbackChains: {} } } });
+		launchProfile: { cwd: temp, promptSurface: "app", autoTitle: false, retryFallback: { modelFallback: false, fallbackChains: {} } } });
 	// Builtin extensions register the subscription lane during the actual CLI factory.
 	// Resolve its currently available model only after that registration.
 	const events = new EventEmitter();

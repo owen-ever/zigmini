@@ -811,6 +811,7 @@ describe("Hub (native omo RPC)", () => {
 				permissionPreset: "read-only",
 				retain_on_disconnect: true,
 				kind: "interactive",
+				promptSurface: "app",
 				context: { zgw_conv: "main", zgw_role: "main" },
 			},
 		});
@@ -1247,7 +1248,7 @@ describe("Hub recovery after a gateway restart", () => {
 			omo.entries = [msg("e1", "user", { content: text("긴 작업 해줘") }), msg("e2", "assistant", { content: text("시작할게요"), stopReason: "toolUse" }), msg("e3", "toolResult"), msg("e4", "assistant", { content: text("중간 보고"), stopReason: "toolUse" })];
 		});
 		await hub.onOmoStatus("ready");
-		expect(omo.commands[0]).toMatchObject({ type: "open_session", params: { sessionPath: PATH } });
+		expect(omo.commands[0]).toMatchObject({ type: "open_session", params: { sessionPath: PATH, promptSurface: "app" } });
 		expect(finals(events)).toEqual(["중간 보고"]);
 		expect(noticeKinds(events)).toEqual(["reattached"]);
 		expect(prompts(omo)).toEqual([]);

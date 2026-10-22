@@ -429,11 +429,12 @@
 - **증상(확인됨):** 기존 격리 합성 시험에서 Sonnet 요약이 거절된 뒤 비상 축약본이 `accepted:true`로 적용됐고 오래된 시험 식별자가 활성 문맥에서 빠졌습니다. 원본 기록 보존과 다음 모델 입력의 정보 보존은 별개입니다. 운영 대화 전체에서 재현된다는 뜻은 아닙니다.
 - **원인(확인됨):** 구독 전송이 구조화된 거절을 문자열로 바꾸고, 비상 축약 분류기가 거절 여부보다 재시도 금지 접두사를 먼저 인정했습니다. 분할 턴 요약도 원래 지속 조건을 충분히 보호하지 못했습니다. 최초 제공자 거절의 이유는 미확정입니다.
 - **영향 범위:** 실패 뒤 활성 문맥을 축약하는 엔진 경로와 압축 진행·실패를 표시하는 게이트웨이 안내입니다. 직접 지정한 타사 요약 모델의 전송 범위도 설명해야 합니다.
-- **담당 작업:** `gateway-provider-compaction`의 엔진 작업 1–4와 게이트웨이 작업 5. 기존 확인 작업 `7658f604`의 버그 177만 이어받았습니다. **예정 버전:** 미정. **상태:** 수정 중(게이트웨이 안내·문서·fixture 작성, 후보 통합·UI·Android·실호출 검사는 작업 7 대기). 운영 배포는 하지 않았습니다.
+- **담당 작업:** `gateway-provider-compaction`의 엔진 작업 1–4와 게이트웨이 작업 5–8. 기존 확인 작업 `7658f604`의 버그 177만 이어받았습니다. **예정 버전:** 미정. **상태:** 수정 중(후보·연속성·웹·Android·실제 GPT/Claude 검증 통과, 최신 dev 최종 검사·독립 검토·통합 대기). 운영 배포는 하지 않았습니다.
 - **게이트웨이 수정:** 요청 ID별 시작·종료 안내 중복을 막고 구조화된 실패만 안전한 복구 안내로 바꿉니다. 실제 취소와 요약 실패로 인한 확장 취소를 구분합니다. 이전 엔진의 원시 오류는 일반 실패로 표시하며 백그라운드 준비는 채팅에 표시하지 않습니다.
-- **재시작 회귀 수정:** 독립 검사에서 작업 감시자가 재접속 뒤 압축 실패 원인을 잊는 누락을 확인했습니다. 기존 작업 관찰 기록에 안전한 실패 종류와 해제 상태를 남기도록 고쳤습니다. 실제 저장소 재열기 회귀 검사와 대상 단위 139개·타입 검사는 통과했습니다. 후보 게이트웨이의 실제 재시작 검사는 작업 7에서 수행합니다.
-- **엔진 수용 회귀:** 독립 단위 검사에서 최종 크기 계산이 동시 대기 입력을 빠뜨려 한도를 넘는 문맥을 수락하는 결함을 확인했습니다. 저장 직전 최신 대기 입력 합집합과 실제 활성 모델을 함께 검사하도록 수정 중입니다. 운영 대화에서 재현한 결과가 아니며 후보 통합·실제 연속성 검사는 아직 남았습니다.
-- **근거:** 원래 기록 `~/Developer/zigmini-gateway-wt/sonnet-compaction-7658f604/docs/patch-notes-next.md`의 버그 177과 `.omo/evidence/sonnet-compaction-7658f604/followup-REPORT.md`. 이번 수정은 `src/hub.ts`, `src/work-watch.ts`, `src/omo/client.ts`, `test/unit/compaction-notices.guards.ts`, `.omo/evidence/gateway-provider-compaction/attempt-01/task-5-DoneClaim.md`에 연결합니다.
+- **재시작 회귀 수정:** 독립 검사에서 작업 감시자가 재접속 뒤 압축 실패 원인을 잊는 누락을 확인했습니다. 기존 작업 관찰 기록에 안전한 실패 종류와 해제 상태를 남기도록 고쳤습니다. 실제 저장소 재열기 회귀 검사와 후보 게이트웨이의 정상·실패·대기 입력·재시작 검사가 통과했습니다.
+- **엔진 수용 회귀:** 최종 크기 계산이 동시 대기 입력을 빠뜨리던 결함을 고쳤습니다. 저장 직전 최신 대기 입력 합집합과 실제 활성 모델을 함께 검사합니다. 후보의 운영 크기 경계 검사와 실제 연속성 검사가 통과했습니다. 합성 경계 검사를 실제 대화 전체의 의미 보존으로 해석하지 않습니다.
+- **앱 모드 교정:** 명령 21의 사용자 허가로 실제 메인·작업 세션의 `open_session`에 기존 `promptSurface: "app"`을 지정했습니다. 동일 앱 입력에서 실제 GPT·Claude의 첫 답변이 고정된 네 필드 JSON과 일치했습니다. 원래 질문·엄격한 전체 답변 판정·후보 `.6` 바이트·모델 preset은 유지했습니다. 이전 terminal 통과·실패와 질문 변경 위반 기록도 보존했습니다.
+- **근거:** 원래 기록 `~/Developer/zigmini-gateway-wt/sonnet-compaction-7658f604/docs/patch-notes-next.md`의 버그 177과 `.omo/evidence/sonnet-compaction-7658f604/followup-REPORT.md`. 이번 수정은 `src/hub.ts`, `src/work.ts`, `src/work-watch.ts`, `src/omo/client.ts`, `test/unit/compaction-notices.guards.ts`와 `.omo/evidence/gateway-provider-compaction/`의 `attempt-07-parent/`, `attempt-07-ui/`, `attempt-09-bug182/`, `live-resume/04-anthropic-app/`, `live-resume/06-chatgpt-app/`, `app-surface-command21/`에 연결합니다.
 
 ## 개선 예정
 

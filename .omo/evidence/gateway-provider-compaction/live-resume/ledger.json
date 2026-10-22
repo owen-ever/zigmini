@@ -1,11 +1,13 @@
 {
   "schema": "zgw.compaction-resume-budget.v1",
   "authorizationCommand": 14,
-  "latestCommand": 20,
+  "latestCommand": 21,
   "maximumRunsAcrossBothProviders": 10,
-  "runsStarted": 3,
-  "remaining": 7,
-  "executionHold": "Await main's explicit user answer before production/verification surface changes or further provider calls.",
+  "runsStarted": 6,
+  "remaining": 4,
+  "executionHold": null,
+  "surfaceApprovalCommand": 21,
+  "nextInput": "Actual gateway and verifier both select app; preserve previous terminal receipts.",
   "previousBudgets": {
     "originalRuns": 2,
     "additionalRuns": 10,
@@ -113,6 +115,81 @@
       },
       "receipt": "03-anthropic/result.json",
       "countsOnFailureOrCancellation": true
+    },
+    {
+      "number": 4,
+      "provider": "anthropic-subscription",
+      "status": "passed",
+      "semanticLiveEvidence": true,
+      "firstAnswerExact": true,
+      "routingPrefix": false,
+      "cleanupConfirmed": true,
+      "authorizationCommand": 21,
+      "changedCause": "Actual main/work open_session now explicitly select app; the verifier uses that same approved target. Terminal routing introduction is no longer required.",
+      "promptSurface": "app",
+      "questionExpectedAndStrictParser": "unchanged",
+      "preflight": {
+        "actualRequestAndVerifierUnitPass": 222,
+        "gatewayRuntimePass": 5,
+        "typecheck": "pass",
+        "nativeOfflineApp": "pass; network0; no account label emitted",
+        "candidateBytes": "unchanged"
+      },
+      "receipt": "04-anthropic-app/result.json",
+      "countsOnFailureOrCancellation": true
+    },
+    {
+      "number": 5,
+      "provider": "chatgpt-subscription",
+      "status": "aborted-before-provider",
+      "processExitCode": 143,
+      "resultDirectoryCreated": false,
+      "cause": "A process spawned directly from the eval cell was terminated when that cell ended. A no-provider stdin-lifetime probe reproduced exit143; the same heavy wrapper awaited inside a cell exited0.",
+      "correction": "Run the actual command through the managed monitor. Select the requested account from its existing ignored receipt without placing a label in the command or public output.",
+      "authorizationCommand": 21,
+      "changedCause": "The actual target and verifier now use app rather than terminal. Preserve the earlier terminal PASS separately and verify only this changed input.",
+      "promptSurface": "app",
+      "explicitRequestedAccount": true,
+      "accountSelectionTransport": "Private process environment; no label in argv or receipt",
+      "questionExpectedAndStrictParser": "unchanged",
+      "preflight": {
+        "actualRequestAndVerifierUnitPass": 222,
+        "gatewayRuntimePass": 5,
+        "typecheck": "pass",
+        "nativeOfflineApp": "pass; network0; no account label emitted",
+        "privateEnvironmentSelection": "pass",
+        "candidateBytes": "unchanged"
+      },
+      "receipt": "05-chatgpt-app/launch.json",
+      "countsOnFailureOrCancellation": true
+    },
+    {
+      "number": 6,
+      "provider": "chatgpt-subscription",
+      "status": "passed",
+      "semanticLiveEvidence": true,
+      "firstAnswerExact": true,
+      "routingPrefix": false,
+      "nativeEnvelopeForwarded": true,
+      "sameAccountOnNextRequest": true,
+      "originalRecordsUnchanged": 15,
+      "dispatches": 5,
+      "queries": 5,
+      "cleanupConfirmed": true,
+      "authorizationCommand": 21,
+      "changedCause": "Corrected the reproduced unmanaged process lifetime failure. The managed monitor now owns the actual command; the existing private selection receipt supplies the requested account without exposing its label.",
+      "promptSurface": "app",
+      "explicitRequestedAccount": true,
+      "questionExpectedAndStrictParser": "unchanged",
+      "preflight": {
+        "verifierUnitPass": 24,
+        "typecheck": "pass",
+        "invalidSelectionReceiptRejectedBeforeCandidateOrNetwork": true,
+        "realProviderRequestsInLaunchDiagnosis": 0
+      },
+      "receipt": "06-chatgpt-app/result.json",
+      "countsOnFailureOrCancellation": true
     }
-  ]
+  ],
+  "requiredAppProviderGates": "Both passed. Do not use the remaining allowance on unchanged inputs."
 }

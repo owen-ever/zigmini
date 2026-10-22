@@ -91,6 +91,8 @@ The gateway replaces the session file of the main conversation with a new file a
 
 Context cleanup is left to the native automatic compaction of the engine. If compaction fails or is cancelled, the gateway does not replace the parent or send the existing input again. With an older runtime that does not report a ready state, it does not assume idle and keeps the existing session.
 
+Both the main and the work `open_session` requests set the existing `promptSurface: "app"` field, so the engine builds each session's prompt for an app screen instead of a terminal. This is not a new setting and doesn't change model presets. It shapes replies for the web and Android chat views, but it doesn't guarantee that every model answer follows a requested format such as valid JSON. Compaction failure recovery, explicit retry, provider isolation and setting precedence stay as described below.
+
 ### Summary model and recovery
 
 `compaction.model` is optional. An absent value or `"auto"` chooses a suitable model within the current session's provider, not the gateway's saved default provider. An explicit `provider/model` remains fixed, including existing settings. If it names a different provider, the summary request sends the conversation to that provider. Invalid or unavailable explicit models fail rather than silently changing provider or model. Global → trusted project → runtime override precedence is unchanged; `"auto"` can override an earlier fixed choice.

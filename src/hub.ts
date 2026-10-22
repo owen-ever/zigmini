@@ -2429,6 +2429,7 @@ export class Hub {
 			permissionPreset: this.options.permissionPreset,
 			retain_on_disconnect: true,
 			kind: "interactive",
+			promptSurface: "app",
 			context: { zgw_conv: conv.id, zgw_role: "main" },
 		});
 		return { sessionPath, opened };

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { bindCandidate } from "../fixtures/compaction-live-candidate.ts";
-import { LiveObserver } from "../fixtures/compaction-live-boundaries.ts";
+import { LiveObserver, record } from "../fixtures/compaction-live-boundaries.ts";
 import { createNativeDriver } from "../fixtures/compaction-live-native.ts";
 import { LiveBudget, LiveFailure, parseLiveArgs, runLiveSequence, type LiveOptions } from "../fixtures/compaction-live.ts";
 import { supervised } from "../fixtures/mutation.ts";
@@ -70,7 +70,14 @@ async function worker(options: LiveOptions): Promise<void> {
 
 /** Exported for deterministic invalid-CLI checks; importing never starts a provider operation. */
 export async function main(args: readonly string[]): Promise<void> {
-	const options = parseLiveArgs(args, process.env.ZGW_OMO_BIN);
+	let options = parseLiveArgs(args, process.env.ZGW_OMO_BIN, process.env.COMPACTION_LIVE_ACCOUNT_LABEL);
+	const accountReceipt = process.env.COMPACTION_LIVE_ACCOUNT_RECEIPT;
+	if (options.accountLabel === undefined && accountReceipt !== undefined) {
+		const selection = record(JSON.parse(readFileSync(accountReceipt, "utf8")));
+		const label = record(selection.authSelection).label;
+		if (selection.provider !== options.provider || typeof label !== "string") throw new LiveFailure("account_receipt_invalid");
+		options = parseLiveArgs(args, process.env.ZGW_OMO_BIN, label);
+	}
 	if (process.env.COMPACTION_LIVE_WORKER === "1") return worker(options);
 	const started = Date.now();
 	// Binding and argument errors precede credentials, SDK loading and process creation.
@@ -95,6 +102,8 @@ export async function main(args: readonly string[]): Promise<void> {
 		COMPACTION_LIVE_STARTED: String(started),
 		COMPACTION_LIVE_AUTH_PATH: join(homedir(), ".omo/agent/auth.json"),
 	});
+	// Keep a private selection out of argv, receipts and the shared host configuration.
+	if (options.accountLabel !== undefined) env.COMPACTION_LIVE_ACCOUNT_LABEL = options.accountLabel;
 	mkdirSync(env.HOME ?? join(temp, "home"));
 	const workerArgs = [...args];
 	const evidenceIndex = workerArgs.indexOf("--evidence-dir");

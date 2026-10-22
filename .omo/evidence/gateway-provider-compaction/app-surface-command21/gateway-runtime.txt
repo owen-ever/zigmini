@@ -1,0 +1,14 @@
+bun test v1.4.2 (744846f84)
+
+test/runtime/compaction-gateway.test.ts:
+(pass) gateway manual normal retains native ownership and queued input through restart [4310.61ms]
+(pass) gateway manual refusal retains native ownership and queued input through restart [2799.45ms]
+(pass) gateway manual timeout retains native ownership and queued input through restart [9577.29ms]
+(pass) gateway manual partial retains native ownership and queued input through restart [2772.90ms]
+(pass) gateway manual empty retains native ownership and queued input through restart [2770.64ms]
+
+ 5 pass
+ 0 fail
+ 753 expect() calls
+Ran 5 tests across 1 file. [22.26s]
+EXIT=0

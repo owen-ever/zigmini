@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Select the existing app prompt surface explicitly for gateway main and work sessions and align the compaction verifier with that target (bug 177). This removes the terminal preset's mandatory routing introduction without changing model presets, candidate engine bytes, the recall question or strict JSON acceptance. The verifier accepts private account selection through an isolated environment or an existing local selection receipt; public receipts record only whether the requested account was selected. No new setting or deployment is required by this source change.
+
 - Add explicit account-label selection to the bounded compaction verifier. Keep native credential normalization and refresh in memory, reject missing or ambiguous labels, and prevent fallback to a sibling account without changing shared credentials or global pins. Preserve the original questions, strict first-answer checks and earlier failed evidence; record the newly authorized resume allowance separately (bug 177). No installed-engine or runtime compatibility change.
 - Correct observation of integer facts in nested native source-record JSON without rewriting the outbound bytes. Record the actual prompt surface and question hash while retaining the gateway's existing omitted-surface/default-terminal configuration. Keep the original question, expected JSON, strict answer parser and candidate bytes unchanged (bug 177).
 - Add finite diagnostics for a leading routing sentence and an embedded object's exact keys, values and types. These diagnostics cannot make a prefixed or fenced answer pass the unchanged whole-answer JSON check, and emit no raw answer or field values (bug 177).

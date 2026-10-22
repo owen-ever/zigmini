@@ -103,7 +103,8 @@ export async function proveNativeOffline(limit?: "dispatch" | "query"): Promise<
 			report.nativeFailureCode = error.code;
 		}
 		requireLive(networkAttempts === 0 && providerStarts === (limit ? 1 : 5) && report.nativeDisposed, "offline_assertions_failed");
-		requireLive(report.promptSurface === "terminal", "offline_prompt_surface");
+		requireLive(report.promptSurface === "app", "offline_prompt_surface");
+		requireLive(!JSON.stringify(report).includes("public-selected"), "offline_account_label_exposed");
 		requireLive(readFileSync(authPath, "utf8") === authSource, "offline_shared_auth_changed");
 		requireLive(readFileSync(providerAuthPath, "utf8") === providerAuthSource, "offline_shared_auth_changed");
 		return { ...report, networkAttempts, realProviderRequests: 0, providerStarts,

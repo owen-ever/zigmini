@@ -1,0 +1,646 @@
+{
+  "schema": "zgw.compaction-live.v1",
+  "provider": "anthropic-subscription",
+  "status": "PASS",
+  "limits": {
+    "dispatches": 6,
+    "queries": 6,
+    "deadlineMs": 360000,
+    "inputTokens": 120000
+  },
+  "counting": "Runtime stream/streamSimple plus direct remote compact dispatches. Claude SDK query starts, or GPT responses/compact HTTP starts including retries. Claude SDK internal HTTP is observed separately, not bounded by query count.",
+  "semanticLiveEvidence": true,
+  "candidate": {
+    "manifestSha256": "0d5edba12fd9db942eff4d1b3dc7f0aee587e2c18447201efa25eae0dc60c949",
+    "tree": {
+      "algorithm": "sha256(sorted recursive JSON-lines [relative path,type,mode/content hash or link target])",
+      "sha256": "4bdfdbd56d6869a38555941baadda336120e19920d5b14797f23a2a6722a2792",
+      "files": 28593,
+      "links": 13,
+      "bytes": 459067443
+    },
+    "launcherGraphSha256": "5f968bc0cae2824f4fcdbbfb0bcb43c9d6f403ff6b25122dcd6920d380c432eb",
+    "cli": "node_modules/@code-yeongyu/senpi/dist/cli.js",
+    "manifestFiles": 61,
+    "sourceCommit": "0ed126c20c7b107367f8db2e2f997d6e70d64109",
+    "asBuiltTreeSha256": "bda5d536432ccecccdf5c44205932f70daf9685f4cfecd896cd2a0835c50510d",
+    "asBuiltGraphSha256": "9f1e259c4e6a2118dedca3c1f9a6729f627b1e5896aee3b5385e1279f9490df6",
+    "preparationProof": "attempt-07-preparation/proof.json (parent evidence; exact upstream preparation, repeat unchanged)",
+    "utilityFiles": [
+      {
+        "path": "test/runtime/compaction-provider.live.ts",
+        "sha256": "1c19a2dc1dbae2435d0d42cd7d0cd3cbf60b611abde35f7a25e820fb6d2e55dd"
+      },
+      {
+        "path": "test/fixtures/compaction-live.ts",
+        "sha256": "e8427b4faab0a8a6afade94a1ca86625e26c20817311fccca4528a2a8593ffd3"
+      },
+      {
+        "path": "test/fixtures/compaction-live-native.ts",
+        "sha256": "d13c50dbe64540e42a14c3b4452d88207f91cfce1e3dc183228545dcf0fb19a7"
+      },
+      {
+        "path": "test/fixtures/compaction-live-boundaries.ts",
+        "sha256": "915fdb0a1c01531a7c4aa6e1942ee3f1d416d50c85db16ddd035fd5ba2bf56cc"
+      },
+      {
+        "path": "test/fixtures/compaction-live-candidate.ts",
+        "sha256": "cbb6c55529b66a977d7cc4e903fcfd4c97a422f33cfeb5d1e5b517ddfdfd6db3"
+      }
+    ]
+  },
+  "authSelection": {
+    "explicitRequestedAccount": false,
+    "memoryOnly": true,
+    "availableSlots": 1
+  },
+  "requestedModel": "claude-sonnet-5-5",
+  "contextWindow": 1000000,
+  "otherProviderModels": 0,
+  "promptSurface": "app",
+  "systemPromptSha256": "ac956add8e9216a2b93bdab000aa2ae618db33ecfa83197da3ca3160da6034f9",
+  "followupSha256": "f307e1de0d46580124536dc98472b1b700fc02c9266b9513cfac2decf6ac1699",
+  "lastAssistantDiagnostic": {
+    "present": true,
+    "stopReason": "stop",
+    "errorCategory": null,
+    "refused": false,
+    "contentBlocks": 1
+  },
+  "lastAssistantStop": "stop",
+  "activeBefore": 25892,
+  "preparation": {
+    "summarizedFacts": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "retainedFacts": [
+      false,
+      false,
+      false,
+      false
+    ],
+    "inputTokens": 160
+  },
+  "summaryResponse": {
+    "stopReason": "stop",
+    "observedModel": null,
+    "diagnostic": {
+      "present": true,
+      "stopReason": "stop",
+      "errorCategory": null,
+      "refused": false,
+      "contentBlocks": 1
+    },
+    "refused": false,
+    "hasToolCall": false
+  },
+  "compaction": {
+    "schema": "senpi.compaction.summary.v1",
+    "route": "core",
+    "accepted": true,
+    "requestedModel": "claude-sonnet-5-5",
+    "observedModel": null,
+    "summaryFacts": [
+      true,
+      true,
+      true,
+      true
+    ]
+  },
+  "compactionOriginalPrefixPreserved": true,
+  "compactionOriginalRecordsPreserved": true,
+  "materializedLookupDiagnostics": [
+    {
+      "id": "9e19cd8b",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "fd36e874",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "fb0c7f3b",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "a63a1f38",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "f331566a",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "b58a9826",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "69a96f20",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "9949217a",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "9beb7261",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "3ab23649",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "021ef276",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "ff1d37ab",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "544c3e14",
+      "present": true,
+      "equalJsonValues": false,
+      "changedFields": [
+        "parentId"
+      ]
+    },
+    {
+      "id": "5eb22acf",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "e53fd65a",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "fd2cb7e2",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    },
+    {
+      "id": "b05f1415",
+      "present": true,
+      "equalJsonValues": true,
+      "changedFields": []
+    }
+  ],
+  "activeAfter": 26519,
+  "firstAnswerProof": {
+    "json": true,
+    "exact": true,
+    "format": "json",
+    "characters": 174,
+    "diagnostics": {
+      "routingPrefix": false,
+      "embeddedObject": {
+        "present": true,
+        "exactKeys": true,
+        "exact": true,
+        "fields": [
+          {
+            "key": "artifactPrefix",
+            "exact": true,
+            "typeMatches": true
+          },
+          {
+            "key": "cacheNamespace",
+            "exact": true,
+            "typeMatches": true
+          },
+          {
+            "key": "schemaRevision",
+            "exact": true,
+            "typeMatches": true
+          },
+          {
+            "key": "pathPolicy",
+            "exact": true,
+            "typeMatches": true
+          }
+        ]
+      },
+      "prefixCharacters": 0,
+      "suffixCharacters": 0
+    },
+    "fields": [
+      {
+        "key": "artifactPrefix",
+        "exact": true
+      },
+      {
+        "key": "cacheNamespace",
+        "exact": true
+      },
+      {
+        "key": "schemaRevision",
+        "exact": true
+      },
+      {
+        "key": "pathPolicy",
+        "exact": true
+      }
+    ]
+  },
+  "originalPrefix": {
+    "sha256": "9b89f54b48dd847b0d7d1a2adcd2d58a841e7794b5ed5fe56ace6d9d6d23201e",
+    "bytes": 109269,
+    "preserved": true
+  },
+  "records": [
+    {
+      "id": "01a161cb-aec8-7c3b-ae8a-6e69251e4e45",
+      "sha256": "9057de2f360b224cc0442e908cee7fd859dc118e87af6306154897e51461d3ed",
+      "unchanged": true
+    },
+    {
+      "id": "9e19cd8b",
+      "sha256": "90d0863ec36106fd6de52e814108428639a85072a5a7ab890b7ed479a2287699",
+      "unchanged": true
+    },
+    {
+      "id": "fd36e874",
+      "sha256": "1ab990098452ff7bc0c9cacabbbe8c4e0717cc7822618c3313c3dedbffdb81b7",
+      "unchanged": true
+    },
+    {
+      "id": "fb0c7f3b",
+      "sha256": "d45a8d79c5a820536246ea1bf92313210413882bd78b5689096853daabdde783",
+      "unchanged": true
+    },
+    {
+      "id": "a63a1f38",
+      "sha256": "087e1bf61860a0b304bfb5fb0c9b6f51dd0b02127ed8e426200b205d1d20947d",
+      "unchanged": true
+    },
+    {
+      "id": "f331566a",
+      "sha256": "570754c49307ef6bf15a761e659cf6f0be55cfba501b25717c2dd410caccf8ee",
+      "unchanged": true
+    },
+    {
+      "id": "b58a9826",
+      "sha256": "bde50d42aaaea7cda804b75babaaa3f3787c5e8d3f95d64ae0cc69ba147d3c93",
+      "unchanged": true
+    },
+    {
+      "id": "69a96f20",
+      "sha256": "b0df074fc738b57393c263b9f51de18a66e41f8b933ffe130b28f05f005c9546",
+      "unchanged": true
+    },
+    {
+      "id": "9949217a",
+      "sha256": "f0f9aa6033c2344dda0f1b6b714e6b25aa81a32d3b1de033fa2584570d5a480c",
+      "unchanged": true
+    },
+    {
+      "id": "9beb7261",
+      "sha256": "ffbaf0fee2764a11fb6914e0287b27542c520cbffd569b1d67382f9a913f87c9",
+      "unchanged": true
+    },
+    {
+      "id": "3ab23649",
+      "sha256": "c1c05dcf43ec7c0e11b0c0ea6df8b728311c2492d7bf1938877b6618478899a0",
+      "unchanged": true
+    },
+    {
+      "id": "021ef276",
+      "sha256": "a73d428c4d44dff4aa8fdebfacad58510cf7e85a4bc531c941f1e88031905a13",
+      "unchanged": true
+    },
+    {
+      "id": "ff1d37ab",
+      "sha256": "1b57e65f1673e674be0dcdbc646ab2537bdcabbd063ed440fe18083d66db0293",
+      "unchanged": true
+    },
+    {
+      "id": "544c3e14",
+      "sha256": "23e0cf0cb415de4e6a177b7d29a110695782992ac3a1562dbae28128fc4706c9",
+      "unchanged": true
+    },
+    {
+      "id": "5eb22acf",
+      "sha256": "a926bbfb6091ab80e1499ed0d817a634460f001cd98e9170c71bebff127b2b6d",
+      "unchanged": true
+    },
+    {
+      "id": "e53fd65a",
+      "sha256": "657f677f861b6147a75152bf92f9ec656fff192cb6d379f0cfe80925ada6cae6",
+      "unchanged": true
+    },
+    {
+      "id": "fd2cb7e2",
+      "sha256": "1e63167a3edd0542400e60e022d10bc82a6399896dada1e85615f2906a936c46",
+      "unchanged": true
+    },
+    {
+      "id": "b05f1415",
+      "sha256": "554a5a708343f51fe89c7d720094333c9e741dafb8d1bd3bc54b50f1b08420c8",
+      "unchanged": true
+    }
+  ],
+  "firstAnswerExact": true,
+  "nativeEnvelope": null,
+  "nativeDisposed": true,
+  "dispatches": 5,
+  "queries": 3,
+  "exhausted": null,
+  "sdkHttp": 8,
+  "sdkAuxiliaryHttp": 0,
+  "sdkStarts": [
+    {
+      "phase": "history",
+      "model": "claude-sonnet-5-5[1m]"
+    },
+    {
+      "phase": "compact",
+      "model": "claude-sonnet-5-5[1m]"
+    },
+    {
+      "phase": "continuation",
+      "model": "claude-sonnet-5-5[1m]"
+    }
+  ],
+  "sdkResults": [
+    {
+      "phase": "history",
+      "subtype": "success",
+      "failed": false,
+      "turns": 1,
+      "errors": []
+    },
+    {
+      "phase": "history",
+      "subtype": "success",
+      "failed": false,
+      "turns": 1,
+      "errors": []
+    },
+    {
+      "phase": "history",
+      "subtype": "success",
+      "failed": false,
+      "turns": 1,
+      "errors": []
+    },
+    {
+      "phase": "compact",
+      "subtype": "success",
+      "failed": false,
+      "turns": 1,
+      "errors": []
+    },
+    {
+      "phase": "continuation",
+      "subtype": "success",
+      "failed": false,
+      "turns": 1,
+      "errors": []
+    }
+  ],
+  "otherHttp": 3,
+  "payloads": [
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-5-5",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 1210,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-5-5",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 4756,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-5-5",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 4800,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-5-5",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 30675,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "compact",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-5-5",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 1993,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "compact",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-5-5",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 25265,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": false
+    },
+    {
+      "phase": "continuation",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-5-5",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 27933,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": true
+    },
+    {
+      "phase": "continuation",
+      "boundary": "claude-sdk-http",
+      "model": "claude-sonnet-5-5",
+      "facts": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "estimatedTokens": 31531,
+      "nativeItemHashes": [],
+      "containsCurrentFollowup": true
+    }
+  ],
+  "httpResponses": [
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": false,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": true,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": true,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": true,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "history",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": true,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "compact",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": false,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "compact",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": true,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "compact",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": true,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "continuation",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": false,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "continuation",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": true,
+      "retryAfterSeconds": null
+    },
+    {
+      "phase": "continuation",
+      "boundary": "claude-sdk-http",
+      "status": 200,
+      "encoded": true,
+      "retryAfterSeconds": null
+    }
+  ],
+  "observedModels": [
+    "claude-sonnet-5-5[1m]",
+    "claude-sonnet-5-5"
+  ],
+  "elapsedMs": 24249,
+  "observerClosed": true,
+  "parentCleanup": {
+    "processTreeReaped": true,
+    "tempRemoved": true,
+    "hardDeadlineTriggered": false,
+    "totalElapsedMs": 24347
+  }
+}

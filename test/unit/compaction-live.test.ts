@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync, zstdCompressSync } from "node:zlib";
@@ -12,6 +12,9 @@ for (const guard of GUARDS) test(`compaction live guard: ${guard.name}`, () => g
 test("explicit account label is optional and validated before credentials are loaded", () => {
 	expect(options(live).accountLabel).toBeUndefined();
 	expect(live.parseLiveArgs([...ARGS, "--account-label", "public-selected"], "candidate").accountLabel).toBe("public-selected");
+	expect(live.parseLiveArgs(ARGS, "candidate", "public-environment").accountLabel).toBe("public-environment");
+	expect(live.parseLiveArgs([...ARGS, "--account-label", "public-selected"], "candidate", "public-environment").accountLabel).toBe("public-selected");
+	expect(() => live.parseLiveArgs(ARGS, "candidate", "../invalid")).toThrow("invalid_account_label");
 	expect(() => live.parseLiveArgs([...ARGS, "--account-label", "../invalid"], "candidate")).toThrow("invalid_account_label");
 	expect(() => live.parseLiveArgs([...ARGS, "--account-label", "one", "--account-label", "two"], "candidate")).toThrow("invalid_arguments");
 });
@@ -194,10 +197,30 @@ test("import and invalid CLI cannot initialize credentials or make a network req
 	let calls = 0;
 	globalThis.fetch = Object.assign(async () => { calls++; throw new Error("offline_network_forbidden"); }, { preconnect: original.preconnect });
 	const temp = mkdtempSync(join(tmpdir(), "zgw-mutant-live-cli-"));
+	const savedEnvironment = Object.fromEntries(["ZGW_OMO_BIN", "COMPACTION_LIVE_ACCOUNT_LABEL", "COMPACTION_LIVE_ACCOUNT_RECEIPT"]
+		.map((key) => [key, process.env[key]]));
 	try {
 		// When the actual CLI receives missing budgets, then it rejects before candidate/auth loading.
 		const { main } = await import("../runtime/compaction-provider.live.ts");
 		await expect(main(["--provider", "chatgpt-subscription", "--evidence-dir", temp])).rejects.toThrow("missing_arguments_or_candidate");
+		process.env.ZGW_OMO_BIN = join(temp, "missing-candidate");
+		delete process.env.COMPACTION_LIVE_ACCOUNT_LABEL;
+		process.env.COMPACTION_LIVE_ACCOUNT_RECEIPT = join(temp, "public-selection.json");
+		writeFileSync(process.env.COMPACTION_LIVE_ACCOUNT_RECEIPT, JSON.stringify({
+			provider: "chatgpt-subscription", authSelection: { label: "../invalid" },
+		}));
+		await expect(main(ARGS)).rejects.toThrow("invalid_account_label");
+		writeFileSync(process.env.COMPACTION_LIVE_ACCOUNT_RECEIPT, JSON.stringify({
+			provider: "anthropic-subscription", authSelection: { label: "public-selected" },
+		}));
+		await expect(main(ARGS)).rejects.toThrow("account_receipt_invalid");
 		expect(calls).toBe(0);
-	} finally { globalThis.fetch = original; rmSync(temp, { recursive: true, force: true }); }
+	} finally {
+		for (const [key, value] of Object.entries(savedEnvironment)) {
+			if (value === undefined) delete process.env[key];
+			else process.env[key] = value;
+		}
+		globalThis.fetch = original;
+		rmSync(temp, { recursive: true, force: true });
+	}
 });
