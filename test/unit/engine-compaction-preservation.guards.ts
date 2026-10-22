@@ -35,7 +35,9 @@ const failures: readonly { readonly name: string; readonly kind: string; readonl
 	{ name: "active fit", kind: "context_budget", scenario: { oversized: true } },
 	{ name: "changed active model fit", kind: "context_budget", scenario: { fitModelWindow: 100 } },
 ];
+import { IDLE_GUARDS } from "./engine-compaction-preservation-idle.guards.ts";
 export const GUARDS: readonly Guard<Modules>[] = [
+	...IDLE_GUARDS,
 	...[false, true].map((pendingDuringFit) => ({
 		name: `final active fit includes large pending input arriving duringFit=${pendingDuringFit}`,
 		run: async (modules: Modules) => preserved(await modules.run({
@@ -197,6 +199,14 @@ export const GUARDS: readonly Guard<Modules>[] = [
 ];
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
+	{ file: "host/omo-check/patches/omo-5.1.35-compaction-idle.patch", anchor: "+            const result = await applyGeneratedCompaction(ctx, job.snapshot", lines: 1 },
+	{ file: "host/omo-check/patches/omo-5.1.35-compaction-idle.patch", anchor: "+export async function applyGeneratedCompaction", lines: 1 },
+	{ file: "host/omo-check/patches/omo-5.1.35-compaction-idle.patch", anchor: "+        blocking,", lines: 1 },
+	{ file: "host/omo-check/patches/omo-5.1.35-compaction-idle.patch", anchor: "+                blocking: options.blocking,", lines: 1 },
+	{ file: "host/omo-check/patches/omo-5.1.35-compaction-idle.patch", anchor: "@@ -6208,4", lines: 4 },
+	{ file: "host/omo-check/patches/omo-5.1.35-compaction-idle.patch", anchor: "@@ -6227,4", lines: 5 },
+	{ file: "host/omo-check/patches/omo-5.1.35-compaction-idle.patch", anchor: "+                blocking: request.blocking,", lines: 1 },
+	{ file: "host/omo-check/patches/omo-5.1.35-compaction-idle.patch", anchor: "@@ -6591,4", lines: 5 },
 	{ file: PATCH, anchor: '+            const fitModel = this._limitsModel() ?? model;', lines: 1 },
 	{ file: PATCH, anchor: '+            if (this._limitsModel() !== fitModel ||', lines: 1 },
 	{ file: PATCH, anchor: '+            if (preservedPendingMessages.length > 0 &&', lines: 3 },
@@ -212,6 +222,8 @@ export const MUTATION_REGIONS: readonly MutationRegion[] = [
 	{ file: PATCH, anchor: '+            if (typeof compactionResult.summary !== "string"', lines: 1 },
 ];
 export const MUTATION_OPERATORS: readonly MutationOperator[] = [
+	{ name: "idle-blocking-forwarding-removal", pattern: /blocking: (?:options|request)\.blocking/g, replace: () => "blocking: true" },
+	{ name: "idle-apply-flag-removal", pattern: /^\+        blocking,$/gm, replace: () => "+        blocking: true," },
 	{ name: "physical-fit-model-removal", pattern: /this\._limitsModel\(\)/g, replace: () => "this.model" },
 	{ name: "pending-fit-removal", pattern: /, \.\.\.pendingMessages/g, replace: () => "" },
 	{ name: "source-prefix-removal", pattern: /input\.event\.messages/g, replace: () => "input.event.messages.slice(1)" },

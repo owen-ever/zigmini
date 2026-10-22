@@ -32,7 +32,7 @@ function eventDataAt(events: readonly Envelope[], index: number): Record<string,
 	return data(event);
 }
 
-async function withHub(m: Modules, run: (t: {
+export async function withHub(m: Modules, run: (t: {
 	hub: InstanceType<Modules["hub"]["Hub"]>;
 	store: InstanceType<Modules["store"]["Store"]>;
 	events: Envelope[];

@@ -577,6 +577,11 @@
     "sourceSha256": "36e63e37e29bdab664e9980269b958c35e51066b3de80e04be0f13c56713b80f",
     "windows": [
       {
+        "line": 297,
+        "file": "extensions--types.d.ts.297.txt",
+        "sha256": "a80e5417c24caccd6e434f7c13d38fd4ec6707b0e04ab51a41706c35e748f26e"
+      },
+      {
         "line": 300,
         "file": "extensions--types.d.ts.300.txt",
         "sha256": "f00b77ee2140811adff8fe7260e9942171807798be813c86225133fba2db56d9"

@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "baseline": "745e1205878fe3a4e8476b34aa5e9af40b7b1381",
+  "scope": "Corrected repository-default sparse fixture input, distinct from the producer's explicit full revision-6 source overlay",
+  "reason": "The phase handoff had no executed default-fixture result; its original terminal session is not accessible from the parent. Preserve the full-source receipts and verify the planned commands on the repository-default input once.",
+  "monitor": "mon_QK64GXEB85T22X26",
+  "command": "bun test test/unit/engine-compaction-preservation.test.ts test/unit/engine-compaction-intent.test.ts test/unit/hub.test.ts test/unit/work-watch.test.ts && bun run --silent typecheck",
+  "environment": "Existing shared test slot, scrubbed child environment and owned HOME/TMPDIR; no ZGW_COMPACTION_SOURCE_ROOT override",
+  "exitCode": 0,
+  "passed": 266,
+  "failed": 0,
+  "expectCalls": 568,
+  "files": 4,
+  "reportedTestMs": 1154,
+  "typecheck": "exit0; B1_DEFAULT_CHECKS_PASS emitted after both commands",
+  "lsp": "Unavailable TypeScript server as previously recorded; no dependency or server installation",
+  "sourceInspection": {
+    "productPatchOnly": "host/omo-check/patches/omo-5.1.35-compaction-idle.patch",
+    "oldFourPatchesUnchanged": true,
+    "contextBinding": "Actual revision-6 AgentSession binding forwards options; extensions/runner.js spreads them and retains compactionSignal fallback",
+    "productionGatewayChanged": false,
+    "newGuards": 6,
+    "removedAssertions": 0
+  },
+  "phaseVerificationLimits": {
+    "producerRawTerminal": "Unavailable across child session; original structured receipts retained, not relabeled as parent execution",
+    "documentationTails": "Parent read complete English/Korean additions in bounded chunks and confirmed parity",
+    "realInstaller": "Still required in the candidate phase; existing Bun applier, not a substituted GNU patch invocation"
+  },
+  "notClaimed": ["actual revision7 build", "actual revision7 native runtime", "fresh complete mutation", "final review", "dev integration", "deployment"]
+}

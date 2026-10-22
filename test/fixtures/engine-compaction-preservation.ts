@@ -4,6 +4,7 @@ import * as crypto from "node:crypto";
 import * as os from "node:os";
 import { applyPatch } from "../../src/engine/apply-patch.ts";
 import { load as loadRefusal } from "./engine-compaction-refusal.ts";
+import { readSources } from "./engine/compaction-intent/sources.ts";
 
 export const PATCH = "host/omo-check/patches/omo-5.1.35-compaction-preservation.patch";
 export const FIXTURES = "test/fixtures/engine/compaction-preservation";
@@ -15,9 +16,8 @@ export type Failure = { readonly kind: string; readonly provider?: string; reado
 type Entry = { readonly id: string; readonly parentId: string | null; readonly type: string; readonly timestamp: string; readonly message?: Message; readonly summary?: string; readonly firstKeptEntryId?: string; readonly tokensBefore?: number; readonly details?: object };
 type Model = { readonly id: string; readonly provider: string; readonly api: string; readonly contextWindow: number; readonly maxTokens: number; readonly baseUrl: string; readonly reasoning: boolean; readonly compat?: object };
 type Compaction = { readonly summary: string; readonly firstKeptEntryId: string; readonly tokensBefore: number; readonly details?: { readonly schema?: string; readonly origin?: object; readonly replacementInput?: readonly object[] } };
-type Event = { readonly type: string; readonly accepted?: boolean; readonly aborted?: boolean; readonly failure?: Failure; readonly result?: Compaction; readonly reason?: string; readonly requestId?: string };
+type Event = { readonly type: string; readonly accepted?: boolean; readonly aborted?: boolean; readonly failure?: Failure; readonly result?: Compaction; readonly reason?: string; readonly requestId?: string; readonly blocking?: boolean };
 type Execution = { readonly accepted: boolean; readonly failure?: Failure; readonly aborted?: boolean };
-type Source = { readonly path: string; readonly windows: readonly { readonly line: number; readonly file: string; readonly sha256: string; readonly trailingWhitespace?: Readonly<Record<string, string>>; readonly extraFinalNewline?: boolean }[] };
 export type Scenario = {
 	readonly reason?: "manual" | "threshold" | "overflow" | "extension";
 	readonly response?: Partial<Message>;
@@ -41,6 +41,8 @@ export type Scenario = {
 	readonly coreDefault?: boolean;
 	readonly sdkRefusal?: { readonly output: boolean; readonly prefix: boolean };
 	readonly precomputedEmpty?: boolean;
+	readonly idleApply?: boolean;
+	readonly applyError?: boolean;
 };
 export type Observation = {
 	readonly accepted: boolean;
@@ -63,6 +65,7 @@ export type Modules = {
 	context(breaker: boolean): Promise<{ readonly before: readonly Message[]; readonly after: readonly Message[]; readonly compact: number; readonly aborted: number; readonly continued: number }>;
 };
 export const observations: object[] = [];
+export const sourceIdentity: object[] = [];
 
 const digest = (text: string) => new Bun.CryptoHasher("sha256").update(text).digest("hex");
 const identity = <T>(value: T): T => value;
@@ -141,33 +144,25 @@ function evaluator(sources: ReadonlyMap<string, string>, boundaries: Readonly<Re
 }
 
 export async function load(_src: string, root: string, baseline = false): Promise<Modules> {
-	const sources = new Map<string, string>();
-	const manifest: readonly Source[] = JSON.parse(readFileSync(join(root, FIXTURES, "sources.json"), "utf8"));
-	for (const source of manifest) {
-		const lines: string[] = [];
-		for (const window of source.windows) {
-			let text = readFileSync(join(root, FIXTURES, window.file), "utf8");
-			// Keep exact dist bytes without introducing upstream whitespace errors into Git.
-			if (window.trailingWhitespace) {
-				const lines = text.split("\n");
-				for (const [line, whitespace] of Object.entries(window.trailingWhitespace)) lines[Number(line) - 1] += whitespace;
-				text = lines.join("\n");
-			}
-			if (window.extraFinalNewline) text += "\n";
-			if (digest(text) !== window.sha256) throw new Error(`fixture_hash_mismatch:${window.file}`);
-			while (lines.length < window.line - 1) lines.push("");
-			lines.push(...text.split("\n").slice(0, -1));
-		}
-		// The exact .5 dist source has no final newline. Sparse source windows retain line positions.
-		sources.set(source.path, lines.join("\n"));
-	}
-	for (const name of ["model", "refusal", ...(baseline ? [] : ["preservation"])]) {
-		const patch = readFileSync(join(root, `host/omo-check/patches/omo-5.1.35-compaction-${name}.patch`), "utf8");
+	const sources = readSources(root, baseline, ["model", "refusal", ...(baseline ? [] : ["preservation", "intent"])]);
+	// Read-only actual candidate mode binds every evaluated body to its full dist file.
+	const candidate = process.env.ZGW_COMPACTION_SOURCE_ROOT;
+	if (candidate) for (const path of sources.keys())
+		sources.set(path, readFileSync(join(candidate, "node_modules", path), "utf8"));
+	const before = new Map(sources);
+	if (!baseline && process.env.ZGW_COMPACTION_IDLE_BASELINE !== "1") {
+		const patch = readFileSync(join(root, "host/omo-check/patches/omo-5.1.35-compaction-idle.patch"), "utf8");
 		for (const [path, text] of applyPatch(patch, (path) => {
 			const source = sources.get(path);
-			if (source === undefined) throw new Error(`fixture_patch_input_missing:${path}`);
+			if (source === undefined) throw new Error(`fixture_idle_patch_input_missing:${path}`);
 			return source;
 		})) sources.set(path, text);
+	}
+	for (const [path, text] of sources) if (before.get(path) !== text) {
+		const original = before.get(path);
+		if (original === undefined) throw new Error(`fixture_original_missing:${path}`);
+		sourceIdentity.push({ path, kind: candidate ? "full actual .6 projected source" : "sparse fixture projected source",
+			before: digest(original), after: digest(text) });
 	}
 	return {
 		async run(scenario) {
@@ -180,6 +175,7 @@ export async function load(_src: string, root: string, baseline = false): Promis
 			const events: Event[] = [];
 			const handlers = new Map<string, ((event: object, context: object) => unknown)[]>();
 			const warmSettled = Promise.withResolvers<void>();
+			const applySettled = Promise.withResolvers<void>();
 			let fireRemoteTimeout: () => void = unexpected("unarmed_remote_timeout");
 			const assistantFields = { api: model.api, provider: model.provider, model: model.id, usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } };
 			const originalMessages: Message[] = [
@@ -310,6 +306,8 @@ export async function load(_src: string, root: string, baseline = false): Promis
 				if (scenario.abort) (holder._autoCompactionAbortController ?? holder._compactionAbortController)?.abort();
 			};
 			holder._wouldCompactionOverflow = async (entries, result, fromExtension, fitModel) => {
+				if (scenario.idleApply && scenario.abort) holder._compactionAbortController?.abort();
+				if (scenario.applyError) throw new Error("public-apply-boundary-failure");
 				const overflow = await methods._wouldCompactionOverflow.call(holder, entries, result, fromExtension, fitModel);
 				if (scenario.revisionDuringFit) holder._messageRevision++;
 				if (scenario.pendingDuringFit) append(true);
@@ -359,7 +357,10 @@ export async function load(_src: string, root: string, baseline = false): Promis
 				beginCompaction: ({ reason }: { reason: string }) => methods._beginExtensionCompactionFeedback.call(holder, reason),
 				endCompaction: (options: object) => methods._endExtensionCompactionFeedback.call(holder, options),
 				updateCompaction: () => {},
-				applyCompaction: (result: Compaction, options: object) => methods.applyCompaction.call(holder, result, options),
+				applyCompaction: async (result: Compaction, options: object) => {
+					try { return await methods.applyCompaction.call(holder, result, options); }
+					finally { applySettled.resolve(); }
+				},
 			};
 			const pi = {
 				on: (name: string, handler: (event: object, context: object) => unknown) => { handlers.set(name, [...handlers.get(name) ?? [], handler]); },
@@ -379,19 +380,28 @@ export async function load(_src: string, root: string, baseline = false): Promis
 			});
 			let manualFailureKind: string | undefined;
 			try {
-				if (scenario.warm) {
+				if (scenario.idleApply) {
+					let timer: ReturnType<typeof setTimeout> | undefined;
+					const bounded = Promise.race([applySettled.promise, new Promise<never>((_resolve, reject) => {
+						timer = setTimeout(() => reject(new Error("idle_apply_timeout")), 2000);
+					})]);
+					try {
+						await emit({ type: "agent_end" });
+						await bounded;
+					} finally { if (timer !== undefined) clearTimeout(timer); }
+				} else if (scenario.warm) {
 					await emit({ type: "agent_end" });
 					await warmSettled.promise;
 				}
 				if (scenario.precomputedEmpty) await methods.applyCompaction.call(holder, { summary: "", firstKeptEntryId: "public-3", tokensBefore: 42517 }, { reason: "extension" });
 				else if (scenario.blocking) await emit({ type: "before_agent_start" });
-				else if ((scenario.reason ?? "manual") === "manual") {
+				else if (!scenario.idleApply && (scenario.reason ?? "manual") === "manual") {
 					try { await methods.compact.call(holder); } catch (error) {
 						if (!(error instanceof Error)) throw error;
 						if ("failure" in error && error.failure !== null && typeof error.failure === "object" &&
 							"kind" in error.failure && typeof error.failure.kind === "string") manualFailureKind = error.failure.kind;
 					}
-				} else await methods._runAutoCompaction.call(holder, scenario.reason ?? "threshold", true);
+				} else if (!scenario.idleApply) await methods._runAutoCompaction.call(holder, scenario.reason ?? "threshold", true);
 				const terminal = events.slice().reverse().find((event) => event.type === "compaction_end");
 				engine.check();
 				observations.push({
