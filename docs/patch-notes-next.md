@@ -518,6 +518,9 @@
 - **재시작 회귀 수정:** 독립 검사에서 작업 감시자가 재접속 뒤 압축 실패 원인을 잊는 누락을 확인했습니다. 기존 작업 관찰 기록에 안전한 실패 종류와 해제 상태를 남기도록 고쳤습니다. 실제 저장소 재열기 회귀 검사와 후보 게이트웨이의 정상·실패·대기 입력·재시작 검사가 통과했습니다.
 - **엔진 수용 회귀:** 최종 크기 계산이 동시 대기 입력을 빠뜨리던 결함을 고쳤습니다. 저장 직전 최신 대기 입력 합집합과 실제 활성 모델을 함께 검사합니다. 후보의 운영 크기 경계 검사와 실제 연속성 검사가 통과했습니다. 합성 경계 검사를 실제 대화 전체의 의미 보존으로 해석하지 않습니다.
 - **앱 모드 교정:** 명령 21의 사용자 허가로 실제 메인·작업 세션의 `open_session`에 기존 `promptSurface: "app"`을 지정했습니다. 동일 앱 입력에서 실제 GPT·Claude의 첫 답변이 고정된 네 필드 JSON과 일치했습니다. 원래 질문·엄격한 전체 답변 판정·후보 `.6` 바이트·모델 preset은 유지했습니다. 이전 terminal 통과·실패와 질문 변경 위반 기록도 보존했습니다.
+- **최종 검토 차단 B1(2026-10-22):** 유휴 압축 적용도 사용자에게 완료될 때까지 기다리라는 안내를 저장·전송합니다. **원인(확인됨):** `armIdleApply()`는 유휴 상태를 확인하지만 `applyGeneratedCompaction()`은 적용 출처를 항상 `reason: "extension"`으로 전달합니다. 시작 이벤트에는 `blocking: false`도 없어 게이트웨이가 blocking 안내로 분류합니다. 실제 생산자 대신 `idle`/`speculative` 또는 `blocking: false`를 직접 주입한 기존 안내 검사가 이 경로를 놓쳤습니다.
+- **B1 영향·상태:** 유휴 적용의 시작·종료 안내가 대상입니다. 이번 독립 검토에서 별도 문맥 손실이나 임의 제공자 전환은 발견하지 못했습니다. 담당은 같은 작업 `784504a7`, 예정 버전은 미정, 상태는 수정 중(제품 수정 전 후보 변경 범위 조율)입니다. 독립 최종 검토는 `REJECT`이며 dev 통합하지 않았습니다. 배정된 `.6` 후보는 보존합니다.
+- **B1 근거:** `.omo/evidence/gateway-provider-compaction/final-review-01.md`; 실제 `.6` 후보의 `core/extensions/builtin/compaction/index.js:108-138`, `speculative.js:303-325`, `core/agent-session.js:6177-6212`; `src/omo/client.ts:23-24`, `src/hub.ts:1835-1846`.
 - **근거:** 원래 기록 `~/Developer/zigmini-gateway-wt/sonnet-compaction-7658f604/docs/patch-notes-next.md`의 버그 177과 `.omo/evidence/sonnet-compaction-7658f604/followup-REPORT.md`. 이번 수정은 `src/hub.ts`, `src/work.ts`, `src/work-watch.ts`, `src/omo/client.ts`, `test/unit/compaction-notices.guards.ts`와 `.omo/evidence/gateway-provider-compaction/`의 `attempt-07-parent/`, `attempt-07-ui/`, `attempt-09-bug182/`, `live-resume/04-anthropic-app/`, `live-resume/06-chatgpt-app/`, `app-surface-command21/`에 연결합니다.
 
 ## 개선 예정

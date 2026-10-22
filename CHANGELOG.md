@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Record the independent final-review blocker under bug 177: idle compaction application loses its nonblocking origin and can emit a user-wait notice. Preserve the rejected review, passing replay/provider evidence and unchanged revision-6 candidate. Dev integration remains blocked until the actual producer path is corrected and verified; no product or compatibility change is made by this record.
+
 - Record the explicitly authorized full replay of the last random mutation sample: seed 1804153474, all 99 bundles passed, 103 ordered receipt lists and 1358 selected records matched, and zero survivors (bug 177). Preserve individual timeout-kill classifications and the failed pre-run launcher receipt. This is not a newly drawn random run; source, candidate, selection and acceptance rules are unchanged. Final review and dev integration remain separate gates.
 
 - Extend the existing compaction watcher guard to ensure a success or cancellation without a previous compaction error does not schedule a new verdict evaluation (bug 177). The observer delegates to the real scheduler and retains all prior failure/recovery assertions; product code is unchanged.
