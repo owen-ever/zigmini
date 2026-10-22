@@ -12,7 +12,7 @@ export interface Modules {
 }
 
 export const MUTATION_REGIONS: readonly MutationRegion[] = [
-	{ file: "src/work.ts", anchor: "// Finished sessions are opened on demand", lines: 4 },
+	{ file: "src/work.ts", anchor: 'if (["completed", "failed", "cancelled"].includes(work.status) &&', lines: 3 },
 	{ file: "src/work.ts", anchor: '// The live report call already showed', lines: 6 },
 ];
 

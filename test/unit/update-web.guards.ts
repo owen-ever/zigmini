@@ -105,6 +105,9 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		const failed = { phase: "failed", from: "1.0.0", to: "1.0.1", label: "x", result: { ok: false, from: "1.0.0", to: "1.0.1", message: "깨졌습니다", logPath: "/l" } };
 		strictEqual(m.progressLine(failed, "1.0.1"), "깨졌습니다 (로그: /l)");
 		strictEqual(m.progressLine(failed, "1.0.0"), "깨졌습니다 (로그: /l)");
+		const emptyLog = { ...failed.result, message: "PUBLIC_UPDATE_FAILURE", logPath: "" };
+		strictEqual(m.resultLine(emptyLog), emptyLog.message);
+		strictEqual(m.progressLine({ ...failed, result: emptyLog }, "1.0.1"), emptyLog.message);
 		const running = { phase: "install", from: "1.0.0", to: "1.0.1", label: "설치" };
 		strictEqual(m.progressLine(running, "1.0.1"), "업데이트 중 (1.0.0 → 1.0.1): 설치");
 		strictEqual(m.progressLine({ ...running, phase: "done" }, "1.0.1"), null);

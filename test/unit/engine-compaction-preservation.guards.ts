@@ -46,6 +46,10 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		preserved(await modules.run({ routedModelWindow: 100 }), "context_budget") },
 	{ name: "routed physical model change during asynchronous fit is stale", run: async (modules) =>
 		preserved(await modules.run({ routedModelWindow: 100, routeDuringFit: true }), "stale") },
+	{ name: "message revision change alone during asynchronous fit is stale", run: async (modules) =>
+		preserved(await modules.run({ revisionDuringFit: true }), "stale") },
+	{ name: "message revision change alone during asynchronous fit is stale", run: async (modules) =>
+		preserved(await modules.run({ revisionDuringFit: true }), "stale") },
 	...(["cursor", "cursor-cli-oauth"] as const).map((busyProvider) => ({
 		name: `non-idle ${busyProvider} stands down without summary dispatch`,
 		run: async (modules: Modules) => preserved(await modules.run({ busyProvider, blocking: true, providerFailure: "quota" }), "provider", 0),

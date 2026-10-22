@@ -108,6 +108,12 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		deepStrictEqual(t.main(), { blocked: true, blockedSince: null, blockers: [{ kind: "question", id: "q-main" }] }, "one hold is enough");
 		questions.delete("q-main");
 		deepStrictEqual(t.main(), { blocked: false, blockedSince: null, blockers: [] });
+		const recoveries = Reflect.get(t.hub, "closeRecoveries");
+		ok(recoveries instanceof Map);
+		recoveries.set("main", { attempts: 1, exhausted: false });
+		deepStrictEqual(t.main().closeRecovery, { state: "recovering", attempts: 1, maxAttempts: 3 });
+		recoveries.set("main", { attempts: 3, exhausted: true });
+		deepStrictEqual(t.main().closeRecovery, { state: "exhausted", attempts: 3, maxAttempts: 3 });
 	}) },
 	{ name: "a-cancel-confirmed-stopped-is-stored-cancelled-and-stops-holding-rotation", run: (m) => withRig(m, (t) => {
 		const id = t.start();

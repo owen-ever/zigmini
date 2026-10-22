@@ -1,0 +1,56 @@
+{
+  "schema": "zgw.evidence-path-redaction.v1",
+  "findings": {
+    "private-term": 6,
+    "private-list": 12,
+    "user-home-path": 6
+  },
+  "locations": 6,
+  "files": [
+    {
+      "file": ".omo/evidence/gateway-provider-compaction/task-8-final/final-mutation/2026-10-22T050215.838Z-harness-mcp-isolation-seed2783708738.json",
+      "field": "omo",
+      "replacement": "home prefix expressed as ~",
+      "originalRetained": ".omo/ulw-execute/security-originals/task-8/final-mutation/2026-10-22T050215.838Z-harness-mcp-isolation-seed2783708738.json",
+      "outcomeAndMutationFieldsUnchanged": true
+    },
+    {
+      "file": ".omo/evidence/gateway-provider-compaction/task-8-final/final-mutation/2026-10-22T050504.899Z-required-question-resume-seed2783708738.json",
+      "field": "omo",
+      "replacement": "home prefix expressed as ~",
+      "originalRetained": ".omo/ulw-execute/security-originals/task-8/final-mutation/2026-10-22T050504.899Z-required-question-resume-seed2783708738.json",
+      "outcomeAndMutationFieldsUnchanged": true
+    },
+    {
+      "file": ".omo/evidence/gateway-provider-compaction/task-8-final/mutation/2026-10-22T042744.453Z-harness-mcp-isolation-seed4081065684.json",
+      "field": "omo",
+      "replacement": "home prefix expressed as ~",
+      "originalRetained": ".omo/ulw-execute/security-originals/task-8/mutation/2026-10-22T042744.453Z-harness-mcp-isolation-seed4081065684.json",
+      "outcomeAndMutationFieldsUnchanged": true
+    },
+    {
+      "file": ".omo/evidence/gateway-provider-compaction/task-8-final/mutation/2026-10-22T042832.839Z-required-question-resume-seed4081065684.json",
+      "field": "omo",
+      "replacement": "home prefix expressed as ~",
+      "originalRetained": ".omo/ulw-execute/security-originals/task-8/mutation/2026-10-22T042832.839Z-required-question-resume-seed4081065684.json",
+      "outcomeAndMutationFieldsUnchanged": true
+    },
+    {
+      "file": ".omo/evidence/gateway-provider-compaction/task-8-final/repair-fresh-full/2026-10-22T045015.003Z-harness-mcp-isolation-seed1554845098.json",
+      "field": "omo",
+      "replacement": "home prefix expressed as ~",
+      "originalRetained": ".omo/ulw-execute/security-originals/task-8/repair-fresh-full/2026-10-22T045015.003Z-harness-mcp-isolation-seed1554845098.json",
+      "outcomeAndMutationFieldsUnchanged": true
+    },
+    {
+      "file": ".omo/evidence/gateway-provider-compaction/task-8-final/repair-fresh-full/2026-10-22T045231.892Z-required-question-resume-seed1554845098.json",
+      "field": "omo",
+      "replacement": "home prefix expressed as ~",
+      "originalRetained": ".omo/ulw-execute/security-originals/task-8/repair-fresh-full/2026-10-22T045231.892Z-required-question-resume-seed1554845098.json",
+      "outcomeAndMutationFieldsUnchanged": true
+    }
+  ],
+  "originalsIgnored": true,
+  "outcomesAndSeedsUnchanged": true,
+  "scannerChanged": false
+}

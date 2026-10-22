@@ -1,0 +1,186 @@
+{
+  "target": "engine installer",
+  "seed": 3287967925,
+  "count": 16,
+  "candidates": 54,
+  "excluded": {},
+  "results": [
+    {
+      "id": "src/engine/apply-patch.ts#equality-flip#0#if (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 56,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "after": "\t\t\tif (removed === oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: patch_hunk_count:pkg/a.js",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/engine/apply-patch.ts#logical-flip#0#if (oldAt < cursor || oldAt > source.length) throw new Error(`patch_hunk_position:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 32,
+      "operator": "logical-flip",
+      "before": "\t\t\tif (oldAt < cursor || oldAt > source.length) throw new Error(`patch_hunk_position:${path}`);",
+      "after": "\t\t\tif (oldAt < cursor && oldAt > source.length) throw new Error(`patch_hunk_position:${path}`);",
+      "killedBy": "hunks-check-position-offset-context-and-count: The input did not match the regular expression /patch_hunk_position/. Input:",
+      "verdict": "killed",
+      "ms": 62
+    },
+    {
+      "id": "src/engine/apply-patch.ts#equality-flip#1#if (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 56,
+      "operator": "equality-flip",
+      "before": "\t\t\tif (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "after": "\t\t\tif (removed !== oldCount || added === newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: patch_hunk_count:pkg/a.js",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!options.acceptLicense && !await options.confirmLicense?.(summary, licensePath)) throw new Error(\"engine_license_declined\");",
+      "file": "src/engine/install.ts",
+      "line": 185,
+      "operator": "negation-removal",
+      "before": "\tif (!options.acceptLicense && !await options.confirmLicense?.(summary, licensePath)) throw new Error(\"engine_license_declined\");",
+      "after": "\tif (options.acceptLicense && !await options.confirmLicense?.(summary, licensePath)) throw new Error(\"engine_license_declined\");",
+      "killedBy": "license-decline-and-engine-only-never-record-new-consent: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!match || match[1] !== version) throw new Error(\"engine_version_mismatch\");",
+      "file": "src/engine/install.ts",
+      "line": 167,
+      "operator": "statement-deletion",
+      "before": "\tif (!match || match[1] !== version) throw new Error(\"engine_version_mismatch\");",
+      "after": "",
+      "killedBy": "cached-version-output-must-match-the-requested-version: The input did not match the regular expression /engine_version_mismatch/. Input:",
+      "verdict": "killed",
+      "ms": 97
+    },
+    {
+      "id": "src/engine/apply-patch.ts#relational-flip#0#if (oldAt < cursor || oldAt > source.length) throw new Error(`patch_hunk_position:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 32,
+      "operator": "relational-flip",
+      "before": "\t\t\tif (oldAt < cursor || oldAt > source.length) throw new Error(`patch_hunk_position:${path}`);",
+      "after": "\t\t\tif (oldAt <= cursor || oldAt > source.length) throw new Error(`patch_hunk_position:${path}`);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: patch_hunk_position:pkg/a.js",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);",
+      "file": "src/engine/install.ts",
+      "line": 120,
+      "operator": "negation-removal",
+      "before": "\t\t\t\tif (!manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);",
+      "after": "\t\t\t\tif (manifest.files.some((file) => file.path === `${manifest.patchRoot}/${path}`)) throw new Error(`engine_patch_unlisted:${path}`);",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_patch_unlisted:pkg/a.js",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/engine/apply-patch.ts#logical-flip#2#if (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "file": "src/engine/apply-patch.ts",
+      "line": 3,
+      "operator": "logical-flip",
+      "before": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" || part === \"..\")) {",
+      "after": "\tif (value.includes(\"\\\\\") || value.split(\"/\").some((part) => !part || part === \".\" && part === \"..\")) {",
+      "killedBy": "paths-reject-traversal-and-symlink-escape: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#if (!/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) throw new Error(\"engine_version_invalid\");",
+      "file": "src/engine/install.ts",
+      "line": 61,
+      "operator": "statement-deletion",
+      "before": "\tif (!/^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) throw new Error(\"engine_version_invalid\");",
+      "after": "",
+      "killedBy": "license-callback-and-version-input-contract: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 65
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#if (!match || match[1] !== version) throw new Error(\"engine_version_mismatch\");",
+      "file": "src/engine/install.ts",
+      "line": 167,
+      "operator": "negation-removal",
+      "before": "\tif (!match || match[1] !== version) throw new Error(\"engine_version_mismatch\");",
+      "after": "\tif (match || match[1] !== version) throw new Error(\"engine_version_mismatch\");",
+      "killedBy": "cached-version-output-must-match-the-requested-version: engine_version_mismatch",
+      "verdict": "killed",
+      "ms": 87
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "file": "src/engine/install.ts",
+      "line": 23,
+      "operator": "statement-deletion",
+      "before": "\treturn path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "after": "",
+      "killedBy": "exact-patch-and-idempotent-candidate-preserve-stock: engine_candidate_executable_escape",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#1#if (!options.acceptLicense && !await options.confirmLicense?.(summary, licensePath)) throw new Error(\"engine_license_declined\");",
+      "file": "src/engine/install.ts",
+      "line": 185,
+      "operator": "negation-removal",
+      "before": "\tif (!options.acceptLicense && !await options.confirmLicense?.(summary, licensePath)) throw new Error(\"engine_license_declined\");",
+      "after": "\tif (!options.acceptLicense && await options.confirmLicense?.(summary, licensePath)) throw new Error(\"engine_license_declined\");",
+      "killedBy": "license-decline-and-engine-only-never-record-new-consent: Missing expected rejection.",
+      "verdict": "killed",
+      "ms": 63
+    },
+    {
+      "id": "src/engine/install.ts#negation-removal#0#return path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "file": "src/engine/install.ts",
+      "line": 23,
+      "operator": "negation-removal",
+      "before": "\treturn path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "after": "\treturn path !== \"..\" && path.startsWith(\"../\") && !isAbsolute(path);",
+      "killedBy": "absolute-stock-links-become-self-contained-relative-candidate-links: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 67
+    },
+    {
+      "id": "src/engine/apply-patch.ts#statement-deletion#0#if (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "file": "src/engine/apply-patch.ts",
+      "line": 56,
+      "operator": "statement-deletion",
+      "before": "\t\t\tif (removed !== oldCount || added !== newCount) throw new Error(`patch_hunk_count:${path}`);",
+      "after": "",
+      "killedBy": "hunks-check-position-offset-context-and-count: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 60
+    },
+    {
+      "id": "src/engine/install.ts#statement-deletion#0#return executable;",
+      "file": "src/engine/install.ts",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\treturn executable;",
+      "after": "",
+      "killedBy": "absolute-stock-links-become-self-contained-relative-candidate-links: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 69
+    },
+    {
+      "id": "src/engine/install.ts#logical-flip#0#return path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "file": "src/engine/install.ts",
+      "line": 23,
+      "operator": "logical-flip",
+      "before": "\treturn path !== \"..\" && !path.startsWith(\"../\") && !isAbsolute(path);",
+      "after": "\treturn path !== \"..\" || !path.startsWith(\"../\") && !isAbsolute(path);",
+      "killedBy": "candidate-executable-rejects-stock-sibling-and-parent-targets: Missing expected exception.",
+      "verdict": "killed",
+      "ms": 71
+    }
+  ],
+  "survivors": []
+}

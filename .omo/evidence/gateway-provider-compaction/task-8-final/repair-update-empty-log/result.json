@@ -1,0 +1,19 @@
+{
+  "bug": 194,
+  "authorizationCommand": 28,
+  "supportedInput": "The actual update-helper startup failure returns logPath as an empty string.",
+  "guard": "Existing failure-result display guard",
+  "assertion": "Both pure display functions return exactly the synthetic input message, with no log suffix.",
+  "unitPassed": 15,
+  "unitFailed": 0,
+  "typecheck": "pass",
+  "seed": 3287967925,
+  "sampled": 16,
+  "killed": 16,
+  "survivors": 0,
+  "productCodeChanged": false,
+  "missingFieldRequirementAdded": false,
+  "newUserProsePinned": false,
+  "actualUpdateOrBrowserStarted": false,
+  "originalFailedRun": "../solo-final-mutation/result.json"
+}

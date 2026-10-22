@@ -1,0 +1,17 @@
+{
+  "seed": 1554845098,
+  "exitCode": 1,
+  "files": 99,
+  "passed": 96,
+  "failed": 3,
+  "timedOut": 0,
+  "notRun": 0,
+  "seconds": 658,
+  "failedBundles": {
+    "cli-launchd.test.ts": "Missing non-disconnected state at the diagnostic boundary; logical AND-to-OR survivor.",
+    "compaction-notices.test.ts": "Missing explicit error plus partial result; two OR-to-AND survivors.",
+    "runtime-generations.test.ts": "Missing positive retry hint1 boundary; >0-to->1 survivor."
+  },
+  "originalFailurePreserved": true,
+  "followup": "Existing guard inputs only. Recheck the exact seed before a fresh complete mutation run. Do not treat targeted passes as a green result for this original failed run."
+}

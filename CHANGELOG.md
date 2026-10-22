@@ -4,6 +4,22 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Cover the real update-helper startup-failure shape with an empty string log path in the existing web update guard (bug 194). The displayed result must equal the supplied synthetic message without a log suffix. Keep the normal-path display, other status checks and product code unchanged.
+
+- Extend the existing rotation-status guard to verify the public close-recovery default of three attempts in both recovering and exhausted states (bug 193). Keep explicit-setting coverage, product defaults and retry behavior unchanged; the test uses in-memory state and no elapsed-time wait.
+
+- Add an actual-source compaction guard for a message revision change at the final asynchronous fit boundary while the model and pending input stay unchanged (bug 177). It must reject as stale without committing or replacing context. Preserve the product patch, candidate bytes and the original failed mutation receipt.
+- Cover an explicit legacy compaction error accompanying a partial result: the existing failure signal must still win (bug 177). This extends only the guard input and retains the product classifier and all prior cancellation/success assertions.
+
+- Add an actual-source compaction guard for a message revision change at the final asynchronous fit boundary while the model and pending input stay unchanged (bug 177). It must reject as stale without committing or replacing context. Preserve the product patch, candidate bytes and the original failed mutation receipt.
+
+- Cover the accepted 1ms session-path retry hint in the existing generation-router guard (bug 192, around the shipped bug 118 behavior). Keep the product's positive-hint condition, 2000ms default and retry policy unchanged; no real-time wait is added.
+
+- Extend the existing request-rule boundary guard with a non-custom string-array prompt and an invalid custom prompt (bug 187). Both must preserve the original payload. This closes the observed AND-to-OR mutation gap without changing product conditions, request-rule content, assertions, mutation exclusions or provider behavior.
+- Make the request-rule contract fixture's successful synthetic compaction response use the required nonempty summary envelope (bug 177). Preserve every request-rule, persistence, steering and retry assertion and the product acceptance criteria; this changes no actual provider response.
+- Keep the contract's eight user markers and record IDs while moving repetitive size padding into valid bounded assistant records. Verify the unchanged 20000-token retention boundary and separately retain rejection of oversized original-user input with zero summary dispatches and unchanged records/context. Disable only the unrelated Facts extractor in the disposable fixture project so original request-count assertions stay deterministic (bug 177).
+- Restore only the repository dependencies required by isolated mutation controls and the current code anchor for the existing work-reconnect filter (bugs 188 and 189). Extend CLI diagnostic, migration-result and language-selection boundary guards (bugs 190, 135 and 191). Keep product behavior, original failed evidence, sample counts and mutation exclusions unchanged.
+
 - Select the existing app prompt surface explicitly for gateway main and work sessions and align the compaction verifier with that target (bug 177). This removes the terminal preset's mandatory routing introduction without changing model presets, candidate engine bytes, the recall question or strict JSON acceptance. The verifier accepts private account selection through an isolated environment or an existing local selection receipt; public receipts record only whether the requested account was selected. No new setting or deployment is required by this source change.
 
 - Add explicit account-label selection to the bounded compaction verifier. Keep native credential normalization and refresh in memory, reject missing or ambiguous labels, and prevent fallback to a sibling account without changing shared credentials or global pins. Preserve the original questions, strict first-answer checks and earlier failed evidence; record the newly authorized resume allowance separately (bug 177). No installed-engine or runtime compatibility change.

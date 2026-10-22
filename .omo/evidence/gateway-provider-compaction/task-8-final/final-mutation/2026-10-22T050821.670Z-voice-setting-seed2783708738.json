@@ -1,0 +1,187 @@
+{
+  "target": "improvement 71 voice setting (src/voice-setting.ts, src/voice-api.ts)",
+  "seed": 2783708738,
+  "count": 16,
+  "candidates": 69,
+  "excluded": {},
+  "ms": 1315,
+  "results": [
+    {
+      "id": "src/voice-api.ts#negation-removal#0#if (req.method !== \"POST\" || !GATED_VOICE_PATHS.has(url.pathname)) return null;",
+      "file": "src/voice-api.ts",
+      "line": 72,
+      "operator": "negation-removal",
+      "before": "\tif (req.method !== \"POST\" || !GATED_VOICE_PATHS.has(url.pathname)) return null;",
+      "after": "\tif (req.method !== \"POST\" || GATED_VOICE_PATHS.has(url.pathname)) return null;",
+      "killedBy": "voice-off-calls-no-adapter-on-any-route: /api/tts/summary",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/voice-setting.ts#equality-flip#0#if (enabled === this.published) return;",
+      "file": "src/voice-setting.ts",
+      "line": 66,
+      "operator": "equality-flip",
+      "before": "\t\tif (enabled === this.published) return;",
+      "after": "\t\tif (enabled !== this.published) return;",
+      "killedBy": "settings-endpoint-reads-writes-and-announces-once: the poller does not repeat a PUT",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/voice-api.ts#equality-flip#0#const text = await deps.stt.transcribe(audio, { language: deps.sttLanguage, filename, prompt: typeof prompt === \"string\" ? prompt : undefined });",
+      "file": "src/voice-api.ts",
+      "line": 103,
+      "operator": "equality-flip",
+      "before": "\t\t\tconst text = await deps.stt.transcribe(audio, { language: deps.sttLanguage, filename, prompt: typeof prompt === \"string\" ? prompt : undefined });",
+      "after": "\t\t\tconst text = await deps.stt.transcribe(audio, { language: deps.sttLanguage, filename, prompt: typeof prompt !== \"string\" ? prompt : undefined });",
+      "killedBy": "voice-on-keeps-every-response-shape: Expected values to be strictly deep-equal:",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/voice-api.ts#logical-flip#0#if (req.method !== \"POST\" || !GATED_VOICE_PATHS.has(url.pathname)) return null;",
+      "file": "src/voice-api.ts",
+      "line": 72,
+      "operator": "logical-flip",
+      "before": "\tif (req.method !== \"POST\" || !GATED_VOICE_PATHS.has(url.pathname)) return null;",
+      "after": "\tif (req.method !== \"POST\" && !GATED_VOICE_PATHS.has(url.pathname)) return null;",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: Can't decode form data from body because of incorrect MIME type/boundary",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/voice-setting.ts#equality-flip#0#return text.trim() !== \"off\";",
+      "file": "src/voice-setting.ts",
+      "line": 18,
+      "operator": "equality-flip",
+      "before": "\treturn text.trim() !== \"off\";",
+      "after": "\treturn text.trim() === \"off\";",
+      "killedBy": "missing-garbage-or-unreadable-file-means-on: \"off\\n\"",
+      "verdict": "killed",
+      "ms": 38
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#if (req.method !== \"POST\" || !GATED_VOICE_PATHS.has(url.pathname) || setting.enabled()) return null;",
+      "file": "src/voice-api.ts",
+      "line": 29,
+      "operator": "statement-deletion",
+      "before": "\tif (req.method !== \"POST\" || !GATED_VOICE_PATHS.has(url.pathname) || setting.enabled()) return null;",
+      "after": "",
+      "killedBy": "gate-answers-503-only-for-the-four-posts-while-off: on /api/tts/summary",
+      "verdict": "killed",
+      "ms": 40
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#if (!(audio instanceof Blob)) return Response.json({ error: \"audio_missing\" }, { status: 400 });",
+      "file": "src/voice-api.ts",
+      "line": 99,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!(audio instanceof Blob)) return Response.json({ error: \"audio_missing\" }, { status: 400 });",
+      "after": "",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: /api/transcribe",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#if (!text) return Response.json({ error: \"text_missing\" }, { status: 400 });",
+      "file": "src/voice-api.ts",
+      "line": 78,
+      "operator": "statement-deletion",
+      "before": "\t\tif (!text) return Response.json({ error: \"text_missing\" }, { status: 400 });",
+      "after": "",
+      "killedBy": "voice-on-keeps-errors-defaults-and-non-voice-paths: /api/tts/summary {\"text\":\"  \"}",
+      "verdict": "killed",
+      "ms": 41
+    },
+    {
+      "id": "src/voice-api.ts#equality-flip#0#if (url.pathname === \"/api/tts\") {",
+      "file": "src/voice-api.ts",
+      "line": 85,
+      "operator": "equality-flip",
+      "before": "\tif (url.pathname === \"/api/tts\") {",
+      "after": "\tif (url.pathname !== \"/api/tts\") {",
+      "killedBy": "voice-on-keeps-every-response-shape: Can't decode form data from body because of incorrect MIME type/boundary",
+      "verdict": "killed",
+      "ms": 39
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#return Response.json({ text });",
+      "file": "src/voice-api.ts",
+      "line": 105,
+      "operator": "statement-deletion",
+      "before": "\t\t\treturn Response.json({ text });",
+      "after": "",
+      "killedBy": "voice-on-keeps-every-response-shape: Body already used",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/voice-setting.ts#statement-deletion#0#return enabled;",
+      "file": "src/voice-setting.ts",
+      "line": 60,
+      "operator": "statement-deletion",
+      "before": "\t\treturn enabled;",
+      "after": "",
+      "killedBy": "write-is-atomic-and-round-trips: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 42
+    },
+    {
+      "id": "src/voice-api.ts#number-shift#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/voice-api.ts",
+      "line": 48,
+      "operator": "number-shift",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 401 });",
+      "killedBy": "settings-endpoint-reads-writes-and-announces-once: {}",
+      "verdict": "killed",
+      "ms": 46
+    },
+    {
+      "id": "src/voice-api.ts#statement-deletion#0#return Response.json({ text: await deps.sendVoice(conv, audio, name) });",
+      "file": "src/voice-api.ts",
+      "line": 116,
+      "operator": "statement-deletion",
+      "before": "\t\treturn Response.json({ text: await deps.sendVoice(conv, audio, name) });",
+      "after": "",
+      "killedBy": "voice-on-keeps-every-response-shape: undefined is not an object (evaluating 'voice.status')",
+      "verdict": "killed",
+      "ms": 43
+    },
+    {
+      "id": "src/voice-setting.ts#boolean-flip#0#rmSync(temp, { force: true });",
+      "file": "src/voice-setting.ts",
+      "line": 30,
+      "operator": "boolean-flip",
+      "before": "\t\trmSync(temp, { force: true });",
+      "after": "\t\trmSync(temp, { force: false });",
+      "killedBy": "write-is-atomic-and-round-trips: ENOTEMPTY: directory not empty, rm '/tmp/zgw-compaction-green-mut-xi64Qa/zgw-mutant-run-NWVcoC/zgw-voice-setting-avg4uQ'",
+      "verdict": "killed",
+      "ms": 50
+    },
+    {
+      "id": "src/voice-api.ts#equality-flip#0#if (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "file": "src/voice-api.ts",
+      "line": 48,
+      "operator": "equality-flip",
+      "before": "\tif (typeof body?.enabled !== \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "after": "\tif (typeof body?.enabled === \"boolean\") return Response.json({ error: \"enabled_required\" }, { status: 400 });",
+      "killedBy": "settings-endpoint-reads-writes-and-announces-once: {}",
+      "verdict": "killed",
+      "ms": 47
+    },
+    {
+      "id": "src/voice-api.ts#negation-removal#0#if (!(audio instanceof Blob)) return Response.json({ error: \"audio_missing\" }, { status: 400 });",
+      "file": "src/voice-api.ts",
+      "line": 99,
+      "operator": "negation-removal",
+      "before": "\t\tif (!(audio instanceof Blob)) return Response.json({ error: \"audio_missing\" }, { status: 400 });",
+      "after": "\t\tif ((audio instanceof Blob)) return Response.json({ error: \"audio_missing\" }, { status: 400 });",
+      "killedBy": "voice-on-keeps-every-response-shape: Expected values to be strictly equal:",
+      "verdict": "killed",
+      "ms": 46
+    }
+  ],
+  "survivors": []
+}

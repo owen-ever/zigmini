@@ -35,6 +35,7 @@ export type Scenario = {
 	readonly pendingDuringFit?: boolean;
 	readonly routedModelWindow?: number;
 	readonly routeDuringFit?: boolean;
+	readonly revisionDuringFit?: boolean;
 	readonly busyProvider?: "cursor" | "cursor-cli-oauth";
 	readonly coreDefault?: boolean;
 	readonly sdkRefusal?: { readonly output: boolean; readonly prefix: boolean };
@@ -309,6 +310,7 @@ export async function load(_src: string, root: string, baseline = false): Promis
 			};
 			holder._wouldCompactionOverflow = async (entries, result, fromExtension, fitModel) => {
 				const overflow = await methods._wouldCompactionOverflow.call(holder, entries, result, fromExtension, fitModel);
+				if (scenario.revisionDuringFit) holder._messageRevision++;
 				if (scenario.pendingDuringFit) append(true);
 				if (scenario.routeDuringFit && scenario.routedModelWindow) routedModel = { model: { ...model, contextWindow: scenario.routedModelWindow } };
 				return overflow;

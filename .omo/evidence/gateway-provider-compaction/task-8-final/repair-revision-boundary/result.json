@@ -1,0 +1,19 @@
+{
+  "relatedBug": 177,
+  "productPatchChanged": false,
+  "candidateBytesChanged": false,
+  "fixtureChange": "Only messageRevision changes at the existing asynchronous final-fit boundary; model and pending input stay unchanged.",
+  "expectedBehavior": "Stale rejection with no commit/replacement/reset and all original preservation invariants.",
+  "unitPassed": 2,
+  "unitFailed": 0,
+  "typecheck": "pass",
+  "seed": 2783708738,
+  "sampled": 8,
+  "killed": 8,
+  "survivors": 0,
+  "reportedMutantKilledBy": "message revision change alone during asynchronous fit is stale",
+  "guardRegisteredForMutation": true,
+  "mutantsExcluded": false,
+  "originalFailedReceipt": "../final-mutation/task-3-mutation-seed2783708738.json",
+  "temporaryRootRemoved": true
+}

@@ -1,0 +1,22 @@
+{
+  "authorizationCommand": 27,
+  "seed": 2783708738,
+  "exitCode": 0,
+  "unmutatedControlMs": 829,
+  "controlBudgetMs": 1000,
+  "mutantLimitMs": 10000,
+  "sampled": 12,
+  "killed": 12,
+  "survivors": 0,
+  "codeAndThresholdChanged": false,
+  "sharedSlotObservation": {
+    "beforeOwners": 1,
+    "ownOwnerConfirmed": true,
+    "maximumOtherOwners": 0,
+    "samples": 8,
+    "watchClosed": true
+  },
+  "evidenceScope": "The shared heavy-slot registry was observed from before launch through exit. This establishes no other compliant heavy-slot owner during the check, not the absence of every unrelated OS process.",
+  "earlierSerialPass": "../gc-serial-recheck/result.json",
+  "temporaryRootRemoved": true
+}

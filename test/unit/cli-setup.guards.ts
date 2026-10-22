@@ -10,7 +10,7 @@ import type { Guard, MutationRegion } from "../fixtures/mutation.ts";
 import type { PingResult, TailscaleRun } from "../../src/cli/access.ts";
 import { engine } from "../../src/engine/index.ts";
 import { providerCount } from "../../src/model-accounts.ts";
-import { message } from "../../src/cli/messages.ts";
+import { LANGUAGE_FILE, LANGUAGE_QUESTION, message } from "../../src/cli/messages.ts";
 
 // Mutation guard tests for plan Todo 10 (src/cli/setup.ts, src/model-accounts.ts). They take the modules as parameters
 // so the mutation run can execute them against a mutated copy of src/. The engine installer, launchd start and the
@@ -169,10 +169,34 @@ export const GUARDS: readonly Guard<Modules>[] = [
 		for (const argv of [["--bogus"], ["--bogus", "x"], ["--access"], ["--access", "wifi"], ["--agent-dir", "--accept-license"], ["--agent-dir", ""],
 			["--agent-dir", "/a\nZGW_OMO_PERMISSION_PRESET=read-only"], ["--notion-token-file", "/n\r"], ["--agent-dir", "/a\0b"],
 			["--domain", "https://x.example"], ["--access", "lan", "--domain", "https://x"], ["--access", "domain"], ["setup"],
-			["--access", "domain", "--domain", "http://x.example"]]) {
+			["--access", "domain", "--domain", "http://x.example"], ["--lang", "fr"], ["--lang", "EN"]]) {
 			strictEqual(typeof setup.parseSetupArgs(argv), "string", argv.join(" "));
 		}
 		for (const access of setup.ACCESS_CHOICES) strictEqual(typeof setup.parseSetupArgs(["--access", access, ...(access === "domain" ? ["--domain", "https://d"] : [])]), "object", access);
+		for (const lang of ["en", "ko"]) deepStrictEqual(setup.parseSetupArgs(["--lang", lang]), { nonInteractive: false, acceptLicense: false, engineOnly: false, lang });
+	} },
+	{ name: "the interactive language question: an empty or missing answer keeps the saved language, a wrong answer asks again, 1/2/en/ko choose", run: async ({ setup }) => {
+		const { lang: _lang, ...ask } = { ...BASE, nonInteractive: false };
+		const asked = (box: Sandbox) => box.calls.prompts.filter((question) => question === LANGUAGE_QUESTION).length;
+		for (const answer of ["", "  ", null]) {
+			await withSandbox({ answers: [answer] }, async (box) => {
+				strictEqual(await setup.runSetup(ask, box.deps), 0, String(answer));
+				strictEqual(asked(box), 1, String(answer));
+				strictEqual(readFileSync(join(box.home, LANGUAGE_FILE), "utf8").trim(), "ko");
+			});
+		}
+		for (const answer of [" en ", "1"]) {
+			await withSandbox({ answers: [answer] }, async (box) => {
+				strictEqual(await setup.runSetup(ask, box.deps), 0, answer);
+				strictEqual(asked(box), 1, answer);
+				strictEqual(readFileSync(join(box.home, LANGUAGE_FILE), "utf8").trim(), "en");
+			});
+		}
+		await withSandbox({ answers: ["x", "2"] }, async (box) => {
+			strictEqual(await setup.runSetup(ask, box.deps), 0);
+			strictEqual(asked(box), 2);
+			strictEqual(readFileSync(join(box.home, LANGUAGE_FILE), "utf8").trim(), "ko");
+		});
 	} },
 	{ name: "the launchd PATH puts Bun first and drops empty, package, personal OMO, missing and repeated folders", run: ({ setup }) => {
 		const dirs = new Set(["/b", "/opt/homebrew/bin", "/usr/bin", "/u/.omox", "/u/.omo", "/u/.omo/bin", "/p/node_modules/q/.bin"]);

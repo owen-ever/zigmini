@@ -1,0 +1,13 @@
+{
+  "sourceCommit": "1e8d7c4d3b0c358dbeeaa28c0804e22dd2b78299",
+  "candidate": "5.1.35-zgw.6",
+  "command": "bun test test/runtime/session-continuity-gateway.test.ts test/runtime/compaction-gateway.test.ts",
+  "environment": "Shared test slot, env-i PATH/HOME/USER and explicit candidate; existing harness owns isolated homes.",
+  "monitor": "mon_YGPHVCAJM719QSDW",
+  "exitCode": 0,
+  "passed": 8,
+  "failed": 0,
+  "seconds": 31.57,
+  "providerRequests": "Synthetic fixture boundaries only; no real provider budget consumed.",
+  "sourceDeltaDuringRun": "Only the separately authorized request-rule guard input test changed; runtime production inputs stayed unchanged."
+}

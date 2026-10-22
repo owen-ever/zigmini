@@ -87,6 +87,8 @@ export const GUARDS: readonly Guard<Modules>[] = [
 			["openai-completions", { messages: [{ role: "system", content: null }] }],
 			["claude-sdk-oauth", { systemPrompt: null }],
 			["claude-sdk-oauth", { systemPrompt: { type: "future" } }],
+			["claude-sdk-oauth", { systemPrompt: { type: "future", prompt: [BASE] } }],
+			["claude-sdk-oauth", { systemPrompt: { type: "custom", prompt: null } }],
 		] as const) deepStrictEqual(m.applyRequestRules(request(api, payload), RULE), payload);
 	} },
 	{ name: "Claude custom instructions remain stable but are not snapshotted", run: (m) => {

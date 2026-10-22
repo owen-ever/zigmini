@@ -141,12 +141,13 @@ export const HUB_GUARDS: readonly Guard<Modules>[] = [
 			{ type: "compaction_end", aborted: false },
 			{ type: "compaction_end", accepted: true },
 			{ type: "compaction_end", result: { summary: "public" } },
+			{ type: "compaction_end", errorMessage: "PRIVATE_FIXTURE", result: { summary: "public partial result" } },
 		];
 		for (const [index, event] of ends.entries()) emit(hub, event.type, { ...event, requestId: `terminal-${index}` });
 		deepStrictEqual(events.filter((event) => event.type === "session.compaction").map((event) => data(event).status),
-			["cancelled", "failed", "failed", "failed", "failed", "completed", "completed"]);
+			["cancelled", "failed", "failed", "failed", "failed", "completed", "completed", "failed"]);
 		deepStrictEqual(events.filter((event) => event.type === "error").map((event) => data(event).failureKind),
-			["refused", "provider", "provider", "provider"]);
+			["refused", "provider", "provider", "provider", "provider"]);
 		ok(!JSON.stringify(events).includes("PRIVATE_FIXTURE"));
 	}) },
 ];

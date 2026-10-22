@@ -1,0 +1,66 @@
+{
+  "target": "bug 52 deploy.sh install step + Todo 55 health wait",
+  "seed": 3287967925,
+  "slice": null,
+  "count": 6,
+  "candidates": 22,
+  "excluded": {},
+  "ms": 28521,
+  "results": [
+    {
+      "id": "deploy.sh#exit-code-change#exit 1",
+      "file": "deploy.sh",
+      "line": 71,
+      "operator": "exit-code-change",
+      "before": "\texit 1",
+      "after": "\texit 0",
+      "killedBy": "failed-install-stops-before-checks-and-docker"
+    },
+    {
+      "id": "deploy.sh#return-value-change#if [ \"$waited\" -ge \"$1\" ]; then return 1; fi",
+      "file": "deploy.sh",
+      "line": 53,
+      "operator": "return-value-change",
+      "before": "\t\tif [ \"$waited\" -ge \"$1\" ]; then return 1; fi",
+      "after": "\t\tif [ \"$waited\" -ge \"$1\" ]; then return 0; fi",
+      "killedBy": "health-wait-ends-at-the-limit-and-the-rollback-waits-as-long"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#start=\"$(date +%s)\"",
+      "file": "deploy.sh",
+      "line": 46,
+      "operator": "statement-deletion",
+      "before": "\tstart=\"$(date +%s)\"",
+      "after": "\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#return-value-change#grep -q \"$want\" <<<\"$reply\" && return 0",
+      "file": "deploy.sh",
+      "line": 49,
+      "operator": "return-value-change",
+      "before": "\t\tgrep -q \"$want\" <<<\"$reply\" && return 0",
+      "after": "\t\tgrep -q \"$want\" <<<\"$reply\" && return 1",
+      "killedBy": "frozen-install-runs-before-checks"
+    },
+    {
+      "id": "deploy.sh#statement-deletion#last=\"$(sed -n 's/.*\"omo\":\"\\([^\"]*\\)\".*/omo=\\1/p' <<<\"$reply\")\"",
+      "file": "deploy.sh",
+      "line": 50,
+      "operator": "statement-deletion",
+      "before": "\t\tlast=\"$(sed -n 's/.*\"omo\":\"\\([^\"]*\\)\".*/omo=\\1/p' <<<\"$reply\")\"",
+      "after": "\t\t:",
+      "killedBy": "default-health-wait-outlasts-a-slow-recovery-with-progress"
+    },
+    {
+      "id": "deploy.sh#negation-removal#if ! bun install --frozen-lockfile; then",
+      "file": "deploy.sh",
+      "line": 69,
+      "operator": "negation-removal",
+      "before": "if ! bun install --frozen-lockfile; then",
+      "after": "if bun install --frozen-lockfile; then",
+      "killedBy": "frozen-install-runs-before-checks"
+    }
+  ],
+  "survivors": []
+}
