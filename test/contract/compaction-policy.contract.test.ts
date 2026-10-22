@@ -139,6 +139,15 @@ for (const mode of ["normal", "refusal"] as const) {
 				expect(accepted).toBe(true);
 				expect(end.accepted).toBe(true);
 				expect(residentAfter.resident?.pendingForkReason).toBe("compaction");
+				const nextMark = h.events.length;
+				const nextSettled = h.waitForEvent("post-compaction request settled", (event) =>
+					event.sessionId === sessionId && h.events.indexOf(event) >= nextMark && event.type === "agent_settled", 90_000);
+				await h.omo.command("prompt", { sessionId, message: "PUBLIC_SDK_AFTER_COMPACTION" });
+				await nextSettled;
+				const nextState = await probe<State>({ op: "state" });
+				expect(JSON.stringify(nextState.requests.at(-1)?.content)).toContain("PUBLIC_SDK_AFTER_COMPACTION");
+				expect(nextState.requests.at(-1)?.ruleCount).toBe(1);
+				expect(nextState.requests.at(-1)?.snapshot).toBe(false);
 			} else {
 				expect(accepted).toBe(false);
 				expect(end.accepted).toBe(false);

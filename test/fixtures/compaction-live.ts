@@ -1,4 +1,4 @@
-import { deepStrictEqual } from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 
 export class LiveFailure extends Error {
 	constructor(readonly code: string) { super(code); }
@@ -22,7 +22,7 @@ as the complete policy string. Do not use tools, abbreviate, infer replacements,
 /** Public, generated software notes; no original fact occurs in this retained turn. */
 export function publicTail(): string {
 	return "Read these public software design notes. Reply only ACK, without repeating project facts.\n" +
-		Array.from({ length: 1500 }, (_, i) =>
+		Array.from({ length: 550 }, (_, i) =>
 			`Section ${i}: An immutable index maps artifact names to content digests. Readers use stable ordering. Writers validate input before publication. A manifest describes public build outputs.\n`).join("");
 }
 export function factPresence(value: unknown): readonly boolean[] {
@@ -32,10 +32,29 @@ export function factPresence(value: unknown): readonly boolean[] {
 }
 export function assertFirstAnswer(text: string): void {
 	// Exact JSON, not substring recall or success hunting.
-	const value: unknown = JSON.parse(text);
-	deepStrictEqual(value, FACTS);
+	const proof = firstAnswerProof(text);
+	requireLive(proof.json, "first_answer_not_json");
+	requireLive(proof.exact, "first_answer_mismatch");
+}
+export function firstAnswerProof(text: string) {
+	const format = text.trim() === "" ? "empty" : text.trim() === "ACK" ? "ack" :
+		text.trimStart().startsWith("```") ? "code_fence" : "other";
+	let value: unknown;
+	try { value = JSON.parse(text); } catch { return { json: false, exact: false, fields: [], format, characters: text.length }; }
+	const object = value !== null && typeof value === "object" && !Array.isArray(value)
+		? value as Record<string, unknown> : {};
+	return { json: true, exact: isDeepStrictEqual(value, FACTS), format: "json", characters: text.length,
+		fields: Object.entries(FACTS).map(([key, expected]) => ({ key, exact: isDeepStrictEqual(object[key], expected) })) };
 }
 export type Provider = "anthropic-subscription" | "chatgpt-subscription";
+/** Use a supported family alias rather than the oldest registry insertion. */
+export function selectLiveModel<T extends { readonly id: string; readonly provider: string }>(models: readonly T[], provider: Provider): T | undefined {
+	const available = models.filter((model) => model.provider === provider);
+	const preferred = available.filter((model) => provider === "anthropic-subscription"
+		? /^claude-sonnet-\d+(?:-\d+)?$/.test(model.id) : /^gpt-.*-luna$/.test(model.id));
+	preferred.sort((left, right) => right.id.localeCompare(left.id, "en", { numeric: true }));
+	return preferred[0] ?? available[0];
+}
 export interface LiveOptions {
 	readonly provider: Provider;
 	readonly maxDispatches: number;

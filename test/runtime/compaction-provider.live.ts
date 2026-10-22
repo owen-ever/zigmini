@@ -57,8 +57,10 @@ async function worker(options: LiveOptions): Promise<void> {
 		report.sdkHttp = observer.sdkHttp;
 		report.sdkAuxiliaryHttp = observer.sdkAuxiliaryHttp;
 		report.sdkStarts = observer.sdkStarts;
+		report.sdkResults = observer.sdkResults;
 		report.otherHttp = observer.otherHttp;
 		report.payloads = observer.payloads;
+		report.httpResponses = observer.httpResponses;
 		report.observedModels = [...observer.observedModels];
 		report.elapsedMs = Date.now() - budget.started;
 		report.observerClosed = true;

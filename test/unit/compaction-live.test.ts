@@ -2,11 +2,42 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gzipSync, zstdCompressSync } from "node:zlib";
 import * as live from "../fixtures/compaction-live.ts";
 import { assistantMetadata, LiveObserver } from "../fixtures/compaction-live-boundaries.ts";
 import { GUARDS, options } from "./compaction-live.guards.ts";
 
 for (const guard of GUARDS) test(`compaction live guard: ${guard.name}`, () => guard.run({ live }));
+
+test("live selection uses the newest supported family alias within the chosen provider", () => {
+	const models = [
+		{ provider: "anthropic-subscription", id: "claude-sonnet-4-5" },
+		{ provider: "anthropic-subscription", id: "claude-sonnet-5-5" },
+		{ provider: "anthropic-subscription", id: "claude-sonnet-4-5-20250929" },
+		{ provider: "chatgpt-subscription", id: "gpt-5.6-luna" },
+		{ provider: "chatgpt-subscription", id: "gpt-6-luna" },
+		{ provider: "chatgpt-subscription", id: "gpt-6-luna-fast" },
+	];
+	expect(live.selectLiveModel(models, "anthropic-subscription")?.id).toBe("claude-sonnet-5-5");
+	expect(live.selectLiveModel(models, "chatgpt-subscription")?.id).toBe("gpt-6-luna");
+	expect(live.selectLiveModel([], "chatgpt-subscription")).toBeUndefined();
+});
+
+test("first-answer proof keeps strict JSON equality without emitting answer values", () => {
+	expect(live.firstAnswerProof(JSON.stringify(live.FACTS)).exact).toBe(true);
+	expect(live.firstAnswerProof("```json\n{}\n```").json).toBe(false);
+	const proof = live.firstAnswerProof(JSON.stringify({ ...live.FACTS, schemaRevision: "7", extra: "PRIVATE_FIXTURE" }));
+	expect(proof.exact).toBe(false);
+	expect(proof.fields.find((field) => field.key === "schemaRevision")?.exact).toBe(false);
+	expect(JSON.stringify(proof)).not.toContain("PRIVATE_FIXTURE");
+});
+
+test("payload receipt distinguishes current followup from only retained project facts", () => {
+	const observer = new LiveObserver(new live.LiveBudget(options(live), () => 0));
+	observer.payload({ messages: [{ role: "user", content: live.ORIGINAL }] }, "offline");
+	observer.payload({ messages: [{ role: "user", content: live.FOLLOWUP }] }, "offline");
+	expect(observer.payloads.map((payload) => payload.containsCurrentFollowup)).toEqual([false, true]);
+});
 
 test("failed assistant diagnostics expose only finite metadata", () => {
 	for (const [errorMessage, errorCategory] of [
@@ -15,6 +46,11 @@ test("failed assistant diagnostics expose only finite metadata", () => {
 		["403 forbidden PRIVATE_FIXTURE", "permission"],
 		["404 model unavailable PRIVATE_FIXTURE", "model_unavailable"],
 		["request timed out PRIVATE_FIXTURE", "timeout"],
+		["prompt too long PRIVATE_FIXTURE", "context_budget"],
+		["SDK error_max_turns PRIVATE_FIXTURE", "turn_limit"],
+		["ZlibError PRIVATE_FIXTURE", "transport_decode"],
+		["SDK subprocess exited PRIVATE_FIXTURE", "sdk_process"],
+		["400 bad request PRIVATE_FIXTURE", "request_validation"],
 		["PRIVATE_FIXTURE", "other"],
 	] as const) {
 		const diagnostic = assistantMetadata({ stopReason: "error", errorMessage, content: [{ text: "PRIVATE_FIXTURE" }] });
@@ -24,7 +60,7 @@ test("failed assistant diagnostics expose only finite metadata", () => {
 	expect(assistantMetadata(undefined)).toEqual({ present: false, stopReason: null, errorCategory: null, refused: false, contentBlocks: 0 });
 });
 
-test("real GPT fetch boundary rejects exhaustion before an underlying HTTP start and restores fetch", async () => {
+for (const compactSuffix of ["/compact", ""]) test(`real GPT ${compactSuffix || "v2"} fetch boundary rejects exhaustion and restores fetch`, async () => {
 	// Given an HTTP boundary observer and a synthetic transport, not a real provider.
 	const original = globalThis.fetch;
 	let calls = 0;
@@ -39,7 +75,8 @@ test("real GPT fetch boundary rejects exhaustion before an underlying HTTP start
 			method: "POST", headers: { "chatgpt-account-id": "public-fixture-account" },
 			body: JSON.stringify({ model: "gpt-public", input: [] }),
 		});
-		await request("/compact");
+		observer.phase = "compact";
+		await request(compactSuffix);
 		observer.phase = "continuation";
 		await request();
 		await expect(request()).rejects.toThrow("query_budget");
@@ -49,6 +86,59 @@ test("real GPT fetch boundary rejects exhaustion before an underlying HTTP start
 	} finally {
 		await observer.close();
 		expect(globalThis.fetch).toBe(transport);
+		globalThis.fetch = original;
+	}
+});
+
+test("GPT compressed observation decodes a copy and forwards unchanged bytes and encoding", async () => {
+	const original = globalThis.fetch;
+	const compressed = zstdCompressSync(JSON.stringify({ model: "gpt-public", input: live.ORIGINAL }));
+	let calls = 0;
+	globalThis.fetch = Object.assign(async (input: RequestInfo | URL, init?: RequestInit) => {
+		const request = new Request(input, init);
+		expect(request.headers.get("content-encoding")).toBe("zstd");
+		expect(Buffer.from(await request.arrayBuffer())).toEqual(compressed);
+		calls++;
+		return Response.json({}, { status: 429, headers: { "retry-after": "12" } });
+	}, { preconnect: original.preconnect });
+	const observer = new LiveObserver(new live.LiveBudget(options(live), () => 0));
+	observer.installGpt();
+	try {
+		await fetch("https://chatgpt.com/backend-api/codex/responses", {
+			method: "POST", headers: { "content-encoding": "zstd" }, body: compressed,
+		});
+		expect(calls).toBe(1);
+		expect(observer.payloads[0]?.facts).toEqual([true, true, true, true]);
+		expect(observer.budget.queries).toBe(1);
+		expect(observer.httpResponses[0]?.retryAfterSeconds).toBe(12);
+	} finally {
+		await observer.close();
+		globalThis.fetch = original;
+	}
+});
+
+test("Claude relay preserves gzip-decoded streaming bytes without double decompression", async () => {
+	const original = globalThis.fetch;
+	const text = "data: {\"type\":\"message_stop\"}\n\n";
+	const compressed = gzipSync(text);
+	const upstream = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () =>
+		new Response(compressed, { headers: { "content-type": "text/event-stream",
+			"content-encoding": "gzip", "content-length": String(compressed.length) } }) });
+	globalThis.fetch = Object.assign((_input: RequestInfo | URL, init?: RequestInit) => original(upstream.url, init),
+		{ preconnect: original.preconnect });
+	const observer = new LiveObserver(new live.LiveBudget(options(live), () => 0));
+	const relay = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: (request) => observer.forwardClaude(request) });
+	try {
+		const response = await original(new URL("/v1/messages", relay.url), {
+			method: "POST", body: JSON.stringify({ model: "claude-public", messages: [] }),
+		});
+		expect(await response.text()).toBe(text);
+		expect(response.headers.get("content-encoding")).toBeNull();
+		expect(observer.httpResponses).toEqual([{ phase: "setup", boundary: "claude-sdk-http", status: 200, encoded: true, retryAfterSeconds: null }]);
+	} finally {
+		await relay.stop(true);
+		await observer.close();
+		await upstream.stop(true);
 		globalThis.fetch = original;
 	}
 });

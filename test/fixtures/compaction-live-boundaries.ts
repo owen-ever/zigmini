@@ -1,5 +1,6 @@
-import { factPresence, LiveBudget, requireLive } from "./compaction-live.ts";
+import { factPresence, FOLLOWUP, LiveBudget, requireLive } from "./compaction-live.ts";
 import { sha256 } from "./engine-compaction-package-provenance.ts";
+import { zstdDecompressSync } from "node:zlib";
 
 export function record(value: unknown): Record<string, unknown> {
 	const isRecord = (input: unknown): input is Record<string, unknown> =>
@@ -18,7 +19,12 @@ export function assistantMetadata(message: Record<string, unknown> | undefined) 
 		/429|rate.?limit|quota/i.test(error) ? "quota" :
 		/403|forbidden|permission.*denied/i.test(error) ? "permission" :
 		/model.*(?:not found|unavailable)|404/i.test(error) ? "model_unavailable" :
-		/timeout|timed out/i.test(error) ? "timeout" : error ? "other" : null;
+		/timeout|timed out/i.test(error) ? "timeout" :
+		/context.*(?:length|limit|window)|prompt.*too long|too many tokens/i.test(error) ? "context_budget" :
+		/max.?turns|turn.*limit/i.test(error) ? "turn_limit" :
+		/ZlibError|decompress|parse.*JSON|JSON.*parse/i.test(error) ? "transport_decode" :
+		/subprocess|process.*exit|SDK.*error/i.test(error) ? "sdk_process" :
+		/400|bad request|invalid.*request|unsupported/i.test(error) ? "request_validation" : error ? "other" : null;
 	return {
 		present: message !== undefined,
 		stopReason: stops.find((stop) => stop === message?.stopReason) ?? null,
@@ -34,6 +40,7 @@ export interface PayloadProof {
 	readonly facts: readonly boolean[];
 	readonly estimatedTokens: number;
 	readonly nativeItemHashes: readonly string[];
+	readonly containsCurrentFollowup: boolean;
 }
 export function nativeItemHashes(value: unknown): readonly string[] {
 	if (!Array.isArray(value)) return [];
@@ -55,6 +62,8 @@ export class LiveObserver {
 	readonly payloads: PayloadProof[] = [];
 	readonly observedModels = new Set<string>();
 	readonly sdkStarts: { phase: string; model: string | null }[] = [];
+	readonly sdkResults: { phase: string; subtype: string | null; failed: boolean; turns: number | null; errors: ReturnType<typeof assistantMetadata>[] }[] = [];
+	readonly httpResponses: { phase: string; boundary: string; status: number; encoded: boolean; retryAfterSeconds: number | null }[] = [];
 	sdkHttp = 0;
 	sdkAuxiliaryHttp = 0;
 	otherHttp = 0;
@@ -66,13 +75,21 @@ export class LiveObserver {
 	private restoreSdk?: () => void;
 	private readonly queries = new Set<{ close(): void }>();
 	constructor(readonly budget: LiveBudget) {}
+	private observeHttp(response: Response, boundary: string): void {
+		const retry = response.headers.get("retry-after");
+		const seconds = retry !== null && /^\d+(?:\.\d+)?$/.test(retry) ? Number(retry) : NaN;
+		this.httpResponses.push({ phase: this.phase, boundary, status: response.status,
+			encoded: response.headers.has("content-encoding"),
+			retryAfterSeconds: Number.isFinite(seconds) && seconds <= 86400 ? seconds : null });
+	}
 	payload(body: unknown, boundary: string): void {
 		const row = record(body);
 		const text = JSON.stringify(row).replaceAll('\\"', '"');
 		const estimatedTokens = Math.ceil(text.length / 4);
 		if (this.phase === "compact") this.budget.input(estimatedTokens);
 		this.payloads.push({ phase: this.phase, boundary, model: safeModel(row.model),
-			facts: factPresence(text), estimatedTokens, nativeItemHashes: nativeItemHashes(row.input) });
+			facts: factPresence(text), estimatedTokens, nativeItemHashes: nativeItemHashes(row.input),
+			containsCurrentFollowup: JSON.stringify(row).includes(JSON.stringify(FOLLOWUP).slice(1, -1)) });
 	}
 	observeModel(value: unknown): void {
 		const model = safeModel(value);
@@ -89,13 +106,17 @@ export class LiveObserver {
 				if (url.pathname.endsWith("/compact")) this.budget.dispatch("chatgpt-subscription");
 				this.budget.query();
 				const account = request.headers.get("chatgpt-account-id");
-				if (url.pathname.endsWith("/compact")) this.compactAccount = account;
+				if (url.pathname.endsWith("/compact") || this.phase === "compact") this.compactAccount = account;
 				else if (this.phase === "continuation") this.gptAccountBinding = account !== null && account === this.compactAccount;
-				this.payload(JSON.parse(await request.clone().text()), url.pathname.endsWith("/compact") ? "gpt-compact-http" : "gpt-response-http");
+				const observedBody = request.headers.get("content-encoding") === "zstd"
+					? zstdDecompressSync(Buffer.from(await request.clone().arrayBuffer())).toString("utf8")
+					: await request.clone().text();
+				this.payload(JSON.parse(observedBody), url.pathname.endsWith("/compact") ? "gpt-compact-http" : "gpt-response-http");
 			} else this.otherHttp++;
 			const response = await this.originalFetch(request, {
 				signal: AbortSignal.any([request.signal, this.controller.signal]),
 			});
+			this.observeHttp(response, "gpt-http");
 			if (url.pathname.endsWith("/compact") && response.ok) {
 				const result = record(await response.clone().json());
 				this.observeModel(result.model);
@@ -104,6 +125,30 @@ export class LiveObserver {
 		}, { preconnect: this.originalFetch.preconnect });
 		globalThis.fetch = observedFetch;
 	}
+	/** Relay fetch-decoded bytes with matching transport headers, without changing the SSE payload. */
+	async forwardClaude(request: Request): Promise<Response> {
+		this.budget.check();
+		const path = new URL(request.url).pathname;
+		const body = request.method === "GET" ? undefined : await request.text();
+		if (path.endsWith("/messages") && body) {
+			this.sdkHttp++;
+			const payload = record(JSON.parse(body));
+			const requested = this.sdkStarts.map((row) => row.model?.replace(/\[1m\]$/, "")).filter((model) => model !== undefined);
+			if (typeof payload.model === "string" && !requested.some((model) => payload.model === model ||
+				typeof payload.model === "string" && payload.model.startsWith(`${model}-`))) this.sdkAuxiliaryHttp++;
+			this.payload(payload, "claude-sdk-http");
+		} else this.otherHttp++;
+		const headers = new Headers(request.headers);
+		headers.delete("host");
+		const response = await this.originalFetch(`https://api.anthropic.com${path}${new URL(request.url).search}`, {
+			method: request.method, headers, body, signal: this.controller.signal,
+		});
+		this.observeHttp(response, "claude-sdk-http");
+		const forwardedHeaders = new Headers(response.headers);
+		forwardedHeaders.delete("content-encoding");
+		forwardedHeaders.delete("content-length");
+		return new Response(response.body, { status: response.status, statusText: response.statusText, headers: forwardedHeaders });
+	}
 	/** Observe Claude's internal HTTP separately; one SDK query can issue several model requests. */
 	async installClaude(core: string): Promise<void> {
 		const boundary = await import(`${core}/extensions/builtin/anthropic-subscription/sdk-boundary.js`);
@@ -111,24 +156,7 @@ export class LiveObserver {
 		const original = boundary.getSdkBoundary();
 		this.server = Bun.serve({
 			hostname: "127.0.0.1", port: 0,
-			fetch: async (request) => {
-				this.budget.check();
-				const path = new URL(request.url).pathname;
-				const body = request.method === "GET" ? undefined : await request.text();
-				if (path.endsWith("/messages") && body) {
-					this.sdkHttp++;
-					const payload = record(JSON.parse(body));
-					const requested = this.sdkStarts.map((row) => row.model?.replace(/\[1m\]$/, "")).filter((model) => model !== undefined);
-					if (typeof payload.model === "string" && !requested.some((model) => payload.model === model ||
-						typeof payload.model === "string" && payload.model.startsWith(`${model}-`))) this.sdkAuxiliaryHttp++;
-					this.payload(payload, "claude-sdk-http");
-				} else this.otherHttp++;
-				const headers = new Headers(request.headers);
-				headers.delete("host");
-				return this.originalFetch(`https://api.anthropic.com${path}${new URL(request.url).search}`, {
-					method: request.method, headers, body, signal: this.controller.signal,
-				});
-			},
+			fetch: (request) => this.forwardClaude(request),
 		});
 		const origin = this.server.url.origin;
 		boundary.overrideSdkBoundary({
@@ -147,6 +175,15 @@ export class LiveObserver {
 							try {
 								for await (const value of target) {
 									const message = record(value);
+									if (message.type === "result") {
+										const subtypes = ["success", "error_during_execution", "error_max_turns", "error_max_budget_usd", "error_max_structured_output_retries"];
+										observer.sdkResults.push({ phase: observer.phase,
+											subtype: subtypes.find((subtype) => subtype === message.subtype) ?? null,
+											failed: message.is_error === true,
+											turns: typeof message.num_turns === "number" && Number.isFinite(message.num_turns) ? message.num_turns : null,
+											errors: Array.isArray(message.errors) ? message.errors.map((error) =>
+												assistantMetadata({ stopReason: "error", errorMessage: error })) : [] });
+									}
 									observer.observeModel(message.model);
 									if (message.type === "assistant") observer.observeModel(record(message.message).model);
 									yield value;

@@ -1,0 +1,30 @@
+{
+  "schema": "zgw.compaction-question-protocol.v1",
+  "originalCommit": "63d173d",
+  "originalQuestionSha256": "f307e1de0d46580124536dc98472b1b700fc02c9266b9513cfac2decf6ac1699",
+  "changedQuestionSha256": "c0897926e5e1f00b4a2f8273f6db330a3b2bd545686aba782890e07a6ef99bb3",
+  "restoredQuestionSha256": "f307e1de0d46580124536dc98472b1b700fc02c9266b9513cfac2decf6ac1699",
+  "restoredEqualsOriginal": true,
+  "originalQuestionAdditionalRuns": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "changedQuestionAdditionalRuns": [
+    8,
+    9
+  ],
+  "restoredQuestionAdditionalRuns": [
+    10
+  ],
+  "changedSourceReconstructionMatchesReceipt8": true,
+  "changedSourceReconstructionMatchesReceipt9": true,
+  "sourceReconstruction": "Original public question plus the two format-only lines in the recorded patch; entire reconstructed module hash matches both recorded execution hashes",
+  "deviation": "Runs8and9 changed the followup after a prior failure contrary to reviewed protocol. They consume budget and cannot be passing evidence.",
+  "rawQuestionOrReplyIncluded": false,
+  "latestCommand": 12
+}

@@ -4,6 +4,8 @@ Known bugs planned for the next patches: [`docs/patch-notes-next.md`](docs/patch
 
 ## Unreleased
 
+- Fix the provider live-verification observer to decode copied zstd request bodies and relay fetch-decoded gzip responses with matching headers. Add safe HTTP/SDK and exact first-answer diagnostics, cover both native GPT compaction transports, and choose supported family aliases instead of registry insertion order. Reduce unnecessary public fixture input while verifying original facts stay outside the retained tail. Preserve every failed attempt and the combined retry budget; these changes do not claim provider semantic verification has passed (bug 177).
+
 - Correct only the unregistered and revoked-device status expectations in the existing Android live test to require HTTP 401 `device_not_approved` (bug 182). Preserve server/app authentication, successful enrollment and all compaction/reconnect assertions. No product behavior, compatibility or installation change.
 
 - Record only finite stop/error metadata when the bounded provider live utility rejects its first assistant response (bug 177). Preserve both failed first live attempts and expose no raw provider error, prompt, reply or credential. Add an offline redaction assertion; no extra provider invocation is authorized or performed by this change.

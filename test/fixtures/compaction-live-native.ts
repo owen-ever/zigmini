@@ -2,7 +2,7 @@ import { EventEmitter } from "node:events";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { factPresence, LiveBudget, requireLive, type LiveDriver } from "./compaction-live.ts";
+import { factPresence, firstAnswerProof, LiveBudget, requireLive, selectLiveModel, type LiveDriver } from "./compaction-live.ts";
 import { assistantMetadata, jsonlRecords, LiveObserver, nativeItemHashes, record, safeModel } from "./compaction-live-boundaries.ts";
 import { sha256 } from "./engine-compaction-package-provenance.ts";
 
@@ -66,6 +66,7 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 			if (options.streamKind === "auxiliary") {
 				void result.result().then((message: Record<string, unknown>) => {
 					report.summaryResponse = { stopReason: message.stopReason, observedModel: safeModel(message.responseModel),
+						diagnostic: assistantMetadata(message),
 						refused: record(message.stopDetails ?? {}).type === "refusal",
 						hasToolCall: Array.isArray(message.content) && message.content.some((block) => record(block).type === "toolCall") };
 				}, () => { report.summaryResponse = { failed: true }; });
@@ -119,6 +120,7 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 		try {
 			await handler.handleInputLine(JSON.stringify({ id, type, ...params }));
 			const value = await response.promise;
+			if (!value.success) report.rpcDiagnostic = assistantMetadata({ stopReason: "error", errorMessage: value.error });
 			requireLive(value.success, "native_rpc_failure");
 			return value.data;
 		} finally { response.clean(); }
@@ -143,8 +145,7 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 		requireLive(!runtime.diagnostics.some((d: { type: string }) => d.type === "error"), "native_runtime_diagnostics");
 		const available: { id: string; provider: string; contextWindow: number }[] = await modelRuntime.getAvailable(budget.options.provider, { signal });
 		const models = available.filter((model) => model.provider === budget.options.provider);
-		const model = models.find((model) => budget.options.provider === "anthropic-subscription"
-			? /^claude-sonnet-/.test(model.id) : /^gpt-.*-luna$/.test(model.id)) ?? models[0];
+		const model = selectLiveModel(models, budget.options.provider);
 		requireLive(model, "no_available_provider_model");
 		requireLive(modelRuntime.getModels().every((m: { provider: string }) => m.provider === budget.options.provider), "registry_provider_boundary");
 		await command("set_model", { provider: model.provider, modelId: model.id });
@@ -166,7 +167,9 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 				observer.observeModel(assistant.responseModel);
 				report.lastAssistantStop = assistant.stopReason;
 				requireLive(Array.isArray(assistant.content), "assistant_content");
-				return assistant.content.map((block: unknown) => record(block)).filter((block) => block.type === "text").map((block) => block.text).join("\n");
+				const answer = assistant.content.map((block: unknown) => record(block)).filter((block) => block.type === "text").map((block) => block.text).join("\n");
+				if (observer.phase === "continuation") report.firstAnswerProof = firstAnswerProof(answer);
+				return answer;
 			} finally { ended.clean(); }
 		},
 		prepare() {
@@ -221,6 +224,7 @@ export async function createNativeDriver(input: NativeInput): Promise<LiveDriver
 			requireLive(native || factPresence(compactResult.summary).every(Boolean), "summary_protection_missing");
 			const next = observer.payloads.filter((row) => row.phase === "continuation");
 			requireLive(next.length > 0 && next.some((row) => row.facts.every(Boolean)), "next_real_payload_protection_missing");
+			requireLive(next.some((row) => row.containsCurrentFollowup), "next_real_payload_missing_followup");
 			requireLive(budget.options.provider !== "anthropic-subscription" || observer.sdkHttp > 0, "sdk_http_not_observed");
 			const prefixPreserved = readFileSync(sessionFile(), "utf8").startsWith(originalPrefix);
 			const persisted = jsonlRecords(readFileSync(sessionFile(), "utf8"));
